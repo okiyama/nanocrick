@@ -11,9 +11,11 @@ prefix: NC-ZOO
 
 Three principles govern the design:
 
-1. **The simulation is authoritative and integer-only.** Every mutation of entity state uses two's-complement integer arithmetic at the declared width, with division truncating toward zero. Floating point appears only on the presentation side (vertex shader, audio synthesis), and nothing computed there is written back.
+1. **The simulation is authoritative and integer-only.** Every mutation of entity state uses two's-complement integer arithmetic at the declared width. Floating point appears only on the presentation side (vertex shader, audio synthesis), and nothing computed there is written back.
 2. **Entity state is `libraries/` state.** Entities live in the `NC-LIB-STATE` live state table under profile 2 `ENTITY`. The simulation, the rollback ring and the GPU upload all treat it as raw canonical slot bytes.
 3. **The hot loop never allocates and never blocks.** The rollback ring, input log and audio ring are sized at startup. The simulation thread never waits on the render thread or the audio callback.
+
+**Determinism scope.** Entity state, savepoints and the DLQ are deterministic: the same ingress produces the same bytes. Audio is outside that claim. Which audio events play, and which a full ring drops, depends on thread timing.
 
 `zoo/` depends only on `libraries/`. The draft layouts it relies on — profile 2 `ENTITY` (`NCSTATE.cpy`), layout 3 `ECS_COMMAND` (`NCWIRE.cpy`), and `NC-AUDIO-EVENT` (`NCAUDIO.cpy`) — are defined in the `NC-LIB-ABI` copybooks.
 
@@ -25,6 +27,7 @@ All of `zoo/` is design-only in the current milestones. The GPU renderer is addi
  commands ──WireRecord──▶ ┌───────────────────────────────┐
  (layout 3 ECS_COMMAND,   │ Simulation thread (20 Hz)     │
   TICK 0xFC, CKPT 0xFF)   │  record validation (NC-LIB)   │
+                          │  command gate (first operator)│
                           │  input log ─▶ tick step       │
                           │  rollback ring (64 ticks)     │
                           └──┬─────────────────────┬──────┘
@@ -40,56 +43,78 @@ All of `zoo/` is design-only in the current milestones. The GPU renderer is addi
 | Render `[D]` | display refresh (target 60 Hz) | GPU buffers, `interp_alpha` | write entity state |
 | Audio (`cpal` callback) | device buffer cadence | audio consumer end, voice pool | allocate, lock, block, do I/O |
 
+## Units
+
+| Quantity | Type | Unit |
+|---|---|---|
+| Position | `i32` | micrometers (µm) |
+| Velocity | `i32` | millimeters per second, clamped to `[-1,000,000, +1,000,000]` |
+| Rotation | `i32` | milliradians; set by command only, never integrated |
+| Tick duration | constant | `dt_ms = 50` |
+
+Velocity in mm/s multiplied by a duration in ms is exactly micrometers, so integration needs no division and loses no sub-unit motion. At the velocity limit, one tick moves at most 50,000,000 µm (50 m).
+
+The world is a fixed axis-aligned rectangle `[min_x_um, max_x_um] × [min_y_um, max_y_um]` inside the `i32` range (about ±2,147 m per axis), with bounds inclusive.
+
 ## Simulation Tick
 
 The authoritative tick is a fixed 20 Hz, with `dt_ms = 50`. 20 Hz keeps `dt_ms` an exact integer. A 60 Hz authoritative tick would need `dt_ms = 16.666…`, which integer state cannot represent without accumulated drift. Smooth 60 Hz presentation comes from interpolation in the renderer.
 
-A TICK record (`0xFC`, `sequence_id` = tick number) ends tick `t`. Processing tick `t`:
+The simulation tracks `current_tick`, the tick whose commands are being collected. A TICK record (`0xFC`, `sequence_id = current_tick`) closes it. Processing tick `t`:
 
 1. Copy the entity state table into rollback ring slot `t mod 64`. This is the state at the start of tick `t`.
 2. Apply the commands logged for tick `t`, in ascending `ingress_index` order.
-3. Integrate every alive entity, per axis: `pos_mm = pos_mm + (vel_mm_s × dt_ms) / 1000`.
-   - The product is computed in `i64`.
-   - The quotient truncates toward zero.
-   - The result wraps to `i32`.
-4. Apply world rules: clamp to the world rectangle and negate the velocity component that crossed it (a wall bounce).
-5. Emit audio events for bounces, spawns, despawns and damage.
-6. Publish the new state to the render side. The tick number becomes `t + 1`.
+3. Integrate every alive entity, per axis:
+   - `p = (i64) pos_um + (i64) vel_mm_s × 50`;
+   - if `p` exceeds a bound, set `p` to that bound and negate the velocity component (a wall bounce), with each axis handled independently;
+   - store `p` as `i32`.
+   Clamping happens in `i64` before the store, so a step never wraps. Because velocity is limited to ±1,000,000, negating it can never overflow.
+4. Emit audio events for the tick (see Audio).
+5. Publish the new state to the render side and set `current_tick = t + 1`.
 
 ### Entity fields (profile 2 `ENTITY`)
 
 | Field | Type | Use in `zoo/` |
 |---|---|---|
-| `pos_x_mm`, `pos_y_mm` | `i32` | position, millimeters |
-| `vel_x_mm_s`, `vel_y_mm_s` | `i32` | velocity, millimeters per second |
+| `pos_x`, `pos_y` | `i32` | position, µm |
+| `vel_x_mm_s`, `vel_y_mm_s` | `i32` | velocity, mm/s |
 | `rotation_mrad` | `i32` | facing, milliradians |
-| `health` | `i32` | damage target; reaching ≤ 0 despawns |
+| `health` | `i32` | damage target |
 | `entity_type`, `anim_state` | `u16`, `u16` | render archetype and animation; audio patch selection |
 | `state_flags` | `u32` | bit 0 `ALIVE`, bit 1 `SHIELDED`, bit 2 `HIT-FLASH` |
 | `owner_player_id` | `u32` | the player allowed to command the entity |
 | `last_ability_tick` | `u32` | ability cooldown reference |
 
-The world is a fixed axis-aligned rectangle within ±2²⁴ mm per axis, so positions convert exactly to `f32` on the GPU. `entity_capacity` is fixed at startup (default 10,000). Slot `i` is entity `i`; a dead entity keeps its slot with `ALIVE = 0`.
+`entity_capacity` is fixed at startup (default 10,000). Slot `i` is entity `i`; a dead entity keeps its slot with `ALIVE = 0`. The 24 reserved bytes stay zero.
 
 ## Commands (layout 3 `ECS_COMMAND`)
 
-Commands are `WireRecord`s with layout 3. They pass `NC-LIB-ABI` record validation before reaching the input log, so a record that fails validation is dead-lettered and never touches entity state. A command's tick is `WRE-TARGET-TICK` in the payload. Its kind is `category_code`: spawn, despawn, set-velocity, damage or ability.
+Commands are `WireRecord`s with layout 3. They pass `NC-LIB-ABI` record validation, and then the **command gate**, the first operator in the zoo chain. The gate returns `REJECT` (dead-lettered as `OPERATOR_REJECT` with the slot snapshot restored) when any of these hold:
 
-A command is applied only if both of these hold:
-- `WRE-PLAYER-ID` equals the target entity's `owner_player_id` (spawn assigns the owner);
-- the target tick is inside the rollback window.
+- the payload's `WRE-TARGET-ENTITY` differs from the envelope `domain_id`;
+- the target tick `WRE-TARGET-TICK` is greater than `current_tick` (a future command);
+- the target tick is below the rollback floor (see Rollback Ring).
 
-The input log is a ring of 64 per-tick buckets, each holding at most `max_commands_per_tick` records (default 256). It sits beside the rollback ring so a rewound tick replays exactly the commands it should have seen.
+A command that passes the gate is logged under its target tick:
+- a command for `current_tick` is applied when that tick is processed;
+- a command for an earlier tick triggers a rollback.
+
+The command kind is `category_code`: spawn, despawn, set-velocity, set-rotation, damage, ability. Set-velocity, and the velocity carried by spawn, are clamped to `[-1,000,000, +1,000,000]` mm/s when applied.
+
+The input log is a ring of 64 per-tick buckets, each holding at most `max_commands_per_tick` records (default 256). It sits beside the rollback ring, so a rewound tick replays exactly the commands it should have seen.
 
 ## Rollback Ring
 
-The rollback ring holds 64 whole-table snapshots in a single pre-allocated buffer of `64 × entity_capacity × 64` bytes (40 MiB at the default capacity).
+The rollback ring holds 64 whole-table snapshots in one pre-allocated buffer of `64 × entity_capacity × 64` bytes (40,960,000 bytes at the default capacity).
 
-When a command arrives for a past tick `t_late`, with `current_tick − t_late < 64`:
+**Rollback floor:** `max(current_tick − 63, last_checkpoint_tick)`, where `last_checkpoint_tick` is the value of `current_tick` when the most recent CHECKPOINT committed. Rollback never crosses a committed checkpoint, so committed savepoints are never invalidated by a later replay. After a restore, the restore point is the last checkpoint, so the floor also excludes ticks before the restore.
 
-1. Insert the command into tick `t_late`'s bucket in `ingress_index` order.
+When a command arrives for a past tick `t_late` at or above the floor:
+
+1. Append the command to tick `t_late`'s bucket. It has the highest `ingress_index`, so appending keeps the bucket in `ingress_index` order.
 2. `memcpy` ring slot `t_late mod 64` over the live entity table.
 3. Re-run ticks `t_late … current_tick − 1` with their logged commands, re-snapshotting each tick.
+4. Mark every page of the entity table dirty for the next `NC-LIB-STATE` commit. The `memcpy` and replay bypass per-write dirty tracking.
 
 Every step is integer-only and commands are applied in a defined order, so replaying the same commands from the same snapshot produces byte-identical state. At 20 Hz, the 64-tick window covers 3.2 s of latency.
 
@@ -112,7 +137,7 @@ The ring:
 
 The `cpal` callback drains all available records at the start of each buffer. For each record it starts a voice from a fixed pool and synthesizes it procedurally (oscillator and envelope).
 
-During rollback replay, the simulation does not re-emit events for ticks it has already emitted audio for.
+Ticks re-run during rollback replay emit no audio events. A sound mispredicted before the rollback is not retracted, and a sound the corrected timeline would have produced is not played.
 
 ## GPU Rendering (`wgpu`) — `[D]`
 
@@ -124,28 +149,37 @@ Deferred until the simulation core exists and the `NC-LIB` extensions listed und
   - indexes slots by `instance_index` and reads fields by ABI word offset (16 `u32` words per slot);
   - reads bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half);
   - culls instances whose `ALIVE` bit is clear;
-  - interpolates position as `mix(prev, curr, interp_alpha)`, where `interp_alpha = time_since_last_tick / 50 ms`, clamped to `[0, 1]`.
+  - converts positions to `f32` relative to the camera origin before interpolating, so precision is spent near the viewer;
+  - interpolates as `mix(prev, curr, interp_alpha)`, where `interp_alpha = time_since_last_tick / 50 ms`, clamped to `[0, 1]`.
 - **Floats** are presentation-only and never written back.
 
 ## Persistence
 
-Entity state commits through the `NC-LIB-STATE` A/B protocol at CHECKPOINT (`0xFF`) records, with `slot_count = entity_capacity` and profile 2. TICK records are never durable. The rollback ring, input log and audio ring are not persisted, so a restored simulation starts with an empty ring and cannot roll back past its restore point.
+Entity state commits through the `NC-LIB-STATE` A/B protocol at CHECKPOINT (`0xFF`) records, with `slot_count = entity_capacity` and profile 2. TICK records are never durable. The rollback ring, input log and audio ring are not persisted, so a restored simulation starts with an empty ring and its rollback floor at the restore point.
 
 ## Dependencies on `NC-LIB`
 
-`zoo/` needs these extensions, which are owned by `NC-LIB`:
+`zoo/` needs these from `NC-LIB`:
 
 1. **A tick handler.** In v1 the runtime forwards TICK without calling operators (`NC-LIB-RT` §4).
 2. **Record-emitting operators**, so the simulation can produce `NC-AUDIO-EVENT`s. In v1 operators write only `op_scratch` (`NC-LIB-ABI` Decisions).
-3. **Promotion of the draft layouts** (profile 2, layout 3, `NCAUDIO`) out of draft.
+3. **Profile 2 position fields in micrometers.** The copybook currently names them `SSE-POS-X-MM` / `SSE-POS-Y-MM`.
+4. **A way to mark the whole table dirty** after a rollback.
+5. **Promotion of the draft layouts** (profile 2, layout 3, `NCAUDIO`) out of draft.
 
 ## Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
-| Authoritative tick rate | Fixed 20 Hz, `dt_ms = 50`, render interpolates | 60 Hz with `dt_ms` alternating 16/17; sub-millisecond fixed-point `dt` | An integer `dt_ms` keeps the integration formula exact; interpolation recovers 60 Hz smoothness. |
-| Integration arithmetic | `i64` product, truncate toward zero, wrap to `i32` | `i32` product; floor division | An `i32` product overflows at about 43 km/s × 50 ms; the rest follows `NC-LIB` integer semantics. |
+| Authoritative tick rate | Fixed 20 Hz, `dt_ms = 50`, render interpolates | 60 Hz with `dt_ms` alternating 16/17; sub-millisecond fixed-point `dt` | An integer `dt_ms` keeps integration exact; interpolation recovers 60 Hz smoothness. |
+| Position unit | `i32` micrometers with mm/s velocity | `i32` millimeters with `(vel × dt) / 1000` | mm/s × ms is exactly µm, so integration needs no division. Millimeter positions truncate any speed below 20 mm/s to zero motion per tick. |
+| Step arithmetic | `i64` step, clamp to world, then store `i32` | Wrap to `i32`, then clamp | Clamping first means a fast entity bounces instead of wrapping around the world. |
+| Velocity limit | Clamp to ±1,000,000 mm/s when a command sets velocity | Validate and reject; no limit | Bounds the per-tick step and makes negation overflow impossible, without losing the command. |
+| Rotation | Set by command only | Angular velocity integrated per tick | The showcase needs facing, not spin; one fewer integrated field. |
+| Command gate | First operator returns `REJECT` (DLQ `OPERATOR_REJECT`) | A new ABI dead-letter reason; silent drop | Reuses the ABI's existing first-operator rejection path; rejected commands stay visible in the DLQ. |
+| Rollback floor | `max(current_tick − 63, last_checkpoint_tick)` | Ring depth only | A replay never invalidates a committed savepoint, and the floor covers the restore point too. |
 | Rollback snapshot form | Whole-table `memcpy` per tick | Per-entity deltas; copy-on-write pages | Constant-time and branch-free; memory cost is fixed at startup. |
+| Audio determinism | Outside the determinism claim; replays emit nothing | Deterministic audio log; emit the difference after replay | Playback timing and ring drops are inherently timing-dependent; replay suppression avoids repeated sounds. |
 | GPU hand-off | Verbatim bulk upload of canonical slot bytes | Host-visible mapped buffers; CPU-built vertex buffers | `wgpu` has no portable CPU/GPU shared mapping for a buffer written every tick; a verbatim upload keeps the shader on ABI offsets. |
 | Audio ring full | Drop the newest event and count it | Overwrite the oldest; block the producer | Blocking breaks the never-block rule; dropping the newest keeps each index single-writer. |
 | Entity identity | Dense slot index, fixed capacity, `ALIVE` flag | Free list with generation counters | Matches dense `domain_id` addressing and keeps memory flat. |
@@ -153,15 +187,16 @@ Entity state commits through the `NC-LIB-STATE` A/B protocol at CHECKPOINT (`0xF
 ## Open Questions & Future Decisions
 
 ### Deferred
-1. Commands whose target tick is older than the rollback window, or in the future.
-2. Audio when a replay changes whether a tick emits a sound.
-3. Whether a real network transport is in scope, or only local commands with simulated latency.
-4. Whether the simulation runs as an `nc-rust` pipeline with a tick handler or as a standalone loop over `nc-core` primitives.
+1. Numeric `category_code` values and the field-level effect of each command kind: spawn (initial health, field reset), despawn, damage (`SHIELDED`, `HIT-FLASH`, health ≤ 0), ability (cooldown).
+2. Which player may issue each command kind. For example, damage comes from an attacker who does not own the target.
+3. Behavior when a tick's command bucket is full.
+4. Whether a real network transport is in scope, or only local commands with simulated latency.
+5. Whether the simulation runs as an `nc-rust` pipeline with a tick handler, or as a standalone loop over `nc-core` primitives.
 
 ## References
 
 - `docs/high-level-design.md` § `zoo/`
-- `docs/intent/libraries/abi/abi-design.md` (profile 2, layout 3, status codes, operator ABI)
-- `docs/intent/libraries/state/state-design.md` (live table, A/B commit)
+- `docs/intent/libraries/abi/abi-design.md` (profile 2, layout 3, status codes, operator ABI, first-operator REJECT)
+- `docs/intent/libraries/state/state-design.md` (live table, dirty tracking, A/B commit)
 - `docs/intent/libraries/runtime/runtime-design.md` § 4 (TICK, CHECKPOINT)
 - `libraries/abi/copybooks/NCSTATE.cpy`, `NCWIRE.cpy`, `NCAUDIO.cpy`
