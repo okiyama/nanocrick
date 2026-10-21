@@ -27,7 +27,7 @@ This LLD defines the shared verification infrastructure that proves every runtim
 
 `libraries/conformance/layout/fields.txt` lists every named field across `NC-WIRE-RECORD`, `NC-STATE-SLOT` (`ACCOUNT`, `ENTITY`, and `ACCOUNT-WINDOWED` profiles), `NC-SAVEPOINT-HEADER`, `NC-AUDIO-EVENT`, `NC-RING-HEADER`, `NC-KEYDIR-ENTRY`, `NC-OP-INFO`, and `NC-OP-CTX` (including draft and deferred layouts and profiles, whose binary layouts are frozen in the headers and bindings in M1).
 
-Each line of `fields.txt` is `<record> <field> <c-type> <c-expr>`. `<c-expr>` is a member path (`account.tx_count`, `op_scratch[0]`), a member path with a byte sub-range `+N:W` (offset `N` and width `W` bytes within that member, used for `REDEFINES` pairs such as `WR-PRIMARY-A`), or `@SIZE`, which with field name `@SIZE` lists the whole record's size. `FILLER` and reserved bytes have no COBOL name and are covered by the `@SIZE` lines and the per-language reserved-byte asserts.
+Each line of `fields.txt` is `<record> <field> <c-type> <c-expr>`. `<c-expr>` is a member path (`account.tx_count`, `op_scratch[0]`), a member plus a nested struct offset `member+offsetof(T,f)` (the payload `REDEFINES` lines such as `WRF-MERCHANT-ID`), a member path with a byte sub-range `+N:W` (offset `N` and width `W` bytes within that member, used for `REDEFINES` pairs such as `WR-PRIMARY-A`), or `@SIZE`, which with field name `@SIZE` lists the whole record's size. `FILLER` and reserved bytes have no COBOL name and are covered by the `@SIZE` lines and the per-language reserved-byte asserts.
 
 The check executes five independent layout dumpers and asserts byte-for-byte identical `<record> <field> <offset> <size>` output across all five:
 1. C11 / C++17 (`offsetof` and `sizeof` over `nanocrick_abi.h`, compiled with `-Wall -Wextra -Wpadded`).
@@ -101,7 +101,7 @@ Record index `i` counts from `0` to `record_count - 1`:
 - If `(i + 1) % barrier_every == 0`: emit a `CHECKPOINT` (`0xFF`) record with `sequence_id = epoch` (`1, 2, 3, …`), `timestamp_ns = 1_700_000_000_000_000_000 + i * 500_000`, `layout_id = 0`, all other envelope and payload fields zero (`NCWIRE.cpy` §4 control rule), and `record_flags = 0x01` (`CRC_PRESENT`) + computed `record_crc32` when `--crc on`. Does not advance the PRNG.
 - Else if `poison_every > 0` and `(i + 1) % poison_every == 0`: draw four words `w0, w1, w2, w3` from SplitMix64, populate a data record as below, then set `status_flag = 0xEE` (`NC_STATUS_POISON`) before computing `record_crc32`.
 - Else: draw four words `w0, w1, w2, w3` in that exact order and emit a `NORMAL` (`0x01`) data record with `layout_id = 1` (`NC_LAYOUT_FRAUD_AUTH`).
-- A CHECKPOINT position wins over every other position rule: a position that is both a barrier position and a late or poison position is emitted as the CHECKPOINT.
+- A late position applies to every data record, including a poison record when `poison_every` makes the two coincide. A CHECKPOINT position wins over every other position rule: a position that is both a barrier position and a late or poison position is emitted as the CHECKPOINT.
 - After the `record_count` loop: if the last emitted record was not a `CHECKPOINT`, append a final `CHECKPOINT` record with the next `epoch_id` and `timestamp_ns = 1_700_000_000_000_000_000 + record_count * 500_000`, followed immediately by an `END_OF_STREAM` (`0xFE`) control record (`sequence_id = 0`, `timestamp_ns = 0`, `layout_id = 0`, all other fields zero, `record_flags = 0x01` + computed `record_crc32` when `--crc on`).
 
 ### 4.3 Data record field formulas
@@ -164,8 +164,8 @@ The conformance runner executes `G1`, `G2`, and `G3` across every combination of
 Every cell in the matrix must produce the exact same SHA-256 digest for `egress.bin`, `dlq.bin`, and `savepoint export`.
 
 In addition, the conformance runner executes **test-only misbehaving operators**, each expecting exit code `70` and `stop = "error"` with no DLQ record and no savepoint commit:
-- **bad verdict value** (a verdict `> 3`) → `NC-E-OPERATOR-PROTOCOL`; runs in every partition (`3`, `2,1`, `1,1,1`);
-- **panic** inside the operator → `NC-E-OPERATOR-TRAP`; runs in every partition;
+- **bad verdict value** (a verdict `> 3`; in `nc-elixir`, a verdict term other than the four allowed atoms) → `NC-E-OPERATOR-PROTOCOL`; runs in every partition (`3`, `2,1`, `1,1,1`);
+- **panic** inside the operator → `NC-E-OPERATOR-TRAP`; Rust native operators only, in every partition;
 - **`REJECT` at `k > 0`** → `NC-E-OPERATOR-PROTOCOL`; runs in every partition;
 - **`EMIT` at a non-last operator** → `NC-E-OPERATOR-PROTOCOL`; runs in every partition;
 - **write outside owned bytes** → `NC-E-OPERATOR-PROTOCOL`; runs with partition `3` and `--verify-ownership` on;
@@ -174,7 +174,7 @@ There is no DLQ fixture for reasons 12 or 13; those reasons are reserved for the
 
 The **syscall-trace check** (`C6`) runs each creation commit under `strace -f -e trace=write,pwrite64,fdatasync,fsync,rename,renameat,renameat2` (Rust, Go, C) and asserts the order: image writes to `target.tmp`, `fdatasync(target.tmp)`, `rename(target.tmp, target)`, `fsync` of the parent directory. `nc-elixir` asserts the equivalent Port invocation of `sync -f <dir>` after the rename.
 
-The **RSS-delta check** (`C3`) runs `G1`-generator streams of `10^6` and `10^7` records in each runtime and asserts that peak RSS differs by less than `4 MiB`.
+The **RSS-delta check** (`C3`) runs `G1`-generator streams of `10^6` and `10^7` records in each runtime and asserts that peak RSS differs by less than `4 MiB`. The 4 MiB bound is provisional and is recalibrated from measured runs when `gym/fraud-velocity/RESULTS.md` exists.
 
 ### 6.2 Crash-recovery harness (`C6`)
 **Crash fixture `K1`.** The `G1` generator parameters with `barrier_every = 1000`: 10,000 positions in 10 epochs, plus `END_OF_STREAM` (10,001 records). `G1` has only 4 epochs, and the in-place commit path first runs at epoch 3, so `K1` gives every path several epochs. The baseline is the uninterrupted `nc-rust --operator-impl native --partition 3` run of `K1`.
@@ -185,7 +185,7 @@ The **RSS-delta check** (`C3`) runs `G1`-generator streams of `10^6` and `10^7` 
 
 For each runtime (`nc-rust`, `nc-go`, `nc-elixir`):
 1. For each fault point that exists on that epoch's commit path, and for epochs 1, 2 and 3 (and one later epoch for the in-place points), run `K1` until the fault point fires.
-2. Also run a random `kill -9` loop: kill at random times during record processing and commits.
+2. Also run a random `kill -9` loop: 50 iterations, with kill times drawn from a SplitMix64 stream with a fixed seed, during record processing and commits.
 3. After each crash, append garbage records to `egress.bin` and `dlq.bin` beyond the committed cursors, restart against the same savepoint base, ingress, egress and DLQ, and run to `END_OF_STREAM`.
 4. Require the final `egress.bin`, `dlq.bin` and `savepoint export` SHA-256 digests to equal the uninterrupted baseline's.
 

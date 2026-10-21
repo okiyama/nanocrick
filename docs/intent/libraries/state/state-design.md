@@ -98,14 +98,14 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 7. **Load** its slot region into live state. Set `D_selected =` all zeros and `D_other =` all `page_count` bits set to `1` (bits `>= page_count` zero).
 8. **Ingress.**
    - If ingress length `< ingress_record_offset × 128`, fail with `NC-E-INPUT-MISMATCH` (exit 65).
-   - If `epoch_id > 0`, the record at index `ingress_record_offset − 1` must pass its CRC check (when `CRC_PRESENT`), have status CHECKPOINT, and have `sequence_id = epoch_id`; otherwise fail with `NC-E-INPUT-MISMATCH` (exit 65). This re-read is not run through the `BARRIER_REGRESSION` check, and it is not counted in `records_in`. After restore the last committed epoch is `epoch_id`, and normal validation resumes at the cursor.
+   - If `epoch_id > 0`, the record at index `ingress_record_offset − 1` must pass its CRC check (when `CRC_PRESENT`), have status CHECKPOINT, have every control zero-list field zero, and have `sequence_id = epoch_id`; otherwise fail with `NC-E-INPUT-MISMATCH` (exit 65). This re-read is not run through the `BARRIER_REGRESSION` check, and it is not counted in `records_in`. After restore the last committed epoch is `epoch_id`, and normal validation resumes at the cursor.
    - Set `ingress_index = ingress_record_offset` (absolute record index from the file start).
    - Seek to `ingress_record_offset`.
 9. **Egress and DLQ.** A missing sink counts as length 0; a missing parent directory fails with `NC-E-IO` (exit 74). If a sink's committed `offset × 128` exceeds its actual length, fail with `NC-E-SINK-SHORT` (exit 65). Otherwise `ftruncate` each to exactly `offset × 128`.
 
 ## 7. Canonical export
 
-`savepoint export B --out F` writes the selected valid file's exact bytes to `F.tmp` (overwriting any stale `F.tmp` left by an interrupted export), calls `fdatasync(F.tmp)`, atomically renames `rename(F.tmp, F)`, calls `fsync` on `F`'s parent directory, and then runs full savepoint verification (§6 step 3) on `F`. A crash mid-export never leaves a partial `F`. Because a valid file's content is a function of (state, cursors, epoch, barrier timestamp), exports from different runtimes and topologies at the same epoch are byte-identical.
+`savepoint export B --out F` writes the selected valid file's exact bytes to `F.tmp` (overwriting any stale `F.tmp` left by an interrupted export), calls `fdatasync(F.tmp)`, and runs full savepoint verification (§6 step 3) on `F.tmp`. If verification fails, it deletes `F.tmp`, leaves any existing `F` untouched, and exits 65 (`NC-E-SAVEPOINT-INVALID`). Otherwise it renames `F.tmp` to `F` and calls `fsync` on `F`'s parent directory. A crash mid-export never leaves a partial `F`. Because a valid file's content is a function of (state, cursors, epoch, barrier timestamp), exports from different runtimes and topologies at the same epoch are byte-identical.
 
 Cross-runtime and baseline comparisons (the museum handshake) compare exports, not `B.a` / `B.b`. Which file holds which epoch depends on restore history.
 

@@ -186,6 +186,7 @@ type AccountState struct { TotalSpendCents int64; TxCount, LastTimestampNs, Last
     RiskFlags [3]byte; _ [5]byte; _ [24]byte }
 type Verdict uint8 // Pass, Emit, Drop, Reject; any other value is a protocol violation
 const NCDLQOpHost uint8 = 0xFF
+# Elixir: Nanocrick.ABI.dlq_op_host() :: 0xFF
 type OpInfo struct { Name string; Layout uint8; Profile uint16; OwnedSlotBytes uint64
     OwnedScratchBytes uint32; Associative, Commutative, StickyOnly bool }
 type OpCtx struct { EpochID uint64; OpIndex, OpCount, ABIVersion, Reserved uint32 }
@@ -252,7 +253,7 @@ On every exit, the runtime writes one JSON line to stderr:
 - Counters (`records_in`, `records_out`, `records_dlq`, `records_dropped`, `records_control`, `epochs_committed`) cover **this run only** (not prior runs before a restore). `records_in` counts every consumed record in this run including control records (`TICK`, `CHECKPOINT`, and `END_OF_STREAM`), and excludes the barrier record re-read during restore verification (`state-design.md` §6 step 8). `last_epoch` is the highest epoch committed in this run, or the restored epoch if `epochs_committed == 0` (`0` if neither).
 - Elapsed time (`elapsed_ns`) appears only on stderr, never in any file.
 
-**Error precedence.** Checks run in this order and the first failure decides the exit code: (1) CLI parse and usage → 64 (including `--operator-impl` passed to `nc-go` or `nc-elixir`); (2) input file missing → 66; (3) build-time configuration (partition, ABI, profile, ownership) → 78; (4) restore (65, 70 or 78 per state LLD §6); (5) `--stop-at-epoch E` with `E <= restored epoch` → 64, evaluated after restore. Defaults: `--batch 4096`, `--ring 1024`.
+**Error precedence.** Checks run in this order and the first failure decides the exit code: (1) CLI parse and usage → 64 (including `--operator-impl` passed to `nc-go` or `nc-elixir`); (2) input file missing → 66; (2a) egress or DLQ parent directory missing → 74; (3) build-time configuration (partition, ABI, profile, ownership) → 78; (4) restore (65, 70 or 78 per state LLD §6); (5) `--stop-at-epoch E` with `E <= restored epoch` → 64, evaluated after restore. Defaults: `--batch 4096`, `--ring 1024`.
 
 | Exit | Meaning | Error codes |
 |---|---|---|

@@ -203,6 +203,8 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 
 The read rule is what makes split topologies deterministic: a byte owned by another operator may already reflect a later record.
 
+**Operator crashes.** A Rust native operator panic is caught with `catch_unwind` (builds use `panic = "unwind"`) and halts the run with exit 70 `NC-E-OPERATOR-TRAP`. A C operator that crashes the process with a signal (for example `SIGSEGV`) cannot be caught: the process dies with that signal, no exit 70 and no JSON line. That case is documented, not tested; the next run restores from the last valid savepoint. Adding the `uint8_t` return type does not bump `abi_version`, because no v1 operator has been released.
+
 **Verdict width.** Every verdict is a `uint8_t` in every runtime: the single-record `nc_op_apply` return value, every `verdicts[i]`, and the host's in-ring copy. A value outside `0..3` is a protocol violation; the host never narrows, masks or clamps a verdict.
 
 **Batch contract.** `n` must be `>= 1`. Records are processed strictly in index order. `slots[i]` may equal `slots[j]`; later records observe earlier writes. `verdicts` is in/out: operator `j > 0` skips any record whose incoming `verdicts[i]` is not `PASS` (`0`) and leaves `verdicts[i]` unchanged. `nc_op_apply_batch` writes `verdicts[0..m-1]`, stops immediately at the first `REJECT` or protocol failure (`verdict > 3` or misplaced `EMIT`/`REJECT`), and returns `uint32_t m` (`1..n`), where `m` **includes** the failing record at `verdicts[m - 1]`. Because `m == n` does not imply success on record `n - 1`, the host always checks `verdicts[m - 1]`, handles `REJECT` (at `op_index == 0`) or halts on protocol failure (exit 70), and resumes the batch at `recs + m`.
