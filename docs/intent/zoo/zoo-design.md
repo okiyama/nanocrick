@@ -104,7 +104,8 @@ The gate rejects a command when any of these hold:
 - `WRE-TARGET-TICK` is greater than `current_tick` (a future command);
 - `WRE-TARGET-TICK` is below the rollback floor (see Rollback Ring);
 - for SPAWN, `WRE-AMOUNT ≤ 0`, or the spawn position lies outside the world rectangle;
-- for DAMAGE, `WRE-AMOUNT ≤ 0`.
+- for DAMAGE, `WRE-AMOUNT ≤ 0`;
+- for SET_VELOCITY, DESPAWN and ABILITY, `WRE-AMOUNT ≠ 0` (these kinds carry no amount).
 
 The gate reads `current_tick` and the rollback floor from the operator context.
 
