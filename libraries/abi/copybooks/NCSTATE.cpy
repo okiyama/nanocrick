@@ -54,3 +54,29 @@
       *>          36
                10  FILLER                PIC X(24).
       *>          40  reserved, zero
+      *>   ---- profile 3 ACCOUNT-WINDOWED (draft) -------------------
+           05  SS-ACCOUNT-WINDOWED REDEFINES SS-BYTES.
+               10  SSAW-TOTAL-SPEND-CENTS USAGE BINARY-DOUBLE SIGNED.
+      *>           0  owner fraud.spend, wrapping i64
+               10  SSAW-TX-COUNT          USAGE BINARY-DOUBLE UNSIGNED.
+      *>           8  owner fraud.velocity, wrapping u64
+               10  SSAW-LAST-TIMESTAMP-NS USAGE BINARY-DOUBLE UNSIGNED.
+      *>          16  owner fraud.geo, 0 = never seen
+               10  SSAW-LAST-GEO-HASH     USAGE BINARY-DOUBLE UNSIGNED.
+      *>          24  owner fraud.geo
+               10  SSAW-RISK-FLAGS.
+      *>          32  byte k = rule k, value 0 or 1, sticky
+                   15  SSAW-RISK-SPEND        USAGE BINARY-CHAR UNSIGNED.
+      *>              32  owner fraud.spend
+                   15  SSAW-RISK-VELOCITY     USAGE BINARY-CHAR UNSIGNED.
+      *>              33  owner fraud.velocity
+                   15  SSAW-RISK-GEO          USAGE BINARY-CHAR UNSIGNED.
+      *>              34  owner fraud.geo
+                   15  SSAW-WINDOW-HEAD       USAGE BINARY-SHORT UNSIGNED.
+      *>              35  owner fraud.velocity, u16 ring head (35..36)
+                   15  FILLER                 PIC X(3).
+      *>              37  reserved, zero (37..39)
+               10  SSAW-WINDOW-BUCKETS.
+      *>          40  owner fraud.velocity, 12 x u16 buckets (40..63)
+                   15  SSAW-BUCKET OCCURS 12 TIMES
+                                   USAGE BINARY-SHORT UNSIGNED.

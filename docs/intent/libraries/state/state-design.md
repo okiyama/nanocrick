@@ -21,7 +21,7 @@ This LLD covers:
 
 ## 2. Live state table
 
-- `slot_count × 64` bytes of process memory, 64-byte aligned. When the platform supports it, it is advised for 2 MiB transparent huge pages.
+- `slot_count × 64` bytes of logical slot state in 64-byte-aligned process memory, padded with trailing zero bytes to `align4096(slot_count × 64)` so 4 KiB page writes on the tail page never read past the allocation. When the platform supports it, it is advised for 2 MiB transparent huge pages.
 - It is never a mapping of a savepoint file.
 - In v1 the live layout is the canonical slot layout.
 - An operator may use a projected narrow layout only if the runtime translates it to and from canonical slots at commit and restore. Savepoint bytes are always canonical.
@@ -29,7 +29,7 @@ This LLD covers:
 ## 3. Dirty tracking
 
 - **Unit.** A 4 KiB page (64 slots), page index `domain_id >> 6`. A 64 KiB Merkle chunk (16 pages) is dirty when any of its pages is dirty.
-- **Private bitmaps.** Each stage thread or shard keeps its own bitmap of `ceil(slot_count / 64)` bits. The hot loop marks a page with one unconditional OR: `bm[p >> 6] |= 1 << (p & 63)`, where `p = domain_id >> 6`.
+- **Private bitmaps.** Each stage thread or shard keeps its own bitmap of `ceil(slot_count / 64)` bits. Once an operator in that stage completes on a record without `REJECT`, `OPERATOR_TRAP`, or `OPERATOR_PROTOCOL` rollback, the stage marks the page with one unconditional OR: `bm[p >> 6] |= 1 << (p & 63)`, where `p = domain_id >> 6`.
 - **No shared bitmap words.** Bitmaps are never shared between threads. A shared word would be a lost-update race (non-atomic read-modify-write) as well as false sharing.
 - **Merging.** At a barrier all stages are quiesced (runtime LLD §4). The committer then ORs every private bitmap into `D` (dirty since the previous commit) and clears them.
 - **Per-file accumulators.** `DA` and `DB` hold the pages dirty since each file's last commit. At each barrier: `DA |= D; DB |= D; D = 0`. The commit writes `D_target`, then clears it.

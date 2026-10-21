@@ -23,8 +23,8 @@ Live state is a 64-byte-aligned `slot_count × 64` byte table in process memory�
 ### 3. Disjoint-Ownership Operator Chains & Tombstone SPSC Pipelines (`NC-LIB-RT`)
 Pipelines execute an ordered operator chain `op[0..n)` partitioned contiguously into stages (e.g., `3`, `2,1`, or `1,1,1`) joined by bounded SPSC rings. Each operator declares pairwise-disjoint `owned_slot_bytes` and `owned_scratch_bytes` masks and reads only slot bytes it owns plus record bytes; inter-operator signals travel in `op_scratch`. Records dead-lettered or dropped at any stage continue through downstream rings as tombstones so only the terminal stage writes egress and DLQ in exact ingress position order without a re-sequencer.
 
-### 4. Seeded SplitMix64 Datagen & Conformance Matrix (`NC-LIB-CONF`)
-`libraries/conformance/` provides an integer-only SplitMix64 fixture generator supporting both uniform and Fisher–Yates-permuted `Zipf(s=1)` key distributions, golden fixtures (`G1`, `G2`, `G3`), a cross-runtime conformance matrix (`runtime × partition × batch_size × ring_capacity`), and a `kill -9` (`SIGKILL`) crash-recovery harness.
+### 4. Reference Fraud Chain, Seeded SplitMix64 Datagen & Conformance Matrix (`NC-LIB-CONF`)
+`libraries/conformance/` provides the canonical 3-operator reference fraud chain (`fraud.spend`, `fraud.velocity`, `fraud.geo`, in both native runtime and Tier-1 C FFI forms), an integer-only SplitMix64 fixture generator supporting both uniform and Fisher–Yates-permuted `Zipf(s=1)` key distributions, golden fixtures (`G1`, `G2`, `G3` with $\ge 1$ bad record in every epoch), a cross-runtime conformance matrix (`runtime × partition × batch_size × ring_capacity`), and a `kill -9` (`SIGKILL`) crash-recovery harness.
 
 ### 5. One-Way Namespace Dependency Boundary
 Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym/`), interactive 20Hz/60Hz ECS/MMO simulations (`zoo/`), and cross-runtime handshakes, cold-path analytics, and deterministic IaC capacity calculators (`museum/`) depend exclusively on `libraries/`.
@@ -90,14 +90,14 @@ flowchart TD
         ABI["abi/ (NC-LIB-ABI)<br/>NC*.cpy Copybooks + nanocrick_abi.h<br/>WireRecord (128B) | StateSlot (64B)<br/>SavepointHeader (128B) | OpInfo (64B)<br/>Ordered Validation & DLQ Reasons 1..13"]
         STATE["state/ (NC-LIB-STATE)<br/>Live State Table + Private 4 KiB Bitmaps<br/>A/B Savepoints (B.a / B.b) + DA/DB Sets<br/>64 KiB SHA-256 Merkle Tree + Export"]
         RT["runtime/ (NC-LIB-RT)<br/>Disjoint-Byte Operator Chains (3 | 2,1 | 1,1,1)<br/>Tombstone SPSC Rings + Terminal Egress/DLQ Writer<br/>nc-rust (M1-M5) | nc-go | nc-elixir"]
-        CONF["conformance/ (NC-LIB-CONF)<br/>SplitMix64 Uniform & Shuffled Zipf Datagen<br/>5-Way Layout Check, Goldens G1-G3 & kill -9"]
+        CONF["conformance/ (NC-LIB-CONF)<br/>Reference Chain: fraud.spend -> fraud.velocity -> fraud.geo<br/>SplitMix64 Uniform & Shuffled Zipf Datagen<br/>5-Way Layout Check, Goldens G1-G3 & kill -9"]
         ABI --> STATE
         STATE --> RT
         RT --> CONF
     end
 
     subgraph GYM["gym/ (NC-GYM Leaf LLD)"]
-        G1["fraud-velocity (NC-GYM-FRAUD) [M1-M4 + M5]<br/>fraud.spend -> fraud.velocity -> fraud.geo<br/>M5 Hardware Pass + RESULTS.md"]
+        G1["fraud-velocity (NC-GYM-FRAUD) [M1-M4 + M5]<br/>Benchmark Harness + M5 Hardware Pass + RESULTS.md"]
         G2["lob-matcher (NC-GYM-LOB) [D]"]
         G3["chaos-backpressure (NC-GYM-CHAOS) [D]"]
         G4["dual-stream-join (NC-GYM-JOIN) [D]"]

@@ -4,9 +4,9 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 
 ## Live State Table & Dirty Tracking
 
-- [ ] **NC-LIB-STATE-001** — The runtime shall allocate the live state table as `slot_count * 64` bytes of 64-byte-aligned process memory that is never a memory mapping of a savepoint file.
+- [ ] **NC-LIB-STATE-001** — The runtime shall allocate the live state table as `align4096(slot_count * 64)` zero-initialized bytes of 64-byte-aligned process memory (with logical slots at `0 .. slot_count * 64`) that is never a memory mapping of a savepoint file.
 - [ ] **NC-LIB-STATE-002** — Each stage thread or shard shall maintain a private dirty-page bitmap of `ceil(slot_count / 64)` bits (one bit per 4 KiB = 64-slot page, indexed by `domain_id >> 6`) that shares no 64-bit words with any other thread.
-- [ ] **NC-LIB-STATE-003** — When an operator modifies a slot at `domain_id`, the stage or shard shall set bit `p & 63` in word `p >> 6` (`p = domain_id >> 6`) of its private dirty-page bitmap.
+- [ ] **NC-LIB-STATE-003** — When an operator in a stage or shard completes on a record at `domain_id` without `REJECT`, `OPERATOR_TRAP`, or `OPERATOR_PROTOCOL` rollback, the stage or shard shall set bit `p & 63` in word `p >> 6` (`p = domain_id >> 6`) of its private dirty-page bitmap.
 - [ ] **NC-LIB-STATE-004** — When a CHECKPOINT barrier quiesces all stages, the committer shall bitwise-OR every stage or shard private dirty bitmap into `D`, clear all private dirty bitmaps, bitwise-OR `D` into both per-file accumulators `DA` and `DB`, and clear `D`.
 - [D] **NC-LIB-STATE-005** — Where an operator uses a projected narrow live layout in the hot loop, the runtime shall translate between the projected layout and the canonical 64-byte `StateSlot` layout at commit and restore so on-disk savepoint bytes remain canonical.
 
@@ -16,7 +16,7 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [ ] **NC-LIB-STATE-011** — In each savepoint file, all padding bytes in the header page (`128..4096`), the slot-region 4096-byte tail, and the Merkle-trailer 4096-byte tail shall be zero.
 - [ ] **NC-LIB-STATE-012** — The savepoint Merkle leaf for chunk `i` (`0 <= i < chunk_count`) shall equal `SHA-256(0x00 || chunk_i)`, where `chunk_i` is bytes `[i * 65536, min((i + 1) * 65536, slot_count * 64))` of the unpadded slot region.
 - [ ] **NC-LIB-STATE-013** — The savepoint `state_root` in `SavepointHeader` shall equal `SHA-256(0x01 || leaf[0] || ... || leaf[chunk_count - 1])`.
-- [ ] **NC-LIB-STATE-014** — In `SavepointHeader`, `header_crc32` shall equal CRC-32/ISO-HDLC computed over header bytes `0..123`.
+- [ ] **NC-LIB-STATE-014** — In `SavepointHeader`, `header_crc32` shall equal CRC-32/ISO-HDLC computed over the first 124 header bytes (offsets `0..123` inclusive).
 - [ ] **NC-LIB-STATE-015** — For zeroed state with `slot_count = 3000` (`chunk_count = 3`) and `slot_count = 1000000` (`chunk_count = 977`), the Merkle leaf and root computations and header CRC shall match the known-answer vectors in `state-design.md` §9.
 
 ## A/B Commit Protocol

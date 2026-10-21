@@ -12,49 +12,23 @@ Targets: `gym/fraud-velocity/`, `gym/lob-matcher/`, `gym/chaos-backpressure/`, `
 
 ## 1. Context and Design Philosophy
 
-`gym/` contains four isolated proving-ground workloads that exercise `libraries/` under controlled stress conditions with zero external UI, web server, or database dependencies. Each workload maps to a within-leaf EARS spec facet under `NC-GYM`:
+`gym/` contains four isolated proving-ground workloads that exercise `libraries/` under controlled stress conditions with zero external UI, web server, or database dependencies. All canonical operator chains (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and deterministic SplitMix64 fixture generators live in `libraries/conformance/` (`NC-LIB-CONF`), so `gym/` depends strictly downward on `libraries/`. Each workload maps to a within-leaf EARS spec facet under `NC-GYM`:
 
 | Proving Ground | Path | Spec Facet | Milestone Scope | Layout & Profile |
 |---|---|---|---|---|
-| Fraud Velocity | `gym/fraud-velocity/` | `NC-GYM-FRAUD` | **Active (M1–M4 + M5 Perf Pass)** | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) |
+| Fraud Velocity Benchmark | `gym/fraud-velocity/` | `NC-GYM-FRAUD` | **Active (M1–M4 + M5 Perf Pass)** | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) (`[D]` `NC_PROFILE_ACCOUNT_WINDOWED` 3) |
 | LOB Matcher | `gym/lob-matcher/` | `NC-GYM-LOB` | Design-Only (`[D]`) | `NC_LAYOUT_LOB_ORDER` (2), `NC_PROFILE_ACCOUNT` / LOB slab |
 | Chaos Backpressure | `gym/chaos-backpressure/` | `NC-GYM-CHAOS` | Design-Only (`[D]`) | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) |
 | Dual-Stream Join | `gym/dual-stream-join/` | `NC-GYM-JOIN` | Design-Only (`[D]`) | `NC_LAYOUT_CLEARING_AUTH` (4) / `SETTLE` (5), `NC_PROFILE_ACCOUNT` (1) |
 
-## 2. Fraud Velocity (`gym/fraud-velocity/`, facet `NC-GYM-FRAUD`) — [Active M1–M4 + M5]
+## 2. Fraud Velocity Benchmark Harness & `RESULTS.md` (`gym/fraud-velocity/`, facet `NC-GYM-FRAUD`) — [Active M1–M4 + M5]
 
-### 2.1 Operator chain (`layout_id = 1 FRAUD_AUTH`, `profile_id = 1 ACCOUNT`)
+### 2.1 Benchmark harness over the `NC-LIB-CONF` reference operator chain
 
-The fraud-velocity pipeline runs a three-operator chain over `nc_account_state_t` (`NCSTATE.cpy`). The three operators own pairwise-disjoint slot bytes and `op_scratch` bytes:
-
-| Index | Name | Owned slot bytes (mask) | Owned scratch (mask) | Algebra flags |
-|---|---|---|---|---|
-| 0 | `fraud.spend` | bytes `0..7`, `32` (`0x0000_0001_0000_00FF`) | byte `0` (`0x0001`) | `ASSOCIATIVE \| COMMUTATIVE \| STICKY_ONLY` |
-| 1 | `fraud.velocity` | bytes `8..15`, `33` (`0x0000_0002_0000_FF00`) | byte `1` (`0x0002`) | `ASSOCIATIVE \| COMMUTATIVE \| STICKY_ONLY` |
-| 2 | `fraud.geo` | bytes `16..31`, `34` (`0x0000_0004_FFFF_0000`) | none (`0x0000`) | none (order-dependent) |
-
-Because `SSA-RISK-SPEND` (byte 32), `SSA-RISK-VELOCITY` (byte 33), and `SSA-RISK-GEO` (byte 34) share 64-bit word 4 (bytes `32..39`) of `StateSlot` and only transition `0 -> 1`, all three operators satisfy the Elixir `:atomics` word-sharing rule (`runtime-design.md` §3, §6.3).
-
-#### Operator 0: `fraud.spend` (first operator)
-1. If `rec.timestamp_ns == 0`: return `NC_VERDICT_REJECT` (`3`). The host restores the slot snapshot and routes the record to the DLQ with `dlq_stage = 0` and `dlq_reason = NC_DLQ_OPERATOR_REJECT` (`11`).
-2. `slot.total_spend_cents = wrapping_add_i64(slot.total_spend_cents, rec.primary_value)`.
-3. If `rec.primary_value > 500_000` (strictly greater than $5,000.00 in cents): set `slot.risk_flags[0] = 1` (sticky `0 -> 1`).
-4. Set `rec.op_scratch[0] = slot.risk_flags[0]`.
-5. Return `NC_VERDICT_PASS` (`0`).
-
-#### Operator 1: `fraud.velocity` (middle operator)
-1. `slot.tx_count = wrapping_add_u64(slot.tx_count, 1)`.
-2. If `slot.tx_count > 25`: set `slot.risk_flags[1] = 1` (sticky `0 -> 1`).
-3. Set `rec.op_scratch[1] = slot.risk_flags[1]`.
-4. Return `NC_VERDICT_PASS` (`0`).
-
-#### Operator 2: `fraud.geo` (last operator)
-1. Let `seen = (slot.last_timestamp_ns != 0)` and `late = seen && (rec.timestamp_ns < slot.last_timestamp_ns)`.
-2. If `seen && !late && (rec.secondary_value != slot.last_geo_hash) && ((rec.timestamp_ns - slot.last_timestamp_ns) < 60_000_000_000)`: set `slot.risk_flags[2] = 1` (sticky `0 -> 1`).
-3. If `!late`: set `slot.last_timestamp_ns = rec.timestamp_ns` and `slot.last_geo_hash = rec.secondary_value`. *(A late record updates neither `last_timestamp_ns` nor `last_geo_hash` and skips the geo rule in step 2.)*
-4. If `(rec.op_scratch[0] | rec.op_scratch[1] | slot.risk_flags[2]) != 0`: return `NC_VERDICT_EMIT` (`1`); else return `NC_VERDICT_PASS` (`0`).
-
-Each operator reads only slot bytes it owns plus record bytes. The emit decision in `fraud.geo` uses `rec.op_scratch[0]` and `rec.op_scratch[1]` (the as-of-this-record flags from `fraud.spend` and `fraud.velocity`) together with its own `slot.risk_flags[2]`, guaranteeing that partitions `3` (1-stage), `2,1` (2-stage), and `1,1,1` (3-stage) produce byte-identical `egress`, `dlq`, and `savepoint export` files.
+`gym/fraud-velocity/` contains the benchmark harness and `RESULTS.md` for the 3-operator reference fraud chain (`fraud.spend,fraud.velocity,fraud.geo`, defined in `conformance-design.md` §3) and SplitMix64 fixture generator (`conformance-design.md` §4):
+- **Benchmark scale**: `slot_count = 1,000,000` accounts (`64 MiB` live state, `64,036,864`-byte savepoint files), configurable record count (default `10,000,000` records, `barrier_every = 250,000`), evaluated under both `--dist uniform` and `--dist zipf` (Fisher–Yates-permuted `Zipf(s=1)`).
+- **Cross-runtime & cross-topology evaluation (M1–M4)**: Executes `nc-rust` (`--operator-impl native` and `--operator-impl c-ffi`), `nc-go`, and `nc-elixir` across partitions `3` (1-stage), `2,1` (2-stage), and `1,1,1` (3-stage) with `--verify-ownership` disabled during timing runs and verifies that all benchmark runs produce byte-identical `egress.bin`, `dlq.bin`, and `savepoint export` digests.
+- **`[D]` Windowed velocity comparison**: Supports benchmarking `[D]` `NC_PROFILE_ACCOUNT_WINDOWED` (`profile_id = 3`, 12×`u16` rolling time-bucket ring at slot bytes `40..63` and `u16` head at bytes `35..36`) against Profile 1 cumulative velocity.
 
 ### 2.2 M5 Hardware-Sympathetic Optimization Pass & `RESULTS.md`
 
@@ -79,11 +53,11 @@ After M1–M4 conformance passes across all three runtimes, `gym/fraud-velocity/
 
 Operates on `NC_LAYOUT_LOB_ORDER` (`layout_id = 2`, `nc_lob_order_payload_t` in `nanocrick_abi.h`):
 - `domain_id` = symbol index, `category_code` = message type (`1 NEW`, `2 CANCEL`, `3 MODIFY`, `4 EXEC_REPORT`), `primary_value` = signed `price_ticks` (`i64`), `secondary_value` = `quantity` (`u64`), payload carries `order_id`, `orig_order_id`, `trader_id`, `side` (`1 BUY`, `2 SELL`), `time_in_force` (`1 DAY`, `2 IOC`, `3 FOK`), and `order_type` (`1 LIMIT`, `2 MARKET`).
-- Matches orders in deterministic price-time (FIFO) priority within pre-allocated fixed-capacity order slabs, benchmarked under both uniform and `Zipf(s=1)` symbol distributions.
+- Matches orders in deterministic price-time (FIFO) priority within pre-allocated fixed-capacity order slabs using `[D]` Operator ABI v2 record emission (`NC-LIB-ABI-057`), benchmarked under both uniform and `Zipf(s=1)` symbol distributions.
 
 ## 4. Chaos Backpressure (`gym/chaos-backpressure/`, facet `NC-GYM-CHAOS`) — [Design-Only `[D]`]
 
-Exercises the `NC-GYM-FRAUD` 3-operator chain (`1,1,1` partition) under simultaneous:
+Exercises the `NC-LIB-CONF` 3-operator fraud chain (`1,1,1` partition) under simultaneous:
 - High-rate poison-pill and validation-fault floods (`dlq_reason` codes `1..11`);
 - Periodic slow-sink stalls on the terminal stage's egress and DLQ sinks, filling bounded SPSC rings to `ring_capacity`.
 - Verifies that peak RSS stays within Characteristic `C3` (`runtime-design.md` §8) and that final `egress`, `dlq`, and `savepoint export` digests match an unstalled run byte-for-byte.
@@ -98,7 +72,6 @@ Operates on `NC_LAYOUT_CLEARING_AUTH` (`layout_id = 4`) and `NC_LAYOUT_CLEARING_
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
-| **Fraud chain decomposition** | Three disjoint-byte operators (`fraud.spend`, `fraud.velocity`, `fraud.geo`) communicating via `op_scratch[0..1]` | Single monolithic operator mutating all 40 bytes | Allows the exact same 3-operator chain to run as 1 stage (`3`), 2 stages (`2,1`), or 3 stages (`1,1,1`) with zero code changes and provable byte-for-byte equivalence. |
-| **Late-record handling in `fraud.geo`** | When `seen && timestamp_ns < last_timestamp_ns`, skip the geo rule and update neither `last_timestamp_ns` nor `last_geo_hash` | Overwriting `last_timestamp_ns` with the older timestamp; or taking `max` while still updating `last_geo_hash` | Prevents out-of-order late records from regressing the account clock or corrupting the current geo anchor. |
-| **First-operator validation (`timestamp_ns == 0`)** | `fraud.spend` returns `NC_VERDICT_REJECT` (`3`) when `timestamp_ns == 0` | Accepting zero timestamps or rejecting in later operators | Exercises the ABI's `OPERATOR_REJECT` (`11`) rollback path at index 0 while leaving `last_timestamp_ns == 0` unambiguous as the "never seen" sentinel in `fraud.geo`. |
+| **Harness vs. reference operator location** | Reference fraud operators (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and datagen live in `libraries/conformance/`; `gym/fraud-velocity/` holds only the benchmark harness and `RESULTS.md` | Defining the fraud operators inside `gym/fraud-velocity/` | Preserves the strict one-way dependency boundary (`gym/`, `zoo/`, `museum/` depend only on `libraries/`). |
 | **Per-shard dirty tracking in M5** | Private 4 KiB dirty bitmaps per P-core shard, merged by bitwise OR at quiesced barriers | Atomic `fetch_or` on a single shared dirty bitmap | Avoids cross-core cache-line bouncing on hot bitmap words under uniform traffic and matches `state-design.md` §3. |
+| **Windowed velocity profile (`[D]`)** | Separate `[D]` Profile 3 `NC_PROFILE_ACCOUNT_WINDOWED` (`12×u16` buckets at `40..63`, `u16` head at `35..36`) while Profile 1 stays cumulative | Replacing Profile 1 cumulative velocity in M1–M4 | Keeps Profile 1 simple and associative/commutative for `fraud.velocity` in M1–M4 while providing a canonical fixed-width slot profile for rolling-window experiments. |

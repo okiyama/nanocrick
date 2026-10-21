@@ -98,7 +98,7 @@ The host validates each ingress record in this exact order. The first failure de
    - `layout_id` outside 1..5 → `UNKNOWN_LAYOUT` (6);
    - `layout_id` ≠ the pipeline's layout → `LAYOUT_MISMATCH` (7);
    - `domain_id ≥ slot_count` → `DOMAIN_OUT_OF_RANGE` (8).
-6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11), `OPERATOR_TRAP` (12), `OPERATOR_PROTOCOL` (13).
+6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11), `OPERATOR_TRAP` (12), `OPERATOR_PROTOCOL` (13). Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0` or `NC-ZOO` rejecting an invalid `target_entity`) use the first operator returning `REJECT` (`3`) → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
 
 ## 6. Dead-letter and egress record forms
 
@@ -142,6 +142,11 @@ A draft layout's ids are reserved now. Its fields freeze when the owning LLD pas
 Risk flags are one byte per rule, not bits of one word. Different stage threads can then set them with plain byte stores, never read-modify-writing each other's bits.
 
 **Profile 2 — ENTITY** (draft, NC-ZOO): ten 32-bit fields per `NCSTATE.cpy`. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
+
+**Profile 3 — ACCOUNT_WINDOWED** (`NC_PROFILE_ACCOUNT_WINDOWED = 3`, draft `[D]`): keeps Profile 1's cumulative fields at bytes `0..34` and places a rolling velocity ring buffer in the remaining bytes (`NCSTATE.cpy` `SS-ACCOUNT-WINDOWED`):
+- bytes `35..36`: `window_head` (`u16`, active bucket index, owned by `fraud.velocity`);
+- bytes `37..39`: reserved, zero (`3×u8`);
+- bytes `40..63`: `window_buckets[12]` (`12×u16` fixed-capacity rolling time-bucket counters, owned by `fraud.velocity`).
 
 ## 9. Operator ABI
 
@@ -187,6 +192,8 @@ The read rule is what makes split topologies deterministic: a byte owned by anot
 **Batch contract.** Records are processed strictly in index order. `slots[i]` may equal `slots[j]`; later records observe earlier writes.
 
 **Tier 2 (wasm, deferred).** A guest exports `nc_op_info` and `nc_op_apply` over linear memory: the record at offset 0, the slot at offset 128. A trap leaves the slot restored and DLQs the record as `OPERATOR_TRAP`.
+
+**Operator ABI v2 (record-emitting operators, deferred `[D]` for `NC-ZOO`, `NC-GYM-LOB`, `NC-GYM-JOIN`).** Extends the operator invocation with a caller-supplied bounded output buffer (`nc_wire_record_t* out_recs`, `uint32_t out_cap`, returning the number of emitted records `0..out_cap`) and an optional `nc_audio_event_t` SPSC ring sink so a single input command, order, or `TICK` can emit zero, one, or multiple transformed output records without heap allocation.
 
 ## 10. Bindings
 

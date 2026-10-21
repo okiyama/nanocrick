@@ -52,6 +52,8 @@ NC-STATE-SLOT SSE-ANIM-STATE nc_state_slot_t entity.anim_state
 NC-STATE-SLOT SSE-STATE-FLAGS nc_state_slot_t entity.state_flags
 NC-STATE-SLOT SSE-OWNER-PLAYER-ID nc_state_slot_t entity.owner_player_id
 NC-STATE-SLOT SSE-LAST-ABILITY-TICK nc_state_slot_t entity.last_ability_tick
+NC-STATE-SLOT SSAW-WINDOW-HEAD nc_state_slot_t account_windowed.window_head
+NC-STATE-SLOT SSAW-WINDOW-BUCKETS nc_state_slot_t account_windowed.window_buckets
 NC-SAVEPOINT-HEADER SH-MAGIC nc_savepoint_header_t magic
 NC-SAVEPOINT-HEADER SH-LAYOUT-VERSION nc_savepoint_header_t layout_version
 NC-SAVEPOINT-HEADER SH-HEADER-SIZE nc_savepoint_header_t header_size

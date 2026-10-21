@@ -17,8 +17,8 @@ Parent: `docs/high-level-design.md`. This node owns no EARS; its four leaf LLDs 
 |---|---|---|
 | `abi/` | `NC-LIB-ABI` | Copybooks (canonical layouts), `nanocrick_abi.h`, status/layout/reason code spaces, the record validation contract, the operator ABI. |
 | `state/` | `NC-LIB-STATE` | Live state table, dirty-chunk tracking, A/B savepoint files, Merkle integrity, commit and restore protocol. |
-| `runtime/` | `NC-LIB-RT` | Operator chains, topology partitions, SPSC stage rings, barrier alignment, source/sink/DLQ contracts, ownership enforcement, per-runtime APIs, CLI, exit codes, characteristics. |
-| `conformance/` | `NC-LIB-CONF` | SplitMix64 datagen (uniform and Zipf), golden fixtures with expected hashes, the layout cross-check, the conformance matrix runner, the kill -9 crash harness. |
+| `runtime/` | `NC-LIB-RT` | Operator chains, topology partitions, SPSC stage rings, barrier alignment, source/sink/DLQ contracts, ownership enforcement, per-runtime APIs, CLI (`--operator-impl native\|c-ffi`), exit codes, characteristics. |
+| `conformance/` | `NC-LIB-CONF` | Reference 3-operator fraud chain (`fraud.spend`, `fraud.velocity`, `fraud.geo`), SplitMix64 datagen (uniform and Zipf), golden fixtures (`G1`–`G3`) with expected hashes, the layout cross-check, the conformance matrix runner, the kill -9 crash harness. |
 
 Dependency order: `abi` ← `state` ← `runtime` ← `conformance`. Cascades flow in that direction.
 

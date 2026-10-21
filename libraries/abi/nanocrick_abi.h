@@ -105,9 +105,10 @@ enum nc_dlq_reason {
 
 /* State profiles (savepoint header profile_id). */
 enum nc_profile {
-    NC_PROFILE_NONE    = 0,
-    NC_PROFILE_ACCOUNT = 1,
-    NC_PROFILE_ENTITY  = 2  /* draft — NC-ZOO */
+    NC_PROFILE_NONE             = 0,
+    NC_PROFILE_ACCOUNT          = 1,
+    NC_PROFILE_ENTITY           = 2, /* draft — NC-ZOO                       */
+    NC_PROFILE_ACCOUNT_WINDOWED = 3  /* draft — rolling 12x u16 time buckets */
 };
 
 /* ------------------------------------------------------------------ */
@@ -214,10 +215,22 @@ typedef struct nc_entity_state {          /* NC_PROFILE_ENTITY (draft) */
     uint8_t  _reserved[24];               /* 40 */
 } nc_entity_state_t;
 
+typedef struct nc_account_windowed_state { /* NC_PROFILE_ACCOUNT_WINDOWED (draft) */
+    int64_t  total_spend_cents;           /*  0 owner: fraud.spend               */
+    uint64_t tx_count;                    /*  8 owner: fraud.velocity            */
+    uint64_t last_timestamp_ns;           /* 16 owner: fraud.geo                 */
+    uint64_t last_geo_hash;               /* 24 owner: fraud.geo                 */
+    uint8_t  risk_flags[3];               /* 32..34 [0] spend [1] velocity [2] geo */
+    uint8_t  window_head[2];              /* 35..36 u16 LE ring head index       */
+    uint8_t  _reserved0[3];               /* 37..39 reserved, zero               */
+    uint16_t window_buckets[12];          /* 40..63 12 x u16 rolling buckets     */
+} nc_account_windowed_state_t;
+
 typedef union nc_state_slot {
     NC_ALIGN(64) uint8_t bytes[64];
-    nc_account_state_t account;
-    nc_entity_state_t  entity;
+    nc_account_state_t          account;
+    nc_entity_state_t           entity;
+    nc_account_windowed_state_t account_windowed;
 } nc_state_slot_t;
 
 /* ------------------------------------------------------------------ */
@@ -299,7 +312,7 @@ enum nc_verdict {
 /* Algebra flags declared by an operator (nc_op_info_t.algebra_flags). */
 #define NC_ALG_ASSOCIATIVE  0x01u /* per-key fold is associative (GPU replay eligible) */
 #define NC_ALG_COMMUTATIVE  0x02u /* per-key order does not matter                     */
-#define NC_ALG_STICKY_ONLY  0x04u /* writes only 0->1 flag bytes and monotone counters */
+#define NC_ALG_STICKY_ONLY  0x04u /* writes to shared 8B slot words are 0->1 flags     */
 
 typedef struct nc_op_info {
     uint32_t abi_version;          /*  0 = NC_ABI_VERSION                         */
@@ -383,6 +396,9 @@ NC_ASSERT_OFF(nc_account_state_t, risk_flags, 32);
 NC_ASSERT_SIZE(nc_entity_state_t, 64);
 NC_ASSERT_OFF(nc_entity_state_t, state_flags, 28);
 NC_ASSERT_OFF(nc_entity_state_t, last_ability_tick, 36);
+NC_ASSERT_SIZE(nc_account_windowed_state_t, 64);
+NC_ASSERT_OFF(nc_account_windowed_state_t, window_head, 35);
+NC_ASSERT_OFF(nc_account_windowed_state_t, window_buckets, 40);
 NC_ASSERT_SIZE(nc_state_slot_t, 64);
 NC_ASSERT_SIZE(nc_savepoint_header_t, 128);
 NC_ASSERT_OFF(nc_savepoint_header_t, chunk_count, 20);

@@ -15,6 +15,7 @@ Design: `abi-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 - [ ] **NC-LIB-ABI-009** — The layout conformance check shall produce identical field-offset and struct-size listings from the C header, the copybooks compiled in fixed format, the copybooks compiled in free format, the Rust binding, the Go binding and the Elixir binding.
 - [ ] **NC-LIB-ABI-010** — The Rust and Go bindings shall assert the size of every ABI struct and the offset of every ABI field at compile time.
 - [ ] **NC-LIB-ABI-011** — The Elixir binding shall decode and re-encode any valid 128-byte record to identical bytes.
+- [D] **NC-LIB-ABI-014** — Where `NC_PROFILE_ACCOUNT_WINDOWED` (`3`) is enabled, `StateSlot` shall place `window_head` (`u16`) at bytes `35..36`, reserved zeros at bytes `37..39`, and `window_buckets` (`12×u16`) at bytes `40..63` as defined in `NCSTATE.cpy`.
 
 ## Integrity
 
@@ -33,8 +34,8 @@ Design: `abi-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 - [ ] **NC-LIB-ABI-027** — If a data record's `layout_id` is outside 1..5, then the host shall route it to the DLQ with reason `UNKNOWN_LAYOUT` (6).
 - [ ] **NC-LIB-ABI-028** — If a data record's `layout_id` differs from the pipeline's configured layout, then the host shall route it to the DLQ with reason `LAYOUT_MISMATCH` (7).
 - [ ] **NC-LIB-ABI-029** — If a data record's `domain_id` is greater than or equal to `slot_count`, then the host shall route it to the DLQ with reason `DOMAIN_OUT_OF_RANGE` (8).
-- [ ] **NC-LIB-ABI-030** — When an ingress record fails more than one validation check, the host shall assign the reason of the first failing check in the order of `abi-design.md` §5.
-- [ ] **NC-LIB-ABI-031** — When the host routes a record to the DLQ, the DLQ record shall equal the ingress record except bytes 45..47, which shall hold `dlq_stage` (`0xFF` for host validation, otherwise the operator index) and `dlq_reason`, and `record_crc32` shall not be recomputed.
+- [ ] **NC-LIB-ABI-030** — When an ingress record fails more than one validation check, the host shall assign the reason of the first failing check in the exact 6-step precedence order of `abi-design.md` §5 (`CRC_MISMATCH` [4] → status `UNKNOWN_STATUS`/`UNEXPECTED_STATUS`/`POISON_MARKED` [2,3,1] → `RESERVED_NONZERO` [5] → control `MALFORMED_CONTROL`/`BARRIER_REGRESSION` [10,9] or data `UNKNOWN_LAYOUT`/`LAYOUT_MISMATCH`/`DOMAIN_OUT_OF_RANGE` [6,7,8] → operator [11,12,13]).
+- [ ] **NC-LIB-ABI-031** — When the host routes a record to the DLQ, the DLQ record shall equal the original ingress record verbatim except bytes 45..47, which shall hold `dlq_stage` (`0xFF` for host validation, otherwise the 0-based operator chain index `0..op_count-1`) and `dlq_reason`, and `record_crc32` shall not be recomputed.
 
 ## Egress
 
@@ -49,3 +50,4 @@ Design: `abi-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 - [ ] **NC-LIB-ABI-054** — If an operator returns EMIT when it is not the last operator, REJECT when it is not the first operator, or a value outside 0..3, then the host shall restore that operator's slot snapshot and route the record to the DLQ with reason `OPERATOR_PROTOCOL` (13).
 - [ ] **NC-LIB-ABI-055** — When `nc_op_apply_batch` is called, the operator shall process records in index order, such that a record whose slot pointer repeats an earlier index observes that earlier record's writes.
 - [D] **NC-LIB-ABI-056** — If a Tier-2 wasm operator traps, then the host shall restore the slot snapshot and route the record to the DLQ with reason `OPERATOR_TRAP` (12).
+- [D] **NC-LIB-ABI-057** — Where Operator ABI v2 record-emitting operators are enabled, the operator invocation shall write zero or more output `WireRecord`s into a caller-supplied pre-allocated output slice (and optional `AudioEventRecord` ring) without heap allocation.

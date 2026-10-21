@@ -48,11 +48,11 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 - owned scratch masks pairwise disjoint, and operator k owns only scratch byte k → `NC-E-OWNERSHIP-OVERLAP`;
 - partition sums to `n` with no zero entries → `NC-E-PARTITION`;
 - ABI, layout and profile match → `NC-E-ABI-MISMATCH` / `NC-E-PROFILE-MISMATCH`;
-- **Elixir only:** an operator owning part of an 8-byte word that another operator also partly owns must declare `STICKY_ONLY` (§6.3) → `NC-E-OWNERSHIP-OVERLAP`.
+- **Elixir only:** an operator owning part of an 8-byte word that another operator also partly owns must declare `STICKY_ONLY` (§6.3, indicating that all writes to any shared 8-byte slot word are `0 -> 1` sticky flag bytes via `set_flag/2`) → `NC-E-OWNERSHIP-OVERLAP`.
 
 **Runtime check** (`--verify-ownership`, on in conformance runs and off in benchmarks):
 - the host snapshots the slot and record before each operator call and compares afterwards;
-- a write outside the owned masks restores that operator's snapshot and dead-letters the record with `OPERATOR_PROTOCOL`.
+- a write outside the owned masks restores that operator's slot snapshot, restores the original ingress record bytes (with only `dlq_stage` and `dlq_reason` written per `abi-design.md` §6), and dead-letters the record with `OPERATOR_PROTOCOL`.
 
 ## 4. Barriers, ticks, end of input
 
@@ -66,7 +66,7 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
      - signals completion.
   4. If `stop_at_epoch` equals the epoch, every stage exits and the process returns success.
 - **Hard batch boundary.** A CHECKPOINT always ends the current batch, including under M5 radix partitioning or sharding. No record after a barrier is processed before the barrier commits.
-- **TICK (`0xFC`):** forwarded; operators are not called in v1; counted in `ingress_index`.
+- **TICK (`0xFC`):** In pipelines without a tick handler (v1 default), forwarded through the stage rings without calling operators and counted in `ingress_index`. `[D]` When a tick handler hook (`on_tick(tick_id, timestamp_ns, &StateTable)`) is registered on the pipeline (used by `NC-ZOO`), all stages drain prior records up to the `TICK`, the tick handler runs deterministically over the state table (and may emit `AudioEventRecord`s or v2 output records), and stages then resume.
 - **END_OF_STREAM (`0xFE`) or end of input:** drain, push and sync egress and DLQ, stop. No commit. Records after an END_OF_STREAM are not read.
 - **Trailing partial record** (input length not a multiple of 128): drain, sync, fail with `NC-E-INPUT-TRUNCATED`. No commit.
 
@@ -105,8 +105,9 @@ pub enum DlqReason { PoisonMarked = 1, /* … */ OperatorProtocol = 13 }
 pub enum Verdict { Pass = 0, Emit = 1, Drop = 2, Reject = 3 }
 pub struct Algebra { pub associative: bool, pub commutative: bool, pub sticky_only: bool }
 pub struct OpInfo { pub name: &'static str, pub layout: Layout, pub profile: Profile,
-                    pub owned_slot_bytes: u64, pub owned_scratch_bytes: u16, pub algebra: Algebra }
-pub struct OpCtx { pub epoch_id: u64, pub op_index: u32, pub op_count: u32 }
+                    pub owned_slot_bytes: u64, pub owned_scratch_bytes: u32, pub algebra: Algebra }
+#[repr(C)] #[derive(Clone, Copy, Pod, Zeroable)]
+pub struct OpCtx { pub epoch_id: u64, pub op_index: u32, pub op_count: u32, pub abi_version: u32, pub _reserved: u32 }
 
 pub trait Operator: Send + 'static {
     fn info(&self) -> OpInfo;
@@ -158,8 +159,8 @@ type AccountState struct { TotalSpendCents int64; TxCount, LastTimestampNs, Last
     RiskFlags [8]byte; _ [24]byte }
 type Verdict uint8 // Pass, Emit, Drop, Reject
 type OpInfo struct { Name string; Layout uint8; Profile uint16; OwnedSlotBytes uint64
-    OwnedScratchBytes uint16; Associative, Commutative, StickyOnly bool }
-type OpCtx struct { EpochID uint64; OpIndex, OpCount uint32 }
+    OwnedScratchBytes uint32; Associative, Commutative, StickyOnly bool }
+type OpCtx struct { EpochID uint64; OpIndex, OpCount, ABIVersion, Reserved uint32 }
 type Operator interface {
     Info() OpInfo
     ApplyBatch(ctx *OpCtx, recs []WireRecord, state *StateTable, verdicts []Verdict) // in index order
@@ -201,13 +202,14 @@ nc-<rt> run   --in PATH --out PATH --dlq PATH --savepoint BASE
               --profile account --layout fraud_auth --slots N
               --operators fraud.spend,fraud.velocity,fraud.geo
               --partition 3 | 2,1 | 1,1,1      (alias: --topology-stages 1|2|3 → 3 | 2,1 | 1,1,1)
+              [--operator-impl native|c-ffi]   (nc-rust: default native; c-ffi invokes Tier-1 C ABI nc_op_*)
               [--batch 4096] [--ring 1024] [--stop-at-epoch E] [--verify-ownership]
 nc-rust savepoint verify FILE
 nc-rust savepoint export BASE --out FILE
 nc-rust savepoint inspect FILE      # header as JSON
 ```
 
-On every exit, the runtime writes one JSON line to stderr: `{"code","records_in","records_out","records_dlq","epochs_committed","last_epoch","stop","elapsed_ns"}`. Elapsed time appears only there, never in any file.
+On every exit, the runtime writes one JSON line to stderr: `{"code","records_in","records_out","records_dlq","epochs_committed","last_epoch","stop","elapsed_ns"}`. On normal stops (`NC-OK`), `"stop"` is one of `"end_of_input" | "end_of_stream" | "stop_at_epoch"`. Elapsed time appears only there, never in any file.
 
 | Exit | Meaning | Error codes |
 |---|---|---|
