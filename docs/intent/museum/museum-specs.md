@@ -38,7 +38,7 @@ In these specs, "the handshake" is `museum/handshake/verify_handshake.sh`; "the 
 - [ ] **NC-MUSEUM-HANDSHAKE-031** — When relay leg 1 exits, the handshake shall require its stop line to report a stop-at-epoch stop with `last_epoch` equal to `1`.
 - [ ] **NC-MUSEUM-HANDSHAKE-032** — When relay leg 2 exits, the handshake shall require its stop line to report a stop-at-epoch stop with `last_epoch` equal to `2`.
 - [ ] **NC-MUSEUM-HANDSHAKE-033** — When relay leg 3 exits, the handshake shall require its stop line to report an end-of-stream stop with `last_epoch` equal to `4`.
-- [ ] **NC-MUSEUM-HANDSHAKE-034** — When a relay leg exits, the handshake shall require the stop line's `records_in` to equal the leg's stop cursor minus its restore cursor, where the restore cursor is the `ingress_record_offset` the leg resumed from (`0` for leg 1) and the stop cursor is the matching reference run's committed `ingress_record_offset` (for leg 3, the record index immediately after END_OF_STREAM).
+- [ ] **NC-MUSEUM-HANDSHAKE-034** — When a relay leg exits, the handshake shall require the stop line's `records_in` to equal the leg's stop cursor minus its restore cursor, where the restore cursor is the `ingress_record_offset` the leg resumed from (`0` for leg 1) and the stop cursor is the matching reference run's committed `ingress_record_offset` (for leg 3, the record index immediately after END_OF_STREAM, which counts as consumed).
 
 ## Handshake — Comparison
 

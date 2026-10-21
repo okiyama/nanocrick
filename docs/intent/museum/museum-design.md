@@ -180,7 +180,8 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 
 1. `NC-LIB-CONF` owns the fraud reference chain, its C implementation, and fixtures G1–G3. G3 has a dead-lettered record in every epoch.
 2. `nc-rust run` selects the C reference operators explicitly; native Rust and C implementations are never chosen implicitly.
-3. The stderr stop line has the same field names and `stop` strings in all three runtimes. `records_in` counts the ingress records the process consumed from its restore cursor onward, and excludes the barrier re-read during restore (`NC-LIB-RT` characteristic C4).
+3. The stderr stop line has the same field names and `stop` strings in all three runtimes. `records_in` counts the ingress records the process consumed from its restore cursor onward, and excludes the barrier re-read during restore (`NC-LIB-RT` characteristic C4). Every consumed record counts, including END_OF_STREAM; records after END_OF_STREAM are never read.
+4. `NC-LIB-CONF` golden fixtures are 10,001 records on disk: 10,000 positions followed by END_OF_STREAM. Relay leg 3 of G1 therefore expects `records_in = 10,001 − 5,000 = 5,001`.
 
 ## Open Questions & Future Decisions
 

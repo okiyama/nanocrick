@@ -100,7 +100,7 @@ Commands are `WireRecord`s with layout 3. Validation happens in two stages, and 
 
 The gate rejects a command when any of these hold:
 - the payload's `WRE-TARGET-ENTITY` differs from the envelope `domain_id`;
-- `category_code` is not a defined command kind;
+- `category_code` is not in `1..6`;
 - `WRE-TARGET-TICK` is greater than `current_tick` (a future command);
 - `WRE-TARGET-TICK` is below the rollback floor (see Rollback Ring);
 - for SPAWN, `WRE-AMOUNT ≤ 0`, or the spawn position lies outside the world rectangle;
@@ -118,11 +118,11 @@ The issuer is `WRE-PLAYER-ID`, and the target is the entity at `domain_id`. A co
 
 | Kind | `category_code` | Applies when | Effect |
 |---|---|---|---|
-| SPAWN | `NC-LIB-ABI` layout 3 table | target not `ALIVE` | Reset the slot: position from `primary_value`; velocity from `secondary_value`, clamped; `health = WRE-AMOUNT`; `entity_type` and `anim_state` from the payload; `state_flags = ALIVE`; `owner_player_id = issuer`; `rotation_mrad = 0`; `last_ability_tick = t − 40` (wrapping `u32`, so the ability is available at once); reserved bytes zero |
-| SET_VELOCITY | `NC-LIB-ABI` layout 3 table | issuer is owner, target `ALIVE` | velocity from `secondary_value`, each component clamped to ±1,000,000 mm/s |
-| DAMAGE | `NC-LIB-ABI` layout 3 table | issuer is **not** owner, target `ALIVE` | If `SHIELDED`, clear `SHIELDED`; health is unchanged (one hit absorbed). Otherwise `health −= WRE-AMOUNT`, set `HIT_FLASH`, and if `health ≤ 0`, clear `ALIVE`. |
-| DESPAWN | `NC-LIB-ABI` layout 3 table | issuer is owner, target `ALIVE` | clear `ALIVE` |
-| ABILITY | `NC-LIB-ABI` layout 3 table | issuer is owner, target `ALIVE`, `(u32)(t − last_ability_tick) ≥ 40` | set `SHIELDED`; `last_ability_tick = t` |
+| SPAWN | `1` | target not `ALIVE` | Reset the slot: position from `primary_value`; velocity from `secondary_value`, clamped; `health = WRE-AMOUNT`; `entity_type` and `anim_state` from the payload; `state_flags = ALIVE`; `owner_player_id = issuer`; `rotation_mrad = 0`; `last_ability_tick = t − 40` (wrapping `u32`, so the ability is available at once); reserved bytes zero |
+| SET_VELOCITY | `2` | issuer is owner, target `ALIVE` | velocity from `secondary_value`, each component clamped to ±1,000,000 mm/s |
+| DAMAGE | `3` | issuer is **not** owner, target `ALIVE` | If `SHIELDED`, clear `SHIELDED`; health is unchanged (one hit absorbed). Otherwise `health −= WRE-AMOUNT`, set `HIT_FLASH`, and if `health ≤ 0`, clear `ALIVE`. |
+| DESPAWN | `4` | issuer is owner, target `ALIVE` | clear `ALIVE` |
+| ABILITY | `5` | issuer is owner, target `ALIVE`, `(u32)(t − last_ability_tick) ≥ 40` | set `SHIELDED`; `last_ability_tick = t` |
 | SET_ROTATION | `6` | issuer is owner, target `ALIVE` | `rotation_mrad = floor_mod(WRE-AMOUNT, 6283)`, a value in `[0, 6283)` |
 
 Notes on these effects:
@@ -195,7 +195,7 @@ Entity state commits through the `NC-LIB-STATE` A/B protocol at CHECKPOINT (`0xF
 3. **Profile 2 position fields in micrometers.** The copybook currently names them `SSE-POS-X-MM` / `SSE-POS-Y-MM`.
 4. **A way to mark the whole table dirty** after a rollback.
 5. **Promotion of the draft layouts** (profile 2, layout 3, `NCAUDIO`) out of draft.
-6. **Numeric `category_code` values** in the layout 3 table: SPAWN, SET_VELOCITY, DAMAGE, DESPAWN, ABILITY, with SET_ROTATION = 6.
+6. **Layout 3 `category_code` table** in `nanocrick_abi.h` and the copybook: 1 SPAWN, 2 SET_VELOCITY, 3 DAMAGE, 4 DESPAWN, 5 ABILITY, 6 SET_ROTATION. `WRE-AMOUNT` carries spawn health, damage, and the SET_ROTATION value.
 
 ## Decisions & Alternatives
 
