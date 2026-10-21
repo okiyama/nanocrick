@@ -63,7 +63,7 @@ The authoritative tick is a fixed 20 Hz, with `dt_ms = 50`. 20 Hz keeps `dt_ms` 
 The simulation tracks `current_tick`, the tick whose commands are being collected. A TICK record (`0xFC`, `sequence_id = current_tick`) closes it. Processing tick `t`:
 
 1. Copy the entity state table into rollback ring slot `t mod 64`. This is the state at the start of tick `t`.
-2. Apply the commands logged for tick `t`, in ascending `ingress_index` order.
+2. Clear `HIT_FLASH` on every entity, then apply the commands logged for tick `t`, in ascending `ingress_index` order (see Command effects).
 3. Integrate every alive entity, per axis:
    - `p = (i64) pos_um + (i64) vel_mm_s × 50`;
    - if `p` exceeds a bound, set `p` to that bound and negate the velocity component (a wall bounce), with each axis handled independently;
@@ -89,17 +89,46 @@ The simulation tracks `current_tick`, the tick whose commands are being collecte
 
 ## Commands (layout 3 `ECS_COMMAND`)
 
-Commands are `WireRecord`s with layout 3. They pass `NC-LIB-ABI` record validation, and then the **command gate**, the first operator in the zoo chain. The gate returns `REJECT` (dead-lettered as `OPERATOR_REJECT` with the slot snapshot restored) when any of these hold:
+Commands are `WireRecord`s with layout 3. Validation happens in two stages, and they fail differently:
 
+| Stage | When | Checks | On failure |
+|---|---|---|---|
+| Command gate (the first operator in the zoo chain) | On arrival | Stateless only: target, tick window, field ranges | `REJECT`: the slot snapshot is restored and the record goes to the DLQ as `OPERATOR_REJECT` |
+| Application | When the command's target tick is processed (including replay) | Stateful: owner, alive, cooldown | No-op; a per-outcome counter is incremented, and nothing goes to the DLQ |
+
+### Command gate
+
+The gate rejects a command when any of these hold:
 - the payload's `WRE-TARGET-ENTITY` differs from the envelope `domain_id`;
-- the target tick `WRE-TARGET-TICK` is greater than `current_tick` (a future command);
-- the target tick is below the rollback floor (see Rollback Ring).
+- `category_code` is not a defined command kind;
+- `WRE-TARGET-TICK` is greater than `current_tick` (a future command);
+- `WRE-TARGET-TICK` is below the rollback floor (see Rollback Ring);
+- for SPAWN, `WRE-AMOUNT ≤ 0`, or the spawn position lies outside the world rectangle;
+- for DAMAGE, `WRE-AMOUNT ≤ 0`.
+
+The gate reads `current_tick` and the rollback floor from the operator context.
 
 A command that passes the gate is logged under its target tick:
 - a command for `current_tick` is applied when that tick is processed;
 - a command for an earlier tick triggers a rollback.
 
-The command kind is `category_code`: spawn, despawn, set-velocity, set-rotation, damage, ability. Set-velocity, and the velocity carried by spawn, are clamped to `[-1,000,000, +1,000,000]` mm/s when applied.
+### Command effects
+
+The issuer is `WRE-PLAYER-ID`, and the target is the entity at `domain_id`. A command applied at tick `t` has these effects:
+
+| Kind | `category_code` | Applies when | Effect |
+|---|---|---|---|
+| SPAWN | `NC-LIB-ABI` layout 3 table | target not `ALIVE` | Reset the slot: position from `primary_value`; velocity from `secondary_value`, clamped; `health = WRE-AMOUNT`; `entity_type` and `anim_state` from the payload; `state_flags = ALIVE`; `owner_player_id = issuer`; `rotation_mrad = 0`; `last_ability_tick = t − 40` (wrapping `u32`, so the ability is available at once); reserved bytes zero |
+| SET_VELOCITY | `NC-LIB-ABI` layout 3 table | issuer is owner, target `ALIVE` | velocity from `secondary_value`, each component clamped to ±1,000,000 mm/s |
+| DAMAGE | `NC-LIB-ABI` layout 3 table | issuer is **not** owner, target `ALIVE` | If `SHIELDED`, clear `SHIELDED`; health is unchanged (one hit absorbed). Otherwise `health −= WRE-AMOUNT`, set `HIT_FLASH`, and if `health ≤ 0`, clear `ALIVE`. |
+| DESPAWN | `NC-LIB-ABI` layout 3 table | issuer is owner, target `ALIVE` | clear `ALIVE` |
+| ABILITY | `NC-LIB-ABI` layout 3 table | issuer is owner, target `ALIVE`, `(u32)(t − last_ability_tick) ≥ 40` | set `SHIELDED`; `last_ability_tick = t` |
+| SET_ROTATION | `6` | issuer is owner, target `ALIVE` | `rotation_mrad = floor_mod(WRE-AMOUNT, 6283)`, a value in `[0, 6283)` |
+
+Notes on these effects:
+- `HIT_FLASH` set during tick `t` is cleared on every entity at the start of tick `t + 1`, before that tick's commands apply.
+- Health cannot overflow: an `ALIVE` entity always has `health > 0`, and the gate guarantees `WRE-AMOUNT > 0`.
+- The no-op counters (not owner, is owner, not alive, already alive, cooldown) live in process memory and are not persisted.
 
 The input log is a ring of 64 per-tick buckets, each holding at most `max_commands_per_tick` records (default 256). It sits beside the rollback ring, so a rewound tick replays exactly the commands it should have seen.
 
@@ -161,11 +190,12 @@ Entity state commits through the `NC-LIB-STATE` A/B protocol at CHECKPOINT (`0xF
 
 `zoo/` needs these from `NC-LIB`:
 
-1. **A tick handler.** In v1 the runtime forwards TICK without calling operators (`NC-LIB-RT` §4).
+1. **A tick handler.** In v1 the runtime forwards TICK without calling operators (`NC-LIB-RT` §4). As part of this extension, `OpCtx` carries `current_tick` and `last_checkpoint_tick`, which the command gate needs.
 2. **Record-emitting operators**, so the simulation can produce `NC-AUDIO-EVENT`s. In v1 operators write only `op_scratch` (`NC-LIB-ABI` Decisions).
 3. **Profile 2 position fields in micrometers.** The copybook currently names them `SSE-POS-X-MM` / `SSE-POS-Y-MM`.
 4. **A way to mark the whole table dirty** after a rollback.
 5. **Promotion of the draft layouts** (profile 2, layout 3, `NCAUDIO`) out of draft.
+6. **Numeric `category_code` values** in the layout 3 table: SPAWN, SET_VELOCITY, DAMAGE, DESPAWN, ABILITY, with SET_ROTATION = 6.
 
 ## Decisions & Alternatives
 
@@ -177,6 +207,8 @@ Entity state commits through the `NC-LIB-STATE` A/B protocol at CHECKPOINT (`0xF
 | Velocity limit | Clamp to ±1,000,000 mm/s when a command sets velocity | Validate and reject; no limit | Bounds the per-tick step and makes negation overflow impossible, without losing the command. |
 | Rotation | Set by command only | Angular velocity integrated per tick | The showcase needs facing, not spin; one fewer integrated field. |
 | Command gate | First operator returns `REJECT` (DLQ `OPERATOR_REJECT`) | A new ABI dead-letter reason; silent drop | Reuses the ABI's existing first-operator rejection path; rejected commands stay visible in the DLQ. |
+| Stateless vs. stateful checks | Gate checks only what the record alone determines; owner, alive and cooldown checks happen when the command is applied, as a no-op plus a counter | All checks in the gate | Stateful outcomes depend on the tick a command lands in and can change under rollback replay; the DLQ must record only facts about the record itself. |
+| Ability cooldown origin | Spawn sets `last_ability_tick = t − 40` (wrapping) | A "never used" sentinel value | The single wrapping comparison `(u32)(t − last) ≥ 40` covers every case, with no reserved value. |
 | Rollback floor | `max(current_tick − 63, last_checkpoint_tick)` | Ring depth only | A replay never invalidates a committed savepoint, and the floor covers the restore point too. |
 | Rollback snapshot form | Whole-table `memcpy` per tick | Per-entity deltas; copy-on-write pages | Constant-time and branch-free; memory cost is fixed at startup. |
 | Audio determinism | Outside the determinism claim; replays emit nothing | Deterministic audio log; emit the difference after replay | Playback timing and ring drops are inherently timing-dependent; replay suppression avoids repeated sounds. |
@@ -187,11 +219,9 @@ Entity state commits through the `NC-LIB-STATE` A/B protocol at CHECKPOINT (`0xF
 ## Open Questions & Future Decisions
 
 ### Deferred
-1. Numeric `category_code` values and the field-level effect of each command kind: spawn (initial health, field reset), despawn, damage (`SHIELDED`, `HIT-FLASH`, health ≤ 0), ability (cooldown).
-2. Which player may issue each command kind. For example, damage comes from an attacker who does not own the target.
-3. Behavior when a tick's command bucket is full.
-4. Whether a real network transport is in scope, or only local commands with simulated latency.
-5. Whether the simulation runs as an `nc-rust` pipeline with a tick handler, or as a standalone loop over `nc-core` primitives.
+1. Behavior when a tick's command bucket is full.
+2. Whether a real network transport is in scope, or only local commands with simulated latency.
+3. Whether the simulation runs as an `nc-rust` pipeline with a tick handler, or as a standalone loop over `nc-core` primitives.
 
 ## References
 
