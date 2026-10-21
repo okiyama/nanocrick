@@ -154,7 +154,7 @@ Audio-worthy events produce one 32-byte `NC-AUDIO-EVENT` record:
 | Field | Value |
 |---|---|
 | `tick_id` | the tick that produced the event |
-| position | the source entity's position |
+| `pos_x_mm`, `pos_y_mm` | the source entity's position converted from µm to mm by truncating division (`pos_um / 1000`, toward zero) |
 | `sound_patch_id`, `pitch_cents`, `gain_milli_db` | derived from the event kind and `entity_type` |
 | `source_entity_id` | the source entity |
 
@@ -213,6 +213,7 @@ Entity state commits through the `NC-LIB-STATE` A/B protocol at CHECKPOINT (`0xF
 | Rollback snapshot form | Whole-table `memcpy` per tick | Per-entity deltas; copy-on-write pages | Constant-time and branch-free; memory cost is fixed at startup. |
 | Audio determinism | Outside the determinism claim; replays emit nothing | Deterministic audio log; emit the difference after replay | Playback timing and ring drops are inherently timing-dependent; replay suppression avoids repeated sounds. |
 | GPU hand-off | Verbatim bulk upload of canonical slot bytes | Host-visible mapped buffers; CPU-built vertex buffers | `wgpu` has no portable CPU/GPU shared mapping for a buffer written every tick; a verbatim upload keeps the shader on ABI offsets. |
+| Audio event position unit | µm entity position truncated to mm at emit | Change `NC-AUDIO-EVENT` to µm | Audio is outside the determinism claim and millimeter precision is ample for spatial sound; the ABI record stays unchanged. |
 | Audio ring full | Drop the newest event and count it | Overwrite the oldest; block the producer | Blocking breaks the never-block rule; dropping the newest keeps each index single-writer. |
 | Entity identity | Dense slot index, fixed capacity, `ALIVE` flag | Free list with generation counters | Matches dense `domain_id` addressing and keeps memory flat. |
 
