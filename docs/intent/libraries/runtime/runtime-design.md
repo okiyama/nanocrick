@@ -209,7 +209,7 @@ nc-rust savepoint export BASE --out FILE
 nc-rust savepoint inspect FILE      # header as JSON
 ```
 
-On every exit, the runtime writes one JSON line to stderr: `{"code","records_in","records_out","records_dlq","epochs_committed","last_epoch","stop","elapsed_ns"}`. On normal stops (`NC-OK`), `"stop"` is one of `"end_of_input" | "end_of_stream" | "stop_at_epoch"`. Elapsed time appears only there, never in any file.
+On every exit, the runtime writes one JSON line to stderr: `{"code","records_in","records_out","records_dlq","epochs_committed","last_epoch","stop","elapsed_ns"}`. `records_in` counts every consumed record including control records (`TICK`, `CHECKPOINT`, and `END_OF_STREAM`), and excludes the barrier record re-read during restore verification (`state-design.md` §6 step 7). On normal stops (`NC-OK`), `"stop"` is one of `"end_of_input" | "end_of_stream" | "stop_at_epoch"`. Elapsed time appears only there, never in any file.
 
 | Exit | Meaning | Error codes |
 |---|---|---|
@@ -234,7 +234,7 @@ Each is testable. Throughput and latency figures are not characteristics; they l
 | C5 | Commit writes exactly the state LLD §8 byte formula | Counting sink wrapper |
 | C6 | Crash at any point, then restart, yields the uninterrupted run's bytes | Conformance kill-9 test at random points, including during commit |
 | C7 | A dead-lettered record never changes state | Fixture: identical exports with and without injected bad records |
-| C8 | Every ingress record is counted exactly once in `records_out + records_dlq + dropped + control` | Report arithmetic check |
+| C8 | Every consumed record (including control records and `END_OF_STREAM`, excluding the barrier re-read at restore) is counted once in `records_in == records_out + records_dlq + dropped + control` | Report arithmetic check |
 
 ## 9. Decisions & Alternatives
 

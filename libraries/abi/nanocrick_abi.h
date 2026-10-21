@@ -165,8 +165,17 @@ typedef struct nc_lob_order_payload {
 
 /* Payload for NC_LAYOUT_ECS_COMMAND (draft).
  * Envelope mapping: domain_id = entity_id, category_code = command
- * (1 SPAWN, 2 SET_VELOCITY, 3 DAMAGE, 4 DESPAWN, 5 ABILITY),
+ * (1 SPAWN, 2 SET_VELOCITY, 3 DAMAGE, 4 DESPAWN, 5 ABILITY, 6 SET_ROTATION),
  * primary_value bytes 24..31 = (i32 a, i32 b), secondary_value = (i32 c, i32 d). */
+enum nc_ecs_command {
+    NC_ECS_CMD_SPAWN        = 1,
+    NC_ECS_CMD_SET_VELOCITY = 2,
+    NC_ECS_CMD_DAMAGE       = 3,
+    NC_ECS_CMD_DESPAWN      = 4,
+    NC_ECS_CMD_ABILITY      = 5,
+    NC_ECS_CMD_SET_ROTATION = 6
+};
+
 typedef struct nc_ecs_command_payload {
     uint64_t target_tick;       /*  0 */
     uint32_t player_id;         /*  8 */
@@ -201,8 +210,8 @@ typedef struct nc_account_state {         /* NC_PROFILE_ACCOUNT */
 } nc_account_state_t;
 
 typedef struct nc_entity_state {          /* NC_PROFILE_ENTITY (draft) */
-    int32_t  pos_x_mm;                    /*  0 */
-    int32_t  pos_y_mm;                    /*  4 */
+    int32_t  pos_x_um;                    /*  0 */
+    int32_t  pos_y_um;                    /*  4 */
     int32_t  vel_x_mm_s;                  /*  8 */
     int32_t  vel_y_mm_s;                  /* 12 */
     int32_t  rotation_mrad;               /* 16 */

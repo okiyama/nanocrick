@@ -121,6 +121,17 @@ In ABI v1, operators may write only their owned `op_scratch` bytes of a record; 
 | 3 | ECS_COMMAND | draft (NC-ZOO) | entity, command, (pos x,y), (vel x,y) | `WR-PAYLOAD-ECS` |
 | 4, 5 | CLEARING_AUTH / _SETTLE | draft (NC-GYM-JOIN) | merchant, —, amount_cents, match_key | `WR-PAYLOAD-CLEARING` |
 
+**Layout 3 (`ECS_COMMAND`) `category_code` table (`[D]` draft, `NC-ZOO`):**
+
+| `category_code` | Name | Meaning |
+|---|---|---|
+| `1` | `SPAWN` | Spawn entity at `(pos_x_um, pos_y_um)` with `entity_type` and `anim_state`. |
+| `2` | `SET_VELOCITY` | Set entity velocity `(vel_x_mm_s, vel_y_mm_s)`. |
+| `3` | `DAMAGE` | Apply `amount` damage to `target_entity`. |
+| `4` | `DESPAWN` | Despawn entity. |
+| `5` | `ABILITY` | Trigger ability with magnitude `amount` against `target_entity`. |
+| `6` | `SET_ROTATION` | Set entity orientation `rotation_mrad`. |
+
 A draft layout's ids are reserved now. Its fields freeze when the owning LLD passes Phase 4. Freezing a layout never moves an existing byte.
 
 ## 8. StateSlot profiles (64 bytes)
@@ -141,7 +152,7 @@ A draft layout's ids are reserved now. Its fields freeze when the owning LLD pas
 
 Risk flags are one byte per rule, not bits of one word. Different stage threads can then set them with plain byte stores, never read-modify-writing each other's bits.
 
-**Profile 2 — ENTITY** (draft, NC-ZOO): ten 32-bit fields per `NCSTATE.cpy`. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
+**Profile 2 — ENTITY** (draft, NC-ZOO): ten 32-bit fields per `NCSTATE.cpy`, with position coordinates in micrometers (`SSE-POS-X-UM` / `pos_x_um` at offset 0, `SSE-POS-Y-UM` / `pos_y_um` at offset 4), velocity in mm/s (`SSE-VEL-X-MM-S`, `SSE-VEL-Y-MM-S` at offsets 8, 12), rotation in milliradians (`SSE-ROTATION-MRAD` at offset 16), and `SSE-HEALTH` at offset 20. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
 
 **Profile 3 — ACCOUNT_WINDOWED** (`NC_PROFILE_ACCOUNT_WINDOWED = 3`, draft `[D]`): keeps Profile 1's cumulative fields at bytes `0..34` and places a rolling velocity ring buffer in the remaining bytes (`NCSTATE.cpy` `SS-ACCOUNT-WINDOWED`):
 - bytes `35..36`: `window_head` (`u16`, active bucket index, owned by `fraud.velocity`);
@@ -169,7 +180,7 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 - `algebra_flags`;
 - a NUL-padded name.
 
-**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`.
+**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`. `[D]` In the tick-handler extension (`NC-ZOO`), `OpCtx` gains `current_tick` and `last_checkpoint_tick`.
 
 **Verdicts:**
 

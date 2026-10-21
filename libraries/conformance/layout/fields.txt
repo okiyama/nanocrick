@@ -41,8 +41,8 @@ NC-STATE-SLOT SSA-LAST-GEO-HASH nc_state_slot_t account.last_geo_hash
 NC-STATE-SLOT SSA-RISK-SPEND nc_state_slot_t account.risk_flags[0]
 NC-STATE-SLOT SSA-RISK-VELOCITY nc_state_slot_t account.risk_flags[1]
 NC-STATE-SLOT SSA-RISK-GEO nc_state_slot_t account.risk_flags[2]
-NC-STATE-SLOT SSE-POS-X-MM nc_state_slot_t entity.pos_x_mm
-NC-STATE-SLOT SSE-POS-Y-MM nc_state_slot_t entity.pos_y_mm
+NC-STATE-SLOT SSE-POS-X-UM nc_state_slot_t entity.pos_x_um
+NC-STATE-SLOT SSE-POS-Y-UM nc_state_slot_t entity.pos_y_um
 NC-STATE-SLOT SSE-VEL-X-MM-S nc_state_slot_t entity.vel_x_mm_s
 NC-STATE-SLOT SSE-VEL-Y-MM-S nc_state_slot_t entity.vel_y_mm_s
 NC-STATE-SLOT SSE-ROTATION-MRAD nc_state_slot_t entity.rotation_mrad

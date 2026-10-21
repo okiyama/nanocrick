@@ -118,7 +118,7 @@ Record index `i` counts from `0` to `record_count - 1`:
 
 ## 5. Golden fixtures (`G1`, `G2`, `G3`)
 
-Each golden fixture uses `--seed 0x4E41_4E4F_4352_4B01`, `slot_count = 3000`, `barrier_every = 2500`, `poison_every = 997`, over `10,000` records (`4` epochs: Epoch 1 = `0..2499`, Epoch 2 = `2500..4999`, Epoch 3 = `5000..7499`, Epoch 4 = `7500..9999`, plus trailing `END_OF_STREAM` at index `10,000`):
+Each golden fixture uses `--seed 0x4E41_4E4F_4352_4B01`, `slot_count = 3000`, `barrier_every = 2500`, `poison_every = 997`, over `10,000` positions (`i = 0..9999`, across `4` epochs: Epoch 1 = `0..2499`, Epoch 2 = `2500..4999`, Epoch 3 = `5000..7499`, Epoch 4 = `7500..9999`) + `END_OF_STREAM` (`0xFE` at index `10,000`) = **10,001 records** (`1,280,128` bytes):
 - **`G1` (Uniform)**: `--dist uniform --crc on`.
 - **`G2` (Zipf)**: `--dist zipf --crc on`.
 - **`G3` (Validation & DLQ Coverage)**: `G1` with deterministic bad records injected at fixed indices across **all four epochs** (so every epoch `1..4` contains multiple bad records in addition to the periodic `POISON_MARKED` (`1`) records at `(i + 1) % 997 == 0`), covering every DLQ reason code `1..11` and multi-fault validation precedence:

@@ -16,6 +16,12 @@
       *>      16  dense slot index, must be < slot_count
            05  WR-CATEGORY-CODE      USAGE BINARY-SHORT UNSIGNED.
       *>      20  layout-specific: MCC, command, message type
+               88  WRE-CMD-SPAWN         VALUE 1.
+               88  WRE-CMD-SET-VELOCITY  VALUE 2.
+               88  WRE-CMD-DAMAGE        VALUE 3.
+               88  WRE-CMD-DESPAWN       VALUE 4.
+               88  WRE-CMD-ABILITY       VALUE 5.
+               88  WRE-CMD-SET-ROTATION  VALUE 6.
            05  WR-STATUS-FLAG        USAGE BINARY-CHAR UNSIGNED.
       *>      22  control plane
                88  WR-STATUS-INVALID       VALUE 0.

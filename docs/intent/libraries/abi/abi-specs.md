@@ -16,6 +16,7 @@ Design: `abi-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 - [ ] **NC-LIB-ABI-010** — The Rust and Go bindings shall assert the size of every ABI struct and the offset of every ABI field at compile time.
 - [ ] **NC-LIB-ABI-011** — The Elixir binding shall decode and re-encode any valid 128-byte record to identical bytes.
 - [D] **NC-LIB-ABI-014** — Where `NC_PROFILE_ACCOUNT_WINDOWED` (`3`) is enabled, `StateSlot` shall place `window_head` (`u16`) at bytes `35..36`, reserved zeros at bytes `37..39`, and `window_buckets` (`12×u16`) at bytes `40..63` as defined in `NCSTATE.cpy`.
+- [D] **NC-LIB-ABI-015** — Where `NC_LAYOUT_ECS_COMMAND` (`3`) and `NC_PROFILE_ENTITY` (`2`) are enabled (`NC-ZOO`), `category_code` shall encode `1 SPAWN`, `2 SET_VELOCITY`, `3 DAMAGE`, `4 DESPAWN`, `5 ABILITY`, and `6 SET_ROTATION`, and `NC-STATE-SLOT` (`SS-ENTITY`) shall place micrometer position fields `SSE-POS-X-UM` (`pos_x_um`) at bytes `0..3` and `SSE-POS-Y-UM` (`pos_y_um`) at bytes `4..7`.
 
 ## Integrity
 
@@ -51,3 +52,4 @@ Design: `abi-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 - [ ] **NC-LIB-ABI-055** — When `nc_op_apply_batch` is called, the operator shall process records in index order, such that a record whose slot pointer repeats an earlier index observes that earlier record's writes.
 - [D] **NC-LIB-ABI-056** — If a Tier-2 wasm operator traps, then the host shall restore the slot snapshot and route the record to the DLQ with reason `OPERATOR_TRAP` (12).
 - [D] **NC-LIB-ABI-057** — Where Operator ABI v2 record-emitting operators are enabled, the operator invocation shall write zero or more output `WireRecord`s into a caller-supplied pre-allocated output slice (and optional `AudioEventRecord` ring) without heap allocation.
+- [D] **NC-LIB-ABI-058** — Where the tick-handler extension is enabled (`NC-ZOO`), `OpCtx` shall carry `current_tick` and `last_checkpoint_tick` in addition to `epoch_id`, `op_index`, `op_count`, and `abi_version`.
