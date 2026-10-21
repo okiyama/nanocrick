@@ -1,0 +1,56 @@
+      *> ============================================================
+      *> NCSTATE  -  nanocrick StateSlot, ABI v1, 64 bytes.
+      *> One slot per dense domain_id. Slot k lives at savepoint
+      *> file offset 4096 + k * 64. Profile chosen by the savepoint
+      *> header SH-PROFILE-ID.
+      *> ============================================================
+       01  NC-STATE-SLOT.
+           05  SS-BYTES              PIC X(64).
+      *>   ---- profile 1 ACCOUNT (fraud-velocity) ----------- offset
+           05  SS-ACCOUNT REDEFINES SS-BYTES.
+               10  SSA-TOTAL-SPEND-CENTS USAGE BINARY-DOUBLE SIGNED.
+      *>           0  owner fraud.spend, wrapping i64
+               10  SSA-TX-COUNT          USAGE BINARY-DOUBLE UNSIGNED.
+      *>           8  owner fraud.velocity, wrapping u64
+               10  SSA-LAST-TIMESTAMP-NS USAGE BINARY-DOUBLE UNSIGNED.
+      *>          16  owner fraud.geo, 0 = never seen
+               10  SSA-LAST-GEO-HASH     USAGE BINARY-DOUBLE UNSIGNED.
+      *>          24  owner fraud.geo
+               10  SSA-RISK-FLAGS.
+      *>          32  byte k = rule k, value 0 or 1, sticky
+                   15  SSA-RISK-SPEND        USAGE BINARY-CHAR UNSIGNED.
+      *>              32  owner fraud.spend
+                   15  SSA-RISK-VELOCITY     USAGE BINARY-CHAR UNSIGNED.
+      *>              33  owner fraud.velocity
+                   15  SSA-RISK-GEO          USAGE BINARY-CHAR UNSIGNED.
+      *>              34  owner fraud.geo
+                   15  FILLER                PIC X(5).
+      *>              35  reserved, zero
+               10  FILLER                PIC X(24).
+      *>          40  reserved, zero
+      *>   ---- profile 2 ENTITY (draft, NC-ZOO) ---------------------
+           05  SS-ENTITY REDEFINES SS-BYTES.
+               10  SSE-POS-X-MM          USAGE BINARY-LONG SIGNED.
+      *>           0
+               10  SSE-POS-Y-MM          USAGE BINARY-LONG SIGNED.
+      *>           4
+               10  SSE-VEL-X-MM-S        USAGE BINARY-LONG SIGNED.
+      *>           8
+               10  SSE-VEL-Y-MM-S        USAGE BINARY-LONG SIGNED.
+      *>          12
+               10  SSE-ROTATION-MRAD     USAGE BINARY-LONG SIGNED.
+      *>          16
+               10  SSE-HEALTH            USAGE BINARY-LONG SIGNED.
+      *>          20
+               10  SSE-ENTITY-TYPE       USAGE BINARY-SHORT UNSIGNED.
+      *>          24  WGSL reads 24..27 as one u32
+               10  SSE-ANIM-STATE        USAGE BINARY-SHORT UNSIGNED.
+      *>          26
+               10  SSE-STATE-FLAGS       USAGE BINARY-LONG UNSIGNED.
+      *>          28  bit0 ALIVE  bit1 SHIELDED  bit2 HIT-FLASH
+               10  SSE-OWNER-PLAYER-ID   USAGE BINARY-LONG UNSIGNED.
+      *>          32
+               10  SSE-LAST-ABILITY-TICK USAGE BINARY-LONG UNSIGNED.
+      *>          36
+               10  FILLER                PIC X(24).
+      *>          40  reserved, zero

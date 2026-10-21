@@ -1,0 +1,227 @@
+---
+parent: libraries
+prefix: NC-LIB-ABI
+---
+
+# ABI — Leaf LLD (`NC-LIB-ABI`)
+
+Parent: `docs/intent/libraries/libraries-design.md`
+Specs: `abi-specs.md`
+Targets: `libraries/abi/copybooks/NC*.cpy`, `libraries/abi/nanocrick_abi.h`, `libraries/runtimes/nc-rust/nc-abi/`, `libraries/runtimes/nc-go/abi.go`, `libraries/runtimes/nc-elixir/lib/nanocrick/abi.ex`, `libraries/conformance/layout/`
+
+## 1. Scope
+
+This LLD defines every byte that crosses a file, ring or language boundary:
+
+- the copybook conventions;
+- the record types and their fields;
+- the status, layout and dead-letter code spaces;
+- the record validation contract;
+- the operator ABI;
+- the binding rules each runtime must follow.
+
+## 2. Copybook conventions
+
+Copybooks in `libraries/abi/copybooks/` are the canonical layout source. The restricted subset below keeps them machine-checkable and compilable by GnuCOBOL in both fixed and free source format.
+
+- **Integer usages:**
+  - `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` and `BINARY-DOUBLE`, each with an explicit `SIGNED` or `UNSIGNED`, are native-order integers of 1, 2, 4 and 8 bytes.
+  - On the reference platform (x86-64) native order is little-endian, which is the ABI's byte order.
+  - Packed decimal, `COMP-3`, `DISPLAY` numerics and `COMP`/`BINARY` are not used. Standard `BINARY` is big-endian, and decimal PIC truncation rules differ between compilers.
+- **Byte strings:** `PIC X(n)` holds raw bytes. `FILLER` marks reserved bytes, which must be zero.
+- **Alternate interpretations:** `REDEFINES` expresses them (payload per layout, profile per state slot, packed `i32` pairs).
+- **Constants:** level `88` names code values on the field; level `78` holds ABI constants in `NCCONST.cpy`.
+- **Line format:** each data line keeps its offset in a `*>` comment, and no line exceeds column 72.
+
+| Copybook | Record | Size |
+|---|---|---|
+| `NCWIRE.cpy` | `NC-WIRE-RECORD` | 128 |
+| `NCSTATE.cpy` | `NC-STATE-SLOT` | 64 |
+| `NCSVPT.cpy` | `NC-SAVEPOINT-HEADER`, `NC-SAVEPOINT-MERKLE-LEAF` | 128, 32 |
+| `NCOPABI.cpy` | `NC-OP-INFO`, `NC-OP-CTX` | 64, 24 |
+| `NCRING.cpy` | `NC-RING-HEADER` | 384 |
+| `NCAUDIO.cpy` | `NC-AUDIO-EVENT` (draft, NC-ZOO) | 32 |
+| `NCKEYDIR.cpy` | `NC-KEYDIR-ENTRY` (draft) | 16 |
+| `NCCONST.cpy` | level-78 constants | — |
+
+`nanocrick_abi.h` mirrors every copybook. The layout conformance check (§11) compiles both and diffs the offset and size of every named field.
+
+## 3. WireRecord (128 bytes)
+
+Line 0 (bytes 0..63) is the envelope. Host validation and every v1 operator read only line 0. Line 1 (bytes 64..127) is the payload, interpreted per `layout_id`.
+
+| Off | Width | Field | Meaning |
+|---|---|---|---|
+| 0 | u64 | `sequence_id` | Data: monotonic sequence. CHECKPOINT: `epoch_id`. TICK: tick number. |
+| 8 | u64 | `timestamp_ns` | Event time. |
+| 16 | u32 | `domain_id` | Dense slot index; must be `< slot_count` for data records. |
+| 20 | u16 | `category_code` | Layout-specific code. |
+| 22 | u8 | `status_flag` | Control plane (§4). |
+| 23 | u8 | `layout_id` | Data plane (§7). |
+| 24 | i64 | `primary_value` | Layout-specific signed fixed-point, or two `i32` (bytes 24..27 = a, 28..31 = b). |
+| 32 | u64 | `secondary_value` | Layout-specific, or two `i32` (bytes 32..35 = c, 36..39 = d). |
+| 40 | u32 | `record_crc32` | CRC-32/ISO-HDLC over all 128 bytes, with bytes 40..43 taken as zero. Meaningful only when `record_flags` bit 0 is set. |
+| 44 | u8 | `record_flags` | Bit 0 `CRC_PRESENT`; bits 1..7 must be zero. |
+| 45 | u8 | `dlq_stage` | Zero on ingress. On DLQ write: `0xFF` for host validation, otherwise the operator index. |
+| 46 | u16 | `dlq_reason` | Zero on ingress. On DLQ write: §6 reason code. |
+| 48 | 16×u8 | `op_scratch` | Byte k is writable only by the operator at chain index k. Zero on ingress; the host zeroes it before egress. |
+| 64 | 64×u8 | `payload` | Layout-specific (§7). |
+
+**CRC definition.** CRC-32/ISO-HDLC: polynomial `0x04C11DB7` reflected, init `0xFFFFFFFF`, final XOR `0xFFFFFFFF`. This is `zlib.crc32`, Go `hash/crc32.ChecksumIEEE`, Rust `crc32fast`, Erlang `:erlang.crc32`. It was chosen because every runtime has a native, SIMD-accelerated implementation.
+
+## 4. Status codes (control plane)
+
+| Code | Name | Ingress | Meaning |
+|---|---|---|---|
+| `0x00` | INVALID | DLQ `UNKNOWN_STATUS` | Zeroed memory is never a valid record. |
+| `0x01` | NORMAL | accepted | Data record. |
+| `0x02` | ALERT | DLQ `UNEXPECTED_STATUS` | Written only by the host on egress. |
+| `0xEE` | POISON | DLQ `POISON_MARKED` | Producer-marked poison. |
+| `0xFC` | TICK | accepted | Advances a simulation clock; never durable. Pipelines without a tick handler consume and ignore it. |
+| `0xFE` | END_OF_STREAM | accepted | Flush, sync, stop reading. |
+| `0xFF` | CHECKPOINT | accepted | Durable barrier. `sequence_id` is the epoch id and must exceed the last committed epoch. |
+| other | — | DLQ `UNKNOWN_STATUS` | |
+
+Control records (`0xFC`, `0xFE`, `0xFF`) must have `layout_id = 0`, `domain_id = 0`, `category_code = 0`, `primary_value = 0`, `secondary_value = 0` and an all-zero payload. `timestamp_ns` is free.
+
+## 5. Validation contract
+
+The host validates each ingress record in this exact order. The first failure decides the record's single DLQ reason. The order is normative because runtimes must agree on the reason byte-for-byte.
+
+1. `CRC_PRESENT` set and CRC mismatch → `CRC_MISMATCH` (4).
+2. Status: unknown or `0x00` → `UNKNOWN_STATUS` (2); `0x02` → `UNEXPECTED_STATUS` (3); `0xEE` → `POISON_MARKED` (1).
+3. Any of: `record_flags` bits 1..7, `dlq_stage`, `dlq_reason`, or any `op_scratch` byte non-zero → `RESERVED_NONZERO` (5).
+4. Control record:
+   - any field from §4's zero list non-zero → `MALFORMED_CONTROL` (10);
+   - CHECKPOINT with `sequence_id ≤` the last committed epoch → `BARRIER_REGRESSION` (9).
+5. Data record:
+   - `layout_id` outside 1..5 → `UNKNOWN_LAYOUT` (6);
+   - `layout_id` ≠ the pipeline's layout → `LAYOUT_MISMATCH` (7);
+   - `domain_id ≥ slot_count` → `DOMAIN_OUT_OF_RANGE` (8).
+6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11), `OPERATOR_TRAP` (12), `OPERATOR_PROTOCOL` (13).
+
+## 6. Dead-letter and egress record forms
+
+**DLQ record.** The ingress record's bytes verbatim, except bytes 45..47, which carry `dlq_stage` and `dlq_reason`. `record_crc32` is never recomputed, so a DLQ consumer can zero bytes 45..47 and re-verify the producer's CRC. For `RESERVED_NONZERO` records, the original contents of bytes 45..47 are not preserved.
+
+**Egress record.** The record after the operator chain, with these changes:
+- `status_flag` set to `0x02` by the host;
+- `op_scratch` zeroed;
+- `record_crc32` recomputed if `CRC_PRESENT` is set.
+
+In ABI v1, operators may write only their owned `op_scratch` bytes of a record; every other record byte is read-only to them.
+
+## 7. Layout catalogue (`layout_id`)
+
+| Id | Layout | Status | Envelope mapping | Payload copybook group |
+|---|---|---|---|---|
+| 0 | CONTROL | frozen | §4 zero rule | none |
+| 1 | FRAUD_AUTH | frozen | `domain_id` = account, `category_code` = MCC, `primary_value` = amount_cents, `secondary_value` = geo_hash | `WR-PAYLOAD-FRAUD` |
+| 2 | LOB_ORDER | draft (NC-GYM-LOB) | symbol, msg type, price_ticks, quantity | `WR-PAYLOAD-LOB` |
+| 3 | ECS_COMMAND | draft (NC-ZOO) | entity, command, (pos x,y), (vel x,y) | `WR-PAYLOAD-ECS` |
+| 4, 5 | CLEARING_AUTH / _SETTLE | draft (NC-GYM-JOIN) | merchant, —, amount_cents, match_key | `WR-PAYLOAD-CLEARING` |
+
+A draft layout's ids are reserved now. Its fields freeze when the owning LLD passes Phase 4. Freezing a layout never moves an existing byte.
+
+## 8. StateSlot profiles (64 bytes)
+
+**Profile 1 — ACCOUNT** (frozen; the fraud operators own disjoint bytes):
+
+| Off | Width | Field | Owner |
+|---|---|---|---|
+| 0 | i64 | `total_spend_cents` | `fraud.spend` |
+| 8 | u64 | `tx_count` | `fraud.velocity` |
+| 16 | u64 | `last_timestamp_ns` (0 = never seen) | `fraud.geo` |
+| 24 | u64 | `last_geo_hash` | `fraud.geo` |
+| 32 | u8 | `risk_flags[0]` spend rule, 0/1 sticky | `fraud.spend` |
+| 33 | u8 | `risk_flags[1]` velocity rule | `fraud.velocity` |
+| 34 | u8 | `risk_flags[2]` geo rule | `fraud.geo` |
+| 35..39 | 5×u8 | reserved, zero | — |
+| 40..63 | 24×u8 | reserved, zero | — |
+
+Risk flags are one byte per rule, not bits of one word. Different stage threads can then set them with plain byte stores, never read-modify-writing each other's bits.
+
+**Profile 2 — ENTITY** (draft, NC-ZOO): ten 32-bit fields per `NCSTATE.cpy`. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
+
+## 9. Operator ABI
+
+**Tier 1 (native).** A shared or static library exports:
+
+```c
+uint32_t            nc_op_abi_version(void);                  /* must return 1 */
+const nc_op_info_t* nc_op_info(void);
+uint32_t            nc_op_apply(const nc_op_ctx_t* ctx, nc_wire_record_t* rec, nc_state_slot_t* slot);
+void                nc_op_apply_batch(const nc_op_ctx_t* ctx, nc_wire_record_t* recs,
+                                      nc_state_slot_t* const* slots, uint8_t* verdicts, uint32_t n);
+```
+
+Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `<name>` is the operator name with `.` replaced by `_`.
+
+**`nc_op_info_t` (64 bytes)** declares:
+- `abi_version`, accepted `layout_id`, required `profile_id`;
+- `owned_slot_bytes`: bit i means the operator may write slot byte i;
+- `owned_scratch_bytes`: bit k means it may write `op_scratch[k]`;
+- `algebra_flags`;
+- a NUL-padded name.
+
+**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`.
+
+**Verdicts:**
+
+| Value | Name | Valid from | Host action |
+|---|---|---|---|
+| 0 | PASS | any | Next operator; after the last one, the record is not emitted. |
+| 1 | EMIT | last operator only | Egress (§6). |
+| 2 | DROP | any | Stop the chain; not emitted; state writes kept. |
+| 3 | REJECT | first operator only | Restore the 64-byte slot snapshot taken before the call; DLQ `OPERATOR_REJECT`. |
+| other / misplaced | — | — | Restore that operator's slot snapshot; DLQ `OPERATOR_PROTOCOL`. |
+
+**Purity contract.** An operator:
+- does not allocate, block, perform I/O, read clocks, use floating point, or keep mutable global state;
+- touches only `rec`, `slot` and its own read-only constants;
+- writes only the bytes declared in its info;
+- reads only slot bytes it owns, plus record bytes.
+
+The read rule is what makes split topologies deterministic: a byte owned by another operator may already reflect a later record.
+
+**Batch contract.** Records are processed strictly in index order. `slots[i]` may equal `slots[j]`; later records observe earlier writes.
+
+**Tier 2 (wasm, deferred).** A guest exports `nc_op_info` and `nc_op_apply` over linear memory: the record at offset 0, the slot at offset 128. A trap leaves the slot restored and DLQs the record as `OPERATOR_TRAP`.
+
+## 10. Bindings
+
+| Runtime | Representation | Required checks |
+|---|---|---|
+| C | `nanocrick_abi.h` structs, `_Static_assert` size and `offsetof` | Compiles warning-free under `-Wpadded`. |
+| Rust (`nc-abi`, `no_std`) | `#[repr(C, align(64))]` structs deriving `bytemuck::{Pod, Zeroable}`; profile structs cast from `StateSlot` | `const` asserts on `size_of` and `offset_of!` for every field. |
+| Go (`nc`) | Plain structs with fields in ABI order; arrays of records rely on stride 128 | `unsafe.Sizeof` / `unsafe.Offsetof` compile-time checks for every field. |
+| Elixir (`Nanocrick.ABI`) | `<<seq::little-unsigned-64, …>>` binary patterns, one function per record type for decode and encode | Property test: encode∘decode is the identity on random 128-byte inputs that pass validation. |
+
+**Layout conformance check (`libraries/conformance/layout/`).**
+1. Build a C program printing `offsetof` and `sizeof` for every named field.
+2. Build a GnuCOBOL program printing the same via `ADDRESS OF` arithmetic, compiled with both `-fixed` and `-free`.
+3. Build Rust, Go and Elixir programs emitting the same listing.
+4. Diff all five against one another.
+
+## 11. Known-answer vectors
+
+| Vector | Value |
+|---|---|
+| Fraud record: seq 1, ts 1,700,000,000,000,000,000, domain 42, MCC 5411, status 1, layout 1, amount 12,345, geo `0xDEADBEEF`, CRC_PRESENT; payload merchant 777, terminal 9, currency 840, entry_mode 5, card_present 1 | `record_crc32 = 0x3c86bce7` |
+| Same record, hex | `010000000000000000002a36fe9c97172a000000231501013930000000000000` `efbeadde00000000e7bc863c0100000000000000000000000000000000000000` `0903000000000000090000004803050100000000000000000000000000000000` `0000000000000000000000000000000000000000000000000000000000000000` |
+
+Savepoint vectors live in the state LLD.
+
+## 12. Decisions & Alternatives
+
+| Decision | Chosen | Rejected | Why |
+|---|---|---|---|
+| Canonical layout source | COBOL copybooks; C header mirrors them | C header canonical; IDL (FlatBuffers, Cap'n Proto) | Copybooks state fixed-width record semantics directly, compile under GnuCOBOL, and the conformance diff keeps the header honest. IDLs add a toolchain without adding guarantees. |
+| Binary usage | `BINARY-*` native (LE on x86) | `COMP` / `COMP-3` / `DISPLAY` | Standard `COMP` is big-endian with decimal truncation; packed decimal costs cycles per field. |
+| Discriminators | `status_flag` (control) + `layout_id` (data) | Status values encoding both | Control routing must not depend on payload schemas; `layout_id` acts as the `REDEFINES` selector. |
+| Byte 23 | `layout_id` | Padding | A free byte becomes the schema selector at zero cost. |
+| Record integrity | Optional CRC-32/ISO-HDLC | CRC-32C; xxHash; none | Native in all runtimes including Erlang; optional so benchmarks can measure its cost. |
+| Risk flags | One byte per rule | Bitmask in one u64 | Byte stores from different stage threads never conflict. |
+| Validation strictness | Reject non-zero reserved bytes | Zero them silently | A silent fix-up hides producer bugs, and runtimes would then disagree on output bytes. |
+| Operator record writes (v1) | Owned `op_scratch` only | Arbitrary record mutation | Keeps egress a pure function of input and state. Transforming and record-emitting operators (LOB execution reports, ECS events) are a v2 extension with an output buffer. |
+| Byte order | Little-endian only, compile-time `#error` otherwise | Endian-neutral accessors | Every target platform (x86-64, aarch64, wasm32, the GPU) is little-endian. |
