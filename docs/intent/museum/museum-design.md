@@ -34,7 +34,7 @@ The handshake is the acceptance test for `NC-LIB` state portability. A pipeline 
 |---|---|
 | `nc-elixir` | native Elixir operators |
 | `nc-go` | native Go operators (`ApplyBatch`) |
-| `nc-rust` | the C reference operators, loaded as Tier-1 native operators through `nc-rust`'s FFI and selected explicitly on the command line |
+| `nc-rust` | the C reference operators, run through the Tier-1 C ABI with `nc-rust --operator-impl c-ffi` (the default, `native`, is never used by the handshake) |
 
 Because the legs use different operator implementations, a passing handshake proves both runtime portability (state, cursors and output handling) and arithmetic portability (the integer semantics of the rules).
 
@@ -58,9 +58,9 @@ The relay runs in its own fresh scratch directory, with one savepoint base `B`, 
 
 | Leg | Runtime | Partition | Stop | Expected stop line |
 |---|---|---|---|---|
-| 1 | `nc-elixir` | `3` | `--stop-at-epoch 1` | `code = NC-OK`, `stop` = stop-at-epoch 1, `last_epoch = 1` |
-| 2 | `nc-go` | `2,1` | `--stop-at-epoch 2` | `code = NC-OK`, `stop` = stop-at-epoch 2, `last_epoch = 2` |
-| 3 | `nc-rust` + C | `1,1,1` | END_OF_STREAM | `code = NC-OK`, `stop` = end-of-stream, `last_epoch = 4` |
+| 1 | `nc-elixir` | `3` | `--stop-at-epoch 1` | `code = NC-OK`, `stop = "stop_at_epoch"`, `last_epoch = 1` |
+| 2 | `nc-go` | `2,1` | `--stop-at-epoch 2` | `code = NC-OK`, `stop = "stop_at_epoch"`, `last_epoch = 2` |
+| 3 | `nc-rust` + C | `1,1,1` | END_OF_STREAM | `code = NC-OK`, `stop = "end_of_stream"`, `last_epoch = 4` |
 
 **Proving each resume was real.**
 - Before legs 2 and 3, the harness asserts that `B.a` or `B.b` exists. A wrong base would otherwise mean a silent fresh start.
@@ -179,8 +179,8 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 ## Dependencies on `NC-LIB`
 
 1. `NC-LIB-CONF` owns the fraud reference chain, its C implementation, and fixtures G1–G3. G3 has a dead-lettered record in every epoch.
-2. `nc-rust run` selects the C reference operators explicitly; native Rust and C implementations are never chosen implicitly.
-3. The stderr stop line has the same field names and `stop` strings in all three runtimes. `records_in` counts the ingress records the process consumed from its restore cursor onward, and excludes the barrier re-read during restore (`NC-LIB-RT` characteristic C4). Every consumed record counts, including END_OF_STREAM; records after END_OF_STREAM are never read.
+2. `nc-rust run --operator-impl c-ffi` selects the C reference operators.
+3. The stderr stop line has the same field names and `stop` strings (`end_of_input`, `end_of_stream`, `stop_at_epoch`) in all three runtimes. `records_in` counts the ingress records the process consumed from its restore cursor onward, and excludes the barrier re-read during restore (`NC-LIB-RT` characteristic C4). Every consumed record counts, including END_OF_STREAM; records after END_OF_STREAM are never read.
 4. `NC-LIB-CONF` golden fixtures are 10,001 records on disk: 10,000 positions followed by END_OF_STREAM. Relay leg 3 of G1 therefore expects `records_in = 10,001 − 5,000 = 5,001`.
 
 ## Open Questions & Future Decisions
