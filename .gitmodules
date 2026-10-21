@@ -1,0 +1,3 @@
+[submodule "lid"]
+	path = lid
+	url = https://github.com/jszmajda/lid
