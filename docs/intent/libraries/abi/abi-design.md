@@ -98,11 +98,11 @@ The host validates each ingress record in this exact order. The first failure de
    - `layout_id` outside 1..5 → `UNKNOWN_LAYOUT` (6);
    - `layout_id` ≠ the pipeline's layout → `LAYOUT_MISMATCH` (7);
    - `domain_id ≥ slot_count` → `DOMAIN_OUT_OF_RANGE` (8).
-6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11) for first-operator `REJECT`. (`OPERATOR_TRAP` 12 and `OPERATOR_PROTOCOL` 13 remain in the DLQ reason code space, reserved for the `[D]` Tier-2 Wasm sandbox; in Tier-1 native/C-FFI execution, any operator protocol violation is a fatal runtime error that exits 70 with `NC-E-OPERATOR-PROTOCOL`.) Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0` or `NC-ZOO` rejecting an invalid `target_entity`) use the first operator returning `REJECT` (`3`) before any slot or scratch write → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
+6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11) for first-operator `REJECT`. (`OPERATOR_TRAP` 12 and `OPERATOR_PROTOCOL` 13 remain in the DLQ reason code space, reserved for the `[D]` Tier-2 Wasm sandbox; in Tier-1 native/C-FFI execution, any operator protocol violation is a fatal runtime error that exits 70 with `NC-E-OPERATOR-PROTOCOL`, and a panic, trap or exception inside a Tier-1 operator exits 70 with `NC-E-OPERATOR-TRAP`.) Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0` or `NC-ZOO` rejecting an invalid `target_entity`) use the first operator returning `REJECT` (`3`) before any slot or scratch write → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
 
 ## 6. Dead-letter and egress record forms
 
-**DLQ record.** The original ingress record's bytes (with `op_scratch` zeroed back to ingress zeros), except bytes 45..47, which carry `dlq_op_index` (`0xFF` for host validation, or the 0-based operator index `0..op_count-1`) and `dlq_reason`. `record_crc32` is never recomputed, so a DLQ consumer can zero bytes 45..47 and re-verify the producer's CRC. For `RESERVED_NONZERO` records, the original contents of bytes 45..47 are not preserved.
+**DLQ record.** The byte-exact original ingress record, except bytes 45..47, which carry `dlq_op_index` (`NC_DLQ_OP_HOST` = `0xFF` for host validation, or the 0-based operator index `0..op_count-1`) and `dlq_reason`. No other byte is changed: `op_scratch` keeps its ingress bytes, and because `REJECT` is returned before any operator write, no operator-time write exists at DLQ time. `record_crc32` is never recomputed, so a DLQ consumer can zero bytes 45..47 and re-verify the producer's CRC. For `RESERVED_NONZERO` records, the original contents of bytes 45..47 are not preserved.
 
 **Egress record.** The record after the operator chain, with these changes:
 - `status_flag` set to `0x02` by the host;
@@ -168,7 +168,7 @@ Risk flags are one byte per rule, not bits of one word. Different stage threads 
 ```c
 uint32_t            nc_op_abi_version(void);                  /* must return 1 */
 const nc_op_info_t* nc_op_info(void);
-uint32_t            nc_op_apply(const nc_op_ctx_t* ctx, nc_wire_record_t* rec, nc_state_slot_t* slot);
+uint8_t             nc_op_apply(const nc_op_ctx_t* ctx, nc_wire_record_t* rec, nc_state_slot_t* slot);
 uint32_t            nc_op_apply_batch(const nc_op_ctx_t* ctx, nc_wire_record_t* recs,
                                       nc_state_slot_t* const* slots, uint8_t* verdicts, uint32_t n);
 ```
@@ -202,6 +202,8 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 - returns `REJECT` (`3`) only when `op_index == 0` and strictly before writing any byte of `slot` or `rec.op_scratch`.
 
 The read rule is what makes split topologies deterministic: a byte owned by another operator may already reflect a later record.
+
+**Verdict width.** Every verdict is a `uint8_t` in every runtime: the single-record `nc_op_apply` return value, every `verdicts[i]`, and the host's in-ring copy. A value outside `0..3` is a protocol violation; the host never narrows, masks or clamps a verdict.
 
 **Batch contract.** `n` must be `>= 1`. Records are processed strictly in index order. `slots[i]` may equal `slots[j]`; later records observe earlier writes. `verdicts` is in/out: operator `j > 0` skips any record whose incoming `verdicts[i]` is not `PASS` (`0`) and leaves `verdicts[i]` unchanged. `nc_op_apply_batch` writes `verdicts[0..m-1]`, stops immediately at the first `REJECT` or protocol failure (`verdict > 3` or misplaced `EMIT`/`REJECT`), and returns `uint32_t m` (`1..n`), where `m` **includes** the failing record at `verdicts[m - 1]`. Because `m == n` does not imply success on record `n - 1`, the host always checks `verdicts[m - 1]`, handles `REJECT` (at `op_index == 0`) or halts on protocol failure (exit 70), and resumes the batch at `recs + m`.
 

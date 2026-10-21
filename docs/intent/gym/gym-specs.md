@@ -9,7 +9,7 @@ Design: `gym-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 
 ## Fraud Velocity M5 Performance Pass (`NC-GYM-FRAUD`, `[D]` Deferred)
 
-- [D] **NC-GYM-FRAUD-010** — Where the M5 performance pass is enabled, `gym/fraud-velocity/` shall run M5 benchmark fixtures on Profile 3 (`NC_PROFILE_ACCOUNT_WINDOWED = 3`) with the windowed fraud chain (`fraud.spend,fraud.velocity_windowed,fraud.geo`), benchmark each optimization flag (`--opt-thp`, `--opt-prefetch`, `--opt-pcore-shard`, `--opt-io-uring`, `--opt-odirect`, `--opt-nt-stores`, `--opt-radix-batch`) across `{uniform, Zipf} × {cold NVMe, warm page cache}` over at least 5 runs per cell, and write median/p99 throughput, full/incremental commit latency, restore latency, SSD bytes/hour, and execution platform (`WSL2` vs. `native Linux`) to `gym/fraud-velocity/RESULTS.md`.
+- [D] **NC-GYM-FRAUD-010** — Where the M5 performance pass is enabled, `gym/fraud-velocity/` shall benchmark each optimization flag (`--opt-thp`, `--opt-prefetch`, `--opt-pcore-shard`, `--opt-io-uring`, `--opt-odirect`, `--opt-nt-stores`, `--opt-radix-batch`) across `{uniform, Zipf} × {cold NVMe, warm page cache}` over at least 5 runs per cell and write median/p99 throughput, full/incremental commit latency, restore latency, SSD bytes/hour, and execution platform (`WSL2` vs. `native Linux`) to `gym/fraud-velocity/RESULTS.md`.
 
 ## Other Proving Grounds (`[D]` Deferred)
 

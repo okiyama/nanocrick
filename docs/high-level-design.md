@@ -53,7 +53,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 | M5 optimized P-core sharded throughput (6 P-cores + E-core I/O, Uniform / Zipf) | ~20M – 40M records/sec | *(Pending M5 `RESULTS.md`)* |
 | Full 1M-slot (`64,036,864` B) Merkle SHA-NI + NVMe `fdatasync` commit latency | ~25 ms – 45 ms | *(Pending M5 `RESULTS.md`)* |
 | Incremental commit latency (5%–10% dirty 4 KiB pages under Zipf) | ~3 ms – 8 ms | *(Pending M5 `RESULTS.md`)* |
-| Restore latency (`64,036,864` B: sub-second at 1M slots, $O(\text{state})$ Merkle verification + $O(1)$ cursor seek) | ~20 ms – 35 ms | *(Pending M5 `RESULTS.md`)* |
+| Restore latency (`64,036,864` B: sub-second at 1M slots, $O(\text{state})$ Merkle verification + $O(1)$ cursor seek) | hypothesis: ≤ 1 s at 1M slots | *(Pending M5 `RESULTS.md`)* |
 
 ## Target Users
 

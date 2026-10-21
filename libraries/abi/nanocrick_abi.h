@@ -108,6 +108,9 @@ enum nc_dlq_reason {
     NC_DLQ_OPERATOR_PROTOCOL   = 13
 };
 
+/* dlq_op_index value for records dead-lettered by host validation. */
+#define NC_DLQ_OP_HOST 0xFFu
+
 /* State profiles (savepoint header profile_id). */
 enum nc_profile {
     NC_PROFILE_NONE             = 0,
@@ -210,8 +213,9 @@ typedef struct nc_account_state {         /* NC_PROFILE_ACCOUNT */
     uint64_t tx_count;                    /*  8 owner: fraud.velocity */
     uint64_t last_timestamp_ns;           /* 16 owner: fraud.geo      */
     uint64_t last_geo_hash;               /* 24 owner: fraud.geo      */
-    uint8_t  risk_flags[8];               /* 32 byte k = rule k, 0|1, sticky */
+    uint8_t  risk_flags[3];               /* 32 byte k = rule k, 0|1, sticky */
                                           /*    [0] spend [1] velocity [2] geo */
+    uint8_t  _reserved0[5];               /* 35..39 reserved, zero */
     uint8_t  _reserved[24];               /* 40 */
 } nc_account_state_t;
 
@@ -270,6 +274,11 @@ typedef struct nc_savepoint_header {
     uint8_t  _reserved[20];               /* 104                            */
     uint32_t header_crc32;                /* 124 CRC-32/ISO-HDLC of 0..123  */
 } nc_savepoint_header_t;
+
+/* Merkle trailer entry — 32 bytes.  Copybook: NCSVPT.cpy (NC-SAVEPOINT-MERKLE-LEAF) */
+typedef struct nc_merkle_leaf {
+    uint8_t  chunk_hash[32];              /*  0 SHA-256(0x00 || chunk bytes) */
+} nc_merkle_leaf_t;
 
 /* ------------------------------------------------------------------ */
 /* AudioEventRecord — 32 bytes (draft, NC-ZOO).  Copybook: NCAUDIO.cpy */
@@ -358,7 +367,7 @@ typedef struct nc_op_ctx {
  *
  *   uint32_t            nc_op_abi_version(void);
  *   const nc_op_info_t* nc_op_info(void);
- *   uint32_t            nc_op_apply(const nc_op_ctx_t* ctx,
+ *   uint8_t             nc_op_apply(const nc_op_ctx_t* ctx,
  *                                   nc_wire_record_t*  rec,
  *                                   nc_state_slot_t*   slot);
  *   uint32_t            nc_op_apply_batch(const nc_op_ctx_t*      ctx,
@@ -377,14 +386,16 @@ typedef struct nc_op_ctx {
  * checks verdicts[m-1] and resumes at recs + m).
  * NC_VERDICT_REJECT is valid only at op_index == 0 and must be returned before
  * any write to slot or op_scratch (the host performs no restore on REJECT).
- * Any Tier-1 protocol violation is fatal (exit 70, NC-E-OPERATOR-PROTOCOL).
+ * Any Tier-1 protocol violation is fatal (exit 70, NC-E-OPERATOR-PROTOCOL);
+ * a panic or trap inside a Tier-1 operator is fatal (exit 70, NC-E-OPERATOR-TRAP).
+ * Verdicts are uint8_t everywhere; a value outside 0..3 is a protocol violation.
  * Operators must not allocate, block, perform I/O, read clocks, use floating
  * point, keep mutable global state, or touch memory outside rec, slot and
  * their own read-only constants.
  */
 uint32_t            nc_op_abi_version(void);
 const nc_op_info_t* nc_op_info(void);
-uint32_t            nc_op_apply(const nc_op_ctx_t* ctx, nc_wire_record_t* rec, nc_state_slot_t* slot);
+uint8_t             nc_op_apply(const nc_op_ctx_t* ctx, nc_wire_record_t* rec, nc_state_slot_t* slot);
 uint32_t            nc_op_apply_batch(const nc_op_ctx_t* ctx, nc_wire_record_t* recs,
                                       nc_state_slot_t* const* slots, uint8_t* verdicts, uint32_t n);
 
@@ -420,6 +431,7 @@ NC_ASSERT_SIZE(nc_ecs_command_payload_t, 64);
 NC_ASSERT_SIZE(nc_clearing_payload_t, 64);
 NC_ASSERT_SIZE(nc_account_state_t, 64);
 NC_ASSERT_OFF(nc_account_state_t, risk_flags, 32);
+NC_ASSERT_OFF(nc_account_state_t, _reserved0, 35);
 NC_ASSERT_SIZE(nc_entity_state_t, 64);
 NC_ASSERT_OFF(nc_entity_state_t, state_flags, 28);
 NC_ASSERT_OFF(nc_entity_state_t, last_ability_tick, 36);

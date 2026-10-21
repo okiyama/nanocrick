@@ -30,7 +30,7 @@ This LLD covers:
 ## 3. Dirty tracking
 
 - **Unit.** A 4 KiB page (64 slots), page index `p = domain_id >> 6`, with `page_count = ceil(slot_count / 64)` valid pages (`0 <= p < page_count`). A 64 KiB Merkle chunk (16 pages, chunk index `c = p >> 4`) is *touched* when any of its pages is dirty in `D_target`.
-- **Private bitmaps.** Each stage thread or shard keeps its own private bitmap of `ceil(page_count / 64)` 64-bit words. For every data record dispatched to an operator in that stage at `domain_id`, the stage marks the page with one unconditional OR (`bm[p >> 6] |= 1 << (p & 63)`), whatever the operator's outcome (`PASS`, `EMIT`, `DROP`, `REJECT`, or `OPERATOR_PROTOCOL`).
+- **Private bitmaps.** Each stage thread or shard keeps its own private bitmap of `ceil(page_count / 64)` 64-bit words. For every data record dispatched to an operator in that stage at `domain_id`, the stage marks the page with one unconditional OR (`bm[p >> 6] |= 1 << (p & 63)`), whatever the operator's outcome (`PASS`, `EMIT`, `DROP` or `REJECT`; a Tier-1 protocol violation or panic halts the run before any commit).
 - **Bits past the last page.** Any bit at index `>= page_count` in the trailing `u64` word of any bitmap (`private`, `D`, `DA`, `DB`) is always `0`. Setting a bitmap to "all ones" sets bits `0 .. page_count - 1` to `1` and leaves bits `>= page_count` as `0`.
 - **No shared bitmap words.** Bitmaps are never shared between threads. A shared word would be a lost-update race (non-atomic read-modify-write) as well as false sharing.
 - **Merging.** At a barrier all stages are quiesced (runtime LLD §4). The committer then ORs every private bitmap into `D` (dirty since the previous commit) and clears all private bitmaps.
@@ -67,12 +67,14 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 2. **Initial file creation via `.tmp` vs. in-place A/B write:**
    - **When `target` does not yet exist on disk:** create `target.tmp` (`B.a.tmp` or `B.b.tmp`), set its length to the exact savepoint file size, write all slot pages (`0 .. page_count - 1`), compute and write all Merkle trailer pages, write the 4096-byte header page (with `epoch_id = E`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`), call `fdatasync(target.tmp)`, atomically `rename(target.tmp, target)`, `fsync` the parent directory, and clear `D_target`.
    - **When `target` already exists on disk (in-place A/B write):**
-     1. If `D_target` is a full write (all `page_count` bits set because `target` failed validation at open or has unknown divergence after restoring from the other file), first `ftruncate(target, expected_file_size)` to set `target` to its exact byte length and zero any padding tails.
+     1. If `D_target` is a full write (all `page_count` bits set because `target` failed validation at open or has unknown divergence after restoring from the other file), first `ftruncate(target, 0)` and then `ftruncate(target, expected_file_size)` to set `target` to its exact byte length and zero any padding tails.
      2. **Write slots.** For every page `p` (`0 <= p < page_count`) set in `D_target`, `pwrite` the 4 KiB page from live state into the slot region.
      3. **Write leaves.** For every 64 KiB chunk `c` (`c = p >> 4`) that contains at least one page set in `D_target` (a *touched chunk*), recompute `leaf[c]`, update the in-memory leaf cache, and `pwrite` every 4 KiB trailer page that holds at least one leaf of a touched chunk (`trailer_page = (c × 32) >> 12`).
      4. `fdatasync(target)`.
      5. **Write header.** Compute `state_root` from the leaf cache; `pwrite` the 4096-byte header page with `epoch_id = E`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`.
      6. `fdatasync(target)`. The commit is now durable; clear `D_target`.
+
+**Directory sync.** Conformance verifies the creation-commit syscall order (write, `fdatasync`, `rename`, `fsync` of the directory) with a syscall trace in Rust, Go and C, because `kill -9` cannot lose a rename and so cannot test the directory sync. `nc-elixir`, which cannot `fsync` a directory handle, may instead run `sync -f <dir>` through a Port; that is only needed on the two creation commits.
 
 **Crash windows:**
 - **During initial creation of `B.a` (or `B.b`) via `.tmp`:** `target` does not yet exist; only `target.tmp` is on disk. On restart, restore deletes stale `.tmp` files and sees either neither file (clean fresh start) or the previously committed valid file.
@@ -83,10 +85,10 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 
 ## 6. Restore protocol
 
-1. **Delete stale `.tmp` files.** Remove `B.a.tmp` and `B.b.tmp` if present.
-2. **Neither `B.a` nor `B.b` exists:** fresh start. Zero live state, `epoch_id = 0`, all cursors `0`, `DA = DB =` all `page_count` bits set to `1` (bits `>= page_count` zero), and truncate both the egress sink and the DLQ sink to `0` bytes.
+1. **Delete stale `.tmp` files** (`run` only). Remove `B.a.tmp` and `B.b.tmp` if present. `savepoint export`, `verify` and `inspect` never create, write or delete anything in the savepoint directory.
+2. **Neither `B.a` nor `B.b` exists:** fresh start. Zero live state, `epoch_id = 0`, all cursors `0`, `ingress_index = 0`, `DA = DB =` all `page_count` bits set to `1` (bits `>= page_count` zero). Create the egress and DLQ sinks if missing and truncate both to `0` bytes; a missing parent directory of either sink fails with `NC-E-IO` (exit 74).
 3. **Validate each existing file (`B.a` and `B.b`)**, rejecting a file on the first failure in this exact order:
-   1. **Header structure:** file length `>= 4096`; `magic == "NCRKSVPT"`; `layout_version == 1`; `header_size == 128`; `slot_size == 64`; `chunk_size == 65536`; `slot_count > 0`; `chunk_count == ceil(slot_count × 64 / 65536)`; header `_reserved[20]` (`104..123`) and header page padding (`128..4095`) are all zero.
+   1. **Header structure:** file length `>= 4096`; `magic == "NCRKSVPT"`; `layout_version == 1`; `header_size == 128`; `slot_size == 64`; `chunk_size == 65536`; `1 <= slot_count <= 2^32` (checked before any size arithmetic, since `domain_id` is `u32`); `chunk_count == ceil(slot_count × 64 / 65536)`; header `_reserved[20]` (`104..123`) and header page padding (`128..4095`) are all zero.
    2. **Header CRC:** `header_crc32` equals CRC-32/ISO-HDLC over header bytes `0..123`.
    3. **File size and padding from the header's `slot_count`:** file byte length equals `4096 + align4096(header.slot_count × 64) + align4096(header.chunk_count × 32)`, and all padding bytes in the slot-region 4096-byte tail and Merkle-trailer 4096-byte tail are zero.
    4. **Merkle leaves and root:** every leaf `i` in `0..header.chunk_count` equals `SHA-256(0x00 ‖ chunk_i)`, and `state_root` equals `SHA-256(0x01 ‖ leaf[0] ‖ … ‖ leaf[chunk_count − 1])`.
@@ -96,9 +98,10 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 7. **Load** its slot region into live state. Set `D_selected =` all zeros and `D_other =` all `page_count` bits set to `1` (bits `>= page_count` zero).
 8. **Ingress.**
    - If ingress length `< ingress_record_offset × 128`, fail with `NC-E-INPUT-MISMATCH` (exit 65).
-   - If `epoch_id > 0`, the record at index `ingress_record_offset − 1` must be a valid CHECKPOINT whose `sequence_id = epoch_id`; otherwise fail with `NC-E-INPUT-MISMATCH` (exit 65). (This verification read is not counted in `records_in`.)
+   - If `epoch_id > 0`, the record at index `ingress_record_offset − 1` must pass its CRC check (when `CRC_PRESENT`), have status CHECKPOINT, and have `sequence_id = epoch_id`; otherwise fail with `NC-E-INPUT-MISMATCH` (exit 65). This re-read is not run through the `BARRIER_REGRESSION` check, and it is not counted in `records_in`. After restore the last committed epoch is `epoch_id`, and normal validation resumes at the cursor.
+   - Set `ingress_index = ingress_record_offset` (absolute record index from the file start).
    - Seek to `ingress_record_offset`.
-9. **Egress and DLQ.** Each sink must hold at least `offset × 128` bytes, else fail with `NC-E-OUTPUT-SHORT` (exit 65). Then `ftruncate` each to exactly `offset × 128`.
+9. **Egress and DLQ.** A missing sink counts as length 0; a missing parent directory fails with `NC-E-IO` (exit 74). If a sink's committed `offset × 128` exceeds its actual length, fail with `NC-E-SINK-SHORT` (exit 65). Otherwise `ftruncate` each to exactly `offset × 128`.
 
 ## 7. Canonical export
 

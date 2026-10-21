@@ -32,8 +32,8 @@ This LLD covers:
 
 **Record envelope inside rings.** Each ring element carries:
 - the 128-byte original ingress record alongside the working record (or `op_scratch`);
-- its `ingress_index` (u64);
-- a `fate` byte: `LIVE`, `DEAD(reason, op_index)`, `DONE_EMIT` or `DONE_DROP`.
+- its `ingress_index` (u64): the absolute 0-based record index from the start of the ingress file. It starts at the savepoint's `ingress_record_offset` after a restore and at 0 on a fresh start;
+- a `fate` byte: `LIVE`, `DEAD(reason, op_index)`, `DONE_EMIT` or `DONE_DROP`. A data record whose last operator returns `PASS`, or any operator returns `DROP`, ends as `DONE_DROP` and is counted in `records_dropped`; only `EMIT` at the last operator produces `DONE_EMIT`.
 
 When a record is dead-lettered or dropped at any stage, it keeps flowing as a tombstone through the remaining stages, which skip their operators. Only the terminal stage writes egress and DLQ, in ingress order. This makes egress and DLQ ordering a single in-order stream with no re-sequencer, whatever the stage where a record left the chain.
 
@@ -47,6 +47,7 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 **Build-time checks** (pipeline construction fails on violation):
 - owned slot masks pairwise disjoint → `NC-E-OWNERSHIP-OVERLAP`;
 - owned scratch masks pairwise disjoint, and operator `k` (`0 <= k < n`) owns only scratch byte `k` → `NC-E-OWNERSHIP-OVERLAP`;
+- chain length `n <= 16`, since `op_scratch` has 16 bytes → `NC-E-OWNERSHIP-OVERLAP`;
 - partition sums to `n` with no zero entries → `NC-E-PARTITION`;
 - ABI (`abi_version == 1`), layout and profile match → `NC-E-ABI-MISMATCH` / `NC-E-PROFILE-MISMATCH`;
 - **Elixir only:** an operator owning part of an 8-byte word that another operator also partly owns must declare `STICKY_ONLY` (§6.3: every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag) → `NC-E-OWNERSHIP-OVERLAP`.
@@ -61,13 +62,15 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 **First-operator `REJECT` and fatal Tier-1 `OPERATOR_PROTOCOL`:**
 - `NC_VERDICT_REJECT` (`3`) is valid only at `op_index == 0` and **must** be returned before any write to `slot` or `op_scratch`. The host performs no slot or scratch restore on `REJECT` and routes the record to the DLQ (`dlq_op_index = 0`, `dlq_reason = NC_DLQ_OPERATOR_REJECT = 11`).
 - For Tier-1 (in-process `native` or `c-ffi`) operators, any protocol violation — returning `EMIT` when `k != op_count - 1`, returning `REJECT` when `k != 0`, returning a verdict outside `0..3`, or failing `--verify-ownership` — is **fatal**: the runtime halts immediately with exit code `70`, `stop = "error"`, and `code = "NC-E-OPERATOR-PROTOCOL"`, reporting the operator index (`op_index`), `sequence_id`, and `violation` kind on `stderr`, with no DLQ record written, no slot restore, and no savepoint commit. (`OPERATOR_TRAP` `12` and `OPERATOR_PROTOCOL` `13` stay in the DLQ reason code space, reserved for the Tier-2 Wasm sandbox.)
-- Consequently, host-validation failures and first-operator `REJECT` never change any slot state, and any Tier-1 protocol violation halts the run.
-- The DLQ record written for any dead-lettered record is the original ingress record bytes (with `op_scratch` zeroed back to ingress zeros) plus bytes `45..47` (`dlq_op_index` and `dlq_reason`, ABI LLD §6).
+- A panic, trap or exception inside a Tier-1 operator is handled the same way, with `code = "NC-E-OPERATOR-TRAP"`.
+- Consequently, host-validation failures and first-operator `REJECT` never change any slot state, and any Tier-1 protocol violation or operator panic halts the run.
+- The DLQ record written for any dead-lettered record is the byte-exact original ingress record plus the host-written bytes `45..47` (`dlq_op_index`, `dlq_reason`; ABI LLD §6). There is no scratch zeroing: `REJECT` precedes any operator write, so no operator-time write exists at DLQ time.
 
 **Runtime ownership debug assertion (`--verify-ownership`, on in conformance runs and off in benchmarks):**
 - `--verify-ownership` is a debug assertion; any violation is fatal and halts the runtime with exit code `70` (`code = "NC-E-OPERATOR-PROTOCOL"`, `stop = "error"`, reporting `op_index`, `sequence_id`, and `violation` kind on `stderr`).
 - **Single-stage partitions (`S == 1`):** before and after each operator call `op[k]`, the host compares all 64 slot bytes outside `op[k].owned_slot_bytes` (`~op[k].owned_slot_bytes`) and all 128 record bytes outside `op[k].owned_scratch_bytes`.
-- **Multi-stage partitions (`S >= 2`):** before and after each operator call `op[k]`, the host compares only the slot bytes owned by **no** operator in the chain, `~(op[0].owned_slot_bytes | ... | op[n-1].owned_slot_bytes)`, plus all 128 record bytes outside `op[k].owned_scratch_bytes`. Detection in multi-stage partitions is deliberately weaker because other stages may concurrently mutate their own owned slot bytes, and cross-partition invariance is defined for conforming operators only.
+- **Multi-stage partitions (`S >= 2`):** before and after each operator call `op[k]`, the host compares the slot bytes owned by **no** operator in the chain plus the slot bytes owned by the **other operators in the same stage** (safe, because operators within a stage run sequentially), together with all 128 record bytes outside `op[k].owned_scratch_bytes`. Bytes owned by operators in other stages are not checked, because those stages may write them concurrently. Detection in multi-stage partitions is therefore weaker by design; hunt ownership violations with partition `3`.
+- **Batch size:** while `--verify-ownership` is on, the host invokes every operator with `n = 1`, so every comparison brackets exactly one record.
 - **On a `REJECT` verdict (`k == 0`):** the host additionally verifies that `op[0]` wrote nothing (neither its own `owned_slot_bytes` / `owned_scratch_bytes` nor any unowned bytes).
 - Enabling vs. omitting `--verify-ownership` on any conforming operator chain produces byte-identical `egress`, `dlq`, and `savepoint export` files across all partitions.
 
@@ -81,14 +84,14 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
      - merges dirty bitmaps;
      - commits (state LLD §5) with `ingress_record_offset = ingress_index + 1` and `barrier_timestamp_ns = rec.timestamp_ns`;
      - signals completion.
-  4. If `stop_at_epoch` equals the committed epoch `E`, every stage exits and the process returns success (`"stop": "stop_at_epoch"`, exit code 0).
+  4. If `stop_at_epoch` equals the committed epoch `E`, every stage exits and the process returns success (`"stop": "stop_at_epoch"`, exit code 0). Records after the barrier may already sit in a read-ahead buffer, but they are neither processed nor counted.
 - **`--stop-at-epoch E` edge cases:**
   - If `E == 0` or `E <= restored_epoch` at startup, the runtime fails immediately with `NC-E-USAGE` (exit code 64).
   - If input ends (`end_of_input` or `end_of_stream`) before epoch `E` is reached, the runtime exits normally with code 0 and `"stop": "end_of_input"` or `"end_of_stream"`.
 - **Hard batch boundary.** A CHECKPOINT always ends the current batch, including under `[D]` M5 radix partitioning or sharding. No record after a barrier is processed before the barrier commits.
 - **TICK (`0xFC`):** In pipelines without a tick handler (v1 default), forwarded through the stage rings without calling operators and counted in `ingress_index` and `records_control`. `[D]` When a tick handler hook (`on_tick(tick_id, timestamp_ns, &StateTable)`) is registered on the pipeline (`NC-ZOO`), all stages drain prior records up to the `TICK`, the tick handler runs deterministically over the state table (and may emit `AudioEventRecord`s or v2 output records), and stages then resume.
 - **END_OF_STREAM (`0xFE`) or end of input:** drain, push and sync egress and DLQ, stop. No commit. Bytes after a valid `END_OF_STREAM` are never read (`"stop": "end_of_stream"` vs. `"end_of_input"` at clean EOF).
-- **Trailing partial record** (EOF reached before `END_OF_STREAM` with `1..127` trailing bytes): drain, sync prior complete records, fail with `NC-E-INPUT-TRUNCATED` (exit 65, `"stop": "error"`). No commit.
+- **Trailing partial record** (EOF reached before `END_OF_STREAM` with `1..127` trailing bytes): process every complete record before the partial tail, including committing any CHECKPOINT among them, then drain, sync, and fail with `NC-E-INPUT-TRUNCATED` (exit 65, `"stop": "error"`) with no further commit. A short read holds the batch's complete records for processing, so the outcome is the same for every batch size.
 
 ## 5. Sources and sinks
 
@@ -122,7 +125,9 @@ pub enum Profile { Account = 1, Entity = 2, AccountWindowed = 3 }
 pub enum DlqReason { PoisonMarked = 1, /* … */ OperatorProtocol = 13 }
 
 // nc-core
-pub enum Verdict { Pass = 0, Emit = 1, Drop = 2, Reject = 3 }
+pub type Verdict = u8;  // PASS = 0, EMIT = 1, DROP = 2, REJECT = 3; any other value is a protocol violation
+pub const PASS: Verdict = 0; pub const EMIT: Verdict = 1; pub const DROP: Verdict = 2; pub const REJECT: Verdict = 3;
+pub const NC_DLQ_OP_HOST: u8 = 0xFF;
 pub struct Algebra { pub associative: bool, pub commutative: bool, pub sticky_only: bool }
 pub struct OpInfo { pub name: &'static str, pub layout: Layout, pub profile: Profile,
                     pub owned_slot_bytes: u64, pub owned_scratch_bytes: u32, pub algebra: Algebra }
@@ -178,8 +183,9 @@ type WireRecord struct { SequenceID, TimestampNs uint64; DomainID uint32; Catego
     StatusFlag, LayoutID uint8; PrimaryValue int64; SecondaryValue uint64; RecordCRC32 uint32
     RecordFlags, DLQOpIndex uint8; DLQReason uint16; OpScratch [16]byte; Payload [64]byte }
 type AccountState struct { TotalSpendCents int64; TxCount, LastTimestampNs, LastGeoHash uint64
-    RiskFlags [8]byte; _ [24]byte }
-type Verdict uint8 // Pass, Emit, Drop, Reject
+    RiskFlags [3]byte; _ [5]byte; _ [24]byte }
+type Verdict uint8 // Pass, Emit, Drop, Reject; any other value is a protocol violation
+const NCDLQOpHost uint8 = 0xFF
 type OpInfo struct { Name string; Layout uint8; Profile uint16; OwnedSlotBytes uint64
     OwnedScratchBytes uint32; Associative, Commutative, StickyOnly bool }
 type OpCtx struct { EpochID uint64; OpIndex, OpCount, ABIVersion, Reserved uint32 }
@@ -220,6 +226,7 @@ end
 
 - **Live state** is an `:atomics` array of `slot_count × 8` unsigned words. Signed fields are stored as their two's-complement bit pattern. Every arithmetic result is masked with `band(x, 0xFFFF_FFFF_FFFF_FFFF)` before conversion; signed reads convert values `≥ 2^63` by subtracting `2^64`.
 - **Division:** `div/2` (truncates toward zero), never `Integer.floor_div/2`.
+- **Returned wire adoption.** From the `{verdict, wire}` returned by `apply/3`, the host adopts only the operator's owned `op_scratch` bytes; every other record byte comes from the host's own copy. With `--verify-ownership`, the host compares the whole returned wire against its pre-call copy. A return that is not a two-tuple of one of `:pass | :emit | :drop | :reject` and a `Nanocrick.Wire.t` is a protocol violation (exit 70, `NC-E-OPERATOR-PROTOCOL`).
 - **Byte-level ownership & idempotent `set_flag/2`.** `:atomics` writes whole words. `STICKY_ONLY` (`NC_ALG_STICKY_ONLY`) means every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag. `Nanocrick.State.set_flag(slot, byte_offset)` is strictly idempotent: it first reads the 64-bit word via `:atomics.get(ref, word)` and calls `:atomics.add(ref, word, 1 <<< (8 * (byte_offset &&& 7)))` **only when** `((word >>> (8 * (byte_offset &&& 7))) &&& 0xFF) == 0`. Because only the single owning operator ever writes that byte, read-before-add by the single owner is race-free and never increments past `1`. (`[D]` Under Profile 3 `ACCOUNT_WINDOWED`, `window_head` at bytes `35..36` shares word 4 with `risk_flags[0..2]` and is not sticky, so `nc-elixir` requires either single-stage execution or a CAS loop on word 4.)
 
 ## 7. CLI contract (all three runtimes)
@@ -240,7 +247,7 @@ nc-<rt> savepoint inspect FILE                 # header as JSON
 
 On every exit, the runtime writes one JSON line to stderr:
 `{"code","records_in","records_out","records_dlq","records_dropped","records_control","epochs_committed","last_epoch","stop","elapsed_ns"}`
-- `code`: stable string code (`"NC-OK"` on exit 0, or `"NC-E-..."` on error). On `"NC-E-OPERATOR-PROTOCOL"` (exit 70), the JSON object additionally includes `"op_index"`, `"sequence_id"`, and `"violation"` (identifying the offending operator index, record `sequence_id`, and violation kind).
+- `code`: stable string code (`"NC-OK"` on exit 0, or `"NC-E-..."` on error). On `"NC-E-OPERATOR-PROTOCOL"` or `"NC-E-OPERATOR-TRAP"` (exit 70), the JSON object additionally includes `"op_index"`, `"sequence_id"`, and `"violation"` (identifying the offending operator index, record `sequence_id`, and violation kind).
 - `stop`: `"end_of_input" | "end_of_stream" | "stop_at_epoch"` on normal stops (`exit 0`), and `"error"` on any non-zero exit.
 - Counters (`records_in`, `records_out`, `records_dlq`, `records_dropped`, `records_control`, `epochs_committed`) cover **this run only** (not prior runs before a restore). `records_in` counts every consumed record in this run including control records (`TICK`, `CHECKPOINT`, and `END_OF_STREAM`), and excludes the barrier record re-read during restore verification (`state-design.md` §6 step 8). `last_epoch` is the highest epoch committed in this run, or the restored epoch if `epochs_committed == 0` (`0` if neither).
 - Elapsed time (`elapsed_ns`) appears only on stderr, never in any file.
@@ -249,10 +256,10 @@ On every exit, the runtime writes one JSON line to stderr:
 |---|---|---|
 | 0 | Success: end of input, END_OF_STREAM, or `--stop-at-epoch` reached | `NC-OK` |
 | 64 | Usage | `NC-E-USAGE` |
-| 65 | Data | `NC-E-INPUT-TRUNCATED`, `NC-E-INPUT-MISMATCH`, `NC-E-OUTPUT-SHORT`, `NC-E-SAVEPOINT-INVALID` |
+| 65 | Data | `NC-E-INPUT-TRUNCATED`, `NC-E-INPUT-MISMATCH`, `NC-E-SINK-SHORT`, `NC-E-SAVEPOINT-INVALID` |
 | 66 | Input missing | `NC-E-INPUT-MISSING` |
-| 70 | Internal invariant broken or Tier-1 operator protocol violation | `NC-E-INVARIANT`, `NC-E-OPERATOR-PROTOCOL` |
-| 74 | I/O | `NC-E-IO` |
+| 70 | Internal invariant broken, Tier-1 operator protocol violation, or Tier-1 operator panic/trap | `NC-E-INVARIANT`, `NC-E-OPERATOR-PROTOCOL`, `NC-E-OPERATOR-TRAP` |
+| 74 | I/O, including a missing egress or DLQ parent directory | `NC-E-IO` |
 | 78 | Configuration | `NC-E-SAVEPOINT-CONFIG`, `NC-E-ABI-MISMATCH`, `NC-E-PROFILE-MISMATCH`, `NC-E-OWNERSHIP-OVERLAP`, `NC-E-PARTITION` |
 
 ## 8. Characteristics
@@ -263,7 +270,7 @@ Each is testable. Throughput and latency figures are not characteristics; they l
 |---|---|---|
 | C1 | Egress, DLQ and export bytes are identical across runtime × partition × batch size {1, 7, 4096} × ring capacity {2, 1024} × `--verify-ownership` {on, off} | Conformance matrix on golden fixtures |
 | C2 | Zero heap allocations per record in steady state (Rust, Go) | Rust: counting global allocator over 10⁶ records after warm-up = 0. Go: `testing.AllocsPerRun` = 0 for `ApplyBatch` and the stage loop |
-| C3 | Bounded memory: in Rust and Go, peak RSS ≤ `slot_count × 64 + stages × ring_capacity × 160 + batch_size × 128 × 2 + 32 MiB`; in all three runtimes, peak RSS at 10⁷ and 10⁶ records differs by < 4 MiB | Peak RSS ceiling (Rust, Go) and RSS-delta test (all runtimes) |
+| C3 | Bounded memory: peak RSS at 10⁷ and 10⁶ records differs by < 4 MiB in all three runtimes. (Informative estimate for Rust and Go, not a requirement: peak RSS ≈ `slot_count × 64 + stages × ring_capacity × 160 + batch_size × 128 × 2 + 32 MiB`.) | RSS-delta test in conformance (`NC-LIB-CONF-026`) |
 | C4 | Restore reads no ingress record before the cursor except the verified barrier | Instrumented source counts records read before the first processed record = 1 |
 | C5 | Commit writes `4096 × |D_target pages| + 4096 × |trailer pages holding a leaf of a touched chunk| + 4096` bytes (`state-design.md` §8) | Counting sink/file wrapper |
 | C6 | Crash at any point (mid-epoch or mid-commit), then restart, yields the uninterrupted run's bytes | Conformance kill-9 test at mid-epoch and mid-commit points |

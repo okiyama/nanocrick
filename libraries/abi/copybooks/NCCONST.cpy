@@ -29,6 +29,7 @@
        78  NC-DLQ-OPERATOR-REJECT      VALUE 11.
        78  NC-DLQ-OPERATOR-TRAP        VALUE 12.
        78  NC-DLQ-OPERATOR-PROTOCOL    VALUE 13.
+       78  NC-DLQ-OP-HOST              VALUE 255.
        78  NC-VERDICT-PASS             VALUE 0.
        78  NC-VERDICT-EMIT             VALUE 1.
        78  NC-VERDICT-DROP             VALUE 2.
