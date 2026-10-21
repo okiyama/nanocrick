@@ -132,7 +132,7 @@ Each golden fixture uses `--seed 0x4E41_4E4F_4352_4B01`, `slot_count = 3000`, `b
     - `i = 200`: `UNKNOWN_STATUS` (`2`) — mutate `G1[200]`: set `status_flag = 0x7F`, recompute CRC;
     - `i = 300`: `UNEXPECTED_STATUS` (`3`) — mutate `G1[300]`: set `status_flag = 0x02` (`ALERT` on ingress), recompute CRC;
     - `i = 400`: `CRC_MISMATCH` (`4`) — mutate `G1[400]`: `record_crc32 ^= 0xFFFF_FFFF`;
-    - `i = 500`: **Multi-fault precedence** (`CRC_MISMATCH` `4` over `POISON_MARKED` `1`, `RESERVED_NONZERO` `5`, `DOMAIN_OUT_OF_RANGE` `8`) — mutate `G1[500]`: set `status_flag = 0xEE`, `dlq_op_index = 9`, `domain_id = 99999`, `record_crc32 ^= 0xFFFF_FFFF`.
+    - `i = 501`: **Multi-fault precedence** (`CRC_MISMATCH` `4` over `POISON_MARKED` `1`, `RESERVED_NONZERO` `5`, `DOMAIN_OUT_OF_RANGE` `8`) — mutate `G1[501]`: set `status_flag = 0xEE`, `dlq_op_index = 9`, `domain_id = 99999`, `record_crc32 ^= 0xFFFF_FFFF`.
   - **Epoch 2 (`2500..4999`)**:
     - `i = 2600`: `RESERVED_NONZERO` (`5`) — mutate `G1[2600]`: set `record_flags = 0x03` (bit 1 set), recompute CRC;
     - `i = 2700`: `RESERVED_NONZERO` (`5`) — mutate `G1[2700]`: set `dlq_op_index = 1`, recompute CRC;
@@ -166,6 +166,8 @@ Every cell in the matrix must produce the exact same SHA-256 digest for `egress.
 In addition, the conformance runner executes **test-only misbehaving operators**, each expecting exit code `70` and `stop = "error"` with no DLQ record and no savepoint commit:
 - **bad verdict value** (a verdict `> 3`) → `NC-E-OPERATOR-PROTOCOL`; runs in every partition (`3`, `2,1`, `1,1,1`);
 - **panic** inside the operator → `NC-E-OPERATOR-TRAP`; runs in every partition;
+- **`REJECT` at `k > 0`** → `NC-E-OPERATOR-PROTOCOL`; runs in every partition;
+- **`EMIT` at a non-last operator** → `NC-E-OPERATOR-PROTOCOL`; runs in every partition;
 - **write outside owned bytes** → `NC-E-OPERATOR-PROTOCOL`; runs with partition `3` and `--verify-ownership` on;
 - **write then `REJECT`** at `k == 0` → `NC-E-OPERATOR-PROTOCOL`; runs with partition `3` and `--verify-ownership` on.
 There is no DLQ fixture for reasons 12 or 13; those reasons are reserved for the deferred Tier-2 sandbox.
@@ -175,7 +177,7 @@ The **syscall-trace check** (`C6`) runs each creation commit under `strace -f -e
 The **RSS-delta check** (`C3`) runs `G1`-generator streams of `10^6` and `10^7` records in each runtime and asserts that peak RSS differs by less than `4 MiB`.
 
 ### 6.2 Crash-recovery harness (`C6`)
-**Crash fixture `K1`.** The `G1` generator parameters with `barrier_every = 1000`: 10,000 positions in 10 epochs, plus `END_OF_STREAM` (10,001 records). `G1` has only 4 epochs, and the in-place commit path first runs at epoch 3, so `K1` gives every path several epochs. The baseline is the uninterrupted `nc-rust --operator-impl c-ffi --partition 3` run of `K1`.
+**Crash fixture `K1`.** The `G1` generator parameters with `barrier_every = 1000`: 10,000 positions in 10 epochs, plus `END_OF_STREAM` (10,001 records). `G1` has only 4 epochs, and the in-place commit path first runs at epoch 3, so `K1` gives every path several epochs. The baseline is the uninterrupted `nc-rust --operator-impl native --partition 3` run of `K1`.
 
 **Named fault points.** Compiled in only under a `fault-inject` feature, each runtime can stop itself with `SIGKILL` at a named point of a chosen epoch's commit:
 - creation commits (epochs 1 and 2): `tmp_written`, `tmp_synced`, `renamed`, `dir_synced`;

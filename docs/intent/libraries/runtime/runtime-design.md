@@ -252,6 +252,8 @@ On every exit, the runtime writes one JSON line to stderr:
 - Counters (`records_in`, `records_out`, `records_dlq`, `records_dropped`, `records_control`, `epochs_committed`) cover **this run only** (not prior runs before a restore). `records_in` counts every consumed record in this run including control records (`TICK`, `CHECKPOINT`, and `END_OF_STREAM`), and excludes the barrier record re-read during restore verification (`state-design.md` §6 step 8). `last_epoch` is the highest epoch committed in this run, or the restored epoch if `epochs_committed == 0` (`0` if neither).
 - Elapsed time (`elapsed_ns`) appears only on stderr, never in any file.
 
+**Error precedence.** Checks run in this order and the first failure decides the exit code: (1) CLI parse and usage → 64 (including `--operator-impl` passed to `nc-go` or `nc-elixir`); (2) input file missing → 66; (3) build-time configuration (partition, ABI, profile, ownership) → 78; (4) restore (65, 70 or 78 per state LLD §6); (5) `--stop-at-epoch E` with `E <= restored epoch` → 64, evaluated after restore. Defaults: `--batch 4096`, `--ring 1024`.
+
 | Exit | Meaning | Error codes |
 |---|---|---|
 | 0 | Success: end of input, END_OF_STREAM, or `--stop-at-epoch` reached | `NC-OK` |

@@ -27,7 +27,7 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [ ] **NC-LIB-STATE-022** — Before writing to the target savepoint file on a CHECKPOINT barrier, the runtime shall flush and `fdatasync` both the egress sink and the DLQ sink.
 - [ ] **NC-LIB-STATE-023** — On a CHECKPOINT commit when `target` does not yet exist on disk, the committer shall write the full savepoint image to `target.tmp`, call `fdatasync(target.tmp)`, atomically `rename(target.tmp, target)`, `fsync` the parent directory, and clear `D_target`; when `target` already exists on disk, the committer shall `pwrite` every 4 KiB slot page set in `D_target`, recompute `leaf[c]` for every 64 KiB chunk containing a written page and `pwrite` every 4 KiB trailer page that holds a leaf of a touched chunk, call `fdatasync(target)`, write the 4096-byte header page with updated `epoch_id`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`, call `fdatasync(target)` a second time, and clear `D_target`.
 - [ ] **NC-LIB-STATE-024** — When a pipeline stops on `END_OF_STREAM` (`0xFE`) or end of input without a CHECKPOINT barrier, the runtime shall not write or commit a savepoint.
-- [ ] **NC-LIB-STATE-025** — In `nc-elixir`, the parent-directory sync of a savepoint creation commit (`NC-LIB-STATE-023`) shall be performed by `fsync` on the directory or by a Port running `sync -f <dir>`.
+- [ ] **NC-LIB-STATE-025** — In `nc-elixir`, the parent-directory sync of a savepoint creation commit (`NC-LIB-STATE-023`) and of `savepoint export` (`NC-LIB-STATE-038`) shall be performed by `fsync` on the directory or by a Port running `sync -f <dir>`.
 
 ## Restore Protocol & Canonical Export
 
@@ -43,7 +43,8 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [ ] **NC-LIB-STATE-039** — Upon restoring a savepoint, the runtime shall initialize `ingress_index` (the absolute 0-based record index from the start of the ingress file) to `ingress_record_offset`.
 - [ ] **NC-LIB-STATE-043** — Upon restoring a savepoint, the runtime shall set the last committed epoch used by `BARRIER_REGRESSION` validation (`NC-LIB-ABI-026`) to the restored `epoch_id`.
 - [ ] **NC-LIB-STATE-044** — If the parent directory of the egress sink or the DLQ sink does not exist at startup, then the runtime shall fail with `NC-E-IO` (exit code 74).
-- [ ] **NC-LIB-STATE-045** — The `savepoint export`, `savepoint verify` and `savepoint inspect` commands shall not create, write or delete any file in the savepoint directory.
+- [ ] **NC-LIB-STATE-045** — The `savepoint export`, `savepoint verify` and `savepoint inspect` commands shall never write, rename or delete `B.a`, `B.b`, `B.a.tmp` or `B.b.tmp`.
+- [ ] **NC-LIB-STATE-046** — If the resolved path of `savepoint export --out F` names `B.a`, `B.b`, `B.a.tmp` or `B.b.tmp`, then the command shall fail with `NC-E-USAGE` (exit code 64) before writing anything.
 
 ## Write Budget & Extensions
 

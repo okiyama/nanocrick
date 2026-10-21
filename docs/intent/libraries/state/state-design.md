@@ -74,7 +74,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
      5. **Write header.** Compute `state_root` from the leaf cache; `pwrite` the 4096-byte header page with `epoch_id = E`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`.
      6. `fdatasync(target)`. The commit is now durable; clear `D_target`.
 
-**Directory sync.** Conformance verifies the creation-commit syscall order (write, `fdatasync`, `rename`, `fsync` of the directory) with a syscall trace in Rust, Go and C, because `kill -9` cannot lose a rename and so cannot test the directory sync. `nc-elixir`, which cannot `fsync` a directory handle, may instead run `sync -f <dir>` through a Port; that is only needed on the two creation commits.
+**Directory sync.** Conformance verifies the creation-commit syscall order (write, `fdatasync`, `rename`, `fsync` of the directory) with a syscall trace in Rust, Go and C, because `kill -9` cannot lose a rename and so cannot test the directory sync. `nc-elixir`, which cannot `fsync` a directory handle, may instead run `sync -f <dir>` through a Port; that is needed on the two creation commits and after an export's rename.
 
 **Crash windows:**
 - **During initial creation of `B.a` (or `B.b`) via `.tmp`:** `target` does not yet exist; only `target.tmp` is on disk. On restart, restore deletes stale `.tmp` files and sees either neither file (clean fresh start) or the previously committed valid file.
@@ -85,7 +85,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 
 ## 6. Restore protocol
 
-1. **Delete stale `.tmp` files** (`run` only). Remove `B.a.tmp` and `B.b.tmp` if present. `savepoint export`, `verify` and `inspect` never create, write or delete anything in the savepoint directory.
+1. **Delete stale `.tmp` files** (`run` only). Remove `B.a.tmp` and `B.b.tmp` if present. `savepoint export`, `verify` and `inspect` never write, rename or delete `B.a`, `B.b`, `B.a.tmp` or `B.b.tmp`; `export --out F` may write `F` and `F.tmp` anywhere, but exits 64 if `F` resolves to one of those four files.
 2. **Neither `B.a` nor `B.b` exists:** fresh start. Zero live state, `epoch_id = 0`, all cursors `0`, `ingress_index = 0`, `DA = DB =` all `page_count` bits set to `1` (bits `>= page_count` zero). Create the egress and DLQ sinks if missing and truncate both to `0` bytes; a missing parent directory of either sink fails with `NC-E-IO` (exit 74).
 3. **Validate each existing file (`B.a` and `B.b`)**, rejecting a file on the first failure in this exact order:
    1. **Header structure:** file length `>= 4096`; `magic == "NCRKSVPT"`; `layout_version == 1`; `header_size == 128`; `slot_size == 64`; `chunk_size == 65536`; `1 <= slot_count <= 2^32` (checked before any size arithmetic, since `domain_id` is `u32`); `chunk_count == ceil(slot_count × 64 / 65536)`; header `_reserved[20]` (`104..123`) and header page padding (`128..4095`) are all zero.
