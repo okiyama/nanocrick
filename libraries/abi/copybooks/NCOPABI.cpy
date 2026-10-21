@@ -2,8 +2,9 @@
       *> NCOPABI  -  operator ABI descriptors.
       *> NC-OP-INFO 64 B: returned by nc_op_info().
       *> NC-OP-CTX  24 B: passed to nc_op_apply / nc_op_apply_batch.
-      *> nc_op_apply_batch returns uint32_t records processed (1..n)
-      *> and stops at the first REJECT or protocol failure.
+      *> nc_op_apply_batch (n >= 1) returns uint32_t m (1..n)
+      *> including any failing record at verdicts[m-1]; host
+      *> resumes at recs + m.
       *> ============================================================
        01  NC-OP-INFO.
            05  OI-ABI-VERSION        USAGE BINARY-LONG UNSIGNED.

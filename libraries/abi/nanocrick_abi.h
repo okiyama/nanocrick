@@ -322,7 +322,7 @@ enum nc_verdict {
     NC_VERDICT_PASS   = 0, /* continue to next operator; at chain end: not emitted */
     NC_VERDICT_EMIT   = 1, /* last operator only: write to egress                  */
     NC_VERDICT_DROP   = 2, /* stop processing; not emitted; state changes kept     */
-    NC_VERDICT_REJECT = 3  /* first operator only: DLQ, slot restored by host      */
+    NC_VERDICT_REJECT = 3  /* first operator only, before any slot/scratch write   */
 };
 
 /* Algebra flags declared by an operator (nc_op_info_t.algebra_flags). */
@@ -367,12 +367,17 @@ typedef struct nc_op_ctx {
  *                                         uint8_t*                verdicts,
  *                                         uint32_t                n);
  *
- * Batch contract: records are processed strictly in index order; slots[i] may
- * equal slots[j] for i != j and later records must observe earlier writes.
- * nc_op_apply_batch returns the number of records processed (1..n) and stops
- * immediately at the first REJECT or protocol failure so the host can restore
- * that operator's owned slot/scratch bytes, dead-letter the record, and resume
- * at the next record.
+ * Batch contract: n must be >= 1. Records are processed strictly in index
+ * order; slots[i] may equal slots[j] for i != j and later records must observe
+ * earlier writes. verdicts is in/out: operator j > 0 skips any record whose
+ * incoming verdicts[i] != NC_VERDICT_PASS and leaves verdicts[i] unchanged.
+ * nc_op_apply_batch writes verdicts[0..m-1], stops immediately at the first
+ * REJECT or protocol failure, and returns m (1..n) INCLUDING the failing
+ * record at verdicts[m-1] (m == n does not imply success, so the host always
+ * checks verdicts[m-1] and resumes at recs + m).
+ * NC_VERDICT_REJECT is valid only at op_index == 0 and must be returned before
+ * any write to slot or op_scratch (the host performs no restore on REJECT).
+ * Any Tier-1 protocol violation is fatal (exit 70, NC-E-OPERATOR-PROTOCOL).
  * Operators must not allocate, block, perform I/O, read clocks, use floating
  * point, keep mutable global state, or touch memory outside rec, slot and
  * their own read-only constants.

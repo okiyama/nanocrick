@@ -51,15 +51,25 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 - ABI (`abi_version == 1`), layout and profile match → `NC-E-ABI-MISMATCH` / `NC-E-PROFILE-MISMATCH`;
 - **Elixir only:** an operator owning part of an 8-byte word that another operator also partly owns must declare `STICKY_ONLY` (§6.3: every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag) → `NC-E-OWNERSHIP-OVERLAP`.
 
-**Rollback scope on `REJECT` and `OPERATOR_PROTOCOL`:**
-- When operator `k` returns `REJECT` (`k == 0`) or triggers `OPERATOR_PROTOCOL` (any `k`), the host restores **only operator `k`'s `owned_slot_bytes` and `owned_scratch_bytes`** from the pre-call snapshot, never touching slot bytes owned by other stages/operators.
-- Consequently, host-validation failures and first-operator `REJECT` (`k == 0`) never change any slot state, whereas `OPERATOR_PROTOCOL` at operator `k > 0` rolls back operator `k`'s owned bytes while keeping the state writes already committed by operators `0..k−1`.
+**Operator-major batch execution within a stage:**
+- Batch execution within a stage is **operator-major** over each sub-batch (`n >= 1` records):
+  - `verdicts` is an **in/out** slice initialized to `PASS` (`0`) for `LIVE` records entering the stage.
+  - Each operator `op` in the stage is invoked via `apply_batch` (resuming at `recs + m` if `op` stops early at `verdicts[m - 1]` with `m < n`, and always inspecting `verdicts[m - 1]` because `m == n` does not imply success).
+  - Any operator at chain index `j > 0` skips any record `i` whose incoming `verdicts[i]` is not `PASS` (`0`) and leaves `verdicts[i]` unchanged, so a `DROP`ped or `REJECT`ed record never mutates later operators' state.
+  - The host runs the sub-batch through all operators assigned to the stage, then emits egress/DLQ in record order (at the terminal stage, or forwards to the next stage ring in record order), and then continues with the next sub-batch.
+
+**First-operator `REJECT` and fatal Tier-1 `OPERATOR_PROTOCOL`:**
+- `NC_VERDICT_REJECT` (`3`) is valid only at `op_index == 0` and **must** be returned before any write to `slot` or `op_scratch`. The host performs no slot or scratch restore on `REJECT` and routes the record to the DLQ (`dlq_op_index = 0`, `dlq_reason = NC_DLQ_OPERATOR_REJECT = 11`).
+- For Tier-1 (in-process `native` or `c-ffi`) operators, any protocol violation — returning `EMIT` when `k != op_count - 1`, returning `REJECT` when `k != 0`, returning a verdict outside `0..3`, or failing `--verify-ownership` — is **fatal**: the runtime halts immediately with exit code `70`, `stop = "error"`, and `code = "NC-E-OPERATOR-PROTOCOL"`, reporting the operator index (`op_index`), `sequence_id`, and `violation` kind on `stderr`, with no DLQ record written, no slot restore, and no savepoint commit. (`OPERATOR_TRAP` `12` and `OPERATOR_PROTOCOL` `13` stay in the DLQ reason code space, reserved for the Tier-2 Wasm sandbox.)
+- Consequently, host-validation failures and first-operator `REJECT` never change any slot state, and any Tier-1 protocol violation halts the run.
 - The DLQ record written for any dead-lettered record is the original ingress record bytes (with `op_scratch` zeroed back to ingress zeros) plus bytes `45..47` (`dlq_op_index` and `dlq_reason`, ABI LLD §6).
 
-**Runtime check (`--verify-ownership`, on in conformance runs and off in benchmarks):**
-- **Single-stage partitions (`S == 1`):** before each operator call `op[k]`, the host snapshots all 64 slot bytes and all 128 record bytes and compares afterwards; any modification outside `op[k].owned_slot_bytes` or `op[k].owned_scratch_bytes` restores `op[k]`'s snapshot and dead-letters the record with `OPERATOR_PROTOCOL` (`dlq_op_index = k`).
-- **Multi-stage partitions (`S >= 2`):** because other stages may concurrently write their own disjoint slot bytes on the same slot, the host snapshots the record and the slot bytes not owned by operators in other stages, verifying that (1) every slot byte outside `op[k].owned_slot_bytes` that is either unowned (reserved) or owned by another operator in the *same* stage is unchanged, and (2) all 128 record bytes outside `op[k].owned_scratch_bytes` are unchanged. On violation, the host restores `op[k]`'s owned slot bytes and record snapshot and dead-letters the record with `OPERATOR_PROTOCOL` (`dlq_op_index = k`).
-- Enabling vs. omitting `--verify-ownership` on any valid operator chain produces byte-identical `egress`, `dlq`, and `savepoint export` files.
+**Runtime ownership debug assertion (`--verify-ownership`, on in conformance runs and off in benchmarks):**
+- `--verify-ownership` is a debug assertion; any violation is fatal and halts the runtime with exit code `70` (`code = "NC-E-OPERATOR-PROTOCOL"`, `stop = "error"`, reporting `op_index`, `sequence_id`, and `violation` kind on `stderr`).
+- **Single-stage partitions (`S == 1`):** before and after each operator call `op[k]`, the host compares all 64 slot bytes outside `op[k].owned_slot_bytes` (`~op[k].owned_slot_bytes`) and all 128 record bytes outside `op[k].owned_scratch_bytes`.
+- **Multi-stage partitions (`S >= 2`):** before and after each operator call `op[k]`, the host compares only the slot bytes owned by **no** operator in the chain, `~(op[0].owned_slot_bytes | ... | op[n-1].owned_slot_bytes)`, plus all 128 record bytes outside `op[k].owned_scratch_bytes`. Detection in multi-stage partitions is deliberately weaker because other stages may concurrently mutate their own owned slot bytes, and cross-partition invariance is defined for conforming operators only.
+- **On a `REJECT` verdict (`k == 0`):** the host additionally verifies that `op[0]` wrote nothing (neither its own `owned_slot_bytes` / `owned_scratch_bytes` nor any unowned bytes).
+- Enabling vs. omitting `--verify-ownership` on any conforming operator chain produces byte-identical `egress`, `dlq`, and `savepoint export` files across all partitions.
 
 ## 4. Barriers, ticks, end of input
 
@@ -123,12 +133,12 @@ pub trait Operator: Send + 'static {
     fn info(&self) -> OpInfo;
     fn apply(&mut self, ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict;
     fn apply_batch(&mut self, ctx: &OpCtx, recs: &mut [WireRecord], state: &StateTable,
-                   verdicts: &mut [Verdict]) -> usize { /* default: in-order loop stopping at first REJECT/protocol failure */ }
+                   verdicts: &mut [Verdict]) -> usize { /* default: in-order loop over recs (n >= 1), skipping verdicts[i] != Pass when op_index > 0, stopping at first REJECT/protocol failure and returning m (1..=n) including the failing record */ }
 }
 pub struct StateTable;                 // shared across stage threads; Sync
 impl StateTable { pub fn slot(&self, domain_id: u32) -> SlotRef<'_>; pub fn prefetch(&self, domain_id: u32); pub fn len(&self) -> u64; }
 pub struct SlotRef<'a>;                // Copy; field-granular raw access, never &mut StateSlot
-impl<'a> SlotRef<'a> { pub fn account(self) -> AccountRef<'a>; pub fn snapshot_owned(self, mask: u64) -> [u8; 64]; pub fn restore_owned(self, mask: u64, snap: &[u8; 64]); }
+impl<'a> SlotRef<'a> { pub fn account(self) -> AccountRef<'a>; }
 pub struct AccountRef<'a>;             // getters + setters per field; set_risk_flag(rule, v)
 
 pub trait Source: Send { fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError>;
@@ -175,7 +185,7 @@ type OpInfo struct { Name string; Layout uint8; Profile uint16; OwnedSlotBytes u
 type OpCtx struct { EpochID uint64; OpIndex, OpCount, ABIVersion, Reserved uint32 }
 type Operator interface {
     Info() OpInfo
-    ApplyBatch(ctx *OpCtx, recs []WireRecord, state *StateTable, verdicts []Verdict) int // returns records processed (1..len(recs)), stopping at first REJECT/protocol failure
+    ApplyBatch(ctx *OpCtx, recs []WireRecord, state *StateTable, verdicts []Verdict) int // verdicts is in/out; returns m (1..len(recs)) including any failing record at verdicts[m-1]
 }
 func (t *StateTable) Account(domainID uint32) *AccountState
 type Source interface { Pull(buf []WireRecord) (int, error); Seek(recordIndex uint64) error; LenRecords() (uint64, bool) }
@@ -196,6 +206,11 @@ defmodule Nanocrick.Operator do
   @callback info() :: Nanocrick.OpInfo.t()
   @callback apply(Nanocrick.OpCtx.t(), Nanocrick.Wire.t(), Nanocrick.Slot.t()) :: {verdict(), Nanocrick.Wire.t()}
 end
+# nc-elixir implements apply_batch as an in-order loop over the single-record apply/3 callback
+# (skipping records with incoming verdict != :pass when op_index > 0, stopping at the first :reject
+# or protocol violation, and returning m in 1..n including the failing record). Batching is an
+# internal optimization that is never externally observable; conformance across batch sizes
+# (including 1) covers it.
 # Nanocrick.Wire.t  — struct decoded from the 128-byte binary by Nanocrick.ABI.decode_wire/1
 # Nanocrick.Slot.t  — {atomics_ref, base_word}; 8 unsigned 64-bit words per slot
 # Nanocrick.State   — get_u64/2, get_i64/2, put_u64/3, put_i64/3 (word-granular),
@@ -225,7 +240,7 @@ nc-<rt> savepoint inspect FILE                 # header as JSON
 
 On every exit, the runtime writes one JSON line to stderr:
 `{"code","records_in","records_out","records_dlq","records_dropped","records_control","epochs_committed","last_epoch","stop","elapsed_ns"}`
-- `code`: stable string code (`"NC-OK"` on exit 0, or `"NC-E-..."` on error).
+- `code`: stable string code (`"NC-OK"` on exit 0, or `"NC-E-..."` on error). On `"NC-E-OPERATOR-PROTOCOL"` (exit 70), the JSON object additionally includes `"op_index"`, `"sequence_id"`, and `"violation"` (identifying the offending operator index, record `sequence_id`, and violation kind).
 - `stop`: `"end_of_input" | "end_of_stream" | "stop_at_epoch"` on normal stops (`exit 0`), and `"error"` on any non-zero exit.
 - Counters (`records_in`, `records_out`, `records_dlq`, `records_dropped`, `records_control`, `epochs_committed`) cover **this run only** (not prior runs before a restore). `records_in` counts every consumed record in this run including control records (`TICK`, `CHECKPOINT`, and `END_OF_STREAM`), and excludes the barrier record re-read during restore verification (`state-design.md` §6 step 8). `last_epoch` is the highest epoch committed in this run, or the restored epoch if `epochs_committed == 0` (`0` if neither).
 - Elapsed time (`elapsed_ns`) appears only on stderr, never in any file.
@@ -236,7 +251,7 @@ On every exit, the runtime writes one JSON line to stderr:
 | 64 | Usage | `NC-E-USAGE` |
 | 65 | Data | `NC-E-INPUT-TRUNCATED`, `NC-E-INPUT-MISMATCH`, `NC-E-OUTPUT-SHORT`, `NC-E-SAVEPOINT-INVALID` |
 | 66 | Input missing | `NC-E-INPUT-MISSING` |
-| 70 | Internal invariant broken (a bug) | `NC-E-INVARIANT` |
+| 70 | Internal invariant broken or Tier-1 operator protocol violation | `NC-E-INVARIANT`, `NC-E-OPERATOR-PROTOCOL` |
 | 74 | I/O | `NC-E-IO` |
 | 78 | Configuration | `NC-E-SAVEPOINT-CONFIG`, `NC-E-ABI-MISMATCH`, `NC-E-PROFILE-MISMATCH`, `NC-E-OWNERSHIP-OVERLAP`, `NC-E-PARTITION` |
 
@@ -252,7 +267,7 @@ Each is testable. Throughput and latency figures are not characteristics; they l
 | C4 | Restore reads no ingress record before the cursor except the verified barrier | Instrumented source counts records read before the first processed record = 1 |
 | C5 | Commit writes `4096 × |D_target pages| + 4096 × |trailer pages holding a leaf of a touched chunk| + 4096` bytes (`state-design.md` §8) | Counting sink/file wrapper |
 | C6 | Crash at any point (mid-epoch or mid-commit), then restart, yields the uninterrupted run's bytes | Conformance kill-9 test at mid-epoch and mid-commit points |
-| C7 | Host-validation failures and first-operator `REJECT` never change slot state (`OPERATOR_PROTOCOL` at operator `k` restores operator `k`'s owned bytes while keeping operators `0..k−1`) | Fixture: identical exports with and without injected host-validation / first-operator `REJECT` records |
+| C7 | Host-validation failures and first-operator `REJECT` never change slot state, and any Tier-1 operator protocol violation halts the run (`exit 70`, `NC-E-OPERATOR-PROTOCOL`) | Fixture: identical exports with and without injected host-validation / first-operator `REJECT` records; violating-operator fixture exits 70 |
 | C8 | Every consumed record in this run is counted once: `records_in == records_out + records_dlq + records_dropped + records_control` | Report arithmetic check on JSON output |
 
 ## 9. Decisions & Alternatives
@@ -261,7 +276,7 @@ Each is testable. Throughput and latency figures are not characteristics; they l
 |---|---|---|---|
 | Topology model | Contiguous partition of one operator chain | Arbitrary DAG per topology | The chain is the semantic unit, so topology changes provably preserve output. DAG fan-out and fan-in are v2. |
 | Ordering | In-order SPSC chain with tombstones; terminal stage writes all outputs | Re-sequencer keyed on `sequence_id` | `sequence_id` may have gaps or be malformed; `ingress_index` is dense by construction. |
-| Rollback scope on operator fault (`C7`) | Restore only the failing operator's owned slot and scratch bytes; host validation and first-operator `REJECT` never change state, while `PROTOCOL` at operator `k` keeps operators `0..k−1` | Restoring a full 64-byte slot snapshot at operator `k > 0` | In split topologies (`2,1`, `1,1,1`), upstream stages own and concurrently mutate earlier bytes of the same slot; restoring a full 64-byte slot from stage `k` would race with and overwrite upstream stage writes. |
+| Operator fault handling (`C7`) | First-operator `REJECT` must return before any slot/scratch write (no host restore); Tier-1 `OPERATOR_PROTOCOL` and `--verify-ownership` violations are fatal (`exit 70`, `NC-E-OPERATOR-PROTOCOL`) | Restoring slot snapshots after a Tier-1 protocol violation | An in-process Tier-1 operator that violates the ABI or its ownership mask has a bug and cannot be trusted not to have corrupted process memory; halting with exit 70 surfaces the bug immediately without hot-loop snapshot overhead. |
 | Barrier alignment | Blocking: stages pause after forwarding | Asynchronous per-stage snapshots of owned fields | Simple and obviously correct; the pause lasts ring depth plus commit time. Asynchronous snapshots are an M5 candidate. |
 | Who writes the DLQ | Terminal stage only | Whichever stage detects the fault | A single writer keeps DLQ order equal to ingress order. |
 | Rust slot access | `SlotRef` raw field setters | `&mut StateSlot` | Avoids aliasing UB across stage threads. |

@@ -98,7 +98,7 @@ The host validates each ingress record in this exact order. The first failure de
    - `layout_id` outside 1..5 → `UNKNOWN_LAYOUT` (6);
    - `layout_id` ≠ the pipeline's layout → `LAYOUT_MISMATCH` (7);
    - `domain_id ≥ slot_count` → `DOMAIN_OUT_OF_RANGE` (8).
-6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11), `OPERATOR_TRAP` (12), `OPERATOR_PROTOCOL` (13). Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0` or `NC-ZOO` rejecting an invalid `target_entity`) use the first operator returning `REJECT` (`3`) → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
+6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11) for first-operator `REJECT`. (`OPERATOR_TRAP` 12 and `OPERATOR_PROTOCOL` 13 remain in the DLQ reason code space, reserved for the `[D]` Tier-2 Wasm sandbox; in Tier-1 native/C-FFI execution, any operator protocol violation is a fatal runtime error that exits 70 with `NC-E-OPERATOR-PROTOCOL`.) Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0` or `NC-ZOO` rejecting an invalid `target_entity`) use the first operator returning `REJECT` (`3`) before any slot or scratch write → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
 
 ## 6. Dead-letter and egress record forms
 
@@ -191,20 +191,21 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 | 0 | PASS | any | Next operator; after the last one, the record is not emitted. |
 | 1 | EMIT | last operator only | Egress (§6). |
 | 2 | DROP | any | Stop the chain; not emitted; state writes kept. |
-| 3 | REJECT | first operator only | Restore that operator's owned slot and scratch bytes to their values before the call; DLQ `OPERATOR_REJECT`. |
-| other / misplaced | — | — | Restore that operator's owned slot and scratch bytes (keeping the effects of operators `0..k−1`); DLQ `OPERATOR_PROTOCOL`. |
+| 3 | REJECT | first operator only (`op_index == 0`) | Must be returned before any write to `slot` or `op_scratch`. Host performs no restore and routes the record to DLQ with `dlq_op_index = 0` and reason `OPERATOR_REJECT` (`11`). |
+| other / misplaced | — | — | Tier-1 fatal error: exit 70 (`NC-E-OPERATOR-PROTOCOL`), `stop = "error"`, no DLQ record, no restore, no savepoint commit. (`OPERATOR_TRAP` `12` and `OPERATOR_PROTOCOL` `13` stay in the reason code space, reserved for the Tier-2 Wasm sandbox.) |
 
 **Purity contract.** An operator:
 - does not allocate, block, perform I/O, read clocks, use floating point, or keep mutable global state;
 - touches only `rec`, `slot` and its own read-only constants;
 - writes only the bytes declared in its info;
-- reads only slot bytes it owns, plus record bytes.
+- reads only slot bytes it owns, plus record bytes;
+- returns `REJECT` (`3`) only when `op_index == 0` and strictly before writing any byte of `slot` or `rec.op_scratch`.
 
 The read rule is what makes split topologies deterministic: a byte owned by another operator may already reflect a later record.
 
-**Batch contract.** Records are processed strictly in index order. `slots[i]` may equal `slots[j]`; later records observe earlier writes. `nc_op_apply_batch` returns `uint32_t` = the number of records processed (`1..n`) and stops immediately at the first `REJECT` or protocol failure (`verdict > 3` or misplaced `EMIT`/`REJECT`), so the host can restore that operator's owned slot and scratch bytes, dead-letter the record, and resume the batch at the next record.
+**Batch contract.** `n` must be `>= 1`. Records are processed strictly in index order. `slots[i]` may equal `slots[j]`; later records observe earlier writes. `verdicts` is in/out: operator `j > 0` skips any record whose incoming `verdicts[i]` is not `PASS` (`0`) and leaves `verdicts[i]` unchanged. `nc_op_apply_batch` writes `verdicts[0..m-1]`, stops immediately at the first `REJECT` or protocol failure (`verdict > 3` or misplaced `EMIT`/`REJECT`), and returns `uint32_t m` (`1..n`), where `m` **includes** the failing record at `verdicts[m - 1]`. Because `m == n` does not imply success on record `n - 1`, the host always checks `verdicts[m - 1]`, handles `REJECT` (at `op_index == 0`) or halts on protocol failure (exit 70), and resumes the batch at `recs + m`.
 
-**Tier 2 (wasm, deferred).** A guest exports `nc_op_info` and `nc_op_apply` over linear memory: the record at offset 0, the slot at offset 128. A trap restores that operator's owned slot and scratch bytes and DLQs the record as `OPERATOR_TRAP`.
+**Tier 2 (wasm, deferred).** A guest exports `nc_op_info` and `nc_op_apply` over linear memory: the record at offset 0, the slot at offset 128. Because the guest executes on a copy in isolated linear memory, a trap or protocol violation discards the guest's linear-memory writes and DLQs the record as `OPERATOR_TRAP` (`12`) or `OPERATOR_PROTOCOL` (`13`).
 
 **Operator ABI v2 (record-emitting operators, deferred `[D]` for `NC-ZOO`, `NC-GYM-LOB`, `NC-GYM-JOIN`).** Extends the operator invocation with a caller-supplied bounded output buffer (`nc_wire_record_t* out_recs`, `uint32_t out_cap`, returning the number of emitted records `0..out_cap`) and an optional `nc_audio_event_t` SPSC ring sink so a single input command, order, or `TICK` can emit zero, one, or multiple transformed output records without heap allocation.
 

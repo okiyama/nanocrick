@@ -102,7 +102,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 
 ## 7. Canonical export
 
-`savepoint export B --out F` writes the selected valid file's exact bytes to `F`, then verifies `F`. Because a valid file's content is a function of (state, cursors, epoch, barrier timestamp), exports from different runtimes and topologies at the same epoch are byte-identical.
+`savepoint export B --out F` writes the selected valid file's exact bytes to `F.tmp` (overwriting any stale `F.tmp` left by an interrupted export), calls `fdatasync(F.tmp)`, atomically renames `rename(F.tmp, F)`, calls `fsync` on `F`'s parent directory, and then runs full savepoint verification (§6 step 3) on `F`. A crash mid-export never leaves a partial `F`. Because a valid file's content is a function of (state, cursors, epoch, barrier timestamp), exports from different runtimes and topologies at the same epoch are byte-identical.
 
 Cross-runtime and baseline comparisons (the museum handshake) compare exports, not `B.a` / `B.b`. Which file holds which epoch depends on restore history.
 
