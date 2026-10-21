@@ -125,12 +125,12 @@ In ABI v1, operators may write only their owned `op_scratch` bytes of a record; 
 
 | `category_code` | Name | Meaning |
 |---|---|---|
-| `1` | `SPAWN` | Spawn entity at `(pos_x_um, pos_y_um)` with `entity_type` and `anim_state`. |
+| `1` | `SPAWN` | Spawn entity at `(pos_x_um, pos_y_um)` with `entity_type`, `anim_state`, and initial health in `amount`. |
 | `2` | `SET_VELOCITY` | Set entity velocity `(vel_x_mm_s, vel_y_mm_s)`. |
 | `3` | `DAMAGE` | Apply `amount` damage to `target_entity`. |
 | `4` | `DESPAWN` | Despawn entity. |
 | `5` | `ABILITY` | Trigger ability with magnitude `amount` against `target_entity`. |
-| `6` | `SET_ROTATION` | Set entity orientation `rotation_mrad`. |
+| `6` | `SET_ROTATION` | Set entity orientation `rotation_mrad` from `amount` (in milliradians). |
 
 A draft layout's ids are reserved now. Its fields freeze when the owning LLD passes Phase 4. Freezing a layout never moves an existing byte.
 
@@ -177,7 +177,7 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 - `abi_version`, accepted `layout_id`, required `profile_id`;
 - `owned_slot_bytes`: bit i means the operator may write slot byte i;
 - `owned_scratch_bytes`: bit k means it may write `op_scratch[k]`;
-- `algebra_flags`;
+- `algebra_flags`: `NC_ALG_ASSOCIATIVE` (`0x01`), `NC_ALG_COMMUTATIVE` (`0x02`), `NC_ALG_STICKY_ONLY` (`0x04`, meaning every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag; it claims nothing about the operator's other fields);
 - a NUL-padded name.
 
 **`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`. `[D]` In the tick-handler extension (`NC-ZOO`), `OpCtx` gains `current_tick` and `last_checkpoint_tick`.

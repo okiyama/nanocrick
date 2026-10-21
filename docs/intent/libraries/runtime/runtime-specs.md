@@ -5,7 +5,7 @@ Design: `runtime-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]`
 ## Pipeline Construction & Ownership Checks
 
 - [ ] **NC-LIB-RT-001** — If any two operators in a pipeline's operator chain have overlapping `owned_slot_bytes` bitmasks or overlapping `owned_scratch_bytes` bitmasks, or if operator at 0-based chain index `k` (`0 <= k < op_count`) claims any scratch byte other than byte `k`, then pipeline construction shall fail with `NC-E-OWNERSHIP-OVERLAP` (exit code 78).
-- [ ] **NC-LIB-RT-002** — In `nc-elixir`, if two operators own bytes within the same 8-byte word of `StateSlot` and either operator does not declare `STICKY_ONLY` (`NC_ALG_STICKY_ONLY`, indicating all writes to any shared 8-byte slot word are `0 -> 1` sticky flag bytes), then pipeline construction shall fail with `NC-E-OWNERSHIP-OVERLAP` (exit code 78).
+- [ ] **NC-LIB-RT-002** — In `nc-elixir`, if two operators own bytes within the same 8-byte word of `StateSlot` and either operator does not declare `STICKY_ONLY` (`NC_ALG_STICKY_ONLY`, meaning every byte the operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag), then pipeline construction shall fail with `NC-E-OWNERSHIP-OVERLAP` (exit code 78).
 - [ ] **NC-LIB-RT-003** — If the stage partition list contains a zero entry or does not sum to the operator chain length `n`, then pipeline construction shall fail with `NC-E-PARTITION` (exit code 78).
 - [ ] **NC-LIB-RT-004** — If `ring_capacity` is zero or not a power of two, or `batch_size` is zero, then pipeline construction shall fail with `NC-E-USAGE` (exit code 64).
 

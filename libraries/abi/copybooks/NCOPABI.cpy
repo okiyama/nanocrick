@@ -16,6 +16,8 @@
       *>       8  bit i = operator may write slot byte i
            05  OI-ALGEBRA-FLAGS      USAGE BINARY-LONG UNSIGNED.
       *>      16  bit0 ASSOC  bit1 COMMUT  bit2 STICKY-ONLY
+      *>          STICKY-ONLY: every owned byte sharing an 8B word
+      *>          with another operator's owned byte is a 0->1 flag
            05  OI-OWNED-SCRATCH      USAGE BINARY-LONG UNSIGNED.
       *>      20  bit i = operator may write op_scratch byte i
            05  OI-NAME               PIC X(32).

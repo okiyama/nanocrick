@@ -114,7 +114,8 @@
                10  WRE-TARGET-ENTITY     USAGE BINARY-LONG UNSIGNED.
       *>          12
                10  WRE-AMOUNT            USAGE BINARY-LONG SIGNED.
-      *>          16  damage or ability magnitude
+      *>          16  spawn health (SPAWN), damage (DAMAGE), ability
+      *>              magnitude (ABILITY), or rotation mrad (ROTATION)
                10  WRE-ENTITY-TYPE       USAGE BINARY-SHORT UNSIGNED.
       *>          20  SPAWN only
                10  WRE-ANIM-STATE        USAGE BINARY-SHORT UNSIGNED.

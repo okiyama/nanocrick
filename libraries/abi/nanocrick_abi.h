@@ -180,7 +180,8 @@ typedef struct nc_ecs_command_payload {
     uint64_t target_tick;       /*  0 */
     uint32_t player_id;         /*  8 */
     uint32_t target_entity;     /* 12 */
-    int32_t  amount;            /* 16 damage, ability magnitude */
+    int32_t  amount;            /* 16 spawn health (SPAWN), damage (DAMAGE), ability
+                                 *    magnitude (ABILITY), or rotation in mrad (SET_ROTATION) */
     uint16_t entity_type;       /* 20 SPAWN only */
     uint16_t anim_state;        /* 22 */
     uint8_t  _reserved[40];     /* 24 */
@@ -321,7 +322,9 @@ enum nc_verdict {
 /* Algebra flags declared by an operator (nc_op_info_t.algebra_flags). */
 #define NC_ALG_ASSOCIATIVE  0x01u /* per-key fold is associative (GPU replay eligible) */
 #define NC_ALG_COMMUTATIVE  0x02u /* per-key order does not matter                     */
-#define NC_ALG_STICKY_ONLY  0x04u /* writes to shared 8B slot words are 0->1 flags     */
+#define NC_ALG_STICKY_ONLY  0x04u /* every byte this operator owns that shares an 8-byte
+                                   * word with another operator's owned byte is a sticky
+                                   * 0->1 flag                                         */
 
 typedef struct nc_op_info {
     uint32_t abi_version;          /*  0 = NC_ABI_VERSION                         */

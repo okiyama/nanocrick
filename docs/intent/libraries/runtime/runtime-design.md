@@ -48,7 +48,7 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 - owned scratch masks pairwise disjoint, and operator k owns only scratch byte k → `NC-E-OWNERSHIP-OVERLAP`;
 - partition sums to `n` with no zero entries → `NC-E-PARTITION`;
 - ABI, layout and profile match → `NC-E-ABI-MISMATCH` / `NC-E-PROFILE-MISMATCH`;
-- **Elixir only:** an operator owning part of an 8-byte word that another operator also partly owns must declare `STICKY_ONLY` (§6.3, indicating that all writes to any shared 8-byte slot word are `0 -> 1` sticky flag bytes via `set_flag/2`) → `NC-E-OWNERSHIP-OVERLAP`.
+- **Elixir only:** an operator owning part of an 8-byte word that another operator also partly owns must declare `STICKY_ONLY` (§6.3: every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag) → `NC-E-OWNERSHIP-OVERLAP`.
 
 **Runtime check** (`--verify-ownership`, on in conformance runs and off in benchmarks):
 - the host snapshots the slot and record before each operator call and compares afterwards;
@@ -193,7 +193,7 @@ end
 
 - **Live state** is an `:atomics` array of `slot_count × 8` unsigned words. Signed fields are stored as their two's-complement bit pattern. Every arithmetic result is masked with `band(x, 0xFFFF_FFFF_FFFF_FFFF)` before conversion; signed reads convert values `≥ 2^63` by subtracting `2^64`.
 - **Division:** `div/2` (truncates toward zero), never `Integer.floor_div/2`.
-- **Byte-level ownership.** `:atomics` writes whole words. An operator owning bytes inside a word shared with another owner may only set sticky 0→1 flag bytes, via `:atomics.add(ref, word, 1 <<< (8 × byte))`. This is safe because only the owner touches that byte and it changes at most once.
+- **Byte-level ownership.** `:atomics` writes whole words. `STICKY_ONLY` (`NC_ALG_STICKY_ONLY`) means every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag, updated via `:atomics.add(ref, word, 1 <<< (8 × byte))` (`set_flag/2`). It makes no claim about the operator's other fields in unshared words. This is safe because only the owner touches that byte and it changes at most once.
 
 ## 7. CLI contract (all three runtimes)
 
