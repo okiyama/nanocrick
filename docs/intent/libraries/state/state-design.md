@@ -7,6 +7,7 @@ prefix: NC-LIB-STATE
 
 Parent: `docs/intent/libraries/libraries-design.md`
 Depends on: `NC-LIB-ABI` (`NCSVPT.cpy`, `NCSTATE.cpy`)
+Specs: `state-specs.md`
 Targets: `libraries/runtimes/nc-rust/nc-core/src/state/`, `libraries/runtimes/nc-go/state/`, `libraries/runtimes/nc-elixir/lib/nanocrick/state/`
 
 ## 1. Scope
@@ -24,15 +25,17 @@ This LLD covers:
 - `slot_count × 64` bytes of logical slot state in 64-byte-aligned process memory, padded with trailing zero bytes to `align4096(slot_count × 64)` so 4 KiB page writes on the tail page never read past the allocation. When the platform supports it, it is advised for 2 MiB transparent huge pages.
 - It is never a mapping of a savepoint file.
 - In v1 the live layout is the canonical slot layout.
-- An operator may use a projected narrow layout only if the runtime translates it to and from canonical slots at commit and restore. Savepoint bytes are always canonical.
+- `[D]` An operator may use a projected narrow layout only if the runtime translates it to and from canonical slots at commit and restore. Savepoint bytes are always canonical.
 
 ## 3. Dirty tracking
 
-- **Unit.** A 4 KiB page (64 slots), page index `domain_id >> 6`. A 64 KiB Merkle chunk (16 pages) is dirty when any of its pages is dirty.
-- **Private bitmaps.** Each stage thread or shard keeps its own bitmap of `ceil(slot_count / 64)` bits. Once an operator in that stage completes on a record without `REJECT`, `OPERATOR_TRAP`, or `OPERATOR_PROTOCOL` rollback, the stage marks the page with one unconditional OR: `bm[p >> 6] |= 1 << (p & 63)`, where `p = domain_id >> 6`.
+- **Unit.** A 4 KiB page (64 slots), page index `p = domain_id >> 6`, with `page_count = ceil(slot_count / 64)` valid pages (`0 <= p < page_count`). A 64 KiB Merkle chunk (16 pages, chunk index `c = p >> 4`) is *touched* when any of its pages is dirty in `D_target`.
+- **Private bitmaps.** Each stage thread or shard keeps its own private bitmap of `ceil(page_count / 64)` 64-bit words. For every data record dispatched to an operator in that stage at `domain_id`, the stage marks the page with one unconditional OR (`bm[p >> 6] |= 1 << (p & 63)`), whatever the operator's outcome (`PASS`, `EMIT`, `DROP`, `REJECT`, or `OPERATOR_PROTOCOL`).
+- **Bits past the last page.** Any bit at index `>= page_count` in the trailing `u64` word of any bitmap (`private`, `D`, `DA`, `DB`) is always `0`. Setting a bitmap to "all ones" sets bits `0 .. page_count - 1` to `1` and leaves bits `>= page_count` as `0`.
 - **No shared bitmap words.** Bitmaps are never shared between threads. A shared word would be a lost-update race (non-atomic read-modify-write) as well as false sharing.
-- **Merging.** At a barrier all stages are quiesced (runtime LLD §4). The committer then ORs every private bitmap into `D` (dirty since the previous commit) and clears them.
-- **Per-file accumulators.** `DA` and `DB` hold the pages dirty since each file's last commit. At each barrier: `DA |= D; DB |= D; D = 0`. The commit writes `D_target`, then clears it.
+- **Merging.** At a barrier all stages are quiesced (runtime LLD §4). The committer then ORs every private bitmap into `D` (dirty since the previous commit) and clears all private bitmaps.
+- **Per-file accumulators.** `DA` and `DB` hold the pages dirty since each file's last commit. At each barrier: `DA |= D; DB |= D; D = 0`. The commit writes `D_target`, then clears `D_target`.
+- **`[D]` Full-state dirty hook (`mark_all_dirty()`).** For `NC-ZOO` tick-ring rollback, `StateTable::mark_all_dirty()` sets bits `0 .. page_count - 1` in `D` so the next barrier rehashes and writes every page.
 
 ## 4. Savepoint file format
 
@@ -40,65 +43,62 @@ One savepoint file (`.a` or `.b`) is laid out as:
 
 | Region | Offset | Length |
 |---|---|---|
-| Header page | 0 | 4096 (128-byte `NC-SAVEPOINT-HEADER`, then zeros) |
+| Header page | 0 | 4096 (128-byte `NC-SAVEPOINT-HEADER`, then zeros at `128..4095`) |
 | Slot region | 4096 | `slot_count × 64`, padded with zeros to a 4096 multiple |
 | Merkle trailer | `4096 + align4096(slot_count × 64)` | `chunk_count × 32`, padded with zeros to a 4096 multiple |
 
 - `chunk_count = ceil(slot_count × 64 / 65536)`.
 - File size = `4096 + align4096(slot_count × 64) + align4096(chunk_count × 32)`. For 1,000,000 slots that is **64,036,864** bytes.
 - Every region starts on a 4 KiB boundary, so page writes can use `O_DIRECT`.
+- **Zero-padding rule.** Every padding region — header `_reserved[20]` (`104..123`), header page tail (`128..4095`), slot-region 4096-byte tail, and Merkle-trailer 4096-byte tail — must be written as zero and verified to be zero on restore.
 
 **Merkle definition.**
-- `leaf[i] = SHA-256(0x00 ‖ chunk_i)`. `chunk_i` is bytes `[i×65536, min((i+1)×65536, slot_count×64))` of the slot region; the last chunk is not padded.
+- `leaf[i] = SHA-256(0x00 ‖ chunk_i)`. `chunk_i` is bytes `[i×65536, min((i+1)×65536, slot_count×64))` of the slot region; the last chunk is not padded when hashed.
 - `state_root = SHA-256(0x01 ‖ leaf[0] ‖ … ‖ leaf[n−1])`.
 - The trailer stores the leaves; the header stores the root.
 
-**Header.** Only deterministic fields (`NCSVPT.cpy`). `header_crc32` is CRC-32/ISO-HDLC over header bytes 0..123. Header bytes 128..4095 are zero.
+**Header.** Only deterministic fields (`NCSVPT.cpy`). `header_crc32` is CRC-32/ISO-HDLC over the first 124 header bytes (offsets `0..123` inclusive). Header bytes `128..4095` are zero.
 
 ## 5. A/B commit protocol
 
-The savepoint base path `B` names two files, `B.a` and `B.b`. On each CHECKPOINT barrier with epoch `E`:
+The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoint write begins, the egress and DLQ sinks are flushed and synced (`fdatasync`, runtime LLD §4). On each CHECKPOINT barrier with epoch `E`:
 
-1. **Target.** The file that does *not* hold the latest valid epoch. If neither holds a valid epoch, the target is `B.a`.
-2. **Write slots.** For every page set in `D_target`, `pwrite` the 4 KiB page from live state into the slot region.
-3. **Write leaves.** For every chunk containing a written page, recompute its leaf, update the in-memory leaf cache, and `pwrite` the trailer pages holding changed leaves.
-4. `fdatasync(target)`.
-5. **Write header.** Compute the root from the leaf cache; write the header page with `epoch_id = E`, cursors, `barrier_timestamp_ns`, root and CRC.
-6. `fdatasync(target)`. The commit is now durable; clear `D_target`.
-
-Before step 2, the egress and DLQ sinks are synced (runtime LLD §4). The cursors in the header therefore never name records that aren't durable.
+1. **Target.** Select the file (`B.a` or `B.b`) that does *not* hold the latest valid epoch. If neither holds a valid epoch, the target is `B.a`.
+2. **Initial file creation via `.tmp` vs. in-place A/B write:**
+   - **When `target` does not yet exist on disk:** create `target.tmp` (`B.a.tmp` or `B.b.tmp`), set its length to the exact savepoint file size, write all slot pages (`0 .. page_count - 1`), compute and write all Merkle trailer pages, write the 4096-byte header page (with `epoch_id = E`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`), call `fdatasync(target.tmp)`, atomically `rename(target.tmp, target)`, `fsync` the parent directory, and clear `D_target`.
+   - **When `target` already exists on disk (in-place A/B write):**
+     1. If `D_target` is a full write (all `page_count` bits set because `target` failed validation at open or has unknown divergence after restoring from the other file), first `ftruncate(target, expected_file_size)` to set `target` to its exact byte length and zero any padding tails.
+     2. **Write slots.** For every page `p` (`0 <= p < page_count`) set in `D_target`, `pwrite` the 4 KiB page from live state into the slot region.
+     3. **Write leaves.** For every 64 KiB chunk `c` (`c = p >> 4`) that contains at least one page set in `D_target` (a *touched chunk*), recompute `leaf[c]`, update the in-memory leaf cache, and `pwrite` every 4 KiB trailer page that holds at least one leaf of a touched chunk (`trailer_page = (c × 32) >> 12`).
+     4. `fdatasync(target)`.
+     5. **Write header.** Compute `state_root` from the leaf cache; `pwrite` the 4096-byte header page with `epoch_id = E`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`.
+     6. `fdatasync(target)`. The commit is now durable; clear `D_target`.
 
 **Crash windows:**
-- **Between steps 2 and 6:** the target's slots or leaves are partly new, but its header still names the old root. Root verification fails, so restore selects the other file, which holds the previous valid epoch.
-- **During step 5:** a torn header page fails its CRC, with the same outcome.
+- **During initial creation of `B.a` (or `B.b`) via `.tmp`:** `target` does not yet exist; only `target.tmp` is on disk. On restart, restore deletes stale `.tmp` files and sees either neither file (clean fresh start) or the previously committed valid file.
+- **Between in-place steps 2 and 6:** the target's slots or leaves are partly new, but its header still names the old root (or is torn). Verification fails on `target`, so restore selects the other file, which holds the previous valid epoch.
 - **Never both:** the protocol never writes to the file holding the latest valid epoch, so a valid savepoint always survives.
 
-**Full-write conditions.** `D_target` is all ones when the target file is absent, failed validation at open, or has unknown divergence from live state. Unknown divergence means: the first commit to a given file after a restore from the other file.
+**Full-write conditions.** `D_target` has all `page_count` bits set (`1` for `0 .. page_count - 1`, `0` above) when the target file is absent, failed validation at open, or has unknown divergence from live state (the first commit to a given file after restoring from the other file).
 
 ## 6. Restore protocol
 
-1. **Neither file exists:** fresh start. Zero state, epoch 0, all cursors 0, `DA = DB =` all ones.
-2. **Validate each existing file**, rejecting it on the first failure in this order:
-   1. file size;
-   2. `magic`;
-   3. `layout_version = 1`;
-   4. `header_size = 128`;
-   5. `slot_size = 64`;
-   6. `chunk_size = 65536`;
-   7. `chunk_count` consistent with `slot_count`;
-   8. reserved bytes zero;
-   9. header CRC;
-   10. every leaf equals the SHA-256 of its chunk;
-   11. root equals the hash over the leaves.
-3. **No file valid, at least one exists:** fail with `NC-E-SAVEPOINT-INVALID` and exit 65. A fresh start is never implied.
-4. **Select** the valid file with the greatest `epoch_id`. Two valid files never hold equal epochs; if they do, fail with `NC-E-INVARIANT`.
-5. **Config check.** If `slot_count` or `profile_id` differs from the pipeline configuration, fail with `NC-E-SAVEPOINT-CONFIG` and exit 78.
-6. **Load** its slot region into live state. Set `D_selected =` empty and `D_other =` all ones.
-7. **Ingress.**
-   - If ingress length `< ingress_record_offset × 128`, fail with `NC-E-INPUT-MISMATCH`.
-   - If `epoch_id > 0`, the record at index `ingress_record_offset − 1` must be a CHECKPOINT whose `sequence_id = epoch_id`; otherwise fail with `NC-E-INPUT-MISMATCH`.
+1. **Delete stale `.tmp` files.** Remove `B.a.tmp` and `B.b.tmp` if present.
+2. **Neither `B.a` nor `B.b` exists:** fresh start. Zero live state, `epoch_id = 0`, all cursors `0`, `DA = DB =` all `page_count` bits set to `1` (bits `>= page_count` zero), and truncate both the egress sink and the DLQ sink to `0` bytes.
+3. **Validate each existing file (`B.a` and `B.b`)**, rejecting a file on the first failure in this exact order:
+   1. **Header structure:** file length `>= 4096`; `magic == "NCRKSVPT"`; `layout_version == 1`; `header_size == 128`; `slot_size == 64`; `chunk_size == 65536`; `slot_count > 0`; `chunk_count == ceil(slot_count × 64 / 65536)`; header `_reserved[20]` (`104..123`) and header page padding (`128..4095`) are all zero.
+   2. **Header CRC:** `header_crc32` equals CRC-32/ISO-HDLC over header bytes `0..123`.
+   3. **File size and padding from the header's `slot_count`:** file byte length equals `4096 + align4096(header.slot_count × 64) + align4096(header.chunk_count × 32)`, and all padding bytes in the slot-region 4096-byte tail and Merkle-trailer 4096-byte tail are zero.
+   4. **Merkle leaves and root:** every leaf `i` in `0..header.chunk_count` equals `SHA-256(0x00 ‖ chunk_i)`, and `state_root` equals `SHA-256(0x01 ‖ leaf[0] ‖ … ‖ leaf[chunk_count − 1])`.
+4. **No file valid, at least one of `B.a` or `B.b` exists:** fail with `NC-E-SAVEPOINT-INVALID` and exit 65. A fresh start is never implied when `B.a` or `B.b` exists.
+5. **Select** the valid file with the greatest `epoch_id`. Two valid files never hold equal epochs; if they do, fail with `NC-E-INVARIANT` and exit 70.
+6. **Config compare.** Compare the selected file's `header.slot_count` and `header.profile_id` against the pipeline configuration; if either differs, fail with `NC-E-SAVEPOINT-CONFIG` and exit 78.
+7. **Load** its slot region into live state. Set `D_selected =` all zeros and `D_other =` all `page_count` bits set to `1` (bits `>= page_count` zero).
+8. **Ingress.**
+   - If ingress length `< ingress_record_offset × 128`, fail with `NC-E-INPUT-MISMATCH` (exit 65).
+   - If `epoch_id > 0`, the record at index `ingress_record_offset − 1` must be a valid CHECKPOINT whose `sequence_id = epoch_id`; otherwise fail with `NC-E-INPUT-MISMATCH` (exit 65). (This verification read is not counted in `records_in`.)
    - Seek to `ingress_record_offset`.
-8. **Egress and DLQ.** Each sink must hold at least `offset × 128` bytes, else fail with `NC-E-OUTPUT-SHORT`. Then `ftruncate` each to exactly `offset × 128`.
+9. **Egress and DLQ.** Each sink must hold at least `offset × 128` bytes, else fail with `NC-E-OUTPUT-SHORT` (exit 65). Then `ftruncate` each to exactly `offset × 128`.
 
 ## 7. Canonical export
 
@@ -108,8 +108,8 @@ Cross-runtime and baseline comparisons (the museum handshake) compare exports, n
 
 ## 8. Write budget and barrier cadence
 
-- **Bytes per commit** = `4096 × |D_target pages| + 4096 × |changed trailer pages| + 4096`.
-- **Cadence.** Production barriers are injected on a timer at ingress. The injector enforces `min_interval = expected_commit_bytes × 86400 / write_budget_bytes_per_day`, where `expected_commit_bytes` comes from the last 16 commits (16 × full size before any history exists).
+- **Bytes per commit** = `4096 × |D_target pages| + 4096 × |trailer pages holding a leaf of a touched chunk| + 4096`.
+- **`[D]` Cadence.** Production barriers are injected on a timer at ingress and recorded in the ingress log (so `ingress_record_offset − 1` names the injected CHECKPOINT on restore). The injector enforces `min_interval = expected_commit_bytes × 86400 / write_budget_bytes_per_day`, where `expected_commit_bytes` comes from the last 16 commits (16 × full size before any history exists).
 - **Reference budget:** 86.4 GiB/day on the savepoint drive. Use the drive with DRAM cache (970 EVO Plus) for savepoints, egress and DLQ.
 - **Fixtures** use record-count barriers.
 
@@ -130,11 +130,11 @@ Uniform keys over 1M accounts dirty nearly every page between barriers 250,000 r
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
-| Atomicity | A/B files, header written last, root plus CRC validation | Single file with copy and rename; staging image copied to a canonical file; in-place mmap | A rename needs a full 64 MB write every epoch. Copying a staging image does the same. In-place mmap leaves state ahead of the cursors after a crash. |
+| Atomicity | Initial file creation via `.tmp` → `fdatasync` → `rename` → dir `fsync`, then in-place A/B writes with header written last | Single file with copy and rename every epoch; creating `B.a` in place on epoch 1; in-place mmap | Creating `B.a` via `.tmp` ensures a crash during the first commit leaves neither `B.a` nor `B.b` on disk so restore performs a clean fresh start instead of failing with `NC-E-SAVEPOINT-INVALID`; subsequent in-place A/B writes write only dirty 4 KiB pages. |
 | Missing pages in the stale file | Per-file accumulated dirty sets `DA` / `DB` | Writing only `D` | The stale file must also receive pages dirtied in the epoch it skipped. |
 | Snapshot via `fork()` copy-on-write | Rejected | — | Unsafe in multithreaded Rust and Go processes and impossible in BEAM; huge pages turn every first write into a 2 MiB copy. |
-| Dirty unit | 4 KiB page, private per thread | 64 KiB chunk; shared bitmap | Pages minimize bytes written under skew; private bitmaps avoid lost-update races. |
+| Dirty unit | 4 KiB page, private per stage thread, set unconditionally on every operator dispatch | 64 KiB chunk; shared bitmap; conditional post-verdict set | Unconditional bit-set per dispatched record is branchless in the hot loop, and private bitmaps avoid lost-update races. |
 | Integrity | SHA-256 Merkle over 64 KiB chunks with domain separation | XOR-fold; a single whole-file SHA-256 | XOR-fold misses paired changes. Leaves allow incremental rehash, parallel verification and naming the bad chunk. |
-| Restore verification | Full, before resuming | Lazy, per chunk on first touch | The A/B selection depends on detecting a partially rewritten file, which only a full check can do. |
+| Restore verification | Full (`O(state)` Merkle check), ordering header structure + CRC + header-derived size before config compare | Lazy per-chunk check; checking CLI size before header CRC | Checking header structure/CRC and header-derived size before comparing `slot_count`/`profile_id` ensures config mismatches exit 78 (`NC-E-SAVEPOINT-CONFIG`) rather than 65 (`NC-E-SAVEPOINT-INVALID`). |
 | Commit at end of input without a barrier | Never | Implicit commit at EOF | An implicit commit invents an epoch absent from the input. A later CHECKPOINT with that id would then regress, and the baseline and handshake runs would disagree if either stops early. Fixtures end with CHECKPOINT then END_OF_STREAM. |
 | Comparison artifact | `export` of the selected file | Comparing `B.a` / `B.b` directly | File assignment depends on restore history; export content does not. |

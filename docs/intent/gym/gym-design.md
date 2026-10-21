@@ -16,23 +16,23 @@ Targets: `gym/fraud-velocity/`, `gym/lob-matcher/`, `gym/chaos-backpressure/`, `
 
 | Proving Ground | Path | Spec Facet | Milestone Scope | Layout & Profile |
 |---|---|---|---|---|
-| Fraud Velocity Benchmark | `gym/fraud-velocity/` | `NC-GYM-FRAUD` | **Active (M1–M4 + M5 Perf Pass)** | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) (`[D]` `NC_PROFILE_ACCOUNT_WINDOWED` 3) |
+| Fraud Velocity Benchmark | `gym/fraud-velocity/` | `NC-GYM-FRAUD` | **Active (M1–M4); M5 Perf Pass `[D]`** | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) (`[D]` `NC_PROFILE_ACCOUNT_WINDOWED` 3) |
 | LOB Matcher | `gym/lob-matcher/` | `NC-GYM-LOB` | Design-Only (`[D]`) | `NC_LAYOUT_LOB_ORDER` (2), `NC_PROFILE_ACCOUNT` / LOB slab |
 | Chaos Backpressure | `gym/chaos-backpressure/` | `NC-GYM-CHAOS` | Design-Only (`[D]`) | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) |
 | Dual-Stream Join | `gym/dual-stream-join/` | `NC-GYM-JOIN` | Design-Only (`[D]`) | `NC_LAYOUT_CLEARING_AUTH` (4) / `SETTLE` (5), `NC_PROFILE_ACCOUNT` (1) |
 
-## 2. Fraud Velocity Benchmark Harness & `RESULTS.md` (`gym/fraud-velocity/`, facet `NC-GYM-FRAUD`) — [Active M1–M4 + M5]
+## 2. Fraud Velocity Benchmark Harness (`gym/fraud-velocity/`, facet `NC-GYM-FRAUD`) — [Active M1–M4; M5 `[D]`]
 
-### 2.1 Benchmark harness over the `NC-LIB-CONF` reference operator chain
+### 2.1 Benchmark harness over the `NC-LIB-CONF` reference operator chain (Active M1–M4)
 
-`gym/fraud-velocity/` contains the benchmark harness and `RESULTS.md` for the 3-operator reference fraud chain (`fraud.spend,fraud.velocity,fraud.geo`, defined in `conformance-design.md` §3) and SplitMix64 fixture generator (`conformance-design.md` §4):
+`gym/fraud-velocity/` contains the benchmark harness and `RESULTS.md` template for the 3-operator reference fraud chain (`fraud.spend,fraud.velocity,fraud.geo`, defined in `conformance-design.md` §3) and SplitMix64 fixture generator (`conformance-design.md` §4):
 - **Benchmark scale**: `slot_count = 1,000,000` accounts (`64 MiB` live state, `64,036,864`-byte savepoint files), configurable record count (default `10,000,000` records, `barrier_every = 250,000`), evaluated under both `--dist uniform` and `--dist zipf` (Fisher–Yates-permuted `Zipf(s=1)`).
-- **Cross-runtime & cross-topology evaluation (M1–M4)**: Executes `nc-rust` (`--operator-impl native` and `--operator-impl c-ffi`), `nc-go`, and `nc-elixir` across partitions `3` (1-stage), `2,1` (2-stage), and `1,1,1` (3-stage) with `--verify-ownership` disabled during timing runs and verifies that all benchmark runs produce byte-identical `egress.bin`, `dlq.bin`, and `savepoint export` digests.
+- **Cross-runtime & cross-topology evaluation (M1–M4)**: Executes `nc-rust` (`--operator-impl native` and `--operator-impl c-ffi`), `nc-go`, and `nc-elixir` across partitions `3` (1-stage), `2,1` (2-stage), and `1,1,1` (3-stage) with `--verify-ownership` omitted during timing runs, and verifies that all benchmark cells for a given generated fixture produce byte-identical `egress.bin`, `dlq.bin`, and `savepoint export` digests matching the baseline (`nc-rust --partition 3`) run.
 - **`[D]` Windowed velocity comparison**: Supports benchmarking `[D]` `NC_PROFILE_ACCOUNT_WINDOWED` (`profile_id = 3`, 12×`u16` rolling time-bucket ring at slot bytes `40..63` and `u16` head at bytes `35..36`) against Profile 1 cumulative velocity.
 
-### 2.2 M5 Hardware-Sympathetic Optimization Pass & `RESULTS.md`
+### 2.2 M5 Hardware-Sympathetic Optimization Pass & `RESULTS.md` — [Design-Only `[D]`]
 
-After M1–M4 conformance passes across all three runtimes, `gym/fraud-velocity/` drives the M5 optimization pass on the reference machine (`Julian-desktop`: i5-12600K 6P+4E, AVX2 + SHA-NI, 32 GB RAM, Samsung 970 EVO Plus / 980 Gen3 NVMe), implemented in `nc-rust` first behind individual CLI/feature flags:
+In M5 (`[D]`), `gym/fraud-velocity/` drives the hardware optimization pass on the reference machine (`Julian-desktop`: i5-12600K 6P+4E, AVX2 + SHA-NI, 32 GB RAM, Samsung 970 EVO Plus / 980 Gen3 NVMe), implemented in `nc-rust` behind individual CLI/feature flags:
 
 1. **2 MiB Huge Pages (`--opt-thp`)**: `madvise(MADV_HUGEPAGE)` on the 64 MiB live state table, falling back cleanly to 4 KiB pages.
 2. **Ingress-Lookahead Software Prefetch (`--opt-prefetch`)**: `StateTable::prefetch(domain_id)` $D$ records ahead in `apply_batch`.
@@ -73,5 +73,5 @@ Operates on `NC_LAYOUT_CLEARING_AUTH` (`layout_id = 4`) and `NC_LAYOUT_CLEARING_
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
 | **Harness vs. reference operator location** | Reference fraud operators (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and datagen live in `libraries/conformance/`; `gym/fraud-velocity/` holds only the benchmark harness and `RESULTS.md` | Defining the fraud operators inside `gym/fraud-velocity/` | Preserves the strict one-way dependency boundary (`gym/`, `zoo/`, `museum/` depend only on `libraries/`). |
-| **Per-shard dirty tracking in M5** | Private 4 KiB dirty bitmaps per P-core shard, merged by bitwise OR at quiesced barriers | Atomic `fetch_or` on a single shared dirty bitmap | Avoids cross-core cache-line bouncing on hot bitmap words under uniform traffic and matches `state-design.md` §3. |
+| **Per-shard dirty tracking in M5 (`[D]`)** | Private 4 KiB dirty bitmaps per P-core shard, merged by bitwise OR at quiesced barriers | Atomic `fetch_or` on a single shared dirty bitmap | Avoids cross-core cache-line bouncing on hot bitmap words under uniform traffic and matches `state-design.md` §3. |
 | **Windowed velocity profile (`[D]`)** | Separate `[D]` Profile 3 `NC_PROFILE_ACCOUNT_WINDOWED` (`12×u16` buckets at `40..63`, `u16` head at `35..36`) while Profile 1 stays cumulative | Replacing Profile 1 cumulative velocity in M1–M4 | Keeps Profile 1 simple and associative/commutative for `fraud.velocity` in M1–M4 while providing a canonical fixed-width slot profile for rolling-window experiments. |

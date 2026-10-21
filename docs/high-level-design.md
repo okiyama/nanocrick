@@ -31,8 +31,8 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 
 ### Milestone Roadmap (M1–M6)
 - **M1–M4 (Core & Cross-Runtime Portability — Active)**: Implement `libraries/` (`abi`, `state`, `runtime`, `conformance`), `gym/fraud-velocity/` (`NC-GYM-FRAUD`), and `museum/handshake/` (`NC-MUSEUM-HS`).
-- **M5 (Hardware-Sympathetic Performance Pass — Active after M4, Rust first)**: Implement feature-flagged A/B optimizations (2 MB THP huge pages, ingress software prefetch, Alder Lake P-core/E-core hybrid pinning with private per-shard dirty bitmaps merged at barriers, `io_uring` + `SQPOLL`, `O_DIRECT` ingress, AVX2 non-temporal sink/checkpoint copies, and batch stable radix partitioning), produce `gym/fraud-velocity/RESULTS.md`, and cascade measured numbers into this HLD and `museum/infra/`.
-- **M6 & Extended Architecture (Design-Only `[D]` this run)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings, layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, `zoo/` (including VRAM-resident state & rollback ring), `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit, and NVMe-tiered larger-than-RAM state.
+- **M5 (Hardware-Sympathetic Performance Pass — Design-Only `[D]`)**: Feature-flagged A/B optimizations in `nc-rust` (2 MB THP huge pages, ingress software prefetch, Alder Lake P-core/E-core hybrid pinning with private per-shard dirty bitmaps merged at barriers, `io_uring` + `SQPOLL`, `O_DIRECT` ingress, AVX2 non-temporal sink/checkpoint copies, and batch stable radix partitioning) and `gym/fraud-velocity/RESULTS.md`.
+- **M6 & Extended Architecture (Design-Only `[D]` this run)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings (`NC_PROFILE_ACCOUNT_WINDOWED`), layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, `zoo/` (including VRAM-resident state & rollback ring), `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit (`NC-MUSEUM-GPU`), and NVMe-tiered larger-than-RAM state.
 
 ## Reference Hardware Profile (Dev Box: `Julian-desktop`)
 
@@ -53,7 +53,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 | M5 optimized P-core sharded throughput (6 P-cores + E-core I/O, Uniform / Zipf) | ~20M – 40M records/sec | *(Pending M5 `RESULTS.md`)* |
 | Full 1M-slot (`64,036,864` B) Merkle SHA-NI + NVMe `fdatasync` commit latency | ~25 ms – 45 ms | *(Pending M5 `RESULTS.md`)* |
 | Incremental commit latency (5%–10% dirty 4 KiB pages under Zipf) | ~3 ms – 8 ms | *(Pending M5 `RESULTS.md`)* |
-| Restore latency (`64,036,864` B full Merkle verify + $O(1)$ seek) | ~20 ms – 35 ms | *(Pending M5 `RESULTS.md`)* |
+| Restore latency (`64,036,864` B: sub-second at 1M slots, $O(\text{state})$ Merkle verification + $O(1)$ cursor seek) | ~20 ms – 35 ms | *(Pending M5 `RESULTS.md`)* |
 
 ## Target Users
 

@@ -8,7 +8,7 @@ NC-WIRE-RECORD WR-PRIMARY-VALUE nc_wire_record_t primary_value
 NC-WIRE-RECORD WR-SECONDARY-VALUE nc_wire_record_t secondary_value
 NC-WIRE-RECORD WR-RECORD-CRC32 nc_wire_record_t record_crc32
 NC-WIRE-RECORD WR-RECORD-FLAGS nc_wire_record_t record_flags
-NC-WIRE-RECORD WR-DLQ-STAGE nc_wire_record_t dlq_stage
+NC-WIRE-RECORD WR-DLQ-OP-INDEX nc_wire_record_t dlq_op_index
 NC-WIRE-RECORD WR-DLQ-REASON nc_wire_record_t dlq_reason
 NC-WIRE-RECORD WR-OP-SCRATCH nc_wire_record_t op_scratch
 NC-WIRE-RECORD WR-PAYLOAD nc_wire_record_t payload

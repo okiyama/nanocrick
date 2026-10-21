@@ -56,8 +56,8 @@
       *>      40  CRC-32/ISO-HDLC of 128 bytes, 40..43 taken as zero
            05  WR-RECORD-FLAGS       USAGE BINARY-CHAR UNSIGNED.
       *>      44  bit0 CRC-PRESENT; all other bits must be zero
-           05  WR-DLQ-STAGE          USAGE BINARY-CHAR UNSIGNED.
-      *>      45  zero on ingress; operator index on DLQ write
+           05  WR-DLQ-OP-INDEX       USAGE BINARY-CHAR UNSIGNED.
+      *>      45  zero on ingress; 0xFF host or op index on DLQ write
            05  WR-DLQ-REASON         USAGE BINARY-SHORT UNSIGNED.
       *>      46  zero on ingress; NCCONST NC-DLQ-* on DLQ write
            05  WR-OP-SCRATCH.
@@ -114,8 +114,8 @@
                10  WRE-TARGET-ENTITY     USAGE BINARY-LONG UNSIGNED.
       *>          12
                10  WRE-AMOUNT            USAGE BINARY-LONG SIGNED.
-      *>          16  spawn health (SPAWN), damage (DAMAGE), ability
-      *>              magnitude (ABILITY), or rotation mrad (ROTATION)
+      *>          16  spawn health (SPAWN), damage (DAMAGE), or
+      *>              rotation mrad (SET-ROTATION); 0 for others
                10  WRE-ENTITY-TYPE       USAGE BINARY-SHORT UNSIGNED.
       *>          20  SPAWN only
                10  WRE-ANIM-STATE        USAGE BINARY-SHORT UNSIGNED.

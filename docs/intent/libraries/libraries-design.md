@@ -27,7 +27,7 @@ Record validation and poison isolation are part of the ABI contract (`NC-LIB-ABI
 ## Cross-cutting rules
 
 1. **Copybooks are canonical.** `libraries/abi/copybooks/NC*.cpy` define every byte. The C header and the Rust, Go and Elixir bindings are checked against them field by field.
-2. **One observable behavior.** For a given ingress file, operator chain and slot count, every runtime, every topology partition, every batch size and every ring capacity produces byte-identical egress, DLQ and savepoint files.
+2. **One observable behavior.** For a given ingress file, operator chain and slot count, every runtime, every topology partition, every batch size and every ring capacity produces byte-identical egress, DLQ and savepoint export files.
 3. **Live state is never the savepoint.** Live state is process memory; savepoints are separate files written at barriers.
 4. **Integer semantics.** All arithmetic is two's complement and wraps at its declared width. Unsigned differences wrap at 64 bits. Division truncates toward zero. No floating point touches state, records or headers.
 5. **Determinism of artifacts.** No file written by the runtime contains wall-clock time, host names, process ids or runtime identity.

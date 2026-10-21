@@ -1,8 +1,8 @@
       *> ============================================================
-      *> NCRING  -  nanocrick shared-memory SPSC ring header, 384 B.
+      *> NCRING  -  cross-process shared-memory SPSC ring header, 384B.
       *> Records begin at byte 4096. Cursors sit 128 bytes apart so
-      *> the adjacent-line prefetcher never pairs them. Cursors are
-      *> accessed only with acquire/release atomics by the runtime.
+      *> the adjacent-line prefetcher never pairs them. In-process
+      *> stage rings do not use this header.
       *> ============================================================
        01  NC-RING-HEADER.
            05  RH-MAGIC              PIC X(8).

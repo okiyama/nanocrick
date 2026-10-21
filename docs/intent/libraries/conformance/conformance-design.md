@@ -17,14 +17,15 @@ This LLD defines the shared verification infrastructure that proves every runtim
 - the 5-way layout conformance check (`libraries/conformance/layout/`);
 - the canonical 3-operator reference fraud chain (`fraud.spend`, `fraud.velocity`, `fraud.geo` in `libraries/conformance/operators/` and built into each runtime);
 - the deterministic SplitMix64 fixture generator (`libraries/conformance/datagen/`) supporting uniform and Fisher–Yates-permuted `Zipf(s=1)` distributions;
-- the canonical golden fixtures (`G1`, `G2`, `G3`, with $\ge 1$ bad record in every epoch of `G3`) and their expected SHA-256 digests;
-- the cross-runtime conformance matrix runner (`runtime × partition × batch_size × ring_capacity`, including `nc-rust --operator-impl native|c-ffi`);
-- the `kill -9` (`SIGKILL`) crash-recovery harness;
-- `[D]` GPU-vs-CPU parity verification for associative operators.
+- the canonical golden fixtures (`G1`, `G2`, `G3`, each `10,000` positions + `END_OF_STREAM` = `10,001` records, with $\ge 1$ bad record in every epoch of `G3`) and their committed SHA-256 digests in `libraries/conformance/fixtures/`;
+- the cross-runtime conformance matrix runner (`runtime × partition × batch_size × ring_capacity × verify_ownership`, including `nc-rust --operator-impl native|c-ffi`);
+- the `kill -9` (`SIGKILL`) crash-recovery harness (testing both mid-epoch and mid-commit kill points).
+
+*(GPU-vs-CPU parity verification for associative operators is owned by `NC-MUSEUM-GPU` in `docs/intent/museum/`.)*
 
 ## 2. Five-way layout conformance check (`libraries/conformance/layout/`)
 
-`libraries/conformance/layout/fields.txt` lists every named field across `NC-WIRE-RECORD`, `NC-STATE-SLOT` (`ACCOUNT`, `ENTITY`, and `ACCOUNT-WINDOWED` profiles), `NC-SAVEPOINT-HEADER`, `NC-AUDIO-EVENT`, `NC-RING-HEADER`, `NC-KEYDIR-ENTRY`, `NC-OP-INFO`, and `NC-OP-CTX`.
+`libraries/conformance/layout/fields.txt` lists every named field across `NC-WIRE-RECORD`, `NC-STATE-SLOT` (`ACCOUNT`, `ENTITY`, and `ACCOUNT-WINDOWED` profiles), `NC-SAVEPOINT-HEADER`, `NC-AUDIO-EVENT`, `NC-RING-HEADER`, `NC-KEYDIR-ENTRY`, `NC-OP-INFO`, and `NC-OP-CTX` (including draft and deferred layouts and profiles, whose binary layouts are frozen in the headers and bindings in M1).
 
 The check executes five independent layout dumpers and asserts byte-for-byte identical `<record> <field> <offset> <size>` output across all five:
 1. C11 / C++17 (`offsetof` and `sizeof` over `nanocrick_abi.h`, compiled with `-Wall -Wextra -Wpadded`).
@@ -47,12 +48,12 @@ The three operators own pairwise-disjoint slot bytes and `op_scratch` bytes over
 | 1 | `fraud.velocity` | bytes `8..15`, `33` (`0x0000_0002_0000_FF00`) | byte `1` (`0x0000_0002`) | `ASSOCIATIVE \| COMMUTATIVE \| STICKY_ONLY` (`0x07`) |
 | 2 | `fraud.geo` | bytes `16..31`, `34` (`0x0000_0004_FFFF_0000`) | none (`0x0000_0000`) | `STICKY_ONLY` (`0x04`, order-dependent on `16..31`) |
 
-Because `SSA-RISK-SPEND` (byte 32), `SSA-RISK-VELOCITY` (byte 33), and `SSA-RISK-GEO` (byte 34) share 8-byte word 4 (bytes `32..39`) of `StateSlot` and only transition `0 -> 1`, all three operators declare `NC_ALG_STICKY_ONLY` (`0x04`) and satisfy the `nc-elixir` `:atomics` shared-word rule (`runtime-design.md` §3, §6.3).
+Because `SSA-RISK-SPEND` (byte 32), `SSA-RISK-VELOCITY` (byte 33), and `SSA-RISK-GEO` (byte 34) are the only owned bytes sharing an 8-byte word (word 4, bytes `32..39`) and each is a sticky `0→1` flag, all three operators declare `NC_ALG_STICKY_ONLY` (`0x04`) and satisfy the `nc-elixir` `:atomics` shared-word rule (`runtime-design.md` §3, §6.3).
 
 ### 3.2 Operator rules
 
 #### Operator 0: `fraud.spend` (first operator)
-1. If `rec.timestamp_ns == 0`: return `NC_VERDICT_REJECT` (`3`). The host restores the slot snapshot and routes the record to the DLQ with `dlq_stage = 0` and `dlq_reason = NC_DLQ_OPERATOR_REJECT` (`11`).
+1. If `rec.timestamp_ns == 0`: return `NC_VERDICT_REJECT` (`3`). The host restores operator 0's owned slot and scratch bytes and routes the record to the DLQ with `dlq_op_index = 0` and `dlq_reason = NC_DLQ_OPERATOR_REJECT` (`11`).
 2. `slot.total_spend_cents = wrapping_add_i64(slot.total_spend_cents, rec.primary_value)`.
 3. If `rec.primary_value > 500_000` (strictly greater than $5,000.00 in cents): set `slot.risk_flags[0] = 1` (sticky `0 -> 1`).
 4. Set `rec.op_scratch[0] = slot.risk_flags[0]`.
@@ -76,7 +77,7 @@ Each operator reads only slot bytes it owns plus record bytes. The emit decision
 
 ### 3.3 Tier-1 C ABI reference implementation (`libraries/conformance/operators/`)
 
-In addition to each runtime's native implementation, `libraries/conformance/operators/fraud_ops.c` provides the canonical Tier-1 C ABI implementation exporting `nc_op_fraud_spend_{abi_version,info,apply,apply_batch}`, `nc_op_fraud_velocity_*`, and `nc_op_fraud_geo_*`. `nc-rust run --operator-impl c-ffi` links and invokes these C ABI entry points directly.
+In addition to each runtime's native implementation, `libraries/conformance/operators/fraud_ops.c` provides the canonical Tier-1 C ABI implementation exporting `nc_op_fraud_spend_{abi_version,info,apply,apply_batch}`, `nc_op_fraud_velocity_*`, and `nc_op_fraud_geo_*` (where `apply_batch` returns `uint32_t` = records processed and stops at the first `REJECT` or protocol failure). `nc-rust run --operator-impl c-ffi` links and invokes these C ABI entry points directly.
 
 ## 4. Deterministic fixture generator (`libraries/conformance/datagen/`)
 
@@ -95,10 +96,10 @@ Helper `splitmix64_once(x)` runs one step starting from `state = x` (so `z = x +
 ### 4.2 Record stream structure
 
 Record index `i` counts from `0` to `record_count - 1`:
-- If `(i + 1) % barrier_every == 0`: emit a `CHECKPOINT` (`0xFF`) record with `sequence_id = epoch` (`1, 2, 3, …`), `timestamp_ns = 1_700_000_000_000_000_000 + i * 500_000`, `layout_id = 0`, and all other fields zero (`NCWIRE.cpy` §4 control rule). Does not advance the PRNG.
+- If `(i + 1) % barrier_every == 0`: emit a `CHECKPOINT` (`0xFF`) record with `sequence_id = epoch` (`1, 2, 3, …`), `timestamp_ns = 1_700_000_000_000_000_000 + i * 500_000`, `layout_id = 0`, all other envelope and payload fields zero (`NCWIRE.cpy` §4 control rule), and `record_flags = 0x01` (`CRC_PRESENT`) + computed `record_crc32` when `--crc on`. Does not advance the PRNG.
 - Else if `poison_every > 0` and `(i + 1) % poison_every == 0`: draw four words `w0, w1, w2, w3` from SplitMix64, populate a data record as below, then set `status_flag = 0xEE` (`NC_STATUS_POISON`) before computing `record_crc32`.
 - Else: draw four words `w0, w1, w2, w3` in that exact order and emit a `NORMAL` (`0x01`) data record with `layout_id = 1` (`NC_LAYOUT_FRAUD_AUTH`).
-- After the `record_count` loop: if the last emitted record was not a `CHECKPOINT`, append a final `CHECKPOINT` record with the next `epoch_id`, followed immediately by an `END_OF_STREAM` (`0xFE`) control record (`sequence_id = 0`, `layout_id = 0`, all other fields zero, `CRC_PRESENT` set if `--crc on`).
+- After the `record_count` loop: if the last emitted record was not a `CHECKPOINT`, append a final `CHECKPOINT` record with the next `epoch_id`, followed immediately by an `END_OF_STREAM` (`0xFE`) control record (`sequence_id = 0`, `layout_id = 0`, all other fields zero, `record_flags = 0x01` + computed `record_crc32` when `--crc on`).
 
 ### 4.3 Data record field formulas
 
@@ -107,7 +108,7 @@ Record index `i` counts from `0` to `record_count - 1`:
 | `sequence_id` | `i + 1` |
 | `timestamp_ns` | `base = 1_700_000_000_000_000_000 + i * 500_000 + (w0 % 250_000)`. When `i % 997 == 996`, subtract `120_000_000_000` (producing an out-of-order late record). |
 | `domain_id` (`--dist uniform`) | `(w1 % slot_count) as u32` |
-| `domain_id` (`--dist zipf`) | `rank` is the smallest `k` in `0..slot_count` with `C[k] > (w1 % C[slot_count - 1])`, where `C[k] = sum_{j=0..=k} floor(2^40 / (j + 1))`. Then `domain_id = perm[rank]`, where `perm` is a Fisher–Yates shuffle of `[0, 1, ..., slot_count - 1]` (walking `k` from `slot_count - 1` down to `1` and swapping `perm[k]` with `perm[(rng.next() as usize) % (k + 1)]`) driven by a separate SplitMix64 initialized with `seed ^ 0x5A5A_5A5A_5A5A_5A5A`. Passing `--zipf-layout contiguous` sets `perm[k] = k`. |
+| `domain_id` (`--dist zipf`) | `rank` is the smallest `k` in `0..slot_count` with `C[k] > (w1 % C[slot_count - 1])`, where `C[k] = sum_{j=0..=k} floor(2^40 / (j + 1))`. Then `domain_id = perm[rank]`, where `perm` is a Fisher–Yates shuffle of `[0, 1, ..., slot_count - 1]` (`for i = slot_count - 1 down to 1: j = (rng.next() % (i + 1)); swap(perm[i], perm[j])`) driven by a separate SplitMix64 initialized with `seed ^ 0x5A5A_5A5A_5A5A_5A5A`. Passing `--zipf-layout contiguous` sets `perm[k] = k`. |
 | `category_code` | `(5411 + ((w2 >> 48) % 16)) as u16` |
 | `status_flag` | `0x01` (`0xEE` when `(i + 1) % poison_every == 0`) |
 | `layout_id` | `1` (`NC_LAYOUT_FRAUD_AUTH`) |
@@ -118,33 +119,33 @@ Record index `i` counts from `0` to `record_count - 1`:
 
 ## 5. Golden fixtures (`G1`, `G2`, `G3`)
 
-Each golden fixture uses `--seed 0x4E41_4E4F_4352_4B01`, `slot_count = 3000`, `barrier_every = 2500`, `poison_every = 997`, over `10,000` positions (`i = 0..9999`, across `4` epochs: Epoch 1 = `0..2499`, Epoch 2 = `2500..4999`, Epoch 3 = `5000..7499`, Epoch 4 = `7500..9999`) + `END_OF_STREAM` (`0xFE` at index `10,000`) = **10,001 records** (`1,280,128` bytes):
+Each golden fixture uses `--seed 0x4E41_4E4F_4352_4B01`, `slot_count = 3000`, `barrier_every = 2500`, `poison_every = 997`, over `10,000` positions (`i = 0..9999`, across `4` epochs: Epoch 1 = `0..2499`, Epoch 2 = `2500..4999`, Epoch 3 = `5000..7499`, Epoch 4 = `7500..9999`) + `END_OF_STREAM` (`0xFE` at index `10,000`) = **10,001 records** (`1,280,128` bytes). The expected SHA-256 digests (`egress.sha256`, `dlq.sha256`, `export.sha256`) are committed with the fixtures in `libraries/conformance/fixtures/`:
 - **`G1` (Uniform)**: `--dist uniform --crc on`.
 - **`G2` (Zipf)**: `--dist zipf --crc on`.
-- **`G3` (Validation & DLQ Coverage)**: `G1` with deterministic bad records injected at fixed indices across **all four epochs** (so every epoch `1..4` contains multiple bad records in addition to the periodic `POISON_MARKED` (`1`) records at `(i + 1) % 997 == 0`), covering every DLQ reason code `1..11` and multi-fault validation precedence:
+- **`G3` (Validation & DLQ Coverage)**: Generated by first producing the complete `10,001`-record `G1` stream (so PRNG draws at all unmutated positions are identical to `G1`), and then mutating/overwriting the records at the listed positions across **all four epochs** (covering every DLQ reason code `1..11` and multi-fault validation precedence):
   - **Epoch 1 (`0..2499`)**:
-    - `i = 100`: `UNKNOWN_STATUS` (`2`) — `status_flag = 0x00` (`INVALID`), CRC recomputed;
-    - `i = 200`: `UNKNOWN_STATUS` (`2`) — `status_flag = 0x7F`, CRC recomputed;
-    - `i = 300`: `UNEXPECTED_STATUS` (`3`) — `status_flag = 0x02` (`ALERT` on ingress), CRC recomputed;
-    - `i = 400`: `CRC_MISMATCH` (`4`) — `record_crc32 ^= 0xFFFF_FFFF`;
-    - `i = 500`: **Multi-fault precedence** (`CRC_MISMATCH` `4` over `POISON_MARKED` `1`, `RESERVED_NONZERO` `5`, `DOMAIN_OUT_OF_RANGE` `8`) — `status_flag = 0xEE`, `dlq_stage = 9`, `domain_id = 99999`, `record_crc32 ^= 0xFFFF_FFFF`.
+    - `i = 100`: `UNKNOWN_STATUS` (`2`) — mutate `G1[100]`: set `status_flag = 0x00` (`INVALID`), recompute CRC;
+    - `i = 200`: `UNKNOWN_STATUS` (`2`) — mutate `G1[200]`: set `status_flag = 0x7F`, recompute CRC;
+    - `i = 300`: `UNEXPECTED_STATUS` (`3`) — mutate `G1[300]`: set `status_flag = 0x02` (`ALERT` on ingress), recompute CRC;
+    - `i = 400`: `CRC_MISMATCH` (`4`) — mutate `G1[400]`: `record_crc32 ^= 0xFFFF_FFFF`;
+    - `i = 500`: **Multi-fault precedence** (`CRC_MISMATCH` `4` over `POISON_MARKED` `1`, `RESERVED_NONZERO` `5`, `DOMAIN_OUT_OF_RANGE` `8`) — mutate `G1[500]`: set `status_flag = 0xEE`, `dlq_op_index = 9`, `domain_id = 99999`, `record_crc32 ^= 0xFFFF_FFFF`.
   - **Epoch 2 (`2500..4999`)**:
-    - `i = 2600`: `RESERVED_NONZERO` (`5`) — `record_flags = 0x03` (bit 1 set), CRC recomputed;
-    - `i = 2700`: `RESERVED_NONZERO` (`5`) — `dlq_stage = 1`, CRC recomputed;
-    - `i = 2800`: `RESERVED_NONZERO` (`5`) — `dlq_reason = 1`, CRC recomputed;
-    - `i = 2900`: `RESERVED_NONZERO` (`5`) — `op_scratch[0] = 1`, CRC recomputed;
-    - `i = 3000`: **Multi-fault precedence** (`POISON_MARKED` `1` over `RESERVED_NONZERO` `5` and `DOMAIN_OUT_OF_RANGE` `8`) — `status_flag = 0xEE`, `op_scratch[0] = 1`, `domain_id = 99999`, CRC recomputed.
+    - `i = 2600`: `RESERVED_NONZERO` (`5`) — mutate `G1[2600]`: set `record_flags = 0x03` (bit 1 set), recompute CRC;
+    - `i = 2700`: `RESERVED_NONZERO` (`5`) — mutate `G1[2700]`: set `dlq_op_index = 1`, recompute CRC;
+    - `i = 2800`: `RESERVED_NONZERO` (`5`) — mutate `G1[2800]`: set `dlq_reason = 1`, recompute CRC;
+    - `i = 2900`: `RESERVED_NONZERO` (`5`) — mutate `G1[2900]`: set `op_scratch[0] = 1`, recompute CRC;
+    - `i = 3000`: **Multi-fault precedence** (`POISON_MARKED` `1` over `RESERVED_NONZERO` `5` and `DOMAIN_OUT_OF_RANGE` `8`) — mutate `G1[3000]`: set `status_flag = 0xEE`, `op_scratch[0] = 1`, `domain_id = 99999`, recompute CRC.
   - **Epoch 3 (`5000..7499`)**:
-    - `i = 5100`: `UNKNOWN_LAYOUT` (`6`) — `layout_id = 99`, CRC recomputed;
-    - `i = 5200`: `LAYOUT_MISMATCH` (`7`) — `layout_id = 2` (`LOB_ORDER`), CRC recomputed;
-    - `i = 5300`: `DOMAIN_OUT_OF_RANGE` (`8`) — `domain_id = 3000` (`== slot_count`), CRC recomputed;
-    - `i = 5400`: `DOMAIN_OUT_OF_RANGE` (`8`) — `domain_id = 99999`, CRC recomputed;
-    - `i = 5500`: `BARRIER_REGRESSION` (`9`) — `CHECKPOINT` (`0xFF`, `layout_id = 0`, all control zero-fields zero) with `sequence_id = 2` (`<= last_committed_epoch`), CRC recomputed.
+    - `i = 5100`: `UNKNOWN_LAYOUT` (`6`) — mutate `G1[5100]`: set `layout_id = 99`, recompute CRC;
+    - `i = 5200`: `LAYOUT_MISMATCH` (`7`) — mutate `G1[5200]`: set `layout_id = 2` (`LOB_ORDER`), recompute CRC;
+    - `i = 5300`: `DOMAIN_OUT_OF_RANGE` (`8`) — mutate `G1[5300]`: set `domain_id = 3000` (`== slot_count`), recompute CRC;
+    - `i = 5400`: `DOMAIN_OUT_OF_RANGE` (`8`) — mutate `G1[5400]`: set `domain_id = 99999`, recompute CRC;
+    - `i = 5500`: `BARRIER_REGRESSION` (`9`) — overwrite `G1[5500]` with a `CHECKPOINT` (`status_flag = 0xFF`, `layout_id = 0`, `timestamp_ns = G1[5500].timestamp_ns`, all control zero-fields zero) with `sequence_id = 2` (`<= last_committed_epoch`), `record_flags = 0x01`, recomputed CRC.
   - **Epoch 4 (`7500..9999`)**:
-    - `i = 7600`: `MALFORMED_CONTROL` (`10`) — `CHECKPOINT` (`0xFF`, `sequence_id = 99`) with `domain_id = 1`, CRC recomputed;
-    - `i = 7700`: `MALFORMED_CONTROL` (`10`) — `TICK` (`0xFC`) with `payload[0] = 1`, CRC recomputed;
-    - `i = 7800`: `OPERATOR_REJECT` (`11`) — valid data record (`status_flag = 0x01`, `layout_id = 1`) with `timestamp_ns = 0` (rejected by `fraud.spend` at index `0` with slot state restored), CRC recomputed;
-    - `i = 7900`: **Multi-fault precedence** (`RESERVED_NONZERO` `5` over `DOMAIN_OUT_OF_RANGE` `8` and `OPERATOR_REJECT` `11`) — `status_flag = 0x01`, `op_scratch[3] = 7`, `domain_id = 99999`, `timestamp_ns = 0`, CRC recomputed.
+    - `i = 7600`: `MALFORMED_CONTROL` (`10`) — overwrite `G1[7600]` with a `CHECKPOINT` (`status_flag = 0xFF`, `sequence_id = 99`, `timestamp_ns = G1[7600].timestamp_ns`, all other fields zero except `domain_id = 1`), `record_flags = 0x01`, recomputed CRC;
+    - `i = 7700`: `MALFORMED_CONTROL` (`10`) — overwrite `G1[7700]` with a `TICK` (`status_flag = 0xFC`, `sequence_id = 1`, `timestamp_ns = G1[7700].timestamp_ns`, all other fields zero except `payload[0] = 1`), `record_flags = 0x01`, recomputed CRC;
+    - `i = 7800`: `OPERATOR_REJECT` (`11`) — mutate `G1[7800]`: set `timestamp_ns = 0` (rejected by `fraud.spend` at index `0` with operator 0's owned slot/scratch bytes restored), recompute CRC;
+    - `i = 7900`: **Multi-fault precedence** (`RESERVED_NONZERO` `5` over `DOMAIN_OUT_OF_RANGE` `8` and `OPERATOR_REJECT` `11`) — mutate `G1[7900]`: set `op_scratch[3] = 7`, `domain_id = 99999`, `timestamp_ns = 0`, recompute CRC.
 
 ## 6. Conformance matrix & `kill -9` crash harness
 
@@ -154,13 +155,15 @@ The conformance runner executes `G1`, `G2`, and `G3` across every combination of
 - `partition`: `3`, `2,1`, `1,1,1`
 - `batch_size`: `1`, `7`, `4096`
 - `ring_capacity`: `2`, `1024`
-- `--verify-ownership`: enabled
+- `--verify-ownership`: enabled and disabled (verifying that `--verify-ownership` on vs. off produces byte-identical outputs)
 
 Every cell in the matrix must produce the exact same SHA-256 digest for `egress.bin`, `dlq.bin`, and `savepoint export`.
 
 ### 6.2 `kill -9` (`SIGKILL`) crash-recovery harness (`C6`)
 For each runtime (`nc-rust`, `nc-go`, `nc-elixir`):
-1. Run `G1` (`4` epochs) and send `SIGKILL` (`kill -9`) after Epoch 1 has committed (testing both mid-Epoch-2 record processing and mid-Epoch-2 savepoint commit windows before the final header `fdatasync`).
+1. Run `G1` (`4` epochs) and test both crash windows after Epoch 1 has committed:
+   - **Mid-epoch kill:** send `SIGKILL` (`kill -9`) during Epoch 2 record processing;
+   - **Mid-commit kill:** send `SIGKILL` (`kill -9`) during the Epoch 2 savepoint commit after slot/leaf writes have started on `B.b` but before the second `fdatasync` of the header page completes.
 2. Append garbage records to `egress.bin` and `dlq.bin` beyond the committed cursors to simulate unflushed/speculative post-barrier writes before crash.
 3. Restart the runtime pointing at the same `savepoint` base path, `ingress.bin`, `egress.bin`, and `dlq.bin`.
 4. Verify that restore selects the valid epoch file, truncates `egress.bin` and `dlq.bin` to `offset * 128`, seeks ingress to `ingress_record_offset`, finishes the run, and produces final `egress.bin`, `dlq.bin`, and `savepoint export` files whose SHA-256 digests equal the uninterrupted golden run.
@@ -174,4 +177,4 @@ For each runtime (`nc-rust`, `nc-go`, `nc-elixir`):
 | **Late-record handling in `fraud.geo`** | When `seen && timestamp_ns < last_timestamp_ns`, skip the geo rule and update neither `last_timestamp_ns` nor `last_geo_hash` | Overwriting `last_timestamp_ns` with the older timestamp; or taking `max` while still updating `last_geo_hash` | Prevents out-of-order late records from regressing the account clock or corrupting the current geo anchor. |
 | **First-operator validation (`timestamp_ns == 0`)** | `fraud.spend` returns `NC_VERDICT_REJECT` (`3`) when `timestamp_ns == 0` | Accepting zero timestamps or allocating a separate host DLQ reason | Exercises the ABI's `OPERATOR_REJECT` (`11`) rollback path at index 0 while leaving `last_timestamp_ns == 0` unambiguous as the "never seen" sentinel in `fraud.geo`. |
 | **Zipf hot-key spatial layout** | Seeded Fisher–Yates permutation of `0..slot_count` by default; `--zipf-layout contiguous` flag for unpermuted ranks | Contiguous ranks `0, 1, 2, …` only | Unpermuted Zipf places the top 64 hottest accounts on page 0 (`domain_id 0..63`), artificially inflating L1d/page-cache hit rates and under-counting dirty 4 KiB pages. |
-| **Per-epoch fault coverage in `G3`** | Inject $\ge 1$ bad record into every epoch (`1..4`) plus multi-fault precedence records | Concentrating injected faults into a single epoch | Guarantees every epoch barrier and incremental/handshake restore exercises non-zero DLQ cursor advancement (`dlq_record_offset`) and state non-mutation (`Characteristic C7`). |
+| **`G3` construction** | Generate `G1` completely first, then mutate/overwrite the listed indices across all 4 epochs | Injecting faults inside the PRNG loop | Preserves exact PRNG alignment with `G1` at all unmutated positions and guarantees every epoch `1..4` exercises DLQ cursor advancement (`dlq_record_offset`) and `Characteristic C7`. |

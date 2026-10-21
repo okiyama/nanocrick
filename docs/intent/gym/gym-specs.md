@@ -5,11 +5,11 @@ Design: `gym-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 ## Fraud Velocity Benchmark Harness (`NC-GYM-FRAUD`) — Active M1–M4
 
 - [ ] **NC-GYM-FRAUD-001** — The `gym/fraud-velocity/` benchmark harness shall invoke the `NC-LIB-CONF` reference fraud operator chain (`fraud.spend,fraud.velocity,fraud.geo`) and SplitMix64 fixture generator across `nc-rust` (`--operator-impl native` and `--operator-impl c-ffi`), `nc-go`, and `nc-elixir` for partitions `3`, `2,1`, and `1,1,1` under both `--dist uniform` and `--dist zipf` distributions.
-- [ ] **NC-GYM-FRAUD-002** — After executing any benchmark matrix cell in `gym/fraud-velocity/`, the harness shall verify that `egress.bin`, `dlq.bin`, and `savepoint export` match the reference digest for that fixture before recording timing results.
+- [ ] **NC-GYM-FRAUD-002** — After executing any benchmark matrix cell in `gym/fraud-velocity/` (with `--verify-ownership` omitted during timing runs), the harness shall verify that `egress.bin`, `dlq.bin`, and `savepoint export` match the baseline (`nc-rust --partition 3`) SHA-256 digests for that generated fixture before recording timing results.
 
-## Fraud Velocity M5 Performance Pass (`NC-GYM-FRAUD`)
+## Fraud Velocity M5 Performance Pass (`NC-GYM-FRAUD`, `[D]` Deferred)
 
-- [D] **NC-GYM-FRAUD-010** — In M5, `gym/fraud-velocity/` shall benchmark each optimization flag (`--opt-thp`, `--opt-prefetch`, `--opt-pcore-shard`, `--opt-io-uring`, `--opt-odirect`, `--opt-nt-stores`, `--opt-radix-batch`) across `{uniform, Zipf} × {cold NVMe, warm page cache}` over at least 5 runs per cell and write median/p99 throughput, full/incremental commit latency, restore latency, SSD bytes/hour, and execution platform (`WSL2` vs. `native Linux`) to `gym/fraud-velocity/RESULTS.md`.
+- [D] **NC-GYM-FRAUD-010** — Where the M5 performance pass is enabled, `gym/fraud-velocity/` shall benchmark each optimization flag (`--opt-thp`, `--opt-prefetch`, `--opt-pcore-shard`, `--opt-io-uring`, `--opt-odirect`, `--opt-nt-stores`, `--opt-radix-batch`) across `{uniform, Zipf} × {cold NVMe, warm page cache}` over at least 5 runs per cell and write median/p99 throughput, full/incremental commit latency, restore latency, SSD bytes/hour, and execution platform (`WSL2` vs. `native Linux`) to `gym/fraud-velocity/RESULTS.md`.
 
 ## Other Proving Grounds (`[D]` Deferred)
 

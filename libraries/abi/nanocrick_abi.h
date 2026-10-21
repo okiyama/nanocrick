@@ -7,7 +7,9 @@
  * Rules that hold for every type in this file:
  *   - All multi-byte integers are little-endian two's complement.
  *   - Every byte is named; there is no implicit compiler padding anywhere.
- *   - Every "_reserved" byte must be zero when written and is validated when read.
+ *   - Envelope and header "_reserved" bytes must be zero when written and are
+ *     host-validated when read; data-record payload bytes (64..127) are opaque
+ *     to host validation.
  *   - No floating-point fields exist anywhere in the ABI.
  */
 #ifndef NANOCRICK_ABI_H
@@ -23,7 +25,10 @@ extern "C" {
 #define NC_ALIGN(n) _Alignas(n)
 #endif
 
-#if !defined(__BYTE_ORDER__) || (__BYTE_ORDER__ != __ORDER_LITTLE_ENDIAN__)
+#if (defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)) || \
+    defined(_M_X64) || defined(_M_IX86) || defined(_M_ARM64) || defined(__LITTLE_ENDIAN__)
+/* Little-endian target verified. */
+#else
 #error "nanocrick ABI v1 is defined for little-endian targets only"
 #endif
 
@@ -127,7 +132,7 @@ typedef struct nc_wire_record {
     uint64_t secondary_value;          /*  32 layout-specific                             */
     uint32_t record_crc32;             /*  40 CRC-32/ISO-HDLC, bytes 40..43 taken as zero */
     uint8_t  record_flags;             /*  44 NC_RECFLAG_*                                */
-    uint8_t  dlq_stage;                /*  45 zero on ingress; set on DLQ write           */
+    uint8_t  dlq_op_index;             /*  45 zero on ingress; 0xFF host or op index on DLQ */
     uint16_t dlq_reason;               /*  46 zero on ingress; set on DLQ write           */
     uint8_t  op_scratch[16];           /*  48 byte k owned by operator k; zero on ingress */
                                        /*     and zeroed by the host before egress        */
@@ -180,8 +185,8 @@ typedef struct nc_ecs_command_payload {
     uint64_t target_tick;       /*  0 */
     uint32_t player_id;         /*  8 */
     uint32_t target_entity;     /* 12 */
-    int32_t  amount;            /* 16 spawn health (SPAWN), damage (DAMAGE), ability
-                                 *    magnitude (ABILITY), or rotation in mrad (SET_ROTATION) */
+    int32_t  amount;            /* 16 spawn health (SPAWN), damage (DAMAGE), or rotation in
+                                 *    mrad (SET_ROTATION); 0 for SET_VELOCITY, DESPAWN, ABILITY */
     uint16_t entity_type;       /* 20 SPAWN only */
     uint16_t anim_state;        /* 22 */
     uint8_t  _reserved[40];     /* 24 */
@@ -282,7 +287,8 @@ typedef struct nc_audio_event {
 } nc_audio_event_t;
 
 /* ------------------------------------------------------------------ */
-/* RingHeader — 384 bytes at offset 0 of a shared-memory SPSC ring.    */
+/* RingHeader — 384 bytes at offset 0 of a cross-process shared-memory */
+/* SPSC ring (in-process stage rings do not use this header).          */
 /* Records start at NC_RING_DATA_OFFSET. Copybook: NCRING.cpy          */
 /* Cursors are separated by 128 bytes so the adjacent-line prefetcher  */
 /* never pairs them. Access cursors with acquire/release atomics only. */
@@ -355,7 +361,7 @@ typedef struct nc_op_ctx {
  *   uint32_t            nc_op_apply(const nc_op_ctx_t* ctx,
  *                                   nc_wire_record_t*  rec,
  *                                   nc_state_slot_t*   slot);
- *   void                nc_op_apply_batch(const nc_op_ctx_t*      ctx,
+ *   uint32_t            nc_op_apply_batch(const nc_op_ctx_t*      ctx,
  *                                         nc_wire_record_t*       recs,
  *                                         nc_state_slot_t* const* slots,
  *                                         uint8_t*                verdicts,
@@ -363,6 +369,10 @@ typedef struct nc_op_ctx {
  *
  * Batch contract: records are processed strictly in index order; slots[i] may
  * equal slots[j] for i != j and later records must observe earlier writes.
+ * nc_op_apply_batch returns the number of records processed (1..n) and stops
+ * immediately at the first REJECT or protocol failure so the host can restore
+ * that operator's owned slot/scratch bytes, dead-letter the record, and resume
+ * at the next record.
  * Operators must not allocate, block, perform I/O, read clocks, use floating
  * point, keep mutable global state, or touch memory outside rec, slot and
  * their own read-only constants.
@@ -370,7 +380,7 @@ typedef struct nc_op_ctx {
 uint32_t            nc_op_abi_version(void);
 const nc_op_info_t* nc_op_info(void);
 uint32_t            nc_op_apply(const nc_op_ctx_t* ctx, nc_wire_record_t* rec, nc_state_slot_t* slot);
-void                nc_op_apply_batch(const nc_op_ctx_t* ctx, nc_wire_record_t* recs,
+uint32_t            nc_op_apply_batch(const nc_op_ctx_t* ctx, nc_wire_record_t* recs,
                                       nc_state_slot_t* const* slots, uint8_t* verdicts, uint32_t n);
 
 /* ------------------------------------------------------------------ */
@@ -394,7 +404,7 @@ NC_ASSERT_OFF(nc_wire_record_t, primary_value, 24);
 NC_ASSERT_OFF(nc_wire_record_t, secondary_value, 32);
 NC_ASSERT_OFF(nc_wire_record_t, record_crc32, 40);
 NC_ASSERT_OFF(nc_wire_record_t, record_flags, 44);
-NC_ASSERT_OFF(nc_wire_record_t, dlq_stage, 45);
+NC_ASSERT_OFF(nc_wire_record_t, dlq_op_index, 45);
 NC_ASSERT_OFF(nc_wire_record_t, dlq_reason, 46);
 NC_ASSERT_OFF(nc_wire_record_t, op_scratch, 48);
 NC_ASSERT_OFF(nc_wire_record_t, payload, 64);

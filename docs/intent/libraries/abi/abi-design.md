@@ -39,12 +39,12 @@ Copybooks in `libraries/abi/copybooks/` are the canonical layout source. The res
 | `NCSTATE.cpy` | `NC-STATE-SLOT` | 64 |
 | `NCSVPT.cpy` | `NC-SAVEPOINT-HEADER`, `NC-SAVEPOINT-MERKLE-LEAF` | 128, 32 |
 | `NCOPABI.cpy` | `NC-OP-INFO`, `NC-OP-CTX` | 64, 24 |
-| `NCRING.cpy` | `NC-RING-HEADER` | 384 |
+| `NCRING.cpy` | `NC-RING-HEADER` (cross-process shared-memory rings only) | 384 |
 | `NCAUDIO.cpy` | `NC-AUDIO-EVENT` (draft, NC-ZOO) | 32 |
 | `NCKEYDIR.cpy` | `NC-KEYDIR-ENTRY` (draft) | 16 |
 | `NCCONST.cpy` | level-78 constants | — |
 
-`nanocrick_abi.h` mirrors every copybook. The layout conformance check (§11) compiles both and diffs the offset and size of every named field.
+`nanocrick_abi.h` mirrors every copybook. The layout conformance check (§10) compiles both and diffs the offset and size of every named field in `fields.txt` (including draft and deferred structs).
 
 ## 3. WireRecord (128 bytes)
 
@@ -62,7 +62,7 @@ Line 0 (bytes 0..63) is the envelope. Host validation and every v1 operator read
 | 32 | u64 | `secondary_value` | Layout-specific, or two `i32` (bytes 32..35 = c, 36..39 = d). |
 | 40 | u32 | `record_crc32` | CRC-32/ISO-HDLC over all 128 bytes, with bytes 40..43 taken as zero. Meaningful only when `record_flags` bit 0 is set. |
 | 44 | u8 | `record_flags` | Bit 0 `CRC_PRESENT`; bits 1..7 must be zero. |
-| 45 | u8 | `dlq_stage` | Zero on ingress. On DLQ write: `0xFF` for host validation, otherwise the operator index. |
+| 45 | u8 | `dlq_op_index` | Zero on ingress. On DLQ write: `0xFF` for host validation, otherwise the operator index (`0..op_count-1`). |
 | 46 | u16 | `dlq_reason` | Zero on ingress. On DLQ write: §6 reason code. |
 | 48 | 16×u8 | `op_scratch` | Byte k is writable only by the operator at chain index k. Zero on ingress; the host zeroes it before egress. |
 | 64 | 64×u8 | `payload` | Layout-specific (§7). |
@@ -90,7 +90,7 @@ The host validates each ingress record in this exact order. The first failure de
 
 1. `CRC_PRESENT` set and CRC mismatch → `CRC_MISMATCH` (4).
 2. Status: unknown or `0x00` → `UNKNOWN_STATUS` (2); `0x02` → `UNEXPECTED_STATUS` (3); `0xEE` → `POISON_MARKED` (1).
-3. Any of: `record_flags` bits 1..7, `dlq_stage`, `dlq_reason`, or any `op_scratch` byte non-zero → `RESERVED_NONZERO` (5).
+3. Any of: `record_flags` bits 1..7, `dlq_op_index`, `dlq_reason`, or any `op_scratch` byte non-zero → `RESERVED_NONZERO` (5).
 4. Control record:
    - any field from §4's zero list non-zero → `MALFORMED_CONTROL` (10);
    - CHECKPOINT with `sequence_id ≤` the last committed epoch → `BARRIER_REGRESSION` (9).
@@ -102,7 +102,7 @@ The host validates each ingress record in this exact order. The first failure de
 
 ## 6. Dead-letter and egress record forms
 
-**DLQ record.** The ingress record's bytes verbatim, except bytes 45..47, which carry `dlq_stage` and `dlq_reason`. `record_crc32` is never recomputed, so a DLQ consumer can zero bytes 45..47 and re-verify the producer's CRC. For `RESERVED_NONZERO` records, the original contents of bytes 45..47 are not preserved.
+**DLQ record.** The original ingress record's bytes (with `op_scratch` zeroed back to ingress zeros), except bytes 45..47, which carry `dlq_op_index` (`0xFF` for host validation, or the 0-based operator index `0..op_count-1`) and `dlq_reason`. `record_crc32` is never recomputed, so a DLQ consumer can zero bytes 45..47 and re-verify the producer's CRC. For `RESERVED_NONZERO` records, the original contents of bytes 45..47 are not preserved.
 
 **Egress record.** The record after the operator chain, with these changes:
 - `status_flag` set to `0x02` by the host;
@@ -126,11 +126,13 @@ In ABI v1, operators may write only their owned `op_scratch` bytes of a record; 
 | `category_code` | Name | Meaning |
 |---|---|---|
 | `1` | `SPAWN` | Spawn entity at `(pos_x_um, pos_y_um)` with `entity_type`, `anim_state`, and initial health in `amount`. |
-| `2` | `SET_VELOCITY` | Set entity velocity `(vel_x_mm_s, vel_y_mm_s)`. |
+| `2` | `SET_VELOCITY` | Set entity velocity `(vel_x_mm_s, vel_y_mm_s)` (`amount` must be `0`). |
 | `3` | `DAMAGE` | Apply `amount` damage to `target_entity`. |
-| `4` | `DESPAWN` | Despawn entity. |
-| `5` | `ABILITY` | Trigger ability with magnitude `amount` against `target_entity`. |
+| `4` | `DESPAWN` | Despawn entity (`amount` must be `0`). |
+| `5` | `ABILITY` | Trigger ability against `target_entity` (uses no magnitude; `amount` must be `0`). |
 | `6` | `SET_ROTATION` | Set entity orientation `rotation_mrad` from `amount` (in milliradians). |
+
+The first-operator command gate rejects (`NC_VERDICT_REJECT`) any `SET_VELOCITY`, `DESPAWN`, or `ABILITY` command with `amount != 0`.
 
 A draft layout's ids are reserved now. Its fields freeze when the owning LLD passes Phase 4. Freezing a layout never moves an existing byte.
 
@@ -167,14 +169,14 @@ Risk flags are one byte per rule, not bits of one word. Different stage threads 
 uint32_t            nc_op_abi_version(void);                  /* must return 1 */
 const nc_op_info_t* nc_op_info(void);
 uint32_t            nc_op_apply(const nc_op_ctx_t* ctx, nc_wire_record_t* rec, nc_state_slot_t* slot);
-void                nc_op_apply_batch(const nc_op_ctx_t* ctx, nc_wire_record_t* recs,
+uint32_t            nc_op_apply_batch(const nc_op_ctx_t* ctx, nc_wire_record_t* recs,
                                       nc_state_slot_t* const* slots, uint8_t* verdicts, uint32_t n);
 ```
 
-Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `<name>` is the operator name with `.` replaced by `_`.
+Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `<name>` is the operator name with `.` replaced by `_` (e.g., `nc_op_fraud_spend_apply_batch`). When loading a Tier-1 operator by name, the host resolves `nc_op_<name>_*` first and falls back to the unprefixed `nc_op_*` symbols.
 
 **`nc_op_info_t` (64 bytes)** declares:
-- `abi_version`, accepted `layout_id`, required `profile_id`;
+- `abi_version` (must equal `1`, checked alongside `nc_op_abi_version()`), accepted `layout_id`, required `profile_id`;
 - `owned_slot_bytes`: bit i means the operator may write slot byte i;
 - `owned_scratch_bytes`: bit k means it may write `op_scratch[k]`;
 - `algebra_flags`: `NC_ALG_ASSOCIATIVE` (`0x01`), `NC_ALG_COMMUTATIVE` (`0x02`), `NC_ALG_STICKY_ONLY` (`0x04`, meaning every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag; it claims nothing about the operator's other fields);
@@ -189,8 +191,8 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 | 0 | PASS | any | Next operator; after the last one, the record is not emitted. |
 | 1 | EMIT | last operator only | Egress (§6). |
 | 2 | DROP | any | Stop the chain; not emitted; state writes kept. |
-| 3 | REJECT | first operator only | Restore the 64-byte slot snapshot taken before the call; DLQ `OPERATOR_REJECT`. |
-| other / misplaced | — | — | Restore that operator's slot snapshot; DLQ `OPERATOR_PROTOCOL`. |
+| 3 | REJECT | first operator only | Restore that operator's owned slot and scratch bytes to their values before the call; DLQ `OPERATOR_REJECT`. |
+| other / misplaced | — | — | Restore that operator's owned slot and scratch bytes (keeping the effects of operators `0..k−1`); DLQ `OPERATOR_PROTOCOL`. |
 
 **Purity contract.** An operator:
 - does not allocate, block, perform I/O, read clocks, use floating point, or keep mutable global state;
@@ -200,9 +202,9 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 
 The read rule is what makes split topologies deterministic: a byte owned by another operator may already reflect a later record.
 
-**Batch contract.** Records are processed strictly in index order. `slots[i]` may equal `slots[j]`; later records observe earlier writes.
+**Batch contract.** Records are processed strictly in index order. `slots[i]` may equal `slots[j]`; later records observe earlier writes. `nc_op_apply_batch` returns `uint32_t` = the number of records processed (`1..n`) and stops immediately at the first `REJECT` or protocol failure (`verdict > 3` or misplaced `EMIT`/`REJECT`), so the host can restore that operator's owned slot and scratch bytes, dead-letter the record, and resume the batch at the next record.
 
-**Tier 2 (wasm, deferred).** A guest exports `nc_op_info` and `nc_op_apply` over linear memory: the record at offset 0, the slot at offset 128. A trap leaves the slot restored and DLQs the record as `OPERATOR_TRAP`.
+**Tier 2 (wasm, deferred).** A guest exports `nc_op_info` and `nc_op_apply` over linear memory: the record at offset 0, the slot at offset 128. A trap restores that operator's owned slot and scratch bytes and DLQs the record as `OPERATOR_TRAP`.
 
 **Operator ABI v2 (record-emitting operators, deferred `[D]` for `NC-ZOO`, `NC-GYM-LOB`, `NC-GYM-JOIN`).** Extends the operator invocation with a caller-supplied bounded output buffer (`nc_wire_record_t* out_recs`, `uint32_t out_cap`, returning the number of emitted records `0..out_cap`) and an optional `nc_audio_event_t` SPSC ring sink so a single input command, order, or `TICK` can emit zero, one, or multiple transformed output records without heap allocation.
 
@@ -213,7 +215,7 @@ The read rule is what makes split topologies deterministic: a byte owned by anot
 | C | `nanocrick_abi.h` structs, `_Static_assert` size and `offsetof` | Compiles warning-free under `-Wpadded`. |
 | Rust (`nc-abi`, `no_std`) | `#[repr(C, align(64))]` structs deriving `bytemuck::{Pod, Zeroable}`; profile structs cast from `StateSlot` | `const` asserts on `size_of` and `offset_of!` for every field. |
 | Go (`nc`) | Plain structs with fields in ABI order; arrays of records rely on stride 128 | `unsafe.Sizeof` / `unsafe.Offsetof` compile-time checks for every field. |
-| Elixir (`Nanocrick.ABI`) | `<<seq::little-unsigned-64, …>>` binary patterns, one function per record type for decode and encode | Property test: encode∘decode is the identity on random 128-byte inputs that pass validation. |
+| Elixir (`Nanocrick.ABI`) | `<<seq::little-unsigned-64, …>>` binary patterns, one function per record type for decode and encode | Property test: encode∘decode is the identity on any 128-byte input. |
 
 **Layout conformance check (`libraries/conformance/layout/`).**
 1. Build a C program printing `offsetof` and `sizeof` for every named field.
