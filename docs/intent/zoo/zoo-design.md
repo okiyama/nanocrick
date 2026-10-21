@@ -93,7 +93,7 @@ Commands are `WireRecord`s with layout 3. Validation happens in two stages, and 
 
 | Stage | When | Checks | On failure |
 |---|---|---|---|
-| Command gate (the first operator in the zoo chain) | On arrival | Stateless only: target, tick window, field ranges | `REJECT`: the host restores the gate's owned slot and scratch bytes (`NC-LIB-ABI-053`), so the slot is unchanged, and the record goes to the DLQ as `OPERATOR_REJECT` |
+| Command gate (the first operator in the zoo chain) | On arrival | Stateless only: target, tick window, field ranges | `REJECT`, returned before the gate writes anything (`NC-LIB-ABI-053`), so the slot is unchanged, and the record goes to the DLQ as `OPERATOR_REJECT` |
 | Application | When the command's target tick is processed (including replay) | Stateful: owner, alive, cooldown | No-op; a per-outcome counter is incremented, and nothing goes to the DLQ |
 
 ### Command gate
