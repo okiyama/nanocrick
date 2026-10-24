@@ -1,0 +1,9 @@
+[package]
+name = "nc-core"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+nc-abi = { path = "../nc-abi" }
+bytemuck.workspace = true
+sha2.workspace = true

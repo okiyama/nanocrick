@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["nc-abi", "nc-core"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+[workspace.dependencies]
+bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }
+sha2 = "0.11"
