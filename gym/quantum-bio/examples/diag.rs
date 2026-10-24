@@ -1,7 +1,8 @@
 //! NC-GYM-QUGB diagnostics (not parity targets).
 //!
 //! - `diag qy S...`: dimer spectrum, then ordered-1JFF QY (W = 0) per spiral count.
-//! - `diag backflow DT`: `𝒩(k)` for k = 2…13, both pairs, on a DT-ps grid over 0–5000 ps.
+//! - `diag backflow DT [SUB...]`: `𝒩(k)` for k = 2…13, both pairs, on a DT-ps grid over
+//!   0–5000 ps, and on coarser SUB-ps grids subsampled from the same `D_k` series.
 //! - `diag parity NAME [REFERENCE_DIR]`: runs one parity target against a reference dir.
 use nc_quantum_bio::{geometry, model, parity};
 use std::path::{Path, PathBuf};
@@ -36,9 +37,19 @@ fn main() {
             let t0 = Instant::now();
             let d = parity::backflow_trace_distances(&g, &times);
             println!("dt = {dt} ps, {} samples, wall {:.1} s", times.len(), t0.elapsed().as_secs_f64());
+            // Coarser grids (multiples of DT) are subsampled from the same series.
+            let subs: Vec<f64> = args.get(2..).unwrap_or(&[]).iter().map(|a| a.parse().unwrap()).collect();
             for ((k, p), series) in &d {
                 let max = series.iter().copied().fold(0.0, f64::max);
-                println!("k = {k:2} {p:10}: N(k) = {:.4}  D(0) = {:.4}  D(5000) = {:.4}  max D = {max:.4}", parity::backflow_integral(series, dt), series[0], series[series.len() - 1]);
+                let coarse: Vec<String> = subs
+                    .iter()
+                    .map(|&sub| {
+                        let stride = (sub / dt).round() as usize;
+                        let sampled: Vec<f64> = series.iter().step_by(stride).copied().collect();
+                        format!("N@{sub}ps = {:.4}", parity::backflow_integral(&sampled, sub))
+                    })
+                    .collect();
+                println!("k = {k:2} {p:10}: N(k) = {:.4}  D(0) = {:.4}  D(5000) = {:.4}  max D = {max:.4}  {}", parity::backflow_integral(series, dt), series[0], series[series.len() - 1], coarse.join("  "));
             }
         }
         Some("parity") => {
