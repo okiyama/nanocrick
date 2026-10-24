@@ -116,7 +116,8 @@ enum nc_profile {
     NC_PROFILE_NONE             = 0,
     NC_PROFILE_ACCOUNT          = 1,
     NC_PROFILE_ENTITY           = 2, /* draft — NC-ZOO                       */
-    NC_PROFILE_ACCOUNT_WINDOWED = 3  /* draft — rolling 12x u16 time buckets */
+    NC_PROFILE_ACCOUNT_WINDOWED = 3, /* draft — rolling 12x u16 time buckets */
+    NC_PROFILE_TUBULIN_DIMER    = 4  /* NC-GYM-QUGB dimer configuration      */
 };
 
 /* ------------------------------------------------------------------ */
@@ -245,11 +246,20 @@ typedef struct nc_account_windowed_state { /* NC_PROFILE_ACCOUNT_WINDOWED (draft
     uint16_t window_buckets[12];          /* 40..63 12 x u16 rolling buckets     */
 } nc_account_windowed_state_t;
 
+typedef struct nc_tubulin_dimer_state { /* NC_PROFILE_TUBULIN_DIMER (NC-GYM-QUGB) */
+    uint64_t disorder_seed;               /*  0 static-disorder seed              */
+    uint32_t frame_index;                 /*  8 MD frame 0..3099, 0xFFFFFFFF = 1JFF */
+    uint8_t  site_present[8];             /* 12 Trp1..Trp8: 1 present, 0 removed  */
+    uint8_t  dimer_flags;                 /* 20 bit0 added pocket Trp; bits1-7 0  */
+    uint8_t  _reserved[43];               /* 21 reserved, zero                    */
+} nc_tubulin_dimer_state_t;
+
 typedef union nc_state_slot {
     NC_ALIGN(64) uint8_t bytes[64];
     nc_account_state_t          account;
     nc_entity_state_t           entity;
     nc_account_windowed_state_t account_windowed;
+    nc_tubulin_dimer_state_t    tubulin_dimer;
 } nc_state_slot_t;
 
 /* ------------------------------------------------------------------ */
@@ -432,6 +442,10 @@ NC_ASSERT_SIZE(nc_clearing_payload_t, 64);
 NC_ASSERT_SIZE(nc_account_state_t, 64);
 NC_ASSERT_OFF(nc_account_state_t, risk_flags, 32);
 NC_ASSERT_OFF(nc_account_state_t, _reserved0, 35);
+NC_ASSERT_SIZE(nc_tubulin_dimer_state_t, 64);
+NC_ASSERT_OFF(nc_tubulin_dimer_state_t, frame_index, 8);
+NC_ASSERT_OFF(nc_tubulin_dimer_state_t, site_present, 12);
+NC_ASSERT_OFF(nc_tubulin_dimer_state_t, dimer_flags, 20);
 NC_ASSERT_SIZE(nc_entity_state_t, 64);
 NC_ASSERT_OFF(nc_entity_state_t, state_flags, 28);
 NC_ASSERT_OFF(nc_entity_state_t, last_ability_tick, 36);

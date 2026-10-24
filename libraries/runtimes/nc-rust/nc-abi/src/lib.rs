@@ -46,6 +46,7 @@ pub mod profile {
     pub const ACCOUNT: u16 = 1;
     pub const ENTITY: u16 = 2;
     pub const ACCOUNT_WINDOWED: u16 = 3;
+    pub const TUBULIN_DIMER: u16 = 4;
 }
 
 pub mod dlq {
@@ -179,6 +180,17 @@ pub struct AccountWindowedState {
     pub window_head: [u8; 2],
     pub _reserved0: [u8; 3],
     pub window_buckets: [u16; 12],
+}
+
+/// NCSTATE.cpy SS-TUBULIN-DIMER — 64 bytes (profile 4, NC-GYM-QUGB dimer configuration).
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
+pub struct TubulinDimerState {
+    pub disorder_seed: u64,
+    pub frame_index: u32,
+    pub site_present: [u8; 8],
+    pub dimer_flags: u8,
+    pub _reserved: [u8; 43],
 }
 
 /// NCSTATE.cpy NC-STATE-SLOT — 64 bytes; interpret with `bytemuck::cast`.
@@ -368,7 +380,7 @@ macro_rules! row {
     }};
 }
 
-static LAYOUT: [LayoutRow; 121] = [
+static LAYOUT: [LayoutRow; 125] = [
     row!("NC-WIRE-RECORD", "WR-SEQUENCE-ID", WireRecord, sequence_id => 0, 8),
     row!("NC-WIRE-RECORD", "WR-TIMESTAMP-NS", WireRecord, timestamp_ns => 8, 8),
     row!("NC-WIRE-RECORD", "WR-DOMAIN-ID", WireRecord, domain_id => 16, 4),
@@ -437,6 +449,10 @@ static LAYOUT: [LayoutRow; 121] = [
     row!("NC-STATE-SLOT", "SSAW-RISK-GEO", AccountWindowedState, risk_flags[2] => 34),
     row!("NC-STATE-SLOT", "SSAW-WINDOW-HEAD", AccountWindowedState, window_head => 35, 2),
     row!("NC-STATE-SLOT", "SSAW-WINDOW-BUCKETS", AccountWindowedState, window_buckets => 40, 24),
+    row!("NC-STATE-SLOT", "SST-DISORDER-SEED", TubulinDimerState, disorder_seed => 0, 8),
+    row!("NC-STATE-SLOT", "SST-FRAME-INDEX", TubulinDimerState, frame_index => 8, 4),
+    row!("NC-STATE-SLOT", "SST-SITE-PRESENT", TubulinDimerState, site_present => 12, 8),
+    row!("NC-STATE-SLOT", "SST-DIMER-FLAGS", TubulinDimerState, dimer_flags => 20, 1),
     row!("NC-SAVEPOINT-HEADER", "SH-MAGIC", SavepointHeader, magic => 0, 8),
     row!("NC-SAVEPOINT-HEADER", "SH-LAYOUT-VERSION", SavepointHeader, layout_version => 8, 2),
     row!("NC-SAVEPOINT-HEADER", "SH-HEADER-SIZE", SavepointHeader, header_size => 10, 2),
@@ -496,6 +512,7 @@ static LAYOUT: [LayoutRow; 121] = [
 const _: () = assert!(core::mem::size_of::<AccountState>() == 64);
 const _: () = assert!(core::mem::size_of::<EntityState>() == 64);
 const _: () = assert!(core::mem::size_of::<AccountWindowedState>() == 64);
+const _: () = assert!(core::mem::size_of::<TubulinDimerState>() == 64);
 const _: () = assert!(core::mem::size_of::<FraudAuthPayload>() == 64);
 const _: () = assert!(core::mem::size_of::<LobOrderPayload>() == 64);
 const _: () = assert!(core::mem::size_of::<EcsCommandPayload>() == 64);

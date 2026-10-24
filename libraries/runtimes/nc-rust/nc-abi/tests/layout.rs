@@ -127,3 +127,15 @@ fn dlq_op_host_constant_is_0xff_in_rust_header_and_copybook() {
     let copybook = repo_file("libraries/abi/copybooks/NCCONST.cpy");
     assert!(copybook.lines().any(|l| l.contains("NC-DLQ-OP-HOST") && l.contains("VALUE 255.")));
 }
+
+// @spec NC-LIB-ABI-016
+#[test]
+fn tubulin_dimer_profile_has_copybook_offsets() {
+    assert_eq!(size_of::<TubulinDimerState>(), 64);
+    assert_eq!(profile::TUBULIN_DIMER, 4);
+    assert_eq!(offset_of!(TubulinDimerState, disorder_seed), 0);
+    assert_eq!(offset_of!(TubulinDimerState, frame_index), 8);
+    assert_eq!(offset_of!(TubulinDimerState, site_present), 12);
+    assert_eq!(offset_of!(TubulinDimerState, dimer_flags), 20);
+    assert_eq!(offset_of!(TubulinDimerState, _reserved), 21);
+}

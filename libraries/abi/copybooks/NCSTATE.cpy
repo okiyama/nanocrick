@@ -80,3 +80,16 @@
       *>          40  owner fraud.velocity, 12 x u16 buckets (40..63)
                    15  SSAW-BUCKET OCCURS 12 TIMES
                                    USAGE BINARY-SHORT UNSIGNED.
+      *>   ---- profile 4 TUBULIN-DIMER (NC-GYM-QUGB) ----------------
+           05  SS-TUBULIN-DIMER REDEFINES SS-BYTES.
+               10  SST-DISORDER-SEED      USAGE BINARY-DOUBLE UNSIGNED.
+      *>           0  static-disorder seed
+               10  SST-FRAME-INDEX        USAGE BINARY-LONG UNSIGNED.
+      *>           8  MD frame 0..3099, 4294967295 = ordered 1JFF
+               10  SST-SITE-PRESENT       USAGE BINARY-CHAR UNSIGNED
+                                          OCCURS 8 TIMES.
+      *>          12  Trp1..Trp8: 1 present, 0 removed
+               10  SST-DIMER-FLAGS        USAGE BINARY-CHAR UNSIGNED.
+      *>          20  bit0 added pocket Trp; bits 1-7 zero
+               10  FILLER                 PIC X(43).
+      *>          21  reserved, zero
