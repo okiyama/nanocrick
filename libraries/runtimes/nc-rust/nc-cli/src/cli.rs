@@ -1,0 +1,253 @@
+//! `nc-rust run | savepoint verify|export|inspect` (runtime-design §7).
+use crate::fraud;
+use nc_core::nc_abi::{layout, profile};
+use nc_core::pipeline::{FileSink, FileSource, Operator, Pipeline, RunReport, StopReason};
+use nc_core::savepoint;
+use nc_core::NcError;
+use std::path::PathBuf;
+use std::time::Instant;
+
+fn usage(detail: impl Into<String>) -> NcError {
+    NcError::new("NC-E-USAGE", detail)
+}
+
+const USAGE: &str = "usage: nc-rust run --in PATH --out PATH --dlq PATH --savepoint BASE --profile P --layout L --slots N \
+--operators OPS --partition PART [--operator-impl native|c-ffi] [--batch B] [--ring R] [--stop-at-epoch E] [--verify-ownership]\n\
+       nc-rust savepoint verify FILE | export BASE --out FILE | inspect FILE";
+
+#[derive(Debug)]
+struct RunArgs {
+    input: PathBuf,
+    out: PathBuf,
+    dlq: PathBuf,
+    savepoint: PathBuf,
+    profile_id: u16,
+    layout_id: u8,
+    slots: u64,
+    operators: Vec<String>,
+    partition: Vec<usize>,
+    batch: usize,
+    ring: usize,
+    stop_at_epoch: Option<u64>,
+    verify_ownership: bool,
+}
+
+fn parse_profile(s: &str) -> Result<u16, NcError> {
+    match s {
+        "account" | "1" => Ok(profile::ACCOUNT),
+        "entity" | "2" => Ok(profile::ENTITY),
+        "account_windowed" | "3" => Ok(profile::ACCOUNT_WINDOWED),
+        _ => Err(usage(format!("unknown --profile {s}"))),
+    }
+}
+
+fn parse_layout(s: &str) -> Result<u8, NcError> {
+    match s {
+        "fraud_auth" | "1" => Ok(layout::FRAUD_AUTH),
+        "lob_order" | "2" => Ok(layout::LOB_ORDER),
+        "ecs_command" | "3" => Ok(layout::ECS_COMMAND),
+        "clearing_auth" | "4" => Ok(layout::CLEARING_AUTH),
+        "clearing_settle" | "5" => Ok(layout::CLEARING_SETTLE),
+        _ => Err(usage(format!("unknown --layout {s}"))),
+    }
+}
+
+fn parse_num<T: std::str::FromStr>(flag: &str, s: &str) -> Result<T, NcError> {
+    s.parse().map_err(|_| usage(format!("{flag} expects a non-negative integer, got {s:?}")))
+}
+
+fn parse_partition(s: &str) -> Result<Vec<usize>, NcError> {
+    s.split(',').map(|p| parse_num::<usize>("--partition", p.trim())).collect()
+}
+
+/// Parses `run` flags; every failure is a usage error (exit 64).
+fn parse_run(args: &[String]) -> Result<RunArgs, NcError> {
+    let mut input = None;
+    let mut out = None;
+    let mut dlq = None;
+    let mut sp = None;
+    let mut prof = None;
+    let mut lay = None;
+    let mut slots = None;
+    let mut ops = None;
+    let mut partition: Option<Vec<usize>> = None;
+    let mut imp = "native".to_string();
+    let mut batch = 4096usize;
+    let mut ring = 1024usize;
+    let mut stop = None;
+    let mut verify = false;
+    let mut it = args.iter();
+    while let Some(flag) = it.next() {
+        if flag == "--verify-ownership" {
+            verify = true;
+            continue;
+        }
+        let mut val = || it.next().cloned().ok_or_else(|| usage(format!("{flag} needs a value")));
+        match flag.as_str() {
+            "--in" => input = Some(PathBuf::from(val()?)),
+            "--out" => out = Some(PathBuf::from(val()?)),
+            "--dlq" => dlq = Some(PathBuf::from(val()?)),
+            "--savepoint" => sp = Some(PathBuf::from(val()?)),
+            "--profile" => prof = Some(parse_profile(&val()?)?),
+            "--layout" => lay = Some(parse_layout(&val()?)?),
+            "--slots" => slots = Some(parse_num::<u64>("--slots", &val()?)?),
+            "--operators" => ops = Some(val()?.split(',').map(|s| s.trim().to_string()).collect::<Vec<_>>()),
+            "--partition" => partition = Some(parse_partition(&val()?)?),
+            "--topology-stages" => {
+                partition = Some(match val()?.as_str() {
+                    "1" => vec![3],
+                    "2" => vec![2, 1],
+                    "3" => vec![1, 1, 1],
+                    other => return Err(usage(format!("--topology-stages expects 1, 2 or 3, got {other}"))),
+                })
+            }
+            "--operator-impl" => imp = val()?,
+            "--batch" => batch = parse_num("--batch", &val()?)?,
+            "--ring" => ring = parse_num("--ring", &val()?)?,
+            "--stop-at-epoch" => stop = Some(parse_num::<u64>("--stop-at-epoch", &val()?)?),
+            other => return Err(usage(format!("unknown flag {other}"))),
+        }
+    }
+    let req = |o: Option<PathBuf>, f: &str| o.ok_or_else(|| usage(format!("{f} is required")));
+    let a = RunArgs {
+        input: req(input, "--in")?,
+        out: req(out, "--out")?,
+        dlq: req(dlq, "--dlq")?,
+        savepoint: req(sp, "--savepoint")?,
+        profile_id: prof.ok_or_else(|| usage("--profile is required"))?,
+        layout_id: lay.ok_or_else(|| usage("--layout is required"))?,
+        slots: slots.ok_or_else(|| usage("--slots is required"))?,
+        operators: ops.ok_or_else(|| usage("--operators is required"))?,
+        partition: partition.ok_or_else(|| usage("--partition is required"))?,
+        batch,
+        ring,
+        stop_at_epoch: stop,
+        verify_ownership: verify,
+    };
+    match imp.as_str() {
+        "native" => {}
+        "c-ffi" => return Err(usage("--operator-impl c-ffi is not available in this build (Tier-1 C operators are not linked yet)")),
+        other => return Err(usage(format!("--operator-impl expects native or c-ffi, got {other}"))),
+    }
+    if a.slots == 0 || a.slots > 1u64 << 32 {
+        return Err(usage(format!("--slots {} is outside 1..=2^32", a.slots)));
+    }
+    if a.batch == 0 {
+        return Err(usage("--batch must be > 0"));
+    }
+    if !a.ring.is_power_of_two() {
+        return Err(usage(format!("--ring {} is not a power of two", a.ring)));
+    }
+    if a.stop_at_epoch == Some(0) {
+        return Err(usage("--stop-at-epoch must be > 0"));
+    }
+    if let Some(bad) = a.operators.iter().find(|n| fraud::by_name(n).is_none()) {
+        return Err(usage(format!("unknown operator {bad}")));
+    }
+    Ok(a)
+}
+
+/// `run`, in the error precedence of runtime-design §7: usage (64), input missing (66),
+/// sink parent missing (74), build-time configuration (78), restore, `--stop-at-epoch`.
+fn run(args: &[String]) -> Result<RunReport, NcError> {
+    let a = parse_run(args)?;
+    let source = FileSource::open(&a.input)?;
+    let sink = FileSink::open(&a.out)?;
+    let dlq = FileSink::open(&a.dlq)?;
+    let ops: Vec<Box<dyn Operator>> = a.operators.iter().map(|n| fraud::by_name(n).expect("checked at parse")).collect();
+    let mut b = Pipeline::builder()
+        .source(source)
+        .sink(sink)
+        .dlq(dlq)
+        .savepoint(&a.savepoint)
+        .operators(ops)
+        .partition(&a.partition)
+        .profile(a.profile_id)
+        .layout(a.layout_id)
+        .slot_count(a.slots)
+        .batch_size(a.batch)
+        .ring_capacity(a.ring)
+        .verify_ownership(a.verify_ownership);
+    if let Some(e) = a.stop_at_epoch {
+        b = b.stop_at_epoch(e);
+    }
+    b.build()?.run()
+}
+
+/// `savepoint verify|export|inspect`.
+fn savepoint_cmd(args: &[String]) -> Result<(), NcError> {
+    match args {
+        [cmd, file] if cmd == "verify" => {
+            let h = savepoint::verify(&PathBuf::from(file))?;
+            println!("{{\"valid\":true,\"epoch_id\":{}}}", h.epoch_id);
+            Ok(())
+        }
+        [cmd, file] if cmd == "inspect" => {
+            println!("{}", savepoint::inspect(&PathBuf::from(file))?);
+            Ok(())
+        }
+        [cmd, base, flag, out] if cmd == "export" && flag == "--out" => {
+            savepoint::export(&PathBuf::from(base), &PathBuf::from(out))?;
+            Ok(())
+        }
+        _ => Err(usage(USAGE)),
+    }
+}
+
+fn stop_name(s: StopReason) -> &'static str {
+    match s {
+        StopReason::EndOfInput => "end_of_input",
+        StopReason::EndOfStream => "end_of_stream",
+        StopReason::StopAtEpoch(_) => "stop_at_epoch",
+        StopReason::Error => "error",
+    }
+}
+
+fn json_line(code: &str, rep: Option<&RunReport>, stop: &str, elapsed_ns: u128, err: Option<&NcError>) -> String {
+    let z = RunReport {
+        records_in: 0,
+        records_out: 0,
+        records_dlq: 0,
+        records_dropped: 0,
+        records_control: 0,
+        epochs_committed: 0,
+        last_epoch: 0,
+        stop: StopReason::Error,
+    };
+    let r = rep.unwrap_or(&z);
+    let mut s = format!(
+        "{{\"code\":\"{code}\",\"records_in\":{},\"records_out\":{},\"records_dlq\":{},\"records_dropped\":{},\"records_control\":{},\"epochs_committed\":{},\"last_epoch\":{},\"stop\":\"{stop}\",\"elapsed_ns\":{elapsed_ns}",
+        r.records_in, r.records_out, r.records_dlq, r.records_dropped, r.records_control, r.epochs_committed, r.last_epoch
+    );
+    if let Some(e) = err {
+        if let (Some(k), Some(seq), Some(v)) = (e.op_index, e.sequence_id, e.violation) {
+            s.push_str(&format!(",\"op_index\":{k},\"sequence_id\":{seq},\"violation\":\"{v}\""));
+        }
+    }
+    s.push('}');
+    s
+}
+
+/// Dispatches a command, writes the one-line JSON stop report to stderr and returns the exit code.
+pub(crate) fn main_with_args(args: &[String]) -> i32 {
+    let t = Instant::now();
+    let result: Result<Option<RunReport>, NcError> = match args.first().map(String::as_str) {
+        Some("run") => run(&args[1..]).map(Some),
+        Some("savepoint") => savepoint_cmd(&args[1..]).map(|_| None),
+        _ => Err(usage(USAGE)),
+    };
+    let elapsed = t.elapsed().as_nanos();
+    match result {
+        Ok(rep) => {
+            // Non-run commands have no stream; they report `end_of_input` on success.
+            let stop = rep.as_ref().map_or("end_of_input", |r| stop_name(r.stop));
+            eprintln!("{}", json_line("NC-OK", rep.as_ref(), stop, elapsed, None));
+            0
+        }
+        Err(e) => {
+            eprintln!("nc-rust: {e}");
+            eprintln!("{}", json_line(e.code, e.report.as_deref(), "error", elapsed, Some(&e)));
+            e.exit_code
+        }
+    }
+}
