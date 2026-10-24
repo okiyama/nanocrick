@@ -101,6 +101,7 @@ dependencies = [
  "nc-abi",
  "nc-core",
  "nc-datagen",
+ "sha2",
 ]
 
 [[package]]
