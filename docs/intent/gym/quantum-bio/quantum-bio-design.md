@@ -39,19 +39,20 @@ An assembly of `s` spirals has `13·s` dimers and `N(s) = 104·s` sites. The che
 - **Site position.** The midpoint of atoms CD2 and CE2 of the residue ([G2] Methods), in the structure frame: 1JFF for the ordered reference, or each MD frame.
 - **Transition dipole.** The ¹Lₐ transition, |μ| = 6 D. The unit vector lies in the indole plane, rotated 46.2° from the axis running from the midpoint of CD2–CE2 to CD1, toward NE1 ([G2] Methods; Callis 1997). Concretely:
   - `u = (CD1 − mid(CD2, CE2)) / |…|`;
-  - `n` is the indole-plane normal, with its sign chosen so that the rotation of `u` by +46.2° about `n` (right-handed) brings it toward NE1, meaning the rotated vector has a positive projection on `NE1 − mid(CD2, CE2)` orthogonal to `u`.
+  - `n = (CE2 − CD2) × (CD1 − CD2)`, normalized, with its sign flipped if needed so that the rotated vector below has a positive projection on `NE1 − mid(CD2, CE2)` orthogonal to `u`;
+  - `u` is made orthogonal to `n` (Gram–Schmidt) and renormalized, and the dipole direction is `u` rotated by +46.2° (right-handed) about `n`.
 - **Transition energy.** λ₀ = 280 nm, so ν̃₀ = 1/λ₀ ≈ 3.571 × 10⁴ cm⁻¹ ([G1] Eq. 2).
 
 ## 4. Assembly construction ([G1] App. A.1, [G2] Methods)
 
-**Aligned frame.** Starting from the source structure (1JFF or an MD frame), the dimer is translated so that its centroid sits at the origin. It is then rotated by the unique shortest-arc rotation that takes the unit vector from the α-chain centroid to the β-chain centroid onto `+x`, which keeps the source structure's roll about that axis. All centroids are unweighted centroids of heavy atoms.
+**Aligned frame.** Starting from the source structure (1JFF or an MD frame), the dimer is translated so that its centroid sits at the origin. It is then rotated by the unique shortest-arc rotation that takes the unit vector from the α-chain centroid to the β-chain centroid onto `+x`, which keeps the source structure's roll about that axis. Chain centroids are unweighted centroids of the chain's protein heavy atoms: `ATOM` records of chain A (α) or B (β), excluding hydrogens, with altloc blank or `A`. HETATM groups (nucleotides, ions, taxol) and water are excluded. The dimer centroid is the midpoint of the α and β chain centroids. Coordinates are read in Å (PDB and cpptraj convention) and converted to nm (1 nm = 10 Å); all placement constants are in nm.
 
 **Placement.** Each dimer is then transformed in this order:
 
-1. Rotate −55.38° about the long axis (`x`), pivoting on the dimer centroid.
+1. Rotate −55.38° (right-handed) about the long axis (`+x`), pivoting on the dimer centroid.
 2. Rotate 11.7° (right-handed) about the unit bond vector CD2 → CE2 of β-tubulin Trp346 (Trp7), pivoting on that CD2 atom. The axis is taken from the structure after step 1.
 3. Translate by `(0, +11.2, +0.3)` nm in the global frame, placing the dimer at the microtubule radius.
-4. For the `m`-th dimer of a spiral (`1 <= m <= 13`), rotate by `27.69°·(m−1)` about the global `x` axis through the origin and shift by `0.9 nm·(m−1)` along `+x`. The sign of the rotation is the one that makes the turn a left-handed helix ([G1], [G2]). The 13 dimers close one turn of about 22.4 nm diameter.
+4. For the `m`-th dimer of a spiral (`1 <= m <= 13`), rotate by `−27.69°·(m−1)` (right-handed) about the global `+x` axis through the origin and shift by `0.9 nm·(m−1)` along `+x`. A negative rotation combined with a positive advance along `+x` makes the turn a left-handed helix ([G1], [G2]). The 13 dimers close one turn of about 22.4 nm diameter.
 5. For spiral `j` (`0 <= j < s`), shift by `8.0 nm·j` along `+x`.
 
 ## 5. Models
@@ -69,7 +70,7 @@ For `n ≠ m`, let `r_nm = |r_n − r_m|`, `r̂_nm = (r_n − r_m)/r_nm`, `μ̂_
 - `Δ_nm = (3γ/4) [ (−cos α/α + sin α/α² + cos α/α³)(μ̂_n·μ̂_m) − (−cos α/α + 3 sin α/α² + 3 cos α/α³)(μ̂_n·r̂_nm)(μ̂_m·r̂_nm) ]`
 - `G_nm = (3γ/2) [ (sin α/α + cos α/α² − sin α/α³)(μ̂_n·μ̂_m) − (sin α/α + 3 cos α/α² − 3 sin α/α³)(μ̂_n·r̂_nm)(μ̂_m·r̂_nm) ]`
 
-Diagonalizing `H_eff` gives eigenvalues `E_j − (i/2) Γ_j` and right eigenvectors `|ψ_j⟩`, each normalized to `⟨ψ_j|ψ_j⟩ = 1`. The superradiant eigenstate is the `|ψ_j⟩` with the largest `Γ_j` and the most subradiant one has the smallest; the enhancement factor is `η_SR = max_j Γ_j / γ`.
+Diagonalizing `H_eff` gives eigenvalues `λ_j = E_j − (i/2) Γ_j`, so `Γ_j = −2 Im λ_j`, and right eigenvectors `|ψ_j⟩`, each normalized to `⟨ψ_j|ψ_j⟩ = 1`. The superradiant eigenstate is the `|ψ_j⟩` with the largest `Γ_j` and the most subradiant one has the smallest; the enhancement factor `η_SR = max_j Γ_j / γ` is reported with results but is not a parity target.
 
 **Thermal quantum yield** ([G2] Supplement): `⟨Γ⟩_th = (1/Z) Σ_j Γ_j e^{−β E_j}` with `Z = Σ_j e^{−β E_j}`, `β = 1/(k_B T)` and `k_B = 0.6950348 cm⁻¹ K⁻¹`, summed over all `N` eigenstates at `T = 300 K` (`k_B T = 208.5 cm⁻¹`; the MD frames themselves were equilibrated at 310 K). Energies are taken relative to `ω₀`, which leaves the ratio unchanged. Then `QY = ⟨Γ⟩_th / (⟨Γ⟩_th + Γ_nr)` with `Γ_nr = γ (1 − QY_Trp)/QY_Trp`, where `QY_Trp = 0.124` is the measured quantum yield of free tryptophan in BRB80 (Patwa et al. 2024). `Γ_nr` is the same for every site, assembly and perturbation.
 
@@ -78,7 +79,7 @@ Diagonalizing `H_eff` gives eigenvalues `E_j − (i/2) Γ_j` and right eigenvect
 `dρ/dt = −i[H, ρ] + Σ_j ( L_j ρ L_j† − ½{L_j† L_j, ρ} )`
 
 - `H = H₀ + Δ`.
-- `G = V Λ V†` with `Λ = diag(γ_1 … γ_N)`, and `L_j = √γ_j Σ_n v_n^(j) |0⟩⟨n|`.
+- `G = V Λ V†` with `Λ = diag(γ_1 … γ_N)`, and `L_j = √γ_j Σ_n v_n^(j) |0⟩⟨n|`. Eigenvalues below 0, which come only from rounding, are clamped to 0.
 - The equation preserves `Tr ρ`; emission moves population into `|0⟩`.
 - No dephasing or non-radiative channel is included.
 
@@ -93,7 +94,10 @@ Diagonalizing `H_eff` gives eigenvalues `E_j − (i/2) Γ_j` and right eigenvect
 - **Trace-distance backflow** ([G1] §III.6) on one spiral of 13 dimers `T_1 … T_13`:
   - For each `k = 2…13`, the subsystem `X_k = T_1 ∪ T_k` is studied by tracing out the other 11 dimers.
   - With `|10⟩ = (1/√8) Σ_{s∈T_1} |s⟩` and `|01⟩ = (1/√8) Σ_{r∈T_k} |r⟩`, two initial pairs are propagated: the population-contrast pair `|10⟩` vs `|01⟩`, and the phase-contrast pair `(|10⟩ ± |01⟩)/√2`.
+  - The reduced state of `X_k` is 17-dimensional: the 16×16 block of `ρ` on the sites of `X_k`, plus one vacuum element `1 − Tr ρ_{X_k X_k}`, which collects the ground state and any population outside `X_k`. The coherences between the vacuum element and `X_k` are zero, because the initial pairs and the dissipator create no coherence with the ground state.
   - `D_k(t) = ½ ‖ρ⁽¹⁾_{X_k}(t) − ρ⁽²⁾_{X_k}(t)‖₁` and `𝒩(k) = ∫_{dD_k/dt > 0} (dD_k/dt) dt`, both reported for both pairs.
+  - `D_k` is sampled at `t_i = i` ps for `i = 0…5000`, while the master equation is integrated with an adaptive solver at relative tolerance `10⁻⁸`; sampling does not set the integration step.
+  - `dD_k/dt` at interior points is `(D_{i+1} − D_{i−1})/2`, and one-sided differences are used at `t_0` and `t_5000`. `𝒩(k) = Σ_i max(0, dD_k/dt(t_i))·(1 ps)`.
 
 **Initial preparations** ([G1] §III), for the 8-site dimer, with their published plotting windows:
 
@@ -112,12 +116,12 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
 - **Realizations.** Every ensemble target is the mean over `R = 20` realizations, `r = 0 … 19`, as in [G2] Figs. 1, 3 and 5.
 - **Static disorder.** It applies only to the [G2] Fig. 3 target. The Fig. 1, Fig. 2 and Fig. 5 targets run at `W = 0` (MD structural variability only), and the [G1] Lindblad targets run on the ordered 1JFF geometry at `W = 0`.
 - **`splitmix64_once(x)`** is one SplitMix64 step starting from state `x`, as defined in `conformance-design.md` §4.1: add `0x9E3779B97F4A7C15`, then apply the two mixes.
-- **Master seed.** Each parity target has one fixed 64-bit master seed `M`, recorded in `gym/quantum-bio/reference/seeds.toml`. Dimers are indexed in spiral-major order `d = 13·j + (m − 1)` for spiral `j` and dimer-in-spiral `m`. For realization `r` and dimer `d`:
+- **Master seed.** Each parity target has one fixed 64-bit master seed `M`, recorded in `gym/quantum-bio/reference/seeds.toml` under the target's spec ID (for example `NC-GYM-QUGB-009 = 0x…`); each `W` of NC-GYM-QUGB-010 has its own entry. Base and perturbed runs of a perturbation target use that target's `M`, which is what makes them paired. Dimers are indexed in spiral-major order `d = 13·j + (m − 1)` for spiral `j` and dimer-in-spiral `m`. For realization `r` and dimer `d`:
   - `frame_index = splitmix64_once(M + 0x9E3779B97F4A7C15·(2·(r·1300 + d) + 1)) mod 3100`;
   - `disorder_seed = splitmix64_once(M + 0x9E3779B97F4A7C15·(2·(r·1300 + d) + 2))`.
 - **Trp3 removal** ([G2] Methods): site 3 (α388) is deleted from every dimer before assembly, so each dimer has 7 sites.
 - **Added tryptophan** ([G2] Methods, following Yousefzadeh et al. 2020): one tryptophan-like dipole near a candidate pocket in α-tubulin, so a modified dimer has 9 sites.
-  - A seeded fraction of dimers is modified: 25 %, 50 %, 75 % or all.
+  - A fraction `f` of dimers is modified (25 %, 50 %, 75 % or all), exactly `K = ⌊f·13·s + 1/2⌋` dimers per assembly. For realization `r`, each dimer `d < 13·s` gets the key `splitmix64_once(M + 0x9E3779B97F4A7C15·(2·(r·1300 + d) + 3))`; the `K` dimers with the smallest keys (ties broken by smaller `d`) are modified, and their `dimer_flags` bit 0 is set.
   - [G2] took the modified dimers' geometry from a second MD run with L-tryptophan present. That trajectory and the pocket location (Yousefzadeh et al. 2020) are not openly available, so the harness uses a **deterministic geometric proxy**.
   - The added site is placed at `+1.5, −2.0, +1.0 nm` from the α-tubulin chain centroid. Its 6 D dipole is parallel to `+x`.
   - Both the offset and the dipole are expressed in the dimer's aligned frame (long axis on `+x`, before the §4 placement steps), and they move with the dimer.
@@ -173,7 +177,7 @@ The harness rejects an invalid slot before building any geometry.
 
 The site offset is `ε_n = W · (u_n − 1/2)` in cm⁻¹, with `u_n = (splitmix64_once(disorder_seed + 0x9E3779B97F4A7C15·(n + 1)) >> 11) · 2⁻⁵³` for 0-based site index `n`. The integer draw is exact; the floating-point offset is computed inside the solver.
 
-**Role in the engine.** The harness writes each assembly's dimer slots as a nanocrick savepoint (`NC-LIB-STATE` file format, profile 4, `slot_count = 13·s`, `epoch_id = r + 1`, every stream cursor and `barrier_timestamp_ns` = 0; ordered runs at `W = 0` use `disorder_seed = 0`). This makes every realization reproducible from its savepoint alone. No operator chain runs over profile-4 slots.
+**Role in the engine.** The harness writes each assembly's dimer slots as a nanocrick savepoint (`NC-LIB-STATE` file format, profile 4, `slot_count = 13·s`, `epoch_id = r + 1`, every stream cursor and `barrier_timestamp_ns` = 0; ordered runs at `W = 0` use `disorder_seed = 0`). Ensemble targets write one savepoint per realization. Ordered and single-structure targets (NC-GYM-QUGB-006, -007, -019) write one savepoint with `epoch_id = 1` and `slot_count` equal to their dimer count (1, 13 and 1,300). The compared artifact is the `savepoint export` of each base path. This makes every run reproducible from its savepoint alone. No operator chain runs over profile-4 slots, and the harness never runs engine restore on these files.
 
 One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). The density matrix, `H_eff`, eigenvectors and observables never enter engine state or a savepoint.
 
