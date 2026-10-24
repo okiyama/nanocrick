@@ -25,7 +25,7 @@ The guiding rule is **parity before scale**: no result at a new scale counts unt
 | Filament subsystem | 100 tubulins along one protofilament | 800 | [G1] §III.7.1 |
 | Maximum assembly | 100 spirals = 1,300 dimers | 10,400 | [G1] App. A.2; [G2] Results |
 
-An assembly of `s` spirals has `13·s` dimers and `N(s) = 104·s` sites. The checkpoint set is `S = {1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}`, which gives `N ∈ {104, 520, 1040, …, 10400}`; the single dimer (`N = 8`) is checked separately.
+An assembly of `s` spirals has `13·s` dimers and `N(s) = 104·s` sites. The checkpoint set is the spiral counts plotted in [G2] Figs. 1, 3 and 5, `S = {1, 2, 5, 10, 20, 40, 60, 80, 100}`, which gives `N ∈ {104, 208, 520, 1040, 2080, 4160, 6240, 8320, 10400}`; the single dimer (`N = 8`) is checked separately.
 
 ## 3. Site model
 
@@ -44,13 +44,15 @@ An assembly of `s` spirals has `13·s` dimers and `N(s) = 104·s` sites. The che
 
 ## 4. Assembly construction ([G1] App. A.1, [G2] Methods)
 
-Dimers start with the α and β chains along the protofilament direction, the `x` axis: the dimer's long axis, the vector from the α-chain centroid to the β-chain centroid (all atoms), is aligned with `+x`, and the dimer centroid is placed at the origin. Each dimer is then transformed, in order; every rotation pivots on the dimer's current centroid, and every axis is evaluated on the structure as it stands after the previous step:
+**Aligned frame.** Starting from the source structure (1JFF or an MD frame), the dimer is translated so that its centroid sits at the origin. It is then rotated by the unique shortest-arc rotation that takes the unit vector from the α-chain centroid to the β-chain centroid onto `+x`, which keeps the source structure's roll about that axis. All centroids are unweighted centroids of heavy atoms.
 
-1. rotate −55.38° about its own long axis;
-2. rotate 11.7° about the axis through atom CD2 of β-tubulin Trp346 directed along the unit bond vector CD2 → CE2 of the same residue (right-handed);
-3. translate 11.2 nm in `y` and 0.3 nm in `z`.
+**Placement.** Each dimer is then transformed in this order:
 
-The `n`-th dimer of a turn (`1 <= n <= 13`) additionally gets a rotation of `27.69°·(n−1)` about the `x` axis and a shift of `0.9 nm·(n−1)` along `x`, which closes one 13-dimer turn of about 22.4 nm diameter. The sign of the 27.69° rotation (right-handed about `+x`, or its inverse) is whichever makes the turn left-handed together with the `+0.9 nm` shift along `+x`, as [G1] and [G2] state. Spiral `j` (`0 <= j < s`) is shifted by `8.0 nm·j` along `x`.
+1. Rotate −55.38° about the long axis (`x`), pivoting on the dimer centroid.
+2. Rotate 11.7° (right-handed) about the unit bond vector CD2 → CE2 of β-tubulin Trp346 (Trp7), pivoting on that CD2 atom. The axis is taken from the structure after step 1.
+3. Translate by `(0, +11.2, +0.3)` nm in the global frame, placing the dimer at the microtubule radius.
+4. For the `m`-th dimer of a spiral (`1 <= m <= 13`), rotate by `27.69°·(m−1)` about the global `x` axis through the origin and shift by `0.9 nm·(m−1)` along `+x`. The sign of the rotation is the one that makes the turn a left-handed helix ([G1], [G2]). The 13 dimers close one turn of about 22.4 nm diameter.
+5. For spiral `j` (`0 <= j < s`), shift by `8.0 nm·j` along `+x`.
 
 ## 5. Models
 
@@ -107,9 +109,10 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
 
 ## 5a. Ensembles and perturbations
 
-- **Realizations.** Every ensemble target is the mean over `R = 20` independent realizations, as in [G2] Figs. 1, 3 and 4.
+- **Realizations.** Every ensemble target is the mean over `R = 20` realizations, `r = 0 … 19`, as in [G2] Figs. 1, 3 and 5.
+- **Static disorder.** It applies only to the [G2] Fig. 3 target. The Fig. 1, Fig. 2 and Fig. 5 targets run at `W = 0` (MD structural variability only), and the [G1] Lindblad targets run on the ordered 1JFF geometry at `W = 0`.
 - **`splitmix64_once(x)`** is one SplitMix64 step starting from state `x`, as defined in `conformance-design.md` §4.1: add `0x9E3779B97F4A7C15`, then apply the two mixes.
-- **Master seed.** Realization `r` of a target derives every dimer's MD frame index and disorder seed from a single recorded master seed `M` through a SplitMix64 stream. For dimer `d` (0-based):
+- **Master seed.** Each parity target has one fixed 64-bit master seed `M`, recorded in `gym/quantum-bio/reference/seeds.toml`. Dimers are indexed in spiral-major order `d = 13·j + (m − 1)` for spiral `j` and dimer-in-spiral `m`. For realization `r` and dimer `d`:
   - `frame_index = splitmix64_once(M + 0x9E3779B97F4A7C15·(2·(r·1300 + d) + 1)) mod 3100`;
   - `disorder_seed = splitmix64_once(M + 0x9E3779B97F4A7C15·(2·(r·1300 + d) + 2))`.
 - **Trp3 removal** ([G2] Methods): site 3 (α388) is deleted from every dimer before assembly, so each dimer has 7 sites.
@@ -120,23 +123,24 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
   - Both the offset and the dipole are expressed in the dimer's aligned frame (long axis on `+x`, before the §4 placement steps), and they move with the dimer.
   - The proxy uses the same baseline MD frame as the rest of the dimer.
   - The proxy is a modelling assumption, not the published pocket. Agreement with [G2]'s ΔQY values tests that assumption, not the published geometry.
-- **ΔQY** is the paired relative change `(QY′ − QY)/QY`, from runs that share every frame index and disorder seed.
+- **Site index for disorder.** Site `n` is the Trp label minus one (`Trp1 = 0 … Trp8 = 7`), and stays the same when Trp3 (`n = 2`) is removed. The added proxy tryptophan is `n = 8`.
+- **ΔQY.** For each spiral count `s` and realization `r`, `ΔQY_{s,r} = 100·(QY^pert_{s,r} / QY^base_{s,r} − 1)` %, where the perturbed and base runs share every frame index and disorder seed. The target value is the mean over `r`, then the mean over the plotted `s`.
 
 ## 6. Parity targets and tolerances
 
 | Target | Published value | Source | Tolerance |
 |---|---|---|---|
 | Ordered 1JFF reference QY, `s = 100`, `W = 0` | 0.1425 | [G2] Fig. 2; Patwa et al. 2024 | ±0.002 absolute |
-| Random 10-spiral MD ensemble QY | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
-| MD-ensemble mean QY vs `s ∈ S` (rises toward ≈ 0.142) | digitized curve | [G2] Fig. 1 | ±0.002 absolute at every `s` |
-| QY vs `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
-| `C_l1(t)`, `E_N(t)`, five preparations, 8-site dimer | digitized curves | [G1] Figs. 2–4 (0–5 ns and 0–80 ns windows) | per digitized point: within ±5 % relative **or** ±0.005 absolute |
-| Trace-distance backflow, one-spiral network (104 sites) | revivals for partner tubulins `k = 2…13`; `𝒩(k)` | [G1] §III.6, App. D.2 | every `D_k(t)` has a revival; `𝒩(k)` within ±10 % relative |
-| Trp3 (α388) removal, mean over the plotted `s` | ΔQY = +3.5 % | [G2] Results, Fig. 4 | ±0.5 percentage points |
-| Added Trp, 25 % of dimers modified, mean over the plotted `s` | ΔQY = −1.6 % | [G2] Results, Table | ±1.0 percentage point |
-| Added Trp, every dimer modified, mean over the plotted `s` | ΔQY = −8.9 % | [G2] Results, Table | ±1.0 percentage point |
+| Random 10-spiral MD ensemble QY, `W = 0` | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
+| MD-ensemble mean QY vs `s ∈ S` (rises toward ≈ 0.142), `W = 0` | digitized curve | [G2] Fig. 1 | ±0.002 absolute at every `s` |
+| QY vs `s ∈ S` for each `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
+| Pairwise `C_l1(t)`, `E_N(t)`, 12 preparation runs, ordered 1JFF dimer, `W = 0` | digitized curves | [G1] preparation figures (0–5, 0–80 and 0–15 ns windows) | per digitized point: within ±5 % relative **or** ±0.005 absolute |
+| Trace-distance backflow, ordered 1JFF one-spiral network (104 sites), `W = 0` | `D_k(t)` for `X_2`, `X_9`, `X_13`; `𝒩(k)` for `k = 2…13`, both initial pairs | [G1] §III.6, backflow figure (top panels and summary) | `D_k(t)` per digitized point as for `C_l1`; `𝒩(k)` within ±10 % relative |
+| Trp3 (α388) removal, mean over the plotted `s`, `W = 0` | ΔQY = +3.5 % | [G2] Results, Fig. 5 | ±0.5 percentage points |
+| Added Trp, 25 % of dimers modified, mean over the plotted `s`, `W = 0` | ΔQY = −1.6 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
+| Added Trp, every dimer modified, mean over the plotted `s`, `W = 0` | ΔQY = −8.9 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
 
-Digitized curves and published integrals live in `gym/quantum-bio/reference/`, one CSV per figure panel. Each file carries a header that names the source figure, the digitization tool and the axis calibration.
+Backflow `𝒩(k)` is integrated over 0–5000 ps on a uniform 1 ps grid with centred differences. Digitized curves and published integrals live in `gym/quantum-bio/reference/`, one CSV per figure panel. Each file carries a header that names the source figure, the digitization tool and the axis calibration.
 
 The experimental microtubule results in [G2] measure a different quantity from the simulated ΔQY: −7.27 % and −11.20 % at 280 nm, and −8.21 % and −16.45 % at 295 nm, for added L-Trp at 0.25 and 1.0. They are reported alongside the simulation results but are not parity targets.
 
@@ -169,7 +173,7 @@ The harness rejects an invalid slot before building any geometry.
 
 The site offset is `ε_n = W · (u_n − 1/2)` in cm⁻¹, with `u_n = (splitmix64_once(disorder_seed + 0x9E3779B97F4A7C15·(n + 1)) >> 11) · 2⁻⁵³` for 0-based site index `n`. The integer draw is exact; the floating-point offset is computed inside the solver.
 
-**Role in the engine.** The harness writes each assembly's dimer slots as a nanocrick savepoint (`NC-LIB-STATE` file format, profile 4, `slot_count = 13·s`, epoch = realization index + 1). This makes every realization reproducible from its savepoint alone. No operator chain runs over profile-4 slots.
+**Role in the engine.** The harness writes each assembly's dimer slots as a nanocrick savepoint (`NC-LIB-STATE` file format, profile 4, `slot_count = 13·s`, `epoch_id = r + 1`, every stream cursor and `barrier_timestamp_ns` = 0; ordered runs at `W = 0` use `disorder_seed = 0`). This makes every realization reproducible from its savepoint alone. No operator chain runs over profile-4 slots.
 
 One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). The density matrix, `H_eff`, eigenvectors and observables never enter engine state or a savepoint.
 
@@ -183,7 +187,7 @@ One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). 
   - SHAKE with a 2 fs step, minimization and equilibration;
   - a 6.2 ns NPT production run at 310 K with Berendsen coupling;
   - coordinates every 1,000 steps (2 ps), giving 3,100 frames, aligned and extracted with cpptraj.
-- **MD frame fixtures.** The parity suite reads MD frames only from pre-extracted fixtures in `gym/quantum-bio/reference/md-frames/`: per-frame Trp atom coordinates (CG, CD1, NE1, CE2, CD2, CE3, CZ2, CZ3, CH2 of the 8 sites), each set with a provenance file naming the generating protocol and its digest. The AMBER protocol above is the authoritative way to produce these fixtures; the suite never runs MD itself, so it is deterministic and runs on machines without AMBER or a GPU.
+- **MD frame fixtures.** The parity suite reads MD frames only from pre-extracted fixtures in `gym/quantum-bio/reference/md-frames/`: per-frame coordinates of atoms CD1, CD2, CE2 and NE1 of the 8 tryptophans, plus the unweighted heavy-atom centroids of the α and β chains, each set with a provenance file naming the generating protocol and its digest. The ordered geometry comes from `gym/quantum-bio/reference/1JFF.pdb`, committed in the repository. The AMBER protocol above is the authoritative way to produce these fixtures; the suite never runs MD itself, so it is deterministic and runs on machines without AMBER or a GPU.
 
 ## 10. Decisions & Alternatives
 
