@@ -27,6 +27,7 @@ impl Mat {
     }
 }
 
+mod csym;
 mod linalg;
 mod v3;
 

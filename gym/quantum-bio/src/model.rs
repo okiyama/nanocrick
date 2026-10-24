@@ -1,32 +1,210 @@
 use crate::geometry::Site;
-use crate::Mat;
+use crate::linalg;
+use crate::v3;
+use crate::{Mat, C64};
+use nalgebra::DMatrix;
+use num_complex::Complex64;
 
-/// Single-site radiative rate γ in cm⁻¹ (design §5).
+/// Speed of light, m/s.
+const C_M_S: f64 = 2.997_924_58e8;
+/// Reduced Planck constant, J·s.
+const HBAR: f64 = 1.054_571_817e-34;
+/// Vacuum permittivity, F/m.
+const EPS0: f64 = 8.854_187_8128e-12;
+/// 1 debye in C·m (design §5).
+const DEBYE: f64 = 3.335_64e-30;
+/// Transition dipole |μ| in debye (design §3).
+pub const MU_DEBYE: f64 = 6.0;
+/// Transition wavelength λ₀ in nm (design §3).
+pub const LAMBDA0_NM: f64 = 280.0;
+/// Boltzmann constant in cm⁻¹ K⁻¹ (design §5).
+pub const KB_CM_PER_K: f64 = 0.695_034_8;
+/// Free-tryptophan quantum yield in BRB80 (design §5).
+pub const QY_TRP: f64 = 0.124;
+/// Boltzmann temperature of the thermal QY (design §5, §7).
+pub const T_KELVIN: f64 = 300.0;
+/// `2πc` in cm ps⁻¹: a rate of `x` cm⁻¹ is `x · CM_TO_PER_PS` ps⁻¹.
+pub const CM_TO_PER_PS: f64 = 2.0 * std::f64::consts::PI * C_M_S * 100.0 * 1e-12;
+/// Golden-ratio increment of the SplitMix64 draws (design §5a, §8).
+pub const GOLDEN: u64 = 0x9E37_79B9_7F4A_7C15;
+
+/// `k₀ = 2π/λ₀` in nm⁻¹.
+fn k0_per_nm() -> f64 {
+    2.0 * std::f64::consts::PI / LAMBDA0_NM
+}
+
+/// Single-site radiative rate γ in cm⁻¹ (design §5):
+/// `γ = ω₀³ |μ|² / (3π ε₀ ħ c³)`, converted from s⁻¹ by `2πc`.
+// @spec NC-GYM-QUGB-004
 pub fn gamma_cm() -> f64 {
-    todo!("NC-GYM-QUGB-004")
+    let omega0 = 2.0 * std::f64::consts::PI * C_M_S / (LAMBDA0_NM * 1e-9);
+    let mu = MU_DEBYE * DEBYE;
+    let gamma_s = omega0.powi(3) * mu * mu / (3.0 * std::f64::consts::PI * EPS0 * HBAR * C_M_S.powi(3));
+    gamma_s / (2.0 * std::f64::consts::PI * C_M_S * 100.0)
 }
 /// Non-radiative rate `γ(1 − 0.124)/0.124` in cm⁻¹.
 pub fn gamma_nr_cm() -> f64 {
-    todo!("NC-GYM-QUGB-004")
+    gamma_cm() * (1.0 - QY_TRP) / QY_TRP
 }
+
+/// The two dipole kernels at `α = k₀ r` and the pair geometry, as `(Δ_nm, G_nm)` in units
+/// of γ (design §5). `G`'s bracket is evaluated by its Taylor series below `α = 0.02`,
+/// where the closed form loses digits to cancellation (its limit `2/3·μ̂_n·μ̂_m` makes
+/// `G_nm → γ` for coincident parallel dipoles).
+fn kernels(a: f64, mm: f64, mr: f64) -> (f64, f64) {
+    let (s, c) = (a.sin(), a.cos());
+    let d = 0.75 * ((-c / a + s / a.powi(2) + c / a.powi(3)) * mm - (-c / a + 3.0 * s / a.powi(2) + 3.0 * c / a.powi(3)) * mr);
+    let g = if a < 0.02 {
+        let a2 = a * a;
+        let f1 = 2.0 / 3.0 - a2 * (2.0 / 15.0) + a2 * a2 / 140.0 - a2 * a2 * a2 / 5670.0;
+        let f2 = -a2 / 15.0 + a2 * a2 / 210.0 - a2 * a2 * a2 / 7560.0;
+        1.5 * (f1 * mm - f2 * mr)
+    } else {
+        1.5 * ((s / a + c / a.powi(2) - s / a.powi(3)) * mm - (s / a + 3.0 * c / a.powi(2) - 3.0 * s / a.powi(3)) * mr)
+    };
+    (d, g)
+}
+
+/// Real symmetric `Δ` and `G` (cm⁻¹), row-major `N × N`.
+pub(crate) fn coupling_real(sites: &[Site]) -> (Vec<f64>, Vec<f64>) {
+    let n = sites.len();
+    let gamma = gamma_cm();
+    let k0 = k0_per_nm();
+    let mut delta = vec![0.0; n * n];
+    let mut g = vec![0.0; n * n];
+    for i in 0..n {
+        g[i * n + i] = gamma;
+        for j in i + 1..n {
+            let r = v3::sub(sites[i].pos_nm, sites[j].pos_nm);
+            let rh = v3::unit(r);
+            let mm = v3::dot(sites[i].dipole, sites[j].dipole);
+            let mr = v3::dot(sites[i].dipole, rh) * v3::dot(sites[j].dipole, rh);
+            let (d, gg) = kernels(k0 * v3::norm(r), mm, mr);
+            delta[i * n + j] = gamma * d;
+            delta[j * n + i] = gamma * d;
+            g[i * n + j] = gamma * gg;
+            g[j * n + i] = gamma * gg;
+        }
+    }
+    (delta, g)
+}
+
+fn real_mat(n: usize, v: &[f64]) -> Mat {
+    Mat { n, data: v.iter().map(|&re| C64 { re, im: 0.0 }).collect() }
+}
+
 /// `(Δ, G)` for the sites, in cm⁻¹.
-pub fn coupling(_sites: &[Site]) -> (Mat, Mat) {
-    todo!("NC-GYM-QUGB-003")
+// @spec NC-GYM-QUGB-003
+pub fn coupling(sites: &[Site]) -> (Mat, Mat) {
+    let (d, g) = coupling_real(sites);
+    (real_mat(sites.len(), &d), real_mat(sites.len(), &g))
 }
-/// Static-disorder offsets `ε_n` (cm⁻¹) for one dimer's sites.
-pub fn disorder_offsets(_disorder_seed: u64, _w_cm: f64, _labels: &[u8]) -> Vec<f64> {
-    todo!("NC-GYM-QUGB-003")
+
+/// Static-disorder offsets `ε_n` (cm⁻¹) for one dimer's sites: `ε_n = W·(u_n − 1/2)` with
+/// `u_n = (splitmix64_once(seed + GOLDEN·(n + 1)) >> 11)·2⁻⁵³` and `n = label − 1`.
+// @spec NC-GYM-QUGB-003
+pub fn disorder_offsets(disorder_seed: u64, w_cm: f64, labels: &[u8]) -> Vec<f64> {
+    labels
+        .iter()
+        .map(|&l| {
+            let n = (l - 1) as u64;
+            let x = nc_datagen::splitmix64_once(disorder_seed.wrapping_add(GOLDEN.wrapping_mul(n + 1)));
+            let u = (x >> 11) as f64 * (1.0 / (1u64 << 53) as f64);
+            w_cm * (u - 0.5)
+        })
+        .collect()
 }
+
 /// Eigen-spectrum of `H_eff`: energies `E_j` (relative to ω₀) and rates `Γ_j`, both cm⁻¹.
 #[derive(Clone, Debug)]
 pub struct Spectrum {
     pub energies_cm: Vec<f64>,
     pub gammas_cm: Vec<f64>,
 }
-pub fn spectrum(_sites: &[Site], _offsets_cm: &[f64]) -> Spectrum {
-    todo!("NC-GYM-QUGB-003")
+
+/// `H_eff − ω₀ = diag(ε) + Δ − (i/2) G` (cm⁻¹), with `G` as given.
+pub(crate) fn h_eff(offsets_cm: &[f64], delta: &[f64], g: &[f64]) -> DMatrix<Complex64> {
+    let n = offsets_cm.len();
+    DMatrix::from_fn(n, n, |i, j| {
+        let re = delta[i * n + j] + if i == j { offsets_cm[i] } else { 0.0 };
+        Complex64::new(re, -0.5 * g[i * n + j])
+    })
 }
-/// Thermal quantum yield at `t_kelvin`.
-pub fn thermal_qy(_spec: &Spectrum, _t_kelvin: f64) -> f64 {
-    todo!("NC-GYM-QUGB-004")
+
+/// Size above which `H_eff`'s eigenvalues come from the complex-symmetric solver.
+const CSYM_MIN_N: usize = 64;
+
+/// Eigenvalues of `H_eff − ω₀`. Small systems use the general complex Schur solver; large
+/// ones the complex-symmetric tridiagonal solver (`csym`), falling back to Schur if that
+/// reduction is ill-conditioned.
+pub(crate) fn eigenvalues_h_eff(offsets_cm: &[f64], delta: &[f64], g: &[f64]) -> Vec<Complex64> {
+    let n = offsets_cm.len();
+    if n >= CSYM_MIN_N {
+        let mut a = Vec::with_capacity(n * n);
+        for i in 0..n {
+            for j in 0..n {
+                let re = delta[i * n + j] + if i == j { offsets_cm[i] } else { 0.0 };
+                a.push(Complex64::new(re, -0.5 * g[i * n + j]));
+            }
+        }
+        if let Some(v) = crate::csym::eigenvalues(a, n) {
+            return v;
+        }
+    }
+    linalg::eigenvalues(h_eff(offsets_cm, delta, g))
+}
+
+/// Eigenvalues `λ_j = E_j − (i/2)Γ_j` of `H_eff` (relative to ω₀).
+// @spec NC-GYM-QUGB-003
+pub fn spectrum(sites: &[Site], offsets_cm: &[f64]) -> Spectrum {
+    assert_eq!(sites.len(), offsets_cm.len(), "one offset per site");
+    let (d, g) = coupling_real(sites);
+    let vals = eigenvalues_h_eff(offsets_cm, &d, &g);
+    Spectrum { energies_cm: vals.iter().map(|z| z.re).collect(), gammas_cm: vals.iter().map(|z| -2.0 * z.im).collect() }
+}
+
+/// Thermal quantum yield at `t_kelvin`: `⟨Γ⟩_th / (⟨Γ⟩_th + Γ_nr)` with Boltzmann weights
+/// over every eigenstate (design §5). Weights are shifted by the lowest energy, which
+/// leaves the ratio unchanged.
+// @spec NC-GYM-QUGB-004
+pub fn thermal_qy(spec: &Spectrum, t_kelvin: f64) -> f64 {
+    let beta = 1.0 / (KB_CM_PER_K * t_kelvin);
+    let e_min = spec.energies_cm.iter().copied().fold(f64::INFINITY, f64::min);
+    let (mut num, mut z) = (0.0, 0.0);
+    for (e, g) in spec.energies_cm.iter().zip(&spec.gammas_cm) {
+        let w = (-beta * (e - e_min)).exp();
+        num += w * g;
+        z += w;
+    }
+    let gth = num / z;
+    gth / (gth + gamma_nr_cm())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry;
+
+    /// The complex-symmetric solver agrees with the general Schur solver on ordered
+    /// 1JFF assemblies, eigenvalue by eigenvalue.
+    #[test]
+    fn csym_solver_matches_schur() {
+        let g = geometry::read_pdb(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("reference/1JFF.pdb")).unwrap();
+        for s in [1usize, 2] {
+            let a = geometry::assemble(&vec![g.clone(); 13 * s], &vec![Default::default(); 13 * s], s);
+            let n = a.sites.len();
+            let (d, gg) = coupling_real(&a.sites);
+            let w = disorder_offsets(42, 200.0, &a.sites.iter().map(|x| x.label).collect::<Vec<_>>());
+            for offs in [vec![0.0; n], w] {
+                let mut x = linalg::eigenvalues(h_eff(&offs, &d, &gg));
+                let mut y = crate::csym::eigenvalues(h_eff(&offs, &d, &gg).transpose().as_slice().to_vec(), n).expect("csym");
+                let key = |z: &Complex64| (z.re, z.im);
+                x.sort_by(|a, b| key(a).partial_cmp(&key(b)).unwrap());
+                y.sort_by(|a, b| key(a).partial_cmp(&key(b)).unwrap());
+                for (p, q) in x.iter().zip(&y) {
+                    assert!((p - q).norm() < 1e-9, "{p} vs {q}");
+                }
+            }
+        }
+    }
 }
