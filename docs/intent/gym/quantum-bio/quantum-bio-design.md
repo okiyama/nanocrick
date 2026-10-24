@@ -47,7 +47,7 @@ An assembly of `s` spirals has `13·s` dimers and `N(s) = 104·s` sites. The che
 Dimers start with the α and β chains along the protofilament direction, the `x` axis. Each dimer is then transformed, in order:
 
 1. rotate −55.38° about its own long axis;
-2. rotate 11.7° about an axis through atom CD2 of β-tubulin Trp346 (the direction of this axis is in §10, item 1);
+2. rotate 11.7° about the axis through atom CD2 of β-tubulin Trp346 directed along the unit bond vector CD2 → CE2 of the same residue (right-handed);
 3. translate 11.2 nm in `y` and 0.3 nm in `z`.
 
 The `n`-th dimer of a turn (`1 <= n <= 13`) additionally gets a rotation of `27.69°·(n−1)` about the `x` axis and a shift of `0.9 nm·(n−1)` along `x`, which closes one 13-dimer, left-handed turn of about 22.4 nm diameter. Spiral `j` (`0 <= j < s`) is shifted by `8.0 nm·j` along `x`.
@@ -82,7 +82,7 @@ The `n`-th dimer of a turn (`1 <= n <= 13`) additionally gets a rotation of `27.
 | Random 10-spiral MD ensemble QY | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
 | MD-ensemble QY plateau, `s ∈ S` | ≈ 0.142 | [G2] Fig. 1 | ±0.002 absolute at every `s` |
 | QY vs `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
-| `C_l1(t)`, `E_N(t)`, five preparations, 8-site dimer | digitized curves | [G1] Figs. 2–4 (0–5 ns and 0–80 ns windows) | ±5 % relative per digitized point |
+| `C_l1(t)`, `E_N(t)`, five preparations, 8-site dimer | digitized curves | [G1] Figs. 2–4 (0–5 ns and 0–80 ns windows) | per digitized point: within ±5 % relative **or** ±0.005 absolute |
 | Trace-distance backflow | revivals for `k = 2…13`; `𝒩(k)` | [G1] §III.6 | every `D_k(t)` has a revival; `𝒩(k)` within ±10 % relative |
 | Trp3 (α388) removal | ΔQY = +3.5 % | [G2] Results | ±0.5 percentage points |
 | Added Trp in binding pockets, 25 % modified | ΔQY = −1.6 % | [G2] Results | ±1.0 percentage point |
@@ -122,6 +122,7 @@ One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). 
   - SHAKE with a 2 fs step, minimization and equilibration;
   - a 6.2 ns NPT production run at 310 K with Berendsen coupling;
   - coordinates every 1,000 steps (2 ps), giving 3,100 frames, aligned and extracted with cpptraj.
+- **MD frame fixtures.** The parity suite reads MD frames only from pre-extracted fixtures in `gym/quantum-bio/reference/md-frames/`: per-frame Trp atom coordinates (CG, CD1, NE1, CE2, CD2, CE3, CZ2, CZ3, CH2 of the 8 sites), each set with a provenance file naming the generating protocol and its digest. The AMBER protocol above is the authoritative way to produce these fixtures; the suite never runs MD itself, so it is deterministic and runs on machines without AMBER or a GPU.
 
 ## 10. Decisions & Alternatives
 
@@ -135,12 +136,7 @@ One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). 
 | Γ_nr | Calibrated once on the ordered 1JFF QY | Fitted per target | One calibration keeps the remaining QY targets as checks. |
 | MD ensemble | Regenerated with the published protocol | Requesting the authors' trajectory | Reproducible from the repository alone; parity at ensemble scale is statistical and the tolerances reflect that. |
 | Dipole orientation | Callis ¹Lₐ: 46.2° from the CD2–CE2 → CD1 axis, toward NE1 | Other ¹Lₐ conventions | Matches [G2] Methods. |
+| MD frames in the suite | Pre-extracted coordinate fixtures; AMBER protocol as their source | Running MD inside the suite | The suite stays deterministic and runs without AMBER or a GPU; the protocol remains reproducible. |
+| 11.7° rotation axis | β-Trp346 CD2 → CE2 bond axis through CD2 | Axis taken from the cited construction code | A geometric axis defined from the structure itself, independent of external code. |
+| Curve tolerance | ±5 % relative or ±0.005 absolute, whichever is looser | Relative only | A relative bound alone is unattainable where decay curves approach zero. |
 | Dimer configuration | Integer seed, frame index and site flags in a 64-byte slot | Per-site floating-point offsets or coordinates in slots | Keeps engine state bit-exact; the solver derives everything else. |
-
-## 11. Open items
-
-1. **Axis of the 11.7° rotation (§4 step 2).** [G1] says "an axis through" β-Trp346 CD2 and [G2] says "around the CD2 atom", but neither gives the axis direction. The construction code is cited as Patwa et al. [G1, ref. 11]; the axis is taken from that code before NC-GYM-QUGB-002 is implemented.
-2. **Relative tolerance near zero.** A ±5 % relative bound is undefined where a published `C_l1` or `E_N` point is close to 0, as late-time curves are. The proposal is an absolute floor: each point passes if it is within ±5 % relative or within ±0.005 absolute.
-3. **The system for `𝒩(k)`.** `k = 2…13` indexes tubulins of one spiral, as [G1] App. D.2 does for its pairs `(2, k)`, so the backflow target is evaluated on the one-spiral network, not on the 8-site dimer.
-4. **MD prerequisites.** AMBER 22 `pmemd` and a CUDA GPU must be available on the machine that regenerates the ensemble.
-5. **Node shape.** `gym-design.md` is a leaf that owns EARS. Giving it this child node means promoting `gym` to a sub-HLD, with `fraud-velocity`, `lob-matcher`, `chaos-backpressure` and `dual-stream-join` as sibling leaves. Their existing IDs (`NC-GYM-FRAUD-*` and so on) already follow that path, so none changes.
