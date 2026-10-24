@@ -95,12 +95,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "nc-cli"
+version = "0.1.0"
+dependencies = [
+ "nc-abi",
+ "nc-core",
+ "nc-datagen",
+]
+
+[[package]]
 name = "nc-core"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
  "nc-abi",
  "sha2",
+]
+
+[[package]]
+name = "nc-datagen"
+version = "0.1.0"
+dependencies = [
+ "nc-abi",
 ]
 
 [[package]]

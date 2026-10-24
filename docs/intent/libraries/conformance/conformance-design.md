@@ -183,6 +183,8 @@ The **RSS-delta check** (`C3`) runs `G1`-generator streams of `10^6` and `10^7` 
 - creation commits (epochs 1 and 2): `tmp_written`, `tmp_synced`, `renamed`, `dir_synced`;
 - in-place commits (epoch ≥ 3): `payload_partial`, `header_written`, `synced`.
 
+The harness selects the point with the environment variables `NC_FAULT_POINT=<name>` and `NC_FAULT_EPOCH=<n>`; when that commit reaches the named point, the process sends itself `SIGKILL`. Builds without `fault-inject` ignore both variables.
+
 For each runtime (`nc-rust`, `nc-go`, `nc-elixir`):
 1. For each fault point that exists on that epoch's commit path, and for epochs 1, 2 and 3 (and one later epoch for the in-place points), run `K1` until the fault point fires.
 2. Also run a random `kill -9` loop: 50 iterations, with kill times drawn from a SplitMix64 stream with a fixed seed, during record processing and commits.
