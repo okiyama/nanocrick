@@ -30,6 +30,7 @@ struct RunArgs {
     ring: usize,
     stop_at_epoch: Option<u64>,
     verify_ownership: bool,
+    c_ffi: bool,
 }
 
 fn parse_profile(s: &str) -> Result<u16, NcError> {
@@ -58,6 +59,15 @@ fn parse_num<T: std::str::FromStr>(flag: &str, s: &str) -> Result<T, NcError> {
 
 fn parse_partition(s: &str) -> Result<Vec<usize>, NcError> {
     s.split(',').map(|p| parse_num::<usize>("--partition", p.trim())).collect()
+}
+
+/// The operator `name` in the selected implementation (`--operator-impl`, default native).
+fn operator(name: &str, c_ffi: bool) -> Option<Box<dyn Operator>> {
+    if c_ffi {
+        crate::ffi::by_name(name)
+    } else {
+        fraud::by_name(name)
+    }
 }
 
 /// Parses `run` flags; every failure is a usage error (exit 64).
@@ -123,12 +133,12 @@ fn parse_run(args: &[String]) -> Result<RunArgs, NcError> {
         ring,
         stop_at_epoch: stop,
         verify_ownership: verify,
+        c_ffi: match imp.as_str() {
+            "native" => false,
+            "c-ffi" => true,
+            other => return Err(usage(format!("--operator-impl expects native or c-ffi, got {other}"))),
+        },
     };
-    match imp.as_str() {
-        "native" => {}
-        "c-ffi" => return Err(usage("--operator-impl c-ffi is not available in this build (Tier-1 C operators are not linked yet)")),
-        other => return Err(usage(format!("--operator-impl expects native or c-ffi, got {other}"))),
-    }
     if a.slots == 0 || a.slots > 1u64 << 32 {
         return Err(usage(format!("--slots {} is outside 1..=2^32", a.slots)));
     }
@@ -141,7 +151,7 @@ fn parse_run(args: &[String]) -> Result<RunArgs, NcError> {
     if a.stop_at_epoch == Some(0) {
         return Err(usage("--stop-at-epoch must be > 0"));
     }
-    if let Some(bad) = a.operators.iter().find(|n| fraud::by_name(n).is_none()) {
+    if let Some(bad) = a.operators.iter().find(|n| operator(n, a.c_ffi).is_none()) {
         return Err(usage(format!("unknown operator {bad}")));
     }
     Ok(a)
@@ -154,7 +164,7 @@ fn run(args: &[String]) -> Result<RunReport, NcError> {
     let source = FileSource::open(&a.input)?;
     let sink = FileSink::open(&a.out)?;
     let dlq = FileSink::open(&a.dlq)?;
-    let ops: Vec<Box<dyn Operator>> = a.operators.iter().map(|n| fraud::by_name(n).expect("checked at parse")).collect();
+    let ops: Vec<Box<dyn Operator>> = a.operators.iter().map(|n| operator(n, a.c_ffi).expect("checked at parse")).collect();
     let mut b = Pipeline::builder()
         .source(source)
         .sink(sink)

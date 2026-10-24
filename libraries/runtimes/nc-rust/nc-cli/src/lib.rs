@@ -109,6 +109,7 @@ pub mod fraud {
 }
 
 mod cli;
+mod ffi;
 
 /// Runs the CLI with `args` (without the program name) and returns the process exit code.
 // @spec NC-LIB-RT-040, NC-LIB-RT-041, NC-LIB-RT-043

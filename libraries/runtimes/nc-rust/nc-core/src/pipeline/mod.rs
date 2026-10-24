@@ -71,6 +71,11 @@ impl<'a> SlotRef<'a> {
         assert!((domain_id as u64) < table.slot_count(), "slot {domain_id} out of range");
         SlotRef { table, domain_id }
     }
+    /// Raw pointer to the slot for Tier-1 C operators (`nc_state_slot_t*`, NC-LIB-RT-042).
+    /// Callers write through it only the bytes their operator owns.
+    pub fn as_ptr(self) -> *mut nc_abi::StateSlot {
+        self.table.byte_ptr(self.domain_id, 0) as *mut nc_abi::StateSlot
+    }
     // @spec NC-LIB-RT-032
     pub fn account(self) -> AccountRef<'a> {
         AccountRef { slot: self }
