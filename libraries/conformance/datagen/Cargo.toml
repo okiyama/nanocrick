@@ -1,0 +1,9 @@
+[package]
+name = "nc-datagen"
+edition = "2021"
+version = "0.1.0"
+
+[workspace]
+
+[dependencies]
+nc-abi = { path = "../../runtimes/nc-rust/nc-abi" }
