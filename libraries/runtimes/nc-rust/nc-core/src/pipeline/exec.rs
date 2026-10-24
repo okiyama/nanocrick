@@ -591,13 +591,14 @@ pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Si
     let (store, restored) = Store::open(&cfg.savepoint, &Expect { slot_count: cfg.slot_count, profile_id: cfg.profile_id }, &state)?;
     let rh = restored.as_ref().map(|r| r.header);
     let restored_epoch = rh.map_or(0, |h| h.epoch_id);
+    let start = restore_ingress(source.as_mut(), rh.as_ref())?;
+    restore_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref())?;
+    // Checked after the whole restore (runtime-design §7 error precedence step 5).
     if let Some(e) = cfg.stop_at_epoch {
         if e <= restored_epoch {
             return Err(NcError::new("NC-E-USAGE", format!("--stop-at-epoch {e} is not after the restored epoch {restored_epoch}")));
         }
     }
-    let start = restore_ingress(source.as_mut(), rh.as_ref())?;
-    restore_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref())?;
 
     // Split the chain into stages.
     let op_count = ops.len() as u32;

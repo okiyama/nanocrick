@@ -7,3 +7,7 @@ version.workspace = true
 nc-abi = { path = "../nc-abi" }
 bytemuck.workspace = true
 sha2.workspace = true
+
+[features]
+# Named commit fault points that SIGKILL the process (conformance crash harness only).
+fault-inject = []

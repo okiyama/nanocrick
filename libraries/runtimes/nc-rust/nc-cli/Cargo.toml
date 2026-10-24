@@ -9,7 +9,7 @@ path = "src/main.rs"
 
 [features]
 # Named fault points that SIGKILL the process mid-commit (conformance crash harness only).
-fault-inject = []
+fault-inject = ["nc-core/fault-inject"]
 
 [dependencies]
 nc-abi = { path = "../nc-abi" }

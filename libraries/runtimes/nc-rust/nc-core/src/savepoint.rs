@@ -12,6 +12,33 @@ const PAGE: u64 = 4096;
 const CHUNK: u64 = 65536;
 const LEAVES_PER_PAGE: u64 = PAGE / 32;
 
+/// Crash-harness hook (conformance-design §6.2): when `NC_FAULT_POINT` names `point` and
+/// `NC_FAULT_EPOCH` equals `epoch`, the process sends itself `SIGKILL`.
+// @spec NC-LIB-CONF-023
+#[cfg(feature = "fault-inject")]
+fn fault(point: &str, epoch: u64) {
+    use std::sync::OnceLock;
+    static SELECTED: OnceLock<Option<(String, u64)>> = OnceLock::new();
+    let sel = SELECTED.get_or_init(|| {
+        let p = std::env::var("NC_FAULT_POINT").ok()?;
+        let e = std::env::var("NC_FAULT_EPOCH").ok()?.trim().parse().ok()?;
+        Some((p, e))
+    });
+    if let Some((p, e)) = sel {
+        if p == point && *e == epoch {
+            let _ = std::process::Command::new("kill").args(["-9", &std::process::id().to_string()]).status();
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+        }
+    }
+}
+
+/// Without the `fault-inject` feature the hook is empty and the env vars are ignored.
+#[cfg(not(feature = "fault-inject"))]
+#[inline(always)]
+fn fault(_point: &str, _epoch: u64) {}
+
 fn align4096(n: u64) -> u64 {
     n.div_ceil(PAGE) * PAGE
 }
@@ -526,11 +553,15 @@ impl Store {
             f.write_all_at(&Self::trailer_page(&leaves, tp), toff + tp * PAGE)?;
         }
         f.write_all_at(&self.header_page(h, root_of(&leaves)), 0)?;
+        fault("tmp_written", h.epoch_id);
         f.sync_data()?;
+        fault("tmp_synced", h.epoch_id);
         drop(f);
         std::fs::rename(&tmp, path)?;
+        fault("renamed", h.epoch_id);
         let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
         File::open(dir)?.sync_all()?;
+        fault("dir_synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
         Ok(CommitStats { target, created: true, slot_pages_written: page_count(self.slot_count), trailer_pages_written: tpages })
     }
@@ -557,10 +588,17 @@ impl Store {
         };
         let mut slot_pages = 0;
         let mut touched_chunks: Vec<u64> = Vec::new();
+        let half = (dirty.pages().count() as u64).div_ceil(2);
+        if half == 0 {
+            fault("payload_partial", h.epoch_id);
+        }
         for p in dirty.pages() {
             let off = (p * PAGE) as usize;
             f.write_all_at(&live[off..off + PAGE as usize], PAGE + p * PAGE)?;
             slot_pages += 1;
+            if slot_pages == half {
+                fault("payload_partial", h.epoch_id);
+            }
             let c = p >> 4;
             if touched_chunks.last() != Some(&c) {
                 touched_chunks.push(c);
@@ -582,7 +620,9 @@ impl Store {
         }
         f.sync_data()?;
         f.write_all_at(&self.header_page(h, root_of(&leaves)), 0)?;
+        fault("header_written", h.epoch_id);
         f.sync_data()?;
+        fault("synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
         Ok(CommitStats { target, created: false, slot_pages_written: slot_pages, trailer_pages_written: trailer_pages.len() as u64 })
     }
