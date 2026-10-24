@@ -5,8 +5,6 @@ prefix: NC-GYM-QUGB
 
 # quantum-bio — Tryptophan Network Parity Harness (`NC-GYM-QUGB`)
 
-Status: **draft**. Not active until the Open Decisions in the last section are ruled. In particular, the floating-point carve-out from the HLD's integer-arithmetic tenet must be decided.
-
 ## 1. Context and Design Philosophy
 
 `gym/quantum-bio/` reproduces published excitonic models of the tryptophan (Trp) network in microtubules before attempting anything larger. Two preprints define the reference results:
@@ -14,106 +12,135 @@ Status: **draft**. Not active until the Open Decisions in the last section are r
 - **[G1]** L. Gassab, O. Pusuluk, T. J. A. Craddock, *Quantum Information Flow in Microtubule Tryptophan Networks*, arXiv:2602.02868 (2026); Entropy 28(2), 204. It covers Lindblad dynamics of single-dimer, spiral and filament networks: coherence, entanglement and non-Markovianity.
 - **[G2]** L. Gassab, T. J. A. Craddock, *Engineering quantum optical responses of microtubules through tryptophan-network simulations and ultraviolet spectroscopy*, arXiv:2604.18604 (2026). It covers the thermal quantum yield of assemblies of 1 to 100 spirals under MD structural variability and static disorder, plus network perturbations.
 
-The guiding rule is **parity before scale**. No result at a new scale counts until the harness reproduces the published curves and scalars at the published scales, within stated tolerances.
+The guiding rule is **parity before scale**: no result at a new scale counts until the harness reproduces the published curves and scalars at the published scales, within the tolerances of §6.
+
+**Floating-point boundary.** This harness is the one place in the repository where IEEE-754 arithmetic is allowed (HLD Non-Goals, floating-point exemption). The exemption covers only the solver: Hamiltonians, eigendecompositions, density matrices and observables, all in ephemeral RAM or GPU buffers. Engine state, records and savepoint files stay integer-only. The per-dimer configuration (§8) is the only part of the harness that enters engine state, and it is integer.
 
 ## 2. Scale hierarchy
 
 | Level | Composition | Trp sites `N` | Source |
 |---|---|---|---|
 | Dimer | αβ-tubulin, PDB 1JFF | 8 | [G1] Fig. 1; [G2] Methods |
-| Spiral | 13 dimers (one circumferential turn) | 104 | [G1] §III.7.1 |
+| Spiral | 13 dimers (one circumferential turn) | 104 | [G1] §III.7.1, App. A.1 |
 | Filament subsystem | 100 tubulins along one protofilament | 800 | [G1] §III.7.1 |
-| Maximum assembly | 13 protofilaments × 100 spirals = 1,300 dimers | 10,400 | [G1] App. A.2; [G2] Results |
+| Maximum assembly | 100 spirals = 1,300 dimers | 10,400 | [G1] App. A.2; [G2] Results |
 
-For an assembly of `s` spirals, `N(s) = 104 · s`. The checkpoint set is `s ∈ S_check` (Open Decision 4); the request proposes `N ∈ {8, 104, 520, 1040, …, 10400}`.
+An assembly of `s` spirals has `13·s` dimers and `N(s) = 104·s` sites. The checkpoint set is `S = {1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100}`, which gives `N ∈ {104, 520, 1040, …, 10400}`; the single dimer (`N = 8`) is checked separately.
 
 ## 3. Site model
 
-- **Sites.** The 8 Trp residues of PDB 1JFF: α-tubulin W21, W346, W388, W407 and β-tubulin W21, W101, W344, W397, numbered Trp1–Trp8 in that order. [G2] Fig. 4 identifies Trp3 as α388, which is consistent with this order. The order must still be checked against the published figures before it is frozen.
-- **Transition dipole.** The ¹Lₐ transition, |μ| ≈ 6 D ([G2] Supplement). It lies in the indole plane, 46.2° from the axis running from the midpoint of CD2–CE2 to CD1 ([G2] Methods). The sense of that rotation within the plane is Open Decision 5.
-- **Transition energy.** λ₀ = 280 nm (ν̃₀ ≈ 3.57 × 10⁴ cm⁻¹) ([G1] Eq. 2; [G2]).
-- **Positions.** Site positions are the indole ring centroids in the structure frame: 1JFF for the ordered reference, or each MD frame.
-- **Assembly geometry.** Spirals and filaments are built by the lattice rotations and translations of [G1] Appendix A.1, transcribed into this document before Phase 3 is ratified (Open Decision 4).
+- **Sites.** The 8 Trp residues of PDB 1JFF, numbered Trp1–Trp8 in chain order:
 
-## 4. Models
+| Trp | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Chain / residue | α (A) 21 | α 346 | α 388 | α 407 | β (B) 21 | β 103 | β 346 | β 407 |
+
+  Trp3 is α388, matching [G2] Fig. 4.
+- **Site position.** The indole ring centroid (atoms CG, CD1, NE1, CE2, CD2, CE3, CZ2, CZ3, CH2) in the structure frame: 1JFF for the ordered reference, or each MD frame.
+- **Transition dipole.** The ¹Lₐ transition, |μ| = 6 D. The unit vector lies in the indole plane, rotated 46.2° from the axis running from the midpoint of CD2–CE2 to CD1, toward NE1 ([G2] Methods; Callis 1997). Concretely:
+  - `u = (CD1 − mid(CD2, CE2)) / |…|`;
+  - `n` is the indole-plane normal, with its sign chosen so that the rotation of `u` by +46.2° about `n` (right-handed) brings it toward NE1, meaning the rotated vector has a positive projection on `NE1 − mid(CD2, CE2)` orthogonal to `u`.
+- **Transition energy.** λ₀ = 280 nm, so ν̃₀ = 1/λ₀ ≈ 3.571 × 10⁴ cm⁻¹ ([G1] Eq. 2).
+
+## 4. Assembly construction ([G1] App. A.1, [G2] Methods)
+
+Dimers start with the α and β chains along the protofilament direction, the `x` axis. Each dimer is then transformed, in order:
+
+1. rotate −55.38° about its own long axis;
+2. rotate 11.7° about an axis through atom CD2 of β-tubulin Trp346 (the direction of this axis is in §10, item 1);
+3. translate 11.2 nm in `y` and 0.3 nm in `z`.
+
+The `n`-th dimer of a turn (`1 <= n <= 13`) additionally gets a rotation of `27.69°·(n−1)` about the `x` axis and a shift of `0.9 nm·(n−1)` along `x`, which closes one 13-dimer, left-handed turn of about 22.4 nm diameter. Spiral `j` (`0 <= j < s`) is shifted by `8.0 nm·j` along `x`.
+
+## 5. Models
 
 **Effective non-Hermitian Hamiltonian** ([G1] §II, [G2] Methods), in the single-excitation manifold:
 
 `H_eff = H₀ + Δ − (i/2) G`
 
-- `H₀` holds the site energies `ħω₀`, plus diagonal static disorder `ε_n ~ U[−W/2, W/2]` when `W > 0`.
+- `H₀` holds the site energies `ħω₀ + ε_n`, where `ε_n` is the static disorder offset of §8.
 - `Δ` and `G` are the coherent and dissipative parts of the radiative dipole–dipole coupling, computed from site positions and dipoles.
-- The eigenvalues `E_j − (i/2) Γ_j` give the collective radiative rates `Γ_j`. The superradiant and subradiant eigenstates are the eigenvectors with the largest and smallest `Γ_j`.
+- The eigenvalues `E_j − (i/2) Γ_j` give the collective radiative rates `Γ_j`.
 
 **Thermal quantum yield** ([G2]):
 - `QY = ⟨Γ⟩_th / (⟨Γ⟩_th + Γ_nr)`;
-- `⟨Γ⟩_th` is the Boltzmann-weighted average of `Γ_j` at temperature `T`;
-- `Γ_nr` is a site-independent non-radiative rate.
+- `⟨Γ⟩_th` is the Boltzmann-weighted mean of `Γ_j` at 310 K.
 
-**Lindblad dynamics** ([G1]): the master equation generated by `H₀ + Δ`, with collective radiative jump operators from `G`. The harness computes four quantities over time:
-- the L1 norm of coherence `C_l1(t)`;
+**Lindblad dynamics** ([G1]): the master equation generated by `H₀ + Δ`, with collective radiative jump operators from `G`. Observables:
+- `C_l1(t)`;
 - correlated coherence;
-- logarithmic negativity `E_N(t)`;
-- non-Markovianity: trace-distance backflow `D_k(t)` and its integrated measure `𝒩(k)`.
+- `E_N(t)`;
+- the trace-distance backflow `D_k(t)` and its integral `𝒩(k)`.
 
-**Initial preparations** ([G1] §III): the superradiant eigenstate, the most subradiant eigenstate, the maximally coherent uniform superposition, the maximally mixed uniform state, and each single-site excitation Trp1…Trp8.
+**Initial preparations** ([G1] §III): the superradiant eigenstate (largest `Γ_j`), the most subradiant eigenstate (smallest `Γ_j`), the maximally coherent uniform superposition, the maximally mixed uniform state, and each single-site excitation Trp1…Trp8.
 
-## 5. Structural variability and disorder
-
-- **MD ensemble** ([G1] App. A.2, [G2] Methods):
-  - a 6.2 ns NPT production run at 310 K, starting from PDB 1TVK;
-  - frames saved every 2 ps, giving 3,100 frames.
-  - The authors' trajectory is not published, so the harness regenerates an ensemble with the same protocol (Open Decision 3).
-- **Static disorder:** `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` ([G2] Fig. 3).
-
-## 6. Parity targets
+## 6. Parity targets and tolerances
 
 | Target | Published value | Source | Tolerance |
 |---|---|---|---|
-| Ordered 1JFF reference QY | 0.1425 | [G2] Fig. 2 | Open Decision 2 |
-| Random 10-spiral MD ensemble QY | 0.1417 | [G2] Fig. 2 | Open Decision 2 |
-| QY plateau over 1–100 spirals (MD ensemble) | ≈ 0.142 | [G2] Fig. 1 | Open Decision 2 |
-| QY vs W ∈ {0, 100, 200, 500, 1000} cm⁻¹ | curves | [G2] Fig. 3 | Digitized; Open Decision 2 |
-| Trp3 (α388) removal | ΔQY ≈ +3.5 % | [G2] Results | Open Decision 2 |
-| Added Trp in binding pockets, 25 % modified | ΔQY = −1.6 % | [G2] Results | Open Decision 2 |
-| Added Trp in binding pockets, 100 % modified | ΔQY = −8.9 % | [G2] Results | Open Decision 2 |
-| 8-site `C_l1`, `E_N`, `𝒩(k)` for the 5 preparations | curves | [G1] Figs. 2–5, §III.6 | Digitized; Open Decision 2 |
+| Ordered 1JFF reference QY | 0.1425 | [G2] Fig. 2 | calibration point (§7) |
+| Random 10-spiral MD ensemble QY | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
+| MD-ensemble QY plateau, `s ∈ S` | ≈ 0.142 | [G2] Fig. 1 | ±0.002 absolute at every `s` |
+| QY vs `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
+| `C_l1(t)`, `E_N(t)`, five preparations, 8-site dimer | digitized curves | [G1] Figs. 2–4 (0–5 ns and 0–80 ns windows) | ±5 % relative per digitized point |
+| Trace-distance backflow | revivals for `k = 2…13`; `𝒩(k)` | [G1] §III.6 | every `D_k(t)` has a revival; `𝒩(k)` within ±10 % relative |
+| Trp3 (α388) removal | ΔQY = +3.5 % | [G2] Results | ±0.5 percentage points |
+| Added Trp in binding pockets, 25 % modified | ΔQY = −1.6 % | [G2] Results | ±1.0 percentage point |
+| Added Trp in binding pockets, 100 % modified | ΔQY = −8.9 % | [G2] Results | ±1.0 percentage point |
 
-The experimental microtubule results in [G2] (−7.27 % and −11.20 % at 280 nm; −8.21 % and −16.45 % at 295 nm, for added L-Trp at 0.25 and 1.0) measure a different quantity from the simulated ΔQY. They are reported next to the simulation results but are not parity targets.
+Digitized curves and published integrals live in `gym/quantum-bio/reference/`, one CSV per figure panel. Each file carries a header that names the source figure, the digitization tool and the axis calibration.
+
+The experimental microtubule results in [G2] measure a different quantity from the simulated ΔQY: −7.27 % and −11.20 % at 280 nm, and −8.21 % and −16.45 % at 295 nm, for added L-Trp at 0.25 and 1.0. They are reported alongside the simulation results but are not parity targets.
 
 ## 7. Parameters the references do not publish
 
-- **Single-site radiative rate γ.** It is derived from |μ| and ν̃₀ by the dipole emission rate `γ = ω₀³ |μ|² / (3π ε₀ ħ c³)`, and the result is recorded.
-- **Non-radiative rate Γ_nr.** It is not derivable from the papers. The harness calibrates it once, so that the ordered 1JFF reference gives QY = 0.1425, and then holds it fixed. The other QY targets are therefore checks against that calibration, not independent parity.
-- **Dephasing, coupling cutoffs and integration step** for [G1]: taken from the paper where stated; otherwise listed as Open Decision 6.
+- **Single-site radiative rate γ.** It is derived from |μ| and ν̃₀ by the dipole emission rate `γ = ω₀³ |μ|² / (3π ε₀ ħ c³)`, and the derived value is recorded with the results.
+- **Non-radiative rate Γ_nr.** The harness calibrates it once, so that the ordered 1JFF dimer gives QY = 0.1425, and then holds it fixed for every other target. The other QY targets are therefore checks against that one calibration.
 
-## 8. Engine mapping
+## 8. Engine mapping: `TubulinDimerSlot`
 
-Each tubulin dimer is one 64-byte state slot (`TubulinDimerSlot`, a proposed profile 4). An assembly of `s` spirals is `13·s` slots: 13 for one spiral and 1,300 (83,200 bytes) for the maximum assembly. With 8 sites per dimer, each site gets 8 bytes. The proposed slot layout per site is:
+Each tubulin dimer is one 64-byte state slot, a new state profile (`NC_PROFILE_TUBULIN_DIMER`, number assigned by `NC-LIB-ABI`):
 
-| Bytes | Field | Use |
+| Bytes | Field | Meaning |
 |---|---|---|
-| 0..3 | `i32 energy_offset_mcm` | static disorder offset, 0.001 cm⁻¹ units |
-| 4..5 | `u16 site_flags` | bit 0 present, bit 1 removed (Trp3 study), bit 2 added (binding pocket) |
-| 6..7 | `u16 frame_ref` | MD frame index (< 3,100) |
+| 0..7 | `u64 disorder_seed` | seed of the dimer's static-disorder draws |
+| 8..11 | `u32 frame_index` | MD frame (`< 3100`), or `0xFFFF_FFFF` for the ordered 1JFF geometry |
+| 12..19 | `u8 site_flags[8]` | per Trp1–Trp8: bit 0 present, bit 1 removed, bit 2 added binding-pocket Trp |
+| 20..63 | reserved | zero |
 
-The slot holds the integer, deterministic configuration of the dimer, so it is bit-exact, can be checkpointed and is portable across runtimes. Geometry, dipoles and all quantum numerics are derived from it outside the slot, in floating point. Neither the density matrix (`N × N` complex, about 1.7 GB at N = 10,400) nor `H_eff` is engine state.
+The site offset is `ε_n = W · (u_n − 1/2)`, with `u_n = (splitmix64_once(disorder_seed ^ n) >> 11) · 2⁻⁵³`. The integer draw is exact; the floating-point offset is computed inside the solver.
 
-## 9. Decisions & Alternatives
+One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). The density matrix (`N × N` complex, about 1.7 GB at `N = 10,400`), `H_eff`, eigenvectors and observables never enter engine state or a savepoint.
+
+## 9. Implementation
+
+- **Language and numerics.** Rust with `nalgebra` or `ndarray` for dense linear algebra and `num-complex` for complex arithmetic. These dependencies are allowed for `gym/quantum-bio/` only.
+- **Scale.** The solver interface assumes GPU offload of the dense kernels, through `wgpu` compute shaders or an out-of-band JAX bridge, for the `N = 10,400` assemblies.
+- **MD ensemble.** Regenerated locally with a scripted AMBER 22 (`pmemd`) protocol:
+  - PDB 1TVK, missing residues rebuilt with SWISS-MODEL, protonation at pH 7 with H++ (histidines refined with PROPKA);
+  - ff14SB, TIP3P water box with a 25 Å buffer, neutralized in LEaP;
+  - SHAKE with a 2 fs step, minimization and equilibration;
+  - a 6.2 ns NPT production run at 310 K with Berendsen coupling;
+  - coordinates every 1,000 steps (2 ps), giving 3,100 frames, aligned and extracted with cpptraj.
+
+## 10. Decisions & Alternatives
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
+| Floating point | A documented exemption for this harness's solver only; engine state stays integer | No exemption (fixed-point quantum dynamics); hosting outside the repository | Lindblad evolution and non-Hermitian eigendecomposition need complex floating point; the engine's bit-exactness guarantees concern engine state, which is unaffected. |
+| Placement | `gym/quantum-bio/` | `zoo/`; a new top-level namespace | `gym/` holds isolated academic proving grounds; `zoo/` is the ECS showcase. |
+| Numerics stack | Rust `nalgebra`/`ndarray` + `num-complex`, GPU offload assumed | Python/NumPy or JAX as the main runtime | Keeps the build self-contained in the repository's main language; GPU or JAX is an accelerator, not a dependency of the core build. |
 | Order of work | Parity at the published scales before any larger scale | Scale first, compare later | A new-scale result means nothing until the model reproduces the published ones. |
 | γ | Derived from \|μ\| and ν̃₀ | Fitted to targets | A derived value adds no free parameter. |
-| Γ_nr | Calibrated once on the ordered 1JFF QY | Fitted per target; guessed | One calibration keeps the remaining targets as independent checks. |
-| Dimer state in the engine | Integer per-site configuration in a 64-byte slot | Floating-point coordinates or amplitudes in slots | Keeps engine state bit-exact (HLD tenet); floating point stays outside the engine. |
+| Γ_nr | Calibrated once on the ordered 1JFF QY | Fitted per target | One calibration keeps the remaining QY targets as checks. |
+| MD ensemble | Regenerated with the published protocol | Requesting the authors' trajectory | Reproducible from the repository alone; parity at ensemble scale is statistical and the tolerances reflect that. |
+| Dipole orientation | Callis ¹Lₐ: 46.2° from the CD2–CE2 → CD1 axis, toward NE1 | Other ¹Lₐ conventions | Matches [G2] Methods. |
+| Dimer configuration | Integer seed, frame index and site flags in a 64-byte slot | Per-site floating-point offsets or coordinates in slots | Keeps engine state bit-exact; the solver derives everything else. |
 
-## 10. Open Decisions (to rule before Phase 3)
+## 11. Open items
 
-1. **HLD carve-out and placement.** Quantum numerics need IEEE-754 complex arithmetic, which conflicts with the HLD non-goal "Floating-point state arithmetic". It also needs dense linear algebra, which the allowed dependency list doesn't cover. Where it lives — a `gym/` child (which turns `gym` into a sub-HLD), `zoo/`, or a new namespace — and in what language is undecided.
-2. **Tolerances.** Absolute or relative tolerance for each scalar target, and the method for comparing digitized curves.
-3. **MD ensemble.** Regenerate it with the published protocol (results become statistical), or request the trajectory from the authors (exact geometric parity).
-4. **Spiral checkpoints and lattice parameters.** The exact `s` values plotted in [G2] Fig. 1, and the transcription of the [G1] Appendix A.1 construction.
-5. **Dipole rotation sense.** Is the 46.2° rotation toward NE1 (the request's wording) or toward the pyrrole N side as defined in [G2] Methods? These must be one convention, verified against [G2] Fig. 4.
-6. **[G1] dynamics parameters** not stated in the text: dephasing, rates and time steps.
-7. **Spec numbering.** Parity specs as `NC-GYM-QUGB-006..011`, as requested; `001..005` are drafted here as the model specs they depend on.
+1. **Axis of the 11.7° rotation (§4 step 2).** [G1] says "an axis through" β-Trp346 CD2 and [G2] says "around the CD2 atom", but neither gives the axis direction. The construction code is cited as Patwa et al. [G1, ref. 11]; the axis is taken from that code before NC-GYM-QUGB-002 is implemented.
+2. **Relative tolerance near zero.** A ±5 % relative bound is undefined where a published `C_l1` or `E_N` point is close to 0, as late-time curves are. The proposal is an absolute floor: each point passes if it is within ±5 % relative or within ±0.005 absolute.
+3. **The system for `𝒩(k)`.** `k = 2…13` indexes tubulins of one spiral, as [G1] App. D.2 does for its pairs `(2, k)`, so the backflow target is evaluated on the one-spiral network, not on the 8-site dimer.
+4. **MD prerequisites.** AMBER 22 `pmemd` and a CUDA GPU must be available on the machine that regenerates the ensemble.
+5. **Node shape.** `gym-design.md` is a leaf that owns EARS. Giving it this child node means promoting `gym` to a sub-HLD, with `fraud-velocity`, `lob-matcher`, `chaos-backpressure` and `dual-stream-join` as sibling leaves. Their existing IDs (`NC-GYM-FRAUD-*` and so on) already follow that path, so none changes.

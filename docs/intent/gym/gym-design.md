@@ -20,6 +20,7 @@ Targets: `gym/fraud-velocity/`, `gym/lob-matcher/`, `gym/chaos-backpressure/`, `
 | LOB Matcher | `gym/lob-matcher/` | `NC-GYM-LOB` | Design-Only (`[D]`) | `NC_LAYOUT_LOB_ORDER` (2), `NC_PROFILE_ACCOUNT` / LOB slab |
 | Chaos Backpressure | `gym/chaos-backpressure/` | `NC-GYM-CHAOS` | Design-Only (`[D]`) | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) |
 | Dual-Stream Join | `gym/dual-stream-join/` | `NC-GYM-JOIN` | Design-Only (`[D]`) | `NC_LAYOUT_CLEARING_AUTH` (4) / `SETTLE` (5), `NC_PROFILE_ACCOUNT` (1) |
+| Quantum-Bio Parity Harness | `gym/quantum-bio/` | `NC-GYM-QUGB` (child node `quantum-bio/`) | Phase 3 (specs `[ ]`, not implemented) | Profile `NC_PROFILE_TUBULIN_DIMER` (number assigned by `NC-LIB-ABI`); floating-point solver under the HLD exemption |
 
 ## 2. Fraud Velocity Benchmark Harness (`gym/fraud-velocity/`, facet `NC-GYM-FRAUD`) — [Active M1–M4; M5 `[D]`]
 
