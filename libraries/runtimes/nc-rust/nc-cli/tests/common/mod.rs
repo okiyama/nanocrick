@@ -3,11 +3,26 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+
+/// Root for this test binary's scratch directories, under cargo's per-target temp dir. On first
+/// use it removes directories left by earlier runs of the same test binary.
+fn scratch_root() -> std::path::PathBuf {
+    static ROOT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    ROOT.get_or_init(|| {
+        let exe = std::env::current_exe().ok().and_then(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned())).unwrap_or_default();
+        let root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("nc-cli-{exe}"));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    })
+    .clone()
+}
+
 pub const EXE: &str = env!("CARGO_BIN_EXE_nc-rust");
 
 pub fn tmpdir(name: &str) -> PathBuf {
     static N: AtomicU32 = AtomicU32::new(0);
-    let d = std::env::temp_dir().join(format!("nc-cli-test-{}-{}-{name}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let d = scratch_root().join(format!("{}-{name}", N.fetch_add(1, Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
