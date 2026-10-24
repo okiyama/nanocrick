@@ -1,0 +1,9 @@
+# source: [G2] Fig. 2 captions and Results text
+# digitization-tool: transcribed from text (no digitization)
+# axis-calibration: not applicable
+target,value
+ordered_1jff_qy,0.1425
+md_10_spiral_qy,0.1417
+trp3_removed_dqy_percent,3.5
+addtrp_25_dqy_percent,-1.6
+addtrp_100_dqy_percent,-8.9

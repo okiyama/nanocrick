@@ -1,0 +1,12 @@
+[package]
+name = "nc-quantum-bio"
+edition = "2021"
+version = "0.1.0"
+
+# Standalone: gym/ depends only on libraries/.
+[workspace]
+
+[dependencies]
+nc-abi = { path = "../../libraries/runtimes/nc-rust/nc-abi" }
+nc-core = { path = "../../libraries/runtimes/nc-rust/nc-core" }
+nc-datagen = { path = "../../libraries/conformance/datagen" }
