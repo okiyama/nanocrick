@@ -83,7 +83,7 @@ The `n`-th dimer of a turn (`1 <= n <= 13`) additionally gets a rotation of `27.
 | MD-ensemble QY plateau, `s ∈ S` | ≈ 0.142 | [G2] Fig. 1 | ±0.002 absolute at every `s` |
 | QY vs `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
 | `C_l1(t)`, `E_N(t)`, five preparations, 8-site dimer | digitized curves | [G1] Figs. 2–4 (0–5 ns and 0–80 ns windows) | per digitized point: within ±5 % relative **or** ±0.005 absolute |
-| Trace-distance backflow | revivals for `k = 2…13`; `𝒩(k)` | [G1] §III.6 | every `D_k(t)` has a revival; `𝒩(k)` within ±10 % relative |
+| Trace-distance backflow, one-spiral network (104 sites) | revivals for partner tubulins `k = 2…13`; `𝒩(k)` | [G1] §III.6, App. D.2 | every `D_k(t)` has a revival; `𝒩(k)` within ±10 % relative |
 | Trp3 (α388) removal | ΔQY = +3.5 % | [G2] Results | ±0.5 percentage points |
 | Added Trp in binding pockets, 25 % modified | ΔQY = −1.6 % | [G2] Results | ±1.0 percentage point |
 | Added Trp in binding pockets, 100 % modified | ΔQY = −8.9 % | [G2] Results | ±1.0 percentage point |
