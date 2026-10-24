@@ -1,0 +1,155 @@
+//! Live state table and dirty tracking (state-design §2–3).
+use nc_abi::{bytemuck::Zeroable, StateSlot};
+use std::cell::UnsafeCell;
+
+const PAGE: usize = 4096;
+const SLOTS_PER_PAGE: u64 = 64;
+
+/// Live state: `align4096(slot_count * 64)` zeroed bytes of 64-byte-aligned process memory.
+///
+/// The table is shared by every stage thread. Slot bytes are written only through
+/// raw-pointer field accessors (`SlotRef`), never through `&mut StateSlot`, and the
+/// operator ownership rule keeps concurrent writers on disjoint bytes.
+pub struct StateTable {
+    /// `page_count * 64` slots: the logical slots, then the zero tail up to the 4 KiB boundary.
+    slots: Box<[UnsafeCell<StateSlot>]>,
+    slot_count: u64,
+}
+
+// SAFETY: all shared mutation goes through raw pointers into `UnsafeCell`s. Stage threads
+// write pairwise-disjoint bytes (build-time ownership check), whole-table reads and
+// writes (`as_bytes`, `write_slot`, restore loads) happen only while every stage is
+// quiesced at a barrier or before the stages start, ordered by channel synchronization.
+unsafe impl Sync for StateTable {}
+
+impl StateTable {
+    // @spec NC-LIB-STATE-001
+    pub fn new(slot_count: u64) -> StateTable {
+        let n = page_count(slot_count) * SLOTS_PER_PAGE;
+        let slots = (0..n).map(|_| UnsafeCell::new(StateSlot::zeroed())).collect();
+        StateTable { slots, slot_count }
+    }
+    pub fn slot_count(&self) -> u64 {
+        self.slot_count
+    }
+    fn base(&self) -> *mut u8 {
+        UnsafeCell::raw_get(self.slots.as_ptr()) as *mut u8
+    }
+    fn len_bytes(&self) -> usize {
+        self.slots.len() * 64
+    }
+    /// The whole allocation, including the zero tail up to the 4 KiB boundary.
+    ///
+    /// Callers read it only while no stage is writing (barrier commit, tests).
+    pub fn as_bytes(&self) -> &[u8] {
+        // SAFETY: `base()` points to `len_bytes()` initialized bytes owned by `self`;
+        // the lifetime is tied to `&self`, and no stage writes while this is read.
+        unsafe { std::slice::from_raw_parts(self.base(), self.len_bytes()) }
+    }
+    /// Pointer to byte `offset` of slot `domain_id`.
+    pub(crate) fn byte_ptr(&self, domain_id: u32, offset: usize) -> *mut u8 {
+        assert!((domain_id as u64) < self.slot_count && offset < 64, "slot {domain_id} out of range");
+        // SAFETY: the index is in bounds of the allocation (checked above).
+        unsafe { self.base().add(domain_id as usize * 64 + offset) }
+    }
+    /// Writes one slot's 64 bytes (test and restore helper).
+    pub fn write_slot(&self, domain_id: u32, bytes: &[u8; 64]) {
+        let p = self.byte_ptr(domain_id, 0);
+        // SAFETY: `p` addresses 64 in-bounds bytes of this slot; the caller holds the slot
+        // exclusively (no stage is running an operator on it).
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), p, 64) }
+    }
+    /// Reads the bytes of slot `domain_id` selected by `mask` (bit i = byte i); other bytes
+    /// read as zero and are never touched, so bytes another stage may write concurrently
+    /// are not read.
+    pub(crate) fn read_masked(&self, domain_id: u32, mask: u64) -> [u8; 64] {
+        let mut out = [0u8; 64];
+        for (i, b) in out.iter_mut().enumerate() {
+            if mask >> i & 1 == 1 {
+                // SAFETY: in-bounds byte of this slot that no other thread writes now.
+                *b = unsafe { self.byte_ptr(domain_id, i).read() };
+            }
+        }
+        out
+    }
+    /// Copies `slots` (`slot_count * 64` bytes) into the table and zeroes the tail.
+    pub(crate) fn load(&self, slots: &[u8]) {
+        assert_eq!(slots.len() as u64, self.slot_count * 64);
+        // SAFETY: both ranges are in bounds and disjoint; called before any stage starts.
+        unsafe {
+            std::ptr::copy_nonoverlapping(slots.as_ptr(), self.base(), slots.len());
+            std::ptr::write_bytes(self.base().add(slots.len()), 0, self.len_bytes() - slots.len());
+        }
+    }
+    /// Zeroes the whole table (fresh start).
+    pub(crate) fn zero(&self) {
+        // SAFETY: in-bounds; called before any stage starts.
+        unsafe { std::ptr::write_bytes(self.base(), 0, self.len_bytes()) }
+    }
+    pub fn slot(&self, domain_id: u32) -> crate::pipeline::SlotRef<'_> {
+        crate::pipeline::SlotRef::new(self, domain_id)
+    }
+}
+
+/// `page_count = ceil(slot_count / 64)`.
+// @spec NC-LIB-STATE-002
+pub fn page_count(slot_count: u64) -> u64 {
+    slot_count.div_ceil(SLOTS_PER_PAGE)
+}
+
+/// Byte length of the padded live table and of the savepoint slot region.
+pub(crate) fn slot_region_len(slot_count: u64) -> u64 {
+    page_count(slot_count) * PAGE as u64
+}
+
+/// A private dirty-page bitmap: one bit per 4 KiB (64-slot) page.
+#[derive(Clone, Debug)]
+pub struct DirtyBitmap {
+    words: Vec<u64>,
+    page_count: u64,
+}
+
+impl DirtyBitmap {
+    // @spec NC-LIB-STATE-002
+    pub fn new(slot_count: u64) -> DirtyBitmap {
+        let pc = page_count(slot_count);
+        DirtyBitmap { words: vec![0; pc.div_ceil(64) as usize], page_count: pc }
+    }
+    /// Marks the page holding `domain_id`.
+    // @spec NC-LIB-STATE-003
+    pub fn mark(&mut self, domain_id: u32) {
+        let p = (domain_id >> 6) as u64;
+        if p < self.page_count {
+            self.words[(p >> 6) as usize] |= 1 << (p & 63);
+        }
+    }
+    pub fn words(&self) -> &[u64] {
+        &self.words
+    }
+    pub(crate) fn clear(&mut self) {
+        self.words.iter_mut().for_each(|w| *w = 0);
+    }
+    /// Sets bits `0 .. page_count - 1`, leaving bits `>= page_count` zero.
+    pub(crate) fn set_all(&mut self) {
+        let pc = self.page_count;
+        for (i, w) in self.words.iter_mut().enumerate() {
+            let lo = i as u64 * 64;
+            let n = pc.saturating_sub(lo).min(64);
+            *w = if n == 64 { u64::MAX } else { (1u64 << n) - 1 };
+        }
+    }
+    pub(crate) fn is_full(&self) -> bool {
+        let mut full = self.clone();
+        full.set_all();
+        full.words == self.words
+    }
+    pub(crate) fn or_from(&mut self, other: &DirtyBitmap) {
+        for (a, b) in self.words.iter_mut().zip(&other.words) {
+            *a |= *b;
+        }
+    }
+    /// Set page indices in ascending order.
+    pub(crate) fn pages(&self) -> impl Iterator<Item = u64> + '_ {
+        self.words.iter().enumerate().flat_map(|(i, &w)| (0..64u64).filter(move |b| w >> b & 1 == 1).map(move |b| i as u64 * 64 + b))
+    }
+}

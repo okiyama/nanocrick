@@ -1,0 +1,402 @@
+//! Operator chain execution (runtime-design §2–6).
+use crate::state::StateTable;
+use crate::NcError;
+use nc_abi::{OpCtx, WireRecord};
+use std::cell::Cell;
+use std::path::{Path, PathBuf};
+
+mod exec;
+mod io;
+
+pub use io::{FileSink, FileSource};
+
+pub type Verdict = u8;
+pub const PASS: Verdict = 0;
+pub const EMIT: Verdict = 1;
+pub const DROP: Verdict = 2;
+pub const REJECT: Verdict = 3;
+
+/// The protocol failure, if any, of operator `ctx.op_index` returning `v` (abi-design §9).
+pub(crate) fn violation_of(ctx: &OpCtx, v: Verdict) -> Option<&'static str> {
+    match v {
+        PASS | DROP => None,
+        EMIT if ctx.op_index + 1 == ctx.op_count => None,
+        EMIT => Some("misplaced_emit"),
+        REJECT if ctx.op_index == 0 => None,
+        REJECT => Some("misplaced_reject"),
+        _ => Some("bad_verdict"),
+    }
+}
+
+thread_local! {
+    /// Index within the current `apply_batch` slice of the record whose `apply` is running,
+    /// so a caught panic can name its record. `usize::MAX` when unknown.
+    static CURRENT_RECORD: Cell<usize> = const { Cell::new(usize::MAX) };
+}
+
+pub(crate) fn set_current_record(i: usize) {
+    CURRENT_RECORD.with(|c| c.set(i));
+}
+pub(crate) fn current_record() -> usize {
+    CURRENT_RECORD.with(|c| c.get())
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Algebra {
+    pub associative: bool,
+    pub commutative: bool,
+    pub sticky_only: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct OpInfo {
+    pub name: &'static str,
+    pub abi_version: u32,
+    pub layout_id: u8,
+    pub profile_id: u16,
+    pub owned_slot_bytes: u64,
+    pub owned_scratch_bytes: u32,
+    pub algebra: Algebra,
+}
+
+/// Field-granular access to one live slot; never a `&mut StateSlot`.
+#[derive(Clone, Copy)]
+pub struct SlotRef<'a> {
+    table: &'a StateTable,
+    domain_id: u32,
+}
+
+impl<'a> SlotRef<'a> {
+    pub(crate) fn new(table: &'a StateTable, domain_id: u32) -> SlotRef<'a> {
+        assert!((domain_id as u64) < table.slot_count(), "slot {domain_id} out of range");
+        SlotRef { table, domain_id }
+    }
+    // @spec NC-LIB-RT-032
+    pub fn account(self) -> AccountRef<'a> {
+        AccountRef { slot: self }
+    }
+    fn read_u64(&self, off: usize) -> u64 {
+        let p = self.table.byte_ptr(self.domain_id, off) as *const u64;
+        // SAFETY: `off` is a multiple of 8 below 64 within a 64-byte-aligned slot, so `p` is
+        // aligned and in bounds; the caller's operator owns these bytes, so no other thread
+        // writes them concurrently.
+        u64::from_le(unsafe { p.read() })
+    }
+    fn write_u64(&self, off: usize, v: u64) {
+        let p = self.table.byte_ptr(self.domain_id, off) as *mut u64;
+        // SAFETY: as in `read_u64`; a raw-pointer store, never through `&mut StateSlot`.
+        unsafe { p.write(v.to_le()) }
+    }
+    fn read_u8(&self, off: usize) -> u8 {
+        // SAFETY: in-bounds byte owned by the calling operator.
+        unsafe { self.table.byte_ptr(self.domain_id, off).read() }
+    }
+    fn write_u8(&self, off: usize, v: u8) {
+        // SAFETY: in-bounds byte owned by the calling operator; a raw-pointer store.
+        unsafe { self.table.byte_ptr(self.domain_id, off).write(v) }
+    }
+}
+
+/// Profile 1 field accessors.
+#[derive(Clone, Copy)]
+pub struct AccountRef<'a> {
+    slot: SlotRef<'a>,
+}
+
+impl<'a> AccountRef<'a> {
+    pub fn total_spend_cents(&self) -> i64 {
+        self.slot.read_u64(0) as i64
+    }
+    pub fn set_total_spend_cents(&self, v: i64) {
+        self.slot.write_u64(0, v as u64)
+    }
+    pub fn tx_count(&self) -> u64 {
+        self.slot.read_u64(8)
+    }
+    pub fn set_tx_count(&self, v: u64) {
+        self.slot.write_u64(8, v)
+    }
+    pub fn last_timestamp_ns(&self) -> u64 {
+        self.slot.read_u64(16)
+    }
+    pub fn set_last_timestamp_ns(&self, v: u64) {
+        self.slot.write_u64(16, v)
+    }
+    pub fn last_geo_hash(&self) -> u64 {
+        self.slot.read_u64(24)
+    }
+    pub fn set_last_geo_hash(&self, v: u64) {
+        self.slot.write_u64(24, v)
+    }
+    pub fn risk_flag(&self, rule: usize) -> u8 {
+        assert!(rule < 3, "risk rule {rule}");
+        self.slot.read_u8(32 + rule)
+    }
+    pub fn set_risk_flag(&self, rule: usize, v: u8) {
+        assert!(rule < 3, "risk rule {rule}");
+        self.slot.write_u8(32 + rule, v)
+    }
+}
+
+pub trait Operator: Send + 'static {
+    fn info(&self) -> OpInfo;
+    fn apply(&mut self, ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict;
+    /// In-order loop over `recs` (`n >= 1`): when `ctx.op_index > 0`, records whose
+    /// incoming verdict is not `PASS` are skipped and keep their verdict; stops at the
+    /// first `REJECT` or protocol failure and returns `m` (`1..=n`) including it.
+    // @spec NC-LIB-ABI-055
+    fn apply_batch(&mut self, ctx: &OpCtx, recs: &mut [WireRecord], state: &StateTable, verdicts: &mut [Verdict]) -> usize {
+        let n = recs.len();
+        for i in 0..n {
+            if ctx.op_index > 0 && verdicts[i] != PASS {
+                continue;
+            }
+            set_current_record(i);
+            let slot = state.slot(recs[i].domain_id);
+            let v = self.apply(ctx, &mut recs[i], slot);
+            verdicts[i] = v;
+            if v == REJECT || violation_of(ctx, v).is_some() {
+                return i + 1;
+            }
+        }
+        n
+    }
+}
+
+pub trait Source: Send {
+    fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError>;
+    fn seek(&mut self, record_index: u64) -> Result<(), NcError>;
+    fn len_records(&self) -> Option<u64>;
+}
+
+pub trait Sink: Send {
+    fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError>;
+    fn sync(&mut self) -> Result<u64, NcError>;
+    fn truncate(&mut self, record_count: u64) -> Result<(), NcError>;
+    fn len_records(&self) -> Result<u64, NcError>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StopReason {
+    EndOfInput,
+    EndOfStream,
+    StopAtEpoch(u64),
+    Error,
+}
+
+#[derive(Clone, Debug)]
+pub struct RunReport {
+    pub records_in: u64,
+    pub records_out: u64,
+    pub records_dlq: u64,
+    pub records_dropped: u64,
+    pub records_control: u64,
+    pub epochs_committed: u64,
+    pub last_epoch: u64,
+    pub stop: StopReason,
+}
+
+/// Validated pipeline configuration.
+pub(crate) struct Config {
+    pub slot_count: u64,
+    pub layout_id: u8,
+    pub profile_id: u16,
+    pub partition: Vec<usize>,
+    pub batch_size: usize,
+    pub ring_capacity: usize,
+    pub stop_at_epoch: Option<u64>,
+    pub verify_ownership: bool,
+    pub savepoint: PathBuf,
+}
+
+pub struct Pipeline {
+    cfg: Config,
+    source: Box<dyn Source>,
+    sink: Box<dyn Sink>,
+    dlq: Box<dyn Sink>,
+    ops: Vec<Box<dyn Operator>>,
+    infos: Vec<OpInfo>,
+}
+
+impl Pipeline {
+    pub fn builder() -> PipelineBuilder {
+        PipelineBuilder::default()
+    }
+    // @spec NC-LIB-RT-010, NC-LIB-RT-020, NC-LIB-RT-022, NC-LIB-RT-023, NC-LIB-RT-025, NC-LIB-RT-026
+    pub fn run(self) -> Result<RunReport, NcError> {
+        exec::run(self.cfg, self.source, self.sink, self.dlq, self.ops, self.infos)
+    }
+}
+
+pub struct PipelineBuilder {
+    source: Option<Box<dyn Source>>,
+    sink: Option<Box<dyn Sink>>,
+    dlq: Option<Box<dyn Sink>>,
+    savepoint: Option<PathBuf>,
+    ops: Vec<Box<dyn Operator>>,
+    partition: Option<Vec<usize>>,
+    profile_id: Option<u16>,
+    layout_id: Option<u8>,
+    slot_count: Option<u64>,
+    batch_size: usize,
+    ring_capacity: usize,
+    stop_at_epoch: Option<u64>,
+    verify_ownership: bool,
+}
+
+impl Default for PipelineBuilder {
+    fn default() -> Self {
+        PipelineBuilder {
+            source: None,
+            sink: None,
+            dlq: None,
+            savepoint: None,
+            ops: Vec::new(),
+            partition: None,
+            profile_id: None,
+            layout_id: None,
+            slot_count: None,
+            batch_size: 4096,
+            ring_capacity: 1024,
+            stop_at_epoch: None,
+            verify_ownership: false,
+        }
+    }
+}
+
+fn usage(detail: impl Into<String>) -> NcError {
+    NcError::new("NC-E-USAGE", detail)
+}
+
+impl PipelineBuilder {
+    pub fn source(mut self, s: impl Source + 'static) -> Self {
+        self.source = Some(Box::new(s));
+        self
+    }
+    pub fn sink(mut self, s: impl Sink + 'static) -> Self {
+        self.sink = Some(Box::new(s));
+        self
+    }
+    pub fn dlq(mut self, s: impl Sink + 'static) -> Self {
+        self.dlq = Some(Box::new(s));
+        self
+    }
+    pub fn savepoint(mut self, base: impl AsRef<Path>) -> Self {
+        self.savepoint = Some(base.as_ref().to_path_buf());
+        self
+    }
+    pub fn operators(mut self, ops: Vec<Box<dyn Operator>>) -> Self {
+        self.ops = ops;
+        self
+    }
+    pub fn partition(mut self, sizes: &[usize]) -> Self {
+        self.partition = Some(sizes.to_vec());
+        self
+    }
+    pub fn profile(mut self, profile_id: u16) -> Self {
+        self.profile_id = Some(profile_id);
+        self
+    }
+    pub fn layout(mut self, layout_id: u8) -> Self {
+        self.layout_id = Some(layout_id);
+        self
+    }
+    pub fn slot_count(mut self, n: u64) -> Self {
+        self.slot_count = Some(n);
+        self
+    }
+    pub fn batch_size(mut self, n: usize) -> Self {
+        self.batch_size = n;
+        self
+    }
+    pub fn ring_capacity(mut self, n: usize) -> Self {
+        self.ring_capacity = n;
+        self
+    }
+    pub fn stop_at_epoch(mut self, epoch: u64) -> Self {
+        self.stop_at_epoch = Some(epoch);
+        self
+    }
+    pub fn verify_ownership(mut self, on: bool) -> Self {
+        self.verify_ownership = on;
+        self
+    }
+    /// Usage checks (64), then build-time configuration checks (78) in the order
+    /// partition, ABI, profile/layout, ownership.
+    // @spec NC-LIB-RT-001, NC-LIB-RT-003, NC-LIB-RT-004, NC-LIB-ABI-051, NC-LIB-ABI-052
+    pub fn build(self) -> Result<Pipeline, NcError> {
+        let slot_count = self.slot_count.ok_or_else(|| usage("slot_count is required"))?;
+        if slot_count == 0 || slot_count > 1u64 << 32 {
+            return Err(usage(format!("slot_count {slot_count} is outside 1..=2^32")));
+        }
+        if self.batch_size == 0 {
+            return Err(usage("batch_size must be > 0"));
+        }
+        if !self.ring_capacity.is_power_of_two() {
+            return Err(usage(format!("ring_capacity {} is not a power of two", self.ring_capacity)));
+        }
+        if self.stop_at_epoch == Some(0) {
+            return Err(usage("stop_at_epoch must be > 0"));
+        }
+        let layout_id = self.layout_id.ok_or_else(|| usage("layout is required"))?;
+        let profile_id = self.profile_id.ok_or_else(|| usage("profile is required"))?;
+        let source = self.source.ok_or_else(|| usage("source is required"))?;
+        let sink = self.sink.ok_or_else(|| usage("egress sink is required"))?;
+        let dlq = self.dlq.ok_or_else(|| usage("DLQ sink is required"))?;
+        let savepoint = self.savepoint.ok_or_else(|| usage("savepoint base is required"))?;
+        if self.ops.is_empty() {
+            return Err(usage("the operator chain is empty"));
+        }
+        let n = self.ops.len();
+        let partition = self.partition.unwrap_or_else(|| vec![n]);
+        if partition.contains(&0) || partition.iter().sum::<usize>() != n {
+            return Err(NcError::new("NC-E-PARTITION", format!("partition {partition:?} does not split a chain of {n} operators")));
+        }
+        let infos: Vec<OpInfo> = self.ops.iter().map(|o| o.info()).collect();
+        for (k, i) in infos.iter().enumerate() {
+            if i.abi_version != nc_abi::NC_ABI_VERSION {
+                return Err(NcError::new("NC-E-ABI-MISMATCH", format!("operator {k} ({}) reports ABI version {}", i.name, i.abi_version)));
+            }
+        }
+        for (k, i) in infos.iter().enumerate() {
+            if i.layout_id != layout_id || i.profile_id != profile_id {
+                return Err(NcError::new(
+                    "NC-E-PROFILE-MISMATCH",
+                    format!("operator {k} ({}) declares layout {} profile {}; pipeline is layout {layout_id} profile {profile_id}", i.name, i.layout_id, i.profile_id),
+                ));
+            }
+        }
+        let overlap = |d: String| Err(NcError::new("NC-E-OWNERSHIP-OVERLAP", d));
+        if n > 16 {
+            return overlap(format!("chain of {n} operators exceeds the 16 op_scratch bytes"));
+        }
+        for (k, a) in infos.iter().enumerate() {
+            if a.owned_scratch_bytes & !(1u32 << k) != 0 {
+                return overlap(format!("operator {k} ({}) claims scratch bytes {:#x}, only byte {k} is allowed", a.name, a.owned_scratch_bytes));
+            }
+            for (j, b) in infos.iter().enumerate().skip(k + 1) {
+                if a.owned_slot_bytes & b.owned_slot_bytes != 0 {
+                    return overlap(format!("operators {k} and {j} both own slot bytes {:#x}", a.owned_slot_bytes & b.owned_slot_bytes));
+                }
+            }
+        }
+        Ok(Pipeline {
+            cfg: Config {
+                slot_count,
+                layout_id,
+                profile_id,
+                partition,
+                batch_size: self.batch_size,
+                ring_capacity: self.ring_capacity,
+                stop_at_epoch: self.stop_at_epoch,
+                verify_ownership: self.verify_ownership,
+                savepoint,
+            },
+            source,
+            sink,
+            dlq,
+            ops: self.ops,
+            infos,
+        })
+    }
+}

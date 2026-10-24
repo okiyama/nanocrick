@@ -1,0 +1,599 @@
+//! A/B Merkle savepoints (state-design §4–7).
+use crate::state::{page_count, slot_region_len, DirtyBitmap, StateTable};
+use crate::NcError;
+use nc_abi::{bytemuck, crc32_iso_hdlc, SavepointHeader, NC_MERKLE_LEAF_PREFIX, NC_MERKLE_NODE_PREFIX, NC_SAVEPOINT_MAGIC};
+use sha2::{Digest, Sha256};
+use std::fs::{File, OpenOptions};
+use std::io::{ErrorKind, Write};
+use std::os::unix::fs::FileExt;
+use std::path::{Component, Path, PathBuf};
+
+const PAGE: u64 = 4096;
+const CHUNK: u64 = 65536;
+const LEAVES_PER_PAGE: u64 = PAGE / 32;
+
+fn align4096(n: u64) -> u64 {
+    n.div_ceil(PAGE) * PAGE
+}
+
+// @spec NC-LIB-STATE-010
+pub fn chunk_count(slot_count: u64) -> u64 {
+    (slot_count * 64).div_ceil(CHUNK)
+}
+// @spec NC-LIB-STATE-010
+pub fn file_size(slot_count: u64) -> u64 {
+    PAGE + align4096(slot_count * 64) + align4096(chunk_count(slot_count) * 32)
+}
+/// Offset of the Merkle trailer.
+fn trailer_offset(slot_count: u64) -> u64 {
+    PAGE + align4096(slot_count * 64)
+}
+/// SHA-256(0x00 || chunk).
+// @spec NC-LIB-STATE-012
+pub fn merkle_leaf(chunk: &[u8]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update([NC_MERKLE_LEAF_PREFIX]);
+    h.update(chunk);
+    h.finalize().into()
+}
+/// Leaves of the unpadded slot region (`slot_count * 64` bytes).
+// @spec NC-LIB-STATE-012
+pub fn merkle_leaves(slots: &[u8]) -> Vec<[u8; 32]> {
+    slots.chunks(CHUNK as usize).map(merkle_leaf).collect()
+}
+fn root_of(leaves: &[[u8; 32]]) -> [u8; 32] {
+    let mut h = Sha256::new();
+    h.update([NC_MERKLE_NODE_PREFIX]);
+    for l in leaves {
+        h.update(l);
+    }
+    h.finalize().into()
+}
+/// SHA-256(0x01 || leaf[0] || ... || leaf[n-1]) over the unpadded slot region.
+// @spec NC-LIB-STATE-013
+pub fn merkle_root(slots: &[u8]) -> [u8; 32] {
+    root_of(&merkle_leaves(slots))
+}
+/// CRC-32/ISO-HDLC over header bytes 0..123.
+// @spec NC-LIB-STATE-014
+pub fn header_crc32(h: &SavepointHeader) -> u32 {
+    crc32_iso_hdlc(&bytemuck::bytes_of(h)[..124])
+}
+
+/// The first failing check of savepoint validation (state-design §6 step 3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Invalid {
+    TooShort,
+    Magic,
+    LayoutVersion,
+    HeaderSize,
+    SlotSize,
+    ChunkSize,
+    SlotCount,
+    ChunkCount,
+    HeaderReserved,
+    HeaderPadding,
+    HeaderCrc,
+    FileSize,
+    SlotTailPadding,
+    TrailerTailPadding,
+    Leaf(u64),
+    Root,
+}
+
+/// Validates a whole savepoint file image, reporting the first failing check.
+// @spec NC-LIB-STATE-011, NC-LIB-STATE-031
+pub fn validate_bytes(file: &[u8]) -> Result<SavepointHeader, Invalid> {
+    // 1. Header structure.
+    if file.len() < PAGE as usize {
+        return Err(Invalid::TooShort);
+    }
+    let h: SavepointHeader = bytemuck::pod_read_unaligned(&file[..128]);
+    if h.magic != NC_SAVEPOINT_MAGIC {
+        return Err(Invalid::Magic);
+    }
+    if h.layout_version != nc_abi::NC_SAVEPOINT_LAYOUT_VERSION {
+        return Err(Invalid::LayoutVersion);
+    }
+    if h.header_size != 128 {
+        return Err(Invalid::HeaderSize);
+    }
+    if h.slot_size != 64 {
+        return Err(Invalid::SlotSize);
+    }
+    if h.chunk_size != CHUNK as u32 {
+        return Err(Invalid::ChunkSize);
+    }
+    if h.slot_count == 0 || h.slot_count > 1u64 << 32 {
+        return Err(Invalid::SlotCount);
+    }
+    if h.chunk_count as u64 != chunk_count(h.slot_count) {
+        return Err(Invalid::ChunkCount);
+    }
+    if file[104..124].iter().any(|&b| b != 0) {
+        return Err(Invalid::HeaderReserved);
+    }
+    if file[128..PAGE as usize].iter().any(|&b| b != 0) {
+        return Err(Invalid::HeaderPadding);
+    }
+    // 2. Header CRC.
+    if header_crc32(&h) != h.header_crc32 {
+        return Err(Invalid::HeaderCrc);
+    }
+    // 3. File size and tail padding.
+    if file.len() as u64 != file_size(h.slot_count) {
+        return Err(Invalid::FileSize);
+    }
+    let slot_end = (PAGE + h.slot_count * 64) as usize;
+    let trailer = trailer_offset(h.slot_count) as usize;
+    if file[slot_end..trailer].iter().any(|&b| b != 0) {
+        return Err(Invalid::SlotTailPadding);
+    }
+    let leaves_end = trailer + h.chunk_count as usize * 32;
+    if file[leaves_end..].iter().any(|&b| b != 0) {
+        return Err(Invalid::TrailerTailPadding);
+    }
+    // 4. Merkle leaves and root.
+    let slots = &file[PAGE as usize..slot_end];
+    let mut leaves = Vec::with_capacity(h.chunk_count as usize);
+    for (i, chunk) in slots.chunks(CHUNK as usize).enumerate() {
+        let leaf = merkle_leaf(chunk);
+        let stored = &file[trailer + i * 32..trailer + i * 32 + 32];
+        if leaf[..] != stored[..] {
+            return Err(Invalid::Leaf(i as u64));
+        }
+        leaves.push(leaf);
+    }
+    if root_of(&leaves) != h.state_root {
+        return Err(Invalid::Root);
+    }
+    Ok(h)
+}
+
+fn read_file(file: &Path) -> Result<Vec<u8>, NcError> {
+    std::fs::read(file).map_err(|e| match e.kind() {
+        ErrorKind::NotFound => NcError::new("NC-E-INPUT-MISSING", format!("{}: {e}", file.display())),
+        _ => NcError::io(file.display(), e),
+    })
+}
+
+fn invalid(file: &Path, why: Invalid) -> NcError {
+    NcError::new("NC-E-SAVEPOINT-INVALID", format!("{}: {why:?}", file.display()))
+}
+
+/// `savepoint verify FILE`: validation of one file; never writes.
+// @spec NC-LIB-STATE-031, NC-LIB-STATE-045
+pub fn verify(file: &Path) -> Result<SavepointHeader, NcError> {
+    let bytes = read_file(file)?;
+    validate_bytes(&bytes).map_err(|why| invalid(file, why))
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// `savepoint inspect FILE`: the header as one JSON object; never writes.
+// @spec NC-LIB-STATE-045
+pub fn inspect(file: &Path) -> Result<String, NcError> {
+    let bytes = read_file(file)?;
+    if bytes.len() < 128 {
+        return Err(invalid(file, Invalid::TooShort));
+    }
+    let h: SavepointHeader = bytemuck::pod_read_unaligned(&bytes[..128]);
+    Ok(format!(
+        concat!(
+            "{{\"magic\":\"{}\",\"layout_version\":{},\"header_size\":{},\"slot_size\":{},\"profile_id\":{},",
+            "\"chunk_size\":{},\"chunk_count\":{},\"slot_count\":{},\"epoch_id\":{},\"ingress_record_offset\":{},",
+            "\"egress_record_offset\":{},\"dlq_record_offset\":{},\"state_root\":\"{}\",\"barrier_timestamp_ns\":{},",
+            "\"header_crc32\":{}}}"
+        ),
+        hex(&h.magic),
+        h.layout_version,
+        h.header_size,
+        h.slot_size,
+        h.profile_id,
+        h.chunk_size,
+        h.chunk_count,
+        h.slot_count,
+        h.epoch_id,
+        h.ingress_record_offset,
+        h.egress_record_offset,
+        h.dlq_record_offset,
+        hex(&h.state_root),
+        h.barrier_timestamp_ns,
+        h.header_crc32
+    ))
+}
+
+fn suffixed(base: &Path, suffix: &str) -> PathBuf {
+    let mut s = base.as_os_str().to_owned();
+    s.push(suffix);
+    PathBuf::from(s)
+}
+
+/// Lexically normalized absolute path with its parent directory canonicalized when it
+/// exists; the final component itself is never followed.
+fn resolve(p: &Path) -> Result<PathBuf, NcError> {
+    let abs = if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        std::env::current_dir().map_err(|e| NcError::io("current directory", e))?.join(p)
+    };
+    let mut norm = PathBuf::new();
+    for c in abs.components() {
+        match c {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                norm.pop();
+            }
+            other => norm.push(other.as_os_str()),
+        }
+    }
+    let (Some(parent), Some(name)) = (norm.parent(), norm.file_name()) else {
+        return Ok(norm);
+    };
+    let parent = std::fs::canonicalize(parent).unwrap_or_else(|_| parent.to_path_buf());
+    Ok(parent.join(name))
+}
+
+fn sync_dir(dir: &Path) -> Result<(), NcError> {
+    let d = if dir.as_os_str().is_empty() { Path::new(".") } else { dir };
+    File::open(d).and_then(|f| f.sync_all()).map_err(|e| NcError::io(d.display(), e))
+}
+
+/// Reads and validates `B.a` and `B.b`: `(exists, validation)` per file.
+type Scan = [(bool, Option<Result<(SavepointHeader, Vec<u8>), Invalid>>); 2];
+
+fn scan(base: &Path) -> Result<Scan, NcError> {
+    let mut out: Scan = [(false, None), (false, None)];
+    for (i, path) in [suffixed(base, ".a"), suffixed(base, ".b")].iter().enumerate() {
+        match std::fs::read(path) {
+            Ok(bytes) => out[i] = (true, Some(validate_bytes(&bytes).map(|h| (h, bytes)))),
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
+            Err(e) => return Err(NcError::io(path.display(), e)),
+        }
+    }
+    Ok(out)
+}
+
+/// Picks the valid file with the greatest epoch (state-design §6 steps 4–5).
+/// `Ok(None)` when neither file exists.
+fn select(base: &Path, scan: Scan) -> Result<Option<(Which, SavepointHeader, Vec<u8>)>, NcError> {
+    let [(ea, va), (eb, vb)] = scan;
+    if !ea && !eb {
+        return Ok(None);
+    }
+    let a = va.and_then(Result::ok);
+    let b = vb.and_then(Result::ok);
+    match (a, b) {
+        (None, None) => Err(NcError::new("NC-E-SAVEPOINT-INVALID", format!("{}: no valid savepoint in .a or .b", base.display()))),
+        (Some((h, x)), None) => Ok(Some((Which::A, h, x))),
+        (None, Some((h, x))) => Ok(Some((Which::B, h, x))),
+        (Some((ha, xa)), Some((hb, xb))) => {
+            if ha.epoch_id == hb.epoch_id {
+                Err(NcError::new("NC-E-INVARIANT", format!("{}: .a and .b both hold epoch {}", base.display(), ha.epoch_id)))
+            } else if ha.epoch_id > hb.epoch_id {
+                Ok(Some((Which::A, ha, xa)))
+            } else {
+                Ok(Some((Which::B, hb, xb)))
+            }
+        }
+    }
+}
+
+/// `savepoint export B --out F`.
+// @spec NC-LIB-STATE-038, NC-LIB-STATE-045, NC-LIB-STATE-046, NC-LIB-STATE-047
+pub fn export(base: &Path, out: &Path) -> Result<SavepointHeader, NcError> {
+    // Path guard, before validating or writing anything.
+    let target = resolve(out)?;
+    for suffix in [".a", ".b", ".a.tmp", ".b.tmp"] {
+        if resolve(&suffixed(base, suffix))? == target {
+            return Err(NcError::new("NC-E-USAGE", format!("--out {} names savepoint file {}{suffix}", out.display(), base.display())));
+        }
+    }
+    let Some((_, _, bytes)) = select(base, scan(base)?)? else {
+        return Err(NcError::new("NC-E-INPUT-MISSING", format!("{}: neither .a nor .b exists", base.display())));
+    };
+    let tmp = suffixed(out, ".tmp");
+    let write = || -> std::io::Result<()> {
+        let mut f = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp)?;
+        f.write_all(&bytes)?;
+        f.sync_data()
+    };
+    write().map_err(|e| NcError::io(tmp.display(), e))?;
+    let reread = std::fs::read(&tmp).map_err(|e| NcError::io(tmp.display(), e))?;
+    let h = match validate_bytes(&reread) {
+        Ok(h) => h,
+        Err(why) => {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(invalid(&tmp, why));
+        }
+    };
+    std::fs::rename(&tmp, out).map_err(|e| NcError::io(out.display(), e))?;
+    sync_dir(out.parent().unwrap_or(Path::new(".")))?;
+    Ok(h)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Which {
+    A,
+    B,
+}
+
+impl Which {
+    fn idx(self) -> usize {
+        match self {
+            Which::A => 0,
+            Which::B => 1,
+        }
+    }
+    fn other(self) -> Which {
+        match self {
+            Which::A => Which::B,
+            Which::B => Which::A,
+        }
+    }
+}
+
+/// What restore expects from the selected savepoint.
+#[derive(Clone, Copy, Debug)]
+pub struct Expect {
+    pub slot_count: u64,
+    pub profile_id: u16,
+}
+
+/// The savepoint selected at restore.
+#[derive(Clone, Copy, Debug)]
+pub struct Restored {
+    pub which: Which,
+    pub header: SavepointHeader,
+}
+
+/// Header fields written by one commit.
+#[derive(Clone, Copy, Debug)]
+pub struct CommitHeader {
+    pub epoch_id: u64,
+    pub ingress_record_offset: u64,
+    pub egress_record_offset: u64,
+    pub dlq_record_offset: u64,
+    pub barrier_timestamp_ns: u64,
+}
+
+/// What one commit wrote.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CommitStats {
+    pub target: Which,
+    /// The target did not exist and was created via `target.tmp` and rename.
+    pub created: bool,
+    /// 4 KiB slot pages written (in place) or the full slot page count (created).
+    pub slot_pages_written: u64,
+    pub trailer_pages_written: u64,
+}
+
+/// The A/B savepoint pair at base path `B` (`B.a`, `B.b`), with its `D`, `DA`, `DB`.
+pub struct Store {
+    paths: [PathBuf; 2],
+    slot_count: u64,
+    profile_id: u16,
+    d: DirtyBitmap,
+    /// `DA`, `DB`.
+    acc: [DirtyBitmap; 2],
+    /// Merkle leaves of each file's slot region as last committed (or loaded).
+    leaves: [Option<Vec<[u8; 32]>>; 2],
+    /// The file holding the latest valid epoch.
+    latest: Option<Which>,
+}
+
+impl Store {
+    /// Startup for `run`: deletes stale `.tmp` files, validates `B.a`/`B.b`,
+    /// selects and config-checks the restore file, and loads it into `state`.
+    /// Returns `None` for a fresh start.
+    // @spec NC-LIB-STATE-030, NC-LIB-STATE-031, NC-LIB-STATE-032, NC-LIB-STATE-033, NC-LIB-STATE-034, NC-LIB-STATE-035
+    pub fn open(base: &Path, expect: &Expect, state: &StateTable) -> Result<(Store, Option<Restored>), NcError> {
+        for suffix in [".a.tmp", ".b.tmp"] {
+            let tmp = suffixed(base, suffix);
+            match std::fs::remove_file(&tmp) {
+                Ok(()) => {}
+                Err(e) if e.kind() == ErrorKind::NotFound => {}
+                Err(e) => return Err(NcError::io(tmp.display(), e)),
+            }
+        }
+        let mut full = DirtyBitmap::new(expect.slot_count);
+        full.set_all();
+        let mut store = Store {
+            paths: [suffixed(base, ".a"), suffixed(base, ".b")],
+            slot_count: expect.slot_count,
+            profile_id: expect.profile_id,
+            d: DirtyBitmap::new(expect.slot_count),
+            acc: [full.clone(), full.clone()],
+            leaves: [None, None],
+            latest: None,
+        };
+        let Some((which, header, bytes)) = select(base, scan(base)?)? else {
+            state.zero();
+            return Ok((store, None));
+        };
+        if header.slot_count != expect.slot_count || header.profile_id != expect.profile_id {
+            return Err(NcError::new(
+                "NC-E-SAVEPOINT-CONFIG",
+                format!(
+                    "{}: savepoint slot_count {} profile {} vs configured slot_count {} profile {}",
+                    store.paths[which.idx()].display(),
+                    header.slot_count,
+                    header.profile_id,
+                    expect.slot_count,
+                    expect.profile_id
+                ),
+            ));
+        }
+        if state.slot_count() != expect.slot_count {
+            return Err(NcError::new("NC-E-INVARIANT", "live table slot_count differs from the configuration"));
+        }
+        let slot_bytes = &bytes[PAGE as usize..(PAGE + header.slot_count * 64) as usize];
+        state.load(slot_bytes);
+        let trailer = trailer_offset(header.slot_count) as usize;
+        let leaves = bytes[trailer..trailer + header.chunk_count as usize * 32].chunks(32).map(|c| c.try_into().unwrap()).collect();
+        store.leaves[which.idx()] = Some(leaves);
+        store.acc[which.idx()].clear();
+        store.latest = Some(which);
+        Ok((store, Some(Restored { which, header })))
+    }
+
+    /// Barrier merge: ORs every private bitmap into `D` and clears them, ORs `D`
+    /// into `DA` and `DB`, and clears `D`.
+    // @spec NC-LIB-STATE-004
+    pub fn merge_barrier(&mut self, privates: &mut [DirtyBitmap]) {
+        for p in privates.iter_mut() {
+            self.d.or_from(p);
+            p.clear();
+        }
+        for acc in self.acc.iter_mut() {
+            acc.or_from(&self.d);
+        }
+        self.d.clear();
+    }
+
+    /// Commits epoch `h.epoch_id` from `state` to the selected target.
+    // @spec NC-LIB-STATE-020, NC-LIB-STATE-021, NC-LIB-STATE-023
+    pub fn commit(&mut self, state: &StateTable, h: &CommitHeader) -> Result<CommitStats, NcError> {
+        assert_eq!(state.slot_count(), self.slot_count, "live table and store disagree on slot_count");
+        let target = match self.latest {
+            Some(w) => w.other(),
+            None => Which::A,
+        };
+        let path = self.paths[target.idx()].clone();
+        let exists = match std::fs::symlink_metadata(&path) {
+            Ok(_) => true,
+            Err(e) if e.kind() == ErrorKind::NotFound => false,
+            Err(e) => return Err(NcError::io(path.display(), e)),
+        };
+        let stats = if exists { self.commit_in_place(state, h, target, &path) } else { self.commit_create(state, h, target, &path) }
+            .map_err(|e| NcError::io(path.display(), e))?;
+        self.acc[target.idx()].clear();
+        self.latest = Some(target);
+        Ok(stats)
+    }
+
+    fn header_page(&self, h: &CommitHeader, root: [u8; 32]) -> Vec<u8> {
+        let mut sh: SavepointHeader = bytemuck::Zeroable::zeroed();
+        sh.magic = NC_SAVEPOINT_MAGIC;
+        sh.layout_version = nc_abi::NC_SAVEPOINT_LAYOUT_VERSION;
+        sh.header_size = 128;
+        sh.slot_size = 64;
+        sh.profile_id = self.profile_id;
+        sh.chunk_size = CHUNK as u32;
+        sh.chunk_count = chunk_count(self.slot_count) as u32;
+        sh.slot_count = self.slot_count;
+        sh.epoch_id = h.epoch_id;
+        sh.ingress_record_offset = h.ingress_record_offset;
+        sh.egress_record_offset = h.egress_record_offset;
+        sh.dlq_record_offset = h.dlq_record_offset;
+        sh.state_root = root;
+        sh.barrier_timestamp_ns = h.barrier_timestamp_ns;
+        sh.header_crc32 = header_crc32(&sh);
+        let mut page = vec![0u8; PAGE as usize];
+        page[..128].copy_from_slice(bytemuck::bytes_of(&sh));
+        page
+    }
+
+    /// Trailer page `tp` built from `leaves`, zero-padded.
+    fn trailer_page(leaves: &[[u8; 32]], tp: u64) -> Vec<u8> {
+        let mut page = vec![0u8; PAGE as usize];
+        let lo = (tp * LEAVES_PER_PAGE) as usize;
+        let hi = (lo + LEAVES_PER_PAGE as usize).min(leaves.len());
+        for (i, l) in leaves[lo..hi].iter().enumerate() {
+            page[i * 32..i * 32 + 32].copy_from_slice(l);
+        }
+        page
+    }
+
+    fn trailer_page_count(&self) -> u64 {
+        align4096(chunk_count(self.slot_count) * 32) / PAGE
+    }
+
+    /// Creation commit: full image to `target.tmp`, fdatasync, rename, fsync(dir).
+    fn commit_create(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path) -> std::io::Result<CommitStats> {
+        let live = state.as_bytes();
+        let slots = &live[..(self.slot_count * 64) as usize];
+        let leaves = merkle_leaves(slots);
+        let tmp = suffixed(path, ".tmp");
+        let f = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp)?;
+        f.set_len(file_size(self.slot_count))?;
+        f.write_all_at(&live[..slot_region_len(self.slot_count) as usize], PAGE)?;
+        let toff = trailer_offset(self.slot_count);
+        let tpages = self.trailer_page_count();
+        for tp in 0..tpages {
+            f.write_all_at(&Self::trailer_page(&leaves, tp), toff + tp * PAGE)?;
+        }
+        f.write_all_at(&self.header_page(h, root_of(&leaves)), 0)?;
+        f.sync_data()?;
+        drop(f);
+        std::fs::rename(&tmp, path)?;
+        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        File::open(dir)?.sync_all()?;
+        self.leaves[target.idx()] = Some(leaves);
+        Ok(CommitStats { target, created: true, slot_pages_written: page_count(self.slot_count), trailer_pages_written: tpages })
+    }
+
+    /// In-place commit: dirty slot pages, touched trailer pages, fdatasync, header, fdatasync.
+    fn commit_in_place(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path) -> std::io::Result<CommitStats> {
+        let cached = self.leaves[target.idx()].take();
+        let mut dirty = self.acc[target.idx()].clone();
+        // Without a leaf cache for this file its divergence is unknown: write it in full.
+        let full = dirty.is_full() || cached.is_none();
+        if full {
+            dirty.set_all();
+        }
+        let f = OpenOptions::new().read(true).write(true).open(path)?;
+        if full {
+            f.set_len(0)?;
+            f.set_len(file_size(self.slot_count))?;
+        }
+        let live = state.as_bytes();
+        let slots = &live[..(self.slot_count * 64) as usize];
+        let mut leaves = match cached {
+            Some(l) if !full => l,
+            _ => vec![[0u8; 32]; chunk_count(self.slot_count) as usize],
+        };
+        let mut slot_pages = 0;
+        let mut touched_chunks: Vec<u64> = Vec::new();
+        for p in dirty.pages() {
+            let off = (p * PAGE) as usize;
+            f.write_all_at(&live[off..off + PAGE as usize], PAGE + p * PAGE)?;
+            slot_pages += 1;
+            let c = p >> 4;
+            if touched_chunks.last() != Some(&c) {
+                touched_chunks.push(c);
+            }
+        }
+        let mut trailer_pages: Vec<u64> = Vec::new();
+        for &c in &touched_chunks {
+            let lo = (c * CHUNK) as usize;
+            let hi = ((c + 1) * CHUNK).min(self.slot_count * 64) as usize;
+            leaves[c as usize] = merkle_leaf(&slots[lo..hi]);
+            let tp = (c * 32) >> 12;
+            if trailer_pages.last() != Some(&tp) {
+                trailer_pages.push(tp);
+            }
+        }
+        let toff = trailer_offset(self.slot_count);
+        for &tp in &trailer_pages {
+            f.write_all_at(&Self::trailer_page(&leaves, tp), toff + tp * PAGE)?;
+        }
+        f.sync_data()?;
+        f.write_all_at(&self.header_page(h, root_of(&leaves)), 0)?;
+        f.sync_data()?;
+        self.leaves[target.idx()] = Some(leaves);
+        Ok(CommitStats { target, created: false, slot_pages_written: slot_pages, trailer_pages_written: trailer_pages.len() as u64 })
+    }
+
+    pub fn d(&self) -> &[u64] {
+        self.d.words()
+    }
+    pub fn da(&self) -> &[u64] {
+        self.acc[0].words()
+    }
+    pub fn db(&self) -> &[u64] {
+        self.acc[1].words()
+    }
+}

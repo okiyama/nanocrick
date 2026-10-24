@@ -1,0 +1,714 @@
+//! Stage threads, SPSC stage rings, barriers and the terminal stage (runtime-design §2–4).
+use super::{current_record, set_current_record, violation_of, Config, OpInfo, Operator, RunReport, Sink, Source, StopReason, Verdict, DROP, EMIT, PASS, REJECT};
+use crate::forms::{dlq_record, egress_record};
+use crate::restore::{input_mismatch, is_committed_barrier};
+use crate::savepoint::{CommitHeader, Expect, Store};
+use crate::state::{DirtyBitmap, StateTable};
+use crate::validate::{validate, ValidationCtx};
+use crate::NcError;
+use nc_abi::{bytemuck, dlq, status, OpCtx, WireRecord, NC_ABI_VERSION, NC_DLQ_OP_HOST};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TryRecvError};
+
+/// Where a record stands in the chain.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Fate {
+    /// Still flowing through operators.
+    Live,
+    /// Dead-lettered; `rec` already holds the DLQ form.
+    Dead,
+    DoneEmit,
+    DoneDrop,
+    Tick,
+    EndOfStream,
+}
+
+/// One ring element: the record, its absolute ingress position and its fate.
+struct Envelope {
+    rec: WireRecord,
+    index: u64,
+    fate: Fate,
+}
+
+enum Msg {
+    Rec(Envelope),
+    /// A valid CHECKPOINT, carrying the private dirty bitmaps of the stages it passed.
+    Barrier(Envelope, Vec<DirtyBitmap>),
+    /// Clean end of input at a record boundary.
+    EndOfInput,
+    /// End of input with a partial trailing record.
+    Truncated(NcError),
+}
+
+impl Msg {
+    /// Batch boundary: nothing after it belongs in the same sub-batch.
+    fn is_boundary(&self) -> bool {
+        match self {
+            Msg::Rec(e) => e.fate == Fate::EndOfStream,
+            _ => true,
+        }
+    }
+}
+
+/// Barrier completion signal from the committer to stage 0.
+enum Ack {
+    Committed(u64),
+    Stop,
+}
+
+/// A stage's failure: a fault at a record (or none), or an abort caused by another stage.
+enum StageErr {
+    Fault(NcError, Option<u64>),
+    Aborted,
+}
+
+impl From<NcError> for StageErr {
+    fn from(e: NcError) -> Self {
+        StageErr::Fault(e, None)
+    }
+}
+
+#[derive(Default, Clone, Copy)]
+struct Counters {
+    records_in: u64,
+    records_out: u64,
+    records_dlq: u64,
+    records_dropped: u64,
+    records_control: u64,
+    epochs_committed: u64,
+    last_committed: u64,
+}
+
+// ---------------------------------------------------------------- operators
+
+struct StageOp {
+    op: Box<dyn Operator>,
+    info: OpInfo,
+    index: u32,
+    /// Slot bytes compared around each call under `--verify-ownership`.
+    check_slot: u64,
+    /// Record bytes (bit i = byte i of 128) compared around each call.
+    check_rec: u128,
+}
+
+/// The operators of one stage and its private dirty bitmap.
+struct Core<'s> {
+    ops: Vec<StageOp>,
+    op_count: u32,
+    last_stage: bool,
+    state: &'s StateTable,
+    bitmap: DirtyBitmap,
+    epoch: u64,
+    verify: bool,
+    recs: Vec<WireRecord>,
+    verdicts: Vec<Verdict>,
+    incoming: Vec<Verdict>,
+    live: Vec<usize>,
+}
+
+fn protocol(k: u32, rec: &WireRecord, index: u64, code: &'static str, violation: &'static str) -> StageErr {
+    let mut e = NcError::new(code, format!("operator {k}: {violation} on sequence_id {}", rec.sequence_id));
+    e.op_index = Some(k);
+    e.sequence_id = Some(rec.sequence_id);
+    e.violation = Some(violation);
+    StageErr::Fault(e, Some(index))
+}
+
+fn rec_mask_outside_scratch(owned_scratch: u32) -> u128 {
+    let mut m = u128::MAX;
+    for k in 0..16 {
+        if owned_scratch >> k & 1 == 1 {
+            m &= !(1u128 << (48 + k));
+        }
+    }
+    m
+}
+
+fn rec_differs(a: &WireRecord, b: &WireRecord, mask: u128) -> bool {
+    let (a, b) = (bytemuck::bytes_of(a), bytemuck::bytes_of(b));
+    (0..128).any(|i| mask >> i & 1 == 1 && a[i] != b[i])
+}
+
+fn slot_differs(a: &[u8; 64], b: &[u8; 64], mask: u64) -> bool {
+    (0..64).any(|i| mask >> i & 1 == 1 && a[i] != b[i])
+}
+
+impl<'s> Core<'s> {
+    #[allow(clippy::too_many_arguments)]
+    fn new(ops: Vec<(Box<dyn Operator>, OpInfo, u32)>, all_owned: u64, multi_stage: bool, op_count: u32, last_stage: bool, state: &'s StateTable, epoch: u64, verify: bool) -> Self {
+        let stage_owned: u64 = ops.iter().map(|(_, i, _)| i.owned_slot_bytes).fold(0, |a, b| a | b);
+        let ops = ops
+            .into_iter()
+            .map(|(op, info, index)| {
+                let check_slot = if multi_stage { !all_owned | (stage_owned & !info.owned_slot_bytes) } else { !info.owned_slot_bytes };
+                StageOp { op, info, index, check_slot, check_rec: rec_mask_outside_scratch(info.owned_scratch_bytes) }
+            })
+            .collect();
+        Core {
+            ops,
+            op_count,
+            last_stage,
+            state,
+            bitmap: DirtyBitmap::new(state.slot_count()),
+            epoch,
+            verify,
+            recs: Vec::new(),
+            verdicts: Vec::new(),
+            incoming: Vec::new(),
+            live: Vec::new(),
+        }
+    }
+
+    /// Operator-major execution of one sub-batch over its LIVE records.
+    // @spec NC-LIB-RT-014, NC-LIB-RT-016, NC-LIB-RT-017, NC-LIB-RT-013, NC-LIB-ABI-053, NC-LIB-ABI-054, NC-LIB-ABI-059, NC-LIB-ABI-060, NC-LIB-STATE-003
+    fn process(&mut self, batch: &mut [Msg]) -> Result<(), StageErr> {
+        self.live.clear();
+        self.recs.clear();
+        for (i, m) in batch.iter().enumerate() {
+            if let Msg::Rec(e) = m {
+                if e.fate == Fate::Live {
+                    self.live.push(i);
+                    self.recs.push(e.rec);
+                    self.bitmap.mark(e.rec.domain_id);
+                }
+            }
+        }
+        let n = self.live.len();
+        if n == 0 {
+            return Ok(());
+        }
+        self.verdicts.clear();
+        self.verdicts.resize(n, PASS);
+        let index_of = |batch: &[Msg], li: usize| match &batch[li] {
+            Msg::Rec(e) => e.index,
+            _ => unreachable!(),
+        };
+        for so in self.ops.iter_mut() {
+            let k = so.index;
+            let ctx = OpCtx { epoch_id: self.epoch, op_index: k, op_count: self.op_count, abi_version: NC_ABI_VERSION, _reserved: 0 };
+            self.incoming.clear();
+            self.incoming.extend_from_slice(&self.verdicts);
+            let mut start = 0;
+            while start < n {
+                let len = if self.verify { 1 } else { n - start };
+                if self.verify && self.incoming[start] != PASS {
+                    start += 1;
+                    continue;
+                }
+                // Snapshots for --verify-ownership (batch of one record).
+                let domain = self.recs[start].domain_id;
+                let (rec_before, slot_before) = if self.verify {
+                    (self.recs[start], self.state.read_masked(domain, so.check_slot | so.info.owned_slot_bytes))
+                } else {
+                    (self.recs[start], [0u8; 64])
+                };
+                set_current_record(usize::MAX);
+                let state = self.state;
+                let call = catch_unwind(AssertUnwindSafe(|| {
+                    so.op.apply_batch(&ctx, &mut self.recs[start..start + len], state, &mut self.verdicts[start..start + len])
+                }));
+                let m = match call {
+                    Ok(m) => m,
+                    Err(_) => {
+                        let at = current_record();
+                        let r = start + if at < len { at } else { 0 };
+                        return Err(protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-TRAP", "panic"));
+                    }
+                };
+                if m == 0 || m > len {
+                    let r = start + m.clamp(1, len) - 1;
+                    return Err(protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", "bad_verdict"));
+                }
+                for r in start..start + m {
+                    if self.incoming[r] != PASS {
+                        continue;
+                    }
+                    if let Some(v) = violation_of(&ctx, self.verdicts[r]) {
+                        return Err(protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", v));
+                    }
+                }
+                if self.verify {
+                    let slot_after = self.state.read_masked(domain, so.check_slot | so.info.owned_slot_bytes);
+                    let rec_after = self.recs[start];
+                    let idx = index_of(batch, self.live[start]);
+                    if slot_differs(&slot_before, &slot_after, so.check_slot) || rec_differs(&rec_before, &rec_after, so.check_rec) {
+                        return Err(protocol(k, &rec_before, idx, "NC-E-OPERATOR-PROTOCOL", "ownership"));
+                    }
+                    if self.verdicts[start] == REJECT && (slot_before != slot_after || rec_before != rec_after) {
+                        return Err(protocol(k, &rec_before, idx, "NC-E-OPERATOR-PROTOCOL", "write_before_reject"));
+                    }
+                }
+                start += m;
+            }
+        }
+        for (li, &bi) in self.live.iter().enumerate() {
+            let Msg::Rec(e) = &mut batch[bi] else { unreachable!() };
+            match self.verdicts[li] {
+                PASS if !self.last_stage => e.rec = self.recs[li],
+                PASS | DROP => e.fate = Fate::DoneDrop,
+                EMIT => {
+                    e.rec = self.recs[li];
+                    e.fate = Fate::DoneEmit;
+                }
+                REJECT => {
+                    e.rec = dlq_record(&e.rec, 0, dlq::OPERATOR_REJECT);
+                    e.fate = Fate::Dead;
+                }
+                _ => unreachable!("verdicts are checked above"),
+            }
+        }
+        Ok(())
+    }
+}
+
+// ---------------------------------------------------------------- inputs
+
+/// Stage 0's source reader and host validation.
+struct Ingress {
+    source: Box<dyn Source>,
+    buf: Vec<WireRecord>,
+    pos: usize,
+    len: usize,
+    next_index: u64,
+    vctx: ValidationCtx,
+    done: bool,
+}
+
+impl Ingress {
+    /// The next sub-batch: validated records up to a barrier, END_OF_STREAM, end of input or
+    /// the end of the read buffer.
+    // @spec NC-LIB-RT-020, NC-LIB-RT-024, NC-LIB-RT-025, NC-LIB-RT-026
+    fn next(&mut self, out: &mut Vec<Msg>) -> Result<(), StageErr> {
+        if self.done {
+            return Ok(());
+        }
+        if self.pos == self.len {
+            self.pos = 0;
+            self.len = 0;
+            match self.source.pull(&mut self.buf) {
+                Ok(0) => {
+                    self.done = true;
+                    out.push(Msg::EndOfInput);
+                    return Ok(());
+                }
+                Ok(n) => self.len = n,
+                Err(e) if e.code == "NC-E-INPUT-TRUNCATED" => {
+                    self.done = true;
+                    out.push(Msg::Truncated(e));
+                    return Ok(());
+                }
+                Err(e) => return Err(e.into()),
+            }
+        }
+        while self.pos < self.len {
+            let rec = self.buf[self.pos];
+            self.pos += 1;
+            let index = self.next_index;
+            self.next_index += 1;
+            let env = |rec, fate| Envelope { rec, index, fate };
+            match validate(&rec, &self.vctx) {
+                Err(reason) => out.push(Msg::Rec(env(dlq_record(&rec, NC_DLQ_OP_HOST, reason), Fate::Dead))),
+                Ok(()) => match rec.status_flag {
+                    status::NORMAL => out.push(Msg::Rec(env(rec, Fate::Live))),
+                    status::TICK => out.push(Msg::Rec(env(rec, Fate::Tick))),
+                    status::END_OF_STREAM => {
+                        self.done = true;
+                        out.push(Msg::Rec(env(rec, Fate::EndOfStream)));
+                        return Ok(());
+                    }
+                    status::CHECKPOINT => {
+                        // A barrier envelope's fate is unused: `Msg::Barrier` itself marks it.
+                        out.push(Msg::Barrier(env(rec, Fate::Tick), Vec::new()));
+                        return Ok(());
+                    }
+                    _ => unreachable!("validated status"),
+                },
+            }
+        }
+        Ok(())
+    }
+}
+
+enum Input {
+    Ingress(Box<Ingress>),
+    Ring(Receiver<Msg>),
+}
+
+impl Input {
+    fn next(&mut self, out: &mut Vec<Msg>, batch_size: usize) -> Result<(), StageErr> {
+        match self {
+            Input::Ingress(i) => i.next(out),
+            Input::Ring(rx) => {
+                let first = rx.recv().map_err(|_| StageErr::Aborted)?;
+                let mut boundary = first.is_boundary();
+                out.push(first);
+                while !boundary && out.len() < batch_size {
+                    match rx.try_recv() {
+                        Ok(m) => {
+                            boundary = m.is_boundary();
+                            out.push(m);
+                        }
+                        Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+                    }
+                }
+                Ok(())
+            }
+        }
+    }
+    fn committed(&mut self, epoch: u64) {
+        if let Input::Ingress(i) = self {
+            i.vctx.last_committed_epoch = epoch;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- terminal stage
+
+enum Flow {
+    Continue,
+    Committed(u64),
+    Stop(StopReason),
+}
+
+/// The terminal stage's sinks and committer.
+struct Terminal<'s> {
+    sink: Box<dyn Sink>,
+    dlq: Box<dyn Sink>,
+    store: Store,
+    state: &'s StateTable,
+    out_buf: Vec<WireRecord>,
+    dlq_buf: Vec<WireRecord>,
+    c: Counters,
+    stop_at: Option<u64>,
+    ack: Option<SyncSender<Ack>>,
+    halted: &'s AtomicBool,
+}
+
+impl Terminal<'_> {
+    fn flush(&mut self) -> Result<(), StageErr> {
+        if self.halted.load(Ordering::SeqCst) {
+            return Err(StageErr::Aborted);
+        }
+        self.sink.push(&self.out_buf)?;
+        self.out_buf.clear();
+        self.dlq.push(&self.dlq_buf)?;
+        self.dlq_buf.clear();
+        Ok(())
+    }
+    fn flush_sync(&mut self) -> Result<(u64, u64), StageErr> {
+        self.flush()?;
+        Ok((self.sink.sync()?, self.dlq.sync()?))
+    }
+
+    /// Writes egress and DLQ in ingress order, counts, and commits at barriers.
+    // @spec NC-LIB-RT-012, NC-LIB-RT-022, NC-LIB-STATE-022, NC-LIB-STATE-024
+    fn handle(&mut self, batch: &mut Vec<Msg>, own: &mut DirtyBitmap) -> Result<Flow, StageErr> {
+        for m in batch.drain(..) {
+            match m {
+                Msg::Rec(e) => {
+                    self.c.records_in += 1;
+                    match e.fate {
+                        Fate::DoneEmit => {
+                            self.out_buf.push(egress_record(&e.rec));
+                            self.c.records_out += 1;
+                        }
+                        Fate::Dead => {
+                            self.dlq_buf.push(e.rec);
+                            self.c.records_dlq += 1;
+                        }
+                        Fate::DoneDrop => self.c.records_dropped += 1,
+                        Fate::Tick => self.c.records_control += 1,
+                        Fate::EndOfStream => {
+                            self.c.records_control += 1;
+                            self.flush_sync()?;
+                            return Ok(Flow::Stop(StopReason::EndOfStream));
+                        }
+                        Fate::Live => return Err(NcError::new("NC-E-INVARIANT", "a LIVE record reached the end of the chain").into()),
+                    }
+                }
+                Msg::Barrier(e, mut bitmaps) => {
+                    self.c.records_in += 1;
+                    self.c.records_control += 1;
+                    let (egress_off, dlq_off) = self.flush_sync()?;
+                    bitmaps.push(std::mem::replace(own, DirtyBitmap::new(self.state.slot_count())));
+                    self.store.merge_barrier(&mut bitmaps);
+                    let epoch = e.rec.sequence_id;
+                    let h = CommitHeader {
+                        epoch_id: epoch,
+                        ingress_record_offset: e.index + 1,
+                        egress_record_offset: egress_off,
+                        dlq_record_offset: dlq_off,
+                        barrier_timestamp_ns: e.rec.timestamp_ns,
+                    };
+                    self.store.commit(self.state, &h)?;
+                    self.c.epochs_committed += 1;
+                    self.c.last_committed = epoch;
+                    if self.stop_at == Some(epoch) {
+                        if let Some(a) = &self.ack {
+                            let _ = a.send(Ack::Stop);
+                        }
+                        return Ok(Flow::Stop(StopReason::StopAtEpoch(epoch)));
+                    }
+                    if let Some(a) = &self.ack {
+                        a.send(Ack::Committed(epoch)).map_err(|_| StageErr::Aborted)?;
+                    }
+                    return Ok(Flow::Committed(epoch));
+                }
+                Msg::EndOfInput => {
+                    self.flush_sync()?;
+                    return Ok(Flow::Stop(StopReason::EndOfInput));
+                }
+                Msg::Truncated(err) => {
+                    self.flush_sync()?;
+                    return Err(StageErr::Fault(err, None));
+                }
+            }
+        }
+        self.flush()?;
+        Ok(Flow::Continue)
+    }
+}
+
+enum Output<'s> {
+    Ring { tx: SyncSender<Msg>, ack: Option<Receiver<Ack>> },
+    Terminal(Box<Terminal<'s>>),
+}
+
+/// One stage's loop: next sub-batch, operators, then forward or finalize.
+fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, batch_size: usize) -> Result<Option<StopReason>, StageErr> {
+    let mut batch: Vec<Msg> = Vec::with_capacity(batch_size + 1);
+    loop {
+        batch.clear();
+        input.next(&mut batch, batch_size)?;
+        if batch.is_empty() {
+            return Ok(None);
+        }
+        core.process(&mut batch)?;
+        let barrier = match batch.last() {
+            Some(Msg::Barrier(e, _)) => Some(e.rec.sequence_id),
+            _ => None,
+        };
+        let end = batch.last().is_some_and(|m| m.is_boundary()) && barrier.is_none();
+        match output {
+            Output::Ring { tx, ack } => {
+                if let Some(Msg::Barrier(_, bms)) = batch.last_mut() {
+                    bms.push(std::mem::replace(&mut core.bitmap, DirtyBitmap::new(core.state.slot_count())));
+                }
+                for m in batch.drain(..) {
+                    tx.send(m).map_err(|_| StageErr::Aborted)?;
+                }
+                if let Some(epoch) = barrier {
+                    match ack {
+                        Some(rx) => match rx.recv() {
+                            Ok(Ack::Committed(e)) => {
+                                input.committed(e);
+                                core.epoch = e;
+                            }
+                            Ok(Ack::Stop) | Err(_) => return Ok(None),
+                        },
+                        None => core.epoch = epoch,
+                    }
+                }
+                if end {
+                    return Ok(None);
+                }
+            }
+            Output::Terminal(t) => match t.handle(&mut batch, &mut core.bitmap)? {
+                Flow::Continue => {}
+                Flow::Committed(e) => {
+                    input.committed(e);
+                    core.epoch = e;
+                }
+                Flow::Stop(reason) => return Ok(Some(reason)),
+            },
+        }
+    }
+}
+
+// ---------------------------------------------------------------- run
+
+fn report(c: &Counters, restored_epoch: u64, stop: StopReason) -> RunReport {
+    RunReport {
+        records_in: c.records_in,
+        records_out: c.records_out,
+        records_dlq: c.records_dlq,
+        records_dropped: c.records_dropped,
+        records_control: c.records_control,
+        epochs_committed: c.epochs_committed,
+        last_epoch: if c.epochs_committed > 0 { c.last_committed } else { restored_epoch },
+        stop,
+    }
+}
+
+/// Restores the ingress cursor through the source (state-design §6 step 8).
+// @spec NC-LIB-STATE-036, NC-LIB-STATE-039, NC-LIB-STATE-043
+fn restore_ingress(source: &mut dyn Source, h: Option<&nc_abi::SavepointHeader>) -> Result<u64, NcError> {
+    let Some(h) = h else {
+        source.seek(0)?;
+        return Ok(0);
+    };
+    let off = h.ingress_record_offset;
+    if source.len_records().is_some_and(|len| len < off) {
+        return Err(input_mismatch(format!("ingress holds fewer than {off} records")));
+    }
+    if h.epoch_id > 0 {
+        if off == 0 {
+            return Err(input_mismatch("savepoint with epoch > 0 has ingress_record_offset 0"));
+        }
+        source.seek(off - 1)?;
+        let mut one = [<WireRecord as bytemuck::Zeroable>::zeroed()];
+        let got = match source.pull(&mut one) {
+            Ok(n) => n,
+            Err(e) if e.code == "NC-E-INPUT-TRUNCATED" => 0,
+            Err(e) => return Err(e),
+        };
+        if got != 1 || !is_committed_barrier(&one[0], h.epoch_id) {
+            return Err(input_mismatch(format!("record {} is not the CHECKPOINT of epoch {}", off - 1, h.epoch_id)));
+        }
+    }
+    source.seek(off)?;
+    Ok(off)
+}
+
+/// Restores the sinks to the committed offsets (state-design §6 steps 2 and 9).
+// @spec NC-LIB-STATE-030, NC-LIB-STATE-037
+fn restore_sinks(sink: &mut dyn Sink, dlq: &mut dyn Sink, h: Option<&nc_abi::SavepointHeader>) -> Result<(), NcError> {
+    let offs = h.map_or([0, 0], |h| [h.egress_record_offset, h.dlq_record_offset]);
+    for (s, off, name) in [(&*sink, offs[0], "egress"), (&*dlq, offs[1], "DLQ")] {
+        let len = s.len_records()?;
+        if len < off {
+            return Err(NcError::new("NC-E-SINK-SHORT", format!("{name} holds {len} records, committed offset is {off}")));
+        }
+    }
+    sink.truncate(offs[0])?;
+    dlq.truncate(offs[1])?;
+    Ok(())
+}
+
+pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Sink>, mut dlq: Box<dyn Sink>, ops: Vec<Box<dyn Operator>>, infos: Vec<OpInfo>) -> Result<RunReport, NcError> {
+    let state = StateTable::new(cfg.slot_count);
+    let (store, restored) = Store::open(&cfg.savepoint, &Expect { slot_count: cfg.slot_count, profile_id: cfg.profile_id }, &state)?;
+    let rh = restored.as_ref().map(|r| r.header);
+    let restored_epoch = rh.map_or(0, |h| h.epoch_id);
+    if let Some(e) = cfg.stop_at_epoch {
+        if e <= restored_epoch {
+            return Err(NcError::new("NC-E-USAGE", format!("--stop-at-epoch {e} is not after the restored epoch {restored_epoch}")));
+        }
+    }
+    let start = restore_ingress(source.as_mut(), rh.as_ref())?;
+    restore_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref())?;
+
+    // Split the chain into stages.
+    let op_count = ops.len() as u32;
+    let all_owned = infos.iter().fold(0u64, |a, i| a | i.owned_slot_bytes);
+    let s_count = cfg.partition.len();
+    let mut chain = ops.into_iter().zip(infos).enumerate().map(|(k, (op, info))| (op, info, k as u32));
+    let mut cores: Vec<Core<'_>> = cfg
+        .partition
+        .iter()
+        .enumerate()
+        .map(|(si, &size)| Core::new(chain.by_ref().take(size).collect(), all_owned, s_count > 1, op_count, si + 1 == s_count, &state, restored_epoch, cfg.verify_ownership))
+        .collect();
+
+    let halted = AtomicBool::new(false);
+    let ingress = Box::new(Ingress {
+        source,
+        buf: vec![<WireRecord as bytemuck::Zeroable>::zeroed(); cfg.batch_size],
+        pos: 0,
+        len: 0,
+        next_index: start,
+        vctx: ValidationCtx { layout_id: cfg.layout_id, slot_count: cfg.slot_count, last_committed_epoch: restored_epoch },
+        done: false,
+    });
+
+    // Rings between adjacent stages and the committer's ack channel to stage 0.
+    let mut inputs: Vec<Input> = vec![Input::Ingress(ingress)];
+    let mut ring_txs: Vec<SyncSender<Msg>> = Vec::new();
+    for _ in 1..s_count {
+        let (tx, rx) = sync_channel::<Msg>(cfg.ring_capacity);
+        ring_txs.push(tx);
+        inputs.push(Input::Ring(rx));
+    }
+    let (ack_tx, ack_rx) = if s_count > 1 {
+        let (t, r) = sync_channel::<Ack>(1);
+        (Some(t), Some(r))
+    } else {
+        (None, None)
+    };
+    let terminal = Box::new(Terminal {
+        sink,
+        dlq,
+        store,
+        state: &state,
+        out_buf: Vec::with_capacity(cfg.batch_size),
+        dlq_buf: Vec::with_capacity(cfg.batch_size),
+        c: Counters { last_committed: restored_epoch, ..Counters::default() },
+        stop_at: cfg.stop_at_epoch,
+        ack: ack_tx,
+        halted: &halted,
+    });
+    let mut outputs: Vec<Output<'_>> = Vec::new();
+    let mut ack_rx = ack_rx;
+    for tx in ring_txs {
+        outputs.push(Output::Ring { tx, ack: ack_rx.take() });
+    }
+    outputs.push(Output::Terminal(terminal));
+
+    type StageResult = (Result<Option<StopReason>, StageErr>, Option<Counters>);
+    let batch_size = cfg.batch_size;
+    let halted_ref = &halted;
+    let results: Vec<StageResult> = std::thread::scope(|s| {
+        let handles: Vec<_> = inputs
+            .into_iter()
+            .zip(cores.drain(..))
+            .zip(outputs)
+            .map(|((mut input, mut core), mut output)| {
+                s.spawn(move || {
+                    let r = run_stage(&mut input, &mut core, &mut output, batch_size);
+                    if matches!(r, Err(StageErr::Fault(..))) {
+                        halted_ref.store(true, Ordering::SeqCst);
+                    }
+                    let counters = match &output {
+                        Output::Terminal(t) => Some(t.c),
+                        Output::Ring { .. } => None,
+                    };
+                    (r, counters)
+                })
+            })
+            .collect();
+        handles.into_iter().map(|h| h.join().unwrap_or_else(|_| (Err(StageErr::Fault(NcError::new("NC-E-INVARIANT", "stage thread panicked"), None)), None))).collect()
+    });
+
+    let counters = results.iter().find_map(|(_, c)| *c).unwrap_or_default();
+    // The fault at the earliest ingress position decides the error.
+    let mut primary: Option<(NcError, Option<u64>)> = None;
+    let mut stop = None;
+    for (r, _) in results {
+        match r {
+            Ok(Some(reason)) => stop = Some(reason),
+            Ok(None) | Err(StageErr::Aborted) => {}
+            Err(StageErr::Fault(e, idx)) => {
+                let better = match &primary {
+                    None => true,
+                    Some((_, p)) => idx.unwrap_or(u64::MAX) < p.unwrap_or(u64::MAX),
+                };
+                if better {
+                    primary = Some((e, idx));
+                }
+            }
+        }
+    }
+    if let Some((mut e, idx)) = primary {
+        let mut rep = report(&counters, restored_epoch, StopReason::Error);
+        if let Some(i) = idx {
+            rep.records_in = i - start + 1;
+        }
+        e.report = Some(Box::new(rep));
+        return Err(e);
+    }
+    match stop {
+        Some(reason) => Ok(report(&counters, restored_epoch, reason)),
+        None => Err(NcError::new("NC-E-INVARIANT", "pipeline stages stopped without a stop reason")),
+    }
+}

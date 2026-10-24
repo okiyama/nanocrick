@@ -1,0 +1,102 @@
+//! File source and file sinks (runtime-design §5).
+use super::{Sink, Source};
+use crate::NcError;
+use nc_abi::{bytemuck, WireRecord};
+use std::fs::{File, OpenOptions};
+use std::io::{ErrorKind, Write};
+use std::os::unix::fs::FileExt;
+use std::path::{Path, PathBuf};
+
+const REC: u64 = 128;
+
+/// Reads whole 128-byte records; a trailing partial record is `NC-E-INPUT-TRUNCATED`
+/// once every complete record before it has been pulled.
+pub struct FileSource {
+    file: File,
+    path: PathBuf,
+    len_bytes: u64,
+    /// Next record index to read.
+    pos: u64,
+}
+
+impl FileSource {
+    pub fn open(path: &Path) -> Result<FileSource, NcError> {
+        let file = File::open(path).map_err(|e| match e.kind() {
+            ErrorKind::NotFound => NcError::new("NC-E-INPUT-MISSING", format!("{}: {e}", path.display())),
+            _ => NcError::io(path.display(), e),
+        })?;
+        let len_bytes = file.metadata().map_err(|e| NcError::io(path.display(), e))?.len();
+        Ok(FileSource { file, path: path.to_path_buf(), len_bytes, pos: 0 })
+    }
+}
+
+impl Source for FileSource {
+    fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+        let whole = self.len_bytes / REC;
+        let n = whole.saturating_sub(self.pos).min(buf.len() as u64) as usize;
+        if n == 0 {
+            if self.pos >= whole && !self.len_bytes.is_multiple_of(REC) && !buf.is_empty() {
+                return Err(NcError::new(
+                    "NC-E-INPUT-TRUNCATED",
+                    format!("{}: {} trailing bytes after record {whole}", self.path.display(), self.len_bytes % REC),
+                ));
+            }
+            return Ok(0);
+        }
+        let bytes: &mut [u8] = bytemuck::cast_slice_mut(&mut buf[..n]);
+        self.file.read_exact_at(bytes, self.pos * REC).map_err(|e| NcError::io(self.path.display(), e))?;
+        self.pos += n as u64;
+        Ok(n)
+    }
+    fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
+        self.pos = record_index;
+        Ok(())
+    }
+    fn len_records(&self) -> Option<u64> {
+        Some(self.len_bytes / REC)
+    }
+}
+
+/// Appends whole records; `sync` is `fdatasync`; `truncate(n)` sets the length to `n * 128`.
+pub struct FileSink {
+    file: File,
+    path: PathBuf,
+    records: u64,
+}
+
+impl FileSink {
+    /// Opens (creating if missing, never truncating) the sink file.
+    pub fn open(path: &Path) -> Result<FileSink, NcError> {
+        if let Some(d) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            if !d.is_dir() {
+                return Err(NcError::new("NC-E-IO", format!("{}: parent directory does not exist", path.display())));
+            }
+        }
+        let file = OpenOptions::new().read(true).append(true).create(true).open(path).map_err(|e| NcError::io(path.display(), e))?;
+        let len = file.metadata().map_err(|e| NcError::io(path.display(), e))?.len();
+        Ok(FileSink { file, path: path.to_path_buf(), records: len / REC })
+    }
+}
+
+impl Sink for FileSink {
+    fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
+        if recs.is_empty() {
+            return Ok(());
+        }
+        self.file.write_all(bytemuck::cast_slice(recs)).map_err(|e| NcError::io(self.path.display(), e))?;
+        self.records += recs.len() as u64;
+        Ok(())
+    }
+    fn sync(&mut self) -> Result<u64, NcError> {
+        self.file.sync_data().map_err(|e| NcError::io(self.path.display(), e))?;
+        Ok(self.records)
+    }
+    fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
+        self.file.set_len(record_count * REC).map_err(|e| NcError::io(self.path.display(), e))?;
+        self.records = record_count;
+        Ok(())
+    }
+    fn len_records(&self) -> Result<u64, NcError> {
+        Ok(self.file.metadata().map_err(|e| NcError::io(self.path.display(), e))?.len() / REC)
+    }
+}
