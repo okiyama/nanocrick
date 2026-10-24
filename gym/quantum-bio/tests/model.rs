@@ -150,6 +150,22 @@ fn coupling_matrices_follow_the_dipole_kernels() {
 
 // @spec NC-GYM-QUGB-003
 #[test]
+fn ordered_dimer_spectrum_matches_the_g1_collective_rates() {
+    let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let sites = geometry::dimer_sites(&g);
+    let spec = model::spectrum(&sites, &[0.0; 8]);
+    let gamma = model::gamma_cm();
+    let mut ratios: Vec<f64> = spec.gammas_cm.iter().map(|x| x / gamma).collect();
+    ratios.sort_by(|a, b| b.partial_cmp(a).unwrap());
+    let want = [2.039, 1.399, 1.204, 1.134, 0.944, 0.728, 0.442, 0.109];
+    assert!((ratios.iter().sum::<f64>() - 8.0).abs() < 1e-9, "Σ Γ_j/γ = 8");
+    for (k, (&got, &w)) in ratios.iter().zip(&want).enumerate() {
+        assert!((got - w).abs() <= 0.005, "Γ_{}/γ = {got:.4}, [G1] {w}", k + 1);
+    }
+}
+
+// @spec NC-GYM-QUGB-003
+#[test]
 fn disorder_offsets_use_the_fixed_site_index_draw() {
     let seed = 0x1234_5678_9ABC_DEF0u64;
     let w = 200.0;
@@ -292,7 +308,7 @@ fn realization_seeds_and_modified_dimers_follow_the_master_seed_streams() {
 // @spec NC-GYM-QUGB-016
 #[test]
 fn reference_data_is_rejected_without_headers_or_digests() {
-    match reference::load_curve(&reference().join("curves/g2-fig1-qy-vs-s.csv")) {
+    match reference::load_curve(&reference().join("curves/g2-fig3-qy-vs-s-w.csv")) {
         Err(RefError::NotDigitized) => {}
         other => panic!("an undigitized template is reported as such, got {other:?}"),
     }

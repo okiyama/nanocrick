@@ -66,7 +66,7 @@ fn g2_added_tryptophan_proxy() {
 
 // @spec NC-GYM-QUGB-019
 #[test]
-#[ignore = "parity suite: ordered 1JFF at s = 100 (N = 10,400); nightly"]
+#[ignore = "parity suite: ordered 1JFF at s = 10 and s = 100 (N = 10,400); nightly"]
 fn g2_ordered_reference_qy() {
     assert_parity(parity::ordered_reference_qy(&reference()));
 }

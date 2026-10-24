@@ -134,7 +134,9 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
 
 | Target | Published value | Source | Tolerance |
 |---|---|---|---|
-| Ordered 1JFF reference QY, `s = 100`, `W = 0` | 0.1425 | [G2] Fig. 2; Patwa et al. 2024 | ±0.002 absolute |
+| Ordered 1JFF dimer spectrum `Γ_j/γ`, `W = 0` | 2.039, 1.399, 1.204, 1.134, 0.944, 0.728, 0.442, 0.109 | [G1] eigenstate-preparation figure legends | ±0.005 per ratio; sum 8 |
+| Ordered 1JFF reference QY, `s = 10`, `W = 0` | 0.1425 | [G2] Fig. 2 (left); Patwa et al. 2024 | ±0.002 absolute |
+| Ordered 1JFF reference QY, `s = 100`, `W = 0` | 0.1434 | [G2] Fig. 1, ordered curve | ±0.002 absolute |
 | Random 10-spiral MD ensemble QY, `W = 0` | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
 | MD-ensemble mean QY vs `s ∈ S` (rises toward ≈ 0.142), `W = 0` | digitized curve | [G2] Fig. 1 | ±0.002 absolute at every `s` |
 | QY vs `s ∈ S` for each `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
@@ -177,7 +179,7 @@ The harness rejects an invalid slot before building any geometry.
 
 The site offset is `ε_n = W · (u_n − 1/2)` in cm⁻¹, with `u_n = (splitmix64_once(disorder_seed + 0x9E3779B97F4A7C15·(n + 1)) >> 11) · 2⁻⁵³` for 0-based site index `n`. The integer draw is exact; the floating-point offset is computed inside the solver.
 
-**Role in the engine.** The harness writes each assembly's dimer slots as a nanocrick savepoint (`NC-LIB-STATE` file format, profile 4, `slot_count = 13·s`, `epoch_id = r + 1`, every stream cursor and `barrier_timestamp_ns` = 0; ordered runs at `W = 0` use `disorder_seed = 0`). Every assembly the suite builds gets its own savepoint base path `gym/quantum-bio/out/<spec-id>/<variant>/s<s>/r<r>/sp`, where `<variant>` is `base`, `trp3-removed`, `addtrp-25`, `addtrp-100` or `W<w>` as applicable. Ensemble targets write one per `(s, r, variant)`. Ordered and single-structure targets (NC-GYM-QUGB-006, -007, -019) write one with `r = 0`, `epoch_id = 1` and `slot_count` equal to their dimer count (1, 13 and 1,300). The `savepoint export` of each base path is the archived artifact. The suite rebuilds the dimer configuration from the export and requires it to equal the slots it built. This makes every run reproducible from its savepoint alone. No operator chain runs over profile-4 slots, and the harness never runs engine restore on these files.
+**Role in the engine.** The harness writes each assembly's dimer slots as a nanocrick savepoint (`NC-LIB-STATE` file format, profile 4, `slot_count = 13·s`, `epoch_id = r + 1`, every stream cursor and `barrier_timestamp_ns` = 0; ordered runs at `W = 0` use `disorder_seed = 0`). Every assembly the suite builds gets its own savepoint base path `gym/quantum-bio/out/<spec-id>/<variant>/s<s>/r<r>/sp`, where `<variant>` is `base`, `trp3-removed`, `addtrp-25`, `addtrp-100` or `W<w>` as applicable. Ensemble targets write one per `(s, r, variant)`. Ordered and single-structure targets write one per assembly with `r = 0`, `epoch_id = 1` and `slot_count` equal to its dimer count: 1 for NC-GYM-QUGB-006, 13 for -007, and 130 and 1,300 for the two -019 assemblies. The `savepoint export` of each base path is the archived artifact. The suite rebuilds the dimer configuration from the export and requires it to equal the slots it built. This makes every run reproducible from its savepoint alone. No operator chain runs over profile-4 slots, and the harness never runs engine restore on these files.
 
 One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). The density matrix, `H_eff`, eigenvectors and observables never enter engine state or a savepoint.
 

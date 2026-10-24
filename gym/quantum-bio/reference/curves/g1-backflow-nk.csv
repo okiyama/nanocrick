@@ -1,4 +1,10 @@
-# source: [G1] Fig. non-Markovian backflow, bottom summary
-# digitization-tool: pending
-# axis-calibration: pending
+# source: [G1] Fig. 9 top-panel legends (integrated backflow N(k)); population = localized pair, phase = balanced ± pair
+# digitization-tool: transcribed from legend text (k = 2, 9, 13 only; k = 3..8, 10..12 pending digitization of the summary panel)
+# axis-calibration: not applicable
 k,initial_pair,n_k
+2,population,0.9217
+2,phase,0.9431
+9,population,0.9919
+9,phase,1.136
+13,population,0.9608
+13,phase,1.01
