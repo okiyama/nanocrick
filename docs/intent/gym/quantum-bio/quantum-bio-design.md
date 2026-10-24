@@ -39,7 +39,7 @@ An assembly of `s` spirals has `13·s` dimers and `N(s) = 104·s` sites. The che
 - **Site position.** The midpoint of atoms CD2 and CE2 of the residue ([G2] Methods), in the structure frame: 1JFF for the ordered reference, or each MD frame.
 - **Transition dipole.** The ¹Lₐ transition, |μ| = 6 D. The unit vector lies in the indole plane, rotated 46.2° from the axis running from the midpoint of CD2–CE2 to CD1, toward NE1 ([G2] Methods; Callis 1997). Concretely:
   - `u = (CD1 − mid(CD2, CE2)) / |…|`;
-  - `n = (CE2 − CD2) × (CD1 − CD2)`, normalized, with its sign flipped if needed so that the rotated vector below has a positive projection on `NE1 − mid(CD2, CE2)` orthogonal to `u`;
+  - `n = (CE2 − CD2) × (CD1 − CD2)`, normalized. With `w = NE1 − mid(CD2, CE2)` and `w⊥ = w − (w·u)u`, the sign of `n` is flipped if needed so that `(n × u)·w⊥ > 0`;
   - `u` is made orthogonal to `n` (Gram–Schmidt) and renormalized, and the dipole direction is `u` rotated by +46.2° (right-handed) about `n`.
 - **Transition energy.** λ₀ = 280 nm, so ν̃₀ = 1/λ₀ ≈ 3.571 × 10⁴ cm⁻¹ ([G1] Eq. 2).
 
@@ -96,8 +96,8 @@ Diagonalizing `H_eff` gives eigenvalues `λ_j = E_j − (i/2) Γ_j`, so `Γ_j = 
   - With `|10⟩ = (1/√8) Σ_{s∈T_1} |s⟩` and `|01⟩ = (1/√8) Σ_{r∈T_k} |r⟩`, two initial pairs are propagated: the population-contrast pair `|10⟩` vs `|01⟩`, and the phase-contrast pair `(|10⟩ ± |01⟩)/√2`.
   - The reduced state of `X_k` is 17-dimensional: the 16×16 block of `ρ` on the sites of `X_k`, plus one vacuum element `1 − Tr ρ_{X_k X_k}`, which collects the ground state and any population outside `X_k`. The coherences between the vacuum element and `X_k` are zero, because the initial pairs and the dissipator create no coherence with the ground state.
   - `D_k(t) = ½ ‖ρ⁽¹⁾_{X_k}(t) − ρ⁽²⁾_{X_k}(t)‖₁` and `𝒩(k) = ∫_{dD_k/dt > 0} (dD_k/dt) dt`, both reported for both pairs.
-  - `D_k` is sampled at `t_i = i` ps for `i = 0…5000`, while the master equation is integrated with an adaptive solver at relative tolerance `10⁻⁸`; sampling does not set the integration step.
-  - `dD_k/dt` at interior points is `(D_{i+1} − D_{i−1})/2`, and one-sided differences are used at `t_0` and `t_5000`. `𝒩(k) = Σ_i max(0, dD_k/dt(t_i))·(1 ps)`.
+  - `D_k` is sampled at `t_i = i` ps for `i = 0…5000`, while the master equation is integrated with an adaptive solver at relative tolerance `10⁻⁸` and absolute tolerance `10⁻¹⁰`; sampling does not set the integration step.
+  - `dD_k/dt` at interior points is `(D_{i+1} − D_{i−1})/2`, and 2-point one-sided differences `D_1 − D_0` and `D_5000 − D_4999` are used at the endpoints. `𝒩(k) = Σ_{i=0}^{5000} max(0, dD_k/dt(t_i))·(1 ps)`.
 
 **Initial preparations** ([G1] §III), for the 8-site dimer, with their published plotting windows:
 
@@ -116,12 +116,12 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
 - **Realizations.** Every ensemble target is the mean over `R = 20` realizations, `r = 0 … 19`, as in [G2] Figs. 1, 3 and 5.
 - **Static disorder.** It applies only to the [G2] Fig. 3 target. The Fig. 1, Fig. 2 and Fig. 5 targets run at `W = 0` (MD structural variability only), and the [G1] Lindblad targets run on the ordered 1JFF geometry at `W = 0`.
 - **`splitmix64_once(x)`** is one SplitMix64 step starting from state `x`, as defined in `conformance-design.md` §4.1: add `0x9E3779B97F4A7C15`, then apply the two mixes.
-- **Master seed.** Each parity target has one fixed 64-bit master seed `M`, recorded in `gym/quantum-bio/reference/seeds.toml` under the target's spec ID (for example `NC-GYM-QUGB-009 = 0x…`); each `W` of NC-GYM-QUGB-010 has its own entry. Base and perturbed runs of a perturbation target use that target's `M`, which is what makes them paired. Dimers are indexed in spiral-major order `d = 13·j + (m − 1)` for spiral `j` and dimer-in-spiral `m`. For realization `r` and dimer `d`:
-  - `frame_index = splitmix64_once(M + 0x9E3779B97F4A7C15·(2·(r·1300 + d) + 1)) mod 3100`;
-  - `disorder_seed = splitmix64_once(M + 0x9E3779B97F4A7C15·(2·(r·1300 + d) + 2))`.
+- **Master seed.** Each parity target has one fixed 64-bit master seed `M`, recorded in `gym/quantum-bio/reference/seeds.toml` as a quoted u64 hex string under the target's spec ID (for example `"NC-GYM-QUGB-009" = "0x…"`). Each `W` of NC-GYM-QUGB-010 has its own key (`"NC-GYM-QUGB-010/W=200"`), and NC-GYM-QUGB-018 uses one `M` for both modified fractions. Base and perturbed runs of a perturbation target use that target's `M`, which is what makes them paired. Dimers are indexed in spiral-major order `d = 13·j + (m − 1)` for spiral `j` and dimer-in-spiral `m`. For realization `r` and dimer `d`:
+  - `frame_index = splitmix64_once(M + 0x9E3779B97F4A7C15·(3·(r·1300 + d) + 1)) mod 3100`;
+  - `disorder_seed = splitmix64_once(M + 0x9E3779B97F4A7C15·(3·(r·1300 + d) + 2))`. All arithmetic wraps modulo 2⁶⁴.
 - **Trp3 removal** ([G2] Methods): site 3 (α388) is deleted from every dimer before assembly, so each dimer has 7 sites.
 - **Added tryptophan** ([G2] Methods, following Yousefzadeh et al. 2020): one tryptophan-like dipole near a candidate pocket in α-tubulin, so a modified dimer has 9 sites.
-  - A fraction `f` of dimers is modified (25 %, 50 %, 75 % or all), exactly `K = ⌊f·13·s + 1/2⌋` dimers per assembly. For realization `r`, each dimer `d < 13·s` gets the key `splitmix64_once(M + 0x9E3779B97F4A7C15·(2·(r·1300 + d) + 3))`; the `K` dimers with the smallest keys (ties broken by smaller `d`) are modified, and their `dimer_flags` bit 0 is set.
+  - A fraction `f` of dimers is modified (25 %, 50 %, 75 % or all), exactly `K = ⌊f·13·s + 1/2⌋` dimers per assembly. For realization `r`, each dimer `d < 13·s` gets the key `splitmix64_once(M + 0x9E3779B97F4A7C15·(3·(r·1300 + d) + 3))`; the `K` dimers with the smallest keys (ties broken by smaller `d`) are modified, and their `dimer_flags` bit 0 is set.
   - [G2] took the modified dimers' geometry from a second MD run with L-tryptophan present. That trajectory and the pocket location (Yousefzadeh et al. 2020) are not openly available, so the harness uses a **deterministic geometric proxy**.
   - The added site is placed at `+1.5, −2.0, +1.0 nm` from the α-tubulin chain centroid. Its 6 D dipole is parallel to `+x`.
   - Both the offset and the dipole are expressed in the dimer's aligned frame (long axis on `+x`, before the §4 placement steps), and they move with the dimer.
@@ -177,7 +177,7 @@ The harness rejects an invalid slot before building any geometry.
 
 The site offset is `ε_n = W · (u_n − 1/2)` in cm⁻¹, with `u_n = (splitmix64_once(disorder_seed + 0x9E3779B97F4A7C15·(n + 1)) >> 11) · 2⁻⁵³` for 0-based site index `n`. The integer draw is exact; the floating-point offset is computed inside the solver.
 
-**Role in the engine.** The harness writes each assembly's dimer slots as a nanocrick savepoint (`NC-LIB-STATE` file format, profile 4, `slot_count = 13·s`, `epoch_id = r + 1`, every stream cursor and `barrier_timestamp_ns` = 0; ordered runs at `W = 0` use `disorder_seed = 0`). Ensemble targets write one savepoint per realization. Ordered and single-structure targets (NC-GYM-QUGB-006, -007, -019) write one savepoint with `epoch_id = 1` and `slot_count` equal to their dimer count (1, 13 and 1,300). The compared artifact is the `savepoint export` of each base path. This makes every run reproducible from its savepoint alone. No operator chain runs over profile-4 slots, and the harness never runs engine restore on these files.
+**Role in the engine.** The harness writes each assembly's dimer slots as a nanocrick savepoint (`NC-LIB-STATE` file format, profile 4, `slot_count = 13·s`, `epoch_id = r + 1`, every stream cursor and `barrier_timestamp_ns` = 0; ordered runs at `W = 0` use `disorder_seed = 0`). Every assembly the suite builds gets its own savepoint base path `gym/quantum-bio/out/<spec-id>/<variant>/s<s>/r<r>/sp`, where `<variant>` is `base`, `trp3-removed`, `addtrp-25`, `addtrp-100` or `W<w>` as applicable. Ensemble targets write one per `(s, r, variant)`. Ordered and single-structure targets (NC-GYM-QUGB-006, -007, -019) write one with `r = 0`, `epoch_id = 1` and `slot_count` equal to their dimer count (1, 13 and 1,300). The `savepoint export` of each base path is the archived artifact. The suite rebuilds the dimer configuration from the export and requires it to equal the slots it built. This makes every run reproducible from its savepoint alone. No operator chain runs over profile-4 slots, and the harness never runs engine restore on these files.
 
 One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). The density matrix, `H_eff`, eigenvectors and observables never enter engine state or a savepoint.
 
@@ -191,7 +191,7 @@ One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). 
   - SHAKE with a 2 fs step, minimization and equilibration;
   - a 6.2 ns NPT production run at 310 K with Berendsen coupling;
   - coordinates every 1,000 steps (2 ps), giving 3,100 frames, aligned and extracted with cpptraj.
-- **MD frame fixtures.** The parity suite reads MD frames only from pre-extracted fixtures in `gym/quantum-bio/reference/md-frames/`: per-frame coordinates of atoms CD1, CD2, CE2 and NE1 of the 8 tryptophans, plus the unweighted heavy-atom centroids of the α and β chains, each set with a provenance file naming the generating protocol and its digest. The ordered geometry comes from `gym/quantum-bio/reference/1JFF.pdb`, committed in the repository. The AMBER protocol above is the authoritative way to produce these fixtures; the suite never runs MD itself, so it is deterministic and runs on machines without AMBER or a GPU.
+- **MD frame fixtures.** The parity suite reads MD frames only from pre-extracted fixtures in `gym/quantum-bio/reference/md-frames/`: per-frame coordinates of atoms CD1, CD2, CE2 and NE1 of the 8 tryptophans, plus the α and β chain centroids computed by the §4 rule (protein heavy atoms, altloc blank or `A`, no HETATM or water), each set with a provenance file naming the generating protocol and its digest. The ordered geometry comes from `gym/quantum-bio/reference/1JFF.pdb`, committed in the repository. The AMBER protocol above is the authoritative way to produce these fixtures; the suite never runs MD itself, so it is deterministic and runs on machines without AMBER or a GPU.
 
 ## 10. Decisions & Alternatives
 
