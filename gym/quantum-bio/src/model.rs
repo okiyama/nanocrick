@@ -10,7 +10,7 @@ const C_M_S: f64 = 2.997_924_58e8;
 /// Reduced Planck constant, J·s.
 const HBAR: f64 = 1.054_571_817e-34;
 /// Vacuum permittivity, F/m.
-const EPS0: f64 = 8.854_187_8128e-12;
+const EPS0: f64 = 8.854_187_812_8e-12;
 /// 1 debye in C·m (design §5).
 const DEBYE: f64 = 3.335_64e-30;
 /// Transition dipole |μ| in debye (design §3).

@@ -73,17 +73,29 @@ pub fn master_seed(seeds_toml: &Path, key: &str) -> Result<u64, String> {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let Some((k, v)) = line.split_once('=') else {
+        let Some((k, v)) = toml_pair(line) else {
             return Err(format!("{}: bad line {line:?}", seeds_toml.display()));
         };
-        if k.trim().trim_matches('"') != key {
+        if k != key {
             continue;
         }
-        let v = v.trim().trim_matches('"');
         let hex = v.strip_prefix("0x").ok_or_else(|| format!("{}: {key} is not a 0x hex string", seeds_toml.display()))?;
         return u64::from_str_radix(hex, 16).map_err(|e| format!("{}: {key}: {e}", seeds_toml.display()));
     }
     Err(format!("{}: no seed for {key}", seeds_toml.display()))
+}
+
+/// Splits a `key = value` line whose key may be a quoted string containing `=`; quotes
+/// are stripped from both sides.
+pub(crate) fn toml_pair(line: &str) -> Option<(&str, &str)> {
+    let (k, rest) = if let Some(q) = line.strip_prefix('"') {
+        let end = q.find('"')?;
+        (&q[..end], q[end + 1..].trim_start().strip_prefix('=')?)
+    } else {
+        let (k, v) = line.split_once('=')?;
+        (k.trim(), v)
+    };
+    Some((k, rest.trim().trim_matches('"')))
 }
 
 fn suffixed(base: &Path, suffix: &str) -> PathBuf {
@@ -139,7 +151,7 @@ pub fn read_export(file: &Path) -> Result<Vec<TubulinDimerState>, String> {
     }
     let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let slots = &bytes[4096..4096 + h.slot_count as usize * 64];
-    Ok(slots.chunks_exact(64).map(bytemuck::pod_read_unaligned::<TubulinDimerState>).collect())
+    Ok(slots.as_chunks::<64>().0.iter().map(|c| bytemuck::pod_read_unaligned::<TubulinDimerState>(c)).collect())
 }
 
 /// Writes `slots` at `base`, exports it to `base.export`, and requires the configuration

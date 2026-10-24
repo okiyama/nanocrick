@@ -1,25 +1,65 @@
-//! NC-GYM-QUGB diagnostics (not a parity target): dimer spectrum, ordered QY vs s.
-use nc_quantum_bio::{geometry, model};
-use std::path::Path;
+//! NC-GYM-QUGB diagnostics (not parity targets).
+//!
+//! - `diag qy S...`: dimer spectrum, then ordered-1JFF QY (W = 0) per spiral count.
+//! - `diag backflow DT`: `𝒩(k)` for k = 2…13, both pairs, on a DT-ps grid over 0–5000 ps.
+//! - `diag parity NAME [REFERENCE_DIR]`: runs one parity target against a reference dir.
+use nc_quantum_bio::{geometry, model, parity};
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 fn main() {
-    let reference = Path::new(env!("CARGO_MANIFEST_DIR")).join("reference");
-    let g = geometry::read_pdb(&reference.join("1JFF.pdb")).unwrap();
+    let default_ref = Path::new(env!("CARGO_MANIFEST_DIR")).join("reference");
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let sites = geometry::dimer_sites(&g);
-    let spec = model::spectrum(&sites, &[0.0; 8]);
-    let gamma = model::gamma_cm();
-    let mut r: Vec<f64> = spec.gammas_cm.iter().map(|x| x / gamma).collect();
-    r.sort_by(|a, b| b.partial_cmp(a).unwrap());
-    println!("gamma = {gamma:.6e} cm^-1; dimer Γ/γ = {:?}; QY(dimer) = {:.5}", r.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>(), model::thermal_qy(&spec, 300.0));
-    for s in args.iter().map(|a| a.parse::<usize>().unwrap()) {
-        let t0 = Instant::now();
-        let a = geometry::assemble(&vec![g.clone(); 13 * s], &vec![Default::default(); 13 * s], s);
-        let n = a.sites.len();
-        let spec = model::spectrum(&a.sites, &vec![0.0; n]);
-        let qy = model::thermal_qy(&spec, 300.0);
-        let eta = spec.gammas_cm.iter().copied().fold(0.0, f64::max) / gamma;
-        println!("s = {s:3} N = {n:5}: QY = {qy:.5}  eta_SR = {eta:.2}  sum Γ/γ = {:.6}  wall {:.2} s", spec.gammas_cm.iter().sum::<f64>() / gamma, t0.elapsed().as_secs_f64());
+    let g = geometry::read_pdb(&default_ref.join("1JFF.pdb")).unwrap();
+    match args.first().map(String::as_str) {
+        Some("qy") => {
+            let sites = geometry::dimer_sites(&g);
+            let spec = model::spectrum(&sites, &[0.0; 8]);
+            let gamma = model::gamma_cm();
+            let mut r: Vec<f64> = spec.gammas_cm.iter().map(|x| x / gamma).collect();
+            r.sort_by(|a, b| b.partial_cmp(a).unwrap());
+            println!("gamma = {gamma:.6e} cm^-1; dimer Γ/γ = {:?}; QY(dimer) = {:.5}", r.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>(), model::thermal_qy(&spec, 300.0));
+            for s in args[1..].iter().map(|a| a.parse::<usize>().unwrap()) {
+                let t0 = Instant::now();
+                let a = geometry::assemble(&vec![g.clone(); 13 * s], &vec![Default::default(); 13 * s], s);
+                let n = a.sites.len();
+                let spec = model::spectrum(&a.sites, &vec![0.0; n]);
+                let qy = model::thermal_qy(&spec, 300.0);
+                let eta = spec.gammas_cm.iter().copied().fold(0.0, f64::max) / gamma;
+                println!("s = {s:3} N = {n:5}: QY = {qy:.5}  eta_SR = {eta:.2}  sum Γ/γ = {:.6}  wall {:.2} s", spec.gammas_cm.iter().sum::<f64>() / gamma, t0.elapsed().as_secs_f64());
+            }
+        }
+        Some("backflow") => {
+            let dt: f64 = args.get(1).map(|a| a.parse().unwrap()).unwrap_or(1.0);
+            let steps = (5000.0 / dt).round() as usize;
+            let times: Vec<f64> = (0..=steps).map(|i| i as f64 * dt).collect();
+            let t0 = Instant::now();
+            let d = parity::backflow_trace_distances(&g, &times);
+            println!("dt = {dt} ps, {} samples, wall {:.1} s", times.len(), t0.elapsed().as_secs_f64());
+            for ((k, p), series) in &d {
+                let max = series.iter().copied().fold(0.0, f64::max);
+                println!("k = {k:2} {p:10}: N(k) = {:.4}  D(0) = {:.4}  D(5000) = {:.4}  max D = {max:.4}", parity::backflow_integral(series, dt), series[0], series[series.len() - 1]);
+            }
+        }
+        Some("parity") => {
+            let reference: PathBuf = args.get(2).map(PathBuf::from).unwrap_or(default_ref);
+            let t0 = Instant::now();
+            let out = match args.get(1).map(String::as_str) {
+                Some("006") => parity::dimer_coherence_entanglement(&reference),
+                Some("007") => parity::spiral_backflow(&reference),
+                Some("008") => parity::ten_spiral_md_qy(&reference),
+                Some("009") => parity::qy_vs_spirals(&reference),
+                Some("010") => parity::qy_vs_disorder(&reference),
+                Some("011") => parity::trp3_removal(&reference),
+                Some("018") => parity::added_trp(&reference),
+                Some("019") => parity::ordered_reference_qy(&reference),
+                other => panic!("unknown target {other:?}"),
+            };
+            match out {
+                Ok(()) => println!("PASS ({:.1} s)", t0.elapsed().as_secs_f64()),
+                Err(f) => println!("FAIL ({:.1} s), {} points:\n{}", t0.elapsed().as_secs_f64(), f.len(), f.join("\n")),
+            }
+        }
+        _ => eprintln!("usage: diag qy S... | diag backflow DT | diag parity NAME [REFERENCE_DIR]"),
     }
 }

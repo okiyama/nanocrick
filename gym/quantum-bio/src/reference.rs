@@ -92,10 +92,9 @@ pub fn verify_md_frames(dir: &Path) -> Result<usize, RefError> {
         if line.is_empty() || line.starts_with('#') || line.starts_with('[') {
             continue;
         }
-        let Some((k, v)) = line.split_once('=') else {
+        let Some((k, v)) = crate::config::toml_pair(line) else {
             return Err(RefError::Io(format!("{}: bad line {line:?}", prov.display())));
         };
-        let (k, v) = (k.trim().trim_matches('"'), v.trim().trim_matches('"'));
         if k == "protocol" {
             protocol = !v.is_empty();
         } else if k.starts_with("frame-") && k.ends_with(".csv") {

@@ -1,5 +1,5 @@
 //! Dense linear algebra on top of nalgebra (complex `f64`).
-use crate::{Mat, C64};
+use crate::C64;
 use nalgebra::{DMatrix, DVector};
 use num_complex::Complex64;
 
@@ -8,10 +8,6 @@ pub fn to_c(z: C64) -> Complex64 {
 }
 pub fn from_c(z: Complex64) -> C64 {
     C64 { re: z.re, im: z.im }
-}
-
-pub fn to_dmatrix(m: &Mat) -> DMatrix<Complex64> {
-    DMatrix::from_fn(m.n, m.n, |i, j| to_c(m.data[i * m.n + j]))
 }
 
 /// Complex Schur form `A = Q T Q†` (nalgebra, implicit double-shift QR).
