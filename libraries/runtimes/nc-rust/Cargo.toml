@@ -9,3 +9,10 @@ version = "0.1.0"
 [workspace.dependencies]
 bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }
 sha2 = "0.11"
+
+# Operator panics are caught with catch_unwind (NC-LIB-ABI-059): never build with panic = "abort".
+[profile.dev]
+panic = "unwind"
+
+[profile.release]
+panic = "unwind"
