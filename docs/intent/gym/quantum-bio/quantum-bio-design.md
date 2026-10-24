@@ -69,7 +69,7 @@ For `n ≠ m`, let `r_nm = |r_n − r_m|`, `r̂_nm = (r_n − r_m)/r_nm`, `μ̂_
 
 Diagonalizing `H_eff` gives eigenvalues `E_j − (i/2) Γ_j` and right eigenvectors `|ψ_j⟩`, each normalized to `⟨ψ_j|ψ_j⟩ = 1`. The superradiant eigenstate is the `|ψ_j⟩` with the largest `Γ_j` and the most subradiant one has the smallest; the enhancement factor is `η_SR = max_j Γ_j / γ`.
 
-**Thermal quantum yield** ([G2] Supplement): `⟨Γ⟩_th = (1/Z) Σ_j Γ_j e^{−β E_j}` with `Z = Σ_j e^{−β E_j}`, `β = 1/(k_B T)` and `k_B = 0.6950348 cm⁻¹ K⁻¹`, summed over all `N` eigenstates. Energies are taken relative to `ω₀`, which leaves the ratio unchanged. Then `QY = ⟨Γ⟩_th / (⟨Γ⟩_th + Γ_nr)`.
+**Thermal quantum yield** ([G2] Supplement): `⟨Γ⟩_th = (1/Z) Σ_j Γ_j e^{−β E_j}` with `Z = Σ_j e^{−β E_j}`, `β = 1/(k_B T)` and `k_B = 0.6950348 cm⁻¹ K⁻¹`, summed over all `N` eigenstates at `T = 300 K` (`k_B T = 208.5 cm⁻¹`; the MD frames themselves were equilibrated at 310 K). Energies are taken relative to `ω₀`, which leaves the ratio unchanged. Then `QY = ⟨Γ⟩_th / (⟨Γ⟩_th + Γ_nr)` with `Γ_nr = γ (1 − QY_Trp)/QY_Trp`, where `QY_Trp = 0.124` is the measured quantum yield of free tryptophan in BRB80 (Patwa et al. 2024). `Γ_nr` is the same for every site, assembly and perturbation.
 
 **Lindblad dynamics** ([G1] §II and App. B), on the single-excitation manifold plus the ground state `|0⟩`:
 
@@ -114,22 +114,25 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
 - **Trp3 removal** ([G2] Methods): site 3 (α388) is deleted from every dimer before assembly, so each dimer has 7 sites.
 - **Added tryptophan** ([G2] Methods, following Yousefzadeh et al. 2020): one tryptophan-like dipole near a candidate pocket in α-tubulin, so a modified dimer has 9 sites.
   - A seeded fraction of dimers is modified: 25 %, 50 %, 75 % or all.
-  - Modified dimers take their geometry from a second MD ensemble simulated with L-tryptophan present.
+  - [G2] took the modified dimers' geometry from a second MD run with L-tryptophan present. That trajectory is not published, so the harness uses a **programmatic proxy fixture**, `gym/quantum-bio/reference/addtrp-pocket/`.
+  - The proxy's generator script reads a pocket definition file (`pocket.json`): the α-tubulin residues lining the pocket, and a dipole orientation rule relative to those residues.
+  - For each of the 3,100 baseline MD frames, the script writes the added site's position (the Cα centroid of the lining residues) and its unit dipole, with a digest per frame set.
+  - The pocket definition is not available from the open literature. Until `pocket.json` is supplied, added-tryptophan targets are deferred.
 - **ΔQY** is the paired relative change `(QY′ − QY)/QY`, from runs that share every frame index and disorder seed.
 
 ## 6. Parity targets and tolerances
 
 | Target | Published value | Source | Tolerance |
 |---|---|---|---|
-| Ordered 1JFF reference QY | 0.1425 | [G2] Fig. 2 | calibration point (§7) |
+| Ordered 1JFF reference QY, `s = 100`, `W = 0` | 0.1425 | [G2] Fig. 2; Patwa et al. 2024 | ±0.002 absolute |
 | Random 10-spiral MD ensemble QY | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
-| MD-ensemble QY plateau, `s ∈ S` | ≈ 0.142 | [G2] Fig. 1 | ±0.002 absolute at every `s` |
+| MD-ensemble mean QY vs `s ∈ S` (rises toward ≈ 0.142) | digitized curve | [G2] Fig. 1 | ±0.002 absolute at every `s` |
 | QY vs `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
 | `C_l1(t)`, `E_N(t)`, five preparations, 8-site dimer | digitized curves | [G1] Figs. 2–4 (0–5 ns and 0–80 ns windows) | per digitized point: within ±5 % relative **or** ±0.005 absolute |
 | Trace-distance backflow, one-spiral network (104 sites) | revivals for partner tubulins `k = 2…13`; `𝒩(k)` | [G1] §III.6, App. D.2 | every `D_k(t)` has a revival; `𝒩(k)` within ±10 % relative |
-| Trp3 (α388) removal | ΔQY = +3.5 % | [G2] Results | ±0.5 percentage points |
-| Added Trp in binding pockets, 25 % modified | ΔQY = −1.6 % | [G2] Results | ±1.0 percentage point |
-| Added Trp in binding pockets, 100 % modified | ΔQY = −8.9 % | [G2] Results | ±1.0 percentage point |
+| Trp3 (α388) removal, mean over the plotted `s` | ΔQY = +3.5 % | [G2] Results, Fig. 4 | ±0.5 percentage points |
+| Added Trp, 25 % of dimers modified, mean over the plotted `s` | ΔQY = −1.6 % | [G2] Results, Table | ±1.0 percentage point (deferred until `pocket.json`) |
+| Added Trp, every dimer modified, mean over the plotted `s` | ΔQY = −8.9 % | [G2] Results, Table | ±1.0 percentage point (deferred until `pocket.json`) |
 
 Digitized curves and published integrals live in `gym/quantum-bio/reference/`, one CSV per figure panel. Each file carries a header that names the source figure, the digitization tool and the axis calibration.
 
@@ -137,8 +140,10 @@ The experimental microtubule results in [G2] measure a different quantity from t
 
 ## 7. Parameters the references do not publish
 
-- **Single-site radiative rate γ.** It is derived from |μ| and ν̃₀ by the dipole emission rate `γ = ω₀³ |μ|² / (3π ε₀ ħ c³)`, and the derived value is recorded with the results.
-- **Non-radiative rate Γ_nr.** The harness calibrates it once, so that the ordered 1JFF dimer gives QY = 0.1425, and then holds it fixed for every other target. The other QY targets are therefore checks against that one calibration.
+- **Single-site radiative rate γ.** It is derived from |μ| and ν̃₀ (§5), and the derived value is recorded with the results.
+- **Non-radiative rate Γ_nr.** It is fixed by the free-tryptophan quantum yield 0.124 (§5), so none of the parity targets is fitted. The ordered reference QY 0.1425 is a check, not a calibration point.
+- **Boltzmann temperature.** Neither reference states it. The harness uses 300 K, the room-temperature scale behind [G2]'s `W = 200 cm⁻¹ ≈ k_B T` remark.
+- **Added-tryptophan pocket.** See §5a.
 
 ## 8. Engine mapping: `TubulinDimerSlot` (profile 4)
 
@@ -147,9 +152,9 @@ Each tubulin dimer is one 64-byte state slot of profile 4, `NC_PROFILE_TUBULIN_D
 | Bytes | Field | Meaning |
 |---|---|---|
 | 0..7 | `u64 disorder_seed` | seed of the dimer's static-disorder draws |
-| 8..11 | `u32 frame_index` | MD frame `0…3099` of the ensemble selected by `dimer_flags`, or `0xFFFF_FFFF` for the ordered 1JFF geometry |
+| 8..11 | `u32 frame_index` | baseline MD frame `0…3099`, or `0xFFFF_FFFF` for the ordered 1JFF geometry |
 | 12..19 | `u8 site_present[8]` | Trp1–Trp8: `1` present, `0` removed |
-| 20 | `u8 dimer_flags` | bit 0: an added binding-pocket tryptophan is present, and `frame_index` refers to the added-tryptophan MD ensemble; bits 1–7 zero |
+| 20 | `u8 dimer_flags` | bit 0: an added binding-pocket tryptophan is present, placed by the proxy fixture for the same frame (§5a); bits 1–7 zero |
 | 21..63 | reserved | zero |
 
 **Validation.** A slot is valid only when all of these hold:
@@ -187,7 +192,9 @@ One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). 
 | Numerics stack | Rust `nalgebra`/`ndarray` + `num-complex`, GPU offload assumed | Python/NumPy or JAX as the main runtime | Keeps the build self-contained in the repository's main language; GPU or JAX is an accelerator, not a dependency of the core build. |
 | Order of work | Parity at the published scales before any larger scale | Scale first, compare later | A new-scale result means nothing until the model reproduces the published ones. |
 | γ | Derived from \|μ\| and ν̃₀ | Fitted to targets | A derived value adds no free parameter. |
-| Γ_nr | Calibrated once on the ordered 1JFF QY | Fitted per target | One calibration keeps the remaining QY targets as checks. |
+| Γ_nr | `γ(1 − 0.124)/0.124` from the measured free-tryptophan QY | Calibrating on the ordered 1JFF QY; fitting per target | Matches Patwa et al. 2024 and leaves every QY target, including 0.1425, as an independent check. |
+| Boltzmann temperature | 300 K | 310 K (the MD temperature) | Matches the room-temperature disorder scale [G2] cites; the MD temperature describes the structures, not the emission. |
+| Added-tryptophan geometry | Programmatic proxy over the baseline frames, from a pocket definition file | Running MD with L-tryptophan | The authors' trajectory is not published; the proxy is reproducible and keeps the suite free of MD. |
 | MD ensemble | Regenerated with the published protocol | Requesting the authors' trajectory | Reproducible from the repository alone; parity at ensemble scale is statistical and the tolerances reflect that. |
 | Dipole orientation | Callis ¹Lₐ: 46.2° from the CD2–CE2 → CD1 axis, toward NE1 | Other ¹Lₐ conventions | Matches [G2] Methods. |
 | MD frames in the suite | Pre-extracted coordinate fixtures; AMBER protocol as their source | Running MD inside the suite | The suite stays deterministic and runs without AMBER or a GPU; the protocol remains reproducible. |
