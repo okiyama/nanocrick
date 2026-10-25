@@ -193,12 +193,20 @@ fn mean_qy(reference: &Path, st: &mut Structures, spec: &str, master: u64, s: us
 }
 
 /// Mean over `s ∈ SPIRALS` of the mean over `r` of the paired `ΔQY_{s,r}` (design §5a).
-fn mean_delta_qy(reference: &Path, st: &mut Structures, spec: &str, master: u64, pert: Variant) -> Result<f64, String> {
+/// `base` caches the unperturbed QY per `(s, r)`, shared by perturbations of one target.
+fn mean_delta_qy(reference: &Path, st: &mut Structures, spec: &str, master: u64, pert: Variant, base: &mut BTreeMap<(usize, u64), f64>) -> Result<f64, String> {
     let mut total = 0.0;
     for &s in &SPIRALS {
         let mut sum = 0.0;
         for r in 0..REALIZATIONS {
-            let base = ensemble_qy(reference, st, spec, master, r, s, Variant::Base)?;
+            let base = match base.get(&(s, r)) {
+                Some(&q) => q,
+                None => {
+                    let q = ensemble_qy(reference, st, spec, master, r, s, Variant::Base)?;
+                    base.insert((s, r), q);
+                    q
+                }
+            };
             let p = ensemble_qy(reference, st, spec, master, r, s, pert)?;
             sum += 100.0 * (p / base - 1.0);
         }
@@ -214,8 +222,6 @@ fn ordered_slots(dimers: usize) -> Vec<TubulinDimerState> {
 
 /// The [G1] dimer preparations and their curve files.
 const PREPS: [(&str, Prep); 4] = [("superradiant", Prep::Superradiant), ("subradiant", Prep::Subradiant), ("coherent", Prep::Coherent), ("mixed", Prep::Mixed)];
-
-/// A digitized pairwise point: time (ps), 0-based site pair, published value.
 
 /// Parses a site-pair label `a-b` of Trp labels (1-based) into 0-based site indices.
 fn parse_pair(p: &str) -> Result<(usize, usize), String> {
@@ -507,7 +513,7 @@ pub fn trp3_removal(reference: &Path) -> Outcome {
     let refs = preflight(reference, &["g2-scalars.csv"], std::slice::from_ref(&key), true)?;
     let want = scalar(&refs.curves, "trp3_removed_dqy_percent")?;
     let mut st = Structures::new(reference).map_err(|e| vec![e])?;
-    let got = mean_delta_qy(reference, &mut st, &key, refs.seeds[&key], Variant::Trp3Removed).map_err(|e| vec![e])?;
+    let got = mean_delta_qy(reference, &mut st, &key, refs.seeds[&key], Variant::Trp3Removed, &mut BTreeMap::new()).map_err(|e| vec![e])?;
     if (got - want).abs() > 0.5 {
         return Err(vec![format!("Trp3 removal ΔQY {got:+.3} %, published {want:+} % (±0.5 pp)")]);
     }
@@ -520,9 +526,10 @@ pub fn added_trp(reference: &Path) -> Outcome {
     let refs = preflight(reference, &["g2-scalars.csv"], std::slice::from_ref(&key), true)?;
     let mut st = Structures::new(reference).map_err(|e| vec![e])?;
     let mut fails = Vec::new();
+    let mut base = BTreeMap::new();
     for (f, target) in [(0.25, "addtrp_25_dqy_percent"), (1.0, "addtrp_100_dqy_percent")] {
         let want = scalar(&refs.curves, target)?;
-        let got = mean_delta_qy(reference, &mut st, &key, refs.seeds[&key], Variant::AddTrp(f)).map_err(|e| vec![e])?;
+        let got = mean_delta_qy(reference, &mut st, &key, refs.seeds[&key], Variant::AddTrp(f), &mut base).map_err(|e| vec![e])?;
         if (got - want).abs() > 1.0 {
             fails.push(format!("added Trp f = {f}: ΔQY {got:+.3} %, published {want:+} % (±1.0 pp)"));
         }

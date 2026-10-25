@@ -140,7 +140,7 @@ fn assembly_is_a_left_handed_13_dimer_helix_built_in_the_1jff_frame() {
     }
     // Published site table of the cited construction code (Patwa et al. 2024,
     // trp_positions_dipoles_10_spiral.txt, Å and unit dipoles): rows 1 and 9.
-    let a = geometry::assemble(&vec![g.clone(); 13], &vec![Perturbation::default(); 13], 1);
+    let a = geometry::assemble(&vec![g.clone(); 13], &[Perturbation::default(); 13], 1);
     for (i, pos_a, dip) in [(0usize, [39.057, 102.340, 17.914], [-0.016, -0.505, 0.863]), (8, [48.057, 98.945, -31.694], [-0.016, -0.046, 0.999])] {
         let s = a.sites[i];
         assert!(norm(sub(s.pos_nm, [pos_a[0] / 10.0, pos_a[1] / 10.0, pos_a[2] / 10.0])) < 2e-4, "site {i} matches the published table");
