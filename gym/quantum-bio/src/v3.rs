@@ -46,18 +46,3 @@ pub fn axis_angle(k: Vec3, angle: f64) -> Rot {
     ]
 }
 
-/// The shortest-arc rotation taking unit vector `a` onto unit vector `b`.
-pub fn shortest_arc(a: Vec3, b: Vec3) -> Rot {
-    let c = dot(a, b);
-    let axis = cross(a, b);
-    let s = norm(axis);
-    if s < 1e-15 {
-        if c > 0.0 {
-            return [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-        }
-        // Antiparallel: any perpendicular axis gives a shortest arc of π.
-        let p = if a[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
-        return axis_angle(unit(cross(a, p)), std::f64::consts::PI);
-    }
-    axis_angle(scale(axis, 1.0 / s), s.atan2(c))
-}

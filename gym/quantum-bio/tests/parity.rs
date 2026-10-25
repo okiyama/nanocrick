@@ -24,7 +24,7 @@ fn g1_dimer_coherence_and_entanglement() {
 
 // @spec NC-GYM-QUGB-007
 #[test]
-#[ignore = "parity suite: needs digitized [G1] backflow curves"]
+#[ignore = "deferred (NC-GYM-QUGB-007 [D]): [G1] backflow evaluation not reproducible from the paper"]
 fn g1_spiral_backflow() {
     assert_parity(parity::spiral_backflow(&reference()));
 }

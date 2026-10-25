@@ -81,22 +81,35 @@ fn dimer_sites_follow_the_1jff_site_model() {
         let ne1 = oracle_atom(ch, res, "NE1");
         let mid = [(cd2[0] + ce2[0]) / 2.0, (cd2[1] + ce2[1]) / 2.0, (cd2[2] + ce2[2]) / 2.0];
         assert!(norm(sub(s.pos_nm, mid)) < 1e-9, "Trp{} position is the CD2–CE2 midpoint", k + 1);
-        let n = unit(cross(sub(ce2, cd2), sub(cd1, cd2)));
-        let mut u = unit(sub(cd1, mid));
-        let un = dot(u, n);
-        u = unit([u[0] - un * n[0], u[1] - un * n[1], u[2] - un * n[2]]);
+        let u = unit(sub(cd1, mid));
         let w = sub(ne1, mid);
+        let n = unit(cross(u, w));
         let wperp = sub(w, [dot(w, u) * u[0], dot(w, u) * u[1], dot(w, u) * u[2]]);
         assert!((norm(s.dipole) - 1.0).abs() < 1e-12, "unit dipole");
-        assert!(dot(s.dipole, n).abs() < 1e-9, "Trp{} dipole lies in the indole plane", k + 1);
-        assert!((dot(s.dipole, u).acos().to_degrees() - 46.2).abs() < 1e-6, "46.2° from the CD2–CE2 → CD1 axis");
+        assert!(dot(s.dipole, n).abs() < 1e-9, "Trp{} dipole lies in the plane of CD1, M and NE1", k + 1);
+        assert!((dot(s.dipole, u).acos().to_degrees() - 46.2).abs() < 1e-6, "46.2° from the M → CD1 axis");
         assert!(dot(s.dipole, wperp) > 0.0, "rotated toward NE1");
     }
 }
 
+/// Right-handed rotation by `deg` about the x axis.
+fn rot_x(v: Vec3, deg: f64) -> Vec3 {
+    let (sn, cs) = deg.to_radians().sin_cos();
+    [v[0], cs * v[1] - sn * v[2], sn * v[1] + cs * v[2]]
+}
+
+/// Independent oracle for design §4: position of a 1JFF point after placement as dimer `m` of spiral `j`.
+fn oracle_place(p: Vec3, m: usize, j: usize) -> Vec3 {
+    let cd2 = rot_x(oracle_atom('B', 346, "CD2"), 55.38);
+    let q = sub(rot_x(sub(rot_x(p, 55.38), cd2), -11.7), [-cd2[0], -cd2[1], -cd2[2]]);
+    let q = [q[0], q[1] + 11.2, q[2] + 0.3];
+    let q = rot_x(q, -27.69 * (m - 1) as f64);
+    [q[0] + 0.9 * (m - 1) as f64 + 8.0 * j as f64, q[1], q[2]]
+}
+
 // @spec NC-GYM-QUGB-002
 #[test]
-fn assembly_is_a_13_dimer_helix_turning_plus_27_69_degrees() {
+fn assembly_is_a_left_handed_13_dimer_helix_built_in_the_1jff_frame() {
     let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
     for s in [1usize, 2] {
         let dimers = vec![g.clone(); 13 * s];
@@ -104,7 +117,7 @@ fn assembly_is_a_13_dimer_helix_turning_plus_27_69_degrees() {
         assert_eq!(a.sites.len(), 104 * s);
         assert_eq!(a.dimer_centroids.len(), 13 * s);
         let r0 = a.dimer_centroids[0][1].hypot(a.dimer_centroids[0][2]);
-        assert!((r0 - 11.2).abs() < 0.5, "radius ≈ 11.2 nm, got {r0}");
+        assert!((r0 - 11.1).abs() < 0.3, "radius ≈ 11.1 nm, got {r0}");
         for j in 0..s {
             for m in 1..=13usize {
                 let d = 13 * j + (m - 1);
@@ -113,11 +126,25 @@ fn assembly_is_a_13_dimer_helix_turning_plus_27_69_degrees() {
                 let dx = p[0] - a.dimer_centroids[0][0];
                 assert!((dx - (0.9 * (m - 1) as f64 + 8.0 * j as f64)).abs() < 1e-9, "axial position of dimer {d}");
                 let ang = p[2].atan2(p[1]) - a.dimer_centroids[0][2].atan2(a.dimer_centroids[0][1]);
-                let want = (27.69 * (m - 1) as f64).to_radians();
+                let want = (-27.69 * (m - 1) as f64).to_radians();
                 let diff = (ang - want).rem_euclid(std::f64::consts::TAU);
-                assert!(diff < 1e-9 || (std::f64::consts::TAU - diff) < 1e-9, "azimuth of dimer {d} turns by +27.69° per step");
+                assert!(diff < 1e-9 || (std::f64::consts::TAU - diff) < 1e-9, "azimuth of dimer {d} turns by −27.69° per step");
+                // Every site is the §4 image of its 1JFF CD2–CE2 midpoint.
+                for (k, &(ch, res)) in TRPS.iter().enumerate() {
+                    let (cd2, ce2) = (oracle_atom(ch, res, "CD2"), oracle_atom(ch, res, "CE2"));
+                    let want = oracle_place([(cd2[0] + ce2[0]) / 2.0, (cd2[1] + ce2[1]) / 2.0, (cd2[2] + ce2[2]) / 2.0], m, j);
+                    assert!(norm(sub(a.sites[8 * d + k].pos_nm, want)) < 1e-9, "Trp{} of dimer {d}", k + 1);
+                }
             }
         }
+    }
+    // Published site table of the cited construction code (Patwa et al. 2024,
+    // trp_positions_dipoles_10_spiral.txt, Å and unit dipoles): rows 1 and 9.
+    let a = geometry::assemble(&vec![g.clone(); 13], &vec![Perturbation::default(); 13], 1);
+    for (i, pos_a, dip) in [(0usize, [39.057, 102.340, 17.914], [-0.016, -0.505, 0.863]), (8, [48.057, 98.945, -31.694], [-0.016, -0.046, 0.999])] {
+        let s = a.sites[i];
+        assert!(norm(sub(s.pos_nm, [pos_a[0] / 10.0, pos_a[1] / 10.0, pos_a[2] / 10.0])) < 2e-4, "site {i} matches the published table");
+        assert!(norm(sub(s.dipole, dip)) < 1.5e-3, "site {i} dipole {:?} matches the published table {dip:?}", s.dipole);
     }
 }
 
