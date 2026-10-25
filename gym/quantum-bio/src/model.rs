@@ -22,7 +22,7 @@ pub const KB_CM_PER_K: f64 = 0.695_034_8;
 /// Free-tryptophan quantum yield in BRB80 (design §5).
 pub const QY_TRP: f64 = 0.124;
 /// Boltzmann temperature of the thermal QY (design §5, §7).
-pub const T_KELVIN: f64 = 300.0;
+pub const T_KELVIN: f64 = 298.0;
 /// `2πc` in cm ps⁻¹: a rate of `x` cm⁻¹ is `x · CM_TO_PER_PS` ps⁻¹.
 pub const CM_TO_PER_PS: f64 = 2.0 * std::f64::consts::PI * C_M_S * 100.0 * 1e-12;
 /// Golden-ratio increment of the SplitMix64 draws (design §5a, §8).

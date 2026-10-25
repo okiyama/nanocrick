@@ -74,7 +74,7 @@ For `n ≠ m`, let `r_nm = |r_n − r_m|`, `r̂_nm = (r_n − r_m)/r_nm`, `μ̂_
 
 Diagonalizing `H_eff` gives eigenvalues `λ_j = E_j − (i/2) Γ_j`, so `Γ_j = −2 Im λ_j`, and right eigenvectors `|ψ_j⟩`, each normalized to `⟨ψ_j|ψ_j⟩ = 1`. The superradiant eigenstate is the `|ψ_j⟩` with the largest `Γ_j` and the most subradiant one has the smallest; the enhancement factor `η_SR = max_j Γ_j / γ` is reported with results but is not a parity target.
 
-**Thermal quantum yield** ([G2] Supplement): `⟨Γ⟩_th = (1/Z) Σ_j Γ_j e^{−β E_j}` with `Z = Σ_j e^{−β E_j}`, `β = 1/(k_B T)` and `k_B = 0.6950348 cm⁻¹ K⁻¹`, summed over all `N` eigenstates at `T = 300 K` (`k_B T = 208.5 cm⁻¹`; the MD frames themselves were equilibrated at 310 K). Energies are taken relative to `ω₀`, which leaves the ratio unchanged. Then `QY = ⟨Γ⟩_th / (⟨Γ⟩_th + Γ_nr)` with `Γ_nr = γ (1 − QY_Trp)/QY_Trp`, where `QY_Trp = 0.124` is the measured quantum yield of free tryptophan in BRB80 (Patwa et al. 2024). `Γ_nr` is the same for every site, assembly and perturbation.
+**Thermal quantum yield** ([G2] Supplement): `⟨Γ⟩_th = (1/Z) Σ_j Γ_j e^{−β E_j}` with `Z = Σ_j e^{−β E_j}`, `β = 1/(k_B T)` and `k_B = 0.6950348 cm⁻¹ K⁻¹`, summed over all `N` eigenstates at `T = 298 K` (`k_B T = 207.1 cm⁻¹`; the MD frames themselves were equilibrated at 310 K). Energies are taken relative to `ω₀`, which leaves the ratio unchanged. Then `QY = ⟨Γ⟩_th / (⟨Γ⟩_th + Γ_nr)` with `Γ_nr = γ (1 − QY_Trp)/QY_Trp`, where `QY_Trp = 0.124` is the measured quantum yield of free tryptophan in BRB80 (Patwa et al. 2024). `Γ_nr` is the same for every site, assembly and perturbation.
 
 **Lindblad dynamics** ([G1] §II and App. B), on the single-excitation manifold plus the ground state `|0⟩`:
 
@@ -157,7 +157,7 @@ The experimental microtubule results in [G2] measure a different quantity from t
 
 - **Single-site radiative rate γ.** It is derived from |μ| and ν̃₀ (§5), and the derived value is recorded with the results.
 - **Non-radiative rate Γ_nr.** It is fixed by the free-tryptophan quantum yield 0.124 (§5), so none of the parity targets is fitted. The ordered reference QY 0.1425 is a check, not a calibration point.
-- **Boltzmann temperature.** Neither reference states it. The harness uses 300 K, the room-temperature scale behind [G2]'s `W = 200 cm⁻¹ ≈ k_B T` remark.
+- **Boltzmann temperature.** Neither paper states it. The harness uses 298 K, the value in the construction and quantum-yield code [G1] and [G2] cite (Patwa et al. 2024).
 - **Added-tryptophan pocket.** A geometric proxy (§5a).
 
 ## 8. Engine mapping: `TubulinDimerSlot` (profile 4)
@@ -208,7 +208,7 @@ One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). 
 | Order of work | Parity at the published scales before any larger scale | Scale first, compare later | A new-scale result means nothing until the model reproduces the published ones. |
 | γ | Derived from \|μ\| and ν̃₀ | Fitted to targets | A derived value adds no free parameter. |
 | Γ_nr | `γ(1 − 0.124)/0.124` from the measured free-tryptophan QY | Calibrating on the ordered 1JFF QY; fitting per target | Matches Patwa et al. 2024 and leaves every QY target, including 0.1425, as an independent check. |
-| Boltzmann temperature | 300 K | 310 K (the MD temperature) | Matches the room-temperature disorder scale [G2] cites; the MD temperature describes the structures, not the emission. |
+| Boltzmann temperature | 298 K | 300 K; 310 K (the MD temperature) | The cited quantum-yield code uses 298 K, and with it the ordered QY matches [G2] Fig. 1 within 0.00003 at 1 and 10 spirals, against a 0.0001 shortfall at 300 K. The MD temperature describes the structures, not the emission. |
 | Added-tryptophan geometry | Fixed proxy offset from the α centroid and fixed dipole, as source-frame constants (§5a), on the baseline frames | Running MD with L-tryptophan; a docked pocket; defining the proxy in an α→β-aligned dimer frame | The authors' trajectory is not published; the proxy is reproducible and keeps the suite free of MD. Source-frame constants avoid the near-180° alignment rotation, which is ill-conditioned when the α→β axis is close to `−x`. |
 | MD ensemble | Regenerated with the published protocol | Requesting the authors' trajectory | Reproducible from the repository alone; parity at ensemble scale is statistical and the tolerances reflect that. |
 | Dipole orientation | Callis ¹Lₐ: 46.2° from the `M` → CD1 axis toward NE1, rotated about `(CD1 − M) × (NE1 − M)` | Rotating within the ring plane through CD1, CD2 and CE2 | Matches [G2] Methods and the construction code, which reproduces the published dimer rates `Γ_j/γ` to within 0.0013; the ring is slightly non-planar, so the two planes differ by about 0.15°. |

@@ -208,12 +208,13 @@ fn disorder_offsets_use_the_fixed_site_index_draw() {
 
 // @spec NC-GYM-QUGB-004
 #[test]
-fn quantum_yield_uses_derived_gamma_free_trp_gamma_nr_and_300_k() {
+fn quantum_yield_uses_derived_gamma_free_trp_gamma_nr_and_298_k() {
     let g = model::gamma_cm();
     assert!((g - 2.7304e-3).abs() < 2e-7, "γ = 2.730e-3 cm⁻¹, got {g}");
     assert!((model::gamma_nr_cm() - g * (1.0 - 0.124) / 0.124).abs() < 1e-15);
     let one = model::spectrum(&[site(1, [0.0; 3], [1.0, 0.0, 0.0])], &[0.0]);
     assert!((model::thermal_qy(&one, 300.0) - 0.124).abs() < 1e-12, "an isolated site has QY = 0.124");
+    assert_eq!(model::T_KELVIN, 298.0, "the harness evaluates the thermal QY at 298 K");
     // Boltzmann weighting over all eigenstates, energies relative to ω₀.
     let spec = Spectrum { energies_cm: vec![-50.0, 0.0, 120.0], gammas_cm: vec![2.0 * g, g, 0.1 * g] };
     let beta = 1.0 / (0.6950348 * 300.0);
