@@ -26,6 +26,20 @@ fn cl1_on(rho: &Mat, x: &[usize]) -> f64 {
     s
 }
 
+/// Eigenstate probability `P = ⟨φ|ρ|φ⟩` over the site block for a site-basis vector `φ`
+/// (a normalized right eigenvector of `H_eff`; design §5).
+// @spec NC-GYM-QUGB-013
+pub fn eigenstate_probability(rho: &Mat, phi: &[crate::C64]) -> f64 {
+    let n = phi.len();
+    let mut p = Complex64::new(0.0, 0.0);
+    for i in 0..n {
+        for j in 0..n {
+            p += to_c(phi[i]).conj() * to_c(rho.at(i + 1, j + 1)) * to_c(phi[j]);
+        }
+    }
+    p.re
+}
+
 /// Pairwise `C_l1 = 2|ρ_ab|` for sites `a`, `b` (0-based site indices).
 // @spec NC-GYM-QUGB-013
 pub fn pairwise_cl1(rho: &Mat, a: usize, b: usize) -> f64 {

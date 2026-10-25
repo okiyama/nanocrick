@@ -240,6 +240,33 @@ fn lindblad_single_site_decays_into_the_ground_state() {
 
 // @spec NC-GYM-QUGB-013
 #[test]
+fn eigenstate_probability_projects_onto_normalized_h_eff_eigenvectors() {
+    let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let sites = geometry::dimer_sites(&g);
+    let eig = model::eigenstates(&sites, &[0.0; 8]);
+    assert_eq!(eig.len(), 8);
+    let spec = model::spectrum(&sites, &[0.0; 8]);
+    let mut got: Vec<f64> = eig.iter().map(|e| e.gamma_ratio).collect();
+    let mut want: Vec<f64> = spec.gammas_cm.iter().map(|x| x / model::gamma_cm()).collect();
+    got.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    want.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    for (a, b) in got.iter().zip(&want) {
+        assert!((a - b).abs() < 1e-9, "eigenstates carry the spectrum's Γ_j/γ");
+    }
+    let rho = dynamics::initial_state(&sites, Prep::Site(0));
+    for e in &eig {
+        let norm: f64 = e.vector.iter().map(|z| z.re * z.re + z.im * z.im).sum();
+        assert!((norm - 1.0).abs() < 1e-12, "normalized right eigenvector");
+        let want = e.vector[0].re * e.vector[0].re + e.vector[0].im * e.vector[0].im;
+        assert!((obs::eigenstate_probability(&rho, &e.vector) - want).abs() < 1e-12, "⟨φ|1⟩⟨1|φ⟩ for Trp1");
+    }
+    // [G1] Fig. 6a: Trp1 starts with ≈ 0.80 in the Γ/γ = 0.728 mode and ≈ 0.19 in 0.944.
+    let p = |r: f64| eig.iter().find(|e| (e.gamma_ratio - r).abs() < 0.005).map(|e| obs::eigenstate_probability(&rho, &e.vector)).unwrap();
+    assert!((p(0.728) - 0.80).abs() < 0.01 && (p(0.944) - 0.19).abs() < 0.01);
+}
+
+// @spec NC-GYM-QUGB-013
+#[test]
 fn coherence_entanglement_and_backflow_measures() {
     let s = 0.5f64.sqrt();
     let bell = pure(&[0.0, s, s]); // (|1⟩ + |2⟩)/√2 with ground index 0

@@ -236,8 +236,7 @@ pub fn dimer_coherence_entanglement(reference: &Path) -> Outcome {
         names.push(format!("g1-{p}-cl1.csv"));
         names.push(format!("g1-{p}-en.csv"));
     }
-    names.push("g1-site-localized-cl1.csv".into());
-    names.push("g1-site-localized-en.csv".into());
+    names.push("g1-site-localized-eig.csv".into());
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     let refs = preflight(reference, &names, &[], false)?;
     let mut st = Structures::new(reference).map_err(|e| vec![e])?;
@@ -250,32 +249,19 @@ pub fn dimer_coherence_entanglement(reference: &Path) -> Outcome {
         runs.push((&refs.curves[format!("g1-{p}-cl1.csv").as_str()], prep, "c_l1", false));
         runs.push((&refs.curves[format!("g1-{p}-en.csv").as_str()], prep, "e_n", false));
     }
-    runs.push((&refs.curves["g1-site-localized-cl1.csv"], Prep::Site(0), "c_l1", true));
-    runs.push((&refs.curves["g1-site-localized-en.csv"], Prep::Site(0), "e_n", true));
     let mut fails = Vec::new();
-    for (curve, prep, col, by_site) in runs {
-        // Group points by preparation (site-localized curves carry the Trp label).
-        let mut groups: BTreeMap<usize, Vec<Point>> = BTreeMap::new();
+    for (curve, prep, col, _) in runs {
+        let mut pts: Vec<Point> = Vec::new();
         for r in 0..curve.rows.len() {
-            let point = (|| -> Result<(usize, f64, (usize, usize), f64), String> {
-                let site = if by_site { curve.num(r, "site")? as usize } else { 0 };
-                Ok((site, curve.num(r, "t_ps")?, parse_pair(&curve.rows[r][curve.col("pair")?])?, curve.num(r, col)?))
+            let point = (|| -> Result<(f64, (usize, usize), f64), String> {
+                Ok((curve.num(r, "t_ps")?, parse_pair(&curve.rows[r][curve.col("pair")?])?, curve.num(r, col)?))
             })();
             match point {
-                Ok((site, t, pair, v)) => groups.entry(site).or_default().push((t, pair, v)),
+                Ok(p) => pts.push(p),
                 Err(e) => fails.push(format!("{}: {e}", curve.source)),
             }
         }
-        for (site, pts) in groups {
-            let prep = if by_site {
-                if !(1..=8).contains(&site) {
-                    fails.push(format!("{}: site {site} out of range", curve.source));
-                    continue;
-                }
-                Prep::Site(site - 1)
-            } else {
-                prep
-            };
+        {
             let mut times: Vec<f64> = pts.iter().map(|p| p.0).collect();
             times.sort_by(|a, b| a.partial_cmp(b).unwrap());
             times.dedup();
@@ -286,6 +272,33 @@ pub fn dimer_coherence_entanglement(reference: &Path) -> Outcome {
                 if !curve_ok(got, want) {
                     fails.push(format!("{} {prep:?} pair Trp{}-Trp{} t = {t} ps: {col} = {got:.5}, published {want}", curve.source, a + 1, b + 1));
                 }
+            }
+        }
+    }
+    // Site-localized preparations: eigenstate probabilities against [G1] Fig. 6.
+    let eig = model::eigenstates(&sites, &vec![0.0; sites.len()]);
+    let curve = &refs.curves["g1-site-localized-eig.csv"];
+    let mut groups: BTreeMap<usize, Vec<(f64, f64, f64)>> = BTreeMap::new();
+    for r in 0..curve.rows.len() {
+        match (|| -> Result<(usize, f64, f64, f64), String> { Ok((curve.num(r, "site")? as usize, curve.num(r, "t_ps")?, curve.num(r, "gamma_ratio")?, curve.num(r, "p")?)) })() {
+            Ok((site, t, ratio, p)) if (1..=8).contains(&site) => groups.entry(site).or_default().push((t, ratio, p)),
+            Ok((site, ..)) => fails.push(format!("{}: site {site} out of range", curve.source)),
+            Err(e) => fails.push(format!("{}: {e}", curve.source)),
+        }
+    }
+    for (site, pts) in groups {
+        let mut times: Vec<f64> = pts.iter().map(|p| p.0).collect();
+        times.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        times.dedup();
+        let rhos = dynamics::evolve(&sites, &dynamics::initial_state(&sites, Prep::Site(site - 1)), &times);
+        for (t, ratio, want) in pts {
+            let Some(e) = eig.iter().find(|e| (e.gamma_ratio - ratio).abs() <= 0.005) else {
+                fails.push(format!("{}: no eigenstate with Γ/γ = {ratio} (±0.005)", curve.source));
+                continue;
+            };
+            let got = observables::eigenstate_probability(&rhos[times.iter().position(|&x| x == t).unwrap()], &e.vector);
+            if !curve_ok(got, want) {
+                fails.push(format!("{} Trp{site} Γ/γ = {ratio} t = {t} ps: P = {got:.5}, published {want}", curve.source));
             }
         }
     }

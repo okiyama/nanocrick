@@ -163,6 +163,24 @@ pub fn spectrum(sites: &[Site], offsets_cm: &[f64]) -> Spectrum {
     Spectrum { energies_cm: vals.iter().map(|z| z.re).collect(), gammas_cm: vals.iter().map(|z| -2.0 * z.im).collect() }
 }
 
+/// One eigenstate of `H_eff`: its rate ratio `Γ_j/γ` and its right eigenvector, normalized to
+/// `⟨φ|φ⟩ = 1` (design §5).
+#[derive(Clone, Debug)]
+pub struct Eigenstate {
+    pub gamma_ratio: f64,
+    pub vector: Vec<C64>,
+}
+
+/// Every eigenstate of `H_eff` for small networks (the dimer panels of [G1]).
+// @spec NC-GYM-QUGB-013
+pub fn eigenstates(sites: &[Site], offsets_cm: &[f64]) -> Vec<Eigenstate> {
+    assert_eq!(sites.len(), offsets_cm.len(), "one offset per site");
+    let (d, g) = coupling_real(sites);
+    let (vals, vecs) = linalg::eigen(h_eff(offsets_cm, &d, &g));
+    let gamma = gamma_cm();
+    (0..vals.len()).map(|k| Eigenstate { gamma_ratio: -2.0 * vals[k].im / gamma, vector: vecs.column(k).iter().map(|&z| linalg::from_c(z)).collect() }).collect()
+}
+
 /// Thermal quantum yield at `t_kelvin`: `⟨Γ⟩_th / (⟨Γ⟩_th + Γ_nr)` with Boltzmann weights
 /// over every eigenstate (design §5). Weights are shifted by the lowest energy, which
 /// leaves the ratio unchanged.

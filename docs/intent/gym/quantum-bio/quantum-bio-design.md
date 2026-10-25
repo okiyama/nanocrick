@@ -91,6 +91,7 @@ Diagonalizing `H_eff` gives eigenvalues `λ_j = E_j − (i/2) Γ_j`, so `Γ_j = 
   - `E_N = log₂(2𝒩 + 1)`, where `𝒩` is the sum of the absolute values of the negative eigenvalues of the partial transpose of that two-qubit state.
   - [G1] does not write this embedding out; it is the standard construction for a single-excitation manifold.
 - **Correlated coherence:** `C_corr = C_l1(ρ_AB) − C_l1(ρ_A) − C_l1(ρ_B)`.
+- **Eigenstate probability:** `P_j = ⟨φ_j|ρ|φ_j⟩` over the site block, where `φ_j` is the right eigenvector of `H_eff` for `λ_j`, normalized to `⟨φ_j|φ_j⟩ = 1`. A published curve is matched to the eigenstate whose `Γ_j/γ` equals its legend value within 0.005.
 - **Trace-distance backflow** ([G1] §III.6) on one spiral of 13 dimers `T_1 … T_13`:
   - For each `k = 2…13`, the subsystem `X_k = T_1 ∪ T_k` is studied by tracing out the other 11 dimers.
   - With `|10⟩ = (1/√8) Σ_{s∈T_1} |s⟩` and `|01⟩ = (1/√8) Σ_{r∈T_k} |r⟩`, two initial pairs are propagated: the population-contrast pair `|10⟩` vs `|01⟩`, and the phase-contrast pair `(|10⟩ ± |01⟩)/√2`.
@@ -109,7 +110,7 @@ Diagonalizing `H_eff` gives eigenvalues `λ_j = E_j − (i/2) Γ_j`, so `Γ_j = 
 | Fully mixed | `(1/8) Σ_j |j⟩⟨j|` | 0–15 ns |
 | Site-localized, one per site Trp1…Trp8 | `|j⟩` | 0–15 ns |
 
-That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
+That is 4 named preparations plus 8 site-localized runs, 12 runs in all. [G1] publishes pairwise `C_l1` and `E_N` panels for the 4 named preparations and eigenstate-probability panels for the 8 site-localized runs (its Fig. 6, whose caption calls them site populations; the plotted quantity, per its axis and legend, is the probability in each `H_eff` eigenstate).
 
 ## 5a. Ensembles and perturbations
 
@@ -140,7 +141,7 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
 | Random 10-spiral MD ensemble QY, `W = 0` | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
 | MD-ensemble mean QY vs `s ∈ S` (rises toward ≈ 0.142), `W = 0` | digitized curve | [G2] Fig. 1 | ±0.002 absolute at every `s` |
 | QY vs `s ∈ S` for each `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
-| Pairwise `C_l1(t)`, `E_N(t)`, 12 preparation runs, ordered 1JFF dimer, `W = 0` | digitized curves | [G1] preparation figures (0–5, 0–80 and 0–15 ns windows) | per digitized point: within ±5 % relative **or** ±0.005 absolute |
+| Pairwise `C_l1(t)`, `E_N(t)` for the 4 named preparations, and eigenstate probabilities `P_j(t)` for the 8 site-localized runs, ordered 1JFF dimer, `W = 0` | digitized curves | [G1] preparation figures (0–5, 0–80 and 0–15 ns windows) and Fig. 6 | per digitized point: within ±5 % relative **or** ±0.005 absolute |
 | Trace-distance backflow, ordered 1JFF one-spiral network (104 sites), `W = 0` | `D_k(t)` for `X_2`, `X_9`, `X_13`; `𝒩(k)` for `k = 2…13`, both initial pairs | [G1] §III.6, backflow figure (top panels and summary) | `D_k(t)` per digitized point as for `C_l1`; `𝒩(k)` within ±10 % relative is deferred (NC-GYM-QUGB-020) — see Decisions & Alternatives |
 | Trp3 (α388) removal, mean over the plotted `s`, `W = 0` | ΔQY = +3.5 % | [G2] Results, Fig. 5 | ±0.5 percentage points |
 | Added Trp, 25 % of dimers modified, mean over the plotted `s`, `W = 0` | ΔQY = −1.6 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
