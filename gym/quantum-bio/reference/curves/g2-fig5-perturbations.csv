@@ -1,4 +1,49 @@
-# source: [G2] Fig. 5 (unmodified, Trp3 removed, added Trp, 25 %, 50 %)
-# digitization-tool: pending
-# axis-calibration: pending
-variant,s,qy_mean,qy_sd
+# source: [G2] Fig. 5 (mean QY vs s: unmodified, Trp3 removed, added Trp 25 %, 50 %, 100 %)
+# digitization-tool: automated raster extraction from the arXiv v1 PDF images (curve colour tracing, ticks calibrated per panel), supplied by the project owner
+# axis-calibration: y: 0.125-0.145 from left-spine ticks; x: the 9 plotted s ticks; values from 7 px marker-centroid filter
+variant,s,qy_mean
+unmodified,1,0.13723
+unmodified,2,0.14028
+unmodified,5,0.14200
+unmodified,10,0.14205
+unmodified,20,0.14253
+unmodified,40,0.14232
+unmodified,60,0.14253
+unmodified,80,0.14227
+unmodified,100,0.14205
+trp3-removed,1,0.14001
+trp3-removed,2,0.14339
+trp3-removed,5,0.14660
+trp3-removed,10,0.14612
+trp3-removed,20,0.14650
+trp3-removed,40,0.14730
+trp3-removed,60,0.14698
+trp3-removed,80,0.14725
+trp3-removed,100,0.14703
+addtrp-25,1,0.13444
+addtrp-25,2,0.13755
+addtrp-25,5,0.13911
+addtrp-25,10,0.13954
+addtrp-25,20,0.13970
+addtrp-25,40,0.13975
+addtrp-25,60,0.13986
+addtrp-25,80,0.13975
+addtrp-25,100,0.14001
+addtrp-50,1,0.13208
+addtrp-50,2,0.13406
+addtrp-50,5,0.13621
+addtrp-50,10,0.13653
+addtrp-50,20,0.13648
+addtrp-50,40,0.13674
+addtrp-50,60,0.13685
+addtrp-50,80,0.13690
+addtrp-50,100,0.13685
+addtrp-100,1,0.12521
+addtrp-100,2,0.12730
+addtrp-100,5,0.12848
+addtrp-100,10,0.12907
+addtrp-100,20,0.12907
+addtrp-100,40,0.12918
+addtrp-100,60,0.12923
+addtrp-100,80,0.12923
+addtrp-100,100,0.12935

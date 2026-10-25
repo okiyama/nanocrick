@@ -308,14 +308,15 @@ fn realization_seeds_and_modified_dimers_follow_the_master_seed_streams() {
 // @spec NC-GYM-QUGB-016
 #[test]
 fn reference_data_is_rejected_without_headers_or_digests() {
-    match reference::load_curve(&reference().join("curves/g2-fig3-qy-vs-s-w.csv")) {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("qugb-ref");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("pending.csv"), "# source: x\n# digitization-tool: pending\n# axis-calibration: pending\nt,v\n").unwrap();
+    match reference::load_curve(&dir.join("pending.csv")) {
         Err(RefError::NotDigitized) => {}
         other => panic!("an undigitized template is reported as such, got {other:?}"),
     }
     let c = reference::load_curve(&reference().join("curves/g2-scalars.csv")).unwrap();
     assert_eq!(c.columns, vec!["target", "value"]);
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("qugb-ref");
-    std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("bad.csv"), "# digitization-tool: x\n# axis-calibration: y\nt,v\n1,2\n").unwrap();
     assert_eq!(reference::load_curve(&dir.join("bad.csv")).unwrap_err(), RefError::MissingHeader("source"));
     assert!(reference::verify_md_frames(&reference().join("md-frames")).is_err(), "no provenance.toml yet");
