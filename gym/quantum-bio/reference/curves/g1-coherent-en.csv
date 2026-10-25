@@ -1,4 +1,34 @@
-# source: [G1] Fig. fully coherent (c)
-# digitization-tool: pending
-# axis-calibration: pending
-t_ps,pair,e_n
+# source: [G1] Fig. 4c (logarithmic negativity), fully coherent initial state, ordered 1JFF dimer; pair (3,8) (red, drawn on top of the other three pairs, which the raster occludes)
+# digitization-tool: raster band extraction from the figure image in the arXiv source: the plotted curve oscillates faster than one pixel column, so each value is the mean of the per-column centroids of the colour-matched band over a 500 ps window centred on t_ps (window_ps = 500); the t = 0 value is read from the line's end cap left of the t = 0 tick (window_ps = 0)
+# axis-calibration: x: from bottom-spine tick centroids (5000 ps per tick); y: from left-spine tick centroids (0.025 per tick), zero at the lowest tick; legend box masked
+t_ps,pair,e_n,window_ps
+0,3-8,0.0573,0
+750,3-8,0.040196,500
+1250,3-8,0.022262,500
+1750,3-8,0.014669,500
+2250,3-8,0.009938,500
+2750,3-8,0.006736,500
+3250,3-8,0.004463,500
+3750,3-8,0.003019,500
+4250,3-8,0.002076,500
+4750,3-8,0.001519,500
+5250,3-8,0.001147,500
+5750,3-8,0.000837,500
+6250,3-8,0.000639,500
+6750,3-8,0.000517,500
+7250,3-8,0.000455,500
+7750,3-8,0.000455,500
+8250,3-8,0.000455,500
+8750,3-8,0.000455,500
+9250,3-8,0.000455,500
+9750,3-8,0.000455,500
+10250,3-8,0.000455,500
+10750,3-8,0.000455,500
+11250,3-8,0.000455,500
+11750,3-8,0.000455,500
+12250,3-8,0.000455,500
+12750,3-8,0.000455,500
+13250,3-8,0.000455,500
+13750,3-8,0.000455,500
+14250,3-8,0.000455,500
+14750,3-8,0.000455,500

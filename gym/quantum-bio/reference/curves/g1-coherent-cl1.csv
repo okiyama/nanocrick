@@ -1,4 +1,34 @@
-# source: [G1] Fig. fully coherent (b)
-# digitization-tool: pending
-# axis-calibration: pending
-t_ps,pair,c_l1
+# source: [G1] Fig. 4b (L1 coherence), fully coherent initial state, ordered 1JFF dimer; pair (3,8) (red, drawn on top of the other three pairs, which the raster occludes)
+# digitization-tool: raster band extraction from the figure image in the arXiv source: the plotted curve oscillates faster than one pixel column, so each value is the mean of the per-column centroids of the colour-matched band over a 500 ps window centred on t_ps (window_ps = 500); the t = 0 value is read from the line's end cap left of the t = 0 tick (window_ps = 0)
+# axis-calibration: x: from bottom-spine tick centroids (5000 ps per tick); y: from left-spine tick centroids (0.1 per tick), zero at the lowest tick; legend box masked
+t_ps,pair,c_l1,window_ps
+0,3-8,0.2515,0
+750,3-8,0.198515,500
+1250,3-8,0.156608,500
+1750,3-8,0.126690,500
+2250,3-8,0.104932,500
+2750,3-8,0.085835,500
+3250,3-8,0.071056,500
+3750,3-8,0.057985,500
+4250,3-8,0.046685,500
+4750,3-8,0.038573,500
+5250,3-8,0.031583,500
+5750,3-8,0.025441,500
+6250,3-8,0.021675,500
+6750,3-8,0.017370,500
+7250,3-8,0.014012,500
+7750,3-8,0.011967,500
+8250,3-8,0.009578,500
+8750,3-8,0.008201,500
+9250,3-8,0.006608,500
+9750,3-8,0.005281,500
+10250,3-8,0.004559,500
+10750,3-8,0.003853,500
+11250,3-8,0.003229,500
+11750,3-8,0.002669,500
+12250,3-8,0.002325,500
+12750,3-8,0.001937,500
+13250,3-8,0.001851,500
+13750,3-8,0.001378,500
+14250,3-8,0.001399,500
+14750,3-8,0.001134,500

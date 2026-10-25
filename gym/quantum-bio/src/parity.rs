@@ -216,7 +216,6 @@ fn ordered_slots(dimers: usize) -> Vec<TubulinDimerState> {
 const PREPS: [(&str, Prep); 4] = [("superradiant", Prep::Superradiant), ("subradiant", Prep::Subradiant), ("coherent", Prep::Coherent), ("mixed", Prep::Mixed)];
 
 /// A digitized pairwise point: time (ps), 0-based site pair, published value.
-type Point = (f64, (usize, usize), f64);
 
 /// Parses a site-pair label `a-b` of Trp labels (1-based) into 0-based site indices.
 fn parse_pair(p: &str) -> Result<(usize, usize), String> {
@@ -251,27 +250,46 @@ pub fn dimer_coherence_entanglement(reference: &Path) -> Outcome {
     }
     let mut fails = Vec::new();
     for (curve, prep, col, _) in runs {
-        let mut pts: Vec<Point> = Vec::new();
+        // (t, pair, published value, window): window > 0 compares the mean over
+        // [t − w/2, t + w/2] sampled every 1 ps (design §6), for curves that oscillate faster
+        // than the published raster resolves.
+        let windowed = curve.col("window_ps").is_ok();
+        let mut pts: Vec<(f64, (usize, usize), f64, f64)> = Vec::new();
         for r in 0..curve.rows.len() {
-            let point = (|| -> Result<(f64, (usize, usize), f64), String> {
-                Ok((curve.num(r, "t_ps")?, parse_pair(&curve.rows[r][curve.col("pair")?])?, curve.num(r, col)?))
+            let point = (|| -> Result<(f64, (usize, usize), f64, f64), String> {
+                let w = if windowed { curve.num(r, "window_ps")? } else { 0.0 };
+                Ok((curve.num(r, "t_ps")?, parse_pair(&curve.rows[r][curve.col("pair")?])?, curve.num(r, col)?, w))
             })();
             match point {
                 Ok(p) => pts.push(p),
                 Err(e) => fails.push(format!("{}: {e}", curve.source)),
             }
         }
-        {
-            let mut times: Vec<f64> = pts.iter().map(|p| p.0).collect();
-            times.sort_by(|a, b| a.partial_cmp(b).unwrap());
-            times.dedup();
-            let rhos = dynamics::evolve(&sites, &dynamics::initial_state(&sites, prep), &times);
-            for (t, (a, b), want) in pts {
-                let rho = &rhos[times.iter().position(|&x| x == t).unwrap()];
-                let got = if col == "c_l1" { observables::pairwise_cl1(rho, a, b) } else { observables::pairwise_en(rho, a, b) };
-                if !curve_ok(got, want) {
-                    fails.push(format!("{} {prep:?} pair Trp{}-Trp{} t = {t} ps: {col} = {got:.5}, published {want}", curve.source, a + 1, b + 1));
-                }
+        let samples = |t: f64, w: f64| -> Vec<f64> {
+            if w > 0.0 {
+                let (lo, hi) = ((t - w / 2.0).ceil() as i64, (t + w / 2.0).floor() as i64);
+                (lo..=hi).map(|i| i as f64).collect()
+            } else {
+                vec![t]
+            }
+        };
+        let mut times: Vec<f64> = pts.iter().flat_map(|p| samples(p.0, p.3)).collect();
+        times.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        times.dedup();
+        let rhos = dynamics::evolve(&sites, &dynamics::initial_state(&sites, prep), &times);
+        for (t, (a, b), want, w) in pts {
+            let ts = samples(t, w);
+            let got = ts
+                .iter()
+                .map(|x| {
+                    let rho = &rhos[times.iter().position(|y| y == x).unwrap()];
+                    if col == "c_l1" { observables::pairwise_cl1(rho, a, b) } else { observables::pairwise_en(rho, a, b) }
+                })
+                .sum::<f64>()
+                / ts.len() as f64;
+            if !curve_ok(got, want) {
+                let at = if w > 0.0 { format!("{w} ps window at {t} ps") } else { format!("t = {t} ps") };
+                fails.push(format!("{} {prep:?} pair Trp{}-Trp{} {at}: {col} = {got:.5}, published {want}", curve.source, a + 1, b + 1));
             }
         }
     }
