@@ -241,16 +241,16 @@ pub fn assemble_sites(dimers: &[DimerGeometry], present: &[[bool; 8]], added: &[
         let c = v3::mid(g.alpha_centroid, g.beta_centroid);
         let r0 = v3::shortest_arc(v3::unit(v3::sub(g.beta_centroid, g.alpha_centroid)), x_axis);
         let aligned = Rigid::rot(r0).after(&Rigid::shift(v3::scale(c, -1.0)));
-        // 1. −55.38° about +x through the dimer centroid (the origin).
-        let s1 = Rigid::rot(v3::axis_angle(x_axis, (-55.38f64).to_radians())).after(&aligned);
-        // 2. 11.7° about β-Trp346 (Trp7) CD2 → CE2, pivoting on CD2, taken after step 1.
+        // 1. +55.38° about +x through the dimer centroid (the origin).
+        let s1 = Rigid::rot(v3::axis_angle(x_axis, 55.38f64.to_radians())).after(&aligned);
+        // 2. −11.7° about β-Trp346 (Trp7) CD2 → CE2, pivoting on CD2, taken after step 1.
         let (cd2, ce2) = (s1.point(g.trp[6][1]), s1.point(g.trp[6][2]));
-        let s2 = Rigid::rot_about(v3::axis_angle(v3::unit(v3::sub(ce2, cd2)), 11.7f64.to_radians()), cd2);
+        let s2 = Rigid::rot_about(v3::axis_angle(v3::unit(v3::sub(ce2, cd2)), (-11.7f64).to_radians()), cd2);
         // 3. Translate to the microtubule radius.
         let s3 = Rigid::shift([0.0, 11.2, 0.3]);
         // 4. Helical step within the spiral; 5. spiral offset.
         let k = (m - 1) as f64;
-        let s4 = Rigid::shift([0.9 * k, 0.0, 0.0]).after(&Rigid::rot(v3::axis_angle(x_axis, (-27.69 * k).to_radians())));
+        let s4 = Rigid::shift([0.9 * k, 0.0, 0.0]).after(&Rigid::rot(v3::axis_angle(x_axis, (27.69 * k).to_radians())));
         let s5 = Rigid::shift([8.0 * j as f64, 0.0, 0.0]);
         let place = s5.after(&s4).after(&s3).after(&s2); // from the step-1 frame
         let total = place.after(&s1);
@@ -261,7 +261,7 @@ pub fn assemble_sites(dimers: &[DimerGeometry], present: &[[bool; 8]], added: &[
         }
         if added[d] {
             let p_aligned = v3::add(aligned.point(g.alpha_centroid), ADDED_TRP_OFFSET_NM);
-            let from_aligned = place.after(&Rigid::rot(v3::axis_angle(x_axis, (-55.38f64).to_radians())));
+            let from_aligned = place.after(&Rigid::rot(v3::axis_angle(x_axis, 55.38f64.to_radians())));
             sites.push(Site { label: ADDED_TRP_LABEL, dimer: d, pos_nm: from_aligned.point(p_aligned), dipole: from_aligned.dir(x_axis) });
         }
         centroids.push(total.point(c));

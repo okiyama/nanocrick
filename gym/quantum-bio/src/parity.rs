@@ -348,7 +348,7 @@ pub fn backflow_integral(d: &[f64], dt: f64) -> f64 {
 
 // @spec NC-GYM-QUGB-007
 pub fn spiral_backflow(reference: &Path) -> Outcome {
-    let refs = preflight(reference, &["g1-backflow-dk.csv", "g1-backflow-nk.csv"], &[], false)?;
+    let refs = preflight(reference, &["g1-backflow-dk.csv"], &[], false)?;
     let mut st = Structures::new(reference).map_err(|e| vec![e])?;
     let slots = ordered_slots(13);
     config::archive(&sp_base(reference, "NC-GYM-QUGB-007", "base", 1, 0), &slots, 1).map_err(|e| vec![e])?;
@@ -358,7 +358,6 @@ pub fn spiral_backflow(reference: &Path) -> Outcome {
     let g = st.get(FRAME_ORDERED).map_err(|e| vec![e])?;
     let mut fails = Vec::new();
     let dk = &refs.curves["g1-backflow-dk.csv"];
-    let nk = &refs.curves["g1-backflow-nk.csv"];
     let mut extra = Vec::new();
     for r in 0..dk.rows.len() {
         match dk.num(r, "t_ps") {
@@ -370,7 +369,6 @@ pub fn spiral_backflow(reference: &Path) -> Outcome {
     let mut times: Vec<f64> = (0..=5000).map(|i| i as f64).chain(extra).collect();
     times.sort_by(|a, b| a.partial_cmp(b).unwrap());
     times.dedup();
-    let grid: Vec<usize> = (0..=5000).map(|i| times.iter().position(|&t| t == i as f64).unwrap()).collect();
     let d = backflow_trace_distances(&g, &times);
     let pair_of = |s: &str| BACKFLOW_PAIRS.iter().copied().find(|p| *p == s);
     for r in 0..dk.rows.len() {
@@ -387,23 +385,6 @@ pub fn spiral_backflow(reference: &Path) -> Outcome {
             }
             Ok((_, k, _, _)) => fails.push(format!("{}: k = {k} out of range", dk.source)),
             Err(e) => fails.push(format!("{}: {e}", dk.source)),
-        }
-    }
-    for r in 0..nk.rows.len() {
-        let point = (|| -> Result<(usize, &'static str, f64), String> {
-            let pair = nk.rows[r][nk.col("initial_pair")?].clone();
-            Ok((nk.num(r, "k")? as usize, pair_of(&pair).ok_or(format!("unknown pair {pair}"))?, nk.num(r, "n_k")?))
-        })();
-        match point {
-            Ok((k, p, want)) if (2..=13).contains(&k) => {
-                let series: Vec<f64> = grid.iter().map(|&i| d[&(k, p)][i]).collect();
-                let got = observables::backflow(&series);
-                if (got - want).abs() > 0.10 * want.abs() {
-                    fails.push(format!("N({k}) {p}: {got:.4}, published {want} (±10 %)"));
-                }
-            }
-            Ok((k, _, _)) => fails.push(format!("{}: k = {k} out of range", nk.source)),
-            Err(e) => fails.push(format!("{}: {e}", nk.source)),
         }
     }
     if fails.is_empty() {

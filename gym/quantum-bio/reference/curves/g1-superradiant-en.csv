@@ -1,42 +1,26 @@
 # source: [G1] Fig. 2b (C_l1) and 2c (E_N), superradiant eigenstate, ordered 1JFF dimer
-# digitization-tool: automated raster extraction from the arXiv v1 PDF images (curve colour tracing, ticks calibrated per panel), supplied by the project owner; rows at t = 4000.0, 4250.0 ps removed (tracer hit the legend box)
-# axis-calibration: x: 0-5000 ps from bottom-spine ticks; y: 0-1 from left-spine ticks
+# digitization-tool: stroke-centroid raster extraction from the arXiv v1 PDF images (vertical centroid of each colour stroke; legend box masked; points where a curve is occluded or merged into the baseline omitted), supplied by the project owner
+# axis-calibration: x: 0-5000 ps from bottom-spine tick centroids; y: 0-1, zero at the centre of the asymptotic zero-level stroke (row 462.0), top tick shifted by the same offset
 t_ps,pair,e_n
-0.0,4-7,0.9726
-250.0,4-7,0.64155
-500.0,4-7,0.38813
-750.0,4-7,0.21918
-1000.0,4-7,0.12329
-1250.0,4-7,0.07078
-1500.0,4-7,0.0411
-1750.0,4-7,0.0274
-2000.0,4-7,0.01826
-2250.0,4-7,0.0137
-2500.0,4-7,0.00913
-2750.0,4-7,0.00913
-3000.0,4-7,0.00685
-3250.0,4-7,0.00685
-3500.0,4-7,0.00685
-3750.0,4-7,0.00685
-4500.0,4-7,0.00685
-4750.0,4-7,0.00685
-5000.0,4-7,0.00685
-0.0,3-7,0.05936
-250.0,3-7,0.03196
-500.0,3-7,0.02055
-750.0,3-7,0.0137
-1000.0,3-7,0.01142
-1250.0,3-7,0.00913
-1500.0,3-7,0.00685
-1750.0,3-7,0.00685
-2000.0,3-7,0.00457
-2250.0,3-7,0.0
-2500.0,3-7,0.0
-2750.0,3-7,0.0
-3000.0,3-7,0.0
-3250.0,3-7,0.0
-3500.0,3-7,0.0
-3750.0,3-7,0.0
-4500.0,3-7,0.0
-4750.0,3-7,0.0
-5000.0,3-7,0.0
+0,4-7,0.95618
+250,4-7,0.62231
+500,4-7,0.37329
+750,4-7,0.20906
+1000,4-7,0.11530
+1250,4-7,0.06393
+1500,4-7,0.03587
+1750,4-7,0.02055
+2000,4-7,0.01142
+2500,4-7,0.00342
+3000,4-7,0.00114
+3500,4-7,0.00000
+4000,4-7,0.00000
+4500,4-7,0.00000
+5000,4-7,0.00000
+0,3-7,0.05336
+250,3-7,0.02563
+500,3-7,0.01370
+750,3-7,0.00685
+1000,3-7,0.00457
+1250,3-7,0.00228
+1500,3-7,0.00118

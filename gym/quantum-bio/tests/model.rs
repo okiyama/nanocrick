@@ -96,7 +96,7 @@ fn dimer_sites_follow_the_1jff_site_model() {
 
 // @spec NC-GYM-QUGB-002
 #[test]
-fn assembly_is_a_left_handed_13_dimer_helix() {
+fn assembly_is_a_13_dimer_helix_turning_plus_27_69_degrees() {
     let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
     for s in [1usize, 2] {
         let dimers = vec![g.clone(); 13 * s];
@@ -113,9 +113,9 @@ fn assembly_is_a_left_handed_13_dimer_helix() {
                 let dx = p[0] - a.dimer_centroids[0][0];
                 assert!((dx - (0.9 * (m - 1) as f64 + 8.0 * j as f64)).abs() < 1e-9, "axial position of dimer {d}");
                 let ang = p[2].atan2(p[1]) - a.dimer_centroids[0][2].atan2(a.dimer_centroids[0][1]);
-                let want = (-27.69 * (m - 1) as f64).to_radians();
+                let want = (27.69 * (m - 1) as f64).to_radians();
                 let diff = (ang - want).rem_euclid(std::f64::consts::TAU);
-                assert!(diff < 1e-9 || (std::f64::consts::TAU - diff) < 1e-9, "azimuth of dimer {d} turns by −27.69° per step");
+                assert!(diff < 1e-9 || (std::f64::consts::TAU - diff) < 1e-9, "azimuth of dimer {d} turns by +27.69° per step");
             }
         }
     }

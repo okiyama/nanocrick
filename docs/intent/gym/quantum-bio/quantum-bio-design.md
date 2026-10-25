@@ -49,10 +49,10 @@ An assembly of `s` spirals has `13·s` dimers and `N(s) = 104·s` sites. The che
 
 **Placement.** Each dimer is then transformed in this order:
 
-1. Rotate −55.38° (right-handed) about the long axis (`+x`), pivoting on the dimer centroid.
-2. Rotate 11.7° (right-handed) about the unit bond vector CD2 → CE2 of β-tubulin Trp346 (Trp7), pivoting on that CD2 atom. The axis is taken from the structure after step 1.
+1. Rotate +55.38° (right-handed) about the long axis (`+x`), pivoting on the dimer centroid.
+2. Rotate −11.7° (right-handed) about the unit bond vector CD2 → CE2 of β-tubulin Trp346 (Trp7), pivoting on that CD2 atom. The axis is taken from the structure after step 1.
 3. Translate by `(0, +11.2, +0.3)` nm in the global frame, placing the dimer at the microtubule radius.
-4. For the `m`-th dimer of a spiral (`1 <= m <= 13`), rotate by `−27.69°·(m−1)` (right-handed) about the global `+x` axis through the origin and shift by `0.9 nm·(m−1)` along `+x`. A negative rotation combined with a positive advance along `+x` makes the turn a left-handed helix ([G1], [G2]). The 13 dimers close one turn of about 22.4 nm diameter.
+4. For the `m`-th dimer of a spiral (`1 <= m <= 13`), rotate by `+27.69°·(m−1)` (right-handed) about the global `+x` axis through the origin and shift by `0.9 nm·(m−1)` along `+x`. In this frame the turn is a right-handed helix; see Decisions & Alternatives for why the senses are those that reproduce the published results rather than the left-handed helix [G1] and [G2] describe. The 13 dimers close one turn of about 22.4 nm diameter.
 5. For spiral `j` (`0 <= j < s`), shift by `8.0 nm·j` along `+x`.
 
 ## 5. Models
@@ -141,7 +141,7 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all.
 | MD-ensemble mean QY vs `s ∈ S` (rises toward ≈ 0.142), `W = 0` | digitized curve | [G2] Fig. 1 | ±0.002 absolute at every `s` |
 | QY vs `s ∈ S` for each `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
 | Pairwise `C_l1(t)`, `E_N(t)`, 12 preparation runs, ordered 1JFF dimer, `W = 0` | digitized curves | [G1] preparation figures (0–5, 0–80 and 0–15 ns windows) | per digitized point: within ±5 % relative **or** ±0.005 absolute |
-| Trace-distance backflow, ordered 1JFF one-spiral network (104 sites), `W = 0` | `D_k(t)` for `X_2`, `X_9`, `X_13`; `𝒩(k)` for `k = 2…13`, both initial pairs | [G1] §III.6, backflow figure (top panels and summary) | `D_k(t)` per digitized point as for `C_l1`; `𝒩(k)` within ±10 % relative |
+| Trace-distance backflow, ordered 1JFF one-spiral network (104 sites), `W = 0` | `D_k(t)` for `X_2`, `X_9`, `X_13`; `𝒩(k)` for `k = 2…13`, both initial pairs | [G1] §III.6, backflow figure (top panels and summary) | `D_k(t)` per digitized point as for `C_l1`; `𝒩(k)` within ±10 % relative is deferred (NC-GYM-QUGB-020) — see Decisions & Alternatives |
 | Trp3 (α388) removal, mean over the plotted `s`, `W = 0` | ΔQY = +3.5 % | [G2] Results, Fig. 5 | ±0.5 percentage points |
 | Added Trp, 25 % of dimers modified, mean over the plotted `s`, `W = 0` | ΔQY = −1.6 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
 | Added Trp, every dimer modified, mean over the plotted `s`, `W = 0` | ΔQY = −8.9 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
@@ -210,6 +210,8 @@ One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). 
 | MD ensemble | Regenerated with the published protocol | Requesting the authors' trajectory | Reproducible from the repository alone; parity at ensemble scale is statistical and the tolerances reflect that. |
 | Dipole orientation | Callis ¹Lₐ: 46.2° from the CD2–CE2 → CD1 axis, toward NE1 | Other ¹Lₐ conventions | Matches [G2] Methods. |
 | MD frames in the suite | Pre-extracted coordinate fixtures; AMBER protocol as their source | Running MD inside the suite | The suite stays deterministic and runs without AMBER or a GPU; the protocol remains reproducible. |
+| Rotation senses in §4 | +55.38°, −11.7°, +27.69°·(m−1), all right-handed, with a +0.9 nm advance per dimer (a right-handed helix in this frame) | −55.38°, +11.7°, −27.69°·(m−1) (the left-handed helix the [G1]/[G2] text describes) | Only these senses reproduce the published geometry's results: the ordered 1JFF QY matches the [G2] Fig. 1 ordered curve within 0.0003 for `s >= 5` and gives 0.1425 at `s = 10`, while the opposite senses fall short by up to 0.0075. The match is consistent with the reference construction code applying the stated rotations in the inverse sense. The QY and the dipole kernels are invariant under a global mirror, so this choice is equivalent to the stated left-handed helix built from the mirror image of the structure. |
+| `𝒩(k)` parity | Deferred (NC-GYM-QUGB-020); `D_k(t)` curves are the backflow parity target | A coarser evaluation grid or smoothing chosen to match the published values; a finer grid | On the 1 ps centred-difference grid `𝒩(k)` is 15–51, against published values near 1: `D_k(t)` oscillates on sub-picosecond scales and every oscillation adds to the positive variation, so a finer grid raises the total (20–61 at 0.1 ps). [G1] states no evaluation rule, and a grid picked to match the six legend values would be a fit. Reinstate the target when the published rule is known. |
 | 11.7° rotation axis | β-Trp346 CD2 → CE2 bond axis through CD2 | Axis taken from the cited construction code | A geometric axis defined from the structure itself, independent of external code. |
 | Curve tolerance | ±5 % relative or ±0.005 absolute, whichever is looser | Relative only | A relative bound alone is unattainable where decay curves approach zero. |
 | Dimer configuration | Integer seed, frame index and site flags in a 64-byte slot | Per-site floating-point offsets or coordinates in slots | Keeps engine state bit-exact; the solver derives everything else. |
