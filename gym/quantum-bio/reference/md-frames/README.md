@@ -1,6 +1,6 @@
 # MD frame fixtures
 
-Pre-extracted frames of the baseline tubulin-dimer MD ensemble (`quantum-bio-design.md` §9). They are not yet generated: they need AMBER 22 `pmemd` and a CUDA GPU.
+Pre-extracted frames of the baseline tubulin-dimer MD ensemble (`quantum-bio-design.md` §9). They do not exist yet. They come from the authors' own cpptraj snapshots (requested from them) or, failing that, from a local run of the AMBER 22 `pmemd` protocol, which needs a CUDA GPU.
 
 Layout, one file per frame, `frame-NNNN.csv` with `NNNN` = 0000…3099:
 

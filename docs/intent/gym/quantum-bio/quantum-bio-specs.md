@@ -4,6 +4,8 @@ Design: `quantum-bio-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `
 
 "[G1]" is arXiv:2602.02868 and "[G2]" is arXiv:2604.18604. Digitized reference curves and integrals are the CSV files in `gym/quantum-bio/reference/`; MD frames are the fixtures in `gym/quantum-bio/reference/md-frames/` (`quantum-bio-design.md` §6, §9). Equations cited as "§5" are those of `quantum-bio-design.md` §5, which reproduces [G1] and [G2].
 
+NC-GYM-QUGB-008…011 and -018 are active gaps that stay open until the MD frame fixtures exist; their source is the 3,100-frame, Cα-superposed baseline trajectory of `quantum-bio-design.md` §9. NC-GYM-QUGB-007 and -020 are deferred because [G1] does not state how it evaluated the backflow; `quantum-bio-design.md` §10 gives the evidence. The 298 K of NC-GYM-QUGB-004 is the constant of the quantum-yield code [G2] cites (Patwa et al. 2024), since neither paper states a temperature (`quantum-bio-design.md` §7).
+
 ## Model
 
 - [x] **NC-GYM-QUGB-001** — The quantum-bio harness shall model one tubulin dimer as the 8 tryptophan sites of PDB 1JFF numbered Trp1–Trp8 as α21, α346, α388, α407, β21, β103, β346, β407, each positioned at the midpoint `M` of its CD2 and CE2 atoms with a 6 D transition dipole equal to the unit vector `M` → CD1 rotated 46.2° (right-handed) about `(CD1 − M) × (NE1 − M)`, as in `quantum-bio-design.md` §3.
