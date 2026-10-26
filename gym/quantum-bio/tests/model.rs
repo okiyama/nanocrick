@@ -1,5 +1,6 @@
 //! Model, configuration and reference-data tests for NC-GYM-QUGB (fast; run by default).
 use nc_quantum_bio::config::{self, SlotError};
+use nc_quantum_bio::gpu;
 use nc_quantum_bio::dynamics::{self, Prep};
 use nc_quantum_bio::geometry::{self, Perturbation, Site};
 use nc_quantum_bio::model::{self, Spectrum};
@@ -432,4 +433,38 @@ fn md_frames_are_checked_against_1jff_indole_bonds_and_axis() {
     turned.beta_centroid = rz(jff.beta_centroid);
     write_frame(&dir, 2, &turned);
     assert!(reference::check_md_frames(&dir, &jff).is_err(), "α→β axis check");
+}
+
+fn sorted(v: &[f64]) -> Vec<f64> {
+    let mut v = v.to_vec();
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    v
+}
+
+// @spec NC-GYM-QUGB-022
+#[test]
+fn gpu_reduction_matches_the_cpu_and_falls_back_without_a_worker() {
+    assert!(gpu::Bridge::spawn("/nonexistent/qugb-gpu-worker").is_err(), "a missing worker is reported, not used");
+    let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let a = geometry::assemble(&vec![g; 13 * 20], &vec![Default::default(); 13 * 20], 20);
+    let n = a.sites.len();
+    assert!(n >= 2000);
+    let offsets: Vec<f64> = (0..n).map(|i| 200.0 * (((i * 7919) % 1000) as f64 / 1000.0 - 0.5)).collect();
+    let cpu = model::spectrum_cpu(&a.sites, &offsets);
+    let scale = cpu.energies_cm.iter().zip(&cpu.gammas_cm).map(|(e, g)| e.hypot(0.5 * g)).fold(0.0, f64::max);
+    let Ok(cmd) = std::env::var("QUGB_GPU_SOLVER") else {
+        let auto = model::spectrum(&a.sites, &offsets);
+        assert_eq!(auto.energies_cm, cpu.energies_cm, "without a worker the CPU reduction is used");
+        return;
+    };
+    let mut bridge = gpu::Bridge::spawn(&cmd).expect("QUGB_GPU_SOLVER starts");
+    let gpu = model::spectrum_gpu(&mut bridge, &a.sites, &offsets).expect("the worker answers");
+    for (x, y) in [(&cpu.energies_cm, &gpu.energies_cm), (&cpu.gammas_cm, &gpu.gammas_cm)] {
+        let dev = sorted(x).iter().zip(sorted(y)).map(|(p, q)| (p - q).abs()).fold(0.0, f64::max);
+        eprintln!("GPU vs CPU: largest eigenvalue difference {dev:e}, {:e} of max |λ|", dev / scale);
+        assert!(dev <= 1e-7 * scale, "GPU and CPU eigenvalues differ by {dev:e} (scale {scale:e})");
+    }
+    // Far inside the ±0.002 QY tolerance of every target.
+    let (qc, qg) = (model::thermal_qy(&cpu, model::T_KELVIN), model::thermal_qy(&gpu, model::T_KELVIN));
+    assert!((qc - qg).abs() < 1e-6, "QY {qc} vs {qg}");
 }

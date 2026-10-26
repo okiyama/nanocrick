@@ -49,7 +49,7 @@ where
 
 /// Reduces `a` (row-major `n × n`, complex symmetric) to tridiagonal `(d, e)` with
 /// `e[i]` coupling `i` and `i + 1`. `None` on a near-isotropic reflector.
-fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Complex64>, Vec<Complex64>)> {
+pub(crate) fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Complex64>, Vec<Complex64>)> {
     let mut d = vec![ZERO; n];
     let mut e = vec![ZERO; n];
     let mut v = vec![ZERO; n];
@@ -123,7 +123,7 @@ fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Complex64>, Vec<
 }
 
 /// Eigenvalues of a complex-symmetric tridiagonal matrix by implicit QL.
-fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex64>) -> Option<Vec<Complex64>> {
+pub(crate) fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex64>) -> Option<Vec<Complex64>> {
     let n = d.len();
     if n == 0 {
         return Some(d);
@@ -188,6 +188,7 @@ fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex64>) -> Opti
     Some(d)
 }
 
+#[cfg(test)]
 /// Eigenvalues of the complex-symmetric `a` (row-major `n × n`); `None` when the
 /// complex-orthogonal reduction is ill-conditioned or QL does not converge.
 pub fn eigenvalues(mut a: Vec<Complex64>, n: usize) -> Option<Vec<Complex64>> {

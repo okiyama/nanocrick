@@ -33,6 +33,8 @@ mod v3;
 
 /// Structures, site model and assembly (design §3–4).
 pub mod geometry;
+/// Out-of-band GPU worker for the tridiagonal reduction (design §9).
+pub mod gpu;
 
 /// Hamiltonian, spectrum and quantum yield (design §5).
 pub mod model;

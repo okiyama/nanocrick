@@ -198,6 +198,7 @@ fn mean_qy(reference: &Path, st: &mut Structures, spec: &str, master: u64, s: us
     for r in 0..REALIZATIONS {
         sum += ensemble_qy(reference, st, spec, master, r, s, v)?;
     }
+    eprintln!("{spec} {}: s = {s}, mean QY {:.5}", v.name(), sum / REALIZATIONS as f64);
     Ok(sum / REALIZATIONS as f64)
 }
 
@@ -219,6 +220,7 @@ fn mean_delta_qy(reference: &Path, st: &mut Structures, spec: &str, master: u64,
             let p = ensemble_qy(reference, st, spec, master, r, s, pert)?;
             sum += 100.0 * (p / base - 1.0);
         }
+        eprintln!("{spec} {}: s = {s}, mean ΔQY {:+.3} %", pert.name(), sum / REALIZATIONS as f64);
         total += sum / REALIZATIONS as f64;
     }
     Ok(total / SPIRALS.len() as f64)

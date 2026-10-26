@@ -134,10 +134,18 @@ pub(crate) fn h_eff(offsets_cm: &[f64], delta: &[f64], g: &[f64]) -> DMatrix<Com
 /// Size above which `H_eff`'s eigenvalues come from the complex-symmetric solver.
 const CSYM_MIN_N: usize = 64;
 
+/// Where the tridiagonal reduction of a large `H_eff` runs (design §9).
+enum Reduction<'a> {
+    /// The `QUGB_GPU_SOLVER` worker for `N ≥ gpu::GPU_MIN_N` when one is available, else the CPU.
+    Auto,
+    Cpu,
+    Gpu(&'a mut crate::gpu::Bridge),
+}
+
 /// Eigenvalues of `H_eff − ω₀`. Small systems use the general complex Schur solver; large
-/// ones the complex-symmetric tridiagonal solver (`csym`), falling back to Schur if that
-/// reduction is ill-conditioned.
-pub(crate) fn eigenvalues_h_eff(offsets_cm: &[f64], delta: &[f64], g: &[f64]) -> Vec<Complex64> {
+/// ones the complex-symmetric tridiagonal solver (`csym`), whose reduction may run on the GPU
+/// worker, falling back to Schur if that reduction is ill-conditioned.
+fn eigenvalues_h_eff(offsets_cm: &[f64], delta: &[f64], g: &[f64], how: Reduction) -> std::io::Result<Vec<Complex64>> {
     let n = offsets_cm.len();
     if n >= CSYM_MIN_N {
         let mut a = Vec::with_capacity(n * n);
@@ -147,20 +155,44 @@ pub(crate) fn eigenvalues_h_eff(offsets_cm: &[f64], delta: &[f64], g: &[f64]) ->
                 a.push(Complex64::new(re, -0.5 * g[i * n + j]));
             }
         }
-        if let Some(v) = crate::csym::eigenvalues(a, n) {
-            return v;
+        let reduced = match how {
+            Reduction::Gpu(b) => b.tridiagonalize(&a, n)?,
+            Reduction::Auto if n >= crate::gpu::GPU_MIN_N => match crate::gpu::tridiagonalize_shared(&a, n) {
+                Some(r) => r,
+                None => crate::csym::tridiagonalize(&mut a, n),
+            },
+            _ => crate::csym::tridiagonalize(&mut a, n),
+        };
+        drop(a);
+        if let Some(v) = reduced.and_then(|(d, e)| crate::csym::tridiagonal_eigenvalues(d, e)) {
+            return Ok(v);
         }
     }
-    linalg::eigenvalues(h_eff(offsets_cm, delta, g))
+    Ok(linalg::eigenvalues(h_eff(offsets_cm, delta, g)))
 }
 
-/// Eigenvalues `λ_j = E_j − (i/2)Γ_j` of `H_eff` (relative to ω₀).
-// @spec NC-GYM-QUGB-003
-pub fn spectrum(sites: &[Site], offsets_cm: &[f64]) -> Spectrum {
+fn spectrum_by(sites: &[Site], offsets_cm: &[f64], how: Reduction) -> std::io::Result<Spectrum> {
     assert_eq!(sites.len(), offsets_cm.len(), "one offset per site");
     let (d, g) = coupling_real(sites);
-    let vals = eigenvalues_h_eff(offsets_cm, &d, &g);
-    Spectrum { energies_cm: vals.iter().map(|z| z.re).collect(), gammas_cm: vals.iter().map(|z| -2.0 * z.im).collect() }
+    let vals = eigenvalues_h_eff(offsets_cm, &d, &g, how)?;
+    Ok(Spectrum { energies_cm: vals.iter().map(|z| z.re).collect(), gammas_cm: vals.iter().map(|z| -2.0 * z.im).collect() })
+}
+
+/// Eigenvalues `λ_j = E_j − (i/2)Γ_j` of `H_eff` (relative to ω₀). Large networks use the
+/// `QUGB_GPU_SOLVER` worker when one is available, else the CPU.
+// @spec NC-GYM-QUGB-003, NC-GYM-QUGB-022
+pub fn spectrum(sites: &[Site], offsets_cm: &[f64]) -> Spectrum {
+    spectrum_by(sites, offsets_cm, Reduction::Auto).expect("the automatic reduction falls back instead of failing")
+}
+
+/// `spectrum` with the reduction on the CPU.
+pub fn spectrum_cpu(sites: &[Site], offsets_cm: &[f64]) -> Spectrum {
+    spectrum_by(sites, offsets_cm, Reduction::Cpu).expect("the CPU reduction does not fail")
+}
+
+/// `spectrum` with the reduction of any network of `N ≥ 64` sites on `bridge`.
+pub fn spectrum_gpu(bridge: &mut crate::gpu::Bridge, sites: &[Site], offsets_cm: &[f64]) -> std::io::Result<Spectrum> {
+    spectrum_by(sites, offsets_cm, Reduction::Gpu(bridge))
 }
 
 /// One eigenstate of `H_eff`: its rate ratio `Γ_j/γ` and its right eigenvector, normalized to
