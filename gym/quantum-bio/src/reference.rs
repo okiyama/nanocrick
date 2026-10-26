@@ -136,3 +136,44 @@ pub fn require_inputs(reference: &Path) -> Result<(), RefError> {
     }
     Ok(())
 }
+
+/// Largest deviation of a tryptophan's CD1–NE1, NE1–CE2 or CE2–CD2 distance from 1JFF, in nm.
+const INDOLE_BOND_TOL_NM: f64 = 0.015;
+/// Largest angle between a frame's α → β centroid axis and 1JFF's, in degrees.
+const AXIS_TOL_DEG: f64 = 15.0;
+
+/// Checks every `frame-*.csv` in `dir` against the ordered 1JFF geometry: each tryptophan's
+/// indole bonds CD1–NE1, NE1–CE2 and CE2–CD2 within 0.15 Å of 1JFF's, and the α → β centroid
+/// axis within 15° of 1JFF's. Returns the number of frames checked.
+// @spec NC-GYM-QUGB-021
+pub fn check_md_frames(dir: &Path, ordered: &crate::geometry::DimerGeometry) -> Result<usize, RefError> {
+    use crate::v3;
+    // Atom order in `DimerGeometry::trp` is CD1, CD2, CE2, NE1.
+    const BONDS: [(usize, usize, &str); 3] = [(0, 3, "CD1-NE1"), (3, 2, "NE1-CE2"), (2, 1, "CE2-CD2")];
+    let dist = |a: crate::Vec3, b: crate::Vec3| v3::norm(v3::sub(a, b));
+    let axis = |g: &crate::geometry::DimerGeometry| v3::unit(v3::sub(g.beta_centroid, g.alpha_centroid));
+    let ref_axis = axis(ordered);
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .map_err(|e| RefError::Io(format!("{}: {e}", dir.display())))?
+        .filter_map(|e| e.ok().map(|e| e.file_name().to_string_lossy().into_owned()))
+        .filter(|n| n.starts_with("frame-") && n.ends_with(".csv"))
+        .collect();
+    names.sort();
+    for name in &names {
+        let g = crate::geometry::read_frame_fixture(&dir.join(name)).map_err(RefError::Io)?;
+        for (k, (atoms, ref_atoms)) in g.trp.iter().zip(&ordered.trp).enumerate() {
+            for &(a, b, label) in &BONDS {
+                let d = dist(atoms[a], atoms[b]) - dist(ref_atoms[a], ref_atoms[b]);
+                if d.abs() > INDOLE_BOND_TOL_NM {
+                    return Err(RefError::Io(format!("{name}: Trp{} {label} differs from 1JFF by {:.3} Å", k + 1, d * 10.0)));
+                }
+            }
+        }
+        let cos = v3::dot(axis(&g), ref_axis).clamp(-1.0, 1.0);
+        let deg = cos.acos().to_degrees();
+        if deg > AXIS_TOL_DEG {
+            return Err(RefError::Io(format!("{name}: α → β axis is {deg:.1}° from 1JFF's")));
+        }
+    }
+    Ok(names.len())
+}

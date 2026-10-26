@@ -64,6 +64,15 @@ fn preflight(reference: &Path, curves: &[&str], seed_keys: &[String], md: bool) 
     if md {
         if let Err(e) = reference::verify_md_frames(&reference.join("md-frames")) {
             errs.push(format!("md-frames: {e:?}"));
+        } else {
+            match geometry::read_pdb(&reference.join("1JFF.pdb")) {
+                Ok(jff) => {
+                    if let Err(e) = reference::check_md_frames(&reference.join("md-frames"), &jff) {
+                        errs.push(format!("md-frames: {e:?}"));
+                    }
+                }
+                Err(e) => errs.push(e),
+            }
         }
     }
     if errs.is_empty() {

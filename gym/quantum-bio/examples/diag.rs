@@ -4,7 +4,9 @@
 //! - `diag backflow DT [SUB...]`: `𝒩(k)` for k = 2…13, both pairs, on a DT-ps grid over
 //!   0–5000 ps, and on coarser SUB-ps grids subsampled from the same `D_k` series.
 //! - `diag parity NAME [REFERENCE_DIR]`: runs one parity target against a reference dir.
-use nc_quantum_bio::{geometry, model, parity};
+//! - `diag frames DIR`: checks MD frame fixtures against 1JFF (NC-GYM-QUGB-021), then reports
+//!   the dimer QY and the one-spiral QY (W = 0) built from each frame alone.
+use nc_quantum_bio::{geometry, model, parity, reference};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -71,6 +73,19 @@ fn main() {
                 Err(f) => println!("FAIL ({:.1} s), {} points:\n{}", t0.elapsed().as_secs_f64(), f.len(), f.join("\n")),
             }
         }
-        _ => eprintln!("usage: diag qy S... | diag backflow DT | diag parity NAME [REFERENCE_DIR]"),
+        Some("frames") => {
+            let dir = PathBuf::from(&args[1]);
+            println!("check: {:?}", reference::check_md_frames(&dir, &g));
+            let mut names: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "csv")).collect();
+            names.sort();
+            for p in names {
+                let f = geometry::read_frame_fixture(&p).unwrap();
+                let dimer = model::thermal_qy(&model::spectrum(&geometry::dimer_sites(&f), &[0.0; 8]), model::T_KELVIN);
+                let a = geometry::assemble(&vec![f; 13], &vec![Default::default(); 13], 1);
+                let qy = model::thermal_qy(&model::spectrum(&a.sites, &vec![0.0; a.sites.len()]), model::T_KELVIN);
+                println!("{}: QY dimer {dimer:.5}, one spiral {qy:.5}", p.file_name().unwrap().to_string_lossy());
+            }
+        }
+        _ => eprintln!("usage: diag qy S... | diag backflow DT | diag parity NAME [REFERENCE_DIR] | diag frames DIR"),
     }
 }

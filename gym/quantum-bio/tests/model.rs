@@ -374,5 +374,62 @@ fn reference_data_is_rejected_without_headers_or_digests() {
     assert_eq!(c.columns, vec!["target", "value"]);
     std::fs::write(dir.join("bad.csv"), "# digitization-tool: x\n# axis-calibration: y\nt,v\n1,2\n").unwrap();
     assert_eq!(reference::load_curve(&dir.join("bad.csv")).unwrap_err(), RefError::MissingHeader("source"));
-    assert!(reference::verify_md_frames(&reference().join("md-frames")).is_err(), "no provenance.toml yet");
+    let md = dir.join("md-frames");
+    std::fs::create_dir_all(&md).unwrap();
+    let _ = std::fs::remove_file(md.join("provenance.toml"));
+    assert!(reference::verify_md_frames(&md).is_err(), "no provenance.toml");
+    std::fs::write(md.join("provenance.toml"), "protocol = \"x\"\n").unwrap();
+    assert!(matches!(reference::verify_md_frames(&md), Err(RefError::DigestMismatch(_))), "frames not listed");
+}
+
+fn write_frame(dir: &Path, f: usize, g: &geometry::DimerGeometry) {
+    let mut t = format!("# frame: {f:04}\n");
+    for (k, atoms) in g.trp.iter().enumerate() {
+        for (a, p) in geometry::TRP_ATOMS.iter().zip(atoms) {
+            t += &format!("{},{a},{:.4},{:.4},{:.4}\n", k + 1, p[0] * 10.0, p[1] * 10.0, p[2] * 10.0);
+        }
+    }
+    for (label, p) in [("alpha", g.alpha_centroid), ("beta", g.beta_centroid)] {
+        t += &format!("centroid,{label},{:.4},{:.4},{:.4}\n", p[0] * 10.0, p[1] * 10.0, p[2] * 10.0);
+    }
+    std::fs::write(dir.join(format!("frame-{f:04}.csv")), t).unwrap();
+}
+
+// @spec NC-GYM-QUGB-021
+#[test]
+fn md_frames_are_checked_against_1jff_indole_bonds_and_axis() {
+    let jff = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("qugb-frames");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // A frame that is 1JFF moved by 0.5 nm and turned 10° about the α→β axis keeps both checks.
+    let axis = unit(sub(jff.beta_centroid, jff.alpha_centroid));
+    let turn = |p: Vec3| {
+        let (s, c) = 10f64.to_radians().sin_cos();
+        let v = sub(p, jff.alpha_centroid);
+        let par = dot(v, axis);
+        let x = cross(axis, v);
+        let r: Vec3 = std::array::from_fn(|i| v[i] * c + x[i] * s + axis[i] * par * (1.0 - c) + jff.alpha_centroid[i] + 0.5);
+        r
+    };
+    let mut ok = jff.clone();
+    ok.trp.iter_mut().flatten().for_each(|p| *p = turn(*p));
+    ok.alpha_centroid = turn(jff.alpha_centroid);
+    ok.beta_centroid = turn(jff.beta_centroid);
+    write_frame(&dir, 0, &jff);
+    write_frame(&dir, 1, &ok);
+    assert_eq!(reference::check_md_frames(&dir, &jff), Ok(2));
+    // A mispaired residue: Trp3's NE1 taken from Trp4.
+    let mut swapped = jff.clone();
+    swapped.trp[2][3] = jff.trp[3][3];
+    write_frame(&dir, 2, &swapped);
+    assert!(reference::check_md_frames(&dir, &jff).is_err(), "indole bond check");
+    // An unsuperposed frame: the whole dimer turned 90° about z.
+    let rz = |p: Vec3| [-p[1], p[0], p[2]];
+    let mut turned = jff.clone();
+    turned.trp.iter_mut().flatten().for_each(|p| *p = rz(*p));
+    turned.alpha_centroid = rz(jff.alpha_centroid);
+    turned.beta_centroid = rz(jff.beta_centroid);
+    write_frame(&dir, 2, &turned);
+    assert!(reference::check_md_frames(&dir, &jff).is_err(), "α→β axis check");
 }
