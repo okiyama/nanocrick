@@ -1,6 +1,6 @@
-//! Parity suite (NC-GYM-QUGB-006..011, 018, 019). These need the digitized reference
-//! curves and MD frame fixtures, and the large assemblies take a nightly CPU budget, so they
-//! run with `cargo test --test parity -- --ignored`.
+//! Parity suite (NC-GYM-QUGB-006..011, 018, 019). The large assemblies take a nightly budget
+//! (set `QUGB_GPU_SOLVER` to offload the N >= 2,000 reductions), so these run with
+//! `cargo test --test parity -- --ignored`.
 // @spec NC-GYM-QUGB-017
 use nc_quantum_bio::parity;
 use std::path::{Path, PathBuf};
@@ -31,35 +31,35 @@ fn g1_spiral_backflow() {
 
 // @spec NC-GYM-QUGB-008
 #[test]
-#[ignore = "parity suite: needs MD frame fixtures"]
+#[ignore = "parity suite: 10-spiral MD ensemble"]
 fn g2_ten_spiral_md_ensemble_qy() {
     assert_parity(parity::ten_spiral_md_qy(&reference()));
 }
 
 // @spec NC-GYM-QUGB-009
 #[test]
-#[ignore = "parity suite: needs MD frame fixtures and digitized [G2] Fig. 1; nightly"]
+#[ignore = "parity suite: MD ensemble up to N = 10,400; nightly"]
 fn g2_qy_versus_spiral_count() {
     assert_parity(parity::qy_vs_spirals(&reference()));
 }
 
 // @spec NC-GYM-QUGB-010
 #[test]
-#[ignore = "parity suite: needs MD frame fixtures and digitized [G2] Fig. 3; nightly"]
+#[ignore = "parity suite: MD ensemble with static disorder up to N = 10,400; nightly"]
 fn g2_qy_versus_static_disorder() {
     assert_parity(parity::qy_vs_disorder(&reference()));
 }
 
 // @spec NC-GYM-QUGB-011
 #[test]
-#[ignore = "parity suite: needs MD frame fixtures; nightly"]
+#[ignore = "parity suite: paired MD ensemble up to N = 10,400; nightly"]
 fn g2_trp3_removal() {
     assert_parity(parity::trp3_removal(&reference()));
 }
 
 // @spec NC-GYM-QUGB-018
 #[test]
-#[ignore = "parity suite: needs MD frame fixtures; nightly"]
+#[ignore = "parity suite: paired MD ensemble up to N = 10,400; nightly"]
 fn g2_added_tryptophan_proxy() {
     assert_parity(parity::added_trp(&reference()));
 }
