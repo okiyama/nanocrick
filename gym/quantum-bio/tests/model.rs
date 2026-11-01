@@ -1,4 +1,5 @@
 //! Model, configuration and reference-data tests for NC-GYM-QUGB (fast; run by default).
+use nalgebra::DMatrix;
 use nc_quantum_bio::config::{self, SlotError};
 use nc_quantum_bio::gpu;
 use nc_quantum_bio::dynamics::{self, Prep};
@@ -7,6 +8,7 @@ use nc_quantum_bio::model::{self, Spectrum};
 use nc_quantum_bio::observables as obs;
 use nc_quantum_bio::reference::{self, RefError};
 use nc_quantum_bio::{Mat, Vec3, C64};
+use num_complex::Complex64;
 use std::path::{Path, PathBuf};
 
 fn reference() -> PathBuf {
@@ -267,6 +269,46 @@ fn lindblad_single_site_decays_into_the_ground_state() {
     }
 }
 
+// @spec NC-GYM-QUGB-012
+#[test]
+fn lindblad_dipole_coupling_moves_the_excitation_and_matches_the_exact_propagator() {
+    // Two sites 2 nm apart, dipoles 50° apart and both perpendicular to the separation: the
+    // near-field Δ₁₂ is thousands of times γ, so the excitation changes site long before it decays.
+    let (sn, cs) = 50f64.to_radians().sin_cos();
+    let sites = [site(1, [0.0; 3], [0.0, 0.0, 1.0]), site(2, [2.0, 0.0, 0.0], [0.0, sn, cs])];
+    let (delta, g) = model::coupling(&sites);
+    let (d12, g12) = (delta.at(0, 1).re, g.at(0, 1).re);
+    assert!(d12.abs() > 1000.0 * model::gamma_cm(), "setup: Δ₁₂ = {d12} cm⁻¹ is far above γ = {} cm⁻¹", model::gamma_cm());
+    // With ε = 0 the rotating frame leaves H = Δ, which carries the excitation across at 2πc·Δ₁₂·t = π/2.
+    let t_swap = std::f64::consts::FRAC_PI_2 / (model::CM_TO_PER_PS * d12.abs());
+    let times: Vec<f64> = [0.0, 0.5, 1.0, 2.0, 3.0, 10.0].iter().map(|k| k * t_swap).collect();
+    let out = dynamics::evolve(&sites, &dynamics::initial_state(&sites, Prep::Site(0)), &times);
+    // (i) Without Δ only G couples the sites, and |ψ₂(t)| ≤ |G₁₂|·2πc·t/2 (|ψ| never grows).
+    let p2 = out[2].at(2, 2).re;
+    let p2_without_delta = (0.5 * g12.abs() * model::CM_TO_PER_PS * times[2]).powi(2);
+    assert!(p2_without_delta < 1e-6, "setup: with Δ = 0 site 2 would hold at most {p2_without_delta:e}");
+    assert!(p2 > 0.99, "site 2 holds {p2} at t = {} ps; with Δ = 0 it could not exceed {p2_without_delta:e}", times[2]);
+    // (ii) The jump terms only feed |0⟩, so the excited block is ρ_ee(t) = U ρ_ee(0) U† with
+    // U = exp(−i H_eff t) and H_eff = Δ − (i/2) G in ps⁻¹ (ε = 0; ω₀ is the rotating frame's).
+    let h_eff = DMatrix::from_fn(2, 2, |i, j| Complex64::new(delta.at(i, j).re, -0.5 * g.at(i, j).re) * model::CM_TO_PER_PS);
+    for (&t, rho) in times.iter().zip(&out) {
+        let u = (&h_eff * Complex64::new(0.0, -t)).exp();
+        let mut trace = 0.0;
+        for a in 0..2 {
+            for b in 0..2 {
+                let want = u[(a, 0)] * u[(b, 0)].conj();
+                let got = Complex64::new(rho.at(a + 1, b + 1).re, rho.at(a + 1, b + 1).im);
+                assert!((got - want).norm() < 1e-6, "ρ_ee[{a}][{b}](t = {t} ps) = {got}, exact propagator {want}");
+            }
+            trace += u[(a, 0)].norm_sqr();
+        }
+        assert!((rho.at(0, 0).re - (1.0 - trace)).abs() < 1e-6, "ground population at t = {t} ps is what has decayed");
+        for a in 1..3 {
+            assert!(rho.at(0, a).re.hypot(rho.at(0, a).im) < 1e-12 && rho.at(a, 0).re.hypot(rho.at(a, 0).im) < 1e-12, "no ground coherence is created");
+        }
+    }
+}
+
 // @spec NC-GYM-QUGB-013
 #[test]
 fn eigenstate_probability_projects_onto_normalized_h_eff_eigenvectors() {
@@ -373,14 +415,96 @@ fn reference_data_is_rejected_without_headers_or_digests() {
     }
     let c = reference::load_curve(&reference().join("curves/g2-scalars.csv")).unwrap();
     assert_eq!(c.columns, vec!["target", "value"]);
-    std::fs::write(dir.join("bad.csv"), "# digitization-tool: x\n# axis-calibration: y\nt,v\n1,2\n").unwrap();
-    assert_eq!(reference::load_curve(&dir.join("bad.csv")).unwrap_err(), RefError::MissingHeader("source"));
+    // Each of the three header fields is required on its own: the file carrying all three
+    // loads, and a file lacking exactly one is reported by the name of that field.
+    let fields = [("source", "# source: Fig. 6a\n"), ("digitization-tool", "# digitization-tool: WebPlotDigitizer\n"), ("axis-calibration", "# axis-calibration: t 0-5 ns, P 0-1\n")];
+    let write_csv = |name: &str, lacking: Option<usize>| {
+        let header: String = fields.iter().enumerate().filter(|(i, _)| Some(*i) != lacking).map(|(_, (_, line))| *line).collect();
+        std::fs::write(dir.join(name), format!("{header}t,v\n1,2\n")).unwrap();
+        dir.join(name)
+    };
+    let full = reference::load_curve(&write_csv("full.csv", None)).unwrap();
+    assert_eq!((full.source.as_str(), full.tool.as_str(), full.calibration.as_str()), ("Fig. 6a", "WebPlotDigitizer", "t 0-5 ns, P 0-1"));
+    for (i, &(field, _)) in fields.iter().enumerate() {
+        let path = write_csv(&format!("lacks-{field}.csv"), Some(i));
+        match reference::load_curve(&path) {
+            Err(e) => assert_eq!(e, RefError::MissingHeader(field), "a CSV without `{field}`"),
+            Ok(c) => panic!("a CSV without `{field}` must not load, got {c:?}"),
+        }
+    }
     let md = dir.join("md-frames");
     std::fs::create_dir_all(&md).unwrap();
     let _ = std::fs::remove_file(md.join("provenance.toml"));
     assert!(reference::verify_md_frames(&md).is_err(), "no provenance.toml");
     std::fs::write(md.join("provenance.toml"), "protocol = \"x\"\n").unwrap();
     assert!(matches!(reference::verify_md_frames(&md), Err(RefError::DigestMismatch(_))), "frames not listed");
+}
+
+/// Copies `provenance.toml` and every `frame-NNNN.csv` of the committed `reference/md-frames/` into a fresh `dir`.
+fn copy_md_frames(dir: &Path) {
+    let _ = std::fs::remove_dir_all(dir);
+    std::fs::create_dir_all(dir).unwrap();
+    let src = reference().join("md-frames");
+    for e in std::fs::read_dir(&src).unwrap() {
+        let name = e.unwrap().file_name();
+        let n = name.to_string_lossy();
+        if n == "provenance.toml" || (n.starts_with("frame-") && n.ends_with(".csv")) {
+            std::fs::copy(src.join(&name), dir.join(&name)).unwrap();
+        }
+    }
+}
+
+// @spec NC-GYM-QUGB-016
+#[test]
+fn an_md_frame_that_differs_from_its_provenance_digest_is_rejected() {
+    // The provenance file lists all 3,100 frames and the check requires every one of them to be
+    // present, so the copy holds the whole committed set.
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("qugb-md-tamper");
+    copy_md_frames(&dir);
+    assert_eq!(reference::verify_md_frames(&dir), Ok(3100), "the unmodified copy verifies");
+    // One coordinate digit of one frame changes. The frame still parses, so only its digest can reject it.
+    let frame = dir.join("frame-1234.csv");
+    let mut bytes = std::fs::read(&frame).unwrap();
+    let last_digit = bytes.iter().rposition(|b| b.is_ascii_digit()).unwrap();
+    bytes[last_digit] = if bytes[last_digit] == b'9' { b'0' } else { bytes[last_digit] + 1 };
+    std::fs::write(&frame, bytes).unwrap();
+    assert!(geometry::read_frame_fixture(&frame).is_ok(), "the edited frame is still a well-formed fixture");
+    match reference::verify_md_frames(&dir) {
+        Err(RefError::DigestMismatch(m)) => assert!(m.contains("frame-1234.csv") && m.contains("sha256"), "the digest mismatch names the edited frame and its digests, got {m:?}"),
+        other => panic!("a frame whose bytes differ from its provenance digest must be rejected, got {other:?}"),
+    }
+}
+
+// @spec NC-GYM-QUGB-016
+#[test]
+fn a_missing_1jff_or_seeds_file_is_reported_by_name() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("qugb-ref-inputs");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // The error must name the file that is absent (and not the one that is present).
+    let missing = |name: &str, present: &str| {
+        let e = reference::require_inputs(&dir).expect_err("an input file is absent");
+        let text = format!("{e:?}");
+        assert!(text.contains(name) && !text.contains(present), "absent {name} (present: {present}) is reported as {text}");
+    };
+    let e = reference::require_inputs(&dir).expect_err("an empty reference directory has neither input");
+    assert!(format!("{e:?}").contains("1JFF.pdb"), "an empty directory is reported as missing 1JFF.pdb, got {e:?}");
+    std::fs::write(dir.join("seeds.toml"), "").unwrap();
+    missing("1JFF.pdb", "seeds.toml");
+    std::fs::write(dir.join("1JFF.pdb"), "").unwrap();
+    assert_eq!(reference::require_inputs(&dir), Ok(()), "both inputs present");
+    std::fs::remove_file(dir.join("seeds.toml")).unwrap();
+    missing("seeds.toml", "1JFF.pdb");
+    assert_eq!(reference::require_inputs(&reference()), Ok(()), "the committed reference directory has both");
+}
+
+// @spec NC-GYM-QUGB-016, NC-GYM-QUGB-021
+#[test]
+fn the_committed_md_frames_match_their_digests_and_stay_within_the_1jff_tolerances() {
+    let jff = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let frames = reference().join("md-frames");
+    assert_eq!(reference::verify_md_frames(&frames), Ok(3100), "all 3,100 committed frames are listed and match their digests");
+    assert_eq!(reference::check_md_frames(&frames, &jff), Ok(3100), "all 3,100 committed frames pass the 1JFF bond and axis check");
 }
 
 fn write_frame(dir: &Path, f: usize, g: &geometry::DimerGeometry) {
@@ -396,6 +520,35 @@ fn write_frame(dir: &Path, f: usize, g: &geometry::DimerGeometry) {
     std::fs::write(dir.join(format!("frame-{f:04}.csv")), t).unwrap();
 }
 
+/// Writes `frames` as `frame-0000.csv`, `frame-0001.csv`, … of a fresh directory `name` and checks them against `jff`.
+fn check_frames(name: &str, jff: &geometry::DimerGeometry, frames: &[geometry::DimerGeometry]) -> Result<usize, RefError> {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for (f, g) in frames.iter().enumerate() {
+        write_frame(&dir, f, g);
+    }
+    reference::check_md_frames(&dir, jff)
+}
+
+/// Right-handed rotation of `p` by `deg` about the unit vector `k` through `pivot` (Rodrigues).
+fn rotate_about(p: Vec3, pivot: Vec3, k: Vec3, deg: f64) -> Vec3 {
+    let (s, c) = deg.to_radians().sin_cos();
+    let v = sub(p, pivot);
+    let (kv, kxv) = (dot(k, v), cross(k, v));
+    std::array::from_fn(|i| pivot[i] + v[i] * c + kxv[i] * s + k[i] * kv * (1.0 - c))
+}
+
+/// `g` rigidly rotated by `deg` about the unit vector `k` through its α centroid: every atom and both centroids.
+fn turned_about(g: &geometry::DimerGeometry, k: Vec3, deg: f64) -> geometry::DimerGeometry {
+    let spin = |p: Vec3| rotate_about(p, g.alpha_centroid, k, deg);
+    let mut out = g.clone();
+    out.trp.iter_mut().flatten().for_each(|p| *p = spin(*p));
+    out.alpha_centroid = spin(g.alpha_centroid);
+    out.beta_centroid = spin(g.beta_centroid);
+    out
+}
+
 // @spec NC-GYM-QUGB-021
 #[test]
 fn md_frames_are_checked_against_1jff_indole_bonds_and_axis() {
@@ -403,20 +556,16 @@ fn md_frames_are_checked_against_1jff_indole_bonds_and_axis() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("qugb-frames");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    // A frame that is 1JFF moved by 0.5 nm and turned 10° about the α→β axis keeps both checks.
+    // A frame that is 1JFF moved by 0.5 nm and spun 10° about the α→β axis keeps both quantities.
     let axis = unit(sub(jff.beta_centroid, jff.alpha_centroid));
-    let turn = |p: Vec3| {
-        let (s, c) = 10f64.to_radians().sin_cos();
-        let v = sub(p, jff.alpha_centroid);
-        let par = dot(v, axis);
-        let x = cross(axis, v);
-        let r: Vec3 = std::array::from_fn(|i| v[i] * c + x[i] * s + axis[i] * par * (1.0 - c) + jff.alpha_centroid[i] + 0.5);
-        r
+    let spin = |p: Vec3| {
+        let r = rotate_about(p, jff.alpha_centroid, axis, 10.0);
+        [r[0] + 0.5, r[1] + 0.5, r[2] + 0.5]
     };
     let mut ok = jff.clone();
-    ok.trp.iter_mut().flatten().for_each(|p| *p = turn(*p));
-    ok.alpha_centroid = turn(jff.alpha_centroid);
-    ok.beta_centroid = turn(jff.beta_centroid);
+    ok.trp.iter_mut().flatten().for_each(|p| *p = spin(*p));
+    ok.alpha_centroid = spin(jff.alpha_centroid);
+    ok.beta_centroid = spin(jff.beta_centroid);
     write_frame(&dir, 0, &jff);
     write_frame(&dir, 1, &ok);
     assert_eq!(reference::check_md_frames(&dir, &jff), Ok(2));
@@ -424,7 +573,10 @@ fn md_frames_are_checked_against_1jff_indole_bonds_and_axis() {
     let mut swapped = jff.clone();
     swapped.trp[2][3] = jff.trp[3][3];
     write_frame(&dir, 2, &swapped);
-    assert!(reference::check_md_frames(&dir, &jff).is_err(), "indole bond check");
+    match reference::check_md_frames(&dir, &jff) {
+        Err(RefError::Io(m)) => assert!(m.contains("frame-0002.csv") && m.contains("Trp3 CD1-NE1"), "indole bond check, got {m:?}"),
+        other => panic!("a mispaired NE1 breaks the indole bonds, got {other:?}"),
+    }
     // An unsuperposed frame: the whole dimer turned 90° about z.
     let rz = |p: Vec3| [-p[1], p[0], p[2]];
     let mut turned = jff.clone();
@@ -432,7 +584,73 @@ fn md_frames_are_checked_against_1jff_indole_bonds_and_axis() {
     turned.alpha_centroid = rz(jff.alpha_centroid);
     turned.beta_centroid = rz(jff.beta_centroid);
     write_frame(&dir, 2, &turned);
-    assert!(reference::check_md_frames(&dir, &jff).is_err(), "α→β axis check");
+    match reference::check_md_frames(&dir, &jff) {
+        Err(RefError::Io(m)) => assert!(m.contains("frame-0002.csv") && m.contains("axis"), "α→β axis check, got {m:?}"),
+        other => panic!("an unsuperposed frame turns the α→β axis, got {other:?}"),
+    }
+}
+
+// @spec NC-GYM-QUGB-021
+#[test]
+fn md_frame_indole_bonds_must_stay_within_0_15_angstrom_of_1jff() {
+    let jff = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let dist = |a: Vec3, b: Vec3| norm(sub(a, b));
+    // (moved atom, anchor atom, label) in `TRP_ATOMS` order CD1, CD2, CE2, NE1. The moved atom slides along
+    // the bond, so that bond changes by the whole shift (an inner atom changes its other bond by about 0.3 of it).
+    let bonds = [(0usize, 3usize, "CD1-NE1"), (3, 2, "NE1-CE2"), (1, 2, "CE2-CD2")];
+    for k in 0..8 {
+        for &(moved, anchor, label) in &bonds {
+            for sign in [1.0, -1.0] {
+                for (shift_a, within) in [(0.10, true), (0.149, true), (0.151, false), (0.20, false)] {
+                    let mut g = jff.clone();
+                    let along = unit(sub(jff.trp[k][moved], jff.trp[k][anchor]));
+                    g.trp[k][moved] = std::array::from_fn(|i| jff.trp[k][moved][i] + sign * shift_a / 10.0 * along[i]);
+                    let change_a = 10.0 * (dist(g.trp[k][moved], g.trp[k][anchor]) - dist(jff.trp[k][moved], jff.trp[k][anchor]));
+                    assert!((change_a - sign * shift_a).abs() < 1e-9, "setup: Trp{} {label} changes by {change_a} Å", k + 1);
+                    let got = check_frames("qugb-frames-bonds", &jff, &[g]);
+                    if within {
+                        assert_eq!(got, Ok(1), "Trp{} {label} {:+} Å is within the 0.15 Å tolerance", k + 1, sign * shift_a);
+                    } else {
+                        match got {
+                            Err(RefError::Io(m)) => assert!(m.contains(&format!("Trp{} {label}", k + 1)), "Trp{} {label} {:+} Å, got {m:?}", k + 1, sign * shift_a),
+                            other => panic!("Trp{} {label} {:+} Å exceeds the 0.15 Å tolerance, got {other:?}", k + 1, sign * shift_a),
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// @spec NC-GYM-QUGB-021
+#[test]
+fn md_frame_axis_must_stay_within_15_degrees_of_1jff() {
+    let jff = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let axis = unit(sub(jff.beta_centroid, jff.alpha_centroid));
+    // Two rotation axes perpendicular to α→β: turning the frame about either through the α centroid
+    // moves the β centroid and leaves every bond alone, so the α→β axis turns by exactly the angle.
+    let e = if axis[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
+    let n1 = unit(cross(axis, e));
+    let n2 = cross(axis, n1);
+    for n in [n1, n2] {
+        assert!(dot(n, axis).abs() < 1e-12 && (norm(n) - 1.0).abs() < 1e-12, "setup: unit rotation axis perpendicular to α→β");
+        for sign in [1.0, -1.0] {
+            for (deg, within) in [(10.0, true), (14.9, true), (15.1, false), (20.0, false)] {
+                let g = turned_about(&jff, n, sign * deg);
+                let turn = dot(unit(sub(g.beta_centroid, g.alpha_centroid)), axis).clamp(-1.0, 1.0).acos().to_degrees();
+                assert!((turn - deg).abs() < 1e-9, "setup: the α→β axis turns by {turn}°, not {deg}°");
+                let got = check_frames("qugb-frames-axis", &jff, &[g]);
+                if within {
+                    assert_eq!(got, Ok(1), "an axis {deg}° from 1JFF's is within the 15° tolerance");
+                } else {
+                    match got {
+                        Err(RefError::Io(m)) => assert!(m.contains("axis"), "{deg}° off, got {m:?}"),
+                        other => panic!("an axis {deg}° from 1JFF's exceeds the 15° tolerance, got {other:?}"),
+                    }
+                }
+            }
+        }
+    }
 }
 
 fn sorted(v: &[f64]) -> Vec<f64> {
