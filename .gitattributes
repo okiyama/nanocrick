@@ -1,0 +1,9 @@
+# Fixture digests (gym/quantum-bio/reference/md-frames/provenance.toml) and the copybook
+# column rule depend on LF line endings on every platform; never convert on checkout.
+* text=auto eol=lf
+*.cpy text eol=lf
+*.csv text eol=lf
+*.pdb text eol=lf
+*.cif text eol=lf
+*.toml text eol=lf
+*.h text eol=lf

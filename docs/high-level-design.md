@@ -31,6 +31,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 
 ### Milestone Roadmap (M1–M6)
 - **M1–M4 (Core & Cross-Runtime Portability — Active)**: Implement `libraries/` (`abi`, `state`, `runtime`, `conformance`), `gym/fraud-velocity/` (`NC-GYM-FRAUD`), and `museum/handshake/` (`NC-MUSEUM-HS`).
+- **Alongside the milestones**: `gym/quantum-bio/` (`NC-GYM-QUGB`), the tryptophan-network parity harness, is active under the floating-point exemption stated in Non-Goals; its ordered-structure targets are implemented and its MD-ensemble and backflow targets are `[D]`.
 - **M5 (Hardware-Sympathetic Performance Pass — Design-Only `[D]`)**: Feature-flagged A/B optimizations in `nc-rust` (2 MB THP huge pages, ingress software prefetch, Alder Lake P-core/E-core hybrid pinning with private per-shard dirty bitmaps merged at barriers, `io_uring` + `SQPOLL`, `O_DIRECT` ingress, AVX2 non-temporal sink/checkpoint copies, and batch stable radix partitioning) and `gym/fraud-velocity/RESULTS.md`.
 - **M6 & Extended Architecture (Design-Only `[D]` this run)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings (`NC_PROFILE_ACCOUNT_WINDOWED`), layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, `zoo/` (including VRAM-resident state & rollback ring), `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit (`NC-MUSEUM-GPU`), and NVMe-tiered larger-than-RAM state.
 
@@ -71,7 +72,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 ## Non-Goals
 
 - **Dynamic or self-describing wire schemas on the hot path**: `nanocrick` does not parse JSON, Protobuf, Avro, or variable-length strings during hot-path operator execution.
-- **Floating-point state arithmetic or non-deterministic header fields**: IEEE-754 floats, wall-clock timestamps, hostnames, PIDs, and runtime IDs never appear in state slots, records, or savepoint headers. The one exemption is the `gym/quantum-bio/` research harness (`NC-GYM-QUGB`). Its solver works in IEEE-754 complex floating-point arrays held only in ephemeral RAM and GPU buffers: Hamiltonians, eigendecompositions, density matrices and observables. It uses the `nalgebra`, `ndarray` and `num-complex` crates, which are permitted only inside `gym/quantum-bio/`. The dimer configuration it keeps in engine state (profile 4) stays integer-only.
+- **Floating-point state arithmetic or non-deterministic header fields**: IEEE-754 floats, wall-clock timestamps, hostnames, PIDs, and runtime IDs never appear in state slots, records, or savepoint headers. The one exemption is the `gym/quantum-bio/` research harness (`NC-GYM-QUGB`). Its solver works in IEEE-754 complex floating-point arrays held only in ephemeral RAM and GPU buffers: Hamiltonians, eigendecompositions, density matrices and observables. It uses the `nalgebra` and `num-complex` crates, which are permitted only inside `gym/quantum-bio/`, and `sha2` for its fixture digests. The dimer configuration it keeps in engine state (profile 4) stays integer-only.
 - **In-place savepoint `mmap` mutation, `fork()` CoW snapshots, or implicit EOF commits**: Live state is never a `mmap` of `savepoint.bin`, `fork()` CoW is forbidden, and EOF without a `0xFF` CHECKPOINT never commits a savepoint.
 - **AVX-512 dependency or hot-path SQL/UI bloat**: All SIMD targets AVX2 + SHA-NI; DuckDB, Parquet compaction, and web frameworks stay strictly out-of-band.
 
@@ -97,10 +98,11 @@ flowchart TD
     end
 
     subgraph GYM["gym/ (NC-GYM Leaf LLD)"]
-        G1["fraud-velocity (NC-GYM-FRAUD) [M1-M4 + M5]<br/>Benchmark Harness + M5 Hardware Pass + RESULTS.md"]
+        G1["fraud-velocity (NC-GYM-FRAUD) [M1-M4; M5 [D]]<br/>Benchmark Harness + M5 Hardware Pass + RESULTS.md"]
         G2["lob-matcher (NC-GYM-LOB) [D]"]
         G3["chaos-backpressure (NC-GYM-CHAOS) [D]"]
         G4["dual-stream-join (NC-GYM-JOIN) [D]"]
+        G5["quantum-bio (NC-GYM-QUGB) [Active]<br/>Tryptophan-network parity harness (floating-point exemption)"]
     end
 
     subgraph ZOO["zoo/ (NC-ZOO Leaf LLD) [D / M6]"]

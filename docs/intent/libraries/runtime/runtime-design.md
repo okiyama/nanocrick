@@ -56,7 +56,7 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 - Batch execution within a stage is **operator-major** over each sub-batch (`n >= 1` records):
   - `verdicts` is an **in/out** slice initialized to `PASS` (`0`) for `LIVE` records entering the stage.
   - Each operator `op` in the stage is invoked via `apply_batch` (resuming at `recs + m` if `op` stops early at `verdicts[m - 1]` with `m < n`, and always inspecting `verdicts[m - 1]` because `m == n` does not imply success).
-  - Any operator at chain index `j > 0` skips any record `i` whose incoming `verdicts[i]` is not `PASS` (`0`) and leaves `verdicts[i]` unchanged, so a `DROP`ped or `REJECT`ed record never mutates later operators' state.
+  - Any operator at chain index `j > 0` skips any record `i` whose incoming `verdicts[i]` is not `PASS` (`0`) and leaves `verdicts[i]` unchanged, so a `DROP`ped or `REJECT`ed record never mutates later operators' state. The host checks after each call that every skipped record still carries its incoming verdict and halts with `bad_verdict` otherwise.
   - The host runs the sub-batch through all operators assigned to the stage, then emits egress/DLQ in record order (at the terminal stage, or forwards to the next stage ring in record order), and then continues with the next sub-batch.
 
 **First-operator `REJECT` and fatal Tier-1 `OPERATOR_PROTOCOL`:**
@@ -102,7 +102,8 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 - **File sink** (egress and DLQ):
   - appends whole records;
   - `sync()` issues `fdatasync` and returns the durable record count;
-  - `truncate(n)` sets the length to `n × 128`.
+  - `truncate(n)` sets the length to `n × 128`;
+  - the CLI opens it lazily: the parent directory is checked at startup, and the file itself is created by the restore that truncates it to the committed offset (0 on a fresh start), never earlier (§7).
 - **`[D]` M5 options** (flag-gated, behavior-preserving): `O_DIRECT` ingress, `io_uring` with registered buffers, non-temporal sink copies.
 
 ## 6. Public API
@@ -236,15 +237,19 @@ end
 nc-<rt> run   --in PATH --out PATH --dlq PATH --savepoint BASE
               --profile account|entity|account_windowed (or 1|2|3)
               --layout fraud_auth|lob_order|ecs_command|clearing_auth|clearing_settle (or 1..5)
-              --slots N                        (N > 0, else NC-E-USAGE exit 64)
+              --slots N                        (1 <= N <= 2^32, else NC-E-USAGE exit 64)
               --operators fraud.spend,fraud.velocity,fraud.geo
               --partition 3 | 2,1 | 1,1,1      (alias: --topology-stages 1|2|3 → 3 | 2,1 | 1,1,1)
-              [--operator-impl native|c-ffi]   (nc-rust: default native; c-ffi invokes Tier-1 C ABI nc_op_*)
-              [--batch 4096] [--ring 1024] [--stop-at-epoch E] [--verify-ownership]
+              [--operator-impl native|c-ffi]   (nc-rust: default native; c-ffi dispatches to the statically
+                                                linked Tier-1 C reference operators, nc_op_<name>_*)
+              [--batch 4096] [--ring 1024]     (1 <= batch <= 2^20; ring a power of two <= 2^20)
+              [--stop-at-epoch E] [--verify-ownership]
 nc-<rt> savepoint verify FILE
 nc-<rt> savepoint export BASE --out FILE
 nc-<rt> savepoint inspect FILE                 # header as JSON
 ```
+
+`--operator-impl c-ffi` exists because `nc-cli`'s build script compiles `libraries/conformance/operators/fraud_ops.c` with a C11 compiler and links it statically, so building `nc-rust` needs a C compiler on the build host (found by the `cc` crate's rules); `nc-abi` and `nc-core` build without one.
 
 On every exit, the runtime writes one JSON line to stderr:
 `{"code","records_in","records_out","records_dlq","records_dropped","records_control","epochs_committed","last_epoch","stop","elapsed_ns"}`
@@ -253,7 +258,7 @@ On every exit, the runtime writes one JSON line to stderr:
 - Counters (`records_in`, `records_out`, `records_dlq`, `records_dropped`, `records_control`, `epochs_committed`) cover **this run only** (not prior runs before a restore). `records_in` counts every consumed record in this run including control records (`TICK`, `CHECKPOINT`, and `END_OF_STREAM`), and excludes the barrier record re-read during restore verification (`state-design.md` §6 step 8). `last_epoch` is the highest epoch committed in this run, or the restored epoch if `epochs_committed == 0` (`0` if neither).
 - Elapsed time (`elapsed_ns`) appears only on stderr, never in any file.
 
-**Error precedence.** Checks run in this order and the first failure decides the exit code: (1) CLI parse and usage → 64 (including `--operator-impl` passed to `nc-go` or `nc-elixir`); (2) input file missing → 66; (2a) egress or DLQ parent directory missing → 74; (3) build-time configuration (partition, ABI, profile, ownership) → 78; (4) restore (65, 70 or 78 per state LLD §6); (5) `--stop-at-epoch E` with `E <= restored epoch` → 64, evaluated after restore. Defaults: `--batch 4096`, `--ring 1024`.
+**Error precedence.** Checks run in this order and the first failure decides the exit code: (1) CLI parse and usage → 64 (including `--operator-impl` passed to `nc-go` or `nc-elixir`); (2) input file missing → 66; (2a) egress or DLQ parent directory missing → 74; (3) build-time configuration (partition, ABI, profile, ownership) → 78; (4) restore (65, 70 or 78 per state LLD §6); (5) `--stop-at-epoch E` with `E <= restored epoch` → 64, evaluated after restore. Defaults: `--batch 4096`, `--ring 1024`. Every flag is validated before any file is opened, and the egress and DLQ files are created only by the restore of step (4), which truncates them to their committed offsets (0 on a fresh start), so a run that stops at steps (1)–(3) leaves no new sink file behind. A panic outside an operator call is caught at the top level and reported as `NC-E-INVARIANT` (exit 70) with the JSON line.
 
 | Exit | Meaning | Error codes |
 |---|---|---|
