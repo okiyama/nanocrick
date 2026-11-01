@@ -224,7 +224,7 @@ fn reduce_open_on_cpu(sites: &[Site], offsets_cm: &[f64]) -> Option<(Vec<Complex
 /// the reduction declines (near-isotropic reflector) or QL does not converge, the next order of
 /// `ORDER_SEEDS` is tried; after every order declined, Schur is used up to `SCHUR_MAX_N` and the
 /// failure reported above it.
-// @spec NC-GYM-QUGB-029
+// @spec NC-GYM-QUGB-029, NC-GYM-QUGB-030
 fn eigenvalues_h_eff(sites: &[Site], offsets_cm: &[f64], mut how: Reduction) -> Result<Vec<Complex64>, SolverError> {
     let n = sites.len();
     if n >= CSYM_MIN_N {
@@ -359,6 +359,7 @@ pub fn symmetric_eigenvalues_gpu(bridge: &mut crate::gpu::Bridge, a: Vec<Complex
 
 /// The matrix is copied (in the current site order) before each complex-symmetric reduction so
 /// that the Schur fallback keeps the original; the orders of `ORDER_SEEDS` are tried in turn.
+// @spec NC-GYM-QUGB-030
 fn symmetric_eigenvalues_by(a: Vec<Complex64>, n: usize, mut how: Reduction) -> Result<Vec<Complex64>, SolverError> {
     assert_eq!(a.len(), n * n, "a row-major {n} × {n} matrix");
     if n >= CSYM_MIN_N {

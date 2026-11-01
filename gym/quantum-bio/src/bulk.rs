@@ -164,8 +164,9 @@ impl<'a> BulkTube<'a> {
     /// The block decomposition of the bulk `H_eff` (design §9): the blocks are transformed in
     /// place along the copy index into `T_k = Σ_d B_d e^{i·2πkd/M}`; each real block
     /// `K_k` (`K_0`, `K_{M/2}` of order `B`, the others of order `2B`) is assembled on its own,
-    /// reduced with `reduce` and dropped, and the eigenvalues are pooled in `k` order.
-    // @spec NC-GYM-QUGB-024
+    /// reduced with `reduce` and dropped, and the eigenvalues are pooled in `k` order. The pool
+    /// is the spectrum of the tube, whatever supercell it was cut into.
+    // @spec NC-GYM-QUGB-024, NC-GYM-QUGB-025
     fn pooled_spectrum(&self, reduce: fn(Vec<Complex64>, usize) -> Vec<Complex64>) -> Spectrum {
         let (b, m) = (self.block_order(), self.copies);
         let mut blocks = self.entry_major_blocks();
