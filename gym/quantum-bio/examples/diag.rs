@@ -45,11 +45,8 @@ fn main() {
             let n = a.sites.len();
             // `QUGB_ORDER_SEED`: reduce the sites in a seeded Fisher–Yates order (eigenvalues are invariant).
             if let Some(seed) = std::env::var("QUGB_ORDER_SEED").ok().and_then(|v| v.parse::<u64>().ok()) {
-                let mut x = seed;
-                for i in (1..n).rev() {
-                    x = nc_datagen::splitmix64_once(x);
-                    a.sites.swap(i, (x % (i as u64 + 1)) as usize);
-                }
+                let order = model::site_order(n, seed);
+                a.sites = order.iter().map(|&i| a.sites[i]).collect();
                 println!("sites reordered with seed {seed}");
             }
             let offsets = vec![0.0; n];

@@ -4,6 +4,7 @@ use nc_quantum_bio::bulk::{self, BulkError, BulkTube};
 use nc_quantum_bio::config;
 use nc_quantum_bio::geometry::{self, DimerGeometry, Site};
 use nc_quantum_bio::model::{self, Spectrum};
+use nc_quantum_bio::parity;
 use nc_quantum_bio::Vec3;
 use num_complex::Complex64;
 use std::path::{Path, PathBuf};
@@ -88,6 +89,11 @@ fn a_bulk_tube_needs_two_copies_and_a_supercell_of_at_most_100_spirals() {
     assert_eq!(BulkTube::new(&sites, &off[..10], 1, 2).err(), Some(BulkError::Lengths { sites: 104, offsets: 10 }));
     let t = BulkTube::new(&sites, &off, 1, 2).unwrap();
     assert_eq!((t.block_order(), t.site_count(), t.period_nm()), (104, 208, 16.0));
+    // The stored blocks are 16·B²·M bytes; a 100-spiral supercell repeated 5 times needs 8.65 GB.
+    let big = supercell(100);
+    let off = vec![0.0; big.len()];
+    assert_eq!(BulkTube::new(&big, &off, 100, 5).err(), Some(BulkError::Storage { bytes: 16 * 10_400u64.pow(2) * 5 }));
+    assert!(BulkTube::new(&big, &off, 100, 4).is_ok(), "6.9 GB is within the limit");
 }
 
 // @spec NC-GYM-QUGB-023
@@ -141,6 +147,11 @@ fn tied_images_are_averaged_and_a_near_tie_is_not() {
     let (dn, gn) = pair(&a, &near);
     let (d2, g2) = bulk::coupling_periodic(&a, &near, l);
     assert!(close(d2, dn, 1e-12) && close(g2, gn, 1e-12), "a near tie takes the nearer image alone");
+    // Half a nanometre·10⁻⁹ short of L/2 is still a tie: averaged like the exact one.
+    let mut inside = b;
+    inside.pos_nm[0] = l / 2.0 - 5e-10;
+    let (d4, g4) = bulk::coupling_periodic(&a, &inside, l);
+    assert!(close(d4, 0.5 * (dp + dm), 1e-8) && close(g4, 0.5 * (gp + gm), 1e-8), "a separation within TIE_TOL_NM of L/2 is averaged");
     // Mirror pair: the coupling is symmetric in the two sites.
     let (d3, g3) = bulk::coupling_periodic(&b, &a, l);
     assert_eq!((d3, g3), (d, g));
@@ -167,9 +178,12 @@ fn the_dense_bulk_matrix_is_complex_symmetric_and_block_circulant_with_a_periodi
                 for j in 0..b {
                     let z = h[(a * b + i) * n + c * b + j];
                     assert_eq!(z, h[(c * b + j) * n + a * b + i], "symmetry at copies ({a}, {c}) sites ({i}, {j})");
-                    assert_eq!(z, blocks[d][i * b + j], "block-circulant at copies ({a}, {c}) sites ({i}, {j})");
+                    // The dense matrix places every copy explicitly, the blocks translate one site: equal up to rounding.
+                    let w = blocks[d][i * b + j];
+                    assert!(close(z.re, w.re, 1e-12) && close(z.im, w.im, 1e-12), "block-circulant at copies ({a}, {c}) sites ({i}, {j}): {z} vs {w}");
                     if d == 0 && i == j {
                         assert_eq!(z, Complex64::new(offsets[i], -0.5 * gamma), "diagonal of copy {a}, site {i}");
+                        assert_eq!(w, z, "block diagonal of site {i}");
                     }
                 }
             }
@@ -202,7 +216,7 @@ fn blocks_match_dense(s: usize, p: usize, disorder: bool) {
 // @spec NC-GYM-QUGB-024
 #[test]
 fn block_decomposition_matches_the_dense_bulk_matrix() {
-    for (s, p) in [(2, 1), (3, 1), (4, 1), (4, 2), (5, 1), (6, 1), (6, 2), (8, 1), (8, 2), (10, 1), (10, 2), (10, 5)] {
+    for (s, p) in [(2, 1), (3, 1), (4, 1), (4, 2), (5, 1), (6, 1), (6, 2), (7, 1), (8, 1), (8, 2), (10, 1), (10, 2), (10, 5), (11, 1)] {
         for disorder in [false, true] {
             blocks_match_dense(s, p, disorder);
         }
@@ -322,4 +336,40 @@ fn a_bulk_savepoint_holds_the_supercell_at_the_bulk_base_path_and_its_copies_rep
             assert_eq!(h[(a * b + i) * n + a * b + i], h[i * n + i], "copy {a}, site {i}");
         }
     }
+}
+
+// @spec NC-GYM-QUGB-028, NC-GYM-QUGB-014
+#[test]
+fn a_configured_bulk_tube_validates_and_archives_its_supercell_before_any_geometry() {
+    let master = config::master_seed(&reference().join("seeds.toml"), "NC-GYM-QUGB-024").unwrap();
+    let (p, m, r) = (2usize, 3usize, 0u64);
+    let mut slots: Vec<_> = (0..13 * p as u64).map(|d| config::slot(config::FRAME_ORDERED, config::derive(master, r, d).1)).collect();
+    // An invalid slot is rejected before the tube is built or archived.
+    slots[5].dimer_flags = 0x80;
+    let run = parity::BulkRun { spec: "NC-GYM-QUGB-028", variant: "W200", spirals: p, copies: m, realization: r, w_cm: 200.0 };
+    let err = parity::bulk_spectrum_cpu(&reference(), &run, &slots).unwrap_err();
+    assert!(err.contains("dimer 5") && err.contains("DimerFlags"), "{err}");
+    slots[5].dimer_flags = 0;
+    // A wrong slot count is not a supercell of p spirals.
+    assert!(parity::bulk_spectrum_cpu(&reference(), &run, &slots[..13]).is_err());
+    let spec = parity::bulk_spectrum_cpu(&reference(), &run, &slots).unwrap();
+    assert_eq!(spec.energies_cm.len(), 104 * p * m);
+    let qy = model::thermal_qy(&spec, model::T_KELVIN);
+    assert!((0.12..0.16).contains(&qy), "QY {qy}");
+    // The supercell savepoint sits at out/<spec>/<variant>/p<p>-M<M>/r<r>/sp with epoch r + 1 and 13·p slots.
+    let export = reference().parent().unwrap().join("out").join("NC-GYM-QUGB-028").join("W200").join("p2-M3").join("r0").join("sp.export");
+    let written = config::read_export(&export).unwrap();
+    assert_eq!(written, slots);
+    assert_eq!(nc_core::savepoint::verify(&export).unwrap().epoch_id, r + 1);
+}
+
+// @spec NC-GYM-QUGB-030
+#[test]
+fn the_site_orders_are_the_seeded_fisher_yates_shuffles() {
+    assert_eq!(model::site_order(208, 0), (0..208).collect::<Vec<_>>());
+    assert_eq!(&model::site_order(208, 1)[..8], &[199, 126, 90, 100, 157, 156, 91, 171]);
+    assert_eq!(&model::site_order(208, 2)[..8], &[191, 28, 170, 124, 134, 84, 36, 0]);
+    let mut sorted = model::site_order(208, 3);
+    sorted.sort_unstable();
+    assert_eq!(sorted, (0..208).collect::<Vec<_>>(), "a permutation");
 }

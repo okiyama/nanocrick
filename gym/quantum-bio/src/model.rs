@@ -199,11 +199,15 @@ pub fn site_order(n: usize, seed: u64) -> Vec<usize> {
 /// The dense open `H_eff − ω₀` as a matrix, formed row by row (the Schur path).
 fn h_eff_dense(sites: &[Site], offsets_cm: &[f64]) -> DMatrix<Complex64> {
     let n = sites.len();
-    let mut a = vec![Complex64::new(0.0, 0.0); n * n];
+    let mut a = DMatrix::<Complex64>::zeros(n, n);
+    let mut row = vec![Complex64::new(0.0, 0.0); n];
     for i in 0..n {
-        h_eff_row(sites, offsets_cm, i, &mut a[i * n..(i + 1) * n]);
+        h_eff_row(sites, offsets_cm, i, &mut row);
+        for (j, z) in row.iter().enumerate() {
+            a[(i, j)] = *z;
+        }
     }
-    DMatrix::from_row_slice(n, n, &a)
+    a
 }
 
 /// The CPU reduction of the open `H_eff`: one `N × N` matrix, formed row by row and dropped

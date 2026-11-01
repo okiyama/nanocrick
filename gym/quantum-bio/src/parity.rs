@@ -590,15 +590,40 @@ fn out_dir(reference: &Path) -> PathBuf {
     reference.parent().unwrap_or(Path::new(".")).join("out")
 }
 
-/// Spectrum of the ordered bulk tube `(p, M)` at `W = 0` on the CPU, after archiving its
-/// supercell savepoint at `out/<spec>/base/p<p>-M<M>/r0/sp` (design §8).
+/// Spectrum of the bulk tube whose supercell of `p` spirals the `13·p` slots describe, repeated
+/// `m` times, at disorder strength `w_cm`, on the CPU (design §8): the slots are validated
+/// (NC-GYM-QUGB-014) and archived at `out/<spec>/<variant>/p<p>-M<M>/r<r>/sp` with
+/// `epoch_id = r + 1` before any geometry is built, then placed once and replicated unchanged.
+/// One bulk-tube run: the target it belongs to, its variant, supercell and realization (design §8).
+#[derive(Clone, Copy, Debug)]
+pub struct BulkRun<'a> {
+    pub spec: &'a str,
+    pub variant: &'a str,
+    pub spirals: usize,
+    pub copies: usize,
+    pub realization: u64,
+    pub w_cm: f64,
+}
+
 // @spec NC-GYM-QUGB-028
-fn ordered_bulk_spectrum_cpu(reference: &Path, st: &mut Structures, spec: &str, p: usize, m: usize) -> Result<model::Spectrum, String> {
-    let slots = ordered_slots(13 * p);
-    config::archive(&config::bulk_base(&out_dir(reference), spec, "base", p, m, 0), &slots, 1)?;
-    let (sites, offsets) = network(st, &slots, 0.0)?;
+pub fn bulk_spectrum_cpu(reference: &Path, run: &BulkRun, slots: &[TubulinDimerState]) -> Result<model::Spectrum, String> {
+    let (p, m, r) = (run.spirals, run.copies, run.realization);
+    if slots.len() != 13 * p {
+        return Err(format!("{} slots do not describe a supercell of {p} spirals", slots.len()));
+    }
+    for (d, s) in slots.iter().enumerate() {
+        config::validate_slot(s).map_err(|e| format!("dimer {d}: invalid slot ({e:?})"))?;
+    }
+    config::archive(&config::bulk_base(&out_dir(reference), run.spec, run.variant, p, m, r), slots, r + 1)?;
+    let mut st = Structures::new(reference)?;
+    let (sites, offsets) = network(&mut st, slots, run.w_cm)?;
     let tube = crate::bulk::BulkTube::new(&sites, &offsets, p, m).map_err(|e| format!("bulk tube p = {p}, M = {m}: {e:?}"))?;
     Ok(tube.spectrum_cpu())
+}
+
+/// `bulk_spectrum_cpu` of the ordered tube `(p, M)` at `W = 0` (`r = 0`, variant `base`).
+fn ordered_bulk_spectrum_cpu(reference: &Path, spec: &str, p: usize, m: usize) -> Result<model::Spectrum, String> {
+    bulk_spectrum_cpu(reference, &BulkRun { spec, variant: "base", spirals: p, copies: m, realization: 0, w_cm: 0.0 }, &ordered_slots(13 * p))
 }
 
 /// Open and bulk tubes at `W = 0` on the CPU for `s ∈ BULK_SPIRALS`: the QY gap must fall
@@ -615,7 +640,7 @@ pub fn open_bulk_convergence(reference: &Path) -> Outcome {
         let (sites, offsets) = network(&mut st, &slots, 0.0).map_err(|e| vec![e])?;
         let open_spec = model::spectrum_cpu_checked(&sites, &offsets).map_err(|e| vec![format!("open s = {s}: {e}")])?;
         let open = model::thermal_qy(&open_spec, model::T_KELVIN);
-        let bulk_spec = ordered_bulk_spectrum_cpu(reference, &mut st, "NC-GYM-QUGB-026", 1, s).map_err(|e| vec![e])?;
+        let bulk_spec = ordered_bulk_spectrum_cpu(reference, "NC-GYM-QUGB-026", 1, s).map_err(|e| vec![e])?;
         let bulk = model::thermal_qy(&bulk_spec, model::T_KELVIN);
         eprintln!(
             "NC-GYM-QUGB-026 s = {s}: QY_open {open:.6} (η_SR {:.1}), QY_bulk {bulk:.6} (η_SR {:.1}), gap {:.3e}, wall {:.0} s",
@@ -649,10 +674,9 @@ pub fn open_bulk_convergence(reference: &Path) -> Outcome {
 // @spec NC-GYM-QUGB-027
 pub fn bulk_scale(reference: &Path) -> Outcome {
     preflight(reference, &[], &[], false)?;
-    let mut st = Structures::new(reference).map_err(|e| vec![e])?;
     let s = BULK_SCALE_SPIRALS;
     let t0 = std::time::Instant::now();
-    let spec = ordered_bulk_spectrum_cpu(reference, &mut st, "NC-GYM-QUGB-027", 1, s).map_err(|e| vec![e])?;
+    let spec = ordered_bulk_spectrum_cpu(reference, "NC-GYM-QUGB-027", 1, s).map_err(|e| vec![e])?;
     let n = 104 * s;
     let gamma = model::gamma_cm();
     let sum: f64 = spec.gammas_cm.iter().sum();

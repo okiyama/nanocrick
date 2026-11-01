@@ -20,7 +20,13 @@ pub enum BulkError {
     SupercellSpirals(usize),
     /// Sites and offsets of different lengths.
     Lengths { sites: usize, offsets: usize },
+    /// The stored blocks (`16·B²·M` bytes) would exceed `STORAGE_LIMIT_BYTES`.
+    Storage { bytes: u64 },
 }
+
+/// Largest block storage a bulk tube may need, `16·B²·M` bytes: 8 GiB, half the host memory of
+/// the reference machine (design §9).
+pub const STORAGE_LIMIT_BYTES: u64 = 8 << 30;
 
 /// A bulk tube (design §5): a supercell of `spirals` spirals (its sites placed by design §4)
 /// repeated `copies` times along `+x`, closed with period `8.0 nm · spirals · copies`.
@@ -44,6 +50,10 @@ impl<'a> BulkTube<'a> {
         }
         if sites.len() != offsets_cm.len() {
             return Err(BulkError::Lengths { sites: sites.len(), offsets: offsets_cm.len() });
+        }
+        let bytes = 16 * (sites.len() as u64).pow(2) * copies as u64;
+        if bytes > STORAGE_LIMIT_BYTES {
+            return Err(BulkError::Storage { bytes });
         }
         Ok(BulkTube { sites, offsets_cm, spirals, copies })
     }
@@ -130,19 +140,32 @@ impl<'a> BulkTube<'a> {
         flat
     }
 
-    /// The dense `(M·B) × (M·B)` bulk `H_eff − ω₀`, row-major, built directly from the blocks.
+    /// The dense `(M·B) × (M·B)` bulk `H_eff − ω₀`, row-major, built pair by pair from the
+    /// translated copies with the §5 minimum-image rule, independently of `blocks()`: the oracle
+    /// of the block decomposition.
     // @spec NC-GYM-QUGB-023
     pub fn dense_h_eff(&self) -> Vec<Complex64> {
         let (b, m) = (self.block_order(), self.copies);
         let n = b * m;
-        let blocks = self.blocks();
+        let l = self.period_nm();
+        let (gamma, k0) = (model::gamma_cm(), model::k0_per_nm());
+        let placed: Vec<Site> = (0..m)
+            .flat_map(|a| {
+                self.sites.iter().map(move |s| {
+                    let mut t = *s;
+                    t.pos_nm[0] += (a * self.spirals) as f64 * SPIRAL_PITCH_NM;
+                    t
+                })
+            })
+            .collect();
         let mut h = vec![Complex64::new(0.0, 0.0); n * n];
-        for a in 0..m {
-            for c in 0..m {
-                let blk = &blocks[(c + m - a) % m];
-                for i in 0..b {
-                    h[(a * b + i) * n + c * b..][..b].copy_from_slice(&blk[i * b..][..b]);
-                }
+        for p in 0..n {
+            h[p * n + p] = Complex64::new(self.offsets_cm[p % b], -0.5 * gamma);
+            for q in p + 1..n {
+                let (delta, g) = kernel_periodic(gamma, k0, &placed[p], &placed[q], l);
+                let z = Complex64::new(delta, -0.5 * g);
+                h[p * n + q] = z;
+                h[q * n + p] = z;
             }
         }
         h

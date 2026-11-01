@@ -16,11 +16,8 @@ use num_complex::Complex64;
 const ZERO: Complex64 = Complex64::new(0.0, 0.0);
 
 /// A reflector with `|vᵀv|` below this fraction of `‖v‖²` is near-isotropic and the reduction
-/// declines (design §9); `QUGB_CSYM_MIN_RATIO` overrides the default `1e-6` for diagnostics.
-fn min_ratio() -> f64 {
-    static R: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *R.get_or_init(|| std::env::var("QUGB_CSYM_MIN_RATIO").ok().and_then(|s| s.parse().ok()).unwrap_or(1e-6))
-}
+/// declines (design §9).
+const MIN_RATIO: f64 = 1e-6;
 
 fn threads() -> usize {
     std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)
@@ -82,7 +79,7 @@ pub(crate) fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Compl
         v[lo] -= alpha;
         let vtv: Complex64 = v[lo..n].iter().map(|z| z * z).sum();
         let vnorm2: f64 = v[lo..n].iter().map(|z| z.norm_sqr()).sum();
-        if vtv.norm() < min_ratio() * vnorm2 {
+        if vtv.norm() < MIN_RATIO * vnorm2 {
             return None;
         }
         let tau = Complex64::new(2.0, 0.0) / vtv;
