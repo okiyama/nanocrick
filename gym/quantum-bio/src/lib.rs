@@ -39,6 +39,9 @@ pub mod gpu;
 /// Hamiltonian, spectrum and quantum yield (design §5).
 pub mod model;
 
+/// Bulk tube: periodic closure of an assembly and its block solver (design §5, §9).
+pub mod bulk;
+
 /// Lindblad dynamics and observables (design §5).
 pub mod dynamics;
 

@@ -579,3 +579,22 @@ pub fn ordered_reference_qy(reference: &Path) -> Outcome {
         Err(fails)
     }
 }
+
+/// Spiral counts of the open → bulk convergence check (design §6.2).
+pub const BULK_SPIRALS: [usize; 5] = [10, 20, 40, 100, 200];
+
+/// Open and bulk tubes at `W = 0` on the CPU for `s ∈ BULK_SPIRALS`: the QY gap must fall
+/// strictly with `s` and stay below 0.002 at `s = 100` and `s = 200` (design §6.2).
+// @spec NC-GYM-QUGB-026
+pub fn open_bulk_convergence(reference: &Path) -> Outcome {
+    let _ = reference;
+    todo!("NC-GYM-QUGB-026")
+}
+
+/// The ordered bulk tube of 10,000 spirals on the CPU: `104·s` pooled eigenvalues whose
+/// `Σ Γ_j` is `104·s·γ` within 10⁻⁶ relative; QY and `η_SR` are reported (design §6.2).
+// @spec NC-GYM-QUGB-027
+pub fn bulk_scale(reference: &Path) -> Outcome {
+    let _ = reference;
+    todo!("NC-GYM-QUGB-027")
+}

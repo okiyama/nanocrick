@@ -230,6 +230,34 @@ pub fn thermal_qy(spec: &Spectrum, t_kelvin: f64) -> f64 {
     gth / (gth + gamma_nr_cm())
 }
 
+/// Row `i` of the open `H_eff − ω₀` (design §5), formed from the sites and offsets alone.
+// @spec NC-GYM-QUGB-029
+pub fn h_eff_row(sites: &[Site], offsets_cm: &[f64], i: usize, row: &mut [Complex64]) {
+    let _ = (sites, offsets_cm, i, row);
+    todo!("NC-GYM-QUGB-029")
+}
+
+/// Eigenvalues of a complex-symmetric row-major `n × n` matrix by the reduction its order
+/// selects (design §9): Schur below 64, the complex-symmetric reduction from 64 with the GPU
+/// worker from 2,000 when one is available, and Schur as the fallback.
+// @spec NC-GYM-QUGB-024
+pub fn symmetric_eigenvalues(a: Vec<Complex64>, n: usize) -> Vec<Complex64> {
+    let _ = (a, n);
+    todo!("NC-GYM-QUGB-024")
+}
+
+/// `symmetric_eigenvalues` with the reduction on the CPU.
+// @spec NC-GYM-QUGB-024
+pub fn symmetric_eigenvalues_cpu(a: Vec<Complex64>, n: usize) -> Vec<Complex64> {
+    let _ = (a, n);
+    todo!("NC-GYM-QUGB-024")
+}
+
+/// Superradiant enhancement `η_SR = max_j Γ_j / γ` (design §5).
+pub fn eta_sr(spec: &Spectrum) -> f64 {
+    spec.gammas_cm.iter().copied().fold(0.0, f64::max) / gamma_cm()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

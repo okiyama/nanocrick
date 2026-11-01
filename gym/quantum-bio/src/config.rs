@@ -178,3 +178,10 @@ pub fn slot(frame_index: u32, disorder_seed: u64) -> TubulinDimerState {
     s.site_present = [1; 8];
     s
 }
+
+/// `<out>/<spec-id>/<variant>/p<p>-M<M>/r<r>/sp`: base path of a bulk-tube supercell savepoint
+/// (design §8).
+// @spec NC-GYM-QUGB-028
+pub fn bulk_base(out: &Path, spec: &str, variant: &str, spirals: usize, copies: usize, r: u64) -> PathBuf {
+    out.join(spec).join(variant).join(format!("p{spirals}-M{copies}")).join(format!("r{r}")).join("sp")
+}

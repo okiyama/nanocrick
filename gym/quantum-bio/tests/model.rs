@@ -686,3 +686,70 @@ fn gpu_reduction_matches_the_cpu_and_falls_back_without_a_worker() {
     let (qc, qg) = (model::thermal_qy(&cpu, model::T_KELVIN), model::thermal_qy(&gpu, model::T_KELVIN));
     assert!((qc - qg).abs() < 1e-6, "QY {qc} vs {qg}");
 }
+
+/// A two-spiral assembly with a deterministic non-zero disorder pattern (N = 208 >= 64).
+fn two_spirals_with_offsets() -> (Vec<Site>, Vec<f64>) {
+    let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let a = geometry::assemble(&vec![g; 26], &vec![Perturbation::default(); 26], 2);
+    let n = a.sites.len();
+    let offsets = (0..n).map(|i| 200.0 * (((i * 7919) % 1000) as f64 / 1000.0 - 0.5)).collect();
+    (a.sites, offsets)
+}
+
+// @spec NC-GYM-QUGB-029
+#[test]
+fn h_eff_rows_match_the_dense_matrix() {
+    let (sites, offsets) = two_spirals_with_offsets();
+    let n = sites.len();
+    let (d, g) = model::coupling(&sites);
+    let mut row = vec![Complex64::default(); n];
+    for i in 0..n {
+        model::h_eff_row(&sites, &offsets, i, &mut row);
+        for j in 0..n {
+            let want = Complex64::new(d.at(i, j).re + if i == j { offsets[i] } else { 0.0 }, -0.5 * g.at(i, j).re);
+            assert_eq!(row[j], want, "row {i}, column {j}");
+        }
+    }
+}
+
+// @spec NC-GYM-QUGB-029, NC-GYM-QUGB-022
+#[test]
+fn the_worker_receives_h_eff_row_by_row_and_a_declined_reduction_falls_back() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("qugb-fake-worker");
+    std::fs::create_dir_all(&dir).unwrap();
+    let dump = dir.join("received.bin");
+    let _ = std::fs::remove_file(&dump);
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("support").join("fake_worker.py");
+    let mut bridge = gpu::Bridge::spawn(&format!("python3 {} {}", script.display(), dump.display())).expect("python3 runs the fake worker");
+    let (sites, offsets) = two_spirals_with_offsets();
+    let n = sites.len();
+    let spec = model::spectrum_gpu(&mut bridge, &sites, &offsets).expect("the fake worker answers");
+    let cpu = model::spectrum_cpu(&sites, &offsets);
+    let scale = cpu.energies_cm.iter().zip(&cpu.gammas_cm).map(|(e, g)| e.hypot(0.5 * g)).fold(0.0, f64::max);
+    for (x, y) in [(&spec.energies_cm, &cpu.energies_cm), (&spec.gammas_cm, &cpu.gammas_cm)] {
+        let dev = sorted(x).iter().zip(sorted(y)).map(|(p, q)| (p - q).abs()).fold(0.0, f64::max);
+        assert!(dev <= 1e-7 * scale, "status 0 falls back to a CPU eigenvalue path: deviation {dev:e}");
+    }
+    // The bytes the worker received are H_eff row by row, little-endian (re, im) pairs.
+    let bytes = std::fs::read(&dump).expect("the fake worker wrote what it received");
+    assert_eq!(bytes.len(), n * n * 16);
+    let mut row = vec![Complex64::default(); n];
+    for i in 0..n {
+        model::h_eff_row(&sites, &offsets, i, &mut row);
+        for j in 0..n {
+            let k = (i * n + j) * 16;
+            let z = Complex64::new(f64::from_le_bytes(bytes[k..k + 8].try_into().unwrap()), f64::from_le_bytes(bytes[k + 8..k + 16].try_into().unwrap()));
+            assert_eq!(z, row[j], "streamed entry ({i}, {j})");
+        }
+    }
+}
+
+// @spec NC-GYM-QUGB-002
+#[test]
+fn an_assembly_of_200_spirals_has_20800_sites() {
+    let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let a = geometry::assemble(&vec![g; 2600], &vec![Perturbation::default(); 2600], 200);
+    assert_eq!((a.sites.len(), a.dimer_centroids.len()), (20_800, 2_600));
+    let dx = a.dimer_centroids[13 * 199][0] - a.dimer_centroids[0][0];
+    assert!((dx - 8.0 * 199.0).abs() < 1e-9, "spiral 199 sits 8.0 nm · 199 along +x, got {dx}");
+}
