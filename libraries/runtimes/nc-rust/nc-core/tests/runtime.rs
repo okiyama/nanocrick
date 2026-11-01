@@ -183,9 +183,12 @@ fn zero_or_malformed_sizes_are_usage_errors() {
     let one = || vec![op(0, Act::Emit, &l)];
     let checks: Vec<Box<dyn Fn(PipelineBuilder) -> PipelineBuilder>> = vec![
         Box::new(|b| b.slot_count(0)),
+        Box::new(|b| b.slot_count((1 << 32) + 1)),
         Box::new(|b| b.ring_capacity(0)),
         Box::new(|b| b.ring_capacity(3)),
+        Box::new(|b| b.ring_capacity(1 << 21)),
         Box::new(|b| b.batch_size(0)),
+        Box::new(|b| b.batch_size((1 << 20) + 1)),
         Box::new(|b| b.stop_at_epoch(0)),
     ];
     for (i, f) in checks.iter().enumerate() {
@@ -193,6 +196,17 @@ fn zero_or_malformed_sizes_are_usage_errors() {
         let src = FileSource::open(&d.join("in.bin")).unwrap();
         let e = f(builder(&d, one(), &DEFAULT, src)).build().and_then(Pipeline::run).err().expect("usage error");
         assert_eq!((e.code, e.exit_code), ("NC-E-USAGE", 64), "case {i}");
+    }
+    // 2^32 slots, a ring of 2^20 and a batch of 2^20 are the largest valid values.
+    let at_bound: Vec<Box<dyn Fn(PipelineBuilder) -> PipelineBuilder>> = vec![
+        Box::new(|b| b.slot_count(1 << 32)),
+        Box::new(|b| b.ring_capacity(1 << 20)),
+        Box::new(|b| b.batch_size(1 << 20)),
+    ];
+    for (i, f) in at_bound.iter().enumerate() {
+        let d = fresh("usage-bound", &ingress());
+        let src = FileSource::open(&d.join("in.bin")).unwrap();
+        assert!(f(builder(&d, one(), &DEFAULT, src)).build().is_ok(), "bound {i}");
     }
     // E <= restored epoch is a usage error evaluated after restore.
     let d = fresh("usage-restored", &ingress());
@@ -409,6 +423,74 @@ fn bytes_after_end_of_stream_are_ignored() {
     let rep = run_in(&d, vec![op(0, Act::Emit, &l)], &DEFAULT).unwrap();
     assert_eq!((rep.stop, rep.records_in, rep.epochs_committed), (StopReason::EndOfStream, 2, 0));
     assert!(!file_a(&d.join("sp")).exists());
+}
+
+/// What the terminal stage did with the egress sink.
+#[derive(Debug, PartialEq)]
+enum SinkEvent {
+    Push(usize),
+    /// `sync` returned this many durable records.
+    Sync(u64),
+}
+
+/// Wraps a `FileSink` and logs its non-empty pushes and its syncs.
+struct SyncProbe {
+    inner: FileSink,
+    log: Arc<Mutex<Vec<SinkEvent>>>,
+}
+impl Sink for SyncProbe {
+    fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
+        if !recs.is_empty() {
+            self.log.lock().unwrap().push(SinkEvent::Push(recs.len()));
+        }
+        self.inner.push(recs)
+    }
+    fn sync(&mut self) -> Result<u64, NcError> {
+        let n = self.inner.sync()?;
+        self.log.lock().unwrap().push(SinkEvent::Sync(n));
+        Ok(n)
+    }
+    fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
+        self.inner.truncate(record_count)
+    }
+    fn len_records(&self) -> Result<u64, NcError> {
+        self.inner.len_records()
+    }
+}
+
+// @spec NC-LIB-STATE-024, NC-LIB-RT-025
+#[test]
+fn end_of_input_at_a_record_boundary_stops_without_a_commit() {
+    // (ingress without END_OF_STREAM, last committed epoch, egress sequence_ids)
+    let cases: Vec<(Vec<WireRecord>, u64, Vec<u64>)> = vec![
+        (vec![data(1, 1), data(2, 2), data(3, 3)], 0, vec![1, 2, 3]),
+        (vec![data(1, 1), data(2, 2), checkpoint(1), data(3, 3), data(4, 4)], 1, vec![1, 2, 3, 4]),
+    ];
+    for part in [&[2usize][..], &[1, 1][..]] {
+        for (i, (recs, epoch, want)) in cases.iter().enumerate() {
+            let what = format!("{part:?} case {i}");
+            let l = new_log();
+            let d = fresh("end-of-input", recs);
+            let log = Arc::new(Mutex::new(vec![]));
+            let probe = SyncProbe { inner: FileSink::open(&d.join("out.bin")).unwrap(), log: log.clone() };
+            let ops = vec![op(0, Act::Pass, &l), op(1, Act::Emit, &l)];
+            let src = FileSource::open(&d.join("in.bin")).unwrap();
+            let rep = builder(&d, ops, &Cfg { partition: part, ..DEFAULT }, src).sink(probe).build().unwrap().run().unwrap();
+
+            assert_eq!(rep.stop, StopReason::EndOfInput, "{what}");
+            assert_eq!((rep.records_in, rep.epochs_committed, rep.last_epoch), (recs.len() as u64, *epoch, *epoch), "{what}");
+            // Nothing is committed for the records after the last CHECKPOINT (or at all without one).
+            assert_eq!(file_a(&d.join("sp")).exists(), *epoch == 1, "{what}");
+            assert!(!file_b(&d.join("sp")).exists(), "{what}");
+            if *epoch == 1 {
+                let h = read_header(&file_a(&d.join("sp")));
+                assert_eq!((h.epoch_id, h.ingress_record_offset, h.egress_record_offset), (1, 3, 2), "{what}");
+            }
+            // Every emitted record reached the egress file, and the last thing done to the sink is a sync.
+            assert_eq!(seqs(&read_records(&d.join("out.bin"))), *want, "{what}");
+            assert_eq!(log.lock().unwrap().last(), Some(&SinkEvent::Sync(want.len() as u64)), "{what}: egress synced after the last push");
+        }
+    }
 }
 
 // @spec NC-LIB-RT-026

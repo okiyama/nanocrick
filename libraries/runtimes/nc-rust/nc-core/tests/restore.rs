@@ -1,10 +1,11 @@
 mod common;
 use common::*;
 use nc_core::nc_abi::{bytemuck, dlq, layout, profile, status, OpCtx, SavepointHeader, WireRecord};
-use nc_core::pipeline::{FileSink, FileSource, OpInfo, Operator, Pipeline, SlotRef, EMIT};
+use nc_core::pipeline::{FileSink, FileSource, OpInfo, Operator, Pipeline, Sink, SlotRef, Source, EMIT};
 use nc_core::restore::{check_ingress, prepare_sinks};
 use nc_core::savepoint::{validate_bytes, Expect, Invalid, Store, Which};
 use nc_core::state::StateTable;
+use nc_core::NcError;
 use std::path::Path;
 
 fn open(base: &Path) -> Result<(Store, Option<nc_core::savepoint::Restored>), nc_core::NcError> {
@@ -38,7 +39,7 @@ fn fresh_start_deletes_stale_tmp_and_sets_all_pages_dirty() {
     // Sinks: created when missing, truncated to 0 when present.
     let (out, dlqp) = (dir.join("out.bin"), dir.join("dlq.bin"));
     std::fs::write(&out, vec![1u8; 256]).unwrap();
-    prepare_sinks(&out, &dlqp, None).unwrap();
+    prepare(&out, &dlqp, None).unwrap();
     assert_eq!(std::fs::metadata(&out).unwrap().len(), 0);
     assert_eq!(std::fs::metadata(&dlqp).unwrap().len(), 0);
 }
@@ -142,6 +143,17 @@ fn restored_header(epoch: u64, ingress: u64, egress: u64, dlq_off: u64) -> Savep
     h
 }
 
+/// `check_ingress` over the file `p`, read through a `FileSource`.
+fn check(p: &Path, h: Option<&SavepointHeader>) -> Result<u64, NcError> {
+    check_ingress(&mut FileSource::open(p).unwrap(), h)
+}
+
+/// `prepare_sinks` over the files `out` and `dlqp`, held by `FileSink`s.
+fn prepare(out: &Path, dlqp: &Path, h: Option<&SavepointHeader>) -> Result<(), NcError> {
+    let (mut s, mut d) = (FileSink::open(out)?, FileSink::open(dlqp)?);
+    prepare_sinks(&mut s, &mut d, h)
+}
+
 // @spec NC-LIB-STATE-036
 #[test]
 fn ingress_reread_checks_crc_status_zero_fields_and_epoch_only() {
@@ -160,7 +172,7 @@ fn ingress_reread_checks_crc_status_zero_fields_and_epoch_only() {
     ];
     for (i, (barrier, ok)) in cases.into_iter().enumerate() {
         write_records(&p, &[data(1, 1), data(2, 2), checkpoint(1), barrier, data(5, 5)]);
-        match check_ingress(&p, Some(&h)) {
+        match check(&p, Some(&h)) {
             Ok(idx) => {
                 assert!(ok, "case {i} must fail");
                 assert_eq!(idx, 4, "case {i}");
@@ -172,8 +184,13 @@ fn ingress_reread_checks_crc_status_zero_fields_and_epoch_only() {
         }
     }
     write_records(&p, &[data(1, 1), data(2, 2), checkpoint(1)]); // shorter than the cursor
-    let e = check_ingress(&p, Some(&h)).err().expect("short ingress");
+    let e = check(&p, Some(&h)).expect_err("short ingress");
     assert_eq!((e.code, e.exit_code), ("NC-E-INPUT-MISMATCH", 65));
+    let e = check(&p, Some(&restored_header(2, 0, 0, 0))).expect_err("epoch > 0 with offset 0");
+    assert_eq!((e.code, e.exit_code), ("NC-E-INPUT-MISMATCH", 65));
+    // A missing ingress file is reported when the source is opened.
+    let Err(e) = FileSource::open(&dir.join("absent.bin")) else { panic!("a missing ingress file must fail") };
+    assert_eq!((e.code, e.exit_code), ("NC-E-INPUT-MISSING", 66));
 }
 
 // @spec NC-LIB-STATE-037
@@ -184,21 +201,21 @@ fn sinks_are_checked_against_committed_offsets_and_truncated() {
     let h = restored_header(1, 10, 2, 1);
     std::fs::write(&out, vec![7u8; 5 * 128 + 40]).unwrap(); // longer and unaligned
     std::fs::write(&dlqp, vec![7u8; 128]).unwrap();
-    prepare_sinks(&out, &dlqp, Some(&h)).unwrap();
+    prepare(&out, &dlqp, Some(&h)).unwrap();
     assert_eq!(std::fs::metadata(&out).unwrap().len(), 256);
     assert_eq!(std::fs::metadata(&dlqp).unwrap().len(), 128);
 
     std::fs::write(&out, vec![7u8; 255]).unwrap(); // shorter than 2 * 128
-    let e = prepare_sinks(&out, &dlqp, Some(&h)).err().expect("short sink");
+    let e = prepare(&out, &dlqp, Some(&h)).expect_err("short sink");
     assert_eq!((e.code, e.exit_code), ("NC-E-SINK-SHORT", 65));
 
     std::fs::remove_file(&dlqp).unwrap(); // missing counts as length 0 < 1 * 128
     std::fs::write(&out, vec![7u8; 256]).unwrap();
-    let e = prepare_sinks(&out, &dlqp, Some(&h)).err().expect("missing DLQ with offset 1");
+    let e = prepare(&out, &dlqp, Some(&h)).expect_err("missing DLQ with offset 1");
     assert_eq!((e.code, e.exit_code), ("NC-E-SINK-SHORT", 65));
 
     let h0 = restored_header(1, 10, 2, 0); // missing DLQ with offset 0 is fine
-    prepare_sinks(&out, &dlqp, Some(&h0)).unwrap();
+    prepare(&out, &dlqp, Some(&h0)).unwrap();
     assert_eq!(std::fs::metadata(&dlqp).map(|m| m.len()).unwrap_or(0), 0);
 }
 
@@ -208,8 +225,12 @@ fn ingress_index_resumes_at_the_absolute_cursor() {
     let dir = tmpdir("index");
     let p = dir.join("in.bin");
     write_records(&p, &[data(1, 1), data(2, 2), data(3, 3), checkpoint(7), data(5, 5)]);
-    assert_eq!(check_ingress(&p, Some(&restored_header(7, 4, 0, 0))).unwrap(), 4);
-    assert_eq!(check_ingress(&p, None).unwrap(), 0);
+    let mut src = FileSource::open(&p).unwrap();
+    let mut one = [data(0, 0)];
+    assert_eq!(check_ingress(&mut src, Some(&restored_header(7, 4, 0, 0))).unwrap(), 4);
+    assert_eq!((src.pull(&mut one).unwrap(), one[0].sequence_id), (1, 5), "the source is positioned at the cursor");
+    assert_eq!(check_ingress(&mut src, None).unwrap(), 0);
+    assert_eq!((src.pull(&mut one).unwrap(), one[0].sequence_id), (1, 1), "a fresh start reads from record 0");
 }
 
 struct Emit;
@@ -252,13 +273,47 @@ fn restored_epoch_is_the_last_committed_epoch_for_barrier_regression() {
     assert_eq!(rep.last_epoch, 3);
 }
 
+// @spec NC-LIB-RT-043, NC-LIB-STATE-037
+#[test]
+fn a_lazy_sink_is_created_by_the_restore_that_truncates_it() {
+    let dir = tmpdir("lazy");
+    let (out, dlqp) = (dir.join("out.bin"), dir.join("dlq.bin"));
+    let (mut s, mut d) = (FileSink::open_lazy(&out).unwrap(), FileSink::open_lazy(&dlqp).unwrap());
+    assert!(!out.exists() && !dlqp.exists(), "opening creates nothing");
+    assert_eq!((s.len_records().unwrap(), d.len_records().unwrap()), (0, 0), "a missing file holds 0 records");
+
+    // A restore that fails its checks creates nothing; a missing sink is short of any committed record.
+    let e = prepare_sinks(&mut s, &mut d, Some(&restored_header(1, 10, 1, 0))).expect_err("egress short");
+    assert_eq!((e.code, e.exit_code), ("NC-E-SINK-SHORT", 65));
+    assert!(!out.exists() && !dlqp.exists());
+
+    // Committed offsets of 0 are met by missing sinks: the restore creates them empty.
+    prepare_sinks(&mut s, &mut d, Some(&restored_header(1, 10, 0, 0))).unwrap();
+    assert_eq!((std::fs::metadata(&out).unwrap().len(), std::fs::metadata(&dlqp).unwrap().len()), (0, 0));
+    s.push(&[data(1, 1), data(2, 2)]).unwrap();
+    assert_eq!(s.sync().unwrap(), 2);
+    assert_eq!(std::fs::metadata(&out).unwrap().len(), 256);
+
+    // Opening an existing file keeps its records: appends follow them and sync counts them all.
+    let mut again = FileSink::open_lazy(&out).unwrap();
+    assert_eq!(again.len_records().unwrap(), 2);
+    again.push(&[data(3, 3)]).unwrap();
+    assert_eq!(again.sync().unwrap(), 3);
+    assert_eq!(std::fs::metadata(&out).unwrap().len(), 384);
+
+    // The parent directory is checked when the sink is opened, not when it is first used.
+    let missing = dir.join("absent").join("out.bin");
+    let Err(e) = FileSink::open_lazy(&missing) else { panic!("a missing parent directory must fail") };
+    assert_eq!((e.code, e.exit_code), ("NC-E-IO", 74));
+}
+
 // @spec NC-LIB-STATE-044
 #[test]
 fn missing_sink_parent_directory_is_an_io_error() {
     let dir = tmpdir("no-parent");
-    let missing = dir.join("absent").join("out.bin");
-    let e = prepare_sinks(&missing, &dir.join("dlq.bin"), None).err().expect("missing parent");
-    assert_eq!((e.code, e.exit_code), ("NC-E-IO", 74));
-    let e = prepare_sinks(&dir.join("out.bin"), &dir.join("absent").join("dlq.bin"), Some(&restored_header(1, 1, 0, 0))).err().expect("missing parent");
-    assert_eq!((e.code, e.exit_code), ("NC-E-IO", 74));
+    for p in [dir.join("absent").join("out.bin"), dir.join("absent").join("dlq.bin")] {
+        let Err(e) = FileSink::open(&p) else { panic!("{}: a missing parent directory must fail", p.display()) };
+        assert_eq!((e.code, e.exit_code), ("NC-E-IO", 74));
+        assert!(!p.exists() && !p.parent().unwrap().exists());
+    }
 }

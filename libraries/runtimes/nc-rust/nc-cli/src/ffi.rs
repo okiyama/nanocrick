@@ -68,6 +68,8 @@ impl Operator for CffiOp {
     fn apply_batch(&mut self, ctx: &OpCtx, recs: &mut [WireRecord], state: &StateTable, verdicts: &mut [Verdict]) -> usize {
         self.slots.clear();
         self.slots.extend(recs.iter().map(|r| state.slot(r.domain_id).as_ptr()));
+        // A sub-batch holds at most `batch_size` records and `PipelineBuilder::build` enforces
+        // `batch_size <= 2^20` (NC-LIB-RT-004), so the length always fits `u32`.
         let n = u32::try_from(recs.len()).expect("batch fits in u32");
         // SAFETY: `recs`, `slots` and `verdicts` hold `n` valid elements each, laid out per
         // nanocrick_abi.h; the C operator touches only rec, its slots and its own constants.

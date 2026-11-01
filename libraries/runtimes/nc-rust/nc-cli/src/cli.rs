@@ -4,6 +4,7 @@ use nc_core::nc_abi::{layout, profile};
 use nc_core::pipeline::{FileSink, FileSource, Operator, Pipeline, RunReport, StopReason};
 use nc_core::savepoint;
 use nc_core::NcError;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -71,6 +72,7 @@ fn operator(name: &str, c_ffi: bool) -> Option<Box<dyn Operator>> {
 }
 
 /// Parses `run` flags; every failure is a usage error (exit 64).
+// @spec NC-LIB-RT-004
 fn parse_run(args: &[String]) -> Result<RunArgs, NcError> {
     let mut input = None;
     let mut out = None;
@@ -142,11 +144,11 @@ fn parse_run(args: &[String]) -> Result<RunArgs, NcError> {
     if a.slots == 0 || a.slots > 1u64 << 32 {
         return Err(usage(format!("--slots {} is outside 1..=2^32", a.slots)));
     }
-    if a.batch == 0 {
-        return Err(usage("--batch must be > 0"));
+    if a.batch == 0 || a.batch > 1 << 20 {
+        return Err(usage(format!("--batch {} is outside 1..=2^20", a.batch)));
     }
-    if !a.ring.is_power_of_two() {
-        return Err(usage(format!("--ring {} is not a power of two", a.ring)));
+    if !a.ring.is_power_of_two() || a.ring > 1 << 20 {
+        return Err(usage(format!("--ring {} is not a power of two in 1..=2^20", a.ring)));
     }
     if a.stop_at_epoch == Some(0) {
         return Err(usage("--stop-at-epoch must be > 0"));
@@ -159,11 +161,13 @@ fn parse_run(args: &[String]) -> Result<RunArgs, NcError> {
 
 /// `run`, in the error precedence of runtime-design §7: usage (64), input missing (66),
 /// sink parent missing (74), build-time configuration (78), restore, `--stop-at-epoch`.
+/// The sinks are opened lazily: their parent directories are checked here, and the files are
+/// created by the restore inside `Pipeline::run`, after every check before it has passed.
 fn run(args: &[String]) -> Result<RunReport, NcError> {
     let a = parse_run(args)?;
     let source = FileSource::open(&a.input)?;
-    let sink = FileSink::open(&a.out)?;
-    let dlq = FileSink::open(&a.dlq)?;
+    let sink = FileSink::open_lazy(&a.out)?;
+    let dlq = FileSink::open_lazy(&a.dlq)?;
     let ops: Vec<Box<dyn Operator>> = a.operators.iter().map(|n| operator(n, a.c_ffi).expect("checked at parse")).collect();
     let mut b = Pipeline::builder()
         .source(source)
@@ -238,15 +242,36 @@ fn json_line(code: &str, rep: Option<&RunReport>, stop: &str, elapsed_ns: u128, 
     s
 }
 
+/// The message of a caught panic: the `&str` or `String` that `panic!` carries.
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    match (payload.downcast_ref::<&str>(), payload.downcast_ref::<String>()) {
+        (Some(s), _) => s.to_string(),
+        (_, Some(s)) => s.clone(),
+        _ => "non-string panic payload".to_string(),
+    }
+}
+
 /// Dispatches a command, writes the one-line JSON stop report to stderr and returns the exit code.
+/// A panic outside an operator call (operator panics are caught per call by the pipeline) is caught
+/// here: the default panic hook has already printed it, and it is reported as `NC-E-INVARIANT`.
+// @spec NC-LIB-RT-041
 pub(crate) fn main_with_args(args: &[String]) -> i32 {
     let t = Instant::now();
-    let result: Result<Option<RunReport>, NcError> = match args.first().map(String::as_str) {
+    let dispatched = catch_unwind(AssertUnwindSafe(|| match args.first().map(String::as_str) {
         Some("run") => run(&args[1..]).map(Some),
         Some("savepoint") => savepoint_cmd(&args[1..]).map(|_| None),
         _ => Err(usage(USAGE)),
-    };
+    }));
     let elapsed = t.elapsed().as_nanos();
+    let result: Result<Option<RunReport>, NcError> = match dispatched {
+        Ok(result) => result,
+        Err(payload) => {
+            let e = NcError::new("NC-E-INVARIANT", panic_message(payload.as_ref()));
+            eprintln!("nc-rust: panic: {}", e.detail);
+            eprintln!("{}", json_line(e.code, None, "error", elapsed, None));
+            return e.exit_code;
+        }
+    };
     match result {
         Ok(rep) => {
             // Non-run commands have no stream; they report `end_of_input` on success.

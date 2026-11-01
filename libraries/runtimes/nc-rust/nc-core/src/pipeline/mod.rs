@@ -334,11 +334,11 @@ impl PipelineBuilder {
         if slot_count == 0 || slot_count > 1u64 << 32 {
             return Err(usage(format!("slot_count {slot_count} is outside 1..=2^32")));
         }
-        if self.batch_size == 0 {
-            return Err(usage("batch_size must be > 0"));
+        if self.batch_size == 0 || self.batch_size > 1 << 20 {
+            return Err(usage(format!("batch_size {} is outside 1..=2^20", self.batch_size)));
         }
-        if !self.ring_capacity.is_power_of_two() {
-            return Err(usage(format!("ring_capacity {} is not a power of two", self.ring_capacity)));
+        if !self.ring_capacity.is_power_of_two() || self.ring_capacity > 1 << 20 {
+            return Err(usage(format!("ring_capacity {} is not a power of two in 1..=2^20", self.ring_capacity)));
         }
         if self.stop_at_epoch == Some(0) {
             return Err(usage("stop_at_epoch must be > 0"));

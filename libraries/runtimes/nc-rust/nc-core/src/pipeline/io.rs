@@ -59,22 +59,49 @@ impl Source for FileSource {
 
 /// Appends whole records; `sync` is `fdatasync`; `truncate(n)` sets the length to `n * 128`.
 pub struct FileSink {
-    file: File,
+    /// `None` only for a sink made by `open_lazy` that has not been used yet.
+    file: Option<File>,
     path: PathBuf,
     records: u64,
 }
 
+fn check_parent(path: &Path) -> Result<(), NcError> {
+    match path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        Some(d) if !d.is_dir() => Err(NcError::new("NC-E-IO", format!("{}: parent directory does not exist", path.display()))),
+        _ => Ok(()),
+    }
+}
+
 impl FileSink {
     /// Opens (creating if missing, never truncating) the sink file.
+    // @spec NC-LIB-STATE-044
     pub fn open(path: &Path) -> Result<FileSink, NcError> {
-        if let Some(d) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-            if !d.is_dir() {
-                return Err(NcError::new("NC-E-IO", format!("{}: parent directory does not exist", path.display())));
+        let mut sink = FileSink::open_lazy(path)?;
+        sink.file()?;
+        Ok(sink)
+    }
+
+    /// Like `open`, but creates nothing yet: the file is created (never truncated) by the first
+    /// `push`, `sync` or `truncate`, and until then it counts as holding 0 records. The CLI opens
+    /// its sinks this way, so a run that fails a check before the restore leaves no new sink file
+    /// behind (NC-LIB-RT-043). The parent directory is checked here (`NC-E-IO`).
+    // @spec NC-LIB-STATE-044
+    pub fn open_lazy(path: &Path) -> Result<FileSink, NcError> {
+        check_parent(path)?;
+        Ok(FileSink { file: None, path: path.to_path_buf(), records: 0 })
+    }
+
+    /// The sink file, opened (creating it if missing) on first use.
+    fn file(&mut self) -> Result<&mut File, NcError> {
+        let file = match self.file.take() {
+            Some(file) => file,
+            None => {
+                let file = OpenOptions::new().read(true).append(true).create(true).open(&self.path).map_err(|e| NcError::io(self.path.display(), e))?;
+                self.records = file.metadata().map_err(|e| NcError::io(self.path.display(), e))?.len() / REC;
+                file
             }
-        }
-        let file = OpenOptions::new().read(true).append(true).create(true).open(path).map_err(|e| NcError::io(path.display(), e))?;
-        let len = file.metadata().map_err(|e| NcError::io(path.display(), e))?.len();
-        Ok(FileSink { file, path: path.to_path_buf(), records: len / REC })
+        };
+        Ok(self.file.insert(file))
     }
 }
 
@@ -83,20 +110,28 @@ impl Sink for FileSink {
         if recs.is_empty() {
             return Ok(());
         }
-        self.file.write_all(bytemuck::cast_slice(recs)).map_err(|e| NcError::io(self.path.display(), e))?;
+        self.file()?.write_all(bytemuck::cast_slice(recs)).map_err(|e| NcError::io(self.path.display(), e))?;
         self.records += recs.len() as u64;
         Ok(())
     }
     fn sync(&mut self) -> Result<u64, NcError> {
-        self.file.sync_data().map_err(|e| NcError::io(self.path.display(), e))?;
+        self.file()?.sync_data().map_err(|e| NcError::io(self.path.display(), e))?;
         Ok(self.records)
     }
     fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
-        self.file.set_len(record_count * REC).map_err(|e| NcError::io(self.path.display(), e))?;
+        self.file()?.set_len(record_count * REC).map_err(|e| NcError::io(self.path.display(), e))?;
         self.records = record_count;
         Ok(())
     }
     fn len_records(&self) -> Result<u64, NcError> {
-        Ok(self.file.metadata().map_err(|e| NcError::io(self.path.display(), e))?.len() / REC)
+        let len = match &self.file {
+            Some(file) => file.metadata(),
+            None => std::fs::metadata(&self.path),
+        };
+        match len {
+            Ok(m) => Ok(m.len() / REC),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(0),
+            Err(e) => Err(NcError::io(self.path.display(), e)),
+        }
     }
 }

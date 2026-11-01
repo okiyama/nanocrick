@@ -1,7 +1,7 @@
 //! Stage threads, SPSC stage rings, barriers and the terminal stage (runtime-design §2–4).
 use super::{current_record, set_current_record, violation_of, Config, OpInfo, Operator, RunReport, Sink, Source, StopReason, Verdict, DROP, EMIT, PASS, REJECT};
 use crate::forms::{dlq_record, egress_record};
-use crate::restore::{input_mismatch, is_committed_barrier};
+use crate::restore::{check_ingress, prepare_sinks};
 use crate::savepoint::{CommitHeader, Expect, Store};
 use crate::state::{DirtyBitmap, StateTable};
 use crate::validate::{validate, ValidationCtx};
@@ -161,7 +161,7 @@ impl<'s> Core<'s> {
     }
 
     /// Operator-major execution of one sub-batch over its LIVE records.
-    // @spec NC-LIB-RT-014, NC-LIB-RT-016, NC-LIB-RT-017, NC-LIB-RT-013, NC-LIB-ABI-053, NC-LIB-ABI-054, NC-LIB-ABI-059, NC-LIB-ABI-060, NC-LIB-STATE-003
+    // @spec NC-LIB-RT-014, NC-LIB-RT-016, NC-LIB-RT-017, NC-LIB-RT-013, NC-LIB-ABI-053, NC-LIB-ABI-054, NC-LIB-ABI-055, NC-LIB-ABI-059, NC-LIB-ABI-060, NC-LIB-STATE-003
     fn process(&mut self, batch: &mut [Msg]) -> Result<(), StageErr> {
         self.live.clear();
         self.recs.clear();
@@ -222,6 +222,10 @@ impl<'s> Core<'s> {
                 }
                 for r in start..start + m {
                     if self.incoming[r] != PASS {
+                        // A record the operator had to skip keeps its incoming verdict (NC-LIB-ABI-055).
+                        if self.verdicts[r] != self.incoming[r] {
+                            return Err(protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", "bad_verdict"));
+                        }
                         continue;
                     }
                     if let Some(v) = violation_of(&ctx, self.verdicts[r]) {
@@ -541,58 +545,13 @@ fn report(c: &Counters, restored_epoch: u64, stop: StopReason) -> RunReport {
     }
 }
 
-/// Restores the ingress cursor through the source (state-design §6 step 8).
-// @spec NC-LIB-STATE-036, NC-LIB-STATE-039, NC-LIB-STATE-043
-fn restore_ingress(source: &mut dyn Source, h: Option<&nc_abi::SavepointHeader>) -> Result<u64, NcError> {
-    let Some(h) = h else {
-        source.seek(0)?;
-        return Ok(0);
-    };
-    let off = h.ingress_record_offset;
-    if source.len_records().is_some_and(|len| len < off) {
-        return Err(input_mismatch(format!("ingress holds fewer than {off} records")));
-    }
-    if h.epoch_id > 0 {
-        if off == 0 {
-            return Err(input_mismatch("savepoint with epoch > 0 has ingress_record_offset 0"));
-        }
-        source.seek(off - 1)?;
-        let mut one = [<WireRecord as bytemuck::Zeroable>::zeroed()];
-        let got = match source.pull(&mut one) {
-            Ok(n) => n,
-            Err(e) if e.code == "NC-E-INPUT-TRUNCATED" => 0,
-            Err(e) => return Err(e),
-        };
-        if got != 1 || !is_committed_barrier(&one[0], h.epoch_id) {
-            return Err(input_mismatch(format!("record {} is not the CHECKPOINT of epoch {}", off - 1, h.epoch_id)));
-        }
-    }
-    source.seek(off)?;
-    Ok(off)
-}
-
-/// Restores the sinks to the committed offsets (state-design §6 steps 2 and 9).
-// @spec NC-LIB-STATE-030, NC-LIB-STATE-037
-fn restore_sinks(sink: &mut dyn Sink, dlq: &mut dyn Sink, h: Option<&nc_abi::SavepointHeader>) -> Result<(), NcError> {
-    let offs = h.map_or([0, 0], |h| [h.egress_record_offset, h.dlq_record_offset]);
-    for (s, off, name) in [(&*sink, offs[0], "egress"), (&*dlq, offs[1], "DLQ")] {
-        let len = s.len_records()?;
-        if len < off {
-            return Err(NcError::new("NC-E-SINK-SHORT", format!("{name} holds {len} records, committed offset is {off}")));
-        }
-    }
-    sink.truncate(offs[0])?;
-    dlq.truncate(offs[1])?;
-    Ok(())
-}
-
 pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Sink>, mut dlq: Box<dyn Sink>, ops: Vec<Box<dyn Operator>>, infos: Vec<OpInfo>) -> Result<RunReport, NcError> {
     let state = StateTable::new(cfg.slot_count);
     let (store, restored) = Store::open(&cfg.savepoint, &Expect { slot_count: cfg.slot_count, profile_id: cfg.profile_id }, &state)?;
     let rh = restored.as_ref().map(|r| r.header);
     let restored_epoch = rh.map_or(0, |h| h.epoch_id);
-    let start = restore_ingress(source.as_mut(), rh.as_ref())?;
-    restore_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref())?;
+    let start = check_ingress(source.as_mut(), rh.as_ref())?;
+    prepare_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref())?;
     // Checked after the whole restore (runtime-design §7 error precedence step 5).
     if let Some(e) = cfg.stop_at_epoch {
         if e <= restored_epoch {

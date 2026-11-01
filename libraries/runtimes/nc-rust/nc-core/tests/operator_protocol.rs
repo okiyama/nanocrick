@@ -186,6 +186,59 @@ fn misplaced_or_unknown_verdicts_are_fatal_protocol_violations() {
     }
 }
 
+/// Operator 1 of a two-operator chain: runs the records with a PASS incoming verdict as EMIT and
+/// writes `rewrite` over the verdict of every record it had to skip (`None`: leaves it unchanged).
+struct SkipRewriter {
+    rewrite: Option<Verdict>,
+}
+
+impl Operator for SkipRewriter {
+    fn info(&self) -> OpInfo {
+        // The fields `op(1, ..)` would own: slot bytes 16..23 and op_scratch byte 1.
+        OpInfo { name: "skip.rewriter", abi_version: NC_ABI_VERSION, layout_id: layout::FRAUD_AUTH, profile_id: profile::ACCOUNT, owned_slot_bytes: 0xFFu64 << 16, owned_scratch_bytes: 1 << 1, algebra: Algebra::default() }
+    }
+    fn apply(&mut self, _ctx: &OpCtx, _rec: &mut WireRecord, _slot: SlotRef<'_>) -> Verdict {
+        EMIT
+    }
+    fn apply_batch(&mut self, _ctx: &OpCtx, recs: &mut [WireRecord], _state: &StateTable, verdicts: &mut [Verdict]) -> usize {
+        for v in verdicts.iter_mut() {
+            *v = match (*v, self.rewrite) {
+                (PASS, _) => EMIT,
+                (skipped, None) => skipped,
+                (_, Some(rewritten)) => rewritten,
+            };
+        }
+        recs.len()
+    }
+}
+
+// @spec NC-LIB-ABI-054, NC-LIB-ABI-055
+#[test]
+fn a_changed_verdict_on_a_skipped_record_is_a_fatal_protocol_violation() {
+    let mut rejected = ingress();
+    rejected[1].timestamp_ns = 0; // seq 2: operator 0 rejects it
+    // (what operator 0 does to a record, ingress, the record's sequence_id, verdicts operator 1 writes over it)
+    let scenarios = [
+        ("DROP", ingress(), Behavior::Count { default: PASS, special: Some((5, DROP)) }, 5u64, [PASS, EMIT, REJECT]),
+        ("REJECT", rejected, Behavior::RejectZeroTs { default: PASS }, 2, [PASS, DROP, EMIT]),
+    ];
+    for (what, recs, first, seq, rewrites) in scenarios {
+        // Both operators share one stage (`&[2]`): a record dropped or rejected in an earlier stage never reaches a later one.
+        // Control: leaving the skipped verdict unchanged is no violation; the record leaves as operator 0 decided.
+        let r = run("skipped-control", &recs, vec![op(0, first.clone()), Box::new(SkipRewriter { rewrite: None })], &[2]);
+        let rep = r.result.as_ref().unwrap_or_else(|e| panic!("{what}: unchanged verdict must not halt: {e}"));
+        assert!(r.egress.iter().all(|e| e.sequence_id != seq), "{what}: the skipped record is not emitted");
+        assert_eq!((rep.records_dropped, rep.records_dlq), if what == "DROP" { (1, 0) } else { (0, 1) }, "{what}");
+        assert_eq!(r.dlq.iter().any(|d| d.sequence_id == seq), what == "REJECT", "{what}");
+
+        for rewrite in rewrites {
+            let r = run("skipped-rewrite", &recs, vec![op(0, first.clone()), Box::new(SkipRewriter { rewrite: Some(rewrite) })], &[2]);
+            expect_fatal(&r, "NC-E-OPERATOR-PROTOCOL", "bad_verdict", 1, seq);
+            assert!(r.egress.iter().all(|e| e.sequence_id != seq), "{what} rewritten to {rewrite}: the skipped record reaches egress");
+        }
+    }
+}
+
 /// Records which sequence_ids `apply` saw.
 struct Probe {
     seen: Arc<Mutex<Vec<u64>>>,

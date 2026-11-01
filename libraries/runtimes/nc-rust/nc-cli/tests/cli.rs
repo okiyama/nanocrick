@@ -128,6 +128,93 @@ fn the_first_error_in_precedence_order_decides_the_exit_code() {
     // --operator-impl is a usage error for runtimes other than nc-rust: not applicable here.
 }
 
+// @spec NC-LIB-RT-043
+#[test]
+fn a_run_that_fails_before_restore_creates_no_sink_file() {
+    let g1 = nc_datagen::g1();
+    let set = |args: &mut Vec<String>, flag: &str, val: &str| {
+        let i = args.iter().position(|x| x == flag).unwrap();
+        args[i + 1] = val.to_string();
+    };
+    let run = |args: &[String]| code_of(&Command::new(EXE).args(args).output().unwrap());
+    let no_sinks = |d: &RunDir, what: &str| assert!(!d.p("out.bin").exists() && !d.p("dlq.bin").exists(), "{what}: a sink file was created");
+
+    // usage (64), missing input (66)
+    let d = RunDir::new("no-sinks-64", &g1);
+    assert_eq!(run(&d.run_args("3", &["--batch", "0"])), (64, "NC-E-USAGE".into()));
+    no_sinks(&d, "usage");
+    let d = RunDir::new("no-sinks-66", &g1);
+    let mut a = d.run_args("3", &[]);
+    set(&mut a, "--in", "/nonexistent/in.bin");
+    assert_eq!(run(&a), (66, "NC-E-INPUT-MISSING".into()));
+    no_sinks(&d, "missing input");
+
+    // A missing parent directory of either sink (74) beats a bad partition (78), and creates neither sink.
+    for flag in ["--out", "--dlq"] {
+        let d = RunDir::new("no-sinks-74", &g1);
+        let mut a = d.run_args("2,2", &[]);
+        set(&mut a, flag, "/nonexistent/dir/sink.bin");
+        assert_eq!(run(&a), (74, "NC-E-IO".into()), "{flag}");
+        no_sinks(&d, flag);
+        // ... and missing input (66) beats it.
+        set(&mut a, "--in", "/nonexistent/in.bin");
+        assert_eq!(run(&a), (66, "NC-E-INPUT-MISSING".into()), "{flag}");
+    }
+
+    // Every build-time configuration check (78) runs before a sink file is created.
+    let d = RunDir::new("no-sinks-78-partition", &g1);
+    assert_eq!(run(&d.run_args("2,2", &[])), (78, "NC-E-PARTITION".into()));
+    no_sinks(&d, "partition");
+    let d = RunDir::new("no-sinks-78-profile", &g1);
+    assert_eq!(run(&d.run_args("3", &["--profile", "entity"])), (78, "NC-E-PROFILE-MISMATCH".into()));
+    no_sinks(&d, "profile");
+    let d = RunDir::new("no-sinks-78-ownership", &g1);
+    let mut a = d.run_args("2", &[]);
+    set(&mut a, "--operators", "fraud.spend,fraud.spend");
+    assert_eq!(run(&a), (78, "NC-E-OWNERSHIP-OVERLAP".into()));
+    no_sinks(&d, "ownership");
+
+    // A savepoint of another configuration (78) fails the restore before the sinks are touched.
+    let d = RunDir::new("no-sinks-78-savepoint", &g1);
+    assert!(d.run("3", &[]).status.success());
+    std::fs::remove_file(d.p("out.bin")).unwrap();
+    std::fs::remove_file(d.p("dlq.bin")).unwrap();
+    let mut a = d.run_args("3", &[]);
+    set(&mut a, "--slots", "3001");
+    assert_eq!(run(&a), (78, "NC-E-SAVEPOINT-CONFIG".into()));
+    no_sinks(&d, "savepoint config");
+}
+
+// @spec NC-LIB-RT-004
+#[test]
+fn ring_and_batch_beyond_2_pow_20_are_usage_errors() {
+    let d = RunDir::new("bounds", &[]);
+    // A multi-stage partition builds the rings, so only the bound keeps a huge --ring from being allocated.
+    for (partition, flag, val) in [("2,1", "--ring", "4611686018427387904"), ("2,1", "--ring", "2097152"), ("3", "--batch", "1099511627776"), ("3", "--batch", "1048577")] {
+        let o = d.run(partition, &[flag, val]);
+        assert_eq!(code_of(&o), (64, "NC-E-USAGE".into()), "{flag} {val}: {}", String::from_utf8_lossy(&o.stderr));
+    }
+    // 2^20 is valid for both (a single stage builds no rings).
+    let o = d.run("3", &["--ring", "1048576", "--batch", "1048576"]);
+    assert_eq!(code_of(&o), (0, "NC-OK".into()), "{}", String::from_utf8_lossy(&o.stderr));
+}
+
+// @spec NC-LIB-RT-041
+#[test]
+fn a_panic_outside_an_operator_call_is_reported_as_an_invariant_failure() {
+    // `savepoint verify` prints its result with `println!`, which panics when stdout cannot be
+    // written; /dev/full fails every write with ENOSPC.
+    let d = RunDir::new("panic", &nc_datagen::g1());
+    assert!(d.run("3", &[]).status.success());
+    let full = std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
+    let o = Command::new(EXE).args(["savepoint", "verify"]).arg(d.p("sp.b")).stdout(full).output().unwrap();
+    let stderr = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(code_of(&o), (70, "NC-E-INVARIANT".into()), "{stderr}");
+    assert_eq!(json_field(&stop_line(&o), "stop").as_deref(), Some("error"), "{stderr}");
+    assert!(stderr.contains("panicked at"), "the default panic hook still reports: {stderr}");
+    assert!(stderr.contains("nc-rust: panic: "), "{stderr}");
+}
+
 /// Peak RSS of one `nc-rust run` in KiB, via `/usr/bin/time -f %M`.
 fn peak_rss_kib(d: &RunDir) -> u64 {
     let o = Command::new("/usr/bin/time").args(["-f", "%M", EXE]).args(d.run_args("3", &[])).output().unwrap();

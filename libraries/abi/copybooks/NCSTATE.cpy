@@ -66,13 +66,17 @@
       *>          24  owner fraud.geo
                10  SSAW-RISK-FLAGS.
       *>          32  byte k = rule k, value 0 or 1, sticky
-                   15  SSAW-RISK-SPEND        USAGE BINARY-CHAR UNSIGNED.
+                   15  SSAW-RISK-SPEND
+                       USAGE BINARY-CHAR UNSIGNED.
       *>              32  owner fraud.spend
-                   15  SSAW-RISK-VELOCITY     USAGE BINARY-CHAR UNSIGNED.
+                   15  SSAW-RISK-VELOCITY
+                       USAGE BINARY-CHAR UNSIGNED.
       *>              33  owner fraud.velocity
-                   15  SSAW-RISK-GEO          USAGE BINARY-CHAR UNSIGNED.
+                   15  SSAW-RISK-GEO
+                       USAGE BINARY-CHAR UNSIGNED.
       *>              34  owner fraud.geo
-                   15  SSAW-WINDOW-HEAD       USAGE BINARY-SHORT UNSIGNED.
+                   15  SSAW-WINDOW-HEAD
+                       USAGE BINARY-SHORT UNSIGNED.
       *>              35  owner fraud.velocity, u16 ring head (35..36)
                    15  FILLER                 PIC X(3).
       *>              37  reserved, zero (37..39)
