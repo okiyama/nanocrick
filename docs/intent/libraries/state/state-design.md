@@ -36,7 +36,6 @@ This LLD covers:
 - **No shared bitmap words.** Bitmaps are never shared between threads. A shared word would be a lost-update race (non-atomic read-modify-write) as well as false sharing.
 - **Merging.** At a barrier all stages are quiesced (runtime LLD §4). The committer then ORs every private bitmap into `D` (dirty since the previous commit) and clears all private bitmaps.
 - **Per-file accumulators.** `DA` and `DB` hold the pages dirty since each file's last commit. At each barrier: `DA |= D; DB |= D; D = 0`. The commit writes `D_target`, then clears `D_target`.
-- **`[D]` Full-state dirty hook (`mark_all_dirty()`).** For `NC-ZOO` tick-ring rollback, `StateTable::mark_all_dirty()` sets bits `0 .. page_count - 1` in `D` so the next barrier rehashes and writes every page.
 
 ## 4. Savepoint file format
 

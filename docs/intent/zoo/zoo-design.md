@@ -7,12 +7,12 @@ prefix: NC-ZOO
 
 ## 1. Context and Design Philosophy
 
-`zoo/` shows that the primitives behind fraud scoring in `libraries/` can drive an interactive, authoritative game simulation. The exhibit is a murmuration: thousands of flocking entities (boids), a few predators that scatter them and beacons that draw them in, rendered by the shallot WebGPU engine in a browser. Every mechanism makes one `libraries/` property visible:
+`zoo/` shows that the primitives behind fraud scoring in `libraries/` can drive an interactive, authoritative game simulation. The exhibit is a murmuration over a park: thousands of flocking entities (boids) dance in the air above a flowered hill, weave around trees, scatter from predators and swoop toward beacons, while the viewer sits on the summit at a picnic and looks up. The scene is rendered by the shallot WebGPU engine in a browser. Every mechanism makes one `libraries/` property visible:
 
 | Mechanism | `libraries/` property made visible |
 |---|---|
-| Flocking computed in wrapping `i32`/`i64` arithmetic with truncating division | Integer determinism (`NC-LIB` cross-cutting rule 4) |
-| Entity state held in a `StateTable` of profile 2 `ENTITY` slots, uploaded verbatim to the GPU | Fixed-width, cache-line-aligned canonical layout |
+| Three-dimensional flocking computed in wrapping `i32`/`i64` arithmetic with truncating division | Integer determinism (`NC-LIB` cross-cutting rule 4) |
+| Entity state (birds, predators, beacons and the trees) held in a `StateTable` of profile 2 `ENTITY` slots, uploaded verbatim to the GPU | Fixed-width, cache-line-aligned canonical layout |
 | Commands arriving as layout 3 `ECS_COMMAND` `WireRecord`s through `nc-core` host validation | Ordered validation, poison isolation, DLQ reason codes |
 | A 64-tick rollback ring and a time scrub | Bounded pre-allocated memory, byte-identical replay |
 | Canonical savepoint images at CHECKPOINT barriers (§7), a live Merkle `state_root` on the HUD, export and import | Domain-separated Merkle integrity, canonical savepoints |
@@ -20,13 +20,13 @@ prefix: NC-ZOO
 
 Three principles govern the design:
 
-1. **The simulation is authoritative and integer-only.** Every mutation of entity state uses two's-complement integer arithmetic at the declared width, with division truncating toward zero. Floating point appears only on the presentation side (vertex and fragment shaders, audio synthesis), and nothing computed there is written back.
-2. **Entity state is `libraries/` state.** Entities live in an `nc-core` `StateTable` under profile 2 `ENTITY`. The tick, the rollback ring, the savepoint image and the GPU upload all treat it as raw canonical slot bytes.
+1. **The simulation is authoritative and integer-only.** Every mutation of entity state uses two's-complement integer arithmetic at the declared width, with division truncating toward zero. Floating point appears only on the presentation side (vertex and fragment shaders, audio synthesis, the park's dressing), and nothing computed there is written back.
+2. **Entity state is `libraries/` state.** Entities live in an `nc-core` `StateTable` under profile 2 `ENTITY`. The tick, the rollback ring, the savepoint image and the GPU upload all treat it as raw canonical slot bytes. Trees are entities too, so the obstacles the flock avoids are state, and the renderer draws them from the same slot bytes it draws the birds from.
 3. **The hot loop never allocates and never blocks.** The table, rollback ring, input log, DLQ ring and audio ring are sized at construction; ingesting commands, ticking, rolling back, replaying and draining audio allocate nothing. Only a barrier commit allocates, while it builds its savepoint image. A tick is a pure function of the ingress prefix and runs entirely inside the Rust module.
 
-`zoo/` has two parts. `zoo/sim/` is the Rust crate `nc-zoo`: the simulation, its ingress contract, its persistence, a native CLI and a `wasm32` build. `zoo/murmuration/` is the shallot application: it hosts the `wasm32` module, turns player input into commands, uploads slot bytes, plays audio events and shows the HUD. `zoo/sim/` depends only on `libraries/` (`nc-abi`, `nc-core`, `nc-datagen`); headless verification of the exhibit uses shallot's Dawn-backed test entry (`openGpuApp`), which accepts a software adapter; `zoo/murmuration/` depends on `zoo/sim/` and on the shallot engine (`shallot/`, a vendored git submodule). Shallot never encodes a record and never performs state arithmetic.
+`zoo/` has two parts. `zoo/sim/` is the Rust crate `nc-zoo`: the simulation, its ingress contract, its persistence, a native CLI and a `wasm32` build. `zoo/murmuration/` is the shallot application: it hosts the `wasm32` module, turns player input into commands, uploads slot bytes, plays audio events, dresses the park and shows the HUD. `zoo/sim/` depends only on `libraries/` (`nc-abi`, `nc-core`, `nc-datagen`); headless verification of the exhibit uses shallot's Dawn-backed test entry (`openGpuApp`), which accepts a software adapter; `zoo/murmuration/` depends on `zoo/sim/` and on the shallot engine (`shallot/`, a vendored git submodule). Shallot never encodes a record and never performs state arithmetic.
 
-This design is the owning LLD of the `NC-LIB-ABI` draft layouts it uses: layout 3 `ECS_COMMAND`, profile 2 `ENTITY` and `NC-AUDIO-EVENT` are frozen with exactly the fields and offsets `NCWIRE.cpy`, `NCSTATE.cpy` and `NCAUDIO.cpy` define.
+This design is the owning LLD of the `NC-LIB-ABI` layouts it uses: layout 3 `ECS_COMMAND`, profile 2 `ENTITY` and `NC-AUDIO-EVENT` carry exactly the fields and offsets `NCWIRE.cpy`, `NCSTATE.cpy` and `NCAUDIO.cpy` define, including the third axis (`pos_z_um`, `vel_z_mm_s`, `WRE-POS-Z-UM`, `WRE-VEL-Z-MM-S`, `AE-POS-Z-MM`).
 
 ## 2. Components and Data Flow
 
@@ -34,12 +34,12 @@ This design is the owning LLD of the `NC-LIB-ABI` draft layouts it uses: layout 
  zoo/murmuration/  (shallot application, TypeScript, browser)        zoo/sim/  (nc-zoo, Rust, wasm32 module)
  ┌──────────────────────────────────────────────────────┐          ┌──────────────────────────────────────────┐
  │ keys + pointer ──▶ nz_encode_*  ──▶ ingress log (JS) │─record──▶│ host validation (nc-core::validate)      │
- │ every 3rd 60 Hz fixed tick ──▶ TICK / CHECKPOINT     │          │ command gate ──▶ input log ──▶ apply     │
+ │ every 3rd 60 Hz fixed tick ──▶ TICK / CHECKPOINT     │          │ clock and command gates ──▶ log ──▶ apply│
  │ queue.writeBuffer(slot bytes) ──▶ slot buffer        │◀─bytes───│ live StateTable (profile 2 ENTITY)       │
- │ vertex function reads ABI word offsets, interpolates │          │ rollback ring (64 × table)               │
+ │ bird, tree and marker draws read ABI word offsets    │          │ rollback ring (64 × table)               │
  │ audio ring drain ──▶ registerClip / play             │◀─events──│ audio ring (1,024 × 32 B)                │
  │ HUD: tick, state_root, epoch, alive, DLQ, window     │◀─getters─│ DLQ ring (256 × 128 B), DLQ digest       │
- │ export / import savepoint image, ingress log, drill  │◀─image───│ committed image (canonical savepoint)    │
+ │ park dressing: hill, flowers, picnic, sky (no state) │◀─image───│ committed image (canonical savepoint)    │
  └──────────────────────────────────────────────────────┘          └──────────────────────────────────────────┘
                                                                      the same crate built natively: nc-zoo CLI
                                                                      FileSource ─▶ sim ─▶ dlq.bin, A/B Store (B.a/B.b)
@@ -48,16 +48,19 @@ This design is the owning LLD of the `NC-LIB-ABI` draft layouts it uses: layout 
 | Component | Owns | Never |
 |---|---|---|
 | `nc-zoo` simulation (`zoo/sim/src/sim.rs`) | the `StateTable`, tick clock, input log, rollback ring, DLQ ring and digest, audio ring, committed image, counters | allocates after construction; reads a float |
+| `nc-zoo` rules (`zoo/sim/src/rules.rs`) | the murmuration terms, the ground function, the attractor path, the mood schedule, the integer helpers | reads anything but slot fields, the tick and constants |
 | `nc-zoo` ingress encoder (`zoo/sim/src/encode.rs`) | building layout 3 and control records with CRC from plain integers | depends on the simulation state |
 | `nc-zoo` CLI (`zoo/sim/src/main.rs`) | file ingress, `out.bin` (always empty), `dlq.bin`, the A/B `Store`, restore and the run report | differs from the module in any simulation step |
 | `nc-zoo` wasm ABI (`zoo/sim/src/wasm.rs`) | `extern "C"` exports over module instances | performs simulation logic of its own |
-| shallot plugin (`zoo/murmuration/src/`) | input, the ingress log, uploads, rendering, HUD, audio playback, files | writes a slot byte; encodes a record |
+| shallot plugin (`zoo/murmuration/src/`) | input, the ingress log, uploads, rendering, the park dressing, HUD, audio playback, files | writes a slot byte; encodes a record; computes a state value |
 
 ## 3. Simulation Tick
 
-### 3.1 Clock and units
+### 3.1 Clock, units and the world
 
-The authoritative tick is fixed at 20 Hz: `TICK_MS = 50`, `TICK_NS = 50,000,000`. Positions are micrometers (`i32`), velocities millimeters per second (`i32`), so one tick moves an entity by exactly `vel_mm_s × TICK_MS` micrometers: the integration is an integer product with no division. Tick `t` covers simulation time `[t × TICK_NS, (t + 1) × TICK_NS)`. The world is the axis-aligned square `[−W, W]²` with `W = 2^24 µm` (16.777 m), so every position converts exactly to `f32` on the GPU. Every stored velocity component lies within `[−VEL_LIMIT, VEL_LIMIT]` with `VEL_LIMIT = 7,200 mm/s` (`2 × VP_MAX`); the gate (§4.3) and the restore check (§7.2) enforce it on every path that writes a velocity from outside the rules, and the rules themselves never exceed it.
+The authoritative tick is fixed at 20 Hz: `TICK_MS = 50`, `TICK_NS = 50,000,000`. Positions are micrometers (`i32`), velocities millimeters per second (`i32`), so one tick moves an entity by exactly `vel_mm_s × TICK_MS` micrometers per axis: the integration is an integer product with no division. Tick `t` covers simulation time `[t × TICK_NS, (t + 1) × TICK_NS)`.
+
+The world is the box `[−W, W] × [−W, W] × [0, Z_MAX]` with `W = Z_MAX = 2^24 µm` (16.777 m), `x` and `y` horizontal and `z` the altitude, so every position converts exactly to `f32` on the GPU. The park's ground is the **hill**, an integer function of the horizontal position (§3.5): a dome of height `H_HILL = 2^22 µm` (4.19 m) and radius `R_HILL = 2^23 µm` (8.39 m) centred on the origin, flat at `z = 0` beyond it. The viewer's picnic is at the summit. Every stored velocity component lies within `[−VEL_LIMIT, VEL_LIMIT]` with `VEL_LIMIT = 7,200 mm/s` (`2 × VP_MAX`); the gate (§4.3) and the restore check (§7.2) enforce it on every path that writes a velocity from outside the rules, and the rules themselves never exceed it.
 
 `current_tick` is the tick in progress: commands target it, and the `TICK` record for it ends it. Presentation runs at display rate (shallot's 60 Hz fixed tick) and interpolates between the two most recent uploaded tables.
 
@@ -67,78 +70,110 @@ Profile 2 `ENTITY` (`NCSTATE.cpy` `SS-ENTITY`, `nc_abi::EntityState`):
 
 | Offset | Field | Type | Use |
 |---|---|---|---|
-| 0, 4 | `pos_x_um`, `pos_y_um` | `i32` | position, micrometers, within `[−W, W]` |
-| 8, 12 | `vel_x_mm_s`, `vel_y_mm_s` | `i32` | velocity, mm/s, within `[−VEL_LIMIT, VEL_LIMIT]` |
-| 16 | `rotation_mrad` | `i32` | facing, milliradians, `iatan2(vel_y, vel_x)` |
+| 0, 4 | `pos_x_um`, `pos_y_um` | `i32` | horizontal position, micrometers, within `[−W, W]` |
+| 8, 12 | `vel_x_mm_s`, `vel_y_mm_s` | `i32` | horizontal velocity, mm/s, within `[−VEL_LIMIT, VEL_LIMIT]` |
+| 16 | `rotation_mrad` | `i32` | heading, milliradians, `iatan2(vel_y, vel_x)` |
 | 20 | `health` | `i32` | `> 0` while `ALIVE`; reaching `≤ 0` despawns |
-| 24, 26 | `entity_type`, `anim_state` | `u16`, `u16` | `0 BOID`, `1 PREDATOR`, `2 BEACON`; `anim_state` is chosen by the spawner and read only by the renderer |
+| 24, 26 | `entity_type`, `anim_state` | `u16`, `u16` | `0 BOID`, `1 PREDATOR`, `2 BEACON`, `3 TREE`; `anim_state` is chosen by the spawner and read only by the renderer (for a tree, its species `0..3`) |
 | 28 | `state_flags` | `u32` | bit 0 `ALIVE`, bit 1 `SHIELDED` (reserved, always 0), bit 2 `HIT_FLASH`; bits 3..31 always 0 |
 | 32 | `owner_player_id` | `u32` | the player allowed to command the entity |
 | 36 | `last_ability_tick` | `u32` | the tick of the last `ABILITY` on this entity; `0` when none since its `SPAWN` |
-| 40..63 | reserved | | always zero |
+| 40 | `pos_z_um` | `i32` | altitude, micrometers, within `[0, Z_MAX]`; for a tree, the centre of its canopy |
+| 44 | `vel_z_mm_s` | `i32` | vertical velocity, mm/s, within `[−VEL_LIMIT, VEL_LIMIT]` |
+| 48..63 | reserved | | always zero |
 
-Slot `k` is entity `k`; `slot_count` (the entity capacity, `1 ..= 65,536`) is fixed at construction, default `8,192` (`chunk_count = 8`, a 512 KiB table, a 32 MiB ring). A dead entity keeps its slot with `ALIVE = 0` and its last field values, which still satisfy the field bounds above; `SPAWN` into a dead slot overwrites every field.
+Slot `k` is entity `k`; `slot_count` (the entity capacity, `1 ..= 65,536`) is fixed at construction, default `8,192` (`chunk_count = 8`, a 512 KiB table, a 32 MiB ring). A dead entity keeps its slot with `ALIVE = 0` and its last field values, which still satisfy the field bounds above; `SPAWN` into a dead slot overwrites every field. Slots `0 … STATIC_SLOTS − 1` (`STATIC_SLOTS = 64`) are the **static region**: `TREE` and `BEACON` entities live there and `BOID` and `PREDATOR` entities live at slots `≥ STATIC_SLOTS`; the gate enforces it (§4.3), so at most 64 obstacles exist and the tree and marker instance sets (§8.2) see every one. Trees and beacons are static entities: the rules never move them and the gate admits them only with zero velocity. A tree is an obstacle as the rules define it (§3.4): the sphere of radius `R_TREE` around its canopy centre `(pos_x, pos_y, pos_z)` and the horizontal column of radius `R_TRUNK_AVOID` below that centre; the renderer draws a trunk reaching `T_TRUNK + R_CANOPY` below the canopy centre and a canopy of radius `R_CANOPY`.
 
 ### 3.3 Tick procedure
 
 `tick(t)` is the procedure that turns the table of tick `t` after its commands into the table at the start of tick `t + 1`. It is run live when the `TICK` record with `sequence_id = current_tick` is accepted (then `t = current_tick`), and again during replay (§5) with `t` taken from the replay cursor. Its steps:
 
 1. Clear `HIT_FLASH` on every alive entity (a dead entity keeps its last flags).
-2. Rebuild the uniform grid: for every alive `BOID`, cell `(cx, cy) = ((pos_x + W) >> 20, (pos_y + W) >> 20)` clamped to `0..31`; a counting sort by cell index `cy × 32 + cx` lists the boids of each cell in ascending slot order. Rebuild the alive `PREDATOR` and `BEACON` slot lists in ascending slot order. The grid and lists are scratch for this procedure only; nothing else reads them.
-3. Steer and integrate every alive entity in ascending slot order (§3.4), reading positions and velocities from a copy of the table taken after step 1, so the order of updates cannot influence the result.
-4. Resolve catches on the integrated positions: for every alive `BOID` in ascending slot order, for every alive `PREDATOR` in ascending slot order, if `|p_boid − p_predator|² < R_CATCH²` then `health −= 1` and set `HIT_FLASH`; a boid whose `health ≤ 0` after all predators are considered is despawned (`ALIVE` cleared) and, in a live tick, emits audio patch `1 POP` at its position.
+2. Rebuild the scratch spatial structures: for every alive `BOID`, its cell `(cx, cy, cz) = ((pos_x + W) >> 20, (pos_y + W) >> 20, pos_z >> 20)` clamped to `0..31`, `0..31`, `0..15`, and the cell index `(cz × 32 + cy) × 32 + cx`; a counting sort by cell index lists the boids of each cell in ascending slot order. For every alive `TREE`, the horizontal cell `(cx, cy)` and the index `cy × 32 + cx` of a second, horizontal grid, again counting-sorted in ascending slot order. The alive `PREDATOR` and `BEACON` slot lists are rebuilt in ascending slot order. These structures are scratch for this procedure only; nothing else reads them.
+3. Steer and integrate every alive `BOID` and `PREDATOR` in ascending slot order (§3.4), reading positions and velocities from a copy of the table taken after step 1, so the order of updates cannot influence the result. `BEACON` and `TREE` entities keep their position and heading and have their velocity forced to `(0, 0, 0)`.
+4. Resolve catches on the integrated positions of both parties: for every alive `BOID` in ascending slot order, for every alive `PREDATOR` in ascending slot order, if `|p_boid − p_predator|² < R_CATCH²` (three-dimensional) then `health −= 1` (once per such predator) and set `HIT_FLASH`; after the loop, every decremented boid whose `health ≤ 0` is despawned (`ALIVE` cleared) in ascending slot order and, in a live tick, emits audio patch `1 POP` at its position.
 5. Copy the table into rollback ring slot `(t + 1) mod 64` (§5). In a live tick, `current_tick` becomes `t + 1`; a replayed tick leaves `current_tick` unchanged.
 
 ### 3.4 Murmuration rules
 
-All quantities below are `i64` intermediates over `i32` fields; `/` is truncating division toward zero; `×` is wrapping multiplication (no intermediate exceeds `2^62` for positions within `[−W, W]` and velocities within `VEL_LIMIT`). `isqrt`, `iatan2` and `wander` are defined in §3.5. A radius test written `d² < R²` is strict; a neighbour test `d² ≤ CELL²` is inclusive. Grid cells outside `0..31` on either axis are skipped.
+All quantities below are `i64` intermediates over `i32` fields and three-component vectors unless a term names an axis; `/` is truncating division toward zero; `×` is wrapping multiplication (no intermediate exceeds `2^56` for positions within the world and velocities within `VEL_LIMIT`). `isqrt`, `iatan2`, `wander`, `ground`, `tri`, `attractor` and the sine table are defined in §3.5; the mood gains `K_COH(t)`, `K_SEP(t)`, `K_ALI(t)` are defined at the end of this section. A radius test written `d² < R²` is strict; the neighbour test `d² ≤ CELL²` is inclusive. Grid cells outside the grid on any axis are skipped.
 
 | Constant | Value | Meaning |
 |---|---|---|
+| `W`, `Z_MAX` | `2^24 µm` each | horizontal half-extent; ceiling |
+| `STATIC_SLOTS` | `64` | slots `0..63`: the static region for trees and beacons |
+| `N_TREES` | `28` | trees the genesis plants |
+| `MAX_COMMANDS_PER_TICK` | `256` | input-log bucket capacity (§5) |
 | `CELL` | `2^20 µm` | grid cell and neighbour radius |
+| `K_NBR`, `K_PREY` | `24`, `64` | neighbours counted per boid, prey counted per predator (scan rule below) |
 | `R_SEP` | `2^18 µm` | separation radius |
 | `R_FLEE` | `3 × 2^20 µm` | predator avoidance radius |
 | `R_HUNT` | `6 × 2^20 µm` | predator perception radius |
 | `R_CATCH` | `2^17 µm` | catch radius |
 | `R_BEACON` | `8 × 2^20 µm` | beacon attraction radius |
 | `R_PULSE` | `4 × 2^20 µm` | `ABILITY` pulse radius |
-| `MARGIN` | `2^21 µm` | wall-avoidance margin |
+| `R_CANOPY`, `T_TRUNK` | `2^21 µm`, `2^21 µm` | a tree's canopy radius and trunk height (genesis placement and rendering only) |
+| `R_TREE` | `3 × 2^20 µm` | canopy avoidance radius (measured from the canopy centre) |
+| `R_TRUNK_AVOID` | `2^20 µm` | trunk avoidance radius (horizontal) |
+| `MARGIN` | `2^21 µm` | wall-avoidance margin (horizontal walls and the ceiling) |
+| `Z_MARGIN` | `2 × 2^20 µm` | clearance kept above the ground |
+| `Z_CRUISE` | `11 × 2^20 µm` | preferred cruising altitude |
+| `Z_AIR` | `8 × 2^20 µm` | altitude of the pointer's air plane (§8.3) |
+| `H_HILL`, `R_HILL` | `2^22 µm`, `2^23 µm` | hill height and radius |
 | `V_MIN`, `V_MAX` | `800`, `3,000 mm/s` | boid speed clamps |
 | `VP_MIN`, `VP_MAX` | `1,200`, `3,600 mm/s` | predator speed clamps |
 | `VEL_LIMIT` | `7,200 mm/s` | bound on every stored velocity component |
 | `DV_MAX` | `600 mm/s` | per-component steering clamp per tick |
-| `K_COH`, `K_SEP`, `K_FLEE`, `K_HUNT`, `K_BEACON`, `K_WALL`, `K_PULSE` | `6`, `256`, `64`, `24`, `2`, `32`, `96` | gains, applied as `× K / 65536` |
-| `K_ALI` | `128` | alignment gain, applied as `× K_ALI / 1024` |
-| `WANDER` | `150 mm/s` | wander amplitude |
+| `K_COH` | `3 … 12` (mood) | cohesion gain over `65536` |
+| `K_SEP` | `160 … 512` (mood) | separation gain over `65536` |
+| `K_ALI` | `64 … 256` (mood) | alignment gain over `1024` |
+| `K_FLEE`, `K_HUNT`, `K_BEACON`, `K_WALL`, `K_PULSE` | `64`, `24`, `2`, `32`, `96` | gains over `65536` |
+| `K_TREE`, `K_GROUND`, `K_CRUISE`, `K_ATTRACT` | `320`, `96`, `2`, `3` | gains over `65536` |
+| `WANDER` | `150 mm/s` | wander amplitude per component |
 | `ABILITY_COOLDOWN` | `20` ticks | between `ABILITY` commands on one entity |
+| `P_COH`, `P_SEP`, `P_ALI` | `1,499`, `2,099`, `2,699` ticks | mood periods (primes) |
+| `P_AX`, `P_AY`, `P_AZ` | `2,399`, `3,359`, `1,699` ticks | attractor periods (primes) |
+| `A_X`, `A_Y`, `A_Z` | `9 × 2^20`, `9 × 2^20`, `3 × 2^20 µm` | attractor amplitudes |
 
-**Boid** `i` at `p` with velocity `v`. Its neighbours are the alive boids `j ≠ i` in the 3 × 3 cells around `i`'s cell with `d² = |p_j − p|² ≤ CELL²`, visited cell by cell in cell-index order and in ascending slot order within a cell; `n` counts them, `Σp` and `Σv` sum their positions and velocities.
+**Boid** `i` at `p` with velocity `v`, at tick `t`. Its neighbours are the first `K_NBR` alive boids `j ≠ i` with `d² = |p_j − p|² ≤ CELL²` met by the **rotating scan**: the 27 cells of the 3 × 3 × 3 block around `i`'s cell (cells outside the grid skipped) are visited in ascending cell index starting from the `(i + t) mod 27`-th of them and wrapping, and within a cell the candidates are visited in ascending slot order starting from the `(i + t) mod count`-th and wrapping; the scan stops at the `K_NBR`-th hit. `n` counts the hits, `Σp` and `Σv` sum their positions and velocities, and the separation sum below runs over the hits only. The rotation keeps a dense clump from always seeing its lowest-indexed members.
 
-- `dv_coh = (Σp / n − p) × K_COH / 65536` when `n > 0`, else `0`.
-- `dv_ali = (Σv / n − v) × K_ALI / 1024` when `n > 0`, else `0`.
-- `dv_sep = sep × K_SEP / 65536`, where `sep = Σ_{j: d² < R_SEP²} ((p − p_j) × (R_SEP − d)) / d` with `d = isqrt(d²)`, and a coincident neighbour (`d = 0`) contributes `(R_SEP, 0)`.
+- `dv_coh = (Σp / n − p) × K_COH(t) / 65536` when `n > 0`, else `0`.
+- `dv_ali = (Σv / n − v) × K_ALI(t) / 1024` when `n > 0`, else `0`.
+- `dv_sep = sep × K_SEP(t) / 65536`, where `sep = Σ_{j: d² < R_SEP²} ((p − p_j) × (R_SEP − d)) / d` with `d = isqrt(d²)`, and a coincident neighbour (`d = 0`) contributes `(R_SEP, 0, 0)`.
 - `dv_flee = flee × K_FLEE / 65536`, where `flee = Σ_{predators q: d² < R_FLEE²} ((p − q) × (R_FLEE − d)) / R_FLEE` over the predator list, `d = isqrt(d²)`.
 - `dv_beacon = Σ_{beacons b: d² < R_BEACON²} (b − p) × K_BEACON / 65536` over the beacon list.
-- `dv_wall`, per axis `a`: `+(E − p_a) × K_WALL / 65536` if `p_a > E`, `+(−E − p_a) × K_WALL / 65536` if `p_a < −E`, with `E = W − MARGIN`; else `0`.
+- `dv_tree = avoid × K_TREE / 65536`, where, over the alive trees `τ` in the 7 × 7 horizontal cells around `i`'s horizontal cell (cell-index then slot order), with `d_h² = (p_x − τ_x)² + (p_y − τ_y)²` and `d² = d_h² + (p_z − τ_z)²`: a canopy within reach (`d² < R_TREE²`) adds `((p − τ) × (R_TREE − d)) / d` with `d = isqrt(d²)` (coincident: `(R_TREE, 0, 0)`), and a trunk within reach (`d_h² < R_TRUNK_AVOID²` and `p_z < τ_z`) adds, to the horizontal components only, `((p_xy − τ_xy) × (R_TRUNK_AVOID − d_h)) / d_h` with `d_h = isqrt(d_h²)` (coincident: `(R_TRUNK_AVOID, 0)`).
+- `dv_ground`, vertical only: with `g = ground(p_x, p_y)`, `+((g + Z_MARGIN) − p_z) × K_GROUND / 65536` if `p_z < g + Z_MARGIN`, else `0`.
+- `dv_cruise`, vertical only: `(Z_CRUISE − p_z) × K_CRUISE / 65536`.
+- `dv_attract = (attractor(t) − p) × K_ATTRACT / 65536`.
+- `dv_wall` (the only wall term; the vertical clause below is the ceiling): per horizontal axis `a`, `+(E − p_a) × K_WALL / 65536` if `p_a > E`, `+(−E − p_a) × K_WALL / 65536` if `p_a < −E`, with `E = W − MARGIN`; vertically `+((Z_MAX − MARGIN) − p_z) × K_WALL / 65536` if `p_z > Z_MAX − MARGIN`; else `0`.
 - `dv_wander = wander(t, i)`.
-- `dv = clamp(dv_coh + dv_ali + dv_sep + dv_flee + dv_beacon + dv_wall + dv_wander, −DV_MAX, DV_MAX)` per component, then `v' = v + dv`, then the speed clamp: with `s² = v'_x² + v'_y²`, if `s² > V_MAX²` then `v' = v' × V_MAX / isqrt(s²)` per component; else if `s² = 0` then `v' = (V_MIN, 0)`; else if `s² < V_MIN²` then `v' = v' × V_MIN / isqrt(s²)`. The result has `|v'_a| ≤ V_MAX + 1`. Predators use `VP_MIN` in place of `V_MIN` throughout, including the zero-speed fallback `(VP_MIN, 0)`.
-- Integrate per axis: `p' = p + v' × TICK_MS`; if `p' > W` then `p' = W, v'_a = −|v'_a|`; if `p' < −W` then `p' = −W, v'_a = |v'_a|`.
-- `rotation_mrad = iatan2(v'_y, v'_x)`.
+- `dv = clamp(Σ of the terms above, −DV_MAX, DV_MAX)` per component, then `v' = v + dv`, then the speed clamp: with `s² = v'_x² + v'_y² + v'_z²`, if `s² > V_MAX²` then `v' = v' × V_MAX / isqrt(s²)` per component; else if `s² = 0` then `v' = (V_MIN, 0, 0)`; else if `s² < V_MIN²` then `v' = v' × V_MIN / isqrt(s²)`. The result has `|v'_a| ≤ V_MAX` per component (the vector norm can exceed `V_MAX` by less than 1 mm/s through truncation). Predators use `VP_MIN` in place of `V_MIN` throughout, including the zero-speed fallback `(VP_MIN, 0, 0)`, and `VP_MAX` in place of `V_MAX`.
+- Integrate per axis: `p' = p + v' × TICK_MS`; horizontally, if `p'_a > W` then `p'_a = W, v'_a = −|v'_a|`, if `p'_a < −W` then `p'_a = −W, v'_a = |v'_a|`; vertically, if `p'_z > Z_MAX` then `p'_z = Z_MAX, v'_z = −|v'_z|`, and if `p'_z < ground(p'_x, p'_y)` (which covers `p'_z < 0`) then `p'_z = ground(p'_x, p'_y), v'_z = |v'_z|`: the hill is a hard floor.
+- `rotation_mrad = iatan2(v'_y, v'_x)` (purely vertical flight reads as heading `0`).
 
-**Predator** `q`: its prey are the alive boids within `R_HUNT` (`d² < R_HUNT²`, in the 13 × 13 cells around its cell, same visiting order), `n` and `Σp` as above; `dv_hunt = (Σp / n − q) × K_HUNT / 65536` when `n > 0`; `dv = clamp(dv_hunt + dv_wall + dv_wander, −DV_MAX, DV_MAX)` per component; the speed clamp uses `VP_MIN`, `VP_MAX`; integration, walls and rotation as for boids.
+**Predator** `q` at slot `i`: its prey are the first `K_PREY` alive boids with `d² < R_HUNT²` met by the rotating scan of the 13 × 13 × 13 cells around its cell (start `(i + t) mod 2197`, wrapping, same within-cell rule, stop at the `K_PREY`-th hit), `n` and `Σp` as above; `dv_hunt = (Σp / n − q) × K_HUNT / 65536` when `n > 0`; `dv = clamp(dv_hunt + dv_tree + dv_ground + dv_cruise + dv_wall + dv_wander, −DV_MAX, DV_MAX)` per component; the speed clamp uses `VP_MIN`, `VP_MAX`; integration, walls and heading as for boids.
 
-**Beacon**: velocity is forced to `(0, 0)`; position and rotation do not change.
+**Beacon** and **tree**: velocity is forced to `(0, 0, 0)`; position and heading do not change.
+
+**Mood.** Three gains breathe slowly and independently so the flock alternately tightens, spreads and aligns: `K_COH(t) = 3 + (9 × tri(t, P_COH)) / 1024`, `K_SEP(t) = 160 + (352 × tri(t, P_SEP)) / 1024`, `K_ALI(t) = 64 + (192 × tri(t, P_ALI)) / 1024`, with `tri` the integer triangle wave of §3.5. The three mood periods and the three attractor periods are primes, so the six-fold pattern repeats only after their product, about `1.2 × 10^20` ticks.
+
+**Attractor.** A point `attractor(t)` wanders through the park's airspace on a Lissajous path (§3.5) and pulls every boid gently; it is what keeps the flock crossing the sky above the picnic instead of settling in a corner. The path is a staircase (its table index advances every `P / 256` ticks, a step of a few decimetres); the gain of `3 / 65536` turns a step into a change of about 10 mm/s, invisible in the flock.
 
 ### 3.5 Integer helpers
 
 - `isqrt(n)` for `n ≥ 0` is `floor(√n)`: `isqrt(0) = 0`; otherwise integer Newton iteration from `1 << ((bit_length(n) + 1) / 2)` until the iterate stops decreasing.
 - `iatan2(y, x)` in milliradians, range `[−3142, 3142]`: if `x = y = 0` return `0`; `ax = |x|`, `ay = |y|`; `t = (min(ax, ay) × 1024) / max(ax, ay)`; `a = (t × 785) / 1024 + (273 × t × (1024 − t)) / 1,048,576`; if `ay > ax` then `a = 1571 − a`; if `x < 0` then `a = 3142 − a`; if `y < 0` then `a = −a`.
-- `wander(t, i)`: `h = splitmix64_once((t << 32) ^ i)` (`nc_datagen::splitmix64_once`: one SplitMix64 step from state `(t << 32) ^ i`); `w_x = (h & 0xFFFF) mod (2 × WANDER + 1) − WANDER`, `w_y = ((h >> 16) & 0xFFFF) mod (2 × WANDER + 1) − WANDER`, both as `i64`.
+- `wander(t, i)`: `h = splitmix64_once((t << 32) ^ i)` (`nc_datagen::splitmix64_once`: one SplitMix64 step from state `(t << 32) ^ i`); `w_x = (h & 0xFFFF) mod (2 × WANDER + 1) − WANDER`, `w_y = ((h >> 16) & 0xFFFF) mod (2 × WANDER + 1) − WANDER`, `w_z = ((h >> 32) & 0xFFFF) mod (2 × WANDER + 1) − WANDER`, all as `i64`.
+- `ground(x, y)`: with `q = (x² + y²) >> 16` (`i64`): `0` if `q ≥ R_HILL² >> 16` (`2^30`), else `H_HILL − (H_HILL × q) / 2^30`. The hill is a paraboloid dome; the formula's intermediates stay below `2^53`.
+- `SIN[k]` for `k = 0..255` is the table `round(1024 × sin(2πk / 256))` of integer constants (`SIN[0] = 0`, `SIN[64] = 1024`, `SIN[128] = 0`, `SIN[192] = −1024`), committed as literals in `zoo/sim/src/rules.rs`; `sin1024(u) = SIN[u mod 256]` for any `u ≥ 0`.
+- `tri(t, P)` for a period `P > 0`: `u = (t × 1024 / P) mod 1024`; result `2u` if `u < 512`, else `2048 − 2u` (range `0..1024`).
+- `attractor(t) = (A_X × sin1024(t × 256 / P_AX) / 1024, A_Y × sin1024(t × 256 / P_AY + 64) / 1024, Z_CRUISE + A_Z × sin1024(t × 256 / P_AZ) / 1024)`, where `t × 256 / P` is the truncating integer quotient taken before the table lookup.
 
 ### 3.6 Determinism rules
 
-- No floating-point value is read or written by `nc-zoo`.
-- Iteration over entities is always in ascending slot order; grid cells are visited in ascending cell index; no hash map or other order-unstable container is used.
+- No floating-point value is read or written by `nc-zoo`; the sine table is integer constants.
+- Iteration over entities is always in ascending slot order; grid cells are visited in ascending cell index; neighbour caps count the first entries in that order; no hash map or other order-unstable container is used.
 - `tick(t)` reads positions and velocities from a copy of the table taken after step 1, so the result does not depend on the update order within step 3.
 - Arithmetic is `i64` with wrapping semantics and truncating division; results are stored to `i32` fields after the clamps above, which keep them in range. Tick arithmetic is `u64` with saturating subtraction wherever a lower bound is formed (`current_tick − 63` is `0` for ticks below 63).
 - The same source compiles for `x86_64` and `wasm32-unknown-unknown` without `cfg`-dependent simulation code; §9 verifies the two builds by digest.
@@ -151,7 +186,7 @@ The simulation consumes a stream of 128-byte `WireRecord`s in ingress order, exa
 
 | Record | `status_flag` | Fields |
 |---|---|---|
-| Command | `0x01 NORMAL` | `layout_id = 3`; `domain_id` = subject entity; `category_code` = command kind (`1..6`, `NCWIRE.cpy` `WRE-CMD-*`); `primary_value` = `(pos_x_um, pos_y_um)` pair; `secondary_value` = `(vel_x_mm_s, vel_y_mm_s)` pair; payload `EcsCommandPayload { target_tick, player_id, target_entity, amount, entity_type, anim_state }` with reserved payload bytes `24..63` zero |
+| Command | `0x01 NORMAL` | `layout_id = 3`; `domain_id` = subject entity; `category_code` = command kind (`1..6`, `NCWIRE.cpy` `WRE-CMD-*`); `primary_value` = `(pos_x_um, pos_y_um)` pair; `secondary_value` = `(vel_x_mm_s, vel_y_mm_s)` pair; payload `EcsCommandPayload { target_tick, player_id, target_entity, amount, entity_type, anim_state, pos_z_um, vel_z_mm_s }` with reserved payload bytes `32..63` zero |
 | `TICK` | `0xFC` | `sequence_id` = the tick it ends; zero-list fields zero |
 | `CHECKPOINT` | `0xFF` | `sequence_id` = epoch; zero-list fields zero |
 | `END_OF_STREAM` | `0xFE` | stops a native run; the browser never sends it; `sequence_id` and `timestamp_ns` are unconstrained (the generator writes `0`) |
@@ -169,8 +204,8 @@ Every record first passes `nc-core` host validation (`validate::validate` with `
 **Command gate (data records).** The zoo's equivalent of the first operator of a chain: a failure is dead-lettered with reason `11 OPERATOR_REJECT` and `dlq_op_index = 0` (`NC-LIB-ABI` §5 step 6 names this use). The gate checks:
 
 - **Window.** `max(current_tick − 63, last_barrier_tick) ≤ target_tick ≤ current_tick` (saturating) and `timestamp_ns = target_tick × TICK_NS`. `last_barrier_tick` is the tick during which the last `CHECKPOINT` committed (`0` after a fresh start). With a barrier every 40 ticks the window therefore spans between 0 and 39 ticks into the past.
-- **Shape.** `category_code ∈ 1..6`; `target_entity < slot_count`; payload bytes `24..63` zero; the pairs, `amount`, `entity_type` and `anim_state` zero where the command does not use them (table in §4.4); for `SPAWN`: `entity_type ∈ {0, 1, 2}`, `amount > 0`, position within `[−W, W]²`; for `SPAWN` and `SET_VELOCITY`: both velocity components within `[−VEL_LIMIT, VEL_LIMIT]`; for `DAMAGE`: `amount > 0`; for `SET_ROTATION`: `−3142 ≤ amount ≤ 3142`.
-- **Subject and target.** `SPAWN` requires slot `domain_id` not `ALIVE` and `target_entity = domain_id`. Every other command requires `domain_id` `ALIVE` with `owner_player_id = player_id`; `SET_VELOCITY`, `DESPAWN` and `SET_ROTATION` require `target_entity = domain_id`; `DAMAGE` and `ABILITY` require `target_entity` `ALIVE`; `ABILITY` requires `last_ability_tick(domain_id) = 0` or `target_tick ≥ last_ability_tick(domain_id) + ABILITY_COOLDOWN`.
+- **Shape.** `category_code ∈ 1..6`; `target_entity < slot_count`; payload bytes `32..63` zero; the pairs, `pos_z_um`, `vel_z_mm_s`, `amount`, `entity_type` and `anim_state` zero where the command does not use them (table in §4.4); for `SPAWN`: `entity_type ∈ {0, 1, 2, 3}`, `amount > 0`, horizontal position within `[−W, W]²` and `0 ≤ pos_z_um ≤ Z_MAX`, `domain_id < STATIC_SLOTS` for a `TREE` or `BEACON` and `domain_id ≥ STATIC_SLOTS` for a `BOID` or `PREDATOR`, zero velocity and (for a tree) `anim_state ≤ 3` for a `TREE` or `BEACON`; for `SPAWN` and `SET_VELOCITY`: all three velocity components within `[−VEL_LIMIT, VEL_LIMIT]`; for `DAMAGE`: `amount > 0`; for `SET_ROTATION`: `−3142 ≤ amount ≤ 3142`.
+- **Subject and target.** `SPAWN` requires slot `domain_id` not `ALIVE` and `target_entity = domain_id`. Every other command requires `domain_id` `ALIVE` with `owner_player_id = player_id`; `SET_VELOCITY`, `DESPAWN` and `SET_ROTATION` require `target_entity = domain_id`; `SET_VELOCITY` and `SET_ROTATION` require the subject to be a `BOID` or `PREDATOR` (`DAMAGE`, `DESPAWN` and `ABILITY` may name static entities); `DAMAGE` and `ABILITY` require `target_entity` `ALIVE`; `ABILITY` requires `last_ability_tick(domain_id) = 0` or `target_tick ≥ last_ability_tick(domain_id) + ABILITY_COOLDOWN` (an `ABILITY` at tick `0` leaves the sentinel `0`, so one extra pulse is possible in the first `ABILITY_COOLDOWN` ticks of a run; accepted).
 - **Bucket capacity.** The input-log bucket of `target_tick` holds fewer than `MAX_COMMANDS_PER_TICK` records (§5).
 
 Gate conditions that read the table are evaluated against the live table at ingest, so a gate decision is a deterministic function of the ingress prefix.
@@ -181,12 +216,12 @@ A command that passes the gate is **logged** in the input-log bucket of its `tar
 
 | Kind | Fields that must be zero | Application | Audio |
 |---|---|---|---|
-| `1 SPAWN` | — | `pos ← primary pair`, `vel ← secondary pair`, `rotation ← iatan2(vel)`, `health ← amount`, `entity_type`, `anim_state` from the payload, `state_flags ← ALIVE`, `owner_player_id ← player_id`, `last_ability_tick ← 0`, reserved bytes zero | `4 ROAR` for a predator, `5 CHIME` for a beacon, none for a boid |
-| `2 SET_VELOCITY` | primary pair, `amount`, `entity_type`, `anim_state` | `vel ← secondary pair` | — |
-| `3 DAMAGE` | both pairs, `entity_type`, `anim_state` | `health(target) −= amount` (wrapping); set `HIT_FLASH(target)`; if `health ≤ 0` clear `ALIVE(target)` | `1 POP` at the target when it dies |
-| `4 DESPAWN` | both pairs, `amount`, `entity_type`, `anim_state` | clear `ALIVE` | `3 BLIP` |
-| `5 ABILITY` | both pairs, `amount`, `entity_type`, `anim_state` | for every alive boid `b` with `|p_b − p_target|² < R_PULSE²`, scanning the whole live table in ascending slot order: `vel_b += (p_b − p_target) × K_PULSE / 65536`, each component then clamped to `[−VEL_LIMIT, VEL_LIMIT]`; `last_ability_tick(domain_id) ← target_tick` | `2 WHOOSH` at the target |
-| `6 SET_ROTATION` | both pairs, `entity_type`, `anim_state` | `rotation_mrad ← amount` | — |
+| `1 SPAWN` | — | `pos ← (primary pair, pos_z_um)`, `vel ← (secondary pair, vel_z_mm_s)`, `rotation ← iatan2(vel_y, vel_x)`, `health ← amount`, `entity_type`, `anim_state` from the payload, `state_flags ← ALIVE`, `owner_player_id ← player_id`, `last_ability_tick ← 0`, reserved bytes zero | `4 ROAR` for a predator, `5 CHIME` for a beacon, none for a boid or a tree |
+| `2 SET_VELOCITY` | primary pair, `pos_z_um`, `amount`, `entity_type`, `anim_state` | `vel ← (secondary pair, vel_z_mm_s)` | — |
+| `3 DAMAGE` | both pairs, `pos_z_um`, `vel_z_mm_s`, `entity_type`, `anim_state` | `health(target) −= amount` (wrapping); set `HIT_FLASH(target)`; if `health ≤ 0` clear `ALIVE(target)` | `1 POP` at the target when it dies |
+| `4 DESPAWN` | both pairs, `pos_z_um`, `vel_z_mm_s`, `amount`, `entity_type`, `anim_state` | clear `ALIVE` | `3 BLIP` |
+| `5 ABILITY` | both pairs, `pos_z_um`, `vel_z_mm_s`, `amount`, `entity_type`, `anim_state` | for every alive boid `b` with `|p_b − p_target|² < R_PULSE²` (three-dimensional), scanning the whole live table in ascending slot order: `vel_b += (p_b − p_target) × K_PULSE / 65536`, each component then clamped to `[−VEL_LIMIT, VEL_LIMIT]`; `last_ability_tick(domain_id) ← target_tick` | `2 WHOOSH` at the target |
+| `6 SET_ROTATION` | both pairs, `pos_z_um`, `vel_z_mm_s`, `entity_type`, `anim_state` | `rotation_mrad ← amount` | — |
 
 A `HIT_FLASH` set by `DAMAGE` is cleared by step 1 of the next `tick`, before the next upload, so the renderer shows flashes from catches (set in step 4) and not from commands.
 
@@ -207,13 +242,13 @@ A command for `t_late < current_tick` within the window of §4.3:
 3. a replay cursor `u` runs from `t_late` to `current_tick − 1`: for each `u`, apply bucket `u` in order, then run `tick(u)` (which rewrites ring slot `(u + 1) mod 64` and leaves `current_tick` unchanged);
 4. bucket `current_tick` is re-applied to the live table.
 
-No audio is emitted in steps 3 and 4. A barrier modifies neither the ring nor the log. Because every step is an integer function of the snapshot and the logged commands, a late command yields the same table as if it had arrived in time (for commands of one tick, in their relative arrival order), and the window's lower bound at `last_barrier_tick` means a restored run (whose ring starts at the barrier) accepts and rejects exactly the same commands as an uninterrupted one. A 63-tick replay of 8,192 boids is the worst-case stall and is accepted for the exhibit.
+No audio is emitted in steps 3 and 4. A barrier modifies neither the ring nor the log. Because every step is an integer function of the snapshot and the logged commands, a late command yields the same table as if it had arrived in time (for commands of one tick, in their relative arrival order), and the window's lower bound at `last_barrier_tick` means a restored run (whose ring starts at the barrier) accepts and rejects exactly the same commands as an uninterrupted one. A 63-tick replay of the default flock is the worst-case stall and is accepted for the exhibit.
 
 ## 6. Audio Events
 
-Audio-worthy events produce one 32-byte `NC-AUDIO-EVENT` (`NCAUDIO.cpy`, `nc_abi::AudioEvent`): `tick_id` = the tick producing it (`t` for `tick(t)`, `current_tick` for a command applied at ingest), `pos_x_mm`, `pos_y_mm` = the source position in millimeters (`pos_um / 1000`), `sound_patch_id` and source entity: `1 POP` for every entity whose `ALIVE` bit is cleared by a catch or by `DAMAGE` (source: that entity), `2 WHOOSH` for `ABILITY` (source: `target_entity`), `3 BLIP` for `DESPAWN` (source: the despawned entity), `4 ROAR` for a predator `SPAWN` and `5 CHIME` for a beacon `SPAWN` (source: the spawned entity); `pitch_offset_cents = (source_entity_id × 37) mod 401 − 200`, `gain_milli_db = 0`, `flags = SPATIAL (bit 1)`, `source_entity_id`, `_reserved = 0`.
+Audio-worthy events produce one 32-byte `NC-AUDIO-EVENT` (`NCAUDIO.cpy`, `nc_abi::AudioEvent`): `tick_id` = the tick producing it (`t` for `tick(t)`, `current_tick` for a command applied at ingest), `pos_x_mm`, `pos_y_mm`, `pos_z_mm` = the source position in millimeters (`pos_um / 1000`, truncating), `sound_patch_id` and source entity: `1 POP` for every entity whose `ALIVE` bit is cleared by a catch or by `DAMAGE` (source: that entity), `2 WHOOSH` for `ABILITY` (source: `target_entity`), `3 BLIP` for `DESPAWN` (source: the despawned entity), `4 ROAR` for a predator `SPAWN` and `5 CHIME` for a beacon `SPAWN` (source: the spawned entity); `pitch_offset_cents = (source_entity_id × 37) mod 401 − 200`, `gain_milli_db = 0`, `flags = SPATIAL (bit 1)`, `source_entity_id`.
 
-The audio ring is single-producer single-consumer with power-of-two capacity `1,024`; the simulation writes, the presentation drains through `nz_audio_drain`. On a full ring the producer drops the new event and increments `audio_dropped`. Only live work emits: a live `tick(current_tick)` and the immediate application of a command at ingest. Rollback replay (§5 steps 3–4) emits nothing, so no event is ever heard twice.
+The audio ring is single-producer single-consumer with power-of-two capacity `1,024`; the simulation writes, the presentation drains through `nz_audio_drain`. On a full ring the producer drops the new event and increments `audio_dropped`; the native CLI has no consumer, so its events are dropped and counted the same way. Only live work emits: a live `tick(current_tick)` and the immediate application of a command at ingest. Rollback replay (§5 steps 3–4) emits nothing, so no event is ever heard twice.
 
 ## 7. Persistence
 
@@ -226,7 +261,7 @@ A `CHECKPOINT` that passes validation and the clock gate commits epoch `sequence
 
 ### 7.2 Restore
 
-Restore (native startup from `B.a`/`B.b`; browser `nz_restore(image)`) runs the full `NC-LIB-STATE` §6 step 3 validation (`validate_bytes`), then the zoo checks, in this order with the first failure deciding: `slot_count` and `profile_id = 2` must match the configuration (`NC-E-SAVEPOINT-CONFIG`, exit 78 natively); `barrier_timestamp_ns` must be a multiple of `TICK_NS`, then every slot must satisfy the profile 2 field bounds of §3.2 (position within `[−W, W]`, velocity within `VEL_LIMIT`, `health > 0` when `ALIVE`, `entity_type ∈ {0, 1, 2}`, `state_flags` bits other than 0 and 2 clear, bytes `40..63` zero), otherwise `NC-E-SAVEPOINT-INVALID` (exit 65). It then loads the slot region into the live table and sets `current_tick = barrier_timestamp_ns / TICK_NS`, `last_barrier_tick = current_tick`, `ingress_index = ingress_record_offset` (the next record consumed has that index), the last committed epoch to `epoch_id`, `dlq_count = dlq_record_offset`, an empty DLQ ring and a fresh `dlq_digest`, an empty input log, an empty audio ring with `audio_dropped = 0`, ring slot `current_tick mod 64 ← table`, the loaded image as the committed image, and the stopped state (after an `END_OF_STREAM`) cleared. The native CLI then applies `nc-core`'s ingress and sink checks (`restore::check_ingress`, `restore::prepare_sinks`): the ingress file must hold the matching `CHECKPOINT` at `ingress_record_offset − 1`, reading resumes after it, and `out.bin` and `dlq.bin` are truncated to their recorded offsets. The rollback ring and input log are not persisted; the window's lower bound (§4.3) makes that invisible to the replayed stream.
+Restore (native startup from `B.a`/`B.b`; browser `nz_restore(image)`) runs the full `NC-LIB-STATE` §6 step 3 validation (`validate_bytes`), then the zoo checks, in this order with the first failure deciding: `slot_count` and `profile_id = 2` must match the configuration (`NC-E-SAVEPOINT-CONFIG`, exit 78 natively); `barrier_timestamp_ns` must be a multiple of `TICK_NS`, then every slot must satisfy the profile 2 field bounds of §3.2 (horizontal position within `[−W, W]`, altitude within `[0, Z_MAX]`, every velocity component within `VEL_LIMIT`, `health > 0` when `ALIVE`, `entity_type ∈ {0, 1, 2, 3}`, `state_flags` bits other than 0 and 2 clear, bytes `48..63` zero; `rotation_mrad` is not bounded because the rules never read it), otherwise `NC-E-SAVEPOINT-INVALID` (exit 65). It then loads the slot region into the live table and sets `current_tick = barrier_timestamp_ns / TICK_NS`, `last_barrier_tick = current_tick`, `ingress_index = ingress_record_offset` (the next record consumed has that index), the last committed epoch to `epoch_id`, `dlq_count = dlq_record_offset`, an empty DLQ ring and a fresh `dlq_digest`, an empty input log, an empty audio ring with `audio_dropped = 0`, ring slot `current_tick mod 64 ← table`, the loaded image as the committed image, and the stopped state (after an `END_OF_STREAM`) cleared. The native CLI then applies `nc-core`'s ingress and sink checks (`restore::check_ingress`, `restore::prepare_sinks`): the ingress file must hold the matching `CHECKPOINT` at `ingress_record_offset − 1`, reading resumes after it, and `out.bin` and `dlq.bin` are truncated to their recorded offsets. The rollback ring and input log are not persisted; the window's lower bound (§4.3) makes that invisible to the replayed stream.
 
 ### 7.3 Export and import
 
@@ -240,76 +275,98 @@ The committed image at epoch `E` is byte-identical to the `savepoint export` of 
 
 ### 8.1 Plugin and schedule
 
-Shallot vocabulary used below: a *plugin* registers components and *systems*; systems run in the groups `setup` (once per frame, first), `fixed` (zero to four exact 60 Hz ticks per frame; `fixedTick` counts them, `fixedAlpha ∈ [0, 1)` is the leftover fraction), `simulation` (once per frame, after the fixed ticks, where `fixedTick` is the last completed tick) and `draw`; `Devices` is the input resource; `viewportToWorld` turns a pointer position into a camera ray; `cullBounds` is the per-instance culling sphere; `recovery: "stateless"` tells shallot's own snapshot facility that the plugin keeps no hidden state (the exhibit does not use that facility: the simulation's ring and images are its rollback and persistence).
+Shallot vocabulary used below: a *plugin* registers components and *systems*; systems run in the groups `setup` (once per frame, first), `fixed` (zero to four exact 60 Hz ticks per frame; `fixedTick` counts them from 1, `fixedAlpha ∈ [0, 1)` is the leftover fraction), `simulation` (once per frame, after the fixed ticks, where `fixedTick` is the last completed tick) and `draw`; `Devices` is the input resource; `viewportToWorld` turns a pointer position into a camera ray; `cullBounds` is the per-instance culling sphere; `recovery: "stateless"` tells shallot's own snapshot facility that the plugin keeps no hidden state (the exhibit does not use that facility: the simulation's ring and images are its rollback and persistence).
 
-`zoo/murmuration/` is a shallot project (`index.html`, `vite.config.ts` with `shallot()`, `tsconfig.json` extending the engine's, `bunfig.toml` with the test preload, `package.json` scripts `dev`, `build`, `preview`, `build:sim`) whose `MurmurationPlugin` depends on the engine's default plugins plus `StandardAudioPlugin`, `OrbitPlugin`, `BloomPlugin` and the plugin of its own material type. Its systems:
+Render coordinates are metres with `y` up: a simulation position `(x, y, z)` in micrometres is drawn at `(x × 1e-6, z × 1e-6, −y × 1e-6)`.
+
+`zoo/murmuration/` is a shallot project (`index.html`, `vite.config.ts` with `shallot()`, `tsconfig.json` extending the engine's, `bunfig.toml` with the test preload, `package.json` scripts `dev`, `build`, `preview`, `build:sim`) whose `MurmurationPlugin` depends on the engine's default plugins plus `StandardAudioPlugin`, `SkyPlugin`, `BloomPlugin` and the plugins of its own material types. Its systems:
 
 | System | Group | Does |
 |---|---|---|
-| `Murmuration/Commands` | `setup` | samples `Devices` (key presses, pointer button events), converts the pointer to the ground plane `y = 0` through `viewportToWorld`, calls `nz_encode_command` for each action, appends the 128 bytes to the ingress log, calls `nz_ingest` |
+| `Murmuration/Commands` | `setup` | samples `Devices` (key presses, pointer button events, drag and wheel for the look camera), converts the pointer to its **air point** (§8.3), calls `nz_encode_command` for each action, appends the 128 bytes to the ingress log, calls `nz_ingest` |
 | `Murmuration/Clock` | `fixed` | on every fixed tick with `fixedTick mod 3 = 0` (shallot numbers fixed ticks from 1, so the first sim tick runs on fixed tick 3): encodes and ingests `TICK current_tick` (preceded, when `current_tick` is a positive multiple of 40, by a `CHECKPOINT` for the next epoch); records that a new table is available; copies the committed image out when an epoch committed |
-| `Murmuration/Upload` | `simulation` | when one or more sim ticks completed this frame: `queue.writeBuffer` of the table bytes into the half of the slot buffer that becomes `curr` (the former `curr` becomes `prev`; intermediate tables of a multi-tick frame are not uploaded); sets the material parameter `curr_half`; on every frame sets `alpha = ((fixedTick mod 3) + fixedAlpha) / 3` with `fixedTick` the last completed fixed tick; in scrub mode uploads a ring slot into both halves (§8.6) |
+| `Murmuration/Upload` | `simulation` | when one or more sim ticks completed this frame: `queue.writeBuffer` of the table bytes into the half of the slot buffer that becomes `curr` (the former `curr` becomes `prev`; intermediate tables of a multi-tick frame are not uploaded); sets the material parameter `curr_half`; on every frame sets `alpha = ((fixedTick mod 3) + fixedAlpha) / 3` with `fixedTick` the last completed fixed tick, and the presentation `time`; in scrub mode uploads a ring slot into both halves (§8.6) |
 | `Murmuration/Audio` | `simulation` | drains the audio ring and calls `play` with the matching clip at the event's position |
-| `Murmuration/Hud` | `draw` | writes tick, epoch, alive count, `state_root`, DLQ count and last reason, window bounds, frame time into the DOM overlay |
+| `Murmuration/Look` | `simulation` | applies the viewer's look camera (§8.8) from the drag and wheel state |
+| `Murmuration/Hud` | `draw` | writes tick, epoch, alive counts, `state_root`, DLQ count and last reason, window bounds, palette name, frame time into the DOM overlay |
 
-The module runs on the page's thread; a tick of 8,192 boids is budgeted well under one 60 Hz frame, so three fixed ticks per sim tick leave headroom. The page holds one module instance at a time (the restore drill destroys the old instance before creating a new one). A Web Worker host is a deferred alternative (§12).
+The module runs on the page's thread; a tick of the default flock is budgeted well under one 60 Hz frame, so three fixed ticks per sim tick leave headroom. The page holds one module instance at a time (the restore drill destroys the old instance before creating a new one). A Web Worker host is a deferred alternative (§12).
 
 ### 8.2 State upload and rendering
 
-One GPU storage buffer of `2 × slot_count × 64` bytes, the **slot buffer**, holds two verbatim copies of the table: the halves alternate roles as `prev` and `curr`, chosen by the material parameter `curr_half`, so that one `queue.writeBuffer` per sim tick is the only copy and the bound buffer's identity never changes (a shallot material may own exactly one storage buffer, and a changed buffer identity rebuilds its bind group). The exhibit creates `slot_count` contiguous entities at initialization (`first_eid` is the first one), each with `Transform` at the origin (never written again), `MeshInstance` with a small tetrahedral mesh and `cullBounds` of a radius covering the whole world (shallot culls against the authored transform, not the vertex override), and `MeshMaterial` of the exhibit's own `materialType`. The material's vertex function:
+One GPU storage buffer of `2 × slot_count × 64` bytes, the **slot buffer**, holds two verbatim copies of the table: the halves alternate roles as `prev` and `curr`, chosen by the material parameter `curr_half`, so that one `queue.writeBuffer` per sim tick is the only copy and the bound buffer's identity never changes (a shallot material may own exactly one storage buffer, and a changed buffer identity rebuilds its bind group). Three instance sets draw from it, each a set of contiguous shallot entities created at initialization with a `Transform` at the origin (never written again), a `MeshInstance` with `cullBounds` of a radius covering the whole world (shallot culls against the authored transform, not the vertex override), and a `MeshMaterial` of one of the exhibit's own material types, all sharing one material row per set whose parameters are `first_eid`, `curr_half`, `alpha`, `slot_count` and `time`:
 
-- reads slot `s = eid − first_eid` (a material parameter) from both halves as 16 `u32` words at the ABI word offsets (`pos` words 0–1, `vel` words 2–3, `rotation` word 4, `health` word 5, `entity_type | anim_state << 16` word 6, `state_flags` word 7, as `NC-LIB-ABI` §8 specifies for WGSL), converting the two's-complement words to signed values;
-- collapses an instance whose `ALIVE` bit is clear in `curr` to a degenerate position, and uses the `curr` position without interpolation when the `prev` slot is not `ALIVE` (a fresh spawn does not slide in from the slot's old position);
-- otherwise interpolates position as `mix(prev, curr, alpha)` in meters (`pos_um × 1e-6`), takes facing from the interpolated velocity, and adds a presentation-only height (`1.2 m + 0.4 m × |vel| / V_MAX + 0.3 m × hash01(s)` for boids, with `hash01` a float hash of the slot index into `[0, 1)`; `0.6 m` for predators; a 3 m pillar for beacons);
-- picks the look from `entity_type` (boids: cool emissive, hue shifting with speed; predators: red, larger; beacons: tall glowing pillars pulsing with time) and brightens an instance whose `HIT_FLASH` bit is set; `depthPass.shadows` stays on so shadows follow the overridden positions.
+| Instance set | Instances | Mesh | Draws slot `s = eid − first_eid` when |
+|---|---|---|---|
+| **birds** | `slot_count` | a paper bird: body dart with two wings whose tips flap in the vertex function | `entity_type ∈ {BOID, PREDATOR}` and `ALIVE` in `curr` (a predator is drawn `3×` larger) |
+| **trees** | `64` (slots `0..63`, the static region) | one composite low-poly tree: a tapered trunk reaching `T_TRUNK + R_CANOPY` below the canopy centre, topped by a canopy of radius `R_CANOPY`, both in the same mesh | `entity_type = TREE` and `ALIVE`; `anim_state mod 4` selects the species (canopy scale and colour) |
+| **markers** | `64` (slots `0..63`, the static region) | a slim pillar | `entity_type = BEACON` and `ALIVE` |
 
-The word offsets used by the shader come from `zoo/murmuration/src/sim/layout.ts` (`ENTITY_WORDS`: the ten profile 2 fields as word indices, `pos_x_um 0`, `pos_y_um 1`, `vel_x_mm_s 2`, `vel_y_mm_s 3`, `rotation_mrad 4`, `health 5`, `type_anim 6`, `state_flags 7`, `owner_player_id 8`, `last_ability_tick 9`), generated at build time from `nc_abi::layout_listing()` through the module (`nz_layout_json`), so the shader cannot drift from `NCSTATE.cpy`. Scene dressing (ground grid, sky, directional light, bloom, orbit camera) uses shallot's standard plugins and extras and carries no simulation meaning.
+Every instance set's vertex function reads slot `s` from both halves as 16 `u32` words at the ABI word offsets (`pos_x, pos_y` words 0–1, `vel_x, vel_y` words 2–3, `rotation` word 4, `health` word 5, `entity_type | anim_state << 16` word 6, `state_flags` word 7, `owner` word 8, `last_ability_tick` word 9, `pos_z` word 10, `vel_z` word 11; the two `u16` fields share word 6 because WGSL has no `u16`, as `NC-LIB-ABI` §8 notes), converting the two's-complement words to signed values, collapses an instance it does not draw to a degenerate position, uses the `curr` position without interpolation when the `prev` slot is not `ALIVE` (a fresh spawn does not slide in from the slot's old position), and otherwise interpolates the position as `mix(prev, curr, alpha)` in metres. Birds take their heading and pitch from the interpolated three-dimensional velocity and flap at a rate tied to speed; a predator is the bird mesh at a uniform scale of `3`. Trees and markers stand on the ground, unrotated. The materials are lit by the sun (shallot's extended standard material with the exhibit's vertex function and per-instance colour varyings), with a faint emissive term on birds so they glow against the sky; `depthPass.shadows` stays on so shadows follow the overridden positions.
+
+**Colour.** Bird colour comes from a **palette schedule**: eight curated four-colour palettes (sunset coral–gold–lavender, aurora teal–violet–mint, flamingo, ocean, citrus, candy, meadow, twilight; the exact RGB values live in `zoo/murmuration/src/plugin/palette.ts`). The schedule advances one palette every `45 s` of presentation time with a `12 s` crossfade, so the flock's colours drift continuously. Each bird samples the current blended palette as a cyclic gradient at a phase `hash01(s) + 0.6 × speed / V_MAX + time / 90 s` (`hash01(s) = fract(s × 0.618033988749895)`, `speed` the three-dimensional magnitude of the interpolated velocity), so neighbouring birds differ, fast birds shift along the gradient, and the whole flock slowly twists through the palette. A `HIT_FLASH` instance is drawn white. Predators are drawn in the palette's darkest colour, markers in its brightest. Tree canopies use a fixed set of greens by species; trunks are brown. Colour is presentation: nothing of it enters state.
+
+The word offsets used by the shaders come from `zoo/murmuration/src/sim/layout.ts` (`ENTITY_WORDS`: the twelve profile 2 fields as word indices, `pos_x_um 0`, `pos_y_um 1`, `vel_x_mm_s 2`, `vel_y_mm_s 3`, `rotation_mrad 4`, `health 5`, `type_anim 6`, `state_flags 7`, `owner_player_id 8`, `last_ability_tick 9`, `pos_z_um 10`, `vel_z_mm_s 11`), generated at build time from `nc_abi::layout_listing()` through the module (`nz_layout_json`), so the shaders cannot drift from `NCSTATE.cpy`.
 
 ### 8.3 Input to commands
 
-Player `1` is the viewer. Keys act at the pointer's ground position `g` (the ray from `viewportToWorld` intersected with `y = 0`, converted to micrometers and clamped to `[−W, W]`):
+Player `1` is the viewer. Keys act at the pointer's **air point** `g`: the point at distance `s` along the camera ray through the pointer, where `s` is the distance to the horizontal plane at altitude `Z_AIR` when the ray climbs and `30 m` otherwise (also the cap for a climbing ray), converted to micrometres, clamped horizontally to `[−W + 1 m, W − 1 m]²` and vertically to `[nz_ground_z(g_x, g_y) + 1 m, Z_MAX − 1 m]`. Every ground height the page needs comes from the module (`nz_ground_z`), and every constant it needs from `nz_consts_json`; the page copies no formula.
 
 | Input | Command(s) |
 |---|---|
-| `Space` | `SPAWN` 64 boids in a disc of radius `1 m` around `g` with velocities of `1,500 mm/s` in directions spread over the circle, `health = 3`, into the lowest dead slots |
-| `KeyP` | `SPAWN` a predator at `g`, `health = 1`, `anim_state = 0` |
-| `KeyB` | `SPAWN` a beacon at `g`, `health = 1` |
-| `KeyE` | `ABILITY` with the alive boid nearest to `g` as both subject and target (pulse) |
-| `KeyX` | `DESPAWN` every alive predator and beacon |
+| `Space` | `SPAWN` 64 boids in a disc of radius `1 m` around `g` with horizontal velocities of `1,500 mm/s` in directions spread over the circle and `vel_z = +1,000 mm/s` (they climb away from the spawn point), `health = 3`, into the lowest dead slots at or above `STATIC_SLOTS` |
+| `KeyP` | `SPAWN` a predator at `g`, velocity `(0, 0, 0)`, `health = 1`, `anim_state = 0`, into the lowest dead slot at or above `STATIC_SLOTS` |
+| `KeyB` | `SPAWN` a beacon at `(g_x, g_y, nz_ground_z(g_x, g_y))`, `health = 1`, into the lowest dead slot below `STATIC_SLOTS` (nothing when the static region is full) |
+| `KeyE` | `ABILITY` with the alive boid nearest to `g` (three-dimensional, `nz_entity_near`) as both subject and target (pulse) |
+| `KeyX` | `DESPAWN` every alive predator and beacon (`nz_slots_of_type`) |
 | `KeyV` | ingest a record with `status_flag = 0xEE` (poison) to show DLQ isolation; the HUD shows reason `1 POISON_MARKED` |
 | `KeyT` then `ArrowLeft`/`ArrowRight`, `Enter`, `Escape` | time scrub (§8.6) |
 | `KeyS`, `KeyL` | download the committed image; import an image file |
 | `KeyI` | download the ingress log |
 | `KeyK` | restore drill (§8.7) |
-| mouse drag, wheel | orbit camera (shallot `OrbitPlugin`) |
+| mouse drag, wheel | look around and zoom (§8.8) |
 
-Spawn slot selection reads `nz_lowest_dead_slot(from)` and pulse targeting reads `nz_entity_near(x, y)`, so the presentation never parses slot bytes. Every command targets `current_tick`.
+Spawn slot selection reads `nz_lowest_dead_slot(from)` with `from = STATIC_SLOTS` for birds and `from = 0` for beacons (a result `≥ STATIC_SLOTS` means the static region is full), so the presentation never parses slot bytes. Every command targets `current_tick`.
 
-The **ingress log** is the in-page array of every record the page has ingested, in ingress order: the genesis records, every command, poison record, `TICK` and `CHECKPOINT`. It is exactly the file the native CLI would read. Records re-ingested by the restore drill (§8.7) are already in the log and are not appended again. The genesis bytes reach the plugin as a resource the page fills (the page fetches `./genesis.bin`; a headless test passes the bytes directly); genesis entities belong to player `1`, and predators and beacons spawn with `health = 1`.
+The **ingress log** is the in-page array of every record the page has ingested, in ingress order: the genesis records, every command, poison record, `TICK` and `CHECKPOINT`. It is exactly the file the native CLI would read. Records re-ingested by the restore drill (§8.7) are already in the log and are not appended again. The genesis bytes reach the plugin as a resource the page fills (the page fetches `./genesis.bin`, which is `nc-zoo gen --seed 7 --slots 8192 --boids 4096 --genesis-only`; a headless test passes the bytes directly); genesis entities belong to player `1`, and predators and beacons spawn with `health = 1`.
 
 ### 8.4 HUD
 
-A DOM overlay (`runApp({ ui })`) shows: `current_tick`, the last committed epoch, alive counts by type, the live `state_root` (hex) recomputed after every sim tick through `nz_state_root`, `dlq_count` and the last DLQ reason name, the rollback window `[max(current_tick − 63, last_barrier_tick), current_tick]`, `audio_dropped`, the frame time, and the control legend. A verify line reports the result of the last import or restore drill (`restored epoch E, replayed N records, state_root matches`); the DLQ reason is shown as its number and name (`1 POISON_MARKED`).
+A DOM overlay (`runApp({ ui })`) shows: `current_tick`, the last committed epoch, alive counts by type, the live `state_root` (hex) recomputed after every sim tick through `nz_state_root`, `dlq_count` and the last DLQ reason as its number and name (`1 POISON_MARKED`), the rollback window `[max(current_tick − 63, last_barrier_tick), current_tick]`, `audio_dropped`, the current palette's name, the frame time, and the control legend. A verify line reports the result of the last import or restore drill (`restored epoch E, replayed N records, state_root matches`).
 
 ### 8.5 Audio playback
 
-The five patches are procedural `Float32Array` clips synthesized at startup and registered with `registerClip`; each drained event becomes `play(world, clip, { position: [x_m, height, y_m], volume })` with the pitch offset applied by selecting among three pre-rendered pitch variants per patch. Audio is presentation: no event influences state, and events fired before the browser's first user gesture are dropped by shallot.
+The five patches are procedural `Float32Array` clips synthesized at startup and registered with `registerClip`; each drained event becomes `play(world, clip, { position: [x_m, z_m, −y_m], volume })` with the pitch offset applied by selecting among three pre-rendered pitch variants per patch. Audio is presentation: no event influences state, and events fired before the browser's first user gesture are dropped by shallot.
 
 ### 8.6 Time scrub
 
-`KeyT` pauses ingestion of `TICK`s (commands are still accepted and logged). `ArrowLeft`/`ArrowRight` move a scrub tick `s`, starting at `current_tick`, within `[max(current_tick − 63, last_barrier_tick), current_tick]` (clamped at both ends); the upload system uploads ring slot `s mod 64` (`nz_ring_slot`) into both halves, so the world shows the state from which tick `s` replays. `Escape` returns to live. `Enter` with `s < current_tick` issues a `SET_VELOCITY` of `(1500, 0)` mm/s on the alive boid of the live table nearest the pointer (`nz_entity_near`) with `target_tick = s`, a deliberately late command, which rolls back and replays; the HUD then shows the replayed `state_root` and the window that admitted it.
+`KeyT` pauses ingestion of `TICK`s (commands are still accepted and logged). `ArrowLeft`/`ArrowRight` move a scrub tick `s`, starting at `current_tick`, within `[max(current_tick − 63, last_barrier_tick), current_tick]` (clamped at both ends); the upload system uploads ring slot `s mod 64` (`nz_ring_slot`) into both halves, so the world shows the state from which tick `s` replays. `Escape` returns to live. `Enter` with `s < current_tick` issues a `SET_VELOCITY` of `(1500, 0, 0)` mm/s on the alive boid of the live table nearest the pointer's air point (`nz_entity_near`) with `target_tick = s`, a deliberately late command, which rolls back and replays; the HUD then shows the replayed `state_root` and the window that admitted it.
 
 ### 8.7 Export, import and the restore drill
 
 `KeyS` downloads the committed image as `murmuration-epoch-E.bin`; `KeyI` downloads the ingress log as `murmuration-ingress.bin`. `KeyL` opens a file picker and restores the module from the chosen image (`nz_restore`); only on success, the page refreshes its copy of the committed image and, if the ingress log is at least `ingress_record_offset` records long, truncates it to that length, otherwise clears it (the image came from another session and the log no longer describes this run). `KeyK` performs the **restore drill**, an in-memory demonstration of the restore protocol (crash recovery proper is the native build's, §9): the module instance is destroyed, a new one is created with the same `slot_count`, the page's copy of the committed image (taken after every barrier and every successful import) is restored, the ingress log from `ingress_record_offset` onward is re-ingested in order, and the HUD compares the resulting `state_root` with the root recorded immediately before the drill. When no image exists yet, the drill re-ingests the whole ingress log into the fresh instance from record `0`.
 
+### 8.8 The park
+
+The park is presentation: nothing in it is state except the trees (§3.2) and the ground function the flock obeys, which the hill mesh renders from the module's own samples.
+
+- **Viewer and camera.** The eye sits at the summit, `1.2 m` above the hill (`(0, H_HILL + 1.2 m, 0)` in render coordinates), on a picnic blanket. Dragging the pointer turns the view (yaw unbounded, pitch within `[−35°, 85°]`); the wheel zooms the field of view between `35°` and `90°`. The view starts looking toward world `+y` (render `−z`), up at `30°`, with a vertical field of view of `60°`. The camera never moves from the summit.
+- **Hill and ground.** A `96 × 96` grid mesh over `[−W, W]²` whose `97 × 97` vertex heights are `nz_ground_z` sampled at startup (the page holds no copy of the hill formula), flat-shaded, coloured by a grass gradient from light green at the summit to deeper green at the base with a hash-based speckle.
+- **Flowers.** `12,000` small paper flowers (a mesh of three petals on a stem) placed by a seeded hash over the park at the height `nz_ground_z` gives, denser on the hill, never within `2 m` of the summit; a sway material offsets the petal vertices by `sin(time × 1.3 + hash) × 3 cm` so the meadow moves in the breeze; colours from a fixed flower palette (pink, white, yellow, violet, sky blue). They are static shallot entities and cost no per-frame CPU work.
+- **Trees** are the tree instance set (§8.2): their positions, altitudes and species are slot bytes.
+- **Picnic.** A checkered blanket (`1.6 m` square of alternating red and cream quads) centred under the eye, a basket (a small box) and two cups (cylinders) at its edge, visible when the viewer looks down.
+- **Sky and light.** `SkyPlugin` with a summer-afternoon sun (elevation `55°`, azimuth behind the viewer's starting view), a `SunDisk`, a directional light with shadows, soft distance fog toward the horizon, bloom with a high threshold so only the birds' emissive term and the sun bloom, and filmic tonemapping with a daylight exposure.
+
+The birds' colour schedule and the breeze are the only animated presentation values that do not derive from state; both are functions of presentation time alone.
+
 ## 9. Parity and Conformance
 
-- **Scenario generator.** `nc-zoo gen --seed S --slots N --boids B --ticks T --checkpoint-every K --out FILE` writes a deterministic ingress stream: the **genesis**, `B` boid `SPAWN`s (SplitMix64 positions in the inner 80 % of the world, speed `1,500 mm/s`, `health = 3`, player `1`) in batches of `MAX_COMMANDS_PER_TICK = 256`, batch `k` targeting tick `k` and followed by `TICK k`, so the genesis occupies ticks `0 … G − 1` with `G = ceil(B / 256)` (a single tick's bucket never has to hold more than 256 commands); then, for ticks `G … T − 1`, per tick scripted commands (predator spawns, pulses, late commands targeting earlier ticks, a poison record, a malformed control record, a command outside the window) and `TICK`s, with a `CHECKPOINT` for epoch `k` immediately before `TICK k × K` for every `k ≥ 1` with `k × K < T`, ending with `END_OF_STREAM` (so `Z1` commits 9 epochs). The same generator is exported by the module (`nz_gen`), so the browser-side test needs no native binary. `nc-zoo gen --genesis-only` writes exactly the genesis (the `SPAWN` batches with their `TICK`s through `TICK G − 1`, the prefix of the full stream, no `END_OF_STREAM`): the file the exhibit loads at startup (`public/genesis.bin`); the exhibit's clock then continues from `current_tick = G`. `nc-zoo layout-json` prints the same JSON as `nz_layout_json` (§10).
+- **Scenario generator.** `nc-zoo gen --seed S --slots N --boids B --ticks T --checkpoint-every K --out FILE` writes a deterministic ingress stream from one SplitMix64 stream seeded with `S`: the **genesis** first, `N_TREES` tree `SPAWN`s into slots `0 … N_TREES − 1` placed one at a time (for tree `n`, up to 64 attempts: draw `x` then `y`, each `next() mod (30 × 2^20 + 1) − 15 × 2^20`; accept when `(4 × 2^20)² ≤ x² + y² < (15 × 2^20)²` and `(x − x_m)² + (y − y_m)² ≥ (3 × 2^20)²` for every earlier tree `m`; the 65th draw is accepted unchecked; then species `next() mod 4`; altitude `ground(x, y) + T_TRUNK + R_CANOPY`, zero velocity, `health = 1`, player `1`), then `B` boid `SPAWN`s into slots `STATIC_SLOTS … STATIC_SLOTS + B − 1` (for each: `x`, `y` uniform in the inner 80 % of the world, `z` uniform in `Z_CRUISE ± 2 m`, direction `next() mod 256` into the sine table for a horizontal velocity of `1,500 mm/s`, `health = 3`, player `1`), all in batches of `MAX_COMMANDS_PER_TICK = 256`, batch `k` targeting tick `k` and followed by `TICK k`, so the genesis occupies ticks `0 … G − 1` with `G = ceil((N_TREES + B) / 256)`; then, for ticks `G … T − 1`, per tick scripted commands (predator spawns, pulses, late commands targeting earlier ticks, a poison record, a malformed control record, a command outside the window) and `TICK`s, with a `CHECKPOINT` for epoch `k` immediately before `TICK k × K` for every `k ≥ 1` with `k × K < T`, ending with `END_OF_STREAM` (so `Z1` commits 9 epochs). The same generator is exported by the module (`nz_gen`), so the browser-side test needs no native binary. `nc-zoo gen --genesis-only` writes exactly the genesis (the `SPAWN` batches with their `TICK`s through `TICK G − 1`, the prefix of the full stream, no `END_OF_STREAM`): the file the exhibit loads at startup (`public/genesis.bin`); the exhibit's clock then continues from `current_tick = G`. `nc-zoo layout-json` prints the same JSON as `nz_layout_json` (§10).
 - **Golden digests.** For the scenario `Z1` (`seed 0x4E43_5A4F_4F31`, `slots 4,096`, `boids 2,048`, `ticks 400`, `checkpoint-every 40`), `zoo/sim/fixtures/z1.json` holds `export_sha256`, the SHA-256 of the savepoint export of the last committed epoch (`END_OF_STREAM` commits nothing), and `dlq_sha256`, the SHA-256 of `dlq.bin`. The native test runs `Z1` and compares; the browser-side test (`bun test`) runs the same stream through the `wasm32` module and compares the committed image's digest and `dlq_digest` with the same file.
 - **Rollback equivalence.** For a random command set within the window, delivering the commands late in shuffled arrival order yields the same `state_root` as in-time delivery, provided every command passes the gate in both orders (the test uses non-interacting commands).
 - **Restore equivalence.** Stopping `Z1` at every epoch (`--stop-at-epoch`) and resuming yields the same final digests as the uninterrupted run; the `kill -9` loop uses `nc-core`'s `fault-inject` points inside `Store::commit`.
 - **Browser image acceptance.** An image produced by the module passes `nc_core::savepoint::validate_bytes` and `nc-rust savepoint verify`.
+- **Rule pins.** The sine table equals `round(1024 × sin(2πk / 256))` for every `k`; the ground function is `0` outside `R_HILL`, `H_HILL` at the origin and monotone along a radius; the attractor stays inside the world; the mood gains stay within their stated ranges over a full period.
 
 ## 10. Build, Layout and Dependencies
 
@@ -317,19 +374,21 @@ The five patches are procedural `Float32Array` clips synthesized at startup and 
 zoo/
   sim/                      crate nc-zoo (Cargo.toml with its own [workspace]; depends on ../../libraries/*)
     src/lib.rs              re-exports; constants
+    src/consts.rs           the constants of §3.4
     src/sim.rs              Sim: table, clock, gates, apply, tick, ring, log, audio, DLQ, image
-    src/rules.rs            murmuration steering, isqrt, iatan2, wander
+    src/rules.rs            murmuration terms, ground, attractor, mood, isqrt, iatan2, wander, SIN
     src/encode.rs           record encoder (commands, TICK, CHECKPOINT, END_OF_STREAM, poison) with CRC
     src/gen.rs              scenario and genesis generator
+    src/layout.rs           the layout JSON shared by the CLI and the module
     src/wasm.rs             extern "C" exports (cfg(target_arch = "wasm32"))
     src/main.rs             CLI: run | gen | layout-json
     fixtures/z1.json        golden digests
     tests/                  Rust tests (§9)
   murmuration/              shallot project
     index.html, vite.config.ts, tsconfig.json, bunfig.toml, package.json
-    scripts/build-sim.ts    cargo build --release --target wasm32-unknown-unknown; writes src/sim/nc_zoo.wasm.ts (base64) and src/sim/layout.ts
-    src/sim/                module loader, typed ABI wrapper, layout constants
-    src/plugin/             MurmurationPlugin, systems, material, HUD, audio clips, files
+    scripts/build-sim.ts    cargo build --release --target wasm32-unknown-unknown; writes src/sim/nc_zoo.wasm.ts (base64), src/sim/layout.ts and src/sim/consts.ts
+    src/sim/                module loader, typed ABI wrapper, generated layout and constants
+    src/plugin/             MurmurationPlugin, systems, materials, palette, park, HUD, audio clips, files
     tests/                  bun tests: parity against fixtures/z1.json, headless frame capture
     public/genesis.bin      startup genesis stream
 ```
@@ -340,19 +399,20 @@ zoo/
 |---|---|
 | `nz_create(slot_count: u32) → h` (`0` when `slot_count` is outside `1..=65,536` or memory cannot be reserved), `nz_destroy(h)` | construct (allocating everything) / free |
 | `nz_record_ptr(h) → ptr` | the 128-byte staging record |
-| `nz_encode_command(h, kind, domain, target, player, target_tick: u64, x, y, vx, vy, amount, entity_type, anim)`; `nz_encode_control(h, status, sequence_id: u64, timestamp_ns: u64)`; `nz_encode_poison(h)` | fill the staging record (CRC present) |
+| `nz_encode_command(h, kind, domain, target, player, target_tick: u64, x, y, z, vx, vy, vz, amount, entity_type, anim)`; `nz_encode_control(h, status, sequence_id: u64, timestamp_ns: u64)`; `nz_encode_poison(h)` | fill the staging record (CRC present) |
 | `nz_ingest(h) → u32` | ingest the staging record: `0` applied, `1` rolled back and replayed, `2` dead-lettered, `3` `TICK` processed, `4` barrier committed, `5` `END_OF_STREAM` accepted (the instance stops), `6` ignored because the instance has stopped |
 | `nz_table_ptr(h)`, `nz_table_len(h)`, `nz_ring_slot(h, tick: u64) → ptr` (`0` when `tick` is outside `[max(current_tick − 63, last_barrier_tick), current_tick]`) | live table and ring snapshot bytes |
-| `nz_current_tick(h) → u64`, `nz_epoch(h) → u64`, `nz_window_low(h) → u64`, `nz_alive(h, entity_type) → u32`, `nz_lowest_dead_slot(h, from) → i32` (`−1` when none), `nz_slots_of_type(h, entity_type, out_ptr, cap_slots) → u32` (the alive slots of that type in ascending order as `u32`s, written up to `cap_slots`, returning the full count), `nz_entity_near(h, x, y) → i32` (the alive boid with the smallest squared distance, lowest slot on a tie, `−1` when none) | HUD and input helpers |
+| `nz_current_tick(h) → u64`, `nz_epoch(h) → u64`, `nz_window_low(h) → u64`, `nz_alive(h, entity_type) → u32`, `nz_lowest_dead_slot(h, from) → i32` (`−1` when none), `nz_slots_of_type(h, entity_type, out_ptr, cap_slots) → u32` (the alive slots of that type in ascending order as `u32`s, written up to `cap_slots`, returning the full count), `nz_entity_near(h, x, y, z) → i32` (the alive boid with the smallest squared three-dimensional distance, lowest slot on a tie, `−1` when none), `nz_ground_z(x, y) → i32` (the hill function) | HUD and input helpers |
 | `nz_dlq_count(h) → u64`, `nz_last_dlq_reason(h) → u32`, `nz_dlq_copy(h, out_ptr, cap_records) → u32` (oldest first, at most 256), `nz_dlq_digest(h, out_ptr)` (32 bytes) | DLQ |
 | `nz_state_root(h, out_ptr)` | Merkle root of the live table into 32 bytes |
 | `nz_image_len(h) → u32` (`0` before the first barrier), `nz_image_ptr(h) → ptr`, `nz_restore(h, ptr, len) → i32` | committed image; restore (`0` ok, `1` structurally invalid, `2` configuration mismatch, `3` timestamp not a tick multiple, `4` a slot violates the profile 2 bounds; the simulation is unchanged on refusal) |
 | `nz_audio_drain(h, out_ptr, cap_events) → u32`, `nz_audio_dropped(h) → u64` | audio (32-byte events, oldest first) |
 | `nz_gen(seed: u64, slot_count: u32, boids: u32, ticks: u64, checkpoint_every: u64, genesis_only: u32, out_ptr, cap_bytes) → u32` | scenario generator; returns the byte length written, or the length needed when `cap_bytes` is too small (nothing written) |
 | `nz_layout_json(out_ptr, cap_bytes) → u32` | the rows of `nc_abi::layout_listing()` as a JSON array of `{"record", "field", "offset", "size"}` objects (profile 2 fields are record `NC-STATE-SLOT`, fields `SSE-*`), same length convention |
+| `nz_consts_json(out_ptr, cap_bytes) → u32` | the constants of §3.4 as a JSON object keyed by their names (`W`, `Z_MAX`, `H_HILL`, `R_HILL`, `V_MAX`, `VP_MAX`, `Z_CRUISE`, `Z_AIR`, `STATIC_SLOTS`, `N_TREES`, `TICK_NS`, …), same length convention |
 | `nz_alloc(len) → ptr`, `nz_free(ptr, len)` | buffers for the host, allocated once after `nz_create` |
 
-**Dependencies on `libraries/`.** `nc-zoo` uses `nc-abi` (records, slots, CRC, layout listing), `nc-core` (`StateTable`, `validate`, `forms`, savepoint Merkle and image functions; natively also `Store`, `FileSource`, `FileSink`, `restore`) and `nc-datagen` (`SplitMix64`). It requires these `NC-LIB` provisions: an `nc-core` cargo feature `fs` (default on) that gates the file-backed `Store`, `FileSource`, `FileSink`, `verify`, `inspect`, `export`, `restore` and the threaded pipeline runner, so that `nc-core` with `default-features = false` builds for `wasm32-unknown-unknown`; `savepoint::image` (the canonical savepoint image of a table in memory); a public `StateTable::load`; and `StateTable::slots_mut` (exclusive typed access for a single-threaded owner). It uses none of the deferred tick-handler, `OpCtx.current_tick`, `mark_all_dirty` or operator-ABI-v2 extensions.
+**Dependencies on `libraries/`.** `nc-zoo` uses `nc-abi` (records, slots, CRC, layout listing), `nc-core` (`StateTable`, `validate`, `forms`, savepoint Merkle and image functions; natively also `Store`, `FileSource`, `FileSink`, `restore`) and `nc-datagen` (`SplitMix64`). It requires these `NC-LIB` provisions: an `nc-core` cargo feature `fs` (default on) that gates the file-backed `Store`, `FileSource`, `FileSink`, `verify`, `inspect`, `export`, `restore` and the threaded pipeline runner, so that `nc-core` with `default-features = false` builds for `wasm32-unknown-unknown`; `savepoint::image` (the canonical savepoint image of a table in memory); a public `StateTable::load`; and `StateTable::slots_mut` (exclusive typed access for a single-threaded owner). It uses none of the operator-ABI-v2 extensions.
 
 **Shallot dependency.** `zoo/murmuration/package.json` depends on `@dylanebert/shallot` through a `link:` to the submodule, on the engine's peers (`typegpu` pinned to the exact version the engine checkout installs, `vite`, `webgpu` for headless tests), and on nothing else. The submodule is pinned by commit; upgrading it is a deliberate change.
 
@@ -361,6 +421,10 @@ zoo/
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
 | Where the simulation runs | Standalone loop over `nc-core` primitives, in one Rust crate built for `wasm32` and native | An `nc-rust` pipeline with a tick-handler hook and record-emitting operators (ABI v2) | A pipeline stage model adds nothing to a single-writer simulation; the loop reuses validation, forms, the table, Merkle and savepoint code and needs no `[D]` ABI extensions. Given up: the partition matrix (`3`, `2,1`, `1,1,1`) and `nc-go`/`nc-elixir` parity, which exist only for pipelines; the zoo's cross-build check is cross-target, not cross-runtime. |
+| Three-dimensional flight in state | A third axis in profile 2 (`pos_z_um`, `vel_z_mm_s` in the reserved bytes), the rules in three dimensions | Altitude as a presentation-only function of two-dimensional state; a separate altitude table | Real flight is what a murmuration is, obstacles and the ground only mean something to a simulation that knows altitude, and the fields occupy reserved bytes, so no existing byte moves. Given up: up to 27 cells scanned per boid instead of 9, with the pair work bounded by the neighbour cap. |
+| Trees as entities | `TREE` is `entity_type 3`, spawned by the genesis, avoided by the rules, drawn from slot bytes | Obstacles as constants of the rules; obstacles as presentation only | Obstacles that are state are savepointed, replayed and parity-checked like everything else, and the renderer needs no second source of truth for where the trees stand. Given up: 64 slots are reserved for static entities, so at most 64 trees and beacons exist. |
+| Ground as a rule | The hill is an integer function of position inside the rules, a hard floor at integration, and the hill mesh samples it through the module | A heightmap in state; a flat park; a float copy of the formula in the page | A formula needs no storage and is exact in both builds; sampling it through `nz_ground_z` keeps the page free of arithmetic copies. Given up: the hill shape is a constant of the rules, so a different park is a rules change. |
+| Mesmerising drift | Gains breathe on three incommensurate triangle waves and an attractor wanders on a Lissajous path, all functions of the tick | Random mood changes from the PRNG; player-driven mood controls | Functions of the tick are deterministic, replay-safe and need no state; prime periods push the pattern's repeat beyond any session. Given up: the drift is not steerable by the viewer. |
 | Authoritative tick rate | Fixed 20 Hz, `TICK_MS = 50`, presentation interpolates | 60 Hz with alternating `16/17 ms`; sub-millisecond fixed-point `dt` | An integer `dt` in milliseconds and positions in micrometers make `pos += vel × dt` exact with no division. |
 | Position unit | Micrometers (`NCSTATE.cpy` `SSE-POS-*-UM`) | Millimeters | `mm/s × ms = µm`: micrometer positions make integration a plain product; `±2^24 µm` still converts exactly to `f32`. |
 | Command application time | Applied at ingest when `target_tick = current_tick`; late commands roll back and replay | Deferred application at the `TICK` | Immediate application keeps every accepted command's effect inside the table, so a barrier commits a complete prefix and restore plus replay reproduces an uninterrupted run. |
@@ -371,8 +435,10 @@ zoo/
 | Record encoding | In Rust (`nz_encode_*`), never in TypeScript | A TypeScript `WireRecord` writer | Keeps `u64`, CRC and layout knowledge inside the conformance-checked bindings; the ingress log in the page is opaque bytes. |
 | Shader field offsets | Generated from `nc_abi::layout_listing()` at build time | Hand-written WGSL constants | The copybooks stay canonical; a drift breaks the build, not the picture. |
 | Browser persistence | One committed canonical image in module memory, exported on demand | An in-memory A/B pair; OPFS files | A/B alternation protects a file against a crash mid-write; without durable storage there is nothing to protect, and the image is what `savepoint export` would produce anyway. |
-| Neighbour search | Uniform grid of `2^20 µm` cells, counting sort, fixed visiting order, scratch per tick | Brute force `O(n²)`; a k-d tree; a persistent grid | Brute force is `6.7 × 10^7` pairs per tick at 8,192 boids; a persistent grid would be state outside the table that replay and restore must rebuild, so the grid is rebuilt inside `tick(t)` and the `ABILITY` pulse scans the table instead. |
-| Rendering path | Verbatim slot bytes in one two-half storage buffer, contiguous entities with a custom material vertex function indexed by `eid − first_eid` | One ECS `Transform` per boid written each tick; a producer table filled by a compute pass; a fully custom render phase | The single bulk upload is the only copy and the shader reads ABI offsets, which is the property on display; `Transform` writes would repack 8,192 rows on the CPU each tick; a compute pass or custom phase adds a stage without adding a visible property. Two halves in one buffer because a material owns one storage buffer and a changed buffer identity rebuilds its bind group. |
+| Neighbour search | Uniform `2^20 µm` grid in three dimensions, counting sort, a rotating scan start and a neighbour cap, scratch per tick | Brute force `O(n²)`; a k-d tree; a persistent grid; a cap over a fixed visiting order; no cap | Brute force is `6.7 × 10^7` pairs per tick at 8,192 boids; a persistent grid would be state outside the table that replay and restore must rebuild; the cap bounds the pair work of dense clusters and real birds track a handful of neighbours anyway; a fixed scan order under a cap would make every bird in a clump follow the same lowest-indexed members. Given up: the scan still visits every candidate in the 27 cells when few are within range. |
+| Rendering path | Verbatim slot bytes in one two-half storage buffer, contiguous entities with custom material vertex functions indexed by `eid − first_eid`, one instance set per mesh | One ECS `Transform` per boid written each tick; a producer table filled by a compute pass; a fully custom render phase | The single bulk upload is the only copy and the shaders read ABI offsets, which is the property on display; `Transform` writes would repack thousands of rows on the CPU each tick; a compute pass or custom phase adds a stage without adding a visible property. Two halves in one buffer because a material owns one storage buffer and a changed buffer identity rebuilds its bind group. |
+| Static region | Slots `0..63` hold trees and beacons, enforced by the gate; the tree and marker instance sets cover exactly those slots | Instance sets over every slot; static entities anywhere, located by a TypeScript read of the table | Two 64-instance sets find every obstacle and marker without any TypeScript parsing of slot bytes, the tree scan per boid is bounded by 64, and no obstacle can exist unseen. Given up: birds cannot use the lowest 64 slots. |
+| Colour | A scheduled crossfade through eight curated palettes sampled as a cyclic gradient per bird | Colour by local density; one fixed palette; colour from state fields | Curated palettes are known-good; a schedule in presentation time keeps colour out of state and lets it drift without end; density colouring is a possible later overlay. Given up: two captures of the same state at different presentation times differ in colour. |
 | Frustum culling | Disabled per instance through a world-sized `cullBounds` | Culling against the authored transform | Shallot culls against the authored placement, not the vertex override, so culling would drop visible instances. |
 | Module thread | The page's main thread | A Web Worker with shared memory | A tick is budgeted far below a frame; a worker would need a shared-memory `wasm32` build or an extra copy per tick. Deferred. |
 | Audio patches | Procedural PCM registered at startup (`registerClip`) | Bundled audio files | No binary assets, deterministic content, and the engine supports raw PCM directly. |
@@ -386,6 +452,7 @@ zoo/
 2. A VRAM-resident rollback ring and GPU-side scrubbing (M6b).
 3. Multiple players with distinct `owner_player_id`s and a transport.
 4. `SHIELDED` (bit 1) semantics.
+5. Colour overlays driven by state statistics (local density, alignment).
 
 ## References
 

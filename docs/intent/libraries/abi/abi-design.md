@@ -40,7 +40,7 @@ Copybooks in `libraries/abi/copybooks/` are the canonical layout source. The res
 | `NCSVPT.cpy` | `NC-SAVEPOINT-HEADER`, `NC-SAVEPOINT-MERKLE-LEAF` | 128, 32 |
 | `NCOPABI.cpy` | `NC-OP-INFO`, `NC-OP-CTX` | 64, 24 |
 | `NCRING.cpy` | `NC-RING-HEADER` (cross-process shared-memory rings only) | 384 |
-| `NCAUDIO.cpy` | `NC-AUDIO-EVENT` (frozen, owned by NC-ZOO) | 32 |
+| `NCAUDIO.cpy` | `NC-AUDIO-EVENT` (frozen, owned by NC-ZOO; `pos_x_mm`, `pos_y_mm`, `pos_z_mm` at 8, 12 and 28) | 32 |
 | `NCKEYDIR.cpy` | `NC-KEYDIR-ENTRY` (draft) | 16 |
 | `NCCONST.cpy` | level-78 constants | — |
 
@@ -119,15 +119,15 @@ In ABI v1, operators may write only their owned `op_scratch` bytes of a record; 
 | 0 | CONTROL | frozen | §4 zero rule | none |
 | 1 | FRAUD_AUTH | frozen | `domain_id` = account, `category_code` = MCC, `primary_value` = amount_cents, `secondary_value` = geo_hash | `WR-PAYLOAD-FRAUD` |
 | 2 | LOB_ORDER | draft (NC-GYM-LOB) | symbol, msg type, price_ticks, quantity | `WR-PAYLOAD-LOB` |
-| 3 | ECS_COMMAND | frozen (owned by NC-ZOO) | entity, command, (pos x,y), (vel x,y) | `WR-PAYLOAD-ECS` |
+| 3 | ECS_COMMAND | frozen (owned by NC-ZOO) | entity, command, (pos x,y), (vel x,y); the payload carries `target_tick`, `player_id`, `target_entity`, `amount`, `entity_type`, `anim_state`, `pos_z_um` (payload offset 24) and `vel_z_mm_s` (28); payload bytes 32..63 reserved | `WR-PAYLOAD-ECS` |
 | 4, 5 | CLEARING_AUTH / _SETTLE | draft (NC-GYM-JOIN) | merchant, —, amount_cents, match_key | `WR-PAYLOAD-CLEARING` |
 
 **Layout 3 (`ECS_COMMAND`) `category_code` table (frozen, owned by `NC-ZOO`):**
 
 | `category_code` | Name | Meaning |
 |---|---|---|
-| `1` | `SPAWN` | Spawn entity at `(pos_x_um, pos_y_um)` with `entity_type`, `anim_state`, and initial health in `amount`. |
-| `2` | `SET_VELOCITY` | Set entity velocity `(vel_x_mm_s, vel_y_mm_s)` (`amount` must be `0`). |
+| `1` | `SPAWN` | Spawn entity at `(pos_x_um, pos_y_um, pos_z_um)` with velocity `(vel_x_mm_s, vel_y_mm_s, vel_z_mm_s)`, `entity_type`, `anim_state`, and initial health in `amount`. |
+| `2` | `SET_VELOCITY` | Set entity velocity `(vel_x_mm_s, vel_y_mm_s, vel_z_mm_s)` (`amount` must be `0`). |
 | `3` | `DAMAGE` | Apply `amount` damage to `target_entity`. |
 | `4` | `DESPAWN` | Despawn entity (`amount` must be `0`). |
 | `5` | `ABILITY` | Trigger ability against `target_entity` (uses no magnitude; `amount` must be `0`). |
@@ -155,7 +155,7 @@ A draft layout's ids are reserved now. Its fields freeze when the owning LLD pas
 
 Risk flags are one byte per rule, not bits of one word. Different stage threads can then set them with plain byte stores, never read-modify-writing each other's bits.
 
-**Profile 2 — ENTITY** (frozen, owned by NC-ZOO; field bounds and semantics in `docs/intent/zoo/zoo-design.md` §3.2): ten 32-bit fields per `NCSTATE.cpy`, with position coordinates in micrometers (`SSE-POS-X-UM` / `pos_x_um` at offset 0, `SSE-POS-Y-UM` / `pos_y_um` at offset 4), velocity in mm/s (`SSE-VEL-X-MM-S`, `SSE-VEL-Y-MM-S` at offsets 8, 12), rotation in milliradians (`SSE-ROTATION-MRAD` at offset 16), and `SSE-HEALTH` at offset 20. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
+**Profile 2 — ENTITY** (frozen, owned by NC-ZOO; field bounds and semantics in `docs/intent/zoo/zoo-design.md` §3.2): twelve 32-bit fields per `NCSTATE.cpy`, with position coordinates in micrometers (`SSE-POS-X-UM` / `pos_x_um` at offset 0, `SSE-POS-Y-UM` / `pos_y_um` at offset 4, `SSE-POS-Z-UM` / `pos_z_um` at offset 40), velocity in mm/s (`SSE-VEL-X-MM-S`, `SSE-VEL-Y-MM-S` at offsets 8, 12, `SSE-VEL-Z-MM-S` at 44), rotation in milliradians (`SSE-ROTATION-MRAD` at offset 16), `SSE-HEALTH` at offset 20, `SSE-ENTITY-TYPE` and `SSE-ANIM-STATE` at 24 and 26, `SSE-STATE-FLAGS` at 28, `SSE-OWNER-PLAYER-ID` at 32, `SSE-LAST-ABILITY-TICK` at 36, and reserved zero bytes 48..63. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
 
 **Profile 4 — TUBULIN_DIMER** (`NC_PROFILE_TUBULIN_DIMER = 4`, owned by `NC-GYM-QUGB`; `NCSTATE.cpy` `SS-TUBULIN-DIMER`): integer configuration of one tubulin dimer for the quantum-bio harness. It holds `disorder_seed` (`u64`, 0..7), `frame_index` (`u32`, 8..11; `0…3099` or `0xFFFF_FFFF` for the ordered 1JFF geometry), `site_present[8]` (12..19; each `0` or `1`), `dimer_flags` (20; bit 0 added binding-pocket tryptophan, bits 1–7 zero), and reserved bytes 21..63, which must be zero. No operator chain owns profile-4 bytes; the harness writes them directly into savepoints.
 
@@ -185,7 +185,7 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 - `algebra_flags`: `NC_ALG_ASSOCIATIVE` (`0x01`), `NC_ALG_COMMUTATIVE` (`0x02`), `NC_ALG_STICKY_ONLY` (`0x04`, meaning every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag; it claims nothing about the operator's other fields);
 - a NUL-padded name.
 
-**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`. `[D]` In the tick-handler extension (`NC-ZOO`), `OpCtx` gains `current_tick` and `last_checkpoint_tick`.
+**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`.
 
 **Verdicts:**
 
@@ -214,7 +214,7 @@ The read rule is what makes split topologies deterministic: a byte owned by anot
 
 **Tier 2 (wasm, deferred).** A guest exports `nc_op_info` and `nc_op_apply` over linear memory: the record at offset 0, the slot at offset 128. Because the guest executes on a copy in isolated linear memory, a trap or protocol violation discards the guest's linear-memory writes and DLQs the record as `OPERATOR_TRAP` (`12`) or `OPERATOR_PROTOCOL` (`13`).
 
-**Operator ABI v2 (record-emitting operators, deferred `[D]` for `NC-ZOO`, `NC-GYM-LOB`, `NC-GYM-JOIN`).** Extends the operator invocation with a caller-supplied bounded output buffer (`nc_wire_record_t* out_recs`, `uint32_t out_cap`, returning the number of emitted records `0..out_cap`) and an optional `nc_audio_event_t` SPSC ring sink so a single input command, order, or `TICK` can emit zero, one, or multiple transformed output records without heap allocation.
+**Operator ABI v2 (record-emitting operators, deferred `[D]` for `NC-GYM-LOB`, `NC-GYM-JOIN`).** Extends the operator invocation with a caller-supplied bounded output buffer (`nc_wire_record_t* out_recs`, `uint32_t out_cap`, returning the number of emitted records `0..out_cap`) and an optional `nc_audio_event_t` SPSC ring sink so a single input command, order, or `TICK` can emit zero, one, or multiple transformed output records without heap allocation.
 
 ## 10. Bindings
 

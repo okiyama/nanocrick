@@ -10,7 +10,6 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [x] **NC-LIB-STATE-004** — When a CHECKPOINT barrier quiesces all stages, the committer shall bitwise-OR every stage or shard private dirty bitmap into `D`, clear all private dirty bitmaps, bitwise-OR `D` into both per-file accumulators `DA` and `DB`, and clear `D` (preserving zero in all bits `>= page_count`).
 - [D] **NC-LIB-STATE-005** — Where an operator uses a projected narrow live layout in the hot loop, the runtime shall translate between the projected layout and the canonical 64-byte `StateSlot` layout at commit and restore so on-disk savepoint bytes remain canonical.
 - [x] **NC-LIB-STATE-049** — `StateTable::slots_mut` shall return a mutable slice of exactly `slot_count` canonical 64-byte slots (never the zero tail), and `StateTable::load` shall copy a `slot_count × 64`-byte slot region into the table and zero the tail.
-- [D] **NC-LIB-STATE-006** — Where tick-ring state rollback is enabled (`NC-ZOO`), `StateTable::mark_all_dirty()` shall set bits `0 .. page_count - 1` in `D` so the next barrier rehashes and writes every slot page.
 
 ## Savepoint File Format & Merkle Integrity
 
