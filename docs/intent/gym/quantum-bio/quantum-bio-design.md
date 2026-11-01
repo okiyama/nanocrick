@@ -198,7 +198,7 @@ The bulk tube is not a published model, so its checks are internal: the solver m
 | Block decomposition against the dense bulk `H_eff` built directly by the §5 minimum-image rule; `s <= 20`, `p ∈ {1, 2, 5}` dividing `s`; the ordered geometry, and the ordered geometry with `W = 200 cm⁻¹` disorder on the supercell | identical eigenvalue multisets | 10⁻⁷ of the largest `\|λ_j\|` |
 | Supercell folding, ordered geometry: `(M, p) = (s/p, p)` against `(s, 1)` for every divisor `p` of `s <= 20` with `s/p >= 2` | identical eigenvalue multisets | 10⁻⁷ of the largest `\|λ_j\|` |
 | Open → bulk convergence, ordered geometry, `W = 0`, `s ∈ {10, 20, 40, 100, 200}`, both QY values through the CPU reduction | `\|QY_bulk(s) − QY_open(s)\|` strictly decreasing in `s`; below 0.002 at `s = 100` and `s = 200`. Measured: 9.2 × 10⁻⁴, 5.0 × 10⁻⁴, 2.5 × 10⁻⁴, 1.0 × 10⁻⁴, 5.1 × 10⁻⁵ (the `s = 200` open reduction takes 83 min on the CPU) | as stated |
-| Ordered bulk tube at `s = 10,000` (`p = 1`, `M = 10,000`, `N = 1,040,000`) on the CPU, with no `104·s × 104·s` array | `104·s` pooled eigenvalues with `Σ_j Γ_j = 104·s·γ`; measured: QY 0.14349, `η_SR` 589.8, `Σ_j Γ_j/(Nγ) − 1 = 8 × 10⁻¹⁴`, 133 s | `Σ_j Γ_j` within 10⁻⁶ relative |
+| Ordered bulk tube at `s = 10,000` (`p = 1`, `M = 10,000`, `N = 1,040,000`) on the CPU, with no `104·s × 104·s` array | `104·s` pooled eigenvalues with `Σ_j Γ_j = 104·s·γ`; measured: QY 0.14349, `η_SR` 589.8, `Σ_j Γ_j/(Nγ) − 1 = 2 × 10⁻¹⁴`, 66 s | `Σ_j Γ_j` within 10⁻⁶ relative |
 
 The open-tube curve measured on the committed code (ordered 1JFF, `W = 0`, GPU reduction above `N = 2,000`):
 
@@ -215,7 +215,7 @@ The bulk tube measured on the committed code (ordered 1JFF, `W = 0`, `p = 1`, CP
 |---|---|---|---|---|---|---|---|---|
 | `QY_bulk` | 0.14340 | 0.14348 | 0.14349 | 0.14349 | 0.14349 | 0.14349 | 0.14349 | 0.14349 |
 | `η_SR` | 219 | 407 | 606 | 585 | 592 | 590 | 590 | 590 |
-| wall | 0.1 s | 0.3 s | 0.5 s | 1.3 s | 2.5 s | 6.6 s | 12 s | 132 s |
+| wall | 0.1 s | 0.3 s | 0.5 s | 1.3 s | 2.5 s | 6.6 s | 12 s | 66 s |
 
 The bulk yield is 0.14349 from 40 spirals on, the limit the open-tube fit extrapolates to, and the open → bulk gap falls as 9.2 × 10⁻⁴, 5.0 × 10⁻⁴, 2.5 × 10⁻⁴, 1.0 × 10⁻⁴ and 5.1 × 10⁻⁵ at `s = 10, 20, 40, 100, 200`: the open tube's deficit is the end effect alone. `η_SR` of the bulk tube overshoots at 40 spirals and settles near 590, while the open tube's climbs to 574 at 100 spirals.
 
