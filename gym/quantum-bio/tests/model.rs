@@ -690,7 +690,7 @@ fn gpu_reduction_matches_the_cpu_and_falls_back_without_a_worker() {
 /// A two-spiral assembly with a deterministic non-zero disorder pattern (N = 208 >= 64).
 fn two_spirals_with_offsets() -> (Vec<Site>, Vec<f64>) {
     let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
-    let a = geometry::assemble(&vec![g; 26], &vec![Perturbation::default(); 26], 2);
+    let a = geometry::assemble(&vec![g; 26], &[Perturbation::default(); 26], 2);
     let n = a.sites.len();
     let offsets = (0..n).map(|i| 200.0 * (((i * 7919) % 1000) as f64 / 1000.0 - 0.5)).collect();
     (a.sites, offsets)
@@ -712,13 +712,13 @@ fn h_eff_rows_match_the_dense_matrix() {
     }
 }
 
-// @spec NC-GYM-QUGB-029, NC-GYM-QUGB-022
+// @spec NC-GYM-QUGB-029, NC-GYM-QUGB-030, NC-GYM-QUGB-022
 #[test]
-fn the_worker_receives_h_eff_row_by_row_and_a_declined_reduction_falls_back() {
+fn the_worker_receives_h_eff_row_by_row_and_declined_reductions_retry_in_other_orders_then_fall_back() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("qugb-fake-worker");
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let dump = dir.join("received.bin");
-    let _ = std::fs::remove_file(&dump);
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("support").join("fake_worker.py");
     let mut bridge = gpu::Bridge::spawn(&format!("python3 {} {}", script.display(), dump.display())).expect("python3 runs the fake worker");
     let (sites, offsets) = two_spirals_with_offsets();
@@ -728,10 +728,13 @@ fn the_worker_receives_h_eff_row_by_row_and_a_declined_reduction_falls_back() {
     let scale = cpu.energies_cm.iter().zip(&cpu.gammas_cm).map(|(e, g)| e.hypot(0.5 * g)).fold(0.0, f64::max);
     for (x, y) in [(&spec.energies_cm, &cpu.energies_cm), (&spec.gammas_cm, &cpu.gammas_cm)] {
         let dev = sorted(x).iter().zip(sorted(y)).map(|(p, q)| (p - q).abs()).fold(0.0, f64::max);
-        assert!(dev <= 1e-7 * scale, "status 0 falls back to a CPU eigenvalue path: deviation {dev:e}");
+        assert!(dev <= 1e-7 * scale, "after every order declined, N = {n} < SCHUR_MAX_N falls back to Schur: deviation {dev:e}");
     }
-    // The bytes the worker received are H_eff row by row, little-endian (re, im) pairs.
-    let bytes = std::fs::read(&dump).expect("the fake worker wrote what it received");
+    // The worker was asked once per site order: the natural order, then REORDER_ATTEMPTS shuffles.
+    let requests = (0..).take_while(|k| dir.join(format!("received.bin.{k}")).exists()).count();
+    assert_eq!(requests as u64, model::REORDER_ATTEMPTS + 1, "one request per site order");
+    // The first request is H_eff in the natural order, row by row, little-endian (re, im) pairs.
+    let bytes = std::fs::read(dir.join("received.bin.0")).unwrap();
     assert_eq!(bytes.len(), n * n * 16);
     let mut row = vec![Complex64::default(); n];
     for i in 0..n {
@@ -740,6 +743,19 @@ fn the_worker_receives_h_eff_row_by_row_and_a_declined_reduction_falls_back() {
             let k = (i * n + j) * 16;
             let z = Complex64::new(f64::from_le_bytes(bytes[k..k + 8].try_into().unwrap()), f64::from_le_bytes(bytes[k + 8..k + 16].try_into().unwrap()));
             assert_eq!(z, *want, "streamed entry ({i}, {j})");
+        }
+    }
+    // The second request is H_eff in site order 1: a permutation of the same matrix.
+    let order = model::site_order(n, 1);
+    assert_ne!(order, (0..n).collect::<Vec<_>>(), "seed 1 reorders the sites");
+    assert_eq!(model::site_order(n, 0), (0..n).collect::<Vec<_>>(), "seed 0 is the natural order");
+    let bytes = std::fs::read(dir.join("received.bin.1")).unwrap();
+    for i in 0..n {
+        model::h_eff_row(&sites, &offsets, order[i], &mut row);
+        for (j, &oj) in order.iter().enumerate() {
+            let k = (i * n + j) * 16;
+            let z = Complex64::new(f64::from_le_bytes(bytes[k..k + 8].try_into().unwrap()), f64::from_le_bytes(bytes[k + 8..k + 16].try_into().unwrap()));
+            assert_eq!(z, row[oj], "reordered entry ({i}, {j})");
         }
     }
 }

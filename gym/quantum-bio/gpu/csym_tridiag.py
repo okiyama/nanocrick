@@ -38,7 +38,7 @@ __device__ T block_sum(T x, T* sh) {
 // Reflector for step k (one block): x = A[k, lo..n). Writes v[lo..n), tau[0] and e[k];
 // tau = 0 when the tail below x[0] is zero (no reflection) or on a near-isotropic reflector,
 // which also sets *bad.
-extern "C" __global__ void reflector(const cd* A, long long n, long long k, cd* v, cd* tau, cd* e, int* bad) {
+extern "C" __global__ void reflector(const cd* A, long long n, long long k, cd* v, cd* tau, cd* e, int* bad, double min_ratio, double* worst, long long* worst_step, int* hist) {
     __shared__ cd shc[1024];
     __shared__ double shd[1024];
     long long lo = k + 1;
@@ -66,7 +66,13 @@ extern "C" __global__ void reflector(const cd* A, long long n, long long k, cd* 
             cd vtv = v0 * v0 + (xtx - x0 * x0);
             double vn2 = norm(v0) + tail2;
             e[k] = alpha;
-            if (abs(vtv) < 1e-6 * vn2) {
+            double ratio = abs(vtv) / vn2;
+            if (ratio < *worst) {
+                *worst = ratio;
+                *worst_step = k;
+            }
+            for (int b = 0; b < 5; b++) if (ratio < 1e-3 / pow(10.0, b)) hist[b] += 1;
+            if (ratio < min_ratio) {
                 *bad = 1;
                 tau[0] = cd(0.0, 0.0);
             } else {
@@ -111,6 +117,11 @@ ADJUST = MOD.get_function("adjust")
 RANK2 = MOD.get_function("rank2_update")
 
 
+# A reflector with |vᵀv| below this fraction of ‖v‖² is near-isotropic and declines the
+# reduction (design §9); `QUGB_CSYM_MIN_RATIO` overrides it for diagnostics.
+MIN_RATIO = float(os.environ.get("QUGB_CSYM_MIN_RATIO", "1e-6"))
+
+
 def read_exact(f, nbytes):
     buf = bytearray(nbytes)
     view, got = memoryview(buf), 0
@@ -129,14 +140,20 @@ def tridiagonalize(A, n):
     e = cp.zeros(n, dtype=cp.complex128)
     tau = cp.zeros(1, dtype=cp.complex128)
     bad = cp.zeros(1, dtype=cp.int32)
+    worst = cp.full(1, np.inf, dtype=cp.float64)
+    worst_step = cp.zeros(1, dtype=cp.int64)
+    hist = cp.zeros(5, dtype=cp.int32)
     n64 = np.int64(n)
     for k in range(n - 1):
         lo = np.int64(k + 1)
         m = n - k - 1
-        REFLECTOR((1,), (1024,), (A, n64, np.int64(k), v, tau, e, bad))
+        REFLECTOR((1,), (1024,), (A, n64, np.int64(k), v, tau, e, bad, MIN_RATIO, worst, worst_step, hist))
         ROW_PRODUCTS((m,), (256,), (A, n64, lo, v, tau, p))
         ADJUST((1,), (1024,), (n64, lo, v, tau, p))
         RANK2(((m + 31) // 32, (m + 7) // 8), (32, 8), (A, n64, lo, v, p))
+    if os.environ.get("QUGB_GPU_TIMING"):
+        h = [int(x) for x in hist.get()]
+        print(f"csym_tridiag: least |vᵀv|/‖v‖² = {float(worst.get()[0]):.3e} at step {int(worst_step.get()[0])} of {n - 1} (declines below {MIN_RATIO:.0e}); steps below 1e-3..1e-7: {h}", file=sys.stderr, flush=True)
     if int(bad.get()[0]):
         return None
     return cp.diagonal(A).get(), e.get()

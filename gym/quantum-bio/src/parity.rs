@@ -142,7 +142,7 @@ fn network(st: &mut Structures, slots: &[TubulinDimerState], w_cm: f64) -> Resul
 /// QY of the assembly the slots describe.
 fn qy_of(st: &mut Structures, slots: &[TubulinDimerState], w_cm: f64) -> Result<f64, String> {
     let (sites, offsets) = network(st, slots, w_cm)?;
-    Ok(model::thermal_qy(&model::spectrum(&sites, &offsets), model::T_KELVIN))
+    Ok(model::thermal_qy(&model::spectrum_checked(&sites, &offsets).map_err(|e| e.to_string())?, model::T_KELVIN))
 }
 
 /// A per-dimer variant of an ensemble assembly.
@@ -613,7 +613,7 @@ pub fn open_bulk_convergence(reference: &Path) -> Outcome {
         let slots = ordered_slots(13 * s);
         config::archive(&sp_base(reference, "NC-GYM-QUGB-026", "base", s, 0), &slots, 1).map_err(|e| vec![e])?;
         let (sites, offsets) = network(&mut st, &slots, 0.0).map_err(|e| vec![e])?;
-        let open_spec = model::spectrum_cpu(&sites, &offsets);
+        let open_spec = model::spectrum_cpu_checked(&sites, &offsets).map_err(|e| vec![format!("open s = {s}: {e}")])?;
         let open = model::thermal_qy(&open_spec, model::T_KELVIN);
         let bulk_spec = ordered_bulk_spectrum_cpu(reference, &mut st, "NC-GYM-QUGB-026", 1, s).map_err(|e| vec![e])?;
         let bulk = model::thermal_qy(&bulk_spec, model::T_KELVIN);

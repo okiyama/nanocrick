@@ -6,6 +6,7 @@
 //! - `diag tridiag S OUT`: reduces the ordered `S`-spiral `H_eff` (GPU worker if `QUGB_GPU_SOLVER`
 //!   is set), saves the tridiagonal `(d, e)` to `OUT` as little-endian `(re, im)` f64 pairs (`d`
 //!   then `e`), and reports whether implicit QL converges, with the process's peak memory.
+//! - `diag qltest FILE`: implicit QL on a tridiagonal saved by `diag tridiag`.
 //! - `diag backflow DT [SUB...]`: `𝒩(k)` for k = 2…13, both pairs, on a DT-ps grid over
 //!   0–5000 ps, and on coarser SUB-ps grids subsampled from the same `D_k` series.
 //! - `diag parity NAME [REFERENCE_DIR]`: runs one parity target against a reference dir.
@@ -40,8 +41,17 @@ fn main() {
         Some("tridiag") => {
             let s: usize = args.get(1).expect("diag tridiag S OUT").parse().unwrap();
             let out = PathBuf::from(args.get(2).expect("diag tridiag S OUT"));
-            let a = geometry::assemble(&vec![g.clone(); 13 * s], &vec![Default::default(); 13 * s], s);
+            let mut a = geometry::assemble(&vec![g.clone(); 13 * s], &vec![Default::default(); 13 * s], s);
             let n = a.sites.len();
+            // `QUGB_ORDER_SEED`: reduce the sites in a seeded Fisher–Yates order (eigenvalues are invariant).
+            if let Some(seed) = std::env::var("QUGB_ORDER_SEED").ok().and_then(|v| v.parse::<u64>().ok()) {
+                let mut x = seed;
+                for i in (1..n).rev() {
+                    x = nc_datagen::splitmix64_once(x);
+                    a.sites.swap(i, (x % (i as u64 + 1)) as usize);
+                }
+                println!("sites reordered with seed {seed}");
+            }
             let offsets = vec![0.0; n];
             let t0 = Instant::now();
             let mut bridge = std::env::var("QUGB_GPU_SOLVER").ok().map(|cmd| nc_quantum_bio::gpu::Bridge::spawn(&cmd).expect("the GPU worker starts"));
@@ -71,6 +81,21 @@ fn main() {
                 if let Some(l) = st.lines().find(|l| l.starts_with("VmHWM")) {
                     println!("peak resident memory of this process: {}", l.trim_start_matches("VmHWM:").trim());
                 }
+            }
+        }
+        Some("qltest") => {
+            // Implicit QL on a tridiagonal saved by `diag tridiag`: reports convergence and the pooled QY.
+            let bytes = std::fs::read(args.get(1).expect("diag qltest FILE")).unwrap();
+            let z: Vec<num_complex::Complex64> = bytes.as_chunks::<16>().0.iter().map(|c| num_complex::Complex64::new(f64::from_le_bytes(c[..8].try_into().unwrap()), f64::from_le_bytes(c[8..].try_into().unwrap()))).collect();
+            let n = z.len() / 2;
+            let (d, e) = (z[..n].to_vec(), z[n..].to_vec());
+            let t0 = Instant::now();
+            match model::tridiagonal_eigenvalues(d, e) {
+                Ok(v) => {
+                    let spec = model::Spectrum { energies_cm: v.iter().map(|z| z.re).collect(), gammas_cm: v.iter().map(|z| -2.0 * z.im).collect() };
+                    println!("N = {n}: QL converged in {:.1} s: QY = {:.5}  eta_SR = {:.2}  sum Γ/(Nγ) = {:.9}", t0.elapsed().as_secs_f64(), model::thermal_qy(&spec, model::T_KELVIN), model::eta_sr(&spec), spec.gammas_cm.iter().sum::<f64>() / (n as f64 * model::gamma_cm()));
+                }
+                Err(f) => println!("N = {n}: QL FAILED after {:.1} s at l = {}, m = {} (block of {}), {} iterations", t0.elapsed().as_secs_f64(), f.l, f.m, f.m - f.l + 1, f.iterations),
             }
         }
         Some("bulk") => {

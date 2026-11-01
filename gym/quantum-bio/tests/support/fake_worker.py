@@ -1,6 +1,6 @@
-"""Fake GPU worker for the NC-GYM-QUGB-029 streaming test: speaks the QGB1 protocol of
-src/gpu.rs, writes every matrix it receives to the file named by argv[1], and answers
-status 0 (near-isotropic reflector) so that the harness falls back to the CPU."""
+"""Fake GPU worker for the NC-GYM-QUGB-029/-030 tests: speaks the QGB1 protocol of src/gpu.rs,
+writes the k-th matrix it receives to `<argv[1]>.<k>`, and answers status 0 (near-isotropic
+reflector) every time, so that the harness retries in its other site orders and then falls back."""
 import sys
 
 out_path = sys.argv[1]
@@ -19,6 +19,7 @@ def read_exact(k):
     return bytes(buf)
 
 
+request = 0
 while True:
     head = inp.read(12)
     if len(head) < 12:
@@ -26,7 +27,8 @@ while True:
     assert head[:4] == b"QGB1", head
     n = int.from_bytes(head[4:12], "little")
     data = read_exact(n * n * 16)
-    with open(out_path, "wb") as f:
+    with open(f"{out_path}.{request}", "wb") as f:
         f.write(data)
+    request += 1
     out.write(b"\x00")
     out.flush()

@@ -15,6 +15,13 @@ use num_complex::Complex64;
 
 const ZERO: Complex64 = Complex64::new(0.0, 0.0);
 
+/// A reflector with `|vᵀv|` below this fraction of `‖v‖²` is near-isotropic and the reduction
+/// declines (design §9); `QUGB_CSYM_MIN_RATIO` overrides the default `1e-6` for diagnostics.
+fn min_ratio() -> f64 {
+    static R: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    *R.get_or_init(|| std::env::var("QUGB_CSYM_MIN_RATIO").ok().and_then(|s| s.parse().ok()).unwrap_or(1e-6))
+}
+
 fn threads() -> usize {
     std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)
 }
@@ -75,7 +82,7 @@ pub(crate) fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Compl
         v[lo] -= alpha;
         let vtv: Complex64 = v[lo..n].iter().map(|z| z * z).sum();
         let vnorm2: f64 = v[lo..n].iter().map(|z| z.norm_sqr()).sum();
-        if vtv.norm() < 1e-6 * vnorm2 {
+        if vtv.norm() < min_ratio() * vnorm2 {
             return None;
         }
         let tau = Complex64::new(2.0, 0.0) / vtv;
@@ -86,7 +93,7 @@ pub(crate) fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Compl
             let pp: Vec<Complex64> = {
                 let mut out = vec![ZERO; n - lo];
                 let a_ro: &[Complex64] = a;
-                let t = threads().min((n - lo).div_ceil(64)).max(1);
+                let t = threads().min((n - lo) * (n - lo) / 32_768).max(1);
                 let per = (n - lo).div_ceil(t);
                 std::thread::scope(|s| {
                     for (c, chunk) in out.chunks_mut(per).enumerate() {
@@ -133,12 +140,7 @@ pub struct QlFailure {
     pub iterations: usize,
 }
 
-/// Eigenvalues of a complex-symmetric tridiagonal matrix by implicit QL.
-pub(crate) fn tridiagonal_eigenvalues(d: Vec<Complex64>, e: Vec<Complex64>) -> Option<Vec<Complex64>> {
-    tridiagonal_eigenvalues_checked(d, e).ok()
-}
-
-/// `tridiagonal_eigenvalues` reporting where QL gave up.
+/// Eigenvalues of a complex-symmetric tridiagonal matrix by implicit QL, or where QL gave up.
 pub(crate) fn tridiagonal_eigenvalues_checked(mut d: Vec<Complex64>, mut e: Vec<Complex64>) -> Result<Vec<Complex64>, QlFailure> {
     let n = d.len();
     if n == 0 {
@@ -210,5 +212,5 @@ pub(crate) fn tridiagonal_eigenvalues_checked(mut d: Vec<Complex64>, mut e: Vec<
 pub fn eigenvalues(mut a: Vec<Complex64>, n: usize) -> Option<Vec<Complex64>> {
     let (d, e) = tridiagonalize(&mut a, n)?;
     drop(a);
-    tridiagonal_eigenvalues(d, e)
+    tridiagonal_eigenvalues_checked(d, e).ok()
 }
