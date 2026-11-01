@@ -19,7 +19,7 @@ export function violations(source: string): string[] {
     return found;
 }
 
-const GENERATED = new Set(["nc_zoo.wasm.ts", "layout.ts"]);
+const GENERATED = new Set(["nc_zoo.wasm.ts", "layout.ts", "consts.ts"]);
 function sources(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true, recursive: true })
         .filter((e) => e.isFile() && e.name.endsWith(".ts") && !GENERATED.has(e.name))

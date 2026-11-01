@@ -48,8 +48,10 @@ export interface ZooHostValue {
         targetTick: bigint,
         x: number,
         y: number,
+        z: number,
         vx: number,
         vy: number,
+        vz: number,
         amount: number,
         entityType: number,
         anim: number,
@@ -127,13 +129,15 @@ class Host implements ZooHostValue {
         targetTick: bigint,
         x: number,
         y: number,
+        z: number,
         vx: number,
         vy: number,
+        vz: number,
         amount: number,
         entityType: number,
         anim: number,
     ): number {
-        this.full().encodeCommand(kind, domain, target, player, targetTick, x, y, vx, vy, amount, entityType, anim);
+        this.full().encodeCommand(kind, domain, target, player, targetTick, x, y, z, vx, vy, vz, amount, entityType, anim);
         return this.ingestStaged();
     }
 

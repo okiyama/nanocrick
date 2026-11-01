@@ -1,16 +1,17 @@
 import { viewportToWorld } from "@dylanebert/shallot/rendering";
+import { airPoint, type AirPoint } from "../src/plugin/airpoint";
 import type { Exhibit } from "./exhibit";
-import { W } from "./records";
+import { readConsts } from "./helpers";
 
-export const POINTER = { x: 320, y: 220 }; // below the horizon of the exhibit camera, in texture pixels
-const clamp = (v: number) => Math.max(-W, Math.min(W, v));
+/** Pointer position (texture pixels) of the command tests: below the centre of the 640x360 view, so the ray still climbs at the start pose. */
+export const POINTER = { x: 320, y: 220 };
 
-/** The pointer's ground position in micrometers: the viewportToWorld ray meets y = 0, clamped to [-W, W]. */
-export function ground(x: Exhibit): { x: number; y: number } {
+/**
+ * The pointer's air point (zoo-design.md §8.3) for the exhibit's camera, computed with the unit-tested
+ * `airPoint` over the module's own `nz_ground_z` and `nz_consts_json` (micrometres).
+ */
+export function airOf(x: Exhibit): AirPoint {
     const ray = viewportToWorld(x.world, x.camera, POINTER.x, POINTER.y)!;
-    const t = -ray.origin[1] / ray.dir[1];
-    return {
-        x: clamp(Math.round((ray.origin[0] + t * ray.dir[0]) * 1e6)),
-        y: clamp(Math.round((ray.origin[2] + t * ray.dir[2]) * 1e6)),
-    };
+    const ex = x.module().exports;
+    return airPoint({ origin: ray.origin, dir: ray.dir }, (px, py) => ex.nz_ground_z(px, py), readConsts(ex));
 }

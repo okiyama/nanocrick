@@ -139,3 +139,31 @@ fn tubulin_dimer_profile_has_copybook_offsets() {
     assert_eq!(offset_of!(TubulinDimerState, dimer_flags), 20);
     assert_eq!(offset_of!(TubulinDimerState, _reserved), 21);
 }
+
+// @spec NC-LIB-ABI-015
+#[test]
+fn entity_profile_has_z_fields_at_copybook_offsets() {
+    let row = |rec: &str, field: &str| {
+        layout_listing()
+            .iter()
+            .find(|(r, f, _, _)| *r == rec && *f == field)
+            .copied()
+            .unwrap_or_else(|| panic!("layout_listing has no row {rec} {field}"))
+    };
+    assert_eq!(row("NC-STATE-SLOT", "SSE-POS-Z-UM"), ("NC-STATE-SLOT", "SSE-POS-Z-UM", 40, 4));
+    assert_eq!(row("NC-STATE-SLOT", "SSE-VEL-Z-MM-S"), ("NC-STATE-SLOT", "SSE-VEL-Z-MM-S", 44, 4));
+    assert_eq!(row("NC-WIRE-RECORD", "WRE-POS-Z-UM"), ("NC-WIRE-RECORD", "WRE-POS-Z-UM", 64 + 24, 4));
+    assert_eq!(row("NC-WIRE-RECORD", "WRE-VEL-Z-MM-S"), ("NC-WIRE-RECORD", "WRE-VEL-Z-MM-S", 64 + 28, 4));
+    assert_eq!(row("NC-AUDIO-EVENT", "AE-POS-Z-MM"), ("NC-AUDIO-EVENT", "AE-POS-Z-MM", 28, 4));
+
+    assert_eq!(size_of::<EntityState>(), 64);
+    assert_eq!(offset_of!(EntityState, pos_z_um), 40);
+    assert_eq!(offset_of!(EntityState, vel_z_mm_s), 44);
+    assert_eq!(offset_of!(EntityState, _reserved), 48);
+    assert_eq!(size_of::<EcsCommandPayload>(), 64);
+    assert_eq!(offset_of!(EcsCommandPayload, pos_z_um), 24);
+    assert_eq!(offset_of!(EcsCommandPayload, vel_z_mm_s), 28);
+    assert_eq!(offset_of!(EcsCommandPayload, _reserved), 32);
+    assert_eq!(size_of::<AudioEvent>(), 32);
+    assert_eq!(offset_of!(AudioEvent, pos_z_mm), 28);
+}

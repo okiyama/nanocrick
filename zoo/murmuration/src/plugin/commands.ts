@@ -51,8 +51,10 @@ function spawnBoids(host: ZooHostValue, m: ZooModule, g: Ground): void {
             tick,
             clamp(Math.round(g.x + radius * Math.cos(place))),
             clamp(Math.round(g.y + radius * Math.sin(place))),
+            0,
             Math.round(SPAWN_SPEED_MM_S * Math.cos(heading)),
             Math.round(SPAWN_SPEED_MM_S * Math.sin(heading)),
+            0,
             3,
             0,
             0,
@@ -65,14 +67,14 @@ function spawnOne(host: ZooHostValue, m: ZooModule, g: Ground, entityType: 1 | 2
     const slot = m.lowestDeadSlot(0);
     if (slot < 0) return;
     const vx = entityType === 1 ? 1200 : 0;
-    host.command(Cmd.Spawn, slot, slot, PLAYER, m.currentTick(), g.x, g.y, vx, 0, 1, entityType, 0);
+    host.command(Cmd.Spawn, slot, slot, PLAYER, m.currentTick(), g.x, g.y, 0, vx, 0, 0, 1, entityType, 0);
 }
 
 /** `KeyX`: `DESPAWN` every alive predator and beacon (slots from `nz_slots_of_type`). */
 function despawnAll(host: ZooHostValue, m: ZooModule): void {
     const slots = [...m.slotsOfType(1), ...m.slotsOfType(2)];
     const tick = m.currentTick();
-    for (const slot of slots) host.command(Cmd.Despawn, slot, slot, PLAYER, tick, 0, 0, 0, 0, 0, 0, 0);
+    for (const slot of slots) host.command(Cmd.Despawn, slot, slot, PLAYER, tick, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
 
 function scrubTo(host: ZooHostValue, m: ZooModule, tick: bigint): void {
@@ -116,9 +118,9 @@ export function commandsSystem(): System {
                         break;
                     case "KeyE": {
                         last = ground(world, host, last);
-                        const near = m.entityNear(last.x, last.y);
+                        const near = m.entityNear(last.x, last.y, 0);
                         if (near >= 0)
-                            host.command(Cmd.Ability, near, near, PLAYER, m.currentTick(), 0, 0, 0, 0, 0, 0, 0);
+                            host.command(Cmd.Ability, near, near, PLAYER, m.currentTick(), 0, 0, 0, 0, 0, 0, 0, 0, 0);
                         break;
                     }
                     case "KeyX":
@@ -149,9 +151,9 @@ export function commandsSystem(): System {
                     case "Enter":
                         if (host.scrub.active && host.scrub.tick < m.currentTick()) {
                             last = ground(world, host, last);
-                            const near = m.entityNear(last.x, last.y);
+                            const near = m.entityNear(last.x, last.y, 0);
                             if (near >= 0)
-                                host.command(Cmd.SetVelocity, near, near, PLAYER, host.scrub.tick, 0, 0, 1500, 0, 0, 0, 0);
+                                host.command(Cmd.SetVelocity, near, near, PLAYER, host.scrub.tick, 0, 0, 0, 1500, 0, 0, 0, 0, 0);
                         }
                         break;
                     case "KeyS":

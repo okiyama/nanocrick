@@ -24,12 +24,12 @@ const GENESIS_SPEED: i64 = 1500;
 const PLAYER: u32 = 1;
 
 fn spawn(enc: &mut Encoder, tick: u64, slot: u32, et: u16, pos: (i32, i32), vel: (i32, i32), health: i32) -> WireRecord {
-    enc.command(SPAWN, slot, slot, PLAYER, tick, pos.0, pos.1, vel.0, vel.1, health, et, 0)
+    enc.command(SPAWN, slot, slot, PLAYER, tick, pos.0, pos.1, 0, vel.0, vel.1, 0, health, et, 0)
 }
 
 /// A command for `domain` at `tick` with no position or velocity.
 fn simple(enc: &mut Encoder, kind: u16, domain: u32, target: u32, tick: u64, vel: (i32, i32), amount: i32) -> WireRecord {
-    enc.command(kind, domain, target, PLAYER, tick, 0, 0, vel.0, vel.1, amount, 0, 0)
+    enc.command(kind, domain, target, PLAYER, tick, 0, 0, 0, vel.0, vel.1, 0, amount, 0, 0)
 }
 
 /// The deterministic ingress stream of `s`: the genesis (`s.boids` boid `SPAWN`s, SplitMix64

@@ -1,9 +1,15 @@
-//! Simulation tick, rules and command application (NC-ZOO-SIM-*, NC-ZOO-IN-008..012).
+//! Simulation tick, rules and command application (NC-ZOO-SIM-*, NC-ZOO-IN-008..012, NC-ZOO-ABI-005).
+//!
+//! Hand-computed pins steer one entity at a calm point: `P0 = attractor(0) = (0, A_Y, Z_CRUISE)`
+//! has no cruise, attractor, ground or wall term at tick 0, so only wander (computed here from
+//! `splitmix64_once`) and the term under test move it. Larger scenarios are compared with the
+//! test-local reference tick in `common/refsim.rs`.
 mod common;
+use common::refsim::*;
 use common::*;
-use nc_abi::{bytemuck, AudioEvent};
+use nc_abi::{bytemuck, AudioEvent, EntityState};
 use nc_zoo::consts::*;
-use nc_zoo::rules::{iatan2, wander};
+use nc_zoo::rules::iatan2;
 use nc_zoo::sim::{Ingest, Sim};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -33,18 +39,73 @@ fn allocs() -> u64 {
     ALLOCS.with(|c| c.get())
 }
 
-/// One TICK 0 after `setup` at tick 0 on a 64-slot sim.
-fn one_tick(setup: impl FnOnce(&mut World)) -> World {
-    let mut w = World::new(64);
+type D3 = (i64, i64, i64);
+
+/// A 256-slot world idled to tick `t0`, then `setup`, then `tick(t0)`.
+fn run_at(t0: u64, setup: impl FnOnce(&mut World)) -> World {
+    let mut w = World::new(256);
+    w.ticks(t0);
     setup(&mut w);
     w.tick();
     w
 }
-
-fn w0(slot: u32) -> (i32, i32) {
-    let (x, y) = wander(0, slot);
-    (x as i32, y as i32)
+fn one_tick(setup: impl FnOnce(&mut World)) -> World {
+    run_at(0, setup)
 }
+fn add3(a: D3, b: D3) -> D3 {
+    (a.0 + b.0, a.1 + b.1, a.2 + b.2)
+}
+/// The attractor term `(attractor(t) - p) * 3 / 65536` from the test oracle.
+fn att_dv(p: V3, t: u64) -> D3 {
+    let a = r_attractor(t);
+    ((a.0 - p.0 as i64) * K_ATTRACT / 65536, (a.1 - p.1 as i64) * K_ATTRACT / 65536, (a.2 - p.2 as i64) * K_ATTRACT / 65536)
+}
+/// The cruise term `(Z_CRUISE - p_z) * 2 / 65536` (vertical).
+fn cruise_dv(p: V3) -> D3 {
+    (0, 0, (Z_CRUISE - p.2 as i64) * K_CRUISE / 65536)
+}
+/// Asserts `slot` has velocity `expect` and moved by exactly `v' * 50` from `p` (no reflection).
+fn assert_moved(w: &World, slot: u32, p: V3, expect: D3, what: &str) {
+    let e = w.ent(slot);
+    assert_eq!(vel_of(&e), expect, "{what}: velocity of slot {slot}");
+    assert_eq!(pos_of(&e), (p.0 as i64 + expect.0 * 50, p.1 as i64 + expect.1 * 50, p.2 as i64 + expect.2 * 50), "{what}: position of slot {slot}");
+}
+
+/// The reference table of a world: zeroed slots, filled by `spawn`.
+struct Mirror(Vec<EntityState>);
+impl Mirror {
+    fn new(n: usize) -> Mirror {
+        Mirror(vec![bytemuck::Zeroable::zeroed(); n])
+    }
+    /// Spawns in both the simulation (through the gate) and the reference.
+    fn spawn(&mut self, w: &mut World, slot: u32, et: u16, anim: u16, pos: V3, vel: V3, health: i32) {
+        w.put(Cmd { anim, ..Cmd::spawn(slot, et, pos, vel, health) });
+        self.0[slot as usize] = r_spawn(et, anim, 1, pos, vel, health);
+    }
+    fn assert_same(&self, w: &World, what: &str) {
+        for (k, want) in self.0.iter().enumerate() {
+            assert_eq!(w.ent(k as u32), *want, "{what}: slot {k}");
+        }
+    }
+    /// Ticks both for `n` ticks, comparing the whole table after each. Returns the dead boids.
+    fn step(&mut self, w: &mut World, n: u64, what: &str) -> Vec<u32> {
+        let mut dead = Vec::new();
+        for _ in 0..n {
+            let t = w.sim.current_tick();
+            w.tick();
+            dead.extend(ref_tick(&mut self.0, t));
+            self.assert_same(w, &format!("{what}, after tick {t}"));
+        }
+        dead
+    }
+}
+fn rnd(rng: &mut nc_datagen::SplitMix64, lo: i64, hi: i64) -> i32 {
+    (lo + (rng.next() % (hi - lo + 1) as u64) as i64) as i32
+}
+
+// ----------------------------------------------------------------------------------------
+// Table, clock and tick procedure
+// ----------------------------------------------------------------------------------------
 
 // @spec NC-ZOO-SIM-001
 #[test]
@@ -56,241 +117,653 @@ fn slot_k_is_entity_k_and_the_table_is_slot_count_times_64_bytes() {
     assert_eq!(w.sim.entities().len(), 100);
     assert_eq!(w.sim.state_table().slot_count(), 100);
     assert!(w.sim.table().iter().all(|&b| b == 0), "a fresh table is all zero");
-    w.spawn(77, PREDATOR, (123, -456), (10, 20), 9);
+    w.spawn(77, PREDATOR, (123, -456, 7_000_000), (10, 20, -30), 9);
     let e = w.sim.entities()[77];
-    assert_eq!((e.pos_x_um, e.pos_y_um, e.vel_x_mm_s, e.vel_y_mm_s, e.health, e.entity_type), (123, -456, 10, 20, 9, PREDATOR));
+    assert_eq!((e.pos_x_um, e.pos_y_um, e.pos_z_um, e.vel_x_mm_s, e.vel_y_mm_s, e.vel_z_mm_s), (123, -456, 7_000_000, 10, 20, -30));
+    assert_eq!((e.health, e.entity_type), (9, PREDATOR));
     assert_eq!(bytemuck::bytes_of(&e), &w.sim.table()[77 * 64..78 * 64]);
+    assert_eq!(&w.sim.table()[77 * 64 + 40..77 * 64 + 44], &7_000_000i32.to_le_bytes(), "pos_z_um at 40");
+    assert_eq!(&w.sim.table()[77 * 64 + 44..77 * 64 + 48], &(-30i32).to_le_bytes(), "vel_z_mm_s at 44");
     assert_eq!(&w.sim.state_table().as_bytes()[..100 * 64], w.sim.table());
 }
 
-// @spec NC-ZOO-SIM-002
+// @spec NC-ZOO-SIM-002, NC-ZOO-IN-017
 #[test]
 fn tick_clears_hit_flash_writes_ring_slot_t_plus_1_and_advances_the_clock_when_live() {
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (0, 0), (1500, 0), 50);
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (1500, 0, 0), 50);
     assert!(w.sim.ring_slot(0).unwrap().iter().all(|&b| b == 0), "ring slot 0 is the construction-time table");
-    w.put(Cmd::damage(0, 0, 1)); // non-lethal: sets HIT_FLASH
-    assert_ne!(w.ent(0).state_flags & HIT_FLASH, 0);
-    assert_eq!(w.ent(0).health, 49);
+    w.put(Cmd::damage(B, B, 1)); // non-lethal: sets HIT_FLASH
+    assert_ne!(w.ent(B).state_flags & HIT_FLASH, 0);
+    assert_eq!(w.ent(B).health, 49);
     let before = w.sim.table().to_vec();
     assert!(w.sim.ring_slot(1).is_none(), "tick 1 has not started");
     w.tick();
     assert_eq!(w.sim.current_tick(), 1);
-    assert_eq!(w.ent(0).state_flags, ALIVE, "HIT_FLASH is cleared at the start of the tick");
+    assert_eq!(w.ent(B).state_flags, ALIVE, "HIT_FLASH is cleared at the start of the tick");
     assert!(w.sim.table() != &before[..]);
     assert!(w.sim.ring_slot(1).unwrap() == w.sim.table(), "ring slot (t+1) holds the table after tick t");
     // The ring snapshot is the table *before* tick-1 commands: a command changes the live table only.
-    w.put(Cmd::set_vel(0, (10, 20)));
+    w.put(Cmd::set_vel(B, (10, 20, 30)));
     assert!(w.sim.ring_slot(1).unwrap() != w.sim.table());
     // A replayed tick leaves current_tick alone.
-    assert_eq!(w.send(Cmd::set_rot(0, 5).at(0)), Ingest::Replayed);
+    assert_eq!(w.send(Cmd::set_rot(B, 5).at(0)), Ingest::Replayed);
     assert_eq!(w.sim.current_tick(), 1);
+}
+
+// @spec NC-ZOO-IN-017
+#[test]
+fn an_accepted_tick_record_runs_tick_current_tick_live() {
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (2000, 0, 500), 3);
+    let t = tick_rec(&mut w.enc, 0);
+    assert_eq!(w.sim.ingest(&t), Ingest::Tick);
+    assert_eq!(w.sim.current_tick(), 1);
+    let e = w.ent(B);
+    assert_eq!(vel_of(&e), expect_boid_v((2000, 0, 500), (0, 0, 0), 0, B), "tick(0) steered the boid");
+    assert_eq!(pos_of(&e), (P0.0 as i64 + e.vel_x_mm_s as i64 * 50, P0.1 as i64 + e.vel_y_mm_s as i64 * 50, P0.2 as i64 + e.vel_z_mm_s as i64 * 50));
+    // A TICK failing the clock gate runs no tick.
+    let table = w.sim.table().to_vec();
+    let bad = tick_rec(&mut w.enc, 5);
+    assert!(matches!(w.sim.ingest(&bad), Ingest::DeadLettered { reason: 10, .. }));
+    assert!(w.sim.table() == &table[..] && w.sim.current_tick() == 1);
 }
 
 // @spec NC-ZOO-SIM-002, NC-ZOO-SIM-006
 #[test]
 fn steering_reads_a_copy_of_the_table_so_update_order_cannot_matter() {
-    // Boid 1 must see boid 0 at its old position (0, 0); an in-place update would show it moved.
+    // Boid B+1 must see boid B at its old position; an in-place update would show it moved.
+    // Both are neighbours at 3-D distance 300000 (> R_SEP): cohesion K_COH(0) = 3 and
+    // alignment K_ALI(0) = 64 over 1024, all vertical-free.
+    let (pa, pb) = (P0, off(P0, (-300_000, 0, 0)));
     let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (2000, 0), 3);
-        w.spawn(1, BOID, (-300_000, 0), (1001, 0), 3);
+        w.spawn(B, BOID, pa, (2000, 0, 0), 3);
+        w.spawn(B + 1, BOID, pb, (1001, 0, 0), 3);
     });
-    // Boid 0: cohesion (-300000 * 6) / 65536 = -27.47 -> -27, alignment (1001 - 2000) * 128 / 1024 = -124.875 -> -124
-    // (both truncate toward zero). Separation: d = 300000 > R_SEP. Boid 1 mirrors with +27 and +124.
-    let (a, b) = (w0(0), w0(1));
-    assert_eq!((w.ent(0).vel_x_mm_s, w.ent(0).vel_y_mm_s), (2000 - 27 - 124 + a.0, a.1));
-    assert_eq!((w.ent(1).vel_x_mm_s, w.ent(1).vel_y_mm_s), (1001 + 27 + 124 + b.0, b.1));
+    // Boid B: cohesion (-300000 * 3) / 65536 = -13.7 -> -13, alignment (1001 - 2000) * 64 / 1024 = -62.4 -> -62.
+    // Boid B+1 mirrors: +13 and +(2000 - 1001) * 64 / 1024 = +62.
+    assert_moved(&w, B, pa, expect_boid_v((2000, 0, 0), (-13 - 62, 0, 0), 0, B), "boid B");
+    // Boid B+1 is off the calm point (attractor and cruise terms apply to it): compare both with the reference.
+    let mut m = Mirror::new(128);
+    let mut w2 = World::new(128);
+    m.spawn(&mut w2, B, BOID, 0, pa, (2000, 0, 0), 3);
+    m.spawn(&mut w2, B + 1, BOID, 0, pb, (1001, 0, 0), 3);
+    m.step(&mut w2, 1, "copy semantics");
 }
 
 // @spec NC-ZOO-SIM-003
 #[test]
-fn integration_advances_a_position_by_exactly_vel_times_50_micrometers() {
+fn integration_advances_a_position_by_exactly_vel_times_50_micrometers_per_axis() {
+    let cases: [(u32, V3, V3); 3] = [
+        (B, (-5_000_000, 3_000_000, 9_000_000), (2000, -1000, 500)),
+        (B + 7, (2_123_456, -9_654_321, 12_000_000), (-1500, 1800, -700)),
+        (B + 9, (-9_000_000, -6_000_000, 5_000_000), (0, 2400, 900)),
+    ];
     let w = one_tick(|w| {
-        for (slot, p, v) in [(0u32, (0, 0), (2000, -1000)), (7, (2_123_456, -654_321), (-1500, 1800)), (9, (-5_000_000, 5_000_000), (0, 2400))] {
+        for (slot, p, v) in cases {
             w.spawn(slot, BOID, p, v, 3);
         }
     });
-    // Boids 0, 7, 9 are far apart (> CELL), so only wander steers them.
-    for (slot, p, v) in [(0u32, (0i32, 0i32), (2000i32, -1000i32)), (7, (2_123_456, -654_321), (-1500, 1800)), (9, (-5_000_000, 5_000_000), (0, 2400))] {
-        let wd = w0(slot);
+    // The boids are far apart (no neighbour) and away from every wall and the ground.
+    for (slot, p, _) in cases {
         let e = w.ent(slot);
-        assert_eq!((e.vel_x_mm_s, e.vel_y_mm_s), (v.0 + wd.0, v.1 + wd.1), "slot {slot}");
-        assert_eq!((e.pos_x_um, e.pos_y_um), (p.0 + e.vel_x_mm_s * 50, p.1 + e.vel_y_mm_s * 50), "slot {slot}");
+        assert_eq!(
+            pos_of(&e),
+            (p.0 as i64 + e.vel_x_mm_s as i64 * 50, p.1 as i64 + e.vel_y_mm_s as i64 * 50, p.2 as i64 + e.vel_z_mm_s as i64 * 50),
+            "slot {slot}"
+        );
+        assert_ne!(e.vel_z_mm_s, 0, "the vertical axis is integrated too");
     }
 }
 
 // @spec NC-ZOO-SIM-004
 #[test]
-fn walls_clamp_the_position_and_reflect_the_velocity_component() {
-    // E = W - 2^21. Near a wall the wall term is far beyond DV_MAX, so dv clamps to 600 toward
-    // the centre: v' = 2000 - 600 = 1400 outward, the move overshoots the wall, p' = W, v'_a = -1400.
+fn horizontal_walls_clamp_the_position_and_reflect_the_velocity_component() {
+    // E = W - 2^21. Near a wall the wall and attractor terms are far beyond DV_MAX, so dv clamps
+    // to 600 toward the centre: v' = 2000 - 600 = 1400 outward, the move overshoots the wall,
+    // p' = W and v'_a = -1400.
     let wi = W as i32;
+    let zc = Z_CRUISE as i32;
     let cases = [
-        ((wi - 10_000, 0), (2000, 0), (wi, 0), (-1400, 0)),
-        ((-wi + 10_000, 0), (-2000, 0), (-wi, 0), (1400, 0)),
-        ((0, wi - 10_000), (0, 2000), (0, wi), (0, -1400)),
-        ((0, -wi + 10_000), (0, -2000), (0, -wi), (0, 1400)),
+        ((wi - 10_000, 0, zc), (2000, 0, 0), 0usize, wi, -1400),
+        ((-wi + 10_000, 0, zc), (-2000, 0, 0), 0, -wi, 1400),
+        ((0, wi - 10_000, zc), (0, 2000, 0), 1, wi, -1400),
+        ((0, -wi + 10_000, zc), (0, -2000, 0), 1, -wi, 1400),
     ];
-    for (p, v, want_p, want_v) in cases {
-        let w = one_tick(|w| w.spawn(0, BOID, p, v, 3));
-        let e = w.ent(0);
-        let wd = w0(0);
-        // The component along the wall axis is fixed by the clamp; the other is wander only.
-        if v.0 != 0 {
-            assert_eq!((e.pos_x_um, e.vel_x_mm_s), (want_p.0, want_v.0), "{p:?}");
-            assert_eq!(e.vel_y_mm_s, wd.1);
-        } else {
-            assert_eq!((e.pos_y_um, e.vel_y_mm_s), (want_p.1, want_v.1), "{p:?}");
-            assert_eq!(e.vel_x_mm_s, wd.0);
-        }
+    for (p, v, axis, want_p, want_v) in cases {
+        let w = one_tick(|w| w.spawn(B, BOID, p, v, 3));
+        let e = w.ent(B);
+        let (got_p, got_v) = if axis == 0 { (e.pos_x_um, e.vel_x_mm_s) } else { (e.pos_y_um, e.vel_y_mm_s) };
+        assert_eq!((got_p, got_v), (want_p, want_v), "{p:?}");
     }
 }
 
-// @spec NC-ZOO-SIM-005, NC-ZOO-SIM-006
+// @spec NC-ZOO-SIM-004
 #[test]
-fn neighbour_test_is_inclusive_at_exactly_cell_distance() {
-    // Two boids on the x axis with equal velocity: alignment 0, separation 0 (d > R_SEP), so the
-    // only neighbour term is cohesion (+-2^20 * 6 / 65536 = +-96).
-    for (dist, coh) in [(CELL, 96), (CELL + 1, 0)] {
-        let w = one_tick(|w| {
-            w.spawn(0, BOID, (0, 0), (2000, 0), 3);
-            w.spawn(1, BOID, (dist as i32, 0), (2000, 0), 3);
-        });
-        let (a, b) = (w0(0), w0(1));
-        assert_eq!(w.ent(0).vel_x_mm_s, 2000 + coh + a.0, "boid 0 at distance {dist}");
-        assert_eq!(w.ent(1).vel_x_mm_s, 2000 - coh + b.0, "boid 1 at distance {dist}");
+fn the_ceiling_clamps_the_altitude_to_z_max_and_reflects_vel_z_downward() {
+    // Wall, cruise and attractor all push down: dv_z clamps to -600, v'_z = 2000 - 600 = 1400,
+    // p'_z = Z_MAX - 10000 + 70000 > Z_MAX -> Z_MAX and v'_z = -1400.
+    let zmax = Z_MAX as i32;
+    let w = one_tick(|w| w.spawn(B, BOID, (-8_000_000, -8_000_000, zmax - 10_000), (0, 0, 2000), 3));
+    let e = w.ent(B);
+    assert_eq!((e.pos_z_um, e.vel_z_mm_s), (zmax, -1400));
+    // The same for a predator (ceiling wall term applies to both).
+    let w = one_tick(|w| w.spawn(B, PREDATOR, (-8_000_000, -8_000_000, zmax - 10_000), (0, 0, 2000), 1));
+    let e = w.ent(B);
+    assert_eq!((e.pos_z_um, e.vel_z_mm_s), (zmax, -1400));
+}
+
+// @spec NC-ZOO-SIM-004
+#[test]
+fn the_ground_is_a_floor_flat_outside_the_hill_and_the_dome_over_it() {
+    // Flat: ground + margin + cruise + attractor push up by more than 600; v'_z = -2000 + 600 =
+    // -1400, p'_z = 10000 - 70000 < 0 = ground -> 0 and v'_z = +1400.
+    let w = one_tick(|w| w.spawn(B, BOID, (0, 9 << 20, 10_000), (0, 0, -2000), 3));
+    let e = w.ent(B);
+    assert_eq!((e.pos_z_um, e.vel_z_mm_s), (0, 1400));
+    // On the dome: the floor is ground(x', y') at the integrated horizontal position.
+    let (g, x0) = (r_ground(1 << 22, 0) as i32, 1 << 22);
+    let w = one_tick(|w| w.spawn(B, BOID, (x0, 0, g + 1000), (0, 0, -2000), 3));
+    let e = w.ent(B);
+    assert_eq!(e.vel_z_mm_s, 1400, "reflected upward");
+    assert_eq!(e.pos_z_um as i64, r_ground(e.pos_x_um as i64, e.pos_y_um as i64), "p'_z = ground(x', y')");
+    assert!(e.pos_z_um > g - 1000, "the floor is the dome, not z = 0");
+    // A predator is held by the same floor.
+    let w = one_tick(|w| w.spawn(B, PREDATOR, (x0, 0, g + 1000), (0, 0, -2000), 1));
+    let e = w.ent(B);
+    assert_eq!(e.pos_z_um as i64, r_ground(e.pos_x_um as i64, e.pos_y_um as i64));
+    assert!(e.vel_z_mm_s > 0);
+}
+
+// @spec NC-ZOO-SIM-002, NC-ZOO-SIM-010
+#[test]
+fn the_heading_is_taken_from_the_velocity_after_the_reflection() {
+    // The wall flips v_x to -1400 before the heading is computed (steer -> clamp -> integrate ->
+    // reflect -> heading).
+    let wi = W as i32;
+    let w = one_tick(|w| w.spawn(B, BOID, (wi - 10_000, 0, Z_CRUISE as i32), (2000, 0, 0), 3));
+    let e = w.ent(B);
+    assert_eq!(e.vel_x_mm_s, -1400);
+    assert_eq!(e.rotation_mrad, iatan2(e.vel_y_mm_s as i64, -1400));
+    assert!(e.rotation_mrad.abs() > 1500, "heading points back into the park");
+}
+
+// ----------------------------------------------------------------------------------------
+// Grid, neighbours and the rotating scan
+// ----------------------------------------------------------------------------------------
+
+// @spec NC-ZOO-SIM-005, NC-ZOO-SIM-024
+#[test]
+fn neighbour_test_is_inclusive_at_exactly_cell_distance_on_every_axis() {
+    // Equal velocities: alignment 0; separation 0 (d > R_SEP); the only neighbour term is
+    // cohesion CELL * K_COH(0) / 65536 = 48 along the offset axis. P0 sits on a cell boundary in
+    // z (11) and the offsets cross into the next cell on every axis.
+    for axis in 0..3 {
+        for (dist, coh) in [(CELL, 48i64), (CELL + 1, 0)] {
+            let mut d = [0i32; 3];
+            d[axis] = dist as i32;
+            let w = one_tick(|w| {
+                w.spawn(B, BOID, P0, (2000, 0, 0), 3);
+                w.spawn(B + 1, BOID, off(P0, (d[0], d[1], d[2])), (2000, 0, 0), 3);
+            });
+            let mut dv = [0i64; 3];
+            dv[axis] = coh;
+            assert_moved(&w, B, P0, expect_boid_v((2000, 0, 0), (dv[0], dv[1], dv[2]), 0, B), &format!("axis {axis} distance {dist}"));
+        }
     }
 }
 
 // @spec NC-ZOO-SIM-005
 #[test]
-fn grid_cell_index_is_clamped_so_a_boid_on_the_east_edge_still_has_neighbours() {
-    // Boid A at x = W has raw cell 32, clamped to 31 where boid B (x = W - 2^20, cell 31) lives.
-    // B sees A at exactly CELL: cohesion +96 on top of the wall term (E - p) * 32 / 65536 = -512.
+fn the_neighbour_distance_is_three_dimensional() {
+    // (0.7 CELL, 0, 0.7 CELL): d^2 = 0.98 CELL^2 -> neighbour; (0.8 CELL, 0, 0.8 CELL): d^2 =
+    // 1.28 CELL^2 -> not a neighbour although both horizontal and vertical offsets are < CELL.
+    let near = (734_003, 0, 734_003);
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, (2000, 0, 0), 3);
+        w.spawn(B + 1, BOID, off(P0, near), (2000, 0, 0), 3);
+    });
+    // cohesion: 734003 * 3 / 65536 = 33.6 -> 33 on x and z.
+    assert_moved(&w, B, P0, expect_boid_v((2000, 0, 0), (33, 0, 33), 0, B), "0.7 CELL");
+    let far = (838_861, 0, 838_861);
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, (2000, 0, 0), 3);
+        w.spawn(B + 1, BOID, off(P0, far), (2000, 0, 0), 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v((2000, 0, 0), (0, 0, 0), 0, B), "0.8 CELL");
+}
+
+// @spec NC-ZOO-SIM-005
+#[test]
+fn edge_cells_are_clamped_and_cells_outside_the_grid_are_skipped() {
+    // East edge (raw cell 32 -> 31), ceiling (raw cell 16 -> 15), the west and south corners and
+    // the floor: pairs exactly CELL apart across the clamped cells, compared with the reference.
     let wi = W as i32;
-    let w = one_tick(|w| {
-        w.spawn(0, BOID, (wi, 0), (-2000, 0), 3);
-        w.spawn(1, BOID, (wi - (1 << 20), 0), (-2000, 0), 3);
-    });
-    let b = w0(1);
-    assert_eq!(w.ent(1).vel_x_mm_s, -2000 - 512 + 96 + b.0);
-}
-
-// @spec NC-ZOO-SIM-006
-#[test]
-fn separation_pushes_apart_with_truncating_division() {
-    // d = 200000 < R_SEP: sep = (-200000 * (262144 - 200000)) / 200000 = -62144; * 256 / 65536 = -242.75 -> -242.
-    // Cohesion: 200000 * 6 / 65536 = 18.3 -> 18. Alignment 0.
-    let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (2000, 0), 3);
-        w.spawn(1, BOID, (200_000, 0), (2000, 0), 3);
-    });
-    let (a, b) = (w0(0), w0(1));
-    assert_eq!(w.ent(0).vel_x_mm_s, 2000 - 242 + 18 + a.0);
-    assert_eq!(w.ent(1).vel_x_mm_s, 2000 + 242 - 18 + b.0);
-}
-
-// @spec NC-ZOO-SIM-006, NC-ZOO-SIM-007
-#[test]
-fn coincident_neighbours_repel_by_r_sep_and_the_steering_delta_clamps_to_600() {
-    // d = 0 contributes (R_SEP, 0): 262144 * 256 / 65536 = +1024 -> clamped to DV_MAX = 600 in x.
-    let w = one_tick(|w| {
-        w.spawn(0, BOID, (100, 100), (2000, 0), 3);
-        w.spawn(1, BOID, (100, 100), (2000, 0), 3);
-    });
-    for slot in [0, 1] {
-        let wd = w0(slot);
-        assert_eq!(w.ent(slot).vel_x_mm_s, 2000 + 600, "slot {slot}");
-        assert_eq!(w.ent(slot).vel_y_mm_s, wd.1, "slot {slot}");
+    let zm = Z_MAX as i32;
+    let pairs: Vec<(V3, V3)> = vec![
+        ((wi, 0, 6 << 20), (wi - (1 << 20), 0, 6 << 20)),
+        ((-wi, 3 << 20, 6 << 20), (-wi + (1 << 20), 3 << 20, 6 << 20)),
+        ((0, wi, 7 << 20), (0, wi - (1 << 20), 7 << 20)),
+        ((5 << 20, -wi, 7 << 20), (5 << 20, -wi + (1 << 20), 7 << 20)),
+        ((-5 << 20, 2 << 20, zm), (-5 << 20, 2 << 20, zm - (1 << 20))),
+        ((-wi, -wi, zm), (-wi + (1 << 20), -wi, zm)),
+        ((wi, wi, 9 << 20), (wi, wi - (1 << 20), 9 << 20)),
+    ];
+    for (n, (a, b)) in pairs.into_iter().enumerate() {
+        let mut m = Mirror::new(128);
+        let mut w = World::new(128);
+        m.spawn(&mut w, B, BOID, 0, a, (-1500, 700, 100), 3);
+        m.spawn(&mut w, B + 1, BOID, 0, b, (-1500, 700, 100), 3);
+        m.step(&mut w, 3, &format!("edge pair {n}"));
     }
 }
 
-// @spec NC-ZOO-SIM-006
-#[test]
-fn flee_acts_strictly_inside_r_flee() {
-    // Predator at 2.5 * 2^20: flee = (-2621440 * 524288) / 3145728 = -436906 (trunc);
-    // * 64 / 65536 = -426.66 -> -426.
-    let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (2000, 0), 3);
-        w.spawn(1, PREDATOR, (2_621_440, 0), (1200, 0), 1);
-    });
-    assert_eq!(w.ent(0).vel_x_mm_s, 2000 - 426 + w0(0).0);
-    // At d == R_FLEE the test d^2 < R_FLEE^2 fails: wander only.
-    let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (2000, 0), 3);
-        w.spawn(1, PREDATOR, (R_FLEE as i32, 0), (1200, 0), 1);
-    });
-    assert_eq!(w.ent(0).vel_x_mm_s, 2000 + w0(0).0);
+/// Forty boids in one cell, spread over the cell's lower corner region (cell (16, 25, 11)).
+fn clump(m: &mut Mirror, w: &mut World, n: u32) {
+    for k in 0..n {
+        let p = (50_000 + k as i32 * 20_000, (9 << 20) + 30_000 + (k as i32 * 37 % 20) * 10_000, (11 << 20) + 40_000 + (k as i32 * 13 % 17) * 9_000);
+        m.spawn(w, B + k, BOID, 0, p, (1000, 0, 0), 3);
+    }
 }
 
-// @spec NC-ZOO-SIM-006, NC-ZOO-SIM-008
+// @spec NC-ZOO-SIM-005, NC-ZOO-SIM-024
 #[test]
-fn beacons_attract_boids_inside_r_beacon_and_never_move() {
-    // Beacon at 2^22: (2^22 * 2) / 65536 = +128.
+fn a_dense_clump_sees_24_neighbours_and_the_hit_set_rotates_with_t() {
+    let mut seen = std::collections::BTreeSet::new();
+    for t0 in 0..8u64 {
+        let mut w = World::new(256);
+        w.ticks(t0);
+        let mut m = Mirror::new(256);
+        clump(&mut m, &mut w, 40);
+        // The reference reproduces `(i + t) mod 27` / `(i + t) mod count` starts and the cap of 24.
+        let before: Vec<EntityState> = m.0.clone();
+        let hits = {
+            let mut grid: Vec<Vec<u32>> = vec![Vec::new(); 32 * 32 * 16];
+            for (k, e) in before.iter().enumerate() {
+                if e.state_flags & ALIVE != 0 {
+                    let c = (((e.pos_z_um >> 20) * 32 + ((e.pos_y_um as i64 + W) >> 20) as i32) * 32 + ((e.pos_x_um as i64 + W) >> 20) as i32) as usize;
+                    grid[c].push(k as u32);
+                }
+            }
+            scan(&before, &grid, B as usize, t0, 1, K_NBR, false, CELL * CELL)
+        };
+        assert_eq!(hits.len(), 24, "a clump of 40 gives exactly K_NBR = 24 hits at t = {t0}");
+        let dead = m.step(&mut w, 1, &format!("clump at t = {t0}"));
+        assert!(dead.is_empty());
+        let mut hs = hits.clone();
+        hs.sort_unstable();
+        seen.insert(hs); // which 24 of the 39 others the probe sees
+    }
+    assert!(seen.len() >= 6, "the neighbour set of a boid in a clump must change with t, saw {} distinct sets in 8 ticks", seen.len());
+}
+
+// @spec NC-ZOO-SIM-005
+#[test]
+fn candidates_out_of_range_are_skipped_without_counting_toward_the_24() {
+    // A probe in the upper corner of its cell with 12 boids in the opposite lower corner (same
+    // cell, farther than CELL away: they are skipped, not counted) and 30 close boids.
+    for t0 in [0u64, 1, 5, 11] {
+        let mut w = World::new(256);
+        w.ticks(t0);
+        let mut m = Mirror::new(256);
+        let base = (0, 9 << 20, 11 << 20);
+        let top = off(base, ((1 << 20) - 1000, (1 << 20) - 1000, (1 << 20) - 1000));
+        for k in 0..12u32 {
+            m.spawn(&mut w, B + k, BOID, 0, off(base, (1000 + k as i32 * 500, 1000, 1000)), (1000, 0, 0), 3);
+        }
+        for k in 0..30u32 {
+            m.spawn(&mut w, B + 12 + k, BOID, 0, off(top, (-(k as i32) * 7_000, -((k as i32 * 3) % 11) * 5_000, -((k as i32 * 5) % 7) * 6_000)), (1000, 0, 0), 3);
+        }
+        m.step(&mut w, 1, &format!("far candidates at t = {t0}"));
+    }
+}
+
+// @spec NC-ZOO-SIM-005, NC-ZOO-SIM-008
+#[test]
+fn a_predator_surrounded_by_100_boids_steers_by_64_of_them_rotating_with_t() {
+    let mut seen = std::collections::BTreeSet::new();
+    for t0 in 0..6u64 {
+        let mut w = World::new(256);
+        w.ticks(t0);
+        let mut m = Mirror::new(256);
+        let mut rng = nc_datagen::SplitMix64::new(0x5052_4559);
+        let c = P0;
+        for k in 0..100u32 {
+            let d = (rnd(&mut rng, -2_500_000, 2_500_000), rnd(&mut rng, -2_500_000, 2_500_000), rnd(&mut rng, -2_000_000, 2_000_000));
+            m.spawn(&mut w, B + k, BOID, 0, off(c, d), (800, 0, 0), 3);
+        }
+        m.spawn(&mut w, B + 100, PREDATOR, 0, c, (1200, 0, 0), 1);
+        m.step(&mut w, 1, &format!("predator prey scan at t = {t0}"));
+        let e = w.ent(B + 100);
+        seen.insert((e.vel_x_mm_s, e.vel_y_mm_s, e.vel_z_mm_s));
+    }
+    assert!(seen.len() >= 3, "the 64 prey of a predator among 100 must change with t, saw {seen:?}");
+}
+
+// ----------------------------------------------------------------------------------------
+// Per-term pins (hand-computed; one entity at the calm point P0)
+// ----------------------------------------------------------------------------------------
+
+// @spec NC-ZOO-SIM-006, NC-ZOO-SIM-024
+#[test]
+fn cohesion_and_alignment_use_truncating_means_and_the_mood_gains_at_t_0() {
+    // Probe v = (2000, 100, -100); N1 at +(300000, -200000, 100000) v = (1001, -2, 5);
+    // N2 at +(-250001, 150000, 100001) v = (1000, -3, 6). Both are in (R_SEP, CELL].
+    // Sum p / 2 - p per component (truncating): (24999, -25000, 100000) -> * 3 / 65536 = (1, -1, 4).
+    // Sum v / 2 - v = (1000 - 2000, -2 - 100, 5 + 100) = (-1000, -102, 105) -> * 64 / 1024 = (-62, -6, 6).
+    let v = (2000, 100, -100);
     let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (2000, 0), 3);
-        w.spawn(1, BEACON, (1 << 22, 0), (0, 100), 1);
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, BOID, off(P0, (300_000, -200_000, 100_000)), (1001, -2, 5), 3);
+        w.spawn(B + 2, BOID, off(P0, (-250_001, 150_000, 100_001)), (1000, -3, 6), 3);
     });
-    assert_eq!(w.ent(0).vel_x_mm_s, 2000 + 128 + w0(0).0);
-    let b = w.ent(1);
-    assert_eq!((b.pos_x_um, b.pos_y_um, b.vel_x_mm_s, b.vel_y_mm_s), (1 << 22, 0, 0, 0));
-    assert_eq!(b.rotation_mrad, 1571, "a beacon keeps the rotation iatan2(0, 100) it was spawned with");
-    // d == R_BEACON is outside (strict).
+    assert_moved(&w, B, P0, expect_boid_v(v, (1 - 62, -1 - 6, 4 + 6), 0, B), "cohesion + alignment");
+}
+
+// @spec NC-ZOO-SIM-025
+#[test]
+fn separation_pushes_apart_in_three_dimensions_with_truncating_division() {
+    // Neighbour 200000 along +x: sep = (-200000 * (262144 - 200000)) / 200000 = -62144,
+    // * K_SEP(0) = 160 / 65536 = -151.7 -> -151; cohesion 200000 * 3 / 65536 = 9; alignment 0.
+    let v = (2000, 0, 0);
     let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (2000, 0), 3);
-        w.spawn(1, BEACON, (R_BEACON as i32, 0), (0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, BOID, off(P0, (200_000, 0, 0)), v, 3);
     });
-    assert_eq!(w.ent(0).vel_x_mm_s, 2000 + w0(0).0);
+    assert_moved(&w, B, P0, expect_boid_v(v, (9 - 151, 0, 0), 0, B), "neighbour on +x");
+    // Neighbour 200000 below: the push is vertical, +62144 * 160 / 65536 = +151; cohesion -9.
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, BOID, off(P0, (0, 0, -200_000)), v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, -9 + 151), 0, B), "neighbour below");
+    // A mixed offset (120000, -90000, 100000): d = 180277, sep = (-54494, 40870, -45411) ->
+    // (-133, 99, -110); cohesion (5, -4, 4).
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, BOID, off(P0, (120_000, -90_000, 100_000)), v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (5 - 133, -4 + 99, 4 - 110), 0, B), "mixed offset");
+}
+
+// @spec NC-ZOO-SIM-025, NC-ZOO-SIM-006
+#[test]
+fn coincident_neighbours_repel_by_r_sep_along_x_and_the_steering_delta_clamps_to_600() {
+    // d = 0 contributes (R_SEP, 0, 0): 262144 * 160 / 65536 = 640 -> clamped to DV_MAX = 600 in x.
+    let v = (2000, 0, 0);
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, BOID, P0, v, 3);
+    });
+    // The sum 640 + wander_x is clamped as a whole (so it is 600 only when wander_x >= -40).
+    for slot in [B, B + 1] {
+        assert_moved(&w, slot, P0, expect_boid_v(v, (640, 0, 0), 0, slot), "coincident");
+        assert!(w.ent(slot).vel_x_mm_s as i64 > 2000 + 400, "pushed along +x");
+    }
+}
+
+// @spec NC-ZOO-SIM-025
+#[test]
+fn separation_acts_strictly_inside_r_sep() {
+    let v = (2000, 0, 0);
+    // d == R_SEP: no separation, cohesion only: 262144 * 3 / 65536 = 12.
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, BOID, off(P0, (R_SEP as i32, 0, 0)), v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (12, 0, 0), 0, B), "d == R_SEP");
+}
+
+// @spec NC-ZOO-SIM-026
+#[test]
+fn flee_acts_strictly_inside_r_flee_in_three_dimensions() {
+    let v = (2000, 0, 0);
+    // Predator 2.9 m below: (p - q) = (0, 0, 2900000); flee_z = 2900000 * (3145728 - 2900000) / 3145728
+    // = 226532; * 64 / 65536 = 221.2 -> 221.
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, PREDATOR, off(P0, (0, 0, -2_900_000)), (1200, 0, 0), 1);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 221), 0, B), "predator below");
+    // Predator at 2621440 on +x: flee_x = -436906 -> * 64 / 65536 = -426.66 -> -426.
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, PREDATOR, off(P0, (2_621_440, 0, 0)), (1200, 0, 0), 1);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (-426, 0, 0), 0, B), "predator on +x");
+    // Mixed: predator at (-1000000, 2000000, -1500000): d = 2692582, flee = (144051, -288102, 216076)
+    // -> (140, -281, 211).
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, PREDATOR, off(P0, (-1_000_000, 2_000_000, -1_500_000)), (1200, 0, 0), 1);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (140, -281, 211), 0, B), "mixed");
+    // d == R_FLEE: outside.
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(B + 1, PREDATOR, off(P0, (R_FLEE as i32, 0, 0)), (1200, 0, 0), 1);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 0), 0, B), "d == R_FLEE");
+}
+
+// @spec NC-ZOO-SIM-026, NC-ZOO-SIM-023
+#[test]
+fn beacons_attract_boids_inside_r_beacon_in_three_dimensions_and_never_move() {
+    let v = (2000, 0, 0);
+    // Beacon at (3000001, -2000001, 1000003): (b - p) * 2 / 65536 = (91, -61, 30) (truncating:
+    // -61.03 -> -61, not -62).
+    let b = off(P0, (3_000_001, -2_000_001, 1_000_003));
+    let w = one_tick(|w| {
+        w.spawn(B, BOID, P0, v, 3);
+        w.spawn(0, BEACON, b, (0, 0, 0), 1);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (91, -61, 30), 0, B), "beacon");
+    let e = w.ent(0);
+    assert_eq!((pos_of(&e), vel_of(&e)), ((b.0 as i64, b.1 as i64, b.2 as i64), (0, 0, 0)));
+    // d == R_BEACON is outside (strict); one micrometer less is inside: 8388607 * 2 / 65536 = 255.
+    for (d, dvx) in [(R_BEACON as i32, 0i64), (R_BEACON as i32 - 1, 255)] {
+        let w = one_tick(|w| {
+            w.spawn(B, BOID, P0, v, 3);
+            w.spawn(0, BEACON, off(P0, (d, 0, 0)), (0, 0, 0), 1);
+        });
+        assert_moved(&w, B, P0, expect_boid_v(v, (dvx, 0, 0), 0, B), &format!("beacon at {d}"));
+    }
+}
+
+// @spec NC-ZOO-SIM-027
+#[test]
+fn horizontal_wall_term_pushes_inside_e_with_truncation_for_boids() {
+    // E = W - MARGIN = 14680064. 100000 beyond E: (E - p) * 32 / 65536 = -48.8 -> -48 (and +48
+    // beyond -E). The attractor is placed on the far side of the park at the chosen tick so that
+    // the sum stays below the DV_MAX clamp; cruise is zero at z = Z_CRUISE.
+    let e = (W - MARGIN) as i32;
+    // The off-axis coordinate follows the attractor so only the wall term (and a bounded
+    // attractor term on the wall axis) remains.
+    let at = |t: u64| (r_attractor(t).0 as i32, r_attractor(t).1 as i32);
+    let cases: [(V3, u64, D3); 4] = [
+        ((e + 100_000, at(600).1, P0.2), 600, (-48, 0, 0)),
+        ((-e - 100_000, at(1800).1, P0.2), 1800, (48, 0, 0)),
+        ((at(0).0, e + 100_000, P0.2), 0, (0, -48, 0)),
+        ((at(1680).0, -e - 100_000, P0.2), 1680, (0, 48, 0)),
+    ];
+    for (p, t0, wall) in cases {
+        let v = (2000, 0, 0);
+        let w = run_at(t0, |w| w.spawn(B, BOID, p, v, 3));
+        let dv = add3(add3(att_dv(p, t0), cruise_dv(p)), wall);
+        assert!(dv.0.abs() < 400 && dv.1.abs() < 400, "pin keeps the sum under the clamp: {dv:?}");
+        let e_ = w.ent(B);
+        assert_eq!(vel_of(&e_), expect_boid_v(v, dv, t0, B), "p = {p:?} t = {t0}");
+    }
+    // At exactly E and one micrometer beyond it (truncated to 0) the wall term is zero.
+    for x in [e, e + 1] {
+        let p = (x, P0.1, P0.2);
+        let w = run_at(600, |w| w.spawn(B, BOID, p, (2000, 0, 0), 3));
+        assert_eq!(vel_of(&w.ent(B)), expect_boid_v((2000, 0, 0), add3(att_dv(p, 600), cruise_dv(p)), 600, B), "x = {x}");
+    }
+}
+
+// @spec NC-ZOO-SIM-027, NC-ZOO-SIM-008
+#[test]
+fn horizontal_wall_term_applies_to_predators_without_an_attractor_term() {
+    let e = (W - MARGIN) as i32;
+    for (p, wall) in [((e + 100_000, 0, Z_CRUISE as i32), (-48i64, 0i64)), ((-e - 100_000, 0, Z_CRUISE as i32), (48, 0)), ((0, e + 100_000, Z_CRUISE as i32), (0, -48)), ((0, -e - 100_000, Z_CRUISE as i32), (0, 48))] {
+        let v = (2000, 0, 0);
+        let w = one_tick(|w| w.spawn(B, PREDATOR, p, v, 1));
+        assert_moved(&w, B, p, expect_pred_v(v, (wall.0, wall.1, 0), 0, B), &format!("predator at {p:?}"));
+    }
+}
+
+// @spec NC-ZOO-SIM-019
+#[test]
+fn ground_cruise_and_ceiling_terms_for_predators() {
+    let v = (2000, 0, 0);
+    let pzs = |z: i32| (0, 9 << 20, z);
+    // Ground: z = 2000000 above flat ground: (2097152 - 2000000) * 96 / 65536 = 142.3 -> 142; cruise
+    // (11534336 - 2000000) * 2 / 65536 = 290.97 -> 290.
+    let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(2_000_000), v, 1));
+    assert_moved(&w, B, pzs(2_000_000), expect_pred_v(v, (0, 0, 142 + 290), 0, B), "ground + cruise");
+    // Strict: just below the margin gives (1000 * 96) / 65536 = 1; at the margin exactly, 0.
+    let z = (Z_MARGIN - 1000) as i32;
+    let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(z), v, 1));
+    assert_moved(&w, B, pzs(z), expect_pred_v(v, (0, 0, 1 + ((Z_CRUISE - z as i64) * 2 / 65536)), 0, B), "just below the margin");
+    let z = Z_MARGIN as i32;
+    let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(z), v, 1));
+    assert_moved(&w, B, pzs(z), expect_pred_v(v, (0, 0, (Z_CRUISE - z as i64) * 2 / 65536), 0, B), "at the margin");
+    // Over the summit the margin is measured from the hill: ground(0, 0) = 4194304, z = 6200000:
+    // (4194304 + 2097152 - 6200000) * 96 / 65536 = 133.97 -> 133; cruise (11534336 - 6200000) * 2 / 65536 = 162.
+    let w = one_tick(|w| w.spawn(B, PREDATOR, (0, 0, 6_200_000), v, 1));
+    assert_moved(&w, B, (0, 0, 6_200_000), expect_pred_v(v, (0, 0, 133 + 162), 0, B), "summit");
+    // Cruise alone, below and above: (3 * 2^20) * 2 / 65536 = +96 and (-2^20) * 2 / 65536 = -32.
+    for (dz, c) in [(-(3 << 20), 96i64), (1 << 20, -32)] {
+        let p = off(P0, (0, 0, dz));
+        let w = one_tick(|w| w.spawn(B, PREDATOR, p, v, 1));
+        assert_moved(&w, B, p, expect_pred_v(v, (0, 0, c), 0, B), &format!("cruise dz = {dz}"));
+    }
+    // Ceiling wall: 100000 above Z_MAX - MARGIN: wall -48.8 -> -48, cruise -99.
+    let z = (Z_MAX - MARGIN) as i32 + 100_000;
+    let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(z), v, 1));
+    assert_moved(&w, B, pzs(z), expect_pred_v(v, (0, 0, -48 - 99), 0, B), "ceiling");
+    let z = (Z_MAX - MARGIN) as i32;
+    let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(z), v, 1));
+    assert_moved(&w, B, pzs(z), expect_pred_v(v, (0, 0, (Z_CRUISE - z as i64) * 2 / 65536), 0, B), "at Z_MAX - MARGIN: no wall term");
+}
+
+// @spec NC-ZOO-SIM-019, NC-ZOO-SIM-020
+#[test]
+fn cruise_and_attractor_pull_a_boid_toward_the_cruise_altitude_and_the_attractor() {
+    // 2^20 above the cruise altitude: cruise -32, attractor z (Z_CRUISE - p_z) * 3 / 65536 = -48.
+    let v = (2000, 0, 0);
+    let p = off(P0, (0, 0, 1 << 20));
+    let w = one_tick(|w| w.spawn(B, BOID, p, v, 3));
+    assert_moved(&w, B, p, expect_boid_v(v, (0, 0, -32 - 48), 0, B), "above cruise");
+    // Ceiling wall on a boid: 100000 above Z_MAX - MARGIN: wall -48, cruise -99, attractor -148.
+    let p = (0, 9 << 20, (Z_MAX - MARGIN) as i32 + 100_000);
+    let w = one_tick(|w| w.spawn(B, BOID, p, v, 3));
+    assert_moved(&w, B, p, expect_boid_v(v, (0, 0, -48 - 99 - 148), 0, B), "boid ceiling");
+}
+
+// @spec NC-ZOO-SIM-020
+#[test]
+fn the_attractor_term_truncates_toward_zero_and_follows_attractor_of_t() {
+    let v = (2000, 0, 0);
+    // t = 0: attractor (0, A_Y, Z_CRUISE); p = (1000001, A_Y, Z_CRUISE): (0 - 1000001) * 3 / 65536
+    // = -45.78 -> -45 (a floor would give -46).
+    let p = (1_000_001, P0.1, P0.2);
+    let w = one_tick(|w| w.spawn(B, BOID, p, v, 3));
+    assert_moved(&w, B, p, expect_boid_v(v, (-45, 0, 0), 0, B), "t = 0");
+    // t = 10: attractor (230400, A_Y, Z_CRUISE + 76800): (10.5 -> 10, 0, 3.5 -> 3).
+    let w = run_at(10, |w| w.spawn(B, BOID, P0, v, 3));
+    assert_moved(&w, B, P0, expect_boid_v(v, (10, 0, 3), 10, B), "t = 10");
+    // t = 2520: attractor (2737152, 0, 11918336): (125, -432, 17).
+    let w = run_at(2520, |w| w.spawn(B, BOID, P0, v, 3));
+    assert_moved(&w, B, P0, expect_boid_v(v, (125, -432, 17), 2520, B), "t = 2520");
+}
+
+// @spec NC-ZOO-SIM-008, NC-ZOO-SIM-020
+#[test]
+fn a_predator_has_no_attractor_cohesion_flee_or_beacon_term() {
+    // Predator 2^20 off the attractor in x and next to a beacon, another predator and a boid out
+    // of hunting range: its steering is wander only (all other terms vanish at this point).
+    let p = off(P0, (1 << 20, 0, 0));
+    let v = (2000, 0, 0);
+    let w = one_tick(|w| {
+        w.spawn(B, PREDATOR, p, v, 1);
+        w.spawn(B + 1, PREDATOR, off(p, (0, 400_000, 0)), v, 1);
+        w.spawn(0, BEACON, off(p, (0, -500_000, 0)), (0, 0, 0), 1);
+    });
+    assert_moved(&w, B, p, expect_pred_v(v, (0, 0, 0), 0, B), "predator terms");
 }
 
 // @spec NC-ZOO-SIM-008
 #[test]
-fn predators_hunt_boids_strictly_inside_r_hunt_with_dv_clamped_to_600() {
-    // Boid at R_HUNT - 1: dv_hunt = 6291455 * 24 / 65536 = 2304 -> clamp 600.
+fn predators_hunt_the_centroid_of_boids_strictly_inside_r_hunt_in_three_dimensions() {
+    let v = (2000, 0, 0);
+    // One boid at (262144, 0, 262143): dv_hunt = (262144, 0, 262143) * 24 / 65536 = (96, 0, 95).
     let w = one_tick(|w| {
-        w.spawn(0, PREDATOR, (0, 0), (2000, 0), 1);
-        w.spawn(1, BOID, (R_HUNT as i32 - 1, 0), (2000, 0), 3);
+        w.spawn(B + 1, PREDATOR, P0, v, 1);
+        w.spawn(B, BOID, off(P0, (262_144, 0, 262_143)), (2000, 0, 0), 3);
     });
-    assert_eq!(w.ent(0).vel_x_mm_s, 2000 + 600);
-    assert_eq!(w.ent(0).vel_y_mm_s, w0(0).1);
-    // Boid at exactly R_HUNT: not prey.
+    assert_moved(&w, B + 1, P0, expect_pred_v(v, (96, 0, 95), 0, B + 1), "hunt");
+    // Two boids: the centroid is the truncated mean.
     let w = one_tick(|w| {
-        w.spawn(0, PREDATOR, (0, 0), (2000, 0), 1);
-        w.spawn(1, BOID, (R_HUNT as i32, 0), (2000, 0), 3);
+        w.spawn(B + 2, PREDATOR, P0, v, 1);
+        w.spawn(B, BOID, off(P0, (400_001, 0, 0)), (2000, 0, 0), 3);
+        w.spawn(B + 1, BOID, off(P0, (0, 300_000, -300_001)), (2000, 0, 0), 3);
     });
-    assert_eq!((w.ent(0).vel_x_mm_s, w.ent(0).vel_y_mm_s), (2000 + w0(0).0, w0(0).1));
-    // Hunting is linear below the clamp: boid at 2^18 away -> 262144 * 24 / 65536 = 96.
+    // Sum p / 2 - p = (200000, 150000, -150000) (the odd units truncate toward zero) -> * 24 / 65536.
+    assert_moved(&w, B + 2, P0, expect_pred_v(v, (73, 54, -54), 0, B + 2), "centroid");
+    // Boid at exactly R_HUNT (below the predator, in 3-D): not prey; one micrometer less: dv clamps to -600.
     let w = one_tick(|w| {
-        w.spawn(0, PREDATOR, (0, 0), (2000, 0), 1);
-        w.spawn(1, BOID, (1 << 18, 0), (2000, 0), 3);
+        w.spawn(B + 1, PREDATOR, P0, v, 1);
+        w.spawn(B, BOID, off(P0, (0, 0, -(R_HUNT as i32))), (2000, 0, 0), 3);
     });
-    assert_eq!(w.ent(0).vel_x_mm_s, 2000 + 96 + w0(0).0);
+    assert_moved(&w, B + 1, P0, expect_pred_v(v, (0, 0, 0), 0, B + 1), "d == R_HUNT");
+    let w = one_tick(|w| {
+        w.spawn(B + 1, PREDATOR, P0, v, 1);
+        w.spawn(B, BOID, off(P0, (0, 0, -(R_HUNT as i32) + 1)), (2000, 0, 0), 3);
+    });
+    assert_moved(&w, B + 1, P0, expect_pred_v(v, (0, 0, -2304), 0, B + 1), "d == R_HUNT - 1");
+}
+
+// @spec NC-ZOO-SIM-018, NC-ZOO-SIM-008
+#[test]
+fn a_predator_avoids_trees_like_a_boid() {
+    let tree = off(P0, (3_100_000, 0, 0));
+    let v = (2000, 0, 0);
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, tree, (0, 0, 0), 1);
+        w.spawn(B, PREDATOR, P0, v, 1);
+    });
+    assert_moved(&w, B, P0, expect_pred_v(v, (-223, 0, 0), 0, B), "predator canopy");
 }
 
 // @spec NC-ZOO-SIM-007
 #[test]
-fn speed_is_clamped_to_the_type_maximum() {
+fn speed_is_clamped_in_three_dimensions_to_the_type_maximum() {
     for (et, max) in [(BOID, V_MAX), (PREDATOR, VP_MAX)] {
-        for v in [(7000, 7000), (-7000, 7000), (7200, 0), (0, -7200)] {
+        for v in [(7000, 7000, 0), (-7000, 7000, 3000), (0, 0, 7200), (0, 0, -7200), (4000, 4000, 4000)] {
             let w = one_tick(|w| {
-                w.spawn(0, et, (0, 0), (0, 0), 1);
-                w.put(Cmd::set_vel(0, v));
+                w.spawn(B, et, P0, (0, 0, 0), 1);
+                w.put(Cmd::set_vel(B, v));
             });
-            let e = w.ent(0);
+            let e = w.ent(B);
             let s = speed(&e);
-            assert!(s <= (max + 1) as f64 && s >= (max - 2) as f64, "type {et} v {v:?}: speed {s}");
-            assert!(e.vel_x_mm_s.abs() as i64 <= max + 1 && e.vel_y_mm_s.abs() as i64 <= max + 1);
+            assert!(s <= (max + 1) as f64 && s >= (max - 3) as f64, "type {et} v {v:?}: speed {s}");
+            assert!([e.vel_x_mm_s, e.vel_y_mm_s, e.vel_z_mm_s].iter().all(|c| c.abs() as i64 <= max));
         }
     }
 }
 
 // @spec NC-ZOO-SIM-007
 #[test]
-fn slow_entities_are_raised_to_the_minimum_speed() {
-    for (et, min) in [(BOID, V_MIN), (PREDATOR, VP_MIN)] {
-        let w = one_tick(|w| w.spawn(0, et, (0, 0), (100, 0), 1));
-        let s = speed(&w.ent(0));
-        assert!(s >= (min - 2) as f64 && s <= (min + 2) as f64, "type {et}: speed {s}");
+fn slow_entities_are_raised_to_the_minimum_speed_and_exact_values_follow_the_formula() {
+    for (et, min, max) in [(BOID, V_MIN, V_MAX), (PREDATOR, VP_MIN, VP_MAX)] {
+        for v in [(100, 0, 0), (0, 0, 60), (-50, 40, 30)] {
+            let w = one_tick(|w| w.spawn(B, et, P0, v, 1));
+            assert_moved(&w, B, P0, expect_v(v, (0, 0, 0), 0, B, min, max), &format!("type {et} v {v:?}"));
+            let s = speed(&w.ent(B));
+            assert!((min - 3) as f64 <= s && s <= min as f64 * 1.02, "speed {s}");
+        }
     }
 }
 
@@ -298,15 +771,263 @@ fn slow_entities_are_raised_to_the_minimum_speed() {
 #[test]
 fn zero_speed_falls_back_to_the_type_minimum_along_x() {
     for (et, min) in [(BOID, V_MIN as i32), (PREDATOR, VP_MIN as i32)] {
-        let slot = 3;
-        let wd = w0(slot);
-        // v + wander == 0: the speed clamp sees s^2 = 0.
-        let w = one_tick(|w| w.spawn(slot, et, (0, 0), (-wd.0, -wd.1), 1));
+        let slot = B + 3;
+        let wd = wnd(0, slot);
+        // v + wander == 0 in all three components: the speed clamp sees s^2 = 0.
+        let w = one_tick(|w| w.spawn(slot, et, P0, (-wd.0 as i32, -wd.1 as i32, -wd.2 as i32), 1));
         let e = w.ent(slot);
-        assert_eq!((e.vel_x_mm_s, e.vel_y_mm_s), (min, 0), "type {et}");
-        assert_eq!((e.pos_x_um, e.pos_y_um), (min * 50, 0));
+        assert_eq!(vel_of(&e), (min as i64, 0, 0), "type {et}");
+        assert_eq!(pos_of(&e), (P0.0 as i64 + min as i64 * 50, P0.1 as i64, P0.2 as i64));
     }
 }
+
+// ----------------------------------------------------------------------------------------
+// Trees
+// ----------------------------------------------------------------------------------------
+
+// @spec NC-ZOO-SIM-018
+#[test]
+fn a_canopy_within_reach_pushes_away_from_the_canopy_centre() {
+    // Tree 3100000 away on +x: d = 3100000 < R_TREE = 3145728; (p - t) * (R_TREE - d) / d =
+    // -45728 on x; * 320 / 65536 = -223.3 -> -223. The trunk (d_h > 2^20) is out of reach.
+    let v = (2000, 0, 0);
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, off(P0, (3_100_000, 0, 0)), (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (-223, 0, 0), 0, B), "canopy");
+    // d == R_TREE: outside (strict).
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, off(P0, (R_TREE as i32, 0, 0)), (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 0), 0, B), "d == R_TREE");
+}
+
+// @spec NC-ZOO-SIM-018
+#[test]
+fn a_trunk_below_the_canopy_centre_pushes_horizontally_only() {
+    // Tree 4194304 above (canopy out of reach), 1040000 away on +x: d_h < R_TRUNK_AVOID and
+    // p_z < t_z; (p - t) * (2^20 - d_h) / d_h = -8576 on x; * 320 / 65536 = -41.9 -> -41.
+    let v = (2000, 0, 0);
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, off(P0, (1_040_000, 0, 4_194_304)), (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (-41, 0, 0), 0, B), "trunk");
+    // The same tree below the boid: p_z >= t_z, so no trunk term at all (and the canopy is out of reach).
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, off(P0, (1_040_000, 0, -4_194_304)), (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 0), 0, B), "above the tree");
+}
+
+// @spec NC-ZOO-SIM-018
+#[test]
+fn canopy_and_trunk_vectors_are_summed_before_the_single_scaling() {
+    // Tree at (1040000, 0, 2920000) above the boid: canopy x -15450, z -43381; trunk x -8576.
+    // Summed: (-24026, 0, -43381) * 320 / 65536 = (-117.3, 0, -211.8) -> (-117, 0, -211).
+    // Scaling each part separately would give -75 - 41 = -116 on x.
+    let v = (2000, 0, 0);
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, off(P0, (1_040_000, 0, 2_920_000)), (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (-117, 0, -211), 0, B), "canopy + trunk");
+    // With the boid above the tree centre only the canopy remains: (-15450, 0, 43381) -> (-75, 0, 211).
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, off(P0, (1_040_000, 0, -2_920_000)), (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (-75, 0, 211), 0, B), "canopy only");
+}
+
+// @spec NC-ZOO-SIM-018
+#[test]
+fn coincident_trees_repel_along_plus_x() {
+    let v = (0, 500, 0);
+    // Canopy: the boid at the canopy centre: (R_TREE, 0, 0) * 320 / 65536 = 15360 -> clamp 600 on x.
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, P0, (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (15_360, 0, 0), 0, B), "coincident canopy");
+    // Trunk: directly below the canopy centre (canopy out of reach, d_h = 0): (R_TRUNK_AVOID, 0)
+    // -> 5120 -> clamp 600 on x and nothing on y.
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, off(P0, (0, 0, 4_194_304)), (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (5_120, 0, 0), 0, B), "coincident trunk");
+}
+
+// @spec NC-ZOO-SIM-018, NC-ZOO-SIM-023
+#[test]
+fn a_dead_tree_is_no_obstacle() {
+    let v = (2000, 0, 0);
+    let w = one_tick(|w| {
+        w.spawn(0, TREE, off(P0, (3_100_000, 0, 0)), (0, 0, 0), 1);
+        w.spawn(B, BOID, P0, v, 3);
+        w.put(Cmd::despawn(0));
+    });
+    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 0), 0, B), "despawned tree");
+}
+
+// @spec NC-ZOO-SIM-023
+#[test]
+fn trees_and_beacons_keep_position_and_heading_and_get_zero_velocity() {
+    let mut w = World::new(128);
+    // Static slots can hold nonzero velocities in a restored or hand-built table; the tick
+    // forces them to zero without touching anything else.
+    let mut tree = r_spawn(TREE, 2, 1, (3 << 20, -2 << 20, 6 << 20), (0, 0, 0), 1);
+    tree.rotation_mrad = 1234;
+    tree.vel_x_mm_s = 100;
+    tree.vel_y_mm_s = -200;
+    tree.vel_z_mm_s = 300;
+    let mut beacon = r_spawn(BEACON, 0, 1, (-5 << 20, 4 << 20, 3 << 20), (0, 0, 0), 1);
+    beacon.rotation_mrad = -77;
+    beacon.vel_z_mm_s = -9;
+    w.sim.state_table().write_slot(0, bytemuck::bytes_of(&tree).try_into().unwrap());
+    w.sim.state_table().write_slot(1, bytemuck::bytes_of(&beacon).try_into().unwrap());
+    w.spawn(B, BOID, P0, (2000, 0, 0), 3);
+    w.ticks(5);
+    for (slot, orig) in [(0u32, tree), (1, beacon)] {
+        let e = w.ent(slot);
+        let want = EntityState { vel_x_mm_s: 0, vel_y_mm_s: 0, vel_z_mm_s: 0, ..orig };
+        assert_eq!(e, want, "static slot {slot}: only the velocity changes");
+    }
+}
+
+// ----------------------------------------------------------------------------------------
+// Mood
+// ----------------------------------------------------------------------------------------
+
+// @spec NC-ZOO-SIM-021, NC-ZOO-SIM-024
+#[test]
+fn cohesion_uses_the_mood_gain_k_coh_of_t() {
+    for t0 in [0u64, 300, 750, 1499, 3000] {
+        let v = (2000, 0, 0);
+        let w = run_at(t0, |w| {
+            w.spawn(B, BOID, P0, v, 3);
+            w.spawn(B + 1, BOID, off(P0, (0, 0, 1 << 20)), v, 3);
+        });
+        let coh = (CELL * r_k_coh(t0)) / 65536;
+        let dv = add3(att_dv(P0, t0), (0, 0, coh));
+        assert_eq!(vel_of(&w.ent(B)), expect_boid_v(v, dv, t0, B), "t = {t0}, K_COH = {}", r_k_coh(t0));
+    }
+    // Hand-computed anchors: K_COH(750) = 12 -> CELL * 12 / 65536 = 192; K_COH(0) = 3 -> 48.
+    let w = run_at(750, |w| {
+        w.spawn(B, BOID, P0, (2000, 0, 0), 3);
+        w.spawn(B + 1, BOID, off(P0, (0, 0, 1 << 20)), (2000, 0, 0), 3);
+    });
+    assert_eq!(vel_of(&w.ent(B)), expect_boid_v((2000, 0, 0), add3(att_dv(P0, 750), (0, 0, 192)), 750, B));
+}
+
+// @spec NC-ZOO-SIM-021, NC-ZOO-SIM-025
+#[test]
+fn separation_uses_the_mood_gain_k_sep_of_t() {
+    for t0 in [0u64, 400, 1050, 2099, 3000] {
+        let v = (2000, 0, 0);
+        let w = run_at(t0, |w| {
+            w.spawn(B, BOID, P0, v, 3);
+            w.spawn(B + 1, BOID, off(P0, (200_000, 0, 0)), v, 3);
+        });
+        let sepx = (-62_144i64 * r_k_sep(t0)) / 65536;
+        let coh = 200_000 * r_k_coh(t0) / 65536;
+        let dv = add3(att_dv(P0, t0), (sepx + coh, 0, 0));
+        assert_eq!(vel_of(&w.ent(B)), expect_boid_v(v, dv, t0, B), "t = {t0}, K_SEP = {}", r_k_sep(t0));
+    }
+    // K_SEP(1050) = 512: -62144 * 512 / 65536 = -485.5 -> -485.
+    assert_eq!(r_k_sep(1050), 512);
+}
+
+// @spec NC-ZOO-SIM-021, NC-ZOO-SIM-024
+#[test]
+fn alignment_uses_the_mood_gain_k_ali_of_t() {
+    for t0 in [0u64, 500, 1350, 2699, 3100] {
+        let (v, vn) = (2000, 1600);
+        let w = run_at(t0, |w| {
+            w.spawn(B, BOID, P0, (v, 0, 0), 3);
+            w.spawn(B + 1, BOID, off(P0, (0, 0, 1 << 20)), (vn, 0, 0), 3);
+        });
+        let ali = ((vn - v) as i64 * r_k_ali(t0)) / 1024;
+        let coh = CELL * r_k_coh(t0) / 65536;
+        let dv = add3(att_dv(P0, t0), (ali, 0, coh));
+        assert_eq!(vel_of(&w.ent(B)), expect_boid_v((v, 0, 0), dv, t0, B), "t = {t0}, K_ALI = {}", r_k_ali(t0));
+    }
+    // K_ALI(1350) = 256: (1600 - 2000) * 256 / 1024 = -100.
+    assert_eq!(r_k_ali(1350), 256);
+}
+
+// ----------------------------------------------------------------------------------------
+// Differential tests against the reference tick
+// ----------------------------------------------------------------------------------------
+
+/// A park: trees on and around the hill, one beacon, `n` boids (a clustered half and a spread
+/// half, some near trees, walls, floor and ceiling) and two predators.
+fn park(m: &mut Mirror, w: &mut World, seed: u64, n: u32) {
+    let mut rng = nc_datagen::SplitMix64::new(seed);
+    let mut trees = Vec::new();
+    for k in 0..12u32 {
+        let (x, y) = (rnd(&mut rng, -9 << 20, 9 << 20), rnd(&mut rng, -9 << 20, 9 << 20));
+        let z = r_ground(x as i64, y as i64) as i32 + T_TRUNK as i32 + R_CANOPY as i32;
+        trees.push((x, y, z));
+        m.spawn(w, k, TREE, (rng.next() % 4) as u16, (x, y, z), (0, 0, 0), 1);
+    }
+    m.spawn(w, 12, BEACON, 0, (2 << 20, -3 << 20, r_ground(2 << 20, -3 << 20) as i32), (0, 0, 0), 1);
+    for k in 0..n {
+        let pos = match k % 4 {
+            0 => (rnd(&mut rng, -(2 << 20), 2 << 20), rnd(&mut rng, -(2 << 20), 2 << 20), rnd(&mut rng, 6 << 20, 9 << 20)), // a flock over the summit
+            1 => {
+                let t = trees[(k / 4) as usize % trees.len()];
+                (t.0 + rnd(&mut rng, -(3 << 20), 3 << 20), t.1 + rnd(&mut rng, -(3 << 20), 3 << 20), (t.2 + rnd(&mut rng, -(4 << 20), 4 << 20)).clamp(0, Z_MAX as i32))
+            }
+            2 => (rnd(&mut rng, -W + 1, W - 1), rnd(&mut rng, -W + 1, W - 1), rnd(&mut rng, 0, Z_MAX)), // anywhere, incl. walls
+            _ => (rnd(&mut rng, -(15 << 20), 15 << 20), rnd(&mut rng, -(15 << 20), 15 << 20), rnd(&mut rng, 10 << 20, Z_MAX)),
+        };
+        let vel = (rnd(&mut rng, -3000, 3000), rnd(&mut rng, -3000, 3000), rnd(&mut rng, -1500, 1500));
+        m.spawn(w, B + k, BOID, 0, pos, vel, 3);
+    }
+    for k in 0..2u32 {
+        let pos = (rnd(&mut rng, -(3 << 20), 3 << 20), rnd(&mut rng, -(3 << 20), 3 << 20), rnd(&mut rng, 6 << 20, 10 << 20));
+        m.spawn(w, B + n + k, PREDATOR, 0, pos, (rnd(&mut rng, -3000, 3000), rnd(&mut rng, -3000, 3000), 0), 1);
+    }
+}
+
+// @spec NC-ZOO-SIM-002, NC-ZOO-SIM-003, NC-ZOO-SIM-004, NC-ZOO-SIM-005, NC-ZOO-SIM-006, NC-ZOO-SIM-007, NC-ZOO-SIM-008, NC-ZOO-SIM-009, NC-ZOO-SIM-010
+// @spec NC-ZOO-SIM-018, NC-ZOO-SIM-019, NC-ZOO-SIM-020, NC-ZOO-SIM-021, NC-ZOO-SIM-023, NC-ZOO-SIM-024, NC-ZOO-SIM-025, NC-ZOO-SIM-026, NC-ZOO-SIM-027
+#[test]
+fn the_tick_matches_the_reference_on_a_park_of_trees_boids_and_predators() {
+    for seed in [0x5041_524Bu64, 0x5041_524C] {
+        let mut w = World::new(512);
+        let mut m = Mirror::new(512);
+        park(&mut m, &mut w, seed, 220);
+        m.assert_same(&w, "after spawns");
+        m.step(&mut w, 40, &format!("park {seed:#x}"));
+    }
+}
+
+// @spec NC-ZOO-SIM-009, NC-ZOO-SIM-014
+#[test]
+fn the_reference_comparison_survives_catches_and_late_ticks_of_the_mood_cycle() {
+    // Start late in the mood schedule so K_COH/K_SEP/K_ALI and the attractor are off their t = 0 values.
+    let mut w = World::new(256);
+    w.ticks(1337);
+    let mut m = Mirror::new(256);
+    park(&mut m, &mut w, 0x4C41_5445, 100);
+    // Three boids on top of a predator so catches really happen.
+    for k in 0..3u32 {
+        m.spawn(&mut w, B + 120 + k, BOID, 0, (1 << 20, 1 << 20, 8 << 20), (0, 0, 0), 1);
+    }
+    m.spawn(&mut w, B + 130, PREDATOR, 0, (1 << 20, 1 << 20, 8 << 20), (0, 0, 0), 1);
+    let dead = m.step(&mut w, 10, "late schedule");
+    assert!(!dead.is_empty(), "the stream must exercise catches");
+}
+
+// ----------------------------------------------------------------------------------------
+// Catches
+// ----------------------------------------------------------------------------------------
 
 // @spec NC-ZOO-SIM-009, NC-ZOO-SIM-002
 #[test]
@@ -314,15 +1035,34 @@ fn each_alive_predator_in_range_costs_a_boid_one_health_and_sets_hit_flash() {
     // Boid and predators coincide: nothing steers them apart by more than wander * 50 << R_CATCH.
     for (preds, health_after) in [(1u32, 2), (2, 1)] {
         let w = one_tick(|w| {
-            w.spawn(0, BOID, (0, 0), (2000, 0), 3);
+            w.spawn(B, BOID, P0, (2000, 0, 0), 3);
             for p in 0..preds {
-                w.spawn(1 + p, PREDATOR, (0, 0), (2000, 0), 1);
+                w.spawn(B + 1 + p, PREDATOR, P0, (2000, 0, 0), 1);
             }
         });
-        let b = w.ent(0);
+        let b = w.ent(B);
         assert_eq!(b.health, health_after, "{preds} predators");
         assert_eq!(b.state_flags, ALIVE | HIT_FLASH);
-        assert_eq!(w.ent(1).health, 1, "predators are not hurt");
+        assert_eq!(w.ent(B + 1).health, 1, "predators are not hurt");
+    }
+}
+
+// @spec NC-ZOO-SIM-009
+#[test]
+fn catches_use_three_dimensional_distance_below_r_catch() {
+    // Predator right below the boid, 3-D distance after integration just under / over R_CATCH.
+    // Both start with the same velocity so the offset is preserved up to wander differences
+    // (|w| <= 150 * 50 = 7500 um): use offsets well on either side of R_CATCH = 131072.
+    for (dz, caught) in [(60_000, true), (100_000, true), (190_000, false), (400_000, false)] {
+        let w = one_tick(|w| {
+            w.spawn(B, BOID, P0, (2000, 0, 0), 3);
+            w.spawn(B + 1, PREDATOR, off(P0, (0, 0, -dz)), (2000, 0, 0), 1);
+        });
+        let (b, q) = (w.ent(B), w.ent(B + 1));
+        let d2: i64 = [(b.pos_x_um, q.pos_x_um), (b.pos_y_um, q.pos_y_um), (b.pos_z_um, q.pos_z_um)].iter().map(|(a, c)| (*a as i64 - *c as i64).pow(2)).sum();
+        assert_eq!(b.health == 2, d2 < R_CATCH * R_CATCH, "dz {dz}: d2 = {d2}");
+        assert_eq!(b.health == 2, caught, "dz {dz}");
+        assert_eq!(b.state_flags & HIT_FLASH != 0, caught);
     }
 }
 
@@ -330,12 +1070,12 @@ fn each_alive_predator_in_range_costs_a_boid_one_health_and_sets_hit_flash() {
 #[test]
 fn a_boid_whose_health_reaches_zero_loses_alive_after_all_predators_are_considered() {
     let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (2000, 0), 2);
-        w.spawn(1, PREDATOR, (0, 0), (2000, 0), 1);
-        w.spawn(2, PREDATOR, (0, 0), (2000, 0), 1);
-        w.spawn(3, PREDATOR, (0, 0), (2000, 0), 1);
+        w.spawn(B, BOID, P0, (2000, 0, 0), 2);
+        for p in 1..=3 {
+            w.spawn(B + p, PREDATOR, P0, (2000, 0, 0), 1);
+        }
     });
-    let b = w.ent(0);
+    let b = w.ent(B);
     assert_eq!(b.health, -1, "all three predators decrement before the boid despawns");
     assert_eq!(b.state_flags & ALIVE, 0);
     assert_ne!(b.state_flags & HIT_FLASH, 0);
@@ -346,42 +1086,53 @@ fn a_boid_whose_health_reaches_zero_loses_alive_after_all_predators_are_consider
 // @spec NC-ZOO-SIM-009, NC-ZOO-SIM-002
 #[test]
 fn catches_are_resolved_on_integrated_positions() {
-    // Far before the move (200000 > R_CATCH = 131072), close after: the predator closes ~150000 um.
+    // Far before the move (200000 > R_CATCH), close after: the predator closes ~150000 um.
     let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (-800, 0), 3);
-        w.spawn(1, PREDATOR, (200_000, 0), (-3000, 0), 1);
+        w.spawn(B, BOID, P0, (-800, 0, 0), 3);
+        w.spawn(B + 1, PREDATOR, off(P0, (200_000, 0, 0)), (-3000, 0, 0), 1);
     });
-    assert_eq!(w.ent(0).health, 2, "caught after integration");
+    assert_eq!(w.ent(B).health, 2, "caught after integration");
     // Close before the move (100000 < R_CATCH), far after: no catch.
     let w = one_tick(|w| {
-        w.spawn(0, BOID, (0, 0), (-1500, 0), 3);
-        w.spawn(1, PREDATOR, (100_000, 0), (3000, 0), 1);
+        w.spawn(B, BOID, P0, (-1500, 0, 0), 3);
+        w.spawn(B + 1, PREDATOR, off(P0, (100_000, 0, 0)), (3000, 0, 0), 1);
     });
-    assert_eq!(w.ent(0).health, 3, "not caught: the integrated positions are far apart");
-    assert_eq!(w.ent(0).state_flags & HIT_FLASH, 0);
+    assert_eq!(w.ent(B).health, 3, "not caught: the integrated positions are far apart");
+    assert_eq!(w.ent(B).state_flags & HIT_FLASH, 0);
 }
+
+// ----------------------------------------------------------------------------------------
+// Heading, determinism, bounds, allocation
+// ----------------------------------------------------------------------------------------
 
 // @spec NC-ZOO-SIM-010
 #[test]
-fn rotation_is_iatan2_of_the_integrated_velocity_for_boids_and_predators() {
+fn rotation_is_iatan2_of_the_integrated_velocity_and_zero_for_purely_vertical_flight() {
     let mut w = World::new(256);
     for rec in genesis(&mut w.enc, 0x524F_5441, 60, 3, 2, 3 << 20) {
         assert_eq!(w.sim.ingest(&rec), Ingest::Applied);
     }
-    for k in 60..65 {
+    let preds = B + 60;
+    for k in B..preds + 3 {
         let e = w.ent(k);
         assert_eq!(e.rotation_mrad, iatan2(e.vel_y_mm_s as i64, e.vel_x_mm_s as i64), "spawn rotation of slot {k}");
     }
     for _ in 0..8 {
         w.tick();
-        for k in 0..65 {
+        for k in B..preds + 3 {
             let e = w.ent(k);
-            if e.state_flags & ALIVE != 0 && e.entity_type != BEACON {
+            if e.state_flags & ALIVE != 0 {
                 assert_eq!(e.rotation_mrad, iatan2(e.vel_y_mm_s as i64, e.vel_x_mm_s as i64), "slot {k}");
                 assert!((-3142..=3142).contains(&e.rotation_mrad));
             }
         }
     }
+    // Purely vertical flight: v + wander = (0, 0, 2000 + w_z) at the calm point reads heading 0.
+    let wd = wnd(0, B);
+    let w = one_tick(|w| w.spawn(B, BOID, P0, (-wd.0 as i32, -wd.1 as i32, 2000), 3));
+    let e = w.ent(B);
+    assert_eq!((e.vel_x_mm_s, e.vel_y_mm_s), (0, 0));
+    assert_eq!(e.rotation_mrad, 0);
 }
 
 // @spec NC-ZOO-SIM-012
@@ -397,24 +1148,28 @@ fn identical_streams_give_identical_tables_at_every_tick() {
     assert_eq!(a.dlq_digest(), b.dlq_digest());
     assert_eq!(a.current_tick(), 60);
     assert!(a.alive(BOID) > 0);
+    assert_eq!(a.dlq_count(), 0, "every record of the stream passes the gate");
 }
 
 // @spec NC-ZOO-SIM-014
 #[test]
 fn field_bounds_hold_after_every_record_of_a_stressful_stream() {
     let wi = W as i32;
-    let mut w = World::new(128);
-    // Corners at maximum velocity, predators and beacons at the walls, and a crowd.
+    let zm = Z_MAX as i32;
+    let mut w = World::new(192);
+    // Corners at maximum velocity, floor and ceiling, predators and beacons at the walls, trees, a crowd.
     let corners = [(wi, wi), (-wi, wi), (wi, -wi), (-wi, -wi)];
     for (i, c) in corners.iter().enumerate() {
-        w.spawn(i as u32, BOID, *c, (7200 * c.0.signum(), 7200 * c.1.signum()), 3);
-        w.spawn(10 + i as u32, PREDATOR, (c.0 / 2, c.1 / 2), (-7200, 7200), 1);
-        w.spawn(20 + i as u32, BEACON, (c.0, c.1 / 3), (7200, -7200), 1);
+        let z = if i % 2 == 0 { zm } else { 0 };
+        w.spawn(B + i as u32, BOID, (c.0, c.1, z), (7200 * c.0.signum(), 7200 * c.1.signum(), if z == 0 { -7200 } else { 7200 }), 3);
+        w.spawn(B + 10 + i as u32, PREDATOR, (c.0 / 2, c.1 / 2, zm / 2), (-7200, 7200, -7200), 1);
+        w.spawn(i as u32, BEACON, (c.0, c.1 / 3, 0), (0, 0, 0), 1);
+        w.spawn(10 + i as u32, TREE, (c.0 / 2, c.1 / 3, zm), (0, 0, 0), 1);
     }
     let mut rng = nc_datagen::SplitMix64::new(0x424F_554E);
     for k in 0..60u32 {
-        let pos = ((rng.next() % (2 << 22)) as i32 - (1 << 22), (rng.next() % (2 << 22)) as i32 - (1 << 22));
-        w.spawn(40 + k, BOID, pos, ((rng.next() % 14_401) as i32 - 7200, (rng.next() % 14_401) as i32 - 7200), 3);
+        let pos = (rnd(&mut rng, -(1 << 22), 1 << 22), rnd(&mut rng, -(1 << 22), 1 << 22), rnd(&mut rng, 0, 1 << 23));
+        w.spawn(B + 40 + k, BOID, pos, (rnd(&mut rng, -7200, 7200), rnd(&mut rng, -7200, 7200), rnd(&mut rng, -7200, 7200)), 3);
     }
     assert_field_bounds(w.sim.table(), "after spawns");
     for t in 0..50u64 {
@@ -432,14 +1187,15 @@ fn field_bounds_hold_after_every_record_of_a_stressful_stream() {
 fn ingest_tick_rollback_and_audio_drain_allocate_nothing() {
     let mut enc = nc_zoo::encode::Encoder::new();
     let mut stream = genesis(&mut enc, 0xA110C, 40, 2, 1, 2 << 20);
+    stream.push(Cmd::spawn(1, TREE, (6 << 20, 6 << 20, 9 << 20), (0, 0, 0), 1).rec(&mut enc));
     for t in 0..70u64 {
         match t {
-            10 => stream.push(Cmd::set_rot(42, 3).at(3).rec(&mut enc)), // late: rollback and replay
-            12 => stream.push(enc.poison()),                            // host DLQ
-            14 => stream.push(Cmd::raw(0, 0).rec(&mut enc)), // gate DLQ (category 0)
-            20 => stream.push(Cmd::damage(42, 0, 10).at(t).rec(&mut enc)), // kills boid 0 if alive: POP
-            25 => stream.push(Cmd::ability(42, 42).at(t).rec(&mut enc)),
-            30 => stream.push(Cmd::despawn(42).at(t).rec(&mut enc)),
+            10 => stream.push(Cmd::set_rot(B + 1, 3).at(3).rec(&mut enc)), // late: rollback and replay
+            12 => stream.push(enc.poison()),                                // host DLQ
+            14 => stream.push(Cmd::raw(0, 0).rec(&mut enc)),                // gate DLQ (category 0)
+            20 => stream.push(Cmd::damage(B + 1, B, 10).at(t).rec(&mut enc)), // kills boid B if alive: POP
+            25 => stream.push(Cmd::ability(B + 1, B + 1).at(t).rec(&mut enc)),
+            30 => stream.push(Cmd::despawn(B + 1).at(t).rec(&mut enc)),
             _ => {}
         }
         stream.push(tick_rec(&mut enc, t));
@@ -458,29 +1214,54 @@ fn ingest_tick_rollback_and_audio_drain_allocate_nothing() {
     assert_eq!(after - before, 0, "heap allocations while ingesting");
 }
 
-// @spec NC-ZOO-SIM-001, NC-ZOO-ABI-005
+// ----------------------------------------------------------------------------------------
+// Queries (the Rust analogs of the module's helper exports, NC-ZOO-ABI-005)
+// ----------------------------------------------------------------------------------------
+
+// @spec NC-ZOO-ABI-005
 #[test]
-fn helper_queries_alive_counts_lowest_dead_slot_and_nearest_boid() {
-    let mut w = World::new(16);
+fn entity_near_is_three_dimensional_boids_only_and_the_lowest_slot_wins_ties() {
+    let mut w = World::new(128);
     assert_eq!(w.sim.lowest_dead_slot(0), Some(0));
-    assert_eq!(w.sim.entity_near(0, 0), None);
-    w.spawn(0, BOID, (0, 0), (0, 0), 1);
-    w.spawn(1, BOID, (1000, 0), (0, 0), 1);
-    w.spawn(2, PREDATOR, (10, 0), (0, 0), 1);
-    w.spawn(3, BEACON, (20, 0), (0, 0), 1);
-    w.spawn(5, BOID, (-1000, 0), (0, 0), 1);
-    assert_eq!((w.sim.alive(BOID), w.sim.alive(PREDATOR), w.sim.alive(BEACON)), (3, 1, 1));
-    assert_eq!(w.sim.lowest_dead_slot(0), Some(4));
-    assert_eq!(w.sim.lowest_dead_slot(5), Some(6));
-    assert_eq!(w.sim.lowest_dead_slot(16), None);
-    // Boids only (the predator at 10 and beacon at 20 are nearer but ignored); lowest slot on ties.
-    assert_eq!(w.sim.entity_near(10, 0), Some(0));
-    assert_eq!(w.sim.entity_near(0, 0), Some(0));
-    assert_eq!(w.sim.entity_near(2000, 0), Some(1));
-    assert_eq!(w.sim.entity_near(-5000, 0), Some(5));
-    w.put(Cmd::despawn(0));
+    assert_eq!(w.sim.entity_near(0, 0, 0), None);
+    w.spawn(B, BOID, (0, 0, 0), (0, 0, 0), 1);
+    w.spawn(B + 1, BOID, (0, 0, 1_000_000), (0, 0, 0), 1);
+    w.spawn(B + 2, PREDATOR, (0, 0, 900_000), (0, 0, 0), 1);
+    w.spawn(2, BEACON, (0, 0, 950_000), (0, 0, 0), 1);
+    w.spawn(3, TREE, (0, 0, 990_000), (0, 0, 0), 1);
+    w.spawn(B + 5, BOID, (0, 0, 2_000_000), (0, 0, 0), 1);
+    assert_eq!((w.sim.alive(BOID), w.sim.alive(PREDATOR), w.sim.alive(BEACON), w.sim.alive(TREE)), (3, 1, 1, 1));
+    // The vertical offset decides: the predator, beacon and tree nearer to the query are ignored.
+    assert_eq!(w.sim.entity_near(0, 0, 900_000), Some(B + 1));
+    assert_eq!(w.sim.entity_near(0, 0, 400_000), Some(B));
+    assert_eq!(w.sim.entity_near(0, 0, 1_800_000), Some(B + 5));
+    // Equidistant from B and B+1 (500000 each): the lowest slot.
+    assert_eq!(w.sim.entity_near(0, 0, 500_000), Some(B));
+    // A query off the vertical axis: the 3-D distance counts every axis.
+    assert_eq!(w.sim.entity_near(700_000, 0, 1_000_000), Some(B + 1));
+    assert_eq!(w.sim.entity_near(-3_000_000, 0, 0), Some(B));
+    w.put(Cmd::despawn(B));
+    assert_eq!(w.sim.entity_near(0, 0, 0), Some(B + 1));
+    // lowest_dead_slot and counts are unchanged in meaning.
     assert_eq!(w.sim.lowest_dead_slot(0), Some(0));
-    assert_eq!(w.sim.entity_near(0, 0), Some(1), "slots 1 and 5 tie at distance 1000: the lowest wins");
+    assert_eq!(w.sim.lowest_dead_slot(B), Some(B));
+    assert_eq!(w.sim.lowest_dead_slot(B + 1), Some(B + 3));
+    assert_eq!(w.sim.lowest_dead_slot(128), None);
+}
+
+// @spec NC-ZOO-ABI-005
+#[test]
+fn ground_z_is_the_hill_function_in_micrometers() {
+    assert_eq!(Sim::ground_z(0, 0), H_HILL as i32);
+    assert_eq!(Sim::ground_z(1 << 22, 0), 3 << 20);
+    assert_eq!(Sim::ground_z(0, -(1 << 22)), 3 << 20);
+    assert_eq!(Sim::ground_z(R_HILL as i32, 0), 0);
+    assert_eq!(Sim::ground_z(W as i32, -(W as i32)), 0);
+    let mut rng = nc_datagen::SplitMix64::new(0x4752_5A21);
+    for _ in 0..2000 {
+        let (x, y) = (rnd(&mut rng, -W, W), rnd(&mut rng, -W, W));
+        assert_eq!(Sim::ground_z(x, y) as i64, r_ground(x as i64, y as i64), "ground_z({x}, {y})");
+    }
 }
 
 // ----------------------------------------------------------------------------------------
@@ -490,21 +1271,21 @@ fn helper_queries_alive_counts_lowest_dead_slot_and_nearest_boid() {
 // @spec NC-ZOO-IN-008
 #[test]
 fn a_command_at_the_current_tick_is_applied_immediately_in_ingress_order() {
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (0, 0), (500, 500), 3);
-    assert_eq!(w.ent(0).state_flags, ALIVE, "visible before any TICK");
-    w.put(Cmd::set_vel(0, (111, 222)));
-    w.put(Cmd::set_vel(0, (333, 444)));
-    assert_eq!((w.ent(0).vel_x_mm_s, w.ent(0).vel_y_mm_s), (333, 444), "the later command of the tick wins");
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (500, 500, 500), 3);
+    assert_eq!(w.ent(B).state_flags, ALIVE, "visible before any TICK");
+    w.put(Cmd::set_vel(B, (111, 222, -333)));
+    w.put(Cmd::set_vel(B, (333, 444, 555)));
+    assert_eq!(vel_of(&w.ent(B)), (333, 444, 555), "the later command of the tick wins");
     // The accepted commands are logged: a replay from the ring re-applies both in order.
     w.tick();
-    assert_eq!(w.send(Cmd::set_rot(0, 9).at(0)), Ingest::Replayed);
+    assert_eq!(w.send(Cmd::set_rot(B, 9).at(0)), Ingest::Replayed);
     let want = {
-        let mut r = World::new(64);
-        r.spawn(0, BOID, (0, 0), (500, 500), 3);
-        r.put(Cmd::set_vel(0, (111, 222)));
-        r.put(Cmd::set_vel(0, (333, 444)));
-        r.put(Cmd::set_rot(0, 9));
+        let mut r = World::new(128);
+        r.spawn(B, BOID, P0, (500, 500, 500), 3);
+        r.put(Cmd::set_vel(B, (111, 222, -333)));
+        r.put(Cmd::set_vel(B, (333, 444, 555)));
+        r.put(Cmd::set_rot(B, 9));
         r.tick();
         r.sim.table().to_vec()
     };
@@ -513,138 +1294,146 @@ fn a_command_at_the_current_tick_is_applied_immediately_in_ingress_order() {
 
 // @spec NC-ZOO-IN-009
 #[test]
-fn spawn_writes_every_field_whatever_the_slot_held_before() {
-    let mut w = World::new(64);
+fn spawn_writes_every_field_including_the_third_axis_whatever_the_slot_held_before() {
+    let mut w = World::new(128);
     w.ticks(7);
-    // A dead slot full of junk (flags clear, nonzero reserved bytes).
+    // A dead slot full of junk (flags clear, nonzero bytes everywhere including 40..63).
+    let slot = B + 5;
     let mut junk = [0xA5u8; 64];
     junk[28..32].copy_from_slice(&0xFFFF_FFFEu32.to_le_bytes());
-    w.sim.state_table().write_slot(5, &junk);
-    let c = Cmd { anim: 33, ..Cmd::spawn(5, PREDATOR, (-123_456, 654_321), (300, -400), 17) }.by(9).at(7);
+    w.sim.state_table().write_slot(slot, &junk);
+    let c = Cmd { anim: 33, ..Cmd::spawn(slot, PREDATOR, (-123_456, 654_321, 7_777_777), (300, -400, -500), 17) }.by(9).at(7);
     assert_eq!(w.send(c), Ingest::Applied);
-    let e = w.ent(5);
-    assert_eq!((e.pos_x_um, e.pos_y_um), (-123_456, 654_321));
-    assert_eq!((e.vel_x_mm_s, e.vel_y_mm_s), (300, -400));
+    let e = w.ent(slot);
+    assert_eq!(pos_of(&e), (-123_456, 654_321, 7_777_777));
+    assert_eq!(vel_of(&e), (300, -400, -500));
     assert_eq!(e.rotation_mrad, iatan2(-400, 300));
     assert_eq!((e.health, e.entity_type, e.anim_state), (17, PREDATOR, 33));
     assert_eq!((e.state_flags, e.owner_player_id, e.last_ability_tick), (ALIVE, 9, 0), "SPAWN sets last_ability_tick = 0");
-    assert!(w.sim.table()[5 * 64 + 40..6 * 64].iter().all(|&b| b == 0));
-    // A live (non-junk) re-spawn after a despawn also overwrites everything.
-    w.put(Cmd::damage(5, 5, 1).by(9));
-    w.put(Cmd::despawn(5).by(9));
-    w.put(Cmd::spawn(5, BEACON, (1, 2), (0, 0), 4));
-    let e = w.ent(5);
-    assert_eq!((e.pos_x_um, e.pos_y_um, e.health, e.entity_type, e.anim_state, e.state_flags, e.owner_player_id), (1, 2, 4, BEACON, 0, ALIVE, 1));
+    assert!(w.sim.table()[slot as usize * 64 + 48..(slot as usize + 1) * 64].iter().all(|&b| b == 0), "reserved bytes 48..63 are zero");
+    assert_eq!(e, r_spawn(PREDATOR, 33, 9, (-123_456, 654_321, 7_777_777), (300, -400, -500), 17));
+    // A re-spawn after a despawn also overwrites everything; a tree keeps its species in anim_state.
+    w.put(Cmd::damage(slot, slot, 1).by(9));
+    w.put(Cmd::despawn(slot).by(9));
+    w.put(Cmd::spawn(slot, BOID, (1, 2, 3), (0, 0, 0), 4));
+    assert_eq!(w.ent(slot), r_spawn(BOID, 0, 1, (1, 2, 3), (0, 0, 0), 4));
+    w.put(Cmd { anim: 3, ..Cmd::spawn(9, TREE, (5, 6, 7), (0, 0, 0), 1) });
+    assert_eq!(w.ent(9), r_spawn(TREE, 3, 1, (5, 6, 7), (0, 0, 0), 1));
 }
 
 // @spec NC-ZOO-IN-010
 #[test]
 fn set_velocity_despawn_and_set_rotation_change_only_their_fields() {
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (10, 20), (300, 400), 5);
-    let base = w.ent(0);
-    w.put(Cmd::set_vel(0, (-111, 222)));
-    let e = w.ent(0);
-    assert_eq!((e.vel_x_mm_s, e.vel_y_mm_s), (-111, 222));
-    assert_eq!((e.rotation_mrad, e.pos_x_um, e.health, e.state_flags), (base.rotation_mrad, 10, 5, ALIVE));
-    w.put(Cmd::set_rot(0, -1234));
-    assert_eq!(w.ent(0).rotation_mrad, -1234);
-    assert_eq!((w.ent(0).vel_x_mm_s, w.ent(0).vel_y_mm_s), (-111, 222));
-    let before = w.ent(0);
-    w.put(Cmd::despawn(0));
+    let mut w = World::new(128);
+    w.spawn(B, BOID, (10, 20, 30), (300, 400, 500), 5);
+    let base = w.ent(B);
+    w.put(Cmd::set_vel(B, (-111, 222, -333)));
+    let e = w.ent(B);
+    assert_eq!(vel_of(&e), (-111, 222, -333), "SET_VELOCITY sets the vertical velocity too");
+    assert_eq!((e.rotation_mrad, pos_of(&e), e.health, e.state_flags), (base.rotation_mrad, (10, 20, 30), 5, ALIVE));
+    w.put(Cmd::set_rot(B, -1234));
+    assert_eq!(w.ent(B).rotation_mrad, -1234);
+    assert_eq!(vel_of(&w.ent(B)), (-111, 222, -333));
+    let before = w.ent(B);
+    w.put(Cmd::despawn(B));
     let mut want = before;
     want.state_flags = 0;
-    assert_eq!(w.ent(0), want, "DESPAWN only clears ALIVE");
+    assert_eq!(w.ent(B), want, "DESPAWN only clears ALIVE");
 }
 
 // @spec NC-ZOO-IN-010, NC-ZOO-RB-003
 #[test]
 fn replayed_commands_on_entities_that_are_no_longer_alive_do_nothing() {
-    // Reference: DESPAWN of entity 0 in time at tick 2; the SET_VELOCITY aimed at tick 4 is then
+    // Reference: DESPAWN of entity B in time at tick 2; the SET_VELOCITY aimed at tick 4 is then
     // rejected by the gate (dead subject).
-    let mut a = World::new(64);
-    a.spawn(0, BOID, (0, 0), (800, 0), 3);
-    a.spawn(1, BOID, (8 << 20, 0), (800, 0), 3);
+    let mut a = World::new(128);
+    a.spawn(B, BOID, P0, (800, 0, 0), 3);
+    a.spawn(B + 1, BOID, off(P0, (-8 << 20, 0, 0)), (800, 0, 0), 3);
     a.ticks(2);
-    a.put(Cmd::despawn(0));
+    a.put(Cmd::despawn(B));
     a.ticks(2);
-    let r = Cmd::set_vel(0, (500, 500)).at(4).rec(&mut a.enc);
+    let r = Cmd::set_vel(B, (500, 500, 500)).at(4).rec(&mut a.enc);
     a.assert_gate_rejects(&r, "reference: dead subject");
-    // Late: the SET_VELOCITY is accepted while entity 0 is alive, then a late DESPAWN at tick 2
+    // Late: the SET_VELOCITY is accepted while the entity is alive, then a late DESPAWN at tick 2
     // makes the replay apply bucket 4's command to a dead entity.
-    let mut b = World::new(64);
-    b.spawn(0, BOID, (0, 0), (800, 0), 3);
-    b.spawn(1, BOID, (8 << 20, 0), (800, 0), 3);
+    let mut b = World::new(128);
+    b.spawn(B, BOID, P0, (800, 0, 0), 3);
+    b.spawn(B + 1, BOID, off(P0, (-8 << 20, 0, 0)), (800, 0, 0), 3);
     b.ticks(4);
-    b.put(Cmd::set_vel(0, (500, 500)));
-    assert_eq!(b.send(Cmd::despawn(0).at(2)), Ingest::Replayed);
+    b.put(Cmd::set_vel(B, (500, 500, 500)));
+    assert_eq!(b.send(Cmd::despawn(B).at(2)), Ingest::Replayed);
     assert_eq!(a.sim.current_tick(), b.sim.current_tick());
-    assert_eq!(b.ent(0).state_flags & ALIVE, 0);
+    assert_eq!(b.ent(B).state_flags & ALIVE, 0);
     assert!(a.sim.table() == b.sim.table(), "a replayed command on a dead entity must be a no-op");
 }
 
 // @spec NC-ZOO-IN-011
 #[test]
 fn damage_subtracts_flashes_and_clears_alive_at_zero_or_below() {
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (0, 0), (800, 0), 10);
-    w.spawn(1, BOID, (8 << 20, 0), (800, 0), 1);
-    w.put(Cmd::damage(1, 0, 4)); // player 1's entity 1 damages entity 0
-    assert_eq!(w.ent(0).health, 6);
-    assert_eq!(w.ent(0).state_flags, ALIVE | HIT_FLASH);
-    w.put(Cmd::damage(1, 0, 6));
-    assert_eq!(w.ent(0).health, 0);
-    assert_eq!(w.ent(0).state_flags & ALIVE, 0, "health <= 0 clears ALIVE");
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (800, 0, 0), 10);
+    w.spawn(B + 1, BOID, off(P0, (-8 << 20, 0, 0)), (800, 0, 0), 1);
+    w.put(Cmd::damage(B + 1, B, 4)); // player 1's entity B+1 damages entity B
+    assert_eq!(w.ent(B).health, 6);
+    assert_eq!(w.ent(B).state_flags, ALIVE | HIT_FLASH);
+    w.put(Cmd::damage(B + 1, B, 6));
+    assert_eq!(w.ent(B).health, 0);
+    assert_eq!(w.ent(B).state_flags & ALIVE, 0, "health <= 0 clears ALIVE");
     // Very large damage: no overflow trouble, health stays a sane negative number.
-    w.put(Cmd::damage(1, 1, i32::MAX));
-    assert_eq!(w.ent(1).health, 1i32.wrapping_sub(i32::MAX));
-    assert_eq!(w.ent(1).state_flags & ALIVE, 0);
+    w.put(Cmd::damage(B + 1, B + 1, i32::MAX));
+    assert_eq!(w.ent(B + 1).health, 1i32.wrapping_sub(i32::MAX));
+    assert_eq!(w.ent(B + 1).state_flags & ALIVE, 0);
     // The flash is cleared by the next tick for alive entities.
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (0, 0), (800, 0), 10);
-    w.put(Cmd::damage(0, 0, 1));
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (800, 0, 0), 10);
+    w.put(Cmd::damage(B, B, 1));
     w.tick();
-    assert_eq!(w.ent(0).state_flags, ALIVE);
+    assert_eq!(w.ent(B).state_flags, ALIVE);
 }
 
 // @spec NC-ZOO-IN-012
 #[test]
-fn ability_pulses_alive_boids_strictly_inside_r_pulse_and_clamps_velocity() {
-    // Subject and target: beacon 0 at the origin (it never moves). An ABILITY needs the subject's
-    // cooldown to have elapsed since its SPAWN (last_ability_tick), hence the 20 ticks.
-    let mut w = World::new(64);
-    w.spawn(0, BEACON, (0, 0), (0, 0), 1);
+fn ability_pulses_alive_boids_strictly_inside_r_pulse_in_three_dimensions_and_clamps_velocity() {
+    // Subject and target: beacon 0 at c (static entities may be subject and target of an ABILITY).
+    let c: V3 = (0, 0, 6 << 20);
+    let mut w = World::new(128);
+    w.spawn(0, BEACON, c, (0, 0, 0), 1);
     w.ticks(20);
-    w.spawn(1, BOID, (1_000_000, 0), (0, 0), 3); // inside: 1_000_000 * 96 / 65536 = 1464.8 -> 1464
-    w.spawn(2, BOID, (-1_000_000, 500_000), (0, 0), 3); // inside: -1464 (truncated), +732
-    w.spawn(3, BOID, (R_PULSE as i32, 0), (0, 0), 3); // d == R_PULSE: outside
-    w.spawn(4, BOID, (R_PULSE as i32 - 1, 0), (0, 0), 3); // just inside: 4194303 * 96 / 65536 = 6143
-    w.spawn(5, BOID, (2_000_000, 0), (7000, 0), 3); // +2929 -> 9929, clamped to 7200
-    w.spawn(6, PREDATOR, (500_000, 0), (0, 0), 1); // not a boid: untouched
-    w.spawn(7, BOID, (3_000_000, 3_000_000), (0, 0), 3); // d = 4242640 > R_PULSE: outside
+    let pulse = |d: V3| -> V3 { (d.0 * 96 / 65536, d.1 * 96 / 65536, d.2 * 96 / 65536) };
+    w.spawn(B + 1, BOID, off(c, (1_000_000, 0, 0)), (0, 0, 0), 3); // inside: 1464
+    w.spawn(B + 2, BOID, off(c, (-1_000_000, 500_000, 300_000)), (0, 0, 0), 3); // -1464, 732, 439
+    w.spawn(B + 3, BOID, off(c, (0, 0, R_PULSE as i32)), (0, 0, 0), 3); // d == R_PULSE: outside
+    w.spawn(B + 4, BOID, off(c, (0, 0, R_PULSE as i32 - 1)), (0, 0, 0), 3); // just inside, along z only: 6143
+    w.spawn(B + 5, BOID, off(c, (2_000_000, 0, 0)), (7000, 0, 0), 3); // +2929 -> 9929, clamped to 7200
+    w.spawn(B + 6, PREDATOR, off(c, (500_000, 0, 0)), (0, 0, 0), 1); // not a boid: untouched
+    w.spawn(B + 7, BOID, off(c, (3_000_000, 3_000_000, 0)), (0, 0, 0), 3); // d = 4242640 > R_PULSE: outside
+    w.spawn(B + 8, BOID, off(c, (2_400_000, 2_400_000, 2_400_000)), (0, 0, 0), 3); // 3-D d = 4156922 < R_PULSE: inside
+    w.spawn(B + 9, BOID, off(c, (2_500_000, 2_500_000, 2_500_000)), (0, 0, 0), 3); // 3-D d = 4330127 > R_PULSE: outside
     assert_eq!(w.ent(0).last_ability_tick, 0);
     w.put(Cmd::ability(0, 0));
-    let v = |k| (w.ent(k).vel_x_mm_s, w.ent(k).vel_y_mm_s);
-    assert_eq!(v(0), (0, 0));
-    assert_eq!(v(1), (1464, 0));
-    assert_eq!(v(2), (-1464, 732));
-    assert_eq!(v(3), (0, 0));
-    assert_eq!(v(4), (6143, 0));
-    assert_eq!(v(5), (7200, 0));
-    assert_eq!(v(6), (0, 0));
-    assert_eq!(v(7), (0, 0));
+    let v = |k| vel_of(&w.ent(k));
+    assert_eq!(v(0), (0, 0, 0));
+    assert_eq!(v(B + 1), (1464, 0, 0));
+    assert_eq!(v(B + 2), (-1464, 732, 439));
+    assert_eq!(v(B + 3), (0, 0, 0));
+    assert_eq!(v(B + 4), (0, 0, pulse((0, 0, R_PULSE as i32 - 1)).2 as i64));
+    assert_eq!(v(B + 5), (7200, 0, 0));
+    assert_eq!(v(B + 6), (0, 0, 0));
+    assert_eq!(v(B + 7), (0, 0, 0));
+    assert_eq!(v(B + 8), (3515, 3515, 3515));
+    assert_eq!(v(B + 9), (0, 0, 0));
     assert_eq!(w.ent(0).last_ability_tick, 20);
-    assert_eq!(w.ent(1).last_ability_tick, 0, "a SPAWN sets last_ability_tick to 0; only the subject's field is written");
-    // Subject and target differ: the pulse is centred on the target's position.
-    let mut w = World::new(64);
-    w.spawn(1, BEACON, (-3_000_000, 0), (0, 0), 1);
+    assert_eq!(w.ent(B + 1).last_ability_tick, 0, "a SPAWN sets last_ability_tick to 0; only the subject's field is written");
+    // Vertical velocities clamp too, and subject and target may differ: the pulse is centred on the target.
+    let mut w = World::new(128);
+    w.spawn(1, BEACON, (-3_000_000, 0, 6 << 20), (0, 0, 0), 1);
     w.ticks(20);
-    w.spawn(3, BOID, (100_000, 0), (0, 0), 3);
-    w.spawn(4, BOID, (200_000, 0), (0, 0), 3);
-    w.put(Cmd::ability(1, 3));
+    w.spawn(B + 3, BOID, (100_000, 0, 6 << 20), (0, 0, 0), 3);
+    w.spawn(B + 4, BOID, (200_000, 0, (6 << 20) + 300_000), (0, 0, 7000), 3);
+    w.put(Cmd::ability(1, B + 3));
     assert_eq!(w.ent(1).last_ability_tick, 20);
-    assert_eq!(w.ent(4).vel_x_mm_s, 146); // (200000 - 100000) * 96 / 65536 = 146.48
-    assert_eq!(w.ent(3).vel_x_mm_s, 0);
+    assert_eq!(vel_of(&w.ent(B + 4)), (146, 0, 7200)); // (100000, 0, 300000) * 96 / 65536 = (146, 0, 439) -> 7439 clamped
+    assert_eq!(vel_of(&w.ent(B + 3)), (0, 0, 0));
 }
 
 // ----------------------------------------------------------------------------------------
@@ -654,8 +1443,8 @@ fn ability_pulses_alive_boids_strictly_inside_r_pulse_and_clamps_velocity() {
 // @spec NC-ZOO-IN-015
 #[test]
 fn end_of_stream_stops_the_instance_and_every_later_record_is_ignored() {
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (0, 0), (800, 0), 3);
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (800, 0, 0), 3);
     w.tick();
     let eos = eos_rec(&mut w.enc);
     assert_eq!(w.sim.ingest(&eos), Ingest::EndOfStream);
@@ -663,7 +1452,7 @@ fn end_of_stream_stops_the_instance_and_every_later_record_is_ignored() {
     let table = w.sim.table().to_vec();
     let t = tick_rec(&mut w.enc, 1);
     assert_eq!(w.sim.ingest(&t), Ingest::Stopped);
-    let c = Cmd::set_vel(0, (1, 1)).at(1).rec(&mut w.enc);
+    let c = Cmd::set_vel(B, (1, 1, 1)).at(1).rec(&mut w.enc);
     assert_eq!(w.sim.ingest(&c), Ingest::Stopped);
     assert!(w.sim.table() == &table[..]);
     assert_eq!(w.sim.current_tick(), 1);

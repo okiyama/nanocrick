@@ -1,13 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import { ZOO_EXPORT_NAMES } from "../src/sim/module";
-import { bytesAt, exportsOf, STATUS, TICK_NS, withHandle } from "./helpers";
+import { bytesAt, exportsOf, need3D, readConsts, STATUS, TICK_NS, withHandle } from "./helpers";
+
+/** `withHandle` on a module that has the three-dimensional ABI; fails with a clear message when it does not. */
+async function withHandle3D<T>(slotCount: number, fn: Parameters<typeof withHandle<T>>[1]): Promise<T> {
+    await need3D();
+    return withHandle(slotCount, fn);
+}
 
 /** Parameter counts stated by the zoo-design.md §10 table (handle included). */
 const ARITY: Record<string, number> = {
     nz_create: 1,
     nz_destroy: 1,
     nz_record_ptr: 1,
-    nz_encode_command: 13,
+    nz_encode_command: 15,
     nz_encode_control: 4,
     nz_encode_poison: 1,
     nz_ingest: 1,
@@ -19,7 +25,7 @@ const ARITY: Record<string, number> = {
     nz_window_low: 1,
     nz_alive: 2,
     nz_lowest_dead_slot: 2,
-    nz_entity_near: 3,
+    nz_entity_near: 4,
     nz_slots_of_type: 4,
     nz_dlq_count: 1,
     nz_last_dlq_reason: 1,
@@ -33,6 +39,8 @@ const ARITY: Record<string, number> = {
     nz_audio_dropped: 1,
     nz_gen: 8,
     nz_layout_json: 2,
+    nz_consts_json: 2,
+    nz_ground_z: 2,
     nz_alloc: 1,
     nz_free: 2,
 };
@@ -139,9 +147,9 @@ describe("nz_ingest return codes", () => {
 
     // @spec NC-ZOO-ABI-003
     test("a SPAWN at the current tick returns 0 and a late command returns 1", async () => {
-        await withHandle(256, (ex, h) => {
+        await withHandle3D(256, (ex, h) => {
             const spawn = (slot: number, tick: bigint) =>
-                ex.nz_encode_command(h, 1, slot, slot, 1, tick, 1000, 2000, 1500, 0, 3, 0, 0);
+                ex.nz_encode_command(h, 1, slot, slot, 1, tick, 1000, 2000, 2_000_000, 1500, 0, 0, 3, 0, 0);
             spawn(0, 0n);
             expect(ex.nz_ingest(h)).toBe(0);
             for (let t = 0n; t < 3n; t++) {
@@ -182,31 +190,52 @@ describe("queries and buffer conventions", () => {
 
     // @spec NC-ZOO-ABI-005
     test("nz_entity_near is -1 with no boid alive", async () => {
-        await withHandle(256, (ex, h) => {
-            expect(ex.nz_entity_near(h, 0, 0)).toBe(-1);
+        await withHandle3D(256, (ex, h) => {
+            expect(ex.nz_entity_near(h, 0, 0, 0)).toBe(-1);
         });
     });
 
     // @spec NC-ZOO-ABI-005
     test("nz_entity_near returns the nearest alive boid, the lowest slot on a tie, and ignores predators", async () => {
-        await withHandle(256, (ex, h) => {
-            const spawn = (slot: number, type: number, x: number) => {
-                ex.nz_encode_command(h, 1, slot, slot, 1, 0n, x, 0, 1500, 0, 3, type, 0);
+        await withHandle3D(256, (ex, h) => {
+            const spawn = (slot: number, type: number, x: number, z = 1_000_000) => {
+                ex.nz_encode_command(h, 1, slot, slot, 1, 0n, x, 0, z, 1500, 0, 0, 3, type, 0);
                 expect(ex.nz_ingest(h)).toBe(0);
             };
             spawn(5, 0, 1_000_000);
-            spawn(3, 0, -1_000_000); // equidistant from the origin with slot 5
+            spawn(3, 0, -1_000_000); // equidistant from (0, 0, 1 m) with slot 5
             spawn(1, 1, 10); // a predator at the origin is not a boid
-            expect(ex.nz_entity_near(h, 0, 0)).toBe(3);
-            expect(ex.nz_entity_near(h, 900_000, 0)).toBe(5);
+            expect(ex.nz_entity_near(h, 0, 0, 1_000_000)).toBe(3);
+            expect(ex.nz_entity_near(h, 900_000, 0, 1_000_000)).toBe(5);
+        });
+    });
+
+    // @spec NC-ZOO-ABI-005
+    test("nz_entity_near measures the three-dimensional squared distance: altitude counts, and a three-dimensional tie goes to the lowest slot", async () => {
+        await withHandle3D(256, (ex, h) => {
+            const spawn = (slot: number, x: number, y: number, z: number) => {
+                ex.nz_encode_command(h, 1, slot, slot, 1, 0n, x, y, z, 1500, 0, 0, 3, 0, 0);
+                expect(ex.nz_ingest(h)).toBe(0);
+            };
+            spawn(9, 500_000, 0, 12_000_000); // horizontally nearest to the origin, far above it
+            spawn(4, 1_000_000, 0, 2_000_000); // nearest in three dimensions
+            expect(ex.nz_entity_near(h, 0, 0, 0)).toBe(4);
+            expect(ex.nz_entity_near(h, 0, 0, 12_000_000)).toBe(9);
+            // equidistant in three dimensions: (1 m, 0, 7 m) and (-1 m, 0, 7 m) from (0, 0, 7 m) with slots 11 and 6
+            spawn(11, 1_000_000, 0, 7_000_000);
+            spawn(6, -1_000_000, 0, 7_000_000);
+            expect(ex.nz_entity_near(h, 0, 0, 7_000_000)).toBe(6);
+            // the same horizontal offset at a different altitude breaks the tie: (0, 0, 7 m) vs (1 m, 0, 7 m) and a boid at (0, 0, 9 m)
+            spawn(2, 0, 0, 9_000_000);
+            expect(ex.nz_entity_near(h, 0, 0, 8_600_000)).toBe(2);
         });
     });
 
     // @spec NC-ZOO-ABI-005
     test("nz_slots_of_type lists the alive slots of a type in ascending order and returns the full count", async () => {
-        await withHandle(256, (ex, h) => {
+        await withHandle3D(256, (ex, h) => {
             const spawn = (slot: number, type: number) => {
-                ex.nz_encode_command(h, 1, slot, slot, 1, 0n, 1000 * slot, 0, 0, 0, 1, type, 0);
+                ex.nz_encode_command(h, 1, slot, slot, 1, 0n, 1000 * slot, 0, 1_000_000, 0, 0, 0, 1, type, 0);
                 expect(ex.nz_ingest(h)).toBe(0);
             };
             spawn(9, 1);
@@ -223,9 +252,9 @@ describe("queries and buffer conventions", () => {
 
     // @spec NC-ZOO-ABI-005
     test("nz_lowest_dead_slot returns the lowest non-alive slot >= from, or -1", async () => {
-        await withHandle(256, (ex, h) => {
+        await withHandle3D(256, (ex, h) => {
             expect(ex.nz_lowest_dead_slot(h, 0)).toBe(0);
-            ex.nz_encode_command(h, 1, 0, 0, 1, 0n, 0, 0, 1500, 0, 3, 0, 0);
+            ex.nz_encode_command(h, 1, 0, 0, 1, 0n, 0, 0, 1_000_000, 1500, 0, 0, 3, 0, 0);
             expect(ex.nz_ingest(h)).toBe(0);
             expect(ex.nz_lowest_dead_slot(h, 0)).toBe(1);
             expect(ex.nz_lowest_dead_slot(h, 7)).toBe(7);
@@ -257,6 +286,68 @@ describe("queries and buffer conventions", () => {
     });
 
     // @spec NC-ZOO-ABI-005
+    test("nz_consts_json writes nothing and returns the needed length when the buffer is too small, then a JSON object keyed by name", async () => {
+        const ex = await need3D();
+        const SENTINEL = 0xcd;
+        const needed = ex.nz_consts_json(0, 0);
+        expect(needed).toBeGreaterThan(0);
+        const ptr = ex.nz_alloc(needed);
+        bytesAt(ex, ptr, needed).fill(SENTINEL);
+        expect(ex.nz_consts_json(ptr, 0)).toBe(needed);
+        expect(ex.nz_consts_json(ptr, needed - 1)).toBe(needed);
+        expect(bytesAt(ex, ptr, needed).every((b) => b === SENTINEL)).toBe(true);
+        expect(ex.nz_consts_json(ptr, needed)).toBe(needed);
+        const consts = JSON.parse(new TextDecoder().decode(bytesAt(ex, ptr, needed)));
+        expect(Array.isArray(consts)).toBe(false);
+        expect(typeof consts).toBe("object");
+    });
+
+    // @spec NC-ZOO-ABI-005
+    test("nz_consts_json holds the constants of zoo-design.md §3.4 with their design values", async () => {
+        const ex = await need3D();
+        const c = readConsts(ex);
+        expect(c).toMatchObject({
+            W: 2 ** 24,
+            Z_MAX: 2 ** 24,
+            H_HILL: 2 ** 22,
+            R_HILL: 2 ** 23,
+            V_MAX: 3000,
+            VP_MAX: 3600,
+            Z_CRUISE: 11 * 2 ** 20,
+            Z_AIR: 8 * 2 ** 20,
+            STATIC_SLOTS: 64,
+            N_TREES: 28,
+            TICK_NS: 50_000_000,
+        });
+    });
+
+    // @spec NC-ZOO-ABI-005
+    test("nz_ground_z is the hill: 4,194,304 at the origin, 0 at and beyond R_HILL, the paraboloid of zoo-design.md §3.5 between", async () => {
+        const ex = await need3D();
+        expect(ex.nz_ground_z(0, 0)).toBe(4_194_304);
+        expect(ex.nz_ground_z(2 ** 23, 0)).toBe(0);
+        expect(ex.nz_ground_z(0, -(2 ** 23))).toBe(0);
+        expect(ex.nz_ground_z(2 ** 24, 2 ** 24)).toBe(0);
+        // ground(x, y): q = (x² + y²) >> 16; 0 if q >= 2^30 else H_HILL - (H_HILL * q) / 2^30 (truncating)
+        const reference = (x: number, y: number) => {
+            const q = (BigInt(x) * BigInt(x) + BigInt(y) * BigInt(y)) >> 16n;
+            return q >= 2n ** 30n ? 0 : Number(4_194_304n - (4_194_304n * q) / 2n ** 30n);
+        };
+        let seed = 12345;
+        const next = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32) * 2 ** 25 - 2 ** 24;
+        for (let i = 0; i < 200; i++) {
+            const [x, y] = [Math.trunc(next() / 2), Math.trunc(next() / 2)];
+            expect(ex.nz_ground_z(x, y), `(${x}, ${y})`).toBe(reference(x, y));
+        }
+        let previous = Infinity; // monotone non-increasing along a radius
+        for (let r = 0; r <= 2 ** 23; r += 2 ** 17) {
+            const g = ex.nz_ground_z(r, 0);
+            expect(g).toBeLessThanOrEqual(previous);
+            previous = g;
+        }
+    });
+
+    // @spec NC-ZOO-ABI-005
     test("nz_dlq_copy and nz_audio_drain return counts and copy oldest first", async () => {
         await withHandle(256, (ex, h) => {
             // three different malformed records -> three DLQ records, in ingress order
@@ -273,4 +364,69 @@ describe("queries and buffer conventions", () => {
             expect(ex.nz_audio_drain(h, ptr, 16)).toBe(0);
         });
     });
+});
+
+describe("encoder (three-dimensional commands)", () => {
+    // @spec NC-ZOO-ABI-009
+    test("nz_encode_command puts z and vz in WRE-POS-Z-UM and WRE-VEL-Z-MM-S, layout_id 3, record_flags bit 0, timestamp_ns = target_tick * 50,000,000", async () => {
+        await withHandle3D(256, (ex, h) => {
+            ex.nz_encode_command(h, 1, 7, 7, 1, 5n, 111, -222, 3_333_333, 444, -555, -666, 3, 0, 0);
+            const rec = bytesAt(ex, ex.nz_record_ptr(h), 128);
+            const v = new DataView(rec.buffer, rec.byteOffset, 128);
+            expect(v.getUint8(23)).toBe(3); // layout_id ECS_COMMAND
+            expect(v.getBigUint64(8, true)).toBe(5n * TICK_NS);
+            expect(v.getBigUint64(64, true)).toBe(5n); // WRE-TARGET-TICK
+            expect(v.getInt32(24, true)).toBe(111);
+            expect(v.getInt32(28, true)).toBe(-222);
+            expect(v.getInt32(32, true)).toBe(444);
+            expect(v.getInt32(36, true)).toBe(-555);
+            expect(v.getInt32(88, true)).toBe(3_333_333); // WRE-POS-Z-UM at payload 24
+            expect(v.getInt32(92, true)).toBe(-666); // WRE-VEL-Z-MM-S at payload 28
+            expect(v.getUint8(44) & 1).toBe(1); // record_flags bit 0
+        });
+    });
+
+    // @spec NC-ZOO-ABI-009
+    test("the record CRC covers the z fields: a command is accepted as encoded and dead-lettered with CRC_MISMATCH after one z byte changes", async () => {
+        await withHandle3D(256, (ex, h) => {
+            ex.nz_encode_command(h, 1, 7, 7, 1, 0n, 111, 222, 3_333_333, 444, 555, 666, 3, 0, 0);
+            expect(ex.nz_ingest(h)).toBe(0);
+            ex.nz_encode_command(h, 1, 8, 8, 1, 0n, 111, 222, 3_333_333, 444, 555, 666, 3, 0, 0);
+            bytesAt(ex, ex.nz_record_ptr(h), 128)[88]! ^= 0x01;
+            expect(ex.nz_ingest(h)).toBe(2);
+            expect(ex.nz_last_dlq_reason(h)).toBe(4); // 4 CRC_MISMATCH
+        });
+    });
+});
+
+describe("nz_restore refusals", () => {
+    // @spec NC-ZOO-ABI-004
+    test("a committed image with one flipped byte returns 1 (validate_bytes) and leaves the simulation unchanged", async () => {
+        await withHandle(256, (ex, h) => {
+            ex.nz_encode_control(h, STATUS.CHECKPOINT, 1n, 0n);
+            expect(ex.nz_ingest(h)).toBe(4);
+            const len = ex.nz_image_len(h);
+            const image = bytesAt(ex, ex.nz_image_ptr(h), len).slice();
+            const ptr = ex.nz_alloc(len);
+            const rootOf = () => {
+                const out = ex.nz_alloc(32);
+                ex.nz_state_root(h, out);
+                return bytesAt(ex, out, 32).slice();
+            };
+            const root = rootOf();
+            for (const at of [0, 4000, len >> 1, len - 1]) {
+                const bad = image.slice();
+                bad[at]! ^= 0xff;
+                bytesAt(ex, ptr, len).set(bad);
+                expect(ex.nz_restore(h, ptr, len), `byte ${at}`).toBe(1);
+            }
+            expect(rootOf()).toEqual(root);
+            bytesAt(ex, ptr, len).set(image);
+            expect(ex.nz_restore(h, ptr, len)).toBe(0);
+        });
+    });
+
+    // Code 4 (a slot violating the SIM-014 bounds, e.g. an altitude above Z_MAX) needs an image whose Merkle
+    // trailer is valid over the offending slot, which only the Rust side can build (savepoint writer in
+    // zoo/sim/tests): there it is exercised for NC-ZOO-ABI-004 / NC-ZOO-SP-004. Not testable from the bun tier.
 });

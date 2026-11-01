@@ -1,7 +1,7 @@
 //! Barriers, committed images and restore (NC-ZOO-SP-001, 003, 004; NC-ZOO-IN-013).
 mod common;
 use common::*;
-use nc_abi::{bytemuck, profile, status, SavepointHeader, WireRecord};
+use nc_abi::{bytemuck, profile, status, EntityState, SavepointHeader, WireRecord};
 use nc_core::savepoint::{file_size, image, merkle_root, validate_bytes, CommitHeader};
 use nc_core::state::StateTable;
 use nc_zoo::consts::*;
@@ -71,8 +71,8 @@ fn a_checkpoint_commits_the_header_fields_of_the_design() {
 // @spec NC-ZOO-SP-001
 #[test]
 fn a_checkpoint_that_fails_a_gate_commits_nothing() {
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (0, 0), (800, 0), 3);
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (800, 0, 0), 3);
     w.ticks(3);
     let bad = w.enc.control(status::CHECKPOINT, 1, 2 * TICK_NS);
     w.assert_dead_lettered(&bad, 10, 0xFF, "CHECKPOINT with a stale timestamp");
@@ -202,30 +202,46 @@ fn restore_refuses_a_barrier_timestamp_that_is_not_a_tick_multiple() {
     }
 }
 
-// @spec NC-ZOO-SP-004
+// @spec NC-ZOO-SP-004, NC-ZOO-SIM-014
 #[test]
 fn restore_refuses_slots_that_violate_the_field_bounds() {
     let (donor_world, _) = donor();
-    let set32 = |t: &mut [u8], off: usize, v: i32| t[3 * 64 + off..3 * 64 + off + 4].copy_from_slice(&v.to_le_bytes());
-    let mutations: Vec<(&str, Box<dyn Fn(&mut [u8])>)> = vec![
-        ("pos_x > W", Box::new(move |t| set32(t, 0, W as i32 + 1))),
-        ("pos_x < -W", Box::new(move |t| set32(t, 0, -(W as i32) - 1))),
-        ("pos_y > W", Box::new(move |t| set32(t, 4, W as i32 + 1))),
-        ("pos_y < -W", Box::new(move |t| set32(t, 4, -(W as i32) - 1))),
-        ("vel_x > 7200", Box::new(move |t| set32(t, 8, 7201))),
-        ("vel_x < -7200", Box::new(move |t| set32(t, 8, -7201))),
-        ("vel_y > 7200", Box::new(move |t| set32(t, 12, 7201))),
-        ("vel_y < -7200", Box::new(move |t| set32(t, 12, -7201))),
-        ("alive with health 0", Box::new(move |t| { set32(t, 20, 0); set32(t, 28, ALIVE as i32); })),
-        ("alive with health < 0", Box::new(move |t| { set32(t, 20, -4); set32(t, 28, ALIVE as i32); })),
-        ("entity_type 3", Box::new(|t| t[3 * 64 + 24] = 3)),
-        ("entity_type 0x100", Box::new(|t| t[3 * 64 + 25] = 1)),
-        ("SHIELDED bit", Box::new(move |t| set32(t, 28, (ALIVE | SHIELDED) as i32))),
-        ("flag bit 3", Box::new(move |t| set32(t, 28, (ALIVE | 8) as i32))),
-        ("flag bit 31", Box::new(move |t| set32(t, 28, i32::MIN | ALIVE as i32))),
-        ("reserved byte 40", Box::new(|t| t[3 * 64 + 40] = 1)),
-        ("reserved byte 63", Box::new(|t| t[3 * 64 + 63] = 0x80)),
-    ];
+    let (dead, live) = (3usize, B as usize + 1); // slot 3 is dead (all zero); slot B + 1 is an alive boid
+    assert_eq!(donor_world.ent(dead as u32).state_flags & ALIVE, 0);
+    assert_eq!(donor_world.ent(live as u32).state_flags & ALIVE, ALIVE);
+    let set32 = |t: &mut [u8], slot: usize, off: usize, v: i32| t[slot * 64 + off..slot * 64 + off + 4].copy_from_slice(&v.to_le_bytes());
+    let (wi, zm) = (W as i32, Z_MAX as i32);
+    let mut mutations: Vec<(String, Box<dyn Fn(&mut [u8])>)> = Vec::new();
+    // Field bounds apply to every slot, alive or dead (only the health bound is limited to alive slots).
+    for (name, slot) in [("dead", dead), ("alive", live)] {
+        for (field, off, v) in [
+            ("pos_x > W", 0, wi + 1),
+            ("pos_x < -W", 0, -wi - 1),
+            ("pos_y > W", 4, wi + 1),
+            ("pos_y < -W", 4, -wi - 1),
+            ("vel_x > 7200", 8, 7201),
+            ("vel_x < -7200", 8, -7201),
+            ("vel_y > 7200", 12, 7201),
+            ("vel_y < -7200", 12, -7201),
+            ("pos_z > Z_MAX", 40, zm + 1),
+            ("pos_z < 0", 40, -1),
+            ("pos_z i32::MIN", 40, i32::MIN),
+            ("vel_z > 7200", 44, 7201),
+            ("vel_z < -7200", 44, -7201),
+        ] {
+            mutations.push((format!("{name} slot: {field}"), Box::new(move |t| set32(t, slot, off, v))));
+        }
+        mutations.push((format!("{name} slot: entity_type 4"), Box::new(move |t| t[slot * 64 + 24] = 4)));
+        mutations.push((format!("{name} slot: entity_type 0x100"), Box::new(move |t| t[slot * 64 + 25] = 1)));
+        mutations.push((format!("{name} slot: SHIELDED bit"), Box::new(move |t| set32(t, slot, 28, (ALIVE | SHIELDED) as i32))));
+        mutations.push((format!("{name} slot: flag bit 3"), Box::new(move |t| set32(t, slot, 28, (ALIVE | 8) as i32))));
+        mutations.push((format!("{name} slot: flag bit 31"), Box::new(move |t| set32(t, slot, 28, i32::MIN | ALIVE as i32))));
+        for byte in [48usize, 55, 63] {
+            mutations.push((format!("{name} slot: reserved byte {byte}"), Box::new(move |t| t[slot * 64 + byte] = 0x80)));
+        }
+    }
+    mutations.push(("alive with health 0".into(), Box::new(move |t| { set32(t, dead, 20, 0); set32(t, dead, 28, ALIVE as i32); })));
+    mutations.push(("alive with health < 0".into(), Box::new(move |t| { set32(t, dead, 20, -4); set32(t, dead, 28, ALIVE as i32); })));
     let mut target = World::new(256);
     flock_records(&mut target);
     let before = snap(&target.sim);
@@ -234,21 +250,31 @@ fn restore_refuses_slots_that_violate_the_field_bounds() {
         m(&mut table);
         let bad = forge(&table, 256, profile::ENTITY, 10 * TICK_NS);
         assert_eq!(target.sim.restore(&bad), Err(RestoreError::SlotBounds), "{what}");
-        assert_unchanged(&target.sim, &before, what);
+        assert_unchanged(&target.sim, &before, &what);
     }
-    // The boundary values themselves are valid, and a dead slot may hold health <= 0.
+    // The boundary values themselves are valid, a dead slot may hold health <= 0, and bytes 40..47
+    // (the third axis) are no longer reserved. `anim_state` and the static-region rule are gate
+    // checks, not restore bounds.
     let mut table = donor_world.sim.table().to_vec();
-    let mut e = entity_at(&table, 3);
-    e.pos_x_um = W as i32;
-    e.pos_y_um = -(W as i32);
+    let mut e = entity_at(&table, dead);
+    e.pos_x_um = wi;
+    e.pos_y_um = -wi;
+    e.pos_z_um = zm;
     e.vel_x_mm_s = 7200;
     e.vel_y_mm_s = -7200;
+    e.vel_z_mm_s = -7200;
     e.health = 1;
     e.state_flags = ALIVE | HIT_FLASH;
-    table[3 * 64..4 * 64].copy_from_slice(bytemuck::bytes_of(&e));
+    table[dead * 64..(dead + 1) * 64].copy_from_slice(bytemuck::bytes_of(&e));
     e.health = -5;
     e.state_flags = 0;
+    e.pos_z_um = 0;
+    e.vel_z_mm_s = 7200;
     table[4 * 64..5 * 64].copy_from_slice(bytemuck::bytes_of(&e));
+    let tree = EntityState { entity_type: TREE, anim_state: 7, health: 1, state_flags: ALIVE, ..e };
+    table[5 * 64..6 * 64].copy_from_slice(bytemuck::bytes_of(&tree));
+    let wild_anim = EntityState { entity_type: BOID, anim_state: 0xFFFF, health: 1, state_flags: ALIVE, ..e };
+    table[6 * 64..7 * 64].copy_from_slice(bytemuck::bytes_of(&wild_anim));
     let ok = forge(&table, 256, profile::ENTITY, 10 * TICK_NS);
     assert_eq!(target.sim.restore(&ok), Ok(()));
 }
@@ -302,18 +328,18 @@ fn restore_empties_the_input_log() {
     // Bucket 10 holds a DAMAGE applied before the barrier. After restoring this very sim from its
     // own image and ticking, a late command at tick 10 replays from the loaded ring slot and
     // re-applies bucket 10: it must be empty, or the DAMAGE would land twice.
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (0, 0), (800, 0), 100);
-    w.spawn(1, BOID, (8 << 20, 0), (800, 0), 100);
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (800, 0, 0), 100);
+    w.spawn(B + 1, BOID, off(P0, (-8 << 20, 0, 0)), (800, 0, 0), 100);
     w.ticks(10);
-    w.put(Cmd::damage(0, 0, 5));
+    w.put(Cmd::damage(B, B, 5));
     w.checkpoint();
     let img = w.sim.committed_image().unwrap().to_vec();
-    assert_eq!(w.ent(0).health, 95);
+    assert_eq!(w.ent(B).health, 95);
     assert_eq!(w.sim.restore(&img), Ok(()));
     w.tick();
-    assert_eq!(w.send(Cmd::set_rot(1, 5).at(10)), Ingest::Replayed);
-    assert_eq!(w.ent(0).health, 95, "bucket 10 must be empty after restore");
+    assert_eq!(w.send(Cmd::set_rot(B + 1, 5).at(10)), Ingest::Replayed);
+    assert_eq!(w.ent(B).health, 95, "bucket 10 must be empty after restore");
 }
 
 // @spec NC-ZOO-SP-004, NC-ZOO-IN-004
@@ -324,14 +350,14 @@ fn a_restored_run_accepts_and_rejects_the_same_commands_and_ends_in_the_same_sta
     for t in 0..20 {
         s.push(tick_rec(&mut enc, t));
     }
-    s.push(Cmd::set_vel(0, (700, 700)).at(20).rec(&mut enc)); // bucket 20, before the barrier
+    s.push(Cmd::set_vel(B, (700, 700, 100)).at(20).rec(&mut enc)); // bucket 20, before the barrier
     s.push(cp_rec(&mut enc, 1, 20));
     let barrier_index = s.len() - 1;
     s.push(tick_rec(&mut enc, 20));
     s.push(tick_rec(&mut enc, 21));
-    s.push(Cmd::set_rot(1, 77).at(20).rec(&mut enc)); // late, in window: replays from the barrier
-    s.push(Cmd::set_rot(1, 78).at(19).rec(&mut enc)); // before the barrier: rejected
-    s.push(Cmd::set_vel(2, (-500, 500)).at(21).rec(&mut enc));
+    s.push(Cmd::set_rot(B + 1, 77).at(20).rec(&mut enc)); // late, in window: replays from the barrier
+    s.push(Cmd::set_rot(B + 1, 78).at(19).rec(&mut enc)); // before the barrier: rejected
+    s.push(Cmd::set_vel(B + 2, (-500, 500, -100)).at(21).rec(&mut enc));
     s.push(tick_rec(&mut enc, 22));
     s.push(tick_rec(&mut enc, 23));
     s.push(cp_rec(&mut enc, 2, 24));

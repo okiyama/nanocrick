@@ -9,6 +9,8 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 
 const EXE: &str = env!("CARGO_BIN_EXE_nc-zoo");
+/// Slot count of the CLI runs: the static region (64) plus room for the test boids.
+const SLOTS: u32 = 128;
 
 fn nc(args: &[String]) -> Output {
     Command::new(EXE).args(args).output().unwrap()
@@ -96,7 +98,7 @@ fn in_process_root(recs: &[WireRecord], slots: u32) -> String {
 #[test]
 fn usage_errors_exit_64_with_a_json_stop_line() {
     let d = Dir::new("usage", &stream(1, None, true));
-    let good = d.args(64, &[]);
+    let good = d.args(SLOTS, &[]);
     let without = |flag: &str| {
         let mut a = good.clone();
         let i = a.iter().position(|x| x == flag).unwrap();
@@ -138,16 +140,16 @@ fn error_precedence_usage_then_missing_input_then_missing_sink_parent() {
     let d = Dir::new("precedence", &stream(1, None, true));
     // Input missing -> 66, sinks not created.
     std::fs::remove_file(d.p("in.bin")).unwrap();
-    let o = d.run(64, &[]);
+    let o = d.run(SLOTS, &[]);
     assert_eq!(code(&o), 66, "{}", stderr(&o));
     assert_eq!(field(&stop_line(&o), "code"), "NC-E-INPUT-MISSING");
     assert!(!d.p("out.bin").exists() && !d.p("dlq.bin").exists());
     // Usage beats a missing input.
-    let mut a = d.args(64, &[]);
+    let mut a = d.args(SLOTS, &[]);
     a.push("--bogus".into());
     assert_eq!(code(&nc(&a)), 64);
     // Input missing beats a missing sink parent.
-    let mut a = d.args(64, &[]);
+    let mut a = d.args(SLOTS, &[]);
     let i = a.iter().position(|x| x == "--out").unwrap();
     a[i + 1] = d.p("no/such/dir/out.bin").display().to_string();
     assert_eq!(code(&nc(&a)), 66);
@@ -164,7 +166,7 @@ fn error_precedence_usage_then_missing_input_then_missing_sink_parent() {
 fn the_stop_line_carries_the_counters_of_the_run() {
     let recs = stream(3, None, true); // 3 spawns, 1 poison, 3 ticks, 1 EOS
     let d = Dir::new("stopline", &recs);
-    let o = d.run(64, &[]);
+    let o = d.run(SLOTS, &[]);
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     let line = stop_line(&o);
     assert_eq!(field(&line, "code"), "NC-OK");
@@ -175,7 +177,7 @@ fn the_stop_line_carries_the_counters_of_the_run() {
     assert_eq!(num(&line, "last_epoch"), 0);
     assert_eq!(num(&line, "last_tick"), 3);
     assert_eq!(field(&line, "stop"), "end_of_stream");
-    assert_eq!(field(&line, "state_root"), in_process_root(&recs, 64));
+    assert_eq!(field(&line, "state_root"), in_process_root(&recs, SLOTS));
     assert_eq!(field(&line, "state_root").len(), 64);
     let _ = num(&line, "elapsed_ns");
     assert_eq!(std::fs::metadata(d.p("out.bin")).unwrap().len(), 0, "out.bin stays empty");
@@ -187,7 +189,7 @@ fn the_stop_line_carries_the_counters_of_the_run() {
 fn end_of_input_and_stop_at_epoch_are_distinct_stops() {
     // No END_OF_STREAM: end_of_input.
     let d = Dir::new("eoi", &stream(3, None, false));
-    let o = d.run(64, &[]);
+    let o = d.run(SLOTS, &[]);
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     let line = stop_line(&o);
     assert_eq!(field(&line, "stop"), "end_of_input");
@@ -195,14 +197,14 @@ fn end_of_input_and_stop_at_epoch_are_distinct_stops() {
     // A checkpoint, then --stop-at-epoch 1.
     let recs = stream(4, Some(2), true);
     let d = Dir::new("sae", &recs);
-    let o = d.run(64, &["--stop-at-epoch", "1"]);
+    let o = d.run(SLOTS, &["--stop-at-epoch", "1"]);
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     let line = stop_line(&o);
     assert_eq!(field(&line, "stop"), "stop_at_epoch");
     assert_eq!((num(&line, "epochs_committed"), num(&line, "last_epoch"), num(&line, "last_tick")), (1, 1, 2));
     assert_eq!(num(&line, "records_in"), 3 + 1 + 2 + 1, "stops right after the barrier");
     // Resuming runs to the end of the stream and commits nothing at END_OF_STREAM.
-    let o = d.run(64, &[]);
+    let o = d.run(SLOTS, &[]);
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     let line = stop_line(&o);
     assert_eq!(field(&line, "stop"), "end_of_stream");
@@ -218,7 +220,7 @@ fn restore_failures_exit_65_and_78_and_a_stale_stop_epoch_is_a_usage_error() {
     let recs = stream(6, Some(2), true);
     let make = |name: &str| {
         let d = Dir::new(name, &recs);
-        assert_eq!(code(&d.run(64, &["--stop-at-epoch", "1"])), 0);
+        assert_eq!(code(&d.run(SLOTS, &["--stop-at-epoch", "1"])), 0);
         d
     };
     // Different slot count: configuration, 78.
@@ -231,7 +233,7 @@ fn restore_failures_exit_65_and_78_and_a_stale_stop_epoch_is_a_usage_error() {
     let mut sp = std::fs::read(d.p("sp.a")).unwrap();
     sp[4096 + 5] ^= 0xFF;
     std::fs::write(d.p("sp.a"), sp).unwrap();
-    let o = d.run(64, &[]);
+    let o = d.run(SLOTS, &[]);
     assert_eq!(code(&o), 65, "{}", stderr(&o));
     assert_eq!(field(&stop_line(&o), "code"), "NC-E-SAVEPOINT-INVALID");
     // The ingress file no longer holds the committed CHECKPOINT: input mismatch, 65.
@@ -240,12 +242,12 @@ fn restore_failures_exit_65_and_78_and_a_stale_stop_epoch_is_a_usage_error() {
     let cp = other.iter().position(|r| r.status_flag == nc_abi::status::CHECKPOINT).unwrap();
     other.swap(cp - 1, cp);
     nc_datagen::write_file(&d.p("in.bin"), &other).unwrap();
-    let o = d.run(64, &[]);
+    let o = d.run(SLOTS, &[]);
     assert_eq!(code(&o), 65, "{}", stderr(&o));
     assert_eq!(field(&stop_line(&o), "code"), "NC-E-INPUT-MISMATCH");
     // --stop-at-epoch not beyond the restored epoch: usage, 64 (evaluated after restore).
     let d = make("stale-stop");
-    let o = d.run(64, &["--stop-at-epoch", "1"]);
+    let o = d.run(SLOTS, &["--stop-at-epoch", "1"]);
     assert_eq!(code(&o), 64, "{}", stderr(&o));
 }
 
@@ -254,7 +256,7 @@ fn restore_failures_exit_65_and_78_and_a_stale_stop_epoch_is_a_usage_error() {
 fn end_of_stream_syncs_the_sinks_and_stops_without_committing() {
     // No CHECKPOINT before EOS: no savepoint file appears at all.
     let d = Dir::new("eos-nocp", &stream(5, None, true));
-    let o = d.run(64, &[]);
+    let o = d.run(SLOTS, &[]);
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     assert_eq!(field(&stop_line(&o), "stop"), "end_of_stream");
     assert!(!d.p("sp.a").exists() && !d.p("sp.b").exists(), "END_OF_STREAM must not commit a savepoint");
@@ -263,7 +265,7 @@ fn end_of_stream_syncs_the_sinks_and_stops_without_committing() {
     // the barrier (up to EOS) are not part of it.
     let recs = stream(5, Some(2), true);
     let d = Dir::new("eos-cp", &recs);
-    assert_eq!(code(&d.run(64, &[])), 0);
+    assert_eq!(code(&d.run(SLOTS, &[])), 0);
     assert!(d.p("sp.a").exists() && !d.p("sp.b").exists());
     let h = nc_core::savepoint::verify(&d.p("sp.a")).unwrap();
     assert_eq!(h.epoch_id, 1);
@@ -306,4 +308,59 @@ fn layout_json_lists_the_profile_2_fields() {
             assert!(text.contains(&offset.to_string()), "layout-json lacks offset {offset} of {name}");
         }
     }
+}
+
+// @spec NC-ZOO-ABI-010
+#[test]
+fn layout_json_is_the_library_listing_including_the_third_axis_rows() {
+    let o = nc(&s(&["layout-json"]));
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let text = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(text.trim_end(), nc_zoo::layout::layout_json(), "the CLI prints the JSON of nz_layout_json");
+    assert_eq!(text.matches("\"field\"").count(), nc_abi::layout_listing().len(), "one object per listing row");
+    for (record, field, offset, size) in [
+        ("NC-STATE-SLOT", "SSE-POS-Z-UM", 40, 4),
+        ("NC-STATE-SLOT", "SSE-VEL-Z-MM-S", 44, 4),
+        ("NC-WIRE-RECORD", "WRE-POS-Z-UM", 88, 4),
+        ("NC-WIRE-RECORD", "WRE-VEL-Z-MM-S", 92, 4),
+        ("NC-AUDIO-EVENT", "AE-POS-Z-MM", 28, 4),
+    ] {
+        let obj = format!("{{\"record\":\"{record}\",\"field\":\"{field}\",\"offset\":{offset},\"size\":{size}}}");
+        assert!(text.contains(&obj), "layout-json lacks {obj}");
+    }
+}
+
+// @spec NC-ZOO-ABI-010, NC-ZOO-CONF-001
+#[test]
+fn gen_accepts_every_documented_flag_and_is_repeatable() {
+    let dir = tmpdir("gen-flags");
+    let (a, b) = (dir.join("a.bin"), dir.join("b.bin"));
+    let run = |out: &PathBuf, extra: &[&str]| {
+        let mut args = s(&["gen", "--seed", "0x4E43", "--slots", "512", "--boids", "300", "--ticks", "30", "--checkpoint-every", "7", "--out"]);
+        args.push(out.display().to_string());
+        args.extend(extra.iter().map(|x| x.to_string()));
+        nc(&args)
+    };
+    for (out, extra) in [(&a, &[][..]), (&b, &[][..])] {
+        let o = run(out, extra);
+        assert_eq!(code(&o), 0, "{}", stderr(&o));
+    }
+    let (fa, fb) = (std::fs::read(&a).unwrap(), std::fs::read(&b).unwrap());
+    assert!(fa == fb, "repeated runs write identical streams");
+    assert_eq!(fa.len() % 128, 0);
+    let genesis_only = dir.join("g.bin");
+    let o = run(&genesis_only, &["--genesis-only"]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let g = std::fs::read(&genesis_only).unwrap();
+    assert!(g.len() < fa.len() && fa.starts_with(&g), "--genesis-only writes the prefix of the full stream");
+    assert_eq!(g.len() / 128, 28 + 300 + 2, "28 trees and 300 boids in two batches of 256, each followed by its TICK");
+    // Each required flag is required; an unknown flag is a usage error.
+    for skip in ["--seed", "--slots", "--boids", "--ticks", "--checkpoint-every", "--out"] {
+        let mut args = s(&["gen", "--seed", "1", "--slots", "512", "--boids", "10", "--ticks", "5", "--checkpoint-every", "2", "--out"]);
+        args.push(dir.join("x.bin").display().to_string());
+        let at = args.iter().position(|x| x == skip).unwrap();
+        args.drain(at..at + 2);
+        assert_eq!(code(&nc(&args)), 64, "gen without {skip}");
+    }
+    assert_eq!(code(&nc(&s(&["gen", "--bogus", "1"]))), 64);
 }

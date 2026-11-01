@@ -16,7 +16,7 @@ fn flock(w: &mut World, seed: u64) {
 // @spec NC-ZOO-RB-002
 #[test]
 fn ring_slot_t_holds_the_table_at_the_start_of_tick_t_for_every_tick_of_the_window() {
-    let mut w = World::new(64);
+    let mut w = World::new(128);
     flock(&mut w, 0x52_4E47);
     assert!(w.sim.ring_slot(0).is_some());
     assert!(w.sim.ring_slot(1).is_none());
@@ -24,7 +24,7 @@ fn ring_slot_t_holds_the_table_at_the_start_of_tick_t_for_every_tick_of_the_wind
     for t in 0..70u64 {
         w.tick();
         starts.push(w.sim.table().to_vec()); // table of tick t + 1 before its commands
-        w.put(Cmd::set_rot((t % 16) as u32, t as i32)); // commands never alter ring slots
+        w.put(Cmd::set_rot(B + (t % 16) as u32, t as i32)); // commands never alter ring slots
     }
     assert_eq!(w.sim.current_tick(), 70);
     assert_eq!(w.sim.window_low(), 7);
@@ -32,7 +32,7 @@ fn ring_slot_t_holds_the_table_at_the_start_of_tick_t_for_every_tick_of_the_wind
         let slot = w.sim.ring_slot(t);
         if (7..=70).contains(&t) {
             let slot = slot.unwrap_or_else(|| panic!("tick {t} must be in the window"));
-            assert_eq!(slot.len(), 64 * 64);
+            assert_eq!(slot.len(), 128 * 64);
             assert!(slot == &starts[t as usize][..], "ring slot {t}");
         } else {
             assert!(slot.is_none(), "tick {t} is outside [7, 70]");
@@ -48,16 +48,16 @@ fn plan(seed: u64, lo: u64, hi: u64, n: usize) -> Vec<Cmd> {
     let mut cmds = Vec::new();
     for _ in 0..n {
         let tick = lo + rng.next() % (hi - lo + 1);
-        let slot = (rng.next() % 4) as u32;
+        let slot = B + (rng.next() % 4) as u32;
         let c = if rng.next() % 3 == 0 {
             Cmd::set_rot(slot, (rng.next() % 6001) as i32 - 3000)
         } else {
-            Cmd::set_vel(slot, ((rng.next() % 6001) as i32 - 3000, (rng.next() % 6001) as i32 - 3000))
+            Cmd::set_vel(slot, ((rng.next() % 6001) as i32 - 3000, (rng.next() % 6001) as i32 - 3000, (rng.next() % 6001) as i32 - 3000))
         };
         cmds.push(c.at(tick));
     }
     if lo >= 20 {
-        for subject in 4..8u32 {
+        for subject in B + 4..B + 8 {
             let tick = lo + rng.next() % (hi - lo + 1);
             cmds.push(Cmd::ability(subject, subject).at(tick));
         }
@@ -94,7 +94,7 @@ fn shuffled_keeping_tick_order(cmds: &[Cmd], seed: u64) -> Vec<Cmd> {
 
 /// In-time delivery to `n_ticks`, returning the final world.
 fn in_time(seed: u64, n_ticks: u64, cmds: &[Cmd]) -> World {
-    let mut w = World::new(64);
+    let mut w = World::new(128);
     flock(&mut w, seed);
     for t in 0..=n_ticks {
         for c in cmds.iter().filter(|c| c.tick == t) {
@@ -110,7 +110,7 @@ fn in_time(seed: u64, n_ticks: u64, cmds: &[Cmd]) -> World {
 
 /// Ticks first, then every command late in `arrival` order.
 fn all_late(seed: u64, n_ticks: u64, arrival: &[Cmd]) -> World {
-    let mut w = World::new(64);
+    let mut w = World::new(128);
     flock(&mut w, seed);
     w.ticks(n_ticks);
     for c in arrival {
@@ -156,7 +156,7 @@ fn a_mixed_in_time_and_late_arrival_is_equivalent_too() {
     let n = 40;
     let cmds = plan(0x4D49_5845, 0, n, 50);
     let want = in_time(0xF10E, n, &cmds);
-    let mut w = World::new(64);
+    let mut w = World::new(128);
     flock(&mut w, 0xF10E);
     // Commands of one tick must keep canonical order, so a command can arrive late only if every
     // later command of its tick also arrives late: mark per tick a suffix as late.
@@ -182,32 +182,32 @@ fn a_mixed_in_time_and_late_arrival_is_equivalent_too() {
 // @spec NC-ZOO-RB-005
 #[test]
 fn a_bucket_is_cleared_when_the_clock_reaches_t_plus_64_and_never_by_replay() {
-    let mut w = World::new(64);
-    w.spawn(0, BOID, (0, 0), (800, 0), 100);
-    w.spawn(1, BOID, (8 << 20, 0), (800, 0), 100);
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (800, 0, 0), 100);
+    w.spawn(B + 1, BOID, off(P0, (-8 << 20, 0, 0)), (800, 0, 0), 100);
     w.ticks(3);
-    w.put(Cmd::damage(0, 0, 5)); // bucket 3
+    w.put(Cmd::damage(B, B, 5)); // bucket 3
     w.ticks(64); // current_tick 67: bucket 3 now serves tick 67
     assert_eq!(w.sim.current_tick(), 67);
-    assert_eq!(w.ent(0).health, 95);
-    w.put(Cmd::damage(0, 0, 2)); // tick 67 shares bucket index 3
-    assert_eq!(w.ent(0).health, 93);
+    assert_eq!(w.ent(B).health, 95);
+    w.put(Cmd::damage(B, B, 2)); // tick 67 shares bucket index 3
+    assert_eq!(w.ent(B).health, 93);
     // A late command forces replay from tick 60 and a re-application of bucket 67: the old
     // damage (tick 3) must be gone, the new one applied exactly once.
-    assert_eq!(w.send(Cmd::set_rot(1, 5).at(60)), Ingest::Replayed);
-    assert_eq!(w.ent(0).health, 93);
-    assert_eq!(w.send(Cmd::set_rot(1, 6).at(61)), Ingest::Replayed, "replay does not discard live buckets");
-    assert_eq!(w.ent(0).health, 93);
+    assert_eq!(w.send(Cmd::set_rot(B + 1, 5).at(60)), Ingest::Replayed);
+    assert_eq!(w.ent(B).health, 93);
+    assert_eq!(w.send(Cmd::set_rot(B + 1, 6).at(61)), Ingest::Replayed, "replay does not discard live buckets");
+    assert_eq!(w.ent(B).health, 93);
 }
 
 // @spec NC-ZOO-SP-006
 #[test]
 fn a_barrier_modifies_neither_the_ring_nor_the_input_log() {
     let build = |barrier: bool| {
-        let mut w = World::new(64);
+        let mut w = World::new(128);
         flock(&mut w, 0x42_4152);
         w.ticks(10);
-        w.put(Cmd::set_vel(0, (700, -300))); // bucket 10, before the barrier
+        w.put(Cmd::set_vel(B, (700, -300, 120))); // bucket 10, before the barrier
         let ring10 = w.sim.ring_slot(10).unwrap().to_vec();
         if barrier {
             w.checkpoint();
@@ -218,8 +218,8 @@ fn a_barrier_modifies_neither_the_ring_nor_the_input_log() {
         w.ticks(3);
         // Late commands inside the new window replay from ring slot 10 and re-apply bucket 10,
         // which still holds the pre-barrier command.
-        assert_eq!(w.send(Cmd::set_rot(1, 77).at(10)), Ingest::Replayed);
-        assert_eq!(w.send(Cmd::set_vel(2, (-900, 900)).at(11)), Ingest::Replayed);
+        assert_eq!(w.send(Cmd::set_rot(B + 1, 77).at(10)), Ingest::Replayed);
+        assert_eq!(w.send(Cmd::set_vel(B + 2, (-900, 900, -400)).at(11)), Ingest::Replayed);
         w
     };
     let (plain, with_barrier) = (build(false), build(true));

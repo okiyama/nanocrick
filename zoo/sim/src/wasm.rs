@@ -51,11 +51,11 @@ pub extern "C" fn nz_record_ptr(h: u32) -> u32 {
 // @spec NC-ZOO-ABI-001, NC-ZOO-VIEW-002
 #[no_mangle]
 pub extern "C" fn nz_encode_command(
-    h: u32, kind: u32, domain: u32, target: u32, player: u32, target_tick: u64, x: i32, y: i32, vx: i32, vy: i32, amount: i32, entity_type: u32,
-    anim: u32,
+    h: u32, kind: u32, domain: u32, target: u32, player: u32, target_tick: u64, x: i32, y: i32, z: i32, vx: i32, vy: i32, vz: i32, amount: i32,
+    entity_type: u32, anim: u32,
 ) {
     let i = inst(h);
-    i.rec = i.enc.command(kind as u16, domain, target, player, target_tick, x, y, vx, vy, amount, entity_type as u16, anim as u16);
+    i.rec = i.enc.command(kind as u16, domain, target, player, target_tick, x, y, z, vx, vy, vz, amount, entity_type as u16, anim as u16);
 }
 
 // @spec NC-ZOO-ABI-001, NC-ZOO-VIEW-002
@@ -163,8 +163,8 @@ pub extern "C" fn nz_lowest_dead_slot(h: u32, from: u32) -> i32 {
 /// The alive boid nearest to `(x, y)`, `-1` when none.
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
 #[no_mangle]
-pub extern "C" fn nz_entity_near(h: u32, x: i32, y: i32) -> i32 {
-    inst(h).sim.entity_near(x, y).map_or(-1, |k| k as i32)
+pub extern "C" fn nz_entity_near(h: u32, x: i32, y: i32, z: i32) -> i32 {
+    inst(h).sim.entity_near(x, y, z).map_or(-1, |k| k as i32)
 }
 
 // @spec NC-ZOO-ABI-001

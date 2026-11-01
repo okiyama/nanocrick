@@ -34,3 +34,56 @@ export function sha256Hex(bytes: Uint8Array): string {
 
 export const TICK_NS = 50_000_000n;
 export const STATUS = { TICK: 0xfc, EOS: 0xfe, CHECKPOINT: 0xff, POISON: 0xee } as const;
+
+/** The rule constants of `nz_consts_json` (micrometres, mm/s, counts), decoded. */
+export interface Consts {
+    W: number;
+    Z_MAX: number;
+    H_HILL: number;
+    R_HILL: number;
+    V_MAX: number;
+    VP_MAX: number;
+    Z_CRUISE: number;
+    Z_AIR: number;
+    STATIC_SLOTS: number;
+    N_TREES: number;
+    TICK_NS: number;
+}
+
+/**
+ * Fail with a clear message when the wasm module predates the three-dimensional ABI (NC-ZOO-ABI-001): a
+ * missing `nz_ground_z` / `nz_consts_json`, or a changed arity of `nz_encode_command` (15) / `nz_entity_near` (4).
+ */
+export function requireThreeD(ex: ZooExports): void {
+    const raw = ex as unknown as Record<string, unknown>;
+    const problems: string[] = [];
+    for (const name of ["nz_ground_z", "nz_consts_json"]) if (typeof raw[name] !== "function") problems.push(`missing export ${name}`);
+    for (const [name, arity] of [["nz_encode_command", 15], ["nz_entity_near", 4]] as const) {
+        const fn = raw[name] as Function | undefined;
+        if (fn && fn.length !== arity) problems.push(`${name} takes ${fn.length} parameters, expected ${arity}`);
+    }
+    if (problems.length > 0)
+        throw new Error(
+            `the wasm module lacks the three-dimensional ABI (NC-ZOO-ABI-001; run \`bun run build:sim\` once the crate is revised): ${problems.join("; ")}`,
+        );
+}
+
+/** `requireThreeD` on the shared module instance. */
+export async function need3D(): Promise<ZooExports> {
+    const ex = await exportsOf();
+    requireThreeD(ex);
+    return ex;
+}
+
+/** Run a two-call `(ptr, cap) -> needed` export and return its bytes. */
+export function lengthPrefixed(ex: ZooExports, call: (ptr: number, cap: number) => number): Uint8Array {
+    const needed = call(0, 0);
+    const ptr = ex.nz_alloc(Math.max(needed, 1));
+    const written = call(ptr, needed);
+    return bytesAt(ex, ptr, written).slice();
+}
+
+/** The decoded `nz_consts_json` (requires the 3D module). */
+export function readConsts(ex: ZooExports): Consts {
+    return JSON.parse(new TextDecoder().decode(lengthPrefixed(ex, (p, c) => ex.nz_consts_json(p, c)))) as Consts;
+}

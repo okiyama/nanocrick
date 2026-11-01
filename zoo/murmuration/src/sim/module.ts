@@ -16,8 +16,10 @@ export interface ZooExports {
         targetTick: bigint,
         x: number,
         y: number,
+        z: number,
         vx: number,
         vy: number,
+        vz: number,
         amount: number,
         entityType: number,
         anim: number,
@@ -33,7 +35,7 @@ export interface ZooExports {
     nz_window_low(h: number): bigint;
     nz_alive(h: number, entityType: number): number;
     nz_lowest_dead_slot(h: number, from: number): number;
-    nz_entity_near(h: number, x: number, y: number): number;
+    nz_entity_near(h: number, x: number, y: number, z: number): number;
     nz_slots_of_type(h: number, entityType: number, outPtr: number, capSlots: number): number;
     nz_dlq_count(h: number): bigint;
     nz_last_dlq_reason(h: number): number;
@@ -56,6 +58,8 @@ export interface ZooExports {
         capBytes: number,
     ): number;
     nz_layout_json(outPtr: number, capBytes: number): number;
+    nz_consts_json(outPtr: number, capBytes: number): number;
+    nz_ground_z(x: number, y: number): number;
     nz_alloc(len: number): number;
     nz_free(ptr: number, len: number): void;
 }
@@ -92,6 +96,8 @@ export const ZOO_EXPORT_NAMES = [
     "nz_audio_dropped",
     "nz_gen",
     "nz_layout_json",
+    "nz_consts_json",
+    "nz_ground_z",
     "nz_alloc",
     "nz_free",
 ] as const;
@@ -135,6 +141,8 @@ export interface AudioEvent {
     tickId: bigint;
     posXMm: number;
     posYMm: number;
+    /** `AE-POS-Z-MM` (NCAUDIO.cpy offset 28). */
+    posZMm: number;
     soundPatchId: number;
     pitchOffsetCents: number;
     gainMilliDb: number;
@@ -244,13 +252,17 @@ export class ZooModule {
         targetTick: bigint,
         x: number,
         y: number,
+        z: number,
         vx: number,
         vy: number,
+        vz: number,
         amount: number,
         entityType: number,
         anim: number,
     ): void {
-        this.exports.nz_encode_command(this.handle, kind, domain, target, player, targetTick, x, y, vx, vy, amount, entityType, anim);
+        this.exports.nz_encode_command(
+            this.handle, kind, domain, target, player, targetTick, x, y, z, vx, vy, vz, amount, entityType, anim,
+        );
     }
     encodeControl(status: number, sequenceId: bigint, timestampNs: bigint): void {
         this.exports.nz_encode_control(this.handle, status, sequenceId, timestampNs);
@@ -286,8 +298,16 @@ export class ZooModule {
     lowestDeadSlot(from: number): number {
         return this.exports.nz_lowest_dead_slot(this.handle, from);
     }
-    entityNear(x: number, y: number): number {
-        return this.exports.nz_entity_near(this.handle, x, y);
+    entityNear(x: number, y: number, z: number): number {
+        return this.exports.nz_entity_near(this.handle, x, y, z);
+    }
+    /** `nz_ground_z(x, y)`: the hill height in micrometres at a horizontal position in micrometres. */
+    groundZ(_x: number, _y: number): number {
+        throw new Error("not implemented: ZooModule.groundZ (NC-ZOO-ABI-005)");
+    }
+    /** `nz_consts_json` decoded: the rule constants of zoo-design.md §3.4 keyed by name. */
+    constsJson(): string {
+        throw new Error("not implemented: ZooModule.constsJson (NC-ZOO-ABI-005)");
     }
     /** The alive slots of `entityType` in ascending order. */
     slotsOfType(entityType: number): number[] {
@@ -357,6 +377,7 @@ export class ZooModule {
                 gainMilliDb: view.getInt16(o + 20, true),
                 flags: view.getUint16(o + 22, true),
                 sourceEntityId: view.getUint32(o + 24, true),
+                posZMm: view.getInt32(o + 28, true),
             });
         }
         return events;

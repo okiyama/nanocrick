@@ -2,7 +2,9 @@ import { expect, setDefaultTimeout, test } from "bun:test";
 import { pointerMove, pressKey, releaseKey } from "@dylanebert/shallot/input";
 import { TIMEOUT } from "@dylanebert/shallot/testing";
 import { type Exhibit, withExhibit } from "./exhibit";
-import { ground, POINTER } from "./pointer";
+import { hudState } from "../src/plugin/hud";
+import { need3D } from "./helpers";
+import { airOf, POINTER } from "./pointer";
 import { decodeAll } from "./records";
 import { type TableWrite, spyTableWrites } from "./spy";
 
@@ -50,7 +52,8 @@ test("scrub mode stops TICK ingestion; arrows move the scrub tick inside the win
 });
 
 // @spec NC-ZOO-VIEW-011
-test("Enter at s < current_tick issues a late SET_VELOCITY (1500, 0) at target_tick = s on the boid nearest the pointer", async () => {
+test("Enter at s < current_tick issues a late SET_VELOCITY (1500, 0, 0) at target_tick = s on the alive boid nearest the air point, and the HUD then shows the replayed state_root and the admitting window", async () => {
+    await need3D();
     await withExhibit((x) => {
         const m = x.module();
         x.ticks(36);
@@ -59,16 +62,46 @@ test("Enter at s < current_tick issues a late SET_VELOCITY (1500, 0) at target_t
         for (let i = 0; i < 5; i++) tap(x, "ArrowLeft");
         const s = m.currentTick() - 5n;
         pointerMove(x.world, POINTER.x, POINTER.y);
-        const g = ground(x);
-        const nearest = m.entityNear(g.x, g.y);
+        const g = airOf(x);
+        const nearest = m.entityNear(g.x, g.y, g.z);
+        const rootBefore = hudState(x.world).stateRoot;
         const logBefore = x.host.ingressLog.length;
         tap(x, "Enter");
         const recs = decodeAll(x.host.ingressLog.bytes(), logBefore);
         expect(recs.length).toBe(1);
         const r = recs[0]!;
-        expect(r).toMatchObject({ category: 2, velX: 1500, velY: 0, playerId: 1, targetTick: s });
+        expect(r).toMatchObject({ category: 2, velX: 1500, velY: 0, velZ: 0, playerId: 1, targetTick: s });
         expect(r.targetEntity).toBe(r.domainId);
         expect(r.domainId).toBe(nearest);
+
+        // the late command rolled back and replayed: the HUD shows the replayed root and the window that admitted it
+        const h = hudState(x.world);
+        expect(h.stateRoot).toBe(Buffer.from(m.stateRoot()).toString("hex"));
+        expect(h.stateRoot).not.toBe(rootBefore);
+        expect([h.windowLow, h.windowHigh]).toEqual([m.windowLow(), m.currentTick()]);
+        expect(h.verifyLine.length).toBeGreaterThan(0);
+        expect(h.verifyLine).toContain(String(s));
+    });
+});
+
+// @spec NC-ZOO-VIEW-011
+test("commands are still accepted and logged while scrub mode is active, and no TICK is ingested", async () => {
+    await need3D();
+    await withExhibit((x) => {
+        const m = x.module();
+        x.ticks(36);
+        x.world.step(0);
+        tap(x, "KeyT");
+        const tick = m.currentTick();
+        const before = x.host.ingressLog.length;
+        pointerMove(x.world, POINTER.x, POINTER.y);
+        tap(x, "KeyP");
+        x.ticks(9);
+        const recs = decodeAll(x.host.ingressLog.bytes(), before);
+        expect(recs.map((r) => r.category)).toEqual([1]); // the predator SPAWN only
+        expect(recs[0]).toMatchObject({ entityType: 1, targetTick: tick });
+        expect(m.currentTick()).toBe(tick);
+        expect(m.alive(1)).toBe(1);
     });
 });
 

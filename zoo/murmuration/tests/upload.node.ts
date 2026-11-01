@@ -2,6 +2,7 @@ import { expect, setDefaultTimeout, test } from "bun:test";
 import { TIMEOUT } from "@dylanebert/shallot/testing";
 import { UploadState } from "../src/plugin/upload";
 import { withExhibit } from "./exhibit";
+import { instanceSets } from "./sets";
 import { spyTableWrites } from "./spy";
 
 setDefaultTimeout(TIMEOUT.node);
@@ -55,5 +56,37 @@ test("every frame sets alpha = ((fixedTick mod 3) + fixedAlpha) / 3", async () =
         world.step(1 / 120); // half a fixed tick of leftover: alpha moves without a table write
         const t = world.time;
         expect(state.alpha).toBeCloseTo(((t.fixedTick % 3) + t.fixedAlpha) / 3, 6);
+    });
+});
+
+// @spec NC-ZOO-VIEW-004
+test("every frame the material row of each of the three instance sets receives curr_half, alpha = ((fixedTick mod 3) + fixedAlpha) / 3 and the presentation time", async () => {
+    await withExhibit(({ world, ticks }) => {
+        const state = world.resource(UploadState);
+        world.step(0);
+        const sets = instanceSets(world);
+        expect(sets.length).toBe(3);
+        const check = (label: string) => {
+            const t = world.time;
+            for (const set of sets) {
+                const row = set.params()!;
+                expect(row.currHalf, `${label} curr_half`).toBe(state.currHalf);
+                expect(row.alpha, `${label} alpha`).toBeCloseTo(((t.fixedTick % 3) + t.fixedAlpha) / 3, 5);
+                expect(row.time, `${label} time`).toBeCloseTo(t.elapsed, 4);
+            }
+        };
+        check("first frame");
+        let previous = world.time.elapsed;
+        for (let i = 0; i < 3; i++) {
+            world.step(0.004); // less than one fixed tick: time advances, no sim tick completes
+            expect(world.time.elapsed).toBeGreaterThan(previous);
+            previous = world.time.elapsed;
+            check(`frame ${i + 1}`);
+        }
+        const half = state.currHalf;
+        ticks(3); // one sim tick
+        world.step(0);
+        expect(state.currHalf).toBe(half === 0 ? 1 : 0);
+        check("after a sim tick");
     });
 });

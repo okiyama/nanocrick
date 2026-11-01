@@ -1,7 +1,7 @@
 import { Camera, type Plugin, type World } from "@dylanebert/shallot";
 import { attachTexture, RenderingPlugin } from "@dylanebert/shallot/rendering";
 import { openGpuApp } from "@dylanebert/shallot/testing/gpu";
-import { MurmurationPlugin } from "../src/plugin";
+import { MurmurationConfig, MurmurationPlugin } from "../src/plugin";
 import { type ZooHostValue, ZooHost } from "../src/plugin/host";
 import type { ZooModule } from "../src/sim/module";
 
@@ -23,7 +23,7 @@ export interface Exhibit {
  * Open the exhibit headlessly: `MurmurationPlugin` plus a capture plugin that attaches a
  * 640x360 texture to the exhibit's (single) camera.
  */
-export async function openExhibit(): Promise<Exhibit> {
+export async function openExhibit(options: { genesis?: Uint8Array } = {}): Promise<Exhibit> {
     const out = { camera: 0 };
     const Capture: Plugin = {
         name: "MurmurationCapture",
@@ -33,7 +33,11 @@ export async function openExhibit(): Promise<Exhibit> {
             attachTexture(world, out.camera, { width: FRAME_W, height: FRAME_H });
         },
     };
-    const app = await openGpuApp({ plugins: [MurmurationPlugin, Capture] });
+    const app = await openGpuApp({
+        plugins: [MurmurationPlugin, Capture],
+        // an explicit (possibly empty) genesis replaces the exhibit's default public/genesis.bin
+        setup: options.genesis ? (world) => void (world.resource(MurmurationConfig).genesis = options.genesis) : undefined,
+    });
     const world = app.world;
     const host = world.resource(ZooHost);
     return {
@@ -49,8 +53,8 @@ export async function openExhibit(): Promise<Exhibit> {
 }
 
 /** Run `fn` on a fresh exhibit and always dispose it. */
-export async function withExhibit<T>(fn: (x: Exhibit) => T | Promise<T>): Promise<T> {
-    const x = await openExhibit();
+export async function withExhibit<T>(fn: (x: Exhibit) => T | Promise<T>, options: { genesis?: Uint8Array } = {}): Promise<T> {
+    const x = await openExhibit(options);
     try {
         return await fn(x);
     } finally {

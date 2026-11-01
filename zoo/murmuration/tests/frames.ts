@@ -1,0 +1,57 @@
+import { captureTexture } from "@dylanebert/shallot/rendering";
+import { UploadState } from "../src/plugin/upload";
+import { FRAME_H, FRAME_W, type Exhibit } from "./exhibit";
+
+export interface Frame {
+    rgba: Uint8ClampedArray;
+    width: number;
+    height: number;
+}
+
+/**
+ * Show a synthetic pair of tables: write `prev` and `curr` into the halves of the slot buffer (`curr` into the
+ * half the upload state names), run one frame without advancing time or fixed ticks, and capture it. The caller
+ * must not have completed a sim tick since the last upload (call `ticks(n)` with `n mod 3 != 0` first).
+ */
+export async function showTables(x: Exhibit, prev: Uint8Array, curr: Uint8Array): Promise<Frame> {
+    const state = x.world.resource(UploadState);
+    const bytes = x.module().slotCount * 64;
+    const device = x.world.gpu.device;
+    const half = state.currHalf;
+    device.queue.writeBuffer(state.gpuBuffer!, half * bytes, curr as Uint8Array<ArrayBuffer>);
+    device.queue.writeBuffer(state.gpuBuffer!, (1 - half) * bytes, prev as Uint8Array<ArrayBuffer>);
+    x.world.step(0);
+    return captureTexture(x.world, x.camera);
+}
+
+/** Pixels where `a` and `b` differ by at least `threshold` in some channel. */
+export function diffMask(a: Frame, b: Frame, threshold = 16): Uint8Array {
+    const mask = new Uint8Array(FRAME_W * FRAME_H);
+    for (let i = 0; i < mask.length; i++) {
+        for (let c = 0; c < 3; c++)
+            if (Math.abs(a.rgba[i * 4 + c]! - b.rgba[i * 4 + c]!) >= threshold) {
+                mask[i] = 1;
+                break;
+            }
+    }
+    return mask;
+}
+
+export const count = (mask: Uint8Array) => mask.reduce((n, v) => n + v, 0);
+
+/** Centroid `(cx, cy)` in pixels of a mask, or `undefined` when empty. */
+export function centroid(mask: Uint8Array): { cx: number; cy: number } | undefined {
+    let n = 0;
+    let sx = 0;
+    let sy = 0;
+    for (let i = 0; i < mask.length; i++)
+        if (mask[i]) {
+            n++;
+            sx += i % FRAME_W;
+            sy += Math.floor(i / FRAME_W);
+        }
+    return n === 0 ? undefined : { cx: sx / n, cy: sy / n };
+}
+
+/** Number of pixels in which two frames differ by at least `threshold`. */
+export const differing = (a: Frame, b: Frame, threshold = 16) => count(diffMask(a, b, threshold));

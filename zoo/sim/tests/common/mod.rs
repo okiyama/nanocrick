@@ -7,6 +7,19 @@ use nc_zoo::encode::Encoder;
 use nc_zoo::sim::{Ingest, Sim};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
+
+pub mod refsim;
+
+/// First mobile slot: slots `0..B` are the static region (trees, beacons).
+pub const B: u32 = STATIC_SLOTS;
+/// A point `(x, y, z)` in micrometers.
+pub type V3 = (i32, i32, i32);
+/// The attractor at tick 0 (`attractor(0) = (0, A_Y, Z_CRUISE)`): a boid here has no cruise,
+/// attractor, ground or wall term at tick 0, so only wander and the term under test steer it.
+pub const P0: V3 = (0, 9 << 20, 11 << 20);
+pub fn off(p: V3, d: V3) -> V3 {
+    (p.0 + d.0, p.1 + d.1, p.2 + d.2)
+}
 use std::sync::atomic::{AtomicU32, Ordering};
 
 /// A command with every payload field spelled out; `rec` encodes it.
@@ -19,8 +32,10 @@ pub struct Cmd {
     pub tick: u64,
     pub x: i32,
     pub y: i32,
+    pub z: i32,
     pub vx: i32,
     pub vy: i32,
+    pub vz: i32,
     pub amount: i32,
     pub et: u16,
     pub anim: u16,
@@ -28,13 +43,13 @@ pub struct Cmd {
 
 impl Cmd {
     pub fn raw(kind: u16, domain: u32) -> Cmd {
-        Cmd { kind, domain, target: domain, player: 1, tick: 0, x: 0, y: 0, vx: 0, vy: 0, amount: 0, et: 0, anim: 0 }
+        Cmd { kind, domain, target: domain, player: 1, tick: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, amount: 0, et: 0, anim: 0 }
     }
-    pub fn spawn(slot: u32, et: u16, pos: (i32, i32), vel: (i32, i32), health: i32) -> Cmd {
-        Cmd { x: pos.0, y: pos.1, vx: vel.0, vy: vel.1, amount: health, et, ..Cmd::raw(SPAWN, slot) }
+    pub fn spawn(slot: u32, et: u16, pos: V3, vel: V3, health: i32) -> Cmd {
+        Cmd { x: pos.0, y: pos.1, z: pos.2, vx: vel.0, vy: vel.1, vz: vel.2, amount: health, et, ..Cmd::raw(SPAWN, slot) }
     }
-    pub fn set_vel(slot: u32, vel: (i32, i32)) -> Cmd {
-        Cmd { vx: vel.0, vy: vel.1, ..Cmd::raw(SET_VELOCITY, slot) }
+    pub fn set_vel(slot: u32, vel: V3) -> Cmd {
+        Cmd { vx: vel.0, vy: vel.1, vz: vel.2, ..Cmd::raw(SET_VELOCITY, slot) }
     }
     pub fn damage(slot: u32, target: u32, amount: i32) -> Cmd {
         Cmd { target, amount, ..Cmd::raw(DAMAGE, slot) }
@@ -57,7 +72,7 @@ impl Cmd {
         self
     }
     pub fn rec(&self, enc: &mut Encoder) -> WireRecord {
-        enc.command(self.kind, self.domain, self.target, self.player, self.tick, self.x, self.y, self.vx, self.vy, self.amount, self.et, self.anim)
+        enc.command(self.kind, self.domain, self.target, self.player, self.tick, self.x, self.y, self.z, self.vx, self.vy, self.vz, self.amount, self.et, self.anim)
     }
 }
 
@@ -111,7 +126,7 @@ pub fn is_alive(e: &EntityState) -> bool {
 }
 
 pub fn speed(e: &EntityState) -> f64 {
-    ((e.vel_x_mm_s as f64).powi(2) + (e.vel_y_mm_s as f64).powi(2)).sqrt()
+    ((e.vel_x_mm_s as f64).powi(2) + (e.vel_y_mm_s as f64).powi(2) + (e.vel_z_mm_s as f64).powi(2)).sqrt()
 }
 
 /// A simulation and the encoder that feeds it.
@@ -137,7 +152,7 @@ impl World {
         let c = c.at(self.sim.current_tick());
         assert_eq!(self.send(c), Ingest::Applied, "{c:?}");
     }
-    pub fn spawn(&mut self, slot: u32, et: u16, pos: (i32, i32), vel: (i32, i32), health: i32) {
+    pub fn spawn(&mut self, slot: u32, et: u16, pos: V3, vel: V3, health: i32) {
         self.put(Cmd::spawn(slot, et, pos, vel, health));
     }
     pub fn tick(&mut self) {
@@ -195,22 +210,22 @@ fn pick(rng: &mut SplitMix64, range: i64) -> i32 {
     (rng.next() % (2 * range as u64 + 1)) as i64 as i32 - range as i32
 }
 
-/// A deterministic flock in a ±`area` µm square: `boids` boids at slots `0..boids`, then
-/// `preds` predators, then `beacons` beacons, all spawned at tick 0 by player 1.
+/// A deterministic flock in a ±`area` µm square above the hill: `beacons` beacons at the ground
+/// in static slots `0..beacons`, then `boids` boids at slots `B..`, then `preds` predators, all
+/// spawned at tick 0 by player 1. Mobiles fly near `Z_CRUISE`.
 pub fn genesis(enc: &mut Encoder, seed: u64, boids: u32, preds: u32, beacons: u32, area: i64) -> Vec<WireRecord> {
     let mut rng = SplitMix64::new(seed);
     let mut out = Vec::new();
-    for slot in 0..boids + preds + beacons {
-        let (et, health) = if slot < boids {
-            (BOID, 3)
-        } else if slot < boids + preds {
-            (PREDATOR, 1)
-        } else {
-            (BEACON, 1)
-        };
-        let pos = (pick(&mut rng, area), pick(&mut rng, area));
-        let vel = (pick(&mut rng, 1500), pick(&mut rng, 1500));
-        out.push(Cmd::spawn(slot, et, pos, vel, health).rec(enc));
+    for slot in 0..beacons {
+        let (x, y) = (pick(&mut rng, area), pick(&mut rng, area));
+        let z = refsim::r_ground(x as i64, y as i64) as i32;
+        out.push(Cmd::spawn(slot, BEACON, (x, y, z), (0, 0, 0), 1).rec(enc));
+    }
+    for k in 0..boids + preds {
+        let (et, health) = if k < boids { (BOID, 3) } else { (PREDATOR, 1) };
+        let pos = (pick(&mut rng, area), pick(&mut rng, area), Z_CRUISE as i32 + pick(&mut rng, 1 << 20));
+        let vel = (pick(&mut rng, 1500), pick(&mut rng, 1500), pick(&mut rng, 500));
+        out.push(Cmd::spawn(B + k, et, pos, vel, health).rec(enc));
     }
     out
 }
@@ -225,10 +240,10 @@ pub fn flock_stream(seed: u64, boids: u32, preds: u32, beacons: u32, ticks: u64,
             out.push(cp_rec(&mut enc, t / cp_every, t));
         }
         if t == 5 {
-            out.push(Cmd::set_vel(3, (1000, -1000)).at(t).rec(&mut enc));
+            out.push(Cmd::set_vel(B + 3, (1000, -1000, 200)).at(t).rec(&mut enc));
         }
         if t == 25 {
-            out.push(Cmd::ability(1, 1).at(t).rec(&mut enc));
+            out.push(Cmd::ability(B + 1, B + 1).at(t).rec(&mut enc));
         }
         out.push(tick_rec(&mut enc, t));
     }
@@ -240,14 +255,44 @@ pub fn assert_field_bounds(table: &[u8], what: &str) {
     for k in 0..table.len() / 64 {
         let e = entity_at(table, k);
         assert!((-W..=W).contains(&(e.pos_x_um as i64)) && (-W..=W).contains(&(e.pos_y_um as i64)), "{what}: slot {k} pos {e:?}");
-        assert!(e.vel_x_mm_s.abs() <= VEL_LIMIT as i32 && e.vel_y_mm_s.abs() <= VEL_LIMIT as i32, "{what}: slot {k} vel {e:?}");
-        assert!(e.entity_type <= 2, "{what}: slot {k} type");
+        assert!((0..=Z_MAX).contains(&(e.pos_z_um as i64)), "{what}: slot {k} altitude {e:?}");
+        assert!(
+            [e.vel_x_mm_s, e.vel_y_mm_s, e.vel_z_mm_s].iter().all(|v| v.abs() <= VEL_LIMIT as i32),
+            "{what}: slot {k} vel {e:?}"
+        );
+        assert!(e.entity_type <= TREE, "{what}: slot {k} type");
         assert_eq!(e.state_flags & !(ALIVE | HIT_FLASH), 0, "{what}: slot {k} flags {:#x}", e.state_flags);
         if e.state_flags & ALIVE != 0 {
             assert!(e.health > 0, "{what}: slot {k} alive with health {}", e.health);
         }
-        assert!(table[k * 64 + 40..k * 64 + 64].iter().all(|&b| b == 0), "{what}: slot {k} reserved bytes");
+        assert!(table[k * 64 + 48..k * 64 + 64].iter().all(|&b| b == 0), "{what}: slot {k} reserved bytes 48..63");
     }
+}
+
+/// The wander delta of `splitmix64_once((t << 32) ^ i)` as the design spells it (zoo-design 3.5).
+pub fn wnd(t: u64, i: u32) -> (i64, i64, i64) {
+    let h = nc_datagen::splitmix64_once((t << 32) ^ i as u64);
+    (((h & 0xFFFF) % 301) as i64 - 150, (((h >> 16) & 0xFFFF) % 301) as i64 - 150, (((h >> 32) & 0xFFFF) % 301) as i64 - 150)
+}
+
+/// The velocity after steering by `dv` (the sum of every term except wander) at tick `t` for the
+/// entity in `slot`: add wander, clamp each component to ±`DV_MAX`, add to `v`, speed clamp.
+pub fn expect_v(v: V3, dv: (i64, i64, i64), t: u64, slot: u32, vmin: i64, vmax: i64) -> (i64, i64, i64) {
+    let w = wnd(t, slot);
+    let d = [dv.0 + w.0, dv.1 + w.1, dv.2 + w.2].map(|c| c.clamp(-DV_MAX, DV_MAX));
+    refsim::r_clamp_speed([v.0 as i64 + d[0], v.1 as i64 + d[1], v.2 as i64 + d[2]], vmin, vmax).into()
+}
+pub fn expect_boid_v(v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
+    expect_v(v, dv, t, slot, V_MIN, V_MAX)
+}
+pub fn expect_pred_v(v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
+    expect_v(v, dv, t, slot, VP_MIN, VP_MAX)
+}
+pub fn vel_of(e: &EntityState) -> (i64, i64, i64) {
+    (e.vel_x_mm_s as i64, e.vel_y_mm_s as i64, e.vel_z_mm_s as i64)
+}
+pub fn pos_of(e: &EntityState) -> (i64, i64, i64) {
+    (e.pos_x_um as i64, e.pos_y_um as i64, e.pos_z_um as i64)
 }
 
 pub fn tmpdir(name: &str) -> PathBuf {

@@ -16,6 +16,8 @@ export interface HudState {
     windowLow: bigint;
     windowHigh: bigint;
     audioDropped: bigint;
+    /** The current palette's name (`sunset`, ...), NC-ZOO-VIEW-010 / NC-ZOO-VIEW-017. */
+    palette: string;
     frameMs: number;
     /** The verify line: the outcome of the last import or restore drill, e.g. `restored epoch 1, replayed 12 records, state_root matches`; empty before any. */
     verifyLine: string;
@@ -62,6 +64,7 @@ export function hudState(world: World): HudState {
         windowLow: m?.windowLow?.() ?? 0n,
         windowHigh: m?.currentTick() ?? 0n,
         audioDropped: m?.audioDropped?.() ?? 0n,
+        palette: "",
         frameMs: host.frameMs,
         verifyLine: host.verifyLine,
         scrubTick: host.scrub.active ? host.scrub.tick : undefined,

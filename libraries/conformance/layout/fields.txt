@@ -36,6 +36,8 @@ NC-WIRE-RECORD WRE-TARGET-ENTITY nc_wire_record_t payload+offsetof(nc_ecs_comman
 NC-WIRE-RECORD WRE-AMOUNT nc_wire_record_t payload+offsetof(nc_ecs_command_payload_t,amount)
 NC-WIRE-RECORD WRE-ENTITY-TYPE nc_wire_record_t payload+offsetof(nc_ecs_command_payload_t,entity_type)
 NC-WIRE-RECORD WRE-ANIM-STATE nc_wire_record_t payload+offsetof(nc_ecs_command_payload_t,anim_state)
+NC-WIRE-RECORD WRE-POS-Z-UM nc_wire_record_t payload+offsetof(nc_ecs_command_payload_t,pos_z_um)
+NC-WIRE-RECORD WRE-VEL-Z-MM-S nc_wire_record_t payload+offsetof(nc_ecs_command_payload_t,vel_z_mm_s)
 NC-WIRE-RECORD WRC-AUTH-SEQUENCE-ID nc_wire_record_t payload+offsetof(nc_clearing_payload_t,auth_sequence_id)
 NC-WIRE-RECORD WRC-WINDOW-ID nc_wire_record_t payload+offsetof(nc_clearing_payload_t,window_id)
 NC-WIRE-RECORD WRC-CURRENCY-NUMERIC nc_wire_record_t payload+offsetof(nc_clearing_payload_t,currency_numeric)
@@ -57,6 +59,8 @@ NC-STATE-SLOT SSE-ANIM-STATE nc_state_slot_t entity.anim_state
 NC-STATE-SLOT SSE-STATE-FLAGS nc_state_slot_t entity.state_flags
 NC-STATE-SLOT SSE-OWNER-PLAYER-ID nc_state_slot_t entity.owner_player_id
 NC-STATE-SLOT SSE-LAST-ABILITY-TICK nc_state_slot_t entity.last_ability_tick
+NC-STATE-SLOT SSE-POS-Z-UM nc_state_slot_t entity.pos_z_um
+NC-STATE-SLOT SSE-VEL-Z-MM-S nc_state_slot_t entity.vel_z_mm_s
 NC-STATE-SLOT SSAW-TOTAL-SPEND-CENTS nc_state_slot_t account_windowed.total_spend_cents
 NC-STATE-SLOT SSAW-TX-COUNT nc_state_slot_t account_windowed.tx_count
 NC-STATE-SLOT SSAW-LAST-TIMESTAMP-NS nc_state_slot_t account_windowed.last_timestamp_ns
@@ -94,6 +98,7 @@ NC-AUDIO-EVENT AE-PITCH-CENTS nc_audio_event_t pitch_offset_cents
 NC-AUDIO-EVENT AE-GAIN-MILLI-DB nc_audio_event_t gain_milli_db
 NC-AUDIO-EVENT AE-FLAGS nc_audio_event_t flags
 NC-AUDIO-EVENT AE-SOURCE-ENTITY-ID nc_audio_event_t source_entity_id
+NC-AUDIO-EVENT AE-POS-Z-MM nc_audio_event_t pos_z_mm
 NC-RING-HEADER RH-MAGIC nc_ring_header_t magic
 NC-RING-HEADER RH-LAYOUT-VERSION nc_ring_header_t layout_version
 NC-RING-HEADER RH-RECORD-SIZE nc_ring_header_t record_size

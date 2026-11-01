@@ -82,7 +82,7 @@ impl AudioRing {
             gain_milli_db: 0,
             flags: 2,
             source_entity_id: source,
-            _reserved: 0,
+            pos_z_mm: 0, // stub: Phase 6 sets at.pos_z_um / 1000
         };
         let at = (self.head + self.len) % AUDIO_RING_LEN;
         self.buf[at] = ev;
@@ -290,7 +290,7 @@ fn steer_boid(i: usize, copy: &[EntityState], sc: &Scratch, t: u64) -> (i64, i64
     }
     dvx += wall(px);
     dvy += wall(py);
-    let (wx, wy) = wander(t, i as u32);
+    let (wx, wy, _) = wander(t, i as u32);
     dvx += wx;
     dvy += wy;
     clamp_speed(vx + dvx.clamp(-DV_MAX, DV_MAX), vy + dvy.clamp(-DV_MAX, DV_MAX), V_MIN, V_MAX)
@@ -330,7 +330,7 @@ fn steer_predator(i: usize, copy: &[EntityState], sc: &Scratch, t: u64) -> (i64,
     }
     dvx += wall(px);
     dvy += wall(py);
-    let (wx, wy) = wander(t, i as u32);
+    let (wx, wy, _) = wander(t, i as u32);
     dvx += wx;
     dvy += wy;
     clamp_speed(vx + dvx.clamp(-DV_MAX, DV_MAX), vy + dvy.clamp(-DV_MAX, DV_MAX), VP_MIN, VP_MAX)
@@ -796,7 +796,7 @@ impl Sim {
         (from..self.slot_count).find(|&k| !alive(&self.entities()[k as usize]))
     }
     /// The alive boid nearest to `(x, y)`, lowest slot on a tie.
-    pub fn entity_near(&self, x: i32, y: i32) -> Option<u32> {
+    pub fn entity_near(&self, x: i32, y: i32, _z: i32) -> Option<u32> {
         let mut best: Option<(i64, u32)> = None;
         for (k, e) in self.entities().iter().enumerate() {
             if !alive(e) || e.entity_type != BOID {
@@ -809,6 +809,11 @@ impl Sim {
             }
         }
         best.map(|(_, k)| k)
+    }
+    /// The hill function `ground(x, y)` in micrometers (stub).
+    // @spec NC-ZOO-ABI-005
+    pub fn ground_z(_x: i32, _y: i32) -> i32 {
+        todo!("Phase 6")
     }
     pub fn dlq_count(&self) -> u64 {
         self.dlq_count

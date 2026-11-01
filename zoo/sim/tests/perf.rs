@@ -12,7 +12,7 @@ use std::time::Instant;
 #[ignore = "timing harness"]
 fn per_tick_time_at_8192_boids() {
     let n = 8192u32;
-    let mut sim = Sim::new(n).unwrap();
+    let mut sim = Sim::new(B + n).unwrap();
     let mut rng = SplitMix64::new(0x5045_5246);
     let range = W * 8 / 10;
     for k in 0..n {
@@ -20,6 +20,7 @@ fn per_tick_time_at_8192_boids() {
         r.iter_mut().for_each(|x| *x = rng.next());
         let p = |x: u64| (x % (2 * range as u64 + 1)) as i64 as i32 - range as i32;
         let v = |x: u64| (x % 3001) as i32 - 1500;
+        let z = ((rng.next() % (1 << 23)) as i32) + (4 << 20);
         let e = EntityState {
             pos_x_um: p(r[0]),
             pos_y_um: p(r[1]),
@@ -32,9 +33,11 @@ fn per_tick_time_at_8192_boids() {
             state_flags: ALIVE,
             owner_player_id: 1,
             last_ability_tick: 0,
-            _reserved: [0; 24],
+            pos_z_um: z,
+            vel_z_mm_s: v(rng.next()) / 3,
+            _reserved: [0; 16],
         };
-        sim.state_table().write_slot(k, bytemuck::bytes_of(&e).try_into().unwrap());
+        sim.state_table().write_slot(B + k, bytemuck::bytes_of(&e).try_into().unwrap());
     }
     let mut enc = nc_zoo::encode::Encoder::new();
     for t in 0..10u64 {
@@ -47,7 +50,7 @@ fn per_tick_time_at_8192_boids() {
     }
     let per_tick = t0.elapsed() / ticks as u32;
     println!("8192 boids: {per_tick:?} per live tick ({} alive)", sim.alive(BOID));
-    let late = Cmd::set_rot(0, 5).at(sim.current_tick() - 63).rec(&mut enc);
+    let late = Cmd::set_rot(B, 5).at(sim.current_tick() - 63).rec(&mut enc);
     let t1 = Instant::now();
     assert_eq!(sim.ingest(&late), Ingest::Replayed);
     println!("63-tick rollback and replay: {:?}", t1.elapsed());

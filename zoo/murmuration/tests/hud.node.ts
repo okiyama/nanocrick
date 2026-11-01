@@ -56,3 +56,20 @@ test("the HUD shows the epoch after a barrier and the last DLQ reason name after
         expect(h.lastDlqReasonName).toBe("POISON_MARKED");
     });
 });
+
+const PALETTE_NAMES = ["sunset", "aurora", "flamingo", "ocean", "citrus", "candy", "meadow", "twilight"];
+
+// @spec NC-ZOO-VIEW-010
+test("the HUD shows the current palette's name: sunset at presentation time 0, aurora after the first advance has finished its crossfade", async () => {
+    await withExhibit(({ world }) => {
+        world.step(0);
+        expect(hudState(world).palette).toBe("sunset");
+        world.setTimeScale(1000); // one clamped frame step of 4/60 s advances presentation time by 66.7 s
+        world.step(1 / 15);
+        expect(world.time.elapsed).toBeGreaterThan(57); // past 45 s + the 12 s crossfade, before 90 s
+        expect(world.time.elapsed).toBeLessThan(90);
+        const name = hudState(world).palette;
+        expect(PALETTE_NAMES).toContain(name);
+        expect(name).toBe("aurora");
+    });
+});

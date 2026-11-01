@@ -12,6 +12,9 @@ use nc_zoo::sim::{Ingest, Sim};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
+/// The export digest recorded for the two-dimensional simulation; the 3-D park must differ.
+const OLD_2D_EXPORT: &str = "dced41f8d7865163d3b8542f8bf548e1404c0e89a63d28c4ed8d35d135a394c6";
+
 /// A small scenario with the same structure as Z1.
 const SMALL: Scenario = Scenario { seed: 0x5A53_4D41_4C4C, slot_count: 256, boids: 100, ticks: 120, checkpoint_every: 20, genesis_only: false };
 
@@ -98,6 +101,113 @@ fn z1_digests_uninterrupted() -> &'static ([u8; 32], [u8; 32]) {
     })
 }
 
+/// The fields of a generated command record.
+struct Spawn {
+    slot: u32,
+    et: u16,
+    anim: u16,
+    pos: (i64, i64, i64),
+    vel: (i64, i64, i64),
+    amount: i32,
+    player: u32,
+    target_tick: u64,
+    timestamp_ns: u64,
+}
+fn decode(r: &WireRecord) -> Spawn {
+    let p: nc_abi::EcsCommandPayload = nc_abi::bytemuck::pod_read_unaligned(&r.payload);
+    let pair = |v: u64| (v as u32 as i32 as i64, (v >> 32) as u32 as i32 as i64);
+    let (x, y) = pair(r.primary_value as u64);
+    let (vx, vy) = pair(r.secondary_value);
+    Spawn {
+        slot: r.domain_id,
+        et: p.entity_type,
+        anim: p.anim_state,
+        pos: (x, y, p.pos_z_um as i64),
+        vel: (vx, vy, p.vel_z_mm_s as i64),
+        amount: p.amount,
+        player: p.player_id,
+        target_tick: p.target_tick,
+        timestamp_ns: r.timestamp_ns,
+    }
+}
+
+/// The tree placement of zoo-design 9 spelled out independently: `(x, y, species)` per tree and
+/// the generator state after the trees.
+fn oracle_trees(seed: u64) -> (Vec<(i64, i64, u16)>, nc_datagen::SplitMix64) {
+    let mut rng = nc_datagen::SplitMix64::new(seed);
+    let m = 30u64 * (1 << 20) + 1;
+    let mut trees: Vec<(i64, i64, u16)> = Vec::new();
+    let draw = |rng: &mut nc_datagen::SplitMix64| {
+        let x = (rng.next() % m) as i64 - 15 * (1 << 20);
+        let y = (rng.next() % m) as i64 - 15 * (1 << 20);
+        (x, y)
+    };
+    for _ in 0..N_TREES {
+        let mut placed = None;
+        for _ in 0..64 {
+            let (x, y) = draw(&mut rng);
+            let r2 = x * x + y * y;
+            let apart = trees.iter().all(|t| (x - t.0).pow(2) + (y - t.1).pow(2) >= (3i64 << 20).pow(2));
+            if (4i64 << 20).pow(2) <= r2 && r2 < (15i64 << 20).pow(2) && apart {
+                placed = Some((x, y));
+                break;
+            }
+        }
+        let (x, y) = placed.unwrap_or_else(|| draw(&mut rng)); // the 65th draw is accepted unchecked
+        let species = (rng.next() % 4) as u16;
+        trees.push((x, y, species));
+    }
+    (trees, rng)
+}
+
+/// Checks the genesis structure of `recs` for `boids` boids and returns the number of genesis ticks.
+fn check_genesis(recs: &[WireRecord], seed: u64, boids: u32) -> u64 {
+    let total = N_TREES + boids;
+    let g = total.div_ceil(256) as u64;
+    assert!(recs.len() as u64 >= total as u64 + g, "the genesis holds {} records, expected {} spawns and {g} ticks", recs.len(), total);
+    // Batches of 256 SPAWNs (trees first, then boids), batch k targeting tick k and followed by TICK k.
+    let mut at = 0usize;
+    let mut spawns = Vec::new();
+    for k in 0..g {
+        let n = (total as u64 - k * 256).min(256) as usize;
+        for r in &recs[at..at + n] {
+            assert_eq!((r.status_flag, r.layout_id, r.category_code), (status::NORMAL, 3, SPAWN), "batch {k}");
+            let s = decode(r);
+            assert_eq!((s.target_tick, s.timestamp_ns), (k, k * TICK_NS), "batch {k} targets tick {k}");
+            spawns.push(s);
+        }
+        let t = &recs[at + n];
+        assert_eq!((t.status_flag, t.sequence_id, t.timestamp_ns), (status::TICK, k, k * TICK_NS), "TICK after batch {k}");
+        at += n + 1;
+    }
+    assert_eq!(spawns.len() as u32, total);
+    // Trees: slots 0..28, placed by the documented procedure.
+    let (want, _) = oracle_trees(seed);
+    let ground = |x: i64, y: i64| common::refsim::r_ground(x, y);
+    for (n, s) in spawns[..N_TREES as usize].iter().enumerate() {
+        assert_eq!((s.slot, s.et, s.amount, s.player, s.vel), (n as u32, TREE, 1, 1, (0, 0, 0)), "tree {n}");
+        assert!(s.anim < 4, "species {}", s.anim);
+        assert_eq!((s.pos.0, s.pos.1, s.anim), (want[n].0, want[n].1, want[n].2), "tree {n} placement");
+        assert_eq!(s.pos.2, ground(s.pos.0, s.pos.1) + (1 << 22), "tree {n} altitude = ground + 2^22");
+        let r2 = s.pos.0.pow(2) + s.pos.1.pow(2);
+        assert!((4i64 << 20).pow(2) <= r2 && r2 < (15i64 << 20).pow(2), "tree {n} lies 4 m to 15 m from the origin");
+        for m in 0..n {
+            let o = &spawns[m];
+            assert!((s.pos.0 - o.pos.0).pow(2) + (s.pos.1 - o.pos.1).pow(2) >= (3i64 << 20).pow(2), "trees {m} and {n} closer than 3 m");
+        }
+    }
+    // Boids: slots 64.., health 3, inner 80 % of the world, altitude within 2 m of Z_CRUISE.
+    for (k, s) in spawns[N_TREES as usize..].iter().enumerate() {
+        assert_eq!((s.slot, s.et, s.amount, s.player), (STATIC_SLOTS + k as u32, BOID, 3, 1), "boid {k}");
+        assert!(s.pos.0.abs() <= W * 8 / 10 && s.pos.1.abs() <= W * 8 / 10, "boid {k} position {:?}", s.pos);
+        assert!((s.pos.2 - Z_CRUISE).abs() <= 2 << 20, "boid {k} altitude {}", s.pos.2);
+        let sp = ((s.vel.0.pow(2) + s.vel.1.pow(2)) as f64).sqrt();
+        assert!((sp - 1500.0).abs() <= 15.0, "boid {k} horizontal speed {sp}");
+        assert_eq!(s.vel.2, 0, "boid {k}: the sine-table direction is horizontal");
+    }
+    g
+}
+
 // @spec NC-ZOO-CONF-001
 #[test]
 fn gen_is_deterministic_and_streams_z1_in_the_documented_shape() {
@@ -106,29 +216,12 @@ fn gen_is_deterministic_and_streams_z1_in_the_documented_shape() {
     let mut other = Z1;
     other.seed ^= 1;
     assert!(records_bytes(&generate(&other)) != records_bytes(&a), "the seed must matter");
-    // Genesis: one SPAWN per boid, slots 0..boids, health 3, speed 1500 mm/s, inner 80% of the world.
-    // The genesis comes in batches of 256 SPAWNs, batch b followed by TICK b (8 batches for 2048 boids).
-    let spawns: Vec<&WireRecord> = a.iter().take(2048 + 8).filter(|r| r.status_flag == status::NORMAL).collect();
-    assert_eq!(spawns.len(), 2048);
-    for b in 0..8usize {
-        let at = b * 257;
-        assert!(a[at..at + 256].iter().all(|r| r.category_code == SPAWN && r.status_flag == status::NORMAL), "batch {b}");
-        assert_eq!((a[at + 256].status_flag, a[at + 256].sequence_id), (status::TICK, b as u64), "TICK after batch {b}");
-    }
-    for (k, r) in spawns.iter().copied().enumerate() {
-        assert_eq!((r.category_code, r.domain_id, r.status_flag, r.layout_id), (SPAWN, k as u32, status::NORMAL, 3), "genesis record {k}");
-        let (x, y) = (r.primary_value as i32 as i64, (r.primary_value >> 32) as i32 as i64);
-        let (vx, vy) = (r.secondary_value as u32 as i32 as i64, (r.secondary_value >> 32) as u32 as i32 as i64);
-        assert!(x.abs() <= W * 8 / 10 && y.abs() <= W * 8 / 10, "genesis position {x},{y}");
-        let s = ((vx * vx + vy * vy) as f64).sqrt();
-        assert!((s - 1500.0).abs() <= 2.0, "genesis speed {s}");
-        let amount = i32::from_le_bytes(r.payload[16..20].try_into().unwrap());
-        assert_eq!(amount, 3);
-    }
+    let g = check_genesis(&a, Z1.seed, Z1.boids);
+    assert_eq!(g, 9, "ceil((28 + 2048) / 256) genesis ticks");
     assert_eq!(a.last().unwrap().status_flag, status::END_OF_STREAM);
     let ticks: Vec<u64> = a.iter().filter(|r| r.status_flag == status::TICK).map(|r| r.sequence_id).collect();
     assert_eq!(ticks, (0..400).collect::<Vec<_>>());
-    // Checkpoints: epochs 1, 2, ... exactly 40 ticks apart, stamped with the tick they precede.
+    // Checkpoints: epochs 1..=9, exactly 40 ticks apart, stamped with the tick they precede.
     let mut seen_ticks = 0u64;
     let mut epochs = Vec::new();
     for r in a.iter() {
@@ -142,9 +235,20 @@ fn gen_is_deterministic_and_streams_z1_in_the_documented_shape() {
             _ => {}
         }
     }
-    assert!(epochs.len() >= 9, "Z1 has at least 9 checkpoints, got {}", epochs.len());
-    assert_eq!(epochs, (1..=epochs.len() as u64).collect::<Vec<_>>());
+    assert_eq!(epochs, (1..=9).collect::<Vec<_>>(), "Z1 commits 9 epochs");
     assert!(a.iter().any(|r| r.status_flag == status::POISON), "a poison record");
+}
+
+// @spec NC-ZOO-CONF-001
+#[test]
+fn the_shipped_genesis_scenario_has_the_same_structure() {
+    // `nc-zoo gen --seed 7 --slots 8192 --boids 4096 --genesis-only`, the exhibit's startup file.
+    let sc = Scenario { seed: 7, slot_count: 8192, boids: 4096, ticks: 400, checkpoint_every: 40, genesis_only: true };
+    let g = generate(&sc);
+    let ticks = check_genesis(&g, 7, 4096);
+    assert_eq!(ticks, 17);
+    assert_eq!(g.len() as u64, (N_TREES as u64 + 4096) + 17);
+    assert!(g.iter().all(|r| r.status_flag != status::END_OF_STREAM && r.status_flag != status::CHECKPOINT));
 }
 
 // @spec NC-ZOO-CONF-001
@@ -171,13 +275,13 @@ fn gen_scripts_late_commands_pulses_predators_and_the_three_kinds_of_bad_records
     }
     assert!(sim.stopped());
     assert!(replayed > 0, "scripted late commands");
-    assert!(reasons.contains(&1), "poison record");
-    assert!(reasons.contains(&10), "malformed control record");
-    assert!(reasons.contains(&11), "command outside the window");
+    assert_eq!(reasons, [1u16, 10, 11].into_iter().collect(), "poison record, malformed control record, command outside the window");
+    assert_eq!(sim.dlq_count(), 3, "only the three deliberate bad records are dead-lettered");
     assert!(kinds.contains(&SPAWN) && kinds.contains(&ABILITY), "predator spawns and pulses: {kinds:?}");
     assert!(barriers >= 5, "a checkpoint every 20 of 120 ticks, got {barriers}");
     assert_eq!(sim.epoch(), barriers);
     assert_eq!(sim.current_tick(), 120);
+    assert_eq!(sim.alive(TREE), N_TREES, "every tree SPAWN is accepted by the gate");
     // The generator is a pure function of its scenario.
     assert!(records_bytes(&generate(&SMALL)) == records_bytes(&stream));
 }
@@ -185,12 +289,12 @@ fn gen_scripts_late_commands_pulses_predators_and_the_three_kinds_of_bad_records
 // @spec NC-ZOO-CONF-001
 #[test]
 fn genesis_only_is_the_spawn_prefix_of_the_full_stream() {
-    // 8 batches of 256 SPAWNs, each followed by its TICK, and no END_OF_STREAM.
+    // 9 batches (trees first), each followed by its TICK, and no END_OF_STREAM.
     let g = generate(&Scenario { genesis_only: true, ..Z1 });
-    assert_eq!(g.len(), 2048 + 8);
+    assert_eq!(g.len(), 28 + 2048 + 9);
     for (i, r) in g.iter().enumerate() {
-        if i % 257 == 256 {
-            assert_eq!((r.status_flag, r.sequence_id), (status::TICK, (i / 257) as u64));
+        if i % 257 == 256 || i == g.len() - 1 {
+            assert_eq!((r.status_flag, r.sequence_id), (status::TICK, if i == g.len() - 1 { 8 } else { (i / 257) as u64 }));
         } else {
             assert!(r.category_code == SPAWN && r.status_flag == status::NORMAL, "record {i}");
         }
@@ -244,6 +348,7 @@ fn z1_final_export_and_dlq_digests_equal_the_committed_fixture() {
     let (export, dlq) = z1_digests_uninterrupted();
     let (want_export, want_dlq) = (fixture("export_sha256"), fixture("dlq_sha256"));
     assert!(want_export.chars().any(|c| c != '0'), "fixtures/z1.json still holds the placeholder export digest");
+    assert_ne!(want_export, OLD_2D_EXPORT, "fixtures/z1.json still holds the two-dimensional export digest: regenerate it for the 3-D park");
     assert!(want_dlq.chars().any(|c| c != '0'), "fixtures/z1.json still holds the placeholder dlq digest");
     assert_eq!(hex(export), want_export, "savepoint export digest");
     assert_eq!(hex(dlq), want_dlq, "dlq.bin digest");

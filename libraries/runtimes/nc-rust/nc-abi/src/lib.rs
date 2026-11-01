@@ -124,7 +124,9 @@ pub struct EcsCommandPayload {
     pub amount: i32,
     pub entity_type: u16,
     pub anim_state: u16,
-    pub _reserved: [u8; 40],
+    pub pos_z_um: i32,
+    pub vel_z_mm_s: i32,
+    pub _reserved: [u8; 32],
 }
 
 /// NCWIRE.cpy WR-PAYLOAD-CLEARING — 64 bytes (draft, NC-GYM-JOIN).
@@ -165,7 +167,9 @@ pub struct EntityState {
     pub state_flags: u32,
     pub owner_player_id: u32,
     pub last_ability_tick: u32,
-    pub _reserved: [u8; 24],
+    pub pos_z_um: i32,
+    pub vel_z_mm_s: i32,
+    pub _reserved: [u8; 16],
 }
 
 /// NCSTATE.cpy SS-ACCOUNT-WINDOWED — 64 bytes (profile 3, draft).
@@ -241,7 +245,7 @@ pub struct AudioEvent {
     pub gain_milli_db: i16,
     pub flags: u16,
     pub source_entity_id: u32,
-    pub _reserved: u32,
+    pub pos_z_mm: i32,
 }
 
 /// NCRING.cpy — 384 bytes; cross-process shared-memory rings only.

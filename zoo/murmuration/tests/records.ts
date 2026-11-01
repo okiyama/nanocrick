@@ -12,6 +12,8 @@ export interface Rec {
     posY: number;
     velX: number;
     velY: number;
+    posZ: number;
+    velZ: number;
     targetTick: bigint;
     playerId: number;
     targetEntity: number;
@@ -33,6 +35,8 @@ export function decode(bytes: Uint8Array, index: number): Rec {
         posY: v.getInt32(28, true),
         velX: v.getInt32(32, true),
         velY: v.getInt32(36, true),
+        posZ: v.getInt32(88, true), // WRE-POS-Z-UM at payload 24 (payload starts at 64): NC-ZOO-ABI-008
+        velZ: v.getInt32(92, true), // WRE-VEL-Z-MM-S at payload 28
         targetTick: v.getBigUint64(64, true),
         playerId: v.getUint32(72, true),
         targetEntity: v.getUint32(76, true),
