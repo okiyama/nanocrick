@@ -29,7 +29,7 @@ pub const CM_TO_PER_PS: f64 = 2.0 * std::f64::consts::PI * C_M_S * 100.0 * 1e-12
 pub const GOLDEN: u64 = 0x9E37_79B9_7F4A_7C15;
 
 /// `k₀ = 2π/λ₀` in nm⁻¹.
-fn k0_per_nm() -> f64 {
+pub(crate) fn k0_per_nm() -> f64 {
     2.0 * std::f64::consts::PI / LAMBDA0_NM
 }
 
@@ -73,11 +73,6 @@ pub(crate) fn pair_coupling(gamma: f64, k0: f64, mu_a: crate::Vec3, mu_b: crate:
     let mr = v3::dot(mu_a, rh) * v3::dot(mu_b, rh);
     let (d, g) = kernels(k0 * v3::norm(r), mm, mr);
     (gamma * d, gamma * g)
-}
-
-/// `k₀ = 2π/λ₀` in nm⁻¹, for callers that evaluate many pairs.
-pub(crate) fn k0_nm() -> f64 {
-    k0_per_nm()
 }
 
 /// Real symmetric `Δ` and `G` (cm⁻¹), row-major `N × N`.

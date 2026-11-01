@@ -93,7 +93,7 @@ impl<'a> BulkTube<'a> {
             for (c, chunk) in flat.chunks_mut(rows_per_thread * b * m).enumerate() {
                 scope.spawn(move || {
                     let l = self.period_nm();
-                    let (gamma, k0) = (model::gamma_cm(), model::k0_nm());
+                    let (gamma, k0) = (model::gamma_cm(), model::k0_per_nm());
                     for (r, row) in chunk.chunks_mut(b * m).enumerate() {
                         let i = c * rows_per_thread + r;
                         for (j, entry) in row.chunks_mut(m).enumerate() {
@@ -225,7 +225,7 @@ fn kernel_periodic(gamma: f64, k0: f64, a: &Site, b: &Site, l_nm: f64) -> (f64, 
 /// axial separation is within `TIE_TOL_NM` of `l_nm / 2` modulo `l_nm`.
 // @spec NC-GYM-QUGB-023
 pub fn coupling_periodic(a: &Site, b: &Site, l_nm: f64) -> (f64, f64) {
-    kernel_periodic(model::gamma_cm(), model::k0_nm(), a, b, l_nm)
+    kernel_periodic(model::gamma_cm(), model::k0_per_nm(), a, b, l_nm)
 }
 
 /// The order-`B` (`k = 0`, and `k = M/2` for even `M`) or order-`2B` block `K_k` of the
