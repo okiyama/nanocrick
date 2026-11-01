@@ -420,6 +420,48 @@ mod tests {
     use super::*;
     use crate::geometry;
 
+    /// `a` with its rows and columns in `order`.
+    fn permuted(a: &[Complex64], n: usize, order: &[usize]) -> Vec<Complex64> {
+        order.iter().flat_map(|&i| order.iter().map(move |&j| a[i * n + j])).collect()
+    }
+
+    /// An order-64 complex-symmetric matrix built so that its seed-1 order meets the exactly
+    /// isotropic column `(1, i, 0, …)` at the first step: that order declines, a later order of
+    /// `ORDER_SEEDS` reduces it, and the eigenvalues are those of the Schur solver.
+    // @spec NC-GYM-QUGB-030
+    #[test]
+    fn a_declined_cpu_reduction_retries_in_the_next_site_order() {
+        let n = 64;
+        let first = site_order(n, 1);
+        let mut inverse = vec![0; n];
+        for (r, &i) in first.iter().enumerate() {
+            inverse[i] = r;
+        }
+        let mut b = vec![Complex64::new(0.0, 0.0); n * n];
+        for r in 0..n {
+            b[r * n + r] = Complex64::new(1.0 + r as f64, -0.1 * (r % 7) as f64);
+        }
+        b[1] = Complex64::new(1.0, 0.0);
+        b[n] = b[1];
+        b[2] = Complex64::new(0.0, 1.0);
+        b[2 * n] = b[2];
+        // b = P a Pᵀ for the seed-1 permutation, so a[i][j] = b[inverse[i]][inverse[j]].
+        let a: Vec<Complex64> = (0..n * n).map(|idx| b[inverse[idx / n] * n + inverse[idx % n]]).collect();
+        assert_eq!(permuted(&a, n, &first), b);
+        assert!(crate::csym::tridiagonalize(&mut b.clone(), n).is_none(), "the seed-1 order declines at its first reflector");
+        let later: Vec<u64> = ORDER_SEEDS[1..].iter().copied().filter(|&seed| crate::csym::eigenvalues(permuted(&a, n, &site_order(n, seed)), n).is_some()).collect();
+        assert!(!later.is_empty(), "a later order of {ORDER_SEEDS:?} reduces the matrix, so the result below is the retry's, not Schur's");
+        let mut got = symmetric_eigenvalues_cpu(a.clone(), n);
+        let mut want = linalg::eigenvalues(DMatrix::from_row_slice(n, n, &a));
+        for v in [&mut got, &mut want] {
+            v.sort_by(|x, y| x.re.total_cmp(&y.re));
+        }
+        let scale = want.iter().map(|z| z.norm()).fold(0.0, f64::max);
+        for (g, w) in got.iter().zip(&want) {
+            assert!((g - w).norm() <= 1e-9 * scale, "{g} vs {w}");
+        }
+    }
+
     /// The complex-symmetric solver agrees with the general Schur solver on ordered
     /// 1JFF assemblies, eigenvalue by eigenvalue.
     #[test]

@@ -215,6 +215,10 @@ pub const ADDED_TRP_OFFSET_NM: Vec3 = [-1.504, -2.106, 0.744];
 /// Dipole direction of the added proxy tryptophan, in the 1JFF frame (design §5a).
 pub const ADDED_TRP_DIPOLE: Vec3 = [-1.000, 0.011, 0.027];
 
+/// Most spirals of an open assembly (`1 <= s <= 200`): the range over which the open solver is
+/// run and its yield measured (design §6.2); longer tubes are the bulk tube's.
+pub const MAX_SPIRALS: usize = 200;
+
 /// Places `13·s` dimers (`dimers[d]` with `d = 13·j + (m − 1)`) by the design §4
 /// procedure, applying `perturb[d]`.
 // @spec NC-GYM-QUGB-002
@@ -226,6 +230,7 @@ pub fn assemble(dimers: &[DimerGeometry], perturb: &[Perturbation], spirals: usi
 
 /// `assemble` with an arbitrary per-dimer set of present Trp sites (profile-4 `site_present`).
 pub fn assemble_sites(dimers: &[DimerGeometry], present: &[[bool; 8]], added: &[bool], spirals: usize) -> Assembly {
+    assert!((1..=MAX_SPIRALS).contains(&spirals), "an assembly has 1 to {MAX_SPIRALS} spirals, not {spirals}");
     let n_dimers = 13 * spirals;
     assert!(dimers.len() == n_dimers && present.len() == n_dimers && added.len() == n_dimers, "assembly of {spirals} spirals needs {n_dimers} dimers");
     let x_axis = [1.0, 0.0, 0.0];
