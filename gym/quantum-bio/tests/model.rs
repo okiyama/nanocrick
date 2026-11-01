@@ -730,32 +730,26 @@ fn the_worker_receives_h_eff_row_by_row_and_declined_reductions_retry_in_other_o
         let dev = sorted(x).iter().zip(sorted(y)).map(|(p, q)| (p - q).abs()).fold(0.0, f64::max);
         assert!(dev <= 1e-7 * scale, "after every order declined, N = {n} < SCHUR_MAX_N falls back to Schur: deviation {dev:e}");
     }
-    // The worker was asked once per site order: the natural order, then REORDER_ATTEMPTS shuffles.
+    // The worker was asked once per site order of ORDER_SEEDS (seeds 1, 2, 3, then the natural order).
     let requests = (0..).take_while(|k| dir.join(format!("received.bin.{k}")).exists()).count();
-    assert_eq!(requests as u64, model::REORDER_ATTEMPTS + 1, "one request per site order");
-    // The first request is H_eff in the natural order, row by row, little-endian (re, im) pairs.
-    let bytes = std::fs::read(dir.join("received.bin.0")).unwrap();
-    assert_eq!(bytes.len(), n * n * 16);
-    let mut row = vec![Complex64::default(); n];
-    for i in 0..n {
-        model::h_eff_row(&sites, &offsets, i, &mut row);
-        for (j, want) in row.iter().enumerate() {
-            let k = (i * n + j) * 16;
-            let z = Complex64::new(f64::from_le_bytes(bytes[k..k + 8].try_into().unwrap()), f64::from_le_bytes(bytes[k + 8..k + 16].try_into().unwrap()));
-            assert_eq!(z, *want, "streamed entry ({i}, {j})");
-        }
-    }
-    // The second request is H_eff in site order 1: a permutation of the same matrix.
-    let order = model::site_order(n, 1);
-    assert_ne!(order, (0..n).collect::<Vec<_>>(), "seed 1 reorders the sites");
+    assert_eq!(requests, model::ORDER_SEEDS.len(), "one request per site order");
+    assert_eq!(model::ORDER_SEEDS, [1, 2, 3, 0]);
     assert_eq!(model::site_order(n, 0), (0..n).collect::<Vec<_>>(), "seed 0 is the natural order");
-    let bytes = std::fs::read(dir.join("received.bin.1")).unwrap();
-    for i in 0..n {
-        model::h_eff_row(&sites, &offsets, order[i], &mut row);
-        for (j, &oj) in order.iter().enumerate() {
-            let k = (i * n + j) * 16;
-            let z = Complex64::new(f64::from_le_bytes(bytes[k..k + 8].try_into().unwrap()), f64::from_le_bytes(bytes[k + 8..k + 16].try_into().unwrap()));
-            assert_eq!(z, row[oj], "reordered entry ({i}, {j})");
+    assert_ne!(model::site_order(n, 1), (0..n).collect::<Vec<_>>(), "seed 1 reorders the sites");
+    assert_ne!(model::site_order(n, 1), model::site_order(n, 2), "seeds 1 and 2 differ");
+    // Request k streams H_eff in the order of seed ORDER_SEEDS[k], row by row, little-endian (re, im) pairs.
+    let mut row = vec![Complex64::default(); n];
+    for (k, &seed) in model::ORDER_SEEDS.iter().enumerate() {
+        let order = model::site_order(n, seed);
+        let bytes = std::fs::read(dir.join(format!("received.bin.{k}"))).unwrap();
+        assert_eq!(bytes.len(), n * n * 16);
+        for i in 0..n {
+            model::h_eff_row(&sites, &offsets, order[i], &mut row);
+            for (j, &oj) in order.iter().enumerate() {
+                let p = (i * n + j) * 16;
+                let z = Complex64::new(f64::from_le_bytes(bytes[p..p + 8].try_into().unwrap()), f64::from_le_bytes(bytes[p + 8..p + 16].try_into().unwrap()));
+                assert_eq!(z, row[oj], "request {k} (seed {seed}), entry ({i}, {j})");
+            }
         }
     }
 }

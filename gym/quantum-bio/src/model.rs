@@ -166,7 +166,7 @@ pub enum SolverError {
 impl std::fmt::Display for SolverError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SolverError::Declined { n, orders } => write!(f, "the complex-symmetric reduction of an order-{n} matrix declined in {orders} site orders (near-isotropic reflector), and the dense Schur solver is not attempted above order {SCHUR_MAX_N}"),
+            SolverError::Declined { n, orders } => write!(f, "the complex-symmetric reduction of an order-{n} matrix declined in all {orders} site orders (near-isotropic reflector), and the dense Schur solver is not attempted above order {SCHUR_MAX_N}"),
             SolverError::Io(e) => write!(f, "GPU worker: {e}"),
         }
     }
@@ -178,10 +178,11 @@ impl From<std::io::Error> for SolverError {
     }
 }
 
-/// Site orders tried before giving up: the natural order, then this many seeded Fisher–Yates
-/// shuffles (design §9). A reflector's isotropy is invariant under every complex-orthogonal
-/// similarity that keeps the reduced part tridiagonal, so only a different order can avoid it.
-pub const REORDER_ATTEMPTS: u64 = 3;
+/// Site orders the reduction tries, first to last: the Fisher–Yates orders of seeds 1, 2 and 3,
+/// then the natural order (design §9). The natural spiral-by-spiral order is the worst conditioned,
+/// and a reflector's isotropy is invariant under every complex-orthogonal similarity that keeps
+/// the reduced part tridiagonal, so only a different order can avoid it.
+pub const ORDER_SEEDS: [u64; 4] = [1, 2, 3, 0];
 /// Largest order for which the dense Schur solver is used after every order declined; above it
 /// the three dense matrices Schur needs and its single-threaded `O(N³)` are out of reach.
 pub const SCHUR_MAX_N: usize = 4_000;
@@ -225,14 +226,14 @@ fn reduce_open_on_cpu(sites: &[Site], offsets_cm: &[f64]) -> Option<(Vec<Complex
 /// ones the complex-symmetric tridiagonal solver (`csym`), whose reduction may run on the GPU
 /// worker. `H_eff` is formed row by row from the sites: streamed to the worker with no `N × N`
 /// array on the host, or held as the one `N × N` matrix of the CPU reduction (design §9). When
-/// the reduction declines (near-isotropic reflector) or QL does not converge, the sites are
-/// reordered (`site_order`) and the reduction retried; after every order declined, Schur is
-/// used up to `SCHUR_MAX_N` and the failure reported above it.
+/// the reduction declines (near-isotropic reflector) or QL does not converge, the next order of
+/// `ORDER_SEEDS` is tried; after every order declined, Schur is used up to `SCHUR_MAX_N` and the
+/// failure reported above it.
 // @spec NC-GYM-QUGB-029
 fn eigenvalues_h_eff(sites: &[Site], offsets_cm: &[f64], mut how: Reduction) -> Result<Vec<Complex64>, SolverError> {
     let n = sites.len();
     if n >= CSYM_MIN_N {
-        for seed in 0..=REORDER_ATTEMPTS {
+        for seed in ORDER_SEEDS {
             let order = site_order(n, seed);
             let (s, o): (Vec<Site>, Vec<f64>) = (order.iter().map(|&i| sites[i]).collect(), order.iter().map(|&i| offsets_cm[i]).collect());
             let (s, o) = (&s[..], &o[..]);
@@ -252,7 +253,7 @@ fn eigenvalues_h_eff(sites: &[Site], offsets_cm: &[f64], mut how: Reduction) -> 
             }
         }
         if n > SCHUR_MAX_N {
-            return Err(SolverError::Declined { n, orders: REORDER_ATTEMPTS + 1 });
+            return Err(SolverError::Declined { n, orders: ORDER_SEEDS.len() as u64 });
         }
     }
     Ok(linalg::eigenvalues(h_eff_dense(sites, offsets_cm)))
@@ -362,11 +363,11 @@ pub fn symmetric_eigenvalues_gpu(bridge: &mut crate::gpu::Bridge, a: Vec<Complex
 }
 
 /// The matrix is copied (in the current site order) before each complex-symmetric reduction so
-/// that the Schur fallback keeps the original; declines retry in the orders of `site_order`.
+/// that the Schur fallback keeps the original; the orders of `ORDER_SEEDS` are tried in turn.
 fn symmetric_eigenvalues_by(a: Vec<Complex64>, n: usize, mut how: Reduction) -> Result<Vec<Complex64>, SolverError> {
     assert_eq!(a.len(), n * n, "a row-major {n} × {n} matrix");
     if n >= CSYM_MIN_N {
-        for seed in 0..=REORDER_ATTEMPTS {
+        for seed in ORDER_SEEDS {
             let order = site_order(n, seed);
             let mut b: Vec<Complex64> = Vec::with_capacity(n * n);
             for &i in &order {
@@ -387,7 +388,7 @@ fn symmetric_eigenvalues_by(a: Vec<Complex64>, n: usize, mut how: Reduction) -> 
             }
         }
         if n > SCHUR_MAX_N {
-            return Err(SolverError::Declined { n, orders: REORDER_ATTEMPTS + 1 });
+            return Err(SolverError::Declined { n, orders: ORDER_SEEDS.len() as u64 });
         }
     }
     Ok(linalg::eigenvalues(DMatrix::from_row_slice(n, n, &a)))
