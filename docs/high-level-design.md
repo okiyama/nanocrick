@@ -4,7 +4,7 @@
 
 Conventional distributed stream processors (such as Apache Flink, Kafka Streams, and Spark Structured Streaming) couple stateful stream execution to JVM heap allocations, variable-length serialization formats, garbage collection pauses, and topology-coupled checkpoint graphs (e.g., RocksDB SSTables keyed by operator-chain hashes). As a result:
 
-1. **Tail-latency unpredictability**: Serialization overhead, heap allocation, and GC stalls prevent deterministic tail latency in domains such as limit order books, real-time fraud scoring, and 60Hz authoritative game simulations.
+1. **Tail-latency unpredictability**: Serialization overhead, heap allocation, and GC stalls prevent deterministic tail latency in domains such as limit order books, real-time fraud scoring, and fixed-rate authoritative game simulations.
 2. **Topology-locked state**: Splitting an operator chain from a 1-stage monolith (`3`) into 2 stages (`2,1`) or 3 stages (`1,1,1`)—or migrating execution across host languages (Elixir, Go, Rust, C)—invalidates existing checkpoints because state layout is bound to runtime internals and operator graph topology.
 3. **Unbounded failure blast radius & SSD write amplification**: Malformed records ("poison pills"), abrupt process crashes (`SIGKILL` / `kill -9`), or naive full-state dumps either corrupt live state files or exhaust consumer NVMe write endurance.
 
@@ -27,13 +27,14 @@ Pipelines execute an ordered operator chain `op[0..n)` partitioned contiguously 
 `libraries/conformance/` provides the canonical 3-operator reference fraud chain (`fraud.spend`, `fraud.velocity`, `fraud.geo`, in both native runtime and Tier-1 C FFI forms), an integer-only SplitMix64 fixture generator supporting both uniform and Fisher–Yates-permuted `Zipf(s=1)` key distributions, golden fixtures (`G1`, `G2`, `G3` with $\ge 1$ bad record in every epoch), a cross-runtime conformance matrix (`runtime × partition × batch_size × ring_capacity`), and a `kill -9` (`SIGKILL`) crash-recovery harness.
 
 ### 5. One-Way Namespace Dependency Boundary
-Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym/`), interactive 20Hz/60Hz ECS/MMO simulations (`zoo/`), and cross-runtime handshakes, cold-path analytics, and deterministic IaC capacity calculators (`museum/`) depend exclusively on `libraries/`.
+Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym/`), the interactive authoritative ECS simulation (`zoo/`, 20 Hz ticks presented at display rate), and cross-runtime handshakes, cold-path analytics, and deterministic IaC capacity calculators (`museum/`) depend on no first-party namespace other than `libraries/`. `shallot/` is a vendored third-party WebGPU game engine (a git submodule pinned by commit), permitted inside one leaf the way the `nalgebra` crate is permitted inside `gym/quantum-bio/`: only `zoo/murmuration/` imports it, and `libraries/`, `gym/`, `museum/` and `zoo/sim/` never do. The authoritative simulation is the Rust crate `zoo/sim/` (`nc-zoo`) over `NC-LIB` primitives, built natively as a CLI and as a WebAssembly module that shallot hosts in the browser; shallot reads canonical slot bytes between ticks and hands player input to the module, which encodes it as layout 3 ingress records, so no TypeScript ever encodes a record or performs state arithmetic.
 
 ### Milestone Roadmap (M1–M6)
 - **M1–M4 (Core & Cross-Runtime Portability — Active)**: Implement `libraries/` (`abi`, `state`, `runtime`, `conformance`), `gym/fraud-velocity/` (`NC-GYM-FRAUD`), and `museum/handshake/` (`NC-MUSEUM-HS`).
 - **Alongside the milestones**: `gym/quantum-bio/` (`NC-GYM-QUGB`), the tryptophan-network parity harness, is active under the floating-point exemption stated in Non-Goals; its ordered-structure targets are implemented and its MD-ensemble and backflow targets are `[D]`.
 - **M5 (Hardware-Sympathetic Performance Pass — Design-Only `[D]`)**: Feature-flagged A/B optimizations in `nc-rust` (2 MB THP huge pages, ingress software prefetch, Alder Lake P-core/E-core hybrid pinning with private per-shard dirty bitmaps merged at barriers, `io_uring` + `SQPOLL`, `O_DIRECT` ingress, AVX2 non-temporal sink/checkpoint copies, and batch stable radix partitioning) and `gym/fraud-velocity/RESULTS.md`.
-- **M6 & Extended Architecture (Design-Only `[D]` this run)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings (`NC_PROFILE_ACCOUNT_WINDOWED`), layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, `zoo/` (including VRAM-resident state & rollback ring), `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit (`NC-MUSEUM-GPU`), and NVMe-tiered larger-than-RAM state.
+- **M6a (zoo Murmuration Exhibit — Active)**: `zoo/sim/` (`nc-zoo`: the authoritative 20 Hz integer simulation over profile 2 `ENTITY` slots driven by layout 3 `ECS_COMMAND` records, the 64-tick rollback ring, canonical savepoint images, a native CLI and a `wasm32` build of the same crate) and `zoo/murmuration/` (the shallot WebGPU exhibit, a flocking display of `ENTITY` slots: single-copy slot-byte upload into a storage buffer, instanced rendering, HUD, audio, savepoint export and import, and parity of the same crate built for `x86_64` and `wasm32`). Prerequisites in `libraries/`: profile 2, layout 3 and `NC-AUDIO-EVENT` leave draft status, and the in-memory subset of `nc-core` (state table, host validation, record forms, Merkle hashing, savepoint images and validation) builds for `wasm32`.
+- **M6b & Extended Architecture (Design-Only `[D]`)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings (`NC_PROFILE_ACCOUNT_WINDOWED`), layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, a VRAM-resident copy of `zoo/` state and of its rollback ring, `zoo/` network transport (a native authoritative server streaming slot bytes to shallot clients), `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit (`NC-MUSEUM-GPU`), and NVMe-tiered larger-than-RAM state.
 
 ## Reference Hardware Profile (Dev Box: `Julian-desktop`)
 
@@ -43,7 +44,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 | **ISA Extensions** | **AVX2** (256-bit) and **SHA-NI** hardware acceleration; **NO AVX-512** | All SIMD paths target AVX2; 64 KiB Merkle leaf/root hashing uses hardware SHA-NI. |
 | **RAM** | `32.0 GB` (`31.8 GB` usable) | 1M-account canonical state (`64 MiB`) + SPSC rings fit in RAM; keyspaces $> 32\text{ GB}$ use `[D]` M6 NVMe-tiered state. |
 | **Storage (~3.5 TB)** | `Samsung SSD 970 EVO Plus 1TB` (`932 GiB`, PCIe Gen3 x4 NVMe, DRAM cache) + `Samsung SSD 980 1TB` (`932 GiB`, PCIe Gen3 x4 NVMe, HMB) + `Seagate ST2000DM008 2TB` (`1.82 TiB` SATA HDD) | Savepoints, egress, and DLQ target the DRAM-cached `970 EVO Plus` with a declared write budget of **86.4 GiB/day** (`state-design.md` §8). |
-| **GPU** | NVIDIA GeForce RTX 3080 (`12 GB` GDDR6X, `912 GB/s` VRAM, PCIe 4.0 x16) | Powers `zoo/` instanced `wgpu` rendering, M6 VRAM rollback ring, and M6 segmented-scan associative backfill (`SHADER_INT64` or `hi`/`lo` `u32` pairs). |
+| **GPU** | NVIDIA GeForce RTX 3080 (`12 GB` GDDR6X, `912 GB/s` VRAM, PCIe 4.0 x16) | Powers `zoo/` instanced WebGPU rendering (shallot), M6 VRAM rollback ring, and M6 segmented-scan associative backfill (`SHADER_INT64` or `hi`/`lo` `u32` pairs). |
 | **OS / Kernel** | **WSL2** for development & conformance; **Native Linux** preferred for published M5 benchmarks | Correctness tests may run in WSL2; performance gates must declare their platform (`WSL2` vs. `native Linux`). |
 
 ### Pre-Measurement Baseline Estimates (Hypotheses Until `gym/fraud-velocity/RESULTS.md`)
@@ -60,7 +61,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 
 - **Low-latency systems engineers** building financial risk engines, clearinghouse reconcilers, and limit order book matchers who require predictable tail latency, crash-safe atomic savepoints, and zero hot-path allocations.
 - **Distributed runtime & polyglot infrastructure engineers** who need to migrate stateful pipelines across Elixir/OTP, Go, and Rust/C or repartition stage topologies (`3`, `2,1`, `1,1,1`) without state conversion or output divergence.
-- **Authoritative simulation & game server developers** who require deterministic fixed-point physics, instant tick-ring rollback, zero-copy GPU state inspection, and lock-free audio telemetry driven by the same stream primitives.
+- **Authoritative simulation developers** who require deterministic integer physics, instant tick-ring rollback, single-copy GPU state inspection, and bounded audio-event telemetry driven by the same stream primitives.
 
 ## Goals
 
@@ -74,7 +75,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 - **Dynamic or self-describing wire schemas on the hot path**: `nanocrick` does not parse JSON, Protobuf, Avro, or variable-length strings during hot-path operator execution.
 - **Floating-point state arithmetic or non-deterministic header fields**: IEEE-754 floats, wall-clock timestamps, hostnames, PIDs, and runtime IDs never appear in state slots, records, or savepoint headers. The one exemption is the `gym/quantum-bio/` research harness (`NC-GYM-QUGB`). Its solver works in IEEE-754 complex floating-point arrays held only in ephemeral RAM and GPU buffers: Hamiltonians, eigendecompositions, density matrices and observables. It uses the `nalgebra` and `num-complex` crates, which are permitted only inside `gym/quantum-bio/`, and `sha2` for its fixture digests. The dimer configuration it keeps in engine state (profile 4) stays integer-only.
 - **In-place savepoint `mmap` mutation, `fork()` CoW snapshots, or implicit EOF commits**: Live state is never a `mmap` of `savepoint.bin`, `fork()` CoW is forbidden, and EOF without a `0xFF` CHECKPOINT never commits a savepoint.
-- **AVX-512 dependency or hot-path SQL/UI bloat**: All SIMD targets AVX2 + SHA-NI; DuckDB, Parquet compaction, and web frameworks stay strictly out-of-band.
+- **AVX-512 dependency or hot-path SQL/UI bloat**: All SIMD targets AVX2 + SHA-NI; DuckDB, Parquet compaction, and web frameworks stay strictly out-of-band. The one presentation-host exemption is `zoo/murmuration/`: the shallot engine hosts the `nc-zoo` WebAssembly module in the browser, feeds it ingress records and reads slot bytes only between ticks; no TypeScript runs inside a tick, the module's memory is sized at startup for the configured entity capacity, and file-backed savepoints, crash recovery and parity baselines stay on the native `nc-zoo` build.
 
 ## Tenets
 
@@ -105,9 +106,14 @@ flowchart TD
         G5["quantum-bio (NC-GYM-QUGB) [Active]<br/>Tryptophan-network parity harness (floating-point exemption)"]
     end
 
-    subgraph ZOO["zoo/ (NC-ZOO Leaf LLD) [D / M6]"]
-        Z1["20Hz/60Hz Fixed-Point Physics & 64-Tick Rollback<br/>wgpu Instanced Storage Buffers & cpal Audio Ring"]
+    subgraph ZOO["zoo/ (NC-ZOO Leaf LLD) [M6a Active]"]
+        Z1["sim/ (nc-zoo): 20 Hz Integer Simulation over ENTITY Slots<br/>64-Tick Rollback Ring, ECS_COMMAND Ingress, Savepoint Images<br/>Native CLI + wasm32 Module"]
+        Z2["murmuration/: shallot WebGPU Exhibit<br/>Slot Bytes -> Storage Buffer, HUD, Audio, Export/Import"]
+        Z1 --> Z2
     end
+
+    SHALLOT["shallot/ (third-party WebGPU engine, git submodule)"]
+    SHALLOT --> Z2
 
     subgraph MUSEUM["museum/ (NC-MUSEUM Leaf LLD)"]
         M1["handshake/ (NC-MUSEUM-HS) [M1-M4 Active]<br/>Elixir (3, Ep 1) -> Go (2,1, Ep 2) -> Rust (1,1,1, EOF)<br/>Bit-exact savepoint export + egress + DLQ parity"]
@@ -129,6 +135,7 @@ flowchart TD
 | **Multi-stage determinism & output ordering** | Contiguous partitions of a disjoint-byte-ownership operator chain (`op_scratch` for forward signals) + SPSC rings carrying tombstones (`LIVE`, `DEAD`, `DONE_EMIT`, `DONE_DROP`) to a single terminal-stage writer | Arbitrary stage DAGs; shared mutable slot fields; out-of-order DLQ writes per stage; `sequence_id` re-sequencer | Disjoint slot-byte ownership guarantees stage threads never race or read future state; tombstones let the terminal stage write both egress and DLQ in exact ingress position order without blocking on gaps or malformed `sequence_id`s. |
 | **State arithmetic representation** | Wrapping two's-complement fixed-point integers (`i64`/`u64`/`i32`/`u32`), truncating division toward zero, and explicit bitmasking in Elixir | IEEE-754 floats; checked/saturating arithmetic or unbounded BEAM bignums | Guarantees bit-identical state transitions across C, Rust, Go, Elixir, and GPU shaders. |
 | **Workload key distributions** | Seeded integer-only SplitMix64 generator supporting Uniform and Fisher–Yates-permuted `Zipf(s=1)` distributions | Uniform-only streams; unpermuted contiguous Zipf ranks; floating-point `rand` crates | Permuting `Zipf(s=1)` ranks with a seeded Fisher–Yates shuffle prevents hot accounts from unrealistically clustering on a single 4 KiB page (while `--zipf-layout contiguous` remains available for locality experiments). |
+| **`zoo/` presentation runtime** | The exhibit is built on the shallot WebGPU engine (TypeScript). Shallot hosts the Rust simulation as a `wasm32` module in the browser; the same crate builds natively as `nc-zoo` for file-backed A/B savepoints, crash recovery and parity baselines | A native `wgpu` + `cpal` process without shallot; a native authoritative server streaming slot bytes to shallot clients; shallot's native desktop shell linking the simulation over FFI | The in-browser module keeps the whole tick in Rust, needs no transport or second process before anything renders, and runs wherever WebGPU does; the native build keeps crash-safe persistence and the baseline. Building one crate for `x86_64` and `wasm32` proves cross-target determinism of one implementation, not the cross-runtime equivalence the Goals define for `nc-rust`, `nc-go` and `nc-elixir`. Given up: crash-safe persistence inside the browser build, hot-path isolation from the page's thread (the module runs on it), and a pin to a pre-1.0 engine (shallot 0.10.x) with a second toolchain (bun, TypeScript). Streaming slot bytes from a server belongs to the `[D]` network transport; shallot's native shell is a webview that runs the same web bundle, so it offers no native code path for the simulation. |
 
 ## Success Metrics
 
@@ -149,5 +156,5 @@ flowchart TD
     - `docs/intent/libraries/runtime/runtime-design.md` & `runtime-specs.md` (`NC-LIB-RT`)
     - `docs/intent/libraries/conformance/conformance-design.md` & `conformance-specs.md` (`NC-LIB-CONF`)
   - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) and its child leaves `fraud-velocity/`, `lob-matcher/`, `chaos-backpressure/`, `dual-stream-join/`, `quantum-bio/`
-  - `docs/intent/zoo/zoo-design.md` (`NC-ZOO`)
+  - `docs/intent/zoo/zoo-design.md` & `zoo-specs.md` (`NC-ZOO`)
   - `docs/intent/museum/museum-design.md` (`NC-MUSEUM`)

@@ -1,0 +1,87 @@
+import type { Resource, System, World } from "@dylanebert/shallot";
+import type { TgpuBuffer } from "typegpu";
+import type * as d from "typegpu/data";
+import { SLOT_BYTES } from "../sim/module";
+import { FIXED_PER_TICK } from "./clock";
+import { ZooHost } from "./host";
+
+/** The material's mutable parameter row (see `material.ts`): what the upload system keeps current. */
+export interface MaterialParams {
+    update(params: { currHalf: number; alpha: number; time: number }): void;
+}
+
+export interface UploadStateValue {
+    /** Which half of the slot buffer is `curr` (the material parameter `curr_half`). */
+    currHalf: 0 | 1;
+    /** The material parameter `alpha`. */
+    alpha: number;
+    /** Cumulative count of table `queue.writeBuffer` calls made by the upload system. */
+    writeBufferCalls: number;
+    /** The slot buffer: `2 * slot_count * 64` bytes, two table copies (zoo-design.md §8.2). */
+    slots: TgpuBuffer<d.WgslArray<d.U32>> | undefined;
+    gpuBuffer: GPUBuffer | undefined;
+    slotCount: number;
+    material: MaterialParams | undefined;
+}
+
+/** Per-world state of `Murmuration/Upload` (NC-ZOO-VIEW-004). */
+export const UploadState: Resource<UploadStateValue> = {
+    create() {
+        return {
+            currHalf: 0,
+            alpha: 0,
+            writeBufferCalls: 0,
+            slots: undefined,
+            gpuBuffer: undefined,
+            slotCount: 0,
+            material: undefined,
+        };
+    },
+};
+
+function write(device: GPUDevice, state: UploadStateValue, half: 0 | 1, bytes: Uint8Array): void {
+    device.queue.writeBuffer(state.gpuBuffer!, half * state.slotCount * SLOT_BYTES, bytes);
+    state.writeBufferCalls += 1;
+}
+
+/** Upload `bytes` into both halves of the slot buffer (the initial table and scrub frames). */
+export function writeBoth(world: World, bytes: Uint8Array): void {
+    const state = world.resource(UploadState);
+    write(world.gpu.device, state, 0, bytes);
+    write(world.gpu.device, state, 1, bytes);
+}
+
+/**
+ * `Murmuration/Upload` (simulation group): when sim ticks completed, one `writeBuffer` of the newest
+ * table into the half that becomes `curr`; every frame the interpolation `alpha`; in scrub mode ring
+ * slot `s` into both halves.
+ * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-011
+ */
+export const UploadSystem: System = {
+    name: "Murmuration/Upload",
+    group: "simulation",
+    update(world) {
+        const state = world.resource(UploadState);
+        const host = world.resource(ZooHost);
+        const module = host.module;
+        if (!state.gpuBuffer || !module?.table) return;
+        const device = world.gpu.device;
+
+        if (host.scrub.active) {
+            if (host.scrubDirty) {
+                host.scrubDirty = false;
+                const slot = module.ringSlot?.(host.scrub.tick);
+                if (slot) writeBoth(world, slot);
+            }
+        } else if (host.tablePending) {
+            host.tablePending = false;
+            const next: 0 | 1 = state.currHalf === 0 ? 1 : 0;
+            write(device, state, next, module.table());
+            state.currHalf = next;
+        }
+
+        const time = world.time;
+        state.alpha = ((time.fixedTick % FIXED_PER_TICK) + time.fixedAlpha) / FIXED_PER_TICK;
+        state.material?.update({ currHalf: state.currHalf, alpha: state.alpha, time: time.elapsed });
+    },
+};

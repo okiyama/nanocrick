@@ -25,6 +25,7 @@ This LLD covers:
 - `slot_count × 64` bytes of logical slot state in 64-byte-aligned process memory, padded with trailing zero bytes to `align4096(slot_count × 64)` so 4 KiB page writes on the tail page never read past the allocation. When the platform supports it, it is advised for 2 MiB transparent huge pages.
 - It is never a mapping of a savepoint file.
 - In v1 the live layout is the canonical slot layout.
+- Stage threads share the table through `SlotRef` field accessors (runtime LLD §6.1). A single-threaded owner that holds the table exclusively, such as the `NC-ZOO` simulation, accesses the logical slots as one typed slice through `StateTable::slots_mut(&mut self) -> &mut [StateSlot]` (exactly `slot_count` slots, never the zero tail); `StateTable::load(&self, slots)` copies a `slot_count × 64`-byte slot region into the table and zeroes the tail, which is how restore and in-memory image loading fill it.
 - `[D]` An operator may use a projected narrow layout only if the runtime translates it to and from canonical slots at commit and restore. Savepoint bytes are always canonical.
 
 ## 3. Dirty tracking
@@ -56,6 +57,10 @@ One savepoint file (`.a` or `.b`) is laid out as:
 - `leaf[i] = SHA-256(0x00 ‖ chunk_i)`. `chunk_i` is bytes `[i×65536, min((i+1)×65536, slot_count×64))` of the slot region; the last chunk is not padded when hashed.
 - `state_root = SHA-256(0x01 ‖ leaf[0] ‖ … ‖ leaf[n−1])`.
 - The trailer stores the leaves; the header stores the root.
+
+**In-memory image.** `savepoint::image(state, profile_id, header_fields)` builds the complete file image (header page, slot region, trailer, zero padding) in memory: the exact bytes a creation commit (§5) writes for the same table, profile and header fields. It is the commit path of a host without a file system, such as the `NC-ZOO` `wasm32` module, and its output is what `savepoint export` would produce for that epoch.
+
+**Portability.** `nc-core` builds for `wasm32-unknown-unknown` with its `fs` cargo feature (on by default) disabled. The feature holds everything that needs a file system or threads: the A/B `Store`, `FileSource` and `FileSink`, `verify`, `inspect`, `export`, the restore checks and the pipeline runner. The in-memory subset (state table, dirty bitmaps, host validation, record forms, Merkle hashing, `image`, `validate_bytes`) has no platform dependency.
 
 **Header.** Only deterministic fields (`NCSVPT.cpy`). `header_crc32` is CRC-32/ISO-HDLC over the first 124 header bytes (offsets `0..123` inclusive). Header bytes `128..4095` are zero.
 

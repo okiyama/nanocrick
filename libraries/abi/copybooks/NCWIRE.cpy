@@ -106,7 +106,7 @@
                10  FILLER                PIC X(24).
       *>          40  reserved, zero
            05  WR-PAYLOAD-ECS REDEFINES WR-PAYLOAD.
-      *>          layout 3 ECS-COMMAND (draft, NC-ZOO)
+      *>          layout 3 ECS-COMMAND (NC-ZOO)
                10  WRE-TARGET-TICK       USAGE BINARY-DOUBLE UNSIGNED.
       *>           0
                10  WRE-PLAYER-ID         USAGE BINARY-LONG UNSIGNED.

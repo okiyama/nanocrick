@@ -18,6 +18,7 @@ pub mod error {
         /// `write_before_reject`, `panic`.
         pub violation: Option<&'static str>,
         /// This run's counters up to the halt, when the pipeline had started.
+        #[cfg(feature = "fs")]
         pub report: Option<Box<crate::pipeline::RunReport>>,
     }
 
@@ -44,6 +45,7 @@ pub mod error {
                 op_index: None,
                 sequence_id: None,
                 violation: None,
+                #[cfg(feature = "fs")]
                 report: None,
             }
         }
@@ -70,7 +72,9 @@ pub mod error {
 pub use error::NcError;
 
 pub mod forms;
+#[cfg(feature = "fs")]
 pub mod pipeline;
+#[cfg(feature = "fs")]
 pub mod restore;
 pub mod savepoint;
 pub mod state;

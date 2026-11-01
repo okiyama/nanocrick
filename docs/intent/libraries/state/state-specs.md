@@ -9,6 +9,7 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [x] **NC-LIB-STATE-003** — When a data record is dispatched to an operator at `domain_id`, the stage or shard shall unconditionally set bit `p & 63` in word `p >> 6` (`p = domain_id >> 6`) of its private dirty-page bitmap regardless of the operator's outcome.
 - [x] **NC-LIB-STATE-004** — When a CHECKPOINT barrier quiesces all stages, the committer shall bitwise-OR every stage or shard private dirty bitmap into `D`, clear all private dirty bitmaps, bitwise-OR `D` into both per-file accumulators `DA` and `DB`, and clear `D` (preserving zero in all bits `>= page_count`).
 - [D] **NC-LIB-STATE-005** — Where an operator uses a projected narrow live layout in the hot loop, the runtime shall translate between the projected layout and the canonical 64-byte `StateSlot` layout at commit and restore so on-disk savepoint bytes remain canonical.
+- [x] **NC-LIB-STATE-049** — `StateTable::slots_mut` shall return a mutable slice of exactly `slot_count` canonical 64-byte slots (never the zero tail), and `StateTable::load` shall copy a `slot_count × 64`-byte slot region into the table and zero the tail.
 - [D] **NC-LIB-STATE-006** — Where tick-ring state rollback is enabled (`NC-ZOO`), `StateTable::mark_all_dirty()` shall set bits `0 .. page_count - 1` in `D` so the next barrier rehashes and writes every slot page.
 
 ## Savepoint File Format & Merkle Integrity
@@ -19,6 +20,8 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [x] **NC-LIB-STATE-013** — The savepoint `state_root` in `SavepointHeader` shall equal `SHA-256(0x01 || leaf[0] || ... || leaf[chunk_count - 1])`.
 - [x] **NC-LIB-STATE-014** — In `SavepointHeader`, `header_crc32` shall equal CRC-32/ISO-HDLC computed over the first 124 header bytes (offsets `0..123` inclusive).
 - [x] **NC-LIB-STATE-015** — For zeroed state with `slot_count = 3000` (`chunk_count = 3`) and `slot_count = 1000000` (`chunk_count = 977`), the Merkle leaf and root computations and header CRC shall match the known-answer vectors in `state-design.md` §9.
+
+- [x] **NC-LIB-STATE-048** — `savepoint::image(state, profile_id, header_fields)` shall return the exact byte image that a creation commit (`NC-LIB-STATE-023`) writes to `target.tmp` for the same table, profile and header fields, and that image shall pass the full validation of `NC-LIB-STATE-031`.
 
 ## A/B Commit Protocol
 
@@ -48,6 +51,8 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [x] **NC-LIB-STATE-046** — If the resolved path of `savepoint export --out F` (lexically normalized, with its parent directory canonicalized and `F` itself not followed) names `B.a`, `B.b`, `B.a.tmp` or `B.b.tmp`, then the command shall fail with `NC-E-USAGE` (exit code 64) before validating or writing anything.
 
 ## Write Budget & Extensions
+
+- [x] **NC-LIB-STATE-050** — Where `nc-core` is built with `default-features = false`, it shall compile for `wasm32-unknown-unknown` and provide the state table, dirty bitmaps, host validation, record forms, Merkle functions, `savepoint::image` and `savepoint::validate_bytes`; the A/B `Store`, `FileSource`, `FileSink`, `verify`, `inspect`, `export`, the restore checks and the pipeline runner shall be available only with the `fs` feature (on by default).
 
 - [D] **NC-LIB-STATE-040** — Where production timer barriers are enabled at ingress, the barrier injector shall record each injected `CHECKPOINT` in the ingress log and enforce `min_interval = expected_commit_bytes * 86400 / write_budget_bytes_per_day` computed over a 16-commit rolling window against the configured daily SSD write budget.
 - [D] **NC-LIB-STATE-041** — Where sparse external keys are enabled (`NCKEYDIR.cpy`), the state layer shall map 64-bit external keys to dense `domain_id` slots in deterministic first-seen ingress order and persist the key directory with the savepoint.

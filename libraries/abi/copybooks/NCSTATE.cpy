@@ -28,7 +28,7 @@
       *>              35  reserved, zero
                10  FILLER                PIC X(24).
       *>          40  reserved, zero
-      *>   ---- profile 2 ENTITY (draft, NC-ZOO) ---------------------
+      *>   ---- profile 2 ENTITY (NC-ZOO) ----------------------------
            05  SS-ENTITY REDEFINES SS-BYTES.
                10  SSE-POS-X-UM          USAGE BINARY-LONG SIGNED.
       *>           0

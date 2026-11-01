@@ -114,7 +114,7 @@ pub struct LobOrderPayload {
     pub _reserved: [u8; 24],
 }
 
-/// NCWIRE.cpy WR-PAYLOAD-ECS — 64 bytes (draft, NC-ZOO).
+/// NCWIRE.cpy WR-PAYLOAD-ECS — 64 bytes (NC-ZOO).
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct EcsCommandPayload {
@@ -150,7 +150,7 @@ pub struct AccountState {
     pub _reserved: [u8; 24],
 }
 
-/// NCSTATE.cpy SS-ENTITY — 64 bytes (profile 2, draft).
+/// NCSTATE.cpy SS-ENTITY — 64 bytes (profile 2, NC-ZOO).
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct EntityState {
@@ -229,7 +229,7 @@ pub struct MerkleLeaf {
     pub chunk_hash: [u8; 32],
 }
 
-/// NCAUDIO.cpy — 32 bytes (draft).
+/// NCAUDIO.cpy — 32 bytes (NC-ZOO).
 #[repr(C, align(32))]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct AudioEvent {

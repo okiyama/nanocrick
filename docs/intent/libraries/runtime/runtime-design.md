@@ -108,7 +108,7 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 
 ## 6. Public API
 
-### 6.1 Rust (`nc-abi`: `no_std` + `bytemuck`; `nc-core`: std)
+### 6.1 Rust (`nc-abi`: `no_std` + `bytemuck`; `nc-core`: std, with the `fs` feature holding everything that needs a file system or threads, see state LLD §4)
 
 ```rust
 // nc-abi

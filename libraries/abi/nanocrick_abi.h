@@ -79,7 +79,7 @@ enum nc_layout {
     NC_LAYOUT_CONTROL         = 0x00, /* required for TICK / EOS / CHECKPOINT  */
     NC_LAYOUT_FRAUD_AUTH      = 0x01,
     NC_LAYOUT_LOB_ORDER       = 0x02, /* draft — NC-GYM-LOB                    */
-    NC_LAYOUT_ECS_COMMAND     = 0x03, /* draft — NC-ZOO                        */
+    NC_LAYOUT_ECS_COMMAND     = 0x03, /* NC-ZOO                                */
     NC_LAYOUT_CLEARING_AUTH   = 0x04, /* draft — NC-GYM-JOIN                   */
     NC_LAYOUT_CLEARING_SETTLE = 0x05  /* draft — NC-GYM-JOIN                   */
 };
@@ -115,7 +115,7 @@ enum nc_dlq_reason {
 enum nc_profile {
     NC_PROFILE_NONE             = 0,
     NC_PROFILE_ACCOUNT          = 1,
-    NC_PROFILE_ENTITY           = 2, /* draft — NC-ZOO                       */
+    NC_PROFILE_ENTITY           = 2, /* NC-ZOO                               */
     NC_PROFILE_ACCOUNT_WINDOWED = 3, /* draft — rolling 12x u16 time buckets */
     NC_PROFILE_TUBULIN_DIMER    = 4  /* NC-GYM-QUGB dimer configuration      */
 };

@@ -1,6 +1,6 @@
       *> ============================================================
-      *> NCAUDIO  -  nanocrick AudioEventRecord, 32 bytes (draft,
-      *> owned by NC-ZOO). Carried on a 32-byte SPSC ring.
+      *> NCAUDIO  -  nanocrick AudioEventRecord, 32 bytes
+      *> (owned by NC-ZOO). Carried on a 32-byte SPSC ring.
       *> ============================================================
        01  NC-AUDIO-EVENT.
            05  AE-TICK-ID            USAGE BINARY-DOUBLE UNSIGNED.

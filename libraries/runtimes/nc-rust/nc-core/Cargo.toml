@@ -9,5 +9,10 @@ bytemuck.workspace = true
 sha2.workspace = true
 
 [features]
+# File-backed store, sources/sinks, verify/inspect/export, restore checks and the threaded runner.
+# NC-LIB-STATE-050: without it nc-core builds for wasm32-unknown-unknown.
+# @spec NC-LIB-STATE-050
+default = ["fs"]
+fs = []
 # Named commit fault points that SIGKILL the process (conformance crash harness only).
 fault-inject = []

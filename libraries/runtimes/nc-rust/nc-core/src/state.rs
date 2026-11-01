@@ -62,6 +62,7 @@ impl StateTable {
     /// Reads the bytes of slot `domain_id` selected by `mask` (bit i = byte i); other bytes
     /// read as zero and are never touched, so bytes another stage may write concurrently
     /// are not read.
+    #[cfg_attr(not(feature = "fs"), allow(dead_code))]
     pub(crate) fn read_masked(&self, domain_id: u32, mask: u64) -> [u8; 64] {
         let mut out = [0u8; 64];
         for (i, b) in out.iter_mut().enumerate() {
@@ -73,7 +74,8 @@ impl StateTable {
         out
     }
     /// Copies `slots` (`slot_count * 64` bytes) into the table and zeroes the tail.
-    pub(crate) fn load(&self, slots: &[u8]) {
+    // @spec NC-LIB-STATE-049
+    pub fn load(&self, slots: &[u8]) {
         assert_eq!(slots.len() as u64, self.slot_count * 64);
         // SAFETY: both ranges are in bounds and disjoint; called before any stage starts.
         unsafe {
@@ -81,11 +83,21 @@ impl StateTable {
             std::ptr::write_bytes(self.base().add(slots.len()), 0, self.len_bytes() - slots.len());
         }
     }
+    /// Exclusive typed access to the `slot_count` canonical slots (never the zero tail).
+    // @spec NC-LIB-STATE-049
+    pub fn slots_mut(&mut self) -> &mut [StateSlot] {
+        // SAFETY: `UnsafeCell<StateSlot>` is `repr(transparent)`, so the allocation holds
+        // `slots.len() >= slot_count` contiguous `StateSlot`s; `&mut self` makes this the only
+        // access to them, and the slice stops at `slot_count`, leaving the zero tail untouched.
+        unsafe { std::slice::from_raw_parts_mut(self.base() as *mut StateSlot, self.slot_count as usize) }
+    }
     /// Zeroes the whole table (fresh start).
+    #[cfg_attr(not(feature = "fs"), allow(dead_code))]
     pub(crate) fn zero(&self) {
         // SAFETY: in-bounds; called before any stage starts.
         unsafe { std::ptr::write_bytes(self.base(), 0, self.len_bytes()) }
     }
+    #[cfg(feature = "fs")]
     pub fn slot(&self, domain_id: u32) -> crate::pipeline::SlotRef<'_> {
         crate::pipeline::SlotRef::new(self, domain_id)
     }
@@ -109,6 +121,7 @@ pub struct DirtyBitmap {
     page_count: u64,
 }
 
+#[cfg_attr(not(feature = "fs"), allow(dead_code))]
 impl DirtyBitmap {
     // @spec NC-LIB-STATE-002
     pub fn new(slot_count: u64) -> DirtyBitmap {

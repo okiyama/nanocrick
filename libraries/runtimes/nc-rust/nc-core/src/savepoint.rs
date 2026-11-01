@@ -1,11 +1,18 @@
 //! A/B Merkle savepoints (state-design §4–7).
-use crate::state::{page_count, slot_region_len, DirtyBitmap, StateTable};
+#[cfg(feature = "fs")]
+use crate::state::{page_count, DirtyBitmap};
+use crate::state::{slot_region_len, StateTable};
+#[cfg(feature = "fs")]
 use crate::NcError;
 use nc_abi::{bytemuck, crc32_iso_hdlc, SavepointHeader, NC_MERKLE_LEAF_PREFIX, NC_MERKLE_NODE_PREFIX, NC_SAVEPOINT_MAGIC};
 use sha2::{Digest, Sha256};
+#[cfg(feature = "fs")]
 use std::fs::{File, OpenOptions};
+#[cfg(feature = "fs")]
 use std::io::{ErrorKind, Write};
+#[cfg(feature = "fs")]
 use std::os::unix::fs::FileExt;
+#[cfg(feature = "fs")]
 use std::path::{Component, Path, PathBuf};
 
 const PAGE: u64 = 4096;
@@ -15,7 +22,7 @@ const LEAVES_PER_PAGE: u64 = PAGE / 32;
 /// Crash-harness hook (conformance-design §6.2): when `NC_FAULT_POINT` names `point` and
 /// `NC_FAULT_EPOCH` equals `epoch`, the process sends itself `SIGKILL`.
 // @spec NC-LIB-CONF-023
-#[cfg(feature = "fault-inject")]
+#[cfg(all(feature = "fs", feature = "fault-inject"))]
 fn fault(point: &str, epoch: u64) {
     use std::sync::OnceLock;
     static SELECTED: OnceLock<Option<(String, u64)>> = OnceLock::new();
@@ -35,7 +42,7 @@ fn fault(point: &str, epoch: u64) {
 }
 
 /// Without the `fault-inject` feature the hook is empty and the env vars are ignored.
-#[cfg(not(feature = "fault-inject"))]
+#[cfg(all(feature = "fs", not(feature = "fault-inject")))]
 #[inline(always)]
 fn fault(_point: &str, _epoch: u64) {}
 
@@ -177,6 +184,62 @@ pub fn validate_bytes(file: &[u8]) -> Result<SavepointHeader, Invalid> {
     Ok(h)
 }
 
+/// The 4096-byte header page of a savepoint file.
+fn header_page(profile_id: u16, slot_count: u64, h: &CommitHeader, root: [u8; 32]) -> Vec<u8> {
+    let mut sh: SavepointHeader = bytemuck::Zeroable::zeroed();
+    sh.magic = NC_SAVEPOINT_MAGIC;
+    sh.layout_version = nc_abi::NC_SAVEPOINT_LAYOUT_VERSION;
+    sh.header_size = 128;
+    sh.slot_size = 64;
+    sh.profile_id = profile_id;
+    sh.chunk_size = CHUNK as u32;
+    sh.chunk_count = chunk_count(slot_count) as u32;
+    sh.slot_count = slot_count;
+    sh.epoch_id = h.epoch_id;
+    sh.ingress_record_offset = h.ingress_record_offset;
+    sh.egress_record_offset = h.egress_record_offset;
+    sh.dlq_record_offset = h.dlq_record_offset;
+    sh.state_root = root;
+    sh.barrier_timestamp_ns = h.barrier_timestamp_ns;
+    sh.header_crc32 = header_crc32(&sh);
+    let mut page = vec![0u8; PAGE as usize];
+    page[..128].copy_from_slice(bytemuck::bytes_of(&sh));
+    page
+}
+
+/// Trailer page `tp` built from `leaves`, zero-padded.
+fn trailer_page(leaves: &[[u8; 32]], tp: u64) -> Vec<u8> {
+    let mut page = vec![0u8; PAGE as usize];
+    let lo = (tp * LEAVES_PER_PAGE) as usize;
+    let hi = (lo + LEAVES_PER_PAGE as usize).min(leaves.len());
+    for (i, l) in leaves[lo..hi].iter().enumerate() {
+        page[i * 32..i * 32 + 32].copy_from_slice(l);
+    }
+    page
+}
+
+fn trailer_page_count(slot_count: u64) -> u64 {
+    align4096(chunk_count(slot_count) * 32) / PAGE
+}
+
+/// The canonical savepoint image of `state` in memory: header page, slot region, Merkle trailer,
+/// zero padding: the exact bytes a creation commit writes for the same table, profile and header.
+// @spec NC-LIB-STATE-048
+pub fn image(state: &StateTable, profile_id: u16, h: &CommitHeader) -> Vec<u8> {
+    let slot_count = state.slot_count();
+    let live = state.as_bytes();
+    let leaves = merkle_leaves(&live[..(slot_count * 64) as usize]);
+    let mut out = Vec::with_capacity(file_size(slot_count) as usize);
+    out.extend_from_slice(&header_page(profile_id, slot_count, h, root_of(&leaves)));
+    out.extend_from_slice(&live[..slot_region_len(slot_count) as usize]);
+    for tp in 0..trailer_page_count(slot_count) {
+        out.extend_from_slice(&trailer_page(&leaves, tp));
+    }
+    debug_assert_eq!(out.len() as u64, file_size(slot_count));
+    out
+}
+
+#[cfg(feature = "fs")]
 fn read_file(file: &Path) -> Result<Vec<u8>, NcError> {
     std::fs::read(file).map_err(|e| match e.kind() {
         ErrorKind::NotFound => NcError::new("NC-E-INPUT-MISSING", format!("{}: {e}", file.display())),
@@ -184,10 +247,12 @@ fn read_file(file: &Path) -> Result<Vec<u8>, NcError> {
     })
 }
 
+#[cfg(feature = "fs")]
 fn invalid(file: &Path, why: Invalid) -> NcError {
     NcError::new("NC-E-SAVEPOINT-INVALID", format!("{}: {why:?}", file.display()))
 }
 
+#[cfg(feature = "fs")]
 /// `savepoint verify FILE`: validation of one file; never writes.
 // @spec NC-LIB-STATE-031, NC-LIB-STATE-045
 pub fn verify(file: &Path) -> Result<SavepointHeader, NcError> {
@@ -195,10 +260,12 @@ pub fn verify(file: &Path) -> Result<SavepointHeader, NcError> {
     validate_bytes(&bytes).map_err(|why| invalid(file, why))
 }
 
+#[cfg(feature = "fs")]
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+#[cfg(feature = "fs")]
 /// `savepoint inspect FILE`: the header as one JSON object; never writes.
 // @spec NC-LIB-STATE-045
 pub fn inspect(file: &Path) -> Result<String, NcError> {
@@ -232,12 +299,14 @@ pub fn inspect(file: &Path) -> Result<String, NcError> {
     ))
 }
 
+#[cfg(feature = "fs")]
 fn suffixed(base: &Path, suffix: &str) -> PathBuf {
     let mut s = base.as_os_str().to_owned();
     s.push(suffix);
     PathBuf::from(s)
 }
 
+#[cfg(feature = "fs")]
 /// Lexically normalized absolute path with its parent directory canonicalized when it
 /// exists; the final component itself is never followed.
 fn resolve(p: &Path) -> Result<PathBuf, NcError> {
@@ -263,14 +332,17 @@ fn resolve(p: &Path) -> Result<PathBuf, NcError> {
     Ok(parent.join(name))
 }
 
+#[cfg(feature = "fs")]
 fn sync_dir(dir: &Path) -> Result<(), NcError> {
     let d = if dir.as_os_str().is_empty() { Path::new(".") } else { dir };
     File::open(d).and_then(|f| f.sync_all()).map_err(|e| NcError::io(d.display(), e))
 }
 
+#[cfg(feature = "fs")]
 /// Reads and validates `B.a` and `B.b`: `(exists, validation)` per file.
 type Scan = [(bool, Option<Result<(SavepointHeader, Vec<u8>), Invalid>>); 2];
 
+#[cfg(feature = "fs")]
 fn scan(base: &Path) -> Result<Scan, NcError> {
     let mut out: Scan = [(false, None), (false, None)];
     for (i, path) in [suffixed(base, ".a"), suffixed(base, ".b")].iter().enumerate() {
@@ -283,6 +355,7 @@ fn scan(base: &Path) -> Result<Scan, NcError> {
     Ok(out)
 }
 
+#[cfg(feature = "fs")]
 /// Picks the valid file with the greatest epoch (state-design §6 steps 4–5).
 /// `Ok(None)` when neither file exists.
 fn select(base: &Path, scan: Scan) -> Result<Option<(Which, SavepointHeader, Vec<u8>)>, NcError> {
@@ -308,6 +381,7 @@ fn select(base: &Path, scan: Scan) -> Result<Option<(Which, SavepointHeader, Vec
     }
 }
 
+#[cfg(feature = "fs")]
 /// `savepoint export B --out F`.
 // @spec NC-LIB-STATE-038, NC-LIB-STATE-045, NC-LIB-STATE-046, NC-LIB-STATE-047
 pub fn export(base: &Path, out: &Path) -> Result<SavepointHeader, NcError> {
@@ -347,6 +421,7 @@ pub enum Which {
     B,
 }
 
+#[cfg(feature = "fs")]
 impl Which {
     fn idx(self) -> usize {
         match self {
@@ -397,6 +472,7 @@ pub struct CommitStats {
     pub trailer_pages_written: u64,
 }
 
+#[cfg(feature = "fs")]
 /// The A/B savepoint pair at base path `B` (`B.a`, `B.b`), with its `D`, `DA`, `DB`.
 pub struct Store {
     paths: [PathBuf; 2],
@@ -411,6 +487,7 @@ pub struct Store {
     latest: Option<Which>,
 }
 
+#[cfg(feature = "fs")]
 impl Store {
     /// Startup for `run`: deletes stale `.tmp` files, validates `B.a`/`B.b`,
     /// selects and config-checks the restore file, and loads it into `state`.
@@ -501,41 +578,8 @@ impl Store {
         Ok(stats)
     }
 
-    fn header_page(&self, h: &CommitHeader, root: [u8; 32]) -> Vec<u8> {
-        let mut sh: SavepointHeader = bytemuck::Zeroable::zeroed();
-        sh.magic = NC_SAVEPOINT_MAGIC;
-        sh.layout_version = nc_abi::NC_SAVEPOINT_LAYOUT_VERSION;
-        sh.header_size = 128;
-        sh.slot_size = 64;
-        sh.profile_id = self.profile_id;
-        sh.chunk_size = CHUNK as u32;
-        sh.chunk_count = chunk_count(self.slot_count) as u32;
-        sh.slot_count = self.slot_count;
-        sh.epoch_id = h.epoch_id;
-        sh.ingress_record_offset = h.ingress_record_offset;
-        sh.egress_record_offset = h.egress_record_offset;
-        sh.dlq_record_offset = h.dlq_record_offset;
-        sh.state_root = root;
-        sh.barrier_timestamp_ns = h.barrier_timestamp_ns;
-        sh.header_crc32 = header_crc32(&sh);
-        let mut page = vec![0u8; PAGE as usize];
-        page[..128].copy_from_slice(bytemuck::bytes_of(&sh));
-        page
-    }
-
-    /// Trailer page `tp` built from `leaves`, zero-padded.
-    fn trailer_page(leaves: &[[u8; 32]], tp: u64) -> Vec<u8> {
-        let mut page = vec![0u8; PAGE as usize];
-        let lo = (tp * LEAVES_PER_PAGE) as usize;
-        let hi = (lo + LEAVES_PER_PAGE as usize).min(leaves.len());
-        for (i, l) in leaves[lo..hi].iter().enumerate() {
-            page[i * 32..i * 32 + 32].copy_from_slice(l);
-        }
-        page
-    }
-
     fn trailer_page_count(&self) -> u64 {
-        align4096(chunk_count(self.slot_count) * 32) / PAGE
+        trailer_page_count(self.slot_count)
     }
 
     /// Creation commit: full image to `target.tmp`, fdatasync, rename, fsync(dir).
@@ -550,9 +594,9 @@ impl Store {
         let toff = trailer_offset(self.slot_count);
         let tpages = self.trailer_page_count();
         for tp in 0..tpages {
-            f.write_all_at(&Self::trailer_page(&leaves, tp), toff + tp * PAGE)?;
+            f.write_all_at(&trailer_page(&leaves, tp), toff + tp * PAGE)?;
         }
-        f.write_all_at(&self.header_page(h, root_of(&leaves)), 0)?;
+        f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root_of(&leaves)), 0)?;
         fault("tmp_written", h.epoch_id);
         f.sync_data()?;
         fault("tmp_synced", h.epoch_id);
@@ -616,10 +660,10 @@ impl Store {
         }
         let toff = trailer_offset(self.slot_count);
         for &tp in &trailer_pages {
-            f.write_all_at(&Self::trailer_page(&leaves, tp), toff + tp * PAGE)?;
+            f.write_all_at(&trailer_page(&leaves, tp), toff + tp * PAGE)?;
         }
         f.sync_data()?;
-        f.write_all_at(&self.header_page(h, root_of(&leaves)), 0)?;
+        f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root_of(&leaves)), 0)?;
         fault("header_written", h.epoch_id);
         f.sync_data()?;
         fault("synced", h.epoch_id);

@@ -40,7 +40,7 @@ Copybooks in `libraries/abi/copybooks/` are the canonical layout source. The res
 | `NCSVPT.cpy` | `NC-SAVEPOINT-HEADER`, `NC-SAVEPOINT-MERKLE-LEAF` | 128, 32 |
 | `NCOPABI.cpy` | `NC-OP-INFO`, `NC-OP-CTX` | 64, 24 |
 | `NCRING.cpy` | `NC-RING-HEADER` (cross-process shared-memory rings only) | 384 |
-| `NCAUDIO.cpy` | `NC-AUDIO-EVENT` (draft, NC-ZOO) | 32 |
+| `NCAUDIO.cpy` | `NC-AUDIO-EVENT` (frozen, owned by NC-ZOO) | 32 |
 | `NCKEYDIR.cpy` | `NC-KEYDIR-ENTRY` (draft) | 16 |
 | `NCCONST.cpy` | level-78 constants | — |
 
@@ -94,6 +94,7 @@ The host validates each ingress record in this exact order. The first failure de
 4. Control record:
    - any field from §4's zero list non-zero → `MALFORMED_CONTROL` (10);
    - CHECKPOINT with `sequence_id ≤` the last committed epoch → `BARRIER_REGRESSION` (9).
+   - A host that is itself the consumer of control records, such as the `NC-ZOO` simulation loop, may add host checks here (its clock-consistency rule on `TICK` and `CHECKPOINT`) and reports a failure as `MALFORMED_CONTROL` (10) with `dlq_op_index = 0xFF`.
 5. Data record:
    - `layout_id` outside 1..5 → `UNKNOWN_LAYOUT` (6);
    - `layout_id` ≠ the pipeline's layout → `LAYOUT_MISMATCH` (7);
@@ -118,10 +119,10 @@ In ABI v1, operators may write only their owned `op_scratch` bytes of a record; 
 | 0 | CONTROL | frozen | §4 zero rule | none |
 | 1 | FRAUD_AUTH | frozen | `domain_id` = account, `category_code` = MCC, `primary_value` = amount_cents, `secondary_value` = geo_hash | `WR-PAYLOAD-FRAUD` |
 | 2 | LOB_ORDER | draft (NC-GYM-LOB) | symbol, msg type, price_ticks, quantity | `WR-PAYLOAD-LOB` |
-| 3 | ECS_COMMAND | draft (NC-ZOO) | entity, command, (pos x,y), (vel x,y) | `WR-PAYLOAD-ECS` |
+| 3 | ECS_COMMAND | frozen (owned by NC-ZOO) | entity, command, (pos x,y), (vel x,y) | `WR-PAYLOAD-ECS` |
 | 4, 5 | CLEARING_AUTH / _SETTLE | draft (NC-GYM-JOIN) | merchant, —, amount_cents, match_key | `WR-PAYLOAD-CLEARING` |
 
-**Layout 3 (`ECS_COMMAND`) `category_code` table (`[D]` draft, `NC-ZOO`):**
+**Layout 3 (`ECS_COMMAND`) `category_code` table (frozen, owned by `NC-ZOO`):**
 
 | `category_code` | Name | Meaning |
 |---|---|---|
@@ -154,7 +155,7 @@ A draft layout's ids are reserved now. Its fields freeze when the owning LLD pas
 
 Risk flags are one byte per rule, not bits of one word. Different stage threads can then set them with plain byte stores, never read-modify-writing each other's bits.
 
-**Profile 2 — ENTITY** (draft, NC-ZOO): ten 32-bit fields per `NCSTATE.cpy`, with position coordinates in micrometers (`SSE-POS-X-UM` / `pos_x_um` at offset 0, `SSE-POS-Y-UM` / `pos_y_um` at offset 4), velocity in mm/s (`SSE-VEL-X-MM-S`, `SSE-VEL-Y-MM-S` at offsets 8, 12), rotation in milliradians (`SSE-ROTATION-MRAD` at offset 16), and `SSE-HEALTH` at offset 20. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
+**Profile 2 — ENTITY** (frozen, owned by NC-ZOO; field bounds and semantics in `docs/intent/zoo/zoo-design.md` §3.2): ten 32-bit fields per `NCSTATE.cpy`, with position coordinates in micrometers (`SSE-POS-X-UM` / `pos_x_um` at offset 0, `SSE-POS-Y-UM` / `pos_y_um` at offset 4), velocity in mm/s (`SSE-VEL-X-MM-S`, `SSE-VEL-Y-MM-S` at offsets 8, 12), rotation in milliradians (`SSE-ROTATION-MRAD` at offset 16), and `SSE-HEALTH` at offset 20. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
 
 **Profile 4 — TUBULIN_DIMER** (`NC_PROFILE_TUBULIN_DIMER = 4`, owned by `NC-GYM-QUGB`; `NCSTATE.cpy` `SS-TUBULIN-DIMER`): integer configuration of one tubulin dimer for the quantum-bio harness. It holds `disorder_seed` (`u64`, 0..7), `frame_index` (`u32`, 8..11; `0…3099` or `0xFFFF_FFFF` for the ordered 1JFF geometry), `site_present[8]` (12..19; each `0` or `1`), `dimer_flags` (20; bit 0 added binding-pocket tryptophan, bits 1–7 zero), and reserved bytes 21..63, which must be zero. No operator chain owns profile-4 bytes; the harness writes them directly into savepoints.
 
