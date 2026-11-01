@@ -140,18 +140,48 @@ That is 4 named preparations plus 8 site-localized runs, 12 runs in all. [G1] pu
 | Ordered 1JFF dimer spectrum `Γ_j/γ`, `W = 0` | 2.039, 1.399, 1.204, 1.134, 0.944, 0.728, 0.442, 0.109 | [G1] eigenstate-preparation figure legends | ±0.005 per ratio; sum 8 |
 | Ordered 1JFF reference QY, `s = 10`, `W = 0` | 0.1425 | [G2] Fig. 2 (left); Patwa et al. 2024 | ±0.002 absolute |
 | Ordered 1JFF reference QY, `s = 100`, `W = 0` | 0.1434 | [G2] Fig. 1, ordered curve | ±0.002 absolute |
-| Random 10-spiral MD ensemble QY, `W = 0` | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
-| MD-ensemble mean QY vs `s ∈ S` (rises toward ≈ 0.142), `W = 0` | digitized curve | [G2] Fig. 1 | ±0.002 absolute at every `s` |
-| QY vs `s ∈ S` for each `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
+| Random 10-spiral MD ensemble QY, `W = 0` — deferred (NC-GYM-QUGB-008) | 0.1417 | [G2] Fig. 2 | ±0.002 absolute |
+| MD-ensemble mean QY vs `s ∈ S` (rises toward ≈ 0.142), `W = 0` — deferred (NC-GYM-QUGB-009) | digitized curve | [G2] Fig. 1 | ±0.002 absolute at every `s` |
+| QY vs `s ∈ S` for each `W ∈ {0, 100, 200, 500, 1000} cm⁻¹` — deferred (NC-GYM-QUGB-010) | digitized curves | [G2] Fig. 3 | ±0.002 absolute per digitized point |
 | Pairwise `C_l1(t)`, `E_N(t)` for the 4 named preparations, and eigenstate probabilities `P_j(t)` for the 8 site-localized runs, ordered 1JFF dimer, `W = 0` | digitized curves; fully coherent: 500 ps window means of pair (3, 8) and its `t = 0` value | [G1] preparation figures (0–5, 0–80 and 0–15 ns windows) and Fig. 6 | per digitized point: within ±5 % relative **or** ±0.005 absolute |
 | Trace-distance backflow, ordered 1JFF one-spiral network (104 sites), `W = 0` — deferred (NC-GYM-QUGB-007, -020) | `D_k(t)` for `X_2`, `X_9`, `X_13`; `𝒩(k)` for `k = 2…13`, both initial pairs | [G1] §III.6, backflow figure (top panels and summary) | `D_k(t)` per digitized point as for `C_l1`; `𝒩(k)` within ±10 % relative is deferred (NC-GYM-QUGB-020) — see Decisions & Alternatives |
-| Trp3 (α388) removal, mean over the plotted `s`, `W = 0` | ΔQY = +3.5 % | [G2] Results, Fig. 5 | ±0.5 percentage points |
-| Added Trp, 25 % of dimers modified, mean over the plotted `s`, `W = 0` | ΔQY = −1.6 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
-| Added Trp, every dimer modified, mean over the plotted `s`, `W = 0` | ΔQY = −8.9 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
+| Trp3 (α388) removal, mean over the plotted `s`, `W = 0` — deferred (NC-GYM-QUGB-011) | ΔQY = +3.5 % | [G2] Results, Fig. 5 | ±0.5 percentage points |
+| Added Trp, 25 % of dimers modified, mean over the plotted `s`, `W = 0` — deferred (NC-GYM-QUGB-018) | ΔQY = −1.6 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
+| Added Trp, every dimer modified, mean over the plotted `s`, `W = 0` — deferred (NC-GYM-QUGB-018) | ΔQY = −8.9 % | [G2] Results, Fig. 5 | ±1.0 percentage point |
 
 Backflow `𝒩(k)` is integrated over 0–5000 ps on a uniform 1 ps grid with centred differences. Digitized curves and published integrals live in `gym/quantum-bio/reference/`, one CSV per figure panel. Each file carries a header that names the source figure, the digitization tool and the axis calibration.
 
 The experimental microtubule results in [G2] measure a different quantity from the simulated ΔQY: −7.27 % and −11.20 % at 280 nm, and −8.21 % and −16.45 % at 295 nm, for added L-Trp at 0.25 and 1.0. They are reported alongside the simulation results but are not parity targets.
+
+### 6.1 MD-ensemble targets: deferred
+
+Every MD-ensemble target (NC-GYM-QUGB-008…011, -018) is deferred because the locally regenerated ensemble of §9 does not reproduce the single-dimer quantum yield that [G2]'s ensemble starts from. The dimer QY is the quantity the assembly targets inherit: the assembly QY at every `s` sits a nearly constant 0.006 below the published curve, and the perturbation targets (011, 018) are ratios of two such ensembles, so their sign cannot be trusted until the baseline is right.
+
+Single-dimer QY (`W = 0`, 298 K) along the §9 protocol, with the angle between the α407 and β346 transition dipoles, the brightest pair:
+
+| Structure | Dimer QY | α407–β346 angle |
+|---|---|---|
+| 1JFF (ordered reference) | 0.1337 | 24.6° |
+| 1TVK as deposited; [G2] Table S10 gives 0.1354 for its MD start | 0.1358 | 17.0° |
+| Prepared system (PDBFixer, PROPKA, `tleap`), before minimization | 0.1358 | 17.0° |
+| After minimization | 0.1351 | 19.0° |
+| End of equilibration (1.1 ns, restraints released) | 0.1291 | 34.8° |
+| Production, 6.2 ns mean (500-frame blocks 0.1298 → 0.1278) | 0.1288 | 50–66° |
+
+Measured against the fixtures: 008 gives 0.1360 (target 0.1417 ± 0.002); 009 gives 0.1287, 0.1326, 0.1351, 0.1360, 0.1365, 0.1368, 0.1369, 0.1369 for `s = 1 … 80`, each about 0.006 under the digitized curve; 011 gives a Trp3-removal ΔQY of −1.4 % at `s = 5, 10, 20` against +3.5 %. 010 and 018 were not run: they build on the same ensemble.
+
+The offset is not sampling noise. The QY autocorrelation in production integrates to about 230 ps, so 6.2 ns holds about 13 effective samples and the standard error of the mean is about 0.0005. The loss happens during the unrestrained half of equilibration and is local: the α/β hinge rotates only 3.6–4.1°, the χ1/χ2 rotamers of α407 and β346 stay within 10–15° of the crystal, yet each indole tilts about 22° within its own subunit frame, which places the change in the backbone of the interface helix caps (the ends of H10 and H11') rather than in a rotamer flip or a domain motion. Restoring one indole at a time to its crystal geometry in each frame (Cα fit of the prepared dimer onto the frame) shows β346 as the consistent single largest contributor (+0.003 to +0.005 of QY) in every control run, with the remainder spread over the other sites; restoring all eight recovers 0.1358 exactly.
+
+Controls of 400 ps each (the §9 heating and equilibration, then 200 production frames), single-dimer production mean over the 200 frames:
+
+| Preparation | seed 20260425 | seed 1 | seed 2 | mean |
+|---|---|---|---|---|
+| §9 as committed | 0.1288 | 0.1324 | 0.1319 | 0.1310 |
+| plus the 1JFF N-site Mg²⁺ placed in the α-GTP pocket | 0.1382 | 0.1326 | 0.1326 | 0.1345 |
+
+Each 400 ps run holds about two decorrelated samples, and the seed spread of 0.004 is that noise. The one high value came from β407 drifting into a geometry brighter than its crystal one (restoring β407 to the crystal lowers that run to 0.1330), 53 Å from the placed ion, and the two other Mg²⁺ seeds match the Mg²⁺-free runs. 1TVK has no Mg²⁺ in its model and the ion is not what the committed protocol lacks. Mg²⁺ is also 24 Å from β346 and 36 Å from α346 in 1JFF; epothilone A, the histidine protonation choices and the rebuilt residues are all farther from the eight indoles than that.
+
+What remains different from [G2] cannot be tested without leaving the repository: Berendsen coupling in `pmemd.cuda`, SWISS-MODEL and H++ for preparation, and the nucleotide library behind "standard Amber libraries". The targets return to `[ ]` when a locally reproducible ensemble gives a single-dimer production mean of 0.135 ± 0.002 over at least 6 ns; until then the committed fixtures remain the ensemble the deferred suite reads, so that the frame check (NC-GYM-QUGB-021) and the assembly code stay exercised.
 
 ## 7. Parameters the references do not publish
 
@@ -220,6 +250,7 @@ One spiral is 13 slots, and the maximum assembly is 1,300 slots (83,200 bytes). 
 | `D_k(t)` parity | Deferred (NC-GYM-QUGB-007) | Window-mean comparison as for the coherent curves | Window means of the published `D_k(t)` disagree with the model by more than the tolerance at every window size, also with the published construction (§4): mean `D_13` over 1–5 ns is 0.20 for the population pair against a published 0.14. No relabelling of the neighbours `T_k` fits the three published panels, so the difference lies in how [G1] evaluated the backflow, which it does not state. |
 | MD frame superposition | Least-squares fit of each frame onto 1JFF over the Cα atoms of residues paired by sequence position | Building from each frame's raw MD coordinates; aligning on chain centroids; pairing residues by chain and residue number | §4 acts in the source frame, so every frame must share 1JFF's frame for its placement to mean the same thing. A Cα fit is the standard cpptraj alignment and uses only atoms both structures contain. Residue numbers do not pair the chains: 1JFF numbers β with gaps, so pairing by number would match β residues 2 to 10 positions apart. |
 | MD centroid atoms | The heavy atoms 1JFF's centroid counts, matched by residue pairing and atom name | All heavy atoms of the MD model | The MD model includes rebuilt residues that 1JFF lacks, which would shift its centroids relative to 1JFF's. The proxy tryptophan (§5a) is placed from the α centroid, so the two must measure the same thing. |
+| MD-ensemble parity | Deferred (NC-GYM-QUGB-008…011, -018); the §9 fixtures stay committed and the frame check (021) stays active | Widening the tolerances to the measured offset; adding the 1JFF Mg²⁺ to the preparation; fetching published nucleotide libraries or a QM suite; emailing the authors for their trajectory | The local ensemble's single-dimer QY is 0.129–0.132 against 0.135 for the crystal and for [G2]'s ensemble, and every MD target misses by that offset (§6.1). Widening tolerances would turn a parity target into a fit. Three seeds with the N-site Mg²⁺ average 0.1345 against 0.1310 without it, within seed noise, and the one high run owes its value to a site 53 Å from the ion. External parameter files, web services and author requests break the self-contained rule. |
 | `𝒩(k)` parity | Deferred (NC-GYM-QUGB-020); `D_k(t)` curves are the backflow parity target | A coarser evaluation grid or smoothing chosen to match the published values; a finer grid | On the 1 ps centred-difference grid `𝒩(k)` is 15–51, against published values near 1: `D_k(t)` oscillates on sub-picosecond scales and every oscillation adds to the positive variation, so a finer grid raises the total (20–61 at 0.1 ps). [G1] states no evaluation rule, and a grid picked to match the six legend values would be a fit. Reinstate the target when the published rule is known. |
 | 11.7° rotation axis | The line parallel to `x` through β-Trp346 CD2 | The CD2 → CE2 bond axis through CD2 | The construction code rotates about `x` through that atom; the bond-axis reading of the prose does not reproduce the published geometry. |
 | Curve tolerance | ±5 % relative or ±0.005 absolute, whichever is looser | Relative only | A relative bound alone is unattainable where decay curves approach zero. |

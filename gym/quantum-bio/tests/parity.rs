@@ -31,35 +31,35 @@ fn g1_spiral_backflow() {
 
 // @spec NC-GYM-QUGB-008
 #[test]
-#[ignore = "parity suite: 10-spiral MD ensemble"]
+#[ignore = "deferred (NC-GYM-QUGB-008 [D]): the local MD ensemble gives a dimer QY of 0.129 against the published 0.135; quantum-bio-design.md §6.1"]
 fn g2_ten_spiral_md_ensemble_qy() {
     assert_parity(parity::ten_spiral_md_qy(&reference()));
 }
 
 // @spec NC-GYM-QUGB-009
 #[test]
-#[ignore = "parity suite: MD ensemble up to N = 10,400; nightly"]
+#[ignore = "deferred (NC-GYM-QUGB-009 [D]): the local MD ensemble gives a dimer QY of 0.129 against the published 0.135; quantum-bio-design.md §6.1"]
 fn g2_qy_versus_spiral_count() {
     assert_parity(parity::qy_vs_spirals(&reference()));
 }
 
 // @spec NC-GYM-QUGB-010
 #[test]
-#[ignore = "parity suite: MD ensemble with static disorder up to N = 10,400; nightly"]
+#[ignore = "deferred (NC-GYM-QUGB-010 [D]): the local MD ensemble gives a dimer QY of 0.129 against the published 0.135; quantum-bio-design.md §6.1"]
 fn g2_qy_versus_static_disorder() {
     assert_parity(parity::qy_vs_disorder(&reference()));
 }
 
 // @spec NC-GYM-QUGB-011
 #[test]
-#[ignore = "parity suite: paired MD ensemble up to N = 10,400; nightly"]
+#[ignore = "deferred (NC-GYM-QUGB-011 [D]): the local MD ensemble gives a dimer QY of 0.129 against the published 0.135; quantum-bio-design.md §6.1"]
 fn g2_trp3_removal() {
     assert_parity(parity::trp3_removal(&reference()));
 }
 
 // @spec NC-GYM-QUGB-018
 #[test]
-#[ignore = "parity suite: paired MD ensemble up to N = 10,400; nightly"]
+#[ignore = "deferred (NC-GYM-QUGB-018 [D]): the local MD ensemble gives a dimer QY of 0.129 against the published 0.135; quantum-bio-design.md §6.1"]
 fn g2_added_tryptophan_proxy() {
     assert_parity(parity::added_trp(&reference()));
 }
