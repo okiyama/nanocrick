@@ -197,7 +197,7 @@ The bulk tube is not a published model, so its checks are internal: the solver m
 |---|---|---|
 | Block decomposition against the dense bulk `H_eff` built directly by the §5 minimum-image rule; `s <= 20`, `p ∈ {1, 2, 5}` dividing `s`; the ordered geometry, and the ordered geometry with `W = 200 cm⁻¹` disorder on the supercell | identical eigenvalue multisets | 10⁻⁷ of the largest `\|λ_j\|` |
 | Supercell folding, ordered geometry: `(M, p) = (s/p, p)` against `(s, 1)` for every divisor `p` of `s <= 20` with `s/p >= 2` | identical eigenvalue multisets | 10⁻⁷ of the largest `\|λ_j\|` |
-| Open → bulk convergence, ordered geometry, `W = 0`, `s ∈ {10, 20, 40, 100, 200}`, both QY values through the CPU reduction | `\|QY_bulk(s) − QY_open(s)\|` strictly decreasing in `s`; below 0.002 at `s = 100` and `s = 200` | as stated |
+| Open → bulk convergence, ordered geometry, `W = 0`, `s ∈ {10, 20, 40, 100, 200}`, both QY values through the CPU reduction | `\|QY_bulk(s) − QY_open(s)\|` strictly decreasing in `s`; below 0.002 at `s = 100` and `s = 200`. Measured: 9.2 × 10⁻⁴, 5.0 × 10⁻⁴, 2.5 × 10⁻⁴, 1.0 × 10⁻⁴, 5.1 × 10⁻⁵ (the `s = 200` open reduction takes 83 min on the CPU) | as stated |
 | Ordered bulk tube at `s = 10,000` (`p = 1`, `M = 10,000`, `N = 1,040,000`) on the CPU, with no `104·s × 104·s` array | `104·s` pooled eigenvalues with `Σ_j Γ_j = 104·s·γ`; measured: QY 0.14349, `η_SR` 589.8, `Σ_j Γ_j/(Nγ) − 1 = 8 × 10⁻¹⁴`, 133 s | `Σ_j Γ_j` within 10⁻⁶ relative |
 
 The open-tube curve measured on the committed code (ordered 1JFF, `W = 0`, GPU reduction above `N = 2,000`):
