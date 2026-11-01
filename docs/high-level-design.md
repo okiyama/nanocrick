@@ -31,7 +31,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 
 ### Milestone Roadmap (M1–M6)
 - **M1–M4 (Core & Cross-Runtime Portability — Active)**: Implement `libraries/` (`abi`, `state`, `runtime`, `conformance`), `gym/fraud-velocity/` (`NC-GYM-FRAUD`), and `museum/handshake/` (`NC-MUSEUM-HS`).
-- **Alongside the milestones**: `gym/quantum-bio/` (`NC-GYM-QUGB`), the tryptophan-network parity harness, is active under the floating-point exemption stated in Non-Goals; its ordered-structure targets are implemented and its MD-ensemble and backflow targets are `[D]`.
+- **Alongside the milestones**: `gym/quantum-bio/` (`NC-GYM-QUGB`), the tryptophan-network parity harness, is active under the floating-point exemption stated in Non-Goals; its ordered-structure targets are implemented, its bulk-tube scaling solver (periodic supercells beyond the published 100 spirals) is implemented, and its MD-ensemble and backflow targets are `[D]`.
 - **M5 (Hardware-Sympathetic Performance Pass — Design-Only `[D]`)**: Feature-flagged A/B optimizations in `nc-rust` (2 MB THP huge pages, ingress software prefetch, Alder Lake P-core/E-core hybrid pinning with private per-shard dirty bitmaps merged at barriers, `io_uring` + `SQPOLL`, `O_DIRECT` ingress, AVX2 non-temporal sink/checkpoint copies, and batch stable radix partitioning) and `gym/fraud-velocity/RESULTS.md`.
 - **M6a (zoo Murmuration Exhibit — Active)**: `zoo/sim/` (`nc-zoo`: the authoritative 20 Hz integer simulation over profile 2 `ENTITY` slots driven by layout 3 `ECS_COMMAND` records, the 64-tick rollback ring, canonical savepoint images, a native CLI and a `wasm32` build of the same crate) and `zoo/murmuration/` (the shallot WebGPU exhibit, a flocking display of `ENTITY` slots: single-copy slot-byte upload into a storage buffer, instanced rendering, HUD, audio, savepoint export and import, and parity of the same crate built for `x86_64` and `wasm32`). Prerequisites in `libraries/`: profile 2, layout 3 and `NC-AUDIO-EVENT` leave draft status, and the in-memory subset of `nc-core` (state table, host validation, record forms, Merkle hashing, savepoint images and validation) builds for `wasm32`.
 - **M6b & Extended Architecture (Design-Only `[D]`)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings (`NC_PROFILE_ACCOUNT_WINDOWED`), layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, a VRAM-resident copy of `zoo/` state and of its rollback ring, `zoo/` network transport (a native authoritative server streaming slot bytes to shallot clients), `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit (`NC-MUSEUM-GPU`), and NVMe-tiered larger-than-RAM state.
@@ -103,7 +103,7 @@ flowchart TD
         G2["lob-matcher (NC-GYM-LOB) [D]"]
         G3["chaos-backpressure (NC-GYM-CHAOS) [D]"]
         G4["dual-stream-join (NC-GYM-JOIN) [D]"]
-        G5["quantum-bio (NC-GYM-QUGB) [Active]<br/>Tryptophan-network parity harness (floating-point exemption)"]
+        G5["quantum-bio (NC-GYM-QUGB) [Active]<br/>Tryptophan-network parity harness and bulk-tube scaling solver (floating-point exemption)"]
     end
 
     subgraph ZOO["zoo/ (NC-ZOO Leaf LLD) [M6a Active]"]

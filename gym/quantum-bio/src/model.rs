@@ -29,7 +29,7 @@ pub const CM_TO_PER_PS: f64 = 2.0 * std::f64::consts::PI * C_M_S * 100.0 * 1e-12
 pub const GOLDEN: u64 = 0x9E37_79B9_7F4A_7C15;
 
 /// `k₀ = 2π/λ₀` in nm⁻¹.
-fn k0_per_nm() -> f64 {
+pub(crate) fn k0_per_nm() -> f64 {
     2.0 * std::f64::consts::PI / LAMBDA0_NM
 }
 
@@ -65,6 +65,16 @@ fn kernels(a: f64, mm: f64, mr: f64) -> (f64, f64) {
     (d, g)
 }
 
+/// `(Δ_nm, G_nm)` in cm⁻¹ of two unit dipoles separated by `r` (nm), for the single-site rate
+/// `gamma` and wavenumber `k0` of `gamma_cm()` and `k0_per_nm()`; even in `r`.
+pub(crate) fn pair_coupling(gamma: f64, k0: f64, mu_a: crate::Vec3, mu_b: crate::Vec3, r: crate::Vec3) -> (f64, f64) {
+    let rh = v3::unit(r);
+    let mm = v3::dot(mu_a, mu_b);
+    let mr = v3::dot(mu_a, rh) * v3::dot(mu_b, rh);
+    let (d, g) = kernels(k0 * v3::norm(r), mm, mr);
+    (gamma * d, gamma * g)
+}
+
 /// Real symmetric `Δ` and `G` (cm⁻¹), row-major `N × N`.
 pub(crate) fn coupling_real(sites: &[Site]) -> (Vec<f64>, Vec<f64>) {
     let n = sites.len();
@@ -75,15 +85,11 @@ pub(crate) fn coupling_real(sites: &[Site]) -> (Vec<f64>, Vec<f64>) {
     for i in 0..n {
         g[i * n + i] = gamma;
         for j in i + 1..n {
-            let r = v3::sub(sites[i].pos_nm, sites[j].pos_nm);
-            let rh = v3::unit(r);
-            let mm = v3::dot(sites[i].dipole, sites[j].dipole);
-            let mr = v3::dot(sites[i].dipole, rh) * v3::dot(sites[j].dipole, rh);
-            let (d, gg) = kernels(k0 * v3::norm(r), mm, mr);
-            delta[i * n + j] = gamma * d;
-            delta[j * n + i] = gamma * d;
-            g[i * n + j] = gamma * gg;
-            g[j * n + i] = gamma * gg;
+            let (d, gg) = pair_coupling(gamma, k0, sites[i].dipole, sites[j].dipole, v3::sub(sites[i].pos_nm, sites[j].pos_nm));
+            delta[i * n + j] = d;
+            delta[j * n + i] = d;
+            g[i * n + j] = gg;
+            g[j * n + i] = gg;
         }
     }
     (delta, g)
@@ -142,39 +148,119 @@ enum Reduction<'a> {
     Gpu(&'a mut crate::gpu::Bridge),
 }
 
-/// Eigenvalues of `H_eff − ω₀`. Small systems use the general complex Schur solver; large
-/// ones the complex-symmetric tridiagonal solver (`csym`), whose reduction may run on the GPU
-/// worker, falling back to Schur if that reduction is ill-conditioned.
-fn eigenvalues_h_eff(offsets_cm: &[f64], delta: &[f64], g: &[f64], how: Reduction) -> std::io::Result<Vec<Complex64>> {
-    let n = offsets_cm.len();
-    if n >= CSYM_MIN_N {
-        let mut a = Vec::with_capacity(n * n);
-        for i in 0..n {
-            for j in 0..n {
-                let re = delta[i * n + j] + if i == j { offsets_cm[i] } else { 0.0 };
-                a.push(Complex64::new(re, -0.5 * g[i * n + j]));
-            }
-        }
-        let reduced = match how {
-            Reduction::Gpu(b) => b.tridiagonalize(&a, n)?,
-            Reduction::Auto if n >= crate::gpu::GPU_MIN_N => match crate::gpu::tridiagonalize_shared(&a, n) {
-                Some(r) => r,
-                None => crate::csym::tridiagonalize(&mut a, n),
-            },
-            _ => crate::csym::tridiagonalize(&mut a, n),
-        };
-        drop(a);
-        if let Some(v) = reduced.and_then(|(d, e)| crate::csym::tridiagonal_eigenvalues(d, e)) {
-            return Ok(v);
-        }
-    }
-    Ok(linalg::eigenvalues(h_eff(offsets_cm, delta, g)))
+/// Why a spectrum could not be computed.
+#[derive(Debug)]
+pub enum SolverError {
+    /// Every site order met a near-isotropic reflector (or QL did not converge), and the order
+    /// `n` is above `SCHUR_MAX_N`, so the dense Schur solver is not attempted.
+    Declined { n: usize, orders: u64 },
+    /// The GPU worker failed while reducing.
+    Io(std::io::Error),
 }
 
-fn spectrum_by(sites: &[Site], offsets_cm: &[f64], how: Reduction) -> std::io::Result<Spectrum> {
+impl std::fmt::Display for SolverError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SolverError::Declined { n, orders } => write!(f, "the complex-symmetric reduction of an order-{n} matrix declined in all {orders} site orders (near-isotropic reflector), and the dense Schur solver is not attempted above order {SCHUR_MAX_N}"),
+            SolverError::Io(e) => write!(f, "GPU worker: {e}"),
+        }
+    }
+}
+
+impl From<std::io::Error> for SolverError {
+    fn from(e: std::io::Error) -> Self {
+        SolverError::Io(e)
+    }
+}
+
+/// Site orders the reduction tries, first to last: the Fisher–Yates orders of seeds 1, 2 and 3,
+/// then the natural order (design §9). The natural spiral-by-spiral order is the worst conditioned,
+/// and a reflector's isotropy is invariant under every complex-orthogonal similarity that keeps
+/// the reduced part tridiagonal, so only a different order can avoid it.
+pub const ORDER_SEEDS: [u64; 4] = [1, 2, 3, 0];
+/// Largest order for which the dense Schur solver is used after every order declined; above it
+/// the three dense matrices Schur needs and its single-threaded `O(N³)` are out of reach.
+pub const SCHUR_MAX_N: usize = 4_000;
+
+/// The `seed`-th site order: the identity for `seed = 0`, else a Fisher–Yates shuffle driven by
+/// `splitmix64_once` from `seed`.
+pub fn site_order(n: usize, seed: u64) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..n).collect();
+    if seed > 0 {
+        let mut x = seed;
+        for i in (1..n).rev() {
+            x = nc_datagen::splitmix64_once(x);
+            order.swap(i, (x % (i as u64 + 1)) as usize);
+        }
+    }
+    order
+}
+
+/// The dense open `H_eff − ω₀` as a matrix, formed row by row (the Schur path).
+fn h_eff_dense(sites: &[Site], offsets_cm: &[f64]) -> DMatrix<Complex64> {
+    let n = sites.len();
+    let mut a = DMatrix::<Complex64>::zeros(n, n);
+    let mut row = vec![Complex64::new(0.0, 0.0); n];
+    for i in 0..n {
+        h_eff_row(sites, offsets_cm, i, &mut row);
+        for (j, z) in row.iter().enumerate() {
+            a[(i, j)] = *z;
+        }
+    }
+    a
+}
+
+/// The CPU reduction of the open `H_eff`: one `N × N` matrix, formed row by row and dropped
+/// on return.
+fn reduce_open_on_cpu(sites: &[Site], offsets_cm: &[f64]) -> Option<(Vec<Complex64>, Vec<Complex64>)> {
+    let n = sites.len();
+    let mut a = vec![Complex64::new(0.0, 0.0); n * n];
+    for i in 0..n {
+        h_eff_row(sites, offsets_cm, i, &mut a[i * n..(i + 1) * n]);
+    }
+    crate::csym::tridiagonalize(&mut a, n)
+}
+
+/// Eigenvalues of `H_eff − ω₀`. Small systems use the general complex Schur solver; large
+/// ones the complex-symmetric tridiagonal solver (`csym`), whose reduction may run on the GPU
+/// worker. `H_eff` is formed row by row from the sites: streamed to the worker with no `N × N`
+/// array on the host, or held as the one `N × N` matrix of the CPU reduction (design §9). When
+/// the reduction declines (near-isotropic reflector) or QL does not converge, the next order of
+/// `ORDER_SEEDS` is tried; after every order declined, Schur is used up to `SCHUR_MAX_N` and the
+/// failure reported above it.
+// @spec NC-GYM-QUGB-029, NC-GYM-QUGB-030
+fn eigenvalues_h_eff(sites: &[Site], offsets_cm: &[f64], mut how: Reduction) -> Result<Vec<Complex64>, SolverError> {
+    let n = sites.len();
+    if n >= CSYM_MIN_N {
+        for seed in ORDER_SEEDS {
+            let order = site_order(n, seed);
+            let (s, o): (Vec<Site>, Vec<f64>) = (order.iter().map(|&i| sites[i]).collect(), order.iter().map(|&i| offsets_cm[i]).collect());
+            let (s, o) = (&s[..], &o[..]);
+            let row = |i: usize, out: &mut [Complex64]| h_eff_row(s, o, i, out);
+            let reduced = match &mut how {
+                Reduction::Gpu(b) => b.tridiagonalize_rows(n, row)?,
+                Reduction::Auto if n >= crate::gpu::GPU_MIN_N => match crate::gpu::tridiagonalize_shared_rows(n, row) {
+                    Some(r) => r,
+                    None => reduce_open_on_cpu(s, o),
+                },
+                _ => reduce_open_on_cpu(s, o),
+            };
+            match reduced.map(|(d, e)| crate::csym::tridiagonal_eigenvalues_checked(d, e)) {
+                Some(Ok(v)) => return Ok(v),
+                Some(Err(f)) => eprintln!("quantum-bio: QL did not converge for N = {n} in site order {seed} (eigenvalue {}, block of {}); retrying in another order", f.l, f.m - f.l + 1),
+                None => eprintln!("quantum-bio: the reduction of N = {n} declined in site order {seed} (near-isotropic reflector); retrying in another order"),
+            }
+        }
+        if n > SCHUR_MAX_N {
+            return Err(SolverError::Declined { n, orders: ORDER_SEEDS.len() as u64 });
+        }
+    }
+    Ok(linalg::eigenvalues(h_eff_dense(sites, offsets_cm)))
+}
+
+fn spectrum_by(sites: &[Site], offsets_cm: &[f64], how: Reduction) -> Result<Spectrum, SolverError> {
     assert_eq!(sites.len(), offsets_cm.len(), "one offset per site");
-    let (d, g) = coupling_real(sites);
-    let vals = eigenvalues_h_eff(offsets_cm, &d, &g, how)?;
+    let vals = eigenvalues_h_eff(sites, offsets_cm, how)?;
     Ok(Spectrum { energies_cm: vals.iter().map(|z| z.re).collect(), gammas_cm: vals.iter().map(|z| -2.0 * z.im).collect() })
 }
 
@@ -182,16 +268,26 @@ fn spectrum_by(sites: &[Site], offsets_cm: &[f64], how: Reduction) -> std::io::R
 /// `QUGB_GPU_SOLVER` worker when one is available, else the CPU.
 // @spec NC-GYM-QUGB-003, NC-GYM-QUGB-022
 pub fn spectrum(sites: &[Site], offsets_cm: &[f64]) -> Spectrum {
-    spectrum_by(sites, offsets_cm, Reduction::Auto).expect("the automatic reduction falls back instead of failing")
+    spectrum_checked(sites, offsets_cm).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// `spectrum` reporting a declined reduction instead of panicking.
+pub fn spectrum_checked(sites: &[Site], offsets_cm: &[f64]) -> Result<Spectrum, SolverError> {
+    spectrum_by(sites, offsets_cm, Reduction::Auto)
 }
 
 /// `spectrum` with the reduction on the CPU.
 pub fn spectrum_cpu(sites: &[Site], offsets_cm: &[f64]) -> Spectrum {
-    spectrum_by(sites, offsets_cm, Reduction::Cpu).expect("the CPU reduction does not fail")
+    spectrum_cpu_checked(sites, offsets_cm).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// `spectrum_cpu` reporting a declined reduction instead of panicking.
+pub fn spectrum_cpu_checked(sites: &[Site], offsets_cm: &[f64]) -> Result<Spectrum, SolverError> {
+    spectrum_by(sites, offsets_cm, Reduction::Cpu)
 }
 
 /// `spectrum` with the reduction of any network of `N ≥ 64` sites on `bridge`.
-pub fn spectrum_gpu(bridge: &mut crate::gpu::Bridge, sites: &[Site], offsets_cm: &[f64]) -> std::io::Result<Spectrum> {
+pub fn spectrum_gpu(bridge: &mut crate::gpu::Bridge, sites: &[Site], offsets_cm: &[f64]) -> Result<Spectrum, SolverError> {
     spectrum_by(sites, offsets_cm, Reduction::Gpu(bridge))
 }
 
@@ -228,6 +324,95 @@ pub fn thermal_qy(spec: &Spectrum, t_kelvin: f64) -> f64 {
     }
     let gth = num / z;
     gth / (gth + gamma_nr_cm())
+}
+
+/// Row `i` of the open `H_eff − ω₀` (design §5), formed from the sites and offsets alone.
+// @spec NC-GYM-QUGB-029
+pub fn h_eff_row(sites: &[Site], offsets_cm: &[f64], i: usize, row: &mut [Complex64]) {
+    let n = sites.len();
+    assert!(offsets_cm.len() == n && row.len() == n && i < n, "row {i} of an {n}-site H_eff");
+    let (gamma, k0) = (gamma_cm(), k0_per_nm());
+    for j in 0..n {
+        row[j] = if j == i {
+            Complex64::new(offsets_cm[i], -0.5 * gamma)
+        } else {
+            let (d, g) = pair_coupling(gamma, k0, sites[i].dipole, sites[j].dipole, v3::sub(sites[i].pos_nm, sites[j].pos_nm));
+            Complex64::new(d, -0.5 * g)
+        };
+    }
+}
+
+/// Eigenvalues of a complex-symmetric row-major `n × n` matrix by the reduction its order
+/// selects (design §9): Schur below 64, the complex-symmetric reduction from 64 with the GPU
+/// worker from 2,000 when one is available, and Schur as the fallback.
+// @spec NC-GYM-QUGB-024
+pub fn symmetric_eigenvalues(a: Vec<Complex64>, n: usize) -> Vec<Complex64> {
+    symmetric_eigenvalues_by(a, n, Reduction::Auto).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// `symmetric_eigenvalues` with the reduction on the CPU.
+// @spec NC-GYM-QUGB-024
+pub fn symmetric_eigenvalues_cpu(a: Vec<Complex64>, n: usize) -> Vec<Complex64> {
+    symmetric_eigenvalues_by(a, n, Reduction::Cpu).unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// `symmetric_eigenvalues` with the reduction of any matrix of order `>= 64` on `bridge`.
+pub fn symmetric_eigenvalues_gpu(bridge: &mut crate::gpu::Bridge, a: Vec<Complex64>, n: usize) -> Result<Vec<Complex64>, SolverError> {
+    symmetric_eigenvalues_by(a, n, Reduction::Gpu(bridge))
+}
+
+/// The matrix is copied (in the current site order) before each complex-symmetric reduction so
+/// that the Schur fallback keeps the original; the orders of `ORDER_SEEDS` are tried in turn.
+// @spec NC-GYM-QUGB-030
+fn symmetric_eigenvalues_by(a: Vec<Complex64>, n: usize, mut how: Reduction) -> Result<Vec<Complex64>, SolverError> {
+    assert_eq!(a.len(), n * n, "a row-major {n} × {n} matrix");
+    if n >= CSYM_MIN_N {
+        for seed in ORDER_SEEDS {
+            let order = site_order(n, seed);
+            let mut b: Vec<Complex64> = Vec::with_capacity(n * n);
+            for &i in &order {
+                b.extend(order.iter().map(|&j| a[i * n + j]));
+            }
+            let reduced = match &mut how {
+                Reduction::Gpu(br) => br.tridiagonalize(&b, n)?,
+                Reduction::Auto if n >= crate::gpu::GPU_MIN_N => match crate::gpu::tridiagonalize_shared(&b, n) {
+                    Some(r) => r,
+                    None => crate::csym::tridiagonalize(&mut b, n),
+                },
+                _ => crate::csym::tridiagonalize(&mut b, n),
+            };
+            match reduced.map(|(d, e)| crate::csym::tridiagonal_eigenvalues_checked(d, e)) {
+                Some(Ok(v)) => return Ok(v),
+                Some(Err(f)) => eprintln!("quantum-bio: QL did not converge for an order-{n} block in order {seed} (eigenvalue {}, block of {}); retrying in another order", f.l, f.m - f.l + 1),
+                None => eprintln!("quantum-bio: the reduction of an order-{n} block declined in order {seed} (near-isotropic reflector); retrying in another order"),
+            }
+        }
+        if n > SCHUR_MAX_N {
+            return Err(SolverError::Declined { n, orders: ORDER_SEEDS.len() as u64 });
+        }
+    }
+    Ok(linalg::eigenvalues(DMatrix::from_row_slice(n, n, &a)))
+}
+
+/// The tridiagonal reduction `(d, e)` of an open `H_eff` on `bridge` when given (rows streamed),
+/// else on the CPU; `None` when the reduction meets a near-isotropic reflector. For diagnostics.
+pub fn tridiagonal_of_open(sites: &[Site], offsets_cm: &[f64], bridge: Option<&mut crate::gpu::Bridge>) -> std::io::Result<Option<(Vec<Complex64>, Vec<Complex64>)>> {
+    let n = sites.len();
+    match bridge {
+        Some(b) => b.tridiagonalize_rows(n, |i, out| h_eff_row(sites, offsets_cm, i, out)),
+        None => Ok(reduce_open_on_cpu(sites, offsets_cm)),
+    }
+}
+
+/// Eigenvalues of a complex-symmetric tridiagonal `(d, e)` by implicit QL, or where QL gave up.
+/// For diagnostics.
+pub fn tridiagonal_eigenvalues(d: Vec<Complex64>, e: Vec<Complex64>) -> Result<Vec<Complex64>, crate::QlFailure> {
+    crate::csym::tridiagonal_eigenvalues_checked(d, e)
+}
+
+/// Superradiant enhancement `η_SR = max_j Γ_j / γ` (design §5).
+pub fn eta_sr(spec: &Spectrum) -> f64 {
+    spec.gammas_cm.iter().copied().fold(0.0, f64::max) / gamma_cm()
 }
 
 #[cfg(test)]

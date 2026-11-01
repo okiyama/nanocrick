@@ -1,4 +1,4 @@
-//! Parity suite (NC-GYM-QUGB-006..011, 018, 019). The large assemblies take a nightly budget
+//! Parity suite (NC-GYM-QUGB-006..011, 018, 019, 026, 027). The large assemblies take a nightly budget
 //! (set `QUGB_GPU_SOLVER` to offload the N >= 2,000 reductions), so these run with
 //! `cargo test --test parity -- --ignored`.
 // @spec NC-GYM-QUGB-017
@@ -69,4 +69,18 @@ fn g2_added_tryptophan_proxy() {
 #[ignore = "parity suite: ordered 1JFF at s = 10 and s = 100 (N = 10,400); nightly"]
 fn g2_ordered_reference_qy() {
     assert_parity(parity::ordered_reference_qy(&reference()));
+}
+
+// @spec NC-GYM-QUGB-026
+#[test]
+#[ignore = "nightly: open and bulk tubes to s = 200 on the CPU (the open s = 200 reduction holds a 6.9 GB matrix)"]
+fn open_and_bulk_tubes_converge() {
+    assert_parity(parity::open_bulk_convergence(&reference()));
+}
+
+// @spec NC-GYM-QUGB-027
+#[test]
+#[ignore = "nightly: the ordered bulk tube of 10,000 spirals on the CPU"]
+fn the_bulk_tube_reaches_ten_thousand_spirals() {
+    assert_parity(parity::bulk_scale(&reference()));
 }

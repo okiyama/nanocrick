@@ -15,6 +15,10 @@ use num_complex::Complex64;
 
 const ZERO: Complex64 = Complex64::new(0.0, 0.0);
 
+/// A reflector with `|vᵀv|` below this fraction of `‖v‖²` is near-isotropic and the reduction
+/// declines (design §9).
+const MIN_RATIO: f64 = 1e-6;
+
 fn threads() -> usize {
     std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)
 }
@@ -26,7 +30,9 @@ where
     F: Fn(usize, &mut [Complex64]) + Sync,
 {
     let rows = n - lo;
-    let t = threads().min(rows.div_ceil(64)).max(1);
+    // One thread per 32,768 elements of the trailing rows: a small matrix (a bulk-tube block of
+    // order 208, for instance) is reduced on the calling thread, which may itself be one of many.
+    let t = threads().min(rows * n / 32_768).max(1);
     let tail = &mut a[lo * n..];
     if t == 1 {
         for (r, row) in tail.chunks_mut(n).enumerate() {
@@ -73,7 +79,7 @@ pub(crate) fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Compl
         v[lo] -= alpha;
         let vtv: Complex64 = v[lo..n].iter().map(|z| z * z).sum();
         let vnorm2: f64 = v[lo..n].iter().map(|z| z.norm_sqr()).sum();
-        if vtv.norm() < 1e-6 * vnorm2 {
+        if vtv.norm() < MIN_RATIO * vnorm2 {
             return None;
         }
         let tau = Complex64::new(2.0, 0.0) / vtv;
@@ -84,7 +90,7 @@ pub(crate) fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Compl
             let pp: Vec<Complex64> = {
                 let mut out = vec![ZERO; n - lo];
                 let a_ro: &[Complex64] = a;
-                let t = threads().min((n - lo).div_ceil(64)).max(1);
+                let t = threads().min((n - lo) * (n - lo) / 32_768).max(1);
                 let per = (n - lo).div_ceil(t);
                 std::thread::scope(|s| {
                     for (c, chunk) in out.chunks_mut(per).enumerate() {
@@ -122,11 +128,20 @@ pub(crate) fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Compl
     Some((d, e))
 }
 
-/// Eigenvalues of a complex-symmetric tridiagonal matrix by implicit QL.
-pub(crate) fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex64>) -> Option<Vec<Complex64>> {
+/// Where implicit QL stopped converging: the eigenvalue index `l` it was working on, the end
+/// `m` of the unreduced block, and the iterations spent on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QlFailure {
+    pub l: usize,
+    pub m: usize,
+    pub iterations: usize,
+}
+
+/// Eigenvalues of a complex-symmetric tridiagonal matrix by implicit QL, or where QL gave up.
+pub(crate) fn tridiagonal_eigenvalues_checked(mut d: Vec<Complex64>, mut e: Vec<Complex64>) -> Result<Vec<Complex64>, QlFailure> {
     let n = d.len();
     if n == 0 {
-        return Some(d);
+        return Ok(d);
     }
     e[n - 1] = ZERO;
     let one = Complex64::new(1.0, 0.0);
@@ -146,7 +161,7 @@ pub(crate) fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex6
             }
             iter += 1;
             if iter > 100 {
-                return None;
+                return Err(QlFailure { l, m, iterations: iter });
             }
             let mut g = (d[l + 1] - d[l]) / (e[l] * 2.0);
             let mut r = (g * g + one).sqrt();
@@ -185,7 +200,7 @@ pub(crate) fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex6
             e[m] = ZERO;
         }
     }
-    Some(d)
+    Ok(d)
 }
 
 #[cfg(test)]
@@ -194,5 +209,5 @@ pub(crate) fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex6
 pub fn eigenvalues(mut a: Vec<Complex64>, n: usize) -> Option<Vec<Complex64>> {
     let (d, e) = tridiagonalize(&mut a, n)?;
     drop(a);
-    tridiagonal_eigenvalues(d, e)
+    tridiagonal_eigenvalues_checked(d, e).ok()
 }

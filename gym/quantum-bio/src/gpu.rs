@@ -46,12 +46,21 @@ impl Bridge {
     /// meets a near-isotropic reflector (the caller then uses the general solver).
     pub fn tridiagonalize(&mut self, a: &[Complex64], n: usize) -> io::Result<Option<(Vec<Complex64>, Vec<Complex64>)>> {
         assert_eq!(a.len(), n * n);
+        self.tridiagonalize_rows(n, |i, row| row.copy_from_slice(&a[i * n..(i + 1) * n]))
+    }
+
+    /// `tridiagonalize` of the `n × n` matrix whose row `i` is produced by `row(i, out)`: each row
+    /// is streamed as it is formed, so the host holds one row, never the matrix (design §9).
+    // @spec NC-GYM-QUGB-029
+    pub fn tridiagonalize_rows(&mut self, n: usize, mut row: impl FnMut(usize, &mut [Complex64])) -> io::Result<Option<(Vec<Complex64>, Vec<Complex64>)>> {
         self.stdin.write_all(b"QGB1")?;
         self.stdin.write_all(&(n as u64).to_le_bytes())?;
-        let mut buf = Vec::with_capacity(1 << 20);
-        for chunk in a.chunks(1 << 16) {
+        let mut r = vec![Complex64::new(0.0, 0.0); n];
+        let mut buf = Vec::with_capacity(n * 16);
+        for i in 0..n {
+            row(i, &mut r);
             buf.clear();
-            for z in chunk {
+            for z in &r {
                 buf.extend_from_slice(&z.re.to_le_bytes());
                 buf.extend_from_slice(&z.im.to_le_bytes());
             }
@@ -66,7 +75,7 @@ impl Bridge {
                 let mut read_vec = || -> io::Result<Vec<Complex64>> {
                     let mut raw = vec![0u8; n * 16];
                     self.stdout.read_exact(&mut raw)?;
-                    Ok(raw.chunks_exact(16).map(|c| Complex64::new(f64::from_le_bytes(c[..8].try_into().unwrap()), f64::from_le_bytes(c[8..].try_into().unwrap()))).collect())
+                    Ok(raw.as_chunks::<16>().0.iter().map(|c| Complex64::new(f64::from_le_bytes(c[..8].try_into().unwrap()), f64::from_le_bytes(c[8..].try_into().unwrap()))).collect())
                 };
                 let d = read_vec()?;
                 let e = read_vec()?;
@@ -103,9 +112,15 @@ fn shared() -> &'static Mutex<Option<Bridge>> {
 /// Reduction on the shared worker: `Some(result)` when the worker answered, `None` when no
 /// worker is available (then or after a failure, which retires the worker).
 pub(crate) fn tridiagonalize_shared(a: &[Complex64], n: usize) -> Option<Option<(Vec<Complex64>, Vec<Complex64>)>> {
+    assert_eq!(a.len(), n * n);
+    tridiagonalize_shared_rows(n, |i, row| row.copy_from_slice(&a[i * n..(i + 1) * n]))
+}
+
+/// `tridiagonalize_shared` with the rows streamed from `row` (see `Bridge::tridiagonalize_rows`).
+pub(crate) fn tridiagonalize_shared_rows(n: usize, row: impl FnMut(usize, &mut [Complex64])) -> Option<Option<(Vec<Complex64>, Vec<Complex64>)>> {
     let mut guard = shared().lock().unwrap_or_else(|p| p.into_inner());
     let bridge = guard.as_mut()?;
-    match bridge.tridiagonalize(a, n) {
+    match bridge.tridiagonalize_rows(n, row) {
         Ok(r) => Some(r),
         Err(e) => {
             eprintln!("quantum-bio: GPU worker failed ({e}); using the CPU from now on");
