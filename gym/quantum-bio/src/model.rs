@@ -65,6 +65,21 @@ fn kernels(a: f64, mm: f64, mr: f64) -> (f64, f64) {
     (d, g)
 }
 
+/// `(Δ_nm, G_nm)` in cm⁻¹ of two unit dipoles separated by `r` (nm), for the single-site rate
+/// `gamma` and wavenumber `k0` of `gamma_cm()` and `k0_per_nm()`; even in `r`.
+pub(crate) fn pair_coupling(gamma: f64, k0: f64, mu_a: crate::Vec3, mu_b: crate::Vec3, r: crate::Vec3) -> (f64, f64) {
+    let rh = v3::unit(r);
+    let mm = v3::dot(mu_a, mu_b);
+    let mr = v3::dot(mu_a, rh) * v3::dot(mu_b, rh);
+    let (d, g) = kernels(k0 * v3::norm(r), mm, mr);
+    (gamma * d, gamma * g)
+}
+
+/// `k₀ = 2π/λ₀` in nm⁻¹, for callers that evaluate many pairs.
+pub(crate) fn k0_nm() -> f64 {
+    k0_per_nm()
+}
+
 /// Real symmetric `Δ` and `G` (cm⁻¹), row-major `N × N`.
 pub(crate) fn coupling_real(sites: &[Site]) -> (Vec<f64>, Vec<f64>) {
     let n = sites.len();
@@ -75,15 +90,11 @@ pub(crate) fn coupling_real(sites: &[Site]) -> (Vec<f64>, Vec<f64>) {
     for i in 0..n {
         g[i * n + i] = gamma;
         for j in i + 1..n {
-            let r = v3::sub(sites[i].pos_nm, sites[j].pos_nm);
-            let rh = v3::unit(r);
-            let mm = v3::dot(sites[i].dipole, sites[j].dipole);
-            let mr = v3::dot(sites[i].dipole, rh) * v3::dot(sites[j].dipole, rh);
-            let (d, gg) = kernels(k0 * v3::norm(r), mm, mr);
-            delta[i * n + j] = gamma * d;
-            delta[j * n + i] = gamma * d;
-            g[i * n + j] = gamma * gg;
-            g[j * n + i] = gamma * gg;
+            let (d, gg) = pair_coupling(gamma, k0, sites[i].dipole, sites[j].dipole, v3::sub(sites[i].pos_nm, sites[j].pos_nm));
+            delta[i * n + j] = d;
+            delta[j * n + i] = d;
+            g[i * n + j] = gg;
+            g[j * n + i] = gg;
         }
     }
     (delta, g)
@@ -142,39 +153,55 @@ enum Reduction<'a> {
     Gpu(&'a mut crate::gpu::Bridge),
 }
 
+/// The dense open `H_eff − ω₀` as a matrix, formed row by row (the Schur path).
+fn h_eff_dense(sites: &[Site], offsets_cm: &[f64]) -> DMatrix<Complex64> {
+    let n = sites.len();
+    let mut a = vec![Complex64::new(0.0, 0.0); n * n];
+    for i in 0..n {
+        h_eff_row(sites, offsets_cm, i, &mut a[i * n..(i + 1) * n]);
+    }
+    DMatrix::from_row_slice(n, n, &a)
+}
+
+/// The CPU reduction of the open `H_eff`: one `N × N` matrix, formed row by row and dropped
+/// on return.
+fn reduce_open_on_cpu(sites: &[Site], offsets_cm: &[f64]) -> Option<(Vec<Complex64>, Vec<Complex64>)> {
+    let n = sites.len();
+    let mut a = vec![Complex64::new(0.0, 0.0); n * n];
+    for i in 0..n {
+        h_eff_row(sites, offsets_cm, i, &mut a[i * n..(i + 1) * n]);
+    }
+    crate::csym::tridiagonalize(&mut a, n)
+}
+
 /// Eigenvalues of `H_eff − ω₀`. Small systems use the general complex Schur solver; large
 /// ones the complex-symmetric tridiagonal solver (`csym`), whose reduction may run on the GPU
-/// worker, falling back to Schur if that reduction is ill-conditioned.
-fn eigenvalues_h_eff(offsets_cm: &[f64], delta: &[f64], g: &[f64], how: Reduction) -> std::io::Result<Vec<Complex64>> {
-    let n = offsets_cm.len();
+/// worker, falling back to Schur if that reduction is ill-conditioned. `H_eff` is formed row by
+/// row from the sites: streamed to the worker with no `N × N` array on the host, or held as the
+/// one `N × N` matrix of the CPU reduction (design §9).
+// @spec NC-GYM-QUGB-029
+fn eigenvalues_h_eff(sites: &[Site], offsets_cm: &[f64], how: Reduction) -> std::io::Result<Vec<Complex64>> {
+    let n = sites.len();
     if n >= CSYM_MIN_N {
-        let mut a = Vec::with_capacity(n * n);
-        for i in 0..n {
-            for j in 0..n {
-                let re = delta[i * n + j] + if i == j { offsets_cm[i] } else { 0.0 };
-                a.push(Complex64::new(re, -0.5 * g[i * n + j]));
-            }
-        }
+        let row = |i: usize, out: &mut [Complex64]| h_eff_row(sites, offsets_cm, i, out);
         let reduced = match how {
-            Reduction::Gpu(b) => b.tridiagonalize(&a, n)?,
-            Reduction::Auto if n >= crate::gpu::GPU_MIN_N => match crate::gpu::tridiagonalize_shared(&a, n) {
+            Reduction::Gpu(b) => b.tridiagonalize_rows(n, row)?,
+            Reduction::Auto if n >= crate::gpu::GPU_MIN_N => match crate::gpu::tridiagonalize_shared_rows(n, row) {
                 Some(r) => r,
-                None => crate::csym::tridiagonalize(&mut a, n),
+                None => reduce_open_on_cpu(sites, offsets_cm),
             },
-            _ => crate::csym::tridiagonalize(&mut a, n),
+            _ => reduce_open_on_cpu(sites, offsets_cm),
         };
-        drop(a);
         if let Some(v) = reduced.and_then(|(d, e)| crate::csym::tridiagonal_eigenvalues(d, e)) {
             return Ok(v);
         }
     }
-    Ok(linalg::eigenvalues(h_eff(offsets_cm, delta, g)))
+    Ok(linalg::eigenvalues(h_eff_dense(sites, offsets_cm)))
 }
 
 fn spectrum_by(sites: &[Site], offsets_cm: &[f64], how: Reduction) -> std::io::Result<Spectrum> {
     assert_eq!(sites.len(), offsets_cm.len(), "one offset per site");
-    let (d, g) = coupling_real(sites);
-    let vals = eigenvalues_h_eff(offsets_cm, &d, &g, how)?;
+    let vals = eigenvalues_h_eff(sites, offsets_cm, how)?;
     Ok(Spectrum { energies_cm: vals.iter().map(|z| z.re).collect(), gammas_cm: vals.iter().map(|z| -2.0 * z.im).collect() })
 }
 
@@ -233,8 +260,17 @@ pub fn thermal_qy(spec: &Spectrum, t_kelvin: f64) -> f64 {
 /// Row `i` of the open `H_eff − ω₀` (design §5), formed from the sites and offsets alone.
 // @spec NC-GYM-QUGB-029
 pub fn h_eff_row(sites: &[Site], offsets_cm: &[f64], i: usize, row: &mut [Complex64]) {
-    let _ = (sites, offsets_cm, i, row);
-    todo!("NC-GYM-QUGB-029")
+    let n = sites.len();
+    assert!(offsets_cm.len() == n && row.len() == n && i < n, "row {i} of an {n}-site H_eff");
+    let (gamma, k0) = (gamma_cm(), k0_per_nm());
+    for j in 0..n {
+        row[j] = if j == i {
+            Complex64::new(offsets_cm[i], -0.5 * gamma)
+        } else {
+            let (d, g) = pair_coupling(gamma, k0, sites[i].dipole, sites[j].dipole, v3::sub(sites[i].pos_nm, sites[j].pos_nm));
+            Complex64::new(d, -0.5 * g)
+        };
+    }
 }
 
 /// Eigenvalues of a complex-symmetric row-major `n × n` matrix by the reduction its order
@@ -242,15 +278,53 @@ pub fn h_eff_row(sites: &[Site], offsets_cm: &[f64], i: usize, row: &mut [Comple
 /// worker from 2,000 when one is available, and Schur as the fallback.
 // @spec NC-GYM-QUGB-024
 pub fn symmetric_eigenvalues(a: Vec<Complex64>, n: usize) -> Vec<Complex64> {
-    let _ = (a, n);
-    todo!("NC-GYM-QUGB-024")
+    symmetric_eigenvalues_by(a, n, Reduction::Auto).expect("the automatic reduction falls back instead of failing")
 }
 
 /// `symmetric_eigenvalues` with the reduction on the CPU.
 // @spec NC-GYM-QUGB-024
 pub fn symmetric_eigenvalues_cpu(a: Vec<Complex64>, n: usize) -> Vec<Complex64> {
-    let _ = (a, n);
-    todo!("NC-GYM-QUGB-024")
+    symmetric_eigenvalues_by(a, n, Reduction::Cpu).expect("the CPU reduction does not fail")
+}
+
+/// `symmetric_eigenvalues` with the reduction of any matrix of order `>= 64` on `bridge`.
+pub fn symmetric_eigenvalues_gpu(bridge: &mut crate::gpu::Bridge, a: Vec<Complex64>, n: usize) -> std::io::Result<Vec<Complex64>> {
+    symmetric_eigenvalues_by(a, n, Reduction::Gpu(bridge))
+}
+
+/// The matrix is copied before the complex-symmetric reduction so that the Schur fallback has it.
+fn symmetric_eigenvalues_by(a: Vec<Complex64>, n: usize, how: Reduction) -> std::io::Result<Vec<Complex64>> {
+    assert_eq!(a.len(), n * n, "a row-major {n} × {n} matrix");
+    if n >= CSYM_MIN_N {
+        let reduced = match how {
+            Reduction::Gpu(b) => b.tridiagonalize(&a, n)?,
+            Reduction::Auto if n >= crate::gpu::GPU_MIN_N => match crate::gpu::tridiagonalize_shared(&a, n) {
+                Some(r) => r,
+                None => crate::csym::tridiagonalize(&mut a.clone(), n),
+            },
+            _ => crate::csym::tridiagonalize(&mut a.clone(), n),
+        };
+        if let Some(v) = reduced.and_then(|(d, e)| crate::csym::tridiagonal_eigenvalues(d, e)) {
+            return Ok(v);
+        }
+    }
+    Ok(linalg::eigenvalues(DMatrix::from_row_slice(n, n, &a)))
+}
+
+/// The tridiagonal reduction `(d, e)` of an open `H_eff` on `bridge` when given (rows streamed),
+/// else on the CPU; `None` when the reduction meets a near-isotropic reflector. For diagnostics.
+pub fn tridiagonal_of_open(sites: &[Site], offsets_cm: &[f64], bridge: Option<&mut crate::gpu::Bridge>) -> std::io::Result<Option<(Vec<Complex64>, Vec<Complex64>)>> {
+    let n = sites.len();
+    match bridge {
+        Some(b) => b.tridiagonalize_rows(n, |i, out| h_eff_row(sites, offsets_cm, i, out)),
+        None => Ok(reduce_open_on_cpu(sites, offsets_cm)),
+    }
+}
+
+/// Eigenvalues of a complex-symmetric tridiagonal `(d, e)` by implicit QL, or where QL gave up.
+/// For diagnostics.
+pub fn tridiagonal_eigenvalues(d: Vec<Complex64>, e: Vec<Complex64>) -> Result<Vec<Complex64>, crate::QlFailure> {
+    crate::csym::tridiagonal_eigenvalues_checked(d, e)
 }
 
 /// Superradiant enhancement `η_SR = max_j Γ_j / γ` (design §5).

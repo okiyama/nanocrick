@@ -26,7 +26,9 @@ where
     F: Fn(usize, &mut [Complex64]) + Sync,
 {
     let rows = n - lo;
-    let t = threads().min(rows.div_ceil(64)).max(1);
+    // One thread per 32,768 elements of the trailing rows: a small matrix (a bulk-tube block of
+    // order 208, for instance) is reduced on the calling thread, which may itself be one of many.
+    let t = threads().min(rows * n / 32_768).max(1);
     let tail = &mut a[lo * n..];
     if t == 1 {
         for (r, row) in tail.chunks_mut(n).enumerate() {
@@ -122,11 +124,25 @@ pub(crate) fn tridiagonalize(a: &mut [Complex64], n: usize) -> Option<(Vec<Compl
     Some((d, e))
 }
 
+/// Where implicit QL stopped converging: the eigenvalue index `l` it was working on, the end
+/// `m` of the unreduced block, and the iterations spent on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QlFailure {
+    pub l: usize,
+    pub m: usize,
+    pub iterations: usize,
+}
+
 /// Eigenvalues of a complex-symmetric tridiagonal matrix by implicit QL.
-pub(crate) fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex64>) -> Option<Vec<Complex64>> {
+pub(crate) fn tridiagonal_eigenvalues(d: Vec<Complex64>, e: Vec<Complex64>) -> Option<Vec<Complex64>> {
+    tridiagonal_eigenvalues_checked(d, e).ok()
+}
+
+/// `tridiagonal_eigenvalues` reporting where QL gave up.
+pub(crate) fn tridiagonal_eigenvalues_checked(mut d: Vec<Complex64>, mut e: Vec<Complex64>) -> Result<Vec<Complex64>, QlFailure> {
     let n = d.len();
     if n == 0 {
-        return Some(d);
+        return Ok(d);
     }
     e[n - 1] = ZERO;
     let one = Complex64::new(1.0, 0.0);
@@ -146,7 +162,7 @@ pub(crate) fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex6
             }
             iter += 1;
             if iter > 100 {
-                return None;
+                return Err(QlFailure { l, m, iterations: iter });
             }
             let mut g = (d[l + 1] - d[l]) / (e[l] * 2.0);
             let mut r = (g * g + one).sqrt();
@@ -185,7 +201,7 @@ pub(crate) fn tridiagonal_eigenvalues(mut d: Vec<Complex64>, mut e: Vec<Complex6
             e[m] = ZERO;
         }
     }
-    Some(d)
+    Ok(d)
 }
 
 #[cfg(test)]

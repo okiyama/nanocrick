@@ -1,6 +1,11 @@
 //! NC-GYM-QUGB diagnostics (not parity targets).
 //!
 //! - `diag qy S...`: dimer spectrum, then ordered-1JFF QY (W = 0) per spiral count.
+//! - `diag bulk P M...`: ordered bulk tube (W = 0) of a `P`-spiral supercell repeated `M` times:
+//!   QY, `η_SR`, the trace check `Σ Γ/(N γ)` and the wall time, per `M`.
+//! - `diag tridiag S OUT`: reduces the ordered `S`-spiral `H_eff` (GPU worker if `QUGB_GPU_SOLVER`
+//!   is set), saves the tridiagonal `(d, e)` to `OUT` as little-endian `(re, im)` f64 pairs (`d`
+//!   then `e`), and reports whether implicit QL converges, with the process's peak memory.
 //! - `diag backflow DT [SUB...]`: `𝒩(k)` for k = 2…13, both pairs, on a DT-ps grid over
 //!   0–5000 ps, and on coarser SUB-ps grids subsampled from the same `D_k` series.
 //! - `diag parity NAME [REFERENCE_DIR]`: runs one parity target against a reference dir.
@@ -30,6 +35,62 @@ fn main() {
                 let qy = model::thermal_qy(&spec, model::T_KELVIN);
                 let eta = spec.gammas_cm.iter().copied().fold(0.0, f64::max) / gamma;
                 println!("s = {s:3} N = {n:5}: QY = {qy:.5}  eta_SR = {eta:.2}  sum Γ/γ = {:.6}  wall {:.2} s", spec.gammas_cm.iter().sum::<f64>() / gamma, t0.elapsed().as_secs_f64());
+            }
+        }
+        Some("tridiag") => {
+            let s: usize = args.get(1).expect("diag tridiag S OUT").parse().unwrap();
+            let out = PathBuf::from(args.get(2).expect("diag tridiag S OUT"));
+            let a = geometry::assemble(&vec![g.clone(); 13 * s], &vec![Default::default(); 13 * s], s);
+            let n = a.sites.len();
+            let offsets = vec![0.0; n];
+            let t0 = Instant::now();
+            let mut bridge = std::env::var("QUGB_GPU_SOLVER").ok().map(|cmd| nc_quantum_bio::gpu::Bridge::spawn(&cmd).expect("the GPU worker starts"));
+            let reduced = model::tridiagonal_of_open(&a.sites, &offsets, bridge.as_mut()).expect("the reduction answers");
+            println!("s = {s} N = {n}: reduction on the {} took {:.1} s", if bridge.is_some() { "GPU worker" } else { "CPU" }, t0.elapsed().as_secs_f64());
+            match reduced {
+                None => println!("the reduction declined: near-isotropic reflector"),
+                Some((d, e)) => {
+                    let mut bytes = Vec::with_capacity(32 * n);
+                    for z in d.iter().chain(e.iter()) {
+                        bytes.extend_from_slice(&z.re.to_le_bytes());
+                        bytes.extend_from_slice(&z.im.to_le_bytes());
+                    }
+                    std::fs::write(&out, &bytes).unwrap();
+                    println!("tridiagonal saved to {}", out.display());
+                    let t1 = Instant::now();
+                    match model::tridiagonal_eigenvalues(d, e) {
+                        Ok(v) => {
+                            let spec = model::Spectrum { energies_cm: v.iter().map(|z| z.re).collect(), gammas_cm: v.iter().map(|z| -2.0 * z.im).collect() };
+                            println!("QL converged in {:.1} s: QY = {:.5}  eta_SR = {:.2}  sum Γ/(Nγ) = {:.9}", t1.elapsed().as_secs_f64(), model::thermal_qy(&spec, model::T_KELVIN), model::eta_sr(&spec), spec.gammas_cm.iter().sum::<f64>() / (n as f64 * model::gamma_cm()));
+                        }
+                        Err(f) => println!("QL FAILED after {:.1} s at l = {}, m = {} (block of {}), {} iterations", t1.elapsed().as_secs_f64(), f.l, f.m, f.m - f.l + 1, f.iterations),
+                    }
+                }
+            }
+            if let Ok(st) = std::fs::read_to_string("/proc/self/status") {
+                if let Some(l) = st.lines().find(|l| l.starts_with("VmHWM")) {
+                    println!("peak resident memory of this process: {}", l.trim_start_matches("VmHWM:").trim());
+                }
+            }
+        }
+        Some("bulk") => {
+            let p: usize = args.get(1).expect("diag bulk P M...").parse().unwrap();
+            let a = geometry::assemble(&vec![g.clone(); 13 * p], &vec![Default::default(); 13 * p], p);
+            let offsets = vec![0.0; a.sites.len()];
+            for m in args[2..].iter().map(|a| a.parse::<usize>().unwrap()) {
+                let t0 = Instant::now();
+                let tube = nc_quantum_bio::bulk::BulkTube::new(&a.sites, &offsets, p, m).unwrap();
+                let spec = tube.spectrum();
+                let n = spec.energies_cm.len();
+                let gamma = model::gamma_cm();
+                println!(
+                    "p = {p:3} M = {m:6} s = {:6} N = {n:8}: QY = {:.5}  eta_SR = {:.2}  sum Γ/(Nγ) = {:.9}  wall {:.2} s",
+                    p * m,
+                    model::thermal_qy(&spec, model::T_KELVIN),
+                    model::eta_sr(&spec),
+                    spec.gammas_cm.iter().sum::<f64>() / (n as f64 * gamma),
+                    t0.elapsed().as_secs_f64()
+                );
             }
         }
         Some("backflow") => {
@@ -81,7 +142,7 @@ fn main() {
             for p in names {
                 let f = geometry::read_frame_fixture(&p).unwrap();
                 let dimer = model::thermal_qy(&model::spectrum(&geometry::dimer_sites(&f), &[0.0; 8]), model::T_KELVIN);
-                let a = geometry::assemble(&vec![f; 13], &vec![Default::default(); 13], 1);
+                let a = geometry::assemble(&vec![f; 13], &[Default::default(); 13], 1);
                 let qy = model::thermal_qy(&model::spectrum(&a.sites, &vec![0.0; a.sites.len()]), model::T_KELVIN);
                 println!("{}: QY dimer {dimer:.5}, one spiral {qy:.5}", p.file_name().unwrap().to_string_lossy());
             }

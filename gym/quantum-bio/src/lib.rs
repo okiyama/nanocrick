@@ -28,6 +28,7 @@ impl Mat {
 }
 
 mod csym;
+pub use csym::QlFailure;
 mod linalg;
 mod v3;
 

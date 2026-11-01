@@ -705,9 +705,9 @@ fn h_eff_rows_match_the_dense_matrix() {
     let mut row = vec![Complex64::default(); n];
     for i in 0..n {
         model::h_eff_row(&sites, &offsets, i, &mut row);
-        for j in 0..n {
+        for (j, got) in row.iter().enumerate() {
             let want = Complex64::new(d.at(i, j).re + if i == j { offsets[i] } else { 0.0 }, -0.5 * g.at(i, j).re);
-            assert_eq!(row[j], want, "row {i}, column {j}");
+            assert_eq!(*got, want, "row {i}, column {j}");
         }
     }
 }
@@ -736,10 +736,10 @@ fn the_worker_receives_h_eff_row_by_row_and_a_declined_reduction_falls_back() {
     let mut row = vec![Complex64::default(); n];
     for i in 0..n {
         model::h_eff_row(&sites, &offsets, i, &mut row);
-        for j in 0..n {
+        for (j, want) in row.iter().enumerate() {
             let k = (i * n + j) * 16;
             let z = Complex64::new(f64::from_le_bytes(bytes[k..k + 8].try_into().unwrap()), f64::from_le_bytes(bytes[k + 8..k + 16].try_into().unwrap()));
-            assert_eq!(z, row[j], "streamed entry ({i}, {j})");
+            assert_eq!(z, *want, "streamed entry ({i}, {j})");
         }
     }
 }

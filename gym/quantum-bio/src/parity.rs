@@ -582,19 +582,98 @@ pub fn ordered_reference_qy(reference: &Path) -> Outcome {
 
 /// Spiral counts of the open → bulk convergence check (design §6.2).
 pub const BULK_SPIRALS: [usize; 5] = [10, 20, 40, 100, 200];
+/// The bulk tube of NC-GYM-QUGB-027: `p = 1`, `M = 10,000`.
+pub const BULK_SCALE_SPIRALS: usize = 10_000;
+
+/// `gym/quantum-bio/out`, next to the reference directory.
+fn out_dir(reference: &Path) -> PathBuf {
+    reference.parent().unwrap_or(Path::new(".")).join("out")
+}
+
+/// Spectrum of the ordered bulk tube `(p, M)` at `W = 0` on the CPU, after archiving its
+/// supercell savepoint at `out/<spec>/base/p<p>-M<M>/r0/sp` (design §8).
+// @spec NC-GYM-QUGB-028
+fn ordered_bulk_spectrum_cpu(reference: &Path, st: &mut Structures, spec: &str, p: usize, m: usize) -> Result<model::Spectrum, String> {
+    let slots = ordered_slots(13 * p);
+    config::archive(&config::bulk_base(&out_dir(reference), spec, "base", p, m, 0), &slots, 1)?;
+    let (sites, offsets) = network(st, &slots, 0.0)?;
+    let tube = crate::bulk::BulkTube::new(&sites, &offsets, p, m).map_err(|e| format!("bulk tube p = {p}, M = {m}: {e:?}"))?;
+    Ok(tube.spectrum_cpu())
+}
 
 /// Open and bulk tubes at `W = 0` on the CPU for `s ∈ BULK_SPIRALS`: the QY gap must fall
 /// strictly with `s` and stay below 0.002 at `s = 100` and `s = 200` (design §6.2).
 // @spec NC-GYM-QUGB-026
 pub fn open_bulk_convergence(reference: &Path) -> Outcome {
-    let _ = reference;
-    todo!("NC-GYM-QUGB-026")
+    preflight(reference, &[], &[], false)?;
+    let mut st = Structures::new(reference).map_err(|e| vec![e])?;
+    let mut gaps: Vec<(usize, f64)> = Vec::new();
+    for &s in &BULK_SPIRALS {
+        let t0 = std::time::Instant::now();
+        let slots = ordered_slots(13 * s);
+        config::archive(&sp_base(reference, "NC-GYM-QUGB-026", "base", s, 0), &slots, 1).map_err(|e| vec![e])?;
+        let (sites, offsets) = network(&mut st, &slots, 0.0).map_err(|e| vec![e])?;
+        let open_spec = model::spectrum_cpu(&sites, &offsets);
+        let open = model::thermal_qy(&open_spec, model::T_KELVIN);
+        let bulk_spec = ordered_bulk_spectrum_cpu(reference, &mut st, "NC-GYM-QUGB-026", 1, s).map_err(|e| vec![e])?;
+        let bulk = model::thermal_qy(&bulk_spec, model::T_KELVIN);
+        eprintln!(
+            "NC-GYM-QUGB-026 s = {s}: QY_open {open:.6} (η_SR {:.1}), QY_bulk {bulk:.6} (η_SR {:.1}), gap {:.3e}, wall {:.0} s",
+            model::eta_sr(&open_spec),
+            model::eta_sr(&bulk_spec),
+            (bulk - open).abs(),
+            t0.elapsed().as_secs_f64()
+        );
+        gaps.push((s, (bulk - open).abs()));
+    }
+    let mut fails = Vec::new();
+    for w in gaps.windows(2) {
+        if w[1].1 >= w[0].1 {
+            fails.push(format!("|QY_bulk − QY_open| at s = {} ({:.3e}) is not below its value at s = {} ({:.3e})", w[1].0, w[1].1, w[0].0, w[0].1));
+        }
+    }
+    for &(s, gap) in &gaps {
+        if (s == 100 || s == 200) && gap >= QY_TOL {
+            fails.push(format!("|QY_bulk − QY_open| at s = {s} is {gap:.3e}, not below {QY_TOL}"));
+        }
+    }
+    if fails.is_empty() {
+        Ok(())
+    } else {
+        Err(fails)
+    }
 }
 
 /// The ordered bulk tube of 10,000 spirals on the CPU: `104·s` pooled eigenvalues whose
 /// `Σ Γ_j` is `104·s·γ` within 10⁻⁶ relative; QY and `η_SR` are reported (design §6.2).
 // @spec NC-GYM-QUGB-027
 pub fn bulk_scale(reference: &Path) -> Outcome {
-    let _ = reference;
-    todo!("NC-GYM-QUGB-027")
+    preflight(reference, &[], &[], false)?;
+    let mut st = Structures::new(reference).map_err(|e| vec![e])?;
+    let s = BULK_SCALE_SPIRALS;
+    let t0 = std::time::Instant::now();
+    let spec = ordered_bulk_spectrum_cpu(reference, &mut st, "NC-GYM-QUGB-027", 1, s).map_err(|e| vec![e])?;
+    let n = 104 * s;
+    let gamma = model::gamma_cm();
+    let sum: f64 = spec.gammas_cm.iter().sum();
+    let rel = sum / (n as f64 * gamma) - 1.0;
+    eprintln!(
+        "NC-GYM-QUGB-027 s = {s}: {} eigenvalues, QY_bulk {:.6}, η_SR {:.1}, Σ Γ_j/(N γ) − 1 = {rel:.2e}, wall {:.0} s",
+        spec.energies_cm.len(),
+        model::thermal_qy(&spec, model::T_KELVIN),
+        model::eta_sr(&spec),
+        t0.elapsed().as_secs_f64()
+    );
+    let mut fails = Vec::new();
+    if spec.energies_cm.len() != n || spec.gammas_cm.len() != n {
+        fails.push(format!("{} eigenvalues pooled, expected {n}", spec.energies_cm.len()));
+    }
+    if rel.abs() > 1e-6 {
+        fails.push(format!("Σ Γ_j / (N γ) − 1 = {rel:e}, beyond 10⁻⁶"));
+    }
+    if fails.is_empty() {
+        Ok(())
+    } else {
+        Err(fails)
+    }
 }

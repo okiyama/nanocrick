@@ -46,8 +46,11 @@ fn pair(a: &Site, b: &Site) -> (f64, f64) {
     (d.at(0, 1).re, g.at(0, 1).re)
 }
 
+/// Agreement within `rel` relative, with an absolute floor of 10⁻¹⁴ cm⁻¹ for couplings near a
+/// zero crossing of the kernel, where one rounding of the separation moves the value by more
+/// than `rel` of itself (the couplings of nearby sites are of order 1–100 cm⁻¹).
 fn close(x: f64, y: f64, rel: f64) -> bool {
-    (x - y).abs() <= rel * x.abs().max(y.abs())
+    (x - y).abs() <= rel * x.abs().max(y.abs()) + 1e-14
 }
 
 fn scale(v: &[Complex64]) -> f64 {
@@ -127,7 +130,8 @@ fn tied_images_are_averaged_and_a_near_tie_is_not() {
     let mut minus = b;
     minus.pos_nm[0] = -l / 2.0;
     let ((dp, gp), (dm, gm)) = (pair(&a, &b), pair(&a, &minus));
-    assert!(!close(dp, dm, 1e-6) && !close(gp, gm, 1e-6), "the two images must differ for this test to mean anything");
+    let differ = |x: f64, y: f64| (x - y).abs() > 1e-6 * x.abs().max(y.abs());
+    assert!(differ(dp, dm) && differ(gp, gm), "the two images must differ for this test to mean anything");
     let (d, g) = bulk::coupling_periodic(&a, &b, l);
     assert!(close(d, 0.5 * (dp + dm), 1e-12), "Δ {d} is not the image average {}", 0.5 * (dp + dm));
     assert!(close(g, 0.5 * (gp + gm), 1e-12), "G {g} is not the image average {}", 0.5 * (gp + gm));
@@ -227,7 +231,7 @@ fn folding_invariant(s: usize) {
     let tol = 1e-7 * scale(&base);
     let mut checked = 0;
     for p in 2..s {
-        if s % p == 0 && s / p >= 2 {
+        if s.is_multiple_of(p) && s / p >= 2 {
             let sites = supercell(p);
             let e = eig(&BulkTube::new(&sites, &vec![0.0; sites.len()], p, s / p).unwrap().spectrum_cpu());
             let dist = multiset_distance(&e, &base);
@@ -278,7 +282,7 @@ fn bulk_blocks_of_order_2000_use_the_gpu_worker_when_one_is_named() {
     // p = 10: the 2B blocks (order 2,080) reach the worker while the B blocks (1,040) stay on the CPU.
     let sites = supercell(10);
     let offsets = disorder_offsets(&sites);
-    let tube = BulkTube::new(&sites, &offsets, 10, 4).unwrap();
+    let tube = BulkTube::new(&sites, &offsets, 10, 3).unwrap();
     let cpu = eig(&tube.spectrum_cpu());
     let auto = eig(&tube.spectrum());
     if std::env::var("QUGB_GPU_SOLVER").is_err() {
