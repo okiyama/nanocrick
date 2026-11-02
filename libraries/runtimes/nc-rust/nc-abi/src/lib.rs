@@ -64,6 +64,8 @@ pub mod dlq {
     pub const OPERATOR_REJECT: u16 = 11;
     pub const OPERATOR_TRAP: u16 = 12;
     pub const OPERATOR_PROTOCOL: u16 = 13;
+    /// `[D]` sparse external keys: the key directory has no free entry (NC-LIB-STATE-041).
+    pub const KEYDIR_FULL: u16 = 14;
 }
 
 /// NCWIRE.cpy — 128 bytes, two cache lines.

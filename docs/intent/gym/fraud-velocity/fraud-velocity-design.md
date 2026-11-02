@@ -15,6 +15,7 @@ Targets: `gym/fraud-velocity/`
 `gym/fraud-velocity/` contains the benchmark harness and `RESULTS.md` template for the 3-operator reference fraud chain (`fraud.spend,fraud.velocity,fraud.geo`, defined in `conformance-design.md` §3) and SplitMix64 fixture generator (`conformance-design.md` §4):
 - **Benchmark scale**: `slot_count = 1,000,000` accounts (`64 MiB` live state, `64,036,864`-byte savepoint files), configurable record count (default `10,000,000` records, `barrier_every = 250,000`), evaluated under both `--dist uniform` and `--dist zipf` (Fisher–Yates-permuted `Zipf(s=1)`).
 - **Cross-runtime & cross-topology evaluation (M1–M4)**: Executes `nc-rust` (`--operator-impl native` and `--operator-impl c-ffi`), `nc-go`, and `nc-elixir` across partitions `3` (1-stage), `2,1` (2-stage), and `1,1,1` (3-stage) with `--verify-ownership` omitted during timing runs, and verifies that all benchmark cells for a given generated fixture produce byte-identical `egress.bin`, `dlq.bin`, and `savepoint export` digests matching the baseline (`nc-rust --partition 3`) run.
+- **`[D]` Measured-constants file**: the producer of the machine-readable constants file that `museum/infra/` reads as data (per-target throughput and memory figures). The harness writes it from its measured results as a sibling of `RESULTS.md` in `gym/fraud-velocity/`; `museum/` never produces or edits it.
 - **`[D]` Windowed velocity comparison**: Supports benchmarking `[D]` `NC_PROFILE_ACCOUNT_WINDOWED` (`profile_id = 3`, 12×`u16` rolling time-bucket ring at slot bytes `40..63` and `u16` head at bytes `35..36`) against Profile 1 cumulative velocity.
 
 ### 1.1 Harness mechanics
@@ -44,7 +45,7 @@ In M5 (`[D]`), `gym/fraud-velocity/` drives the hardware optimization pass on th
 - **Throughput matrix**: `runtime × optimization × {uniform, Zipf} × {cold NVMe, warm page cache}`.
 - **Summary statistics**: Median and p99 across $\ge 5$ runs per cell.
 - **Savepoint & SSD metrics**: Full commit latency, incremental commit latency, restore latency, and SSD bytes written per hour (checked against the 86.4 GiB/day budget on the 970 EVO Plus).
-- **HLD & IaC feedback loop**: Compares measured figures against the HLD pre-measurement hypotheses, updates `docs/high-level-design.md`, and supplies the measured constants to `museum/infra/`.
+- **HLD & IaC feedback loop**: Compares measured figures against the HLD pre-measurement hypotheses, updates `docs/high-level-design.md`, and updates the measured-constants file (§1) that `museum/infra/` reads.
 
 ## Decisions & Alternatives
 
