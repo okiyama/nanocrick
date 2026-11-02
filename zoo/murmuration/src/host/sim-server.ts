@@ -392,7 +392,7 @@ export class SimServer {
             return [this.status("import")];
         }
         const header = imageHeader(bytes);
-        const outcome = reconcileToImage(this.ingressLog, header.ingressRecordOffset);
+        const outcome = reconcileToImage(this.ingressLog, header.ingressRecordOffset, header.epochId);
         this.committedImage = m.image();
         this.version += 1;
         this.scrub.active = false;

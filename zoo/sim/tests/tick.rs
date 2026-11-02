@@ -872,7 +872,6 @@ fn speed_control_relaxes_a_boid_toward_v_cruise_and_leaves_a_predator_alone() {
 #[test]
 fn a_predator_has_no_breeze_speed_control_cohesion_or_flee_term() {
     // A second predator 400000 µm away, a boid beyond R_HUNT: the predator's steering is wander only
-    // (the breeze would add (0, ~40, 0), the speed control (-25, 0, 0), flee up to ~190 away from the other predator).
     let p = off(P0, (1 << 20, 0, 0));
     let v = (2000, 0, 0);
     let w = one_tick(|w| {
@@ -901,7 +900,7 @@ fn predators_hunt_the_centroid_of_boids_strictly_inside_r_hunt_in_three_dimensio
     });
     // Sum p / 2 - p = (200000, 150000, -150000) (the odd units truncate toward zero) -> * 24 / 65536.
     assert_moved(&w, B + 2, P0, expect_pred_v(P0, v, (73, 54, -54), 0, B + 2), "centroid");
-    // Boid at exactly R_HUNT (below the predator, in 3-D): not prey; one micrometer less: dv clamps to -600.
+    // Boid at exactly R_HUNT (below the predator, in 3-D): not prey; one micrometer less: prey, the hunt term clamped.
     let w = one_tick(|w| {
         w.spawn(B + 1, PREDATOR, P0, v, 1);
         w.spawn(B, BOID, off(P0, (0, 0, -(R_HUNT as i32))), (2000, 0, 0), 3);

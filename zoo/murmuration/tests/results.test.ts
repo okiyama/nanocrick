@@ -16,10 +16,19 @@ describe("the capacity matrix", () => {
         const header = text.split("\n").find((line) => /^\| *Load/.test(line));
         expect(header, "the matrix header row").toBeDefined();
         for (const column of ["native tick", "wasm32 tick", "headless frame", "browser"]) expect(header!.toLowerCase()).toContain(column);
-        const rows = text.split("\n").filter((line) => /^\| *`?\d/.test(line) || /^\| *default/.test(line));
+        const rows = text
+            .split("\n")
+            .filter((line) => line.startsWith("|") && !line.startsWith("|--") && line !== header)
+            .map((line) => line.split("|").slice(1, -1).map((cell) => cell.trim()));
         expect(rows.length).toBeGreaterThanOrEqual(3);
-        for (const load of ["4,096", "16,384", "65,536"]) expect(text, `a row for ${load}`).toMatch(new RegExp(`^\\|[^\\n]*${load.replace(",", ",?")}`, "m"));
+        const measured = /^[\d,]+(\.\d+)?( \/ [\d,]+(\.\d+)?)?$/;
+        for (const row of rows) {
+            expect(row[0], "a load cell").toMatch(/\d/);
+            for (const cell of row.slice(1, 5)) expect(cell, `${row[0]}: ${cell}`).toMatch(measured); // native, wasm32, two headless columns
+        }
+        for (const load of ["4,096", "16,384", "64,959"]) expect(rows.some((row) => row[0]!.includes(load)), `a row for ${load}`).toBe(true);
         for (const instrument of ["nc-zoo run", "scripts/bench.ts", "scripts/frame-bench.ts"]) expect(text).toContain(instrument);
+        expect(text, "the adapter that rendered the headless frames is named").toMatch(/rendered by \*\*[^*]+\*\*/);
     });
 
     // @spec NC-ZOO-CONF-010

@@ -23,7 +23,7 @@ test("startup registers the procedural clips: four patches (1..4) in three pitch
 });
 
 // @spec NC-ZOO-VIEW-009
-test("an event of patch 5 (the retired chime) is ignored, an event of patch 1 plays", async () => {
+test("an event of patch 5 (no such patch) is ignored, an event of patch 1 plays", async () => {
     await withExhibit((x) => {
         const { world, host } = x;
         const event = (patch: number) => ({

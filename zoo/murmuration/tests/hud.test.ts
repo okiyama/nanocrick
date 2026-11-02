@@ -12,7 +12,7 @@ describe("HUD control legend", () => {
     });
 
     // @spec NC-ZOO-VIEW-010
-    test("no longer lists KeyB, the beacon, or the drag and wheel hints", () => {
+    test("lists neither KeyB nor a beacon nor drag and wheel hints, none of which exist", () => {
         expect(keys.some((key) => key.split(/\s*[/ ]\s*/).includes("B"))).toBe(false);
         expect(text).not.toMatch(/beacon/i);
         expect(text).not.toMatch(/drag|wheel|look around|zoom/i);

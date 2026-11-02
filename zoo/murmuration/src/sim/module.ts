@@ -1,3 +1,4 @@
+import { CONSTS } from "./consts";
 // Typed ABI wrapper over the nc-zoo wasm32 module (zoo-design.md §10 "wasm ABI").
 // @spec NC-ZOO-ABI-001
 
@@ -135,7 +136,7 @@ export const Cmd = {
     SetRotation: 6,
 } as const;
 
-export const TICK_NS = 50_000_000n;
+export const TICK_NS = BigInt(CONSTS.TICK_NS);
 export const RECORD_BYTES = 128;
 export const SLOT_BYTES = 64;
 

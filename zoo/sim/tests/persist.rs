@@ -202,6 +202,23 @@ fn restore_refuses_a_barrier_timestamp_that_is_not_a_tick_multiple() {
     }
 }
 
+// @spec NC-ZOO-SP-004
+#[test]
+fn restore_reports_the_first_failing_check_of_the_order() {
+    let (donor_world, _) = donor();
+    let mut target = World::new(256);
+    flock_records(&mut target);
+    let before = snap(&target.sim);
+    // slot_count and barrier timestamp both wrong: the configuration check precedes the timestamp check
+    let both = forge(donor_world.sim.table(), 128, profile::ENTITY, 10 * TICK_NS + 1);
+    assert_eq!(target.sim.restore(&both), Err(RestoreError::Config));
+    assert_unchanged(&target.sim, &before, "config before timestamp");
+    // profile and barrier timestamp both wrong: still the configuration check
+    let both = forge(donor_world.sim.table(), 256, profile::ACCOUNT, 1);
+    assert_eq!(target.sim.restore(&both), Err(RestoreError::Config));
+    assert_unchanged(&target.sim, &before, "profile before timestamp");
+}
+
 // @spec NC-ZOO-SP-004, NC-ZOO-SIM-014
 #[test]
 fn restore_refuses_slots_that_violate_the_field_bounds() {

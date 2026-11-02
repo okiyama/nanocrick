@@ -1,4 +1,8 @@
-import { RECORD_BYTES } from "../sim/module";
+import { RECORD_BYTES, Status } from "../sim/module";
+
+/** `WR-SEQUENCE-ID` and `WR-STATUS-FLAG` of a wire record (NCWIRE.cpy): all that reconciliation reads of a logged record. */
+const SEQUENCE_ID_OFFSET = 0;
+const STATUS_FLAG_OFFSET = 22;
 
 /** Download name of a log that holds the whole stream (NC-ZOO-VIEW-003). */
 export const INGRESS_FILENAME = "murmuration-ingress.bin";
@@ -61,6 +65,12 @@ export class IngressLog {
     fromStream(k: number): Uint8Array {
         return this.slice(Math.max(0, k - this.baseIndex));
     }
+    /** Stream record `k` as a view into the log, or `undefined` when the log does not hold it (before the base or past the end). */
+    recordAt(k: number): Uint8Array | undefined {
+        if (k < this.baseIndex || k >= this.end) return undefined;
+        const at = (k - this.baseIndex) * RECORD_BYTES;
+        return this.buffer.subarray(at, at + RECORD_BYTES);
+    }
     /** Copies the 128 bytes of `record` (the staging record is reused by the module). */
     append(record: Uint8Array): void {
         const end = (this.records + 1) * RECORD_BYTES;
@@ -84,10 +94,14 @@ export class IngressLog {
     truncateTo(records: number): void {
         this.records = Math.min(this.records, Math.max(0, records));
     }
-    /** Empty the log and reset its base to 0. */
+    /** Empty the log and reset its base to 0 (a fresh instance). */
     clear(): void {
+        this.clearTo(0);
+    }
+    /** Empty the log and set its base to `base`: the stream continues there (an import whose image the log did not produce). */
+    clearTo(base: number): void {
         this.records = 0;
-        this.baseIndex = 0;
+        this.baseIndex = base;
     }
     /** The downloadable blob (named by {@link filename}). */
     toBlob(): Blob {
@@ -98,15 +112,25 @@ export class IngressLog {
 export { RECORD_BYTES };
 
 /**
- * After a successful import: truncate `log` to the image's `ingress_record_offset` (stream index, addressed through
- * the base) when the log holds the stream up to it, otherwise clear it (NC-ZOO-VIEW-012, NC-ZOO-VIEW-022).
+ * After a successful import: when stream record `ingress_record_offset − 1` is held by the log and is the `CHECKPOINT`
+ * that committed the image (status `0xFF` with `sequence_id` equal to the image's `epoch_id`), the log is the image's
+ * own stream and is truncated to end with that record; otherwise (an image from another session, or from before the
+ * log's base) the log is emptied and its base set to `ingress_record_offset`, where the restored module continues the
+ * stream, so stream record `k` stays log entry `k − base` and a later restore drill replays exactly the records since.
  * @spec NC-ZOO-VIEW-012, NC-ZOO-VIEW-022
  */
-export function reconcileToImage(log: IngressLog, ingressRecordOffset: number): "truncated" | "cleared" {
-    if (ingressRecordOffset >= log.base && log.end >= ingressRecordOffset) {
+export function reconcileToImage(log: IngressLog, ingressRecordOffset: number, epochId: bigint): "truncated" | "cleared" {
+    const last = log.recordAt(ingressRecordOffset - 1);
+    if (last !== undefined && isCheckpointOf(last, epochId)) {
         log.truncateTo(ingressRecordOffset - log.base);
         return "truncated";
     }
-    log.clear();
+    log.clearTo(ingressRecordOffset);
     return "cleared";
+}
+
+/** Whether a 128-byte record is the `CHECKPOINT` whose `sequence_id` is `epochId`. */
+export function isCheckpointOf(record: Uint8Array, epochId: bigint): boolean {
+    if (record[STATUS_FLAG_OFFSET] !== Status.Checkpoint) return false;
+    return new DataView(record.buffer, record.byteOffset, record.byteLength).getBigUint64(SEQUENCE_ID_OFFSET, true) === epochId;
 }

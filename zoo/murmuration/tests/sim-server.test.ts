@@ -526,6 +526,46 @@ describe("export, import and the restore drill", () => {
         }
     });
 
+    // @spec NC-ZOO-VIEW-012, NC-ZOO-VIEW-013, NC-ZOO-VIEW-022
+    test("an image from another stream clears the log to the image's offset, and a drill after further ticks replays exactly the records since the import and matches", async () => {
+        const foreign = await boot({ genesis: await smallGenesis(SLOTS, 100) });
+        foreign.tick(45);
+        const image = new Uint8Array((only(foreign.send({ type: "exportImage" }), "file") as FileReply).bytes);
+        const offset = Number(new DataView(image.buffer).getBigUint64(40, true));
+
+        const { server, send, tick } = await boot();
+        tick(45);
+        expect(server.ingressLog.length).toBeGreaterThan(offset); // the offset falls inside this log, on a record of another stream
+        const t = tables(send({ type: "import", bytes: image.slice().buffer }))[0]!;
+        expect(t.verifyLine).toMatch(/ingress log cleared/);
+        expect([server.ingressLog.base, server.ingressLog.length]).toEqual([offset, 0]);
+        expect(t.logBase).toBe(offset);
+        expect((only(send({ type: "exportIngress" }), "file") as FileReply).name).toBe(`murmuration-ingress-from-${offset}.bin`);
+
+        // the restored module stands at tick 40, a checkpoint boundary: the first tick request commits epoch 2 (a CHECKPOINT at
+        // stream index offset, a new committed image at offset + 1) and then runs TICKs 40, 41 and 42
+        tick(3);
+        expect(server.ingressLog.length).toBe(4);
+        const drill = tables(send({ type: "drill" }))[0]!;
+        expect(drill.verifyLine).toMatch(/restored epoch 2, replayed 3 records, state_root matches/);
+    });
+
+    // @spec NC-ZOO-VIEW-012, NC-ZOO-VIEW-013, NC-ZOO-VIEW-022
+    test("the exhibit's own image imported after barriers trimmed the log past it clears the log to the image's offset; a drill then matches", async () => {
+        const { server, send, tick } = await boot();
+        server.ingressLog.cap = 10;
+        tick(45); // epoch 1 at tick 40 trims the log to its offset
+        const image = new Uint8Array((only(send({ type: "exportImage" }), "file") as FileReply).bytes);
+        const offset = Number(new DataView(image.buffer).getBigUint64(40, true));
+        tick(45); // epoch 2 at tick 80 trims again: record offset − 1 is gone
+        expect(server.ingressLog.base).toBeGreaterThan(offset);
+        const t = tables(send({ type: "import", bytes: image.slice().buffer }))[0]!;
+        expect(t.verifyLine).toMatch(/ingress log cleared/);
+        expect([server.ingressLog.base, server.ingressLog.length]).toEqual([offset, 0]);
+        tick(3);
+        expect(tables(send({ type: "drill" }))[0]!.verifyLine).toMatch(/state_root matches/);
+    });
+
     // @spec NC-ZOO-VIEW-015
     test("destroy frees the module and answers nothing", async () => {
         const { server, send } = await boot();

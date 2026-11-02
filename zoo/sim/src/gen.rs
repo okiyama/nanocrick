@@ -209,7 +209,7 @@ pub fn generate(s: &Scenario) -> Vec<WireRecord> {
                 out.push(spawn(&mut enc, tick, hunter, PREDATOR, 0, (W as i32 / 2, W as i32 / 4, Z_CRUISE as i32), (0, -1200, 0), 1));
             }
         }
-        if k > 0 && tick > 0 && tick % k == 0 && tick < s.ticks {
+        if !s.genesis_only && k > 0 && tick > 0 && tick % k == 0 && tick < s.ticks {
             out.push(enc.control(status::CHECKPOINT, tick / k, tick * TICK_NS));
         }
         out.push(enc.control(status::TICK, tick, tick * TICK_NS));

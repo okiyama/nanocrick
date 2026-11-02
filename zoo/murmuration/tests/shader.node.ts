@@ -420,7 +420,7 @@ test("bugs head along their velocity in three dimensions and do not bank", async
 });
 
 // @spec NC-ZOO-VIEW-005
-test("each species flaps at its own rate: the same wing posture one period 2π / ω of its species later and the opposite posture half a period later (birds 7, 9, 10 and 4 rad/s, bugs 12, 25, 9 and 30 rad/s)", async () => {
+test("each species flaps at its own rate, whatever its speed: the same wing posture one period 2π / ω of its species later and the opposite posture half a period later (birds 7, 9, 10 and 4 rad/s, bugs 12, 25, 9 and 30 rad/s; a starling at twice the speed keeps its period a minute in)", async () => {
     await withExhibit(async (x) => {
         const { slotCount } = await open(x);
         x.world.resource(CameraView).rig = new StillRig(x.world.resource(CameraView).rig!.advance(0, 0, () => 0)); // only the wings move
@@ -439,25 +439,29 @@ test("each species flaps at its own rate: the same wing posture one period 2π /
             return (Math.PI / 2 + 2 * Math.PI * k - offset) / omega;
         };
         let time = 1;
+        const flapsAt = async (kind: number, species: number, omega: number, near: number, speed: number, label: string) => {
+            // flying toward the camera, so that the wings fan out in the picture; a bug stands on the view axis, 2.3 m from the eye
+            const slot = at(DYNAMIC, kind, { anim: species, y: C.y - near, z: C.z + (kind === TYPE.BUG ? 1.6 * M : 0), vy: -speed });
+            const period = (2 * Math.PI) / omega;
+            const top = crest(time, omega, DYNAMIC);
+            const [start, half, full] = [await silhouette(top, slot), await silhouette(top + period / 2, slot), await silhouette(top + period, slot)];
+            time = top + period + 0.1;
+            const size = count(start);
+            expect(size, label).toBeGreaterThan(20);
+            const [samePhase, oppositePhase] = [apart(start, full), apart(start, half)];
+            expect(samePhase, `${label}: a period later`).toBeLessThan(0.15 * size);
+            expect(oppositePhase, `${label}: half a period later`).toBeGreaterThan(2 * samePhase + 4);
+        };
         for (const [kind, rates, near, speed] of [
             [TYPE.BOID, [7, 9, 10, 4], 2 * M, 1300],
             [TYPE.BUG, [12, 25, 9, 30], 7.5 * M, 500],
         ] as const)
-            for (const [species, omega] of rates.entries()) {
-                // flying toward the camera, so that the wings fan out in the picture; a bug stands on the view axis, 2.3 m from the eye
-                const slot = at(DYNAMIC, kind, { anim: species, y: C.y - near, z: C.z + (kind === TYPE.BUG ? 1.6 * M : 0), vy: -speed });
-                const period = (2 * Math.PI) / omega;
-                const top = crest(time, omega, DYNAMIC);
-                const [start, half, full] = [await silhouette(top, slot), await silhouette(top + period / 2, slot), await silhouette(top + period, slot)];
-                time = top + period + 0.1;
-                const size = count(start);
-                expect(size, `kind ${kind} species ${species}`).toBeGreaterThan(20);
-                const [samePhase, oppositePhase] = [apart(start, full), apart(start, half)];
-                expect(samePhase, `kind ${kind} species ${species}: a period later`).toBeLessThan(0.15 * size);
-                expect(oppositePhase, `kind ${kind} species ${species}: half a period later`).toBeGreaterThan(2 * samePhase + 4);
-            }
+            for (const [species, omega] of rates.entries()) await flapsAt(kind, species, omega, near, speed, `kind ${kind} species ${species}`);
+        // the phase depends on nothing but time and slot: a starling twice as fast, late in the session, keeps the period 2π / 7
+        time = 60;
+        await flapsAt(TYPE.BOID, 0, 7, 2 * M, 2600, "a starling at 2,600 mm/s, a minute in");
     });
-}, 180_000); // 24 captures, each of its own frames and jump: a budget of its own
+}, 180_000); // 27 captures, each of its own frames and jump: a budget of its own
 
 // @spec NC-ZOO-VIEW-005
 test("a fresh spawn does not bank: with no prev there is no acceleration to read", async () => {

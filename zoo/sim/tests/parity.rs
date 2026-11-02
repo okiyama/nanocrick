@@ -372,6 +372,16 @@ fn genesis_only_is_the_spawn_prefix_of_the_full_stream() {
     assert!(records_bytes(&g) == records_bytes(&z1()[..g.len()]));
 }
 
+// @spec NC-ZOO-CONF-001
+#[test]
+fn genesis_only_emits_no_checkpoint_whatever_the_cadence() {
+    // Z1's genesis spans 10 ticks; a cadence of 3 puts CHECKPOINTs at ticks 3, 6 and 9 of the full stream, never of the genesis.
+    let g = generate(&Scenario { genesis_only: true, checkpoint_every: 3, ..Z1 });
+    assert_eq!(g.len(), 28 + 2048 + 256 + 1 + 10);
+    assert!(g.iter().all(|r| r.status_flag != status::CHECKPOINT));
+    assert!(records_bytes(&g) == records_bytes(&generate(&Scenario { genesis_only: true, ..Z1 })));
+}
+
 // @spec NC-ZOO-SP-002, NC-ZOO-IN-013, NC-ZOO-IN-014, NC-ZOO-ABI-007
 #[test]
 fn native_run_matches_the_in_process_simulation_and_reports_its_counters() {

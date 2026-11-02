@@ -224,7 +224,7 @@ describe("CameraRig (zoo-design.md §8.8)", () => {
         expect(distance(2)).toBeCloseTo(10, 9);
         expect(distance(2.4)).toBeCloseTo(12, 9);
         expect(distance(4.2)).toBeCloseTo(21, 9);
-        expect(distance(5.2)).toBeCloseTo(26, 9); // the old ceiling no longer binds
+        expect(distance(5.2)).toBeCloseTo(26, 9); // 5 × 5.2 m = 26 m, under the 30 m ceiling
         expect(distance(6)).toBeCloseTo(30, 9);
         expect(distance(7)).toBeCloseTo(30, 9);
         expect(distance(40)).toBeCloseTo(30, 9);
