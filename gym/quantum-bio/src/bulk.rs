@@ -349,3 +349,52 @@ fn fft(x: &[Complex64], offset: usize, stride: usize, out: &mut [Complex64], fac
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // @spec NC-GYM-QUGB-024
+    #[test]
+    fn prime_factors_are_ascending_with_multiplicity() {
+        assert_eq!(prime_factors(1), Vec::<usize>::new());
+        assert_eq!(prime_factors(2), vec![2]);
+        assert_eq!(prime_factors(12), vec![2, 2, 3]);
+        assert_eq!(prime_factors(97), vec![97]);
+        assert_eq!(prime_factors(360), vec![2, 2, 2, 3, 3, 5]);
+        assert_eq!(prime_factors(10_000), vec![2, 2, 2, 2, 5, 5, 5, 5]);
+        for n in 2..=300 {
+            let f = prime_factors(n);
+            assert_eq!(f.iter().product::<usize>(), n);
+            assert!(f.windows(2).all(|w| w[0] <= w[1]), "{f:?}");
+            assert!(f.iter().all(|&p| p >= 2 && (2..p).all(|d| p % d != 0)), "{f:?}");
+        }
+    }
+
+    /// `fourier_over_copies` equals the direct sum `T_k = Σ_d B_d e^{+i·2πkd/M}` entry by entry,
+    /// for every `M <= 32` and for larger `M` with repeated, mixed and prime factors.
+    // @spec NC-GYM-QUGB-024
+    #[test]
+    fn the_transform_over_copies_matches_the_direct_sum() {
+        let entries = 3;
+        for m in (1..=32).chain([60, 97, 128, 210, 1_000]) {
+            let mut state = 0x9e37_79b9_7f4a_7c15u64 ^ m as u64;
+            let mut draw = || {
+                state = nc_datagen::splitmix64_once(state);
+                (state >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
+            };
+            let mut x: Vec<Complex64> = (0..entries * m).map(|_| Complex64::new(draw(), draw())).collect();
+            let want: Vec<Complex64> = (0..entries)
+                .flat_map(|e| {
+                    let x = &x;
+                    (0..m).map(move |k| (0..m).map(|d| x[e * m + d] * Complex64::from_polar(1.0, 2.0 * std::f64::consts::PI * (k * d % m) as f64 / m as f64)).sum::<Complex64>())
+                })
+                .collect();
+            fourier_over_copies(&mut x, m);
+            let bound = 1e-13 * m as f64;
+            for (i, (g, w)) in x.iter().zip(&want).enumerate() {
+                assert!((g - w).norm() <= bound, "M = {m}, element {i}: {g} vs {w}");
+            }
+        }
+    }
+}

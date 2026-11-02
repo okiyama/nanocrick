@@ -763,3 +763,59 @@ fn an_assembly_of_200_spirals_has_20800_sites() {
     let dx = a.dimer_centroids[13 * 199][0] - a.dimer_centroids[0][0];
     assert!((dx - 8.0 * 199.0).abs() < 1e-9, "spiral 199 sits 8.0 nm · 199 along +x, got {dx}");
 }
+
+// @spec NC-GYM-QUGB-002
+#[test]
+#[should_panic(expected = "1 to 200 spirals, not 0")]
+fn an_assembly_of_no_spirals_is_rejected() {
+    geometry::assemble(&[], &[], 0);
+}
+
+// @spec NC-GYM-QUGB-002
+#[test]
+#[should_panic(expected = "1 to 200 spirals, not 201")]
+fn an_assembly_of_201_spirals_is_rejected() {
+    assert_eq!(geometry::MAX_SPIRALS, 200);
+    let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    geometry::assemble(&vec![g; 13 * 201], &vec![Perturbation::default(); 13 * 201], 201);
+}
+
+// @spec NC-GYM-QUGB-030
+#[test]
+fn a_reduction_declined_in_every_order_above_4000_is_reported_instead_of_solved_by_schur() {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("support").join("fake_worker.py");
+    let mut bridge = gpu::Bridge::spawn(&format!("python3 {} -", script.display())).expect("python3 runs the fake worker");
+    let g = geometry::read_pdb(&reference().join("1JFF.pdb")).unwrap();
+    let a = geometry::assemble(&vec![g; 13 * 40], &vec![Perturbation::default(); 13 * 40], 40);
+    let n = a.sites.len();
+    assert_eq!((n, model::SCHUR_MAX_N), (4_160, 4_000));
+    match model::spectrum_gpu(&mut bridge, &a.sites, &vec![0.0; n]) {
+        Err(model::SolverError::Declined { n: m, orders }) => {
+            assert_eq!((m, orders), (n, model::ORDER_SEEDS.len() as u64), "every order was tried");
+            let msg = model::SolverError::Declined { n: m, orders }.to_string();
+            assert!(msg.contains("order-4160") && msg.contains("4 site orders") && msg.contains("above order 4000"), "{msg}");
+        }
+        Err(e) => panic!("a declined reduction is reported as Declined, not as {e}"),
+        Ok(_) => panic!("an order-{n} matrix declined in every order must not be handed to the Schur solver"),
+    }
+}
+
+// @spec NC-GYM-QUGB-030, NC-GYM-QUGB-022
+#[test]
+fn the_real_worker_declines_a_near_isotropic_reflector_and_the_harness_falls_back() {
+    let Ok(cmd) = std::env::var("QUGB_GPU_SOLVER") else {
+        eprintln!("skipped: QUGB_GPU_SOLVER is unset");
+        return;
+    };
+    // With the threshold raised to 1e30 every reflector is near-isotropic, so the worker declines
+    // each of the four site orders and the harness falls back to Schur (N = 208 < 4,000).
+    let mut bridge = gpu::Bridge::spawn(&format!("env QUGB_CSYM_MIN_RATIO=1e30 {cmd}")).expect("QUGB_GPU_SOLVER starts");
+    let (sites, offsets) = two_spirals_with_offsets();
+    let cpu = model::spectrum_cpu(&sites, &offsets);
+    let gpu = model::spectrum_gpu(&mut bridge, &sites, &offsets).expect("the worker answers status 0, not an error");
+    let scale = cpu.energies_cm.iter().zip(&cpu.gammas_cm).map(|(e, g)| e.hypot(0.5 * g)).fold(0.0, f64::max);
+    for (x, y) in [(&cpu.energies_cm, &gpu.energies_cm), (&cpu.gammas_cm, &gpu.gammas_cm)] {
+        let dev = sorted(x).iter().zip(sorted(y)).map(|(p, q)| (p - q).abs()).fold(0.0, f64::max);
+        assert!(dev <= 1e-7 * scale, "Schur after four declined orders differs from the CPU reduction by {dev:e}");
+    }
+}

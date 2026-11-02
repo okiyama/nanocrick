@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod exec;
 mod io;
+mod ring;
 
 pub use io::{FileSink, FileSource};
 
@@ -108,38 +109,50 @@ pub struct AccountRef<'a> {
     slot: SlotRef<'a>,
 }
 
+/// Byte offsets of the profile-1 fields, taken from the `nc-abi` struct whose layout is
+/// compile-time asserted against the copybook (`fields.txt` rows `SSA-*`).
+mod account_off {
+    use core::mem::offset_of;
+    use nc_abi::AccountState;
+    pub const TOTAL_SPEND_CENTS: usize = offset_of!(AccountState, total_spend_cents);
+    pub const TX_COUNT: usize = offset_of!(AccountState, tx_count);
+    pub const LAST_TIMESTAMP_NS: usize = offset_of!(AccountState, last_timestamp_ns);
+    pub const LAST_GEO_HASH: usize = offset_of!(AccountState, last_geo_hash);
+    pub const RISK_FLAGS: usize = offset_of!(AccountState, risk_flags);
+}
+
 impl<'a> AccountRef<'a> {
     pub fn total_spend_cents(&self) -> i64 {
-        self.slot.read_u64(0) as i64
+        self.slot.read_u64(account_off::TOTAL_SPEND_CENTS) as i64
     }
     pub fn set_total_spend_cents(&self, v: i64) {
-        self.slot.write_u64(0, v as u64)
+        self.slot.write_u64(account_off::TOTAL_SPEND_CENTS, v as u64)
     }
     pub fn tx_count(&self) -> u64 {
-        self.slot.read_u64(8)
+        self.slot.read_u64(account_off::TX_COUNT)
     }
     pub fn set_tx_count(&self, v: u64) {
-        self.slot.write_u64(8, v)
+        self.slot.write_u64(account_off::TX_COUNT, v)
     }
     pub fn last_timestamp_ns(&self) -> u64 {
-        self.slot.read_u64(16)
+        self.slot.read_u64(account_off::LAST_TIMESTAMP_NS)
     }
     pub fn set_last_timestamp_ns(&self, v: u64) {
-        self.slot.write_u64(16, v)
+        self.slot.write_u64(account_off::LAST_TIMESTAMP_NS, v)
     }
     pub fn last_geo_hash(&self) -> u64 {
-        self.slot.read_u64(24)
+        self.slot.read_u64(account_off::LAST_GEO_HASH)
     }
     pub fn set_last_geo_hash(&self, v: u64) {
-        self.slot.write_u64(24, v)
+        self.slot.write_u64(account_off::LAST_GEO_HASH, v)
     }
     pub fn risk_flag(&self, rule: usize) -> u8 {
         assert!(rule < 3, "risk rule {rule}");
-        self.slot.read_u8(32 + rule)
+        self.slot.read_u8(account_off::RISK_FLAGS + rule)
     }
     pub fn set_risk_flag(&self, rule: usize, v: u8) {
         assert!(rule < 3, "risk rule {rule}");
-        self.slot.write_u8(32 + rule, v)
+        self.slot.write_u8(account_off::RISK_FLAGS + rule, v)
     }
 }
 
@@ -165,6 +178,23 @@ pub trait Operator: Send + 'static {
             }
         }
         n
+    }
+}
+
+/// A tick handler (runtime-design §4 TICK): called once per valid TICK, on the terminal stage,
+/// after every earlier record has passed every operator and before any later record enters one.
+/// It may read and write any slot byte; it must be a pure function of its arguments and the
+/// table (no I/O, clocks, floating point or state kept outside the table).
+pub trait TickHandler: Send + 'static {
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable);
+}
+
+impl<F> TickHandler for F
+where
+    F: FnMut(u64, u64, &StateTable) + Send + 'static,
+{
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable) {
+        self(tick_id, timestamp_ns, state)
     }
 }
 
@@ -221,15 +251,16 @@ pub struct Pipeline {
     dlq: Box<dyn Sink>,
     ops: Vec<Box<dyn Operator>>,
     infos: Vec<OpInfo>,
+    tick: Option<Box<dyn TickHandler>>,
 }
 
 impl Pipeline {
     pub fn builder() -> PipelineBuilder {
         PipelineBuilder::default()
     }
-    // @spec NC-LIB-RT-010, NC-LIB-RT-020, NC-LIB-RT-022, NC-LIB-RT-023, NC-LIB-RT-025, NC-LIB-RT-026
+    // @spec NC-LIB-RT-010, NC-LIB-RT-020, NC-LIB-RT-022, NC-LIB-RT-023, NC-LIB-RT-025, NC-LIB-RT-026, NC-LIB-RT-027
     pub fn run(self) -> Result<RunReport, NcError> {
-        exec::run(self.cfg, self.source, self.sink, self.dlq, self.ops, self.infos)
+        exec::run(self.cfg, self.source, self.sink, self.dlq, self.ops, self.infos, self.tick)
     }
 }
 
@@ -247,6 +278,7 @@ pub struct PipelineBuilder {
     ring_capacity: usize,
     stop_at_epoch: Option<u64>,
     verify_ownership: bool,
+    tick: Option<Box<dyn TickHandler>>,
 }
 
 impl Default for PipelineBuilder {
@@ -265,6 +297,7 @@ impl Default for PipelineBuilder {
             ring_capacity: 1024,
             stop_at_epoch: None,
             verify_ownership: false,
+            tick: None,
         }
     }
 }
@@ -324,6 +357,11 @@ impl PipelineBuilder {
     }
     pub fn verify_ownership(mut self, on: bool) -> Self {
         self.verify_ownership = on;
+        self
+    }
+    /// Registers the tick handler: every valid TICK then drains the stages and calls it.
+    pub fn tick_handler(mut self, h: impl TickHandler) -> Self {
+        self.tick = Some(Box::new(h));
         self
     }
     /// Usage checks (64), then build-time configuration checks (78) in the order
@@ -402,6 +440,7 @@ impl PipelineBuilder {
             dlq,
             ops: self.ops,
             infos,
+            tick: self.tick,
         })
     }
 }

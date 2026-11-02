@@ -157,4 +157,4 @@ flowchart TD
     - `docs/intent/libraries/conformance/conformance-design.md` & `conformance-specs.md` (`NC-LIB-CONF`)
   - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) and its child leaves `fraud-velocity/`, `lob-matcher/`, `chaos-backpressure/`, `dual-stream-join/`, `quantum-bio/`
   - `docs/intent/zoo/zoo-design.md` & `zoo-specs.md` (`NC-ZOO`)
-  - `docs/intent/museum/museum-design.md` (`NC-MUSEUM`)
+  - `docs/intent/museum/museum-design.md` & `museum-specs.md` (`NC-MUSEUM`)

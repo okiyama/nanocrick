@@ -134,7 +134,8 @@ def read_exact(f, nbytes):
 
 
 def tridiagonalize(A, n):
-    """Returns (d, e) as numpy arrays, or None on a near-isotropic reflector."""
+    """Returns (d, e) as numpy arrays, or None on a near-isotropic reflector, at which the
+    reduction stops within 256 steps."""
     v = cp.zeros(n, dtype=cp.complex128)
     p = cp.zeros(n, dtype=cp.complex128)
     e = cp.zeros(n, dtype=cp.complex128)
@@ -151,6 +152,10 @@ def tridiagonalize(A, n):
         ROW_PRODUCTS((m,), (256,), (A, n64, lo, v, tau, p))
         ADJUST((1,), (1024,), (n64, lo, v, tau, p))
         RANK2(((m + 31) // 32, (m + 7) // 8), (32, 8), (A, n64, lo, v, p))
+        # The flag is read every 256 steps (one device sync); once set, the steps are no-ops and the
+        # reduction is abandoned rather than finished.
+        if k % 256 == 255 and int(bad.get()[0]):
+            break
     if os.environ.get("QUGB_GPU_TIMING"):
         h = [int(x) for x in hist.get()]
         print(f"csym_tridiag: least |vᵀv|/‖v‖² = {float(worst.get()[0]):.3e} at step {int(worst_step.get()[0])} of {n - 1} (declines below {MIN_RATIO:.0e}); steps below 1e-3..1e-7: {h}", file=sys.stderr, flush=True)

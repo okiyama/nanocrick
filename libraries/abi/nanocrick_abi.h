@@ -460,6 +460,7 @@ NC_ASSERT_OFF(nc_entity_state_t, pos_z_um, 40);
 NC_ASSERT_OFF(nc_entity_state_t, vel_z_mm_s, 44);
 NC_ASSERT_SIZE(nc_account_windowed_state_t, 64);
 NC_ASSERT_OFF(nc_account_windowed_state_t, window_head, 35);
+NC_ASSERT_OFF(nc_account_windowed_state_t, _reserved0, 37);
 NC_ASSERT_OFF(nc_account_windowed_state_t, window_buckets, 40);
 NC_ASSERT_SIZE(nc_state_slot_t, 64);
 NC_ASSERT_SIZE(nc_savepoint_header_t, 128);

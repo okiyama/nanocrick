@@ -77,3 +77,50 @@ fn barrier_merge_clears_private_bitmaps() {
     store.merge_barrier(&mut privs);
     assert_eq!(privs[0].words(), &[0]);
 }
+
+/// Commits one barrier through `store` with no private dirty pages and returns the stats.
+fn barrier(store: &mut Store, state: &StateTable, epoch: u64) -> nc_core::savepoint::CommitStats {
+    store.merge_barrier(&mut [DirtyBitmap::new(state.slot_count())]);
+    store.commit(state, &header(epoch, epoch * 10, 0, 0)).unwrap()
+}
+
+// @spec NC-LIB-STATE-006
+#[test]
+fn mark_all_dirty_makes_the_next_barriers_rewrite_every_page_as_a_fresh_image() {
+    use nc_core::nc_abi::profile;
+    use nc_core::savepoint::{image, Which};
+    let dir = tmpdir("mark-all-dirty");
+    let base = dir.join("sp");
+    let state = StateTable::new(SLOTS);
+    let pages = page_count(SLOTS);
+    let (mut store, _) = Store::open(&base, &expect(SLOTS), &state).unwrap();
+    // Epochs 1 (B.a) and 2 (B.b) create both files; each later commit is in place.
+    for e in 1..=2 {
+        let mut bm = DirtyBitmap::new(SLOTS);
+        state.write_slot(e as u32, &[e as u8; 64]);
+        bm.mark(e as u32);
+        store.merge_barrier(&mut [bm]);
+        store.commit(&state, &header(e, e * 10, 0, 0)).unwrap();
+    }
+    // A write outside operator dispatch: no private bitmap sees it.
+    state.write_slot(2000, &[0x5A; 64]);
+    state.write_slot(1, &[0x11; 64]);
+    state.mark_all_dirty();
+
+    let s3 = barrier(&mut store, &state, 3);
+    assert_eq!((s3.target, s3.created), (Which::A, false));
+    assert_eq!(s3.slot_pages_written, pages, "every slot page is rewritten");
+    assert_eq!(store.d(), &[0], "D is folded into DA and DB and cleared");
+    let full = (1u64 << pages) - 1;
+    assert_eq!(store.db(), &[full], "the other file is owed every page too");
+    let a = std::fs::read(file_a(&base)).unwrap();
+    assert!(a == image(&state, profile::ACCOUNT, &header(3, 30, 0, 0)), "B.a equals a from-scratch image");
+
+    let s4 = barrier(&mut store, &state, 4);
+    assert_eq!((s4.target, s4.slot_pages_written), (Which::B, pages));
+    let b = std::fs::read(file_b(&base)).unwrap();
+    assert!(b == image(&state, profile::ACCOUNT, &header(4, 40, 0, 0)), "B.b equals a from-scratch image");
+
+    let s5 = barrier(&mut store, &state, 5);
+    assert_eq!(s5.slot_pages_written, 0, "the request is consumed by the barrier that honours it");
+}

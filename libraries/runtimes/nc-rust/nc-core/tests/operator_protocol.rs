@@ -328,6 +328,57 @@ fn out_of_range_verdicts_are_never_narrowed() {
     }
 }
 
+/// A batch-native operator (the shape of a Tier-1 C library's `nc_op_apply_batch`): it writes
+/// `bad` as the verdict of `sequence_id == seq` and EMIT for every other record it runs, without
+/// stopping, and reports the whole batch as processed.
+struct BatchVerdicts {
+    index: u32,
+    seq: u64,
+    bad: Verdict,
+}
+impl Operator for BatchVerdicts {
+    fn info(&self) -> OpInfo {
+        OpInfo {
+            name: "batch.verdicts",
+            abi_version: NC_ABI_VERSION,
+            layout_id: layout::FRAUD_AUTH,
+            profile_id: profile::ACCOUNT,
+            owned_slot_bytes: 0xFFu64 << (8 * (1 + self.index)),
+            owned_scratch_bytes: 1 << self.index,
+            algebra: Algebra::default(),
+        }
+    }
+    fn apply(&mut self, _ctx: &OpCtx, _rec: &mut WireRecord, _slot: SlotRef<'_>) -> Verdict {
+        unreachable!("the host calls apply_batch")
+    }
+    fn apply_batch(&mut self, ctx: &OpCtx, recs: &mut [WireRecord], _state: &StateTable, verdicts: &mut [Verdict]) -> usize {
+        for (r, v) in recs.iter().zip(verdicts.iter_mut()) {
+            if ctx.op_index > 0 && *v != PASS {
+                continue;
+            }
+            *v = if r.sequence_id == self.seq { self.bad } else { EMIT };
+        }
+        recs.len()
+    }
+}
+
+/// Out-of-range `u8` verdicts written into `verdicts[i]` by a batch call, anywhere in the batch and
+/// at any chain index, halt the run; none is read as the in-range verdict a narrowing, masking
+/// (`v & 3`) or clamping (`min(v, 3)`) host would see.
+// @spec NC-LIB-ABI-060
+#[test]
+fn out_of_range_batch_verdicts_are_never_narrowed() {
+    for bad in [4u8, 0x81, 0xFE, 0xFF] {
+        let r = run("narrow-batch", &ingress(), vec![Box::new(BatchVerdicts { index: 0, seq: 5, bad })], &[1]);
+        expect_fatal(&r, "NC-E-OPERATOR-PROTOCOL", "bad_verdict", 0, 5);
+        for partition in [&[2usize][..], &[1, 1][..]] {
+            let ops: Vec<Box<dyn Operator>> = vec![op(0, PASSING), Box::new(BatchVerdicts { index: 1, seq: 5, bad })];
+            let r = run("narrow-batch-chain", &ingress(), ops, partition);
+            expect_fatal(&r, "NC-E-OPERATOR-PROTOCOL", "bad_verdict", 1, 5);
+        }
+    }
+}
+
 // @spec NC-LIB-ABI-062
 #[test]
 fn halt_writes_nothing_further_and_reports_counters() {

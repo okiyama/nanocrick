@@ -1,0 +1,169 @@
+//! Layout conformance driver (conformance-design §2.1).
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+const EXE: &str = env!("CARGO_BIN_EXE_nc-layout");
+
+fn crate_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+}
+
+fn scratch(name: &str) -> PathBuf {
+    let d = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("nc-layout-{name}"));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn drive(out: &Path, extra: &[&str]) -> Output {
+    Command::new(EXE).arg("--out").arg(out).args(extra).output().unwrap()
+}
+
+fn stdout(o: &Output) -> String {
+    String::from_utf8_lossy(&o.stdout).into_owned()
+}
+
+fn fields_lines() -> usize {
+    std::fs::read_to_string(crate_dir().join("fields.txt")).unwrap().lines().filter(|l| !l.trim().is_empty()).count()
+}
+
+/// The status line the driver printed for `dumper`.
+fn status<'a>(text: &'a str, dumper: &str) -> &'a str {
+    text.lines().find(|l| l.split_whitespace().next() == Some(dumper)).unwrap_or_else(|| panic!("no line for {dumper} in:\n{text}"))
+}
+
+// @spec NC-LIB-CONF-001, NC-LIB-ABI-009
+#[test]
+fn c11_and_rust_listings_are_identical_for_every_fields_txt_line() {
+    let out = scratch("ok");
+    let o = drive(&out, &[]);
+    let text = stdout(&o);
+    assert!(status(&text, "c11").contains("reference"), "{text}");
+    assert!(status(&text, "rust").contains("identical"), "{text}");
+    let c = std::fs::read_to_string(out.join("c11.txt")).unwrap();
+    let r = std::fs::read_to_string(out.join("rust.txt")).unwrap();
+    assert_eq!(c.lines().count(), fields_lines());
+    assert_eq!(c, r, "byte-identical listings");
+    // Every line is `<record> <field> <offset> <size>`.
+    for l in c.lines() {
+        let cols: Vec<&str> = l.split(' ').collect();
+        assert_eq!(cols.len(), 4, "{l}");
+        cols[2].parse::<usize>().unwrap();
+        cols[3].parse::<usize>().unwrap();
+    }
+    assert!(matches!(o.status.code(), Some(0) | Some(2)), "{text}");
+}
+
+// @spec NC-LIB-CONF-001
+#[test]
+fn a_corrupted_offset_in_one_listing_fails_the_driver() {
+    let out = scratch("corrupt");
+    assert!(matches!(drive(&out, &[]).status.code(), Some(0) | Some(2)));
+    let good = std::fs::read_to_string(out.join("c11.txt")).unwrap();
+    let mut lines: Vec<String> = good.lines().map(str::to_owned).collect();
+    let i = lines.iter().position(|l| l.starts_with("NC-STATE-SLOT SSA-TX-COUNT ")).unwrap();
+    lines[i] = "NC-STATE-SLOT SSA-TX-COUNT 9 8".to_string();
+    let bad = out.join("corrupt-input.txt");
+    std::fs::write(&bad, lines.join("\n") + "\n").unwrap();
+    let o = drive(&scratch("corrupt-run"), &["--listing", &format!("corrupt={}", bad.display())]);
+    let text = stdout(&o);
+    assert_eq!(o.status.code(), Some(1), "{text}");
+    let line = status(&text, "corrupt");
+    assert!(line.contains("DIFFERS") && line.contains("SSA-TX-COUNT"), "{line}");
+}
+
+// @spec NC-LIB-CONF-001
+#[test]
+fn a_listing_missing_a_line_fails_the_driver() {
+    let out = scratch("short");
+    assert!(matches!(drive(&out, &[]).status.code(), Some(0) | Some(2)));
+    let good = std::fs::read_to_string(out.join("c11.txt")).unwrap();
+    let short: String = good.lines().skip(1).map(|l| format!("{l}\n")).collect();
+    let bad = out.join("short-input.txt");
+    std::fs::write(&bad, short).unwrap();
+    let o = drive(&scratch("short-run"), &["--listing", &format!("short={}", bad.display())]);
+    assert_eq!(o.status.code(), Some(1), "{}", stdout(&o));
+    assert!(status(&stdout(&o), "short").contains("DIFFERS"));
+}
+
+/// Runs a dumper stub with `PATH` holding only `bin` (plus nothing else).
+fn stub(script: &str, args: &[&str], bin: &Path) -> Output {
+    Command::new("/bin/sh")
+        .arg(crate_dir().join("dumpers").join(script))
+        .args(args)
+        .arg(crate_dir().join("fields.txt"))
+        .env("PATH", bin)
+        .output()
+        .unwrap()
+}
+
+// @spec NC-LIB-CONF-001
+#[test]
+fn dumpers_without_a_runnable_toolchain_exit_69_naming_the_tool() {
+    let empty = scratch("empty-path");
+    for (script, args, tool) in
+        [("cobol.sh", &["fixed"][..], "cobc"), ("cobol.sh", &["free"][..], "cobc"), ("go.sh", &[][..], "go"), ("elixir.sh", &[][..], "elixir")]
+    {
+        let o = stub(script, args, &empty);
+        assert_eq!(o.status.code(), Some(69), "{script} {args:?}");
+        assert_eq!(String::from_utf8_lossy(&o.stderr).trim(), format!("toolchain missing: {tool}"));
+    }
+}
+
+// @spec NC-LIB-CONF-001
+#[test]
+fn a_tool_on_path_that_cannot_start_counts_as_missing() {
+    let bin = scratch("broken-path");
+    for tool in ["cobc", "go", "elixir"] {
+        let p = bin.join(tool);
+        std::fs::write(&p, "#!/bin/sh\nexit 127\n").unwrap();
+        std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
+    for (script, tool) in [("go.sh", "go"), ("elixir.sh", "elixir")] {
+        let o = stub(script, &[], &bin);
+        assert_eq!(o.status.code(), Some(69));
+        assert_eq!(String::from_utf8_lossy(&o.stderr).trim(), format!("toolchain missing: {tool}"));
+    }
+}
+
+// @spec NC-LIB-CONF-001
+#[test]
+fn a_runnable_toolchain_without_its_binding_reports_the_binding_path() {
+    let bin = scratch("fake-path");
+    for tool in ["go", "elixir"] {
+        let p = bin.join(tool);
+        std::fs::write(&p, "#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
+    let repo = crate_dir().join("../../..");
+    for (script, binding) in
+        [("go.sh", "libraries/runtimes/nc-go/abi.go"), ("elixir.sh", "libraries/runtimes/nc-elixir/lib/nanocrick/abi.ex")]
+    {
+        if repo.join(binding).exists() {
+            continue; // the binding exists: this case is covered by the driver run instead
+        }
+        let o = stub(script, &[], &bin);
+        assert_eq!(o.status.code(), Some(69));
+        assert_eq!(String::from_utf8_lossy(&o.stderr).trim(), format!("binding missing: {binding}"));
+    }
+}
+
+// @spec NC-LIB-CONF-001
+#[test]
+fn every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass() {
+    let o = drive(&scratch("verdict"), &[]);
+    let text = stdout(&o);
+    let mut unavailable = 0;
+    for d in ["cobol-fixed", "cobol-free", "go", "elixir"] {
+        let l = status(&text, d);
+        if l.contains("toolchain missing:") || l.contains("binding missing:") {
+            unavailable += 1;
+        } else {
+            assert!(l.contains("identical"), "{l}");
+        }
+    }
+    let want = if unavailable > 0 { 2 } else { 0 };
+    assert_eq!(o.status.code(), Some(want), "{text}");
+    let summary = text.lines().last().unwrap();
+    assert!(summary.starts_with(if want == 0 { "PASS" } else { "INCOMPLETE" }), "{summary}");
+}

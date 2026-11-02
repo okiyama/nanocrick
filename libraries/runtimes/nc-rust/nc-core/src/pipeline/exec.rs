@@ -1,5 +1,5 @@
 //! Stage threads, SPSC stage rings, barriers and the terminal stage (runtime-design §2–4).
-use super::{current_record, set_current_record, violation_of, Config, OpInfo, Operator, RunReport, Sink, Source, StopReason, Verdict, DROP, EMIT, PASS, REJECT};
+use super::{current_record, set_current_record, violation_of, Config, OpInfo, Operator, RunReport, Sink, Source, StopReason, TickHandler, Verdict, DROP, EMIT, PASS, REJECT};
 use crate::forms::{dlq_record, egress_record};
 use crate::restore::{check_ingress, prepare_sinks};
 use crate::savepoint::{CommitHeader, Expect, Store};
@@ -9,7 +9,8 @@ use crate::NcError;
 use nc_abi::{bytemuck, dlq, status, OpCtx, WireRecord, NC_ABI_VERSION, NC_DLQ_OP_HOST};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TryRecvError};
+use super::ring;
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
 
 /// Where a record stands in the chain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,6 +36,8 @@ enum Msg {
     Rec(Envelope),
     /// A valid CHECKPOINT, carrying the private dirty bitmaps of the stages it passed.
     Barrier(Envelope, Vec<DirtyBitmap>),
+    /// A valid TICK in a pipeline with a tick handler: a drain point like a barrier.
+    Tick(Envelope),
     /// Clean end of input at a record boundary.
     EndOfInput,
     /// End of input with a partial trailing record.
@@ -51,9 +54,10 @@ impl Msg {
     }
 }
 
-/// Barrier completion signal from the committer to stage 0.
+/// Completion signal from the terminal stage to stage 0, after a barrier or a handled TICK.
 enum Ack {
     Committed(u64),
+    Ticked,
     Stop,
 }
 
@@ -136,7 +140,10 @@ fn slot_differs(a: &[u8; 64], b: &[u8; 64], mask: u64) -> bool {
 
 impl<'s> Core<'s> {
     #[allow(clippy::too_many_arguments)]
-    fn new(ops: Vec<(Box<dyn Operator>, OpInfo, u32)>, all_owned: u64, multi_stage: bool, op_count: u32, last_stage: bool, state: &'s StateTable, epoch: u64, verify: bool) -> Self {
+    /// The per-batch buffers are sized for `batch_size` records up front: a sub-batch never holds
+    /// more, so steady-state processing never grows them (NC-LIB-RT-033).
+    // @spec NC-LIB-RT-033
+    fn new(ops: Vec<(Box<dyn Operator>, OpInfo, u32)>, all_owned: u64, multi_stage: bool, op_count: u32, last_stage: bool, state: &'s StateTable, epoch: u64, verify: bool, batch_size: usize) -> Self {
         let stage_owned: u64 = ops.iter().map(|(_, i, _)| i.owned_slot_bytes).fold(0, |a, b| a | b);
         let ops = ops
             .into_iter()
@@ -153,10 +160,10 @@ impl<'s> Core<'s> {
             bitmap: DirtyBitmap::new(state.slot_count()),
             epoch,
             verify,
-            recs: Vec::new(),
-            verdicts: Vec::new(),
-            incoming: Vec::new(),
-            live: Vec::new(),
+            recs: Vec::with_capacity(batch_size),
+            verdicts: Vec::with_capacity(batch_size),
+            incoming: Vec::with_capacity(batch_size),
+            live: Vec::with_capacity(batch_size),
         }
     }
 
@@ -277,6 +284,8 @@ struct Ingress {
     next_index: u64,
     vctx: ValidationCtx,
     done: bool,
+    /// A tick handler is registered: a valid TICK ends the sub-batch as `Msg::Tick`.
+    tick_drain: bool,
 }
 
 impl Ingress {
@@ -315,6 +324,10 @@ impl Ingress {
                 Err(reason) => out.push(Msg::Rec(env(dlq_record(&rec, NC_DLQ_OP_HOST, reason), Fate::Dead))),
                 Ok(()) => match rec.status_flag {
                     status::NORMAL => out.push(Msg::Rec(env(rec, Fate::Live))),
+                    status::TICK if self.tick_drain => {
+                        out.push(Msg::Tick(env(rec, Fate::Tick)));
+                        return Ok(());
+                    }
                     status::TICK => out.push(Msg::Rec(env(rec, Fate::Tick))),
                     status::END_OF_STREAM => {
                         self.done = true;
@@ -336,7 +349,7 @@ impl Ingress {
 
 enum Input {
     Ingress(Box<Ingress>),
-    Ring(Receiver<Msg>),
+    Ring(ring::Receiver<Msg>),
 }
 
 impl Input {
@@ -349,11 +362,11 @@ impl Input {
                 out.push(first);
                 while !boundary && out.len() < batch_size {
                     match rx.try_recv() {
-                        Ok(m) => {
+                        Some(m) => {
                             boundary = m.is_boundary();
                             out.push(m);
                         }
-                        Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+                        None => break,
                     }
                 }
                 Ok(())
@@ -387,6 +400,7 @@ struct Terminal<'s> {
     stop_at: Option<u64>,
     ack: Option<SyncSender<Ack>>,
     halted: &'s AtomicBool,
+    tick: Option<Box<dyn TickHandler>>,
 }
 
 impl Terminal<'_> {
@@ -405,8 +419,9 @@ impl Terminal<'_> {
         Ok((self.sink.sync()?, self.dlq.sync()?))
     }
 
-    /// Writes egress and DLQ in ingress order, counts, and commits at barriers.
-    // @spec NC-LIB-RT-012, NC-LIB-RT-022, NC-LIB-STATE-022, NC-LIB-STATE-024
+    /// Writes egress and DLQ in ingress order, counts, commits at barriers, and runs the tick
+    /// handler at a drained TICK.
+    // @spec NC-LIB-RT-012, NC-LIB-RT-022, NC-LIB-STATE-022, NC-LIB-STATE-024, NC-LIB-RT-027, NC-LIB-RT-028
     fn handle(&mut self, batch: &mut Vec<Msg>, own: &mut DirtyBitmap) -> Result<Flow, StageErr> {
         for m in batch.drain(..) {
             match m {
@@ -459,6 +474,23 @@ impl Terminal<'_> {
                     }
                     return Ok(Flow::Committed(epoch));
                 }
+                Msg::Tick(e) => {
+                    self.c.records_in += 1;
+                    self.c.records_control += 1;
+                    if let Some(h) = self.tick.as_mut() {
+                        let state = self.state;
+                        let (t, ts) = (e.rec.sequence_id, e.rec.timestamp_ns);
+                        if catch_unwind(AssertUnwindSafe(|| h.on_tick(t, ts, state))).is_err() {
+                            let err = NcError::new("NC-E-INVARIANT", format!("tick handler panicked on tick {t}"));
+                            return Err(StageErr::Fault(err, Some(e.index)));
+                        }
+                        // The handler's writes bypass every private dirty bitmap.
+                        state.mark_all_dirty();
+                    }
+                    if let Some(a) = &self.ack {
+                        a.send(Ack::Ticked).map_err(|_| StageErr::Aborted)?;
+                    }
+                }
                 Msg::EndOfInput => {
                     self.flush_sync()?;
                     return Ok(Flow::Stop(StopReason::EndOfInput));
@@ -475,7 +507,7 @@ impl Terminal<'_> {
 }
 
 enum Output<'s> {
-    Ring { tx: SyncSender<Msg>, ack: Option<Receiver<Ack>> },
+    Ring { tx: ring::Sender<Msg>, ack: Option<Receiver<Ack>> },
     Terminal(Box<Terminal<'s>>),
 }
 
@@ -493,7 +525,8 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
             Some(Msg::Barrier(e, _)) => Some(e.rec.sequence_id),
             _ => None,
         };
-        let end = batch.last().is_some_and(|m| m.is_boundary()) && barrier.is_none();
+        let ticked = matches!(batch.last(), Some(Msg::Tick(_)));
+        let end = batch.last().is_some_and(|m| m.is_boundary()) && barrier.is_none() && !ticked;
         match output {
             Output::Ring { tx, ack } => {
                 if let Some(Msg::Barrier(_, bms)) = batch.last_mut() {
@@ -509,9 +542,19 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
                                 input.committed(e);
                                 core.epoch = e;
                             }
+                            Ok(Ack::Ticked) => return Err(NcError::new("NC-E-INVARIANT", "TICK acknowledgement for a barrier").into()),
                             Ok(Ack::Stop) | Err(_) => return Ok(None),
                         },
                         None => core.epoch = epoch,
+                    }
+                }
+                if ticked {
+                    if let Some(rx) = ack {
+                        match rx.recv() {
+                            Ok(Ack::Ticked) => {}
+                            Ok(Ack::Committed(_)) => return Err(NcError::new("NC-E-INVARIANT", "barrier acknowledgement for a TICK").into()),
+                            Ok(Ack::Stop) | Err(_) => return Ok(None),
+                        }
                     }
                 }
                 if end {
@@ -545,7 +588,15 @@ fn report(c: &Counters, restored_epoch: u64, stop: StopReason) -> RunReport {
     }
 }
 
-pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Sink>, mut dlq: Box<dyn Sink>, ops: Vec<Box<dyn Operator>>, infos: Vec<OpInfo>) -> Result<RunReport, NcError> {
+pub(super) fn run(
+    cfg: Config,
+    mut source: Box<dyn Source>,
+    mut sink: Box<dyn Sink>,
+    mut dlq: Box<dyn Sink>,
+    ops: Vec<Box<dyn Operator>>,
+    infos: Vec<OpInfo>,
+    tick: Option<Box<dyn TickHandler>>,
+) -> Result<RunReport, NcError> {
     let state = StateTable::new(cfg.slot_count);
     let (store, restored) = Store::open(&cfg.savepoint, &Expect { slot_count: cfg.slot_count, profile_id: cfg.profile_id }, &state)?;
     let rh = restored.as_ref().map(|r| r.header);
@@ -568,7 +619,7 @@ pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Si
         .partition
         .iter()
         .enumerate()
-        .map(|(si, &size)| Core::new(chain.by_ref().take(size).collect(), all_owned, s_count > 1, op_count, si + 1 == s_count, &state, restored_epoch, cfg.verify_ownership))
+        .map(|(si, &size)| Core::new(chain.by_ref().take(size).collect(), all_owned, s_count > 1, op_count, si + 1 == s_count, &state, restored_epoch, cfg.verify_ownership, cfg.batch_size))
         .collect();
 
     let halted = AtomicBool::new(false);
@@ -580,13 +631,14 @@ pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Si
         next_index: start,
         vctx: ValidationCtx { layout_id: cfg.layout_id, slot_count: cfg.slot_count, last_committed_epoch: restored_epoch },
         done: false,
+        tick_drain: tick.is_some(),
     });
 
     // Rings between adjacent stages and the committer's ack channel to stage 0.
     let mut inputs: Vec<Input> = vec![Input::Ingress(ingress)];
-    let mut ring_txs: Vec<SyncSender<Msg>> = Vec::new();
+    let mut ring_txs: Vec<ring::Sender<Msg>> = Vec::new();
     for _ in 1..s_count {
-        let (tx, rx) = sync_channel::<Msg>(cfg.ring_capacity);
+        let (tx, rx) = ring::channel::<Msg>(cfg.ring_capacity);
         ring_txs.push(tx);
         inputs.push(Input::Ring(rx));
     }
@@ -607,6 +659,7 @@ pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Si
         stop_at: cfg.stop_at_epoch,
         ack: ack_tx,
         halted: &halted,
+        tick,
     });
     let mut outputs: Vec<Output<'_>> = Vec::new();
     let mut ack_rx = ack_rx;

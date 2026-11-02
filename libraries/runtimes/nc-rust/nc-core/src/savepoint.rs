@@ -115,9 +115,57 @@ pub enum Invalid {
     Root,
 }
 
+/// One layout migration step: a pure function from a slot in layout `v` to the same slot in
+/// layout `v + 1` (state-design §6, *Layout migration*). A plain `fn` captures nothing, so a
+/// step reads only the slot it is given.
+pub type SlotMigration = fn(&[u8; 64]) -> [u8; 64];
+
+/// A layout migration registry: steps keyed by their source layout version.
+#[derive(Clone, Default)]
+pub struct Migrations {
+    steps: Vec<(u16, SlotMigration)>,
+}
+
+impl Migrations {
+    /// An empty registry: only the runtime's layout version is accepted.
+    pub fn new() -> Migrations {
+        Migrations::default()
+    }
+    /// Registers the step from layout `from` to `from + 1`, replacing any earlier one.
+    pub fn step(mut self, from: u16, f: SlotMigration) -> Migrations {
+        self.steps.retain(|(v, _)| *v != from);
+        self.steps.push((from, f));
+        self
+    }
+    fn get(&self, v: u16) -> Option<SlotMigration> {
+        self.steps.iter().find(|(x, _)| *x == v).map(|(_, f)| *f)
+    }
+    /// True for the runtime's layout version, and for an older version from which the registry
+    /// holds a step for every version up to the runtime's.
+    fn accepts(&self, v: u16) -> bool {
+        let l = nc_abi::NC_SAVEPOINT_LAYOUT_VERSION;
+        v == l || (v < l && (v..l).all(|x| self.get(x).is_some()))
+    }
+    /// `slot` in layout `from`, passed through the steps `from, from + 1, …` up to the runtime's
+    /// layout version.
+    pub fn migrate_slot(&self, from: u16, slot: &[u8; 64]) -> [u8; 64] {
+        let mut s = *slot;
+        for v in from..nc_abi::NC_SAVEPOINT_LAYOUT_VERSION {
+            s = self.get(v).expect("migration step registered")(&s);
+        }
+        s
+    }
+}
+
 /// Validates a whole savepoint file image, reporting the first failing check.
 // @spec NC-LIB-STATE-011, NC-LIB-STATE-031
 pub fn validate_bytes(file: &[u8]) -> Result<SavepointHeader, Invalid> {
+    validate_with(file, &Migrations::new())
+}
+
+/// `validate_bytes`, accepting any layout version `migrations` can migrate from; the leaves and
+/// root are always checked over the slot bytes as written.
+fn validate_with(file: &[u8], migrations: &Migrations) -> Result<SavepointHeader, Invalid> {
     // 1. Header structure.
     if file.len() < PAGE as usize {
         return Err(Invalid::TooShort);
@@ -126,7 +174,7 @@ pub fn validate_bytes(file: &[u8]) -> Result<SavepointHeader, Invalid> {
     if h.magic != NC_SAVEPOINT_MAGIC {
         return Err(Invalid::Magic);
     }
-    if h.layout_version != nc_abi::NC_SAVEPOINT_LAYOUT_VERSION {
+    if !migrations.accepts(h.layout_version) {
         return Err(Invalid::LayoutVersion);
     }
     if h.header_size != 128 {
@@ -343,11 +391,11 @@ fn sync_dir(dir: &Path) -> Result<(), NcError> {
 type Scan = [(bool, Option<Result<(SavepointHeader, Vec<u8>), Invalid>>); 2];
 
 #[cfg(feature = "fs")]
-fn scan(base: &Path) -> Result<Scan, NcError> {
+fn scan(base: &Path, migrations: &Migrations) -> Result<Scan, NcError> {
     let mut out: Scan = [(false, None), (false, None)];
     for (i, path) in [suffixed(base, ".a"), suffixed(base, ".b")].iter().enumerate() {
         match std::fs::read(path) {
-            Ok(bytes) => out[i] = (true, Some(validate_bytes(&bytes).map(|h| (h, bytes)))),
+            Ok(bytes) => out[i] = (true, Some(validate_with(&bytes, migrations).map(|h| (h, bytes)))),
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             Err(e) => return Err(NcError::io(path.display(), e)),
         }
@@ -385,6 +433,21 @@ fn select(base: &Path, scan: Scan) -> Result<Option<(Which, SavepointHeader, Vec
 /// `savepoint export B --out F`.
 // @spec NC-LIB-STATE-038, NC-LIB-STATE-045, NC-LIB-STATE-046, NC-LIB-STATE-047
 pub fn export(base: &Path, out: &Path) -> Result<SavepointHeader, NcError> {
+    export_with(base, out, write_synced)
+}
+
+#[cfg(feature = "fs")]
+/// Creates or truncates `path`, writes `bytes` and `fdatasync`s it.
+fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut f = OpenOptions::new().write(true).create(true).truncate(true).open(path)?;
+    f.write_all(bytes)?;
+    f.sync_data()
+}
+
+#[cfg(feature = "fs")]
+/// `export` with the `F.tmp` writer as a parameter: whatever `write` leaves in `F.tmp` is what
+/// the full validation reads back.
+fn export_with(base: &Path, out: &Path, write: impl FnOnce(&Path, &[u8]) -> std::io::Result<()>) -> Result<SavepointHeader, NcError> {
     // Path guard, before validating or writing anything.
     let target = resolve(out)?;
     for suffix in [".a", ".b", ".a.tmp", ".b.tmp"] {
@@ -392,16 +455,11 @@ pub fn export(base: &Path, out: &Path) -> Result<SavepointHeader, NcError> {
             return Err(NcError::new("NC-E-USAGE", format!("--out {} names savepoint file {}{suffix}", out.display(), base.display())));
         }
     }
-    let Some((_, _, bytes)) = select(base, scan(base)?)? else {
+    let Some((_, _, bytes)) = select(base, scan(base, &Migrations::new())?)? else {
         return Err(NcError::new("NC-E-INPUT-MISSING", format!("{}: neither .a nor .b exists", base.display())));
     };
     let tmp = suffixed(out, ".tmp");
-    let write = || -> std::io::Result<()> {
-        let mut f = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp)?;
-        f.write_all(&bytes)?;
-        f.sync_data()
-    };
-    write().map_err(|e| NcError::io(tmp.display(), e))?;
+    write(&tmp, &bytes).map_err(|e| NcError::io(tmp.display(), e))?;
     let reread = std::fs::read(&tmp).map_err(|e| NcError::io(tmp.display(), e))?;
     let h = match validate_bytes(&reread) {
         Ok(h) => h,
@@ -472,6 +530,13 @@ pub struct CommitStats {
     pub trailer_pages_written: u64,
 }
 
+impl CommitStats {
+    /// Bytes this commit wrote (state-design §8): `4096 × (slot pages + trailer pages + 1)`.
+    pub fn bytes(&self) -> u64 {
+        PAGE * (self.slot_pages_written + self.trailer_pages_written + 1)
+    }
+}
+
 #[cfg(feature = "fs")]
 /// The A/B savepoint pair at base path `B` (`B.a`, `B.b`), with its `D`, `DA`, `DB`.
 pub struct Store {
@@ -494,6 +559,13 @@ impl Store {
     /// Returns `None` for a fresh start.
     // @spec NC-LIB-STATE-030, NC-LIB-STATE-031, NC-LIB-STATE-032, NC-LIB-STATE-033, NC-LIB-STATE-034, NC-LIB-STATE-035
     pub fn open(base: &Path, expect: &Expect, state: &StateTable) -> Result<(Store, Option<Restored>), NcError> {
+        Store::open_migrating(base, expect, state, &Migrations::new())
+    }
+
+    /// `open` with a layout migration registry: a valid file in an older layout the registry
+    /// reaches is migrated slot by slot into live state, and both files are then fully dirty.
+    // @spec NC-LIB-STATE-042, NC-LIB-STATE-051
+    pub fn open_migrating(base: &Path, expect: &Expect, state: &StateTable, migrations: &Migrations) -> Result<(Store, Option<Restored>), NcError> {
         for suffix in [".a.tmp", ".b.tmp"] {
             let tmp = suffixed(base, suffix);
             match std::fs::remove_file(&tmp) {
@@ -513,7 +585,7 @@ impl Store {
             leaves: [None, None],
             latest: None,
         };
-        let Some((which, header, bytes)) = select(base, scan(base)?)? else {
+        let Some((which, header, bytes)) = select(base, scan(base, migrations)?)? else {
             state.zero();
             return Ok((store, None));
         };
@@ -535,6 +607,15 @@ impl Store {
         }
         let slot_bytes = &bytes[PAGE as usize..(PAGE + header.slot_count * 64) as usize];
         state.load(slot_bytes);
+        if header.layout_version != nc_abi::NC_SAVEPOINT_LAYOUT_VERSION {
+            // Live state now matches neither file: no leaf cache, both files fully dirty.
+            for d in 0..header.slot_count {
+                let d = d as u32;
+                state.write_slot(d, &migrations.migrate_slot(header.layout_version, &state.read_slot(d)));
+            }
+            store.latest = Some(which);
+            return Ok((store, Some(Restored { which, header })));
+        }
         let trailer = trailer_offset(header.slot_count) as usize;
         let leaves = bytes[trailer..trailer + header.chunk_count as usize * 32].chunks(32).map(|c| c.try_into().unwrap()).collect();
         store.leaves[which.idx()] = Some(leaves);
@@ -558,9 +639,17 @@ impl Store {
     }
 
     /// Commits epoch `h.epoch_id` from `state` to the selected target.
-    // @spec NC-LIB-STATE-020, NC-LIB-STATE-021, NC-LIB-STATE-023
+    // @spec NC-LIB-STATE-020, NC-LIB-STATE-021, NC-LIB-STATE-023, NC-LIB-STATE-006
     pub fn commit(&mut self, state: &StateTable, h: &CommitHeader) -> Result<CommitStats, NcError> {
         assert_eq!(state.slot_count(), self.slot_count, "live table and store disagree on slot_count");
+        if state.take_all_dirty() {
+            // A whole-table request sets every page in D, which folds into DA and DB.
+            self.d.set_all();
+            for acc in self.acc.iter_mut() {
+                acc.or_from(&self.d);
+            }
+            self.d.clear();
+        }
         let target = match self.latest {
             Some(w) => w.other(),
             None => Which::A,
@@ -679,5 +768,78 @@ impl Store {
     }
     pub fn db(&self) -> &[u64] {
         self.acc[1].words()
+    }
+}
+
+#[cfg(all(test, feature = "fs"))]
+mod tests {
+    use super::*;
+
+    /// A fresh scratch directory under the workspace's `target/tmp`.
+    fn scratch(name: &str) -> PathBuf {
+        let d = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/tmp/nc-core-unit").join(name);
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// `B.a` (epoch 1) and `B.b` (epoch 2) of a 3000-slot table.
+    fn two_savepoints(base: &Path) {
+        let state = StateTable::new(3000);
+        let (mut store, _) = Store::open(base, &Expect { slot_count: 3000, profile_id: 1 }, &state).unwrap();
+        for e in 1..=2 {
+            let h = CommitHeader { epoch_id: e, ingress_record_offset: e, egress_record_offset: 0, dlq_record_offset: 0, barrier_timestamp_ns: e };
+            store.commit(&state, &h).unwrap();
+        }
+    }
+
+    /// When `F.tmp` does not hold a valid savepoint after its `fdatasync` (here the write itself
+    /// is corrupted), export deletes `F.tmp`, leaves `F` and the savepoint files as they were,
+    /// and fails with `NC-E-SAVEPOINT-INVALID` (exit 65).
+    // @spec NC-LIB-STATE-047
+    #[test]
+    fn export_deletes_an_invalid_tmp_and_leaves_f_untouched() {
+        type Corrupt = fn(&[u8]) -> Vec<u8>;
+        let corruptions: [(&str, Corrupt); 3] = [
+            ("flipped slot byte", |b| {
+                let mut v = b.to_vec();
+                v[4096 + 100] ^= 1;
+                v
+            }),
+            ("truncated", |b| b[..b.len() - 4096].to_vec()),
+            ("bad header crc", |b| {
+                let mut v = b.to_vec();
+                v[124] ^= 0xFF;
+                v
+            }),
+        ];
+        for (what, corrupt) in corruptions {
+            for existing in [Some(&b"previous export"[..]), None] {
+                let dir = scratch("export-invalid-tmp");
+                let base = dir.join("sp");
+                two_savepoints(&base);
+                let sp_before: Vec<Option<Vec<u8>>> = [".a", ".b"].iter().map(|s| std::fs::read(suffixed(&base, s)).ok()).collect();
+                let out = dir.join("export.bin");
+                let tmp = suffixed(&out, ".tmp");
+                if let Some(bytes) = existing {
+                    std::fs::write(&out, bytes).unwrap();
+                }
+                std::fs::write(&tmp, b"stale").unwrap();
+                let e = export_with(&base, &out, |path, bytes| write_synced(path, &corrupt(bytes))).expect_err(what);
+                assert_eq!((e.code, e.exit_code), ("NC-E-SAVEPOINT-INVALID", 65), "{what}");
+                assert!(!tmp.exists(), "{what}: F.tmp is deleted");
+                assert_eq!(std::fs::read(&out).ok().as_deref(), existing, "{what}: F is untouched");
+                let sp_after: Vec<Option<Vec<u8>>> = [".a", ".b"].iter().map(|s| std::fs::read(suffixed(&base, s)).ok()).collect();
+                assert!(sp_after == sp_before, "{what}: savepoint files are untouched");
+            }
+        }
+        // The same export with an exact write succeeds and replaces F.
+        let dir = scratch("export-valid-tmp");
+        let base = dir.join("sp");
+        two_savepoints(&base);
+        let out = dir.join("export.bin");
+        std::fs::write(&out, b"previous export").unwrap();
+        assert_eq!(export_with(&base, &out, write_synced).unwrap().epoch_id, 2);
+        assert_eq!(std::fs::read(&out).unwrap(), std::fs::read(suffixed(&base, ".b")).unwrap());
     }
 }

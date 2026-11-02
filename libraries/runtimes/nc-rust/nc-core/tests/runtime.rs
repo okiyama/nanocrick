@@ -30,6 +30,8 @@ enum Act {
     /// Writes its own `tx_count`, then returns REJECT, on `seq`.
     WriteThenReject { seq: u64 },
     Panic { seq: u64, default: Verdict },
+    /// Increments its own `tx_count` (operator 0 only) and returns `v`.
+    Tally(Verdict),
 }
 
 /// Operator `k` owns slot bytes `8 + 8k .. 16 + 8k` (so operator 0 owns `tx_count`) and scratch byte `k`.
@@ -82,6 +84,11 @@ impl Operator for Op {
                     panic!("rt test panic");
                 }
                 default
+            }
+            Act::Tally(v) => {
+                let a = slot.account();
+                a.set_tx_count(a.tx_count() + 1);
+                v
             }
         }
     }
@@ -490,6 +497,106 @@ fn end_of_input_at_a_record_boundary_stops_without_a_commit() {
             assert_eq!(seqs(&read_records(&d.join("out.bin"))), *want, "{what}");
             assert_eq!(log.lock().unwrap().last(), Some(&SinkEvent::Sync(want.len() as u64)), "{what}: egress synced after the last push");
         }
+    }
+}
+
+/// The savepoint files `B.a`, `B.b`, `B.a.tmp`, `B.b.tmp` (absent: `None`) at one instant.
+type Snap = [Option<Vec<u8>>; 4];
+
+fn snap(base: &Path) -> Snap {
+    [file_a(base), file_b(base), tmp_of(&file_a(base)), tmp_of(&file_b(base))].map(|p| std::fs::read(p).ok())
+}
+
+/// Wraps a `FileSink`; every `sync` logs the durable record count it returned and the
+/// savepoint files as they were on disk right after the `fdatasync`.
+struct CommitOrderProbe {
+    inner: FileSink,
+    base: PathBuf,
+    log: Arc<Mutex<Vec<(u64, Snap)>>>,
+}
+impl Sink for CommitOrderProbe {
+    fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
+        self.inner.push(recs)
+    }
+    fn sync(&mut self) -> Result<u64, NcError> {
+        let n = self.inner.sync()?;
+        self.log.lock().unwrap().push((n, snap(&self.base)));
+        Ok(n)
+    }
+    fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
+        self.inner.truncate(record_count)
+    }
+    fn len_records(&self) -> Result<u64, NcError> {
+        self.inner.len_records()
+    }
+}
+
+fn header_epoch(file: &[u8]) -> u64 {
+    u64::from_le_bytes(file[32..40].try_into().unwrap())
+}
+
+/// On every CHECKPOINT, egress and DLQ are flushed and synced while the commit's target file is
+/// still exactly as the previous commits left it (absent, with no `.tmp`, for a creation commit).
+// @spec NC-LIB-STATE-022
+#[test]
+fn checkpoint_syncs_egress_and_dlq_before_writing_the_target_savepoint() {
+    const EPOCHS: u64 = 4;
+    const DATA: u64 = 300; // data records per epoch, spread over every page of the table
+    let mut recs = vec![];
+    let mut seq = 0;
+    for e in 1..=EPOCHS {
+        for _ in 0..DATA {
+            seq += 1;
+            recs.push(data(seq, ((seq * 11) % SLOTS) as u32));
+        }
+        seq += 1;
+        let mut poison = data(seq, 5);
+        poison.status_flag = nc_core::nc_abi::status::POISON;
+        recs.push(poison);
+        recs.push(checkpoint(e));
+    }
+    recs.push(eos());
+    for (part, batch) in [(&[2usize][..], 4096), (&[1, 1][..], 4096), (&[1, 1][..], 7)] {
+        let what = format!("partition {part:?} batch {batch}");
+        let l = new_log();
+        let d = fresh("commit-order", &recs);
+        let base = d.join("sp");
+        let (out_log, dlq_log) = (Arc::new(Mutex::new(vec![])), Arc::new(Mutex::new(vec![])));
+        let out = CommitOrderProbe { inner: FileSink::open(&d.join("out.bin")).unwrap(), base: base.clone(), log: out_log.clone() };
+        let dlq = CommitOrderProbe { inner: FileSink::open(&d.join("dlq.bin")).unwrap(), base: base.clone(), log: dlq_log.clone() };
+        let ops = vec![op(0, Act::Tally(PASS), &l), op(1, Act::Emit, &l)];
+        let src = FileSource::open(&d.join("in.bin")).unwrap();
+        let rep = builder(&d, ops, &Cfg { partition: part, batch, ..DEFAULT }, src).sink(out).dlq(dlq).build().unwrap().run().unwrap();
+        assert_eq!((rep.stop, rep.epochs_committed), (StopReason::EndOfStream, EPOCHS), "{what}");
+
+        let (out_log, dlq_log) = (out_log.lock().unwrap(), dlq_log.lock().unwrap());
+        // One sync of each sink per CHECKPOINT, then one at END_OF_STREAM.
+        assert_eq!((out_log.len(), dlq_log.len()), (EPOCHS as usize + 1, EPOCHS as usize + 1), "{what}");
+        for e in 1..=EPOCHS {
+            let i = e as usize - 1;
+            let ((egress, at_out), (dead, at_dlq)) = (&out_log[i], &dlq_log[i]);
+            // Flushed: every record before the barrier is durable in its sink.
+            assert_eq!((*egress, *dead), (e * DATA, e), "{what}: epoch {e} sink counts");
+            for (sink, at) in [("egress", at_out), ("DLQ", at_dlq)] {
+                let ctx = format!("{what}: {sink} sync for epoch {e}");
+                // No savepoint file holds epoch e yet.
+                for f in at.iter().flatten() {
+                    assert!(f.len() < 128 || header_epoch(f) < e, "{ctx}: epoch {e} was committed before the sync");
+                }
+                let (target, tmp) = if e % 2 == 1 { (0, 2) } else { (1, 3) };
+                assert!(at[tmp].is_none(), "{ctx}: the target's .tmp already exists");
+                if e <= 2 {
+                    assert!(at[target].is_none(), "{ctx}: the creation target already exists");
+                } else {
+                    // The previous commit (epoch e - 1) wrote the other file, so the target is
+                    // unchanged since the previous barrier's syncs.
+                    let before = &out_log[i - 1].1[target];
+                    assert!(at[target].is_some() && at[target] == *before, "{ctx}: the in-place target was written before the sync");
+                    assert_eq!(header_epoch(at[target].as_ref().unwrap()), e - 2, "{ctx}");
+                }
+            }
+        }
+        assert_eq!((header_epoch(&std::fs::read(file_a(&base)).unwrap()), header_epoch(&std::fs::read(file_b(&base)).unwrap())), (3, 4), "{what}");
     }
 }
 

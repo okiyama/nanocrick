@@ -119,15 +119,40 @@ impl Domains {
 /// Generates the full record stream for `cfg`.
 // @spec NC-LIB-CONF-010, NC-LIB-CONF-011, NC-LIB-CONF-012, NC-LIB-CONF-013, NC-LIB-CONF-014
 pub fn generate(cfg: &Config) -> Vec<WireRecord> {
+    let mut out = Vec::with_capacity(cfg.record_count as usize + 2);
+    generate_each(cfg, |r| {
+        out.push(*r);
+        Ok::<(), std::convert::Infallible>(())
+    })
+    .unwrap_or_else(|e| match e {});
+    out
+}
+
+/// Streams `cfg`'s records to `path` (128 bytes each, buffered), returning how many were written.
+/// Writes the same bytes as `write_file(path, &generate(cfg))` without holding the stream in memory.
+// @spec NC-LIB-CONF-010
+pub fn write_stream(path: &Path, cfg: &Config) -> std::io::Result<u64> {
+    use std::io::Write;
+    let mut w = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(path)?);
+    let mut n = 0u64;
+    generate_each(cfg, |r| {
+        n += 1;
+        w.write_all(bytemuck::bytes_of(r))
+    })?;
+    w.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+    Ok(n)
+}
+
+/// Generates `cfg`'s records in order, passing each to `emit`; stops at the first error.
+pub fn generate_each<E>(cfg: &Config, mut emit: impl FnMut(&WireRecord) -> Result<(), E>) -> Result<(), E> {
     let domains = Domains::new(cfg);
     let mut rng = SplitMix64::new(cfg.seed);
-    let mut out = Vec::with_capacity(cfg.record_count as usize + 2);
     let mut epoch = 0u64;
     let mut last_was_checkpoint = false;
     for i in 0..cfg.record_count {
         if (i + 1) % cfg.barrier_every == 0 {
             epoch += 1;
-            out.push(control(status::CHECKPOINT, epoch, T0 + i * STEP, cfg.crc));
+            emit(&control(status::CHECKPOINT, epoch, T0 + i * STEP, cfg.crc))?;
             last_was_checkpoint = true;
             continue;
         }
@@ -161,13 +186,12 @@ pub fn generate(cfg: &Config) -> Vec<WireRecord> {
         };
         r.payload = bytemuck::cast(p);
         seal(&mut r, cfg.crc);
-        out.push(r);
+        emit(&r)?;
     }
     if !last_was_checkpoint {
-        out.push(control(status::CHECKPOINT, epoch + 1, T0 + cfg.record_count * STEP, cfg.crc));
+        emit(&control(status::CHECKPOINT, epoch + 1, T0 + cfg.record_count * STEP, cfg.crc))?;
     }
-    out.push(control(status::END_OF_STREAM, 0, 0, cfg.crc));
-    out
+    emit(&control(status::END_OF_STREAM, 0, 0, cfg.crc))
 }
 
 fn golden(dist: Dist, barrier_every: u64) -> Config {

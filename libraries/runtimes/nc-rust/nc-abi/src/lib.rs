@@ -186,6 +186,18 @@ pub struct AccountWindowedState {
     pub window_buckets: [u16; 12],
 }
 
+/// `window_head` is a `u16` at the unaligned bytes `35..36`, so the struct stores its two
+/// little-endian bytes; these accessors read and write it as a `u16`.
+// @spec NC-LIB-ABI-014
+impl AccountWindowedState {
+    pub fn window_head(&self) -> u16 {
+        u16::from_le_bytes(self.window_head)
+    }
+    pub fn set_window_head(&mut self, v: u16) {
+        self.window_head = v.to_le_bytes();
+    }
+}
+
 /// NCSTATE.cpy SS-TUBULIN-DIMER — 64 bytes (profile 4, NC-GYM-QUGB dimer configuration).
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
@@ -533,6 +545,7 @@ const _: () = assert!(core::mem::size_of::<EcsCommandPayload>() == 64);
 const _: () = assert!(core::mem::size_of::<ClearingPayload>() == 64);
 const _: () = assert!(core::mem::offset_of!(AccountState, _reserved0) == 35);
 const _: () = assert!(core::mem::offset_of!(AccountState, _reserved) == 40);
+const _: () = assert!(core::mem::offset_of!(AccountWindowedState, _reserved0) == 37);
 const _: () = assert!(core::mem::offset_of!(SavepointHeader, _reserved) == 104);
 
 /// Every row of `libraries/conformance/layout/fields.txt`, computed from this binding.

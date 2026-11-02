@@ -221,3 +221,19 @@ fn crash_fixture_k1_has_ten_epochs() {
     assert_eq!(k1.len(), 10_001);
     assert_eq!(k1.iter().filter(|r| r.status_flag == status::CHECKPOINT).count(), 10);
 }
+
+// @spec NC-LIB-CONF-010
+#[test]
+fn streamed_generation_writes_the_same_bytes_as_generate() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("datagen-stream");
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut zipf_tail = golden(Dist::Zipf, 2500);
+    zipf_tail.record_count = 12_345; // final CHECKPOINT appended after the loop
+    for (name, cfg) in [("g1", golden(Dist::Uniform, 2500)), ("zipf-tail", zipf_tail)] {
+        let path = dir.join(format!("{name}.bin"));
+        let n = write_stream(&path, &cfg).unwrap();
+        let want = generate(&cfg);
+        assert_eq!(n, want.len() as u64, "{name}: record count");
+        assert!(std::fs::read(&path).unwrap() == bytemuck::cast_slice::<WireRecord, u8>(&want), "{name}: bytes differ");
+    }
+}
