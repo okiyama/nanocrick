@@ -9,6 +9,7 @@ import * as d from "typegpu/data";
 import * as std from "typegpu/std";
 import { CONSTS } from "../sim/consts";
 import { ENTITY_WORDS } from "../sim/layout";
+import { FLAP_RATE } from "./motion";
 import { UploadState } from "./upload";
 
 // ABI word offsets (generated from NCSTATE.cpy through nz_layout_json) as shader constants.
@@ -24,6 +25,8 @@ const W_FLAGS = ENTITY_WORDS.state_flags;
 const SLOT_WORDS = 16;
 /** The speed (mm/s) at which the palette phase has advanced by 0.6. */
 const V_MAX = CONSTS.V_MAX;
+/** The boid cruise speed (mm/s): the flap amplitude reaches its full value there. */
+const V_CRUISE = CONSTS.V_CRUISE;
 
 const white = d.vec4f(1, 1, 1, 1);
 
@@ -165,7 +168,7 @@ const bindings = (world: World) => ({ slots: world.resource(UploadState).slots! 
 /**
  * Birds (zoo-design.md §8.2): slot `eid - first_eid` of the slot buffer, drawn when it is an alive `BOID` or
  * `PREDATOR`. The paper bird heads along the interpolated three-dimensional velocity and flaps its wing tips at a
- * rate tied to speed; a predator is the same mesh at scale 3, in the palette's darkest colour; a `HIT_FLASH` bird is
+ * fixed rate with a per-slot phase, the amplitude rising with speed; a predator is the same mesh at scale 3, in the palette's darkest colour; a `HIT_FLASH` bird is
  * white. Others collapse to a degenerate triangle.
  * @spec NC-ZOO-VIEW-005, NC-ZOO-VIEW-017, NC-ZOO-VIEW-018
  */
@@ -192,9 +195,11 @@ export const BirdMaterial = materialType({
         const yAxis = std.cross(zAxis, fwd);
 
         const h01 = std.fract(d.f32(slot) * 0.618033988749895);
-        const flap = std.sin(p.time * (6 + speed / 500) + h01 * 6.2831853);
+        // flap phase: FLAP_RATE × time + 2π × hash01(slot) (motion.ts); never a speed-dependent rate times time
+        const flap = std.sin(FLAP_RATE * p.time + h01 * 6.2831853);
         const lp = input.localPos;
-        const lift = flap * 0.17 * input.uv.y;
+        const flapAmplitude = 0.17 * (0.55 + 0.45 * std.min(speed / V_CRUISE, d.f32(1)));
+        const lift = flap * flapAmplitude * input.uv.y;
         const size = std.select(d.f32(1), d.f32(3), isPredator);
         const offset = std.mul(
             std.add(

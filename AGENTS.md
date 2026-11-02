@@ -23,7 +23,7 @@ Both the repository and the `docs/intent/` design tree are organized around four
 4. **Deterministic Integer Arithmetic**: Wrapping two's-complement integer arithmetic (`i64`/`u64`/`i32`/`u32`) and truncating integer division (`div/2` in Elixir) everywhere, with explicit 64-bit masking (`Bitwise.band(x, 0xFFFF_FFFF_FFFF_FFFF)`) in Elixir.
 5. **Disjoint Operator Byte Ownership & Tombstone SPSC Ordering**: Operators in a chain own pairwise-disjoint slot bytes and `op_scratch` bytes and read only slot bytes they own. Dead-lettered or dropped records travel through SPSC stage rings as tombstones so only the terminal stage writes egress and DLQ, preserving exact ingress position order without a re-sequencer.
 6. **Never Commit at EOF Without a Barrier**: `END_OF_STREAM` (`0xFE`) or EOF drains and syncs egress and DLQ without committing a savepoint. Restore truncates egress and DLQ to `offset * 128`.
-7. **No Unmeasured Performance Numbers in EARS**: EARS requirements state falsifiable behavioral and structural invariants only; throughput and latency measurements belong in `gym/fraud-velocity/RESULTS.md` (with platform declared: WSL2 vs. native Linux on the reference i5-12600K / RTX 3080 box).
+7. **No Unmeasured Performance Numbers in EARS**: EARS requirements state falsifiable behavioral and structural invariants only; throughput and latency measurements belong in `gym/fraud-velocity/RESULTS.md`, and the zoo exhibit's tick and frame times in `zoo/murmuration/RESULTS.md` (with platform declared: WSL2 vs. native Linux on the reference i5-12600K / RTX 3080 box).
 
 ## Multi-Agent Division of Labor (Argon 4 + Claude Code)
 
