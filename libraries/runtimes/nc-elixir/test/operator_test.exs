@@ -175,10 +175,17 @@ defmodule Nanocrick.OperatorTest do
 
   # @spec NC-LIB-RT-030
   test "no floating point and no floor division in the runtime sources" do
-    for f <- Path.wildcard(Path.expand("../lib/**/*.ex", __DIR__)), src = File.read!(f) do
-      refute src =~ "floor_div", f
-      refute src =~ ~r/\b\d+\.\d+\b/, "#{f}: float literal"
-      refute src =~ ~r/[\w)\]]\s+\/\s+[\w(]/, "#{f}: float division"
+    for f <- Path.wildcard(Path.expand("../lib/**/*.ex", __DIR__)) do
+      # Code only: heredocs, strings and comments removed.
+      code =
+        File.read!(f)
+        |> String.replace(~r/"""(.|\n)*?"""/, "")
+        |> String.replace(~r/"(\\.|[^"\\])*"/, "")
+        |> String.replace(~r/#[^\n]*/, "")
+
+      refute code =~ "floor_div", f
+      refute code =~ ~r/\b\d+\.\d+\b/, "#{f}: float literal"
+      refute code =~ ~r/[\w)\]]\s+\/\s+[\w(]/, "#{f}: float division"
     end
   end
 end
