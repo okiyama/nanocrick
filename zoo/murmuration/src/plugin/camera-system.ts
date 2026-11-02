@@ -5,7 +5,7 @@ import { CameraRig, CameraView, type CameraPose, eyeGround } from "./camera";
 
 export { CameraView };
 import { ZooHost } from "./host";
-import { UploadSystem } from "./upload";
+import { presentationTime, UploadSystem } from "./upload";
 
 const UM = 1e-6;
 
@@ -30,9 +30,9 @@ export function placeCamera(world: World, camera: number, pose: CameraPose): voi
 }
 
 /**
- * `Murmuration/Camera` (simulation group, after the upload system that feeds the targets): lag the smoothed centre and
- * spread by the frame's elapsed time, then place the camera on its orbit (zoo-design.md §8.8). The pointer and the
- * wheel play no part.
+ * `Murmuration/Camera` (simulation group, after the upload system that feeds the targets): ease the centre and spread by the
+ * frame's elapsed time, then place the camera on its orbit at the frame's presentation time (zoo-design.md §8.8). The pointer
+ * and the wheel play no part.
  * @spec NC-ZOO-VIEW-020
  */
 export const CameraSystem: System = {
@@ -45,6 +45,6 @@ export const CameraSystem: System = {
         const module = host.pageModule;
         if (!rig || host.camera < 0 || !module) return;
         const time = world.time;
-        placeCamera(world, host.camera, rig.advance(time.deltaTime, time.elapsed, groundAtRender(module)));
+        placeCamera(world, host.camera, rig.advance(time.deltaTime, presentationTime(world), groundAtRender(module)));
     },
 };

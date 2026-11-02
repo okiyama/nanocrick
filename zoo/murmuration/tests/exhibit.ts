@@ -33,10 +33,13 @@ export interface Exhibit {
 }
 
 export interface ExhibitOptions {
-    /** The genesis stream; an explicit (possibly empty) one replaces the exhibit's default `public/genesis.bin`. */
+    /** The genesis stream; an explicit (possibly empty) one replaces the genesis the exhibit generates for its load. */
     genesis?: Uint8Array;
     /** The entity capacity `nz_create` is given; a value `nz_create` refuses leaves the exhibit without a scene. */
     slotCount?: number;
+    /** The boids and bugs of the generated genesis (defaults: 4,096 and 512, reduced to fit the slots). */
+    boids?: number;
+    bugs?: number;
     /** Attach a 640x360 texture to the exhibit's camera (default); a run without a scene has no camera to attach it to. */
     capture?: boolean;
 }
@@ -62,6 +65,8 @@ export async function openExhibit(options: ExhibitOptions = {}): Promise<Exhibit
             config.host = "direct";
             if (options.genesis) config.genesis = options.genesis;
             if (options.slotCount !== undefined) config.slotCount = options.slotCount;
+            if (options.boids !== undefined) config.boids = options.boids;
+            if (options.bugs !== undefined) config.bugs = options.bugs;
         },
     });
     const world = app.world;

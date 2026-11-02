@@ -69,26 +69,35 @@ describe("palette schedule", () => {
 
 describe("phaseOf", () => {
     // @spec NC-ZOO-VIEW-017
-    test("phase = fract(slot × 0.618033988749895) + 0.6 × speed / V_MAX + time / 90, as a cyclic coordinate", () => {
-        const expected = (slot: number, speed: number, time: number) =>
-            fract(slot * 0.618033988749895) + (0.6 * speed) / CONSTS.V_MAX + time / 90;
-        const cases: [number, number, number][] = [
-            [0, 0, 0], [1, 0, 0], [2, 0, 0], [100, 1500, 0], [8191, 3000, 12.5], [5, 0, 90], [64, 750, 1234.5],
+    test("phase = hash01(slot) + 0.3 × speed / V_MAX + time / 90 + species / 4 + 0.015 × beat, as a cyclic coordinate", () => {
+        const expected = (slot: number, speed: number, time: number, species: number, beat: number) =>
+            fract(slot * 0.618033988749895) + (0.3 * speed) / CONSTS.V_MAX + time / 90 + species / 4 + 0.015 * beat;
+        const cases: [number, number, number, number, number][] = [
+            [0, 0, 0, 0, 0], [1, 0, 0, 0, 0], [2, 0, 0, 1, 0], [100, 1500, 0, 2, 0.5], [8191, 3000, 12.5, 3, 1], [5, 0, 90, 0, 0.25], [64, 750, 1234.5, 1, 0.9],
         ];
-        for (const [slot, speed, time] of cases) {
-            const got = phaseOf(slot, speed, time);
-            const want = expected(slot, speed, time);
-            expect(fract(got), `${slot},${speed},${time}`).toBeCloseTo(fract(want), 9);
+        for (const [slot, speed, time, species, beat] of cases) {
+            const got = phaseOf(slot, speed, time, species, beat);
+            const want = expected(slot, speed, time, species, beat);
+            expect(fract(got), `${slot},${speed},${time},${species},${beat}`).toBeCloseTo(fract(want), 9);
         }
         expect(fract(phaseOf(1, 0, 0))).toBeCloseTo(0.618033988749895, 12);
-        expect(fract(phaseOf(0, CONSTS.V_MAX, 0))).toBeCloseTo(0.6, 12);
+        expect(fract(phaseOf(0, CONSTS.V_MAX, 0))).toBeCloseTo(0.3, 12);
         expect(fract(phaseOf(0, 0, 45))).toBeCloseTo(0.5, 12);
     });
 
     // @spec NC-ZOO-VIEW-017
     test("neighbouring slots differ, faster birds sit later in the gradient, and the whole flock drifts with time", () => {
         expect(fract(phaseOf(10, 0, 0))).not.toBeCloseTo(fract(phaseOf(11, 0, 0)), 3);
-        expect(phaseOf(10, CONSTS.V_MAX, 0) - phaseOf(10, 0, 0)).toBeCloseTo(0.6, 12);
+        expect(phaseOf(10, CONSTS.V_MAX, 0) - phaseOf(10, 0, 0)).toBeCloseTo(0.3, 12);
         expect(phaseOf(10, 0, 9) - phaseOf(10, 0, 0)).toBeCloseTo(0.1, 12);
+    });
+
+    // @spec NC-ZOO-VIEW-017
+    test("each species sits a quarter turn further along the gradient, and the beat nudges the whole flock by 0.015 at its peak", () => {
+        for (const species of [0, 1, 2, 3]) expect(phaseOf(10, 800, 3, species) - phaseOf(10, 800, 3, 0)).toBeCloseTo(species / 4, 12);
+        expect(phaseOf(10, 800, 3, 0, 1) - phaseOf(10, 800, 3, 0, 0)).toBeCloseTo(0.015, 12);
+        expect(phaseOf(10, 800, 3, 2, 0.4) - phaseOf(10, 800, 3, 2, 0)).toBeCloseTo(0.006, 12);
+        // only the low two bits of anim_state name the species
+        expect(fract(phaseOf(7, 0, 0, 5))).toBeCloseTo(fract(phaseOf(7, 0, 0, 1)), 12);
     });
 });

@@ -1,12 +1,13 @@
 import type { Resource, System, World } from "@dylanebert/shallot";
 import type { TgpuBuffer } from "typegpu";
 import type * as d from "typegpu/data";
-import { ALL_BIRDS, type TableReply } from "../host/protocol";
+import type { TableReply } from "../host/protocol";
 import { SLOT_BYTES } from "../sim/module";
-import { CameraView } from "./camera";
+import { CameraView, followedFlock } from "./camera";
 import { FileIo } from "./files";
 import { ZooHost } from "./host";
 import { setHudVisible } from "./hud";
+import { beat } from "./motion";
 import { blended, scheduleAt, type BlendedPalette } from "./palette";
 import { nightLevel } from "./sky";
 
@@ -18,7 +19,10 @@ export function alphaAt(elapsed: number, tTable: number): number {
     return Math.max(0, Math.min(1, (elapsed - tTable) / TABLE_PERIOD_S));
 }
 
-/** What the upload system publishes to the material rows every frame. */
+/**
+ * What the upload system publishes every frame: to the material rows, and, as the frame's one presentation time, to the sky
+ * clock, the camera's orbit and the HUD's clock.
+ */
 export interface FrameValues {
     currHalf: number;
     alpha: number;
@@ -28,9 +32,11 @@ export interface FrameValues {
     palette: BlendedPalette;
     /** the sky clock's night level at `time`, `0 … 1` (`zoo-design.md` §8.9): the birds' glow and the fireflies' pulse follow it */
     night: number;
+    /** the beat envelope at `time`, `0 … 1` (`zoo-design.md` §8.2): the flock breathes in time with it */
+    beat: number;
 }
 
-/** The materials' mutable parameter rows (see `material.ts`): the two instance sets and the flowers. */
+/** The materials' mutable parameter rows (see `material.ts`): the three instance sets and the flowers. */
 export interface MaterialParams {
     update(values: FrameValues): void;
 }
@@ -57,6 +63,8 @@ export interface UploadStateValue {
     gpuBuffer: GPUBuffer | undefined;
     slotCount: number;
     material: MaterialParams | undefined;
+    /** The values published this frame (after the material updater ran), `undefined` before the first frame. */
+    frame: FrameValues | undefined;
 }
 
 /** Per-world state of `Murmuration/Upload` (NC-ZOO-VIEW-004). */
@@ -72,9 +80,20 @@ export const UploadState: Resource<UploadStateValue> = {
             gpuBuffer: undefined,
             slotCount: 0,
             material: undefined,
+            frame: undefined,
         };
     },
 };
+
+/**
+ * The presentation time of this frame: the time the upload system published to the materials, which the sky clock, the
+ * camera's orbit and the HUD's clock read as well, so that every animated presentation value is a function of one time
+ * (zoo-design.md §8.8). Before the first frame has published, the engine's clock.
+ * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-020, NC-ZOO-VIEW-024
+ */
+export function presentationTime(world: World): number {
+    return world.resource(UploadState).frame?.time ?? world.time.elapsed;
+}
 
 function write(device: GPUDevice, state: UploadStateValue, half: 0 | 1, bytes: Uint8Array): void {
     device.queue.writeBuffer(state.gpuBuffer!, half * state.slotCount * SLOT_BYTES, bytes as Uint8Array<ArrayBuffer>);
@@ -98,11 +117,11 @@ export function fail(world: World, message: string): void {
  * Take the replies that arrived since the last call, oldest first: each `table` and `status` updates the mirror (and a
  * `table` queues its audio events); the newest `table` becomes the pending upload, unless scrub mode is active, when the
  * world keeps showing the ring slot; a `scrubFrame` becomes the pending upload in scrub mode and is dropped otherwise (a
- * stale frame); a `file` goes to the file seam; a `fatal` stops the page. The newest table's all-birds statistics go to the
- * camera.
+ * stale frame); a `file` goes to the file seam; a `fatal` stops the page. The newest table's statistic of the flock the
+ * interest schedule names at presentation time `time` (default: the frame's) goes to the camera.
  * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-011, NC-ZOO-VIEW-012, NC-ZOO-VIEW-015, NC-ZOO-VIEW-021
  */
-export function receive(world: World): void {
+export function receive(world: World, time: number = presentationTime(world)): void {
     const host = world.resource(ZooHost);
     const channel = host.channel;
     if (!channel) return;
@@ -133,25 +152,29 @@ export function receive(world: World): void {
                 break;
         }
     }
-    // once per intake: the newest flock's centroid and radius are the camera's targets
-    if (newest) world.resource(CameraView).rig?.observe(newest.stats[ALL_BIRDS]!);
+    // once per intake: the centroid and radius of the flock the interest schedule names are the camera's targets
+    if (newest) {
+        const view = world.resource(CameraView);
+        view.following = followedFlock(time, newest.stats);
+        view.rig?.observe(newest.stats[view.following.index]!);
+    }
 }
 
 /**
  * `Murmuration/Upload` (simulation group): takes the replies that arrived since the last frame; when a table is pending,
  * one `writeBuffer` of the newest into the half that becomes `curr` and `t_table` = now; a scrub frame goes into both
- * halves; every frame `alpha = clamp((time − t_table) / 0.05, 0, 1)` and the sky clock's night level go to the material
- * updater.
- * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-011, NC-ZOO-VIEW-021, NC-ZOO-VIEW-024
+ * halves; every frame `alpha = clamp((time − t_table) / 0.05, 0, 1)`, the presentation time, the palette, the beat and the sky
+ * clock's night level go to the material updater and are published as the frame's values.
+ * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-011, NC-ZOO-VIEW-017, NC-ZOO-VIEW-021, NC-ZOO-VIEW-024
  */
 export const UploadSystem: System = {
     name: "Murmuration/Upload",
     group: "simulation",
     update(world) {
-        receive(world);
+        const time = world.time;
+        receive(world, time.elapsed);
         const state = world.resource(UploadState);
         if (!state.gpuBuffer) return;
-        const time = world.time;
 
         const pending = state.pending;
         if (pending) {
@@ -168,12 +191,15 @@ export const UploadSystem: System = {
         }
 
         state.alpha = alphaAt(time.elapsed, state.tTable);
-        state.material?.update({
+        const values: FrameValues = {
             currHalf: state.currHalf,
             alpha: state.alpha,
             time: time.elapsed,
             palette: blended(scheduleAt(time.elapsed)),
             night: nightLevel(time.elapsed),
-        });
+            beat: beat(time.elapsed),
+        };
+        state.frame = values;
+        state.material?.update(values);
     },
 };

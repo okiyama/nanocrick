@@ -124,7 +124,7 @@ test("KeyL with a file nz_restore refuses leaves the module, the log and the com
 test("KeyK rebuilds the module from the committed image plus the log tail and reports a matching state_root", async () => {
     await withExhibit((x) => {
         fileSeam(x);
-        const base = x.module().currentTick(); // the batched genesis ends with TICK 23 (NC-ZOO-VIEW-014, NC-ZOO-CONF-001)
+        const base = x.module().currentTick(); // the batched genesis ends with TICK G - 1 (NC-ZOO-VIEW-014, NC-ZOO-CONF-001)
         x.ticks(TO_EPOCH_1 + 30); // epoch 1 committed, then ten more sim ticks
         x.world.step(0);
         const old = x.module();

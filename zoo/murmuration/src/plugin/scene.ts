@@ -36,8 +36,8 @@ import {
     placeOuterFlowers,
     woodTrees,
 } from "./landscape";
-import { BirdMaterial, FlowerMaterial, SET_DEFAULTS, type SetParameters, TreeMaterial } from "./material";
-import { addMesh, birdMesh, cylinderMesh, flowerMesh, grassMesh, type RawMesh, sequence, treeMesh } from "./mesh";
+import { BirdMaterial, BugMaterial, FlowerMaterial, SET_DEFAULTS, type SetParameters, TreeMaterial } from "./material";
+import { addMesh, birdMesh, bugMesh, cylinderMesh, flowerMesh, grassMesh, type RawMesh, sequence, treeMesh } from "./mesh";
 import { blanketMesh, buildHill, placeFlowers } from "./park";
 import { applySky, FOG_HEIGHT_FALLOFF, MOON_COLOR, SkyEntities } from "./sky";
 import type { FrameValues, MaterialParams } from "./upload";
@@ -123,14 +123,16 @@ function instanceSet(world: World, mesh: number, material: MaterialHandle, count
 }
 
 /**
- * The two instance sets drawn from the slot buffer (zoo-design.md §8.2): `slotCount` birds and 64 trees.
+ * The three instance sets drawn from the slot buffer (zoo-design.md §8.2): `slotCount` birds, `slotCount` bugs and 64 trees.
  * Returns the per-frame updater of their material rows and the flowers' row.
+ * @spec NC-ZOO-VIEW-007
  */
 export function instanceSets(world: World, slotCount: number): MaterialParams {
     type Assets = MaterialAssets<typeof SetParameters>;
     const trunk = (CONSTS.T_TRUNK + CONSTS.R_CANOPY) * UM;
     const sets: { assets: Assets; mesh: RawMesh; name: string; count: number; cull: "none" | "back" }[] = [
         { assets: world.resource(BirdMaterial), mesh: birdMesh(), name: "murmuration-bird", count: slotCount, cull: "none" },
+        { assets: world.resource(BugMaterial), mesh: bugMesh(), name: "murmuration-bug", count: slotCount, cull: "none" },
         { assets: world.resource(TreeMaterial), mesh: treeMesh(trunk, CONSTS.R_CANOPY * UM), name: "murmuration-tree", count: CONSTS.STATIC_SLOTS, cull: "back" },
     ];
     const rows = sets.map((set) => {
@@ -148,6 +150,8 @@ export function instanceSets(world: World, slotCount: number): MaterialParams {
                     currHalf: values.currHalf,
                     alpha: values.alpha,
                     time: values.time,
+                    beat: values.beat,
+                    night: values.night,
                     c0: vec(c0),
                     c1: vec(c1),
                     c2: vec(c2),

@@ -1,5 +1,7 @@
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { TIMEOUT } from "@dylanebert/shallot/testing";
+import { beat } from "../src/plugin/motion";
+import { nightLevel } from "../src/plugin/sky";
 import { UploadState } from "../src/plugin/upload";
 import { withExhibit } from "./exhibit";
 import { instanceSets } from "./sets";
@@ -77,13 +79,13 @@ test("every frame sets alpha = clamp((time − t_table) / 0.05, 0, 1) with t_tab
     });
 });
 
-// @spec NC-ZOO-VIEW-004
-test("every frame the material row of each of the two instance sets receives curr_half, alpha = clamp((time − t_table) / 0.05, 0, 1) and the presentation time", async () => {
+// @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-017
+test("every frame the material row of each of the three instance sets receives curr_half, alpha = clamp((time − t_table) / 0.05, 0, 1), the presentation time, the beat and the night level", async () => {
     await withExhibit(({ world, ticks }) => {
         const state = world.resource(UploadState);
         world.step(0);
         const sets = instanceSets(world);
-        expect(sets.length).toBe(2);
+        expect(sets.length).toBe(3);
         const check = (label: string) => {
             const t = world.time;
             for (const set of sets) {
@@ -91,6 +93,8 @@ test("every frame the material row of each of the two instance sets receives cur
                 expect(row.currHalf, `${label} curr_half`).toBe(state.currHalf);
                 expect(row.alpha, `${label} alpha`).toBeCloseTo(clamp01((t.elapsed - state.tTable) / 0.05), 5);
                 expect(row.time, `${label} time`).toBeCloseTo(t.elapsed, 4);
+                expect(row.beat, `${label} beat`).toBeCloseTo(beat(t.elapsed), 4);
+                expect(row.night, `${label} night`).toBeCloseTo(nightLevel(t.elapsed), 5);
             }
         };
         check("first frame");
@@ -106,5 +110,8 @@ test("every frame the material row of each of the two instance sets receives cur
         world.step(0);
         expect(state.currHalf).toBe(half === 0 ? 1 : 0);
         check("after a sim tick");
+        world.step(0.3); // the beat has moved on: it is not a constant
+        check("after 0.3 s");
+        expect(sets[0]!.params()!.beat).toBeLessThan(1);
     });
 });

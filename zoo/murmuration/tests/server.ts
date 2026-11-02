@@ -5,7 +5,7 @@ import { PureModule } from "../src/sim/module";
 import { decodeAll, type Rec } from "./records";
 import { genesisBytes } from "./helpers";
 
-/** Slot count of `public/genesis.bin`. */
+/** Slot count of the default load (`genesisBytes()`). */
 export const SLOTS = 8192;
 /** An air point over the hill, in micrometres: 8 m east, 2 m north, 9 m up. */
 export const AIR: AirPoint = { x: 8_388_608, y: 2_097_152, z: 9_437_184 };
@@ -20,7 +20,7 @@ export interface Booted {
     tick(n: number): Reply[];
 }
 
-/** A server over `slots` slots with `genesis` (the committed file by default) already created. */
+/** A server over `slots` slots with `genesis` (the default load's by default) already created. */
 export async function boot(options: { slots?: number; genesis?: Uint8Array } = {}): Promise<Booted> {
     const server = await SimServer.load();
     const genesis = options.genesis ?? genesisBytes();

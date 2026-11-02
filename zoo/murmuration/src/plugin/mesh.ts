@@ -158,9 +158,31 @@ function prism(soup: Soup, sides: number, y0: number, y1: number, r0: number, r1
 const BIRD_SCALE = 0.85;
 
 /**
- * The paper bird, about 0.45 m long and 0.7 m across: a dart body (`u = 0`) with its nose on local `+x`, up on `+y`,
- * and two swept paper wings (`u = 1`) along `±z`, whose tip vertices carry `v = 1` (the weight the flap
- * displaces) and whose root vertices `v = 0`. The wings are single surfaces, drawn double-sided.
+ * One rounded paper wing on `side` (`1` or `-1`, the sign of `z`): a quad from the root to mid-span, a quad out to the
+ * tips and an apex triangle that closes the outline in a curve instead of a sharp edge. `u` tags the part; the weight
+ * tags `v` rise from `0` at the root through `mid` at mid-span to `1` at the tip, so the flap bends the wing.
+ * `at(x, y, z)` places a point of the unit-side wing in the mesh's own units.
+ */
+function roundedWing(soup: Soup, side: number, u: number, mid: number, at: (x: number, y: number, z: number) => V3): void {
+    const root0 = at(0.5, 0, 0.05);
+    const root1 = at(-0.5, 0, 0.05);
+    const midTrail = at(-0.5, 0.01, 0.52);
+    const midLead = at(0.35, 0.01, 0.5);
+    const tipTrail = at(-0.4, 0.02, 0.88);
+    const tipLead = at(0.1, 0.02, 0.84);
+    const apex = at(-0.15, 0.025, 1);
+    const flip = (p: V3): V3 => [p[0], p[1], p[2] * side];
+    soup.quad(flip(root0), flip(root1), flip(midTrail), flip(midLead), u, [0, 0, mid, mid]);
+    soup.quad(flip(midLead), flip(midTrail), flip(tipTrail), flip(tipLead), u, [mid, mid, 1, 1]);
+    soup.tri(flip(tipLead), flip(tipTrail), flip(apex), u, 1);
+}
+
+/**
+ * The paper bird, about 0.45 m long and 0.8 m across: a dart body (`u = 0`) with its nose on local `+x`, up on `+y`,
+ * and two swept paper wings (`u = 1`) along `±z`, each a rounded outline of seven points that ends in an apex. Wing
+ * vertices carry the flap weight in `v` (`0` at the root, `0.4` at mid-span, `1` at the tip), so the wing bends from the
+ * body out; body vertices carry a facet shade in `v`. The wings are single surfaces, drawn double-sided.
+ * @spec NC-ZOO-VIEW-005, NC-ZOO-VIEW-007
  */
 export function birdMesh(): RawMesh {
     const soup = new Soup();
@@ -174,15 +196,45 @@ export function birdMesh(): RawMesh {
     soup.tri(tip, right, top, 0, 1, inside);
     soup.tri(top, right, left, 0, 0.7, inside);
     for (const side of [1, -1]) {
-        const root0: V3 = [0.1, 0.01, 0.03 * side];
-        const root1: V3 = [-0.17, 0.01, 0.03 * side];
-        const trail: V3 = [-0.2, 0.03, 0.42 * side];
-        const lead: V3 = [0.01, 0.03, 0.36 * side];
-        soup.quad(root0, root1, trail, lead, 1, [0, 0, 1, 1]);
+        // a point of the unit wing in the bird's units: the root sits on the body (chord 0.27, from x = 0.1 back to -0.17), the apex 0.48 out
+        const at = (x: number, y: number, z: number): V3 => [-0.035 + 0.27 * x, 0.01 + y, 0.03 + (0.45 * (z - 0.05)) / 0.95];
+        roundedWing(soup, side, 1, 0.4, at);
     }
     const mesh = soup.build();
     for (let i = 0; i < mesh.vertices.length; i += 8) for (let k = 0; k < 3; k++) mesh.vertices[i + k]! *= BIRD_SCALE;
     return mesh;
+}
+
+/**
+ * The paper bug in unit proportions, which the bug vertex function scales per species: a spindle body (`u = 0`) of length `1`
+ * along local `x`, nose on `+x`, in three sections whose tags `v` are `0` (tail), `0.5` (middle) and `1` (head), the bands of a
+ * bee; and two rounded wings (`u = 1`) along `±z`, in half-span units (`z` reaches `1` at the apex) and chord units (`x` within
+ * `±0.5`), flat at `y = 0`, with the flap weight `v` rising from `0` at the root to `1` at the tip.
+ * @spec NC-ZOO-VIEW-005, NC-ZOO-VIEW-007
+ */
+export function bugMesh(): RawMesh {
+    const soup = new Soup();
+    const inside: V3 = [0, 0, 0];
+    const tail: V3 = [-0.5, 0, 0];
+    const nose: V3 = [0.5, 0, 0];
+    const ring = (x: number, r: number): V3[] => [
+        [x, r, 0],
+        [x, 0, r],
+        [x, -r, 0],
+        [x, 0, -r],
+    ];
+    const back = ring(-0.17, 0.13);
+    const front = ring(0.17, 0.12);
+    for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        soup.tri(tail, back[i]!, back[j]!, 0, 0, inside);
+        soup.quad(back[i]!, back[j]!, front[j]!, front[i]!, 0, 0.5, inside);
+        soup.tri(front[i]!, front[j]!, nose, 0, 1, inside);
+    }
+    for (const side of [1, -1]) {
+        roundedWing(soup, side, 1, 0.5, (x, y, z) => [x, y, z]);
+    }
+    return soup.build();
 }
 
 /** The colours (linear RGB) of a tree mesh that carries its own vertex colours: bark and one species' canopy green. */

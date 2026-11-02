@@ -18,7 +18,7 @@ export const WORD = {
     vel_z_mm_s: 11,
 } as const;
 
-export const TYPE = { BOID: 0, PREDATOR: 1, TREE: 3 } as const;
+export const TYPE = { BOID: 0, PREDATOR: 1, BUG: 2, TREE: 3 } as const;
 export const ALIVE = 1;
 export const HIT_FLASH = 4;
 

@@ -1,6 +1,7 @@
 import { expect, setDefaultTimeout, test } from "bun:test";
 import { pointerMove, pressKey, releaseKey } from "@dylanebert/shallot/input";
 import { TIMEOUT } from "@dylanebert/shallot/testing";
+import { CONSTS } from "../src/sim/consts";
 import { type Exhibit, withExhibit } from "./exhibit";
 import { need3D, readConsts } from "./helpers";
 import { airOf, POINTER } from "./pointer";
@@ -57,12 +58,14 @@ test("Space spawns 64 boids in a 1 m disc at the air point with speed 1500 mm/s 
 });
 
 // @spec NC-ZOO-VIEW-008
-test("KeyP spawns a predator at the air point with zero velocity into a dead slot at or above 64", async () => {
+test("KeyP spawns a hunter at the air point with zero velocity into a dead slot at or above 64, beside the genesis' resident harrier", async () => {
     await need3D();
     await withExhibit((x) => {
         x.ticks(3);
         const g = airOf(x);
         const m = x.module();
+        const resident = m.alive(1);
+        expect(resident).toBe(1); // the genesis' harrier soars over the park from the start
         const slot = m.lowestDeadSlot(64);
         const recs = press(x, "KeyP");
         expect(recs.length).toBe(1);
@@ -72,30 +75,33 @@ test("KeyP spawns a predator at the air point with zero velocity into a dead slo
         expect(p.targetEntity).toBe(slot);
         expect(p.targetTick).toBe(m.currentTick());
         expect(Math.hypot(p.posX - g.x, p.posY - g.y, p.posZ - g.z)).toBeLessThanOrEqual(SLACK);
-        expect(m.alive(1)).toBe(1);
+        expect(m.alive(1)).toBe(resident + 1);
     });
 });
 
 // @spec NC-ZOO-VIEW-008
-test("KeyX despawns every alive predator listed by nz_slots_of_type, and no boid and no tree", async () => {
+test("KeyX despawns every alive predator listed by nz_slots_of_type, the resident harrier included, and no boid, no bug and no tree", async () => {
     await need3D();
     await withExhibit((x) => {
         x.ticks(3);
         const m = x.module();
-        const trees = m.alive(3);
-        const boids = m.alive(0);
+        const [trees, boids, bugs] = [m.alive(3), m.alive(0), m.alive(2)];
         expect(trees).toBeGreaterThan(0);
+        expect(bugs).toBeGreaterThan(0);
+        const [harrier] = m.slotsOfType(1);
+        expect(harrier).toBe(CONSTS.STATIC_SLOTS + boids + bugs); // the genesis puts the harrier in the slot after the bugs
         const [p] = press(x, "KeyP");
         const [q] = press(x, "KeyP");
-        expect(m.alive(1)).toBe(2);
+        expect(m.alive(1)).toBe(3);
 
         const despawns = press(x, "KeyX");
-        expect(despawns.map((r) => r.category)).toEqual([4, 4]);
-        expect(new Set(despawns.map((r) => r.domainId))).toEqual(new Set([p!.domainId, q!.domainId]));
+        expect(despawns.map((r) => r.category)).toEqual([4, 4, 4]);
+        expect(new Set(despawns.map((r) => r.domainId))).toEqual(new Set([harrier, p!.domainId, q!.domainId]));
         expect(despawns.every((r) => r.domainId === r.targetEntity && r.playerId === 1 && r.targetTick === m.currentTick())).toBe(true);
         expect(m.alive(1)).toBe(0);
         expect(m.alive(3)).toBe(trees);
         expect(m.alive(0)).toBe(boids);
+        expect(m.alive(2)).toBe(bugs);
     });
 });
 

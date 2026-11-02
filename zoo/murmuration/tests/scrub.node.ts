@@ -21,7 +21,7 @@ test("scrub mode stops TICK ingestion; arrows move the scrub tick inside the win
     await withExhibit((x) => {
         const m = x.module();
         const slotBytes = m.slotCount * 64;
-        const base = m.currentTick(); // the batched genesis ends with TICK 23 (NC-ZOO-VIEW-014, NC-ZOO-CONF-001)
+        const base = m.currentTick(); // the batched genesis ends with TICK G - 1 (NC-ZOO-VIEW-014, NC-ZOO-CONF-001)
         x.ticks(36); // 12 sim ticks: window [0, base + 12] (no barrier yet, base + 12 < 40)
         x.world.step(0);
         const now = m.currentTick();
@@ -97,6 +97,8 @@ test("commands are still accepted and logged while scrub mode is active, and no 
         x.world.step(0);
         tap(x, "KeyT");
         const tick = m.currentTick();
+        const resident = m.alive(1); // the genesis' harrier
+        expect(resident).toBe(1);
         const before = x.server.ingressLog.length;
         pointerMove(x.world, POINTER.x, POINTER.y);
         tap(x, "KeyP");
@@ -105,7 +107,7 @@ test("commands are still accepted and logged while scrub mode is active, and no 
         expect(recs.map((r) => r.category)).toEqual([1]); // the predator SPAWN only
         expect(recs[0]).toMatchObject({ entityType: 1, targetTick: tick });
         expect(m.currentTick()).toBe(tick);
-        expect(m.alive(1)).toBe(1);
+        expect(m.alive(1)).toBe(resident + 1);
     });
 });
 

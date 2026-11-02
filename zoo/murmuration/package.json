@@ -8,7 +8,6 @@
         "build": "bun run build:sim && vite build",
         "preview": "vite preview --host 127.0.0.1",
         "build:sim": "bun run ./scripts/build-sim.ts",
-        "gen:genesis": "bun run ./scripts/gen-genesis.ts",
         "test": "bun test",
         "test:node": "for f in tests/*.node.ts; do bun test ./$f || exit 1; done"
     },

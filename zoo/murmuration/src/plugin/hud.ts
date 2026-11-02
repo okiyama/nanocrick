@@ -1,14 +1,20 @@
 import type { Resource, System, World } from "@dylanebert/shallot";
+import { CameraView, FLOCK_NAMES } from "./camera";
 import { type FrameSnapshot, FrameStats } from "./frame-stats";
 import { ZooHost } from "./host";
 import { dominant, scheduleAt } from "./palette";
 import { timeOfDay } from "./sky";
+import { presentationTime } from "./upload";
 
 export interface HudState {
     tick: bigint;
     epoch: bigint;
     /** Alive counts for the entity types 0 (boid), 1 (predator), 2 (bug) and 3 (tree). */
     alive: [number, number, number, number];
+    /** Alive boids per species: starlings, swifts, finches, gulls (the flock statistics' counts, `zoo-design.md` §8.4). */
+    species: [number, number, number, number];
+    /** The name of the flock the camera follows (`all birds`, `starlings`, `swifts`, `finches` or `gulls`, `zoo-design.md` §8.8). */
+    following: string;
     /** Stream index of the ingress log's first record (0 until a barrier trims the log). */
     logBase: number;
     /** Lowercase hexadecimal Merkle root of the live table, 64 characters; empty until the server reports one (it computes none while the HUD is hidden). */
@@ -62,16 +68,17 @@ export const DLQ_REASONS = [
  * @spec NC-ZOO-VIEW-010, NC-ZOO-VIEW-024
  */
 export function hudState(world: World): HudState {
-    // TODO(round 4 ABI): the alive counts per bird species (`status.stats[0..3].n`) and the name of the flock the camera follows
-    // (the interest schedule, zoo-design.md §8.8) join this state once the module reports per-species statistics
     const host = world.resource(ZooHost);
     const status = host.status;
     const reason = status?.lastDlqReason ?? 0;
     const name = reason === 0 ? "none" : (DLQ_REASONS[reason] ?? `REASON_${reason}`);
+    const time = presentationTime(world);
     return {
         tick: status?.tick ?? 0n,
         epoch: status?.epoch ?? 0n,
         alive: status ? [status.alive[0], status.alive[1], status.alive[2], status.alive[3]] : [0, 0, 0, 0],
+        species: status ? [status.stats[0]!.n, status.stats[1]!.n, status.stats[2]!.n, status.stats[3]!.n] : [0, 0, 0, 0],
+        following: world.resource(CameraView).following.name,
         logBase: status?.logBase ?? 0,
         stateRoot: status?.stateRootHex ?? "",
         dlqCount: status?.dlqCount ?? 0n,
@@ -80,8 +87,8 @@ export function hudState(world: World): HudState {
         windowLow: status?.windowLow ?? 0n,
         windowHigh: status?.windowHigh ?? 0n,
         audioDropped: status?.audioDropped ?? 0n,
-        palette: dominant(scheduleAt(world.time.elapsed)).name,
-        timeOfDay: timeOfDay(world.time.elapsed),
+        palette: dominant(scheduleAt(time)).name,
+        timeOfDay: timeOfDay(time),
         slotCount: status?.slotCount ?? 0,
         frame: world.resource(HudView).stats.snapshot(),
         tickMs: host.tickMs,
@@ -168,6 +175,44 @@ export const LEGEND: [string, string][] = [
     ["H", "show / hide this HUD"],
 ];
 
+/** One line of the HUD: a label, its value, and an optional class. */
+export interface HudRow {
+    label: string;
+    value: string;
+    cls?: string;
+}
+
+/**
+ * The lines of the HUD's panel, top to bottom, for a state (NC-ZOO-VIEW-010): the tick, the epoch, the alive counts per type
+ * and per bird species, the flock the camera follows, the slots, the log base, the rollback window, the DLQ, the audio drops, the
+ * palette, the sky clock's time of day and the frame statistics.
+ * @spec NC-ZOO-VIEW-010, NC-ZOO-VIEW-011
+ */
+export function hudRows(s: HudState): HudRow[] {
+    const f = s.frame;
+    const [starlings, swifts, finches, gulls] = s.species;
+    return [
+        s.scrubTick === undefined
+            ? { label: "tick", value: String(s.tick) }
+            : { label: "scrub tick", value: `${s.scrubTick} / ${s.tick}`, cls: "mm-scrub" },
+        { label: "epoch", value: String(s.epoch) },
+        { label: "alive", value: `${s.alive[0]} boids · ${s.alive[1]} pred · ${s.alive[2]} bugs · ${s.alive[3]} trees` },
+        { label: "birds", value: `${starlings} ${FLOCK_NAMES[0]} · ${swifts} ${FLOCK_NAMES[1]} · ${finches} ${FLOCK_NAMES[2]} · ${gulls} ${FLOCK_NAMES[3]}` },
+        { label: "following", value: s.following },
+        { label: "slots", value: String(s.slotCount) },
+        { label: "log base", value: String(s.logBase) },
+        { label: "rollback window", value: `[${s.windowLow}, ${s.windowHigh}]` },
+        { label: "dlq", value: `${s.dlqCount} · ${s.lastDlqReason}` },
+        { label: "audio dropped", value: String(s.audioDropped) },
+        { label: "palette", value: s.palette },
+        { label: "time of day", value: s.timeOfDay },
+        { label: "fps", value: `${f.fps} · ${f.band}` },
+        { label: "frame time", value: `${f.medianMs.toFixed(1)} ms med · ${f.p99Ms.toFixed(1)} ms p99` },
+        { label: "server tick", value: `${s.tickMs.toFixed(2)} ms` },
+        { label: "sim rate", value: `${f.tickRate.toFixed(0)} /s · ${f.skippedPerSecond} skipped` },
+    ];
+}
+
 /**
  * DOM overlay for `runApp({ ui })`: plain DOM, refreshed by the `Murmuration/Hud` draw system.
  * @spec NC-ZOO-VIEW-010
@@ -189,25 +234,8 @@ export function hud(container: HTMLElement, world: World): () => void {
     view.apply = (visible) => void (root.style.display = visible ? "" : "none");
     view.apply(view.visible);
     view.render = (s) => {
-        const row = (label: string, value: string, cls = "") => `<div class="mm-row ${cls}"><span>${label}</span><b>${value}</b></div>`;
-        const f = s.frame;
-        rows.innerHTML =
-            (s.scrubTick === undefined
-                ? row("tick", String(s.tick))
-                : row("scrub tick", `${s.scrubTick} / ${s.tick}`, "mm-scrub")) +
-            row("epoch", String(s.epoch)) +
-            row("alive", `${s.alive[0]} boids · ${s.alive[1]} pred · ${s.alive[2]} bugs · ${s.alive[3]} trees`) +
-            row("slots", String(s.slotCount)) +
-            row("log base", String(s.logBase)) +
-            row("rollback window", `[${s.windowLow}, ${s.windowHigh}]`) +
-            row("dlq", `${s.dlqCount} · ${s.lastDlqReason}`) +
-            row("audio dropped", String(s.audioDropped)) +
-            row("palette", s.palette) +
-            row("time of day", s.timeOfDay) +
-            row("fps", `${f.fps} · ${f.band}`) +
-            row("frame time", `${f.medianMs.toFixed(1)} ms med · ${f.p99Ms.toFixed(1)} ms p99`) +
-            row("server tick", `${s.tickMs.toFixed(2)} ms`) +
-            row("sim rate", `${f.tickRate.toFixed(0)} /s · ${f.skippedPerSecond} skipped`);
+        const row = ({ label, value, cls = "" }: HudRow) => `<div class="mm-row ${cls}"><span>${label}</span><b>${value}</b></div>`;
+        rows.innerHTML = hudRows(s).map(row).join("");
         rootLine.textContent = `state_root ${s.stateRoot}`;
         verify.textContent = s.fatal === undefined ? s.verifyLine : `fatal: ${s.fatal}`;
         verify.classList.toggle("mm-fatal", s.fatal !== undefined);

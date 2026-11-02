@@ -1,5 +1,5 @@
 // The sky clock (zoo-design.md §8.9): a presentation day of 720 s whose sun, moon, sky, fog, ambient light, exposure and
-// bloom are functions of the presentation time alone. The maths is pure (no engine state); `SkySystem` applies it.
+// bloom are functions of the presentation time alone. The maths is pure (no engine state); `SkySystem` (sky-system.ts) applies it.
 // @spec NC-ZOO-VIEW-024
 import {
     DirectionalLight,
@@ -8,7 +8,6 @@ import {
     lookAtRotation,
     type Resource,
     SunDisk,
-    type System,
     Transform,
     type World,
 } from "@dylanebert/shallot";
@@ -372,16 +371,3 @@ export function applySky(world: World, time: number): void {
         world.storage(Bloom).intensity.set(rig.camera, look.bloom);
     }
 }
-
-/**
- * `Murmuration/Sky` (simulation group): sets the sun, the moon, the sky, the fog, the ambient light, the exposure and the
- * bloom from the sky clock at the presentation time (zoo-design.md §8.9). Shadows come from the brighter light only.
- * @spec NC-ZOO-VIEW-024, NC-ZOO-VIEW-019
- */
-export const SkySystem: System = {
-    name: "Murmuration/Sky",
-    group: "simulation",
-    update(world) {
-        applySky(world, world.time.elapsed);
-    },
-};

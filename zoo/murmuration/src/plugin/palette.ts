@@ -67,12 +67,14 @@ export function dominant(schedule: Schedule): Palette {
 }
 
 /**
- * The gradient phase of bird `slot`: `fract(slot × 0.618033988749895) + 0.6 × speed / V_MAX + time / 90`
- * (`speed` in mm/s, `V_MAX` the module's constant, `time` in seconds); the gradient is cyclic, so only the fractional part matters.
+ * The gradient phase of bird `slot` of `species` (the low two bits of `anim_state`) at a `beat` envelope of `0 … 1`:
+ * `fract(slot × 0.618033988749895) + 0.3 × speed / V_MAX + time / 90 + species / 4 + 0.015 × beat` (`speed` in mm/s,
+ * `V_MAX` the module's constant, `time` in seconds); the gradient is cyclic, so only the fractional part matters. Each
+ * species sits a quarter turn further along it.
  */
-export function phaseOf(slot: number, speedMmS: number, timeSeconds: number): number {
+export function phaseOf(slot: number, speedMmS: number, timeSeconds: number, species = 0, beat = 0): number {
     const hash = slot * 0.618033988749895;
-    return hash - Math.floor(hash) + (0.6 * speedMmS) / CONSTS.V_MAX + timeSeconds / 90;
+    return hash - Math.floor(hash) + (0.3 * speedMmS) / CONSTS.V_MAX + timeSeconds / 90 + (species & 3) / 4 + 0.015 * beat;
 }
 
 const luma = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

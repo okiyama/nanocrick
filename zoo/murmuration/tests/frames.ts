@@ -1,4 +1,5 @@
 import { captureTexture } from "@dylanebert/shallot/rendering";
+import { type CameraPose, CameraRig } from "../src/plugin/camera";
 import { UploadState } from "../src/plugin/upload";
 import { FRAME_H, FRAME_W, type Exhibit } from "./exhibit";
 
@@ -77,4 +78,16 @@ export function jumpTo(x: Exhibit, seconds: number): void {
     x.world.setTimeScale(remaining / step);
     x.world.step(step);
     x.world.setTimeScale(1);
+}
+
+/** A camera rig that stays where it is: a capture from a fixed pose, with only the sky clock and the table moving. */
+export class StillRig extends CameraRig {
+    private readonly pose: CameraPose;
+    constructor(pose: CameraPose) {
+        super(pose.centre, 2);
+        this.pose = pose;
+    }
+    override advance(): CameraPose {
+        return this.pose;
+    }
 }

@@ -4,6 +4,7 @@ import { TIMEOUT } from "@dylanebert/shallot/testing";
 import { FileIo } from "../src/plugin/files";
 import { HudView, hudState } from "../src/plugin/hud";
 import { withExhibit } from "./exhibit";
+import { jumpTo } from "./frames";
 
 setDefaultTimeout(TIMEOUT.node);
 
@@ -27,7 +28,7 @@ function press(world: Parameters<typeof hudState>[0], key: string) {
 test("the HUD state mirrors the server: tick, epoch, alive counts per type (boids, predators, bugs, trees), state_root, DLQ, window, audio drops, log base, slot_count and the server's tick time", async () => {
     await withExhibit(({ world, host, module, ticks }) => {
         press(world, "KeyH"); // shown: the server then reports the state_root with every reply
-        const base = module().currentTick(); // the batched genesis ends with TICK 23 (NC-ZOO-VIEW-014, NC-ZOO-CONF-001)
+        const base = module().currentTick(); // the batched genesis ends with TICK G - 1 (NC-ZOO-VIEW-014, NC-ZOO-CONF-001)
         ticks(9);
         world.step(0);
         const m = module();
@@ -48,6 +49,26 @@ test("the HUD state mirrors the server: tick, epoch, alive counts per type (boid
         expect(Number.isFinite(h.tickMs)).toBe(true);
         expect(h.tickMs).toBeGreaterThanOrEqual(0);
         expect(h.frame.band).toMatch(/^(target|good|fine|poor)$/);
+    });
+});
+
+// @spec NC-ZOO-VIEW-010
+test("the HUD state carries the alive counts per bird species beside the counts per type, and the name of the flock the camera follows", async () => {
+    await withExhibit((x) => {
+        const { world, module, ticks } = x;
+        ticks(3);
+        world.step(0);
+        const m = module();
+        const h = hudState(world);
+        expect([...h.species]).toEqual([0, 1, 2, 3].map((s) => m.flockStats(s).n));
+        expect(h.species.reduce((a, b) => a + b, 0)).toBe(h.alive[0]); // the species partition the boids
+        expect(h.species.every((n) => n > 0)).toBe(true);
+        expect(h.following).toBe("all birds"); // the first segment of the interest schedule
+        jumpTo(x, 80);
+        expect(hudState(world).following).toBe("starlings");
+        jumpTo(x, 230);
+        expect(hudState(world).following).toBe("swifts");
+        expect([...hudState(world).species]).toEqual([0, 1, 2, 3].map((s) => m.flockStats(s).n));
     });
 });
 

@@ -3,31 +3,19 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { Camera, DirectionalLight, Exposure, GlobalAmbientLight, SunDisk, Transform, type World } from "@dylanebert/shallot";
 import { Bloom, Fog, Sky } from "@dylanebert/shallot/extras";
 import { TIMEOUT } from "@dylanebert/shallot/testing";
-import { type CameraPose, CameraRig } from "../src/plugin/camera";
 import { CameraView } from "../src/plugin/camera-system";
 import { hudState } from "../src/plugin/hud";
+import { dominant, scheduleAt } from "../src/plugin/palette";
 import { FOG_HEIGHT_FALLOFF, lightsAt, linearToHex, moonDirection, sunDirection, sunElevation } from "../src/plugin/sky";
 import { type FrameValues, UploadState } from "../src/plugin/upload";
 import { type Exhibit, withExhibit } from "./exhibit";
-import { jumpTo, meanLuminance, showTables } from "./frames";
+import { jumpTo, meanLuminance, showTables, StillRig } from "./frames";
 import { need3D } from "./helpers";
 import { opaquePng, stats } from "./png";
 
 setDefaultTimeout(TIMEOUT.node);
 
 const OUT = `${import.meta.dir}/out`;
-
-/** A camera rig that stays where it is: only the sky clock differs between two captures. */
-class StillRig extends CameraRig {
-    private readonly pose: CameraPose;
-    constructor(pose: CameraPose) {
-        super(pose.centre, 2);
-        this.pose = pose;
-    }
-    override advance(): CameraPose {
-        return this.pose;
-    }
-}
 
 /** The direction a directional light travels: its entity's local −Z rotated by its quaternion. */
 function travel(world: World, eid: number): [number, number, number] {
@@ -120,6 +108,34 @@ test("the sky system sets the sun, the moon, the sky, the fog, the ambient light
         expect(sunElevation(world.time.elapsed)).toBeGreaterThan(0);
         expect(sunElevation(world.time.elapsed)).toBeLessThan(4);
         expectSkyAt(world, camera, world.time.elapsed);
+    });
+});
+
+// @spec NC-ZOO-VIEW-024, NC-ZOO-VIEW-004
+test("the sky clock takes its time from the presentation time the upload system publishes to the materials: freeze that time and the sky and the HUD's clock freeze with it", async () => {
+    await withExhibit((x) => {
+        const { world, camera } = x;
+        const state = world.resource(UploadState);
+        const real = state.material!;
+        const seen: FrameValues[] = [];
+        // a published time held at 396 s (night) while the engine's own clock stays at 0
+        state.material = {
+            update(values) {
+                values.time = 396;
+                seen.push({ ...values });
+                real.update(values);
+            },
+        };
+        world.step(0);
+        expect(world.time.elapsed).toBe(0);
+        expect(seen[0]!.time).toBe(396);
+        expectSkyAt(world, camera, 396);
+        expect(world.storage(DirectionalLight).shadowMapsEnabled.get(lights(world).moon)).toBe(1);
+        expect(hudState(world).timeOfDay).toBe("00:00");
+        expect(hudState(world).palette).toBe(dominant(scheduleAt(396)).name);
+        world.step(0.01); // time moves on in the engine; the published time does not
+        expectSkyAt(world, camera, 396);
+        expect(hudState(world).timeOfDay).toBe("00:00");
     });
 });
 

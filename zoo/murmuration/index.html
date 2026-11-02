@@ -20,16 +20,12 @@
         <script src="/startup.js"></script>
         <script type="module">
             import { runApp, shallotDark } from "@dylanebert/shallot";
-            import { hud, MurmurationConfig, MurmurationPlugin } from "./src/plugin";
+            import { hud, MurmurationPlugin } from "./src/plugin";
 
             const bootstrap = document.querySelector("[data-shallot-bootstrap]");
-            // the genesis stream is a static file; the plugin ingests it before the first TICK
-            const genesis = new Uint8Array(await (await fetch("./genesis.bin")).arrayBuffer());
+            // the load comes from the URL (?boids=N&bugs=M&slots=S); the plugin generates the genesis with the page module
             await runApp({
                 plugins: [MurmurationPlugin],
-                setup: (world) => {
-                    world.resource(MurmurationConfig).genesis = genesis;
-                },
                 ui: hud,
                 loading: shallotDark({ bootstrap }),
             });

@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { ZOO_EXPORT_NAMES, ZooModule, type ZooExports } from "../src/sim/module";
-import { bytesAt, exportsOf, need3D, needFlockStats, readConsts, STATUS, TICK_NS, withHandle } from "./helpers";
+import { bytesAt, exportsOf, genesisBytes, need3D, needFlockStats, readConsts, STATUS, TICK_NS, withHandle } from "./helpers";
 
 /** `withHandle` on a module that has the three-dimensional ABI; fails with a clear message when it does not. */
 async function withHandle3D<T>(slotCount: number, fn: Parameters<typeof withHandle<T>>[1]): Promise<T> {
@@ -363,7 +362,7 @@ describe("queries and buffer conventions", () => {
     // @spec NC-ZOO-ABI-005
     test("nz_flock_stats on the genesis flock equals the centroid and the rms radius computed from the table bytes in 128-bit-safe arithmetic", async () => {
         await withHandleStats(8192, (ex, h) => {
-            const genesis = new Uint8Array(readFileSync(`${import.meta.dir}/../public/genesis.bin`));
+            const genesis = genesisBytes();
             const record = ex.nz_record_ptr(h);
             for (let at = 0; at < genesis.length; at += 128) {
                 bytesAt(ex, record, 128).set(genesis.subarray(at, at + 128));

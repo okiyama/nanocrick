@@ -2,12 +2,12 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { type App, createApp, type World } from "@dylanebert/shallot";
 import type { SimChannel } from "../src/host/channel";
 import type { Request } from "../src/host/protocol";
-import { CameraRig, CameraView } from "../src/plugin/camera";
+import { CameraRig, CameraView, type FlockStats } from "../src/plugin/camera";
 import { FileIo } from "../src/plugin/files";
 import { ZooHost, type ZooHostValue } from "../src/plugin/host";
 import { HudView } from "../src/plugin/hud";
-import { alphaAt, receive, TABLE_PERIOD_S, UploadState } from "../src/plugin/upload";
-import { event, frame, type Reply, status, table } from "./replies";
+import { alphaAt, type FrameValues, presentationTime, receive, TABLE_PERIOD_S, UploadState } from "../src/plugin/upload";
+import { event, frame, type Reply, stat, status, table } from "./replies";
 
 let app: App | undefined;
 afterEach(() => {
@@ -120,6 +120,61 @@ describe("the intake of replies", () => {
         expect(observed[0]).toEqual({ n: 10, cx: 1_000_000, cy: 2_000_000, cz: 3_000_000, r: 4_000_000 });
         receive(world); // nothing new: nothing observed
         expect(observed.length).toBe(1);
+    });
+
+    // @spec NC-ZOO-VIEW-021
+    test("the camera is fed the newest table's statistic of the flock the interest schedule names at the presentation time, and the followed flock is kept for the HUD", async () => {
+        const { world, incoming } = await setup();
+        const observed: FlockStats[] = [];
+        const rig = new CameraRig([0, 0, 0], 2);
+        rig.observe = (stats) => void observed.push(stats);
+        world.resource(CameraView).rig = rig;
+        const flocks = [100, 200, 300, 400, 1000].map((n, i) => stat(n, 1_000_000 * (i + 1), 2_000_000 * (i + 1), 3_000_000 * (i + 1), 4_000_000 + i));
+        const round: [number, number, string][] = [
+            [0, 4, "all birds"], [74.9, 4, "all birds"], [75, 0, "starlings"], [150, 4, "all birds"], [225, 1, "swifts"],
+            [300, 4, "all birds"], [375, 2, "finches"], [450, 4, "all birds"], [525, 3, "gulls"], [600, 4, "all birds"],
+        ];
+        expect(world.resource(CameraView).following).toEqual({ index: 4, name: "all birds" }); // before the first table
+        for (const [time, index, name] of round) {
+            incoming.push(table({ stats: flocks }));
+            receive(world, time);
+            expect(observed[observed.length - 1], `time ${time}`).toEqual(flocks[index]);
+            expect({ ...world.resource(CameraView).following } as { index: number; name: string }, `time ${time}`).toEqual({ index, name });
+        }
+        expect(observed.length).toBe(round.length); // once per intake
+    });
+
+    // @spec NC-ZOO-VIEW-021
+    test("a species segment whose statistic counts fewer than 32 birds feeds the camera the statistic of all birds", async () => {
+        const { world, incoming } = await setup();
+        const observed: FlockStats[] = [];
+        const rig = new CameraRig([0, 0, 0], 2);
+        rig.observe = (stats) => void observed.push(stats);
+        world.resource(CameraView).rig = rig;
+        const flocks = [31, 32, 0, 5, 500].map((n, i) => stat(n, 1_000_000 * (i + 1), 0, 0, 1_000_000));
+        for (const [time, index, name] of [[75, 4, "all birds"], [225, 1, "swifts"], [375, 4, "all birds"], [525, 4, "all birds"]] as const) {
+            incoming.push(table({ stats: flocks }));
+            receive(world, time);
+            expect(observed[observed.length - 1], `time ${time}`).toEqual(flocks[index]);
+            expect(String(world.resource(CameraView).following.name), `time ${time}`).toBe(name);
+        }
+    });
+
+    // @spec NC-ZOO-VIEW-021, NC-ZOO-VIEW-024
+    test("the schedule's time is the presentation time the upload system published, and before any frame has published, the engine's clock", async () => {
+        const { world, upload, incoming } = await setup();
+        world.resource(CameraView).rig = new CameraRig([0, 0, 0], 2);
+        const flocks = [100, 200, 300, 400, 1000].map((n) => stat(n));
+        expect(presentationTime(world)).toBe(world.time.elapsed);
+        expect(world.time.elapsed).toBe(0);
+        incoming.push(table({ stats: flocks }));
+        receive(world);
+        expect(world.resource(CameraView).following.name).toBe("all birds");
+        upload.frame = { time: 80 } as FrameValues; // the frame the upload system published, at presentation time 80 s
+        expect(presentationTime(world)).toBe(80);
+        incoming.push(table({ stats: flocks }));
+        receive(world);
+        expect(world.resource(CameraView).following.name).toBe("starlings");
     });
 
     // @spec NC-ZOO-VIEW-011

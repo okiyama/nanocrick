@@ -8,25 +8,29 @@ import { CONSTS } from "../sim/consts";
 import { eyeGround } from "./camera";
 import { PureModule, SLOT_BYTES } from "../sim/module";
 import { AudioSystem, registerPatches } from "./audio";
+import { resolveCapacity } from "./capacity";
 import { MurmurationClockPlugin } from "./clock";
 import { commandsSystem } from "./commands";
 import { ZooHost } from "./host";
 import { HudSystem } from "./hud";
 import { CameraSystem, CameraView, openingRig } from "./camera-system";
-import { BirdMaterial, FlowerMaterial, TreeMaterial } from "./material";
+import { BirdMaterial, BugMaterial, FlowerMaterial, TreeMaterial } from "./material";
 import { atmosphere, instanceSets, park, surround } from "./scene";
-import { SkySystem } from "./sky";
+import { SkySystem } from "./sky-system";
 import { fail, UploadState, UploadSystem, writeBoth } from "./upload";
 
 export { hud } from "./hud";
 
-/** Default entity capacity (zoo-design.md §3.2). */
-export const DEFAULT_SLOT_COUNT = 8192;
+/** The seed of the page's genesis (zoo-design.md §8.3): the bytes `nc-zoo gen --seed 7 ... --genesis-only` writes. */
+export const GENESIS_SEED = 7n;
 
 export interface MurmurationConfigValue {
-    /** Entity capacity `nz_create` is given. */
-    slotCount: number;
-    /** The genesis ingress stream (`public/genesis.bin`) the page fetched; the plugin loads the file itself when absent. */
+    /** Entity capacity `nz_create` is given; absent: the page's `slots` query parameter, else 8,192. */
+    slotCount: number | undefined;
+    /** Boids and bugs of the generated genesis; absent: the `boids` and `bugs` query parameters, else 4,096 and 512 (fitted into the slots). */
+    boids: number | undefined;
+    bugs: number | undefined;
+    /** An explicit genesis ingress stream (a headless test's); absent, the plugin generates one with the page module. */
     genesis: Uint8Array | undefined;
     /**
      * Where the sim server runs: in a Web Worker (the default where the browser has one) or in the page through the
@@ -38,19 +42,12 @@ export interface MurmurationConfigValue {
 
 /** Page-to-plugin configuration; fill it before the plugins initialize (`runApp({ setup })`). */
 export const MurmurationConfig: Resource<MurmurationConfigValue> = {
-    create: () => ({ slotCount: DEFAULT_SLOT_COUNT, genesis: undefined, host: defaultHost() }),
+    create: () => ({ slotCount: undefined, boids: undefined, bugs: undefined, genesis: undefined, host: defaultHost() }),
 };
 
-/** Genesis bytes for a host that did not hand any over: Bun reads the public file, a browser fetches it. */
-async function defaultGenesis(): Promise<Uint8Array> {
-    const bun = (globalThis as { Bun?: { file(url: URL): { arrayBuffer(): Promise<ArrayBuffer> } } }).Bun;
-    if (bun) {
-        const relative = "../../public/genesis.bin";
-        return new Uint8Array(await bun.file(new URL(relative, import.meta.url)).arrayBuffer());
-    }
-    const response = await fetch("./genesis.bin");
-    if (!response.ok) throw new Error(`genesis.bin: HTTP ${response.status}`);
-    return new Uint8Array(await response.arrayBuffer());
+/** The page's URL query (`?boids=N&bugs=M&slots=S`) when a window exists, else none (a headless run). */
+function pageQuery(): string {
+    return typeof window !== "undefined" ? window.location.search : "";
 }
 
 /**
@@ -63,6 +60,7 @@ export const MurmurationPlugin: Plugin = {
     recovery: "stateless",
     dependencies: [
         MaterialPlugin(BirdMaterial),
+        MaterialPlugin(BugMaterial),
         MaterialPlugin(TreeMaterial),
         MaterialPlugin(FlowerMaterial),
         SkyPlugin,
@@ -75,17 +73,18 @@ export const MurmurationPlugin: Plugin = {
     async initialize(world) {
         const config = world.resource(MurmurationConfig);
         const host = world.resource(ZooHost);
-        // the page module: the wasm module without a simulation, for every ground height and (soon) the genesis
+        // the page module: the wasm module without a simulation, for every ground height and the genesis
         const page = await PureModule.load();
         host.pageModule = page;
 
-        // TODO(round 4 ABI): the genesis is the page module's nz_gen over the URL's boids, bugs and slots (NC-ZOO-VIEW-014);
-        // until the module takes `bugs`, the committed public/genesis.bin stands in
-        const genesis = config.genesis ?? (await defaultGenesis());
+        // the load: the URL's boids, bugs and slots (a headless host's configuration wins), fitted into the slots; the genesis is the
+        // page module's generator over it, the bytes `nc-zoo gen --seed 7 --genesis-only` writes (NC-ZOO-VIEW-014)
+        const load = resolveCapacity({ slots: config.slotCount, boids: config.boids, bugs: config.bugs }, pageQuery());
+        const genesis = config.genesis ?? page.gen(GENESIS_SEED, load.slots, load.boids, load.bugs, 0n, 0n, true);
         const channel = await openChannel(config.host);
         host.channel = channel;
         // the server creates the simulation, ingests the genesis in order (into its log) and answers with the first table
-        channel.send({ type: "create", slotCount: config.slotCount, genesis: genesis.slice().buffer });
+        channel.send({ type: "create", slotCount: load.slots, genesis: genesis.slice().buffer });
         const first = await firstReply(channel);
         if (first.type === "fatal") {
             fail(world, first.message); // the HUD shows the message; no scene is built and nothing more is sent
