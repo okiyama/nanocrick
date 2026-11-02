@@ -231,9 +231,16 @@ fn restore_refuses_slots_that_violate_the_field_bounds() {
         ] {
             mutations.push((format!("{name} slot: {field}"), Box::new(move |t| set32(t, slot, off, v))));
         }
-        mutations.push((format!("{name} slot: entity_type 2 (unassigned)"), Box::new(move |t| t[slot * 64 + 24] = 2)));
         mutations.push((format!("{name} slot: entity_type 4"), Box::new(move |t| t[slot * 64 + 24] = 4)));
         mutations.push((format!("{name} slot: entity_type 0x100"), Box::new(move |t| t[slot * 64 + 25] = 1)));
+        mutations.push((format!("{name} slot: entity_type 0xFFFF"), Box::new(move |t| t[slot * 64 + 24..slot * 64 + 26].copy_from_slice(&[0xFF, 0xFF]))));
+        mutations.push((format!("{name} slot: anim_state 4"), Box::new(move |t| t[slot * 64 + 26] = 4)));
+        mutations.push((format!("{name} slot: anim_state 5"), Box::new(move |t| t[slot * 64 + 26] = 5)));
+        mutations.push((format!("{name} slot: anim_state 0x100"), Box::new(move |t| t[slot * 64 + 27] = 1)));
+        mutations.push((format!("{name} slot: a BOID with anim_state 4"), Box::new(move |t| { t[slot * 64 + 24] = BOID as u8; t[slot * 64 + 26] = 4; })));
+        mutations.push((format!("{name} slot: a BUG with anim_state 4"), Box::new(move |t| { t[slot * 64 + 24] = BUG as u8; t[slot * 64 + 26] = 4; })));
+        mutations.push((format!("{name} slot: a PREDATOR with anim_state 2"), Box::new(move |t| { t[slot * 64 + 24] = PREDATOR as u8; t[slot * 64 + 26] = 2; })));
+        mutations.push((format!("{name} slot: a PREDATOR with anim_state 3"), Box::new(move |t| { t[slot * 64 + 24] = PREDATOR as u8; t[slot * 64 + 26] = 3; })));
         mutations.push((format!("{name} slot: SHIELDED bit"), Box::new(move |t| set32(t, slot, 28, (ALIVE | SHIELDED) as i32))));
         mutations.push((format!("{name} slot: flag bit 3"), Box::new(move |t| set32(t, slot, 28, (ALIVE | 8) as i32))));
         mutations.push((format!("{name} slot: flag bit 31"), Box::new(move |t| set32(t, slot, 28, i32::MIN | ALIVE as i32))));
@@ -254,10 +261,11 @@ fn restore_refuses_slots_that_violate_the_field_bounds() {
         assert_unchanged(&target.sim, &before, &what);
     }
     // The boundary values themselves are valid, a dead slot may hold health <= 0, and bytes 40..47
-    // (the third axis) are no longer reserved. `anim_state` and the static-region rule are gate
-    // checks, not restore bounds.
+    // (the third axis) are no longer reserved.
+    // (They stand in the dynamic region, from slot 64 on; the static region has its own rules, below.)
+    let (alive_slot, dead_slot) = (210usize, 211usize);
     let mut table = donor_world.sim.table().to_vec();
-    let mut e = entity_at(&table, dead);
+    let mut e = entity_at(&table, alive_slot);
     e.pos_x_um = wi;
     e.pos_y_um = -wi;
     e.pos_z_um = zm;
@@ -266,18 +274,98 @@ fn restore_refuses_slots_that_violate_the_field_bounds() {
     e.vel_z_mm_s = -7200;
     e.health = 1;
     e.state_flags = ALIVE | HIT_FLASH;
-    table[dead * 64..(dead + 1) * 64].copy_from_slice(bytemuck::bytes_of(&e));
+    table[alive_slot * 64..(alive_slot + 1) * 64].copy_from_slice(bytemuck::bytes_of(&e));
     e.health = -5;
     e.state_flags = 0;
     e.pos_z_um = 0;
     e.vel_z_mm_s = 7200;
-    table[4 * 64..5 * 64].copy_from_slice(bytemuck::bytes_of(&e));
-    let tree = EntityState { entity_type: TREE, anim_state: 7, health: 1, state_flags: ALIVE, ..e };
+    table[dead_slot * 64..(dead_slot + 1) * 64].copy_from_slice(bytemuck::bytes_of(&e));
+    // Species at their limits and every type in its region: a tree of species 3 in the static
+    // region (zero velocity), a bug of species 3, a harrier and a boid of species 3 in the dynamic one.
+    let still = EntityState { vel_x_mm_s: 0, vel_y_mm_s: 0, vel_z_mm_s: 0, ..e };
+    let tree = EntityState { entity_type: TREE, anim_state: 3, health: 1, state_flags: ALIVE, ..still };
     table[5 * 64..6 * 64].copy_from_slice(bytemuck::bytes_of(&tree));
-    let wild_anim = EntityState { entity_type: BOID, anim_state: 0xFFFF, health: 1, state_flags: ALIVE, ..e };
-    table[6 * 64..7 * 64].copy_from_slice(bytemuck::bytes_of(&wild_anim));
+    let species = |entity_type, anim_state| EntityState { entity_type, anim_state, health: 1, state_flags: ALIVE, ..e };
+    for (slot, s) in [(200usize, species(BUG, 3)), (201, species(PREDATOR, 1)), (202, species(BOID, 3)), (203, species(PREDATOR, 0)), (204, species(BUG, 0))] {
+        table[slot * 64..(slot + 1) * 64].copy_from_slice(bytemuck::bytes_of(&s));
+    }
     let ok = forge(&table, 256, profile::ENTITY, 10 * TICK_NS);
     assert_eq!(target.sim.restore(&ok), Ok(()));
+}
+
+/// `table` with slot `k` replaced by `e`.
+fn with_slot(table: &[u8], k: usize, e: EntityState) -> Vec<u8> {
+    let mut t = table.to_vec();
+    t[k * 64..(k + 1) * 64].copy_from_slice(bytemuck::bytes_of(&e));
+    t
+}
+
+// @spec NC-ZOO-SP-004, NC-ZOO-SIM-014
+#[test]
+fn restore_refuses_a_mobile_entity_in_the_static_region_a_tree_outside_it_and_a_moving_tree() {
+    let (donor_world, _) = donor();
+    let base = donor_world.ent(B + 1); // an alive boid of the donor's flock
+    assert_eq!(base.state_flags & ALIVE, ALIVE);
+    let still = EntityState { vel_x_mm_s: 0, vel_y_mm_s: 0, vel_z_mm_s: 0, ..base };
+    let tree = EntityState { entity_type: TREE, health: 1, state_flags: ALIVE, anim_state: 0, ..still };
+    let cases: Vec<(&str, Vec<u8>)> = vec![
+        ("an alive BOID at slot 3", with_slot(donor_world.sim.table(), 3, EntityState { entity_type: BOID, ..base })),
+        ("an alive BOID at slot 63", with_slot(donor_world.sim.table(), 63, EntityState { entity_type: BOID, ..base })),
+        ("an alive PREDATOR at slot 3", with_slot(donor_world.sim.table(), 3, EntityState { entity_type: PREDATOR, anim_state: 1, ..base })),
+        ("an alive BUG at slot 3", with_slot(donor_world.sim.table(), 3, EntityState { entity_type: BUG, anim_state: 2, ..base })),
+        ("an alive TREE at slot 64", with_slot(donor_world.sim.table(), B as usize, tree)),
+        ("an alive TREE at slot 200", with_slot(donor_world.sim.table(), 200, tree)),
+        ("an alive TREE with vx", with_slot(donor_world.sim.table(), 5, EntityState { vel_x_mm_s: 1, ..tree })),
+        ("an alive TREE with vy", with_slot(donor_world.sim.table(), 5, EntityState { vel_y_mm_s: -1, ..tree })),
+        ("an alive TREE with vz", with_slot(donor_world.sim.table(), 5, EntityState { vel_z_mm_s: 1, ..tree })),
+        ("the donor's own tree with a velocity", with_slot(donor_world.sim.table(), 0, EntityState { vel_x_mm_s: 5, ..donor_world.ent(0) })),
+    ];
+    let mut target = World::new(256);
+    flock_records(&mut target);
+    let before = snap(&target.sim);
+    for (what, table) in cases {
+        let bad = forge(&table, 256, profile::ENTITY, 10 * TICK_NS);
+        assert_eq!(target.sim.restore(&bad), Err(RestoreError::SlotBounds), "{what}");
+        assert_unchanged(&target.sim, &before, what);
+    }
+    // The same entities in their own regions restore: the tree below slot 64, the boid, bug and predator from 64 on.
+    let mut table = donor_world.sim.table().to_vec();
+    table = with_slot(&table, 5, tree);
+    table = with_slot(&table, 200, EntityState { entity_type: BUG, anim_state: 2, ..base });
+    table = with_slot(&table, 201, EntityState { entity_type: PREDATOR, anim_state: 1, ..base });
+    assert_eq!(target.sim.restore(&forge(&table, 256, profile::ENTITY, 10 * TICK_NS)), Ok(()));
+}
+
+// @spec NC-ZOO-SP-004, NC-ZOO-SIM-014
+#[test]
+fn restore_applies_the_placement_rules_to_alive_slots_only() {
+    // Slots 4..63 of the donor are all zero: entity_type 0 (a BOID by encoding) in the static region,
+    // dead. They are the construction default and restore. Any dead slot's placement is immaterial
+    // (nothing reads or draws it), so a dead tree beyond the static region, a dead tree with a stale
+    // velocity, and dead mobile entities inside the static region all restore; the same entities alive
+    // are refused (the previous test).
+    let (donor_world, _) = donor();
+    for k in 4..64usize {
+        assert!(donor_world.sim.table()[k * 64..(k + 1) * 64].iter().all(|&b| b == 0), "slot {k} is the all-zero default");
+    }
+    let dead_tree = EntityState { entity_type: TREE, health: 0, state_flags: 0, ..donor_world.ent(0) };
+    let dead_boid = EntityState { entity_type: BOID, health: 0, state_flags: 0, pos_x_um: 7, ..donor_world.ent(0) };
+    let cases: Vec<(&str, Vec<u8>)> = vec![
+        ("a dead TREE at slot 200", with_slot(donor_world.sim.table(), 200, dead_tree)),
+        ("a dead TREE with a velocity at slot 5", with_slot(donor_world.sim.table(), 5, EntityState { vel_z_mm_s: 3, ..dead_tree })),
+        ("a dead BOID with content at slot 3", with_slot(donor_world.sim.table(), 3, dead_boid)),
+        ("a dead PREDATOR with content at slot 3", with_slot(donor_world.sim.table(), 3, EntityState { entity_type: PREDATOR, ..dead_boid })),
+        ("a dead BUG with content at slot 3", with_slot(donor_world.sim.table(), 3, EntityState { entity_type: BUG, ..dead_boid })),
+    ];
+    for (what, table) in cases {
+        let mut target = World::new(256);
+        let ok = forge(&table, 256, profile::ENTITY, 10 * TICK_NS);
+        assert_eq!(target.sim.restore(&ok), Ok(()), "{what}");
+        assert!(target.sim.table() == &table[..], "{what}: the table is loaded as given");
+    }
+    let mut target = World::new(256);
+    let img = donor_world.sim.committed_image().expect("the donor committed").to_vec();
+    assert_eq!(target.sim.restore(&img), Ok(()), "the donor's own image, full of all-zero static slots, restores");
 }
 
 // @spec NC-ZOO-SP-004, NC-ZOO-SP-007

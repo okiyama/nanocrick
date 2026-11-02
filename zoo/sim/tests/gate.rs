@@ -6,13 +6,14 @@ use nc_zoo::consts::*;
 use nc_zoo::encode::Encoder;
 use nc_zoo::sim::Ingest;
 
-/// A tree (slot 0), a second tree (slot 1), two boids (slots `B`, `B + 1`) and a predator (`B + 2`),
-/// all owned by player 1, at tick 0. `DEAD` is a dead mobile slot, `DEAD_STATIC` a dead static one.
+/// A tree (slot 0), a second tree (slot 1), two boids (slots `B`, `B + 1`), a predator (`B + 2`) and a
+/// bug (`B + 3`), all owned by player 1, at tick 0. `DEAD` is a dead mobile slot, `DEAD_STATIC` a dead static one.
 const TR: u32 = 0;
 const BC: u32 = 1;
 const A0: u32 = B;
 const A1: u32 = B + 1;
 const PR: u32 = B + 2;
+const BG: u32 = B + 3;
 const DEAD: u32 = B + 9;
 const DEAD_STATIC: u32 = 5;
 /// The arena without the tree, for the checks that do not involve the static region.
@@ -22,6 +23,7 @@ fn base() -> World {
     w.spawn(A0, BOID, P0, (1000, 0, 0), 100);
     w.spawn(A1, BOID, off(P0, (5 << 20, 0, 0)), (1000, 0, 0), 100);
     w.spawn(PR, PREDATOR, off(P0, (-(5 << 20), 0, 0)), (1200, 0, 0), 1);
+    w.spawn_a(BG, BUG, 2, off(P0, (0, 5 << 20, -(4 << 20))), (300, 0, 0), 1);
     w
 }
 fn arena() -> World {
@@ -259,12 +261,21 @@ fn spawn_gate_rejects_each_violation_and_accepts_the_boundaries() {
         ("vel z < -7200", Cmd::spawn(m, PREDATOR, P0, (0, 0, -7201), 1)),
         ("TREE in a mobile slot", Cmd::spawn(m, TREE, P0, (0, 0, 0), 1)),
         ("TREE at slot 64", Cmd::spawn(B + 21, TREE, P0, (0, 0, 0), 1)),
-        ("entity_type 2 (unassigned) in a mobile slot", Cmd::spawn(m, 2, P0, (0, 0, 0), 1)),
-        ("entity_type 2 (unassigned) at slot 64", Cmd::spawn(B + 20, 2, P0, (0, 0, 0), 1)),
-        ("entity_type 2 (unassigned) in a static slot", Cmd::spawn(s, 2, P0, (0, 0, 0), 1)),
+        ("entity_type 5", Cmd::spawn(m, 5, P0, (0, 0, 0), 1)),
+        ("BUG in a static slot", Cmd::spawn(s, BUG, P0, (0, 0, 0), 1)),
+        ("BUG at slot 63", Cmd::spawn(63, BUG, P0, (0, 0, 0), 1)),
         ("BOID in a static slot", Cmd::spawn(s, BOID, P0, (0, 0, 0), 1)),
         ("BOID at slot 63", Cmd::spawn(63, BOID, P0, (0, 0, 0), 1)),
         ("PREDATOR in a static slot", Cmd::spawn(s, PREDATOR, P0, (0, 0, 0), 1)),
+        ("PREDATOR anim_state 2", Cmd { anim: 2, ..Cmd::spawn(m, PREDATOR, P0, (0, 0, 0), 1) }),
+        ("PREDATOR anim_state 3", Cmd { anim: 3, ..Cmd::spawn(m, PREDATOR, P0, (0, 0, 0), 1) }),
+        ("PREDATOR anim_state 0xFFFF", Cmd { anim: 0xFFFF, ..Cmd::spawn(m, PREDATOR, P0, (0, 0, 0), 1) }),
+        ("BOID anim_state 4", Cmd { anim: 4, ..Cmd::spawn(m, BOID, P0, (0, 0, 0), 1) }),
+        ("BOID anim_state 900", Cmd { anim: 900, ..Cmd::spawn(m, BOID, P0, (0, 0, 0), 1) }),
+        ("BUG anim_state 4", Cmd { anim: 4, ..Cmd::spawn(m, BUG, P0, (0, 0, 0), 1) }),
+        ("BUG anim_state 0xFFFF", Cmd { anim: 0xFFFF, ..Cmd::spawn(m, BUG, P0, (0, 0, 0), 1) }),
+        ("BUG vz > 7200", Cmd::spawn(m, BUG, P0, (0, 0, 7201), 1)),
+        ("BUG pos z > Z_MAX", Cmd::spawn(m, BUG, (0, 0, zm + 1), (0, 0, 0), 1)),
         ("TREE vx != 0", Cmd::spawn(s, TREE, P0, (1, 0, 0), 1)),
         ("TREE vy != 0", Cmd::spawn(s, TREE, P0, (0, -1, 0), 1)),
         ("TREE vz != 0", Cmd::spawn(s, TREE, P0, (0, 0, 1), 1)),
@@ -286,7 +297,14 @@ fn spawn_gate_rejects_each_violation_and_accepts_the_boundaries() {
         ("last static slot, a tree", Cmd::spawn(63, TREE, (w_, -w_, zm), (0, 0, 0), 1)),
         ("tree species 0", Cmd { anim: 0, ..Cmd::spawn(s, TREE, P0, (0, 0, 0), 1) }),
         ("tree species 3", Cmd { anim: 3, ..Cmd::spawn(s, TREE, P0, (0, 0, 0), 1) }),
-        ("BOID anim_state beyond 3", Cmd { anim: 900, ..Cmd::spawn(m, BOID, P0, (0, 0, 0), 1) }),
+        ("BOID species 3", Cmd { anim: 3, ..Cmd::spawn(m, BOID, P0, (0, 0, 0), 1) }),
+        ("a hunter, PREDATOR anim_state 0", Cmd { anim: 0, ..Cmd::spawn(m, PREDATOR, P0, (0, 0, 0), 1) }),
+        ("a harrier, PREDATOR anim_state 1", Cmd { anim: 1, ..Cmd::spawn(m, PREDATOR, P0, (0, 0, 0), 1) }),
+        ("a bug at a free mobile slot", Cmd::spawn(B + 31, BUG, P0, (0, 0, 0), 1)),
+        ("a bug under the hill (z = 0 at the summit)", Cmd::spawn(m, BUG, (0, 0, 0), (0, 0, 0), 1)),
+        ("BUG species 0", Cmd { anim: 0, ..Cmd::spawn(m, BUG, P0, (0, 0, 0), 1) }),
+        ("BUG species 3, full velocity", Cmd { anim: 3, ..Cmd::spawn(m, BUG, P0, (7200, -7200, 7200), 1) }),
+        ("BUG at the ceiling corner", Cmd::spawn(m, BUG, (w_, -w_, zm), (0, 0, 0), 1)),
     ];
     for (what, c) in accepts {
         let mut w = arena();
@@ -335,6 +353,11 @@ fn subject_and_target_gate_for_non_spawn_commands() {
     let accepts: Vec<(&str, Cmd)> = vec![
         ("SET_VELOCITY +-7200 on every axis", Cmd::set_vel(A0, (7200, -7200, 7200))),
         ("SET_VELOCITY of a predator", Cmd::set_vel(PR, (0, 0, -7200))),
+        ("SET_VELOCITY of a bug", Cmd::set_vel(BG, (1500, -1500, 7200))),
+        ("SET_ROTATION of a bug", Cmd::set_rot(BG, 100)),
+        ("DAMAGE a bug", Cmd::damage(A0, BG, 1)),
+        ("DESPAWN a bug", Cmd::despawn(BG)),
+        ("ABILITY with a bug target", Cmd::ability(A0, BG)),
         ("SET_ROTATION 3142", Cmd::set_rot(A0, 3142)),
         ("SET_ROTATION -3142", Cmd::set_rot(A0, -3142)),
         ("DAMAGE of another player's entity", Cmd::damage(A0, PR, 1)),

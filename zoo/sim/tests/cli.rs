@@ -276,7 +276,7 @@ fn end_of_stream_syncs_the_sinks_and_stops_without_committing() {
 // @spec NC-ZOO-CONF-001
 #[test]
 fn gen_subcommand_writes_the_stream_of_the_library_generator() {
-    let sc = Scenario { seed: 7, slot_count: 256, boids: 64, ticks: 50, checkpoint_every: 10, genesis_only: false };
+    let sc = Scenario { seed: 7, slot_count: 256, boids: 64, bugs: 0, ticks: 50, checkpoint_every: 10, genesis_only: false };
     let dir = tmpdir("gen");
     let out = dir.join("g.bin");
     let flags = |extra: &[&str]| {
@@ -299,6 +299,49 @@ fn gen_subcommand_writes_the_stream_of_the_library_generator() {
     assert_eq!(code(&o), 64, "a full stream needs --ticks and --checkpoint-every");
     let o = nc(&s(&["gen", "--seed", "7"]));
     assert_eq!(code(&o), 64, "gen without --out: usage");
+    // --bugs adds bug spawns after the boids (default 0, the same stream as --bugs 0).
+    let o = nc(&s(&["gen", "--seed", "7", "--slots", "256", "--boids", "64", "--bugs", "0", "--ticks", "50", "--checkpoint-every", "10", "--out", &out.to_string_lossy()]));
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(std::fs::read(&out).unwrap() == records_bytes(&generate(&sc)), "--bugs 0 is the default");
+    let o = nc(&s(&["gen", "--seed", "7", "--slots", "256", "--boids", "64", "--bugs", "40", "--ticks", "50", "--checkpoint-every", "10", "--out", &out.to_string_lossy()]));
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(std::fs::read(&out).unwrap() == records_bytes(&generate(&Scenario { bugs: 40, ..sc })));
+    assert!(std::fs::read(&out).unwrap() != records_bytes(&generate(&sc)), "bugs change the stream");
+}
+
+// @spec NC-ZOO-ABI-010
+#[test]
+fn gen_exits_64_when_the_entities_do_not_fit_the_slots() {
+    // 64 static slots + boids + bugs + 1 harrier must not exceed --slots.
+    let dir = tmpdir("gen-fit");
+    let out = dir.join("g.bin");
+    let gen = |slots: &str, boids: &str, bugs: Option<&str>, extra: &[&str]| {
+        let mut a = s(&["gen", "--seed", "7", "--slots", slots, "--boids", boids, "--ticks", "10", "--checkpoint-every", "5", "--out", &out.to_string_lossy()]);
+        if let Some(b) = bugs {
+            a.extend(s(&["--bugs", b]));
+        }
+        a.extend(extra.iter().map(|x| x.to_string()));
+        nc(&a)
+    };
+    // 64 + 300 + 40 + 1 = 405: exactly fits 405 slots, not 404.
+    let o = gen("405", "300", Some("40"), &[]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let _ = std::fs::remove_file(&out);
+    let o = gen("404", "300", Some("40"), &[]);
+    assert_eq!(code(&o), 64, "{}", stderr(&o));
+    assert_eq!(field(&stop_line(&o), "code"), "NC-E-USAGE");
+    assert!(!out.exists(), "a usage error writes no file");
+    // Without --bugs the harrier alone makes 64 + boids + 1.
+    assert_eq!(code(&gen("365", "300", None, &[])), 0);
+    let _ = std::fs::remove_file(&out);
+    assert_eq!(code(&gen("364", "300", None, &[])), 64);
+    // The same holds for a genesis-only stream.
+    let g = |slots: &str, bugs: &str| nc(&s(&["gen", "--seed", "7", "--slots", slots, "--boids", "100", "--bugs", bugs, "--genesis-only", "--out", &out.to_string_lossy()]));
+    assert_eq!(code(&g("200", "35")), 0);
+    assert_eq!(code(&g("199", "35")), 64);
+    // A bad or negative --bugs is a usage error too.
+    assert_eq!(code(&gen("512", "10", Some("many"), &[])), 64);
+    assert_eq!(code(&gen("512", "10", Some("-1"), &[])), 64);
 }
 
 // @spec NC-ZOO-ABI-007
@@ -359,9 +402,27 @@ fn gen_accepts_every_documented_flag_and_is_repeatable() {
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     let g = std::fs::read(&genesis_only).unwrap();
     assert!(g.len() < fa.len() && fa.starts_with(&g), "--genesis-only writes the prefix of the full stream");
-    assert_eq!(g.len() / 128, 28 + 300 + 2, "28 trees and 300 boids in two batches of 256, each followed by its TICK");
+    assert_eq!(g.len() / 128, 28 + 300 + 1 + 2, "28 trees, 300 boids and the harrier in two batches of 256, each followed by its TICK");
+    // --bugs: the bug spawns follow the boids, before the harrier (28 + 300 + 50 + 1 = 379 spawns, two batches).
+    let with_bugs = dir.join("bugs.bin");
+    let mut args = s(&["gen", "--seed", "0x4E43", "--slots", "512", "--boids", "300", "--bugs", "50", "--ticks", "30", "--checkpoint-every", "7", "--out"]);
+    args.push(with_bugs.display().to_string());
+    args.push("--genesis-only".into());
+    assert_eq!(code(&nc(&args)), 0);
+    let wb = std::fs::read(&with_bugs).unwrap();
+    assert_eq!(wb.len() / 128, 28 + 300 + 50 + 1 + 2);
+    let rec = |bytes: &[u8], k: usize| -> nc_abi::WireRecord { nc_abi::bytemuck::pod_read_unaligned(&bytes[k * 128..(k + 1) * 128]) };
+    let payload = |bytes: &[u8], k: usize| -> nc_abi::EcsCommandPayload { nc_abi::bytemuck::pod_read_unaligned(&rec(bytes, k).payload) };
+    // Record index of the k-th spawn: one TICK record follows each full batch of 256, so spawn 256 on sits one later.
+    let at = |k: usize| k + k / 256;
+    assert_eq!(payload(&wb, at(28 + 300 - 1)).entity_type, nc_zoo::consts::BOID);
+    assert_eq!(payload(&wb, at(28 + 300)).entity_type, nc_zoo::consts::BUG, "the first bug follows the last boid");
+    assert_eq!(rec(&wb, at(28 + 300)).domain_id, 64 + 300);
+    assert_eq!((payload(&wb, at(28 + 300 + 50)).entity_type, payload(&wb, at(28 + 300 + 50)).anim_state), (nc_zoo::consts::PREDATOR, 1), "then the harrier");
+    assert_eq!(rec(&wb, at(28 + 300 + 50)).domain_id, 64 + 300 + 50);
     // Each required flag is required; an unknown flag is a usage error.
     for skip in ["--seed", "--slots", "--boids", "--ticks", "--checkpoint-every", "--out"] {
+        // (--bugs is the one optional flag: it defaults to 0.)
         let mut args = s(&["gen", "--seed", "1", "--slots", "512", "--boids", "10", "--ticks", "5", "--checkpoint-every", "2", "--out"]);
         args.push(dir.join("x.bin").display().to_string());
         let at = args.iter().position(|x| x == skip).unwrap();

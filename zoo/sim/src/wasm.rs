@@ -263,11 +263,13 @@ pub extern "C" fn nz_audio_dropped(h: u32) -> u64 {
     inst(h).sim.audio_dropped()
 }
 
-/// Writes the scenario stream when `cap_bytes` suffices; returns its length either way.
+/// Writes the scenario stream when `cap_bytes` suffices; returns its length either way, or `0`
+/// (writing nothing) when `64 + boids + bugs + 1 > slot_count`, where the generator has no stream.
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005, NC-ZOO-CONF-001
 #[no_mangle]
-pub extern "C" fn nz_gen(seed: u64, slot_count: u32, boids: u32, ticks: u64, checkpoint_every: u64, genesis_only: u32, out_ptr: u32, cap_bytes: u32) -> u32 {
-    let sc = Scenario { seed, slot_count, boids, ticks, checkpoint_every, genesis_only: genesis_only != 0 };
+#[allow(clippy::too_many_arguments)]
+pub extern "C" fn nz_gen(seed: u64, slot_count: u32, boids: u32, bugs: u32, ticks: u64, checkpoint_every: u64, genesis_only: u32, out_ptr: u32, cap_bytes: u32) -> u32 {
+    let sc = Scenario { seed, slot_count, boids, bugs, ticks, checkpoint_every, genesis_only: genesis_only != 0 };
     let bytes = generate_bytes(&sc);
     if bytes.len() <= cap_bytes as usize {
         out_bytes(out_ptr, bytes.len()).copy_from_slice(&bytes);
@@ -287,11 +289,12 @@ pub extern "C" fn nz_layout_json(out_ptr: u32, cap_bytes: u32) -> u32 {
 }
 
 /// Writes the alive boids' `n, c_x, c_y, c_z, r` as five little-endian `i32`s (all zero when no
-/// boid is alive) and returns `n`.
+/// boid is alive) and returns `n`: over the boids of species `species` when `species <= 3`, over
+/// all alive boids otherwise, never over bugs or predators.
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
 #[no_mangle]
-pub extern "C" fn nz_flock_stats(h: u32, out_ptr: u32) -> u32 {
-    let stats = inst(h).sim.flock_stats();
+pub extern "C" fn nz_flock_stats(h: u32, species: u32, out_ptr: u32) -> u32 {
+    let stats = inst(h).sim.flock_stats(species);
     let out = out_bytes(out_ptr, 20);
     for (k, v) in stats.iter().enumerate() {
         out[k * 4..k * 4 + 4].copy_from_slice(&v.to_le_bytes());

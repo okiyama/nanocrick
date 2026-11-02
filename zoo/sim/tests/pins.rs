@@ -7,41 +7,76 @@ use nc_zoo::consts::*;
 use nc_zoo::encode::Encoder;
 use nc_zoo::sim::Sim;
 
-// @spec NC-ZOO-SIM-016, NC-ZOO-ABI-005
+// @spec NC-ZOO-SIM-016
 #[test]
 fn the_rule_constants_are_the_design_values() {
     assert_eq!((TICK_MS, TICK_NS), (50, 50_000_000));
     assert_eq!((W, Z_MAX), (16_777_216, 16_777_216));
-    assert_eq!((CELL, R_SEP, R_FLEE, R_HUNT), (1 << 20, 1 << 18, 3 << 20, 6 << 20));
-    assert_eq!((R_CATCH, R_HOME, R_PULSE, MARGIN), (1 << 17, 8 << 20, 4 << 20, 1 << 21));
+    assert_eq!((CELL, R_SEP, R_SEP_BUG, R_FLEE, R_HUNT), (1 << 20, 1 << 18, 1 << 17, 3 << 20, 6 << 20));
+    assert_eq!((R_CATCH, R_HOME, R_HOME_BUG, R_RING, R_PULSE, MARGIN), (1 << 17, 8 << 20, 1 << 23, 12 << 20, 4 << 20, 1 << 21));
     assert_eq!((R_CANOPY, T_TRUNK, R_TREE, R_TRUNK_AVOID), (1 << 21, 1 << 21, 3 << 20, 1 << 20));
-    assert_eq!((Z_MARGIN, Z_CRUISE, Z_AIR), (2 << 20, 11 << 20, 8 << 20));
+    assert_eq!((Z_MARGIN, Z_MARGIN_BUG, Z_BUG, Z_CRUISE, Z_AIR), (2 << 20, 1 << 19, 3 << 19, 11 << 20, 8 << 20));
+    assert_eq!(Z_CRUISE_S, [11 << 20, 13 << 20, 8 << 20, 12 << 20]);
+    assert_eq!(Z_CRUISE, Z_CRUISE_S[0], "the predators' altitude");
     assert_eq!((H_HILL, R_HILL), (1 << 22, 1 << 23));
     assert_eq!((K_NBR, K_PREY, STATIC_SLOTS, N_TREES), (24, 64, 64, 28));
-    assert_eq!((V_MIN, V_MAX, V_CRUISE, VP_MIN, VP_MAX), (800, 3000, 1600, 1200, 3600));
-    assert_eq!((VEL_LIMIT, DV_MAX, WANDER), (7200, 600, 150));
+    assert_eq!((V_MIN, V_MAX, VP_MIN, VP_MAX, VB_MIN, VB_MAX), (800, 3000, 1200, 3600, 150, 1500));
+    assert_eq!(V_CRUISE_S, [1600, 2300, 1100, 1300]);
+    assert_eq!(V_CRUISE, V_CRUISE_S[0]);
+    assert_eq!(V_BUG_S, [500, 900, 350, 700]);
+    assert_eq!((VEL_LIMIT, DV_MAX, DV_MAX_BUG, WANDER, WANDER_BUG, KNOT, KNOT_BUG), (7200, 150, 120, 40, 80, 32, 16));
     assert_eq!((K_FLEE, K_HUNT, K_WALL, K_PULSE), (64, 24, 32, 96));
-    assert_eq!((K_TREE, K_GROUND, K_CRUISE, K_HOME, K_SPEED), (320, 96, 1, 8, 64));
+    assert_eq!((K_TREE, K_GROUND, K_CRUISE, K_HOME, K_SPEED), (320, 96, 1, 8, 24));
+    assert_eq!((K_COH_BUG, K_SEP_BUG, K_BUG_CRUISE, G_LIFT, V_TAN), (2, 64, 4, 48, 30));
     assert_eq!((B_XY, B_Z), (40, 20));
     assert_eq!((P_COH, P_SEP, P_ALI), (2999, 4201, 5399));
-    assert_eq!((P_BX, P_BY, P_BZ), (1201, 1601, 2003));
+    assert_eq!((P_BX, P_BY, P_BZ, P_GUST), (1201, 1601, 2003, 9001));
+    assert_eq!((P_HAWK, HUNT_LEVEL), (6007, 768));
     assert_eq!(ABILITY_COOLDOWN, 20);
     assert_eq!((RING_LEN, MAX_COMMANDS_PER_TICK, DLQ_RING_LEN, AUDIO_RING_LEN, MAX_SLOT_COUNT), (64, 256, 256, 1024, 65_536));
-    assert_eq!((BOID, PREDATOR, TREE), (0, 1, 3));
+    assert_eq!((BOID, PREDATOR, BUG, TREE), (0, 1, 2, 3));
     // The mood ranges as the rules compute them at the ends of the schedule.
     use nc_zoo::rules::{k_ali, k_coh, k_sep};
     assert_eq!((k_coh(0), k_coh(1500)), (3, 12));
-    assert_eq!((k_sep(0), k_sep(2101)), (160, 512));
+    assert_eq!((k_sep(0), k_sep(2101)), (40, 128));
     assert_eq!((k_ali(0), k_ali(2700)), (32, 128));
-    // The constants of section 3.4 are what the module's JSON lists: the new ones in, the removed ones out.
+}
+
+// @spec NC-ZOO-ABI-005, NC-ZOO-VIEW-006
+#[test]
+fn consts_json_lists_every_single_valued_constant_and_the_three_species_tables() {
     let json = consts_json();
-    for name in ["R_HOME", "K_HOME", "V_CRUISE", "K_SPEED", "B_XY", "B_Z", "P_BX", "P_BY", "P_BZ", "K_CRUISE", "P_COH", "P_SEP", "P_ALI", "ABILITY_COOLDOWN", "STATIC_SLOTS", "N_TREES", "TICK_NS"] {
+    assert!(json.starts_with('{') && json.ends_with('}') && !json.contains(",}") && !json.contains(",]"), "{json}");
+    // Every single-valued constant of the section 3.4 table plus the tick length, by name.
+    let single = [
+        "TICK_MS", "TICK_NS", "W", "Z_MAX", "STATIC_SLOTS", "N_TREES", "MAX_COMMANDS_PER_TICK", "CELL", "K_NBR", "K_PREY", "R_SEP", "R_SEP_BUG", "R_FLEE", "R_HUNT", "R_CATCH", "R_PULSE",
+        "R_CANOPY", "T_TRUNK", "R_TREE", "R_TRUNK_AVOID", "MARGIN", "Z_MARGIN", "Z_MARGIN_BUG", "Z_CRUISE", "Z_BUG", "Z_AIR", "R_HOME", "R_HOME_BUG", "R_RING", "H_HILL", "R_HILL", "V_MIN",
+        "V_MAX", "V_CRUISE", "VP_MIN", "VP_MAX", "VB_MIN", "VB_MAX", "VEL_LIMIT", "DV_MAX", "DV_MAX_BUG", "K_SPEED", "G_LIFT", "K_FLEE", "K_HUNT", "K_WALL", "K_PULSE", "K_TREE", "K_GROUND",
+        "K_CRUISE", "K_HOME", "K_COH_BUG", "K_SEP_BUG", "K_BUG_CRUISE", "V_TAN", "B_XY", "B_Z", "WANDER", "WANDER_BUG", "KNOT", "KNOT_BUG", "ABILITY_COOLDOWN", "P_COH", "P_SEP", "P_ALI",
+        "P_BX", "P_BY", "P_BZ", "P_GUST", "P_HAWK", "HUNT_LEVEL",
+    ];
+    for name in single {
         assert!(json.contains(&format!("\"{name}\":")), "{name} missing from consts_json: {json}");
     }
+    assert!(json.contains("\"R_HOME\":8388608") && json.contains("\"P_ALI\":5399") && json.contains("\"V_CRUISE\":1600") && json.contains("\"DV_MAX\":150"), "{json}");
+    assert!(json.contains("\"R_RING\":12582912") && json.contains("\"HUNT_LEVEL\":768") && json.contains("\"P_GUST\":9001") && json.contains("\"G_LIFT\":48") && json.contains("\"K_SPEED\":24"), "{json}");
+    // The per-species tables are arrays; the mood gains are functions and are not listed.
+    assert!(json.contains("\"V_CRUISE_S\":[1600,2300,1100,1300]"), "{json}");
+    assert!(json.contains("\"Z_CRUISE_S\":[11534336,13631488,8388608,12582912]"), "{json}");
+    assert!(json.contains("\"V_BUG_S\":[500,900,350,700]"), "{json}");
+    for name in ["K_COH", "K_SEP", "K_ALI"] {
+        assert!(!json.contains(&format!("\"{name}\":")), "{name} is a mood function, not a constant");
+    }
+    // Constants that no longer exist.
     for name in ["R_BEACON", "K_BEACON", "K_ATTRACT", "P_AX", "P_AY", "P_AZ", "A_X", "A_Y", "A_Z"] {
         assert!(!json.contains(&format!("\"{name}\"")), "{name} must be gone from consts_json");
     }
-    assert!(json.contains("\"R_HOME\":8388608") && json.contains("\"P_ALI\":5399") && json.contains("\"V_CRUISE\":1600"));
+    // No name appears twice.
+    let names: Vec<&str> = json.split('"').skip(1).step_by(2).collect();
+    let mut sorted = names.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(sorted.len(), names.len(), "duplicate names in {json}");
 }
 
 // @spec NC-ZOO-SIM-017

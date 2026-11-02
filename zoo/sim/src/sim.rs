@@ -1,6 +1,6 @@
 //! The simulation: table, clock, gates, apply, tick, ring, log, audio, DLQ, image.
 use crate::consts::*;
-use crate::rules::{breeze, ground, home, iatan2, isqrt, k_ali, k_coh, k_sep, speed_control, wander};
+use crate::rules::{breeze, bug_cruise, clamp_speed, cruise_term, ground, ground_term, home, hunting, iatan2, isqrt, k_ali, k_coh, k_sep, lift, rim, speed_control, wander};
 use nc_abi::{bytemuck, dlq, layout, profile, status, AudioEvent, EcsCommandPayload, EntityState, SavepointHeader, WireRecord, NC_DLQ_OP_HOST};
 use nc_core::forms::dlq_record;
 use nc_core::savepoint::{file_size, image, merkle_root, validate_bytes, CommitHeader};
@@ -95,16 +95,35 @@ impl AudioRing {
     }
 }
 
-/// Counting-sort grids and entity lists of one tick (scratch, preallocated at construction).
-struct Scratch {
-    /// `CELLS + 1` start offsets into `items` (the 32 x 32 x 16 boid grid).
-    cell_start: Vec<u32>,
+/// A counting-sorted spatial grid of one entity type (scratch, preallocated at construction): the
+/// 32 x 32 x 16 cells of `CELL = 2^20 um`, each listing its entities in ascending slot order.
+struct Grid {
+    /// `CELLS + 1` start offsets into `items`.
+    start: Vec<u32>,
     cursor: Vec<u32>,
     items: Vec<u32>,
+}
+
+impl Grid {
+    fn new(slots: usize) -> Grid {
+        Grid { start: vec![0; CELLS + 1], cursor: vec![0; CELLS], items: vec![0; slots] }
+    }
+    /// The entities of cell `c` in ascending slot order.
+    fn cell(&self, c: usize) -> &[u32] {
+        &self.items[self.start[c] as usize..self.start[c + 1] as usize]
+    }
+}
+
+/// Counting-sort grids and entity lists of one tick (scratch, preallocated at construction).
+struct Scratch {
+    /// The boid grid and the bug grid.
+    boids: Grid,
+    bugs: Grid,
     /// `TREE_CELLS + 1` start offsets into `tree_items` (the 32 x 32 horizontal tree grid).
     tree_start: Vec<u32>,
     tree_cursor: Vec<u32>,
     tree_items: Vec<u32>,
+    /// The alive predators (both species) in ascending slot order.
     preds: Vec<u32>,
 }
 
@@ -178,7 +197,6 @@ fn is_static(entity_type: u16) -> bool {
     entity_type == TREE
 }
 
-/// The assigned entity types (`2` is unassigned).
 /// `floor(sqrt(n))` for a 128-bit `n` (the flock statistics' mean square is below `2^52`, but the
 /// sum that feeds it is not below `2^64`).
 fn isqrt_u128(n: u128) -> u128 {
@@ -195,8 +213,14 @@ fn isqrt_u128(n: u128) -> u128 {
     }
 }
 
+/// The assigned entity types: `0 BOID`, `1 PREDATOR`, `2 BUG`, `3 TREE`.
 fn valid_type(entity_type: u16) -> bool {
-    matches!(entity_type, BOID | PREDATOR | TREE)
+    matches!(entity_type, BOID | PREDATOR | BUG | TREE)
+}
+
+/// The species of an entity: `anim_state & 3`.
+fn species(e: &EntityState) -> usize {
+    (e.anim_state & 3) as usize
 }
 
 fn unpack(v: u64) -> (i32, i32) {
@@ -233,22 +257,6 @@ fn wall(p: &V3) -> V3 {
         d[2] = ((Z_MAX - MARGIN) - p[2]) * K_WALL / 65536;
     }
     d
-}
-
-/// The three-dimensional speed clamp of §3.4 with minimum `vmin` and maximum `vmax`.
-fn clamp_speed(v: V3, vmin: i64, vmax: i64) -> V3 {
-    let s2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
-    if s2 > vmax * vmax {
-        let s = isqrt(s2);
-        v.map(|c| c * vmax / s)
-    } else if s2 == 0 {
-        [vmin, 0, 0]
-    } else if s2 < vmin * vmin {
-        let s = isqrt(s2);
-        v.map(|c| c * vmin / s)
-    } else {
-        v
-    }
 }
 
 /// Position step, wall, ceiling and ground reflections and the heading (§3.4).
@@ -319,16 +327,6 @@ fn tree_term(copy: &[EntityState], sc: &Scratch, p: &V3, cx: i64, cy: i64) -> V3
     avoid.map(|c| c * K_TREE / 65536)
 }
 
-/// The ground term (vertical only) plus the cruise term (vertical only) at `p`.
-fn ground_cruise(p: &V3) -> i64 {
-    let g = ground(p[0], p[1]);
-    let mut z = 0;
-    if p[2] < g + Z_MARGIN {
-        z += ((g + Z_MARGIN) - p[2]) * K_GROUND / 65536;
-    }
-    z + (Z_CRUISE - p[2]) * K_CRUISE / 65536
-}
-
 /// The per-tick values every steering call needs.
 struct Tick {
     t: u64,
@@ -337,82 +335,112 @@ struct Tick {
     k_ali: i64,
 }
 
-/// The rotating scan of §3.4 over the `(2r+1)^3` block of cells around entity `i`'s cell: calls
-/// `visit(j)` for every candidate boid `j` in scan order until `visit` returns `true` (the
-/// `cap`-th hit). `skip_self` excludes `i` itself.
+/// The scan of §3.4 over the `(2r+1)^3` block of cells around entity `i`'s cell in `grid`: the
+/// positions are numbered in ascending cell index, visited from position `i mod (2r+1)^3` and
+/// wrapping, a position outside the grid skipped as it is reached (it keeps its number), and within
+/// a cell the entities are met in ascending slot order from the `(i mod count)`-th, wrapping. Calls
+/// `visit(j)` for every candidate `j != i` in that order until `visit` returns `true` (the cap).
+/// The start depends on the entity's slot alone, not on the tick, so a sample of a dense cell
+/// changes only when the cell's population does.
+// @spec NC-ZOO-SIM-005, NC-ZOO-SIM-008, NC-ZOO-SIM-012
 #[inline(always)]
-fn rotating_scan(copy: &[EntityState], sc: &Scratch, i: usize, t: u64, r: i64, skip_self: bool, mut visit: impl FnMut(usize) -> bool) {
+fn scan(copy: &[EntityState], grid: &Grid, i: usize, r: i64, mut visit: impl FnMut(usize) -> bool) {
     let e = &copy[i];
     let (cx, cy, cz) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um), cell_z(e.pos_z_um));
     let w = 2 * r + 1;
-    let total = (w * w * w) as u64;
-    let start = (i as u64 + t) % total;
+    let total = w * w * w;
+    let start = i as i64 % total;
     for q in 0..total {
-        let pidx = ((start + q) % total) as i64;
+        let pidx = if start + q >= total { start + q - total } else { start + q };
         let (nz, ny, nx) = (cz + pidx / (w * w) - r, cy + (pidx / w) % w - r, cx + pidx % w - r);
         if !(0..GRID as i64).contains(&nx) || !(0..GRID as i64).contains(&ny) || !(0..GRID_Z as i64).contains(&nz) {
             continue;
         }
-        let c = ((nz as usize * GRID) + ny as usize) * GRID + nx as usize;
-        let list = &sc.items[sc.cell_start[c] as usize..sc.cell_start[c + 1] as usize];
+        let list = grid.cell(((nz as usize * GRID) + ny as usize) * GRID + nx as usize);
         let m = list.len();
         if m == 0 {
             continue;
         }
-        let s = ((i as u64 + t) % m as u64) as usize;
+        let s = i % m;
         for k in 0..m {
             let j = list[if s + k >= m { s + k - m } else { s + k }] as usize;
-            if skip_self && j == i {
-                continue;
-            }
-            if visit(j) {
+            if j != i && visit(j) {
                 return;
             }
         }
     }
 }
 
-/// Steering of boid `i` from the table copy (§3.4): the new velocity before integration.
-// @spec NC-ZOO-SIM-006, NC-ZOO-SIM-020, NC-ZOO-SIM-024, NC-ZOO-SIM-025, NC-ZOO-SIM-026, NC-ZOO-SIM-028, NC-ZOO-SIM-029
-fn steer_boid(i: usize, copy: &[EntityState], sc: &Scratch, k: &Tick) -> V3 {
+/// What a neighbour scan of a boid or a bug accumulates: the hits (the cap counts them all), the
+/// same-species hits with their position and velocity sums, and the separation sum over every hit.
+struct Neighbours {
+    hits: usize,
+    same: i64,
+    sum_p: V3,
+    sum_v: V3,
+    sep: V3,
+}
+
+/// Scans `grid` for entity `i`: a hit is a candidate within `CELL` (inclusive), the scan stops at
+/// the `K_NBR`-th hit, and separation (strictly inside `r_sep`) reads every hit whatever its species.
+fn neighbours(copy: &[EntityState], grid: &Grid, i: usize, r_sep: i64) -> Neighbours {
     let e = &copy[i];
-    let (p, v) = (pos3(e), vel3(e));
-    let (cx, cy) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um));
-    let (mut n, mut sp, mut sv, mut sep) = (0i64, [0i64; 3], [0i64; 3], [0i64; 3]);
-    rotating_scan(copy, sc, i, k.t, 1, true, |j| {
+    let (p, s) = (pos3(e), species(e));
+    let mut nb = Neighbours { hits: 0, same: 0, sum_p: [0; 3], sum_v: [0; 3], sep: [0; 3] };
+    scan(copy, grid, i, 1, |j| {
         let o = &copy[j];
         let op = pos3(o);
         let d2 = dist2(&p, &op);
         if d2 > CELL * CELL {
             return false;
         }
-        n += 1;
-        let ov = vel3(o);
-        for a in 0..3 {
-            sp[a] += op[a];
-            sv[a] += ov[a];
+        nb.hits += 1;
+        if species(o) == s {
+            let ov = vel3(o);
+            nb.same += 1;
+            for a in 0..3 {
+                nb.sum_p[a] += op[a];
+                nb.sum_v[a] += ov[a];
+            }
         }
-        if d2 < R_SEP * R_SEP {
+        if d2 < r_sep * r_sep {
             let d = isqrt(d2);
             if d == 0 {
-                sep[0] += R_SEP;
+                nb.sep[0] += r_sep;
             } else {
                 for a in 0..3 {
-                    sep[a] += (p[a] - op[a]) * (R_SEP - d) / d;
+                    nb.sep[a] += (p[a] - op[a]) * (r_sep - d) / d;
                 }
             }
         }
-        n as usize == K_NBR
+        nb.hits == K_NBR
     });
+    nb
+}
+
+/// Adds the clamp of `dv` to `lim` per component to `v`, then the speed clamp (`vmin`, `vmax`).
+fn finish(v: V3, dv: V3, lim: i64, vmin: i64, vmax: i64) -> V3 {
+    clamp_speed([v[0] + dv[0].clamp(-lim, lim), v[1] + dv[1].clamp(-lim, lim), v[2] + dv[2].clamp(-lim, lim)], vmin, vmax)
+}
+
+/// Steering of boid `i` from the table copy (§3.4): the new velocity before integration. Cohesion
+/// and alignment read the hits of the boid's own species, separation every hit; the cruise
+/// altitude, the speed control and the lift follow its species.
+// @spec NC-ZOO-SIM-006, NC-ZOO-SIM-019, NC-ZOO-SIM-020, NC-ZOO-SIM-024, NC-ZOO-SIM-025, NC-ZOO-SIM-026, NC-ZOO-SIM-028, NC-ZOO-SIM-029, NC-ZOO-SIM-030
+fn steer_boid(i: usize, copy: &[EntityState], sc: &Scratch, k: &Tick) -> V3 {
+    let e = &copy[i];
+    let (p, v, s) = (pos3(e), vel3(e), species(e));
+    let (cx, cy) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um));
+    let nb = neighbours(copy, &sc.boids, i, R_SEP);
     let mut dv = [0i64; 3];
-    if n > 0 {
+    if nb.same > 0 {
         for a in 0..3 {
-            dv[a] += (sp[a] / n - p[a]) * k.k_coh / 65536;
-            dv[a] += (sv[a] / n - v[a]) * k.k_ali / 1024;
+            dv[a] += (nb.sum_p[a] / nb.same - p[a]) * k.k_coh / 65536;
+            dv[a] += (nb.sum_v[a] / nb.same - v[a]) * k.k_ali / 1024;
         }
     }
     for a in 0..3 {
-        dv[a] += sep[a] * k.k_sep / 65536;
+        dv[a] += nb.sep[a] * k.k_sep / 65536;
     }
     let mut flee = [0i64; 3];
     for &q in &sc.preds {
@@ -430,55 +458,94 @@ fn steer_boid(i: usize, copy: &[EntityState], sc: &Scratch, k: &Tick) -> V3 {
     }
     let tree = tree_term(copy, sc, &p, cx, cy);
     let wl = wall(&p);
-    let w = wander(k.t, i as u32);
+    let w = wander(k.t, i as u32, WANDER, KNOT);
     let w = [w.0, w.1, w.2];
-    let (br, hm, spc) = (breeze(k.t, &p), home(&p), speed_control(&v));
+    let (br, hm, spc) = (breeze(k.t, &p), home(&p, R_HOME), speed_control(&v, V_CRUISE_S[s]));
     for a in 0..3 {
         dv[a] += tree[a] + wl[a] + w[a] + br[a] + hm[a] + spc[a];
     }
-    dv[2] += ground_cruise(&p);
-    clamp_speed([v[0] + dv[0].clamp(-DV_MAX, DV_MAX), v[1] + dv[1].clamp(-DV_MAX, DV_MAX), v[2] + dv[2].clamp(-DV_MAX, DV_MAX)], V_MIN, V_MAX)
+    dv[2] += ground_term(&p, Z_MARGIN) + cruise_term(p[2], Z_CRUISE_S[s]) + lift(&v, V_CRUISE_S[s]);
+    finish(v, dv, DV_MAX, V_MIN, V_MAX)
 }
 
-/// Steering of predator `i` (§3.4): hunt the centroid of the boids within `R_HUNT`; tree, ground,
-/// cruise, home, wall and wander terms, and no breeze or speed control.
-// @spec NC-ZOO-SIM-008, NC-ZOO-SIM-028
+/// Steering of bug `i` (§3.4): same-species cohesion, separation from every bug within `R_SEP_BUG`,
+/// the tree term, the ground term with its own margin, the pull to `Z_BUG` above the ground, half
+/// the breeze, the garden's home radius, the speed control toward `V_BUG_S[s]`, the wall term and
+/// its own wander, clamped at `DV_MAX_BUG`; no alignment, no flee, no lift. No term reads a bird
+/// or a predator.
+// @spec NC-ZOO-SIM-006, NC-ZOO-SIM-007, NC-ZOO-SIM-019, NC-ZOO-SIM-020, NC-ZOO-SIM-024, NC-ZOO-SIM-025, NC-ZOO-SIM-028, NC-ZOO-SIM-029, NC-ZOO-SIM-031
+fn steer_bug(i: usize, copy: &[EntityState], sc: &Scratch, k: &Tick) -> V3 {
+    let e = &copy[i];
+    let (p, v, s) = (pos3(e), vel3(e), species(e));
+    let (cx, cy) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um));
+    let nb = neighbours(copy, &sc.bugs, i, R_SEP_BUG);
+    let mut dv = [0i64; 3];
+    if nb.same > 0 {
+        for a in 0..3 {
+            dv[a] += (nb.sum_p[a] / nb.same - p[a]) * K_COH_BUG / 65536;
+        }
+    }
+    for a in 0..3 {
+        dv[a] += nb.sep[a] * K_SEP_BUG / 65536;
+    }
+    let tree = tree_term(copy, sc, &p, cx, cy);
+    let wl = wall(&p);
+    let w = wander(k.t, i as u32, WANDER_BUG, KNOT_BUG);
+    let w = [w.0, w.1, w.2];
+    let (br, hm, spc) = (breeze(k.t, &p), home(&p, R_HOME_BUG), speed_control(&v, V_BUG_S[s]));
+    for a in 0..3 {
+        dv[a] += tree[a] + wl[a] + w[a] + br[a] / 2 + hm[a] + spc[a];
+    }
+    dv[2] += ground_term(&p, Z_MARGIN_BUG) + bug_cruise(&p);
+    finish(v, dv, DV_MAX_BUG, VB_MIN, VB_MAX)
+}
+
+/// Steering of predator `i` (§3.4). A hunter always, and a harrier while the hawk schedule says it
+/// hunts, steers toward the centroid of the boids within `R_HUNT` (the scan of the 13 x 13 x 13
+/// cells of the boid grid) with the tree, ground, cruise, home, wall and wander terms and no breeze,
+/// speed control or lift; a harrier otherwise soars: the rim term replaces the hunt and home terms.
+// @spec NC-ZOO-SIM-006, NC-ZOO-SIM-008, NC-ZOO-SIM-019, NC-ZOO-SIM-028
 fn steer_predator(i: usize, copy: &[EntityState], sc: &Scratch, k: &Tick) -> V3 {
     let e = &copy[i];
     let (p, v) = (pos3(e), vel3(e));
     let (cx, cy) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um));
-    let (mut n, mut sp) = (0i64, [0i64; 3]);
-    rotating_scan(copy, sc, i, k.t, 6, false, |j| {
-        let op = pos3(&copy[j]);
-        if dist2(&p, &op) >= R_HUNT * R_HUNT {
-            return false;
-        }
-        n += 1;
-        for a in 0..3 {
-            sp[a] += op[a];
-        }
-        n as usize == K_PREY
-    });
+    let harrier = species(e) == 1;
     let mut dv = [0i64; 3];
-    if n > 0 {
-        for a in 0..3 {
-            dv[a] = (sp[a] / n - p[a]) * K_HUNT / 65536;
+    let steer = if !harrier || hunting(k.t) {
+        let (mut n, mut sp) = (0i64, [0i64; 3]);
+        scan(copy, &sc.boids, i, 6, |j| {
+            let op = pos3(&copy[j]);
+            if dist2(&p, &op) >= R_HUNT * R_HUNT {
+                return false;
+            }
+            n += 1;
+            for a in 0..3 {
+                sp[a] += op[a];
+            }
+            n as usize == K_PREY
+        });
+        if n > 0 {
+            for a in 0..3 {
+                dv[a] = (sp[a] / n - p[a]) * K_HUNT / 65536;
+            }
         }
-    }
+        home(&p, R_HOME)
+    } else {
+        rim(&p)
+    };
     let tree = tree_term(copy, sc, &p, cx, cy);
     let wl = wall(&p);
-    let w = wander(k.t, i as u32);
+    let w = wander(k.t, i as u32, WANDER, KNOT);
     let w = [w.0, w.1, w.2];
-    let hm = home(&p);
     for a in 0..3 {
-        dv[a] += tree[a] + wl[a] + hm[a] + w[a];
+        dv[a] += tree[a] + wl[a] + steer[a] + w[a];
     }
-    dv[2] += ground_cruise(&p);
-    clamp_speed([v[0] + dv[0].clamp(-DV_MAX, DV_MAX), v[1] + dv[1].clamp(-DV_MAX, DV_MAX), v[2] + dv[2].clamp(-DV_MAX, DV_MAX)], VP_MIN, VP_MAX)
+    dv[2] += ground_term(&p, Z_MARGIN) + cruise_term(p[2], Z_CRUISE);
+    finish(v, dv, DV_MAX, VP_MIN, VP_MAX)
 }
 
 /// `tick(t)` of §3.3 steps 1 to 5. `live` enables audio and is the caller's business for the clock.
-// @spec NC-ZOO-SIM-002, NC-ZOO-SIM-003, NC-ZOO-SIM-004, NC-ZOO-SIM-005, NC-ZOO-SIM-006, NC-ZOO-SIM-007, NC-ZOO-SIM-008, NC-ZOO-SIM-009, NC-ZOO-SIM-010, NC-ZOO-SIM-012, NC-ZOO-SIM-018, NC-ZOO-SIM-019, NC-ZOO-SIM-020, NC-ZOO-SIM-021, NC-ZOO-SIM-023, NC-ZOO-SIM-028, NC-ZOO-SIM-029, NC-ZOO-AUD-003
+// @spec NC-ZOO-SIM-002, NC-ZOO-SIM-003, NC-ZOO-SIM-004, NC-ZOO-SIM-005, NC-ZOO-SIM-006, NC-ZOO-SIM-007, NC-ZOO-SIM-008, NC-ZOO-SIM-009, NC-ZOO-SIM-010, NC-ZOO-SIM-012, NC-ZOO-SIM-018, NC-ZOO-SIM-019, NC-ZOO-SIM-020, NC-ZOO-SIM-021, NC-ZOO-SIM-023, NC-ZOO-SIM-028, NC-ZOO-SIM-029, NC-ZOO-SIM-030, NC-ZOO-SIM-031, NC-ZOO-AUD-003
 #[allow(clippy::too_many_arguments)]
 fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch, audio: &mut AudioRing, ring: &mut [u8], slot_count: usize, t: u64, live: bool) {
     {
@@ -490,9 +557,10 @@ fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch,
             }
         }
         copy.copy_from_slice(es);
-        // 2. The boid grid and the tree grid (counting sorts by cell, slot order inside a cell),
-        //    and the predator list.
-        sc.cell_start.iter_mut().for_each(|c| *c = 0);
+        // 2. The boid grid, the bug grid and the tree grid (counting sorts by cell, slot order
+        //    inside a cell), and the predator list.
+        sc.boids.start.iter_mut().for_each(|c| *c = 0);
+        sc.bugs.start.iter_mut().for_each(|c| *c = 0);
         sc.tree_start.iter_mut().for_each(|c| *c = 0);
         sc.preds.clear();
         let tcell = |e: &EntityState| cell_axis(e.pos_y_um) as usize * GRID + cell_axis(e.pos_x_um) as usize;
@@ -501,31 +569,44 @@ fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch,
                 continue;
             }
             match e.entity_type {
-                BOID => sc.cell_start[cell3(e) + 1] += 1,
+                BOID => sc.boids.start[cell3(e) + 1] += 1,
+                BUG => sc.bugs.start[cell3(e) + 1] += 1,
                 PREDATOR => sc.preds.push(k as u32),
-                _ => sc.tree_start[tcell(e) + 1] += 1,
+                TREE => sc.tree_start[tcell(e) + 1] += 1,
+                _ => {}
             }
         }
         for c in 0..CELLS {
-            sc.cell_start[c + 1] += sc.cell_start[c];
+            sc.boids.start[c + 1] += sc.boids.start[c];
+            sc.bugs.start[c + 1] += sc.bugs.start[c];
         }
         for c in 0..TREE_CELLS {
             sc.tree_start[c + 1] += sc.tree_start[c];
         }
-        sc.cursor.copy_from_slice(&sc.cell_start[..CELLS]);
+        sc.boids.cursor.copy_from_slice(&sc.boids.start[..CELLS]);
+        sc.bugs.cursor.copy_from_slice(&sc.bugs.start[..CELLS]);
         sc.tree_cursor.copy_from_slice(&sc.tree_start[..TREE_CELLS]);
         for (k, e) in copy.iter().enumerate() {
             if !alive(e) {
                 continue;
             }
-            if e.entity_type == BOID {
-                let c = cell3(e);
-                sc.items[sc.cursor[c] as usize] = k as u32;
-                sc.cursor[c] += 1;
-            } else if e.entity_type == TREE {
-                let c = tcell(e);
-                sc.tree_items[sc.tree_cursor[c] as usize] = k as u32;
-                sc.tree_cursor[c] += 1;
+            match e.entity_type {
+                BOID => {
+                    let c = cell3(e);
+                    sc.boids.items[sc.boids.cursor[c] as usize] = k as u32;
+                    sc.boids.cursor[c] += 1;
+                }
+                BUG => {
+                    let c = cell3(e);
+                    sc.bugs.items[sc.bugs.cursor[c] as usize] = k as u32;
+                    sc.bugs.cursor[c] += 1;
+                }
+                TREE => {
+                    let c = tcell(e);
+                    sc.tree_items[sc.tree_cursor[c] as usize] = k as u32;
+                    sc.tree_cursor[c] += 1;
+                }
+                _ => {}
             }
         }
         // 3. Steer and integrate in ascending slot order from the copy.
@@ -544,6 +625,10 @@ fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch,
                     let v = steer_predator(i, copy, sc, &tk);
                     integrate(&mut es[i], v);
                 }
+                BUG => {
+                    let v = steer_bug(i, copy, sc, &tk);
+                    integrate(&mut es[i], v);
+                }
                 _ => {
                     es[i].vel_x_mm_s = 0;
                     es[i].vel_y_mm_s = 0;
@@ -551,8 +636,9 @@ fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch,
                 }
             }
         }
-        // 4. Catches on the integrated positions.
-        if !sc.preds.is_empty() {
+        // 4. Catches on the integrated positions: only a hunter (anim_state 0) catches; a harrier,
+        //    a bug and a tree take no part.
+        if sc.preds.iter().any(|&q| es[q as usize].anim_state == 0) {
             for i in 0..slot_count {
                 if !alive(&es[i]) || es[i].entity_type != BOID {
                     continue;
@@ -560,7 +646,7 @@ fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch,
                 let bp = pos3(&es[i]);
                 let mut hit = false;
                 for &q in &sc.preds {
-                    if dist2(&bp, &pos3(&es[q as usize])) < R_CATCH * R_CATCH {
+                    if es[q as usize].anim_state == 0 && dist2(&bp, &pos3(&es[q as usize])) < R_CATCH * R_CATCH {
                         es[i].health = es[i].health.wrapping_sub(1);
                         es[i].state_flags |= HIT_FLASH;
                         hit = true;
@@ -666,10 +752,20 @@ fn apply(es: &mut [EntityState], c: &Logged, audio: Option<(&mut AudioRing, u64)
     }
 }
 
-/// True when a slot satisfies the field bounds of `NC-ZOO-SIM-014`.
+/// True when slot `k` (the 64 bytes `bytes`) satisfies the field bounds of `NC-ZOO-SIM-014`, alive
+/// or dead: positions, altitude, velocities, the entity type and `anim_state` (`<= 3`, `<= 1` for a
+/// predator), the flags, the reserved bytes, and, for an alive slot only, `health > 0` and the static
+/// region: a tree only at a slot below `STATIC_SLOTS` and still, a mobile entity only from
+/// `STATIC_SLOTS` on. A dead slot's placement is immaterial: nothing reads or draws it.
 // @spec NC-ZOO-SIM-014
-fn slot_in_bounds(bytes: &[u8]) -> bool {
+fn slot_in_bounds(k: usize, bytes: &[u8]) -> bool {
     let e: EntityState = bytemuck::pod_read_unaligned(bytes);
+    let region = !alive(&e)
+        || if e.entity_type == TREE {
+            k < STATIC_SLOTS as usize && e.vel_x_mm_s == 0 && e.vel_y_mm_s == 0 && e.vel_z_mm_s == 0
+        } else {
+            k >= STATIC_SLOTS as usize
+        };
     (-W..=W).contains(&(e.pos_x_um as i64))
         && (-W..=W).contains(&(e.pos_y_um as i64))
         && e.vel_x_mm_s.unsigned_abs() as i64 <= VEL_LIMIT
@@ -678,6 +774,9 @@ fn slot_in_bounds(bytes: &[u8]) -> bool {
         && e.vel_z_mm_s.unsigned_abs() as i64 <= VEL_LIMIT
         && (!alive(&e) || e.health > 0)
         && valid_type(e.entity_type)
+        && e.anim_state <= 3
+        && (e.entity_type != PREDATOR || e.anim_state <= 1)
+        && region
         && e.state_flags & !(ALIVE | HIT_FLASH) == 0
         && e._reserved.iter().all(|&b| b == 0)
 }
@@ -702,9 +801,8 @@ impl Sim {
             ring,
             buckets,
             scratch: Scratch {
-                cell_start: vec![0; CELLS + 1],
-                cursor: vec![0; CELLS],
-                items: vec![0; n],
+                boids: Grid::new(n),
+                bugs: Grid::new(n),
                 tree_start: vec![0; TREE_CELLS + 1],
                 tree_cursor: vec![0; TREE_CELLS],
                 tree_items: vec![0; n],
@@ -815,6 +913,8 @@ impl Sim {
                 !alive(&subject)
                     && c.target == c.domain
                     && valid_type(c.et)
+                    && c.anim <= 3
+                    && (c.et != PREDATOR || c.anim <= 1)
                     && c.amount > 0
                     && (-W..=W).contains(&(x as i64))
                     && (-W..=W).contains(&(y as i64))
@@ -822,7 +922,6 @@ impl Sim {
                     && vel_ok
                     && is_static(c.et) == (c.domain < STATIC_SLOTS)
                     && (!is_static(c.et) || (vx == 0 && vy == 0 && vz == 0))
-                    && (c.et != TREE || c.anim <= 3)
             }
             _ => {
                 let common = alive(&subject) && subject.owner_player_id == c.player;
@@ -978,10 +1077,12 @@ impl Sim {
     }
     /// The alive boids' `[n, c_x, c_y, c_z, r]` (micrometres): the count, the centroid `Σp / n`
     /// per axis (truncating) and `isqrt(Σ|p − centroid|² / n)` with the sum of squares in 128-bit
-    /// arithmetic; all zero when `n = 0`. The module's `nz_flock_stats` writes these five `i32`s.
+    /// arithmetic; all zero when `n = 0`. Over the boids of species `species` when `species <= 3`
+    /// and over all alive boids otherwise; never a bug, a predator or a tree. The module's
+    /// `nz_flock_stats` writes these five `i32`s.
     // @spec NC-ZOO-ABI-005, NC-ZOO-ABI-001
-    pub fn flock_stats(&self) -> [i32; 5] {
-        let boids = || self.entities().iter().filter(|e| alive(e) && e.entity_type == BOID);
+    pub fn flock_stats(&self, species: u32) -> [i32; 5] {
+        let boids = || self.entities().iter().filter(|e| alive(e) && e.entity_type == BOID && (species > 3 || (e.anim_state & 3) as u32 == species));
         let n = boids().count() as i128;
         if n == 0 {
             return [0; 5];
@@ -1050,7 +1151,7 @@ impl Sim {
             return Err(RestoreError::Timestamp);
         }
         let slots = &image[PAGE..PAGE + self.slot_count as usize * 64];
-        if !slots.chunks_exact(64).all(slot_in_bounds) {
+        if !slots.chunks_exact(64).enumerate().all(|(k, b)| slot_in_bounds(k, b)) {
             return Err(RestoreError::SlotBounds);
         }
         self.table.load(slots);
@@ -1068,7 +1169,7 @@ impl Sim {
         if header.barrier_timestamp_ns % TICK_NS != 0 {
             return Err(RestoreError::Timestamp);
         }
-        if !self.table().chunks_exact(64).all(slot_in_bounds) {
+        if !self.table().chunks_exact(64).enumerate().all(|(k, b)| slot_in_bounds(k, b)) {
             return Err(RestoreError::SlotBounds);
         }
         let h = CommitHeader {

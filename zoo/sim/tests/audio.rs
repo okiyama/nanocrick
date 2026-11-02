@@ -32,7 +32,8 @@ fn spawns_despawns_abilities_and_damage_kills_emit_their_patch_with_the_source_f
     w.spawn(B + 300, BOID, (-2_999_999, -1_000_001, 8_765_432), (0, 0, 0), 1);
     w.spawn(B + 2, BOID, (-3_500_500, 1_999_999, 1_999_999), (0, 0, 0), 3);
     w.spawn(7, TREE, (4_444_444, -5_555_555, 7_999_999), (0, 0, 0), 1);
-    assert!(w.audio().is_empty(), "boid and tree SPAWNs are silent");
+    w.spawn_a(B + 3, BUG, 1, (1_000_000, 2_000_000, 3_000_000), (0, 0, 0), 1);
+    assert!(w.audio().is_empty(), "boid, bug and tree SPAWNs are silent");
     w.ticks(20);
     assert!(w.audio().is_empty());
     // ROAR for a predator spawn; a tree or a boid spawn at the same tick adds nothing, and patch 5 is unassigned.
@@ -62,6 +63,57 @@ fn spawns_despawns_abilities_and_damage_kills_emit_their_patch_with_the_source_f
     assert_eq!(evs.len(), 1);
     check(&w, &evs[0], POP, B + 300, 20);
     assert_eq!(evs[0].pitch_offset_cents, pitch(B + 300));
+}
+
+// @spec NC-ZOO-AUD-001
+#[test]
+fn a_predator_spawn_of_either_species_roars_and_a_bug_spawn_is_silent() {
+    let mut w = World::new(256);
+    w.ticks(3);
+    let p = (-2_345_678, 3_456_789, 9_876_543);
+    w.spawn(B + 1, PREDATOR, p, (0, 0, 0), 1); // a hunter
+    let evs = w.audio();
+    assert_eq!(evs.len(), 1);
+    check(&w, &evs[0], ROAR, B + 1, 3);
+    w.spawn_a(B + 2, PREDATOR, 1, p, (0, 0, 0), 1); // a harrier
+    let evs = w.audio();
+    assert_eq!(evs.len(), 1, "a harrier spawn is as loud as a hunter's");
+    check(&w, &evs[0], ROAR, B + 2, 3);
+    assert_eq!(evs[0].pos_z_mm, 9_876);
+    for species in 0..4u16 {
+        w.spawn_a(B + 10 + species as u32, BUG, species, p, (0, 0, 0), 1);
+    }
+    assert!(w.audio().is_empty(), "no bug SPAWN makes a sound");
+    // Bugs die and are dismissed like any entity: DAMAGE pops, DESPAWN blips.
+    w.put(Cmd::damage(B + 1, B + 10, 1));
+    let evs = w.audio();
+    assert_eq!(evs.len(), 1);
+    check(&w, &evs[0], POP, B + 10, 3);
+    w.put(Cmd::despawn(B + 11));
+    let evs = w.audio();
+    assert_eq!(evs.len(), 1);
+    check(&w, &evs[0], BLIP, B + 11, 3);
+}
+
+// @spec NC-ZOO-AUD-001, NC-ZOO-SIM-009
+#[test]
+fn only_a_hunters_catch_pops_a_boid_a_harrier_on_top_of_one_is_silent() {
+    let mut w = World::new(128);
+    w.spawn(B, BOID, P0, (2000, 0, 0), 1);
+    w.spawn_a(B + 1, PREDATOR, 1, P0, (2000, 0, 0), 1);
+    w.spawn_a(B + 2, BUG, 0, P0, (300, 0, 0), 1);
+    w.audio(); // the harrier's ROAR
+    w.ticks(2);
+    assert!(w.audio().is_empty(), "a harrier catches nothing");
+    assert_ne!(w.ent(B).state_flags & ALIVE, 0);
+    let at = w.ent(B);
+    w.spawn(B + 3, PREDATOR, (at.pos_x_um, at.pos_y_um, at.pos_z_um), (2000, 0, 0), 1); // a hunter arrives on top of it
+    w.audio();
+    w.tick();
+    let evs = w.audio();
+    assert_eq!(w.ent(B).state_flags & ALIVE, 0, "the hunter caught it");
+    assert_eq!(evs.len(), 1);
+    check(&w, &evs[0], POP, B, 2);
 }
 
 // @spec NC-ZOO-AUD-001, NC-ZOO-IN-007

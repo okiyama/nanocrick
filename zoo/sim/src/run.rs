@@ -1,5 +1,5 @@
 //! Native run: file ingress, `dlq.bin`, the A/B `Store`, restore and the run report.
-use crate::consts::MAX_SLOT_COUNT;
+use crate::consts::{MAX_SLOT_COUNT, STATIC_SLOTS};
 use crate::gen::{generate_bytes, Scenario};
 use crate::sim::{Ingest, RestoreError, Sim};
 use nc_abi::{bytemuck, profile, SavepointHeader, WireRecord};
@@ -163,7 +163,7 @@ pub fn run(args: &RunArgs) -> Result<RunReport, NcError> {
 }
 
 const USAGE: &str = "usage: nc-zoo run --in PATH --out PATH --dlq PATH --savepoint BASE --slots N [--stop-at-epoch E]\n\
-       nc-zoo gen --seed S --slots N --boids B --ticks T --checkpoint-every K --out FILE [--genesis-only]\n\
+       nc-zoo gen --seed S --slots N --boids B [--bugs M] --ticks T --checkpoint-every K --out FILE [--genesis-only]\n\
        nc-zoo layout-json";
 
 fn parse_num(flag: &str, s: &str) -> Result<u64, NcError> {
@@ -213,9 +213,11 @@ fn parse_run(args: &[String]) -> Result<RunArgs, NcError> {
     Ok(a)
 }
 
-/// `gen`: writes the scenario stream to `--out`.
+/// `gen`: writes the scenario stream to `--out`. The boids, the bugs, the harrier and the static
+/// region must fit the slots: `64 + boids + bugs + 1 <= slots`, else a usage error.
+// @spec NC-ZOO-ABI-010
 fn gen_cmd(args: &[String]) -> Result<(), NcError> {
-    let (mut seed, mut slots, mut boids, mut ticks, mut every, mut out, mut genesis_only) = (None, None, None, None, None, None, false);
+    let (mut seed, mut slots, mut boids, mut bugs, mut ticks, mut every, mut out, mut genesis_only) = (None, None, None, None, None, None, None, false);
     let mut it = args.iter();
     while let Some(flag) = it.next() {
         if flag == "--genesis-only" {
@@ -227,6 +229,7 @@ fn gen_cmd(args: &[String]) -> Result<(), NcError> {
             "--seed" => seed = Some(parse_num("--seed", &val()?)?),
             "--slots" => slots = Some(parse_u32("--slots", &val()?)?),
             "--boids" => boids = Some(parse_u32("--boids", &val()?)?),
+            "--bugs" => bugs = Some(parse_u32("--bugs", &val()?)?),
             "--ticks" => ticks = Some(parse_num("--ticks", &val()?)?),
             "--checkpoint-every" => every = Some(parse_num("--checkpoint-every", &val()?)?),
             "--out" => out = Some(PathBuf::from(val()?)),
@@ -245,10 +248,17 @@ fn gen_cmd(args: &[String]) -> Result<(), NcError> {
         seed: seed.unwrap_or(0),
         slot_count: slots.unwrap_or(0),
         boids: boids.unwrap_or(0),
+        bugs: bugs.unwrap_or(0),
         ticks: ticks.unwrap_or(0),
         checkpoint_every: every.unwrap_or(0),
         genesis_only,
     };
+    if !sc.fits() {
+        return Err(usage(format!(
+            "{STATIC_SLOTS} static slots + --boids {} + --bugs {} + 1 harrier exceed --slots {}",
+            sc.boids, sc.bugs, sc.slot_count
+        )));
+    }
     let out = out.unwrap_or_default();
     std::fs::write(&out, generate_bytes(&sc)).map_err(|e| NcError::io(out.display(), e))
 }

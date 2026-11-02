@@ -15,8 +15,9 @@ pub const B: u32 = STATIC_SLOTS;
 /// A point `(x, y, z)` in micrometers.
 pub type V3 = (i32, i32, i32);
 /// The calm point: over the summit axis (inside `R_HOME`, so no home term), at `Z_CRUISE` (no
-/// cruise term), well above the hill and far from every wall. A boid here at tick 0 is steered
-/// only by wander, the breeze `(0, 40, 0)`, its speed control and the term under test.
+/// cruise term for a starling or a hunter), well above the hill and far from every wall. A boid
+/// here at tick 0 is steered only by wander, the breeze `(0, 20, 0)` (gust level 512), its speed
+/// control, its lift term and the term under test.
 pub const P0: V3 = (0, 0, 11 << 20);
 /// A point on flat ground at the edge of the park's airspace (`ground = 0`, home term 0), where
 /// the ground term is measured from `z = 0`.
@@ -69,6 +70,11 @@ impl Cmd {
     }
     pub fn at(mut self, tick: u64) -> Cmd {
         self.tick = tick;
+        self
+    }
+    /// The same command with `anim_state` (the species of a boid, bug or tree; 0 hunter, 1 harrier).
+    pub fn anim(mut self, anim: u16) -> Cmd {
+        self.anim = anim;
         self
     }
     pub fn by(mut self, player: u32) -> Cmd {
@@ -158,6 +164,10 @@ impl World {
     }
     pub fn spawn(&mut self, slot: u32, et: u16, pos: V3, vel: V3, health: i32) {
         self.put(Cmd::spawn(slot, et, pos, vel, health));
+    }
+    /// A `SPAWN` of species (`anim_state`) `anim`.
+    pub fn spawn_a(&mut self, slot: u32, et: u16, anim: u16, pos: V3, vel: V3, health: i32) {
+        self.put(Cmd::spawn(slot, et, pos, vel, health).anim(anim));
     }
     pub fn tick(&mut self) {
         let t = self.sim.current_tick();
@@ -254,7 +264,10 @@ pub fn flock_stream(seed: u64, boids: u32, preds: u32, trees: u32, ticks: u64, c
     out
 }
 
-/// Asserts the field bounds of NC-ZOO-SIM-014 on every slot of `table`.
+/// Asserts the field bounds of NC-ZOO-SIM-014 on every slot of `table`: positions, altitude,
+/// velocities, types, `anim_state`, flags, reserved bytes, the health of alive slots and the
+/// static region (a tree only below `STATIC_SLOTS`, with zero velocity; a mobile type only from
+/// `STATIC_SLOTS` on, except in the all-zero construction default of a dead slot).
 pub fn assert_field_bounds(table: &[u8], what: &str) {
     for k in 0..table.len() / 64 {
         let e = entity_at(table, k);
@@ -264,40 +277,113 @@ pub fn assert_field_bounds(table: &[u8], what: &str) {
             [e.vel_x_mm_s, e.vel_y_mm_s, e.vel_z_mm_s].iter().all(|v| v.abs() <= VEL_LIMIT as i32),
             "{what}: slot {k} vel {e:?}"
         );
-        assert!([BOID, PREDATOR, TREE].contains(&e.entity_type), "{what}: slot {k} type");
+        assert!([BOID, PREDATOR, BUG, TREE].contains(&e.entity_type), "{what}: slot {k} type");
+        assert!(e.anim_state <= 3 && (e.entity_type != PREDATOR || e.anim_state <= 1), "{what}: slot {k} anim_state {}", e.anim_state);
         assert_eq!(e.state_flags & !(ALIVE | HIT_FLASH), 0, "{what}: slot {k} flags {:#x}", e.state_flags);
         if e.state_flags & ALIVE != 0 {
             assert!(e.health > 0, "{what}: slot {k} alive with health {}", e.health);
+        }
+        if e.entity_type == TREE {
+            assert!(k < STATIC_SLOTS as usize, "{what}: tree at slot {k}");
+            assert_eq!((e.vel_x_mm_s, e.vel_y_mm_s, e.vel_z_mm_s), (0, 0, 0), "{what}: tree {k} moves");
+        } else if table[k * 64..(k + 1) * 64].iter().any(|&b| b != 0) {
+            assert!(k >= STATIC_SLOTS as usize, "{what}: mobile entity of type {} at static slot {k}", e.entity_type);
         }
         assert!(table[k * 64 + 48..k * 64 + 64].iter().all(|&b| b == 0), "{what}: slot {k} reserved bytes 48..63");
     }
 }
 
-/// The wander delta of `splitmix64_once((t << 32) ^ i)` as the design spells it (zoo-design 3.5).
+fn arr(t: (i64, i64, i64)) -> [i64; 3] {
+    [t.0, t.1, t.2]
+}
+fn tup(a: [i64; 3]) -> (i64, i64, i64) {
+    (a[0], a[1], a[2])
+}
+
+/// The smooth wander of a bird or predator at `(t, slot)`: `A = 40`, `KNOT = 32`, as the design
+/// spells it (`refsim::r_wander`).
 pub fn wnd(t: u64, i: u32) -> (i64, i64, i64) {
-    let h = nc_datagen::splitmix64_once((t << 32) ^ i as u64);
-    (((h & 0xFFFF) % 301) as i64 - 150, (((h >> 16) & 0xFFFF) % 301) as i64 - 150, (((h >> 32) & 0xFFFF) % 301) as i64 - 150)
+    tup(refsim::r_wander(t, i, WANDER, KNOT))
+}
+/// The wander of a bug: `A = 80`, `KNOT = 16`.
+pub fn wnd_bug(t: u64, i: u32) -> (i64, i64, i64) {
+    tup(refsim::r_wander(t, i, WANDER_BUG, KNOT_BUG))
+}
+
+/// What a steering step makes of `v`: `v + clamp(sum, -lim, lim)`, then the speed clamp.
+/// `strict` asserts that no component of `sum` is beyond the clamp, so a test that pins a term
+/// sees that term exactly instead of a saturated value.
+fn steer(v: V3, sum: [i64; 3], lim: i64, vmin: i64, vmax: i64, strict: bool) -> (i64, i64, i64) {
+    if strict {
+        assert!(sum.iter().all(|c| c.abs() <= lim), "the summed delta {sum:?} reaches the clamp {lim}: the test cannot see the term it pins");
+    }
+    let d = sum.map(|c| c.clamp(-lim, lim));
+    tup(refsim::r_clamp_speed([v.0 as i64 + d[0], v.1 as i64 + d[1], v.2 as i64 + d[2]], vmin, vmax))
+}
+fn plus(a: [i64; 3], b: [i64; 3]) -> [i64; 3] {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+fn p3(p: V3) -> [i64; 3] {
+    [p.0 as i64, p.1 as i64, p.2 as i64]
 }
 
 /// The velocity after steering by `dv` (the sum of every term except wander) at tick `t` for the
-/// entity in `slot`: add wander, clamp each component to ±`DV_MAX`, add to `v`, speed clamp.
-/// `dv` must already hold the breeze, home and speed-control terms where they apply.
+/// entity in `slot`: add wander, clamp each component to ±`DV_MAX` (asserting the clamp is not
+/// reached), add to `v`, speed clamp. `dv` must already hold the breeze, home, speed-control and
+/// lift terms where they apply.
 pub fn expect_v(v: V3, dv: (i64, i64, i64), t: u64, slot: u32, vmin: i64, vmax: i64) -> (i64, i64, i64) {
-    let w = wnd(t, slot);
-    let d = [dv.0 + w.0, dv.1 + w.1, dv.2 + w.2].map(|c| c.clamp(-DV_MAX, DV_MAX));
-    refsim::r_clamp_speed([v.0 as i64 + d[0], v.1 as i64 + d[1], v.2 as i64 + d[2]], vmin, vmax).into()
+    steer(v, plus(arr(dv), arr(wnd(t, slot))), DV_MAX, vmin, vmax, true)
 }
-/// A boid at `p` with velocity `v`: `dv` holds the terms under test; the breeze, the home term
-/// and the speed control (oracles of `refsim`, pinned by hand in `rules.rs`) are added here.
+/// As `expect_v`, but the sum may saturate the clamp (the tests of the clamp itself).
+pub fn expect_v_clamped(v: V3, dv: (i64, i64, i64), t: u64, slot: u32, vmin: i64, vmax: i64) -> (i64, i64, i64) {
+    steer(v, plus(arr(dv), arr(wnd(t, slot))), DV_MAX, vmin, vmax, false)
+}
+/// The ambient terms of a boid of species `s`: breeze, home, speed control and lift.
+fn boid_ambient(p: V3, v: V3, t: u64, s: usize) -> [i64; 3] {
+    let (pp, vv) = (p3(p), p3(v));
+    let (b, h, sc) = (refsim::r_breeze(t, pp), refsim::r_home(pp, R_HOME), refsim::r_speed(vv, V_CRUISE_S[s]));
+    [b[0] + h[0] + sc[0], b[1] + h[1] + sc[1], b[2] + h[2] + sc[2] + refsim::r_lift(vv, V_CRUISE_S[s])]
+}
+/// A boid of species `s` at `p` with velocity `v`: `dv` holds the terms under test; the breeze,
+/// the home term, the speed control and the lift (oracles of `refsim`, pinned by hand in
+/// `rules.rs`) are added here.
+pub fn expect_boid_v_s(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32, s: usize) -> (i64, i64, i64) {
+    expect_v(v, tup(plus(arr(dv), boid_ambient(p, v, t, s))), t, slot, V_MIN, V_MAX)
+}
 pub fn expect_boid_v(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
-    let (pp, vv) = ([p.0 as i64, p.1 as i64, p.2 as i64], [v.0 as i64, v.1 as i64, v.2 as i64]);
-    let (b, h, s) = (refsim::r_breeze(t, pp), refsim::r_home(pp), refsim::r_speed(vv));
-    let amb = (b[0] + h[0] + s[0], b[1] + h[1] + s[1], b[2] + h[2] + s[2]);
-    expect_v(v, (dv.0 + amb.0, dv.1 + amb.1, dv.2 + amb.2), t, slot, V_MIN, V_MAX)
+    expect_boid_v_s(p, v, dv, t, slot, 0)
 }
-/// A predator at `p`: only the home term is added (no breeze, no speed control).
+/// As `expect_boid_v`, but the sum may saturate the clamp.
+pub fn expect_boid_v_clamped(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
+    expect_v_clamped(v, tup(plus(arr(dv), boid_ambient(p, v, t, 0))), t, slot, V_MIN, V_MAX)
+}
+/// A hunter at `p`: only the home term is added (no breeze, no speed control, no lift).
 pub fn expect_pred_v(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
-    let h = refsim::r_home([p.0 as i64, p.1 as i64, p.2 as i64]);
+    let h = refsim::r_home(p3(p), R_HOME);
+    expect_v(v, (dv.0 + h[0], dv.1 + h[1], dv.2 + h[2]), t, slot, VP_MIN, VP_MAX)
+}
+/// As `expect_pred_v`, but the sum may saturate the clamp.
+pub fn expect_pred_v_clamped(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
+    let h = refsim::r_home(p3(p), R_HOME);
+    expect_v_clamped(v, (dv.0 + h[0], dv.1 + h[1], dv.2 + h[2]), t, slot, VP_MIN, VP_MAX)
+}
+/// A bug of species `s` at `p` with velocity `v`: `dv` holds the terms under test; half the
+/// breeze, the home term (`R_HOME_BUG`) and the speed control toward `V_BUG_S[s]` are added.
+pub fn expect_bug_v(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32, s: usize) -> (i64, i64, i64) {
+    let (pp, vv) = (p3(p), p3(v));
+    let (b, h, sc) = (refsim::r_breeze(t, pp), refsim::r_home(pp, R_HOME_BUG), refsim::r_speed(vv, V_BUG_S[s]));
+    let sum = [dv.0 + b[0] / 2 + h[0] + sc[0], dv.1 + b[1] / 2 + h[1] + sc[1], dv.2 + b[2] / 2 + h[2] + sc[2]];
+    steer(v, plus(sum, arr(wnd_bug(t, slot))), DV_MAX_BUG, VB_MIN, VB_MAX, true)
+}
+/// A bug whose whole summed delta except wander is given as literals (`dv`): the bug wander is
+/// added, the sum clamped at 120, then the speed clamp.
+pub fn expect_bug_lit(v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
+    steer(v, plus(arr(dv), arr(wnd_bug(t, slot))), DV_MAX_BUG, VB_MIN, VB_MAX, true)
+}
+/// A harrier at `p`: `dv` holds the terms under test (the hunt term while it hunts); the oracle adds
+/// the home term while the hawk schedule says it hunts and the rim term otherwise.
+pub fn expect_harrier_v(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
+    let h = if refsim::r_hunting(t) { refsim::r_home(p3(p), R_HOME) } else { refsim::r_rim(p3(p)) };
     expect_v(v, (dv.0 + h[0], dv.1 + h[1], dv.2 + h[2]), t, slot, VP_MIN, VP_MAX)
 }
 pub fn vel_of(e: &EntityState) -> (i64, i64, i64) {
