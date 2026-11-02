@@ -6,9 +6,9 @@ package nc
 import "encoding/binary"
 
 const (
-	dgT0          uint64 = 1_700_000_000_000_000_000
-	dgStep        uint64 = 500_000
-	dgGoldenSeed  uint64 = 0x4E41_4E4F_4352_4B01
+	dgT0         uint64 = 1_700_000_000_000_000_000
+	dgStep       uint64 = 500_000
+	dgGoldenSeed uint64 = 0x4E41_4E4F_4352_4B01
 )
 
 type splitMix64 struct{ state uint64 }
