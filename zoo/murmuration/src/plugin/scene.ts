@@ -4,8 +4,6 @@ import {
     ColorGrading,
     DirectionalLight,
     Exposure,
-    GlobalAmbientLight,
-    lookAtRotation,
     Materials,
     MeshInstance,
     Meshes,
@@ -26,9 +24,22 @@ import { CONSTS } from "../sim/consts";
 import type { ZooModule } from "../sim/module";
 import type { CameraPose } from "./camera";
 import { placeCamera } from "./camera-system";
+import {
+    buildTerrain,
+    forestTrees,
+    GRASS_COUNT,
+    LAKE_CENTRE,
+    LAKE_Y,
+    lakeMesh,
+    OUTER_FLOWER_COUNT,
+    placeGrass,
+    placeOuterFlowers,
+    woodTrees,
+} from "./landscape";
 import { BirdMaterial, FlowerMaterial, SET_DEFAULTS, type SetParameters, TreeMaterial } from "./material";
-import { addMesh, birdMesh, cylinderMesh, flowerMesh, type RawMesh, sequence, treeMesh } from "./mesh";
-import { blanketMesh, buildHill, meadowMesh, placeFlowers, sunToward } from "./park";
+import { addMesh, birdMesh, cylinderMesh, flowerMesh, grassMesh, type RawMesh, sequence, treeMesh } from "./mesh";
+import { blanketMesh, buildHill, placeFlowers } from "./park";
+import { applySky, FOG_HEIGHT_FALLOFF, MOON_COLOR, SkyEntities } from "./sky";
 import type { FrameValues, MaterialParams } from "./upload";
 
 interface Place {
@@ -43,61 +54,56 @@ const UM = 1e-6;
 /** Pixels per side of one sun-shadow cascade tile. */
 const SHADOW_TILE = 1024;
 
-/** Sky, sun (elevation 55° over world `−y`), ambient light, fog and the camera with its post effects, placed at `pose`. Returns the camera entity. */
+/** Camera far plane, metres: the terrain, forest and fog reach the horizon (zoo-design.md §8.9). */
+export const CAMERA_FAR_M = 1500;
+/** Fog endpoint, metres: the fog's maximum distance, inside the far plane. */
+export const FOG_REACH_M = 1200;
+
+/**
+ * Sky, the sun and the moon (two directional lights with disks, each able to cast shadows), ambient light, height fog and
+ * the camera with its post effects, placed at `pose`; their values are the sky clock's at time 0 and the `Murmuration/Sky`
+ * system keeps them. Returns the camera entity.
+ * @spec NC-ZOO-VIEW-019, NC-ZOO-VIEW-023, NC-ZOO-VIEW-024
+ */
 export function atmosphere(world: World, pose: CameraPose): number {
-    const toSun = sunToward();
-
-    const ambient = world.resource(GlobalAmbientLight);
-    ambient.color = 0xcfe2ff;
-    ambient.brightness = 280;
-
     // the shadows cover 60 m around the viewer in three cascades: 1024-pixel tiles resolve the nearest to under 2 cm
     world.resource(DirectionalLightShadowMap).size = SHADOW_TILE;
 
-    const sun = world.create();
-    world.add(sun, Transform, { rotation: lookAtRotation(0, 0, 0, -toSun[0], -toSun[1], -toSun[2]) });
-    world.add(sun, DirectionalLight, {
-        color: 0xfff0d8,
-        illuminance: 3000,
-        shadowMapsEnabled: 1,
-        maximumDistance: 60,
-        numCascades: 3,
-        firstCascadeFarBound: 8,
-    });
-    world.add(sun, SunDisk, { angularSize: 0.05, glow: 0.9 });
+    const rig = world.resource(SkyEntities);
+    const light = (color: number, glow: number) => {
+        const e = world.create();
+        world.add(e, Transform, {});
+        world.add(e, DirectionalLight, { color, shadowMapsEnabled: 0, maximumDistance: 60, numCascades: 3, firstCascadeFarBound: 8 });
+        world.add(e, SunDisk, { glow });
+        return e;
+    };
+    rig.sun = light(0xfff0d8, 0.9);
+    rig.moon = light(MOON_COLOR, 0.25);
 
-    const sky = world.create();
-    world.add(sky, Sky, {
-        zenith: 0x3f84d8,
-        horizon: 0xbfd9f2,
-        hazeColor: 0xd5e6f5,
-        hazeDensity: 0.01,
-        cloudCoverage: 0.35,
-        cloudDensity: 0.55,
-    });
+    rig.sky = world.create();
+    world.add(rig.sky, Sky, { cloudDensity: 0.55 });
 
-    const fog = world.create();
-    world.add(fog, Fog, {
-        density: 0.012,
-        color: 0xd2e3f5,
+    rig.fog = world.create();
+    world.add(rig.fog, Fog, {
         heightBase: 0,
-        heightFalloff: 0.12,
-        maxDistance: 400,
+        heightFalloff: FOG_HEIGHT_FALLOFF,
+        maxDistance: FOG_REACH_M,
         scatteringAsymmetry: 0.4,
     });
 
-
     const camera = world.create();
+    rig.camera = camera;
     world.add(camera, Transform, { translation: pose.eye });
-    world.add(camera, Camera, { fov: pose.fov, near: 0.1, far: 700, clearColor: 0x9cc4ea });
+    world.add(camera, Camera, { fov: pose.fov, near: 0.1, far: CAMERA_FAR_M, clearColor: 0x9cc4ea });
     world.add(camera, CameraBackground, { background: skyBackgroundHandle(world) });
     world.add(camera, StandardRenderer);
-    world.add(camera, Exposure, { ev100: 9.7 });
-    world.add(camera, Bloom, { intensity: 0.2, lowFrequencyBoost: 0.7, threshold: 1.1, thresholdSoftness: 0.5 });
+    world.add(camera, Exposure, {});
+    world.add(camera, Bloom, { lowFrequencyBoost: 0.7, threshold: 1.1, thresholdSoftness: 0.5 });
     world.add(camera, Tonemapping, { method: TonemappingMethod.AcesFitted });
     world.add(camera, ColorGrading, { postSaturation: 1.08 });
     world.add(camera, Listener);
     placeCamera(world, camera, pose);
+    applySky(world, 0); // the values of the opening frame; the sky system moves them from then on
     return camera;
 }
 
@@ -153,8 +159,10 @@ export function instanceSets(world: World, slotCount: number): MaterialParams {
 }
 
 /**
- * The park (zoo-design.md §8.8): the hill and the meadow under it, the flowers, the picnic. Everything is a static
- * entity; the flowers' material row takes the presentation time. Returns the flowers' updater.
+ * The park (zoo-design.md §8.8): the hill, the flowers (12,000 over the park and 4,000 over the meadow beyond it), the
+ * grass tufts and the picnic. Everything is a static entity; the sway material's two rows take the presentation time.
+ * Returns their updater.
+ * @spec NC-ZOO-VIEW-019
  */
 export function park(world: World, module: ZooModule): MaterialParams {
     const groundZ = (x: number, y: number) => module.groundZ(x, y);
@@ -175,30 +183,30 @@ export function park(world: World, module: ZooModule): MaterialParams {
         grass,
         {},
     );
-    // the meadow: ground under the hill out to [-64 W, 64 W]², 2 cm below ground level, so an orbit past the world's edge still sees grass
-    const meadow = meadowMesh(64 * CONSTS.W);
-    const meadowGrass = materials.add(StandardMaterial({ baseColor: [1, 1, 1, 1], perceptualRoughness: 1 }));
-    prop(
-        world.resource(Meshes).add({ name: "murmuration-meadow", vertices: meadow.vertices, indices: meadow.indices, color: meadow.color }),
-        meadowGrass,
-        {},
-    );
-
-    // flowers
+    // flowers: 12,000 over the park and 4,000 over the meadow beyond the world box, all on the swaying row
     const flowers = world.resource(FlowerMaterial);
-    const swaying = flowers.add({ time: 0 }, { cullMode: "none" });
+    const swaying = flowers.add({ time: 0, grass: 0 }, { cullMode: "none" });
     const flower = addMesh(world, "murmuration-flower", flowerMesh());
     const places = placeFlowers(groundZ, CONSTS, FLOWER_COUNT);
+    const outer = placeOuterFlowers(OUTER_FLOWER_COUNT);
     const rand = sequence(0xbee5);
-    for (let n = 0; n < FLOWER_COUNT; n++) {
+    const plant = (mesh: number, row: MaterialHandle, at: Float32Array, n: number, low: number, high: number) => {
         const turn = rand() * Math.PI;
-        const height = 0.8 + 0.5 * rand();
-        prop(flower, swaying, {
-            translation: [places[3 * n]!, places[3 * n + 1]!, places[3 * n + 2]!],
+        const size = low + (high - low) * rand();
+        prop(mesh, row, {
+            translation: [at[3 * n]!, at[3 * n + 1]!, at[3 * n + 2]!],
             rotation: [0, Math.sin(turn), 0, Math.cos(turn)],
-            scale: [height, height, height],
+            scale: [size, size, size],
         });
-    }
+    };
+    for (let n = 0; n < FLOWER_COUNT; n++) plant(flower, swaying, places, n, 0.8, 1.3);
+    for (let n = 0; n < OUTER_FLOWER_COUNT; n++) plant(flower, swaying, outer, n, 0.8, 1.3);
+
+    // grass tufts over the park and the meadow out to 48 m: the same sway material on its grass row
+    const swayingGrass = flowers.add({ time: 0, grass: 1 }, { cullMode: "none" });
+    const tuft = addMesh(world, "murmuration-grass", grassMesh());
+    const blades = placeGrass(groundZ, CONSTS, GRASS_COUNT);
+    for (let n = 0; n < GRASS_COUNT; n++) plant(tuft, swayingGrass, blades, n, 0.7, 1.4);
 
     // the picnic on the summit
     const summit = groundZ(0, 0) * UM;
@@ -221,7 +229,61 @@ export function park(world: World, module: ZooModule): MaterialParams {
     return {
         update(values: FrameValues) {
             flowers.update(swaying, { time: values.time });
+            flowers.update(swayingGrass, { time: values.time });
         },
     };
+}
+
+/** Linear RGB of the four tree species' canopies and of bark (the slot-reading trees' colours, `material.ts`). */
+const CANOPY_GREENS: readonly (readonly [number, number, number])[] = [
+    [0.07, 0.34, 0.14],
+    [0.14, 0.58, 0.18],
+    [0.5, 0.72, 0.1],
+    [0.08, 0.5, 0.42],
+];
+const BARK: readonly [number, number, number] = [0.2, 0.11, 0.05];
+
+/**
+ * The landscape of zoo-design.md §8.9 around the park: the terrain, the lake and the forest, all static entities with
+ * standard materials. The terrain is one flat-shaded mesh in vertex colours; the lake a smooth disc of blue-grey water at
+ * `−1 m`; the forest props of the tree mesh (four meshes, one per species' vertex colours), the first `1,800` in the hills
+ * and mountains and the next `240` as a wood around the park.
+ * @spec NC-ZOO-VIEW-023
+ */
+export function surround(world: World): void {
+    const materials = world.resource(Materials);
+    const meshes = world.resource(Meshes);
+    const prop = (mesh: number, material: MaterialHandle, place: Place) => {
+        const e = world.create();
+        world.add(e, Transform, place);
+        world.add(e, MeshInstance, { mesh });
+        world.add(e, MeshMaterial, material);
+        return e;
+    };
+
+    const terrain = buildTerrain();
+    const ground = materials.add(StandardMaterial({ baseColor: [1, 1, 1, 1], perceptualRoughness: 1 }));
+    prop(meshes.add({ name: "murmuration-terrain", vertices: terrain.vertices, indices: terrain.indices, color: terrain.colors }), ground, {});
+
+    // the lake: a smooth, low-roughness surface in a blue-grey; as a mirror of that tint it returns the ambient light's colour,
+    // which is the sky's, and the sun's and the moon's glints
+    const disc = lakeMesh();
+    const water = materials.add(StandardMaterial({ baseColor: [0.5, 0.64, 0.78, 1], metallic: 0.9, perceptualRoughness: 0.05 }));
+    prop(meshes.add({ name: "murmuration-lake", vertices: disc.vertices, indices: disc.indices }), water, {
+        translation: [LAKE_CENTRE[0], LAKE_Y, LAKE_CENTRE[1]],
+    });
+
+    // the forest: the tree mesh (trunk reaching T_TRUNK + R_CANOPY below the canopy centre) once per species, with vertex colours
+    const trunk = (CONSTS.T_TRUNK + CONSTS.R_CANOPY) * UM;
+    const species = CANOPY_GREENS.map((canopy, i) =>
+        addMesh(world, `murmuration-forest-${i}`, treeMesh(trunk, CONSTS.R_CANOPY * UM, { trunk: BARK, canopy })),
+    );
+    const bark = materials.add(StandardMaterial({ baseColor: [1, 1, 1, 1], perceptualRoughness: 0.9 }));
+    for (const tree of [...forestTrees(), ...woodTrees()])
+        prop(species[tree.species]!, bark, {
+            translation: [tree.x, tree.ground + trunk * tree.scale, tree.z],
+            rotation: [0, Math.sin(tree.turn / 2), 0, Math.cos(tree.turn / 2)],
+            scale: [tree.scale, tree.scale, tree.scale],
+        });
 }
 

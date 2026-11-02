@@ -40,7 +40,7 @@ export function lag(x: number, target: number, dt: number, tau: number): number 
 
 /**
  * The ground height in metres below a render position `(x, z)` for the eye's lift: the position goes to the module as
- * simulation `(x, −z)` in micrometres, truncated toward zero and clamped to `[−limitUm, limitUm]` (the meadow quad),
+ * simulation `(x, −z)` in micrometres, truncated toward zero and clamped to `[−limitUm, limitUm]` (a safety clamp),
  * and `groundZ` is the module's `nz_ground_z`.
  * @spec NC-ZOO-VIEW-020
  */

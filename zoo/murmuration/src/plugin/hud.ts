@@ -1,6 +1,7 @@
 import type { Resource, System, World } from "@dylanebert/shallot";
 import { ZooHost } from "./host";
 import { dominant, scheduleAt } from "./palette";
+import { timeOfDay } from "./sky";
 
 export interface HudState {
     tick: bigint;
@@ -21,6 +22,8 @@ export interface HudState {
     audioDropped: bigint;
     /** The current palette's name (`sunset`, ...), NC-ZOO-VIEW-010 / NC-ZOO-VIEW-017. */
     palette: string;
+    /** The sky clock's time of day as `hh:mm`, dawn at `06:00` (NC-ZOO-VIEW-010 / NC-ZOO-VIEW-024). */
+    timeOfDay: string;
     frameMs: number;
     /** The verify line: the outcome of the last import or restore drill, e.g. `restored epoch 1, replayed 12 records, state_root matches`; empty before any. */
     verifyLine: string;
@@ -49,7 +52,7 @@ export const DLQ_REASONS = [
 /**
  * The values the DOM overlay shows (NC-ZOO-VIEW-010), read from the module on demand; the state root
  * is recomputed only after an ingest or restore moved the host's version.
- * @spec NC-ZOO-VIEW-010
+ * @spec NC-ZOO-VIEW-010, NC-ZOO-VIEW-024
  */
 export function hudState(world: World): HudState {
     const host = world.resource(ZooHost);
@@ -69,6 +72,7 @@ export function hudState(world: World): HudState {
         windowHigh: m?.currentTick() ?? 0n,
         audioDropped: m?.audioDropped?.() ?? 0n,
         palette: dominant(scheduleAt(world.time.elapsed)).name,
+        timeOfDay: timeOfDay(world.time.elapsed),
         frameMs: host.frameMs,
         verifyLine: host.verifyLine,
         scrubTick: host.scrub.active ? host.scrub.tick : undefined,
@@ -178,6 +182,7 @@ export function hud(container: HTMLElement, world: World): () => void {
             row("dlq", `${s.dlqCount} · ${s.lastDlqReason}`) +
             row("audio dropped", String(s.audioDropped)) +
             row("palette", s.palette) +
+            row("time of day", s.timeOfDay) +
             row("frame", `${s.frameMs.toFixed(1)} ms`);
         rootLine.textContent = `state_root ${s.stateRoot}`;
         verify.textContent = s.verifyLine;

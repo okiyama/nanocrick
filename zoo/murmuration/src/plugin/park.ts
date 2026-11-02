@@ -26,41 +26,12 @@ export interface HillMesh {
 
 // sRGB grass colours, summit to base; converted to linear below
 const GRASS_TOP: Rgb = [0.74, 0.88, 0.36];
-const GRASS_BASE: Rgb = [0.16, 0.52, 0.22];
-const srgb = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export const GRASS_BASE: Rgb = [0.16, 0.52, 0.22];
+/** sRGB to linear for one channel. */
+export const srgb = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
-/** The base grass colour (linear RGB) the hill's gradient ends in at its foot, and the meadow quad's colour. */
+/** The base grass colour (linear RGB) the hill's gradient ends in at its foot; the landscape's meadow continues it. */
 export const GRASS_BASE_LINEAR: Rgb = [srgb(GRASS_BASE[0]), srgb(GRASS_BASE[1]), srgb(GRASS_BASE[2])];
-
-/** How far (metres) the meadow quad lies below ground level. */
-export const MEADOW_DEPTH_M = 0.02;
-
-/**
- * The meadow: a flat quad over `[-halfWorldUm, halfWorldUm]²` (the caller passes `64 W`) at {@link MEADOW_DEPTH_M} below
- * ground level, facing up, in the base grass colour, so an orbit that leaves the world box still sees ground to the fog.
- * Shallot mesh layout (stride 8 floats), render coordinates (metres).
- */
-export function meadowMesh(halfWorldUm: number): { vertices: Float32Array; indices: Uint32Array; color: Float32Array } {
-    const h = halfWorldUm * UM;
-    const y = -MEADOW_DEPTH_M;
-    const corners: V3[] = [[-h, y, h], [h, y, h], [h, y, -h], [-h, y, -h]]; // counter-clockwise seen from above
-    const vertices = new Float32Array(4 * 8);
-    const color = new Float32Array(4 * 4);
-    corners.forEach((c, i) => {
-        vertices.set([c[0], c[1], c[2], 0, 0, 1, 0, 0], i * 8);
-        color.set([...GRASS_BASE_LINEAR, 1], i * 4);
-    });
-    return { vertices, indices: new Uint32Array([0, 1, 2, 0, 2, 3]), color };
-}
-
-/** Sun elevation, degrees: a summer afternoon. */
-export const SUN_ELEVATION_DEG = 55;
-
-/** The unit direction toward the sun in render coordinates: elevation 55° over world `−y` (render `+z`). */
-export function sunToward(): [number, number, number] {
-    const e = (SUN_ELEVATION_DEG * Math.PI) / 180;
-    return [0, Math.sin(e), Math.cos(e)];
-}
 
 /** The hill mesh over `[-W, W]²`, vertex heights taken from `groundZ` (the module's `nz_ground_z`, micrometres). */
 export function buildHill(groundZ: GroundZ, halfWorldUm: number): HillMesh {

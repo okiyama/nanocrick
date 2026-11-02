@@ -6,6 +6,7 @@ import { CameraView } from "./camera";
 import { FIXED_PER_TICK } from "./clock";
 import { ZooHost } from "./host";
 import { blended, scheduleAt, type BlendedPalette } from "./palette";
+import { nightLevel } from "./sky";
 
 /** What the upload system publishes to the material rows every frame. */
 export interface FrameValues {
@@ -15,6 +16,8 @@ export interface FrameValues {
     time: number;
     /** the palette schedule at `time`, resolved to colours */
     palette: BlendedPalette;
+    /** the sky clock's night level at `time`, `0 … 1` (`zoo-design.md` §8.9): the birds' glow and the fireflies' pulse follow it */
+    night: number;
 }
 
 /** The materials' mutable parameter rows (see `material.ts`): the two instance sets and the flowers. */
@@ -66,8 +69,8 @@ export function writeBoth(world: World, bytes: Uint8Array): void {
 /**
  * `Murmuration/Upload` (simulation group): when sim ticks completed, one `writeBuffer` of the newest
  * table into the half that becomes `curr`; every frame the interpolation `alpha`; in scrub mode ring
- * slot `s` into both halves.
- * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-011, NC-ZOO-VIEW-021
+ * slot `s` into both halves; every frame the sky clock's night level goes to the material updater.
+ * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-011, NC-ZOO-VIEW-021, NC-ZOO-VIEW-024
  */
 export const UploadSystem: System = {
     name: "Murmuration/Upload",
@@ -102,6 +105,7 @@ export const UploadSystem: System = {
             alpha: state.alpha,
             time: time.elapsed,
             palette: blended(scheduleAt(time.elapsed)),
+            night: nightLevel(time.elapsed),
         });
     },
 };

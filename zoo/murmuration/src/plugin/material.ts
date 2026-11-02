@@ -286,15 +286,17 @@ export const TreeMaterial = materialType({
 });
 
 /**
- * The park's flowers: thousands of static entities sharing one row, whose vertex function sways the petals
- * (`u = 1`) by `sin(time × 1.3 + hash) × 3 cm`, weighted by the vertex's tip weight; the hash and the colour
- * (pink, white, yellow, violet, sky blue) come from the entity id. Nothing is written per frame but `time`.
+ * The park's flowers and grass: thousands of static entities sharing two rows, whose vertex function sways the petals
+ * and blade tips (`u = 1`) by `sin(time × 1.3 + hash) × 3 cm`, weighted by the vertex's tip weight; the hash and the
+ * colour come from the entity id. A flower row (`grass = 0`) colours petals pink, white, yellow, violet or sky blue on a
+ * green stem; the grass row (`grass = 1`) colours blades in greens about the base grass colour, lighter toward the tip.
+ * Nothing is written per frame but `time`.
  * @spec NC-ZOO-VIEW-019
  */
 export const FlowerMaterial = materialType({
     name: "MurmurationFlowers",
-    layout: materialLayout(d.struct({ time: d.f32 }), {}),
-    defaults: { time: 0 },
+    layout: materialLayout(d.struct({ time: d.f32, grass: d.f32 }), {}),
+    defaults: { time: 0, grass: 0 },
     varyings: { tint: d.vec3f },
     vertex: (input) => {
         "use gpu";
@@ -314,7 +316,10 @@ export const FlowerMaterial = materialType({
             d.vec3f(0.3, 0.08, 0.75),
         );
         const flower = std.select(bloom, d.vec3f(0.08, 0.28, 0.9), kind > 3.5);
-        const tint = std.select(d.vec3f(0.08, 0.3, 0.06), flower, petal);
+        const stem = std.select(d.vec3f(0.08, 0.3, 0.06), flower, petal);
+        // grass: a green that varies from tuft to tuft around the base grass colour (linear 0.021, 0.231, 0.038), lighter at the tip
+        const green = std.mul(std.mix(d.vec3f(0.014, 0.15, 0.025), d.vec3f(0.04, 0.34, 0.05), unit), 0.7 + 0.8 * input.uv.y);
+        const tint = std.select(stem, green, input.parameters.grass > 0.5);
         return { world: d.vec4f(world, 1), worldNormal: input.worldNormal, tint };
     },
     fragment: (ctx) => {

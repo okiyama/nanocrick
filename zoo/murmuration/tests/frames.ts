@@ -55,3 +55,25 @@ export function centroid(mask: Uint8Array): { cx: number; cy: number } | undefin
 
 /** Number of pixels in which two frames differ by at least `threshold`. */
 export const differing = (a: Frame, b: Frame, threshold = 16) => count(diffMask(a, b, threshold));
+
+/** Mean luminance of a frame: Rec. 709 weights on the encoded (display) bytes, alpha ignored. */
+export function meanLuminance(frame: Frame): number {
+    let sum = 0;
+    const pixels = frame.rgba.length / 4;
+    for (let i = 0; i < frame.rgba.length; i += 4) sum += 0.2126 * frame.rgba[i]! + 0.7152 * frame.rgba[i + 1]! + 0.0722 * frame.rgba[i + 2]!;
+    return sum / pixels;
+}
+
+/**
+ * Move the presentation clock forward to `seconds` of virtual time in one frame: the scheduler clamps a frame to
+ * `4 / 60` s of real time and scales it, so a time scale of `remaining / (4 / 60)` covers the whole gap at once
+ * (four fixed ticks run in that frame, so a sim tick completes and the upload system takes its table).
+ */
+export function jumpTo(x: Exhibit, seconds: number): void {
+    const step = 4 / 60;
+    const remaining = seconds - x.world.time.elapsed;
+    if (remaining < 0) throw new Error(`the presentation clock only runs forward: now ${x.world.time.elapsed} s, asked ${seconds} s`);
+    x.world.setTimeScale(remaining / step);
+    x.world.step(step);
+    x.world.setTimeScale(1);
+}

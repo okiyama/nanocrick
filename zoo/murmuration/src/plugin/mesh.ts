@@ -119,15 +119,27 @@ function icosphere(): { points: V3[]; faces: [number, number, number][] } {
     return { points, faces };
 }
 
-/** A low-poly blob: an icosphere of `radius` at `centre`, vertices pushed in and out by `jitter` (a fraction of the radius). */
-function blob(soup: Soup, centre: V3, radius: number, jitter: number, rand: () => number, u: number, shade: number): void {
+/** `tint` scaled by a facet shade, channels kept within `[0, 1]`. */
+const shaded = (tint: Rgb, shade: number): Rgb => [Math.min(1, tint[0] * shade), Math.min(1, tint[1] * shade), Math.min(1, tint[2] * shade)];
+
+/**
+ * A low-poly blob: an icosphere of `radius` at `centre`, vertices pushed in and out by `jitter` (a fraction of the radius).
+ * With `tint` every facet also carries that colour scaled by its shade.
+ */
+function blob(soup: Soup, centre: V3, radius: number, jitter: number, rand: () => number, u: number, shade: number, tint?: Rgb): void {
     const { points, faces } = icosphere();
     const moved = points.map((p) => add(centre, scale(p, radius * (1 + jitter * (rand() * 2 - 1)))));
-    for (const [a, b, c] of faces) soup.tri(moved[a]!, moved[b]!, moved[c]!, u, shade * (0.8 + 0.4 * rand()), centre);
+    for (const [a, b, c] of faces) {
+        const w = shade * (0.8 + 0.4 * rand());
+        soup.tri(moved[a]!, moved[b]!, moved[c]!, u, w, centre, tint ? shaded(tint, w) : undefined);
+    }
 }
 
-/** A closed prism from `y0` to `y1` with `sides` sides, radii `r0` at the bottom and `r1` at the top, around the y axis. */
-function prism(soup: Soup, sides: number, y0: number, y1: number, r0: number, r1: number, u: number, shade: (side: number) => number): void {
+/**
+ * A closed prism from `y0` to `y1` with `sides` sides, radii `r0` at the bottom and `r1` at the top, around the y axis;
+ * with `tint` every side also carries that colour scaled by its shade.
+ */
+function prism(soup: Soup, sides: number, y0: number, y1: number, r0: number, r1: number, u: number, shade: (side: number) => number, tint?: Rgb): void {
     const ring = (y: number, r: number, i: number): V3 => {
         const a = (i / sides) * Math.PI * 2;
         return [Math.cos(a) * r, y, Math.sin(a) * r];
@@ -135,9 +147,10 @@ function prism(soup: Soup, sides: number, y0: number, y1: number, r0: number, r1
     const inside: V3 = [0, (y0 + y1) / 2, 0];
     for (let i = 0; i < sides; i++) {
         const j = (i + 1) % sides;
-        soup.quad(ring(y0, r0, i), ring(y0, r0, j), ring(y1, r1, j), ring(y1, r1, i), u, shade(i), inside);
-        soup.tri([0, y1, 0], ring(y1, r1, j), ring(y1, r1, i), u, shade(i), inside);
-        soup.tri([0, y0, 0], ring(y0, r0, i), ring(y0, r0, j), u, shade(i), inside);
+        const colour = tint ? shaded(tint, shade(i)) : undefined;
+        soup.quad(ring(y0, r0, i), ring(y0, r0, j), ring(y1, r1, j), ring(y1, r1, i), u, shade(i), inside, colour);
+        soup.tri([0, y1, 0], ring(y1, r1, j), ring(y1, r1, i), u, shade(i), inside, colour);
+        soup.tri([0, y0, 0], ring(y0, r0, i), ring(y0, r0, j), u, shade(i), inside, colour);
     }
 }
 
@@ -172,19 +185,26 @@ export function birdMesh(): RawMesh {
     return mesh;
 }
 
+/** The colours (linear RGB) of a tree mesh that carries its own vertex colours: bark and one species' canopy green. */
+export interface TreeColors {
+    trunk: Rgb;
+    canopy: Rgb;
+}
+
 /**
  * A tree centred on its canopy centre (the entity's position): a tapered trunk (`u = 0`) reaching `trunkLength`
  * metres below it, and a canopy (`u = 1`) of `canopyRadius` metres made of one main blob and three smaller ones.
- * `v` is a facet shade in about `[0.8, 1.2]`.
+ * `v` is a facet shade in about `[0.8, 1.2]`. The geometry is the same with or without `colors`; with them every
+ * facet also carries its vertex colour (the forest's props, which a standard material draws).
  */
-export function treeMesh(trunkLength: number, canopyRadius: number): RawMesh {
+export function treeMesh(trunkLength: number, canopyRadius: number, colors?: TreeColors): RawMesh {
     const soup = new Soup();
     const rand = sequence(0x7ee5);
-    prism(soup, 8, -trunkLength, -0.2 * canopyRadius, canopyRadius * 0.11, canopyRadius * 0.06, 0, (i) => 0.8 + 0.4 * ((i * 7) % 5) / 4);
-    blob(soup, [0, 0, 0], canopyRadius, 0.1, rand, 1, 1);
-    blob(soup, [0.55 * canopyRadius, -0.3 * canopyRadius, 0.2 * canopyRadius], 0.62 * canopyRadius, 0.12, rand, 1, 1);
-    blob(soup, [-0.5 * canopyRadius, -0.38 * canopyRadius, -0.3 * canopyRadius], 0.58 * canopyRadius, 0.12, rand, 1, 1);
-    blob(soup, [0.1 * canopyRadius, 0.6 * canopyRadius, -0.25 * canopyRadius], 0.55 * canopyRadius, 0.12, rand, 1, 1);
+    prism(soup, 8, -trunkLength, -0.2 * canopyRadius, canopyRadius * 0.11, canopyRadius * 0.06, 0, (i) => 0.8 + 0.4 * ((i * 7) % 5) / 4, colors?.trunk);
+    blob(soup, [0, 0, 0], canopyRadius, 0.1, rand, 1, 1, colors?.canopy);
+    blob(soup, [0.55 * canopyRadius, -0.3 * canopyRadius, 0.2 * canopyRadius], 0.62 * canopyRadius, 0.12, rand, 1, 1, colors?.canopy);
+    blob(soup, [-0.5 * canopyRadius, -0.38 * canopyRadius, -0.3 * canopyRadius], 0.58 * canopyRadius, 0.12, rand, 1, 1, colors?.canopy);
+    blob(soup, [0.1 * canopyRadius, 0.6 * canopyRadius, -0.25 * canopyRadius], 0.55 * canopyRadius, 0.12, rand, 1, 1, colors?.canopy);
     return soup.build();
 }
 
@@ -201,6 +221,25 @@ export function flowerMesh(height = 0.24): RawMesh {
         const side: V3 = [-radial[2], 0, radial[0]];
         const at = (r: number, s: number, y: number): V3 => [radial[0] * r + side[0] * s, height + y, radial[2] * r + side[2] * s];
         soup.quad(at(0, 0, 0), at(0.05, -0.04, 0.012), at(0.115, 0, 0.045), at(0.05, 0.04, 0.012), 1, [0, 0, 1, 0]);
+    }
+    return soup.build();
+}
+
+/**
+ * A tuft of grass standing on the origin: three thin blades (`u = 1`, the tag the sway material moves) that fan out from
+ * the root and lean outward. Blade tips carry `v = 1`, roots `v = 0`: the breeze displaces the tips. Single surfaces,
+ * drawn double-sided.
+ */
+export function grassMesh(height = 0.22): RawMesh {
+    const soup = new Soup();
+    const heights = [1, 0.74, 0.88];
+    for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.6;
+        const radial: V3 = [Math.cos(a), 0, Math.sin(a)];
+        const side: V3 = [-radial[2], 0, radial[0]];
+        const root = (s: number): V3 => [radial[0] * 0.012 + side[0] * s, 0, radial[2] * 0.012 + side[2] * s];
+        const tip: V3 = [radial[0] * 0.07, height * heights[i]!, radial[2] * 0.07];
+        soup.tri(root(-0.011), root(0.011), tip, 1, [0, 0, 1]);
     }
     return soup.build();
 }

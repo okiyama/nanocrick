@@ -13,7 +13,8 @@ import { ZooHost } from "./host";
 import { HudSystem } from "./hud";
 import { CameraSystem, CameraView, openingRig } from "./camera-system";
 import { BirdMaterial, FlowerMaterial, TreeMaterial } from "./material";
-import { atmosphere, instanceSets, park } from "./scene";
+import { atmosphere, instanceSets, park, surround } from "./scene";
+import { SkySystem } from "./sky";
 import { UploadState, UploadSystem, writeBoth } from "./upload";
 
 export { hud } from "./hud";
@@ -48,7 +49,7 @@ async function defaultGenesis(): Promise<Uint8Array> {
 /**
  * The murmuration exhibit (zoo-design.md §8): the wasm simulation, its ingress log, the slot buffer
  * upload, the material, the input, audio and HUD systems.
- * @spec NC-ZOO-VIEW-007, NC-ZOO-VIEW-014, NC-ZOO-VIEW-020
+ * @spec NC-ZOO-VIEW-007, NC-ZOO-VIEW-014, NC-ZOO-VIEW-020, NC-ZOO-VIEW-023, NC-ZOO-VIEW-024
  */
 export const MurmurationPlugin: Plugin = {
     name: "Murmuration",
@@ -63,7 +64,7 @@ export const MurmurationPlugin: Plugin = {
         StandardAudioPlugin,
         MurmurationClockPlugin,
     ],
-    systems: [commandsSystem(), UploadSystem, CameraSystem, AudioSystem, HudSystem],
+    systems: [commandsSystem(), UploadSystem, CameraSystem, SkySystem, AudioSystem, HudSystem],
     async initialize(world) {
         const config = world.resource(MurmurationConfig);
         const host = world.resource(ZooHost);
@@ -81,6 +82,7 @@ export const MurmurationPlugin: Plugin = {
         host.camera = atmosphere(world, rig.advance(0, 0, eyeGround((x, y) => module.groundZ(x, y), 64 * CONSTS.W)));
         const sets = instanceSets(world, config.slotCount);
         const flowers = park(world, module);
+        surround(world);
         registerPatches(world);
 
         const upload = world.resource(UploadState);
