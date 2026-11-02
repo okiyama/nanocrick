@@ -12,9 +12,6 @@ use nc_zoo::sim::{Ingest, Sim};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-/// The export digest recorded for the two-dimensional simulation; the 3-D park must differ.
-const OLD_2D_EXPORT: &str = "dced41f8d7865163d3b8542f8bf548e1404c0e89a63d28c4ed8d35d135a394c6";
-
 /// A small scenario with the same structure as Z1.
 const SMALL: Scenario = Scenario { seed: 0x5A53_4D41_4C4C, slot_count: 256, boids: 100, ticks: 120, checkpoint_every: 20, genesis_only: false };
 
@@ -348,7 +345,6 @@ fn z1_final_export_and_dlq_digests_equal_the_committed_fixture() {
     let (export, dlq) = z1_digests_uninterrupted();
     let (want_export, want_dlq) = (fixture("export_sha256"), fixture("dlq_sha256"));
     assert!(want_export.chars().any(|c| c != '0'), "fixtures/z1.json still holds the placeholder export digest");
-    assert_ne!(want_export, OLD_2D_EXPORT, "fixtures/z1.json still holds the two-dimensional export digest: regenerate it for the 3-D park");
     assert!(want_dlq.chars().any(|c| c != '0'), "fixtures/z1.json still holds the placeholder dlq digest");
     assert_eq!(hex(export), want_export, "savepoint export digest");
     assert_eq!(hex(dlq), want_dlq, "dlq.bin digest");

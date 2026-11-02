@@ -4,3 +4,4 @@ src/sim/nc_zoo.wasm.ts
 src/sim/layout.ts
 test-results
 tests/out
+src/sim/consts.ts

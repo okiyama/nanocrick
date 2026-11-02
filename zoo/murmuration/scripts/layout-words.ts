@@ -18,6 +18,8 @@ export const NEEDED = {
     state_flags: "SSE-STATE-FLAGS",
     owner_player_id: "SSE-OWNER-PLAYER-ID",
     last_ability_tick: "SSE-LAST-ABILITY-TICK",
+    pos_z_um: "SSE-POS-Z-UM",
+    vel_z_mm_s: "SSE-VEL-Z-MM-S",
 } as const;
 
 /** Word offsets (byte offset / 4) of the entity fields the shader reads; throws when any is absent or misaligned. */

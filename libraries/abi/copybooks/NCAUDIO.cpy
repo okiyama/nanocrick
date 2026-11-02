@@ -19,5 +19,5 @@
       *>      22  bit0 LOOP  bit1 SPATIAL  bit2 INTERRUPT
            05  AE-SOURCE-ENTITY-ID   USAGE BINARY-LONG UNSIGNED.
       *>      24
-           05  FILLER                PIC X(4).
-      *>      28  reserved, zero
+           05  AE-POS-Z-MM           USAGE BINARY-LONG SIGNED.
+      *>      28

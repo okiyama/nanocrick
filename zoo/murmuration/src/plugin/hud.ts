@@ -1,5 +1,6 @@
 import type { Resource, System, World } from "@dylanebert/shallot";
 import { ZooHost } from "./host";
+import { dominant, scheduleAt } from "./palette";
 
 export interface HudState {
     tick: bigint;
@@ -64,7 +65,7 @@ export function hudState(world: World): HudState {
         windowLow: m?.windowLow?.() ?? 0n,
         windowHigh: m?.currentTick() ?? 0n,
         audioDropped: m?.audioDropped?.() ?? 0n,
-        palette: "",
+        palette: dominant(scheduleAt(world.time.elapsed)).name,
         frameMs: host.frameMs,
         verifyLine: host.verifyLine,
         scrubTick: host.scrub.active ? host.scrub.tick : undefined,
@@ -112,7 +113,7 @@ const LEGEND: [string, string][] = [
     ["S / L", "save / load savepoint"],
     ["I", "save ingress log"],
     ["K", "restore drill"],
-    ["drag / wheel", "orbit / zoom"],
+    ["drag / wheel", "look around / zoom"],
 ];
 
 /**
@@ -144,6 +145,7 @@ export function hud(container: HTMLElement, world: World): () => void {
             row("rollback window", `[${s.windowLow}, ${s.windowHigh}]`) +
             row("dlq", `${s.dlqCount} · ${s.lastDlqReason}`) +
             row("audio dropped", String(s.audioDropped)) +
+            row("palette", s.palette) +
             row("frame", `${s.frameMs.toFixed(1)} ms`);
         rootLine.textContent = `state_root ${s.stateRoot}`;
         verify.textContent = s.verifyLine;

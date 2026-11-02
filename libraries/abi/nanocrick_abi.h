@@ -175,7 +175,8 @@ typedef struct nc_lob_order_payload {
 /* Payload for NC_LAYOUT_ECS_COMMAND (draft).
  * Envelope mapping: domain_id = entity_id, category_code = command
  * (1 SPAWN, 2 SET_VELOCITY, 3 DAMAGE, 4 DESPAWN, 5 ABILITY, 6 SET_ROTATION),
- * primary_value bytes 24..31 = (i32 a, i32 b), secondary_value = (i32 c, i32 d). */
+ * primary_value bytes 24..31 = (i32 a, i32 b), secondary_value = (i32 c, i32 d).
+ * The third axis travels in the payload (pos_z_um, vel_z_mm_s). */
 enum nc_ecs_command {
     NC_ECS_CMD_SPAWN        = 1,
     NC_ECS_CMD_SET_VELOCITY = 2,
@@ -193,7 +194,9 @@ typedef struct nc_ecs_command_payload {
                                  *    mrad (SET_ROTATION); 0 for SET_VELOCITY, DESPAWN, ABILITY */
     uint16_t entity_type;       /* 20 SPAWN only */
     uint16_t anim_state;        /* 22 */
-    uint8_t  _reserved[40];     /* 24 */
+    int32_t  pos_z_um;          /* 24 SPAWN only (altitude, micrometers) */
+    int32_t  vel_z_mm_s;        /* 28 SPAWN, SET_VELOCITY */
+    uint8_t  _reserved[32];     /* 32 */
 } nc_ecs_command_payload_t;
 
 /* Payload for NC_LAYOUT_CLEARING_AUTH / NC_LAYOUT_CLEARING_SETTLE (draft).
@@ -232,7 +235,9 @@ typedef struct nc_entity_state {          /* NC_PROFILE_ENTITY (draft) */
     uint32_t state_flags;                 /* 28 bit0 ALIVE, bit1 SHIELDED, bit2 HIT_FLASH */
     uint32_t owner_player_id;             /* 32 */
     uint32_t last_ability_tick;           /* 36 */
-    uint8_t  _reserved[24];               /* 40 */
+    int32_t  pos_z_um;                    /* 40 altitude, micrometers */
+    int32_t  vel_z_mm_s;                  /* 44 */
+    uint8_t  _reserved[16];               /* 48 */
 } nc_entity_state_t;
 
 typedef struct nc_account_windowed_state { /* NC_PROFILE_ACCOUNT_WINDOWED (draft) */
@@ -302,7 +307,7 @@ typedef struct nc_audio_event {
     int16_t  gain_milli_db;               /* 20 */
     uint16_t flags;                       /* 22 bit0 LOOP, bit1 SPATIAL, bit2 INTERRUPT */
     uint32_t source_entity_id;            /* 24 */
-    uint32_t _reserved;                   /* 28 */
+    int32_t  pos_z_mm;                    /* 28 */
 } nc_audio_event_t;
 
 /* ------------------------------------------------------------------ */
@@ -438,6 +443,8 @@ NC_ASSERT_SIZE(nc_fraud_auth_payload_t, 64);
 NC_ASSERT_SIZE(nc_lob_order_payload_t, 64);
 NC_ASSERT_OFF(nc_lob_order_payload_t, exec_qty, 24);
 NC_ASSERT_SIZE(nc_ecs_command_payload_t, 64);
+NC_ASSERT_OFF(nc_ecs_command_payload_t, pos_z_um, 24);
+NC_ASSERT_OFF(nc_ecs_command_payload_t, vel_z_mm_s, 28);
 NC_ASSERT_SIZE(nc_clearing_payload_t, 64);
 NC_ASSERT_SIZE(nc_account_state_t, 64);
 NC_ASSERT_OFF(nc_account_state_t, risk_flags, 32);
@@ -449,6 +456,8 @@ NC_ASSERT_OFF(nc_tubulin_dimer_state_t, dimer_flags, 20);
 NC_ASSERT_SIZE(nc_entity_state_t, 64);
 NC_ASSERT_OFF(nc_entity_state_t, state_flags, 28);
 NC_ASSERT_OFF(nc_entity_state_t, last_ability_tick, 36);
+NC_ASSERT_OFF(nc_entity_state_t, pos_z_um, 40);
+NC_ASSERT_OFF(nc_entity_state_t, vel_z_mm_s, 44);
 NC_ASSERT_SIZE(nc_account_windowed_state_t, 64);
 NC_ASSERT_OFF(nc_account_windowed_state_t, window_head, 35);
 NC_ASSERT_OFF(nc_account_windowed_state_t, window_buckets, 40);
@@ -462,6 +471,7 @@ NC_ASSERT_OFF(nc_savepoint_header_t, barrier_timestamp_ns, 96);
 NC_ASSERT_OFF(nc_savepoint_header_t, header_crc32, 124);
 NC_ASSERT_SIZE(nc_audio_event_t, 32);
 NC_ASSERT_OFF(nc_audio_event_t, source_entity_id, 24);
+NC_ASSERT_OFF(nc_audio_event_t, pos_z_mm, 28);
 NC_ASSERT_SIZE(nc_ring_header_t, 384);
 NC_ASSERT_OFF(nc_ring_header_t, producer_cursor, 128);
 NC_ASSERT_OFF(nc_ring_header_t, consumer_cursor, 256);

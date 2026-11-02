@@ -302,12 +302,12 @@ export class ZooModule {
         return this.exports.nz_entity_near(this.handle, x, y, z);
     }
     /** `nz_ground_z(x, y)`: the hill height in micrometres at a horizontal position in micrometres. */
-    groundZ(_x: number, _y: number): number {
-        throw new Error("not implemented: ZooModule.groundZ (NC-ZOO-ABI-005)");
+    groundZ(x: number, y: number): number {
+        return this.exports.nz_ground_z(x, y);
     }
-    /** `nz_consts_json` decoded: the rule constants of zoo-design.md §3.4 keyed by name. */
+    /** `nz_consts_json`: the rule constants of zoo-design.md §3.4 as a JSON object keyed by name. */
     constsJson(): string {
-        throw new Error("not implemented: ZooModule.constsJson (NC-ZOO-ABI-005)");
+        return DECODER.decode(this.lengthPrefixed((ptr, cap) => this.exports.nz_consts_json(ptr, cap)));
     }
     /** The alive slots of `entityType` in ascending order. */
     slotsOfType(entityType: number): number[] {

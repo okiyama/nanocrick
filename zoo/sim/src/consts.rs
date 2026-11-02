@@ -18,15 +18,12 @@ pub const VP_MIN: i64 = 1200;
 pub const VP_MAX: i64 = 3600;
 pub const VEL_LIMIT: i64 = 7200;
 pub const DV_MAX: i64 = 600;
-// The fixed two-dimensional gains below are replaced by the mood schedule (`rules::k_coh`, `k_sep`, `k_ali`).
-pub const K_COH: i64 = 6;
-pub const K_SEP: i64 = 256;
+// `K_COH`, `K_SEP` and `K_ALI` are the mood gains `rules::k_coh`, `k_sep` and `k_ali` (3..12, 160..512, 64..256).
 pub const K_FLEE: i64 = 64;
 pub const K_HUNT: i64 = 24;
 pub const K_BEACON: i64 = 2;
 pub const K_WALL: i64 = 32;
 pub const K_PULSE: i64 = 96;
-pub const K_ALI: i64 = 128;
 pub const WANDER: i64 = 150;
 pub const ABILITY_COOLDOWN: u64 = 20;
 pub const RING_LEN: usize = 64;
@@ -86,3 +83,22 @@ pub const P_AZ: u64 = 1699;
 pub const A_X: i64 = 9 << 20;
 pub const A_Y: i64 = 9 << 20;
 pub const A_Z: i64 = 3 << 20;
+
+/// The constants of `zoo-design.md` section 3.4 (and the tick length) as a JSON object keyed by
+/// name; the exhibit's build generates `src/sim/consts.ts` from it (`nz_consts_json`).
+// @spec NC-ZOO-ABI-005, NC-ZOO-VIEW-006
+pub fn consts_json() -> String {
+    macro_rules! table {
+        ($($name:ident),* $(,)?) => {
+            [$((stringify!($name), $name as i64)),*]
+        };
+    }
+    let rows = table![
+        TICK_MS, TICK_NS, W, Z_MAX, STATIC_SLOTS, N_TREES, MAX_COMMANDS_PER_TICK, CELL, K_NBR, K_PREY, R_SEP, R_FLEE, R_HUNT, R_CATCH,
+        R_BEACON, R_PULSE, R_CANOPY, T_TRUNK, R_TREE, R_TRUNK_AVOID, MARGIN, Z_MARGIN, Z_CRUISE, Z_AIR, H_HILL, R_HILL, V_MIN, V_MAX,
+        VP_MIN, VP_MAX, VEL_LIMIT, DV_MAX, WANDER, ABILITY_COOLDOWN, K_FLEE, K_HUNT, K_BEACON, K_WALL, K_PULSE, K_TREE, K_GROUND,
+        K_CRUISE, K_ATTRACT, P_COH, P_SEP, P_ALI, P_AX, P_AY, P_AZ, A_X, A_Y, A_Z,
+    ];
+    let body: Vec<String> = rows.iter().map(|(name, value)| format!("\"{name}\":{value}")).collect();
+    format!("{{{}}}", body.join(","))
+}

@@ -150,13 +150,13 @@ describe("nz_ingest return codes", () => {
         await withHandle3D(256, (ex, h) => {
             const spawn = (slot: number, tick: bigint) =>
                 ex.nz_encode_command(h, 1, slot, slot, 1, tick, 1000, 2000, 2_000_000, 1500, 0, 0, 3, 0, 0);
-            spawn(0, 0n);
+            spawn(64, 0n); // boids live at slots >= 64 (NC-ZOO-IN-006)
             expect(ex.nz_ingest(h)).toBe(0);
             for (let t = 0n; t < 3n; t++) {
                 ex.nz_encode_control(h, STATUS.TICK, t, t * TICK_NS);
                 ex.nz_ingest(h);
             }
-            spawn(1, 1n); // target_tick 1 < current_tick 3, inside the window
+            spawn(65, 1n); // target_tick 1 < current_tick 3, inside the window
             expect(ex.nz_ingest(h)).toBe(1);
         });
     });
@@ -202,11 +202,12 @@ describe("queries and buffer conventions", () => {
                 ex.nz_encode_command(h, 1, slot, slot, 1, 0n, x, 0, z, 1500, 0, 0, 3, type, 0);
                 expect(ex.nz_ingest(h)).toBe(0);
             };
-            spawn(5, 0, 1_000_000);
-            spawn(3, 0, -1_000_000); // equidistant from (0, 0, 1 m) with slot 5
-            spawn(1, 1, 10); // a predator at the origin is not a boid
-            expect(ex.nz_entity_near(h, 0, 0, 1_000_000)).toBe(3);
-            expect(ex.nz_entity_near(h, 900_000, 0, 1_000_000)).toBe(5);
+            // boids and predators live at slots >= 64 (NC-ZOO-IN-006)
+            spawn(69, 0, 1_000_000);
+            spawn(67, 0, -1_000_000); // equidistant from (0, 0, 1 m) with slot 69
+            spawn(65, 1, 10); // a predator at the origin is not a boid
+            expect(ex.nz_entity_near(h, 0, 0, 1_000_000)).toBe(67);
+            expect(ex.nz_entity_near(h, 900_000, 0, 1_000_000)).toBe(69);
         });
     });
 
@@ -217,17 +218,18 @@ describe("queries and buffer conventions", () => {
                 ex.nz_encode_command(h, 1, slot, slot, 1, 0n, x, y, z, 1500, 0, 0, 3, 0, 0);
                 expect(ex.nz_ingest(h)).toBe(0);
             };
-            spawn(9, 500_000, 0, 12_000_000); // horizontally nearest to the origin, far above it
-            spawn(4, 1_000_000, 0, 2_000_000); // nearest in three dimensions
-            expect(ex.nz_entity_near(h, 0, 0, 0)).toBe(4);
-            expect(ex.nz_entity_near(h, 0, 0, 12_000_000)).toBe(9);
-            // equidistant in three dimensions: (1 m, 0, 7 m) and (-1 m, 0, 7 m) from (0, 0, 7 m) with slots 11 and 6
-            spawn(11, 1_000_000, 0, 7_000_000);
-            spawn(6, -1_000_000, 0, 7_000_000);
-            expect(ex.nz_entity_near(h, 0, 0, 7_000_000)).toBe(6);
+            // boids live at slots >= 64 (NC-ZOO-IN-006)
+            spawn(73, 500_000, 0, 12_000_000); // horizontally nearest to the origin, far above it
+            spawn(68, 1_000_000, 0, 2_000_000); // nearest in three dimensions
+            expect(ex.nz_entity_near(h, 0, 0, 0)).toBe(68);
+            expect(ex.nz_entity_near(h, 0, 0, 12_000_000)).toBe(73);
+            // equidistant in three dimensions: (1 m, 0, 7 m) and (-1 m, 0, 7 m) from (0, 0, 7 m) with slots 75 and 70
+            spawn(75, 1_000_000, 0, 7_000_000);
+            spawn(70, -1_000_000, 0, 7_000_000);
+            expect(ex.nz_entity_near(h, 0, 0, 7_000_000)).toBe(70);
             // the same horizontal offset at a different altitude breaks the tie: (0, 0, 7 m) vs (1 m, 0, 7 m) and a boid at (0, 0, 9 m)
-            spawn(2, 0, 0, 9_000_000);
-            expect(ex.nz_entity_near(h, 0, 0, 8_600_000)).toBe(2);
+            spawn(66, 0, 0, 9_000_000);
+            expect(ex.nz_entity_near(h, 0, 0, 8_600_000)).toBe(66);
         });
     });
 
@@ -238,13 +240,14 @@ describe("queries and buffer conventions", () => {
                 ex.nz_encode_command(h, 1, slot, slot, 1, 0n, 1000 * slot, 0, 1_000_000, 0, 0, 0, 1, type, 0);
                 expect(ex.nz_ingest(h)).toBe(0);
             };
-            spawn(9, 1);
-            spawn(2, 1);
+            // predators and boids live at slots >= 64, beacons below (NC-ZOO-IN-006)
+            spawn(73, 1);
+            spawn(66, 1);
             spawn(5, 2);
-            spawn(7, 0);
+            spawn(71, 0);
             const ptr = ex.nz_alloc(16 * 4);
             expect(ex.nz_slots_of_type(h, 1, ptr, 16)).toBe(2);
-            expect(Array.from(new Uint32Array(ex.memory.buffer, ptr, 2))).toEqual([2, 9]);
+            expect(Array.from(new Uint32Array(ex.memory.buffer, ptr, 2))).toEqual([66, 73]);
             expect(ex.nz_slots_of_type(h, 2, ptr, 16)).toBe(1);
             expect(ex.nz_slots_of_type(h, 1, ptr, 1)).toBe(2); // full count even when the buffer is short
         });
@@ -254,10 +257,13 @@ describe("queries and buffer conventions", () => {
     test("nz_lowest_dead_slot returns the lowest non-alive slot >= from, or -1", async () => {
         await withHandle3D(256, (ex, h) => {
             expect(ex.nz_lowest_dead_slot(h, 0)).toBe(0);
-            ex.nz_encode_command(h, 1, 0, 0, 1, 0n, 0, 0, 1_000_000, 1500, 0, 0, 3, 0, 0);
+            ex.nz_encode_command(h, 1, 0, 0, 1, 0n, 0, 0, 0, 0, 0, 0, 1, 2, 0); // a beacon in the static region (NC-ZOO-IN-006)
+            expect(ex.nz_ingest(h)).toBe(0);
+            ex.nz_encode_command(h, 1, 64, 64, 1, 0n, 0, 0, 1_000_000, 1500, 0, 0, 3, 0, 0); // a boid in the mobile region
             expect(ex.nz_ingest(h)).toBe(0);
             expect(ex.nz_lowest_dead_slot(h, 0)).toBe(1);
-            expect(ex.nz_lowest_dead_slot(h, 7)).toBe(7);
+            expect(ex.nz_lowest_dead_slot(h, 64)).toBe(65);
+            expect(ex.nz_lowest_dead_slot(h, 71)).toBe(71);
             expect(ex.nz_lowest_dead_slot(h, 256)).toBe(-1);
         });
     });
@@ -389,9 +395,9 @@ describe("encoder (three-dimensional commands)", () => {
     // @spec NC-ZOO-ABI-009
     test("the record CRC covers the z fields: a command is accepted as encoded and dead-lettered with CRC_MISMATCH after one z byte changes", async () => {
         await withHandle3D(256, (ex, h) => {
-            ex.nz_encode_command(h, 1, 7, 7, 1, 0n, 111, 222, 3_333_333, 444, 555, 666, 3, 0, 0);
+            ex.nz_encode_command(h, 1, 71, 71, 1, 0n, 111, 222, 3_333_333, 444, 555, 666, 3, 0, 0); // a boid: slots >= 64 (NC-ZOO-IN-006)
             expect(ex.nz_ingest(h)).toBe(0);
-            ex.nz_encode_command(h, 1, 8, 8, 1, 0n, 111, 222, 3_333_333, 444, 555, 666, 3, 0, 0);
+            ex.nz_encode_command(h, 1, 72, 72, 1, 0n, 111, 222, 3_333_333, 444, 555, 666, 3, 0, 0);
             bytesAt(ex, ex.nz_record_ptr(h), 128)[88]! ^= 0x01;
             expect(ex.nz_ingest(h)).toBe(2);
             expect(ex.nz_last_dlq_reason(h)).toBe(4); // 4 CRC_MISMATCH

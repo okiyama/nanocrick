@@ -5,7 +5,7 @@
   "boids": 2048,
   "ticks": 400,
   "checkpoint_every": 40,
-  "export_sha256": "dced41f8d7865163d3b8542f8bf548e1404c0e89a63d28c4ed8d35d135a394c6",
-  "dlq_sha256": "047b3e7c0977bcfcb8038910053e95dad3681cfafc99c16b9946a2b29109c19f",
+  "export_sha256": "af3f9861592c23d4b2779890cbd4cd05bf42034f29cc7d69aa32f23e40509b9c",
+  "dlq_sha256": "5d5fcf553a0a5d93084853b6cc21259eead8b7af91266777ece64321ed73bce5",
   "note": "SHA-256 of the savepoint export of the last committed epoch (epoch 9) and of dlq.bin of the native nc-zoo run over Z1, recorded in Phase 6. Regenerate both with nc-zoo gen, nc-zoo run and nc-rust savepoint export whenever the generator or the simulation rules change."
 }

@@ -72,7 +72,7 @@ describe("airPoint (zoo-design.md §8.3)", () => {
         expect(near(g.y, Math.round(30 * Math.cos(a) * M))).toBe(true); // 5.2 m: inside the horizontal clamp
         expect(g.z).toBe(ground(g.x, g.y) + M);
         expect(g.z).toBeGreaterThan(M); // on the hill
-        const shallow = airPoint(ray([0, -0.05, -1]), ground, C);
+        const shallow = airPoint(ray([0, -0.2, -1]), ground, C); // 30 m along it is 0.5 m below the plane z = 0, beyond the walls horizontally
         expect(shallow.y).toBe(C.W - M);
         expect(shallow.z).toBe(ground(shallow.x, shallow.y) + M); // beyond R_HILL the ground is 0: the floor is 1 m
         expect(shallow.z).toBe(M);

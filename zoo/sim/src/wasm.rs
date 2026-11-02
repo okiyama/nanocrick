@@ -160,7 +160,7 @@ pub extern "C" fn nz_lowest_dead_slot(h: u32, from: u32) -> i32 {
     inst(h).sim.lowest_dead_slot(from).map_or(-1, |k| k as i32)
 }
 
-/// The alive boid nearest to `(x, y)`, `-1` when none.
+/// The alive boid nearest to `(x, y, z)` (three-dimensional), `-1` when none.
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
 #[no_mangle]
 pub extern "C" fn nz_entity_near(h: u32, x: i32, y: i32, z: i32) -> i32 {
@@ -280,6 +280,25 @@ pub extern "C" fn nz_gen(seed: u64, slot_count: u32, boids: u32, ticks: u64, che
 #[no_mangle]
 pub extern "C" fn nz_layout_json(out_ptr: u32, cap_bytes: u32) -> u32 {
     let json = crate::layout::layout_json();
+    if json.len() <= cap_bytes as usize {
+        out_bytes(out_ptr, json.len()).copy_from_slice(json.as_bytes());
+    }
+    json.len() as u32
+}
+
+/// The hill function `ground(x, y)` in micrometers.
+// @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
+#[no_mangle]
+pub extern "C" fn nz_ground_z(x: i32, y: i32) -> i32 {
+    Sim::ground_z(x, y)
+}
+
+/// Writes the constants JSON (`zoo-design.md` section 3.4) when `cap_bytes` suffices; returns its
+/// length either way.
+// @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005, NC-ZOO-VIEW-006
+#[no_mangle]
+pub extern "C" fn nz_consts_json(out_ptr: u32, cap_bytes: u32) -> u32 {
+    let json = crate::consts::consts_json();
     if json.len() <= cap_bytes as usize {
         out_bytes(out_ptr, json.len()).copy_from_slice(json.as_bytes());
     }

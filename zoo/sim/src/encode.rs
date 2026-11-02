@@ -41,7 +41,6 @@ impl Encoder {
         &mut self, kind: u16, domain: u32, target: u32, player: u32, target_tick: u64, x: i32, y: i32, z: i32, vx: i32, vy: i32, vz: i32,
         amount: i32, entity_type: u16, anim: u16,
     ) -> WireRecord {
-        let _ = (z, vz); // stub: Phase 6 writes them to WRE-POS-Z-UM and WRE-VEL-Z-MM-S
         let mut r: WireRecord = bytemuck::Zeroable::zeroed();
         r.sequence_id = self.seq();
         r.timestamp_ns = target_tick.wrapping_mul(TICK_NS);
@@ -51,7 +50,7 @@ impl Encoder {
         r.layout_id = layout::ECS_COMMAND;
         r.primary_value = pack(x, y) as i64;
         r.secondary_value = pack(vx, vy);
-        let p = EcsCommandPayload { target_tick, player_id: player, target_entity: target, amount, entity_type, anim_state: anim, pos_z_um: 0, vel_z_mm_s: 0, _reserved: [0; 32] };
+        let p = EcsCommandPayload { target_tick, player_id: player, target_entity: target, amount, entity_type, anim_state: anim, pos_z_um: z, vel_z_mm_s: vz, _reserved: [0; 32] };
         r.payload = bytemuck::cast(p);
         seal(r)
     }

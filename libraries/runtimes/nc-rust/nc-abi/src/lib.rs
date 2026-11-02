@@ -384,7 +384,7 @@ macro_rules! row {
     }};
 }
 
-static LAYOUT: [LayoutRow; 125] = [
+static LAYOUT: [LayoutRow; 130] = [
     row!("NC-WIRE-RECORD", "WR-SEQUENCE-ID", WireRecord, sequence_id => 0, 8),
     row!("NC-WIRE-RECORD", "WR-TIMESTAMP-NS", WireRecord, timestamp_ns => 8, 8),
     row!("NC-WIRE-RECORD", "WR-DOMAIN-ID", WireRecord, domain_id => 16, 4),
@@ -423,6 +423,10 @@ static LAYOUT: [LayoutRow; 125] = [
     row!("NC-WIRE-RECORD", "WRE-AMOUNT", payload EcsCommandPayload, amount => 80, 4),
     row!("NC-WIRE-RECORD", "WRE-ENTITY-TYPE", payload EcsCommandPayload, entity_type => 84, 2),
     row!("NC-WIRE-RECORD", "WRE-ANIM-STATE", payload EcsCommandPayload, anim_state => 86, 2),
+    // @spec NC-LIB-ABI-015
+    row!("NC-WIRE-RECORD", "WRE-POS-Z-UM", payload EcsCommandPayload, pos_z_um => 88, 4),
+    // @spec NC-LIB-ABI-015
+    row!("NC-WIRE-RECORD", "WRE-VEL-Z-MM-S", payload EcsCommandPayload, vel_z_mm_s => 92, 4),
     row!("NC-WIRE-RECORD", "WRC-AUTH-SEQUENCE-ID", payload ClearingPayload, auth_sequence_id => 64, 8),
     row!("NC-WIRE-RECORD", "WRC-WINDOW-ID", payload ClearingPayload, window_id => 72, 4),
     row!("NC-WIRE-RECORD", "WRC-CURRENCY-NUMERIC", payload ClearingPayload, currency_numeric => 76, 2),
@@ -444,6 +448,10 @@ static LAYOUT: [LayoutRow; 125] = [
     row!("NC-STATE-SLOT", "SSE-STATE-FLAGS", EntityState, state_flags => 28, 4),
     row!("NC-STATE-SLOT", "SSE-OWNER-PLAYER-ID", EntityState, owner_player_id => 32, 4),
     row!("NC-STATE-SLOT", "SSE-LAST-ABILITY-TICK", EntityState, last_ability_tick => 36, 4),
+    // @spec NC-LIB-ABI-015
+    row!("NC-STATE-SLOT", "SSE-POS-Z-UM", EntityState, pos_z_um => 40, 4),
+    // @spec NC-LIB-ABI-015
+    row!("NC-STATE-SLOT", "SSE-VEL-Z-MM-S", EntityState, vel_z_mm_s => 44, 4),
     row!("NC-STATE-SLOT", "SSAW-TOTAL-SPEND-CENTS", AccountWindowedState, total_spend_cents => 0, 8),
     row!("NC-STATE-SLOT", "SSAW-TX-COUNT", AccountWindowedState, tx_count => 8, 8),
     row!("NC-STATE-SLOT", "SSAW-LAST-TIMESTAMP-NS", AccountWindowedState, last_timestamp_ns => 16, 8),
@@ -481,6 +489,8 @@ static LAYOUT: [LayoutRow; 125] = [
     row!("NC-AUDIO-EVENT", "AE-GAIN-MILLI-DB", AudioEvent, gain_milli_db => 20, 2),
     row!("NC-AUDIO-EVENT", "AE-FLAGS", AudioEvent, flags => 22, 2),
     row!("NC-AUDIO-EVENT", "AE-SOURCE-ENTITY-ID", AudioEvent, source_entity_id => 24, 4),
+    // @spec NC-LIB-ABI-015
+    row!("NC-AUDIO-EVENT", "AE-POS-Z-MM", AudioEvent, pos_z_mm => 28, 4),
     row!("NC-RING-HEADER", "RH-MAGIC", RingHeader, magic => 0, 8),
     row!("NC-RING-HEADER", "RH-LAYOUT-VERSION", RingHeader, layout_version => 8, 2),
     row!("NC-RING-HEADER", "RH-RECORD-SIZE", RingHeader, record_size => 10, 2),

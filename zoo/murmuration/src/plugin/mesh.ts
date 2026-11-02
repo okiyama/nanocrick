@@ -1,51 +1,236 @@
+// Procedural low-poly meshes of the exhibit and the park, in shallot's mesh layout: eight floats per vertex
+// (`px py pz u nx ny nz v`), flat-shaded (three unshared vertices per triangle). The otherwise unused `u` and
+// `v` carry tags the vertex functions read: `u` names the part (body/wing, trunk/canopy, petal/stem) and `v` a
+// per-part weight (wing-tip or petal-tip flap, facet shade).
 import { type World, Meshes } from "@dylanebert/shallot";
 
-type V3 = readonly [number, number, number];
+export type V3 = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const scale = (a: V3, s: number): V3 => [a[0] * s, a[1] * s, a[2] * s];
 const cross = (a: V3, b: V3): V3 => [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
 ];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const normalize = (a: V3): V3 => {
+    const l = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / l, a[1] / l, a[2] / l];
+};
 
-/**
- * A small flat-shaded tetrahedron, 1 m long, its tip on +x (boids and predators face along it; the
- * material stretches it into a pillar for beacons). Faces are wound counter-clockwise outward.
- */
-export function tetrahedron(): { vertices: Float32Array; indices: Uint32Array } {
-    const tip: V3 = [0.5, 0, 0];
-    const a: V3 = [-0.5, 0.26, 0];
-    const b: V3 = [-0.5, -0.15, 0.22];
-    const c: V3 = [-0.5, -0.15, -0.22];
-    const centroid: V3 = [(tip[0] + a[0] + b[0] + c[0]) / 4, (tip[1] + a[1] + b[1] + c[1]) / 4, 0];
-    const faces: [V3, V3, V3][] = [
-        [tip, a, b],
-        [tip, b, c],
-        [tip, c, a],
-        [a, c, b],
-    ];
-    const vertices = new Float32Array(faces.length * 3 * 8);
-    const indices = new Uint32Array(faces.length * 3);
-    faces.forEach((face, f) => {
-        let [p, q, r] = face;
-        let n = cross(sub(q, p), sub(r, p));
-        if (dot(n, sub(p, centroid)) < 0) {
-            [q, r] = [r, q];
-            n = cross(sub(q, p), sub(r, p));
-        }
-        const len = Math.hypot(...n) || 1;
-        [p, q, r].forEach((v, i) => {
-            const o = (f * 3 + i) * 8;
-            vertices.set([v[0], v[1], v[2], i === 1 ? 1 : 0, n[0] / len, n[1] / len, n[2] / len, i === 2 ? 1 : 0], o);
-            indices[f * 3 + i] = f * 3 + i;
-        });
-    });
-    return { vertices, indices };
+export interface RawMesh {
+    vertices: Float32Array;
+    indices: Uint32Array;
+    /** RGBA per vertex, when any triangle carried a colour. */
+    color?: Float32Array;
 }
 
-/** Register the boid mesh and return its handle. */
-export function addBoidMesh(world: World) {
-    return world.resource(Meshes).add({ name: "murmuration-boid", ...tetrahedron() });
+/** A triangle soup with flat normals. */
+export class Soup {
+    private readonly v: number[] = [];
+    private readonly c: number[] = [];
+    private colored = false;
+
+    /**
+     * One triangle. `inside` (a point inside the solid) orients it outward; without it the winding stands.
+     * `u` is the part tag; `w` the per-corner weight tags (`v`), one number for all three corners.
+     */
+    tri(a: V3, b: V3, c: V3, u: number, w: number | V3 = 0, inside?: V3, color?: Rgb): this {
+        let [p, q, r] = [a, b, c];
+        let weights: V3 = typeof w === "number" ? [w, w, w] : w;
+        let n = cross(sub(q, p), sub(r, p));
+        if (inside) {
+            const centre = scale(add(add(p, q), r), 1 / 3);
+            if (dot(n, sub(centre, inside)) < 0) {
+                [q, r] = [r, q];
+                weights = [weights[0], weights[2], weights[1]];
+                n = cross(sub(q, p), sub(r, p));
+            }
+        }
+        const nn = normalize(n);
+        [p, q, r].forEach((pt, i) => {
+            this.v.push(pt[0], pt[1], pt[2], u, nn[0], nn[1], nn[2], weights[i]!);
+            this.c.push(color?.[0] ?? 1, color?.[1] ?? 1, color?.[2] ?? 1, 1);
+        });
+        if (color) this.colored = true;
+        return this;
+    }
+
+    quad(a: V3, b: V3, c: V3, d: V3, u: number, w: number | [number, number, number, number] = 0, inside?: V3, color?: Rgb): this {
+        const ws: [number, number, number, number] = typeof w === "number" ? [w, w, w, w] : w;
+        return this.tri(a, b, c, u, [ws[0], ws[1], ws[2]], inside, color).tri(a, c, d, u, [ws[0], ws[2], ws[3]], inside, color);
+    }
+
+    build(): RawMesh {
+        const count = this.v.length / 8;
+        const indices = new Uint32Array(count);
+        for (let i = 0; i < count; i++) indices[i] = i;
+        return { vertices: new Float32Array(this.v), indices, ...(this.colored ? { color: new Float32Array(this.c) } : {}) };
+    }
+}
+
+/** Deterministic pseudo-random sequence in `[0, 1)` (mulberry32). */
+export function sequence(seed: number): () => number {
+    let s = seed >>> 0;
+    return () => {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/** An icosphere's unit vertices and faces (one subdivision: 80 faces). */
+function icosphere(): { points: V3[]; faces: [number, number, number][] } {
+    const t = (1 + Math.sqrt(5)) / 2;
+    const base: V3[] = [
+        [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
+        [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
+        [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1],
+    ];
+    const points = base.map(normalize);
+    let faces: [number, number, number][] = [
+        [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+        [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+        [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+        [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
+    ];
+    const cache = new Map<string, number>();
+    const midpoint = (a: number, b: number) => {
+        const key = a < b ? `${a}:${b}` : `${b}:${a}`;
+        let index = cache.get(key);
+        if (index === undefined) {
+            points.push(normalize(scale(add(points[a]!, points[b]!), 0.5)));
+            index = points.length - 1;
+            cache.set(key, index);
+        }
+        return index;
+    };
+    faces = faces.flatMap(([a, b, c]) => {
+        const ab = midpoint(a, b);
+        const bc = midpoint(b, c);
+        const ca = midpoint(c, a);
+        return [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]] as [number, number, number][];
+    });
+    return { points, faces };
+}
+
+/** A low-poly blob: an icosphere of `radius` at `centre`, vertices pushed in and out by `jitter` (a fraction of the radius). */
+function blob(soup: Soup, centre: V3, radius: number, jitter: number, rand: () => number, u: number, shade: number): void {
+    const { points, faces } = icosphere();
+    const moved = points.map((p) => add(centre, scale(p, radius * (1 + jitter * (rand() * 2 - 1)))));
+    for (const [a, b, c] of faces) soup.tri(moved[a]!, moved[b]!, moved[c]!, u, shade * (0.8 + 0.4 * rand()), centre);
+}
+
+/** A closed prism from `y0` to `y1` with `sides` sides, radii `r0` at the bottom and `r1` at the top, around the y axis. */
+function prism(soup: Soup, sides: number, y0: number, y1: number, r0: number, r1: number, u: number, shade: (side: number) => number): void {
+    const ring = (y: number, r: number, i: number): V3 => {
+        const a = (i / sides) * Math.PI * 2;
+        return [Math.cos(a) * r, y, Math.sin(a) * r];
+    };
+    const inside: V3 = [0, (y0 + y1) / 2, 0];
+    for (let i = 0; i < sides; i++) {
+        const j = (i + 1) % sides;
+        soup.quad(ring(y0, r0, i), ring(y0, r0, j), ring(y1, r1, j), ring(y1, r1, i), u, shade(i), inside);
+        soup.tri([0, y1, 0], ring(y1, r1, j), ring(y1, r1, i), u, shade(i), inside);
+        soup.tri([0, y0, 0], ring(y0, r0, i), ring(y0, r0, j), u, shade(i), inside);
+    }
+}
+
+/** The bird's overall size factor on the dimensions in {@link birdMesh}. */
+const BIRD_SCALE = 0.85;
+
+/**
+ * The paper bird, about 0.45 m long and 0.7 m across: a dart body (`u = 0`) with its nose on local `+x`, up on `+y`,
+ * and two swept paper wings (`u = 1`) along `±z`, whose tip vertices carry `v = 1` (the weight the flap
+ * displaces) and whose root vertices `v = 0`. The wings are single surfaces, drawn double-sided.
+ */
+export function birdMesh(): RawMesh {
+    const soup = new Soup();
+    const tip: V3 = [0.3, 0, 0];
+    const top: V3 = [-0.22, 0.08, 0];
+    const left: V3 = [-0.22, -0.055, 0.065];
+    const right: V3 = [-0.22, -0.055, -0.065];
+    const inside: V3 = [-0.05, 0, 0];
+    soup.tri(tip, top, left, 0, 0.9, inside);
+    soup.tri(tip, left, right, 0, 0.55, inside);
+    soup.tri(tip, right, top, 0, 1, inside);
+    soup.tri(top, right, left, 0, 0.7, inside);
+    for (const side of [1, -1]) {
+        const root0: V3 = [0.1, 0.01, 0.03 * side];
+        const root1: V3 = [-0.17, 0.01, 0.03 * side];
+        const trail: V3 = [-0.2, 0.03, 0.42 * side];
+        const lead: V3 = [0.01, 0.03, 0.36 * side];
+        soup.quad(root0, root1, trail, lead, 1, [0, 0, 1, 1]);
+    }
+    const mesh = soup.build();
+    for (let i = 0; i < mesh.vertices.length; i += 8) for (let k = 0; k < 3; k++) mesh.vertices[i + k]! *= BIRD_SCALE;
+    return mesh;
+}
+
+/**
+ * A tree centred on its canopy centre (the entity's position): a tapered trunk (`u = 0`) reaching `trunkLength`
+ * metres below it, and a canopy (`u = 1`) of `canopyRadius` metres made of one main blob and three smaller ones.
+ * `v` is a facet shade in about `[0.8, 1.2]`.
+ */
+export function treeMesh(trunkLength: number, canopyRadius: number): RawMesh {
+    const soup = new Soup();
+    const rand = sequence(0x7ee5);
+    prism(soup, 8, -trunkLength, -0.2 * canopyRadius, canopyRadius * 0.11, canopyRadius * 0.06, 0, (i) => 0.8 + 0.4 * ((i * 7) % 5) / 4);
+    blob(soup, [0, 0, 0], canopyRadius, 0.1, rand, 1, 1);
+    blob(soup, [0.55 * canopyRadius, -0.3 * canopyRadius, 0.2 * canopyRadius], 0.62 * canopyRadius, 0.12, rand, 1, 1);
+    blob(soup, [-0.5 * canopyRadius, -0.38 * canopyRadius, -0.3 * canopyRadius], 0.58 * canopyRadius, 0.12, rand, 1, 1);
+    blob(soup, [0.1 * canopyRadius, 0.6 * canopyRadius, -0.25 * canopyRadius], 0.55 * canopyRadius, 0.12, rand, 1, 1);
+    return soup.build();
+}
+
+/** A slim beacon pillar standing on the origin: a hexagonal shaft (`u = 0`) topped by a gem (`u = 1`). */
+export function pillarMesh(height = 2.4): RawMesh {
+    const soup = new Soup();
+    prism(soup, 6, 0, height, 0.07, 0.05, 0, (i) => 0.85 + 0.3 * (i % 2));
+    const centre: V3 = [0, height + 0.3, 0];
+    const r = 0.2;
+    const pole = (s: number): V3 => [0, centre[1] + s * r * 1.5, 0];
+    for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        const b = ((i + 1) / 4) * Math.PI * 2;
+        const p: V3 = [Math.cos(a) * r, centre[1], Math.sin(a) * r];
+        const q: V3 = [Math.cos(b) * r, centre[1], Math.sin(b) * r];
+        soup.tri(pole(1), q, p, 1, 1, centre);
+        soup.tri(pole(-1), p, q, 1, 0.8, centre);
+    }
+    return soup.build();
+}
+
+/**
+ * A paper flower standing on the origin: a thin three-sided stem (`u = 0`) and three petals (`u = 1`) that fan
+ * out from its top and tilt up. Petal tips carry `v = 1`, petal roots `v = 0`: the breeze displaces the tips.
+ */
+export function flowerMesh(height = 0.24): RawMesh {
+    const soup = new Soup();
+    prism(soup, 3, 0, height, 0.009, 0.007, 0, () => 0.9);
+    for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.3;
+        const radial: V3 = [Math.cos(a), 0, Math.sin(a)];
+        const side: V3 = [-radial[2], 0, radial[0]];
+        const at = (r: number, s: number, y: number): V3 => [radial[0] * r + side[0] * s, height + y, radial[2] * r + side[2] * s];
+        soup.quad(at(0, 0, 0), at(0.05, -0.04, 0.012), at(0.115, 0, 0.045), at(0.05, 0.04, 0.012), 1, [0, 0, 1, 0]);
+    }
+    return soup.build();
+}
+
+/** A closed cylinder standing on the origin (the picnic cups). */
+export function cylinderMesh(radius: number, height: number, sides = 12): RawMesh {
+    const soup = new Soup();
+    prism(soup, sides, 0, height, radius, radius * 1.15, 0, () => 1);
+    return soup.build();
+}
+
+/** Register a mesh and return its handle. */
+export function addMesh(world: World, name: string, mesh: RawMesh) {
+    return world.resource(Meshes).add({ name, vertices: mesh.vertices, indices: mesh.indices, ...(mesh.color ? { color: mesh.color } : {}) });
 }

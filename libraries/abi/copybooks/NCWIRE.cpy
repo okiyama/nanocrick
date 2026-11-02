@@ -120,8 +120,12 @@
       *>          20  SPAWN only
                10  WRE-ANIM-STATE        USAGE BINARY-SHORT UNSIGNED.
       *>          22
-               10  FILLER                PIC X(40).
-      *>          24  reserved, zero
+               10  WRE-POS-Z-UM          USAGE BINARY-LONG SIGNED.
+      *>          24  SPAWN only; 0 for others
+               10  WRE-VEL-Z-MM-S        USAGE BINARY-LONG SIGNED.
+      *>          28  SPAWN, SET-VELOCITY; 0 for others
+               10  FILLER                PIC X(32).
+      *>          32  reserved, zero
            05  WR-PAYLOAD-CLEARING REDEFINES WR-PAYLOAD.
       *>          layouts 4 and 5 CLEARING (draft, NC-GYM-JOIN)
                10  WRC-AUTH-SEQUENCE-ID  USAGE BINARY-DOUBLE UNSIGNED.

@@ -4,10 +4,21 @@ import type * as d from "typegpu/data";
 import { SLOT_BYTES } from "../sim/module";
 import { FIXED_PER_TICK } from "./clock";
 import { ZooHost } from "./host";
+import { blended, scheduleAt, type BlendedPalette } from "./palette";
 
-/** The material's mutable parameter row (see `material.ts`): what the upload system keeps current. */
+/** What the upload system publishes to the material rows every frame. */
+export interface FrameValues {
+    currHalf: number;
+    alpha: number;
+    /** presentation seconds */
+    time: number;
+    /** the palette schedule at `time`, resolved to colours */
+    palette: BlendedPalette;
+}
+
+/** The materials' mutable parameter rows (see `material.ts`): the three instance sets and the flowers. */
 export interface MaterialParams {
-    update(params: { currHalf: number; alpha: number; time: number }): void;
+    update(values: FrameValues): void;
 }
 
 export interface UploadStateValue {
@@ -82,6 +93,11 @@ export const UploadSystem: System = {
 
         const time = world.time;
         state.alpha = ((time.fixedTick % FIXED_PER_TICK) + time.fixedAlpha) / FIXED_PER_TICK;
-        state.material?.update({ currHalf: state.currHalf, alpha: state.alpha, time: time.elapsed });
+        state.material?.update({
+            currHalf: state.currHalf,
+            alpha: state.alpha,
+            time: time.elapsed,
+            palette: blended(scheduleAt(time.elapsed)),
+        });
     },
 };

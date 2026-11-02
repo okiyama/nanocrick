@@ -1,4 +1,4 @@
-// The pointer's air point (zoo-design.md §8.3). Phase 5 stub: the behaviour is implemented in Phase 6.
+// The pointer's air point (zoo-design.md §8.3).
 // @spec NC-ZOO-VIEW-008
 
 /** A camera ray in render coordinates (metres, `y` up): `dir` is unit length. */
@@ -21,6 +21,14 @@ export interface AirPoint {
     z: number;
 }
 
+/** The distance along a ray (metres) at which an air point is taken when the plane `z = Z_AIR` is not nearer. */
+export const AIR_REACH_M = 30;
+/** The margin (micrometres) the air point keeps from the world's walls, its ceiling and the ground. */
+export const AIR_MARGIN_UM = 1_000_000;
+const UM_PER_M = 1e6;
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
 /**
  * The air point `g` of a camera ray: at distance `s` along the ray, `s` being the distance to the plane
  * `z = Z_AIR` when the ray climbs and `30 m` otherwise (also the cap), converted to micrometres, clamped
@@ -28,9 +36,18 @@ export interface AirPoint {
  * `groundZ(x, y)` is the module's `nz_ground_z` (micrometres in, micrometres out).
  */
 export function airPoint(
-    _ray: AirRay,
-    _groundZ: (xUm: number, yUm: number) => number,
-    _consts: AirConsts,
+    ray: AirRay,
+    groundZ: (xUm: number, yUm: number) => number,
+    consts: AirConsts,
 ): AirPoint {
-    throw new Error("not implemented: airPoint (NC-ZOO-VIEW-008)");
+    const [ox, oy, oz] = ray.origin;
+    const [dx, dy, dz] = ray.dir;
+    const plane = dy > 0 ? (consts.Z_AIR / UM_PER_M - oy) / dy : Number.POSITIVE_INFINITY;
+    const s = plane > 0 ? Math.min(plane, AIR_REACH_M) : AIR_REACH_M;
+    // render (x, y, z) is simulation (x, z, -y); `+ 0` turns a negative zero into a zero
+    const horizontal = consts.W - AIR_MARGIN_UM;
+    const x = clamp(Math.round((ox + s * dx) * UM_PER_M), -horizontal, horizontal) + 0;
+    const y = clamp(Math.round(-(oz + s * dz) * UM_PER_M), -horizontal, horizontal) + 0;
+    const z = clamp(Math.round((oy + s * dy) * UM_PER_M), groundZ(x, y) + AIR_MARGIN_UM, consts.Z_MAX - AIR_MARGIN_UM) + 0;
+    return { x, y, z };
 }

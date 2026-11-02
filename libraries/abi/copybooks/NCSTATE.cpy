@@ -52,8 +52,12 @@
       *>          32
                10  SSE-LAST-ABILITY-TICK USAGE BINARY-LONG UNSIGNED.
       *>          36
-               10  FILLER                PIC X(24).
-      *>          40  reserved, zero
+               10  SSE-POS-Z-UM          USAGE BINARY-LONG SIGNED.
+      *>          40  altitude, micrometers
+               10  SSE-VEL-Z-MM-S        USAGE BINARY-LONG SIGNED.
+      *>          44
+               10  FILLER                PIC X(16).
+      *>          48  reserved, zero
       *>   ---- profile 3 ACCOUNT-WINDOWED (draft) -------------------
            05  SS-ACCOUNT-WINDOWED REDEFINES SS-BYTES.
                10  SSAW-TOTAL-SPEND-CENTS USAGE BINARY-DOUBLE SIGNED.

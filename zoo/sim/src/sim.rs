@@ -1,6 +1,6 @@
 //! The simulation: table, clock, gates, apply, tick, ring, log, audio, DLQ, image.
 use crate::consts::*;
-use crate::rules::{iatan2, isqrt, wander};
+use crate::rules::{attractor, ground, iatan2, isqrt, k_ali, k_coh, k_sep, wander};
 use nc_abi::{bytemuck, dlq, layout, profile, status, AudioEvent, EcsCommandPayload, EntityState, SavepointHeader, WireRecord, NC_DLQ_OP_HOST};
 use nc_core::forms::dlq_record;
 use nc_core::savepoint::{file_size, image, merkle_root, validate_bytes, CommitHeader};
@@ -8,8 +8,11 @@ use nc_core::state::StateTable;
 use nc_core::validate::{validate, ValidationCtx};
 use sha2::{Digest, Sha256};
 
+/// Cells per horizontal axis and along the altitude (each cell is `CELL = 2^20 um` wide).
 const GRID: usize = 32;
-const CELLS: usize = GRID * GRID;
+const GRID_Z: usize = 16;
+const CELLS: usize = GRID * GRID * GRID_Z;
+const TREE_CELLS: usize = GRID * GRID;
 const PAGE: usize = 4096;
 
 /// What `ingest` did with a record.
@@ -43,8 +46,10 @@ struct Logged {
     target_tick: u64,
     x: i32,
     y: i32,
+    z: i32,
     vx: i32,
     vy: i32,
+    vz: i32,
     amount: i32,
     et: u16,
     anim: u16,
@@ -82,7 +87,7 @@ impl AudioRing {
             gain_milli_db: 0,
             flags: 2,
             source_entity_id: source,
-            pos_z_mm: 0, // stub: Phase 6 sets at.pos_z_um / 1000
+            pos_z_mm: at.pos_z_um / 1000,
         };
         let at = (self.head + self.len) % AUDIO_RING_LEN;
         self.buf[at] = ev;
@@ -90,12 +95,16 @@ impl AudioRing {
     }
 }
 
-/// Counting-sort grid and entity lists of one tick (scratch, preallocated).
+/// Counting-sort grids and entity lists of one tick (scratch, preallocated at construction).
 struct Scratch {
-    /// `CELLS + 1` start offsets into `items`.
+    /// `CELLS + 1` start offsets into `items` (the 32 x 32 x 16 boid grid).
     cell_start: Vec<u32>,
     cursor: Vec<u32>,
     items: Vec<u32>,
+    /// `TREE_CELLS + 1` start offsets into `tree_items` (the 32 x 32 horizontal tree grid).
+    tree_start: Vec<u32>,
+    tree_cursor: Vec<u32>,
+    tree_items: Vec<u32>,
     preds: Vec<u32>,
     beacons: Vec<u32>,
 }
@@ -153,191 +162,308 @@ fn cell_axis(p: i32) -> i64 {
     (((p as i64) + W) >> 20).clamp(0, GRID as i64 - 1)
 }
 
+fn cell_z(p: i32) -> i64 {
+    ((p as i64) >> 20).clamp(0, GRID_Z as i64 - 1)
+}
+
+/// Index of the 3-D grid cell of an entity: `(cz * 32 + cy) * 32 + cx`.
+fn cell3(e: &EntityState) -> usize {
+    ((cell_z(e.pos_z_um) as usize * GRID) + cell_axis(e.pos_y_um) as usize) * GRID + cell_axis(e.pos_x_um) as usize
+}
+
 fn alive(e: &EntityState) -> bool {
     e.state_flags & ALIVE != 0
+}
+
+fn is_static(entity_type: u16) -> bool {
+    entity_type == BEACON || entity_type == TREE
 }
 
 fn unpack(v: u64) -> (i32, i32) {
     (v as u32 as i32, (v >> 32) as u32 as i32)
 }
 
-/// Wall-avoidance term of one axis (§3.4).
-fn wall(p: i64) -> i64 {
-    let e = W - MARGIN;
-    if p > e {
-        (e - p) * K_WALL / 65536
-    } else if p < -e {
-        (-e - p) * K_WALL / 65536
-    } else {
-        0
-    }
+type V3 = [i64; 3];
+
+fn pos3(e: &EntityState) -> V3 {
+    [e.pos_x_um as i64, e.pos_y_um as i64, e.pos_z_um as i64]
 }
 
-/// The speed clamp of §3.4 with minimum `vmin` and maximum `vmax`.
-fn clamp_speed(vx: i64, vy: i64, vmin: i64, vmax: i64) -> (i64, i64) {
-    let s2 = vx * vx + vy * vy;
+fn vel3(e: &EntityState) -> V3 {
+    [e.vel_x_mm_s as i64, e.vel_y_mm_s as i64, e.vel_z_mm_s as i64]
+}
+
+fn dist2(a: &V3, b: &V3) -> i64 {
+    let (dx, dy, dz) = (a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    dx * dx + dy * dy + dz * dz
+}
+
+/// The wall term (§3.4): horizontal walls, and the ceiling when `p_z > Z_MAX - MARGIN`.
+fn wall(p: &V3) -> V3 {
+    let e = W - MARGIN;
+    let mut d = [0i64; 3];
+    for a in 0..2 {
+        if p[a] > e {
+            d[a] = (e - p[a]) * K_WALL / 65536;
+        } else if p[a] < -e {
+            d[a] = (-e - p[a]) * K_WALL / 65536;
+        }
+    }
+    if p[2] > Z_MAX - MARGIN {
+        d[2] = ((Z_MAX - MARGIN) - p[2]) * K_WALL / 65536;
+    }
+    d
+}
+
+/// The three-dimensional speed clamp of §3.4 with minimum `vmin` and maximum `vmax`.
+fn clamp_speed(v: V3, vmin: i64, vmax: i64) -> V3 {
+    let s2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
     if s2 > vmax * vmax {
         let s = isqrt(s2);
-        (vx * vmax / s, vy * vmax / s)
+        v.map(|c| c * vmax / s)
     } else if s2 == 0 {
-        (vmin, 0)
+        [vmin, 0, 0]
     } else if s2 < vmin * vmin {
         let s = isqrt(s2);
-        (vx * vmin / s, vy * vmin / s)
+        v.map(|c| c * vmin / s)
     } else {
-        (vx, vy)
+        v
     }
 }
 
-/// Adds the position step and the wall reflection (§3.4), returning the stored values.
-fn integrate(e: &mut EntityState, vx: i64, vy: i64) {
-    let (mut vx, mut vy) = (vx, vy);
-    let mut px = e.pos_x_um as i64 + vx * TICK_MS;
-    let mut py = e.pos_y_um as i64 + vy * TICK_MS;
-    if px > W {
-        px = W;
-        vx = -vx.abs();
-    } else if px < -W {
-        px = -W;
-        vx = vx.abs();
-    }
-    if py > W {
-        py = W;
-        vy = -vy.abs();
-    } else if py < -W {
-        py = -W;
-        vy = vy.abs();
-    }
-    e.pos_x_um = px as i32;
-    e.pos_y_um = py as i32;
-    e.vel_x_mm_s = vx as i32;
-    e.vel_y_mm_s = vy as i32;
-    e.rotation_mrad = iatan2(vy, vx);
-}
-
-/// Steering of boid `i` from the table copy (§3.4): the new velocity before integration.
-fn steer_boid(i: usize, copy: &[EntityState], sc: &Scratch, t: u64) -> (i64, i64) {
-    let e = &copy[i];
-    let (px, py) = (e.pos_x_um as i64, e.pos_y_um as i64);
-    let (vx, vy) = (e.vel_x_mm_s as i64, e.vel_y_mm_s as i64);
-    let (cx, cy) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um));
-    let (mut n, mut spx, mut spy, mut svx, mut svy, mut sepx, mut sepy) = (0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64);
-    for ny in cy - 1..=cy + 1 {
-        if !(0..GRID as i64).contains(&ny) {
-            continue;
+/// Position step, wall, ceiling and ground reflections and the heading (§3.4).
+fn integrate(e: &mut EntityState, v: V3) {
+    let mut v = v;
+    let mut p = [e.pos_x_um as i64 + v[0] * TICK_MS, e.pos_y_um as i64 + v[1] * TICK_MS, e.pos_z_um as i64 + v[2] * TICK_MS];
+    for a in 0..2 {
+        if p[a] > W {
+            p[a] = W;
+            v[a] = -v[a].abs();
+        } else if p[a] < -W {
+            p[a] = -W;
+            v[a] = v[a].abs();
         }
-        for nx in cx - 1..=cx + 1 {
-            if !(0..GRID as i64).contains(&nx) {
-                continue;
-            }
-            let c = (ny * GRID as i64 + nx) as usize;
-            for &j in &sc.items[sc.cell_start[c] as usize..sc.cell_start[c + 1] as usize] {
-                if j as usize == i {
-                    continue;
-                }
-                let o = &copy[j as usize];
-                let (dx, dy) = (px - o.pos_x_um as i64, py - o.pos_y_um as i64);
-                let d2 = dx * dx + dy * dy;
-                if d2 > CELL * CELL {
-                    continue;
-                }
-                n += 1;
-                spx += o.pos_x_um as i64;
-                spy += o.pos_y_um as i64;
-                svx += o.vel_x_mm_s as i64;
-                svy += o.vel_y_mm_s as i64;
-                if d2 < R_SEP * R_SEP {
+    }
+    if p[2] > Z_MAX {
+        p[2] = Z_MAX;
+        v[2] = -v[2].abs();
+    }
+    let g = ground(p[0], p[1]);
+    if p[2] < g {
+        p[2] = g;
+        v[2] = v[2].abs();
+    }
+    e.pos_x_um = p[0] as i32;
+    e.pos_y_um = p[1] as i32;
+    e.pos_z_um = p[2] as i32;
+    e.vel_x_mm_s = v[0] as i32;
+    e.vel_y_mm_s = v[1] as i32;
+    e.vel_z_mm_s = v[2] as i32;
+    e.rotation_mrad = iatan2(v[1], v[0]);
+}
+
+/// The tree term of §3.4 (already scaled by `K_TREE / 65536`) at `p` from the alive trees in the
+/// 7 x 7 horizontal cells around `p`'s horizontal cell.
+fn tree_term(copy: &[EntityState], sc: &Scratch, p: &V3, cx: i64, cy: i64) -> V3 {
+    let mut avoid = [0i64; 3];
+    for ny in (cy - 3).max(0)..=(cy + 3).min(GRID as i64 - 1) {
+        for nx in (cx - 3).max(0)..=(cx + 3).min(GRID as i64 - 1) {
+            let c = (ny as usize) * GRID + nx as usize;
+            for &k in &sc.tree_items[sc.tree_start[c] as usize..sc.tree_start[c + 1] as usize] {
+                let tp = pos3(&copy[k as usize]);
+                let dh2 = (p[0] - tp[0]) * (p[0] - tp[0]) + (p[1] - tp[1]) * (p[1] - tp[1]);
+                let d2 = dh2 + (p[2] - tp[2]) * (p[2] - tp[2]);
+                if d2 < R_TREE * R_TREE {
                     let d = isqrt(d2);
                     if d == 0 {
-                        sepx += R_SEP;
+                        avoid[0] += R_TREE;
                     } else {
-                        sepx += dx * (R_SEP - d) / d;
-                        sepy += dy * (R_SEP - d) / d;
+                        for a in 0..3 {
+                            avoid[a] += (p[a] - tp[a]) * (R_TREE - d) / d;
+                        }
+                    }
+                }
+                if dh2 < R_TRUNK_AVOID * R_TRUNK_AVOID && p[2] < tp[2] {
+                    let dh = isqrt(dh2);
+                    if dh == 0 {
+                        avoid[0] += R_TRUNK_AVOID;
+                    } else {
+                        for a in 0..2 {
+                            avoid[a] += (p[a] - tp[a]) * (R_TRUNK_AVOID - dh) / dh;
+                        }
                     }
                 }
             }
         }
     }
-    let (mut dvx, mut dvy) = (0i64, 0i64);
-    if n > 0 {
-        dvx += (spx / n - px) * K_COH / 65536;
-        dvy += (spy / n - py) * K_COH / 65536;
-        dvx += (svx / n - vx) * K_ALI / 1024;
-        dvy += (svy / n - vy) * K_ALI / 1024;
-    }
-    dvx += sepx * K_SEP / 65536;
-    dvy += sepy * K_SEP / 65536;
-    let (mut fx, mut fy) = (0i64, 0i64);
-    for &q in &sc.preds {
-        let o = &copy[q as usize];
-        let (dx, dy) = (px - o.pos_x_um as i64, py - o.pos_y_um as i64);
-        let d2 = dx * dx + dy * dy;
-        if d2 < R_FLEE * R_FLEE {
-            let d = isqrt(d2);
-            fx += dx * (R_FLEE - d) / R_FLEE;
-            fy += dy * (R_FLEE - d) / R_FLEE;
-        }
-    }
-    dvx += fx * K_FLEE / 65536;
-    dvy += fy * K_FLEE / 65536;
-    for &b in &sc.beacons {
-        let o = &copy[b as usize];
-        let (dx, dy) = (o.pos_x_um as i64 - px, o.pos_y_um as i64 - py);
-        if dx * dx + dy * dy < R_BEACON * R_BEACON {
-            dvx += dx * K_BEACON / 65536;
-            dvy += dy * K_BEACON / 65536;
-        }
-    }
-    dvx += wall(px);
-    dvy += wall(py);
-    let (wx, wy, _) = wander(t, i as u32);
-    dvx += wx;
-    dvy += wy;
-    clamp_speed(vx + dvx.clamp(-DV_MAX, DV_MAX), vy + dvy.clamp(-DV_MAX, DV_MAX), V_MIN, V_MAX)
+    avoid.map(|c| c * K_TREE / 65536)
 }
 
-/// Steering of predator `i` (§3.4): hunt the centroid of the boids within `R_HUNT`.
-fn steer_predator(i: usize, copy: &[EntityState], sc: &Scratch, t: u64) -> (i64, i64) {
+/// The ground term (vertical only) plus the cruise term (vertical only) at `p`.
+fn ground_cruise(p: &V3) -> i64 {
+    let g = ground(p[0], p[1]);
+    let mut z = 0;
+    if p[2] < g + Z_MARGIN {
+        z += ((g + Z_MARGIN) - p[2]) * K_GROUND / 65536;
+    }
+    z + (Z_CRUISE - p[2]) * K_CRUISE / 65536
+}
+
+/// The per-tick values every steering call needs.
+struct Tick {
+    t: u64,
+    k_coh: i64,
+    k_sep: i64,
+    k_ali: i64,
+    att: (i64, i64, i64),
+}
+
+/// The rotating scan of §3.4 over the `(2r+1)^3` block of cells around entity `i`'s cell: calls
+/// `visit(j)` for every candidate boid `j` in scan order until `visit` returns `true` (the
+/// `cap`-th hit). `skip_self` excludes `i` itself.
+#[inline(always)]
+fn rotating_scan(copy: &[EntityState], sc: &Scratch, i: usize, t: u64, r: i64, skip_self: bool, mut visit: impl FnMut(usize) -> bool) {
     let e = &copy[i];
-    let (px, py) = (e.pos_x_um as i64, e.pos_y_um as i64);
-    let (vx, vy) = (e.vel_x_mm_s as i64, e.vel_y_mm_s as i64);
-    let (cx, cy) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um));
-    let (mut n, mut spx, mut spy) = (0i64, 0i64, 0i64);
-    for ny in cy - 6..=cy + 6 {
-        if !(0..GRID as i64).contains(&ny) {
+    let (cx, cy, cz) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um), cell_z(e.pos_z_um));
+    let w = 2 * r + 1;
+    let total = (w * w * w) as u64;
+    let start = (i as u64 + t) % total;
+    for q in 0..total {
+        let pidx = ((start + q) % total) as i64;
+        let (nz, ny, nx) = (cz + pidx / (w * w) - r, cy + (pidx / w) % w - r, cx + pidx % w - r);
+        if !(0..GRID as i64).contains(&nx) || !(0..GRID as i64).contains(&ny) || !(0..GRID_Z as i64).contains(&nz) {
             continue;
         }
-        for nx in cx - 6..=cx + 6 {
-            if !(0..GRID as i64).contains(&nx) {
+        let c = ((nz as usize * GRID) + ny as usize) * GRID + nx as usize;
+        let list = &sc.items[sc.cell_start[c] as usize..sc.cell_start[c + 1] as usize];
+        let m = list.len();
+        if m == 0 {
+            continue;
+        }
+        let s = ((i as u64 + t) % m as u64) as usize;
+        for k in 0..m {
+            let j = list[if s + k >= m { s + k - m } else { s + k }] as usize;
+            if skip_self && j == i {
                 continue;
             }
-            let c = (ny * GRID as i64 + nx) as usize;
-            for &j in &sc.items[sc.cell_start[c] as usize..sc.cell_start[c + 1] as usize] {
-                let o = &copy[j as usize];
-                let (dx, dy) = (px - o.pos_x_um as i64, py - o.pos_y_um as i64);
-                if dx * dx + dy * dy < R_HUNT * R_HUNT {
-                    n += 1;
-                    spx += o.pos_x_um as i64;
-                    spy += o.pos_y_um as i64;
+            if visit(j) {
+                return;
+            }
+        }
+    }
+}
+
+/// Steering of boid `i` from the table copy (§3.4): the new velocity before integration.
+fn steer_boid(i: usize, copy: &[EntityState], sc: &Scratch, k: &Tick) -> V3 {
+    let e = &copy[i];
+    let (p, v) = (pos3(e), vel3(e));
+    let (cx, cy) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um));
+    let (mut n, mut sp, mut sv, mut sep) = (0i64, [0i64; 3], [0i64; 3], [0i64; 3]);
+    rotating_scan(copy, sc, i, k.t, 1, true, |j| {
+        let o = &copy[j];
+        let op = pos3(o);
+        let d2 = dist2(&p, &op);
+        if d2 > CELL * CELL {
+            return false;
+        }
+        n += 1;
+        let ov = vel3(o);
+        for a in 0..3 {
+            sp[a] += op[a];
+            sv[a] += ov[a];
+        }
+        if d2 < R_SEP * R_SEP {
+            let d = isqrt(d2);
+            if d == 0 {
+                sep[0] += R_SEP;
+            } else {
+                for a in 0..3 {
+                    sep[a] += (p[a] - op[a]) * (R_SEP - d) / d;
                 }
             }
         }
-    }
-    let (mut dvx, mut dvy) = (0i64, 0i64);
+        n as usize == K_NBR
+    });
+    let mut dv = [0i64; 3];
     if n > 0 {
-        dvx += (spx / n - px) * K_HUNT / 65536;
-        dvy += (spy / n - py) * K_HUNT / 65536;
+        for a in 0..3 {
+            dv[a] += (sp[a] / n - p[a]) * k.k_coh / 65536;
+            dv[a] += (sv[a] / n - v[a]) * k.k_ali / 1024;
+        }
     }
-    dvx += wall(px);
-    dvy += wall(py);
-    let (wx, wy, _) = wander(t, i as u32);
-    dvx += wx;
-    dvy += wy;
-    clamp_speed(vx + dvx.clamp(-DV_MAX, DV_MAX), vy + dvy.clamp(-DV_MAX, DV_MAX), VP_MIN, VP_MAX)
+    for a in 0..3 {
+        dv[a] += sep[a] * k.k_sep / 65536;
+    }
+    let mut flee = [0i64; 3];
+    for &q in &sc.preds {
+        let qp = pos3(&copy[q as usize]);
+        let d2 = dist2(&p, &qp);
+        if d2 < R_FLEE * R_FLEE {
+            let d = isqrt(d2);
+            for a in 0..3 {
+                flee[a] += (p[a] - qp[a]) * (R_FLEE - d) / R_FLEE;
+            }
+        }
+    }
+    for a in 0..3 {
+        dv[a] += flee[a] * K_FLEE / 65536;
+    }
+    for &b in &sc.beacons {
+        let bp = pos3(&copy[b as usize]);
+        if dist2(&p, &bp) < R_BEACON * R_BEACON {
+            for a in 0..3 {
+                dv[a] += (bp[a] - p[a]) * K_BEACON / 65536;
+            }
+        }
+    }
+    let tree = tree_term(copy, sc, &p, cx, cy);
+    let wl = wall(&p);
+    let att = [k.att.0, k.att.1, k.att.2];
+    let w = wander(k.t, i as u32);
+    let w = [w.0, w.1, w.2];
+    for a in 0..3 {
+        dv[a] += tree[a] + wl[a] + (att[a] - p[a]) * K_ATTRACT / 65536 + w[a];
+    }
+    dv[2] += ground_cruise(&p);
+    clamp_speed([v[0] + dv[0].clamp(-DV_MAX, DV_MAX), v[1] + dv[1].clamp(-DV_MAX, DV_MAX), v[2] + dv[2].clamp(-DV_MAX, DV_MAX)], V_MIN, V_MAX)
+}
+
+/// Steering of predator `i` (§3.4): hunt the centroid of the boids within `R_HUNT`.
+fn steer_predator(i: usize, copy: &[EntityState], sc: &Scratch, k: &Tick) -> V3 {
+    let e = &copy[i];
+    let (p, v) = (pos3(e), vel3(e));
+    let (cx, cy) = (cell_axis(e.pos_x_um), cell_axis(e.pos_y_um));
+    let (mut n, mut sp) = (0i64, [0i64; 3]);
+    rotating_scan(copy, sc, i, k.t, 6, false, |j| {
+        let op = pos3(&copy[j]);
+        if dist2(&p, &op) >= R_HUNT * R_HUNT {
+            return false;
+        }
+        n += 1;
+        for a in 0..3 {
+            sp[a] += op[a];
+        }
+        n as usize == K_PREY
+    });
+    let mut dv = [0i64; 3];
+    if n > 0 {
+        for a in 0..3 {
+            dv[a] = (sp[a] / n - p[a]) * K_HUNT / 65536;
+        }
+    }
+    let tree = tree_term(copy, sc, &p, cx, cy);
+    let wl = wall(&p);
+    let w = wander(k.t, i as u32);
+    let w = [w.0, w.1, w.2];
+    for a in 0..3 {
+        dv[a] += tree[a] + wl[a] + w[a];
+    }
+    dv[2] += ground_cruise(&p);
+    clamp_speed([v[0] + dv[0].clamp(-DV_MAX, DV_MAX), v[1] + dv[1].clamp(-DV_MAX, DV_MAX), v[2] + dv[2].clamp(-DV_MAX, DV_MAX)], VP_MIN, VP_MAX)
 }
 
 /// `tick(t)` of §3.3 steps 1 to 5. `live` enables audio and is the caller's business for the clock.
-// @spec NC-ZOO-SIM-002, NC-ZOO-SIM-003, NC-ZOO-SIM-004, NC-ZOO-SIM-005, NC-ZOO-SIM-006, NC-ZOO-SIM-007, NC-ZOO-SIM-008, NC-ZOO-SIM-009, NC-ZOO-SIM-010, NC-ZOO-SIM-012, NC-ZOO-AUD-003
+// @spec NC-ZOO-SIM-002, NC-ZOO-SIM-003, NC-ZOO-SIM-004, NC-ZOO-SIM-005, NC-ZOO-SIM-006, NC-ZOO-SIM-007, NC-ZOO-SIM-008, NC-ZOO-SIM-009, NC-ZOO-SIM-010, NC-ZOO-SIM-012, NC-ZOO-SIM-018, NC-ZOO-SIM-019, NC-ZOO-SIM-020, NC-ZOO-SIM-023, NC-ZOO-AUD-003
 #[allow(clippy::too_many_arguments)]
 fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch, audio: &mut AudioRing, ring: &mut [u8], slot_count: usize, t: u64, live: bool) {
     {
@@ -349,34 +475,48 @@ fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch,
             }
         }
         copy.copy_from_slice(es);
-        // 2. The grid (counting sort by cell) and the predator and beacon lists.
+        // 2. The boid grid and the tree grid (counting sorts by cell, slot order inside a cell),
+        //    and the predator and beacon lists.
         sc.cell_start.iter_mut().for_each(|c| *c = 0);
+        sc.tree_start.iter_mut().for_each(|c| *c = 0);
         sc.preds.clear();
         sc.beacons.clear();
-        let cell = |e: &EntityState| (cell_axis(e.pos_y_um) as usize) * GRID + cell_axis(e.pos_x_um) as usize;
+        let tcell = |e: &EntityState| cell_axis(e.pos_y_um) as usize * GRID + cell_axis(e.pos_x_um) as usize;
         for (k, e) in copy.iter().enumerate() {
             if !alive(e) {
                 continue;
             }
             match e.entity_type {
-                BOID => sc.cell_start[cell(e) + 1] += 1,
+                BOID => sc.cell_start[cell3(e) + 1] += 1,
                 PREDATOR => sc.preds.push(k as u32),
                 BEACON => sc.beacons.push(k as u32),
-                _ => {}
+                _ => sc.tree_start[tcell(e) + 1] += 1,
             }
         }
         for c in 0..CELLS {
             sc.cell_start[c + 1] += sc.cell_start[c];
         }
+        for c in 0..TREE_CELLS {
+            sc.tree_start[c + 1] += sc.tree_start[c];
+        }
         sc.cursor.copy_from_slice(&sc.cell_start[..CELLS]);
+        sc.tree_cursor.copy_from_slice(&sc.tree_start[..TREE_CELLS]);
         for (k, e) in copy.iter().enumerate() {
-            if alive(e) && e.entity_type == BOID {
-                let c = cell(e);
+            if !alive(e) {
+                continue;
+            }
+            if e.entity_type == BOID {
+                let c = cell3(e);
                 sc.items[sc.cursor[c] as usize] = k as u32;
                 sc.cursor[c] += 1;
+            } else if e.entity_type == TREE {
+                let c = tcell(e);
+                sc.tree_items[sc.tree_cursor[c] as usize] = k as u32;
+                sc.tree_cursor[c] += 1;
             }
         }
         // 3. Steer and integrate in ascending slot order from the copy.
+        let tk = Tick { t, k_coh: k_coh(t), k_sep: k_sep(t), k_ali: k_ali(t), att: attractor(t) };
         for i in 0..slot_count {
             let e = &copy[i];
             if !alive(e) {
@@ -384,39 +524,40 @@ fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch,
             }
             match e.entity_type {
                 BOID => {
-                    let (vx, vy) = steer_boid(i, copy, sc, t);
-                    integrate(&mut es[i], vx, vy);
+                    let v = steer_boid(i, copy, sc, &tk);
+                    integrate(&mut es[i], v);
                 }
                 PREDATOR => {
-                    let (vx, vy) = steer_predator(i, copy, sc, t);
-                    integrate(&mut es[i], vx, vy);
+                    let v = steer_predator(i, copy, sc, &tk);
+                    integrate(&mut es[i], v);
                 }
-                BEACON => {
+                _ => {
                     es[i].vel_x_mm_s = 0;
                     es[i].vel_y_mm_s = 0;
+                    es[i].vel_z_mm_s = 0;
                 }
-                _ => {}
             }
         }
         // 4. Catches on the integrated positions.
-        for i in 0..slot_count {
-            if !alive(&es[i]) || es[i].entity_type != BOID {
-                continue;
-            }
-            let (bx, by) = (es[i].pos_x_um as i64, es[i].pos_y_um as i64);
-            let mut hit = false;
-            for &q in &sc.preds {
-                let (dx, dy) = (bx - es[q as usize].pos_x_um as i64, by - es[q as usize].pos_y_um as i64);
-                if dx * dx + dy * dy < R_CATCH * R_CATCH {
-                    es[i].health = es[i].health.wrapping_sub(1);
-                    es[i].state_flags |= HIT_FLASH;
-                    hit = true;
+        if !sc.preds.is_empty() {
+            for i in 0..slot_count {
+                if !alive(&es[i]) || es[i].entity_type != BOID {
+                    continue;
                 }
-            }
-            if hit && es[i].health <= 0 {
-                es[i].state_flags &= !ALIVE;
-                if live {
-                    audio.push(t, POP, i as u32, &es[i]);
+                let bp = pos3(&es[i]);
+                let mut hit = false;
+                for &q in &sc.preds {
+                    if dist2(&bp, &pos3(&es[q as usize])) < R_CATCH * R_CATCH {
+                        es[i].health = es[i].health.wrapping_sub(1);
+                        es[i].state_flags |= HIT_FLASH;
+                        hit = true;
+                    }
+                }
+                if hit && es[i].health <= 0 {
+                    es[i].state_flags &= !ALIVE;
+                    if live {
+                        audio.push(t, POP, i as u32, &es[i]);
+                    }
                 }
             }
         }
@@ -437,8 +578,10 @@ fn apply(es: &mut [EntityState], c: &Logged, audio: Option<(&mut AudioRing, u64)
             let mut e: EntityState = bytemuck::Zeroable::zeroed();
             e.pos_x_um = c.x;
             e.pos_y_um = c.y;
+            e.pos_z_um = c.z;
             e.vel_x_mm_s = c.vx;
             e.vel_y_mm_s = c.vy;
+            e.vel_z_mm_s = c.vz;
             e.rotation_mrad = iatan2(c.vy as i64, c.vx as i64);
             e.health = c.amount;
             e.entity_type = c.et;
@@ -459,6 +602,7 @@ fn apply(es: &mut [EntityState], c: &Logged, audio: Option<(&mut AudioRing, u64)
             if alive(&es[d]) {
                 es[d].vel_x_mm_s = c.vx;
                 es[d].vel_y_mm_s = c.vy;
+                es[d].vel_z_mm_s = c.vz;
             }
         }
         DAMAGE => {
@@ -483,15 +627,16 @@ fn apply(es: &mut [EntityState], c: &Logged, audio: Option<(&mut AudioRing, u64)
         }
         ABILITY => {
             if alive(&es[d]) && alive(&es[g]) {
-                let (tx, ty) = (es[g].pos_x_um as i64, es[g].pos_y_um as i64);
+                let tp = pos3(&es[g]);
                 for b in es.iter_mut() {
                     if !alive(b) || b.entity_type != BOID {
                         continue;
                     }
-                    let (dx, dy) = (b.pos_x_um as i64 - tx, b.pos_y_um as i64 - ty);
-                    if dx * dx + dy * dy < R_PULSE * R_PULSE {
-                        b.vel_x_mm_s = (b.vel_x_mm_s as i64 + dx * K_PULSE / 65536).clamp(-VEL_LIMIT, VEL_LIMIT) as i32;
-                        b.vel_y_mm_s = (b.vel_y_mm_s as i64 + dy * K_PULSE / 65536).clamp(-VEL_LIMIT, VEL_LIMIT) as i32;
+                    let bp = pos3(b);
+                    if dist2(&bp, &tp) < R_PULSE * R_PULSE {
+                        b.vel_x_mm_s = (b.vel_x_mm_s as i64 + (bp[0] - tp[0]) * K_PULSE / 65536).clamp(-VEL_LIMIT, VEL_LIMIT) as i32;
+                        b.vel_y_mm_s = (b.vel_y_mm_s as i64 + (bp[1] - tp[1]) * K_PULSE / 65536).clamp(-VEL_LIMIT, VEL_LIMIT) as i32;
+                        b.vel_z_mm_s = (b.vel_z_mm_s as i64 + (bp[2] - tp[2]) * K_PULSE / 65536).clamp(-VEL_LIMIT, VEL_LIMIT) as i32;
                     }
                 }
                 es[d].last_ability_tick = c.target_tick as u32;
@@ -516,9 +661,11 @@ fn slot_in_bounds(bytes: &[u8]) -> bool {
     (-W..=W).contains(&(e.pos_x_um as i64))
         && (-W..=W).contains(&(e.pos_y_um as i64))
         && e.vel_x_mm_s.unsigned_abs() as i64 <= VEL_LIMIT
+        && (0..=Z_MAX).contains(&(e.pos_z_um as i64))
         && e.vel_y_mm_s.unsigned_abs() as i64 <= VEL_LIMIT
+        && e.vel_z_mm_s.unsigned_abs() as i64 <= VEL_LIMIT
         && (!alive(&e) || e.health > 0)
-        && e.entity_type <= BEACON
+        && e.entity_type <= TREE
         && e.state_flags & !(ALIVE | HIT_FLASH) == 0
         && e._reserved.iter().all(|&b| b == 0)
 }
@@ -546,6 +693,9 @@ impl Sim {
                 cell_start: vec![0; CELLS + 1],
                 cursor: vec![0; CELLS],
                 items: vec![0; n],
+                tree_start: vec![0; TREE_CELLS + 1],
+                tree_cursor: vec![0; TREE_CELLS],
+                tree_items: vec![0; n],
                 preds: Vec::with_capacity(n),
                 beacons: Vec::with_capacity(n),
             },
@@ -642,27 +792,32 @@ impl Sim {
         }
         let (x, y) = unpack(rec.primary_value as u64);
         let (vx, vy) = unpack(rec.secondary_value);
-        let c = Logged { kind, domain: rec.domain_id, target: p.target_entity, player: p.player_id, target_tick: tt, x, y, vx, vy, amount: p.amount, et: p.entity_type, anim: p.anim_state };
+        let (z, vz) = (p.pos_z_um, p.vel_z_mm_s);
+        let c = Logged { kind, domain: rec.domain_id, target: p.target_entity, player: p.player_id, target_tick: tt, x, y, z, vx, vy, vz, amount: p.amount, et: p.entity_type, anim: p.anim_state };
         let es = self.entities();
         let subject = es[c.domain as usize];
-        let vel_ok = vx.unsigned_abs() as i64 <= VEL_LIMIT && vy.unsigned_abs() as i64 <= VEL_LIMIT;
-        let pairs_zero = rec.primary_value == 0 && rec.secondary_value == 0;
+        let vel_ok = [vx, vy, vz].iter().all(|v| v.unsigned_abs() as i64 <= VEL_LIMIT);
+        let pairs_zero = rec.primary_value == 0 && rec.secondary_value == 0 && z == 0 && vz == 0;
         let tail_zero = c.amount == 0 && c.et == 0 && c.anim == 0;
         let ok = match kind {
             SPAWN => {
                 !alive(&subject)
                     && c.target == c.domain
-                    && c.et <= BEACON
+                    && c.et <= TREE
                     && c.amount > 0
                     && (-W..=W).contains(&(x as i64))
                     && (-W..=W).contains(&(y as i64))
+                    && (0..=Z_MAX).contains(&(z as i64))
                     && vel_ok
+                    && is_static(c.et) == (c.domain < STATIC_SLOTS)
+                    && (!is_static(c.et) || (vx == 0 && vy == 0 && vz == 0))
+                    && (c.et != TREE || c.anim <= 3)
             }
             _ => {
                 let common = alive(&subject) && subject.owner_player_id == c.player;
                 common
                     && match kind {
-                        SET_VELOCITY => c.target == c.domain && rec.primary_value == 0 && tail_zero && vel_ok,
+                        SET_VELOCITY => c.target == c.domain && rec.primary_value == 0 && z == 0 && tail_zero && vel_ok && !is_static(subject.entity_type),
                         DAMAGE => pairs_zero && c.et == 0 && c.anim == 0 && c.amount > 0 && alive(&es[c.target as usize]),
                         DESPAWN => c.target == c.domain && pairs_zero && tail_zero,
                         ABILITY => {
@@ -671,7 +826,7 @@ impl Sim {
                                 && alive(&es[c.target as usize])
                                 && (subject.last_ability_tick == 0 || tt >= subject.last_ability_tick as u64 + ABILITY_COOLDOWN)
                         }
-                        _ => c.target == c.domain && pairs_zero && c.et == 0 && c.anim == 0 && (-3142..=3142).contains(&c.amount),
+                        _ => c.target == c.domain && pairs_zero && c.et == 0 && c.anim == 0 && (-3142..=3142).contains(&c.amount) && !is_static(subject.entity_type),
                     }
             }
         };
@@ -795,25 +950,25 @@ impl Sim {
         }
         (from..self.slot_count).find(|&k| !alive(&self.entities()[k as usize]))
     }
-    /// The alive boid nearest to `(x, y)`, lowest slot on a tie.
-    pub fn entity_near(&self, x: i32, y: i32, _z: i32) -> Option<u32> {
+    /// The alive boid nearest to `(x, y, z)` (three-dimensional), lowest slot on a tie.
+    // @spec NC-ZOO-ABI-005
+    pub fn entity_near(&self, x: i32, y: i32, z: i32) -> Option<u32> {
         let mut best: Option<(i64, u32)> = None;
         for (k, e) in self.entities().iter().enumerate() {
             if !alive(e) || e.entity_type != BOID {
                 continue;
             }
-            let (dx, dy) = (e.pos_x_um as i64 - x as i64, e.pos_y_um as i64 - y as i64);
-            let d2 = dx * dx + dy * dy;
+            let d2 = dist2(&pos3(e), &[x as i64, y as i64, z as i64]);
             if best.is_none_or(|(b, _)| d2 < b) {
                 best = Some((d2, k as u32));
             }
         }
         best.map(|(_, k)| k)
     }
-    /// The hill function `ground(x, y)` in micrometers (stub).
+    /// The hill function `ground(x, y)` in micrometers.
     // @spec NC-ZOO-ABI-005
-    pub fn ground_z(_x: i32, _y: i32) -> i32 {
-        todo!("Phase 6")
+    pub fn ground_z(x: i32, y: i32) -> i32 {
+        ground(x as i64, y as i64) as i32
     }
     pub fn dlq_count(&self) -> u64 {
         self.dlq_count

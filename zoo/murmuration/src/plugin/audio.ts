@@ -9,7 +9,6 @@ export const PITCH_VARIANTS = [-150, 0, 150] as const;
 export const PATCH = { Pop: 1, Whoosh: 2, Blip: 3, Roar: 4, Chime: 5 } as const;
 const MAX_PLAYS_PER_FRAME = 24;
 const VOLUME: Record<number, number> = { 1: 0.35, 2: 0.55, 3: 0.4, 4: 0.8, 5: 0.5 };
-const HEIGHT: Record<number, number> = { 1: 1.4, 2: 1.4, 3: 1.4, 4: 0.6, 5: 3 };
 
 function noise(seed: number): () => number {
     let s = seed >>> 0 || 1;
@@ -107,7 +106,7 @@ export const AudioSystem: System = {
                 if (Math.abs(PITCH_VARIANTS[i]! - event.pitchOffsetCents) < Math.abs(PITCH_VARIANTS[nearest]! - event.pitchOffsetCents))
                     nearest = i;
             play(world, variants[nearest]!, {
-                position: [event.posXMm / 1000, HEIGHT[event.soundPatchId] ?? 1, event.posYMm / 1000],
+                position: [event.posXMm / 1000, event.posZMm / 1000, -event.posYMm / 1000],
                 volume: VOLUME[event.soundPatchId] ?? 0.5,
             });
         }
