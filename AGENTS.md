@@ -85,3 +85,12 @@ Annotate code and tests with `@spec` comments citing EARS IDs:
 ```
 
 Place the annotation at the *entry point of the behavior's implementation graph* — the topmost function or module owning the specified behavior, not every helper. When a behavior spans multiple subsystems (UI + API + database, for example), annotate at the entry point in each subsystem. Tests follow the same rule: annotate the test that directly exercises the spec, not every inner assertion.
+
+## Parallel Agent Sessions (same repository)
+
+Several agent sessions work on this repository at once, so the checked-out tree is never the unit of work: `main` is.
+
+- **One worktree per branch.** Every session works in its own `git worktree` under `~/projects/nanocrick-<name>` on its own branch (`cc/<topic>`, `claude/<topic>`, `argon/<topic>`). Nobody edits another lane's worktree, and `/mnt/c/Users/Julian/Projects/nanocrick` is the Windows checkout on Argon's branch: its working tree is never switched or edited by another session.
+- **Green before merge.** Before merging a branch into `main`, run the milestone commands of every segment the branch touches (`libraries/`: `cargo test` and `cargo test -p nc-cli --features fault-inject` in `libraries/runtimes/nc-rust`, `cargo test` in `libraries/conformance/{datagen,layout,runner}`; `gym/quantum-bio/`: `cargo test --release`; `zoo/`: its own suites). A merge of `main` into a lane branch, followed by a merge back, is where cross-lane breakage appears, so the workspace build runs again after it.
+- **`main` moves by fast-forward or merge commit, never by rebase or force.** The Windows clone mirrors the ext4 clone's `main` with `git fetch <path> main && git update-ref refs/heads/main FETCH_HEAD <old-main>`, old value checked, and in the other direction the same way. Nothing is pushed to GitHub without the user.
+- **Cross-lane edits go through the arrow.** A session that needs a change in another lane's segment (a constant in `libraries/abi/copybooks/`, a stale line in another LLD) records the need in its own LLD or report and leaves the edit to that lane.
