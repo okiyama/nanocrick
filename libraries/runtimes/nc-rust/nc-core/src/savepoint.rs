@@ -115,9 +115,57 @@ pub enum Invalid {
     Root,
 }
 
+/// One layout migration step: a pure function from a slot in layout `v` to the same slot in
+/// layout `v + 1` (state-design §6, *Layout migration*). A plain `fn` captures nothing, so a
+/// step reads only the slot it is given.
+pub type SlotMigration = fn(&[u8; 64]) -> [u8; 64];
+
+/// A layout migration registry: steps keyed by their source layout version.
+#[derive(Clone, Default)]
+pub struct Migrations {
+    steps: Vec<(u16, SlotMigration)>,
+}
+
+impl Migrations {
+    /// An empty registry: only the runtime's layout version is accepted.
+    pub fn new() -> Migrations {
+        Migrations::default()
+    }
+    /// Registers the step from layout `from` to `from + 1`, replacing any earlier one.
+    pub fn step(mut self, from: u16, f: SlotMigration) -> Migrations {
+        self.steps.retain(|(v, _)| *v != from);
+        self.steps.push((from, f));
+        self
+    }
+    fn get(&self, v: u16) -> Option<SlotMigration> {
+        self.steps.iter().find(|(x, _)| *x == v).map(|(_, f)| *f)
+    }
+    /// True for the runtime's layout version, and for an older version from which the registry
+    /// holds a step for every version up to the runtime's.
+    fn accepts(&self, v: u16) -> bool {
+        let l = nc_abi::NC_SAVEPOINT_LAYOUT_VERSION;
+        v == l || (v < l && (v..l).all(|x| self.get(x).is_some()))
+    }
+    /// `slot` in layout `from`, passed through the steps `from, from + 1, …` up to the runtime's
+    /// layout version.
+    pub fn migrate_slot(&self, from: u16, slot: &[u8; 64]) -> [u8; 64] {
+        let mut s = *slot;
+        for v in from..nc_abi::NC_SAVEPOINT_LAYOUT_VERSION {
+            s = self.get(v).expect("migration step registered")(&s);
+        }
+        s
+    }
+}
+
 /// Validates a whole savepoint file image, reporting the first failing check.
 // @spec NC-LIB-STATE-011, NC-LIB-STATE-031
 pub fn validate_bytes(file: &[u8]) -> Result<SavepointHeader, Invalid> {
+    validate_with(file, &Migrations::new())
+}
+
+/// `validate_bytes`, accepting any layout version `migrations` can migrate from; the leaves and
+/// root are always checked over the slot bytes as written.
+fn validate_with(file: &[u8], migrations: &Migrations) -> Result<SavepointHeader, Invalid> {
     // 1. Header structure.
     if file.len() < PAGE as usize {
         return Err(Invalid::TooShort);
@@ -126,7 +174,7 @@ pub fn validate_bytes(file: &[u8]) -> Result<SavepointHeader, Invalid> {
     if h.magic != NC_SAVEPOINT_MAGIC {
         return Err(Invalid::Magic);
     }
-    if h.layout_version != nc_abi::NC_SAVEPOINT_LAYOUT_VERSION {
+    if !migrations.accepts(h.layout_version) {
         return Err(Invalid::LayoutVersion);
     }
     if h.header_size != 128 {
@@ -343,11 +391,11 @@ fn sync_dir(dir: &Path) -> Result<(), NcError> {
 type Scan = [(bool, Option<Result<(SavepointHeader, Vec<u8>), Invalid>>); 2];
 
 #[cfg(feature = "fs")]
-fn scan(base: &Path) -> Result<Scan, NcError> {
+fn scan(base: &Path, migrations: &Migrations) -> Result<Scan, NcError> {
     let mut out: Scan = [(false, None), (false, None)];
     for (i, path) in [suffixed(base, ".a"), suffixed(base, ".b")].iter().enumerate() {
         match std::fs::read(path) {
-            Ok(bytes) => out[i] = (true, Some(validate_bytes(&bytes).map(|h| (h, bytes)))),
+            Ok(bytes) => out[i] = (true, Some(validate_with(&bytes, migrations).map(|h| (h, bytes)))),
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             Err(e) => return Err(NcError::io(path.display(), e)),
         }
@@ -407,7 +455,7 @@ fn export_with(base: &Path, out: &Path, write: impl FnOnce(&Path, &[u8]) -> std:
             return Err(NcError::new("NC-E-USAGE", format!("--out {} names savepoint file {}{suffix}", out.display(), base.display())));
         }
     }
-    let Some((_, _, bytes)) = select(base, scan(base)?)? else {
+    let Some((_, _, bytes)) = select(base, scan(base, &Migrations::new())?)? else {
         return Err(NcError::new("NC-E-INPUT-MISSING", format!("{}: neither .a nor .b exists", base.display())));
     };
     let tmp = suffixed(out, ".tmp");
@@ -504,6 +552,13 @@ impl Store {
     /// Returns `None` for a fresh start.
     // @spec NC-LIB-STATE-030, NC-LIB-STATE-031, NC-LIB-STATE-032, NC-LIB-STATE-033, NC-LIB-STATE-034, NC-LIB-STATE-035
     pub fn open(base: &Path, expect: &Expect, state: &StateTable) -> Result<(Store, Option<Restored>), NcError> {
+        Store::open_migrating(base, expect, state, &Migrations::new())
+    }
+
+    /// `open` with a layout migration registry: a valid file in an older layout the registry
+    /// reaches is migrated slot by slot into live state, and both files are then fully dirty.
+    // @spec NC-LIB-STATE-042, NC-LIB-STATE-051
+    pub fn open_migrating(base: &Path, expect: &Expect, state: &StateTable, migrations: &Migrations) -> Result<(Store, Option<Restored>), NcError> {
         for suffix in [".a.tmp", ".b.tmp"] {
             let tmp = suffixed(base, suffix);
             match std::fs::remove_file(&tmp) {
@@ -523,7 +578,7 @@ impl Store {
             leaves: [None, None],
             latest: None,
         };
-        let Some((which, header, bytes)) = select(base, scan(base)?)? else {
+        let Some((which, header, bytes)) = select(base, scan(base, migrations)?)? else {
             state.zero();
             return Ok((store, None));
         };
@@ -545,6 +600,15 @@ impl Store {
         }
         let slot_bytes = &bytes[PAGE as usize..(PAGE + header.slot_count * 64) as usize];
         state.load(slot_bytes);
+        if header.layout_version != nc_abi::NC_SAVEPOINT_LAYOUT_VERSION {
+            // Live state now matches neither file: no leaf cache, both files fully dirty.
+            for d in 0..header.slot_count {
+                let d = d as u32;
+                state.write_slot(d, &migrations.migrate_slot(header.layout_version, &state.read_slot(d)));
+            }
+            store.latest = Some(which);
+            return Ok((store, Some(Restored { which, header })));
+        }
         let trailer = trailer_offset(header.slot_count) as usize;
         let leaves = bytes[trailer..trailer + header.chunk_count as usize * 32].chunks(32).map(|c| c.try_into().unwrap()).collect();
         store.leaves[which.idx()] = Some(leaves);
