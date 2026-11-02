@@ -139,3 +139,40 @@ fn tubulin_dimer_profile_has_copybook_offsets() {
     assert_eq!(offset_of!(TubulinDimerState, dimer_flags), 20);
     assert_eq!(offset_of!(TubulinDimerState, _reserved), 21);
 }
+
+// @spec NC-LIB-ABI-014
+#[test]
+fn account_windowed_profile_places_window_head_reserved_and_buckets_at_copybook_bytes() {
+    assert_eq!(profile::ACCOUNT_WINDOWED, 3);
+    assert_eq!(size_of::<AccountWindowedState>(), 64);
+    assert_eq!(offset_of!(AccountWindowedState, total_spend_cents), 0);
+    assert_eq!(offset_of!(AccountWindowedState, tx_count), 8);
+    assert_eq!(offset_of!(AccountWindowedState, last_timestamp_ns), 16);
+    assert_eq!(offset_of!(AccountWindowedState, last_geo_hash), 24);
+    assert_eq!(offset_of!(AccountWindowedState, risk_flags), 32);
+    assert_eq!(offset_of!(AccountWindowedState, window_head), 35);
+    assert_eq!(offset_of!(AccountWindowedState, _reserved0), 37);
+    assert_eq!(size_of::<[u8; 3]>(), offset_of!(AccountWindowedState, window_buckets) - offset_of!(AccountWindowedState, _reserved0));
+    assert_eq!(offset_of!(AccountWindowedState, window_buckets), 40);
+
+    // window_head is a little-endian u16 at bytes 35..36; bucket i is a little-endian u16 at 40 + 2i.
+    let mut s: AccountWindowedState = bytemuck::Zeroable::zeroed();
+    s.set_window_head(0x0B0A);
+    s.window_buckets[0] = 0x2211;
+    s.window_buckets[11] = 0xBEEF;
+    let slot: StateSlot = bytemuck::cast(s);
+    let b = &slot.bytes;
+    assert_eq!(&b[35..37], &[0x0A, 0x0B]);
+    assert_eq!(&b[37..40], &[0, 0, 0], "reserved bytes stay zero");
+    assert_eq!(&b[40..42], &[0x11, 0x22]);
+    assert_eq!(&b[62..64], &[0xEF, 0xBE]);
+    let back: AccountWindowedState = bytemuck::cast(slot);
+    assert_eq!(back.window_head(), 0x0B0A);
+
+    // The C header asserts the same three offsets.
+    let header = repo_file("libraries/abi/nanocrick_abi.h");
+    for (field, off) in [("window_head", 35), ("_reserved0", 37), ("window_buckets", 40)] {
+        let line = format!("NC_ASSERT_OFF(nc_account_windowed_state_t, {field}, {off});");
+        assert!(header.lines().any(|l| l.trim() == line), "nanocrick_abi.h lacks `{line}`");
+    }
+}

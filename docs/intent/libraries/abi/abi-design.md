@@ -159,10 +159,12 @@ Risk flags are one byte per rule, not bits of one word. Different stage threads 
 
 **Profile 4 — TUBULIN_DIMER** (`NC_PROFILE_TUBULIN_DIMER = 4`, owned by `NC-GYM-QUGB`; `NCSTATE.cpy` `SS-TUBULIN-DIMER`): integer configuration of one tubulin dimer for the quantum-bio harness. It holds `disorder_seed` (`u64`, 0..7), `frame_index` (`u32`, 8..11; `0…3099` or `0xFFFF_FFFF` for the ordered 1JFF geometry), `site_present[8]` (12..19; each `0` or `1`), `dimer_flags` (20; bit 0 added binding-pocket tryptophan, bits 1–7 zero), and reserved bytes 21..63, which must be zero. No operator chain owns profile-4 bytes; the harness writes them directly into savepoints.
 
-**Profile 3 — ACCOUNT_WINDOWED** (`NC_PROFILE_ACCOUNT_WINDOWED = 3`, draft `[D]`): keeps Profile 1's cumulative fields at bytes `0..34` and places a rolling velocity ring buffer in the remaining bytes (`NCSTATE.cpy` `SS-ACCOUNT-WINDOWED`):
+**Profile 3 — ACCOUNT_WINDOWED** (`NC_PROFILE_ACCOUNT_WINDOWED = 3`; layout frozen and selectable with `--profile account_windowed`; the windowed velocity rule that writes its window bytes is deferred `[D]`): keeps Profile 1's cumulative fields at bytes `0..34` and places a rolling velocity ring buffer in the remaining bytes (`NCSTATE.cpy` `SS-ACCOUNT-WINDOWED`):
 - bytes `35..36`: `window_head` (`u16`, active bucket index, owned by `fraud.velocity`);
 - bytes `37..39`: reserved, zero (`3×u8`);
 - bytes `40..63`: `window_buckets[12]` (`12×u16` fixed-capacity rolling time-bucket counters, owned by `fraud.velocity`).
+
+`window_head` sits at an odd offset, so the C header and the Rust binding store it as two little-endian bytes (`uint8_t[2]`, `[u8; 2]`); the Rust binding reads and writes it as a `u16` through `AccountWindowedState::window_head` / `set_window_head`.
 
 ## 9. Operator ABI
 
