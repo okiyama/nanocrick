@@ -148,7 +148,12 @@ func TestRestoreFailures(t *testing.T) {
 	}
 	a, _ := os.ReadFile(d.p("sp.a"))
 	b, _ := os.ReadFile(d.p("sp.b"))
-	reset := func() { os.WriteFile(d.p("sp.a"), a, 0o644); os.WriteFile(d.p("sp.b"), b, 0o644) }
+	eg, _ := os.ReadFile(d.p("egress.bin"))
+	reset := func() {
+		os.WriteFile(d.p("sp.a"), a, 0o644)
+		os.WriteFile(d.p("sp.b"), b, 0o644)
+		os.WriteFile(d.p("egress.bin"), eg, 0o644)
+	}
 	check := func(what, code string, exit int, cfg Config) {
 		t.Helper()
 		e := runErr(t, cfg, fraudChain())
@@ -295,7 +300,13 @@ func TestMisbehavingOperatorsHalt(t *testing.T) {
 			for _, b := range []int{1, 7, 4096} {
 				d := newCell(t, g)
 				e := runErr(t, d.config(p, b, 2, c.verify), mk(c.k, c.op))
-				if e.Code != c.code || e.ExitCode != 70 || e.Violation != c.violation || !e.HasOp || e.OpIndex != uint32(c.k) || e.SequenceID != at {
+				// A panic names the first record of the panicking ApplyBatch call (runtime-design
+				// §6.2), which is the faulting record itself when the call holds one record.
+				seqOK := e.SequenceID == at
+				if c.violation == "panic" && b > 1 {
+					seqOK = e.SequenceID <= at && e.SequenceID+uint64(b) > at
+				}
+				if e.Code != c.code || e.ExitCode != 70 || e.Violation != c.violation || !e.HasOp || e.OpIndex != uint32(c.k) || !seqOK {
 					t.Errorf("%s p=%v b=%d: %+v", c.name, p, b, e)
 					continue
 				}
@@ -305,7 +316,8 @@ func TestMisbehavingOperatorsHalt(t *testing.T) {
 				if _, err := os.Stat(d.p("sp.a")); !os.IsNotExist(err) {
 					t.Errorf("%s p=%v: committed", c.name, p)
 				}
-				if e.Report == nil || e.Report.RecordsIn != 11 {
+				// Data records 0..10 of G1 have sequence_id = index + 1, so records_in = sequence_id.
+				if e.Report == nil || e.Report.RecordsIn != e.SequenceID {
 					t.Errorf("%s p=%v: report %+v", c.name, p, e.Report)
 				}
 			}

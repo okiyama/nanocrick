@@ -128,11 +128,12 @@ func TestExport(t *testing.T) {
 	if _, err := os.Stat(d.p("export.bin.tmp")); !os.IsNotExist(err) {
 		t.Fatal("tmp left behind")
 	}
-	for _, s := range []string{".a", ".b", ".a.tmp", ".b.tmp", "/../" + filepath.Base(string(d)) + "/sp.a"} {
-		_, err := Export(d.p("sp"), d.p("sp")+s)
+	for _, out := range []string{d.p("sp.a"), d.p("sp.b"), d.p("sp.a.tmp"), d.p("sp.b.tmp"),
+		string(d) + "/../" + filepath.Base(string(d)) + "/./sp.a"} {
+		_, err := Export(d.p("sp"), out)
 		var ne *Error
 		if !errors.As(err, &ne) || ne.Code != "NC-E-USAGE" || ne.ExitCode != 64 {
-			t.Errorf("--out sp%s: %v", s, err)
+			t.Errorf("--out %s: %v", out, err)
 		}
 	}
 	a2, _ := os.ReadFile(d.p("sp.a"))
