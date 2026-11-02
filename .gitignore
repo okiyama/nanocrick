@@ -3,3 +3,7 @@ benchmark_artifacts/
 *.pdf
 target/
 _build/
+
+# nc-elixir build homes (MIX_HOME / HEX_HOME kept inside the worktree)
+/.mix/
+/.hex/

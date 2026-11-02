@@ -1,0 +1,7 @@
+/_build/
+/deps/
+/.mix/
+/.hex/
+/nc-elixir
+/nc-elixir-fault
+erl_crash.dump
