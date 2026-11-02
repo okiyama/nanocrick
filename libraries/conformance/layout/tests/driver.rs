@@ -167,3 +167,66 @@ fn every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass() {
     let summary = text.lines().last().unwrap();
     assert!(summary.starts_with(if want == 0 { "PASS" } else { "INCOMPLETE" }), "{summary}");
 }
+
+fn cobc_runs() -> bool {
+    Command::new("cobc").arg("--version").output().map(|o| o.status.success()).unwrap_or(false)
+}
+
+// @spec NC-LIB-CONF-001, NC-LIB-ABI-009
+#[test]
+fn gnucobol_fixed_and_free_listings_equal_the_c11_listing() {
+    if !cobc_runs() {
+        eprintln!("skipped: cobc does not run");
+        return;
+    }
+    let out = scratch("cobol");
+    let text = stdout(&drive(&out, &[]));
+    let c = std::fs::read_to_string(out.join("c11.txt")).unwrap();
+    for d in ["cobol-fixed", "cobol-free"] {
+        assert!(status(&text, d).contains("identical"), "{text}");
+        let l = std::fs::read_to_string(out.join(format!("{d}.txt"))).unwrap();
+        assert_eq!(l.lines().count(), fields_lines(), "{d}");
+        assert_eq!(c, l, "{d} listing equals the C listing byte for byte");
+    }
+}
+
+/// Runs `cobol.sh MODE` over a fields file made from `fields.txt` by `edit`.
+fn cobol_on_edited_fields(name: &str, mode: &str, edit: impl Fn(&str) -> String) -> Output {
+    let dir = scratch(name);
+    let f = dir.join("fields.txt");
+    std::fs::write(&f, edit(&std::fs::read_to_string(crate_dir().join("fields.txt")).unwrap())).unwrap();
+    Command::new("/bin/sh").arg(crate_dir().join("dumpers/cobol.sh")).arg(mode).arg(&f).output().unwrap()
+}
+
+// @spec NC-LIB-CONF-001
+#[test]
+fn a_field_row_naming_a_non_copybook_name_or_the_wrong_record_fails_the_cobol_dumper() {
+    if !cobc_runs() {
+        eprintln!("skipped: cobc does not run");
+        return;
+    }
+    let o = cobol_on_edited_fields("cobol-unknown", "fixed", |t| t.replace("WR-SEQUENCE-ID", "WR-NO-SUCH-FIELD"));
+    assert_eq!(o.status.code(), Some(1));
+    let e = String::from_utf8_lossy(&o.stderr);
+    assert!(e.contains("row 1") && e.contains("WR-NO-SUCH-FIELD"), "{e}");
+    let o = cobol_on_edited_fields("cobol-record", "free", |t| t.replace("NC-WIRE-RECORD WR-SEQUENCE-ID", "NC-STATE-SLOT WR-SEQUENCE-ID"));
+    assert_eq!(o.status.code(), Some(1));
+    let e = String::from_utf8_lossy(&o.stderr);
+    assert!(e.contains("WR-SEQUENCE-ID belongs to NC-WIRE-RECORD, not NC-STATE-SLOT"), "{e}");
+}
+
+// @spec NC-LIB-CONF-001, NC-LIB-ABI-009
+#[test]
+fn the_cobol_dumper_leaves_the_copybooks_unmodified() {
+    if !cobc_runs() {
+        eprintln!("skipped: cobc does not run");
+        return;
+    }
+    let book = crate_dir().join("../../abi/copybooks");
+    let before: Vec<_> = std::fs::read_dir(&book).unwrap().map(|e| std::fs::read(e.unwrap().path()).unwrap()).collect();
+    let o = cobol_on_edited_fields("cobol-clean", "free", |t| t.to_string());
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    let after: Vec<_> = std::fs::read_dir(&book).unwrap().map(|e| std::fs::read(e.unwrap().path()).unwrap()).collect();
+    assert_eq!(before.len(), after.len());
+    assert!(before.iter().all(|b| after.contains(b)), "copybooks changed");
+}
