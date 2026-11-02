@@ -607,6 +607,16 @@ pub struct BulkRun<'a> {
 
 // @spec NC-GYM-QUGB-028
 pub fn bulk_spectrum_cpu(reference: &Path, run: &BulkRun, slots: &[TubulinDimerState]) -> Result<model::Spectrum, String> {
+    bulk_spectrum_by(reference, run, slots, true)
+}
+
+/// `bulk_spectrum_cpu` with every block reduced by the path its order selects (the GPU worker
+/// for blocks of order 2,000 and above when one is named).
+pub fn bulk_spectrum(reference: &Path, run: &BulkRun, slots: &[TubulinDimerState]) -> Result<model::Spectrum, String> {
+    bulk_spectrum_by(reference, run, slots, false)
+}
+
+fn bulk_spectrum_by(reference: &Path, run: &BulkRun, slots: &[TubulinDimerState], cpu: bool) -> Result<model::Spectrum, String> {
     let (p, m, r) = (run.spirals, run.copies, run.realization);
     if slots.len() != 13 * p {
         return Err(format!("{} slots do not describe a supercell of {p} spirals", slots.len()));
@@ -618,7 +628,7 @@ pub fn bulk_spectrum_cpu(reference: &Path, run: &BulkRun, slots: &[TubulinDimerS
     let mut st = Structures::new(reference)?;
     let (sites, offsets) = network(&mut st, slots, run.w_cm)?;
     let tube = crate::bulk::BulkTube::new(&sites, &offsets, p, m).map_err(|e| format!("bulk tube p = {p}, M = {m}: {e:?}"))?;
-    Ok(tube.spectrum_cpu())
+    Ok(if cpu { tube.spectrum_cpu() } else { tube.spectrum() })
 }
 
 /// `bulk_spectrum_cpu` of the ordered tube `(p, M)` at `W = 0` (`r = 0`, variant `base`).
@@ -694,6 +704,78 @@ pub fn bulk_scale(reference: &Path) -> Outcome {
     }
     if rel.abs() > 1e-6 {
         fails.push(format!("Σ Γ_j / (N γ) − 1 = {rel:e}, beyond 10⁻⁶"));
+    }
+    if fails.is_empty() {
+        Ok(())
+    } else {
+        Err(fails)
+    }
+}
+
+/// Spiral count of the disordered bulk check (design §6.2): the largest configured assembly.
+pub const BULK_DISORDER_SPIRALS: usize = 100;
+/// Supercells `(p, M)` of the disordered bulk check, `p·M = BULK_DISORDER_SPIRALS`.
+pub const BULK_DISORDER_CELLS: [(usize, usize); 4] = [(10, 10), (20, 5), (25, 4), (50, 2)];
+/// Disorder strengths of the disordered bulk check, cm⁻¹.
+pub const BULK_DISORDER_W: [u32; 4] = [100, 200, 500, 1000];
+
+/// Slots of realization `r` of an `s`-spiral assembly on the ordered geometry with the
+/// disorder seeds of design §5a (`frame_index = 0xFFFF_FFFF`).
+fn ordered_disorder_slots(master: u64, r: u64, s: usize) -> Vec<TubulinDimerState> {
+    (0..13 * s).map(|d| config::slot(FRAME_ORDERED, config::derive(master, r, d as u64).1)).collect()
+}
+
+/// Open against bulk tubes under static disorder at `s = 100` (design §6.2): for every `W`,
+/// the mean QY over the realizations of the open assembly and of each supercell `(p, M)`,
+/// the supercell of realization `r` being the first `p` spirals of that realization. The gap
+/// at `p = 50` must be below 0.002; the whole table is reported.
+// @spec NC-GYM-QUGB-031
+pub fn bulk_disorder_convergence(reference: &Path) -> Outcome {
+    let keys: Vec<String> = BULK_DISORDER_W.iter().map(|w| format!("NC-GYM-QUGB-031/W={w}")).collect();
+    let refs = preflight(reference, &[], &keys, false)?;
+    let mut st = Structures::new(reference).map_err(|e| vec![e])?;
+    let s = BULK_DISORDER_SPIRALS;
+    let mut fails = Vec::new();
+    for (w, key) in BULK_DISORDER_W.iter().zip(&keys) {
+        let master = refs.seeds[key];
+        let variant = format!("W{w}");
+        let mut open: Vec<f64> = Vec::new();
+        let mut bulk: Vec<Vec<f64>> = vec![Vec::new(); BULK_DISORDER_CELLS.len()];
+        for r in 0..REALIZATIONS {
+            let t0 = std::time::Instant::now();
+            let slots = ordered_disorder_slots(master, r, s);
+            config::archive(&sp_base(reference, "NC-GYM-QUGB-031", &variant, s, r), &slots, r + 1).map_err(|e| vec![e])?;
+            let (sites, offsets) = network(&mut st, &slots, *w as f64).map_err(|e| vec![e])?;
+            let spec = model::spectrum_checked(&sites, &offsets).map_err(|e| vec![format!("open W = {w}, r = {r}: {e}")])?;
+            open.push(model::thermal_qy(&spec, model::T_KELVIN));
+            for (c, &(p, m)) in BULK_DISORDER_CELLS.iter().enumerate() {
+                let run = BulkRun { spec: "NC-GYM-QUGB-031", variant: &variant, spirals: p, copies: m, realization: r, w_cm: *w as f64 };
+                let spec = bulk_spectrum(reference, &run, &slots[..13 * p]).map_err(|e| vec![e])?;
+                bulk[c].push(model::thermal_qy(&spec, model::T_KELVIN));
+            }
+            eprintln!(
+                "NC-GYM-QUGB-031 W = {w} r = {r}: QY_open {:.5}, QY_bulk {}, wall {:.0} s",
+                open[r as usize],
+                bulk.iter().map(|b| format!("{:.5}", b[r as usize])).collect::<Vec<_>>().join(" "),
+                t0.elapsed().as_secs_f64()
+            );
+        }
+        let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+        let sd = |v: &[f64]| {
+            let m = mean(v);
+            (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (v.len() as f64 - 1.0)).sqrt()
+        };
+        let open_mean = mean(&open);
+        let gaps: Vec<f64> = bulk.iter().map(|b| (mean(b) - open_mean).abs()).collect();
+        eprintln!(
+            "NC-GYM-QUGB-031 W = {w}: mean QY_open {open_mean:.5} (sd {:.5}); {}",
+            sd(&open),
+            BULK_DISORDER_CELLS.iter().zip(&bulk).zip(&gaps).map(|(((p, m), b), g)| format!("p = {p} M = {m}: mean {:.5} (sd {:.5}) gap {g:.2e}", mean(b), sd(b))).collect::<Vec<_>>().join("; ")
+        );
+        let last = gaps[BULK_DISORDER_CELLS.len() - 1];
+        if last >= QY_TOL {
+            fails.push(format!("W = {w}: |mean QY_bulk(p = 50) − mean QY_open| is {last:.3e}, not below {QY_TOL}"));
+        }
     }
     if fails.is_empty() {
         Ok(())
