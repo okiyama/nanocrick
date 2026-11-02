@@ -74,6 +74,8 @@ const (
 	DLQOperatorReject    uint16 = 11
 	DLQOperatorTrap      uint16 = 12
 	DLQOperatorProtocol  uint16 = 13
+	// DLQKeydirFull is the reason of the [D] key directory (state-design §2.1): no free entry.
+	DLQKeydirFull uint16 = 14
 )
 
 // Algebra flags (nc_op_info_t.algebra_flags).

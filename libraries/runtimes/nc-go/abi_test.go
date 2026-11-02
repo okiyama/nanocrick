@@ -3,6 +3,7 @@ package nc
 import (
 	"bufio"
 	"encoding/hex"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -76,5 +77,52 @@ func TestDLQOpHostAndVerdictWidth(t *testing.T) {
 	}
 	if unsafe.Sizeof(Verdict(0)) != 1 || Pass != 0 || Emit != 1 || Drop != 2 || Reject != 3 {
 		t.Fatal("verdict width or values")
+	}
+}
+
+// Every level-78 DLQ, verdict and profile constant of NCCONST.cpy has the same value in the Go
+// binding.
+// @spec NC-LIB-ABI-061
+func TestConstantsMirrorNCCONST(t *testing.T) {
+	b, err := os.ReadFile(repoPath("libraries/abi/copybooks/NCCONST.cpy"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	goVal := map[string]uint64{
+		"NC-DLQ-NONE": uint64(DLQNone), "NC-DLQ-POISON-MARKED": uint64(DLQPoisonMarked), "NC-DLQ-UNKNOWN-STATUS": uint64(DLQUnknownStatus),
+		"NC-DLQ-UNEXPECTED-STATUS": uint64(DLQUnexpectedStatus), "NC-DLQ-CRC-MISMATCH": uint64(DLQCRCMismatch),
+		"NC-DLQ-RESERVED-NONZERO": uint64(DLQReservedNonzero), "NC-DLQ-UNKNOWN-LAYOUT": uint64(DLQUnknownLayout),
+		"NC-DLQ-LAYOUT-MISMATCH": uint64(DLQLayoutMismatch), "NC-DLQ-DOMAIN-OUT-OF-RANGE": uint64(DLQDomainOutOfRange),
+		"NC-DLQ-BARRIER-REGRESSION": uint64(DLQBarrierRegression), "NC-DLQ-MALFORMED-CONTROL": uint64(DLQMalformedControl),
+		"NC-DLQ-OPERATOR-REJECT": uint64(DLQOperatorReject), "NC-DLQ-OPERATOR-TRAP": uint64(DLQOperatorTrap),
+		"NC-DLQ-OPERATOR-PROTOCOL": uint64(DLQOperatorProtocol), "NC-DLQ-KEYDIR-FULL": uint64(DLQKeydirFull),
+		"NC-DLQ-OP-HOST":  uint64(NCDLQOpHost),
+		"NC-VERDICT-PASS": uint64(Pass), "NC-VERDICT-EMIT": uint64(Emit), "NC-VERDICT-DROP": uint64(Drop), "NC-VERDICT-REJECT": uint64(Reject),
+		"NC-PROFILE-ACCOUNT": uint64(ProfileAccount), "NC-PROFILE-ENTITY": uint64(ProfileEntity),
+		"NC-PROFILE-ACCOUNT-WINDOWED": uint64(ProfileAccountWindowed),
+	}
+	seen := 0
+	for _, line := range strings.Split(string(b), "\n") {
+		w := strings.Fields(line)
+		if len(w) != 4 || w[0] != "78" || w[2] != "VALUE" {
+			continue
+		}
+		name := w[1]
+		if !strings.HasPrefix(name, "NC-DLQ-") && !strings.HasPrefix(name, "NC-VERDICT-") && !strings.HasPrefix(name, "NC-PROFILE-") {
+			continue
+		}
+		v, ok := goVal[name]
+		if !ok {
+			t.Errorf("NCCONST.cpy %s has no Go constant", name)
+			continue
+		}
+		var cpy uint64
+		if _, err := fmt.Sscan(strings.TrimSuffix(w[3], "."), &cpy); err != nil || cpy != v {
+			t.Errorf("%s: copybook %s, Go %d", name, w[3], v)
+		}
+		seen++
+	}
+	if seen != len(goVal) {
+		t.Errorf("matched %d of %d Go constants in NCCONST.cpy", seen, len(goVal))
 	}
 }
