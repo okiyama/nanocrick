@@ -150,14 +150,18 @@ pub trait Operator: Send + 'static {
                    verdicts: &mut [Verdict]) -> usize { /* default: in-order loop over recs (n >= 1), skipping verdicts[i] != Pass when op_index > 0, stopping at first REJECT/protocol failure and returning m (1..=n) including the failing record */ }
 }
 pub struct StateTable;                 // shared across stage threads; Sync
-impl StateTable { pub fn slot(&self, domain_id: u32) -> SlotRef<'_>; pub fn prefetch(&self, domain_id: u32); pub fn len(&self) -> u64;
+impl StateTable { pub fn new(slot_count: u64) -> StateTable;
+                  pub fn slot(&self, domain_id: u32) -> SlotRef<'_>;        // owned mask = all bytes (tick handlers, tests)
+                  pub fn slot_count(&self) -> u64; pub fn as_bytes(&self) -> &[u8];
                   pub fn read_slot(&self, domain_id: u32) -> [u8; 64]; pub fn write_slot(&self, domain_id: u32, bytes: &[u8; 64]);
+                  pub fn slots_mut(&mut self) -> &mut [StateSlot]; pub fn load(&self, slots: &[u8]);
                   pub fn mark_all_dirty(&self); }
 pub trait TickHandler: Send + 'static {  // also implemented for FnMut(u64, u64, &StateTable) + Send + 'static
     fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable);
 }
 pub struct SlotRef<'a>;                // Copy; field-granular raw access, never &mut StateSlot
-impl<'a> SlotRef<'a> { pub fn account(self) -> AccountRef<'a>; }
+impl<'a> SlotRef<'a> { pub fn account(self) -> AccountRef<'a>; pub fn as_ptr(self) -> *mut StateSlot;
+                       pub fn with_owned(self, owned: u64) -> SlotRef<'a>; }
 pub struct AccountRef<'a>;             // getters + setters per field; set_risk_flag(rule, v)
 
 pub trait Source: Send { fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError>;
@@ -189,7 +193,7 @@ pub mod savepoint { pub fn verify(file: &Path) -> Result<SavepointHeader, NcErro
                     pub fn merkle_root(slots: &[u8]) -> [u8; 32]; }
 ```
 
-`SlotRef` exists because stage threads share the slot table. Writes go through raw-pointer field setters (`addr_of_mut!(...).write`), never through `&mut StateSlot`; two `&mut` references to the same slot from two threads would be undefined behavior even when the threads write disjoint fields. Debug builds assert each setter's bytes lie in the caller's owned mask.
+`SlotRef` exists because stage threads share the slot table. Writes go through raw-pointer field setters (`addr_of_mut!(...).write`), never through `&mut StateSlot`; two `&mut` references to the same slot from two threads would be undefined behavior even when the threads write disjoint fields. The runtime hands each operator a `SlotRef` carrying that operator's `owned_slot_bytes` mask (`with_owned`); debug builds assert each setter's bytes lie in it. `StateTable::slot` yields a ref owning every byte, for tick handlers and tests; `as_ptr` is unchecked and C operators are checked by `--verify-ownership` instead.
 
 ### 6.2 Go (`nanocrick/nc`)
 

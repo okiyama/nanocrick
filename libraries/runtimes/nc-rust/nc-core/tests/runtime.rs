@@ -67,7 +67,9 @@ impl Operator for Op {
             Act::On { seq, v, default } => if rec.sequence_id == seq { v } else { default },
             Act::WriteForeign { seq, default } => {
                 if rec.sequence_id == seq {
-                    slot.account().set_total_spend_cents(42);
+                    // Deliberately outside the owned mask: `--verify-ownership` must catch it, so
+                    // lift the debug-build setter assertion (NC-LIB-RT-032) for this write only.
+                    slot.with_owned(u64::MAX).account().set_total_spend_cents(42);
                 }
                 default
             }
