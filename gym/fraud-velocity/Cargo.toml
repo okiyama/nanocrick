@@ -1,0 +1,15 @@
+[package]
+name = "nc-gym-fraud"
+edition = "2021"
+version = "0.1.0"
+description = "Fraud-velocity benchmark harness (fraud-velocity-design §1.1)"
+
+[workspace]
+
+[[bin]]
+name = "fraud-bench"
+path = "src/main.rs"
+
+[dependencies]
+nc-conformance = { path = "../../libraries/conformance/runner" }
+nc-datagen = { path = "../../libraries/conformance/datagen" }
