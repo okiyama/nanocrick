@@ -38,7 +38,7 @@ test("KeyS downloads the committed image as murmuration-epoch-E.bin; KeyI downlo
         expect(saved[0]!.bytes).toEqual(new Uint8Array(x.module().image()));
         tap(x, "KeyI");
         expect(saved[1]!.name).toBe("murmuration-ingress.bin");
-        expect(saved[1]!.bytes).toEqual(x.host.ingressLog.bytes());
+        expect(saved[1]!.bytes).toEqual(x.server.ingressLog.bytes());
     });
 });
 
@@ -53,14 +53,14 @@ test("KeyL with a valid image restores through nz_restore, truncates a long-enou
         expect(epochId).toBe(1n);
         x.ticks(120); // epoch 2 and a longer log
         x.world.step(0);
-        expect(x.host.ingressLog.length).toBeGreaterThan(ingressRecordOffset);
+        expect(x.server.ingressLog.length).toBeGreaterThan(ingressRecordOffset);
 
         x.world.resource(FileIo).pick = async () => image1;
         tap(x, "KeyL");
         await Promise.resolve();
         x.world.step(0);
         expect(x.module().epoch()).toBe(1n);
-        expect(x.host.ingressLog.length).toBe(ingressRecordOffset);
+        expect(x.server.ingressLog.length).toBe(ingressRecordOffset);
         tap(x, "KeyS");
         expect(saved.at(-1)!.name).toBe("murmuration-epoch-1.bin");
         expect(saved.at(-1)!.bytes).toEqual(image1);
@@ -75,7 +75,8 @@ test("KeyL with an image whose ingress_record_offset exceeds the log clears the 
         const other = await ZooModule.create(x.module().slotCount);
         let foreign: Uint8Array;
         try {
-            const stream = other.gen(7n, other.slotCount, other.slotCount, 50n, 40n, false);
+            // a flock that fills the capacity (64 static slots, the boids, the harrier), many records before the first barrier
+            const stream = other.gen(7n, other.slotCount, other.slotCount - 65, 0, 50n, 40n, false);
             for (let i = 0; i < stream.length / 128; i++) {
                 new Uint8Array(other.exports.memory.buffer, other.recordPtr(), 128).set(stream.subarray(i * 128, (i + 1) * 128));
                 other.ingest();
@@ -87,13 +88,13 @@ test("KeyL with an image whose ingress_record_offset exceeds the log clears the 
         const offset = imageHeader(foreign).ingressRecordOffset;
         x.ticks(6);
         x.world.step(0);
-        expect(x.host.ingressLog.length).toBeLessThan(offset);
+        expect(x.server.ingressLog.length).toBeLessThan(offset);
 
         fileSeam(x, foreign);
         tap(x, "KeyL");
         await Promise.resolve();
         x.world.step(0);
-        expect(x.host.ingressLog.length).toBe(0);
+        expect(x.server.ingressLog.length).toBe(0);
         expect(x.module().epoch()).toBe(imageHeader(foreign).epochId);
     });
 });
@@ -105,7 +106,7 @@ test("KeyL with a file nz_restore refuses leaves the module, the log and the com
         x.world.step(0);
         const root = new Uint8Array(x.module().stateRoot());
         const image = new Uint8Array(x.module().image());
-        const logLength = x.host.ingressLog.length;
+        const logLength = x.server.ingressLog.length;
 
         fileSeam(x, new Uint8Array(8192).fill(0xab));
         tap(x, "KeyL");
@@ -113,7 +114,7 @@ test("KeyL with a file nz_restore refuses leaves the module, the log and the com
         x.world.step(0);
         expect(new Uint8Array(x.module().stateRoot())).toEqual(root);
         expect(new Uint8Array(x.module().image())).toEqual(image);
-        expect(x.host.ingressLog.length).toBe(logLength);
+        expect(x.server.ingressLog.length).toBe(logLength);
         expect(hudState(x.world).verifyLine).not.toMatch(/^restored/);
         expect(hudState(x.world).verifyLine.length).toBeGreaterThan(0);
     });
@@ -128,7 +129,7 @@ test("KeyK rebuilds the module from the committed image plus the log tail and re
         x.world.step(0);
         const old = x.module();
         const root = Buffer.from(old.stateRoot()).toString("hex");
-        const logBytes = new Uint8Array(x.host.ingressLog.bytes());
+        const logBytes = new Uint8Array(x.server.ingressLog.bytes());
 
         tap(x, "KeyK");
         const fresh = x.module();
@@ -137,7 +138,7 @@ test("KeyK rebuilds the module from the committed image plus the log tail and re
         expect(Buffer.from(fresh.stateRoot()).toString("hex")).toBe(root);
         expect(fresh.currentTick()).toBe(base + 51n);
         expect(hudState(x.world).verifyLine).toMatch(/state_root matches/);
-        expect(x.host.ingressLog.bytes()).toEqual(logBytes); // the drill re-ingests; it does not re-log
+        expect(x.server.ingressLog.bytes()).toEqual(logBytes); // the drill re-ingests; it does not re-log
     });
 });
 
@@ -161,7 +162,7 @@ test("KeyK before any barrier re-ingests the whole log into a fresh instance", a
 test("a barrier while the log holds more than the cap trims it to the image's ingress_record_offset; the download is named from the base and the restore drill still matches", async () => {
     await withExhibit((x) => {
         const saved = fileSeam(x);
-        const log = x.host.ingressLog;
+        const log = x.server.ingressLog;
         log.cap = 10; // the constant is 2^20; a headless run cannot fill that
         expect(log.base).toBe(0);
         const before = log.end;
@@ -175,7 +176,7 @@ test("a barrier while the log holds more than the cap trims it to the image's in
         tap(x, "KeyI");
         expect(saved[0]!.name).toBe(`murmuration-ingress-from-${ingressRecordOffset}.bin`);
         expect(saved[0]!.bytes.length).toBe(log.length * 128);
-        const drill = x.host.restoreDrill();
+        const drill = x.server.restoreDrill();
         expect(drill.match).toBe(true);
         expect(drill.replayed).toBe(log.end - ingressRecordOffset);
     });

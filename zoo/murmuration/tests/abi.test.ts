@@ -44,11 +44,11 @@ const ARITY: Record<string, number> = {
     nz_restore: 3,
     nz_audio_drain: 3,
     nz_audio_dropped: 1,
-    nz_gen: 8,
+    nz_gen: 9,
     nz_layout_json: 2,
     nz_consts_json: 2,
     nz_ground_z: 2,
-    nz_flock_stats: 2,
+    nz_flock_stats: 3,
     nz_alloc: 1,
     nz_free: 2,
 };
@@ -91,7 +91,7 @@ describe("wasm ABI exports", () => {
 
 describe("typed wrapper", () => {
     // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
-    test("flockStats() calls nz_flock_stats(h, out) and returns {n, cx, cy, cz, r} from the five i32s it wrote, n also being the return value", () => {
+    test("flockStats(species) calls nz_flock_stats(h, species, out) and returns {n, cx, cy, cz, r} from the five i32s it wrote, n also being the return value", () => {
         const memory = new WebAssembly.Memory({ initial: 1 });
         let next = 64;
         let seen: { h: number; out: number } | undefined;
@@ -103,7 +103,8 @@ describe("typed wrapper", () => {
                 return at;
             },
             nz_free: () => {},
-            nz_flock_stats: (h: number, out: number) => {
+            nz_flock_stats: (h: number, species: number, out: number) => {
+                expect(species).toBe(4);
                 seen = { h, out };
                 new Int32Array(memory.buffer, out, 5).set([12, -1_500_000, 2_000_000, 9_000_000, 3_250_000]);
                 return 12;
@@ -313,7 +314,7 @@ describe("queries and buffer conventions", () => {
             const sentinel = () => view().fill(0x5a5a5a5a);
             const stats = () => {
                 sentinel();
-                const n = ex.nz_flock_stats(h, out);
+                const n = ex.nz_flock_stats(h, 4, out);
                 return { n, words: Array.from(view().subarray(0, 5)), tail: Array.from(view().subarray(5, 8)) };
             };
 
@@ -380,7 +381,7 @@ describe("queries and buffer conventions", () => {
             const centroid = [0, 1, 2].map((a) => boids.reduce((acc, p) => acc + BigInt(p[a]!), 0n) / n);
             const squares = boids.reduce((acc, p) => acc + p.reduce((q, v, a) => q + (BigInt(v) - centroid[a]!) ** 2n, 0n), 0n);
             const out = ex.nz_alloc(32);
-            expect(ex.nz_flock_stats(h, out)).toBe(boids.length);
+            expect(ex.nz_flock_stats(h, 4, out)).toBe(boids.length);
             expect(Array.from(new Int32Array(ex.memory.buffer, out, 5))).toEqual([
                 boids.length,
                 ...centroid.map(Number),
@@ -420,7 +421,7 @@ describe("queries and buffer conventions", () => {
             expect(bytesAt(ex, ptr, needed).every((b) => b === SENTINEL)).toBe(false);
             return { ptr, needed };
         };
-        const gen = probe((ptr, cap) => ex.nz_gen(1n, 64, 8, 4n, 2n, 0, ptr, cap));
+        const gen = probe((ptr, cap) => ex.nz_gen(1n, 128, 8, 0, 4n, 2n, 0, ptr, cap));
         expect(gen.needed % 128).toBe(0);
         const layout = probe((ptr, cap) => ex.nz_layout_json(ptr, cap));
         const rows = JSON.parse(new TextDecoder().decode(bytesAt(ex, layout.ptr, layout.needed)));

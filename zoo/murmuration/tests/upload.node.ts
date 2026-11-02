@@ -19,9 +19,10 @@ test("one table writeBuffer per frame that completed sim ticks, into the half th
         const firstHalf = state.currHalf;
 
         ticks(3); // one sim tick
-        world.step(0);
+        world.step(1 / 240); // a quarter of a fixed tick of presentation time: t_table is not zero
         expect(writes.length - baseWrites).toBe(1);
         expect(state.writeBufferCalls - baseCalls).toBe(1);
+        expect(state.tTable).toBe(world.time.elapsed); // the presentation time at which the newest table was uploaded
         expect(state.currHalf).toBe(firstHalf === 0 ? 1 : 0);
         const w1 = writes[baseWrites]!;
         expect(w1.offset).toBe(state.currHalf * tableBytes);
@@ -43,24 +44,41 @@ test("one table writeBuffer per frame that completed sim ticks, into the half th
     });
 });
 
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
 // @spec NC-ZOO-VIEW-004
-test("every frame sets alpha = ((fixedTick mod 3) + fixedAlpha) / 3", async () => {
+test("every frame sets alpha = clamp((time − t_table) / 0.05, 0, 1) with t_table the presentation time of the newest table's upload; a frame without a table leaves t_table alone", async () => {
     await withExhibit(({ world, ticks }) => {
         const state = world.resource(UploadState);
-        for (const n of [1, 2, 3, 4, 5]) {
-            ticks(n);
-            world.step(0);
-            const t = world.time;
-            expect(state.alpha).toBeCloseTo(((t.fixedTick % 3) + t.fixedAlpha) / 3, 6);
+        ticks(3);
+        world.step(0); // the table is uploaded at presentation time 0
+        expect(state.tTable).toBe(0);
+        expect(state.alpha).toBe(0);
+
+        // no fixed tick completes in these frames (fixed ticks 4 and 5 only): alpha climbs with presentation time
+        for (const dt of [0.01, 0.004, 0.02]) {
+            world.step(dt);
+            expect(state.tTable, `dt ${dt}`).toBe(0);
+            expect(state.alpha, `dt ${dt}`).toBeCloseTo(clamp01((world.time.elapsed - state.tTable) / 0.05), 9);
         }
-        world.step(1 / 120); // half a fixed tick of leftover: alpha moves without a table write
-        const t = world.time;
-        expect(state.alpha).toBeCloseTo(((t.fixedTick % 3) + t.fixedAlpha) / 3, 6);
+        expect(world.time.fixedTick).toBe(5);
+        expect(state.alpha).toBeGreaterThan(0.6);
+        expect(state.alpha).toBeLessThan(0.7);
+
+        // fixed tick 6 completes a sim tick: its table is uploaded in this frame and alpha restarts from zero
+        world.step(0.05);
+        expect(world.time.fixedTick).toBeGreaterThanOrEqual(6);
+        expect(state.tTable).toBe(world.time.elapsed);
+        expect(state.alpha).toBe(0);
+
+        world.step(1 / 120); // half a fixed tick of leftover: alpha moves without a table
+        expect(state.alpha).toBeCloseTo(clamp01((world.time.elapsed - state.tTable) / 0.05), 9);
+        expect(state.alpha).toBeGreaterThan(0);
     });
 });
 
 // @spec NC-ZOO-VIEW-004
-test("every frame the material row of each of the two instance sets receives curr_half, alpha = ((fixedTick mod 3) + fixedAlpha) / 3 and the presentation time", async () => {
+test("every frame the material row of each of the two instance sets receives curr_half, alpha = clamp((time − t_table) / 0.05, 0, 1) and the presentation time", async () => {
     await withExhibit(({ world, ticks }) => {
         const state = world.resource(UploadState);
         world.step(0);
@@ -71,7 +89,7 @@ test("every frame the material row of each of the two instance sets receives cur
             for (const set of sets) {
                 const row = set.params()!;
                 expect(row.currHalf, `${label} curr_half`).toBe(state.currHalf);
-                expect(row.alpha, `${label} alpha`).toBeCloseTo(((t.fixedTick % 3) + t.fixedAlpha) / 3, 5);
+                expect(row.alpha, `${label} alpha`).toBeCloseTo(clamp01((t.elapsed - state.tTable) / 0.05), 5);
                 expect(row.time, `${label} time`).toBeCloseTo(t.elapsed, 4);
             }
         };

@@ -19,17 +19,17 @@ test("a frame before the genesis and a frame after the genesis and three TICKs, 
     expect(genesis.length % RECORD_BYTES).toBe(0);
     // an explicit empty genesis: the exhibit starts with an empty table
     await withExhibit(
-        async ({ world, host, module, ticks, camera }) => {
+        async ({ world, server, module, ticks, camera }) => {
             expect(world.time.elapsed).toBe(0); // the presentation time parameter stays frozen at 0 for both captures
             world.step(0);
             const before = await captureTexture(world, camera);
             expect(module().currentTick()).toBe(0n);
-            expect(host.ingressLog.length).toBe(0);
+            expect(server.ingressLog.length).toBe(0);
 
-            for (let at = 0; at < genesis.length; at += RECORD_BYTES) host.ingest(genesis.subarray(at, at + RECORD_BYTES));
+            // white-box: the records go to the sim server directly, as a client of the channel that had sent them would
+            for (let at = 0; at < genesis.length; at += RECORD_BYTES) server.ingest(genesis.subarray(at, at + RECORD_BYTES));
             const base = module().currentTick(); // the batched genesis ends with TICK G - 1 (NC-ZOO-VIEW-014, NC-ZOO-CONF-001)
             expect(base).toBeGreaterThan(0n);
-            host.tablePending = true;
             ticks(9); // fixedTick 3, 6, 9 -> three TICKs
             world.step(0);
             expect(world.time.elapsed).toBe(0);
@@ -46,7 +46,7 @@ test("a frame before the genesis and a frame after the genesis and three TICKs, 
             expect(differing(before, after, 16)).toBeGreaterThanOrEqual(0.02 * FRAME_W * FRAME_H);
 
             // VIEW-014: the ingress log is the records of public/genesis.bin, then the three TICKs
-            const log = host.ingressLog.bytes();
+            const log = server.ingressLog.bytes();
             expect(log.length).toBe(genesis.length + 3 * RECORD_BYTES);
             expect(log.subarray(0, genesis.length)).toEqual(genesis);
             for (let k = 0; k < 3; k++) {

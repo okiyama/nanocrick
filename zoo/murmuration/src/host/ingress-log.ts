@@ -73,7 +73,7 @@ export class IngressLog {
         this.records += 1;
     }
     /** All records concatenated, `length * RECORD_BYTES` bytes (a copy). */
-    bytes(): Uint8Array {
+    bytes(): Uint8Array<ArrayBuffer> {
         return this.buffer.slice(0, this.records * RECORD_BYTES);
     }
     /** The records from index `from` onward, concatenated (a copy). */

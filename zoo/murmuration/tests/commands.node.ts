@@ -10,12 +10,12 @@ setDefaultTimeout(TIMEOUT.node);
 
 /** Press `key` once with the pointer at POINTER and return the records ingested by that frame. */
 function press(x: Exhibit, key: string): Rec[] {
-    const before = x.host.ingressLog.length;
+    const before = x.server.ingressLog.length;
     pointerMove(x.world, POINTER.x, POINTER.y);
     pressKey(x.world, key);
     x.world.step(0);
     releaseKey(x.world, key);
-    return decodeAll(x.host.ingressLog.bytes(), before);
+    return decodeAll(x.server.ingressLog.bytes(), before);
 }
 
 const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
@@ -38,9 +38,10 @@ test("Space spawns 64 boids in a 1 m disc at the air point with speed 1500 mm/s 
         expect(recs.length).toBe(64);
         expect(recs.map((r) => r.domainId)).toEqual(expected);
         const quadrants = new Set<number>();
-        for (const r of recs) {
+        for (const [k, r] of recs.entries()) {
             expect(r.category).toBe(1);
             expect(r.entityType).toBe(0);
+            expect(r.animState).toBe(k % 4); // the k-th boid's species
             expect(r.amount).toBe(3);
             expect(r.playerId).toBe(1);
             expect(r.targetTick).toBe(tick);
@@ -158,8 +159,8 @@ test("KeyV ingests a poison record, which the DLQ isolates with reason 1", async
 // @spec NC-ZOO-VIEW-008
 test("a frame without a key press ingests no command", async () => {
     await withExhibit((x) => {
-        const before = x.host.ingressLog.length;
+        const before = x.server.ingressLog.length;
         x.world.step(0);
-        expect(x.host.ingressLog.length).toBe(before);
+        expect(x.server.ingressLog.length).toBe(before);
     });
 });

@@ -1,244 +1,109 @@
-import type { Resource, World } from "@dylanebert/shallot";
-import { imageHeader } from "../sim/image";
-import { RECORD_BYTES, type ZooModule } from "../sim/module";
-import { FileIo } from "./files";
-import { IngressLog, reconcileToImage } from "./ingress-log";
+import type { Resource } from "@dylanebert/shallot";
+import type { SimChannel } from "../host/channel";
+import type { Request, StatusFields, StatusReply, TableReply } from "../host/protocol";
+import type { AudioEvent, PureModule } from "../sim/module";
 
-/** The subset of {@link ZooModule} the fixed-group clock uses. */
-export type ClockModule = Pick<
-    ZooModule,
-    "currentTick" | "epoch" | "encodeControl" | "record" | "ingest"
->;
-
-/** Scrub mode (zoo-design.md §8.6): while active no `TICK` is ingested and the upload shows ring slot `tick`. */
+/** Scrub mode (zoo-design.md §8.6): while active the clock sends no `tick` and the world shows ring slot `tick`. */
 export interface ScrubState {
     active: boolean;
     tick: bigint;
 }
 
+/**
+ * The page's mirror of the sim server (zoo-design.md §8.1): the last status it reported, the channel to it, the counters
+ * of the in-flight window and of the sim ticks completed, and the page module. Nothing here is a simulation: a page that
+ * wants a state-derived number reads it from the mirror.
+ * @spec NC-ZOO-VIEW-015, NC-ZOO-VIEW-016
+ */
 export interface ZooHostValue {
-    /** The one module instance the page holds (zoo-design.md §8.1); tests may assign a double. */
-    module: (ClockModule & Partial<ZooModule>) | undefined;
-    /** Every record ingested, in ingress order. */
-    ingressLog: IngressLog;
-    /** The page's copy of the module's committed image; refreshed after every barrier and successful restore. */
-    committedImage: Uint8Array | undefined;
+    /** The channel to the sim server (a Web Worker, or the server in the page); set by the plugin. */
+    channel: SimChannel | undefined;
+    /** The page module: `nz_ground_z` and `nz_gen` without a simulation. The page never holds an instance. */
+    pageModule: PureModule | undefined;
     /** Camera entity the pointer ray is cast from (set by the plugin). */
     camera: number;
+    /** The last `table` or `status` reply, without its bytes and audio events: the only state-derived numbers the page holds. */
+    status: StatusFields | undefined;
+    /** The time the server measured for the ingests of the last `tick` request, milliseconds. */
+    tickMs: number;
+    /** Tick requests sent whose `table` has not arrived. */
+    inFlight: number;
+    /** Fixed ticks on which no `tick` was sent because the in-flight window was full (cumulative). */
+    skippedTicks: number;
+    /** Tables that answered a `tick` (cumulative): the achieved sim tick rate is read from its growth. */
+    ticksDone: number;
     scrub: ScrubState;
-    /** Counts every ingest and restore: the HUD recomputes the state root only when it moved. */
-    version: number;
-    /** A sim tick or restore changed the live table since the last upload. */
-    tablePending: boolean;
-    /** The scrub tick changed since the last upload. */
-    scrubDirty: boolean;
-    /** The outcome of the last import or restore drill. */
-    verifyLine: string;
-    frameMs: number;
+    /** The HUD is shown, as last told to the server. */
+    hudShown: boolean;
+    /** Audio events reported by replies and not yet played. */
+    audio: AudioEvent[];
+    /** The message of a `fatal` reply: the page shows it on the HUD and sends no further request. */
+    fatal: string | undefined;
 
-    /** Append the module's staging record to the log, then ingest it; returns the `nz_ingest` code. */
-    ingestStaged(): number;
-    /** Copy `record` into the staging record, then {@link ingestStaged}. */
-    ingest(record: Uint8Array): number;
-    command(
-        kind: number,
-        domain: number,
-        target: number,
-        player: number,
-        targetTick: bigint,
-        x: number,
-        y: number,
-        z: number,
-        vx: number,
-        vy: number,
-        vz: number,
-        amount: number,
-        entityType: number,
-        anim: number,
-    ): number;
-    control(status: number, sequenceId: bigint, timestampNs: bigint): number;
-    poison(): number;
-    /** The live table's state root, cached until the next ingest. */
-    stateRootHex(): string;
-    exportImage(): void;
-    exportIngress(): void;
-    /** `nz_restore` of a picked image; only on success reconcile the log and refresh the committed image. */
-    importImage(bytes: Uint8Array): boolean;
-    /** zoo-design.md §8.7: destroy, create, restore the committed image, re-ingest the log tail. */
-    restoreDrill(): { replayed: number; match: boolean };
+    /** Hand the request to the channel, counting a `tick` in flight; nothing is sent after a fatal reply. */
+    send(request: Request): void;
+    /** Take a `table` or `status` reply into the mirror: the status, the counters, the audio events. */
+    take(reply: TableReply | StatusReply): void;
 }
 
-const RESTORE_REFUSALS: Record<number, string> = {
-    1: "not a valid savepoint image",
-    2: "slot_count or profile does not match",
-    3: "barrier timestamp is not a tick multiple",
-    4: "a slot violates the entity bounds",
-};
-
-const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+/** The status fields of a reply, copied one by one so that no byte payload stays reachable from the mirror. */
+function statusOf(r: StatusFields): StatusFields {
+    return {
+        answers: r.answers,
+        tick: r.tick,
+        epoch: r.epoch,
+        stats: r.stats,
+        alive: r.alive,
+        dlqCount: r.dlqCount,
+        lastDlqReason: r.lastDlqReason,
+        windowLow: r.windowLow,
+        windowHigh: r.windowHigh,
+        audioDropped: r.audioDropped,
+        logBase: r.logBase,
+        tickMs: r.tickMs,
+        verifyLine: r.verifyLine,
+        stateRootHex: r.stateRootHex,
+        imageAvailable: r.imageAvailable,
+        slotCount: r.slotCount,
+    };
+}
 
 class Host implements ZooHostValue {
-    module: (ClockModule & Partial<ZooModule>) | undefined;
-    readonly ingressLog = new IngressLog();
-    committedImage: Uint8Array | undefined;
+    channel: SimChannel | undefined;
+    pageModule: PureModule | undefined;
     camera = -1;
+    status: StatusFields | undefined;
+    tickMs = 0;
+    inFlight = 0;
+    skippedTicks = 0;
+    ticksDone = 0;
     readonly scrub: ScrubState = { active: false, tick: 0n };
-    version = 0;
-    tablePending = false;
-    scrubDirty = false;
-    verifyLine = "";
-    frameMs = 0;
-    private rootVersion = -1;
-    private rootHex = "";
+    hudShown = false;
+    audio: AudioEvent[] = [];
+    fatal: string | undefined;
 
-    private readonly world: World;
-
-    constructor(world: World) {
-        this.world = world;
+    /** @spec NC-ZOO-VIEW-001, NC-ZOO-VIEW-015 */
+    send(request: Request): void {
+        if (this.fatal !== undefined || !this.channel) return;
+        if (request.type === "tick") this.inFlight += 1;
+        this.channel.send(request);
     }
 
-    private full(): ZooModule {
-        if (!this.module) throw new Error("the exhibit's module is not loaded");
-        return this.module as ZooModule;
-    }
-
-    private afterIngest(code: number): void {
-        this.version += 1;
-        if (code === 4) {
-            this.committedImage = this.module?.image?.();
-            // a barrier bounds the log: the records before the image's ingress_record_offset are no longer needed
-            if (this.committedImage && this.committedImage.length > 0)
-                this.ingressLog.onBarrier(imageHeader(this.committedImage).ingressRecordOffset);
+    take(reply: TableReply | StatusReply): void {
+        this.status = statusOf(reply);
+        if (reply.answers === "tick") {
+            this.inFlight = Math.max(0, this.inFlight - 1);
+            this.ticksDone += 1;
+            this.tickMs = reply.tickMs;
         }
-    }
-
-    ingestStaged(): number {
-        const m = this.module;
-        if (!m) throw new Error("the exhibit's module is not loaded");
-        this.ingressLog.append(m.record());
-        const code = m.ingest();
-        this.afterIngest(code);
-        return code;
-    }
-
-    ingest(record: Uint8Array): number {
-        this.full().record().set(record.subarray(0, RECORD_BYTES));
-        return this.ingestStaged();
-    }
-
-    command(
-        kind: number,
-        domain: number,
-        target: number,
-        player: number,
-        targetTick: bigint,
-        x: number,
-        y: number,
-        z: number,
-        vx: number,
-        vy: number,
-        vz: number,
-        amount: number,
-        entityType: number,
-        anim: number,
-    ): number {
-        this.full().encodeCommand(kind, domain, target, player, targetTick, x, y, z, vx, vy, vz, amount, entityType, anim);
-        return this.ingestStaged();
-    }
-
-    control(status: number, sequenceId: bigint, timestampNs: bigint): number {
-        const m = this.module;
-        if (!m) throw new Error("the exhibit's module is not loaded");
-        m.encodeControl(status, sequenceId, timestampNs);
-        return this.ingestStaged();
-    }
-
-    poison(): number {
-        this.full().encodePoison();
-        return this.ingestStaged();
-    }
-
-    stateRootHex(): string {
-        const m = this.module;
-        if (!m?.stateRoot) return "";
-        if (this.rootVersion !== this.version) {
-            this.rootHex = hex(m.stateRoot());
-            this.rootVersion = this.version;
-        }
-        return this.rootHex;
-    }
-
-    exportImage(): void {
-        const image = this.committedImage;
-        if (!image || image.length === 0) {
-            this.verifyLine = "no committed image yet: the first CHECKPOINT commits one";
-            return;
-        }
-        this.world.resource(FileIo).save(`murmuration-epoch-${imageHeader(image).epochId}.bin`, image);
-    }
-
-    exportIngress(): void {
-        this.world.resource(FileIo).save(this.ingressLog.filename(), this.ingressLog.bytes());
-    }
-
-    importImage(bytes: Uint8Array): boolean {
-        const m = this.full();
-        const code = m.restore(bytes);
-        if (code !== 0) {
-            this.verifyLine = `import refused (nz_restore ${code}): ${RESTORE_REFUSALS[code] ?? "unknown refusal"}`;
-            return false;
-        }
-        const header = imageHeader(bytes);
-        const outcome = reconcileToImage(this.ingressLog, header.ingressRecordOffset);
-        this.committedImage = m.image();
-        this.version += 1;
-        this.tablePending = true;
-        this.scrub.active = false;
-        this.verifyLine = `restored epoch ${header.epochId} from file, ingress log ${outcome} to ${this.ingressLog.end} records`;
-        return true;
-    }
-
-    restoreDrill(): { replayed: number; match: boolean } {
-        const before = this.full();
-        const root = hex(before.stateRoot());
-        const image = this.committedImage;
-        const fresh = before.recreate();
-        this.module = fresh;
-
-        let from = 0;
-        let note = "no committed image, whole log";
-        if (image && image.length > 0) {
-            const code = fresh.restore(image);
-            if (code === 0) {
-                from = imageHeader(image).ingressRecordOffset; // a stream index; the log addresses it through its base
-                note = "";
-            } else {
-                note = `image refused (nz_restore ${code}), whole log`;
-            }
-        }
-        // the records are already in the log: they go to the module without being appended again
-        const tail = this.ingressLog.fromStream(from);
-        const staging = fresh.record();
-        for (let i = 0; i < tail.length; i += RECORD_BYTES) {
-            staging.set(tail.subarray(i, i + RECORD_BYTES));
-            fresh.ingest();
-        }
-        fresh.audioDrain(1024); // replayed commands are history, not new sounds
-        const replayed = tail.length / RECORD_BYTES;
-        const after = hex(fresh.stateRoot());
-        const match = after === root;
-        this.committedImage = fresh.imageLen() > 0 ? fresh.image() : undefined;
-        this.version += 1;
-        this.tablePending = true;
-        this.scrub.active = false;
-        this.verifyLine =
-            `restored epoch ${fresh.epoch()}, replayed ${replayed} records, state_root ${match ? "matches" : "DIFFERS"}` +
-            (note ? ` (${note})` : "");
-        return { replayed, match };
+        if (reply.type !== "table") return;
+        for (const event of reply.audio) this.audio.push(event);
+        // an import or a restore drill that took effect ended the scrub on the server
+        if (reply.answers === "import" || reply.answers === "drill") this.scrub.active = false;
     }
 }
 
-/** Per-world holder of the module instance, the ingress log and the page's copy of the committed image. */
+/** Per-world mirror of the sim server's status, with the channel to it and the page module. */
 export const ZooHost: Resource<ZooHostValue> = {
-    create: (world) => new Host(world),
+    create: () => new Host(),
 };

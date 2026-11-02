@@ -9,9 +9,24 @@ setDefaultTimeout(TIMEOUT.node);
 
 const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
 
+/** Install a render spy on the HUD overlay and return the states it was given. */
+function spyHud(world: Parameters<typeof hudState>[0]) {
+    const shown: unknown[] = [];
+    world.resource(HudView).render = (state) => void shown.push(state);
+    return shown;
+}
+
+function press(world: Parameters<typeof hudState>[0], key: string) {
+    pressKey(world, key);
+    world.step(0);
+    releaseKey(world, key);
+}
+
+
 // @spec NC-ZOO-VIEW-010
-test("the HUD state mirrors the module: tick, epoch, alive counts per type (boids, predators, trees), state_root, DLQ, window, audio drops, frame time", async () => {
-    await withExhibit(({ world, module, ticks }) => {
+test("the HUD state mirrors the server: tick, epoch, alive counts per type (boids, predators, bugs, trees), state_root, DLQ, window, audio drops, log base, slot_count and the server's tick time", async () => {
+    await withExhibit(({ world, host, module, ticks }) => {
+        press(world, "KeyH"); // shown: the server then reports the state_root with every reply
         const base = module().currentTick(); // the batched genesis ends with TICK 23 (NC-ZOO-VIEW-014, NC-ZOO-CONF-001)
         ticks(9);
         world.step(0);
@@ -19,8 +34,8 @@ test("the HUD state mirrors the module: tick, epoch, alive counts per type (boid
         const h = hudState(world);
         expect(h.tick).toBe(base + 3n);
         expect(h.epoch).toBe(0n);
-        expect(h.alive).toEqual([m.alive(0), m.alive(1), m.alive(3)]); // boids, predators, trees
-        expect(h.alive[2]).toBeGreaterThan(0);
+        expect(h.alive).toEqual([m.alive(0), m.alive(1), m.alive(2), m.alive(3)]); // boids, predators, bugs, trees
+        expect(h.alive[3]).toBeGreaterThan(0);
         expect(h.alive[0]).toBeGreaterThan(0);
         expect(h.logBase).toBe(0);
         expect(h.stateRoot).toMatch(/^[0-9a-f]{64}$/);
@@ -28,15 +43,21 @@ test("the HUD state mirrors the module: tick, epoch, alive counts per type (boid
         expect(h.dlqCount).toBe(m.dlqCount());
         expect([h.windowLow, h.windowHigh]).toEqual([m.windowLow(), m.currentTick()]);
         expect(h.audioDropped).toBe(m.audioDropped());
-        expect(Number.isFinite(h.frameMs)).toBe(true);
+        expect(h.slotCount).toBe(m.slotCount);
+        expect(h.tickMs).toBe(host.tickMs);
+        expect(Number.isFinite(h.tickMs)).toBe(true);
+        expect(h.tickMs).toBeGreaterThanOrEqual(0);
+        expect(h.frame.band).toMatch(/^(target|good|fine|poor)$/);
     });
 });
 
 // @spec NC-ZOO-VIEW-010
 test("the state_root is recomputed after every sim tick", async () => {
     await withExhibit(({ world, module, ticks }) => {
+        press(world, "KeyH");
         ticks(3);
         const a = hudState(world).stateRoot;
+        expect(a).toMatch(/^[0-9a-f]{64}$/);
         ticks(3);
         const b = hudState(world).stateRoot;
         expect(a).not.toBe(b);
@@ -77,19 +98,6 @@ test("the HUD shows the current palette's name: sunset at presentation time 0, a
     });
 });
 
-/** Install a render spy on the HUD overlay and return the states it was given. */
-function spyHud(world: Parameters<typeof hudState>[0]) {
-    const shown: unknown[] = [];
-    world.resource(HudView).render = (state) => void shown.push(state);
-    return shown;
-}
-
-function press(world: Parameters<typeof hudState>[0], key: string) {
-    pressKey(world, key);
-    world.step(0);
-    releaseKey(world, key);
-}
-
 // @spec NC-ZOO-VIEW-010
 test("the HUD is hidden when the page loads and the Hud system writes nothing while it is hidden", async () => {
     await withExhibit(({ world, ticks }) => {
@@ -125,30 +133,106 @@ test("each press of KeyH shows or hides the HUD; while shown the Hud system writ
 
 // @spec NC-ZOO-VIEW-010
 test("KeyH is not a command: pressing it ingests no record", async () => {
-    await withExhibit(({ world, host }) => {
-        const before = host.ingressLog.length;
+    await withExhibit(({ world, server }) => {
+        const before = server.ingressLog.length;
         press(world, "KeyH");
-        expect(host.ingressLog.length).toBe(before);
+        expect(server.ingressLog.length).toBe(before);
     });
 });
 
 // @spec NC-ZOO-VIEW-010
-test("while hidden the HUD computes nothing: no Merkle root is requested however many sim ticks pass, and one is once it is shown", async () => {
+test("while hidden the HUD computes nothing: the server computes no Merkle root however many sim ticks pass, and one after every sim tick once the HUD is shown", async () => {
     await withExhibit((x) => {
-        const { world, host, ticks } = x;
+        const { world, server, ticks } = x;
         const real = x.module();
         let roots = 0;
-        host.module = Object.create(real, { stateRoot: { value: () => (roots++, real.stateRoot()) } });
+        server.module = Object.create(real, { stateRoot: { value: () => (roots++, real.stateRoot()) } });
         spyHud(world);
         for (let i = 0; i < 4; i++) {
             ticks(3);
             world.step(0.016);
         }
         expect(roots).toBe(0);
+        expect(hudState(world).stateRoot).toBe("");
         press(world, "KeyH");
-        expect(roots).toBeGreaterThan(0);
-        host.module = real;
+        expect(roots).toBe(0); // the request carries no reply of its own: the root rides the next table
+        ticks(3);
+        expect(roots).toBe(1);
+        ticks(6);
+        expect(roots).toBe(3);
+        expect(hudState(world).stateRoot).toBe(hex(real.stateRoot()));
+        press(world, "KeyH"); // hidden again
+        const after = roots;
+        ticks(6);
+        expect(roots).toBe(after);
+        server.module = real;
     });
+});
+
+// @spec NC-ZOO-VIEW-010
+test("KeyH tells the server whether the HUD is shown; any other key of the control table that shows it does too", async () => {
+    await withExhibit((x) => {
+        const { world, server, host } = x;
+        expect(server.hudShown).toBe(false);
+        expect(host.hudShown).toBe(false);
+        press(world, "KeyH");
+        expect([host.hudShown, server.hudShown]).toEqual([true, true]);
+        press(world, "KeyH");
+        expect([host.hudShown, server.hudShown]).toEqual([false, false]);
+        press(world, "KeyS"); // a control key shows a hidden HUD
+        expect([host.hudShown, server.hudShown]).toEqual([true, true]);
+    });
+});
+
+// @spec NC-ZOO-VIEW-010
+test("the frame statistics start when the HUD is shown: frames drawn while it was hidden are not counted", async () => {
+    await withExhibit(({ world }) => {
+        for (let i = 0; i < 30; i++) world.step(1 / 60);
+        expect(hudState(world).frame).toMatchObject({ fps: 0, medianMs: 0, p99Ms: 0 }); // hidden: nothing was computed
+        press(world, "KeyH");
+        for (let i = 0; i < 90; i++) world.step(1 / 60);
+        const { frame } = hudState(world);
+        expect(frame.fps).toBeCloseTo(60, 3);
+        expect(frame.band).toBe("good");
+        expect(frame.medianMs).toBeCloseTo(1000 / 60, 3);
+        expect(frame.p99Ms).toBeCloseTo(1000 / 60, 3);
+    });
+});
+
+// @spec NC-ZOO-VIEW-010
+test("the HUD shows the achieved sim tick rate and the skipped ticks over the last second", async () => {
+    await withExhibit((x) => {
+        const { world, host } = x;
+        press(world, "KeyH");
+        for (let i = 0; i < 120; i++) world.step(1 / 60); // two seconds at 60 frames and 20 sim ticks a second
+        let h = hudState(world);
+        expect(Math.abs(h.frame.tickRate - 20)).toBeLessThanOrEqual(1.5);
+        expect(h.frame.skippedPerSecond).toBe(0);
+        host.skippedTicks += 5; // the server fell behind five times
+        world.step(1 / 60);
+        h = hudState(world);
+        expect(h.frame.skippedPerSecond).toBe(5);
+    });
+});
+
+// @spec NC-ZOO-VIEW-015
+test("when create is answered by fatal the page shows the message on the HUD, builds no scene and sends no further request", async () => {
+    await withExhibit(
+        ({ world, host, channel }) => {
+            expect(host.fatal).toMatch(/nz_create/);
+            expect(world.resource(HudView).visible).toBe(true);
+            expect(hudState(world).fatal).toBe(host.fatal);
+            const sent: string[] = [];
+            const send = channel.send.bind(channel);
+            channel.send = (request) => (sent.push(request.type), send(request));
+            for (let i = 0; i < 12; i++) world.tick();
+            world.step(1 / 30);
+            press(world, "Space");
+            press(world, "KeyH");
+            expect(sent).toEqual([]);
+        },
+        { slotCount: 0, capture: false },
+    );
 });
 
 // @spec NC-ZOO-VIEW-010

@@ -1,6 +1,7 @@
 import type { Resource, System, World } from "@dylanebert/shallot";
 import { play, registerClip } from "@dylanebert/shallot/audio";
 import { ZooHost } from "./host";
+import { UploadSystem } from "./upload";
 
 const SAMPLE_RATE = 48_000;
 /** The pre-rendered pitch variants (cents); an event plays the one nearest its `pitch_offset_cents`. */
@@ -79,18 +80,18 @@ export function registerPatches(world: World): void {
 }
 
 /**
- * `Murmuration/Audio` (simulation group): drain the module's audio ring every frame and play the
- * procedural clip of each event at its position.
+ * `Murmuration/Audio` (simulation group, after the upload system that hands the events over): play the procedural clip of
+ * each event the replies reported since the last frame, at the event's position.
  * @spec NC-ZOO-VIEW-009
  */
 export const AudioSystem: System = {
     name: "Murmuration/Audio",
     group: "simulation",
+    after: [UploadSystem],
     update(world) {
-        const module = world.resource(ZooHost).module;
-        if (!module?.audioDrain) return;
-        const events = module.audioDrain(1024);
-        if (events.length === 0) return;
+        const host = world.resource(ZooHost);
+        if (host.audio.length === 0) return;
+        const events = host.audio.splice(0);
         const ids = world.resource(AudioClips).ids;
         for (const event of events.slice(-MAX_PLAYS_PER_FRAME)) {
             const variants = ids[event.soundPatchId];

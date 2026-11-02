@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { INGRESS_FILENAME, IngressLog, ingressFilename, LOG_CAP, reconcileToImage } from "../src/plugin/ingress-log";
+import { INGRESS_FILENAME, IngressLog, ingressFilename, LOG_CAP, reconcileToImage } from "../src/host/ingress-log";
 
 const REC = 128;
 const record = (fill: number) => new Uint8Array(REC).fill(fill);

@@ -51,6 +51,7 @@ export interface ZooExports {
         seed: bigint,
         slotCount: number,
         boids: number,
+        bugs: number,
         ticks: bigint,
         checkpointEvery: bigint,
         genesisOnly: number,
@@ -60,7 +61,7 @@ export interface ZooExports {
     nz_layout_json(outPtr: number, capBytes: number): number;
     nz_consts_json(outPtr: number, capBytes: number): number;
     nz_ground_z(x: number, y: number): number;
-    nz_flock_stats(h: number, outPtr: number): number;
+    nz_flock_stats(h: number, species: number, outPtr: number): number;
     nz_alloc(len: number): number;
     nz_free(ptr: number, len: number): void;
 }
@@ -195,12 +196,82 @@ const AUDIO_CAP = 1024;
 const AUDIO_EVENT_BYTES = 32;
 const DECODER = new TextDecoder();
 
+/** Why `nz_create` refused: it returns 0 for a `slot_count` outside `1..=65,536` and when memory cannot be reserved. */
+export function createFailure(slotCount: number): string {
+    return `nz_create(${slotCount}) returned 0 (slot_count outside 1..=65536 or out of memory)`;
+}
+
 /**
- * One simulation instance over the wasm exports. Byte views are built per call over the current
- * `memory.buffer` (the ABI rebuilds them when `nz_alloc` grows the memory).
+ * The page's view of the module (zoo-design.md §8.1): an instance of the `wasm32` module without a simulation, on
+ * which `nz_create` is never called. Its stateless exports give the page every ground height it needs, the genesis
+ * bytes, the rule constants and the layout; nothing here takes an instance handle, and the exports themselves are
+ * out of the page's reach.
  */
-export class ZooModule {
-    readonly exports: ZooExports;
+export class PureModule {
+    protected readonly exports: ZooExports;
+
+    constructor(exports: ZooExports) {
+        this.exports = exports;
+    }
+
+    /** Decode the embedded module (compiled once) and instantiate it, without creating a simulation. */
+    static async load(): Promise<PureModule> {
+        const instance = await loadModule();
+        return new PureModule(instance.exports as unknown as ZooExports);
+    }
+
+    protected bytes(ptr: number, len: number): Uint8Array {
+        return new Uint8Array(this.exports.memory.buffer, ptr, len);
+    }
+    /** `nz_ground_z(x, y)`: the hill height in micrometres at a horizontal position in micrometres. */
+    groundZ(x: number, y: number): number {
+        return this.exports.nz_ground_z(x, y);
+    }
+    /** `nz_consts_json`: the rule constants of zoo-design.md §3.4 as a JSON object keyed by name. */
+    constsJson(): string {
+        return DECODER.decode(this.lengthPrefixed((ptr, cap) => this.exports.nz_consts_json(ptr, cap)));
+    }
+    layoutJson(): string {
+        return DECODER.decode(this.lengthPrefixed((ptr, cap) => this.exports.nz_layout_json(ptr, cap)));
+    }
+    /** Run a two-call `(ptr, cap) -> needed` export and copy its output. */
+    protected lengthPrefixed(call: (ptr: number, cap: number) => number): Uint8Array {
+        const needed = call(0, 0);
+        if (needed === 0) return new Uint8Array(0);
+        const ptr = this.exports.nz_alloc(needed);
+        try {
+            const written = call(ptr, needed);
+            return this.bytes(ptr, written).slice();
+        } finally {
+            this.exports.nz_free(ptr, needed);
+        }
+    }
+    /**
+     * Scenario stream (copy); independent of any instance.
+     * `nz_gen(seed, slot_count, boids, bugs, ticks, checkpoint_every, genesis_only)` (zoo-design.md §10): an empty array when the
+     * entities do not fit (`64 + boids + bugs + 1 > slot_count`).
+     */
+    gen(
+        seed: bigint,
+        slotCount: number,
+        boids: number,
+        bugs: number,
+        ticks: bigint,
+        checkpointEvery: bigint,
+        genesisOnly: boolean,
+    ): Uint8Array {
+        return this.lengthPrefixed((ptr, cap) =>
+            this.exports.nz_gen(seed, slotCount, boids, bugs, ticks, checkpointEvery, genesisOnly ? 1 : 0, ptr, cap),
+        );
+    }
+}
+
+/**
+ * One simulation instance over the wasm exports: the sim server's module. Byte views are built per call over the
+ * current `memory.buffer` (the ABI rebuilds them when `nz_alloc` grows the memory).
+ */
+export class ZooModule extends PureModule {
+    declare readonly exports: ZooExports;
     readonly handle: number;
     readonly slotCount: number;
     private readonly scratch: number; // 32 bytes: state root / dlq digest
@@ -209,7 +280,7 @@ export class ZooModule {
     private destroyed = false;
 
     constructor(exports: ZooExports, handle: number, slotCount: number) {
-        this.exports = exports;
+        super(exports);
         this.handle = handle;
         this.slotCount = slotCount;
         // host buffers are allocated once, right after nz_create (zoo-design.md §10)
@@ -218,25 +289,26 @@ export class ZooModule {
         this.audioPtr = exports.nz_alloc(AUDIO_CAP * AUDIO_EVENT_BYTES);
     }
 
+    /** `nz_create(slotCount)` on loaded exports; `undefined` when `nz_create` returns 0 (see {@link createFailure}). */
+    static fromExports(exports: ZooExports, slotCount: number): ZooModule | undefined {
+        const handle = exports.nz_create(slotCount);
+        return handle === 0 ? undefined : new ZooModule(exports, handle, slotCount);
+    }
+
     /** Instantiate the module and `nz_create(slotCount)`; throws when `nz_create` returns 0. */
     static async create(slotCount: number): Promise<ZooModule> {
         const instance = await loadModule();
-        const exports = instance.exports as unknown as ZooExports;
-        const handle = exports.nz_create(slotCount);
-        if (handle === 0) throw new Error(`nz_create(${slotCount}) returned 0 (slot_count outside 1..=65536 or out of memory)`);
-        return new ZooModule(exports, handle, slotCount);
+        const module = ZooModule.fromExports(instance.exports as unknown as ZooExports, slotCount);
+        if (!module) throw new Error(createFailure(slotCount));
+        return module;
     }
 
     /** Destroy this instance and build a new one with the same `slot_count` over the same wasm memory. */
     recreate(): ZooModule {
         this.destroy();
-        const handle = this.exports.nz_create(this.slotCount);
-        if (handle === 0) throw new Error(`nz_create(${this.slotCount}) returned 0`);
-        return new ZooModule(this.exports, handle, this.slotCount);
-    }
-
-    private bytes(ptr: number, len: number): Uint8Array {
-        return new Uint8Array(this.exports.memory.buffer, ptr, len);
+        const module = ZooModule.fromExports(this.exports, this.slotCount);
+        if (!module) throw new Error(createFailure(this.slotCount));
+        return module;
     }
 
     destroy(): void {
@@ -312,22 +384,15 @@ export class ZooModule {
     entityNear(x: number, y: number, z: number): number {
         return this.exports.nz_entity_near(this.handle, x, y, z);
     }
-    /** `nz_ground_z(x, y)`: the hill height in micrometres at a horizontal position in micrometres. */
-    groundZ(x: number, y: number): number {
-        return this.exports.nz_ground_z(x, y);
-    }
     /**
-     * `nz_flock_stats`: the alive boids' count `n`, centroid `(cx, cy, cz)` and root-mean-square radius `r` about it, all
-     * in micrometres (every field zero when no boid is alive).
+     * `nz_flock_stats(h, species, out)`: over the alive boids of `species` (`0..3`), or over all alive boids for any other
+     * value (the default, `4`), never bugs or predators: the count `n`, centroid `(cx, cy, cz)` and root-mean-square radius
+     * `r` about it, all in micrometres (every field zero when no such boid is alive).
      */
-    flockStats(): FlockStats {
-        const n = this.exports.nz_flock_stats(this.handle, this.scratch);
+    flockStats(species = 4): FlockStats {
+        const n = this.exports.nz_flock_stats(this.handle, species, this.scratch);
         const out = new DataView(this.exports.memory.buffer, this.scratch, 20);
         return { n, cx: out.getInt32(4, true), cy: out.getInt32(8, true), cz: out.getInt32(12, true), r: out.getInt32(16, true) };
-    }
-    /** `nz_consts_json`: the rule constants of zoo-design.md §3.4 as a JSON object keyed by name. */
-    constsJson(): string {
-        return DECODER.decode(this.lengthPrefixed((ptr, cap) => this.exports.nz_consts_json(ptr, cap)));
     }
     /** The alive slots of `entityType` in ascending order. */
     slotsOfType(entityType: number): number[] {
@@ -404,33 +469,5 @@ export class ZooModule {
     }
     audioDropped(): bigint {
         return this.exports.nz_audio_dropped(this.handle);
-    }
-    /** Run a two-call `(ptr, cap) -> needed` export and copy its output. */
-    private lengthPrefixed(call: (ptr: number, cap: number) => number): Uint8Array {
-        const needed = call(0, 0);
-        if (needed === 0) return new Uint8Array(0);
-        const ptr = this.exports.nz_alloc(needed);
-        try {
-            const written = call(ptr, needed);
-            return this.bytes(ptr, written).slice();
-        } finally {
-            this.exports.nz_free(ptr, needed);
-        }
-    }
-    /** Scenario stream (copy); independent of any instance. */
-    gen(
-        seed: bigint,
-        slotCount: number,
-        boids: number,
-        ticks: bigint,
-        checkpointEvery: bigint,
-        genesisOnly: boolean,
-    ): Uint8Array {
-        return this.lengthPrefixed((ptr, cap) =>
-            this.exports.nz_gen(seed, slotCount, boids, ticks, checkpointEvery, genesisOnly ? 1 : 0, ptr, cap),
-        );
-    }
-    layoutJson(): string {
-        return DECODER.decode(this.lengthPrefixed((ptr, cap) => this.exports.nz_layout_json(ptr, cap)));
     }
 }

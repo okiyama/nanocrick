@@ -11,7 +11,8 @@ export interface Frame {
 /**
  * Show a synthetic pair of tables: write `prev` and `curr` into the halves of the slot buffer (`curr` into the
  * half the upload state names), run one frame without advancing time or fixed ticks, and capture it. The caller
- * must not have completed a sim tick since the last upload (call `ticks(n)` with `n mod 3 != 0` first).
+ * must not have a table waiting: a sim tick completed since the last frame (`ticks(n)` with `n >= 3`, or a request the
+ * channel has answered) would have the frame's upload system write that table over the pair.
  */
 export async function showTables(x: Exhibit, prev: Uint8Array, curr: Uint8Array): Promise<Frame> {
     const state = x.world.resource(UploadState);

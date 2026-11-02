@@ -23,27 +23,26 @@ test("startup registers the procedural clips: four patches (1..4) in three pitch
 });
 
 // @spec NC-ZOO-VIEW-009
-test("a drained event with patch 5 (the retired chime) is ignored, a patch 1 event plays", async () => {
+test("an event of patch 5 (the retired chime) is ignored, an event of patch 1 plays", async () => {
     await withExhibit((x) => {
         const { world, host } = x;
-        const real = x.module();
         const event = (patch: number) => ({
             tickId: 0n, posXMm: 1000, posYMm: -2000, posZMm: 9000, soundPatchId: patch, pitchOffsetCents: 0, gainMilliDb: 0, flags: 0, sourceEntityId: 70,
         });
-        let queue = [event(5)];
-        host.module = Object.create(real, { audioDrain: { value: () => queue.splice(0) } });
         const before = new Set(world.query([Sound, Transform]));
+        const fresh = () => [...world.query([Sound, Transform])].filter((e) => !before.has(e)).length;
+        host.audio.push(event(5)); // the events the upload system handed over
         world.step(0);
-        expect([...world.query([Sound, Transform])].filter((e) => !before.has(e)).length).toBe(0);
-        queue = [event(5), event(1)];
+        expect(fresh()).toBe(0);
+        expect(host.audio).toEqual([]); // taken, whether it played or not
+        host.audio.push(event(5), event(1));
         world.step(0);
-        expect([...world.query([Sound, Transform])].filter((e) => !before.has(e)).length).toBe(1);
-        host.module = real;
+        expect(fresh()).toBe(1);
     });
 });
 
 // @spec NC-ZOO-VIEW-009
-test("every frame drains the module's audio ring", async () => {
+test("the server drains the module's audio ring after the request: nothing is left in it when the frame is done", async () => {
     await withExhibit(({ world, module, ticks }) => {
         ticks(3);
         pressKey(world, "KeyP"); // a predator spawn emits 4 ROAR at ingest
@@ -62,10 +61,10 @@ test("each drained event plays at (pos_x_mm / 1000, pos_z_mm / 1000, -pos_y_mm /
         const before = new Set(world.query([Sound, Transform]));
         pointerMove(world, POINTER.x, POINTER.y);
         pressKey(world, "KeyP"); // a predator spawn emits a ROAR at its position when ingested
-        const logged = x.host.ingressLog.length;
+        const logged = x.server.ingressLog.length;
         world.step(0);
         releaseKey(world, "KeyP");
-        const spawn = decodeAll(x.host.ingressLog.bytes(), logged).find((r) => r.category === 1)!;
+        const spawn = decodeAll(x.server.ingressLog.bytes(), logged).find((r) => r.category === 1)!;
         expect(spawn).toBeDefined();
         expect(spawn.posZ).toBeGreaterThan(1_000_000); // an air point is above the 1 m floor over the hill
         const played = [...world.query([Sound, Transform])]

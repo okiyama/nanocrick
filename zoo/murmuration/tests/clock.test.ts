@@ -1,63 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createApp, type App } from "@dylanebert/shallot";
-import { MurmurationClockPlugin } from "../src/plugin/clock";
-import { type ClockModule, ZooHost } from "../src/plugin/host";
-import { RECORD_BYTES } from "../src/sim/module";
-import { STATUS, TICK_NS } from "./helpers";
+import { type App, createApp, type World } from "@dylanebert/shallot";
+import type { SimChannel } from "../src/host/channel";
+import type { Request } from "../src/host/protocol";
+import { FIXED_PER_TICK, IN_FLIGHT_MAX, MurmurationClockPlugin } from "../src/plugin/clock";
+import { ZooHost, type ZooHostValue } from "../src/plugin/host";
 
-interface Seen {
-    status: number;
-    sequenceId: bigint;
-    timestampNs: bigint;
+interface Sent {
+    request: Request;
     fixedTick: number;
-}
-
-/**
- * In-memory stand-in for the subset of ZooModule the clock uses. It plays the encoder (fills the
- * staging record: sequence_id at 0..7, timestamp_ns at 8..15, status_flag at 22), plays the clock
- * gate of NC-ZOO-IN-003, records every ingested record, and notes any rule violation.
- */
-function fakeModule(fixedTick: () => number) {
-    const staging = new Uint8Array(RECORD_BYTES);
-    const view = new DataView(staging.buffer);
-    let tick = 0n;
-    let epoch = 0n;
-    const seen: Seen[] = [];
-    const raw: Uint8Array[] = [];
-    const violations: string[] = [];
-    const module: ClockModule = {
-        currentTick: () => tick,
-        epoch: () => epoch,
-        record: () => staging,
-        encodeControl(status, sequenceId, timestampNs) {
-            staging.fill(0);
-            view.setBigUint64(0, sequenceId, true);
-            view.setBigUint64(8, timestampNs, true);
-            staging[22] = status;
-        },
-        ingest() {
-            const status = staging[22]!;
-            const sequenceId = view.getBigUint64(0, true);
-            const timestampNs = view.getBigUint64(8, true);
-            seen.push({ status, sequenceId, timestampNs, fixedTick: fixedTick() });
-            raw.push(staging.slice());
-            if (status === STATUS.TICK) {
-                if (sequenceId !== tick) violations.push(`TICK ${sequenceId} at current_tick ${tick}`);
-                if (timestampNs !== sequenceId * TICK_NS) violations.push(`TICK ${sequenceId} timestamp ${timestampNs}`);
-                tick += 1n;
-                return 3;
-            }
-            if (status === STATUS.CHECKPOINT) {
-                if (sequenceId !== epoch + 1n) violations.push(`CHECKPOINT ${sequenceId} after epoch ${epoch}`);
-                if (timestampNs !== tick * TICK_NS) violations.push(`CHECKPOINT timestamp ${timestampNs} at tick ${tick}`);
-                epoch = sequenceId;
-                return 4;
-            }
-            violations.push(`unexpected status 0x${status.toString(16)}`);
-            return 2;
-        },
-    };
-    return { module, seen, raw, violations };
 }
 
 let app: App | undefined;
@@ -66,62 +16,105 @@ afterEach(() => {
     app = undefined;
 });
 
-async function setup() {
+/**
+ * The clock alone, in front of a channel that records what it is sent. `answer` plays the server: when it returns true
+ * the request is answered at once (the host's in-flight count goes back down), as a same-thread server would do.
+ */
+async function setup(answer: (request: Request) => boolean = () => false) {
     app = await createApp({ defaults: false, plugins: [MurmurationClockPlugin] });
-    const world = app.world;
-    const fake = fakeModule(() => world.time.fixedTick);
-    world.resource(ZooHost).module = fake.module;
-    return { world, ...fake };
+    const world: World = app.world;
+    const host: ZooHostValue = world.resource(ZooHost);
+    const sent: Sent[] = [];
+    const channel: SimChannel = {
+        send(request) {
+            sent.push({ request, fixedTick: world.time.fixedTick });
+            if (request.type === "tick" && answer(request)) host.inFlight -= 1;
+        },
+        drain: () => [],
+        ready: () => Promise.resolve(),
+        close() {},
+    };
+    host.channel = channel;
+    return { world, host, sent };
 }
 
-const label = (r: Seen) => `${r.status === STATUS.TICK ? "TICK" : r.status === STATUS.CHECKPOINT ? "CHECKPOINT" : "?"} ${r.sequenceId}`;
+const run = (world: World, fixedTicks: number) => {
+    for (let i = 0; i < fixedTicks; i++) world.tick();
+};
 
 describe("Murmuration/Clock", () => {
     // @spec NC-ZOO-VIEW-001
-    test("a TICK on every third fixed tick, counting from sequence 0, and nothing in between", async () => {
-        const { world, seen, violations } = await setup();
-        for (let i = 0; i < 120; i++) world.tick();
-        expect(seen.map(label)).toEqual(Array.from({ length: 40 }, (_, k) => `TICK ${k}`));
-        for (const r of seen) expect(r.fixedTick % 3).toBe(0);
-        expect(violations).toEqual([]);
-        world.step(0); // no fixed tick completes: no ingest
-        expect(seen.length).toBe(40);
+    test("a tick request on every third fixed tick, none in between, and no other request", async () => {
+        const { world, host, sent } = await setup(() => true);
+        run(world, 120);
+        expect(FIXED_PER_TICK).toBe(3);
+        expect(sent.length).toBe(40);
+        for (const s of sent) {
+            expect(s.request).toEqual({ type: "tick" });
+            expect(s.fixedTick % 3).toBe(0);
+        }
+        expect(sent.map((s) => s.fixedTick)).toEqual(Array.from({ length: 40 }, (_, k) => 3 * (k + 1)));
+        expect(host.skippedTicks).toBe(0);
+        expect(host.inFlight).toBe(0);
+        world.step(0); // no fixed tick completes: nothing is sent
+        expect(sent.length).toBe(40);
     });
 
     // @spec NC-ZOO-VIEW-001
-    test("a CHECKPOINT for the next epoch immediately before each TICK whose sequence_id is a positive multiple of 40", async () => {
-        const { world, seen, violations } = await setup();
-        for (let i = 0; i < 123; i++) world.tick();
-        const expected = [
-            ...Array.from({ length: 40 }, (_, k) => `TICK ${k}`),
-            "CHECKPOINT 1",
-            "TICK 40",
-        ];
-        expect(seen.map(label)).toEqual(expected);
-        // the CHECKPOINT and the TICK it precedes are ingested by the same fixed tick
-        expect(seen[40]!.fixedTick).toBe(seen[41]!.fixedTick);
-        expect(seen[40]!.timestampNs).toBe(40n * TICK_NS);
-
-        for (let i = 123; i < 243; i++) world.tick();
-        const second = seen.map(label).filter((l) => l.startsWith("CHECKPOINT"));
-        expect(second).toEqual(["CHECKPOINT 1", "CHECKPOINT 2"]);
-        expect(seen.map(label).slice(-2)).toEqual(["CHECKPOINT 2", "TICK 80"]);
-        expect(violations).toEqual([]);
+    test("at most two tick requests await their table: further fixed ticks send nothing and count a skipped tick", async () => {
+        const { world, host, sent } = await setup(); // the server never answers
+        expect(IN_FLIGHT_MAX).toBe(2);
+        run(world, 12); // four candidate ticks
+        expect(sent.length).toBe(2);
+        expect(host.inFlight).toBe(2);
+        expect(host.skippedTicks).toBe(2);
+        run(world, 108);
+        expect(sent.length).toBe(2);
+        expect(host.skippedTicks).toBe(38);
     });
 
     // @spec NC-ZOO-VIEW-001
-    test("ingests no record other than TICK and CHECKPOINT", async () => {
-        const { world, seen } = await setup();
-        for (let i = 0; i < 250; i++) world.tick();
-        for (const r of seen) expect(new Set<number>([STATUS.TICK, STATUS.CHECKPOINT]).has(r.status)).toBe(true);
+    test("a table that arrives frees a place: the next candidate tick is sent, not skipped", async () => {
+        const { world, host, sent } = await setup();
+        run(world, 9);
+        expect(sent.length).toBe(2);
+        expect(host.skippedTicks).toBe(1);
+        host.inFlight -= 1; // what the upload system does for a table answering a tick
+        run(world, 3);
+        expect(sent.length).toBe(3);
+        expect(host.inFlight).toBe(2);
+        expect(host.skippedTicks).toBe(1);
+        host.inFlight = 0;
+        run(world, 6);
+        expect(sent.length).toBe(5);
+        expect(host.skippedTicks).toBe(1);
     });
 
-    // @spec NC-ZOO-VIEW-003
-    test("every ingested record is appended to the ingress log in ingress order", async () => {
-        const { world, raw } = await setup();
-        for (let i = 0; i < 123; i++) world.tick();
-        const log = world.resource(ZooHost).ingressLog;
-        expect(log.length).toBe(raw.length);
-        expect(log.bytes()).toEqual(Uint8Array.from(raw.flatMap((r) => [...r])));
+    // @spec NC-ZOO-VIEW-001, NC-ZOO-VIEW-011
+    test("while scrub mode is active no tick request is sent and no tick is counted as skipped; the clock resumes when it ends", async () => {
+        const { world, host, sent } = await setup(() => true);
+        run(world, 6);
+        expect(sent.length).toBe(2);
+        host.scrub.active = true;
+        run(world, 60);
+        expect(sent.length).toBe(2);
+        expect(host.skippedTicks).toBe(0);
+        host.scrub.active = false;
+        run(world, 3);
+        expect(sent.length).toBe(3);
+    });
+
+    // @spec NC-ZOO-VIEW-001, NC-ZOO-VIEW-015
+    test("sends nothing before a channel exists and nothing after the server reported a fatal error", async () => {
+        const { world, host, sent } = await setup(() => true);
+        run(world, 3);
+        expect(sent.length).toBe(1);
+        host.fatal = "nz_create(0) returned 0";
+        run(world, 30);
+        expect(sent.length).toBe(1);
+        host.fatal = undefined;
+        host.channel = undefined;
+        run(world, 30); // no channel: no throw, nothing sent
+        expect(sent.length).toBe(1);
     });
 });

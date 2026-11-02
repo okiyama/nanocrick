@@ -18,10 +18,14 @@ const UNASSIGNED = 2;
 const DYNAMIC = 100; // a slot in the mobile region (>= 64): only the bird set covers it
 const STATIC = 10; // a slot in the static region (< 64): covered by the bird and tree sets
 
-/** An exhibit with two fixed ticks run (alpha 2/3 on the next frame, no sim tick completed) and a warm first frame. */
+/**
+ * An exhibit one sim tick in and two thirds of a table period after the newest upload (alpha 2/3 on every later frame
+ * that advances no time, no sim tick completed since), with a warm first frame.
+ */
 async function open(x: Exhibit) {
-    x.ticks(2);
-    x.world.step(0);
+    x.ticks(3);
+    x.world.step(0); // the table is uploaded at presentation time 0
+    x.world.step(0.0333); // one fixed tick (4), no sim tick: alpha = 0.0333 / 0.05
     const slotCount = x.module().slotCount;
     const show = (slots: SynthSlot[]) => {
         const t = table(slotCount, slots);
@@ -111,7 +115,7 @@ test("a fresh spawn (prev slot not ALIVE) is drawn at its curr position, not int
     await withExhibit(async (x) => {
         const { slotCount, empty } = await open(x);
         const state = x.world.resource(UploadState);
-        expect(state.alpha).toBeGreaterThan(0.3); // two fixed ticks into a sim tick
+        expect(state.alpha).toBeGreaterThan(0.3); // two thirds of a table period after the upload
         const bird = (extra: Partial<SynthSlot> = {}) => table(slotCount, [at(DYNAMIC, TYPE.BOID, extra)]);
         const far = { x: C.x - 4 * M, z: C.z - 2 * M };
 

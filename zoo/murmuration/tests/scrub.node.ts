@@ -58,6 +58,9 @@ test("Enter at s < current_tick issues a late SET_VELOCITY (1500, 0, 0) at targe
         const m = x.module();
         x.ticks(36);
         x.world.step(0);
+        tap(x, "KeyH"); // the HUD is shown: the server reports the state_root with every later reply
+        x.ticks(3);
+        x.world.step(0);
         tap(x, "KeyT");
         for (let i = 0; i < 5; i++) tap(x, "ArrowLeft");
         const s = m.currentTick() - 5n;
@@ -65,9 +68,10 @@ test("Enter at s < current_tick issues a late SET_VELOCITY (1500, 0, 0) at targe
         const g = airOf(x);
         const nearest = m.entityNear(g.x, g.y, g.z);
         const rootBefore = hudState(x.world).stateRoot;
-        const logBefore = x.host.ingressLog.length;
+        expect(rootBefore).toBe(Buffer.from(m.stateRoot()).toString("hex"));
+        const logBefore = x.server.ingressLog.length;
         tap(x, "Enter");
-        const recs = decodeAll(x.host.ingressLog.bytes(), logBefore);
+        const recs = decodeAll(x.server.ingressLog.bytes(), logBefore);
         expect(recs.length).toBe(1);
         const r = recs[0]!;
         expect(r).toMatchObject({ category: 2, velX: 1500, velY: 0, velZ: 0, playerId: 1, targetTick: s });
@@ -93,11 +97,11 @@ test("commands are still accepted and logged while scrub mode is active, and no 
         x.world.step(0);
         tap(x, "KeyT");
         const tick = m.currentTick();
-        const before = x.host.ingressLog.length;
+        const before = x.server.ingressLog.length;
         pointerMove(x.world, POINTER.x, POINTER.y);
         tap(x, "KeyP");
         x.ticks(9);
-        const recs = decodeAll(x.host.ingressLog.bytes(), before);
+        const recs = decodeAll(x.server.ingressLog.bytes(), before);
         expect(recs.map((r) => r.category)).toEqual([1]); // the predator SPAWN only
         expect(recs[0]).toMatchObject({ entityType: 1, targetTick: tick });
         expect(m.currentTick()).toBe(tick);
@@ -111,8 +115,8 @@ test("Enter at s = current_tick issues nothing", async () => {
         x.ticks(36);
         x.world.step(0);
         tap(x, "KeyT");
-        const logBefore = x.host.ingressLog.length;
+        const logBefore = x.server.ingressLog.length;
         tap(x, "Enter");
-        expect(x.host.ingressLog.length).toBe(logBefore);
+        expect(x.server.ingressLog.length).toBe(logBefore);
     });
 });

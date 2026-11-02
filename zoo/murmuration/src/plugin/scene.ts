@@ -21,7 +21,7 @@ import { Bloom, Fog, Sky, skyBackgroundHandle } from "@dylanebert/shallot/extras
 import { DirectionalLightShadowMap, type MaterialAssets, type MaterialHandle } from "@dylanebert/shallot/standard/rendering";
 import * as d from "typegpu/data";
 import { CONSTS } from "../sim/consts";
-import type { ZooModule } from "../sim/module";
+import type { PureModule } from "../sim/module";
 import type { CameraPose } from "./camera";
 import { placeCamera } from "./camera-system";
 import {
@@ -164,7 +164,7 @@ export function instanceSets(world: World, slotCount: number): MaterialParams {
  * Returns their updater.
  * @spec NC-ZOO-VIEW-019
  */
-export function park(world: World, module: ZooModule): MaterialParams {
+export function park(world: World, module: Pick<PureModule, "groundZ">): MaterialParams {
     const groundZ = (x: number, y: number) => module.groundZ(x, y);
     const materials = world.resource(Materials);
     const prop = (mesh: number | undefined, material: MaterialHandle, place: Place) => {

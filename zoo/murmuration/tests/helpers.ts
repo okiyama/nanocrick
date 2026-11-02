@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { loadModule, type ZooExports } from "../src/sim/module";
 
 let cached: Promise<ZooExports> | undefined;
@@ -94,4 +95,9 @@ export async function needFlockStats(): Promise<ZooExports> {
     if (typeof (ex as unknown as Record<string, unknown>).nz_flock_stats !== "function")
         throw new Error("the wasm module lacks nz_flock_stats (NC-ZOO-ABI-005; run `bun run build:sim` once the crate exports it)");
     return ex;
+}
+
+/** The startup genesis stream (`public/genesis.bin`: seed 7, 8,192 slots, 4,096 boids), the exhibit's default. */
+export function genesisBytes(): Uint8Array<ArrayBuffer> {
+    return new Uint8Array(readFileSync(`${import.meta.dir}/../public/genesis.bin`));
 }

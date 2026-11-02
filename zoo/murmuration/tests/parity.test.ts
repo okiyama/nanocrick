@@ -6,7 +6,7 @@ import { sha256Hex } from "./helpers";
 const FIXTURE = `${import.meta.dir}/../../sim/fixtures/z1.json`;
 
 /** Z1: seed 0x4E43_5A4F_4F31, slot_count 4096, boids 2048, ticks 400, checkpoint_every 40. */
-const Z1 = { seed: 0x4e435a4f4f31n, slots: 4096, boids: 2048, ticks: 400n, every: 40n } as const;
+const Z1 = { seed: 0x4e435a4f4f31n, slots: 4096, boids: 2048, bugs: 256, ticks: 400n, every: 40n } as const;
 
 // @spec NC-ZOO-CONF-003, NC-ZOO-SP-005
 test("Z1 through the wasm module reproduces the committed image and dlq digests of z1.json", async () => {
@@ -18,7 +18,7 @@ test("Z1 through the wasm module reproduces the committed image and dlq digests 
 
     const mod = await ZooModule.create(Z1.slots);
     try {
-        const stream = mod.gen(Z1.seed, Z1.slots, Z1.boids, Z1.ticks, Z1.every, false);
+        const stream = mod.gen(Z1.seed, Z1.slots, Z1.boids, Z1.bugs, Z1.ticks, Z1.every, false);
         expect(stream.length % RECORD_BYTES).toBe(0);
         const records = stream.length / RECORD_BYTES;
         let last = -1;

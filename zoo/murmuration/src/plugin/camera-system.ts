@@ -1,6 +1,6 @@
 import { Camera, type System, Transform, lookAtRotation, type World } from "@dylanebert/shallot";
 import { CONSTS } from "../sim/consts";
-import type { ZooModule } from "../sim/module";
+import type { PureModule } from "../sim/module";
 import { CameraRig, CameraView, type CameraPose, eyeGround } from "./camera";
 
 export { CameraView };
@@ -15,7 +15,7 @@ export function openingRig(): CameraRig {
 }
 
 /** The module's ground height in metres below the eye (the lift of zoo-design.md §8.8). */
-export function groundAtRender(module: Pick<ZooModule, "groundZ">): (x: number, z: number) => number {
+export function groundAtRender(module: Pick<PureModule, "groundZ">): (x: number, z: number) => number {
     return eyeGround((x, y) => module.groundZ(x, y), 64 * CONSTS.W);
 }
 
@@ -42,8 +42,8 @@ export const CameraSystem: System = {
     update(world) {
         const rig = world.resource(CameraView).rig;
         const host = world.resource(ZooHost);
-        const module = host.module as ZooModule | undefined;
-        if (!rig || host.camera < 0 || !module?.groundZ) return;
+        const module = host.pageModule;
+        if (!rig || host.camera < 0 || !module) return;
         const time = world.time;
         placeCamera(world, host.camera, rig.advance(time.deltaTime, time.elapsed, groundAtRender(module)));
     },

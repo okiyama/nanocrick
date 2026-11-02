@@ -1,5 +1,8 @@
 // The pointer's air point (zoo-design.md §8.3).
 // @spec NC-ZOO-VIEW-008
+import type { AirPoint } from "../host/protocol";
+
+export type { AirPoint };
 
 /** A camera ray in render coordinates (metres, `y` up): `dir` is unit length. */
 export interface AirRay {
@@ -12,13 +15,6 @@ export interface AirConsts {
     W: number;
     Z_MAX: number;
     Z_AIR: number;
-}
-
-/** A simulation position in integer micrometres: `x`, `y` horizontal, `z` altitude. */
-export interface AirPoint {
-    x: number;
-    y: number;
-    z: number;
 }
 
 /** The distance along a ray (metres) at which an air point is taken when the plane `z = Z_AIR` is not nearer. */
