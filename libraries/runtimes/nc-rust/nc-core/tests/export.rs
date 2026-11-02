@@ -27,6 +27,25 @@ fn export_writes_the_latest_valid_file_atomically() {
     assert!(validate_bytes(&std::fs::read(&out).unwrap()).is_ok());
 }
 
+/// The latest *valid* file is exported: a newer file that fails validation is passed over.
+// @spec NC-LIB-STATE-038
+#[test]
+fn export_selects_the_latest_valid_file_of_a_and_b() {
+    let dir = tmpdir("export-select");
+    let base = dir.join("sp");
+    make_savepoints(&base, 3000, 4); // A = epoch 3, B = epoch 4
+    let out = dir.join("export.bin");
+    assert_eq!(export(&base, &out).unwrap().epoch_id, 4);
+    assert_eq!(std::fs::read(&out).unwrap(), std::fs::read(file_b(&base)).unwrap());
+    // Corrupt one slot byte of B: its Merkle leaf no longer matches, so A (epoch 3) is exported.
+    let mut b = std::fs::read(file_b(&base)).unwrap();
+    b[4096 + 64 * 4] ^= 0xFF;
+    std::fs::write(file_b(&base), &b).unwrap();
+    assert_eq!(export(&base, &out).unwrap().epoch_id, 3);
+    assert_eq!(std::fs::read(&out).unwrap(), std::fs::read(file_a(&base)).unwrap());
+    assert!(!tmp_of(&out).exists());
+}
+
 // @spec NC-LIB-STATE-045
 #[test]
 fn read_only_commands_never_touch_savepoint_files() {
