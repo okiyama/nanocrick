@@ -1,32 +1,45 @@
-//! Steady-state allocation count (own test binary: it installs a counting global allocator,
-//! and holds a single `#[test]` so no other test allocates while a window is measured).
+//! Steady-state allocation count (own test binary: it installs a counting global allocator that
+//! counts the allocations of pipeline stage threads, and holds a single `#[test]`).
 mod common;
 use common::*;
 use nc_core::nc_abi::{layout, profile, OpCtx, WireRecord};
 use nc_core::pipeline::*;
 use std::alloc::{GlobalAlloc, Layout, System};
+use std::cell::Cell;
 use std::io::Write;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 struct Counting;
-/// Heap allocations (including reallocations) made by every thread of this process.
+/// Heap allocations (including reallocations) made by pipeline stage threads.
 static ALLOCS: AtomicU64 = AtomicU64::new(0);
+
+thread_local! {
+    /// Set on a thread once it has run an operator: every stage thread runs at least one, and the
+    /// test harness's own threads (which report slow tests) never do.
+    static STAGE: Cell<bool> = const { Cell::new(false) };
+}
+
+fn count() {
+    if STAGE.try_with(Cell::get).unwrap_or(false) {
+        ALLOCS.fetch_add(1, Ordering::Relaxed);
+    }
+}
 
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-        ALLOCS.fetch_add(1, Ordering::Relaxed);
+        count();
         unsafe { System.alloc(l) }
     }
     unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
-        ALLOCS.fetch_add(1, Ordering::Relaxed);
+        count();
         unsafe { System.alloc_zeroed(l) }
     }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
         unsafe { System.dealloc(p, l) }
     }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
-        ALLOCS.fetch_add(1, Ordering::Relaxed);
+        count();
         unsafe { System.realloc(p, l, n) }
     }
 }
@@ -64,6 +77,7 @@ impl Operator for Op {
         }
     }
     fn apply(&mut self, _c: &OpCtx, r: &mut WireRecord, s: SlotRef<'_>) -> Verdict {
+        STAGE.with(|t| t.set(true));
         let a = s.account();
         let k = self.0 as usize;
         match k {
@@ -99,7 +113,7 @@ fn write_ingress(path: &Path) {
     f.flush().unwrap();
 }
 
-/// Allocations made by every thread while the last operator processes the `WINDOW` records.
+/// Allocations made by the stage threads while the last operator processes the `WINDOW` records.
 fn window_allocs(ingress: &Path, partition: &[usize], batch: usize) -> u64 {
     let dir = tmpdir("alloc-run");
     let ops: Vec<Box<dyn Operator>> = vec![Box::new(Op(0)), Box::new(Op(1)), Box::new(Op(2))];

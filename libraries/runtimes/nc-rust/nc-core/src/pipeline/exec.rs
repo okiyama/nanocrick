@@ -9,7 +9,8 @@ use crate::NcError;
 use nc_abi::{bytemuck, dlq, status, OpCtx, WireRecord, NC_ABI_VERSION, NC_DLQ_OP_HOST};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TryRecvError};
+use super::ring;
+use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
 
 /// Where a record stands in the chain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -339,7 +340,7 @@ impl Ingress {
 
 enum Input {
     Ingress(Box<Ingress>),
-    Ring(Receiver<Msg>),
+    Ring(ring::Receiver<Msg>),
 }
 
 impl Input {
@@ -352,11 +353,11 @@ impl Input {
                 out.push(first);
                 while !boundary && out.len() < batch_size {
                     match rx.try_recv() {
-                        Ok(m) => {
+                        Some(m) => {
                             boundary = m.is_boundary();
                             out.push(m);
                         }
-                        Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+                        None => break,
                     }
                 }
                 Ok(())
@@ -478,7 +479,7 @@ impl Terminal<'_> {
 }
 
 enum Output<'s> {
-    Ring { tx: SyncSender<Msg>, ack: Option<Receiver<Ack>> },
+    Ring { tx: ring::Sender<Msg>, ack: Option<Receiver<Ack>> },
     Terminal(Box<Terminal<'s>>),
 }
 
@@ -587,9 +588,9 @@ pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Si
 
     // Rings between adjacent stages and the committer's ack channel to stage 0.
     let mut inputs: Vec<Input> = vec![Input::Ingress(ingress)];
-    let mut ring_txs: Vec<SyncSender<Msg>> = Vec::new();
+    let mut ring_txs: Vec<ring::Sender<Msg>> = Vec::new();
     for _ in 1..s_count {
-        let (tx, rx) = sync_channel::<Msg>(cfg.ring_capacity);
+        let (tx, rx) = ring::channel::<Msg>(cfg.ring_capacity);
         ring_txs.push(tx);
         inputs.push(Input::Ring(rx));
     }

@@ -26,7 +26,7 @@ This LLD covers:
 - **Operator chain.** An ordered list `op[0..n)`, all declaring the pipeline's `layout_id` and `profile_id`.
 - **Partition.** A list of positive integers summing to `n` that splits the chain into contiguous stages. For the three-operator fraud chain: `3` (one stage), `2,1` (two stages), `1,1,1` (three stages). The topology is the partition; changing it never changes the chain.
 - **Stage.** One execution context: a thread (Rust), goroutine (Go) or GenStage process (Elixir). A stage runs its operators on each record in chain order.
-- **Rings.** Adjacent stages are joined by an in-memory bounded SPSC ring of capacity `ring_capacity` (a power of two). In Elixir, GenStage demand of at most `ring_capacity` events plays this role. (`NC-RING-HEADER` is used only for cross-process shared-memory rings, not in-process stage rings.)
+- **Rings.** Adjacent stages are joined by an in-memory bounded SPSC ring of capacity `ring_capacity` (a power of two). In Elixir, GenStage demand of at most `ring_capacity` events plays this role. (`NC-RING-HEADER` is used only for cross-process shared-memory rings, not in-process stage rings.) In Rust and Go a ring allocates its slot array once, at construction; pushing, popping, and blocking on a full or empty ring never allocate (`C2`). The Rust ring is a fixed slot array with atomic producer and consumer cursors, where a blocked side parks its thread and the other side unparks it after moving its cursor.
 - **Ingress stage.** Stage 0 also reads the source and performs host validation (ABI LLD §5).
 - **Terminal stage.** The last stage also owns the egress sink, the DLQ sink and the committer.
 
@@ -295,4 +295,5 @@ Each is testable. Throughput and latency figures are not characteristics; they l
 | Barrier alignment | Blocking: stages pause after forwarding | Asynchronous per-stage snapshots of owned fields | Simple and obviously correct; the pause lasts ring depth plus commit time. Asynchronous snapshots are an M5 candidate. |
 | Who writes the DLQ | Terminal stage only | Whichever stage detects the fault | A single writer keeps DLQ order equal to ingress order. |
 | Rust slot access | `SlotRef` raw field setters | `&mut StateSlot` | Avoids aliasing UB across stage threads. |
+| Rust stage ring | Fixed-array SPSC ring with atomic cursors and thread park/unpark | `std::sync::mpsc::sync_channel` | The std channel allocates the first time a thread or channel blocks, which can happen long after warm-up and breaks `C2`. |
 | Exit codes | sysexits plus stable string codes | Ad-hoc integers | Scripts branch on the class; humans read the code. |

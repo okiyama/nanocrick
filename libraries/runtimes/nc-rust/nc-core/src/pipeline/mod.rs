@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod exec;
 mod io;
+mod ring;
 
 pub use io::{FileSink, FileSource};
 
