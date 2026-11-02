@@ -166,6 +166,7 @@ fn entity_profile_has_z_fields_at_copybook_offsets() {
     assert_eq!(offset_of!(EcsCommandPayload, _reserved), 32);
     assert_eq!(size_of::<AudioEvent>(), 32);
     assert_eq!(offset_of!(AudioEvent, pos_z_mm), 28);
+}
 
 // @spec NC-LIB-ABI-014
 #[test]
