@@ -10,13 +10,17 @@ use std::path::PathBuf;
 
 pub mod refsim;
 
-/// First mobile slot: slots `0..B` are the static region (trees, beacons).
+/// First mobile slot: slots `0..B` are the static region (trees).
 pub const B: u32 = STATIC_SLOTS;
 /// A point `(x, y, z)` in micrometers.
 pub type V3 = (i32, i32, i32);
-/// The attractor at tick 0 (`attractor(0) = (0, A_Y, Z_CRUISE)`): a boid here has no cruise,
-/// attractor, ground or wall term at tick 0, so only wander and the term under test steer it.
-pub const P0: V3 = (0, 9 << 20, 11 << 20);
+/// The calm point: over the summit axis (inside `R_HOME`, so no home term), at `Z_CRUISE` (no
+/// cruise term), well above the hill and far from every wall. A boid here at tick 0 is steered
+/// only by wander, the breeze `(0, 40, 0)`, its speed control and the term under test.
+pub const P0: V3 = (0, 0, 11 << 20);
+/// A point on flat ground at the edge of the park's airspace (`ground = 0`, home term 0), where
+/// the ground term is measured from `z = 0`.
+pub const FLAT: (i32, i32) = (8 << 20, 0);
 pub fn off(p: V3, d: V3) -> V3 {
     (p.0 + d.0, p.1 + d.1, p.2 + d.2)
 }
@@ -210,16 +214,16 @@ fn pick(rng: &mut SplitMix64, range: i64) -> i32 {
     (rng.next() % (2 * range as u64 + 1)) as i64 as i32 - range as i32
 }
 
-/// A deterministic flock in a ±`area` µm square above the hill: `beacons` beacons at the ground
-/// in static slots `0..beacons`, then `boids` boids at slots `B..`, then `preds` predators, all
+/// A deterministic flock in a ±`area` µm square above the hill: `trees` trees at canopy height
+/// in static slots `0..trees`, then `boids` boids at slots `B..`, then `preds` predators, all
 /// spawned at tick 0 by player 1. Mobiles fly near `Z_CRUISE`.
-pub fn genesis(enc: &mut Encoder, seed: u64, boids: u32, preds: u32, beacons: u32, area: i64) -> Vec<WireRecord> {
+pub fn genesis(enc: &mut Encoder, seed: u64, boids: u32, preds: u32, trees: u32, area: i64) -> Vec<WireRecord> {
     let mut rng = SplitMix64::new(seed);
     let mut out = Vec::new();
-    for slot in 0..beacons {
+    for slot in 0..trees {
         let (x, y) = (pick(&mut rng, area), pick(&mut rng, area));
-        let z = refsim::r_ground(x as i64, y as i64) as i32;
-        out.push(Cmd::spawn(slot, BEACON, (x, y, z), (0, 0, 0), 1).rec(enc));
+        let z = refsim::r_ground(x as i64, y as i64) as i32 + T_TRUNK as i32 + R_CANOPY as i32;
+        out.push(Cmd::spawn(slot, TREE, (x, y, z), (0, 0, 0), 1).rec(enc));
     }
     for k in 0..boids + preds {
         let (et, health) = if k < boids { (BOID, 3) } else { (PREDATOR, 1) };
@@ -232,9 +236,9 @@ pub fn genesis(enc: &mut Encoder, seed: u64, boids: u32, preds: u32, beacons: u3
 
 /// Genesis, then `ticks` ticks with a CHECKPOINT immediately before each tick `t > 0` that is a
 /// multiple of `cp_every` (0 = none), a few scripted commands, and no END_OF_STREAM.
-pub fn flock_stream(seed: u64, boids: u32, preds: u32, beacons: u32, ticks: u64, cp_every: u64) -> Vec<WireRecord> {
+pub fn flock_stream(seed: u64, boids: u32, preds: u32, trees: u32, ticks: u64, cp_every: u64) -> Vec<WireRecord> {
     let mut enc = Encoder::new();
-    let mut out = genesis(&mut enc, seed, boids, preds, beacons, 4 << 20);
+    let mut out = genesis(&mut enc, seed, boids, preds, trees, 4 << 20);
     for t in 0..ticks {
         if cp_every > 0 && t > 0 && t % cp_every == 0 {
             out.push(cp_rec(&mut enc, t / cp_every, t));
@@ -260,7 +264,7 @@ pub fn assert_field_bounds(table: &[u8], what: &str) {
             [e.vel_x_mm_s, e.vel_y_mm_s, e.vel_z_mm_s].iter().all(|v| v.abs() <= VEL_LIMIT as i32),
             "{what}: slot {k} vel {e:?}"
         );
-        assert!(e.entity_type <= TREE, "{what}: slot {k} type");
+        assert!([BOID, PREDATOR, TREE].contains(&e.entity_type), "{what}: slot {k} type");
         assert_eq!(e.state_flags & !(ALIVE | HIT_FLASH), 0, "{what}: slot {k} flags {:#x}", e.state_flags);
         if e.state_flags & ALIVE != 0 {
             assert!(e.health > 0, "{what}: slot {k} alive with health {}", e.health);
@@ -277,16 +281,24 @@ pub fn wnd(t: u64, i: u32) -> (i64, i64, i64) {
 
 /// The velocity after steering by `dv` (the sum of every term except wander) at tick `t` for the
 /// entity in `slot`: add wander, clamp each component to ±`DV_MAX`, add to `v`, speed clamp.
+/// `dv` must already hold the breeze, home and speed-control terms where they apply.
 pub fn expect_v(v: V3, dv: (i64, i64, i64), t: u64, slot: u32, vmin: i64, vmax: i64) -> (i64, i64, i64) {
     let w = wnd(t, slot);
     let d = [dv.0 + w.0, dv.1 + w.1, dv.2 + w.2].map(|c| c.clamp(-DV_MAX, DV_MAX));
     refsim::r_clamp_speed([v.0 as i64 + d[0], v.1 as i64 + d[1], v.2 as i64 + d[2]], vmin, vmax).into()
 }
-pub fn expect_boid_v(v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
-    expect_v(v, dv, t, slot, V_MIN, V_MAX)
+/// A boid at `p` with velocity `v`: `dv` holds the terms under test; the breeze, the home term
+/// and the speed control (oracles of `refsim`, pinned by hand in `rules.rs`) are added here.
+pub fn expect_boid_v(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
+    let (pp, vv) = ([p.0 as i64, p.1 as i64, p.2 as i64], [v.0 as i64, v.1 as i64, v.2 as i64]);
+    let (b, h, s) = (refsim::r_breeze(t, pp), refsim::r_home(pp), refsim::r_speed(vv));
+    let amb = (b[0] + h[0] + s[0], b[1] + h[1] + s[1], b[2] + h[2] + s[2]);
+    expect_v(v, (dv.0 + amb.0, dv.1 + amb.1, dv.2 + amb.2), t, slot, V_MIN, V_MAX)
 }
-pub fn expect_pred_v(v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
-    expect_v(v, dv, t, slot, VP_MIN, VP_MAX)
+/// A predator at `p`: only the home term is added (no breeze, no speed control).
+pub fn expect_pred_v(p: V3, v: V3, dv: (i64, i64, i64), t: u64, slot: u32) -> (i64, i64, i64) {
+    let h = refsim::r_home([p.0 as i64, p.1 as i64, p.2 as i64]);
+    expect_v(v, (dv.0 + h[0], dv.1 + h[1], dv.2 + h[2]), t, slot, VP_MIN, VP_MAX)
 }
 pub fn vel_of(e: &EntityState) -> (i64, i64, i64) {
     (e.vel_x_mm_s as i64, e.vel_y_mm_s as i64, e.vel_z_mm_s as i64)

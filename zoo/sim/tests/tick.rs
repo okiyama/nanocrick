@@ -1,9 +1,10 @@
 //! Simulation tick, rules and command application (NC-ZOO-SIM-*, NC-ZOO-IN-008..012, NC-ZOO-ABI-005).
 //!
-//! Hand-computed pins steer one entity at a calm point: `P0 = attractor(0) = (0, A_Y, Z_CRUISE)`
-//! has no cruise, attractor, ground or wall term at tick 0, so only wander (computed here from
-//! `splitmix64_once`) and the term under test move it. Larger scenarios are compared with the
-//! test-local reference tick in `common/refsim.rs`.
+//! Hand-computed pins steer one entity at a calm point: `P0 = (0, 0, Z_CRUISE)` has no cruise,
+//! ground, wall or home term, so wander (computed here from `splitmix64_once`), the breeze, the
+//! speed control (both added by `expect_boid_v` from the oracles of `common/refsim.rs`, which
+//! `rules.rs` pins by hand) and the term under test move it. The terms new to a rule set are pinned
+//! with literals. Larger scenarios are compared with the test-local reference tick.
 mod common;
 use common::refsim::*;
 use common::*;
@@ -54,15 +55,6 @@ fn one_tick(setup: impl FnOnce(&mut World)) -> World {
 }
 fn add3(a: D3, b: D3) -> D3 {
     (a.0 + b.0, a.1 + b.1, a.2 + b.2)
-}
-/// The attractor term `(attractor(t) - p) * 3 / 65536` from the test oracle.
-fn att_dv(p: V3, t: u64) -> D3 {
-    let a = r_attractor(t);
-    ((a.0 - p.0 as i64) * K_ATTRACT / 65536, (a.1 - p.1 as i64) * K_ATTRACT / 65536, (a.2 - p.2 as i64) * K_ATTRACT / 65536)
-}
-/// The cruise term `(Z_CRUISE - p_z) * 2 / 65536` (vertical).
-fn cruise_dv(p: V3) -> D3 {
-    (0, 0, (Z_CRUISE - p.2 as i64) * K_CRUISE / 65536)
 }
 /// Asserts `slot` has velocity `expect` and moved by exactly `v' * 50` from `p` (no reflection).
 fn assert_moved(w: &World, slot: u32, p: V3, expect: D3, what: &str) {
@@ -160,7 +152,7 @@ fn an_accepted_tick_record_runs_tick_current_tick_live() {
     assert_eq!(w.sim.ingest(&t), Ingest::Tick);
     assert_eq!(w.sim.current_tick(), 1);
     let e = w.ent(B);
-    assert_eq!(vel_of(&e), expect_boid_v((2000, 0, 500), (0, 0, 0), 0, B), "tick(0) steered the boid");
+    assert_eq!(vel_of(&e), expect_boid_v(P0, (2000, 0, 500), (0, 0, 0), 0, B), "tick(0) steered the boid");
     assert_eq!(pos_of(&e), (P0.0 as i64 + e.vel_x_mm_s as i64 * 50, P0.1 as i64 + e.vel_y_mm_s as i64 * 50, P0.2 as i64 + e.vel_z_mm_s as i64 * 50));
     // A TICK failing the clock gate runs no tick.
     let table = w.sim.table().to_vec();
@@ -174,16 +166,16 @@ fn an_accepted_tick_record_runs_tick_current_tick_live() {
 fn steering_reads_a_copy_of_the_table_so_update_order_cannot_matter() {
     // Boid B+1 must see boid B at its old position; an in-place update would show it moved.
     // Both are neighbours at 3-D distance 300000 (> R_SEP): cohesion K_COH(0) = 3 and
-    // alignment K_ALI(0) = 64 over 1024, all vertical-free.
+    // alignment K_ALI(0) = 32 over 1024, all vertical-free.
     let (pa, pb) = (P0, off(P0, (-300_000, 0, 0)));
     let w = one_tick(|w| {
         w.spawn(B, BOID, pa, (2000, 0, 0), 3);
         w.spawn(B + 1, BOID, pb, (1001, 0, 0), 3);
     });
-    // Boid B: cohesion (-300000 * 3) / 65536 = -13.7 -> -13, alignment (1001 - 2000) * 64 / 1024 = -62.4 -> -62.
-    // Boid B+1 mirrors: +13 and +(2000 - 1001) * 64 / 1024 = +62.
-    assert_moved(&w, B, pa, expect_boid_v((2000, 0, 0), (-13 - 62, 0, 0), 0, B), "boid B");
-    // Boid B+1 is off the calm point (attractor and cruise terms apply to it): compare both with the reference.
+    // Boid B: cohesion (-300000 * 3) / 65536 = -13.7 -> -13, alignment (1001 - 2000) * 32 / 1024 = -31.2 -> -31.
+    // Boid B+1 mirrors: +13 and +(2000 - 1001) * 32 / 1024 = +31.
+    assert_moved(&w, B, pa, expect_boid_v(pa, (2000, 0, 0), (-13 - 31, 0, 0), 0, B), "boid B");
+    // Boid B+1 is steered by the same terms, mirrored: compare both with the reference.
     let mut m = Mirror::new(128);
     let mut w2 = World::new(128);
     m.spawn(&mut w2, B, BOID, 0, pa, (2000, 0, 0), 3);
@@ -219,7 +211,7 @@ fn integration_advances_a_position_by_exactly_vel_times_50_micrometers_per_axis(
 // @spec NC-ZOO-SIM-004
 #[test]
 fn horizontal_walls_clamp_the_position_and_reflect_the_velocity_component() {
-    // E = W - 2^21. Near a wall the wall and attractor terms are far beyond DV_MAX, so dv clamps
+    // E = W - 2^21. Near a wall the wall and home terms are far beyond DV_MAX, so dv clamps
     // to 600 toward the centre: v' = 2000 - 600 = 1400 outward, the move overshoots the wall,
     // p' = W and v'_a = -1400.
     let wi = W as i32;
@@ -241,7 +233,7 @@ fn horizontal_walls_clamp_the_position_and_reflect_the_velocity_component() {
 // @spec NC-ZOO-SIM-004
 #[test]
 fn the_ceiling_clamps_the_altitude_to_z_max_and_reflects_vel_z_downward() {
-    // Wall, cruise and attractor all push down: dv_z clamps to -600, v'_z = 2000 - 600 = 1400,
+    // Wall and cruise both push down: dv_z clamps to -600, v'_z = 2000 - 600 = 1400,
     // p'_z = Z_MAX - 10000 + 70000 > Z_MAX -> Z_MAX and v'_z = -1400.
     let zmax = Z_MAX as i32;
     let w = one_tick(|w| w.spawn(B, BOID, (-8_000_000, -8_000_000, zmax - 10_000), (0, 0, 2000), 3));
@@ -256,7 +248,7 @@ fn the_ceiling_clamps_the_altitude_to_z_max_and_reflects_vel_z_downward() {
 // @spec NC-ZOO-SIM-004
 #[test]
 fn the_ground_is_a_floor_flat_outside_the_hill_and_the_dome_over_it() {
-    // Flat: ground + margin + cruise + attractor push up by more than 600; v'_z = -2000 + 600 =
+    // Flat: ground + margin + cruise push up by more than 600; v'_z = -2000 + 600 =
     // -1400, p'_z = 10000 - 70000 < 0 = ground -> 0 and v'_z = +1400.
     let w = one_tick(|w| w.spawn(B, BOID, (0, 9 << 20, 10_000), (0, 0, -2000), 3));
     let e = w.ent(B);
@@ -267,7 +259,7 @@ fn the_ground_is_a_floor_flat_outside_the_hill_and_the_dome_over_it() {
     let e = w.ent(B);
     assert_eq!(e.vel_z_mm_s, 1400, "reflected upward");
     assert_eq!(e.pos_z_um as i64, r_ground(e.pos_x_um as i64, e.pos_y_um as i64), "p'_z = ground(x', y')");
-    assert!(e.pos_z_um > g - 1000, "the floor is the dome, not z = 0");
+    assert!(e.pos_z_um > g - 100_000, "the floor is the dome, not z = 0");
     // A predator is held by the same floor.
     let w = one_tick(|w| w.spawn(B, PREDATOR, (x0, 0, g + 1000), (0, 0, -2000), 1));
     let e = w.ent(B);
@@ -308,7 +300,7 @@ fn neighbour_test_is_inclusive_at_exactly_cell_distance_on_every_axis() {
             });
             let mut dv = [0i64; 3];
             dv[axis] = coh;
-            assert_moved(&w, B, P0, expect_boid_v((2000, 0, 0), (dv[0], dv[1], dv[2]), 0, B), &format!("axis {axis} distance {dist}"));
+            assert_moved(&w, B, P0, expect_boid_v(P0, (2000, 0, 0), (dv[0], dv[1], dv[2]), 0, B), &format!("axis {axis} distance {dist}"));
         }
     }
 }
@@ -324,13 +316,13 @@ fn the_neighbour_distance_is_three_dimensional() {
         w.spawn(B + 1, BOID, off(P0, near), (2000, 0, 0), 3);
     });
     // cohesion: 734003 * 3 / 65536 = 33.6 -> 33 on x and z.
-    assert_moved(&w, B, P0, expect_boid_v((2000, 0, 0), (33, 0, 33), 0, B), "0.7 CELL");
+    assert_moved(&w, B, P0, expect_boid_v(P0, (2000, 0, 0), (33, 0, 33), 0, B), "0.7 CELL");
     let far = (838_861, 0, 838_861);
     let w = one_tick(|w| {
         w.spawn(B, BOID, P0, (2000, 0, 0), 3);
         w.spawn(B + 1, BOID, off(P0, far), (2000, 0, 0), 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v((2000, 0, 0), (0, 0, 0), 0, B), "0.8 CELL");
+    assert_moved(&w, B, P0, expect_boid_v(P0, (2000, 0, 0), (0, 0, 0), 0, B), "0.8 CELL");
 }
 
 // @spec NC-ZOO-SIM-005
@@ -450,14 +442,14 @@ fn cohesion_and_alignment_use_truncating_means_and_the_mood_gains_at_t_0() {
     // Probe v = (2000, 100, -100); N1 at +(300000, -200000, 100000) v = (1001, -2, 5);
     // N2 at +(-250001, 150000, 100001) v = (1000, -3, 6). Both are in (R_SEP, CELL].
     // Sum p / 2 - p per component (truncating): (24999, -25000, 100000) -> * 3 / 65536 = (1, -1, 4).
-    // Sum v / 2 - v = (1000 - 2000, -2 - 100, 5 + 100) = (-1000, -102, 105) -> * 64 / 1024 = (-62, -6, 6).
+    // Sum v / 2 - v = (1000 - 2000, -2 - 100, 5 + 100) = (-1000, -102, 105) -> * 32 / 1024 = (-31, -3, 3).
     let v = (2000, 100, -100);
     let w = one_tick(|w| {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, BOID, off(P0, (300_000, -200_000, 100_000)), (1001, -2, 5), 3);
         w.spawn(B + 2, BOID, off(P0, (-250_001, 150_000, 100_001)), (1000, -3, 6), 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (1 - 62, -1 - 6, 4 + 6), 0, B), "cohesion + alignment");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (1 - 31, -1 - 3, 4 + 3), 0, B), "cohesion + alignment");
 }
 
 // @spec NC-ZOO-SIM-025
@@ -470,20 +462,20 @@ fn separation_pushes_apart_in_three_dimensions_with_truncating_division() {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, BOID, off(P0, (200_000, 0, 0)), v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (9 - 151, 0, 0), 0, B), "neighbour on +x");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (9 - 151, 0, 0), 0, B), "neighbour on +x");
     // Neighbour 200000 below: the push is vertical, +62144 * 160 / 65536 = +151; cohesion -9.
     let w = one_tick(|w| {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, BOID, off(P0, (0, 0, -200_000)), v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, -9 + 151), 0, B), "neighbour below");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (0, 0, -9 + 151), 0, B), "neighbour below");
     // A mixed offset (120000, -90000, 100000): d = 180277, sep = (-54494, 40870, -45411) ->
     // (-133, 99, -110); cohesion (5, -4, 4).
     let w = one_tick(|w| {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, BOID, off(P0, (120_000, -90_000, 100_000)), v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (5 - 133, -4 + 99, 4 - 110), 0, B), "mixed offset");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (5 - 133, -4 + 99, 4 - 110), 0, B), "mixed offset");
 }
 
 // @spec NC-ZOO-SIM-025, NC-ZOO-SIM-006
@@ -497,7 +489,7 @@ fn coincident_neighbours_repel_by_r_sep_along_x_and_the_steering_delta_clamps_to
     });
     // The sum 640 + wander_x is clamped as a whole (so it is 600 only when wander_x >= -40).
     for slot in [B, B + 1] {
-        assert_moved(&w, slot, P0, expect_boid_v(v, (640, 0, 0), 0, slot), "coincident");
+        assert_moved(&w, slot, P0, expect_boid_v(P0, v, (640, 0, 0), 0, slot), "coincident");
         assert!(w.ent(slot).vel_x_mm_s as i64 > 2000 + 400, "pushed along +x");
     }
 }
@@ -511,7 +503,7 @@ fn separation_acts_strictly_inside_r_sep() {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, BOID, off(P0, (R_SEP as i32, 0, 0)), v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (12, 0, 0), 0, B), "d == R_SEP");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (12, 0, 0), 0, B), "d == R_SEP");
 }
 
 // @spec NC-ZOO-SIM-026
@@ -524,92 +516,93 @@ fn flee_acts_strictly_inside_r_flee_in_three_dimensions() {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, PREDATOR, off(P0, (0, 0, -2_900_000)), (1200, 0, 0), 1);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 221), 0, B), "predator below");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (0, 0, 221), 0, B), "predator below");
     // Predator at 2621440 on +x: flee_x = -436906 -> * 64 / 65536 = -426.66 -> -426.
     let w = one_tick(|w| {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, PREDATOR, off(P0, (2_621_440, 0, 0)), (1200, 0, 0), 1);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (-426, 0, 0), 0, B), "predator on +x");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (-426, 0, 0), 0, B), "predator on +x");
     // Mixed: predator at (-1000000, 2000000, -1500000): d = 2692582, flee = (144051, -288102, 216076)
     // -> (140, -281, 211).
     let w = one_tick(|w| {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, PREDATOR, off(P0, (-1_000_000, 2_000_000, -1_500_000)), (1200, 0, 0), 1);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (140, -281, 211), 0, B), "mixed");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (140, -281, 211), 0, B), "mixed");
     // d == R_FLEE: outside.
     let w = one_tick(|w| {
         w.spawn(B, BOID, P0, v, 3);
         w.spawn(B + 1, PREDATOR, off(P0, (R_FLEE as i32, 0, 0)), (1200, 0, 0), 1);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 0), 0, B), "d == R_FLEE");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (0, 0, 0), 0, B), "d == R_FLEE");
 }
 
-// @spec NC-ZOO-SIM-026, NC-ZOO-SIM-023
-#[test]
-fn beacons_attract_boids_inside_r_beacon_in_three_dimensions_and_never_move() {
-    let v = (2000, 0, 0);
-    // Beacon at (3000001, -2000001, 1000003): (b - p) * 2 / 65536 = (91, -61, 30) (truncating:
-    // -61.03 -> -61, not -62).
-    let b = off(P0, (3_000_001, -2_000_001, 1_000_003));
-    let w = one_tick(|w| {
-        w.spawn(B, BOID, P0, v, 3);
-        w.spawn(0, BEACON, b, (0, 0, 0), 1);
-    });
-    assert_moved(&w, B, P0, expect_boid_v(v, (91, -61, 30), 0, B), "beacon");
-    let e = w.ent(0);
-    assert_eq!((pos_of(&e), vel_of(&e)), ((b.0 as i64, b.1 as i64, b.2 as i64), (0, 0, 0)));
-    // d == R_BEACON is outside (strict); one micrometer less is inside: 8388607 * 2 / 65536 = 255.
-    for (d, dvx) in [(R_BEACON as i32, 0i64), (R_BEACON as i32 - 1, 255)] {
-        let w = one_tick(|w| {
-            w.spawn(B, BOID, P0, v, 3);
-            w.spawn(0, BEACON, off(P0, (d, 0, 0)), (0, 0, 0), 1);
-        });
-        assert_moved(&w, B, P0, expect_boid_v(v, (dvx, 0, 0), 0, B), &format!("beacon at {d}"));
-    }
+/// A tree on the horizontal axis of `p`, `2_981_888` µm toward the centre, at the altitude of `p`:
+/// its canopy pushes `p` away with `163840 * 320 / 65536 = +800` (hand-computed: `(R_TREE - d)`
+/// with `d = 2_981_888` is exactly `163_840`), which nearly cancels the home term and so lets the
+/// wall term be seen under the `DV_MAX` clamp.
+fn counterweight(w: &mut World, p: V3, axis: usize, sign: i32) {
+    let mut t = [p.0, p.1, p.2];
+    t[axis] -= sign * 2_981_888;
+    w.spawn(0, TREE, (t[0], t[1], t[2]), (0, 0, 0), 1);
 }
 
-// @spec NC-ZOO-SIM-027
+// @spec NC-ZOO-SIM-027, NC-ZOO-SIM-006
 #[test]
 fn horizontal_wall_term_pushes_inside_e_with_truncation_for_boids() {
     // E = W - MARGIN = 14680064. 100000 beyond E: (E - p) * 32 / 65536 = -48.8 -> -48 (and +48
-    // beyond -E). The attractor is placed on the far side of the park at the chosen tick so that
-    // the sum stays below the DV_MAX clamp; cruise is zero at z = Z_CRUISE.
+    // beyond -E). The home term there is about -780 and the wall's -48 adds to it, so a single
+    // boid would sit under the DV_MAX clamp; a tree 2981888 µm inside adds +800 (see `counterweight`)
+    // and leaves the sum within the clamp. Hand-computed per axis: wall (-48 | +48), tree (+800 | -800).
     let e = (W - MARGIN) as i32;
-    // The off-axis coordinate follows the attractor so only the wall term (and a bounded
-    // attractor term on the wall axis) remains.
-    let at = |t: u64| (r_attractor(t).0 as i32, r_attractor(t).1 as i32);
-    let cases: [(V3, u64, D3); 4] = [
-        ((e + 100_000, at(600).1, P0.2), 600, (-48, 0, 0)),
-        ((-e - 100_000, at(1800).1, P0.2), 1800, (48, 0, 0)),
-        ((at(0).0, e + 100_000, P0.2), 0, (0, -48, 0)),
-        ((at(1680).0, -e - 100_000, P0.2), 1680, (0, 48, 0)),
+    let zc = Z_CRUISE as i32;
+    let cases: [(V3, usize, i32, D3); 4] = [
+        ((e + 100_000, 0, zc), 0, 1, (-48 + 800, 0, 0)),
+        ((-e - 100_000, 0, zc), 0, -1, (48 - 800, 0, 0)),
+        ((0, e + 100_000, zc), 1, 1, (0, -48 + 800, 0)),
+        ((0, -e - 100_000, zc), 1, -1, (0, 48 - 800, 0)),
     ];
-    for (p, t0, wall) in cases {
-        let v = (2000, 0, 0);
-        let w = run_at(t0, |w| w.spawn(B, BOID, p, v, 3));
-        let dv = add3(add3(att_dv(p, t0), cruise_dv(p)), wall);
-        assert!(dv.0.abs() < 400 && dv.1.abs() < 400, "pin keeps the sum under the clamp: {dv:?}");
+    for (p, axis, sign, extra) in cases {
+        let v = (1600, 0, 0);
+        let w = one_tick(|w| {
+            counterweight(w, p, axis, sign);
+            w.spawn(B, BOID, p, v, 3);
+        });
         let e_ = w.ent(B);
-        assert_eq!(vel_of(&e_), expect_boid_v(v, dv, t0, B), "p = {p:?} t = {t0}");
+        assert_eq!(vel_of(&e_), expect_boid_v(p, v, extra, 0, B), "p = {p:?}");
     }
-    // At exactly E and one micrometer beyond it (truncated to 0) the wall term is zero.
+    // At exactly E the wall term is zero, and one micrometer beyond it the truncated quotient is
+    // still zero: only the tree (+800) and the home term (-768 at E) remain.
     for x in [e, e + 1] {
-        let p = (x, P0.1, P0.2);
-        let w = run_at(600, |w| w.spawn(B, BOID, p, (2000, 0, 0), 3));
-        assert_eq!(vel_of(&w.ent(B)), expect_boid_v((2000, 0, 0), add3(att_dv(p, 600), cruise_dv(p)), 600, B), "x = {x}");
+        let p = (x, 0, zc);
+        let v = (1600, 0, 0);
+        let w = one_tick(|w| {
+            counterweight(w, p, 0, 1);
+            w.spawn(B, BOID, p, v, 3);
+        });
+        assert_eq!(vel_of(&w.ent(B)), expect_boid_v(p, v, (800, 0, 0), 0, B), "x = {x}");
     }
 }
 
 // @spec NC-ZOO-SIM-027, NC-ZOO-SIM-008
 #[test]
-fn horizontal_wall_term_applies_to_predators_without_an_attractor_term() {
+fn horizontal_wall_term_applies_to_predators_as_well() {
     let e = (W - MARGIN) as i32;
-    for (p, wall) in [((e + 100_000, 0, Z_CRUISE as i32), (-48i64, 0i64)), ((-e - 100_000, 0, Z_CRUISE as i32), (48, 0)), ((0, e + 100_000, Z_CRUISE as i32), (0, -48)), ((0, -e - 100_000, Z_CRUISE as i32), (0, 48))] {
+    let zc = Z_CRUISE as i32;
+    let cases: [(V3, usize, i32, D3); 4] = [
+        ((e + 100_000, 0, zc), 0, 1, (-48 + 800, 0, 0)),
+        ((-e - 100_000, 0, zc), 0, -1, (48 - 800, 0, 0)),
+        ((0, e + 100_000, zc), 1, 1, (0, -48 + 800, 0)),
+        ((0, -e - 100_000, zc), 1, -1, (0, 48 - 800, 0)),
+    ];
+    for (p, axis, sign, extra) in cases {
         let v = (2000, 0, 0);
-        let w = one_tick(|w| w.spawn(B, PREDATOR, p, v, 1));
-        assert_moved(&w, B, p, expect_pred_v(v, (wall.0, wall.1, 0), 0, B), &format!("predator at {p:?}"));
+        let w = one_tick(|w| {
+            counterweight(w, p, axis, sign);
+            w.spawn(B, PREDATOR, p, v, 1);
+        });
+        assert_eq!(vel_of(&w.ent(B)), expect_pred_v(p, v, extra, 0, B), "predator at {p:?}");
     }
 }
 
@@ -617,81 +610,129 @@ fn horizontal_wall_term_applies_to_predators_without_an_attractor_term() {
 #[test]
 fn ground_cruise_and_ceiling_terms_for_predators() {
     let v = (2000, 0, 0);
-    let pzs = |z: i32| (0, 9 << 20, z);
+    // FLAT = (R_HOME, 0): flat ground (ground = 0) with a zero home term, so the vertical terms stand alone.
+    let pzs = |z: i32| (FLAT.0, FLAT.1, z);
     // Ground: z = 2000000 above flat ground: (2097152 - 2000000) * 96 / 65536 = 142.3 -> 142; cruise
-    // (11534336 - 2000000) * 2 / 65536 = 290.97 -> 290.
+    // (11534336 - 2000000) * 1 / 65536 = 145.5 -> 145.
     let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(2_000_000), v, 1));
-    assert_moved(&w, B, pzs(2_000_000), expect_pred_v(v, (0, 0, 142 + 290), 0, B), "ground + cruise");
+    assert_moved(&w, B, pzs(2_000_000), expect_pred_v(pzs(2_000_000), v, (0, 0, 142 + 145), 0, B), "ground + cruise");
     // Strict: just below the margin gives (1000 * 96) / 65536 = 1; at the margin exactly, 0.
     let z = (Z_MARGIN - 1000) as i32;
     let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(z), v, 1));
-    assert_moved(&w, B, pzs(z), expect_pred_v(v, (0, 0, 1 + ((Z_CRUISE - z as i64) * 2 / 65536)), 0, B), "just below the margin");
+    assert_moved(&w, B, pzs(z), expect_pred_v(pzs(z), v, (0, 0, 1 + ((Z_CRUISE - z as i64) * 1 / 65536)), 0, B), "just below the margin");
     let z = Z_MARGIN as i32;
     let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(z), v, 1));
-    assert_moved(&w, B, pzs(z), expect_pred_v(v, (0, 0, (Z_CRUISE - z as i64) * 2 / 65536), 0, B), "at the margin");
+    assert_moved(&w, B, pzs(z), expect_pred_v(pzs(z), v, (0, 0, (Z_CRUISE - z as i64) * 1 / 65536), 0, B), "at the margin");
     // Over the summit the margin is measured from the hill: ground(0, 0) = 4194304, z = 6200000:
-    // (4194304 + 2097152 - 6200000) * 96 / 65536 = 133.97 -> 133; cruise (11534336 - 6200000) * 2 / 65536 = 162.
+    // (4194304 + 2097152 - 6200000) * 96 / 65536 = 133.97 -> 133; cruise (11534336 - 6200000) * 1 / 65536 = 81.4 -> 81.
     let w = one_tick(|w| w.spawn(B, PREDATOR, (0, 0, 6_200_000), v, 1));
-    assert_moved(&w, B, (0, 0, 6_200_000), expect_pred_v(v, (0, 0, 133 + 162), 0, B), "summit");
-    // Cruise alone, below and above: (3 * 2^20) * 2 / 65536 = +96 and (-2^20) * 2 / 65536 = -32.
-    for (dz, c) in [(-(3 << 20), 96i64), (1 << 20, -32)] {
+    assert_moved(&w, B, (0, 0, 6_200_000), expect_pred_v((0, 0, 6_200_000), v, (0, 0, 133 + 81), 0, B), "summit");
+    // Cruise alone, below and above: (3 * 2^20) * 1 / 65536 = +48 and (-2^20) * 1 / 65536 = -16.
+    for (dz, c) in [(-(3 << 20), 48i64), (1 << 20, -16)] {
         let p = off(P0, (0, 0, dz));
         let w = one_tick(|w| w.spawn(B, PREDATOR, p, v, 1));
-        assert_moved(&w, B, p, expect_pred_v(v, (0, 0, c), 0, B), &format!("cruise dz = {dz}"));
+        assert_moved(&w, B, p, expect_pred_v(p, v, (0, 0, c), 0, B), &format!("cruise dz = {dz}"));
     }
-    // Ceiling wall: 100000 above Z_MAX - MARGIN: wall -48.8 -> -48, cruise -99.
+    // Ceiling wall: 100000 above Z_MAX - MARGIN: wall -48.8 -> -48, cruise (11534336 - 14780064) / 65536 = -49.5 -> -49.
     let z = (Z_MAX - MARGIN) as i32 + 100_000;
     let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(z), v, 1));
-    assert_moved(&w, B, pzs(z), expect_pred_v(v, (0, 0, -48 - 99), 0, B), "ceiling");
+    assert_moved(&w, B, pzs(z), expect_pred_v(pzs(z), v, (0, 0, -48 - 49), 0, B), "ceiling");
+    // At Z_MAX - MARGIN: no wall term, cruise (11534336 - 14680064) / 65536 = -48 exactly.
     let z = (Z_MAX - MARGIN) as i32;
     let w = one_tick(|w| w.spawn(B, PREDATOR, pzs(z), v, 1));
-    assert_moved(&w, B, pzs(z), expect_pred_v(v, (0, 0, (Z_CRUISE - z as i64) * 2 / 65536), 0, B), "at Z_MAX - MARGIN: no wall term");
+    assert_moved(&w, B, pzs(z), expect_pred_v(pzs(z), v, (0, 0, -48), 0, B), "at Z_MAX - MARGIN: no wall term");
 }
 
-// @spec NC-ZOO-SIM-019, NC-ZOO-SIM-020
+// @spec NC-ZOO-SIM-019
 #[test]
-fn cruise_and_attractor_pull_a_boid_toward_the_cruise_altitude_and_the_attractor() {
-    // 2^20 above the cruise altitude: cruise -32, attractor z (Z_CRUISE - p_z) * 3 / 65536 = -48.
+fn cruise_and_the_ceiling_pull_a_boid_toward_the_cruise_altitude() {
+    // 2^20 above the cruise altitude: cruise (Z_CRUISE - p_z) * 1 / 65536 = -16.
     let v = (2000, 0, 0);
     let p = off(P0, (0, 0, 1 << 20));
     let w = one_tick(|w| w.spawn(B, BOID, p, v, 3));
-    assert_moved(&w, B, p, expect_boid_v(v, (0, 0, -32 - 48), 0, B), "above cruise");
-    // Ceiling wall on a boid: 100000 above Z_MAX - MARGIN: wall -48, cruise -99, attractor -148.
-    let p = (0, 9 << 20, (Z_MAX - MARGIN) as i32 + 100_000);
+    assert_moved(&w, B, p, expect_boid_v(p, v, (0, 0, -16), 0, B), "above cruise");
+    // Ceiling wall on a boid: 100000 above Z_MAX - MARGIN: wall -48, cruise -49.
+    let p = (0, 0, (Z_MAX - MARGIN) as i32 + 100_000);
     let w = one_tick(|w| w.spawn(B, BOID, p, v, 3));
-    assert_moved(&w, B, p, expect_boid_v(v, (0, 0, -48 - 99 - 148), 0, B), "boid ceiling");
+    assert_moved(&w, B, p, expect_boid_v(p, v, (0, 0, -48 - 49), 0, B), "boid ceiling");
 }
 
-// @spec NC-ZOO-SIM-020
+// @spec NC-ZOO-SIM-020, NC-ZOO-SIM-006
 #[test]
-fn the_attractor_term_truncates_toward_zero_and_follows_attractor_of_t() {
+fn the_breeze_pushes_a_boid_by_the_hand_computed_field_of_position_and_tick() {
+    // A boid at speed 1600 (no speed control) inside R_HOME, at Z_CRUISE, alone: wander plus the
+    // breeze only. (t, p, breeze): hand-computed in `rules.rs`; here through the whole tick.
+    let zc = Z_CRUISE as i32;
+    let cases: [(u64, V3, D3); 5] = [
+        (0, (0, 0, zc), (0, 40, 0)),
+        (1201, (0, 0, zc), (0, 0, -11)),
+        (5000, (-3 << 20, 5 << 20, zc), (-39, 0, -13)),
+        (300, (-6 << 20, 2 << 20, zc), (0, -36, -11)),
+        (5000, (5 << 20, -6 << 20, zc), (21, 0, 8)),
+    ];
+    for (t0, p, br) in cases {
+        let v = (1600, 0, 0);
+        let w = run_at(t0, |w| w.spawn(B, BOID, p, v, 3));
+        assert_moved(&w, B, p, expect_v(v, br, t0, B, V_MIN, V_MAX), &format!("breeze at t = {t0}, p = {p:?}"));
+    }
+}
+
+// @spec NC-ZOO-SIM-028, NC-ZOO-SIM-006
+#[test]
+fn the_home_term_pulls_boids_and_predators_toward_the_summit_axis_outside_r_home() {
+    let zc = Z_CRUISE as i32;
+    // (p, home, breeze at t = 0): hand-computed in `rules.rs`; the sums stay inside the DV_MAX clamp.
+    let cases: [(V3, D3, D3); 3] = [
+        ((10 << 20, 0, zc), (-256, 0, 0), (0, 0, -14)),
+        ((0, 11 << 20, zc), (0, -384, 0), (28, 40, -18)),
+        ((-7_000_000, 7_000_000, zc), (130, -130, 0), (-35, 20, 0)),
+    ];
+    for (p, home, br) in cases {
+        let v = (1600, 0, 0);
+        let w = one_tick(|w| w.spawn(B, BOID, p, v, 3));
+        let dv = add3(home, br);
+        assert_moved(&w, B, p, expect_v(v, dv, 0, B, V_MIN, V_MAX), &format!("boid home at {p:?}"));
+        // A predator takes the home term too, without the breeze.
+        let v = (2000, 0, 0);
+        let w = one_tick(|w| w.spawn(B, PREDATOR, p, v, 1));
+        assert_moved(&w, B, p, expect_v(v, home, 0, B, VP_MIN, VP_MAX), &format!("predator home at {p:?}"));
+    }
+    // Exactly R_HOME from the axis is inside: the home term is zero (the predator has no breeze).
+    let p = (R_HOME as i32, 0, zc);
     let v = (2000, 0, 0);
-    // t = 0: attractor (0, A_Y, Z_CRUISE); p = (1000001, A_Y, Z_CRUISE): (0 - 1000001) * 3 / 65536
-    // = -45.78 -> -45 (a floor would give -46).
-    let p = (1_000_001, P0.1, P0.2);
-    let w = one_tick(|w| w.spawn(B, BOID, p, v, 3));
-    assert_moved(&w, B, p, expect_boid_v(v, (-45, 0, 0), 0, B), "t = 0");
-    // t = 10: attractor (230400, A_Y, Z_CRUISE + 76800): (10.5 -> 10, 0, 3.5 -> 3).
-    let w = run_at(10, |w| w.spawn(B, BOID, P0, v, 3));
-    assert_moved(&w, B, P0, expect_boid_v(v, (10, 0, 3), 10, B), "t = 10");
-    // t = 2520: attractor (2737152, 0, 11918336): (125, -432, 17).
-    let w = run_at(2520, |w| w.spawn(B, BOID, P0, v, 3));
-    assert_moved(&w, B, P0, expect_boid_v(v, (125, -432, 17), 2520, B), "t = 2520");
+    let w = one_tick(|w| w.spawn(B, PREDATOR, p, v, 1));
+    assert_moved(&w, B, p, expect_v(v, (0, 0, 0), 0, B, VP_MIN, VP_MAX), "predator at R_HOME");
 }
 
-// @spec NC-ZOO-SIM-008, NC-ZOO-SIM-020
+// @spec NC-ZOO-SIM-029, NC-ZOO-SIM-006
 #[test]
-fn a_predator_has_no_attractor_cohesion_flee_or_beacon_term() {
-    // Predator 2^20 off the attractor in x and next to a beacon, another predator and a boid out
-    // of hunting range: its steering is wander only (all other terms vanish at this point).
+fn speed_control_relaxes_a_boid_toward_v_cruise_and_leaves_a_predator_alone() {
+    // At P0, t = 0 the breeze is (0, 40, 0); hand-computed speed control in `rules.rs`:
+    // (1000, 0, 0) -> (37, 0, 0), (2000, 0, 0) -> (-25, 0, 0), (-2000, 1000, 500) -> (37, -18, -9), (1600, 0, 0) -> 0.
+    for (v, sc) in [((1000, 0, 0), (37, 0, 0)), ((2000, 0, 0), (-25, 0, 0)), ((-2000, 1000, 500), (37, -18, -9)), ((1600, 0, 0), (0, 0, 0))] {
+        let w = one_tick(|w| w.spawn(B, BOID, P0, v, 3));
+        assert_moved(&w, B, P0, expect_v(v, add3(sc, (0, 40, 0)), 0, B, V_MIN, V_MAX), &format!("boid v = {v:?}"));
+    }
+    // A predator at the same speeds gets neither term: wander only.
+    for v in [(1000, 0, 0), (2000, 0, 0), (-2000, 1000, 500)] {
+        let w = one_tick(|w| w.spawn(B, PREDATOR, P0, v, 1));
+        assert_moved(&w, B, P0, expect_v(v, (0, 0, 0), 0, B, VP_MIN, VP_MAX), &format!("predator v = {v:?}"));
+    }
+}
+
+// @spec NC-ZOO-SIM-006, NC-ZOO-SIM-008
+#[test]
+fn a_predator_has_no_breeze_speed_control_cohesion_or_flee_term() {
+    // A second predator 400000 µm away, a boid beyond R_HUNT: the predator's steering is wander only
+    // (the breeze would add (0, ~40, 0), the speed control (-25, 0, 0), flee up to ~190 away from the other predator).
     let p = off(P0, (1 << 20, 0, 0));
     let v = (2000, 0, 0);
     let w = one_tick(|w| {
         w.spawn(B, PREDATOR, p, v, 1);
         w.spawn(B + 1, PREDATOR, off(p, (0, 400_000, 0)), v, 1);
-        w.spawn(0, BEACON, off(p, (0, -500_000, 0)), (0, 0, 0), 1);
+        w.spawn(B + 2, BOID, off(p, (0, 0, -(R_HUNT as i32) - 1000)), v, 3);
     });
-    assert_moved(&w, B, p, expect_pred_v(v, (0, 0, 0), 0, B), "predator terms");
+    assert_moved(&w, B, p, expect_pred_v(p, v, (0, 0, 0), 0, B), "predator terms");
 }
 
 // @spec NC-ZOO-SIM-008
@@ -703,7 +744,7 @@ fn predators_hunt_the_centroid_of_boids_strictly_inside_r_hunt_in_three_dimensio
         w.spawn(B + 1, PREDATOR, P0, v, 1);
         w.spawn(B, BOID, off(P0, (262_144, 0, 262_143)), (2000, 0, 0), 3);
     });
-    assert_moved(&w, B + 1, P0, expect_pred_v(v, (96, 0, 95), 0, B + 1), "hunt");
+    assert_moved(&w, B + 1, P0, expect_pred_v(P0, v, (96, 0, 95), 0, B + 1), "hunt");
     // Two boids: the centroid is the truncated mean.
     let w = one_tick(|w| {
         w.spawn(B + 2, PREDATOR, P0, v, 1);
@@ -711,18 +752,18 @@ fn predators_hunt_the_centroid_of_boids_strictly_inside_r_hunt_in_three_dimensio
         w.spawn(B + 1, BOID, off(P0, (0, 300_000, -300_001)), (2000, 0, 0), 3);
     });
     // Sum p / 2 - p = (200000, 150000, -150000) (the odd units truncate toward zero) -> * 24 / 65536.
-    assert_moved(&w, B + 2, P0, expect_pred_v(v, (73, 54, -54), 0, B + 2), "centroid");
+    assert_moved(&w, B + 2, P0, expect_pred_v(P0, v, (73, 54, -54), 0, B + 2), "centroid");
     // Boid at exactly R_HUNT (below the predator, in 3-D): not prey; one micrometer less: dv clamps to -600.
     let w = one_tick(|w| {
         w.spawn(B + 1, PREDATOR, P0, v, 1);
         w.spawn(B, BOID, off(P0, (0, 0, -(R_HUNT as i32))), (2000, 0, 0), 3);
     });
-    assert_moved(&w, B + 1, P0, expect_pred_v(v, (0, 0, 0), 0, B + 1), "d == R_HUNT");
+    assert_moved(&w, B + 1, P0, expect_pred_v(P0, v, (0, 0, 0), 0, B + 1), "d == R_HUNT");
     let w = one_tick(|w| {
         w.spawn(B + 1, PREDATOR, P0, v, 1);
         w.spawn(B, BOID, off(P0, (0, 0, -(R_HUNT as i32) + 1)), (2000, 0, 0), 3);
     });
-    assert_moved(&w, B + 1, P0, expect_pred_v(v, (0, 0, -2304), 0, B + 1), "d == R_HUNT - 1");
+    assert_moved(&w, B + 1, P0, expect_pred_v(P0, v, (0, 0, -2304), 0, B + 1), "d == R_HUNT - 1");
 }
 
 // @spec NC-ZOO-SIM-018, NC-ZOO-SIM-008
@@ -734,7 +775,7 @@ fn a_predator_avoids_trees_like_a_boid() {
         w.spawn(0, TREE, tree, (0, 0, 0), 1);
         w.spawn(B, PREDATOR, P0, v, 1);
     });
-    assert_moved(&w, B, P0, expect_pred_v(v, (-223, 0, 0), 0, B), "predator canopy");
+    assert_moved(&w, B, P0, expect_pred_v(P0, v, (-223, 0, 0), 0, B), "predator canopy");
 }
 
 // @spec NC-ZOO-SIM-007
@@ -757,10 +798,11 @@ fn speed_is_clamped_in_three_dimensions_to_the_type_maximum() {
 // @spec NC-ZOO-SIM-007
 #[test]
 fn slow_entities_are_raised_to_the_minimum_speed_and_exact_values_follow_the_formula() {
-    for (et, min, max) in [(BOID, V_MIN, V_MAX), (PREDATOR, VP_MIN, VP_MAX)] {
+    for (et, min) in [(BOID, V_MIN), (PREDATOR, VP_MIN)] {
         for v in [(100, 0, 0), (0, 0, 60), (-50, 40, 30)] {
             let w = one_tick(|w| w.spawn(B, et, P0, v, 1));
-            assert_moved(&w, B, P0, expect_v(v, (0, 0, 0), 0, B, min, max), &format!("type {et} v {v:?}"));
+            let want = if et == BOID { expect_boid_v(P0, v, (0, 0, 0), 0, B) } else { expect_pred_v(P0, v, (0, 0, 0), 0, B) };
+            assert_moved(&w, B, P0, want, &format!("type {et} v {v:?}"));
             let s = speed(&w.ent(B));
             assert!((min - 3) as f64 <= s && s <= min as f64 * 1.02, "speed {s}");
         }
@@ -770,15 +812,45 @@ fn slow_entities_are_raised_to_the_minimum_speed_and_exact_values_follow_the_for
 // @spec NC-ZOO-SIM-007
 #[test]
 fn zero_speed_falls_back_to_the_type_minimum_along_x() {
-    for (et, min) in [(BOID, V_MIN as i32), (PREDATOR, VP_MIN as i32)] {
-        let slot = B + 3;
+    // Predator: v + wander == 0 in all three components (no other term at P0): the speed clamp sees s^2 = 0.
+    let slot = B + 3;
+    let wd = wnd(0, slot);
+    let w = one_tick(|w| w.spawn(slot, PREDATOR, P0, (-wd.0 as i32, -wd.1 as i32, -wd.2 as i32), 1));
+    let e = w.ent(slot);
+    assert_eq!(vel_of(&e), (VP_MIN, 0, 0), "predator");
+    assert_eq!(pos_of(&e), (P0.0 as i64 + VP_MIN * 50, P0.1 as i64, P0.2 as i64));
+    // Boid: the breeze and the speed control also act, so v is searched (around the continuous
+    // solution |v| = (16 |u| - 1600) / 15 against u = wander + breeze) for an exact cancellation
+    // v + u + speed_control(v) == 0 at some slot of tick 0.
+    let mut found = None;
+    'search: for slot in B..B + 400 {
         let wd = wnd(0, slot);
-        // v + wander == 0 in all three components: the speed clamp sees s^2 = 0.
-        let w = one_tick(|w| w.spawn(slot, et, P0, (-wd.0 as i32, -wd.1 as i32, -wd.2 as i32), 1));
-        let e = w.ent(slot);
-        assert_eq!(vel_of(&e), (min as i64, 0, 0), "type {et}");
-        assert_eq!(pos_of(&e), (P0.0 as i64 + min as i64 * 50, P0.1 as i64, P0.2 as i64));
+        let br = r_breeze(0, [P0.0 as i64, P0.1 as i64, P0.2 as i64]);
+        let u = [wd.0 + br[0], wd.1 + br[1], wd.2 + br[2]];
+        let un = ((u[0] * u[0] + u[1] * u[1] + u[2] * u[2]) as f64).sqrt();
+        if un < 130.0 {
+            continue;
+        }
+        let s = (16.0 * un - 1600.0) / 15.0;
+        let c = u.map(|c| (-(c as f64) * s / un).round() as i64);
+        for dx in -4..=4i64 {
+            for dy in -4..=4i64 {
+                for dz in -4..=4i64 {
+                    let v = [c[0] + dx, c[1] + dy, c[2] + dz];
+                    let sc = r_speed(v);
+                    if (0..3).all(|a| v[a] + u[a] + sc[a] == 0) {
+                        found = Some((slot, v));
+                        break 'search;
+                    }
+                }
+            }
+        }
     }
+    let (slot, v) = found.expect("some slot has an exactly cancelling velocity");
+    let w = one_tick(|w| w.spawn(slot, BOID, P0, (v[0] as i32, v[1] as i32, v[2] as i32), 1));
+    let e = w.ent(slot);
+    assert_eq!(vel_of(&e), (V_MIN, 0, 0), "boid with v = {v:?} at slot {slot}");
+    assert_eq!(pos_of(&e), (P0.0 as i64 + V_MIN * 50, P0.1 as i64, P0.2 as i64));
 }
 
 // ----------------------------------------------------------------------------------------
@@ -795,13 +867,13 @@ fn a_canopy_within_reach_pushes_away_from_the_canopy_centre() {
         w.spawn(0, TREE, off(P0, (3_100_000, 0, 0)), (0, 0, 0), 1);
         w.spawn(B, BOID, P0, v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (-223, 0, 0), 0, B), "canopy");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (-223, 0, 0), 0, B), "canopy");
     // d == R_TREE: outside (strict).
     let w = one_tick(|w| {
         w.spawn(0, TREE, off(P0, (R_TREE as i32, 0, 0)), (0, 0, 0), 1);
         w.spawn(B, BOID, P0, v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 0), 0, B), "d == R_TREE");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (0, 0, 0), 0, B), "d == R_TREE");
 }
 
 // @spec NC-ZOO-SIM-018
@@ -814,13 +886,13 @@ fn a_trunk_below_the_canopy_centre_pushes_horizontally_only() {
         w.spawn(0, TREE, off(P0, (1_040_000, 0, 4_194_304)), (0, 0, 0), 1);
         w.spawn(B, BOID, P0, v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (-41, 0, 0), 0, B), "trunk");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (-41, 0, 0), 0, B), "trunk");
     // The same tree below the boid: p_z >= t_z, so no trunk term at all (and the canopy is out of reach).
     let w = one_tick(|w| {
         w.spawn(0, TREE, off(P0, (1_040_000, 0, -4_194_304)), (0, 0, 0), 1);
         w.spawn(B, BOID, P0, v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 0), 0, B), "above the tree");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (0, 0, 0), 0, B), "above the tree");
 }
 
 // @spec NC-ZOO-SIM-018
@@ -834,13 +906,13 @@ fn canopy_and_trunk_vectors_are_summed_before_the_single_scaling() {
         w.spawn(0, TREE, off(P0, (1_040_000, 0, 2_920_000)), (0, 0, 0), 1);
         w.spawn(B, BOID, P0, v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (-117, 0, -211), 0, B), "canopy + trunk");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (-117, 0, -211), 0, B), "canopy + trunk");
     // With the boid above the tree centre only the canopy remains: (-15450, 0, 43381) -> (-75, 0, 211).
     let w = one_tick(|w| {
         w.spawn(0, TREE, off(P0, (1_040_000, 0, -2_920_000)), (0, 0, 0), 1);
         w.spawn(B, BOID, P0, v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (-75, 0, 211), 0, B), "canopy only");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (-75, 0, 211), 0, B), "canopy only");
 }
 
 // @spec NC-ZOO-SIM-018
@@ -852,14 +924,14 @@ fn coincident_trees_repel_along_plus_x() {
         w.spawn(0, TREE, P0, (0, 0, 0), 1);
         w.spawn(B, BOID, P0, v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (15_360, 0, 0), 0, B), "coincident canopy");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (15_360, 0, 0), 0, B), "coincident canopy");
     // Trunk: directly below the canopy centre (canopy out of reach, d_h = 0): (R_TRUNK_AVOID, 0)
     // -> 5120 -> clamp 600 on x and nothing on y.
     let w = one_tick(|w| {
         w.spawn(0, TREE, off(P0, (0, 0, 4_194_304)), (0, 0, 0), 1);
         w.spawn(B, BOID, P0, v, 3);
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (5_120, 0, 0), 0, B), "coincident trunk");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (5_120, 0, 0), 0, B), "coincident trunk");
 }
 
 // @spec NC-ZOO-SIM-018, NC-ZOO-SIM-023
@@ -871,12 +943,12 @@ fn a_dead_tree_is_no_obstacle() {
         w.spawn(B, BOID, P0, v, 3);
         w.put(Cmd::despawn(0));
     });
-    assert_moved(&w, B, P0, expect_boid_v(v, (0, 0, 0), 0, B), "despawned tree");
+    assert_moved(&w, B, P0, expect_boid_v(P0, v, (0, 0, 0), 0, B), "despawned tree");
 }
 
 // @spec NC-ZOO-SIM-023
 #[test]
-fn trees_and_beacons_keep_position_and_heading_and_get_zero_velocity() {
+fn trees_keep_position_and_heading_and_get_zero_velocity() {
     let mut w = World::new(128);
     // Static slots can hold nonzero velocities in a restored or hand-built table; the tick
     // forces them to zero without touching anything else.
@@ -885,14 +957,14 @@ fn trees_and_beacons_keep_position_and_heading_and_get_zero_velocity() {
     tree.vel_x_mm_s = 100;
     tree.vel_y_mm_s = -200;
     tree.vel_z_mm_s = 300;
-    let mut beacon = r_spawn(BEACON, 0, 1, (-5 << 20, 4 << 20, 3 << 20), (0, 0, 0), 1);
-    beacon.rotation_mrad = -77;
-    beacon.vel_z_mm_s = -9;
+    let mut other = r_spawn(TREE, 0, 1, (-5 << 20, 4 << 20, 3 << 20), (0, 0, 0), 1);
+    other.rotation_mrad = -77;
+    other.vel_z_mm_s = -9;
     w.sim.state_table().write_slot(0, bytemuck::bytes_of(&tree).try_into().unwrap());
-    w.sim.state_table().write_slot(1, bytemuck::bytes_of(&beacon).try_into().unwrap());
+    w.sim.state_table().write_slot(1, bytemuck::bytes_of(&other).try_into().unwrap());
     w.spawn(B, BOID, P0, (2000, 0, 0), 3);
     w.ticks(5);
-    for (slot, orig) in [(0u32, tree), (1, beacon)] {
+    for (slot, orig) in [(0u32, tree), (1, other)] {
         let e = w.ent(slot);
         let want = EntityState { vel_x_mm_s: 0, vel_y_mm_s: 0, vel_z_mm_s: 0, ..orig };
         assert_eq!(e, want, "static slot {slot}: only the velocity changes");
@@ -906,28 +978,28 @@ fn trees_and_beacons_keep_position_and_heading_and_get_zero_velocity() {
 // @spec NC-ZOO-SIM-021, NC-ZOO-SIM-024
 #[test]
 fn cohesion_uses_the_mood_gain_k_coh_of_t() {
-    for t0 in [0u64, 300, 750, 1499, 3000] {
+    for t0 in [0u64, 300, 1499, 1500, 3000] {
         let v = (2000, 0, 0);
         let w = run_at(t0, |w| {
             w.spawn(B, BOID, P0, v, 3);
             w.spawn(B + 1, BOID, off(P0, (0, 0, 1 << 20)), v, 3);
         });
         let coh = (CELL * r_k_coh(t0)) / 65536;
-        let dv = add3(att_dv(P0, t0), (0, 0, coh));
-        assert_eq!(vel_of(&w.ent(B)), expect_boid_v(v, dv, t0, B), "t = {t0}, K_COH = {}", r_k_coh(t0));
+        let dv = (0, 0, coh);
+        assert_eq!(vel_of(&w.ent(B)), expect_boid_v(P0, v, dv, t0, B), "t = {t0}, K_COH = {}", r_k_coh(t0));
     }
-    // Hand-computed anchors: K_COH(750) = 12 -> CELL * 12 / 65536 = 192; K_COH(0) = 3 -> 48.
-    let w = run_at(750, |w| {
+    // Hand-computed anchors: K_COH(1500) = 12 -> CELL * 12 / 65536 = 192; K_COH(0) = 3 -> 48.
+    let w = run_at(1500, |w| {
         w.spawn(B, BOID, P0, (2000, 0, 0), 3);
         w.spawn(B + 1, BOID, off(P0, (0, 0, 1 << 20)), (2000, 0, 0), 3);
     });
-    assert_eq!(vel_of(&w.ent(B)), expect_boid_v((2000, 0, 0), add3(att_dv(P0, 750), (0, 0, 192)), 750, B));
+    assert_eq!(vel_of(&w.ent(B)), expect_boid_v(P0, (2000, 0, 0), (0, 0, 192), 1500, B));
 }
 
 // @spec NC-ZOO-SIM-021, NC-ZOO-SIM-025
 #[test]
 fn separation_uses_the_mood_gain_k_sep_of_t() {
-    for t0 in [0u64, 400, 1050, 2099, 3000] {
+    for t0 in [0u64, 400, 2101, 3000, 4000] {
         let v = (2000, 0, 0);
         let w = run_at(t0, |w| {
             w.spawn(B, BOID, P0, v, 3);
@@ -935,17 +1007,17 @@ fn separation_uses_the_mood_gain_k_sep_of_t() {
         });
         let sepx = (-62_144i64 * r_k_sep(t0)) / 65536;
         let coh = 200_000 * r_k_coh(t0) / 65536;
-        let dv = add3(att_dv(P0, t0), (sepx + coh, 0, 0));
-        assert_eq!(vel_of(&w.ent(B)), expect_boid_v(v, dv, t0, B), "t = {t0}, K_SEP = {}", r_k_sep(t0));
+        let dv = (sepx + coh, 0, 0);
+        assert_eq!(vel_of(&w.ent(B)), expect_boid_v(P0, v, dv, t0, B), "t = {t0}, K_SEP = {}", r_k_sep(t0));
     }
-    // K_SEP(1050) = 512: -62144 * 512 / 65536 = -485.5 -> -485.
-    assert_eq!(r_k_sep(1050), 512);
+    // K_SEP(2101) = 512: -62144 * 512 / 65536 = -485.5 -> -485.
+    assert_eq!(r_k_sep(2101), 512);
 }
 
 // @spec NC-ZOO-SIM-021, NC-ZOO-SIM-024
 #[test]
 fn alignment_uses_the_mood_gain_k_ali_of_t() {
-    for t0 in [0u64, 500, 1350, 2699, 3100] {
+    for t0 in [0u64, 500, 2700, 4000, 5000] {
         let (v, vn) = (2000, 1600);
         let w = run_at(t0, |w| {
             w.spawn(B, BOID, P0, (v, 0, 0), 3);
@@ -953,18 +1025,18 @@ fn alignment_uses_the_mood_gain_k_ali_of_t() {
         });
         let ali = ((vn - v) as i64 * r_k_ali(t0)) / 1024;
         let coh = CELL * r_k_coh(t0) / 65536;
-        let dv = add3(att_dv(P0, t0), (ali, 0, coh));
-        assert_eq!(vel_of(&w.ent(B)), expect_boid_v((v, 0, 0), dv, t0, B), "t = {t0}, K_ALI = {}", r_k_ali(t0));
+        let dv = (ali, 0, coh);
+        assert_eq!(vel_of(&w.ent(B)), expect_boid_v(P0, (v, 0, 0), dv, t0, B), "t = {t0}, K_ALI = {}", r_k_ali(t0));
     }
-    // K_ALI(1350) = 256: (1600 - 2000) * 256 / 1024 = -100.
-    assert_eq!(r_k_ali(1350), 256);
+    // K_ALI(2700) = 128: (1600 - 2000) * 128 / 1024 = -50.
+    assert_eq!(r_k_ali(2700), 128);
 }
 
 // ----------------------------------------------------------------------------------------
 // Differential tests against the reference tick
 // ----------------------------------------------------------------------------------------
 
-/// A park: trees on and around the hill, one beacon, `n` boids (a clustered half and a spread
+/// A park: trees on and around the hill, `n` boids (a clustered half and a spread
 /// half, some near trees, walls, floor and ceiling) and two predators.
 fn park(m: &mut Mirror, w: &mut World, seed: u64, n: u32) {
     let mut rng = nc_datagen::SplitMix64::new(seed);
@@ -975,7 +1047,7 @@ fn park(m: &mut Mirror, w: &mut World, seed: u64, n: u32) {
         trees.push((x, y, z));
         m.spawn(w, k, TREE, (rng.next() % 4) as u16, (x, y, z), (0, 0, 0), 1);
     }
-    m.spawn(w, 12, BEACON, 0, (2 << 20, -3 << 20, r_ground(2 << 20, -3 << 20) as i32), (0, 0, 0), 1);
+    m.spawn(w, 12, TREE, 1, (2 << 20, -3 << 20, r_ground(2 << 20, -3 << 20) as i32 + 4 * (1 << 20)), (0, 0, 0), 1);
     for k in 0..n {
         let pos = match k % 4 {
             0 => (rnd(&mut rng, -(2 << 20), 2 << 20), rnd(&mut rng, -(2 << 20), 2 << 20), rnd(&mut rng, 6 << 20, 9 << 20)), // a flock over the summit
@@ -1011,7 +1083,7 @@ fn the_tick_matches_the_reference_on_a_park_of_trees_boids_and_predators() {
 // @spec NC-ZOO-SIM-009, NC-ZOO-SIM-014
 #[test]
 fn the_reference_comparison_survives_catches_and_late_ticks_of_the_mood_cycle() {
-    // Start late in the mood schedule so K_COH/K_SEP/K_ALI and the attractor are off their t = 0 values.
+    // Start late in the mood schedule so K_COH/K_SEP/K_ALI and the breeze phase are off their t = 0 values.
     let mut w = World::new(256);
     w.ticks(1337);
     let mut m = Mirror::new(256);
@@ -1127,9 +1199,10 @@ fn rotation_is_iatan2_of_the_integrated_velocity_and_zero_for_purely_vertical_fl
             }
         }
     }
-    // Purely vertical flight: v + wander = (0, 0, 2000 + w_z) at the calm point reads heading 0.
+    // Purely vertical flight: v + wander = (0, 0, 2000 + w_z) for a predator at the calm point
+    // (no breeze, no speed control) reads heading 0.
     let wd = wnd(0, B);
-    let w = one_tick(|w| w.spawn(B, BOID, P0, (-wd.0 as i32, -wd.1 as i32, 2000), 3));
+    let w = one_tick(|w| w.spawn(B, PREDATOR, P0, (-wd.0 as i32, -wd.1 as i32, 2000), 1));
     let e = w.ent(B);
     assert_eq!((e.vel_x_mm_s, e.vel_y_mm_s), (0, 0));
     assert_eq!(e.rotation_mrad, 0);
@@ -1157,13 +1230,13 @@ fn field_bounds_hold_after_every_record_of_a_stressful_stream() {
     let wi = W as i32;
     let zm = Z_MAX as i32;
     let mut w = World::new(192);
-    // Corners at maximum velocity, floor and ceiling, predators and beacons at the walls, trees, a crowd.
+    // Corners at maximum velocity, floor and ceiling, predators and trees at the walls, a crowd.
     let corners = [(wi, wi), (-wi, wi), (wi, -wi), (-wi, -wi)];
     for (i, c) in corners.iter().enumerate() {
         let z = if i % 2 == 0 { zm } else { 0 };
         w.spawn(B + i as u32, BOID, (c.0, c.1, z), (7200 * c.0.signum(), 7200 * c.1.signum(), if z == 0 { -7200 } else { 7200 }), 3);
         w.spawn(B + 10 + i as u32, PREDATOR, (c.0 / 2, c.1 / 2, zm / 2), (-7200, 7200, -7200), 1);
-        w.spawn(i as u32, BEACON, (c.0, c.1 / 3, 0), (0, 0, 0), 1);
+        w.spawn(i as u32, TREE, (c.0, c.1 / 3, 0), (0, 0, 0), 1);
         w.spawn(10 + i as u32, TREE, (c.0 / 2, c.1 / 3, zm), (0, 0, 0), 1);
     }
     let mut rng = nc_datagen::SplitMix64::new(0x424F_554E);
@@ -1227,11 +1300,11 @@ fn entity_near_is_three_dimensional_boids_only_and_the_lowest_slot_wins_ties() {
     w.spawn(B, BOID, (0, 0, 0), (0, 0, 0), 1);
     w.spawn(B + 1, BOID, (0, 0, 1_000_000), (0, 0, 0), 1);
     w.spawn(B + 2, PREDATOR, (0, 0, 900_000), (0, 0, 0), 1);
-    w.spawn(2, BEACON, (0, 0, 950_000), (0, 0, 0), 1);
+    w.spawn(2, TREE, (0, 0, 950_000), (0, 0, 0), 1);
     w.spawn(3, TREE, (0, 0, 990_000), (0, 0, 0), 1);
     w.spawn(B + 5, BOID, (0, 0, 2_000_000), (0, 0, 0), 1);
-    assert_eq!((w.sim.alive(BOID), w.sim.alive(PREDATOR), w.sim.alive(BEACON), w.sim.alive(TREE)), (3, 1, 1, 1));
-    // The vertical offset decides: the predator, beacon and tree nearer to the query are ignored.
+    assert_eq!((w.sim.alive(BOID), w.sim.alive(PREDATOR), w.sim.alive(TREE)), (3, 1, 2));
+    // The vertical offset decides: the predator and the trees nearer to the query are ignored.
     assert_eq!(w.sim.entity_near(0, 0, 900_000), Some(B + 1));
     assert_eq!(w.sim.entity_near(0, 0, 400_000), Some(B));
     assert_eq!(w.sim.entity_near(0, 0, 1_800_000), Some(B + 5));
@@ -1394,10 +1467,10 @@ fn damage_subtracts_flashes_and_clears_alive_at_zero_or_below() {
 // @spec NC-ZOO-IN-012
 #[test]
 fn ability_pulses_alive_boids_strictly_inside_r_pulse_in_three_dimensions_and_clamps_velocity() {
-    // Subject and target: beacon 0 at c (static entities may be subject and target of an ABILITY).
+    // Subject and target: tree 0 at c (static entities may be subject and target of an ABILITY).
     let c: V3 = (0, 0, 6 << 20);
     let mut w = World::new(128);
-    w.spawn(0, BEACON, c, (0, 0, 0), 1);
+    w.spawn(0, TREE, c, (0, 0, 0), 1);
     w.ticks(20);
     let pulse = |d: V3| -> V3 { (d.0 * 96 / 65536, d.1 * 96 / 65536, d.2 * 96 / 65536) };
     w.spawn(B + 1, BOID, off(c, (1_000_000, 0, 0)), (0, 0, 0), 3); // inside: 1464
@@ -1426,7 +1499,7 @@ fn ability_pulses_alive_boids_strictly_inside_r_pulse_in_three_dimensions_and_cl
     assert_eq!(w.ent(B + 1).last_ability_tick, 0, "a SPAWN sets last_ability_tick to 0; only the subject's field is written");
     // Vertical velocities clamp too, and subject and target may differ: the pulse is centred on the target.
     let mut w = World::new(128);
-    w.spawn(1, BEACON, (-3_000_000, 0, 6 << 20), (0, 0, 0), 1);
+    w.spawn(1, TREE, (-3_000_000, 0, 6 << 20), (0, 0, 0), 1);
     w.ticks(20);
     w.spawn(B + 3, BOID, (100_000, 0, 6 << 20), (0, 0, 0), 3);
     w.spawn(B + 4, BOID, (200_000, 0, (6 << 20) + 300_000), (0, 0, 7000), 3);

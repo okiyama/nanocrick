@@ -7,14 +7,14 @@ import { instanceSets } from "./sets";
 setDefaultTimeout(TIMEOUT.node);
 
 // @spec NC-ZOO-VIEW-007
-test("three contiguous instance sets (slot_count birds, 64 trees, 64 markers) carry origin Transform, a mesh, a material of the set's own type and a world-sized cullBounds, and no entity is created or destroyed per tick", async () => {
+test("two contiguous instance sets (slot_count birds, 64 trees) carry origin Transform, a mesh, a material of the set's own type and a world-sized cullBounds, and no entity is created or destroyed per tick", async () => {
     await withExhibit(({ world, module, ticks }) => {
         world.step(0); // the first frame may add the engine's own infrastructure entities (shadow cascades)
         const slotCount = module().slotCount;
         const sets = instanceSets(world);
 
-        expect(sets.map((s) => s.eids.length).sort((a, b) => b - a)).toEqual([slotCount, 64, 64]);
-        expect(new Set(sets.map((s) => s.type)).size).toBe(3); // one material type per set
+        expect(sets.map((s) => s.eids.length).sort((a, b) => b - a)).toEqual([slotCount, 64]);
+        expect(new Set(sets.map((s) => s.type)).size).toBe(2); // one material type per set
         for (const set of sets) {
             expect(set.type).toBeGreaterThan(0); // not the engine's StandardMaterial
             expect(set.eids[set.eids.length - 1]! - set.eids[0]!).toBe(set.eids.length - 1); // contiguous eids
@@ -36,7 +36,7 @@ test("each set's material parameters name its first entity (slot s is eid - firs
     await withExhibit(({ world }) => {
         world.step(0);
         const sets = instanceSets(world);
-        expect(sets.length).toBe(3);
+        expect(sets.length).toBe(2);
         for (const set of sets) {
             const params = set.params();
             expect(params, `set of ${set.eids.length}`).toBeDefined();

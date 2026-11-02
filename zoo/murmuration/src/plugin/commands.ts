@@ -6,6 +6,7 @@ import { Cmd, type ZooModule } from "../sim/module";
 import { type AirPoint, airPoint } from "./airpoint";
 import { FileIo } from "./files";
 import { ZooHost, type ZooHostValue } from "./host";
+import { HUD_KEYS, HudView, setHudVisible } from "./hud";
 
 const PLAYER = 1;
 const SPAWN_BOIDS = 64;
@@ -64,16 +65,9 @@ function spawnPredator(host: ZooHostValue, m: Module, g: AirPoint): void {
     host.command(Cmd.Spawn, slot, slot, PLAYER, m.currentTick(), g.x, g.y, g.z, 0, 0, 0, 1, 1, 0);
 }
 
-/** `KeyB`: one beacon on the ground below `g`, `health = 1`, into the lowest dead static slot (nothing when the region is full). */
-function spawnBeacon(host: ZooHostValue, m: Module, g: AirPoint): void {
-    const slot = m.lowestDeadSlot(0);
-    if (slot < 0 || slot >= CONSTS.STATIC_SLOTS) return;
-    host.command(Cmd.Spawn, slot, slot, PLAYER, m.currentTick(), g.x, g.y, m.groundZ(g.x, g.y), 0, 0, 0, 1, 2, 0);
-}
-
-/** `KeyX`: `DESPAWN` every alive predator and beacon (slots from `nz_slots_of_type`). */
-function despawnAll(host: ZooHostValue, m: Module): void {
-    const slots = [...m.slotsOfType(1), ...m.slotsOfType(2)];
+/** `KeyX`: `DESPAWN` every alive predator (slots from `nz_slots_of_type`). */
+function despawnPredators(host: ZooHostValue, m: Module): void {
+    const slots = m.slotsOfType(1);
     const tick = m.currentTick();
     for (const slot of slots) host.command(Cmd.Despawn, slot, slot, PLAYER, tick, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 }
@@ -100,9 +94,9 @@ function scrubTo(host: ZooHostValue, m: ZooModule, tick: bigint): void {
 }
 
 /**
- * `Murmuration/Commands` (setup group): keys to commands (zoo-design.md §8.3). Every command targets
+ * `Murmuration/Commands` (setup group): keys to commands (zoo-design.md §8.3); `KeyH` toggles the HUD and any other key of the table shows it. Every command targets
  * `current_tick` (the scrub `Enter` excepted) and `player_id = 1`; bytes come from the module's encoder.
- * @spec NC-ZOO-VIEW-008, NC-ZOO-VIEW-011, NC-ZOO-VIEW-012, NC-ZOO-VIEW-013
+ * @spec NC-ZOO-VIEW-008, NC-ZOO-VIEW-010, NC-ZOO-VIEW-011, NC-ZOO-VIEW-012, NC-ZOO-VIEW-013
  */
 export function commandsSystem(): System {
     let last: AirPoint = { x: 0, y: 0, z: 0 };
@@ -116,7 +110,11 @@ export function commandsSystem(): System {
             const m = host.module as ZooModule | undefined;
             if (!m) return;
             for (const key of pressed) {
+                if (HUD_KEYS.has(key)) setHudVisible(world, true); // an action is never invisible
                 switch (key) {
+                    case "KeyH":
+                        setHudVisible(world, !world.resource(HudView).visible);
+                        break;
                     case "Space":
                         last = air(world, host, m, last);
                         spawnBoids(host, m, last);
@@ -124,10 +122,6 @@ export function commandsSystem(): System {
                     case "KeyP":
                         last = air(world, host, m, last);
                         spawnPredator(host, m, last);
-                        break;
-                    case "KeyB":
-                        last = air(world, host, m, last);
-                        spawnBeacon(host, m, last);
                         break;
                     case "KeyE": {
                         last = air(world, host, m, last);
@@ -137,7 +131,7 @@ export function commandsSystem(): System {
                         break;
                     }
                     case "KeyX":
-                        despawnAll(host, m);
+                        despawnPredators(host, m);
                         break;
                     case "KeyV":
                         host.poison();

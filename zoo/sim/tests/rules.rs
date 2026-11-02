@@ -1,10 +1,10 @@
-//! Integer helpers: isqrt, iatan2, wander, the sine table, tri, ground, attractor and the mood
-//! gains (zoo-design §3.4 and §3.5).
+//! Integer helpers: isqrt, iatan2, wander, the sine table, tri, ground, breeze, home, speed
+//! control and the mood gains (zoo-design §3.4 and §3.5).
 mod common;
 use common::refsim::*;
 use nc_datagen::{splitmix64_once, SplitMix64};
 use nc_zoo::consts::*;
-use nc_zoo::rules::{attractor, ground, iatan2, isqrt, k_ali, k_coh, k_sep, sin1024, tri, wander, SIN};
+use nc_zoo::rules::{breeze, ground, home, iatan2, isqrt, k_ali, k_coh, k_sep, sin1024, speed_control, tri, wander, SIN};
 
 fn ref_isqrt(n: i64) -> i64 {
     let mut r = (n as f64).sqrt() as i128;
@@ -193,7 +193,7 @@ fn tri_is_the_integer_triangle_wave_of_range_0_to_1024() {
         assert_eq!(tri(t, 1024), want, "tri({t}, 1024)");
     }
     // The three mood periods and an arbitrary one: shape, range, and the truncating u.
-    for p in [P_COH, P_SEP, P_ALI, 3, 1000, 4096] {
+    for p in [P_COH, P_SEP, P_ALI, P_BX, P_BY, P_BZ, 3, 1000, 4096] {
         let (mut lo, mut hi) = (i64::MAX, i64::MIN);
         for t in 0..3 * p {
             let v = tri(t, p);
@@ -237,52 +237,175 @@ fn mood_gains_stay_within_their_ranges_and_hit_both_ends() {
         let (rlo, rhi) = match name {
             "coh" => (3, 12),
             "sep" => (160, 512),
-            _ => (64, 256),
+            _ => (32, 128),
         };
         assert_eq!((lo, hi), (rlo, rhi), "{name} over one period");
     }
     // Hand-computed anchors: tri = 0 at t = 0 and tri = 1024 half a period later.
-    assert_eq!((k_coh(0), k_sep(0), k_ali(0)), (3, 160, 64));
-    assert_eq!((k_coh(750), k_sep(1050), k_ali(1350)), (12, 512, 256));
+    // tri(t, P) first reaches 1024 at the first t with t * 1024 / P >= 512, i.e. t = ceil(P / 2).
+    assert_eq!((k_coh(0), k_sep(0), k_ali(0)), (3, 160, 32));
+    assert_eq!((k_coh(1500), k_sep(2101), k_ali(2700)), (12, 512, 128));
+    assert_eq!((k_coh(1499), k_sep(2100), k_ali(2699)), (11, 511, 127), "one tick earlier the gain is just below its maximum");
     for t in [(1u64 << 40) + 77, u64::MAX / 4096] {
-        assert!((3..=12).contains(&k_coh(t)) && (160..=512).contains(&k_sep(t)) && (64..=256).contains(&k_ali(t)));
+        assert!((3..=12).contains(&k_coh(t)) && (160..=512).contains(&k_sep(t)) && (32..=128).contains(&k_ali(t)));
     }
 }
 
 // @spec NC-ZOO-SIM-020, NC-ZOO-SIM-022
 #[test]
-fn attractor_stays_inside_the_park_airspace_and_takes_the_truncating_quotient_before_the_table() {
-    // t = 0: x = A_X * SIN[0] / 1024, y = A_Y * SIN[64] / 1024, z = Z_CRUISE.
-    assert_eq!(attractor(0), (0, A_Y, Z_CRUISE));
-    // t = 10: 10 * 256 / 2399 = 1 (truncated), so x = A_X * SIN[1] / 1024 = 9216 * 25; y still at
-    // index 0 + 64; z index 2560 / 1699 = 1 -> 3072 * 25.
-    assert_eq!(attractor(10), (230_400, A_Y, Z_CRUISE + 76_800));
-    // t = 9: 2304 / 2399 = 0 (a rounded quotient would give 1).
-    assert_eq!(attractor(9).0, 0);
-    // t = 2520: y index 2520 * 256 / 3359 + 64 = 192 + 64 = 256, reduced mod 256 after the offset.
-    assert_eq!(attractor(2520), (2_737_152, 0, 11_918_336));
-    let mut rng = SplitMix64::new(0x4154_5452);
-    let mut ts: Vec<u64> = (0..30_000).collect();
-    ts.extend((0..2_000).map(|_| rng.next() >> 20));
-    for t in ts {
-        let (x, y, z) = attractor(t);
-        assert!((-A_X..=A_X).contains(&x) && (-A_Y..=A_Y).contains(&y) && (Z_CRUISE - A_Z..=Z_CRUISE + A_Z).contains(&z), "attractor({t}) = {:?}", (x, y, z));
-        assert_eq!((x, y, z), r_attractor(t), "attractor({t})");
+fn breeze_takes_the_truncating_quotient_before_the_table_and_follows_the_hand_computed_anchors() {
+    // (t, p, u_x, u_y, breeze): hand-computed from the sine table and the formula of the spec.
+    let w = W;
+    let cases: [(u64, [i64; 3], [i64; 3]); 8] = [
+        // u = (256, 256): x 40 * SIN[512 mod 256 = 0], y 40 * SIN[(512 + 64) mod 256 = 64] = 40, z 20 * SIN[0].
+        (0, [0, 0, 0], [0, 40, 0]),
+        // u = (3, 5): x 40 * SIN[10] = 40 * 249 / 1024 = 9.7 -> 9, y 40 * SIN[70] = 39.6 -> 39, z 20 * SIN[8] = 3.9 -> 3.
+        (0, [-w + 3 * 65536, -w + 5 * 65536, 0], [9, 39, 3]),
+        // t * 256 / P is 256 / 192 / 153 (the quotient is taken first): z index 256 + 256 + 153 = 665 mod 256 = 153.
+        (1201, [0, 0, 0], [0, 0, -11]),
+        // u = (208, 336), drift 1065 / 799 / 639; y index (416 + 64 + 799) mod 256 = 255: SIN[255] = -25 -> -0.97 -> 0 (a floor would give -1).
+        (5000, [-3 << 20, 5 << 20, 0], [-39, 0, -13]),
+        (5000, [7 << 20, -6 << 20, 0], [21, 40, -7]),
+        // The extreme corner: u = (0, 512), drift 26315 / 19740 / 15778.
+        (123_456, [-w, w, 0], [-38, 30, -14]),
+        (300, [-9 << 20, 2 << 20, 0], [0, 37, -19]),
+        // The altitude does not enter the breeze.
+        (300, [-9 << 20, 2 << 20, 9 << 20], [0, 37, -19]),
+    ];
+    for (t, p, want) in cases {
+        assert_eq!(breeze(t, &p).to_vec(), want.to_vec(), "breeze({t}, {p:?})");
+        assert_eq!(r_breeze(t, p).to_vec(), want.to_vec(), "oracle breeze({t}, {p:?})");
     }
+}
+
+// @spec NC-ZOO-SIM-022
+#[test]
+fn breeze_stays_within_its_amplitudes_for_every_position_in_the_world_and_every_tick() {
+    let mut rng = SplitMix64::new(0x4252_4545);
+    let mut peak = [0i64; 3];
+    // Every cell of the phase grid (u_x, u_y in 0..=512) at several ticks, then random positions and ticks.
+    for t in [0u64, 1, 1200, 1201, 2002, 5_000, 123_456, 1 << 40] {
+        for ux in 0..=512i64 {
+            for uy in (0..=512i64).step_by(7) {
+                let p = [ux * 65536 - W, uy * 65536 - W, 0];
+                let b = breeze(t, &p);
+                assert!(b[0].abs() <= B_XY && b[1].abs() <= B_XY && b[2].abs() <= B_Z, "breeze({t}, {p:?}) = {b:?}");
+            }
+        }
+    }
+    for _ in 0..50_000 {
+        let p = [(rng.next() % (2 * W as u64 + 1)) as i64 - W, (rng.next() % (2 * W as u64 + 1)) as i64 - W, (rng.next() % (W as u64 + 1)) as i64];
+        let t = rng.next() >> 24;
+        let b = breeze(t, &p);
+        assert_eq!(b, r_breeze(t, p), "breeze({t}, {p:?})");
+        assert!(b[0].abs() <= B_XY && b[1].abs() <= B_XY && b[2].abs() <= B_Z);
+        for a in 0..3 {
+            peak[a] = peak[a].max(b[a].abs());
+        }
+    }
+    assert!(peak[0] >= B_XY - 1 && peak[1] >= B_XY - 1 && peak[2] >= B_Z - 1, "the amplitudes are reached: {peak:?}");
+}
+
+// @spec NC-ZOO-SIM-028, NC-ZOO-SIM-022
+#[test]
+fn home_is_zero_inside_r_home_and_pulls_toward_the_summit_axis_outside() {
+    // (p, home): hand-computed. On the x axis at 10 * 2^20: r - R_HOME = 2^21, -p * 2^21 / p = -2^21,
+    // * 8 / 65536 = -256.
+    let cases: [([i64; 3], [i64; 3]); 10] = [
+        ([10 << 20, 0, 5 << 20], [-256, 0, 0]),
+        ([-10 << 20, 0, 0], [256, 0, 0]),
+        ([0, 12 << 20, 3 << 20], [0, -512, 0]),
+        // r = isqrt(9.8e13) = 9899494; the quotient (-p * (r - R) / r) truncates before the scaling: 130.4 -> 130.
+        ([7_000_000, 7_000_000, 0], [-130, -130, 0]),
+        ([-7_000_000, 7_000_000, 0], [130, -130, 0]),
+        ([3_000_000, -14_000_000, 0], [-151, 707, 0]),
+        ([-14_000_000, -14_000_000, 16 << 20], [984, 984, 0]),
+        // r = R_HOME exactly is inside (<=); just outside, the pull (r - R_HOME) * 8 / 65536 truncates to 0 until r - R_HOME = 8192.
+        ([R_HOME, 0, 0], [0, 0, 0]),
+        ([R_HOME + 1, 0, 0], [0, 0, 0]),
+        ([R_HOME + 8192, 0, 0], [-1, 0, 0]),
+    ];
+    for (p, want) in cases {
+        assert_eq!(home(&p).to_vec(), want.to_vec(), "home({p:?})");
+        assert_eq!(r_home(p).to_vec(), want.to_vec(), "oracle home({p:?})");
+    }
+    assert_eq!(home(&[R_HOME + 8191, 0, 0]), [0, 0, 0]);
+    // Inside the airspace nothing, and the vertical component is always zero; outside, the push
+    // never points away from the axis.
+    let mut rng = SplitMix64::new(0x484F_4D45);
+    for _ in 0..50_000 {
+        let p = [(rng.next() % (2 * W as u64 + 1)) as i64 - W, (rng.next() % (2 * W as u64 + 1)) as i64 - W, (rng.next() % (W as u64 + 1)) as i64];
+        let h = home(&p);
+        assert_eq!(h, r_home(p), "home({p:?})");
+        assert_eq!(h[2], 0);
+        if p[0] * p[0] + p[1] * p[1] <= R_HOME * R_HOME {
+            assert_eq!(h, [0, 0, 0], "inside R_HOME: {p:?}");
+        } else {
+            assert!(h[0] * p[0] + h[1] * p[1] <= 0, "home({p:?}) = {h:?} points away from the axis");
+        }
+    }
+}
+
+// @spec NC-ZOO-SIM-029, NC-ZOO-SIM-022
+#[test]
+fn speed_control_relaxes_toward_v_cruise_and_is_zero_at_exactly_that_speed() {
+    // (v, term): hand-computed. (1000, 0, 0): 1000 * 600 / 1000 = 600, * 64 / 1024 = 37.5 -> 37.
+    // (-2000, 1000, 500): s = isqrt(5.25e6) = 2291, factor -691 / 2291 per unit: (603, -301, -150) -> (37, -18, -9).
+    let cases: [([i64; 3], [i64; 3]); 9] = [
+        ([1000, 0, 0], [37, 0, 0]),
+        ([2000, 0, 0], [-25, 0, 0]),
+        ([-2000, 1000, 500], [37, -18, -9]),
+        ([1, 0, 0], [99, 0, 0]),
+        ([0, -3000, 0], [0, 87, 0]),
+        ([3000, 3000, -3000], [-129, -129, 129]),
+        ([600, 800, -1000], [4, 6, -8]),
+        // Speed 1600 exactly: zero; no speed: zero.
+        ([1600, 0, 0], [0, 0, 0]),
+        ([0, 0, 0], [0, 0, 0]),
+    ];
+    for (v, want) in cases {
+        assert_eq!(speed_control(&v).to_vec(), want.to_vec(), "speed_control({v:?})");
+        assert_eq!(r_speed(v).to_vec(), want.to_vec(), "oracle speed_control({v:?})");
+    }
+    assert_eq!(speed_control(&[0, -1600, 0]), [0, 0, 0]);
+    assert_eq!(speed_control(&[960, 1280, 0]), [0, 0, 0], "3-4-5: |v| = 1600");
+    // The term never has the sign that moves the speed away from V_CRUISE.
+    let mut rng = SplitMix64::new(0x5350_4545);
+    for _ in 0..20_000 {
+        let v = [(rng.next() % 14_401) as i64 - 7200, (rng.next() % 14_401) as i64 - 7200, (rng.next() % 14_401) as i64 - 7200];
+        let s = speed_control(&v);
+        assert_eq!(s, r_speed(v), "speed_control({v:?})");
+        let dot = s[0] * v[0] + s[1] * v[1] + s[2] * v[2];
+        let speed = isqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        assert!(if speed > V_CRUISE { dot <= 0 } else { dot >= 0 }, "speed_control({v:?}) = {s:?}");
+    }
+}
+
+// @spec NC-ZOO-SIM-022
+#[test]
+fn the_six_periods_are_prime() {
+    fn is_prime(n: u64) -> bool {
+        n >= 2 && (2..).take_while(|d| d * d <= n).all(|d| n % d != 0)
+    }
+    assert_eq!([P_COH, P_SEP, P_ALI, P_BX, P_BY, P_BZ], [2999, 4201, 5399, 1201, 1601, 2003]);
+    for p in [P_COH, P_SEP, P_ALI, P_BX, P_BY, P_BZ] {
+        assert!(is_prime(p), "{p} is not prime");
+    }
+    assert!(!is_prime(2001) && is_prime(2003), "the helper itself");
 }
 
 // The test-local oracle itself must satisfy the hand-computed anchors the tests above pin, so a
 // wrong oracle cannot hide behind a matching implementation.
-// @spec NC-ZOO-SIM-020, NC-ZOO-SIM-021, NC-ZOO-SIM-022
+// @spec NC-ZOO-SIM-020, NC-ZOO-SIM-021, NC-ZOO-SIM-022, NC-ZOO-SIM-028, NC-ZOO-SIM-029
 #[test]
 fn the_test_oracle_satisfies_the_hand_computed_anchors() {
     let t = r_sin_table();
     assert_eq!((t[0], t[64], t[128], t[192], t[1], t[12], t[123]), (0, 1024, 0, -1024, 25, 297, 125));
     assert_eq!((r_ground(0, 0), r_ground(1 << 22, 0), r_ground(R_HILL - 1, 0), r_ground(R_HILL, 0)), (H_HILL, 3 << 20, 1, 0));
-    assert_eq!((r_k_coh(0), r_k_sep(0), r_k_ali(0)), (3, 160, 64));
-    assert_eq!((r_k_coh(750), r_k_sep(1050), r_k_ali(1350)), (12, 512, 256));
-    assert_eq!(r_attractor(0), (0, A_Y, Z_CRUISE));
-    assert_eq!(r_attractor(10), (230_400, A_Y, Z_CRUISE + 76_800));
-    assert_eq!(r_attractor(2520), (2_737_152, 0, 11_918_336));
+    assert_eq!((r_k_coh(0), r_k_sep(0), r_k_ali(0)), (3, 160, 32));
+    assert_eq!((r_k_coh(1500), r_k_sep(2101), r_k_ali(2700)), (12, 512, 128));
+    assert_eq!(r_breeze(0, [0, 0, 0]), [0, 40, 0]);
+    assert_eq!(r_home([10 << 20, 0, 0]), [-256, 0, 0]);
+    assert_eq!(r_speed([-2000, 1000, 500]), [37, -18, -9]);
     assert_eq!((r_tri(511, 1024), r_tri(512, 1024), r_tri(513, 1024), r_tri(1023, 1024)), (1022, 1024, 1022, 2));
 }

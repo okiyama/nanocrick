@@ -60,6 +60,7 @@ export interface ZooExports {
     nz_layout_json(outPtr: number, capBytes: number): number;
     nz_consts_json(outPtr: number, capBytes: number): number;
     nz_ground_z(x: number, y: number): number;
+    nz_flock_stats(h: number, outPtr: number): number;
     nz_alloc(len: number): number;
     nz_free(ptr: number, len: number): void;
 }
@@ -98,6 +99,7 @@ export const ZOO_EXPORT_NAMES = [
     "nz_layout_json",
     "nz_consts_json",
     "nz_ground_z",
+    "nz_flock_stats",
     "nz_alloc",
     "nz_free",
 ] as const;
@@ -135,6 +137,15 @@ export const Cmd = {
 export const TICK_NS = 50_000_000n;
 export const RECORD_BYTES = 128;
 export const SLOT_BYTES = 64;
+
+/** The alive boids' count, centroid and root-mean-square radius, integer micrometres (`nz_flock_stats`); all zero when `n = 0`. */
+export interface FlockStats {
+    n: number;
+    cx: number;
+    cy: number;
+    cz: number;
+    r: number;
+}
 
 /** One 32-byte `NC-AUDIO-EVENT` (NCAUDIO.cpy). */
 export interface AudioEvent {
@@ -304,6 +315,15 @@ export class ZooModule {
     /** `nz_ground_z(x, y)`: the hill height in micrometres at a horizontal position in micrometres. */
     groundZ(x: number, y: number): number {
         return this.exports.nz_ground_z(x, y);
+    }
+    /**
+     * `nz_flock_stats`: the alive boids' count `n`, centroid `(cx, cy, cz)` and root-mean-square radius `r` about it, all
+     * in micrometres (every field zero when no boid is alive).
+     */
+    flockStats(): FlockStats {
+        const n = this.exports.nz_flock_stats(this.handle, this.scratch);
+        const out = new DataView(this.exports.memory.buffer, this.scratch, 20);
+        return { n, cx: out.getInt32(4, true), cy: out.getInt32(8, true), cz: out.getInt32(12, true), r: out.getInt32(16, true) };
     }
     /** `nz_consts_json`: the rule constants of zoo-design.md §3.4 as a JSON object keyed by name. */
     constsJson(): string {

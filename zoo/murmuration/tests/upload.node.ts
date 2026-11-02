@@ -60,12 +60,12 @@ test("every frame sets alpha = ((fixedTick mod 3) + fixedAlpha) / 3", async () =
 });
 
 // @spec NC-ZOO-VIEW-004
-test("every frame the material row of each of the three instance sets receives curr_half, alpha = ((fixedTick mod 3) + fixedAlpha) / 3 and the presentation time", async () => {
+test("every frame the material row of each of the two instance sets receives curr_half, alpha = ((fixedTick mod 3) + fixedAlpha) / 3 and the presentation time", async () => {
     await withExhibit(({ world, ticks }) => {
         const state = world.resource(UploadState);
         world.step(0);
         const sets = instanceSets(world);
-        expect(sets.length).toBe(3);
+        expect(sets.length).toBe(2);
         const check = (label: string) => {
             const t = world.time;
             for (const set of sets) {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PALETTES, phaseOf, scheduleAt } from "../src/plugin/palette";
+import { CONSTS } from "../src/sim/consts";
 
 const NAMES = ["sunset", "aurora", "flamingo", "ocean", "citrus", "candy", "meadow", "twilight"];
 const fract = (v: number) => v - Math.floor(v);
@@ -68,9 +69,9 @@ describe("palette schedule", () => {
 
 describe("phaseOf", () => {
     // @spec NC-ZOO-VIEW-017
-    test("phase = fract(slot × 0.618033988749895) + 0.6 × speed / 3000 + time / 90, as a cyclic coordinate", () => {
+    test("phase = fract(slot × 0.618033988749895) + 0.6 × speed / V_MAX + time / 90, as a cyclic coordinate", () => {
         const expected = (slot: number, speed: number, time: number) =>
-            fract(slot * 0.618033988749895) + (0.6 * speed) / 3000 + time / 90;
+            fract(slot * 0.618033988749895) + (0.6 * speed) / CONSTS.V_MAX + time / 90;
         const cases: [number, number, number][] = [
             [0, 0, 0], [1, 0, 0], [2, 0, 0], [100, 1500, 0], [8191, 3000, 12.5], [5, 0, 90], [64, 750, 1234.5],
         ];
@@ -80,14 +81,14 @@ describe("phaseOf", () => {
             expect(fract(got), `${slot},${speed},${time}`).toBeCloseTo(fract(want), 9);
         }
         expect(fract(phaseOf(1, 0, 0))).toBeCloseTo(0.618033988749895, 12);
-        expect(fract(phaseOf(0, 3000, 0))).toBeCloseTo(0.6, 12);
+        expect(fract(phaseOf(0, CONSTS.V_MAX, 0))).toBeCloseTo(0.6, 12);
         expect(fract(phaseOf(0, 0, 45))).toBeCloseTo(0.5, 12);
     });
 
     // @spec NC-ZOO-VIEW-017
     test("neighbouring slots differ, faster birds sit later in the gradient, and the whole flock drifts with time", () => {
         expect(fract(phaseOf(10, 0, 0))).not.toBeCloseTo(fract(phaseOf(11, 0, 0)), 3);
-        expect(phaseOf(10, 3000, 0) - phaseOf(10, 0, 0)).toBeCloseTo(0.6, 12);
+        expect(phaseOf(10, CONSTS.V_MAX, 0) - phaseOf(10, 0, 0)).toBeCloseTo(0.6, 12);
         expect(phaseOf(10, 0, 9) - phaseOf(10, 0, 0)).toBeCloseTo(0.1, 12);
     });
 });

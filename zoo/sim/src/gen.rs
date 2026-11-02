@@ -91,10 +91,8 @@ pub fn generate(s: &Scenario) -> Vec<WireRecord> {
     let (first, second, third) = (STATIC_SLOTS, STATIC_SLOTS + 1, STATIC_SLOTS + 2);
     let predator = STATIC_SLOTS + boids;
     let have_predator = predator < s.slot_count;
-    let beacon = n_trees; // the first free slot of the static region
-    let have_beacon = beacon < STATIC_SLOTS && beacon < s.slot_count;
-    let (t_spawn, t_pulse, t_late, t_poison, t_bad_ctl, t_outside, t_despawn, t_respawn, t_beacon) =
-        (at(1, 8), at(3, 10), at(3, 8), at(1, 2), at(21, 40), at(11, 20), at(13, 20), at(3, 4), at(1, 4));
+    let (t_spawn, t_pulse, t_late, t_poison, t_bad_ctl, t_outside, t_despawn, t_respawn) =
+        (at(1, 8), at(3, 10), at(3, 8), at(1, 2), at(21, 40), at(11, 20), at(13, 20), at(3, 4));
     let k = s.checkpoint_every;
     let trees = place_trees(&mut rng, n_trees);
     let mut next_slot = 0u32;
@@ -120,10 +118,6 @@ pub fn generate(s: &Scenario) -> Vec<WireRecord> {
         } else if tick < s.ticks {
             if have_predator && tick == t_spawn {
                 out.push(spawn(&mut enc, tick, predator, PREDATOR, 0, (-W as i32 / 2, 0, Z_CRUISE as i32), (1200, 0, 0), 1));
-            }
-            if have_beacon && tick == t_beacon {
-                let (x, y) = (5 << 20, -(4 << 20));
-                out.push(spawn(&mut enc, tick, beacon, BEACON, 0, (x, y, ground(x as i64, y as i64) as i32), (0, 0, 0), 1));
             }
             if boids > 0 && tick == t_pulse {
                 out.push(simple(&mut enc, ABILITY, first, first, tick, (0, 0, 0), 0));

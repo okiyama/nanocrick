@@ -291,6 +291,12 @@ fn gen_subcommand_writes_the_stream_of_the_library_generator() {
     let o = nc(&flags(&["--genesis-only"]));
     assert_eq!(code(&o), 0, "{}", stderr(&o));
     assert!(std::fs::read(&out).unwrap() == records_bytes(&generate(&Scenario { genesis_only: true, ..sc })));
+    // @spec NC-ZOO-ABI-010, NC-ZOO-VIEW-014: the exhibit's genesis command names no tick count.
+    let o = nc(&s(&["gen", "--seed", "7", "--slots", "256", "--boids", "64", "--genesis-only", "--out", &out.to_string_lossy()]));
+    assert_eq!(code(&o), 0, "--genesis-only needs no --ticks or --checkpoint-every: {}", stderr(&o));
+    assert!(std::fs::read(&out).unwrap() == records_bytes(&generate(&Scenario { genesis_only: true, ..sc })));
+    let o = nc(&s(&["gen", "--seed", "7", "--slots", "256", "--boids", "64", "--out", &out.to_string_lossy()]));
+    assert_eq!(code(&o), 64, "a full stream needs --ticks and --checkpoint-every");
     let o = nc(&s(&["gen", "--seed", "7"]));
     assert_eq!(code(&o), 64, "gen without --out: usage");
 }

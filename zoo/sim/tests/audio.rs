@@ -35,15 +35,15 @@ fn spawns_despawns_abilities_and_damage_kills_emit_their_patch_with_the_source_f
     assert!(w.audio().is_empty(), "boid and tree SPAWNs are silent");
     w.ticks(20);
     assert!(w.audio().is_empty());
-    // ROAR / CHIME for predator / beacon spawns.
+    // ROAR for a predator spawn; a tree or a boid spawn at the same tick adds nothing, and patch 5 is unassigned.
     w.spawn(B + 5, PREDATOR, p, (0, 0, 0), 1);
-    w.spawn(20, BEACON, (987_654, -123_456, 3_210_987), (0, 0, 0), 1);
+    w.spawn(20, TREE, (987_654, -123_456, 3_210_987), (0, 0, 0), 1);
+    w.spawn(B + 6, BOID, (1, 2, 3), (0, 0, 0), 1);
     let evs = w.audio();
-    assert_eq!(evs.len(), 2);
+    assert_eq!(evs.len(), 1);
     check(&w, &evs[0], ROAR, B + 5, 20);
-    check(&w, &evs[1], CHIME, 20, 20);
     assert_eq!(evs[0].pos_z_mm, 12_345, "pos_z_mm = pos_z_um / 1000");
-    assert_eq!(evs[1].pos_z_mm, 3_210);
+    assert!(evs.iter().all(|e| (1..=4).contains(&e.sound_patch_id)));
     // BLIP at the despawned entity.
     w.put(Cmd::despawn(B + 5));
     let evs = w.audio();
@@ -70,8 +70,8 @@ fn a_static_entity_killed_or_despawned_emits_pop_or_blip_at_its_own_position() {
     let mut w = World::new(128);
     w.spawn(B, BOID, P0, (0, 0, 0), 3);
     w.spawn(7, TREE, (4_444_444, -5_555_555, 7_999_999), (0, 0, 0), 1);
-    w.spawn(8, BEACON, (-1_000_001, 2_000_002, 3_000_003), (0, 0, 0), 1);
-    w.audio(); // the CHIME
+    w.spawn(8, TREE, (-1_000_001, 2_000_002, 3_000_003), (0, 0, 0), 1);
+    assert!(w.audio().is_empty(), "tree SPAWNs are silent");
     w.put(Cmd::damage(B, 7, 1)); // the tree dies
     let evs = w.audio();
     assert_eq!(evs.len(), 1);
@@ -146,9 +146,9 @@ fn replay_and_late_commands_emit_nothing_while_immediate_commands_do() {
     let mut w = World::new(128);
     w.spawn(B, BOID, P0, (2000, 0, 0), 1); // caught at tick 0
     w.spawn(B + 1, PREDATOR, P0, (2000, 0, 0), 1);
-    w.spawn(2, BEACON, off(P0, (5 << 20, 0, 0)), (0, 0, 0), 1);
+    w.spawn(2, TREE, off(P0, (5 << 20, 0, 0)), (0, 0, 0), 1);
     w.spawn(B + 3, BOID, off(P0, (-(6 << 20), 0, -(1 << 20))), (800, 0, 0), 1);
-    w.spawn(4, BEACON, off(P0, (-(9 << 20), 0, -(2 << 20))), (0, 0, 0), 1);
+    w.spawn(4, TREE, off(P0, (-(9 << 20), 0, -(2 << 20))), (0, 0, 0), 1);
     w.tick();
     let first = w.audio();
     assert_eq!(first.iter().filter(|e| e.sound_patch_id == POP).count(), 1, "the live catch is heard once");

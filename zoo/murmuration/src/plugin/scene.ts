@@ -24,11 +24,11 @@ import { DirectionalLightShadowMap, type MaterialAssets, type MaterialHandle } f
 import * as d from "typegpu/data";
 import { CONSTS } from "../sim/consts";
 import type { ZooModule } from "../sim/module";
-import { applyLook, LookView } from "./look-system";
-import { LookState } from "./look";
-import { BirdMaterial, FlowerMaterial, MarkerMaterial, SET_DEFAULTS, type SetParameters, TreeMaterial } from "./material";
-import { addMesh, birdMesh, cylinderMesh, flowerMesh, pillarMesh, type RawMesh, sequence, treeMesh } from "./mesh";
-import { APRON_COLOR, blanketMesh, buildHill, placeFlowers } from "./park";
+import type { CameraPose } from "./camera";
+import { placeCamera } from "./camera-system";
+import { BirdMaterial, FlowerMaterial, SET_DEFAULTS, type SetParameters, TreeMaterial } from "./material";
+import { addMesh, birdMesh, cylinderMesh, flowerMesh, type RawMesh, sequence, treeMesh } from "./mesh";
+import { blanketMesh, buildHill, meadowMesh, placeFlowers, sunToward } from "./park";
 import type { FrameValues, MaterialParams } from "./upload";
 
 interface Place {
@@ -43,17 +43,9 @@ const UM = 1e-6;
 /** Pixels per side of one sun-shadow cascade tile. */
 const SHADOW_TILE = 1024;
 
-/** Sun: summer afternoon, elevation 55°, azimuth a little to the right of straight behind the viewer's start view. */
-const SUN_ELEVATION = (55 * Math.PI) / 180;
-const SUN_AZIMUTH = (25 * Math.PI) / 180;
-
-/** Sky, sun, ambient light, fog and the camera with its post effects. Returns the camera entity. */
-export function atmosphere(world: World, look: LookState): number {
-    const toSun = [
-        Math.cos(SUN_ELEVATION) * Math.sin(SUN_AZIMUTH),
-        Math.sin(SUN_ELEVATION),
-        Math.cos(SUN_ELEVATION) * Math.cos(SUN_AZIMUTH),
-    ] as const;
+/** Sky, sun (elevation 55° over world `−y`), ambient light, fog and the camera with its post effects, placed at `pose`. Returns the camera entity. */
+export function atmosphere(world: World, pose: CameraPose): number {
+    const toSun = sunToward();
 
     const ambient = world.resource(GlobalAmbientLight);
     ambient.color = 0xcfe2ff;
@@ -96,9 +88,8 @@ export function atmosphere(world: World, look: LookState): number {
 
 
     const camera = world.create();
-    const [x, y, z] = look.position;
-    world.add(camera, Transform, { translation: [x, y, z] });
-    world.add(camera, Camera, { fov: look.fov, near: 0.1, far: 700, clearColor: 0x9cc4ea });
+    world.add(camera, Transform, { translation: pose.eye });
+    world.add(camera, Camera, { fov: pose.fov, near: 0.1, far: 700, clearColor: 0x9cc4ea });
     world.add(camera, CameraBackground, { background: skyBackgroundHandle(world) });
     world.add(camera, StandardRenderer);
     world.add(camera, Exposure, { ev100: 9.7 });
@@ -106,7 +97,7 @@ export function atmosphere(world: World, look: LookState): number {
     world.add(camera, Tonemapping, { method: TonemappingMethod.AcesFitted });
     world.add(camera, ColorGrading, { postSaturation: 1.08 });
     world.add(camera, Listener);
-    applyLook(world, camera, look);
+    placeCamera(world, camera, pose);
     return camera;
 }
 
@@ -126,7 +117,7 @@ function instanceSet(world: World, mesh: number, material: MaterialHandle, count
 }
 
 /**
- * The three instance sets drawn from the slot buffer (zoo-design.md §8.2): `slotCount` birds, 64 trees, 64 markers.
+ * The two instance sets drawn from the slot buffer (zoo-design.md §8.2): `slotCount` birds and 64 trees.
  * Returns the per-frame updater of their material rows and the flowers' row.
  */
 export function instanceSets(world: World, slotCount: number): MaterialParams {
@@ -135,7 +126,6 @@ export function instanceSets(world: World, slotCount: number): MaterialParams {
     const sets: { assets: Assets; mesh: RawMesh; name: string; count: number; cull: "none" | "back" }[] = [
         { assets: world.resource(BirdMaterial), mesh: birdMesh(), name: "murmuration-bird", count: slotCount, cull: "none" },
         { assets: world.resource(TreeMaterial), mesh: treeMesh(trunk, CONSTS.R_CANOPY * UM), name: "murmuration-tree", count: CONSTS.STATIC_SLOTS, cull: "back" },
-        { assets: world.resource(MarkerMaterial), mesh: pillarMesh(), name: "murmuration-marker", count: CONSTS.STATIC_SLOTS, cull: "back" },
     ];
     const rows = sets.map((set) => {
         const handle = set.assets.add({ ...SET_DEFAULTS, slotCount }, { cullMode: set.cull });
@@ -157,14 +147,13 @@ export function instanceSets(world: World, slotCount: number): MaterialParams {
                     c2: vec(c2),
                     c3: vec(c3),
                     dark: vec(values.palette.dark),
-                    bright: vec(values.palette.bright),
                 });
         },
     };
 }
 
 /**
- * The park (zoo-design.md §8.8): the hill and its far apron, the flowers, the picnic. Everything is a static
+ * The park (zoo-design.md §8.8): the hill and the meadow under it, the flowers, the picnic. Everything is a static
  * entity; the flowers' material row takes the presentation time. Returns the flowers' updater.
  */
 export function park(world: World, module: ZooModule): MaterialParams {
@@ -186,9 +175,14 @@ export function park(world: World, module: ZooModule): MaterialParams {
         grass,
         {},
     );
-    // the far apron: the world's edge is not the horizon
-    const apron = materials.add(StandardMaterial({ baseColor: [...APRON_COLOR, 1], perceptualRoughness: 1 }));
-    prop(undefined, apron, { translation: [0, -0.23, 0], scale: [1400, 0.4, 1400] });
+    // the meadow: ground under the hill out to [-64 W, 64 W]², 2 cm below ground level, so an orbit past the world's edge still sees grass
+    const meadow = meadowMesh(64 * CONSTS.W);
+    const meadowGrass = materials.add(StandardMaterial({ baseColor: [1, 1, 1, 1], perceptualRoughness: 1 }));
+    prop(
+        world.resource(Meshes).add({ name: "murmuration-meadow", vertices: meadow.vertices, indices: meadow.indices, color: meadow.color }),
+        meadowGrass,
+        {},
+    );
 
     // flowers
     const flowers = world.resource(FlowerMaterial);
@@ -206,7 +200,7 @@ export function park(world: World, module: ZooModule): MaterialParams {
         });
     }
 
-    // picnic under the eye
+    // the picnic on the summit
     const summit = groundZ(0, 0) * UM;
     const blanket = materials.add(StandardMaterial({ baseColor: [1, 1, 1, 1], perceptualRoughness: 0.9 }));
     const blanketData = blanketMesh(groundZ);
@@ -231,4 +225,3 @@ export function park(world: World, module: ZooModule): MaterialParams {
     };
 }
 
-export { LookView };

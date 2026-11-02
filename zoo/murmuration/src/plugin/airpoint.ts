@@ -31,7 +31,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 /**
  * The air point `g` of a camera ray: at distance `s` along the ray, `s` being the distance to the plane
- * `z = Z_AIR` when the ray climbs and `30 m` otherwise (also the cap), converted to micrometres, clamped
+ * `z = Z_AIR` when the plane lies ahead of the eye along the ray (a positive signed distance, whether the ray
+ * climbs to it or descends to it), capped at `30 m`, and `30 m` otherwise, converted to micrometres (truncating), clamped
  * horizontally to `[-W + 1 m, W - 1 m]` and vertically to `[groundZ(x, y) + 1 m, Z_MAX - 1 m]`.
  * `groundZ(x, y)` is the module's `nz_ground_z` (micrometres in, micrometres out).
  */
@@ -42,12 +43,12 @@ export function airPoint(
 ): AirPoint {
     const [ox, oy, oz] = ray.origin;
     const [dx, dy, dz] = ray.dir;
-    const plane = dy > 0 ? (consts.Z_AIR / UM_PER_M - oy) / dy : Number.POSITIVE_INFINITY;
+    const plane = dy !== 0 ? (consts.Z_AIR / UM_PER_M - oy) / dy : Number.POSITIVE_INFINITY;
     const s = plane > 0 ? Math.min(plane, AIR_REACH_M) : AIR_REACH_M;
     // render (x, y, z) is simulation (x, z, -y); `+ 0` turns a negative zero into a zero
     const horizontal = consts.W - AIR_MARGIN_UM;
-    const x = clamp(Math.round((ox + s * dx) * UM_PER_M), -horizontal, horizontal) + 0;
-    const y = clamp(Math.round(-(oz + s * dz) * UM_PER_M), -horizontal, horizontal) + 0;
-    const z = clamp(Math.round((oy + s * dy) * UM_PER_M), groundZ(x, y) + AIR_MARGIN_UM, consts.Z_MAX - AIR_MARGIN_UM) + 0;
+    const x = clamp(Math.trunc((ox + s * dx) * UM_PER_M), -horizontal, horizontal) + 0;
+    const y = clamp(Math.trunc(-(oz + s * dz) * UM_PER_M), -horizontal, horizontal) + 0;
+    const z = clamp(Math.trunc((oy + s * dy) * UM_PER_M), groundZ(x, y) + AIR_MARGIN_UM, consts.Z_MAX - AIR_MARGIN_UM) + 0;
     return { x, y, z };
 }

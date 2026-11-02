@@ -4,15 +4,15 @@ import { BloomPlugin, FogPlugin, SkyPlugin } from "@dylanebert/shallot/extras";
 import { MaterialPlugin } from "@dylanebert/shallot/standard/rendering";
 import * as d from "typegpu/data";
 import { CONSTS } from "../sim/consts";
+import { eyeGround } from "./camera";
 import { RECORD_BYTES, SLOT_BYTES, ZooModule } from "../sim/module";
 import { AudioSystem, registerPatches } from "./audio";
 import { MurmurationClockPlugin } from "./clock";
 import { commandsSystem } from "./commands";
 import { ZooHost } from "./host";
 import { HudSystem } from "./hud";
-import { LookState } from "./look";
-import { LookSystem, LookView } from "./look-system";
-import { BirdMaterial, FlowerMaterial, MarkerMaterial, TreeMaterial } from "./material";
+import { CameraSystem, CameraView, openingRig } from "./camera-system";
+import { BirdMaterial, FlowerMaterial, TreeMaterial } from "./material";
 import { atmosphere, instanceSets, park } from "./scene";
 import { UploadState, UploadSystem, writeBoth } from "./upload";
 
@@ -48,7 +48,7 @@ async function defaultGenesis(): Promise<Uint8Array> {
 /**
  * The murmuration exhibit (zoo-design.md §8): the wasm simulation, its ingress log, the slot buffer
  * upload, the material, the input, audio and HUD systems.
- * @spec NC-ZOO-VIEW-007, NC-ZOO-VIEW-014
+ * @spec NC-ZOO-VIEW-007, NC-ZOO-VIEW-014, NC-ZOO-VIEW-020
  */
 export const MurmurationPlugin: Plugin = {
     name: "Murmuration",
@@ -56,7 +56,6 @@ export const MurmurationPlugin: Plugin = {
     dependencies: [
         MaterialPlugin(BirdMaterial),
         MaterialPlugin(TreeMaterial),
-        MaterialPlugin(MarkerMaterial),
         MaterialPlugin(FlowerMaterial),
         SkyPlugin,
         FogPlugin,
@@ -64,7 +63,7 @@ export const MurmurationPlugin: Plugin = {
         StandardAudioPlugin,
         MurmurationClockPlugin,
     ],
-    systems: [commandsSystem(), UploadSystem, LookSystem, AudioSystem, HudSystem],
+    systems: [commandsSystem(), UploadSystem, CameraSystem, AudioSystem, HudSystem],
     async initialize(world) {
         const config = world.resource(MurmurationConfig);
         const host = world.resource(ZooHost);
@@ -75,11 +74,11 @@ export const MurmurationPlugin: Plugin = {
         const genesis = config.genesis ?? (await defaultGenesis());
         for (let at = 0; at + RECORD_BYTES <= genesis.length; at += RECORD_BYTES)
             host.ingest(genesis.subarray(at, at + RECORD_BYTES));
-        module.audioDrain(1024); // genesis predators and beacons are not new sounds
+        module.audioDrain(1024); // genesis predators are not new sounds
 
-        const look = new LookState(CONSTS.H_HILL);
-        world.resource(LookView).look = look;
-        host.camera = atmosphere(world, look);
+        const rig = openingRig();
+        world.resource(CameraView).rig = rig;
+        host.camera = atmosphere(world, rig.advance(0, 0, eyeGround((x, y) => module.groundZ(x, y), 64 * CONSTS.W)));
         const sets = instanceSets(world, config.slotCount);
         const flowers = park(world, module);
         registerPatches(world);

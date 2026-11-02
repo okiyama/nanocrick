@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CONSTS } from "../src/sim/consts";
 
 // Structural proxy for "the page holds no hand-written copy of a rule constant or of the hill formula"
 // (NC-ZOO-VIEW-006): the rule constants W, Z_MAX, H_HILL, R_HILL, Z_AIR, Z_CRUISE and the hill's 2^30 divisor
@@ -51,5 +52,15 @@ describe("zoo/sim dependencies", () => {
         const paths = [...readFileSync(manifest, "utf8").matchAll(/^[\w-]+\s*=\s*\{[^}]*\bpath\s*=\s*"([^"]+)"/gm)].map((m) => m[1]!); // dependency tables only, not [[bin]] path
         expect(paths.length).toBeGreaterThan(0);
         for (const path of paths) expect(path, path).toMatch(/(^|\/)libraries\//);
+    });
+});
+
+describe("generated constants", () => {
+    // @spec NC-ZOO-VIEW-006
+    test("src/sim/consts.ts carries the home and speed constants of the module and none of the retired beacon and attractor ones", () => {
+        for (const name of ["R_HOME", "V_CRUISE", "K_SPEED", "K_HOME", "B_XY", "B_Z", "P_BX", "P_BY", "P_BZ"])
+            expect(CONSTS, name).toHaveProperty(name);
+        for (const name of ["R_BEACON", "K_BEACON", "K_ATTRACT", "A_X", "A_Y", "A_Z", "P_AX", "P_AY", "P_AZ"])
+            expect(CONSTS, name).not.toHaveProperty(name);
     });
 });

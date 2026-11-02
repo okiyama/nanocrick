@@ -286,6 +286,19 @@ pub extern "C" fn nz_layout_json(out_ptr: u32, cap_bytes: u32) -> u32 {
     json.len() as u32
 }
 
+/// Writes the alive boids' `n, c_x, c_y, c_z, r` as five little-endian `i32`s (all zero when no
+/// boid is alive) and returns `n`.
+// @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
+#[no_mangle]
+pub extern "C" fn nz_flock_stats(h: u32, out_ptr: u32) -> u32 {
+    let stats = inst(h).sim.flock_stats();
+    let out = out_bytes(out_ptr, 20);
+    for (k, v) in stats.iter().enumerate() {
+        out[k * 4..k * 4 + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    stats[0] as u32
+}
+
 /// The hill function `ground(x, y)` in micrometers.
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
 #[no_mangle]

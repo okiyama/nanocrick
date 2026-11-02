@@ -87,3 +87,11 @@ export function lengthPrefixed(ex: ZooExports, call: (ptr: number, cap: number) 
 export function readConsts(ex: ZooExports): Consts {
     return JSON.parse(new TextDecoder().decode(lengthPrefixed(ex, (p, c) => ex.nz_consts_json(p, c)))) as Consts;
 }
+
+/** `need3D` plus the flock-statistics export (NC-ZOO-ABI-005); fails with a clear message when the module predates it. */
+export async function needFlockStats(): Promise<ZooExports> {
+    const ex = await need3D();
+    if (typeof (ex as unknown as Record<string, unknown>).nz_flock_stats !== "function")
+        throw new Error("the wasm module lacks nz_flock_stats (NC-ZOO-ABI-005; run `bun run build:sim` once the crate exports it)");
+    return ex;
+}

@@ -231,6 +231,7 @@ fn restore_refuses_slots_that_violate_the_field_bounds() {
         ] {
             mutations.push((format!("{name} slot: {field}"), Box::new(move |t| set32(t, slot, off, v))));
         }
+        mutations.push((format!("{name} slot: entity_type 2 (unassigned)"), Box::new(move |t| t[slot * 64 + 24] = 2)));
         mutations.push((format!("{name} slot: entity_type 4"), Box::new(move |t| t[slot * 64 + 24] = 4)));
         mutations.push((format!("{name} slot: entity_type 0x100"), Box::new(move |t| t[slot * 64 + 25] = 1)));
         mutations.push((format!("{name} slot: SHIELDED bit"), Box::new(move |t| set32(t, slot, 28, (ALIVE | SHIELDED) as i32))));

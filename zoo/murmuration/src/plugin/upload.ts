@@ -2,6 +2,7 @@ import type { Resource, System, World } from "@dylanebert/shallot";
 import type { TgpuBuffer } from "typegpu";
 import type * as d from "typegpu/data";
 import { SLOT_BYTES } from "../sim/module";
+import { CameraView } from "./camera";
 import { FIXED_PER_TICK } from "./clock";
 import { ZooHost } from "./host";
 import { blended, scheduleAt, type BlendedPalette } from "./palette";
@@ -16,7 +17,7 @@ export interface FrameValues {
     palette: BlendedPalette;
 }
 
-/** The materials' mutable parameter rows (see `material.ts`): the three instance sets and the flowers. */
+/** The materials' mutable parameter rows (see `material.ts`): the two instance sets and the flowers. */
 export interface MaterialParams {
     update(values: FrameValues): void;
 }
@@ -66,7 +67,7 @@ export function writeBoth(world: World, bytes: Uint8Array): void {
  * `Murmuration/Upload` (simulation group): when sim ticks completed, one `writeBuffer` of the newest
  * table into the half that becomes `curr`; every frame the interpolation `alpha`; in scrub mode ring
  * slot `s` into both halves.
- * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-011
+ * @spec NC-ZOO-VIEW-004, NC-ZOO-VIEW-011, NC-ZOO-VIEW-021
  */
 export const UploadSystem: System = {
     name: "Murmuration/Upload",
@@ -89,6 +90,9 @@ export const UploadSystem: System = {
             const next: 0 | 1 = state.currHalf === 0 ? 1 : 0;
             write(device, state, next, module.table());
             state.currHalf = next;
+            // once per frame, after the last tick of the frame: the flock's centroid and radius are the camera's targets
+            const stats = module.flockStats?.();
+            if (stats) world.resource(CameraView).rig?.observe(stats);
         }
 
         const time = world.time;

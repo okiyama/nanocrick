@@ -2,7 +2,7 @@ import type { Resource, World } from "@dylanebert/shallot";
 import { imageHeader } from "../sim/image";
 import { RECORD_BYTES, type ZooModule } from "../sim/module";
 import { FileIo } from "./files";
-import { INGRESS_FILENAME, IngressLog, reconcileToImage } from "./ingress-log";
+import { IngressLog, reconcileToImage } from "./ingress-log";
 
 /** The subset of {@link ZooModule} the fixed-group clock uses. */
 export type ClockModule = Pick<
@@ -104,7 +104,12 @@ class Host implements ZooHostValue {
 
     private afterIngest(code: number): void {
         this.version += 1;
-        if (code === 4) this.committedImage = this.module?.image?.();
+        if (code === 4) {
+            this.committedImage = this.module?.image?.();
+            // a barrier bounds the log: the records before the image's ingress_record_offset are no longer needed
+            if (this.committedImage && this.committedImage.length > 0)
+                this.ingressLog.onBarrier(imageHeader(this.committedImage).ingressRecordOffset);
+        }
     }
 
     ingestStaged(): number {
@@ -173,7 +178,7 @@ class Host implements ZooHostValue {
     }
 
     exportIngress(): void {
-        this.world.resource(FileIo).save(INGRESS_FILENAME, this.ingressLog.bytes());
+        this.world.resource(FileIo).save(this.ingressLog.filename(), this.ingressLog.bytes());
     }
 
     importImage(bytes: Uint8Array): boolean {
@@ -189,7 +194,7 @@ class Host implements ZooHostValue {
         this.version += 1;
         this.tablePending = true;
         this.scrub.active = false;
-        this.verifyLine = `restored epoch ${header.epochId} from file, ingress log ${outcome} to ${this.ingressLog.length} records`;
+        this.verifyLine = `restored epoch ${header.epochId} from file, ingress log ${outcome} to ${this.ingressLog.end} records`;
         return true;
     }
 
@@ -197,7 +202,6 @@ class Host implements ZooHostValue {
         const before = this.full();
         const root = hex(before.stateRoot());
         const image = this.committedImage;
-        const logLength = this.ingressLog.length;
         const fresh = before.recreate();
         this.module = fresh;
 
@@ -206,14 +210,14 @@ class Host implements ZooHostValue {
         if (image && image.length > 0) {
             const code = fresh.restore(image);
             if (code === 0) {
-                from = Math.min(imageHeader(image).ingressRecordOffset, logLength);
+                from = imageHeader(image).ingressRecordOffset; // a stream index; the log addresses it through its base
                 note = "";
             } else {
                 note = `image refused (nz_restore ${code}), whole log`;
             }
         }
         // the records are already in the log: they go to the module without being appended again
-        const tail = this.ingressLog.slice(from);
+        const tail = this.ingressLog.fromStream(from);
         const staging = fresh.record();
         for (let i = 0; i < tail.length; i += RECORD_BYTES) {
             staging.set(tail.subarray(i, i + RECORD_BYTES));

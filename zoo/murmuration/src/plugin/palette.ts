@@ -1,5 +1,6 @@
 // The bird colour palette schedule (zoo-design.md §8.2 "Colour").
 // @spec NC-ZOO-VIEW-017
+import { CONSTS } from "../sim/consts";
 
 export type Rgb = readonly [number, number, number];
 
@@ -66,18 +67,18 @@ export function dominant(schedule: Schedule): Palette {
 }
 
 /**
- * The gradient phase of bird `slot`: `fract(slot × 0.618033988749895) + 0.6 × speed / 3000 + time / 90`
- * (`speed` in mm/s, `time` in seconds); the gradient is cyclic, so only the fractional part matters.
+ * The gradient phase of bird `slot`: `fract(slot × 0.618033988749895) + 0.6 × speed / V_MAX + time / 90`
+ * (`speed` in mm/s, `V_MAX` the module's constant, `time` in seconds); the gradient is cyclic, so only the fractional part matters.
  */
 export function phaseOf(slot: number, speedMmS: number, timeSeconds: number): number {
     const hash = slot * 0.618033988749895;
-    return hash - Math.floor(hash) + (0.6 * speedMmS) / 3000 + timeSeconds / 90;
+    return hash - Math.floor(hash) + (0.6 * speedMmS) / CONSTS.V_MAX + timeSeconds / 90;
 }
 
 const luma = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-/** A schedule resolved to colours: the blended four, and the blend's darkest and brightest (predators, markers). */
+/** A schedule resolved to colours: the blended four, and the blend's darkest (predators) and brightest (not bound by any material). */
 export interface BlendedPalette {
     name: string;
     colors: readonly [Rgb, Rgb, Rgb, Rgb];

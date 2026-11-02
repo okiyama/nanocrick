@@ -3,6 +3,7 @@ import { Transform } from "@dylanebert/shallot";
 import { Clips, Sound } from "@dylanebert/shallot/audio";
 import { pointerMove, pressKey, releaseKey } from "@dylanebert/shallot/input";
 import { TIMEOUT } from "@dylanebert/shallot/testing";
+import { AudioClips } from "../src/plugin/audio";
 import { withExhibit } from "./exhibit";
 import { need3D } from "./helpers";
 import { POINTER } from "./pointer";
@@ -11,9 +12,33 @@ import { decodeAll } from "./records";
 setDefaultTimeout(TIMEOUT.node);
 
 // @spec NC-ZOO-VIEW-009
-test("startup registers the procedural clips: five patches in three pitch variants each", async () => {
+test("startup registers the procedural clips: four patches (1..4) in three pitch variants each, and no patch 5", async () => {
     await withExhibit(({ world }) => {
-        expect(world.resource(Clips).length).toBeGreaterThanOrEqual(15);
+        const ids = world.resource(AudioClips).ids;
+        expect(world.resource(Clips).length).toBeGreaterThanOrEqual(12);
+        for (const patch of [1, 2, 3, 4]) expect(ids[patch], `patch ${patch}`).toHaveLength(3);
+        expect(ids[5]).toBeUndefined();
+        expect(ids.filter((v) => v !== undefined).length).toBe(4);
+    });
+});
+
+// @spec NC-ZOO-VIEW-009
+test("a drained event with patch 5 (the retired chime) is ignored, a patch 1 event plays", async () => {
+    await withExhibit((x) => {
+        const { world, host } = x;
+        const real = x.module();
+        const event = (patch: number) => ({
+            tickId: 0n, posXMm: 1000, posYMm: -2000, posZMm: 9000, soundPatchId: patch, pitchOffsetCents: 0, gainMilliDb: 0, flags: 0, sourceEntityId: 70,
+        });
+        let queue = [event(5)];
+        host.module = Object.create(real, { audioDrain: { value: () => queue.splice(0) } });
+        const before = new Set(world.query([Sound, Transform]));
+        world.step(0);
+        expect([...world.query([Sound, Transform])].filter((e) => !before.has(e)).length).toBe(0);
+        queue = [event(5), event(1)];
+        world.step(0);
+        expect([...world.query([Sound, Transform])].filter((e) => !before.has(e)).length).toBe(1);
+        host.module = real;
     });
 });
 

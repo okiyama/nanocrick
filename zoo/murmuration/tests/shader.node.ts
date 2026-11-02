@@ -13,8 +13,10 @@ setDefaultTimeout(TIMEOUT.node);
 
 const C = VIEW_CENTER;
 const M = 1_000_000;
+/** The entity type 2 once belonged to the beacon; no set draws it. */
+const UNASSIGNED = 2;
 const DYNAMIC = 100; // a slot in the mobile region (>= 64): only the bird set covers it
-const STATIC = 10; // a slot in the static region (< 64): covered by the bird, tree and marker sets
+const STATIC = 10; // a slot in the static region (< 64): covered by the bird and tree sets
 
 /** An exhibit with two fixed ticks run (alpha 2/3 on the next frame, no sim tick completed) and a warm first frame. */
 async function open(x: Exhibit) {
@@ -67,7 +69,7 @@ test("instances whose ALIVE bit is clear collapse: despawning every boid changes
 });
 
 // @spec NC-ZOO-VIEW-018
-test("birds are drawn only for alive BOID and PREDATOR slots (predators larger), trees only for alive TREE slots of the static region, markers only for alive BEACON slots of the static region", async () => {
+test("birds are drawn only for alive BOID and PREDATOR slots (predators larger), trees only for alive TREE slots of the static region, and no marker is drawn for the retired type 2", async () => {
     await withExhibit(async (x) => {
         const { show, empty } = await open(x);
         expect(differing(empty, await show([]))).toBeLessThanOrEqual(10); // the baseline is steady
@@ -80,20 +82,20 @@ test("birds are drawn only for alive BOID and PREDATOR slots (predators larger),
 
         // a mobile-region slot of a static type is drawn by no set; a dead slot is drawn by none
         expect(await drawn(at(DYNAMIC, TYPE.TREE))).toBeLessThanOrEqual(8);
-        expect(await drawn(at(DYNAMIC, TYPE.BEACON))).toBeLessThanOrEqual(8);
         expect(await drawn(at(DYNAMIC, TYPE.BOID, { flags: 0 }))).toBeLessThanOrEqual(8);
         expect(await drawn(at(DYNAMIC, TYPE.BOID, { flags: HIT_FLASH }))).toBeLessThanOrEqual(8); // HIT_FLASH without ALIVE
 
-        // a boid in a static-region slot is the same boid: the tree and marker sets do not draw it
+        // an unassigned type (2, once the beacon) is drawn by no set, in either region
+        expect(await drawn(at(DYNAMIC, UNASSIGNED))).toBeLessThanOrEqual(8);
+        expect(await drawn(at(STATIC, UNASSIGNED))).toBeLessThanOrEqual(8);
+
+        // a boid in a static-region slot is the same boid: the tree set does not draw it
         const staticBoid = await drawn(at(STATIC, TYPE.BOID));
         expect(Math.abs(staticBoid - boid)).toBeLessThanOrEqual(0.25 * boid);
 
-        // static types in the static region: the tree set and the marker set each draw their own type
+        // a static type in the static region is drawn by the tree set
         const tree = await show([at(STATIC, TYPE.TREE)]);
-        const beacon = await show([at(STATIC, TYPE.BEACON)]);
         expect(differing(empty, tree)).toBeGreaterThan(boid);
-        expect(differing(empty, beacon)).toBeGreaterThan(40);
-        expect(differing(tree, beacon)).toBeGreaterThan(boid); // a tree is not a marker
         // the four tree species differ in canopy scale and colour (anim_state mod 4)
         const species = [] as Frame[];
         for (let a = 0; a < 4; a++) species.push(await show([at(STATIC, TYPE.TREE, { anim: a })]));

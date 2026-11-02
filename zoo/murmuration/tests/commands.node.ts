@@ -76,55 +76,33 @@ test("KeyP spawns a predator at the air point with zero velocity into a dead slo
 });
 
 // @spec NC-ZOO-VIEW-008
-test("KeyB spawns a beacon at the air point's horizontal position and altitude nz_ground_z(x, y) into the lowest dead slot below 64, and nothing once the static region is full", async () => {
-    await need3D();
-    await withExhibit((x) => {
-        x.ticks(3);
-        const g = airOf(x);
-        const m = x.module();
-        const ex = m.exports;
-        const slot = m.lowestDeadSlot(0);
-        expect(slot).toBeLessThan(readConsts(ex).STATIC_SLOTS);
-        const recs = press(x, "KeyB");
-        expect(recs.length).toBe(1);
-        const b = recs[0]!;
-        expect(b).toMatchObject({ category: 1, entityType: 2, amount: 1, playerId: 1 });
-        expect(b.domainId).toBe(slot);
-        expect(b.targetTick).toBe(m.currentTick());
-        expect(Math.hypot(b.posX - g.x, b.posY - g.y)).toBeLessThanOrEqual(SLACK);
-        expect(b.posZ).toBe(ex.nz_ground_z(b.posX, b.posY));
-        expect(m.alive(2)).toBe(1);
-
-        // fill the rest of the static region, then one more press ingests nothing
-        let guard = 0;
-        while (m.lowestDeadSlot(0) < 64 && guard++ < 80) {
-            expect(press(x, "KeyB").length).toBe(1);
-        }
-        expect(m.lowestDeadSlot(0)).toBeGreaterThanOrEqual(64);
-        expect(press(x, "KeyB").length).toBe(0);
-    });
-});
-
-// @spec NC-ZOO-VIEW-008
-test("KeyX despawns every alive predator and beacon listed by nz_slots_of_type, and no tree", async () => {
+test("KeyX despawns every alive predator listed by nz_slots_of_type, and no boid and no tree", async () => {
     await need3D();
     await withExhibit((x) => {
         x.ticks(3);
         const m = x.module();
         const trees = m.alive(3);
+        const boids = m.alive(0);
         expect(trees).toBeGreaterThan(0);
         const [p] = press(x, "KeyP");
-        const [b] = press(x, "KeyB");
-        expect(m.alive(1)).toBe(1);
-        expect(m.alive(2)).toBe(1);
+        const [q] = press(x, "KeyP");
+        expect(m.alive(1)).toBe(2);
 
         const despawns = press(x, "KeyX");
         expect(despawns.map((r) => r.category)).toEqual([4, 4]);
-        expect(new Set(despawns.map((r) => r.domainId))).toEqual(new Set([p!.domainId, b!.domainId]));
+        expect(new Set(despawns.map((r) => r.domainId))).toEqual(new Set([p!.domainId, q!.domainId]));
         expect(despawns.every((r) => r.domainId === r.targetEntity && r.playerId === 1 && r.targetTick === m.currentTick())).toBe(true);
         expect(m.alive(1)).toBe(0);
-        expect(m.alive(2)).toBe(0);
         expect(m.alive(3)).toBe(trees);
+        expect(m.alive(0)).toBe(boids);
+    });
+});
+
+// @spec NC-ZOO-VIEW-008
+test("KeyB is not a command: pressing it ingests nothing", async () => {
+    await withExhibit((x) => {
+        x.ticks(3);
+        expect(press(x, "KeyB").length).toBe(0);
     });
 });
 

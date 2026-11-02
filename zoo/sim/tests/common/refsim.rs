@@ -8,7 +8,8 @@
 //!   positions in ascending cell-index order, positions outside the grid being skipped;
 //! - the in-cell start is `(i + t) mod count`, `count` being the cell's list length (the boid
 //!   itself included);
-//! - the beacon term is truncated per beacon, then summed.
+//! - the breeze, home and speed-control terms are each truncated as the design spells them, then summed
+//!   with the other terms before the single clamp.
 use nc_abi::EntityState;
 use nc_zoo::consts::*;
 use nc_zoo::rules::{iatan2, isqrt};
@@ -31,7 +32,8 @@ pub fn r_sin_table() -> [i64; 256] {
     t
 }
 pub fn r_sin(u: u64) -> i64 {
-    r_sin_table()[(u % 256) as usize]
+    static T: std::sync::OnceLock<[i64; 256]> = std::sync::OnceLock::new();
+    T.get_or_init(r_sin_table)[(u % 256) as usize]
 }
 
 pub fn r_tri(t: u64, p: u64) -> i64 {
@@ -49,15 +51,41 @@ pub fn r_k_sep(t: u64) -> i64 {
     160 + (352 * r_tri(t, P_SEP)) / 1024
 }
 pub fn r_k_ali(t: u64) -> i64 {
-    64 + (192 * r_tri(t, P_ALI)) / 1024
+    32 + (96 * r_tri(t, P_ALI)) / 1024
 }
 
-pub fn r_attractor(t: u64) -> (i64, i64, i64) {
-    (
-        A_X * r_sin(t * 256 / P_AX) / 1024,
-        A_Y * r_sin(t * 256 / P_AY + 64) / 1024,
-        Z_CRUISE + A_Z * r_sin(t * 256 / P_AZ) / 1024,
-    )
+/// The breeze of `zoo-design.md` 3.5 at position `p` and tick `t`, written from the text: the
+/// shear field's phase is the position in units of 2^16 um plus the drift `t * 256 / P`.
+pub fn r_breeze(t: u64, p: [i64; 3]) -> [i64; 3] {
+    let (ux, uy) = ((p[0] + W) / 65536, (p[1] + W) / 65536);
+    let drift = |period: u64| (t * 256 / period) as i64;
+    let at = |idx: i64| r_sin(idx.rem_euclid(256) as u64);
+    [
+        40 * at(2 * uy + drift(1201)) / 1024,
+        40 * at(2 * ux + 64 + drift(1601)) / 1024,
+        20 * at(ux + uy + drift(2003)) / 1024,
+    ]
+}
+
+/// The home term: the horizontal pull toward the summit axis beyond `R_HOME = 8 * 2^20`.
+pub fn r_home(p: [i64; 3]) -> [i64; 3] {
+    let r2 = (p[0] as i128).pow(2) + (p[1] as i128).pow(2);
+    let home = 8i128 << 20;
+    if r2 <= home * home {
+        return [0; 3];
+    }
+    let r = isqrt(r2 as i64) as i128;
+    let axis = |a: i64| ((((-(a as i128)) * (r - home)) / r) * 8 / 65536) as i64;
+    [axis(p[0]), axis(p[1]), 0]
+}
+
+/// The speed control relaxing a boid toward 1600 mm/s.
+pub fn r_speed(v: [i64; 3]) -> [i64; 3] {
+    let s = isqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) as i128;
+    if s == 0 {
+        return [0; 3];
+    }
+    v.map(|c| ((((c as i128) * (1600 - s)) / s) * 64 / 1024) as i64)
 }
 
 pub fn r_wander(t: u64, i: u32) -> [i64; 3] {
@@ -245,7 +273,7 @@ pub fn ref_tick(es: &mut [EntityState], t: u64) -> Vec<u32> {
     }
     let c: Vec<EntityState> = es.to_vec();
     let mut grid: Vec<Vec<u32>> = vec![Vec::new(); 32 * 32 * 16];
-    let (mut preds, mut beacons, mut trees) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut preds, mut trees) = (Vec::new(), Vec::new());
     for (k, e) in c.iter().enumerate() {
         if !alive(e) {
             continue;
@@ -253,12 +281,10 @@ pub fn ref_tick(es: &mut [EntityState], t: u64) -> Vec<u32> {
         match e.entity_type {
             BOID => grid[cell_index(e)].push(k as u32),
             PREDATOR => preds.push(k as u32),
-            BEACON => beacons.push(k as u32),
             _ => trees.push(k as u32),
         }
     }
     let mood = (r_k_coh(t), r_k_sep(t), r_k_ali(t));
-    let att = r_attractor(t);
     for i in 0..c.len() {
         let e = &c[i];
         if !alive(e) {
@@ -309,28 +335,21 @@ pub fn ref_tick(es: &mut [EntityState], t: u64) -> Vec<u32> {
                         }
                     }
                 }
-                let mut beac = [0i64; 3];
-                for &b in &beacons {
-                    let bp = p3(&c[b as usize]);
-                    if d2(p, bp) < R_BEACON * R_BEACON {
-                        for a in 0..3 {
-                            beac[a] += (bp[a] - p[a]) * K_BEACON / 65536;
-                        }
-                    }
-                }
+                let (breeze, speed) = (r_breeze(t, p), r_speed(v));
                 let tree = tree_term(&c, &trees, p, pcell);
                 let gc = ground_cruise(p);
                 let wall = wall_term(p, true);
-                let at = [att.0, att.1, att.2];
+                let home = r_home(p);
                 let mut nv = [0i64; 3];
                 for a in 0..3 {
                     let sum = dv[a]
                         + sep[a] * mood.1 / 65536
                         + flee[a] * K_FLEE / 65536
-                        + beac[a]
                         + tree[a]
                         + gc[a]
-                        + (at[a] - p[a]) * K_ATTRACT / 65536
+                        + breeze[a]
+                        + home[a]
+                        + speed[a]
                         + wall[a]
                         + w[a];
                     nv[a] = v[a] + sum.clamp(-DV_MAX, DV_MAX);
@@ -355,9 +374,10 @@ pub fn ref_tick(es: &mut [EntityState], t: u64) -> Vec<u32> {
                 let tree = tree_term(&c, &trees, p, pcell);
                 let gc = ground_cruise(p);
                 let wall = wall_term(p, true);
+                let home = r_home(p);
                 let mut nv = [0i64; 3];
                 for a in 0..3 {
-                    nv[a] = v[a] + (dv[a] + tree[a] + gc[a] + wall[a] + w[a]).clamp(-DV_MAX, DV_MAX);
+                    nv[a] = v[a] + (dv[a] + tree[a] + gc[a] + home[a] + wall[a] + w[a]).clamp(-DV_MAX, DV_MAX);
                 }
                 integrate(&mut es[i], r_clamp_speed(nv, VP_MIN, VP_MAX));
             }

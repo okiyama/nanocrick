@@ -2,6 +2,8 @@ import { expect, setDefaultTimeout, test } from "bun:test";
 import {
     DirectionalLight,
     MeshInstance,
+    Meshes,
+    type MeshHandle,
     SunDisk,
     Tonemapping,
     TonemappingMethod,
@@ -60,7 +62,7 @@ test("the flowers' sway material has a time parameter that follows presentation 
 });
 
 // @spec NC-ZOO-VIEW-019
-test("a picnic sits under the eye: a blanket, a basket and two cups of at least two materials within 1.3 m of the summit's vertical axis at hill height", async () => {
+test("a picnic sits on the summit: a blanket, a basket and two cups of at least two materials within 1.3 m of the summit's vertical axis at hill height", async () => {
     const ex = await need3D();
     const consts = readConsts(ex);
     await withExhibit(({ world }) => {
@@ -73,6 +75,26 @@ test("a picnic sits under the eye: a blanket, a basket and two cups of at least 
         expect(picnic.length).toBeGreaterThanOrEqual(4);
         const materials = new Set(picnic.map((e) => JSON.stringify(world.get(e, MeshMaterial))));
         expect(materials.size).toBeGreaterThanOrEqual(2);
+    });
+});
+
+// @spec NC-ZOO-VIEW-019
+test("a flat meadow quad 2 cm below ground level spans [-64W, 64W]² under the hill, in the base grass colour", async () => {
+    const consts = readConsts(await need3D());
+    await withExhibit(({ world }) => {
+        world.step(0);
+        const registry = world.resource(Meshes);
+        const meadow = [...world.query([MeshInstance, MeshMaterial, Transform])].find((e) => {
+            const handle = world.get(e, MeshInstance)!.mesh as unknown as MeshHandle;
+            return registry.get(handle)?.name === "murmuration-meadow";
+        });
+        expect(meadow, "an entity drawing the murmuration-meadow mesh").toBeDefined();
+        const mesh = registry.get(world.get(meadow!, MeshInstance)!.mesh as unknown as MeshHandle)!;
+        const bounds = Array.from(mesh.bounds!);
+        // the sphere bound of a 64W-half-extent quad covers its corners
+        expect(bounds[3]!).toBeGreaterThanOrEqual(4 * consts.W * 1e-6 - 1e-3);
+        const t = Array.from(world.get(meadow!, Transform)!.translation);
+        expect(t.slice(0, 3)).toEqual([0, 0, 0]); // the mesh carries its own placement
     });
 });
 

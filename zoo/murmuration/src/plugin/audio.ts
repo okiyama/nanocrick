@@ -5,10 +5,10 @@ import { ZooHost } from "./host";
 const SAMPLE_RATE = 48_000;
 /** The pre-rendered pitch variants (cents); an event plays the one nearest its `pitch_offset_cents`. */
 export const PITCH_VARIANTS = [-150, 0, 150] as const;
-/** Sound patches 1..5 (NCAUDIO.cpy / zoo-design.md §6). */
-export const PATCH = { Pop: 1, Whoosh: 2, Blip: 3, Roar: 4, Chime: 5 } as const;
+/** Sound patches 1..4 (NCAUDIO.cpy / zoo-design.md §6); an event with any other patch id is ignored. */
+export const PATCH = { Pop: 1, Whoosh: 2, Blip: 3, Roar: 4 } as const;
 const MAX_PLAYS_PER_FRAME = 24;
-const VOLUME: Record<number, number> = { 1: 0.35, 2: 0.55, 3: 0.4, 4: 0.8, 5: 0.5 };
+const VOLUME: Record<number, number> = { 1: 0.35, 2: 0.55, 3: 0.4, 4: 0.8 };
 
 function noise(seed: number): () => number {
     let s = seed >>> 0 || 1;
@@ -20,7 +20,7 @@ function noise(seed: number): () => number {
 
 /** Procedural PCM for one patch; `ratio` scales every frequency (the pitch variants). */
 export function synthesize(patch: number, ratio: number): Float32Array {
-    const seconds = [0, 0.16, 0.5, 0.14, 0.9, 1.1][patch]!;
+    const seconds = [0, 0.16, 0.5, 0.14, 0.9][patch]!;
     const out = new Float32Array(Math.round(seconds * SAMPLE_RATE));
     const rand = noise(patch * 7919);
     let phase = 0;
@@ -53,12 +53,6 @@ export function synthesize(patch: number, ratio: number): Float32Array {
                 v = low * Math.sin(Math.PI * Math.min(1, u * 1.4)) * Math.exp(-u * 2.2);
                 break;
             }
-            case PATCH.Chime: {
-                for (const [k, g] of [[1, 1], [2.01, 0.5], [3.02, 0.28], [4.2, 0.12]] as const)
-                    v += Math.sin(2 * Math.PI * 660 * ratio * k * t) * g * Math.exp(-u * (3 + k * 1.6));
-                v *= 0.35 * Math.min(1, t * 200);
-                break;
-            }
         }
         out[i] = Math.max(-1, Math.min(1, v * 0.9));
     }
@@ -74,7 +68,7 @@ export const AudioClips: Resource<AudioClipsValue> = {
     create: () => ({ ids: [] }),
 };
 
-/** Synthesize and register the five patches in three pitch variants each (`registerClip`, NC-ZOO-VIEW-009). */
+/** Synthesize and register the four patches in three pitch variants each (`registerClip`, NC-ZOO-VIEW-009). */
 export function registerPatches(world: World): void {
     const clips = world.resource(AudioClips);
     for (const patch of Object.values(PATCH)) {

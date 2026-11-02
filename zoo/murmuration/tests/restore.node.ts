@@ -156,3 +156,27 @@ test("KeyK before any barrier re-ingests the whole log into a fresh instance", a
         expect(hudState(x.world).verifyLine).toMatch(/state_root matches/);
     });
 });
+
+// @spec NC-ZOO-VIEW-022, NC-ZOO-VIEW-003, NC-ZOO-VIEW-013
+test("a barrier while the log holds more than the cap trims it to the image's ingress_record_offset; the download is named from the base and the restore drill still matches", async () => {
+    await withExhibit((x) => {
+        const saved = fileSeam(x);
+        const log = x.host.ingressLog;
+        log.cap = 10; // the constant is 2^20; a headless run cannot fill that
+        expect(log.base).toBe(0);
+        const before = log.end;
+        x.ticks(TO_EPOCH_1);
+        x.world.step(0);
+        const { ingressRecordOffset } = imageHeader(new Uint8Array(x.module().image()));
+        expect(ingressRecordOffset).toBeGreaterThan(10);
+        expect(log.base).toBe(ingressRecordOffset);
+        expect(log.end).toBe(before + 41 + 1); // 41 TICKs and one CHECKPOINT: the stream index keeps counting after the trim
+        expect(log.length).toBe(log.end - log.base);
+        tap(x, "KeyI");
+        expect(saved[0]!.name).toBe(`murmuration-ingress-from-${ingressRecordOffset}.bin`);
+        expect(saved[0]!.bytes.length).toBe(log.length * 128);
+        const drill = x.host.restoreDrill();
+        expect(drill.match).toBe(true);
+        expect(drill.replayed).toBe(log.end - ingressRecordOffset);
+    });
+});

@@ -27,7 +27,7 @@ const V_MAX = CONSTS.V_MAX;
 
 const white = d.vec4f(1, 1, 1, 1);
 
-/** The parameters of the three slot-reading instance sets (zoo-design.md §8.2). */
+/** The parameters of the two slot-reading instance sets (zoo-design.md §8.2). */
 export const SetParameters = d.struct({
     /** entity id of slot 0 */
     firstEid: d.u32,
@@ -36,16 +36,15 @@ export const SetParameters = d.struct({
     /** interpolation between `prev` and `curr` */
     alpha: d.f32,
     slotCount: d.u32,
-    /** presentation seconds: wing flap, marker pulse, palette drift */
+    /** presentation seconds: wing flap, palette drift */
     time: d.f32,
     /** the current blended palette: four gradient colours (linear RGB) */
     c0: d.vec4f,
     c1: d.vec4f,
     c2: d.vec4f,
     c3: d.vec4f,
-    /** the blend's darkest colour (predators) and brightest (markers) */
+    /** the blend's darkest colour (predators) */
     dark: d.vec4f,
-    bright: d.vec4f,
 });
 
 /** Every field of a set's material row (a row needs them all). */
@@ -60,7 +59,6 @@ export const SET_DEFAULTS = {
     c2: white,
     c3: white,
     dark: white,
-    bright: white,
 };
 
 const surface = materialLayout(SetParameters, {
@@ -161,7 +159,7 @@ function shade(ctx: { world: d.v3f; worldNormal: d.v3f; frontFacing: boolean; ti
 }
 
 const varyings = { tint: d.vec3f, emit: d.vec3f };
-/** All three slot-reading sets bind the one slot buffer. */
+/** Both slot-reading sets bind the one slot buffer. */
 const bindings = (world: World) => ({ slots: world.resource(UploadState).slots! });
 
 /**
@@ -274,42 +272,6 @@ export const TreeMaterial = materialType({
             worldNormal: input.localNormal,
             tint,
             emit: std.mul(tint, 0.08),
-        };
-    },
-    fragment: (ctx) => {
-        "use gpu";
-        return shade(ctx);
-    },
-});
-
-/**
- * Markers: an alive `BEACON` slot of the static region, a slim pillar standing on the slot's position, in the
- * palette's brightest colour, its gem pulsing.
- * @spec NC-ZOO-VIEW-005, NC-ZOO-VIEW-017, NC-ZOO-VIEW-018
- */
-export const MarkerMaterial = materialType({
-    name: "MurmurationMarkers",
-    layout: surface,
-    defaults: SET_DEFAULTS,
-    varyings,
-    depthPass: { shadows: true },
-    bindings,
-    vertex: (input) => {
-        "use gpu";
-        const p = input.parameters;
-        const slot = input.eid - p.firstEid;
-        const pose = readPose(slot, p.currHalf, p.alpha, p.slotCount);
-        const draws = pose.alive === 1 && pose.kind === 2;
-        const position = std.add(pose.pos, input.localPos);
-        const gem = input.uv.x > 0.5;
-        const pulse = 0.85 + 0.35 * std.sin(p.time * 3 + d.f32(slot) * 0.7);
-        const tint = std.mul(p.bright.xyz, input.uv.y);
-        const glow = std.select(d.f32(0.3), pulse * 1.1, gem);
-        return {
-            world: d.vec4f(std.select(d.vec3f(0, -1000, 0), position, draws), 1),
-            worldNormal: input.localNormal,
-            tint,
-            emit: std.mul(tint, glow),
         };
     },
     fragment: (ctx) => {

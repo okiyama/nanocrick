@@ -237,8 +237,9 @@ fn gen_cmd(args: &[String]) -> Result<(), NcError> {
     need(seed.is_some(), "--seed")?;
     need(slots.is_some(), "--slots")?;
     need(boids.is_some(), "--boids")?;
-    need(ticks.is_some(), "--ticks")?;
-    need(every.is_some(), "--checkpoint-every")?;
+    // A genesis has no tick count and no barriers (zoo-design.md section 9).
+    need(genesis_only || ticks.is_some(), "--ticks")?;
+    need(genesis_only || every.is_some(), "--checkpoint-every")?;
     need(out.is_some(), "--out")?;
     let sc = Scenario {
         seed: seed.unwrap_or(0),

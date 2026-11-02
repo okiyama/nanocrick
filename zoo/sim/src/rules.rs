@@ -101,16 +101,6 @@ pub fn ground(x: i64, y: i64) -> i64 {
     }
 }
 
-/// The Lissajous attractor point `(x, y, z)` in micrometers.
-// @spec NC-ZOO-SIM-020
-pub fn attractor(t: u64) -> (i64, i64, i64) {
-    (
-        A_X * sin1024(t * 256 / P_AX) / 1024,
-        A_Y * sin1024(t * 256 / P_AY + 64) / 1024,
-        Z_CRUISE + A_Z * sin1024(t * 256 / P_AZ) / 1024,
-    )
-}
-
 /// Mood gains (`zoo-design.md` section 3.4): `K_COH` over 65536.
 // @spec NC-ZOO-SIM-021
 pub fn k_coh(t: u64) -> i64 {
@@ -124,5 +114,38 @@ pub fn k_sep(t: u64) -> i64 {
 /// `K_ALI` over 1024.
 // @spec NC-ZOO-SIM-021
 pub fn k_ali(t: u64) -> i64 {
-    64 + (192 * tri(t, P_ALI)) / 1024
+    32 + (96 * tri(t, P_ALI)) / 1024
+}
+
+/// The breeze: a travelling shear field in mm/s per tick, a function of position and tick
+/// (`zoo-design.md` section 3.5); `p` lies inside the world.
+// @spec NC-ZOO-SIM-020, NC-ZOO-SIM-022
+pub fn breeze(t: u64, p: &[i64; 3]) -> [i64; 3] {
+    let (ux, uy) = (((p[0] + W) >> 16) as u64, ((p[1] + W) >> 16) as u64);
+    [
+        B_XY * sin1024(uy * 2 + t * 256 / P_BX) / 1024,
+        B_XY * sin1024(ux * 2 + 64 + t * 256 / P_BY) / 1024,
+        B_Z * sin1024(ux + uy + t * 256 / P_BZ) / 1024,
+    ]
+}
+
+/// The home term: horizontal pull toward the summit axis beyond `R_HOME`.
+// @spec NC-ZOO-SIM-028, NC-ZOO-SIM-022
+pub fn home(p: &[i64; 3]) -> [i64; 3] {
+    let r2 = p[0] * p[0] + p[1] * p[1];
+    if r2 <= R_HOME * R_HOME {
+        return [0; 3];
+    }
+    let r = isqrt(r2);
+    [-p[0] * (r - R_HOME) / r * K_HOME / 65536, -p[1] * (r - R_HOME) / r * K_HOME / 65536, 0]
+}
+
+/// Speed control toward `V_CRUISE` (boids only).
+// @spec NC-ZOO-SIM-029, NC-ZOO-SIM-022
+pub fn speed_control(v: &[i64; 3]) -> [i64; 3] {
+    let s = isqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if s == 0 {
+        return [0; 3];
+    }
+    [v[0] * (V_CRUISE - s) / s * K_SPEED / 1024, v[1] * (V_CRUISE - s) / s * K_SPEED / 1024, v[2] * (V_CRUISE - s) / s * K_SPEED / 1024]
 }

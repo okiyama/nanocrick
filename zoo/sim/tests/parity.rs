@@ -275,6 +275,10 @@ fn gen_scripts_late_commands_pulses_predators_and_the_three_kinds_of_bad_records
     assert_eq!(reasons, [1u16, 10, 11].into_iter().collect(), "poison record, malformed control record, command outside the window");
     assert_eq!(sim.dlq_count(), 3, "only the three deliberate bad records are dead-lettered");
     assert!(kinds.contains(&SPAWN) && kinds.contains(&ABILITY), "predator spawns and pulses: {kinds:?}");
+    // No SPAWN of an entity type other than 0, 1 and 3 (2 is unassigned), in the scenario or in Z1.
+    for r in stream.iter().chain(z1().iter()).filter(|r| r.status_flag == status::NORMAL && r.category_code == SPAWN) {
+        assert!([BOID, PREDATOR, TREE].contains(&decode(r).et), "SPAWN of entity_type {}", decode(r).et);
+    }
     assert!(barriers >= 5, "a checkpoint every 20 of 120 ticks, got {barriers}");
     assert_eq!(sim.epoch(), barriers);
     assert_eq!(sim.current_tick(), 120);

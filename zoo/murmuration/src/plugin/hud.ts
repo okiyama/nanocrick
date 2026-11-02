@@ -5,8 +5,10 @@ import { dominant, scheduleAt } from "./palette";
 export interface HudState {
     tick: bigint;
     epoch: bigint;
-    /** Alive counts for entity types 0 (boid), 1 (predator), 2 (beacon). */
+    /** Alive counts for the entity types 0 (boid), 1 (predator) and 3 (tree). */
     alive: [number, number, number];
+    /** Stream index of the ingress log's first record (0 until a barrier trims the log). */
+    logBase: number;
     /** Lowercase hexadecimal Merkle root of the live table, 64 characters. */
     stateRoot: string;
     dlqCount: bigint;
@@ -57,7 +59,8 @@ export function hudState(world: World): HudState {
     return {
         tick: m?.currentTick() ?? 0n,
         epoch: m?.epoch() ?? 0n,
-        alive: [m?.alive?.(0) ?? 0, m?.alive?.(1) ?? 0, m?.alive?.(2) ?? 0],
+        alive: [m?.alive?.(0) ?? 0, m?.alive?.(1) ?? 0, m?.alive?.(3) ?? 0],
+        logBase: host.ingressLog.base,
         stateRoot: host.stateRootHex(),
         dlqCount: m?.dlqCount?.() ?? 0n,
         lastDlqReasonName: name,
@@ -73,15 +76,41 @@ export function hudState(world: World): HudState {
 }
 
 /** The DOM overlay's renderer, installed by {@link hud}. */
-export const HudView: Resource<{ render: ((state: HudState) => void) | undefined }> = {
-    create: () => ({ render: undefined }),
+export interface HudViewValue {
+    render: ((state: HudState) => void) | undefined;
+    /** The overlay is shown (hidden when the page loads). */
+    visible: boolean;
+    /** Show or hide the DOM overlay itself; installed by {@link hud}. */
+    apply: ((visible: boolean) => void) | undefined;
+}
+
+export const HudView: Resource<HudViewValue> = {
+    create: () => ({ render: undefined, visible: false, apply: undefined }),
 };
 
-/** `Murmuration/Hud` (draw group): frame time, and the overlay refresh. */
+/** Show or hide the HUD. */
+export function setHudVisible(world: World, visible: boolean): void {
+    const view = world.resource(HudView);
+    if (view.visible === visible) return;
+    view.visible = visible;
+    view.apply?.(visible);
+}
+
+/** The keys of the control table (zoo-design.md §8.3) that show a hidden HUD, so an action is never invisible; `KeyH` toggles instead. */
+export const HUD_KEYS: ReadonlySet<string> = new Set([
+    "Space", "KeyP", "KeyE", "KeyX", "KeyV", "KeyT", "ArrowLeft", "ArrowRight", "Enter", "Escape", "KeyS", "KeyL", "KeyI", "KeyK",
+]);
+
+/**
+ * `Murmuration/Hud` (draw group): frame time, and the overlay refresh while the HUD is shown; while hidden it does
+ * nothing (no state, no Merkle root, no DOM write).
+ * @spec NC-ZOO-VIEW-010
+ */
 export const HudSystem: System = {
     name: "Murmuration/Hud",
     group: "draw",
     update(world) {
+        if (!world.resource(HudView).visible) return;
         const host = world.resource(ZooHost);
         const ms = world.time.realDeltaTime * 1000;
         if (Number.isFinite(ms) && ms > 0) host.frameMs = host.frameMs === 0 ? ms : host.frameMs * 0.9 + ms * 0.1;
@@ -103,17 +132,17 @@ const STYLE = `
 .mm-legend kbd { color:#fff; background:rgba(255,255,255,.1); border-radius:3px; padding:0 4px; font:inherit; }
 `;
 
-const LEGEND: [string, string][] = [
+export const LEGEND: [string, string][] = [
     ["Space", "spawn 64 boids"],
-    ["P / B", "predator / beacon"],
+    ["P", "spawn a predator"],
     ["E", "pulse nearest boid"],
-    ["X", "despawn predators + beacons"],
+    ["X", "despawn predators"],
     ["V", "poison record (DLQ)"],
     ["T  ← →  Enter  Esc", "time scrub, late command"],
     ["S / L", "save / load savepoint"],
     ["I", "save ingress log"],
     ["K", "restore drill"],
-    ["drag / wheel", "look around / zoom"],
+    ["H", "show / hide this HUD"],
 ];
 
 /**
@@ -134,6 +163,8 @@ export function hud(container: HTMLElement, world: World): () => void {
     const verify = root.querySelector<HTMLElement>('[data-mm="verify"]')!;
 
     const view = world.resource(HudView);
+    view.apply = (visible) => void (root.style.display = visible ? "" : "none");
+    view.apply(view.visible);
     view.render = (s) => {
         const row = (label: string, value: string, cls = "") => `<div class="mm-row ${cls}"><span>${label}</span><b>${value}</b></div>`;
         rows.innerHTML =
@@ -141,7 +172,8 @@ export function hud(container: HTMLElement, world: World): () => void {
                 ? row("tick", String(s.tick))
                 : row("scrub tick", `${s.scrubTick} / ${s.tick}`, "mm-scrub")) +
             row("epoch", String(s.epoch)) +
-            row("alive", `${s.alive[0]} boids · ${s.alive[1]} pred · ${s.alive[2]} beacon`) +
+            row("alive", `${s.alive[0]} boids · ${s.alive[1]} pred · ${s.alive[2]} trees`) +
+            row("log base", String(s.logBase)) +
             row("rollback window", `[${s.windowLow}, ${s.windowHigh}]`) +
             row("dlq", `${s.dlqCount} · ${s.lastDlqReason}`) +
             row("audio dropped", String(s.audioDropped)) +
@@ -152,6 +184,7 @@ export function hud(container: HTMLElement, world: World): () => void {
     };
     return () => {
         view.render = undefined;
+        view.apply = undefined;
         root.remove();
     };
 }

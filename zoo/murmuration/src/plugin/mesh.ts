@@ -188,24 +188,6 @@ export function treeMesh(trunkLength: number, canopyRadius: number): RawMesh {
     return soup.build();
 }
 
-/** A slim beacon pillar standing on the origin: a hexagonal shaft (`u = 0`) topped by a gem (`u = 1`). */
-export function pillarMesh(height = 2.4): RawMesh {
-    const soup = new Soup();
-    prism(soup, 6, 0, height, 0.07, 0.05, 0, (i) => 0.85 + 0.3 * (i % 2));
-    const centre: V3 = [0, height + 0.3, 0];
-    const r = 0.2;
-    const pole = (s: number): V3 => [0, centre[1] + s * r * 1.5, 0];
-    for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2;
-        const b = ((i + 1) / 4) * Math.PI * 2;
-        const p: V3 = [Math.cos(a) * r, centre[1], Math.sin(a) * r];
-        const q: V3 = [Math.cos(b) * r, centre[1], Math.sin(b) * r];
-        soup.tri(pole(1), q, p, 1, 1, centre);
-        soup.tri(pole(-1), p, q, 1, 0.8, centre);
-    }
-    return soup.build();
-}
-
 /**
  * A paper flower standing on the origin: a thin three-sided stem (`u = 0`) and three petals (`u = 1`) that fan
  * out from its top and tilt up. Petal tips carry `v = 1`, petal roots `v = 0`: the breeze displaces the tips.

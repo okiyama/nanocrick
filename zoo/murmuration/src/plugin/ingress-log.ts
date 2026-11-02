@@ -1,20 +1,65 @@
 import { RECORD_BYTES } from "../sim/module";
 
-/** Download name of the ingress log (NC-ZOO-VIEW-003). */
+/** Download name of a log that holds the whole stream (NC-ZOO-VIEW-003). */
 export const INGRESS_FILENAME = "murmuration-ingress.bin";
+/** A barrier trims the log when it holds more than this many records (NC-ZOO-VIEW-022). */
+export const LOG_CAP = 2 ** 20;
+
+/** Download name of a log whose first entry is stream record `base`: the plain name for base 0, else `murmuration-ingress-from-B.bin`. */
+export function ingressFilename(base: number): string {
+    return base > 0 ? `murmuration-ingress-from-${base}.bin` : INGRESS_FILENAME;
+}
 
 /**
- * In-page ingress log: every ingested 128-byte record in ingress order (zoo-design.md §8.3).
- * Records live in one growing buffer, so a long session costs one copy per doubling.
- * @spec NC-ZOO-VIEW-003, NC-ZOO-VIEW-012
+ * In-page ingress log: the ingested 128-byte records in ingress order (zoo-design.md §8.3).
+ * Records live in one growing buffer, so a long session costs one copy per doubling. The log is bounded: its
+ * {@link base} is the stream index of its first entry (0 at start), raised by {@link onBarrier}; stream record `k`
+ * is entry `k - base`.
+ * @spec NC-ZOO-VIEW-003, NC-ZOO-VIEW-012, NC-ZOO-VIEW-022
  */
 export class IngressLog {
     private buffer = new Uint8Array(RECORD_BYTES * 1024);
     private records = 0;
+    private baseIndex = 0;
+
+    /** The record count above which a barrier trims the log; {@link LOG_CAP} unless a test injects a smaller one. */
+    cap: number;
+
+    constructor(cap: number = LOG_CAP) {
+        this.cap = cap;
+    }
 
     /** Number of records held. */
     get length(): number {
         return this.records;
+    }
+    /** Stream index of the first record held. */
+    get base(): number {
+        return this.baseIndex;
+    }
+    /** Stream index one past the last record held: the number of records ingested while the log was whole. */
+    get end(): number {
+        return this.baseIndex + this.records;
+    }
+    /** The download name for the log as it stands. */
+    filename(): string {
+        return ingressFilename(this.baseIndex);
+    }
+    /**
+     * A barrier committed an image whose `ingress_record_offset` is `offset`: when the log holds more than {@link cap}
+     * records, drop those before `offset` and raise the base to it. An offset not above the base trims nothing.
+     * @spec NC-ZOO-VIEW-022
+     */
+    onBarrier(offset: number): void {
+        if (this.records <= this.cap || offset <= this.baseIndex) return;
+        const drop = Math.min(offset - this.baseIndex, this.records);
+        this.buffer.copyWithin(0, drop * RECORD_BYTES, this.records * RECORD_BYTES);
+        this.records -= drop;
+        this.baseIndex += drop;
+    }
+    /** The records from stream index `k` onward, concatenated (a copy); records before the base are not held. */
+    fromStream(k: number): Uint8Array {
+        return this.slice(Math.max(0, k - this.baseIndex));
     }
     /** Copies the 128 bytes of `record` (the staging record is reused by the module). */
     append(record: Uint8Array): void {
@@ -39,10 +84,12 @@ export class IngressLog {
     truncateTo(records: number): void {
         this.records = Math.min(this.records, Math.max(0, records));
     }
+    /** Empty the log and reset its base to 0. */
     clear(): void {
         this.records = 0;
+        this.baseIndex = 0;
     }
-    /** The downloadable blob (`INGRESS_FILENAME`). */
+    /** The downloadable blob (named by {@link filename}). */
     toBlob(): Blob {
         return new Blob([this.bytes() as BlobPart], { type: "application/octet-stream" });
     }
@@ -51,13 +98,13 @@ export class IngressLog {
 export { RECORD_BYTES };
 
 /**
- * After a successful import: truncate `log` to the image's `ingress_record_offset` when the log is
- * at least that long, otherwise clear it (NC-ZOO-VIEW-012).
- * @spec NC-ZOO-VIEW-012
+ * After a successful import: truncate `log` to the image's `ingress_record_offset` (stream index, addressed through
+ * the base) when the log holds the stream up to it, otherwise clear it (NC-ZOO-VIEW-012, NC-ZOO-VIEW-022).
+ * @spec NC-ZOO-VIEW-012, NC-ZOO-VIEW-022
  */
 export function reconcileToImage(log: IngressLog, ingressRecordOffset: number): "truncated" | "cleared" {
-    if (log.length >= ingressRecordOffset) {
-        log.truncateTo(ingressRecordOffset);
+    if (ingressRecordOffset >= log.base && log.end >= ingressRecordOffset) {
+        log.truncateTo(ingressRecordOffset - log.base);
         return "truncated";
     }
     log.clear();

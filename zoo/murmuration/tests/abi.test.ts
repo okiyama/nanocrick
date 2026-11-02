@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { ZOO_EXPORT_NAMES } from "../src/sim/module";
-import { bytesAt, exportsOf, need3D, readConsts, STATUS, TICK_NS, withHandle } from "./helpers";
+import { readFileSync } from "node:fs";
+import { ZOO_EXPORT_NAMES, ZooModule, type ZooExports } from "../src/sim/module";
+import { bytesAt, exportsOf, need3D, needFlockStats, readConsts, STATUS, TICK_NS, withHandle } from "./helpers";
 
 /** `withHandle` on a module that has the three-dimensional ABI; fails with a clear message when it does not. */
 async function withHandle3D<T>(slotCount: number, fn: Parameters<typeof withHandle<T>>[1]): Promise<T> {
     await need3D();
+    return withHandle(slotCount, fn);
+}
+
+/** `withHandle` on a module that also exports `nz_flock_stats`. */
+async function withHandleStats<T>(slotCount: number, fn: Parameters<typeof withHandle<T>>[1]): Promise<T> {
+    await needFlockStats();
     return withHandle(slotCount, fn);
 }
 
@@ -41,9 +48,22 @@ const ARITY: Record<string, number> = {
     nz_layout_json: 2,
     nz_consts_json: 2,
     nz_ground_z: 2,
+    nz_flock_stats: 2,
     nz_alloc: 1,
     nz_free: 2,
 };
+
+/** Integer square root of a non-negative `bigint` (floor). */
+function isqrt(v: bigint): bigint {
+    if (v < 2n) return v;
+    let x = v;
+    let y = (x + 1n) / 2n;
+    while (y < x) {
+        x = y;
+        y = (x + v / x) / 2n;
+    }
+    return x;
+}
 
 describe("wasm ABI exports", () => {
     // @spec NC-ZOO-ABI-001
@@ -66,6 +86,38 @@ describe("wasm ABI exports", () => {
             expect(typeof ex.nz_dlq_count(h)).toBe("bigint");
             expect(typeof ex.nz_audio_dropped(h)).toBe("bigint");
         });
+    });
+});
+
+describe("typed wrapper", () => {
+    // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
+    test("flockStats() calls nz_flock_stats(h, out) and returns {n, cx, cy, cz, r} from the five i32s it wrote, n also being the return value", () => {
+        const memory = new WebAssembly.Memory({ initial: 1 });
+        let next = 64;
+        let seen: { h: number; out: number } | undefined;
+        const fake = {
+            memory,
+            nz_alloc: (len: number) => {
+                const at = next;
+                next += (len + 7) & ~7;
+                return at;
+            },
+            nz_free: () => {},
+            nz_flock_stats: (h: number, out: number) => {
+                seen = { h, out };
+                new Int32Array(memory.buffer, out, 5).set([12, -1_500_000, 2_000_000, 9_000_000, 3_250_000]);
+                return 12;
+            },
+        } as unknown as ZooExports;
+        const m = new ZooModule(fake, 7, 256);
+        expect(m.flockStats()).toEqual({ n: 12, cx: -1_500_000, cy: 2_000_000, cz: 9_000_000, r: 3_250_000 });
+        expect(seen!.h).toBe(7);
+        expect(seen!.out).toBeGreaterThan(0);
+    });
+
+    // @spec NC-ZOO-ABI-001
+    test("the export list of the wrapper names nz_flock_stats", () => {
+        expect(ZOO_EXPORT_NAMES).toContain("nz_flock_stats" as never);
     });
 });
 
@@ -240,16 +292,100 @@ describe("queries and buffer conventions", () => {
                 ex.nz_encode_command(h, 1, slot, slot, 1, 0n, 1000 * slot, 0, 1_000_000, 0, 0, 0, 1, type, 0);
                 expect(ex.nz_ingest(h)).toBe(0);
             };
-            // predators and boids live at slots >= 64, beacons below (NC-ZOO-IN-006)
+            // predators and boids live at slots >= 64, trees below (NC-ZOO-IN-006)
             spawn(73, 1);
             spawn(66, 1);
-            spawn(5, 2);
+            spawn(5, 3);
             spawn(71, 0);
             const ptr = ex.nz_alloc(16 * 4);
             expect(ex.nz_slots_of_type(h, 1, ptr, 16)).toBe(2);
             expect(Array.from(new Uint32Array(ex.memory.buffer, ptr, 2))).toEqual([66, 73]);
-            expect(ex.nz_slots_of_type(h, 2, ptr, 16)).toBe(1);
+            expect(ex.nz_slots_of_type(h, 3, ptr, 16)).toBe(1);
             expect(ex.nz_slots_of_type(h, 1, ptr, 1)).toBe(2); // full count even when the buffer is short
+        });
+    });
+
+    // @spec NC-ZOO-ABI-005
+    test("nz_flock_stats writes n and the centroid (truncating division) and the rms radius of the alive boids only, returns n, and writes five i32s", async () => {
+        await withHandleStats(256, (ex, h) => {
+            const out = ex.nz_alloc(32);
+            const view = () => new Int32Array(ex.memory.buffer, out, 8);
+            const sentinel = () => view().fill(0x5a5a5a5a);
+            const stats = () => {
+                sentinel();
+                const n = ex.nz_flock_stats(h, out);
+                return { n, words: Array.from(view().subarray(0, 5)), tail: Array.from(view().subarray(5, 8)) };
+            };
+
+            // no boid alive: all five zero, returns 0
+            expect(stats()).toMatchObject({ n: 0, words: [0, 0, 0, 0, 0] });
+
+            const spawn = (slot: number, type: number, x: number, y: number, z: number) => {
+                ex.nz_encode_command(h, 1, slot, slot, 1, 0n, x, y, z, 0, 0, 0, 1, type, 0);
+                expect(ex.nz_ingest(h)).toBe(0);
+            };
+            // one boid: its own position, radius 0
+            spawn(64, 0, -7_000_000, 3_000_000, 9_000_000);
+            expect(stats()).toMatchObject({ n: 1, words: [1, -7_000_000, 3_000_000, 9_000_000, 0] });
+
+            // x sums to -4 over three boids: the centroid truncates toward zero (-1, not -2); a predator and a tree are not counted
+            spawn(65, 0, -1, 0, 8_000_000);
+            spawn(66, 0, -2, 4_000_000, 10_000_000);
+            spawn(67, 1, 15_000_000, 15_000_000, 16_000_000); // a predator
+            spawn(5, 3, 14_000_000, -14_000_000, 3_000_000); // a tree
+            // reset the first boid to x = -1 by despawning it and spawning another in its slot
+            ex.nz_encode_command(h, 4, 64, 64, 1, 0n, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            expect(ex.nz_ingest(h)).toBe(0);
+            spawn(64, 0, -1, 4_000_000, 9_000_000);
+            const points = [
+                [-1, 4_000_000, 9_000_000],
+                [-1, 0, 8_000_000],
+                [-2, 4_000_000, 10_000_000],
+            ];
+            const sum = [0, 1, 2].map((a) => points.reduce((acc, p) => acc + p[a]!, 0));
+            const centroid = sum.map((v) => Math.trunc(v / 3));
+            expect(centroid[0]).toBe(-1);
+            const squares = points.reduce((acc, p) => acc + p.reduce((q, v, a) => q + BigInt(v - centroid[a]!) ** 2n, 0n), 0n);
+            const want = [3, ...centroid, Number(isqrt(squares / 3n))];
+            const got = stats();
+            expect(got.n).toBe(3);
+            expect(got.words).toEqual(want);
+            expect(got.tail).toEqual([0x5a5a5a5a, 0x5a5a5a5a, 0x5a5a5a5a]); // exactly five i32s are written
+
+            // a despawned boid leaves the flock
+            ex.nz_encode_command(h, 4, 66, 66, 1, 0n, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            expect(ex.nz_ingest(h)).toBe(0);
+            expect(stats().n).toBe(2);
+        });
+    });
+
+    // @spec NC-ZOO-ABI-005
+    test("nz_flock_stats on the genesis flock equals the centroid and the rms radius computed from the table bytes in 128-bit-safe arithmetic", async () => {
+        await withHandleStats(8192, (ex, h) => {
+            const genesis = new Uint8Array(readFileSync(`${import.meta.dir}/../public/genesis.bin`));
+            const record = ex.nz_record_ptr(h);
+            for (let at = 0; at < genesis.length; at += 128) {
+                bytesAt(ex, record, 128).set(genesis.subarray(at, at + 128));
+                ex.nz_ingest(h);
+            }
+            const table = bytesAt(ex, ex.nz_table_ptr(h), ex.nz_table_len(h));
+            const words = new Int32Array(table.slice().buffer);
+            const boids: number[][] = [];
+            for (let s = 0; s < 8192; s++) {
+                const o = s * 16;
+                if ((words[o + 7]! & 1) === 1 && (words[o + 6]! & 0xffff) === 0) boids.push([words[o]!, words[o + 1]!, words[o + 10]!]);
+            }
+            expect(boids.length).toBeGreaterThan(1000);
+            const n = BigInt(boids.length);
+            const centroid = [0, 1, 2].map((a) => boids.reduce((acc, p) => acc + BigInt(p[a]!), 0n) / n);
+            const squares = boids.reduce((acc, p) => acc + p.reduce((q, v, a) => q + (BigInt(v) - centroid[a]!) ** 2n, 0n), 0n);
+            const out = ex.nz_alloc(32);
+            expect(ex.nz_flock_stats(h, out)).toBe(boids.length);
+            expect(Array.from(new Int32Array(ex.memory.buffer, out, 5))).toEqual([
+                boids.length,
+                ...centroid.map(Number),
+                Number(isqrt(squares / n)),
+            ]);
         });
     });
 
@@ -257,7 +393,7 @@ describe("queries and buffer conventions", () => {
     test("nz_lowest_dead_slot returns the lowest non-alive slot >= from, or -1", async () => {
         await withHandle3D(256, (ex, h) => {
             expect(ex.nz_lowest_dead_slot(h, 0)).toBe(0);
-            ex.nz_encode_command(h, 1, 0, 0, 1, 0n, 0, 0, 0, 0, 0, 0, 1, 2, 0); // a beacon in the static region (NC-ZOO-IN-006)
+            ex.nz_encode_command(h, 1, 0, 0, 1, 0n, 0, 0, 0, 0, 0, 0, 1, 3, 0); // a tree in the static region (NC-ZOO-IN-006)
             expect(ex.nz_ingest(h)).toBe(0);
             ex.nz_encode_command(h, 1, 64, 64, 1, 0n, 0, 0, 1_000_000, 1500, 0, 0, 3, 0, 0); // a boid in the mobile region
             expect(ex.nz_ingest(h)).toBe(0);
@@ -317,6 +453,7 @@ describe("queries and buffer conventions", () => {
             Z_MAX: 2 ** 24,
             H_HILL: 2 ** 22,
             R_HILL: 2 ** 23,
+            R_HOME: 2 ** 23,
             V_MAX: 3000,
             VP_MAX: 3600,
             Z_CRUISE: 11 * 2 ** 20,

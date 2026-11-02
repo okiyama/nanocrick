@@ -1,3 +1,4 @@
+import { CONSTS } from "../src/sim/consts";
 // Slot-table words and a synthetic table builder for rendering tests (the tests, unlike the exhibit, may write slot bytes).
 export const SLOT_WORDS = 16;
 
@@ -17,7 +18,7 @@ export const WORD = {
     vel_z_mm_s: 11,
 } as const;
 
-export const TYPE = { BOID: 0, PREDATOR: 1, BEACON: 2, TREE: 3 } as const;
+export const TYPE = { BOID: 0, PREDATOR: 1, TREE: 3 } as const;
 export const ALIVE = 1;
 export const HIT_FLASH = 4;
 
@@ -57,7 +58,7 @@ export function table(slotCount: number, slots: readonly SynthSlot[]): Uint8Arra
 }
 
 /**
- * Position `(x, y, z)` in micrometres at the centre of the start view (zoo-design.md §8.8): 6 m ahead (+y) on the
- * axis of the eye at `H_HILL + 1.2 m` looking up `30°` (`z = 5.394304 m + 6 m × tan 30°`).
+ * Position `(x, y, z)` in micrometres at the centre of the opening view (zoo-design.md §8.8): the camera's centre,
+ * the summit at `Z_CRUISE`, which the eye (10 m out at azimuth 90° and elevation 12°) looks straight at.
  */
-export const VIEW_CENTER = { x: 0, y: 6_000_000, z: 8_858_406 } as const;
+export const VIEW_CENTER = { x: 0, y: 0, z: CONSTS.Z_CRUISE } as const;

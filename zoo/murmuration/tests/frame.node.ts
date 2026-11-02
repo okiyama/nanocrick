@@ -61,6 +61,15 @@ test("a frame before the genesis and a frame after the genesis and three TICKs, 
             const later = await captureTexture(world, camera);
             writeFileSync(`${OUT}/frame-later.png`, opaquePng(later.rgba, later.width, later.height));
             expect(stats(later.rgba).distinctColors).toBeGreaterThan(1);
+
+            // a capture once the camera has settled on the flock: virtual time runs at 60x for a few frames (the lag
+            // constants are 2.5 s and 5 s), so the smoothed centre and spread have caught up with their targets
+            world.setTimeScale(60);
+            for (let i = 0; i < 6; i++) world.step(1 / 15);
+            world.setTimeScale(1);
+            const settled = await captureTexture(world, camera);
+            writeFileSync(`${OUT}/frame-settled.png`, opaquePng(settled.rgba, settled.width, settled.height));
+            expect(stats(settled.rgba).distinctColors).toBeGreaterThan(1);
         },
         { genesis: new Uint8Array(0) },
     );

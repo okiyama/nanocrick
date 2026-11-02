@@ -6,7 +6,7 @@ use nc_zoo::consts::*;
 use nc_zoo::encode::Encoder;
 use nc_zoo::sim::Ingest;
 
-/// A tree (slot 0), a beacon (slot 1), two boids (slots `B`, `B + 1`) and a predator (`B + 2`),
+/// A tree (slot 0), a second tree (slot 1), two boids (slots `B`, `B + 1`) and a predator (`B + 2`),
 /// all owned by player 1, at tick 0. `DEAD` is a dead mobile slot, `DEAD_STATIC` a dead static one.
 const TR: u32 = 0;
 const BC: u32 = 1;
@@ -18,7 +18,7 @@ const DEAD_STATIC: u32 = 5;
 /// The arena without the tree, for the checks that do not involve the static region.
 fn base() -> World {
     let mut w = World::new(256);
-    w.spawn(BC, BEACON, (-(6 << 20), 6 << 20, 2 << 20), (0, 0, 0), 1);
+    w.spawn(BC, TREE, (-(6 << 20), 6 << 20, 2 << 20), (0, 0, 0), 1);
     w.spawn(A0, BOID, P0, (1000, 0, 0), 100);
     w.spawn(A1, BOID, off(P0, (5 << 20, 0, 0)), (1000, 0, 0), 100);
     w.spawn(PR, PREDATOR, off(P0, (-(5 << 20), 0, 0)), (1200, 0, 0), 1);
@@ -259,17 +259,15 @@ fn spawn_gate_rejects_each_violation_and_accepts_the_boundaries() {
         ("vel z < -7200", Cmd::spawn(m, PREDATOR, P0, (0, 0, -7201), 1)),
         ("TREE in a mobile slot", Cmd::spawn(m, TREE, P0, (0, 0, 0), 1)),
         ("TREE at slot 64", Cmd::spawn(B + 21, TREE, P0, (0, 0, 0), 1)),
-        ("BEACON in a mobile slot", Cmd::spawn(m, BEACON, P0, (0, 0, 0), 1)),
-        ("BEACON at slot 64", Cmd::spawn(B + 20, BEACON, P0, (0, 0, 0), 1)),
+        ("entity_type 2 (unassigned) in a mobile slot", Cmd::spawn(m, 2, P0, (0, 0, 0), 1)),
+        ("entity_type 2 (unassigned) at slot 64", Cmd::spawn(B + 20, 2, P0, (0, 0, 0), 1)),
+        ("entity_type 2 (unassigned) in a static slot", Cmd::spawn(s, 2, P0, (0, 0, 0), 1)),
         ("BOID in a static slot", Cmd::spawn(s, BOID, P0, (0, 0, 0), 1)),
         ("BOID at slot 63", Cmd::spawn(63, BOID, P0, (0, 0, 0), 1)),
         ("PREDATOR in a static slot", Cmd::spawn(s, PREDATOR, P0, (0, 0, 0), 1)),
         ("TREE vx != 0", Cmd::spawn(s, TREE, P0, (1, 0, 0), 1)),
         ("TREE vy != 0", Cmd::spawn(s, TREE, P0, (0, -1, 0), 1)),
         ("TREE vz != 0", Cmd::spawn(s, TREE, P0, (0, 0, 1), 1)),
-        ("BEACON vx != 0", Cmd::spawn(s, BEACON, P0, (1, 0, 0), 1)),
-        ("BEACON vy != 0", Cmd::spawn(s, BEACON, P0, (0, 1, 0), 1)),
-        ("BEACON vz != 0", Cmd::spawn(s, BEACON, P0, (0, 0, -1), 1)),
         ("TREE anim_state 4", Cmd { anim: 4, ..Cmd::spawn(s, TREE, P0, (0, 0, 0), 1) }),
         ("TREE anim_state 0xFFFF", Cmd { anim: 0xFFFF, ..Cmd::spawn(s, TREE, P0, (0, 0, 0), 1) }),
     ];
@@ -286,7 +284,6 @@ fn spawn_gate_rejects_each_violation_and_accepts_the_boundaries() {
         ("vel -7200", Cmd::spawn(m, PREDATOR, P0, (-7200, -7200, -7200), i32::MAX)),
         ("first mobile slot", Cmd::spawn(B + 30, BOID, P0, (0, 0, 0), 1)),
         ("last static slot, a tree", Cmd::spawn(63, TREE, (w_, -w_, zm), (0, 0, 0), 1)),
-        ("a beacon in a static slot", Cmd::spawn(s, BEACON, P0, (0, 0, 0), i32::MAX)),
         ("tree species 0", Cmd { anim: 0, ..Cmd::spawn(s, TREE, P0, (0, 0, 0), 1) }),
         ("tree species 3", Cmd { anim: 3, ..Cmd::spawn(s, TREE, P0, (0, 0, 0), 1) }),
         ("BOID anim_state beyond 3", Cmd { anim: 900, ..Cmd::spawn(m, BOID, P0, (0, 0, 0), 1) }),
@@ -314,9 +311,9 @@ fn subject_and_target_gate_for_non_spawn_commands() {
         ("DESPAWN target != domain", Cmd { target: A1, ..Cmd::despawn(A0) }),
         ("SET_ROTATION target != domain", Cmd { target: A1, ..Cmd::set_rot(A0, 5) }),
         ("SET_VELOCITY on a TREE", Cmd::set_vel(TR, (0, 0, 0))),
-        ("SET_VELOCITY on a BEACON", Cmd::set_vel(BC, (5, 5, 5))),
+        ("SET_VELOCITY on the second TREE", Cmd::set_vel(BC, (5, 5, 5))),
         ("SET_ROTATION on a TREE", Cmd::set_rot(TR, 5)),
-        ("SET_ROTATION on a BEACON", Cmd::set_rot(BC, 5)),
+        ("SET_ROTATION on the second TREE", Cmd::set_rot(BC, 5)),
         ("SET_VELOCITY vx 7201", Cmd::set_vel(A0, (7201, 0, 0))),
         ("SET_VELOCITY vy -7201", Cmd::set_vel(A0, (0, -7201, 0))),
         ("SET_VELOCITY vz 7201", Cmd::set_vel(A0, (0, 0, 7201))),
@@ -343,14 +340,14 @@ fn subject_and_target_gate_for_non_spawn_commands() {
         ("DAMAGE of another player's entity", Cmd::damage(A0, PR, 1)),
         ("DAMAGE self", Cmd::damage(A0, A0, 1)),
         ("DAMAGE a TREE (target)", Cmd::damage(A0, TR, 1)),
-        ("DAMAGE a BEACON (target)", Cmd::damage(A0, BC, 1)),
+        ("DAMAGE the second TREE (target)", Cmd::damage(A0, BC, 1)),
         ("DAMAGE with a TREE subject", Cmd::damage(TR, A0, 1)),
-        ("DAMAGE with a BEACON subject", Cmd::damage(BC, A0, 1)),
+        ("DAMAGE with the second TREE subject", Cmd::damage(BC, A0, 1)),
         ("DESPAWN a TREE", Cmd::despawn(TR)),
-        ("DESPAWN a BEACON", Cmd::despawn(BC)),
+        ("DESPAWN the second TREE", Cmd::despawn(BC)),
         ("ABILITY with a TREE subject and target", Cmd::ability(TR, TR)),
-        ("ABILITY with a BEACON subject on a boid", Cmd::ability(BC, A0)),
-        ("ABILITY of a boid on a BEACON", Cmd::ability(A0, BC)),
+        ("ABILITY with the second TREE subject on a boid", Cmd::ability(BC, A0)),
+        ("ABILITY of a boid on the second TREE", Cmd::ability(A0, BC)),
     ];
     for (what, c) in accepts {
         let mut w = arena();
@@ -367,7 +364,7 @@ fn static_entities_take_damage_despawn_and_ability_but_no_motion_commands() {
     // DAMAGE on a tree (health 1) kills it; the death is applied, not just accepted.
     w.put(Cmd::damage(A0, TR, 1));
     assert_eq!(w.ent(TR).state_flags & ALIVE, 0);
-    // DESPAWN of the beacon clears ALIVE.
+    // DESPAWN of the second tree clears ALIVE.
     w.put(Cmd::despawn(BC));
     assert_eq!(w.ent(BC).state_flags & ALIVE, 0);
     // Both slots are then free for a SPAWN of a static type.
