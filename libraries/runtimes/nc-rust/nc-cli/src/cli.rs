@@ -286,3 +286,77 @@ pub(crate) fn main_with_args(args: &[String]) -> i32 {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The required `run` flags (fraud chain, one stage) followed by `extra`.
+    fn args(extra: &[&str]) -> Vec<String> {
+        let base = [
+            "--in", "in.bin", "--out", "out.bin", "--dlq", "dlq.bin", "--savepoint", "sp", "--profile", "account", "--layout", "fraud_auth",
+            "--slots", "3000", "--operators", "fraud.spend,fraud.velocity,fraud.geo", "--partition", "3",
+        ];
+        base.iter().chain(extra).map(|s| s.to_string()).collect()
+    }
+
+    /// `args(extra)` with the value of `flag` replaced by `val`.
+    fn with(flag: &str, val: &str) -> Vec<String> {
+        let mut a = args(&[]);
+        let i = a.iter().position(|x| x == flag).unwrap();
+        a[i + 1] = val.to_string();
+        a
+    }
+
+    // @spec NC-LIB-RT-040
+    #[test]
+    fn profile_and_layout_accept_symbolic_names_and_numeric_ids() {
+        for (name, id, want) in [("account", "1", 1u16), ("entity", "2", 2), ("account_windowed", "3", 3)] {
+            assert_eq!(parse_run(&with("--profile", name)).unwrap().profile_id, want, "{name}");
+            assert_eq!(parse_run(&with("--profile", id)).unwrap().profile_id, want, "{id}");
+        }
+        for (name, id, want) in [("fraud_auth", "1", 1u8), ("lob_order", "2", 2), ("ecs_command", "3", 3), ("clearing_auth", "4", 4), ("clearing_settle", "5", 5)] {
+            assert_eq!(parse_run(&with("--layout", name)).unwrap().layout_id, want, "{name}");
+            assert_eq!(parse_run(&with("--layout", id)).unwrap().layout_id, want, "{id}");
+        }
+        for (flag, bad) in [("--profile", "0"), ("--profile", "4"), ("--profile", "Account"), ("--layout", "0"), ("--layout", "6"), ("--layout", "control")] {
+            assert_eq!(parse_run(&with(flag, bad)).unwrap_err().exit_code, 64, "{flag} {bad}");
+        }
+    }
+
+    // @spec NC-LIB-RT-040
+    #[test]
+    fn topology_stages_is_an_alias_for_the_three_partitions() {
+        for (stages, want) in [("1", vec![3usize]), ("2", vec![2, 1]), ("3", vec![1, 1, 1])] {
+            let mut a = args(&[]);
+            let i = a.iter().position(|x| x == "--partition").unwrap();
+            a.splice(i..i + 2, ["--topology-stages".to_string(), stages.to_string()]);
+            assert_eq!(parse_run(&a).unwrap().partition, want, "--topology-stages {stages}");
+            assert_eq!(parse_run(&with("--partition", &want.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(","))).unwrap().partition, want);
+        }
+        for bad in ["0", "4", "1,1"] {
+            let mut a = args(&[]);
+            let i = a.iter().position(|x| x == "--partition").unwrap();
+            a.splice(i..i + 2, ["--topology-stages".to_string(), bad.to_string()]);
+            assert_eq!(parse_run(&a).unwrap_err().exit_code, 64, "--topology-stages {bad}");
+        }
+    }
+
+    // @spec NC-LIB-RT-040
+    #[test]
+    fn operator_impl_defaults_to_native_and_accepts_c_ffi() {
+        assert!(!parse_run(&args(&[])).unwrap().c_ffi);
+        assert!(!parse_run(&args(&["--operator-impl", "native"])).unwrap().c_ffi);
+        assert!(parse_run(&args(&["--operator-impl", "c-ffi"])).unwrap().c_ffi);
+        assert_eq!(parse_run(&args(&["--operator-impl", "wasm"])).unwrap_err().exit_code, 64);
+        let a = parse_run(&args(&["--batch", "7", "--ring", "2", "--stop-at-epoch", "3", "--verify-ownership"])).unwrap();
+        assert_eq!((a.batch, a.ring, a.stop_at_epoch, a.verify_ownership), (7, 2, Some(3), true));
+    }
+
+    // @spec NC-LIB-RT-043
+    #[test]
+    fn batch_defaults_to_4096_and_ring_to_1024() {
+        let a = parse_run(&args(&[])).unwrap();
+        assert_eq!((a.batch, a.ring, a.stop_at_epoch, a.verify_ownership), (4096, 1024, None, false));
+    }
+}

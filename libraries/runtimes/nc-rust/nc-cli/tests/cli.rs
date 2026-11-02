@@ -185,6 +185,30 @@ fn a_run_that_fails_before_restore_creates_no_sink_file() {
     no_sinks(&d, "savepoint config");
 }
 
+/// After a successful restore, `--stop-at-epoch E <= restored epoch` is a usage error (64); any
+/// restore failure (65, 70, 78) is reported instead of it.
+// @spec NC-LIB-RT-043
+#[test]
+fn stop_at_epoch_is_checked_after_the_restore() {
+    let g1 = nc_datagen::g1();
+    let run = |args: &[String]| code_of(&Command::new(EXE).args(args).output().unwrap());
+    let d = RunDir::new("stop-after-restore", &g1);
+    assert!(d.run("3", &[]).status.success()); // commits epochs 1..=4
+    for e in ["4", "1"] {
+        assert_eq!(run(&d.run_args("3", &["--stop-at-epoch", e])), (64, "NC-E-USAGE".into()), "E = {e}");
+    }
+    // A restore failure of each kind beats it.
+    let mut slots = d.run_args("3", &["--stop-at-epoch", "4"]);
+    let i = slots.iter().position(|x| x == "--slots").unwrap();
+    slots[i + 1] = "3001".into();
+    assert_eq!(run(&slots), (78, "NC-E-SAVEPOINT-CONFIG".into()));
+    std::fs::copy(d.p("sp.b"), d.p("sp.a")).unwrap(); // two valid files with equal epochs
+    assert_eq!(run(&d.run_args("3", &["--stop-at-epoch", "4"])), (70, "NC-E-INVARIANT".into()));
+    std::fs::write(d.p("sp.a"), vec![0u8; 8192]).unwrap();
+    std::fs::write(d.p("sp.b"), vec![0u8; 8192]).unwrap();
+    assert_eq!(run(&d.run_args("3", &["--stop-at-epoch", "4"])), (65, "NC-E-SAVEPOINT-INVALID".into()));
+}
+
 // @spec NC-LIB-RT-004
 #[test]
 fn ring_and_batch_beyond_2_pow_20_are_usage_errors() {

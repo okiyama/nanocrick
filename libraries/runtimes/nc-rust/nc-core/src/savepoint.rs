@@ -385,6 +385,21 @@ fn select(base: &Path, scan: Scan) -> Result<Option<(Which, SavepointHeader, Vec
 /// `savepoint export B --out F`.
 // @spec NC-LIB-STATE-038, NC-LIB-STATE-045, NC-LIB-STATE-046, NC-LIB-STATE-047
 pub fn export(base: &Path, out: &Path) -> Result<SavepointHeader, NcError> {
+    export_with(base, out, write_synced)
+}
+
+#[cfg(feature = "fs")]
+/// Creates or truncates `path`, writes `bytes` and `fdatasync`s it.
+fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut f = OpenOptions::new().write(true).create(true).truncate(true).open(path)?;
+    f.write_all(bytes)?;
+    f.sync_data()
+}
+
+#[cfg(feature = "fs")]
+/// `export` with the `F.tmp` writer as a parameter: whatever `write` leaves in `F.tmp` is what
+/// the full validation reads back.
+fn export_with(base: &Path, out: &Path, write: impl FnOnce(&Path, &[u8]) -> std::io::Result<()>) -> Result<SavepointHeader, NcError> {
     // Path guard, before validating or writing anything.
     let target = resolve(out)?;
     for suffix in [".a", ".b", ".a.tmp", ".b.tmp"] {
@@ -396,12 +411,7 @@ pub fn export(base: &Path, out: &Path) -> Result<SavepointHeader, NcError> {
         return Err(NcError::new("NC-E-INPUT-MISSING", format!("{}: neither .a nor .b exists", base.display())));
     };
     let tmp = suffixed(out, ".tmp");
-    let write = || -> std::io::Result<()> {
-        let mut f = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp)?;
-        f.write_all(&bytes)?;
-        f.sync_data()
-    };
-    write().map_err(|e| NcError::io(tmp.display(), e))?;
+    write(&tmp, &bytes).map_err(|e| NcError::io(tmp.display(), e))?;
     let reread = std::fs::read(&tmp).map_err(|e| NcError::io(tmp.display(), e))?;
     let h = match validate_bytes(&reread) {
         Ok(h) => h,
@@ -679,5 +689,78 @@ impl Store {
     }
     pub fn db(&self) -> &[u64] {
         self.acc[1].words()
+    }
+}
+
+#[cfg(all(test, feature = "fs"))]
+mod tests {
+    use super::*;
+
+    /// A fresh scratch directory under the workspace's `target/tmp`.
+    fn scratch(name: &str) -> PathBuf {
+        let d = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target/tmp/nc-core-unit").join(name);
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// `B.a` (epoch 1) and `B.b` (epoch 2) of a 3000-slot table.
+    fn two_savepoints(base: &Path) {
+        let state = StateTable::new(3000);
+        let (mut store, _) = Store::open(base, &Expect { slot_count: 3000, profile_id: 1 }, &state).unwrap();
+        for e in 1..=2 {
+            let h = CommitHeader { epoch_id: e, ingress_record_offset: e, egress_record_offset: 0, dlq_record_offset: 0, barrier_timestamp_ns: e };
+            store.commit(&state, &h).unwrap();
+        }
+    }
+
+    /// When `F.tmp` does not hold a valid savepoint after its `fdatasync` (here the write itself
+    /// is corrupted), export deletes `F.tmp`, leaves `F` and the savepoint files as they were,
+    /// and fails with `NC-E-SAVEPOINT-INVALID` (exit 65).
+    // @spec NC-LIB-STATE-047
+    #[test]
+    fn export_deletes_an_invalid_tmp_and_leaves_f_untouched() {
+        type Corrupt = fn(&[u8]) -> Vec<u8>;
+        let corruptions: [(&str, Corrupt); 3] = [
+            ("flipped slot byte", |b| {
+                let mut v = b.to_vec();
+                v[4096 + 100] ^= 1;
+                v
+            }),
+            ("truncated", |b| b[..b.len() - 4096].to_vec()),
+            ("bad header crc", |b| {
+                let mut v = b.to_vec();
+                v[124] ^= 0xFF;
+                v
+            }),
+        ];
+        for (what, corrupt) in corruptions {
+            for existing in [Some(&b"previous export"[..]), None] {
+                let dir = scratch("export-invalid-tmp");
+                let base = dir.join("sp");
+                two_savepoints(&base);
+                let sp_before: Vec<Option<Vec<u8>>> = [".a", ".b"].iter().map(|s| std::fs::read(suffixed(&base, s)).ok()).collect();
+                let out = dir.join("export.bin");
+                let tmp = suffixed(&out, ".tmp");
+                if let Some(bytes) = existing {
+                    std::fs::write(&out, bytes).unwrap();
+                }
+                std::fs::write(&tmp, b"stale").unwrap();
+                let e = export_with(&base, &out, |path, bytes| write_synced(path, &corrupt(bytes))).expect_err(what);
+                assert_eq!((e.code, e.exit_code), ("NC-E-SAVEPOINT-INVALID", 65), "{what}");
+                assert!(!tmp.exists(), "{what}: F.tmp is deleted");
+                assert_eq!(std::fs::read(&out).ok().as_deref(), existing, "{what}: F is untouched");
+                let sp_after: Vec<Option<Vec<u8>>> = [".a", ".b"].iter().map(|s| std::fs::read(suffixed(&base, s)).ok()).collect();
+                assert!(sp_after == sp_before, "{what}: savepoint files are untouched");
+            }
+        }
+        // The same export with an exact write succeeds and replaces F.
+        let dir = scratch("export-valid-tmp");
+        let base = dir.join("sp");
+        two_savepoints(&base);
+        let out = dir.join("export.bin");
+        std::fs::write(&out, b"previous export").unwrap();
+        assert_eq!(export_with(&base, &out, write_synced).unwrap().epoch_id, 2);
+        assert_eq!(std::fs::read(&out).unwrap(), std::fs::read(suffixed(&base, ".b")).unwrap());
     }
 }
