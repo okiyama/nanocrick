@@ -11,7 +11,7 @@ prefix: NC-MUSEUM
 
 | Part | Path | Spec facet | Status | Proves |
 |---|---|---|---|---|
-| Handshake | `museum/handshake/` | `NC-MUSEUM-HANDSHAKE` | active (M4) | State and output survive runtime and topology changes bit-exact |
+| Handshake | `museum/handshake/` | `NC-MUSEUM-HS` | active (M1–M4) | State and output survive runtime and topology changes bit-exact |
 | Cold path | `museum/cold-path/` | `NC-MUSEUM-COLD` | design-only `[D]` | Analytics read committed state without touching the hot path |
 | Infra | `museum/infra/` | `NC-MUSEUM-INFRA` | design-only `[D]` | Capacity is a deterministic function of measured throughput and geometry |
 | GPU parity | `museum/gpu-parity/` | `NC-MUSEUM-GPU` | design-only `[D]` | Associative operators fold to the same state bytes on a GPU as on the CPU |
@@ -22,10 +22,11 @@ The handshake is the acceptance test for `NC-LIB` state portability. A pipeline 
 
 ### Inputs
 
-- **Fixtures.** The `NC-LIB-CONF` golden fixtures G1 (uniform), G2 (Zipf) and G3 (G1 plus bad records covering every DLQ reason).
-  - Each has 10,000 records with a CHECKPOINT every 2,500, so epochs 1–4, followed by END_OF_STREAM.
+- **Fixtures.** The `NC-LIB-CONF` golden fixtures G1 (uniform), G2 (Zipf) and G3 (G1 plus bad records covering DLQ reasons 1..11 and the multi-fault precedence cases).
+  - Each has 10,000 positions with a CHECKPOINT every 2,500, so epochs 1–4, followed by END_OF_STREAM: 10,001 records.
   - CHECKPOINT `sequence_id`s are `1, 2, 3, 4`.
   - G3 places at least one dead-lettered record in every epoch, so a non-empty DLQ crosses every restore.
+  - Each fixture's expected SHA-256 digests of the egress, DLQ and export files are committed beside it in `libraries/conformance/fixtures/` (`egress.sha256`, `dlq.sha256`, `export.sha256`).
   - `museum/` defines no fixture of its own.
 - **Operator chain.** The `NC-LIB-CONF` reference chain `fraud.spend, fraud.velocity, fraud.geo` (layout `FRAUD_AUTH`, profile `ACCOUNT`).
 - **Implementations.** Each runtime runs its own implementation of the reference chain:
@@ -50,7 +51,7 @@ All reference runs use `nc-rust` with the C operators and partition `3`. Each st
 | `ref-e2` | `--stop-at-epoch 2` | epoch-2 export, egress, DLQ |
 | `ref-full` | END_OF_STREAM | final export, egress, DLQ |
 
-Before the relay starts, the `ref-full` export, egress and DLQ hashes are checked against the expected hashes committed with the golden fixture. A reference regression therefore fails the handshake instead of being copied into the relay's expectations.
+Before the relay starts, the `ref-full` export, egress and DLQ hashes are checked against the expected digests committed with the golden fixture. A reference regression therefore fails the handshake instead of being copied into the relay's expectations.
 
 ### Relay
 
@@ -75,7 +76,7 @@ A deterministic pipeline that silently started fresh would produce the same fina
 Legs 2 and 3 resume through the `NC-LIB-STATE` restore protocol: A/B selection, full validation, load into live state, ingress seek, and egress and DLQ truncation. The harness never restores, seeks or truncates anything itself.
 
 Immediately after each leg exits, and before the next leg starts, the harness:
-- runs `nc-rust savepoint export B --out legN.export` into the scratch directory;
+- runs `nc-rust savepoint export B --out legN.export` into the scratch directory (`NC-LIB-STATE` §7: the export is the latest valid savepoint file of the pair, fully validated, and written by temporary file and atomic rename);
 - copies the egress and DLQ files as `legN.egress` and `legN.dlq`.
 
 ### Comparison
@@ -93,7 +94,7 @@ Each comparison is SHA-256 equality of the whole file. Comparing egress and DLQ 
 ### Verdict, exit codes and diagnostics
 
 `museum/handshake/verify_handshake.sh`:
-- builds the three runtimes and the C operators into an out-of-tree build directory, so source trees stay unchanged;
+- builds the three runtimes into an out-of-tree build directory, so source trees stay unchanged (building `nc-rust` includes compiling and statically linking the C reference operators, which needs a C compiler on the build host);
 - runs, for each fixture in order (G1, G2, G3), the reference runs and then the relay;
 - runs each leg and reference run under a per-run timeout (default 300 s, overridable by `NC_HANDSHAKE_TIMEOUT_S`);
 - stops at the first failure.
@@ -125,7 +126,7 @@ A read-only Python package (`numpy`, DuckDB, `pyarrow`) for analytics over commi
   - `numpy.memmap(path, mode='r')` with little-endian structured dtypes;
   - the header page sits at offset 0, the slot region at 4096, and the Merkle trailer at `4096 + align4096(slot_count × 64)`;
   - dtype field offsets and sizes are checked against `libraries/conformance/layout/fields.txt` at import time.
-- **Verification.** Before querying, the reader verifies the export as `NC-LIB-STATE` restore does: size, magic, header CRC, leaves and root, using `hashlib`/`zlib`.
+- **Verification.** Before querying, the reader applies the full savepoint validation of `NC-LIB-STATE` (`NC-LIB-STATE-031`), in its order, using `hashlib`/`zlib`: header structure (including magic), header CRC, exact file size and zero padding, then every Merkle leaf and the root.
 - **SQL.** DuckDB queries an Arrow view over the verified slot array. Floating-point aggregates are allowed here, because nothing is written back.
 - **Compaction.** The compactor converts committed egress and DLQ prefixes to Parquet (Zstd):
   - one row per record, one column per `WireRecord` envelope field;
@@ -146,7 +147,7 @@ An OpenTofu module that computes capacity in HCL `locals` and exposes it as `out
 
 An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach the same state bytes when folded on a GPU in arbitrary order as when applied in ingress order on the CPU. It is a showcase for that algebra.
 
-- **Operators in scope:** `fraud.spend` and `fraud.velocity` from the reference chain. `fraud.geo` declares no algebra and is excluded.
+- **Operators in scope:** `fraud.spend` and `fraud.velocity` from the reference chain, the operators that declare `ASSOCIATIVE | COMMUTATIVE`. `fraud.geo` declares only `STICKY_ONLY` (its update is order-dependent) and is excluded.
 - **Input:**
   - a verified export at epoch `E−1`;
   - the ingress records of epoch `E`;
@@ -154,7 +155,8 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 - **GPU fold:** a `wgpu` compute pass reduces the epoch's live records per `domain_id`.
   - `total_spend_cents` uses a wrapping 64-bit sum, emulated with `u32` low/high pairs and carry (WGSL has no 64-bit integers).
   - `tx_count` uses a wrapping 64-bit count.
-  - Each sticky flag is an OR of its rule over the records.
+  - `fraud.spend`'s sticky flag (`risk_flags[0]`) is the prior flag OR'd with `primary_value > 500_000` over the records.
+  - `fraud.velocity`'s sticky flag (`risk_flags[1]`) is the prior flag OR'd with `tx_count > 25` evaluated on the folded `tx_count`.
   - No floating point is involved.
 - **Comparison:** for every slot, the owned bytes of the in-scope operators after the GPU fold must equal the same bytes in the CPU export at epoch `E`. The exhibit reports the first differing `domain_id`.
 - The CPU export is the reference. Nothing the GPU computes is written to any savepoint, egress or DLQ file.
@@ -163,7 +165,7 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 
 | Decision | Chosen | Alternatives Considered | Rationale |
 |---|---|---|---|
-| `museum/` node shape | One leaf with `HANDSHAKE`, `COLD`, `INFRA`, `GPU` facets | Sub-HLD with a child leaf per part | The parts share one intent (outside-in verification of `libraries/`), and only the handshake is active; promote when a deferred part gains its own design decisions. |
+| `museum/` node shape | One leaf with `HS`, `COLD`, `INFRA`, `GPU` facets | Sub-HLD with a child leaf per part | The parts share one intent (outside-in verification of `libraries/`), and only the handshake is active; promote when a deferred part gains its own design decisions. |
 | State comparison artifact | Canonical export per `NC-LIB-STATE` §7 | Hash `B.a`/`B.b`; hash live state | A/B file assignment depends on restore history, so raw files differ across equivalent runs. |
 | Operator implementations | Native operators per runtime; C via `nc-rust` FFI | One C operator called from every runtime | Per-language implementations prove the integer semantics are portable, not only the host plumbing. |
 | Reference | `nc-rust` + C, partition `3`, a fresh run per stop point, gated on committed goldens | Each runtime as its own baseline; one reference resumed between stop points | The C operator is the reference semantics. Fresh per-stop runs keep the reference free of restore behavior. The goldens catch reference regressions. |
@@ -178,9 +180,9 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 
 ## Dependencies on `NC-LIB`
 
-1. `NC-LIB-CONF` owns the fraud reference chain, its C implementation, and fixtures G1–G3. G3 has a dead-lettered record in every epoch.
-2. `nc-rust run --operator-impl c-ffi` selects the C reference operators.
-3. The stderr stop line has the same field names and `stop` strings (`end_of_input`, `end_of_stream`, `stop_at_epoch`) in all three runtimes. `records_in` counts the ingress records the process consumed from its restore cursor onward, and excludes the barrier re-read during restore (`NC-LIB-RT` characteristic C4). Every consumed record counts, including END_OF_STREAM; records after END_OF_STREAM are never read.
+1. `NC-LIB-CONF` owns the fraud reference chain, its C implementation, fixtures G1–G3 and their committed digests. G3 has a dead-lettered record in every epoch and covers DLQ reasons 1..11; reasons 12 and 13 are reserved for the deferred Tier-2 sandbox and appear in no fixture.
+2. `nc-rust run --operator-impl c-ffi` selects the C reference operators, which `nc-rust`'s build script compiles and links statically. `nc-go` and `nc-elixir` reject `--operator-impl` with exit 64, so the handshake passes it only to `nc-rust`.
+3. The stderr stop line has the same field names and `stop` strings (`end_of_input`, `end_of_stream`, `stop_at_epoch`) in all three runtimes. `records_in` counts the ingress records the process consumed from its restore cursor onward, and excludes the barrier re-read during restore (`NC-LIB-RT-041`, `NC-LIB-STATE-036`). Every consumed record counts, including END_OF_STREAM; records after END_OF_STREAM are never read.
 4. `NC-LIB-CONF` golden fixtures are 10,001 records on disk: 10,000 positions followed by END_OF_STREAM. Relay leg 3 of G1 therefore expects `records_in = 10,001 − 5,000 = 5,001`.
 
 ## Open Questions & Future Decisions
@@ -193,7 +195,7 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 
 ## References
 
-- `docs/high-level-design.md` § `museum/`, § Success Metrics
-- `docs/intent/libraries/state/state-design.md` §§ 4–7 (file format, commit, restore, canonical export)
-- `docs/intent/libraries/runtime/runtime-design.md` §§ 4, 7, 8 (barriers, stop-at-epoch, CLI, characteristics)
+- `docs/high-level-design.md` § Approach 5 (namespace dependency boundary), § System Design, § Success Metrics (Cross-Runtime Handshake)
+- `docs/intent/libraries/state/state-design.md` §§ 4–7 (file format, commit, restore, canonical export) and `state-specs.md` (`NC-LIB-STATE-031`, `-038`, `-047`)
+- `docs/intent/libraries/runtime/runtime-design.md` §§ 4, 7 (barriers and stop-at-epoch; CLI, stop line and exit codes)
 - `docs/intent/libraries/conformance/conformance-design.md` (datagen, goldens, reference operators)
