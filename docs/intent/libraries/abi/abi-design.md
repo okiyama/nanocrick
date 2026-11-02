@@ -101,6 +101,8 @@ The host validates each ingress record in this exact order. The first failure de
    - `domain_id ≥ slot_count` → `DOMAIN_OUT_OF_RANGE` (8).
 6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11) for first-operator `REJECT`. (`OPERATOR_TRAP` 12 and `OPERATOR_PROTOCOL` 13 remain in the DLQ reason code space, reserved for the `[D]` Tier-2 Wasm sandbox; in Tier-1 native/C-FFI execution, any operator protocol violation is a fatal runtime error that exits 70 with `NC-E-OPERATOR-PROTOCOL`, and a panic, trap or exception inside a Tier-1 operator exits 70 with `NC-E-OPERATOR-TRAP`.) Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0` or `NC-ZOO` rejecting an invalid `target_entity`) use the first operator returning `REJECT` (`3`) before any slot or scratch write → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
 
+`KEYDIR_FULL` (14) is the DLQ reason of the `[D]` key directory (state LLD §2.1): a record whose external key finds no empty entry in the fixed-capacity table. It is written with `dlq_op_index = 0xFF`. Its place in the ordered validation above is fixed with the key-directory spec. `NCCONST.cpy` lists it as `NC-DLQ-KEYDIR-FULL`; the `nanocrick_abi.h` enum row and the binding rows follow with the implementation.
+
 ## 6. Dead-letter and egress record forms
 
 **DLQ record.** The byte-exact original ingress record, except bytes 45..47, which carry `dlq_op_index` (`NC_DLQ_OP_HOST` = `0xFF` for host validation, or the 0-based operator index `0..op_count-1`) and `dlq_reason`. No other byte is changed: `op_scratch` keeps its ingress bytes, and because `REJECT` is returned before any operator write, no operator-time write exists at DLQ time. `record_crc32` is never recomputed, so a DLQ consumer can zero bytes 45..47 and re-verify the producer's CRC. For `RESERVED_NONZERO` records, the original contents of bytes 45..47 are not preserved.
@@ -187,7 +189,7 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 - `algebra_flags`: `NC_ALG_ASSOCIATIVE` (`0x01`), `NC_ALG_COMMUTATIVE` (`0x02`), `NC_ALG_STICKY_ONLY` (`0x04`, meaning every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag; it claims nothing about the operator's other fields);
 - a NUL-padded name.
 
-**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`.
+**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`, and 4 reserved zero bytes at offset 20. It carries no tick id or tick timestamp: operators never observe ticks, which only the runtime's `TickHandler` receives (runtime LLD §4).
 
 **Verdicts:**
 
@@ -255,3 +257,4 @@ Savepoint vectors live in the state LLD.
 | Validation strictness | Reject non-zero reserved bytes | Zero them silently | A silent fix-up hides producer bugs, and runtimes would then disagree on output bytes. |
 | Operator record writes (v1) | Owned `op_scratch` only | Arbitrary record mutation | Keeps egress a pure function of input and state. Transforming and record-emitting operators (LOB execution reports, ECS events) are a v2 extension with an output buffer. |
 | Byte order | Little-endian only, compile-time `#error` otherwise | Endian-neutral accessors | Every target platform (x86-64, aarch64, wasm32, the GPU) is little-endian. |
+| Tick fields in `NC-OP-CTX` | Not carried: `NC-OP-CTX` stays 24 bytes with 4 reserved bytes at offset 20 | Growing `NC-OP-CTX` to 40 bytes with `tick_id` and `tick_timestamp_ns`; a separate tick-context struct passed to operators | No operator in the design consumes tick fields, and the runtime's tick handler already receives both. A copybook change would cascade through the C header and the Rust, Go and Elixir bindings and the layout conformance check. |

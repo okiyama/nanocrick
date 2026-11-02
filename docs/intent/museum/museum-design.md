@@ -14,7 +14,6 @@ prefix: NC-MUSEUM
 | Handshake | `museum/handshake/` | `NC-MUSEUM-HS` | active (M1–M4) | State and output survive runtime and topology changes bit-exact |
 | Cold path | `museum/cold-path/` | `NC-MUSEUM-COLD` | design-only `[D]` | Analytics read committed state without touching the hot path |
 | Infra | `museum/infra/` | `NC-MUSEUM-INFRA` | design-only `[D]` | Capacity is a deterministic function of measured throughput and geometry |
-| GPU parity | `museum/gpu-parity/` | `NC-MUSEUM-GPU` | design-only `[D]` | Associative operators fold to the same state bytes on a GPU as on the CPU |
 
 ## Handshake (`museum/handshake/`)
 
@@ -105,7 +104,7 @@ Each comparison is SHA-256 equality of the whole file. Comparing egress and DLQ 
 | 1 | Mismatch: a hash comparison, a golden check, a stop-line value, a `records_in` count, or a missing `B.a`/`B.b` before a resume |
 | 2 | Build failure |
 | 3 | A leg or reference run exited non-zero |
-| 4 | `savepoint export` failed |
+| 4 | `savepoint export` failed (`nc-rust savepoint export` exits 65, `NC-E-SAVEPOINT-INVALID`, when the base has no valid file) |
 | 5 | A leg or reference run exceeded its timeout |
 
 On any failure the script prints the fixture, the run or leg, and the artifact, and it keeps the scratch directories as evidence. On success it deletes them.
@@ -140,7 +139,7 @@ A read-only Python package (`numpy`, DuckDB, `pyarrow`) for analytics over commi
 An OpenTofu module that computes capacity in HCL `locals` and exposes it as `outputs`. It provisions nothing and uses no data sources, provider lookups, clock or random functions.
 
 - **Inputs:** `target_msgs_per_sec`, `record_size_bytes`, `ring_buffer_slots`.
-- **Constants:** per-node throughput and memory figures for each target (`firecracker`, `unikraft`). They come from a committed, machine-readable constants file holding the measured `gym/fraud-velocity` results. The module reads that file as data; it imports no `gym/` code. When the file is absent, the module fails at plan time.
+- **Constants:** per-node throughput and memory figures for each target (`firecracker`, `unikraft`). They come from a committed, machine-readable constants file, a sibling of `RESULTS.md` in `gym/fraud-velocity/`, which that harness owns and writes from its measured results. The module reads that file as data; it imports no `gym/` code. When the file is absent, the module fails at plan time.
 - **Outputs:** `required_nodes` and `vm_memory_mb` per target, with every division rounded up.
 
 ## GPU Parity (`museum/gpu-parity/`) — `[D]`
@@ -189,9 +188,9 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 
 ### Deferred
 1. Whether the relay also runs in other leg orders (for example Rust → Go → Elixir).
-2. Infra formulas, and the format of the measured-constants file.
+2. Infra formulas, and the schema of the measured-constants file.
 3. Cold-path query catalog.
-4. GPU parity input sizes and whether it also runs over G2's Zipf distribution.
+4. GPU parity input sizes, how the exhibit matches dead-lettered records to the CPU DLQ, and whether it also runs over G2's Zipf distribution.
 
 ## References
 

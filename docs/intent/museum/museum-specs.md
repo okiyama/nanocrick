@@ -82,7 +82,7 @@ In these specs, "the handshake" is `museum/handshake/verify_handshake.sh`; "the 
 
 - [D] **NC-MUSEUM-INFRA-001** — The infra module shall output `required_nodes` and `vm_memory_mb` for each target (`firecracker`, `unikraft`) computed from `target_msgs_per_sec`, `record_size_bytes`, `ring_buffer_slots` and the measured constants file.
 - [D] **NC-MUSEUM-INFRA-002** — The infra module shall declare no resources and use no data sources, provider lookups, clock functions or random functions.
-- [D] **NC-MUSEUM-INFRA-003** — If the measured constants file (per-target throughput and memory figures measured by `gym/fraud-velocity`) is absent, then the infra module shall fail at plan time.
+- [D] **NC-MUSEUM-INFRA-003** — If the measured constants file (per-target throughput and memory figures that `gym/fraud-velocity` measures and writes beside its `RESULTS.md`) is absent, then the infra module shall fail at plan time.
 - [D] **NC-MUSEUM-INFRA-004** — The infra module shall round every division in its capacity formulas up to the next integer.
 
 ## GPU Parity
