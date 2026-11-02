@@ -206,7 +206,7 @@ type AccountState struct { TotalSpendCents int64; TxCount, LastTimestampNs, Last
 type Verdict uint8 // Pass, Emit, Drop, Reject; any other value is a protocol violation
 const NCDLQOpHost uint8 = 0xFF
 # Elixir: Nanocrick.ABI.dlq_op_host() :: 0xFF
-type OpInfo struct { Name string; Layout uint8; Profile uint16; OwnedSlotBytes uint64
+type OpInfo struct { Name string; ABIVersion uint32; Layout uint8; Profile uint16; OwnedSlotBytes uint64
     OwnedScratchBytes uint32; Associative, Commutative, StickyOnly bool }
 type OpCtx struct { EpochID uint64; OpIndex, OpCount, ABIVersion, Reserved uint32 }
 type Operator interface {
@@ -217,8 +217,9 @@ func (t *StateTable) Account(domainID uint32) *AccountState
 type Source interface { Pull(buf []WireRecord) (int, error); Seek(recordIndex uint64) error; LenRecords() (uint64, bool) }
 type Sink interface { Push(recs []WireRecord) error; Sync() (uint64, error); Truncate(n uint64) error; LenRecords() (uint64, error) }
 type Config struct { In, Out, DLQ, Savepoint string; SlotCount uint64; Profile uint16; Layout uint8
-    Partition []int; BatchSize, RingCapacity int; StopAtEpoch uint64; VerifyOwnership bool }
+    Partition []int; BatchSize, RingCapacity int; StopAtEpoch uint64 /* 0: none */; VerifyOwnership bool }
 func Run(cfg Config, ops []Operator) (RunReport, error) // error is *nc.Error{Code, ExitCode, Detail}
+func Main(args []string, stdout, stderr io.Writer) int  // the §7 CLI; cmd/nc-go exits with its result
 ```
 
 - Concurrent writes from different goroutines to different fields of one struct do not race under the Go memory model, so `*AccountState` is safe under the ownership rule.
