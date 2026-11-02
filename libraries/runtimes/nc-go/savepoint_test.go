@@ -1,0 +1,170 @@
+package nc
+
+import (
+	"encoding/hex"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func hx(b []byte) string { return hex.EncodeToString(b) }
+
+// @spec NC-LIB-STATE-012, NC-LIB-STATE-013, NC-LIB-STATE-014, NC-LIB-STATE-015
+func TestMerkleAndHeaderKnownAnswers(t *testing.T) {
+	z := make([]byte, 3000*64)
+	l := MerkleLeaves(z)
+	if len(l) != 3 || ChunkCount(3000) != 3 {
+		t.Fatal("chunk count 3000")
+	}
+	if hx(l[0][:]) != "3266304f31be278d06c3bd3eb9aa3e00c59bedec0a890de466568b0b90b0e01f" ||
+		hx(l[2][:]) != "4f06a201ddda7aed9c2514fe8df80be05872bfa1e4178175db2ef1b7163036a1" {
+		t.Fatal("leaves")
+	}
+	r := MerkleRoot(z)
+	if hx(r[:]) != "54812d574e387ec5c3598322003ca1324e1ec1dc5de30bef96e7e098e08e35bb" {
+		t.Fatal("root 3000")
+	}
+	big := make([]byte, 1_000_000*64)
+	rb := MerkleRoot(big)
+	if ChunkCount(1_000_000) != 977 || hx(rb[:]) != "acc48b091384483de0592359a827dcb0f22131a953f6bc6d62b299da1197f7cd" {
+		t.Fatal("root 1M")
+	}
+	if FileSize(1_000_000) != 64_036_864 {
+		t.Fatal("file size")
+	}
+	h := SavepointHeader{LayoutVersion: 1, HeaderSize: 128, SlotSize: 64, ProfileID: 1, ChunkSize: 65536, ChunkCount: 977,
+		SlotCount: 1_000_000, EpochID: 1, IngressRecordOffset: 250_001, StateRoot: rb, BarrierTimestampNs: 1_700_000_000_250_000_000}
+	copy(h.Magic[:], "NCRKSVPT")
+	if HeaderCRC32(&h) != 0xc902d889 {
+		t.Fatalf("header crc %#x", HeaderCRC32(&h))
+	}
+}
+
+// The in-memory image of a creation commit validates, and each corruption fails its own check.
+// @spec NC-LIB-STATE-010, NC-LIB-STATE-011, NC-LIB-STATE-031, NC-LIB-STATE-048
+func TestImageValidatesAndCorruptionsFailInOrder(t *testing.T) {
+	st := NewStateTable(3000)
+	st.Account(2999).TxCount = 5
+	img := Image(st, ProfileAccount, CommitHeader{EpochID: 1, IngressRecordOffset: 7, BarrierTimestampNs: 9})
+	if uint64(len(img)) != FileSize(3000) {
+		t.Fatal("image size")
+	}
+	h, err := ValidateBytes(img)
+	if err != nil || h.EpochID != 1 || h.IngressRecordOffset != 7 {
+		t.Fatalf("valid image: %v", err)
+	}
+	for _, c := range []struct {
+		why string
+		f   func(b []byte) []byte
+	}{
+		{"TooShort", func(b []byte) []byte { return b[:100] }},
+		{"Magic", func(b []byte) []byte { b[0] = 'X'; return b }},
+		{"HeaderReserved", func(b []byte) []byte { b[110] = 1; return b }},
+		{"HeaderPadding", func(b []byte) []byte { b[200] = 1; return b }},
+		{"HeaderCrc", func(b []byte) []byte { b[40] ^= 1; return b }},
+		{"FileSize", func(b []byte) []byte { return b[:len(b)-4096] }},
+		{"SlotTailPadding", func(b []byte) []byte { b[4096+3000*64] = 1; return b }},
+		{"TrailerTailPadding", func(b []byte) []byte { b[len(b)-1] = 1; return b }},
+		{"Leaf(2)", func(b []byte) []byte { b[4096+2999*64] ^= 1; return b }},
+	} {
+		b := append([]byte(nil), img...)
+		_, err := ValidateBytes(c.f(b))
+		if err == nil || !strings.Contains(err.Error(), c.why) {
+			t.Errorf("%s: got %v", c.why, err)
+		}
+	}
+}
+
+// Creation commits write the tmp image, fdatasync it, rename it and fsync the directory, after the
+// sinks are synced; every later commit is in place.
+// @spec NC-LIB-STATE-022, NC-LIB-STATE-023, NC-LIB-CONF-025
+func TestCommitSyscallOrder(t *testing.T) {
+	d := newCell(t, fixtureG1())
+	var ev []string
+	commitTrace = func(op, path string) { ev = append(ev, op+" "+filepath.Base(path)) }
+	defer func() { commitTrace = nil }()
+	if _, err := Run(d.config([]int{3}, 4096, 1024, false), fraudChain()); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"fdatasync egress.bin", "fdatasync dlq.bin", "write sp.a.tmp", "fdatasync sp.a.tmp", "rename sp.a", "fsync " + filepath.Base(string(d)),
+		"fdatasync egress.bin", "fdatasync dlq.bin", "write sp.b.tmp", "fdatasync sp.b.tmp", "rename sp.b", "fsync " + filepath.Base(string(d)),
+		"fdatasync egress.bin", "fdatasync dlq.bin", "write sp.a", "fdatasync sp.a", "write sp.a", "fdatasync sp.a",
+		"fdatasync egress.bin", "fdatasync dlq.bin", "write sp.b", "fdatasync sp.b", "write sp.b", "fdatasync sp.b",
+		"fdatasync egress.bin", "fdatasync dlq.bin",
+	}
+	// Collapse consecutive identical writes (one per page).
+	var got []string
+	for _, e := range ev {
+		if len(got) > 0 && got[len(got)-1] == e && strings.HasPrefix(e, "write ") {
+			continue
+		}
+		got = append(got, e)
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("events:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// @spec NC-LIB-STATE-038, NC-LIB-STATE-045, NC-LIB-STATE-046, NC-LIB-STATE-047
+func TestExport(t *testing.T) {
+	d := newCell(t, fixtureG1())
+	if _, err := Run(d.config([]int{3}, 4096, 1024, false), fraudChain()); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := os.ReadFile(d.p("sp.a"))
+	b, _ := os.ReadFile(d.p("sp.b"))
+	os.WriteFile(d.p("export.bin.tmp"), []byte("stale"), 0o644)
+	h, err := Export(d.p("sp"), d.p("export.bin"))
+	if err != nil || h.EpochID != 4 {
+		t.Fatalf("export: %v", err)
+	}
+	e, _ := os.ReadFile(d.p("export.bin"))
+	if string(e) != string(b) {
+		t.Fatal("export is not sp.b (epoch 4)")
+	}
+	if _, err := os.Stat(d.p("export.bin.tmp")); !os.IsNotExist(err) {
+		t.Fatal("tmp left behind")
+	}
+	for _, s := range []string{".a", ".b", ".a.tmp", ".b.tmp", "/../" + filepath.Base(string(d)) + "/sp.a"} {
+		_, err := Export(d.p("sp"), d.p("sp")+s)
+		var ne *Error
+		if !errors.As(err, &ne) || ne.Code != "NC-E-USAGE" || ne.ExitCode != 64 {
+			t.Errorf("--out sp%s: %v", s, err)
+		}
+	}
+	a2, _ := os.ReadFile(d.p("sp.a"))
+	b2, _ := os.ReadFile(d.p("sp.b"))
+	if string(a) != string(a2) || string(b) != string(b2) {
+		t.Fatal("export touched the savepoint files")
+	}
+	// Both files invalid: 65, F untouched.
+	os.WriteFile(d.p("sp.a"), make([]byte, 8192), 0o644)
+	os.WriteFile(d.p("sp.b"), make([]byte, 8192), 0o644)
+	_, err = Export(d.p("sp"), d.p("export.bin"))
+	var ne *Error
+	if !errors.As(err, &ne) || ne.ExitCode != 65 || ne.Code != "NC-E-SAVEPOINT-INVALID" {
+		t.Fatalf("invalid: %v", err)
+	}
+	e2, _ := os.ReadFile(d.p("export.bin"))
+	if string(e2) != string(e) {
+		t.Fatal("F changed")
+	}
+	// A corrupted F.tmp write is deleted and F kept.
+	os.WriteFile(d.p("sp.b"), b, 0o644)
+	exportWrite = func(path string, data []byte) error {
+		c := append([]byte(nil), data...)
+		c[4096+10] ^= 1
+		return writeSynced(path, c)
+	}
+	defer func() { exportWrite = writeSynced }()
+	_, err = Export(d.p("sp"), d.p("export.bin"))
+	if !errors.As(err, &ne) || ne.ExitCode != 65 {
+		t.Fatalf("corrupt tmp: %v", err)
+	}
+	if _, err := os.Stat(d.p("export.bin.tmp")); !os.IsNotExist(err) {
+		t.Fatal("corrupt tmp not deleted")
+	}
+}
