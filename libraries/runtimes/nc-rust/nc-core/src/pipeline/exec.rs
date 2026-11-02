@@ -136,7 +136,10 @@ fn slot_differs(a: &[u8; 64], b: &[u8; 64], mask: u64) -> bool {
 
 impl<'s> Core<'s> {
     #[allow(clippy::too_many_arguments)]
-    fn new(ops: Vec<(Box<dyn Operator>, OpInfo, u32)>, all_owned: u64, multi_stage: bool, op_count: u32, last_stage: bool, state: &'s StateTable, epoch: u64, verify: bool) -> Self {
+    /// The per-batch buffers are sized for `batch_size` records up front: a sub-batch never holds
+    /// more, so steady-state processing never grows them (NC-LIB-RT-033).
+    // @spec NC-LIB-RT-033
+    fn new(ops: Vec<(Box<dyn Operator>, OpInfo, u32)>, all_owned: u64, multi_stage: bool, op_count: u32, last_stage: bool, state: &'s StateTable, epoch: u64, verify: bool, batch_size: usize) -> Self {
         let stage_owned: u64 = ops.iter().map(|(_, i, _)| i.owned_slot_bytes).fold(0, |a, b| a | b);
         let ops = ops
             .into_iter()
@@ -153,10 +156,10 @@ impl<'s> Core<'s> {
             bitmap: DirtyBitmap::new(state.slot_count()),
             epoch,
             verify,
-            recs: Vec::new(),
-            verdicts: Vec::new(),
-            incoming: Vec::new(),
-            live: Vec::new(),
+            recs: Vec::with_capacity(batch_size),
+            verdicts: Vec::with_capacity(batch_size),
+            incoming: Vec::with_capacity(batch_size),
+            live: Vec::with_capacity(batch_size),
         }
     }
 
@@ -568,7 +571,7 @@ pub(super) fn run(cfg: Config, mut source: Box<dyn Source>, mut sink: Box<dyn Si
         .partition
         .iter()
         .enumerate()
-        .map(|(si, &size)| Core::new(chain.by_ref().take(size).collect(), all_owned, s_count > 1, op_count, si + 1 == s_count, &state, restored_epoch, cfg.verify_ownership))
+        .map(|(si, &size)| Core::new(chain.by_ref().take(size).collect(), all_owned, s_count > 1, op_count, si + 1 == s_count, &state, restored_epoch, cfg.verify_ownership, cfg.batch_size))
         .collect();
 
     let halted = AtomicBool::new(false);
