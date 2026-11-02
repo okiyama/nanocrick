@@ -88,8 +88,16 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 - **`--stop-at-epoch E` edge cases:**
   - If `E == 0` or `E <= restored_epoch` at startup, the runtime fails immediately with `NC-E-USAGE` (exit code 64).
   - If input ends (`end_of_input` or `end_of_stream`) before epoch `E` is reached, the runtime exits normally with code 0 and `"stop": "end_of_input"` or `"end_of_stream"`.
-- **Hard batch boundary.** A CHECKPOINT always ends the current batch, including under `[D]` M5 radix partitioning or sharding. No record after a barrier is processed before the barrier commits.
-- **TICK (`0xFC`):** In pipelines without a tick handler (v1 default), forwarded through the stage rings without calling operators and counted in `ingress_index` and `records_control`. `[D]` When a tick handler hook (`on_tick(tick_id, timestamp_ns, &StateTable)`) is registered on the pipeline (`NC-ZOO`), all stages drain prior records up to the `TICK`, the tick handler runs deterministically over the state table (and may emit `AudioEventRecord`s or v2 output records), and stages then resume.
+- **Hard batch boundary.** A CHECKPOINT always ends the current batch, including under `[D]` M5 radix partitioning or sharding. No record after a barrier is processed before the barrier commits. With a tick handler registered, a TICK is a hard batch boundary in the same way: no record after it is processed before the handler returns.
+- **TICK (`0xFC`):** A TICK is valid when it passes host validation as a control record (ABI LLD §4–5: zero envelope fields and payload, CRC when present); its `sequence_id` is the tick id and its `timestamp_ns` is free. An invalid TICK is dead-lettered like any record and never reaches a tick handler. A valid TICK occupies its `ingress_index` and is counted in `records_in` and `records_control`, so a later CHECKPOINT's `ingress_record_offset` covers it.
+  - **Without a tick handler** (the default, and the CLI): forwarded through the stage rings without calling operators.
+  - **With a tick handler** (`PipelineBuilder::tick_handler`, a `TickHandler` whose `on_tick(tick_id, timestamp_ns, &StateTable)` receives the TICK's `sequence_id` and `timestamp_ns`), the TICK is a drain point handled like a CHECKPOINT without a commit:
+    1. Stage 0 ends the current batch at the TICK, forwards it, and pulls nothing more until the terminal stage signals that the handler has returned.
+    2. Each later stage processes every record ahead of the TICK, then forwards it.
+    3. When the terminal stage receives it, every earlier record has passed every operator and every stage is idle. The terminal stage buffers the earlier records' egress and DLQ forms in order, calls the handler once on its own thread, calls `StateTable::mark_all_dirty()` (state LLD §3) because the handler's writes bypass the private dirty bitmaps, and signals stage 0 to resume.
+  - **Determinism.** The handler sees exactly the state left by the records before the TICK and runs while no operator runs, so its reads and writes are identical for every partition, batch size and ring capacity. Its inputs (the TICK's fields and the state table) are the same after a restore, so a restored run repeats an uninterrupted one. The handler follows the operator purity contract (ABI LLD §9: no allocation, blocking, I/O, clocks, floating point or mutable state outside the state table), except that it may read and write any slot byte; ownership masks and `--verify-ownership` do not apply to it.
+  - **Output.** The handler changes only state. Emitting `AudioEventRecord`s or output records from a TICK belongs to the deferred Operator ABI v2 (`NC-LIB-ABI-057`).
+  - **Panic.** A panic inside the handler is a panic outside an operator call: exit 70 with `NC-E-INVARIANT`, no DLQ record, no commit, and the counters up to and including the TICK.
 - **END_OF_STREAM (`0xFE`) or end of input:** drain, push and sync egress and DLQ, stop. No commit. Bytes after a valid `END_OF_STREAM` are never read (`"stop": "end_of_stream"` vs. `"end_of_input"` at clean EOF).
 - **Trailing partial record** (EOF reached before `END_OF_STREAM` with `1..127` trailing bytes): process every complete record before the partial tail, including committing any CHECKPOINT among them, then drain, sync, and fail with `NC-E-INPUT-TRUNCATED` (exit 65, `"stop": "error"`) with no further commit. A short read holds the batch's complete records for processing, so the outcome is the same for every batch size.
 
@@ -142,7 +150,12 @@ pub trait Operator: Send + 'static {
                    verdicts: &mut [Verdict]) -> usize { /* default: in-order loop over recs (n >= 1), skipping verdicts[i] != Pass when op_index > 0, stopping at first REJECT/protocol failure and returning m (1..=n) including the failing record */ }
 }
 pub struct StateTable;                 // shared across stage threads; Sync
-impl StateTable { pub fn slot(&self, domain_id: u32) -> SlotRef<'_>; pub fn prefetch(&self, domain_id: u32); pub fn len(&self) -> u64; }
+impl StateTable { pub fn slot(&self, domain_id: u32) -> SlotRef<'_>; pub fn prefetch(&self, domain_id: u32); pub fn len(&self) -> u64;
+                  pub fn read_slot(&self, domain_id: u32) -> [u8; 64]; pub fn write_slot(&self, domain_id: u32, bytes: &[u8; 64]);
+                  pub fn mark_all_dirty(&self); }
+pub trait TickHandler: Send + 'static {  // also implemented for FnMut(u64, u64, &StateTable) + Send + 'static
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable);
+}
 pub struct SlotRef<'a>;                // Copy; field-granular raw access, never &mut StateSlot
 impl<'a> SlotRef<'a> { pub fn account(self) -> AccountRef<'a>; }
 pub struct AccountRef<'a>;             // getters + setters per field; set_risk_flag(rule, v)
@@ -163,6 +176,7 @@ impl PipelineBuilder {
     pub fn profile(self, p: Profile) -> Self;  pub fn layout(self, l: Layout) -> Self;  pub fn slot_count(self, n: u64) -> Self;
     pub fn batch_size(self, n: usize) -> Self; pub fn ring_capacity(self, n: usize) -> Self;
     pub fn stop_at_epoch(self, epoch: u64) -> Self; pub fn verify_ownership(self, v: bool) -> Self;
+    pub fn tick_handler(self, h: impl TickHandler) -> Self;
     pub fn build(self) -> Result<Pipeline, NcError>;
 }
 pub struct RunReport { pub records_in: u64, pub records_out: u64, pub records_dlq: u64,
@@ -293,6 +307,8 @@ Each is testable. Throughput and latency figures are not characteristics; they l
 | Ordering | In-order SPSC chain with tombstones; terminal stage writes all outputs | Re-sequencer keyed on `sequence_id` | `sequence_id` may have gaps or be malformed; `ingress_index` is dense by construction. |
 | Operator fault handling (`C7`) | First-operator `REJECT` must return before any slot/scratch write (no host restore); Tier-1 `OPERATOR_PROTOCOL` and `--verify-ownership` violations are fatal (`exit 70`, `NC-E-OPERATOR-PROTOCOL`) | Restoring slot snapshots after a Tier-1 protocol violation | An in-process Tier-1 operator that violates the ABI or its ownership mask has a bug and cannot be trusted not to have corrupted process memory; halting with exit 70 surfaces the bug immediately without hot-loop snapshot overhead. |
 | Barrier alignment | Blocking: stages pause after forwarding | Asynchronous per-stage snapshots of owned fields | Simple and obviously correct; the pause lasts ring depth plus commit time. Asynchronous snapshots are an M5 candidate. |
+| Where a tick handler runs | Terminal stage, after a blocking drain like a CHECKPOINT's | Stage 0 when it reads the TICK; one handler slice per stage | Only the terminal stage knows that every earlier record has passed every operator. Stage 0 would run while later stages still apply earlier records, and per-stage slices would split one state transition across threads. |
+| Dirty tracking of tick-handler writes | `mark_all_dirty()` after every handler call | The handler marking the pages it writes | A missed mark yields a savepoint that verifies yet differs from live state. Handlers that advance a simulation touch most slots anyway, so the full write costs them little. |
 | Who writes the DLQ | Terminal stage only | Whichever stage detects the fault | A single writer keeps DLQ order equal to ingress order. |
 | Rust slot access | `SlotRef` raw field setters | `&mut StateSlot` | Avoids aliasing UB across stage threads. |
 | Rust stage ring | Fixed-array SPSC ring with atomic cursors and thread park/unpark | `std::sync::mpsc::sync_channel` | The std channel allocates the first time a thread or channel blocks, which can happen long after warm-up and breaks `C2`. |

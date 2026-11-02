@@ -181,6 +181,23 @@ pub trait Operator: Send + 'static {
     }
 }
 
+/// A tick handler (runtime-design §4 TICK): called once per valid TICK, on the terminal stage,
+/// after every earlier record has passed every operator and before any later record enters one.
+/// It may read and write any slot byte; it must be a pure function of its arguments and the
+/// table (no I/O, clocks, floating point or state kept outside the table).
+pub trait TickHandler: Send + 'static {
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable);
+}
+
+impl<F> TickHandler for F
+where
+    F: FnMut(u64, u64, &StateTable) + Send + 'static,
+{
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable) {
+        self(tick_id, timestamp_ns, state)
+    }
+}
+
 pub trait Source: Send {
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError>;
     fn seek(&mut self, record_index: u64) -> Result<(), NcError>;
@@ -234,15 +251,16 @@ pub struct Pipeline {
     dlq: Box<dyn Sink>,
     ops: Vec<Box<dyn Operator>>,
     infos: Vec<OpInfo>,
+    tick: Option<Box<dyn TickHandler>>,
 }
 
 impl Pipeline {
     pub fn builder() -> PipelineBuilder {
         PipelineBuilder::default()
     }
-    // @spec NC-LIB-RT-010, NC-LIB-RT-020, NC-LIB-RT-022, NC-LIB-RT-023, NC-LIB-RT-025, NC-LIB-RT-026
+    // @spec NC-LIB-RT-010, NC-LIB-RT-020, NC-LIB-RT-022, NC-LIB-RT-023, NC-LIB-RT-025, NC-LIB-RT-026, NC-LIB-RT-027
     pub fn run(self) -> Result<RunReport, NcError> {
-        exec::run(self.cfg, self.source, self.sink, self.dlq, self.ops, self.infos)
+        exec::run(self.cfg, self.source, self.sink, self.dlq, self.ops, self.infos, self.tick)
     }
 }
 
@@ -260,6 +278,7 @@ pub struct PipelineBuilder {
     ring_capacity: usize,
     stop_at_epoch: Option<u64>,
     verify_ownership: bool,
+    tick: Option<Box<dyn TickHandler>>,
 }
 
 impl Default for PipelineBuilder {
@@ -278,6 +297,7 @@ impl Default for PipelineBuilder {
             ring_capacity: 1024,
             stop_at_epoch: None,
             verify_ownership: false,
+            tick: None,
         }
     }
 }
@@ -337,6 +357,11 @@ impl PipelineBuilder {
     }
     pub fn verify_ownership(mut self, on: bool) -> Self {
         self.verify_ownership = on;
+        self
+    }
+    /// Registers the tick handler: every valid TICK then drains the stages and calls it.
+    pub fn tick_handler(mut self, h: impl TickHandler) -> Self {
+        self.tick = Some(Box::new(h));
         self
     }
     /// Usage checks (64), then build-time configuration checks (78) in the order
@@ -415,6 +440,7 @@ impl PipelineBuilder {
             dlq,
             ops: self.ops,
             infos,
+            tick: self.tick,
         })
     }
 }

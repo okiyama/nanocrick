@@ -55,6 +55,15 @@ impl StateTable {
         // SAFETY: the index is in bounds of the allocation (checked above).
         unsafe { self.base().add(domain_id as usize * 64 + offset) }
     }
+    /// Copies out one slot's 64 bytes. Callers read it only while no stage writes that slot
+    /// (a tick handler, a barrier, tests).
+    pub fn read_slot(&self, domain_id: u32) -> [u8; 64] {
+        let mut out = [0u8; 64];
+        // SAFETY: `byte_ptr` checks the slot is in bounds; its 64 bytes are initialized and no
+        // thread writes them during this copy (caller contract above).
+        unsafe { std::ptr::copy_nonoverlapping(self.byte_ptr(domain_id, 0), out.as_mut_ptr(), 64) };
+        out
+    }
     /// Writes one slot's 64 bytes (test and restore helper).
     pub fn write_slot(&self, domain_id: u32, bytes: &[u8; 64]) {
         let p = self.byte_ptr(domain_id, 0);
