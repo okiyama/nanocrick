@@ -279,7 +279,7 @@ fn restore_refuses_slots_that_violate_the_field_bounds() {
     assert_eq!(target.sim.restore(&ok), Ok(()));
 }
 
-// @spec NC-ZOO-SP-004
+// @spec NC-ZOO-SP-004, NC-ZOO-SP-007
 #[test]
 fn restore_sets_the_clock_counters_rings_and_committed_image() {
     let (donor_world, img) = donor();
