@@ -105,7 +105,8 @@ enum nc_dlq_reason {
     NC_DLQ_MALFORMED_CONTROL   = 10,
     NC_DLQ_OPERATOR_REJECT     = 11,
     NC_DLQ_OPERATOR_TRAP       = 12,
-    NC_DLQ_OPERATOR_PROTOCOL   = 13
+    NC_DLQ_OPERATOR_PROTOCOL   = 13,
+    NC_DLQ_KEYDIR_FULL         = 14  /* [D] key directory (NCKEYDIR.cpy) has no free entry */
 };
 
 /* dlq_op_index value for records dead-lettered by host validation. */
