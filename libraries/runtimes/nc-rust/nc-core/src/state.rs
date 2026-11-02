@@ -1,6 +1,7 @@
 //! Live state table and dirty tracking (state-design §2–3).
 use nc_abi::{bytemuck::Zeroable, StateSlot};
 use std::cell::UnsafeCell;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const PAGE: usize = 4096;
 const SLOTS_PER_PAGE: u64 = 64;
@@ -14,6 +15,8 @@ pub struct StateTable {
     /// `page_count * 64` slots: the logical slots, then the zero tail up to the 4 KiB boundary.
     slots: Box<[UnsafeCell<StateSlot>]>,
     slot_count: u64,
+    /// A whole-table dirty request (`mark_all_dirty`) not yet consumed by a barrier commit.
+    all_dirty: AtomicBool,
 }
 
 // SAFETY: all shared mutation goes through raw pointers into `UnsafeCell`s. Stage threads
@@ -27,7 +30,7 @@ impl StateTable {
     pub fn new(slot_count: u64) -> StateTable {
         let n = page_count(slot_count) * SLOTS_PER_PAGE;
         let slots = (0..n).map(|_| UnsafeCell::new(StateSlot::zeroed())).collect();
-        StateTable { slots, slot_count }
+        StateTable { slots, slot_count, all_dirty: AtomicBool::new(false) }
     }
     pub fn slot_count(&self) -> u64 {
         self.slot_count
@@ -90,6 +93,19 @@ impl StateTable {
         // `slots.len() >= slot_count` contiguous `StateSlot`s; `&mut self` makes this the only
         // access to them, and the slice stops at `slot_count`, leaving the zero tail untouched.
         unsafe { std::slice::from_raw_parts_mut(self.base() as *mut StateSlot, self.slot_count as usize) }
+    }
+    /// Requests that the next barrier commit set every page bit `0 .. page_count - 1` in `D`,
+    /// so it (and the next commit to the other file) rewrites and rehashes every slot page.
+    /// For writers that change slot bytes outside operator dispatch, which no private dirty
+    /// bitmap sees: the runtime after a tick handler, or an owner restoring a table snapshot.
+    // @spec NC-LIB-STATE-006
+    pub fn mark_all_dirty(&self) {
+        self.all_dirty.store(true, Ordering::Release);
+    }
+    /// Consumes a pending `mark_all_dirty` request.
+    #[cfg_attr(not(feature = "fs"), allow(dead_code))]
+    pub(crate) fn take_all_dirty(&self) -> bool {
+        self.all_dirty.swap(false, Ordering::AcqRel)
     }
     /// Zeroes the whole table (fresh start).
     #[cfg_attr(not(feature = "fs"), allow(dead_code))]

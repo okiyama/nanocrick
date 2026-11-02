@@ -568,9 +568,17 @@ impl Store {
     }
 
     /// Commits epoch `h.epoch_id` from `state` to the selected target.
-    // @spec NC-LIB-STATE-020, NC-LIB-STATE-021, NC-LIB-STATE-023
+    // @spec NC-LIB-STATE-020, NC-LIB-STATE-021, NC-LIB-STATE-023, NC-LIB-STATE-006
     pub fn commit(&mut self, state: &StateTable, h: &CommitHeader) -> Result<CommitStats, NcError> {
         assert_eq!(state.slot_count(), self.slot_count, "live table and store disagree on slot_count");
+        if state.take_all_dirty() {
+            // A whole-table request sets every page in D, which folds into DA and DB.
+            self.d.set_all();
+            for acc in self.acc.iter_mut() {
+                acc.or_from(&self.d);
+            }
+            self.d.clear();
+        }
         let target = match self.latest {
             Some(w) => w.other(),
             None => Which::A,

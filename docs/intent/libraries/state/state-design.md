@@ -36,7 +36,7 @@ This LLD covers:
 - **No shared bitmap words.** Bitmaps are never shared between threads. A shared word would be a lost-update race (non-atomic read-modify-write) as well as false sharing.
 - **Merging.** At a barrier all stages are quiesced (runtime LLD §4). The committer then ORs every private bitmap into `D` (dirty since the previous commit) and clears all private bitmaps.
 - **Per-file accumulators.** `DA` and `DB` hold the pages dirty since each file's last commit. At each barrier: `DA |= D; DB |= D; D = 0`. The commit writes `D_target`, then clears `D_target`.
-- **`[D]` Full-state dirty hook (`mark_all_dirty()`).** For `NC-ZOO` tick-ring rollback, `StateTable::mark_all_dirty()` sets bits `0 .. page_count - 1` in `D` so the next barrier rehashes and writes every page.
+- **Whole-table dirty request (`mark_all_dirty()`).** A writer that changes slot bytes outside operator dispatch, which no private bitmap sees, calls `StateTable::mark_all_dirty()`: the runtime after every tick-handler call (runtime LLD §4), or an owner that overwrites the table from a snapshot. The request is an atomic flag on the table, so any thread may raise it. The next barrier commit consumes it before choosing pages: it sets bits `0 .. page_count - 1` in `D` and folds `D` into `DA` and `DB`, so that commit and the next commit to the other file rewrite and rehash every slot page. A commit without a pending request is unchanged.
 
 ## 4. Savepoint file format
 
@@ -72,7 +72,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 2. **Initial file creation via `.tmp` vs. in-place A/B write:**
    - **When `target` does not yet exist on disk:** create `target.tmp` (`B.a.tmp` or `B.b.tmp`), set its length to the exact savepoint file size, write all slot pages (`0 .. page_count - 1`), compute and write all Merkle trailer pages, write the 4096-byte header page (with `epoch_id = E`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`), call `fdatasync(target.tmp)`, atomically `rename(target.tmp, target)`, `fsync` the parent directory, and clear `D_target`.
    - **When `target` already exists on disk (in-place A/B write):**
-     1. If `D_target` is a full write (all `page_count` bits set because `target` failed validation at open or has unknown divergence after restoring from the other file), first `ftruncate(target, 0)` and then `ftruncate(target, expected_file_size)` to set `target` to its exact byte length and zero any padding tails.
+     1. If `D_target` is a full write (all `page_count` bits set because `target` failed validation at open, has unknown divergence after restoring from the other file, or a whole-table dirty request (§3) was consumed), first `ftruncate(target, 0)` and then `ftruncate(target, expected_file_size)` to set `target` to its exact byte length and zero any padding tails.
      2. **Write slots.** For every page `p` (`0 <= p < page_count`) set in `D_target`, `pwrite` the 4 KiB page from live state into the slot region.
      3. **Write leaves.** For every 64 KiB chunk `c` (`c = p >> 4`) that contains at least one page set in `D_target` (a *touched chunk*), recompute `leaf[c]`, update the in-memory leaf cache, and `pwrite` every 4 KiB trailer page that holds at least one leaf of a touched chunk (`trailer_page = (c × 32) >> 12`).
      4. `fdatasync(target)`.
@@ -86,7 +86,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 - **Between in-place steps 2 and 6:** the target's slots or leaves are partly new, but its header still names the old root (or is torn). Verification fails on `target`, so restore selects the other file, which holds the previous valid epoch.
 - **Never both:** the protocol never writes to the file holding the latest valid epoch, so a valid savepoint always survives.
 
-**Full-write conditions.** `D_target` has all `page_count` bits set (`1` for `0 .. page_count - 1`, `0` above) when the target file is absent, failed validation at open, or has unknown divergence from live state (the first commit to a given file after restoring from the other file).
+**Full-write conditions.** `D_target` has all `page_count` bits set (`1` for `0 .. page_count - 1`, `0` above) when the target file is absent, failed validation at open, has unknown divergence from live state (the first commit to a given file after restoring from the other file), or has not been written since a whole-table dirty request (§3).
 
 ## 6. Restore protocol
 
@@ -141,6 +141,7 @@ Uniform keys over 1M accounts dirty nearly every page between barriers 250,000 r
 | Atomicity | Initial file creation via `.tmp` → `fdatasync` → `rename` → dir `fsync`, then in-place A/B writes with header written last | Single file with copy and rename every epoch; creating `B.a` in place on epoch 1; in-place mmap | Creating `B.a` via `.tmp` ensures a crash during the first commit leaves neither `B.a` nor `B.b` on disk so restore performs a clean fresh start instead of failing with `NC-E-SAVEPOINT-INVALID`; subsequent in-place A/B writes write only dirty 4 KiB pages. |
 | Missing pages in the stale file | Per-file accumulated dirty sets `DA` / `DB` | Writing only `D` | The stale file must also receive pages dirtied in the epoch it skipped. |
 | Snapshot via `fork()` copy-on-write | Rejected | — | Unsafe in multithreaded Rust and Go processes and impossible in BEAM; huge pages turn every first write into a 2 MiB copy. |
+| Writes outside operator dispatch | `StateTable::mark_all_dirty()`: an atomic request flag on the table, consumed by the next commit, which sets all of `D` | Writers marking the pages they touch; a `D` bitmap owned by the table | A missed page would leave a savepoint that verifies yet differs from live state. The table is what every writer holds (stage threads, tick handlers, builds without the `fs` feature), while `D`, `DA` and `DB` stay with the store that folds them; the commit is where the two meet. |
 | Dirty unit | 4 KiB page, private per stage thread, set unconditionally on every operator dispatch | 64 KiB chunk; shared bitmap; conditional post-verdict set | Unconditional bit-set per dispatched record is branchless in the hot loop, and private bitmaps avoid lost-update races. |
 | Integrity | SHA-256 Merkle over 64 KiB chunks with domain separation | XOR-fold; a single whole-file SHA-256 | XOR-fold misses paired changes. Leaves allow incremental rehash, parallel verification and naming the bad chunk. |
 | Restore verification | Full (`O(state)` Merkle check), ordering header structure + CRC + header-derived size before config compare | Lazy per-chunk check; checking CLI size before header CRC | Checking header structure/CRC and header-derived size before comparing `slot_count`/`profile_id` ensures config mismatches exit 78 (`NC-E-SAVEPOINT-CONFIG`) rather than 65 (`NC-E-SAVEPOINT-INVALID`). |
