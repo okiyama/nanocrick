@@ -115,3 +115,58 @@ fn concurrent_stage_threads_write_disjoint_fields_of_shared_slots() {
         assert_eq!(a.last_timestamp_ns(), 0, "slot {d}: no thread owns last_timestamp_ns");
     }
 }
+
+/// Slot bytes `off..off + len` as an owned-mask.
+fn mask(off: usize, len: usize) -> u64 {
+    (0..len).fold(0u64, |m, i| m | 1 << (off + i))
+}
+
+fn spend_bytes() -> u64 {
+    let (off, size) = listed("NC-STATE-SLOT", "SSA-TOTAL-SPEND-CENTS");
+    mask(off, size)
+}
+
+/// A setter whose bytes are all in the ref's owned mask succeeds, and the other bytes of the
+/// mask do not matter.
+// @spec NC-LIB-RT-032
+#[test]
+fn setter_inside_the_owned_mask_writes() {
+    let table = StateTable::new(8);
+    let a = table.slot(3).with_owned(spend_bytes()).account();
+    a.set_total_spend_cents(-5);
+    assert_eq!(a.total_spend_cents(), -5);
+    let (off, _) = listed("NC-STATE-SLOT", "SSA-RISK-GEO");
+    table.slot(3).with_owned(mask(off, 1)).account().set_risk_flag(2, 7);
+    assert_eq!(table.slot(3).account().risk_flag(2), 7);
+}
+
+/// Debug builds assert every setter's bytes lie in the owned mask the ref was handed with.
+// @spec NC-LIB-RT-032
+#[test]
+#[should_panic(expected = "owned")]
+#[cfg(debug_assertions)]
+fn u64_setter_outside_the_owned_mask_panics() {
+    let table = StateTable::new(8);
+    table.slot(3).with_owned(!spend_bytes()).account().set_total_spend_cents(1);
+}
+
+/// A mask covering only part of a 8-byte field is still a violation.
+// @spec NC-LIB-RT-032
+#[test]
+#[should_panic(expected = "owned")]
+#[cfg(debug_assertions)]
+fn u64_setter_with_a_partly_owned_field_panics() {
+    let table = StateTable::new(8);
+    let (off, size) = listed("NC-STATE-SLOT", "SSA-TX-COUNT");
+    table.slot(3).with_owned(mask(off, size - 1)).account().set_tx_count(1);
+}
+
+// @spec NC-LIB-RT-032
+#[test]
+#[should_panic(expected = "owned")]
+#[cfg(debug_assertions)]
+fn u8_setter_outside_the_owned_mask_panics() {
+    let table = StateTable::new(8);
+    let (off, _) = listed("NC-STATE-SLOT", "SSA-RISK-GEO");
+    table.slot(3).with_owned(!mask(off, 1)).account().set_risk_flag(2, 1);
+}

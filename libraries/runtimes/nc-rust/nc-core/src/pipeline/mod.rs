@@ -65,12 +65,19 @@ pub struct OpInfo {
 pub struct SlotRef<'a> {
     table: &'a StateTable,
     domain_id: u32,
+    /// Bit `b` set: slot byte `b` is owned by the operator this ref was handed to.
+    owned: u64,
 }
 
 impl<'a> SlotRef<'a> {
     pub(crate) fn new(table: &'a StateTable, domain_id: u32) -> SlotRef<'a> {
         assert!((domain_id as u64) < table.slot_count(), "slot {domain_id} out of range");
-        SlotRef { table, domain_id }
+        SlotRef { table, domain_id, owned: u64::MAX }
+    }
+    /// The same slot, restricted to the operator-owned bytes in `owned` (bit `b` set: slot
+    /// byte `b` is owned). Debug builds assert each setter's bytes lie in this mask.
+    pub fn with_owned(self, owned: u64) -> SlotRef<'a> {
+        SlotRef { owned, ..self }
     }
     /// Raw pointer to the slot for Tier-1 C operators (`nc_state_slot_t*`, NC-LIB-RT-042).
     /// Callers write through it only the bytes their operator owns.
@@ -89,6 +96,12 @@ impl<'a> SlotRef<'a> {
         u64::from_le(unsafe { p.read() })
     }
     fn write_u64(&self, off: usize, v: u64) {
+        debug_assert!(
+            self.owned >> off & 0xFF == 0xFF,
+            "write of slot bytes {off}..{} outside the operator's owned mask {:#018x}",
+            off + 8,
+            self.owned
+        );
         let p = self.table.byte_ptr(self.domain_id, off) as *mut u64;
         // SAFETY: as in `read_u64`; a raw-pointer store, never through `&mut StateSlot`.
         unsafe { p.write(v.to_le()) }
@@ -98,6 +111,11 @@ impl<'a> SlotRef<'a> {
         unsafe { self.table.byte_ptr(self.domain_id, off).read() }
     }
     fn write_u8(&self, off: usize, v: u8) {
+        debug_assert!(
+            self.owned >> off & 1 == 1,
+            "write of slot byte {off} outside the operator's owned mask {:#018x}",
+            self.owned
+        );
         // SAFETY: in-bounds byte owned by the calling operator; a raw-pointer store.
         unsafe { self.table.byte_ptr(self.domain_id, off).write(v) }
     }
@@ -165,12 +183,13 @@ pub trait Operator: Send + 'static {
     // @spec NC-LIB-ABI-055
     fn apply_batch(&mut self, ctx: &OpCtx, recs: &mut [WireRecord], state: &StateTable, verdicts: &mut [Verdict]) -> usize {
         let n = recs.len();
+        let owned = self.info().owned_slot_bytes;
         for i in 0..n {
             if ctx.op_index > 0 && verdicts[i] != PASS {
                 continue;
             }
             set_current_record(i);
-            let slot = state.slot(recs[i].domain_id);
+            let slot = state.slot(recs[i].domain_id).with_owned(owned);
             let v = self.apply(ctx, &mut recs[i], slot);
             verdicts[i] = v;
             if v == REJECT || violation_of(ctx, v).is_some() {
