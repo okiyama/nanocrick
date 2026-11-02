@@ -36,7 +36,7 @@ Design: `runtime-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]`
 
 - [ ] **NC-LIB-RT-030** — All host runtimes (`nc-rust`, `nc-go`, `nc-elixir`) shall perform integer additions, subtractions, and multiplications using wrapping two's-complement semantics at the field's bit width and integer division using truncation toward zero (`div/2` in Elixir).
 - [ ] **NC-LIB-RT-031** — In `nc-elixir`, live state shall be stored in an `:atomics` array of `slot_count * 8` unsigned 64-bit words, masking every arithmetic result with `Bitwise.band(x, 0xFFFF_FFFF_FFFF_FFFF)` and updating shared-word sticky flag bytes via an idempotent `set_flag/2` that reads the 64-bit word with `:atomics.get/2` and calls `:atomics.add(ref, word, 1 <<< shift)` only when that byte is `0`, where `byte_offset` is the slot-relative byte offset, `word = byte_offset >>> 3` (within the slot) and `shift = 8 * (byte_offset &&& 7)`.
-- [ ] **NC-LIB-RT-032** — In `nc-rust`, `SlotRef` shall read and write slot fields through raw-pointer field accessors without constructing `&mut StateSlot` references across concurrent stage threads.
+- [x] **NC-LIB-RT-032** — In `nc-rust`, `SlotRef` shall read and write slot fields through raw-pointer field accessors without constructing `&mut StateSlot` references across concurrent stage threads.
 - [ ] **NC-LIB-RT-033** — In `nc-rust` and `nc-go`, steady-state record processing after pipeline warm-up shall perform zero heap allocations per record (`Characteristic C2`).
 
 ## CLI & Reporting Contract
