@@ -117,7 +117,7 @@ flowchart TD
 
     subgraph MUSEUM["museum/ (NC-MUSEUM Leaf LLD)"]
         M1["handshake/ (NC-MUSEUM-HS) [M1-M4 Active]<br/>Elixir (3, Ep 1) -> Go (2,1, Ep 2) -> Rust (1,1,1, EOF)<br/>Bit-exact savepoint export + egress + DLQ parity"]
-        M2["cold-path/ & GPU backfill (NC-MUSEUM-COLD) [D / M6]"]
+        M2["cold-path/ (NC-MUSEUM-COLD) [D / M6]"]
         M3["infra/ (NC-MUSEUM-INFRA) [D]"]
     end
 

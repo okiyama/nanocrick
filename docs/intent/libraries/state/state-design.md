@@ -28,6 +28,14 @@ This LLD covers:
 - Stage threads share the table through `SlotRef` field accessors (runtime LLD §6.1). A single-threaded owner that holds the table exclusively, such as the `NC-ZOO` simulation, accesses the logical slots as one typed slice through `StateTable::slots_mut(&mut self) -> &mut [StateSlot]` (exactly `slot_count` slots, never the zero tail); `StateTable::load(&self, slots)` copies a `slot_count × 64`-byte slot region into the table and zeroes the tail, which is how restore and in-memory image loading fill it.
 - `[D]` An operator may use a projected narrow layout only if the runtime translates it to and from canonical slots at commit and restore. Savepoint bytes are always canonical.
 
+### 2.1 `[D]` Key directory
+
+Where sparse 64-bit external keys are enabled (`NC-LIB-STATE-041`), a key directory (`NC-KEYDIR-ENTRY`, `NCKEYDIR.cpy`) maps each external key to a dense `domain_id` in first-seen ingress order.
+
+- **Hash.** The slot of a key in the table is the SplitMix64 finalizer (conformance LLD §4.1) applied to the key without the state increment, masked to the table size. Probing is linear.
+- **Capacity.** The table holds a power-of-two number of entries, fixed at pipeline start by `--keydir-capacity`. It never grows or rehashes during a run. A key that finds no empty entry in the table dead-letters its record with DLQ reason `KEYDIR_FULL` (`14`; ABI LLD §5).
+- **Persistence.** The directory is stored in a sibling file of each savepoint file: `B.ka` beside `B.a` and `B.kb` beside `B.b`. It is written and validated under the same A/B atomic commit as the slot image, with a header CRC and the same 64 KiB-chunk domain-separated Merkle discipline, so a restore selects the directory of the epoch it selects the slots of. The savepoint file (§4) is unchanged and stays byte-canonical, and `savepoint export` of the slot image is unaffected by the directory.
+
 ## 3. Dirty tracking
 
 - **Unit.** A 4 KiB page (64 slots), page index `p = domain_id >> 6`, with `page_count = ceil(slot_count / 64)` valid pages (`0 <= p < page_count`). A 64 KiB Merkle chunk (16 pages, chunk index `c = p >> 4`) is *touched* when any of its pages is dirty in `D_target`.
@@ -163,4 +171,7 @@ Uniform keys over 1M accounts dirty nearly every page between barriers 250,000 r
 | Where production barriers are injected | The injector writes the ingress log, and `run` reads that log | A source adapter inside the pipeline that injects barriers and copies every record to a log | Restore reads the barrier at `ingress_record_offset - 1` from the ingress file. When the injector writes that file, restore, validation and the pipeline stay unchanged, and no crash can leave a committed barrier that the log lacks. |
 | Injected barrier timestamp | `timestamp_ns` of the last record appended before it | The clock reading at injection | `barrier_timestamp_ns` is copied into the savepoint header; a clock reading would put wall-clock time into a file the runtime writes. |
 | `expected_commit_bytes` | Truncating mean of a 16-entry window filled at creation with the full commit size | Maximum of the window; the last commit alone; an empty window before the first commit | The mean is the expected size of the next commit. Filling the window with the full size makes a new injector start at the most conservative interval and relax only as real commits arrive. |
+| `[D]` Key directory persistence | A sibling file of each savepoint file (`B.ka`, `B.kb`), committed and validated with the same A/B, CRC and Merkle discipline | The directory inside the savepoint image | Directory entries depend on first-seen order and table capacity, so placing them in the image would break the cross-runtime byte identity of the image and of its export. |
+| `[D]` Key directory growth | Fixed power-of-two capacity set at pipeline start; overflow dead-letters as `KEYDIR_FULL` | Rehashing or growing mid-stream | The moment a table grows would depend on batch boundaries and runtime internals, so entry placement would differ across runtimes and batch sizes. |
+| `[D]` Key directory hash | The SplitMix64 finalizer of the external key | A general-purpose hash | The finalizer is already implemented in every runtime for the fixture generator, and it needs no dependency. |
 | Comparison artifact | `export` of the selected file | Comparing `B.a` / `B.b` directly | File assignment depends on restore history; export content does not. |
