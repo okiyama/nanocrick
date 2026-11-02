@@ -35,7 +35,8 @@ defmodule Nanocrick.SavepointTest do
     assert File.read!(base <> ".a") == Savepoint.image(t, 1, hdr(3))
     assert {:ok, %{epoch_id: 3}} = Savepoint.validate_bytes(File.read!(base <> ".a"))
     assert {:ok, %{epoch_id: 2}} = Savepoint.validate_bytes(File.read!(base <> ".b"))
-    assert byte_size(File.read!(base <> ".a")) == 4096 + 192 * 1024 + 4096
+    assert byte_size(File.read!(base <> ".a")) == 4096 + 192_512 + 4096
+    assert Savepoint.file_size(3000) == 200_704
   end
 
   # @spec NC-LIB-STATE-031
@@ -59,7 +60,7 @@ defmodule Nanocrick.SavepointTest do
     assert {:error, :header_crc} = Savepoint.validate_bytes(put.(good, 32, <<9>>))
     assert {:error, :file_size} = Savepoint.validate_bytes(good <> <<0::32768>>)
     assert {:error, :slot_tail_padding} = Savepoint.validate_bytes(put.(good, 4096 + 3000 * 64, <<1>>))
-    trailer = 4096 + 192 * 1024
+    trailer = 4096 + 192_512
     assert {:error, :trailer_tail_padding} = Savepoint.validate_bytes(put.(good, trailer + 96, <<1>>))
     assert {:error, {:leaf, 1}} = Savepoint.validate_bytes(put.(good, 4096 + 65_536, <<1>>))
     assert {:error, :root} = Savepoint.validate_bytes(recrc.(put.(good, 64, <<1>>)))
@@ -153,7 +154,7 @@ defmodule Nanocrick.SavepointTest do
         exe = Path.expand("../nc-elixir", __DIR__)
         assert File.exists?(exe), "build the escript first: mix escript.build"
         trace = p(d, "trace.txt")
-        args = ["-f", "-y", "-o", trace, "-e", "trace=openat,write,pwrite64,fdatasync,fsync,rename,renameat,renameat2", exe] ++
+        args = ["-f", "-y", "-o", trace, "-e", "trace=openat,write,writev,pwrite64,pwritev,fdatasync,fsync,rename,renameat,renameat2", exe] ++
                  run_args(d, "3")
         {_, 0} = System.cmd(strace, args, stderr_to_stdout: true)
         lines = File.read!(trace) |> String.split("\n")
@@ -162,7 +163,7 @@ defmodule Nanocrick.SavepointTest do
         for {f, epoch} <- [{sp <> ".a", 1}, {sp <> ".b", 2}] do
           tmp = f <> ".tmp"
           idx = fn pred -> Enum.find_index(lines, pred) end
-          writes = Enum.with_index(lines) |> Enum.filter(fn {l, _} -> l =~ ~r/(write|pwrite64)\(\d+<#{Regex.escape(tmp)}>/ end)
+          writes = Enum.with_index(lines) |> Enum.filter(fn {l, _} -> l =~ ~r/(write|writev|pwrite64|pwritev)\(\d+<#{Regex.escape(tmp)}>/ end)
           assert writes != [], "epoch #{epoch}: no write to #{tmp}"
           {_, last_write} = List.last(writes)
           sync = idx.(&(&1 =~ ~r/fdatasync\(\d+<#{Regex.escape(tmp)}>/))

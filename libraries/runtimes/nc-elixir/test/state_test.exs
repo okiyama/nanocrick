@@ -63,7 +63,7 @@ defmodule Nanocrick.StateTest do
     bm = State.Dirty.new(3000)
     assert :atomics.info(bm).size == 1
     for d <- [0, 63, 64, 2999], do: State.Dirty.mark(bm, d)
-    assert State.Dirty.to_integer(bm) == 0b11 ||| (1 <<< 46)
+    assert State.Dirty.to_integer(bm) == bor(0b11, 1 <<< 46)
     assert State.Dirty.all(3000) == (1 <<< 47) - 1
     big = State.Dirty.new(64 * 64 * 2 + 1)
     State.Dirty.mark(big, 64 * 64 * 2)
