@@ -530,6 +530,13 @@ pub struct CommitStats {
     pub trailer_pages_written: u64,
 }
 
+impl CommitStats {
+    /// Bytes this commit wrote (state-design §8): `4096 × (slot pages + trailer pages + 1)`.
+    pub fn bytes(&self) -> u64 {
+        PAGE * (self.slot_pages_written + self.trailer_pages_written + 1)
+    }
+}
+
 #[cfg(feature = "fs")]
 /// The A/B savepoint pair at base path `B` (`B.a`, `B.b`), with its `D`, `DA`, `DB`.
 pub struct Store {

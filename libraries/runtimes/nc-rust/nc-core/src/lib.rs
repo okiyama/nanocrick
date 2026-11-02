@@ -71,6 +71,8 @@ pub mod error {
 
 pub use error::NcError;
 
+#[cfg(feature = "fs")]
+pub mod cadence;
 pub mod forms;
 #[cfg(feature = "fs")]
 pub mod pipeline;
