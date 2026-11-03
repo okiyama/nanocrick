@@ -230,3 +230,30 @@ fn the_cobol_dumper_leaves_the_copybooks_unmodified() {
     assert_eq!(before.len(), after.len());
     assert!(before.iter().all(|b| after.contains(b)), "copybooks changed");
 }
+
+// @spec NC-LIB-CONF-001
+#[test]
+fn without_a_c_compiler_the_c11_dumper_is_missing_and_the_verdict_incomplete() {
+    let empty = scratch("no-cc-path");
+    let out = scratch("no-cc");
+    let o = Command::new(EXE).arg("--out").arg(&out).env("PATH", &empty).output().unwrap();
+    let text = stdout(&o);
+    assert_eq!(status(&text, "c11"), "c11 toolchain missing: cc", "{text}");
+    assert_eq!(status(&text, "rust"), "rust not compared (no c11 reference)", "{text}");
+    assert_eq!(o.status.code(), Some(2), "{text}");
+    let summary = text.lines().last().unwrap();
+    assert!(summary.starts_with("INCOMPLETE: 0 of 6 listings identical, 0 differ, 0 failed"), "{summary}");
+    assert!(out.join("rust.txt").is_file());
+}
+
+// @spec NC-LIB-CONF-001, NC-LIB-ABI-009
+#[test]
+fn the_rust_listing_requires_the_binding_table_in_fields_txt_order() {
+    let text = std::fs::read_to_string(crate_dir().join("fields.txt")).unwrap();
+    let rows = nc_layout::parse_fields(&text).unwrap();
+    assert!(nc_layout::rust_listing(&rows).is_ok());
+    let mut swapped = rows.clone();
+    swapped.swap(0, 1);
+    let e = nc_layout::rust_listing(&swapped).unwrap_err();
+    assert!(e.contains("order") && e.contains(&rows[0].field), "{e}");
+}

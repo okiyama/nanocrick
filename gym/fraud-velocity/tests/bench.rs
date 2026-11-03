@@ -99,4 +99,98 @@ fn a_run_whose_digests_differ_from_the_baseline_is_not_timed() {
     let md = std::fs::read_to_string(&results).unwrap();
     assert!(!md.contains("| uniform | nc-rust-c-ffi | 3 | 3 |"), "{md}");
     assert!(md.contains("| uniform | nc-rust-native | 3 | 3 |"), "{md}");
+    // The mismatched runs are listed in RESULTS.md and their run directories kept for inspection.
+    assert!(md.contains("## Cells with failed or mismatched runs"), "{md}");
+    for p in ["3", "2,1", "1,1,1"] {
+        for run in 1..=3 {
+            assert!(md.contains(&format!("| uniform | nc-rust-c-ffi | {p} | {run} | mismatch | egress |")), "{p} run {run} in:\n{md}");
+            let kept = out.join(format!("runs/mismatch/uniform-nc-rust-c-ffi-p{}-run{run}", p.replace(',', "_")));
+            assert!(kept.join("egress.bin").is_file() && kept.join("export.bin").is_file(), "{} not kept", kept.display());
+        }
+    }
+}
+
+fn cpu_model() -> String {
+    std::fs::read_to_string("/proc/cpuinfo")
+        .unwrap()
+        .lines()
+        .find_map(|l| l.strip_prefix("model name").map(|r| r.trim_start_matches([' ', '\t', ':']).to_string()))
+        .unwrap()
+}
+
+// @spec NC-GYM-FRAUD-001
+#[test]
+fn results_md_states_the_detected_host_the_results_filesystem_and_how_the_fixture_is_cached() {
+    let out = scratch("host");
+    let results = out.join("RESULTS.md");
+    let o = small(&out, &["--dist", "uniform", "--results", results.to_str().unwrap()]);
+    let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{}", text(&o)));
+    let host = md.lines().find(|l| l.starts_with("- **Host**: ")).unwrap_or_else(|| panic!("{md}"));
+    assert!(host.contains(&cpu_model()) && (host.contains("WSL2") || host.contains("native Linux")), "{host}");
+    assert!(!md.contains("reference box"), "{md}");
+    assert!(!md.contains("warm"), "{md}");
+    assert!(md.contains("generated, or read by the untimed baseline run, immediately before its timed runs"), "{md}");
+    let canon = out.canonicalize().unwrap();
+    let dir = md.lines().find(|l| l.starts_with("- **Results directory**: ")).unwrap_or_else(|| panic!("{md}"));
+    assert!(dir.contains(&format!("`{}`", canon.display())) && dir.contains("filesystem `"), "{dir}");
+    let o = small(&out, &["--dist", "uniform", "--results", results.to_str().unwrap(), "--host", "bench box 7"]);
+    let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{}", text(&o)));
+    assert!(md.lines().any(|l| l == "- **Host**: bench box 7"), "{md}");
+}
+
+// @spec NC-GYM-FRAUD-001
+#[test]
+fn a_barrier_of_zero_is_a_usage_error() {
+    let out = scratch("barrier0");
+    let o = Command::new(EXE).args(["--out", out.to_str().unwrap(), "--barrier", "0"]).output().unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(64), "{t}");
+    assert!(t.contains("--barrier") && !t.contains("panicked"), "{t}");
+}
+
+// @spec NC-GYM-FRAUD-001
+#[test]
+fn a_fixture_is_reused_only_when_its_meta_sidecar_matches() {
+    let out = scratch("meta");
+    let generated = |o: &Output| text(o).lines().any(|l| l.starts_with("generated "));
+    let o = small(&out, &["--dist", "uniform"]);
+    assert!(generated(&o), "{}", text(&o));
+    let fx = out.join("fixtures/uniform-r20000-s3000-b2500.bin");
+    let meta_path = out.join("fixtures/uniform-r20000-s3000-b2500.bin.meta");
+    let meta = std::fs::read_to_string(&meta_path).unwrap();
+    for want in ["seed=0x4e414e4f43524b01", "poison_every=997", "crc=on", "nc-datagen="] {
+        assert!(meta.lines().any(|l| l.starts_with(want)), "{want} in:\n{meta}");
+    }
+    let o = small(&out, &["--dist", "uniform"]);
+    assert!(!generated(&o), "an unchanged fixture was regenerated:\n{}", text(&o));
+    std::fs::write(&meta_path, meta.replace("poison_every=997", "poison_every=1000")).unwrap();
+    assert!(generated(&small(&out, &["--dist", "uniform"])), "a fixture with a different .meta was reused");
+    assert_eq!(std::fs::read_to_string(&meta_path).unwrap(), meta);
+    std::fs::remove_file(&meta_path).unwrap();
+    assert!(generated(&small(&out, &["--dist", "uniform"])), "a fixture without .meta was reused");
+    assert!(fx.is_file());
+}
+
+// @spec NC-GYM-FRAUD-001
+#[test]
+fn an_unavailable_reason_is_one_markdown_safe_line() {
+    let bin = scratch("reason-bin");
+    for tool in ["go", "elixir"] {
+        let p = bin.join(tool);
+        std::fs::write(&p, "#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
+    let out = scratch("reason");
+    let results = out.join("RESULTS.md");
+    let o = Command::new(EXE)
+        .args(["--out", out.to_str().unwrap(), "--records", "20000", "--slots", "3000", "--barrier", "2500", "--runs", "3", "--dist", "uniform"])
+        .arg("--results")
+        .arg(&results)
+        .env("NC_GO_BIN", "/nonexistent/a|b")
+        .env_remove("NC_ELIXIR_BIN")
+        .env("PATH", format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default()))
+        .output()
+        .unwrap();
+    let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{}", text(&o)));
+    assert!(md.contains("| uniform | nc-go | 3 | runtime missing: nc-go (NC_GO_BIN=/nonexistent/a\\|b is not an executable file) |"), "{md}");
 }
