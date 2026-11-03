@@ -82,7 +82,7 @@ defmodule Nanocrick.SavepointTest do
     assert {:ok, s2, %{epoch_id: 2}} = Store.open(base, 3000, 1, t2)
     refute File.exists?(base <> ".a.tmp")
     assert State.get_u64(State.slot(t2, 1), 0) == 6
-    assert s2.latest == :b and s2.acc == {State.Dirty.all(3000), 0}
+    assert s2.latest == :b and State.Dirty.full?(elem(s2.acc, 0), 47) and State.Dirty.empty?(elem(s2.acc, 1))
     assert {:error, %{code: "NC-E-SAVEPOINT-CONFIG", exit_code: 78}} = Store.open(base, 3001, 1, State.new(3001))
     assert {:error, %{code: "NC-E-SAVEPOINT-CONFIG"}} = Store.open(base, 3000, 2, State.new(3000))
     # Corrupt B: A (epoch 1) is selected.
@@ -265,5 +265,23 @@ defmodule Nanocrick.SavepointTest do
     assert big == [], "the store references a #{size}-byte binary after the restore"
     # Each cached leaf owns its 32 bytes rather than pointing into a larger binary.
     for l <- Tuple.to_list(leaves), do: assert(:binary.referenced_byte_size(l) == 32)
+  end
+
+  # @spec NC-LIB-STATE-004, NC-LIB-STATE-035, NC-LIB-RT-040
+  test "the store's accumulators cover --slots 2^32 (2^26 pages)" do
+    d = tmpdir("acc-2-32")
+    n = 1 <<< 32
+    # Fresh start: only the accumulators are sized by slot_count, so a one-slot table stands in.
+    {us, {s, bm}} =
+      :timer.tc(fn ->
+        {:ok, s, nil} = Store.open(p(d, "sp"), n, 1, State.new(1))
+        bm = State.Dirty.new(n)
+        State.Dirty.mark(bm, n - 1)
+        {Store.merge_barrier(s, [bm]), bm}
+      end)
+
+    for acc <- Tuple.to_list(s.acc), do: assert(State.Dirty.full?(acc, 1 <<< 26))
+    assert State.Dirty.empty?(s.d) and State.Dirty.empty?(bm)
+    assert us < 20_000_000, "#{us} us"
   end
 end
