@@ -48,6 +48,35 @@ fn the_stop_line_is_the_last_line_of_stderr_that_is_a_json_object() {
     );
 }
 
+// @spec NC-MUSEUM-HS-030
+#[test]
+fn the_stop_line_is_the_last_json_object_line_with_a_code_key_after_trailing_whitespace_is_removed() {
+    // An Erlang term after the stop line begins with `{` and ends with `}` but is not the stop line.
+    let env = Env::new("hs030-tuple");
+    for dir in ["ref-e1", "ref-e2", "ref-full", "leg1", "leg2", "leg3"] {
+        let line = String::from_utf8(env.get("g1", dir, "stderr")).unwrap();
+        env.put("g1", dir, "stderr", format!("{line}{{:ok, #PID<0.95.0>}}\n"));
+    }
+    env.run().assert_code(0);
+    // A JSON object without a `code` key after the stop line is not the stop line either.
+    let env = Env::new("hs030-nocode");
+    for dir in ["leg1", "leg2", "leg3"] {
+        let line = String::from_utf8(env.get("g1", dir, "stderr")).unwrap();
+        env.put("g1", dir, "stderr", format!("{line}{{\"level\":\"warning\",\"msg\":\"slow disk\"}}\n"));
+    }
+    env.run().assert_code(0);
+    // Trailing spaces, a tab or a carriage return after the closing brace do not hide the stop line.
+    for (name, tail) in [("spaces", "   "), ("tab", " \t"), ("crlf", "\r")] {
+        let env = Env::new(&format!("hs030-trailing-{name}"));
+        for dir in ["ref-e1", "ref-e2", "ref-full", "leg1", "leg2", "leg3"] {
+            let line = String::from_utf8(env.get("g1", dir, "stderr")).unwrap();
+            env.put("g1", dir, "stderr", format!("{}{tail}\n", line.trim_end()));
+        }
+        let o = env.run();
+        assert_eq!(o.code, 0, "{name}\n{}", o.all());
+    }
+}
+
 // @spec NC-MUSEUM-HS-031
 #[test]
 fn leg_1_must_report_stop_at_epoch_and_last_epoch_1() {

@@ -45,7 +45,17 @@ pub fn pattern(seed: u64, len: usize) -> Vec<u8> {
 /// A savepoint export image for 3000 slots: header page with the fields of `NCSVPT.cpy`, slot region,
 /// Merkle trailer. The slots and leaves are pseudo-random; the harness never validates them.
 pub fn export_image(seed: u64, epoch: u64, ingress: u64, egress: u64, dlq: u64) -> Vec<u8> {
-    let mut v = pattern(seed, EXPORT_LEN);
+    export_image_slots(seed, 3000, epoch, ingress, egress, dlq)
+}
+
+/// The offset of the Merkle trailer of an export for `slots` slots: `4096 + align4096(slots * 64)`.
+pub fn trailer_offset(slots: u64) -> usize {
+    HEADER_LEN + (slots as usize * 64).div_ceil(4096) * 4096
+}
+
+/// `export_image` for `slots` slots: the slot region is `align4096(slots * 64)` bytes and the trailer one page.
+pub fn export_image_slots(seed: u64, slots: u64, epoch: u64, ingress: u64, egress: u64, dlq: u64) -> Vec<u8> {
+    let mut v = pattern(seed, trailer_offset(slots) + 4096);
     v[..HEADER_LEN].fill(0);
     v[0..8].copy_from_slice(b"NCRKSVPT");
     v[8..10].copy_from_slice(&1u16.to_le_bytes());
@@ -54,7 +64,7 @@ pub fn export_image(seed: u64, epoch: u64, ingress: u64, egress: u64, dlq: u64) 
     v[14..16].copy_from_slice(&1u16.to_le_bytes());
     v[16..20].copy_from_slice(&65536u32.to_le_bytes());
     v[20..24].copy_from_slice(&3u32.to_le_bytes());
-    for (off, val) in [(24, 3000u64), (32, epoch), (40, ingress), (48, egress), (56, dlq)] {
+    for (off, val) in [(24, slots), (32, epoch), (40, ingress), (48, egress), (56, dlq)] {
         v[off..off + 8].copy_from_slice(&val.to_le_bytes());
     }
     let root = pattern(seed ^ 0x55, 32);

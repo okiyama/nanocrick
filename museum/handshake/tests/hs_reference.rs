@@ -4,6 +4,20 @@ use common::*;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+/// Runs the healthy scenario with the stop line of reference run `dir` (fixture g1) edited, expecting exit 1 at
+/// that run, before its export and before any relay leg.
+fn expect_reference_stop_line_failure(name: &str, dir: &str, edit: impl Fn(&str) -> String, needle: &str) {
+    let env = Env::new(name);
+    let line = String::from_utf8(env.get("g1", dir, "stderr")).unwrap();
+    env.set_stop_line("g1", dir, edit(&line).trim_end());
+    let o = env.run();
+    o.assert_code(1);
+    o.assert_stderr_has(&format!("handshake: FAIL fixture=G1 run={dir}: {needle}"));
+    assert_eq!(env.runs().last().unwrap().dir, dir, "no run starts after the failing stop-line check\n{}", o.all());
+    assert!(env.runs().iter().all(|c| !c.dir.starts_with("leg")), "no relay leg starts\n{}", o.all());
+    assert_ne!(env.calls().last().unwrap().kind, "export", "a reference run whose stop line fails is not exported\n{}", o.all());
+}
+
 fn runs_named(env: &Env, dir: &str) -> Vec<Call> {
     env.runs().into_iter().filter(|c| c.dir == dir).collect()
 }
@@ -146,4 +160,44 @@ fn a_matching_golden_check_is_reported_before_the_relay_starts() {
     let golden = o.stdout.find("handshake: G1 golden ok").expect("golden line");
     let leg1 = o.stdout.find("handshake: G1 leg1 ok").expect("leg 1 line");
     assert!(golden < leg1, "{}", o.all());
+}
+
+// @spec NC-MUSEUM-HS-016
+#[test]
+fn a_reference_run_whose_stop_line_code_is_not_nc_ok_fails_with_exit_1_before_any_relay_leg() {
+    for dir in ["ref-e1", "ref-e2", "ref-full"] {
+        expect_reference_stop_line_failure(
+            &format!("hs016-code-{dir}"),
+            dir,
+            |l| l.replace("\"code\":\"NC-OK\"", "\"code\":\"NC-E-INVARIANT\""),
+            "stop line code is \"NC-E-INVARIANT\", expected \"NC-OK\"",
+        );
+    }
+}
+
+// @spec NC-MUSEUM-HS-016
+#[test]
+fn a_reference_run_without_a_json_stop_line_fails_with_exit_1_before_any_relay_leg() {
+    expect_reference_stop_line_failure("hs016-none", "ref-e2", |_| "nc-rust: finished\n".to_string(), "no JSON stop line on stderr");
+}
+
+// @spec NC-MUSEUM-HS-016
+#[test]
+fn ref_e1_must_report_stop_at_epoch_and_last_epoch_1() {
+    expect_reference_stop_line_failure("hs016-e1-stop", "ref-e1", |l| l.replace("\"stop\":\"stop_at_epoch\"", "\"stop\":\"end_of_input\""), "stop line stop is \"end_of_input\", expected \"stop_at_epoch\"");
+    expect_reference_stop_line_failure("hs016-e1-epoch", "ref-e1", |l| l.replace("\"last_epoch\":1", "\"last_epoch\":0"), "stop line last_epoch is 0, expected 1");
+}
+
+// @spec NC-MUSEUM-HS-016
+#[test]
+fn ref_e2_must_report_stop_at_epoch_and_last_epoch_2() {
+    expect_reference_stop_line_failure("hs016-e2-stop", "ref-e2", |l| l.replace("\"stop\":\"stop_at_epoch\"", "\"stop\":\"end_of_stream\""), "stop line stop is \"end_of_stream\", expected \"stop_at_epoch\"");
+    expect_reference_stop_line_failure("hs016-e2-epoch", "ref-e2", |l| l.replace("\"last_epoch\":2", "\"last_epoch\":1"), "stop line last_epoch is 1, expected 2");
+}
+
+// @spec NC-MUSEUM-HS-016
+#[test]
+fn ref_full_must_report_end_of_stream_and_last_epoch_4() {
+    expect_reference_stop_line_failure("hs016-full-stop", "ref-full", |l| l.replace("\"stop\":\"end_of_stream\"", "\"stop\":\"end_of_input\""), "stop line stop is \"end_of_input\", expected \"end_of_stream\"");
+    expect_reference_stop_line_failure("hs016-full-epoch", "ref-full", |l| l.replace("\"last_epoch\":4", "\"last_epoch\":3"), "stop line last_epoch is 3, expected 4");
 }

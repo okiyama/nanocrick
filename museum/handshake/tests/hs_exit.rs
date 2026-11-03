@@ -137,6 +137,36 @@ fn a_run_that_ignores_the_termination_signal_is_killed_and_still_exits_5() {
     o.assert_stderr_has("handshake: FAIL fixture=G1 run=leg1: timed out after 3 s");
 }
 
+// @spec NC-MUSEUM-HS-053, NC-MUSEUM-HS-055
+#[test]
+fn a_run_killed_by_another_process_is_a_run_that_exited_non_zero_with_exit_3_not_a_timeout() {
+    for dir in ["ref-e1", "leg2"] {
+        let env = Env::new(&format!("hs053-killed-{dir}"));
+        env.flag("g1", dir, "killed");
+        let o = env.run();
+        o.assert_code(3);
+        o.assert_stderr_has(&format!("handshake: FAIL fixture=G1 run={dir}: exited with status 137"));
+        assert!(!o.stderr.contains("timed out"), "{}", o.all());
+        assert_eq!(env.trace(), g1_trace_through(dir), "{}", o.all());
+    }
+}
+
+// @spec NC-MUSEUM-HS-055
+#[test]
+fn a_run_that_outlives_the_timeout_exits_5_on_timeouts_own_report_whether_term_or_kill_ended_it() {
+    for (flag, signal) in [("hang", "TERM"), ("hang-ignoring-term", "KILL")] {
+        let mut env = Env::new(&format!("hs055-report-{flag}"));
+        env.set_var("NC_HANDSHAKE_TIMEOUT_S", "2");
+        env.flag("g1", "ref-e1", flag);
+        let o = env.run();
+        o.assert_code(5);
+        o.assert_stderr_has("handshake: FAIL fixture=G1 run=ref-e1: timed out after 2 s");
+        let run_dir = scratch_of(&env.runs()[0]);
+        let report = fs::read_to_string(run_dir.join("ref-e1.timeout")).unwrap_or_default();
+        assert!(report.contains(signal), "timeout's report names {signal}: {report:?}\n{}", o.all());
+    }
+}
+
 // @spec NC-MUSEUM-HS-055
 #[test]
 fn a_savepoint_export_exceeding_the_timeout_is_a_failed_export_with_exit_4() {
@@ -175,7 +205,20 @@ fn a_timeout_that_is_not_a_positive_number_exits_2_before_any_run() {
         env.set_var("NC_HANDSHAKE_TIMEOUT_S", bad);
         let o = env.run();
         assert_eq!(o.code, 2, "{bad:?}\n{}", o.all());
-        assert!(o.stderr.contains(&format!("handshake: FAIL build: NC_HANDSHAKE_TIMEOUT_S={bad} is not a positive number of seconds")), "{}", o.all());
+        assert!(o.stderr.contains(&format!("handshake: FAIL build: NC_HANDSHAKE_TIMEOUT_S={bad} is not a positive whole number of seconds")), "{}", o.all());
+        assert!(env.calls().is_empty());
+    }
+}
+
+// @spec NC-MUSEUM-HS-056
+#[test]
+fn a_timeout_with_a_fractional_part_exits_2_before_any_run() {
+    for bad in ["0.5", "1.5", "2.0"] {
+        let mut env = Env::new("hs056-fraction");
+        env.set_var("NC_HANDSHAKE_TIMEOUT_S", bad);
+        let o = env.run();
+        assert_eq!(o.code, 2, "{bad:?}\n{}", o.all());
+        o.assert_stderr_has(&format!("handshake: FAIL build: NC_HANDSHAKE_TIMEOUT_S={bad} is not a positive whole number of seconds"));
         assert!(env.calls().is_empty());
     }
 }
@@ -345,4 +388,80 @@ fn a_build_directory_inside_the_repository_is_refused_even_when_nothing_has_to_b
     o.assert_code(2);
     o.assert_stderr_has(&format!("handshake: FAIL build: build directory {} is inside the repository", inside.display()));
     assert!(env.calls().is_empty());
+}
+
+// @spec NC-MUSEUM-HS-058
+#[test]
+fn a_build_directory_that_reaches_into_the_repository_through_dot_dot_is_refused_with_exit_2() {
+    let mut env = Env::new("hs058-dotdot");
+    env.use_stub_cargo();
+    let before = tree_listing(&env.repo);
+    // tmp/x does not exist, so only a full resolution sees that tmp/x/../../repo/y is repo/y.
+    let sneaky = format!("{}/x/../../repo/y", env.tmp.display());
+    env.set_var("NC_BUILD_DIR", &sneaky);
+    let o = env.run();
+    o.assert_code(2);
+    o.assert_stderr_has(&format!("handshake: FAIL build: build directory {} is inside the repository", env.repo.join("y").display()));
+    assert!(env.calls().is_empty());
+    assert_eq!(tree_listing(&env.repo), before, "nothing is written inside the source tree");
+    assert!(!env.tmp.join("x").exists());
+}
+
+// @spec NC-MUSEUM-HS-058
+#[test]
+fn a_default_build_directory_is_refused_before_it_is_created_when_tmpdir_is_inside_the_repository() {
+    let mut env = Env::new("hs058-tmpdir-inside");
+    env.use_stub_cargo();
+    let inside = env.repo.join("scratch");
+    fs::create_dir_all(&inside).unwrap();
+    env.set_var("TMPDIR", inside.to_str().unwrap());
+    let before = tree_listing(&env.repo);
+    let o = env.run();
+    o.assert_code(2);
+    o.assert_stderr_has(&format!(
+        "handshake: FAIL build: default build directory under TMPDIR={} would be inside the repository ({})",
+        inside.display(),
+        inside.display()
+    ));
+    assert!(env.calls().is_empty());
+    assert_eq!(tree_listing(&env.repo), before, "nothing is created inside the repository");
+    assert!(!o.stderr.contains("scratch directory kept"), "{}", o.all());
+}
+
+// No EARS line of its own yet: the lock keeps the build directory of NC-MUSEUM-HS-058 to one run at a time.
+// @spec NC-MUSEUM-HS-058
+#[test]
+fn a_second_run_against_a_build_directory_in_use_exits_2_and_the_lock_ends_with_the_first_run() {
+    let mut env = Env::new("hs058-lock");
+    let cargo_log = env.use_stub_cargo();
+    let build = env.root.join("shared-build");
+    env.set_var("NC_BUILD_DIR", build.to_str().unwrap());
+    env.flag("g1", "ref-e1", "hang");
+    let first = env
+        .command()
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let t = Instant::now();
+    while env.runs().is_empty() && t.elapsed() < Duration::from_secs(20) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let started = !env.runs().is_empty();
+    let second = if started { Some(env.run()) } else { None };
+    let _ = std::process::Command::new("sh").args(["-c", &format!("kill -TERM {}", first.id())]).status();
+    let first_out = first.wait_with_output().unwrap();
+    assert!(started, "the first run never started\n{}", String::from_utf8_lossy(&first_out.stderr));
+    let second = second.unwrap();
+    second.assert_code(2);
+    second.assert_stderr_has(&format!(
+        "handshake: FAIL build: build directory {} is in use by another handshake run (lock {}/nc-handshake.lock)\n",
+        build.display(),
+        build.display()
+    ));
+    assert_eq!(env.runs().len(), 1, "the second run starts no run");
+    assert_eq!(fs::read_to_string(&cargo_log).unwrap().lines().count(), 2, "the second run builds nothing");
+    // The lock ends with the first run: a third run against the same directory passes.
+    fs::remove_file(env.scenario_file("g1", "ref-e1", "hang")).unwrap();
+    env.run().assert_code(0);
 }
