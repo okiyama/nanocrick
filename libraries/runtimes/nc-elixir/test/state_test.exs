@@ -63,12 +63,15 @@ defmodule Nanocrick.StateTest do
     bm = State.Dirty.new(3000)
     assert :atomics.info(bm).size == 1
     for d <- [0, 63, 64, 2999], do: State.Dirty.mark(bm, d)
-    assert State.Dirty.to_integer(bm) == bor(0b11, 1 <<< 46)
-    assert State.Dirty.all(3000) == (1 <<< 47) - 1
+    assert State.Dirty.pages(bm) == [0, 1, 46]
+    all = State.Dirty.all(3000)
+    assert :atomics.get(all, 1) == (1 <<< 47) - 1
+    assert State.Dirty.full?(all, 47) and State.Dirty.count(all) == 47
     big = State.Dirty.new(64 * 64 * 2 + 1)
     State.Dirty.mark(big, 64 * 64 * 2)
     assert :atomics.info(big).size == 3
-    assert State.Dirty.to_integer(big) == 1 <<< 128
+    assert State.Dirty.pages(big) == [128]
+    refute State.Dirty.full?(big, 129)
   end
 
   # @spec NC-LIB-STATE-012, NC-LIB-STATE-013, NC-LIB-STATE-014, NC-LIB-STATE-015
@@ -98,20 +101,34 @@ defmodule Nanocrick.StateTest do
   end
 
   # @spec NC-LIB-STATE-002, NC-LIB-STATE-004
-  test "bitmap folding and dirty-page enumeration are linear in the page count" do
-    # 2^27 slots: 2^21 pages, 2^15 bitmap words.
-    n = 1 <<< 27
-    bm = State.Dirty.new(n)
-    marks = [0, 64 * 63, 64 * 64, n - 64 * 65, n - 1]
-    for d <- marks, do: State.Dirty.mark(bm, d)
-    want = Enum.map(marks, &(&1 >>> 6))
-    {us, int} = :timer.tc(fn -> State.Dirty.to_integer(bm) end)
-    assert int == Enum.reduce(want, 0, &bor(&2, 1 <<< &1))
-    {us2, pages} = :timer.tc(fn -> State.Dirty.pages(int) end)
-    assert pages == want
-    assert State.Dirty.pages(0) == []
-    assert State.Dirty.pages(State.Dirty.all(3000)) == Enum.to_list(0..46)
-    # A quadratic scan over 2^21 bits takes hours; linear work takes well under a second.
-    assert us + us2 < 10_000_000, "to_integer #{us} us, pages #{us2} us"
+  test "word-array bitmaps fold, merge and enumerate at page_count 2^23 in bounded time" do
+    # 2^23 pages (2^29 slots): past the VM's bignum limit of about 2^22 bits; no slot table.
+    pc = 1 <<< 23
+    marks = [[0, 63, 64], [pc >>> 1, pc - 65], [pc - 1, 5]]
+
+    {us, {da, db, d}} =
+      :timer.tc(fn ->
+        privates = for ps <- marks, do: (bm = State.Dirty.for_pages(pc); for(p <- ps, do: State.Dirty.mark(bm, p <<< 6)); bm)
+        d = State.Dirty.for_pages(pc)
+        # Barrier merge: OR every private bitmap into D and clear it, OR D into DA and DB, clear D.
+        for bm <- privates, do: (State.Dirty.or_into(d, bm); State.Dirty.clear(bm); assert(State.Dirty.empty?(bm)))
+        da = State.Dirty.for_pages(pc)
+        db = State.Dirty.all_pages(pc)
+        for acc <- [da, db], do: State.Dirty.or_into(acc, d)
+        State.Dirty.clear(d)
+        {da, db, d}
+      end)
+
+    want = marks |> List.flatten() |> Enum.sort()
+    {us2, got} = :timer.tc(fn -> State.Dirty.pages(da) end)
+    assert got == want
+    assert State.Dirty.empty?(d) and State.Dirty.pages(d) == []
+    assert State.Dirty.count(da) == length(want)
+    assert State.Dirty.full?(db, pc) and State.Dirty.count(db) == pc
+    refute State.Dirty.full?(da, pc)
+    # Bits >= page_count stay zero: page_count 2^23 + 1 needs one more word, holding one bit.
+    odd = State.Dirty.all_pages(pc + 1)
+    assert :atomics.info(odd).size == (pc >>> 6) + 1 and :atomics.get(odd, (pc >>> 6) + 1) == 1
+    assert us + us2 < 10_000_000, "merge #{us} us, pages #{us2} us"
   end
 end
