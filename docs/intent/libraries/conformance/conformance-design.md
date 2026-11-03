@@ -96,6 +96,8 @@ In addition to each runtime's native implementation, `libraries/conformance/oper
 
 ## 4. Deterministic fixture generator (`libraries/conformance/datagen/`)
 
+The crate also builds as the binary `nc-datagen`, whose `emit g1|g2|g3 --out FILE` writes the named golden stream with the same bytes the runner feeds the runtimes; it is how harnesses outside the runner, such as the museum handshake, materialise a fixture.
+
 ### 4.1 SplitMix64 PRNG
 
 State is a single `u64` initialized to `--seed`. Each step advances state with wrapping 64-bit arithmetic:
