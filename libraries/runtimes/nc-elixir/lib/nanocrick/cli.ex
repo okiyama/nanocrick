@@ -180,8 +180,9 @@ defmodule Nanocrick.CLI do
     end
   end
 
+  # `\A` and `\z` anchor at the ends of the value: `$` would also match before a final newline.
   defp parse_u64(flag, v) do
-    case Regex.run(~r/^\+?([0-9]+)$/, v) do
+    case Regex.run(~r/\A\+?([0-9]+)\z/, v) do
       [_, digits] ->
         n = String.to_integer(digits)
         if n <= 0xFFFF_FFFF_FFFF_FFFF, do: {:ok, n}, else: usage("#{flag} #{v} does not fit in 64 bits")
@@ -220,7 +221,7 @@ defmodule Nanocrick.CLI do
         p
         |> String.split(",")
         |> Enum.reduce_while({:ok, []}, fn part, {:ok, acc} ->
-          case Regex.run(~r/^\+?([0-9]+)$/, String.trim(part)) do
+          case Regex.run(~r/\A\+?([0-9]+)\z/, String.trim(part)) do
             # Any size: an entry outside 1..n is the build-time partition error (exit 78).
             [_, digits] -> {:cont, {:ok, acc ++ [String.to_integer(digits)]}}
             nil -> {:halt, usage("--partition expects non-negative integers, got #{inspect(String.trim(part))}")}
