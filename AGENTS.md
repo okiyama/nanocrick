@@ -4,7 +4,7 @@ Project instructions for coding agents working in the `nanocrick` repository (`A
 
 ## Repository Overview & Structure
 
-`nanocrick` is a micro stream-processing and deterministic state engine ("micro Apache Flink") built around a COBOL-copybook-canonical fixed-width C-ABI (`libraries/abi/copybooks/NC*.cpy` + `nanocrick_abi.h`), crash-safe A/B Merkle-verified savepoints, and polyglot host runtimes (Rust, Go, Elixir GenStage/OTP) with deterministic dead-letter (DLQ) isolation.
+`nanocrick` is a micro stream-processing and deterministic state engine ("micro Apache Flink") built around a COBOL-copybook-canonical fixed-width C-ABI (`libraries/abi/copybooks/NC*.cpy` + `nanocrick_abi.h`), crash-safe A/B Merkle-verified savepoints, and polyglot host runtimes (Rust, Go, Elixir/OTP) with deterministic dead-letter (DLQ) isolation.
 
 Both the repository and the `docs/intent/` design tree are organized around four top-level namespaces, where `gym/`, `zoo/`, and `museum/` depend on no first-party namespace other than `libraries/` (`shallot/` is a vendored third-party WebGPU engine that only `zoo/murmuration/` imports):
 
