@@ -262,4 +262,116 @@ defmodule Nanocrick.CLIRulesTest do
 
     refute File.exists?(p(d, "out.bin")) or File.exists?(p(d, "dlq.bin")), "the panic precedes the command"
   end
+
+  # The A/B pair of epochs 1 and 2 under `dir`, written by the store (64 slots).
+  defp pair(dir) do
+    base = p(dir, "sp")
+    t = Nanocrick.State.new(64)
+    h = fn e -> %{epoch_id: e, ingress_record_offset: e, egress_record_offset: 0, dlq_record_offset: 0, barrier_timestamp_ns: e} end
+    {:ok, s, nil} = Nanocrick.Savepoint.Store.open(base, 64, 1, t)
+    {:ok, s} = Nanocrick.Savepoint.Store.commit(s, t, h.(1))
+    {:ok, _} = Nanocrick.Savepoint.Store.commit(Nanocrick.Savepoint.Store.merge_barrier(s, []), t, h.(2))
+    {File.read!(base <> ".a"), File.read!(base <> ".b")}
+  end
+
+  # @spec NC-LIB-STATE-045, NC-LIB-STATE-046
+  test "export refuses an --out or base that reaches the pair through a symlinked parent, ASCII or not" do
+    for {link, real} <- [{"link", "real"}, {<<"l", 0xC3, 0xA9, "nk">>, <<"r", 0xC3, 0xA9, "al">>}] do
+      d = tmpdir("export-symlink")
+      File.mkdir_p!(p(d, real))
+      File.ln_s!(real, p(d, link))
+      before = pair(p(d, real))
+      what = inspect(link)
+
+      cases = [
+        ["savepoint", "export", p(p(d, real), "sp"), "--out", p(p(d, link), "sp.a")],
+        ["savepoint", "export", p(p(d, real), "sp"), "--out", p(p(d, link), "sp.b.tmp")],
+        ["savepoint", "export", p(p(d, link), "sp"), "--out", p(p(d, real), "sp.b")]
+      ]
+
+      for args <- cases do
+        {code, json, _, _} = cli(args)
+        assert {code, field(json, "code")} == {64, "NC-E-USAGE"}, "in-process #{what}: #{inspect(args)}"
+        # The escript runs with +fnl: every path byte must survive readlink and canonicalization.
+        {code, line} = escript_run(args)
+        assert {code, field(line, "code")} == {64, "NC-E-USAGE"}, "escript #{what}: #{inspect(args)} #{line}"
+      end
+
+      assert {File.read!(p(p(d, real), "sp.a")), File.read!(p(p(d, real), "sp.b"))} == before, what
+      assert Enum.sort(File.ls!(p(d, real))) == ["sp.a", "sp.b"], what
+    end
+  end
+
+  # @spec NC-LIB-RT-040
+  test "a numeric flag value with a trailing newline is a usage error" do
+    d = run_dir("trailing-newline", Datagen.g1())
+
+    for {flag, v} <- [{"--slots", "1100\n"}, {"--batch", "7\n"}, {"--ring", "2\n"}, {"--stop-at-epoch", "1\n"}] do
+      args = if flag == "--slots", do: set(run_args(d, "3"), flag, v), else: run_args(d, "3") ++ [flag, v]
+      {code, json, _, _} = cli(args)
+      assert {code, field(json, "code")} == {64, "NC-E-USAGE"}, inspect({flag, v})
+    end
+
+    assert File.ls!(d) == ["in.bin"], "no file is created"
+  end
+
+  # @spec NC-LIB-RT-043
+  test "a sink's parent is the path without trailing separators and its last component" do
+    d = run_dir("sink-parent", Datagen.g1())
+    code = fn args -> {c, json, _, _} = cli(args); {c, field(json, "code")} end
+    # Path.join/2 drops a trailing separator, so these paths are concatenated.
+    # The parent of out.bin/ is the run directory: step (2a) passes and the bad partition decides.
+    for out <- [d <> "/out.bin/", d <> "/out.bin//"] do
+      assert code.(run_args(d, "2,2") |> set("--out", out)) == {78, "NC-E-PARTITION"}, out
+    end
+
+    assert code.(run_args(d, "2,2") |> set("--dlq", d <> "/missing/dlq.bin/")) == {74, "NC-E-IO"}
+    # With a valid configuration the sink file cannot be created: 74, and no sink file is left.
+    for out <- [d <> "/out.bin/", d <> "/out.bin//"] do
+      assert code.(run_args(d, "3") |> set("--out", out)) == {74, "NC-E-IO"}, out
+    end
+
+    refute File.exists?(p(d, "out.bin"))
+  end
+
+  # @spec NC-LIB-RT-043
+  test "an --in path that is a directory or unreadable is NC-E-IO at step (2), before any sink file" do
+    d = run_dir("in-dir", Datagen.g1())
+    File.mkdir_p!(p(d, "indir"))
+    File.write!(p(d, "unreadable.bin"), "")
+    File.chmod!(p(d, "unreadable.bin"), 0o000)
+
+    for input <- [p(d, "indir"), p(d, "unreadable.bin")] do
+      # Step (2) precedes the sink directory (2a) and the build-time checks (3).
+      a = run_args(d, "2,2") |> set("--in", input) |> set("--out", p(d, "missing/out.bin"))
+      {c, json, _, _} = cli(a)
+      assert {c, field(json, "code")} == {74, "NC-E-IO"}, input
+      {c, json, _, _} = cli(run_args(d, "3") |> set("--in", input))
+      assert {c, field(json, "code")} == {74, "NC-E-IO"}, input
+    end
+
+    refute File.exists?(p(d, "out.bin")) or File.exists?(p(d, "dlq.bin")), "a sink file was created"
+  end
+
+  # @spec NC-LIB-RT-041
+  test "after a restore, every exit with no new commit reports the restored epoch as last_epoch" do
+    g = Datagen.g1()
+    d = run_dir("last-epoch", g)
+    assert {0, _, _, _} = run(d, "3", ["--stop-at-epoch", "2"])
+    last = fn args -> {c, json, _, _} = cli(args); {c, field(json, "code"), field(json, "last_epoch")} end
+    # --stop-at-epoch at or below the restored epoch (64)
+    assert last.(run_args(d, "3", ["--stop-at-epoch", "2"])) == {64, "NC-E-USAGE", "2"}
+    # input mismatch (65)
+    File.write!(p(d, "in.bin"), List.replace_at(g, 4999, Enum.at(g, 4998)))
+    assert last.(run_args(d, "3")) == {65, "NC-E-INPUT-MISMATCH", "2"}
+    # sinks shorter than the committed offsets (65)
+    File.write!(p(d, "in.bin"), g)
+    egress = File.read!(p(d, "out.bin"))
+    File.write!(p(d, "out.bin"), "")
+    assert last.(run_args(d, "3")) == {65, "NC-E-SINK-SHORT", "2"}
+    # a truncated tail after the cursor with no barrier before it (65)
+    File.write!(p(d, "out.bin"), egress)
+    File.write!(p(d, "in.bin"), [Enum.take(g, 5100), <<1, 2, 3>>])
+    assert last.(run_args(d, "3")) == {65, "NC-E-INPUT-TRUNCATED", "2"}
+  end
 end

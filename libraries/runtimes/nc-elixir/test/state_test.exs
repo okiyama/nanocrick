@@ -96,4 +96,22 @@ defmodule Nanocrick.StateTest do
     assert <<_::binary-124, 0xC902D889::little-32>> = h
     assert Savepoint.file_size(1_000_000) == 64_036_864
   end
+
+  # @spec NC-LIB-STATE-002, NC-LIB-STATE-004
+  test "bitmap folding and dirty-page enumeration are linear in the page count" do
+    # 2^27 slots: 2^21 pages, 2^15 bitmap words.
+    n = 1 <<< 27
+    bm = State.Dirty.new(n)
+    marks = [0, 64 * 63, 64 * 64, n - 64 * 65, n - 1]
+    for d <- marks, do: State.Dirty.mark(bm, d)
+    want = Enum.map(marks, &(&1 >>> 6))
+    {us, int} = :timer.tc(fn -> State.Dirty.to_integer(bm) end)
+    assert int == Enum.reduce(want, 0, &bor(&2, 1 <<< &1))
+    {us2, pages} = :timer.tc(fn -> State.Dirty.pages(int) end)
+    assert pages == want
+    assert State.Dirty.pages(0) == []
+    assert State.Dirty.pages(State.Dirty.all(3000)) == Enum.to_list(0..46)
+    # A quadratic scan over 2^21 bits takes hours; linear work takes well under a second.
+    assert us + us2 < 10_000_000, "to_integer #{us} us, pages #{us2} us"
+  end
 end
