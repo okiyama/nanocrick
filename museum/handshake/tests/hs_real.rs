@@ -54,9 +54,7 @@ fn the_real_reference_half_on_g1_matches_the_committed_goldens_then_unavailable_
     o.assert_stderr_has(
         "handshake: FAIL build: runtime missing: nc-elixir (NC_ELIXIR_BIN=/nonexistent/nc-elixir is not an executable file); runtime missing: nc-go (NC_GO_BIN=/nonexistent/nc-go is not an executable file)\n",
     );
-    for d in o.kept_dirs() {
-        let _ = fs::remove_dir_all(d);
-    }
+    let _ = fs::remove_dir_all(&sb);
 }
 
 // @spec NC-MUSEUM-HS-050, NC-MUSEUM-HS-034
@@ -96,4 +94,5 @@ exec "$NC_BUILD_DIR/release/nc-rust" "$@"
         }
     }
     assert!(fs::read_dir(sb.join("tmp")).unwrap().next().is_none(), "a passing handshake deletes its scratch directories");
+    let _ = fs::remove_dir_all(&sb);
 }

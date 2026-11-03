@@ -388,6 +388,15 @@ impl Env {
     }
 }
 
+/// A passing test removes its sandbox; a failing one leaves it for inspection.
+impl Drop for Env {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            let _ = fs::remove_dir_all(&self.root);
+        }
+    }
+}
+
 /// The full trace of a passing handshake over the given fixtures.
 pub fn passing_trace(fixtures: &[&str]) -> Vec<String> {
     let mut t = Vec::new();
