@@ -463,7 +463,7 @@ impl Terminal<'_> {
                     self.store.commit(self.state, &h)?;
                     self.c.epochs_committed += 1;
                     self.c.last_committed = epoch;
-                    if self.stop_at == Some(epoch) {
+                    if self.stop_at.is_some_and(|e| epoch >= e) {
                         if let Some(a) = &self.ack {
                             let _ = a.send(Ack::Stop);
                         }
@@ -601,12 +601,17 @@ pub(super) fn run(
     let (store, restored) = Store::open(&cfg.savepoint, &Expect { slot_count: cfg.slot_count, profile_id: cfg.profile_id }, &state)?;
     let rh = restored.as_ref().map(|r| r.header);
     let restored_epoch = rh.map_or(0, |h| h.epoch_id);
-    let start = check_ingress(source.as_mut(), rh.as_ref())?;
-    prepare_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref())?;
+    // After a successful restore every error exit reports `last_epoch` = the restored epoch.
+    let after_restore = |mut e: NcError| {
+        e.report = Some(Box::new(report(&Counters::default(), restored_epoch, StopReason::Error)));
+        e
+    };
+    let start = check_ingress(source.as_mut(), rh.as_ref()).map_err(after_restore)?;
+    prepare_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref()).map_err(after_restore)?;
     // Checked after the whole restore (runtime-design §7 error precedence step 5).
     if let Some(e) = cfg.stop_at_epoch {
         if e <= restored_epoch {
-            return Err(NcError::new("NC-E-USAGE", format!("--stop-at-epoch {e} is not after the restored epoch {restored_epoch}")));
+            return Err(after_restore(NcError::new("NC-E-USAGE", format!("--stop-at-epoch {e} is not after the restored epoch {restored_epoch}"))));
         }
     }
 

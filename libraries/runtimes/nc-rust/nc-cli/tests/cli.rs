@@ -393,7 +393,7 @@ fn last_epoch_is_the_restored_epoch_on_error_exits_after_restore() {
     let line = stop_line(&o);
     assert_eq!((o.status.code(), json_field(&line, "last_epoch").as_deref(), json_field(&line, "epochs_committed").as_deref()), (Some(64), Some("4"), Some("0")), "{line}");
     // Input that no longer matches the savepoint's ingress cursor.
-    nc_datagen::write_file(&d.p("in.bin"), &nc_datagen::g2()).unwrap();
+    nc_datagen::write_file(&d.p("in.bin"), &g1[..5]).unwrap();
     let o = d.run("3", &[]);
     let line = stop_line(&o);
     assert_eq!((o.status.code(), json_field(&line, "code").as_deref(), json_field(&line, "last_epoch").as_deref()), (Some(65), Some("NC-E-INPUT-MISMATCH"), Some("4")), "{line}");
