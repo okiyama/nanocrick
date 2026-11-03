@@ -326,7 +326,7 @@ fn an_interrupt_ends_the_run_in_flight_at_once_and_keeps_the_scratch_directories
         std::thread::sleep(Duration::from_millis(50));
     }
     let signalled = Instant::now();
-    assert!(std::process::Command::new("kill").arg("-TERM").arg(child.id().to_string()).status().unwrap().success());
+    assert!(std::process::Command::new("sh").args(["-c", &format!("kill -TERM {}", child.id())]).status().unwrap().success());
     let out = child.wait_with_output().unwrap();
     assert!(signalled.elapsed() < Duration::from_secs(15), "the script must not wait for the 120 s run");
     assert_eq!(out.status.code(), Some(143), "{}", String::from_utf8_lossy(&out.stderr));
