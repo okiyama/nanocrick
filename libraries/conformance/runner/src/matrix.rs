@@ -1,6 +1,6 @@
 //! Conformance matrix (conformance-design §6.1, §6.3): G1–G3 × runtime × partition × batch × ring ×
 //! `--verify-ownership`, each cell's digests compared with the committed golden digests.
-use crate::cell::{resolve, Digests, RunDir, RunSpec, Runtime, Tally};
+use crate::cell::{one_line, resolve, time_limit, Digests, NotRun, RunDir, RunSpec, Runtime, Tally};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -66,6 +66,23 @@ pub struct Filter {
 }
 
 impl Filter {
+    /// Every listed value must lie on its axis, so the filter never selects an empty matrix; the
+    /// error names the first value that does not and the accepted values of its axis.
+    pub fn validate(&self) -> Result<(), String> {
+        fn check<T: PartialEq + std::fmt::Display>(flag: &str, given: &[T], axis: &[T]) -> Result<(), String> {
+            match given.iter().find(|v| !axis.contains(v)) {
+                None => Ok(()),
+                Some(v) => Err(format!("{flag} {v} selects no cell; accepted values: {}", axis.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(", "))),
+            }
+        }
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        check("--fixture", &self.fixtures, &s(&FIXTURES))?;
+        check("--runtime", &self.runtimes, &s(&Runtime::ALL.map(Runtime::slug)))?;
+        check("--partition", &self.partitions, &s(&PARTITIONS))?;
+        check("--batch", &self.batches, &BATCHES)?;
+        check("--ring", &self.rings, &RINGS)
+    }
+
     fn keeps(&self, c: &Cell) -> bool {
         fn ok<T: PartialEq>(v: &[T], x: &T) -> bool {
             v.is_empty() || v.contains(x)
@@ -105,6 +122,7 @@ fn write_fixture(name: &str, path: &Path) -> std::io::Result<()> {
 // @spec NC-LIB-CONF-021
 pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let t0 = Instant::now();
+    let limit = Some(time_limit().unwrap_or(std::time::Duration::from_secs(crate::cell::DEFAULT_TIME_LIMIT_S)));
     let mut tally = Tally::default();
     let fail = |print: &mut dyn FnMut(&str), m: String| {
         print(&format!("FAIL: {m}"));
@@ -142,8 +160,17 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         let exe = match exe {
             Ok(e) => e,
             Err(why) => {
-                *tally.unavailable.entry((c.runtime.slug().to_string(), why.clone())).or_default() += 1;
-                let _ = writeln!(tsv, "{}", row("unavailable", &why, None, 0));
+                tally.not_run(c.runtime.slug(), &why, 1);
+                match &why {
+                    NotRun::Unavailable(r) => {
+                        print(&format!("{}: unavailable ({r})", c.name()));
+                        let _ = writeln!(tsv, "{}", row("unavailable", r, None, 0));
+                    }
+                    NotRun::Failed(r) => {
+                        print(&format!("FAILED {}: {r}", c.name()));
+                        let _ = writeln!(tsv, "{}", row("failed", r, None, 0));
+                    }
+                }
                 continue;
             }
         };
@@ -174,12 +201,12 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         };
         let result = (|| -> Result<(Digests, u128), (String, u128)> {
             let dir = RunDir::fresh(o.out.join("cells").join(format!("{i:03}"))).map_err(|e| (e.to_string(), 0))?;
-            let r = dir.run(&exe, &input, &spec).map_err(|e| (e, 0))?;
+            let r = dir.run(&exe, &input, &spec, limit).map_err(|e| (e, 0))?;
             let ms = r.wall.as_millis();
             if !r.status.success() {
                 return Err((format!("run failed ({}): {}", r.status, r.stop_line()), ms));
             }
-            let d = dir.digests(&exe).map_err(|e| (e, ms))?;
+            let d = dir.digests(&exe, limit).map_err(|e| (e, ms))?;
             let _ = std::fs::remove_dir_all(&dir.0);
             Ok((d, ms))
         })();
@@ -188,6 +215,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 let bad = d.differing(&want);
                 if bad.is_empty() {
                     tally.passed += 1;
+                    print(&format!("{}: match", c.name()));
                     let _ = writeln!(tsv, "{}", row("match", "", Some(&d), ms));
                 } else {
                     tally.failed += 1;
@@ -197,9 +225,10 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 }
             }
             Err((m, ms)) => {
+                let m = one_line(&m);
                 tally.failed += 1;
                 print(&format!("FAILED {}: {m}", c.name()));
-                let _ = writeln!(tsv, "{}", row("failed", &m.replace(['\t', '\n'], " "), None, ms));
+                let _ = writeln!(tsv, "{}", row("failed", &m, None, ms));
             }
         }
     }

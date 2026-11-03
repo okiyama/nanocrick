@@ -14,6 +14,12 @@ use std::process::{Command, Output};
 /// `<unfinished ...>` / `<... fdatasync resumed>` pairs are strace's own.
 const REAL: &str = include_str!("fixtures/strace-nc-rust-g1.txt");
 
+/// `REAL` with its pids rewritten to 3- and 4-digit ones in the layout `strace -f -o FILE` uses for
+/// them (`%-5u `: left-aligned, padded with spaces to five columns, then one space): `3596315` →
+/// `815`, `3596316` → `9816`, `3596317` → `9817`, `3596318` → `4818`. Derived from
+/// `strace-nc-rust-g1.txt` by that rewrite alone (`sed 's/^3596315 /815   /'` and so on).
+const SHORT_PIDS: &str = include_str!("fixtures/strace-nc-rust-g1-short-pids.txt");
+
 /// Synthetic lines for syscalls and shapes `nc-rust` does not issue (`renameat2` with directory
 /// handles, `[pid N]` prefixes, an interleaved other thread); nc-go's trace may contain them.
 const OTHER_SHAPES: &str = r#"[pid  4242] pwrite64(7</w/sp.b.tmp>, "\0"..., 4096, 4096) = 4096
@@ -56,6 +62,32 @@ fn the_parser_reads_a_real_traces_renames_directory_fsyncs_and_resumed_calls() {
     assert_eq!(syncs[syncs.len() - 2..], [&Event::Fdatasync("/w/egress.bin".into()), &Event::Fdatasync("/w/dlq.bin".into())]);
     // The failed `openat` lines of the real trace (`= -1 ENOENT`) and exit lines produce no events.
     assert_eq!(ev.len(), REAL.lines().filter(|l| ["write(", "pwrite64(", "fdatasync(", "fsync(", "rename("].iter().any(|n| l.contains(n))).count());
+}
+
+// @spec NC-LIB-CONF-025
+#[test]
+fn a_trace_with_space_padded_short_pids_parses_like_the_original() {
+    assert_eq!(SHORT_PIDS.lines().count(), REAL.lines().count());
+    assert!(SHORT_PIDS.lines().all(|l| l.starts_with("815   ") || l.starts_with("9816  ") || l.starts_with("9817  ") || l.starts_with("4818  ")));
+    assert_eq!(parse(SHORT_PIDS), parse(REAL));
+    assert_eq!(check_creation_commits(&parse(SHORT_PIDS), &base()), Ok(2));
+}
+
+// @spec NC-LIB-CONF-025
+#[test]
+fn an_unfinished_call_without_its_resumed_line_is_not_an_event() {
+    // The real trace's two trailing fdatasyncs complete only through their `<... resumed>` lines.
+    let cut = without_line(REAL, "<... fdatasync resumed>");
+    let syncs = |t: &str| parse(t).into_iter().filter(|e| matches!(e, Event::Fdatasync(_))).count();
+    assert_eq!(syncs(&cut), syncs(REAL) - 2);
+    // An fdatasync of the tmp file that never resumes does not order the rename after it.
+    let unresumed = without_line(OTHER_SHAPES, "<... fdatasync resumed>");
+    let e = check_creation_commits(&parse(&unresumed), &base()).unwrap_err();
+    assert!(e.contains("fdatasync"), "{e}");
+    // Nor does one whose resumed line carries no result (`= ?`, the process died in the call).
+    let no_result = OTHER_SHAPES.replace("<... fdatasync resumed>) = 0", "<... fdatasync resumed>) = ?");
+    assert_ne!(no_result, OTHER_SHAPES);
+    assert!(check_creation_commits(&parse(&no_result), &base()).is_err());
 }
 
 // @spec NC-LIB-CONF-025
@@ -243,4 +275,48 @@ fn the_real_runtimes_commit_in_order_in_each_traced_form() {
     let s = summary(&o);
     assert!(s.starts_with(if unavailable > 0 { "INCOMPLETE" } else { "PASS" }), "{s}");
     assert!(s.contains("3 runtime traces"), "{s}");
+}
+
+// @spec NC-LIB-CONF-025
+#[test]
+fn a_relative_out_through_a_symbolic_link_is_resolved_before_tracing() {
+    let Some(strace) = find_on_path("strace") else {
+        eprintln!("strace is not on PATH: the stub-runtime traces are not run");
+        return;
+    };
+    let bin = scratch("syscall-relative-bin");
+    std::os::unix::fs::symlink(&strace, bin.join("strace")).unwrap();
+    write_exe(&bin.join("go"), "#!/bin/sh\nexit 0\n");
+    let stub = bin.join("runtime");
+    write_exe(&stub, STUB_RUNTIME);
+    let root = scratch("syscall-relative-root");
+    std::fs::create_dir(root.join("real")).unwrap();
+    std::os::unix::fs::symlink(root.join("real"), root.join("link")).unwrap();
+    let mut c = Command::new(EXE);
+    c.args(["syscall-order", "--out", "link/out", "--nc-rust"]).arg(&stub).current_dir(&root);
+    c.env("PATH", format!("{}:/usr/bin:/bin", bin.display())).env("NC_GO_BIN", &stub).env_remove("STUB_OMIT_DIR_FSYNC");
+    let o = c.output().unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(0), "{t}");
+    assert!(summary(&o).starts_with("PASS: 3 runtime traces, 3 run, 3 passed"), "{t}");
+    assert!(root.join("real/out/nc-rust-native/strace.txt").is_file());
+}
+
+// @spec NC-LIB-CONF-025
+#[test]
+fn a_failed_nc_rust_build_fails_the_syscall_check() {
+    let Some(strace) = find_on_path("strace") else {
+        eprintln!("strace is not on PATH: the check never reaches the nc-rust build");
+        return;
+    };
+    let bin = scratch("syscall-build-fail-bin");
+    std::os::unix::fs::symlink(&strace, bin.join("strace")).unwrap();
+    let out = scratch("syscall-build-fail");
+    let o = bare(&["syscall-order", "--out", out.to_str().unwrap()]).env("CARGO", failing_cargo(&bin)).env("PATH", format!("{}:/usr/bin:/bin", bin.display())).output().unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{t}");
+    for label in ["nc-rust-native", "nc-rust-c-ffi"] {
+        let l = trace_line(&t, label);
+        assert!(l.starts_with(&format!("{label}: FAILED nc-rust build failed: ")) && l.contains("stub build failure / second line"), "{l}");
+    }
 }

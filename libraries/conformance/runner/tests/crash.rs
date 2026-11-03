@@ -57,6 +57,13 @@ fn nc_rust_recovers_from_every_fault_point_and_the_random_kill_loop() {
     assert!(!t.contains("FAILED") && !t.contains("MISMATCH"), "{t}");
     assert_every_pair_passed(&t, "nc-rust");
     assert!(t.contains("nc-rust random-kill 50 iterations"), "{t}");
+    // One line per iteration, and a count of the kills that landed after the first commit.
+    for it in 0..50 {
+        let prefix = format!("nc-rust random-kill iteration {it} p={} delay ", ["3", "2,1", "1,1,1"][it % 3]);
+        assert_eq!(t.lines().filter(|l| l.starts_with(&prefix)).count(), 1, "{prefix:?} in:\n{t}");
+    }
+    let loop_line = t.lines().find(|l| l.starts_with("nc-rust random-kill 50 iterations")).unwrap();
+    assert!(loop_line.contains("killed before exit") && loop_line.contains("after the first commit"), "{loop_line}");
     assert_passed(&o, &["nc-rust"], 28 + 50);
 }
 
@@ -223,4 +230,77 @@ fn crash_rejects_a_runtime_name_it_does_not_have_before_running_anything() {
         assert!(t.contains(bad), "{bad}: {t}");
         assert_eq!(std::fs::read_dir(&out).unwrap().count(), 0, "{bad}: something ran:\n{t}");
     }
+}
+
+/// The random-kill window (microseconds) the loop summary of `label` reports.
+fn window_us(t: &str, label: &str) -> u64 {
+    let l = t.lines().find(|l| l.starts_with(&format!("{label} random-kill ")) && l.contains(" iterations (")).unwrap_or_else(|| panic!("no loop line for {label}:\n{t}"));
+    l.split("window ").nth(1).and_then(|r| r.split(' ').next()).and_then(|n| n.parse().ok()).unwrap_or_else(|| panic!("{l}"))
+}
+
+// @spec NC-LIB-CONF-023
+#[test]
+fn each_runtimes_random_kill_window_is_twice_its_own_k1_wall_time() {
+    let s = stubs("window");
+    // An nc-go stand-in that starts 0.4 s late, as a runtime with a slow start-up does.
+    let slow = s.bin.join("runtime-slow");
+    write_exe(&slow, &format!("#!/bin/sh\nsleep 0.4\nexec '{}' \"$@\"\n", s.nc_rust_fault.display()));
+    let o = crash("crash-window", &s, &[("NC_GO_FAULT_BIN", slow.as_path())], &["--runtime", "nc-rust", "--runtime", "nc-go", "--random-iterations", "3"]);
+    let t = text(&o);
+    let (rust, go) = (window_us(&t, "nc-rust"), window_us(&t, "nc-go"));
+    assert!(go >= 800_000, "nc-go window {go} us:\n{t}");
+    assert!(rust < go, "nc-rust window {rust} us, nc-go {go} us:\n{t}");
+    for label in ["nc-rust", "nc-go"] {
+        assert_eq!(t.lines().filter(|l| l.starts_with(&format!("{label} random-kill iteration "))).count(), 3, "{t}");
+    }
+    assert_passed(&o, &["nc-rust", "nc-go"], 2 * (28 + 3));
+}
+
+// @spec NC-LIB-CONF-023
+#[test]
+fn a_failed_fault_inject_build_of_nc_rust_fails_the_harness() {
+    let s = stubs("fault-build-fail");
+    let out = scratch("crash-fault-build-fail");
+    let mut c = Command::new(EXE);
+    c.args(["crash", "--out"]).arg(&out).arg("--nc-rust").arg(&s.nc_rust).args(["--runtime", "nc-rust", "--random-iterations", "2"]);
+    for v in RUNTIME_VARS {
+        c.env_remove(v);
+    }
+    let o = c.env("CARGO", failing_cargo(&s.bin)).output().unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{t}");
+    assert!(summary(&o).starts_with("FAIL: 30 checks, 30 run, 0 passed, 30 failed, 0 unavailable"), "{t}");
+    assert!(t.contains("nc-rust build failed: ") && t.contains("stub build failure / second line"), "{t}");
+}
+
+// @spec NC-LIB-CONF-023
+#[test]
+fn a_set_fault_variable_naming_no_executable_is_not_replaced_by_the_plain_one() {
+    let s = stubs("fault-noexec");
+    let o = crash("crash-fault-noexec", &s, &[("NC_GO_BIN", s.fault.as_path()), ("NC_GO_FAULT_BIN", Path::new("/nonexistent/nc-go"))], &["--runtime", "nc-go", "--random-iterations", "0"]);
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(2), "{t}");
+    assert!(t.contains("nc-go: 28 checks unavailable (runtime missing: nc-go (NC_GO_FAULT_BIN=/nonexistent/nc-go is not an executable file))"), "{t}");
+    assert!(!s.fault_log.exists(), "fell back to NC_GO_BIN");
+}
+
+// @spec NC-LIB-CONF-023
+#[test]
+fn a_crash_run_past_the_time_limit_fails_with_a_timeout_reason() {
+    let s = stubs("timeout");
+    let marker = s.bin.join("grandchild-survived");
+    let hang = hanging_runtime(&s.bin, &marker);
+    let out = scratch("crash-timeout");
+    let mut c = Command::new(EXE);
+    c.args(["crash", "--out"]).arg(&out).arg("--nc-rust").arg(&s.nc_rust).arg("--nc-rust-fault").arg(&s.nc_rust_fault).args(["--runtime", "nc-go", "--random-iterations", "1"]);
+    for v in RUNTIME_VARS {
+        c.env_remove(v);
+    }
+    let o = c.env("NC_GO_FAULT_BIN", &hang).env("NC_CONFORMANCE_TIMEOUT_S", "1").env("PATH", path_with(&s.bin)).output().unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{t}");
+    assert!(summary(&o).starts_with("FAIL: 29 checks, 29 run, 0 passed, 29 failed, 0 unavailable"), "{t}");
+    assert_eq!(t.lines().filter(|l| l.starts_with("nc-go ") && l.contains("timeout after 1 s")).count(), 29, "{t}");
+    std::thread::sleep(std::time::Duration::from_secs(4));
+    assert!(!marker.exists(), "a stand-in's child outlived the timeout kill");
 }

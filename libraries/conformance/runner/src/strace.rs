@@ -1,6 +1,6 @@
 //! Creation-commit syscall order (conformance-design §6.1 syscall-trace check, §6.3).
 //! Parses `strace -f -y` output and checks write → fdatasync(target.tmp) → rename → fsync(dir).
-use crate::cell::{resolve, RunDir, RunSpec, Runtime, Tally};
+use crate::cell::{one_line, resolve, run_limited, time_limit, NotRun, RunDir, RunSpec, Runtime, Tally};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
@@ -13,15 +13,16 @@ pub enum Event {
     Rename(PathBuf, PathBuf),
 }
 
-/// Strips the `[pid N] ` or `N ` prefix that `strace -f` adds; returns (pid, rest).
+/// Strips the `[pid N] ` or `N ` prefix that `strace -f` adds; returns (pid, rest). `strace -f -o`
+/// pads the pid with spaces to five columns (`%-5u `), so the rest is trimmed after the pid.
 fn split_pid(line: &str) -> (String, &str) {
     if let Some(r) = line.strip_prefix("[pid ") {
-        if let Some((pid, rest)) = r.split_once("] ") {
-            return (pid.trim().to_string(), rest);
+        if let Some((pid, rest)) = r.split_once(']') {
+            return (pid.trim().to_string(), rest.trim_start());
         }
     }
     match line.split_once(' ') {
-        Some((pid, rest)) if pid.chars().all(|c| c.is_ascii_digit()) && !pid.is_empty() => (pid.to_string(), rest),
+        Some((pid, rest)) if pid.chars().all(|c| c.is_ascii_digit()) && !pid.is_empty() => (pid.to_string(), rest.trim_start()),
         _ => (String::new(), line),
     }
 }
@@ -65,11 +66,12 @@ fn quoted_paths(args: &str) -> Vec<PathBuf> {
 }
 
 /// Parses an `strace -f -y` transcript into the successful events of interest, in start order.
-/// An `<unfinished ...>` call takes its result from the matching `<... resumed>` line.
+/// An `<unfinished ...>` call takes its result from the matching `<... resumed>` line and is no
+/// event without one; a call succeeds only when its result is a non-negative number (not `-1`, not `?`).
 pub fn parse(text: &str) -> Vec<Event> {
     let mut events: Vec<(Event, Option<bool>)> = Vec::new();
     let mut pending: Vec<(String, String, usize)> = Vec::new(); // (pid, syscall, event index)
-    let ok_of = |tail: &str| tail.rsplit_once(" = ").map(|(_, r)| !r.trim_start().starts_with('-'));
+    let ok_of = |tail: &str| tail.rsplit_once(" = ").map(|(_, r)| r.trim_start().starts_with(|c: char| c.is_ascii_digit()));
     for line in text.lines() {
         let (pid, rest) = split_pid(line.trim_end());
         if let Some(r) = rest.strip_prefix("<... ") {
@@ -94,7 +96,7 @@ pub fn parse(text: &str) -> Vec<Event> {
         let Some(ev) = ev else { continue };
         if rest.contains("<unfinished ...>") {
             pending.push((pid, name.to_string(), events.len()));
-            events.push((ev, Some(true)));
+            events.push((ev, None));
         } else {
             events.push((ev, ok_of(args)));
         }
@@ -164,11 +166,23 @@ const TRACED: [Runtime; 3] = [Runtime::RustNative, Runtime::RustCffi, Runtime::G
 // @spec NC-LIB-CONF-025
 pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let t0 = Instant::now();
+    let limit = Some(time_limit().unwrap_or(std::time::Duration::from_secs(crate::cell::DEFAULT_TIME_LIMIT_S)));
     let mut tally = Tally::default();
     let strace_runs = Command::new("strace").arg("-V").stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
-    let input = o.out.join("g1.bin");
+    let mut out = o.out.clone();
     if strace_runs {
-        if let Err(e) = std::fs::create_dir_all(&o.out).and_then(|_| nc_datagen::write_file(&input, &nc_datagen::g1())) {
+        // Absolute, with symbolic links resolved: the form of the paths `strace -y` prints.
+        match std::fs::create_dir_all(&o.out).and_then(|_| o.out.canonicalize()) {
+            Ok(p) => out = p,
+            Err(e) => {
+                print(&format!("FAIL: {}: {e}", o.out.display()));
+                return 1;
+            }
+        }
+    }
+    let input = out.join("g1.bin");
+    if strace_runs {
+        if let Err(e) = nc_datagen::write_file(&input, &nc_datagen::g1()) {
             print(&format!("FAIL: {}: {e}", input.display()));
             return 1;
         }
@@ -176,28 +190,28 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     for rt in TRACED {
         let label = rt.slug();
         tally.total += 1;
-        let exe = if !strace_runs { Err("toolchain missing: strace".to_string()) } else { resolve(rt, o.nc_rust.as_deref()) };
+        let exe = if !strace_runs { Err(NotRun::Unavailable("toolchain missing: strace".to_string())) } else { resolve(rt, o.nc_rust.as_deref()) };
         let exe = match exe {
             Ok(e) => e,
             Err(why) => {
-                print(&format!("{label}: unavailable ({why})"));
-                *tally.unavailable.entry((label.to_string(), why)).or_default() += 1;
+                tally.not_run(label, &why, 1);
+                match &why {
+                    NotRun::Unavailable(r) => print(&format!("{label}: unavailable ({r})")),
+                    NotRun::Failed(r) => print(&format!("{label}: FAILED {r}")),
+                }
                 continue;
             }
         };
         let res = (|| -> Result<usize, String> {
-            let d = RunDir::fresh(o.out.join(label)).map_err(|e| e.to_string())?;
+            let d = RunDir::fresh(out.join(label)).map_err(|e| e.to_string())?;
             let trace = d.p("strace.txt");
             let spec = RunSpec { slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
-            let st = Command::new("strace")
-                .args(["-f", "-y", "-e", "trace=openat,write,pwrite64,fdatasync,fsync,rename,renameat,renameat2", "-o"])
+            let mut c = Command::new("strace");
+            c.args(["-f", "-y", "-e", "trace=openat,write,pwrite64,fdatasync,fsync,rename,renameat,renameat2", "-o"])
                 .arg(&trace)
                 .arg(&exe.path)
-                .args(d.run_args(&exe, &input, &spec))
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .map_err(|e| e.to_string())?;
+                .args(d.run_args(&exe, &input, &spec));
+            let st = run_limited(&mut c, limit)?.status;
             if !st.success() {
                 return Err(format!("traced run failed: {st}"));
             }
@@ -215,7 +229,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             }
             Err(m) => {
                 tally.failed += 1;
-                print(&format!("{label}: FAILED {m}"));
+                print(&format!("{label}: FAILED {}", one_line(&m)));
             }
         }
     }

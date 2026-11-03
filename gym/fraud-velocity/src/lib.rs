@@ -1,11 +1,11 @@
 //! Fraud-velocity benchmark harness (fraud-velocity-design §1.1): the `NC-LIB-CONF` reference
 //! chain over `{uniform, zipf} × runtime × partition`, every timed run verified against the
 //! `nc-rust --partition 3` baseline digests before its time is kept.
-use nc_conformance::cell::{json_field, resolve, Digests, Exe, RunDir, RunSpec, Runtime, Tally};
+use nc_conformance::cell::{json_field, one_line, resolve, Digests, Exe, NotRun, RunDir, RunSpec, Runtime, Tally};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 pub const DISTS: [&str; 2] = ["uniform", "zipf"];
@@ -39,7 +39,8 @@ pub struct Options {
     pub dists: Vec<String>,
     pub nc_rust: Option<PathBuf>,
     pub results: Option<PathBuf>,
-    pub host: String,
+    /// `--host`: replaces the detected host line (CPU model and platform) in RESULTS.md.
+    pub host: Option<String>,
 }
 
 impl Options {
@@ -53,7 +54,7 @@ impl Options {
             dists: vec![],
             nc_rust: None,
             results: None,
-            host: "i5-12600K / RTX 3080 reference box".into(),
+            host: None,
         }
     }
 }
@@ -69,6 +70,63 @@ fn config(o: &Options, dist: &str) -> nc_datagen::Config {
         zipf_contiguous: false,
         crc: true,
     }
+}
+
+/// The `<fixture>.meta` sidecar: every generator parameter and the `nc-datagen` version.
+fn fixture_meta(cfg: &nc_datagen::Config, dist: &str) -> String {
+    format!(
+        "seed={:#018x}\nrecord_count={}\nslot_count={}\nbarrier_every={}\ndist={dist}\nzipf_contiguous={}\npoison_every={}\ncrc={}\nnc-datagen={}\n",
+        cfg.seed,
+        cfg.record_count,
+        cfg.slot_count,
+        cfg.barrier_every,
+        cfg.zipf_contiguous,
+        cfg.poison_every,
+        if cfg.crc { "on" } else { "off" },
+        nc_datagen::VERSION
+    )
+}
+
+fn meta_path(fixture: &Path) -> PathBuf {
+    let mut p = fixture.as_os_str().to_owned();
+    p.push(".meta");
+    PathBuf::from(p)
+}
+
+/// A reason as one Markdown table cell: one line, `|` escaped.
+fn md_cell(s: &str) -> String {
+    one_line(s).replace('|', "\\|")
+}
+
+/// The filesystem type of the longest `/proc/mounts` mount point containing `dir`.
+fn filesystem_of(dir: &Path) -> String {
+    let unescape = |s: &str| {
+        let mut out = String::new();
+        let mut it = s.chars().peekable();
+        while let Some(c) = it.next() {
+            if c == '\\' {
+                let oct: String = (0..3).filter_map(|_| it.next()).collect();
+                match u8::from_str_radix(&oct, 8) {
+                    Ok(b) => out.push(b as char),
+                    Err(_) => out.push_str(&oct),
+                }
+            } else {
+                out.push(c);
+            }
+        }
+        out
+    };
+    let mounts = std::fs::read_to_string("/proc/mounts").unwrap_or_default();
+    mounts
+        .lines()
+        .filter_map(|l| {
+            let f: Vec<&str> = l.split(' ').collect();
+            (f.len() >= 3).then(|| (PathBuf::from(unescape(f[1])), f[2].to_string()))
+        })
+        .filter(|(m, _)| dir.starts_with(m))
+        .max_by_key(|(m, _)| m.components().count())
+        .map(|(_, t)| t)
+        .unwrap_or_else(|| "unknown".into())
 }
 
 /// Bytes of a generated stream: positions, a final CHECKPOINT when the last position is not one, END_OF_STREAM.
@@ -102,6 +160,7 @@ fn read_trim(p: &str) -> String {
     std::fs::read_to_string(p).map(|s| s.trim().to_string()).unwrap_or_default()
 }
 
+/// (platform line, CPU model, memory).
 fn platform() -> (String, String, String) {
     let os = read_trim("/proc/sys/kernel/osrelease");
     let plat = if os.to_lowercase().contains("microsoft") { "WSL2" } else { "native Linux" };
@@ -143,19 +202,24 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         }
     };
     let _ = writeln!(tsv, "dist\truntime\tpartition\trun\tstatus\twall_ns\trecords_in\trecords_per_s\tdetail");
-    let mut exes: BTreeMap<Runtime, Result<Exe, String>> = BTreeMap::new();
+    let mut exes: BTreeMap<Runtime, Result<Exe, NotRun>> = BTreeMap::new();
     for rt in Runtime::ALL {
         exes.insert(rt, resolve(rt, o.nc_rust.as_deref()));
     }
     let mut medians: Vec<(Cell, usize, f64, f64, f64, f64)> = Vec::new(); // cell, runs, median wall s, median rec/s, min, max
     let mut baselines: Vec<(String, Digests)> = Vec::new();
     let mut unavailable: Vec<(Cell, String)> = Vec::new();
+    let mut bad_runs: Vec<(Cell, usize, &'static str, String)> = Vec::new(); // cell, run, status, reason
     for dist in DISTS.iter().copied().filter(|d| o.dists.is_empty() || o.dists.iter().any(|x| x == d)) {
         let cfg = config(o, dist);
         let input = fx_dir.join(format!("{dist}-r{}-s{}-b{}.bin", o.records, o.slots, o.barrier));
-        if std::fs::metadata(&input).map(|m| m.len()).ok() != Some(stream_len(o)) {
+        let meta = fixture_meta(&cfg, dist);
+        let reusable = std::fs::metadata(&input).map(|m| m.len()).ok() == Some(stream_len(o))
+            && std::fs::read_to_string(meta_path(&input)).ok().as_deref() == Some(meta.as_str());
+        if !reusable {
             let t = Instant::now();
-            if let Err(e) = nc_datagen::write_stream(&input, &cfg) {
+            let _ = std::fs::remove_file(meta_path(&input));
+            if let Err(e) = nc_datagen::write_stream(&input, &cfg).and_then(|_| std::fs::write(meta_path(&input), &meta)) {
                 print(&format!("FAIL: {}: {e}", input.display()));
                 return 1;
             }
@@ -166,20 +230,20 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         let base = match &exes[&Runtime::RustNative] {
             Ok(exe) => (|| -> Result<Digests, String> {
                 let d = RunDir::fresh(o.out.join("runs/baseline")).map_err(|e| e.to_string())?;
-                let r = d.run(exe, &input, &spec("3"))?;
+                let r = d.run(exe, &input, &spec("3"), None)?;
                 if !r.status.success() {
                     return Err(format!("baseline run failed: {}", r.stop_line()));
                 }
-                let g = d.digests(exe)?;
+                let g = d.digests(exe, None)?;
                 let _ = std::fs::remove_dir_all(&d.0);
                 Ok(g)
             })(),
-            Err(e) => Err(e.clone()),
+            Err(e) => Err(e.reason().to_string()),
         };
         let base = match base {
             Ok(b) => b,
             Err(e) => {
-                print(&format!("FAIL: {dist} baseline: {e}"));
+                print(&format!("FAIL: {dist} baseline: {}", one_line(&e)));
                 return 1;
             }
         };
@@ -190,9 +254,19 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             let exe = match &exes[&c.runtime] {
                 Ok(e) => e,
                 Err(why) => {
-                    *tally.unavailable.entry((c.runtime.slug().to_string(), why.clone())).or_default() += 1;
-                    unavailable.push((c, why.clone()));
-                    let _ = writeln!(tsv, "{dist}\t{}\t{}\t\tunavailable\t\t\t\t{why}", c.runtime.slug(), c.partition);
+                    tally.not_run(c.runtime.slug(), why, 1);
+                    let r = why.reason();
+                    match why {
+                        NotRun::Unavailable(_) => {
+                            unavailable.push((c, r.to_string()));
+                            let _ = writeln!(tsv, "{dist}\t{}\t{}\t\tunavailable\t\t\t\t{r}", c.runtime.slug(), c.partition);
+                        }
+                        NotRun::Failed(_) => {
+                            print(&format!("FAILED {dist} {} p={}: {r}", c.runtime.slug(), c.partition));
+                            bad_runs.push((c, 0, "failed", r.to_string()));
+                            let _ = writeln!(tsv, "{dist}\t{}\t{}\t\tfailed\t\t\t\t{r}", c.runtime.slug(), c.partition);
+                        }
+                    }
                     continue;
                 }
             };
@@ -201,15 +275,22 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             for run in 1..=o.runs {
                 let res = (|| -> Result<Result<Timed, Vec<&'static str>>, String> {
                     let d = RunDir::fresh(o.out.join("runs/cell")).map_err(|e| e.to_string())?;
-                    let r = d.run(exe, &input, &spec(c.partition))?;
+                    let r = d.run(exe, &input, &spec(c.partition), None)?;
                     if !r.status.success() {
                         return Err(format!("run failed ({}): {}", r.status, r.stop_line()));
                     }
                     let records_in = json_field(&r.stop_line(), "records_in").and_then(|v| v.parse().ok()).ok_or("no records_in in the stop line")?;
-                    let got = d.digests(exe)?;
-                    let _ = std::fs::remove_dir_all(&d.0);
+                    let got = d.digests(exe, None)?;
                     let bad = got.differing(&base);
-                    Ok(if bad.is_empty() { Ok(Timed { wall_ns: r.wall.as_nanos(), records_in }) } else { Err(bad) })
+                    if bad.is_empty() {
+                        let _ = std::fs::remove_dir_all(&d.0);
+                        return Ok(Ok(Timed { wall_ns: r.wall.as_nanos(), records_in }));
+                    }
+                    // Kept for inspection.
+                    let kept = o.out.join("runs/mismatch").join(format!("{dist}-{}-p{}-run{run}", c.runtime.slug(), c.partition.replace(',', "_")));
+                    let _ = std::fs::remove_dir_all(&kept);
+                    std::fs::create_dir_all(o.out.join("runs/mismatch")).and_then(|_| std::fs::rename(&d.0, &kept)).map_err(|e| format!("keeping {}: {e}", kept.display()))?;
+                    Ok(Err(bad))
                 })();
                 let id = format!("{dist}\t{}\t{}\t{run}", c.runtime.slug(), c.partition);
                 match res {
@@ -221,11 +302,14 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                         cell_ok = false;
                         print(&format!("MISMATCH {dist} {} p={} run {run}: {} differ from the baseline; timing discarded", c.runtime.slug(), c.partition, bad.join(",")));
                         let _ = writeln!(tsv, "{id}\tmismatch\t\t\t\t{}", bad.join(","));
+                        bad_runs.push((c, run, "mismatch", bad.join(",")));
                     }
                     Err(m) => {
+                        let m = one_line(&m);
                         cell_ok = false;
                         print(&format!("FAILED {dist} {} p={} run {run}: {m}", c.runtime.slug(), c.partition));
-                        let _ = writeln!(tsv, "{id}\tfailed\t\t\t\t{}", m.replace(['\t', '\n'], " "));
+                        let _ = writeln!(tsv, "{id}\tfailed\t\t\t\t{m}");
+                        bad_runs.push((c, run, "failed", m));
                     }
                 }
             }
@@ -246,7 +330,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let summary = tally.summary("cells", t0.elapsed());
     if let Some(path) = &o.results {
         let load = format!("`{load_start}` at start, `{}` at end", read_trim("/proc/loadavg"));
-        let md = results_md(o, &medians, &baselines, &unavailable, &summary, &load);
+        let md = results_md(o, &medians, &baselines, &unavailable, &bad_runs, &summary, &load);
         if let Err(e) = std::fs::write(path, md) {
             print(&format!("FAIL: {}: {e}", path.display()));
             return 1;
@@ -262,10 +346,13 @@ fn results_md(
     medians: &[(Cell, usize, f64, f64, f64, f64)],
     baselines: &[(String, Digests)],
     unavailable: &[(Cell, String)],
+    bad_runs: &[(Cell, usize, &'static str, String)],
     summary: &str,
     load: &str,
 ) -> String {
     let (plat, cpu, mem) = platform();
+    let host = o.host.clone().unwrap_or_else(|| format!("{cpu}, {plat}"));
+    let out_dir = o.out.canonicalize().unwrap_or_else(|_| o.out.clone());
     let rev = std::process::Command::new("git")
         .args(["-C", env!("CARGO_MANIFEST_DIR"), "rev-parse", "--short", "HEAD"])
         .output()
@@ -277,12 +364,17 @@ fn results_md(
     let _ = writeln!(s, "# fraud-velocity — Results\n");
     let _ = writeln!(s, "Written by `fraud-bench --results` (`fraud-velocity-design.md` §1.1). Measurements, not requirements.\n");
     let _ = writeln!(s, "## Platform\n");
-    let _ = writeln!(s, "- **Platform**: {plat} on the {}", o.host);
+    let _ = writeln!(s, "- **Platform**: {plat}");
+    let _ = writeln!(s, "- **Host**: {host}");
     let _ = writeln!(s, "- **CPU (detected)**: {cpu}");
     let _ = writeln!(s, "- **Memory visible to the OS**: {mem}");
     let _ = writeln!(s, "- **Source revision**: `{rev}`; `nc-rust` release build");
     let _ = writeln!(s, "- **Load average** (`/proc/loadavg`): {load}");
-    let _ = writeln!(s, "- **Page cache**: warm (each fixture was generated or read just before its runs)\n");
+    let _ = writeln!(s, "- **Results directory**: `{}` (filesystem `{}`, from `/proc/mounts`)", out_dir.display(), filesystem_of(&out_dir));
+    let _ = writeln!(
+        s,
+        "- **Page cache**: not controlled; each fixture is generated, or read by the untimed baseline run, immediately before its timed runs\n"
+    );
     let _ = writeln!(s, "## Fixture and method\n");
     let _ = writeln!(
         s,
@@ -307,12 +399,22 @@ fn results_md(
     for (d, g) in baselines {
         let _ = writeln!(s, "| {d} | `{}` | `{}` | `{}` |", g.egress, g.dlq, g.export);
     }
+    if !bad_runs.is_empty() {
+        let _ = writeln!(s, "\n## Cells with failed or mismatched runs\n");
+        let _ = writeln!(s, "Their timings are discarded; a mismatched run's directory is kept under `runs/mismatch/` of the results directory.\n");
+        let _ = writeln!(s, "| Distribution | Runtime | Partition | Run | Status | Reason |");
+        let _ = writeln!(s, "|---|---|---|---|---|---|");
+        for (c, run, status, why) in bad_runs {
+            let run = if *run == 0 { "–".to_string() } else { format!("run {run}") };
+            let _ = writeln!(s, "| {} | {} | {} | {run} | {status} | {} |", c.dist, c.runtime.slug(), c.partition, md_cell(why));
+        }
+    }
     if !unavailable.is_empty() {
         let _ = writeln!(s, "\n## Cells not run\n");
         let _ = writeln!(s, "| Distribution | Runtime | Partition | Reason |");
         let _ = writeln!(s, "|---|---|---|---|");
         for (c, why) in unavailable {
-            let _ = writeln!(s, "| {} | {} | {} | {why} |", c.dist, c.runtime.slug(), c.partition);
+            let _ = writeln!(s, "| {} | {} | {} | {} |", c.dist, c.runtime.slug(), c.partition, md_cell(why));
         }
     }
     let _ = writeln!(s, "\n## Verdict\n\n`{summary}`");
@@ -335,9 +437,12 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
             "--dist" => o.dists.push(v.clone()),
             "--nc-rust" => o.nc_rust = Some(v.into()),
             "--results" => o.results = Some(v.into()),
-            "--host" => o.host = v.clone(),
+            "--host" => o.host = Some(v.clone()),
             _ => return Err(format!("unknown flag {f}")),
         }
+    }
+    if o.barrier == 0 {
+        return Err("--barrier expects a positive number of records".into());
     }
     if o.dists.iter().any(|d| !DISTS.contains(&d.as_str())) {
         return Err("--dist expects uniform or zipf".into());
