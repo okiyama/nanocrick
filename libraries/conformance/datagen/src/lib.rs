@@ -56,6 +56,9 @@ pub struct Config {
 /// The golden-fixture seed `0x4E41_4E4F_4352_4B01`.
 pub const GOLDEN_SEED: u64 = 0x4E41_4E4F_4352_4B01;
 
+/// This crate's version, recorded beside generated fixtures so a changed generator is detectable.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 /// Sets `CRC_PRESENT` and computes `record_crc32` when `crc` is on.
 fn seal(r: &mut WireRecord, crc: bool) {
     if crc {

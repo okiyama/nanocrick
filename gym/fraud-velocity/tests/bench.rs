@@ -103,7 +103,7 @@ fn a_run_whose_digests_differ_from_the_baseline_is_not_timed() {
     assert!(md.contains("## Cells with failed or mismatched runs"), "{md}");
     for p in ["3", "2,1", "1,1,1"] {
         for run in 1..=3 {
-            assert!(md.contains(&format!("| uniform | nc-rust-c-ffi | {p} | {run} | mismatch | egress |")), "{p} run {run} in:\n{md}");
+            assert!(md.contains(&format!("| uniform | nc-rust-c-ffi | {p} | run {run} | mismatch | egress |")), "{p} run {run} in:\n{md}");
             let kept = out.join(format!("runs/mismatch/uniform-nc-rust-c-ffi-p{}-run{run}", p.replace(',', "_")));
             assert!(kept.join("egress.bin").is_file() && kept.join("export.bin").is_file(), "{} not kept", kept.display());
         }
