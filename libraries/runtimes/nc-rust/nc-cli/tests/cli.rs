@@ -223,20 +223,41 @@ fn ring_and_batch_beyond_2_pow_20_are_usage_errors() {
     assert_eq!(code_of(&o), (0, "NC-OK".into()), "{}", String::from_utf8_lossy(&o.stderr));
 }
 
+/// A panic outside an operator call is caught at the top level. No input makes a correct CLI
+/// panic, so the `fault-inject` point `cli_panic` panics inside the command dispatch.
 // @spec NC-LIB-RT-041
+#[cfg(feature = "fault-inject")]
 #[test]
 fn a_panic_outside_an_operator_call_is_reported_as_an_invariant_failure() {
-    // `savepoint verify` prints its result with `println!`, which panics when stdout cannot be
-    // written; /dev/full fails every write with ENOSPC.
     let d = RunDir::new("panic", &nc_datagen::g1());
-    assert!(d.run("3", &[]).status.success());
-    let full = std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
-    let o = Command::new(EXE).args(["savepoint", "verify"]).arg(d.p("sp.b")).stdout(full).output().unwrap();
+    let o = Command::new(EXE).args(d.run_args("3", &[])).env("NC_FAULT_POINT", "cli_panic").output().unwrap();
     let stderr = String::from_utf8_lossy(&o.stderr);
     assert_eq!(code_of(&o), (70, "NC-E-INVARIANT".into()), "{stderr}");
     assert_eq!(json_field(&stop_line(&o), "stop").as_deref(), Some("error"), "{stderr}");
     assert!(stderr.contains("panicked at"), "the default panic hook still reports: {stderr}");
     assert!(stderr.contains("nc-rust: panic: "), "{stderr}");
+    assert!(!d.p("out.bin").exists() && !d.p("dlq.bin").exists(), "the panic precedes the command");
+}
+
+/// `savepoint verify` and `savepoint inspect` print one line on stdout; when stdout cannot be
+/// written (/dev/full fails every write with ENOSPC) the command fails with `NC-E-IO` (exit 74)
+/// and the JSON stop line, the §7 exit code of an I/O failure.
+// @spec NC-LIB-RT-043, NC-LIB-RT-041
+#[test]
+fn a_failed_stdout_write_in_savepoint_verify_or_inspect_is_an_io_error() {
+    let d = RunDir::new("stdout-full", &nc_datagen::g1());
+    assert!(d.run("3", &[]).status.success());
+    for cmd in ["verify", "inspect"] {
+        let full = std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
+        let o = Command::new(EXE).args(["savepoint", cmd]).arg(d.p("sp.b")).stdout(full).output().unwrap();
+        let stderr = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(code_of(&o), (74, "NC-E-IO".into()), "{cmd}: {stderr}");
+        assert_eq!(json_field(&stop_line(&o), "stop").as_deref(), Some("error"), "{cmd}: {stderr}");
+        assert!(!stderr.contains("panicked at"), "{cmd}: {stderr}");
+        // The same command with a writable stdout succeeds.
+        let ok = Command::new(EXE).args(["savepoint", cmd]).arg(d.p("sp.b")).output().unwrap();
+        assert_eq!(code_of(&ok), (0, "NC-OK".into()), "{cmd}");
+    }
 }
 
 /// Peak RSS of one `nc-rust run` in KiB, via `/usr/bin/time -f %M`.
@@ -266,4 +287,47 @@ fn peak_rss_does_not_grow_with_input_length() {
     let large = RunDir::new("rss-1e7", &nc_datagen::generate(&cfg));
     let (a, b) = (peak_rss_kib(&small), peak_rss_kib(&large));
     assert!(b.saturating_sub(a) < 4 * 1024, "peak RSS grew from {a} KiB to {b} KiB");
+}
+
+/// The partition check uses checked arithmetic: an entry of 0, an entry or a sum above the chain
+/// length, or an entry too large for the integer type is `NC-E-PARTITION` (exit 78). It is a
+/// build-time configuration check (step 3 of the precedence), so a missing input (66) is reported
+/// first and no sink file is created; an entry that is not a decimal integer is a usage error (64).
+// @spec NC-LIB-RT-003
+#[test]
+fn a_partition_that_overflows_or_exceeds_the_chain_is_a_partition_error() {
+    let d = RunDir::new("partition-overflow", &nc_datagen::g1());
+    for p in ["18446744073709551615,4", "18446744073709551616,4", "0,3", "4", "2,2", "1,1,1,1"] {
+        let o = d.run(p, &[]);
+        assert_eq!(code_of(&o), (78, "NC-E-PARTITION".into()), "--partition {p}: {}", String::from_utf8_lossy(&o.stderr));
+    }
+    for p in ["a,2", ",3", "-1,4"] {
+        let o = d.run(p, &[]);
+        assert_eq!(code_of(&o), (64, "NC-E-USAGE".into()), "--partition {p}: {}", String::from_utf8_lossy(&o.stderr));
+    }
+    let mut a = d.run_args("18446744073709551615,4", &[]);
+    a[2] = "/nonexistent/in.bin".into();
+    assert_eq!(code_of(&Command::new(EXE).args(&a).output().unwrap()), (66, "NC-E-INPUT-MISSING".into()));
+    assert!(!d.p("out.bin").exists() && !d.p("dlq.bin").exists(), "a sink file was created");
+}
+
+/// An argument that is not valid UTF-8 is a usage error (64) reported with the JSON stop line,
+/// never an uncaught panic.
+// @spec NC-LIB-RT-041
+#[test]
+fn a_non_utf8_argument_is_a_usage_error() {
+    use std::ffi::{OsStr, OsString};
+    use std::os::unix::ffi::OsStrExt;
+    let d = RunDir::new("non-utf8", &nc_datagen::g1());
+    let mut run: Vec<OsString> = d.run_args("3", &[]).into_iter().map(OsString::from).collect();
+    run[4] = d.0.join(OsStr::from_bytes(b"out\xff.bin")).into_os_string();
+    for args in [run, vec![OsString::from(OsStr::from_bytes(b"\xff\xfe"))]] {
+        let o = Command::new(EXE).args(&args).output().unwrap();
+        let stderr = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(code_of(&o), (64, "NC-E-USAGE".into()), "{args:?}: {stderr}");
+        assert_eq!(json_field(&stop_line(&o), "stop").as_deref(), Some("error"), "{stderr}");
+        assert!(!stderr.contains("panicked"), "{stderr}");
+    }
+    let names: Vec<_> = std::fs::read_dir(&d.0).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(names, vec![OsString::from("in.bin")], "no file is created");
 }

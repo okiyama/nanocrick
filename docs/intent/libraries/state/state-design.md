@@ -8,7 +8,7 @@ prefix: NC-LIB-STATE
 Parent: `docs/intent/libraries/libraries-design.md`
 Depends on: `NC-LIB-ABI` (`NCSVPT.cpy`, `NCSTATE.cpy`)
 Specs: `state-specs.md`
-Targets: `libraries/runtimes/nc-rust/nc-core/src/state/`, `libraries/runtimes/nc-go/state/`, `libraries/runtimes/nc-elixir/lib/nanocrick/state/`
+Targets: `libraries/runtimes/nc-rust/nc-core/src/state/`, `libraries/runtimes/nc-go/`, `libraries/runtimes/nc-elixir/lib/nanocrick/state/`
 
 ## 1. Scope
 
@@ -87,7 +87,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
      5. **Write header.** Compute `state_root` from the leaf cache; `pwrite` the 4096-byte header page with `epoch_id = E`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`.
      6. `fdatasync(target)`. The commit is now durable; clear `D_target`.
 
-**Directory sync.** Conformance verifies the creation-commit syscall order (write, `fdatasync`, `rename`, `fsync` of the directory) with a syscall trace in Rust, Go and C, because `kill -9` cannot lose a rename and so cannot test the directory sync. `nc-elixir` syncs a directory by opening it with `:file.open(dir, [:raw, :read, :directory])` and calling `:file.sync/1`, which issues `fsync(2)` on the directory descriptor (runtime LLD §6.3); a Port running `sync -f <dir>` is the permitted alternative on an OTP release without the `:directory` open mode. A directory sync is needed on the two creation commits and after an export's rename.
+**Directory sync.** Conformance verifies the creation-commit syscall order (write, `fdatasync`, `rename`, `fsync` of the directory) with a syscall trace of `nc-rust` (native and `c-ffi` operators) and `nc-go` (conformance LLD §6.1), because `kill -9` cannot lose a rename and so cannot test the directory sync. `nc-elixir` syncs a directory by opening it with `:file.open(dir, [:raw, :read, :directory])` and calling `:file.sync/1`, which issues `fsync(2)` on the directory descriptor (runtime LLD §6.3); a Port running `sync -f <dir>` is the permitted alternative on an OTP release without the `:directory` open mode. A directory sync is needed on the two creation commits and after an export's rename.
 
 **Crash windows:**
 - **During initial creation of `B.a` (or `B.b`) via `.tmp`:** `target` does not yet exist; only `target.tmp` is on disk. On restart, restore deletes stale `.tmp` files and sees either neither file (clean fresh start) or the previously committed valid file.

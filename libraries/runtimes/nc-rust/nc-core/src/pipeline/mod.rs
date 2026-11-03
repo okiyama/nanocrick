@@ -411,7 +411,9 @@ impl PipelineBuilder {
         }
         let n = self.ops.len();
         let partition = self.partition.unwrap_or_else(|| vec![n]);
-        if partition.contains(&0) || partition.iter().sum::<usize>() != n {
+        // Overflow-free: every entry in 1..=n and a checked sum equal to n (runtime-design §3).
+        let sum = partition.iter().try_fold(0usize, |acc, &x| acc.checked_add(x));
+        if partition.iter().any(|&x| x == 0 || x > n) || sum != Some(n) {
             return Err(NcError::new("NC-E-PARTITION", format!("partition {partition:?} does not split a chain of {n} operators")));
         }
         let infos: Vec<OpInfo> = self.ops.iter().map(|o| o.info()).collect();

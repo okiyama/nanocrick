@@ -1,0 +1,885 @@
+package nc
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"sync"
+	"sync/atomic"
+)
+
+// Config configures one run (runtime-design §6.2). StopAtEpoch 0 means no stop epoch; a nil
+// Partition is one stage holding the whole chain.
+type Config struct {
+	In, Out, DLQ, Savepoint string
+	SlotCount               uint64
+	Profile                 uint16
+	Layout                  uint8
+	Partition               []int
+	BatchSize, RingCapacity int
+	StopAtEpoch             uint64
+	VerifyOwnership         bool
+}
+
+// fate is where a record stands in the chain (runtime-design §2).
+type fate uint8
+
+const (
+	fateLive fate = iota
+	fateDead      // dead-lettered; rec holds the DLQ form
+	fateDoneEmit
+	fateDoneDrop
+	fateTick
+	fateEndOfStream
+)
+
+// msgKind distinguishes records from the stream events that travel the rings in order with them.
+type msgKind uint8
+
+const (
+	kindRec        msgKind = iota
+	kindBarrier            // a valid CHECKPOINT
+	kindEndOfInput         // clean end of input at a record boundary
+	kindTruncated          // end of input with a partial trailing record
+)
+
+// envelope is one ring element: the record, its absolute ingress position and its fate.
+type envelope struct {
+	rec   WireRecord
+	index uint64
+	fate  fate
+	kind  msgKind
+}
+
+// boundary: nothing after it belongs in the same sub-batch.
+func (e *envelope) boundary() bool { return e.kind != kindRec || e.fate == fateEndOfStream }
+
+// ackMsg is the terminal stage's completion signal to stage 0 after a barrier.
+type ackMsg struct {
+	epoch uint64
+	stop  bool
+}
+
+// errAborted: the stage stopped because another stage stopped or failed.
+var errAborted = errors.New("aborted")
+
+// stageFault is a stage's failure, at a record (hasIndex) or not.
+type stageFault struct {
+	err      *Error
+	index    uint64
+	hasIndex bool
+}
+
+func (f *stageFault) Error() string { return f.err.Error() }
+
+func (f *stageFault) key() uint64 {
+	if f.hasIndex {
+		return f.index
+	}
+	return math.MaxUint64
+}
+
+func asError(err error) *Error {
+	if e, ok := err.(*Error); ok {
+		return e
+	}
+	if f, ok := err.(*stageFault); ok {
+		return f.err
+	}
+	return newErr("NC-E-IO", "%v", err)
+}
+
+type stageOp struct {
+	op   Operator
+	info OpInfo
+	ctx  OpCtx
+	// checkSlot: slot bytes compared around each call under --verify-ownership.
+	checkSlot uint64
+}
+
+// ingress is stage 0's source reader and host validation.
+type ingress struct {
+	src       Source
+	buf       []WireRecord
+	pos, n    int
+	nextIndex uint64
+	vctx      ValidationCtx
+	done      bool
+}
+
+type counters struct {
+	in, out, dlq, dropped, control, epochs, lastCommitted uint64
+}
+
+// terminal is the last stage's sinks and committer.
+type terminal struct {
+	sink, dlq      Sink
+	store          *store
+	outBuf, dlqBuf []WireRecord
+	c              counters
+	stopAt         uint64
+	ack            chan ackMsg
+	stopped        bool
+	stop           StopReason
+}
+
+type stage struct {
+	p        *pipeline
+	idx      int
+	in       *ingress      // stage 0
+	inRing   chan envelope // stages after 0
+	out      chan envelope // every stage but the terminal one
+	ack      chan ackMsg   // stage 0 of a multi-stage pipeline
+	term     *terminal     // the terminal stage
+	ops      []stageOp
+	last     bool
+	bitmap   *dirtyBitmap
+	verify   bool
+	batchMax int
+	batch    []envelope
+	recs     []WireRecord
+	verdicts []Verdict
+	incoming []Verdict
+	live     []int
+}
+
+type pipeline struct {
+	state         *StateTable
+	stages        []*stage
+	bitmaps       []*dirtyBitmap
+	start         uint64
+	restoredEpoch uint64
+	ringCap       int
+	abort         chan struct{}
+	abortOnce     sync.Once
+	halted        atomic.Bool
+	truncErr      *Error
+}
+
+// fail marks the run halted and wakes every stage blocked on a ring or acknowledgement.
+func (p *pipeline) fail() {
+	p.halted.Store(true)
+	p.abortOnce.Do(func() { close(p.abort) })
+}
+
+// topology of the last run's stages and rings (observed by tests).
+type topology struct{ stages, goroutines, rings, ringCap int }
+
+var lastTopology topology
+
+func usageErr(format string, a ...any) *Error { return newErr("NC-E-USAGE", format, a...) }
+
+// checkUsage is the usage checks (exit 64) of NC-LIB-RT-004.
+// @spec NC-LIB-RT-004
+func checkUsage(cfg *Config, ops []Operator) error {
+	switch {
+	case cfg.SlotCount == 0 || cfg.SlotCount > 1<<32:
+		return usageErr("slot_count %d is outside 1..=2^32", cfg.SlotCount)
+	case cfg.BatchSize <= 0 || cfg.BatchSize > 1<<20:
+		return usageErr("batch_size %d is outside 1..=2^20", cfg.BatchSize)
+	case cfg.RingCapacity <= 0 || cfg.RingCapacity&(cfg.RingCapacity-1) != 0 || cfg.RingCapacity > 1<<20:
+		return usageErr("ring_capacity %d is not a power of two in 1..=2^20", cfg.RingCapacity)
+	case cfg.Savepoint == "":
+		return usageErr("savepoint base is required")
+	case len(ops) == 0:
+		return usageErr("the operator chain is empty")
+	}
+	if cfg.Partition == nil {
+		cfg.Partition = []int{len(ops)}
+	}
+	return nil
+}
+
+// checkBuild is the build-time configuration checks (exit 78), in the order partition, ABI,
+// profile and layout, ownership.
+// @spec NC-LIB-RT-001, NC-LIB-RT-003, NC-LIB-ABI-051, NC-LIB-ABI-052
+func checkBuild(cfg *Config, ops []Operator) ([]OpInfo, error) {
+	n := len(ops)
+	// Overflow-free: every entry in 1..=n and a running sum that never passes n.
+	sum, ok := 0, true
+	for _, x := range cfg.Partition {
+		if x <= 0 || x > n || sum > n-x {
+			ok = false
+			break
+		}
+		sum += x
+	}
+	if !ok || sum != n {
+		return nil, newErr("NC-E-PARTITION", "partition %v does not split a chain of %d operators", cfg.Partition, n)
+	}
+	infos := make([]OpInfo, n)
+	for k, op := range ops {
+		infos[k] = op.Info()
+	}
+	for k, i := range infos {
+		if i.ABIVersion != ABIVersion {
+			return nil, newErr("NC-E-ABI-MISMATCH", "operator %d (%s) reports ABI version %d", k, i.Name, i.ABIVersion)
+		}
+	}
+	for k, i := range infos {
+		if i.Layout != cfg.Layout || i.Profile != cfg.Profile {
+			return nil, newErr("NC-E-PROFILE-MISMATCH", "operator %d (%s) declares layout %d profile %d; pipeline is layout %d profile %d",
+				k, i.Name, i.Layout, i.Profile, cfg.Layout, cfg.Profile)
+		}
+	}
+	if n > 16 {
+		return nil, newErr("NC-E-OWNERSHIP-OVERLAP", "chain of %d operators exceeds the 16 op_scratch bytes", n)
+	}
+	for k, a := range infos {
+		if a.OwnedScratchBytes&^(1<<k) != 0 {
+			return nil, newErr("NC-E-OWNERSHIP-OVERLAP", "operator %d (%s) claims scratch bytes %#x, only byte %d is allowed", k, a.Name, a.OwnedScratchBytes, k)
+		}
+		for j := k + 1; j < n; j++ {
+			if o := a.OwnedSlotBytes & infos[j].OwnedSlotBytes; o != 0 {
+				return nil, newErr("NC-E-OWNERSHIP-OVERLAP", "operators %d and %d both own slot bytes %#x", k, j, o)
+			}
+		}
+	}
+	return infos, nil
+}
+
+func isCommittedBarrier(r *WireRecord, epoch uint64) bool {
+	return crcOK(r) && r.StatusFlag == StatusCheckpoint && controlFieldsZero(r) && r.SequenceID == epoch
+}
+
+// checkIngress restores the ingress cursor: it verifies the barrier before the cursor, seeks
+// the source to the cursor and returns the absolute ingress_index to resume at (0 when fresh).
+// @spec NC-LIB-STATE-036, NC-LIB-STATE-039, NC-LIB-STATE-043
+func checkIngress(src Source, h *SavepointHeader) (uint64, error) {
+	if h == nil {
+		return 0, src.Seek(0)
+	}
+	off := h.IngressRecordOffset
+	if n, ok := src.LenRecords(); ok && n < off {
+		return 0, newErr("NC-E-INPUT-MISMATCH", "ingress holds fewer than %d records", off)
+	}
+	if h.EpochID > 0 {
+		if off == 0 {
+			return 0, newErr("NC-E-INPUT-MISMATCH", "savepoint with epoch > 0 has ingress_record_offset 0")
+		}
+		if err := src.Seek(off - 1); err != nil {
+			return 0, err
+		}
+		one := make([]WireRecord, 1)
+		got, err := src.Pull(one)
+		if err != nil {
+			if e, ok := err.(*Error); ok && e.Code == "NC-E-INPUT-TRUNCATED" {
+				got = 0
+			} else {
+				return 0, err
+			}
+		}
+		if got != 1 || !isCommittedBarrier(&one[0], h.EpochID) {
+			return 0, newErr("NC-E-INPUT-MISMATCH", "record %d is not the CHECKPOINT of epoch %d", off-1, h.EpochID)
+		}
+	}
+	return off, src.Seek(off)
+}
+
+// prepareSinks restores the sinks to the committed offsets: 0 on a fresh start; on a restore,
+// each sink must hold at least its committed records and is truncated to them.
+// @spec NC-LIB-STATE-030, NC-LIB-STATE-037
+func prepareSinks(sink, dlq Sink, h *SavepointHeader) error {
+	var offs [2]uint64
+	if h != nil {
+		offs = [2]uint64{h.EgressRecordOffset, h.DLQRecordOffset}
+	}
+	for i, s := range []Sink{sink, dlq} {
+		n, err := s.LenRecords()
+		if err != nil {
+			return err
+		}
+		if n < offs[i] {
+			return newErr("NC-E-SINK-SHORT", "%s holds %d records, committed offset is %d", [2]string{"egress", "DLQ"}[i], n, offs[i])
+		}
+	}
+	if err := sink.Truncate(offs[0]); err != nil {
+		return err
+	}
+	return dlq.Truncate(offs[1])
+}
+
+// Run runs the pipeline of cfg over files, in the error precedence of runtime-design §7: usage
+// (64), input missing (66), sink directory missing (74), build-time configuration (78), restore
+// (65, 70, 78), then --stop-at-epoch at or below the restored epoch (64). Sink files are created
+// only by the restore. An error is an *Error.
+// @spec NC-LIB-RT-043, NC-LIB-RT-010
+func Run(cfg Config, ops []Operator) (RunReport, error) {
+	if err := checkUsage(&cfg, ops); err != nil {
+		return RunReport{Stop: StopError}, err
+	}
+	src, err := OpenFileSource(cfg.In)
+	if err != nil {
+		return RunReport{Stop: StopError}, err
+	}
+	defer src.Close()
+	sink, err := OpenFileSinkLazy(cfg.Out)
+	if err != nil {
+		return RunReport{Stop: StopError}, err
+	}
+	defer sink.Close()
+	dlq, err := OpenFileSinkLazy(cfg.DLQ)
+	if err != nil {
+		return RunReport{Stop: StopError}, err
+	}
+	defer dlq.Close()
+	return run(cfg, src, sink, dlq, ops)
+}
+
+func run(cfg Config, src Source, sink, dlq Sink, ops []Operator) (RunReport, error) {
+	p, err := newPipeline(cfg, src, sink, dlq, ops)
+	if err != nil {
+		return RunReport{Stop: StopError}, err
+	}
+	return p.execute()
+}
+
+// newPipeline checks the configuration, restores state and the cursors, and builds the stages.
+func newPipeline(cfg Config, src Source, sink, dlq Sink, ops []Operator) (*pipeline, error) {
+	if err := checkUsage(&cfg, ops); err != nil {
+		return nil, err
+	}
+	infos, err := checkBuild(&cfg, ops)
+	if err != nil {
+		return nil, err
+	}
+	st := NewStateTable(cfg.SlotCount)
+	sp, h, err := openStore(cfg.Savepoint, cfg.SlotCount, cfg.Profile, st)
+	if err != nil {
+		return nil, err
+	}
+	var restored uint64
+	if h != nil {
+		restored = h.EpochID
+	}
+	start, err := checkIngress(src, h)
+	if err != nil {
+		return nil, err
+	}
+	if err := prepareSinks(sink, dlq, h); err != nil {
+		return nil, err
+	}
+	if cfg.StopAtEpoch != 0 && cfg.StopAtEpoch <= restored {
+		return nil, usageErr("--stop-at-epoch %d is not after the restored epoch %d", cfg.StopAtEpoch, restored)
+	}
+
+	n, nStages, b := len(ops), len(cfg.Partition), cfg.BatchSize
+	p := &pipeline{state: st, start: start, restoredEpoch: restored, ringCap: cfg.RingCapacity, abort: make(chan struct{})}
+	var allOwned uint64
+	for _, i := range infos {
+		allOwned |= i.OwnedSlotBytes
+	}
+	k := 0
+	for si, size := range cfg.Partition {
+		s := &stage{p: p, idx: si, last: si == nStages-1, bitmap: newDirtyBitmap(cfg.SlotCount), verify: cfg.VerifyOwnership,
+			batchMax: b, batch: make([]envelope, 0, b+1), recs: make([]WireRecord, 0, b), verdicts: make([]Verdict, 0, b),
+			incoming: make([]Verdict, 0, b), live: make([]int, 0, b)}
+		var stageOwned uint64
+		for j := k; j < k+size; j++ {
+			stageOwned |= infos[j].OwnedSlotBytes
+		}
+		for j := k; j < k+size; j++ {
+			check := ^infos[j].OwnedSlotBytes
+			if nStages > 1 {
+				check = ^allOwned | (stageOwned &^ infos[j].OwnedSlotBytes)
+			}
+			s.ops = append(s.ops, stageOp{op: ops[j], info: infos[j], checkSlot: check,
+				ctx: OpCtx{EpochID: restored, OpIndex: uint32(j), OpCount: uint32(n), ABIVersion: ABIVersion}})
+		}
+		k += size
+		p.stages = append(p.stages, s)
+		p.bitmaps = append(p.bitmaps, s.bitmap)
+	}
+	p.stages[0].in = &ingress{src: src, buf: make([]WireRecord, b), nextIndex: start,
+		vctx: ValidationCtx{LayoutID: cfg.Layout, SlotCount: cfg.SlotCount, LastCommittedEpoch: restored}}
+	for i := 1; i < nStages; i++ {
+		ring := make(chan envelope, cfg.RingCapacity)
+		p.stages[i-1].out, p.stages[i].inRing = ring, ring
+	}
+	t := &terminal{sink: sink, dlq: dlq, store: sp, outBuf: make([]WireRecord, 0, b), dlqBuf: make([]WireRecord, 0, b),
+		c: counters{lastCommitted: restored}, stopAt: cfg.StopAtEpoch}
+	if nStages > 1 {
+		t.ack = make(chan ackMsg, 1)
+		p.stages[0].ack = t.ack
+	}
+	p.stages[nStages-1].term = t
+	return p, nil
+}
+
+// execute runs every stage in its own goroutine and gathers the outcome: the fault at the
+// earliest ingress position decides the error.
+// @spec NC-LIB-RT-010, NC-LIB-RT-020, NC-LIB-RT-021, NC-LIB-RT-022, NC-LIB-RT-023, NC-LIB-RT-025, NC-LIB-RT-026, NC-LIB-ABI-062
+func (p *pipeline) execute() (RunReport, error) {
+	errs := make([]error, len(p.stages))
+	var wg sync.WaitGroup
+	for i, s := range p.stages {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = s.loop()
+			if s.out != nil {
+				close(s.out)
+			}
+		}()
+	}
+	ringCap := 0
+	if len(p.stages) > 1 {
+		ringCap = p.ringCap
+	}
+	lastTopology = topology{stages: len(p.stages), goroutines: len(p.stages), rings: len(p.stages) - 1, ringCap: ringCap}
+	wg.Wait()
+
+	var primary *stageFault
+	for _, err := range errs {
+		if f, ok := err.(*stageFault); ok && (primary == nil || f.key() < primary.key()) {
+			primary = f
+		}
+	}
+	t := p.stages[len(p.stages)-1].term
+	rep := RunReport{RecordsIn: t.c.in, RecordsOut: t.c.out, RecordsDLQ: t.c.dlq, RecordsDropped: t.c.dropped,
+		RecordsControl: t.c.control, EpochsCommitted: t.c.epochs, LastEpoch: p.restoredEpoch, Stop: StopError}
+	if t.c.epochs > 0 {
+		rep.LastEpoch = t.c.lastCommitted
+	}
+	if primary != nil {
+		if primary.hasIndex {
+			rep.RecordsIn = primary.index - p.start + 1
+		}
+		r := rep
+		primary.err.Report = &r
+		return rep, primary.err
+	}
+	if !t.stopped {
+		return rep, newErr("NC-E-INVARIANT", "pipeline stages stopped without a stop reason")
+	}
+	rep.Stop = t.stop
+	return rep, nil
+}
+
+// loop runs the stage until it finishes; a panic outside an operator call is NC-E-INVARIANT.
+func (s *stage) loop() (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = &stageFault{err: newErr("NC-E-INVARIANT", "stage %d panicked: %v", s.idx, r)}
+		}
+		if _, ok := err.(*stageFault); ok {
+			s.p.fail()
+		}
+	}()
+	for {
+		done, err := s.step()
+		if err != nil {
+			return err
+		}
+		if done {
+			return nil
+		}
+	}
+}
+
+// step runs one sub-batch: input, the stage's operators, then forward to the next stage or,
+// at the terminal stage, write, count and commit. It reports true when the stage has finished.
+func (s *stage) step() (bool, error) {
+	s.batch = s.batch[:0]
+	if err := s.next(); err != nil {
+		return true, err
+	}
+	if len(s.batch) == 0 {
+		return true, nil
+	}
+	if err := s.process(); err != nil {
+		return true, err
+	}
+	if s.term != nil {
+		return s.term.handle(s)
+	}
+	lastE := &s.batch[len(s.batch)-1]
+	barrier := lastE.kind == kindBarrier
+	end := lastE.boundary() && !barrier
+	epoch := lastE.rec.SequenceID
+	for i := range s.batch {
+		select {
+		case s.out <- s.batch[i]:
+		case <-s.p.abort:
+			return true, errAborted
+		}
+	}
+	if barrier {
+		if s.ack == nil {
+			s.setEpoch(epoch)
+		} else {
+			select {
+			case a := <-s.ack:
+				if a.stop {
+					return true, nil
+				}
+				s.committed(a.epoch)
+			case <-s.p.abort:
+				return true, errAborted
+			}
+		}
+	}
+	return end, nil
+}
+
+func (s *stage) setEpoch(e uint64) {
+	for i := range s.ops {
+		s.ops[i].ctx.EpochID = e
+	}
+}
+
+// committed records a commit of epoch e: the regression check of stage 0 and every OpCtx.
+func (s *stage) committed(e uint64) {
+	if s.in != nil {
+		s.in.vctx.LastCommittedEpoch = e
+	}
+	s.setEpoch(e)
+}
+
+// next fills s.batch with the next sub-batch.
+func (s *stage) next() error {
+	if s.in != nil {
+		return s.in.next(s)
+	}
+	select {
+	case m, ok := <-s.inRing:
+		if !ok {
+			return errAborted
+		}
+		s.batch = append(s.batch, m)
+	case <-s.p.abort:
+		return errAborted
+	}
+	boundary := s.batch[0].boundary()
+	for !boundary && len(s.batch) < s.batchMax {
+		select {
+		case m, ok := <-s.inRing:
+			if !ok {
+				return nil
+			}
+			s.batch = append(s.batch, m)
+			boundary = m.boundary()
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+// next is stage 0's sub-batch: validated records up to a barrier, END_OF_STREAM, end of input
+// or the end of the read buffer.
+// @spec NC-LIB-RT-020, NC-LIB-RT-024, NC-LIB-RT-025, NC-LIB-RT-026
+func (in *ingress) next(s *stage) error {
+	if in.done {
+		return nil
+	}
+	if in.pos == in.n {
+		in.pos, in.n = 0, 0
+		n, err := in.src.Pull(in.buf)
+		if err != nil {
+			if e, ok := err.(*Error); ok && e.Code == "NC-E-INPUT-TRUNCATED" {
+				in.done = true
+				s.p.truncErr = e
+				s.batch = append(s.batch, envelope{kind: kindTruncated})
+				return nil
+			}
+			return &stageFault{err: asError(err)}
+		}
+		if n == 0 {
+			in.done = true
+			s.batch = append(s.batch, envelope{kind: kindEndOfInput})
+			return nil
+		}
+		in.n = n
+	}
+	for in.pos < in.n {
+		rec := &in.buf[in.pos]
+		in.pos++
+		idx := in.nextIndex
+		in.nextIndex++
+		if reason := Validate(rec, &in.vctx); reason != 0 {
+			s.batch = append(s.batch, envelope{rec: *rec, index: idx, fate: fateDead})
+			d := &s.batch[len(s.batch)-1].rec
+			d.DLQOpIndex, d.DLQReason = NCDLQOpHost, reason
+			continue
+		}
+		switch rec.StatusFlag {
+		case StatusNormal:
+			s.batch = append(s.batch, envelope{rec: *rec, index: idx, fate: fateLive})
+		case StatusTick:
+			s.batch = append(s.batch, envelope{rec: *rec, index: idx, fate: fateTick})
+		case StatusEndOfStream:
+			in.done = true
+			s.batch = append(s.batch, envelope{rec: *rec, index: idx, fate: fateEndOfStream})
+			return nil
+		case StatusCheckpoint:
+			s.batch = append(s.batch, envelope{rec: *rec, index: idx, kind: kindBarrier})
+			return nil
+		}
+	}
+	return nil
+}
+
+func (s *stage) protocol(k uint32, seq, index uint64, code, violation string) error {
+	e := newErr(code, "operator %d: %s on sequence_id %d", k, violation, seq)
+	e.HasOp, e.OpIndex, e.SequenceID, e.Violation = true, k, seq, violation
+	return &stageFault{err: e, index: index, hasIndex: true}
+}
+
+// call runs one ApplyBatch under recover: a panic in a Tier-1 operator is NC-E-OPERATOR-TRAP.
+func (s *stage) call(so *stageOp, start, n int) (m int, panicked any) {
+	defer func() {
+		if r := recover(); r != nil {
+			panicked = r
+		}
+	}()
+	return so.op.ApplyBatch(&so.ctx, s.recs[start:start+n], s.p.state, s.verdicts[start:start+n]), nil
+}
+
+func slotDiffers(a, b *[64]byte, mask uint64) bool {
+	for i := 0; i < 64; i++ {
+		if mask>>i&1 == 1 && a[i] != b[i] {
+			return true
+		}
+	}
+	return false
+}
+
+// recDiffers compares all 128 record bytes except the op_scratch bytes in ownedScratch.
+func recDiffers(a, b *WireRecord, ownedScratch uint32) bool {
+	x, y := a.Bytes(), b.Bytes()
+	for i := 0; i < WireRecordSize; i++ {
+		if i >= 48 && i < 64 && ownedScratch>>(i-48)&1 == 1 {
+			continue
+		}
+		if x[i] != y[i] {
+			return true
+		}
+	}
+	return false
+}
+
+// process is operator-major execution of one sub-batch over its LIVE records.
+// @spec NC-LIB-RT-014, NC-LIB-RT-016, NC-LIB-RT-017, NC-LIB-RT-013, NC-LIB-ABI-053, NC-LIB-ABI-054, NC-LIB-ABI-055, NC-LIB-ABI-059, NC-LIB-ABI-060, NC-LIB-STATE-003
+func (s *stage) process() error {
+	s.live, s.recs = s.live[:0], s.recs[:0]
+	for i := range s.batch {
+		e := &s.batch[i]
+		if e.kind == kindRec && e.fate == fateLive {
+			s.live = append(s.live, i)
+			s.recs = append(s.recs, e.rec)
+			s.bitmap.mark(e.rec.DomainID)
+		}
+	}
+	n := len(s.live)
+	if n == 0 {
+		return nil
+	}
+	s.verdicts = s.verdicts[:n]
+	for i := range s.verdicts {
+		s.verdicts[i] = Pass
+	}
+	st := s.p.state
+	for oi := range s.ops {
+		so := &s.ops[oi]
+		k := so.ctx.OpIndex
+		s.incoming = append(s.incoming[:0], s.verdicts...)
+		for start := 0; start < n; {
+			ln := n - start
+			if s.verify {
+				ln = 1
+				if s.incoming[start] != Pass {
+					start++
+					continue
+				}
+			}
+			var recBefore WireRecord
+			var slotBefore [64]byte
+			domain := s.recs[start].DomainID
+			if s.verify {
+				recBefore = s.recs[start]
+				slotBefore = st.readMasked(domain, so.checkSlot|so.info.OwnedSlotBytes)
+			}
+			m, panicked := s.call(so, start, ln)
+			if panicked != nil {
+				e := s.protocol(k, s.recs[start].SequenceID, s.batch[s.live[start]].index, "NC-E-OPERATOR-TRAP", "panic").(*stageFault)
+				e.err.Detail += fmt.Sprintf(": %v", panicked)
+				return e
+			}
+			if m < 1 || m > ln {
+				r := start + min(max(m, 1), ln) - 1
+				return s.protocol(k, s.recs[r].SequenceID, s.batch[s.live[r]].index, "NC-E-OPERATOR-PROTOCOL", "bad_verdict")
+			}
+			for r := start; r < start+m; r++ {
+				if s.incoming[r] != Pass {
+					// A record the operator had to skip keeps its incoming verdict (NC-LIB-ABI-055).
+					if s.verdicts[r] != s.incoming[r] {
+						return s.protocol(k, s.recs[r].SequenceID, s.batch[s.live[r]].index, "NC-E-OPERATOR-PROTOCOL", "bad_verdict")
+					}
+					continue
+				}
+				if v := violationOf(&so.ctx, s.verdicts[r]); v != "" {
+					return s.protocol(k, s.recs[r].SequenceID, s.batch[s.live[r]].index, "NC-E-OPERATOR-PROTOCOL", v)
+				}
+			}
+			if s.verify {
+				slotAfter := st.readMasked(domain, so.checkSlot|so.info.OwnedSlotBytes)
+				recAfter := &s.recs[start]
+				idx := s.batch[s.live[start]].index
+				if slotDiffers(&slotBefore, &slotAfter, so.checkSlot) || recDiffers(&recBefore, recAfter, so.info.OwnedScratchBytes) {
+					return s.protocol(k, recBefore.SequenceID, idx, "NC-E-OPERATOR-PROTOCOL", "ownership")
+				}
+				if s.verdicts[start] == Reject && (slotBefore != slotAfter || recBefore != *recAfter) {
+					return s.protocol(k, recBefore.SequenceID, idx, "NC-E-OPERATOR-PROTOCOL", "write_before_reject")
+				}
+			}
+			start += m
+		}
+	}
+	for li, bi := range s.live {
+		e := &s.batch[bi]
+		switch s.verdicts[li] {
+		case Pass:
+			if s.last {
+				e.fate = fateDoneDrop
+			} else {
+				e.rec = s.recs[li]
+			}
+		case Drop:
+			e.fate = fateDoneDrop
+		case Emit:
+			e.rec, e.fate = s.recs[li], fateDoneEmit
+		case Reject:
+			e.rec.DLQOpIndex, e.rec.DLQReason, e.fate = 0, DLQOperatorReject, fateDead
+		}
+	}
+	return nil
+}
+
+// toEgress turns a record into its egress form in place (abi-design §6).
+func toEgress(e *WireRecord) {
+	e.StatusFlag = StatusAlert
+	e.OpScratch = [16]byte{}
+	if e.RecordFlags&RecFlagCRCPresent != 0 {
+		e.RecordCRC32 = RecordCRC32(e)
+	}
+}
+
+func (t *terminal) flush(p *pipeline) error {
+	if p.halted.Load() {
+		return errAborted
+	}
+	if err := t.sink.Push(t.outBuf); err != nil {
+		return &stageFault{err: asError(err)}
+	}
+	t.outBuf = t.outBuf[:0]
+	if err := t.dlq.Push(t.dlqBuf); err != nil {
+		return &stageFault{err: asError(err)}
+	}
+	t.dlqBuf = t.dlqBuf[:0]
+	return nil
+}
+
+func (t *terminal) flushSync(p *pipeline) (uint64, uint64, error) {
+	if err := t.flush(p); err != nil {
+		return 0, 0, err
+	}
+	e, err := t.sink.Sync()
+	if err != nil {
+		return 0, 0, &stageFault{err: asError(err)}
+	}
+	d, err := t.dlq.Sync()
+	if err != nil {
+		return 0, 0, &stageFault{err: asError(err)}
+	}
+	return e, d, nil
+}
+
+func (t *terminal) finish(r StopReason) (bool, error) {
+	t.stopped, t.stop = true, r
+	return true, nil
+}
+
+// handle writes egress and DLQ in ingress order, counts, and commits at a barrier.
+// @spec NC-LIB-RT-011, NC-LIB-RT-012, NC-LIB-RT-022, NC-LIB-RT-024, NC-LIB-STATE-022, NC-LIB-STATE-024
+func (t *terminal) handle(s *stage) (bool, error) {
+	p := s.p
+	for i := range s.batch {
+		m := &s.batch[i]
+		switch m.kind {
+		case kindRec:
+			t.c.in++
+			switch m.fate {
+			case fateDoneEmit:
+				t.outBuf = append(t.outBuf, m.rec)
+				toEgress(&t.outBuf[len(t.outBuf)-1])
+				t.c.out++
+			case fateDead:
+				t.dlqBuf = append(t.dlqBuf, m.rec)
+				t.c.dlq++
+			case fateDoneDrop:
+				t.c.dropped++
+			case fateTick:
+				t.c.control++
+			case fateEndOfStream:
+				t.c.control++
+				if _, _, err := t.flushSync(p); err != nil {
+					return true, err
+				}
+				return t.finish(StopEndOfStream)
+			default:
+				return true, &stageFault{err: newErr("NC-E-INVARIANT", "a LIVE record reached the end of the chain")}
+			}
+		case kindBarrier:
+			t.c.in++
+			t.c.control++
+			eg, dl, err := t.flushSync(p)
+			if err != nil {
+				return true, err
+			}
+			// The barrier's passage through the rings orders every stage's marks before this merge;
+			// the acknowledgement below orders the clear before any later mark (runtime-design §6.2).
+			t.store.mergeBarrier(p.bitmaps)
+			epoch := m.rec.SequenceID
+			c := CommitHeader{EpochID: epoch, IngressRecordOffset: m.index + 1, EgressRecordOffset: eg, DLQRecordOffset: dl,
+				BarrierTimestampNs: m.rec.TimestampNs}
+			if err := t.store.commit(p.state, c); err != nil {
+				return true, &stageFault{err: asError(err)}
+			}
+			t.c.epochs++
+			t.c.lastCommitted = epoch
+			if t.stopAt == epoch {
+				if t.ack != nil {
+					select {
+					case t.ack <- ackMsg{stop: true}:
+					case <-p.abort:
+					}
+				}
+				return t.finish(StopAtEpoch)
+			}
+			if t.ack != nil {
+				select {
+				case t.ack <- ackMsg{epoch: epoch}:
+				case <-p.abort:
+					return true, errAborted
+				}
+			}
+			s.committed(epoch)
+			return false, nil
+		case kindEndOfInput:
+			if _, _, err := t.flushSync(p); err != nil {
+				return true, err
+			}
+			return t.finish(StopEndOfInput)
+		case kindTruncated:
+			if _, _, err := t.flushSync(p); err != nil {
+				return true, err
+			}
+			return true, &stageFault{err: p.truncErr}
+		}
+	}
+	if err := t.flush(p); err != nil {
+		return true, err
+	}
+	return false, nil
+}
