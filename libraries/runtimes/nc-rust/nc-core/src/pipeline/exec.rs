@@ -169,7 +169,12 @@ impl<'s> Core<'s> {
 
     /// Operator-major execution of one sub-batch over its LIVE records.
     // @spec NC-LIB-RT-014, NC-LIB-RT-016, NC-LIB-RT-017, NC-LIB-RT-013, NC-LIB-ABI-053, NC-LIB-ABI-054, NC-LIB-ABI-055, NC-LIB-ABI-059, NC-LIB-ABI-060, NC-LIB-STATE-003
-    fn process(&mut self, batch: &mut [Msg]) -> Result<(), StageErr> {
+    ///
+    /// When an operator faults at live position `r`, the stage's later operators still run over
+    /// the records before `r` and an earlier fault among them replaces it (NC-LIB-RT-043,
+    /// NC-LIB-ABI-062). On `Err` the batch is cut just before the faulting record and the records
+    /// before it carry their final fate, so the caller can still hand them downstream.
+    fn process(&mut self, batch: &mut Vec<Msg>) -> Result<(), StageErr> {
         self.live.clear();
         self.recs.clear();
         for (i, m) in batch.iter().enumerate() {
@@ -181,12 +186,14 @@ impl<'s> Core<'s> {
                 }
             }
         }
-        let n = self.live.len();
+        let total = self.live.len();
+        let mut n = total;
+        let mut fault: Option<StageErr> = None;
         if n == 0 {
             return Ok(());
         }
         self.verdicts.clear();
-        self.verdicts.resize(n, PASS);
+        self.verdicts.resize(total, PASS);
         let index_of = |batch: &[Msg], li: usize| match &batch[li] {
             Msg::Rec(e) => e.index,
             _ => unreachable!(),
@@ -197,6 +204,7 @@ impl<'s> Core<'s> {
             self.incoming.clear();
             self.incoming.extend_from_slice(&self.verdicts);
             let mut start = 0;
+            let mut found: Option<(StageErr, usize)> = None;
             while start < n {
                 let len = if self.verify { 1 } else { n - start };
                 if self.verify && self.incoming[start] != PASS {
@@ -220,40 +228,54 @@ impl<'s> Core<'s> {
                     Err(_) => {
                         let at = current_record();
                         let r = start + if at < len { at } else { 0 };
-                        return Err(protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-TRAP", "panic"));
+                        found = Some((protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-TRAP", "panic"), r));
+                        break;
                     }
                 };
                 if m == 0 || m > len {
                     let r = start + m.clamp(1, len) - 1;
-                    return Err(protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", "bad_verdict"));
+                    found = Some((protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", "bad_verdict"), r));
+                    break;
                 }
                 for r in start..start + m {
                     if self.incoming[r] != PASS {
                         // A record the operator had to skip keeps its incoming verdict (NC-LIB-ABI-055).
                         if self.verdicts[r] != self.incoming[r] {
-                            return Err(protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", "bad_verdict"));
+                            found = Some((protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", "bad_verdict"), r));
+                            break;
                         }
                         continue;
                     }
                     if let Some(v) = violation_of(&ctx, self.verdicts[r]) {
-                        return Err(protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", v));
+                        found = Some((protocol(k, &self.recs[r], index_of(batch, self.live[r]), "NC-E-OPERATOR-PROTOCOL", v), r));
+                        break;
                     }
+                }
+                if found.is_some() {
+                    break;
                 }
                 if self.verify {
                     let slot_after = self.state.read_masked(domain, so.check_slot | so.info.owned_slot_bytes);
                     let rec_after = self.recs[start];
                     let idx = index_of(batch, self.live[start]);
                     if slot_differs(&slot_before, &slot_after, so.check_slot) || rec_differs(&rec_before, &rec_after, so.check_rec) {
-                        return Err(protocol(k, &rec_before, idx, "NC-E-OPERATOR-PROTOCOL", "ownership"));
+                        found = Some((protocol(k, &rec_before, idx, "NC-E-OPERATOR-PROTOCOL", "ownership"), start));
+                        break;
                     }
                     if self.verdicts[start] == REJECT && (slot_before != slot_after || rec_before != rec_after) {
-                        return Err(protocol(k, &rec_before, idx, "NC-E-OPERATOR-PROTOCOL", "write_before_reject"));
+                        found = Some((protocol(k, &rec_before, idx, "NC-E-OPERATOR-PROTOCOL", "write_before_reject"), start));
+                        break;
                     }
                 }
                 start += m;
             }
+            // `r < n`: the fault is earlier than any fault found so far, so it replaces it.
+            if let Some((e, r)) = found {
+                n = r;
+                fault = Some(e);
+            }
         }
-        for (li, &bi) in self.live.iter().enumerate() {
+        for (li, &bi) in self.live[..n].iter().enumerate() {
             let Msg::Rec(e) = &mut batch[bi] else { unreachable!() };
             match self.verdicts[li] {
                 PASS if !self.last_stage => e.rec = self.recs[li],
@@ -269,7 +291,13 @@ impl<'s> Core<'s> {
                 _ => unreachable!("verdicts are checked above"),
             }
         }
-        Ok(())
+        match fault {
+            Some(e) => {
+                batch.truncate(self.live[n]);
+                Err(e)
+            }
+            None => Ok(()),
+        }
     }
 }
 
@@ -520,7 +548,17 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
         if batch.is_empty() {
             return Ok(None);
         }
-        core.process(&mut batch)?;
+        if let Err(e) = core.process(&mut batch) {
+            // Records before the fault are complete for this stage: the next stage still owes them its operators.
+            if let Output::Ring { tx, .. } = output {
+                for m in batch.drain(..) {
+                    if tx.send(m).is_err() {
+                        break;
+                    }
+                }
+            }
+            return Err(e);
+        }
         let barrier = match batch.last() {
             Some(Msg::Barrier(e, _)) => Some(e.rec.sequence_id),
             _ => None,
@@ -560,6 +598,16 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
                 if end {
                     return Ok(None);
                 }
+            }
+            Output::Terminal(t) if t.halted.load(Ordering::SeqCst) => {
+                // Another stage faulted: the operators above still ran over this batch, but nothing
+                // is written, synced or committed. A stage waiting for an acknowledgement is released.
+                if ticked || barrier.is_some() {
+                    if let Some(a) = &t.ack {
+                        let _ = a.send(Ack::Stop);
+                    }
+                }
+                batch.clear();
             }
             Output::Terminal(t) => match t.handle(&mut batch, &mut core.bitmap)? {
                 Flow::Continue => {}
