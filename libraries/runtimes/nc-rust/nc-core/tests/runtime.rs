@@ -101,9 +101,10 @@ struct Cfg<'a> {
     batch: usize,
     stop_at: Option<u64>,
     verify: bool,
+    ring: usize,
 }
 
-const DEFAULT: Cfg = Cfg { partition: &[], batch: 4096, stop_at: None, verify: false };
+const DEFAULT: Cfg = Cfg { partition: &[], batch: 4096, stop_at: None, verify: false, ring: 1024 };
 
 fn builder(dir: &Path, ops: Vec<Box<dyn Operator>>, c: &Cfg, source: impl Source + 'static) -> PipelineBuilder {
     let n = ops.len();
@@ -119,7 +120,8 @@ fn builder(dir: &Path, ops: Vec<Box<dyn Operator>>, c: &Cfg, source: impl Source
         .layout(layout::FRAUD_AUTH)
         .slot_count(SLOTS)
         .batch_size(c.batch)
-        .verify_ownership(c.verify);
+        .verify_ownership(c.verify)
+        .ring_capacity(c.ring);
     if let Some(e) = c.stop_at {
         b = b.stop_at_epoch(e);
     }
@@ -766,4 +768,77 @@ fn misbehaving_operators_halt_with_exit_70_in_every_partition() {
     let d = fresh("misbehave-reject", &ingress());
     let e = run_in(&d, three(Act::WriteThenReject { seq: 5 }, Act::Pass, Act::Emit, &l), &Cfg { verify: true, ..DEFAULT }).unwrap_err();
     assert_eq!((e.exit_code, e.violation), (70, Some("write_before_reject")));
+}
+
+/// A Source that hands out its records, then fails with an I/O error (a fault without a record index).
+struct FailingSource {
+    recs: Vec<WireRecord>,
+    pos: usize,
+}
+impl Source for FailingSource {
+    fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+        if self.pos >= self.recs.len() {
+            return Err(NcError::new("NC-E-IO", "injected source failure"));
+        }
+        let n = buf.len().min(self.recs.len() - self.pos);
+        buf[..n].copy_from_slice(&self.recs[self.pos..self.pos + n]);
+        self.pos += n;
+        Ok(n)
+    }
+    fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
+        self.pos = record_index as usize;
+        Ok(())
+    }
+    fn len_records(&self) -> Option<u64> {
+        None
+    }
+}
+
+fn plain_stream() -> Vec<WireRecord> {
+    let mut v: Vec<WireRecord> = (1..=12).map(|s| data(s, s as u32)).collect();
+    v.push(eos());
+    v
+}
+
+// @spec NC-LIB-ABI-062, NC-LIB-RT-043
+#[test]
+fn the_fault_with_the_smallest_ingress_index_wins_in_every_partition_batch_and_ring() {
+    let bad = |seq| Act::On { seq, v: 200, default: PASS };
+    // (operator 1 faults at, operator 2 faults at) -> expected (op_index, sequence_id)
+    for (s1, s2, want) in [(10u64, 5u64, (2u32, 5u64)), (5, 10, (1, 5))] {
+        for part in [&[3usize][..], &[2, 1][..], &[1, 1, 1][..]] {
+            for batch in [1usize, 7, 4096] {
+                for ring in [2usize, 1024] {
+                    for verify in [false, true] {
+                        let l = new_log();
+                        let d = fresh("fault-min", &plain_stream());
+                        let ops = vec![op(0, Act::Pass, &l), op(1, bad(s1), &l), op(2, Act::On { seq: s2, v: 200, default: EMIT }, &l)];
+                        let e = run_in(&d, ops, &Cfg { partition: part, batch, ring, verify, ..DEFAULT }).unwrap_err();
+                        let cell = format!("{part:?} batch {batch} ring {ring} verify {verify} ({s1},{s2})");
+                        assert_eq!((e.exit_code, e.violation, e.op_index, e.sequence_id), (70, Some("bad_verdict"), Some(want.0), Some(want.1)), "{cell}");
+                        assert_eq!(e.report.as_ref().map(|r| r.records_in), Some(5), "{cell}");
+                        assert!(!file_b(&d.join("sp")).exists(), "{cell}: no commit after the halt");
+                    }
+                }
+            }
+        }
+    }
+}
+
+// @spec NC-LIB-ABI-062, NC-LIB-RT-043
+#[test]
+fn a_source_io_error_never_outranks_a_buffered_record_fault() {
+    for part in [&[3usize][..], &[2, 1][..], &[1, 1, 1][..]] {
+        for batch in [1usize, 7, 4096] {
+            for ring in [2usize, 1024] {
+                let l = new_log();
+                let d = fresh("fault-io", &[]);
+                let src = FailingSource { recs: plain_stream()[..8].to_vec(), pos: 0 };
+                let ops = vec![op(0, Act::Pass, &l), op(1, Act::Pass, &l), op(2, Act::On { seq: 5, v: 200, default: EMIT }, &l)];
+                let e = builder(&d, ops, &Cfg { partition: part, batch, ring, ..DEFAULT }, src).build().and_then(Pipeline::run).unwrap_err();
+                let cell = format!("{part:?} batch {batch} ring {ring}");
+                assert_eq!((e.exit_code, e.violation, e.op_index, e.sequence_id), (70, Some("bad_verdict"), Some(2), Some(5)), "{cell}");
+            }
+        }
+    }
 }
