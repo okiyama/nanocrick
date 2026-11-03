@@ -3,7 +3,7 @@ use nc_conformance::{cell, crash, matrix, rss, strace};
 use std::path::PathBuf;
 
 const USAGE: &str = "usage: nc-conformance matrix [--out DIR] [--golden DIR] [--nc-rust BIN] [--fixture G] [--runtime R] [--partition P] [--batch B] [--ring R] [--verify on|off]...
-       nc-conformance crash [--out DIR] [--nc-rust BIN] [--nc-rust-fault BIN] [--random-iterations N]
+       nc-conformance crash [--out DIR] [--nc-rust BIN] [--nc-rust-fault BIN] [--runtime nc-rust|nc-go|nc-elixir]... [--random-iterations N]
        nc-conformance syscall-order [--out DIR] [--nc-rust BIN]
        nc-conformance rss [--out DIR] [--nc-rust BIN] [--small N] [--large N] [--limit-kib K]
        nc-conformance rss-probe -- CMD [ARGS]...";
@@ -72,12 +72,19 @@ fn main() {
             matrix::run(&o, &mut print)
         }
         "crash" => {
-            let mut o = crash::Options { out: cell::default_out("crash"), nc_rust: None, nc_rust_fault: None, random_iterations: 50 };
+            let mut o = crash::Options { out: cell::default_out("crash"), nc_rust: None, nc_rust_fault: None, runtimes: Vec::new(), random_iterations: 50 };
             for (f, v) in pairs(rest) {
                 match f.as_str() {
                     "--out" => o.out = v.into(),
                     "--nc-rust" => o.nc_rust = Some(v.into()),
                     "--nc-rust-fault" => o.nc_rust_fault = Some(v.into()),
+                    "--runtime" => {
+                        if !crash::RUNTIMES.iter().any(|(label, _)| *label == v) {
+                            let names: Vec<&str> = crash::RUNTIMES.iter().map(|(label, _)| *label).collect();
+                            die(&format!("--runtime expects one of {}, got {v}", names.join(", ")));
+                        }
+                        o.runtimes.push(v);
+                    }
                     "--random-iterations" => o.random_iterations = num(&f, &v),
                     _ => die(&format!("unknown flag {f}")),
                 }

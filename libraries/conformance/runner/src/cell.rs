@@ -84,18 +84,22 @@ fn build_nc_rust(fault_inject: bool) -> Result<PathBuf, String> {
     Ok(target.join("release/nc-rust"))
 }
 
+/// A foreign (non-`nc-rust`) runtime's executable: after the toolchain check (`tool ver`), the value of
+/// the first of `vars` that is set. Unavailable as `toolchain missing: <tool>`, or as
+/// `runtime missing: <name>` asking for `vars[0]` to name `what`.
+fn foreign(tool: &str, ver: &str, vars: &[&str], name: &str, what: &str) -> Result<Exe, String> {
+    if !tool_runs(tool, ver) {
+        return Err(format!("toolchain missing: {tool}"));
+    }
+    match vars.iter().find_map(std::env::var_os) {
+        Some(p) => Ok(Exe { path: p.into(), run_flags: vec![] }),
+        None => Err(format!("runtime missing: {name} (set {} to {what})", vars[0])),
+    }
+}
+
 /// Resolves a runtime to an executable, or the reason it is unavailable
 /// (`toolchain missing: <tool>` / `runtime missing: <runtime> ...`).
 pub fn resolve(rt: Runtime, nc_rust: Option<&Path>) -> Result<Exe, String> {
-    let foreign = |tool: &str, ver: &str, var: &str, name: &str| {
-        if !tool_runs(tool, ver) {
-            return Err(format!("toolchain missing: {tool}"));
-        }
-        match std::env::var_os(var) {
-            Some(p) => Ok(Exe { path: p.into(), run_flags: vec![] }),
-            None => Err(format!("runtime missing: {name} (set {var} to its executable)")),
-        }
-    };
     let rust = |imp: &str| {
         let path = match nc_rust {
             Some(p) => p.to_path_buf(),
@@ -106,8 +110,20 @@ pub fn resolve(rt: Runtime, nc_rust: Option<&Path>) -> Result<Exe, String> {
     match rt {
         Runtime::RustNative => rust("native"),
         Runtime::RustCffi => rust("c-ffi"),
-        Runtime::Go => foreign("go", "version", "NC_GO_BIN", "nc-go"),
-        Runtime::Elixir => foreign("elixir", "--version", "NC_ELIXIR_BIN", "nc-elixir"),
+        Runtime::Go => foreign("go", "version", &["NC_GO_BIN"], "nc-go", "its executable"),
+        Runtime::Elixir => foreign("elixir", "--version", &["NC_ELIXIR_BIN"], "nc-elixir", "its executable"),
+    }
+}
+
+/// Resolves `nc-go` or `nc-elixir` to its `fault-inject` build for the crash harness: the executable
+/// named by `NC_GO_FAULT_BIN` / `NC_ELIXIR_FAULT_BIN`, or by `NC_GO_BIN` / `NC_ELIXIR_BIN` when the
+/// fault variable is unset. Only `crash` calls this; the other checks use [`resolve`]. The `nc-rust`
+/// fault-inject build is [`nc_rust_bin`]`(true)`.
+pub fn resolve_fault(rt: Runtime) -> Result<Exe, String> {
+    match rt {
+        Runtime::Go => foreign("go", "version", &["NC_GO_FAULT_BIN", "NC_GO_BIN"], "nc-go", "its fault-inject build"),
+        Runtime::Elixir => foreign("elixir", "--version", &["NC_ELIXIR_FAULT_BIN", "NC_ELIXIR_BIN"], "nc-elixir", "its fault-inject build"),
+        Runtime::RustNative | Runtime::RustCffi => Err(format!("runtime missing: {} (its fault-inject build is nc_rust_bin(true))", rt.slug())),
     }
 }
 
