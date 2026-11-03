@@ -685,3 +685,31 @@ func TestHostChecksSkippedVerdictsAndTheReturnedExtent(t *testing.T) {
 		}
 	}
 }
+
+// Within a stage, an operator's fault does not hide an earlier fault of a later operator: the
+// later operators still run over the records before it, and a faulting stage forwards those
+// records to the next stage. With op 1 and op 2 faulting at sequence_id 10 and 5 (and the
+// reverse), the fault at sequence_id 5 is reported with records_in 5 in every cell.
+// @spec NC-LIB-ABI-054, NC-LIB-ABI-062, NC-LIB-RT-014, NC-LIB-RT-041
+func TestEarliestFaultWithinAndAcrossStagesIsReported(t *testing.T) {
+	g := fixtureG1()
+	dir := t.TempDir()
+	for _, early := range []int{2, 1} {
+		late := 3 - early
+		for _, p := range partitions {
+			for _, b := range []int{1, 7, 4096} {
+				for _, r := range []int{2, 1024} {
+					ops := fraudChain()
+					ops[early] = &testOp{inner: ops[early], at: 5, verdict: 4, write: -1}
+					ops[late] = &testOp{inner: ops[late], at: 10, verdict: 4, write: -1}
+					_, err := run(memConfig(dir, p, b, r), &memSource{recs: g}, &countSink{}, &countSink{}, ops)
+					var e *Error
+					if !errors.As(err, &e) || e.Code != "NC-E-OPERATOR-PROTOCOL" || e.ExitCode != 70 || e.OpIndex != uint32(early) ||
+						e.SequenceID != 5 || e.Violation != "bad_verdict" || e.Report == nil || e.Report.RecordsIn != 5 {
+						t.Errorf("op %d@5, op %d@10, p=%v b=%d r=%d: %v", early, late, p, b, r, err)
+					}
+				}
+			}
+		}
+	}
+}
