@@ -69,7 +69,8 @@ defmodule Nanocrick.Savepoint.Store do
       true ->
         State.load(table, binary_part(bytes, @page, h.slot_count * 64))
         trailer = Savepoint.trailer_offset(h.slot_count)
-        leaves = for i <- 0..(h.chunk_count - 1), do: binary_part(bytes, trailer + i * 32, 32)
+        # Copies: a sub-binary of `bytes` would keep the whole savepoint file alive for the run.
+        leaves = for i <- 0..(h.chunk_count - 1), do: :binary.copy(binary_part(bytes, trailer + i * 32, 32))
         store = %{store | leaves: put(store.leaves, which, List.to_tuple(leaves)), acc: put(store.acc, which, 0)}
         {:ok, %{store | latest: which}, h}
     end
@@ -149,7 +150,6 @@ defmodule Nanocrick.Savepoint.Store do
   # In-place commit: dirty slot pages, touched trailer pages, fdatasync, header page, fdatasync.
   defp commit_in_place(s, table, h, target, path) do
     n = s.slot_count
-    pages = State.page_count(n)
     all = Dirty.all(n)
     cached = elem(s.leaves, idx(target))
     # Without a leaf cache the file's divergence from live state is unknown: rewrite it in full.
@@ -169,7 +169,7 @@ defmodule Nanocrick.Savepoint.Store do
         do: List.to_tuple(List.duplicate(<<0::256>>, Savepoint.chunk_count(n))),
         else: cached
 
-    dirty_pages = for p <- 0..(pages - 1), band(dirty >>> p, 1) == 1, do: p
+    dirty_pages = Dirty.pages(dirty)
     half = div(length(dirty_pages) + 1, 2)
     if half == 0, do: Fault.point("payload_partial", h.epoch_id)
 

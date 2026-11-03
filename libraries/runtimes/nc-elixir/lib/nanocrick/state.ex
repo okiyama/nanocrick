@@ -151,12 +151,35 @@ defmodule Nanocrick.State do
       :ok
     end
 
-    @doc "The bitmap as an integer with bit `p` per page."
+    @doc """
+    The bitmap as an integer with bit `p` per page: its words, most significant first, as one
+    big-endian binary decoded once, so the work is linear in the word count.
+    """
     def to_integer(bm) when is_integer(bm), do: bm
 
     def to_integer(bm) do
       %{size: n} = :atomics.info(bm)
-      Enum.reduce(n..1//-1, 0, fn i, acc -> bor(acc <<< 64, :atomics.get(bm, i)) end)
+      :binary.decode_unsigned(for(i <- n..1//-1, into: <<>>, do: <<:atomics.get(bm, i)::64>>))
+    end
+
+    @doc """
+    The set bits of a page-set integer in ascending order, read one 64-bit little-endian word at a
+    time, so the work is linear in the page count.
+    """
+    def pages(0), do: []
+
+    def pages(int) when is_integer(int) and int > 0 do
+      bin = :binary.encode_unsigned(int, :little)
+      pad = rem(8 - rem(byte_size(bin), 8), 8)
+      words(<<bin::binary, 0::size(pad * 8)>>, 0, [])
+    end
+
+    defp words(<<>>, _base, acc), do: Enum.reverse(acc)
+    defp words(<<0::64, rest::binary>>, base, acc), do: words(rest, base + 64, acc)
+
+    defp words(<<w::little-64, rest::binary>>, base, acc) do
+      acc = Enum.reduce(0..63, acc, fn b, acc -> if band(w >>> b, 1) == 1, do: [base + b | acc], else: acc end)
+      words(rest, base + 64, acc)
     end
 
     @doc "Bits `0 .. page_count - 1` set, bits `>= page_count` clear."

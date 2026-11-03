@@ -7,8 +7,16 @@ defmodule Nanocrick.Pipeline.Stage do
 
   Ring elements: `{:rec, ingress_index, fate, original, wire}` with `fate` one of `:live`,
   `{:dead, dlq_binary}`, `:emit`, `:drop`, `:tick`, `:eos`; `{:barrier, ingress_index, original,
-  bitmaps}`; `:end_of_input`; `{:truncated, error}`. A record that leaves the chain keeps flowing as an
-  element whose fate is not `:live` (a tombstone), so egress and DLQ order equal ingress order.
+  bitmaps}`; `:end_of_input`; `{:truncated, error}`; `{:halt, ingress_index | nil}`. A record that
+  leaves the chain keeps flowing as an element whose fate is not `:live` (a tombstone), so egress and
+  DLQ order equal ingress order.
+
+  Fault selection (runtime-design §3): a stage whose operator faults at ingress index `i` runs its
+  later operators over the sub-batch's records before `i`, reports its earliest fault to the
+  coordinator, forwards those records and `{:halt, i}`, and exits. A later stage processes every
+  element ahead of `{:halt, _}` (reporting its own fault if it meets an earlier one), then forwards the
+  marker and exits; the terminal stage writes nothing once the halt flag is up. Stages upstream of a
+  fault hold only later records: the coordinator sends them `:nc_halt`, which ends any wait.
   """
   alias Nanocrick.{ABI, Error, OpCtx, Operator, Pipeline, Validate}
   alias Nanocrick.Pipeline.{Sink, Source}
@@ -22,17 +30,25 @@ defmodule Nanocrick.Pipeline.Stage do
     try do
       a |> init(wiring) |> loop()
     rescue
-      e in Error -> send(a.coord, {:nc_fault, e, nil})
-      e -> send(a.coord, {:nc_fault, Error.new("NC-E-INVARIANT", Exception.message(e)), nil})
+      e in Error -> fault(a, wiring, e, nil)
+      e -> fault(a, wiring, Error.new("NC-E-INVARIANT", Exception.message(e)), nil)
     catch
-      {:nc_fault, err, idx} -> send(a.coord, {:nc_fault, err, idx})
+      {:nc_fault, err, idx} -> fault(a, wiring, err, idx)
       :nc_abort -> :ok
-      kind, reason -> send(a.coord, {:nc_fault, Error.new("NC-E-INVARIANT", "#{kind}: #{inspect(reason)}"), nil})
+      kind, reason -> fault(a, wiring, Error.new("NC-E-INVARIANT", "#{kind}: #{inspect(reason)}"), nil)
     end
+  end
+
+  # A fault outside an operator call: report it, and let the next stage drain what it already holds.
+  defp fault(a, wiring, err, idx) do
+    send(a.coord, {:nc_fault, err, idx, a.si})
+    if wiring.next, do: send(wiring.next, {:nc_elems, [{:halt, idx}]})
+    :ok
   end
 
   defp init(a, w) do
     st = %{
+      si: a.si,
       first?: a.si == 0,
       last?: a.si == a.s_count - 1,
       s_count: a.s_count,
@@ -51,6 +67,7 @@ defmodule Nanocrick.Pipeline.Stage do
       next: w.next,
       credit: a.ring_capacity,
       queue: [],
+      queue_n: 0,
       ing: nil,
       term: nil
     }
@@ -87,22 +104,34 @@ defmodule Nanocrick.Pipeline.Stage do
 
   defp loop(st) do
     {batch, st} = next_batch(st)
-    batch = process(st, batch)
 
-    if st.last? do
-      case handle(st, batch) do
-        {:continue, st} ->
-          loop(st)
+    case process(st, batch) do
+      {batch, nil} ->
+        if st.last?, do: finish(st, batch), else: forward(st, batch)
 
-        {:committed, e, st} ->
-          loop(committed(st, e))
+      {batch, {err, idx}} ->
+        # @spec NC-LIB-RT-013
+        send(st.coord, {:nc_fault, err, idx, st.si})
+        unless st.last?, do: forward(st, batch ++ [{:halt, idx}])
+        :ok
+    end
+  end
 
-        {:stop, reason, st} ->
-          publish(st)
-          send(st.coord, {:nc_done, self(), reason})
-      end
-    else
-      forward(st, batch)
+  defp finish(st, batch) do
+    case handle(st, batch) do
+      {:continue, st} ->
+        loop(st)
+
+      {:committed, e, st} ->
+        loop(committed(st, e))
+
+      {:stop, reason, st} ->
+        publish(st)
+        unless halted?(st), do: send(st.coord, {:nc_done, self(), reason})
+        :ok
+
+      :halted ->
+        :ok
     end
   end
 
@@ -132,26 +161,30 @@ defmodule Nanocrick.Pipeline.Stage do
   # return their credit to the producer.
   defp next_batch(%{queue: []} = st) do
     receive do
-      {:nc_elems, elems} -> next_batch(%{st | queue: elems})
+      {:nc_elems, elems} -> next_batch(%{st | queue: elems, queue_n: length(elems)})
+      :nc_halt -> throw(:nc_abort)
     end
   end
 
-  defp next_batch(%{queue: q} = st) do
-    q = top_up(q, st.batch_size)
+  defp next_batch(%{queue: q, queue_n: qn} = st) do
+    {q, qn} = top_up(q, qn, st.batch_size)
     {batch, n, rest} = take(q, st.batch_size, [], 0)
     send(st.prev, {:nc_demand, n})
-    {batch, %{st | queue: rest}}
+    # Elements dequeued from the mailbox but not yet credited back are still in flight; their count is
+    # published in the process dictionary for the in-flight bound test (NC-LIB-RT-010).
+    Process.put(:nc_uncredited, qn - n)
+    {batch, %{st | queue: rest, queue_n: qn - n}}
   end
 
-  defp top_up(q, size) do
-    if length(q) < size and not Enum.any?(q, &boundary?/1) do
+  defp top_up(q, qn, size) do
+    if qn < size and not Enum.any?(q, &boundary?/1) do
       receive do
-        {:nc_elems, more} -> top_up(q ++ more, size)
+        {:nc_elems, more} -> top_up(q ++ more, qn + length(more), size)
       after
-        0 -> q
+        0 -> {q, qn}
       end
     else
-      q
+      {q, qn}
     end
   end
 
@@ -166,7 +199,13 @@ defmodule Nanocrick.Pipeline.Stage do
   defp boundary?({:rec, _, :eos, _, _}), do: true
   defp boundary?(:end_of_input), do: true
   defp boundary?({:truncated, _}), do: true
+  defp boundary?({:halt, _}), do: true
   defp boundary?(_), do: false
+
+  # The elements of a sub-batch that precede ingress index `limit`.
+  defp before?({:rec, idx, _, _, _}, limit), do: idx < limit
+  defp before?({:barrier, idx, _, _}, limit), do: idx < limit
+  defp before?(_, _limit), do: false
 
   defp scan(<<>>, ing, acc), do: {Enum.reverse(acc), %{ing | buf: <<>>}}
 
@@ -191,52 +230,77 @@ defmodule Nanocrick.Pipeline.Stage do
 
   # ------------------------------------------------------------------ operators
 
-  # Operator-major execution of one sub-batch over its live records.
+  # Operator-major execution of one sub-batch over its live records: `{batch, nil}`, or, when an
+  # operator faults, `{elements before the earliest fault, {error, ingress_index}}`. An operator that
+  # faults at record `i` stops there; the stage's later operators still run over the records before
+  # `i`, and a fault one of them meets there is earlier and replaces it (runtime-design §3).
   # @spec NC-LIB-RT-014, NC-LIB-RT-016, NC-LIB-RT-017, NC-LIB-RT-013, NC-LIB-ABI-053, NC-LIB-STATE-003
   defp process(st, batch) do
     live = for {:rec, idx, :live, _orig, w} <- batch, do: {idx, w}
 
     if live == [] do
-      batch
+      {batch, nil}
     else
       Enum.each(live, fn {_, w} -> Dirty.mark(st.bitmap, w.domain_id) end)
       idxs = Enum.map(live, &elem(&1, 0))
       wires = Enum.map(live, &elem(&1, 1))
       verdicts = List.duplicate(:pass, length(wires))
-      {wires, verdicts} = Enum.reduce(st.ops, {wires, verdicts}, fn op, {ws, vs} -> run_op(st, op, ws, vs, idxs) end)
-      assign(batch, wires, verdicts, st.last?, [])
+
+      {wires, verdicts, _idxs, fault} =
+        Enum.reduce(st.ops, {wires, verdicts, idxs, nil}, fn op, {ws, vs, is, f} -> run_op(st, op, ws, vs, is, f) end)
+
+      case fault do
+        nil -> {assign(batch, wires, verdicts, st.last?, []), nil}
+        {_err, limit} -> {assign(Enum.filter(batch, &before?(&1, limit)), wires, verdicts, st.last?, []), fault}
+      end
     end
   end
 
-  defp run_op(st, op, ws, vs, idxs) do
+  # One operator over the records (`ws`, `vs`, `idxs`) left by the earlier operators of the stage:
+  # `{wires, verdicts, idxs, fault}`, truncated before the operator's fault when it meets one.
+  defp run_op(_st, _op, [], [], [], fault), do: {[], [], [], fault}
+
+  defp run_op(st, op, ws, vs, idxs, fault) do
     ctx = %OpCtx{epoch_id: st.epoch, op_index: op.index, op_count: st.op_count, abi_version: 1}
 
     if st.verify do
       # --verify-ownership: one record per call, so every comparison brackets exactly one record.
-      opts = [info: op.info, check: op.check]
-
-      Enum.zip([ws, vs, idxs])
-      |> Enum.map(fn {w, v, i} ->
-        {1, [w2], [v2], fault} = Operator.apply_batch(op.mod, ctx, [w], [v], st.table, opts)
-        if fault, do: fault!(op, w, i, fault)
-        {w2, v2}
-      end)
-      |> Enum.unzip()
+      verify_each(st, op, ctx, ws, vs, idxs, [], [], [], fault)
     else
-      run_chunks(st, op, ctx, ws, vs, idxs, [], [])
+      run_chunks(st, op, ctx, ws, vs, idxs, [], [], [], fault)
     end
   end
 
-  # apply_batch resumes after a REJECT at `recs + m`; any fault halts the run.
-  defp run_chunks(_st, _op, _ctx, [], [], [], wacc, vacc), do: {Enum.concat(Enum.reverse(wacc)), Enum.concat(Enum.reverse(vacc))}
+  defp verify_each(_st, _op, _ctx, [], [], [], wacc, vacc, iacc, fault),
+    do: {Enum.reverse(wacc), Enum.reverse(vacc), Enum.reverse(iacc), fault}
 
-  defp run_chunks(st, op, ctx, ws, vs, idxs, wacc, vacc) do
-    {m, w2, v2, fault} = Operator.apply_batch(op.mod, ctx, ws, vs, st.table, info: op.info)
-    if fault, do: fault!(op, Enum.at(ws, m - 1), Enum.at(idxs, m - 1), fault)
-    run_chunks(st, op, ctx, Enum.drop(ws, m), Enum.drop(vs, m), Enum.drop(idxs, m), [w2 | wacc], [v2 | vacc])
+  defp verify_each(st, op, ctx, [w | ws], [v | vs], [i | is], wacc, vacc, iacc, fault) do
+    case Operator.apply_batch(op.mod, ctx, [w], [v], st.table, info: op.info, check: op.check) do
+      {1, [w2], [v2], nil} -> verify_each(st, op, ctx, ws, vs, is, [w2 | wacc], [v2 | vacc], [i | iacc], fault)
+      {1, _, _, f} -> {Enum.reverse(wacc), Enum.reverse(vacc), Enum.reverse(iacc), fault_at(op, w, i, f)}
+    end
   end
 
-  defp fault!(op, w, idx, {code, violation}) do
+  # apply_batch resumes after a REJECT at `recs + m`; a fault at `recs + m - 1` ends the operator there.
+  defp run_chunks(_st, _op, _ctx, [], [], [], wacc, vacc, iacc, fault),
+    do: {Enum.concat(Enum.reverse(wacc)), Enum.concat(Enum.reverse(vacc)), Enum.concat(Enum.reverse(iacc)), fault}
+
+  defp run_chunks(st, op, ctx, ws, vs, idxs, wacc, vacc, iacc, fault) do
+    case Operator.apply_batch(op.mod, ctx, ws, vs, st.table, info: op.info) do
+      {m, w2, v2, nil} ->
+        {done, rest} = Enum.split(idxs, m)
+        run_chunks(st, op, ctx, Enum.drop(ws, m), Enum.drop(vs, m), rest, [w2 | wacc], [v2 | vacc], [done | iacc], fault)
+
+      {m, w2, v2, f} ->
+        f = fault_at(op, Enum.at(ws, m - 1), Enum.at(idxs, m - 1), f)
+        wacc = [Enum.take(w2, m - 1) | wacc]
+        vacc = [Enum.take(v2, m - 1) | vacc]
+        iacc = [Enum.take(idxs, m - 1) | iacc]
+        run_chunks(st, op, ctx, [], [], [], wacc, vacc, iacc, f)
+    end
+  end
+
+  defp fault_at(op, w, idx, {code, violation}) do
     err =
       Error.new(code, "operator #{op.index}: #{violation} on sequence_id #{w.sequence_id}",
         op_index: op.index,
@@ -244,7 +308,7 @@ defmodule Nanocrick.Pipeline.Stage do
         violation: violation
       )
 
-    throw({:nc_fault, err, idx})
+    {err, idx}
   end
 
   defp assign([], [], [], _last, acc), do: Enum.reverse(acc)
@@ -285,6 +349,7 @@ defmodule Nanocrick.Pipeline.Stage do
           receive do
             {:nc_committed, e} -> loop(committed(st, e))
             :nc_stop -> :ok
+            :nc_halt -> :ok
           end
         else
           loop(%{st | epoch: Validate.sequence_id(rec)})
@@ -300,7 +365,7 @@ defmodule Nanocrick.Pipeline.Stage do
 
   defp send_elems(st, elems) do
     credit = drain_demand(st.credit)
-    credit = if credit == 0, do: receive(do: ({:nc_demand, n} -> n)), else: credit
+    credit = if credit == 0, do: receive(do: ({:nc_demand, n} -> n; :nc_halt -> throw(:nc_abort))), else: credit
     {now, rest} = Enum.split(elems, credit)
     send(st.next, {:nc_elems, now})
     send_elems(%{st | credit: credit - length(now)}, rest)
@@ -347,6 +412,9 @@ defmodule Nanocrick.Pipeline.Stage do
         st = flush_sync(st)
         publish(st)
         raise err
+
+      {:halt, _} ->
+        :halted
     end
   end
 
@@ -373,12 +441,21 @@ defmodule Nanocrick.Pipeline.Stage do
 
   defp tally([:end_of_input = e], out, on, dlq, dn, c), do: {out, on, dlq, dn, c, e}
   defp tally([{:truncated, _} = e], out, on, dlq, dn, c), do: {out, on, dlq, dn, c, e}
+  defp tally([{:halt, _} = e], out, on, dlq, dn, c), do: {out, on, dlq, dn, c, e}
 
   defp tally([{:rec, idx, :live, _, _} | _], _out, _on, _dlq, _dn, _c),
     do: throw({:nc_fault, Error.new("NC-E-INVARIANT", "a LIVE record reached the end of the chain"), idx})
 
   defp barrier(st, idx, rec, bms) do
     st = flush_sync(st)
+
+    # Nothing commits after a halt; the stage keeps draining until the halt marker reaches it.
+    if halted?(st),
+      do: {:continue, %{st | bitmap: Dirty.new(st.table.slot_count)}},
+      else: commit(st, idx, rec, bms)
+  end
+
+  defp commit(st, idx, rec, bms) do
     t = st.term
     store = Store.merge_barrier(t.store, [st.bitmap | bms])
     epoch = Validate.sequence_id(rec)
@@ -391,8 +468,6 @@ defmodule Nanocrick.Pipeline.Stage do
       barrier_timestamp_ns: Validate.timestamp_ns(rec)
     }
 
-    halt_check(st)
-
     store =
       case Store.commit(store, st.table, h) do
         {:ok, store} -> store
@@ -403,7 +478,9 @@ defmodule Nanocrick.Pipeline.Stage do
     st = %{put_t(st, %{t | store: store, c: c}) | bitmap: Dirty.new(st.table.slot_count)}
     publish(st)
 
-    if t.stop_at == epoch do
+    # The first committed epoch >= E ends the run, also when the stream's barriers skip E.
+    # @spec NC-LIB-RT-023
+    if is_integer(t.stop_at) and epoch >= t.stop_at do
       if st.s_count > 1, do: send(st.stage0, :nc_stop)
       {:stop, :stop_at_epoch, st}
     else
@@ -415,11 +492,15 @@ defmodule Nanocrick.Pipeline.Stage do
   defp put_t(st, t), do: %{st | term: t}
   defp inc(c, keys), do: Enum.reduce(keys, c, fn k, c -> Map.update!(c, k, &(&1 + 1)) end)
 
-  defp halt_check(st), do: if(:atomics.get(st.halted, 1) == 1, do: throw(:nc_abort))
+  defp halted?(st), do: :atomics.get(st.halted, 1) == 1
 
-  # Nothing reaches the sinks once the run has halted.
+  # Nothing reaches the sinks once the run has halted: the buffers are dropped, and the stage keeps
+  # running its operators until the halt marker reaches it.
   defp flush(%{term: t} = st) do
-    halt_check(st)
+    if halted?(st), do: put_t(st, %{t | out_buf: [], out_n: 0, dlq_buf: [], dlq_n: 0}), else: push(st, t)
+  end
+
+  defp push(st, t) do
     sink = Sink.push(t.sink, Enum.reverse(t.out_buf), t.out_n)
     dlq = Sink.push(t.dlq, Enum.reverse(t.dlq_buf), t.dlq_n)
     put_t(st, %{t | sink: sink, dlq: dlq, out_buf: [], out_n: 0, dlq_buf: [], dlq_n: 0})
@@ -427,11 +508,12 @@ defmodule Nanocrick.Pipeline.Stage do
 
   defp flush_sync(st) do
     %{term: t} = st = flush(st)
-    put_t(st, %{t | sink: Sink.sync(t.sink), dlq: Sink.sync(t.dlq)})
+    if halted?(st), do: st, else: put_t(st, %{t | sink: Sink.sync(t.sink), dlq: Sink.sync(t.dlq)})
   end
 
-  defp publish(%{term: %{c: c}, counters: counters}) do
-    for {k, v} <- c, do: :atomics.put(counters, Pipeline.counter_index(k), v)
+  # The shared counters stop at the halt.
+  defp publish(%{term: %{c: c}, counters: counters} = st) do
+    unless halted?(st), do: for({k, v} <- c, do: :atomics.put(counters, Pipeline.counter_index(k), v))
     :ok
   end
 

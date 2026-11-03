@@ -350,11 +350,21 @@ defmodule Nanocrick.Savepoint do
     end
   end
 
-  # The current directory as bytes: under the escript's Latin-1 name encoding each character of
-  # :file.get_cwd/0 is one byte of the path.
+  # The current directory as bytes.
   defp cwd do
     {:ok, cwd} = :file.get_cwd()
-    if :file.native_name_encoding() == :latin1, do: :erlang.list_to_binary(cwd), else: List.to_string(cwd)
+    name_bytes(cwd)
+  end
+
+  # A file name returned by `:file` as the path's exact bytes: under the escript's Latin-1 name
+  # encoding each character of a list is one byte; under UTF-8 a list holds code points and a name
+  # that is not valid UTF-8 comes back as a binary of its raw bytes.
+  defp name_bytes(name) when is_binary(name), do: name
+
+  defp name_bytes(name) when is_list(name) do
+    if :file.native_name_encoding() == :latin1,
+      do: :erlang.list_to_binary(name),
+      else: :unicode.characters_to_binary(name)
   end
 
   defp normalize(abs) do
@@ -379,10 +389,13 @@ defmodule Nanocrick.Savepoint do
   defp walk([part | rest], acc, depth) do
     next = Path.join(acc, part)
 
-    case File.lstat(next) do
-      {:ok, %File.Stat{type: :symlink}} ->
-        case File.read_link(next) do
+    # :file with binary names throughout, so no path byte is re-encoded (File.read_link/1 would turn
+    # each Latin-1 character of the target into UTF-8).
+    case :file.read_link_info(next) do
+      {:ok, info} when elem(info, 2) == :symlink ->
+        case :file.read_link_all(next) do
           {:ok, target} ->
+            target = name_bytes(target)
             abs = normalize(if Path.type(target) == :absolute, do: target, else: Path.join(acc, target))
             walk(tl(Path.split(abs)) ++ rest, "/", depth + 1)
 

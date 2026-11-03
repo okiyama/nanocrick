@@ -143,10 +143,7 @@ defmodule Nanocrick.SavepointTest do
 
   # @spec NC-LIB-STATE-025, NC-LIB-STATE-023
   test "a creation commit writes target.tmp, fdatasyncs it, renames it, then fsyncs the directory" do
-    case System.find_executable("strace") do
-      nil ->
-        IO.puts(:stderr, "strace not found: syscall-order check skipped")
-
+    case strace!() do
       strace ->
         d = tmpdir("strace")
         recs = Nanocrick.Test.Datagen.generate(Nanocrick.Test.Datagen.config(:uniform, 2500, 5000))
@@ -173,5 +170,100 @@ defmodule Nanocrick.SavepointTest do
           assert dsync, "epoch #{epoch}: fsync of #{d} after the rename"
         end
     end
+  end
+
+  defp strace! do
+    System.find_executable("strace") ||
+      flunk("strace is not on PATH: the syscall-order tests need it (README, Build)")
+  end
+
+  defp escript! do
+    exe = Path.expand("../nc-elixir", __DIR__)
+    assert File.exists?(exe), "build the escript first: mix escript.build"
+    exe
+  end
+
+  # Syscall lines of `exe args` traced with paths shown (-y).
+  defp trace(d, exe, args) do
+    out = p(d, "trace-#{System.unique_integer([:positive])}.txt")
+    calls = "trace=openat,write,writev,pwrite64,pwritev,fdatasync,fsync,rename,renameat,renameat2"
+    {_, 0} = System.cmd(strace!(), ["-f", "-y", "-o", out, "-e", calls, exe | args], stderr_to_stdout: true)
+    File.read!(out) |> String.split("\n")
+  end
+
+  defp write_to?(line, path), do: line =~ ~r/(write|writev|pwrite64|pwritev)\(\d+<#{Regex.escape(path)}>/
+  defp sync_of?(line, path), do: line =~ ~r/fdatasync\(\d+<#{Regex.escape(path)}>/
+
+  # @spec NC-LIB-STATE-022
+  test "egress and DLQ are fdatasynced before each savepoint write" do
+    d = tmpdir("strace-sinks")
+    File.write!(p(d, "in.bin"), Nanocrick.Test.Datagen.generate(Nanocrick.Test.Datagen.config(:uniform, 1000, 3000)))
+    lines = trace(d, escript!(), run_args(d, "2,1"))
+    indexed = Enum.with_index(lines)
+    sp = p(d, "sp")
+
+    # Epoch 1 creates sp.a and epoch 2 creates sp.b through .tmp; epoch 3 rewrites sp.a in place.
+    for {target, nth} <- [{sp <> ".a.tmp", 0}, {sp <> ".b.tmp", 0}, {sp <> ".a", 0}] do
+      {_, first} = indexed |> Enum.filter(fn {l, _} -> write_to?(l, target) end) |> Enum.at(nth)
+
+      for sink <- [p(d, "out.bin"), p(d, "dlq.bin")] do
+        before = Enum.take(lines, first)
+        # The last write to the sink before the commit (-1: none in this run so far).
+        lw =
+          case before |> Enum.with_index() |> Enum.filter(fn {l, _} -> write_to?(l, sink) end) |> List.last() do
+            nil -> -1
+            {_, i} -> i
+          end
+
+        assert Enum.any?(Enum.slice(before, (lw + 1)..-1//1), &sync_of?(&1, sink)),
+               "#{sink}: fdatasync after its last write and before the first write to #{target}"
+      end
+    end
+  end
+
+  # @spec NC-LIB-STATE-038, NC-LIB-STATE-025
+  test "export writes F.tmp, fdatasyncs it, renames it to F, then fsyncs F's directory" do
+    d = tmpdir("strace-export")
+    base = p(d, "sp")
+    {s, t} = store(base)
+    {:ok, _} = Store.commit(s, t, hdr(1))
+    out = p(d, "export.bin")
+    tmp = out <> ".tmp"
+    lines = trace(d, escript!(), ["savepoint", "export", base, "--out", out])
+    idx = fn pred -> Enum.find_index(lines, pred) end
+    writes = lines |> Enum.with_index() |> Enum.filter(fn {l, _} -> write_to?(l, tmp) end)
+    assert writes != [], "no write to #{tmp}"
+    {_, last_write} = List.last(writes)
+    sync = idx.(&sync_of?(&1, tmp))
+    ren = idx.(&(&1 =~ "rename" and &1 =~ tmp))
+    assert sync && ren && last_write < sync and sync < ren, "fdatasync(F.tmp) between its last write and the rename"
+    dsync = Enum.find_index(Enum.drop(lines, ren + 1), &(&1 =~ ~r/(^|\s)fsync\(\d+<#{Regex.escape(d)}>[) ]/))
+    assert dsync, "fsync of #{d} after the rename"
+    assert File.read!(out) == File.read!(base <> ".a")
+  end
+
+  # @spec NC-LIB-STATE-035
+  test "the restored leaf cache holds copies, so the savepoint file binary is not kept alive" do
+    d = tmpdir("leaf-copy")
+    base = p(d, "sp")
+    slots = 40_000
+    {s, t} = store(base, slots)
+    {:ok, _} = Store.commit(s, t, hdr(1))
+    size = Savepoint.file_size(slots)
+
+    # In a fresh process: restore, collect garbage, and list the off-heap binaries still referenced.
+    {leaves, big} =
+      Task.async(fn ->
+        {:ok, s2, _} = Store.open(base, slots, 1, State.new(slots))
+        :erlang.garbage_collect()
+        {:binary, bins} = Process.info(self(), :binary)
+        {elem(s2.leaves, 0), for({_, sz, _} <- bins, sz >= size, do: sz)}
+      end)
+      |> Task.await(60_000)
+
+    assert tuple_size(leaves) == Savepoint.chunk_count(slots)
+    assert big == [], "the store references a #{size}-byte binary after the restore"
+    # Each cached leaf owns its 32 bytes rather than pointing into a larger binary.
+    for l <- Tuple.to_list(leaves), do: assert(:binary.referenced_byte_size(l) == 32)
   end
 end

@@ -69,11 +69,33 @@ defmodule Nanocrick.Pipeline.Sink do
 
   defstruct [:fd, :path, records: 0]
 
-  @doc "`NC-E-IO` when the sink's parent directory does not exist."
-  # @spec NC-LIB-STATE-044
+  @doc """
+  `NC-E-IO` when the sink's parent directory does not exist (runtime-design §7 step 2a). The parent is
+  the path with its trailing separators removed and its last component dropped; an empty result is
+  the current directory, and a path of separators only has the root as its parent. A path ending in a
+  separator therefore passes when that parent exists and fails later, when the file cannot be created.
+  """
+  # @spec NC-LIB-STATE-044, NC-LIB-RT-043
   def check_parent(path) do
-    dir = Path.dirname(path)
-    if File.dir?(dir), do: :ok, else: {:error, Error.new("NC-E-IO", "#{path}: parent directory does not exist")}
+    if File.dir?(parent(path)),
+      do: :ok,
+      else: {:error, Error.new("NC-E-IO", "#{path}: parent directory does not exist")}
+  end
+
+  @doc false
+  def parent(path) do
+    case String.trim_trailing(path, "/") do
+      "" ->
+        "/"
+
+      trimmed ->
+        case :binary.matches(trimmed, "/") do
+          [] -> "."
+          ms ->
+            {at, _} = List.last(ms)
+            if at == 0, do: "/", else: binary_part(trimmed, 0, at)
+        end
+    end
   end
 
   @doc "Records in the sink file; a missing file holds 0."

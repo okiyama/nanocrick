@@ -11,8 +11,15 @@ export PATH=$HOME/micromamba/envs/nc-tools/bin:$PATH   # elixir, mix, escript (O
 export MIX_HOME=$PWD/../../../.mix HEX_HOME=$PWD/../../../.hex
 mix escript.build                    # ./nc-elixir
 MIX_ENV=fault mix escript.build      # ./nc-elixir-fault (honours NC_FAULT_POINT / NC_FAULT_EPOCH)
-MIX_ENV=test mix test                # needs ./nc-elixir for the syscall-trace test
+NC_RUST_BIN=/path/to/nc-rust MIX_ENV=test mix test
 ```
+
+`mix test` needs, and fails without:
+- `./nc-elixir` (built first), which the escript tests and the syscall-trace tests run;
+- `strace` on `PATH` (it is in the `nc-tools` environment), for the syscall-order tests of the
+  savepoint commit, the egress/DLQ sync before a commit, and `savepoint export`;
+- the `nc-rust` release binary, named by `NC_RUST_BIN` or found at
+  `../nc-rust/target/release/nc-rust`, as the reference for the TICK stream test.
 
 The escript starts with `#!/usr/bin/env escript`, so `escript` must be on `PATH`.
 

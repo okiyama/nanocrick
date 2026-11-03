@@ -31,11 +31,13 @@ defmodule Nanocrick.Pipeline do
              :ok <- Sink.check_parent(cfg.dlq),
              {:ok, chain} <- build(cfg),
              table = State.new(cfg.slot_count),
-             {:ok, store, restored} <- Store.open(cfg.savepoint, cfg.slot_count, cfg.profile_id, table),
-             {:ok, start} <- check_ingress(src, restored),
-             :ok <- prepare_sinks(cfg, restored),
-             :ok <- stop_check(cfg, restored) do
-          execute(cfg, chain, table, store, restored, start)
+             {:ok, store, restored} <- Store.open(cfg.savepoint, cfg.slot_count, cfg.profile_id, table) do
+          with {:ok, start} <- check_ingress(src, restored),
+               :ok <- prepare_sinks(cfg, restored),
+               :ok <- stop_check(cfg, restored) do
+            execute(cfg, chain, table, store, restored, start)
+          end
+          |> with_restored_epoch(restored)
         end
       after
         Source.close(src)
@@ -44,6 +46,13 @@ defmodule Nanocrick.Pipeline do
   end
 
   defp usage_error(detail), do: {:error, Error.new("NC-E-USAGE", detail)}
+
+  # After a restore every exit reports the restored epoch as last_epoch while nothing has committed
+  # (runtime-design §7), including the errors raised before the stages start.
+  defp with_restored_epoch({:error, %Error{report: nil} = e}, %{epoch_id: epoch}),
+    do: {:error, %{e | report: %RunReport{last_epoch: epoch, stop: :error}}}
+
+  defp with_restored_epoch(result, _restored), do: result
 
   # @spec NC-LIB-RT-004
   defp usage(c) do
@@ -278,12 +287,14 @@ defmodule Nanocrick.Pipeline do
     end
 
     terminal = List.last(pids)
-    result = await(terminal, stages, halted)
+    result = await(terminal, pids, halted, nil, length(pids))
 
     for {pid, ref} <- stages do
       Process.demonitor(ref, [:flush])
       Process.exit(pid, :kill)
     end
+
+    flush_stage_messages()
 
     case result do
       {:ok, stop} ->
@@ -296,34 +307,59 @@ defmodule Nanocrick.Pipeline do
     end
   end
 
-  # Waits for the terminal stage's result or the first fault; on a fault raises the halt flag so
-  # nothing further reaches the sinks, then keeps the fault with the smallest ingress index.
-  defp await(terminal, stages, halted) do
+  # Waits for the terminal stage's result. On a fault it raises the halt flag (nothing further reaches
+  # the sinks), sends `:nc_halt` to the stages upstream of the faulting one, which hold only later
+  # records, and waits until every stage has exited, so each stage first drains the records it holds
+  # ahead of the halt marker and reports any earlier fault (runtime-design §3, §6.3). The fault with
+  # the smallest ingress index wins; a fault without an index ranks last.
+  # @spec NC-LIB-RT-013
+  defp await(_terminal, _pids, _halted, {err, idx}, 0), do: {:fault, err, idx}
+
+  defp await(terminal, pids, halted, fault, running) do
     receive do
-      {:nc_done, ^terminal, stop} ->
+      {:nc_done, ^terminal, stop} when fault == nil ->
         {:ok, stop}
 
-      {:nc_fault, err, idx} ->
+      {:nc_fault, err, idx, si} ->
         :atomics.put(halted, 1, 1)
-        for {pid, _} <- stages, do: Process.exit(pid, :kill)
-        earliest(err, idx)
+        for pid <- Enum.take(pids, si), do: send(pid, :nc_halt)
+        await(terminal, pids, halted, earlier(fault, {err, idx}), running)
 
       {:DOWN, _ref, :process, _pid, :normal} ->
-        await(terminal, stages, halted)
+        await(terminal, pids, halted, fault, running - 1)
 
       {:DOWN, _ref, :process, _pid, reason} ->
+        # A stage that died without reporting hands its successor no halt marker: stop every stage.
         :atomics.put(halted, 1, 1)
-        for {pid, _} <- stages, do: Process.exit(pid, :kill)
-        earliest(Error.new("NC-E-INVARIANT", "stage process exited: #{inspect(reason)}"), nil)
+        for pid <- pids, do: Process.exit(pid, :kill)
+        died = {Error.new("NC-E-INVARIANT", "stage process exited: #{inspect(reason)}"), nil}
+        {err, idx} = collect(earlier(fault, died))
+        {:fault, err, idx}
     end
   end
 
-  defp earliest(err, idx) do
+  defp earlier(nil, f), do: f
+  defp earlier({_, i} = f, {_, j}) when is_integer(i) and (j == nil or j >= i), do: f
+  defp earlier({_, i}, {_, j} = f) when is_integer(i) and is_integer(j), do: f
+  defp earlier({_, nil}, {_, j} = f) when is_integer(j), do: f
+  defp earlier(f, _), do: f
+
+  # The faults already reported by stages that were killed.
+  defp collect(fault) do
     receive do
-      {:nc_fault, e2, i2} when is_integer(i2) and (idx == nil or i2 < idx) -> earliest(e2, i2)
-      {:nc_fault, _, _} -> earliest(err, idx)
+      {:nc_fault, err, idx, _si} -> collect(earlier(fault, {err, idx}))
     after
-      0 -> {:fault, err, idx}
+      0 -> fault
+    end
+  end
+
+  # Results that arrived after the outcome was decided stay out of the caller's mailbox.
+  defp flush_stage_messages do
+    receive do
+      {:nc_fault, _, _, _} -> flush_stage_messages()
+      {:nc_done, _, _} -> flush_stage_messages()
+    after
+      0 -> :ok
     end
   end
 
