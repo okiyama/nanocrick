@@ -15,9 +15,12 @@ fn text(o: &Output) -> String {
     format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
 }
 
+/// A small bench over nc-rust alone: the foreign-runtime variables are cleared so the row counts the
+/// tests assert do not depend on the environment (the full matrix is exercised by `RESULTS.md` runs).
 fn small(out: &Path, extra: &[&str]) -> Output {
     Command::new(EXE)
         .args(["--out", out.to_str().unwrap(), "--records", "20000", "--slots", "3000", "--barrier", "2500", "--runs", "3"])
+        .env_remove("NC_GO_BIN").env_remove("NC_ELIXIR_BIN").env_remove("NC_GO_FAULT_BIN").env_remove("NC_ELIXIR_FAULT_BIN")
         .args(extra)
         .output()
         .unwrap()
