@@ -288,3 +288,46 @@ fn peak_rss_does_not_grow_with_input_length() {
     let (a, b) = (peak_rss_kib(&small), peak_rss_kib(&large));
     assert!(b.saturating_sub(a) < 4 * 1024, "peak RSS grew from {a} KiB to {b} KiB");
 }
+
+/// The partition check uses checked arithmetic: an entry of 0, an entry or a sum above the chain
+/// length, or an entry too large for the integer type is `NC-E-PARTITION` (exit 78). It is a
+/// build-time configuration check (step 3 of the precedence), so a missing input (66) is reported
+/// first and no sink file is created; an entry that is not a decimal integer is a usage error (64).
+// @spec NC-LIB-RT-003
+#[test]
+fn a_partition_that_overflows_or_exceeds_the_chain_is_a_partition_error() {
+    let d = RunDir::new("partition-overflow", &nc_datagen::g1());
+    for p in ["18446744073709551615,4", "18446744073709551616,4", "0,3", "4", "2,2", "1,1,1,1"] {
+        let o = d.run(p, &[]);
+        assert_eq!(code_of(&o), (78, "NC-E-PARTITION".into()), "--partition {p}: {}", String::from_utf8_lossy(&o.stderr));
+    }
+    for p in ["a,2", ",3", "-1,4"] {
+        let o = d.run(p, &[]);
+        assert_eq!(code_of(&o), (64, "NC-E-USAGE".into()), "--partition {p}: {}", String::from_utf8_lossy(&o.stderr));
+    }
+    let mut a = d.run_args("18446744073709551615,4", &[]);
+    a[2] = "/nonexistent/in.bin".into();
+    assert_eq!(code_of(&Command::new(EXE).args(&a).output().unwrap()), (66, "NC-E-INPUT-MISSING".into()));
+    assert!(!d.p("out.bin").exists() && !d.p("dlq.bin").exists(), "a sink file was created");
+}
+
+/// An argument that is not valid UTF-8 is a usage error (64) reported with the JSON stop line,
+/// never an uncaught panic.
+// @spec NC-LIB-RT-041
+#[test]
+fn a_non_utf8_argument_is_a_usage_error() {
+    use std::ffi::{OsStr, OsString};
+    use std::os::unix::ffi::OsStrExt;
+    let d = RunDir::new("non-utf8", &nc_datagen::g1());
+    let mut run: Vec<OsString> = d.run_args("3", &[]).into_iter().map(OsString::from).collect();
+    run[4] = d.0.join(OsStr::from_bytes(b"out\xff.bin")).into_os_string();
+    for args in [run, vec![OsString::from(OsStr::from_bytes(b"\xff\xfe"))]] {
+        let o = Command::new(EXE).args(&args).output().unwrap();
+        let stderr = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(code_of(&o), (64, "NC-E-USAGE".into()), "{args:?}: {stderr}");
+        assert_eq!(json_field(&stop_line(&o), "stop").as_deref(), Some("error"), "{stderr}");
+        assert!(!stderr.contains("panicked"), "{stderr}");
+    }
+    let names: Vec<_> = std::fs::read_dir(&d.0).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(names, vec![OsString::from("in.bin")], "no file is created");
+}

@@ -153,3 +153,46 @@ func TestCLIErrorPrecedence(t *testing.T) {
 	expect("stop-at-epoch after restore", d.args("3", "--stop-at-epoch", "4"), 64, "NC-E-USAGE")
 	expect("restore config beats stop-at-epoch", set(d.args("3", "--stop-at-epoch", "4"), "--slots", "3001"), 78, "NC-E-SAVEPOINT-CONFIG")
 }
+
+// The partition check uses overflow-free arithmetic: an entry of 0, an entry or a sum above the
+// chain length, or an entry too large for the integer type is NC-E-PARTITION (78), a build-time
+// check after the input and sink checks; an entry that is not a decimal integer is usage (64).
+// @spec NC-LIB-RT-003
+func TestCLIPartitionOverflowIsAPartitionError(t *testing.T) {
+	d := newCell(t, fixtureG1())
+	for _, p := range []string{"18446744073709551615,4", "18446744073709551616,4", "0,3", "4", "2,2", "1,1,1,1"} {
+		code, line, _ := cli(d.args(p))
+		if code != 78 || jsonCode(line) != "NC-E-PARTITION" {
+			t.Errorf("--partition %s: %d %s", p, code, line)
+		}
+	}
+	for _, p := range []string{"a,2", ",3", "-1,4"} {
+		if code, line, _ := cli(d.args(p)); code != 64 || jsonCode(line) != "NC-E-USAGE" {
+			t.Errorf("--partition %s: %d %s", p, code, line)
+		}
+	}
+	if code, line, _ := cli(set(d.args("18446744073709551615,4"), "--in", "/nonexistent/in.bin")); code != 66 {
+		t.Errorf("missing input precedes the partition check: %d %s", code, line)
+	}
+	for _, f := range []string{"egress.bin", "dlq.bin"} {
+		if _, err := os.Stat(d.p(f)); !os.IsNotExist(err) {
+			t.Errorf("%s created", f)
+		}
+	}
+}
+
+// An argument that is not valid UTF-8 is a usage error (64) with the JSON stop line.
+// @spec NC-LIB-RT-041
+func TestCLINonUTF8ArgumentIsAUsageError(t *testing.T) {
+	d := newCell(t, fixtureG1())
+	for _, args := range [][]string{set(d.args("3"), "--out", d.p("o\xff.bin")), {"\xff\xfe"}} {
+		code, line, _ := cli(args)
+		if code != 64 || jsonCode(line) != "NC-E-USAGE" || !strings.Contains(line, `"stop":"error"`) {
+			t.Errorf("%q: %d %s", args, code, line)
+		}
+	}
+	entries, _ := os.ReadDir(string(d))
+	if len(entries) != 1 {
+		t.Errorf("files created: %v", entries)
+	}
+}
