@@ -8,6 +8,7 @@
 #   exit                          exit code of the run (default 0)
 #   hang                          the run never finishes
 #   hang-ignoring-term            the run never finishes and ignores SIGTERM
+#   killed                        the run is killed with SIGKILL by another process (it sends it to itself)
 #   nosavepoint, noegress, nodlq  the run does not create that file
 #   export-exit                   exit code of the later `savepoint export` of this run's base (default 0)
 #   hang-export                   the later `savepoint export` never finishes
@@ -103,6 +104,7 @@ do_run() {
 
     record run "$role" "$fx" "$dir" "$(state_of "$sp" "$out" "$dlq")" "$0" "${args[@]}"
     [ -f "$d/hang" ] && exec sleep 120
+    [ -f "$d/killed" ] && kill -KILL $$
     if [ -f "$d/hang-ignoring-term" ]; then
         trap '' TERM
         while :; do sleep 1; done

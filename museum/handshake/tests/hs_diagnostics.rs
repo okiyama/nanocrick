@@ -132,7 +132,7 @@ fn an_export_mismatch_in_the_merkle_trailer_prints_the_merkle_trailer_region() {
     }
 }
 
-// @spec NC-MUSEUM-HS-072
+// @spec NC-MUSEUM-HS-072, NC-MUSEUM-HS-073
 #[test]
 fn the_region_offsets_are_derived_from_the_slot_count_in_the_reference_header() {
     // Offset 196,607 is the last byte of the slot region's zero padding for 3000 slots; 196,608 starts the trailer.
@@ -140,6 +140,40 @@ fn the_region_offsets_are_derived_from_the_slot_count_in_the_reference_header() 
     o.assert_stderr_has("handshake:   first differing region: slot region\n");
     let o = mismatch("hs072-first-trailer-byte", "export", flipped(TRAILER_OFFSET));
     o.assert_stderr_has("handshake:   first differing region: Merkle trailer\n");
+
+    // With slot_count 5000 in the reference header the slot region is align4096(320,000) = 323,584 bytes, so the
+    // trailer starts at 327,680 and offset 196,608 (the trailer for 3000 slots) is slot 3008 of chunk 2.
+    let slots = 5000;
+    let trailer = trailer_offset(slots);
+    assert_eq!(trailer, 327_680);
+    for (offset, want) in [
+        (TRAILER_OFFSET, Some((2, 3008))),
+        (4096 + 5000 * 64 - 1, Some((4, 4999))),
+        (trailer - 1, Some((4, 5055))),
+        (trailer, None),
+        (trailer + 4095, None),
+    ] {
+        let env = Env::new(&format!("hs072-slots-5000-{offset}"));
+        let image = export_image_slots(4242, slots, 1, 2500, 20, 3);
+        env.put("g1", "ref-e1", "export", &image);
+        let mut leg = image.clone();
+        leg[offset] ^= 0xFF;
+        env.put("g1", "leg1", "export", leg);
+        let o = env.run();
+        o.assert_code(1);
+        o.assert_stderr_has("MISMATCH fixture=G1 run=leg1 artifact=export");
+        match want {
+            Some((chunk, slot)) => {
+                o.assert_stderr_has("handshake:   first differing region: slot region\n");
+                o.assert_stderr_has(&format!("handshake:   first differing 64 KiB chunk: {chunk}\n"));
+                o.assert_stderr_has(&format!("handshake:   first differing slot index (domain_id): {slot}\n"));
+            }
+            None => {
+                o.assert_stderr_has("handshake:   first differing region: Merkle trailer\n");
+                assert!(!o.stderr.contains("slot index"), "{}", o.all());
+            }
+        }
+    }
 }
 
 // @spec NC-MUSEUM-HS-072
