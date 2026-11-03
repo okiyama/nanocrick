@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -92,8 +93,10 @@ func TestCommitSyscallOrder(t *testing.T) {
 	want := []string{
 		"fdatasync egress.bin", "fdatasync dlq.bin", "write sp.a.tmp", "fdatasync sp.a.tmp", "rename sp.a", "fsync " + filepath.Base(string(d)),
 		"fdatasync egress.bin", "fdatasync dlq.bin", "write sp.b.tmp", "fdatasync sp.b.tmp", "rename sp.b", "fsync " + filepath.Base(string(d)),
-		"fdatasync egress.bin", "fdatasync dlq.bin", "write sp.a", "fdatasync sp.a", "write sp.a", "fdatasync sp.a",
-		"fdatasync egress.bin", "fdatasync dlq.bin", "write sp.b", "fdatasync sp.b", "write sp.b", "fdatasync sp.b",
+		// G1 dirties every page between two commits to one file, so both in-place commits are full
+		// rewrites: truncate to 0, then to the file size (NC-LIB-STATE-021).
+		"fdatasync egress.bin", "fdatasync dlq.bin", "ftruncate sp.a", "ftruncate sp.a", "write sp.a", "fdatasync sp.a", "write sp.a", "fdatasync sp.a",
+		"fdatasync egress.bin", "fdatasync dlq.bin", "ftruncate sp.b", "ftruncate sp.b", "write sp.b", "fdatasync sp.b", "write sp.b", "fdatasync sp.b",
 		"fdatasync egress.bin", "fdatasync dlq.bin",
 	}
 	// Collapse consecutive identical writes (one per page).
@@ -219,5 +222,31 @@ func TestCommitTruncatesAnInvalidTargetFirst(t *testing.T) {
 	}
 	if got, want := d.digests(t), ref.digests(t); got != want {
 		t.Fatalf("digests %+v, want %+v", got, want)
+	}
+}
+
+// fdatasync retries while the call is interrupted (EINTR) and returns any other error as is.
+// @spec NC-LIB-STATE-022, NC-LIB-STATE-023
+func TestFdatasyncRetriesEINTR(t *testing.T) {
+	defer func() { fdatasyncSys = syscall.Fdatasync }()
+	f, err := os.Create(filepath.Join(t.TempDir(), "f"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	calls := 0
+	fdatasyncSys = func(fd int) error {
+		calls++
+		if calls < 3 {
+			return syscall.EINTR
+		}
+		return syscall.Fdatasync(fd)
+	}
+	if err := fdatasync(f, f.Name()); err != nil || calls != 3 {
+		t.Fatalf("EINTR twice: %v after %d calls", err, calls)
+	}
+	fdatasyncSys = func(int) error { return syscall.EIO }
+	if err := fdatasync(f, f.Name()); err != syscall.EIO {
+		t.Fatalf("EIO: %v", err)
 	}
 }

@@ -204,7 +204,7 @@ func Image(st *StateTable, profileID uint16, c CommitHeader) []byte {
 }
 
 // commitTrace, when set (tests), observes the durable-write events of savepoint commits and
-// sink syncs in order: write, fdatasync, rename, fsync.
+// sink syncs in order: ftruncate, write, fdatasync, rename, fsync.
 var commitTrace func(op, path string)
 
 func trace(op, path string) {
@@ -213,9 +213,18 @@ func trace(op, path string) {
 	}
 }
 
+// fdatasyncSys is the system call (replaced by tests).
+var fdatasyncSys = syscall.Fdatasync
+
+// fdatasync syncs f's data, retrying while the call is interrupted (EINTR).
 func fdatasync(f *os.File, path string) error {
 	trace("fdatasync", path)
-	return syscall.Fdatasync(int(f.Fd()))
+	fd := int(f.Fd())
+	for {
+		if err := fdatasyncSys(fd); err != syscall.EINTR {
+			return err
+		}
+	}
 }
 
 func syncDir(dir string) error {
@@ -490,14 +499,8 @@ func (s *store) mergeBarrier(privates []*dirtyBitmap) {
 }
 
 // commit writes epoch c.EpochID from st to the file that does not hold the latest epoch.
-// @spec NC-LIB-STATE-020, NC-LIB-STATE-021, NC-LIB-STATE-023, NC-LIB-STATE-006
+// @spec NC-LIB-STATE-020, NC-LIB-STATE-021, NC-LIB-STATE-023
 func (s *store) commit(st *StateTable, c CommitHeader) error {
-	if st.takeAllDirty() {
-		s.d.setAll()
-		s.acc[0].orFrom(s.d)
-		s.acc[1].orFrom(s.d)
-		s.d.clear()
-	}
 	target := 0
 	if s.latest >= 0 {
 		target = 1 - s.latest
@@ -585,9 +588,11 @@ func (s *store) commitInPlace(st *StateTable, c CommitHeader, target int, path s
 	}
 	defer f.Close()
 	if full {
+		trace("ftruncate", path)
 		if err := f.Truncate(0); err != nil {
 			return err
 		}
+		trace("ftruncate", path)
 		if err := f.Truncate(int64(FileSize(s.slotCount))); err != nil {
 			return err
 		}
