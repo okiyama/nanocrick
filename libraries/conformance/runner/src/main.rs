@@ -5,8 +5,9 @@ use std::path::PathBuf;
 const USAGE: &str = "usage: nc-conformance matrix [--out DIR] [--golden DIR] [--nc-rust BIN] [--fixture G] [--runtime R] [--partition P] [--batch B] [--ring R] [--verify on|off]...
        nc-conformance crash [--out DIR] [--nc-rust BIN] [--nc-rust-fault BIN] [--runtime nc-rust|nc-go|nc-elixir]... [--random-iterations N]
        nc-conformance syscall-order [--out DIR] [--nc-rust BIN]
-       nc-conformance rss [--out DIR] [--nc-rust BIN] [--small N] [--large N] [--limit-kib K]
-       nc-conformance rss-probe -- CMD [ARGS]...";
+       nc-conformance rss [--out DIR] [--nc-rust BIN] [--small N] [--large N] [--limit-kib K] [--runs N]
+       nc-conformance rss-probe -- CMD [ARGS]...
+Every runtime invocation is limited to NC_CONFORMANCE_TIMEOUT_S seconds (default 900).";
 
 fn die(m: &str) -> ! {
     eprintln!("{m}\n{USAGE}");
@@ -32,6 +33,11 @@ fn main() {
     let mut print = |l: &str| println!("{l}");
     let Some(cmd) = args.first() else { die("missing subcommand") };
     let rest = &args[1..];
+    if cmd != "rss-probe" {
+        if let Err(e) = cell::time_limit() {
+            die(&e);
+        }
+    }
     let code = match cmd.as_str() {
         "rss-probe" => {
             let cmdline = match rest.split_first() {
@@ -69,6 +75,9 @@ fn main() {
                     _ => die(&format!("unknown flag {f}")),
                 }
             }
+            if let Err(e) = o.filter.validate() {
+                die(&e);
+            }
             matrix::run(&o, &mut print)
         }
         "crash" => {
@@ -103,7 +112,7 @@ fn main() {
             strace::run(&o, &mut print)
         }
         "rss" => {
-            let mut o = rss::Options { out: cell::default_out("rss"), nc_rust: None, small: 1_000_000, large: 10_000_000, limit_kib: 4096 };
+            let mut o = rss::Options { out: cell::default_out("rss"), nc_rust: None, small: 1_000_000, large: 10_000_000, limit_kib: 4096, runs: 3 };
             for (f, v) in pairs(rest) {
                 match f.as_str() {
                     "--out" => o.out = v.into(),
@@ -111,6 +120,12 @@ fn main() {
                     "--small" => o.small = num(&f, &v),
                     "--large" => o.large = num(&f, &v),
                     "--limit-kib" => o.limit_kib = num(&f, &v),
+                    "--runs" => {
+                        o.runs = num(&f, &v);
+                        if o.runs == 0 {
+                            die("--runs expects at least 1");
+                        }
+                    }
                     _ => die(&format!("unknown flag {f}")),
                 }
             }

@@ -1,9 +1,9 @@
 //! Peak-RSS delta check (conformance-design §6.1 `C3`, §6.3): a `10^7`-record run's peak RSS
 //! exceeds a `10^6`-record run's by less than 4 MiB, per runtime.
-use crate::cell::{resolve, RunDir, RunSpec, Runtime, Tally};
+use crate::cell::{one_line, resolve, run_limited, time_limit, NotRun, RunDir, RunSpec, Runtime, Tally};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// `struct rusage` on 64-bit Linux: two `timeval`s, then 14 `long`s starting with `ru_maxrss` (KiB).
 #[repr(C)]
@@ -32,16 +32,17 @@ pub fn probe(cmd: &[String]) -> Result<(std::process::ExitStatus, u64), String> 
     Ok((st, u.maxrss as u64))
 }
 
-/// Peak RSS (KiB) of one command, measured in a fresh probe process (this binary's `rss-probe`).
-fn measure(probe_exe: &Path, cmd: Command) -> Result<u64, String> {
+/// Peak RSS (KiB) of one command, measured in a fresh probe process (this binary's `rss-probe`),
+/// which runs in its own process group with the command under `limit`.
+fn measure(probe_exe: &Path, cmd: Command, limit: Option<Duration>) -> Result<u64, String> {
     let mut p = Command::new(probe_exe);
     p.arg("rss-probe").arg("--").arg(cmd.get_program()).args(cmd.get_args());
-    let o = p.output().map_err(|e| e.to_string())?;
+    let o = run_limited(&mut p, limit)?;
     let out = String::from_utf8_lossy(&o.stdout);
-    let line = out.lines().find(|l| l.starts_with("maxrss_kib=")).ok_or_else(|| format!("probe printed no result: {}", String::from_utf8_lossy(&o.stderr).trim()))?;
+    let line = out.lines().find(|l| l.starts_with("maxrss_kib=")).ok_or_else(|| format!("probe printed no result: {}", o.stderr.trim()))?;
     let kib = line["maxrss_kib=".len()..].split_whitespace().next().and_then(|s| s.parse().ok()).ok_or("bad probe line")?;
     if !line.contains("exit=0") {
-        return Err(format!("run failed: {line}: {}", crate::cell::stop_line(&String::from_utf8_lossy(&o.stderr))));
+        return Err(format!("run failed: {line}: {}", crate::cell::stop_line(&o.stderr)));
     }
     Ok(kib)
 }
@@ -66,12 +67,15 @@ pub struct Options {
     pub small: u64,
     pub large: u64,
     pub limit_kib: u64,
+    /// Runs per length; each length's peak is the minimum over them.
+    pub runs: usize,
 }
 
 /// Runs the check; returns the exit code.
 // @spec NC-LIB-CONF-026
 pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let t0 = Instant::now();
+    let limit = Some(time_limit().unwrap_or(Duration::from_secs(crate::cell::DEFAULT_TIME_LIMIT_S)));
     let mut tally = Tally::default();
     let probe_exe = match std::env::current_exe() {
         Ok(p) => p,
@@ -100,21 +104,30 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         let exe = match exe {
             Ok(e) => e,
             Err(why) => {
-                print(&format!("{label}: unavailable ({why})"));
-                *tally.unavailable.entry((label.to_string(), why)).or_default() += 1;
+                tally.not_run(label, &why, 1);
+                match &why {
+                    NotRun::Unavailable(r) => print(&format!("{label}: unavailable ({r})")),
+                    NotRun::Failed(r) => print(&format!("{label} FAILED {r}")),
+                }
                 continue;
             }
         };
         let res = (|| -> Result<(u64, u64), String> {
             let mut peaks = Vec::new();
             for (n, input) in &inputs {
-                let d = RunDir::fresh(o.out.join(format!("{label}-{n}"))).map_err(|e| e.to_string())?;
-                let spec = RunSpec { slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
-                let t = Instant::now();
-                let kib = measure(&probe_exe, d.command(&exe, input, &spec))?;
-                print(&format!("{label} {n} records peak_rss_kib={kib} ({:.1} s)", t.elapsed().as_secs_f64()));
-                let _ = std::fs::remove_dir_all(&d.0);
-                peaks.push(kib);
+                let mut runs = Vec::new();
+                for k in 1..=o.runs {
+                    let d = RunDir::fresh(o.out.join(format!("{label}-{n}"))).map_err(|e| e.to_string())?;
+                    let spec = RunSpec { slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
+                    let t = Instant::now();
+                    let kib = measure(&probe_exe, d.command(&exe, input, &spec), limit)?;
+                    print(&format!("{label} {n} records run {k}/{} peak_rss_kib={kib} ({:.1} s)", o.runs, t.elapsed().as_secs_f64()));
+                    let _ = std::fs::remove_dir_all(&d.0);
+                    runs.push(kib);
+                }
+                let min = *runs.iter().min().ok_or("no runs")?;
+                print(&format!("{label} {n} records peak_rss_kib={min} (minimum of {} runs)", o.runs));
+                peaks.push(min);
             }
             Ok((peaks[0], peaks[1]))
         })();
@@ -132,7 +145,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             }
             Err(m) => {
                 tally.failed += 1;
-                print(&format!("{label} FAILED {m}"));
+                print(&format!("{label} FAILED {}", one_line(&m)));
             }
         }
     }

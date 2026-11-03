@@ -1,8 +1,10 @@
 //! Runtime cells: resolving runtimes, running one cell, exporting and digesting (conformance-design §6.3).
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
+use std::os::unix::process::CommandExt;
 use std::process::{Command, ExitStatus, Stdio};
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 /// A runtime column of the conformance matrix.
@@ -47,6 +49,120 @@ pub fn default_out(sub: &str) -> PathBuf {
     crate_dir().join("target/conformance").join(sub)
 }
 
+/// Why a runtime cannot be run: `Unavailable` for a foreign runtime or tool the host lacks (an
+/// incomplete verdict), `Failed` for an `nc-rust` build that fails (a failure).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NotRun {
+    Unavailable(String),
+    Failed(String),
+}
+
+impl NotRun {
+    pub fn reason(&self) -> &str {
+        match self {
+            NotRun::Unavailable(r) | NotRun::Failed(r) => r,
+        }
+    }
+}
+
+/// Longest reason kept by [`one_line`], in characters.
+pub const REASON_MAX_CHARS: usize = 400;
+
+/// A reason as one line (conformance-design §6.3 **Reasons**): lines trimmed and joined with ` / `,
+/// tabs as spaces, cut at [`REASON_MAX_CHARS`] characters with a trailing `…`.
+pub fn one_line(s: &str) -> String {
+    let joined = s.lines().map(|l| l.replace('\t', " ").trim().to_string()).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" / ");
+    if joined.chars().count() > REASON_MAX_CHARS {
+        let mut cut: String = joined.chars().take(REASON_MAX_CHARS).collect();
+        cut.push('…');
+        cut
+    } else {
+        joined
+    }
+}
+
+/// Default time limit of one runtime invocation.
+pub const DEFAULT_TIME_LIMIT_S: u64 = 900;
+
+/// The time limit of one runtime invocation: `NC_CONFORMANCE_TIMEOUT_S` (a positive whole number of
+/// seconds) or [`DEFAULT_TIME_LIMIT_S`]; any other value of the variable is an error.
+pub fn time_limit() -> Result<Duration, String> {
+    match std::env::var("NC_CONFORMANCE_TIMEOUT_S") {
+        Err(std::env::VarError::NotPresent) => Ok(Duration::from_secs(DEFAULT_TIME_LIMIT_S)),
+        Ok(v) => match v.parse::<u64>() {
+            Ok(n) if n > 0 => Ok(Duration::from_secs(n)),
+            _ => Err(format!("NC_CONFORMANCE_TIMEOUT_S expects a positive whole number of seconds, got {v:?}")),
+        },
+        Err(e) => Err(format!("NC_CONFORMANCE_TIMEOUT_S: {e}")),
+    }
+}
+
+/// Sends `SIGKILL` to every process of the process group `pgid` (`kill -s KILL -- -<pgid>`).
+pub fn kill_group(pgid: u32) {
+    let arg = format!("-{pgid}");
+    for kill in ["kill", "/bin/kill", "/usr/bin/kill"] {
+        let st = Command::new(kill).args(["-s", "KILL", "--", &arg]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        if st.is_ok() {
+            return;
+        }
+    }
+}
+
+/// A command started in a new process group whose id is its pid.
+pub fn spawn_in_group(cmd: &mut Command) -> std::io::Result<std::process::Child> {
+    cmd.process_group(0).spawn()
+}
+
+/// A finished invocation: exit status, captured output, and wall time from spawn to exit.
+pub struct Finished {
+    pub status: ExitStatus,
+    pub stdout: Vec<u8>,
+    pub stderr: String,
+    pub wall: Duration,
+}
+
+/// Runs `cmd` in its own process group with stdin closed and stdout and stderr captured. With a
+/// `limit`, an invocation that has not exited and closed its output within it is killed with its
+/// whole process group and reported as `timeout after <N> s`.
+pub fn run_limited(cmd: &mut Command, limit: Option<Duration>) -> Result<Finished, String> {
+    let program = cmd.get_program().to_string_lossy().into_owned();
+    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let t = Instant::now();
+    let mut child = spawn_in_group(cmd).map_err(|e| format!("spawn {program}: {e}"))?;
+    let pgid = child.id();
+    let (mut out, mut err) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
+    let reader = |r: &mut dyn std::io::Read| {
+        let mut v = Vec::new();
+        let _ = r.read_to_end(&mut v);
+        v
+    };
+    let out_t = std::thread::spawn(move || reader(&mut out));
+    let err_t = std::thread::spawn(move || reader(&mut err));
+    let timed_out = Arc::new(AtomicBool::new(false));
+    let (done, watch) = mpsc::channel::<()>();
+    let watchdog = limit.map(|lim| {
+        let timed_out = timed_out.clone();
+        std::thread::spawn(move || {
+            if let Err(mpsc::RecvTimeoutError::Timeout) = watch.recv_timeout(lim) {
+                timed_out.store(true, Ordering::SeqCst);
+                kill_group(pgid);
+            }
+        })
+    });
+    let status = child.wait().map_err(|e| format!("wait {program}: {e}"));
+    let wall = t.elapsed();
+    let stdout = out_t.join().unwrap_or_default();
+    let stderr = String::from_utf8_lossy(&err_t.join().unwrap_or_default()).into_owned();
+    let _ = done.send(());
+    if let Some(w) = watchdog {
+        let _ = w.join();
+    }
+    if timed_out.load(Ordering::SeqCst) {
+        return Err(format!("timeout after {} s", limit.unwrap_or_default().as_secs()));
+    }
+    Ok(Finished { status: status?, stdout, stderr, wall })
+}
+
 fn tool_runs(cmd: &str, arg: &str) -> bool {
     Command::new(cmd).arg(arg).stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
 }
@@ -77,33 +193,40 @@ fn build_nc_rust(fault_inject: bool) -> Result<PathBuf, String> {
     if fault_inject {
         c.args(["--features", "fault-inject"]);
     }
-    let o = c.output().map_err(|e| format!("runtime missing: nc-rust (cannot run {cargo:?}: {e})"))?;
+    let o = c.output().map_err(|e| one_line(&format!("nc-rust build failed: cannot run {cargo:?}: {e}")))?;
     if !o.status.success() {
-        return Err(format!("runtime missing: nc-rust (build failed: {})", String::from_utf8_lossy(&o.stderr).trim()));
+        return Err(one_line(&format!("nc-rust build failed: {}", String::from_utf8_lossy(&o.stderr))));
     }
     Ok(target.join("release/nc-rust"))
 }
 
+fn is_executable_file(p: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(p).map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0).unwrap_or(false)
+}
+
 /// A foreign (non-`nc-rust`) runtime's executable: after the toolchain check (`tool ver`), the value of
-/// the first of `vars` that is set. Unavailable as `toolchain missing: <tool>`, or as
-/// `runtime missing: <name>` asking for `vars[0]` to name `what`.
-fn foreign(tool: &str, ver: &str, vars: &[&str], name: &str, what: &str) -> Result<Exe, String> {
+/// the first of `vars` that is set, which must name an executable file (resolved against the current
+/// directory). Unavailable as `toolchain missing: <tool>`, as `runtime missing: <name> (<VAR>=<value>
+/// is not an executable file)`, or as `runtime missing: <name>` asking for `vars[0]` to name `what`.
+fn foreign(tool: &str, ver: &str, vars: &[&str], name: &str, what: &str) -> Result<Exe, NotRun> {
     if !tool_runs(tool, ver) {
-        return Err(format!("toolchain missing: {tool}"));
+        return Err(NotRun::Unavailable(format!("toolchain missing: {tool}")));
     }
-    match vars.iter().find_map(std::env::var_os) {
-        Some(p) => Ok(Exe { path: p.into(), run_flags: vec![] }),
-        None => Err(format!("runtime missing: {name} (set {} to {what})", vars[0])),
+    match vars.iter().find_map(|v| std::env::var_os(v).map(|p| (v, PathBuf::from(p)))) {
+        Some((_, p)) if is_executable_file(&p) => Ok(Exe { path: std::path::absolute(&p).unwrap_or(p), run_flags: vec![] }),
+        Some((v, p)) => Err(NotRun::Unavailable(one_line(&format!("runtime missing: {name} ({v}={} is not an executable file)", p.display())))),
+        None => Err(NotRun::Unavailable(format!("runtime missing: {name} (set {} to {what})", vars[0]))),
     }
 }
 
-/// Resolves a runtime to an executable, or the reason it is unavailable
-/// (`toolchain missing: <tool>` / `runtime missing: <runtime> ...`).
-pub fn resolve(rt: Runtime, nc_rust: Option<&Path>) -> Result<Exe, String> {
+/// Resolves a runtime to an executable, or why it cannot run: unavailable (`toolchain missing:
+/// <tool>` / `runtime missing: <runtime> ...`) or failed (`nc-rust build failed: ...`).
+pub fn resolve(rt: Runtime, nc_rust: Option<&Path>) -> Result<Exe, NotRun> {
     let rust = |imp: &str| {
         let path = match nc_rust {
             Some(p) => p.to_path_buf(),
-            None => nc_rust_bin(false)?,
+            None => nc_rust_bin(false).map_err(NotRun::Failed)?,
         };
         Ok(Exe { path, run_flags: vec!["--operator-impl".into(), imp.into()] })
     };
@@ -119,11 +242,11 @@ pub fn resolve(rt: Runtime, nc_rust: Option<&Path>) -> Result<Exe, String> {
 /// named by `NC_GO_FAULT_BIN` / `NC_ELIXIR_FAULT_BIN`, or by `NC_GO_BIN` / `NC_ELIXIR_BIN` when the
 /// fault variable is unset. Only `crash` calls this; the other checks use [`resolve`]. The `nc-rust`
 /// fault-inject build is [`nc_rust_bin`]`(true)`.
-pub fn resolve_fault(rt: Runtime) -> Result<Exe, String> {
+pub fn resolve_fault(rt: Runtime) -> Result<Exe, NotRun> {
     match rt {
         Runtime::Go => foreign("go", "version", &["NC_GO_FAULT_BIN", "NC_GO_BIN"], "nc-go", "its fault-inject build"),
         Runtime::Elixir => foreign("elixir", "--version", &["NC_ELIXIR_FAULT_BIN", "NC_ELIXIR_BIN"], "nc-elixir", "its fault-inject build"),
-        Runtime::RustNative | Runtime::RustCffi => Err(format!("runtime missing: {} (its fault-inject build is nc_rust_bin(true))", rt.slug())),
+        Runtime::RustNative | Runtime::RustCffi => nc_rust_bin(true).map(|path| Exe { path, run_flags: vec![] }).map_err(NotRun::Failed),
     }
 }
 
@@ -177,33 +300,28 @@ impl RunDir {
         c
     }
 
-    /// Runs `run` to completion, timing it from spawn to exit.
-    pub fn run(&self, exe: &Exe, input: &Path, s: &RunSpec) -> Result<RunOutcome, String> {
-        let t = Instant::now();
-        let o = self.command(exe, input, s).stdout(Stdio::null()).output().map_err(|e| format!("spawn {}: {e}", exe.path.display()))?;
-        let wall = t.elapsed();
-        Ok(RunOutcome { status: o.status, stderr: String::from_utf8_lossy(&o.stderr).into_owned(), wall })
+    /// Runs `run` to completion in its own process group, timing it from spawn to exit; with a
+    /// `limit`, a run past it is killed with its process group and fails as `timeout after <N> s`.
+    pub fn run(&self, exe: &Exe, input: &Path, s: &RunSpec, limit: Option<Duration>) -> Result<RunOutcome, String> {
+        let f = run_limited(&mut self.command(exe, input, s), limit)?;
+        Ok(RunOutcome { status: f.status, stderr: f.stderr, wall: f.wall })
     }
 
-    /// `savepoint export sp --out export.bin` with the same runtime's CLI.
-    pub fn export(&self, exe: &Exe) -> Result<PathBuf, String> {
+    /// `savepoint export sp --out export.bin` with the same runtime's CLI, under the same `limit`.
+    pub fn export(&self, exe: &Exe, limit: Option<Duration>) -> Result<PathBuf, String> {
         let out = self.p("export.bin");
-        let o = Command::new(&exe.path)
-            .args(["savepoint", "export"])
-            .arg(self.p("sp"))
-            .arg("--out")
-            .arg(&out)
-            .output()
-            .map_err(|e| format!("spawn export: {e}"))?;
-        if !o.status.success() {
-            return Err(format!("savepoint export failed: {}", stop_line(&String::from_utf8_lossy(&o.stderr))));
+        let mut c = Command::new(&exe.path);
+        c.args(["savepoint", "export"]).arg(self.p("sp")).arg("--out").arg(&out);
+        let f = run_limited(&mut c, limit).map_err(|e| format!("savepoint export: {e}"))?;
+        if !f.status.success() {
+            return Err(format!("savepoint export failed: {}", stop_line(&f.stderr)));
         }
         Ok(out)
     }
 
     /// Exports, then digests `egress.bin`, `dlq.bin` and `export.bin`.
-    pub fn digests(&self, exe: &Exe) -> Result<Digests, String> {
-        self.export(exe)?;
+    pub fn digests(&self, exe: &Exe, limit: Option<Duration>) -> Result<Digests, String> {
+        self.export(exe, limit)?;
         let h = |f: &str| sha256_file(&self.p(f)).map_err(|e| format!("{f}: {e}"));
         Ok(Digests { egress: h("egress.bin")?, dlq: h("dlq.bin")?, export: h("export.bin")? })
     }
@@ -312,6 +430,14 @@ impl Tally {
             2
         } else {
             0
+        }
+    }
+
+    /// Counts `n` checks of `runtime` that could not run: unavailable, or failed.
+    pub fn not_run(&mut self, runtime: &str, why: &NotRun, n: usize) {
+        match why {
+            NotRun::Unavailable(r) => *self.unavailable.entry((runtime.to_string(), r.clone())).or_default() += n,
+            NotRun::Failed(_) => self.failed += n,
         }
     }
 
