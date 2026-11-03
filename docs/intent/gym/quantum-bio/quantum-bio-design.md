@@ -185,8 +185,11 @@ Controls of 400 ps each (the §9 heating and equilibration, then 200 production 
 | §9 as committed | 0.1288 | 0.1324 | 0.1319 | 0.1310 |
 | plus the 1JFF N-site Mg²⁺ placed in the α-GTP pocket | 0.1382 | 0.1326 | 0.1326 | 0.1345 |
 | §9 with a Berendsen thermostat (`τ_T = 1 ps`) in place of Langevin, Monte Carlo barostat kept (`run_md.py --coupling berendsen`) | 0.1324 | 0.1300 | 0.1308 | 0.1311 |
+| §9 with Cα positional restraints of 1 kcal/mol/Å² kept through production (`run_md.py --production-restraint 1`) | 0.1333 | 0.1321 | 0.1312 | 0.1322 |
 
 Each 400 ps run holds about two decorrelated samples, and the seed spread of 0.004 is that noise. The one high value came from β407 drifting into a geometry brighter than its crystal one (restoring β407 to the crystal lowers that run to 0.1330), 53 Å from the placed ion, and the two other Mg²⁺ seeds match the Mg²⁺-free runs. 1TVK has no Mg²⁺ in its model and the ion is not what the committed protocol lacks. Mg²⁺ is also 24 Å from β346 and 36 Å from α346 in 1JFF; epothilone A, the histidine protonation choices and the rebuilt residues are all farther from the eight indoles than that. The Berendsen thermostat, the coupling [G2] ran under, gives the same mean as Langevin within the seed spread, so the thermostat is not what the committed protocol lacks either: the indole tilt appears under both, during the same unrestrained equilibration.
+
+Holding the protein Cα atoms at their prepared positions with a 1 kcal/mol/Å² restraint through the unrestrained stage and production gives 0.1322, 0.003 below the published 0.1354, outside 0.135 ± 0.002; no seed reaches 0.1354, and the 50-frame blocks stay between 0.1306 and 0.1336. Restraining the backbone does not restore the yield either.
 
 What remains different from [G2] cannot be tested without leaving the repository: the Berendsen barostat and the rest of the `pmemd.cuda` integrator, SWISS-MODEL and H++ for preparation, and the nucleotide library behind "standard Amber libraries". The targets return to `[ ]` when a locally reproducible ensemble gives a single-dimer production mean of 0.135 ± 0.002 over at least 6 ns; until then the committed fixtures remain the ensemble the deferred suite reads, so that the frame check (NC-GYM-QUGB-021) and the assembly code stay exercised.
 

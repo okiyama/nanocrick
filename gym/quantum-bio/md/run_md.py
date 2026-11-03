@@ -3,7 +3,7 @@
 (quantum-bio-design.md §9).
 
     micromamba run -n nc-md python gym/quantum-bio/md/run_md.py PREPDIR RUNDIR [--frames N] [--smoke]
-        [--coupling {langevin,berendsen}]
+        [--coupling {langevin,berendsen}] [--production-restraint K]
 
 Minimization, restrained NVT heating to 310 K, NPT equilibration with the restraints
 released stepwise, then NPT production at 310 K and 1 bar with a 2 fs step, saving the
@@ -13,6 +13,8 @@ finished chunk. --smoke shortens equilibration to check the pipeline end to end.
 --coupling berendsen replaces the Langevin thermostat with a Berendsen weak-coupling
 thermostat (tau_T = 1 ps) built as a CustomIntegrator; pressure stays with the Monte Carlo
 barostat in both modes.
+--production-restraint K (kcal/mol/Å², default 0) keeps a positional restraint on the protein Calpha
+atoms, referenced to system.inpcrd, from the final release step through production.
 """
 import argparse
 import json
@@ -73,7 +75,7 @@ def set_temperature(integrator, t):
         integrator.setTemperature(t)
 
 
-def build(prep, smoke, coupling="langevin"):
+def build(prep, smoke, coupling="langevin", ca_restraint=False):
     prmtop = app.AmberPrmtopFile(os.path.join(prep, "system.prmtop"))
     inpcrd = app.AmberInpcrdFile(os.path.join(prep, "system.inpcrd"))
     system = prmtop.createSystem(nonbondedMethod=app.PME, nonbondedCutoff=1.0 * unit.nanometer,
@@ -87,6 +89,15 @@ def build(prep, smoke, coupling="langevin"):
     for i in heavy:
         restraint.addParticle(i, inpcrd.positions[i].value_in_unit(unit.nanometer))
     system.addForce(restraint)
+    if ca_restraint:
+        ca = mm.CustomExternalForce("kca*periodicdistance(x, y, z, x0, y0, z0)^2")
+        ca.addGlobalParameter("kca", 0.0)
+        for p_ in ("x0", "y0", "z0"):
+            ca.addPerParticleParameter(p_)
+        for a_ in prmtop.topology.atoms():
+            if a_.name == "CA" and a_.element is not None and a_.element.symbol == "C" and a_.index in set(solute):
+                ca.addParticle(a_.index, inpcrd.positions[a_.index].value_in_unit(unit.nanometer))
+        system.addForce(ca)
     barostat = mm.MonteCarloBarostat(PRESSURE, TEMP, 25)
     barostat.setRandomNumberSeed(SEED)
     barostat.setFrequency(0)  # off until NPT
@@ -110,7 +121,7 @@ def kcal_to_k(kcal):
     return kcal * 4.184 * 100.0
 
 
-def equilibrate(sim, barostat, rundir, smoke):
+def equilibrate(sim, barostat, rundir, smoke, ca_k=0.0):
     scale = 0.1 if smoke else 1.0
     sim.context.setParameter("k", kcal_to_k(10.0))
     log(rundir, "minimizing")
@@ -131,6 +142,9 @@ def equilibrate(sim, barostat, rundir, smoke):
         sim.step(int(50000 * scale))
         log(rundir, f"NPT {100 * scale:g} ps at restraint {kcal} kcal/mol/Å²")
     sim.context.setParameter("k", 0.0)
+    if ca_k > 0:
+        sim.context.setParameter("kca", kcal_to_k(ca_k))
+        log(rundir, f"Calpha positional restraint {ca_k} kcal/mol/Å² on")
     sim.step(int(250000 * scale))
     st = sim.context.getState()
     log(rundir, f"NPT {500 * scale:g} ps unrestrained; box {st.getPeriodicBoxVectors()}")
@@ -144,13 +158,16 @@ def main():
     ap.add_argument("--frames", type=int, default=3100)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--coupling", choices=("langevin", "berendsen"), default="langevin")
+    ap.add_argument("--production-restraint", type=float, default=0.0, metavar="K")
     a = ap.parse_args()
     os.makedirs(a.rundir, exist_ok=True)
-    sim, barostat, solute = build(a.prep, a.smoke, a.coupling)
+    sim, barostat, solute = build(a.prep, a.smoke, a.coupling, a.production_restraint > 0)
     meta = {"seed": SEED, "frames": a.frames, "smoke": a.smoke, "openmm": mm.__version__,
             "solute_atoms": len(solute), "steps_per_frame": STEPS_PER_FRAME}
     if a.coupling != "langevin":
         meta["coupling"] = a.coupling
+    if a.production_restraint > 0:
+        meta["production_restraint_kcal"] = a.production_restraint
     with open(os.path.join(a.rundir, "run.json"), "w") as f:
         json.dump(meta, f, indent=1)
     eq = os.path.join(a.rundir, "equilibrated.chk")
@@ -160,8 +177,10 @@ def main():
         sim.loadCheckpoint(eq)
         log(a.rundir, "resumed from equilibrated.chk")
     else:
-        equilibrate(sim, barostat, a.rundir, a.smoke)
+        equilibrate(sim, barostat, a.rundir, a.smoke, a.production_restraint)
     sim.context.setParameter("k", 0.0)
+    if a.production_restraint > 0:
+        sim.context.setParameter("kca", kcal_to_k(a.production_restraint))
     nchunks = -(-a.frames // FRAMES_PER_CHUNK)
     for c in range(nchunks):
         done = os.path.join(a.rundir, f"prod-{c:02d}.done")
