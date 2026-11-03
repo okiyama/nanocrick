@@ -36,7 +36,7 @@ Every command writes one JSON stop line to stderr and exits with the sysexits co
 ```sh
 cd ../../conformance/runner
 NC_ELIXIR_BIN=$PWD/../../runtimes/nc-elixir/nc-elixir cargo run --release -- matrix --runtime nc-elixir
-NC_ELIXIR_BIN=$PWD/../../runtimes/nc-elixir/nc-elixir-fault cargo run --release -- crash
+NC_ELIXIR_FAULT_BIN=$PWD/../../runtimes/nc-elixir/nc-elixir-fault cargo run --release -- crash
 NC_ELIXIR_BIN=$PWD/../../runtimes/nc-elixir/nc-elixir cargo run --release -- rss
 ```
 

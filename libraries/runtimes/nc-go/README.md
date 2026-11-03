@@ -21,7 +21,7 @@ go build -tags faultinject -o bin/nc-go-fault ./cmd/nc-go   # crash-harness faul
 ```sh
 cd libraries/conformance/runner
 NC_GO_BIN=$PWD/../../runtimes/nc-go/bin/nc-go       cargo run --release -- matrix --runtime nc-go
-NC_GO_BIN=$PWD/../../runtimes/nc-go/bin/nc-go-fault cargo run --release -- crash
+NC_GO_FAULT_BIN=$PWD/../../runtimes/nc-go/bin/nc-go-fault cargo run --release -- crash
 NC_GO_BIN=$PWD/../../runtimes/nc-go/bin/nc-go       cargo run --release -- rss
 ```
 
