@@ -27,6 +27,7 @@ The handshake is the acceptance test for `NC-LIB` state portability. A pipeline 
   - G3 places at least one dead-lettered record in every epoch, so a non-empty DLQ crosses every restore.
   - Each fixture's expected SHA-256 digests of the egress, DLQ and export files are committed beside it in `libraries/conformance/fixtures/` (`egress.sha256`, `dlq.sha256`, `export.sha256`).
   - `museum/` defines no fixture of its own.
+  - The harness writes each fixture's ingress stream with `nc-datagen emit <g1|g2|g3> --out FILE`, the `nc-datagen` binary of `libraries/conformance/datagen/`. It writes the records of the generator's `g1()`, `g2()` or `g3()` (`NC-LIB-CONF` §5) back to back, 128 bytes each: the bytes the conformance matrix feeds every runtime. The first record whose `status_flag` (byte 22) is `0xFE` is END_OF_STREAM; a stream without one is refused.
 - **Operator chain.** The `NC-LIB-CONF` reference chain `fraud.spend, fraud.velocity, fraud.geo` (layout `FRAUD_AUTH`, profile `ACCOUNT`).
 - **Implementations.** Each runtime runs its own implementation of the reference chain:
 
@@ -37,6 +38,17 @@ The handshake is the acceptance test for `NC-LIB` state portability. A pipeline 
 | `nc-rust` | the C reference operators, run through the Tier-1 C ABI with `nc-rust --operator-impl c-ffi` (the default, `native`, is never used by the handshake) |
 
 Because the legs use different operator implementations, a passing handshake proves both runtime portability (state, cursors and output handling) and arithmetic portability (the integer semantics of the rules).
+
+- **Runtime executables.** Each executable is named by an environment variable, or built into the build directory when the variable is unset and the runtime's source directory exists:
+
+| Variable | Executable | Built from |
+|---|---|---|
+| `NC_RUST_BIN` | `nc-rust` | `cargo build --release -p nc-cli` over `libraries/runtimes/nc-rust`, with the build directory as cargo's target directory (`release/nc-rust`) |
+| `NC_DATAGEN_BIN` | `nc-datagen` | `cargo build --release` over `libraries/conformance/datagen`, with the same target directory (`release/nc-datagen`) |
+| `NC_GO_BIN` | `nc-go` | `go build -o nc-go ./cmd/nc-go` in `libraries/runtimes/nc-go` (`nc-go` in the build directory) |
+| `NC_ELIXIR_BIN` | `nc-elixir` | `mix escript.build` in a copy of `libraries/runtimes/nc-elixir` made inside the build directory, because an escript is written relative to its project directory (`nc-elixir-src/nc-elixir`) |
+
+`NC_RUST_BIN`, `NC_GO_BIN` and `NC_ELIXIR_BIN` are the names the conformance runner uses. A runtime is *unavailable* when its variable names a file that is not executable; when the variable is unset and the source directory is absent (`runtime missing: nc-go (set NC_GO_BIN to its executable)`); or when the variable is unset, the source directory exists and the toolchain does not run (`toolchain missing: go`, checked with `go version`; `toolchain missing: elixir`, checked with `elixir --version`; the wording of the conformance runner).
 
 - **Common flags.** Every run, reference and relay alike, uses `--slots 3000 --profile account --layout fraud_auth --operators fraud.spend,fraud.velocity,fraud.geo --verify-ownership`, plus the runtime's default batch and ring sizes.
 
@@ -78,6 +90,10 @@ Immediately after each leg exits, and before the next leg starts, the harness:
 - runs `nc-rust savepoint export B --out legN.export` into the scratch directory (`NC-LIB-STATE` §7: the export is the latest valid savepoint file of the pair, fully validated, and written by temporary file and atomic rename);
 - copies the egress and DLQ files as `legN.egress` and `legN.dlq`.
 
+**Reading cursors and stop lines.**
+- Cursors come from export headers (`NCSVPT.cpy`), read as little-endian `u64`: `ingress_record_offset` at byte 40 and `slot_count` at byte 24. The restore cursor of leg 2 is read from `leg1.export` and that of leg 3 from `leg2.export`; the stop cursors of legs 1 and 2 are read from the `ref-e1` and `ref-e2` exports. The stop cursor of leg 3 is the index just past the first END_OF_STREAM record of the fixture stream, which is not in any export header because END_OF_STREAM commits nothing.
+- A run's stop line is the last line of its stderr that is a JSON object. A leg whose stderr has no such line fails the stop-line check.
+
 ### Comparison
 
 State is compared through the canonical export (`NC-LIB-STATE` §7), never through `B.a` or `B.b`. Which file holds which epoch depends on restore history; export content does not.
@@ -90,24 +106,30 @@ State is compared through the canonical export (`NC-LIB-STATE` §7), never throu
 
 Each comparison is SHA-256 equality of the whole file. Comparing egress and DLQ after legs 1 and 2 catches a leg that wrote the wrong records before its cursor, which the next leg's truncation would otherwise hide.
 
+The export of a base is the output of `nc-rust savepoint export BASE --out FILE`: the valid file with the greatest epoch, which after a run that stopped at epoch E is the epoch-E file, whichever of `.a` and `.b` holds it. Every export in the handshake is made by `nc-rust`, including the exports of bases that `nc-elixir` and `nc-go` wrote.
+
+After a leg exits, the harness checks in this order: exit status and timeout; the stop line (`code`, `stop`, `last_epoch`); `records_in`; the export and the egress and DLQ copies; and the three digest comparisons, in the order export, egress, DLQ. A comparison step reports every artifact that differs before it ends the run, and an artifact file that a run left absent is a difference.
+
 ### Verdict, exit codes and diagnostics
 
 `museum/handshake/verify_handshake.sh`:
-- builds the three runtimes into an out-of-tree build directory, so source trees stay unchanged (building `nc-rust` includes compiling and statically linking the C reference operators, which needs a C compiler on the build host);
+- resolves its executables (*Runtime executables*) into an out-of-tree build directory, so source trees stay unchanged (building `nc-rust` includes compiling and statically linking the C reference operators, which needs a C compiler on the build host). The build directory is `NC_BUILD_DIR` when set and otherwise a new `mktemp -d` directory under `$TMPDIR` (default `/tmp`); a directory inside the repository is refused. `nc-rust` and `nc-datagen` are resolved before the first run. `nc-elixir` and `nc-go` are resolved once, after the first fixture's reference runs and golden check and before its first relay leg, so that a host without them still checks the reference against its goldens. Every unavailable relay runtime is then reported on one line, in relay order, and the script ends before any leg starts;
 - runs, for each fixture in order (G1, G2, G3), the reference runs and then the relay;
-- runs each leg and reference run under a per-run timeout (default 300 s, overridable by `NC_HANDSHAKE_TIMEOUT_S`);
+- runs each leg, reference run and `savepoint export` under a per-run timeout (default 300 s, overridable by `NC_HANDSHAKE_TIMEOUT_S`, a positive number of seconds);
 - stops at the first failure.
 
 | Exit | Meaning |
 |---|---|
 | 0 | Every comparison matched for every fixture |
-| 1 | Mismatch: a hash comparison, a golden check, a stop-line value, a `records_in` count, or a missing `B.a`/`B.b` before a resume |
-| 2 | Build failure |
+| 1 | Mismatch: a hash comparison, a golden check, a stop-line value (including a missing stop line), a `records_in` count, or a missing `B.a`/`B.b` before a resume |
+| 2 | Build failure: a build fails, a runtime is unavailable, a fixture stream cannot be materialised, or the configuration is invalid (a timeout that is not a positive number, a build directory inside the repository) |
 | 3 | A leg or reference run exited non-zero |
-| 4 | `savepoint export` failed (`nc-rust savepoint export` exits 65, `NC-E-SAVEPOINT-INVALID`, when the base has no valid file) |
+| 4 | `savepoint export` failed, including by timeout (`nc-rust savepoint export` exits 65, `NC-E-SAVEPOINT-INVALID`, when the base has no valid file) |
 | 5 | A leg or reference run exceeded its timeout |
 
 On any failure the script prints the fixture, the run or leg, and the artifact, and it keeps the scratch directories as evidence. On success it deletes them.
+
+**Scratch and build directories.** Each reference run, each relay and each fixture's ingress stream gets a directory of its own, made by `mktemp -d` under `$TMPDIR` (default `/tmp`) as `nc-handshake.<fixture>.<run>.XXXXXX`. On failure the script prints `handshake: scratch directory kept: <path>` for every directory it created, a default build directory included. On success it deletes them. A build directory named by `NC_BUILD_DIR` is never deleted.
 
 **Mismatch diagnostics:**
 - both SHA-256 digests;
@@ -115,6 +137,27 @@ On any failure the script prints the fixture, the run or leg, and the artifact, 
 - **exports:**
   - the first differing region: header page (bytes 0..4095), slot region, or Merkle trailer, with offsets derived from `slot_count` per `NC-LIB-STATE` §4;
   - for the slot region, the first differing 64 KiB chunk and the first differing slot index (= `domain_id`).
+
+A digest comparison failure prints, to stderr:
+
+```
+handshake: MISMATCH fixture=G1 run=leg2 artifact=egress
+handshake:   expected sha256=<digest> (ref-e2 egress)
+handshake:   actual   sha256=<digest> (leg2.egress)
+handshake:   first differing record index: 1234
+```
+
+For an export the last line is replaced by `first differing region: <header page|slot region|Merkle trailer>` and, in the slot region, `first differing 64 KiB chunk: <n>` and `first differing slot index (domain_id): <n>`. A golden check names the committed digest file in the first parenthesis and prints no position, because only the digest is committed.
+
+The first differing byte offset `d` is the first byte at which `cmp -l` reports a difference, or the shorter length when one file is a strict prefix of the other. For egress and DLQ the record index is `d / 128`, integer division. For exports, `T = 4096 + align4096(slot_count × 64)` with `slot_count` read from the header of the reference export: `d < 4096` is the header page; `4096 <= d < T` is the slot region, chunk `(d - 4096) / 65536`, slot `(d - 4096) / 64`; `d >= T` is the Merkle trailer. A difference in the zero padding after the last slot reports a slot index `>= slot_count`.
+
+### Verification of the harness
+
+`museum/handshake/` holds a Cargo crate, `nc-handshake-tests`, whose integration tests run `verify_handshake.sh` inside a copy of the repository layout (the script and the committed digests, no sources) against **stub runtimes**: shell scripts standing in for `nc-rust`, `nc-go`, `nc-elixir` and `nc-datagen`. A stub validates its flags as the runtime it stands for would (it rejects `--batch`, `--ring`, and `--operator-impl` for `nc-go` and `nc-elixir`), records each invocation, and writes prepared egress, DLQ and export bytes and a prepared stop line. Every exit code, check and diagnostic is therefore exercised without the real runtimes.
+
+Two tests run the real `nc-rust` and `nc-datagen` and report themselves skipped when `nc-rust` does not build:
+- the reference half over G1: the golden check passes and the relay runtimes are reported unavailable;
+- the whole handshake over G1–G3 with `nc-rust` standing in, with native operators, for `nc-go` and `nc-elixir`. This checks the relay logic (cursors, stop lines, exports, comparisons) against real savepoint files and stop lines.
 
 ## Cold Path (`museum/cold-path/`) — `[D]`
 
@@ -172,6 +215,10 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 | Resume evidence | `records_in` count and a savepoint-file existence check per leg | Hashes alone | A deterministic fresh start produces the same bytes as a resume, so hashes cannot tell them apart. |
 | Fixtures and operators | `NC-LIB-CONF` goldens and reference chain | Museum-specific fixtures or operators | One source for conformance and handshake; keeps `museum/` dependent only on `libraries/`. |
 | Restore mechanics | Delegated entirely to `NC-LIB-STATE` restore | Harness-side truncation and seeking | The handshake tests the library's restore; doing it in the harness would mask restore bugs. |
+| Fixture streams | `nc-datagen emit <g1\|g2\|g3> --out FILE` | Run the conformance matrix with filters and keep its `fixtures/` directory; a new `nc-conformance` subcommand; commit the streams | The generator crate owns G1–G3, and one invocation needs no runtime and defines no fixture of the museum's. The matrix route needs an available runtime and runs a cell; a runner subcommand would name the fixtures a second time; committed streams (1,280,128 bytes each) could drift from the generator, and the conformance runner never commits generated fixtures. |
+| Cursor source | Export headers, read with `od` at the `NCSVPT.cpy` offsets | `nc-rust savepoint inspect` JSON; reading `B.a` or `B.b` | The copybook offsets are the canonical layout and hold for an export from any runtime. `inspect` output would tie the harness to one CLI's output format, and the savepoint files are never the comparison artifact. |
+| Relay runtime resolution | Executables named by `NC_*_BIN` or built; `nc-elixir` and `nc-go` resolved after the first fixture's reference half | All three built before the first run; lookup on `PATH` | A reference regression or golden mismatch is a different finding from a missing relay runtime, and a host without Go or Elixir can still produce the first. A `PATH` lookup could pick an installed runtime that is not the one under test. |
+| Harness verification | Stub runtimes for every failure class, plus real-`nc-rust` tests for the reference half and the relay logic | Real runtimes only; fault injection inside the script | A leg that restarts from scratch, hangs, or reports a wrong stop line can only be produced on demand by a stub. The real tests pin what a stub cannot: that the real `nc-rust` accepts the flags and matches the goldens. |
 | Failure handling | Fail fast; distinct exit codes per failure class; keep scratch on failure | Run everything and summarize | The first divergence is the useful one; the exit class tells CI what kind of failure occurred. |
 | Cold-path input | Verified exports and their committed output prefixes | Live savepoint files; whole output files | Uncommitted records may be truncated by a later restore. |
 | Infra constants | Measured `gym` results, read as a data file | Hard-coded estimates | Unmeasured capacity figures are hypotheses, not inputs. |
@@ -183,6 +230,7 @@ An exhibit showing that operators declaring `ASSOCIATIVE | COMMUTATIVE` reach th
 2. `nc-rust run --operator-impl c-ffi` selects the C reference operators, which `nc-rust`'s build script compiles and links statically. `nc-go` and `nc-elixir` reject `--operator-impl` with exit 64, so the handshake passes it only to `nc-rust`.
 3. The stderr stop line has the same field names and `stop` strings (`end_of_input`, `end_of_stream`, `stop_at_epoch`) in all three runtimes. `records_in` counts the ingress records the process consumed from its restore cursor onward, and excludes the barrier re-read during restore (`NC-LIB-RT-041`, `NC-LIB-STATE-036`). Every consumed record counts, including END_OF_STREAM; records after END_OF_STREAM are never read.
 4. `NC-LIB-CONF` golden fixtures are 10,001 records on disk: 10,000 positions followed by END_OF_STREAM. Relay leg 3 of G1 therefore expects `records_in = 10,001 − 5,000 = 5,001`.
+5. `nc-datagen emit <g1|g2|g3> --out FILE` writes a golden fixture's ingress stream: the same bytes as the generator's `g1()`, `g2()` and `g3()`, without running a runtime.
 
 ## Open Questions & Future Decisions
 
