@@ -329,12 +329,17 @@ func Run(cfg Config, ops []Operator) (RunReport, error) {
 func run(cfg Config, src Source, sink, dlq Sink, ops []Operator) (RunReport, error) {
 	p, err := newPipeline(cfg, src, sink, dlq, ops)
 	if err != nil {
+		if e, ok := err.(*Error); ok && e.Report != nil {
+			return *e.Report, err
+		}
 		return RunReport{Stop: StopError}, err
 	}
 	return p.execute()
 }
 
 // newPipeline checks the configuration, restores state and the cursors, and builds the stages.
+// An error after a successful restore carries the restored epoch as last_epoch.
+// @spec NC-LIB-RT-004, NC-LIB-RT-041
 func newPipeline(cfg Config, src Source, sink, dlq Sink, ops []Operator) (*pipeline, error) {
 	if err := checkUsage(&cfg, ops); err != nil {
 		return nil, err
@@ -352,15 +357,23 @@ func newPipeline(cfg Config, src Source, sink, dlq Sink, ops []Operator) (*pipel
 	if h != nil {
 		restored = h.EpochID
 	}
+	// From here on every exit reports the restored epoch as last_epoch (runtime-design §7).
+	afterRestore := func(err error) (*pipeline, error) {
+		e := asError(err)
+		if e.Report == nil {
+			e.Report = &RunReport{LastEpoch: restored, Stop: StopError}
+		}
+		return nil, e
+	}
 	start, err := checkIngress(src, h)
 	if err != nil {
-		return nil, err
+		return afterRestore(err)
 	}
 	if err := prepareSinks(sink, dlq, h); err != nil {
-		return nil, err
+		return afterRestore(err)
 	}
 	if cfg.StopAtEpoch != 0 && cfg.StopAtEpoch <= restored {
-		return nil, usageErr("--stop-at-epoch %d is not after the restored epoch %d", cfg.StopAtEpoch, restored)
+		return afterRestore(usageErr("--stop-at-epoch %d is not after the restored epoch %d", cfg.StopAtEpoch, restored))
 	}
 
 	n, nStages, b := len(ops), len(cfg.Partition), cfg.BatchSize
@@ -848,7 +861,8 @@ func (t *terminal) handle(s *stage) (bool, error) {
 			}
 			t.c.epochs++
 			t.c.lastCommitted = epoch
-			if t.stopAt == epoch {
+			// The first committed epoch >= --stop-at-epoch ends the run (runtime-design §4).
+			if t.stopAt != 0 && epoch >= t.stopAt {
 				if t.ack != nil {
 					select {
 					case t.ack <- ackMsg{stop: true}:
