@@ -1,7 +1,7 @@
 //! Crash-recovery harness (conformance-design §6.2, §6.3): every named fault point at epochs
 //! 1, 2, 3 and 6 of `K1`, plus a seeded random `kill -9` loop, each recovered and compared with
 //! the uninterrupted baseline.
-use crate::cell::{append_garbage, nc_rust_bin, resolve, Digests, Exe, RunDir, RunSpec, Runtime, Tally};
+use crate::cell::{append_garbage, nc_rust_bin, resolve_fault, Digests, Exe, RunDir, RunSpec, Runtime, Tally};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -36,10 +36,15 @@ pub fn fault_pairs() -> Vec<FaultPair> {
     v
 }
 
+/// The runtimes the harness drives, by the names `--runtime` takes and the output lines use.
+pub const RUNTIMES: [(&str, Runtime); 3] = [("nc-rust", Runtime::RustNative), ("nc-go", Runtime::Go), ("nc-elixir", Runtime::Elixir)];
+
 pub struct Options {
     pub out: PathBuf,
     pub nc_rust: Option<PathBuf>,
     pub nc_rust_fault: Option<PathBuf>,
+    /// Names from [`RUNTIMES`] to run; empty runs all of them.
+    pub runtimes: Vec<String>,
     pub random_iterations: usize,
 }
 
@@ -102,11 +107,11 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     };
     print(&format!("baseline K1 nc-rust native p=3: egress {} dlq {} export {} ({} ms)", want.egress, want.dlq, want.export, base_wall.as_millis()));
 
-    for (label, rt) in [("nc-rust", Runtime::RustNative), ("nc-go", Runtime::Go), ("nc-elixir", Runtime::Elixir)] {
+    for (label, rt) in RUNTIMES.into_iter().filter(|(label, _)| o.runtimes.is_empty() || o.runtimes.iter().any(|r| r == label)) {
         let exe = if rt == Runtime::RustNative {
             o.nc_rust_fault.clone().map(Ok).unwrap_or_else(|| nc_rust_bin(true)).map(|path| Exe { path, run_flags: vec![] })
         } else {
-            resolve(rt, None)
+            resolve_fault(rt)
         };
         let exe = match exe {
             Ok(e) => e,
