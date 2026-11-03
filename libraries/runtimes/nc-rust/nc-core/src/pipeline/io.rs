@@ -25,7 +25,11 @@ impl FileSource {
             ErrorKind::NotFound => NcError::new("NC-E-INPUT-MISSING", format!("{}: {e}", path.display())),
             _ => NcError::io(path.display(), e),
         })?;
-        let len_bytes = file.metadata().map_err(|e| NcError::io(path.display(), e))?.len();
+        let meta = file.metadata().map_err(|e| NcError::io(path.display(), e))?;
+        if meta.is_dir() {
+            return Err(NcError::io(path.display(), std::io::Error::new(ErrorKind::Other, "is a directory")));
+        }
+        let len_bytes = meta.len();
         Ok(FileSource { file, path: path.to_path_buf(), len_bytes, pos: 0 })
     }
 }

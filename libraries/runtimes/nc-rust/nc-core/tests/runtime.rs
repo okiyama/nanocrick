@@ -410,6 +410,19 @@ fn stop_at_epoch_stops_after_the_commit_or_runs_to_the_end() {
     assert_eq!((rep.stop, rep.last_epoch), (StopReason::EndOfStream, 2));
 }
 
+// @spec NC-LIB-RT-023
+#[test]
+fn stop_at_epoch_stops_at_the_first_committed_epoch_at_or_above_it() {
+    let l = new_log();
+    // Barriers 1, 3, 4: epoch 2 is skipped.
+    let recs = vec![data(1, 1), checkpoint(1), data(2, 2), checkpoint(3), data(3, 3), checkpoint(4), eos()];
+    let d = fresh("stop-skip", &recs);
+    let rep = run_in(&d, vec![op(0, Act::Emit, &l)], &Cfg { stop_at: Some(2), ..DEFAULT }).unwrap();
+    assert_eq!((rep.stop, rep.last_epoch, rep.epochs_committed, rep.records_in), (StopReason::StopAtEpoch(3), 3, 2, 4));
+    assert_eq!(seqs(&read_records(&d.join("out.bin"))), vec![1, 2]);
+    assert!(l.lock().unwrap().iter().all(|s| s.seq <= 2), "nothing after the barrier is processed");
+}
+
 // @spec NC-LIB-RT-024
 #[test]
 fn ticks_are_counted_but_never_reach_operators() {

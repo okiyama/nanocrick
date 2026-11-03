@@ -331,3 +331,70 @@ fn a_non_utf8_argument_is_a_usage_error() {
     let names: Vec<_> = std::fs::read_dir(&d.0).unwrap().map(|e| e.unwrap().file_name()).collect();
     assert_eq!(names, vec![OsString::from("in.bin")], "no file is created");
 }
+
+/// `--in` naming a directory or an unreadable file is `NC-E-IO` (74) at precedence step (2),
+/// before the build-time checks, and no sink file is created.
+// @spec NC-LIB-RT-043
+#[test]
+fn an_input_that_is_a_directory_or_unreadable_is_an_io_error_before_build_checks() {
+    let g1 = nc_datagen::g1();
+    let run = |args: &[String]| code_of(&Command::new(EXE).args(args).output().unwrap());
+    let set = |args: &mut Vec<String>, flag: &str, val: &str| {
+        let i = args.iter().position(|x| x == flag).unwrap();
+        args[i + 1] = val.to_string();
+    };
+    let d = RunDir::new("in-is-dir", &g1);
+    std::fs::create_dir(d.p("indir")).unwrap();
+    let mut a = d.run_args("2,2", &[]);
+    set(&mut a, "--in", &d.p("indir").display().to_string());
+    assert_eq!(run(&a), (74, "NC-E-IO".into()));
+    assert!(!d.p("out.bin").exists() && !d.p("dlq.bin").exists(), "a sink file was created");
+    // Unreadable file (skipped when running as a user that can read it anyway).
+    use std::os::unix::fs::PermissionsExt;
+    let d = RunDir::new("in-unreadable", &g1);
+    std::fs::set_permissions(d.p("in.bin"), std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::File::open(d.p("in.bin")).is_err() {
+        assert_eq!(run(&d.run_args("2,2", &[])), (74, "NC-E-IO".into()));
+        assert!(!d.p("out.bin").exists() && !d.p("dlq.bin").exists(), "a sink file was created");
+    }
+}
+
+/// The sink parent is the path with trailing separators removed and its last component dropped.
+// @spec NC-LIB-RT-043
+#[test]
+fn a_sink_path_ending_in_a_separator_passes_the_parent_check_and_fails_at_creation() {
+    let g1 = nc_datagen::g1();
+    let run = |args: &[String]| code_of(&Command::new(EXE).args(args).output().unwrap());
+    let d = RunDir::new("sink-slash", &g1);
+    let sink = format!("{}/nodir/", d.0.display());
+    let mut a = d.run_args("2,2", &[]);
+    let i = a.iter().position(|x| x == "--out").unwrap();
+    a[i + 1] = sink.clone();
+    assert_eq!(run(&a), (78, "NC-E-PARTITION".into()));
+    let mut a = d.run_args("3", &[]);
+    let i = a.iter().position(|x| x == "--out").unwrap();
+    a[i + 1] = sink;
+    assert_eq!(run(&a), (74, "NC-E-IO".into()));
+    // A relative single component with a trailing slash has the current directory as parent.
+    let mut a = d.run_args("2,2", &[]);
+    let i = a.iter().position(|x| x == "--out").unwrap();
+    a[i + 1] = "nodir/".into();
+    assert_eq!(run(&a), (78, "NC-E-PARTITION".into()));
+}
+
+/// `last_epoch` is the restored epoch on every exit after a restore with nothing committed.
+// @spec NC-LIB-RT-041
+#[test]
+fn last_epoch_is_the_restored_epoch_on_error_exits_after_restore() {
+    let g1 = nc_datagen::g1();
+    let d = RunDir::new("last-epoch", &g1);
+    assert!(d.run("3", &[]).status.success()); // commits epochs 1..=4
+    let o = d.run("3", &["--stop-at-epoch", "2"]);
+    let line = stop_line(&o);
+    assert_eq!((o.status.code(), json_field(&line, "last_epoch").as_deref(), json_field(&line, "epochs_committed").as_deref()), (Some(64), Some("4"), Some("0")), "{line}");
+    // Input that no longer matches the savepoint's ingress cursor.
+    nc_datagen::write_file(&d.p("in.bin"), &nc_datagen::g2()).unwrap();
+    let o = d.run("3", &[]);
+    let line = stop_line(&o);
+    assert_eq!((o.status.code(), json_field(&line, "code").as_deref(), json_field(&line, "last_epoch").as_deref()), (Some(65), Some("NC-E-INPUT-MISMATCH"), Some("4")), "{line}");
+}
