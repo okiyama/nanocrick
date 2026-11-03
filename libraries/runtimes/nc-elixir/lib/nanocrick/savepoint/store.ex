@@ -1,8 +1,9 @@
 defmodule Nanocrick.Savepoint.Store do
   @moduledoc """
   The A/B savepoint pair at base path `B` (`B.a`, `B.b`) with its dirty accumulators (state-design
-  §3, §5, §6): `d` (pages dirty since the last commit) and `acc = {DA, DB}`, held as integers with bit
-  `p` per 4 KiB page, the Merkle leaf cache of each file, and the file holding the latest valid epoch.
+  §3, §5, §6): `d` (pages dirty since the last commit) and `acc = {DA, DB}`, word-array bitmaps
+  (`Nanocrick.State.Dirty`, one bit per 4 KiB page) updated in place, the Merkle leaf cache of each
+  file, and the file holding the latest valid epoch.
   """
   import Bitwise
   alias Nanocrick.{Error, Fault, Savepoint, State}
@@ -10,7 +11,7 @@ defmodule Nanocrick.Savepoint.Store do
 
   @page 4096
 
-  defstruct [:paths, :slot_count, :profile_id, d: 0, acc: {0, 0}, leaves: {nil, nil}, latest: nil]
+  defstruct [:paths, :slot_count, :page_count, :profile_id, :d, acc: {nil, nil}, leaves: {nil, nil}, latest: nil]
 
   @doc """
   Startup for `run`: deletes stale `B.a.tmp` / `B.b.tmp`, validates `B.a` and `B.b`, selects the
@@ -20,13 +21,13 @@ defmodule Nanocrick.Savepoint.Store do
   """
   # @spec NC-LIB-STATE-030, NC-LIB-STATE-031, NC-LIB-STATE-032, NC-LIB-STATE-033, NC-LIB-STATE-034, NC-LIB-STATE-035
   def open(base, slot_count, profile_id, %State{} = table) do
-    full = Dirty.all(slot_count)
-
     store = %__MODULE__{
       paths: {base <> ".a", base <> ".b"},
       slot_count: slot_count,
+      page_count: State.page_count(slot_count),
       profile_id: profile_id,
-      acc: {full, full}
+      d: Dirty.new(slot_count),
+      acc: {Dirty.all(slot_count), Dirty.all(slot_count)}
     }
 
     with :ok <- remove_stale_tmp(base),
@@ -71,28 +72,27 @@ defmodule Nanocrick.Savepoint.Store do
         trailer = Savepoint.trailer_offset(h.slot_count)
         # Copies: a sub-binary of `bytes` would keep the whole savepoint file alive for the run.
         leaves = for i <- 0..(h.chunk_count - 1), do: :binary.copy(binary_part(bytes, trailer + i * 32, 32))
-        store = %{store | leaves: put(store.leaves, which, List.to_tuple(leaves)), acc: put(store.acc, which, 0)}
+        Dirty.clear(elem(store.acc, idx(which)))
+        store = %{store | leaves: put(store.leaves, which, List.to_tuple(leaves))}
         {:ok, %{store | latest: which}, h}
     end
   end
 
   @doc """
-  Barrier merge: ORs every private bitmap (an `:atomics` bitmap, which is cleared, or an integer) into
-  `D`, ORs `D` into `DA` and `DB`, and clears `D`.
+  Barrier merge: ORs every private bitmap into `D` and clears it, ORs `D` into `DA` and `DB`, and
+  clears `D`, word by word in place.
   """
   # @spec NC-LIB-STATE-004
-  def merge_barrier(%__MODULE__{} = s, bitmaps) do
-    d = Enum.reduce(bitmaps, s.d, fn bm, d -> bor(d, take(bm)) end)
-    {a, b} = s.acc
-    %{s | d: 0, acc: {bor(a, d), bor(b, d)}}
-  end
+  def merge_barrier(%__MODULE__{d: d, acc: {a, b}} = s, bitmaps) do
+    for bm <- bitmaps do
+      Dirty.or_into(d, bm)
+      Dirty.clear(bm)
+    end
 
-  defp take(bm) when is_integer(bm), do: bm
-
-  defp take(bm) do
-    v = Dirty.to_integer(bm)
-    for i <- 1..:atomics.info(bm).size, do: :atomics.put(bm, i, 0)
-    v
+    Dirty.or_into(a, d)
+    Dirty.or_into(b, d)
+    Dirty.clear(d)
+    s
   end
 
   @doc """
@@ -114,7 +114,8 @@ defmodule Nanocrick.Savepoint.Store do
         end
 
       leaves = if exists, do: commit_in_place(s, table, h, target, path), else: commit_create(s, table, h, path)
-      {:ok, %{s | leaves: put(s.leaves, target, leaves), acc: put(s.acc, target, 0), latest: target}}
+      Dirty.clear(elem(s.acc, idx(target)))
+      {:ok, %{s | leaves: put(s.leaves, target, leaves), latest: target}}
     catch
       {:io, what, reason} -> {:error, Error.io(what, reason)}
     end
@@ -150,11 +151,11 @@ defmodule Nanocrick.Savepoint.Store do
   # In-place commit: dirty slot pages, touched trailer pages, fdatasync, header page, fdatasync.
   defp commit_in_place(s, table, h, target, path) do
     n = s.slot_count
-    all = Dirty.all(n)
+    pages = s.page_count
+    acc = elem(s.acc, idx(target))
     cached = elem(s.leaves, idx(target))
     # Without a leaf cache the file's divergence from live state is unknown: rewrite it in full.
-    full = elem(s.acc, idx(target)) == all or cached == nil
-    dirty = if full, do: all, else: elem(s.acc, idx(target))
+    full = cached == nil or Dirty.full?(acc, pages)
     fd = ok!(:file.open(path, [:raw, :read, :write, :binary]), path)
 
     if full do
@@ -165,22 +166,25 @@ defmodule Nanocrick.Savepoint.Store do
     end
 
     leaves =
-      if full or cached == nil,
+      if full,
         do: List.to_tuple(List.duplicate(<<0::256>>, Savepoint.chunk_count(n))),
         else: cached
 
-    dirty_pages = Dirty.pages(dirty)
-    half = div(length(dirty_pages) + 1, 2)
+    # The dirty pages in ascending order, streamed from the bitmap (every page on a full rewrite).
+    each_dirty = fn acc0, fun -> if full, do: Enum.reduce(0..(pages - 1)//1, acc0, fun), else: Dirty.fold(acc, acc0, fun) end
+    half = div(if(full, do: pages, else: Dirty.count(acc)) + 1, 2)
     if half == 0, do: Fault.point("payload_partial", h.epoch_id)
 
-    dirty_pages
-    |> Enum.with_index(1)
-    |> Enum.each(fn {p, written} ->
-      ok!(:file.pwrite(fd, @page + p * @page, State.page(table, p)), path)
-      if written == half, do: Fault.point("payload_partial", h.epoch_id)
-    end)
+    {_written, touched} =
+      each_dirty.({0, []}, fn p, {written, touched} ->
+        ok!(:file.pwrite(fd, @page + p * @page, State.page(table, p)), path)
+        written = written + 1
+        if written == half, do: Fault.point("payload_partial", h.epoch_id)
+        c = p >>> 4
+        {written, if(match?([^c | _], touched), do: touched, else: [c | touched])}
+      end)
 
-    touched = dirty_pages |> Enum.map(&(&1 >>> 4)) |> Enum.dedup()
+    touched = Enum.reverse(touched)
     leaves = Enum.reduce(touched, leaves, fn c, l -> put_elem(l, c, Savepoint.merkle_leaf(State.chunk(table, c))) end)
     toff = Savepoint.trailer_offset(n)
 

@@ -126,19 +126,29 @@ defmodule Nanocrick.State do
 
   defmodule Dirty do
     @moduledoc """
-    A stage's private dirty-page bitmap (state-design §3): an `:atomics` array of
-    `ceil(page_count / 64)` unsigned words that only its stage process writes; bit `p & 63` of word
-    `p >>> 6` marks 4 KiB page `p = domain_id >>> 6`. The committer folds bitmaps into `D`, `DA` and
-    `DB`, which it holds as non-negative integers with bit `p` per page.
+    Dirty-page bitmaps (state-design §3): an `:atomics` array of `ceil(page_count / 64)` unsigned
+    64-bit words, bit `p & 63` of word `p >>> 6` (1-based index `(p >>> 6) + 1`) marking 4 KiB page
+    `p = domain_id >>> 6`. A stage's private bitmap is written only by its stage process; the
+    committer's `D`, `DA` and `DB` use the same representation. Every operation walks the words once,
+    so its work is linear in the page count and it allocates nothing beyond its result; bits
+    `>= page_count` are never set.
     """
     import Bitwise
 
+    @ones 0xFFFF_FFFF_FFFF_FFFF
+
     @doc "A zeroed bitmap for a table of `slot_count` slots."
     # @spec NC-LIB-STATE-002
-    def new(slot_count) do
-      pages = Nanocrick.State.page_count(slot_count)
-      :atomics.new(max(div(pages + 63, 64), 1), signed: false)
-    end
+    def new(slot_count), do: for_pages(Nanocrick.State.page_count(slot_count))
+
+    @doc "A zeroed bitmap of `page_count` pages (at least one word)."
+    def for_pages(page_count), do: :atomics.new(max(div(page_count + 63, 64), 1), signed: false)
+
+    @doc "A bitmap of a table of `slot_count` slots with bits `0 .. page_count - 1` set."
+    def all(slot_count), do: all_pages(Nanocrick.State.page_count(slot_count))
+
+    @doc "A bitmap of `page_count` pages with every page bit set."
+    def all_pages(page_count), do: fill(for_pages(page_count), page_count)
 
     @doc "Marks the page holding `domain_id` (one unconditional OR)."
     # @spec NC-LIB-STATE-003
@@ -151,38 +161,75 @@ defmodule Nanocrick.State do
       :ok
     end
 
-    @doc """
-    The bitmap as an integer with bit `p` per page: its words, most significant first, as one
-    big-endian binary decoded once, so the work is linear in the word count.
-    """
-    def to_integer(bm) when is_integer(bm), do: bm
+    defp size(bm), do: :atomics.info(bm).size
 
-    def to_integer(bm) do
-      %{size: n} = :atomics.info(bm)
-      :binary.decode_unsigned(for(i <- n..1//-1, into: <<>>, do: <<:atomics.get(bm, i)::64>>))
+    @doc "Sets bits `0 .. page_count - 1` and clears the rest; returns `bm`."
+    def fill(bm, page_count) do
+      full = div(page_count, 64)
+      for i <- 1..full//1, do: :atomics.put(bm, i, @ones)
+      rest = rem(page_count, 64)
+      if rest > 0, do: :atomics.put(bm, full + 1, (1 <<< rest) - 1)
+      for i <- (full + if(rest > 0, do: 2, else: 1))..size(bm)//1, do: :atomics.put(bm, i, 0)
+      bm
     end
 
-    @doc """
-    The set bits of a page-set integer in ascending order, read one 64-bit little-endian word at a
-    time, so the work is linear in the page count.
-    """
-    def pages(0), do: []
+    @doc "True when bits `0 .. page_count - 1` are all set."
+    def full?(bm, page_count) do
+      full = div(page_count, 64)
+      rest = rem(page_count, 64)
 
-    def pages(int) when is_integer(int) and int > 0 do
-      bin = :binary.encode_unsigned(int, :little)
-      pad = rem(8 - rem(byte_size(bin), 8), 8)
-      words(<<bin::binary, 0::size(pad * 8)>>, 0, [])
+      Enum.all?(1..full//1, &(:atomics.get(bm, &1) == @ones)) and
+        (rest == 0 or band(:atomics.get(bm, full + 1), (1 <<< rest) - 1) == (1 <<< rest) - 1)
     end
 
-    defp words(<<>>, _base, acc), do: Enum.reverse(acc)
-    defp words(<<0::64, rest::binary>>, base, acc), do: words(rest, base + 64, acc)
+    @doc "True when no bit is set."
+    def empty?(bm), do: Enum.all?(1..size(bm)//1, &(:atomics.get(bm, &1) == 0))
 
-    defp words(<<w::little-64, rest::binary>>, base, acc) do
-      acc = Enum.reduce(0..63, acc, fn b, acc -> if band(w >>> b, 1) == 1, do: [base + b | acc], else: acc end)
-      words(rest, base + 64, acc)
+    @doc "Clears every word."
+    def clear(bm) do
+      for i <- 1..size(bm)//1, do: :atomics.put(bm, i, 0)
+      :ok
     end
 
-    @doc "Bits `0 .. page_count - 1` set, bits `>= page_count` clear."
-    def all(slot_count), do: (1 <<< Nanocrick.State.page_count(slot_count)) - 1
+    @doc "`dst |= src`, word by word (both of the same page count)."
+    def or_into(dst, src) do
+      for i <- 1..size(src)//1 do
+        w = :atomics.get(src, i)
+        if w != 0, do: :atomics.put(dst, i, bor(:atomics.get(dst, i), w))
+      end
+
+      :ok
+    end
+
+    @doc "The number of set bits."
+    def count(bm) do
+      Enum.reduce(1..size(bm)//1, 0, fn i, n -> n + popcount(:atomics.get(bm, i), 0) end)
+    end
+
+    defp popcount(0, n), do: n
+    defp popcount(w, n), do: popcount(band(w, w - 1), n + 1)
+
+    @doc "The set pages in ascending order; zero words are skipped."
+    def pages(bm), do: bm |> fold([], &[&1 | &2]) |> Enum.reverse()
+
+    @doc "Folds `fun.(page, acc)` over the set pages in ascending order."
+    def fold(bm, acc, fun) do
+      Enum.reduce(1..size(bm)//1, acc, fn i, acc ->
+        case :atomics.get(bm, i) do
+          0 -> acc
+          w -> bits(w, (i - 1) * 64, acc, fun)
+        end
+      end)
+    end
+
+    defp bits(0, _base, acc, _fun), do: acc
+
+    defp bits(w, base, acc, fun) do
+      low = band(w, -w)
+      bits(bxor(w, low), base, fun.(base + log2(low, 0), acc), fun)
+    end
+
+    defp log2(1, n), do: n
+    defp log2(x, n), do: log2(x >>> 1, n + 1)
   end
 end
