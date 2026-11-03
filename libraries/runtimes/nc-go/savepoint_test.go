@@ -1,6 +1,7 @@
 package nc
 
 import (
+	"bytes"
 	"encoding/hex"
 	"errors"
 	"os"
@@ -167,5 +168,56 @@ func TestExport(t *testing.T) {
 	}
 	if _, err := os.Stat(d.p("export.bin.tmp")); !os.IsNotExist(err) {
 		t.Fatal("corrupt tmp not deleted")
+	}
+}
+
+// When B.a fails validation and B.b is valid, the first commit after restoring from B.b
+// targets B.a, truncates it to 0 bytes and then to its exact size, and rewrites every page.
+// @spec NC-LIB-STATE-021
+func TestCommitTruncatesAnInvalidTargetFirst(t *testing.T) {
+	k := fixtureK1() // epochs 1..10, one per 1000 records
+	ref := newCell(t, k)
+	if _, err := Run(ref.config([]int{3}, 4096, 1024, false), fraudChain()); err != nil {
+		t.Fatal(err)
+	}
+	d := newCell(t, k)
+	cfg := d.config([]int{3}, 4096, 1024, false)
+	cfg.StopAtEpoch = 2
+	if rep, err := Run(cfg, fraudChain()); err != nil || rep.LastEpoch != 2 {
+		t.Fatalf("stop: %+v %v", rep, err)
+	}
+	// B.a (epoch 1) becomes invalid and larger than a savepoint file.
+	junk := bytes.Repeat([]byte{0xAB}, int(FileSize(3000))+3*4096+17)
+	os.WriteFile(d.p("sp.a"), junk, 0o644)
+	var ev []string
+	commitTrace = func(op, path string) { ev = append(ev, op+" "+filepath.Base(path)) }
+	cfg.StopAtEpoch = 3
+	rep, err := Run(cfg, fraudChain())
+	commitTrace = nil
+	if err != nil || rep.LastEpoch != 3 {
+		t.Fatalf("resume: %+v %v", rep, err)
+	}
+	var first []string
+	for _, e := range ev {
+		if strings.HasSuffix(e, " sp.a") && len(first) < 3 {
+			first = append(first, e)
+		}
+	}
+	if strings.Join(first, ",") != "ftruncate sp.a,ftruncate sp.a,write sp.a" {
+		t.Fatalf("first events on sp.a: %v", first)
+	}
+	if fi, err := os.Stat(d.p("sp.a")); err != nil || uint64(fi.Size()) != FileSize(3000) {
+		t.Fatalf("sp.a size: %v %v", fi, err)
+	}
+	if h, err := Verify(d.p("sp.a")); err != nil || h.EpochID != 3 {
+		t.Fatalf("sp.a: %+v %v", h, err)
+	}
+	// Continuing to the end yields the uninterrupted run's bytes.
+	cfg.StopAtEpoch = 0
+	if _, err := Run(cfg, fraudChain()); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := d.digests(t), ref.digests(t); got != want {
+		t.Fatalf("digests %+v, want %+v", got, want)
 	}
 }

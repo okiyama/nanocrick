@@ -219,3 +219,58 @@ func TestCLIExportWithoutSavepointFiles(t *testing.T) {
 		}
 	}
 }
+
+// A sink path's parent is the path with trailing separators removed and its last component
+// dropped: `--out nodir/` passes the parent-directory check (its parent exists), so a bad
+// partition decides (78); with a valid partition the sink cannot be created (74).
+// @spec NC-LIB-RT-043
+func TestCLISinkPathEndingInASeparator(t *testing.T) {
+	d := newCell(t, fixtureG1())
+	expect := func(what string, args []string, code int, name string) {
+		t.Helper()
+		if c, line, _ := cli(args); c != code || jsonCode(line) != name {
+			t.Errorf("%s: %d %s, want %d %s", what, c, line, code, name)
+		}
+	}
+	for _, f := range []string{"--out", "--dlq"} {
+		expect(f+" nodir/ with a bad partition", set(d.args("2,2"), f, d.p("nodir")+"/"), 78, "NC-E-PARTITION")
+		expect(f+" nodir// with a bad partition", set(d.args("2,2"), f, d.p("nodir")+"//"), 78, "NC-E-PARTITION")
+		expect(f+" nodir/o.bin", set(d.args("2,2"), f, d.p("nodir")+"/o.bin"), 74, "NC-E-IO")
+		expect(f+" nodir/ with a valid partition", set(d.args("3"), f, d.p("nodir")+"/"), 74, "NC-E-IO")
+		for _, x := range []string{"sp.a", "sp.b", "egress.bin", "dlq.bin"} {
+			os.Remove(d.p(x))
+		}
+	}
+	if _, err := os.Stat(d.p("nodir")); !os.IsNotExist(err) {
+		t.Error("nodir created")
+	}
+}
+
+// An --in path that exists but is a directory, or cannot be opened for reading, is NC-E-IO (74)
+// at step (2), before the build-time checks and before any sink file is created.
+// @spec NC-LIB-RT-043
+func TestCLIInputThatIsADirectoryOrUnreadable(t *testing.T) {
+	d := newCell(t, fixtureG1())
+	if err := os.Mkdir(d.p("indir"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"3", "2,2"} {
+		if c, line, _ := cli(set(d.args(part), "--in", d.p("indir"))); c != 74 || jsonCode(line) != "NC-E-IO" || !strings.Contains(line, `"stop":"error"`) {
+			t.Errorf("--in directory, partition %s: %d %s", part, c, line)
+		}
+	}
+	if os.Getuid() != 0 {
+		os.Chmod(d.p("in.bin"), 0)
+		for _, part := range []string{"3", "2,2"} {
+			if c, line, _ := cli(d.args(part)); c != 74 || jsonCode(line) != "NC-E-IO" {
+				t.Errorf("unreadable --in, partition %s: %d %s", part, c, line)
+			}
+		}
+		os.Chmod(d.p("in.bin"), 0o644)
+	}
+	for _, f := range []string{"egress.bin", "dlq.bin", "sp.a", "sp.b"} {
+		if _, err := os.Stat(d.p(f)); !os.IsNotExist(err) {
+			t.Errorf("%s created", f)
+		}
+	}
+}
