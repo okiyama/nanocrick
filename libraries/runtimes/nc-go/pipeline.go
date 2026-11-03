@@ -195,15 +195,16 @@ func checkUsage(cfg *Config, ops []Operator) error {
 // @spec NC-LIB-RT-001, NC-LIB-RT-003, NC-LIB-ABI-051, NC-LIB-ABI-052
 func checkBuild(cfg *Config, ops []Operator) ([]OpInfo, error) {
 	n := len(ops)
-	var sum uint64
+	// Overflow-free: every entry in 1..=n and a running sum that never passes n.
+	sum, ok := 0, true
 	for _, x := range cfg.Partition {
-		if x <= 0 {
-			sum = math.MaxUint64
+		if x <= 0 || x > n || sum > n-x {
+			ok = false
 			break
 		}
-		sum += uint64(x)
+		sum += x
 	}
-	if sum != uint64(n) {
+	if !ok || sum != n {
 		return nil, newErr("NC-E-PARTITION", "partition %v does not split a chain of %d operators", cfg.Partition, n)
 	}
 	infos := make([]OpInfo, n)

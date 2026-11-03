@@ -3,10 +3,12 @@ package nc
 import (
 	"fmt"
 	"io"
+	"math"
 	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const usageText = `usage: nc-go run --in PATH --out PATH --dlq PATH --savepoint BASE --profile P --layout L --slots N --operators OPS --partition PART [--batch B] [--ring R] [--stop-at-epoch E] [--verify-ownership]
@@ -47,6 +49,21 @@ func parseLayout(s string) (uint8, error) {
 		return LayoutClearingSettle, nil
 	}
 	return 0, usageErr("unknown --layout %s", s)
+}
+
+// parsePartitionEntry parses one --partition entry. Anything but a decimal integer is a usage
+// error; an entry too large for uint64 saturates, so the build-time partition check (exit 78)
+// rejects it rather than the parser (runtime-design §3, §7).
+// @spec NC-LIB-RT-003
+func parsePartitionEntry(s string) (int, error) {
+	v, err := strconv.ParseUint(strings.TrimPrefix(s, "+"), 10, 64)
+	if err != nil {
+		if ne, ok := err.(*strconv.NumError); ok && ne.Err == strconv.ErrRange {
+			return clampInt(math.MaxUint64), nil
+		}
+		return 0, usageErr("--partition expects non-negative integers, got %q", s)
+	}
+	return clampInt(v), nil
 }
 
 // clampInt converts a parsed count to int; values beyond any valid size stay invalid.
@@ -172,11 +189,11 @@ func parseRun(args []string) (Config, []Operator, error) {
 		return cfg, nil, usageErr("--partition is required")
 	}
 	for _, s := range strings.Split(*part, ",") {
-		x, err := parseNum("--partition", strings.TrimSpace(s))
+		x, err := parsePartitionEntry(strings.TrimSpace(s))
 		if err != nil {
 			return cfg, nil, err
 		}
-		cfg.Partition = append(cfg.Partition, clampInt(x))
+		cfg.Partition = append(cfg.Partition, x)
 	}
 	switch {
 	case cfg.SlotCount == 0 || cfg.SlotCount > 1<<32:
@@ -240,8 +257,8 @@ func jsonLine(code string, r *RunReport, stop string, elapsed time.Duration, e *
 }
 
 // Main is the nc-go CLI (runtime-design §7): it runs a command, writes the one-line JSON stop
-// report to stderr and returns the process exit code. A panic outside an operator call is
-// reported as NC-E-INVARIANT (exit 70).
+// report to stderr and returns the process exit code. An argument that is not valid UTF-8 is a
+// usage error (exit 64); a panic outside an operator call is NC-E-INVARIANT (exit 70).
 // @spec NC-LIB-RT-040, NC-LIB-RT-041, NC-LIB-RT-043, NC-LIB-STATE-038
 func Main(args []string, stdout, stderr io.Writer) (code int) {
 	t0 := time.Now()
@@ -254,7 +271,16 @@ func Main(args []string, stdout, stderr io.Writer) (code int) {
 	}()
 	var rep *RunReport
 	var err error
+	bad := -1
+	for i, a := range args {
+		if !utf8.ValidString(a) {
+			bad = i
+			break
+		}
+	}
 	switch {
+	case bad >= 0:
+		err = usageErr("argument %d is not valid UTF-8: %q", bad+1, args[bad])
 	case len(args) > 0 && args[0] == "run":
 		var cfg Config
 		var ops []Operator
