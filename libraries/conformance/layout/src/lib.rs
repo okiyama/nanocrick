@@ -47,7 +47,8 @@ pub fn c_dumper_source(rows: &[FieldRow]) -> String {
     format!("#include <stdio.h>\n#include <stddef.h>\n#include \"nanocrick_abi.h\"\nint main(void) {{\n{body}    return 0;\n}}\n")
 }
 
-/// The Rust listing: `nc_abi::layout_listing()` rows in `fields.txt` order.
+/// The Rust listing: `nc_abi::layout_listing()`, which must hold exactly the `fields.txt` rows in
+/// `fields.txt` order.
 pub fn rust_listing(rows: &[FieldRow]) -> Result<String, String> {
     let table = nc_abi::layout_listing();
     let mut out = String::new();
@@ -60,6 +61,9 @@ pub fn rust_listing(rows: &[FieldRow]) -> Result<String, String> {
     }
     if table.len() != rows.len() {
         return Err(format!("nc-abi lists {} rows, fields.txt {}", table.len(), rows.len()));
+    }
+    if let Some((i, ((rec, f, _, _), r))) = table.iter().zip(rows).enumerate().find(|(_, ((rec, f, _, _), r))| *rec != r.record || *f != r.field) {
+        return Err(format!("nc-abi rows are not in fields.txt order: row {} is {rec} {f}, fields.txt row {} is {} {}", i + 1, i + 1, r.record, r.field));
     }
     Ok(out)
 }
@@ -216,6 +220,7 @@ pub fn drive(p: &Paths, extra: &[(String, PathBuf)]) -> Report {
                     format!("DIFFERS {d}")
                 }
             },
+            (Outcome::Listing(_), None) if matches!(outcomes[0].1, Outcome::Unavailable(_)) => "not compared (no c11 reference)".to_string(),
             (Outcome::Listing(_), None) => {
                 failed += 1;
                 "FAILED no reference listing to compare with".to_string()
