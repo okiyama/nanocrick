@@ -102,3 +102,46 @@ defmodule Nanocrick.ABITest do
     assert String.split(out, "\n", trim: true) == want
   end
 end
+
+defmodule Nanocrick.ABICodecTest do
+  use ExUnit.Case, async: true
+  alias Nanocrick.ABI
+
+  @codecs [
+    {"NC-SAVEPOINT-HEADER", 128, &ABI.decode_header/1, &ABI.encode_header_raw/1},
+    {"NC-OP-INFO", 64, &ABI.decode_op_info/1, &ABI.encode_op_info_raw/1},
+    {"NC-OP-CTX", 24, &ABI.decode_op_ctx/1, &ABI.encode_op_ctx_raw/1},
+    {"NC-STATE-SLOT account", 64, &ABI.decode_account/1, &ABI.encode_account/1},
+    {"NC-STATE-SLOT entity", 64, &ABI.decode_entity/1, &ABI.encode_entity/1},
+    {"NC-STATE-SLOT account_windowed", 64, &ABI.decode_account_windowed/1, &ABI.encode_account_windowed/1},
+    {"NC-STATE-SLOT tubulin_dimer", 64, &ABI.decode_tubulin_dimer/1, &ABI.encode_tubulin_dimer/1},
+    {"NC-SAVEPOINT-MERKLE-LEAF", 32, &ABI.decode_merkle_leaf/1, &ABI.encode_merkle_leaf/1},
+    {"NC-AUDIO-EVENT", 32, &ABI.decode_audio_event/1, &ABI.encode_audio_event/1},
+    {"NC-RING-HEADER", 384, &ABI.decode_ring_header/1, &ABI.encode_ring_header/1},
+    {"NC-KEYDIR-ENTRY", 16, &ABI.decode_keydir_entry/1, &ABI.encode_keydir_entry/1}
+  ]
+
+  test "every record type's codec round-trips any input of its size, which matches its @SIZE row" do
+    sizes = for {rec, "@SIZE", 0, size} <- ABI.layout_rows(), into: %{}, do: {rec, size}
+
+    for {name, size, decode, encode} <- @codecs do
+      [rec | _] = String.split(name)
+      assert sizes[rec] == size, name
+
+      for bin <- [<<0::size(size * 8)>>, :binary.copy(<<0xFF>>, size)] ++ for(_ <- 1..2000, do: :crypto.strong_rand_bytes(size)) do
+        assert encode.(decode.(bin)) == bin, name
+      end
+    end
+  end
+
+  test "profile views read the fields at their fields.txt offsets" do
+    slot = <<-5::little-signed-64, 7::little-64, 9::little-64, 11::little-64, 1, 0, 1, 0::40, 0::192>>
+    assert %{total_spend_cents: -5, tx_count: 7, last_timestamp_ns: 9, last_geo_hash: 11, risk_flags: <<1, 0, 1>>} =
+             ABI.decode_account(slot)
+
+    windowed = <<0::256, 0, 0, 0, 0x34, 0x12, 0::24, 1::little-16, 0::176>>
+    assert %{window_head: 0x1234, window_buckets: [1 | _]} = ABI.decode_account_windowed(windowed)
+    entity = <<0::256, 0::64, -3::little-signed-32, 0::160>>
+    assert %{pos_z_um: -3} = ABI.decode_entity(entity)
+  end
+end

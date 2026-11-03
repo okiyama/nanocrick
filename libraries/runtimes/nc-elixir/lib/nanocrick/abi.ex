@@ -385,6 +385,119 @@ defmodule Nanocrick.ABI do
     <<ctx.epoch_id::little-64, ctx.op_index::little-32, ctx.op_count::little-32, ctx.abi_version::little-32, 0::32>>
   end
 
+  @doc "Decodes a 64-byte `NC-OP-INFO`; `encode_op_info/1` of the result, with `pad` and `reserved`, is the input."
+  def decode_op_info(
+        <<abi::little-32, layout::8, pad::8, profile::little-16, owned_slot::little-64, alg::little-32,
+          owned_scratch::little-32, name::binary-32, reserved::binary-8>>
+      ) do
+    %{abi_version: abi, layout_id: layout, pad: pad, profile_id: profile, owned_slot_bytes: owned_slot,
+      algebra_flags: alg, owned_scratch_bytes: owned_scratch, name_bytes: name, reserved: reserved}
+  end
+
+  @doc "Encodes a decoded `NC-OP-INFO` map (with its raw `name_bytes`, `pad` and `reserved`)."
+  def encode_op_info_raw(i) do
+    <<i.abi_version::little-32, i.layout_id::8, i.pad::8, i.profile_id::little-16, i.owned_slot_bytes::little-64,
+      i.algebra_flags::little-32, i.owned_scratch_bytes::little-32, i.name_bytes::binary-32, i.reserved::binary-8>>
+  end
+
+  @doc "Decodes a 24-byte `NC-OP-CTX`."
+  def decode_op_ctx(<<epoch::little-64, k::little-32, n::little-32, abi::little-32, reserved::little-32>>),
+    do: %{epoch_id: epoch, op_index: k, op_count: n, abi_version: abi, reserved: reserved}
+
+  @doc "Encodes a decoded `NC-OP-CTX` map."
+  def encode_op_ctx_raw(c),
+    do: <<c.epoch_id::little-64, c.op_index::little-32, c.op_count::little-32, c.abi_version::little-32, c.reserved::little-32>>
+
+  @doc "Decodes a 64-byte `NC-STATE-SLOT` as profile 1 `ACCOUNT` (`SS-ACCOUNT`)."
+  def decode_account(<<spend::little-signed-64, tx::little-64, ts::little-64, geo::little-64, flags::binary-3,
+                       reserved0::binary-5, reserved::binary-24>>),
+      do: %{total_spend_cents: spend, tx_count: tx, last_timestamp_ns: ts, last_geo_hash: geo, risk_flags: flags,
+            reserved0: reserved0, reserved: reserved}
+
+  def encode_account(a) do
+    <<a.total_spend_cents::little-signed-64, a.tx_count::little-64, a.last_timestamp_ns::little-64,
+      a.last_geo_hash::little-64, a.risk_flags::binary-3, a.reserved0::binary-5, a.reserved::binary-24>>
+  end
+
+  @doc "Decodes a 64-byte `NC-STATE-SLOT` as profile 2 `ENTITY` (`SS-ENTITY`)."
+  def decode_entity(<<px::little-signed-32, py::little-signed-32, vx::little-signed-32, vy::little-signed-32,
+                      rot::little-signed-32, hp::little-signed-32, et::little-16, as::little-16, sf::little-32,
+                      owner::little-32, lat::little-32, pz::little-signed-32, vz::little-signed-32, reserved::binary-16>>),
+      do: %{pos_x_um: px, pos_y_um: py, vel_x_mm_s: vx, vel_y_mm_s: vy, rotation_mrad: rot, health: hp, entity_type: et,
+            anim_state: as, state_flags: sf, owner_player_id: owner, last_ability_tick: lat, pos_z_um: pz,
+            vel_z_mm_s: vz, reserved: reserved}
+
+  def encode_entity(e) do
+    <<e.pos_x_um::little-signed-32, e.pos_y_um::little-signed-32, e.vel_x_mm_s::little-signed-32,
+      e.vel_y_mm_s::little-signed-32, e.rotation_mrad::little-signed-32, e.health::little-signed-32,
+      e.entity_type::little-16, e.anim_state::little-16, e.state_flags::little-32, e.owner_player_id::little-32,
+      e.last_ability_tick::little-32, e.pos_z_um::little-signed-32, e.vel_z_mm_s::little-signed-32,
+      e.reserved::binary-16>>
+  end
+
+  @doc "Decodes a 64-byte `NC-STATE-SLOT` as profile 3 `ACCOUNT_WINDOWED` (`window_head` u16 at the odd offset 35)."
+  def decode_account_windowed(<<spend::little-signed-64, tx::little-64, ts::little-64, geo::little-64, flags::binary-3,
+                                head::little-16, reserved0::binary-3, buckets::binary-24>>),
+      do: %{total_spend_cents: spend, tx_count: tx, last_timestamp_ns: ts, last_geo_hash: geo, risk_flags: flags,
+            window_head: head, reserved0: reserved0, window_buckets: for(<<b::little-16 <- buckets>>, do: b)}
+
+  def encode_account_windowed(a) do
+    <<a.total_spend_cents::little-signed-64, a.tx_count::little-64, a.last_timestamp_ns::little-64,
+      a.last_geo_hash::little-64, a.risk_flags::binary-3, a.window_head::little-16, a.reserved0::binary-3,
+      (for b <- a.window_buckets, into: <<>>, do: <<b::little-16>>)::binary-24>>
+  end
+
+  @doc "Decodes a 64-byte `NC-STATE-SLOT` as profile 4 `TUBULIN_DIMER`."
+  def decode_tubulin_dimer(<<seed::little-64, frame::little-32, sites::binary-8, flags::8, reserved::binary-43>>),
+    do: %{disorder_seed: seed, frame_index: frame, site_present: sites, dimer_flags: flags, reserved: reserved}
+
+  def encode_tubulin_dimer(t),
+    do: <<t.disorder_seed::little-64, t.frame_index::little-32, t.site_present::binary-8, t.dimer_flags::8, t.reserved::binary-43>>
+
+  @doc "Decodes a 32-byte `NC-SAVEPOINT-MERKLE-LEAF`."
+  def decode_merkle_leaf(<<hash::binary-32>>), do: %{chunk_hash: hash}
+  def encode_merkle_leaf(%{chunk_hash: <<_::binary-32>> = hash}), do: hash
+
+  @doc "Decodes a 32-byte `NC-AUDIO-EVENT`."
+  def decode_audio_event(<<tick::little-64, px::little-signed-32, py::little-signed-32, patch::little-16,
+                           pitch::little-signed-16, gain::little-signed-16, flags::little-16, src::little-32,
+                           pz::little-signed-32>>),
+      do: %{tick_id: tick, pos_x_mm: px, pos_y_mm: py, sound_patch_id: patch, pitch_offset_cents: pitch,
+            gain_milli_db: gain, flags: flags, source_entity_id: src, pos_z_mm: pz}
+
+  def encode_audio_event(e) do
+    <<e.tick_id::little-64, e.pos_x_mm::little-signed-32, e.pos_y_mm::little-signed-32, e.sound_patch_id::little-16,
+      e.pitch_offset_cents::little-signed-16, e.gain_milli_db::little-signed-16, e.flags::little-16,
+      e.source_entity_id::little-32, e.pos_z_mm::little-signed-32>>
+  end
+
+  @doc "Decodes a 384-byte `NC-RING-HEADER` (producer cursor at 128, consumer cursor at 256)."
+  def decode_ring_header(<<magic::binary-8, lv::little-16, rs::little-16, r0::binary-4, cap::little-64, r1::binary-104,
+                           prod::little-64, pad_p::binary-120, cons::little-64, pad_c::binary-120>>),
+      do: %{magic: magic, layout_version: lv, record_size: rs, reserved0: r0, capacity: cap, reserved1: r1,
+            producer_cursor: prod, pad_producer: pad_p, consumer_cursor: cons, pad_consumer: pad_c}
+
+  def encode_ring_header(h) do
+    <<h.magic::binary-8, h.layout_version::little-16, h.record_size::little-16, h.reserved0::binary-4,
+      h.capacity::little-64, h.reserved1::binary-104, h.producer_cursor::little-64, h.pad_producer::binary-120,
+      h.consumer_cursor::little-64, h.pad_consumer::binary-120>>
+  end
+
+  @doc "Decodes a 16-byte `NC-KEYDIR-ENTRY` (draft)."
+  def decode_keydir_entry(<<key::little-64, slot::little-32, state::little-32>>),
+    do: %{external_key: key, slot_index: slot, state: state}
+
+  def encode_keydir_entry(k), do: <<k.external_key::little-64, k.slot_index::little-32, k.state::little-32>>
+
+  @doc "Decodes a full 128-byte `NC-SAVEPOINT-HEADER` and re-encodes it bit for bit (including a stored CRC)."
+  def encode_header_raw(h) do
+    <<h.magic::binary-8, h.layout_version::little-16, h.header_size::little-16, h.slot_size::little-16,
+      h.profile_id::little-16, h.chunk_size::little-32, h.chunk_count::little-32, h.slot_count::little-64,
+      h.epoch_id::little-64, h.ingress_record_offset::little-64, h.egress_record_offset::little-64,
+      h.dlq_record_offset::little-64, h.state_root::binary-32, h.barrier_timestamp_ns::little-64,
+      h.reserved::binary-20, h.header_crc32::little-32>>
+  end
+
   @doc "Bit mask of record bytes (bit i = byte i of 128) outside the `op_scratch` bytes in `owned_scratch`."
   def rec_mask_outside_scratch(owned_scratch) do
     Enum.reduce(0..15, (1 <<< 128) - 1, fn k, m ->
