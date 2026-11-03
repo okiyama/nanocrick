@@ -223,20 +223,41 @@ fn ring_and_batch_beyond_2_pow_20_are_usage_errors() {
     assert_eq!(code_of(&o), (0, "NC-OK".into()), "{}", String::from_utf8_lossy(&o.stderr));
 }
 
+/// A panic outside an operator call is caught at the top level. No input makes a correct CLI
+/// panic, so the `fault-inject` point `cli_panic` panics inside the command dispatch.
 // @spec NC-LIB-RT-041
+#[cfg(feature = "fault-inject")]
 #[test]
 fn a_panic_outside_an_operator_call_is_reported_as_an_invariant_failure() {
-    // `savepoint verify` prints its result with `println!`, which panics when stdout cannot be
-    // written; /dev/full fails every write with ENOSPC.
     let d = RunDir::new("panic", &nc_datagen::g1());
-    assert!(d.run("3", &[]).status.success());
-    let full = std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
-    let o = Command::new(EXE).args(["savepoint", "verify"]).arg(d.p("sp.b")).stdout(full).output().unwrap();
+    let o = Command::new(EXE).args(d.run_args("3", &[])).env("NC_FAULT_POINT", "cli_panic").output().unwrap();
     let stderr = String::from_utf8_lossy(&o.stderr);
     assert_eq!(code_of(&o), (70, "NC-E-INVARIANT".into()), "{stderr}");
     assert_eq!(json_field(&stop_line(&o), "stop").as_deref(), Some("error"), "{stderr}");
     assert!(stderr.contains("panicked at"), "the default panic hook still reports: {stderr}");
     assert!(stderr.contains("nc-rust: panic: "), "{stderr}");
+    assert!(!d.p("out.bin").exists() && !d.p("dlq.bin").exists(), "the panic precedes the command");
+}
+
+/// `savepoint verify` and `savepoint inspect` print one line on stdout; when stdout cannot be
+/// written (/dev/full fails every write with ENOSPC) the command fails with `NC-E-IO` (exit 74)
+/// and the JSON stop line, the §7 exit code of an I/O failure.
+// @spec NC-LIB-RT-043, NC-LIB-RT-041
+#[test]
+fn a_failed_stdout_write_in_savepoint_verify_or_inspect_is_an_io_error() {
+    let d = RunDir::new("stdout-full", &nc_datagen::g1());
+    assert!(d.run("3", &[]).status.success());
+    for cmd in ["verify", "inspect"] {
+        let full = std::fs::OpenOptions::new().write(true).open("/dev/full").unwrap();
+        let o = Command::new(EXE).args(["savepoint", cmd]).arg(d.p("sp.b")).stdout(full).output().unwrap();
+        let stderr = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(code_of(&o), (74, "NC-E-IO".into()), "{cmd}: {stderr}");
+        assert_eq!(json_field(&stop_line(&o), "stop").as_deref(), Some("error"), "{cmd}: {stderr}");
+        assert!(!stderr.contains("panicked at"), "{cmd}: {stderr}");
+        // The same command with a writable stdout succeeds.
+        let ok = Command::new(EXE).args(["savepoint", cmd]).arg(d.p("sp.b")).output().unwrap();
+        assert_eq!(code_of(&ok), (0, "NC-OK".into()), "{cmd}");
+    }
 }
 
 /// Peak RSS of one `nc-rust run` in KiB, via `/usr/bin/time -f %M`.
