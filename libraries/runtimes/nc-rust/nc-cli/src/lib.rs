@@ -116,3 +116,10 @@ mod ffi;
 pub fn main_with_args(args: &[String]) -> i32 {
     cli::main_with_args(args)
 }
+
+/// Runs the CLI with the arguments as the OS passed them (without the program name); an argument
+/// that is not valid UTF-8 is a usage error (exit 64). Returns the process exit code.
+// @spec NC-LIB-RT-041
+pub fn main_with_os_args(args: &[std::ffi::OsString]) -> i32 {
+    cli::main_with_os_args(args)
+}
