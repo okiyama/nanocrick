@@ -154,12 +154,17 @@ pub struct Options {
     pub nc_rust: Option<PathBuf>,
 }
 
-/// Runs `G1` under `strace` per runtime and checks both creation commits; returns the exit code.
+/// The traced runtimes (conformance-design §6.3 `syscall-order`): `nc-rust` with native operators,
+/// `nc-rust` with the C reference operators (`--operator-impl c-ffi`) and `nc-go`. A trace is
+/// reported, and its run directory named, by the runtime name `matrix.tsv` uses.
+const TRACED: [Runtime; 3] = [Runtime::RustNative, Runtime::RustCffi, Runtime::Go];
+
+/// Runs `G1` under `strace` in each traced runtime and checks both creation commits of each
+/// trace; returns the exit code.
 // @spec NC-LIB-CONF-025
 pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let t0 = Instant::now();
     let mut tally = Tally::default();
-    let runtimes = [("nc-rust", Runtime::RustNative), ("nc-go", Runtime::Go)];
     let strace_runs = Command::new("strace").arg("-V").stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
     let input = o.out.join("g1.bin");
     if strace_runs {
@@ -168,7 +173,8 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             return 1;
         }
     }
-    for (label, rt) in runtimes {
+    for rt in TRACED {
+        let label = rt.slug();
         tally.total += 1;
         let exe = if !strace_runs { Err("toolchain missing: strace".to_string()) } else { resolve(rt, o.nc_rust.as_deref()) };
         let exe = match exe {
