@@ -1,9 +1,6 @@
 package nc
 
-import (
-	"sync/atomic"
-	"unsafe"
-)
+import "unsafe"
 
 // StateTable is live state: align4096(slot_count * 64) zeroed bytes of 64-byte-aligned process
 // memory, never a mapping of a savepoint file. Stage goroutines write disjoint fields of a slot
@@ -11,7 +8,6 @@ import (
 type StateTable struct {
 	buf       []byte
 	slotCount uint64
-	allDirty  atomic.Bool
 }
 
 // @spec NC-LIB-STATE-001
@@ -60,12 +56,6 @@ func (t *StateTable) load(slots []byte) {
 }
 
 func (t *StateTable) zero() { clear(t.buf) }
-
-// MarkAllDirty requests that the next commit rewrite every slot page (state-design §3).
-// @spec NC-LIB-STATE-006
-func (t *StateTable) MarkAllDirty() { t.allDirty.Store(true) }
-
-func (t *StateTable) takeAllDirty() bool { return t.allDirty.Swap(false) }
 
 // pageCount is ceil(slot_count / 64).
 // @spec NC-LIB-STATE-002

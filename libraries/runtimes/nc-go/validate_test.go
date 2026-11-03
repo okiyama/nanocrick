@@ -59,7 +59,8 @@ func TestValidationOrder(t *testing.T) {
 func TestDLQAndEgressForms(t *testing.T) {
 	r := fraudRec()
 	r.OpScratch[2] = 9
-	d := DLQRecord(&r, NCDLQOpHost, DLQPoisonMarked)
+	d := r
+	ToDLQForm(&d, NCDLQOpHost, DLQPoisonMarked)
 	b, o := d.Bytes(), r.Bytes()
 	for i := range b {
 		if i < 45 || i > 47 {
@@ -71,7 +72,8 @@ func TestDLQAndEgressForms(t *testing.T) {
 	if d.DLQOpIndex != 0xFF || d.DLQReason != DLQPoisonMarked || d.RecordCRC32 != r.RecordCRC32 {
 		t.Fatal("DLQ bytes 45..47 or crc")
 	}
-	e := EgressRecord(&r)
+	e := r
+	ToEgressForm(&e)
 	if e.StatusFlag != StatusAlert || e.OpScratch != [16]byte{} || e.RecordCRC32 != RecordCRC32(&e) {
 		t.Fatalf("egress form %+v", e)
 	}

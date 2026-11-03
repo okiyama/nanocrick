@@ -278,6 +278,7 @@ func Main(args []string, stdout, stderr io.Writer) (code int) {
 			break
 		}
 	}
+	faultCLIPanic()
 	switch {
 	case bad >= 0:
 		err = usageErr("argument %d is not valid UTF-8: %q", bad+1, args[bad])

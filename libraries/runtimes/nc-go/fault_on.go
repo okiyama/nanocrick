@@ -34,3 +34,12 @@ func fault(point string, epoch uint64) {
 		}
 	}
 }
+
+// faultCLIPanic panics inside the CLI command dispatch when NC_FAULT_POINT is cli_panic, the
+// test trigger of the top-level panic report (runtime-design §7).
+// @spec NC-LIB-RT-041
+func faultCLIPanic() {
+	if os.Getenv("NC_FAULT_POINT") == "cli_panic" {
+		panic("faultinject point cli_panic")
+	}
+}
