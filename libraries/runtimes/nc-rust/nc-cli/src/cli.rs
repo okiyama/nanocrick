@@ -58,8 +58,18 @@ fn parse_num<T: std::str::FromStr>(flag: &str, s: &str) -> Result<T, NcError> {
     s.parse().map_err(|_| usage(format!("{flag} expects a non-negative integer, got {s:?}")))
 }
 
+/// `--partition` entries are decimal integers; anything else is a usage error. An entry too large
+/// for `usize` saturates to `usize::MAX`, so the build-time partition check (exit 78) rejects it,
+/// not the parser (runtime-design §3, §7).
+// @spec NC-LIB-RT-003
 fn parse_partition(s: &str) -> Result<Vec<usize>, NcError> {
-    s.split(',').map(|p| parse_num::<usize>("--partition", p.trim())).collect()
+    s.split(',')
+        .map(|p| match p.trim().parse::<usize>() {
+            Ok(v) => Ok(v),
+            Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Ok(usize::MAX),
+            Err(_) => Err(usage(format!("--partition expects non-negative integers, got {:?}", p.trim()))),
+        })
+        .collect()
 }
 
 /// The operator `name` in the selected implementation (`--operator-impl`, default native).
@@ -188,18 +198,23 @@ fn run(args: &[String]) -> Result<RunReport, NcError> {
     b.build()?.run()
 }
 
+/// Writes `line` and a newline to stdout. A failed write (a closed or full stdout) is an I/O
+/// error, `NC-E-IO` (exit 74), never a panic.
+// @spec NC-LIB-RT-043, NC-LIB-RT-041
+fn print_line(line: &str) -> Result<(), NcError> {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    writeln!(out, "{line}").and_then(|()| out.flush()).map_err(|e| NcError::io("stdout", e))
+}
+
 /// `savepoint verify|export|inspect`.
 fn savepoint_cmd(args: &[String]) -> Result<(), NcError> {
     match args {
         [cmd, file] if cmd == "verify" => {
             let h = savepoint::verify(&PathBuf::from(file))?;
-            println!("{{\"valid\":true,\"epoch_id\":{}}}", h.epoch_id);
-            Ok(())
+            print_line(&format!("{{\"valid\":true,\"epoch_id\":{}}}", h.epoch_id))
         }
-        [cmd, file] if cmd == "inspect" => {
-            println!("{}", savepoint::inspect(&PathBuf::from(file))?);
-            Ok(())
-        }
+        [cmd, file] if cmd == "inspect" => print_line(&savepoint::inspect(&PathBuf::from(file))?),
         [cmd, base, flag, out] if cmd == "export" && flag == "--out" => {
             savepoint::export(&PathBuf::from(base), &PathBuf::from(out))?;
             Ok(())
@@ -251,17 +266,45 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     }
 }
 
+/// Runs one command.
+fn dispatch(args: &[String]) -> Result<Option<RunReport>, NcError> {
+    // Test trigger for the top-level catch (runtime-design §7): no input makes a correct CLI panic.
+    #[cfg(feature = "fault-inject")]
+    if std::env::var("NC_FAULT_POINT").as_deref() == Ok("cli_panic") {
+        panic!("fault-inject point cli_panic");
+    }
+    match args.first().map(String::as_str) {
+        Some("run") => run(&args[1..]).map(Some),
+        Some("savepoint") => savepoint_cmd(&args[1..]).map(|_| None),
+        _ => Err(usage(USAGE)),
+    }
+}
+
 /// Dispatches a command, writes the one-line JSON stop report to stderr and returns the exit code.
 /// A panic outside an operator call (operator panics are caught per call by the pipeline) is caught
 /// here: the default panic hook has already printed it, and it is reported as `NC-E-INVARIANT`.
 // @spec NC-LIB-RT-041
 pub(crate) fn main_with_args(args: &[String]) -> i32 {
     let t = Instant::now();
-    let dispatched = catch_unwind(AssertUnwindSafe(|| match args.first().map(String::as_str) {
-        Some("run") => run(&args[1..]).map(Some),
-        Some("savepoint") => savepoint_cmd(&args[1..]).map(|_| None),
-        _ => Err(usage(USAGE)),
-    }));
+    finish(t, catch_unwind(AssertUnwindSafe(|| dispatch(args))))
+}
+
+/// `main_with_args` over the arguments as the OS passed them: an argument that is not valid UTF-8
+/// is a usage error (exit 64) reported with the JSON stop line.
+// @spec NC-LIB-RT-041
+pub(crate) fn main_with_os_args(args: &[std::ffi::OsString]) -> i32 {
+    let t = Instant::now();
+    match args.iter().position(|a| a.to_str().is_none()) {
+        Some(i) => finish(t, Ok(Err(usage(format!("argument {} is not valid UTF-8: {:?}", i + 1, args[i]))))),
+        None => {
+            let args: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
+            finish(t, catch_unwind(AssertUnwindSafe(|| dispatch(&args))))
+        }
+    }
+}
+
+/// Writes the JSON stop report of a dispatched command and returns its exit code.
+fn finish(t: Instant, dispatched: std::thread::Result<Result<Option<RunReport>, NcError>>) -> i32 {
     let elapsed = t.elapsed().as_nanos();
     let result: Result<Option<RunReport>, NcError> = match dispatched {
         Ok(result) => result,

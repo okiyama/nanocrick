@@ -8,7 +8,7 @@ prefix: NC-LIB-STATE
 Parent: `docs/intent/libraries/libraries-design.md`
 Depends on: `NC-LIB-ABI` (`NCSVPT.cpy`, `NCSTATE.cpy`)
 Specs: `state-specs.md`
-Targets: `libraries/runtimes/nc-rust/nc-core/src/state/`, `libraries/runtimes/nc-go/state/`, `libraries/runtimes/nc-elixir/lib/nanocrick/state/`
+Targets: `libraries/runtimes/nc-rust/nc-core/src/state/`, `libraries/runtimes/nc-go/`, `libraries/runtimes/nc-elixir/lib/nanocrick/state/`
 
 ## 1. Scope
 
