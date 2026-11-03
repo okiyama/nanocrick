@@ -92,6 +92,17 @@ fn when_the_actual_file_is_a_strict_prefix_the_index_is_its_record_count() {
 
 // @spec NC-MUSEUM-HS-071
 #[test]
+fn a_partial_trailing_record_belongs_to_the_record_it_starts() {
+    // 15 whole records and 40 bytes of the 16th: the shorter file holds 15 records.
+    let o = mismatch("hs071-partial", "egress", |b| b[..15 * 128 + 40].to_vec());
+    o.assert_stderr_has("handshake:   first differing record index: 15\n");
+    // A difference inside the 16th record, 40 bytes in, is record 15 too.
+    let o = mismatch("hs071-inside", "egress", flipped(15 * 128 + 40));
+    o.assert_stderr_has("handshake:   first differing record index: 15\n");
+}
+
+// @spec NC-MUSEUM-HS-071
+#[test]
 fn when_the_reference_file_is_a_strict_prefix_the_index_is_its_record_count() {
     let o = mismatch("hs071-long", "dlq", |mut b| {
         b.extend_from_slice(&pattern(77, 2 * 128));

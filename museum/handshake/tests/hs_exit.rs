@@ -28,7 +28,8 @@ fn exit_0_when_every_comparison_and_check_passes_for_g1_g2_and_g3() {
 // @spec NC-MUSEUM-HS-051
 #[test]
 fn a_digest_golden_stop_line_records_in_or_savepoint_existence_failure_exits_1() {
-    let cases: Vec<(&str, Box<dyn Fn(&Env)>)> = vec![
+    type Edit = Box<dyn Fn(&Env)>;
+    let cases: Vec<(&str, Edit)> = vec![
         ("digest-comparison", Box::new(|e| e.flip("g1", "leg2", "egress", 0))),
         ("golden-digest-check", Box::new(|e| e.set_golden("g1", "export", &"0".repeat(64)))),
         ("stop-line-check", Box::new(|e| e.set_stop_line("g1", "leg1", stop_line("end_of_input", 2500, 20, 3, 1, 1, 1).trim_end()))),
@@ -292,4 +293,43 @@ fn exit_0_deletes_every_scratch_directory() {
     for c in env.runs() {
         assert!(!scratch_of(&c).exists(), "{} still exists", scratch_of(&c).display());
     }
+}
+
+// Not an HS requirement of its own: an interrupt is a non-zero exit, so NC-MUSEUM-HS-059 applies to it too.
+// @spec NC-MUSEUM-HS-059
+#[test]
+fn an_interrupt_ends_the_run_in_flight_at_once_and_keeps_the_scratch_directories() {
+    let env = Env::new("hs059-signal");
+    env.flag("g1", "ref-e1", "hang");
+    let child = env
+        .command()
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let t = Instant::now();
+    while env.runs().is_empty() {
+        assert!(t.elapsed() < Duration::from_secs(20), "the first run never started");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let signalled = Instant::now();
+    assert!(std::process::Command::new("kill").arg("-TERM").arg(child.id().to_string()).status().unwrap().success());
+    let out = child.wait_with_output().unwrap();
+    assert!(signalled.elapsed() < Duration::from_secs(15), "the script must not wait for the 120 s run");
+    assert_eq!(out.status.code(), Some(143), "{}", String::from_utf8_lossy(&out.stderr));
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(stderr.matches("scratch directory kept: ").count(), 2, "the G1 stream and the ref-e1 run\n{stderr}");
+    assert_eq!(env.leftovers().len(), 2);
+}
+
+// @spec NC-MUSEUM-HS-058
+#[test]
+fn a_build_directory_inside_the_repository_is_refused_even_when_nothing_has_to_be_built() {
+    let mut env = Env::new("hs058-inside-prebuilt");
+    let inside = env.repo.join("build");
+    env.set_var("NC_BUILD_DIR", inside.to_str().unwrap());
+    let o = env.run();
+    o.assert_code(2);
+    o.assert_stderr_has(&format!("handshake: FAIL build: build directory {} is inside the repository", inside.display()));
+    assert!(env.calls().is_empty());
 }

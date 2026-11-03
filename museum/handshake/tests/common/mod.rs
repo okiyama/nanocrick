@@ -318,8 +318,8 @@ impl Env {
         fs::write(self.golden_path(fx, artifact), format!("{digest}\n")).unwrap();
     }
 
-    /// Runs the script with the sandbox's environment.
-    pub fn run(&self) -> Outcome {
+    /// A command that runs the script with the sandbox's environment.
+    pub fn command(&self) -> Command {
         let mut c = Command::new(self.script());
         c.current_dir(&self.root);
         for (k, v) in &self.vars {
@@ -328,7 +328,12 @@ impl Env {
                 None => c.env_remove(k),
             };
         }
-        let o: Output = c.output().unwrap();
+        c
+    }
+
+    /// Runs the script with the sandbox's environment.
+    pub fn run(&self) -> Outcome {
+        let o: Output = self.command().output().unwrap();
         Outcome {
             code: o.status.code().unwrap_or(-1),
             stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
