@@ -124,7 +124,7 @@ After a leg exits, the harness checks in this order: exit status and timeout; th
 | 1 | Mismatch: a hash comparison, a golden check, a stop-line value (including a missing stop line), a `records_in` count, or a missing `B.a`/`B.b` before a resume |
 | 2 | Build failure: a build fails, a runtime is unavailable, a fixture stream cannot be materialised, or the configuration is invalid (a timeout that is not a positive number, a build directory inside the repository) |
 | 3 | A leg or reference run exited non-zero |
-| 4 | `savepoint export` failed, including by timeout (`nc-rust savepoint export` exits 65, `NC-E-SAVEPOINT-INVALID`, when the base has no valid file) |
+| 4 | `savepoint export` failed, including by timeout |
 | 5 | A leg or reference run exceeded its timeout |
 
 On any failure the script prints the fixture, the run or leg, and the artifact, and it keeps the scratch directories as evidence. On success it deletes them.
