@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"unsafe"
 )
 
@@ -39,7 +40,9 @@ type FileSource struct {
 	pos      uint64
 }
 
-// OpenFileSource opens the ingress file (NC-E-INPUT-MISSING when it does not exist).
+// OpenFileSource opens the ingress file: NC-E-INPUT-MISSING when it does not exist, NC-E-IO when
+// it is a directory or cannot be opened for reading (runtime-design §7 step 2).
+// @spec NC-LIB-RT-043
 func OpenFileSource(path string) (*FileSource, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -52,6 +55,10 @@ func OpenFileSource(path string) (*FileSource, error) {
 	if err != nil {
 		f.Close()
 		return nil, ioErr(path, err)
+	}
+	if fi.IsDir() {
+		f.Close()
+		return nil, newErr("NC-E-IO", "%s: is a directory", path)
 	}
 	return &FileSource{f: f, path: path, lenBytes: uint64(fi.Size())}, nil
 }
@@ -88,11 +95,25 @@ type FileSink struct {
 	records uint64
 }
 
+// sinkParent is a sink path's parent directory (runtime-design §7 step 2a): the path with
+// trailing separators removed and its last component dropped, the current directory when that
+// leaves nothing.
+func sinkParent(path string) string {
+	trimmed := strings.TrimRight(path, "/")
+	if trimmed == "" {
+		if path != "" {
+			return "/"
+		}
+		return "."
+	}
+	return filepath.Dir(trimmed)
+}
+
 // OpenFileSinkLazy checks the sink's parent directory (NC-E-IO when missing) and creates
 // nothing yet.
-// @spec NC-LIB-STATE-044
+// @spec NC-LIB-STATE-044, NC-LIB-RT-043
 func OpenFileSinkLazy(path string) (*FileSink, error) {
-	dir := filepath.Dir(path)
+	dir := sinkParent(path)
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
 		return nil, newErr("NC-E-IO", "%s: parent directory does not exist", path)
 	}
