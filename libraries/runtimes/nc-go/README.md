@@ -13,7 +13,7 @@ cd libraries/runtimes/nc-go
 . ./env.sh                       # GOPATH/GOCACHE inside this directory, GOTOOLCHAIN=local, GOPROXY=off
 go test ./...                    # unit, golden-matrix, CLI and allocation tests (-short: a smaller matrix)
 go build -o bin/nc-go ./cmd/nc-go
-go build -tags faultinject -o bin/nc-go-fault ./cmd/nc-go   # crash-harness fault points
+go build -tags faultinject -o bin/nc-go-fault ./cmd/nc-go   # crash-harness fault points, cli_panic
 ```
 
 ## Conformance
