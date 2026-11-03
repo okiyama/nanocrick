@@ -93,7 +93,7 @@ defmodule Nanocrick.Pipeline do
     err = fn code, detail -> {:error, Error.new(code, detail)} end
 
     cond do
-      Enum.any?(cfg.partition, &(&1 <= 0)) or Enum.sum(cfg.partition) != n ->
+      Enum.any?(cfg.partition, &(&1 < 1 or &1 > n)) or Enum.sum(cfg.partition) != n ->
         err.("NC-E-PARTITION", "partition #{Enum.join(cfg.partition, ",")} does not split a chain of #{n} operators")
 
       (bad = Enum.find(indexed, fn {i, _} -> i.abi_version != 1 end)) != nil ->

@@ -22,6 +22,7 @@ defmodule Nanocrick.MixProject do
 
   # `mix escript.build` writes `nc-elixir`; `MIX_ENV=fault mix escript.build` writes the
   # fault-inject build `nc-elixir-fault` (runtime-design §6.3, conformance-design §6.2).
-  defp escript(:fault), do: [main_module: Nanocrick.CLI, path: "nc-elixir-fault"]
-  defp escript(_), do: [main_module: Nanocrick.CLI, path: "nc-elixir"]
+  # `+fnl`: the VM hands each argument to main/1 as its exact bytes (runtime-design §6.3, Arguments).
+  defp escript(:fault), do: [main_module: Nanocrick.CLI, path: "nc-elixir-fault", emu_args: "+fnl"]
+  defp escript(_), do: [main_module: Nanocrick.CLI, path: "nc-elixir", emu_args: "+fnl"]
 end

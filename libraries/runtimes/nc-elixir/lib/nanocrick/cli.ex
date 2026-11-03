@@ -12,23 +12,56 @@ defmodule Nanocrick.CLI do
            "[--verify-ownership]\n       nc-elixir savepoint verify FILE | export BASE --out FILE | inspect FILE"
 
   @doc "Escript entry point."
-  def main(argv) do
-    {code, json} = run(argv)
+  def main(args) do
+    {code, json} = run(raw_args(args))
     IO.puts(:stderr, json)
     System.halt(code)
   end
 
+  # Under `+fnl` the VM hands each argument over one character per byte and the Mix escript wrapper
+  # encodes those characters as UTF-8; encoding them back as Latin-1 recovers the argument's bytes.
+  defp raw_args(args) do
+    if :file.native_name_encoding() == :latin1,
+      do: Enum.map(args, &:unicode.characters_to_binary(&1, :utf8, :latin1)),
+      else: args
+  end
+
   @doc """
-  Dispatches a command and returns `{exit_code, json_line}`. A raise, throw or exit outside an
-  operator call is reported as `NC-E-INVARIANT` (exit 70).
+  Writes one result line to standard output through `/dev/stdout` opened as a raw file, so a
+  failed write returns `{:error, reason}`.
+  """
+  def write_stdout(line) do
+    case :file.open("/dev/stdout", [:append, :raw, :binary]) do
+      {:ok, fd} ->
+        result = :file.write(fd, [line, ?\n])
+        :file.close(fd)
+        result
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  @doc """
+  Dispatches a command and returns `{exit_code, json_line}`; `write_stdout` writes the result line of
+  `savepoint verify|inspect` and returns `:ok` or `{:error, reason}`. An argument that is not valid
+  UTF-8 is a usage error. A raise, throw or exit outside an operator call is reported as
+  `NC-E-INVARIANT` (exit 70).
   """
   # @spec NC-LIB-RT-040, NC-LIB-RT-041, NC-LIB-RT-043
-  def run(argv) do
+  def run(argv, write_stdout \\ &write_stdout/1) do
     t0 = System.monotonic_time(:nanosecond)
 
     result =
       try do
-        dispatch(argv)
+        case Enum.find_index(argv, &(not String.valid?(&1))) do
+          nil ->
+            Nanocrick.Fault.cli_panic()
+            dispatch(argv, write_stdout)
+
+          i ->
+            usage("argument #{i + 1} is not valid UTF-8: #{inspect(Enum.at(argv, i))}")
+        end
       rescue
         e -> {:panic, Exception.message(e)}
       catch
@@ -51,29 +84,31 @@ defmodule Nanocrick.CLI do
     end
   end
 
-  defp dispatch(["run" | args]) do
+  defp dispatch(["run" | args], _w) do
     with {:ok, config} <- parse_run(args), do: Pipeline.run(config)
   end
 
-  defp dispatch(["savepoint", "verify", file]) do
-    with {:ok, h} <- Savepoint.verify(file) do
-      IO.puts(~s({"valid":true,"epoch_id":#{h.epoch_id}}))
-      {:ok, nil}
-    end
+  defp dispatch(["savepoint", "verify", file], w) do
+    with {:ok, h} <- Savepoint.verify(file), do: print(w, ~s({"valid":true,"epoch_id":#{h.epoch_id}}))
   end
 
-  defp dispatch(["savepoint", "inspect", file]) do
-    with {:ok, json} <- Savepoint.inspect(file) do
-      IO.puts(json)
-      {:ok, nil}
-    end
+  defp dispatch(["savepoint", "inspect", file], w) do
+    with {:ok, json} <- Savepoint.inspect(file), do: print(w, json)
   end
 
-  defp dispatch(["savepoint", "export", base, "--out", out]) do
+  defp dispatch(["savepoint", "export", base, "--out", out], _w) do
     with {:ok, _h} <- Savepoint.export(base, out), do: {:ok, nil}
   end
 
-  defp dispatch(_), do: usage(@usage)
+  defp dispatch(_, _w), do: usage(@usage)
+
+  # A failed write of the result line is an I/O error (exit 74).
+  defp print(w, line) do
+    case w.(line) do
+      :ok -> {:ok, nil}
+      {:error, reason} -> {:error, Error.io("stdout", reason)}
+    end
+  end
 
   defp usage(detail), do: {:error, Error.new("NC-E-USAGE", detail)}
 
@@ -185,9 +220,10 @@ defmodule Nanocrick.CLI do
         p
         |> String.split(",")
         |> Enum.reduce_while({:ok, []}, fn part, {:ok, acc} ->
-          case parse_u64("--partition", String.trim(part)) do
-            {:ok, n} -> {:cont, {:ok, acc ++ [n]}}
-            err -> {:halt, err}
+          case Regex.run(~r/^\+?([0-9]+)$/, String.trim(part)) do
+            # Any size: an entry outside 1..n is the build-time partition error (exit 78).
+            [_, digits] -> {:cont, {:ok, acc ++ [String.to_integer(digits)]}}
+            nil -> {:halt, usage("--partition expects non-negative integers, got #{inspect(String.trim(part))}")}
           end
         end)
     end

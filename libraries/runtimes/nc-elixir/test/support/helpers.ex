@@ -36,7 +36,9 @@ defmodule Nanocrick.Test.Helpers do
 
     stdout =
       capture_io(fn ->
-        err = capture_io(:stderr, fn -> send(me, {:result, Nanocrick.CLI.run(argv)}) end)
+        # The result line goes through the captured group leader instead of /dev/stdout.
+        writer = fn line -> IO.puts(line) end
+        err = capture_io(:stderr, fn -> send(me, {:result, Nanocrick.CLI.run(argv, writer)}) end)
         send(me, {:stderr, err})
       end)
 
@@ -46,6 +48,21 @@ defmodule Nanocrick.Test.Helpers do
   end
 
   def run(d, partition, extra \\ []), do: cli(run_args(d, partition, extra))
+
+  @doc "The built escript `nc-elixir` (`mix escript.build`)."
+  def escript do
+    exe = Path.expand("../../nc-elixir", __DIR__)
+    unless File.exists?(exe), do: raise("build the escript first: mix escript.build")
+    exe
+  end
+
+  @doc "Runs the escript: `{exit_code, json_line}` (the last stderr line)."
+  def escript_run(args, shell_redirect \\ "") do
+    {out, code} =
+      System.cmd("sh", ["-c", ~s(exec "$0" "$@" ) <> shell_redirect, escript() | args], stderr_to_stdout: true)
+
+    {code, out |> String.split("\n", trim: true) |> List.last()}
+  end
 
   def set(args, flag, val) do
     i = Enum.find_index(args, &(&1 == flag))

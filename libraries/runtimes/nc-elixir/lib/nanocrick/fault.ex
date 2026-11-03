@@ -24,7 +24,14 @@ defmodule Nanocrick.Fault do
         _ -> :ok
       end
     end
+
+    @doc "Raises inside the command dispatch when `NC_FAULT_POINT=cli_panic` (runtime-design §7)."
+    # @spec NC-LIB-RT-041
+    def cli_panic do
+      if System.get_env("NC_FAULT_POINT") == "cli_panic", do: raise("fault point cli_panic"), else: :ok
+    end
   else
     def point(_point, _epoch), do: :ok
+    def cli_panic, do: :ok
   end
 end

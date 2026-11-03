@@ -334,7 +334,7 @@ defmodule Nanocrick.Savepoint do
   it exists; the final component itself is never followed.
   """
   def resolve(p) do
-    norm = normalize(Path.absname(p))
+    norm = normalize(if Path.type(p) == :absolute, do: p, else: Path.join(cwd(), p))
 
     case Path.split(norm) do
       ["/"] ->
@@ -348,6 +348,13 @@ defmodule Nanocrick.Savepoint do
           :error -> norm
         end
     end
+  end
+
+  # The current directory as bytes: under the escript's Latin-1 name encoding each character of
+  # :file.get_cwd/0 is one byte of the path.
+  defp cwd do
+    {:ok, cwd} = :file.get_cwd()
+    if :file.native_name_encoding() == :latin1, do: :erlang.list_to_binary(cwd), else: List.to_string(cwd)
   end
 
   defp normalize(abs) do

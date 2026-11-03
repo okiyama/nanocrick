@@ -148,3 +148,118 @@ defmodule Nanocrick.CLITest do
     assert {64, _, _, _} = cli(["savepoint", "export", p(d, "sp")])
   end
 end
+
+defmodule Nanocrick.CLIRulesTest do
+  use ExUnit.Case, async: false
+  import ExUnit.CaptureIO
+  import Nanocrick.Test.Helpers
+  alias Nanocrick.CLI
+  alias Nanocrick.Test.Datagen
+
+  # @spec NC-LIB-RT-003, NC-LIB-RT-043
+  test "a partition that overflows or exceeds the chain is a partition error" do
+    d = run_dir("partition-overflow", Datagen.g1())
+
+    for part <- ["18446744073709551615,4", "18446744073709551616,4", "0,3", "4", "2,2", "1,1,1,1", " 2, +1, 0"] do
+      {code, json, _, _} = run(d, part)
+      assert {code, field(json, "code")} == {78, "NC-E-PARTITION"}, "--partition #{part}"
+    end
+
+    for part <- ["a,2", ",3", "-1,4", "2,1,", "1.5,1.5"] do
+      {code, json, _, _} = run(d, part)
+      assert {code, field(json, "code")} == {64, "NC-E-USAGE"}, "--partition #{part}"
+    end
+
+    assert {0, _, _, _} = run(d, " 2 , +1 ", ["--stop-at-epoch", "1"])
+    File.rm!(p(d, "out.bin"))
+    File.rm!(p(d, "dlq.bin"))
+    {code, json, _, _} = cli(run_args(d, "18446744073709551615,4") |> set("--in", "/nonexistent/in.bin"))
+    assert {code, field(json, "code")} == {66, "NC-E-INPUT-MISSING"}
+    refute File.exists?(p(d, "out.bin")) or File.exists?(p(d, "dlq.bin")), "a sink file was created"
+  end
+
+  # @spec NC-LIB-RT-041, NC-LIB-RT-043
+  test "a non-UTF-8 argument is a usage error reported with the JSON line" do
+    d = run_dir("non-utf8", Datagen.g1())
+    bad_out = set(run_args(d, "3"), "--out", p(d, <<"out", 0xFF, ".bin">>))
+
+    for args <- [bad_out, [<<0xFF, 0xFE>>]] do
+      {code, json, err, _} = cli(args)
+      assert {code, field(json, "code"), field(json, "stop")} == {64, "NC-E-USAGE", "error"}, inspect(args)
+      refute err =~ "panic"
+    end
+
+    assert File.ls!(d) == ["in.bin"], "no file is created"
+  end
+
+  # @spec NC-LIB-RT-041, NC-LIB-RT-043
+  test "the escript receives every argument's bytes: non-UTF-8 is a usage error, UTF-8 paths work" do
+    d = run_dir("non-utf8-escript", Datagen.g1())
+    bad_out = set(run_args(d, "3"), "--out", p(d, <<"out", 0xFF, ".bin">>))
+
+    for args <- [bad_out, [<<0xFF, 0xFE>>]] do
+      {code, line} = escript_run(args)
+      assert {code, field(line, "code"), field(line, "stop")} == {64, "NC-E-USAGE", "error"}, line
+    end
+
+    assert File.ls!(d) == ["in.bin"], "no file is created"
+    # A valid UTF-8 path with non-ASCII characters is used byte for byte.
+    {0, line} = escript_run(set(run_args(d, "3"), "--out", p(d, "égress-ü.bin")))
+    assert field(line, "code") == "NC-OK"
+    assert File.exists?(p(d, "égress-ü.bin"))
+  end
+
+  # @spec NC-LIB-RT-041, NC-LIB-RT-043
+  test "a failed stdout write in savepoint verify or inspect is an I/O error" do
+    d = run_dir("stdout-full", Datagen.g1())
+    assert {0, _, _, _} = run(d, "3")
+
+    for cmd <- ["verify", "inspect"] do
+      me = self()
+      err = capture_io(:stderr, fn -> send(me, CLI.run(["savepoint", cmd, p(d, "sp.b")], fn _ -> {:error, :enospc} end)) end)
+      assert_received {code, json}
+      assert {code, field(json, "code"), field(json, "stop")} == {74, "NC-E-IO", "error"}, "#{cmd}: #{err}"
+      # The escript with stdout on /dev/full, then on a writable stdout.
+      {code, line} = escript_run(["savepoint", cmd, p(d, "sp.b")], "> /dev/full")
+      assert {code, field(line, "code"), field(line, "stop")} == {74, "NC-E-IO", "error"}, "#{cmd}: #{line}"
+      {code, line} = escript_run(["savepoint", cmd, p(d, "sp.b")], "> /dev/null")
+      assert {code, field(line, "code")} == {0, "NC-OK"}, "#{cmd}: #{line}"
+    end
+  end
+
+  # @spec NC-LIB-STATE-038, NC-LIB-STATE-047
+  test "savepoint export with neither B.a nor B.b is NC-E-INPUT-MISSING; with no valid file it is NC-E-SAVEPOINT-INVALID" do
+    d = tmpdir("export-missing")
+    out = p(d, "export.bin")
+    {code, json, err, _} = cli(["savepoint", "export", p(d, "sp"), "--out", out])
+    assert {code, field(json, "code"), field(json, "stop")} == {66, "NC-E-INPUT-MISSING", "error"}
+    assert err =~ "#{p(d, "sp")}: neither .a nor .b exists"
+    {code, line} = escript_run(["savepoint", "export", p(d, "sp"), "--out", out])
+    assert {code, field(line, "code")} == {66, "NC-E-INPUT-MISSING"}
+
+    for files <- [["sp.a"], ["sp.b"], ["sp.a", "sp.b"]] do
+      for f <- ["sp.a", "sp.b"], do: File.rm(p(d, f))
+      for f <- files, do: File.write!(p(d, f), <<0::size(8192 * 8)>>)
+      {code, json, _, _} = cli(["savepoint", "export", p(d, "sp"), "--out", out])
+      assert {code, field(json, "code")} == {65, "NC-E-SAVEPOINT-INVALID"}, inspect(files)
+    end
+
+    refute File.exists?(out) or File.exists?(out <> ".tmp")
+  end
+
+  # @spec NC-LIB-RT-041
+  test "a panic outside an operator call is reported as an invariant failure" do
+    d = run_dir("panic", Datagen.g1())
+    System.put_env("NC_FAULT_POINT", "cli_panic")
+
+    try do
+      {code, json, err, _} = run(d, "3")
+      assert {code, field(json, "code"), field(json, "stop")} == {70, "NC-E-INVARIANT", "error"}, err
+      assert err =~ "nc-elixir: panic: "
+    after
+      System.delete_env("NC_FAULT_POINT")
+    end
+
+    refute File.exists?(p(d, "out.bin")) or File.exists?(p(d, "dlq.bin")), "the panic precedes the command"
+  end
+end
