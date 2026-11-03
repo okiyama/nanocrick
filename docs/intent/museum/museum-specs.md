@@ -6,67 +6,67 @@ In these specs, "the handshake" is `museum/handshake/verify_handshake.sh`; "the 
 
 ## Handshake — Inputs and Configuration
 
-- [ ] **NC-MUSEUM-HS-001** — The handshake shall run its reference runs and relay for each `NC-LIB-CONF` golden fixture G1, G2 and G3, in that order.
-- [ ] **NC-MUSEUM-HS-002** — The handshake shall pass `--slots 3000 --profile account --layout fraud_auth --operators fraud.spend,fraud.velocity,fraud.geo --verify-ownership` to every reference run and every relay leg.
-- [ ] **NC-MUSEUM-HS-003** — The handshake shall pass no batch-size or ring-capacity flag to any reference run or relay leg.
-- [ ] **NC-MUSEUM-HS-004** — The handshake shall run every `nc-rust` invocation that executes the reference chain (all reference runs and relay leg 3) with `--operator-impl c-ffi`, so the C reference operators run through the Tier-1 C ABI.
+- [x] **NC-MUSEUM-HS-001** — The handshake shall run its reference runs and relay for each `NC-LIB-CONF` golden fixture G1, G2 and G3, in that order.
+- [x] **NC-MUSEUM-HS-002** — The handshake shall pass `--slots 3000 --profile account --layout fraud_auth --operators fraud.spend,fraud.velocity,fraud.geo --verify-ownership` to every reference run and every relay leg.
+- [x] **NC-MUSEUM-HS-003** — The handshake shall pass no batch-size or ring-capacity flag to any reference run or relay leg.
+- [x] **NC-MUSEUM-HS-004** — The handshake shall run every `nc-rust` invocation that executes the reference chain (all reference runs and relay leg 3) with `--operator-impl c-ffi`, so the C reference operators run through the Tier-1 C ABI.
 
 ## Handshake — Reference Runs
 
-- [ ] **NC-MUSEUM-HS-010** — The handshake shall start each reference run (`ref-e1`, `ref-e2`, `ref-full`) in its own newly created scratch directory holding that run's savepoint base, egress file and DLQ file.
-- [ ] **NC-MUSEUM-HS-011** — The handshake shall run reference run `ref-e1` as `nc-rust` with partition `3` and `--stop-at-epoch 1`.
-- [ ] **NC-MUSEUM-HS-012** — The handshake shall run reference run `ref-e2` as `nc-rust` with partition `3` and `--stop-at-epoch 2`.
-- [ ] **NC-MUSEUM-HS-013** — The handshake shall run reference run `ref-full` as `nc-rust` with partition `3` and no stop epoch, to END_OF_STREAM.
-- [ ] **NC-MUSEUM-HS-014** — When a reference run exits successfully, the handshake shall export that run's savepoint base before starting any other run.
-- [ ] **NC-MUSEUM-HS-015** — Before starting relay leg 1 for a fixture, the handshake shall compare the SHA-256 digests of `ref-full`'s export, egress file and DLQ file with the expected digests committed with that golden fixture (`export.sha256`, `egress.sha256`, `dlq.sha256` in `libraries/conformance/fixtures/`).
+- [x] **NC-MUSEUM-HS-010** — The handshake shall start each reference run (`ref-e1`, `ref-e2`, `ref-full`) in its own newly created scratch directory holding that run's savepoint base, egress file and DLQ file.
+- [x] **NC-MUSEUM-HS-011** — The handshake shall run reference run `ref-e1` as `nc-rust` with partition `3` and `--stop-at-epoch 1`.
+- [x] **NC-MUSEUM-HS-012** — The handshake shall run reference run `ref-e2` as `nc-rust` with partition `3` and `--stop-at-epoch 2`.
+- [x] **NC-MUSEUM-HS-013** — The handshake shall run reference run `ref-full` as `nc-rust` with partition `3` and no stop epoch, to END_OF_STREAM.
+- [x] **NC-MUSEUM-HS-014** — When a reference run exits successfully, the handshake shall export that run's savepoint base before starting any other run.
+- [x] **NC-MUSEUM-HS-015** — Before starting relay leg 1 for a fixture, the handshake shall compare the SHA-256 digests of `ref-full`'s export, egress file and DLQ file with the expected digests committed with that golden fixture (`export.sha256`, `egress.sha256`, `dlq.sha256` in `libraries/conformance/fixtures/`).
 
 ## Handshake — Relay
 
-- [ ] **NC-MUSEUM-HS-020** — The handshake shall run all relay legs for one fixture in a single newly created scratch directory, separate from every reference-run directory.
-- [ ] **NC-MUSEUM-HS-021** — The handshake shall pass the same savepoint base path, egress path and DLQ path to every relay leg of a fixture.
-- [ ] **NC-MUSEUM-HS-022** — The handshake shall run relay leg 1 as `nc-elixir` with its native Elixir operators, partition `3` and `--stop-at-epoch 1`, starting from no savepoint files.
-- [ ] **NC-MUSEUM-HS-023** — The handshake shall run relay leg 2 as `nc-go` with its native Go operators, partition `2,1` and `--stop-at-epoch 2`.
-- [ ] **NC-MUSEUM-HS-024** — The handshake shall run relay leg 3 as `nc-rust` with the C reference operators, partition `1,1,1` and no stop epoch, to END_OF_STREAM.
-- [ ] **NC-MUSEUM-HS-025** — Before starting relay leg 2 or relay leg 3, the handshake shall verify that `B.a` or `B.b` exists at the relay's savepoint base.
-- [ ] **NC-MUSEUM-HS-026** — When a relay leg exits successfully, the handshake shall export the relay savepoint base to `legN.export` before starting the next leg.
-- [ ] **NC-MUSEUM-HS-027** — When a relay leg exits successfully, the handshake shall copy the relay egress and DLQ files to `legN.egress` and `legN.dlq` before starting the next leg.
-- [ ] **NC-MUSEUM-HS-028** — The handshake shall not write, truncate or seek the relay's savepoint files, egress file or DLQ file; restore, seek and truncation between legs are performed only by the resuming runtime.
+- [x] **NC-MUSEUM-HS-020** — The handshake shall run all relay legs for one fixture in a single newly created scratch directory, separate from every reference-run directory.
+- [x] **NC-MUSEUM-HS-021** — The handshake shall pass the same savepoint base path, egress path and DLQ path to every relay leg of a fixture.
+- [x] **NC-MUSEUM-HS-022** — The handshake shall run relay leg 1 as `nc-elixir` with its native Elixir operators, partition `3` and `--stop-at-epoch 1`, starting from no savepoint files.
+- [x] **NC-MUSEUM-HS-023** — The handshake shall run relay leg 2 as `nc-go` with its native Go operators, partition `2,1` and `--stop-at-epoch 2`.
+- [x] **NC-MUSEUM-HS-024** — The handshake shall run relay leg 3 as `nc-rust` with the C reference operators, partition `1,1,1` and no stop epoch, to END_OF_STREAM.
+- [x] **NC-MUSEUM-HS-025** — Before starting relay leg 2 or relay leg 3, the handshake shall verify that `B.a` or `B.b` exists at the relay's savepoint base.
+- [x] **NC-MUSEUM-HS-026** — When a relay leg exits successfully, the handshake shall export the relay savepoint base to `legN.export` before starting the next leg.
+- [x] **NC-MUSEUM-HS-027** — When a relay leg exits successfully, the handshake shall copy the relay egress and DLQ files to `legN.egress` and `legN.dlq` before starting the next leg.
+- [x] **NC-MUSEUM-HS-028** — The handshake shall not write, truncate or seek the relay's savepoint files, egress file or DLQ file; restore, seek and truncation between legs are performed only by the resuming runtime.
 
 ## Handshake — Stop-Line and Resume Checks
 
-- [ ] **NC-MUSEUM-HS-030** — When a relay leg exits, the handshake shall read the leg's JSON stop line from stderr and require `code` to equal `NC-OK`.
-- [ ] **NC-MUSEUM-HS-031** — When relay leg 1 exits, the handshake shall require its stop line to report `stop` equal to `"stop_at_epoch"` and `last_epoch` equal to `1`.
-- [ ] **NC-MUSEUM-HS-032** — When relay leg 2 exits, the handshake shall require its stop line to report `stop` equal to `"stop_at_epoch"` and `last_epoch` equal to `2`.
-- [ ] **NC-MUSEUM-HS-033** — When relay leg 3 exits, the handshake shall require its stop line to report `stop` equal to `"end_of_stream"` and `last_epoch` equal to `4`.
-- [ ] **NC-MUSEUM-HS-034** — When a relay leg exits, the handshake shall require the stop line's `records_in` to equal the leg's stop cursor minus its restore cursor, where the restore cursor is the `ingress_record_offset` the leg resumed from (`0` for leg 1) and the stop cursor is the matching reference run's committed `ingress_record_offset` (for leg 3, the record index immediately after END_OF_STREAM, which counts as consumed).
+- [x] **NC-MUSEUM-HS-030** — When a relay leg exits, the handshake shall read the leg's JSON stop line from stderr and require `code` to equal `NC-OK`.
+- [x] **NC-MUSEUM-HS-031** — When relay leg 1 exits, the handshake shall require its stop line to report `stop` equal to `"stop_at_epoch"` and `last_epoch` equal to `1`.
+- [x] **NC-MUSEUM-HS-032** — When relay leg 2 exits, the handshake shall require its stop line to report `stop` equal to `"stop_at_epoch"` and `last_epoch` equal to `2`.
+- [x] **NC-MUSEUM-HS-033** — When relay leg 3 exits, the handshake shall require its stop line to report `stop` equal to `"end_of_stream"` and `last_epoch` equal to `4`.
+- [x] **NC-MUSEUM-HS-034** — When a relay leg exits, the handshake shall require the stop line's `records_in` to equal the leg's stop cursor minus its restore cursor, where the restore cursor is the `ingress_record_offset` the leg resumed from (`0` for leg 1) and the stop cursor is the matching reference run's committed `ingress_record_offset` (for leg 3, the record index immediately after END_OF_STREAM, which counts as consumed).
 
 ## Handshake — Comparison
 
-- [ ] **NC-MUSEUM-HS-040** — When relay leg 1 has been exported, the handshake shall compare the SHA-256 digests of `leg1.export`, `leg1.egress` and `leg1.dlq` with those of `ref-e1`'s export, egress file and DLQ file.
-- [ ] **NC-MUSEUM-HS-041** — When relay leg 2 has been exported, the handshake shall compare the SHA-256 digests of `leg2.export`, `leg2.egress` and `leg2.dlq` with those of `ref-e2`'s export, egress file and DLQ file.
-- [ ] **NC-MUSEUM-HS-042** — When relay leg 3 has been exported, the handshake shall compare the SHA-256 digests of `leg3.export`, `leg3.egress` and `leg3.dlq` with those of `ref-full`'s export, egress file and DLQ file.
-- [ ] **NC-MUSEUM-HS-043** — The handshake shall compare savepoint state only through exports, never by hashing `B.a` or `B.b`.
+- [x] **NC-MUSEUM-HS-040** — When relay leg 1 has been exported, the handshake shall compare the SHA-256 digests of `leg1.export`, `leg1.egress` and `leg1.dlq` with those of `ref-e1`'s export, egress file and DLQ file.
+- [x] **NC-MUSEUM-HS-041** — When relay leg 2 has been exported, the handshake shall compare the SHA-256 digests of `leg2.export`, `leg2.egress` and `leg2.dlq` with those of `ref-e2`'s export, egress file and DLQ file.
+- [x] **NC-MUSEUM-HS-042** — When relay leg 3 has been exported, the handshake shall compare the SHA-256 digests of `leg3.export`, `leg3.egress` and `leg3.dlq` with those of `ref-full`'s export, egress file and DLQ file.
+- [x] **NC-MUSEUM-HS-043** — The handshake shall compare savepoint state only through exports, never by hashing `B.a` or `B.b`.
 
 ## Handshake — Exit Codes and Failure Handling
 
-- [ ] **NC-MUSEUM-HS-050** — When every comparison and check passes for G1, G2 and G3, the handshake shall exit with code `0`.
-- [ ] **NC-MUSEUM-HS-051** — If a digest comparison, a golden-digest check, a stop-line check, a `records_in` check or a savepoint-existence check fails, then the handshake shall exit with code `1`.
-- [ ] **NC-MUSEUM-HS-052** — If building a runtime fails (for `nc-rust`, including compiling the C reference operators that its build script links), then the handshake shall exit with code `2`.
-- [ ] **NC-MUSEUM-HS-053** — If a reference run or relay leg exits with a non-zero code, then the handshake shall exit with code `3`.
-- [ ] **NC-MUSEUM-HS-054** — If `nc-rust savepoint export` exits with a non-zero code, then the handshake shall exit with code `4`.
-- [ ] **NC-MUSEUM-HS-055** — If a reference run or relay leg runs longer than the per-run timeout, then the handshake shall terminate it and exit with code `5`.
-- [ ] **NC-MUSEUM-HS-056** — The handshake's per-run timeout shall be 300 seconds unless the environment variable `NC_HANDSHAKE_TIMEOUT_S` sets a different value.
-- [ ] **NC-MUSEUM-HS-057** — When any check or run fails, the handshake shall start no further runs and exit with that failure's code.
-- [ ] **NC-MUSEUM-HS-058** — The handshake shall write all build outputs to a build directory outside the repository's source tree.
-- [ ] **NC-MUSEUM-HS-059** — If the handshake exits with a non-zero code, then it shall keep every scratch directory it created and print their paths.
-- [ ] **NC-MUSEUM-HS-060** — When the handshake exits with code `0`, it shall delete every scratch directory it created.
+- [x] **NC-MUSEUM-HS-050** — When every comparison and check passes for G1, G2 and G3, the handshake shall exit with code `0`.
+- [x] **NC-MUSEUM-HS-051** — If a digest comparison, a golden-digest check, a stop-line check, a `records_in` check or a savepoint-existence check fails, then the handshake shall exit with code `1`.
+- [x] **NC-MUSEUM-HS-052** — If building a runtime fails (for `nc-rust`, including compiling the C reference operators that its build script links), then the handshake shall exit with code `2`.
+- [x] **NC-MUSEUM-HS-053** — If a reference run or relay leg exits with a non-zero code, then the handshake shall exit with code `3`.
+- [x] **NC-MUSEUM-HS-054** — If `nc-rust savepoint export` exits with a non-zero code, then the handshake shall exit with code `4`.
+- [x] **NC-MUSEUM-HS-055** — If a reference run or relay leg runs longer than the per-run timeout, then the handshake shall terminate it and exit with code `5`.
+- [x] **NC-MUSEUM-HS-056** — The handshake's per-run timeout shall be 300 seconds unless the environment variable `NC_HANDSHAKE_TIMEOUT_S` sets a different value.
+- [x] **NC-MUSEUM-HS-057** — When any check or run fails, the handshake shall start no further runs and exit with that failure's code.
+- [x] **NC-MUSEUM-HS-058** — The handshake shall write all build outputs to a build directory outside the repository's source tree.
+- [x] **NC-MUSEUM-HS-059** — If the handshake exits with a non-zero code, then it shall keep every scratch directory it created and print their paths.
+- [x] **NC-MUSEUM-HS-060** — When the handshake exits with code `0`, it shall delete every scratch directory it created.
 
 ## Handshake — Mismatch Diagnostics
 
-- [ ] **NC-MUSEUM-HS-070** — When a digest comparison fails, the handshake shall print the fixture, the reference run or relay leg, the artifact name and both SHA-256 digests.
-- [ ] **NC-MUSEUM-HS-071** — When an egress or DLQ comparison fails, the handshake shall print the zero-based index of the first differing 128-byte record, or, when one file is a strict prefix of the other, the shorter file's record count.
-- [ ] **NC-MUSEUM-HS-072** — When an export comparison fails, the handshake shall print the first differing region of the export — header page (bytes `0..4095`), slot region or Merkle trailer — using the region offsets that `NC-LIB-STATE` derives from `slot_count`.
-- [ ] **NC-MUSEUM-HS-073** — When an export comparison first differs in the slot region, the handshake shall print the index of the first differing 64 KiB chunk and the first differing slot index (`domain_id`).
+- [x] **NC-MUSEUM-HS-070** — When a digest comparison fails, the handshake shall print the fixture, the reference run or relay leg, the artifact name and both SHA-256 digests.
+- [x] **NC-MUSEUM-HS-071** — When an egress or DLQ comparison fails, the handshake shall print the zero-based index of the first differing 128-byte record, or, when one file is a strict prefix of the other, the shorter file's record count.
+- [x] **NC-MUSEUM-HS-072** — When an export comparison fails, the handshake shall print the first differing region of the export — header page (bytes `0..4095`), slot region or Merkle trailer — using the region offsets that `NC-LIB-STATE` derives from `slot_count`.
+- [x] **NC-MUSEUM-HS-073** — When an export comparison first differs in the slot region, the handshake shall print the index of the first differing 64 KiB chunk and the first differing slot index (`domain_id`).
 
 ## Cold Path
 
