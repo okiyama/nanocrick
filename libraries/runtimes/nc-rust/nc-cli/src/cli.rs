@@ -188,18 +188,23 @@ fn run(args: &[String]) -> Result<RunReport, NcError> {
     b.build()?.run()
 }
 
+/// Writes `line` and a newline to stdout. A failed write (a closed or full stdout) is an I/O
+/// error, `NC-E-IO` (exit 74), never a panic.
+// @spec NC-LIB-RT-043, NC-LIB-RT-041
+fn print_line(line: &str) -> Result<(), NcError> {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    writeln!(out, "{line}").and_then(|()| out.flush()).map_err(|e| NcError::io("stdout", e))
+}
+
 /// `savepoint verify|export|inspect`.
 fn savepoint_cmd(args: &[String]) -> Result<(), NcError> {
     match args {
         [cmd, file] if cmd == "verify" => {
             let h = savepoint::verify(&PathBuf::from(file))?;
-            println!("{{\"valid\":true,\"epoch_id\":{}}}", h.epoch_id);
-            Ok(())
+            print_line(&format!("{{\"valid\":true,\"epoch_id\":{}}}", h.epoch_id))
         }
-        [cmd, file] if cmd == "inspect" => {
-            println!("{}", savepoint::inspect(&PathBuf::from(file))?);
-            Ok(())
-        }
+        [cmd, file] if cmd == "inspect" => print_line(&savepoint::inspect(&PathBuf::from(file))?),
         [cmd, base, flag, out] if cmd == "export" && flag == "--out" => {
             savepoint::export(&PathBuf::from(base), &PathBuf::from(out))?;
             Ok(())
@@ -257,10 +262,17 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
 // @spec NC-LIB-RT-041
 pub(crate) fn main_with_args(args: &[String]) -> i32 {
     let t = Instant::now();
-    let dispatched = catch_unwind(AssertUnwindSafe(|| match args.first().map(String::as_str) {
-        Some("run") => run(&args[1..]).map(Some),
-        Some("savepoint") => savepoint_cmd(&args[1..]).map(|_| None),
-        _ => Err(usage(USAGE)),
+    let dispatched = catch_unwind(AssertUnwindSafe(|| {
+        // Test trigger for this catch (runtime-design §7): no input makes a correct CLI panic.
+        #[cfg(feature = "fault-inject")]
+        if std::env::var("NC_FAULT_POINT").as_deref() == Ok("cli_panic") {
+            panic!("fault-inject point cli_panic");
+        }
+        match args.first().map(String::as_str) {
+            Some("run") => run(&args[1..]).map(Some),
+            Some("savepoint") => savepoint_cmd(&args[1..]).map(|_| None),
+            _ => Err(usage(USAGE)),
+        }
     }));
     let elapsed = t.elapsed().as_nanos();
     let result: Result<Option<RunReport>, NcError> = match dispatched {
