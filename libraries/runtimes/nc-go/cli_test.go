@@ -196,3 +196,26 @@ func TestCLINonUTF8ArgumentIsAUsageError(t *testing.T) {
 		t.Errorf("files created: %v", entries)
 	}
 }
+
+// `savepoint export B --out F` with neither B.a nor B.b is NC-E-INPUT-MISSING (66); with a file
+// present but none valid it is NC-E-SAVEPOINT-INVALID (65). Neither case writes F or F.tmp.
+// @spec NC-LIB-STATE-038, NC-LIB-STATE-032
+func TestCLIExportWithoutSavepointFiles(t *testing.T) {
+	d := newCell(t, nil)
+	export := []string{"savepoint", "export", d.p("sp"), "--out", d.p("export.bin")}
+	var out, errb bytes.Buffer
+	code := Main(export, &out, &errb)
+	lines := strings.Split(strings.TrimSpace(errb.String()), "\n")
+	if code != 66 || jsonCode(lines[len(lines)-1]) != "NC-E-INPUT-MISSING" || !strings.Contains(errb.String(), d.p("sp")+": neither .a nor .b exists") {
+		t.Errorf("neither file: %d %s", code, errb.String())
+	}
+	os.WriteFile(d.p("sp.a"), make([]byte, 8192), 0o644)
+	if code, line, _ := cli(export); code != 65 || jsonCode(line) != "NC-E-SAVEPOINT-INVALID" {
+		t.Errorf("invalid file: %d %s", code, line)
+	}
+	for _, f := range []string{"export.bin", "export.bin.tmp"} {
+		if _, err := os.Stat(d.p(f)); !os.IsNotExist(err) {
+			t.Errorf("%s written", f)
+		}
+	}
+}
