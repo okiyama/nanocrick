@@ -185,7 +185,7 @@ In addition, the conformance runner executes **test-only misbehaving operators**
 - **write then `REJECT`** at `k == 0` → `NC-E-OPERATOR-PROTOCOL`; runs with partition `3` and `--verify-ownership` on.
 There is no DLQ fixture for reasons 12 or 13; those reasons are reserved for the deferred Tier-2 sandbox.
 
-The **syscall-trace check** (`C6`) runs each creation commit under `strace -f -e trace=write,pwrite64,fdatasync,fsync,rename,renameat,renameat2` in `nc-rust --operator-impl native`, `nc-rust --operator-impl c-ffi` (the C reference operators of §3.3) and `nc-go`, and asserts the order: image writes to `target.tmp`, `fdatasync(target.tmp)`, `rename(target.tmp, target)`, `fsync` of the parent directory. `nc-elixir` asserts the equivalent Port invocation of `sync -f <dir>` after the rename.
+The **syscall-trace check** (`C6`) runs each creation commit under `strace -f -y -e trace=openat,write,pwrite64,fdatasync,fsync,rename,renameat,renameat2` in `nc-rust --operator-impl native`, `nc-rust --operator-impl c-ffi` (the C reference operators of §3.3) and `nc-go`, and asserts the order: image writes to `target.tmp`, `fdatasync(target.tmp)`, `rename(target.tmp, target)`, `fsync` of the parent directory. `nc-elixir` asserts the equivalent Port invocation of `sync -f <dir>` after the rename.
 
 The **RSS-delta check** (`C3`) runs `G1`-generator streams of `10^6` and `10^7` records in each runtime and asserts that peak RSS differs by less than `4 MiB`. The 4 MiB bound is provisional and is recalibrated from measured runs when `gym/fraud-velocity/RESULTS.md` exists.
 

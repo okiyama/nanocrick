@@ -87,7 +87,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
      5. **Write header.** Compute `state_root` from the leaf cache; `pwrite` the 4096-byte header page with `epoch_id = E`, cursors, `barrier_timestamp_ns`, `state_root`, and `header_crc32`.
      6. `fdatasync(target)`. The commit is now durable; clear `D_target`.
 
-**Directory sync.** Conformance verifies the creation-commit syscall order (write, `fdatasync`, `rename`, `fsync` of the directory) with a syscall trace in Rust, Go and C, because `kill -9` cannot lose a rename and so cannot test the directory sync. `nc-elixir`, which cannot `fsync` a directory handle, may instead run `sync -f <dir>` through a Port; that is needed on the two creation commits and after an export's rename.
+**Directory sync.** Conformance verifies the creation-commit syscall order (write, `fdatasync`, `rename`, `fsync` of the directory) with a syscall trace of `nc-rust` (native and `c-ffi` operators) and `nc-go` (conformance LLD §6.1), because `kill -9` cannot lose a rename and so cannot test the directory sync. `nc-elixir`, which cannot `fsync` a directory handle, may instead run `sync -f <dir>` through a Port; that is needed on the two creation commits and after an export's rename.
 
 **Crash windows:**
 - **During initial creation of `B.a` (or `B.b`) via `.tmp`:** `target` does not yet exist; only `target.tmp` is on disk. On restart, restore deletes stale `.tmp` files and sees either neither file (clean fresh start) or the previously committed valid file.
