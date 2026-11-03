@@ -48,21 +48,43 @@ defmodule Nanocrick.Operator do
     info = Keyword.get_lazy(opts, :info, fn -> mod.info() end)
 
     check = Keyword.get(opts, :check)
+    {scratch, slot_bits, reject_bits, rec_bits} = masks(info.owned_scratch_bytes, info.owned_slot_bytes, check)
 
     b = %{
       mod: mod,
       ctx: ctx,
       state: state,
       skip?: ctx.op_index > 0,
-      scratch: owned_list(info.owned_scratch_bytes),
+      scratch: scratch,
       check: check,
-      # Bit masks over the little-endian integers of the 64 slot bytes and the 128 record bytes.
-      slot_bits: check && mask_bits(check, 64),
-      reject_bits: check && mask_bits(band(bor(check, info.owned_slot_bytes), @mask64), 64),
-      rec_bits: check && mask_bits(ABI.rec_mask_outside_scratch(info.owned_scratch_bytes), 128)
+      slot_bits: slot_bits,
+      reject_bits: reject_bits,
+      rec_bits: rec_bits
     }
 
     loop(wires, verdicts, b, 0, [], [])
+  end
+
+  # The owned scratch byte list and, under a check, the bit masks over the little-endian integers of
+  # the 64 slot bytes and the 128 record bytes; memoized per process, since a stage calls apply_batch
+  # once per record under --verify-ownership.
+  defp masks(owned_scratch, owned_slot, check) do
+    key = {:nc_operator_masks, owned_scratch, owned_slot, check}
+
+    case Process.get(key) do
+      nil ->
+        v =
+          if check,
+            do: {owned_list(owned_scratch), mask_bits(check, 64), mask_bits(band(bor(check, owned_slot), @mask64), 64),
+                 mask_bits(ABI.rec_mask_outside_scratch(owned_scratch), 128)},
+            else: {owned_list(owned_scratch), nil, nil, nil}
+
+        Process.put(key, v)
+        v
+
+      v ->
+        v
+    end
   end
 
   defp loop([], [], _b, m, wacc, vacc), do: {m, Enum.reverse(wacc), Enum.reverse(vacc), nil}

@@ -316,40 +316,29 @@ defmodule Nanocrick.Pipeline.Stage do
 
   # ------------------------------------------------------------------ terminal stage
 
-  # Writes egress and DLQ in ingress order, counts, and commits at a barrier.
+  # Writes egress and DLQ in ingress order, counts, and commits at a barrier. A boundary element
+  # (barrier, END_OF_STREAM, end of input, truncation) is always the last element of a sub-batch.
   # @spec NC-LIB-RT-012, NC-LIB-RT-022, NC-LIB-STATE-022, NC-LIB-STATE-024
-  defp handle(st, []) do
-    st = flush(st)
-    publish(st)
-    {:continue, st}
-  end
-
-  defp handle(st, [e | rest]) do
+  defp handle(st, batch) do
     t = st.term
+    {out, out_n, dlq, dlq_n, {i, o, d, x, k}, last} = tally(batch, t.out_buf, t.out_n, t.dlq_buf, t.dlq_n, {0, 0, 0, 0, 0})
 
-    case e do
-      {:rec, _, :emit, orig, _} ->
-        handle(put_t(st, %{t | out_buf: [Validate.egress_form(orig) | t.out_buf], out_n: t.out_n + 1,
-                               c: inc(t.c, [:records_in, :records_out])}), rest)
+    c = %{t.c | records_in: t.c.records_in + i, records_out: t.c.records_out + o, records_dlq: t.c.records_dlq + d,
+               records_dropped: t.c.records_dropped + x, records_control: t.c.records_control + k}
 
-      {:rec, _, {:dead, d}, _, _} ->
-        handle(put_t(st, %{t | dlq_buf: [d | t.dlq_buf], dlq_n: t.dlq_n + 1, c: inc(t.c, [:records_in, :records_dlq])}), rest)
+    st = put_t(st, %{t | out_buf: out, out_n: out_n, dlq_buf: dlq, dlq_n: dlq_n, c: c})
 
-      {:rec, _, :drop, _, _} ->
-        handle(put_t(st, %{t | c: inc(t.c, [:records_in, :records_dropped])}), rest)
-
-      {:rec, _, :tick, _, _} ->
-        handle(put_t(st, %{t | c: inc(t.c, [:records_in, :records_control])}), rest)
+    case last do
+      nil ->
+        st = flush(st)
+        publish(st)
+        {:continue, st}
 
       {:rec, _, :eos, _, _} ->
-        st = flush_sync(put_t(st, %{t | c: inc(t.c, [:records_in, :records_control])}))
-        {:stop, :end_of_stream, st}
-
-      {:rec, idx, :live, _, _} ->
-        throw({:nc_fault, Error.new("NC-E-INVARIANT", "a LIVE record reached the end of the chain"), idx})
+        {:stop, :end_of_stream, flush_sync(st)}
 
       {:barrier, idx, rec, bms} ->
-        barrier(put_t(st, %{t | c: inc(t.c, [:records_in, :records_control])}), idx, rec, bms)
+        barrier(st, idx, rec, bms)
 
       :end_of_input ->
         {:stop, :end_of_input, flush_sync(st)}
@@ -360,6 +349,33 @@ defmodule Nanocrick.Pipeline.Stage do
         raise err
     end
   end
+
+  # Buffers egress and DLQ forms and counts every element; returns the boundary element, if any.
+  defp tally([], out, on, dlq, dn, c), do: {out, on, dlq, dn, c, nil}
+
+  defp tally([{:rec, _, :emit, orig, _} | r], out, on, dlq, dn, {i, o, d, x, k}),
+    do: tally(r, [Validate.egress_form(orig) | out], on + 1, dlq, dn, {i + 1, o + 1, d, x, k})
+
+  defp tally([{:rec, _, {:dead, bin}, _, _} | r], out, on, dlq, dn, {i, o, d, x, k}),
+    do: tally(r, out, on, [bin | dlq], dn + 1, {i + 1, o, d + 1, x, k})
+
+  defp tally([{:rec, _, :drop, _, _} | r], out, on, dlq, dn, {i, o, d, x, k}),
+    do: tally(r, out, on, dlq, dn, {i + 1, o, d, x + 1, k})
+
+  defp tally([{:rec, _, :tick, _, _} | r], out, on, dlq, dn, {i, o, d, x, k}),
+    do: tally(r, out, on, dlq, dn, {i + 1, o, d, x, k + 1})
+
+  defp tally([{:rec, _, :eos, _, _} = e], out, on, dlq, dn, {i, o, d, x, k}),
+    do: {out, on, dlq, dn, {i + 1, o, d, x, k + 1}, e}
+
+  defp tally([{:barrier, _, _, _} = e], out, on, dlq, dn, {i, o, d, x, k}),
+    do: {out, on, dlq, dn, {i + 1, o, d, x, k + 1}, e}
+
+  defp tally([:end_of_input = e], out, on, dlq, dn, c), do: {out, on, dlq, dn, c, e}
+  defp tally([{:truncated, _} = e], out, on, dlq, dn, c), do: {out, on, dlq, dn, c, e}
+
+  defp tally([{:rec, idx, :live, _, _} | _], _out, _on, _dlq, _dn, _c),
+    do: throw({:nc_fault, Error.new("NC-E-INVARIANT", "a LIVE record reached the end of the chain"), idx})
 
   defp barrier(st, idx, rec, bms) do
     st = flush_sync(st)

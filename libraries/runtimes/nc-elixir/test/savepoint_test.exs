@@ -168,7 +168,7 @@ defmodule Nanocrick.SavepointTest do
           {_, last_write} = List.last(writes)
           sync = idx.(&(&1 =~ ~r/fdatasync\(\d+<#{Regex.escape(tmp)}>/))
           ren = idx.(&(&1 =~ "rename" and &1 =~ tmp))
-          dsync = Enum.find_index(Enum.drop(lines, ren + 1), &(&1 =~ ~r/fsync\(\d+<#{Regex.escape(d)}>\)/))
+          dsync = Enum.find_index(Enum.drop(lines, ren + 1), &(&1 =~ ~r/(^|\s)fsync\(\d+<#{Regex.escape(d)}>[) ]/))
           assert sync && last_write < sync and sync < ren, "epoch #{epoch}: fdatasync(tmp) between the last write and rename"
           assert dsync, "epoch #{epoch}: fsync of #{d} after the rename"
         end
