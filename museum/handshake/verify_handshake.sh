@@ -9,25 +9,27 @@
 # compared with the matching reference run by SHA-256.
 #
 # Design: docs/intent/museum/museum-design.md (Handshake). Specs: docs/intent/museum/museum-specs.md.
-# Needs bash 4+, coreutils (sha256sum, timeout, mktemp, od, cut, head, tail, wc, cp, rm), cmp and sed.
+# Needs bash 4+, coreutils (sha256sum, timeout, mktemp, od, cut, head, tail, wc, cp, rm, realpath), cmp, sed and,
+# to build into NC_BUILD_DIR, flock.
 #
 # Configuration (environment only; this script takes no arguments):
 #   NC_RUST_BIN, NC_GO_BIN, NC_ELIXIR_BIN, NC_DATAGEN_BIN
 #                            prebuilt nc-rust, nc-go, nc-elixir and nc-datagen executables. When one is unset
 #                            the script builds it from its source directory into the build directory.
-#   NC_BUILD_DIR             the build directory (never deleted; refused inside this repository). Default: a
-#                            new mktemp -d directory, deleted on success.
-#   NC_HANDSHAKE_TIMEOUT_S   per-run timeout in seconds (default 300).
+#   NC_BUILD_DIR             the build directory (never deleted; resolved fully and refused inside this
+#                            repository; locked with flock while a run builds into it or runs from it).
+#                            Default: a new mktemp -d directory, deleted on success.
+#   NC_HANDSHAKE_TIMEOUT_S   per-run timeout, a positive whole number of seconds (default 300).
 #   TMPDIR                   where scratch and default build directories are created (default /tmp).
 #   CARGO                    the cargo to build nc-rust and nc-datagen with (default: cargo).
 #
 # Exit codes: 0 every comparison matched; 1 mismatch (hash, golden, stop line, records_in, missing B.a/B.b);
-# 2 build failure (build, unavailable runtime, unusable fixture stream, invalid configuration); 3 a run or
-# leg exited non-zero; 4 savepoint export failed; 5 a run or leg exceeded its timeout.
+# 2 build failure (build, unavailable runtime, unusable fixture stream, invalid configuration, build directory in
+# use); 3 a run or leg exited non-zero; 4 savepoint export failed; 5 a run or leg exceeded its timeout.
 #
 # @spec NC-MUSEUM-HS-001, NC-MUSEUM-HS-050, NC-MUSEUM-HS-051, NC-MUSEUM-HS-052, NC-MUSEUM-HS-053
 # @spec NC-MUSEUM-HS-054, NC-MUSEUM-HS-055, NC-MUSEUM-HS-056, NC-MUSEUM-HS-057, NC-MUSEUM-HS-058
-# @spec NC-MUSEUM-HS-059, NC-MUSEUM-HS-060
+# @spec NC-MUSEUM-HS-059, NC-MUSEUM-HS-060, NC-MUSEUM-HS-016
 
 if [ "${BASH_VERSINFO[0]:-0}" -lt 4 ]; then
     echo "handshake: FAIL build: toolchain missing: bash 4 or newer" >&2
@@ -146,6 +148,20 @@ canon() {
     printf '%s%s\n' "${d%/}" "$tail"
 }
 
+# resolve PATH -- PATH fully resolved: symlinks and .. components, also through directories that do not exist yet
+# (realpath -m); canon is the fallback where realpath -m fails.
+resolve() {
+    realpath -m -- "$1" 2>/dev/null || canon "$1"
+}
+
+# inside_repo PATH -- true when the resolved PATH is the repository or lies inside it.
+inside_repo() {
+    case "$1/" in
+        "$REPO"/*) return 0 ;;
+    esac
+    return 1
+}
+
 # is_executable_file PATH
 is_executable_file() { [ -f "$1" ] && [ -x "$1" ]; }
 
@@ -187,16 +203,18 @@ first_diff() {
     fi
 }
 
-# read_stop_line FILE -- sets STOP_LINE to the last line of FILE that is a JSON object ("" when there is none).
+# read_stop_line FILE -- sets STOP_LINE to the last line of FILE that, with trailing whitespace and carriage returns
+# removed, is a JSON object with a "code" key: it begins with {, ends with } and has "code" followed by a colon
+# ("" when there is none). An Erlang term such as {:ok, ...} has the braces but no "code" key.
 read_stop_line() {
-    local line
+    local line re='"code"[[:space:]]*:'
     STOP_LINE=''
     [ -f "$1" ] || return 0
     while IFS= read -r line || [ -n "$line" ]; do
-        line=${line%$'\r'}
-        case $line in
-            '{'*'}') STOP_LINE=$line ;;
-        esac
+        line=${line%"${line##*[![:space:]]}"}
+        if [[ $line == '{'*'}' && $line =~ $re ]]; then
+            STOP_LINE=$line
+        fi
     done <"$1"
 }
 
@@ -209,12 +227,18 @@ json_num() {
 }
 
 # run_timed ERR OUT CMD... -- runs CMD under the per-run timeout with stderr to ERR and stdout to OUT; sets RC and
-# TIMED_OUT. A command that ignores the termination signal is killed 5 s later (exit status 137).
+# TIMED_OUT. timeout sends TERM at the timeout and KILL 5 s later to a command still alive. A run timed out when
+# timeout says so: exit status 124, or its --verbose report (ERR with .stderr replaced by .timeout) naming a signal it
+# sent; it exits 137 when it had to KILL the command, the same status as a KILL from another process, which is a
+# run that exited non-zero.
 run_timed() {
-    local errf=$1 outf=$2 start=$SECONDS
+    local errf=$1 outf=$2 report
     shift 2
-    # In the background and waited for, so that a trapped signal is handled at once, not after the run ends.
-    timeout --kill-after=5 "$TIMEOUT_S" "$@" </dev/null >"$outf" 2>"$errf" &
+    report=${errf%.stderr}.timeout
+    # timeout's own stderr carries its report; the command's stderr is redirected to ERR inside the monitored process,
+    # which then execs the command. In the background and waited for, so that a trapped signal is handled at once.
+    timeout --verbose --kill-after=5 "$TIMEOUT_S" bash -c 'exec 2>"$1"; shift; exec "$@"' nc-handshake-run "$errf" "$@" \
+        </dev/null >"$outf" 2>"$report" &
     CHILD=$!
     wait "$CHILD"
     RC=$?
@@ -222,41 +246,53 @@ run_timed() {
     TIMED_OUT=0
     if [ "$RC" -eq 124 ]; then
         TIMED_OUT=1
-    elif [ "$RC" -eq 137 ] && [ $((SECONDS - start)) -ge "${TIMEOUT_S%%.*}" ]; then
+    elif [ "$RC" -ne 0 ] && LC_ALL=C grep -qE '(^|[^A-Z])(TERM|KILL)([^A-Z]|$)' -- "$report" 2>/dev/null; then
         TIMED_OUT=1
     fi
+    [ -s "$report" ] || rm -f -- "$report"
 }
 
 # ---------------------------------------------------------------------------------------------------------------
 # Building and resolving the executables (NC-MUSEUM-HS-052, NC-MUSEUM-HS-058)
 # ---------------------------------------------------------------------------------------------------------------
 
-# check_build_dir -- refuses an NC_BUILD_DIR inside the repository (NC-MUSEUM-HS-058); sets NAMED_BUILD_DIR.
+# check_build_dir -- resolves NC_BUILD_DIR fully and refuses it inside the repository (NC-MUSEUM-HS-058); sets
+# NAMED_BUILD_DIR.
 NAMED_BUILD_DIR=''
 check_build_dir() {
     [ -n "${NC_BUILD_DIR:-}" ] || return 0
-    NAMED_BUILD_DIR=$(canon "$NC_BUILD_DIR") || fail $EX_BUILD "build: cannot resolve NC_BUILD_DIR=$NC_BUILD_DIR"
-    case "$NAMED_BUILD_DIR/" in
-        "$REPO"/*) fail $EX_BUILD "build: build directory $NAMED_BUILD_DIR is inside the repository" ;;
-    esac
+    NAMED_BUILD_DIR=$(resolve "$NC_BUILD_DIR") || fail $EX_BUILD "build: cannot resolve NC_BUILD_DIR=$NC_BUILD_DIR"
+    if inside_repo "$NAMED_BUILD_DIR"; then
+        fail $EX_BUILD "build: build directory $NAMED_BUILD_DIR is inside the repository"
+    fi
 }
 
-# prepare_build_dir -- sets BUILD_DIR: NC_BUILD_DIR (created when absent), or a new mktemp -d directory; never inside
-# the repository.
+# lock_build_dir DIR -- takes an exclusive flock on DIR/nc-handshake.lock, held through an open descriptor that the
+# script and every process it starts keep until they exit; a lock held by another run ends this one with exit 2.
+lock_build_dir() {
+    local lock=$1/nc-handshake.lock
+    command -v flock >/dev/null 2>&1 || fail $EX_BUILD "build: toolchain missing: flock"
+    exec {LOCK_FD}>>"$lock" || fail $EX_BUILD "build: cannot open the lock file $lock"
+    flock -n "$LOCK_FD" || fail $EX_BUILD "build: build directory $1 is in use by another handshake run (lock $lock)"
+}
+
+# prepare_build_dir -- sets BUILD_DIR: NC_BUILD_DIR (created when absent, then locked), or a new mktemp -d directory;
+# never inside the repository. The default directory is refused before it is created when TMPDIR is inside it.
 # @spec NC-MUSEUM-HS-058
 prepare_build_dir() {
     [ -n "$BUILD_DIR" ] && return 0
-    local want
+    local tmp
     if [ -n "$NAMED_BUILD_DIR" ]; then
         mkdir -p -- "$NAMED_BUILD_DIR" || fail $EX_BUILD "build: cannot create the build directory $NAMED_BUILD_DIR"
+        lock_build_dir "$NAMED_BUILD_DIR"
         BUILD_DIR=$NAMED_BUILD_DIR
     else
+        tmp=$(resolve "${TMPDIR:-/tmp}") || fail $EX_BUILD "build: cannot resolve TMPDIR=${TMPDIR:-/tmp}"
+        if inside_repo "$tmp"; then
+            fail $EX_BUILD "build: default build directory under TMPDIR=${TMPDIR:-/tmp} would be inside the repository ($tmp)"
+        fi
         new_scratch build
-        want=$NEW_DIR
-        case "$want/" in
-            "$REPO"/*) fail $EX_BUILD "build: build directory $want is inside the repository (TMPDIR=${TMPDIR:-/tmp})" ;;
-        esac
-        BUILD_DIR=$want
+        BUILD_DIR=$NEW_DIR
     fi
 }
 
@@ -525,10 +561,26 @@ common_args() {
         --operators "$CHAIN" --partition "$5")
 }
 
-# run_reference NAME STOP_EPOCH -- one reference run in its own scratch directory, then its export.
+# check_stop_line LABEL RUN STDERR EXPECT_STOP EXPECT_EPOCH -- the run's stop line must exist and report code NC-OK,
+# the expected stop and the expected last_epoch; a failure ends the run with exit 1. Leaves the line in STOP_LINE.
+check_stop_line() {
+    local label=$1 run=$2 errf=$3 expect_stop=$4 expect_epoch=$5
+    read_stop_line "$errf"
+    [ -n "$STOP_LINE" ] || fail $EX_MISMATCH "fixture=$label run=$run: no JSON stop line on stderr (see $errf)"
+    json_str "$STOP_LINE" code
+    [ "$JV" = NC-OK ] || fail $EX_MISMATCH "fixture=$label run=$run: stop line code is \"${JV:-absent}\", expected \"NC-OK\""
+    json_str "$STOP_LINE" stop
+    [ "$JV" = "$expect_stop" ] || fail $EX_MISMATCH "fixture=$label run=$run: stop line stop is \"${JV:-absent}\", expected \"$expect_stop\""
+    json_num "$STOP_LINE" last_epoch
+    [ "$JV" = "$expect_epoch" ] || fail $EX_MISMATCH "fixture=$label run=$run: stop line last_epoch is ${JV:-absent}, expected $expect_epoch"
+}
+
+# run_reference NAME STOP_EPOCH EXPECT_STOP EXPECT_EPOCH -- one reference run in its own scratch directory, its stop
+# line, then its export.
 # @spec NC-MUSEUM-HS-004, NC-MUSEUM-HS-010, NC-MUSEUM-HS-011, NC-MUSEUM-HS-012, NC-MUSEUM-HS-013, NC-MUSEUM-HS-014
+# @spec NC-MUSEUM-HS-016
 run_reference() {
-    local name=$1 stop=$2 dir
+    local name=$1 stop=$2 expect_stop=$3 expect_epoch=$4 dir
     new_scratch "$FX.$name"
     dir=$NEW_DIR
     REF_DIR[$name]=$dir
@@ -537,6 +589,7 @@ run_reference() {
     [ -n "$stop" ] && ARGS+=(--stop-at-epoch "$stop")
     ARGS+=(--verify-ownership)
     run_one "$LABEL" "$dir" "$name" "$NC_RUST" "${ARGS[@]}"
+    check_stop_line "$LABEL" "$name" "$dir/$name.stderr" "$expect_stop" "$expect_epoch"
     do_export "$LABEL" "$name" "$dir/B" "$dir/export.bin" "$dir"
     say "$LABEL $name ok"
 }
@@ -582,14 +635,7 @@ relay_leg() {
     run_one "$LABEL" "$RELAY_DIR" "$leg" "$exe" "${ARGS[@]}"
 
     # The stop line: code, stop and last_epoch, then records_in = stop cursor - restore cursor.
-    read_stop_line "$RELAY_DIR/$leg.stderr"
-    [ -n "$STOP_LINE" ] || fail $EX_MISMATCH "fixture=$LABEL run=$leg: no JSON stop line on stderr (see $RELAY_DIR/$leg.stderr)"
-    json_str "$STOP_LINE" code
-    [ "$JV" = NC-OK ] || fail $EX_MISMATCH "fixture=$LABEL run=$leg: stop line code is \"${JV:-absent}\", expected \"NC-OK\""
-    json_str "$STOP_LINE" stop
-    [ "$JV" = "$expect_stop" ] || fail $EX_MISMATCH "fixture=$LABEL run=$leg: stop line stop is \"${JV:-absent}\", expected \"$expect_stop\""
-    json_num "$STOP_LINE" last_epoch
-    [ "$JV" = "$expect_epoch" ] || fail $EX_MISMATCH "fixture=$LABEL run=$leg: stop line last_epoch is ${JV:-absent}, expected $expect_epoch"
+    check_stop_line "$LABEL" "$leg" "$RELAY_DIR/$leg.stderr" "$expect_stop" "$expect_epoch"
     json_num "$STOP_LINE" records_in
     [ "$JV" = "$((stop_cursor - restore_cursor))" ] ||
         fail $EX_MISMATCH "fixture=$LABEL run=$leg: stop line records_in is ${JV:-absent}, expected $((stop_cursor - restore_cursor)) (stop cursor $stop_cursor - restore cursor $restore_cursor)"
@@ -631,9 +677,9 @@ run_fixture() {
     FX=$1
     LABEL=${1^^}
     materialise
-    run_reference ref-e1 1
-    run_reference ref-e2 2
-    run_reference ref-full ""
+    run_reference ref-e1 1 stop_at_epoch 1
+    run_reference ref-e2 2 stop_at_epoch 2
+    run_reference ref-full "" end_of_stream 4
     golden_check
     ensure_relay_runtimes
     run_relay
@@ -658,11 +704,11 @@ esac
 
 # The per-run timeout (NC-MUSEUM-HS-056).
 TIMEOUT_S=${NC_HANDSHAKE_TIMEOUT_S:-300}
-if ! [[ $TIMEOUT_S =~ ^[0-9]+(\.[0-9]+)?$ ]] || [[ $TIMEOUT_S =~ ^0+(\.0+)?$ ]]; then
-    fail $EX_BUILD "build: NC_HANDSHAKE_TIMEOUT_S=$TIMEOUT_S is not a positive number of seconds"
+if ! [[ $TIMEOUT_S =~ ^[0-9]+$ ]] || [[ $TIMEOUT_S =~ ^0+$ ]]; then
+    fail $EX_BUILD "build: NC_HANDSHAKE_TIMEOUT_S=$TIMEOUT_S is not a positive whole number of seconds"
 fi
 
-for tool in sha256sum cmp timeout mktemp od cut head tail wc cp rm mkdir sed; do
+for tool in sha256sum cmp timeout mktemp od cut head tail wc cp rm mkdir sed grep; do
     command -v "$tool" >/dev/null 2>&1 || fail $EX_BUILD "build: toolchain missing: $tool"
 done
 
