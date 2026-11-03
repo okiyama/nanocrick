@@ -541,7 +541,7 @@ func (s *stage) step() (bool, error) {
 		return true, nil
 	}
 	if err := s.process(); err != nil {
-		return true, err
+		return true, s.forwardBeforeFault(err)
 	}
 	if s.term != nil {
 		done, err := s.term.handle(s)
@@ -580,6 +580,28 @@ func (s *stage) step() (bool, error) {
 		}
 	}
 	return end, nil
+}
+
+// forwardBeforeFault handles a fault in a non-terminal stage: it halts the run first, so the
+// terminal stage writes nothing further, then forwards the records before the faulting one,
+// whose fates process has set, so later stages still run over them (runtime-design §3).
+func (s *stage) forwardBeforeFault(err error) error {
+	f, ok := err.(*stageFault)
+	if !ok || !f.hasIndex || s.term != nil {
+		return err
+	}
+	s.p.fail(f.limit)
+	for i := range s.batch {
+		if s.batch[i].kind != kindRec || s.batch[i].index >= f.index {
+			break
+		}
+		select {
+		case s.out <- s.batch[i]:
+		case <-s.outGone:
+			return err
+		}
+	}
+	return err
 }
 
 func (s *stage) setEpoch(e uint64) {
@@ -724,7 +746,10 @@ func recDiffers(a, b *WireRecord, ownedScratch uint32) bool {
 	return false
 }
 
-// process is operator-major execution of one sub-batch over its LIVE records.
+// process is operator-major execution of one sub-batch over its LIVE records. When an operator
+// faults at the batch's live record r, the stage's later operators still run over records
+// [0, r), and an earlier fault among them replaces it (runtime-design §3); the fates of the
+// records before the reported fault are set, so a non-terminal stage can forward them.
 // @spec NC-LIB-RT-014, NC-LIB-RT-016, NC-LIB-RT-017, NC-LIB-RT-013, NC-LIB-ABI-053, NC-LIB-ABI-054, NC-LIB-ABI-055, NC-LIB-ABI-059, NC-LIB-ABI-060, NC-LIB-STATE-003
 func (s *stage) process() error {
 	s.live, s.recs = s.live[:0], s.recs[:0]
@@ -744,64 +769,18 @@ func (s *stage) process() error {
 	for i := range s.verdicts {
 		s.verdicts[i] = Pass
 	}
-	st := s.p.state
+	// limit: the stage's operators still run over live records [0, limit).
+	limit := n
+	var fault *stageFault
 	for oi := range s.ops {
-		so := &s.ops[oi]
-		k := so.ctx.OpIndex
-		s.incoming = append(s.incoming[:0], s.verdicts...)
-		for start := 0; start < n; {
-			ln := n - start
-			if s.verify {
-				ln = 1
-				if s.incoming[start] != Pass {
-					start++
-					continue
-				}
-			}
-			var recBefore WireRecord
-			var slotBefore [64]byte
-			domain := s.recs[start].DomainID
-			if s.verify {
-				recBefore = s.recs[start]
-				slotBefore = st.readMasked(domain, so.checkSlot|so.info.OwnedSlotBytes)
-			}
-			m, panicked := s.call(so, start, ln)
-			if panicked != nil {
-				e := s.protocol(k, s.recs[start].SequenceID, s.batch[s.live[start]].index, "NC-E-OPERATOR-TRAP", "panic").(*stageFault)
-				e.err.Detail += fmt.Sprintf(": %v", panicked)
-				return e
-			}
-			if m < 1 || m > ln {
-				r := start + min(max(m, 1), ln) - 1
-				return s.protocol(k, s.recs[r].SequenceID, s.batch[s.live[r]].index, "NC-E-OPERATOR-PROTOCOL", "bad_verdict")
-			}
-			for r := start; r < start+m; r++ {
-				if s.incoming[r] != Pass {
-					// A record the operator had to skip keeps its incoming verdict (NC-LIB-ABI-055).
-					if s.verdicts[r] != s.incoming[r] {
-						return s.protocol(k, s.recs[r].SequenceID, s.batch[s.live[r]].index, "NC-E-OPERATOR-PROTOCOL", "bad_verdict")
-					}
-					continue
-				}
-				if v := violationOf(&so.ctx, s.verdicts[r]); v != "" {
-					return s.protocol(k, s.recs[r].SequenceID, s.batch[s.live[r]].index, "NC-E-OPERATOR-PROTOCOL", v)
-				}
-			}
-			if s.verify {
-				slotAfter := st.readMasked(domain, so.checkSlot|so.info.OwnedSlotBytes)
-				recAfter := &s.recs[start]
-				idx := s.batch[s.live[start]].index
-				if slotDiffers(&slotBefore, &slotAfter, so.checkSlot) || recDiffers(&recBefore, recAfter, so.info.OwnedScratchBytes) {
-					return s.protocol(k, recBefore.SequenceID, idx, "NC-E-OPERATOR-PROTOCOL", "ownership")
-				}
-				if s.verdicts[start] == Reject && (slotBefore != slotAfter || recBefore != *recAfter) {
-					return s.protocol(k, recBefore.SequenceID, idx, "NC-E-OPERATOR-PROTOCOL", "write_before_reject")
-				}
-			}
-			start += m
+		if limit == 0 {
+			break
+		}
+		if f, r := s.runOp(&s.ops[oi], limit); f != nil {
+			fault, limit = f, r
 		}
 	}
-	for li, bi := range s.live {
+	for li, bi := range s.live[:limit] {
 		e := &s.batch[bi]
 		switch s.verdicts[li] {
 		case Pass:
@@ -819,7 +798,71 @@ func (s *stage) process() error {
 			e.fate = fateDead
 		}
 	}
+	if fault != nil {
+		return fault
+	}
 	return nil
+}
+
+// runOp runs one operator over live records [0, n) and returns its first fault, if any, with the
+// faulting record's position r (< n).
+func (s *stage) runOp(so *stageOp, n int) (*stageFault, int) {
+	st := s.p.state
+	k := so.ctx.OpIndex
+	at := func(r int, code, violation string) (*stageFault, int) {
+		return s.protocol(k, s.recs[r].SequenceID, s.batch[s.live[r]].index, code, violation).(*stageFault), r
+	}
+	s.incoming = append(s.incoming[:0], s.verdicts[:n]...)
+	for start := 0; start < n; {
+		ln := n - start
+		if s.verify {
+			ln = 1
+			if s.incoming[start] != Pass {
+				start++
+				continue
+			}
+		}
+		var recBefore WireRecord
+		var slotBefore [64]byte
+		domain := s.recs[start].DomainID
+		if s.verify {
+			recBefore = s.recs[start]
+			slotBefore = st.readMasked(domain, so.checkSlot|so.info.OwnedSlotBytes)
+		}
+		m, panicked := s.call(so, start, ln)
+		if panicked != nil {
+			f, r := at(start, "NC-E-OPERATOR-TRAP", "panic")
+			f.err.Detail += fmt.Sprintf(": %v", panicked)
+			return f, r
+		}
+		if m < 1 || m > ln {
+			return at(start+min(max(m, 1), ln)-1, "NC-E-OPERATOR-PROTOCOL", "bad_verdict")
+		}
+		for r := start; r < start+m; r++ {
+			if s.incoming[r] != Pass {
+				// A record the operator had to skip keeps its incoming verdict (NC-LIB-ABI-055).
+				if s.verdicts[r] != s.incoming[r] {
+					return at(r, "NC-E-OPERATOR-PROTOCOL", "bad_verdict")
+				}
+				continue
+			}
+			if v := violationOf(&so.ctx, s.verdicts[r]); v != "" {
+				return at(r, "NC-E-OPERATOR-PROTOCOL", v)
+			}
+		}
+		if s.verify {
+			slotAfter := st.readMasked(domain, so.checkSlot|so.info.OwnedSlotBytes)
+			recAfter := &s.recs[start]
+			if slotDiffers(&slotBefore, &slotAfter, so.checkSlot) || recDiffers(&recBefore, recAfter, so.info.OwnedScratchBytes) {
+				return at(start, "NC-E-OPERATOR-PROTOCOL", "ownership")
+			}
+			if s.verdicts[start] == Reject && (slotBefore != slotAfter || recBefore != *recAfter) {
+				return at(start, "NC-E-OPERATOR-PROTOCOL", "write_before_reject")
+			}
+		}
+		start += m
+	}
+	return nil, n
 }
 
 // flush writes the buffered egress and DLQ records. After a fault the terminal stage still
