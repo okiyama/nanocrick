@@ -20,7 +20,7 @@ Design: `docs/intent/museum/museum-design.md` (Handshake). Requirements: `docs/i
 museum/handshake/verify_handshake.sh
 ```
 
-The script takes no arguments. It needs bash 4+, GNU coreutils (`sha256sum`, `timeout`, `mktemp`, `od`), `cmp` and
+The script takes no arguments (`--help` prints its usage line). It needs bash 4+, GNU coreutils (`sha256sum`, `timeout`, `mktemp`, `od`), `cmp` and
 `sed`; to build `nc-rust` and `nc-datagen` it needs a Rust toolchain and a C compiler.
 
 | Variable | Meaning |

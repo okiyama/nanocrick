@@ -7,6 +7,7 @@
 #   export, egress, dlq, stderr   the savepoint image, egress and DLQ bytes, and the stop line the run prints
 #   exit                          exit code of the run (default 0)
 #   hang                          the run never finishes
+#   hang-ignoring-term            the run never finishes and ignores SIGTERM
 #   nosavepoint, noegress, nodlq  the run does not create that file
 #   export-exit                   exit code of the later `savepoint export` of this run's base (default 0)
 #   hang-export                   the later `savepoint export` never finishes
@@ -102,6 +103,10 @@ do_run() {
 
     record run "$role" "$fx" "$dir" "$(state_of "$sp" "$out" "$dlq")" "$0" "${args[@]}"
     [ -f "$d/hang" ] && exec sleep 120
+    if [ -f "$d/hang-ignoring-term" ]; then
+        trap '' TERM
+        while :; do sleep 1; done
+    fi
 
     [ -f "$d/noegress" ] || cp "$d/egress" "$out"
     [ -f "$d/nodlq" ] || cp "$d/dlq" "$dlq"

@@ -113,26 +113,39 @@ fn a_failing_savepoint_export_exits_4_and_starts_no_further_run() {
 fn a_run_or_leg_exceeding_the_timeout_is_terminated_and_exits_5() {
     for dir in ["ref-e2", "leg2"] {
         let mut env = Env::new(&format!("hs055-{dir}"));
-        env.set_var("NC_HANDSHAKE_TIMEOUT_S", "1");
+        env.set_var("NC_HANDSHAKE_TIMEOUT_S", "3");
         env.flag("g1", dir, "hang");
         let t = Instant::now();
         let o = env.run();
         o.assert_code(5);
         assert!(t.elapsed() < Duration::from_secs(20), "the stub hangs for 120 s; the script must terminate it");
-        o.assert_stderr_has(&format!("handshake: FAIL fixture=G1 run={dir}: timed out after 1 s"));
+        o.assert_stderr_has(&format!("handshake: FAIL fixture=G1 run={dir}: timed out after 3 s"));
         assert_eq!(env.trace(), g1_trace_through(dir), "{}", o.all());
     }
 }
 
 // @spec NC-MUSEUM-HS-055
 #[test]
+fn a_run_that_ignores_the_termination_signal_is_killed_and_still_exits_5() {
+    let mut env = Env::new("hs055-kill");
+    env.set_var("NC_HANDSHAKE_TIMEOUT_S", "3");
+    env.flag("g1", "leg1", "hang-ignoring-term");
+    let t = Instant::now();
+    let o = env.run();
+    o.assert_code(5);
+    assert!(t.elapsed() < Duration::from_secs(30), "killed 5 s after the termination signal");
+    o.assert_stderr_has("handshake: FAIL fixture=G1 run=leg1: timed out after 3 s");
+}
+
+// @spec NC-MUSEUM-HS-055
+#[test]
 fn a_savepoint_export_exceeding_the_timeout_is_a_failed_export_with_exit_4() {
     let mut env = Env::new("hs055-export");
-    env.set_var("NC_HANDSHAKE_TIMEOUT_S", "1");
+    env.set_var("NC_HANDSHAKE_TIMEOUT_S", "3");
     env.flag("g1", "ref-e1", "hang-export");
     let o = env.run();
     o.assert_code(4);
-    o.assert_stderr_has("handshake: FAIL fixture=G1 run=ref-e1: savepoint export timed out after 1 s");
+    o.assert_stderr_has("handshake: FAIL fixture=G1 run=ref-e1: savepoint export timed out after 3 s");
 }
 
 // @spec NC-MUSEUM-HS-056
@@ -272,7 +285,7 @@ fn every_non_zero_exit_keeps_the_scratch_directories_created_so_far() {
         if name == "hs059-ref" {
             env.set_exit("g1", "ref-e1", 70);
         } else {
-            env.set_var("NC_HANDSHAKE_TIMEOUT_S", "1");
+            env.set_var("NC_HANDSHAKE_TIMEOUT_S", "3");
             env.flag("g1", "ref-full", "hang");
         }
         let o = env.run();

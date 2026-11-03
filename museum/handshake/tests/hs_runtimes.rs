@@ -175,3 +175,25 @@ fn an_argument_is_a_usage_error_with_exit_2() {
     assert_eq!(o.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&o.stderr).contains("usage: verify_handshake.sh"));
 }
+
+// Not an HS requirement: a runtime executable may be named by a path relative to the current directory.
+#[test]
+fn a_relative_runtime_path_is_resolved_against_the_current_directory() {
+    let mut env = Env::new("rt-relative");
+    env.set_var("NC_RUST_BIN", "bin/nc-rust");
+    env.set_var("NC_GO_BIN", "bin/nc-go");
+    let o = env.run();
+    o.assert_code(0);
+    for c in env.runs().iter().filter(|c| c.role == "nc-rust" || c.role == "nc-go") {
+        assert_eq!(PathBuf::from(&c.exe), env.root.join("bin").join(&c.role), "{}/{}", c.fx, c.dir);
+    }
+}
+
+// Not an HS requirement: --help prints the usage line and succeeds.
+#[test]
+fn help_prints_the_usage_line_and_exits_0() {
+    let env = Env::new("rt-help");
+    let o = std::process::Command::new(env.script()).arg("--help").current_dir(&env.root).output().unwrap();
+    assert_eq!(o.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&o.stdout).contains("usage: verify_handshake.sh"));
+}
