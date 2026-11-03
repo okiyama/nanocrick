@@ -68,24 +68,22 @@ func Validate(r *WireRecord, ctx *ValidationCtx) uint16 {
 	return 0
 }
 
-// DLQRecord is the DLQ form of original: byte-exact except bytes 45..47; the CRC is kept.
+// ToDLQForm turns r, the original ingress record, into its DLQ form in place: byte-exact except
+// bytes 45..47 (dlq_op_index, dlq_reason); the CRC is kept.
 // @spec NC-LIB-ABI-031
-func DLQRecord(original *WireRecord, opIndex uint8, reason uint16) WireRecord {
-	d := *original
-	d.DLQOpIndex = opIndex
-	d.DLQReason = reason
-	return d
+func ToDLQForm(r *WireRecord, opIndex uint8, reason uint16) {
+	r.DLQOpIndex = opIndex
+	r.DLQReason = reason
 }
 
-// EgressRecord is the egress form of a record after the chain: ALERT status, zero op_scratch,
-// CRC recomputed when present.
+// ToEgressForm turns a record after the chain into its egress form in place: ALERT status, zero
+// op_scratch, CRC recomputed when present. In place, because the CRC routine's argument escapes:
+// a form built in a local would be allocated on the heap for every egress record.
 // @spec NC-LIB-ABI-040
-func EgressRecord(r *WireRecord) WireRecord {
-	e := *r
-	e.StatusFlag = StatusAlert
-	e.OpScratch = [16]byte{}
-	if e.RecordFlags&RecFlagCRCPresent != 0 {
-		e.RecordCRC32 = RecordCRC32(&e)
+func ToEgressForm(r *WireRecord) {
+	r.StatusFlag = StatusAlert
+	r.OpScratch = [16]byte{}
+	if r.RecordFlags&RecFlagCRCPresent != 0 {
+		r.RecordCRC32 = RecordCRC32(r)
 	}
-	return e
 }

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -50,20 +52,52 @@ func TestGoldenMatrix(t *testing.T) {
 	}
 }
 
-// Stages run in their own goroutines joined by rings of the configured capacity.
+// goroutineID is the calling goroutine's id, read from its stack header.
+func goroutineID() uint64 {
+	var b [64]byte
+	f := strings.Fields(string(b[:runtime.Stack(b[:], false)]))
+	id, _ := strconv.ParseUint(f[1], 10, 64)
+	return id
+}
+
+// Each stage runs on its own goroutine, observed from inside the stage, and adjacent stages are
+// joined by one ring of the configured capacity.
 // @spec NC-LIB-RT-010
 func TestStagesAreGoroutinesJoinedByRings(t *testing.T) {
-	d := newCell(t, fixtureG1())
+	g := fixtureG1()
+	self := goroutineID()
 	for _, p := range partitions {
 		for _, r := range []int{2, 1024} {
-			os.Remove(d.p("sp.a"))
-			os.Remove(d.p("sp.b"))
-			if _, err := Run(d.config(p, 7, r, false), fraudChain()); err != nil {
+			pl, err := newPipeline(memConfig(t.TempDir(), p, 7, r), &memSource{recs: g}, &countSink{}, &countSink{}, fraudChain())
+			if err != nil {
 				t.Fatal(err)
 			}
-			got := lastTopology
-			if got.stages != len(p) || got.goroutines != len(p) || got.rings != len(p)-1 || (len(p) > 1 && got.ringCap != r) {
-				t.Errorf("p=%v r=%d: %+v", p, r, got)
+			var mu sync.Mutex
+			ids := map[int]uint64{}
+			pl.onStageStart = func(stage int) {
+				mu.Lock()
+				ids[stage] = goroutineID()
+				mu.Unlock()
+			}
+			if rep, err := pl.execute(); err != nil || rep.Stop != StopEndOfStream {
+				t.Fatalf("p=%v r=%d: %+v %v", p, r, rep, err)
+			}
+			seen := map[uint64]bool{self: true}
+			for i := range p {
+				id, ok := ids[i]
+				if !ok || seen[id] {
+					t.Errorf("p=%v r=%d: stage %d ran on goroutine %d (ok=%v), already seen %v", p, r, i, id, ok, seen)
+				}
+				seen[id] = true
+			}
+			for i := 1; i < len(p); i++ {
+				a, b := pl.stages[i-1], pl.stages[i]
+				if a.out == nil || a.out != b.inRing || cap(b.inRing) != r {
+					t.Errorf("p=%v r=%d: ring %d", p, r, i)
+				}
+			}
+			if len(ids) != len(p) || pl.stages[len(p)-1].out != nil || pl.stages[0].inRing != nil {
+				t.Errorf("p=%v r=%d: %d stages, %v", p, r, len(ids), ids)
 			}
 		}
 	}

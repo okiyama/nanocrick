@@ -63,11 +63,14 @@ type ackMsg struct {
 // errAborted: the stage stopped because another stage stopped or failed.
 var errAborted = errors.New("aborted")
 
-// stageFault is a stage's failure, at a record (hasIndex) or not.
+// stageFault is a stage's failure, at a record (hasIndex) or not. limit is the ingress index
+// from which other stages stop processing: the faulting record's index, the next ingress index
+// for a source failure (every record before it was handed on), and 0 for any other failure.
 type stageFault struct {
 	err      *Error
 	index    uint64
 	hasIndex bool
+	limit    uint64
 }
 
 func (f *stageFault) Error() string { return f.err.Error() }
@@ -124,13 +127,18 @@ type terminal struct {
 }
 
 type stage struct {
-	p        *pipeline
-	idx      int
-	in       *ingress      // stage 0
-	inRing   chan envelope // stages after 0
-	out      chan envelope // every stage but the terminal one
-	ack      chan ackMsg   // stage 0 of a multi-stage pipeline
-	term     *terminal     // the terminal stage
+	p      *pipeline
+	idx    int
+	in     *ingress      // stage 0
+	inRing chan envelope // stages after 0
+	out    chan envelope // every stage but the terminal one
+	ack    chan ackMsg   // stage 0 of a multi-stage pipeline
+	term   *terminal     // the terminal stage
+	// gone is closed when this stage's goroutine ends; outGone is the next stage's, termGone the
+	// terminal stage's (stage 0 of a multi-stage pipeline).
+	gone, outGone, termGone chan struct{}
+	// cut: the input ring delivered an element at or after the earliest fault's limit.
+	cut      bool
 	ops      []stageOp
 	last     bool
 	bitmap   *dirtyBitmap
@@ -149,23 +157,31 @@ type pipeline struct {
 	bitmaps       []*dirtyBitmap
 	start         uint64
 	restoredEpoch uint64
-	ringCap       int
-	abort         chan struct{}
-	abortOnce     sync.Once
-	halted        atomic.Bool
-	truncErr      *Error
+	// halted is set once any stage fails; the terminal stage then writes and commits nothing.
+	halted atomic.Bool
+	// faultMin is the smallest limit over the stages' faults (MaxUint64 while none): no stage
+	// processes an element at or after it.
+	faultMin atomic.Uint64
+	truncErr *Error
+	// onStageStart, when set (tests), is called first on each stage's goroutine.
+	onStageStart func(stage int)
 }
 
-// fail marks the run halted and wakes every stage blocked on a ring or acknowledgement.
-func (p *pipeline) fail() {
+// fail records a fault with the given limit and marks the run halted.
+func (p *pipeline) fail(limit uint64) {
+	for {
+		cur := p.faultMin.Load()
+		if limit >= cur || p.faultMin.CompareAndSwap(cur, limit) {
+			break
+		}
+	}
 	p.halted.Store(true)
-	p.abortOnce.Do(func() { close(p.abort) })
 }
 
-// topology of the last run's stages and rings (observed by tests).
-type topology struct{ stages, goroutines, rings, ringCap int }
-
-var lastTopology topology
+// past reports whether m lies at or after the earliest fault's limit.
+func (p *pipeline) past(m *envelope) bool {
+	return (m.kind == kindRec || m.kind == kindBarrier) && m.index >= p.faultMin.Load()
+}
 
 func usageErr(format string, a ...any) *Error { return newErr("NC-E-USAGE", format, a...) }
 
@@ -377,14 +393,15 @@ func newPipeline(cfg Config, src Source, sink, dlq Sink, ops []Operator) (*pipel
 	}
 
 	n, nStages, b := len(ops), len(cfg.Partition), cfg.BatchSize
-	p := &pipeline{state: st, start: start, restoredEpoch: restored, ringCap: cfg.RingCapacity, abort: make(chan struct{})}
+	p := &pipeline{state: st, start: start, restoredEpoch: restored}
+	p.faultMin.Store(math.MaxUint64)
 	var allOwned uint64
 	for _, i := range infos {
 		allOwned |= i.OwnedSlotBytes
 	}
 	k := 0
 	for si, size := range cfg.Partition {
-		s := &stage{p: p, idx: si, last: si == nStages-1, bitmap: newDirtyBitmap(cfg.SlotCount), verify: cfg.VerifyOwnership,
+		s := &stage{p: p, idx: si, last: si == nStages-1, gone: make(chan struct{}), bitmap: newDirtyBitmap(cfg.SlotCount), verify: cfg.VerifyOwnership,
 			batchMax: b, batch: make([]envelope, 0, b+1), recs: make([]WireRecord, 0, b), verdicts: make([]Verdict, 0, b),
 			incoming: make([]Verdict, 0, b), live: make([]int, 0, b)}
 		var stageOwned uint64
@@ -408,19 +425,23 @@ func newPipeline(cfg Config, src Source, sink, dlq Sink, ops []Operator) (*pipel
 	for i := 1; i < nStages; i++ {
 		ring := make(chan envelope, cfg.RingCapacity)
 		p.stages[i-1].out, p.stages[i].inRing = ring, ring
+		p.stages[i-1].outGone = p.stages[i].gone
 	}
 	t := &terminal{sink: sink, dlq: dlq, store: sp, outBuf: make([]WireRecord, 0, b), dlqBuf: make([]WireRecord, 0, b),
 		c: counters{lastCommitted: restored}, stopAt: cfg.StopAtEpoch}
 	if nStages > 1 {
 		t.ack = make(chan ackMsg, 1)
 		p.stages[0].ack = t.ack
+		p.stages[0].termGone = p.stages[nStages-1].gone
 	}
 	p.stages[nStages-1].term = t
 	return p, nil
 }
 
 // execute runs every stage in its own goroutine and gathers the outcome: the fault at the
-// earliest ingress position decides the error.
+// earliest ingress position decides the error (runtime-design §3 fault selection). A stage
+// closes its output ring and its exit channel in a deferred call, so a stage goroutine that
+// ends by runtime.Goexit leaves no other stage blocked; that ends the run as NC-E-INVARIANT.
 // @spec NC-LIB-RT-010, NC-LIB-RT-020, NC-LIB-RT-021, NC-LIB-RT-022, NC-LIB-RT-023, NC-LIB-RT-025, NC-LIB-RT-026, NC-LIB-ABI-062
 func (p *pipeline) execute() (RunReport, error) {
 	errs := make([]error, len(p.stages))
@@ -429,17 +450,23 @@ func (p *pipeline) execute() (RunReport, error) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			errs[i] = s.loop()
-			if s.out != nil {
-				close(s.out)
+			returned := false
+			defer func() {
+				if !returned {
+					p.fail(0)
+				}
+				if s.out != nil {
+					close(s.out)
+				}
+				close(s.gone)
+			}()
+			if p.onStageStart != nil {
+				p.onStageStart(i)
 			}
+			errs[i] = s.loop()
+			returned = true
 		}()
 	}
-	ringCap := 0
-	if len(p.stages) > 1 {
-		ringCap = p.ringCap
-	}
-	lastTopology = topology{stages: len(p.stages), goroutines: len(p.stages), rings: len(p.stages) - 1, ringCap: ringCap}
 	wg.Wait()
 
 	var primary *stageFault
@@ -463,7 +490,10 @@ func (p *pipeline) execute() (RunReport, error) {
 		return rep, primary.err
 	}
 	if !t.stopped {
-		return rep, newErr("NC-E-INVARIANT", "pipeline stages stopped without a stop reason")
+		e := newErr("NC-E-INVARIANT", "pipeline stages stopped without a stop reason")
+		r := rep
+		e.Report = &r
+		return rep, e
 	}
 	rep.Stop = t.stop
 	return rep, nil
@@ -475,8 +505,8 @@ func (s *stage) loop() (err error) {
 		if r := recover(); r != nil {
 			err = &stageFault{err: newErr("NC-E-INVARIANT", "stage %d panicked: %v", s.idx, r)}
 		}
-		if _, ok := err.(*stageFault); ok {
-			s.p.fail()
+		if f, ok := err.(*stageFault); ok {
+			s.p.fail(f.limit)
 		}
 	}()
 	for {
@@ -492,19 +522,33 @@ func (s *stage) loop() (err error) {
 
 // step runs one sub-batch: input, the stage's operators, then forward to the next stage or,
 // at the terminal stage, write, count and commit. It reports true when the stage has finished.
+//
+// After another stage's fault the stage still finishes the records already handed to it that
+// precede the earliest fault (runtime-design §3), so the fault with the smallest ingress index is
+// found whatever the timing; it stops at the first element at or after that fault.
 func (s *stage) step() (bool, error) {
 	s.batch = s.batch[:0]
+	if s.in != nil && s.in.nextIndex >= s.p.faultMin.Load() {
+		return true, errAborted
+	}
 	if err := s.next(); err != nil {
 		return true, err
 	}
 	if len(s.batch) == 0 {
+		if s.cut {
+			return true, errAborted
+		}
 		return true, nil
 	}
 	if err := s.process(); err != nil {
 		return true, err
 	}
 	if s.term != nil {
-		return s.term.handle(s)
+		done, err := s.term.handle(s)
+		if err == nil && !done && s.cut {
+			return true, errAborted
+		}
+		return done, err
 	}
 	lastE := &s.batch[len(s.batch)-1]
 	barrier := lastE.kind == kindBarrier
@@ -513,9 +557,12 @@ func (s *stage) step() (bool, error) {
 	for i := range s.batch {
 		select {
 		case s.out <- s.batch[i]:
-		case <-s.p.abort:
+		case <-s.outGone:
 			return true, errAborted
 		}
+	}
+	if s.cut {
+		return true, errAborted
 	}
 	if barrier {
 		if s.ack == nil {
@@ -527,7 +574,7 @@ func (s *stage) step() (bool, error) {
 					return true, nil
 				}
 				s.committed(a.epoch)
-			case <-s.p.abort:
+			case <-s.termGone:
 				return true, errAborted
 			}
 		}
@@ -549,25 +596,31 @@ func (s *stage) committed(e uint64) {
 	s.setEpoch(e)
 }
 
-// next fills s.batch with the next sub-batch.
+// next fills s.batch with the next sub-batch. A ring stage blocks on its input ring alone: the
+// stage before it always sends or closes the ring (it closes it when it stops), so the stage
+// drains every element handed to it; it stops taking elements at the earliest fault's limit.
 func (s *stage) next() error {
 	if s.in != nil {
 		return s.in.next(s)
 	}
-	select {
-	case m, ok := <-s.inRing:
-		if !ok {
-			return errAborted
-		}
-		s.batch = append(s.batch, m)
-	case <-s.p.abort:
+	m, ok := <-s.inRing
+	if !ok {
 		return errAborted
 	}
-	boundary := s.batch[0].boundary()
+	if s.p.past(&m) {
+		s.cut = true
+		return nil
+	}
+	s.batch = append(s.batch, m)
+	boundary := m.boundary()
 	for !boundary && len(s.batch) < s.batchMax {
 		select {
 		case m, ok := <-s.inRing:
 			if !ok {
+				return nil
+			}
+			if s.p.past(&m) {
+				s.cut = true
 				return nil
 			}
 			s.batch = append(s.batch, m)
@@ -596,7 +649,7 @@ func (in *ingress) next(s *stage) error {
 				s.batch = append(s.batch, envelope{kind: kindTruncated})
 				return nil
 			}
-			return &stageFault{err: asError(err)}
+			return &stageFault{err: asError(err), limit: in.nextIndex}
 		}
 		if n == 0 {
 			in.done = true
@@ -612,8 +665,7 @@ func (in *ingress) next(s *stage) error {
 		in.nextIndex++
 		if reason := Validate(rec, &in.vctx); reason != 0 {
 			s.batch = append(s.batch, envelope{rec: *rec, index: idx, fate: fateDead})
-			d := &s.batch[len(s.batch)-1].rec
-			d.DLQOpIndex, d.DLQReason = NCDLQOpHost, reason
+			ToDLQForm(&s.batch[len(s.batch)-1].rec, NCDLQOpHost, reason)
 			continue
 		}
 		switch rec.StatusFlag {
@@ -636,7 +688,7 @@ func (in *ingress) next(s *stage) error {
 func (s *stage) protocol(k uint32, seq, index uint64, code, violation string) error {
 	e := newErr(code, "operator %d: %s on sequence_id %d", k, violation, seq)
 	e.HasOp, e.OpIndex, e.SequenceID, e.Violation = true, k, seq, violation
-	return &stageFault{err: e, index: index, hasIndex: true}
+	return &stageFault{err: e, index: index, hasIndex: true, limit: index}
 }
 
 // call runs one ApplyBatch under recover: a panic in a Tier-1 operator is NC-E-OPERATOR-TRAP.
@@ -763,24 +815,19 @@ func (s *stage) process() error {
 		case Emit:
 			e.rec, e.fate = s.recs[li], fateDoneEmit
 		case Reject:
-			e.rec.DLQOpIndex, e.rec.DLQReason, e.fate = 0, DLQOperatorReject, fateDead
+			ToDLQForm(&e.rec, 0, DLQOperatorReject)
+			e.fate = fateDead
 		}
 	}
 	return nil
 }
 
-// toEgress turns a record into its egress form in place (abi-design §6).
-func toEgress(e *WireRecord) {
-	e.StatusFlag = StatusAlert
-	e.OpScratch = [16]byte{}
-	if e.RecordFlags&RecFlagCRCPresent != 0 {
-		e.RecordCRC32 = RecordCRC32(e)
-	}
-}
-
+// flush writes the buffered egress and DLQ records. After a fault the terminal stage still
+// drains the records handed to it (runtime-design §3) but writes nothing further (NC-LIB-ABI-062).
 func (t *terminal) flush(p *pipeline) error {
 	if p.halted.Load() {
-		return errAborted
+		t.outBuf, t.dlqBuf = t.outBuf[:0], t.dlqBuf[:0]
+		return nil
 	}
 	if err := t.sink.Push(t.outBuf); err != nil {
 		return &stageFault{err: asError(err)}
@@ -793,7 +840,12 @@ func (t *terminal) flush(p *pipeline) error {
 	return nil
 }
 
+// flushSync flushes and syncs both sinks before a commit or a stop; after a fault the stage
+// stops there instead, with no sync and no commit.
 func (t *terminal) flushSync(p *pipeline) (uint64, uint64, error) {
+	if p.halted.Load() {
+		return 0, 0, errAborted
+	}
 	if err := t.flush(p); err != nil {
 		return 0, 0, err
 	}
@@ -825,7 +877,7 @@ func (t *terminal) handle(s *stage) (bool, error) {
 			switch m.fate {
 			case fateDoneEmit:
 				t.outBuf = append(t.outBuf, m.rec)
-				toEgress(&t.outBuf[len(t.outBuf)-1])
+				ToEgressForm(&t.outBuf[len(t.outBuf)-1])
 				t.c.out++
 			case fateDead:
 				t.dlqBuf = append(t.dlqBuf, m.rec)
@@ -863,20 +915,14 @@ func (t *terminal) handle(s *stage) (bool, error) {
 			t.c.lastCommitted = epoch
 			// The first committed epoch >= --stop-at-epoch ends the run (runtime-design §4).
 			if t.stopAt != 0 && epoch >= t.stopAt {
+				// Capacity 1 and one barrier in flight at a time: the send never blocks.
 				if t.ack != nil {
-					select {
-					case t.ack <- ackMsg{stop: true}:
-					case <-p.abort:
-					}
+					t.ack <- ackMsg{stop: true}
 				}
 				return t.finish(StopAtEpoch)
 			}
 			if t.ack != nil {
-				select {
-				case t.ack <- ackMsg{epoch: epoch}:
-				case <-p.abort:
-					return true, errAborted
-				}
+				t.ack <- ackMsg{epoch: epoch}
 			}
 			s.committed(epoch)
 			return false, nil
