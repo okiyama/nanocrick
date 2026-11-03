@@ -1,7 +1,7 @@
 defmodule Nanocrick.PipelineTest do
   use ExUnit.Case, async: false
   import Nanocrick.Test.Helpers
-  alias Nanocrick.{OpInfo, Pipeline, State, Wire}
+  alias Nanocrick.{Pipeline, State, Wire}
   alias Nanocrick.Fraud
   alias Nanocrick.Test.Datagen
 
