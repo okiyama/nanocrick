@@ -19,6 +19,7 @@ In these specs, "the handshake" is `museum/handshake/verify_handshake.sh`; "the 
 - [x] **NC-MUSEUM-HS-013** — The handshake shall run reference run `ref-full` as `nc-rust` with partition `3` and no stop epoch, to END_OF_STREAM.
 - [x] **NC-MUSEUM-HS-014** — When a reference run exits successfully, the handshake shall export that run's savepoint base before starting any other run.
 - [x] **NC-MUSEUM-HS-015** — Before starting relay leg 1 for a fixture, the handshake shall compare the SHA-256 digests of `ref-full`'s export, egress file and DLQ file with the expected digests committed with that golden fixture (`export.sha256`, `egress.sha256`, `dlq.sha256` in `libraries/conformance/fixtures/`).
+- [ ] **NC-MUSEUM-HS-016** — When a reference run exits, the handshake shall read its JSON stop line and require `code` equal to `NC-OK`, `stop` equal to `"stop_at_epoch"` with `last_epoch` 1 for `ref-e1` and 2 for `ref-e2`, and `stop` equal to `"end_of_stream"` with `last_epoch` 4 for `ref-full`; a failure exits 1 before any relay leg starts.
 
 ## Handshake — Relay
 
