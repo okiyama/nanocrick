@@ -278,13 +278,31 @@ fn header_page(profile_id: u16, slot_count: u64, h: &CommitHeader, root: [u8; 32
 
 /// Trailer page `tp` built from `leaves`, zero-padded.
 fn trailer_page(leaves: &[[u8; 32]], tp: u64) -> Vec<u8> {
-    let mut page = vec![0u8; PAGE as usize];
-    let lo = (tp * LEAVES_PER_PAGE) as usize;
-    let hi = (lo + LEAVES_PER_PAGE as usize).min(leaves.len());
+    trailer_pages(leaves, tp, 1)
+}
+
+/// Trailer pages `tp .. tp + n` built from `leaves`, zero-padded.
+fn trailer_pages(leaves: &[[u8; 32]], tp: u64, n: u64) -> Vec<u8> {
+    let mut pages = vec![0u8; (n * PAGE) as usize];
+    let lo = ((tp * LEAVES_PER_PAGE) as usize).min(leaves.len());
+    let hi = (lo + (n * LEAVES_PER_PAGE) as usize).min(leaves.len());
     for (i, l) in leaves[lo..hi].iter().enumerate() {
-        page[i * 32..i * 32 + 32].copy_from_slice(l);
+        pages[i * 32..i * 32 + 32].copy_from_slice(l);
     }
-    page
+    pages
+}
+
+/// Maximal runs `(first, count)` of consecutive values in ascending `items`.
+#[cfg(feature = "fs")]
+fn runs(items: impl IntoIterator<Item = u64>) -> Vec<(u64, u64)> {
+    let mut v: Vec<(u64, u64)> = Vec::new();
+    for x in items {
+        match v.last_mut() {
+            Some((first, n)) if *first + *n == x => *n += 1,
+            _ => v.push((x, 1)),
+        }
+    }
+    v
 }
 
 fn trailer_page_count(slot_count: u64) -> u64 {
@@ -563,6 +581,9 @@ pub struct CommitStats {
     pub slot_pages_written: u64,
     /// 4 KiB Merkle trailer pages written.
     pub trailer_pages_written: u64,
+    /// The target existed with unknown content (no leaf cache), so the commit first cut it to 0
+    /// bytes and then set its exact size (state-design §5 step 1).
+    pub truncated: bool,
 }
 
 impl CommitStats {
@@ -722,9 +743,7 @@ impl Store {
         f.write_all_at(&live[..slot_region_len(self.slot_count) as usize], PAGE)?;
         let toff = trailer_offset(self.slot_count);
         let tpages = self.trailer_page_count();
-        for tp in 0..tpages {
-            f.write_all_at(&trailer_page(&leaves, tp), toff + tp * PAGE)?;
-        }
+        f.write_all_at(&trailer_pages(&leaves, 0, tpages), toff)?;
         f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root), 0)?;
         span.stop();
         fault("tmp_written", h.epoch_id);
@@ -739,73 +758,89 @@ impl Store {
         span.stop();
         fault("dir_synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
-        Ok(CommitStats { target, created: true, slot_pages_written: page_count(self.slot_count), trailer_pages_written: tpages })
+        Ok(CommitStats { target, created: true, slot_pages_written: page_count(self.slot_count), trailer_pages_written: tpages, truncated: false })
     }
 
     /// In-place commit: dirty slot pages, touched trailer pages, fdatasync, header, fdatasync.
+    /// A target with unknown content (no leaf cache) is truncated and rewritten in full first.
     fn commit_in_place(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path) -> std::io::Result<CommitStats> {
         let cached = self.leaves[target.idx()].take();
         let mut dirty = self.acc[target.idx()].clone();
-        // Without a leaf cache for this file its divergence is unknown: write it in full.
-        let full = dirty.is_full() || cached.is_none();
-        if full {
+        // Without a leaf cache for this file its content is unknown: cut it and write it in full.
+        let unknown = cached.is_none();
+        if unknown {
             dirty.set_all();
         }
         let span = phases::start(Phase::CommitWrite);
         let f = OpenOptions::new().read(true).write(true).open(path)?;
-        if full {
+        if unknown {
             f.set_len(0)?;
             f.set_len(file_size(self.slot_count))?;
         }
-        span.stop();
         let live = state.as_bytes();
         let slots = &live[..(self.slot_count * 64) as usize];
-        let mut leaves = match cached {
-            Some(l) if !full => l,
-            _ => vec![[0u8; 32]; chunk_count(self.slot_count) as usize],
-        };
-        let mut slot_pages = 0;
-        let mut touched_chunks: Vec<u64> = Vec::new();
-        let half = (dirty.pages().count() as u64).div_ceil(2);
+        let mut leaves = cached.unwrap_or_else(|| vec![[0u8; 32]; chunk_count(self.slot_count) as usize]);
+        // One write per run of consecutive dirty pages, the run holding the middle page split
+        // after it for the `payload_partial` fault point.
+        let pages: Vec<u64> = dirty.pages().collect();
+        let half = (pages.len() as u64).div_ceil(2);
         if half == 0 {
             fault("payload_partial", h.epoch_id);
         }
-        let span = phases::start(Phase::CommitWrite);
-        for p in dirty.pages() {
-            let off = (p * PAGE) as usize;
-            f.write_all_at(&live[off..off + PAGE as usize], PAGE + p * PAGE)?;
-            slot_pages += 1;
-            if slot_pages == half {
-                fault("payload_partial", h.epoch_id);
+        let mut written = 0u64;
+        for (first, n) in runs(pages.iter().copied()) {
+            let mut parts = [(first, n), (0, 0)];
+            if written < half && written + n > half {
+                let k = half - written;
+                parts = [(first, k), (first + k, n - k)];
             }
+            for (p, k) in parts.into_iter().filter(|&(_, k)| k > 0) {
+                let off = (p * PAGE) as usize;
+                f.write_all_at(&live[off..off + (k * PAGE) as usize], PAGE + p * PAGE)?;
+                written += k;
+                if written == half {
+                    fault("payload_partial", h.epoch_id);
+                }
+            }
+        }
+        span.stop();
+        let span = phases::start(Phase::CommitHash);
+        let mut touched_chunks: Vec<u64> = Vec::new();
+        for &p in &pages {
             let c = p >> 4;
             if touched_chunks.last() != Some(&c) {
                 touched_chunks.push(c);
             }
         }
-        span.stop();
-        let span = phases::start(Phase::CommitHash);
-        let mut trailer_pages: Vec<u64> = Vec::new();
+        let mut trailer_pages_touched: Vec<u64> = Vec::new();
         for &c in &touched_chunks {
             let lo = (c * CHUNK) as usize;
             let hi = ((c + 1) * CHUNK).min(self.slot_count * 64) as usize;
             leaves[c as usize] = merkle_leaf(&slots[lo..hi]);
             let tp = (c * 32) >> 12;
-            if trailer_pages.last() != Some(&tp) {
-                trailer_pages.push(tp);
+            if trailer_pages_touched.last() != Some(&tp) {
+                trailer_pages_touched.push(tp);
             }
         }
         let root = root_of(&leaves);
         span.stop();
         let toff = trailer_offset(self.slot_count);
-        phases::time(Phase::CommitWrite, || trailer_pages.iter().try_for_each(|&tp| f.write_all_at(&trailer_page(&leaves, tp), toff + tp * PAGE)))?;
+        phases::time(Phase::CommitWrite, || {
+            runs(trailer_pages_touched.iter().copied()).into_iter().try_for_each(|(tp, n)| f.write_all_at(&trailer_pages(&leaves, tp, n), toff + tp * PAGE))
+        })?;
         phases::time(Phase::CommitSync, || f.sync_data())?;
         phases::time(Phase::CommitWrite, || f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root), 0))?;
         fault("header_written", h.epoch_id);
         phases::time(Phase::CommitSync, || f.sync_data())?;
         fault("synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
-        Ok(CommitStats { target, created: false, slot_pages_written: slot_pages, trailer_pages_written: trailer_pages.len() as u64 })
+        Ok(CommitStats {
+            target,
+            created: false,
+            slot_pages_written: pages.len() as u64,
+            trailer_pages_written: trailer_pages_touched.len() as u64,
+            truncated: unknown,
+        })
     }
 
     /// Words of `D`, the merged dirty bitmap not yet folded into `DA` and `DB`.

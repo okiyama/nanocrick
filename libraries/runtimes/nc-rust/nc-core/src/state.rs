@@ -181,11 +181,6 @@ impl DirtyBitmap {
             *w = if n == 64 { u64::MAX } else { (1u64 << n) - 1 };
         }
     }
-    pub(crate) fn is_full(&self) -> bool {
-        let mut full = self.clone();
-        full.set_all();
-        full.words == self.words
-    }
     pub(crate) fn or_from(&mut self, other: &DirtyBitmap) {
         for (a, b) in self.words.iter_mut().zip(&other.words) {
             *a |= *b;
