@@ -273,3 +273,42 @@ fn the_raw_clock_advances_and_the_tick_is_readable() {
     let tick = nc_gym_fraud::clock::adjtimex_tick().expect("x86-64 Linux");
     assert!((9_000..=11_000).contains(&tick), "{tick}");
 }
+
+// @spec NC-GYM-FRAUD-006
+#[test]
+fn a_timed_run_waits_for_the_lock_and_records_its_load() {
+    let out = scratch("lock");
+    let lock = out.join("bench.lock");
+    let held = std::fs::OpenOptions::new().create(true).append(true).open(&lock).unwrap();
+    held.lock().unwrap();
+    let results = out.join("RESULTS.md");
+    let mut child = Command::new(EXE)
+        .args(["--out", out.to_str().unwrap(), "--records", "20000", "--slots", "3000", "--barrier", "2500", "--runs", "3", "--dist", "uniform"])
+        .args(["--lock", lock.to_str().unwrap(), "--max-load", "1000", "--results", results.to_str().unwrap()])
+        .env_remove("NC_GO_BIN")
+        .env_remove("NC_ELIXIR_BIN")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    // The untimed baseline needs no lock; no timed run may start while the lock is held.
+    std::thread::sleep(std::time::Duration::from_secs(4));
+    assert!(child.try_wait().unwrap().is_none(), "fraud-bench finished while the lock was held");
+    let tsv = std::fs::read_to_string(out.join("results.tsv")).unwrap_or_default();
+    assert!(!tsv.lines().any(|l| l.contains("\tmatch\t")), "a timed run ran under a held lock:\n{tsv}");
+    held.unlock().unwrap();
+    // 0, or 2 because nc-go and nc-elixir are not configured here.
+    assert!(matches!(child.wait().unwrap().code(), Some(0) | Some(2)));
+    let rows = rows(&out);
+    let timed: Vec<_> = rows.iter().filter(|r| r[4] == "match").collect();
+    assert_eq!(timed.len(), 2 * 3 * 3, "{rows:?}");
+    for r in &timed {
+        let load: f64 = r[9].parse().unwrap_or_else(|_| panic!("load1 column: {r:?}"));
+        assert!((0.0..1000.0).contains(&load), "{r:?}");
+    }
+    let md = std::fs::read_to_string(&results).unwrap();
+    let line = md.lines().find(|l| l.starts_with("- **Timing discipline**: ")).unwrap_or_else(|| panic!("{md}"));
+    assert!(line.contains(&format!("`{}`", lock.display())) && line.contains("below 1000"), "{line}");
+    let o = Command::new(EXE).args(["--out", out.to_str().unwrap(), "--max-load", "0"]).output().unwrap();
+    assert_eq!(o.status.code(), Some(64), "{}", text(&o));
+}

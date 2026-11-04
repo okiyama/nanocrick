@@ -52,6 +52,10 @@ pub struct Options {
     pub phases: bool,
     /// `--skip-matrix`: run no end-to-end cell (with `--hotpath`, the hot path alone).
     pub skip_matrix: bool,
+    /// `--lock FILE`: hold an exclusive `flock` on FILE around each timed run.
+    pub lock: Option<PathBuf>,
+    /// `--max-load L`: start a timed run only below this 1-minute load average.
+    pub max_load: Option<f64>,
 }
 
 impl Options {
@@ -69,6 +73,8 @@ impl Options {
             hotpath: false,
             phases: false,
             skip_matrix: false,
+            lock: None,
+            max_load: None,
         }
     }
 }
@@ -170,6 +176,65 @@ fn median(mut v: Vec<f64>) -> f64 {
     }
 }
 
+/// The 1-minute load average of `/proc/loadavg` (`f64::MAX` when it cannot be read).
+pub fn load1() -> f64 {
+    read_trim("/proc/loadavg").split_whitespace().next().and_then(|x| x.parse().ok()).unwrap_or(f64::MAX)
+}
+
+/// Quiet timing (§1.1): the lock held around each timed run and the load bound it starts under.
+pub struct Gate {
+    lock: Option<std::fs::File>,
+    max_load: Option<f64>,
+    /// The highest 1-minute load average at which a timed run started.
+    pub max_seen: std::cell::Cell<f64>,
+}
+
+impl Gate {
+    pub fn new(o: &Options) -> Result<Gate, String> {
+        let lock = match &o.lock {
+            Some(p) => Some(std::fs::OpenOptions::new().create(true).append(true).open(p).map_err(|e| format!("{}: {e}", p.display()))?),
+            None => None,
+        };
+        Ok(Gate { lock, max_load: o.max_load, max_seen: std::cell::Cell::new(0.0) })
+    }
+
+    /// Runs `f` holding the lock, once the load is below the bound; returns its result and the
+    /// 1-minute load average read just before it started.
+    // @spec NC-GYM-FRAUD-006
+    pub fn timed<R>(&self, f: impl FnOnce() -> R) -> (R, f64) {
+        let mut said = false;
+        loop {
+            if let Some(l) = &self.lock {
+                l.lock().expect("flock on the --lock file");
+            }
+            let load = load1();
+            if let Some(m) = self.max_load.filter(|&m| load >= m) {
+                if let Some(l) = &self.lock {
+                    let _ = l.unlock();
+                }
+                if !said {
+                    eprintln!("fraud-bench: 1-minute load {load:.2} >= {m}; waiting");
+                    said = true;
+                }
+                std::thread::sleep(std::time::Duration::from_secs(15));
+                continue;
+            }
+            let r = f();
+            if let Some(l) = &self.lock {
+                let _ = l.unlock();
+            }
+            self.max_seen.set(self.max_seen.get().max(load));
+            return (r, load);
+        }
+    }
+
+    fn describe(&self, o: &Options) -> String {
+        let lock = o.lock.as_ref().map_or_else(|| "no lock".to_string(), |p| format!("an exclusive `flock` on `{}` held around each timed run", p.display()));
+        let bound = o.max_load.map_or_else(|| "no load bound".to_string(), |m| format!("each timed run started at a 1-minute load average below {m}"));
+        format!("{lock}; {bound}; highest 1-minute load average at the start of a timed run: {:.2}", self.max_seen.get())
+    }
+}
+
 /// The last few lines of a tool's output as one line, for a failure reason.
 pub fn one_line_tail(s: &str) -> String {
     let lines: Vec<&str> = s.lines().filter(|l| !l.trim().is_empty()).collect();
@@ -250,6 +315,13 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         print(&format!("FAIL: {}: {e}", fx_dir.display()));
         return 1;
     }
+    let gate = match Gate::new(o) {
+        Ok(g) => g,
+        Err(e) => {
+            print(&format!("FAIL: --lock {e}"));
+            return 1;
+        }
+    };
     let tsv_path = o.out.join("results.tsv");
     let mut tsv = match std::fs::File::create(&tsv_path) {
         Ok(f) => std::io::BufWriter::new(f),
@@ -258,7 +330,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             return 1;
         }
     };
-    let _ = writeln!(tsv, "dist\truntime\tpartition\trun\tstatus\twall_ns\trecords_in\trecords_per_s\tdetail");
+    let _ = writeln!(tsv, "dist\truntime\tpartition\trun\tstatus\twall_ns\trecords_in\trecords_per_s\tdetail\tload1");
     let mut exes: BTreeMap<Runtime, Result<Exe, NotRun>> = BTreeMap::new();
     for rt in Runtime::ALL {
         exes.insert(rt, resolve(rt, o.nc_rust.as_deref()));
@@ -330,12 +402,17 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             };
             let mut timed = Vec::new();
             let mut cell_ok = true;
+            let run_load = std::cell::Cell::new(0.0f64);
             for run in 1..=o.runs {
                 let res = (|| -> Result<Result<Timed, Vec<&'static str>>, String> {
                     let d = RunDir::fresh(o.out.join("runs/cell")).map_err(|e| e.to_string())?;
-                    let t = raw_ns();
-                    let r = d.run(exe, &input, &spec(c.partition), None)?;
-                    let wall_ns = raw_ns() - t;
+                    let ((r, wall_ns), load) = gate.timed(|| {
+                        let t = raw_ns();
+                        let r = d.run(exe, &input, &spec(c.partition), None);
+                        (r, raw_ns() - t)
+                    });
+                    run_load.set(load);
+                    let r = r?;
                     if !r.status.success() {
                         return Err(format!("run failed ({}): {}", r.status, r.stop_line()));
                     }
@@ -355,7 +432,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 let id = format!("{dist}\t{}\t{}\t{run}", c.runtime.slug(), c.partition);
                 match res {
                     Ok(Ok(t)) => {
-                        let _ = writeln!(tsv, "{id}\tmatch\t{}\t{}\t{:.0}\t", t.wall_ns, t.records_in, t.per_s());
+                        let _ = writeln!(tsv, "{id}\tmatch\t{}\t{}\t{:.0}\t\t{:.2}", t.wall_ns, t.records_in, t.per_s(), run_load.get());
                         timed.push(t);
                     }
                     Ok(Err(bad)) => {
@@ -387,7 +464,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         }
         if o.phases {
             let runs = match &exes[&Runtime::RustNative] {
-                Ok(exe) => phase_breakdown(o, exe, &input, &spec("3"), &base, print),
+                Ok(exe) => phase_breakdown(o, &gate, exe, &input, &spec("3"), &base, print),
                 Err(e) => Err(e.reason().to_string()),
             };
             if let Err(e) = &runs {
@@ -398,7 +475,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         }
     }
     let _ = tsv.flush();
-    let hot = if o.hotpath { Some(hot_path(o, print)) } else { None };
+    let hot = if o.hotpath { Some(hot_path(o, &gate, print)) } else { None };
     if let Some(h) = &hot {
         if !h.failed.is_empty() {
             tally.failed += 1;
@@ -407,7 +484,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let summary = tally.summary("cells", t0.elapsed());
     if let Some(path) = &o.results {
         let load = format!("`{load_start}` at start, `{}` at end", read_trim("/proc/loadavg"));
-        let md = results_md(o, &medians, &baselines, &unavailable, &bad_runs, &summary, &load, &phase_runs, hot.as_ref());
+        let md = results_md(o, &medians, &baselines, &unavailable, &bad_runs, &summary, &load, &phase_runs, hot.as_ref(), &gate);
         if let Err(e) = std::fs::write(path, md) {
             print(&format!("FAIL: {}: {e}", path.display()));
             return 1;
@@ -425,17 +502,20 @@ fn selected_dists(o: &Options) -> Vec<&'static str> {
 
 /// `--runs` phase-timed runs of the baseline cell, each verified against the baseline digests.
 // @spec NC-GYM-FRAUD-004
-fn phase_breakdown(o: &Options, exe: &Exe, input: &Path, spec: &RunSpec, base: &Digests, print: &mut dyn FnMut(&str)) -> Result<Vec<PhaseRun>, String> {
+fn phase_breakdown(o: &Options, gate: &Gate, exe: &Exe, input: &Path, spec: &RunSpec, base: &Digests, print: &mut dyn FnMut(&str)) -> Result<Vec<PhaseRun>, String> {
     let mut runs = Vec::new();
     for run in 1..=o.runs {
         let d = RunDir::fresh(o.out.join("runs/phases")).map_err(|e| e.to_string())?;
         let mut cmd = d.command(exe, input, spec);
         cmd.env("NC_PHASE_TIMERS", "1");
-        let pair = Pair::now();
-        let t = raw_ns();
-        let f = run_limited(&mut cmd, None)?;
-        let wall_ns = raw_ns() - t;
-        let ratio = pair.mono_over_raw();
+        let ((f, wall_ns, ratio), _) = gate.timed(|| {
+            let pair = Pair::now();
+            let t = raw_ns();
+            let f = run_limited(&mut cmd, None);
+            let wall_ns = raw_ns() - t;
+            (f, wall_ns, pair.mono_over_raw())
+        });
+        let f = f?;
         if !f.status.success() {
             return Err(format!("phase run {run} failed ({}): {}", f.status, nc_conformance::cell::stop_line(&f.stderr)));
         }
@@ -466,7 +546,7 @@ pub struct HotResult {
 /// Runs every in-memory cell `--runs` times and checks that all cells of one stream report the
 /// same counters.
 // @spec NC-GYM-FRAUD-003
-fn hot_path(o: &Options, print: &mut dyn FnMut(&str)) -> HotResult {
+fn hot_path(o: &Options, gate: &Gate, print: &mut dyn FnMut(&str)) -> HotResult {
     let load_start = read_trim("/proc/loadavg");
     let pair = Pair::now();
     let mut r = HotResult { runs: Vec::new(), unavailable: Vec::new(), failed: Vec::new(), load: String::new(), mono_over_raw: 0.0, versions: Vec::new() };
@@ -506,7 +586,7 @@ fn hot_path(o: &Options, print: &mut dyn FnMut(&str)) -> HotResult {
             let mut counters = [0; 5];
             let mut ok = true;
             for _ in 0..o.runs {
-                match hotpath::run_rust(cell, &recs, slots, &scratch) {
+                match gate.timed(|| hotpath::run_rust(cell, &recs, slots, &scratch)).0 {
                     Ok((t, rep)) => {
                         counters = hotpath::counters(&rep);
                         ns.push(t);
@@ -533,7 +613,7 @@ fn hot_path(o: &Options, print: &mut dyn FnMut(&str)) -> HotResult {
                 .map_err(|e| format!("{}: {e}", fixture.display()))
                 .and_then(|()| {
                     drop(recs);
-                    hotpath::run_go(&fixture, slots, o.runs)
+                    gate.timed(|| hotpath::run_go(&fixture, slots, o.runs)).0
                 });
             let _ = std::fs::remove_file(&fixture);
             match go {
@@ -577,6 +657,7 @@ fn results_md(
     load: &str,
     phase_runs: &[(String, Result<Vec<PhaseRun>, String>)],
     hot: Option<&HotResult>,
+    gate: &Gate,
 ) -> String {
     let (plat, cpu, mem) = platform();
     let host = o.host.clone().unwrap_or_else(|| format!("{cpu}, {plat}"));
@@ -603,6 +684,7 @@ fn results_md(
         s,
         "- **Clock**: every duration is read from `CLOCK_MONOTONIC_RAW`; the kernel's `adjtimex` tick was {tick} when this file was written (10000 is the nominal rate, and at 11000 `CLOCK_MONOTONIC` runs 10% fast)"
     );
+    let _ = writeln!(s, "- **Timing discipline**: {}", gate.describe(o));
     let _ = writeln!(s, "- **Harness build**: `fraud-bench` {} build", if cfg!(debug_assertions) { "debug (in-memory timings are not representative)" } else { "release" });
     let _ = writeln!(s, "- **Results directory**: `{}` (filesystem `{}`, from `/proc/mounts`)", out_dir.display(), filesystem_of(&out_dir));
     let _ = writeln!(
@@ -744,6 +826,15 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             "--skip-matrix" => {
                 o.skip_matrix = true;
+                continue;
+            }
+            "--lock" => {
+                o.lock = Some(it.next().ok_or("--lock needs a value")?.into());
+                continue;
+            }
+            "--max-load" => {
+                let v = it.next().ok_or("--max-load needs a value")?;
+                o.max_load = Some(v.parse().ok().filter(|x: &f64| *x > 0.0).ok_or_else(|| format!("--max-load expects a positive number, got {v}"))?);
                 continue;
             }
             _ => {}
