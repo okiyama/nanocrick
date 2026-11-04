@@ -339,6 +339,13 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let mut baselines: Vec<(String, Digests)> = Vec::new();
     let mut unavailable: Vec<(Cell, String)> = Vec::new();
     let mut bad_runs: Vec<(Cell, usize, &'static str, String)> = Vec::new(); // cell, run, status, reason
+    // The in-memory cells run first: they are short, and need no fixture file.
+    let hot = if o.hotpath { Some(hot_path(o, &gate, print)) } else { None };
+    if let Some(h) = &hot {
+        if !h.failed.is_empty() {
+            tally.failed += 1;
+        }
+    }
     let mut phase_runs: Vec<(String, Result<Vec<PhaseRun>, String>)> = Vec::new();
     for dist in selected_dists(o).into_iter().filter(|_| !o.skip_matrix) {
         let cfg = config(o, dist);
@@ -379,6 +386,18 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         };
         print(&format!("{dist} baseline nc-rust native p=3: egress {} dlq {} export {}", base.egress, base.dlq, base.export));
         baselines.push((dist.to_string(), base.clone()));
+        // The phase breakdown runs right after the baseline, before the timed cells.
+        if o.phases {
+            let runs = match &exes[&Runtime::RustNative] {
+                Ok(exe) => phase_breakdown(o, &gate, exe, &input, &spec("3"), &base, print),
+                Err(e) => Err(e.reason().to_string()),
+            };
+            if let Err(e) = &runs {
+                print(&format!("FAILED {dist} phase breakdown: {}", one_line(e)));
+                tally.failed += 1;
+            }
+            phase_runs.push((dist.to_string(), runs));
+        }
         for c in cells().into_iter().filter(|c| c.dist == dist) {
             tally.total += 1;
             let exe = match &exes[&c.runtime] {
@@ -433,6 +452,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 match res {
                     Ok(Ok(t)) => {
                         let _ = writeln!(tsv, "{id}\tmatch\t{}\t{}\t{:.0}\t\t{:.2}", t.wall_ns, t.records_in, t.per_s(), run_load.get());
+                        let _ = tsv.flush();
                         timed.push(t);
                     }
                     Ok(Err(bad)) => {
@@ -462,25 +482,8 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 tally.failed += 1;
             }
         }
-        if o.phases {
-            let runs = match &exes[&Runtime::RustNative] {
-                Ok(exe) => phase_breakdown(o, &gate, exe, &input, &spec("3"), &base, print),
-                Err(e) => Err(e.reason().to_string()),
-            };
-            if let Err(e) = &runs {
-                print(&format!("FAILED {dist} phase breakdown: {}", one_line(e)));
-                tally.failed += 1;
-            }
-            phase_runs.push((dist.to_string(), runs));
-        }
     }
     let _ = tsv.flush();
-    let hot = if o.hotpath { Some(hot_path(o, &gate, print)) } else { None };
-    if let Some(h) = &hot {
-        if !h.failed.is_empty() {
-            tally.failed += 1;
-        }
-    }
     let summary = tally.summary("cells", t0.elapsed());
     if let Some(path) = &o.results {
         let load = format!("`{load_start}` at start, `{}` at end", read_trim("/proc/loadavg"));
@@ -530,6 +533,10 @@ fn phase_breakdown(o: &Options, gate: &Gate, exe: &Exe, input: &Path, spec: &Run
         print(&format!("phase run {run}: {:.3} s", wall_ns as f64 / 1e9));
         runs.push(PhaseRun { wall_ns, records_in, phases });
     }
+    let per = |k: &str| median(runs.iter().map(|x| x.phases.iter().find(|p| p.0 == k).map_or(0.0, |p| p.1) / x.records_in as f64).collect());
+    let names: Vec<String> = runs[0].phases.iter().map(|p| p.0.clone()).collect();
+    let wall = median(runs.iter().map(|x| x.wall_ns as f64 / x.records_in as f64).collect());
+    print(&format!("phases ns/record: run {wall:.1}; {}", names.iter().map(|k| format!("{k} {:.1}", per(k))).collect::<Vec<_>>().join(", ")));
     Ok(runs)
 }
 
