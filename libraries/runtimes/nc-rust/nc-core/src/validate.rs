@@ -1,5 +1,7 @@
 //! Host validation of ingress records (abi-design §5).
-use nc_abi::{dlq, layout, record_crc32, status, WireRecord, NC_RECFLAG_CRC_PRESENT};
+use nc_abi::{dlq, layout, status, WireRecord, NC_RECFLAG_CRC_PRESENT};
+#[cfg(test)]
+use nc_abi::record_crc32;
 
 /// Pipeline facts the validation contract depends on.
 #[derive(Clone, Copy, Debug)]
@@ -17,9 +19,20 @@ pub fn is_control(status_flag: u8) -> bool {
     matches!(status_flag, status::TICK | status::END_OF_STREAM | status::CHECKPOINT)
 }
 
+/// `record_crc32` of `rec`, the value of `nc_abi::record_crc32`, computed with `crc32fast` over a
+/// copy with bytes 40..43 cleared: PCLMULQDQ folding where the CPU has it (abi-design §12).
+pub(crate) fn fast_record_crc32(rec: &WireRecord) -> u32 {
+    let mut b = [0u8; 128];
+    b.copy_from_slice(nc_abi::bytemuck::bytes_of(rec));
+    b[40..44].fill(0);
+    let mut h = crc32fast::Hasher::new();
+    h.update(&b);
+    h.finalize()
+}
+
 /// True when the record's CRC is absent or matches.
 pub fn crc_ok(rec: &WireRecord) -> bool {
-    rec.record_flags & NC_RECFLAG_CRC_PRESENT == 0 || record_crc32(rec) == rec.record_crc32
+    rec.record_flags & NC_RECFLAG_CRC_PRESENT == 0 || fast_record_crc32(rec) == rec.record_crc32
 }
 
 /// True when every field of the control zero-list (abi-design §4) is zero.
@@ -80,4 +93,30 @@ pub fn validate(rec: &WireRecord, ctx: &ValidationCtx) -> Result<(), u16> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// SplitMix64, for reproducible pseudo-random records.
+    fn mix(x: &mut u64) -> u64 {
+        *x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = *x;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    // @spec NC-LIB-ABI-012
+    #[test]
+    fn the_hot_path_crc_equals_the_abi_definition() {
+        let mut x = 11u64;
+        for _ in 0..20_000 {
+            let mut b = [0u8; 128];
+            b.iter_mut().for_each(|v| *v = mix(&mut x) as u8);
+            let r: WireRecord = nc_abi::bytemuck::pod_read_unaligned(&b);
+            assert_eq!(fast_record_crc32(&r), record_crc32(&r));
+        }
+    }
 }

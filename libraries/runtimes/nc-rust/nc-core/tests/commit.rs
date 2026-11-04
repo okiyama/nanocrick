@@ -35,6 +35,7 @@ fn full_write_after_restore_and_exact_size_for_existing_target() {
     assert_eq!(stats.target, Which::A);
     assert!(!stats.created);
     assert_eq!(stats.slot_pages_written, 47, "every page is written");
+    assert!(stats.truncated, "a target that failed validation at open is cut to 0 bytes first");
     let bytes = std::fs::read(file_a(&base)).unwrap();
     assert_eq!(bytes.len() as u64, file_size(3000), "truncated to the exact size");
     assert_eq!(validate_bytes(&bytes).unwrap().epoch_id, 3);
@@ -119,4 +120,56 @@ fn end_of_stream_without_checkpoint_commits_nothing() {
     assert_eq!(read_records(&dir.join("out.bin")).len(), 2, "egress is still drained");
     assert!(!file_a(&dir.join("sp")).exists() && !file_b(&dir.join("sp")).exists());
     assert!(!tmp_of(&file_a(&dir.join("sp"))).exists());
+}
+
+// @spec NC-LIB-STATE-021, NC-LIB-STATE-023
+#[test]
+fn a_full_rewrite_of_a_target_this_process_committed_is_not_truncated() {
+    let dir = tmpdir("full-no-truncate");
+    let base = dir.join("sp");
+    let state = StateTable::new(3000);
+    let (mut store, _) = Store::open(&base, &expect(3000), &state).unwrap();
+    store.commit(&state, &header(1, 1, 0, 0)).unwrap();
+    store.commit(&state, &header(2, 2, 0, 0)).unwrap();
+    // Every page dirty, by ordinary dirtying and then by a whole-table request.
+    for round in 0..2u8 {
+        let mut slot = [0u8; 64];
+        slot[0] = 0x40 + round;
+        let mut bm = DirtyBitmap::new(3000);
+        for d in 0..3000u32 {
+            state.write_slot(d, &slot);
+            bm.mark(d);
+        }
+        if round == 1 {
+            state.mark_all_dirty();
+        }
+        store.merge_barrier(std::slice::from_mut(&mut bm));
+        let epoch = 3 + round as u64;
+        let s = store.commit(&state, &header(epoch, epoch, 0, 0)).unwrap();
+        assert!(!s.created && !s.truncated, "round {round}: {s:?}");
+        assert_eq!(s.slot_pages_written, 47, "round {round}: every page is rewritten");
+        let file = if s.target == Which::A { file_a(&base) } else { file_b(&base) };
+        let bytes = std::fs::read(&file).unwrap();
+        assert_eq!(bytes.len() as u64, file_size(3000));
+        assert_eq!(validate_bytes(&bytes).unwrap().epoch_id, epoch);
+        assert!(bytes[4096..4096 + 3000 * 64].chunks(64).all(|c| c[0] == 0x40 + round));
+    }
+}
+
+// @spec NC-LIB-STATE-021
+#[test]
+fn the_first_commit_to_the_other_file_after_a_restore_is_truncated() {
+    let dir = tmpdir("restore-truncate");
+    let base = dir.join("sp");
+    make_savepoints(&base, 3000, 2); // B.a = epoch 1, B.b = epoch 2
+    let state = StateTable::new(3000);
+    let (mut store, restored) = Store::open(&base, &expect(3000), &state).unwrap();
+    assert_eq!(restored.unwrap().which, Which::B);
+    let s = store.commit(&state, &header(3, 3, 0, 0)).unwrap();
+    assert_eq!(s.target, Which::A);
+    assert!(s.truncated && s.slot_pages_written == 47, "{s:?}");
+    // B.b is the file restored from: its next commit writes only dirty pages, untruncated.
+    let s = store.commit(&state, &header(4, 4, 0, 0)).unwrap();
+    assert_eq!(s.target, Which::B);
+    assert!(!s.truncated && s.slot_pages_written == 0, "{s:?}");
 }

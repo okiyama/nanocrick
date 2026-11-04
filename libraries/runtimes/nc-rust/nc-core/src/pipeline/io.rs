@@ -9,6 +9,25 @@ use std::path::{Path, PathBuf};
 
 const REC: u64 = 128;
 
+/// Starts writing back `len` bytes of `file` at `offset` (`len` 0: to the end of the file) without
+/// waiting and without making anything durable; `fdatasync` stays the only durability point.
+/// Linux `sync_file_range(SYNC_FILE_RANGE_WRITE)`; elsewhere nothing. Advisory: a failure here
+/// would surface at the next `fdatasync`, so it is ignored.
+pub(crate) fn start_writeback(file: &File, offset: u64, len: u64) {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd;
+        extern "C" {
+            fn sync_file_range(fd: i32, offset: i64, nbytes: i64, flags: u32) -> i32;
+        }
+        const SYNC_FILE_RANGE_WRITE: u32 = 2;
+        // SAFETY: a plain system call on a descriptor `file` keeps open; no memory is passed.
+        let _ = unsafe { sync_file_range(file.as_raw_fd(), offset as i64, len as i64, SYNC_FILE_RANGE_WRITE) };
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (file, offset, len);
+}
+
 /// Reads whole 128-byte records; a trailing partial record is `NC-E-INPUT-TRUNCATED`
 /// once every complete record before it has been pulled.
 pub struct FileSource {
@@ -115,7 +134,12 @@ impl Sink for FileSink {
         if recs.is_empty() {
             return Ok(());
         }
-        self.file()?.write_all(bytemuck::cast_slice(recs)).map_err(|e| NcError::io(self.path.display(), e))?;
+        // Opening the file (lazily) sets `records` from its length, so `at` is read after it.
+        self.file()?;
+        let at = self.records * REC;
+        let (file, path) = (self.file.as_ref().expect("opened above"), &self.path);
+        (&*file).write_all(bytemuck::cast_slice(recs)).map_err(|e| NcError::io(path.display(), e))?;
+        start_writeback(file, at, recs.len() as u64 * REC);
         self.records += recs.len() as u64;
         Ok(())
     }

@@ -10,6 +10,7 @@ mod io;
 mod ring;
 
 pub use io::{FileSink, FileSource};
+pub(crate) use io::start_writeback;
 
 /// An operator's verdict on one record: `PASS`, `EMIT`, `DROP` or `REJECT`; any other value is a protocol violation (`bad_verdict`).
 pub type Verdict = u8;

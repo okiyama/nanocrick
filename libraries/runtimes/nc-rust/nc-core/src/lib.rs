@@ -87,6 +87,9 @@ pub mod forms;
 /// The operator pipeline: operators, sources and sinks, builder and run.
 #[cfg(feature = "fs")]
 pub mod pipeline;
+/// Phase timers: where a pipeline run spends its time (off unless enabled).
+#[cfg(feature = "fs")]
+pub mod phases;
 /// Restore of the ingress cursor and the sinks.
 #[cfg(feature = "fs")]
 pub mod restore;

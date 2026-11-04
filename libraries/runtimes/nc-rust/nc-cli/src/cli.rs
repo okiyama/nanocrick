@@ -203,7 +203,22 @@ fn run(args: &[String]) -> Result<RunReport, NcError> {
     if let Some(e) = a.stop_at_epoch {
         b = b.stop_at_epoch(e);
     }
-    b.build()?.run()
+    let timers = std::env::var_os("NC_PHASE_TIMERS").is_some_and(|v| !v.is_empty());
+    if timers {
+        nc_core::phases::enable();
+    }
+    let result = b.build().and_then(|p| p.run());
+    if timers {
+        eprintln!("{}", phases_line());
+    }
+    result
+}
+
+/// The `{"phases_ns":{...}}` line of a run under `NC_PHASE_TIMERS` (runtime-design §5.1).
+// @spec NC-LIB-RT-062
+fn phases_line() -> String {
+    let fields: Vec<String> = nc_core::phases::snapshot().iter().map(|(p, ns)| format!("\"{}\":{ns}", p.name())).collect();
+    format!("{{\"phases_ns\":{{{}}}}}", fields.join(","))
 }
 
 /// Writes `line` and a newline to stdout. A failed write (a closed or full stdout) is an I/O

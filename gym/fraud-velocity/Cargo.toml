@@ -12,5 +12,8 @@ name = "fraud-bench"
 path = "src/main.rs"
 
 [dependencies]
+nc-abi = { package = "nanocrick-abi", path = "../../libraries/runtimes/nc-rust/nc-abi" }
+nc-cli = { path = "../../libraries/runtimes/nc-rust/nc-cli" }
 nc-conformance = { path = "../../libraries/conformance/runner" }
+nc-core = { package = "nanocrick-core", path = "../../libraries/runtimes/nc-rust/nc-core" }
 nc-datagen = { package = "nanocrick-datagen", path = "../../libraries/conformance/datagen" }

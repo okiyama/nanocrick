@@ -39,6 +39,11 @@ The first release: the reference implementation packaged as a library.
   committed savepoint and a restart from it.
 - Package metadata, READMEs, rustdoc on every public item of `nanocrick-abi` and `nanocrick-core`,
   and the licenses: MIT OR Apache-2.0.
+- `nanocrick-core`: `CommitStats::truncated`, set when a commit cut a target of unknown content to
+  0 bytes before rewriting it (state LLD §5 step 1).
+- `nanocrick-core`: `nc_core::phases` (with `fs`), timers of where a pipeline run spends its time
+  (`enable`, `snapshot`, `reset`, `Phase`, `PHASES`). Off unless enabled; `nc-rust run` enables them
+  when `NC_PHASE_TIMERS` is set and writes a `phases_ns` line to stderr before its stop line.
 
 ### Changed
 
@@ -52,3 +57,11 @@ The first release: the reference implementation packaged as a library.
   Feature references such as `nc-core/fs` keep working because they name the dependency key.
 - The repository-internal packages (`nc-cli`, `nc-layout`, `nc-conformance`, `nc-gym-fraud`) are
   marked `publish = false`. `nc-cli` (the `nc-rust` binary) is installed from the repository.
+- **Commit I/O (`nanocrick-core`).** An in-place commit writes each run of consecutive dirty slot
+  pages, and each run of touched trailer pages, with one `pwrite`, and truncates a target before a
+  full rewrite only when its content is unknown (no leaf cache). The bytes written, their order
+  relative to each `fdatasync`, the file contents and the crash points are unchanged; at 1M slots
+  under uniform keys a commit makes 4 write calls instead of about 15,630.
+- **CRC.** `nanocrick-abi`'s `crc32_iso_hdlc` and `record_crc32` fold eight bytes per step
+  (slicing-by-8) instead of one; same results. `nanocrick-core` validates and seals records with
+  the `crc32fast` crate (new dependency; PCLMULQDQ where the CPU has it), again the same values.
