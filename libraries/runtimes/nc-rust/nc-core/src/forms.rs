@@ -1,5 +1,6 @@
 //! DLQ and egress record forms (abi-design §6).
-use nc_abi::{record_crc32, status, WireRecord, NC_RECFLAG_CRC_PRESENT};
+use crate::validate::fast_record_crc32;
+use nc_abi::{status, WireRecord, NC_RECFLAG_CRC_PRESENT};
 
 /// The DLQ form of `original`: byte-exact except bytes 45..47.
 // @spec NC-LIB-ABI-031
@@ -17,7 +18,7 @@ pub fn egress_record(rec: &WireRecord) -> WireRecord {
     e.status_flag = status::ALERT;
     e.op_scratch = [0; 16];
     if e.record_flags & NC_RECFLAG_CRC_PRESENT != 0 {
-        e.record_crc32 = record_crc32(&e);
+        e.record_crc32 = fast_record_crc32(&e);
     }
     e
 }

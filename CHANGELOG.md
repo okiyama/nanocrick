@@ -62,5 +62,6 @@ The first release: the reference implementation packaged as a library.
   full rewrite only when its content is unknown (no leaf cache). The bytes written, their order
   relative to each `fdatasync`, the file contents and the crash points are unchanged; at 1M slots
   under uniform keys a commit makes 4 write calls instead of about 15,630.
-- **CRC (`nanocrick-abi`).** `crc32_iso_hdlc` and `record_crc32` fold eight bytes per step
-  (slicing-by-8) instead of one; same results.
+- **CRC.** `nanocrick-abi`'s `crc32_iso_hdlc` and `record_crc32` fold eight bytes per step
+  (slicing-by-8) instead of one; same results. `nanocrick-core` validates and seals records with
+  the `crc32fast` crate (new dependency; PCLMULQDQ where the CPU has it), again the same values.
