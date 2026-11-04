@@ -15,8 +15,28 @@ The first release: the reference implementation packaged as a library.
   `nanocrick-core` modules under their own names, with the pipeline types at its root and a
   `prelude`. Its `fs` feature (default) holds the file-backed store and the threaded pipeline;
   without it the crate builds for `wasm32-unknown-unknown`.
-- `examples/quickstart.rs` in the facade: a pipeline with a custom operator, a committed savepoint
-  and a restart from it.
+- **Application layouts and profiles**: a program brings its own records and state without a
+  copybook change. `layout_id` `0x80..=0xFF` and `profile_id` `0x8000..=0xFFFF` are reserved for
+  applications (`nc_abi::layout::is_application`, `nc_abi::profile::is_application`, the
+  `APP_FIRST`/`APP_LAST` constants, `NC_LAYOUT_APP_*`/`NC_PROFILE_APP_*` in the C header, and
+  condition names on the id fields of the copybooks). The host treats their payload and slot bytes
+  as opaque while every envelope rule, the ownership masks, dead-letter ordering and savepoints
+  apply as for the catalogue layouts.
+  - `PipelineBuilder::layout`/`profile` accept application ids; an id outside both the catalogue
+    and the application ranges (for example layout `0` or `99`) is now `NC-E-USAGE` at `build()`.
+  - In a pipeline of application layout `L`, a record of layout `L` passes the layout checks, a
+    catalogue layout is `LAYOUT_MISMATCH` and any other application layout `UNKNOWN_LAYOUT`.
+    Catalogue pipelines dead-letter exactly as before.
+  - `SlotRef`: typed little-endian `get_*`/`set_*` accessors by slot offset (`u8` to `i64`, any
+    alignment), `owned()`, and `load`/`store`/`update` of a 64-byte `bytemuck::Pod` view copied
+    under the operator's owned mask.
+  - `WireRecord`: `payload_*`/`set_payload_*` accessors and `payload_view`/`set_payload_view`.
+  - `nc-rust` accepts `--layout 128..255`, `--profile 32768..65535` and the conformance
+    application chain `tally.count,tally.limit` (native and Tier-1 C); the conformance matrix runs
+    its fixture `A1` in 48 cells. Go and Elixir do not implement application ids.
+  - `nanocrick-datagen`: `a1()`, `A1_SEED`, `A1_LAYOUT`, `A1_SLOTS`, and `nc-datagen emit a1`.
+- `examples/quickstart.rs` in the facade: a pipeline over an application layout and profile, a
+  committed savepoint and a restart from it.
 - Package metadata, READMEs, rustdoc on every public item of `nanocrick-abi` and `nanocrick-core`,
   and the licenses: MIT OR Apache-2.0.
 

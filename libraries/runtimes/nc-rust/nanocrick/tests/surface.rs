@@ -183,3 +183,21 @@ fn the_facade_reexports_the_abi_and_the_core_modules_under_their_names() {
     assert_eq!([PASS, EMIT, DROP, REJECT], [0, 1, 2, 3]);
     let _: Option<&dyn TickHandler> = None;
 }
+
+/// The first ```rust block of a Markdown file.
+fn first_rust_block(md: &str) -> &str {
+    let start = md.find("```rust").expect("a rust block");
+    let body = &md[start..];
+    let body = &body[body.find('\n').unwrap() + 1..];
+    &body[..body.find("```").unwrap()]
+}
+
+/// The repository README shows the same quickstart as the crate README, which the doctests compile.
+// @spec NC-LIB-RT-060
+#[test]
+fn the_repository_readme_quickstart_is_the_crate_readme_quickstart() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let crate_readme = std::fs::read_to_string(dir.join("README.md")).unwrap();
+    let repo_readme = std::fs::read_to_string(dir.join("../../../../README.md")).unwrap();
+    assert_eq!(first_rust_block(&repo_readme), first_rust_block(&crate_readme));
+}

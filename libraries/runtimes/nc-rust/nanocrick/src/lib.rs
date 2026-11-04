@@ -16,42 +16,51 @@
 //!
 //! # Quickstart
 //!
-//! An operator declares the layout and slot profile it handles, the slot bytes and `op_scratch`
-//! bytes it owns, and returns a verdict per record:
+//! A program brings its own records and state: an application layout id (`0x80..=0xFF`) names
+//! its record payload and an application profile id (`0x8000..=0xFFFF`) its slot contents, and the
+//! library carries both as opaque bytes. An operator declares the layout and profile it handles,
+//! the slot bytes and `op_scratch` bytes it owns, and returns a verdict per record:
 //!
 //! ```
+//! use bytemuck::{Pod, Zeroable};
 //! use nanocrick::abi::{layout, profile, NC_ABI_VERSION};
 //! use nanocrick::prelude::*;
 //!
-//! /// Sums each account's spend and emits the record that takes the total past a limit.
-//! struct SpendLimit {
-//!     limit_cents: i64,
+//! const ORDERS: u8 = layout::APP_FIRST; // payload bytes 0..4: units ordered (u32)
+//! const CUSTOMER: u16 = profile::APP_FIRST; // the slot below
+//!
+//! #[repr(C)]
+//! #[derive(Clone, Copy, Pod, Zeroable)]
+//! struct Customer {
+//!     orders: u64,
+//!     units: u64,
+//!     _unused: [u8; 48],
 //! }
 //!
-//! impl Operator for SpendLimit {
+//! /// Counts each customer's orders and units; emits the order that takes them past 100 units.
+//! struct Loyalty;
+//!
+//! impl Operator for Loyalty {
 //!     fn info(&self) -> OpInfo {
 //!         OpInfo {
-//!             name: "example.spend_limit",
+//!             name: "example.loyalty",
 //!             abi_version: NC_ABI_VERSION,
-//!             layout_id: layout::FRAUD_AUTH,
-//!             profile_id: profile::ACCOUNT,
-//!             // `total_spend_cents` (bytes 0..7) and `risk_flags[0]` (byte 32).
-//!             owned_slot_bytes: 0x0000_0001_0000_00FF,
+//!             layout_id: ORDERS,
+//!             profile_id: CUSTOMER,
+//!             owned_slot_bytes: 0xFFFF, // slot bytes 0..16: `orders` and `units`
 //!             owned_scratch_bytes: 0,
 //!             algebra: Algebra::default(),
 //!         }
 //!     }
 //!
 //!     fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
-//!         let account = slot.account();
-//!         let total = account.total_spend_cents().wrapping_add(rec.primary_value);
-//!         account.set_total_spend_cents(total);
-//!         if total > self.limit_cents && account.risk_flag(0) == 0 {
-//!             account.set_risk_flag(0, 1);
-//!             EMIT
-//!         } else {
-//!             DROP
-//!         }
+//!         let units = u64::from(rec.payload_u32(0));
+//!         let crossed = slot.update(|c: &mut Customer| {
+//!             c.orders += 1;
+//!             c.units += units;
+//!             c.units > 100 && c.units - units <= 100
+//!         });
+//!         if crossed { EMIT } else { DROP }
 //!     }
 //! }
 //!
@@ -64,10 +73,10 @@
 //!     .sink(FileSink::open(&dir.join("egress.bin"))?)
 //!     .dlq(FileSink::open(&dir.join("dlq.bin"))?)
 //!     .savepoint(dir.join("sp"))
-//!     .layout(layout::FRAUD_AUTH)
-//!     .profile(profile::ACCOUNT)
+//!     .layout(ORDERS)
+//!     .profile(CUSTOMER)
 //!     .slot_count(1024)
-//!     .operators(vec![Box::new(SpendLimit { limit_cents: 10_000 })])
+//!     .operators(vec![Box::new(Loyalty)])
 //!     .build()?;
 //! let report = pipeline.run()?;
 //! assert_eq!(report.stop, StopReason::EndOfInput);
@@ -76,8 +85,10 @@
 //! # }
 //! ```
 //!
-//! `examples/quickstart.rs` runs this operator over a file of records with a CHECKPOINT and
-//! verifies the savepoint it commits.
+//! `examples/quickstart.rs` runs this kind of operator over a file of records with a CHECKPOINT,
+//! verifies the savepoint it commits and restarts from it. The catalogue layouts and profiles the
+//! copybooks define (for example the fraud `ACCOUNT` profile, with typed accessors on
+//! `SlotRef::account`) work the same way.
 //!
 //! # Features
 //!
@@ -88,6 +99,7 @@
 //!   in-memory savepoint images (`savepoint::image`, `savepoint::validate_bytes`).
 #![warn(missing_docs)]
 
+// @spec NC-LIB-RT-060, NC-LIB-RT-061
 pub use nc_abi as abi;
 
 pub use nc_core::{error, forms, savepoint, state, validate, NcError};
@@ -103,6 +115,12 @@ pub use nc_core::pipeline::{
     AccountRef, Algebra, FileSink, FileSource, OpInfo, Operator, Pipeline, PipelineBuilder, RunReport, Sink, SlotRef,
     Source, StopReason, TickHandler, Verdict, DROP, EMIT, PASS, REJECT,
 };
+
+/// The crate README's code blocks, compiled as doctests (its quickstart is `no_run`: it reads
+/// files from the working directory).
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;
 
 /// The items a pipeline program needs: `use nanocrick::prelude::*;`.
 pub mod prelude {

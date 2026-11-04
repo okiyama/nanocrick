@@ -3,9 +3,10 @@
 A small, deterministic stream-processing and state engine ("micro Apache Flink"), built for exact,
 repeatable behavior:
 
-- **Fixed-width records and state.** Every record is 128 bytes and every keyed state slot 64 bytes,
-  with layouts defined once (COBOL copybooks mirrored by a C header and checked against them field
-  by field).
+- **Fixed-width records and state.** Every record is 128 bytes and every keyed state slot 64 bytes.
+  The envelope and the catalogue layouts are defined once (COBOL copybooks mirrored by a C header
+  and checked against them field by field); a program defines its own payload and slot contents
+  under application ids.
 - **Operator chains with disjoint ownership.** Each operator declares the slot bytes and scratch
   bytes it owns; a chain can be split into one, two or three stages joined by bounded rings, and
   every split gives the same output.
@@ -20,41 +21,51 @@ repeatable behavior:
 ```toml
 [dependencies]
 nanocrick = "0.1"
+bytemuck = { version = "1", features = ["derive"] }
 ```
 
-```rust
+A program brings its own records and state: it picks an application layout id (`0x80..=0xFF`) for its record payload and an application profile id (`0x8000..=0xFFFF`) for its 64-byte slots, and nanocrick carries both as opaque bytes under its envelope validation, ownership rules, ordered dead letters and savepoints. An operator declares the layout and profile it handles and the slot bytes it owns, and returns a verdict per record:
+
+```rust,no_run
+use bytemuck::{Pod, Zeroable};
 use nanocrick::abi::{layout, profile, NC_ABI_VERSION};
 use nanocrick::prelude::*;
 
-/// Sums each account's spend and emits the record that takes the total past a limit.
-struct SpendLimit {
-    limit_cents: i64,
+const ORDERS: u8 = layout::APP_FIRST; // record payload bytes 0..4: units ordered (u32)
+const CUSTOMER: u16 = profile::APP_FIRST; // slot contents: `Customer`
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Customer {
+    orders: u64,
+    units: u64,
+    _unused: [u8; 48],
 }
 
-impl Operator for SpendLimit {
+/// Counts each customer's orders and units; emits the order that takes them past 100 units.
+struct Loyalty;
+
+impl Operator for Loyalty {
     fn info(&self) -> OpInfo {
         OpInfo {
-            name: "example.spend_limit",
+            name: "example.loyalty",
             abi_version: NC_ABI_VERSION,
-            layout_id: layout::FRAUD_AUTH,
-            profile_id: profile::ACCOUNT,
-            // `total_spend_cents` (slot bytes 0..7) and `risk_flags[0]` (byte 32).
-            owned_slot_bytes: 0x0000_0001_0000_00FF,
+            layout_id: ORDERS,
+            profile_id: CUSTOMER,
+            owned_slot_bytes: 0xFFFF, // slot bytes 0..16: `orders` and `units`
             owned_scratch_bytes: 0,
             algebra: Algebra::default(),
         }
     }
 
     fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
-        let account = slot.account();
-        let total = account.total_spend_cents().wrapping_add(rec.primary_value);
-        account.set_total_spend_cents(total);
-        if total > self.limit_cents && account.risk_flag(0) == 0 {
-            account.set_risk_flag(0, 1);
-            EMIT
-        } else {
-            DROP
-        }
+        let units = u64::from(rec.payload_u32(0));
+        let crossed = slot.update(|c: &mut Customer| {
+            c.orders += 1;
+            c.units += units;
+            c.units > 100 && c.units - units <= 100
+        });
+        if crossed { EMIT } else { DROP }
     }
 }
 
@@ -64,10 +75,10 @@ fn main() -> Result<(), NcError> {
         .sink(FileSink::open("egress.bin".as_ref())?)
         .dlq(FileSink::open("dlq.bin".as_ref())?)
         .savepoint("sp")
-        .layout(layout::FRAUD_AUTH)
-        .profile(profile::ACCOUNT)
+        .layout(ORDERS)
+        .profile(CUSTOMER)
         .slot_count(1024)
-        .operators(vec![Box::new(SpendLimit { limit_cents: 10_000 })])
+        .operators(vec![Box::new(Loyalty)])
         .build()?
         .run()?;
     println!("{report:?}");
@@ -76,7 +87,8 @@ fn main() -> Result<(), NcError> {
 ```
 
 `examples/quickstart.rs` writes an input file, runs this pipeline, verifies the committed savepoint
-and restarts from it: `cargo run --example quickstart`.
+and restarts from it: `cargo run --example quickstart`. `SlotRef` also offers typed little-endian
+`get_*`/`set_*` accessors by offset, and `WireRecord` `payload_*` ones.
 
 ## Crates
 

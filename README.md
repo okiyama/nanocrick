@@ -7,42 +7,51 @@ nanocrick is a small stream-processing and deterministic state engine for Rust, 
 ```toml
 [dependencies]
 nanocrick = "0.1"
+bytemuck = { version = "1", features = ["derive"] }
 ```
 
-An operator declares the record layout and slot profile it handles and the slot bytes it owns, and returns a verdict per record; the pipeline validates input, runs the chain, writes egress and dead letters, and commits savepoints at CHECKPOINT records:
+A program brings its own records and state: it picks an application layout id (`0x80..=0xFF`) for its record payload and an application profile id (`0x8000..=0xFFFF`) for its 64-byte slots, and nanocrick carries both as opaque bytes under its envelope validation, ownership rules, ordered dead letters and savepoints. An operator declares the layout and profile it handles and the slot bytes it owns, and returns a verdict per record:
 
-```rust
+```rust,no_run
+use bytemuck::{Pod, Zeroable};
 use nanocrick::abi::{layout, profile, NC_ABI_VERSION};
 use nanocrick::prelude::*;
 
-/// Sums each account's spend and emits the record that takes the total past a limit.
-struct SpendLimit {
-    limit_cents: i64,
+const ORDERS: u8 = layout::APP_FIRST; // record payload bytes 0..4: units ordered (u32)
+const CUSTOMER: u16 = profile::APP_FIRST; // slot contents: `Customer`
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Customer {
+    orders: u64,
+    units: u64,
+    _unused: [u8; 48],
 }
 
-impl Operator for SpendLimit {
+/// Counts each customer's orders and units; emits the order that takes them past 100 units.
+struct Loyalty;
+
+impl Operator for Loyalty {
     fn info(&self) -> OpInfo {
         OpInfo {
-            name: "example.spend_limit",
+            name: "example.loyalty",
             abi_version: NC_ABI_VERSION,
-            layout_id: layout::FRAUD_AUTH,
-            profile_id: profile::ACCOUNT,
-            owned_slot_bytes: 0x0000_0001_0000_00FF, // total_spend_cents (bytes 0..7), risk_flags[0] (byte 32)
+            layout_id: ORDERS,
+            profile_id: CUSTOMER,
+            owned_slot_bytes: 0xFFFF, // slot bytes 0..16: `orders` and `units`
             owned_scratch_bytes: 0,
             algebra: Algebra::default(),
         }
     }
 
     fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
-        let account = slot.account();
-        let total = account.total_spend_cents().wrapping_add(rec.primary_value);
-        account.set_total_spend_cents(total);
-        if total > self.limit_cents && account.risk_flag(0) == 0 {
-            account.set_risk_flag(0, 1);
-            EMIT
-        } else {
-            DROP
-        }
+        let units = u64::from(rec.payload_u32(0));
+        let crossed = slot.update(|c: &mut Customer| {
+            c.orders += 1;
+            c.units += units;
+            c.units > 100 && c.units - units <= 100
+        });
+        if crossed { EMIT } else { DROP }
     }
 }
 
@@ -52,10 +61,10 @@ fn main() -> Result<(), NcError> {
         .sink(FileSink::open("egress.bin".as_ref())?)
         .dlq(FileSink::open("dlq.bin".as_ref())?)
         .savepoint("sp")
-        .layout(layout::FRAUD_AUTH)
-        .profile(profile::ACCOUNT)
+        .layout(ORDERS)
+        .profile(CUSTOMER)
         .slot_count(1024)
-        .operators(vec![Box::new(SpendLimit { limit_cents: 10_000 })])
+        .operators(vec![Box::new(Loyalty)])
         .build()?
         .run()?;
     println!("{report:?}");
@@ -63,7 +72,7 @@ fn main() -> Result<(), NcError> {
 }
 ```
 
-A complete program that writes its input, runs, verifies the committed savepoint and restarts from it: `libraries/runtimes/nc-rust/nanocrick/examples/quickstart.rs` (`cargo run -p nanocrick --example quickstart` in `libraries/runtimes/nc-rust`). The crate documentation (`cargo doc -p nanocrick --open`) covers the rest of the API.
+A complete program that writes its input, runs, verifies the committed savepoint and restarts from it: `libraries/runtimes/nc-rust/nanocrick/examples/quickstart.rs` (`cargo run -p nanocrick --example quickstart` in `libraries/runtimes/nc-rust`). `SlotRef` also has typed little-endian `get_*`/`set_*` accessors by offset and `WireRecord` `payload_*` ones; the catalogue layouts and profiles of the ABI (such as the fraud `ACCOUNT` profile behind the reference chain) work the same way. The crate documentation (`cargo doc -p nanocrick --open`) covers the rest of the API.
 
 ## Crates
 

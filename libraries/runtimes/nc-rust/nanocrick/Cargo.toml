@@ -24,3 +24,7 @@ nc-core = { package = "nanocrick-core", version = "0.1.0", path = "../nc-core", 
 # subset (state table, validation, record forms, Merkle hashing, savepoint images).
 default = ["fs"]
 fs = ["nc-core/fs"]
+
+[dev-dependencies]
+# The quickstart derives `Pod` for its own slot struct, as a program using application profiles does.
+bytemuck.workspace = true
