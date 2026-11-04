@@ -135,8 +135,9 @@ commit in each consumer's own repository, made from that repository's session:
    dependency key.
 2. Build: cargo re-resolves the three changed lines and rewrites `Cargo.lock` (commit it with the
    bump; `cargo update -p nanocrick-abi` does not apply yet, since the old lock names the old
-   packages). Then run the consumer's own gates. Nothing a consumer uses changed behavior: the catalogue layouts and profiles, host
-   validation, record forms, the state table, savepoint images, the A/B store and `verify`/`export`
+   packages). Then run the consumer's own gates. Nothing a consumer uses changed behavior: the
+   catalogue layouts and profiles, host validation, record forms, the state table, savepoint images,
+   the A/B store and `verify`/`export`
    behave as at `1b89bff`. The one new rejection, `PipelineBuilder::build` returning `NC-E-USAGE`
    for a layout or profile id outside the catalogue and application ranges, does not apply to
    layout 3, profile 2 or profile 4.
