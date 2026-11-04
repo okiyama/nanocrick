@@ -118,7 +118,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 let mut runs = Vec::new();
                 for k in 1..=o.runs {
                     let d = RunDir::fresh(o.out.join(format!("{label}-{n}"))).map_err(|e| e.to_string())?;
-                    let spec = RunSpec { slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
+                    let spec = RunSpec { chain: &crate::cell::FRAUD_CHAIN, slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
                     let t = Instant::now();
                     let kib = measure(&probe_exe, d.command(&exe, input, &spec), limit)?;
                     print(&format!("{label} {n} records run {k}/{} peak_rss_kib={kib} ({:.1} s)", o.runs, t.elapsed().as_secs_f64()));

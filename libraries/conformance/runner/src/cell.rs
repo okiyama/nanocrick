@@ -250,9 +250,24 @@ pub fn resolve_fault(rt: Runtime) -> Result<Exe, NotRun> {
     }
 }
 
-/// The flags of one `run` beyond the fixed reference-chain ones.
+/// The operator chain of a run, as its `--profile`, `--layout` and `--operators` flags.
+#[derive(Debug)]
+pub struct Chain {
+    pub profile: &'static str,
+    pub layout: &'static str,
+    pub operators: &'static str,
+}
+
+/// The reference fraud chain (conformance-design §3), over `G1`–`G3` and `K1`.
+pub const FRAUD_CHAIN: Chain = Chain { profile: "account", layout: "fraud_auth", operators: "fraud.spend,fraud.velocity,fraud.geo" };
+
+/// The application chain (conformance-design §3.4), over `A1`: layout `0x80`, profile `0x8000`.
+pub const TALLY_CHAIN: Chain = Chain { profile: "32768", layout: "128", operators: "tally.count,tally.limit" };
+
+/// The flags of one `run`.
 #[derive(Clone, Debug)]
 pub struct RunSpec {
+    pub chain: &'static Chain,
     pub slots: u64,
     pub partition: String,
     pub batch: Option<usize>,
@@ -278,8 +293,8 @@ impl RunDir {
     pub fn run_args(&self, exe: &Exe, input: &Path, s: &RunSpec) -> Vec<String> {
         let d = |f: &str| self.p(f).display().to_string();
         let mut a: Vec<String> = vec!["run".into(), "--in".into(), input.display().to_string(), "--out".into(), d("egress.bin"), "--dlq".into(), d("dlq.bin")];
-        a.extend(["--savepoint".into(), d("sp"), "--profile".into(), "account".into(), "--layout".into(), "fraud_auth".into()]);
-        a.extend(["--slots".into(), s.slots.to_string(), "--operators".into(), "fraud.spend,fraud.velocity,fraud.geo".into()]);
+        a.extend(["--savepoint".into(), d("sp"), "--profile".into(), s.chain.profile.into(), "--layout".into(), s.chain.layout.into()]);
+        a.extend(["--slots".into(), s.slots.to_string(), "--operators".into(), s.chain.operators.into()]);
         a.extend(["--partition".into(), s.partition.clone()]);
         a.extend(exe.run_flags.iter().cloned());
         if let Some(b) = s.batch {

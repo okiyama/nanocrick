@@ -1,13 +1,28 @@
 //! Conformance matrix (conformance-design §6.1, §6.3): G1–G3 × runtime × partition × batch × ring ×
-//! `--verify-ownership`, each cell's digests compared with the committed golden digests.
-use crate::cell::{one_line, resolve, time_limit, Digests, NotRun, RunDir, RunSpec, Runtime, Tally};
+//! `--verify-ownership` over the fraud chain, and A1 × the two nc-rust forms × the two-operator
+//! partitions × batch × ring × `--verify-ownership` over the application chain, each cell's digests
+//! compared with the committed golden digests.
+use crate::cell::{one_line, resolve, time_limit, Chain, Digests, NotRun, RunDir, RunSpec, Runtime, Tally, FRAUD_CHAIN, TALLY_CHAIN};
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-pub const FIXTURES: [&str; 3] = ["g1", "g2", "g3"];
+pub const FIXTURES: [&str; 4] = ["g1", "g2", "g3", "a1"];
+/// The partitions of the three-operator fraud chain (`G1`–`G3`).
 pub const PARTITIONS: [&str; 3] = ["3", "2,1", "1,1,1"];
+/// The partitions of the two-operator application chain (`A1`).
+pub const APP_PARTITIONS: [&str; 2] = ["2", "1,1"];
+/// The runtimes that run the application chain; `nc-go` and `nc-elixir` do not (`[D]`).
+pub const APP_RUNTIMES: [Runtime; 2] = [Runtime::RustNative, Runtime::RustCffi];
+
+/// The chain, slot count, partitions and runtimes of a fixture's cells.
+fn fixture_cells(fixture: &str) -> (&'static Chain, u64, &'static [&'static str], &'static [Runtime]) {
+    match fixture {
+        "a1" => (&TALLY_CHAIN, nc_datagen::A1_SLOTS, &APP_PARTITIONS, &APP_RUNTIMES),
+        _ => (&FRAUD_CHAIN, 3000, &PARTITIONS, &Runtime::ALL),
+    }
+}
 pub const BATCHES: [usize; 3] = [1, 7, 4096];
 pub const RINGS: [usize; 2] = [2, 1024];
 
@@ -35,12 +50,14 @@ impl Cell {
     }
 }
 
-/// Every cell of the matrix, in a fixed order.
+/// Every cell of the matrix, in a fixed order: the `G1`–`G3` cells, then the `A1` cells.
+// @spec NC-LIB-CONF-021, NC-LIB-CONF-034
 pub fn cells() -> Vec<Cell> {
     let mut v = Vec::new();
     for fixture in FIXTURES {
-        for runtime in Runtime::ALL {
-            for partition in PARTITIONS {
+        let (_, _, partitions, runtimes) = fixture_cells(fixture);
+        for &runtime in runtimes {
+            for &partition in partitions {
                 for batch in BATCHES {
                     for ring in RINGS {
                         for verify_ownership in [false, true] {
@@ -66,8 +83,10 @@ pub struct Filter {
 }
 
 impl Filter {
-    /// Every listed value must lie on its axis, so the filter never selects an empty matrix; the
-    /// error names the first value that does not and the accepted values of its axis.
+    /// Every listed value must lie on its axis, and the values together must select at least one
+    /// cell, so the filter never selects an empty matrix; the error names the first value that is
+    /// off its axis and that axis's accepted values, or says the combination selects no cell.
+    // @spec NC-LIB-CONF-036, NC-LIB-CONF-037
     pub fn validate(&self) -> Result<(), String> {
         fn check<T: PartialEq + std::fmt::Display>(flag: &str, given: &[T], axis: &[T]) -> Result<(), String> {
             match given.iter().find(|v| !axis.contains(v)) {
@@ -78,9 +97,19 @@ impl Filter {
         let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
         check("--fixture", &self.fixtures, &s(&FIXTURES))?;
         check("--runtime", &self.runtimes, &s(&Runtime::ALL.map(Runtime::slug)))?;
-        check("--partition", &self.partitions, &s(&PARTITIONS))?;
+        let partitions: Vec<String> = s(&PARTITIONS).into_iter().chain(s(&APP_PARTITIONS)).collect();
+        check("--partition", &self.partitions, &partitions)?;
         check("--batch", &self.batches, &BATCHES)?;
-        check("--ring", &self.rings, &RINGS)
+        check("--ring", &self.rings, &RINGS)?;
+        if !cells().iter().any(|c| self.keeps(c)) {
+            return Err(format!(
+                "this combination of filters selects no cell (A1 runs in {} with partitions {}; G1-G3 with partitions {})",
+                APP_RUNTIMES.map(Runtime::slug).join(" and "),
+                APP_PARTITIONS.join(" and "),
+                PARTITIONS.join(", ")
+            ));
+        }
+        Ok(())
     }
 
     fn keeps(&self, c: &Cell) -> bool {
@@ -113,6 +142,7 @@ fn write_fixture(name: &str, path: &Path) -> std::io::Result<()> {
         "g1" => nc_datagen::g1(),
         "g2" => nc_datagen::g2(),
         "g3" => nc_datagen::g3(),
+        "a1" => nc_datagen::a1(),
         _ => unreachable!(),
     };
     nc_datagen::write_file(path, &recs)
@@ -192,8 +222,10 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 p
             }
         };
+        let (chain, slots, _, _) = fixture_cells(c.fixture);
         let spec = RunSpec {
-            slots: 3000,
+            chain,
+            slots,
             partition: c.partition.to_string(),
             batch: Some(c.batch),
             ring: Some(c.ring),

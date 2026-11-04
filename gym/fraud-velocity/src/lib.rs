@@ -225,7 +225,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             }
             print(&format!("generated {} in {:.1} s", input.display(), t.elapsed().as_secs_f64()));
         }
-        let spec = |partition: &str| RunSpec { slots: o.slots, partition: partition.into(), batch: None, ring: None, verify_ownership: false };
+        let spec = |partition: &str| RunSpec { chain: &nc_conformance::cell::FRAUD_CHAIN, slots: o.slots, partition: partition.into(), batch: None, ring: None, verify_ownership: false };
         // Baseline: nc-rust --operator-impl native --partition 3, untimed, before any timed run.
         let base = match &exes[&Runtime::RustNative] {
             Ok(exe) => (|| -> Result<Digests, String> {

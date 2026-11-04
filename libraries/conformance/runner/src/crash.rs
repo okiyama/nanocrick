@@ -53,7 +53,7 @@ pub struct Options {
 const PARTITIONS: [&str; 3] = ["3", "2,1", "1,1,1"];
 
 fn spec(partition: &str) -> RunSpec {
-    RunSpec { slots: 3000, partition: partition.into(), batch: None, ring: None, verify_ownership: false }
+    RunSpec { chain: &crate::cell::FRAUD_CHAIN, slots: 3000, partition: partition.into(), batch: None, ring: None, verify_ownership: false }
 }
 
 /// Garbage past the committed cursors, restart without fault variables, run to END_OF_STREAM,

@@ -205,7 +205,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         let res = (|| -> Result<usize, String> {
             let d = RunDir::fresh(out.join(label)).map_err(|e| e.to_string())?;
             let trace = d.p("strace.txt");
-            let spec = RunSpec { slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
+            let spec = RunSpec { chain: &crate::cell::FRAUD_CHAIN, slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
             let mut c = Command::new("strace");
             c.args(["-f", "-y", "-e", "trace=openat,write,pwrite64,fdatasync,fsync,rename,renameat,renameat2", "-o"])
                 .arg(&trace)

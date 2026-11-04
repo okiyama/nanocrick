@@ -270,6 +270,54 @@ pub fn k1() -> Vec<WireRecord> {
     generate(&golden(Dist::Uniform, 1000))
 }
 
+/// The seed of the application fixture `A1`.
+pub const A1_SEED: u64 = 0x4E41_4E4F_5441_4C59;
+/// The application layout of `A1`'s records (conformance-design §3.4, `TALLY_EVENT`).
+pub const A1_LAYOUT: u8 = 0x80;
+/// The slot count `A1` is generated for.
+pub const A1_SLOTS: u64 = 2000;
+
+/// A1: the application stream of conformance-design §4.4 for the tally chain: 10,000 positions in
+/// 4 epochs plus END_OF_STREAM (10,001 records), layout `0x80`, CRC on, no poison or late records.
+// @spec NC-LIB-CONF-033
+pub fn a1() -> Vec<WireRecord> {
+    let mut rng = SplitMix64::new(A1_SEED);
+    let mut out = Vec::with_capacity(10_001);
+    let mut epoch = 0u64;
+    for i in 0..10_000u64 {
+        if (i + 1) % 2500 == 0 {
+            epoch += 1;
+            out.push(control(status::CHECKPOINT, epoch, T0 + i * STEP, true));
+            continue;
+        }
+        let (w0, w1, w2, w3) = (rng.next(), rng.next(), rng.next(), rng.next());
+        let mut r: WireRecord = bytemuck::Zeroable::zeroed();
+        r.sequence_id = i + 1;
+        r.timestamp_ns = T0 + i * STEP + (w0 % 250_000);
+        r.domain_id = (w1 % A1_SLOTS) as u32;
+        r.category_code = if i % 1009 == 17 { 0 } else { 1 + ((w2 >> 48) % 3) as u16 };
+        r.status_flag = status::NORMAL;
+        r.layout_id = A1_LAYOUT;
+        r.primary_value = (w2 % 5_000) as i64 - 1_000;
+        r.secondary_value = w3;
+        for (k, w) in [w0, w1, w2, w3, !w0, !w1, !w2, !w3].into_iter().enumerate() {
+            r.payload[k * 8..k * 8 + 8].copy_from_slice(&w.to_le_bytes());
+        }
+        r.set_payload_u32(0, (w3 % 70_000) as u32);
+        r.set_payload_u16(5, (w3 >> 40) as u16);
+        match i % 997 {
+            300 => r.layout_id = 0x81,
+            600 => r.layout_id = nc_abi::layout::FRAUD_AUTH,
+            900 => r.domain_id = A1_SLOTS as u32,
+            _ => {}
+        }
+        seal(&mut r, true);
+        out.push(r);
+    }
+    out.push(control(status::END_OF_STREAM, 0, 0, true));
+    out
+}
+
 /// Writes records back to back, 128 bytes each.
 pub fn write_file(path: &Path, recs: &[WireRecord]) -> std::io::Result<()> {
     std::fs::write(path, bytemuck::cast_slice::<WireRecord, u8>(recs))
