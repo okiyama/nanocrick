@@ -803,6 +803,8 @@ impl Store {
                 }
             }
         }
+        // The device takes the pages while the leaves are hashed (state-design §5 step 2).
+        crate::pipeline::start_writeback(&f, 0, 0);
         span.stop();
         let span = phases::start(Phase::CommitHash);
         let mut touched_chunks: Vec<u64> = Vec::new();
