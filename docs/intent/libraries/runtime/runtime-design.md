@@ -118,7 +118,7 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
 
 ## 6. Public API
 
-### 6.1 Rust (`nc-abi`: `no_std` + `bytemuck`; `nc-core`: std, with the `fs` feature holding everything that needs a file system or threads, see state LLD §4)
+### 6.1 Rust (`nc-abi`: `no_std` + `bytemuck`; `nc-core`: std, with the `fs` feature holding everything that needs a file system or threads, see state LLD §4; both re-exported by the `nanocrick` crate, §6.4)
 
 ```rust
 // nc-abi
@@ -281,6 +281,24 @@ end
 - **Partition entries.** `--partition` entries are decimal integers (an optional `+`, then digits, around each entry's whitespace) of any size; any other entry is a usage error (exit 64). An entry outside `1..n`, or entries whose sum is not `n`, fail the build-time check with `NC-E-PARTITION` (exit 78). BEAM integers do not overflow, so an entry too large for 64 bits is simply greater than `n`.
 - **Fault-inject build.** `MIX_ENV=fault mix escript.build` writes `nc-elixir-fault`, the `fault-inject` build of conformance LLD §6.2: only modules compiled under `MIX_ENV` `fault` (or `test`) read `NC_FAULT_POINT` and `NC_FAULT_EPOCH`, and at the named commit point the VM sends itself `SIGKILL` by running `kill -9 <os pid>` through a Port. Before dispatching a command it raises when `NC_FAULT_POINT=cli_panic`, the trigger for testing the top-level `NC-E-INVARIANT` report (§7). The crash harness runs nc-elixir with `NC_ELIXIR_FAULT_BIN` naming `nc-elixir-fault` (conformance LLD §6.3); `NC_ELIXIR_BIN` is the fallback.
 
+### 6.4 Packaging (Rust)
+
+The Rust crates are the released form of the library (HLD, Distribution); `nc-go` and `nc-elixir` are not packaged.
+
+| Package | Library name | Directory | Published | Contents |
+|---|---|---|---|---|
+| `nanocrick` | `nanocrick` | `nc-rust/nanocrick/` | yes | The facade a program depends on |
+| `nanocrick-abi` | `nc_abi` | `nc-rust/nc-abi/` | yes | The ABI binding of §6.1 |
+| `nanocrick-core` | `nc_core` | `nc-rust/nc-core/` | yes | Validation, state, savepoints, pipeline |
+| `nanocrick-datagen` | `nc_datagen` | `conformance/datagen/` | yes | The fixture generator (conformance LLD §4) |
+| `nc-cli` | `nc_cli` | `nc-rust/nc-cli/` | no | The `nc-rust` binary of §7 |
+
+- **Names.** Published packages carry the `nanocrick-` prefix; each keeps its library name, so code names the crates `nc_abi`, `nc_core` and `nc_datagen` whatever the package is called, and a dependent that keeps the old dependency key writes `nc-abi = { package = "nanocrick-abi", … }`. Repository-internal packages (`nc-cli`, `nc-layout`, `nc-conformance`, `nc-gym-fraud`, `nc-handshake-tests`) keep their `nc-` names and set `publish = false`.
+- **The facade.** `nanocrick` re-exports `nc_abi` as `nanocrick::abi`; the `nc_core` modules `error`, `forms`, `savepoint`, `state` and `validate`, and with its `fs` feature `pipeline`, `restore` and `cadence`, under the same names; the types a pipeline program uses (`WireRecord`, `StateSlot`, `SavepointHeader`, `OpCtx`, `StateTable`, `DirtyBitmap`, `NcError`, and with `fs` the `Pipeline`, `PipelineBuilder`, `Operator`, `OpInfo`, `Algebra`, `SlotRef`, `AccountRef`, `TickHandler`, `Source`, `Sink`, `FileSource`, `FileSink`, `RunReport`, `StopReason`, `Verdict` and the four verdict constants) at its root; and the subset a program usually imports in `nanocrick::prelude`. Its `fs` feature (default) enables `nc-core`'s `fs`; with `default-features = false` it builds for `wasm32-unknown-unknown` with the in-memory subset of state LLD §4.
+- **Package contents.** Each published package carries its library sources, its README and the two license files (`MIT OR Apache-2.0`), and the facade also its `examples/`. The tests stay in the repository, because they read the copybooks, the C header, the fixtures or sibling crates, so a published package builds from its own files alone, which `cargo publish --dry-run` verifies by building every package against the others.
+- **`nc-cli` is not published.** Its build script compiles `libraries/conformance/operators/fraud_ops.c` against `libraries/abi/nanocrick_abi.h`, both outside the package; it is installed from the repository (`cargo install --git <repository> nc-cli`).
+- **Versions.** Every package carries the same version, and a release is the git tag `v<version>` of the commit published.
+
 ## 7. CLI contract (all three runtimes)
 
 ```
@@ -357,6 +375,9 @@ Each is testable. Throughput and latency figures are not characteristics; they l
 | Fault reported when several stages fault | The fault with the smallest ingress index, after each stage drains the records that precede the earliest upstream fault | The first fault observed | Observation order depends on thread timing, so `op_index`, `sequence_id`, `violation` and possibly the exit code would vary between runs of one input. |
 | Failed stdout write of `savepoint verify` / `inspect` | Exit 74 `NC-E-IO` for a full device or a pipe with no reader; a closed stdout is not an error | Treating a closed stdout as 74 | No runtime's standard library can observe a closed stdout portably: they substitute `/dev/null` or ignore the failed descriptor. |
 | `--stop-at-epoch E` when epochs skip | Stop at the first committed epoch `>= E` | Stopping only at an epoch equal to `E` | A stream whose barriers skip `E` would never stop and would run to the end of input. |
+| Published package names | `nanocrick` plus `nanocrick-abi`, `nanocrick-core`, `nanocrick-datagen`, each keeping its `nc_*` library name | Publishing as `nc-abi`, `nc-core`, `nc-datagen`; a full rename to `nanocrick_abi`-style library names | Short `nc-` names are generic on a shared registry, and a full rename rewrites every `use` in this repository and in each consumer. Keeping the library names leaves all code unchanged; a dependent changes only its manifest line. |
+| A facade crate | `nanocrick` re-exports the ABI and core crates | Users depending on `nanocrick-core` and `nanocrick-abi` directly | One dependency line and one documentation entry point; the split into crates stays an implementation detail that can change behind the facade. |
+| `nc-cli` on crates.io | Not published; installed from the repository | Copying `fraud_ops.c` and the C header into the package; a feature that drops `--operator-impl c-ffi` from the published build | The copybooks and the C header are canonical in one place (`libraries/abi/`), and copies inside a package would drift from them; a published CLI without `c-ffi` would differ from the one the conformance matrix checks. |
 | Exit codes | sysexits plus stable string codes | Ad-hoc integers | Scripts branch on the class; humans read the code. |
 | Trigger for testing the top-level panic report | The `fault-inject` point `cli_panic`, which panics inside the command dispatch | A failed stdout write; a debug-build integer-overflow panic; no test | A failed stdout write is an I/O error (exit 74), not a panic. An overflow panic exists only in builds with overflow checks and marks a defect the CLI should not have. Without a trigger the catch would be untested; `fault-inject` builds already exist only for tests. |
 | Elixir stages | Plain BEAM processes with credit-based demand of `ring_capacity` elements | GenStage producer-consumers | GenStage is a Hex package; `nc-elixir` builds and tests offline from OTP and the Elixir standard library alone. A credit counter per stage pair bounds in-flight elements exactly as GenStage demand would, in a few lines of `send`/`receive`. |

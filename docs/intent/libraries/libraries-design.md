@@ -9,7 +9,7 @@ Parent: `docs/high-level-design.md`. This node owns no EARS; its four leaf LLDs 
 
 ## Purpose
 
-`libraries/` is the only first-party namespace that `gym/` and `museum/` may depend on, and the only part of this repository that downstream repositories depend on, by a pinned revision (HLD, Downstream Repositories). It provides a fixed-width binary contract, a crash-safe savepoint format, and a pipeline runtime with identical observable behavior in Rust, Go and Elixir.
+`libraries/` is the only first-party namespace that `gym/` and `museum/` may depend on, and the only part of this repository that downstream repositories depend on, by a pinned revision (HLD, Downstream Repositories). It provides a fixed-width binary contract, a crash-safe savepoint format, and a pipeline runtime with identical observable behavior in Rust, Go and Elixir. Rust is the released runtime; Go and Elixir are unreleased reference runtimes kept green on the built-in layouts and profiles, and new features land in Rust first (HLD, Distribution).
 
 ## Children
 

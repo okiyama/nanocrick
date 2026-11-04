@@ -34,6 +34,10 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 - **M5 (Hardware-Sympathetic Performance Pass — Design-Only `[D]`)**: Feature-flagged A/B optimizations in `nc-rust` (2 MB THP huge pages, ingress software prefetch, Alder Lake P-core/E-core hybrid pinning with private per-shard dirty bitmaps merged at barriers, `io_uring` + `SQPOLL`, `O_DIRECT` ingress, AVX2 non-temporal sink/checkpoint copies, and batch stable radix partitioning) and `gym/fraud-velocity/RESULTS.md`.
 - **M6 & Extended Architecture (Design-Only `[D]`)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings (`NC_PROFILE_ACCOUNT_WINDOWED`), layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit (`NC-MUSEUM-GPU`), and NVMe-tiered larger-than-RAM state.
 
+## Distribution
+
+The released form of `nanocrick` is the Rust crates on crates.io: `nanocrick`, the facade a program depends on, over `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` (`runtime-design.md` §6.4). The Go (`nc-go`) and Elixir (`nc-elixir`) runtimes are unreleased reference runtimes: they stay in this repository and keep passing the conformance matrix, the crash harness, the layout check and the handshake on the built-in layouts and profiles, which is the evidence that the record and savepoint formats are byte-identical across languages. New features land in Rust first; their Go and Elixir requirements are deferred (`[D]`) until a release of those runtimes is decided (`docs/decisions/rust-first-release.md`).
+
 ## Reference Hardware Profile (Dev Box: `Julian-desktop`)
 
 | Subsystem | Specification | Architectural Implication |
@@ -115,7 +119,7 @@ flowchart TD
 
 ## Downstream Repositories
 
-Two repositories outside this one build on `NC-LIB`. Each depends on the crates `nc-abi`, `nc-core` and `nc-datagen` through a git dependency pinned to one commit of this repository (`rev = "<commit>"`), so a change here reaches a consumer only when that consumer moves its pin, in a commit of its own.
+Two repositories outside this one build on `NC-LIB`. Each depends on the library crates (packages `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen`, whose library names are `nc_abi`, `nc_core` and `nc_datagen`) through a git dependency pinned to one commit of this repository (`rev = "<commit>"`), so a change here reaches a consumer only when that consumer moves its pin, in a commit of its own.
 
 | Repository | Contents | EARS prefix | `NC-LIB` surface it uses |
 |---|---|---|---|
@@ -133,6 +137,7 @@ Two repositories outside this one build on `NC-LIB`. Each depends on the crates 
 | **Multi-stage determinism & output ordering** | Contiguous partitions of a disjoint-byte-ownership operator chain (`op_scratch` for forward signals) + SPSC rings carrying tombstones (`LIVE`, `DEAD`, `DONE_EMIT`, `DONE_DROP`) to a single terminal-stage writer | Arbitrary stage DAGs; shared mutable slot fields; out-of-order DLQ writes per stage; `sequence_id` re-sequencer | Disjoint slot-byte ownership guarantees stage threads never race or read future state; tombstones let the terminal stage write both egress and DLQ in exact ingress position order without blocking on gaps or malformed `sequence_id`s. |
 | **State arithmetic representation** | Wrapping two's-complement fixed-point integers (`i64`/`u64`/`i32`/`u32`), truncating division toward zero, and explicit bitmasking in Elixir | IEEE-754 floats; checked/saturating arithmetic or unbounded BEAM bignums | Guarantees bit-identical state transitions across C, Rust, Go, Elixir, and GPU shaders. |
 | **Workload key distributions** | Seeded integer-only SplitMix64 generator supporting Uniform and Fisher–Yates-permuted `Zipf(s=1)` distributions | Uniform-only streams; unpermuted contiguous Zipf ranks; floating-point `rand` crates | Permuting `Zipf(s=1)` ranks with a seeded Fisher–Yates shuffle prevents hot accounts from unrealistically clustering on a single 4 KiB page (while `--zipf-layout contiguous` remains available for locality experiments). |
+| **Released runtime** | The Rust crates are the released form; `nc-go` and `nc-elixir` stay as unreleased reference runtimes, green on the built-in layouts, and new features land in Rust first (`docs/decisions/rust-first-release.md`) | Releasing all three runtimes; archiving Go and Elixir to a tag | One package and one implementation per feature until there is demand for another language, while the existing cross-runtime checks keep proving the built-in formats language-neutral. Given up: Go and Elixir programs have no released package, and new features exist only in Rust. |
 | **Repository boundary** | This repository holds `NC-LIB` and the namespaces that measure and prove it (`gym/`, `museum/`); applications built on it live in their own repositories and depend on the library crates by a pinned git revision (`docs/decisions/repository-split.md`) | One repository with stricter per-lane rules; consumers as git submodules; consumers merged in with `git subtree` | A library change cannot break a consumer before the consumer moves its pin, and each repository keeps its own `main`, HLD, `AGENTS.md`, toolchains, build directories and cadence. Given up: a change that spans the library and a consumer takes two commits in two repositories, the library's first. |
 
 ## Success Metrics
@@ -155,4 +160,4 @@ Two repositories outside this one build on `NC-LIB`. Each depends on the crates 
     - `docs/intent/libraries/conformance/conformance-design.md` & `conformance-specs.md` (`NC-LIB-CONF`)
   - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) and its child leaves `fraud-velocity/`, `lob-matcher/`, `chaos-backpressure/`, `dual-stream-join/`
   - `docs/intent/museum/museum-design.md` & `museum-specs.md` (`NC-MUSEUM`)
-- **Project decisions**: `docs/decisions/repository-split.md`
+- **Project decisions**: `docs/decisions/repository-split.md`, `docs/decisions/rust-first-release.md`

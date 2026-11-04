@@ -4,7 +4,7 @@ Project instructions for coding agents working in the `nanocrick` repository (`A
 
 ## Repository Overview & Structure
 
-`nanocrick` is a micro stream-processing and deterministic state engine ("micro Apache Flink") built around a COBOL-copybook-canonical fixed-width C-ABI (`libraries/abi/copybooks/NC*.cpy` + `nanocrick_abi.h`), crash-safe A/B Merkle-verified savepoints, and polyglot host runtimes (Rust, Go, Elixir/OTP) with deterministic dead-letter (DLQ) isolation.
+`nanocrick` is a micro stream-processing and deterministic state engine ("micro Apache Flink") built around a COBOL-copybook-canonical fixed-width C-ABI (`libraries/abi/copybooks/NC*.cpy` + `nanocrick_abi.h`), crash-safe A/B Merkle-verified savepoints, and polyglot host runtimes (Rust, Go, Elixir/OTP) with deterministic dead-letter (DLQ) isolation. The Rust crates are the released form (`nanocrick` on crates.io); Go and Elixir are unreleased reference runtimes that stay green on the built-in layouts and profiles, and new features land in Rust first with their Go and Elixir rows `[D]` (HLD, Distribution; `docs/decisions/rust-first-release.md`).
 
 Both the repository and the `docs/intent/` design tree are organized around three top-level namespaces, where `gym/` and `museum/` depend on no first-party namespace other than `libraries/` (applications built on the library live in their own repositories: see Downstream Repositories):
 
@@ -92,7 +92,7 @@ Several agent sessions work on this repository at once, so the checked-out tree 
 - **The ext4 repository is canonical.** `~/projects/nanocrick` holds every branch. Its own checkout stays on an old `argon/` branch and is never switched or edited; `~/projects/nanocrick-main` is the worktree on `main`.
 - **One worktree per branch.** Every session works in its own `git worktree` at `~/projects/nanocrick-<topic>` on its own branch (`cc/<topic>`, `claude/<topic>`, `argon/<topic>`). Nobody edits another lane's worktree.
 - **Green before merge.** Before merging a branch into `main`, run the milestone commands of every segment the branch touches, with the `nc-tools` environment on `PATH` (Environment). A merge of `main` into a lane branch, followed by a merge back, is where cross-lane breakage appears, so the workspace build runs again after it.
-  - `libraries/`: `cargo test` and `cargo test -p nc-cli --features fault-inject` in `libraries/runtimes/nc-rust`; `cargo test` in `libraries/conformance/{datagen,layout,runner}`; `go test ./...` in `libraries/runtimes/nc-go`; `mix test` in `libraries/runtimes/nc-elixir`.
+  - `libraries/`: `cargo test`, `cargo test -p nc-cli --features fault-inject` and `cargo run -p nanocrick --example quickstart` in `libraries/runtimes/nc-rust`; `cargo test` in `libraries/conformance/{datagen,layout,runner}`; `go test ./...` in `libraries/runtimes/nc-go`; `mix test` in `libraries/runtimes/nc-elixir`. A branch that touches a package manifest or a published crate's public items also runs the packaging check: `cargo publish --workspace --dry-run` in `libraries/runtimes/nc-rust`, and `cargo package --config 'patch.crates-io.nanocrick-abi.path="../../runtimes/nc-rust/nc-abi"'` in `libraries/conformance/datagen` (both read the crates.io index).
   - `gym/fraud-velocity/`: `cargo test`.
   - `museum/handshake/`: `cargo test`, with `NC_BUILD_DIR` outside the repository.
 - **`main` moves by fast-forward or merge commit, never by rebase or force.** The Windows checkout `/mnt/c/Users/Julian/Projects/nanocrick` (the folder Julian's launcher opens; its working tree stays on Argon's branch) mirrors the ext4 `main` with `git fetch ~/projects/nanocrick main && git update-ref refs/heads/main FETCH_HEAD <old-main>`, old value checked. Nothing is committed there, and nothing is pushed to GitHub without Julian.
@@ -100,25 +100,25 @@ Several agent sessions work on this repository at once, so the checked-out tree 
 
 ## Downstream Repositories
 
-`murmuration` (`NC-ZOO`: the `nc-zoo` simulation and its WebGPU exhibit) and `quantum-bio` (`NC-GYM-QUGB`: the tryptophan-network parity harness) are separate repositories, at `~/projects/murmuration` and `~/projects/quantum-bio`. They depend on `nc-abi`, `nc-core` and `nc-datagen` from this repository through git dependencies pinned to one commit:
+`murmuration` (`NC-ZOO`: the `nc-zoo` simulation and its WebGPU exhibit) and `quantum-bio` (`NC-GYM-QUGB`: the tryptophan-network parity harness) are separate repositories, at `~/projects/murmuration` and `~/projects/quantum-bio`. They depend on the packages `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` from this repository (library names `nc_abi`, `nc_core`, `nc_datagen`; revisions before `0.1.0` named the packages `nc-abi`, `nc-core`, `nc-datagen`) through git dependencies pinned to one commit:
 
 ```toml
-nc-abi = { git = "file:///home/julian/projects/nanocrick", rev = "<40-hex commit>" }
+nc-abi = { package = "nanocrick-abi", git = "file:///home/julian/projects/nanocrick", rev = "<40-hex commit>" }
 ```
 
 - **A consumer moves its pin deliberately.** Nothing merged here reaches a consumer until it changes its `rev` in a commit of its own; sessions here never edit a consumer's tree. A pinned commit must stay reachable from a branch here, so never delete a branch or rewrite history that a pin names. Once the library is on GitHub, the URL becomes `https://github.com/okiyama/nanocrick`, one line per dependency in each consumer.
 - **ABI ownership.** The copybooks and `nanocrick_abi.h` stay here and stay canonical. Profile 2 `ENTITY`, layout 3 `ECS_COMMAND` and `NC-AUDIO-EVENT` are owned semantically by `NC-ZOO`, and profile 4 `TUBULIN_DIMER` by `NC-GYM-QUGB` (HLD, Downstream Repositories). A change to any of them is a library change first, then a pin bump in the owning repository.
-- **Say so when the contract changes.** A commit that changes the ABI (a copybook, `nanocrick_abi.h`, a binding's layout, a code space) or the public API of `nc-abi`, `nc-core` or `nc-datagen` says so in its message, with what a consumer must change, and, once the library has a changelog, in the changelog too.
+- **Say so when the contract changes.** A commit that changes the ABI (a copybook, `nanocrick_abi.h`, a binding's layout, a code space) or the public API of `nanocrick`, `nanocrick-abi`, `nanocrick-core` or `nanocrick-datagen` says so in its message, with what a consumer must change, and in `CHANGELOG.md`.
 - **Co-developing a consumer.** To build a consumer against a library worktree, override its pin locally and never commit the override or the `Cargo.lock` it rewrites: an uncommitted `.cargo/config.toml` in the consumer holding
 
   ```toml
   [patch."file:///home/julian/projects/nanocrick"]
-  nc-abi = { path = "/home/julian/projects/nanocrick-<topic>/libraries/runtimes/nc-rust/nc-abi" }
-  nc-core = { path = "/home/julian/projects/nanocrick-<topic>/libraries/runtimes/nc-rust/nc-core" }
-  nc-datagen = { path = "/home/julian/projects/nanocrick-<topic>/libraries/conformance/datagen" }
+  nanocrick-abi = { path = "/home/julian/projects/nanocrick-<topic>/libraries/runtimes/nc-rust/nc-abi" }
+  nanocrick-core = { path = "/home/julian/projects/nanocrick-<topic>/libraries/runtimes/nc-rust/nc-core" }
+  nanocrick-datagen = { path = "/home/julian/projects/nanocrick-<topic>/libraries/conformance/datagen" }
   ```
 
-  or the same entries passed to cargo as `--config 'patch."file:///home/julian/projects/nanocrick".nc-abi.path="…"'`.
+  or the same entries passed to cargo as `--config 'patch."file:///home/julian/projects/nanocrick".nanocrick-abi.path="…"'`. A patch entry names the package, so a consumer pinned before `0.1.0` (packages `nc-abi`, …) first moves its pin to a `0.1.0` revision, whose manifest lines carry `package = "nanocrick-…"`, before it can be patched with a current worktree.
 
 ## Environment
 

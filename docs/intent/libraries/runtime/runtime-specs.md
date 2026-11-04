@@ -47,6 +47,11 @@ Design: `runtime-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]`
 - [x] **NC-LIB-RT-042** — When `nc-rust` is invoked with `--operator-impl c-ffi`, it shall dispatch each operator in `--operators` to the Tier-1 C reference library linked statically into the binary, through that operator's prefixed symbols `nc_op_<name>_*` (`.` in `<name>` replaced by `_`), and produce byte-identical `egress`, `dlq`, and `savepoint export` files to `--operator-impl native`.
 - [x] **NC-LIB-RT-043** — When more than one error condition applies, the runtime CLI shall report the first in this order: usage (exit 64, including `--operator-impl` on `nc-go` or `nc-elixir`), missing input (66), missing egress or DLQ parent directory (74), build-time configuration (78), restore (65, 70 or 78), then `--stop-at-epoch E <= restored epoch` (64, checked after restore); it shall create no egress or DLQ file before the build-time configuration checks pass; `--batch` defaults to 4096 and `--ring` to 1024.
 
+## Packaging & Public Crate
+
+- [x] **NC-LIB-RT-060** — The `nanocrick` crate shall re-export `nanocrick-abi` as `nanocrick::abi`, the `nanocrick-core` modules `error`, `forms`, `savepoint`, `state` and `validate` (and, with its default `fs` feature, `pipeline`, `restore` and `cadence`) under the same names, and the pipeline types listed in `runtime-design.md` §6.4 at its root, so that a pipeline program needs no other nanocrick dependency.
+- [x] **NC-LIB-RT-061** — Where the `nanocrick` crate is built with `default-features = false`, it shall compile for `wasm32-unknown-unknown` and provide the in-memory subset that `NC-LIB-STATE-050` lists for `nc-core`.
+
 ## M5 Hardware-Sympathetic Optimizations (`[D]`)
 
 - [D] **NC-LIB-RT-050** — Where M5 optimization flags (`--opt-thp`, `--opt-prefetch`, `--opt-pcore-shard`, `--opt-io-uring`, `--opt-odirect`, `--opt-nt-stores`, `--opt-radix-batch`) are enabled in `nc-rust`, the runtime shall produce byte-identical egress, DLQ, and `savepoint export` files to an unflagged baseline run.
