@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nc-abi"
+name = "nanocrick-abi"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
@@ -33,7 +33,7 @@ dependencies = [
 name = "nc-layout"
 version = "0.1.0"
 dependencies = [
- "nc-abi",
+ "nanocrick-abi",
 ]
 
 [[package]]

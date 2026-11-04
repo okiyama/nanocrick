@@ -1,10 +1,16 @@
 [workspace]
 resolver = "2"
-members = ["nc-abi", "nc-core", "nc-cli"]
+members = ["nc-abi", "nc-core", "nc-cli", "nanocrick"]
 
+# Shared package metadata. The published packages are `nanocrick` (the facade users add),
+# `nanocrick-abi` and `nanocrick-core`; `nc-cli` (the `nc-rust` binary) is installed from
+# the repository (runtime-design §6.1, Packaging).
 [workspace.package]
 edition = "2021"
 version = "0.1.0"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/okiyama/nanocrick"
+homepage = "https://github.com/okiyama/nanocrick"
 
 [workspace.dependencies]
 bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }

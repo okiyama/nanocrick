@@ -54,7 +54,7 @@ fn nc_core_without_default_features_builds_for_wasm32_with_the_in_memory_subset(
     std::fs::create_dir_all(krate.join("src")).unwrap();
     let manifest = format!(
         "[package]\nname = \"nc-core-wasm32-consumer\"\nversion = \"0.0.0\"\nedition = \"2021\"\npublish = false\n\n\
-         [dependencies]\nnc-core = {{ path = {:?}, default-features = false }}\n\n[workspace]\n",
+         [dependencies]\nnc-core = {{ package = \"nanocrick-core\", path = {:?}, default-features = false }}\n\n[workspace]\n",
         manifest_dir.display().to_string()
     );
     std::fs::write(krate.join("Cargo.toml"), manifest).unwrap();

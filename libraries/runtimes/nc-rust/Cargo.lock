@@ -104,10 +104,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
-name = "nc-abi"
+name = "nanocrick"
+version = "0.1.0"
+dependencies = [
+ "nanocrick-abi",
+ "nanocrick-core",
+]
+
+[[package]]
+name = "nanocrick-abi"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+]
+
+[[package]]
+name = "nanocrick-core"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "nanocrick-abi",
+ "sha2",
+]
+
+[[package]]
+name = "nanocrick-datagen"
+version = "0.1.0"
+dependencies = [
+ "nanocrick-abi",
 ]
 
 [[package]]
@@ -115,26 +139,10 @@ name = "nc-cli"
 version = "0.1.0"
 dependencies = [
  "cc",
- "nc-abi",
- "nc-core",
- "nc-datagen",
+ "nanocrick-abi",
+ "nanocrick-core",
+ "nanocrick-datagen",
  "sha2",
-]
-
-[[package]]
-name = "nc-core"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "nc-abi",
- "sha2",
-]
-
-[[package]]
-name = "nc-datagen"
-version = "0.1.0"
-dependencies = [
- "nc-abi",
 ]
 
 [[package]]

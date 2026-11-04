@@ -23,17 +23,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "nc-abi"
+name = "nanocrick-abi"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
 ]
 
 [[package]]
-name = "nc-datagen"
+name = "nanocrick-datagen"
 version = "0.1.0"
 dependencies = [
- "nc-abi",
+ "nanocrick-abi",
 ]
 
 [[package]]

@@ -3,6 +3,7 @@ name = "nc-gym-fraud"
 edition = "2021"
 version = "0.1.0"
 description = "Fraud-velocity benchmark harness (fraud-velocity-design §1.1)"
+publish = false
 
 [workspace]
 
@@ -12,4 +13,4 @@ path = "src/main.rs"
 
 [dependencies]
 nc-conformance = { path = "../../libraries/conformance/runner" }
-nc-datagen = { path = "../../libraries/conformance/datagen" }
+nc-datagen = { package = "nanocrick-datagen", path = "../../libraries/conformance/datagen" }

@@ -1,10 +1,25 @@
 [package]
-name = "nc-core"
+name = "nanocrick-core"
+description = "nanocrick core: host validation, live state with dirty tracking, A/B Merkle savepoints and the deterministic operator pipeline"
 edition.workspace = true
 version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/nanocrick-core"
+readme = "README.md"
+keywords = ["stream-processing", "deterministic", "savepoint", "merkle", "dataflow"]
+categories = ["concurrency", "database-implementations"]
+# The tests use the repository's fixture generator and build the crate for wasm32, so the package
+# carries the library only.
+include = ["/src/**/*.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+# The library keeps its crate name: dependents write `use nc_core::...`.
+[lib]
+name = "nc_core"
 
 [dependencies]
-nc-abi = { path = "../nc-abi" }
+nc-abi = { package = "nanocrick-abi", version = "0.1.0", path = "../nc-abi" }
 bytemuck.workspace = true
 sha2.workspace = true
 

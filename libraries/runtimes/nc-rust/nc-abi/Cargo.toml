@@ -1,7 +1,22 @@
 [package]
-name = "nc-abi"
+name = "nanocrick-abi"
+description = "nanocrick ABI v1: the copybook-canonical 128-byte record, 64-byte state slot and savepoint layouts as no_std Rust Pod structs"
 edition.workspace = true
 version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/nanocrick-abi"
+readme = "README.md"
+keywords = ["abi", "fixed-width", "copybook", "stream-processing", "no-std"]
+categories = ["encoding", "no-std"]
+# The tests read the copybooks and the C header from the repository, so the package carries the
+# library only.
+include = ["/src/**/*.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+# The library keeps its crate name: dependents write `use nc_abi::...`.
+[lib]
+name = "nc_abi"
 
 [dependencies]
 bytemuck.workspace = true
