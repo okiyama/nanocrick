@@ -197,7 +197,7 @@ pub mod savepoint { pub fn verify(file: &Path) -> Result<SavepointHeader, NcErro
 
 `SlotRef` exists because stage threads share the slot table. Writes go through raw-pointer field setters (`addr_of_mut!(...).write`), never through `&mut StateSlot`; two `&mut` references to the same slot from two threads would be undefined behavior even when the threads write disjoint fields. The runtime hands each operator a `SlotRef` carrying that operator's `owned_slot_bytes` mask (`with_owned`); debug builds assert each setter's bytes lie in it. `StateTable::slot` yields a ref owning every byte, for tick handlers and tests; `as_ptr` is unchecked and C operators are checked by `--verify-ownership` instead.
 
-### 6.2 Go (`nanocrick/nc`)
+### 6.2 Go (`nanocrick/nc`; an unreleased reference runtime, HLD Distribution)
 
 ```go
 type WireRecord struct { SequenceID, TimestampNs uint64; DomainID uint32; CategoryCode uint16
@@ -235,7 +235,7 @@ func Main(args []string, stdout, stderr io.Writer) int  // the §7 CLI; cmd/nc-g
 - **Operator panics.** Each `ApplyBatch` call runs under a deferred `recover`; a recovered panic halts the run with `NC-E-OPERATOR-TRAP` (`violation = "panic"`), naming the first record of that call, which is the faulting record when the call holds one record (batch size 1, or `--verify-ownership`); `records_in` counts through that same record. A panic elsewhere in a stage goroutine is recovered in that goroutine and reported as `NC-E-INVARIANT` (exit 70).
 - **Fault points.** The crash harness's named fault points (conformance LLD §6.2) are compiled in only under the build tag `faultinject`; a build without it ignores `NC_FAULT_POINT` and `NC_FAULT_EPOCH`. The same tag adds the point `cli_panic` (§7): `Main` panics inside its command dispatch, before the command runs, when `NC_FAULT_POINT=cli_panic`.
 
-### 6.3 Elixir (`Nanocrick`)
+### 6.3 Elixir (`Nanocrick`; an unreleased reference runtime, HLD Distribution)
 
 ```elixir
 defmodule Nanocrick.Operator do
@@ -291,11 +291,11 @@ The Rust crates are the released form of the library (HLD, Distribution); `nc-go
 | `nanocrick-abi` | `nc_abi` | `nc-rust/nc-abi/` | yes | The ABI binding of §6.1 |
 | `nanocrick-core` | `nc_core` | `nc-rust/nc-core/` | yes | Validation, state, savepoints, pipeline |
 | `nanocrick-datagen` | `nc_datagen` | `conformance/datagen/` | yes | The fixture generator (conformance LLD §4) |
-| `nc-cli` | `nc_cli` | `nc-rust/nc-cli/` | no | The `nc-rust` binary of §7 |
+| `nc-cli` | `nc_cli` | `nc-rust/nc-cli/` | no | The `nc-rust` binary of §7 and the reference operators it runs |
 
-- **Names.** Published packages carry the `nanocrick-` prefix; each keeps its library name, so code names the crates `nc_abi`, `nc_core` and `nc_datagen` whatever the package is called, and a dependent that keeps the old dependency key writes `nc-abi = { package = "nanocrick-abi", … }`. Repository-internal packages (`nc-cli`, `nc-layout`, `nc-conformance`, `nc-gym-fraud`, `nc-handshake-tests`) keep their `nc-` names and set `publish = false`.
+- **Names.** Published packages carry the `nanocrick-` prefix; each keeps its library name, so code names the crates `nc_abi`, `nc_core` and `nc_datagen` whatever the package is called, and a dependent that keeps the dependency key `nc-abi` writes `nc-abi = { package = "nanocrick-abi", … }`. Repository-internal packages (`nc-cli`, `nc-layout`, `nc-conformance`, `nc-gym-fraud`, `nc-handshake-tests`) keep their `nc-` names and set `publish = false`. The design documents name the crates by directory (`nc-abi`, `nc-core`, `nc-cli`, `nc-datagen`) except where a package name is meant.
 - **The facade.** `nanocrick` re-exports `nc_abi` as `nanocrick::abi`; the `nc_core` modules `error`, `forms`, `savepoint`, `state` and `validate`, and with its `fs` feature `pipeline`, `restore` and `cadence`, under the same names; the types a pipeline program uses (`WireRecord`, `StateSlot`, `SavepointHeader`, `OpCtx`, `StateTable`, `DirtyBitmap`, `NcError`, and with `fs` the `Pipeline`, `PipelineBuilder`, `Operator`, `OpInfo`, `Algebra`, `SlotRef`, `AccountRef`, `TickHandler`, `Source`, `Sink`, `FileSource`, `FileSink`, `RunReport`, `StopReason`, `Verdict` and the four verdict constants) at its root; and the subset a program usually imports in `nanocrick::prelude`. Its `fs` feature (default) enables `nc-core`'s `fs`; with `default-features = false` it builds for `wasm32-unknown-unknown` with the in-memory subset of state LLD §4.
-- **Package contents.** Each published package carries its library sources, its README and the two license files (`MIT OR Apache-2.0`), and the facade also its `examples/`. The tests stay in the repository, because they read the copybooks, the C header, the fixtures or sibling crates, so a published package builds from its own files alone, which `cargo publish --dry-run` verifies by building every package against the others.
+- **Package contents.** Each published package carries its library sources, its README and the two license files (`MIT OR Apache-2.0`), and the facade also its `examples/`. The tests stay in the repository, because they read the copybooks, the C header, the fixtures or sibling crates. A published package therefore builds from its own files alone: `cargo publish --workspace --dry-run` in `nc-rust/` builds `nanocrick-abi`, `nanocrick-core` and `nanocrick` from their packages against one another, and `cargo package` in `conformance/datagen/`, with `nanocrick-abi` patched to its directory until it is on crates.io, builds `nanocrick-datagen` from its package (`AGENTS.md`, Parallel Agent Sessions, lists both commands).
 - **`nc-cli` is not published.** Its build script compiles `libraries/conformance/operators/fraud_ops.c` against `libraries/abi/nanocrick_abi.h`, both outside the package; it is installed from the repository (`cargo install --git <repository> nc-cli`).
 - **Versions.** Every package carries the same version, and a release is the git tag `v<version>` of the commit published.
 

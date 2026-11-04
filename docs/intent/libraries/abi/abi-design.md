@@ -137,9 +137,11 @@ In ABI v1, operators may write only their owned `op_scratch` bytes of a record; 
 
 The first-operator command gate rejects (`NC_VERDICT_REJECT`) any `SET_VELOCITY`, `DESPAWN`, or `ABILITY` command with `amount != 0`.
 
-A draft layout's ids are reserved now. Its fields freeze when the owning LLD passes Phase 4. Freezing a layout never moves an existing byte.
+A draft layout's ids are reserved now. Its fields freeze when the owning LLD passes Phase 4. Freezing a layout never moves an existing byte. The layouts of this table are the *catalogue layouts*: the copybooks define their payloads.
 
 ## 8. StateSlot profiles (64 bytes)
+
+The profiles of this section (`1` to `4`) are the *catalogue profiles*: the copybooks define their slot bytes.
 
 **Profile 1 — ACCOUNT** (frozen; the fraud operators own disjoint bytes):
 

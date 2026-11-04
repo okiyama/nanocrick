@@ -49,8 +49,8 @@ Design: `runtime-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]`
 
 ## Packaging & Public Crate
 
-- [x] **NC-LIB-RT-060** — The `nanocrick` crate shall re-export `nanocrick-abi` as `nanocrick::abi`, the `nanocrick-core` modules `error`, `forms`, `savepoint`, `state` and `validate` (and, with its default `fs` feature, `pipeline`, `restore` and `cadence`) under the same names, and the pipeline types listed in `runtime-design.md` §6.4 at its root, so that a pipeline program needs no other nanocrick dependency.
-- [x] **NC-LIB-RT-061** — Where the `nanocrick` crate is built with `default-features = false`, it shall compile for `wasm32-unknown-unknown` and provide the in-memory subset that `NC-LIB-STATE-050` lists for `nc-core`.
+- [x] **NC-LIB-RT-060** — The `nanocrick` crate shall re-export, as the same items (`pub use`, not copies): `nanocrick-abi` as `nanocrick::abi`; the `nanocrick-core` modules `error`, `forms`, `savepoint`, `state` and `validate`, and with its default `fs` feature `pipeline`, `restore` and `cadence`, under the same names; at its root `WireRecord`, `StateSlot`, `SavepointHeader`, `OpCtx`, `StateTable`, `DirtyBitmap` and `NcError`, and with `fs` `Pipeline`, `PipelineBuilder`, `Operator`, `OpInfo`, `Algebra`, `SlotRef`, `AccountRef`, `TickHandler`, `Source`, `Sink`, `FileSource`, `FileSink`, `RunReport`, `StopReason`, `Verdict`, `PASS`, `EMIT`, `DROP` and `REJECT`; and in `nanocrick::prelude` the root items other than `SavepointHeader`, `DirtyBitmap`, `PipelineBuilder` and `AccountRef` — so that a program depending only on `nanocrick` can build, run and verify a pipeline. It shall not re-export `nanocrick-datagen` or `nc-cli`.
+- [x] **NC-LIB-RT-061** — Where the `nanocrick` crate is built with `default-features = false`, it shall compile for `wasm32-unknown-unknown`, provide the in-memory subset that `NC-LIB-STATE-050` lists for `nc-core` under the same facade paths as the `fs` build, and provide none of the items `NC-LIB-STATE-050` restricts to the `fs` feature.
 
 ## M5 Hardware-Sympathetic Optimizations (`[D]`)
 

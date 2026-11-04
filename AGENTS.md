@@ -4,7 +4,7 @@ Project instructions for coding agents working in the `nanocrick` repository (`A
 
 ## Repository Overview & Structure
 
-`nanocrick` is a micro stream-processing and deterministic state engine ("micro Apache Flink") built around a COBOL-copybook-canonical fixed-width C-ABI (`libraries/abi/copybooks/NC*.cpy` + `nanocrick_abi.h`), crash-safe A/B Merkle-verified savepoints, and polyglot host runtimes (Rust, Go, Elixir/OTP) with deterministic dead-letter (DLQ) isolation. The Rust crates are the released form (`nanocrick` on crates.io); Go and Elixir are unreleased reference runtimes that stay green on the built-in layouts and profiles, and new features land in Rust first with their Go and Elixir rows `[D]` (HLD, Distribution; `docs/decisions/rust-first-release.md`).
+`nanocrick` is a micro stream-processing and deterministic state engine ("micro Apache Flink") built around a COBOL-copybook-canonical fixed-width C-ABI (`libraries/abi/copybooks/NC*.cpy` + `nanocrick_abi.h`), crash-safe A/B Merkle-verified savepoints, and deterministic dead-letter (DLQ) isolation, with a released Rust runtime (a release publishes the crates `nanocrick`, `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` to crates.io) and two unreleased reference runtimes, Go and Elixir/OTP, that stay green on the catalogue layouts and profiles; new features land in Rust first with their Go and Elixir rows `[D]` (HLD, Distribution; `docs/decisions/rust-first-release.md`).
 
 Both the repository and the `docs/intent/` design tree are organized around three top-level namespaces, where `gym/` and `museum/` depend on no first-party namespace other than `libraries/` (applications built on the library live in their own repositories: see Downstream Repositories):
 
@@ -100,7 +100,7 @@ Several agent sessions work on this repository at once, so the checked-out tree 
 
 ## Downstream Repositories
 
-`murmuration` (`NC-ZOO`: the `nc-zoo` simulation and its WebGPU exhibit) and `quantum-bio` (`NC-GYM-QUGB`: the tryptophan-network parity harness) are separate repositories, at `~/projects/murmuration` and `~/projects/quantum-bio`. They depend on the packages `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` from this repository (library names `nc_abi`, `nc_core`, `nc_datagen`; revisions before `0.1.0` named the packages `nc-abi`, `nc-core`, `nc-datagen`) through git dependencies pinned to one commit:
+`murmuration` (`NC-ZOO`: the `nc-zoo` simulation and its WebGPU exhibit) and `quantum-bio` (`NC-GYM-QUGB`: the tryptophan-network parity harness) are separate repositories, at `~/projects/murmuration` and `~/projects/quantum-bio`. They depend on the packages `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` from this repository (library names `nc_abi`, `nc_core`, `nc_datagen`) through git dependencies pinned to one commit:
 
 ```toml
 nc-abi = { package = "nanocrick-abi", git = "file:///home/julian/projects/nanocrick", rev = "<40-hex commit>" }
@@ -118,7 +118,7 @@ nc-abi = { package = "nanocrick-abi", git = "file:///home/julian/projects/nanocr
   nanocrick-datagen = { path = "/home/julian/projects/nanocrick-<topic>/libraries/conformance/datagen" }
   ```
 
-  or the same entries passed to cargo as `--config 'patch."file:///home/julian/projects/nanocrick".nanocrick-abi.path="…"'`. A patch entry names the package, so a consumer pinned before `0.1.0` (packages `nc-abi`, …) first moves its pin to a `0.1.0` revision, whose manifest lines carry `package = "nanocrick-…"`, before it can be patched with a current worktree.
+  or the same entries passed to cargo as `--config 'patch."file:///home/julian/projects/nanocrick".nanocrick-abi.path="…"'`. A patch entry names the package, so it applies only to a pinned revision whose packages carry the same names (`CHANGELOG.md` lists the renames).
 
 ## Environment
 

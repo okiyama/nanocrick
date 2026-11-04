@@ -84,7 +84,7 @@ fn rec(seq: u64, status_flag: u8, domain_id: u32) -> WireRecord {
 // @spec NC-LIB-RT-060
 #[test]
 fn a_pipeline_built_from_facade_items_runs_and_commits() {
-    let dir = std::env::temp_dir().join(format!("nanocrick-surface-{}", std::process::id()));
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("nanocrick-surface");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let egress = Shared::default();
@@ -109,6 +109,54 @@ fn a_pipeline_built_from_facade_items_runs_and_commits() {
     let header: nanocrick::SavepointHeader = nanocrick::savepoint::verify(&dir.join("sp.a")).unwrap();
     assert_eq!((header.epoch_id, header.profile_id, header.ingress_record_offset), (1, profile::ACCOUNT, 3));
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Takes the `nanocrick-core` and `nanocrick-abi` items by their own paths: passing the facade's
+/// root and prelude items here compiles only if they are the same items, not copies.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn same_items(
+    _: Option<(&CoreWire, &nc_core::nc_abi::StateSlot, &nc_core::nc_abi::SavepointHeader, &nc_core::nc_abi::OpCtx)>,
+    _: Option<(&nc_core::state::StateTable, &nc_core::state::DirtyBitmap, &nc_core::NcError)>,
+    _: Option<(nc_core::pipeline::Pipeline, nc_core::pipeline::PipelineBuilder, Box<dyn nc_core::pipeline::Operator>, nc_core::pipeline::OpInfo)>,
+    _: Option<(nc_core::pipeline::Algebra, nc_core::pipeline::SlotRef<'static>, nc_core::pipeline::AccountRef<'static>, Box<dyn nc_core::pipeline::TickHandler>)>,
+    _: Option<(Box<dyn nc_core::pipeline::Source>, Box<dyn nc_core::pipeline::Sink>, nc_core::pipeline::FileSource, nc_core::pipeline::FileSink)>,
+    _: Option<(nc_core::pipeline::RunReport, nc_core::pipeline::StopReason, nc_core::pipeline::Verdict)>,
+) {
+}
+type CoreWire = nc_core::nc_abi::WireRecord;
+
+// @spec NC-LIB-RT-060
+#[test]
+fn the_root_and_prelude_items_are_the_core_items_themselves() {
+    use nanocrick::{
+        AccountRef, Algebra, DirtyBitmap, FileSink, FileSource, NcError, OpCtx, OpInfo, Operator, Pipeline, PipelineBuilder,
+        RunReport, SavepointHeader, Sink, SlotRef, Source, StateSlot, StateTable, StopReason, TickHandler, Verdict, WireRecord,
+        DROP, EMIT, PASS, REJECT,
+    };
+    type Root = (
+        Option<(&'static WireRecord, &'static StateSlot, &'static SavepointHeader, &'static OpCtx)>,
+        Option<(&'static StateTable, &'static DirtyBitmap, &'static NcError)>,
+        Option<(Pipeline, PipelineBuilder, Box<dyn Operator>, OpInfo)>,
+        Option<(Algebra, SlotRef<'static>, AccountRef<'static>, Box<dyn TickHandler>)>,
+        Option<(Box<dyn Source>, Box<dyn Sink>, FileSource, FileSink)>,
+        Option<(RunReport, StopReason, Verdict)>,
+    );
+    let r: Root = (None, None, None, None, None, None);
+    same_items(r.0, r.1, r.2, r.3, r.4, r.5);
+    assert_eq!([PASS, EMIT, DROP, REJECT], [nc_core::pipeline::PASS, nc_core::pipeline::EMIT, nc_core::pipeline::DROP, nc_core::pipeline::REJECT]);
+    {
+        use nanocrick::prelude::*;
+        type Prelude = (
+            Option<(&'static WireRecord, &'static StateSlot, &'static OpCtx, &'static StateTable, &'static NcError)>,
+            Option<(Pipeline, Box<dyn Operator>, OpInfo, Algebra, SlotRef<'static>, Box<dyn TickHandler>)>,
+            Option<(Box<dyn Source>, Box<dyn Sink>, FileSource, FileSink, RunReport, StopReason, Verdict)>,
+        );
+        let p: Prelude = (None, None, None);
+        let _ = (p, [PASS, EMIT, DROP, REJECT]);
+    }
+    // The abi module is the nanocrick-abi crate itself.
+    let w: nanocrick::abi::WireRecord = nanocrick::abi::bytemuck::Zeroable::zeroed();
+    let _: &nc_core::nc_abi::WireRecord = &w;
 }
 
 // @spec NC-LIB-RT-060
