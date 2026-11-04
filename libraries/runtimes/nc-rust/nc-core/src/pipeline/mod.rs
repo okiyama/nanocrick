@@ -11,10 +11,15 @@ mod ring;
 
 pub use io::{FileSink, FileSource};
 
+/// An operator's verdict on one record: `PASS`, `EMIT`, `DROP` or `REJECT`; any other value is a protocol violation (`bad_verdict`).
 pub type Verdict = u8;
+/// Pass the record to the next operator; after the last one it is not emitted.
 pub const PASS: Verdict = 0;
+/// Send the record to egress; valid from the last operator only.
 pub const EMIT: Verdict = 1;
+/// Stop the chain for this record without emitting it; state writes are kept.
 pub const DROP: Verdict = 2;
+/// Route the record to the DLQ; valid from the first operator only, before it writes anything.
 pub const REJECT: Verdict = 3;
 
 /// The protocol failure, if any, of operator `ctx.op_index` returning `v` (abi-design §9).
@@ -42,21 +47,33 @@ pub(crate) fn current_record() -> usize {
     CURRENT_RECORD.with(|c| c.get())
 }
 
+/// The algebra flags of an operator (abi-design §9).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Algebra {
+    /// The operator declares `NC_ALG_ASSOCIATIVE`.
     pub associative: bool,
+    /// The operator declares `NC_ALG_COMMUTATIVE`.
     pub commutative: bool,
+    /// The operator declares `NC_ALG_STICKY_ONLY`: every byte it owns that shares an 8-byte word with another operator's owned byte is a sticky `0` to `1` flag.
     pub sticky_only: bool,
 }
 
+/// An operator's static declaration (`nc_op_info_t`).
 #[derive(Clone, Copy, Debug)]
 pub struct OpInfo {
+    /// The operator's name.
     pub name: &'static str,
+    /// The ABI version the operator reports; `build()` requires `nc_abi::NC_ABI_VERSION`.
     pub abi_version: u32,
+    /// The record layout the operator accepts; `build()` requires the pipeline's layout.
     pub layout_id: u8,
+    /// The state profile the operator requires; `build()` requires the pipeline's profile.
     pub profile_id: u16,
+    /// Bit `i` set: the operator may write slot byte `i`. Operators' masks must be pairwise disjoint.
     pub owned_slot_bytes: u64,
+    /// Bit `k` set: the operator may write `op_scratch[k]`; operator `k` may claim only bit `k`.
     pub owned_scratch_bytes: u32,
+    /// The operator's algebraic flags.
     pub algebra: Algebra,
 }
 
@@ -84,6 +101,7 @@ impl<'a> SlotRef<'a> {
     pub fn as_ptr(self) -> *mut nc_abi::StateSlot {
         self.table.byte_ptr(self.domain_id, 0) as *mut nc_abi::StateSlot
     }
+    /// The slot viewed through the profile-1 (ACCOUNT) fields.
     // @spec NC-LIB-RT-032
     pub fn account(self) -> AccountRef<'a> {
         AccountRef { slot: self }
@@ -140,42 +158,55 @@ mod account_off {
 }
 
 impl<'a> AccountRef<'a> {
+    /// Reads `total_spend_cents` (slot offset 0).
     pub fn total_spend_cents(&self) -> i64 {
         self.slot.read_u64(account_off::TOTAL_SPEND_CENTS) as i64
     }
+    /// Writes `total_spend_cents`; debug builds assert the bytes are owned.
     pub fn set_total_spend_cents(&self, v: i64) {
         self.slot.write_u64(account_off::TOTAL_SPEND_CENTS, v as u64)
     }
+    /// Reads `tx_count` (slot offset 8).
     pub fn tx_count(&self) -> u64 {
         self.slot.read_u64(account_off::TX_COUNT)
     }
+    /// Writes `tx_count`; debug builds assert the bytes are owned.
     pub fn set_tx_count(&self, v: u64) {
         self.slot.write_u64(account_off::TX_COUNT, v)
     }
+    /// Reads `last_timestamp_ns` (slot offset 16; 0 = never seen).
     pub fn last_timestamp_ns(&self) -> u64 {
         self.slot.read_u64(account_off::LAST_TIMESTAMP_NS)
     }
+    /// Writes `last_timestamp_ns`; debug builds assert the bytes are owned.
     pub fn set_last_timestamp_ns(&self, v: u64) {
         self.slot.write_u64(account_off::LAST_TIMESTAMP_NS, v)
     }
+    /// Reads `last_geo_hash` (slot offset 24).
     pub fn last_geo_hash(&self) -> u64 {
         self.slot.read_u64(account_off::LAST_GEO_HASH)
     }
+    /// Writes `last_geo_hash`; debug builds assert the bytes are owned.
     pub fn set_last_geo_hash(&self, v: u64) {
         self.slot.write_u64(account_off::LAST_GEO_HASH, v)
     }
+    /// Reads risk flag `rule` (0 spend, 1 velocity, 2 geo); panics when `rule >= 3`.
     pub fn risk_flag(&self, rule: usize) -> u8 {
         assert!(rule < 3, "risk rule {rule}");
         self.slot.read_u8(account_off::RISK_FLAGS + rule)
     }
+    /// Writes risk flag `rule`; panics when `rule >= 3`, and debug builds assert the byte is owned.
     pub fn set_risk_flag(&self, rule: usize, v: u8) {
         assert!(rule < 3, "risk rule {rule}");
         self.slot.write_u8(account_off::RISK_FLAGS + rule, v)
     }
 }
 
+/// An operator of the chain: a pure function of a record, its slot and its owned bytes (abi-design §9).
 pub trait Operator: Send + 'static {
+    /// The operator's declaration.
     fn info(&self) -> OpInfo;
+    /// Applies the operator to one record and its slot and returns the verdict.
     fn apply(&mut self, ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict;
     /// In-order loop over `recs` (`n >= 1`): when `ctx.op_index > 0`, records whose
     /// incoming verdict is not `PASS` are skipped and keep their verdict; stops at the
@@ -205,6 +236,7 @@ pub trait Operator: Send + 'static {
 /// It may read and write any slot byte; it must be a pure function of its arguments and the
 /// table (no I/O, clocks, floating point or state kept outside the table).
 pub trait TickHandler: Send + 'static {
+    /// Handles one TICK: `tick_id` is the TICK record's `sequence_id`, `timestamp_ns` its timestamp.
     fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable);
 }
 
@@ -217,36 +249,59 @@ where
     }
 }
 
+/// A source of ingress records.
 pub trait Source: Send {
+    /// Fills the front of `buf` with the next records and returns how many; `0` when none are left.
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError>;
+    /// Makes the next `pull` start at the absolute record `record_index`.
     fn seek(&mut self, record_index: u64) -> Result<(), NcError>;
+    /// The total number of complete records, when known.
     fn len_records(&self) -> Option<u64>;
 }
 
+/// A destination for egress or DLQ records.
 pub trait Sink: Send {
+    /// Appends `recs`.
     fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError>;
+    /// Makes the pushed records durable and returns the sink's record count.
     fn sync(&mut self) -> Result<u64, NcError>;
+    /// Cuts the sink to its first `record_count` records.
     fn truncate(&mut self, record_count: u64) -> Result<(), NcError>;
+    /// The number of records the sink holds.
     fn len_records(&self) -> Result<u64, NcError>;
 }
 
+/// Why a run stopped (runtime-design §4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StopReason {
+    /// Clean end of the input, with no `END_OF_STREAM` record.
     EndOfInput,
+    /// A valid `END_OF_STREAM` record was reached.
     EndOfStream,
+    /// The configured `stop_at_epoch` was reached; carries the committed epoch.
     StopAtEpoch(u64),
+    /// The run failed.
     Error,
 }
 
+/// Counters of one run (this run only) and why it stopped.
 #[derive(Clone, Debug)]
 pub struct RunReport {
+    /// Records consumed in this run, control records included.
     pub records_in: u64,
+    /// Records written to egress.
     pub records_out: u64,
+    /// Records written to the DLQ.
     pub records_dlq: u64,
+    /// Records that ended the chain with `DROP`.
     pub records_dropped: u64,
+    /// Control records consumed (TICK, CHECKPOINT, END_OF_STREAM).
     pub records_control: u64,
+    /// Savepoint commits made in this run.
     pub epochs_committed: u64,
+    /// The last epoch committed in this run, else the restored epoch (0 for a fresh start).
     pub last_epoch: u64,
+    /// Why the run stopped.
     pub stop: StopReason,
 }
 
@@ -263,6 +318,7 @@ pub(crate) struct Config {
     pub savepoint: PathBuf,
 }
 
+/// A validated pipeline, ready to `run`; made by `Pipeline::builder().build()`.
 pub struct Pipeline {
     cfg: Config,
     source: Box<dyn Source>,
@@ -274,15 +330,18 @@ pub struct Pipeline {
 }
 
 impl Pipeline {
+    /// A builder with the defaults documented on each `PipelineBuilder` method.
     pub fn builder() -> PipelineBuilder {
         PipelineBuilder::default()
     }
+    /// Restores from the savepoint pair when present, then processes the source until a stop condition; returns the run's report, or the first error (which carries a report once the pipeline had started).
     // @spec NC-LIB-RT-010, NC-LIB-RT-020, NC-LIB-RT-022, NC-LIB-RT-023, NC-LIB-RT-025, NC-LIB-RT-026, NC-LIB-RT-027
     pub fn run(self) -> Result<RunReport, NcError> {
         exec::run(self.cfg, self.source, self.sink, self.dlq, self.ops, self.infos, self.tick)
     }
 }
 
+/// Collects pipeline configuration; `build()` validates it.
 pub struct PipelineBuilder {
     source: Option<Box<dyn Source>>,
     sink: Option<Box<dyn Sink>>,
@@ -326,54 +385,67 @@ fn usage(detail: impl Into<String>) -> NcError {
 }
 
 impl PipelineBuilder {
+    /// Sets the ingress source. Required: `build()` reports `NC-E-USAGE` when missing.
     pub fn source(mut self, s: impl Source + 'static) -> Self {
         self.source = Some(Box::new(s));
         self
     }
+    /// Sets the egress sink. Required: `build()` reports `NC-E-USAGE` when missing.
     pub fn sink(mut self, s: impl Sink + 'static) -> Self {
         self.sink = Some(Box::new(s));
         self
     }
+    /// Sets the DLQ sink. Required: `build()` reports `NC-E-USAGE` when missing.
     pub fn dlq(mut self, s: impl Sink + 'static) -> Self {
         self.dlq = Some(Box::new(s));
         self
     }
+    /// Sets the savepoint base path `B` (files `B.a` and `B.b`). Required: `build()` reports `NC-E-USAGE` when missing.
     pub fn savepoint(mut self, base: impl AsRef<Path>) -> Self {
         self.savepoint = Some(base.as_ref().to_path_buf());
         self
     }
+    /// Sets the operator chain, in order. Default empty, which `build()` reports as `NC-E-USAGE`; a chain longer than 16 is `NC-E-OWNERSHIP-OVERLAP`.
     pub fn operators(mut self, ops: Vec<Box<dyn Operator>>) -> Self {
         self.ops = ops;
         self
     }
+    /// Splits the chain into stages of `sizes` operators each. Default: one stage holding the whole chain; `build()` reports `NC-E-PARTITION` unless every size is at least 1 and they sum to the chain length.
     pub fn partition(mut self, sizes: &[usize]) -> Self {
         self.partition = Some(sizes.to_vec());
         self
     }
+    /// Sets the state profile id. Required: `build()` reports `NC-E-USAGE` when missing, and `NC-E-PROFILE-MISMATCH` when an operator declares another profile.
     pub fn profile(mut self, profile_id: u16) -> Self {
         self.profile_id = Some(profile_id);
         self
     }
+    /// Sets the record layout id. Required: `build()` reports `NC-E-USAGE` when missing, and `NC-E-PROFILE-MISMATCH` when an operator declares another layout.
     pub fn layout(mut self, layout_id: u8) -> Self {
         self.layout_id = Some(layout_id);
         self
     }
+    /// Sets the number of state slots. Required; `build()` reports `NC-E-USAGE` unless it is in `1..=2^32`.
     pub fn slot_count(mut self, n: u64) -> Self {
         self.slot_count = Some(n);
         self
     }
+    /// Sets the batch size. Default 4096; `build()` reports `NC-E-USAGE` unless it is in `1..=2^20`.
     pub fn batch_size(mut self, n: usize) -> Self {
         self.batch_size = n;
         self
     }
+    /// Sets the capacity of each stage ring. Default 1024; `build()` reports `NC-E-USAGE` unless it is a power of two in `1..=2^20`.
     pub fn ring_capacity(mut self, n: usize) -> Self {
         self.ring_capacity = n;
         self
     }
+    /// Stops after the first committed epoch `>= epoch`. Default none; `build()` reports `NC-E-USAGE` for 0, and `run` for a value not after the restored epoch.
     pub fn stop_at_epoch(mut self, epoch: u64) -> Self {
         self.stop_at_epoch = Some(epoch);
         self
     }
+    /// Turns on the ownership debug assertion (operators then run on one record at a time). Default off.
     pub fn verify_ownership(mut self, on: bool) -> Self {
         self.verify_ownership = on;
         self

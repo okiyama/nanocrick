@@ -26,12 +26,14 @@ pub struct StateTable {
 unsafe impl Sync for StateTable {}
 
 impl StateTable {
+    /// A zeroed table of `slot_count` slots (padded to a whole number of 4 KiB pages).
     // @spec NC-LIB-STATE-001
     pub fn new(slot_count: u64) -> StateTable {
         let n = page_count(slot_count) * SLOTS_PER_PAGE;
         let slots = (0..n).map(|_| UnsafeCell::new(StateSlot::zeroed())).collect();
         StateTable { slots, slot_count, all_dirty: AtomicBool::new(false) }
     }
+    /// The number of logical slots.
     pub fn slot_count(&self) -> u64 {
         self.slot_count
     }
@@ -122,6 +124,7 @@ impl StateTable {
         // SAFETY: in-bounds; called before any stage starts.
         unsafe { std::ptr::write_bytes(self.base(), 0, self.len_bytes()) }
     }
+    /// Field-granular access to slot `domain_id`; panics when it is not below `slot_count`.
     #[cfg(feature = "fs")]
     pub fn slot(&self, domain_id: u32) -> crate::pipeline::SlotRef<'_> {
         crate::pipeline::SlotRef::new(self, domain_id)
@@ -148,6 +151,7 @@ pub struct DirtyBitmap {
 
 #[cfg_attr(not(feature = "fs"), allow(dead_code))]
 impl DirtyBitmap {
+    /// An all-clear bitmap with one bit per page of a `slot_count`-slot table.
     // @spec NC-LIB-STATE-002
     pub fn new(slot_count: u64) -> DirtyBitmap {
         let pc = page_count(slot_count);
@@ -161,6 +165,7 @@ impl DirtyBitmap {
             self.words[(p >> 6) as usize] |= 1 << (p & 63);
         }
     }
+    /// The bitmap words; page `p` is bit `p & 63` of word `p >> 6`.
     pub fn words(&self) -> &[u64] {
         &self.words
     }

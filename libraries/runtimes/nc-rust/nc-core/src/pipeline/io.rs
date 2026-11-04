@@ -20,6 +20,7 @@ pub struct FileSource {
 }
 
 impl FileSource {
+    /// Opens `path` for reading from record 0; `NC-E-INPUT-MISSING` when it does not exist, `NC-E-IO` for any other failure including a directory.
     pub fn open(path: &Path) -> Result<FileSource, NcError> {
         let file = File::open(path).map_err(|e| match e.kind() {
             ErrorKind::NotFound => NcError::new("NC-E-INPUT-MISSING", format!("{}: {e}", path.display())),

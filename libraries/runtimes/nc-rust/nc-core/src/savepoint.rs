@@ -50,10 +50,12 @@ fn align4096(n: u64) -> u64 {
     n.div_ceil(PAGE) * PAGE
 }
 
+/// Number of 64 KiB Merkle chunks of the slot region: `ceil(slot_count * 64 / 65536)`.
 // @spec NC-LIB-STATE-010
 pub fn chunk_count(slot_count: u64) -> u64 {
     (slot_count * 64).div_ceil(CHUNK)
 }
+/// Byte size of a savepoint file: header page, padded slot region and padded Merkle trailer.
 // @spec NC-LIB-STATE-010
 pub fn file_size(slot_count: u64) -> u64 {
     PAGE + align4096(slot_count * 64) + align4096(chunk_count(slot_count) * 32)
@@ -83,7 +85,7 @@ fn root_of(leaves: &[[u8; 32]]) -> [u8; 32] {
     }
     h.finalize().into()
 }
-/// SHA-256(0x01 || leaf[0] || ... || leaf[n-1]) over the unpadded slot region.
+/// `SHA-256(0x01 || leaf[0] || ... || leaf[n-1])` over the unpadded slot region.
 // @spec NC-LIB-STATE-013
 pub fn merkle_root(slots: &[u8]) -> [u8; 32] {
     root_of(&merkle_leaves(slots))
@@ -97,21 +99,37 @@ pub fn header_crc32(h: &SavepointHeader) -> u32 {
 /// The first failing check of savepoint validation (state-design §6 step 3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Invalid {
+    /// The file is shorter than the 4096-byte header page.
     TooShort,
+    /// The magic bytes differ from `NC_SAVEPOINT_MAGIC`.
     Magic,
+    /// The layout version is neither the runtime's nor one the migration registry can migrate from.
     LayoutVersion,
+    /// `header_size` is not 128.
     HeaderSize,
+    /// `slot_size` is not 64.
     SlotSize,
+    /// `chunk_size` is not 65536.
     ChunkSize,
+    /// `slot_count` is 0 or above 2^32.
     SlotCount,
+    /// `chunk_count` differs from the count implied by `slot_count`.
     ChunkCount,
+    /// Reserved header bytes 104..124 are not all zero.
     HeaderReserved,
+    /// The header page bytes after the 128-byte header are not all zero.
     HeaderPadding,
+    /// `header_crc32` does not match the CRC of header bytes 0..123.
     HeaderCrc,
+    /// The file length differs from `file_size(slot_count)`.
     FileSize,
+    /// The padding between the slot region and the Merkle trailer is not all zero.
     SlotTailPadding,
+    /// The padding after the last Merkle leaf is not all zero.
     TrailerTailPadding,
+    /// The stored Merkle leaf of this chunk index differs from the leaf computed over the slot bytes.
     Leaf(u64),
+    /// `state_root` differs from the root computed over the leaves.
     Root,
 }
 
@@ -473,9 +491,12 @@ fn export_with(base: &Path, out: &Path, write: impl FnOnce(&Path, &[u8]) -> std:
     Ok(h)
 }
 
+/// One file of the A/B pair.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Which {
+    /// The file `B.a`.
     A,
+    /// The file `B.b`.
     B,
 }
 
@@ -498,35 +519,46 @@ impl Which {
 /// What restore expects from the selected savepoint.
 #[derive(Clone, Copy, Debug)]
 pub struct Expect {
+    /// The configured slot count the savepoint must have.
     pub slot_count: u64,
+    /// The configured profile id the savepoint must have.
     pub profile_id: u16,
 }
 
 /// The savepoint selected at restore.
 #[derive(Clone, Copy, Debug)]
 pub struct Restored {
+    /// Which file was selected.
     pub which: Which,
+    /// The selected file's validated header.
     pub header: SavepointHeader,
 }
 
 /// Header fields written by one commit.
 #[derive(Clone, Copy, Debug)]
 pub struct CommitHeader {
+    /// The committed epoch (`sequence_id` of the barrier).
     pub epoch_id: u64,
+    /// Ingress records consumed up to and including the barrier.
     pub ingress_record_offset: u64,
+    /// Egress sink record count at the commit.
     pub egress_record_offset: u64,
+    /// DLQ sink record count at the commit.
     pub dlq_record_offset: u64,
+    /// `timestamp_ns` of the barrier record.
     pub barrier_timestamp_ns: u64,
 }
 
 /// What one commit wrote.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CommitStats {
+    /// The file written.
     pub target: Which,
     /// The target did not exist and was created via `target.tmp` and rename.
     pub created: bool,
     /// 4 KiB slot pages written (in place) or the full slot page count (created).
     pub slot_pages_written: u64,
+    /// 4 KiB Merkle trailer pages written.
     pub trailer_pages_written: u64,
 }
 
@@ -760,12 +792,15 @@ impl Store {
         Ok(CommitStats { target, created: false, slot_pages_written: slot_pages, trailer_pages_written: trailer_pages.len() as u64 })
     }
 
+    /// Words of `D`, the merged dirty bitmap not yet folded into `DA` and `DB`.
     pub fn d(&self) -> &[u64] {
         self.d.words()
     }
+    /// Words of `DA`, the pages dirty relative to `B.a`.
     pub fn da(&self) -> &[u64] {
         self.acc[0].words()
     }
+    /// Words of `DB`, the pages dirty relative to `B.b`.
     pub fn db(&self) -> &[u64] {
         self.acc[1].words()
     }

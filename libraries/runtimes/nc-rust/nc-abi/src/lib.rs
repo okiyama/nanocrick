@@ -1,90 +1,155 @@
 //! nanocrick ABI v1: Rust binding of `libraries/abi/copybooks/NC*.cpy` and
 //! `libraries/abi/nanocrick_abi.h`. Layouts are little-endian and fixed-width.
 #![no_std]
+#![warn(missing_docs)]
 
+/// Re-export of `bytemuck`, so users can cast these `Pod` structs without a separate dependency.
 pub use bytemuck;
 use bytemuck::{Pod, Zeroable};
 
+/// ABI version this binding implements (`NC-ABI-VERSION`).
 pub const NC_ABI_VERSION: u32 = 1;
+/// Savepoint header `layout_version` (`SH-LAYOUT-VERSION`), always 1 in layout v1.
 pub const NC_SAVEPOINT_LAYOUT_VERSION: u16 = 1;
+/// Size in bytes of a `WireRecord` (two cache lines).
 pub const NC_WIRE_RECORD_SIZE: usize = 128;
+/// Size in bytes of one `StateSlot`.
 pub const NC_STATE_SLOT_SIZE: usize = 64;
+/// Size in bytes of the savepoint header record.
 pub const NC_SAVEPOINT_HEADER_SIZE: usize = 128;
+/// Size in bytes of the savepoint header page; slot 0 starts at this file offset.
 pub const NC_SAVEPOINT_HEADER_PAGE: usize = 4096;
+/// Size in bytes of one savepoint Merkle chunk.
 pub const NC_SAVEPOINT_CHUNK_SIZE: usize = 65536;
+/// Size in bytes of a savepoint chunk hash (SHA-256).
 pub const NC_SAVEPOINT_HASH_SIZE: usize = 32;
+/// Savepoint header magic, `"NCRKSVPT"` as bytes.
 pub const NC_SAVEPOINT_MAGIC: [u8; 8] = *b"NCRKSVPT";
+/// Ring header magic, `"NCRKRING"` as bytes.
 pub const NC_RING_MAGIC: [u8; 8] = *b"NCRKRING";
+/// Prefix byte hashed before a chunk's bytes to form a Merkle leaf: `SHA-256(0x00 || chunk bytes)`.
 pub const NC_MERKLE_LEAF_PREFIX: u8 = 0x00;
+/// Prefix byte hashed before the concatenated leaf hashes to form the root: `SHA-256(0x01 || leaf[0] || ... || leaf[n-1])`.
 pub const NC_MERKLE_NODE_PREFIX: u8 = 0x01;
+/// `record_flags` bit 0: `record_crc32` is meaningful.
 pub const NC_RECFLAG_CRC_PRESENT: u8 = 0x01;
 
 /// `dlq_op_index` of records dead-lettered by host validation.
 pub const NC_DLQ_OP_HOST: u8 = 0xFF;
 
+/// `status_flag` values (control plane, byte 22 of a `WireRecord`).
 pub mod status {
+    /// Zeroed memory is never a valid record; dead-lettered as `UNKNOWN_STATUS`.
     pub const INVALID: u8 = 0x00;
+    /// Data record.
     pub const NORMAL: u8 = 0x01;
+    /// Written only by the host on egress; on ingress it is dead-lettered as `UNEXPECTED_STATUS`.
     pub const ALERT: u8 = 0x02;
+    /// Producer-marked poison; dead-lettered as `POISON_MARKED`.
     pub const POISON: u8 = 0xEE;
+    /// Control record that advances a simulation clock; never durable.
     pub const TICK: u8 = 0xFC;
+    /// Control record: flush, sync, stop reading.
     pub const END_OF_STREAM: u8 = 0xFE;
+    /// Control record: durable barrier whose `sequence_id` is the epoch id and must exceed the last committed epoch.
     pub const CHECKPOINT: u8 = 0xFF;
 }
 
+/// `layout_id` values (data plane, byte 23 of a `WireRecord`); each selects the payload interpretation.
 pub mod layout {
+    /// Control records (`TICK`, `END_OF_STREAM`, `CHECKPOINT`); the payload is all zero.
     pub const CONTROL: u8 = 0;
+    /// Fraud authorization (frozen); payload is `FraudAuthPayload`.
     pub const FRAUD_AUTH: u8 = 1;
+    /// Limit-order-book order (draft, NC-GYM-LOB); payload is `LobOrderPayload`.
     pub const LOB_ORDER: u8 = 2;
+    /// ECS command (frozen, owned by NC-ZOO); payload is `EcsCommandPayload`.
     pub const ECS_COMMAND: u8 = 3;
+    /// Clearing authorization (draft, NC-GYM-JOIN); payload is `ClearingPayload`.
     pub const CLEARING_AUTH: u8 = 4;
+    /// Clearing settlement (draft, NC-GYM-JOIN); payload is `ClearingPayload`.
     pub const CLEARING_SETTLE: u8 = 5;
 }
 
+/// State profile ids (`SavepointHeader::profile_id`); each selects how a `StateSlot` is interpreted.
 pub mod profile {
+    /// No profile.
     pub const NONE: u16 = 0;
+    /// Fraud-velocity account state; slot is `AccountState`.
     pub const ACCOUNT: u16 = 1;
+    /// Entity state (owned by NC-ZOO); slot is `EntityState`.
     pub const ENTITY: u16 = 2;
+    /// Account state with a rolling velocity window (draft); slot is `AccountWindowedState`.
     pub const ACCOUNT_WINDOWED: u16 = 3;
+    /// Tubulin dimer configuration (owned by NC-GYM-QUGB); slot is `TubulinDimerState`.
     pub const TUBULIN_DIMER: u16 = 4;
 }
 
+/// `dlq_reason` codes written to a dead-letter record (first failing check decides the reason).
 pub mod dlq {
+    /// No reason; the value on ingress.
     pub const NONE: u16 = 0;
+    /// `status_flag` is `POISON` (`0xEE`).
     pub const POISON_MARKED: u16 = 1;
+    /// `status_flag` is `0x00` or any value that is not a defined status.
     pub const UNKNOWN_STATUS: u16 = 2;
+    /// `status_flag` is `ALERT` (`0x02`), which only the host writes on egress.
     pub const UNEXPECTED_STATUS: u16 = 3;
+    /// `CRC_PRESENT` is set and `record_crc32` does not match the record.
     pub const CRC_MISMATCH: u16 = 4;
+    /// `record_flags` bits 1..7, `dlq_op_index`, `dlq_reason` or an `op_scratch` byte is non-zero on ingress.
     pub const RESERVED_NONZERO: u16 = 5;
+    /// A data record's `layout_id` is outside 1..5.
     pub const UNKNOWN_LAYOUT: u16 = 6;
+    /// A data record's `layout_id` differs from the pipeline's layout.
     pub const LAYOUT_MISMATCH: u16 = 7;
+    /// A data record's `domain_id` is not below `slot_count`.
     pub const DOMAIN_OUT_OF_RANGE: u16 = 8;
+    /// A `CHECKPOINT` has a `sequence_id` not above the last committed epoch.
     pub const BARRIER_REGRESSION: u16 = 9;
+    /// A control record has a field that must be zero but is not, or fails a host-specific control check.
     pub const MALFORMED_CONTROL: u16 = 10;
+    /// The first operator returned `REJECT` before any slot or scratch write.
     pub const OPERATOR_REJECT: u16 = 11;
+    /// Operator trap; reserved for the `[D]` Tier-2 Wasm sandbox (a Tier-1 trap exits 70 instead).
     pub const OPERATOR_TRAP: u16 = 12;
+    /// Operator protocol violation; reserved for the `[D]` Tier-2 Wasm sandbox (a Tier-1 violation exits 70 instead).
     pub const OPERATOR_PROTOCOL: u16 = 13;
     /// `[D]` sparse external keys: the key directory has no free entry (NC-LIB-STATE-041).
     pub const KEYDIR_FULL: u16 = 14;
 }
 
-/// NCWIRE.cpy — 128 bytes, two cache lines.
+/// NCWIRE.cpy — 128 bytes, two cache lines. Bytes 0..63 are the envelope, bytes 64..127 the payload selected by `layout_id`.
 #[repr(C, align(64))]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct WireRecord {
+    /// Byte 0: monotonic sequence for data records; the epoch id for `CHECKPOINT`; the tick number for `TICK`.
     pub sequence_id: u64,
+    /// Byte 8: event time in nanoseconds.
     pub timestamp_ns: u64,
+    /// Byte 16: dense slot index; must be below `slot_count` for data records.
     pub domain_id: u32,
+    /// Byte 20: layout-specific code (for example MCC, command or message type).
     pub category_code: u16,
+    /// Byte 22: control-plane status (`status::*`).
     pub status_flag: u8,
+    /// Byte 23: data-plane layout id selecting the payload interpretation (`layout::*`).
     pub layout_id: u8,
+    /// Byte 24: layout-specific signed value (fraud `amount_cents`, LOB `price_ticks`), or two `i32` for ECS.
     pub primary_value: i64,
+    /// Byte 32: layout-specific value (fraud `geo_hash`, LOB quantity, clearing `match_key`), or two `i32` for ECS.
     pub secondary_value: u64,
+    /// Byte 40: CRC-32/ISO-HDLC of all 128 bytes with bytes 40..43 taken as zero; meaningful only when `CRC_PRESENT` is set.
     pub record_crc32: u32,
+    /// Byte 44: bit 0 is `CRC_PRESENT`; all other bits must be zero.
     pub record_flags: u8,
+    /// Byte 45: zero on ingress; on a DLQ write, `0xFF` for host validation or the operator index.
     pub dlq_op_index: u8,
+    /// Byte 46: zero on ingress; on a DLQ write, the reason code (`dlq::*`).
     pub dlq_reason: u16,
+    /// Byte 48: byte k is writable only by the operator at chain index k; zero on ingress and egress.
     pub op_scratch: [u8; 16],
+    /// Byte 64: layout-specific payload, opaque unless a payload struct applies.
     pub payload: [u8; 64],
 }
 
@@ -92,11 +157,17 @@ pub struct WireRecord {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct FraudAuthPayload {
+    /// Payload offset 0: merchant id.
     pub merchant_id: u64,
+    /// Payload offset 8: terminal id.
     pub terminal_id: u32,
+    /// Payload offset 12: ISO 4217 numeric currency code.
     pub currency_numeric: u16,
+    /// Payload offset 14: entry mode.
     pub entry_mode: u8,
+    /// Payload offset 15: 0 or 1.
     pub card_present: u8,
+    /// Payload offset 16: reserved, must be zero.
     pub _reserved: [u8; 48],
 }
 
@@ -104,15 +175,25 @@ pub struct FraudAuthPayload {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct LobOrderPayload {
+    /// Payload offset 0: order id.
     pub order_id: u64,
+    /// Payload offset 8: target order id of a MODIFY or CANCEL.
     pub orig_order_id: u64,
+    /// Payload offset 16: trader id.
     pub trader_id: u32,
+    /// Payload offset 20: 1 BUY, 2 SELL.
     pub side: u8,
+    /// Payload offset 21: 1 DAY, 2 IOC, 3 FOK.
     pub time_in_force: u8,
+    /// Payload offset 22: 1 LIMIT, 2 MARKET.
     pub order_type: u8,
+    /// Payload offset 23: padding, must be zero.
     pub _pad0: u8,
+    /// Payload offset 24: executed quantity (EXEC-REPORT only).
     pub exec_qty: u64,
+    /// Payload offset 32: executed price in ticks (EXEC-REPORT only).
     pub exec_price_ticks: i64,
+    /// Payload offset 40: reserved, must be zero.
     pub _reserved: [u8; 24],
 }
 
@@ -120,14 +201,23 @@ pub struct LobOrderPayload {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct EcsCommandPayload {
+    /// Payload offset 0: target tick.
     pub target_tick: u64,
+    /// Payload offset 8: player id.
     pub player_id: u32,
+    /// Payload offset 12: target entity.
     pub target_entity: u32,
+    /// Payload offset 16: spawn health (SPAWN), damage (DAMAGE) or rotation in mrad (SET-ROTATION); 0 for other commands.
     pub amount: i32,
+    /// Payload offset 20: entity type (SPAWN only).
     pub entity_type: u16,
+    /// Payload offset 22: animation state.
     pub anim_state: u16,
+    /// Payload offset 24: z position in micrometers (SPAWN only; 0 for other commands).
     pub pos_z_um: i32,
+    /// Payload offset 28: z velocity in mm/s (SPAWN and SET-VELOCITY; 0 for other commands).
     pub vel_z_mm_s: i32,
+    /// Payload offset 32: reserved, must be zero.
     pub _reserved: [u8; 32],
 }
 
@@ -135,9 +225,13 @@ pub struct EcsCommandPayload {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct ClearingPayload {
+    /// Payload offset 0: referenced auth sequence id for SETTLE; 0 for AUTH.
     pub auth_sequence_id: u64,
+    /// Payload offset 8: window id.
     pub window_id: u32,
+    /// Payload offset 12: ISO 4217 numeric currency code.
     pub currency_numeric: u16,
+    /// Payload offset 14: reserved, must be zero.
     pub _reserved: [u8; 50],
 }
 
@@ -145,12 +239,19 @@ pub struct ClearingPayload {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct AccountState {
+    /// Slot offset 0: total spend in cents, wrapping `i64` (owner `fraud.spend`).
     pub total_spend_cents: i64,
+    /// Slot offset 8: transaction count, wrapping `u64` (owner `fraud.velocity`).
     pub tx_count: u64,
+    /// Slot offset 16: timestamp of the last transaction in nanoseconds, 0 = never seen (owner `fraud.geo`).
     pub last_timestamp_ns: u64,
+    /// Slot offset 24: last geo hash (owner `fraud.geo`).
     pub last_geo_hash: u64,
+    /// Slot offset 32: one sticky 0/1 byte per rule: spend (`fraud.spend`), velocity (`fraud.velocity`), geo (`fraud.geo`).
     pub risk_flags: [u8; 3],
+    /// Slot offset 35: reserved, must be zero.
     pub _reserved0: [u8; 5],
+    /// Slot offset 40: reserved, must be zero.
     pub _reserved: [u8; 24],
 }
 
@@ -158,19 +259,33 @@ pub struct AccountState {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct EntityState {
+    /// Slot offset 0: x position in micrometers.
     pub pos_x_um: i32,
+    /// Slot offset 4: y position in micrometers.
     pub pos_y_um: i32,
+    /// Slot offset 8: x velocity in mm/s.
     pub vel_x_mm_s: i32,
+    /// Slot offset 12: y velocity in mm/s.
     pub vel_y_mm_s: i32,
+    /// Slot offset 16: rotation in milliradians.
     pub rotation_mrad: i32,
+    /// Slot offset 20: health.
     pub health: i32,
+    /// Slot offset 24: entity type (WGSL reads bytes 24..27 as one `u32`).
     pub entity_type: u16,
+    /// Slot offset 26: animation state.
     pub anim_state: u16,
+    /// Slot offset 28: bit 0 ALIVE, bit 1 SHIELDED, bit 2 HIT-FLASH.
     pub state_flags: u32,
+    /// Slot offset 32: owning player id.
     pub owner_player_id: u32,
+    /// Slot offset 36: tick of the last ability use.
     pub last_ability_tick: u32,
+    /// Slot offset 40: altitude (z position) in micrometers.
     pub pos_z_um: i32,
+    /// Slot offset 44: z velocity in mm/s.
     pub vel_z_mm_s: i32,
+    /// Slot offset 48: reserved, must be zero.
     pub _reserved: [u8; 16],
 }
 
@@ -178,13 +293,21 @@ pub struct EntityState {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct AccountWindowedState {
+    /// Slot offset 0: total spend in cents, wrapping `i64` (owner `fraud.spend`).
     pub total_spend_cents: i64,
+    /// Slot offset 8: transaction count, wrapping `u64` (owner `fraud.velocity`).
     pub tx_count: u64,
+    /// Slot offset 16: timestamp of the last transaction in nanoseconds, 0 = never seen (owner `fraud.geo`).
     pub last_timestamp_ns: u64,
+    /// Slot offset 24: last geo hash (owner `fraud.geo`).
     pub last_geo_hash: u64,
+    /// Slot offset 32: one sticky 0/1 byte per rule: spend (`fraud.spend`), velocity (`fraud.velocity`), geo (`fraud.geo`).
     pub risk_flags: [u8; 3],
+    /// Slot offsets 35..36: little-endian `u16` ring head (owner `fraud.velocity`); use `window_head()` / `set_window_head()`.
     pub window_head: [u8; 2],
+    /// Slot offset 37: reserved, must be zero (3 bytes).
     pub _reserved0: [u8; 3],
+    /// Slot offset 40: twelve `u16` rolling time-bucket counters (owner `fraud.velocity`).
     pub window_buckets: [u16; 12],
 }
 
@@ -192,9 +315,11 @@ pub struct AccountWindowedState {
 /// little-endian bytes; these accessors read and write it as a `u16`.
 // @spec NC-LIB-ABI-014
 impl AccountWindowedState {
+    /// Reads `window_head` as a `u16`.
     pub fn window_head(&self) -> u16 {
         u16::from_le_bytes(self.window_head)
     }
+    /// Writes `v` into `window_head` as two little-endian bytes.
     pub fn set_window_head(&mut self, v: u16) {
         self.window_head = v.to_le_bytes();
     }
@@ -204,10 +329,15 @@ impl AccountWindowedState {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct TubulinDimerState {
+    /// Slot offset 0: static-disorder seed.
     pub disorder_seed: u64,
+    /// Slot offset 8: MD frame 0..3099, or `0xFFFF_FFFF` for the ordered 1JFF geometry.
     pub frame_index: u32,
+    /// Slot offset 12: Trp1..Trp8, each 1 if present or 0 if removed.
     pub site_present: [u8; 8],
+    /// Slot offset 20: bit 0 added pocket Trp; bits 1..7 must be zero.
     pub dimer_flags: u8,
+    /// Slot offset 21: reserved, must be zero.
     pub _reserved: [u8; 43],
 }
 
@@ -215,6 +345,7 @@ pub struct TubulinDimerState {
 #[repr(C, align(64))]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct StateSlot {
+    /// The raw slot bytes; the savepoint header `profile_id` selects the profile that interprets them.
     pub bytes: [u8; 64],
 }
 
@@ -222,21 +353,37 @@ pub struct StateSlot {
 #[repr(C, align(64))]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct SavepointHeader {
+    /// Byte 0: `"NCRKSVPT"` (`NC_SAVEPOINT_MAGIC`).
     pub magic: [u8; 8],
+    /// Byte 8: layout version, 1.
     pub layout_version: u16,
+    /// Byte 10: header size, 128.
     pub header_size: u16,
+    /// Byte 12: slot size, 64.
     pub slot_size: u16,
+    /// Byte 14: state profile id (`profile::*`).
     pub profile_id: u16,
+    /// Byte 16: chunk size in bytes, 65536.
     pub chunk_size: u32,
+    /// Byte 20: number of chunks, `ceil(slot_count * 64 / 65536)`.
     pub chunk_count: u32,
+    /// Byte 24: number of state slots.
     pub slot_count: u64,
+    /// Byte 32: last committed epoch.
     pub epoch_id: u64,
+    /// Byte 40: ingress records consumed, all kinds.
     pub ingress_record_offset: u64,
+    /// Byte 48: egress records durable.
     pub egress_record_offset: u64,
+    /// Byte 56: dead-letter records durable.
     pub dlq_record_offset: u64,
+    /// Byte 64: Merkle root (SHA-256) over the chunk hashes.
     pub state_root: [u8; 32],
+    /// Byte 96: `timestamp_ns` of the committing barrier.
     pub barrier_timestamp_ns: u64,
+    /// Byte 104: reserved, must be zero.
     pub _reserved: [u8; 20],
+    /// Byte 124: CRC-32/ISO-HDLC of header bytes 0..123.
     pub header_crc32: u32,
 }
 
@@ -244,6 +391,7 @@ pub struct SavepointHeader {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct MerkleLeaf {
+    /// Byte 0: `SHA-256(0x00 || chunk bytes)`.
     pub chunk_hash: [u8; 32],
 }
 
@@ -251,14 +399,23 @@ pub struct MerkleLeaf {
 #[repr(C, align(32))]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct AudioEvent {
+    /// Byte 0: tick id.
     pub tick_id: u64,
+    /// Byte 8: x position in millimeters.
     pub pos_x_mm: i32,
+    /// Byte 12: y position in millimeters.
     pub pos_y_mm: i32,
+    /// Byte 16: sound patch id.
     pub sound_patch_id: u16,
+    /// Byte 18: pitch offset in cents, -1200..+1200.
     pub pitch_offset_cents: i16,
+    /// Byte 20: gain in milli-dB.
     pub gain_milli_db: i16,
+    /// Byte 22: bit 0 LOOP, bit 1 SPATIAL, bit 2 INTERRUPT.
     pub flags: u16,
+    /// Byte 24: source entity id.
     pub source_entity_id: u32,
+    /// Byte 28: z position in millimeters.
     pub pos_z_mm: i32,
 }
 
@@ -266,15 +423,25 @@ pub struct AudioEvent {
 #[repr(C, align(128))]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct RingHeader {
+    /// Byte 0: `"NCRKRING"` (`NC_RING_MAGIC`).
     pub magic: [u8; 8],
+    /// Byte 8: layout version, 1.
     pub layout_version: u16,
+    /// Byte 10: record size in bytes: 128 for wire rings, 32 for audio rings.
     pub record_size: u16,
+    /// Byte 12: reserved, must be zero.
     pub _reserved0: u32,
+    /// Byte 16: capacity in records, a power of two.
     pub capacity: u64,
+    /// Byte 24: reserved, must be zero.
     pub _reserved1: [u8; 104],
+    /// Byte 128: records published, monotonic.
     pub producer_cursor: u64,
+    /// Byte 136: padding up to the consumer cursor.
     pub _pad_producer: [u8; 120],
+    /// Byte 256: records consumed, monotonic.
     pub consumer_cursor: u64,
+    /// Byte 264: padding to the end of the 384-byte header.
     pub _pad_consumer: [u8; 120],
 }
 
@@ -282,8 +449,11 @@ pub struct RingHeader {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct KeydirEntry {
+    /// Byte 0: external (sparse) key.
     pub external_key: u64,
+    /// Byte 8: dense slot index assigned to the key.
     pub slot_index: u32,
+    /// Byte 12: 0 EMPTY, 1 OCCUPIED.
     pub state: u32,
 }
 
@@ -291,14 +461,23 @@ pub struct KeydirEntry {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct OpInfoRaw {
+    /// Byte 0: ABI version the operator was built for; must equal 1.
     pub abi_version: u32,
+    /// Byte 4: accepted wire layout (`layout::*`).
     pub layout_id: u8,
+    /// Byte 5: padding, must be zero.
     pub _pad0: u8,
+    /// Byte 6: required state profile (`profile::*`).
     pub profile_id: u16,
+    /// Byte 8: bit i set means the operator may write slot byte i.
     pub owned_slot_bytes: u64,
+    /// Byte 16: bit 0 ASSOC, bit 1 COMMUT, bit 2 STICKY-ONLY.
     pub algebra_flags: u32,
+    /// Byte 20: bit i set means the operator may write `op_scratch` byte i.
     pub owned_scratch_bytes: u32,
+    /// Byte 24: operator name, NUL-padded ASCII.
     pub name: [u8; 32],
+    /// Byte 56: reserved, must be zero.
     pub _reserved: [u8; 8],
 }
 
@@ -306,10 +485,15 @@ pub struct OpInfoRaw {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug)]
 pub struct OpCtx {
+    /// Byte 0: last committed epoch.
     pub epoch_id: u64,
+    /// Byte 8: position of the operator in the chain.
     pub op_index: u32,
+    /// Byte 12: length of the operator chain.
     pub op_count: u32,
+    /// Byte 16: ABI version.
     pub abi_version: u32,
+    /// Byte 20: reserved, must be zero.
     pub _reserved: u32,
 }
 

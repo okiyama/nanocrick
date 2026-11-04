@@ -6,6 +6,7 @@ use nc_abi::{dlq, layout, record_crc32, status, WireRecord, NC_RECFLAG_CRC_PRESE
 pub struct ValidationCtx {
     /// The pipeline's configured `layout_id`.
     pub layout_id: u8,
+    /// The pipeline's slot count; a data record's `domain_id` must be below it.
     pub slot_count: u64,
     /// Last committed epoch; a CHECKPOINT with `sequence_id <=` this is a regression.
     pub last_committed_epoch: u64,

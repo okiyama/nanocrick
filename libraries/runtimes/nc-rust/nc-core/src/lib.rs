@@ -2,17 +2,24 @@
 //! record forms, live state and dirty tracking, A/B Merkle savepoints, and the
 //! operator pipeline.
 
+#![warn(missing_docs)]
+
 pub use nc_abi;
 
+/// The error type and the stable error-code to exit-code mapping.
 pub mod error {
     /// A runtime error: a stable string code (`NC-E-...`) and its sysexits exit code.
     #[derive(Clone, Debug)]
     pub struct NcError {
+        /// The stable error code, e.g. `NC-E-IO`.
         pub code: &'static str,
+        /// The sysexits exit code of `code` (`exit_code_of`).
         pub exit_code: i32,
+        /// Human-readable detail of the failure.
         pub detail: String,
         /// Set for `NC-E-OPERATOR-PROTOCOL` / `NC-E-OPERATOR-TRAP`.
         pub op_index: Option<u32>,
+        /// `sequence_id` of the record involved, set together with `op_index` and `violation`.
         pub sequence_id: Option<u64>,
         /// One of `bad_verdict`, `misplaced_emit`, `misplaced_reject`, `ownership`,
         /// `write_before_reject`, `panic`.
@@ -37,6 +44,7 @@ pub mod error {
     }
 
     impl NcError {
+        /// An error with `code`, its exit code from `exit_code_of`, `detail`, and no operator, record or report information.
         pub fn new(code: &'static str, detail: impl Into<String>) -> NcError {
             NcError {
                 code,
@@ -71,13 +79,20 @@ pub mod error {
 
 pub use error::NcError;
 
+/// Production barrier cadence: the barrier injector and its write-budget window.
 #[cfg(feature = "fs")]
 pub mod cadence;
+/// DLQ and egress record forms.
 pub mod forms;
+/// The operator pipeline: operators, sources and sinks, builder and run.
 #[cfg(feature = "fs")]
 pub mod pipeline;
+/// Restore of the ingress cursor and the sinks.
 #[cfg(feature = "fs")]
 pub mod restore;
+/// A/B Merkle savepoint files: format, validation, commit and export.
 pub mod savepoint;
+/// The live state table and dirty-page tracking.
 pub mod state;
+/// Host validation of ingress records.
 pub mod validate;

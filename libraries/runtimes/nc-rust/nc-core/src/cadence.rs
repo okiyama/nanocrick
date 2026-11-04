@@ -20,6 +20,7 @@ pub trait Clock: Send {
 pub struct MonotonicClock(std::time::Instant);
 
 impl MonotonicClock {
+    /// A clock reading zero now and counting from this moment.
     pub fn new() -> MonotonicClock {
         MonotonicClock(std::time::Instant::now())
     }
@@ -46,6 +47,7 @@ pub struct CommitWindow {
 }
 
 impl CommitWindow {
+    /// A window of 16 entries, each the full commit size `file_size(slot_count)`.
     pub fn new(slot_count: u64) -> CommitWindow {
         CommitWindow { bytes: [file_size(slot_count); WINDOW], next: 0 }
     }
@@ -69,6 +71,7 @@ impl CommitWindow {
 /// Configuration of a barrier injector.
 #[derive(Clone, Copy, Debug)]
 pub struct InjectorConfig {
+    /// Slot count of the pipeline; sizes the initial window entries.
     pub slot_count: u64,
     /// The daily write budget of the savepoint drive, in bytes.
     pub write_budget_bytes_per_day: u64,
@@ -90,6 +93,7 @@ pub struct BarrierInjector<S: Sink, C: Clock> {
 }
 
 impl<S: Sink, C: Clock> BarrierInjector<S, C> {
+    /// An injector appending to `log`; the clock is read once to start the interval since the last injection.
     pub fn new(log: S, mut clock: C, cfg: InjectorConfig) -> BarrierInjector<S, C> {
         let last_injection_ns = clock.now_ns();
         BarrierInjector { log, clock, window: CommitWindow::new(cfg.slot_count), cfg, last_injection_ns, last_timestamp_ns: 0 }
