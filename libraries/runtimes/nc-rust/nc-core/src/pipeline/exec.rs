@@ -444,9 +444,15 @@ struct Terminal<'s> {
 }
 
 impl Terminal<'_> {
+    /// Writes the buffered egress and DLQ records. Once another stage has halted the run nothing
+    /// further is written, but the stage keeps running its operators over the records handed to it
+    /// (runtime-design §3), so a halt that lands while this batch was being handled discards the
+    /// batch's output instead of stopping the stage.
     fn flush(&mut self) -> Result<(), StageErr> {
         if self.halted.load(Ordering::SeqCst) {
-            return Err(StageErr::Aborted);
+            self.out_buf.clear();
+            self.dlq_buf.clear();
+            return Ok(());
         }
         let span = phases::start(Phase::SinkWrite);
         let pushed = self.sink.push(&self.out_buf).and_then(|()| self.dlq.push(&self.dlq_buf));
@@ -456,7 +462,12 @@ impl Terminal<'_> {
         self.dlq_buf.clear();
         Ok(())
     }
+    /// Flushes and syncs both sinks before a commit or a stop; after a halt the stage stops here
+    /// instead, with no sync and no commit.
     fn flush_sync(&mut self) -> Result<(u64, u64), StageErr> {
+        if self.halted.load(Ordering::SeqCst) {
+            return Err(StageErr::Aborted);
+        }
         self.flush()?;
         let span = phases::start(Phase::SinkSync);
         let synced = self.sink.sync().and_then(|e| Ok((e, self.dlq.sync()?)));
