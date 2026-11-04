@@ -55,8 +55,9 @@ them has been run yet.
    `libraries/conformance/datagen/Cargo.toml`, and the license files.
 2. **Names.** `nanocrick`, `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` were unused on
    crates.io on 2026-11-04; check again (`cargo search nanocrick`).
-3. **Accounts.** A GitHub repository `okiyama/nanocrick` (empty, no README) and a crates.io API token
-   (`cargo login`).
+3. **Accounts.** A crates.io API token (`cargo login`). The GitHub repository `okiyama/nanocrick`
+   already exists: it holds the pre-split monorepo `main` (`32d1403`), which this `main` descends
+   from, so publishing it is a plain fast-forward push.
 
 ## Steps
 
@@ -83,10 +84,14 @@ them has been run yet.
 3. **Push to GitHub.**
 
    ```sh
-   cd ~/projects/nanocrick-main
-   git remote add origin git@github.com:okiyama/nanocrick.git    # once
-   git push origin main
+   cd /mnt/c/Users/Julian/Projects/nanocrick     # the clone with the GitHub `origin`
+   git fetch ~/projects/nanocrick main && git update-ref refs/heads/main FETCH_HEAD "$(git rev-parse main)"
+   git push origin main                          # fast-forward from 32d1403
    ```
+
+   The ext4 git home `~/projects/nanocrick` has no remotes; the Windows clone mirrors its `main`
+   (AGENTS.md) and carries the `origin` remote. Pushing `main` publishes the split: `zoo/` and
+   `gym/quantum-bio/` disappear from the tip but stay in the history.
 
    `main` contains `1b89bff`, the revision `murmuration` and `quantum-bio` pin, so their pin is
    reachable on GitHub too.
