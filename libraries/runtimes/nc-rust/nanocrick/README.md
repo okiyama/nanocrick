@@ -100,7 +100,8 @@ and restarts from it: `cargo run --example quickstart`. `SlotRef` also offers ty
 | `nanocrick-datagen` | `nc_datagen` | Seeded SplitMix64 record streams and the golden fixtures (a separate dependency) |
 
 The `fs` feature (default) holds the file-backed savepoint store, file sources and sinks and the
-threaded pipeline; with `default-features = false` the crate builds for `wasm32-unknown-unknown`.
+threaded pipeline, and needs a Unix target (it is developed and tested on Linux x86-64); with
+`default-features = false` the crate builds for `wasm32-unknown-unknown` and other targets.
 
 The design and the requirements live in the repository, <https://github.com/okiyama/nanocrick>,
 which also holds unreleased Go and Elixir reference runtimes that produce the same bytes for the

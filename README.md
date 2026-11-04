@@ -83,6 +83,8 @@ A complete program that writes its input, runs, verifies the committed savepoint
 | `nanocrick-core` | `nc_core` | Validation, live state and dirty tracking, A/B Merkle savepoints, the pipeline |
 | `nanocrick-datagen` | `nc_datagen` | Seeded SplitMix64 record streams and the golden conformance fixtures |
 
+The default `fs` feature (file sources and sinks, the A/B savepoint store, the threaded pipeline) needs a Unix target; nanocrick is developed and tested on Linux x86-64. With `default-features = false` the crates build for `wasm32-unknown-unknown` and other targets. `RELEASE.md` says what 0.1 is and is not.
+
 `nc-rust` (package `nc-cli`, `cargo install --git https://github.com/okiyama/nanocrick nc-cli`) is the command-line host: `nc-rust run` executes the reference fraud chain, and `nc-rust savepoint verify|inspect|export` checks and exports savepoint files.
 
 ## Repository

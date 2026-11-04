@@ -93,7 +93,8 @@
 //! # Features
 //!
 //! - `fs` (default): the file-backed A/B savepoint store, [`FileSource`] and [`FileSink`],
-//!   savepoint `verify`, `inspect` and `export`, and the threaded [`Pipeline`]. Without it the
+//!   savepoint `verify`, `inspect` and `export`, and the threaded [`Pipeline`]; it needs a Unix
+//!   target (developed and tested on Linux x86-64). Without it the
 //!   crate builds for `wasm32-unknown-unknown` and keeps the in-memory subset: [`StateTable`] and
 //!   dirty bitmaps, host [`validate`]ion, the DLQ and egress record [`forms`], Merkle hashing and
 //!   in-memory savepoint images (`savepoint::image`, `savepoint::validate_bytes`).
