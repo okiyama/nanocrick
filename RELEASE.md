@@ -70,7 +70,8 @@ them has been run yet.
    cd ~/projects/nanocrick-main/libraries/runtimes/nc-rust
    cargo test && cargo test -p nc-cli --features fault-inject
    cargo run -p nanocrick --example quickstart
-   cargo publish --workspace --dry-run
+   rm -rf ~/.cargo/registry/src/-*/nanocrick-*          # earlier dry runs of 0.1.0 are cached
+   cargo publish --workspace --dry-run --target-dir "$(mktemp -d)"
    cd ../../conformance/datagen
    cargo test
    cargo package --config 'patch.crates-io.nanocrick-abi.path="../../runtimes/nc-rust/nc-abi"'
@@ -101,13 +102,16 @@ them has been run yet.
 
    ```sh
    cd ~/projects/nanocrick-main/libraries/runtimes/nc-rust
-   cargo publish --workspace          # nanocrick-abi, nanocrick-core, nanocrick
+   rm -rf ~/.cargo/registry/src/-*/nanocrick-*
+   cargo publish --workspace --target-dir "$(mktemp -d)"   # nanocrick-abi, nanocrick-core, nanocrick
    cd ../../conformance/datagen
    cargo publish                      # nanocrick-datagen
    ```
 
    docs.rs builds the documentation on its own. Publishing cannot be undone (only yanked), so check
-   the dry run's file lists first (`cargo package --list -p nanocrick`).
+   the dry run's file lists first (`cargo package --list -p nanocrick`). The fresh target directory
+   and the removed extractions matter: cargo treats a packaged crate of an unchanged version as
+   immutable, so it would otherwise verify against the packages of an earlier dry run.
 6. **Mirror.** Update the Windows checkout's `main` as `AGENTS.md` describes.
 
 ## Moving the consumers to 0.1.0
@@ -129,8 +133,9 @@ commit in each consumer's own repository, made from that repository's session:
    `nc-abi = { package = "nanocrick-abi", version = "0.1" }` (and likewise) replaces the git source.
    Feature references such as `native = ["nc-core/fs"]` keep working, because they name the
    dependency key.
-2. `cargo update -p nanocrick-abi -p nanocrick-core -p nanocrick-datagen`, then the consumer's own
-   gates. Nothing a consumer uses changed behavior: the catalogue layouts and profiles, host
+2. Build: cargo re-resolves the three changed lines and rewrites `Cargo.lock` (commit it with the
+   bump; `cargo update -p nanocrick-abi` does not apply yet, since the old lock names the old
+   packages). Then run the consumer's own gates. Nothing a consumer uses changed behavior: the catalogue layouts and profiles, host
    validation, record forms, the state table, savepoint images, the A/B store and `verify`/`export`
    behave as at `1b89bff`. The one new rejection, `PipelineBuilder::build` returning `NC-E-USAGE`
    for a layout or profile id outside the catalogue and application ranges, does not apply to
