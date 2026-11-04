@@ -1,6 +1,3 @@
 [submodule "lid"]
 	path = lid
 	url = https://github.com/jszmajda/lid
-[submodule "shallot"]
-	path = shallot
-	url = https://github.com/dylanebert/shallot.git
