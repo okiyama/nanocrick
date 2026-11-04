@@ -108,8 +108,112 @@ pub mod fraud {
     }
 }
 
+/// Native Rust implementations of the `NC-LIB-CONF` application chain (conformance-design §3.4):
+/// `tally.count` and `tally.limit` over the application layout `0x80` and the application profile
+/// `0x8000`, written as a program would write its own operators.
+pub mod tally {
+    use nc_core::nc_abi::{OpCtx, WireRecord, NC_ABI_VERSION};
+    use nc_core::pipeline::{Algebra, OpInfo, Operator, SlotRef, Verdict, DROP, EMIT, PASS, REJECT};
+
+    /// The application layout of the tally records (`TALLY_EVENT`).
+    pub const LAYOUT: u8 = 0x80;
+    /// The application profile of the tally slots (`TALLY`).
+    pub const PROFILE: u16 = 0x8000;
+    /// `op_scratch[0]` is set when the key's `sum` is strictly above this.
+    const SUM_THRESHOLD: i64 = 10_000;
+    /// `tally.limit` emits a record whose `units` are at or above this.
+    const UNITS_ALERT: u32 = 65_000;
+
+    // Slot offsets (profile 0x8000) and payload offsets (layout 0x80).
+    const COUNT: usize = 0;
+    const SUM: usize = 8;
+    const MAX_UNITS: usize = 16;
+    const OVER: usize = 20;
+    const LAST_TAG: usize = 21;
+    const UNITS: usize = 0;
+    const TAG: usize = 5;
+
+    fn info(name: &'static str, owned_slot_bytes: u64, owned_scratch_bytes: u32, algebra: Algebra) -> OpInfo {
+        OpInfo { name, abi_version: NC_ABI_VERSION, layout_id: LAYOUT, profile_id: PROFILE, owned_slot_bytes, owned_scratch_bytes, algebra }
+    }
+
+    struct Count;
+    impl Operator for Count {
+        fn info(&self) -> OpInfo {
+            info("tally.count", 0x0000_0000_0000_FFFF, 0x1, Algebra { associative: true, commutative: true, sticky_only: false })
+        }
+        // @spec NC-LIB-CONF-031
+        fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
+            if rec.category_code == 0 {
+                return REJECT;
+            }
+            slot.set_u64(COUNT, slot.get_u64(COUNT).wrapping_add(1));
+            let sum = slot.get_i64(SUM).wrapping_add(rec.primary_value);
+            slot.set_i64(SUM, sum);
+            rec.op_scratch[0] = u8::from(sum > SUM_THRESHOLD);
+            if rec.category_code == 2 {
+                DROP
+            } else {
+                PASS
+            }
+        }
+    }
+
+    struct Limit;
+    impl Operator for Limit {
+        fn info(&self) -> OpInfo {
+            info("tally.limit", 0x0000_0000_007F_0000, 0x0, Algebra::default())
+        }
+        // @spec NC-LIB-CONF-032
+        fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
+            let units = rec.payload_u32(UNITS);
+            if units > slot.get_u32(MAX_UNITS) {
+                slot.set_u32(MAX_UNITS, units);
+            }
+            slot.set_u16(LAST_TAG, rec.payload_u16(TAG));
+            if rec.op_scratch[0] == 1 && slot.get_u8(OVER) == 0 {
+                slot.set_u8(OVER, 1);
+                EMIT
+            } else if units >= UNITS_ALERT {
+                EMIT
+            } else {
+                PASS
+            }
+        }
+    }
+
+    /// `tally.count` (operator 0).
+    // @spec NC-LIB-CONF-030
+    pub fn count() -> Box<dyn Operator> {
+        Box::new(Count)
+    }
+    /// `tally.limit` (operator 1).
+    // @spec NC-LIB-CONF-030
+    pub fn limit() -> Box<dyn Operator> {
+        Box::new(Limit)
+    }
+    /// Looks up a tally operator by its `--operators` name.
+    pub fn by_name(name: &str) -> Option<Box<dyn Operator>> {
+        match name {
+            "tally.count" => Some(count()),
+            "tally.limit" => Some(limit()),
+            _ => None,
+        }
+    }
+}
+
 mod cli;
 mod ffi;
+
+/// The operator `name` (a reference fraud or tally operator) in its native form, or with `c_ffi`
+/// its Tier-1 C form from the statically linked reference library; `None` for an unknown name.
+pub fn operator_by_name(name: &str, c_ffi: bool) -> Option<Box<dyn nc_core::pipeline::Operator>> {
+    if c_ffi {
+        ffi::by_name(name)
+    } else {
+        fraud::by_name(name).or_else(|| tally::by_name(name))
+    }
+}
 
 /// Runs the CLI with `args` (without the program name) and returns the process exit code.
 // @spec NC-LIB-RT-040, NC-LIB-RT-041, NC-LIB-RT-043

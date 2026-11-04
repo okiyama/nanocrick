@@ -1,5 +1,5 @@
-//! `--operator-impl c-ffi`: the Tier-1 C reference operators of `fraud_ops.c`, linked
-//! statically by `build.rs` and adapted to the native `Operator` trait.
+//! `--operator-impl c-ffi`: the Tier-1 C reference operators of `fraud_ops.c` and `tally_ops.c`,
+//! linked statically by `build.rs` and adapted to the native `Operator` trait.
 //!
 //! The host-side contract (m in `1..=n`, `u8` verdicts in `0..3`, EMIT only at the last
 //! operator, REJECT only at operator 0) is enforced by the pipeline for every operator,
@@ -42,6 +42,8 @@ tier1! {
     "nc_op_fraud_spend" => nc_op_fraud_spend_abi_version, nc_op_fraud_spend_info, nc_op_fraud_spend_apply, nc_op_fraud_spend_apply_batch;
     "nc_op_fraud_velocity" => nc_op_fraud_velocity_abi_version, nc_op_fraud_velocity_info, nc_op_fraud_velocity_apply, nc_op_fraud_velocity_apply_batch;
     "nc_op_fraud_geo" => nc_op_fraud_geo_abi_version, nc_op_fraud_geo_info, nc_op_fraud_geo_apply, nc_op_fraud_geo_apply_batch;
+    "nc_op_tally_count" => nc_op_tally_count_abi_version, nc_op_tally_count_info, nc_op_tally_count_apply, nc_op_tally_count_apply_batch;
+    "nc_op_tally_limit" => nc_op_tally_limit_abi_version, nc_op_tally_limit_info, nc_op_tally_limit_apply, nc_op_tally_limit_apply_batch;
 }
 
 /// A Tier-1 C operator behind the native `Operator` trait.

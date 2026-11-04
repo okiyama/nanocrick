@@ -1,5 +1,4 @@
 //! `nc-rust run | savepoint verify|export|inspect` (runtime-design §7).
-use crate::fraud;
 use nc_core::nc_abi::{layout, profile};
 use nc_core::pipeline::{FileSink, FileSource, Operator, Pipeline, RunReport, StopReason};
 use nc_core::savepoint;
@@ -34,15 +33,25 @@ struct RunArgs {
     c_ffi: bool,
 }
 
+/// A decimal application id: digits only, no sign, prefix or leading zero, in `first..=last`.
+fn application_id(s: &str, first: u64, last: u64) -> Option<u64> {
+    let digits = !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) && !s.starts_with('0');
+    digits.then(|| s.parse::<u64>().ok()).flatten().filter(|v| (first..=last).contains(v))
+}
+
+// @spec NC-LIB-RT-045
 fn parse_profile(s: &str) -> Result<u16, NcError> {
     match s {
         "account" | "1" => Ok(profile::ACCOUNT),
         "entity" | "2" => Ok(profile::ENTITY),
         "account_windowed" | "3" => Ok(profile::ACCOUNT_WINDOWED),
-        _ => Err(usage(format!("unknown --profile {s}"))),
+        _ => application_id(s, profile::APP_FIRST as u64, profile::APP_LAST as u64)
+            .map(|v| v as u16)
+            .ok_or_else(|| usage(format!("unknown --profile {s} (a name, 1..3 or 32768..65535)"))),
     }
 }
 
+// @spec NC-LIB-RT-044
 fn parse_layout(s: &str) -> Result<u8, NcError> {
     match s {
         "fraud_auth" | "1" => Ok(layout::FRAUD_AUTH),
@@ -50,7 +59,9 @@ fn parse_layout(s: &str) -> Result<u8, NcError> {
         "ecs_command" | "3" => Ok(layout::ECS_COMMAND),
         "clearing_auth" | "4" => Ok(layout::CLEARING_AUTH),
         "clearing_settle" | "5" => Ok(layout::CLEARING_SETTLE),
-        _ => Err(usage(format!("unknown --layout {s}"))),
+        _ => application_id(s, layout::APP_FIRST as u64, layout::APP_LAST as u64)
+            .map(|v| v as u8)
+            .ok_or_else(|| usage(format!("unknown --layout {s} (a name, 1..5 or 128..255)"))),
     }
 }
 
@@ -73,12 +84,9 @@ fn parse_partition(s: &str) -> Result<Vec<usize>, NcError> {
 }
 
 /// The operator `name` in the selected implementation (`--operator-impl`, default native).
+// @spec NC-LIB-RT-047
 fn operator(name: &str, c_ffi: bool) -> Option<Box<dyn Operator>> {
-    if c_ffi {
-        crate::ffi::by_name(name)
-    } else {
-        fraud::by_name(name)
-    }
+    crate::operator_by_name(name, c_ffi)
 }
 
 /// Parses `run` flags; every failure is a usage error (exit 64).
