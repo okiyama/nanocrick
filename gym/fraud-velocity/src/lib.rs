@@ -702,7 +702,8 @@ fn results_md(
     );
     let _ = writeln!(s, "- Chain `fraud.spend,fraud.velocity,fraud.geo`, profile `account`, layout `fraud_auth`, default `--batch 4096 --ring 1024`, `--verify-ownership` omitted");
     let _ = writeln!(s, "- {} timed runs per cell, each in fresh sink and savepoint files, each verified against the baseline digests before its time is kept", o.runs);
-    let _ = writeln!(s, "- Time: `CLOCK_MONOTONIC_RAW` from spawning `run` to its exit; throughput: `records_in` of the stop line (every consumed record, control records included) / time\n");
+    let _ = writeln!(s, "- Time: `CLOCK_MONOTONIC_RAW` from spawning `run` to its exit; throughput: `records_in` of the stop line (every consumed record, control records included) / time");
+    let _ = writeln!(s, "- Each runtime writes its savepoint commits with its own system calls (`state-design.md` §5, Reference runtimes), so an end-to-end difference between runtimes is the I/O pattern as well as the language; the in-memory section below compares the runtimes without file I/O\n");
     let _ = writeln!(s, "## Throughput (median of runs)\n");
     let _ = writeln!(s, "| Distribution | Runtime | Partition | Runs | Median wall (s) | Median throughput (M records/s) | Min–max (M records/s) |");
     let _ = writeln!(s, "|---|---|---|---|---|---|---|");
@@ -791,7 +792,7 @@ fn hot_md(s: &mut String, o: &Options, h: &HotResult) {
     let _ = writeln!(s, "\n## In-memory hot path (no file I/O)\n");
     let _ = writeln!(
         s,
-        "The pipeline of each runtime over records held in memory, with sinks that only count and no CHECKPOINT, so a run reads no file, writes no file and commits nothing (`fraud-velocity-design.md` §1.2): host validation, the operator chain, the stage rings and the terminal stage's egress and DLQ forms. Fraud streams: the fixtures above ({} positions, `slot_count = {}`) without their CHECKPOINT records; tally stream: the data records of `A1` repeated to at least {} records over its {} slots (an application layout and profile, which nc-go does not implement). Time: `CLOCK_MONOTONIC_RAW` around one whole run, start-up included; ns/record = time / `records_in`. nc-rust runs inside `fraud-bench`, nc-go in `BenchmarkHotPath` (`go test -bench`), each with `--batch 4096 --ring 1024`. Every cell of a stream reported the same counters.\n",
+        "The pipeline of each runtime over records held in memory, with sinks that only count and no CHECKPOINT, so a run reads no file, writes no file and commits nothing (`fraud-velocity-design.md` §1.2): host validation, the operator chain, the stage rings and the terminal stage's egress and DLQ forms. Fraud streams: the fixtures above ({} positions, `slot_count = {}`) without their CHECKPOINT records; tally stream: the data records of `A1` repeated to at least {} records over its {} slots (an application layout and profile, which nc-go does not implement). Time: `CLOCK_MONOTONIC_RAW` around one whole run, start-up included; ns/record = time / `records_in`. nc-rust runs inside `fraud-bench`, nc-go in `BenchmarkHotPath` (`go test -bench`), each with `--batch 4096 --ring 1024`. `nc-rust-native` runs the Rust reference operators through the library's default per-record `apply`, `nc-rust-c-ffi` the C reference operators' `apply_batch`, and nc-go's reference operators implement `ApplyBatch` themselves. Every cell of a stream reported the same counters.\n",
         o.records, o.slots, o.records, nc_datagen::A1_SLOTS
     );
     let _ = writeln!(s, "- **Load average**: {}", h.load);
