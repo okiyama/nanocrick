@@ -5,6 +5,7 @@ use crate::restore::{check_ingress, prepare_sinks};
 use crate::savepoint::{CommitHeader, Expect, Store};
 use crate::state::{DirtyBitmap, StateTable};
 use crate::validate::{validate, ValidationCtx};
+use crate::phases::{self, Phase};
 use crate::NcError;
 use nc_abi::{bytemuck, dlq, status, OpCtx, WireRecord, NC_ABI_VERSION, NC_DLQ_OP_HOST};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -327,7 +328,7 @@ impl Ingress {
         if self.pos == self.len {
             self.pos = 0;
             self.len = 0;
-            match self.source.pull(&mut self.buf) {
+            match phases::time(Phase::Read, || self.source.pull(&mut self.buf)) {
                 Ok(0) => {
                     self.done = true;
                     out.push(Msg::EndOfInput);
@@ -342,6 +343,14 @@ impl Ingress {
                 Err(e) => return Err(e.into()),
             }
         }
+        let span = phases::start(Phase::Validate);
+        let r = self.validate_buffered(out);
+        span.stop();
+        r
+    }
+
+    /// Validates the buffered records into `out` up to a sub-batch boundary.
+    fn validate_buffered(&mut self, out: &mut Vec<Msg>) -> Result<(), StageErr> {
         while self.pos < self.len {
             let rec = self.buf[self.pos];
             self.pos += 1;
@@ -385,7 +394,10 @@ impl Input {
         match self {
             Input::Ingress(i) => i.next(out),
             Input::Ring(rx) => {
-                let first = rx.recv().map_err(|_| StageErr::Aborted)?;
+                let span = phases::start(Phase::RingRecv);
+                let first = rx.recv().map_err(|_| StageErr::Aborted);
+                span.stop();
+                let first = first?;
                 let mut boundary = first.is_boundary();
                 out.push(first);
                 while !boundary && out.len() < batch_size {
@@ -436,15 +448,20 @@ impl Terminal<'_> {
         if self.halted.load(Ordering::SeqCst) {
             return Err(StageErr::Aborted);
         }
-        self.sink.push(&self.out_buf)?;
+        let span = phases::start(Phase::SinkWrite);
+        let pushed = self.sink.push(&self.out_buf).and_then(|()| self.dlq.push(&self.dlq_buf));
+        span.stop();
+        pushed?;
         self.out_buf.clear();
-        self.dlq.push(&self.dlq_buf)?;
         self.dlq_buf.clear();
         Ok(())
     }
     fn flush_sync(&mut self) -> Result<(u64, u64), StageErr> {
         self.flush()?;
-        Ok((self.sink.sync()?, self.dlq.sync()?))
+        let span = phases::start(Phase::SinkSync);
+        let synced = self.sink.sync().and_then(|e| Ok((e, self.dlq.sync()?)));
+        span.stop();
+        Ok(synced?)
     }
 
     /// Writes egress and DLQ in ingress order, counts, commits at barriers, and runs the tick
@@ -479,7 +496,7 @@ impl Terminal<'_> {
                     self.c.records_control += 1;
                     let (egress_off, dlq_off) = self.flush_sync()?;
                     bitmaps.push(std::mem::replace(own, DirtyBitmap::new(self.state.slot_count())));
-                    self.store.merge_barrier(&mut bitmaps);
+                    phases::time(Phase::CommitMerge, || self.store.merge_barrier(&mut bitmaps));
                     let epoch = e.rec.sequence_id;
                     let h = CommitHeader {
                         epoch_id: epoch,
@@ -539,6 +556,18 @@ enum Output<'s> {
     Terminal(Box<Terminal<'s>>),
 }
 
+/// Phases the terminal stage times inside `Terminal::handle`.
+const TERMINAL_NESTED: [Phase; 6] = [Phase::SinkWrite, Phase::SinkSync, Phase::CommitMerge, Phase::CommitHash, Phase::CommitWrite, Phase::CommitSync];
+
+/// `Terminal::handle`, timed as `Phase::Terminal` less the phases nested in it.
+fn handle_timed(t: &mut Terminal<'_>, batch: &mut Vec<Msg>, own: &mut DirtyBitmap) -> Result<Flow, StageErr> {
+    let inner = phases::total(&TERMINAL_NESTED);
+    let span = phases::start(Phase::Terminal);
+    let r = t.handle(batch, own);
+    span.stop_excluding(phases::total(&TERMINAL_NESTED) - inner);
+    r
+}
+
 /// One stage's loop: next sub-batch, operators, then forward or finalize.
 fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, batch_size: usize) -> Result<Option<StopReason>, StageErr> {
     let mut batch: Vec<Msg> = Vec::with_capacity(batch_size + 1);
@@ -548,7 +577,7 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
         if batch.is_empty() {
             return Ok(None);
         }
-        if let Err(e) = core.process(&mut batch) {
+        if let Err(e) = phases::time(Phase::Operators, || core.process(&mut batch)) {
             // Records before the fault are complete for this stage: the next stage still owes them its operators.
             if let Output::Ring { tx, .. } = output {
                 for m in batch.drain(..) {
@@ -570,12 +599,13 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
                 if let Some(Msg::Barrier(_, bms)) = batch.last_mut() {
                     bms.push(std::mem::replace(&mut core.bitmap, DirtyBitmap::new(core.state.slot_count())));
                 }
-                for m in batch.drain(..) {
-                    tx.send(m).map_err(|_| StageErr::Aborted)?;
-                }
+                let span = phases::start(Phase::RingSend);
+                let sent = batch.drain(..).try_for_each(|m| tx.send(m).map_err(|_| StageErr::Aborted));
+                span.stop();
+                sent?;
                 if let Some(epoch) = barrier {
                     match ack {
-                        Some(rx) => match rx.recv() {
+                        Some(rx) => match phases::time(Phase::AckWait, || rx.recv()) {
                             Ok(Ack::Committed(e)) => {
                                 input.committed(e);
                                 core.epoch = e;
@@ -588,7 +618,7 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
                 }
                 if ticked {
                     if let Some(rx) = ack {
-                        match rx.recv() {
+                        match phases::time(Phase::AckWait, || rx.recv()) {
                             Ok(Ack::Ticked) => {}
                             Ok(Ack::Committed(_)) => return Err(NcError::new("NC-E-INVARIANT", "barrier acknowledgement for a TICK").into()),
                             Ok(Ack::Stop) | Err(_) => return Ok(None),
@@ -609,7 +639,7 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
                 }
                 batch.clear();
             }
-            Output::Terminal(t) => match t.handle(&mut batch, &mut core.bitmap)? {
+            Output::Terminal(t) => match handle_timed(t, &mut batch, &mut core.bitmap)? {
                 Flow::Continue => {}
                 Flow::Committed(e) => {
                     input.committed(e);

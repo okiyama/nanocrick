@@ -117,6 +117,28 @@ When a record is dead-lettered or dropped at any stage, it keeps flowing as a to
   - the CLI opens it lazily: the parent directory is checked at startup, and the file itself is created by the restore that truncates it to the committed offset (0 on a fresh start), never earlier (§7).
 - **`[D]` M5 options** (flag-gated, behavior-preserving): `O_DIRECT` ingress, `io_uring` with registered buffers, non-temporal sink copies.
 
+### 5.1 Phase timers (`nc-rust`)
+
+`nc_core::phases` measures where a run spends its time, for the benchmark harness (`fraud-velocity-design.md` §1.1). The timers are off until `phases::enable()` is called; while off, a timed block costs one relaxed atomic load, so a run without them does the same work. While on, each stage adds the monotonic duration of its timed blocks to one process-wide counter per phase, in this order:
+
+| Phase | Time of |
+|---|---|
+| `read` | stage 0's source reads |
+| `validate` | host validation and building the ring envelopes |
+| `operators` | operator-major sub-batch execution, with the copies into and out of the batch buffers |
+| `ring_send` | handing a sub-batch to the next stage's ring, including waits on a full ring |
+| `ring_recv` | taking a sub-batch from the input ring, including waits on an empty ring |
+| `ack_wait` | stage 0 waiting for the terminal stage to finish a commit or a tick |
+| `terminal` | the terminal stage's per-record work: egress and DLQ forms, counters |
+| `sink_write` | appending egress and DLQ records |
+| `sink_sync` | `fdatasync` of egress and DLQ before a commit and at the end of input |
+| `commit_merge` | merging the dirty bitmaps at a barrier |
+| `commit_hash` | Merkle leaf and root hashing |
+| `commit_write` | a commit's page writes and truncations |
+| `commit_sync` | a commit's `fdatasync` calls, and a creation commit's rename and directory `fsync` |
+
+The counters sum over threads: in a multi-stage partition the stages run at once, so their phases overlap in time, while in partition `3` one thread runs every phase and they add up to the run less its start-up. `nc-rust run` turns the timers on when the environment variable `NC_PHASE_TIMERS` is set to a non-empty value and then writes one line `{"phases_ns":{"read":N,…,"commit_sync":N}}` to stderr immediately before the JSON stop line (§7). The timers change no output byte and no counter of `RunReport`.
+
 ## 6. Public API
 
 ### 6.1 Rust (`nc-abi`: `no_std` + `bytemuck`; `nc-core`: std, with the `fs` feature holding everything that needs a file system or threads, see state LLD §4; both re-exported by the `nanocrick` crate, §6.4)
@@ -338,7 +360,7 @@ On every exit, the runtime writes one JSON line to stderr:
 - `stop`: `"end_of_input" | "end_of_stream" | "stop_at_epoch"` on normal stops (`exit 0`), and `"error"` on any non-zero exit.
 - Counters (`records_in`, `records_out`, `records_dlq`, `records_dropped`, `records_control`, `epochs_committed`) cover **this run only** (not prior runs before a restore). `records_in` counts every consumed record in this run including control records (`TICK`, `CHECKPOINT`, and `END_OF_STREAM`), and excludes the barrier record re-read during restore verification (`state-design.md` §6 step 8). `last_epoch` is the highest epoch committed in this run, or the restored epoch if `epochs_committed == 0` (`0` if neither). After a successful restore, `last_epoch` is the restored epoch on every exit with `epochs_committed == 0`, including error exits such as `--stop-at-epoch E <= restored_epoch` (64) and input mismatches (65).
 - **Counters on an error exit.** `records_in` and the fault fields are deterministic (§3). `records_out`, `records_dlq`, `records_dropped` and `records_control` are the terminal stage's values at the halt and may differ between runs. `C8` holds on every exit 0 and is not claimed on error exits.
-- Elapsed time (`elapsed_ns`) appears only on stderr, never in any file.
+- Elapsed time (`elapsed_ns`) appears only on stderr, never in any file. With `NC_PHASE_TIMERS` set, `nc-rust run` writes the `phases_ns` line of §5.1 just before the stop line.
 - `savepoint verify` and `savepoint inspect` write their result as one line on stdout. A write to stdout that fails (a full device, or a pipe with no reader) is an I/O error: `NC-E-IO`, exit 74, reported with the JSON line like any other error. A closed stdout is not an error: the standard libraries of all three runtimes substitute `/dev/null` or ignore the failed descriptor, so it cannot be observed. Every runtime ignores `SIGPIPE`, so a broken pipe surfaces as a write error.
 
 **Error precedence.** Checks run in this order and the first failure decides the exit code: (1) CLI parse and usage → 64 (including `--operator-impl` passed to `nc-go` or `nc-elixir`, any argument that is not valid UTF-8, and a `--partition` entry that is not a decimal integer); (2) input file missing → 66, and an `--in` path that exists but is a directory or cannot be opened for reading → 74 `NC-E-IO`, before any sink file is created; (2a) egress or DLQ parent directory missing → 74 (a sink path's parent is the path with trailing separators removed and its last component dropped, an empty result being the current directory, so a sink path ending in a separator passes this step when that parent exists and fails later, with 74, when the file cannot be created); (3) build-time configuration (partition, ABI, profile, ownership) → 78; (4) restore (65, 70 or 78 per state LLD §6); (5) `--stop-at-epoch E` with `E <= restored epoch` → 64, evaluated after restore. Defaults: `--batch 4096`, `--ring 1024`. Every flag is validated before any file is opened, and the egress and DLQ files are created only by the restore of step (4), which truncates them to their committed offsets (0 on a fresh start), so a run that stops at steps (1)–(3) leaves no new sink file behind. A panic outside an operator call is caught at the top level and reported as `NC-E-INVARIANT` (exit 70) with the JSON line. No input makes a correct CLI panic, so `nc-rust` built with the `fault-inject` feature (conformance LLD §6.2) panics inside its command dispatch, before the command runs, when `NC_FAULT_POINT=cli_panic`; the test of the top-level report uses that point.
@@ -395,6 +417,7 @@ Each is testable. Throughput and latency figures are not characteristics; they l
 | A facade crate | `nanocrick` re-exports the ABI and core crates | Users depending on `nanocrick-core` and `nanocrick-abi` directly | One dependency line and one documentation entry point; the split into crates stays an implementation detail that can change behind the facade. |
 | `nc-cli` on crates.io | Not published; installed from the repository | Copying `fraud_ops.c` and the C header into the package; a feature that drops `--operator-impl c-ffi` from the published build | The copybooks and the C header are canonical in one place (`libraries/abi/`), and copies inside a package would drift from them; a published CLI without `c-ffi` would differ from the one the conformance matrix checks. |
 | Exit codes | sysexits plus stable string codes | Ad-hoc integers | Scripts branch on the class; humans read the code. |
+| Phase timers (§5.1) | Process-wide atomic counters behind a runtime switch, which `nc-rust run` sets from `NC_PHASE_TIMERS` | A cargo feature; per-run durations in `RunReport` | Behind a feature the timing code would be left out of the default build and its tests; a switch that costs one relaxed load per timed block keeps it in both. `RunReport` holds the run's counters, whose sum is checked on every exit 0 (`C8`); durations are diagnostics that differ between identical runs. |
 | Trigger for testing the top-level panic report | The `fault-inject` point `cli_panic`, which panics inside the command dispatch | A failed stdout write; a debug-build integer-overflow panic; no test | A failed stdout write is an I/O error (exit 74), not a panic. An overflow panic exists only in builds with overflow checks and marks a defect the CLI should not have. Without a trigger the catch would be untested; `fault-inject` builds already exist only for tests. |
 | Elixir stages | Plain BEAM processes with credit-based demand of `ring_capacity` elements | GenStage producer-consumers | GenStage is a Hex package; `nc-elixir` builds and tests offline from OTP and the Elixir standard library alone. A credit counter per stage pair bounds in-flight elements exactly as GenStage demand would, in a few lines of `send`/`receive`. |
 | Elixir operator exception | Operator trap: exit 70, `NC-E-OPERATOR-TRAP`, `violation = "panic"` | Dead-lettering the record | An exception is the BEAM form of a Tier-1 panic (ABI LLD §9); the operator's slot writes before it cannot be undone, so the run halts as Rust does after `catch_unwind`. |

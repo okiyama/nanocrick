@@ -398,3 +398,46 @@ fn last_epoch_is_the_restored_epoch_on_error_exits_after_restore() {
     let line = stop_line(&o);
     assert_eq!((o.status.code(), json_field(&line, "code").as_deref(), json_field(&line, "last_epoch").as_deref()), (Some(65), Some("NC-E-INPUT-MISMATCH"), Some("4")), "{line}");
 }
+
+/// The phase names of runtime-design §5.1, in report order.
+const PHASES: [&str; 13] = [
+    "read", "validate", "operators", "ring_send", "ring_recv", "ack_wait", "terminal", "sink_write", "sink_sync", "commit_merge", "commit_hash", "commit_write",
+    "commit_sync",
+];
+
+// @spec NC-LIB-RT-062, NC-LIB-RT-063
+#[test]
+fn phase_timers_report_every_phase_before_the_stop_line_and_change_no_output() {
+    let g1 = nc_datagen::g1();
+    for p in ["3", "1,1,1"] {
+        let plain = RunDir::new("phases-unset", &g1);
+        let o = Command::new(EXE).args(plain.run_args(p, &[])).env_remove("NC_PHASE_TIMERS").output().unwrap();
+        assert!(o.status.success());
+        assert!(!String::from_utf8_lossy(&o.stderr).contains("phases_ns"), "unset: no phases line");
+        let empty = RunDir::new("phases-empty", &g1);
+        let o = Command::new(EXE).args(empty.run_args(p, &[])).env("NC_PHASE_TIMERS", "").output().unwrap();
+        assert!(o.status.success());
+        assert!(!String::from_utf8_lossy(&o.stderr).contains("phases_ns"), "empty: no phases line");
+        let timed = RunDir::new("phases-on", &g1);
+        let o = Command::new(EXE).args(timed.run_args(p, &[])).env("NC_PHASE_TIMERS", "1").output().unwrap();
+        assert!(o.status.success());
+        let err = String::from_utf8_lossy(&o.stderr).into_owned();
+        let lines: Vec<&str> = err.lines().collect();
+        assert!(lines.len() >= 2, "{err}");
+        let line = lines[lines.len() - 2];
+        assert!(json_field(lines[lines.len() - 1], "code").as_deref() == Some("NC-OK"), "the stop line stays last: {err}");
+        let body = line.strip_prefix("{\"phases_ns\":{").and_then(|r| r.strip_suffix("}}")).unwrap_or_else(|| panic!("phases line: {line}"));
+        let fields: Vec<(&str, u64)> = body
+            .split(',')
+            .map(|f| {
+                let (k, v) = f.split_once(':').unwrap();
+                (k.trim_matches('"'), v.parse().unwrap())
+            })
+            .collect();
+        assert_eq!(fields.iter().map(|f| f.0).collect::<Vec<_>>(), PHASES, "{line}");
+        let ns = |name: &str| fields.iter().find(|f| f.0 == name).unwrap().1;
+        assert!(ns("read") > 0 && ns("validate") > 0 && ns("operators") > 0 && ns("commit_hash") > 0 && ns("commit_sync") > 0, "{line}");
+        assert_eq!(ns("ring_send") > 0, p != "3", "only a multi-stage partition hands sub-batches between stages: {line}");
+        assert!(timed.artifacts() == plain.artifacts(), "partition {p}: phase timers changed the output");
+    }
+}

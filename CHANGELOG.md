@@ -39,6 +39,9 @@ The first release: the reference implementation packaged as a library.
   committed savepoint and a restart from it.
 - Package metadata, READMEs, rustdoc on every public item of `nanocrick-abi` and `nanocrick-core`,
   and the licenses: MIT OR Apache-2.0.
+- `nanocrick-core`: `nc_core::phases` (with `fs`), timers of where a pipeline run spends its time
+  (`enable`, `snapshot`, `reset`, `Phase`, `PHASES`). Off unless enabled; `nc-rust run` enables them
+  when `NC_PHASE_TIMERS` is set and writes a `phases_ns` line to stderr before its stop line.
 
 ### Changed
 

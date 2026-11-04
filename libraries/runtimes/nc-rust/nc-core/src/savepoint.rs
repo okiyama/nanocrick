@@ -3,6 +3,8 @@
 use crate::state::{page_count, DirtyBitmap};
 use crate::state::{slot_region_len, StateTable};
 #[cfg(feature = "fs")]
+use crate::phases::{self, Phase};
+#[cfg(feature = "fs")]
 use crate::NcError;
 use nc_abi::{bytemuck, crc32_iso_hdlc, SavepointHeader, NC_MERKLE_LEAF_PREFIX, NC_MERKLE_NODE_PREFIX, NC_SAVEPOINT_MAGIC};
 use sha2::{Digest, Sha256};
@@ -708,8 +710,13 @@ impl Store {
     fn commit_create(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path) -> std::io::Result<CommitStats> {
         let live = state.as_bytes();
         let slots = &live[..(self.slot_count * 64) as usize];
-        let leaves = merkle_leaves(slots);
+        let (leaves, root) = phases::time(Phase::CommitHash, || {
+            let leaves = merkle_leaves(slots);
+            let root = root_of(&leaves);
+            (leaves, root)
+        });
         let tmp = suffixed(path, ".tmp");
+        let span = phases::start(Phase::CommitWrite);
         let f = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp)?;
         f.set_len(file_size(self.slot_count))?;
         f.write_all_at(&live[..slot_region_len(self.slot_count) as usize], PAGE)?;
@@ -718,8 +725,10 @@ impl Store {
         for tp in 0..tpages {
             f.write_all_at(&trailer_page(&leaves, tp), toff + tp * PAGE)?;
         }
-        f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root_of(&leaves)), 0)?;
+        f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root), 0)?;
+        span.stop();
         fault("tmp_written", h.epoch_id);
+        let span = phases::start(Phase::CommitSync);
         f.sync_data()?;
         fault("tmp_synced", h.epoch_id);
         drop(f);
@@ -727,6 +736,7 @@ impl Store {
         fault("renamed", h.epoch_id);
         let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
         File::open(dir)?.sync_all()?;
+        span.stop();
         fault("dir_synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
         Ok(CommitStats { target, created: true, slot_pages_written: page_count(self.slot_count), trailer_pages_written: tpages })
@@ -741,11 +751,13 @@ impl Store {
         if full {
             dirty.set_all();
         }
+        let span = phases::start(Phase::CommitWrite);
         let f = OpenOptions::new().read(true).write(true).open(path)?;
         if full {
             f.set_len(0)?;
             f.set_len(file_size(self.slot_count))?;
         }
+        span.stop();
         let live = state.as_bytes();
         let slots = &live[..(self.slot_count * 64) as usize];
         let mut leaves = match cached {
@@ -758,6 +770,7 @@ impl Store {
         if half == 0 {
             fault("payload_partial", h.epoch_id);
         }
+        let span = phases::start(Phase::CommitWrite);
         for p in dirty.pages() {
             let off = (p * PAGE) as usize;
             f.write_all_at(&live[off..off + PAGE as usize], PAGE + p * PAGE)?;
@@ -770,6 +783,8 @@ impl Store {
                 touched_chunks.push(c);
             }
         }
+        span.stop();
+        let span = phases::start(Phase::CommitHash);
         let mut trailer_pages: Vec<u64> = Vec::new();
         for &c in &touched_chunks {
             let lo = (c * CHUNK) as usize;
@@ -780,14 +795,14 @@ impl Store {
                 trailer_pages.push(tp);
             }
         }
+        let root = root_of(&leaves);
+        span.stop();
         let toff = trailer_offset(self.slot_count);
-        for &tp in &trailer_pages {
-            f.write_all_at(&trailer_page(&leaves, tp), toff + tp * PAGE)?;
-        }
-        f.sync_data()?;
-        f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root_of(&leaves)), 0)?;
+        phases::time(Phase::CommitWrite, || trailer_pages.iter().try_for_each(|&tp| f.write_all_at(&trailer_page(&leaves, tp), toff + tp * PAGE)))?;
+        phases::time(Phase::CommitSync, || f.sync_data())?;
+        phases::time(Phase::CommitWrite, || f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root), 0))?;
         fault("header_written", h.epoch_id);
-        f.sync_data()?;
+        phases::time(Phase::CommitSync, || f.sync_data())?;
         fault("synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
         Ok(CommitStats { target, created: false, slot_pages_written: slot_pages, trailer_pages_written: trailer_pages.len() as u64 })
