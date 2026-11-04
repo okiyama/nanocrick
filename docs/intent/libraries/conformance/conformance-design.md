@@ -99,6 +99,8 @@ In addition to each runtime's native implementation, `libraries/conformance/oper
 
 A two-operator chain that a program could have written for itself: a per-key event counter with a threshold. It uses application ids (ABI LLD §7.1, §8.1) and no copybook entry; this section is the whole definition of its records and slots. It runs in `nc-rust`, natively (`nc-cli`) and as Tier-1 C operators (`libraries/conformance/operators/tally_ops.c`, exports `nc_op_tally_count_*` and `nc_op_tally_limit_*`). In `nc-go` and `nc-elixir`, unreleased reference runtimes, it is deferred (`[D]`, HLD Distribution).
 
+Both operators declare `abi_version` `1`, layout `0x80` and profile `0x8000`, with the names, masks and flags of the table below. The C operators read and write the slot and payload fields byte by byte or with `memcpy` (the fields at offsets 5 and 21 are unaligned), and do their wrapping arithmetic in unsigned types (`uint64_t` for `sum`, converted to and from its two's-complement bytes), so no C undefined behavior is involved.
+
 **Layout `0x80` `TALLY_EVENT`** (records): `domain_id` is the key; `category_code` the event kind (`0` invalid, `2` count-only, any other value an ordinary event); `primary_value` the amount; `secondary_value` is not read. Payload bytes `0..3` hold `units` (`u32`) and bytes `5..6` `tag` (`u16`, at an odd offset on purpose); no other payload byte is read.
 
 **Profile `0x8000` `TALLY`** (slots):
@@ -117,6 +119,8 @@ A two-operator chain that a program could have written for itself: a per-key eve
 | 0 | `tally.count` | bytes `0..15` (`0x0000_0000_0000_FFFF`) | byte `0` (`0x1`) | `ASSOCIATIVE \| COMMUTATIVE` (`0x03`) |
 | 1 | `tally.limit` | bytes `16..22` (`0x0000_0000_007F_0000`) | none (`0x0`) | none (`0x00`) |
 
+The algebra flags describe the slot update only (`count` and `sum` do not depend on record order), as for `fraud.velocity`; the `op_scratch[0]` threshold signal does depend on order.
+
 **`tally.count`** (operator 0):
 1. If `category_code == 0`: return `REJECT` before any write.
 2. `count = wrapping_add_u64(count, 1)`; `sum = wrapping_add_i64(sum, primary_value)`.
@@ -134,7 +138,7 @@ Each operator reads only its own slot bytes and record bytes, and `tally.limit` 
 
 ## 4. Deterministic fixture generator (`libraries/conformance/datagen/`)
 
-The crate also builds as the binary `nc-datagen`, whose `emit g1|g2|g3 --out FILE` writes the named golden stream with the same bytes the runner feeds the runtimes; it is how harnesses outside the runner, such as the museum handshake, materialise a fixture.
+The crate also builds as the binary `nc-datagen`, whose `emit g1|g2|g3|a1 --out FILE` writes the named golden stream with the same bytes the runner feeds the runtimes; it is how harnesses outside the runner, such as the museum handshake, materialise a fixture.
 
 ### 4.1 SplitMix64 PRNG
 
@@ -176,7 +180,7 @@ Record index `i` counts from `0` to `record_count - 1`:
 
 ### 4.4 Application fixture stream (`A1`)
 
-`A1` feeds the application chain (§3.4): seed `0x4E41_4E4F_5441_4C59`, `slot_count = 2000`, `barrier_every = 2500`, `10,000` positions, CRC on, and the same position rules as §4.2 (a CHECKPOINT at `(i + 1) % 2500 == 0` with `timestamp_ns = 1_700_000_000_000_000_000 + i * 500_000` and no draw; after the loop the final CHECKPOINT when needed, then END_OF_STREAM), so `A1` has 4 epochs and `10,001` records. A data record at position `i` draws `w0, w1, w2, w3` in that order and is:
+`A1` feeds the application chain (§3.4): seed `0x4E41_4E4F_5441_4C59`, `slot_count = 2000`, `barrier_every = 2500`, `10,000` positions, CRC on, and the barrier rules of §4.2 (a CHECKPOINT at `(i + 1) % 2500 == 0` with `timestamp_ns = 1_700_000_000_000_000_000 + i * 500_000` and no draw; after the loop the final CHECKPOINT when needed, then END_OF_STREAM), so `A1` has 4 epochs and `10,001` records. `A1` has no poison positions (`poison_every = 0`) and no late records (the late rule of §4.3 does not apply). A CHECKPOINT position wins over every rule below. A data record at position `i` draws `w0, w1, w2, w3` in that order and is:
 
 | Field | Formula |
 |---|---|
@@ -189,7 +193,7 @@ Record index `i` counts from `0` to `record_count - 1`:
 | `secondary_value` | `w3` |
 | `payload` | the little-endian bytes of `w0, w1, w2, w3, !w0, !w1, !w2, !w3`, then bytes `0..3` set to `(w3 % 70_000) as u32` and bytes `5..6` to `(w3 >> 40) as u16`, little-endian |
 
-Then host-validation positions, applied after the draws so every draw stays aligned: `i % 997 == 300` sets `layout_id = 0x81` (another application layout: `UNKNOWN_LAYOUT`), `i % 997 == 600` sets `layout_id = 1` (a catalogue layout: `LAYOUT_MISMATCH`), and `i % 997 == 900` sets `domain_id = 2000` (`DOMAIN_OUT_OF_RANGE`). `record_flags = 0x01` and `record_crc32` are computed last. `nc-datagen emit a1 --out FILE` writes the stream.
+Then host-validation positions, applied after the draws so every draw stays aligned: `i % 997 == 300` sets `layout_id = 0x81` (another application layout: `UNKNOWN_LAYOUT`), `i % 997 == 600` sets `layout_id = 1` (a catalogue layout: `LAYOUT_MISMATCH`), and `i % 997 == 900` sets `domain_id = 2000` (`DOMAIN_OUT_OF_RANGE`). A record that is both a host-validation position and a `category_code = 0` position keeps both values and is dead-lettered by the host before any operator runs (no position of `A1` is both). `record_flags = 0x01` and `record_crc32` are computed last. `nc-datagen emit a1 --out FILE` writes the stream.
 
 ## 5. Golden fixtures (`G1`, `G2`, `G3`, `A1`)
 
@@ -235,7 +239,7 @@ The conformance runner executes `G1`, `G2`, and `G3` across every combination of
 
 Every cell in the matrix must produce the exact same SHA-256 digest for `egress.bin`, `dlq.bin`, and `savepoint export`.
 
-**`A1` cells.** `A1` runs the application chain (`--profile 32768 --layout 128 --slots 2000 --operators tally.count,tally.limit`) in `nc-rust --operator-impl native` and `nc-rust --operator-impl c-ffi`, over the two-operator partitions `2` and `1,1` and the same batch sizes, ring capacities and ownership settings: 48 cells, compared with the committed `fixtures/a1/` digests. `A1` cells for `nc-go` and `nc-elixir` are deferred (`[D]`): they are unreleased reference runtimes and the extension point lands in Rust first.
+**`A1` cells.** `A1` runs the application chain (`--profile 32768 --layout 128 --slots 2000 --operators tally.count,tally.limit`) in `nc-rust --operator-impl native` and `nc-rust --operator-impl c-ffi`, over the two-operator partitions `2` (one stage) and `1,1` (two stages) and the same batch sizes, ring capacities and ownership settings: 48 cells, compared with the committed `fixtures/a1/` digests. The matrix's partition axis is therefore `3`, `2,1`, `1,1,1` for `G1`–`G3` and `2`, `1,1` for `A1`. `A1` cells for `nc-go` and `nc-elixir` are deferred (`[D]`): they are unreleased reference runtimes, and application layouts and profiles are implemented in Rust only.
 
 In addition, the conformance runner executes **test-only misbehaving operators**, each expecting exit code `70` and `stop = "error"` with no DLQ record and no savepoint commit:
 - **bad verdict value** (a verdict `> 3`; in `nc-elixir`, a verdict term other than the four allowed atoms) → `NC-E-OPERATOR-PROTOCOL`; runs in every partition (`3`, `2,1`, `1,1,1`);
@@ -310,4 +314,4 @@ An unavailable runtime turns each of its cells into an `unavailable` line carryi
 | **A conformance chain for the extension point** | A small application chain (`tally.count`, `tally.limit`) with its own layout, profile and fixture `A1`, defined only in this LLD | Running the fraud chain under an application id; unit tests of the accessors alone | Re-labelling the fraud chain would leave the payload and slot bytes copybook-defined, so nothing would show that the host treats application bytes as opaque. Unit tests do not cover partitions, batch sizes, ring capacities, restore and export together, which is the claim the matrix makes for the catalogue chain. |
 | **Odd-offset fields in the application chain** | `tag` at payload offset 5 and `last_tag` at slot offset 21 | Only naturally aligned fields | Applications place fields where they want them; the accessors must read and write unaligned little-endian fields exactly, and the matrix proves it in both the native and the C operators. |
 | **The application chain in C** | Tier-1 C operators (`tally_ops.c`) run as `nc-rust --operator-impl c-ffi` cells | Native Rust only | The Tier-1 C ABI carries the application ids in `nc_op_info_t` unchanged; the C cells show it, at the cost of one small C file. |
-| **Output of the runner subcommands** | One line per cell, check or random-kill iteration, passing ones included, plus the summary | Printing only failures and the summary | A log of failures alone cannot tell a cell that passed from one that never ran; one line per cell lets a reader audit coverage from the output, at the cost of a long log (432 lines for the full matrix). |
+| **Output of the runner subcommands** | One line per cell, check or random-kill iteration, passing ones included, plus the summary | Printing only failures and the summary | A log of failures alone cannot tell a cell that passed from one that never ran; one line per cell lets a reader audit coverage from the output, at the cost of a long log (480 lines for the full matrix). |

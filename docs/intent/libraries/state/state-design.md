@@ -125,7 +125,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 
 Without a registry (the default), validation and load are exactly steps 3–7.
 
-`layout_version` is the library's slot-layout version, the same for every profile. `[D]` An application profile that changes its own slot layout has no version of its own in the header to migrate from; until the header carries one, such an application keeps old savepoints readable by not changing a profile's layout once it has committed savepoints.
+`layout_version` is the library's slot-layout version, the same for every profile; an application profile has no slot-layout version of its own to migrate from (`[D]`, `NC-LIB-STATE-054`). An application that changes the bytes of a profile it has committed savepoints under gives the new layout a new profile id (ABI LLD §8.1).
 
 ## 7. Canonical export
 

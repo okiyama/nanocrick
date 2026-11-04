@@ -67,7 +67,7 @@ A release of `nanocrick` publishes the Rust crates to crates.io under one versio
 
 ## Goals
 
-- **One observable behavior across runtimes and topologies**: For a given ingress file, operator chain, and slot count, every stage partition (`3`, `2,1`, `1,1,1`), batch size, and ring capacity produces byte-identical egress, DLQ, and `savepoint export` files, and so does every runtime (`nc-rust`, `nc-go`, `nc-elixir`) on the catalogue layouts and profiles.
+- **One observable behavior across runtimes and topologies**: For a given ingress file, operator chain, and slot count, every stage partition of the chain (`3`, `2,1`, `1,1,1` for a three-operator chain), batch size, and ring capacity produces byte-identical egress, DLQ, and `savepoint export` files, and so does every runtime (`nc-rust`, `nc-go`, `nc-elixir`) on the catalogue layouts and profiles.
 - **Applications bring their own records and state**: A program declares its own record payload layout and slot profile from id ranges reserved for applications and runs them, without editing the copybooks, under the same envelope validation, ownership rules, ordered dead letters and savepoints as the catalogue layouts (`abi-design.md` §7.1, §8.1); the released Rust runtime implements it.
 - **Zero steady-state hot-path heap allocations**: Process wire records and mutate live state slots strictly in place within pre-allocated cache-line-aligned buffers and bounded SPSC ring buffers.
 - **Crash-safe, wear-bounded incremental A/B savepoints (`kill -9` resilience)**: Update alternating `B.a` / `B.b` savepoint files using private 4 KiB dirty bitmaps (`DA`/`DB`), domain-separated 64 KiB SHA-256 Merkle leaves, and header-last `fdatasync` so `SIGKILL` at any point leaves a valid prior epoch intact.
