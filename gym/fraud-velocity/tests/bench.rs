@@ -197,3 +197,79 @@ fn an_unavailable_reason_is_one_markdown_safe_line() {
     let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{}", text(&o)));
     assert!(md.contains("| uniform | nc-go | 3 | runtime missing: nc-go (NC_GO_BIN=/nonexistent/a\\|b is not an executable file) |"), "{md}");
 }
+
+// @spec NC-GYM-FRAUD-003
+#[test]
+fn the_in_memory_cells_cover_every_chain_runtime_and_partition_with_equal_counters() {
+    let out = scratch("hotpath");
+    let results = out.join("RESULTS.md");
+    let o = Command::new(EXE)
+        .args(["--out", out.to_str().unwrap(), "--records", "20000", "--slots", "3000", "--runs", "3", "--skip-matrix", "--hotpath"])
+        .arg("--results")
+        .arg(&results)
+        .output()
+        .unwrap();
+    let t = text(&o);
+    let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{t}"));
+    assert!(md.contains("## In-memory hot path (no file I/O)"), "{md}");
+    assert!(!md.lines().any(|l| l.starts_with("| uniform |") || l.starts_with("| zipf |")), "--skip-matrix runs no end-to-end cell:\n{md}");
+    for d in ["uniform", "zipf"] {
+        for rt in ["nc-rust-native", "nc-rust-c-ffi"] {
+            for p in ["3", "2,1", "1,1,1"] {
+                assert!(md.contains(&format!("| fraud | {d} | {rt} | {p} | 3 | ")), "fraud {d} {rt} {p} in:\n{md}");
+            }
+        }
+        for p in ["3", "2,1", "1,1,1"] {
+            // nc-go runs when the Go toolchain is on PATH; otherwise its cells are listed as unavailable.
+            let timed = md.contains(&format!("| fraud | {d} | nc-go | {p} | 3 | "));
+            let missing = md.contains(&format!("| fraud | {d} | nc-go | {p} | – | – | – | toolchain missing: go |"));
+            assert!(timed || missing, "fraud {d} nc-go {p} in:\n{md}");
+        }
+    }
+    for rt in ["nc-rust-native", "nc-rust-c-ffi"] {
+        for p in ["2", "1,1"] {
+            assert!(md.contains(&format!("| tally | a1x | {rt} | {p} | 3 | ")), "tally {rt} {p} in:\n{md}");
+        }
+    }
+    assert!(!t.contains("FAILED"), "{t}");
+    assert_eq!(o.status.code(), Some(0), "{t}");
+}
+
+// @spec NC-GYM-FRAUD-003
+#[test]
+fn go_benchmark_lines_parse_into_runs_with_their_counters() {
+    let text = "goos: linux\nBenchmarkHotPath/p3-16         \t       1\t1694000000 ns/op\t        10.00 control\t   9905780 dropped\t     10030 dlq\t  10000001 in\t     84150 out\t1694000000 raw-ns\t       169.4 ns/record\nBenchmarkHotPath/p111-16 1 5 ns/op 1 control 2 dropped 3 dlq 7 in 1 out 900 raw-ns 128.6 ns/record\nPASS\n";
+    let runs = nc_gym_fraud::hotpath::parse_go_bench(text);
+    assert_eq!(runs, vec![("3", 1_694_000_000, [10_000_001, 84_150, 10_030, 9_905_780, 10]), ("1,1,1", 900, [7, 1, 3, 2, 1])]);
+}
+
+// @spec NC-GYM-FRAUD-004, NC-GYM-FRAUD-005
+#[test]
+fn the_phase_breakdown_lists_every_phase_and_results_md_names_the_raw_clock() {
+    let out = scratch("phases");
+    let results = out.join("RESULTS.md");
+    let o = small(&out, &["--dist", "uniform", "--phases", "--results", results.to_str().unwrap()]);
+    let t = text(&o);
+    let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{t}"));
+    assert!(md.contains("## Where the time goes (`nc-rust --operator-impl native --partition 3`)"), "{md}");
+    for phase in [
+        "read", "validate", "operators", "ring_send", "ring_recv", "ack_wait", "terminal", "sink_write", "sink_sync", "commit_merge", "commit_hash", "commit_write",
+        "commit_sync", "start-up and exit", "**run (wall)**",
+    ] {
+        assert!(md.lines().any(|l| l.starts_with(&format!("| {phase} | "))), "{phase} in:\n{md}");
+    }
+    assert!(t.lines().filter(|l| l.starts_with("phase run ")).count() == 3, "{t}");
+    let clock = md.lines().find(|l| l.starts_with("- **Clock**: ")).unwrap_or_else(|| panic!("{md}"));
+    assert!(clock.contains("CLOCK_MONOTONIC_RAW") && clock.contains("adjtimex"), "{clock}");
+}
+
+// @spec NC-GYM-FRAUD-005
+#[test]
+fn the_raw_clock_advances_and_the_tick_is_readable() {
+    let a = nc_gym_fraud::clock::raw_ns();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    let b = nc_gym_fraud::clock::raw_ns();
+    assert!(b - a >= 15_000_000, "{a} {b}");
+    let tick = nc_gym_fraud::clock::adjtimex_tick().expect("x86-64 Linux");
+    assert!((9_000..=11_000).contains(&tick), "{tick}");
+}

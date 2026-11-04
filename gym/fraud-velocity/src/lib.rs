@@ -1,7 +1,12 @@
 //! Fraud-velocity benchmark harness (fraud-velocity-design §1.1): the `NC-LIB-CONF` reference
 //! chain over `{uniform, zipf} × runtime × partition`, every timed run verified against the
 //! `nc-rust --partition 3` baseline digests before its time is kept.
-use nc_conformance::cell::{json_field, one_line, resolve, Digests, Exe, NotRun, RunDir, RunSpec, Runtime, Tally};
+pub mod clock;
+pub mod hotpath;
+
+use clock::{raw_ns, Pair};
+use hotpath::HotCell;
+use nc_conformance::cell::{json_field, one_line, resolve, run_limited, Digests, Exe, NotRun, RunDir, RunSpec, Runtime, Tally};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -41,6 +46,12 @@ pub struct Options {
     pub results: Option<PathBuf>,
     /// `--host`: replaces the detected host line (CPU model and platform) in RESULTS.md.
     pub host: Option<String>,
+    /// `--hotpath`: also run the in-memory hot path cells (§1.2).
+    pub hotpath: bool,
+    /// `--phases`: also run the phase breakdown of `nc-rust --partition 3` (§1.1).
+    pub phases: bool,
+    /// `--skip-matrix`: run no end-to-end cell (with `--hotpath`, the hot path alone).
+    pub skip_matrix: bool,
 }
 
 impl Options {
@@ -55,6 +66,9 @@ impl Options {
             nc_rust: None,
             results: None,
             host: None,
+            hotpath: false,
+            phases: false,
+            skip_matrix: false,
         }
     }
 }
@@ -156,6 +170,49 @@ fn median(mut v: Vec<f64>) -> f64 {
     }
 }
 
+/// The last few lines of a tool's output as one line, for a failure reason.
+pub fn one_line_tail(s: &str) -> String {
+    let lines: Vec<&str> = s.lines().filter(|l| !l.trim().is_empty()).collect();
+    one_line(&lines[lines.len().saturating_sub(4)..].join("\n"))
+}
+
+/// One phase-timed run of the baseline cell: monotonic-raw wall, `records_in`, and each phase's
+/// nanoseconds converted to `CLOCK_MONOTONIC_RAW`.
+struct PhaseRun {
+    wall_ns: u64,
+    records_in: u64,
+    phases: Vec<(String, f64)>,
+}
+
+/// One in-memory cell's timed runs: nanoseconds per run and the counters of its first run.
+struct HotRuns {
+    cell: HotCell,
+    ns: Vec<u64>,
+    counters: [u64; 5],
+}
+
+/// Parses the `{"phases_ns":{...}}` line of `nc-rust run` (runtime-design §5.1).
+fn parse_phases(stderr: &str) -> Option<Vec<(String, u64)>> {
+    let line = stderr.lines().find(|l| l.starts_with("{\"phases_ns\":"))?;
+    let body = line.strip_prefix("{\"phases_ns\":{")?.strip_suffix("}}")?;
+    body.split(',')
+        .map(|f| {
+            let (k, v) = f.split_once(':')?;
+            Some((k.trim_matches('"').to_string(), v.parse().ok()?))
+        })
+        .collect()
+}
+
+fn tool_version(cmd: &str, arg: &str) -> String {
+    std::process::Command::new(cmd)
+        .arg(arg)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).lines().next().unwrap_or("").trim().to_string())
+        .unwrap_or_else(|| format!("{cmd}: not found"))
+}
+
 fn read_trim(p: &str) -> String {
     std::fs::read_to_string(p).map(|s| s.trim().to_string()).unwrap_or_default()
 }
@@ -210,7 +267,8 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let mut baselines: Vec<(String, Digests)> = Vec::new();
     let mut unavailable: Vec<(Cell, String)> = Vec::new();
     let mut bad_runs: Vec<(Cell, usize, &'static str, String)> = Vec::new(); // cell, run, status, reason
-    for dist in DISTS.iter().copied().filter(|d| o.dists.is_empty() || o.dists.iter().any(|x| x == d)) {
+    let mut phase_runs: Vec<(String, Result<Vec<PhaseRun>, String>)> = Vec::new();
+    for dist in selected_dists(o).into_iter().filter(|_| !o.skip_matrix) {
         let cfg = config(o, dist);
         let input = fx_dir.join(format!("{dist}-r{}-s{}-b{}.bin", o.records, o.slots, o.barrier));
         let meta = fixture_meta(&cfg, dist);
@@ -275,7 +333,9 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             for run in 1..=o.runs {
                 let res = (|| -> Result<Result<Timed, Vec<&'static str>>, String> {
                     let d = RunDir::fresh(o.out.join("runs/cell")).map_err(|e| e.to_string())?;
+                    let t = raw_ns();
                     let r = d.run(exe, &input, &spec(c.partition), None)?;
+                    let wall_ns = raw_ns() - t;
                     if !r.status.success() {
                         return Err(format!("run failed ({}): {}", r.status, r.stop_line()));
                     }
@@ -284,7 +344,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                     let bad = got.differing(&base);
                     if bad.is_empty() {
                         let _ = std::fs::remove_dir_all(&d.0);
-                        return Ok(Ok(Timed { wall_ns: r.wall.as_nanos(), records_in }));
+                        return Ok(Ok(Timed { wall_ns: wall_ns as u128, records_in }));
                     }
                     // Kept for inspection.
                     let kept = o.out.join("runs/mismatch").join(format!("{dist}-{}-p{}-run{run}", c.runtime.slug(), c.partition.replace(',', "_")));
@@ -325,12 +385,29 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 tally.failed += 1;
             }
         }
+        if o.phases {
+            let runs = match &exes[&Runtime::RustNative] {
+                Ok(exe) => phase_breakdown(o, exe, &input, &spec("3"), &base, print),
+                Err(e) => Err(e.reason().to_string()),
+            };
+            if let Err(e) = &runs {
+                print(&format!("FAILED {dist} phase breakdown: {}", one_line(e)));
+                tally.failed += 1;
+            }
+            phase_runs.push((dist.to_string(), runs));
+        }
     }
     let _ = tsv.flush();
+    let hot = if o.hotpath { Some(hot_path(o, print)) } else { None };
+    if let Some(h) = &hot {
+        if !h.failed.is_empty() {
+            tally.failed += 1;
+        }
+    }
     let summary = tally.summary("cells", t0.elapsed());
     if let Some(path) = &o.results {
         let load = format!("`{load_start}` at start, `{}` at end", read_trim("/proc/loadavg"));
-        let md = results_md(o, &medians, &baselines, &unavailable, &bad_runs, &summary, &load);
+        let md = results_md(o, &medians, &baselines, &unavailable, &bad_runs, &summary, &load, &phase_runs, hot.as_ref());
         if let Err(e) = std::fs::write(path, md) {
             print(&format!("FAIL: {}: {e}", path.display()));
             return 1;
@@ -341,6 +418,155 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     tally.exit()
 }
 
+/// The distributions `--dist` selects (all when none is given).
+fn selected_dists(o: &Options) -> Vec<&'static str> {
+    DISTS.iter().copied().filter(|d| o.dists.is_empty() || o.dists.iter().any(|x| x == d)).collect()
+}
+
+/// `--runs` phase-timed runs of the baseline cell, each verified against the baseline digests.
+// @spec NC-GYM-FRAUD-004
+fn phase_breakdown(o: &Options, exe: &Exe, input: &Path, spec: &RunSpec, base: &Digests, print: &mut dyn FnMut(&str)) -> Result<Vec<PhaseRun>, String> {
+    let mut runs = Vec::new();
+    for run in 1..=o.runs {
+        let d = RunDir::fresh(o.out.join("runs/phases")).map_err(|e| e.to_string())?;
+        let mut cmd = d.command(exe, input, spec);
+        cmd.env("NC_PHASE_TIMERS", "1");
+        let pair = Pair::now();
+        let t = raw_ns();
+        let f = run_limited(&mut cmd, None)?;
+        let wall_ns = raw_ns() - t;
+        let ratio = pair.mono_over_raw();
+        if !f.status.success() {
+            return Err(format!("phase run {run} failed ({}): {}", f.status, nc_conformance::cell::stop_line(&f.stderr)));
+        }
+        let records_in = json_field(&nc_conformance::cell::stop_line(&f.stderr), "records_in").and_then(|v| v.parse().ok()).ok_or("no records_in in the stop line")?;
+        let phases = parse_phases(&f.stderr).ok_or_else(|| format!("phase run {run}: no phases_ns line (an nc-rust without phase timers?)"))?;
+        let bad = d.digests(exe, None)?.differing(base);
+        if !bad.is_empty() {
+            return Err(format!("phase run {run}: {} differ from the baseline", bad.join(",")));
+        }
+        let _ = std::fs::remove_dir_all(&d.0);
+        let phases = phases.into_iter().map(|(k, ns)| (k, ns as f64 / ratio)).collect();
+        print(&format!("phase run {run}: {:.3} s", wall_ns as f64 / 1e9));
+        runs.push(PhaseRun { wall_ns, records_in, phases });
+    }
+    Ok(runs)
+}
+
+/// The in-memory hot path's results.
+pub struct HotResult {
+    runs: Vec<HotRuns>,
+    unavailable: Vec<(HotCell, String)>,
+    failed: Vec<(HotCell, String)>,
+    load: String,
+    mono_over_raw: f64,
+    versions: Vec<String>,
+}
+
+/// Runs every in-memory cell `--runs` times and checks that all cells of one stream report the
+/// same counters.
+// @spec NC-GYM-FRAUD-003
+fn hot_path(o: &Options, print: &mut dyn FnMut(&str)) -> HotResult {
+    let load_start = read_trim("/proc/loadavg");
+    let pair = Pair::now();
+    let mut r = HotResult { runs: Vec::new(), unavailable: Vec::new(), failed: Vec::new(), load: String::new(), mono_over_raw: 0.0, versions: Vec::new() };
+    r.versions.push(tool_version("rustc", "--version"));
+    r.versions.push(tool_version("go", "version"));
+    let scratch = o.out.join("runs/hotpath");
+    let dists = selected_dists(o);
+    let cells = hotpath::hot_cells(&dists);
+    let mut streams: Vec<(&'static str, Vec<HotCell>)> = Vec::new();
+    for c in &cells {
+        match streams.iter_mut().find(|(s, _)| *s == c.stream) {
+            Some((_, v)) => v.push(*c),
+            None => streams.push((c.stream, vec![*c])),
+        }
+    }
+    for (stream, cells) in streams {
+        let (recs, slots) = if stream == "a1x" {
+            (hotpath::tally_stream(o.records), nc_datagen::A1_SLOTS)
+        } else {
+            (hotpath::fraud_stream(stream, o.records, o.slots), o.slots)
+        };
+        let recs = std::sync::Arc::new(recs);
+        let mut first: Option<[u64; 5]> = None;
+        let mut check = |cell: HotCell, c: [u64; 5], r: &mut HotResult| match first {
+            None => {
+                first = Some(c);
+                true
+            }
+            Some(f) if f == c => true,
+            Some(f) => {
+                r.failed.push((cell, format!("counters {c:?} differ from {f:?} of the stream's first cell")));
+                false
+            }
+        };
+        for cell in cells.iter().filter(|c| c.runtime != "nc-go") {
+            let mut ns = Vec::new();
+            let mut counters = [0; 5];
+            let mut ok = true;
+            for _ in 0..o.runs {
+                match hotpath::run_rust(cell, &recs, slots, &scratch) {
+                    Ok((t, rep)) => {
+                        counters = hotpath::counters(&rep);
+                        ns.push(t);
+                    }
+                    Err(e) => {
+                        r.failed.push((*cell, one_line(&e)));
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if ok && check(*cell, counters, &mut r) {
+                print(&format!("hotpath {} {} {} p={}: median {:.1} ns/record", cell.chain, cell.stream, cell.runtime, cell.partition, median(ns.iter().map(|&t| t as f64).collect()) / counters[0] as f64));
+                r.runs.push(HotRuns { cell: *cell, ns, counters });
+            }
+        }
+        let go_cells: Vec<HotCell> = cells.iter().copied().filter(|c| c.runtime == "nc-go").collect();
+        if !go_cells.is_empty() {
+            let rel = o.out.join(format!("fixtures/hotpath-{stream}-r{}-s{slots}.bin", o.records));
+            // `go test` runs in the nc-go directory.
+            let fixture = std::path::absolute(&rel).unwrap_or(rel);
+            let go = std::fs::create_dir_all(o.out.join("fixtures"))
+                .and_then(|()| hotpath::write_records(&fixture, &recs))
+                .map_err(|e| format!("{}: {e}", fixture.display()))
+                .and_then(|()| {
+                    drop(recs);
+                    hotpath::run_go(&fixture, slots, o.runs)
+                });
+            let _ = std::fs::remove_file(&fixture);
+            match go {
+                Ok(runs) => {
+                    for cell in go_cells {
+                        let mine: Vec<&hotpath::GoRun> = runs.iter().filter(|g| g.0 == cell.partition).collect();
+                        let counters = mine[0].2;
+                        if mine.iter().any(|g| g.2 != counters) {
+                            r.failed.push((cell, "counters differ between runs".into()));
+                            continue;
+                        }
+                        if check(cell, counters, &mut r) {
+                            let ns: Vec<u64> = mine.iter().map(|g| g.1).collect();
+                            print(&format!("hotpath {} {} nc-go p={}: median {:.1} ns/record", cell.chain, cell.stream, cell.partition, median(ns.iter().map(|&t| t as f64).collect()) / counters[0] as f64));
+                            r.runs.push(HotRuns { cell, ns, counters });
+                        }
+                    }
+                }
+                Err(e) if e.starts_with("toolchain missing") => r.unavailable.extend(go_cells.into_iter().map(|c| (c, e.clone()))),
+                Err(e) => r.failed.extend(go_cells.into_iter().map(|c| (c, one_line(&e)))),
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&scratch);
+    for (c, why) in &r.failed {
+        print(&format!("FAILED hotpath {} {} {} p={}: {why}", c.chain, c.stream, c.runtime, c.partition));
+    }
+    r.mono_over_raw = pair.mono_over_raw();
+    r.load = format!("`{load_start}` at start, `{}` at end", read_trim("/proc/loadavg"));
+    r
+}
+
+#[allow(clippy::too_many_arguments)]
 fn results_md(
     o: &Options,
     medians: &[(Cell, usize, f64, f64, f64, f64)],
@@ -349,6 +575,8 @@ fn results_md(
     bad_runs: &[(Cell, usize, &'static str, String)],
     summary: &str,
     load: &str,
+    phase_runs: &[(String, Result<Vec<PhaseRun>, String>)],
+    hot: Option<&HotResult>,
 ) -> String {
     let (plat, cpu, mem) = platform();
     let host = o.host.clone().unwrap_or_else(|| format!("{cpu}, {plat}"));
@@ -370,6 +598,12 @@ fn results_md(
     let _ = writeln!(s, "- **Memory visible to the OS**: {mem}");
     let _ = writeln!(s, "- **Source revision**: `{rev}`; `nc-rust` release build");
     let _ = writeln!(s, "- **Load average** (`/proc/loadavg`): {load}");
+    let tick = clock::adjtimex_tick().map_or_else(|| "unknown".to_string(), |t| t.to_string());
+    let _ = writeln!(
+        s,
+        "- **Clock**: every duration is read from `CLOCK_MONOTONIC_RAW`; the kernel's `adjtimex` tick was {tick} when this file was written (10000 is the nominal rate, and at 11000 `CLOCK_MONOTONIC` runs 10% fast)"
+    );
+    let _ = writeln!(s, "- **Harness build**: `fraud-bench` {} build", if cfg!(debug_assertions) { "debug (in-memory timings are not representative)" } else { "release" });
     let _ = writeln!(s, "- **Results directory**: `{}` (filesystem `{}`, from `/proc/mounts`)", out_dir.display(), filesystem_of(&out_dir));
     let _ = writeln!(
         s,
@@ -386,12 +620,18 @@ fn results_md(
     );
     let _ = writeln!(s, "- Chain `fraud.spend,fraud.velocity,fraud.geo`, profile `account`, layout `fraud_auth`, default `--batch 4096 --ring 1024`, `--verify-ownership` omitted");
     let _ = writeln!(s, "- {} timed runs per cell, each in fresh sink and savepoint files, each verified against the baseline digests before its time is kept", o.runs);
-    let _ = writeln!(s, "- Time: wall clock from spawning `run` to its exit; throughput: `records_in` of the stop line (every consumed record, control records included) / time\n");
+    let _ = writeln!(s, "- Time: `CLOCK_MONOTONIC_RAW` from spawning `run` to its exit; throughput: `records_in` of the stop line (every consumed record, control records included) / time\n");
     let _ = writeln!(s, "## Throughput (median of runs)\n");
     let _ = writeln!(s, "| Distribution | Runtime | Partition | Runs | Median wall (s) | Median throughput (M records/s) | Min–max (M records/s) |");
     let _ = writeln!(s, "|---|---|---|---|---|---|---|");
     for (c, n, w, r, lo, hi) in medians {
         let _ = writeln!(s, "| {} | {} | {} | {n} | {w:.3} | {:.2} | {:.2}–{:.2} |", c.dist, c.runtime.slug(), c.partition, r / 1e6, lo / 1e6, hi / 1e6);
+    }
+    if !phase_runs.is_empty() {
+        phases_md(&mut s, phase_runs);
+    }
+    if let Some(h) = hot {
+        hot_md(&mut s, o, h);
     }
     let _ = writeln!(s, "\n## Baseline digests (`nc-rust --operator-impl native --partition 3`)\n");
     let _ = writeln!(s, "| Distribution | `egress.bin` SHA-256 | `dlq.bin` SHA-256 | `savepoint export` SHA-256 |");
@@ -421,11 +661,93 @@ fn results_md(
     s
 }
 
+/// The phase breakdown section: median nanoseconds per record of each phase over the runs.
+fn phases_md(s: &mut String, phase_runs: &[(String, Result<Vec<PhaseRun>, String>)]) {
+    let _ = writeln!(s, "\n## Where the time goes (`nc-rust --operator-impl native --partition 3`)\n");
+    let _ = writeln!(
+        s,
+        "Phase timers of `runtime-design.md` §5.1 (`NC_PHASE_TIMERS=1`), from separate runs of the baseline cell, each verified against the baseline digests. A phase's value is its median over the runs, in nanoseconds per consumed record; partition `3` runs every phase on one thread, so the phases add up to the run except start-up (allocating and zeroing the state table, opening the savepoint pair) and exit. nc-rust reads the phase timers from `CLOCK_MONOTONIC`, converted here to `CLOCK_MONOTONIC_RAW` by the ratio of the two clocks over the run.\n"
+    );
+    let ok: Vec<(&String, &Vec<PhaseRun>)> = phase_runs.iter().filter_map(|(d, r)| r.as_ref().ok().map(|r| (d, r))).collect();
+    if !ok.is_empty() {
+        let _ = write!(s, "| Phase |");
+        for (d, _) in &ok {
+            let _ = write!(s, " {d} (ns/record) | {d} (share) |");
+        }
+        let _ = writeln!(s);
+        let _ = writeln!(s, "|---|{}", "---|---|".repeat(ok.len()));
+        let names: Vec<String> = ok[0].1[0].phases.iter().map(|(k, _)| k.clone()).collect();
+        let walls: Vec<f64> = ok.iter().map(|(_, r)| median(r.iter().map(|x| x.wall_ns as f64 / x.records_in as f64).collect())).collect();
+        let per = |r: &Vec<PhaseRun>, k: &str| median(r.iter().map(|x| x.phases.iter().find(|p| p.0 == k).map_or(0.0, |p| p.1) / x.records_in as f64).collect());
+        for k in names.iter().map(String::as_str).chain(["start-up and exit"]) {
+            let _ = write!(s, "| {k} |");
+            for (i, (_, r)) in ok.iter().enumerate() {
+                let v = if k == "start-up and exit" {
+                    median(r.iter().map(|x| (x.wall_ns as f64 - x.phases.iter().map(|p| p.1).sum::<f64>()).max(0.0) / x.records_in as f64).collect())
+                } else {
+                    per(r, k)
+                };
+                let _ = write!(s, " {v:.1} | {:.1}% |", 100.0 * v / walls[i]);
+            }
+            let _ = writeln!(s);
+        }
+        let _ = write!(s, "| **run (wall)** |");
+        for w in &walls {
+            let _ = write!(s, " **{w:.1}** | 100% |");
+        }
+        let _ = writeln!(s);
+    }
+    for (d, r) in phase_runs {
+        if let Err(e) = r {
+            let _ = writeln!(s, "\n- {d}: not measured: {}", md_cell(e));
+        }
+    }
+}
+
+/// The in-memory hot path section.
+fn hot_md(s: &mut String, o: &Options, h: &HotResult) {
+    let _ = writeln!(s, "\n## In-memory hot path (no file I/O)\n");
+    let _ = writeln!(
+        s,
+        "The pipeline of each runtime over records held in memory, with sinks that only count and no CHECKPOINT, so a run reads no file, writes no file and commits nothing (`fraud-velocity-design.md` §1.2): host validation, the operator chain, the stage rings and the terminal stage's egress and DLQ forms. Fraud streams: the fixtures above ({} positions, `slot_count = {}`) without their CHECKPOINT records; tally stream: the data records of `A1` repeated to at least {} records over its {} slots (an application layout and profile, which nc-go does not implement). Time: `CLOCK_MONOTONIC_RAW` around one whole run, start-up included; ns/record = time / `records_in`. nc-rust runs inside `fraud-bench`, nc-go in `BenchmarkHotPath` (`go test -bench`), each with `--batch 4096 --ring 1024`. Every cell of a stream reported the same counters.\n",
+        o.records, o.slots, o.records, nc_datagen::A1_SLOTS
+    );
+    let _ = writeln!(s, "- **Load average**: {}", h.load);
+    let _ = writeln!(s, "- **Clock drift over the section**: `CLOCK_MONOTONIC` advanced {:.4}× as fast as `CLOCK_MONOTONIC_RAW`", h.mono_over_raw);
+    let _ = writeln!(s, "- **Toolchains**: {}\n", h.versions.iter().map(|v| format!("`{v}`")).collect::<Vec<_>>().join(", "));
+    let _ = writeln!(s, "| Chain | Stream | Runtime | Partition | Runs | Median (ns/record) | Min–max (ns/record) | Median (M records/s) |");
+    let _ = writeln!(s, "|---|---|---|---|---|---|---|---|");
+    for r in &h.runs {
+        let per: Vec<f64> = r.ns.iter().map(|&t| t as f64 / r.counters[0] as f64).collect();
+        let (lo, hi) = per.iter().fold((f64::MAX, 0f64), |(a, b), &x| (a.min(x), b.max(x)));
+        let m = median(per);
+        let _ = writeln!(s, "| {} | {} | {} | {} | {} | {m:.1} | {lo:.1}–{hi:.1} | {:.2} |", r.cell.chain, r.cell.stream, r.cell.runtime, r.cell.partition, r.ns.len(), 1e3 / m);
+    }
+    for (c, why) in h.unavailable.iter().chain(&h.failed) {
+        let _ = writeln!(s, "| {} | {} | {} | {} | – | – | – | {} |", c.chain, c.stream, c.runtime, c.partition, md_cell(why));
+    }
+}
+
 /// Parses the CLI into options.
 pub fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut o = Options::defaults();
     let mut it = args.iter();
     while let Some(f) = it.next() {
+        match f.as_str() {
+            "--hotpath" => {
+                o.hotpath = true;
+                continue;
+            }
+            "--phases" => {
+                o.phases = true;
+                continue;
+            }
+            "--skip-matrix" => {
+                o.skip_matrix = true;
+                continue;
+            }
+            _ => {}
+        }
         let v = it.next().ok_or_else(|| format!("{f} needs a value"))?;
         let num = |v: &str| v.parse::<u64>().map_err(|_| format!("{f} expects a number, got {v}"));
         match f.as_str() {
