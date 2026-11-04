@@ -98,7 +98,7 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 
 **Full-write conditions.** `D_target` has all `page_count` bits set (`1` for `0 .. page_count - 1`, `0` above) when the target file is absent, failed validation at open, has unknown divergence from live state (the first commit to a given file after restoring from the other file), or has not been written since a whole-table dirty request (§3). Of these, only a target whose content is unknown (the second and third) is truncated before it is rewritten (step 1).
 
-**Reference runtimes.** `nc-go` and `nc-elixir`, unreleased reference runtimes (HLD Distribution), write one `pwrite` per slot page and per trailer page and truncate before every commit whose `D_target` has every bit set. They write the same bytes in the same order relative to each `fdatasync`; only the number of write calls differs.
+**Reference runtimes.** `nc-go` and `nc-elixir`, unreleased reference runtimes (HLD Distribution), write one `pwrite` per slot page and per trailer page, start no early writeback, and truncate before every commit whose `D_target` has every bit set. They write the same bytes in the same order relative to each `fdatasync`; only the system calls around them differ.
 
 ## 6. Restore protocol
 
