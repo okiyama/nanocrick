@@ -72,6 +72,8 @@ One savepoint file (`.a` or `.b`) is laid out as:
 
 **Header.** Only deterministic fields (`NCSVPT.cpy`). `header_crc32` is CRC-32/ISO-HDLC over the first 124 header bytes (offsets `0..123` inclusive). Header bytes `128..4095` are zero.
 
+**Profiles.** `profile_id` is the pipeline's profile, a catalogue profile or an application profile (ABI LLD §8, §8.1). The state layer never interprets slot bytes: tracking, hashing, commit, validation, restore and export are the same for every profile, validation (§6 step 3) accepts any `profile_id`, and the config compare (§6 step 6) requires the selected file's `profile_id` to equal the pipeline's.
+
 ## 5. A/B commit protocol
 
 The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoint write begins, the egress and DLQ sinks are flushed and synced (`fdatasync`, runtime LLD §4). On each CHECKPOINT barrier with epoch `E`:
@@ -122,6 +124,8 @@ The savepoint base path `B` names two files, `B.a` and `B.b`. Before any savepoi
 3. At load (step 7), when the selected file's `layout_version` is `v < L`, every slot passes through the steps `v, v + 1, …, L - 1` in that order before it is written to live state. Live state then matches neither file, so `D_selected` and `D_other` are both set to all `page_count` bits and no leaf cache is kept for either file: the next commit to each file writes and rehashes every slot page, recomputes every Merkle leaf over the migrated slots, and writes a header with `layout_version = L`.
 
 Without a registry (the default), validation and load are exactly steps 3–7.
+
+`layout_version` is the library's slot-layout version, the same for every profile. `[D]` An application profile that changes its own slot layout has no version of its own in the header to migrate from; until the header carries one, such an application keeps old savepoints readable by not changing a profile's layout once it has committed savepoints.
 
 ## 7. Canonical export
 

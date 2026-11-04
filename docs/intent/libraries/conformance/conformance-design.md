@@ -18,6 +18,7 @@ This LLD defines the shared verification infrastructure that proves every runtim
 - the canonical 3-operator reference fraud chain (`fraud.spend`, `fraud.velocity`, `fraud.geo` in `libraries/conformance/operators/` and built into each runtime);
 - the deterministic SplitMix64 fixture generator (`libraries/conformance/datagen/`) supporting uniform and Fisher–Yates-permuted `Zipf(s=1)` distributions;
 - the canonical golden fixtures (`G1`, `G2`, `G3`, each `10,000` positions + `END_OF_STREAM` = `10,001` records, with $\ge 1$ bad record in every epoch of `G3`) and their committed SHA-256 digests in `libraries/conformance/fixtures/`;
+- the application chain (`tally.count`, `tally.limit`) over an application layout and profile, and its golden fixture `A1`, which carry the extension point of ABI LLD §7.1 and §8.1 through the matrix in `nc-rust`;
 - the cross-runtime conformance matrix runner (`runtime × partition × batch_size × ring_capacity × verify_ownership`, including `nc-rust --operator-impl native|c-ffi`);
 - the `kill -9` (`SIGKILL`) crash-recovery harness (testing both mid-epoch and mid-commit kill points).
 
@@ -94,6 +95,43 @@ Each operator reads only slot bytes it owns plus record bytes. The emit decision
 
 In addition to each runtime's native implementation, `libraries/conformance/operators/fraud_ops.c` provides the canonical Tier-1 C ABI implementation exporting `nc_op_fraud_spend_{abi_version,info,apply,apply_batch}`, `nc_op_fraud_velocity_*`, `nc_op_fraud_geo_*` (where `apply_batch` (`n >= 1`, `verdicts` in/out) returns `uint32_t m` (`1..n`) including the failing record at `verdicts[m - 1]`. `nc-rust run --operator-impl c-ffi` links and invokes these C ABI entry points directly.
 
+### 3.4 Application chain (`tally.count`, `tally.limit`)
+
+A two-operator chain that a program could have written for itself: a per-key event counter with a threshold. It uses application ids (ABI LLD §7.1, §8.1) and no copybook entry; this section is the whole definition of its records and slots. It runs in `nc-rust`, natively (`nc-cli`) and as Tier-1 C operators (`libraries/conformance/operators/tally_ops.c`, exports `nc_op_tally_count_*` and `nc_op_tally_limit_*`). In `nc-go` and `nc-elixir`, unreleased reference runtimes, it is deferred (`[D]`, HLD Distribution).
+
+**Layout `0x80` `TALLY_EVENT`** (records): `domain_id` is the key; `category_code` the event kind (`0` invalid, `2` count-only, any other value an ordinary event); `primary_value` the amount; `secondary_value` is not read. Payload bytes `0..3` hold `units` (`u32`) and bytes `5..6` `tag` (`u16`, at an odd offset on purpose); no other payload byte is read.
+
+**Profile `0x8000` `TALLY`** (slots):
+
+| Off | Width | Field | Owner |
+|---|---|---|---|
+| 0 | `u64` | `count` | `tally.count` |
+| 8 | `i64` | `sum` | `tally.count` |
+| 16 | `u32` | `max_units` | `tally.limit` |
+| 20 | `u8` | `over` (sticky `0→1`) | `tally.limit` |
+| 21 | `u16` | `last_tag` (odd offset) | `tally.limit` |
+| 23..63 | — | unused, stays zero | — |
+
+| Index | Name | `owned_slot_bytes` | `owned_scratch_bytes` | `algebra_flags` |
+|---|---|---|---|---|
+| 0 | `tally.count` | bytes `0..15` (`0x0000_0000_0000_FFFF`) | byte `0` (`0x1`) | `ASSOCIATIVE \| COMMUTATIVE` (`0x03`) |
+| 1 | `tally.limit` | bytes `16..22` (`0x0000_0000_007F_0000`) | none (`0x0`) | none (`0x00`) |
+
+**`tally.count`** (operator 0):
+1. If `category_code == 0`: return `REJECT` before any write.
+2. `count = wrapping_add_u64(count, 1)`; `sum = wrapping_add_i64(sum, primary_value)`.
+3. `op_scratch[0] = 1` if `sum > 10_000`, else `0`.
+4. Return `DROP` if `category_code == 2`, else `PASS`.
+
+**`tally.limit`** (operator 1, last):
+1. `units` = payload `u32` at offset 0; `tag` = payload `u16` at offset 5.
+2. If `units > max_units`: `max_units = units`. Then `last_tag = tag`.
+3. If `op_scratch[0] == 1` and `over == 0`: set `over = 1` and return `EMIT`.
+4. If `units >= 65_000`: return `EMIT`.
+5. Return `PASS`.
+
+Each operator reads only its own slot bytes and record bytes, and `tally.limit` learns the threshold from `op_scratch[0]`, so the partitions `2` and `1,1` give identical bytes (runtime LLD §3).
+
 ## 4. Deterministic fixture generator (`libraries/conformance/datagen/`)
 
 The crate also builds as the binary `nc-datagen`, whose `emit g1|g2|g3 --out FILE` writes the named golden stream with the same bytes the runner feeds the runtimes; it is how harnesses outside the runner, such as the museum handshake, materialise a fixture.
@@ -136,7 +174,26 @@ Record index `i` counts from `0` to `record_count - 1`:
 | `record_flags` & `record_crc32` | Unless `--crc off` is set, set `record_flags = 0x01` (`NC_RECFLAG_CRC_PRESENT`) and compute `record_crc32` (CRC-32/ISO-HDLC over all 128 bytes with bytes `40..43` zero). |
 
 
-## 5. Golden fixtures (`G1`, `G2`, `G3`)
+### 4.4 Application fixture stream (`A1`)
+
+`A1` feeds the application chain (§3.4): seed `0x4E41_4E4F_5441_4C59`, `slot_count = 2000`, `barrier_every = 2500`, `10,000` positions, CRC on, and the same position rules as §4.2 (a CHECKPOINT at `(i + 1) % 2500 == 0` with `timestamp_ns = 1_700_000_000_000_000_000 + i * 500_000` and no draw; after the loop the final CHECKPOINT when needed, then END_OF_STREAM), so `A1` has 4 epochs and `10,001` records. A data record at position `i` draws `w0, w1, w2, w3` in that order and is:
+
+| Field | Formula |
+|---|---|
+| `sequence_id` | `i + 1` |
+| `timestamp_ns` | `1_700_000_000_000_000_000 + i * 500_000 + (w0 % 250_000)` |
+| `domain_id` | `(w1 % 2000) as u32` |
+| `category_code` | `0` when `i % 1009 == 17`; else `1 + ((w2 >> 48) % 3) as u16` |
+| `status_flag`, `layout_id` | `0x01`, `0x80` |
+| `primary_value` | `(w2 % 5_000) as i64 - 1_000` |
+| `secondary_value` | `w3` |
+| `payload` | the little-endian bytes of `w0, w1, w2, w3, !w0, !w1, !w2, !w3`, then bytes `0..3` set to `(w3 % 70_000) as u32` and bytes `5..6` to `(w3 >> 40) as u16`, little-endian |
+
+Then host-validation positions, applied after the draws so every draw stays aligned: `i % 997 == 300` sets `layout_id = 0x81` (another application layout: `UNKNOWN_LAYOUT`), `i % 997 == 600` sets `layout_id = 1` (a catalogue layout: `LAYOUT_MISMATCH`), and `i % 997 == 900` sets `domain_id = 2000` (`DOMAIN_OUT_OF_RANGE`). `record_flags = 0x01` and `record_crc32` are computed last. `nc-datagen emit a1 --out FILE` writes the stream.
+
+## 5. Golden fixtures (`G1`, `G2`, `G3`, `A1`)
+
+`A1` is the application stream of §4.4, with its expected digests in `libraries/conformance/fixtures/a1/`. The rest of this section defines `G1`–`G3`.
 
 Each golden fixture uses `--seed 0x4E41_4E4F_4352_4B01`, `slot_count = 3000`, `barrier_every = 2500`, `poison_every = 997`, over `10,000` positions (`i = 0..9999`, across `4` epochs: Epoch 1 = `0..2499`, Epoch 2 = `2500..4999`, Epoch 3 = `5000..7499`, Epoch 4 = `7500..9999`) + `END_OF_STREAM` (`0xFE` at index `10,000`) = **10,001 records** (`1,280,128` bytes). The expected SHA-256 digests (`egress.sha256`, `dlq.sha256`, `export.sha256`) are committed with the fixtures in `libraries/conformance/fixtures/`:
 - **`G1` (Uniform)**: `--dist uniform --crc on`.
@@ -177,6 +234,8 @@ The conformance runner executes `G1`, `G2`, and `G3` across every combination of
 - `--verify-ownership`: enabled and disabled (verifying that `--verify-ownership` on vs. off produces byte-identical outputs for the reference chain across all partitions)
 
 Every cell in the matrix must produce the exact same SHA-256 digest for `egress.bin`, `dlq.bin`, and `savepoint export`.
+
+**`A1` cells.** `A1` runs the application chain (`--profile 32768 --layout 128 --slots 2000 --operators tally.count,tally.limit`) in `nc-rust --operator-impl native` and `nc-rust --operator-impl c-ffi`, over the two-operator partitions `2` and `1,1` and the same batch sizes, ring capacities and ownership settings: 48 cells, compared with the committed `fixtures/a1/` digests. `A1` cells for `nc-go` and `nc-elixir` are deferred (`[D]`): they are unreleased reference runtimes and the extension point lands in Rust first.
 
 In addition, the conformance runner executes **test-only misbehaving operators**, each expecting exit code `70` and `stop = "error"` with no DLQ record and no savepoint commit:
 - **bad verdict value** (a verdict `> 3`; in `nc-elixir`, a verdict term other than the four allowed atoms) → `NC-E-OPERATOR-PROTOCOL`; runs in every partition (`3`, `2,1`, `1,1,1`);
@@ -224,7 +283,7 @@ An unavailable runtime turns each of its cells into an `unavailable` line carryi
 
 **Verdicts.** Every subcommand prints one line per cell or check and a summary (cells in the matrix, cells run, cells matching, mismatches, unavailable cells by runtime and reason, wall time), and exits **0** when every cell ran and passed, **1** when any cell mismatched or failed, and **2** (incomplete) when no cell failed but at least one was unavailable.
 
-- **`matrix`** generates `G1`, `G2` and `G3` with `nc-datagen`, runs every selected cell of §6.1 (`3` fixtures × 4 runtimes × 3 partitions × 3 batch sizes × 2 ring capacities × 2 ownership settings = 432 cells), compares each cell's three digests with the committed `fixtures/<g>/{egress,dlq,export}.sha256`, and writes one tab-separated line per cell (fixture, runtime, partition, batch, ring, ownership, status, the three digests, wall milliseconds) to `matrix.tsv` in the output directory. It prints one line per cell: `<fixture> <runtime> p=<partition> b=<batch> r=<ring> v=on|off: match`, `MISMATCH <cell>: …`, `FAILED <cell>: …` or `<cell>: unavailable (<reason>)`. `--fixture`, `--runtime` (a `matrix.tsv` runtime name), `--partition`, `--batch`, `--ring` and `--verify`, each repeatable, restrict one axis to the listed values; a value that is not on its axis is a usage error (exit **64**) whose message names that axis's values, so a filter never selects an empty matrix.
+- **`matrix`** generates `G1`, `G2`, `G3` and `A1` with `nc-datagen`, runs every selected cell of §6.1 (`3` fixtures × 4 runtimes × 3 partitions × 3 batch sizes × 2 ring capacities × 2 ownership settings = 432 cells for `G1`–`G3`, plus 2 runtimes × 2 partitions × 3 × 2 × 2 = 48 cells for `A1`: 480 cells), passing each fixture's chain flags (§6.1), compares each cell's three digests with the committed `fixtures/<g>/{egress,dlq,export}.sha256`, and writes one tab-separated line per cell (fixture, runtime, partition, batch, ring, ownership, status, the three digests, wall milliseconds) to `matrix.tsv` in the output directory. It prints one line per cell: `<fixture> <runtime> p=<partition> b=<batch> r=<ring> v=on|off: match`, `MISMATCH <cell>: …`, `FAILED <cell>: …` or `<cell>: unavailable (<reason>)`. `--fixture`, `--runtime` (a `matrix.tsv` runtime name), `--partition`, `--batch`, `--ring` and `--verify`, each repeatable, restrict one axis to the listed values; a value that is not on its axis is a usage error (exit **64**) whose message names that axis's values, and so is a combination of values that selects no cell (`--fixture a1 --partition 3`), whose message says so, so a filter never selects an empty matrix.
 - **`crash`** runs the uninterrupted `K1` baseline (`nc-rust --operator-impl native --partition 3`), then, per runtime, every (fault point, epoch) pair of the seven named points × epochs `1`, `2`, `3` and `6`. A pair is on the commit path when it names a creation point at epoch 1 or 2 or an in-place point at epoch 3 or later: the run must die by `SIGKILL` (otherwise the pair is reported as `fault point not exposed` and fails) and is then recovered per §6.2 steps 3–4. A pair off the commit path must run to `END_OF_STREAM` without a signal and match the baseline. The random loop of each runtime first runs `K1` once uninterrupted with that runtime's `fault-inject` build (partition `3`, no fault variables) and takes its wall time `W`; when that run fails, every iteration of the loop fails with its reason. It then draws its 50 kill delays from SplitMix64 seeded `0x4352_4153_485F_4B31`, uniformly in `[0, 2 × W)`, and rotates partitions `3`, `2,1`, `1,1,1`. Each iteration prints one line (delay, partition, whether the kill landed before the process exited and, if it did, whether after the first commit, and the recovery result), and each loop ends with a line giving its seed, window, the number of kills that landed before exit, how many of those landed after the first commit, and the number of iterations recovered and matching. `--runtime R`, repeatable, restricts the fault pairs and the random loops to the named runtimes; `R` is `nc-rust`, `nc-go` or `nc-elixir`, any other value is a usage error (exit **64**), and without the flag all three run. The baseline runs in every case.
 - **`syscall-order`** requires `strace` to run (`strace -V`; otherwise `toolchain missing: strace`), and for each of three traced runtimes, `nc-rust --operator-impl native`, `nc-rust --operator-impl c-ffi` (the C reference operators of §3.3 under the `nc-rust` host) and `nc-go`, runs `G1` under `strace -f -y -e trace=openat,write,pwrite64,fdatasync,fsync,rename,renameat,renameat2`, and checks every rename of `X.tmp` to `X`. The output directory is made absolute, with symbolic links resolved, before the runs, so the paths `strace -y` prints are the paths the check derives from it. The check: at least one write to `X.tmp` precedes it, an `fdatasync` of `X.tmp` follows the last such write and precedes the rename, and an `fsync` of `X`'s parent directory follows the rename before the run's next write to any savepoint file. `G1` has exactly two creation commits (epochs 1 and 2) in each trace. Each trace is reported, and its `strace.txt` kept, under the runtime name that `matrix.tsv` uses (`nc-rust-native`, `nc-rust-c-ffi`, `nc-go`), in a subdirectory of that name of the output directory, so the two `nc-rust` forms are distinguishable. The trace parser is tested on recorded transcripts independently of `strace`: a committed excerpt of a real `strace` 7.3 transcript of `nc-rust` over `G1` (`runner/tests/fixtures/strace-nc-rust-g1.txt`, containing the `-y` path decoration of file descriptors, per-thread id prefixes, the directory `fsync`, and `<unfinished ...>` / `<... resumed>` pairs) and a short synthetic transcript for call shapes `nc-rust` does not issue (`renameat2`, `[pid N]` prefixes). Events are attributed to commits by file path alone, so the check is independent of which thread issues them. The parser accepts a pid prefix padded with spaces (`strace -f -o` prints the pid left-aligned in five columns). A call that `strace` splits into `<unfinished ...>` and `<... resumed>` lines is an event only when its resumed line is present, and any call counts only when its result is a non-negative number: an unfinished call with no resumed line, a failed call and a call whose result is `?` are not events.
 - **`rss`** generates `G1`-parameter streams (`G1` seed, `slot_count = 3000`, `barrier_every = 2500`, `poison_every = 997`, uniform, CRC on) with `10^6` and `10^7` positions, runs each runtime with partition `3` and default batch and ring `--runs N` times per length (default 3), and measures peak RSS as `ru_maxrss` of the runtime process, read by a probe process that spawns the runtime as its only child and calls `getrusage(RUSAGE_CHILDREN)` after waiting for it. It prints each run's peak and takes the minimum peak of each length; the check passes when the `10^7` minimum exceeds the `10^6` minimum by less than 4 MiB.
@@ -248,4 +307,7 @@ An unavailable runtime turns each of its cells into an `unavailable` line carryi
 | **A `matrix` filter value off its axis** | Usage error (exit 64) naming the axis's accepted values | Running the empty selection and reporting `PASS: 0 cells` | An empty selection passes vacuously, so a mistyped value (`nc-rust` for `nc-rust-native`) would report success with nothing checked. |
 | **Random-kill window in `crash`** | `[0, 2 × W)` with `W` that runtime's own uninterrupted `K1` wall time, plus a count of kills that landed after the first commit | One window, `2 ×` the `nc-rust` baseline wall, for every runtime; a fixed absolute window | Runtimes differ in start-up time (BEAM boot) by more than the whole `nc-rust` `K1` run, so a shared window lands nearly every kill of a slow-starting runtime before its first record. A per-runtime window spreads the kills over that runtime's processing and commits, and the after-first-commit count shows how many reached them. |
 | **Peak RSS per length in `rss`** | The minimum peak over `N` identical runs (default 3) | One run per length; the median of `N` runs; a larger bound for `nc-elixir` | Allocator and VM noise only adds to a peak, while growth with input length is present in every run, so the minimum is the run least disturbed by unrelated noise. A single run or a median keeps that noise in the comparison, and a larger bound would also admit real growth. |
+| **A conformance chain for the extension point** | A small application chain (`tally.count`, `tally.limit`) with its own layout, profile and fixture `A1`, defined only in this LLD | Running the fraud chain under an application id; unit tests of the accessors alone | Re-labelling the fraud chain would leave the payload and slot bytes copybook-defined, so nothing would show that the host treats application bytes as opaque. Unit tests do not cover partitions, batch sizes, ring capacities, restore and export together, which is the claim the matrix makes for the catalogue chain. |
+| **Odd-offset fields in the application chain** | `tag` at payload offset 5 and `last_tag` at slot offset 21 | Only naturally aligned fields | Applications place fields where they want them; the accessors must read and write unaligned little-endian fields exactly, and the matrix proves it in both the native and the C operators. |
+| **The application chain in C** | Tier-1 C operators (`tally_ops.c`) run as `nc-rust --operator-impl c-ffi` cells | Native Rust only | The Tier-1 C ABI carries the application ids in `nc_op_info_t` unchanged; the C cells show it, at the cost of one small C file. |
 | **Output of the runner subcommands** | One line per cell, check or random-kill iteration, passing ones included, plus the summary | Printing only failures and the summary | A log of failures alone cannot tell a cell that passed from one that never ran; one line per cell lets a reader audit coverage from the output, at the cost of a long log (432 lines for the full matrix). |

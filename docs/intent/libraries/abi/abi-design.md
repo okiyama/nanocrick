@@ -11,11 +11,11 @@ Targets: `libraries/abi/copybooks/NC*.cpy`, `libraries/abi/nanocrick_abi.h`, `li
 
 ## 1. Scope
 
-This LLD defines every byte that crosses a file, ring or language boundary:
+This LLD defines every byte that crosses a file, ring or language boundary, except the bytes an application defines for itself (§7.1, §8.1):
 
 - the copybook conventions;
 - the record types and their fields;
-- the status, layout and dead-letter code spaces;
+- the status, layout and dead-letter code spaces, including the id ranges reserved for application layouts and profiles;
 - the record validation contract;
 - the operator ABI;
 - the binding rules each runtime must follow.
@@ -96,9 +96,11 @@ The host validates each ingress record in this exact order. The first failure de
    - CHECKPOINT with `sequence_id ≤` the last committed epoch → `BARRIER_REGRESSION` (9).
    - A host that is itself the consumer of control records, such as the `NC-ZOO` simulation loop, may add host checks here (its clock-consistency rule on `TICK` and `CHECKPOINT`) and reports a failure as `MALFORMED_CONTROL` (10) with `dlq_op_index = 0xFF`.
 5. Data record:
-   - `layout_id` outside 1..5 → `UNKNOWN_LAYOUT` (6);
+   - `layout_id` neither a catalogue data layout (`1..5`) nor the application layout the pipeline runs (§7.1) → `UNKNOWN_LAYOUT` (6). An application id is known only to a pipeline configured with it: in a pipeline of layout `0x80`, a record of layout `0x81` is unknown, and in a pipeline of a catalogue layout every application id is;
    - `layout_id` ≠ the pipeline's layout → `LAYOUT_MISMATCH` (7);
    - `domain_id ≥ slot_count` → `DOMAIN_OUT_OF_RANGE` (8).
+
+   Validation reads no payload byte of a data record, whatever its layout.
 6. Operator chain (pipeline LLD): `OPERATOR_REJECT` (11) for first-operator `REJECT`. (`OPERATOR_TRAP` 12 and `OPERATOR_PROTOCOL` 13 remain in the DLQ reason code space, reserved for the `[D]` Tier-2 Wasm sandbox; in Tier-1 native/C-FFI execution, any operator protocol violation is a fatal runtime error that exits 70 with `NC-E-OPERATOR-PROTOCOL`, and a panic, trap or exception inside a Tier-1 operator exits 70 with `NC-E-OPERATOR-TRAP`.) Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0` or `NC-ZOO` rejecting an invalid `target_entity`) use the first operator returning `REJECT` (`3`) before any slot or scratch write → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
 
 `KEYDIR_FULL` (14) is the DLQ reason of the `[D]` key directory (state LLD §2.1): a record whose external key finds no empty entry in the fixed-capacity table. It is written with `dlq_op_index = 0xFF`. Its place in the ordered validation above is fixed with the key-directory spec. `NCCONST.cpy` lists it as `NC-DLQ-KEYDIR-FULL`, `nanocrick_abi.h` as `NC_DLQ_KEYDIR_FULL` and `nc-abi` as `dlq_reason::KEYDIR_FULL`; the Go and Elixir rows follow with the key-directory implementation.
@@ -139,9 +141,18 @@ The first-operator command gate rejects (`NC_VERDICT_REJECT`) any `SET_VELOCITY`
 
 A draft layout's ids are reserved now. Its fields freeze when the owning LLD passes Phase 4. Freezing a layout never moves an existing byte. The layouts of this table are the *catalogue layouts*: the copybooks define their payloads.
 
+### 7.1 Application layouts
+
+`layout_id` values `0x80..=0xFF` are reserved for **application layouts**: record layouts a program defines for itself without a copybook change. Values `6..=0x7F` are reserved for future catalogue layouts; no record or pipeline may use one until this LLD assigns it.
+
+- **Envelope.** Line 0 keeps every rule of §3–§6: `sequence_id`, `timestamp_ns`, `status_flag`, `layout_id`, `record_crc32`, `record_flags`, `dlq_op_index`, `dlq_reason` and `op_scratch` mean what they mean for every layout, and `domain_id` is the slot index (`< slot_count`). `category_code` (`u16`), `primary_value` (`i64`) and `secondary_value` (`u64`) are the application's, with these widths and signedness.
+- **Payload.** The 64 payload bytes are the application's and opaque to the host: host validation (§5), the DLQ form and the egress form (§6) neither read nor change any of them. The application documents its payload layout in its own design; nothing is added to the copybooks, the C header or `fields.txt`.
+- **Constants.** `NCCONST.cpy` defines `NC-LAYOUT-APP-FIRST` (`128`) and `NC-LAYOUT-APP-LAST` (`255`); `nanocrick_abi.h` `NC_LAYOUT_APP_FIRST` and `NC_LAYOUT_APP_LAST`; `nc-abi` `layout::APP_FIRST`, `layout::APP_LAST` and `layout::is_application(id)`.
+- **A pipeline runs one layout.** A pipeline configured with an application layout accepts data records of that id (§5 step 5) and dead-letters every other data layout, catalogue or application, as §5 orders.
+
 ## 8. StateSlot profiles (64 bytes)
 
-The profiles of this section (`1` to `4`) are the *catalogue profiles*: the copybooks define their slot bytes.
+The profiles of this section (`1` to `4`) are the *catalogue profiles*: the copybooks define their slot bytes. Profile ids `5..=0x7FFF` are reserved for future catalogue profiles, and `0x8000..=0xFFFF` for application profiles (§8.1).
 
 **Profile 1 — ACCOUNT** (frozen; the fraud operators own disjoint bytes):
 
@@ -170,6 +181,10 @@ Risk flags are one byte per rule, not bits of one word. Different stage threads 
 
 `window_head` sits at an odd offset, so the C header and the Rust binding store it as two little-endian bytes (`uint8_t[2]`, `[u8; 2]`); the Rust binding reads and writes it as a `u16` through `AccountWindowedState::window_head` / `set_window_head`.
 
+### 8.1 Application profiles
+
+`profile_id` values `0x8000..=0xFFFF` are reserved for **application profiles**: slot layouts a program defines for itself. The 64 slot bytes of an application profile are the application's: the library never interprets them, while every rule that does not depend on their meaning still applies, namely the operators' owned-byte masks and their disjointness, the read rule (§9 purity contract), dirty tracking, savepoint hashing, commit and restore (state LLD) and export. `NCCONST.cpy` defines `NC-PROFILE-APP-FIRST` (`32768`) and `NC-PROFILE-APP-LAST` (`65535`), `nanocrick_abi.h` `NC_PROFILE_APP_FIRST` and `NC_PROFILE_APP_LAST`, and `nc-abi` `profile::APP_FIRST`, `profile::APP_LAST` and `profile::is_application(id)`.
+
 ## 9. Operator ABI
 
 **Tier 1 (native).** A shared or static library exports:
@@ -185,7 +200,7 @@ uint32_t            nc_op_apply_batch(const nc_op_ctx_t* ctx, nc_wire_record_t* 
 Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `<name>` is the operator name with `.` replaced by `_` (e.g., `nc_op_fraud_spend_apply_batch`). When loading a Tier-1 operator by name, the host resolves `nc_op_<name>_*` first and falls back to the unprefixed `nc_op_*` symbols.
 
 **`nc_op_info_t` (64 bytes)** declares:
-- `abi_version` (must equal `1`, checked alongside `nc_op_abi_version()`), accepted `layout_id`, required `profile_id`;
+- `abi_version` (must equal `1`, checked alongside `nc_op_abi_version()`), accepted `layout_id`, required `profile_id` (catalogue or application ids alike);
 - `owned_slot_bytes`: bit i means the operator may write slot byte i;
 - `owned_scratch_bytes`: bit k means it may write `op_scratch[k]`;
 - `algebra_flags`: `NC_ALG_ASSOCIATIVE` (`0x01`), `NC_ALG_COMMUTATIVE` (`0x02`), `NC_ALG_STICKY_ONLY` (`0x04`, meaning every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag; it claims nothing about the operator's other fields);
@@ -227,9 +242,11 @@ The read rule is what makes split topologies deterministic: a byte owned by anot
 | Runtime | Representation | Required checks |
 |---|---|---|
 | C | `nanocrick_abi.h` structs, `_Static_assert` size and `offsetof` | Compiles warning-free under `-Wpadded`. |
-| Rust (`nc-abi`, `no_std`) | `#[repr(C, align(64))]` structs deriving `bytemuck::{Pod, Zeroable}`; profile structs cast from `StateSlot` | `const` asserts on `size_of` and `offset_of!` for every field. |
-| Go (`nc`) | Plain structs with fields in ABI order; arrays of records rely on stride 128 | `unsafe.Sizeof` / `unsafe.Offsetof` compile-time checks for every field. |
-| Elixir (`Nanocrick.ABI`) | `<<seq::little-unsigned-64, …>>` binary patterns, one function per record type for decode and encode | Property test: encode∘decode is the identity on any 128-byte input. |
+| Rust (`nc-abi`, `no_std`) | `#[repr(C, align(64))]` structs deriving `bytemuck::{Pod, Zeroable}`; profile structs cast from `StateSlot`; the application range constants and payload accessors below | `const` asserts on `size_of` and `offset_of!` for every field. |
+| Go (`nc`) | Plain structs with fields in ABI order; arrays of records rely on stride 128. The application range constants are deferred (`[D]`): `nc-go` is an unreleased reference runtime and the extension point lands in Rust first (HLD, Distribution). | `unsafe.Sizeof` / `unsafe.Offsetof` compile-time checks for every field. |
+| Elixir (`Nanocrick.ABI`) | `<<seq::little-unsigned-64, …>>` binary patterns, one function per record type for decode and encode. The application range constants are deferred (`[D]`) for the same reason as Go. | Property test: encode∘decode is the identity on any 128-byte input. |
+
+**Payload accessors (Rust).** An application reads and writes its own payload fields through `WireRecord` methods in `nc-abi`: `payload_u8`, `payload_i8`, `payload_u16`, `payload_i16`, `payload_u32`, `payload_i32`, `payload_u64` and `payload_i64` return the little-endian integer at a payload offset (`0..=63`, any alignment), and `set_payload_u8` … `set_payload_i64` write one; `payload_view::<T>()` copies the 64 payload bytes into any `bytemuck::Pod` type of exactly 64 bytes (a compile-time check), and `set_payload_view(&T)` copies one back. A field that would end past payload byte 63 panics. The setters are for building records: an operator writes only its owned `op_scratch` bytes (§6), which `--verify-ownership` checks (runtime LLD §3).
 
 **Layout conformance check (`libraries/conformance/layout/`).**
 1. Build a C program printing `offsetof` and `sizeof` for every named field.
@@ -260,3 +277,6 @@ Savepoint vectors live in the state LLD.
 | Operator record writes (v1) | Owned `op_scratch` only | Arbitrary record mutation | Keeps egress a pure function of input and state. Transforming and record-emitting operators (LOB execution reports, ECS events) are a v2 extension with an output buffer. |
 | Byte order | Little-endian only, compile-time `#error` otherwise | Endian-neutral accessors | Every target platform (x86-64, aarch64, wasm32, the GPU) is little-endian. |
 | Tick fields in `NC-OP-CTX` | Not carried: `NC-OP-CTX` stays 24 bytes with 4 reserved bytes at offset 20 | Growing `NC-OP-CTX` to 40 bytes with `tick_id` and `tick_timestamp_ns`; a separate tick-context struct passed to operators | No operator in the design consumes tick fields, and the runtime's tick handler already receives both. A copybook change would cascade through the C header and the Rust, Go and Elixir bindings and the layout conformance check. |
+| How an application brings its own records and state | Reserved id ranges with opaque payload and slot bytes (§7.1, §8.1); the envelope and every host rule stay the library's | A copybook (or `fields.txt` row) per application; a schema registry or self-describing payloads; one generic "opaque" layout id shared by all applications | Editing the canonical copybooks per application would put every application's bytes under the library's conformance check and release cycle. A registry or self-describing payload brings schema parsing toward the hot path (HLD non-goals). A single shared id could not tell two applications' records apart, so a pipeline could not dead-letter a foreign one. |
+| Size and place of the ranges | The upper half of each id space: layouts `0x80..=0xFF`, profiles `0x8000..=0xFFFF`; the rest of the lower half reserved for future catalogue ids | A small fixed block (for example layouts `0xF0..=0xFF`); application ids from `6` upward | Half of each space is far more ids than one deployment runs, a single high bit tells catalogue from application, and the lower half keeps room for catalogue growth. The upper half contains no id any current fixture or test uses for another purpose, so every existing digest is unchanged. |
+| A foreign application layout in a pipeline | `UNKNOWN_LAYOUT` (6): an application id is known only to the pipeline configured with it | `LAYOUT_MISMATCH` (7) for every id in the application range | The host has no registry of application layouts, so it cannot tell another application's id from a corrupt byte. Keeping "known" to the catalogue plus the configured id leaves the reason of every record in a catalogue pipeline exactly as it was. |
