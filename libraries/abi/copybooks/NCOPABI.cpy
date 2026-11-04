@@ -11,10 +11,12 @@
       *>       0  = 1
            05  OI-LAYOUT-ID          USAGE BINARY-CHAR UNSIGNED.
       *>       4  accepted wire layout
+               88  OI-LAYOUT-APPLICATION   VALUE 128 THRU 255.
            05  FILLER                PIC X(1).
       *>       5
            05  OI-PROFILE-ID         USAGE BINARY-SHORT UNSIGNED.
       *>       6  required state profile
+               88  OI-PROFILE-APPLICATION  VALUE 32768 THRU 65535.
            05  OI-OWNED-SLOT-BYTES   USAGE BINARY-DOUBLE UNSIGNED.
       *>       8  bit i = operator may write slot byte i
            05  OI-ALGEBRA-FLAGS      USAGE BINARY-LONG UNSIGNED.

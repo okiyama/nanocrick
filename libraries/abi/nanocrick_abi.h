@@ -84,6 +84,10 @@ enum nc_layout {
     NC_LAYOUT_CLEARING_SETTLE = 0x05  /* draft — NC-GYM-JOIN                   */
 };
 
+/* layout_id 0x80..0xFF: application layouts with an opaque payload (abi-design §7.1). */
+#define NC_LAYOUT_APP_FIRST  0x80u
+#define NC_LAYOUT_APP_LAST   0xFFu
+
 /* record_flags (wire byte 44) */
 #define NC_RECFLAG_CRC_PRESENT   0x01u
 #define NC_RECFLAG_DEFINED_MASK  0x01u
@@ -120,6 +124,10 @@ enum nc_profile {
     NC_PROFILE_ACCOUNT_WINDOWED = 3, /* draft — rolling 12x u16 time buckets */
     NC_PROFILE_TUBULIN_DIMER    = 4  /* NC-GYM-QUGB dimer configuration      */
 };
+
+/* profile_id 0x8000..0xFFFF: application profiles with opaque slot bytes (abi-design §8.1). */
+#define NC_PROFILE_APP_FIRST 0x8000u
+#define NC_PROFILE_APP_LAST  0xFFFFu
 
 /* ------------------------------------------------------------------ */
 /* WireRecord — 128 bytes, two cache lines.  Copybook: NCWIRE.cpy      */

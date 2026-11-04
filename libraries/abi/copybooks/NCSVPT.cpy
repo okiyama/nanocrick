@@ -18,6 +18,8 @@
       *>      12  = 64
            05  SH-PROFILE-ID         USAGE BINARY-SHORT UNSIGNED.
       *>      14  1 ACCOUNT  2 ENTITY
+      *>          32768..65535 application profiles (abi-design 8.1)
+               88  SH-PROFILE-APPLICATION  VALUE 32768 THRU 65535.
            05  SH-CHUNK-SIZE         USAGE BINARY-LONG UNSIGNED.
       *>      16  = 65536
            05  SH-CHUNK-COUNT        USAGE BINARY-LONG UNSIGNED.

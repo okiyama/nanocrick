@@ -251,6 +251,7 @@ fn validate_with(file: &[u8], migrations: &Migrations) -> Result<SavepointHeader
 }
 
 /// The 4096-byte header page of a savepoint file.
+// @spec NC-LIB-STATE-053
 fn header_page(profile_id: u16, slot_count: u64, h: &CommitHeader, root: [u8; 32]) -> Vec<u8> {
     let mut sh: SavepointHeader = bytemuck::Zeroable::zeroed();
     sh.magic = NC_SAVEPOINT_MAGIC;

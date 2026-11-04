@@ -69,6 +69,17 @@ pub mod layout {
     pub const CLEARING_AUTH: u8 = 4;
     /// Clearing settlement (draft, NC-GYM-JOIN); payload is `ClearingPayload`.
     pub const CLEARING_SETTLE: u8 = 5;
+    /// First application layout id (abi-design §7.1): `0x80..=0xFF` are layouts a program
+    /// defines for itself, with a payload the host treats as opaque.
+    pub const APP_FIRST: u8 = 0x80;
+    /// Last application layout id.
+    pub const APP_LAST: u8 = 0xFF;
+
+    /// True for an application layout id (`0x80..=0xFF`); the constants above name catalogue ids.
+    // @spec NC-LIB-ABI-077
+    pub const fn is_application(layout_id: u8) -> bool {
+        layout_id >= APP_FIRST
+    }
 }
 
 /// State profile ids (`SavepointHeader::profile_id`); each selects how a `StateSlot` is interpreted.
@@ -83,6 +94,18 @@ pub mod profile {
     pub const ACCOUNT_WINDOWED: u16 = 3;
     /// Tubulin dimer configuration (owned by NC-GYM-QUGB); slot is `TubulinDimerState`.
     pub const TUBULIN_DIMER: u16 = 4;
+    /// First application profile id (abi-design §8.1): `0x8000..=0xFFFF` are slot layouts a
+    /// program defines for itself, with slot bytes the library treats as opaque.
+    pub const APP_FIRST: u16 = 0x8000;
+    /// Last application profile id.
+    pub const APP_LAST: u16 = 0xFFFF;
+
+    /// True for an application profile id (`0x8000..=0xFFFF`); the constants above name
+    /// catalogue ids.
+    // @spec NC-LIB-ABI-077
+    pub const fn is_application(profile_id: u16) -> bool {
+        profile_id >= APP_FIRST
+    }
 }
 
 /// `dlq_reason` codes written to a dead-letter record (first failing check decides the reason).
@@ -151,6 +174,63 @@ pub struct WireRecord {
     pub op_scratch: [u8; 16],
     /// Byte 64: layout-specific payload, opaque unless a payload struct applies.
     pub payload: [u8; 64],
+}
+
+/// One little-endian integer of `$width` bytes at payload offset `offset`.
+macro_rules! payload_accessors {
+    ($($get:ident, $set:ident, $t:ty;)*) => {
+        $(
+            #[doc = concat!("The little-endian `", stringify!($t), "` that starts at payload byte `offset` (any alignment). Panics if it would end past payload byte 63.")]
+            pub fn $get(&self, offset: usize) -> $t {
+                <$t>::from_le_bytes(*self.payload_field(offset))
+            }
+            #[doc = concat!("Writes `v` as a little-endian `", stringify!($t), "` at payload byte `offset` (any alignment). Panics if it would end past payload byte 63. For building records: an operator writes only its owned `op_scratch` bytes.")]
+            pub fn $set(&mut self, offset: usize, v: $t) {
+                *self.payload_field_mut(offset) = v.to_le_bytes();
+            }
+        )*
+    };
+}
+
+/// Payload accessors (abi-design §10): an application's own payload fields by offset, and the
+/// whole payload as a 64-byte `Pod` view.
+// @spec NC-LIB-ABI-074, NC-LIB-ABI-078, NC-LIB-ABI-079
+impl WireRecord {
+    /// The `N` payload bytes at `offset`; panics if `offset + N` (computed without overflow) is
+    /// past 64.
+    fn payload_field<const N: usize>(&self, offset: usize) -> &[u8; N] {
+        match offset.checked_add(N) {
+            Some(end) if end <= 64 => self.payload[offset..end].try_into().expect("N bytes"),
+            _ => panic!("payload field of {N} bytes at offset {offset} ends past payload byte 63"),
+        }
+    }
+    fn payload_field_mut<const N: usize>(&mut self, offset: usize) -> &mut [u8; N] {
+        match offset.checked_add(N) {
+            Some(end) if end <= 64 => (&mut self.payload[offset..end]).try_into().expect("N bytes"),
+            _ => panic!("payload field of {N} bytes at offset {offset} ends past payload byte 63"),
+        }
+    }
+    payload_accessors! {
+        payload_u8, set_payload_u8, u8;
+        payload_i8, set_payload_i8, i8;
+        payload_u16, set_payload_u16, u16;
+        payload_i16, set_payload_i16, i16;
+        payload_u32, set_payload_u32, u32;
+        payload_i32, set_payload_i32, i32;
+        payload_u64, set_payload_u64, u64;
+        payload_i64, set_payload_i64, i64;
+    }
+    /// The 64 payload bytes copied into `T`, any `Pod` type of exactly 64 bytes (a different
+    /// size does not compile); the copy is unaligned, so `T` may have any alignment.
+    pub fn payload_view<T: Pod>(&self) -> T {
+        const { assert!(core::mem::size_of::<T>() == 64, "a payload view must be exactly 64 bytes") };
+        bytemuck::pod_read_unaligned(&self.payload)
+    }
+    /// Copies `view`, any `Pod` type of exactly 64 bytes, into the payload. For building records.
+    pub fn set_payload_view<T: Pod>(&mut self, view: &T) {
+        const { assert!(core::mem::size_of::<T>() == 64, "a payload view must be exactly 64 bytes") };
+        self.payload.copy_from_slice(bytemuck::bytes_of(view));
+    }
 }
 
 /// NCWIRE.cpy WR-PAYLOAD-FRAUD — 64 bytes.

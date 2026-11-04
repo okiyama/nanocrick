@@ -34,7 +34,7 @@ pub fn control_fields_zero(rec: &WireRecord) -> bool {
 
 /// `Ok(())` if the record passes host validation, else the DLQ reason of the
 /// first failing check in the normative order.
-// @spec NC-LIB-ABI-020, NC-LIB-ABI-021, NC-LIB-ABI-022, NC-LIB-ABI-023, NC-LIB-ABI-024, NC-LIB-ABI-025, NC-LIB-ABI-026, NC-LIB-ABI-027, NC-LIB-ABI-028, NC-LIB-ABI-029, NC-LIB-ABI-030
+// @spec NC-LIB-ABI-020, NC-LIB-ABI-021, NC-LIB-ABI-022, NC-LIB-ABI-023, NC-LIB-ABI-024, NC-LIB-ABI-025, NC-LIB-ABI-026, NC-LIB-ABI-027, NC-LIB-ABI-028, NC-LIB-ABI-029, NC-LIB-ABI-030, NC-LIB-ABI-072, NC-LIB-ABI-073
 pub fn validate(rec: &WireRecord, ctx: &ValidationCtx) -> Result<(), u16> {
     // 1. CRC.
     if !crc_ok(rec) {
@@ -64,8 +64,12 @@ pub fn validate(rec: &WireRecord, ctx: &ValidationCtx) -> Result<(), u16> {
             return Err(dlq::BARRIER_REGRESSION);
         }
     } else {
-        // 5. Data record.
-        if !(layout::FRAUD_AUTH..=layout::CLEARING_SETTLE).contains(&rec.layout_id) {
+        // 5. Data record. A layout is known when it is a catalogue data layout, or the
+        // application layout this pipeline runs (abi-design §5, §7.1); no check below reads the
+        // payload.
+        let catalogue = (layout::FRAUD_AUTH..=layout::CLEARING_SETTLE).contains(&rec.layout_id);
+        let own_application = layout::is_application(ctx.layout_id) && rec.layout_id == ctx.layout_id;
+        if !catalogue && !own_application {
             return Err(dlq::UNKNOWN_LAYOUT);
         }
         if rec.layout_id != ctx.layout_id {

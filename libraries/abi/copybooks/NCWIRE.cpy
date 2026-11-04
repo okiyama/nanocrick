@@ -40,6 +40,8 @@
                88  WR-LAYOUT-ECS-COMMAND   VALUE 3.
                88  WR-LAYOUT-CLEAR-AUTH    VALUE 4.
                88  WR-LAYOUT-CLEAR-SETTLE  VALUE 5.
+      *>          128..255 application layouts (abi-design 7.1)
+               88  WR-LAYOUT-APPLICATION   VALUE 128 THRU 255.
            05  WR-PRIMARY-VALUE      USAGE BINARY-DOUBLE SIGNED.
       *>      24  FRAUD amount_cents, LOB price_ticks
            05  WR-PRIMARY-PAIR REDEFINES WR-PRIMARY-VALUE.

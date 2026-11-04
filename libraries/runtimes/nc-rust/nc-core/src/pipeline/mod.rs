@@ -137,6 +137,120 @@ impl<'a> SlotRef<'a> {
         // SAFETY: in-bounds byte owned by the calling operator; a raw-pointer store.
         unsafe { self.table.byte_ptr(self.domain_id, off).write(v) }
     }
+
+    /// The mask of slot bytes this ref may read and write (bit `b`: byte `b`).
+    // @spec NC-LIB-RT-034
+    pub fn owned(self) -> u64 {
+        self.owned
+    }
+
+    /// Checks that the `N`-byte field at `offset` lies in the slot (every build) and, in debug
+    /// builds, in the owned mask; `what` names the access for the panic message.
+    // @spec NC-LIB-RT-037, NC-LIB-RT-038
+    fn field_mask<const N: usize>(&self, offset: usize, what: &str) -> u64 {
+        match offset.checked_add(N) {
+            Some(end) if end <= 64 => {}
+            _ => panic!("slot field of {N} bytes at offset {offset} ends past slot byte 63"),
+        }
+        let mask = (u64::MAX >> (64 - N)) << offset;
+        debug_assert!(
+            self.owned & mask == mask,
+            "{what} of slot bytes {offset}..{} outside the owned mask {:#018x}",
+            offset + N,
+            self.owned
+        );
+        mask
+    }
+
+    /// Reads `N` bytes at `offset` through a raw pointer.
+    fn read_field<const N: usize>(&self, offset: usize) -> [u8; N] {
+        self.field_mask::<N>(offset, "read");
+        let mut out = [0u8; N];
+        // SAFETY: `field_mask` checked `offset + N <= 64`, so the bytes lie in this slot; the
+        // operator owns them (the read rule), so no other thread writes them now.
+        unsafe { std::ptr::copy_nonoverlapping(self.table.byte_ptr(self.domain_id, offset), out.as_mut_ptr(), N) };
+        out
+    }
+
+    /// Writes `N` bytes at `offset` through a raw pointer, never through `&mut StateSlot`.
+    fn write_field<const N: usize>(&self, offset: usize, bytes: [u8; N]) {
+        self.field_mask::<N>(offset, "write");
+        // SAFETY: as in `read_field`: in-bounds bytes of this slot that only this operator writes.
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), self.table.byte_ptr(self.domain_id, offset), N) };
+    }
+
+    /// The slot copied into a `Pod` view of exactly 64 bytes (a different size does not
+    /// compile): owned bytes from the slot, every other byte zero, so no unowned byte is read.
+    // @spec NC-LIB-RT-035
+    pub fn load<T: bytemuck::Pod>(self) -> T {
+        const { assert!(std::mem::size_of::<T>() == 64, "a slot view must be exactly 64 bytes") };
+        let mut bytes = [0u8; 64];
+        let base = self.table.byte_ptr(self.domain_id, 0);
+        for (i, b) in bytes.iter_mut().enumerate() {
+            if self.owned >> i & 1 == 1 {
+                // SAFETY: byte `i < 64` of this slot, owned by this ref, so no other thread writes it.
+                *b = unsafe { base.add(i).read() };
+            }
+        }
+        bytemuck::pod_read_unaligned(&bytes)
+    }
+
+    /// Writes the owned bytes of `view` (a `Pod` type of exactly 64 bytes) into the slot and no
+    /// other byte; debug builds panic when a byte of `view` outside the owned mask is non-zero.
+    // @spec NC-LIB-RT-039
+    pub fn store<T: bytemuck::Pod>(self, view: &T) {
+        const { assert!(std::mem::size_of::<T>() == 64, "a slot view must be exactly 64 bytes") };
+        let bytes = bytemuck::bytes_of(view);
+        let base = self.table.byte_ptr(self.domain_id, 0);
+        for (i, &b) in bytes.iter().enumerate() {
+            if self.owned >> i & 1 == 1 {
+                // SAFETY: byte `i < 64` of this slot, owned by this ref; a raw-pointer store.
+                unsafe { base.add(i).write(b) };
+            } else {
+                debug_assert!(b == 0, "store of slot byte {i} outside the owned mask {:#018x}", self.owned);
+            }
+        }
+    }
+
+    /// `load`, then `f` on the view, then `store`; returns what `f` returns.
+    // @spec NC-LIB-RT-046
+    pub fn update<T: bytemuck::Pod, R>(self, f: impl FnOnce(&mut T) -> R) -> R {
+        let mut view: T = self.load();
+        let r = f(&mut view);
+        self.store(&view);
+        r
+    }
+}
+
+/// Typed little-endian field accessors for any slot profile (runtime-design §6.1).
+macro_rules! slot_accessors {
+    ($($get:ident, $set:ident, $t:ty;)*) => {
+        impl<'a> SlotRef<'a> {
+            $(
+                #[doc = concat!("The little-endian `", stringify!($t), "` that starts at slot byte `offset` (any alignment). Panics if it would end past byte 63; debug builds also panic when a byte lies outside the owned mask.")]
+                // @spec NC-LIB-RT-034
+                pub fn $get(self, offset: usize) -> $t {
+                    <$t>::from_le_bytes(self.read_field(offset))
+                }
+                #[doc = concat!("Writes `v` as a little-endian `", stringify!($t), "` at slot byte `offset` (any alignment), through a raw pointer. Panics if it would end past byte 63; debug builds also panic when a byte lies outside the owned mask.")]
+                // @spec NC-LIB-RT-034
+                pub fn $set(self, offset: usize, v: $t) {
+                    self.write_field(offset, v.to_le_bytes())
+                }
+            )*
+        }
+    };
+}
+
+slot_accessors! {
+    get_u8, set_u8, u8;
+    get_i8, set_i8, i8;
+    get_u16, set_u16, u16;
+    get_i16, set_i16, i16;
+    get_u32, set_u32, u32;
+    get_i32, set_i32, i32;
+    get_u64, set_u64, u64;
+    get_i64, set_i64, i64;
 }
 
 /// Profile 1 field accessors.
@@ -455,9 +569,9 @@ impl PipelineBuilder {
         self.tick = Some(Box::new(h));
         self
     }
-    /// Usage checks (64), then build-time configuration checks (78) in the order
-    /// partition, ABI, profile/layout, ownership.
-    // @spec NC-LIB-RT-001, NC-LIB-RT-003, NC-LIB-RT-004, NC-LIB-ABI-051, NC-LIB-ABI-052
+    /// Usage checks (64), the last of them the layout and profile id ranges, then build-time
+    /// configuration checks (78) in the order partition, ABI, profile/layout, ownership.
+    // @spec NC-LIB-RT-001, NC-LIB-RT-003, NC-LIB-RT-004, NC-LIB-RT-005, NC-LIB-ABI-051, NC-LIB-ABI-052
     pub fn build(self) -> Result<Pipeline, NcError> {
         let slot_count = self.slot_count.ok_or_else(|| usage("slot_count is required"))?;
         if slot_count == 0 || slot_count > 1u64 << 32 {
@@ -480,6 +594,16 @@ impl PipelineBuilder {
         let savepoint = self.savepoint.ok_or_else(|| usage("savepoint base is required"))?;
         if self.ops.is_empty() {
             return Err(usage("the operator chain is empty"));
+        }
+        // A catalogue data layout or an application layout, a catalogue or an application profile
+        // (abi-design §7.1, §8.1); anything else would dead-letter every record or name nothing.
+        let catalogue_layout = (nc_abi::layout::FRAUD_AUTH..=nc_abi::layout::CLEARING_SETTLE).contains(&layout_id);
+        if !catalogue_layout && !nc_abi::layout::is_application(layout_id) {
+            return Err(usage(format!("layout {layout_id} is neither a catalogue data layout (1..=5) nor an application layout (128..=255)")));
+        }
+        let catalogue_profile = (nc_abi::profile::ACCOUNT..=nc_abi::profile::TUBULIN_DIMER).contains(&profile_id);
+        if !catalogue_profile && !nc_abi::profile::is_application(profile_id) {
+            return Err(usage(format!("profile {profile_id} is neither a catalogue profile (1..=4) nor an application profile (32768..=65535)")));
         }
         let n = self.ops.len();
         let partition = self.partition.unwrap_or_else(|| vec![n]);
