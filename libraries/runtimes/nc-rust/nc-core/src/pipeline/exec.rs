@@ -394,22 +394,11 @@ impl Input {
         match self {
             Input::Ingress(i) => i.next(out),
             Input::Ring(rx) => {
+                // Up to a sub-batch of what is ready, ending after a batch boundary (§2, §4).
                 let span = phases::start(Phase::RingRecv);
-                let first = rx.recv().map_err(|_| StageErr::Aborted);
+                let got = rx.recv_batch(out, batch_size, Msg::is_boundary).map_err(|_| StageErr::Aborted);
                 span.stop();
-                let first = first?;
-                let mut boundary = first.is_boundary();
-                out.push(first);
-                while !boundary && out.len() < batch_size {
-                    match rx.try_recv() {
-                        Some(m) => {
-                            boundary = m.is_boundary();
-                            out.push(m);
-                        }
-                        None => break,
-                    }
-                }
-                Ok(())
+                got
             }
         }
     }
@@ -591,11 +580,7 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
         if let Err(e) = phases::time(Phase::Operators, || core.process(&mut batch)) {
             // Records before the fault are complete for this stage: the next stage still owes them its operators.
             if let Output::Ring { tx, .. } = output {
-                for m in batch.drain(..) {
-                    if tx.send(m).is_err() {
-                        break;
-                    }
-                }
+                let _ = tx.send_all(&mut batch);
             }
             return Err(e);
         }
@@ -611,7 +596,7 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
                     bms.push(std::mem::replace(&mut core.bitmap, DirtyBitmap::new(core.state.slot_count())));
                 }
                 let span = phases::start(Phase::RingSend);
-                let sent = batch.drain(..).try_for_each(|m| tx.send(m).map_err(|_| StageErr::Aborted));
+                let sent = tx.send_all(&mut batch).map_err(|_| StageErr::Aborted);
                 span.stop();
                 sent?;
                 if let Some(epoch) = barrier {
