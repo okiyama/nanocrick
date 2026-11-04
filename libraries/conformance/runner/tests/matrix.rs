@@ -2,22 +2,29 @@
 mod common;
 use common::*;
 
-// @spec NC-LIB-CONF-021
+/// The distinct values of one axis over `cells`, sorted.
+fn axis<T: Ord + Clone>(cells: &[&nc_conformance::matrix::Cell], f: impl Fn(&nc_conformance::matrix::Cell) -> T) -> Vec<T> {
+    cells.iter().map(|c| f(c)).collect::<std::collections::BTreeSet<_>>().into_iter().collect()
+}
+
+// @spec NC-LIB-CONF-021, NC-LIB-CONF-034
 #[test]
-fn the_matrix_has_432_cells_over_the_named_axes() {
+fn the_matrix_has_432_catalogue_cells_and_48_application_cells_over_the_named_axes() {
     let cells = nc_conformance::matrix::cells();
-    assert_eq!(cells.len(), 3 * 4 * 3 * 3 * 2 * 2);
-    let rt: std::collections::BTreeSet<_> = cells.iter().map(|c| c.runtime.slug()).collect();
-    assert_eq!(rt.into_iter().collect::<Vec<_>>(), ["nc-elixir", "nc-go", "nc-rust-c-ffi", "nc-rust-native"]);
-    let parts: std::collections::BTreeSet<_> = cells.iter().map(|c| c.partition).collect();
-    assert_eq!(parts.into_iter().collect::<Vec<_>>(), ["1,1,1", "2,1", "3"]);
-    let batches: std::collections::BTreeSet<_> = cells.iter().map(|c| c.batch).collect();
-    assert_eq!(batches.into_iter().collect::<Vec<_>>(), [1, 7, 4096]);
-    let rings: std::collections::BTreeSet<_> = cells.iter().map(|c| c.ring).collect();
-    assert_eq!(rings.into_iter().collect::<Vec<_>>(), [2, 1024]);
-    assert_eq!(cells.iter().filter(|c| c.verify_ownership).count(), cells.len() / 2);
-    let fx: std::collections::BTreeSet<_> = cells.iter().map(|c| c.fixture).collect();
-    assert_eq!(fx.into_iter().collect::<Vec<_>>(), ["g1", "g2", "g3"]);
+    assert_eq!(cells.len(), 3 * 4 * 3 * 3 * 2 * 2 + 2 * 2 * 3 * 2 * 2);
+    let g: Vec<_> = cells.iter().filter(|c| c.fixture != "a1").collect();
+    let a: Vec<_> = cells.iter().filter(|c| c.fixture == "a1").collect();
+    assert_eq!((g.len(), a.len()), (432, 48));
+    assert_eq!(axis(&g, |c| c.fixture), ["g1", "g2", "g3"]);
+    assert_eq!(axis(&g, |c| c.runtime.slug()), ["nc-elixir", "nc-go", "nc-rust-c-ffi", "nc-rust-native"]);
+    assert_eq!(axis(&g, |c| c.partition), ["1,1,1", "2,1", "3"]);
+    assert_eq!(axis(&a, |c| c.runtime.slug()), ["nc-rust-c-ffi", "nc-rust-native"]);
+    assert_eq!(axis(&a, |c| c.partition), ["1,1", "2"]);
+    for set in [&g, &a] {
+        assert_eq!(axis(set, |c| c.batch), [1, 7, 4096]);
+        assert_eq!(axis(set, |c| c.ring), [2, 1024]);
+        assert_eq!(set.iter().filter(|c| c.verify_ownership).count(), set.len() / 2);
+    }
 }
 
 // @spec NC-LIB-CONF-021
@@ -28,7 +35,7 @@ fn every_nc_rust_cell_matches_the_committed_golden_digests() {
     let t = text(&o);
     let tsv = std::fs::read_to_string(out.join("matrix.tsv")).unwrap();
     let rows: Vec<Vec<&str>> = tsv.lines().skip(1).map(|l| l.split('\t').collect()).collect();
-    assert_eq!(rows.len(), 432, "{t}");
+    assert_eq!(rows.len(), 480, "{t}");
     for r in &rows {
         match r[1] {
             "nc-rust-native" | "nc-rust-c-ffi" => assert_eq!(r[6], "match", "{r:?}"),
@@ -41,12 +48,14 @@ fn every_nc_rust_cell_matches_the_committed_golden_digests() {
     let matched = rows.iter().filter(|r| r[6] == "match").count();
     assert_eq!(t.lines().filter(|l| l.ends_with(": match")).count(), matched, "{t}");
     assert!(t.lines().any(|l| l == "g1 nc-rust-native p=3 b=4096 r=1024 v=off: match"), "{t}");
+    assert!(t.lines().any(|l| l == "a1 nc-rust-c-ffi p=1,1 b=7 r=2 v=on: match"), "{t}");
+    assert_eq!(rows.iter().filter(|r| r[0] == "a1" && r[6] == "match").count(), 48, "{t}");
     let unavailable = rows.iter().filter(|r| r[6] == "unavailable").count();
     assert_eq!(t.lines().filter(|l| l.contains(": unavailable (")).count(), unavailable, "{t}");
     assert_eq!(o.status.code(), Some(if unavailable > 0 { 2 } else { 0 }), "{t}");
     let s = summary(&o);
     assert!(s.starts_with(if unavailable > 0 { "INCOMPLETE" } else { "PASS" }), "{s}");
-    assert!(s.contains("432 cells"), "{s}");
+    assert!(s.contains("480 cells"), "{s}");
 }
 
 // @spec NC-LIB-CONF-021
@@ -78,6 +87,19 @@ fn tsv_rows(out: &std::path::Path) -> Vec<Vec<String>> {
     tsv.lines().skip(1).map(|l| l.split('\t').map(str::to_owned).collect()).collect()
 }
 
+// @spec NC-LIB-CONF-036
+#[test]
+fn a_filter_combination_that_selects_no_cell_is_a_usage_error() {
+    for combo in [["--fixture", "a1", "--partition", "3"], ["--fixture", "a1", "--runtime", "nc-go"], ["--fixture", "g2", "--partition", "1,1"]] {
+        let out = scratch("matrix-empty-combo").join("never-created");
+        let o = bare(&["matrix", "--out", out.to_str().unwrap()]).args(combo).output().unwrap();
+        let t = text(&o);
+        assert_eq!(o.status.code(), Some(64), "{combo:?}: {t}");
+        assert!(t.contains("selects no cell"), "{combo:?}: {t}");
+        assert!(!out.exists(), "{combo:?}: something ran:\n{t}");
+    }
+}
+
 const ONE_CELL: [&str; 10] = ["--fixture", "g1", "--partition", "3", "--batch", "4096", "--ring", "1024", "--verify", "off"];
 
 // @spec NC-LIB-CONF-021
@@ -97,7 +119,7 @@ fn a_failed_nc_rust_build_fails_the_matrix_with_a_one_line_reason() {
     assert!(t.lines().any(|l| l.starts_with("FAILED g1 nc-rust-native p=3 b=4096 r=1024 v=off: nc-rust build failed: ")), "{t}");
 }
 
-// @spec NC-LIB-CONF-021
+// @spec NC-LIB-CONF-021, NC-LIB-CONF-037
 #[test]
 fn a_filter_value_off_its_axis_is_a_usage_error_naming_the_accepted_values() {
     for (flag, bad, named) in [
