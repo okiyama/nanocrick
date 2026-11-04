@@ -16,6 +16,16 @@ Design: `conformance-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `
 - [x] **NC-LIB-CONF-007** — When `fraud.geo` (operator 2) receives a late record (`last_timestamp_ns != 0` and `timestamp_ns < last_timestamp_ns`), it shall skip the geo-jump rule and leave both `last_timestamp_ns` and `last_geo_hash` unchanged.
 - [x] **NC-LIB-CONF-008** — After updating state on a record, `fraud.geo` (operator 2) shall return `NC_VERDICT_EMIT` (`1`) if `(op_scratch[0] | op_scratch[1] | risk_flags[2]) != 0`, and `NC_VERDICT_PASS` (`0`) otherwise.
 
+## Application Chain (`tally.count`, `tally.limit`)
+
+- [ ] **NC-LIB-CONF-030** — The application chain (`nc-cli` native operators and `libraries/conformance/operators/tally_ops.c`) shall declare `tally.count` and `tally.limit` with `abi_version` `1`, layout `0x80`, profile `0x8000`, `owned_slot_bytes` `0x0000_0000_0000_FFFF` and `0x0000_0000_007F_0000`, `owned_scratch_bytes` `0x1` and `0x0`, and `algebra_flags` `0x03` and `0x00`.
+- [ ] **NC-LIB-CONF-031** — When `tally.count` (operator 0) receives a record, it shall return `REJECT` before any write if `category_code == 0`; otherwise it shall set `count = wrapping_add_u64(count, 1)` (slot bytes `0..7`) and `sum = wrapping_add_i64(sum, primary_value)` (bytes `8..15`), set `op_scratch[0]` to `1` if `sum > 10_000` and to `0` otherwise, and return `DROP` if `category_code == 2` and `PASS` otherwise.
+- [ ] **NC-LIB-CONF-032** — When `tally.limit` (operator 1) receives a record, it shall read `units` (payload `u32` at offset 0) and `tag` (payload `u16` at offset 5), set `max_units` (slot bytes `16..19`) to `units` if `units` is greater, set `last_tag` (bytes `21..22`) to `tag`, and then return `EMIT` (after setting `over`, byte `20`, to `1`) if `op_scratch[0] == 1` and `over == 0`, else `EMIT` if `units >= 65_000`, else `PASS`.
+- [ ] **NC-LIB-CONF-033** — The fixture generator shall generate the application stream `A1` (`nc-datagen emit a1`) exactly as `conformance-design.md` §4.4 defines it, without changing any byte of `G1`, `G2`, `G3` or `K1`.
+- [ ] **NC-LIB-CONF-034** — The conformance matrix runner shall execute `A1` with the application chain in `nc-rust --operator-impl native` and `nc-rust --operator-impl c-ffi` across `partition {2, "1,1"} × batch_size {1, 7, 4096} × ring_capacity {2, 1024} × verify_ownership {on, off}` and fail if any run's `egress.bin`, `dlq.bin` or `savepoint export` SHA-256 digest differs from the digests committed in `libraries/conformance/fixtures/a1/`.
+- [D] **NC-LIB-CONF-035** — The conformance matrix runner shall execute `A1` in `nc-go` and `nc-elixir` (deferred: unreleased reference runtimes; the extension point lands in Rust first).
+- [ ] **NC-LIB-CONF-036** — If the conformance matrix runner's filters each name values on their axes but together select no cell, then the runner shall fail with a usage error (exit 64) that says so, before running anything.
+
 ## Deterministic SplitMix64 Datagen
 
 - [x] **NC-LIB-CONF-010** — The fixture generator (`libraries/conformance/datagen/`) shall generate record streams using the exact 64-bit wrapping SplitMix64 algorithm and 4-word draw order (`w0, w1, w2, w3`) defined in `conformance-design.md` §4.
