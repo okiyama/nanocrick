@@ -25,7 +25,7 @@ This LLD covers:
 - `slot_count × 64` bytes of logical slot state in 64-byte-aligned process memory, padded with trailing zero bytes to `align4096(slot_count × 64)` so 4 KiB page writes on the tail page never read past the allocation. When the platform supports it, it is advised for 2 MiB transparent huge pages.
 - It is never a mapping of a savepoint file.
 - In v1 the live layout is the canonical slot layout.
-- Stage threads share the table through `SlotRef` field accessors (runtime LLD §6.1). A single-threaded owner that holds the table exclusively, such as the `NC-ZOO` simulation, accesses the logical slots as one typed slice through `StateTable::slots_mut(&mut self) -> &mut [StateSlot]` (exactly `slot_count` slots, never the zero tail); `StateTable::load(&self, slots)` copies a `slot_count × 64`-byte slot region into the table and zeroes the tail, which is how restore and in-memory image loading fill it.
+- Stage threads share the table through `SlotRef` field accessors (runtime LLD §6.1). A single-threaded owner that holds the table exclusively, such as the `NC-ZOO` simulation of the murmuration repository, accesses the logical slots as one typed slice through `StateTable::slots_mut(&mut self) -> &mut [StateSlot]` (exactly `slot_count` slots, never the zero tail); `StateTable::load(&self, slots)` copies a `slot_count × 64`-byte slot region into the table and zeroes the tail, which is how restore and in-memory image loading fill it.
 - `[D]` An operator may use a projected narrow layout only if the runtime translates it to and from canonical slots at commit and restore. Savepoint bytes are always canonical.
 
 ### 2.1 `[D]` Key directory

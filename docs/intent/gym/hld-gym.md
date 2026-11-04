@@ -17,7 +17,6 @@ Parent: `docs/high-level-design.md`. This node is a sub-HLD and owns no EARS; it
 | LOB Matcher | `gym/lob-matcher/` | `NC-GYM-LOB` | Design-Only (`[D]`) | `NC_LAYOUT_LOB_ORDER` (2), `NC_PROFILE_ACCOUNT` / LOB slab |
 | Chaos Backpressure | `gym/chaos-backpressure/` | `NC-GYM-CHAOS` | Design-Only (`[D]`) | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) |
 | Dual-Stream Join | `gym/dual-stream-join/` | `NC-GYM-JOIN` | Design-Only (`[D]`) | `NC_LAYOUT_CLEARING_AUTH` (4) / `SETTLE` (5), `NC_PROFILE_ACCOUNT` (1) |
-| Quantum-Bio Parity Harness | `gym/quantum-bio/` | `NC-GYM-QUGB` | **Active**: ordered-structure parity implemented; bulk-tube scaling solver implemented (periodic supercells to 10,000 spirals, anchored to the open tube up to 200); MD-ensemble targets `[D]` (the local ensemble's dimer QY is 0.129–0.132 against the published 0.135); backflow `[D]` | `NC_PROFILE_TUBULIN_DIMER` (4); floating-point solver under the HLD exemption |
 
 ## 2. Children
 
@@ -27,10 +26,9 @@ Parent: `docs/high-level-design.md`. This node is a sub-HLD and owns no EARS; it
 | `lob-matcher/` | `lob-matcher/lob-matcher-design.md` | `NC-GYM-LOB` |
 | `chaos-backpressure/` | `chaos-backpressure/chaos-backpressure-design.md` | `NC-GYM-CHAOS` |
 | `dual-stream-join/` | `dual-stream-join/dual-stream-join-design.md` | `NC-GYM-JOIN` |
-| `quantum-bio/` | `quantum-bio/quantum-bio-design.md` | `NC-GYM-QUGB` |
 
 ## 3. Decisions & Alternatives
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
-| **Harness vs. reference operator location** | Reference fraud operators (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and datagen live in `libraries/conformance/`; `gym/fraud-velocity/` holds only the benchmark harness and `RESULTS.md` | Defining the fraud operators inside `gym/fraud-velocity/` | Preserves the strict one-way dependency boundary (`gym/`, `zoo/`, `museum/` depend only on `libraries/`). |
+| **Harness vs. reference operator location** | Reference fraud operators (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and datagen live in `libraries/conformance/`; `gym/fraud-velocity/` holds only the benchmark harness and `RESULTS.md` | Defining the fraud operators inside `gym/fraud-velocity/` | Preserves the strict one-way dependency boundary (`gym/` and `museum/` depend only on `libraries/`). |

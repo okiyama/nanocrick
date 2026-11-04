@@ -9,7 +9,7 @@ Parent: `docs/high-level-design.md`. This node owns no EARS; its four leaf LLDs 
 
 ## Purpose
 
-`libraries/` is the only first-party namespace that `gym/`, `zoo/` and `museum/` may depend on; third-party dependencies, such as the shallot engine that `zoo/murmuration/` imports, are scoped to one leaf by the HLD. It provides a fixed-width binary contract, a crash-safe savepoint format, and a pipeline runtime with identical observable behavior in Rust, Go and Elixir.
+`libraries/` is the only first-party namespace that `gym/` and `museum/` may depend on, and the only part of this repository that downstream repositories depend on, by a pinned revision (HLD, Downstream Repositories). It provides a fixed-width binary contract, a crash-safe savepoint format, and a pipeline runtime with identical observable behavior in Rust, Go and Elixir.
 
 ## Children
 

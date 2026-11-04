@@ -27,14 +27,12 @@ Pipelines execute an ordered operator chain `op[0..n)` partitioned contiguously 
 `libraries/conformance/` provides the canonical 3-operator reference fraud chain (`fraud.spend`, `fraud.velocity`, `fraud.geo`, in both native runtime and Tier-1 C FFI forms), an integer-only SplitMix64 fixture generator supporting both uniform and Fisher–Yates-permuted `Zipf(s=1)` key distributions, golden fixtures (`G1`, `G2`, `G3` with $\ge 1$ bad record in every epoch), a cross-runtime conformance matrix (`runtime × partition × batch_size × ring_capacity`), and a `kill -9` (`SIGKILL`) crash-recovery harness.
 
 ### 5. One-Way Namespace Dependency Boundary
-Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym/`), the ambient authoritative ECS simulation (`zoo/`, 20 Hz ticks presented at display rate as a screensaver-like exhibit), and cross-runtime handshakes, cold-path analytics, and deterministic IaC capacity calculators (`museum/`) depend on no first-party namespace other than `libraries/`. `shallot/` is a vendored third-party WebGPU game engine (a git submodule pinned by commit), permitted inside one leaf the way the `nalgebra` crate is permitted inside `gym/quantum-bio/`: only `zoo/murmuration/` imports it, and `libraries/`, `gym/`, `museum/` and `zoo/sim/` never do. The authoritative simulation is the Rust crate `zoo/sim/` (`nc-zoo`) over `NC-LIB` primitives, built natively as a CLI and as a WebAssembly module that shallot hosts in the browser; shallot reads canonical slot bytes between ticks and hands player input to the module, which encodes it as layout 3 ingress records, so no TypeScript ever encodes a record or performs state arithmetic.
+Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym/`) and cross-runtime handshakes, cold-path analytics, and deterministic IaC capacity calculators (`museum/`) depend on no first-party namespace other than `libraries/`. Repositories built on `nanocrick` depend on `libraries/` alone as well, through a pinned revision of this repository (see Downstream Repositories).
 
 ### Milestone Roadmap (M1–M6)
 - **M1–M4 (Core & Cross-Runtime Portability — Active)**: Implement `libraries/` (`abi`, `state`, `runtime`, `conformance`), `gym/fraud-velocity/` (`NC-GYM-FRAUD`), and `museum/handshake/` (`NC-MUSEUM-HS`).
-- **Alongside the milestones**: `gym/quantum-bio/` (`NC-GYM-QUGB`), the tryptophan-network parity harness, is active under the floating-point exemption stated in Non-Goals; its ordered-structure targets are implemented, its bulk-tube scaling solver (periodic supercells beyond the published 100 spirals) is implemented, and its MD-ensemble and backflow targets are `[D]`.
 - **M5 (Hardware-Sympathetic Performance Pass — Design-Only `[D]`)**: Feature-flagged A/B optimizations in `nc-rust` (2 MB THP huge pages, ingress software prefetch, Alder Lake P-core/E-core hybrid pinning with private per-shard dirty bitmaps merged at barriers, `io_uring` + `SQPOLL`, `O_DIRECT` ingress, AVX2 non-temporal sink/checkpoint copies, and batch stable radix partitioning) and `gym/fraud-velocity/RESULTS.md`.
-- **M6a (zoo Murmuration Exhibit — Active)**: `zoo/sim/` (`nc-zoo`: the authoritative 20 Hz integer simulation over profile 2 `ENTITY` slots driven by layout 3 `ECS_COMMAND` records (birds of four species, garden bugs, predators and trees), the 64-tick rollback ring, canonical savepoint images, a native CLI and a `wasm32` build of the same crate) and `zoo/murmuration/` (the shallot WebGPU exhibit, an ambient flocking display of `ENTITY` slots meant to run unattended on a spare monitor: the module hosted in a Web Worker so a tick never stalls a frame, slot bytes uploaded verbatim into a storage buffer, instanced rendering, a camera that follows the flock, a park inside a wider presentation-only landscape under a sky with a day and night cycle, a hidden HUD and command layer with a frame-rate readout, audio, savepoint export and import, parity of the same crate built for `x86_64` and `wasm32`, and an entity-capacity matrix in `zoo/murmuration/RESULTS.md`). Prerequisites in `libraries/`: profile 2, layout 3 and `NC-AUDIO-EVENT` leave draft status, and the in-memory subset of `nc-core` (state table, host validation, record forms, Merkle hashing, savepoint images and validation) builds for `wasm32`.
-- **M6b & Extended Architecture (Design-Only `[D]`)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings (`NC_PROFILE_ACCOUNT_WINDOWED`), layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, a VRAM-resident copy of `zoo/` state and of its rollback ring, `zoo/` network transport (a native authoritative server streaming slot bytes to shallot clients), `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit (`NC-MUSEUM-GPU`), and NVMe-tiered larger-than-RAM state.
+- **M6 & Extended Architecture (Design-Only `[D]`)**: Tier-2 `wasmi` Wasm sandbox, sparse external key directory (`NCKEYDIR.cpy`), fixed-capacity rolling time-bucket rings (`NC_PROFILE_ACCOUNT_WINDOWED`), layout schema migration on restore, barrier hot-key resharding, `gym/{lob-matcher,chaos-backpressure,dual-stream-join}`, `museum/{cold-path,infra}` plus GPU segmented-scan backfill exhibit (`NC-MUSEUM-GPU`), and NVMe-tiered larger-than-RAM state.
 
 ## Reference Hardware Profile (Dev Box: `Julian-desktop`)
 
@@ -44,7 +42,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 | **ISA Extensions** | **AVX2** (256-bit) and **SHA-NI** hardware acceleration; **NO AVX-512** | All SIMD paths target AVX2; 64 KiB Merkle leaf/root hashing uses hardware SHA-NI. |
 | **RAM** | `32.0 GB` (`31.8 GB` usable) | 1M-account canonical state (`64 MiB`) + SPSC rings fit in RAM; keyspaces $> 32\text{ GB}$ use `[D]` M6 NVMe-tiered state. |
 | **Storage (~3.5 TB)** | `Samsung SSD 970 EVO Plus 1TB` (`932 GiB`, PCIe Gen3 x4 NVMe, DRAM cache) + `Samsung SSD 980 1TB` (`932 GiB`, PCIe Gen3 x4 NVMe, HMB) + `Seagate ST2000DM008 2TB` (`1.82 TiB` SATA HDD) | Savepoints, egress, and DLQ target the DRAM-cached `970 EVO Plus` with a declared write budget of **86.4 GiB/day** (`state-design.md` §8). |
-| **GPU** | NVIDIA GeForce RTX 3080 (`12 GB` GDDR6X, `912 GB/s` VRAM, PCIe 4.0 x16) | Powers `zoo/` instanced WebGPU rendering (shallot), M6 VRAM rollback ring, and M6 segmented-scan associative backfill (`SHADER_INT64` or `hi`/`lo` `u32` pairs). |
+| **GPU** | NVIDIA GeForce RTX 3080 (`12 GB` GDDR6X, `912 GB/s` VRAM, PCIe 4.0 x16) | Powers the M6 segmented-scan associative backfill exhibit (`NC-MUSEUM-GPU`; `SHADER_INT64` or `hi`/`lo` `u32` pairs). |
 | **OS / Kernel** | **WSL2** for development & conformance; **Native Linux** preferred for published M5 benchmarks | Correctness tests may run in WSL2; performance gates must declare their platform (`WSL2` vs. `native Linux`). |
 
 ### Pre-Measurement Baseline Estimates (Hypotheses Until `gym/fraud-velocity/RESULTS.md`)
@@ -61,7 +59,7 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 
 - **Low-latency systems engineers** building financial risk engines, clearinghouse reconcilers, and limit order book matchers who require predictable tail latency, crash-safe atomic savepoints, and zero hot-path allocations.
 - **Distributed runtime & polyglot infrastructure engineers** who need to migrate stateful pipelines across Elixir/OTP, Go, and Rust/C or repartition stage topologies (`3`, `2,1`, `1,1,1`) without state conversion or output divergence.
-- **Authoritative simulation developers** who require deterministic integer physics, instant tick-ring rollback, single-copy GPU state inspection, and bounded audio-event telemetry driven by the same stream primitives.
+- **Deterministic simulation developers** who drive fixed-rate integer state through the same records and savepoints: `TICK` handlers that run between records at a drain point, in-memory savepoint images, and an `nc-core` subset that builds for `wasm32`.
 
 ## Goals
 
@@ -73,9 +71,9 @@ Core primitives live in `libraries/` (`NC-LIB`), while isolated benchmarks (`gym
 ## Non-Goals
 
 - **Dynamic or self-describing wire schemas on the hot path**: `nanocrick` does not parse JSON, Protobuf, Avro, or variable-length strings during hot-path operator execution.
-- **Floating-point state arithmetic or non-deterministic header fields**: IEEE-754 floats, wall-clock timestamps, hostnames, PIDs, and runtime IDs never appear in state slots, records, or savepoint headers. The one exemption is the `gym/quantum-bio/` research harness (`NC-GYM-QUGB`). Its solver works in IEEE-754 complex floating-point arrays held only in ephemeral RAM and GPU buffers: Hamiltonians, eigendecompositions, density matrices and observables. It uses the `nalgebra` and `num-complex` crates, which are permitted only inside `gym/quantum-bio/`, and `sha2` for its fixture digests. The dimer configuration it keeps in engine state (profile 4) stays integer-only.
+- **Floating-point state arithmetic or non-deterministic header fields**: IEEE-754 floats, wall-clock timestamps, hostnames, PIDs, and runtime IDs never appear in state slots, records, or savepoint headers.
 - **In-place savepoint `mmap` mutation, `fork()` CoW snapshots, or implicit EOF commits**: Live state is never a `mmap` of `savepoint.bin`, `fork()` CoW is forbidden, and EOF without a `0xFF` CHECKPOINT never commits a savepoint.
-- **AVX-512 dependency or hot-path SQL/UI bloat**: All SIMD targets AVX2 + SHA-NI; DuckDB, Parquet compaction, and web frameworks stay strictly out-of-band. The one presentation-host exemption is `zoo/murmuration/`: the shallot engine hosts the `nc-zoo` WebAssembly module in the browser, feeds it ingress records and reads slot bytes only between ticks; no TypeScript runs inside a tick, the module's memory is sized at startup for the configured entity capacity, and file-backed savepoints, crash recovery and parity baselines stay on the native `nc-zoo` build.
+- **AVX-512 dependency or hot-path SQL/UI bloat**: All SIMD targets AVX2 + SHA-NI; DuckDB, Parquet compaction, and web frameworks stay strictly out-of-band.
 
 ## Tenets
 
@@ -98,22 +96,12 @@ flowchart TD
         RT --> CONF
     end
 
-    subgraph GYM["gym/ (NC-GYM Leaf LLD)"]
+    subgraph GYM["gym/ (NC-GYM Sub-HLD)"]
         G1["fraud-velocity (NC-GYM-FRAUD) [M1-M4; M5 [D]]<br/>Benchmark Harness + M5 Hardware Pass + RESULTS.md"]
         G2["lob-matcher (NC-GYM-LOB) [D]"]
         G3["chaos-backpressure (NC-GYM-CHAOS) [D]"]
         G4["dual-stream-join (NC-GYM-JOIN) [D]"]
-        G5["quantum-bio (NC-GYM-QUGB) [Active]<br/>Tryptophan-network parity harness and bulk-tube scaling solver (floating-point exemption)"]
     end
-
-    subgraph ZOO["zoo/ (NC-ZOO Leaf LLD) [M6a Active]"]
-        Z1["sim/ (nc-zoo): 20 Hz Integer Simulation over ENTITY Slots<br/>64-Tick Rollback Ring, ECS_COMMAND Ingress, Savepoint Images<br/>Native CLI + wasm32 Module"]
-        Z2["murmuration/: shallot WebGPU Exhibit<br/>Slot Bytes -> Storage Buffer, HUD, Audio, Export/Import"]
-        Z1 --> Z2
-    end
-
-    SHALLOT["shallot/ (third-party WebGPU engine, git submodule)"]
-    SHALLOT --> Z2
 
     subgraph MUSEUM["museum/ (NC-MUSEUM Leaf LLD)"]
         M1["handshake/ (NC-MUSEUM-HS) [M1-M4 Active]<br/>Elixir (3, Ep 1) -> Go (2,1, Ep 2) -> Rust (1,1,1, EOF)<br/>Bit-exact savepoint export + egress + DLQ parity"]
@@ -122,9 +110,19 @@ flowchart TD
     end
 
     LIB --> GYM
-    LIB --> ZOO
     LIB --> MUSEUM
 ```
+
+## Downstream Repositories
+
+Two repositories outside this one build on `NC-LIB`. Each depends on the crates `nc-abi`, `nc-core` and `nc-datagen` through a git dependency pinned to one commit of this repository (`rev = "<commit>"`), so a change here reaches a consumer only when that consumer moves its pin, in a commit of its own.
+
+| Repository | Contents | EARS prefix | `NC-LIB` surface it uses |
+|---|---|---|---|
+| `murmuration` | `zoo/sim/` (crate `nc-zoo`), an authoritative 20 Hz integer flocking simulation built natively and for `wasm32`, and `zoo/murmuration/`, the WebGPU exhibit that renders it | `NC-ZOO` | Profile 2 `ENTITY`, layout 3 `ECS_COMMAND` and `NC-AUDIO-EVENT`; host validation, record forms, the state table, in-memory savepoint images and the A/B store; `nc-core` without its `fs` feature on `wasm32` (`NC-LIB-STATE-050`); `splitmix64_once` from `nc-datagen` |
+| `quantum-bio` | `gym/quantum-bio/` (crate `nc-quantum-bio`), a tryptophan-network quantum-yield parity harness | `NC-GYM-QUGB` | Profile 4 `TUBULIN_DIMER`; the state table, the A/B store and savepoint `verify` and `export`; `splitmix64_once` from `nc-datagen` |
+
+**ABI ownership.** The copybooks and `nanocrick_abi.h` live in this repository and stay canonical for every byte, including the records only a downstream repository uses; their layouts are frozen here and checked by `libraries/conformance/layout/`. The meaning of profile 2 `ENTITY`, layout 3 `ECS_COMMAND` and `NC-AUDIO-EVENT` (field bounds, command semantics, event use) is owned by `NC-ZOO`, and that of profile 4 `TUBULIN_DIMER` by `NC-GYM-QUGB`. A change to any of them is a library change first (copybook, header, bindings, layout check and `NC-LIB-ABI` specs, committed here and named as an ABI change), followed by a pin bump in the owning repository.
 
 ## Key Design Decisions
 
@@ -135,7 +133,7 @@ flowchart TD
 | **Multi-stage determinism & output ordering** | Contiguous partitions of a disjoint-byte-ownership operator chain (`op_scratch` for forward signals) + SPSC rings carrying tombstones (`LIVE`, `DEAD`, `DONE_EMIT`, `DONE_DROP`) to a single terminal-stage writer | Arbitrary stage DAGs; shared mutable slot fields; out-of-order DLQ writes per stage; `sequence_id` re-sequencer | Disjoint slot-byte ownership guarantees stage threads never race or read future state; tombstones let the terminal stage write both egress and DLQ in exact ingress position order without blocking on gaps or malformed `sequence_id`s. |
 | **State arithmetic representation** | Wrapping two's-complement fixed-point integers (`i64`/`u64`/`i32`/`u32`), truncating division toward zero, and explicit bitmasking in Elixir | IEEE-754 floats; checked/saturating arithmetic or unbounded BEAM bignums | Guarantees bit-identical state transitions across C, Rust, Go, Elixir, and GPU shaders. |
 | **Workload key distributions** | Seeded integer-only SplitMix64 generator supporting Uniform and Fisher–Yates-permuted `Zipf(s=1)` distributions | Uniform-only streams; unpermuted contiguous Zipf ranks; floating-point `rand` crates | Permuting `Zipf(s=1)` ranks with a seeded Fisher–Yates shuffle prevents hot accounts from unrealistically clustering on a single 4 KiB page (while `--zipf-layout contiguous` remains available for locality experiments). |
-| **`zoo/` presentation runtime** | The exhibit is built on the shallot WebGPU engine (TypeScript). Shallot hosts the Rust simulation as a `wasm32` module in a Web Worker of the browser page (a same-thread host remains for headless verification); the same crate builds natively as `nc-zoo` for file-backed A/B savepoints, crash recovery and parity baselines | A native `wgpu` + `cpal` process without shallot; a native authoritative server streaming slot bytes to shallot clients; shallot's native desktop shell linking the simulation over FFI | The in-browser module keeps the whole tick in Rust, needs no transport or second process before anything renders, and runs wherever WebGPU does; the native build keeps crash-safe persistence and the baseline. Building one crate for `x86_64` and `wasm32` proves cross-target determinism of one implementation, not the cross-runtime equivalence the Goals define for `nc-rust`, `nc-go` and `nc-elixir`. Given up: crash-safe persistence inside the browser build, synchronous access to the module from the page (every state-derived number the page shows crosses a message channel, one table copy per tick), and a pin to a pre-1.0 engine (shallot 0.10.x) with a second toolchain (bun, TypeScript). Streaming slot bytes from a server belongs to the `[D]` network transport; shallot's native shell is a webview that runs the same web bundle, so it offers no native code path for the simulation. |
+| **Repository boundary** | This repository holds `NC-LIB` and the namespaces that measure and prove it (`gym/`, `museum/`); applications built on it live in their own repositories and depend on the library crates by a pinned git revision (`docs/decisions/repository-split.md`) | One repository with stricter per-lane rules; consumers as git submodules; consumers merged in with `git subtree` | A library change cannot break a consumer before the consumer moves its pin, and each repository keeps its own `main`, HLD, `AGENTS.md`, toolchains, build directories and cadence. Given up: a change that spans the library and a consumer takes two commits in two repositories, the library's first. |
 
 ## Success Metrics
 
@@ -144,7 +142,6 @@ flowchart TD
 - **Crash-Safe `kill -9` Recovery (`libraries/conformance/`)**: Sending `SIGKILL` (`kill -9`) at random mid-epoch or mid-commit points and restarting from the `B.a`/`B.b` savepoint pair yields byte-identical final `egress`, `dlq`, and `savepoint export` files.
 - **Cross-Runtime Handshake (`museum/handshake/verify_handshake.sh`)**: Relaying `Elixir (partition 3, stop epoch 1) -> Go (partition 2,1, stop epoch 2) -> Rust (partition 1,1,1, run to EOF)` matches an uninterrupted baseline run bit-for-bit.
 - **M5 Empirical Performance Matrix (`gym/fraud-velocity/RESULTS.md`)**: Records median and p99 across $\ge 5$ runs for `runtime × optimization × {uniform, Zipf} × {cold NVMe, warm page cache}`, full/incremental commit latency, restore latency, and SSD bytes written/hour.
-- **M6a Entity-Capacity Matrix (`zoo/murmuration/RESULTS.md`)**: Records, per entity count, the native and `wasm32` tick time and the exhibit's frame time (headless and, where an operator measured it, in a browser against the frame-rate bands of the exhibit's HUD), with the platform declared; EARS lines for the zoo state capacities and mechanisms, never frame rates.
 
 ## References
 
@@ -156,6 +153,6 @@ flowchart TD
     - `docs/intent/libraries/state/state-design.md` & `state-specs.md` (`NC-LIB-STATE`)
     - `docs/intent/libraries/runtime/runtime-design.md` & `runtime-specs.md` (`NC-LIB-RT`)
     - `docs/intent/libraries/conformance/conformance-design.md` & `conformance-specs.md` (`NC-LIB-CONF`)
-  - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) and its child leaves `fraud-velocity/`, `lob-matcher/`, `chaos-backpressure/`, `dual-stream-join/`, `quantum-bio/`
-  - `docs/intent/zoo/zoo-design.md` & `zoo-specs.md` (`NC-ZOO`)
+  - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) and its child leaves `fraud-velocity/`, `lob-matcher/`, `chaos-backpressure/`, `dual-stream-join/`
   - `docs/intent/museum/museum-design.md` & `museum-specs.md` (`NC-MUSEUM`)
+- **Project decisions**: `docs/decisions/repository-split.md`

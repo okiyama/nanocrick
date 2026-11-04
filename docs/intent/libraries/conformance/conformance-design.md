@@ -12,7 +12,7 @@ Targets: `libraries/conformance/layout/`, `libraries/conformance/operators/`, `l
 
 ## 1. Scope
 
-This LLD defines the shared verification infrastructure that proves every runtime (`nc-rust`, `nc-go`, `nc-elixir`) implements the ABI, state, and runtime contracts identically without depending upward on `gym/`, `zoo/`, or `museum/`:
+This LLD defines the shared verification infrastructure that proves every runtime (`nc-rust`, `nc-go`, `nc-elixir`) implements the ABI, state, and runtime contracts identically without depending upward on `gym/`, `museum/` or any downstream repository:
 
 - the 5-way layout conformance check (`libraries/conformance/layout/`);
 - the canonical 3-operator reference fraud chain (`fraud.spend`, `fraud.velocity`, `fraud.geo` in `libraries/conformance/operators/` and built into each runtime);

@@ -7,7 +7,7 @@ prefix: NC-MUSEUM
 
 ## Context and Design Philosophy
 
-`museum/` holds the exhibits that prove `libraries/` claims from the outside. Every part is an observer: it consumes `libraries/` artifacts (CLIs, savepoint exports, egress and DLQ files, conformance fixtures and reference operators) and never changes `libraries/` behavior. `museum/` code depends only on `libraries/`; it never imports from `gym/` or `zoo/`.
+`museum/` holds the exhibits that prove `libraries/` claims from the outside. Every part is an observer: it consumes `libraries/` artifacts (CLIs, savepoint exports, egress and DLQ files, conformance fixtures and reference operators) and never changes `libraries/` behavior. `museum/` code depends only on `libraries/`; it never imports from `gym/`.
 
 | Part | Path | Spec facet | Status | Proves |
 |---|---|---|---|---|

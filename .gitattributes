@@ -1,9 +1,8 @@
-# Fixture digests (gym/quantum-bio/reference/md-frames/provenance.toml) and the copybook
-# column rule depend on LF line endings on every platform; never convert on checkout.
+# Text files keep LF line endings on every platform; never convert on checkout. A Windows checkout
+# must hold the same bytes as the ext4 one: the shell scripts (the handshake, the layout dumpers)
+# break on CR, and the copybooks (column rule, NC-LIB-ABI-017) and the C header are compiled as
+# checked out.
 * text=auto eol=lf
 *.cpy text eol=lf
-*.csv text eol=lf
-*.pdb text eol=lf
-*.cif text eol=lf
 *.toml text eol=lf
 *.h text eol=lf
