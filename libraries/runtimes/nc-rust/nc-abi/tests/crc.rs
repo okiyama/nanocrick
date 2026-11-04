@@ -49,3 +49,32 @@ fn fraud_known_answer_record_crc() {
     assert_eq!(r.record_crc32, 0x3c86_bce7);
     assert_eq!(record_crc32(&r), 0x3c86_bce7);
 }
+
+/// SplitMix64, for reproducible pseudo-random test inputs.
+fn mix(x: &mut u64) -> u64 {
+    *x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let mut z = *x;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+// @spec NC-LIB-ABI-012
+#[test]
+fn the_word_at_a_time_crc_equals_the_bitwise_definition_for_every_length_and_offset() {
+    let mut x = 7u64;
+    let buf: Vec<u8> = (0..1024).map(|_| mix(&mut x) as u8).collect();
+    for len in 0..=300 {
+        for start in [0, 1, 3, 7, 8, 13] {
+            let s = &buf[start..start + len];
+            assert_eq!(crc32_iso_hdlc(s), oracle_crc32(s), "len {len} start {start}");
+        }
+    }
+    for _ in 0..2000 {
+        let mut b = [0u8; 128];
+        b.iter_mut().for_each(|v| *v = mix(&mut x) as u8);
+        let r: WireRecord = bytemuck::pod_read_unaligned(&b);
+        b[40..44].fill(0);
+        assert_eq!(record_crc32(&r), oracle_crc32(&b));
+    }
+}

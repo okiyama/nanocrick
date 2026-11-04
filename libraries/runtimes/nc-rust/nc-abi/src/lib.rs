@@ -577,9 +577,11 @@ pub struct OpCtx {
     pub _reserved: u32,
 }
 
-/// Byte-at-a-time table for CRC-32/ISO-HDLC, built at compile time.
-const CRC_TABLE: [u32; 256] = {
-    let mut t = [0u32; 256];
+/// Slicing-by-8 tables for CRC-32/ISO-HDLC (reflected polynomial `0xEDB88320`), built at compile
+/// time: `CRC_TABLES[0]` is the byte-at-a-time table and `CRC_TABLES[k][i]` the CRC of byte `i`
+/// followed by `k` zero bytes, so one step folds eight input bytes with eight lookups (8 KiB).
+const CRC_TABLES: [[u32; 256]; 8] = {
+    let mut t = [[0u32; 256]; 8];
     let mut i = 0;
     while i < 256 {
         let mut c = i as u32;
@@ -588,15 +590,45 @@ const CRC_TABLE: [u32; 256] = {
             c = if c & 1 != 0 { (c >> 1) ^ 0xEDB8_8320 } else { c >> 1 };
             k += 1;
         }
-        t[i] = c;
+        t[0][i] = c;
         i += 1;
+    }
+    let mut k = 1;
+    while k < 8 {
+        let mut i = 0;
+        while i < 256 {
+            let prev = t[k - 1][i];
+            t[k][i] = (prev >> 8) ^ t[0][(prev & 0xFF) as usize];
+            i += 1;
+        }
+        k += 1;
     }
     t
 };
 
+/// Folds one little-endian 8-byte word into `crc`.
+#[inline(always)]
+fn crc32_word(crc: u32, word: u64) -> u32 {
+    let t = &CRC_TABLES;
+    let lo = (word as u32) ^ crc;
+    let hi = (word >> 32) as u32;
+    t[7][(lo & 0xFF) as usize]
+        ^ t[6][((lo >> 8) & 0xFF) as usize]
+        ^ t[5][((lo >> 16) & 0xFF) as usize]
+        ^ t[4][(lo >> 24) as usize]
+        ^ t[3][(hi & 0xFF) as usize]
+        ^ t[2][((hi >> 8) & 0xFF) as usize]
+        ^ t[1][((hi >> 16) & 0xFF) as usize]
+        ^ t[0][(hi >> 24) as usize]
+}
+
 fn crc32_update(mut crc: u32, bytes: &[u8]) -> u32 {
-    for &b in bytes {
-        crc = CRC_TABLE[((crc ^ b as u32) & 0xFF) as usize] ^ (crc >> 8);
+    let mut words = bytes.chunks_exact(8);
+    for w in &mut words {
+        crc = crc32_word(crc, u64::from_le_bytes([w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]]));
+    }
+    for &b in words.remainder() {
+        crc = CRC_TABLES[0][((crc ^ b as u32) & 0xFF) as usize] ^ (crc >> 8);
     }
     crc
 }
@@ -608,12 +640,20 @@ pub fn crc32_iso_hdlc(bytes: &[u8]) -> u32 {
 }
 
 /// `record_crc32` of a record: CRC-32/ISO-HDLC over all 128 bytes with bytes 40..43 taken as zero.
+/// The record is folded as sixteen 8-byte words; word 5 (bytes 40..47) enters with its low four
+/// bytes cleared.
 // @spec NC-LIB-ABI-012
 pub fn record_crc32(rec: &WireRecord) -> u32 {
     let b = bytemuck::bytes_of(rec);
-    let crc = crc32_update(0xFFFF_FFFF, &b[..40]);
-    let crc = crc32_update(crc, &[0u8; 4]);
-    !crc32_update(crc, &b[44..])
+    let mut crc = 0xFFFF_FFFFu32;
+    for (i, w) in b.chunks_exact(8).enumerate() {
+        let mut word = u64::from_le_bytes([w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]]);
+        if i == 5 {
+            word &= !0xFFFF_FFFF;
+        }
+        crc = crc32_word(crc, word);
+    }
+    !crc
 }
 
 /// One `fields.txt` row as dumped by a layout checker: (record, field, offset, size).
