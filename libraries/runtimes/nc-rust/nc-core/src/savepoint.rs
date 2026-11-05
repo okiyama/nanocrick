@@ -77,7 +77,60 @@ pub fn merkle_leaf(chunk: &[u8]) -> [u8; 32] {
 /// Leaves of the unpadded slot region (`slot_count * 64` bytes).
 // @spec NC-LIB-STATE-012
 pub fn merkle_leaves(slots: &[u8]) -> Vec<[u8; 32]> {
-    slots.chunks(CHUNK as usize).map(merkle_leaf).collect()
+    let all: Vec<u64> = (0..(slots.len() as u64).div_ceil(CHUNK)).collect();
+    chunk_leaves(slots, &all, hashing_threads(all.len()))
+}
+
+/// Chunks of one block taken from the shared cursor of a hashing call.
+const HASH_BLOCK: usize = 8;
+/// A hashing call uses one thread per this many chunks at most.
+const CHUNKS_PER_THREAD: usize = 16;
+/// Most threads of one hashing call.
+const MAX_HASH_THREADS: usize = 8;
+
+/// Threads for hashing `chunks` chunks: `min(8, available cores, ceil(chunks / 16))`, and 1
+/// without the `fs` feature (state-design §5, Hashing threads).
+fn hashing_threads(chunks: usize) -> usize {
+    #[cfg(feature = "fs")]
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    #[cfg(not(feature = "fs"))]
+    let cores = 1;
+    cores.min(MAX_HASH_THREADS).min(chunks.div_ceil(CHUNKS_PER_THREAD)).max(1)
+}
+
+/// `leaf[c]` for each chunk index `c` of `chunks`, in the order of `chunks`, hashed on `threads`
+/// threads (the calling thread among them) that take blocks of 8 chunks from a shared cursor.
+/// Every leaf depends on its chunk's bytes alone, so the result is the same for any `threads`.
+fn chunk_leaves(slots: &[u8], chunks: &[u64], threads: usize) -> Vec<[u8; 32]> {
+    let leaf = |c: u64| {
+        let lo = (c * CHUNK) as usize;
+        merkle_leaf(&slots[lo..(lo + CHUNK as usize).min(slots.len())])
+    };
+    let mut out = vec![[0u8; 32]; chunks.len()];
+    let threads = threads.min(chunks.len().div_ceil(HASH_BLOCK));
+    #[cfg(feature = "fs")]
+    if threads > 1 {
+        let blocks = std::sync::Mutex::new(out.chunks_mut(HASH_BLOCK).zip(chunks.chunks(HASH_BLOCK)));
+        let work = || loop {
+            let next = blocks.lock().unwrap_or_else(|e| e.into_inner()).next();
+            let Some((o, cs)) = next else { break };
+            for (o, &c) in o.iter_mut().zip(cs) {
+                *o = leaf(c);
+            }
+        };
+        std::thread::scope(|s| {
+            for _ in 1..threads {
+                s.spawn(work);
+            }
+            work();
+        });
+        return out;
+    }
+    let _ = threads;
+    for (o, &c) in out.iter_mut().zip(chunks) {
+        *o = leaf(c);
+    }
+    out
 }
 fn root_of(leaves: &[[u8; 32]]) -> [u8; 32] {
     let mut h = Sha256::new();
@@ -237,14 +290,12 @@ fn validate_with(file: &[u8], migrations: &Migrations) -> Result<SavepointHeader
     }
     // 4. Merkle leaves and root.
     let slots = &file[PAGE as usize..slot_end];
-    let mut leaves = Vec::with_capacity(h.chunk_count as usize);
-    for (i, chunk) in slots.chunks(CHUNK as usize).enumerate() {
-        let leaf = merkle_leaf(chunk);
+    let leaves = merkle_leaves(slots);
+    for (i, leaf) in leaves.iter().enumerate() {
         let stored = &file[trailer + i * 32..trailer + i * 32 + 32];
         if leaf[..] != stored[..] {
             return Err(Invalid::Leaf(i as u64));
         }
-        leaves.push(leaf);
     }
     if root_of(&leaves) != h.state_root {
         return Err(Invalid::Root);
@@ -814,11 +865,10 @@ impl Store {
                 touched_chunks.push(c);
             }
         }
+        let fresh = chunk_leaves(slots, &touched_chunks, hashing_threads(touched_chunks.len()));
         let mut trailer_pages_touched: Vec<u64> = Vec::new();
-        for &c in &touched_chunks {
-            let lo = (c * CHUNK) as usize;
-            let hi = ((c + 1) * CHUNK).min(self.slot_count * 64) as usize;
-            leaves[c as usize] = merkle_leaf(&slots[lo..hi]);
+        for (&c, leaf) in touched_chunks.iter().zip(fresh) {
+            leaves[c as usize] = leaf;
             let tp = (c * 32) >> 12;
             if trailer_pages_touched.last() != Some(&tp) {
                 trailer_pages_touched.push(tp);
@@ -869,6 +919,36 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    /// Every split of a hashing call across threads yields the leaves of a one-thread hash, each at
+    /// its chunk's index: whole regions (with the unpadded short last chunk), scattered chunk
+    /// lists, and more threads than blocks (state-design §5, Hashing threads).
+    // @spec NC-LIB-STATE-012, NC-LIB-STATE-013
+    #[test]
+    fn leaves_are_independent_of_the_hashing_threads() {
+        let slot_count = 40 * 1024 + 300; // 41 chunks, the last one 19,200 bytes
+        let mut x = 0x9E37_79B9_7F4A_7C15u64;
+        let slots: Vec<u8> = (0..slot_count * 64)
+            .map(|_| {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                x as u8
+            })
+            .collect();
+        let one = |c: u64| merkle_leaf(&slots[(c * CHUNK) as usize..((c + 1) * CHUNK).min(slots.len() as u64) as usize]);
+        let all: Vec<u64> = (0..chunk_count(slot_count as u64)).collect();
+        let lists = [all.clone(), vec![0, 3, 4, 5, 17, 40], vec![40], (0..41).step_by(2).collect(), Vec::new()];
+        for chunks in &lists {
+            let want: Vec<[u8; 32]> = chunks.iter().map(|&c| one(c)).collect();
+            for threads in 1..=12 {
+                assert_eq!(chunk_leaves(&slots, chunks, threads), want, "chunks {chunks:?}, {threads} threads");
+            }
+        }
+        assert_eq!(merkle_leaves(&slots), all.iter().map(|&c| one(c)).collect::<Vec<_>>());
+        assert_eq!(hashing_threads(16), 1, "a call of at most 16 chunks stays on the calling thread");
+        assert!((1..=8).contains(&hashing_threads(977)));
     }
 
     /// `B.a` (epoch 1) and `B.b` (epoch 2) of a 3000-slot table.

@@ -62,6 +62,10 @@ The first release: the reference implementation packaged as a library.
   full rewrite only when its content is unknown (no leaf cache). The bytes written, their order
   relative to each `fdatasync`, the file contents and the crash points are unchanged; at 1M slots
   under uniform keys a commit makes 4 write calls instead of about 15,630.
+- **Merkle hashing (`nanocrick-core`).** With the `fs` feature, a commit, `image`, `merkle_leaves`
+  and savepoint validation hash the 64 KiB chunks on up to 8 threads (one per 16 chunks at most;
+  SHA-NI where the CPU has it, through `sha2`). Leaves, roots, file bytes, the system calls on the
+  savepoint files and their order are unchanged; without `fs` hashing stays on the calling thread.
 - **CRC.** `nanocrick-abi`'s `crc32_iso_hdlc` and `record_crc32` fold eight bytes per step
   (slicing-by-8) instead of one; same results. `nanocrick-core` validates and seals records with
   the `crc32fast` crate (new dependency; PCLMULQDQ where the CPU has it), again the same values.
