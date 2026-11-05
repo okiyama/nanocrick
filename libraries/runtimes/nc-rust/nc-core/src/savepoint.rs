@@ -119,8 +119,9 @@ fn chunk_leaves(slots: &[u8], chunks: &[u64], threads: usize) -> Vec<[u8; 32]> {
             }
         };
         std::thread::scope(|s| {
+            // A thread the system refuses leaves its blocks to the others, the calling thread last.
             for _ in 1..threads {
-                s.spawn(work);
+                let _ = std::thread::Builder::new().spawn_scoped(s, work);
             }
             work();
         });
