@@ -36,7 +36,7 @@ Principles:
 - `NC_SIM_SEED`: a `u64`, decimal or `0x`-prefixed hexadecimal, default `42`. `NC_SIM_CASES`: a positive decimal integer, default `64`; the long run sets `1000`. A value that does not parse, or `NC_SIM_CASES=0`, fails the suite before its first case with a message naming the variable.
 - **Case seeds.** Case `0` uses `NC_SIM_SEED` itself. Case `i ≥ 1` uses the `i`-th output of `nc_datagen::SplitMix64::new(NC_SIM_SEED)` (`NC-DST-CONF-010`). Because case 0 runs on the base seed unchanged, `NC_SIM_SEED=<seed of case i> NC_SIM_CASES=1` re-runs exactly case `i`.
 - **Choices.** A case's SplitMix64, seeded with the case seed, yields four words whose little-endian bytes seed a `proptest` `TestRng` (ChaCha). The case strategy (§7.2) draws its whole value tree from that generator: the stream, the slot count, every run's partition, batch size, ring capacity, ownership and tick settings, and the fault plan. Two executions with the same seed generate the same case.
-- **Failure.** A failing case is shrunk by `proptest` (its value tree's `simplify` / `complicate`) and reported as: `nc-dst: case <i> failed: seed <seed> (<seed in hex>)`, the shrunk case's summary, and `reproduce: NC_SIM_SEED=<seed> NC_SIM_CASES=1 cargo test -p nanocrick-dst --test sim <test>`. Failure persistence is off: the harness writes no `proptest-regressions/` file, because the printed seed is the reproduction.
+- **Failure.** A failing case does not stop the suite: the harness runs every remaining case, then shrinks each failed case with `proptest` (its value tree's `simplify` / `complicate`) and reports each as: `nc-dst: case <i> failed: seed <seed> (<seed in hex>)`, the shrunk case's summary, and `reproduce: NC_SIM_SEED=<seed> NC_SIM_CASES=1 cargo test -p nanocrick-dst --test sim <test>`. Failure persistence is off: the harness writes no `proptest-regressions/` file, because the printed seed is the reproduction.
 - **Hangs.** Each pipeline run of a case (property, sweep and slow-sink cases) executes on its own thread; if it has not returned 120 s of wall time after it started, the case fails as `hang` with its seed. This is the only use of wall time.
 
 ### 3.2 Virtual clock
@@ -47,9 +47,9 @@ The engine reads no clock: no wall time reaches a record, a slot or a header (HL
 - **Tick clock.** For a run with a tick handler, the tick id of the last TICK the handler received. The case generator gives every TICK a distinct id, so a tick id names one ingress index; the tick clock is a coarser reading of the ingress clock.
 - **Terminal position.** The count of records the terminal stage has consumed is `ingress_index` (runtime LLD §2). The harness reads it exactly where every stage is drained: at a commit, from the `ingress_record_offset` of the header page the commit writes, and at a tick handler call, as the TICK's index plus one.
 
-Two checks tie the clocks to the barrier drain of runtime LLD §4. Stage 0 pulls nothing after a CHECKPOINT (or, with a tick handler, a TICK) until the terminal stage signals completion, and it pulls at most `batch_size` records per call, so the only records handed out beyond a drain point are those already in the read buffer:
+Two checks tie the clocks to the barrier drain of runtime LLD §4. Stage 0 pulls nothing after a CHECKPOINT (`NC-CORE-RT-021`) or, with a tick handler, a TICK (`NC-CORE-RT-027`) until the terminal stage signals completion, and it pulls at most `batch_size` records per call (the runtime's pull bound, `NC-CORE-RT-084`), so the only records handed out beyond a drain point are those already in the read buffer:
 
-- at the header write of every commit, `t − ingress_record_offset < batch_size`;
+- at the header write of every commit (the in-place header write, or the `write_at` at offset `0` to `X.tmp`), `t − ingress_record_offset < batch_size`;
 - at every tick handler call for the TICK at index `i`, `t − (i + 1) < batch_size`.
 
 Stalls (§5.2) are measured on the ingress clock. A stall's timeout is counted in polls of the stalled thread (§5.2), also a virtual unit.
@@ -70,11 +70,11 @@ Stalls (§5.2) are measured on the ingress clock. A stall's timeout is counted i
 
 **Durability model.** Every applied operation is durable at once: a crash discards nothing that was applied. The protocol's ordering obligations (data synced before the header, the `.tmp` synced before the rename) are checked from the operation log instead (§4.3).
 
-**Operation log.** Each `Storage` call is one operation. It receives the next operation index of the run (starting at `0` when the pipeline is built) and is appended to the log as `(index, method, path, offset, length)` before the fault plan is consulted and the operation is applied.
+**Operation log.** Each `Storage` call is one operation. It receives the next operation index of the run (indices restart at `0` in every run) and is appended to the log as `(index, method, path, offset, length)` before the fault plan is consulted and the operation is applied. While the world is crashed a call is refused without an index and without a log entry.
 
 ### 4.2 Operation determinism
 
-Every `Storage` operation of a pipeline comes from restore (before any stage thread starts) or from a commit (on the terminal stage's thread), and the committer decides each from its own state, the live table and the header fields (state LLD §9, `NC-CORE-STATE-066`). The operation sequence of a run is therefore a function of the stream, slot count, profile, tick setting and the files present at start, and not of the partition, batch size or ring capacity. The harness checks this per case: two uninterrupted runs of the case's stream from an empty world, one with partition `3` and one with the case's first-run partition, batch size and ring capacity, and the same tick setting, have identical operation logs.
+Every `Storage` operation of a pipeline comes from restore (before any stage thread starts) or from a commit (on the terminal stage's thread), and the committer decides each from its own state, the live table and the header fields (state LLD §9, `NC-CORE-STATE-066`). The operation sequence of a run is therefore a function of the stream, slot count, profile, tick setting and the files present at start, and not of the partition, batch size or ring capacity. The harness checks this per case: the baseline run (§6.1) and an uninterrupted run that differs from it only in taking the case's first-run partition, batch size and ring capacity have identical operation logs, restore operations included (`NC-CORE-STATE-066` covers restore and commit).
 
 Sink calls are not part of the log. A terminal stage pushes once per sub-batch it receives, and in a multi-stage partition the size of a sub-batch depends on how much a ring held when it was read, so the number of `push` calls varies between identical runs.
 
@@ -111,17 +111,17 @@ The harness checks the order of every commit in every run from the log, the in-p
 
 `SimSink` implements `Sink` over the world's egress or DLQ record vector: `push` appends, `sync` returns the record count, `truncate(n)` keeps the first `n` records, `len_records` returns the count. While the world is crashed, every call returns the simulated-crash error and changes nothing.
 
-**Stall.** A `SlowSink { sink, at_push, ticks: K }` fault holds the `at_push`-th `push` call of a run on that sink inside `push`. The call records `t0 = t` and polls, each poll one `std::thread::yield_now()`, until the first of:
+**Stall.** A `SlowSink { sink, at_push, ticks: K }` fault holds the `at_push`-th `push` call of a run on that sink (the run's first `push` to that sink is number `1`) inside `push`. The call records `t0 = t` and polls, each poll one `std::thread::yield_now()`, until the first of:
 
 1. `t − t0 ≥ K` (the source handed out `K` records during the stall);
-2. the source is exhausted;
+2. the source is exhausted: its position equals its `len_records`;
 3. `t` did not change across 10,000 consecutive polls (the pipeline upstream of the sink is saturated).
 
 It then appends the records and returns `Ok`. The stall is a blocking call because the `Sink` trait has no "not now" result: a slow file or network sink behaves exactly this way, and the terminal stage, blocked in `push`, stops draining its input ring.
 
-**Bound.** While a stall lasts, every record the source hands out is held inside the pipeline: in stage 0's read buffer, in a stage's sub-batch or in a ring. With `S` stages, at most `S` sub-batches and the read buffer of `batch_size` records each, and `S − 1` rings of `ring_capacity` elements, so the harness requires `t − t0 ≤ (S − 1) × ring_capacity + (S + 1) × batch_size` at the end of every stall. The bound does not depend on `K`: a longer stall cannot make the pipeline hold more. In partition `3` the stalled thread is also the one that pulls, so the stall ends by saturation with `t − t0 = 0`.
+**Bound.** While a stall lasts, every record the source hands out is held inside the pipeline: in stage 0's read buffer, in a stage's sub-batch or in a ring. The runtime bounds how many records a pipeline holds at once, from the `pull` that returns a record until the terminal stage has disposed of it, as a function of `S`, `ring_capacity` and `batch_size` (`NC-CORE-RT-082`, runtime LLD §8 Characteristics); the harness requires `t − t0` to stay within that bound at the end of every stall. The bound does not depend on `K`: a longer stall cannot make the pipeline hold more. In partition `3` the stalled thread is also the one that pulls, so the stall ends by saturation with `t − t0 = 0`.
 
-**Slow-sink cases.** The slow-sink cases run streams in which at least one data position in eight is a poison record (`status_flag = 0xEE`, dead-lettered by host validation and carried to the terminal stage as a tombstone), so stalls of the DLQ sink and of the egress sink interleave. Each case draws, per run, one to four stalls on either sink with `K` among `1`, `64` and `100,000`, under each partition. The run must return `Ok`, and its egress, DLQ and export bytes must equal those of the same stream run without stalls.
+**Slow-sink cases.** The slow-sink cases run streams in which at least one data position in eight is a poison record (`status_flag = 0xEE`, dead-lettered by host validation and carried to the terminal stage as a tombstone), so stalls of the DLQ sink and of the egress sink interleave. Each case draws, per run, one to four stalls on either sink with `K` among `1`, `64` and `100,000`, under each partition. The run must return `Ok`, and its egress, DLQ and export bytes must equal those of the case's baseline run (§6.1).
 
 ## 6. Faults and their expected outcomes
 
@@ -136,9 +136,13 @@ A `FaultPlan` is a list of `(trigger, fault)`. Triggers: `Op(n)`, the operation 
 
 The store turns the error into `NC-E-IO` (state LLD §9) and the pipeline returns it. The harness recognises a simulated crash by the world's `crashed` flag, never by the error code. A run that panics, or returns an error while the world is not crashed (other than the expected restore failure of §6.3), fails the case.
 
-**Restart.** After a crashed run the harness clears `crashed`, keeps every file and every sink record, appends zero to three records of arbitrary bytes to each sink (the tail an interrupted sink write can leave, which restore truncates), applies any bit flips planned between these runs, and builds a new pipeline over the same world and the same ingress records, with a newly drawn partition (`3`, `2,1` or `1,1,1`), batch size, ring capacity, ownership setting and tick setting. Runs continue until one reaches the end of the stream.
+**Restart.** After a crashed run the harness clears `crashed`, keeps every file and every sink record, appends zero to three records of arbitrary bytes to each sink (the tail an interrupted sink write can leave, which restore truncates), applies any bit flips planned between these runs, and builds a new pipeline, and with it a new `Store`, over the same `SimStorage` files and the same ingress records, with a newly drawn partition (`3`, `2,1` or `1,1,1`), batch size, ring capacity, ownership setting and tick setting. Runs continue until one reaches the end of the stream.
 
-**Crash-window guarantee.** Every case first runs an uninterrupted baseline over a fresh world (partition `3`). When the last run of a faulted scenario reaches the end of the stream, its egress bytes, DLQ bytes and export bytes equal the baseline's. The **export** of a world is the bytes of the image among `B.a` and `B.b` that `validate_bytes` accepts with the greatest `epoch_id` (the selection of state LLD §6–§7; `savepoint export` itself reads `std::fs` and is outside the seam).
+**Firing.** Each `(trigger, fault)` pair of a plan fires at most once in a case; a trigger whose run ends before it is reached does not fire.
+
+**Baseline.** Every scenario (property case, sweep, slow-sink case) first runs its **baseline run**: a fresh world, the scenario's stream, partition `3`, batch size `4096`, ring capacity `1024`, ownership verification off, no tick handler and no `stop_at_epoch`. The baseline's operation log is what the fault plan's `Op(n)` indices and `TornWrite` placements are drawn against, and what the determinism check of §4.2 compares.
+
+**Crash-window guarantee.** When the last run of a faulted scenario reaches the end of the stream, its egress bytes, DLQ bytes and export bytes equal the baseline run's. The **export** of a world is the bytes of the image among `B.a` and `B.b` that `validate_bytes` accepts with the greatest `epoch_id` (the selection of state LLD §6–§7; `savepoint export` itself reads `std::fs` and is outside the seam).
 
 ### 6.2 Torn header sweep
 
@@ -150,11 +154,11 @@ The expected selection is exact. A header page is valid only when its first 128 
 
 **Exhaustive image sweep.** A committed image of 70 slots, built with `savepoint::image` from a table filled by SplitMix64, has every region of state LLD §4: the header, the header page's zero tail, a slot region with a zero tail (4,480 bytes in a 8,192-byte region), and a trailer with a zero tail (one 32-byte leaf in 4,096 bytes), 16,384 bytes in all. The sweep flips each of its 131,072 bits in turn and requires `validate_bytes` to reject every flipped image (and to accept the unflipped one).
 
-**Through restore.** On the sweep fixture of §6.2, a run stops cleanly at `stop_at_epoch`, the harness flips one bit, and the next run restores. Each scenario flips one seeded bit in each region (header, header tail, slots, slot tail, trailer leaves, trailer tail), one region per run:
+**Through restore.** On the sweep fixture of §6.2, a run stops cleanly at `stop_at_epoch`, the harness flips one seeded bit in one region of an image, and the next run restores; that run draws its partition, batch size, ring capacity, ownership and tick settings as a restart does and sets no `stop_at_epoch`. The regions are the header, the header-page tail, the slot region, the slot tail, the Merkle leaves and the trailer tail, and every row of the table below runs once per region. The harness observes the outcome as the `NcError` that `Pipeline::run` returns, not as a process exit code:
 
 | Images before the flip | Flipped image | Expected restart |
 |---|---|---|
-| Only one image is valid (stop at epoch 1) | the valid one | fails with `NC-E-SAVEPOINT-INVALID` (exit 65), sinks untouched |
+| Only one image is valid (stop at epoch 1) | the valid one | `Pipeline::run` returns an `NcError` with code `NC-E-SAVEPOINT-INVALID`; both sinks keep their records, because restore truncates no sink before an image is selected (NC-CORE-STATE, restore storage errors) |
 | Epochs `N − 1` and `N` valid (stop at epoch `N ≥ 2`) | the older (`N − 1`) | restores epoch `N` |
 | Epochs `N − 1` and `N` valid | the newer (`N`) | restores epoch `N − 1` and re-runs epoch `N` |
 
@@ -166,7 +170,7 @@ When restore selects an image, the run continues to the end of the stream under 
 
 ### 7.1 The oracle
 
-The oracle is one function of at most 30 lines of `rustfmt`-formatted Rust (comments and blank lines not counted) over a `HashMap<u32, [u8; 64]>` of ACCOUNT slots, applied to the stream in ingress order on one thread:
+The oracle is one function which, together with every helper it calls (calls into `nc_core` excluded), is at most 30 lines of `rustfmt`-formatted Rust (comments and blank lines not counted), over a `HashMap<u32, [u8; 64]>` of ACCOUNT slots, applied to the stream in ingress order on one thread:
 
 1. **Host validation is reused.** Each record goes through `nc_core::validate::validate` with the pipeline's layout (`FRAUD_AUTH`), slot count and the oracle's last committed epoch. A rejection appends `(sequence_id, reason)` to the oracle's dead letters.
 2. A valid CHECKPOINT sets the last committed epoch to its `sequence_id`; a valid END_OF_STREAM ends the stream; a valid TICK changes nothing.
@@ -180,7 +184,7 @@ Validation is reused because the ordered validation contract is `NC-CORE-ABI`'s 
 - **Data records:** `0..=2000` positions. `domain_id` uniform or `Zipf(s=1)` over `0..slot_count` (the rank rule of `NC-DST-CONF-012`), 1% out of range. `primary_value` mostly in `100..20,100`, 1% above `500,000`, 1% negative. `secondary_value` the domain's home geo (`splitmix64_once(domain_id) & 0xFFFF_FFFF`), 2% a travel value. `timestamp_ns` rising by about `500,000` per position, 1% late by `120 s`, 0.5% zero. 2% poison (`0xEE`), 0.5% an invalid status, a corrupted `record_crc32` or a wrong `layout_id`. `CRC_PRESENT` with probability ½ per record, its CRC computed.
 - **Control records:** CHECKPOINTs at a mean gap drawn from `{50, 200, 1000}` positions with increasing epochs, 2% of them regressed (`sequence_id` not above the last epoch); 1% valid TICKs with distinct ids. Every stream ends with a valid CHECKPOINT and then END_OF_STREAM, so the final state is committed.
 - **Runs:** for the first run and each restart, partition `3`, `2,1` or `1,1,1`; batch size from `{1, 2, 3, 7, 64, 333, 4096}`; ring capacity from `{1, 2, 4, 16, 1024}`; ownership verification on or off; a no-op tick handler or none.
-- **Faults:** zero to three `Crash` or `TornWrite` faults, each at `Op(n)` with `n` uniform below the baseline's operation count (a run that ends before operation `n` is not crashed) or at a `Point` on the run's commit path; with probability ¼ a run that stops at a drawn `stop_at_epoch` followed by a `BitFlip` in a valid image under the rules of §6.3.
+- **Faults:** zero to three `Crash` or `TornWrite` faults, each at `Op(n)` with `n` uniform below the baseline run's operation count (a run that ends before operation `n` is not crashed) or at a `Point` on the run's commit path. A `TornWrite { at_byte }` is placed only at an operation that is, in the baseline run's log, a `write_at` longer than `at_byte`. With probability ¼, one run stops at a drawn `stop_at_epoch` and one seeded bit of one seeded region of a valid image is flipped, under the rules of §6.3.
 
 ### 7.3 Assertions
 
