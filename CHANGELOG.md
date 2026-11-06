@@ -103,6 +103,15 @@ The first release: the reference implementation packaged as a library.
     cursor at each CHECKPOINT and commits it as `slab_write_offset`, and restore hands the
     committed value back after truncating egress and DLQ, so a source can cut its sidecar back to
     the committed epoch.
+  - `PipelineBuilder::storage(impl Storage)` selects the storage the A/B store uses; `Store` is now
+    `Store<S = FsStorage>` with `Store::open_with`, and `OpenMode` names the open modes. A struct
+    literal of `CommitHeader` must now set `slab_write_offset`.
+  - `NcError::after_restore` (with the `fs` feature) tells a caller whether a failed run got past
+    restore; `nc-rust run` writes its `phases_ns` line exactly in that case.
+  - `phases::PHASES` has fourteen entries: `Phase::Restore` (key `restore`, last) times the restore
+    procedure. `savepoint::Invalid::HeaderReserved` now covers header bytes `112..123` only.
+- **API additions (`nanocrick-abi`).** `SavepointHeader::slab_write_offset` (`u64`, offset 104) and
+  `_reserved: [u8; 12]`; `layout_listing()` carries the matching `fields.txt` row.
 
 ### Removed
 
