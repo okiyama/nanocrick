@@ -96,14 +96,13 @@ The host validates each ingress record in this exact order. The first failure de
 4. Control record:
    - any field from §4's zero list non-zero → `MALFORMED_CONTROL` (10);
    - CHECKPOINT with `sequence_id ≤` the last committed epoch → `BARRIER_REGRESSION` (9).
-   - A host that is itself the consumer of control records, such as a simulation loop, may add host checks here (its clock-consistency rule on `TICK` and `CHECKPOINT`) and reports a failure as `MALFORMED_CONTROL` (10) with `dlq_op_index = 0xFF`.
 5. Data record:
    - `layout_id` neither a catalogue data layout (`1..5`) nor the application layout the pipeline runs (§7.1) → `UNKNOWN_LAYOUT` (6). An application id is known only to a pipeline configured with it: in a pipeline of layout `0x80`, a record of layout `0x81` is unknown, and in a pipeline of a catalogue layout every application id is;
    - `layout_id` ≠ the pipeline's layout → `LAYOUT_MISMATCH` (7);
    - `domain_id ≥ slot_count` → `DOMAIN_OUT_OF_RANGE` (8).
 
    No check after step 1 interprets a payload byte of a data record, whatever its layout: the CRC of step 1 covers all 128 bytes, but no payload byte decides a reason, a verdict or a route.
-6. Operator chain (runtime LLD): `OPERATOR_REJECT` (11) for first-operator `REJECT`. (`OPERATOR_TRAP` 12 and `OPERATOR_PROTOCOL` 13 remain in the DLQ reason code space, reserved for the `[D]` Tier-2 Wasm sandbox; in Tier-1 native/C-FFI execution, any operator protocol violation is a fatal runtime error that exits 70 with `NC-E-OPERATOR-PROTOCOL`, and a panic, trap or exception inside a Tier-1 operator exits 70 with `NC-E-OPERATOR-TRAP`.) Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0` or an `ECS_COMMAND` gate rejecting an invalid `target_entity`) use the first operator returning `REJECT` (`3`) before any slot or scratch write → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
+6. Operator chain (runtime LLD): `OPERATOR_REJECT` (11) for first-operator `REJECT`. (`OPERATOR_TRAP` 12 and `OPERATOR_PROTOCOL` 13 remain in the DLQ reason code space, reserved for the `[D]` Tier-2 Wasm sandbox; in Tier-1 native/C-FFI execution, any operator protocol violation is a fatal runtime error that exits 70 with `NC-E-OPERATOR-PROTOCOL`, and a panic, trap or exception inside a Tier-1 operator exits 70 with `NC-E-OPERATOR-TRAP`.) Domain-specific target or field checks (such as `fraud.spend` rejecting `timestamp_ns == 0`, or an operator `REJECT` for a malformed command) use the first operator returning `REJECT` (`3`) before any slot or scratch write → `OPERATOR_REJECT` (`11`); no separate host DLQ reason code is allocated for domain target validation.
 
 `KEYDIR_FULL` (14) is the DLQ reason of the `[D]` key directory (state LLD §2.1): a record whose external key finds no empty entry in the fixed-capacity table. It is written with `dlq_op_index = 0xFF`. Its place in the ordered validation above is fixed with the key-directory spec. `NCCONST.cpy` lists it as `NC-DLQ-KEYDIR-FULL`, `nanocrick_abi.h` as `NC_DLQ_KEYDIR_FULL` and `nc-abi` as `dlq_reason::KEYDIR_FULL`.
 

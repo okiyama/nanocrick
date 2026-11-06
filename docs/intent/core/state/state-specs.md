@@ -63,7 +63,10 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [ ] **NC-CORE-STATE-065** — Where the `fs` feature is enabled, `FsStorage` shall implement each `Storage` operation with the system call that `state-design.md` §9 names for it.
 - [ ] **NC-CORE-STATE-066** — Where the `fs` feature is enabled, for the same files present, `Store` state (`D`, `DA`, `DB`, leaf caches, the file holding the latest epoch), live table and commit header fields, while every operation succeeds, the committer shall issue the same sequence of `Storage` operations (operation, path, offset, length and bytes written, in order) through every `Storage` implementation.
 - [ ] **NC-CORE-STATE-067** — Where the `fs` feature is enabled, when a `Storage` operation of a commit fails, the commit shall issue no further `Storage` operation and `Pipeline::run` shall return `NC-E-IO` (exit 74).
-- [ ] **NC-CORE-STATE-068** — Where the `fs` feature is enabled and a `Store` is reused after one of its commits failed (as the simulation harness does), the next commit of that `Store` to the failed commit's target shall treat the target's content as unknown (`NC-CORE-STATE-021`).
+- [ ] **NC-CORE-STATE-068** — Where the `fs` feature is enabled and a `Store` is reused after one of its commits failed, the next commit of that `Store` to the failed commit's target shall treat the target's content as unknown (`NC-CORE-STATE-021`).
+- [ ] **NC-CORE-STATE-074** — Where the `fs` feature is enabled, if a `Storage` operation of restore (stale `.tmp` removal, open, read or length query of `B.a` or `B.b`) fails with an error other than not-found, then restore shall fail with `NC-E-IO` (exit 74) rather than treat the file as invalid or absent.
+- [ ] **NC-CORE-STATE-075** — Where the `fs` feature is enabled, for the same files present and the same pipeline configuration, restore shall issue the same sequence of `Storage` operations (operation, path, offset, length, in order) through every `Storage` implementation.
+- [ ] **NC-CORE-STATE-076** — Restore shall not truncate, create or write the egress sink, the DLQ sink or any sidecar before a savepoint image has been selected or a fresh start has been decided; a restore that fails validation (`NC-CORE-STATE-032`) leaves the sinks' bytes unchanged.
 
 ## Topology Independence
 
