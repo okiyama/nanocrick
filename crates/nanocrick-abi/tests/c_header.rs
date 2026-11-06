@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn abi_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(".").canonicalize().unwrap()
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("include").canonicalize().unwrap()
 }
 
 fn scratch(name: &str) -> PathBuf {
@@ -95,7 +95,7 @@ fn c_dumper_source(fields: &str) -> String {
 // @spec NC-CORE-ABI-009, NC-CORE-ABI-010
 #[test]
 fn rust_layout_listing_matches_c_header_for_every_fields_txt_row() {
-    let fields = std::fs::read_to_string(abi_dir().join("../../conformance/layout/fields.txt")).unwrap();
+    let fields = std::fs::read_to_string(abi_dir().join("../../../conformance/layout/fields.txt")).unwrap();
     let d = scratch("dumper");
     let src = d.join("dump.c");
     std::fs::write(&src, c_dumper_source(&fields)).unwrap();

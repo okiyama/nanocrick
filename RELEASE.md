@@ -2,44 +2,44 @@
 
 A release publishes the Rust crates `nanocrick-abi`, `nanocrick-core`, `nanocrick` (the facade) and
 `nanocrick-datagen` to crates.io at one version, from one tagged commit of `main`
-(`docs/intent/core/runtime/runtime-design.md` §6.4). The Go and Elixir runtimes are not
-released (`docs/decisions/rust-first-release.md`). Every command below is for Julian to run; none of
-them has been run yet.
+(`docs/intent/core/runtime/runtime-design.md` §6.2). `nanocrick-ingress` and `nanocrick-dst` join
+the same release train when they are released; they are not part of 0.1.0. Every command below is
+for Julian to run; none of them has been run yet.
 
 ## What 0.1 is and is not
 
 **It is:**
 
 - A Rust library for deterministic stream processing over fixed-width records: 128-byte records with
-  a validated envelope, 64-byte keyed state slots, operator chains whose operators own disjoint slot
-  bytes and can be split into one to three stages joined by bounded rings, dead letters with exact
-  reason codes, and egress and dead letters written in input order.
-- Crash-safe: state is committed at CHECKPOINT records into alternating A/B savepoint files checked
+  a validated envelope, 64-byte keyed state slots indexed by entity, operator chains whose operators
+  own disjoint slot bytes and can be split into one to three stages joined by bounded rings, dead
+  letters with exact reason codes, and egress and dead letters written in input order.
+- Crash-safe: state is committed at CHECKPOINT records into alternating A/B savepoint images checked
   by a SHA-256 Merkle tree, and a process killed with `kill -9` at any point resumes from the last
   committed epoch with byte-identical output.
 - Usable for a program's own data: application layout ids (`0x80..=0xFF`) and profile ids
   (`0x8000..=0xFFFF`) carry a program's own payload and slot contents as opaque bytes, with typed
   little-endian accessors and `Pod` views (`SlotRef::get_*`/`set_*`/`update`,
   `WireRecord::payload_*`).
-- Checked: a 480-cell conformance matrix (topologies × batch sizes × ring capacities × ownership
-  checks, including the application chain `A1` in native and C operators), a `kill -9` crash
-  harness, a six-way layout check of the ABI (C, GnuCOBOL fixed and free, Rust, Go, Elixir), and a
-  cross-runtime savepoint handshake, all green on the release commit.
+- Checked: the layout cross-check of the ABI (C11, Rust, and GnuCOBOL fixed and free form when
+  `cobc` is installed), the topology matrix (partitions × batch sizes × ring capacities × ownership
+  checks × native and C operators, on the fraud fixtures `G1`–`G3` and the application chain `A1`)
+  and the `kill -9` crash harness, all green on the release commit. The deterministic simulation
+  harness joins these gates with `nanocrick-dst`.
 
 **It is not:**
 
-- **Tuned.** It measures roughly one million records per second per pipeline on the development
-  machine before any optimization (`gym/fraud-velocity/RESULTS.md`); the hardware performance pass
-  (M5) is designed but not built.
+- **Tuned.** Its measured throughput is recorded in `gym/fraud-velocity/RESULTS.md`; the hardware
+  performance pass is designed but not built.
 - **Portable everywhere.** The default `fs` feature (file sources and sinks, the A/B store, the
   threaded pipeline) needs a Unix target (it uses `std::os::unix`); it is developed and tested on
   Linux x86-64 (WSL2) only. Without `fs` the crates build for `wasm32-unknown-unknown` and other
   targets. Little-endian targets only. No minimum Rust version has been determined; it is built
   and tested with rustc 1.99.1.
 - **Distributed or connected.** One process, file (or user-written) sources and sinks; no network,
-  no broker connectors, no cluster.
-- **Polyglot as a package.** The Go and Elixir runtimes stay in the repository as unreleased
-  reference runtimes; they do not implement application layouts and profiles.
+  no broker connectors, no cluster. Parquet and JSONL ingress arrive with `nanocrick-ingress`.
+- **Multi-language.** It is a Rust library. The copybooks and the C header define every byte of its
+  files, so another language can read them, but no other language can run a pipeline.
 - **Schema-managing.** Application ids are not registered: two programs that pick the same profile
   id can read each other's savepoints, and a profile's slot layout has no version of its own
   (change the layout, pick a new id). The Tier-2 wasm operator sandbox, the sparse key directory,
@@ -51,10 +51,11 @@ them has been run yet.
 
 1. **License.** The crates are `MIT OR Apache-2.0` (`LICENSE-MIT`, `LICENSE-APACHE` at the root,
    linked into each package; MIT copyright line "The nanocrick authors"). To choose otherwise, change
-   `license` in `libraries/runtimes/nc-rust/Cargo.toml` (`[workspace.package]`) and
+   `license` in the root `Cargo.toml` (`[workspace.package]`) and in
    `crates/nanocrick-datagen/Cargo.toml`, and the license files.
 2. **Names.** `nanocrick`, `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` were unused on
-   crates.io on 2026-11-04; check again (`cargo search nanocrick`).
+   crates.io on 2026-11-04; check again (`cargo search nanocrick`), together with
+   `nanocrick-ingress` and `nanocrick-dst`, which a later release takes.
 3. **Accounts.** A crates.io API token (`cargo login`). The GitHub repository `okiyama/nanocrick`
    already exists: it holds the pre-split monorepo `main` (`32d1403`), which this `main` descends
    from, so publishing it is a plain fast-forward push.
@@ -64,34 +65,36 @@ them has been run yet.
 1. **Merge.** Merge `cc/release` into `main` (fast-forward or merge commit, as `AGENTS.md`, Parallel
    Agent Sessions, describes), and in `~/projects/nanocrick-main` date the release in
    `CHANGELOG.md` (`## [0.1.0] - YYYY-MM-DD`) in a commit of its own.
-2. **Gates on that commit.** Every library gate of `AGENTS.md` (Parallel Agent Sessions and
-   Environment), including the packaging checks:
+2. **Gates on that commit.** Every gate of `AGENTS.md` (Parallel Agent Sessions and Environment),
+   from the repository root, including the packaging check:
 
    ```sh
-   cd ~/projects/nanocrick-main/libraries/runtimes/nc-rust
-   cargo test && cargo test -p nc-cli --features fault-inject
+   cd ~/projects/nanocrick-main
+   cargo test --workspace && cargo test -p nc-cli --features fault-inject
    cargo run -p nanocrick --example quickstart
+   cargo test -p nc-conformance -p nc-layout             # GnuCOBOL leg needs cobc on PATH
+   cargo test -p nc-gym-fraud
    rm -rf ~/.cargo/registry/src/-*/nanocrick-*          # earlier dry runs of 0.1.0 are cached
    cargo publish --workspace --dry-run --target-dir "$(mktemp -d)"
-   cd ../../conformance/datagen
-   cargo test
-   cargo package --config 'patch.crates-io.nanocrick-abi.path="../../runtimes/nc-rust/nc-abi"'
    ```
 
-   plus `cargo test` in `conformance/{layout,runner}` (the runner with `NC_GO_BIN`,
-   `NC_GO_FAULT_BIN`, `NC_ELIXIR_BIN`, `NC_ELIXIR_FAULT_BIN`), `go test ./...`, `mix test`,
-   `gym/fraud-velocity` and `museum/handshake` (`cargo test` and `./verify_handshake.sh`).
+   The dry run packages and builds every published crate of the workspace against the others, in
+   dependency order.
 3. **Push to GitHub.**
 
    ```sh
    cd /mnt/c/Users/Julian/Projects/nanocrick     # the clone with the GitHub `origin`
    git fetch ~/projects/nanocrick main && git update-ref refs/heads/main FETCH_HEAD "$(git rev-parse main)"
+   git fetch ~/projects/nanocrick tag polyglot-final
    git push origin main                          # fast-forward from 32d1403
+   git push origin polyglot-final
    ```
 
    The ext4 git home `~/projects/nanocrick` has no remotes; the Windows clone mirrors its `main`
-   (AGENTS.md) and carries the `origin` remote. Pushing `main` publishes the split: `zoo/` and
-   `gym/quantum-bio/` disappear from the tip but stay in the history.
+   (AGENTS.md) and carries the `origin` remote. Pushing `main` publishes the repository split: the
+   trees of the applications that moved to their own repositories disappear from the tip but stay in
+   the history. The tag `polyglot-final` names the last commit holding the retired runtimes
+   (`docs/decisions/embeddable-rust-pivot.md`), so pushing it keeps that commit reachable on GitHub.
 
    `main` contains `1b89bff`, the revision `murmuration` and `quantum-bio` pin, so their pin is
    reachable on GitHub too.
@@ -102,15 +105,13 @@ them has been run yet.
    git push origin v0.1.0
    ```
 
-5. **Publish**, in dependency order (`--workspace` orders the three crates of the `nc-rust`
-   workspace; `nanocrick-datagen` is its own workspace and needs `nanocrick-abi` on crates.io):
+5. **Publish**, in dependency order (`--workspace` orders the published crates and skips the
+   packages marked `publish = false`):
 
    ```sh
-   cd ~/projects/nanocrick-main/libraries/runtimes/nc-rust
+   cd ~/projects/nanocrick-main
    rm -rf ~/.cargo/registry/src/-*/nanocrick-*
-   cargo publish --workspace --target-dir "$(mktemp -d)"   # nanocrick-abi, nanocrick-core, nanocrick
-   cd ../../conformance/datagen
-   cargo publish                      # nanocrick-datagen
+   cargo publish --workspace --target-dir "$(mktemp -d)"   # nanocrick-abi, nanocrick-core, nanocrick, nanocrick-datagen
    ```
 
    docs.rs builds the documentation on its own. Publishing cannot be undone (only yanked), so check
@@ -140,12 +141,14 @@ commit in each consumer's own repository, made from that repository's session:
    dependency key.
 2. Build: cargo re-resolves the three changed lines and rewrites `Cargo.lock` (commit it with the
    bump; `cargo update -p nanocrick-abi` does not apply yet, since the old lock names the old
-   packages). Then run the consumer's own gates. Nothing a consumer uses changed behavior: the
-   catalogue layouts and profiles, host validation, record forms, the state table, savepoint images,
-   the A/B store and `verify`/`export`
-   behave as at `1b89bff`. The one new rejection, `PipelineBuilder::build` returning `NC-E-USAGE`
-   for a layout or profile id outside the catalogue and application ranges, does not apply to
-   layout 3, profile 2 or profile 4.
-3. Co-development against a library worktree now patches the package names
-   (`[patch."<source>"] nanocrick-abi = { path = "…/nc-abi" }`, `AGENTS.md`, Downstream
-   Repositories); a consumer still pinned to `1b89bff` moves its pin first.
+   packages). Then run the consumer's own gates. The catalogue layouts and profiles, host
+   validation, record forms, the state table, savepoint images, the A/B store and
+   `verify`/`export` behave as at `1b89bff` for every input a consumer gives them. Two changes are
+   visible: `PipelineBuilder::build` returns `NC-E-USAGE` for a layout or profile id outside the
+   catalogue and application ranges, which does not apply to layout 3, profile 2 or profile 4; and
+   the savepoint header carries `slab_write_offset` at bytes `104..111`, which a reader at
+   `1b89bff` verifies as zero, so a savepoint committed with an ingress sidecar fails validation in
+   a consumer that has not moved, while a savepoint committed without one is byte-identical.
+3. Co-development against a library worktree patches the package names
+   (`[patch."<source>"] nanocrick-abi = { path = "…/crates/nanocrick-abi" }`, `AGENTS.md`,
+   Downstream Repositories); a consumer still pinned to `1b89bff` moves its pin first.

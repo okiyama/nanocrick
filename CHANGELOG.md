@@ -1,7 +1,7 @@
 # Changelog
 
 Changes to the published Rust crates (`nanocrick`, `nanocrick-abi`, `nanocrick-core`,
-`nanocrick-datagen`), the ABI they implement, and anything a consumer pinned to a revision of this
+`nanocrick-datagen`, and `nanocrick-ingress` and `nanocrick-dst` once released), the ABI they implement, and anything a consumer pinned to a revision of this
 repository must change. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [Semantic Versioning](https://semver.org/) (before 1.0, a minor version may break the API).
 
@@ -33,7 +33,7 @@ The first release: the reference implementation packaged as a library.
   - `WireRecord`: `payload_*`/`set_payload_*` accessors and `payload_view`/`set_payload_view`.
   - `nc-rust` accepts `--layout 128..255`, `--profile 32768..65535` and the conformance
     application chain `tally.count,tally.limit` (native and Tier-1 C); the conformance matrix runs
-    its fixture `A1` in 48 cells. Go and Elixir do not implement application ids.
+    its fixture `A1` in 48 cells.
   - `nanocrick-datagen`: `a1()`, `A1_SEED`, `A1_LAYOUT`, `A1_SLOTS`, and `nc-datagen emit a1`.
 - `examples/quickstart.rs` in the facade: a pipeline over an application layout and profile, a
   committed savepoint and a restart from it.
@@ -69,3 +69,46 @@ The first release: the reference implementation packaged as a library.
 - **CRC.** `nanocrick-abi`'s `crc32_iso_hdlc` and `record_crc32` fold eight bytes per step
   (slicing-by-8) instead of one; same results. `nanocrick-core` validates and seals records with
   the `crc32fast` crate (new dependency; PCLMULQDQ where the CPU has it), again the same values.
+- **Workspace layout.** The repository is one Cargo workspace with its manifest at the root and one
+  `target/`. The crates live in `crates/` (`crates/nanocrick-abi`, `crates/nanocrick-core`,
+  `crates/nanocrick`, `crates/nanocrick-cli`, `crates/nanocrick-datagen`), the copybooks and the C
+  header inside `crates/nanocrick-abi/` (`copybooks/`, `include/nanocrick_abi.h`), and the
+  conformance tools in `conformance/`. Git dependencies name packages, so a consumer's dependency
+  lines are unaffected; a local `[patch]` override names the new directories, for example
+  `path = "…/crates/nanocrick-abi"`.
+- **Rust only.** nanocrick is a Rust library and CLI; the last commit that holds the Go and Elixir
+  reference runtimes and the cross-runtime handshake is tagged `polyglot-final`
+  (`docs/decisions/embeddable-rust-pivot.md`). The record, slot and savepoint formats are
+  unchanged and stay defined by the copybooks and the C header.
+- **Requirement ids.** The EARS ids and `@spec` annotations of the library use the prefixes
+  `NC-CORE-ABI`, `NC-CORE-STATE` and `NC-CORE-RT` (formerly `NC-LIB-ABI`, `NC-LIB-STATE`,
+  `NC-LIB-RT`), and the conformance requirements `NC-DST-CONF` (formerly `NC-LIB-CONF`), with every
+  number unchanged.
+- **ABI: `SavepointHeader.slab_write_offset` (consumers must check their header code).** Header
+  bytes `104..111`, reserved and verified zero until now, carry `slab_write_offset: u64`
+  (`SH-SLAB-WRITE-OFFSET` in `NCSVPT.cpy`, `slab_write_offset` in `nanocrick_abi.h` and the Rust
+  struct): the committed byte length of the source's sidecar slab at the barrier, `0` when the
+  source has none. The reserved bytes shrink to 12 at `112..123` (`_reserved: [u8; 12]`) and are
+  still verified zero. `layout_version` stays `1` and every existing savepoint is still valid.
+  Code that names the header's `_reserved` field changes with it, and a reader built before this
+  change rejects a savepoint whose `slab_write_offset` is not zero. `savepoint inspect` prints the
+  field.
+- **API additions (`nanocrick-core`).**
+  - `Storage`, the trait through which the A/B savepoint store performs every file operation
+    (open or create, `set_len`, `write_at`, `read_at`, `sync_data`, `rename`, `sync_dir`, `remove`,
+    `len`), with `FsStorage` over `std::fs` as the default. The system calls of a commit and their
+    order are unchanged.
+  - `Source::sidecar_offset` and `Source::restore_sidecar`, two methods with default bodies
+    (`0` and `Ok(())`), so existing sources compile unchanged. The pipeline reads the sidecar
+    cursor at each CHECKPOINT and commits it as `slab_write_offset`, and restore hands the
+    committed value back after truncating egress and DLQ, so a source can cut its sidecar back to
+    the committed epoch.
+
+### Removed
+
+- The Go (`nc-go`) and Elixir (`nc-elixir`) reference runtimes, their bindings and their legs of
+  the layout cross-check, conformance matrix and crash harness; the layout cross-check covers C11,
+  Rust and, when `cobc` is installed, GnuCOBOL.
+- The museum: the cross-runtime savepoint handshake (`museum/handshake/`) and the design-only cold
+  path and infrastructure exhibits.
+- The runner variables `NC_GO_BIN`, `NC_GO_FAULT_BIN`, `NC_ELIXIR_BIN` and `NC_ELIXIR_FAULT_BIN`.

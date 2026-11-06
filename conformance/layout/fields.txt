@@ -88,6 +88,7 @@ NC-SAVEPOINT-HEADER SH-EGRESS-REC-OFFSET nc_savepoint_header_t egress_record_off
 NC-SAVEPOINT-HEADER SH-DLQ-REC-OFFSET nc_savepoint_header_t dlq_record_offset
 NC-SAVEPOINT-HEADER SH-STATE-ROOT nc_savepoint_header_t state_root
 NC-SAVEPOINT-HEADER SH-BARRIER-TS-NS nc_savepoint_header_t barrier_timestamp_ns
+NC-SAVEPOINT-HEADER SH-SLAB-WRITE-OFFSET nc_savepoint_header_t slab_write_offset
 NC-SAVEPOINT-HEADER SH-HEADER-CRC32 nc_savepoint_header_t header_crc32
 NC-SAVEPOINT-MERKLE-LEAF SM-CHUNK-HASH nc_merkle_leaf_t chunk_hash
 NC-AUDIO-EVENT AE-TICK-ID nc_audio_event_t tick_id

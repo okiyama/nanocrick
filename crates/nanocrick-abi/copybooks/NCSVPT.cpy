@@ -38,8 +38,10 @@
       *>      64  Merkle root, SHA-256
            05  SH-BARRIER-TS-NS      USAGE BINARY-DOUBLE UNSIGNED.
       *>      96  timestamp_ns of the committing barrier
-           05  FILLER                PIC X(20).
-      *>     104  reserved, zero
+           05  SH-SLAB-WRITE-OFFSET  USAGE BINARY-DOUBLE UNSIGNED.
+      *>     104  committed ingress sidecar slab bytes, 0 none
+           05  FILLER                PIC X(12).
+      *>     112  reserved, zero
            05  SH-HEADER-CRC32       USAGE BINARY-LONG UNSIGNED.
       *>     124  CRC-32/ISO-HDLC of bytes 0..123
        01  NC-SAVEPOINT-MERKLE-LEAF.

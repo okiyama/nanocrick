@@ -59,7 +59,7 @@ fn nc_core_without_default_features_builds_for_wasm32_with_the_in_memory_subset(
     );
     std::fs::write(krate.join("Cargo.toml"), manifest).unwrap();
     std::fs::write(krate.join("src/lib.rs"), CONSUMER).unwrap();
-    std::fs::copy(manifest_dir.join("../Cargo.lock"), krate.join("Cargo.lock")).unwrap();
+    std::fs::copy(manifest_dir.join("../../Cargo.lock"), krate.join("Cargo.lock")).unwrap();
     let o = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
         .args(["check", "--offline", "--lib", "--target", "wasm32-unknown-unknown", "--manifest-path"])
         .arg(krate.join("Cargo.toml"))

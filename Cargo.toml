@@ -13,7 +13,7 @@ members = [
 
 # Shared package metadata. The published packages are `nanocrick` (the facade users add),
 # `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen`; `nc-cli` (the `nc-rust` binary), the
-# conformance tools and the gym are installed from the repository (runtime-design §6.1, Packaging).
+# conformance tools and the gym are installed from the repository (runtime-design §6.2, Packaging).
 [workspace.package]
 edition = "2021"
 version = "0.1.0"

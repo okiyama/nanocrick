@@ -60,7 +60,7 @@ fn check_wasm32_consumer(name: &str, lib_rs: &str) -> (bool, String) {
     );
     std::fs::write(krate.join("Cargo.toml"), manifest).unwrap();
     std::fs::write(krate.join("src/lib.rs"), lib_rs).unwrap();
-    std::fs::copy(manifest_dir.join("../Cargo.lock"), krate.join("Cargo.lock")).unwrap();
+    std::fs::copy(manifest_dir.join("../../Cargo.lock"), krate.join("Cargo.lock")).unwrap();
     let o = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
         .args(["check", "--offline", "--lib", "--target", "wasm32-unknown-unknown", "--manifest-path"])
         .arg(krate.join("Cargo.toml"))

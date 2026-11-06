@@ -169,7 +169,7 @@ fn a_payload_view_of_another_size_does_not_compile() {
     );
     std::fs::write(krate.join("Cargo.toml"), manifest).unwrap();
     std::fs::write(krate.join("src/lib.rs"), "pub fn half(r: &nc_abi::WireRecord) -> [u8; 32] { r.payload_view::<[u8; 32]>() }\n").unwrap();
-    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../Cargo.lock"), krate.join("Cargo.lock")).unwrap();
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock"), krate.join("Cargo.lock")).unwrap();
     let o = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
         .args(["build", "--offline", "--lib", "--manifest-path"])
         .arg(krate.join("Cargo.toml"))

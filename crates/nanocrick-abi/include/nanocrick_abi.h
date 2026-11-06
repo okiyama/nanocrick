@@ -295,7 +295,8 @@ typedef struct nc_savepoint_header {
     uint64_t dlq_record_offset;           /*  56 records durable in DLQ     */
     uint8_t  state_root[32];              /*  64 Merkle root (SHA-256)      */
     uint64_t barrier_timestamp_ns;        /*  96 timestamp_ns of barrier    */
-    uint8_t  _reserved[20];               /* 104                            */
+    uint64_t slab_write_offset;           /* 104 committed sidecar slab len */
+    uint8_t  _reserved[12];               /* 112                            */
     uint32_t header_crc32;                /* 124 CRC-32/ISO-HDLC of 0..123  */
 } nc_savepoint_header_t;
 
@@ -478,6 +479,7 @@ NC_ASSERT_OFF(nc_savepoint_header_t, slot_count, 24);
 NC_ASSERT_OFF(nc_savepoint_header_t, dlq_record_offset, 56);
 NC_ASSERT_OFF(nc_savepoint_header_t, state_root, 64);
 NC_ASSERT_OFF(nc_savepoint_header_t, barrier_timestamp_ns, 96);
+NC_ASSERT_OFF(nc_savepoint_header_t, slab_write_offset, 104);
 NC_ASSERT_OFF(nc_savepoint_header_t, header_crc32, 124);
 NC_ASSERT_SIZE(nc_audio_event_t, 32);
 NC_ASSERT_OFF(nc_audio_event_t, source_entity_id, 24);
