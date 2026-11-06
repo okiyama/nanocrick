@@ -17,7 +17,8 @@
            05  SH-SLOT-SIZE          USAGE BINARY-SHORT UNSIGNED.
       *>      12  = 64
            05  SH-PROFILE-ID         USAGE BINARY-SHORT UNSIGNED.
-      *>      14  1 ACCOUNT  2 ENTITY
+      *>      14  1 ACCOUNT  2 ENTITY  3 ACCOUNT-WINDOWED
+      *>          4 TUBULIN-DIMER
       *>          32768..65535 application profiles (abi-design 8.1)
                88  SH-PROFILE-APPLICATION  VALUE 32768 THRU 65535.
            05  SH-CHUNK-SIZE         USAGE BINARY-LONG UNSIGNED.

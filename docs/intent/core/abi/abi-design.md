@@ -158,6 +158,13 @@ In Rust a slot is `StateSlot { bytes: [u8; 64] }`, `#[repr(C, align(64))]` and `
 
 The profiles of this section (`1` to `4`) are the *catalogue profiles*: the copybooks define their slot bytes. Profile ids `5..=0x7FFF` are reserved for future catalogue profiles, and `0x8000..=0xFFFF` for application profiles (§8.1).
 
+| Id | Profile | `NCCONST.cpy` constant | Owner | `nc-rust --profile` |
+|---|---|---|---|---|
+| 1 | ACCOUNT | `NC-PROFILE-ACCOUNT` | this library (reference fraud chain) | accepted |
+| 2 | ENTITY | `NC-PROFILE-ENTITY` | the murmuration repository | accepted |
+| 3 | ACCOUNT_WINDOWED | `NC-PROFILE-ACCOUNT-WINDOWED` | this library | accepted |
+| 4 | TUBULIN_DIMER | `NC-PROFILE-TUBULIN-DIMER` | the quantum-bio repository (`NC-GYM-QUGB`) | rejected with exit 64 (`NC-CORE-RT-045`): no built-in operator uses it |
+
 **Profile 1 — ACCOUNT** (frozen; the fraud operators own disjoint bytes):
 
 | Off | Width | Field | Owner |
@@ -178,7 +185,7 @@ Risk flags are one byte per rule, not bits of one word. Different stage threads 
 
 **Profile 2 — ENTITY** (frozen, owned by the murmuration repository; field bounds and semantics in that repository's `docs/intent/zoo/zoo-design.md` §3.2): twelve 32-bit fields per `NCSTATE.cpy`, with position coordinates in micrometers (`SSE-POS-X-UM` / `pos_x_um` at offset 0, `SSE-POS-Y-UM` / `pos_y_um` at offset 4, `SSE-POS-Z-UM` / `pos_z_um` at offset 40), velocity in mm/s (`SSE-VEL-X-MM-S`, `SSE-VEL-Y-MM-S` at offsets 8, 12, `SSE-VEL-Z-MM-S` at 44), rotation in milliradians (`SSE-ROTATION-MRAD` at offset 16), `SSE-HEALTH` at offset 20, `SSE-ENTITY-TYPE` and `SSE-ANIM-STATE` at 24 and 26, `SSE-STATE-FLAGS` at 28, `SSE-OWNER-PLAYER-ID` at 32, `SSE-LAST-ABILITY-TICK` at 36, and reserved zero bytes 48..63. WGSL has no `u16`, so shaders read bytes 24..27 as one `u32` (`entity_type` low half, `anim_state` high half).
 
-**Profile 4 — TUBULIN_DIMER** (`NC_PROFILE_TUBULIN_DIMER = 4`, owned by `NC-GYM-QUGB`; `NCSTATE.cpy` `SS-TUBULIN-DIMER`): integer configuration of one tubulin dimer for the quantum-bio harness. It holds `disorder_seed` (`u64`, 0..7), `frame_index` (`u32`, 8..11; `0…3099` or `0xFFFF_FFFF` for the ordered 1JFF geometry), `site_present[8]` (12..19; each `0` or `1`), `dimer_flags` (20; bit 0 added binding-pocket tryptophan, bits 1–7 zero), and reserved bytes 21..63, which must be zero. No operator chain owns profile-4 bytes; the harness writes them directly into savepoints.
+**Profile 4 — TUBULIN_DIMER** (`NC_PROFILE_TUBULIN_DIMER = 4`, a catalogue profile owned by the quantum-bio repository's `NC-GYM-QUGB`; `NCSTATE.cpy` `SS-TUBULIN-DIMER`): integer configuration of one tubulin dimer for the quantum-bio harness. It holds `disorder_seed` (`u64`, 0..7), `frame_index` (`u32`, 8..11; `0…3099` or `0xFFFF_FFFF` for the ordered 1JFF geometry), `site_present[8]` (12..19; each `0` or `1`), `dimer_flags` (20; bit 0 added binding-pocket tryptophan, bits 1–7 zero), and reserved bytes 21..63, which must be zero. No operator chain owns profile-4 bytes; the harness writes them directly into savepoints.
 
 **Profile 3 — ACCOUNT_WINDOWED** (`NC_PROFILE_ACCOUNT_WINDOWED = 3`; layout frozen and selectable with `--profile account_windowed`; the windowed velocity rule that writes its window bytes is deferred `[D]`): keeps Profile 1's cumulative fields at bytes `0..34` and places a rolling velocity ring buffer in the remaining bytes (`NCSTATE.cpy` `SS-ACCOUNT-WINDOWED`):
 - bytes `35..36`: `window_head` (`u16`, active bucket index, owned by `fraud.velocity`);

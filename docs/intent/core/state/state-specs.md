@@ -23,7 +23,7 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 
 - [ ] **NC-CORE-STATE-055** — `SavepointHeader` shall carry `slab_write_offset`, an unsigned 64-bit little-endian integer, at header bytes `104..111` (`SH-SLAB-WRITE-OFFSET`), followed by `_reserved[12]` at bytes `112..123`.
 - [ ] **NC-CORE-STATE-058** — The savepoint validation of `NC-CORE-STATE-031` shall accept a file whatever value its header's `slab_write_offset` (bytes `104..111`) holds.
-- [ ] **NC-CORE-STATE-062** — `savepoint inspect` shall report the header's `slab_write_offset` as the decimal JSON number field `slab_write_offset`, after `barrier_timestamp_ns` and before `header_crc32`.
+- [ ] **NC-CORE-STATE-062** — `savepoint inspect` shall report the header's `slab_write_offset` as the JSON number field `slab_write_offset`, immediately after `barrier_timestamp_ns`.
 
 - [x] **NC-CORE-STATE-048** — `savepoint::image(state, profile_id, header_fields)` shall return the exact byte image that a creation commit (`NC-CORE-STATE-023`) writes to `target.tmp` for the same table, profile and header fields, and that image shall pass the full validation of `NC-CORE-STATE-031`.
 
@@ -48,9 +48,7 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [x] **NC-CORE-STATE-036** — Upon restoring a savepoint with `epoch_id > 0`, if the ingress source contains fewer than `ingress_record_offset` records, or the record at index `ingress_record_offset - 1` fails its CRC check (when `CRC_PRESENT`), is not a `CHECKPOINT`, has a non-zero field from the control zero-list (`NC-CORE-ABI-025`), or has `sequence_id != epoch_id`, then the runtime shall fail with `NC-E-INPUT-MISMATCH` (exit code 65); otherwise it shall seek the ingress source to `ingress_record_offset` without applying the `BARRIER_REGRESSION` check to that record and without counting it in `records_in`.
 - [x] **NC-CORE-STATE-037** — Upon restoring a savepoint, the runtime shall treat a missing egress or DLQ sink as length 0, fail with `NC-E-SINK-SHORT` (exit code 65) if `egress_record_offset * 128` or `dlq_record_offset * 128` exceeds the corresponding sink's length, and otherwise truncate each sink to its recorded byte offset.
 - [x] **NC-CORE-STATE-038** — The `nc-rust` CLI shall support `savepoint export B --out F`, selecting the latest valid savepoint file from `B.a` / `B.b`, writing its exact bytes to `F.tmp` (overwriting any stale `F.tmp`), calling `fdatasync(F.tmp)`, running full savepoint validation (`NC-CORE-STATE-031`) on `F.tmp`, and only if it passes, atomically renaming `F.tmp` to `F` and calling `fsync` on `F`'s parent directory.
-- [ ] **NC-CORE-STATE-059** — Upon restoring a savepoint, after truncating the egress and DLQ sinks (`NC-CORE-STATE-037`), the runtime shall call `Source::restore_sidecar` on the pipeline's source with the selected header's `slab_write_offset`.
-- [ ] **NC-CORE-STATE-060** — When `run` starts with neither `B.a` nor `B.b` present, the runtime shall call `Source::restore_sidecar(0)` on the pipeline's source after creating and truncating the egress and DLQ sinks.
-- [ ] **NC-CORE-STATE-061** — If `Source::restore_sidecar` returns an error at restore or at a fresh start, then the runtime shall fail with that error before processing any ingress record.
+- [x] **NC-CORE-STATE-073** — If neither `B.a` nor `B.b` exists, then `savepoint export B --out F` shall fail with `NC-E-INPUT-MISSING` (exit code 66) and write nothing.
 - [x] **NC-CORE-STATE-047** — If full validation of `F.tmp` fails during `savepoint export`, then the command shall delete `F.tmp`, leave any existing `F` untouched, and fail with `NC-E-SAVEPOINT-INVALID` (exit code 65).
 - [x] **NC-CORE-STATE-039** — Upon restoring a savepoint, the runtime shall initialize `ingress_index` (the absolute 0-based record index from the start of the ingress file) to `ingress_record_offset`.
 - [x] **NC-CORE-STATE-043** — Upon restoring a savepoint, the runtime shall set the last committed epoch used by `BARRIER_REGRESSION` validation (`NC-CORE-ABI-026`) to the restored `epoch_id`.
@@ -60,19 +58,18 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 
 ## Storage Seam
 
-- [ ] **NC-CORE-STATE-063** — The A/B `Store` shall perform every file operation of restore and commit on `B.a`, `B.b`, `B.a.tmp`, `B.b.tmp` and their parent directory through the `Storage` implementation it was constructed with.
-- [ ] **NC-CORE-STATE-064** — A `Store` constructed without a `Storage` argument shall use `FsStorage`.
-- [ ] **NC-CORE-STATE-065** — `FsStorage` shall implement each `Storage` operation with the system call that `state-design.md` §9 names for it.
-- [ ] **NC-CORE-STATE-066** — For the same files present, `Store` state (`D`, `DA`, `DB`, leaf caches, the file holding the latest epoch), live table and commit header fields, while every operation succeeds, the committer shall issue the same sequence of `Storage` operations (operation, path, offset, length and bytes written, in order) through every `Storage` implementation.
-- [ ] **NC-CORE-STATE-067** — If a `Storage` operation of a commit returns an error, then the committer shall issue no further `Storage` operation for that commit and return `NC-E-IO`.
-- [ ] **NC-CORE-STATE-068** — If a commit to a target fails, then the next commit to that target shall treat the target's content as unknown (`NC-CORE-STATE-021`).
+- [ ] **NC-CORE-STATE-063** — Where the `fs` feature is enabled, the A/B `Store` shall perform every file operation of restore and commit on `B.a`, `B.b`, `B.a.tmp`, `B.b.tmp` and their parent directory through the `Storage` implementation it was constructed with.
+- [ ] **NC-CORE-STATE-064** — Where the `fs` feature is enabled, a `Store` constructed without a `Storage` argument shall use `FsStorage`.
+- [ ] **NC-CORE-STATE-065** — Where the `fs` feature is enabled, `FsStorage` shall implement each `Storage` operation with the system call that `state-design.md` §9 names for it.
+- [ ] **NC-CORE-STATE-066** — Where the `fs` feature is enabled, for the same files present, `Store` state (`D`, `DA`, `DB`, leaf caches, the file holding the latest epoch), live table and commit header fields, while every operation succeeds, the committer shall issue the same sequence of `Storage` operations (operation, path, offset, length and bytes written, in order) through every `Storage` implementation.
+- [ ] **NC-CORE-STATE-067** — Where the `fs` feature is enabled, when a `Storage` operation of a commit fails, the commit shall issue no further `Storage` operation and `Pipeline::run` shall return `NC-E-IO` (exit 74).
+- [ ] **NC-CORE-STATE-068** — Where the `fs` feature is enabled and a `Store` is reused after one of its commits failed (as the simulation harness does), the next commit of that `Store` to the failed commit's target shall treat the target's content as unknown (`NC-CORE-STATE-021`).
 
 ## Topology Independence
 
 - [ ] **NC-CORE-STATE-069** — Restore shall not fail because of the operator chain, the operators' owned-byte masks, the stage partition, the batch size or the ring capacity the pipeline is configured with.
 - [ ] **NC-CORE-STATE-070** — Restore shall not require any slot byte, including a byte that no operator of the configured chain owns, to hold a particular value.
-- [ ] **NC-CORE-STATE-071** — When a pipeline restores a savepoint committed by the same operator chain under a different stage partition, its subsequent egress, DLQ and `savepoint export` bytes shall equal those of the uninterrupted run under the committing partition.
-- [ ] **NC-CORE-STATE-072** — When an ACCOUNT (profile `1`) pipeline whose chain adds an operator owning slot bytes within `40..63` restores a savepoint committed by a chain in which no operator owns those bytes and no tick handler writes them, the restore shall succeed with the added operator reading zero in those bytes of every slot, including slots the committing chain touched, until the added operator writes them.
+- [ ] **NC-CORE-STATE-072** — When an ACCOUNT (profile `1`) pipeline whose chain adds an operator owning any of the profile's reserved slot bytes (`35..39` and `40..63`) restores a savepoint committed by a chain in which no operator owns those bytes and no tick handler writes them, the restore shall succeed with the added operator reading zero in those bytes of every slot, including slots the committing chain touched, until the added operator writes them.
 
 ## Write Budget & Extensions
 
