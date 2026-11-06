@@ -40,10 +40,10 @@ Users do not have nanocrick files; they have Parquet, JSONL and JSON streams. A 
 | Milestone | Scope | Status |
 |---|---|---|
 | **P1 Core** | `crates/nanocrick-abi`, `-core`, `nanocrick`, `-cli`: the workspace in its pivot layout, the storage seam the simulation harness drives, `slab_write_offset` in the header, the slack-claim restore path | implemented |
-| **P2 DST** | `crates/nanocrick-dst`: `SimStorage`, virtual clock, torn-header, bit-rot and slow-sink faults, the `HashMap` oracle and property suite, `miri`-clean casts; `conformance/` trimmed to the Rust runtime | gap |
+| **P2 DST** | `crates/nanocrick-dst`: `SimStorage`, virtual clock, torn-header, bit-rot and slow-sink faults, the `HashMap` oracle and property suite, `miri`-clean casts; `conformance/` trimmed to the Rust runtime | implemented; the `miri` run is a gap until a nightly toolchain is installed |
 | **P3 Ingress** | `crates/nanocrick-ingress`: `mapping.yaml`, JSONL and Parquet adapters, xxHash64 and interner, the coat-check slab and claim-ticket egress | implemented; Kafka/Redpanda adapter and the derive macro `[D]` |
 | **P4 Gym** | `gym/fraud-velocity`: Rust-only matrix, topological-upgrade benchmark, `RESULTS.md`; `gym/lob-matcher` | fraud harness and topological-upgrade benchmark implemented; LOB `[D]` |
-| **P5 Zoo** | `zoo/ants`: simulation on the crate, `wgpu` renderer, DVR scrubber, `[H]` hot-swap | gap |
+| **P5 Zoo** | `zoo/ants`: simulation on the crate, `wgpu` renderer, DVR scrubber, `[H]` hot-swap | implemented and measured headless; the windowed run on the RTX 3080 is a gap (three window-only specs) |
 
 ## Distribution
 
