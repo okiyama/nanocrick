@@ -1,5 +1,5 @@
 //! `nc-datagen emit g1|g2|g3 --out FILE` writes a golden fixture's ingress stream, the same bytes the
-//! conformance matrix feeds the runtimes (museum-design.md, Inputs).
+//! conformance matrix feeds `nc-rust` (conformance-design §4).
 use nc_abi::{bytemuck, WireRecord};
 use nc_datagen::{g1, g2, g3};
 use std::path::PathBuf;

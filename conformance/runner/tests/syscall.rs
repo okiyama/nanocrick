@@ -21,7 +21,7 @@ const REAL: &str = include_str!("fixtures/strace-nc-rust-g1.txt");
 const SHORT_PIDS: &str = include_str!("fixtures/strace-nc-rust-g1-short-pids.txt");
 
 /// Synthetic lines for syscalls and shapes `nc-rust` does not issue (`renameat2` with directory
-/// handles, `[pid N]` prefixes, an interleaved other thread); nc-go's trace may contain them.
+/// handles, `[pid N]` prefixes, an interleaved other thread).
 const OTHER_SHAPES: &str = r#"[pid  4242] pwrite64(7</w/sp.b.tmp>, "\0"..., 4096, 4096) = 4096
 [pid  4242] fdatasync(7</w/sp.b.tmp> <unfinished ...>
 [pid  4243] write(3</w/egress.bin>, "\1\2"..., 128) = 128
@@ -146,18 +146,18 @@ fn without_strace_the_check_reports_toolchain_missing_and_is_incomplete() {
     assert!(summary(&o).starts_with("INCOMPLETE"), "{t}");
 }
 
-/// The three traced runtimes, by the runtime names `matrix.tsv` uses: `nc-rust` with native
-/// operators, `nc-rust` with the C reference operators (`--operator-impl c-ffi`), and `nc-go`.
-const TRACED: [&str; 3] = ["nc-rust-native", "nc-rust-c-ffi", "nc-go"];
+/// The two traced forms, by the runtime names `matrix.tsv` uses: `nc-rust` with native operators
+/// and `nc-rust` with the C reference operators (`--operator-impl c-ffi`).
+const TRACED: [&str; 2] = ["nc-rust-native", "nc-rust-c-ffi"];
 
 /// The line the check printed for the runtime `label` (`<label>: ...`).
 fn trace_line<'a>(t: &'a str, label: &str) -> &'a str {
     t.lines().find(|l| l.starts_with(&format!("{label}: "))).unwrap_or_else(|| panic!("no line for {label} in:\n{t}"))
 }
 
-// @spec NC-DST-CONF-025
+// @spec NC-DST-CONF-039
 #[test]
-fn without_strace_each_of_the_three_runtime_traces_is_reported_unavailable() {
+fn without_strace_each_of_the_two_traced_forms_is_reported_unavailable() {
     let empty = scratch("syscall-three-no-strace-path");
     let out = scratch("syscall-three-no-strace");
     let o = Command::new(EXE).args(["syscall-order", "--out", out.to_str().unwrap()]).env("PATH", &empty).output().unwrap();
@@ -166,17 +166,16 @@ fn without_strace_each_of_the_three_runtime_traces_is_reported_unavailable() {
         assert_eq!(trace_line(&t, label), format!("{label}: unavailable (toolchain missing: strace)"), "{t}");
     }
     assert_eq!(o.status.code(), Some(2), "{t}");
-    assert!(summary(&o).starts_with("INCOMPLETE: 3 runtime traces, 0 run, 0 passed, 0 failed, 3 unavailable"), "{t}");
+    assert!(summary(&o).starts_with("INCOMPLETE: 2 runtime traces, 0 run, 0 passed, 0 failed, 2 unavailable"), "{t}");
 }
 
 /// A stub runtime that performs the two creation commits of a `G1` run (epoch 1 to `BASE.a`, epoch 2
 /// to `BASE.b`) as a write, an `fdatasync` (`sync -d`), a `rename` (`mv`) and an `fsync` of the
 /// directory (`sync DIR`). Its personality is the `--operator-impl` value it is given (`native` or
-/// `c-ffi`), or `go` when it is given none, as `nc-go` is. The personality named by
-/// `STUB_OMIT_DIR_FSYNC` leaves out the directory `fsync`.
+/// `c-ffi`). The personality named by `STUB_OMIT_DIR_FSYNC` leaves out the directory `fsync`.
 const STUB_RUNTIME: &str = r#"#!/bin/sh
 base=
-impl=go
+impl=
 while [ $# -gt 0 ]; do
   case "$1" in
     --savepoint) base=$2; shift ;;
@@ -202,19 +201,18 @@ fn find_on_path(tool: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(tool)).find(|p| p.is_file())
 }
 
-/// Runs `syscall-order` over `STUB_RUNTIME` as both `nc-rust` and `nc-go`, under the real `strace`.
-/// `PATH` holds `strace`, a `go` that exits 0 and the system utilities the stub uses. `omit` names
+/// Runs `syscall-order` over `STUB_RUNTIME` as `nc-rust`, under the real `strace`. `PATH` holds
+/// `strace` and the system utilities the stub uses. `omit` names
 /// the personality that leaves out the directory `fsync`. Returns the output and the `--out` directory.
 fn trace_stubs(strace: &Path, omit: Option<&str>, name: &str) -> (Output, PathBuf) {
     let bin = scratch(&format!("syscall-stub-bin-{name}"));
     std::os::unix::fs::symlink(strace, bin.join("strace")).unwrap();
-    write_exe(&bin.join("go"), "#!/bin/sh\nexit 0\n");
     let stub = bin.join("runtime");
     write_exe(&stub, STUB_RUNTIME);
     let out = scratch(&format!("syscall-stub-out-{name}"));
     let mut c = Command::new(EXE);
     c.args(["syscall-order", "--out"]).arg(&out).arg("--nc-rust").arg(&stub);
-    c.env("PATH", format!("{}:/usr/bin:/bin", bin.display())).env("NC_GO_BIN", &stub).env_remove("STUB_OMIT_DIR_FSYNC");
+    c.env("PATH", format!("{}:/usr/bin:/bin", bin.display())).env_remove("STUB_OMIT_DIR_FSYNC");
     if let Some(p) = omit {
         c.env("STUB_OMIT_DIR_FSYNC", p);
     }
@@ -223,7 +221,7 @@ fn trace_stubs(strace: &Path, omit: Option<&str>, name: &str) -> (Output, PathBu
 
 // @spec NC-DST-CONF-025
 #[test]
-fn the_check_passes_only_when_all_three_runtime_traces_are_in_order() {
+fn the_check_passes_only_when_both_traced_forms_are_in_order() {
     let Some(strace) = find_on_path("strace") else {
         eprintln!("strace is not on PATH: the stub-runtime traces are not run");
         return;
@@ -231,17 +229,17 @@ fn the_check_passes_only_when_all_three_runtime_traces_are_in_order() {
     let (o, out) = trace_stubs(&strace, None, "all");
     let t = text(&o);
     assert_eq!(o.status.code(), Some(0), "{t}");
-    assert!(summary(&o).starts_with("PASS: 3 runtime traces, 3 run, 3 passed, 0 failed, 0 unavailable"), "{t}");
+    assert!(summary(&o).starts_with("PASS: 2 runtime traces, 2 run, 2 passed, 0 failed, 0 unavailable"), "{t}");
     for label in TRACED {
         assert!(trace_line(&t, label).contains("2 creation commits in order"), "{t}");
         assert!(out.join(label).join("strace.txt").is_file(), "no transcript kept for {label}");
     }
-    // Leaving the directory fsync out of any one traced runtime fails the check on that runtime's trace alone.
-    for (omit, broken) in [("native", "nc-rust-native"), ("c-ffi", "nc-rust-c-ffi"), ("go", "nc-go")] {
+    // Leaving the directory fsync out of either traced form fails the check on that form's trace alone.
+    for (omit, broken) in [("native", "nc-rust-native"), ("c-ffi", "nc-rust-c-ffi")] {
         let (o, _) = trace_stubs(&strace, Some(omit), omit);
         let t = text(&o);
         assert_eq!(o.status.code(), Some(1), "{omit}: {t}");
-        assert!(summary(&o).starts_with("FAIL: 3 runtime traces, 3 run, 2 passed, 1 failed, 0 unavailable"), "{omit}: {t}");
+        assert!(summary(&o).starts_with("FAIL: 2 runtime traces, 2 run, 1 passed, 1 failed, 0 unavailable"), "{omit}: {t}");
         for label in TRACED {
             let l = trace_line(&t, label);
             if label == broken {
@@ -260,11 +258,10 @@ fn the_real_runtimes_commit_in_order_in_each_traced_form() {
     let o = run(&["syscall-order", "--out", out.to_str().unwrap()]);
     let t = text(&o);
     let strace = Command::new("strace").arg("-V").output().map(|o| o.status.success()).unwrap_or(false);
-    let go = foreign_runtime_available("go", "NC_GO_BIN");
     let mut unavailable = 0;
     for label in TRACED {
         let l = trace_line(&t, label);
-        if !strace || (label == "nc-go" && !go) {
+        if !strace {
             assert!(l.contains("unavailable") && l.contains("missing"), "{l}");
             unavailable += 1;
         } else {
@@ -274,7 +271,7 @@ fn the_real_runtimes_commit_in_order_in_each_traced_form() {
     assert_eq!(o.status.code(), Some(if unavailable > 0 { 2 } else { 0 }), "{t}");
     let s = summary(&o);
     assert!(s.starts_with(if unavailable > 0 { "INCOMPLETE" } else { "PASS" }), "{s}");
-    assert!(s.contains("3 runtime traces"), "{s}");
+    assert!(s.contains("2 runtime traces"), "{s}");
 }
 
 // @spec NC-DST-CONF-025
@@ -286,7 +283,6 @@ fn a_relative_out_through_a_symbolic_link_is_resolved_before_tracing() {
     };
     let bin = scratch("syscall-relative-bin");
     std::os::unix::fs::symlink(&strace, bin.join("strace")).unwrap();
-    write_exe(&bin.join("go"), "#!/bin/sh\nexit 0\n");
     let stub = bin.join("runtime");
     write_exe(&stub, STUB_RUNTIME);
     let root = scratch("syscall-relative-root");
@@ -294,11 +290,11 @@ fn a_relative_out_through_a_symbolic_link_is_resolved_before_tracing() {
     std::os::unix::fs::symlink(root.join("real"), root.join("link")).unwrap();
     let mut c = Command::new(EXE);
     c.args(["syscall-order", "--out", "link/out", "--nc-rust"]).arg(&stub).current_dir(&root);
-    c.env("PATH", format!("{}:/usr/bin:/bin", bin.display())).env("NC_GO_BIN", &stub).env_remove("STUB_OMIT_DIR_FSYNC");
+    c.env("PATH", format!("{}:/usr/bin:/bin", bin.display())).env_remove("STUB_OMIT_DIR_FSYNC");
     let o = c.output().unwrap();
     let t = text(&o);
     assert_eq!(o.status.code(), Some(0), "{t}");
-    assert!(summary(&o).starts_with("PASS: 3 runtime traces, 3 run, 3 passed"), "{t}");
+    assert!(summary(&o).starts_with("PASS: 2 runtime traces, 2 run, 2 passed"), "{t}");
     assert!(root.join("real/out/nc-rust-native/strace.txt").is_file());
 }
 
@@ -319,4 +315,44 @@ fn a_failed_nc_rust_build_fails_the_syscall_check() {
         let l = trace_line(&t, label);
         assert!(l.starts_with(&format!("{label}: FAILED nc-rust build failed: ")) && l.contains("stub build failure / second line"), "{l}");
     }
+}
+
+/// A `strace` stand-in: `-V` exits 0; a trace attempt prints `diag` on stderr, as `strace` does
+/// when the kernel refuses `ptrace`, and exits 1.
+fn refused_strace(dir: &Path, diag: &str) {
+    write_exe(&dir.join("strace"), &format!("#!/bin/sh\n[ \"$1\" = -V ] && exit 0\necho '{diag}' >&2\nexit 1\n"));
+}
+
+// @spec NC-DST-CONF-041
+#[test]
+fn a_trace_attempt_refused_with_eperm_or_eacces_makes_that_form_unavailable() {
+    for (errno, diag) in [
+        ("EPERM", "strace: test_ptrace_get_syscall_info: PTRACE_TRACEME: Operation not permitted"),
+        ("EACCES", "strace: attach: ptrace(PTRACE_SEIZE, 4242): Permission denied"),
+    ] {
+        let bin = scratch(&format!("syscall-refused-bin-{errno}"));
+        refused_strace(&bin, diag);
+        let stub = bin.join("runtime");
+        write_exe(&stub, STUB_RUNTIME);
+        let out = scratch(&format!("syscall-refused-{errno}"));
+        let o = bare(&["syscall-order", "--out", out.to_str().unwrap(), "--nc-rust", stub.to_str().unwrap()])
+            .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+            .output()
+            .unwrap();
+        let t = text(&o);
+        for label in TRACED {
+            let l = trace_line(&t, label);
+            assert!(l.starts_with(&format!("{label}: unavailable (strace cannot trace ({errno}): ")) && l.contains(diag), "{l}");
+        }
+        assert_eq!(o.status.code(), Some(2), "{errno}: {t}");
+        assert!(summary(&o).starts_with("INCOMPLETE: 2 runtime traces, 0 run, 0 passed, 0 failed, 2 unavailable"), "{t}");
+    }
+    // Any other failure of the traced run is a failure, not an unavailable trace.
+    let bin = scratch("syscall-refused-bin-other");
+    refused_strace(&bin, "strace: exec: No such file or directory");
+    let out = scratch("syscall-refused-other");
+    let o = bare(&["syscall-order", "--out", out.to_str().unwrap(), "--nc-rust", "/bin/true"]).env("PATH", format!("{}:/usr/bin:/bin", bin.display())).output().unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{t}");
+    assert!(trace_line(&t, "nc-rust-native").contains("FAILED"), "{t}");
 }

@@ -15,16 +15,42 @@ fn the_probe_reports_the_peak_rss_of_its_child() {
 
 // @spec NC-DST-CONF-026
 #[test]
-fn the_rss_check_compares_two_run_lengths_per_runtime() {
-    // nc-rust only: the foreign runtimes are unavailable whatever this environment configures.
+fn the_rss_check_compares_two_run_lengths_of_nc_rust() {
     let out = scratch("rss-small");
     let o = bare(&["rss", "--out", out.to_str().unwrap(), "--small", "10000", "--large", "100000"]).output().unwrap();
     let t = text(&o);
     assert!(t.contains("nc-rust 10000 records peak_rss_kib="), "{t}");
     assert!(t.contains("nc-rust 100000 records peak_rss_kib="), "{t}");
     assert!(t.contains("nc-rust delta_kib="), "{t}");
-    assert!(t.contains("nc-go: unavailable") && t.contains("nc-elixir: unavailable"), "{t}");
-    assert_eq!(o.status.code(), Some(2), "{t}");
+    assert!(t.lines().any(|l| l == "nc-rust pass"), "{t}");
+    assert!(!t.contains("nc-go") && !t.contains("nc-elixir"), "{t}");
+    assert_eq!(o.status.code(), Some(0), "{t}");
+    assert!(summary(&o).starts_with("PASS: 1 checks, 1 run, 1 passed"), "{t}");
+}
+
+// @spec NC-DST-CONF-026
+#[test]
+fn the_rss_runs_use_native_operators_partition_3_batch_4096_ring_1024_and_no_ownership_check() {
+    let bin = scratch("rss-args-bin");
+    let log = bin.join("args.log");
+    let stub = bin.join("nc-rust-args");
+    write_exe(&stub, &format!("#!/bin/sh\necho \"$*\" >> '{}'\n", log.display()));
+    let out = scratch("rss-args");
+    let o = bare(&["rss", "--out", out.to_str().unwrap(), "--small", "100", "--large", "200", "--runs", "1"]).env("NC_RUST_BIN", &stub).output().unwrap();
+    let t = text(&o);
+    assert_eq!(o.status.code(), Some(0), "{t}");
+    let runs = std::fs::read_to_string(&log).unwrap();
+    assert_eq!(runs.lines().count(), 2, "{runs}");
+    for l in runs.lines() {
+        let a: Vec<&str> = l.split(' ').collect();
+        let after = |f: &str| a.iter().position(|x| *x == f).map(|i| a[i + 1]);
+        assert_eq!(after("--operator-impl"), Some("native"), "{l}");
+        assert_eq!(after("--partition"), Some("3"), "{l}");
+        assert_eq!(after("--batch"), Some("4096"), "{l}");
+        assert_eq!(after("--ring"), Some("1024"), "{l}");
+        assert_eq!((after("--slots"), after("--operators")), (Some("3000"), Some("fraud.spend,fraud.velocity,fraud.geo")), "{l}");
+        assert!(!a.contains(&"--verify-ownership"), "{l}");
+    }
 }
 
 /// The peak (KiB) after `key=` on `line`.
@@ -70,19 +96,17 @@ fn a_failed_nc_rust_build_fails_the_rss_check() {
 #[test]
 fn an_rss_run_past_the_time_limit_fails_and_its_process_group_is_killed() {
     let bin = scratch("rss-timeout-bin");
-    fake_toolchains(&bin);
     let marker = bin.join("grandchild-survived");
     let stub = hanging_runtime(&bin, &marker);
     let out = scratch("rss-timeout");
     let o = bare(&["rss", "--out", out.to_str().unwrap(), "--small", "1000", "--large", "2000", "--runs", "1"])
-        .env("NC_GO_BIN", &stub)
-        .env("PATH", path_with(&bin))
+        .env("NC_RUST_BIN", &stub)
         .env("NC_CONFORMANCE_TIMEOUT_S", "1")
         .output()
         .unwrap();
     let t = text(&o);
     assert_eq!(o.status.code(), Some(1), "{t}");
-    assert!(t.lines().any(|l| l == "nc-go FAILED timeout after 1 s"), "{t}");
+    assert!(t.lines().any(|l| l == "nc-rust FAILED timeout after 1 s"), "{t}");
     std::thread::sleep(std::time::Duration::from_secs(4));
     assert!(!marker.exists(), "the stand-in's child outlived the timeout kill");
 }

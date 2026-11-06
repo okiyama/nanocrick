@@ -97,64 +97,55 @@ fn stub(script: &str, args: &[&str], bin: &Path) -> Output {
         .unwrap()
 }
 
-// @spec NC-DST-CONF-001
+// @spec NC-DST-CONF-038
 #[test]
-fn dumpers_without_a_runnable_toolchain_exit_69_naming_the_tool() {
+fn the_cobol_dumpers_without_a_runnable_cobc_exit_69_naming_the_tool() {
     let empty = scratch("empty-path");
-    for (script, args, tool) in
-        [("cobol.sh", &["fixed"][..], "cobc"), ("cobol.sh", &["free"][..], "cobc"), ("go.sh", &[][..], "go"), ("elixir.sh", &[][..], "elixir")]
-    {
-        let o = stub(script, args, &empty);
-        assert_eq!(o.status.code(), Some(69), "{script} {args:?}");
-        assert_eq!(String::from_utf8_lossy(&o.stderr).trim(), format!("toolchain missing: {tool}"));
-    }
-}
-
-// @spec NC-DST-CONF-001
-#[test]
-fn a_tool_on_path_that_cannot_start_counts_as_missing() {
-    let bin = scratch("broken-path");
-    for tool in ["cobc", "go", "elixir"] {
-        let p = bin.join(tool);
-        std::fs::write(&p, "#!/bin/sh\nexit 127\n").unwrap();
-        std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-    }
-    for (script, tool) in [("go.sh", "go"), ("elixir.sh", "elixir")] {
-        let o = stub(script, &[], &bin);
-        assert_eq!(o.status.code(), Some(69));
-        assert_eq!(String::from_utf8_lossy(&o.stderr).trim(), format!("toolchain missing: {tool}"));
-    }
-}
-
-// @spec NC-DST-CONF-001
-#[test]
-fn a_runnable_toolchain_without_its_binding_reports_the_binding_path() {
-    let bin = scratch("fake-path");
-    for tool in ["go", "elixir"] {
-        let p = bin.join(tool);
-        std::fs::write(&p, "#!/bin/sh\nexit 0\n").unwrap();
-        std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-    }
-    let repo = crate_dir().join("../../..");
-    for (script, binding) in
-        [("go.sh", "libraries/runtimes/nc-go/abi.go"), ("elixir.sh", "libraries/runtimes/nc-elixir/lib/nanocrick/abi.ex")]
-    {
-        if repo.join(binding).exists() {
-            continue; // the binding exists: this case is covered by the driver run instead
+    let broken = scratch("broken-path");
+    let p = broken.join("cobc");
+    std::fs::write(&p, "#!/bin/sh\nexit 127\n").unwrap();
+    std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    // No `cobc` on PATH, and a `cobc` on PATH whose version command fails: both count as missing.
+    for bin in [&empty, &broken] {
+        for mode in ["fixed", "free"] {
+            let o = stub("cobol.sh", &[mode], bin);
+            assert_eq!(o.status.code(), Some(69), "cobol.sh {mode} with PATH={}", bin.display());
+            assert_eq!(String::from_utf8_lossy(&o.stderr).trim(), "toolchain missing: cobc");
         }
-        let o = stub(script, &[], &bin);
-        assert_eq!(o.status.code(), Some(69));
-        assert_eq!(String::from_utf8_lossy(&o.stderr).trim(), format!("binding missing: {binding}"));
     }
 }
 
-// @spec NC-DST-CONF-001
+/// `nc-layout --out OUT` with `cobc` hidden: `PATH` is the directories of the current `PATH` that
+/// hold no `cobc`.
+fn drive_without_cobc(out: &Path) -> Output {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let kept: Vec<PathBuf> = std::env::split_paths(&path).filter(|d| !d.join("cobc").exists()).collect();
+    Command::new(EXE).arg("--out").arg(out).env("PATH", std::env::join_paths(kept).unwrap()).output().unwrap()
+}
+
+// @spec NC-DST-CONF-038
+#[test]
+fn without_cobc_both_cobol_dumpers_are_missing_and_the_verdict_is_incomplete() {
+    let out = scratch("no-cobc");
+    let o = drive_without_cobc(&out);
+    let text = stdout(&o);
+    for d in ["cobol-fixed", "cobol-free"] {
+        assert_eq!(status(&text, d), format!("{d} toolchain missing: cobc"), "{text}");
+    }
+    assert!(status(&text, "c11").contains("reference"), "{text}");
+    assert_eq!(status(&text, "rust"), "rust identical", "{text}");
+    assert_eq!(o.status.code(), Some(2), "{text}");
+    let summary = text.lines().last().unwrap();
+    assert!(summary.starts_with("INCOMPLETE: 2 of 4 listings identical, 0 differ, 0 failed, 2 unavailable"), "{summary}");
+}
+
+// @spec NC-DST-CONF-001, NC-DST-CONF-038
 #[test]
 fn every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass() {
     let o = drive(&scratch("verdict"), &[]);
     let text = stdout(&o);
     let mut unavailable = 0;
-    for d in ["cobol-fixed", "cobol-free", "go", "elixir"] {
+    for d in ["cobol-fixed", "cobol-free"] {
         let l = status(&text, d);
         if l.contains("toolchain missing:") || l.contains("binding missing:") {
             unavailable += 1;
@@ -165,7 +156,8 @@ fn every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass() {
     let want = if unavailable > 0 { 2 } else { 0 };
     assert_eq!(o.status.code(), Some(want), "{text}");
     let summary = text.lines().last().unwrap();
-    assert!(summary.starts_with(if want == 0 { "PASS" } else { "INCOMPLETE" }), "{summary}");
+    assert!(summary.starts_with(if want == 0 { "PASS: 4 of 4 listings identical" } else { "INCOMPLETE" }), "{summary}");
+    assert!(text.lines().all(|l| !l.starts_with("go ") && !l.starts_with("elixir ")), "{text}");
 }
 
 fn cobc_runs() -> bool {
@@ -222,7 +214,7 @@ fn the_cobol_dumper_leaves_the_copybooks_unmodified() {
         eprintln!("skipped: cobc does not run");
         return;
     }
-    let book = crate_dir().join("../../abi/copybooks");
+    let book = crate_dir().join("../../crates/nanocrick-abi/copybooks");
     let before: Vec<_> = std::fs::read_dir(&book).unwrap().map(|e| std::fs::read(e.unwrap().path()).unwrap()).collect();
     let o = cobol_on_edited_fields("cobol-clean", "free", |t| t.to_string());
     assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
@@ -242,7 +234,7 @@ fn without_a_c_compiler_the_c11_dumper_is_missing_and_the_verdict_incomplete() {
     assert_eq!(status(&text, "rust"), "rust not compared (no c11 reference)", "{text}");
     assert_eq!(o.status.code(), Some(2), "{text}");
     let summary = text.lines().last().unwrap();
-    assert!(summary.starts_with("INCOMPLETE: 0 of 6 listings identical, 0 differ, 0 failed"), "{summary}");
+    assert!(summary.starts_with("INCOMPLETE: 0 of 4 listings identical, 0 differ, 0 failed"), "{summary}");
     assert!(out.join("rust.txt").is_file());
 }
 

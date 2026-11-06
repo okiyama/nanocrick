@@ -24,20 +24,15 @@ pub fn summary(o: &Output) -> String {
     String::from_utf8_lossy(&o.stdout).lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").to_string()
 }
 
-/// `go`/`elixir` runnable and an executable named: when false, those runtimes must be reported unavailable.
-pub fn foreign_runtime_available(tool: &str, env: &str) -> bool {
-    std::env::var_os(env).is_some() && Command::new(tool).arg(if tool == "go" { "version" } else { "--version" }).output().map(|o| o.status.success()).unwrap_or(false)
-}
-
 pub fn write_exe(path: &Path, body: &str) {
     std::fs::write(path, body).unwrap();
     std::fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
 }
 
 /// The runtime-selecting variables of the runner; tests that need a known environment remove them.
-pub const RUNTIME_VARS: [&str; 6] = ["NC_RUST_BIN", "NC_RUST_FAULT_BIN", "NC_GO_BIN", "NC_GO_FAULT_BIN", "NC_ELIXIR_BIN", "NC_ELIXIR_FAULT_BIN"];
+pub const RUNTIME_VARS: [&str; 2] = ["NC_RUST_BIN", "NC_RUST_FAULT_BIN"];
 
-/// `nc-conformance ARGS` with every runtime variable removed and `NC_CONFORMANCE_TIMEOUT_S` unset.
+/// `nc-conformance ARGS` with both `nc-rust` variables removed and `NC_CONFORMANCE_TIMEOUT_S` unset.
 pub fn bare(args: &[&str]) -> Command {
     let mut c = Command::new(EXE);
     c.args(args);
@@ -54,12 +49,6 @@ pub fn failing_cargo(dir: &Path) -> PathBuf {
     let p = dir.join("cargo");
     write_exe(&p, "#!/bin/sh\nprintf 'error: stub build failure\\n\\tsecond line\\n' >&2\nexit 101\n");
     p
-}
-
-/// A directory holding a `go` and an `elixir` that exit 0, so the toolchain checks pass.
-pub fn fake_toolchains(dir: &Path) {
-    write_exe(&dir.join("go"), "#!/bin/sh\nexit 0\n");
-    write_exe(&dir.join("elixir"), "#!/bin/sh\nexit 0\n");
 }
 
 /// `dir` first on `PATH`.

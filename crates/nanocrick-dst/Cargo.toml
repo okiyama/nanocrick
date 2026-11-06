@@ -1,0 +1,35 @@
+[package]
+name = "nanocrick-dst"
+description = "nanocrick deterministic simulation harness: in-memory fault-injecting storage, seeded cases, a HashMap oracle and a proptest differential suite"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/nanocrick-dst"
+readme = "README.md"
+keywords = ["simulation", "deterministic", "fault-injection", "proptest", "stream-processing"]
+categories = ["development-tools::testing", "simulation"]
+# The tests run the reference chain of the unpublished `nc-cli`, so the package carries the library only.
+include = ["/src/**/*.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+# The library keeps its crate name: dependents write `use nc_dst::...`.
+[lib]
+name = "nc_dst"
+
+[dependencies]
+nc-abi = { package = "nanocrick-abi", version = "0.1.0", path = "../nanocrick-abi" }
+nc-core = { package = "nanocrick-core", version = "0.1.0", path = "../nanocrick-core" }
+nc-datagen = { package = "nanocrick-datagen", version = "0.1.0", path = "../nanocrick-datagen" }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+nc-cli = { path = "../nanocrick-cli" }
+
+[[test]]
+name = "sim"
+path = "tests/sim.rs"
+
+[[test]]
+name = "ub"
+path = "tests/ub.rs"

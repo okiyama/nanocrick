@@ -9,14 +9,14 @@ fn axis<T: Ord + Clone>(cells: &[&nc_conformance::matrix::Cell], f: impl Fn(&nc_
 
 // @spec NC-DST-CONF-021, NC-DST-CONF-034
 #[test]
-fn the_matrix_has_432_catalogue_cells_and_48_application_cells_over_the_named_axes() {
+fn the_matrix_has_216_catalogue_cells_and_48_application_cells_over_the_named_axes() {
     let cells = nc_conformance::matrix::cells();
-    assert_eq!(cells.len(), 3 * 4 * 3 * 3 * 2 * 2 + 2 * 2 * 3 * 2 * 2);
+    assert_eq!(cells.len(), 3 * 2 * 3 * 3 * 2 * 2 + 2 * 2 * 3 * 2 * 2);
     let g: Vec<_> = cells.iter().filter(|c| c.fixture != "a1").collect();
     let a: Vec<_> = cells.iter().filter(|c| c.fixture == "a1").collect();
-    assert_eq!((g.len(), a.len()), (432, 48));
+    assert_eq!((g.len(), a.len()), (216, 48));
     assert_eq!(axis(&g, |c| c.fixture), ["g1", "g2", "g3"]);
-    assert_eq!(axis(&g, |c| c.runtime.slug()), ["nc-elixir", "nc-go", "nc-rust-c-ffi", "nc-rust-native"]);
+    assert_eq!(axis(&g, |c| c.runtime.slug()), ["nc-rust-c-ffi", "nc-rust-native"]);
     assert_eq!(axis(&g, |c| c.partition), ["1,1,1", "2,1", "3"]);
     assert_eq!(axis(&a, |c| c.runtime.slug()), ["nc-rust-c-ffi", "nc-rust-native"]);
     assert_eq!(axis(&a, |c| c.partition), ["1,1", "2"]);
@@ -35,27 +35,19 @@ fn every_nc_rust_cell_matches_the_committed_golden_digests() {
     let t = text(&o);
     let tsv = std::fs::read_to_string(out.join("matrix.tsv")).unwrap();
     let rows: Vec<Vec<&str>> = tsv.lines().skip(1).map(|l| l.split('\t').collect()).collect();
-    assert_eq!(rows.len(), 480, "{t}");
+    assert_eq!(rows.len(), 264, "{t}");
     for r in &rows {
-        match r[1] {
-            "nc-rust-native" | "nc-rust-c-ffi" => assert_eq!(r[6], "match", "{r:?}"),
-            "nc-go" if !foreign_runtime_available("go", "NC_GO_BIN") => assert!(r[6] == "unavailable" && r[7].contains("missing"), "{r:?}"),
-            "nc-elixir" if !foreign_runtime_available("elixir", "NC_ELIXIR_BIN") => assert!(r[6] == "unavailable" && r[7].contains("missing"), "{r:?}"),
-            _ => assert_eq!(r[6], "match", "{r:?}"),
-        }
+        assert!(r[1] == "nc-rust-native" || r[1] == "nc-rust-c-ffi", "{r:?}");
+        assert_eq!(r[6], "match", "{r:?}");
     }
     // One line per cell: `<fixture> <runtime> p=<p> b=<b> r=<r> v=<v>: match` for each passing one.
-    let matched = rows.iter().filter(|r| r[6] == "match").count();
-    assert_eq!(t.lines().filter(|l| l.ends_with(": match")).count(), matched, "{t}");
+    assert_eq!(t.lines().filter(|l| l.ends_with(": match")).count(), 264, "{t}");
     assert!(t.lines().any(|l| l == "g1 nc-rust-native p=3 b=4096 r=1024 v=off: match"), "{t}");
     assert!(t.lines().any(|l| l == "a1 nc-rust-c-ffi p=1,1 b=7 r=2 v=on: match"), "{t}");
     assert_eq!(rows.iter().filter(|r| r[0] == "a1" && r[6] == "match").count(), 48, "{t}");
-    let unavailable = rows.iter().filter(|r| r[6] == "unavailable").count();
-    assert_eq!(t.lines().filter(|l| l.contains(": unavailable (")).count(), unavailable, "{t}");
-    assert_eq!(o.status.code(), Some(if unavailable > 0 { 2 } else { 0 }), "{t}");
+    assert_eq!(o.status.code(), Some(0), "{t}");
     let s = summary(&o);
-    assert!(s.starts_with(if unavailable > 0 { "INCOMPLETE" } else { "PASS" }), "{s}");
-    assert!(s.contains("480 cells"), "{s}");
+    assert!(s.starts_with("PASS: 264 cells, 264 run, 264 passed, 0 failed, 0 unavailable"), "{s}");
 }
 
 // @spec NC-DST-CONF-021
@@ -90,7 +82,7 @@ fn tsv_rows(out: &std::path::Path) -> Vec<Vec<String>> {
 // @spec NC-DST-CONF-036
 #[test]
 fn a_filter_combination_that_selects_no_cell_is_a_usage_error() {
-    for combo in [["--fixture", "a1", "--partition", "3"], ["--fixture", "a1", "--runtime", "nc-go"], ["--fixture", "g2", "--partition", "1,1"]] {
+    for combo in [["--fixture", "a1", "--partition", "3"], ["--fixture", "a1", "--partition", "2,1"], ["--fixture", "g2", "--partition", "1,1"]] {
         let out = scratch("matrix-empty-combo").join("never-created");
         let o = bare(&["matrix", "--out", out.to_str().unwrap()]).args(combo).output().unwrap();
         let t = text(&o);
@@ -124,6 +116,7 @@ fn a_failed_nc_rust_build_fails_the_matrix_with_a_one_line_reason() {
 fn a_filter_value_off_its_axis_is_a_usage_error_naming_the_accepted_values() {
     for (flag, bad, named) in [
         ("--runtime", "nc-rust", "nc-rust-native"),
+        ("--runtime", "nc-go", "nc-rust-c-ffi"),
         ("--fixture", "g4", "g2"),
         ("--partition", "4", "1,1,1"),
         ("--batch", "8", "4096"),
@@ -140,42 +133,22 @@ fn a_filter_value_off_its_axis_is_a_usage_error_naming_the_accepted_values() {
 
 // @spec NC-DST-CONF-021
 #[test]
-fn a_foreign_runtime_variable_naming_no_executable_makes_the_runtime_unavailable() {
-    let bin = scratch("matrix-noexec-bin");
-    fake_toolchains(&bin);
-    let plain = bin.join("not-executable");
-    std::fs::write(&plain, "#!/bin/sh\nexit 0\n").unwrap();
-    for (value, name) in [(plain.to_str().unwrap(), "plain"), ("/nonexistent/nc-go", "missing")] {
-        let out = scratch(&format!("matrix-noexec-{name}"));
-        let o = bare(&["matrix", "--out", out.to_str().unwrap(), "--runtime", "nc-go"]).args(ONE_CELL).env("NC_GO_BIN", value).env("PATH", path_with(&bin)).output().unwrap();
-        let t = text(&o);
-        let why = format!("runtime missing: nc-go (NC_GO_BIN={value} is not an executable file)");
-        assert_eq!(o.status.code(), Some(2), "{t}");
-        assert!(t.contains(&format!("nc-go: 1 cells unavailable ({why})")), "{t}");
-        assert_eq!(tsv_rows(&out)[0][7], why);
-    }
-}
-
-// @spec NC-DST-CONF-021
-#[test]
 fn a_run_past_the_time_limit_fails_its_cell_and_its_whole_process_group_is_killed() {
     let bin = scratch("matrix-timeout-bin");
-    fake_toolchains(&bin);
     let marker = bin.join("grandchild-survived");
     let stub = hanging_runtime(&bin, &marker);
     let out = scratch("matrix-timeout");
     let t0 = std::time::Instant::now();
-    let o = bare(&["matrix", "--out", out.to_str().unwrap(), "--runtime", "nc-go"])
+    let o = bare(&["matrix", "--out", out.to_str().unwrap(), "--runtime", "nc-rust-native"])
         .args(ONE_CELL)
-        .env("NC_GO_BIN", &stub)
-        .env("PATH", path_with(&bin))
+        .env("NC_RUST_BIN", &stub)
         .env("NC_CONFORMANCE_TIMEOUT_S", "1")
         .output()
         .unwrap();
     let t = text(&o);
     assert!(t0.elapsed().as_secs() < 20, "{t}");
     assert_eq!(o.status.code(), Some(1), "{t}");
-    assert!(t.lines().any(|l| l == "FAILED g1 nc-go p=3 b=4096 r=1024 v=off: timeout after 1 s"), "{t}");
+    assert!(t.lines().any(|l| l == "FAILED g1 nc-rust-native p=3 b=4096 r=1024 v=off: timeout after 1 s"), "{t}");
     assert_eq!(tsv_rows(&out)[0][6..8], ["failed".to_string(), "timeout after 1 s".to_string()]);
     std::thread::sleep(std::time::Duration::from_secs(4));
     assert!(!marker.exists(), "the stand-in's child outlived the timeout kill");

@@ -1,4 +1,5 @@
-//! Layout conformance driver (conformance-design §2.1): runs the six layout dumpers over
+//! Layout conformance driver (conformance-design §2.1): runs the four layout dumpers (`c11`,
+//! `cobol-fixed`, `cobol-free`, `rust`) over
 //! `fields.txt` and compares every listing with the C11 listing.
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -155,7 +156,7 @@ impl Paths {
         let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         Paths {
             fields: here.join("fields.txt"),
-            abi_dir: here.join("../../abi"),
+            abi_dir: here.join("../../crates/nanocrick-abi/include"),
             dumpers: here.join("dumpers"),
             out: out.unwrap_or_else(|| here.join("target/listings")),
         }
@@ -163,8 +164,8 @@ impl Paths {
 }
 
 /// Runs every dumper, writes `<out>/<dumper>.txt`, compares each listing with `c11`.
-/// Exit 0: all six ran and agree; 1: a difference or a failed dumper; 2: incomplete.
-// @spec NC-DST-CONF-001, NC-CORE-ABI-009
+/// Exit 0: all four ran and agree; 1: a difference or a failed dumper; 2: incomplete.
+// @spec NC-DST-CONF-001, NC-DST-CONF-038, NC-CORE-ABI-009
 pub fn drive(p: &Paths, extra: &[(String, PathBuf)]) -> Report {
     let mut lines = Vec::new();
     let fail = |lines: &mut Vec<String>, msg: String| Report { lines: { lines.push(msg); std::mem::take(lines) }, exit: 1 };
@@ -189,8 +190,6 @@ pub fn drive(p: &Paths, extra: &[(String, PathBuf)]) -> Report {
         ("cobol-fixed".into(), script("cobol.sh", &["fixed"])),
         ("cobol-free".into(), script("cobol.sh", &["free"])),
         ("rust".into(), rust_listing(&rows).map_or_else(Outcome::Failed, Outcome::Listing)),
-        ("go".into(), script("go.sh", &[])),
-        ("elixir".into(), script("elixir.sh", &[])),
     ];
     for (name, path) in extra {
         let o = std::fs::read_to_string(path).map_or_else(|e| Outcome::Failed(format!("read {}: {e}", path.display())), Outcome::Listing);

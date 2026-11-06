@@ -12,3 +12,7 @@ path = "src/main.rs"
 [dependencies]
 nc-datagen = { package = "nanocrick-datagen", path = "../../crates/nanocrick-datagen" }
 sha2 = "0.11"
+
+[dev-dependencies]
+nc-cli = { path = "../../crates/nanocrick-cli" }
+nc-core = { package = "nanocrick-core", path = "../../crates/nanocrick-core" }

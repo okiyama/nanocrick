@@ -1,4 +1,5 @@
-//! Runtime cells: resolving runtimes, running one cell, exporting and digesting (conformance-design §6.3).
+//! Cells: resolving the two `nc-rust` forms, running one cell, exporting and digesting
+//! (conformance-design §6.3).
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::os::unix::process::CommandExt;
@@ -7,24 +8,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-/// A runtime column of the conformance matrix.
+/// A runtime column of the conformance matrix: `nc-rust` with its native operators or with the
+/// Tier-1 C reference operators (`--operator-impl native` / `c-ffi`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Runtime {
     RustNative,
     RustCffi,
-    Go,
-    Elixir,
 }
 
 impl Runtime {
-    pub const ALL: [Runtime; 4] = [Runtime::RustNative, Runtime::RustCffi, Runtime::Go, Runtime::Elixir];
+    pub const ALL: [Runtime; 2] = [Runtime::RustNative, Runtime::RustCffi];
 
     pub fn slug(self) -> &'static str {
         match self {
             Runtime::RustNative => "nc-rust-native",
             Runtime::RustCffi => "nc-rust-c-ffi",
-            Runtime::Go => "nc-go",
-            Runtime::Elixir => "nc-elixir",
         }
     }
 
@@ -49,8 +47,8 @@ pub fn default_out(sub: &str) -> PathBuf {
     crate_dir().join("target/conformance").join(sub)
 }
 
-/// Why a runtime cannot be run: `Unavailable` for a foreign runtime or tool the host lacks (an
-/// incomplete verdict), `Failed` for an `nc-rust` build that fails (a failure).
+/// Why a check cannot run: `Unavailable` for an optional tool the host lacks or may not use
+/// (`strace`; an incomplete verdict), `Failed` for an `nc-rust` build that fails (a failure).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NotRun {
     Unavailable(String),
@@ -163,12 +161,9 @@ pub fn run_limited(cmd: &mut Command, limit: Option<Duration>) -> Result<Finishe
     Ok(Finished { status: status?, stdout, stderr, wall })
 }
 
-fn tool_runs(cmd: &str, arg: &str) -> bool {
-    Command::new(cmd).arg(arg).stdout(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false)
-}
-
 /// The `nc-rust` binary: `NC_RUST_BIN` (`NC_RUST_FAULT_BIN` for the fault-inject build), or a
-/// release build of `libraries/runtimes/nc-rust` into this crate's `target/nc-rust[-fault]/`.
+/// release build of `crates/nanocrick-cli` (`cargo build --release -p nc-cli`, with
+/// `--features fault-inject` for the fault build) into this crate's `target/nc-rust[-fault]/`.
 pub fn nc_rust_bin(fault_inject: bool) -> Result<PathBuf, String> {
     static BUILT: OnceLock<Mutex<[Option<Result<PathBuf, String>>; 2]>> = OnceLock::new();
     let var = if fault_inject { "NC_RUST_FAULT_BIN" } else { "NC_RUST_BIN" };
@@ -200,54 +195,18 @@ fn build_nc_rust(fault_inject: bool) -> Result<PathBuf, String> {
     Ok(target.join("release/nc-rust"))
 }
 
-fn is_executable_file(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(p).map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0).unwrap_or(false)
-}
-
-/// A foreign (non-`nc-rust`) runtime's executable: after the toolchain check (`tool ver`), the value of
-/// the first of `vars` that is set, which must name an executable file (resolved against the current
-/// directory). Unavailable as `toolchain missing: <tool>`, as `runtime missing: <name> (<VAR>=<value>
-/// is not an executable file)`, or as `runtime missing: <name>` asking for `vars[0]` to name `what`.
-fn foreign(tool: &str, ver: &str, vars: &[&str], name: &str, what: &str) -> Result<Exe, NotRun> {
-    if !tool_runs(tool, ver) {
-        return Err(NotRun::Unavailable(format!("toolchain missing: {tool}")));
-    }
-    match vars.iter().find_map(|v| std::env::var_os(v).map(|p| (v, PathBuf::from(p)))) {
-        Some((_, p)) if is_executable_file(&p) => Ok(Exe { path: std::path::absolute(&p).unwrap_or(p), run_flags: vec![] }),
-        Some((v, p)) => Err(NotRun::Unavailable(one_line(&format!("runtime missing: {name} ({v}={} is not an executable file)", p.display())))),
-        None => Err(NotRun::Unavailable(format!("runtime missing: {name} (set {} to {what})", vars[0]))),
-    }
-}
-
-/// Resolves a runtime to an executable, or why it cannot run: unavailable (`toolchain missing:
-/// <tool>` / `runtime missing: <runtime> ...`) or failed (`nc-rust build failed: ...`).
+/// Resolves a runtime to the `nc-rust` executable (`nc_rust`, else [`nc_rust_bin`]) with its
+/// `--operator-impl` flag, or fails with `nc-rust build failed: ...`.
 pub fn resolve(rt: Runtime, nc_rust: Option<&Path>) -> Result<Exe, NotRun> {
-    let rust = |imp: &str| {
-        let path = match nc_rust {
-            Some(p) => p.to_path_buf(),
-            None => nc_rust_bin(false).map_err(NotRun::Failed)?,
-        };
-        Ok(Exe { path, run_flags: vec!["--operator-impl".into(), imp.into()] })
+    let path = match nc_rust {
+        Some(p) => p.to_path_buf(),
+        None => nc_rust_bin(false).map_err(NotRun::Failed)?,
     };
-    match rt {
-        Runtime::RustNative => rust("native"),
-        Runtime::RustCffi => rust("c-ffi"),
-        Runtime::Go => foreign("go", "version", &["NC_GO_BIN"], "nc-go", "its executable"),
-        Runtime::Elixir => foreign("elixir", "--version", &["NC_ELIXIR_BIN"], "nc-elixir", "its executable"),
-    }
-}
-
-/// Resolves `nc-go` or `nc-elixir` to its `fault-inject` build for the crash harness: the executable
-/// named by `NC_GO_FAULT_BIN` / `NC_ELIXIR_FAULT_BIN`, or by `NC_GO_BIN` / `NC_ELIXIR_BIN` when the
-/// fault variable is unset. Only `crash` calls this; the other checks use [`resolve`]. The `nc-rust`
-/// fault-inject build is [`nc_rust_bin`]`(true)`.
-pub fn resolve_fault(rt: Runtime) -> Result<Exe, NotRun> {
-    match rt {
-        Runtime::Go => foreign("go", "version", &["NC_GO_FAULT_BIN", "NC_GO_BIN"], "nc-go", "its fault-inject build"),
-        Runtime::Elixir => foreign("elixir", "--version", &["NC_ELIXIR_FAULT_BIN", "NC_ELIXIR_BIN"], "nc-elixir", "its fault-inject build"),
-        Runtime::RustNative | Runtime::RustCffi => nc_rust_bin(true).map(|path| Exe { path, run_flags: vec![] }).map_err(NotRun::Failed),
-    }
+    let imp = match rt {
+        Runtime::RustNative => "native",
+        Runtime::RustCffi => "c-ffi",
+    };
+    Ok(Exe { path, run_flags: vec!["--operator-impl".into(), imp.into()] })
 }
 
 /// The operator chain of a run, as its `--profile`, `--layout` and `--operators` flags.

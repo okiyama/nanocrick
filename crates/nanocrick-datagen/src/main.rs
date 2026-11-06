@@ -1,5 +1,5 @@
 //! `nc-datagen emit g1|g2|g3|a1 --out FILE`: writes a golden fixture's ingress stream (conformance-design §5),
-//! the same bytes the conformance matrix feeds every runtime. Exit 0 on success, 64 on a usage error,
+//! the same bytes the conformance matrix feeds `nc-rust`. Exit 0 on success, 64 on a usage error,
 //! 74 when the file cannot be written.
 use std::path::Path;
 

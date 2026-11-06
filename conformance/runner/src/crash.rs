@@ -1,8 +1,8 @@
 //! Crash-recovery harness (conformance-design §6.2, §6.3): every named fault point at epochs
-//! 1, 2, 3 and 6 of `K1`, plus a seeded random `kill -9` loop, each recovered and compared with
-//! the uninterrupted baseline.
+//! 1, 2, 3 and 10 (`K1`'s last epoch) of `K1` in the `fault-inject` build of `nc-rust`, plus a
+//! seeded random `kill -9` loop, each recovered and compared with the uninterrupted baseline.
 use crate::cell::{
-    append_garbage, kill_group, nc_rust_bin, one_line, resolve_fault, run_limited, spawn_in_group, time_limit, Digests, Exe, NotRun, RunDir, RunSpec, Runtime, Tally,
+    append_garbage, kill_group, nc_rust_bin, one_line, run_limited, spawn_in_group, time_limit, Digests, Exe, RunDir, RunSpec, Tally,
 };
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
@@ -11,7 +11,8 @@ use std::time::{Duration, Instant};
 
 pub const CREATION_POINTS: [&str; 4] = ["tmp_written", "tmp_synced", "renamed", "dir_synced"];
 pub const IN_PLACE_POINTS: [&str; 3] = ["payload_partial", "header_written", "synced"];
-pub const EPOCHS: [u64; 4] = [1, 2, 3, 6];
+/// Epochs 1, 2, 3 and `K1`'s last epoch.
+pub const EPOCHS: [u64; 4] = [1, 2, 3, 10];
 /// Seed of the random kill loop's SplitMix64 stream.
 pub const RANDOM_SEED: u64 = 0x4352_4153_485F_4B31;
 
@@ -38,15 +39,13 @@ pub fn fault_pairs() -> Vec<FaultPair> {
     v
 }
 
-/// The runtimes the harness drives, by the names `--runtime` takes and the output lines use.
-pub const RUNTIMES: [(&str, Runtime); 3] = [("nc-rust", Runtime::RustNative), ("nc-go", Runtime::Go), ("nc-elixir", Runtime::Elixir)];
+/// The label of every check line.
+const LABEL: &str = "nc-rust";
 
 pub struct Options {
     pub out: PathBuf,
     pub nc_rust: Option<PathBuf>,
     pub nc_rust_fault: Option<PathBuf>,
-    /// Names from [`RUNTIMES`] to run; empty runs all of them.
-    pub runtimes: Vec<String>,
     pub random_iterations: usize,
 }
 
@@ -103,7 +102,7 @@ fn random_kill(exe: &Exe, input: &Path, d: &RunDir, partition: &str, delay: Dura
 }
 
 /// Runs the harness, printing one line per check and a summary; returns the exit code.
-// @spec NC-DST-CONF-023
+// @spec NC-DST-CONF-023, NC-DST-CONF-040
 pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let t0 = Instant::now();
     let limit = Some(time_limit().unwrap_or(Duration::from_secs(crate::cell::DEFAULT_TIME_LIMIT_S)));
@@ -138,41 +137,37 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     };
     print(&format!("baseline K1 nc-rust native p=3: egress {} dlq {} export {} ({} ms)", want.egress, want.dlq, want.export, base_wall.as_millis()));
 
-    for (label, rt) in RUNTIMES.into_iter().filter(|(label, _)| o.runtimes.is_empty() || o.runtimes.iter().any(|r| r == label)) {
-        let exe = match (rt, &o.nc_rust_fault) {
-            (Runtime::RustNative, Some(p)) => Ok(Exe { path: p.clone(), run_flags: vec![] }),
-            _ => resolve_fault(rt),
-        };
-        let exe = match exe {
-            Ok(e) => e,
-            Err(why) => {
-                tally.total += checks_per_runtime;
-                tally.not_run(label, &why, checks_per_runtime);
-                match &why {
-                    NotRun::Unavailable(r) => print(&format!("{label}: {checks_per_runtime} checks unavailable ({r})")),
-                    NotRun::Failed(r) => print(&format!("{label}: {checks_per_runtime} checks FAILED ({r})")),
-                }
-                continue;
-            }
-        };
+    let label = LABEL;
+    let fault_exe = match o.nc_rust_fault.clone().map(Ok).unwrap_or_else(|| nc_rust_bin(true)) {
+        Ok(path) => Exe { path, run_flags: vec![] },
+        Err(r) => {
+            tally.total += checks_per_runtime;
+            tally.failed += checks_per_runtime;
+            print(&format!("{label}: {checks_per_runtime} checks FAILED ({r})"));
+            print(&tally.summary("checks", t0.elapsed()));
+            return tally.exit();
+        }
+    };
+    let exe = &fault_exe;
+    {
         for (n, p) in fault_pairs().into_iter().enumerate() {
             tally.total += 1;
             let what = format!("{label} {}@{}", p.point, p.epoch);
             let res = (|| -> Result<String, String> {
                 let d = RunDir::fresh(o.out.join(format!("{label}-fault-{n:02}"))).map_err(|e| e.to_string())?;
-                let mut c = d.command(&exe, &input, &spec("3"));
+                let mut c = d.command(exe, &input, &spec("3"));
                 c.env("NC_FAULT_POINT", p.point).env("NC_FAULT_EPOCH", p.epoch.to_string());
                 let st = run_limited(&mut c, limit)?.status;
                 let killed = st.signal() == Some(9);
                 let r = match (p.on_path, killed) {
                     (true, true) => {
-                        recover(&exe, &input, &d, "3", &want, limit)?;
+                        recover(exe, &input, &d, "3", &want, limit)?;
                         "killed, recovered, match".to_string()
                     }
                     (true, false) => return Err(format!("fault point not exposed (run ended with {st}, no SIGKILL)")),
                     (false, true) => return Err("FAILED: fired off the commit path".into()),
                     (false, false) if st.success() => {
-                        let bad = d.digests(&exe, limit)?.differing(&want);
+                        let bad = d.digests(exe, limit)?.differing(&want);
                         if !bad.is_empty() {
                             return Err(format!("MISMATCH {} differ from the baseline", bad.join(",")));
                         }
@@ -195,10 +190,10 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             }
         }
         if o.random_iterations > 0 {
-            // The window: twice this runtime's own uninterrupted K1 wall time.
+            // The window: twice the fault-inject build's uninterrupted K1 wall time.
             let own = (|| -> Result<Duration, String> {
                 let d = RunDir::fresh(o.out.join(format!("{label}-k1-wall"))).map_err(|e| e.to_string())?;
-                let r = d.run(&exe, &input, &spec("3"), limit)?;
+                let r = d.run(exe, &input, &spec("3"), limit)?;
                 if !r.status.success() {
                     return Err(format!("run failed ({}): {}", r.status, r.stop_line()));
                 }
@@ -215,7 +210,8 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                         print(&format!("{label} random-kill iteration {it} p={}: FAILED uninterrupted K1 run for the window: {e}", PARTITIONS[it % 3]));
                     }
                     print(&format!("{label} random-kill {} iterations: no window (uninterrupted K1 run failed)", o.random_iterations));
-                    continue;
+                    print(&tally.summary("checks", t0.elapsed()));
+                    return tally.exit();
                 }
             };
             let mut rng = nc_datagen::SplitMix64::new(RANDOM_SEED);
@@ -228,7 +224,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 let what = format!("{label} random-kill iteration {it} p={partition} delay {delay} us");
                 let res = (|| -> Result<Landed, String> {
                     let d = RunDir::fresh(o.out.join(format!("{label}-random-{it:02}"))).map_err(|e| e.to_string())?;
-                    let l = random_kill(&exe, &input, &d, partition, Duration::from_micros(delay), &want, limit)?;
+                    let l = random_kill(exe, &input, &d, partition, Duration::from_micros(delay), &want, limit)?;
                     let _ = std::fs::remove_dir_all(&d.0);
                     Ok(l)
                 })();

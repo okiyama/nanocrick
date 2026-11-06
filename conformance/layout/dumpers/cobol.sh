@@ -5,7 +5,7 @@
 # line (ADDRESS OF / LENGTH OF), compiles it with `cobc -x -fixed` or `cobc -x -free`, and runs it.
 # The free-form variant COPYs a margin-stripped copy of each copybook made under target/; the
 # canonical copybooks are never modified. Exit 69 when cobc does not run.
-# @spec NC-DST-CONF-001, NC-CORE-ABI-009
+# @spec NC-DST-CONF-001, NC-DST-CONF-038, NC-CORE-ABI-009
 case "$1" in
 fixed | free) mode=$1 ;;
 *) echo "usage: cobol.sh fixed|free FIELDS_TXT" >&2; exit 64 ;;
@@ -17,7 +17,7 @@ if ! cobc --version >/dev/null 2>&1; then
 fi
 case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 here=$(cd "$here" && pwd) || exit 1
-copybooks=$here/../../../abi/copybooks
+copybooks=$here/../../../crates/nanocrick-abi/copybooks
 work=$here/../target/cobol/$mode.$$
 mkdir -p "$work" || exit 1
 

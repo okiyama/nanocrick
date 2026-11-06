@@ -1,5 +1,5 @@
 //! Peak-RSS delta check (conformance-design §6.1 `C3`, §6.3): a `10^7`-record run's peak RSS
-//! exceeds a `10^6`-record run's by less than 4 MiB, per runtime.
+//! exceeds a `10^6`-record run's by less than 4 MiB, for `nc-rust --operator-impl native`.
 use crate::cell::{one_line, resolve, run_limited, time_limit, NotRun, RunDir, RunSpec, Runtime, Tally};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -84,8 +84,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             return 1;
         }
     };
-    let runtimes = [("nc-rust", Runtime::RustNative), ("nc-go", Runtime::Go), ("nc-elixir", Runtime::Elixir)];
-    let exes: Vec<_> = runtimes.iter().map(|(l, rt)| (*l, resolve(*rt, o.nc_rust.as_deref()))).collect();
+    let exes = [("nc-rust", resolve(Runtime::RustNative, o.nc_rust.as_deref()))];
     let mut inputs = Vec::new();
     if exes.iter().any(|(_, e)| e.is_ok()) {
         for n in [o.small, o.large] {
@@ -118,7 +117,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 let mut runs = Vec::new();
                 for k in 1..=o.runs {
                     let d = RunDir::fresh(o.out.join(format!("{label}-{n}"))).map_err(|e| e.to_string())?;
-                    let spec = RunSpec { chain: &crate::cell::FRAUD_CHAIN, slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
+                    let spec = RunSpec { chain: &crate::cell::FRAUD_CHAIN, slots: 3000, partition: "3".into(), batch: Some(4096), ring: Some(1024), verify_ownership: false };
                     let t = Instant::now();
                     let kib = measure(&probe_exe, d.command(&exe, input, &spec), limit)?;
                     print(&format!("{label} {n} records run {k}/{} peak_rss_kib={kib} ({:.1} s)", o.runs, t.elapsed().as_secs_f64()));
@@ -149,6 +148,6 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             }
         }
     }
-    print(&tally.summary("runtimes", t0.elapsed()));
+    print(&tally.summary("checks", t0.elapsed()));
     tally.exit()
 }

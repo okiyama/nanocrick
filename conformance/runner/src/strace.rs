@@ -1,6 +1,6 @@
 //! Creation-commit syscall order (conformance-design §6.1 syscall-trace check, §6.3).
 //! Parses `strace -f -y` output and checks write → fdatasync(target.tmp) → rename → fsync(dir).
-use crate::cell::{one_line, resolve, run_limited, time_limit, NotRun, RunDir, RunSpec, Runtime, Tally};
+use crate::cell::{one_line, resolve, run_limited, stop_line, time_limit, NotRun, RunDir, RunSpec, Runtime, Tally};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
@@ -156,14 +156,30 @@ pub struct Options {
     pub nc_rust: Option<PathBuf>,
 }
 
-/// The traced runtimes (conformance-design §6.3 `syscall-order`): `nc-rust` with native operators,
-/// `nc-rust` with the C reference operators (`--operator-impl c-ffi`) and `nc-go`. A trace is
-/// reported, and its run directory named, by the runtime name `matrix.tsv` uses.
-const TRACED: [Runtime; 3] = [Runtime::RustNative, Runtime::RustCffi, Runtime::Go];
+/// The traced forms (conformance-design §6.3 `syscall-order`): `nc-rust` with native operators and
+/// `nc-rust` with the C reference operators (`--operator-impl c-ffi`). A trace is reported, and its
+/// run directory named, by the runtime name `matrix.tsv` uses.
+const TRACED: [Runtime; 2] = [Runtime::RustNative, Runtime::RustCffi];
+
+/// When `strace` was not permitted to trace (`EPERM` or `EACCES`, as under a restrictive
+/// `ptrace_scope` or in a container), the unavailable reason naming the error, from `strace`'s own
+/// diagnostic lines (`strace: ...: Operation not permitted` / `Permission denied`).
+pub fn trace_not_permitted(strace_stderr: &str) -> Option<String> {
+    strace_stderr.lines().filter(|l| l.trim_start().starts_with("strace: ")).find_map(|l| {
+        let errno = if l.contains("Operation not permitted") || l.contains("EPERM") {
+            "EPERM"
+        } else if l.contains("Permission denied") || l.contains("EACCES") {
+            "EACCES"
+        } else {
+            return None;
+        };
+        Some(one_line(&format!("strace cannot trace ({errno}): {}", l.trim())))
+    })
+}
 
 /// Runs `G1` under `strace` in each traced runtime and checks both creation commits of each
 /// trace; returns the exit code.
-// @spec NC-DST-CONF-025
+// @spec NC-DST-CONF-025, NC-DST-CONF-039, NC-DST-CONF-041
 pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let t0 = Instant::now();
     let limit = Some(time_limit().unwrap_or(std::time::Duration::from_secs(crate::cell::DEFAULT_TIME_LIMIT_S)));
@@ -202,8 +218,9 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 continue;
             }
         };
-        let res = (|| -> Result<usize, String> {
-            let d = RunDir::fresh(out.join(label)).map_err(|e| e.to_string())?;
+        let res = (|| -> Result<usize, NotRun> {
+            let fail = |m: String| NotRun::Failed(m);
+            let d = RunDir::fresh(out.join(label)).map_err(|e| fail(e.to_string()))?;
             let trace = d.p("strace.txt");
             let spec = RunSpec { chain: &crate::cell::FRAUD_CHAIN, slots: 3000, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
             let mut c = Command::new("strace");
@@ -211,14 +228,17 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 .arg(&trace)
                 .arg(&exe.path)
                 .args(d.run_args(&exe, &input, &spec));
-            let st = run_limited(&mut c, limit)?.status;
-            if !st.success() {
-                return Err(format!("traced run failed: {st}"));
+            let f = run_limited(&mut c, limit).map_err(fail)?;
+            if !f.status.success() {
+                if let Some(why) = trace_not_permitted(&f.stderr) {
+                    return Err(NotRun::Unavailable(why));
+                }
+                return Err(fail(format!("traced run failed: {}: {}", f.status, stop_line(&f.stderr))));
             }
-            let text = std::fs::read_to_string(&trace).map_err(|e| e.to_string())?;
-            let n = check_creation_commits(&parse(&text), &d.p("sp"))?;
+            let text = std::fs::read_to_string(&trace).map_err(|e| fail(e.to_string()))?;
+            let n = check_creation_commits(&parse(&text), &d.p("sp")).map_err(fail)?;
             if n != 2 {
-                return Err(format!("expected 2 creation commits (epochs 1 and 2), found {n}"));
+                return Err(fail(format!("expected 2 creation commits (epochs 1 and 2), found {n}")));
             }
             Ok(n)
         })();
@@ -227,9 +247,12 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
                 tally.passed += 1;
                 print(&format!("{label}: {n} creation commits in order (write, fdatasync(tmp), rename, fsync(dir))"));
             }
-            Err(m) => {
-                tally.failed += 1;
-                print(&format!("{label}: FAILED {}", one_line(&m)));
+            Err(why) => {
+                tally.not_run(label, &why, 1);
+                match &why {
+                    NotRun::Unavailable(r) => print(&format!("{label}: unavailable ({r})")),
+                    NotRun::Failed(m) => print(&format!("{label}: FAILED {}", one_line(m))),
+                }
             }
         }
     }
