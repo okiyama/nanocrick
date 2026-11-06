@@ -27,6 +27,9 @@ pub mod error {
         /// This run's counters up to the halt, when the pipeline had started.
         #[cfg(feature = "fs")]
         pub report: Option<Box<crate::pipeline::RunReport>>,
+        /// The run's restore had completed when the error occurred.
+        #[cfg(feature = "fs")]
+        pub after_restore: bool,
     }
 
     /// The sysexits code of each stable error code (runtime-design §7).
@@ -55,6 +58,8 @@ pub mod error {
                 violation: None,
                 #[cfg(feature = "fs")]
                 report: None,
+                #[cfg(feature = "fs")]
+                after_restore: false,
             }
         }
 

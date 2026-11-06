@@ -87,3 +87,26 @@ fn export_refuses_an_output_path_naming_a_savepoint_file() {
     }
     assert_eq!(snapshot(&savepoint_files(&base)), before);
 }
+
+/// `inspect` reports `slab_write_offset` as a JSON number immediately after `barrier_timestamp_ns`.
+// @spec NC-CORE-STATE-062
+#[test]
+fn inspect_reports_slab_write_offset_after_barrier_timestamp_ns() {
+    let dir = tmpdir("inspect-slab");
+    let base = dir.join("sp");
+    let state = nc_core::state::StateTable::new(3000);
+    let (mut store, _) = nc_core::savepoint::Store::open(&base, &expect(3000), &state).unwrap();
+    let h = nc_core::savepoint::CommitHeader { slab_write_offset: 987_654_321_012, ..header(1, 1, 0, 0) };
+    store.commit(&state, &h).unwrap();
+    let json = inspect(&file_a(&base)).unwrap();
+    let want = format!("\"barrier_timestamp_ns\":{},\"slab_write_offset\":987654321012,\"header_crc32\":", h.barrier_timestamp_ns);
+    assert!(json.contains(&want), "{json}");
+    let keys: Vec<&str> = json.trim_matches(|c| c == '{' || c == '}').split(',').map(|kv| kv.split(':').next().unwrap().trim_matches('"')).collect();
+    assert_eq!(
+        keys,
+        [
+            "magic", "layout_version", "header_size", "slot_size", "profile_id", "chunk_size", "chunk_count", "slot_count", "epoch_id", "ingress_record_offset",
+            "egress_record_offset", "dlq_record_offset", "state_root", "barrier_timestamp_ns", "slab_write_offset", "header_crc32"
+        ]
+    );
+}

@@ -103,9 +103,7 @@ The `fs` feature (default) holds the file-backed savepoint store, file sources a
 threaded pipeline, and needs a Unix target (it is developed and tested on Linux x86-64); with
 `default-features = false` the crate builds for `wasm32-unknown-unknown` and other targets.
 
-The design and the requirements live in the repository, <https://github.com/okiyama/nanocrick>,
-which also holds unreleased Go and Elixir reference runtimes that produce the same bytes for the
-built-in layouts.
+The design and the requirements live in the repository, <https://github.com/okiyama/nanocrick>.
 
 ## License
 

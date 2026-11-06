@@ -242,3 +242,108 @@ fn a_panicking_tick_handler_halts_with_invariant_and_no_commit() {
         assert!(!file_b(&d.join("sp")).exists(), "{part:?}: no commit after the halt");
     }
 }
+
+fn run_with(dir: &Path, partition: &[usize], batch: usize, ring: usize, stop_at: Option<u64>, h: impl TickHandler) -> Result<RunReport, NcError> {
+    let thread = Arc::new(Mutex::new(None));
+    let ops: Vec<Box<dyn Operator>> = (0..3).map(|k| Box::new(Count { k, thread: thread.clone() }) as Box<dyn Operator>).collect();
+    let mut b = Pipeline::builder()
+        .source(FileSource::open(&dir.join("in.bin")).unwrap())
+        .sink(FileSink::open(&dir.join("out.bin")).unwrap())
+        .dlq(FileSink::open(&dir.join("dlq.bin")).unwrap())
+        .savepoint(dir.join("sp"))
+        .operators(ops)
+        .partition(partition)
+        .profile(profile::ACCOUNT)
+        .layout(layout::FRAUD_AUTH)
+        .slot_count(SLOTS)
+        .batch_size(batch)
+        .ring_capacity(ring)
+        .tick_handler(h);
+    if let Some(e) = stop_at {
+        b = b.stop_at_epoch(e);
+    }
+    b.build()?.run()
+}
+
+// @spec NC-CORE-RT-078
+#[test]
+fn a_tick_handler_dividing_by_zero_halts_as_a_handler_panic() {
+    for part in [&[3usize][..], &[1, 1, 1][..]] {
+        let d = fresh("tick-div0", &[data(1, 1), checkpoint(1), data(2, 2), tick(1), data(3, 3), checkpoint(2), eos()]);
+        let h = |t: u64, ts: u64, s: &StateTable| {
+            let q = std::hint::black_box(ts as i64 - 1_000 * t as i64);
+            let mut slot = s.read_slot(1);
+            slot[40..48].copy_from_slice(&((t as i64) / q).to_le_bytes());
+            s.write_slot(1, &slot);
+        };
+        let e = run_with(&d, part, 4096, 1024, None, h).unwrap_err();
+        assert_eq!((e.code, e.exit_code), ("NC-E-INVARIANT", 70), "{part:?}");
+        assert_eq!(e.report.map(|r| (r.records_in, r.epochs_committed)), Some((4, 1)), "{part:?}");
+        assert!(!file_b(&d.join("sp")).exists(), "{part:?}: no commit after the halt");
+    }
+}
+
+/// A handler that keeps scratch memory it rebuilds from the table on every call, takes a snapshot
+/// of the table at ticks 1, 4, 7 and loads it back at ticks 3, 6, 9 (a rewind). Its writes depend
+/// only on the TICK, the table and its own snapshots.
+struct Rewind {
+    grid: Vec<u64>,
+    snap: Option<Vec<u8>>,
+}
+
+impl Rewind {
+    fn new() -> Rewind {
+        Rewind { grid: Vec::with_capacity(SLOTS as usize), snap: None }
+    }
+}
+
+impl TickHandler for Rewind {
+    fn on_tick(&mut self, t: u64, ts: u64, state: &StateTable) {
+        self.grid.clear();
+        for d in 0..SLOTS as u32 {
+            let s = state.read_slot(d);
+            self.grid.push((0..3).map(|k| u64::from_le_bytes(s[8 * k..8 * k + 8].try_into().unwrap())).sum());
+        }
+        match t % 3 {
+            1 => self.snap = Some(state.as_bytes()[..SLOTS as usize * 64].to_vec()),
+            0 => state.load(self.snap.as_ref().expect("a snapshot from an earlier call")),
+            _ => {}
+        }
+        let total: u64 = self.grid.iter().sum();
+        let mut s = state.read_slot(tick_slot(t));
+        s[40..48].copy_from_slice(&(total.wrapping_mul(31) ^ ts).to_le_bytes());
+        state.write_slot(tick_slot(t), &s);
+    }
+}
+
+/// The handler's inputs, and so its writes, are the same in every partition, batch size and ring
+/// capacity and after a restore: the outputs of every run are byte-identical.
+// @spec NC-CORE-RT-083
+#[test]
+fn tick_handler_writes_depend_only_on_the_tick_the_table_and_its_own_snapshots() {
+    let recs = ingress();
+    let base = fresh("rewind-base", &recs);
+    run_with(&base, &[3], 4096, 1024, None, Rewind::new()).unwrap();
+    let want = outputs(&base);
+    // The rewinds took effect: ticks 3, 6, 9 restored the counters of ticks 1, 4, 7.
+    let ex = &want.2;
+    let counter = |d: u32| u64::from_le_bytes(ex[4096 + d as usize * 64..4096 + d as usize * 64 + 8].try_into().unwrap());
+    let total: u64 = (0..SLOTS as u32).map(counter).sum();
+    assert!(total < 36, "the rewinds removed records from the counters: {total}");
+    assert_ne!(tick_word(ex, tick_slot(9)), 0);
+    for part in [&[3usize][..], &[2, 1][..], &[1, 1, 1][..]] {
+        for batch in [1, 7, 4096] {
+            for ring in [2, 1024] {
+                let d = fresh("rewind", &recs);
+                run_with(&d, part, batch, ring, None, Rewind::new()).unwrap();
+                assert!(outputs(&d) == want, "{part:?} batch {batch} ring {ring}");
+            }
+        }
+    }
+    for e in [1, 2] {
+        let d = fresh("rewind-restore", &recs);
+        run_with(&d, &[2, 1], 7, 2, Some(e), Rewind::new()).unwrap();
+        run_with(&d, &[1, 1, 1], 1, 1024, None, Rewind::new()).unwrap();
+        assert!(outputs(&d) == want, "restored after epoch {e}");
+    }
+}

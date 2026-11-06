@@ -5,6 +5,8 @@ use nc_core::state::{DirtyBitmap, StateTable};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+pub mod storage;
+
 
 /// Root for this test binary's scratch directories, under cargo's per-target temp dir. On first
 /// use it removes directories left by earlier runs of the same test binary.
@@ -115,6 +117,7 @@ pub fn header(epoch: u64, ingress: u64, egress: u64, dlq: u64) -> CommitHeader {
         egress_record_offset: egress,
         dlq_record_offset: dlq,
         barrier_timestamp_ns: 1_700_000_000_000_000_000 + epoch,
+        slab_write_offset: 0,
     }
 }
 

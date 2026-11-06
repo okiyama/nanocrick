@@ -152,6 +152,7 @@ fn oracle(recs: &[WireRecord]) -> (Vec<u8>, Vec<u8>, Vec<u8>) {
                     egress_record_offset: egress.len() as u64,
                     dlq_record_offset: dl.len() as u64,
                     barrier_timestamp_ns: r.timestamp_ns,
+                    slab_write_offset: 0,
                 };
                 export = image(&t, 0x8000, &h);
                 continue;

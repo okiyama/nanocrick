@@ -1,8 +1,8 @@
 //! Stage threads, SPSC stage rings, barriers and the terminal stage (runtime-design §2–4).
-use super::{current_record, set_current_record, violation_of, Config, OpInfo, Operator, RunReport, Sink, Source, StopReason, TickHandler, Verdict, DROP, EMIT, PASS, REJECT};
+use super::{current_record, set_current_record, violation_of, Config, OpInfo, OpenStore, Operator, RunReport, Sink, Source, StopReason, TickHandler, Verdict, DROP, EMIT, PASS, REJECT};
 use crate::forms::{dlq_record, egress_record};
 use crate::restore::{check_ingress, prepare_sinks};
-use crate::savepoint::{CommitHeader, Expect, Store};
+use crate::savepoint::{CommitHeader, Committer, Expect};
 use crate::state::{DirtyBitmap, StateTable};
 use crate::validate::{validate, ValidationCtx};
 use crate::phases::{self, Phase};
@@ -35,8 +35,9 @@ struct Envelope {
 
 enum Msg {
     Rec(Envelope),
-    /// A valid CHECKPOINT, carrying the private dirty bitmaps of the stages it passed.
-    Barrier(Envelope, Vec<DirtyBitmap>),
+    /// A valid CHECKPOINT, carrying the private dirty bitmaps of the stages it passed and the
+    /// source's sidecar cursor that stage 0 read for it.
+    Barrier(Envelope, Vec<DirtyBitmap>, u64),
     /// A valid TICK in a pipeline with a tick handler: a drain point like a barrier.
     Tick(Envelope),
     /// Clean end of input at a record boundary.
@@ -319,8 +320,9 @@ struct Ingress {
 
 impl Ingress {
     /// The next sub-batch: validated records up to a barrier, END_OF_STREAM, end of input or
-    /// the end of the read buffer.
-    // @spec NC-CORE-RT-020, NC-CORE-RT-024, NC-CORE-RT-025, NC-CORE-RT-026
+    /// the end of the read buffer. The source is pulled again only once every record of the
+    /// previous pull has been validated and handed on.
+    // @spec NC-CORE-RT-020, NC-CORE-RT-024, NC-CORE-RT-025, NC-CORE-RT-026, NC-CORE-RT-064, NC-CORE-RT-084
     fn next(&mut self, out: &mut Vec<Msg>) -> Result<(), StageErr> {
         if self.done {
             return Ok(());
@@ -372,8 +374,11 @@ impl Ingress {
                         return Ok(());
                     }
                     status::CHECKPOINT => {
-                        // A barrier envelope's fate is unused: `Msg::Barrier` itself marks it.
-                        out.push(Msg::Barrier(env(rec, Fate::Tick), Vec::new()));
+                        // The sidecar cursor, once per valid barrier and before the next pull
+                        // (NC-CORE-RT-064). A barrier envelope's fate is unused: `Msg::Barrier`
+                        // itself marks it.
+                        let sidecar = self.source.sidecar_offset();
+                        out.push(Msg::Barrier(env(rec, Fate::Tick), Vec::new(), sidecar));
                         return Ok(());
                     }
                     _ => unreachable!("validated status"),
@@ -421,7 +426,7 @@ enum Flow {
 struct Terminal<'s> {
     sink: Box<dyn Sink>,
     dlq: Box<dyn Sink>,
-    store: Store,
+    store: Box<dyn Committer>,
     state: &'s StateTable,
     out_buf: Vec<WireRecord>,
     dlq_buf: Vec<WireRecord>,
@@ -466,7 +471,7 @@ impl Terminal<'_> {
 
     /// Writes egress and DLQ in ingress order, counts, commits at barriers, and runs the tick
     /// handler at a drained TICK.
-    // @spec NC-CORE-RT-012, NC-CORE-RT-022, NC-CORE-STATE-022, NC-CORE-STATE-024, NC-CORE-RT-027, NC-CORE-RT-028
+    // @spec NC-CORE-RT-012, NC-CORE-RT-022, NC-CORE-RT-065, NC-CORE-STATE-022, NC-CORE-STATE-024, NC-CORE-RT-027, NC-CORE-RT-028, NC-CORE-RT-083
     fn handle(&mut self, batch: &mut Vec<Msg>, own: &mut DirtyBitmap) -> Result<Flow, StageErr> {
         for m in batch.drain(..) {
             match m {
@@ -491,7 +496,7 @@ impl Terminal<'_> {
                         Fate::Live => return Err(NcError::new("NC-E-INVARIANT", "a LIVE record reached the end of the chain").into()),
                     }
                 }
-                Msg::Barrier(e, mut bitmaps) => {
+                Msg::Barrier(e, mut bitmaps, sidecar) => {
                     self.c.records_in += 1;
                     self.c.records_control += 1;
                     let (egress_off, dlq_off) = self.flush_sync()?;
@@ -504,6 +509,7 @@ impl Terminal<'_> {
                         egress_record_offset: egress_off,
                         dlq_record_offset: dlq_off,
                         barrier_timestamp_ns: e.rec.timestamp_ns,
+                        slab_write_offset: sidecar,
                     };
                     self.store.commit(self.state, &h)?;
                     self.c.epochs_committed += 1;
@@ -585,14 +591,14 @@ fn run_stage(input: &mut Input, core: &mut Core<'_>, output: &mut Output<'_>, ba
             return Err(e);
         }
         let barrier = match batch.last() {
-            Some(Msg::Barrier(e, _)) => Some(e.rec.sequence_id),
+            Some(Msg::Barrier(e, _, _)) => Some(e.rec.sequence_id),
             _ => None,
         };
         let ticked = matches!(batch.last(), Some(Msg::Tick(_)));
         let end = batch.last().is_some_and(|m| m.is_boundary()) && barrier.is_none() && !ticked;
         match output {
             Output::Ring { tx, ack } => {
-                if let Some(Msg::Barrier(_, bms)) = batch.last_mut() {
+                if let Some(Msg::Barrier(_, bms, _)) = batch.last_mut() {
                     bms.push(std::mem::replace(&mut core.bitmap, DirtyBitmap::new(core.state.slot_count())));
                 }
                 let span = phases::start(Phase::RingSend);
@@ -662,8 +668,15 @@ fn report(c: &Counters, restored_epoch: u64, stop: StopReason) -> RunReport {
     }
 }
 
+/// Restores the savepoint pair, then runs the stages. The restore follows state-design §6: the
+/// store's restore (stale `.tmp` removal, validation, selection, config compare, load), the
+/// ingress check, the sink truncation, then `Source::restore_sidecar`, all timed as the `restore`
+/// phase, and only then the `--stop-at-epoch E <= restored epoch` check.
+// @spec NC-CORE-RT-066, NC-CORE-RT-067, NC-CORE-RT-068, NC-CORE-RT-073, NC-CORE-RT-075, NC-CORE-RT-043, NC-CORE-STATE-076
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     cfg: Config,
+    open_store: OpenStore,
     mut source: Box<dyn Source>,
     mut sink: Box<dyn Sink>,
     mut dlq: Box<dyn Sink>,
@@ -672,20 +685,30 @@ pub(super) fn run(
     tick: Option<Box<dyn TickHandler>>,
 ) -> Result<RunReport, NcError> {
     let state = StateTable::new(cfg.slot_count);
-    let (store, restored) = Store::open(&cfg.savepoint, &Expect { slot_count: cfg.slot_count, profile_id: cfg.profile_id }, &state)?;
+    let restore = phases::start(Phase::Restore);
+    // Selection touches nothing but the savepoint files: the sinks and the sidecar are touched
+    // only after an image is selected or a fresh start is decided.
+    let (store, restored) = open_store(&cfg.savepoint, &Expect { slot_count: cfg.slot_count, profile_id: cfg.profile_id }, &state)?;
     let rh = restored.as_ref().map(|r| r.header);
     let restored_epoch = rh.map_or(0, |h| h.epoch_id);
-    // After a successful restore every error exit reports `last_epoch` = the restored epoch.
-    let after_restore = |mut e: NcError| {
+    // After the selection every error exit reports `last_epoch` = the restored epoch.
+    let selected = |mut e: NcError| {
         e.report = Some(Box::new(report(&Counters::default(), restored_epoch, StopReason::Error)));
         e
     };
-    let start = check_ingress(source.as_mut(), rh.as_ref()).map_err(after_restore)?;
-    prepare_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref()).map_err(after_restore)?;
+    let start = check_ingress(source.as_mut(), rh.as_ref()).map_err(selected)?;
+    prepare_sinks(sink.as_mut(), dlq.as_mut(), rh.as_ref()).map_err(selected)?;
+    source.restore_sidecar(rh.map_or(0, |h| h.slab_write_offset)).map_err(selected)?;
+    restore.stop();
+    // From here on the restore has completed (runtime-design §5.1: the phases line is written).
+    let restored_ok = |mut e: NcError| {
+        e.after_restore = true;
+        e
+    };
     // Checked after the whole restore (runtime-design §7 error precedence step 5).
     if let Some(e) = cfg.stop_at_epoch {
         if e <= restored_epoch {
-            return Err(after_restore(NcError::new("NC-E-USAGE", format!("--stop-at-epoch {e} is not after the restored epoch {restored_epoch}"))));
+            return Err(restored_ok(selected(NcError::new("NC-E-USAGE", format!("--stop-at-epoch {e} is not after the restored epoch {restored_epoch}")))));
         }
     }
 
@@ -797,10 +820,10 @@ pub(super) fn run(
             rep.records_in = i - start + 1;
         }
         e.report = Some(Box::new(rep));
-        return Err(e);
+        return Err(restored_ok(e));
     }
     match stop {
         Some(reason) => Ok(report(&counters, restored_epoch, reason)),
-        None => Err(NcError::new("NC-E-INVARIANT", "pipeline stages stopped without a stop reason")),
+        None => Err(restored_ok(selected(NcError::new("NC-E-INVARIANT", "pipeline stages stopped without a stop reason")))),
     }
 }

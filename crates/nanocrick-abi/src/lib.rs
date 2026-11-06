@@ -461,8 +461,11 @@ pub struct SavepointHeader {
     pub state_root: [u8; 32],
     /// Byte 96: `timestamp_ns` of the committing barrier.
     pub barrier_timestamp_ns: u64,
-    /// Byte 104: reserved, must be zero.
-    pub _reserved: [u8; 20],
+    /// Byte 104: committed byte length of the ingress sidecar slab (`SH-SLAB-WRITE-OFFSET`), 0 when
+    /// the pipeline's source keeps none.
+    pub slab_write_offset: u64,
+    /// Byte 112: reserved, must be zero.
+    pub _reserved: [u8; 12],
     /// Byte 124: CRC-32/ISO-HDLC of header bytes 0..123.
     pub header_crc32: u32,
 }
@@ -702,7 +705,7 @@ macro_rules! row {
     }};
 }
 
-static LAYOUT: [LayoutRow; 130] = [
+static LAYOUT: [LayoutRow; 131] = [
     row!("NC-WIRE-RECORD", "WR-SEQUENCE-ID", WireRecord, sequence_id => 0, 8),
     row!("NC-WIRE-RECORD", "WR-TIMESTAMP-NS", WireRecord, timestamp_ns => 8, 8),
     row!("NC-WIRE-RECORD", "WR-DOMAIN-ID", WireRecord, domain_id => 16, 4),
@@ -797,6 +800,7 @@ static LAYOUT: [LayoutRow; 130] = [
     row!("NC-SAVEPOINT-HEADER", "SH-DLQ-REC-OFFSET", SavepointHeader, dlq_record_offset => 56, 8),
     row!("NC-SAVEPOINT-HEADER", "SH-STATE-ROOT", SavepointHeader, state_root => 64, 32),
     row!("NC-SAVEPOINT-HEADER", "SH-BARRIER-TS-NS", SavepointHeader, barrier_timestamp_ns => 96, 8),
+    row!("NC-SAVEPOINT-HEADER", "SH-SLAB-WRITE-OFFSET", SavepointHeader, slab_write_offset => 104, 8),
     row!("NC-SAVEPOINT-HEADER", "SH-HEADER-CRC32", SavepointHeader, header_crc32 => 124, 4),
     row!("NC-SAVEPOINT-MERKLE-LEAF", "SM-CHUNK-HASH", MerkleLeaf, chunk_hash => 0, 32),
     row!("NC-AUDIO-EVENT", "AE-TICK-ID", AudioEvent, tick_id => 0, 8),
@@ -852,7 +856,7 @@ const _: () = assert!(core::mem::size_of::<ClearingPayload>() == 64);
 const _: () = assert!(core::mem::offset_of!(AccountState, _reserved0) == 35);
 const _: () = assert!(core::mem::offset_of!(AccountState, _reserved) == 40);
 const _: () = assert!(core::mem::offset_of!(AccountWindowedState, _reserved0) == 37);
-const _: () = assert!(core::mem::offset_of!(SavepointHeader, _reserved) == 104);
+const _: () = assert!(core::mem::offset_of!(SavepointHeader, _reserved) == 112);
 
 /// Every row of `conformance/layout/fields.txt`, computed from this binding.
 // @spec NC-CORE-ABI-009, NC-CORE-ABI-010

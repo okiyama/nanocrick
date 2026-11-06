@@ -842,3 +842,239 @@ fn a_source_io_error_never_outranks_a_buffered_record_fault() {
         }
     }
 }
+
+/// Truncating division at the operand's width, `MIN / -1 == MIN`, in an operator's state arithmetic.
+// @spec NC-CORE-RT-076
+#[test]
+fn division_truncates_toward_zero_and_min_over_minus_one_is_min() {
+    struct Div;
+    impl Operator for Div {
+        fn info(&self) -> OpInfo {
+            OpInfo { name: "div", abi_version: 1, layout_id: 1, profile_id: 1, owned_slot_bytes: u64::MAX, owned_scratch_bytes: 1, algebra: Algebra::default() }
+        }
+        fn apply(&mut self, _c: &OpCtx, r: &mut WireRecord, s: SlotRef<'_>) -> Verdict {
+            // Operands come from the record, so nothing is folded at compile time.
+            let (p, q) = (r.primary_value, -(r.secondary_value as i64));
+            s.set_i64(0, p.wrapping_div(q));
+            s.set_i64(8, i64::MIN.wrapping_div(q / 7));
+            s.set_i32(16, (p as i32).wrapping_div(-2));
+            s.set_i32(20, i32::MIN.wrapping_div((q / 7) as i32));
+            s.set_u64(24, (p as u64).wrapping_div(r.secondary_value));
+            s.set_i64(32, p.wrapping_rem(q));
+            EMIT
+        }
+    }
+    let mut r = data(1, 9);
+    r.primary_value = 100;
+    r.secondary_value = 7;
+    let d = fresh("div", &[r, checkpoint(1), eos()]);
+    run_in(&d, vec![Box::new(Div)], &DEFAULT).unwrap();
+    let f = std::fs::read(file_a(&d.join("sp"))).unwrap();
+    let slot = &f[4096 + 9 * 64..4096 + 10 * 64];
+    let i64_at = |o: usize| i64::from_le_bytes(slot[o..o + 8].try_into().unwrap());
+    let i32_at = |o: usize| i32::from_le_bytes(slot[o..o + 4].try_into().unwrap());
+    assert_eq!(i64_at(0), -14, "100 / -7 truncates toward zero");
+    assert_eq!(i64_at(8), i64::MIN, "i64::MIN / -1");
+    assert_eq!(i32_at(16), -50);
+    assert_eq!(i32_at(20), i32::MIN, "i32::MIN / -1");
+    assert_eq!(u64::from_le_bytes(slot[24..32].try_into().unwrap()), 14);
+    assert_eq!(i64_at(32), 2, "the remainder takes the dividend's sign");
+}
+
+/// A native operator that divides by zero halts the run as an operator panic.
+// @spec NC-CORE-RT-077
+#[test]
+fn an_operator_dividing_by_zero_is_an_operator_trap() {
+    struct DivZero;
+    impl Operator for DivZero {
+        fn info(&self) -> OpInfo {
+            OpInfo { name: "div0", abi_version: 1, layout_id: 1, profile_id: 1, owned_slot_bytes: 0xFF, owned_scratch_bytes: 1, algebra: Algebra::default() }
+        }
+        fn apply(&mut self, _c: &OpCtx, r: &mut WireRecord, s: SlotRef<'_>) -> Verdict {
+            s.set_i64(0, r.primary_value / std::hint::black_box(r.secondary_value as i64));
+            EMIT
+        }
+    }
+    for part_batch in [(1usize, 4096usize), (1, 1)] {
+        let mut zero = data(3, 3);
+        zero.secondary_value = 0;
+        let d = fresh("div0", &[data(1, 1), checkpoint(1), data(2, 2), zero, data(4, 4), eos()]);
+        let e = run_in(&d, vec![Box::new(DivZero)], &Cfg { batch: part_batch.1, ..DEFAULT }).unwrap_err();
+        assert_eq!((e.code, e.exit_code, e.violation, e.op_index, e.sequence_id), ("NC-E-OPERATOR-TRAP", 70, Some("panic"), Some(0), Some(3)));
+        assert!(!file_b(&d.join("sp")).exists(), "no commit after the trap");
+        assert!(read_records(&d.join("dlq.bin")).is_empty(), "no DLQ record");
+    }
+}
+
+/// Source and sinks that count records in flight: returned by `pull` and not yet pushed to a sink.
+struct Flight {
+    pulled: Arc<std::sync::atomic::AtomicU64>,
+    pushed: Arc<std::sync::atomic::AtomicU64>,
+    max: Arc<std::sync::atomic::AtomicU64>,
+}
+
+impl Flight {
+    fn new() -> Flight {
+        Flight { pulled: Arc::default(), pushed: Arc::default(), max: Arc::default() }
+    }
+    fn clone_counters(&self) -> Flight {
+        Flight { pulled: self.pulled.clone(), pushed: self.pushed.clone(), max: self.max.clone() }
+    }
+}
+
+struct FlightSource {
+    inner: FileSource,
+    f: Flight,
+}
+impl Source for FlightSource {
+    fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+        use std::sync::atomic::Ordering::SeqCst;
+        let n = self.inner.pull(buf)? as u64;
+        // `pushed` only grows, so reading it now over-counts what is held after this pull.
+        let held = self.f.pulled.fetch_add(n, SeqCst) + n - self.f.pushed.load(SeqCst);
+        self.f.max.fetch_max(held, SeqCst);
+        Ok(n as usize)
+    }
+    fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
+        self.inner.seek(record_index)
+    }
+    fn len_records(&self) -> Option<u64> {
+        self.inner.len_records()
+    }
+}
+
+struct FlightSink {
+    inner: FileSink,
+    f: Flight,
+    slow: bool,
+}
+impl Sink for FlightSink {
+    fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
+        if self.slow && !recs.is_empty() {
+            std::thread::sleep(std::time::Duration::from_micros(200));
+        }
+        self.inner.push(recs)?;
+        self.f.pushed.fetch_add(recs.len() as u64, std::sync::atomic::Ordering::SeqCst);
+        Ok(())
+    }
+    fn sync(&mut self) -> Result<u64, NcError> {
+        self.inner.sync()
+    }
+    fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
+        self.inner.truncate(record_count)
+    }
+    fn len_records(&self) -> Result<u64, NcError> {
+        self.inner.len_records()
+    }
+}
+
+/// With `S` stages, ring capacity `R` and batch size `B`, at most `(S − 1) × R + S × B` records
+/// are held at once, from the `pull` that returns a record until its egress or DLQ form is pushed
+/// (every record of this stream is emitted or dead-lettered, so none is dropped or control).
+// @spec NC-CORE-RT-082
+#[test]
+fn at_most_s_minus_1_rings_and_s_batches_of_records_are_in_flight() {
+    let mut recs: Vec<WireRecord> = Vec::new();
+    for s in 1..=6000u64 {
+        let mut r = data(s, (s * 7 % SLOTS) as u32);
+        if s % 5 == 0 {
+            r.status_flag = 0xEE; // POISON_MARKED: the DLQ
+        }
+        recs.push(r);
+    }
+    for part in [&[3usize][..], &[2, 1][..], &[1, 1, 1][..]] {
+        for batch in [1usize, 7, 4096] {
+            for ring in [2usize, 1024] {
+                let l = new_log();
+                let d = fresh("in-flight", &recs);
+                let f = Flight::new();
+                let src = FlightSource { inner: FileSource::open(&d.join("in.bin")).unwrap(), f: f.clone_counters() };
+                let ops = vec![op(0, Act::Pass, &l), op(1, Act::Pass, &l), op(2, Act::Emit, &l)];
+                let n = part.len() as u64;
+                let rep = Pipeline::builder()
+                    .source(src)
+                    .sink(FlightSink { inner: FileSink::open(&d.join("out.bin")).unwrap(), f: f.clone_counters(), slow: batch == 7 })
+                    .dlq(FlightSink { inner: FileSink::open(&d.join("dlq.bin")).unwrap(), f: f.clone_counters(), slow: false })
+                    .savepoint(d.join("sp"))
+                    .operators(ops)
+                    .partition(part)
+                    .profile(profile::ACCOUNT)
+                    .layout(layout::FRAUD_AUTH)
+                    .slot_count(SLOTS)
+                    .batch_size(batch)
+                    .ring_capacity(ring)
+                    .build()
+                    .unwrap()
+                    .run()
+                    .unwrap();
+                assert_eq!(rep.records_out + rep.records_dlq, 6000);
+                let bound = (n - 1) * ring as u64 + n * batch as u64;
+                let max = f.max.load(std::sync::atomic::Ordering::SeqCst);
+                assert!(max <= bound, "{part:?} batch {batch} ring {ring}: {max} records held, bound {bound}");
+            }
+        }
+    }
+}
+
+/// Every `pull` of stage 0 gets a buffer of exactly `batch_size` records, and comes only after
+/// every record of the previous `pull` was handed to the stage's first operator (or dead-lettered
+/// to its output).
+// @spec NC-CORE-RT-084
+#[test]
+fn stage_0_pulls_batch_size_records_only_after_handing_on_the_previous_pull() {
+    struct Pulls {
+        inner: FileSource,
+        pos: u64,
+        seen: Log,
+        bad: Arc<Mutex<Vec<String>>>,
+        batch: usize,
+        last: Vec<u64>,
+    }
+    impl Source for Pulls {
+        fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+            if buf.len() != self.batch {
+                self.bad.lock().unwrap().push(format!("buffer of {} records", buf.len()));
+            }
+            let seen: Vec<u64> = self.seen.lock().unwrap().iter().filter(|s| s.k == 0).map(|s| s.seq).collect();
+            for want in &self.last {
+                if !seen.contains(want) {
+                    self.bad.lock().unwrap().push(format!("record {want} of the previous pull not handed on"));
+                }
+            }
+            let n = self.inner.pull(buf)?;
+            // Data records of this pull that are valid (sequence ids below 1000) reach operator 0.
+            self.last = buf[..n].iter().filter(|r| r.status_flag == nc_core::nc_abi::status::NORMAL && r.sequence_id < 1000).map(|r| r.sequence_id).collect();
+            self.pos += n as u64;
+            Ok(n)
+        }
+        fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
+            self.pos = record_index;
+            self.inner.seek(record_index)
+        }
+        fn len_records(&self) -> Option<u64> {
+            self.inner.len_records()
+        }
+    }
+    let mut recs = Vec::new();
+    for s in 1..=300u64 {
+        recs.push(data(s, s as u32 % 64));
+        if s % 41 == 0 {
+            recs.push(checkpoint(s / 41));
+        }
+        if s % 13 == 0 {
+            recs.push(data(1000 + s, 99_999)); // DOMAIN_OUT_OF_RANGE
+        }
+    }
+    recs.push(eos());
+    for part in [&[3usize][..], &[2, 1][..], &[1, 1, 1][..]] {
+        for batch in [1usize, 7, 4096] {
+            let l = new_log();
+            let d = fresh("pulls", &recs);
+            let bad = Arc::new(Mutex::new(Vec::new()));
+            let src = Pulls { inner: FileSource::open(&d.join("in.bin")).unwrap(), pos: 0, seen: l.clone(), bad: bad.clone(), batch, last: Vec::new() };
+            let ops = vec![op(0, Act::Pass, &l), op(1, Act::Pass, &l), op(2, Act::Emit, &l)];
+            builder(&d, ops, &Cfg { partition: part, batch, ..DEFAULT }, src).build().unwrap().run().unwrap();
+            assert!(bad.lock().unwrap().is_empty(), "{part:?} batch {batch}: {:?}", bad.lock().unwrap());
+        }
+    }
+}

@@ -1,6 +1,6 @@
 [package]
 name = "nanocrick"
-description = "Deterministic micro stream processing: fixed-width records, disjoint-ownership operator chains, crash-safe A/B Merkle savepoints, byte-identical across Rust, Go and Elixir"
+description = "Deterministic micro stream processing: fixed-width records, disjoint-ownership operator chains, crash-safe A/B Merkle savepoints that restore under any stage partition"
 edition.workspace = true
 version.workspace = true
 license.workspace = true

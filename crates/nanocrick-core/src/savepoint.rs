@@ -171,7 +171,7 @@ pub enum Invalid {
     SlotCount,
     /// `chunk_count` differs from the count implied by `slot_count`.
     ChunkCount,
-    /// Reserved header bytes 104..124 are not all zero.
+    /// Reserved header bytes 112..123 are not all zero.
     HeaderReserved,
     /// The header page bytes after the 128-byte header are not all zero.
     HeaderPadding,
@@ -232,7 +232,7 @@ impl Migrations {
 }
 
 /// Validates a whole savepoint file image, reporting the first failing check.
-// @spec NC-CORE-STATE-011, NC-CORE-STATE-031
+// @spec NC-CORE-STATE-011, NC-CORE-STATE-031, NC-CORE-STATE-058
 pub fn validate_bytes(file: &[u8]) -> Result<SavepointHeader, Invalid> {
     validate_with(file, &Migrations::new())
 }
@@ -266,7 +266,8 @@ fn validate_with(file: &[u8], migrations: &Migrations) -> Result<SavepointHeader
     if h.chunk_count as u64 != chunk_count(h.slot_count) {
         return Err(Invalid::ChunkCount);
     }
-    if file[104..124].iter().any(|&b| b != 0) {
+    // Bytes 104..111 hold `slab_write_offset`, which may hold any value (NC-CORE-STATE-058).
+    if file[112..124].iter().any(|&b| b != 0) {
         return Err(Invalid::HeaderReserved);
     }
     if file[128..PAGE as usize].iter().any(|&b| b != 0) {
@@ -305,7 +306,7 @@ fn validate_with(file: &[u8], migrations: &Migrations) -> Result<SavepointHeader
 }
 
 /// The 4096-byte header page of a savepoint file.
-// @spec NC-CORE-STATE-053
+// @spec NC-CORE-STATE-053, NC-CORE-STATE-055
 fn header_page(profile_id: u16, slot_count: u64, h: &CommitHeader, root: [u8; 32]) -> Vec<u8> {
     let mut sh: SavepointHeader = bytemuck::Zeroable::zeroed();
     sh.magic = NC_SAVEPOINT_MAGIC;
@@ -322,6 +323,7 @@ fn header_page(profile_id: u16, slot_count: u64, h: &CommitHeader, root: [u8; 32
     sh.dlq_record_offset = h.dlq_record_offset;
     sh.state_root = root;
     sh.barrier_timestamp_ns = h.barrier_timestamp_ns;
+    sh.slab_write_offset = h.slab_write_offset;
     sh.header_crc32 = header_crc32(&sh);
     let mut page = vec![0u8; PAGE as usize];
     page[..128].copy_from_slice(bytemuck::bytes_of(&sh));
@@ -405,8 +407,8 @@ fn hex(b: &[u8]) -> String {
 }
 
 #[cfg(feature = "fs")]
-/// `savepoint inspect FILE`: the header as one JSON object; never writes.
-// @spec NC-CORE-STATE-045
+/// `savepoint inspect FILE`: the header as one JSON object, fields in byte order; never writes.
+// @spec NC-CORE-STATE-045, NC-CORE-STATE-062
 pub fn inspect(file: &Path) -> Result<String, NcError> {
     let bytes = read_file(file)?;
     if bytes.len() < 128 {
@@ -418,7 +420,7 @@ pub fn inspect(file: &Path) -> Result<String, NcError> {
             "{{\"magic\":\"{}\",\"layout_version\":{},\"header_size\":{},\"slot_size\":{},\"profile_id\":{},",
             "\"chunk_size\":{},\"chunk_count\":{},\"slot_count\":{},\"epoch_id\":{},\"ingress_record_offset\":{},",
             "\"egress_record_offset\":{},\"dlq_record_offset\":{},\"state_root\":\"{}\",\"barrier_timestamp_ns\":{},",
-            "\"header_crc32\":{}}}"
+            "\"slab_write_offset\":{},\"header_crc32\":{}}}"
         ),
         hex(&h.magic),
         h.layout_version,
@@ -434,6 +436,7 @@ pub fn inspect(file: &Path) -> Result<String, NcError> {
         h.dlq_record_offset,
         hex(&h.state_root),
         h.barrier_timestamp_ns,
+        h.slab_write_offset,
         h.header_crc32
     ))
 }
@@ -482,13 +485,28 @@ fn sync_dir(dir: &Path) -> Result<(), NcError> {
 type Scan = [(bool, Option<Result<(SavepointHeader, Vec<u8>), Invalid>>); 2];
 
 #[cfg(feature = "fs")]
-fn scan(base: &Path, migrations: &Migrations) -> Result<Scan, NcError> {
+/// The whole content of `path` through `st` (`open`, `len`, one `read_at`), `None` when absent.
+fn read_through<S: Storage>(st: &mut S, path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+    let mut f = match st.open(path, OpenMode::Read) {
+        Ok(f) => f,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    let len = st.len(&mut f)?;
+    let len = usize::try_from(len).map_err(|_| std::io::Error::new(ErrorKind::OutOfMemory, "file larger than the address space"))?;
+    let mut bytes = vec![0u8; len];
+    st.read_at(&mut f, 0, &mut bytes)?;
+    Ok(Some(bytes))
+}
+
+#[cfg(feature = "fs")]
+/// Reads `B.a` then `B.b` through `st` and validates each; a failure other than not-found is
+/// `NC-E-IO`, never a reason to call a file invalid or absent (NC-CORE-STATE-074).
+fn scan<S: Storage>(st: &mut S, base: &Path, migrations: &Migrations) -> Result<Scan, NcError> {
     let mut out: Scan = [(false, None), (false, None)];
     for (i, path) in [suffixed(base, ".a"), suffixed(base, ".b")].iter().enumerate() {
-        match std::fs::read(path) {
-            Ok(bytes) => out[i] = (true, Some(validate_with(&bytes, migrations).map(|h| (h, bytes)))),
-            Err(e) if e.kind() == ErrorKind::NotFound => {}
-            Err(e) => return Err(NcError::io(path.display(), e)),
+        if let Some(bytes) = read_through(st, path).map_err(|e| NcError::io(path.display(), e))? {
+            out[i] = (true, Some(validate_with(&bytes, migrations).map(|h| (h, bytes))));
         }
     }
     Ok(out)
@@ -546,7 +564,7 @@ fn export_with(base: &Path, out: &Path, write: impl FnOnce(&Path, &[u8]) -> std:
             return Err(NcError::new("NC-E-USAGE", format!("--out {} names savepoint file {}{suffix}", out.display(), base.display())));
         }
     }
-    let Some((_, _, bytes)) = select(base, scan(base, &Migrations::new())?)? else {
+    let Some((_, _, bytes)) = select(base, scan(&mut FsStorage, base, &Migrations::new())?)? else {
         return Err(NcError::new("NC-E-INPUT-MISSING", format!("{}: neither .a nor .b exists", base.display())));
     };
     let tmp = suffixed(out, ".tmp");
@@ -620,6 +638,9 @@ pub struct CommitHeader {
     pub dlq_record_offset: u64,
     /// `timestamp_ns` of the barrier record.
     pub barrier_timestamp_ns: u64,
+    /// The source's sidecar cursor for the barrier (`Source::sidecar_offset`), written to header
+    /// bytes 104..111 (`SH-SLAB-WRITE-OFFSET`); 0 for a source without a sidecar.
+    pub slab_write_offset: u64,
 }
 
 /// What one commit wrote.
@@ -646,15 +667,128 @@ impl CommitStats {
 }
 
 #[cfg(feature = "fs")]
-/// The A/B savepoint pair at base path `B` (`B.a`, `B.b`), with its `D`, `DA`, `DB`.
-pub struct Store {
+/// How `Storage::open` opens a file (state-design §9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpenMode {
+    /// Read only (`O_RDONLY`); `NotFound` when the file is absent.
+    Read,
+    /// Read and write (`O_RDWR`); `NotFound` when the file is absent.
+    ReadWrite,
+    /// Write only, created when absent and cut to 0 bytes when present (`O_WRONLY | O_CREAT | O_TRUNC`).
+    CreateTruncate,
+}
+
+#[cfg(feature = "fs")]
+/// The file operations through which the A/B `Store` restores and commits (state-design §9):
+/// every operation on `B.a`, `B.b`, `B.a.tmp`, `B.b.tmp` and their parent directory goes through
+/// one implementation. `FsStorage` is the file system; a simulation supplies its own, keeping
+/// files in memory and injecting faults at chosen operations.
+///
+/// The store decides every operation from its own state, never from the implementation, so for
+/// the same inputs every implementation sees the same operations in the same order.
+// @spec NC-CORE-STATE-063
+pub trait Storage {
+    /// An open file.
+    type File;
+    /// Opens `path`; `NotFound` when it is absent and `mode` is `Read` or `ReadWrite`.
+    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<Self::File>;
+    /// Whether `path` exists, without following a final symbolic link (a dangling link exists).
+    fn exists(&mut self, path: &Path) -> std::io::Result<bool>;
+    /// The byte length of `f`.
+    fn len(&mut self, f: &mut Self::File) -> std::io::Result<u64>;
+    /// Sets the byte length of `f`, zero-filling any extension.
+    fn set_len(&mut self, f: &mut Self::File, len: u64) -> std::io::Result<()>;
+    /// Writes all of `buf` at byte `offset` of `f`.
+    fn write_at(&mut self, f: &mut Self::File, offset: u64, buf: &[u8]) -> std::io::Result<()>;
+    /// Fills all of `buf` from byte `offset` of `f`, failing when the file ends first.
+    fn read_at(&mut self, f: &mut Self::File, offset: u64, buf: &mut [u8]) -> std::io::Result<()>;
+    /// Makes the data of `f` durable.
+    fn sync_data(&mut self, f: &mut Self::File) -> std::io::Result<()>;
+    /// Starts writing back the pages of `f` without waiting and without making anything durable.
+    /// The default does nothing.
+    fn start_writeback(&mut self, f: &mut Self::File) -> std::io::Result<()> {
+        let _ = f;
+        Ok(())
+    }
+    /// Renames `from` to `to`, replacing `to`.
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()>;
+    /// Makes the entries of directory `dir` durable; an empty path is the current directory.
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()>;
+    /// Removes `path`; `NotFound` when it is absent.
+    fn remove(&mut self, path: &Path) -> std::io::Result<()>;
+}
+
+#[cfg(feature = "fs")]
+/// `Storage` over `std::fs`, each operation the system call of state-design §9.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FsStorage;
+
+#[cfg(feature = "fs")]
+// @spec NC-CORE-STATE-065
+impl Storage for FsStorage {
+    type File = File;
+    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<File> {
+        let mut o = OpenOptions::new();
+        match mode {
+            OpenMode::Read => o.read(true),
+            OpenMode::ReadWrite => o.read(true).write(true),
+            OpenMode::CreateTruncate => o.write(true).create(true).truncate(true),
+        };
+        o.open(path)
+    }
+    fn exists(&mut self, path: &Path) -> std::io::Result<bool> {
+        match std::fs::symlink_metadata(path) {
+            Ok(_) => Ok(true),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+    fn len(&mut self, f: &mut File) -> std::io::Result<u64> {
+        Ok(f.metadata()?.len())
+    }
+    fn set_len(&mut self, f: &mut File, len: u64) -> std::io::Result<()> {
+        f.set_len(len)
+    }
+    fn write_at(&mut self, f: &mut File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
+        f.write_all_at(buf, offset)
+    }
+    fn read_at(&mut self, f: &mut File, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
+        f.read_exact_at(buf, offset)
+    }
+    fn sync_data(&mut self, f: &mut File) -> std::io::Result<()> {
+        f.sync_data()
+    }
+    /// Linux `sync_file_range(SYNC_FILE_RANGE_WRITE)` over the whole file; advisory, so a failure
+    /// is left to surface at the next `fdatasync`.
+    fn start_writeback(&mut self, f: &mut File) -> std::io::Result<()> {
+        crate::pipeline::start_writeback(f, 0, 0);
+        Ok(())
+    }
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
+        let d = if dir.as_os_str().is_empty() { Path::new(".") } else { dir };
+        File::open(d)?.sync_all()
+    }
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        std::fs::remove_file(path)
+    }
+}
+
+#[cfg(feature = "fs")]
+/// The A/B savepoint pair at base path `B` (`B.a`, `B.b`), with its `D`, `DA`, `DB`, performing
+/// every file operation through its `Storage` (`FsStorage` unless constructed with another).
+pub struct Store<S: Storage = FsStorage> {
+    storage: S,
     paths: [PathBuf; 2],
     slot_count: u64,
     profile_id: u16,
     d: DirtyBitmap,
     /// `DA`, `DB`.
     acc: [DirtyBitmap; 2],
-    /// Merkle leaves of each file's slot region as last committed (or loaded).
+    /// Merkle leaves of each file's slot region as last committed (or loaded); `None` when the
+    /// file's content is unknown.
     leaves: [Option<Vec<[u8; 32]>>; 2],
     /// The file holding the latest valid epoch.
     latest: Option<Which>,
@@ -662,29 +796,47 @@ pub struct Store {
 
 #[cfg(feature = "fs")]
 impl Store {
-    /// Startup for `run`: deletes stale `.tmp` files, validates `B.a`/`B.b`,
+    /// Startup for `run` over `FsStorage`: deletes stale `.tmp` files, validates `B.a`/`B.b`,
     /// selects and config-checks the restore file, and loads it into `state`.
     /// Returns `None` for a fresh start.
-    // @spec NC-CORE-STATE-030, NC-CORE-STATE-031, NC-CORE-STATE-032, NC-CORE-STATE-033, NC-CORE-STATE-034, NC-CORE-STATE-035
+    // @spec NC-CORE-STATE-030, NC-CORE-STATE-031, NC-CORE-STATE-032, NC-CORE-STATE-033, NC-CORE-STATE-034, NC-CORE-STATE-035, NC-CORE-STATE-064
     pub fn open(base: &Path, expect: &Expect, state: &StateTable) -> Result<(Store, Option<Restored>), NcError> {
-        Store::open_migrating(base, expect, state, &Migrations::new())
+        Store::open_with(FsStorage, base, expect, state)
     }
 
     /// `open` with a layout migration registry: a valid file in an older layout the registry
     /// reaches is migrated slot by slot into live state, and both files are then fully dirty.
-    // @spec NC-CORE-STATE-042, NC-CORE-STATE-051
     pub fn open_migrating(base: &Path, expect: &Expect, state: &StateTable, migrations: &Migrations) -> Result<(Store, Option<Restored>), NcError> {
+        Store::open_migrating_with(FsStorage, base, expect, state, migrations)
+    }
+}
+
+#[cfg(feature = "fs")]
+impl<S: Storage> Store<S> {
+    /// `Store::open` performing every file operation of the restore and of later commits through
+    /// `storage`. The config compare checks `slot_count` and `profile_id` only, and every slot byte
+    /// loads as written, so a savepoint restores under any chain and partition of its profile.
+    // @spec NC-CORE-STATE-063, NC-CORE-STATE-074, NC-CORE-STATE-075, NC-CORE-STATE-069, NC-CORE-STATE-070, NC-CORE-STATE-072
+    pub fn open_with(storage: S, base: &Path, expect: &Expect, state: &StateTable) -> Result<(Store<S>, Option<Restored>), NcError> {
+        Store::open_migrating_with(storage, base, expect, state, &Migrations::new())
+    }
+
+    /// `Store::open_migrating` performing every file operation through `storage`.
+    // @spec NC-CORE-STATE-042, NC-CORE-STATE-051
+    pub fn open_migrating_with(mut storage: S, base: &Path, expect: &Expect, state: &StateTable, migrations: &Migrations) -> Result<(Store<S>, Option<Restored>), NcError> {
         for suffix in [".a.tmp", ".b.tmp"] {
             let tmp = suffixed(base, suffix);
-            match std::fs::remove_file(&tmp) {
+            match storage.remove(&tmp) {
                 Ok(()) => {}
                 Err(e) if e.kind() == ErrorKind::NotFound => {}
                 Err(e) => return Err(NcError::io(tmp.display(), e)),
             }
         }
+        let scanned = scan(&mut storage, base, migrations)?;
         let mut full = DirtyBitmap::new(expect.slot_count);
         full.set_all();
         let mut store = Store {
+            storage,
             paths: [suffixed(base, ".a"), suffixed(base, ".b")],
             slot_count: expect.slot_count,
             profile_id: expect.profile_id,
@@ -693,7 +845,7 @@ impl Store {
             leaves: [None, None],
             latest: None,
         };
-        let Some((which, header, bytes)) = select(base, scan(base, migrations)?)? else {
+        let Some((which, header, bytes)) = select(base, scanned)? else {
             state.zero();
             return Ok((store, None));
         };
@@ -746,8 +898,11 @@ impl Store {
         self.d.clear();
     }
 
-    /// Commits epoch `h.epoch_id` from `state` to the selected target.
-    // @spec NC-CORE-STATE-020, NC-CORE-STATE-021, NC-CORE-STATE-023, NC-CORE-STATE-006
+    /// Commits epoch `h.epoch_id` from `state` to the selected target through the store's
+    /// `Storage`. When an operation fails, the commit issues no further operation, keeps no leaf
+    /// cache for the target (so a later commit to it rewrites it in full) and returns `NC-E-IO`
+    /// naming the file.
+    // @spec NC-CORE-STATE-020, NC-CORE-STATE-021, NC-CORE-STATE-023, NC-CORE-STATE-006, NC-CORE-STATE-057, NC-CORE-STATE-066, NC-CORE-STATE-067, NC-CORE-STATE-068
     pub fn commit(&mut self, state: &StateTable, h: &CommitHeader) -> Result<CommitStats, NcError> {
         assert_eq!(state.slot_count(), self.slot_count, "live table and store disagree on slot_count");
         if state.take_all_dirty() {
@@ -763,12 +918,10 @@ impl Store {
             None => Which::A,
         };
         let path = self.paths[target.idx()].clone();
-        let exists = match std::fs::symlink_metadata(&path) {
-            Ok(_) => true,
-            Err(e) if e.kind() == ErrorKind::NotFound => false,
-            Err(e) => return Err(NcError::io(path.display(), e)),
-        };
-        let stats = if exists { self.commit_in_place(state, h, target, &path) } else { self.commit_create(state, h, target, &path) }
+        // The target's content is unknown from here until this commit completes.
+        let cached = self.leaves[target.idx()].take();
+        let exists = self.storage.exists(&path).map_err(|e| NcError::io(path.display(), e))?;
+        let stats = if exists { self.commit_in_place(state, h, target, &path, cached) } else { self.commit_create(state, h, target, &path) }
             .map_err(|e| NcError::io(path.display(), e))?;
         self.acc[target.idx()].clear();
         self.latest = Some(target);
@@ -781,57 +934,57 @@ impl Store {
 
     /// Creation commit: full image to `target.tmp`, fdatasync, rename, fsync(dir).
     fn commit_create(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path) -> std::io::Result<CommitStats> {
+        let (slot_count, profile_id, tpages) = (self.slot_count, self.profile_id, self.trailer_page_count());
         let live = state.as_bytes();
-        let slots = &live[..(self.slot_count * 64) as usize];
+        let slots = &live[..(slot_count * 64) as usize];
         let (leaves, root) = phases::time(Phase::CommitHash, || {
             let leaves = merkle_leaves(slots);
             let root = root_of(&leaves);
             (leaves, root)
         });
+        let st = &mut self.storage;
         let tmp = suffixed(path, ".tmp");
         let span = phases::start(Phase::CommitWrite);
-        let f = OpenOptions::new().write(true).create(true).truncate(true).open(&tmp)?;
-        f.set_len(file_size(self.slot_count))?;
-        f.write_all_at(&live[..slot_region_len(self.slot_count) as usize], PAGE)?;
-        let toff = trailer_offset(self.slot_count);
-        let tpages = self.trailer_page_count();
-        f.write_all_at(&trailer_pages(&leaves, 0, tpages), toff)?;
-        f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root), 0)?;
+        let mut f = st.open(&tmp, OpenMode::CreateTruncate)?;
+        st.set_len(&mut f, file_size(slot_count))?;
+        st.write_at(&mut f, PAGE, &live[..slot_region_len(slot_count) as usize])?;
+        st.write_at(&mut f, trailer_offset(slot_count), &trailer_pages(&leaves, 0, tpages))?;
+        st.write_at(&mut f, 0, &header_page(profile_id, slot_count, h, root))?;
         span.stop();
         fault("tmp_written", h.epoch_id);
         let span = phases::start(Phase::CommitSync);
-        f.sync_data()?;
+        st.sync_data(&mut f)?;
         fault("tmp_synced", h.epoch_id);
         drop(f);
-        std::fs::rename(&tmp, path)?;
+        st.rename(&tmp, path)?;
         fault("renamed", h.epoch_id);
-        let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
-        File::open(dir)?.sync_all()?;
+        st.sync_dir(path.parent().unwrap_or(Path::new("")))?;
         span.stop();
         fault("dir_synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
-        Ok(CommitStats { target, created: true, slot_pages_written: page_count(self.slot_count), trailer_pages_written: tpages, truncated: false })
+        Ok(CommitStats { target, created: true, slot_pages_written: page_count(slot_count), trailer_pages_written: tpages, truncated: false })
     }
 
     /// In-place commit: dirty slot pages, touched trailer pages, fdatasync, header, fdatasync.
     /// A target with unknown content (no leaf cache) is truncated and rewritten in full first.
-    fn commit_in_place(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path) -> std::io::Result<CommitStats> {
-        let cached = self.leaves[target.idx()].take();
+    fn commit_in_place(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path, cached: Option<Vec<[u8; 32]>>) -> std::io::Result<CommitStats> {
+        let (slot_count, profile_id) = (self.slot_count, self.profile_id);
         let mut dirty = self.acc[target.idx()].clone();
         // Without a leaf cache for this file its content is unknown: cut it and write it in full.
         let unknown = cached.is_none();
         if unknown {
             dirty.set_all();
         }
+        let st = &mut self.storage;
         let span = phases::start(Phase::CommitWrite);
-        let f = OpenOptions::new().read(true).write(true).open(path)?;
+        let mut f = st.open(path, OpenMode::ReadWrite)?;
         if unknown {
-            f.set_len(0)?;
-            f.set_len(file_size(self.slot_count))?;
+            st.set_len(&mut f, 0)?;
+            st.set_len(&mut f, file_size(slot_count))?;
         }
         let live = state.as_bytes();
-        let slots = &live[..(self.slot_count * 64) as usize];
-        let mut leaves = cached.unwrap_or_else(|| vec![[0u8; 32]; chunk_count(self.slot_count) as usize]);
+        let slots = &live[..(slot_count * 64) as usize];
+        let mut leaves = cached.unwrap_or_else(|| vec![[0u8; 32]; chunk_count(slot_count) as usize]);
         // One write per run of consecutive dirty pages, the run holding the middle page split
         // after it for the `payload_partial` fault point.
         let pages: Vec<u64> = dirty.pages().collect();
@@ -848,7 +1001,7 @@ impl Store {
             }
             for (p, k) in parts.into_iter().filter(|&(_, k)| k > 0) {
                 let off = (p * PAGE) as usize;
-                f.write_all_at(&live[off..off + (k * PAGE) as usize], PAGE + p * PAGE)?;
+                st.write_at(&mut f, PAGE + p * PAGE, &live[off..off + (k * PAGE) as usize])?;
                 written += k;
                 if written == half {
                     fault("payload_partial", h.epoch_id);
@@ -856,7 +1009,7 @@ impl Store {
             }
         }
         // The device takes the pages while the leaves are hashed (state-design §5 step 2).
-        crate::pipeline::start_writeback(&f, 0, 0);
+        st.start_writeback(&mut f)?;
         span.stop();
         let span = phases::start(Phase::CommitHash);
         let mut touched_chunks: Vec<u64> = Vec::new();
@@ -877,14 +1030,14 @@ impl Store {
         }
         let root = root_of(&leaves);
         span.stop();
-        let toff = trailer_offset(self.slot_count);
+        let toff = trailer_offset(slot_count);
         phases::time(Phase::CommitWrite, || {
-            runs(trailer_pages_touched.iter().copied()).into_iter().try_for_each(|(tp, n)| f.write_all_at(&trailer_pages(&leaves, tp, n), toff + tp * PAGE))
+            runs(trailer_pages_touched.iter().copied()).into_iter().try_for_each(|(tp, n)| st.write_at(&mut f, toff + tp * PAGE, &trailer_pages(&leaves, tp, n)))
         })?;
-        phases::time(Phase::CommitSync, || f.sync_data())?;
-        phases::time(Phase::CommitWrite, || f.write_all_at(&header_page(self.profile_id, self.slot_count, h, root), 0))?;
+        phases::time(Phase::CommitSync, || st.sync_data(&mut f))?;
+        phases::time(Phase::CommitWrite, || st.write_at(&mut f, 0, &header_page(profile_id, slot_count, h, root)))?;
         fault("header_written", h.epoch_id);
-        phases::time(Phase::CommitSync, || f.sync_data())?;
+        phases::time(Phase::CommitSync, || st.sync_data(&mut f))?;
         fault("synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
         Ok(CommitStats {
@@ -907,6 +1060,24 @@ impl Store {
     /// Words of `DB`, the pages dirty relative to `B.b`.
     pub fn db(&self) -> &[u64] {
         self.acc[1].words()
+    }
+}
+
+#[cfg(feature = "fs")]
+/// The commit half of a `Store` of any `Storage`, for a pipeline that chose its storage at build
+/// time (`PipelineBuilder::storage`).
+pub(crate) trait Committer: Send {
+    fn merge_barrier(&mut self, privates: &mut [DirtyBitmap]);
+    fn commit(&mut self, state: &StateTable, h: &CommitHeader) -> Result<CommitStats, NcError>;
+}
+
+#[cfg(feature = "fs")]
+impl<S: Storage + Send> Committer for Store<S> {
+    fn merge_barrier(&mut self, privates: &mut [DirtyBitmap]) {
+        Store::merge_barrier(self, privates)
+    }
+    fn commit(&mut self, state: &StateTable, h: &CommitHeader) -> Result<CommitStats, NcError> {
+        Store::commit(self, state, h)
     }
 }
 
@@ -957,7 +1128,7 @@ mod tests {
         let state = StateTable::new(3000);
         let (mut store, _) = Store::open(base, &Expect { slot_count: 3000, profile_id: 1 }, &state).unwrap();
         for e in 1..=2 {
-            let h = CommitHeader { epoch_id: e, ingress_record_offset: e, egress_record_offset: 0, dlq_record_offset: 0, barrier_timestamp_ns: e };
+            let h = CommitHeader { epoch_id: e, ingress_record_offset: e, egress_record_offset: 0, dlq_record_offset: 0, barrier_timestamp_ns: e, slab_write_offset: 0 };
             store.commit(&state, &h).unwrap();
         }
     }

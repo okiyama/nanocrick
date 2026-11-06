@@ -32,11 +32,11 @@ fn padding_regions_are_written_zero_and_verified_zero() {
     let good = std::fs::read(file_a(&base)).unwrap();
     let slot_end = 4096 + 3000 * 64;
     let trailer = 4096 + 192_512;
-    assert!(good[104..124].iter().all(|&b| b == 0), "header _reserved");
+    assert!(good[112..124].iter().all(|&b| b == 0), "header _reserved");
     assert!(good[128..4096].iter().all(|&b| b == 0), "header page tail");
     assert!(good[slot_end..trailer].iter().all(|&b| b == 0), "slot-region tail");
     assert!(good[trailer + 3 * 32..].iter().all(|&b| b == 0), "trailer tail");
-    for (at, want) in [(110usize, Invalid::HeaderReserved), (2000, Invalid::HeaderPadding), (slot_end + 5, Invalid::SlotTailPadding), (trailer + 3 * 32 + 1, Invalid::TrailerTailPadding)] {
+    for (at, want) in [(112usize, Invalid::HeaderReserved), (118, Invalid::HeaderReserved), (123, Invalid::HeaderReserved), (2000, Invalid::HeaderPadding), (slot_end + 5, Invalid::SlotTailPadding), (trailer + 3 * 32 + 1, Invalid::TrailerTailPadding)] {
         let mut bad = good.clone();
         bad[at] = 1;
         if at < 124 {
@@ -109,4 +109,45 @@ fn known_answer_vectors() {
     assert_eq!(chunk_count(1_000_000), 977);
     assert_eq!(hex(&merkle_root(&vec![0u8; 1_000_000 * 64])), "acc48b091384483de0592359a827dcb0f22131a953f6bc6d62b299da1197f7cd");
     assert_eq!(header_crc32(&kat_header()), 0xc902_d889);
+}
+
+/// `slab_write_offset` is the little-endian `u64` at header bytes 104..111, followed by the
+/// twelve reserved bytes 112..123.
+// @spec NC-CORE-STATE-055
+#[test]
+fn slab_write_offset_sits_at_header_bytes_104_to_111() {
+    let dir = tmpdir("slab-offset");
+    let base = dir.join("sp");
+    let state = nc_core::state::StateTable::new(3000);
+    let (mut store, _) = nc_core::savepoint::Store::open(&base, &expect(3000), &state).unwrap();
+    for (e, v) in [(1u64, 0x0102_0304_0506_0708u64), (2, 77), (3, u64::MAX)] {
+        let h = nc_core::savepoint::CommitHeader { slab_write_offset: v, ..header(e, e, 0, 0) };
+        let s = store.commit(&state, &h).unwrap();
+        let file = if s.target == nc_core::savepoint::Which::A { file_a(&base) } else { file_b(&base) };
+        let bytes = std::fs::read(&file).unwrap();
+        assert_eq!(&bytes[104..112], &v.to_le_bytes(), "epoch {e}");
+        assert!(bytes[112..124].iter().all(|&b| b == 0), "epoch {e}: reserved bytes 112..123");
+        let h = validate_bytes(&bytes).unwrap();
+        assert_eq!((h.epoch_id, h.slab_write_offset), (e, v));
+        assert_eq!(h.header_crc32, oracle_crc32(&bytes[..124]), "the header CRC covers the field");
+    }
+}
+
+/// Validation accepts any value in bytes 104..111, and the header CRC still guards them.
+// @spec NC-CORE-STATE-058
+#[test]
+fn validation_accepts_any_slab_write_offset() {
+    let state = nc_core::state::StateTable::new(3000);
+    for v in [0u64, 1, 0x80, 1 << 63, u64::MAX] {
+        let img = nc_core::savepoint::image(&state, 1, &nc_core::savepoint::CommitHeader { slab_write_offset: v, ..header(1, 1, 0, 0) });
+        assert_eq!(validate_bytes(&img).map(|h| h.slab_write_offset), Ok(v), "{v:#x}");
+        for at in 104..112 {
+            let mut b = img.clone();
+            b[at] ^= 0x5A;
+            assert_eq!(validate_bytes(&b).err(), Some(Invalid::HeaderCrc), "byte {at} without a new CRC");
+            let crc = oracle_crc32(&b[..124]);
+            b[124..128].copy_from_slice(&crc.to_le_bytes());
+            assert!(validate_bytes(&b).is_ok(), "byte {at} of {v:#x} changed and resealed");
+        }
+    }
 }

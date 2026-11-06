@@ -181,7 +181,14 @@ fn parse_run(args: &[String]) -> Result<RunArgs, NcError> {
 /// sink parent missing (74), build-time configuration (78), restore, `--stop-at-epoch`.
 /// The sinks are opened lazily: their parent directories are checked here, and the files are
 /// created by the restore inside `Pipeline::run`, after every check before it has passed.
-fn run(args: &[String]) -> Result<RunReport, NcError> {
+/// Returns, besides the result, the `phases_ns` line to write before the stop line, if any.
+fn run(args: &[String]) -> (Result<RunReport, NcError>, Option<String>) {
+    let mut phases = None;
+    let r = run_timed(args, &mut phases);
+    (r, phases)
+}
+
+fn run_timed(args: &[String], phases: &mut Option<String>) -> Result<RunReport, NcError> {
     let a = parse_run(args)?;
     let source = FileSource::open(&a.input)?;
     let sink = FileSink::open_lazy(&a.out)?;
@@ -208,14 +215,17 @@ fn run(args: &[String]) -> Result<RunReport, NcError> {
         nc_core::phases::enable();
     }
     let result = b.build().and_then(|p| p.run());
-    if timers {
-        eprintln!("{}", phases_line());
+    // The line is written once the restore has succeeded, whatever the exit; a run that ends
+    // before or during its restore writes none.
+    if timers && result.as_ref().map_or_else(|e| e.after_restore, |_| true) {
+        *phases = Some(phases_line());
     }
     result
 }
 
-/// The `{"phases_ns":{...}}` line of a run under `NC_PHASE_TIMERS` (runtime-design §5.1).
-// @spec NC-CORE-RT-062
+/// The `{"phases_ns":{...}}` line of a run under `NC_PHASE_TIMERS` (runtime-design §5.1): the
+/// fourteen phases in order, `restore` last.
+// @spec NC-CORE-RT-062, NC-CORE-RT-079
 fn phases_line() -> String {
     let fields: Vec<String> = nc_core::phases::snapshot().iter().map(|(p, ns)| format!("\"{}\":{ns}", p.name())).collect();
     format!("{{\"phases_ns\":{{{}}}}}", fields.join(","))
@@ -289,17 +299,23 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     }
 }
 
+/// The result of one command and the `phases_ns` line of a timed run.
+type Dispatched = (Result<Option<RunReport>, NcError>, Option<String>);
+
 /// Runs one command.
-fn dispatch(args: &[String]) -> Result<Option<RunReport>, NcError> {
+fn dispatch(args: &[String]) -> Dispatched {
     // Test trigger for the top-level catch (runtime-design §7): no input makes a correct CLI panic.
     #[cfg(feature = "fault-inject")]
     if std::env::var("NC_FAULT_POINT").as_deref() == Ok("cli_panic") {
         panic!("fault-inject point cli_panic");
     }
     match args.first().map(String::as_str) {
-        Some("run") => run(&args[1..]).map(Some),
-        Some("savepoint") => savepoint_cmd(&args[1..]).map(|_| None),
-        _ => Err(usage(USAGE)),
+        Some("run") => {
+            let (r, phases) = run(&args[1..]);
+            (r.map(Some), phases)
+        }
+        Some("savepoint") => (savepoint_cmd(&args[1..]).map(|_| None), None),
+        _ => (Err(usage(USAGE)), None),
     }
 }
 
@@ -318,7 +334,7 @@ pub(crate) fn main_with_args(args: &[String]) -> i32 {
 pub(crate) fn main_with_os_args(args: &[std::ffi::OsString]) -> i32 {
     let t = Instant::now();
     match args.iter().position(|a| a.to_str().is_none()) {
-        Some(i) => finish(t, Ok(Err(usage(format!("argument {} is not valid UTF-8: {:?}", i + 1, args[i]))))),
+        Some(i) => finish(t, Ok((Err(usage(format!("argument {} is not valid UTF-8: {:?}", i + 1, args[i]))), None))),
         None => {
             let args: Vec<String> = args.iter().map(|a| a.to_string_lossy().into_owned()).collect();
             finish(t, catch_unwind(AssertUnwindSafe(|| dispatch(&args))))
@@ -326,10 +342,11 @@ pub(crate) fn main_with_os_args(args: &[std::ffi::OsString]) -> i32 {
     }
 }
 
-/// Writes the JSON stop report of a dispatched command and returns its exit code.
-fn finish(t: Instant, dispatched: std::thread::Result<Result<Option<RunReport>, NcError>>) -> i32 {
+/// Writes the JSON stop report of a dispatched command, preceded by its `phases_ns` line when it
+/// has one, and returns its exit code.
+fn finish(t: Instant, dispatched: std::thread::Result<Dispatched>) -> i32 {
     let elapsed = t.elapsed().as_nanos();
-    let result: Result<Option<RunReport>, NcError> = match dispatched {
+    let (result, phases): Dispatched = match dispatched {
         Ok(result) => result,
         Err(payload) => {
             let e = NcError::new("NC-E-INVARIANT", panic_message(payload.as_ref()));
@@ -338,15 +355,22 @@ fn finish(t: Instant, dispatched: std::thread::Result<Result<Option<RunReport>, 
             return e.exit_code;
         }
     };
+    let phases_line = || {
+        if let Some(line) = &phases {
+            eprintln!("{line}");
+        }
+    };
     match result {
         Ok(rep) => {
             // Non-run commands have no stream; they report `end_of_input` on success.
             let stop = rep.as_ref().map_or("end_of_input", |r| stop_name(r.stop));
+            phases_line();
             eprintln!("{}", json_line("NC-OK", rep.as_ref(), stop, elapsed, None));
             0
         }
         Err(e) => {
             eprintln!("nc-rust: {e}");
+            phases_line();
             eprintln!("{}", json_line(e.code, e.report.as_deref(), "error", elapsed, Some(&e)));
             e.exit_code
         }

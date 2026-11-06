@@ -51,7 +51,8 @@ fn savepoint_header_is_128_bytes_with_copybook_offsets() {
         (offset_of!(SavepointHeader, dlq_record_offset), 56),
         (offset_of!(SavepointHeader, state_root), 64),
         (offset_of!(SavepointHeader, barrier_timestamp_ns), 96),
-        (offset_of!(SavepointHeader, _reserved), 104),
+        (offset_of!(SavepointHeader, slab_write_offset), 104),
+        (offset_of!(SavepointHeader, _reserved), 112),
         (offset_of!(SavepointHeader, header_crc32), 124),
     ];
     for (i, (got, want)) in expect.iter().enumerate() {

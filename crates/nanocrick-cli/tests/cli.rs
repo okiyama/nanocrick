@@ -400,9 +400,9 @@ fn last_epoch_is_the_restored_epoch_on_error_exits_after_restore() {
 }
 
 /// The phase names of runtime-design §5.1, in report order.
-const PHASES: [&str; 13] = [
+const PHASES: [&str; 14] = [
     "read", "validate", "operators", "ring_send", "ring_recv", "ack_wait", "terminal", "sink_write", "sink_sync", "commit_merge", "commit_hash", "commit_write",
-    "commit_sync",
+    "commit_sync", "restore",
 ];
 
 // @spec NC-CORE-RT-062, NC-CORE-RT-063
@@ -436,8 +436,125 @@ fn phase_timers_report_every_phase_before_the_stop_line_and_change_no_output() {
             .collect();
         assert_eq!(fields.iter().map(|f| f.0).collect::<Vec<_>>(), PHASES, "{line}");
         let ns = |name: &str| fields.iter().find(|f| f.0 == name).unwrap().1;
-        assert!(ns("read") > 0 && ns("validate") > 0 && ns("operators") > 0 && ns("commit_hash") > 0 && ns("commit_sync") > 0, "{line}");
+        assert!(ns("read") > 0 && ns("validate") > 0 && ns("operators") > 0 && ns("commit_hash") > 0 && ns("commit_sync") > 0 && ns("restore") > 0, "{line}");
         assert_eq!(ns("ring_send") > 0, p != "3", "only a multi-stage partition hands sub-batches between stages: {line}");
         assert!(timed.artifacts() == plain.artifacts(), "partition {p}: phase timers changed the output");
     }
+}
+
+/// The `phases_ns` line of a timed run, if any, checked to sit just before the stop line.
+fn phases_line_of(o: &std::process::Output) -> Option<String> {
+    let err = String::from_utf8_lossy(&o.stderr).into_owned();
+    let lines: Vec<&str> = err.lines().filter(|l| !l.trim().is_empty()).collect();
+    let at = lines.iter().position(|l| l.starts_with("{\"phases_ns\":"))?;
+    assert_eq!(at + 2, lines.len(), "the phases line sits immediately before the stop line: {err}");
+    Some(lines[at].to_string())
+}
+
+/// With `NC_PHASE_TIMERS` set, every run whose restore succeeded writes the phases line, whatever
+/// its exit code, and its output bytes are those of the same run without the variable.
+// @spec NC-CORE-RT-062
+#[test]
+fn a_timed_run_writes_the_phases_line_on_every_exit_after_its_restore() {
+    let g1 = nc_datagen::g1();
+    let timed = |d: &RunDir, extra: &[&str]| Command::new(EXE).args(d.run_args("3", extra)).env("NC_PHASE_TIMERS", "1").output().unwrap();
+    // Exit 0, fresh start and restore.
+    let d = RunDir::new("phases-exit0", &g1);
+    for stop in ["2", "3"] {
+        let o = timed(&d, &["--stop-at-epoch", stop]);
+        assert_eq!(o.status.code(), Some(0));
+        let line = phases_line_of(&o).expect("exit 0 writes the phases line");
+        assert!(line.contains("\"restore\":") && line.ends_with("}}"), "{line}");
+    }
+    // Exit 64 after the restore: --stop-at-epoch not after the restored epoch.
+    let o = timed(&d, &["--stop-at-epoch", "1"]);
+    assert_eq!(code_of(&o), (64, "NC-E-USAGE".into()));
+    assert!(phases_line_of(&o).is_some(), "exit 64 after the restore");
+    // Exit 65 after the restore: a truncated tail of the ingress.
+    assert_eq!(g1.last().map(|r| r.status_flag), Some(0xFE), "G1 ends with END_OF_STREAM");
+    let t = RunDir::new("phases-truncated", &g1[..g1.len() - 1]);
+    append_garbage(&t.p("in.bin"));
+    let o = timed(&t, &[]);
+    assert_eq!(code_of(&o), (65, "NC-E-INPUT-TRUNCATED".into()));
+    assert!(phases_line_of(&o).is_some(), "exit 65 from processing");
+    // Output bytes match an untimed run.
+    let (a, b) = (RunDir::new("phases-bytes-on", &g1), RunDir::new("phases-bytes-off", &g1));
+    assert!(timed(&a, &[]).status.success());
+    assert!(Command::new(EXE).args(b.run_args("3", &[])).env_remove("NC_PHASE_TIMERS").output().unwrap().status.success());
+    assert!(a.artifacts() == b.artifacts());
+}
+
+/// A timed run that ends before or during its restore writes no phases line.
+// @spec NC-CORE-RT-079
+#[test]
+fn a_timed_run_ending_before_or_during_restore_writes_no_phases_line() {
+    let g1 = nc_datagen::g1();
+    let timed = |args: &[String]| Command::new(EXE).args(args).env("NC_PHASE_TIMERS", "1").output().unwrap();
+    let set = |mut args: Vec<String>, flag: &str, val: &str| {
+        let i = args.iter().position(|x| x == flag).unwrap();
+        args[i + 1] = val.to_string();
+        args
+    };
+    let d = RunDir::new("phases-none", &g1);
+    let mut cases: Vec<(&str, Vec<String>, (i32, &str))> = vec![
+        ("usage", d.run_args("3", &["--batch", "0"]), (64, "NC-E-USAGE")),
+        ("missing input", set(d.run_args("3", &[]), "--in", "/nonexistent/in.bin"), (66, "NC-E-INPUT-MISSING")),
+        ("missing sink directory", set(d.run_args("3", &[]), "--out", "/nonexistent/dir/out.bin"), (74, "NC-E-IO")),
+        ("partition", d.run_args("2,2", &[]), (78, "NC-E-PARTITION")),
+    ];
+    for (what, args, want) in cases.drain(..) {
+        let o = timed(&args);
+        assert_eq!(code_of(&o), (want.0, want.1.into()), "{what}");
+        assert!(phases_line_of(&o).is_none(), "{what}: no phases line");
+    }
+    // Failures of the restore itself.
+    let restore_fail = |what: &str, spoil: &dyn Fn(&RunDir), want: (i32, &str)| {
+        let d = RunDir::new("phases-restore", &g1);
+        assert!(d.run("3", &["--stop-at-epoch", "2"]).status.success());
+        spoil(&d);
+        let o = timed(&d.run_args("3", &[]));
+        assert_eq!(code_of(&o), (want.0, want.1.into()), "{what}");
+        assert!(phases_line_of(&o).is_none(), "{what}: no phases line");
+    };
+    restore_fail("invalid savepoint", &|d| {
+        std::fs::write(d.p("sp.a"), vec![0u8; 8192]).unwrap();
+        std::fs::write(d.p("sp.b"), vec![0u8; 8192]).unwrap();
+    }, (65, "NC-E-SAVEPOINT-INVALID"));
+    restore_fail("equal epochs", &|d| {
+        std::fs::copy(d.p("sp.b"), d.p("sp.a")).unwrap();
+    }, (70, "NC-E-INVARIANT"));
+    restore_fail("ingress mismatch", &|d| nc_datagen::write_file(&d.p("in.bin"), &nc_datagen::g1()[..5]).unwrap(), (65, "NC-E-INPUT-MISMATCH"));
+    restore_fail("short sink", &|d| std::fs::write(d.p("out.bin"), b"").unwrap(), (65, "NC-E-SINK-SHORT"));
+    let d = RunDir::new("phases-config", &g1);
+    assert!(d.run("3", &[]).status.success());
+    let o = timed(&set(d.run_args("3", &[]), "--slots", "3001"));
+    assert_eq!(code_of(&o), (78, "NC-E-SAVEPOINT-CONFIG".into()));
+    assert!(phases_line_of(&o).is_none(), "savepoint config: no phases line");
+}
+
+/// `nc-rust savepoint inspect` prints `slab_write_offset` immediately after `barrier_timestamp_ns`.
+// @spec NC-CORE-RT-072
+#[test]
+fn savepoint_inspect_prints_slab_write_offset() {
+    let d = tmpdir("inspect-slab");
+    let state = nc_core::state::StateTable::new(64);
+    let h = nc_core::savepoint::CommitHeader {
+        epoch_id: 3,
+        ingress_record_offset: 9,
+        egress_record_offset: 4,
+        dlq_record_offset: 1,
+        barrier_timestamp_ns: 1234,
+        slab_write_offset: 0x1_0000_0001,
+    };
+    std::fs::write(d.join("sp.a"), nc_core::savepoint::image(&state, 1, &h)).unwrap();
+    let o = Command::new(EXE).args(["savepoint", "inspect"]).arg(d.join("sp.a")).output().unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let out = String::from_utf8_lossy(&o.stdout).into_owned();
+    assert!(out.contains("\"barrier_timestamp_ns\":1234,\"slab_write_offset\":4294967297,\"header_crc32\":"), "{out}");
+    assert_eq!(json_field(&out, "slab_write_offset").as_deref(), Some("4294967297"));
+    // A CLI run writes 0: FileSource keeps no sidecar.
+    let r = RunDir::new("inspect-run", &nc_datagen::g1());
+    assert!(r.run("3", &[]).status.success());
+    let o = Command::new(EXE).args(["savepoint", "inspect"]).arg(r.p("sp.a")).output().unwrap();
+    assert_eq!(json_field(&String::from_utf8_lossy(&o.stdout), "slab_write_offset").as_deref(), Some("0"));
 }

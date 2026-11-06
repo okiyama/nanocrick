@@ -36,10 +36,12 @@ pub enum Phase {
     CommitWrite,
     /// The `fdatasync` calls of a commit, and a creation commit's rename and directory `fsync`.
     CommitSync,
+    /// The restore protocol at start-up (state-design §6 steps 1–10), or its fresh-start branch.
+    Restore,
 }
 
 /// Every phase, in report order.
-pub const PHASES: [Phase; 13] = [
+pub const PHASES: [Phase; 14] = [
     Phase::Read,
     Phase::Validate,
     Phase::Operators,
@@ -53,6 +55,7 @@ pub const PHASES: [Phase; 13] = [
     Phase::CommitHash,
     Phase::CommitWrite,
     Phase::CommitSync,
+    Phase::Restore,
 ];
 
 impl Phase {
@@ -72,6 +75,7 @@ impl Phase {
             Phase::CommitHash => "commit_hash",
             Phase::CommitWrite => "commit_write",
             Phase::CommitSync => "commit_sync",
+            Phase::Restore => "restore",
         }
     }
 }

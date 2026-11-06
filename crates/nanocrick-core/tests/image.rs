@@ -32,6 +32,7 @@ fn image_equals_the_file_a_creation_commit_writes_and_validates() {
             egress_record_offset: 0,
             dlq_record_offset: 5,
             barrier_timestamp_ns: 350_000_000,
+            slab_write_offset: 0,
         };
         let stats = store.commit(&state, &h).unwrap();
         assert!(stats.created, "first commit must be a creation commit");

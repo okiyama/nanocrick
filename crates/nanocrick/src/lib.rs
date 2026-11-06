@@ -6,9 +6,8 @@
 //! writes egress and dead letters in input order, and commits the state at each CHECKPOINT record
 //! into alternating A/B savepoint files verified by a SHA-256 Merkle tree, so a process killed at
 //! any point resumes from the last committed epoch. The same input gives byte-identical egress,
-//! dead letters and savepoints for every stage split, batch size and ring capacity. (The
-//! repository also holds unreleased Go and Elixir reference runtimes that write the same bytes for
-//! the built-in layouts.)
+//! dead letters and savepoints for every stage split, batch size and ring capacity, and a
+//! savepoint restores under any stage split, and any operator chain, of its profile and slot count.
 //!
 //! This crate is the one to depend on. It re-exports the two crates that implement it:
 //! `nanocrick-abi` (library name `nc_abi`, here [`abi`]) and `nanocrick-core` (library name

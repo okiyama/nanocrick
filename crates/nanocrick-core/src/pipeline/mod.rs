@@ -1,4 +1,5 @@
 //! Operator chain execution (runtime-design §2–6).
+use crate::savepoint::{Committer, Expect, FsStorage, Restored, Storage, Store};
 use crate::state::StateTable;
 use crate::NcError;
 use nc_abi::{OpCtx, WireRecord};
@@ -348,8 +349,11 @@ pub trait Operator: Send + 'static {
 
 /// A tick handler (runtime-design §4 TICK): called once per valid TICK, on the terminal stage,
 /// after every earlier record has passed every operator and before any later record enters one.
-/// It may read and write any slot byte; it must be a pure function of its arguments and the
-/// table (no I/O, clocks, floating point or state kept outside the table).
+/// It may read and write any slot byte. Its writes must be a function only of the TICK's
+/// `sequence_id` and `timestamp_ns`, the table's bytes at the call and the bytes of snapshots of the
+/// table it took itself in earlier calls (NC-CORE-RT-083): it may keep scratch memory it rebuilds
+/// from the table on every call, copy the table, and `load` a snapshot back, but no clock, I/O,
+/// floating point or state carried between calls otherwise.
 pub trait TickHandler: Send + 'static {
     /// Handles one TICK: `tick_id` is the TICK record's `sequence_id`, `timestamp_ns` its timestamp.
     fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable);
@@ -364,7 +368,11 @@ where
     }
 }
 
-/// A source of ingress records.
+/// A source of ingress records, with an optional sidecar: an append-only file the source writes
+/// while it produces records (such as an ingress adapter's coat-check slab), cut back with the
+/// sinks at a restore (runtime-design §5). A source without a sidecar keeps the two defaulted
+/// methods.
+// @spec NC-CORE-RT-069
 pub trait Source: Send {
     /// Fills the front of `buf` with the next records and returns how many; `0` when none are left.
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError>;
@@ -372,6 +380,23 @@ pub trait Source: Send {
     fn seek(&mut self, record_index: u64) -> Result<(), NcError>;
     /// The total number of complete records, when known.
     fn len_records(&self) -> Option<u64>;
+    /// The byte length of the source's sidecar covering every record `pull` has returned so far.
+    /// Stage 0 calls it once per valid CHECKPOINT, before its next `pull`, and the committer writes
+    /// the value into that barrier's savepoint header (`slab_write_offset`). A source that
+    /// overrides it returns no record after a CHECKPOINT within the same `pull`
+    /// (NC-CORE-RT-074), so the value covers exactly the records up to the barrier. The default,
+    /// for a source without a sidecar, returns 0.
+    fn sidecar_offset(&self) -> u64 {
+        0
+    }
+    /// Cuts the source's sidecar back to `committed` bytes: called once by restore, after the
+    /// egress and DLQ sinks are truncated and before the first `pull` of the run, with the
+    /// selected savepoint's `slab_write_offset` (0 on a fresh start). An error fails the run with
+    /// it before any record is processed. The default does nothing.
+    fn restore_sidecar(&mut self, committed: u64) -> Result<(), NcError> {
+        let _ = committed;
+        Ok(())
+    }
 }
 
 /// A destination for egress or DLQ records.
@@ -433,9 +458,26 @@ pub(crate) struct Config {
     pub savepoint: PathBuf,
 }
 
+/// Opens the pipeline's A/B store over the storage chosen at build time.
+pub(crate) type OpenStore = Box<dyn FnOnce(&Path, &Expect, &StateTable) -> Result<(Box<dyn Committer>, Option<Restored>), NcError> + Send>;
+
+/// The store over `FsStorage`, used when `PipelineBuilder::storage` is not called.
+// @spec NC-CORE-RT-081
+fn fs_store() -> OpenStore {
+    open_store(FsStorage)
+}
+
+/// The store over `storage`.
+fn open_store<S: Storage + Send + 'static>(storage: S) -> OpenStore {
+    Box::new(move |base: &Path, expect: &Expect, state: &StateTable| {
+        Store::open_with(storage, base, expect, state).map(|(store, r)| (Box::new(store) as Box<dyn Committer>, r))
+    })
+}
+
 /// A validated pipeline, ready to `run`; made by `Pipeline::builder().build()`.
 pub struct Pipeline {
     cfg: Config,
+    store: OpenStore,
     source: Box<dyn Source>,
     sink: Box<dyn Sink>,
     dlq: Box<dyn Sink>,
@@ -450,9 +492,9 @@ impl Pipeline {
         PipelineBuilder::default()
     }
     /// Restores from the savepoint pair when present, then processes the source until a stop condition; returns the run's report, or the first error (which carries a report once the pipeline had started).
-    // @spec NC-CORE-RT-010, NC-CORE-RT-020, NC-CORE-RT-022, NC-CORE-RT-023, NC-CORE-RT-025, NC-CORE-RT-026, NC-CORE-RT-027
+    // @spec NC-CORE-RT-010, NC-CORE-RT-020, NC-CORE-RT-022, NC-CORE-RT-023, NC-CORE-RT-025, NC-CORE-RT-026, NC-CORE-RT-027, NC-CORE-RT-070, NC-CORE-RT-082
     pub fn run(self) -> Result<RunReport, NcError> {
-        exec::run(self.cfg, self.source, self.sink, self.dlq, self.ops, self.infos, self.tick)
+        exec::run(self.cfg, self.store, self.source, self.sink, self.dlq, self.ops, self.infos, self.tick)
     }
 }
 
@@ -462,6 +504,7 @@ pub struct PipelineBuilder {
     sink: Option<Box<dyn Sink>>,
     dlq: Option<Box<dyn Sink>>,
     savepoint: Option<PathBuf>,
+    store: Option<OpenStore>,
     ops: Vec<Box<dyn Operator>>,
     partition: Option<Vec<usize>>,
     profile_id: Option<u16>,
@@ -481,6 +524,7 @@ impl Default for PipelineBuilder {
             sink: None,
             dlq: None,
             savepoint: None,
+            store: None,
             ops: Vec::new(),
             partition: None,
             profile_id: None,
@@ -565,6 +609,17 @@ impl PipelineBuilder {
         self.verify_ownership = on;
         self
     }
+    /// Sets the `Storage` through which the pipeline's A/B store performs every savepoint file
+    /// operation of the run, restore and commits alike. Default `FsStorage`. The source, the
+    /// sinks and their files are not affected.
+    // @spec NC-CORE-RT-080
+    pub fn storage<S>(mut self, s: S) -> Self
+    where
+        S: Storage + Send + 'static,
+    {
+        self.store = Some(open_store(s));
+        self
+    }
     /// Registers the tick handler: every valid TICK then drains the stages and calls it.
     pub fn tick_handler(mut self, h: impl TickHandler) -> Self {
         self.tick = Some(Box::new(h));
@@ -642,6 +697,7 @@ impl PipelineBuilder {
             }
         }
         Ok(Pipeline {
+            store: self.store.unwrap_or_else(fs_store),
             cfg: Config {
                 slot_count,
                 layout_id,
