@@ -942,3 +942,52 @@ fn slow_sink_cases() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert!(fired > 0, "no stall fired");
 }
+
+/// The coat-check fault (sim-design §6.3, *Slab*): a JSONL coat-check source whose `slab.bin` is
+/// held by `SimStorage` runs the fraud chain; one seeded bit inside the blob of the first alerted
+/// record's ticket is flipped between the run and the claim-ticket egress, which must send that
+/// record, and only it, to the unclaimed output with `blob_crc_mismatch` (`NC-INGRESS-EGRESS-002`).
+// @spec NC-DST-SIM-FAULT-018
+#[test]
+fn a_flipped_slab_bit_sends_its_alert_to_unclaimed_with_blob_crc_mismatch() {
+    use nc_ingress::{ClaimTicketEgress, CoatTicket, IngressConfig, JsonlInput, JsonlSource, Mapping};
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nanocrick-ingress/tests/fixtures");
+    let yaml = std::fs::read_to_string(fixtures.join("mapping.yaml")).unwrap().replace("slot_count: 1000000", "slot_count: 1000");
+    let mapping = Mapping::from_yaml(&yaml).unwrap();
+    let world = SimWorld::new();
+    let slab = p("/sim/slab.bin");
+    let cfg = IngressConfig { slab: Some(slab.clone()), interner: Some(p("/sim/interner.bin")), rejects: None, barrier_every: Some(5), barrier_bytes: None };
+    let source = JsonlSource::open_with_storage(mapping, JsonlInput::File(fixtures.join("auth.jsonl")), cfg, SimStorage::new(&world)).unwrap();
+    Pipeline::builder()
+        .source(source)
+        .sink(SimSink::new(&world, SinkKind::Egress))
+        .dlq(SimSink::new(&world, SinkKind::Dlq))
+        .savepoint(scenario::BASE)
+        .storage(SimStorage::new(&world))
+        .operators((fraud())())
+        .profile(profile::ACCOUNT)
+        .layout(layout::FRAUD_AUTH)
+        .slot_count(1000)
+        .build()
+        .unwrap()
+        .run()
+        .unwrap();
+    let egress = world.lock().egress.clone();
+    assert!(egress.len() >= 2, "the fixture alerts more than once: {}", egress.len());
+    assert!(!Path::new("/sim").exists(), "the slab went to the file system");
+    // Flip one seeded bit inside the first alert's blob.
+    let t = CoatTicket::read(&egress[0]);
+    let mut g = SplitMix64::new(env().seed);
+    let (byte, bit) = (t.slab_offset + g.next() % t.slab_len as u64, g.next() % 8);
+    world.lock().files.get_mut(&slab).expect("slab.bin in SimStorage")[byte as usize] ^= 1 << bit;
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("nc-dst-slab-flip");
+    std::fs::create_dir_all(&dir).unwrap();
+    let egress_file = dir.join("egress.bin");
+    std::fs::write(&egress_file, scenario::bytes_of(&egress)).unwrap();
+    let mut claim = ClaimTicketEgress::open_with_storage(&slab, None, SimStorage::new(&world)).unwrap();
+    let (mut alerts, mut unclaimed) = (Vec::new(), Vec::new());
+    let stats = claim.process(&egress_file, &mut alerts, Some(&mut unclaimed)).unwrap();
+    let unclaimed = String::from_utf8(unclaimed).unwrap();
+    assert_eq!((stats.unclaimed, stats.alerts_out), (1, egress.len() as u64 - 1), "{unclaimed}");
+    assert_eq!(unclaimed, format!("{{\"egress_index\":0,\"reason\":\"blob_crc_mismatch\",\"sequence_id\":{},\"domain_id\":{}}}\n", egress[0].sequence_id, egress[0].domain_id));
+}
