@@ -1,0 +1,10 @@
+layout: fraud_auth          # catalogue layout 1, the layout of the fraud chain
+slot_count: 1000000         # pipeline slot count; capacity of the account interner
+coat_check: true            # payload[0..16] = ticket into slab.bin
+fields:
+  sequence_id:     { sequence: auto }
+  timestamp_ns:    { from: ts, timestamp: rfc3339 }
+  domain_id:       { from: account_uuid, intern: dense }
+  category_code:   { from: mcc, as: u16 }
+  primary_value:   { from: amount_cents, as: i64 }
+  secondary_value: { from: merchant.name, hash: xxh64 }

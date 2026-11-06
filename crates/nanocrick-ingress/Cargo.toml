@@ -1,0 +1,38 @@
+[package]
+name = "nanocrick-ingress"
+description = "nanocrick zero-ETL ingress: mapping.yaml projection of JSONL and Parquet into 128-byte records, xxHash64 and dense-interner edge hashing, the coat-check slab and the claim-ticket egress adapter"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/nanocrick-ingress"
+readme = "README.md"
+keywords = ["stream-processing", "parquet", "jsonl", "ingest", "deterministic"]
+categories = ["encoding", "parser-implementations"]
+# The tests run the repository's reference fraud chain, so the package carries the library and
+# the `nc-ingest` binary only.
+include = ["/src/**/*.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+# The library keeps its crate name: dependents write `use nc_ingress::...`.
+[lib]
+name = "nc_ingress"
+
+[[bin]]
+name = "nc-ingest"
+path = "src/main.rs"
+
+[dependencies]
+nc-abi = { package = "nanocrick-abi", version = "0.1.0", path = "../nanocrick-abi" }
+nc-core = { package = "nanocrick-core", version = "0.1.0", path = "../nanocrick-core" }
+bytemuck.workspace = true
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+serde_yaml = "0.9.34"
+xxhash-rust = { version = "0.8.19", features = ["xxh64"] }
+crc32fast = "1.5.4"
+parquet = { version = "60.1.0", default-features = false, features = ["snap", "flate2-rust_backend", "lz4", "zstd"] }
+
+[dev-dependencies]
+nc-cli = { path = "../nanocrick-cli" }
+parquet = { version = "60.1.0", default-features = false, features = ["snap", "flate2-rust_backend", "lz4", "zstd", "brotli"] }

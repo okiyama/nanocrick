@@ -6,9 +6,12 @@ members = [
     "crates/nanocrick",
     "crates/nanocrick-cli",
     "crates/nanocrick-datagen",
+    "crates/nanocrick-dst",
+    "crates/nanocrick-ingress",
     "conformance/runner",
     "conformance/layout",
     "gym/fraud-velocity",
+    "zoo/ants",
 ]
 
 # Shared package metadata. The published packages are `nanocrick` (the facade users add),

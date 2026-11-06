@@ -1,0 +1,20 @@
+{"event_id":"e-000001","ts":"2026-11-06T09:15:02.250Z","account_uuid":"4f1c2b9e-7d1a-4e55-9a51-0c8a9f2d3e10","mcc":"5411","amount_cents":1299,"merchant":{"name":"Corner Grocer","city":"Leeds"}}
+{"event_id":"e-000002","ts":"2026-11-06T09:15:10Z","account_uuid":"0b9d7c55-1e2f-4a3b-8c4d-5e6f7a8b9c0d","mcc":"5942","amount_cents":4500,"merchant":{"name":"Book Nook","city":"Leeds"}}
+{"event_id":"e-000003","ts":"2026-11-06T09:16:00Z","account_uuid":"4f1c2b9e-7d1a-4e55-9a51-0c8a9f2d3e10","mcc":"5944","amount_cents":650000,"merchant":{"name":"Corner Grocer","city":"Leeds"}}
+{"event_id":"e-000004","ts":"2026-11-06T09:20:00Z","account_uuid":"9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d","mcc":"5814","amount_cents":2000,"merchant":{"name":"Cafe Rouge","city":"York"}}
+{"event_id":"e-000005","ts":"2026-11-06T09:20:30Z","account_uuid":"9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d","mcc":"5309","amount_cents":2100,"merchant":{"name":"Airport Duty Free","city":"Manchester"}}
+{"event_id":"e-000006","ts":"2026-11-06T09:21:00Z","account_uuid":"0b9d7c55-1e2f-4a3b-8c4d-5e6f7a8b9c0d","mcc":"54x1","amount_cents":300,"merchant":{"name":"Book Nook","city":"Leeds"}}
+{"event_id":"e-000007","ts":"2026-11-06T09:30:00Z","account_uuid":"0b9d7c55-1e2f-4a3b-8c4d-5e6f7a8b9c0d","mcc":"5942","amount_cents":300,"merchant":{"name":"Book Nook","city":"Leeds"}}
+{"event_id":"e-000008","ts":"2026-11-06T09:30:05Z","account_uuid":
+{"event_id":"e-000009","ts":"2026-11-06T09:31:00Z","account_uuid":"11111111-2222-4333-8444-555555555555","mcc":"5462","amount_cents":999,"merchant":{"name":"Bakery","city":"Leeds"}}
+{"event_id":"e-000010","ts":"2026-11-06T09:32:00Z","account_uuid":"4f1c2b9e-7d1a-4e55-9a51-0c8a9f2d3e10","mcc":"5411","amount_cents":100,"merchant":{"name":"Corner Grocer","city":"Leeds"}}
+{"event_id":"e-000011","ts":"2026-11-06T09:33:00Z","account_uuid":"66666666-7777-4888-9999-aaaaaaaaaaaa","mcc":"5411","merchant":{"name":"Corner Grocer","city":"Leeds"}}
+{"event_id":"e-000012","ts":"2026-11-06T09:34:00Z","account_uuid":"66666666-7777-4888-9999-aaaaaaaaaaaa","mcc":"5411","amount_cents":1500,"merchant":{"name":"Corner Grocer","city":"Leeds"}}
+{"event_id":"e-000013","ts":"2026-11-06T09:40:00Z","account_uuid":"11111111-2222-4333-8444-555555555555","mcc":"5462","amount_cents":1000,"merchant":{"name":"Bakery","city":"Leeds"}}
+{"event_id":"e-000014","ts":"2026-11-06T09:41:00Z","account_uuid":"0b9d7c55-1e2f-4a3b-8c4d-5e6f7a8b9c0d","mcc":"5942","amount_cents":200,"merchant":{"name":"Book Nook","city":"Leeds"}}
+  {"event_id":"e-000015","ts":"2026-11-06T09:42:00Z","account_uuid":"9a8b7c6d-5e4f-4a3b-2c1d-0e9f8a7b6c5d","mcc":"5814","amount_cents":700,"merchant":{"name":"Cafe Rouge","city":"York"}} 	
+{"event_id":"e-000016","ts":"2026-11-06T10:43:00+01:00","account_uuid":"66666666-7777-4888-9999-aaaaaaaaaaaa","mcc":"5411","amount_cents":1600,"merchant":{"name":"Corner Grocer","city":"Leeds"}}
+{"event_id":"e-000017","ts":"2026-11-06T09:44:00Z","account_uuid":"bbbbbbbb-cccc-4ddd-8eee-ffffffffffff","mcc":"5812","amount_cents":4200,"merchant":{"name":"Café Zoë","city":"Bath"},"note":"tab\tquote\" slash\/ \u00e9"}
+{"event_id":"e-000018","ts":"2026-11-06T09:45:00Z","account_uuid":"bbbbbbbb-cccc-4ddd-8eee-ffffffffffff","mcc":"5812","amount_cents":4300,"merchant":{"name":"Café Zoë","city":"Bath"}}
+{"event_id":"e-000019","ts":"2026-11-06T09:46:00Z","account_uuid":"11111111-2222-4333-8444-555555555555","mcc":"5462","amount_cents":1100,"merchant":{"name":"Bakery","city":"Leeds"}}
+{"event_id":"e-000020","ts":"2026-11-06T09:47:00.123456789Z","account_uuid":"4f1c2b9e-7d1a-4e55-9a51-0c8a9f2d3e10","mcc":"5411","amount_cents":250,"merchant":{"name":"Corner Grocer","city":"Leeds"}}
