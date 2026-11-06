@@ -1,8 +1,11 @@
 //! Fraud-velocity benchmark harness (fraud-velocity-design §1.1): the `NC-DST-CONF` reference
-//! chain over `{uniform, zipf} × runtime × partition`, every timed run verified against the
-//! `nc-rust --partition 3` baseline digests before its time is kept.
+//! chain over `{uniform, zipf} × {nc-rust native, nc-rust c-ffi} × partition`, every timed run
+//! verified against the `nc-rust --operator-impl native --partition 3` baseline digests before its
+//! time is kept; the in-memory hot path (§1.2) and the topological upgrade benchmark (§1.3).
 pub mod clock;
 pub mod hotpath;
+pub mod slack;
+pub mod upgrade;
 
 use clock::{raw_ns, Pair};
 use hotpath::HotCell;
@@ -56,6 +59,10 @@ pub struct Options {
     pub lock: Option<PathBuf>,
     /// `--max-load L`: start a timed run only below this 1-minute load average.
     pub max_load: Option<f64>,
+    /// `--upgrade`: also run the topological upgrade benchmark (§1.3).
+    pub upgrade: bool,
+    /// `--upgrade-epoch E` as given; after `parse_args`, with `--upgrade`, the validated `E`.
+    pub upgrade_epoch: Option<u64>,
 }
 
 impl Options {
@@ -75,6 +82,8 @@ impl Options {
             skip_matrix: false,
             lock: None,
             max_load: None,
+            upgrade: false,
+            upgrade_epoch: None,
         }
     }
 }
@@ -299,6 +308,71 @@ fn platform() -> (String, String, String) {
     (format!("{plat} (kernel {os})"), cpu, mem)
 }
 
+/// The `nc-rust` form of `rt`: unavailable (`runtime missing:`) when `--nc-rust PATH` names no
+/// executable file, else `nc_conformance`'s resolution (a build of `nc-cli` when no path is given).
+fn resolve_rust(rt: Runtime, o: &Options) -> Result<Exe, NotRun> {
+    if let Some(p) = &o.nc_rust {
+        use std::os::unix::fs::PermissionsExt;
+        let ok = std::fs::metadata(p).map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0).unwrap_or(false);
+        if !ok {
+            return Err(NotRun::Unavailable(format!("runtime missing: nc-rust (--nc-rust {} is not an executable file)", p.display())));
+        }
+    }
+    resolve(rt, o.nc_rust.as_deref())
+}
+
+/// The fixture of `dist`, generated unless an equal one (by its `.meta`) is already present.
+fn prepare_fixture(o: &Options, dist: &str, print: &mut dyn FnMut(&str)) -> Result<PathBuf, String> {
+    let fx_dir = o.out.join("fixtures");
+    std::fs::create_dir_all(&fx_dir).map_err(|e| format!("{}: {e}", fx_dir.display()))?;
+    let cfg = config(o, dist);
+    let input = fx_dir.join(format!("{dist}-r{}-s{}-b{}.bin", o.records, o.slots, o.barrier));
+    let meta = fixture_meta(&cfg, dist);
+    let reusable = std::fs::metadata(&input).map(|m| m.len()).ok() == Some(stream_len(o)) && std::fs::read_to_string(meta_path(&input)).ok().as_deref() == Some(meta.as_str());
+    if !reusable {
+        let t = Instant::now();
+        let _ = std::fs::remove_file(meta_path(&input));
+        nc_datagen::write_stream(&input, &cfg).and_then(|_| std::fs::write(meta_path(&input), &meta)).map_err(|e| format!("{}: {e}", input.display()))?;
+        print(&format!("generated {} in {:.1} s", input.display(), t.elapsed().as_secs_f64()));
+    }
+    Ok(input)
+}
+
+/// The baseline cell (`nc-rust --operator-impl native --partition 3`), untimed, from a fresh
+/// savepoint base: its digests. With `keep_export`, its export file is moved there, and a failed
+/// run's directory is kept as the upgrade baseline's (`upgrade-<dist>-baseline-run1`).
+fn baseline_run(o: &Options, exe: &Exe, dist: &str, input: &Path, keep_export: Option<&Path>) -> Result<Digests, String> {
+    let d = RunDir::fresh(o.out.join("runs/baseline")).map_err(|e| e.to_string())?;
+    let spec = RunSpec { chain: &nc_conformance::cell::FRAUD_CHAIN, slots: o.slots, partition: "3".into(), batch: None, ring: None, verify_ownership: false };
+    let r = (|| {
+        let r = d.run(exe, input, &spec, None)?;
+        if !r.status.success() {
+            return Err(format!("baseline run failed: {}", r.stop_line()));
+        }
+        let g = d.digests(exe, None)?;
+        if let Some(k) = keep_export {
+            std::fs::create_dir_all(k.parent().unwrap()).and_then(|_| std::fs::rename(d.p("export.bin"), k)).map_err(|e| format!("keeping {}: {e}", k.display()))?;
+        }
+        Ok(g)
+    })();
+    match (&r, keep_export) {
+        (Err(_), Some(_)) => {
+            let kept = o.out.join("runs/mismatch").join(format!("upgrade-{dist}-baseline-run1"));
+            let _ = std::fs::remove_dir_all(&kept);
+            let _ = std::fs::create_dir_all(o.out.join("runs/mismatch")).and_then(|_| std::fs::rename(&d.0, &kept));
+        }
+        _ => {
+            let _ = std::fs::remove_dir_all(&d.0);
+        }
+    }
+    r
+}
+
+/// The upgrade baseline's kept export file of `dist`.
+fn upgrade_export(o: &Options, dist: &str) -> PathBuf {
+    o.out.join("runs/upgrade").join(dist).join("baseline-export.bin")
+}
+
 /// Runs the benchmark; returns the exit code (0 all cells timed, 1 any mismatch or failure,
 /// 2 none failed but cells unavailable).
 // @spec NC-GYM-FRAUD-001, NC-GYM-FRAUD-002
@@ -333,7 +407,7 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
     let _ = writeln!(tsv, "dist\truntime\tpartition\trun\tstatus\twall_ns\trecords_in\trecords_per_s\tdetail\tload1");
     let mut exes: BTreeMap<Runtime, Result<Exe, NotRun>> = BTreeMap::new();
     for rt in Runtime::ALL {
-        exes.insert(rt, resolve(rt, o.nc_rust.as_deref()));
+        exes.insert(rt, resolve_rust(rt, o));
     }
     let mut medians: Vec<(Cell, usize, f64, f64, f64, f64)> = Vec::new(); // cell, runs, median wall s, median rec/s, min, max
     let mut baselines: Vec<(String, Digests)> = Vec::new();
@@ -347,57 +421,69 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
         }
     }
     let mut phase_runs: Vec<(String, Result<Vec<PhaseRun>, String>)> = Vec::new();
+    // dist → the upgrade baseline's digests, when the matrix ran it (§1.3 leg 1).
+    let mut upgrade_bases: BTreeMap<&'static str, Digests> = BTreeMap::new();
     for dist in selected_dists(o).into_iter().filter(|_| !o.skip_matrix) {
-        let cfg = config(o, dist);
-        let input = fx_dir.join(format!("{dist}-r{}-s{}-b{}.bin", o.records, o.slots, o.barrier));
-        let meta = fixture_meta(&cfg, dist);
-        let reusable = std::fs::metadata(&input).map(|m| m.len()).ok() == Some(stream_len(o))
-            && std::fs::read_to_string(meta_path(&input)).ok().as_deref() == Some(meta.as_str());
-        if !reusable {
-            let t = Instant::now();
-            let _ = std::fs::remove_file(meta_path(&input));
-            if let Err(e) = nc_datagen::write_stream(&input, &cfg).and_then(|_| std::fs::write(meta_path(&input), &meta)) {
-                print(&format!("FAIL: {}: {e}", input.display()));
+        let input = match prepare_fixture(o, dist, print) {
+            Ok(i) => i,
+            Err(e) => {
+                print(&format!("FAIL: {e}"));
                 return 1;
             }
-            print(&format!("generated {} in {:.1} s", input.display(), t.elapsed().as_secs_f64()));
-        }
+        };
         let spec = |partition: &str| RunSpec { chain: &nc_conformance::cell::FRAUD_CHAIN, slots: o.slots, partition: partition.into(), batch: None, ring: None, verify_ownership: false };
         // Baseline: nc-rust --operator-impl native --partition 3, untimed, before any timed run.
         let base = match &exes[&Runtime::RustNative] {
-            Ok(exe) => (|| -> Result<Digests, String> {
-                let d = RunDir::fresh(o.out.join("runs/baseline")).map_err(|e| e.to_string())?;
-                let r = d.run(exe, &input, &spec("3"), None)?;
-                if !r.status.success() {
-                    return Err(format!("baseline run failed: {}", r.stop_line()));
+            Ok(exe) => {
+                let keep = o.upgrade.then(|| upgrade_export(o, dist));
+                match baseline_run(o, exe, dist, &input, keep.as_deref()) {
+                    Ok(b) => Some(b),
+                    Err(e) => {
+                        print(&format!("FAIL: {dist} baseline: {}", one_line(&e)));
+                        return 1;
+                    }
                 }
-                let g = d.digests(exe, None)?;
-                let _ = std::fs::remove_dir_all(&d.0);
-                Ok(g)
-            })(),
-            Err(e) => Err(e.reason().to_string()),
-        };
-        let base = match base {
-            Ok(b) => b,
+            }
+            Err(NotRun::Unavailable(_)) => None,
             Err(e) => {
-                print(&format!("FAIL: {dist} baseline: {}", one_line(&e)));
+                print(&format!("FAIL: {dist} baseline: {}", one_line(e.reason())));
                 return 1;
             }
         };
-        print(&format!("{dist} baseline nc-rust native p=3: egress {} dlq {} export {}", base.egress, base.dlq, base.export));
-        baselines.push((dist.to_string(), base.clone()));
+        if let Some(base) = &base {
+            print(&format!("{dist} baseline nc-rust native p=3: egress {} dlq {} export {}", base.egress, base.dlq, base.export));
+            baselines.push((dist.to_string(), base.clone()));
+            if o.upgrade {
+                upgrade_bases.insert(dist, base.clone());
+            }
+        }
         // The phase breakdown runs right after the baseline, before the timed cells.
         if o.phases {
-            let runs = match &exes[&Runtime::RustNative] {
-                Ok(exe) => phase_breakdown(o, &gate, exe, &input, &spec("3"), &base, print),
-                Err(e) => Err(e.reason().to_string()),
+            let runs = match (&exes[&Runtime::RustNative], &base) {
+                (Ok(exe), Some(base)) => phase_breakdown(o, &gate, exe, &input, &spec("3"), base, print),
+                (Err(e), _) => {
+                    tally.not_run(Runtime::RustNative.slug(), e, 1);
+                    Err(e.reason().to_string())
+                }
+                (Ok(_), None) => unreachable!("an available nc-rust has a baseline"),
             };
-            if let Err(e) = &runs {
+            if let (Err(e), Ok(_)) = (&runs, &exes[&Runtime::RustNative]) {
                 print(&format!("FAILED {dist} phase breakdown: {}", one_line(e)));
                 tally.failed += 1;
             }
             phase_runs.push((dist.to_string(), runs));
         }
+        let Some(base) = base else {
+            // nc-rust is unavailable: every cell below is listed unavailable.
+            for c in cells().into_iter().filter(|c| c.dist == dist) {
+                tally.total += 1;
+                let why = exes[&c.runtime].as_ref().err().expect("unavailable");
+                tally.not_run(c.runtime.slug(), why, 1);
+                unavailable.push((c, why.reason().to_string()));
+                let _ = writeln!(tsv, "{dist}\t{}\t{}\t\tunavailable\t\t\t\t{}", c.runtime.slug(), c.partition, one_line(why.reason()));
+            }
+            continue;
+        };
         for c in cells().into_iter().filter(|c| c.dist == dist) {
             tally.total += 1;
             let exe = match &exes[&c.runtime] {
@@ -483,11 +569,62 @@ pub fn run(o: &Options, print: &mut dyn FnMut(&str)) -> i32 {
             }
         }
     }
+    // The upgrade legs run last (§1.3 Order).
+    let mut upgrade_rows: Vec<upgrade::Row> = Vec::new();
+    if o.upgrade {
+        let epoch = o.upgrade_epoch.expect("validated by parse_args");
+        for dist in selected_dists(o) {
+            let exe = match &exes[&Runtime::RustNative] {
+                Ok(exe) => exe,
+                Err(why @ NotRun::Unavailable(_)) => {
+                    print(&format!("upgrade {dist}: unavailable: {}", one_line(why.reason())));
+                    upgrade_rows.extend(upgrade::unavailable(dist, epoch, why, &mut tsv, &mut tally));
+                    continue;
+                }
+                Err(why) => {
+                    print(&format!("FAILED upgrade {dist}: {}", one_line(why.reason())));
+                    tally.total += 2;
+                    tally.failed += 2;
+                    continue;
+                }
+            };
+            let input = match prepare_fixture(o, dist, print) {
+                Ok(i) => i,
+                Err(e) => {
+                    print(&format!("FAIL: {e}"));
+                    return 1;
+                }
+            };
+            let base = match upgrade_bases.get(dist) {
+                Some(b) => Ok(b.clone()),
+                None => baseline_run(o, exe, dist, &input, Some(&upgrade_export(o, dist))),
+            };
+            match base {
+                Ok(base) => {
+                    print(&format!("upgrade {dist} baseline nc-rust native p=3: egress {} dlq {} export {}", base.egress, base.dlq, base.export));
+                    if !baselines.iter().any(|(d, _)| d == dist) {
+                        baselines.push((dist.to_string(), base.clone()));
+                    }
+                    upgrade_rows.extend(upgrade::run_dist(o, &gate, exe, dist, &input, epoch, &base, &upgrade_export(o, dist), &mut tsv, print, &mut tally));
+                }
+                Err(e) => {
+                    let why = format!("upgrade baseline: {}", one_line(&e));
+                    print(&format!("FAILED upgrade {dist} {why}"));
+                    tally.total += 2;
+                    tally.failed += 2;
+                    for v in upgrade::Variant::ALL {
+                        let _ = writeln!(tsv, "{dist}\t{}\t{}\t\tfailed\t\t\t\t{why}\t", v.runtime(), v.partition());
+                        upgrade_rows.push(upgrade::Row { dist: dist.into(), variant: v, epoch, resume_ns: vec![], restore_ns: vec![], problem: Some(why.clone()), unavailable: false });
+                    }
+                }
+            }
+        }
+    }
     let _ = tsv.flush();
     let summary = tally.summary("cells", t0.elapsed());
     if let Some(path) = &o.results {
         let load = format!("`{load_start}` at start, `{}` at end", read_trim("/proc/loadavg"));
-        let md = results_md(o, &medians, &baselines, &unavailable, &bad_runs, &summary, &load, &phase_runs, hot.as_ref(), &gate);
+        let md = results_md(o, &medians, &baselines, &unavailable, &bad_runs, &summary, &load, &phase_runs, hot.as_ref(), &upgrade_rows, &gate);
         if let Err(e) = std::fs::write(path, md) {
             print(&format!("FAIL: {}: {e}", path.display()));
             return 1;
@@ -558,7 +695,6 @@ fn hot_path(o: &Options, gate: &Gate, print: &mut dyn FnMut(&str)) -> HotResult 
     let pair = Pair::now();
     let mut r = HotResult { runs: Vec::new(), unavailable: Vec::new(), failed: Vec::new(), load: String::new(), mono_over_raw: 0.0, versions: Vec::new() };
     r.versions.push(tool_version("rustc", "--version"));
-    r.versions.push(tool_version("go", "version"));
     let scratch = o.out.join("runs/hotpath");
     let dists = selected_dists(o);
     let cells = hotpath::hot_cells(&dists);
@@ -588,7 +724,7 @@ fn hot_path(o: &Options, gate: &Gate, print: &mut dyn FnMut(&str)) -> HotResult 
                 false
             }
         };
-        for cell in cells.iter().filter(|c| c.runtime != "nc-go") {
+        for cell in &cells {
             let mut ns = Vec::new();
             let mut counters = [0; 5];
             let mut ok = true;
@@ -608,39 +744,6 @@ fn hot_path(o: &Options, gate: &Gate, print: &mut dyn FnMut(&str)) -> HotResult 
             if ok && check(*cell, counters, &mut r) {
                 print(&format!("hotpath {} {} {} p={}: median {:.1} ns/record", cell.chain, cell.stream, cell.runtime, cell.partition, median(ns.iter().map(|&t| t as f64).collect()) / counters[0] as f64));
                 r.runs.push(HotRuns { cell: *cell, ns, counters });
-            }
-        }
-        let go_cells: Vec<HotCell> = cells.iter().copied().filter(|c| c.runtime == "nc-go").collect();
-        if !go_cells.is_empty() {
-            let rel = o.out.join(format!("fixtures/hotpath-{stream}-r{}-s{slots}.bin", o.records));
-            // `go test` runs in the nc-go directory.
-            let fixture = std::path::absolute(&rel).unwrap_or(rel);
-            let go = std::fs::create_dir_all(o.out.join("fixtures"))
-                .and_then(|()| hotpath::write_records(&fixture, &recs))
-                .map_err(|e| format!("{}: {e}", fixture.display()))
-                .and_then(|()| {
-                    drop(recs);
-                    gate.timed(|| hotpath::run_go(&fixture, slots, o.runs)).0
-                });
-            let _ = std::fs::remove_file(&fixture);
-            match go {
-                Ok(runs) => {
-                    for cell in go_cells {
-                        let mine: Vec<&hotpath::GoRun> = runs.iter().filter(|g| g.0 == cell.partition).collect();
-                        let counters = mine[0].2;
-                        if mine.iter().any(|g| g.2 != counters) {
-                            r.failed.push((cell, "counters differ between runs".into()));
-                            continue;
-                        }
-                        if check(cell, counters, &mut r) {
-                            let ns: Vec<u64> = mine.iter().map(|g| g.1).collect();
-                            print(&format!("hotpath {} {} nc-go p={}: median {:.1} ns/record", cell.chain, cell.stream, cell.partition, median(ns.iter().map(|&t| t as f64).collect()) / counters[0] as f64));
-                            r.runs.push(HotRuns { cell, ns, counters });
-                        }
-                    }
-                }
-                Err(e) if e.starts_with("toolchain missing") => r.unavailable.extend(go_cells.into_iter().map(|c| (c, e.clone()))),
-                Err(e) => r.failed.extend(go_cells.into_iter().map(|c| (c, one_line(&e)))),
             }
         }
     }
@@ -664,6 +767,7 @@ fn results_md(
     load: &str,
     phase_runs: &[(String, Result<Vec<PhaseRun>, String>)],
     hot: Option<&HotResult>,
+    upgrade_rows: &[upgrade::Row],
     gate: &Gate,
 ) -> String {
     let (plat, cpu, mem) = platform();
@@ -710,7 +814,7 @@ fn results_md(
     let _ = writeln!(s, "- Chain `fraud.spend,fraud.velocity,fraud.geo`, profile `account`, layout `fraud_auth`, default `--batch 4096 --ring 1024`, `--verify-ownership` omitted");
     let _ = writeln!(s, "- {} timed runs per cell, each in fresh sink and savepoint files, each verified against the baseline digests before its time is kept", o.runs);
     let _ = writeln!(s, "- Time: `CLOCK_MONOTONIC_RAW` from spawning `run` to its exit; throughput: `records_in` of the stop line (every consumed record, control records included) / time");
-    let _ = writeln!(s, "- Each runtime writes its savepoint commits with its own system calls (`state-design.md` §5, Reference runtimes), so an end-to-end difference between runtimes is the I/O pattern as well as the language; the in-memory section below compares the runtimes without file I/O\n");
+    let _ = writeln!(s, "- `nc-rust-native` runs the Rust reference operators, `nc-rust-c-ffi` the statically linked C reference operators (`conformance/operators/`); both use the same host, rings and savepoint writer\n");
     let _ = writeln!(s, "## Throughput (median of runs)\n");
     let _ = writeln!(s, "| Distribution | Runtime | Partition | Runs | Median wall (s) | Median throughput (M records/s) | Min–max (M records/s) |");
     let _ = writeln!(s, "|---|---|---|---|---|---|---|");
@@ -722,6 +826,9 @@ fn results_md(
     }
     if let Some(h) = hot {
         hot_md(&mut s, o, h);
+    }
+    if o.upgrade {
+        upgrade::md(&mut s, upgrade_rows);
     }
     let _ = writeln!(s, "\n## Baseline digests (`nc-rust --operator-impl native --partition 3`)\n");
     let _ = writeln!(s, "| Distribution | `egress.bin` SHA-256 | `dlq.bin` SHA-256 | `savepoint export` SHA-256 |");
@@ -799,7 +906,7 @@ fn hot_md(s: &mut String, o: &Options, h: &HotResult) {
     let _ = writeln!(s, "\n## In-memory hot path (no file I/O)\n");
     let _ = writeln!(
         s,
-        "The pipeline of each runtime over records held in memory, with sinks that only count and no CHECKPOINT, so a run reads no file, writes no file and commits nothing (`fraud-velocity-design.md` §1.2): host validation, the operator chain, the stage rings and the terminal stage's egress and DLQ forms. Fraud streams: the fixtures above ({} positions, `slot_count = {}`) without their CHECKPOINT records; tally stream: the data records of `A1` repeated to at least {} records over its {} slots (an application layout and profile, which nc-go does not implement). Time: `CLOCK_MONOTONIC_RAW` around one whole run, start-up included; ns/record = time / `records_in`. nc-rust runs inside `fraud-bench`, nc-go in `BenchmarkHotPath` (`go test -bench`), each with `--batch 4096 --ring 1024`. `nc-rust-native` runs the Rust reference operators through the library's default per-record `apply`, `nc-rust-c-ffi` the C reference operators' `apply_batch`, and nc-go's reference operators implement `ApplyBatch` themselves. Every cell of a stream reported the same counters.\n",
+        "The pipeline over records held in memory, with sinks that only count and no CHECKPOINT, so a run reads no file, writes no file and commits nothing (`fraud-velocity-design.md` §1.2): host validation, the operator chain, the stage rings and the terminal stage's egress and DLQ forms. Fraud streams: the fixtures above ({} positions, `slot_count = {}`) without their CHECKPOINT records; tally stream: the data records of `A1` repeated to at least {} records over its {} slots (an application layout and profile). Time: `CLOCK_MONOTONIC_RAW` around one whole run, start-up included; ns/record = time / `records_in`. Each run builds a `nc_core::pipeline::Pipeline` inside `fraud-bench` with `--batch 4096 --ring 1024`. `nc-rust-native` runs the Rust reference operators through the library's default per-record `apply`, `nc-rust-c-ffi` the C reference operators' `apply_batch`. Every cell of a stream reported the same counters.\n",
         o.records, o.slots, o.records, nc_datagen::A1_SLOTS
     );
     let _ = writeln!(s, "- **Load average**: {}", h.load);
@@ -840,6 +947,10 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.lock = Some(it.next().ok_or("--lock needs a value")?.into());
                 continue;
             }
+            "--upgrade" => {
+                o.upgrade = true;
+                continue;
+            }
             "--max-load" => {
                 let v = it.next().ok_or("--max-load needs a value")?;
                 o.max_load = Some(v.parse().ok().filter(|x: &f64| *x > 0.0).ok_or_else(|| format!("--max-load expects a positive number, got {v}"))?);
@@ -859,6 +970,7 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
             "--nc-rust" => o.nc_rust = Some(v.into()),
             "--results" => o.results = Some(v.into()),
             "--host" => o.host = Some(v.clone()),
+            "--upgrade-epoch" => o.upgrade_epoch = Some(num(v)?),
             _ => return Err(format!("unknown flag {f}")),
         }
     }
@@ -867,6 +979,9 @@ pub fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     if o.dists.iter().any(|d| !DISTS.contains(&d.as_str())) {
         return Err("--dist expects uniform or zipf".into());
+    }
+    if o.upgrade {
+        o.upgrade_epoch = Some(upgrade::upgrade_epoch(o.upgrade_epoch, o.records, o.barrier)?);
     }
     Ok(o)
 }

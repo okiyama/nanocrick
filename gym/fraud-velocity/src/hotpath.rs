@@ -1,18 +1,16 @@
 //! In-memory hot path (fraud-velocity-design §1.2): the pipeline over records held in memory with
 //! counting sinks and no barrier, so a run reads no file, writes no file and commits nothing. The
-//! Rust cells run in this process; the Go cells run `BenchmarkHotPath` of `nc-go` through
-//! `go test -bench`.
+//! cells run in this process.
 use crate::clock::raw_ns;
 use nc_abi::{status, WireRecord};
 use nc_core::pipeline::{Pipeline, RunReport, Sink, Source};
 use nc_core::NcError;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 use std::sync::Arc;
 
 /// The chains of the in-memory cells.
 pub const FRAUD: &str = "fraud";
-/// The application chain (`tally.count,tally.limit`, conformance-design §3.4), Rust only.
+/// The application chain (`tally.count,tally.limit`, conformance-design §3.4).
 pub const TALLY: &str = "tally";
 
 /// One in-memory cell: (chain, stream, runtime, partition).
@@ -26,11 +24,11 @@ pub struct HotCell {
 }
 
 /// The cells, in report order: the fraud chain over both distributions in `nc-rust` (native and
-/// c-ffi) and `nc-go`, then the tally chain in `nc-rust` (native and c-ffi).
+/// c-ffi), then the tally chain in `nc-rust` (native and c-ffi).
 pub fn hot_cells(dists: &[&'static str]) -> Vec<HotCell> {
     let mut v = Vec::new();
     for &stream in dists {
-        for runtime in ["nc-rust-native", "nc-rust-c-ffi", "nc-go"] {
+        for runtime in ["nc-rust-native", "nc-rust-c-ffi"] {
             for partition in crate::PARTITIONS {
                 v.push(HotCell { chain: FRAUD, stream, runtime, partition });
             }
@@ -151,74 +149,6 @@ pub fn run_rust(cell: &HotCell, recs: &Arc<Vec<WireRecord>>, slots: u64, scratch
     let t = raw_ns();
     let rep = p.run().map_err(|e| e.to_string())?;
     Ok((raw_ns() - t, rep))
-}
-
-/// One Go run's result line: (partition, ns, records_in, out, dlq, dropped, control).
-pub type GoRun = (&'static str, u64, [u64; 5]);
-
-/// The `nc-go` source directory of this repository.
-pub fn go_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../libraries/runtimes/nc-go")
-}
-
-/// Runs `BenchmarkHotPath` `runs` times per partition over `fixture` with `go test` (the
-/// toolchain on `PATH`, offline, with the module's `env.sh` settings). `Err` carries a one-line
-/// reason: `toolchain missing: go` when `go version` does not run.
-pub fn run_go(fixture: &Path, slots: u64, runs: usize) -> Result<Vec<GoRun>, String> {
-    if !Command::new("go").arg("version").output().map(|o| o.status.success()).unwrap_or(false) {
-        return Err("toolchain missing: go".into());
-    }
-    let dir = go_dir();
-    let out = Command::new("go")
-        .args(["test", "-run", "^$", "-bench", "^BenchmarkHotPath$", "-benchtime", "1x", "-count", &runs.to_string()])
-        .current_dir(&dir)
-        .env("GOFLAGS", "-mod=mod")
-        .env("GOPATH", dir.join(".gopath"))
-        .env("GOCACHE", dir.join(".gocache"))
-        .env("GOTOOLCHAIN", "local")
-        .env("GOPROXY", "off")
-        .env("NC_HOTPATH_FIXTURE", fixture)
-        .env("NC_HOTPATH_SLOTS", slots.to_string())
-        .output()
-        .map_err(|e| format!("go test: {e}"))?;
-    let text = String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
-    if !out.status.success() {
-        return Err(format!("go test failed: {}", crate::one_line_tail(&text)));
-    }
-    let v = parse_go_bench(&text);
-    if v.len() != 3 * runs {
-        return Err(format!("go test printed {} BenchmarkHotPath results, expected {}", v.len(), 3 * runs));
-    }
-    Ok(v)
-}
-
-/// Parses `BenchmarkHotPath/p3-16  1  N ns/op  X ns/record  N raw-ns  N in  N out  N dlq  N dropped  N control` lines.
-pub fn parse_go_bench(text: &str) -> Vec<GoRun> {
-    let mut v = Vec::new();
-    for line in text.lines() {
-        let Some(rest) = line.strip_prefix("BenchmarkHotPath/") else { continue };
-        let mut f = rest.split_whitespace();
-        let Some(name) = f.next() else { continue };
-        let partition = match name.split('-').next() {
-            Some("p3") => "3",
-            Some("p21") => "2,1",
-            Some("p111") => "1,1,1",
-            _ => continue,
-        };
-        let words: Vec<&str> = f.collect();
-        let metric = |unit: &str| words.windows(2).find(|w| w[1] == unit).and_then(|w| w[0].parse::<f64>().ok()).map(|x| x as u64);
-        if let (Some(ns), Some(i), Some(o), Some(d), Some(dr), Some(c)) =
-            (metric("raw-ns"), metric("in"), metric("out"), metric("dlq"), metric("dropped"), metric("control"))
-        {
-            v.push((partition, ns, [i, o, d, dr, c]));
-        }
-    }
-    v
-}
-
-/// Writes `recs` back to back to `path`.
-pub fn write_records(path: &Path, recs: &[WireRecord]) -> std::io::Result<()> {
-    std::fs::write(path, nc_abi::bytemuck::cast_slice::<WireRecord, u8>(recs))
 }
 
 /// A report's counters: records in, out, DLQ, dropped, control.

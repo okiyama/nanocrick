@@ -1,6 +1,8 @@
 # fraud-velocity — Results
 
-Written by `fraud-bench --results` (`fraud-velocity-design.md` §1.1). Measurements, not requirements.
+Written by `fraud-bench --results` (`fraud-velocity-design.md` §1.1–§1.3). Measurements, not requirements.
+
+**Stale rows.** This file joins two runs. Every section from "Platform" to "Verdict" is the last full matrix run (source revision `778a046`, 10,000,000 positions over 1,000,000 slots), made before the pivot to `nc-rust` alone: its `nc-go` and `nc-elixir` rows have been removed, and its remaining `nc-rust` throughput, phase, hot-path and baseline-digest rows are stale (pre-pivot), since they predate the index-independent fraud rules (`NC-DST-CONF-004`..`008`) and the `restore` phase timer (so its phase table has no `restore` row). The last section, "Topological upgrade (small fixture)", is current: one `fraud-bench --skip-matrix --upgrade` run on a 200,000-position fixture, with its own platform block. `rerun.sh` regenerates the whole file from one run.
 
 ## Platform
 
@@ -22,7 +24,7 @@ Written by `fraud-bench --results` (`fraud-velocity-design.md` §1.1). Measureme
 - Chain `fraud.spend,fraud.velocity,fraud.geo`, profile `account`, layout `fraud_auth`, default `--batch 4096 --ring 1024`, `--verify-ownership` omitted
 - 3 timed runs per cell, each in fresh sink and savepoint files, each verified against the baseline digests before its time is kept
 - Time: `CLOCK_MONOTONIC_RAW` from spawning `run` to its exit; throughput: `records_in` of the stop line (every consumed record, control records included) / time
-- Each runtime writes its savepoint commits with its own system calls (`state-design.md` §5, Reference runtimes), so an end-to-end difference between runtimes is the I/O pattern as well as the language; the in-memory section below compares the runtimes without file I/O
+- `nc-rust-native` runs the Rust reference operators, `nc-rust-c-ffi` the statically linked C reference operators (`conformance/operators/`)
 
 ## Throughput (median of runs)
 
@@ -34,24 +36,12 @@ Written by `fraud-bench --results` (`fraud-velocity-design.md` §1.1). Measureme
 | uniform | nc-rust-c-ffi | 3 | 3 | 2.843 | 3.52 | 3.44–3.53 |
 | uniform | nc-rust-c-ffi | 2,1 | 3 | 3.946 | 2.53 | 2.53–2.67 |
 | uniform | nc-rust-c-ffi | 1,1,1 | 3 | 4.098 | 2.44 | 1.47–2.80 |
-| uniform | nc-go | 3 | 3 | 7.655 | 1.31 | 1.18–1.56 |
-| uniform | nc-go | 2,1 | 3 | 7.401 | 1.35 | 1.05–1.37 |
-| uniform | nc-go | 1,1,1 | 3 | 6.822 | 1.47 | 0.96–1.49 |
-| uniform | nc-elixir | 3 | 3 | 77.028 | 0.13 | 0.12–0.13 |
-| uniform | nc-elixir | 2,1 | 3 | 68.233 | 0.15 | 0.15–0.15 |
-| uniform | nc-elixir | 1,1,1 | 3 | 65.975 | 0.15 | 0.15–0.15 |
 | zipf | nc-rust-native | 3 | 3 | 6.504 | 1.54 | 1.21–1.85 |
 | zipf | nc-rust-native | 2,1 | 3 | 7.682 | 1.30 | 1.24–1.33 |
 | zipf | nc-rust-native | 1,1,1 | 3 | 5.193 | 1.93 | 1.39–2.02 |
 | zipf | nc-rust-c-ffi | 3 | 3 | 7.158 | 1.40 | 1.38–1.56 |
 | zipf | nc-rust-c-ffi | 2,1 | 3 | 6.572 | 1.52 | 1.24–1.54 |
 | zipf | nc-rust-c-ffi | 1,1,1 | 3 | 6.168 | 1.62 | 1.10–1.74 |
-| zipf | nc-go | 3 | 3 | 8.043 | 1.24 | 0.87–1.26 |
-| zipf | nc-go | 2,1 | 3 | 8.550 | 1.17 | 1.13–1.19 |
-| zipf | nc-go | 1,1,1 | 3 | 8.054 | 1.24 | 1.21–1.26 |
-| zipf | nc-elixir | 3 | 3 | 82.688 | 0.12 | 0.12–0.12 |
-| zipf | nc-elixir | 2,1 | 3 | 73.110 | 0.14 | 0.11–0.14 |
-| zipf | nc-elixir | 1,1,1 | 3 | 81.404 | 0.12 | 0.07–0.15 |
 
 ## Where the time goes (`nc-rust --operator-impl native --partition 3`)
 
@@ -77,11 +67,11 @@ Phase timers of `runtime-design.md` §5.1 (`NC_PHASE_TIMERS=1`), from separate r
 
 ## In-memory hot path (no file I/O)
 
-The pipeline of each runtime over records held in memory, with sinks that only count and no CHECKPOINT, so a run reads no file, writes no file and commits nothing (`fraud-velocity-design.md` §1.2): host validation, the operator chain, the stage rings and the terminal stage's egress and DLQ forms. Fraud streams: the fixtures above (10000000 positions, `slot_count = 1000000`) without their CHECKPOINT records; tally stream: the data records of `A1` repeated to at least 10000000 records over its 2000 slots (an application layout and profile, which nc-go does not implement). Time: `CLOCK_MONOTONIC_RAW` around one whole run, start-up included; ns/record = time / `records_in`. nc-rust runs inside `fraud-bench`, nc-go in `BenchmarkHotPath` (`go test -bench`), each with `--batch 4096 --ring 1024`. `nc-rust-native` runs the Rust reference operators through the library's default per-record `apply`, `nc-rust-c-ffi` the C reference operators' `apply_batch`, and nc-go's reference operators implement `ApplyBatch` themselves. Every cell of a stream reported the same counters.
+The pipeline over records held in memory, with sinks that only count and no CHECKPOINT, so a run reads no file, writes no file and commits nothing (`fraud-velocity-design.md` §1.2): host validation, the operator chain, the stage rings and the terminal stage's egress and DLQ forms. Fraud streams: the fixtures above (10000000 positions, `slot_count = 1000000`) without their CHECKPOINT records; tally stream: the data records of `A1` repeated to at least 10000000 records over its 2000 slots (an application layout and profile). Time: `CLOCK_MONOTONIC_RAW` around one whole run, start-up included; ns/record = time / `records_in`. Each run builds the pipeline inside `fraud-bench` with `--batch 4096 --ring 1024`. `nc-rust-native` runs the Rust reference operators through the library's default per-record `apply`, `nc-rust-c-ffi` the C reference operators' `apply_batch`. Every cell of a stream reported the same counters.
 
 - **Load average**: `6.14 12.94 14.33 1/426 2561819` at start, `3.39 5.85 7.67 1/419 2573538` at end
 - **Clock drift over the section**: `CLOCK_MONOTONIC` advanced 1.1000× as fast as `CLOCK_MONOTONIC_RAW`
-- **Toolchains**: `rustc 1.99.1 (58cf8f9c3 2026-10-13)`, `go version go1.27.3 linux/amd64`
+- **Toolchains**: `rustc 1.99.1 (58cf8f9c3 2026-10-13)`
 
 | Chain | Stream | Runtime | Partition | Runs | Median (ns/record) | Min–max (ns/record) | Median (M records/s) |
 |---|---|---|---|---|---|---|---|
@@ -91,18 +81,12 @@ The pipeline of each runtime over records held in memory, with sinks that only c
 | fraud | uniform | nc-rust-c-ffi | 3 | 3 | 83.7 | 81.0–86.5 | 11.94 |
 | fraud | uniform | nc-rust-c-ffi | 2,1 | 3 | 135.9 | 134.6–143.8 | 7.36 |
 | fraud | uniform | nc-rust-c-ffi | 1,1,1 | 3 | 146.1 | 144.0–147.2 | 6.84 |
-| fraud | uniform | nc-go | 3 | 3 | 91.5 | 91.5–92.3 | 10.93 |
-| fraud | uniform | nc-go | 2,1 | 3 | 165.0 | 164.5–168.5 | 6.06 |
-| fraud | uniform | nc-go | 1,1,1 | 3 | 200.7 | 200.1–201.8 | 4.98 |
 | fraud | zipf | nc-rust-native | 3 | 3 | 128.7 | 128.4–132.4 | 7.77 |
 | fraud | zipf | nc-rust-native | 2,1 | 3 | 171.1 | 169.9–174.3 | 5.84 |
 | fraud | zipf | nc-rust-native | 1,1,1 | 3 | 149.3 | 144.8–153.4 | 6.70 |
 | fraud | zipf | nc-rust-c-ffi | 3 | 3 | 106.3 | 104.6–108.2 | 9.41 |
 | fraud | zipf | nc-rust-c-ffi | 2,1 | 3 | 137.5 | 135.5–147.6 | 7.27 |
 | fraud | zipf | nc-rust-c-ffi | 1,1,1 | 3 | 134.3 | 132.7–142.3 | 7.45 |
-| fraud | zipf | nc-go | 3 | 3 | 129.6 | 128.6–131.2 | 7.72 |
-| fraud | zipf | nc-go | 2,1 | 3 | 190.8 | 190.4–193.8 | 5.24 |
-| fraud | zipf | nc-go | 1,1,1 | 3 | 217.1 | 212.7–218.0 | 4.61 |
 | tally | a1x | nc-rust-native | 2 | 3 | 71.9 | 71.5–73.7 | 13.90 |
 | tally | a1x | nc-rust-native | 1,1 | 3 | 126.1 | 117.4–155.1 | 7.93 |
 | tally | a1x | nc-rust-c-ffi | 2 | 3 | 67.9 | 67.2–70.3 | 14.73 |
@@ -117,4 +101,49 @@ The pipeline of each runtime over records held in memory, with sinks that only c
 
 ## Verdict
 
-`PASS: 24 cells, 24 run, 24 passed, 0 failed, 0 unavailable; wall 8329.1 s`
+`PASS: 24 cells, 24 run, 24 passed, 0 failed, 0 unavailable; wall 8329.1 s` (the pre-pivot run, whose 24 cells included the 12 removed `nc-go` and `nc-elixir` cells)
+
+## Topological upgrade (small fixture)
+
+Command: `fraud-bench --records 200000 --slots 1000000 --barrier 25000 --runs 3 --skip-matrix --upgrade` (so `C = 8` CHECKPOINTs and `E = 4`), with `fraud-bench` and `nc-rust` release builds.
+
+### Platform of this run
+
+- **Platform**: WSL2 (kernel 6.18.54.1-microsoft-standard-WSL2)
+- **Host**: 12th Gen Intel(R) Core(TM) i5-12600K, WSL2 (kernel 6.18.54.1-microsoft-standard-WSL2)
+- **CPU (detected)**: 12th Gen Intel(R) Core(TM) i5-12600K
+- **Memory visible to the OS**: 27707288 kB
+- **Source revision**: `0b105a5`; `nc-rust` release build
+- **Load average** (`/proc/loadavg`): `3.06 2.09 1.42 1/351 96355` at start, `2.82 2.07 1.42 1/352 98020` at end
+- **Clock**: every duration is read from `CLOCK_MONOTONIC_RAW`; the kernel's `adjtimex` tick was 10000 when this file was written (10000 is the nominal rate, and at 11000 `CLOCK_MONOTONIC` runs 10% fast)
+- **Timing discipline**: no lock; no load bound; highest 1-minute load average at the start of a timed run: 2.97
+- **Harness build**: `fraud-bench` release build
+- **Results directory**: `/home/julian/projects/nanocrick-pivot/target/gym/bench-small` (filesystem `ext4`, from `/proc/mounts`)
+- **Page cache**: not controlled; each fixture is generated, or read by the untimed baseline run, immediately before its timed runs
+
+### Fixture
+
+- `nc-datagen` with the `G1` seed `0x4E41_4E4F_4352_4B01`, `poison_every = 997`, CRC on; 200000 positions, `slot_count = 1000000`, `barrier_every = 25000` (25600128 bytes per fixture)
+- Chain `fraud.spend,fraud.velocity,fraud.geo`, profile `account`, layout `fraud_auth`, default `--batch 4096 --ring 1024`, `--verify-ownership` omitted
+
+### Results
+
+`fraud-velocity-design.md` §1.3. Per distribution, `nc-rust --operator-impl native --partition 3 --stop-at-epoch E` over the fixture above stops after committing epoch `E` (the upgrade base); each timed run copies the upgrade base into a fresh directory and restarts from it in a new `fraud-bench` child process with the native operators, to the end of the fixture, with `NC_PHASE_TIMERS=1`. `3 → 1,1,1` restores the reference chain into three stages and must reproduce the upgrade baseline's egress, DLQ and export digests; `3 → 1,1,2 + fraud.slack` restores `fraud.spend,fraud.velocity,fraud.slack,fraud.geo` (`fraud.slack` owning slot bytes `40..47`) and must leave every slot's bytes `0..39,48..63` equal to the baseline export and its bytes `40..47` equal to a fresh four-operator run over the records after epoch `E`. **Resume time**: `CLOCK_MONOTONIC_RAW` from just before spawning the child (lock held, load checked) to the child's reading at the first call of the chain's index-0 operator after the restore, so it includes process start, the state-table allocation and the restore. **Restore validation**: the child's `restore` phase (selection, full verification of both savepoint files, loading the selected image), converted from `CLOCK_MONOTONIC` to `CLOCK_MONOTONIC_RAW` by the ratio of the two clocks over the child's run. The restore runs read a copy of the upgrade base the harness has just written, so they measure a warm page cache. Platform: as declared above.
+
+| Distribution | Variant | E | Runs | Median resume (ms) | Min resume (ms) | Max resume (ms) | Median restore validation (ms) | Check |
+|---|---|---|---|---|---|---|---|---|
+| uniform | 3 → 1,1,1 | 4 | 3 | 79.619 | 75.490 | 83.190 | 60.2717 | digests equal |
+| uniform | 3 → 1,1,2 + fraud.slack | 4 | 3 | 80.332 | 71.115 | 87.830 | 59.8948 | slots 0..39,48..63 equal baseline; 40..47 equal slack reference |
+| zipf | 3 → 1,1,1 | 4 | 3 | 78.530 | 75.225 | 79.433 | 57.9278 | digests equal |
+| zipf | 3 → 1,1,2 + fraud.slack | 4 | 3 | 78.090 | 76.657 | 84.552 | 57.8539 | slots 0..39,48..63 equal baseline; 40..47 equal slack reference |
+
+### Upgrade baseline digests (`nc-rust --operator-impl native --partition 3`, this fixture)
+
+| Distribution | `egress.bin` SHA-256 | `dlq.bin` SHA-256 | `savepoint export` SHA-256 |
+|---|---|---|---|
+| uniform | `ec805c8986e671b29ef24d66eac267d28e94e29486635b7fcc1367f9c5d3a233` | `68cc7af6f99f7f01053c090d27447377426fa2386eb556353acc6f362c5adb15` | `b68884efe77aed5c88927ea2881cf6fd909079f954f487fc252322c66c967ebc` |
+| zipf | `ab41379e8cb71377cb5c3590073dbcd4285d91fcd97dcf18e928c53e5d27f902` | `a7acfcbb48385ce481421e6e160ce30e34ef6c039f6b094ac49ee047c3813680` | `7005887d43fe30360c732cdc7f7ab98b4b08ea8fa1895bce7d5dca2aace8c80e` |
+
+### Verdict of this run
+
+`PASS: 4 cells, 4 run, 4 passed, 0 failed, 0 unavailable; wall 10.5 s`

@@ -15,12 +15,10 @@ fn text(o: &Output) -> String {
     format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
 }
 
-/// A small bench over nc-rust alone: the foreign-runtime variables are cleared so the row counts the
-/// tests assert do not depend on the environment (the full matrix is exercised by `RESULTS.md` runs).
+/// A small bench over the small fixture (the full matrix is exercised by `RESULTS.md` runs).
 fn small(out: &Path, extra: &[&str]) -> Output {
     Command::new(EXE)
         .args(["--out", out.to_str().unwrap(), "--records", "20000", "--slots", "3000", "--barrier", "2500", "--runs", "3"])
-        .env_remove("NC_GO_BIN").env_remove("NC_ELIXIR_BIN").env_remove("NC_GO_FAULT_BIN").env_remove("NC_ELIXIR_FAULT_BIN")
         .args(extra)
         .output()
         .unwrap()
@@ -32,11 +30,11 @@ fn rows(out: &Path) -> Vec<Vec<String>> {
 
 // @spec NC-GYM-FRAUD-001
 #[test]
-fn cells_cover_both_distributions_every_runtime_and_every_partition() {
+fn cells_cover_both_distributions_both_operator_impls_and_every_partition() {
     let cells = nc_gym_fraud::cells();
-    assert_eq!(cells.len(), 2 * 4 * 3);
+    assert_eq!(cells.len(), 2 * 2 * 3);
     for d in ["uniform", "zipf"] {
-        for rt in ["nc-rust-native", "nc-rust-c-ffi", "nc-go", "nc-elixir"] {
+        for rt in ["nc-rust-native", "nc-rust-c-ffi"] {
             for p in ["3", "2,1", "1,1,1"] {
                 assert!(cells.iter().any(|c| c.dist == d && c.runtime.slug() == rt && c.partition == p), "{d} {rt} {p}");
             }
@@ -70,8 +68,8 @@ fn every_nc_rust_run_matches_the_baseline_before_its_time_is_recorded() {
             }
         }
     }
-    let missing = ["nc-go", "nc-elixir"].iter().filter(|rt| md.contains(&format!("| {rt} |")) && md.contains("missing")).count();
-    assert_eq!(o.status.code(), Some(if missing > 0 { 2 } else { 0 }), "{t}");
+    assert!(!md.contains("nc-go") && !md.contains("nc-elixir"), "{md}");
+    assert_eq!(o.status.code(), Some(0), "{t}");
 }
 
 // @spec NC-GYM-FRAUD-002
@@ -121,13 +119,16 @@ fn cpu_model() -> String {
         .unwrap()
 }
 
-// @spec NC-GYM-FRAUD-001
+// @spec NC-GYM-FRAUD-001, NC-GYM-FRAUD-012
 #[test]
 fn results_md_states_the_detected_host_the_results_filesystem_and_how_the_fixture_is_cached() {
     let out = scratch("host");
     let results = out.join("RESULTS.md");
     let o = small(&out, &["--dist", "uniform", "--results", results.to_str().unwrap()]);
     let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{}", text(&o)));
+    let os = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap().trim().to_string();
+    let plat = if os.to_lowercase().contains("microsoft") { "WSL2" } else { "native Linux" };
+    assert!(md.lines().any(|l| l == format!("- **Platform**: {plat} (kernel {os})")), "{md}");
     let host = md.lines().find(|l| l.starts_with("- **Host**: ")).unwrap_or_else(|| panic!("{md}"));
     assert!(host.contains(&cpu_model()) && (host.contains("WSL2") || host.contains("native Linux")), "{host}");
     assert!(!md.contains("reference box"), "{md}");
@@ -176,26 +177,20 @@ fn a_fixture_is_reused_only_when_its_meta_sidecar_matches() {
 
 // @spec NC-GYM-FRAUD-001
 #[test]
-fn an_unavailable_reason_is_one_markdown_safe_line() {
-    let bin = scratch("reason-bin");
-    for tool in ["go", "elixir"] {
-        let p = bin.join(tool);
-        std::fs::write(&p, "#!/bin/sh\nexit 0\n").unwrap();
-        std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
-    }
+fn an_unavailable_nc_rust_lists_every_cell_with_a_one_line_markdown_safe_reason() {
     let out = scratch("reason");
     let results = out.join("RESULTS.md");
-    let o = Command::new(EXE)
-        .args(["--out", out.to_str().unwrap(), "--records", "20000", "--slots", "3000", "--barrier", "2500", "--runs", "3", "--dist", "uniform"])
-        .arg("--results")
-        .arg(&results)
-        .env("NC_GO_BIN", "/nonexistent/a|b")
-        .env_remove("NC_ELIXIR_BIN")
-        .env("PATH", format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default()))
-        .output()
-        .unwrap();
-    let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{}", text(&o)));
-    assert!(md.contains("| uniform | nc-go | 3 | runtime missing: nc-go (NC_GO_BIN=/nonexistent/a\\|b is not an executable file) |"), "{md}");
+    let o = small(&out, &["--dist", "uniform", "--nc-rust", "/nonexistent/a|b", "--results", results.to_str().unwrap()]);
+    let t = text(&o);
+    let md = std::fs::read_to_string(&results).unwrap_or_else(|_| panic!("{t}"));
+    for rt in ["nc-rust-native", "nc-rust-c-ffi"] {
+        for p in ["3", "2,1", "1,1,1"] {
+            let row = format!("| uniform | {rt} | {p} | runtime missing: nc-rust (--nc-rust /nonexistent/a\\|b is not an executable file) |");
+            assert!(md.contains(&row), "{row} in:\n{md}");
+        }
+    }
+    assert!(!rows(&out).iter().any(|r| r[4] == "match"), "{t}");
+    assert_eq!(o.status.code(), Some(2), "unavailable cells and no failure exit 2: {t}");
 }
 
 // @spec NC-GYM-FRAUD-003
@@ -219,28 +214,15 @@ fn the_in_memory_cells_cover_every_chain_runtime_and_partition_with_equal_counte
                 assert!(md.contains(&format!("| fraud | {d} | {rt} | {p} | 3 | ")), "fraud {d} {rt} {p} in:\n{md}");
             }
         }
-        for p in ["3", "2,1", "1,1,1"] {
-            // nc-go runs when the Go toolchain is on PATH; otherwise its cells are listed as unavailable.
-            let timed = md.contains(&format!("| fraud | {d} | nc-go | {p} | 3 | "));
-            let missing = md.contains(&format!("| fraud | {d} | nc-go | {p} | – | – | – | toolchain missing: go |"));
-            assert!(timed || missing, "fraud {d} nc-go {p} in:\n{md}");
-        }
     }
     for rt in ["nc-rust-native", "nc-rust-c-ffi"] {
         for p in ["2", "1,1"] {
             assert!(md.contains(&format!("| tally | a1x | {rt} | {p} | 3 | ")), "tally {rt} {p} in:\n{md}");
         }
     }
+    assert!(!md.contains("nc-go") && !md.contains("go version"), "{md}");
     assert!(!t.contains("FAILED"), "{t}");
     assert_eq!(o.status.code(), Some(0), "{t}");
-}
-
-// @spec NC-GYM-FRAUD-003
-#[test]
-fn go_benchmark_lines_parse_into_runs_with_their_counters() {
-    let text = "goos: linux\nBenchmarkHotPath/p3-16         \t       1\t1694000000 ns/op\t        10.00 control\t   9905780 dropped\t     10030 dlq\t  10000001 in\t     84150 out\t1694000000 raw-ns\t       169.4 ns/record\nBenchmarkHotPath/p111-16 1 5 ns/op 1 control 2 dropped 3 dlq 7 in 1 out 900 raw-ns 128.6 ns/record\nPASS\n";
-    let runs = nc_gym_fraud::hotpath::parse_go_bench(text);
-    assert_eq!(runs, vec![("3", 1_694_000_000, [10_000_001, 84_150, 10_030, 9_905_780, 10]), ("1,1,1", 900, [7, 1, 3, 2, 1])]);
 }
 
 // @spec NC-GYM-FRAUD-004, NC-GYM-FRAUD-005
@@ -254,7 +236,7 @@ fn the_phase_breakdown_lists_every_phase_and_results_md_names_the_raw_clock() {
     assert!(md.contains("## Where the time goes (`nc-rust --operator-impl native --partition 3`)"), "{md}");
     for phase in [
         "read", "validate", "operators", "ring_send", "ring_recv", "ack_wait", "terminal", "sink_write", "sink_sync", "commit_merge", "commit_hash", "commit_write",
-        "commit_sync", "start-up and exit", "**run (wall)**",
+        "commit_sync", "restore", "start-up and exit", "**run (wall)**",
     ] {
         assert!(md.lines().any(|l| l.starts_with(&format!("| {phase} | "))), "{phase} in:\n{md}");
     }
@@ -285,8 +267,6 @@ fn a_timed_run_waits_for_the_lock_and_records_its_load() {
     let mut child = Command::new(EXE)
         .args(["--out", out.to_str().unwrap(), "--records", "20000", "--slots", "3000", "--barrier", "2500", "--runs", "3", "--dist", "uniform"])
         .args(["--lock", lock.to_str().unwrap(), "--max-load", "1000", "--results", results.to_str().unwrap()])
-        .env_remove("NC_GO_BIN")
-        .env_remove("NC_ELIXIR_BIN")
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
@@ -297,8 +277,7 @@ fn a_timed_run_waits_for_the_lock_and_records_its_load() {
     let tsv = std::fs::read_to_string(out.join("results.tsv")).unwrap_or_default();
     assert!(!tsv.lines().any(|l| l.contains("\tmatch\t")), "a timed run ran under a held lock:\n{tsv}");
     held.unlock().unwrap();
-    // 0, or 2 because nc-go and nc-elixir are not configured here.
-    assert!(matches!(child.wait().unwrap().code(), Some(0) | Some(2)));
+    assert_eq!(child.wait().unwrap().code(), Some(0));
     let rows = rows(&out);
     let timed: Vec<_> = rows.iter().filter(|r| r[4] == "match").collect();
     assert_eq!(timed.len(), 2 * 3 * 3, "{rows:?}");

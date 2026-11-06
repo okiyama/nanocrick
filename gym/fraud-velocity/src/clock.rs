@@ -1,6 +1,6 @@
 //! The clock of every duration the harness records (fraud-velocity-design §1.1, Timing):
-//! `CLOCK_MONOTONIC_RAW`, which no clock adjustment slews. `CLOCK_MONOTONIC` (Rust's `Instant`,
-//! Go's `time`) follows the kernel's frequency and tick adjustments: on a WSL2 kernel whose
+//! `CLOCK_MONOTONIC_RAW`, which no clock adjustment slews. `CLOCK_MONOTONIC` (Rust's `Instant`)
+//! follows the kernel's frequency and tick adjustments: on a WSL2 kernel whose
 //! `adjtimex` tick is 11000 it runs 10% fast.
 
 #[repr(C)]
