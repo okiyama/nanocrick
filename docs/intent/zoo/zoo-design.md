@@ -191,7 +191,7 @@ Fighting ants raise an alarm for `pheromone_ticks` ticks, and foragers within se
 
 ### 4.5 Neighbour grid
 
-The grid is a spatial hash over the alive ants of `prev`, rebuilt on every tick in zoo scratch outside the slot table, never saved and never read by anything but the neighbour queries of the same tick:
+The grid is a spatial hash over the alive ants of `prev`, rebuilt on every tick in zoo scratch outside the slot table, never saved and never read by anything but the neighbour queries of the same tick. It is kept as one filtered grid per query (alive ants per colony, alarmed ants per colony), each scanned as compact sequential entries; every query's result equals the brute-force search over `prev` (NC-ZOO-SIM-018):
 
 - **Cells.** Cell size `c = sense_radius_mm`; ant `i` lies in cell `(x / c, y / c)`. Every ant within `sense_radius_mm` of a point lies in the 3 × 3 cells around the point's cell.
 - **Buckets.** `G = slot_count.next_power_of_two()` buckets; a cell maps to bucket `((cx as u32).wrapping_mul(0x9E37_79B1) ^ (cy as u32).wrapping_mul(0x85EB_CA77)) & (G − 1)`. A counting sort over the slots in ascending order fills `bucket_start: [u32; G + 1]` and `items: [u32; slot_count]`, both allocated once when `AntRules` is built, so a tick allocates nothing.

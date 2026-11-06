@@ -1,0 +1,19 @@
+[package]
+name = "nc-ants"
+description = "ants: two colonies of 200,000 agents in nanocrick slots, rendered from the slot bytes (zoo-design)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "nc-ants"
+path = "src/main.rs"
+
+[dependencies]
+# A pure consumer of the facade crate (zoo-design §1).
+nanocrick = { path = "../../crates/nanocrick" }
+bytemuck.workspace = true
+wgpu = "30.0.1"
+winit = "0.30.13"
+pollster = "0.4.0"
