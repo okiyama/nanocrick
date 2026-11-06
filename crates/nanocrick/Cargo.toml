@@ -1,0 +1,30 @@
+[package]
+name = "nanocrick"
+description = "Deterministic micro stream processing: fixed-width records, disjoint-ownership operator chains, crash-safe A/B Merkle savepoints, byte-identical across Rust, Go and Elixir"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/nanocrick"
+readme = "README.md"
+keywords = ["stream-processing", "deterministic", "savepoint", "dataflow", "state"]
+categories = ["concurrency", "database-implementations", "simulation"]
+# The tests build a throwaway crate against this workspace, so the package carries the library,
+# its examples and its README (which is also the crate documentation).
+include = ["/src/**/*.rs", "/examples/**/*.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+[dependencies]
+nc-abi = { package = "nanocrick-abi", version = "0.1.0", path = "../nanocrick-abi" }
+nc-core = { package = "nanocrick-core", version = "0.1.0", path = "../nanocrick-core", default-features = false }
+
+[features]
+# The file-backed A/B store, file sources and sinks, savepoint verify/inspect/export and the
+# threaded pipeline. Without it the crate builds for wasm32-unknown-unknown with the in-memory
+# subset (state table, validation, record forms, Merkle hashing, savepoint images).
+default = ["fs"]
+fs = ["nc-core/fs"]
+
+[dev-dependencies]
+# The quickstart derives `Pod` for its own slot struct, as a program using application profiles does.
+bytemuck.workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "nc-layout"
+edition = "2021"
+version = "0.1.0"
+description = "Layout conformance driver (conformance-design §2.1)"
+publish = false
+
+[[bin]]
+name = "nc-layout"
+path = "src/main.rs"
+
+[dependencies]
+nc-abi = { package = "nanocrick-abi", path = "../../crates/nanocrick-abi" }

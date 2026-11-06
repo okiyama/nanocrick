@@ -1,4 +1,4 @@
-//! Fraud-velocity benchmark harness (fraud-velocity-design §1.1): the `NC-LIB-CONF` reference
+//! Fraud-velocity benchmark harness (fraud-velocity-design §1.1): the `NC-DST-CONF` reference
 //! chain over `{uniform, zipf} × runtime × partition`, every timed run verified against the
 //! `nc-rust --partition 3` baseline digests before its time is kept.
 pub mod clock;

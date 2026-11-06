@@ -1,0 +1,24 @@
+[package]
+name = "nanocrick-datagen"
+description = "nanocrick fixture generator: seeded SplitMix64 record streams (uniform and Fisher-Yates-permuted Zipf) and the golden conformance fixtures"
+edition = "2021"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/okiyama/nanocrick"
+homepage = "https://github.com/okiyama/nanocrick"
+documentation = "https://docs.rs/nanocrick-datagen"
+readme = "README.md"
+keywords = ["splitmix64", "fixtures", "zipf", "deterministic", "stream-processing"]
+categories = ["development-tools::testing", "simulation"]
+include = ["/src/**/*.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+# The library keeps its crate name: dependents write `use nc_datagen::...`.
+[lib]
+name = "nc_datagen"
+
+[[bin]]
+name = "nc-datagen"
+path = "src/main.rs"
+
+[dependencies]
+nc-abi = { package = "nanocrick-abi", version = "0.1.0", path = "../nanocrick-abi" }

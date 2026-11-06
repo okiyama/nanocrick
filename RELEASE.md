@@ -2,7 +2,7 @@
 
 A release publishes the Rust crates `nanocrick-abi`, `nanocrick-core`, `nanocrick` (the facade) and
 `nanocrick-datagen` to crates.io at one version, from one tagged commit of `main`
-(`docs/intent/libraries/runtime/runtime-design.md` §6.4). The Go and Elixir runtimes are not
+(`docs/intent/core/runtime/runtime-design.md` §6.4). The Go and Elixir runtimes are not
 released (`docs/decisions/rust-first-release.md`). Every command below is for Julian to run; none of
 them has been run yet.
 
@@ -52,7 +52,7 @@ them has been run yet.
 1. **License.** The crates are `MIT OR Apache-2.0` (`LICENSE-MIT`, `LICENSE-APACHE` at the root,
    linked into each package; MIT copyright line "The nanocrick authors"). To choose otherwise, change
    `license` in `libraries/runtimes/nc-rust/Cargo.toml` (`[workspace.package]`) and
-   `libraries/conformance/datagen/Cargo.toml`, and the license files.
+   `crates/nanocrick-datagen/Cargo.toml`, and the license files.
 2. **Names.** `nanocrick`, `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` were unused on
    crates.io on 2026-11-04; check again (`cargo search nanocrick`).
 3. **Accounts.** A crates.io API token (`cargo login`). The GitHub repository `okiyama/nanocrick`
@@ -78,7 +78,7 @@ them has been run yet.
    cargo package --config 'patch.crates-io.nanocrick-abi.path="../../runtimes/nc-rust/nc-abi"'
    ```
 
-   plus `cargo test` in `libraries/conformance/{layout,runner}` (the runner with `NC_GO_BIN`,
+   plus `cargo test` in `conformance/{layout,runner}` (the runner with `NC_GO_BIN`,
    `NC_GO_FAULT_BIN`, `NC_ELIXIR_BIN`, `NC_ELIXIR_FAULT_BIN`), `go test ./...`, `mix test`,
    `gym/fraud-velocity` and `museum/handshake` (`cargo test` and `./verify_handshake.sh`).
 3. **Push to GitHub.**

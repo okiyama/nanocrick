@@ -5,15 +5,13 @@ version = "0.1.0"
 description = "Fraud-velocity benchmark harness (fraud-velocity-design §1.1)"
 publish = false
 
-[workspace]
-
 [[bin]]
 name = "fraud-bench"
 path = "src/main.rs"
 
 [dependencies]
-nc-abi = { package = "nanocrick-abi", path = "../../libraries/runtimes/nc-rust/nc-abi" }
-nc-cli = { path = "../../libraries/runtimes/nc-rust/nc-cli" }
-nc-conformance = { path = "../../libraries/conformance/runner" }
-nc-core = { package = "nanocrick-core", path = "../../libraries/runtimes/nc-rust/nc-core" }
-nc-datagen = { package = "nanocrick-datagen", path = "../../libraries/conformance/datagen" }
+nc-abi = { package = "nanocrick-abi", path = "../../crates/nanocrick-abi" }
+nc-cli = { path = "../../crates/nanocrick-cli" }
+nc-conformance = { path = "../../conformance/runner" }
+nc-core = { package = "nanocrick-core", path = "../../crates/nanocrick-core" }
+nc-datagen = { package = "nanocrick-datagen", path = "../../crates/nanocrick-datagen" }

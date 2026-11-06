@@ -1,0 +1,34 @@
+[package]
+name = "nanocrick-core"
+description = "nanocrick core: host validation, live state with dirty tracking, A/B Merkle savepoints and the deterministic operator pipeline"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/nanocrick-core"
+readme = "README.md"
+keywords = ["stream-processing", "deterministic", "savepoint", "merkle", "dataflow"]
+categories = ["concurrency", "database-implementations"]
+# The tests use the repository's fixture generator and build the crate for wasm32, so the package
+# carries the library only.
+include = ["/src/**/*.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+# The library keeps its crate name: dependents write `use nc_core::...`.
+[lib]
+name = "nc_core"
+
+[dependencies]
+nc-abi = { package = "nanocrick-abi", version = "0.1.0", path = "../nanocrick-abi" }
+bytemuck.workspace = true
+crc32fast = "1.5"
+sha2.workspace = true
+
+[features]
+# File-backed store, sources/sinks, verify/inspect/export, restore checks and the threaded runner.
+# NC-CORE-STATE-050: without it nc-core builds for wasm32-unknown-unknown.
+# @spec NC-CORE-STATE-050
+default = ["fs"]
+fs = []
+# Named commit fault points that SIGKILL the process (conformance crash harness only).
+fault-inject = []

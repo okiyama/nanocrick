@@ -6,11 +6,11 @@ prefix: NC-GYM-FRAUD
 # fraud-velocity — Fraud Velocity Benchmark Harness (`NC-GYM-FRAUD`)
 
 Parent: `docs/intent/gym/hld-gym.md`
-Depends on: `NC-LIB-ABI`, `NC-LIB-STATE`, `NC-LIB-RT`, `NC-LIB-CONF`
+Depends on: `NC-CORE-ABI`, `NC-CORE-STATE`, `NC-CORE-RT`, `NC-DST-CONF`
 Specs: `fraud-velocity-specs.md`
 Targets: `gym/fraud-velocity/`
 
-## 1. Benchmark harness over the `NC-LIB-CONF` reference operator chain (Active M1–M4)
+## 1. Benchmark harness over the `NC-DST-CONF` reference operator chain (Active M1–M4)
 
 `gym/fraud-velocity/` contains the benchmark harness and `RESULTS.md` template for the 3-operator reference fraud chain (`fraud.spend,fraud.velocity,fraud.geo`, defined in `conformance-design.md` §3) and SplitMix64 fixture generator (`conformance-design.md` §4):
 - **Benchmark scale**: `slot_count = 1,000,000` accounts (`64 MiB` live state, `64,036,864`-byte savepoint files), configurable record count (default `10,000,000` records, `barrier_every = 250,000`), evaluated under both `--dist uniform` and `--dist zipf` (Fisher–Yates-permuted `Zipf(s=1)`).

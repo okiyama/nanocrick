@@ -9,7 +9,7 @@ Parent: `docs/high-level-design.md`. This node is a sub-HLD and owns no EARS; it
 
 ## 1. Context and Design Philosophy
 
-`gym/` contains isolated proving-ground workloads that exercise `libraries/` under controlled stress conditions with zero external UI, web server, or database dependencies. All canonical operator chains (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and deterministic SplitMix64 fixture generators live in `libraries/conformance/` (`NC-LIB-CONF`), so `gym/` depends strictly downward on `libraries/`. Each workload is a child leaf node with its own EARS prefix under `NC-GYM`:
+`gym/` contains isolated proving-ground workloads that exercise `libraries/` under controlled stress conditions with zero external UI, web server, or database dependencies. All canonical operator chains (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and deterministic SplitMix64 fixture generators live in `conformance/` (`NC-DST-CONF`), so `gym/` depends strictly downward on `libraries/`. Each workload is a child leaf node with its own EARS prefix under `NC-GYM`:
 
 | Proving Ground | Path | Prefix | Milestone Scope | Layout & Profile |
 |---|---|---|---|---|
@@ -31,4 +31,4 @@ Parent: `docs/high-level-design.md`. This node is a sub-HLD and owns no EARS; it
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
-| **Harness vs. reference operator location** | Reference fraud operators (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and datagen live in `libraries/conformance/`; `gym/fraud-velocity/` holds only the benchmark harness and `RESULTS.md` | Defining the fraud operators inside `gym/fraud-velocity/` | Preserves the strict one-way dependency boundary (`gym/` and `museum/` depend only on `libraries/`). |
+| **Harness vs. reference operator location** | Reference fraud operators (`fraud.spend`, `fraud.velocity`, `fraud.geo`) and datagen live in `conformance/`; `gym/fraud-velocity/` holds only the benchmark harness and `RESULTS.md` | Defining the fraud operators inside `gym/fraud-velocity/` | Preserves the strict one-way dependency boundary (`gym/` and `museum/` depend only on `libraries/`). |

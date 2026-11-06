@@ -72,7 +72,7 @@ fn main() -> Result<(), NcError> {
 }
 ```
 
-A complete program that writes its input, runs, verifies the committed savepoint and restarts from it: `libraries/runtimes/nc-rust/nanocrick/examples/quickstart.rs` (`cargo run -p nanocrick --example quickstart` in `libraries/runtimes/nc-rust`). `SlotRef` also has typed little-endian `get_*`/`set_*` accessors by offset and `WireRecord` `payload_*` ones; the catalogue layouts and profiles of the ABI (such as the fraud `ACCOUNT` profile behind the reference chain) work the same way. The crate documentation (`cargo doc -p nanocrick --open`) covers the rest of the API.
+A complete program that writes its input, runs, verifies the committed savepoint and restarts from it: `crates/nanocrick/examples/quickstart.rs` (`cargo run -p nanocrick --example quickstart` in `libraries/runtimes/nc-rust`). `SlotRef` also has typed little-endian `get_*`/`set_*` accessors by offset and `WireRecord` `payload_*` ones; the catalogue layouts and profiles of the ABI (such as the fraud `ACCOUNT` profile behind the reference chain) work the same way. The crate documentation (`cargo doc -p nanocrick --open`) covers the rest of the API.
 
 ## Crates
 
