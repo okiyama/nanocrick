@@ -47,7 +47,7 @@ impl Params {
             seed: 1,
             tick_hz,
             checkpoint_every: u64::from(tick_hz) * 300,
-            spawn_energy: 4096,
+            spawn_energy: default_spawn_energy(w, h, 65_535),
             photosynthesis: 1,
             energy_cap: 65_535,
             longevity: 65_536,
@@ -166,4 +166,9 @@ pub fn parse_size(s: &str) -> Option<(u32, u32)> {
 /// The default weather draws, `max(8, 256 × W × H / (2560 × 1440))`.
 pub fn default_weather(w: u32, h: u32) -> u32 {
     (256 * u64::from(w) * u64::from(h) / 3_686_400).max(8) as u32
+}
+
+/// The default spawn energy, `min(energy_cap, 16 × (W + H))` (§2.4).
+pub fn default_spawn_energy(w: u32, h: u32, energy_cap: u32) -> u32 {
+    (16 * (u64::from(w) + u64::from(h))).min(u64::from(energy_cap)) as u32
 }

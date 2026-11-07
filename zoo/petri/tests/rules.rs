@@ -613,7 +613,7 @@ fn the_spawn_takes_the_first_empty_nursery_cell_with_the_spawn_stream_and_palett
     let mut st = p.seed ^ tick;
     let (o1, o2, o3) = (sm(&mut st), sm(&mut st), sm(&mut st));
     let mut genome: [u8; 8] = std::array::from_fn(|k| (o1 >> (8 * k)) as u8);
-    genome[4] = 64 + ((o1 >> 32) as u8) % 192;
+    genome[4] = 8 + ((o1 >> 32) as u8) % 64;
     let jitter: [i64; 3] = std::array::from_fn(|k| i64::from(((o2 >> (8 * (3 + k))) as u8) % 17) - 8);
     let want = CellSlot { kind: kind::LIVE, color: palette(&p, tick, jitter), energy: p.spawn_energy, rng_state: o3 as u32, lineage: tick as u32, genome, heading: 1, ..CellSlot::default() };
     // The spawned cell takes no turn in its tick.
@@ -736,4 +736,53 @@ fn seed_hints_set_bits_and_list_cells_without_touching_them_and_overflow_rebuild
     assert!(h.live().get(c), "rebuilt by a full scan");
     assert_eq!(obs.state(), StreamState::Lost);
     assert_eq!(hints.snapshot(), (vec![], false));
+}
+
+// @spec NC-ZOO-PETRI-SIM-049, NC-ZOO-PETRI-SIM-021, NC-ZOO-PETRI-SIM-063
+#[test]
+fn a_nursery_cell_never_splits_breeds_or_grazes_but_pushes_eats_and_kills() {
+    // The nursery cell at (7, 5) heads E into (8, 5), just outside; its draws step and keep E
+    // (drift 255 with (r1 >> 8) choosing E at (7, 5): x > y).
+    let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && (r1 >> 8) % 8 < 2 && r3 & 0xFF < 255);
+    let fertile = |e: u32| cell(g(0, 0, 128, 1, 0, 0, 0, 50), [100, 100, 100], e, 0, rng);
+    let (i, j) = (at(7, 5), at(8, 5));
+    // A bone: fertile, but no split; the bone is pushed to (9, 5).
+    let t = one(&[(i, fertile(1000)), (j, bone([1; 3]))]);
+    assert_eq!(slot(&t, at(9, 5)), bone([1; 3]), "pushed, not split");
+    assert_eq!(slot(&t, j).generation, 4, "the mover itself moved in, no child");
+    // A kin partner, both fertile, a bone to breed into: no breed.
+    let mut partner = cell(g(9, 0, 0, 1, 0, 0, 0, 0), [100, 100, 100], 900, 0, still());
+    partner.flags = DORMANT;
+    let t = one(&[(i, fertile(1000)), (j, partner), (at(7, 6), bone([2; 3])), (at(8, 6), bone([3; 3]))]);
+    assert_eq!(slot(&t, j), partner, "no breed from the nursery");
+    assert_eq!((slot(&t, at(8, 6)), slot(&t, at(7, 6))), (bone([3; 3]), bone([2; 3])));
+    // A stronger stranger plant: no graze.
+    let mut plant = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [0, 0, 0], 5000, 0, still());
+    plant.flags = DORMANT;
+    let t = one(&[(i, fertile(1000)), (j, plant)]);
+    assert_eq!(slot(&t, j), plant, "no graze from the nursery");
+    assert_eq!(slot(&t, i).last_meal, 0);
+    // A weaker stranger: killed. A corpse: eaten.
+    let mut weak = plant;
+    weak.energy = 10;
+    let t = one(&[(i, fertile(1000)), (j, weak)]);
+    assert_eq!(slot(&t, j), weak.remains());
+    let (t, tick) = one_at(&[(i, fertile(1000)), (j, corpse([4; 3], 400))]);
+    assert_eq!(slot(&t, j), bone([4; 3]));
+    assert_eq!((slot(&t, i).energy, slot(&t, i).last_meal), (999 + 200, tick as u32));
+}
+
+// @spec NC-ZOO-PETRI-SIM-023
+#[test]
+fn a_breed_beside_the_nursery_skips_remains_inside_it() {
+    // c at (8, 4) heading E faces its partner at (9, 4). The clockwise scan from E runs E, SE,
+    // S, SW, W, NW, N, NE: W (7, 4) is a bone inside the nursery, N (8, 5) a bone outside.
+    let c = stepper(1000, 0, 10, 50, 0);
+    let mut partner = cell(g(9, 0, 0, 10, 0, 0, 0, 0), [100, 100, 100], 900, 0, still());
+    partner.flags = DORMANT;
+    let inside = bone([7; 3]);
+    let t = one(&[(at(8, 4), c), (at(9, 4), partner), (at(7, 4), inside), (at(8, 5), bone([8; 3]))]);
+    assert_eq!(slot(&t, at(7, 4)), inside, "the nursery bone is unchanged");
+    let child = slot(&t, at(8, 5));
+    assert_eq!((child.kind, child.heading, child.energy), (kind::LIVE, 2, 160), "the child lands outside");
 }

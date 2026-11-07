@@ -359,7 +359,7 @@ impl PetriRules {
         let mut s = SplitMix64(self.p.seed ^ tick);
         let (o1, o2, o3) = (s.next(), s.next(), s.next());
         let mut genome: [u8; 8] = std::array::from_fn(|k| byte(o1, k));
-        genome[4] = 64 + byte(o1, 4) % 192;
+        genome[4] = 8 + byte(o1, 4) % 64;
         let jitter: [i64; 3] = std::array::from_fn(|k| i64::from(byte(o2, 3 + k) % 17) - 8);
         let c = CellSlot {
             kind: kind::LIVE,
@@ -485,7 +485,7 @@ impl PetriRules {
                 return;
             }
             let ce = c.energy / 2;
-            if fertile(&c) && !j_nursery && ce > 0 {
+            if !nursery && fertile(&c) && !j_nursery && ce > 0 {
                 // Split onto a bone.
                 let child = Self::child(&c, None, r, tick, h, ce);
                 c.energy -= ce;
@@ -518,7 +518,7 @@ impl PetriRules {
         if !j_nursery {
             let kin = dist(&c.color, &tg.color) <= u32::from(c.kinship());
             if kin {
-                if fertile(&c) && fertile(&tg) {
+                if !nursery && fertile(&c) && fertile(&tg) {
                     let ce = (u64::from(c.fertility()) * 8 + u64::from(tg.fertility()) * 8).min(cap) as u32;
                     if let Some((d, k)) = self.scan_remains(t, x, y, h).filter(|_| ce > 0) {
                         // Breed.
@@ -535,7 +535,7 @@ impl PetriRules {
                 // Kill.
                 self.put(t, j, &tg.remains());
                 wk.around(j);
-            } else if tg.speed() == 0 {
+            } else if !nursery && tg.speed() == 0 {
                 // Graze.
                 let gain = (u64::from(tg.energy) * u64::from(c.greed()) / 256) as u32;
                 c.energy = (u64::from(c.energy) + u64::from(gain)).min(cap) as u32;

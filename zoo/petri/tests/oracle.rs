@@ -151,7 +151,7 @@ impl Oracle {
             let mut st = self.p.seed ^ t;
             let (o1, o2, o3) = (sm(&mut st), sm(&mut st), sm(&mut st));
             let mut genome: [u8; 8] = std::array::from_fn(|k| by(o1, k));
-            genome[4] = 64 + by(o1, 4) % 192;
+            genome[4] = 8 + by(o1, 4) % 64;
             let (p1, p2) = ((cells / 40).max(1), (cells / 17).max(1));
             let tri = |u: u64, per: u64| ((u % (2 * per)) as i64 - per as i64).unsigned_abs();
             let color = std::array::from_fn(|k| {
@@ -259,7 +259,7 @@ impl Oracle {
                 self.wakes(&[j], t);
                 return;
             }
-            if fertile(&c) && c.energy / 2 > 0 && !self.nursery(j) {
+            if !nur && fertile(&c) && c.energy / 2 > 0 && !self.nursery(j) {
                 let e = c.energy / 2;
                 let k = Self::child(&c, None, (r1, r2, r3), t, h as u8, e);
                 c.energy -= e;
@@ -287,7 +287,7 @@ impl Oracle {
             let dist: u32 = (0..3).map(|k| u32::from(c.color[k].abs_diff(n.color[k]))).sum();
             if dist <= u32::from(c.genome[7]) {
                 let ce = (u64::from(c.genome[3]) * 8 + u64::from(n.genome[3]) * 8).min(cap) as u32;
-                if fertile(&c) && fertile(&n) && ce > 0 {
+                if !nur && fertile(&c) && fertile(&n) && ce > 0 {
                     if let Some((d, k)) = self.scan(i, h as u8) {
                         let kid = Self::child(&c, Some(&n), (r1, r2, r3), t, d, ce);
                         c.energy -= u32::from(c.genome[3]) * 8;
@@ -302,7 +302,7 @@ impl Oracle {
                 let r = CellSlot { kind: kind::REMAINS, color: n.color, energy: n.energy, lineage: n.lineage, generation: n.generation, ..CellSlot::default() };
                 self.write(j, r);
                 ws.push(j);
-            } else if n.genome[0] == 0 {
+            } else if !nur && n.genome[0] == 0 {
                 let gain = (u64::from(n.energy) * u64::from(c.genome[2]) / 256) as u32;
                 c.energy = (u64::from(c.energy) + u64::from(gain)).min(cap) as u32;
                 n.energy -= gain;

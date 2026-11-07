@@ -81,3 +81,17 @@ fn the_seed_hint_buffer_holds_64_and_then_overflows() {
     h.drain(|idx, ovf| assert!(ovf && idx.len() == 64));
     assert_eq!(h.snapshot(), (vec![], false), "drain empties the buffer");
 }
+
+// @spec NC-ZOO-PETRI-SIM-032
+#[test]
+fn clearing_the_only_bit_of_a_word_clears_its_summary_bit_and_iteration_skips_the_word() {
+    let mut b = LiveBitmap::new(3 * 4096);
+    b.set(64 * 70 + 5); // word 70, summary word 1 bit 6
+    b.set(9000);
+    b.clear(64 * 70 + 5);
+    assert_eq!(b.words()[70], 0);
+    assert_eq!(b.summary()[1] >> 6 & 1, 0, "the summary bit of the emptied word is 0");
+    let mut cur = 0;
+    assert_eq!(b.pop_lowest(&mut cur), Some(9000), "the emptied word is skipped");
+    assert_eq!(b.pop_lowest(&mut cur), None);
+}

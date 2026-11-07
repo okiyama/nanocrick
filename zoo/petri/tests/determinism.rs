@@ -43,7 +43,8 @@ fn a_run_resumed_after_stop_at_epoch_agrees_with_the_uninterrupted_run() {
 // @spec NC-ZOO-PETRI-SIM-045
 #[test]
 fn a_run_ended_between_barriers_restarts_to_the_same_state() {
-    let p = p(); // checkpoint_every 8
+    let mut p = p(); // checkpoint_every 8
+    p.longevity = 20; // deaths within the run
     let ticks = |t| RunOpts { ticks: Some(t), ..RunOpts::default() };
     let z = fresh_zoo("between", &p);
     let a = z.run_headless(ticks(21)).unwrap();

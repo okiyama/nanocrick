@@ -1,7 +1,7 @@
 //! Flags, the start-up order and the manifest checks (petri-design §5.4, §7.1), the headless
 //! entry point, and `nc-petri png` (§6.5).
 use crate::colour::picture_into;
-use crate::consts::{parse_size, Params, DEFAULT_MAX_FPS, HEADLESS_SIZE, SIZE_RANGE, TICKS_MAX, WEATHER_MAX, WINDOW_SLOT_LIMIT};
+use crate::consts::{default_spawn_energy, parse_size, Params, DEFAULT_MAX_FPS, HEADLESS_SIZE, SIZE_RANGE, TICKS_MAX, WEATHER_MAX, WINDOW_SLOT_LIMIT};
 use crate::frames::DEFAULT_FRAME_QUEUE;
 use crate::png::{write_png, Pixels};
 use crate::slots::PROFILE_CELL;
@@ -115,7 +115,7 @@ impl Flags {
     }
     /// The run constants of a fresh start from the flags and the defaults of §7.1; `monitor`
     /// gives the windowed defaults of size and tick rate, the headless ones apply without it.
-    // @spec NC-ZOO-PETRI-CLI-002, NC-ZOO-PETRI-CLI-003, NC-ZOO-PETRI-CLI-026
+    // @spec NC-ZOO-PETRI-CLI-002, NC-ZOO-PETRI-CLI-003, NC-ZOO-PETRI-CLI-026, NC-ZOO-PETRI-CLI-027
     pub fn params(&self, monitor: Option<&Monitor>, windowed: bool) -> Params {
         let max = self.max_fps.unwrap_or(DEFAULT_MAX_FPS);
         let (w, h) = self.size.unwrap_or_else(|| monitor.map_or(HEADLESS_SIZE, |m| (m.w, m.h)));
@@ -129,6 +129,9 @@ impl Flags {
         });
         let mut p = Params::with(w, h, hz);
         self.overlay(&mut p);
+        if self.spawn_energy.is_none() {
+            p.spawn_energy = default_spawn_energy(p.w, p.h, p.energy_cap);
+        }
         p
     }
     /// Replaces the values of `p` that a flag gives.
