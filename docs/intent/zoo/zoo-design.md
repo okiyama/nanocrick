@@ -25,7 +25,7 @@ An exhibit uses only the public API of the `nanocrick` facade (runtime LLD §6.1
 
 ### 2.2 State is slots; everything else is derived or observed
 
-Every simulated entity is one slot, and the only simulation state is the slot table plus the run constants recorded in the manifest (§2.6), so the committed savepoint is the whole simulation. Every other buffer an exhibit keeps (a neighbour index, a tick-start copy, a bitmap of occupied slots, the frames sent to the renderer, snapshots for scrubbing) is either derived, meaning rebuilt from the table at construction, after any `StateTable::load` or on every tick, or written for observation only and never read back by a rule. That is the handler state the runtime permits (`NC-CORE-RT-083`: derived scratch, observation copies, and whole-table loads of the handler's own snapshots). Slot bytes an exhibit reserves as slack stay zero until a rule stage claims them.
+Every simulated entity is one slot, and the only simulation state is the slot table plus the run constants recorded in the manifest (§2.6), so the committed savepoint is the whole simulation. Every other buffer an exhibit keeps (a neighbour index, a tick-start copy, a bitmap of occupied slots, the frames sent to the renderer, snapshots for scrubbing) is either derived, meaning a function of the table's bytes at the start of each tick (rebuilt by a scan at the handler's first call and after any `StateTable::load`, and then rebuilt or maintained incrementally so that it equals a rebuild), or written for observation only and never read back by a rule. That is the handler state the runtime permits (`NC-CORE-RT-083`: derived scratch, observation copies, and whole-table loads of the handler's own snapshots). Slot bytes an exhibit reserves as slack stay zero until a rule stage claims them.
 
 ### 2.3 Bit-exact integer rules; floating point only in the renderer
 
@@ -37,7 +37,7 @@ The runtime offers one `TickHandler` per pipeline, called at each TICK at a drai
 
 ### 2.5 A log-backed `Source`
 
-An exhibit's `Source` generates its records in memory: after any initial records it emits frames `t = 1, 2, …`, each made of the commands the viewer queued since the previous frame, then TICK `t` (`sequence_id = t`), then, when the exhibit's barrier cadence says so, a CHECKPOINT. Control records carry zero in every field of the ABI's control zero-list (ABI LLD §4).
+An exhibit's `Source` generates its records in memory: after any initial records it emits frames `t = 1, 2, …`, each made of the commands the viewer queued since the previous frame, then TICK `t` (`sequence_id = t`), then, when the exhibit's barrier cadence says so, a CHECKPOINT whose `sequence_id` is the ordinal of that barrier in the log (consecutive from 1), which is what restore compares with the committed `epoch_id`. Control records carry zero in every field of the ABI's control zero-list (ABI LLD §4).
 
 - **The ingress log.** Every record the source returns is appended to `<dir>/ingress.bin`, an append-only file of 128-byte records whose record `k` is the pipeline's ingress record `k`, before `pull` returns it, and a `pull` that returns a CHECKPOINT first calls `fdatasync` on the log. Restore re-reads the committed barrier at `ingress_record_offset − 1` and resumes at the cursor (state LLD §6 step 8); both reads are served from the log, which is what makes an in-memory generator restorable.
 - **Replay.** Opening the log truncates a partial trailing record. `seek(i)` below the log length replays log records from `i` on, unpaced; at the log length it continues generation; above it, the next `pull` returns `0`, so restore fails with `NC-E-INPUT-MISMATCH` rather than inventing records. Generation continues where the log ends. A log whose last record is a TICK that was due a CHECKPOINT gets that CHECKPOINT appended first; this never fabricates a barrier restore checks (`NC-CORE-STATE-036`), because a committed CHECKPOINT was synced to the log before `pull` handed it out.
@@ -52,7 +52,7 @@ A run lives in one directory (`--dir`): the savepoint pair `<base>.a` and `<base
 
 Start-up checks run in one order, and nothing is written before the step that writes it:
 
-1. flag parsing and ranges (exit `64`, `NC-E-USAGE`);
+1. flag parsing and ranges (exit `64`, `NC-E-USAGE`), and, when a manifest exists, its validity (exit `65`, `EX_DATAERR`);
 2. in windowed mode, the GPU adapter check (exit `69`, `EX_UNAVAILABLE`, naming the missing capability);
 3. `--fresh`;
 4. the run-directory checks: run files without a manifest, a flag that conflicts with the manifest, and the leaf's own checks (exit `64`);
