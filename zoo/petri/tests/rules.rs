@@ -770,11 +770,17 @@ fn a_runway_cell_never_splits_breeds_or_grazes_but_pushes_eats_and_kills() {
     let t = one(&[(i, fertile(1000)), (j, plant)]);
     assert_eq!(slot(&t, j), plant, "no graze from the nursery");
     assert_eq!(slot(&t, i).last_meal, 0);
-    // A weaker stranger: killed. A corpse: eaten.
+    // A weaker stranger: no kill; the runway cell turns one step clockwise (E -> SE).
     let mut weak = plant;
     weak.energy = 10;
     let t = one(&[(i, fertile(1000)), (j, weak)]);
-    assert_eq!(slot(&t, j), weak.remains());
+    assert_eq!(slot(&t, j), weak, "a runway cell never kills");
+    assert_eq!(slot(&t, i).heading, 7);
+    // A bone it cannot push (the beyond cell is full): no swap, a clockwise turn.
+    let t = one(&[(i, fertile(1000)), (j, bone([1; 3])), (at(9, 5), bone([2; 3]))]);
+    assert_eq!((slot(&t, j), slot(&t, at(9, 5))), (bone([1; 3]), bone([2; 3])), "a runway cell never swaps");
+    assert_eq!((slot(&t, i).kind, slot(&t, i).heading), (kind::LIVE, 7));
+    // A corpse: eaten.
     let (t, tick) = one_at(&[(i, fertile(1000)), (j, corpse([4; 3], 400))]);
     assert_eq!(slot(&t, j), bone([4; 3]));
     assert_eq!((slot(&t, i).energy, slot(&t, i).last_meal), (999 + 200, tick as u32));
@@ -790,7 +796,7 @@ fn a_kin_pair_beside_the_nursery_does_not_breed_inside_the_runway() {
     let c = cell(g(255, 0, 0, 10, 0, 0, 0, 50), [100, 100, 100], 1000, 0, rng);
     let partner = cell(g(9, 0, 0, 10, 0, 0, 0, 0), [100, 100, 100], 900, 0, still());
     let t = one(&[(at(8, 4), c), (at(9, 4), partner), (at(7, 4), bone([7; 3])), (at(8, 5), bone([8; 3]))]);
-    assert_eq!(slot(&t, at(8, 4)).heading, 0, "c faced its partner");
+    assert_eq!(slot(&t, at(8, 4)).heading, 7, "c faced its partner and turned clockwise");
     assert_eq!(slot(&t, at(7, 4)), bone([7; 3]));
     assert_eq!(slot(&t, at(8, 5)), bone([8; 3]), "no child");
     assert_eq!(slot(&t, at(9, 4)).energy, 899, "the partner paid nothing (only its own drain)");
@@ -815,4 +821,15 @@ fn a_cell_at_20_5_is_a_runway_cell_and_one_at_32_5_is_not() {
     let t = one(&[(at(32, 5), m), (at(33, 5), bone([5; 3]))]);
     let c = slot(&t, at(33, 5));
     assert_eq!((c.kind, c.energy), (kind::LIVE, 500), "split at (32, 5)");
+}
+
+// @spec NC-ZOO-PETRI-SIM-049
+#[test]
+fn a_runway_cell_facing_the_edge_turns_clockwise_instead_of_reflecting() {
+    // At (20, 0) heading S, with draws whose drift chance fails, the target is off-grid.
+    let rng = rng_where(|r1, _, r3| r1 & 0xFF == 255 && r3 & 0xFF < 255); // drift 255 fails
+    let m = cell(g(255, 0, 0, 255, 0, 0, 0, 0), [1; 3], 500, 6, rng); // heading S
+    let t = one(&[(at(20, 0), m)]);
+    let s = slot(&t, at(20, 0));
+    assert_eq!((s.kind, s.heading), (kind::LIVE, 5), "S off-grid: one step clockwise to SW, no reflection");
 }

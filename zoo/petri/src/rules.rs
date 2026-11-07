@@ -453,6 +453,10 @@ impl PetriRules {
             return;
         }
         let h = c.heading & 7;
+        if runway {
+            self.runway_step(t, i, c, h, tick, wk);
+            return;
+        }
         // Wall.
         let Some(j) = self.step(x, y, h, 1) else {
             let (dx, dy) = DIRS[usize::from(h)];
@@ -546,6 +550,46 @@ impl PetriRules {
                 wk.around(j);
             }
         }
+        self.put(t, i, &c);
+    }
+
+    /// Step c, the runway target (§4.4): move into EMPTY, push a bone into an EMPTY beyond cell,
+    /// eat a corpse; facing anything else (a bone it cannot push, a LIVE cell, off-grid), turn one
+    /// step clockwise. A runway cell never kills, swaps, splits, breeds or grazes.
+    // @spec NC-ZOO-PETRI-SIM-049
+    fn runway_step(&mut self, t: &StateTable, i: u32, mut c: CellSlot, h: u8, tick: u64, wk: &mut Wakes) {
+        let (x, y) = self.xy(i);
+        if let Some(j) = self.step(x, y, h, 1) {
+            let mut tg = Self::get(t, j);
+            if tg.kind == kind::EMPTY {
+                self.put(t, j, &c);
+                self.put(t, i, &CellSlot::default());
+                wk.around(i);
+                wk.around(j);
+                return;
+            }
+            if tg.is_remains() && tg.energy > 0 {
+                c.energy = (u64::from(c.energy) + u64::from(tg.energy) * u64::from(c.greed()) / 256).min(u64::from(self.p.energy_cap)) as u32;
+                c.last_meal = tick as u32;
+                tg.energy = 0;
+                self.put(t, j, &tg);
+                self.put(t, i, &c);
+                wk.around(j);
+                return;
+            }
+            if tg.is_remains() {
+                if let Some(b) = self.step(x, y, h, 2).filter(|&b| Self::get(t, b).kind == kind::EMPTY) {
+                    self.put(t, b, &tg);
+                    self.put(t, j, &c);
+                    self.put(t, i, &CellSlot::default());
+                    wk.around(i);
+                    wk.around(j);
+                    wk.around(b);
+                    return;
+                }
+            }
+        }
+        c.heading = (h + 7) % 8;
         self.put(t, i, &c);
     }
 

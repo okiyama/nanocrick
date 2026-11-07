@@ -233,6 +233,39 @@ impl Oracle {
             return;
         }
         let h = c.heading as usize % 8;
+        if nur {
+            // The runway: move, push, eat, else turn clockwise.
+            if let Some(j) = self.nb(i, h, 1) {
+                let mut n = self.g[j];
+                if n.kind == kind::EMPTY {
+                    self.write(j, c);
+                    self.write(i, CellSlot::default());
+                    self.wakes(&[i, j], t);
+                    return;
+                }
+                if is_remains(&n) && n.energy > 0 {
+                    c.energy = (u64::from(c.energy) + u64::from(n.energy) * u64::from(c.genome[2]) / 256).min(cap) as u32;
+                    c.last_meal = t as u32;
+                    n.energy = 0;
+                    self.write(j, n);
+                    self.write(i, c);
+                    self.wakes(&[j], t);
+                    return;
+                }
+                if is_remains(&n) {
+                    if let Some(b) = self.nb(i, h, 2).filter(|&b| self.g[b].kind == kind::EMPTY) {
+                        self.write(b, n);
+                        self.write(j, c);
+                        self.write(i, CellSlot::default());
+                        self.wakes(&[i, j, b], t);
+                        return;
+                    }
+                }
+            }
+            c.heading = (c.heading + 7) % 8;
+            self.write(i, c);
+            return;
+        }
         let Some(j) = self.nb(i, h, 1) else {
             let (dx, dy) = DIRS[h];
             let ox = x as i32 + dx < 0 || x as i32 + dx >= self.p.w as i32;
