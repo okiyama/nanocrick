@@ -39,7 +39,7 @@ otherwise `nc-petri` exits `69` naming what is missing, before it touches any fi
 | `--fps F` | `1 ..= 1000` | window: the monitor's refresh, clamped to `20 ..= M`; headless: `clamp(144, 20, M)` | yes (`tick_hz`) |
 | `--seed S` | `u64` | `1` | yes |
 | `--checkpoint-every C` | `1 ..= 2^32 − 1` ticks | `tick_hz × 300` | yes |
-| `--spawn-energy E` | `1 ..= energy_cap` | `4096` | yes |
+| `--spawn-energy E` | `1 ..= energy_cap` | `min(energy_cap, 4 × (W + H))` (`16000` at 2560 × 1440) | yes |
 | `--photosynthesis P` | `0 ..= 65,535` | `1` | yes |
 | `--energy-cap X` | `1 ..= 4,294,967,295` | `65535` | yes |
 | `--longevity L` | `1 ..= 4,294,967,295` ticks | `65536` | yes |
