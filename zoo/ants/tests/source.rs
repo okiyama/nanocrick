@@ -1,4 +1,4 @@
-//! `AntSource`: initial records, frames, the ingress log, seek and continuation (zoo-design §5.2).
+//! `AntSource`: initial records, frames, the ingress log, seek and continuation (ants-design §5.2).
 mod common;
 use common::*;
 use nanocrick::abi::{status, NC_WIRE_RECORD_SIZE};
@@ -61,7 +61,7 @@ fn initial_oracle(p: &Params) -> Vec<WireRecord> {
     out
 }
 
-// @spec NC-ZOO-SIM-020
+// @spec NC-ZOO-ANTS-SIM-020
 #[test]
 fn a_fresh_log_starts_with_set_rules_and_one_spawn_per_ant() {
     let dir = scratch("src-init");
@@ -79,7 +79,7 @@ fn a_fresh_log_starts_with_set_rules_and_one_spawn_per_ant() {
     assert!(all[1..].iter().all(|r| r.category_code == CMD_SPAWN));
 }
 
-// @spec NC-ZOO-SIM-021
+// @spec NC-ZOO-ANTS-SIM-021
 #[test]
 fn frames_carry_queued_commands_then_tick_then_due_checkpoint() {
     let dir = scratch("src-frames");
@@ -121,7 +121,7 @@ fn frames_carry_queued_commands_then_tick_then_due_checkpoint() {
     }
 }
 
-// @spec NC-ZOO-SIM-022
+// @spec NC-ZOO-ANTS-SIM-022
 #[test]
 fn every_record_is_in_the_log_before_pull_returns_it() {
     let dir = scratch("src-log");
@@ -140,7 +140,7 @@ fn every_record_is_in_the_log_before_pull_returns_it() {
     }
 }
 
-// @spec NC-ZOO-SIM-023
+// @spec NC-ZOO-ANTS-SIM-023
 #[test]
 fn seek_replays_continues_or_refuses() {
     let dir = scratch("src-seek");
@@ -182,7 +182,7 @@ fn reference_log(p: &Params, last: u64) -> Vec<WireRecord> {
     log_records(&dir)
 }
 
-// @spec NC-ZOO-SIM-023
+// @spec NC-ZOO-ANTS-SIM-023
 #[test]
 fn generation_continues_a_cut_log() {
     let p = params(50);
@@ -203,7 +203,7 @@ fn generation_continues_a_cut_log() {
     }
 }
 
-// @spec NC-ZOO-SIM-024
+// @spec NC-ZOO-ANTS-SIM-024
 #[test]
 fn opening_truncates_a_partial_trailing_record() {
     let p = params(5);
@@ -223,7 +223,7 @@ fn opening_truncates_a_partial_trailing_record() {
     assert_eq!(last_logged_tick(&dir.join("ingress.bin")).unwrap(), Some(2));
 }
 
-// @spec NC-ZOO-SIM-027
+// @spec NC-ZOO-ANTS-SIM-027
 #[test]
 fn command_records_have_the_zoo_layout_index_sequence_ids_and_zero_reserved_fields() {
     let dir = scratch("src-cmd");

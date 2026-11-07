@@ -1,4 +1,4 @@
-//! The DVR ring, scrubbing and forks (zoo-design §7, §10.1).
+//! The DVR ring, scrubbing and forks (ants-design §7, §10.1).
 mod common;
 use common::*;
 use nanocrick::abi::status;
@@ -35,7 +35,7 @@ fn pause_at_entries(z: &Zoo, entries: usize) -> bool {
     }
 }
 
-// @spec NC-ZOO-DVR-001
+// @spec NC-ZOO-ANTS-DVR-001
 #[test]
 fn the_ring_holds_the_committed_slot_regions_and_drops_the_oldest() {
     let p = p();
@@ -55,7 +55,7 @@ fn the_ring_holds_the_committed_slot_regions_and_drops_the_oldest() {
     assert_eq!(z.controls.dvr().lock().unwrap().len(), 0);
 }
 
-// @spec NC-ZOO-DVR-002
+// @spec NC-ZOO-ANTS-DVR-002
 #[test]
 fn the_cursor_moves_only_while_paused_and_quiescent_and_stops_at_the_ends() {
     let p = p();
@@ -84,7 +84,7 @@ fn the_cursor_moves_only_while_paused_and_quiescent_and_stops_at_the_ends() {
 
 /// Slots of the export at the barrier after a fork from entry `k`, and the reference computed
 /// by loading that entry and running the same ticks.
-// @spec NC-ZOO-DVR-004
+// @spec NC-ZOO-ANTS-DVR-004
 #[test]
 fn resuming_from_an_older_entry_forks_the_timeline_from_it() {
     let p = p();
@@ -123,7 +123,7 @@ fn resuming_from_an_older_entry_forks_the_timeline_from_it() {
     assert!(slot_region(&export(&z.dir), sc) != slot_region(&export_at(&p, 4), sc), "the fork differs from the unforked timeline");
 }
 
-// @spec NC-ZOO-DVR-005
+// @spec NC-ZOO-ANTS-DVR-005
 #[test]
 fn the_first_frame_after_a_fork_carries_no_command() {
     let p = p();
@@ -142,7 +142,7 @@ fn the_first_frame_after_a_fork_carries_no_command() {
     assert_eq!(cmd - 1, first_after + 1, "exactly one frame (a bare TICK) precedes the command");
 }
 
-// @spec NC-ZOO-DVR-006
+// @spec NC-ZOO-ANTS-DVR-006
 #[test]
 fn pausing_and_scrubbing_back_to_the_newest_entry_changes_nothing() {
     let p = p();

@@ -1,4 +1,4 @@
-//! `AntRules`: the tick handler that composes the rule stages (zoo-design §4).
+//! `AntRules`: the tick handler that composes the rule stages (ants-design §4).
 use crate::consts::{RuleSet, RunConsts};
 use crate::dvr::DvrRing;
 use crate::frames::Frames;
@@ -32,7 +32,7 @@ impl Stage {
 
 impl RuleSet {
     /// The stages of the rule set, in order.
-    // @spec NC-ZOO-SIM-008
+    // @spec NC-ZOO-ANTS-SIM-008
     pub fn stages(self) -> &'static [Stage] {
         match self {
             RuleSet::Basic => &[Stage::Move],
@@ -63,7 +63,7 @@ pub struct AntRules {
 
 impl AntRules {
     /// The handler for `rules`, with every buffer allocated here, once.
-    // @spec NC-ZOO-SIM-019
+    // @spec NC-ZOO-ANTS-SIM-019
     pub fn new(rules: RuleSet, consts: RunConsts, slot_count: u64, checkpoint_every: u64, dvr: Arc<Mutex<DvrRing>>, frames: Arc<Frames>) -> AntRules {
         let n = slot_count as usize;
         AntRules {
@@ -93,9 +93,9 @@ impl AntRules {
 }
 
 impl TickHandler for AntRules {
-    /// The tick composition of zoo-design §4.1: pending DVR load, tick-start copy, grid, stages,
+    /// The tick composition of ants-design §4.1: pending DVR load, tick-start copy, grid, stages,
     /// DVR capture at a barrier tick, frame publication. Allocates nothing.
-    // @spec NC-ZOO-SIM-006, NC-ZOO-SIM-007, NC-ZOO-SIM-019, NC-ZOO-DVR-001, NC-ZOO-DVR-004
+    // @spec NC-ZOO-ANTS-SIM-006, NC-ZOO-ANTS-SIM-007, NC-ZOO-ANTS-SIM-019, NC-ZOO-ANTS-DVR-001, NC-ZOO-ANTS-DVR-004
     fn on_tick(&mut self, tick_id: u64, _timestamp_ns: u64, state: &StateTable) {
         let bytes = self.slot_count * 64;
         // 1. A pending DVR load replaces the live table with a snapshot this handler took.
@@ -142,7 +142,7 @@ impl TickHandler for AntRules {
     }
 }
 
-/// `toward(dx, dy, s)`: the L∞-normalised vector of length `s` (zoo-design §3.1).
+/// `toward(dx, dy, s)`: the L∞-normalised vector of length `s` (ants-design §3.1).
 #[inline]
 pub fn toward(dx: i64, dy: i64, s: i64) -> (i64, i64) {
     let m = dx.abs().max(dy.abs());
@@ -158,8 +158,8 @@ fn swarm(b: i32) -> (i64, i64) {
     (i64::from(u as u16 as i16), i64::from((u >> 16) as u16 as i16))
 }
 
-/// `move` (zoo-design §4.2).
-// @spec NC-ZOO-SIM-009, NC-ZOO-SIM-010, NC-ZOO-SIM-011, NC-ZOO-SIM-012, NC-ZOO-SIM-013
+/// `move` (ants-design §4.2).
+// @spec NC-ZOO-ANTS-SIM-009, NC-ZOO-ANTS-SIM-010, NC-ZOO-ANTS-SIM-011, NC-ZOO-ANTS-SIM-012, NC-ZOO-ANTS-SIM-013
 fn run_move(prev: &[AntSlot], w: &WorldSlot, by_colony: &[Grid; 2], c: &RunConsts, table: &StateTable) {
     let max = i64::from(w.max_speed_mm_s);
     let j = w.jitter_mm_s;
@@ -225,8 +225,8 @@ fn run_move(prev: &[AntSlot], w: &WorldSlot, by_colony: &[Grid; 2], c: &RunConst
     }
 }
 
-/// `combat`: Berserker Rage (zoo-design §4.3).
-// @spec NC-ZOO-SIM-014, NC-ZOO-SIM-015
+/// `combat`: Berserker Rage (ants-design §4.3).
+// @spec NC-ZOO-ANTS-SIM-014, NC-ZOO-ANTS-SIM-015
 fn run_combat(prev: &[AntSlot], w: &WorldSlot, acc: &mut [u64], table: &StateTable) {
     acc.fill(0);
     let bite2 = i64::from(w.bite_radius_mm) * i64::from(w.bite_radius_mm);
@@ -256,8 +256,8 @@ fn run_combat(prev: &[AntSlot], w: &WorldSlot, acc: &mut [u64], table: &StateTab
     }
 }
 
-/// `pheromone`: PheromoneSwarm (zoo-design §4.4).
-// @spec NC-ZOO-SIM-016, NC-ZOO-SIM-017
+/// `pheromone`: PheromoneSwarm (ants-design §4.4).
+// @spec NC-ZOO-ANTS-SIM-016, NC-ZOO-ANTS-SIM-017
 fn run_pheromone(prev: &[AntSlot], w: &WorldSlot, alarmed: &[Grid; 2], table: &StateTable) {
     let s = i64::from(w.swarm_speed_mm_s);
     for (i, p) in prev.iter().enumerate().skip(1) {

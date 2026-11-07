@@ -1,4 +1,4 @@
-//! Determinism and restore (zoo-design §10.1, per-epoch comparison).
+//! Determinism and restore (ants-design §10.1, per-epoch comparison).
 mod common;
 use common::*;
 use nanocrick::abi::status;
@@ -6,7 +6,7 @@ use nanocrick::WireRecord;
 use nc_ants::consts::RuleSet;
 use nc_ants::zoo::{HeadlessOpts, Zoo};
 
-// @spec NC-ZOO-SIM-025
+// @spec NC-ZOO-ANTS-SIM-025
 #[test]
 fn two_fresh_runs_agree_at_every_epoch() {
     for rules in [RuleSet::Basic, RuleSet::Berserker] {
@@ -23,7 +23,7 @@ fn two_fresh_runs_agree_at_every_epoch() {
     }
 }
 
-// @spec NC-ZOO-SIM-026
+// @spec NC-ZOO-ANTS-SIM-026
 #[test]
 fn a_run_resumed_after_stop_at_epoch_agrees_with_the_uninterrupted_run() {
     let mut p = params(2_000);
@@ -41,7 +41,7 @@ fn a_run_resumed_after_stop_at_epoch_agrees_with_the_uninterrupted_run() {
     }
 }
 
-// @spec NC-ZOO-SIM-026, NC-ZOO-SIM-023
+// @spec NC-ZOO-ANTS-SIM-026, NC-ZOO-ANTS-SIM-023
 #[test]
 fn a_run_ended_between_barriers_restarts_to_the_same_frame() {
     let p = params(2_000); // checkpoint_every 4
@@ -61,7 +61,7 @@ fn log(dir: &std::path::Path) -> Vec<WireRecord> {
     bytemuck::pod_collect_to_vec(&std::fs::read(dir.join("ingress.bin")).unwrap())
 }
 
-// @spec NC-ZOO-SIM-026, NC-ZOO-SIM-023
+// @spec NC-ZOO-ANTS-SIM-026, NC-ZOO-ANTS-SIM-023
 #[test]
 fn cut_logs_resume_to_the_uninterrupted_exports() {
     let p = params(2_000);

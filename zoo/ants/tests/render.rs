@@ -1,4 +1,4 @@
-//! The GPU path (zoo-design §6): the headless offscreen frame on the software adapter.
+//! The GPU path (ants-design §6): the headless offscreen frame on the software adapter.
 mod common;
 use common::*;
 use nc_ants::consts::RunConsts;
@@ -46,7 +46,7 @@ fn pixel(rgba: &[u8], x: usize, y: usize) -> [u8; 3] {
     [rgba[i], rgba[i + 1], rgba[i + 2]]
 }
 
-// @spec NC-ZOO-VIEW-008, NC-ZOO-VIEW-004
+// @spec NC-ZOO-ANTS-VIEW-008, NC-ZOO-ANTS-VIEW-004
 #[test]
 fn an_offscreen_frame_draws_each_alive_ant_as_a_small_square() {
     for ant_px in [1u32, 2, 4] {
@@ -74,7 +74,7 @@ fn an_offscreen_frame_draws_each_alive_ant_as_a_small_square() {
     }
 }
 
-// @spec NC-ZOO-VIEW-006, NC-ZOO-VIEW-003
+// @spec NC-ZOO-ANTS-VIEW-006, NC-ZOO-ANTS-VIEW-003
 #[test]
 fn colours_follow_colony_and_state() {
     let Some(mut o) = offscreen(4) else { return };
@@ -101,7 +101,7 @@ fn colours_follow_colony_and_state() {
     assert!(SHADER.contains("bitcast<i32>(a.pos_x)") && SHADER.contains("a.colony_and_state & 3u") && SHADER.contains("(a.colony_and_state >> 2u) & 0x3Fu"));
 }
 
-// @spec NC-ZOO-VIEW-005, NC-ZOO-VIEW-002
+// @spec NC-ZOO-ANTS-VIEW-005, NC-ZOO-ANTS-VIEW-002
 #[test]
 fn ants_are_interpolated_between_the_two_newest_frames() {
     let Some(mut o) = offscreen(2) else { return };
@@ -123,7 +123,7 @@ fn ants_are_interpolated_between_the_two_newest_frames() {
     assert_eq!(render::alpha(900, 1_000, 50), 0.0);
 }
 
-// @spec NC-ZOO-VIEW-007
+// @spec NC-ZOO-ANTS-VIEW-007
 #[test]
 fn an_adapter_without_vertex_storage_or_binding_size_is_refused() {
     let sc = 200_704u64;

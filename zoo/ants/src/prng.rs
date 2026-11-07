@@ -1,4 +1,4 @@
-//! The per-ant generator (zoo-design §3.3) and the SplitMix64 population stream (§5.2).
+//! The per-ant generator (ants-design §3.3) and the SplitMix64 population stream (§5.2).
 
 /// One draw of the 32-bit Weyl sequence with the MurmurHash3 finaliser.
 #[inline]

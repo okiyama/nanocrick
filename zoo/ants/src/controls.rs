@@ -1,4 +1,4 @@
-//! The viewer's `Controls` handle (zoo-design §5.3, §7.2, §9.2), shared by the window, the
+//! The viewer's `Controls` handle (ants-design §5.3, §7.2, §9.2), shared by the window, the
 //! headless tests and the source.
 use crate::consts::{Params, RuleSet};
 use crate::dvr::DvrRing;
@@ -49,14 +49,14 @@ impl Controls {
         self.inner.m.lock().unwrap_or_else(|e| e.into_inner())
     }
     /// Pause at the next frame boundary (`Space` while running).
-    // @spec NC-ZOO-CLI-007
+    // @spec NC-ZOO-ANTS-CLI-007
     pub fn pause(&self) {
         self.lock().pause_req = true;
     }
     /// Resume a paused run (`Space` while paused). With the DVR cursor on an entry older than the
     /// newest, the handler loads that entry at the next tick and the first frame carries no
-    /// command (zoo-design §7.3).
-    // @spec NC-ZOO-DVR-004, NC-ZOO-DVR-005
+    /// command (ants-design §7.3).
+    // @spec NC-ZOO-ANTS-DVR-004, NC-ZOO-ANTS-DVR-005
     pub fn resume(&self) {
         let mut st = self.lock();
         st.pause_req = false;
@@ -86,18 +86,18 @@ impl Controls {
         Some(n)
     }
     /// `[`: move the DVR cursor one entry older while paused and quiescent; `None` when ignored.
-    // @spec NC-ZOO-DVR-002
+    // @spec NC-ZOO-ANTS-DVR-002
     pub fn step_back(&self) -> Option<usize> {
         self.step(true)
     }
     /// `]`: move the DVR cursor one entry newer while paused and quiescent; `None` when ignored.
-    // @spec NC-ZOO-DVR-002
+    // @spec NC-ZOO-ANTS-DVR-002
     pub fn step_forward(&self) -> Option<usize> {
         self.step(false)
     }
     /// `H`: request the hot-swap `basic` → `berserker`; false when ignored (under `berserker`
     /// or while a swap is pending).
-    // @spec NC-ZOO-SWAP-001
+    // @spec NC-ZOO-ANTS-SWAP-001
     pub fn hot_swap(&self) -> bool {
         let mut st = self.lock();
         if st.rules != Some(RuleSet::Basic) || st.swap_pending {
@@ -111,7 +111,7 @@ impl Controls {
     /// arena), home at the colony's nest, into the lowest-indexed slots that are `EMPTY` or `DEAD`
     /// in the newest frame and not named by a queued spawn, each with a seed from the viewer's own
     /// SplitMix64 stream. Returns how many were queued (0 before the first frame).
-    // @spec NC-ZOO-CLI-008
+    // @spec NC-ZOO-ANTS-CLI-008
     pub fn spawn(&self, colony: u32, x_mm: i32, y_mm: i32) -> usize {
         if colony > 1 {
             return 0;
@@ -138,7 +138,7 @@ impl Controls {
         self.lock().queued.push_back(rec);
     }
     /// `Esc` or window close: the source returns 0 at its next pull.
-    // @spec NC-ZOO-CLI-009
+    // @spec NC-ZOO-ANTS-CLI-009
     pub fn quit(&self) {
         self.lock().quit = true;
         self.inner.cv.notify_all();

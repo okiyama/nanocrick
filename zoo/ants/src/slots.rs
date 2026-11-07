@@ -1,10 +1,10 @@
-//! Profile `0x8010` slot views and the rule-stage masks (zoo-design §2, §4.1).
+//! Profile `0x8010` slot views and the rule-stage masks (ants-design §2, §4.1).
 use bytemuck::{Pod, Zeroable};
 use core::mem::{offset_of, size_of};
 
-/// Application layout `ANT_COMMAND` (zoo-design §5.1).
+/// Application layout `ANT_COMMAND` (ants-design §5.1).
 pub const LAYOUT_ANT_COMMAND: u8 = 0x90;
-/// Application profile `ANT` (zoo-design §2).
+/// Application profile `ANT` (ants-design §2).
 pub const PROFILE_ANT: u16 = 0x8010;
 
 /// `colony_and_state` state values (bits `2..7`).
@@ -28,8 +28,8 @@ pub const RED: u32 = 0;
 /// The blue colony.
 pub const BLUE: u32 = 1;
 
-/// One ant (zoo-design §2.2): 64 little-endian bytes, no padding.
-// @spec NC-ZOO-SIM-001
+/// One ant (ants-design §2.2): 64 little-endian bytes, no padding.
+// @spec NC-ZOO-ANTS-SIM-001
 #[repr(C, align(64))]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug, Default)]
 pub struct AntSlot {
@@ -52,8 +52,8 @@ pub struct AntSlot {
     pub _reserved: [u8; 16],
 }
 
-/// The world slot at slot `0` (zoo-design §2.3): sixteen little-endian `u32`.
-// @spec NC-ZOO-SIM-001
+/// The world slot at slot `0` (ants-design §2.3): sixteen little-endian `u32`.
+// @spec NC-ZOO-ANTS-SIM-001
 #[repr(C, align(64))]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq, Eq, Debug, Default)]
 pub struct WorldSlot {
@@ -126,8 +126,8 @@ pub const COMBAT_MASK: u64 = 0x0000_0F00_00F0_0000;
 /// `pheromone` owns bytes `24..28` and `44..48`.
 pub const PHEROMONE_MASK: u64 = 0x0000_F000_0F00_0000;
 
-// The zoo's counterpart of the runtime's build-time ownership check (zoo-design §4.1).
-// @spec NC-ZOO-SIM-007
+// The zoo's counterpart of the runtime's build-time ownership check (ants-design §4.1).
+// @spec NC-ZOO-ANTS-SIM-007
 const _: () = {
     assert!(MOVE_MASK == byte_range(0, 20) | byte_range(28, 32));
     assert!(COMBAT_MASK == byte_range(20, 24) | byte_range(40, 44));
@@ -181,7 +181,7 @@ pub fn default_world(tick_hz: u32) -> WorldSlot {
     }
 }
 
-/// `round_up(N + 1, 1024)` (zoo-design §2.1).
+/// `round_up(N + 1, 1024)` (ants-design §2.1).
 pub fn slot_count_for(ants: u32) -> u64 {
     (u64::from(ants) + 1).div_ceil(1024) * 1024
 }

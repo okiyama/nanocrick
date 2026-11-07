@@ -1,4 +1,4 @@
-//! The `[H]` hot-swap `basic` → `berserker` (zoo-design §8, §10.1).
+//! The `[H]` hot-swap `basic` → `berserker` (ants-design §8, §10.1).
 mod common;
 use common::*;
 use nanocrick::abi::status;
@@ -22,7 +22,7 @@ fn read(z: &Zoo, f: &str) -> Vec<u8> {
     std::fs::read(z.dir.join(f)).unwrap_or_default()
 }
 
-// @spec NC-ZOO-SWAP-001
+// @spec NC-ZOO-ANTS-SWAP-001
 #[test]
 fn a_hot_swap_request_ends_input_after_the_next_checkpoint() {
     let p = p();
@@ -55,7 +55,7 @@ fn a_hot_swap_request_ends_input_after_the_next_checkpoint() {
     assert!(l.iter().all(|r| r.status_flag != status::END_OF_STREAM));
 }
 
-// @spec NC-ZOO-SWAP-002, NC-ZOO-SWAP-003, NC-ZOO-SWAP-004
+// @spec NC-ZOO-ANTS-SWAP-002, NC-ZOO-ANTS-SWAP-003, NC-ZOO-ANTS-SWAP-004
 #[test]
 fn the_swap_rewrites_the_manifest_restores_epoch_e_untouched_and_sees_zero_slack() {
     let p = p();
@@ -95,7 +95,7 @@ fn the_swap_rewrites_the_manifest_restores_epoch_e_untouched_and_sees_zero_slack
     assert_eq!(std::fs::read_to_string(z.dir.join("manifest")).unwrap(), Params { rules: RuleSet::Berserker, ..p }.manifest_text());
 }
 
-// @spec NC-ZOO-SWAP-005
+// @spec NC-ZOO-ANTS-SWAP-005
 #[test]
 fn a_swapped_run_agrees_with_basic_up_to_the_swap_epoch() {
     let p = p();
@@ -119,7 +119,7 @@ fn a_swapped_run_agrees_with_basic_up_to_the_swap_epoch() {
     assert!(export(&z.dir) != export_at(&p, 3));
 }
 
-// @spec NC-ZOO-SWAP-006
+// @spec NC-ZOO-ANTS-SWAP-006
 #[test]
 fn headless_swap_at_reports_berserker_and_the_resume_time() {
     let p = p();
@@ -135,7 +135,7 @@ fn headless_swap_at_reports_berserker_and_the_resume_time() {
     assert_eq!(epochs, vec![1, 2, 3]);
 }
 
-// @spec NC-ZOO-SWAP-007
+// @spec NC-ZOO-ANTS-SWAP-007
 #[test]
 fn commands_queued_across_the_swap_open_the_new_pipelines_first_frame() {
     let p = p();

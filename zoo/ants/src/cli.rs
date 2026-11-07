@@ -1,4 +1,4 @@
-//! Flags, start-up order and the manifest checks (zoo-design §5.4, §9.1).
+//! Flags, start-up order and the manifest checks (ants-design §5.4, §9.1).
 use crate::consts::{parse_arena, Params, RuleSet};
 use crate::source::last_logged_tick;
 use crate::zoo::{HeadlessOpts, Zoo, RUN_FILES};
@@ -38,7 +38,7 @@ fn num<T: std::str::FromStr + PartialOrd + std::fmt::Display>(flag: &str, v: &st
 }
 
 /// Step 1 of the start-up order: flag parsing and ranges.
-// @spec NC-ZOO-CLI-001
+// @spec NC-ZOO-ANTS-CLI-001
 pub fn parse_flags(args: &[String]) -> Result<Flags, String> {
     let mut f = Flags::default();
     let mut it = args.iter();
@@ -124,8 +124,8 @@ fn usage(m: impl Into<String>) -> Exit {
     Exit(64, m.into())
 }
 
-/// Steps 2–5 of the start-up order (zoo-design §5.4); returns the zoo, ready to run.
-// @spec NC-ZOO-CLI-002, NC-ZOO-CLI-003, NC-ZOO-CLI-004, NC-ZOO-CLI-010, NC-ZOO-CLI-011, NC-ZOO-VIEW-007
+/// Steps 2–5 of the start-up order (ants-design §5.4); returns the zoo, ready to run.
+// @spec NC-ZOO-ANTS-CLI-002, NC-ZOO-ANTS-CLI-003, NC-ZOO-ANTS-CLI-004, NC-ZOO-ANTS-CLI-010, NC-ZOO-ANTS-CLI-011, NC-ZOO-ANTS-VIEW-007
 pub fn startup(f: &Flags) -> Result<Zoo, Exit> {
     let dir = f.dir.clone().unwrap_or_else(|| PathBuf::from("ants-run"));
     let manifest = dir.join("manifest");
@@ -198,7 +198,7 @@ pub fn startup(f: &Flags) -> Result<Zoo, Exit> {
 }
 
 /// Runs `nc-ants` with `args` (without the program name); returns the exit code.
-// @spec NC-ZOO-CLI-001, NC-ZOO-CLI-005, NC-ZOO-SWAP-006
+// @spec NC-ZOO-ANTS-CLI-001, NC-ZOO-ANTS-CLI-005, NC-ZOO-ANTS-SWAP-006
 pub fn main_with(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     let f = match parse_flags(args) {
         Ok(f) => f,

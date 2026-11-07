@@ -1,4 +1,4 @@
-//! The `wgpu` renderer (zoo-design §6): two storage buffers of raw slot bytes, one instanced
+//! The `wgpu` renderer (ants-design §6): two storage buffers of raw slot bytes, one instanced
 //! draw, decoding in the vertex shader. Floating point exists only here; nothing it computes
 //! returns to the simulation.
 use crate::consts::RunConsts;
@@ -11,7 +11,7 @@ use std::time::Instant;
 pub const BACKGROUND: [u8; 4] = [0x10, 0x10, 0x14, 0xff];
 
 /// The WGSL shader: the slots as `array<Ant>` of sixteen `u32` in `AntSlot` field order.
-// @spec NC-ZOO-VIEW-003, NC-ZOO-VIEW-004, NC-ZOO-VIEW-005, NC-ZOO-VIEW-006
+// @spec NC-ZOO-ANTS-VIEW-003, NC-ZOO-ANTS-VIEW-004, NC-ZOO-ANTS-VIEW-005, NC-ZOO-ANTS-VIEW-006
 pub const SHADER: &str = r#"
 struct Ant {
     pos_x: u32, pos_y: u32, vel_x: u32, vel_y: u32,
@@ -90,7 +90,7 @@ fn fs(in: VsOut) -> @location(0) vec4<f32> {
 }
 "#;
 
-/// Adapter capabilities the window needs (zoo-design §6.2).
+/// Adapter capabilities the window needs (ants-design §6.2).
 #[derive(Clone, Copy, Debug)]
 pub struct Caps {
     pub vertex_storage: bool,
@@ -111,7 +111,7 @@ impl Caps {
 }
 
 /// Refuses an adapter lacking a capability of §6.2, naming it.
-// @spec NC-ZOO-VIEW-007
+// @spec NC-ZOO-ANTS-VIEW-007
 pub fn check_caps(caps: &Caps, slot_count: u64) -> Result<(), String> {
     if !caps.vertex_storage {
         return Err("the adapter lacks storage buffers in the vertex stage (DownlevelFlags::VERTEX_STORAGE)".into());
@@ -126,7 +126,7 @@ pub fn check_caps(caps: &Caps, slot_count: u64) -> Result<(), String> {
 }
 
 /// `clamp((now − t_curr) / tick_period, 0, 1)`.
-// @spec NC-ZOO-VIEW-005
+// @spec NC-ZOO-ANTS-VIEW-005
 pub fn alpha(now_ns: u64, t_curr_ns: u64, tick_period_ns: u64) -> f32 {
     if tick_period_ns == 0 || now_ns <= t_curr_ns {
         return if tick_period_ns == 0 { 1.0 } else { 0.0 };
@@ -248,7 +248,7 @@ impl Renderer {
 
     /// A new frame: written with `queue.write_buffer` into the buffer holding the older frame,
     /// which then becomes `state_curr` while the other becomes `state_prev`.
-    // @spec NC-ZOO-VIEW-002
+    // @spec NC-ZOO-ANTS-VIEW-002
     pub fn upload_frame(&mut self, bytes: &[u8]) {
         let older = 1 - self.curr;
         self.queue.write_buffer(&self.bufs[older], 0, bytes);
@@ -256,7 +256,7 @@ impl Renderer {
     }
 
     /// A still frame (the DVR entry under the cursor): written into both buffers.
-    // @spec NC-ZOO-DVR-003
+    // @spec NC-ZOO-ANTS-DVR-003
     pub fn show_still(&mut self, bytes: &[u8]) {
         self.queue.write_buffer(&self.bufs[0], 0, bytes);
         self.queue.write_buffer(&self.bufs[1], 0, bytes);
@@ -264,7 +264,7 @@ impl Renderer {
 
     /// Records one frame into `target` (`vw × vh`): a clear to the background and one instanced
     /// draw `draw(0..6, 1..slot_count)`.
-    // @spec NC-ZOO-VIEW-004
+    // @spec NC-ZOO-ANTS-VIEW-004
     pub fn draw(&self, encoder: &mut wgpu::CommandEncoder, target: &wgpu::TextureView, vw: u32, vh: u32, alpha: f32) {
         let u = view_uniform(&self.consts, vw, vh, self.ant_px, alpha);
         self.queue.write_buffer(&self.uniform, 0, bytemuck::bytes_of(&u));
@@ -293,7 +293,7 @@ fn request_device(adapter: &wgpu::Adapter) -> Result<(wgpu::Device, wgpu::Queue)
 
 const OFF: u32 = 256;
 
-/// The headless render check (zoo-design §6.3): the same pipeline and shader drawing into a
+/// The headless render check (ants-design §6.3): the same pipeline and shader drawing into a
 /// 256 × 256 `Rgba8Unorm` texture on the software adapter.
 pub struct Offscreen {
     /// The adapter's name and backend.
@@ -306,7 +306,7 @@ pub struct Offscreen {
 impl Offscreen {
     /// `Err` (the check is `unavailable`) when no software adapter with vertex-stage storage
     /// buffers can be created.
-    // @spec NC-ZOO-VIEW-008
+    // @spec NC-ZOO-ANTS-VIEW-008
     pub fn new(slot_count: u64, consts: RunConsts, ant_px: u32) -> Result<Offscreen, String> {
         let inst = instance();
         let adapter = pollster::block_on(inst.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::None, force_fallback_adapter: true, compatible_surface: None, apply_limit_buckets: false }))
@@ -354,7 +354,7 @@ impl Offscreen {
 }
 
 /// Step 2 of the start-up order: refuses a window adapter lacking §6.2's capabilities.
-// @spec NC-ZOO-VIEW-007
+// @spec NC-ZOO-ANTS-VIEW-007
 pub fn probe_adapter(slot_count: u64) -> Result<(), String> {
     let inst = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
     let adapter = pollster::block_on(inst.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() }))
@@ -500,7 +500,7 @@ mod window {
             }
         }
 
-        // @spec NC-ZOO-CLI-007, NC-ZOO-CLI-008, NC-ZOO-CLI-009, NC-ZOO-DVR-002, NC-ZOO-DVR-003, NC-ZOO-SWAP-001
+        // @spec NC-ZOO-ANTS-CLI-007, NC-ZOO-ANTS-CLI-008, NC-ZOO-ANTS-CLI-009, NC-ZOO-ANTS-DVR-002, NC-ZOO-ANTS-DVR-003, NC-ZOO-ANTS-SWAP-001
         fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
             match event {
                 WindowEvent::CloseRequested => {

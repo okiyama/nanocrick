@@ -1,7 +1,7 @@
-//! Run constants and run parameters (zoo-design §2.3, §5.4, §9.1).
+//! Run constants and run parameters (ants-design §2.3, §5.4, §9.1).
 use crate::slots::slot_count_for;
 
-/// The two rule sets (zoo-design §4.1).
+/// The two rule sets (ants-design §4.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RuleSet {
     /// "Basic Movement": `move`.
@@ -60,7 +60,7 @@ impl RunConsts {
     }
 }
 
-/// The run parameters recorded in the manifest (zoo-design §5.4).
+/// The run parameters recorded in the manifest (ants-design §5.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Params {
     pub ants: u32,

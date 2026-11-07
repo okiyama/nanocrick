@@ -1,4 +1,4 @@
-//! Pacing, pause, viewer spawns, quit and the frame handoff (zoo-design §5.3, §6.1, §9.2).
+//! Pacing, pause, viewer spawns, quit and the frame handoff (ants-design §5.3, §6.1, §9.2).
 mod common;
 use common::*;
 use nanocrick::abi::status;
@@ -15,7 +15,7 @@ fn zero() -> WireRecord {
     <WireRecord as bytemuck::Zeroable>::zeroed()
 }
 
-// @spec NC-ZOO-CLI-006
+// @spec NC-ZOO-ANTS-CLI-006
 #[test]
 fn windowed_frames_are_paced_and_replayed_records_are_not() {
     let mut p = params(10);
@@ -46,7 +46,7 @@ fn windowed_frames_are_paced_and_replayed_records_are_not() {
     assert!(t0.elapsed() < Duration::from_millis(60), "replay took {:?}", t0.elapsed());
 }
 
-// @spec NC-ZOO-CLI-007
+// @spec NC-ZOO-ANTS-CLI-007
 #[test]
 fn pause_finishes_the_frame_then_blocks_until_resume_or_quit() {
     let p = params(10); // checkpoint_every 4
@@ -89,7 +89,7 @@ fn pause_finishes_the_frame_then_blocks_until_resume_or_quit() {
     assert_eq!(h.join().unwrap(), 0);
 }
 
-// @spec NC-ZOO-CLI-008
+// @spec NC-ZOO-ANTS-CLI-008
 #[test]
 fn a_viewer_spawn_fills_the_lowest_free_slots_of_the_newest_frame() {
     let p = params(10);
@@ -139,7 +139,7 @@ fn queued(z: &Zoo) -> Vec<WireRecord> {
     buf[2..n].iter().filter(|r| r.status_flag == status::NORMAL).copied().collect()
 }
 
-// @spec NC-ZOO-CLI-009
+// @spec NC-ZOO-ANTS-CLI-009
 #[test]
 fn quit_ends_input_at_the_next_pull_and_the_run_returns() {
     let p = params(500);
@@ -155,7 +155,7 @@ fn quit_ends_input_at_the_next_pull_and_the_run_returns() {
     assert!(r.ticks >= 6);
 }
 
-// @spec NC-ZOO-VIEW-001
+// @spec NC-ZOO-ANTS-VIEW-001
 #[test]
 fn the_handler_publishes_each_tick_into_the_triple_buffer_newest_wins() {
     let f = Arc::new(Frames::new(128));

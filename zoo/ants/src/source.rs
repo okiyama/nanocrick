@@ -1,4 +1,4 @@
-//! `AntSource`: the clock and the ingress log (zoo-design §5.2, §5.3).
+//! `AntSource`: the clock and the ingress log (ants-design §5.2, §5.3).
 use crate::command::{checkpoint_record, set_rules_record, spawn_record, tick_record};
 use crate::consts::Params;
 use crate::controls::Controls;
@@ -78,8 +78,8 @@ const REC: u64 = 128;
 
 impl AntSource {
     /// Opens (or creates) the log at `log`, truncating a partial trailing record, and derives
-    /// where generation continues from the log's tail (zoo-design §5.2, *Continuing after the log*).
-    // @spec NC-ZOO-SIM-024, NC-ZOO-SIM-023
+    /// where generation continues from the log's tail (ants-design §5.2, *Continuing after the log*).
+    // @spec NC-ZOO-ANTS-SIM-024, NC-ZOO-ANTS-SIM-023
     pub fn open(log: &Path, params: &Params, controls: Controls, opts: SourceOpts) -> Result<AntSource, NcError> {
         let file = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(log).map_err(|e| NcError::io(log.display(), e))?;
         let bytes = file.metadata().map_err(|e| NcError::io(log.display(), e))?.len();
@@ -299,8 +299,8 @@ fn sanitize_command(r: &mut WireRecord, index: u64) {
 
 impl Source for AntSource {
     /// At most one TICK (and the CHECKPOINT right after it) per pull; every returned record is
-    /// in the log first, synced before a CHECKPOINT is returned (zoo-design §5.2).
-    // @spec NC-ZOO-SIM-020, NC-ZOO-SIM-021, NC-ZOO-SIM-022, NC-ZOO-SIM-027, NC-ZOO-CLI-005, NC-ZOO-CLI-006, NC-ZOO-CLI-007, NC-ZOO-CLI-009, NC-ZOO-SWAP-001, NC-ZOO-SWAP-007, NC-ZOO-DVR-005
+    /// in the log first, synced before a CHECKPOINT is returned (ants-design §5.2).
+    // @spec NC-ZOO-ANTS-SIM-020, NC-ZOO-ANTS-SIM-021, NC-ZOO-ANTS-SIM-022, NC-ZOO-ANTS-SIM-027, NC-ZOO-ANTS-CLI-005, NC-ZOO-ANTS-CLI-006, NC-ZOO-ANTS-CLI-007, NC-ZOO-ANTS-CLI-009, NC-ZOO-ANTS-SWAP-001, NC-ZOO-ANTS-SWAP-007, NC-ZOO-ANTS-DVR-005
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
         if self.beyond || self.ended || buf.is_empty() {
             return Ok(0);
@@ -333,7 +333,7 @@ impl Source for AntSource {
         self.note_pull(&buf[..n]);
         Ok(n)
     }
-    // @spec NC-ZOO-SIM-023
+    // @spec NC-ZOO-ANTS-SIM-023
     fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
         self.at_boundary = false;
         self.beyond = record_index > self.log_len;

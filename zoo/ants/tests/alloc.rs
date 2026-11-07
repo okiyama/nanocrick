@@ -1,4 +1,4 @@
-//! `on_tick` allocates nothing after construction (zoo-design §10.1).
+//! `on_tick` allocates nothing after construction (ants-design §10.1).
 mod common;
 use common::*;
 use nanocrick::TickHandler;
@@ -33,7 +33,7 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static A: Counting = Counting;
 
-// @spec NC-ZOO-SIM-019
+// @spec NC-ZOO-ANTS-SIM-019
 #[test]
 fn on_tick_allocates_nothing() {
     let sc = 4096u64;

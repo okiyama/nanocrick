@@ -1,6 +1,6 @@
 # nc-ants — measurements
 
-Numbers measured by `nc-ants --headless` (zoo-design §9.3, §10.4). `tick_ns` is the interval
+Numbers measured by `nc-ants --headless` (ants-design §9.3, §10.4). `tick_ns` is the interval
 between consecutive pulls that return a TICK, measured by the source: one tick's rule stages,
 the frame copy and, at every 20th tick, the barrier commit of the whole table.
 

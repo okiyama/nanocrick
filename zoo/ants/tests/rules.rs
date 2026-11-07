@@ -1,4 +1,4 @@
-//! Rule-stage unit tests on hand-placed configurations (zoo-design §4, §10.1).
+//! Rule-stage unit tests on hand-placed configurations (ants-design §4, §10.1).
 mod common;
 use common::*;
 use nanocrick::TickHandler;
@@ -26,7 +26,7 @@ fn toward(dx: i64, dy: i64, s: i64) -> (i64, i64) {
     }
 }
 
-// @spec NC-ZOO-SIM-008
+// @spec NC-ZOO-ANTS-SIM-008
 #[test]
 fn rule_sets_run_their_stages_in_order() {
     assert_eq!(RuleSet::Basic.stages(), &[Stage::Move]);
@@ -46,7 +46,7 @@ fn rule_sets_run_their_stages_in_order() {
     assert_eq!(slot(&t, 1).pheromone_timer, w.pheromone_ticks, "berserker runs pheromone");
 }
 
-// @spec NC-ZOO-SIM-009
+// @spec NC-ZOO-ANTS-SIM-009
 #[test]
 fn move_draws_exactly_two_values_per_alive_ant_with_health() {
     let w = world();
@@ -69,7 +69,7 @@ fn move_draws_exactly_two_values_per_alive_ant_with_health() {
     }
 }
 
-// @spec NC-ZOO-SIM-010
+// @spec NC-ZOO-ANTS-SIM-010
 #[test]
 fn an_alive_ant_without_health_dies_in_place() {
     let w = world();
@@ -98,7 +98,7 @@ fn an_alive_ant_without_health_dies_in_place() {
     assert_eq!(slot(&t, 2), expect);
 }
 
-// @spec NC-ZOO-SIM-011
+// @spec NC-ZOO-ANTS-SIM-011
 #[test]
 fn move_targets_the_nearest_alive_enemy_in_sense_range() {
     let mut w = world();
@@ -131,7 +131,7 @@ fn move_targets_the_nearest_alive_enemy_in_sense_range() {
     assert_eq!(slot(&t, 1).target(), 2);
 }
 
-// @spec NC-ZOO-SIM-012
+// @spec NC-ZOO-ANTS-SIM-012
 #[test]
 fn move_runs_the_state_machine_without_an_enemy() {
     let mut w = world();
@@ -163,7 +163,7 @@ fn move_runs_the_state_machine_without_an_enemy() {
     }
 }
 
-// @spec NC-ZOO-SIM-013
+// @spec NC-ZOO-ANTS-SIM-013
 #[test]
 fn move_clamps_integrates_and_reflects_at_walls() {
     let mut w = world();
@@ -210,7 +210,7 @@ fn fighter(colony: u32, x: i32, target: u32, rage: u32) -> AntSlot {
     a
 }
 
-// @spec NC-ZOO-SIM-014
+// @spec NC-ZOO-ANTS-SIM-014
 #[test]
 fn combat_sums_bites_and_floors_health_at_zero() {
     let w = world(); // bite_damage 2, bite_radius 500, rage_div 8
@@ -246,7 +246,7 @@ fn combat_sums_bites_and_floors_health_at_zero() {
     assert_eq!(slot(&t, 1).health, -5);
 }
 
-// @spec NC-ZOO-SIM-015
+// @spec NC-ZOO-ANTS-SIM-015
 #[test]
 fn combat_grows_rage_while_fighting_and_clears_it_otherwise() {
     let mut w = world();
@@ -266,7 +266,7 @@ fn combat_grows_rage_while_fighting_and_clears_it_otherwise() {
     assert_eq!(slot(&t, 4).rage, 0);
 }
 
-// @spec NC-ZOO-SIM-016
+// @spec NC-ZOO-ANTS-SIM-016
 #[test]
 fn pheromone_timer_is_set_by_fighting_and_counts_down() {
     let w = world();
@@ -290,7 +290,7 @@ fn bias(bx: i16, by: i16) -> i32 {
     ((bx as u16 as u32) | (by as u16 as u32) << 16) as i32
 }
 
-// @spec NC-ZOO-SIM-017
+// @spec NC-ZOO-ANTS-SIM-017
 #[test]
 fn pheromone_steers_foragers_toward_the_nearest_alarmed_nest_mate() {
     let w = world(); // sense 2000, swarm speed 5000
@@ -336,7 +336,7 @@ fn changed(a: &AntSlot, b: &AntSlot) -> u64 {
     (0..64).filter(|&i| x[i] != y[i]).fold(0, |m, i| m | 1 << i)
 }
 
-// @spec NC-ZOO-SIM-007
+// @spec NC-ZOO-ANTS-SIM-007
 #[test]
 fn each_stage_writes_only_its_own_bytes_and_never_slot_zero_or_empty_slots() {
     assert_eq!(MOVE_MASK & COMBAT_MASK, 0);
@@ -368,7 +368,7 @@ fn each_stage_writes_only_its_own_bytes_and_never_slot_zero_or_empty_slots() {
     }
 }
 
-// @spec NC-ZOO-SIM-006
+// @spec NC-ZOO-ANTS-SIM-006
 #[test]
 fn every_stage_order_gives_the_same_table_because_stages_read_the_tick_start_copy() {
     let w = world();
@@ -397,7 +397,7 @@ fn every_stage_order_gives_the_same_table_because_stages_read_the_tick_start_cop
     }
 }
 
-// @spec NC-ZOO-SIM-006
+// @spec NC-ZOO-ANTS-SIM-006
 #[test]
 fn the_tick_start_copy_is_taken_after_a_pending_dvr_load() {
     let w = world();
@@ -418,7 +418,7 @@ fn the_tick_start_copy_is_taken_after_a_pending_dvr_load() {
     assert_eq!(dvr.lock().unwrap().pending_load(), None);
 }
 
-// @spec NC-ZOO-SIM-018
+// @spec NC-ZOO-ANTS-SIM-018
 #[test]
 fn grid_queries_equal_a_brute_force_scan() {
     let mut r = SplitMix64(99);
@@ -463,7 +463,7 @@ fn grid_queries_equal_a_brute_force_scan() {
     }
 }
 
-// @spec NC-ZOO-SIM-001
+// @spec NC-ZOO-ANTS-SIM-001
 #[test]
 fn slot_views_are_64_byte_pod_structs_with_the_designed_offsets() {
     use nc_ants::slots::WorldSlot;

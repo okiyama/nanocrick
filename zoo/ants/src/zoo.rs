@@ -1,4 +1,4 @@
-//! The run driver: pipeline wiring, headless runs and the hot-swap (zoo-design §5.1, §8, §9.3).
+//! The run driver: pipeline wiring, headless runs and the hot-swap (ants-design §5.1, §8, §9.3).
 use crate::consts::{Params, RuleSet};
 use crate::controls::Controls;
 use crate::dvr::DvrRing;
@@ -15,7 +15,7 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-/// The six run files (zoo-design §5.4).
+/// The six run files (ants-design §5.4).
 pub const RUN_FILES: [&str; 6] = ["ants.a", "ants.b", "ingress.bin", "egress.bin", "dlq.bin", "manifest"];
 
 /// A run directory, its parameters and the process-wide DVR ring, frame buffer and controls.
@@ -45,7 +45,7 @@ pub struct HeadlessOpts {
     pub probe_after_swap: Option<Probe>,
 }
 
-/// The headless JSON line's values (zoo-design §9.3).
+/// The headless JSON line's values (ants-design §9.3).
 #[derive(Clone, Debug)]
 pub struct HeadlessReport {
     pub ants: u32,
@@ -64,7 +64,7 @@ pub struct HeadlessReport {
 
 impl HeadlessReport {
     /// The JSON line.
-    // @spec NC-ZOO-CLI-005, NC-ZOO-SWAP-006
+    // @spec NC-ZOO-ANTS-CLI-005, NC-ZOO-ANTS-SWAP-006
     pub fn json(&self) -> String {
         let root: String = self.state_root.iter().map(|b| format!("{b:02x}")).collect();
         let mut s = format!(
@@ -110,8 +110,8 @@ impl Zoo {
         std::fs::rename(&tmp, self.dir.join("manifest")).map_err(io)?;
         std::fs::File::open(&self.dir).and_then(|d| d.sync_all()).map_err(io)
     }
-    /// The simulation pipeline (zoo-design §5.1) with the `rules` handler.
-    // @spec NC-ZOO-SIM-002
+    /// The simulation pipeline (ants-design §5.1) with the `rules` handler.
+    // @spec NC-ZOO-ANTS-SIM-002
     pub fn pipeline(&self, rules: RuleSet, opts: SourceOpts, stop_at_epoch: Option<u64>, probe: Option<Probe>) -> Result<(Pipeline, Arc<SourceStats>), NcError> {
         let p = &self.params;
         let sc = p.slot_count();
@@ -144,8 +144,8 @@ impl Zoo {
     pub fn restorable(&self) -> Option<SavepointHeader> {
         ["ants.a", "ants.b"].iter().filter_map(|f| savepoint::verify(&self.dir.join(f)).ok()).max_by_key(|h| h.epoch_id)
     }
-    /// A headless run (zoo-design §9.3), with the hot-swap of §8 at `swap_at`.
-    // @spec NC-ZOO-SWAP-002, NC-ZOO-SWAP-003, NC-ZOO-SWAP-006, NC-ZOO-SWAP-007, NC-ZOO-CLI-005, NC-ZOO-SIM-025, NC-ZOO-SIM-026, NC-ZOO-DVR-006, NC-ZOO-SWAP-005
+    /// A headless run (ants-design §9.3), with the hot-swap of §8 at `swap_at`.
+    // @spec NC-ZOO-ANTS-SWAP-002, NC-ZOO-ANTS-SWAP-003, NC-ZOO-ANTS-SWAP-006, NC-ZOO-ANTS-SWAP-007, NC-ZOO-ANTS-CLI-005, NC-ZOO-ANTS-SIM-025, NC-ZOO-ANTS-SIM-026, NC-ZOO-ANTS-DVR-006, NC-ZOO-ANTS-SWAP-005
     pub fn run_headless(&self, opts: HeadlessOpts) -> Result<HeadlessReport, NcError> {
         let t0 = Instant::now();
         self.controls.set_finished(false);
@@ -155,7 +155,7 @@ impl Zoo {
     }
 
     /// The run loop shared by headless and windowed mode: the first pipeline, then, when its
-    /// input ended for a hot-swap, the `berserker` pipeline (zoo-design §8).
+    /// input ended for a hot-swap, the `berserker` pipeline (ants-design §8).
     pub(crate) fn run_inner(&self, mut opts: HeadlessOpts, t0: Instant, paced: bool) -> Result<HeadlessReport, NcError> {
         let rules = self.controls.rules();
         let swap_at = if rules == RuleSet::Basic { opts.swap_at } else { None };
@@ -170,7 +170,7 @@ impl Zoo {
             // 1. The barrier committed epoch E and the pipeline stopped; 2. the manifest; 3. the
             // berserker pipeline over the same files, restoring E with no migration. Its first
             // tick reads zero slack, which every spawn wrote and nothing under basic changed.
-            // @spec NC-ZOO-SWAP-004
+            // @spec NC-ZOO-ANTS-SWAP-004
             if let Some(f) = opts.between_runs.take() {
                 f(self);
             }

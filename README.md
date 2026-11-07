@@ -105,7 +105,7 @@ One Cargo workspace (the root `Cargo.toml`):
 - `crates/`: the library crates above and the `nc-rust` CLI (`crates/nanocrick-cli`).
 - `conformance/`: the layout cross-check (C11, Rust, and GnuCOBOL when `cobc` is installed), the topology matrix runner, the `kill -9` crash harness, the C reference operators and the golden fixture digests.
 - `gym/`: benchmarks of the crate in isolation; `gym/fraud-velocity/RESULTS.md` holds the measurements.
-- `zoo/`: the showcase, an ant-colony simulation rendered from the state array (in development).
+- `zoo/`: the showcase, two simulations rendered from the state array: `zoo/ants`, a war between two ant colonies, and `zoo/petri`, a dish of one cell per screen pixel that fills over hours (in development).
 
 Design and process:
 

@@ -1,4 +1,4 @@
-//! The DVR ring of barrier snapshots (zoo-design §7).
+//! The DVR ring of barrier snapshots (ants-design §7).
 
 /// Up to `depth` raw slot regions with their epoch and tick ids, allocated when the run starts.
 /// Logical index `0` is the oldest entry, `len() - 1` the newest.

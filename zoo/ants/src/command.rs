@@ -1,4 +1,4 @@
-//! The `ants.command` operator and the command and control records (zoo-design §5.1, §5.2).
+//! The `ants.command` operator and the command and control records (ants-design §5.1, §5.2).
 use crate::consts::RunConsts;
 use crate::slots::{pack_cas, state, AntSlot, WorldSlot, LAYOUT_ANT_COMMAND, PROFILE_ANT};
 use nanocrick::abi::{status, NC_ABI_VERSION};
@@ -36,7 +36,7 @@ impl Operator for AntsCommand {
     }
     /// One command per record; every check reads only the record and the run constants, and a
     /// malformed command is `REJECT`ed before any write.
-    // @spec NC-ZOO-SIM-003, NC-ZOO-SIM-004, NC-ZOO-SIM-005
+    // @spec NC-ZOO-ANTS-SIM-003, NC-ZOO-ANTS-SIM-004, NC-ZOO-ANTS-SIM-005
     fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
         let (a, b, c, d) = abcd(rec);
         match rec.category_code {

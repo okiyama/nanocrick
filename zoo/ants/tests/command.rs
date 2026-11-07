@@ -1,4 +1,4 @@
-//! `ants.command` on a one-operator pipeline over hand-built records (zoo-design §5.1, §10.1).
+//! `ants.command` on a one-operator pipeline over hand-built records (ants-design §5.1, §10.1).
 mod common;
 use common::*;
 use nanocrick::abi::{dlq, status};
@@ -43,14 +43,14 @@ fn slot_of(region: &[u8], i: usize) -> AntSlot {
     bytemuck::pod_read_unaligned(&region[i * 64..i * 64 + 64])
 }
 
-// @spec NC-ZOO-SIM-002
+// @spec NC-ZOO-ANTS-SIM-002
 #[test]
 fn the_operator_declares_the_zoo_layout_profile_and_whole_slot_ownership() {
     let i = AntsCommand::new(consts()).info();
     assert_eq!((i.name, i.layout_id, i.profile_id, i.owned_slot_bytes, i.owned_scratch_bytes), ("ants.command", 0x90, 0x8010, u64::MAX, 0));
 }
 
-// @spec NC-ZOO-SIM-003
+// @spec NC-ZOO-ANTS-SIM-003
 #[test]
 fn set_rules_writes_the_world_slot_with_version_one() {
     let mut w = default_world(20);
@@ -63,7 +63,7 @@ fn set_rules_writes_the_world_slot_with_version_one() {
     assert_eq!(got, WorldSlot { version: 1, ..w });
 }
 
-// @spec NC-ZOO-SIM-004
+// @spec NC-ZOO-ANTS-SIM-004
 #[test]
 fn spawn_fills_an_empty_or_dead_slot_and_leaves_an_alive_one() {
     let c = consts();
@@ -105,7 +105,7 @@ fn spawn_fills_an_empty_or_dead_slot_and_leaves_an_alive_one() {
     }
 }
 
-// @spec NC-ZOO-SIM-005
+// @spec NC-ZOO-ANTS-SIM-005
 #[test]
 fn malformed_commands_are_rejected_before_any_write() {
     let w = default_world(20);
@@ -182,7 +182,7 @@ fn malformed_commands_are_rejected_before_any_write() {
     let _ = (CMD_SET_RULES, CMD_SPAWN, status::NORMAL);
 }
 
-// @spec NC-ZOO-SIM-002
+// @spec NC-ZOO-ANTS-SIM-002
 #[test]
 fn the_zoo_pipeline_commits_profile_0x8010_slots_and_writes_the_run_files() {
     let p = params(1_500);

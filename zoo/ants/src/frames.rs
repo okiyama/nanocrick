@@ -1,5 +1,5 @@
 //! The handler-to-renderer handoff: a pre-allocated triple buffer, newest frame wins
-//! (zoo-design §6.1).
+//! (ants-design §6.1).
 use std::cell::UnsafeCell;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -39,7 +39,7 @@ impl Frames {
 
     /// Copies `bytes` into the back buffer tagged `tick` and publishes it; never waits and never
     /// allocates. Only one thread at a time may publish (the pipeline's terminal stage).
-    // @spec NC-ZOO-VIEW-001
+    // @spec NC-ZOO-ANTS-VIEW-001
     pub fn publish(&self, tick: u64, bytes: &[u8]) {
         let b = self.back.load(Ordering::Relaxed);
         // SAFETY: the back buffer belongs to the writer until the exchange below.

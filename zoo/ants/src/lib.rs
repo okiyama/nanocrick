@@ -1,4 +1,4 @@
-//! `nc-ants`: two ant colonies in nanocrick slots (zoo-design).
+//! `nc-ants`: two ant colonies in nanocrick slots (ants-design).
 //!
 //! Every ant is one 64-byte slot of a `nanocrick` `StateTable`. The simulation is one
 //! `Pipeline` whose single operator applies viewer and generator commands, and whose tick handler

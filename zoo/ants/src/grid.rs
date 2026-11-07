@@ -1,4 +1,4 @@
-//! The neighbour grid: a spatial hash over the alive ants of `prev` (zoo-design §4.5).
+//! The neighbour grid: a spatial hash over the alive ants of `prev` (ants-design §4.5).
 use crate::slots::AntSlot;
 
 /// `d2(a, b)` in `i64`.
@@ -19,7 +19,7 @@ struct Cand {
 }
 
 /// Spatial hash buffers, allocated once for a slot count.
-// @spec NC-ZOO-SIM-018
+// @spec NC-ZOO-ANTS-SIM-018
 pub struct Grid {
     mask: u32,
     /// `G + 1` entries: bucket `b` spans `items[start[b] .. start[b + 1]]`.
@@ -159,7 +159,7 @@ impl Grid {
     }
 }
 
-/// The brute-force answer `nearest` must equal (zoo-design §4.5).
+/// The brute-force answer `nearest` must equal (ants-design §4.5).
 pub fn nearest_brute(prev: &[AntSlot], px: i32, py: i32, r: u32, mut pred: impl FnMut(u32, &AntSlot) -> bool) -> u32 {
     let r2 = i64::from(r) * i64::from(r);
     let mut best = 0u32;

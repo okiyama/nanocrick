@@ -33,7 +33,7 @@ Users do not have nanocrick files; they have Parquet, JSONL and JSON streams. A 
 
 ### 5. Proving grounds (`NC-GYM`) and the showcase (`NC-ZOO`)
 
-`gym/` measures the crate in isolation: single-core throughput of the reference fraud chain and the cost of a topological upgrade (restore a one-stage savepoint into a three-stage pipeline). `zoo/` is the visual centerpiece: two ant colonies of 200,000 agents simulated as 64-byte slots with fixed-point millimetre physics, rendered from those slots by `wgpu` instanced storage buffers in one draw call, scrubbed backward and forward through a ring of 64 barrier snapshots, and hot-swapped mid-battle from a one-stage to a three-stage rule pipeline that claims slack bytes, resuming from the same savepoint.
+`gym/` measures the crate in isolation: single-core throughput of the reference fraud chain and the cost of a topological upgrade (restore a one-stage savepoint into a three-stage pipeline). `zoo/` is the visual centerpiece, two exhibits on the crate's public API. `zoo/ants`, the colony war: two ant colonies of 200,000 agents simulated as 64-byte slots with fixed-point millimetre physics, rendered from those slots by `wgpu` instanced storage buffers in one draw call, scrubbed backward and forward through a ring of 64 barrier snapshots, and hot-swapped mid-battle from a one-stage to a three-stage rule pipeline that claims slack bytes, resuming from the same savepoint. `zoo/petri`, the dish: a grid of one cell per pixel of the display, each cell a 64-byte slot drawn straight from the slot bytes, advanced one tick per display refresh. At most one unit of matter enters per tick, at the bottom-left corner, as a creature that crawls, breeds and dies into remains, so the picture takes hours to fill, and the savepoint is the picture: a committed savepoint renders to a PNG without the process.
 
 ### Milestones
 
@@ -44,6 +44,7 @@ Users do not have nanocrick files; they have Parquet, JSONL and JSON streams. A 
 | **P3 Ingress** | `crates/nanocrick-ingress`: `mapping.yaml`, JSONL and Parquet adapters, xxHash64 and interner, the coat-check slab and claim-ticket egress | implemented; Kafka/Redpanda adapter and the derive macro `[D]` |
 | **P4 Gym** | `gym/fraud-velocity`: Rust-only matrix, topological-upgrade benchmark, `RESULTS.md`; `gym/lob-matcher` | fraud harness and topological-upgrade benchmark implemented; LOB `[D]` |
 | **P5 Zoo** | `zoo/ants`: simulation on the crate, `wgpu` renderer, DVR scrubber, `[H]` hot-swap | implemented and measured headless; the windowed run on the RTX 3080 is a gap (three window-only specs) |
+| **P6 Petri** | `zoo/petri`: the dish on the crate, one cell per pixel, delta-fed `wgpu` renderer, PNG of a committed savepoint | designed; implementation in progress |
 
 ## Distribution
 
@@ -108,8 +109,9 @@ flowchart TD
         FRAUD["fraud-velocity (NC-GYM-FRAUD)<br/>single-core throughput, topological upgrade, RESULTS.md"]
         LOB["lob-matcher (NC-GYM-LOB) [D]"]
     end
-    subgraph ZOO["zoo/ants (NC-ZOO)"]
-        ANTS["200,000 ants in 64B slots<br/>wgpu SSBO instanced draw<br/>DVR ring of 64 snapshots, [H] hot-swap"]
+    subgraph ZOO["zoo/ (NC-ZOO sub-HLD)"]
+        ANTS["ants (NC-ZOO-ANTS)<br/>200,000 ants in 64B slots<br/>wgpu SSBO instanced draw<br/>DVR ring of 64 snapshots, [H] hot-swap"]
+        PETRI["petri (NC-ZOO-PETRI)<br/>one cell per pixel in 64B slots<br/>one spawn per tick at the corner<br/>savepoint rendered to PNG"]
     end
     CORE --> INGRESS
     CORE --> DST
@@ -131,7 +133,7 @@ flowchart TD
 | **Reliability evidence** | In-process fault injection through a storage seam plus a `HashMap` oracle under `proptest`, alongside the `kill -9` harness | Cloud chaos tests; `kill -9` alone | A seeded run reproduces a torn header or a bit flip on demand in milliseconds; `kill -9` cannot land a crash at a chosen byte. |
 | **Multi-stage determinism** | Contiguous partitions of a disjoint-ownership chain, `op_scratch` for forward signals, SPSC rings carrying tombstones to one terminal writer | Arbitrary DAGs; shared mutable slot fields; per-stage DLQ writes; a re-sequencer | Disjoint ownership means stage threads never race; tombstones let the terminal stage write egress and DLQ in exact ingress order. |
 | **State arithmetic** | Wrapping two's-complement integers, truncating division | Floats; checked or saturating arithmetic | Bit-identical transitions on CPU, in `wasm32` and in GPU shaders that read the same slots. |
-| **The showcase lives here** | `zoo/ants` is in this repository, on the crate's public API, like `gym/` | A separate repository pinning a revision (as the murmuration and quantum-bio applications do) | The showcase exists to prove this crate's speed and topological resilience and changes with it; applications with their own cadence stay outside (`docs/decisions/repository-split.md`). |
+| **The showcase lives here** | `zoo/` (both exhibits, `zoo/ants` and `zoo/petri`) is in this repository, on the crate's public API, like `gym/` | A separate repository pinning a revision (as the murmuration and quantum-bio applications do) | The showcase exists to prove this crate's speed and topological resilience and changes with it; applications with their own cadence stay outside (`docs/decisions/repository-split.md`). |
 
 ## Success Metrics
 
@@ -140,7 +142,7 @@ flowchart TD
 - **Crash safety (`conformance/runner/` and `crates/nanocrick-dst/`)**: `kill -9` at random mid-epoch and mid-commit points, and simulated torn headers and bit flips, always restore the last committed epoch and produce byte-identical final outputs; every injected bit flip is detected.
 - **Differential oracle (`crates/nanocrick-dst/`)**: 1,000 or more seeded runs with random events, poison pills, barriers, kills and topology switches match the `HashMap` oracle's state and alerts exactly.
 - **Zero-ETL round trip (`crates/nanocrick-ingress/`)**: a JSONL or Parquet file ingested through a mapping, run through the fraud chain and emitted through the claim-ticket egress reproduces each alerted original payload byte for byte.
-- **Measured, not promised (`gym/fraud-velocity/RESULTS.md`, `zoo/ants/RESULTS.md`)**: throughput, topological-upgrade time, frame rate and hot-swap resume time are recorded with the platform declared; EARS carries none of these numbers.
+- **Measured, not promised (`gym/fraud-velocity/RESULTS.md`, `zoo/ants/RESULTS.md`, `zoo/petri/RESULTS.md`)**: throughput, topological-upgrade time, frame rate and hot-swap resume time are recorded with the platform declared; EARS carries none of these numbers.
 
 ## References
 
@@ -150,5 +152,5 @@ flowchart TD
   - `docs/intent/ingress/ingress-design.md` and `ingress-specs.md` (`NC-INGRESS`)
   - `docs/intent/dst/dst-design.md` (`NC-DST` sub-HLD) over `sim/` and `conformance/`
   - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) over `fraud-velocity/` and `lob-matcher/`
-  - `docs/intent/zoo/zoo-design.md` and `zoo-specs.md` (`NC-ZOO`)
+  - `docs/intent/zoo/zoo-design.md` (`NC-ZOO` sub-HLD) over `ants/` (`ants-design.md`, `ants-specs.md`, `NC-ZOO-ANTS`) and `petri/` (`petri-design.md`, `petri-specs.md`, `NC-ZOO-PETRI`)
 - Project decisions: `docs/decisions/embeddable-rust-pivot.md`, `docs/decisions/repository-split.md`, `docs/decisions/rust-first-release.md` (superseded by the pivot for the runtimes it kept)

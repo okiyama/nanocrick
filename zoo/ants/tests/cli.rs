@@ -1,4 +1,4 @@
-//! Flags, start-up order, manifest and the headless JSON line (zoo-design §5.4, §9).
+//! Flags, start-up order, manifest and the headless JSON line (ants-design §5.4, §9).
 mod common;
 use common::*;
 use std::collections::BTreeMap;
@@ -28,7 +28,7 @@ fn ran(name: &str) -> std::path::PathBuf {
     d
 }
 
-// @spec NC-ZOO-CLI-001
+// @spec NC-ZOO-ANTS-CLI-001
 #[test]
 fn usage_errors_exit_64_before_touching_any_file() {
     let base = scratch("cli-usage");
@@ -80,7 +80,7 @@ fn usage_errors_exit_64_before_touching_any_file() {
     assert_eq!(code, 0, "{err}");
 }
 
-// @spec NC-ZOO-CLI-002
+// @spec NC-ZOO-ANTS-CLI-002
 #[test]
 fn a_fresh_start_writes_the_manifest() {
     let d = ran("cli-manifest");
@@ -93,7 +93,7 @@ fn a_fresh_start_writes_the_manifest() {
     assert!(!d.exists());
 }
 
-// @spec NC-ZOO-CLI-003
+// @spec NC-ZOO-ANTS-CLI-003
 #[test]
 fn run_files_without_a_manifest_or_conflicting_flags_exit_64() {
     let d = scratch("cli-nomanifest");
@@ -115,7 +115,7 @@ fn run_files_without_a_manifest_or_conflicting_flags_exit_64() {
     assert!(out.contains("\"ticks\":6"), "{out}");
 }
 
-// @spec NC-ZOO-CLI-004
+// @spec NC-ZOO-ANTS-CLI-004
 #[test]
 fn fresh_deletes_exactly_the_six_run_files() {
     let d = ran("cli-fresh");
@@ -134,7 +134,7 @@ fn fresh_deletes_exactly_the_six_run_files() {
     assert_eq!(code, 0, "{err}");
 }
 
-// @spec NC-ZOO-CLI-005
+// @spec NC-ZOO-ANTS-CLI-005
 #[test]
 fn headless_prints_one_json_line_with_absolute_ticks() {
     let d = scratch("cli-json").join("run");
@@ -154,7 +154,7 @@ fn headless_prints_one_json_line_with_absolute_ticks() {
     assert!(!d.join("window").exists());
 }
 
-// @spec NC-ZOO-CLI-010
+// @spec NC-ZOO-ANTS-CLI-010
 #[test]
 fn swap_at_checks_exit_64() {
     let d = ran("cli-swap"); // epoch 2 committed at tick 4
@@ -176,7 +176,7 @@ fn swap_at_checks_exit_64() {
     assert_eq!(snapshot(&d), snap);
 }
 
-// @spec NC-ZOO-CLI-011
+// @spec NC-ZOO-ANTS-CLI-011
 #[test]
 fn ticks_below_the_last_logged_tick_exit_64() {
     let d = ran("cli-ticks");
@@ -189,7 +189,7 @@ fn ticks_below_the_last_logged_tick_exit_64() {
     assert!(out.contains("\"ticks\":4"), "{out}");
 }
 
-// @spec NC-ZOO-VIEW-007
+// @spec NC-ZOO-ANTS-VIEW-007
 #[test]
 fn a_window_adapter_lacking_capabilities_exits_69_before_any_file() {
     // The largest run needs a 1 GiB binding; adapters below that are refused at step 2.

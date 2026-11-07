@@ -131,7 +131,7 @@ pub fn run_to_epoch(z: &Zoo, k: u64) -> HeadlessReport {
     z.run_headless(HeadlessOpts { stop_at_epoch: Some(k), ..HeadlessOpts::default() }).unwrap()
 }
 
-/// "The export at epoch `k`" of a fresh run of `p` (zoo-design §10.1).
+/// "The export at epoch `k`" of a fresh run of `p` (ants-design §10.1).
 pub fn export_at(p: &Params, k: u64) -> Vec<u8> {
     let z = fresh_zoo("epoch", p, 0);
     run_to_epoch(&z, k);

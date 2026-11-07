@@ -1,7 +1,7 @@
 # nc-ants — two ant colonies in nanocrick slots
 
-`nc-ants` is the zoo showcase of the `nanocrick` crate (design: `docs/intent/zoo/zoo-design.md`,
-specs: `docs/intent/zoo/zoo-specs.md`). Two colonies, red and blue, of 200,000 ants by default
+`nc-ants` is the zoo showcase of the `nanocrick` crate (design: `docs/intent/zoo/ants/ants-design.md`,
+specs: `docs/intent/zoo/ants/ants-specs.md`). Two colonies, red and blue, of 200,000 ants by default
 forage, fight and swarm in a 1.6 km × 0.9 km arena. Every ant is one 64-byte slot of a
 `StateTable`; the GPU draws the ants straight from those slot bytes; a ring of barrier snapshots
 lets you scrub the battle backward and forward; and `H` swaps the one-stage rule pipeline for a
