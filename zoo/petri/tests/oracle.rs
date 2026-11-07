@@ -58,8 +58,6 @@ struct Oracle {
     g: Vec<CellSlot>,
     touched: Vec<bool>,
     ph: [(u64, u64); 3],
-    /// Bones cleared by runway cells in the current tick.
-    cleared: usize,
 }
 
 impl Oracle {
@@ -68,17 +66,13 @@ impl Oracle {
         let q: Vec<u64> = (0..6).map(|_| sm(&mut s)).collect();
         let (p1, p2) = ((p.cells() / 40).max(1), (p.cells() / 17).max(1));
         let ph = std::array::from_fn(|k| ((q[2 * k] & 0xFFFF_FFFF) % (2 * p1), (q[2 * k + 1] & 0xFFFF_FFFF) % (2 * p2)));
-        Oracle { p, g: vec![CellSlot::default(); p.cells() as usize], touched: vec![false; p.cells() as usize], ph, cleared: 0 }
+        Oracle { p, g: vec![CellSlot::default(); p.cells() as usize], touched: vec![false; p.cells() as usize], ph }
     }
     fn nb(&self, i: usize, d: usize, k: i32) -> Option<usize> {
         let (w, h) = (self.p.w as i32, self.p.h as i32);
         let (x, y) = ((i as i32) % w, (i as i32) / w);
         let (nx, ny) = (x + k * DIRS[d].0, y + k * DIRS[d].1);
         (nx >= 0 && ny >= 0 && nx < w && ny < h).then_some((ny * w + nx) as usize)
-    }
-    fn nursery(&self, i: usize) -> bool {
-        let w = self.p.w as usize;
-        (i % w).max(i / w) < 8
     }
     fn write(&mut self, i: usize, c: CellSlot) {
         self.g[i] = c;
@@ -107,8 +101,7 @@ impl Oracle {
         for s in 0..8u8 {
             let d = (h + 8 - s) % 8;
             if let Some(j) = self.nb(i, d as usize, 1) {
-                let w = self.p.w as usize;
-                if (j % w).max(j / w) >= 32 && is_remains(&self.g[j]) {
+                if is_remains(&self.g[j]) {
                     return Some((d, j));
                 }
             }
@@ -140,7 +133,6 @@ impl Oracle {
     }
     fn tick(&mut self, t: u64) {
         self.touched.iter_mut().for_each(|b| *b = false);
-        self.cleared = 0;
         let cells = self.p.cells();
         let mut s = self.p.seed ^ t ^ 0x5151_5151_5151_5151;
         for _ in 0..self.p.weather {
@@ -148,9 +140,14 @@ impl Oracle {
             self.wake(i, t);
         }
         // Spawn.
+        // The first EMPTY cell by (isqrt(x² + y²), slot index), by a full sort each tick.
         let w = self.p.w as usize;
-        let ns: Vec<usize> = (0..8).flat_map(|y| (0..8).map(move |x| y * w + x)).collect();
-        let pick = ns.iter().copied().find(|&i| self.g[i].kind == kind::EMPTY).or_else(|| ns.iter().copied().find(|&i| is_remains(&self.g[i])));
+        let mut ord: Vec<usize> = (0..cells as usize).collect();
+        ord.sort_by_key(|&i| {
+            let (x, y) = ((i % w) as u64, (i / w) as u64);
+            ((x * x + y * y).isqrt(), i)
+        });
+        let pick = ord.into_iter().find(|&i| self.g[i].kind == kind::EMPTY);
         if let Some(i) = pick {
             let mut st = self.p.seed ^ t;
             let (o1, o2, o3) = (sm(&mut st), sm(&mut st), sm(&mut st));
@@ -164,7 +161,20 @@ impl Oracle {
                 let b = tri((t % (2 * p2) + self.ph[k].1) % (2 * p2), p2) * 255 / p2;
                 (((a + b) / 2) as i64 + j).clamp(0, 255) as u8
             });
-            self.write(i, CellSlot { kind: kind::LIVE, color, energy: self.p.spawn_energy, rng_state: o3 as u32, lineage: t as u32, genome, heading: 1, ..CellSlot::default() });
+            let (x, y) = ((i % w) as u32, (i / w) as u32);
+            let u = u32::from(by(o1, 7));
+            let heading = if x >= y {
+                if u % (x + 1) < x - y {
+                    0
+                } else {
+                    1
+                }
+            } else if u % (y + 1) < y - x {
+                2
+            } else {
+                1
+            };
+            self.write(i, CellSlot { kind: kind::LIVE, color, energy: self.p.spawn_energy, rng_state: o3 as u32, lineage: t as u32, genome, heading, ..CellSlot::default() });
             self.wakes(&[i], t);
         }
         let acting: Vec<bool> = self.g.iter().map(active).collect();
@@ -177,10 +187,9 @@ impl Oracle {
     fn turn(&mut self, i: usize, t: u64) {
         let w = self.p.w as usize;
         let (x, y) = ((i % w) as u32, (i / w) as u32);
-        let nur = { let w = self.p.w as usize; (i % w).max(i / w) < 32 }; // the runway
         let mut c = self.g[i];
         c.age = c.age.saturating_add(1);
-        let moves = nur || c.genome[0] != 0;
+        let moves = c.genome[0] != 0;
         let drain = 1 + u32::from(c.genome[1]) / 16;
         if c.age >= self.p.longevity || c.energy == 0 || (moves && c.energy <= drain) {
             let r = CellSlot { kind: kind::REMAINS, color: c.color, energy: c.energy, lineage: c.lineage, generation: c.generation, ..CellSlot::default() };
@@ -215,7 +224,7 @@ impl Oracle {
             return;
         }
         c.energy -= drain;
-        let (speed, drift) = if nur { (255u32, 255u32) } else { (u32::from(c.genome[0]), u32::from(c.genome[4])) };
+        let (speed, drift) = (u32::from(c.genome[0]), u32::from(c.genome[4]));
         if r1 & 0xFF < drift {
             let u = r1 >> 8;
             c.heading = if x >= y {
@@ -229,7 +238,7 @@ impl Oracle {
             } else {
                 1
             };
-        } else if !nur && r2 & 0xFF < u32::from(c.genome[5]) {
+        } else if r2 & 0xFF < u32::from(c.genome[5]) {
             c.heading = if (r2 >> 8) & 1 == 1 { (c.heading + 1) % 8 } else { (c.heading + 7) % 8 };
         }
         if r3 & 0xFF >= speed {
@@ -237,51 +246,6 @@ impl Oracle {
             return;
         }
         let h = c.heading as usize % 8;
-        if nur {
-            // The runway: move, push, eat, else turn clockwise.
-            if let Some(j) = self.nb(i, h, 1) {
-                let mut n = self.g[j];
-                if n.kind == kind::EMPTY {
-                    self.write(j, c);
-                    self.write(i, CellSlot::default());
-                    self.wakes(&[i, j], t);
-                    return;
-                }
-                if is_remains(&n) && n.energy > 0 {
-                    c.energy = (u64::from(c.energy) + u64::from(n.energy) * u64::from(c.genome[2]) / 256).min(cap) as u32;
-                    c.last_meal = t as u32;
-                    n.energy = 0;
-                    self.write(j, n);
-                    self.write(i, c);
-                    self.wakes(&[j], t);
-                    return;
-                }
-                if is_remains(&n) {
-                    if let Some(b) = self.nb(i, h, 2).filter(|&b| self.g[b].kind == kind::EMPTY) {
-                        self.write(b, n);
-                        self.write(j, c);
-                        self.write(i, CellSlot::default());
-                        self.wakes(&[i, j, b], t);
-                    } else {
-                        self.cleared += 1;
-                        self.write(j, CellSlot::default());
-                        self.write(i, c);
-                        self.wakes(&[j], t);
-                    }
-                    return;
-                }
-                if n.genome[0] == 0 && dormant(&n) {
-                    let r = CellSlot { kind: kind::REMAINS, color: n.color, energy: n.energy, lineage: n.lineage, generation: n.generation, ..CellSlot::default() };
-                    self.write(j, r);
-                    self.write(i, c);
-                    self.wakes(&[j], t);
-                    return;
-                }
-            }
-            c.heading = (c.heading + 7) % 8;
-            self.write(i, c);
-            return;
-        }
         let Some(j) = self.nb(i, h, 1) else {
             let (dx, dy) = DIRS[h];
             let ox = x as i32 + dx < 0 || x as i32 + dx >= self.p.w as i32;
@@ -308,7 +272,7 @@ impl Oracle {
                 self.wakes(&[j], t);
                 return;
             }
-            if !nur && fertile(&c) && c.energy / 2 > 0 && { let w = self.p.w as usize; (j % w).max(j / w) >= 32 } {
+            if fertile(&c) && c.energy / 2 > 0 {
                 let e = c.energy / 2;
                 let k = Self::child(&c, None, (r1, r2, r3), t, h as u8, e);
                 c.energy -= e;
@@ -332,11 +296,11 @@ impl Oracle {
             }
             return;
         }
-        if !self.nursery(j) {
+        {
             let dist: u32 = (0..3).map(|k| u32::from(c.color[k].abs_diff(n.color[k]))).sum();
             if dist <= u32::from(c.genome[7]) {
                 let ce = (u64::from(c.genome[3]) * 8 + u64::from(n.genome[3]) * 8).min(cap) as u32;
-                if !nur && fertile(&c) && fertile(&n) && ce > 0 {
+                if fertile(&c) && fertile(&n) && ce > 0 {
                     if let Some((d, k)) = self.scan(i, h as u8) {
                         let kid = Self::child(&c, Some(&n), (r1, r2, r3), t, d, ce);
                         c.energy -= u32::from(c.genome[3]) * 8;
@@ -351,7 +315,7 @@ impl Oracle {
                 let r = CellSlot { kind: kind::REMAINS, color: n.color, energy: n.energy, lineage: n.lineage, generation: n.generation, ..CellSlot::default() };
                 self.write(j, r);
                 ws.push(j);
-            } else if !nur && n.genome[0] == 0 {
+            } else if n.genome[0] == 0 {
                 let gain = (u64::from(n.energy) * u64::from(c.genome[2]) / 256) as u32;
                 c.energy = (u64::from(c.energy) + u64::from(gain)).min(cap) as u32;
                 n.energy -= gain;
@@ -432,7 +396,20 @@ fn compare_with(seed: u64, ticks: u64, seeds_per_tick: u64, frame_queue: Option<
         // @spec NC-ZOO-PETRI-SIM-030, NC-ZOO-PETRI-SIM-031
         let nonempty = o.g.iter().filter(|c| c.kind != kind::EMPTY).count();
         assert!(nonempty as u64 <= t + applied, "fill theorem: {nonempty} > {t} + {applied}");
-        assert!(nonempty + o.cleared >= prev_nonempty, "the non-empty count falls only by bones runway cells cleared");
+        assert!(nonempty >= prev_nonempty, "the non-empty count never decreases");
+        if seeds_per_tick == 0 {
+            assert_eq!(nonempty as u64, t.min(p.cells()), "exactly one cell per tick while any is EMPTY");
+        }
+        // @spec NC-ZOO-PETRI-SIM-066
+        // The per-ring EMPTY counts equal a scan.
+        let mut scan = vec![0u32; h.ring_empty_counts().len()];
+        for (i, c) in o.g.iter().enumerate() {
+            if c.kind == kind::EMPTY {
+                let (x, y) = ((i % p.w as usize) as u64, (i / p.w as usize) as u64);
+                scan[(x * x + y * y).isqrt() as usize] += 1;
+            }
+        }
+        assert_eq!(h.ring_empty_counts(), &scan[..], "ring counts after tick {t}");
         prev_nonempty = nonempty;
         // @spec NC-ZOO-PETRI-SIM-032
         let live = bitmap.lock().unwrap().take().unwrap();
@@ -520,4 +497,20 @@ fn with_a_queue_bound_of_one_the_stream_loses_resyncs_and_the_mirror_recovers() 
     }
     assert!(lost_seen, "the bound of one loses frames");
     assert!(checked > 10, "FULL frames resynchronised the mirror ({checked} checks)");
+}
+
+// @spec NC-ZOO-PETRI-SIM-030, NC-ZOO-PETRI-SIM-067
+#[test]
+fn the_dish_fills_by_exactly_one_cell_per_tick_until_it_is_full() {
+    let mut p = params(48, 27);
+    p.weather = 0;
+    let sc = p.slot_count();
+    let table = StateTable::new(sc);
+    let mut h = PetriRules::new(&p, Arc::new(SeedHints::new()), None, RulesOpts::default());
+    for t in 1..=1300u64 {
+        h.on_tick(t, 0, &table);
+        let b = table.as_bytes();
+        let n = (0..p.cells() as usize).filter(|&i| b[i * 64] != kind::EMPTY).count() as u64;
+        assert_eq!(n, t.min(p.cells()), "non_empty({t})");
+    }
 }

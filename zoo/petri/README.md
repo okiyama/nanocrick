@@ -4,11 +4,11 @@
 specs: `docs/intent/zoo/petri/petri-specs.md`). The dish is a `W × H` grid for a `W × H`-pixel
 monitor, one 64-byte `StateTable` slot per cell, advanced one tick per display refresh; the GPU
 draws pixel `(x, y)` (from the bottom-left) straight from slot `y × W + x`. One creature per tick
-enters an 8 × 8 nursery at the bottom-left corner, in a colour that follows a slowly drifting
-palette; creatures walk outward, push bones, eat, graze, split, breed, age and die into remains,
-and plants with nothing to do fall dormant. Matter enters only through the nursery and is never
-destroyed, so the painted area only grows: at 2560 × 1440 and 144 Hz, at least 7.1 hours before
-every pixel can be painted. The savepoint is the picture.
+enters at the edge of a painted disc that grows from the bottom-left corner, in a colour that
+follows a slowly drifting palette; creatures crawl, push bones, eat, breed, kill sleeping plants,
+age and die into remains; plants bloom on the remains and sleep when there is nothing to do.
+Matter is never destroyed, so the disc grows by exactly one cell per tick: 7.1 hours at
+2560 × 1440 and 144 Hz, and the palette paints it in growth rings. The savepoint is the picture.
 
 ```sh
 cargo run --release -p nc-petri                                        # fullscreen on the primary monitor

@@ -10,8 +10,8 @@ use nc_petri::rules::{PetriRules, RulesOpts};
 use nc_petri::slots::{kind, CellSlot, DORMANT};
 use std::sync::Arc;
 
-/// The real grid is 48 × 56; generic tests place cells with `ot(x, y)` = `at(x, y + 32)`, beyond
-/// the runway (`max(x, y) < 32`), on a logical 48 × 24 board whose top row is the grid's.
+/// The grid is 48 × 56; generic tests place cells with `ot(x, y)` = `at(x, y + 32)`, far from the
+/// spawn front at the corner, on a logical 48 × 24 board whose top row is the grid's.
 const W: u32 = 48;
 const H: u32 = 24;
 const HR: u32 = 56;
@@ -36,7 +36,7 @@ fn at(x: u32, y: u32) -> u32 {
     y * W + x
 }
 
-/// A cell beyond the runway: `(x, y + 32)`.
+/// A cell far from the corner: `(x, y + 32)`.
 fn ot(x: u32, y: u32) -> u32 {
     at(x, y + 32)
 }
@@ -147,13 +147,11 @@ fn cells_die_by_age_zero_energy_and_starvation_without_drawing() {
     let empty_plant = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [1, 2, 3], 0, 0, 5);
     let starving = cell(g(9, 32, 0, 255, 0, 0, 0, 0), [4, 5, 6], 3, 0, 5); // drain 1 + 32/16 = 3
     let fed = cell(g(9, 32, 0, 255, 0, 0, 0, 0), [4, 5, 6], 4, 0, 5); // survives: 4 > 3
-    let nursery_plant = cell(g(0, 32, 0, 255, 0, 0, 0, 0), [7, 8, 9], 3, 0, 5); // moves in the nursery
-    let cells = [(ot(12, 12), old), (ot(16, 12), empty_plant), (ot(20, 12), starving), (ot(24, 12), fed), (at(5, 5), nursery_plant)];
+    let cells = [(ot(12, 12), old), (ot(16, 12), empty_plant), (ot(20, 12), starving), (ot(24, 12), fed)];
     let t = one(&cells);
     for (i, c) in &cells[..3] {
         assert_eq!(slot(&t, *i), c.remains(), "cell {i} died into REMAINS with no draw");
     }
-    assert_eq!(slot(&t, at(5, 5)), nursery_plant.remains(), "a nursery cell moves, so it starves");
     let f = (0..SC as u32).map(|i| slot(&t, i)).find(|s| s.color == [4, 5, 6] && s.kind == kind::LIVE).expect("the fed mover lives");
     assert_eq!(f.rng_state, 5u32.wrapping_add(WEYL.wrapping_mul(3)), "an acting cell draws three values");
     assert_eq!(f.age, 11);
@@ -331,7 +329,7 @@ fn eating_a_corpse_leaves_a_bone() {
 
 // @spec NC-ZOO-PETRI-SIM-021
 #[test]
-fn a_fertile_mover_splits_onto_a_bone_outside_the_nursery() {
+fn a_fertile_mover_splits_onto_a_bone() {
     let m = stepper(1001, 0, 10, 0, 0);
     let (x, y) = (14, 12);
     let t = one(&[(ot(x, y), m), (ot(x + 1, y), bone([5; 3]))]);
@@ -439,26 +437,6 @@ fn live_targets_without_a_breed_kill_or_graze_change_only_the_mover() {
         let s = slot(&t, ot(x, y));
         assert_eq!((s.energy, s.age, s.rng_state, s.genome, s.color), (m.energy - 1, 11, m.rng_state.wrapping_add(WEYL.wrapping_mul(3)), m.genome, m.color), "case {k}");
     }
-    // A LIVE target in the nursery: nothing, even a weaker stranger.
-    let victim = cell(g(3, 0, 0, 255, 0, 0, 0, 0), [200, 0, 0], 10, 0, still());
-    let m = stepper(1000, 4, 255, 0, 0); // heading W into the nursery
-    let t = one(&[(at(8, 3), m), (at(7, 3), victim)]);
-    assert_eq!(slot(&t, at(7, 3)).kind, kind::LIVE, "no kill into the nursery");
-}
-
-// @spec NC-ZOO-PETRI-SIM-049
-#[test]
-fn a_runway_cell_moves_outward_whatever_its_genome() {
-    let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && r3 & 0xFF < 255);
-    let plant = cell(g(0, 0, 0, 255, 0, 255, 0, 0), [1, 2, 3], 500, 4, rng);
-    let (x, y) = (3, 3);
-    let t = one(&[(at(x, y), plant)]);
-    assert_eq!(slot(&t, at(x, y)).kind, kind::EMPTY, "the nursery plant stepped");
-    let (r1, _, _) = draws(rng);
-    let d = if (r1 >> 8) % (x + 1) < x - y { 0 } else { 1 };
-    let to = if d == 0 { at(x + 1, y) } else { at(x + 1, y + 1) };
-    let s = slot(&t, to);
-    assert_eq!((s.genome, s.heading, s.energy), (plant.genome, d as u8, 499), "speed and drift 255, no wobble, genome intact");
 }
 
 // @spec NC-ZOO-PETRI-SIM-029
@@ -507,7 +485,7 @@ fn a_turn_reads_and_writes_only_cells_within_distance_three() {
         for i in 0..SC as u32 {
             let (cx, cy) = (i % W, i / W);
             if cx.max(cy) < 10 {
-                continue; // the nursery spawn and its wakes
+                continue; // the spawn at the corner and its wakes
             }
             if cx.abs_diff(x) > 3 || cy.abs_diff(y) > 3 {
                 assert_eq!(t.read_slot(i), before2[i as usize], "cell ({cx}, {cy}) beyond distance 3 changed");
@@ -546,7 +524,7 @@ fn a_move_wakes_the_dormant_neighbours_of_both_cells_adding_the_slept_ticks() {
 
 // @spec NC-ZOO-PETRI-SIM-025, NC-ZOO-PETRI-SIM-052
 #[test]
-fn a_mover_beyond_the_runway_kills_a_dormant_stranger_plant_whatever_its_energy() {
+fn a_mover_kills_a_dormant_stranger_plant_whatever_its_energy() {
     let p = p();
     let m = stepper(100, 0, 255, 5, 64);
     let mut plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [200, 0, 0], 1000, 0, 1);
@@ -613,65 +591,6 @@ fn palette(p: &Params, t: u64, jitter: [i64; 3]) -> [u8; 3] {
         let b = tri((t % (2 * p2) + ph2) % (2 * p2), p2) * 255 / p2;
         (((a + b) / 2) as i64 + jitter[k]).clamp(0, 255) as u8
     })
-}
-
-// @spec NC-ZOO-PETRI-SIM-009, NC-ZOO-PETRI-SIM-010, NC-ZOO-PETRI-SIM-048
-#[test]
-fn the_spawn_takes_the_first_empty_nursery_cell_with_the_spawn_stream_and_palette() {
-    let p = p();
-    let t = StateTable::new(SC);
-    // Cells (0..8, 0) LIVE awake with low energy... use dormant-free bones? Fill row 0 with LIVE.
-    for x in 0..8 {
-        put(&t, at(x, 0), &cell(g(0, 0, 0, 255, 0, 0, 0, 0), [1; 3], 4000, 0, still()));
-    }
-    put(&t, at(1, 1), &bone([2; 3]));
-    let tick = 5u64;
-    let mut h = handler(&p);
-    h.on_tick(tick, 0, &t);
-    // Row 1 starts at slot W: (0, 1) is the first EMPTY nursery cell.
-    let s = slot(&t, at(0, 1));
-    let mut st = p.seed ^ tick;
-    let (o1, o2, o3) = (sm(&mut st), sm(&mut st), sm(&mut st));
-    let mut genome: [u8; 8] = std::array::from_fn(|k| (o1 >> (8 * k)) as u8);
-    genome[4] = 8 + ((o1 >> 32) as u8) % 64;
-    let jitter: [i64; 3] = std::array::from_fn(|k| i64::from(((o2 >> (8 * (3 + k))) as u8) % 17) - 8);
-    let want = CellSlot { kind: kind::LIVE, color: palette(&p, tick, jitter), energy: p.spawn_energy, rng_state: o3 as u32, lineage: tick as u32, genome, heading: 1, ..CellSlot::default() };
-    // The spawned cell takes no turn in its tick.
-    assert_eq!(s, want);
-    assert_eq!(slot(&t, at(1, 1)), bone([2; 3]), "an EMPTY cell comes before REMAINS");
-}
-
-// @spec NC-ZOO-PETRI-SIM-009
-#[test]
-fn a_nursery_without_empty_cells_revives_the_first_remains_and_a_full_live_nursery_spawns_nothing() {
-    let p = p();
-    let t = StateTable::new(SC);
-    let plant = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [1; 3], 4000, 2, still());
-    for y in 0..8 {
-        for x in 0..8 {
-            put(&t, at(x, y), &plant);
-        }
-    }
-    put(&t, at(3, 2), &bone([9; 3]));
-    put(&t, at(6, 1), &corpse([9; 3], 5)); // slot 38 < 67: first REMAINS
-    let mut h = handler(&p);
-    h.on_tick(7, 0, &t);
-    assert_eq!((slot(&t, at(6, 1)).kind, slot(&t, at(6, 1)).lineage), (kind::LIVE, 7), "revival of the first REMAINS");
-    assert_eq!(slot(&t, at(3, 2)).kind, kind::REMAINS);
-    let full = StateTable::new(SC);
-    for y in 0..8 {
-        for x in 0..8 {
-            put(&full, at(x, y), &plant);
-        }
-    }
-    let before: Vec<[u8; 64]> = (0..64).map(|k| full.read_slot(at(k % 8, k / 8))).collect();
-    handler(&p).on_tick(8, 0, &full);
-    // Every nursery cell moves (and none can step into another LIVE cell inside); none is a spawn.
-    for k in 0..64 {
-        let s = slot(&full, at(k % 8, k / 8));
-        assert!(s.lineage != 8, "no spawn into a LIVE nursery");
-        let _ = before[k as usize];
-    }
 }
 
 // @spec NC-ZOO-PETRI-SIM-007, NC-ZOO-PETRI-SIM-008
@@ -758,122 +677,118 @@ fn seed_hints_set_bits_and_list_cells_without_touching_them_and_overflow_rebuild
     assert_eq!(hints.snapshot(), (vec![], false));
 }
 
-// @spec NC-ZOO-PETRI-SIM-049, NC-ZOO-PETRI-SIM-021, NC-ZOO-PETRI-SIM-063
-#[test]
-fn a_runway_cell_never_splits_breeds_or_grazes_but_pushes_eats_and_kills() {
-    // The nursery cell at (7, 5) heads E into (8, 5), just outside; its draws step and keep E
-    // (drift 255 with (r1 >> 8) choosing E at (7, 5): x > y).
-    let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && (r1 >> 8) % 8 < 2 && r3 & 0xFF < 255);
-    let fertile = |e: u32| cell(g(0, 0, 128, 1, 0, 0, 0, 50), [100, 100, 100], e, 0, rng);
-    let (i, j) = (at(7, 5), at(8, 5));
-    // A bone: fertile, but no split; the bone is pushed to (9, 5).
-    let t = one(&[(i, fertile(1000)), (j, bone([1; 3]))]);
-    assert_eq!(slot(&t, at(9, 5)), bone([1; 3]), "pushed, not split");
-    assert_eq!(slot(&t, j).generation, 4, "the mover itself moved in, no child");
-    // A kin partner, both fertile, a bone to breed into: no breed.
-    let mut partner = cell(g(9, 0, 0, 1, 0, 0, 0, 0), [100, 100, 100], 900, 0, still());
-    partner.flags = DORMANT;
-    let t = one(&[(i, fertile(1000)), (j, partner), (at(7, 6), bone([2; 3])), (at(8, 6), bone([3; 3]))]);
-    assert_eq!(slot(&t, j), partner, "no breed from the nursery");
-    assert_eq!((slot(&t, at(8, 6)), slot(&t, at(7, 6))), (bone([3; 3]), bone([2; 3])));
-    // A stronger awake stranger plant: no graze, no kill; a clockwise turn.
-    let plant = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [0, 0, 0], 5000, 0, still());
-    let t = one(&[(i, fertile(1000)), (j, plant)]);
-    assert_eq!((slot(&t, j).kind, slot(&t, j).energy), (kind::LIVE, 4999), "no graze, no kill");
-    assert_eq!((slot(&t, i).last_meal, slot(&t, i).heading), (0, 7));
-    // A weaker awake stranger: no kill; the runway cell turns one step clockwise (E -> SE).
-    let mut weak = plant;
-    weak.energy = 10;
-    let t = one(&[(i, fertile(1000)), (j, weak)]);
-    assert_eq!(slot(&t, j).kind, kind::LIVE, "a runway cell kills no awake cell");
-    assert_eq!(slot(&t, i).heading, 7);
-    // A dormant plant, stronger and even kin: killed, the corpse keeping its energy.
-    let mut sleeper_plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [100, 100, 100], 5000, 0, 1);
-    sleeper_plant.flags = DORMANT;
-    let t = one(&[(i, fertile(1000)), (j, sleeper_plant)]);
-    assert_eq!(slot(&t, j), sleeper_plant.remains(), "a runway cell kills a dormant plant");
-    assert_eq!(slot(&t, i).heading, 0, "no turn");
-    // A bone it cannot push (a bone or a LIVE cell beyond): the bone is cleared; no swap, no
-    // move, no energy, no turn; the clearing wakes the dormant neighbours of the bone's cell.
-    let mut sleeper = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [3; 3], 900, 0, 1);
-    sleeper.flags = DORMANT;
-    sleeper.sleep_tick = 50;
-    for beyond in [bone([2; 3]), plant] {
-        let (t, tick) = one_at(&[(i, fertile(1000)), (j, bone([1; 3])), (at(9, 5), beyond), (at(8, 6), sleeper)]);
-        assert_eq!(slot(&t, j), CellSlot::default(), "the unpushable bone is cleared");
-        assert_eq!(slot(&t, at(9, 5)).kind, beyond.kind, "the cell beyond stays");
-        let s = slot(&t, i);
-        assert_eq!((s.kind, s.heading, s.energy), (kind::LIVE, 0, 999), "no move, no turn, no gain");
-        let w = slot(&t, at(8, 6));
-        assert_eq!((w.flags, w.age), (0, 10 + (tick as u32 - 50)), "the clearing wakes the bone's dormant neighbour");
+
+// ---------------------------------------------------------------- the spawn front
+
+fn isq(v: u64) -> u64 {
+    let mut r = (v as f64).sqrt() as u64;
+    while r * r > v {
+        r -= 1;
     }
-    // A corpse: eaten.
-    let (t, tick) = one_at(&[(i, fertile(1000)), (j, corpse([4; 3], 400))]);
-    assert_eq!(slot(&t, j), bone([4; 3]));
-    assert_eq!((slot(&t, i).energy, slot(&t, i).last_meal), (999 + 200, tick as u32));
+    while (r + 1) * (r + 1) <= v {
+        r += 1;
+    }
+    r
 }
 
-// @spec NC-ZOO-PETRI-SIM-049, NC-ZOO-PETRI-SIM-023
-#[test]
-fn a_kin_pair_beside_the_nursery_does_not_breed_inside_the_runway() {
-    // c at (8, 4), outside the nursery but inside the runway, faces a fertile kin partner with
-    // bones on both sides of the nursery edge: the runway forbids the breed.
-    // The runway's drift 255 resets the heading: pick draws whose outward choice at (8, 4) is E.
-    let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && (r1 >> 8) % 9 < 4 && r3 & 0xFF < 255);
-    let c = cell(g(255, 0, 0, 10, 0, 0, 0, 50), [100, 100, 100], 1000, 0, rng);
-    let partner = cell(g(9, 0, 0, 10, 0, 0, 0, 0), [100, 100, 100], 900, 0, still());
-    let t = one(&[(at(8, 4), c), (at(9, 4), partner), (at(7, 4), bone([7; 3])), (at(8, 5), bone([8; 3]))]);
-    assert_eq!(slot(&t, at(8, 4)).heading, 7, "c faced its partner and turned clockwise");
-    assert_eq!(slot(&t, at(7, 4)), bone([7; 3]));
-    assert_eq!(slot(&t, at(8, 5)), bone([8; 3]), "no child");
-    assert_eq!(slot(&t, at(9, 4)).energy, 899, "the partner paid nothing (only its own drain)");
+fn ring(i: u32) -> u64 {
+    let (x, y) = (u64::from(i % W), u64::from(i / W));
+    isq(x * x + y * y)
 }
 
-// @spec NC-ZOO-PETRI-SIM-049
-#[test]
-fn a_cell_at_20_5_is_a_runway_cell_and_one_at_32_5_is_not() {
-    // A plant genome: in the runway it moves (speed and drift 255) and never goes dormant;
-    // beyond it, it photosynthesises in place and sleeps.
-    let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && r3 & 0xFF < 255);
-    let plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [1, 2, 3], 500, 0, rng);
-    let t = one(&[(at(20, 5), plant)]);
-    assert_eq!(slot(&t, at(20, 5)).kind, kind::EMPTY, "the runway plant stepped out of (20, 5)");
-    let (t, tick) = one_at(&[(at(32, 5), plant)]);
-    let s = slot(&t, at(32, 5));
-    assert_eq!((s.kind, s.energy, s.flags, s.sleep_tick), (kind::LIVE, 503, DORMANT, tick as u32), "a plant at (32, 5)");
-    // A fertile mover facing a bone: pushes it in the runway, splits onto it beyond.
-    let m = stepper(1001, 0, 10, 0, 0);
-    let t = one(&[(at(20, 5), m), (at(21, 5), bone([5; 3]))]);
-    assert_eq!(slot(&t, at(22, 5)), bone([5; 3]), "pushed at (20, 5)");
-    let t = one(&[(at(32, 5), m), (at(33, 5), bone([5; 3]))]);
-    let c = slot(&t, at(33, 5));
-    assert_eq!((c.kind, c.energy), (kind::LIVE, 500), "split at (32, 5)");
+/// The spawn order: every cell by `(isqrt(x² + y²), slot index)`.
+fn order() -> Vec<u32> {
+    let mut v: Vec<u32> = (0..W * HR).collect();
+    v.sort_by_key(|&i| (ring(i), i));
+    v
 }
 
-// @spec NC-ZOO-PETRI-SIM-049
-#[test]
-fn a_runway_cell_facing_the_edge_turns_clockwise_instead_of_reflecting() {
-    // At (20, 0) heading S, with draws whose drift chance fails, the target is off-grid.
-    let rng = rng_where(|r1, _, r3| r1 & 0xFF == 255 && r3 & 0xFF < 255); // drift 255 fails
-    let m = cell(g(255, 0, 0, 255, 0, 0, 0, 0), [1; 3], 500, 6, rng); // heading S
-    let t = one(&[(at(20, 0), m)]);
-    let s = slot(&t, at(20, 0));
-    assert_eq!((s.kind, s.heading), (kind::LIVE, 5), "S off-grid: one step clockwise to SW, no reflection");
+/// Bones on every cell of rings `0 ..= r_max`, except `holes`.
+fn front(r_max: u64, holes: &[u32]) -> Vec<(u32, CellSlot)> {
+    (0..W * HR).filter(|&i| ring(i) <= r_max && !holes.contains(&i)).map(|i| (i, bone([1; 3]))).collect()
 }
 
-// @spec NC-ZOO-PETRI-SIM-014, NC-ZOO-PETRI-SIM-021
+// @spec NC-ZOO-PETRI-SIM-009, NC-ZOO-PETRI-SIM-010, NC-ZOO-PETRI-SIM-048, NC-ZOO-PETRI-SIM-049
 #[test]
-fn births_never_land_in_the_runway() {
-    // A fertile plant at (32, 20), just beyond the runway, whose only REMAINS neighbour is the
-    // runway cell (31, 20): no split. One at (33, 20) with a bone at (34, 20): a split.
-    let plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [1; 3], 1000, 4, 5); // heading W
-    let t = one(&[(at(32, 20), plant), (at(31, 20), bone([2; 3]))]);
-    assert_eq!(slot(&t, at(31, 20)), bone([2; 3]), "no child in the runway");
-    assert_eq!(slot(&t, at(32, 20)).energy, 1003);
-    let t = one(&[(at(33, 20), plant), (at(34, 20), bone([2; 3]))]);
-    assert_eq!((slot(&t, at(34, 20)).kind, slot(&t, at(34, 20)).energy), (kind::LIVE, 501));
-    // A fertile mover at (32, 20) heading W at a runway bone: no split onto it (it swaps).
-    let m = stepper(1001, 4, 10, 0, 0);
-    let t = one(&[(at(32, 20), m), (at(31, 20), bone([3; 3])), (at(30, 20), bone([4; 3]))]);
-    assert_eq!(slot(&t, at(32, 20)), bone([3; 3]), "swapped, no child in the runway");
+fn the_spawn_takes_the_first_empty_cell_in_ring_order_with_the_spawn_stream_and_palette() {
+    let p = p();
+    let (h22, h50, h34) = (at(2, 2), at(5, 0), at(3, 4));
+    assert_eq!((ring(h22), ring(h50), ring(h34)), (2, 5, 5));
+    let o = order();
+    for (holes, want) in [(vec![h22, h50, h34], h22), (vec![h50, h34], h50), (vec![h34], h34), (vec![], at(6, 0))] {
+        let t = table(&front(5, &holes));
+        let tick = 5u64;
+        handler(&p).on_tick(tick, 0, &t);
+        let first = *o.iter().find(|&&i| holes.contains(&i) || ring(i) > 5).unwrap();
+        assert_eq!(first, want);
+        let s = slot(&t, want);
+        let mut st = p.seed ^ tick;
+        let (o1, o2, o3) = (sm(&mut st), sm(&mut st), sm(&mut st));
+        let mut genome: [u8; 8] = std::array::from_fn(|k| (o1 >> (8 * k)) as u8);
+        genome[4] = 8 + ((o1 >> 32) as u8) % 64;
+        let jitter: [i64; 3] = std::array::from_fn(|k| i64::from(((o2 >> (8 * (3 + k))) as u8) % 17) - 8);
+        let (x, y) = (want % W, want / W);
+        let u = (o1 >> 56) as u32;
+        let heading = if x >= y {
+            if u % (x + 1) < x - y {
+                0
+            } else {
+                1
+            }
+        } else if u % (y + 1) < y - x {
+            2
+        } else {
+            1
+        };
+        let cell = CellSlot { kind: kind::LIVE, color: palette(&p, tick, jitter), energy: p.spawn_energy, rng_state: o3 as u32, lineage: tick as u32, genome, heading, ..CellSlot::default() };
+        assert_eq!(s, cell, "holes {holes:?}");
+        for &hole in &holes {
+            if hole != want {
+                assert_eq!(slot(&t, hole).kind, kind::EMPTY, "only the first hole is filled");
+            }
+        }
+    }
+}
+
+// @spec NC-ZOO-PETRI-SIM-009
+#[test]
+fn a_dish_without_empty_cells_spawns_nothing() {
+    let p = p();
+    let t = table(&(0..W * HR).map(|i| (i, bone([2; 3]))).collect::<Vec<_>>());
+    let mut h = handler(&p);
+    h.on_tick(3, 0, &t);
+    assert!((0..W * HR).all(|i| slot(&t, i) == bone([2; 3])));
+    assert_eq!(h.out().spawns.load(std::sync::atomic::Ordering::Relaxed), 0);
+}
+
+// @spec NC-ZOO-PETRI-SIM-065
+#[test]
+fn the_spawn_order_sorts_every_cell_by_ring_then_index() {
+    let f = nc_petri::rules::SpawnFront::new(W, HR);
+    assert_eq!(f.order(), &order()[..]);
+    assert_eq!(f.ring_starts().len() as u64, isq(u64::from((W - 1) * (W - 1) + (HR - 1) * (HR - 1))) + 2);
+    for (r, w) in f.ring_starts().windows(2).enumerate() {
+        assert!(f.order()[w[0] as usize..w[1] as usize].iter().all(|&i| ring(i) == r as u64), "ring {r}");
+    }
+}
+
+// @spec NC-ZOO-PETRI-SIM-066
+#[test]
+fn the_per_ring_empty_counts_equal_a_scan_after_every_tick() {
+    let mut p = p();
+    p.weather = 8;
+    p.longevity = 60;
+    let t = table(&front(3, &[at(1, 1)]));
+    let mut h = handler(&p);
+    for tick in 1..=400 {
+        h.on_tick(tick, 0, &t);
+        let mut scan = vec![0u32; h.ring_empty_counts().len()];
+        for i in 0..W * HR {
+            if slot(&t, i).kind == kind::EMPTY {
+                scan[ring(i) as usize] += 1;
+            }
+        }
+        assert_eq!(h.ring_empty_counts(), &scan[..], "tick {tick}");
+        assert!((0..W * HR).all(|i| h.is_empty_cell(i) == (slot(&t, i).kind == kind::EMPTY)), "the empty bitmap, tick {tick}");
+    }
 }

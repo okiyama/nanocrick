@@ -7,7 +7,7 @@ use crate::controls::Controls;
 use crate::frames::Publisher;
 use crate::png::{frame_path, write_png, Pixels};
 use crate::prng::{byte, draw, SplitMix64};
-use crate::slots::{kind, CellSlot, DORMANT, NURSERY, RUNWAY};
+use crate::slots::{kind, CellSlot, DORMANT};
 use nanocrick::prelude::*;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -82,6 +82,85 @@ impl Palette {
     }
 }
 
+/// `isqrt(x² + y²)`: the ring of cell `(x, y)` (§4.3).
+#[inline]
+pub fn ring(x: u32, y: u32) -> u32 {
+    (u64::from(x) * u64::from(x) + u64::from(y) * u64::from(y)).isqrt() as u32
+}
+
+/// The spawn order and its derived counts (§4.3): every cell sorted by `(ring, slot index)`,
+/// the start offset of every ring in that order, an EMPTY bitmap and the per-ring EMPTY counts.
+/// All allocated at construction; the counts always equal a scan of the table.
+pub struct SpawnFront {
+    w: u32,
+    order: Vec<u32>,
+    ring_start: Vec<u32>,
+    ring_empty: Vec<u32>,
+    empty: Vec<u64>,
+}
+
+impl SpawnFront {
+    /// The order of a `w × h` grid, by a counting sort over the rings (slot order within a ring).
+    // @spec NC-ZOO-PETRI-SIM-065
+    pub fn new(w: u32, h: u32) -> SpawnFront {
+        let rings = ring(w - 1, h - 1) as usize + 1;
+        let mut ring_start = vec![0u32; rings + 1];
+        for y in 0..h {
+            for x in 0..w {
+                ring_start[ring(x, y) as usize + 1] += 1;
+            }
+        }
+        for r in 0..rings {
+            ring_start[r + 1] += ring_start[r];
+        }
+        let mut fill: Vec<u32> = ring_start[..rings].to_vec();
+        let mut order = vec![0u32; w as usize * h as usize];
+        for i in 0..w * h {
+            let r = ring(i % w, i / w) as usize;
+            order[fill[r] as usize] = i;
+            fill[r] += 1;
+        }
+        let cells = w as usize * h as usize;
+        SpawnFront { w, order, ring_start, ring_empty: vec![0; rings], empty: vec![0; cells.div_ceil(64)] }
+    }
+    /// The spawn order (tests).
+    pub fn order(&self) -> &[u32] {
+        &self.order
+    }
+    /// The start offset of every ring in the order, then the cell count (tests).
+    pub fn ring_starts(&self) -> &[u32] {
+        &self.ring_start
+    }
+    #[inline]
+    fn is_empty(&self, i: u32) -> bool {
+        self.empty[(i >> 6) as usize] >> (i & 63) & 1 == 1
+    }
+    /// Records whether cell `i` is EMPTY, keeping its ring's count.
+    // @spec NC-ZOO-PETRI-SIM-066
+    #[inline]
+    fn assign(&mut self, i: u32, empty: bool) {
+        if self.is_empty(i) != empty {
+            let r = ring(i % self.w, i / self.w) as usize;
+            self.empty[(i >> 6) as usize] ^= 1 << (i & 63);
+            if empty {
+                self.ring_empty[r] += 1;
+            } else {
+                self.ring_empty[r] -= 1;
+            }
+        }
+    }
+    /// Rebuilds the EMPTY bitmap and the counts by a scan of the cells of `region`.
+    fn rebuild(&mut self, region: &[u8]) {
+        self.empty.fill(0);
+        self.ring_empty.fill(0);
+        for i in 0..self.order.len() as u32 {
+            if region[i as usize * 64] == kind::EMPTY {
+                self.assign(i, true);
+            }
+        }
+    }
+}
+
 /// What the handler hands out of the pipeline.
 #[derive(Default)]
 pub struct HandlerOut {
@@ -138,6 +217,7 @@ pub struct PetriRules {
     palette: Palette,
     live: LiveBitmap,
     acting: LiveBitmap,
+    front: SpawnFront,
     touched: Touched,
     first: bool,
     hints: Arc<SeedHints>,
@@ -170,6 +250,7 @@ impl PetriRules {
             palette: Palette::new(p),
             live: LiveBitmap::new(sc),
             acting: LiveBitmap::new(sc),
+            front: SpawnFront::new(p.w, p.h),
             touched: Touched::new(sc),
             first: true,
             hints,
@@ -194,14 +275,18 @@ impl PetriRules {
     pub fn live(&self) -> &LiveBitmap {
         &self.live
     }
+    /// The maintained per-ring EMPTY counts, ring `r` at index `r`.
+    pub fn ring_empty_counts(&self) -> &[u32] {
+        &self.front.ring_empty
+    }
+    /// The maintained empty bit of cell `i`.
+    pub fn is_empty_cell(&self, i: u32) -> bool {
+        self.front.is_empty(i)
+    }
 
     #[inline]
     fn xy(&self, i: u32) -> (u32, u32) {
         (i % self.w, i / self.w)
-    }
-    #[inline]
-    fn in_nursery(x: u32, y: u32) -> bool {
-        x.max(y) < NURSERY
     }
     /// The cell at `(x + k dx, y + k dy)`, if on-grid.
     #[inline]
@@ -223,6 +308,7 @@ impl PetriRules {
         debug_assert!(u64::from(i) < self.cells, "write of slot {i} beyond W × H");
         t.slot(i).with_owned(u64::MAX).store(c);
         self.live.assign(i, c.is_active());
+        self.front.assign(i, c.kind == kind::EMPTY);
         self.touched.touch(i);
     }
 
@@ -255,14 +341,12 @@ impl PetriRules {
     }
 
     /// `scan_remains(i, h)`: the first direction of the clockwise scan from `h` whose neighbour
-    /// is on-grid, outside the runway and REMAINS, with that neighbour (no child is placed in the
-    /// runway).
+    /// is on-grid and REMAINS, with that neighbour.
     fn scan_remains(&self, t: &StateTable, x: u32, y: u32, h: u8) -> Option<(u8, u32)> {
         (0..8u8).find_map(|s| {
             let d = (h + 8 - s) % 8;
             let j = self.step(x, y, d, 1)?;
-            let (jx, jy) = self.xy(j);
-            (jx.max(jy) >= RUNWAY && Self::get(t, j).is_remains()).then_some((d, j))
+            Self::get(t, j).is_remains().then_some((d, j))
         })
     }
 
@@ -304,9 +388,10 @@ impl PetriRules {
             self.first = false;
             self.hints.drain(|_, _| {});
             self.live.rebuild(region, self.cells);
+            self.front.rebuild(region);
             return;
         }
-        let (live, touched, cells) = (&mut self.live, &mut self.touched, self.cells);
+        let (live, touched, front, cells) = (&mut self.live, &mut self.touched, &mut self.front, self.cells);
         let mut overflow = false;
         self.hints.drain(|idx, ovf| {
             overflow = ovf;
@@ -315,6 +400,7 @@ impl PetriRules {
                     if u64::from(i) < cells {
                         let o = i as usize * 64;
                         live.assign(i, region[o] == kind::LIVE && region[o + 33] & DORMANT == 0);
+                        front.assign(i, region[o] == kind::EMPTY);
                         touched.list_only(i);
                     }
                 }
@@ -322,6 +408,7 @@ impl PetriRules {
         });
         if overflow {
             self.live.rebuild(region, self.cells);
+            self.front.rebuild(region);
             if let Some(f) = &self.frames {
                 f.set_lost();
             }
@@ -338,30 +425,20 @@ impl PetriRules {
         }
     }
 
-    /// Step 3 (§4.3): the spawn into the first EMPTY nursery cell, else the first REMAINS one.
-    // @spec NC-ZOO-PETRI-SIM-009, NC-ZOO-PETRI-SIM-010, NC-ZOO-PETRI-SIM-048
+    /// Step 3 (§4.3): the spawn into the first EMPTY cell in spawn order (ring, then slot index);
+    /// none when no cell is EMPTY. The lowest ring with an EMPTY cell is found from the per-ring
+    /// counts, and only that ring's cells are scanned.
+    // @spec NC-ZOO-PETRI-SIM-009, NC-ZOO-PETRI-SIM-010, NC-ZOO-PETRI-SIM-048, NC-ZOO-PETRI-SIM-049
     fn spawn(&mut self, t: &StateTable, tick: u64) {
-        let mut empty = None;
-        let mut remains = None;
-        'search: for y in 0..NURSERY {
-            for x in 0..NURSERY {
-                let i = y * self.w + x;
-                let c = Self::get(t, i);
-                if c.kind == kind::EMPTY {
-                    empty = Some(i);
-                    break 'search;
-                }
-                if remains.is_none() && c.is_remains() {
-                    remains = Some(i);
-                }
-            }
-        }
-        let Some(i) = empty.or(remains) else { return };
+        let Some(k) = self.front.ring_empty.iter().position(|&n| n > 0) else { return };
+        let (a, b) = (self.front.ring_start[k] as usize, self.front.ring_start[k + 1] as usize);
+        let Some(i) = self.front.order[a..b].iter().copied().find(|&i| self.front.is_empty(i)) else { return };
         let mut s = SplitMix64(self.p.seed ^ tick);
         let (o1, o2, o3) = (s.next(), s.next(), s.next());
         let mut genome: [u8; 8] = std::array::from_fn(|k| byte(o1, k));
         genome[4] = 8 + byte(o1, 4) % 64;
         let jitter: [i64; 3] = std::array::from_fn(|k| i64::from(byte(o2, 3 + k) % 17) - 8);
+        let (x, y) = self.xy(i);
         let c = CellSlot {
             kind: kind::LIVE,
             color: self.palette.colour(tick, jitter),
@@ -369,7 +446,7 @@ impl PetriRules {
             rng_state: o3 as u32,
             lineage: tick as u32,
             genome,
-            heading: 1,
+            heading: outward(x, y, u32::from(byte(o1, 7))),
             ..CellSlot::default()
         };
         self.put(t, i, &c);
@@ -381,13 +458,10 @@ impl PetriRules {
     // @spec NC-ZOO-PETRI-SIM-011, NC-ZOO-PETRI-SIM-012, NC-ZOO-PETRI-SIM-029, NC-ZOO-PETRI-SIM-052, NC-ZOO-PETRI-SIM-062
     fn turn(&mut self, t: &StateTable, i: u32, tick: u64) {
         let mut c = Self::get(t, i);
-        let (x, y) = self.xy(i);
-        // The acting-cell override covers the whole runway (§4.4 c).
-        let runway = x.max(y) < RUNWAY;
         let mut wk = Wakes::default();
         // a. Age and death.
         c.age = c.age.saturating_add(1);
-        let moves = runway || c.speed() != 0;
+        let moves = c.speed() != 0;
         let drain = 1 + u32::from(c.metabolism()) / 16;
         if c.age >= self.p.longevity || c.energy == 0 || (moves && c.energy <= drain) {
             self.put(t, i, &c.remains());
@@ -403,12 +477,12 @@ impl PetriRules {
         if !moves {
             self.plant(t, i, c, r, tick, &mut wk);
         } else {
-            self.mover(t, i, c, r, tick, runway, drain, &mut wk);
+            self.mover(t, i, c, r, tick, drain, &mut wk);
         }
         self.settle(t, &wk, tick);
     }
 
-    /// Step d: a plant beyond the runway.
+    /// Step d: a plant (`speed == 0`).
     // @spec NC-ZOO-PETRI-SIM-013, NC-ZOO-PETRI-SIM-014, NC-ZOO-PETRI-SIM-050, NC-ZOO-PETRI-SIM-064
     fn plant(&mut self, t: &StateTable, i: u32, mut c: CellSlot, r: (u32, u32, u32), tick: u64, wk: &mut Wakes) {
         let (x, y) = self.xy(i);
@@ -434,18 +508,18 @@ impl PetriRules {
         self.put(t, i, &c);
     }
 
-    /// Step e: a mover (every runway cell, and beyond it `speed != 0`).
-    // @spec NC-ZOO-PETRI-SIM-015, NC-ZOO-PETRI-SIM-016, NC-ZOO-PETRI-SIM-017, NC-ZOO-PETRI-SIM-018, NC-ZOO-PETRI-SIM-019, NC-ZOO-PETRI-SIM-020, NC-ZOO-PETRI-SIM-021, NC-ZOO-PETRI-SIM-022, NC-ZOO-PETRI-SIM-023, NC-ZOO-PETRI-SIM-025, NC-ZOO-PETRI-SIM-026, NC-ZOO-PETRI-SIM-049, NC-ZOO-PETRI-SIM-054, NC-ZOO-PETRI-SIM-055, NC-ZOO-PETRI-SIM-063
+    /// Step e: a mover (`speed != 0`).
+    // @spec NC-ZOO-PETRI-SIM-015, NC-ZOO-PETRI-SIM-016, NC-ZOO-PETRI-SIM-017, NC-ZOO-PETRI-SIM-018, NC-ZOO-PETRI-SIM-019, NC-ZOO-PETRI-SIM-020, NC-ZOO-PETRI-SIM-021, NC-ZOO-PETRI-SIM-022, NC-ZOO-PETRI-SIM-023, NC-ZOO-PETRI-SIM-025, NC-ZOO-PETRI-SIM-026, NC-ZOO-PETRI-SIM-054, NC-ZOO-PETRI-SIM-055, NC-ZOO-PETRI-SIM-063
     #[allow(clippy::too_many_arguments)]
-    fn mover(&mut self, t: &StateTable, i: u32, mut c: CellSlot, r: (u32, u32, u32), tick: u64, runway: bool, drain: u32, wk: &mut Wakes) {
+    fn mover(&mut self, t: &StateTable, i: u32, mut c: CellSlot, r: (u32, u32, u32), tick: u64, drain: u32, wk: &mut Wakes) {
         let (r1, r2, r3) = r;
         let (x, y) = self.xy(i);
         c.energy -= drain;
-        let (speed, drift) = if runway { (255, 255) } else { (c.speed(), c.drift()) };
+        let (speed, drift) = (c.speed(), c.drift());
         // Heading.
         if r1 & 0xFF < u32::from(drift) {
             c.heading = outward(x, y, r1 >> 8);
-        } else if !runway && r2 & 0xFF < u32::from(c.wobble()) {
+        } else if r2 & 0xFF < u32::from(c.wobble()) {
             c.heading = if (r2 >> 8) & 1 == 1 { (c.heading + 1) % 8 } else { (c.heading + 7) % 8 };
         }
         // Step.
@@ -454,10 +528,6 @@ impl PetriRules {
             return;
         }
         let h = c.heading & 7;
-        if runway {
-            self.runway_step(t, i, c, h, tick, wk);
-            return;
-        }
         // Wall.
         let Some(j) = self.step(x, y, h, 1) else {
             let (dx, dy) = DIRS[usize::from(h)];
@@ -467,8 +537,6 @@ impl PetriRules {
             self.put(t, i, &c);
             return;
         };
-        let (jx, jy) = self.xy(j);
-        let j_nursery = Self::in_nursery(jx, jy);
         let mut tg = Self::get(t, j);
         let cap = u64::from(self.p.energy_cap);
         if tg.kind == kind::EMPTY {
@@ -491,7 +559,7 @@ impl PetriRules {
                 return;
             }
             let ce = c.energy / 2;
-            if !runway && fertile(&c) && jx.max(jy) >= RUNWAY && ce > 0 {
+            if fertile(&c) && ce > 0 {
                 // Split onto a bone.
                 let child = Self::child(&c, None, r, tick, h, ce);
                 c.energy -= ce;
@@ -521,10 +589,10 @@ impl PetriRules {
             return;
         }
         // A LIVE target.
-        if !j_nursery {
+        {
             let kin = dist(&c.color, &tg.color) <= u32::from(c.kinship());
             if kin {
-                if !runway && fertile(&c) && fertile(&tg) {
+                if fertile(&c) && fertile(&tg) {
                     let ce = (u64::from(c.fertility()) * 8 + u64::from(tg.fertility()) * 8).min(cap) as u32;
                     if let Some((d, k)) = self.scan_remains(t, x, y, h).filter(|_| ce > 0) {
                         // Breed.
@@ -541,7 +609,7 @@ impl PetriRules {
                 // Kill: a weaker stranger, or a dormant stranger plant.
                 self.put(t, j, &tg.remains());
                 wk.around(j);
-            } else if !runway && tg.speed() == 0 {
+            } else if tg.speed() == 0 {
                 // Graze.
                 let gain = (u64::from(tg.energy) * u64::from(c.greed()) / 256) as u32;
                 c.energy = (u64::from(c.energy) + u64::from(gain)).min(cap) as u32;
@@ -551,62 +619,6 @@ impl PetriRules {
                 wk.around(j);
             }
         }
-        self.put(t, i, &c);
-    }
-
-    /// Step c, the runway target (§4.4): move into EMPTY, push a bone into an EMPTY beyond cell,
-    /// clear a bone it cannot push, eat a corpse, kill a dormant plant; facing an awake LIVE
-    /// cell or the grid edge, turn one step clockwise. A runway cell never kills, swaps, splits, breeds or grazes.
-    // @spec NC-ZOO-PETRI-SIM-049
-    fn runway_step(&mut self, t: &StateTable, i: u32, mut c: CellSlot, h: u8, tick: u64, wk: &mut Wakes) {
-        let (x, y) = self.xy(i);
-        if let Some(j) = self.step(x, y, h, 1) {
-            let mut tg = Self::get(t, j);
-            if tg.kind == kind::EMPTY {
-                self.put(t, j, &c);
-                self.put(t, i, &CellSlot::default());
-                wk.around(i);
-                wk.around(j);
-                return;
-            }
-            if tg.is_remains() && tg.energy > 0 {
-                c.energy = (u64::from(c.energy) + u64::from(tg.energy) * u64::from(c.greed()) / 256).min(u64::from(self.p.energy_cap)) as u32;
-                c.last_meal = tick as u32;
-                tg.energy = 0;
-                self.put(t, j, &tg);
-                self.put(t, i, &c);
-                wk.around(j);
-                return;
-            }
-            if tg.is_remains() {
-                match self.step(x, y, h, 2).filter(|&b| Self::get(t, b).kind == kind::EMPTY) {
-                    Some(b) => {
-                        // Push.
-                        self.put(t, b, &tg);
-                        self.put(t, j, &c);
-                        self.put(t, i, &CellSlot::default());
-                        wk.around(i);
-                        wk.around(j);
-                        wk.around(b);
-                    }
-                    None => {
-                        // An unpushable bone is cleared.
-                        self.put(t, j, &CellSlot::default());
-                        self.put(t, i, &c);
-                        wk.around(j);
-                    }
-                }
-                return;
-            }
-            if tg.speed() == 0 && tg.is_dormant() {
-                // The runway's one kill: a dormant plant.
-                self.put(t, j, &tg.remains());
-                self.put(t, i, &c);
-                wk.around(j);
-                return;
-            }
-        }
-        c.heading = (h + 7) % 8;
         self.put(t, i, &c);
     }
 
