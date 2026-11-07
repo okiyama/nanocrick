@@ -58,6 +58,8 @@ struct Oracle {
     g: Vec<CellSlot>,
     touched: Vec<bool>,
     ph: [(u64, u64); 3],
+    /// Bones cleared by runway cells in the current tick.
+    cleared: usize,
 }
 
 impl Oracle {
@@ -66,7 +68,7 @@ impl Oracle {
         let q: Vec<u64> = (0..6).map(|_| sm(&mut s)).collect();
         let (p1, p2) = ((p.cells() / 40).max(1), (p.cells() / 17).max(1));
         let ph = std::array::from_fn(|k| ((q[2 * k] & 0xFFFF_FFFF) % (2 * p1), (q[2 * k + 1] & 0xFFFF_FFFF) % (2 * p2)));
-        Oracle { p, g: vec![CellSlot::default(); p.cells() as usize], touched: vec![false; p.cells() as usize], ph }
+        Oracle { p, g: vec![CellSlot::default(); p.cells() as usize], touched: vec![false; p.cells() as usize], ph, cleared: 0 }
     }
     fn nb(&self, i: usize, d: usize, k: i32) -> Option<usize> {
         let (w, h) = (self.p.w as i32, self.p.h as i32);
@@ -137,6 +139,7 @@ impl Oracle {
     }
     fn tick(&mut self, t: u64) {
         self.touched.iter_mut().for_each(|b| *b = false);
+        self.cleared = 0;
         let cells = self.p.cells();
         let mut s = self.p.seed ^ t ^ 0x5151_5151_5151_5151;
         for _ in 0..self.p.weather {
@@ -258,8 +261,13 @@ impl Oracle {
                         self.write(j, c);
                         self.write(i, CellSlot::default());
                         self.wakes(&[i, j, b], t);
-                        return;
+                    } else {
+                        self.cleared += 1;
+                        self.write(j, CellSlot::default());
+                        self.write(i, c);
+                        self.wakes(&[j], t);
                     }
+                    return;
                 }
             }
             c.heading = (c.heading + 7) % 8;
@@ -416,7 +424,7 @@ fn compare_with(seed: u64, ticks: u64, seeds_per_tick: u64, frame_queue: Option<
         // @spec NC-ZOO-PETRI-SIM-030, NC-ZOO-PETRI-SIM-031
         let nonempty = o.g.iter().filter(|c| c.kind != kind::EMPTY).count();
         assert!(nonempty as u64 <= t + applied, "fill theorem: {nonempty} > {t} + {applied}");
-        assert!(nonempty >= prev_nonempty, "the non-empty count never decreases");
+        assert!(nonempty + o.cleared >= prev_nonempty, "the non-empty count falls only by bones runway cells cleared");
         prev_nonempty = nonempty;
         // @spec NC-ZOO-PETRI-SIM-032
         let live = bitmap.lock().unwrap().take().unwrap();

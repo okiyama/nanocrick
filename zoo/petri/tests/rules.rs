@@ -776,10 +776,20 @@ fn a_runway_cell_never_splits_breeds_or_grazes_but_pushes_eats_and_kills() {
     let t = one(&[(i, fertile(1000)), (j, weak)]);
     assert_eq!(slot(&t, j), weak, "a runway cell never kills");
     assert_eq!(slot(&t, i).heading, 7);
-    // A bone it cannot push (the beyond cell is full): no swap, a clockwise turn.
-    let t = one(&[(i, fertile(1000)), (j, bone([1; 3])), (at(9, 5), bone([2; 3]))]);
-    assert_eq!((slot(&t, j), slot(&t, at(9, 5))), (bone([1; 3]), bone([2; 3])), "a runway cell never swaps");
-    assert_eq!((slot(&t, i).kind, slot(&t, i).heading), (kind::LIVE, 7));
+    // A bone it cannot push (a bone or a LIVE cell beyond): the bone is cleared; no swap, no
+    // move, no energy, no turn; the clearing wakes the dormant neighbours of the bone's cell.
+    let mut sleeper = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [3; 3], 900, 0, 1);
+    sleeper.flags = DORMANT;
+    sleeper.sleep_tick = 50;
+    for beyond in [bone([2; 3]), plant] {
+        let (t, tick) = one_at(&[(i, fertile(1000)), (j, bone([1; 3])), (at(9, 5), beyond), (at(8, 6), sleeper)]);
+        assert_eq!(slot(&t, j), CellSlot::default(), "the unpushable bone is cleared");
+        assert_eq!(slot(&t, at(9, 5)).kind, beyond.kind, "the cell beyond stays");
+        let s = slot(&t, i);
+        assert_eq!((s.kind, s.heading, s.energy), (kind::LIVE, 0, 999), "no move, no turn, no gain");
+        let w = slot(&t, at(8, 6));
+        assert_eq!((w.flags, w.age), (0, 10 + (tick as u32 - 50)), "the clearing wakes the bone's dormant neighbour");
+    }
     // A corpse: eaten.
     let (t, tick) = one_at(&[(i, fertile(1000)), (j, corpse([4; 3], 400))]);
     assert_eq!(slot(&t, j), bone([4; 3]));

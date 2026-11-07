@@ -554,7 +554,7 @@ impl PetriRules {
     }
 
     /// Step c, the runway target (§4.4): move into EMPTY, push a bone into an EMPTY beyond cell,
-    /// eat a corpse; facing anything else (a bone it cannot push, a LIVE cell, off-grid), turn one
+    /// clear a bone it cannot push, eat a corpse; facing a LIVE cell or the grid edge, turn one
     /// step clockwise. A runway cell never kills, swaps, splits, breeds or grazes.
     // @spec NC-ZOO-PETRI-SIM-049
     fn runway_step(&mut self, t: &StateTable, i: u32, mut c: CellSlot, h: u8, tick: u64, wk: &mut Wakes) {
@@ -578,15 +578,24 @@ impl PetriRules {
                 return;
             }
             if tg.is_remains() {
-                if let Some(b) = self.step(x, y, h, 2).filter(|&b| Self::get(t, b).kind == kind::EMPTY) {
-                    self.put(t, b, &tg);
-                    self.put(t, j, &c);
-                    self.put(t, i, &CellSlot::default());
-                    wk.around(i);
-                    wk.around(j);
-                    wk.around(b);
-                    return;
+                match self.step(x, y, h, 2).filter(|&b| Self::get(t, b).kind == kind::EMPTY) {
+                    Some(b) => {
+                        // Push.
+                        self.put(t, b, &tg);
+                        self.put(t, j, &c);
+                        self.put(t, i, &CellSlot::default());
+                        wk.around(i);
+                        wk.around(j);
+                        wk.around(b);
+                    }
+                    None => {
+                        // An unpushable bone is cleared.
+                        self.put(t, j, &CellSlot::default());
+                        self.put(t, i, &c);
+                        wk.around(j);
+                    }
                 }
+                return;
             }
         }
         c.heading = (h + 7) % 8;
