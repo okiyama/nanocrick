@@ -30,7 +30,7 @@ fn colours_are_the_live_colour_dimmed_remains_and_black_otherwise() {
     let rem = CellSlot { kind: kind::REMAINS, color: [200, 100, 3], energy: 5, ..CellSlot::default() };
     let odd = CellSlot { kind: 9, color: [200, 100, 3], ..CellSlot::default() };
     assert_eq!(colour(&live.to_bytes()), [200, 100, 3]);
-    assert_eq!(colour(&rem.to_bytes()), [70, 35, 1]);
+    assert_eq!(colour(&rem.to_bytes()), [110, 55, 1], "REMAINS: channel × 55 / 100");
     assert_eq!(colour(&odd.to_bytes()), [0, 0, 0]);
     assert_eq!(colour(&CellSlot::default().to_bytes()), [0, 0, 0]);
 }

@@ -159,8 +159,8 @@ fn a_delta_frame_larger_than_one_chunk_applies_every_entry_in_order() {
 fn the_shaders_scatter_sixteen_words_and_map_colours_in_integers() {
     assert!(SCATTER_WGSL.contains("@workgroup_size(64)"));
     assert!(SCATTER_WGSL.contains("16u"));
-    assert!(VIEW_WGSL.contains("* 35u / 100u"));
-    assert!(!VIEW_WGSL.contains("0.35"));
+    assert!(VIEW_WGSL.contains("* 55u / 100u"));
+    assert!(!VIEW_WGSL.contains("0.55"));
 }
 
 // @spec NC-ZOO-PETRI-VIEW-010

@@ -21,7 +21,7 @@ fn vs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4<f32> {
     return vec4<f32>(x, y, 0.0, 1.0);
 }
 
-// The colour mapping of §6.3 in u32: LIVE its color, REMAINS each channel × 35 / 100
+// The colour mapping of §6.3 in u32: LIVE its color, REMAINS each channel × 55 / 100
 // (truncating), any other kind black.
 fn colour(word: u32) -> vec3<u32> {
     let kind = word & 0xFFu;
@@ -30,7 +30,7 @@ fn colour(word: u32) -> vec3<u32> {
         return c;
     }
     if (kind == 2u) {
-        return c * 35u / 100u;
+        return c * 55u / 100u;
     }
     return vec3<u32>(0u, 0u, 0u);
 }

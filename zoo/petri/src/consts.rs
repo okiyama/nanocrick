@@ -168,7 +168,7 @@ pub fn default_weather(w: u32, h: u32) -> u32 {
     (256 * u64::from(w) * u64::from(h) / 3_686_400).max(8) as u32
 }
 
-/// The default spawn energy, `min(energy_cap, 16 × (W + H))` (§2.4).
+/// The default spawn energy, `min(energy_cap, 4 × (W + H))` (§2.4).
 pub fn default_spawn_energy(w: u32, h: u32, energy_cap: u32) -> u32 {
-    (16 * (u64::from(w) + u64::from(h))).min(u64::from(energy_cap)) as u32
+    (4 * (u64::from(w) + u64::from(h))).min(u64::from(energy_cap)) as u32
 }

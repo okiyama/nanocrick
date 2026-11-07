@@ -2,7 +2,7 @@
 use crate::frames::{Frame, FrameKind};
 use crate::slots::kind;
 
-/// `colour(slot)`: `color` for a LIVE cell, each channel `color[k] × 35 / 100` (truncating) for
+/// `colour(slot)`: `color` for a LIVE cell, each channel `color[k] × 55 / 100` (truncating) for
 /// REMAINS, and `#000000` for EMPTY and any other `kind`. `slot` is at least the slot's first
 /// four bytes (`kind`, `color`).
 // @spec NC-ZOO-PETRI-VIEW-009
@@ -17,7 +17,7 @@ pub fn colour(slot: &[u8]) -> [u8; 3] {
 
 #[inline]
 fn dim(c: u8) -> u8 {
-    (u32::from(c) * 35 / 100) as u8
+    (u32::from(c) * 55 / 100) as u8
 }
 
 /// The CPU colour mirror: `W × H × 4` bytes in slot order, cell `i` at bytes `4i .. 4i + 4`

@@ -95,7 +95,7 @@ Fixed for the life of a run, recorded in the manifest (§5.4) and handed at cons
 | `seed` | `--seed` | `u64` | `1` |
 | `tick_hz` | `--fps` | `1 ..= 1000` | §7.1 |
 | `checkpoint_every` | `--checkpoint-every` | `1 ..= 2^32 − 1` ticks | `tick_hz × 300` |
-| `spawn_energy` | `--spawn-energy` | `1 ..= energy_cap` | `min(energy_cap, 16 × (W + H))`: 64,000 at 2560 × 1440, 16,000 at 640 × 360; the manifest records the effective value |
+| `spawn_energy` | `--spawn-energy` | `1 ..= energy_cap` | `min(energy_cap, 4 × (W + H))`: 16,000 at 2560 × 1440, 4,000 at 640 × 360; the manifest records the effective value |
 | `photosynthesis` | `--photosynthesis` | `0 ..= 65,535` | `1` |
 | `energy_cap` | `--energy-cap` | `1 ..= 4,294,967,295` | `65,535` |
 | `longevity` | `--longevity` | `1 ..= 4,294,967,295` ticks | `65,536` |
@@ -393,7 +393,7 @@ The window is `winit` 0.30 (`ApplicationHandler`, `EventLoop::run_app`): a borde
 | `kind` | Colour |
 |---|---|
 | `1` LIVE (plants and dormant cells included) | `color` |
-| `2` REMAINS (corpse or bone) | each channel `color[k] × 35 / 100` (truncating) |
+| `2` REMAINS (corpse or bone) | each channel `color[k] × 55 / 100` (truncating) |
 | `0` EMPTY and any other value | background `#000000` |
 
 Plants and dormant cells are drawn like any other creature; a distinct colouring is deferred (§10).
@@ -443,7 +443,7 @@ Each check compares every pixel with the mapping of the slot under it; it proves
 | `--fps F` | `1 ..= 1000` | windowed fresh start: `clamp((refresh_mhz + 500) / 1000, 20, M)`, `refresh_mhz` `60,000` when the monitor reports none; headless: `clamp(144, 20, M)` | yes (`tick_hz`) |
 | `--seed S` | `u64` | `1` | yes |
 | `--checkpoint-every C` | `1 ..= 2^32 − 1` ticks | `tick_hz × 300` | yes |
-| `--spawn-energy E` | `1 ..= 4,294,967,295`, and `<= energy_cap` (§5.4 step 4) | fresh start: `min(energy_cap, 16 × (W + H))` with the run's `energy_cap`, `W` and `H` | yes (the effective value) |
+| `--spawn-energy E` | `1 ..= 4,294,967,295`, and `<= energy_cap` (§5.4 step 4) | fresh start: `min(energy_cap, 4 × (W + H))` with the run's `energy_cap`, `W` and `H` | yes (the effective value) |
 | `--photosynthesis P` | `0 ..= 65,535` | `1` | yes |
 | `--energy-cap X` | `1 ..= 4,294,967,295` | `65535` | yes |
 | `--longevity L` | `1 ..= 4,294,967,295` ticks | `65536` | yes |
@@ -548,7 +548,7 @@ The headless render check of §6.6 on the software adapter. The window, the surf
 | Runway | The override applies to the 32 × 32 runway, `max(x, y) < 32`, while the spawn zone and the target-side protections stay on the 8 × 8 nursery | Widening the nursery itself | With a weak spawned drift the ring just outside an 8 × 8 nursery moves slowly, a newcomer cannot pass live kin, and the exit jams with the nursery full of LIVE cells. A 32-wide runway gives an exit perimeter four times the nursery's, crossed at full speed. Widening the nursery would also forbid births and kills over 1,024 cells and move the spawn candidates. |
 | What a runway cell may do | Move into EMPTY, push a bone into EMPTY, eat a corpse; otherwise turn one step clockwise | Letting runway cells swap with bones and kill weaker non-kin | Swaps carry bones inward a step at a time until the nursery is a reservoir of bones and most spawns are revivals, and runway cells at full spawn energy kill nearly every weaker creature at the runway edge, which becomes a kill zone. |
 | Reproduction on the runway | Runway cells never split, breed or graze | Letting fertile newcomers reproduce like any other cell | Fertile newcomers give birth onto the ring of remains around the spawn zone instead of leaving, so they stay parked there and block the spawn. |
-| Spawn energy | Default `min(energy_cap, 16 × (W + H))` | A fixed 4,096 | A newcomer's lifetime is about `spawn_energy / drain` steps, and the distance it must travel to reach the front grows with the dish; the default scales its energy with `W + H`. |
+| Spawn energy | Default `min(energy_cap, 4 × (W + H))` | A fixed 4,096; `16 × (W + H)` | A newcomer's lifetime is about `spawn_energy / drain` steps, and the distance it must travel to reach the front grows with the dish, so the default scales with `W + H`. At `4 × (W + H)` (16,000 at 2560 × 1440) a newcomer lives about 1,900 steps, about the dish's half-diagonal of travel, so growth beyond that comes generationally from the frontier. Four times as much energy carries movers to the far walls, where they paint a frame around an unpainted dish. |
 | Spawn colour | A palette of two triangle waves per channel, phased by the seed, with a small jitter | Independent random colours; a run-level random walk of colour | Independent colours give a dish of uniform noise. Because the front advances with time, a colour that drifts slowly with the tick id paints soft regions of related colour. A random walk is not a function of the tick and would need a slot to hold its state. |
 | Colour mutation step | At least 2 per channel (`max(2, volatility / 16)`), genes `volatility / 16` | The same step for colour and genes | Lineages with zero volatility otherwise win and paint flat single-colour regions; a floor on colour drift keeps every colony a gradient. |
 | Rule evaluation order | Gauss–Seidel: cells in ascending index, reading and writing the live table in place | Ants' Jacobi form: every rule reads a tick-start copy `prev` and writes the live table under a per-stage byte mask | Ants' stages each write only their own cell's bytes, so a copy of the tick start makes them independent. Petri's rules write other cells (a move empties one cell and fills another; a push writes three), so two cells reading `prev` could both move into the same EMPTY cell; resolving such conflicts would need a second pass and tie-breaks. In-place order resolves every conflict by index, needs no copy of a 236 MB region per tick, and is exactly as deterministic. |
@@ -566,7 +566,7 @@ The headless render check of §6.6 on the software adapter. The window, the surf
 | Quitting | `Esc` commits a barrier after the next TICK, then ends input | Ending input at once | The dish changes slowly and is the artefact; a quit that commits keeps the picture the viewer saw. |
 | Mutation randomness | A local SplitMix64 stream seeded from `r1` and `r3` | Extra draws from the parent's PRNG | Eleven mutated values need more bits than three draws hold, and extra draws would make the draw count depend on whether a birth happens. |
 | Viewer seeds | A `SEED` command record, logged, applied by the operator onto EMPTY or REMAINS cells | Seeds only onto REMAINS; seeds outside the log | A click on the empty dish is the obvious interaction, so seeds may add matter; the fill theorem counts them. Logging the command makes a replay repeat the click. |
-| Colour of remains | Integer `channel × 35 / 100` in every path | A float `× 0.35` in the shader | The GPU, the colour mirror and the PNG must give the same bytes for the render check and for `png` equality; one integer function does. |
+| Colour of remains | Integer `channel × 55 / 100` in every path | A float factor in the shader; a darker `× 35 / 100` | The GPU, the colour mirror and the PNG must give the same bytes for the render check and for `png` equality; one integer function does. At 35 % the painted record is too dark to read on a black dish; 55 % keeps it visible from across a room while LIVE cells stay brighter. |
 | PNG of a savepoint | Validates the manifest for `W`, `H` and re-checks the Merkle root of the bytes it read | Inferring the size from `slot_count`; trusting `verify` alone | `slot_count` is rounded and does not determine the width. A commit to the other file can follow `verify`, and checking the root of the bytes read rules out a torn picture. |
 
 ## 10. Open Questions & Future Decisions

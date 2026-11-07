@@ -146,7 +146,7 @@ fn a_fresh_start_creates_the_directory_and_writes_the_manifest() {
     let (code, _, err) = run(&["--headless", "--ticks", "3", "--size", "64x36", "--seed", "9", "--fps", "30", "--dir", s(&d)]);
     assert_eq!(code, 0, "{err}");
     let text = std::fs::read_to_string(d.join("manifest")).unwrap();
-    assert_eq!(text, "size=64x36\nseed=9\nslot_count=3072\ntick_hz=30\ncheckpoint_every=9000\nspawn_energy=1600\nphotosynthesis=1\nenergy_cap=65535\nlongevity=65536\nweather=8\n");
+    assert_eq!(text, "size=64x36\nseed=9\nslot_count=3072\ntick_hz=30\ncheckpoint_every=9000\nspawn_energy=400\nphotosynthesis=1\nenergy_cap=65535\nlongevity=65536\nweather=8\n");
     assert!(!d.join("frames").exists(), "frames/ only before the first PNG");
 }
 
@@ -441,13 +441,13 @@ fn the_headless_timelapse_writes_twenty_digit_names_identically_across_runs() {
 
 // @spec NC-ZOO-PETRI-CLI-027
 #[test]
-fn spawn_energy_defaults_to_sixteen_times_the_half_perimeter_capped() {
-    assert_eq!(flags(&["--size", "64x36"]).params(None, false).spawn_energy, 16 * 100);
-    assert_eq!(flags(&[]).params(None, false).spawn_energy, 16 * (2560 + 1440));
-    assert_eq!(flags(&["--size", "64x36", "--energy-cap", "1000"]).params(None, false).spawn_energy, 1000);
+fn spawn_energy_defaults_to_four_times_the_half_perimeter_capped() {
+    assert_eq!(flags(&["--size", "64x36"]).params(None, false).spawn_energy, 4 * 100);
+    assert_eq!(flags(&[]).params(None, false).spawn_energy, 16_000);
+    assert_eq!(flags(&["--size", "64x36", "--energy-cap", "300"]).params(None, false).spawn_energy, 300);
     assert_eq!(flags(&["--size", "64x36", "--spawn-energy", "7"]).params(None, false).spawn_energy, 7);
     let d = scratch("cli-spawn").join("run");
-    let (code, _, err) = run(&["--headless", "--ticks", "2", "--size", "64x36", "--energy-cap", "1000", "--dir", s(&d)]);
+    let (code, _, err) = run(&["--headless", "--ticks", "2", "--size", "64x36", "--energy-cap", "300", "--dir", s(&d)]);
     assert_eq!(code, 0, "{err}");
-    assert!(std::fs::read_to_string(d.join("manifest")).unwrap().contains("spawn_energy=1000\n"), "the effective value");
+    assert!(std::fs::read_to_string(d.join("manifest")).unwrap().contains("spawn_energy=300\n"), "the effective value");
 }
