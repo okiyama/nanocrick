@@ -269,6 +269,13 @@ impl Oracle {
                     }
                     return;
                 }
+                if n.genome[0] == 0 && dormant(&n) {
+                    let r = CellSlot { kind: kind::REMAINS, color: n.color, energy: n.energy, lineage: n.lineage, generation: n.generation, ..CellSlot::default() };
+                    self.write(j, r);
+                    self.write(i, c);
+                    self.wakes(&[j], t);
+                    return;
+                }
             }
             c.heading = (c.heading + 7) % 8;
             self.write(i, c);
@@ -339,7 +346,7 @@ impl Oracle {
                         ws.push(j);
                     }
                 }
-            } else if n.energy < c.energy {
+            } else if n.energy < c.energy || (n.genome[0] == 0 && dormant(&n)) {
                 let r = CellSlot { kind: kind::REMAINS, color: n.color, energy: n.energy, lineage: n.lineage, generation: n.generation, ..CellSlot::default() };
                 self.write(j, r);
                 ws.push(j);

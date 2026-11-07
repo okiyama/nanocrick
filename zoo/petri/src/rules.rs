@@ -536,8 +536,8 @@ impl PetriRules {
                         wk.around(j);
                     }
                 }
-            } else if tg.energy < c.energy {
-                // Kill.
+            } else if tg.energy < c.energy || (tg.speed() == 0 && tg.is_dormant()) {
+                // Kill: a weaker stranger, or a dormant stranger plant.
                 self.put(t, j, &tg.remains());
                 wk.around(j);
             } else if !runway && tg.speed() == 0 {
@@ -554,8 +554,8 @@ impl PetriRules {
     }
 
     /// Step c, the runway target (§4.4): move into EMPTY, push a bone into an EMPTY beyond cell,
-    /// clear a bone it cannot push, eat a corpse; facing a LIVE cell or the grid edge, turn one
-    /// step clockwise. A runway cell never kills, swaps, splits, breeds or grazes.
+    /// clear a bone it cannot push, eat a corpse, kill a dormant plant; facing an awake LIVE
+    /// cell or the grid edge, turn one step clockwise. A runway cell never kills, swaps, splits, breeds or grazes.
     // @spec NC-ZOO-PETRI-SIM-049
     fn runway_step(&mut self, t: &StateTable, i: u32, mut c: CellSlot, h: u8, tick: u64, wk: &mut Wakes) {
         let (x, y) = self.xy(i);
@@ -595,6 +595,13 @@ impl PetriRules {
                         wk.around(j);
                     }
                 }
+                return;
+            }
+            if tg.speed() == 0 && tg.is_dormant() {
+                // The runway's one kill: a dormant plant.
+                self.put(t, j, &tg.remains());
+                self.put(t, i, &c);
+                wk.around(j);
                 return;
             }
         }

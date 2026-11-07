@@ -544,20 +544,32 @@ fn a_move_wakes_the_dormant_neighbours_of_both_cells_adding_the_slept_ticks() {
     assert_eq!(slot(&t, far), sleeper, "only the named neighbours wake");
 }
 
-// @spec NC-ZOO-PETRI-SIM-052
+// @spec NC-ZOO-PETRI-SIM-025, NC-ZOO-PETRI-SIM-052
 #[test]
-fn a_graze_wakes_the_grazed_plant_itself() {
+fn a_mover_beyond_the_runway_kills_a_dormant_stranger_plant_whatever_its_energy() {
     let p = p();
     let m = stepper(100, 0, 255, 5, 64);
     let mut plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [200, 0, 0], 1000, 0, 1);
     plant.flags = DORMANT;
     plant.sleep_tick = 90;
+    let mut neighbour = plant;
+    neighbour.color = [9; 3];
     let j = ot(15, 12);
-    let t = table(&[(ot(14, 12), m), (j, plant)]);
+    let t = table(&[(ot(14, 12), m), (j, plant), (ot(16, 12), neighbour)]);
     let tick = quiet_tick(&p, &[j]);
     handler(&p).on_tick(tick, 0, &t);
-    let s = slot(&t, j);
-    assert_eq!((s.flags, s.sleep_tick, s.age, s.energy), (0, 0, 10 + (tick as u32 - 90), 1000 - 250));
+    assert_eq!(slot(&t, j), plant.remains(), "killed: 1000 > 99, but dormant");
+    let n = slot(&t, ot(16, 12));
+    assert_eq!((n.flags, n.age), (0, 10 + (tick as u32 - 90)), "the kill wakes the corpse's dormant neighbour");
+    // An awake stronger stranger plant is grazed, not killed; a dormant kin plant is left alone.
+    let mut awake = plant;
+    awake.flags = 0;
+    let t = one(&[(ot(14, 12), m), (ot(15, 12), awake)]);
+    assert_eq!(slot(&t, ot(15, 12)).kind, kind::LIVE);
+    let mut kin = plant;
+    kin.color = [100, 100, 100];
+    let t = one(&[(ot(14, 12), m), (ot(15, 12), kin)]);
+    assert_eq!(slot(&t, ot(15, 12)), kin, "kin: no kill");
 }
 
 // @spec NC-ZOO-PETRI-SIM-053
@@ -764,18 +776,23 @@ fn a_runway_cell_never_splits_breeds_or_grazes_but_pushes_eats_and_kills() {
     let t = one(&[(i, fertile(1000)), (j, partner), (at(7, 6), bone([2; 3])), (at(8, 6), bone([3; 3]))]);
     assert_eq!(slot(&t, j), partner, "no breed from the nursery");
     assert_eq!((slot(&t, at(8, 6)), slot(&t, at(7, 6))), (bone([3; 3]), bone([2; 3])));
-    // A stronger stranger plant: no graze.
-    let mut plant = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [0, 0, 0], 5000, 0, still());
-    plant.flags = DORMANT;
+    // A stronger awake stranger plant: no graze, no kill; a clockwise turn.
+    let plant = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [0, 0, 0], 5000, 0, still());
     let t = one(&[(i, fertile(1000)), (j, plant)]);
-    assert_eq!(slot(&t, j), plant, "no graze from the nursery");
-    assert_eq!(slot(&t, i).last_meal, 0);
-    // A weaker stranger: no kill; the runway cell turns one step clockwise (E -> SE).
+    assert_eq!((slot(&t, j).kind, slot(&t, j).energy), (kind::LIVE, 4999), "no graze, no kill");
+    assert_eq!((slot(&t, i).last_meal, slot(&t, i).heading), (0, 7));
+    // A weaker awake stranger: no kill; the runway cell turns one step clockwise (E -> SE).
     let mut weak = plant;
     weak.energy = 10;
     let t = one(&[(i, fertile(1000)), (j, weak)]);
-    assert_eq!(slot(&t, j), weak, "a runway cell never kills");
+    assert_eq!(slot(&t, j).kind, kind::LIVE, "a runway cell kills no awake cell");
     assert_eq!(slot(&t, i).heading, 7);
+    // A dormant plant, stronger and even kin: killed, the corpse keeping its energy.
+    let mut sleeper_plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [100, 100, 100], 5000, 0, 1);
+    sleeper_plant.flags = DORMANT;
+    let t = one(&[(i, fertile(1000)), (j, sleeper_plant)]);
+    assert_eq!(slot(&t, j), sleeper_plant.remains(), "a runway cell kills a dormant plant");
+    assert_eq!(slot(&t, i).heading, 0, "no turn");
     // A bone it cannot push (a bone or a LIVE cell beyond): the bone is cleared; no swap, no
     // move, no energy, no turn; the clearing wakes the dormant neighbours of the bone's cell.
     let mut sleeper = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [3; 3], 900, 0, 1);
