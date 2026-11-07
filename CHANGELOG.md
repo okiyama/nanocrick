@@ -46,6 +46,7 @@ The first release: the reference implementation packaged as a library.
   when `NC_PHASE_TIMERS` is set and writes a `phases_ns` line to stderr before its stop line.
 
 ### Changed
+- `NC-CORE-RT-083` (tick handlers): the determinism contract now states explicitly that derived memory a handler keeps between calls (an index of slots, a spatial grid) must equal a rebuild from the table at the start of every call, and that a hint naming slots to re-read may only change when that memory is updated. No code change; `zoo/petri` relies on it.
 
 - **Package names (consumers must change their manifests).** The library packages are now
   `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` (formerly `nc-abi`, `nc-core`,
