@@ -860,3 +860,20 @@ fn a_runway_cell_facing_the_edge_turns_clockwise_instead_of_reflecting() {
     let s = slot(&t, at(20, 0));
     assert_eq!((s.kind, s.heading), (kind::LIVE, 5), "S off-grid: one step clockwise to SW, no reflection");
 }
+
+// @spec NC-ZOO-PETRI-SIM-014, NC-ZOO-PETRI-SIM-021
+#[test]
+fn births_never_land_in_the_runway() {
+    // A fertile plant at (32, 20), just beyond the runway, whose only REMAINS neighbour is the
+    // runway cell (31, 20): no split. One at (33, 20) with a bone at (34, 20): a split.
+    let plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [1; 3], 1000, 4, 5); // heading W
+    let t = one(&[(at(32, 20), plant), (at(31, 20), bone([2; 3]))]);
+    assert_eq!(slot(&t, at(31, 20)), bone([2; 3]), "no child in the runway");
+    assert_eq!(slot(&t, at(32, 20)).energy, 1003);
+    let t = one(&[(at(33, 20), plant), (at(34, 20), bone([2; 3]))]);
+    assert_eq!((slot(&t, at(34, 20)).kind, slot(&t, at(34, 20)).energy), (kind::LIVE, 501));
+    // A fertile mover at (32, 20) heading W at a runway bone: no split onto it (it swaps).
+    let m = stepper(1001, 4, 10, 0, 0);
+    let t = one(&[(at(32, 20), m), (at(31, 20), bone([3; 3])), (at(30, 20), bone([4; 3]))]);
+    assert_eq!(slot(&t, at(32, 20)), bone([3; 3]), "swapped, no child in the runway");
+}

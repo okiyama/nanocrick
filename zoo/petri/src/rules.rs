@@ -255,13 +255,14 @@ impl PetriRules {
     }
 
     /// `scan_remains(i, h)`: the first direction of the clockwise scan from `h` whose neighbour
-    /// is on-grid, outside the nursery and REMAINS, with that neighbour.
+    /// is on-grid, outside the runway and REMAINS, with that neighbour (no child is placed in the
+    /// runway).
     fn scan_remains(&self, t: &StateTable, x: u32, y: u32, h: u8) -> Option<(u8, u32)> {
         (0..8u8).find_map(|s| {
             let d = (h + 8 - s) % 8;
             let j = self.step(x, y, d, 1)?;
             let (jx, jy) = self.xy(j);
-            (!Self::in_nursery(jx, jy) && Self::get(t, j).is_remains()).then_some((d, j))
+            (jx.max(jy) >= RUNWAY && Self::get(t, j).is_remains()).then_some((d, j))
         })
     }
 
@@ -490,7 +491,7 @@ impl PetriRules {
                 return;
             }
             let ce = c.energy / 2;
-            if !runway && fertile(&c) && !j_nursery && ce > 0 {
+            if !runway && fertile(&c) && jx.max(jy) >= RUNWAY && ce > 0 {
                 // Split onto a bone.
                 let child = Self::child(&c, None, r, tick, h, ce);
                 c.energy -= ce;

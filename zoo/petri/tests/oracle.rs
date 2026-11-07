@@ -107,7 +107,8 @@ impl Oracle {
         for s in 0..8u8 {
             let d = (h + 8 - s) % 8;
             if let Some(j) = self.nb(i, d as usize, 1) {
-                if !self.nursery(j) && is_remains(&self.g[j]) {
+                let w = self.p.w as usize;
+                if (j % w).max(j / w) >= 32 && is_remains(&self.g[j]) {
                     return Some((d, j));
                 }
             }
@@ -307,7 +308,7 @@ impl Oracle {
                 self.wakes(&[j], t);
                 return;
             }
-            if !nur && fertile(&c) && c.energy / 2 > 0 && !self.nursery(j) {
+            if !nur && fertile(&c) && c.energy / 2 > 0 && { let w = self.p.w as usize; (j % w).max(j / w) >= 32 } {
                 let e = c.energy / 2;
                 let k = Self::child(&c, None, (r1, r2, r3), t, h as u8, e);
                 c.energy -= e;
