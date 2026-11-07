@@ -48,7 +48,7 @@ The **nursery** is the 64 cells with `max(x, y) < 8`, the 8 × 8 block at the bo
 | `0` | `kind` | `u8` | `0` EMPTY, `1` LIVE, `2` REMAINS (§2.3) |
 | `1..4` | `color` | `[u8; 3]` | expressed colour, red, green, blue |
 | `4..8` | `energy` | `u32` | energy units, at most `energy_cap` |
-| `8..12` | `age` | `u32` | ticks since birth, saturating |
+| `8..12` | `age` | `u32` | ticks lived, saturating: one per turn, plus the ticks slept added at waking (§4.5), so a sleep longer than `2^32` ticks undercounts it |
 | `12..16` | `rng_state` | `u32` | the cell's PRNG state (§3.3) |
 | `16..20` | `lineage` | `u32` | low 32 bits of the tick id at which the founding ancestor spawned; `0` for a creature seeded by the viewer |
 | `20..24` | `generation` | `u32` | `0` for a spawned or seeded creature; parent's plus 1 for a child, saturating |
@@ -57,7 +57,7 @@ The **nursery** is the 64 cells with `max(x, y) < 8`, the 8 × 8 block at the bo
 | `33` | `flags` | `u8` | bit 0 `DORMANT` (§4.5); bits 1..7 zero |
 | `34..36` | `_pad` | `[u8; 2]` | zero |
 | `36..40` | `last_meal` | `u32` | low 32 bits of the tick id of the cell's last meal (eat or graze, §4.4); `0` if it has never eaten. Observation only: no rule reads it |
-| `40..44` | `sleep_tick` | `u32` | low 32 bits of the tick id at which the cell went dormant; `0` while awake |
+| `40..44` | `sleep_tick` | `u32` | low 32 bits of the tick id at which the cell went dormant; meaningful only while `DORMANT`, and zero otherwise |
 | `44..64` | `_reserved` | `[u8; 20]` | slack, always zero |
 
 The genes (`genome[0..8]`):
@@ -99,8 +99,9 @@ Fixed for the life of a run, recorded in the manifest (§5.4) and handed at cons
 | `photosynthesis` | `--photosynthesis` | `0 ..= 65,535` | `1` |
 | `energy_cap` | `--energy-cap` | `1 ..= 4,294,967,295` | `65,535` |
 | `longevity` | `--longevity` | `1 ..= 4,294,967,295` ticks | `65,536` |
+| `weather` | `--weather` | `0 ..= 2^20` probes per tick; `0` disables the weather | `max(8, 256 × (W × H) / 3,686,400)` (`u64`, truncating; `256` at 2560 × 1440) |
 
-Two further constants are fixed by design and derived, not configured: the nursery size `8` (§2.1) and the number of weather draws per tick `K = max(8, 256 × (W × H) / 3,686,400)` (`u64`, truncating; `256` at 2560 × 1440; §4.2). `timelapse_every` (`--timelapse-every`) and `--frame-queue` are observation settings, not run constants, and are not in the manifest.
+The nursery size `8` (§2.1) is fixed by design. `weather` (§4.2) is the number of weather probes per tick. `timelapse_every` (`--timelapse-every`) and `--frame-queue` are observation settings, not run constants, and are not in the manifest.
 
 **Integer ranges.** Every energy sum is computed in `u64` and saturated to `energy_cap` before it is stored, so `energy` never exceeds `energy_cap <= u32::MAX`; `spawn_energy <= energy_cap` holds by the start-up check (§5.4). `age` and `generation` grow with `saturating_add`. Colour distances are below `3 × 256` and are computed in `u32`.
 
@@ -150,7 +151,7 @@ The spawn, the palette, the weather, mutations and the viewer's seeds use SplitM
 
 - **Spawn stream** (seeded with `seed ^ t` at TICK `t`): outputs `o1, o2, o3`. `genome[k]` = byte `k` of `o1` for `k != 4`, and `genome[4]` (`drift`) = `64 + (byte 4 of o1) % 192`, so every spawned creature drifts outward on at least a quarter of its turns; `speed` is free (`0 ..= 255`). The colour jitter is `jitter_k = (byte 3 + k of o2) % 17 − 8` for `k = 0 .. 3`. `rng_state = o3 as u32` (low 32 bits).
 - **Palette phases** (seeded with `seed`, once at construction): outputs `q1 .. q6`; `ph_k1 = (q_{2k+1} & 0xFFFF_FFFF) % (2 × P1)` and `ph_k2 = (q_{2k+2} & 0xFFFF_FFFF) % (2 × P2)` for `k = 0 .. 3` (§4.3).
-- **Weather stream** (seeded with `seed ^ t ^ 0x5151_5151_5151_5151` at TICK `t`): `K` outputs (§4.2).
+- **Weather stream** (seeded with `seed ^ t ^ 0x5151_5151_5151_5151` at TICK `t`): `weather` outputs (§4.2).
 - **Mutation stream** (seeded with `((r1 as u64) << 32) | (r3 as u64)` of the acting parent, per birth): outputs `m1, m2`; the mutation byte of `genome[k]` is byte `k` of `m1`, of `color[k]` byte `k` of `m2`. The stream is local to the birth and is not the cell's PRNG, so the three-draw rule of §3.3 holds.
 - **Mutation.** A value `x` with mutation byte `b` and step `v` becomes `clamp(x as i32 + (b as i32 % (2v + 1)) − v, 0, 255)`. Genes use `v = volatility / 16` (`0 ..= 15`) of the acting parent; colour channels use `v_c = max(2, volatility / 16)`, so colour always drifts across generations.
 - **Viewer stream** (seeded with `!seed`, the bitwise complement, once per process): each click takes three outputs; genome from the bytes of the first (no drift override), colour from bytes `0 .. 3` of the second, the record's PRNG seed from the low 32 bits of the third. The values are data in the logged record, so the stream needs no persistence.
@@ -162,21 +163,21 @@ The spawn, the palette, the weather, mutations and the viewer's seeds use SplitM
 The `TickHandler` (`PetriRules`) holds the run constants, the palette phases and scratch allocated at construction: the live bitmap and the acting set (§4.7), the touched bitmap and touched list (§4.8), in headless mode the final-tick copy (§7.3), and, where an observer exists, the frame machinery (§6.1). It reads a whole slot with `state.slot(i).with_owned(u64::MAX).load::<CellSlot>()` and writes one with `.store(&cell)`; `petri.command` writes through the `SlotRef` the runtime gives it. On each call `on_tick(tick_id, timestamp_ns, &StateTable)`:
 
 0. **First call.** On the first call of this handler instance, the live bitmap is rebuilt from the table by a full scan (§4.7), the seed-hint buffer is emptied and its overflow flag cleared.
-1. **Seed hints.** On every later call, the seed hints of the frame are applied, or the bitmap is rebuilt on an overflow (§4.7); the buffer is then emptied and the flag cleared.
+1. **Seed hints.** On every later call, the seed hints of the frame are applied, or the bitmap is rebuilt on an overflow (§4.7); the buffer is then emptied and the flag cleared. On the first call nothing is applied from the hints, since the scan of step 0 covers them.
 2. **Weather** (§4.2).
 3. **Spawn** (§4.3).
-4. **Turns.** The live bitmap, both levels, is copied into the acting set by `memcpy`; then each cell of the acting set takes a turn (§4.4) in ascending slot index, except a cell that is not LIVE or is already touched (§4.8) when its turn comes.
+4. **Turns.** The live bitmap, both levels, is copied into the acting set by `memcpy`; then each cell of the acting set takes a turn (§4.4) in ascending slot index, except a cell that is not LIVE, is `DORMANT`, or is already touched (§4.8) when its turn comes.
 5. **Observe** (§4.8, §6.1): the delta list is collected and, where an observer exists, published as a frame; in headless mode, at a timelapse tick, a PNG is written (§6.4) and, at the final tick, the slot region is copied (§7.3).
 
 The runtime calls `mark_all_dirty()` after the handler returns (runtime LLD §4), so every barrier commit rewrites and rehashes the whole slot region (§9, accepted).
 
-**Who takes a turn.** The acting set holds the cells that are LIVE and awake. A cell is skipped when it is touched before its turn: a cell a creature moved, swapped or was pushed into, a child, the spawn, a cell woken by the weather or by a neighbour's write, a seeded cell (its hint touches it at step 1), and a breed or graze partner. Every touched cell keeps the bytes the write gave it and takes its next turn at the next tick. Together these give: no creature takes more than one turn per tick, and newcomers start at the next tick.
+**Who takes a turn.** The acting set holds the cells that are LIVE and awake. A cell is skipped when it is touched before its turn: a cell a creature moved, swapped or was pushed into, a child, the spawn, a cell woken by the weather or by a write, and a breed or graze partner. Every touched cell keeps the bytes the write gave it, and one left LIVE and awake takes its next turn at the next tick. A seed hint touches nothing: a seeded cell that is LIVE and awake at the snapshot takes a normal turn. Together these give: no creature takes more than one turn per tick, and newcomers start at the next tick.
 
 **Gauss–Seidel.** Rules read and write the live table in place. A cell's turn sees every write of the turns before it in the same tick. The ascending slot order is therefore part of the result, and it is fixed.
 
 ### 4.2 Weather
 
-At step 2 of TICK `t`, the handler takes the `K` outputs `w1 .. wK` of the weather stream (§3.4) in order and, for each, the cell `wj % (W × H)`; when that cell is LIVE and `DORMANT`, it is woken (§4.5). A cell drawn twice is woken at most once. The weather keeps the dormant interior turning over slowly: `K` cells are probed per tick wherever they lie.
+At step 2 of TICK `t`, the handler takes the `weather` outputs `w1 .. w_weather` of the weather stream (§3.4) in order and, for each, the cell `wj % (W × H)`; when that cell is LIVE and `DORMANT`, it is woken (§4.5). A cell drawn twice is woken at most once. The weather keeps the dormant interior turning over slowly: `weather` cells are probed per tick wherever they lie; with `weather = 0` nothing is probed.
 
 ### 4.3 Spawn and palette
 
@@ -196,38 +197,38 @@ computed in `u64` with truncating division, the sum `t + ph` taken as `(t mod 2P
 
 ### 4.4 Turns
 
-For each cell `i = (x, y)` that takes a turn (§4.1), let `c` be a copy of the slot, read when the turn begins. All changes to `c` are made on the copy and `c` is written once at the end of the turn, at its final cell (`i`, or after a move, swap or push the cell it moved into). Writes to other cells happen at the step that makes them. Reads of other cells see their current bytes. In the nursery the turn is a mover's whatever the genome (step c); outside it, a cell is a *plant* when `c.speed == 0` and a *mover* otherwise. A cell *moves this turn* when it is in the nursery or `c.speed != 0`.
+For each cell `i = (x, y)` that takes a turn (§4.1), let `c` be a copy of the slot, read when the turn begins. All changes to `c` are made on the copy and `c` is written once at the end of the turn, at its final cell (`i`, or after a move, swap or push the cell it moved into). Writes to other cells happen at the step that makes them. Reads of other cells see their current bytes. The wakes a turn causes (§4.5) are applied after every slot write of the turn, the write of `c` included. In the nursery the turn is a mover's whatever the genome (step c); outside it, a cell is a *plant* when `c.speed == 0` and a *mover* otherwise. A cell *moves this turn* when it is in the nursery or `c.speed != 0`.
 
 a. **Age and death.** `c.age = c.age.saturating_add(1)`. If `c.age >= longevity`, or `c.energy == 0`, or the cell moves this turn and `c.energy <= drain` (`drain = 1 + c.metabolism / 16`), the cell **dies**: slot `i` becomes REMAINS of `c` (§2.3), a write (§4.5). The turn ends.
 
 b. **Draws.** `r1 = draw(&mut c.rng_state)`, `r2 = draw(&mut c.rng_state)`, `r3 = draw(&mut c.rng_state)` (§3.3).
 
-c. **Nursery override.** If `i` is a nursery cell, the turn continues at step e with the effective genes `speed = 255` and `drift = 255` and with no wobble; the genome bytes themselves are not changed. A plant spawned in the nursery therefore walks out of it.
+c. **Nursery override.** If `i` is a nursery cell, the turn continues at step e with the effective genes `speed = 255` and `drift = 255` and with no wobble; the genome bytes themselves are not changed. A plant spawned in the nursery therefore tends to walk out of it.
 
 d. **Plant** (outside the nursery, `c.speed == 0`):
    1. `c.energy = min(c.energy + photosynthesis, energy_cap)` (in `u64`).
-   2. If `c` is fertile and `scan_remains(i, c.heading)` returns direction `d` and cell `j`: **split** — `child_energy = c.energy / 2`; cell `j` becomes a child of `c` (step f) in direction `d`; `c.energy −= child_energy`.
-   3. **Dormancy check.** If `c` is fertile and none of its on-grid neighbours is REMAINS, `c` goes dormant (§4.5).
+   2. If `c` is fertile, `c.energy / 2 > 0`, and `scan_remains(i, c.heading)` returns direction `d` and cell `j`: **split** — `child_energy = c.energy / 2`; cell `j` becomes a child of `c` (step f) in direction `d`; `c.energy −= child_energy`.
+   3. **Dormancy check.** If `c` is fertile and `scan_remains(i, c.heading)` finds no REMAINS neighbour outside the nursery, `c` goes dormant (§4.5).
    4. The turn ends (slot `i` ← `c`).
 
 e. **Mover** (every nursery cell, and outside it `c.speed != 0`):
-   1. `c.energy −= drain` (no underflow: step a guarantees `c.energy > drain`).
+   1. `c.energy −= drain` (no underflow: step a guarantees `c.energy > drain`). Every energy comparison below uses `c.energy` after the drain.
    2. **Heading.** If the chance `drift/256` with `r1` succeeds, `c.heading` becomes `outward(x, y, r1 >> 8)` (§3.1). Otherwise, outside the nursery, if the chance `c.wobble/256` with `r2` succeeds, `c.heading` turns one step: counter-clockwise when bit 8 of `r2` (`(r2 >> 8) & 1`) is `1`, clockwise when it is `0`.
    3. **Step.** If the chance `speed/256` with `r3` fails, the turn ends (slot `i` ← `c`).
    4. **Wall.** If the neighbour in `c.heading` is off-grid, `c.heading` is reflected (§3.1) and the turn ends (slot `i` ← `c`).
-   5. **Target.** Let `j` be the neighbour in `c.heading` and `t` its slot; the first branch that applies is taken:
+   5. **Target.** Let `j` be the neighbour in `c.heading` and `n` its slot; the first branch that applies is taken:
       - **EMPTY → move.** Slot `j` ← `c`; slot `i` ← EMPTY (all zero). Slot `i` is not written again in this turn. The turn ends.
-      - **Corpse → eat.** `c.energy = min(c.energy + t.energy × c.greed / 256, energy_cap)` (in `u64`, truncating); `c.last_meal = tick_id as u32`; `t.energy = 0` and slot `j` ← `t`, which stays REMAINS as a bone: matter is never destroyed. The creature does not move. The turn ends (slot `i` ← `c`).
-      - **Bone, `c` fertile, `j` outside the nursery → split.** `child_energy = c.energy / 2`; cell `j` becomes a child of `c` (step f) in direction `c.heading`; `c.energy −= child_energy`. The turn ends (slot `i` ← `c`).
-      - **Bone otherwise → push or swap.** Let `b` be the cell beyond `j` in `c.heading`. If `b` is on-grid and EMPTY: **push** — slot `b` ← `t`, slot `j` ← `c`, slot `i` ← EMPTY; the three cells exchange their contents (a permutation of the creature, the bone and one EMPTY). Otherwise: **swap** — slot `j` ← `c`, slot `i` ← `t`; the two cells exchange their contents. The turn ends.
-      - **LIVE, kin, both fertile, `j` outside the nursery → breed.** `t` is *kin* when `dist(c, t) <= c.kinship`. If `t` is kin, `c` and `t` are fertile, and `scan_remains(i, c.heading)` returns direction `d` and cell `k`: cell `k` becomes a child of `c` and `t` (step f) in direction `d`, with `child_energy = min(c.fertility × 8 + t.fertility × 8, energy_cap)`; `c.energy −= c.fertility × 8`; `t.energy −= t.fertility × 8` and slot `j` ← `t`. If the scan finds nothing, nothing happens. The turn ends (slot `i` ← `c`).
-      - **LIVE, not kin, weaker, `j` outside the nursery → kill.** If `t` is not kin and `t.energy < c.energy`, slot `j` becomes REMAINS of `t` (§2.3). The turn ends (slot `i` ← `c`).
-      - **LIVE, not kin, not weaker, a plant, `j` outside the nursery → graze.** If `t` is not kin, `t.energy >= c.energy` and `t.speed == 0`: `gain = t.energy × c.greed / 256` (in `u64`, truncating); `c.energy = min(c.energy + gain, energy_cap)`; `t.energy −= gain` and slot `j` ← `t`; `c.last_meal = tick_id as u32`. The creature does not move. A plant left at `energy == 0` dies at its next turn by step a. The turn ends (slot `i` ← `c`).
-      - **Otherwise** (a LIVE target in the nursery, kin not both fertile, a breed whose scan finds nothing, a stronger mover that is not kin), nothing else changes. The turn ends (slot `i` ← `c`).
+      - **Corpse → eat.** `c.energy = min(c.energy + n.energy × c.greed / 256, energy_cap)` (in `u64`, truncating); `c.last_meal = tick_id as u32`; `n.energy = 0` and slot `j` ← `n`, which stays REMAINS as a bone: matter is never destroyed. The creature does not move. The turn ends (slot `i` ← `c`).
+      - **Bone, `c` fertile, `c.energy / 2 > 0`, `j` outside the nursery → split.** `child_energy = c.energy / 2`; cell `j` becomes a child of `c` (step f) in direction `c.heading`; `c.energy −= child_energy`. The turn ends (slot `i` ← `c`).
+      - **Bone otherwise → push or swap.** Let `b` be the cell beyond `j` in `c.heading`. If `b` is on-grid and EMPTY: **push** — slot `b` ← `n`, slot `j` ← `c`, slot `i` ← EMPTY; the three cells exchange their contents (a permutation of the creature, the bone and one EMPTY). Otherwise: **swap** — slot `j` ← `c`, slot `i` ← `n`; the two cells exchange their contents. The turn ends.
+      - **LIVE, kin, both fertile, `j` outside the nursery → breed.** `n` is *kin* when `dist(c, n) <= c.kinship`. If `n` is kin, `c` and `n` are fertile, `child_energy = min(c.fertility × 8 + n.fertility × 8, energy_cap) > 0`, and `scan_remains(i, c.heading)` returns direction `d` and cell `k`: cell `k` becomes a child of `c` and `n` (step f) in direction `d` with that `child_energy`; `c.energy −= c.fertility × 8`; `n.energy −= n.fertility × 8` and slot `j` ← `n`. When the cap truncates `child_energy`, the parents' surplus is lost; this is intended, and energy is not a conserved quantity. If the scan finds nothing or `child_energy` is `0`, nothing happens. The turn ends (slot `i` ← `c`).
+      - **LIVE, not kin, weaker, `j` outside the nursery → kill.** If `n` is not kin and `n.energy < c.energy`, slot `j` becomes REMAINS of `n` (§2.3). The turn ends (slot `i` ← `c`).
+      - **LIVE, not kin, not weaker, a plant, `j` outside the nursery → graze.** If `n` is not kin, `n.energy >= c.energy` and `n.speed == 0`: `gain = n.energy × c.greed / 256` (in `u64`, truncating); `c.energy = min(c.energy + gain, energy_cap)`; `n.energy −= gain` and slot `j` ← `n`; `c.last_meal = tick_id as u32`. The creature does not move. A plant left at `energy == 0` dies at its next turn by step a. The turn ends (slot `i` ← `c`).
+      - **Otherwise** (a LIVE target in the nursery, kin not both fertile, a breed whose scan finds nothing or whose child would have no energy, a stronger mover that is not kin), nothing else changes. The turn ends (slot `i` ← `c`).
 
-f. **Child.** A child written into cell `j` in direction `d` from acting cell `c` (and partner `t` for a breed):
+f. **Child.** No child is written with `child_energy == 0`. A child written into cell `j` in direction `d` from acting cell `c` (and partner `n` for a breed):
    - `kind = 1`; `energy = child_energy`; `age = 0`; `rng_state = r2 ^ r3 ^ (tick_id as u32)`; `lineage = c.lineage`; `generation = c.generation.saturating_add(1)`; `heading = d` (the direction from the parent cell to the child cell); `flags = 0`; `last_meal = 0`; `sleep_tick = 0`; padding and slack zero.
-   - **Inheritance.** A split copies `c.genome` and `c.color`. A breed takes `genome[k]` from `t` when bit `8 + k` of `r3` is `1` and from `c` otherwise (`k = 0 .. 8`), and `color[k]` from `t` when bit `16 + k` of `r3` is `1` and from `c` otherwise (`k = 0 .. 3`).
+   - **Inheritance.** A split copies `c.genome` and `c.color`. A breed takes `genome[k]` from `n` when bit `8 + k` of `r3` is `1` and from `c` otherwise (`k = 0 .. 8`), and `color[k]` from `n` when bit `16 + k` of `r3` is `1` and from `c` otherwise (`k = 0 .. 3`).
    - **Mutation.** Every inherited gene and colour channel is then mutated by the mutation stream of `c` (§3.4), genes with step `v`, colour with step `v_c`.
    - The birth is a write to cell `j` (§4.5).
 
@@ -235,11 +236,11 @@ f. **Child.** A child written into cell `j` in direction `d` from acting cell `c
 
 ### 4.5 Dormancy and waking
 
-A plant whose fertility is met but which has no REMAINS around it to grow into has nothing to do but gather energy it cannot use. It goes **dormant**: at the end of its turn (§4.4 d.3), `flags |= DORMANT`, `sleep_tick = tick_id as u32`, and its live-bitmap bit is cleared. A dormant cell takes no turn, so it neither ages nor photosynthesises while it sleeps; the energy a field of plants can yield to grazers therefore grows only through its awake plants. Movers and nursery cells never go dormant.
+A plant that is fertile but has no REMAINS outside the nursery to grow into, by the same clockwise scan the split uses, has nothing to do but gather energy it cannot use. It goes **dormant**: at the end of its turn (§4.4 d.3), `flags |= DORMANT`, `sleep_tick = tick_id as u32`, and its live-bitmap bit is cleared. A dormant cell takes no turn, so it neither ages nor photosynthesises while it sleeps; the energy a field of plants can yield to grazers therefore grows only through its awake plants. Movers and nursery cells never go dormant. Dormancy is a scheduling state only: no rule assumes a dormant cell is fertile, and none relies on it.
 
-**Waking** a LIVE `DORMANT` cell writes it: `age = age.saturating_add((tick_id as u32).wrapping_sub(sleep_tick))`, `flags &= !DORMANT`, `sleep_tick = 0`; its live-bitmap bit is set and it is touched, so it takes its next turn at the next tick. A wake wakes nobody itself.
+**Waking** a LIVE `DORMANT` cell writes it, from its bytes at the moment of the wake: `age = age.saturating_add((tick_id as u32).wrapping_sub(sleep_tick))`, `flags &= !DORMANT`, `sleep_tick = 0`; its live-bitmap bit is set and it is touched, so it takes its next turn at the next tick. A wake wakes nobody itself.
 
-**What wakes a cell.** Every one of these writes to a cell `w` wakes each of `w`'s on-grid neighbours that is LIVE and `DORMANT`:
+**What wakes a cell.** The wakes of a turn are applied after all of the turn's slot writes (§4.4). For each of these writes to a cell `w`, every on-grid neighbour of `w` that is LIVE and `DORMANT` is woken, and so is `w` itself when the write left it LIVE and `DORMANT` (a breed partner or a grazed plant):
 
 | Write | Cells `w` |
 |---|---|
@@ -247,13 +248,14 @@ A plant whose fertility is met but which has no REMAINS around it to grow into h
 | swap | both cells |
 | push | all three cells |
 | birth (split or breed) | the child's cell |
+| breed | the partner's cell |
 | kill | the killed cell |
 | eat | the eaten corpse's cell |
-| graze | the grazed plant's cell; the grazed plant itself is also woken when it is dormant |
+| graze | the grazed plant's cell |
 | death (step a) | the dying cell |
 | spawn | the spawned cell |
 
-The acting cell's own update of its slot (energy, age, heading, rng) and a breed partner's energy are not wakes. The weather (§4.2) wakes cells by draw. A viewer's seed wakes nobody (`petri.command` sees only its own slot).
+The acting cell's own update of its slot (energy, age, heading, rng) is not a wake source. The weather (§4.2) wakes cells by draw. A viewer's seed wakes nobody (`petri.command` sees only its own slot).
 
 ### 4.6 The fill theorem
 
@@ -265,6 +267,7 @@ The acting cell's own update of its slot (energy, age, heading, rng) and a breed
 |---|---|
 | move, swap, push: the cells' contents are permuted (a move or a push leaves one EMPTY where the creature was) | unchanged |
 | death, kill, revival spawn, eat (corpse to bone), graze, birth onto REMAINS: a non-empty cell changes kind or fields | unchanged |
+| `SEED` onto a REMAINS cell (a LIVE target is left unchanged) | unchanged |
 | spawn into an EMPTY nursery cell; `SEED` onto an EMPTY cell | +1 |
 
 No change makes a non-empty cell EMPTY without filling another, so the count never decreases, and it grows by at most one per tick plus one per seed.
@@ -280,13 +283,13 @@ The live bitmap is derived scratch outside the table: bit `i` is `1` exactly whe
 - **Maintenance.** Every write of the handler that changes whether a slot is LIVE and awake updates both levels: setting bit `i` sets its word bit and its summary bit; clearing bit `i` clears its word bit and, when the word becomes zero, its summary bit.
 - **Ascending iteration** scans `summary` for set bits and each set summary bit's word for set bits, so a pass costs `O(slot_count / 4096 + active)` word reads rather than `O(slot_count)`. The acting set (§4.1) is a `memcpy` of both levels; its bits are consumed lowest first, and a summary bit over a word that has become zero is passed over.
 - **Rebuild.** A full scan of the `kind` and `flags` bytes of every slot rebuilds both levels at the first `on_tick` of each `PetriRules` instance. The table is filled by restore when `run` starts, after the handler is constructed, so the first call is the first time the handler sees the restored table. `nc-petri` never calls `StateTable::load` itself.
-- **Seed hints.** `petri.command` writes LIVE cells between ticks, outside the handler, so the bitmap would miss them. `PetriSource` therefore pushes the `domain_id` of every `SEED` record its `pull` returns onto a seed-hint buffer it shares with `PetriRules` (pre-allocated, 64 entries, and an overflow flag set instead when a 65th hint arrives before the handler drains the buffer). At step 1 the handler takes each hinted index `i < W × H`, sets bit `i` from slot `i`'s `kind` and `flags`, and touches `i`; on overflow it rebuilds the bitmap by a full scan and, since the touched list then misses cells, sets the frame stream state `LOST` (§6.1) so the observer resynchronises from a `FULL` frame. A pull ends at a TICK and stage 0 pulls again only after the handler returns (§5.2, runtime LLD §4), so the hints drained at TICK `t` are exactly those of the commands before TICK `t`. A hint names where to look and the table gives the answer, so a hint for a rejected or dropped command is harmless.
-- **Invariant.** After every call the bitmap equals the one a full scan of the table gives. The handler's writes are therefore a function of the table's bytes and the TICK's fields, the determinism condition of `NC-CORE-RT-083` as amended to admit incrementally maintained indexes that equal a full rebuild and hints that only name cells to re-read.
+- **Seed hints.** `petri.command` writes LIVE cells between ticks, outside the handler, so the bitmap would miss them. `PetriSource` therefore pushes the `domain_id` of every `SEED` record its `pull` returns onto a seed-hint buffer it shares with `PetriRules` (pre-allocated, 64 entries, and an overflow flag set instead when a 65th hint arrives before the handler drains the buffer). At step 1 the handler takes each hinted index `i < W × H`, sets bit `i` to `1` exactly when slot `i` is LIVE and not `DORMANT` and clears it otherwise, and adds `i` to the delta list (§4.8) without touching it; on overflow it rebuilds the bitmap by a full scan and, since the touched list then misses cells, sets the frame stream state `LOST` (§6.1) so the observer resynchronises from a `FULL` frame. A pull ends at a TICK and stage 0 pulls again only after the handler returns (§5.2, runtime LLD §4), so the hints drained at TICK `t` are exactly those of the commands before TICK `t`.
+- **Invariant.** After every call the bitmap equals the one a full scan of the table gives. The handler's writes are therefore a function of the table's bytes and the TICK's fields, the determinism condition of `NC-CORE-RT-083`, which admits handler state that equals a function of the table's bytes at the call.
 
 ### 4.8 The delta list
 
-- **Touched set.** A touched bitmap (one bit per slot) and a touched list (`u32` indices, capacity `slot_count`), both allocated at construction. Every slot the handler writes during the call (seed hints, wakes, the spawn, every rule write) is *touched*: its index is appended to the list the first time its bit is set in the call.
-- **Delta list.** At step 5 the delta list is, for every index in the touched list in that order, the entry (`index`, the slot's 64 bytes at the end of the call). Each slot appears once, with its final value, even when it was written several times. Where an observer exists the list is published as a frame (§6.1); then the touched bits of the listed indices are cleared and the list is emptied.
+- **Touched set and delta list.** A touched bitmap and a listed bitmap (one bit per slot each) and a list of `u32` indices (capacity `slot_count`), all allocated at construction. Every slot the handler writes during the call (wakes, the spawn, every rule write) is *touched*: its touched bit is set, and it is *listed*. A seed hint lists its cell without touching it. A cell is appended to the list the first time its listed bit is set in the call.
+- **Delta list.** At step 5 the delta list is, for every index in the list in that order, the entry (`index`, the slot's 64 bytes at the end of the call). Each slot appears once, with its final value, even when it was written several times. Where an observer exists the list is published as a frame (§6.1); then the touched and listed bits of the listed indices are cleared and the list is emptied.
 
 ## 5. Pipeline wiring
 
@@ -338,7 +341,7 @@ Generated frames are paced in windowed mode at `tick_hz` against a monotonic clo
 
 A run lives in `--dir` (default `petri-run`), which `nc-petri` creates when it is absent: the six run files `petri.a`, `petri.b`, `ingress.bin`, `egress.bin`, `dlq.bin` and `manifest`, and the folder `frames/` for PNGs (§6.4), created on the first PNG write.
 
-`manifest` is a text file of `key=value` lines, one per key, in this order and format: `size=WxH` (decimal cells), `seed=`, `slot_count=`, `tick_hz=`, `checkpoint_every=`, `spawn_energy=`, `photosynthesis=`, `energy_cap=`, `longevity=` (each decimal). **Manifest validation**, shared by `nc-petri` and `nc-petri png`: every key present once, in order, parsed as decimal, inside its range of §2.4, with `slot_count == round_up(W × H, 1024)`; a failure exits `65` (`EX_DATAERR`).
+`manifest` is a text file of `key=value` lines, one per key, in this order and format: `size=WxH` (decimal cells), `seed=`, `slot_count=`, `tick_hz=`, `checkpoint_every=`, `spawn_energy=`, `photosynthesis=`, `energy_cap=`, `longevity=`, `weather=` (each decimal). **Manifest validation**, shared by `nc-petri` and `nc-petri png`: every key present once, in order, parsed as decimal, inside its range of §2.4, with `slot_count == round_up(W × H, 1024)`; a failure exits `65` (`EX_DATAERR`).
 
 A start with no manifest is a fresh start and writes it, provided none of the other five run files exists; a start with a manifest resumes: the pipeline restores from the savepoint pair when one exists, the source replays the log, and every run constant comes from the manifest. A flag given on the command line conflicts when its value, rendered in the manifest's format, differs textually from the manifest's line (`--fps` is the `tick_hz` line). On a resume the monitor is not consulted: size and tick rate are the manifest's, and the renderer scales (§6.2).
 
@@ -444,6 +447,7 @@ Each check compares every pixel with the mapping of the slot under it; it proves
 | `--photosynthesis P` | `0 ..= 65,535` | `1` | yes |
 | `--energy-cap X` | `1 ..= 4,294,967,295` | `65535` | yes |
 | `--longevity L` | `1 ..= 4,294,967,295` ticks | `65536` | yes |
+| `--weather K` | `0 ..= 2^20` probes per tick, `0` off | `max(8, 256 × W × H / 3,686,400)` | yes |
 | `--timelapse-every N` | `0 ..= 2^32 − 1` ticks, `0` off | `0` | no |
 | `--frame-queue Q` | `1 ..= 65,536` frames | `1024` | no |
 | `--dir D` | path | `petri-run` | — |
@@ -488,9 +492,10 @@ An unknown flag, a flag outside its range, `--headless` without `--ticks`, and `
 - **Commands.** Each `SEED` case of §5.1, including every `REJECT` condition, a seed onto a LIVE cell and a `domain_id` beyond `slot_count` (dead-lettered by the host), on a pipeline over a log of hand-built records, checked through the DLQ and the committed slots.
 - **Spawn and palette.** The nursery search order, a revival when the nursery holds no EMPTY cell, no spawn with a full LIVE nursery, the drift floor, and the byte mapping of the spawn stream and the palette formula against a hand-computed SplitMix64.
 - **Rules.** Unit tests for each step and branch of §4.4 on hand-placed cells: death by age, starvation and zero energy; the nursery override; plant growth, split and dormancy; drift with the weighted outward choice, wobble in both directions, the wall reflection including corners; move, eat (corpse to bone), split onto a bone, push, swap, breed (with and without a REMAINS neighbour), kill, graze and the no-op cases including targets in the nursery; child fields, inheritance bits, mutation clamping and the colour floor. A test checks that every acting creature's `rng_state` advanced by exactly `3 × 0x9E37_79B9`, and that a touched cell takes no turn in the tick that touched it.
-- **Dormancy and weather.** Each write of the §4.5 table wakes exactly the dormant neighbours it names; a wake adds the slept ticks to `age`; the weather wakes the drawn dormant cells and nothing else.
+- **Rule test setup.** Rule tests use grids of at least 16 × 16, place the cells under test at L∞ distance at least 3 from the nursery, run with `weather = 0`, and choose `rng_state` values by search so that the draws take the branches the test needs.
+- **Dormancy and weather.** Each write of the §4.5 table wakes exactly the dormant cells it names, after the turn's slot writes; a wake adds the slept ticks to `age`; the weather wakes the drawn dormant cells and nothing else.
 - **Oracle.** A plain reference implementation of §4 (a `Vec<bool>` acting set and a full scan per tick, no bitmaps, no hints) runs beside `PetriRules` over random seeds and random `SEED` commands on `64 × 36` grids; the tables are compared slot for slot after every tick, and the fill theorem (`non_empty <= t + s`, `<= t` with no seeds, and never decreasing) is asserted after every tick.
-- **Live bitmap.** After every tick of the oracle runs, the maintained bitmap and summary equal a full-scan rebuild; a frame with more than 64 seeds (a hand-built log) takes the overflow path.
+- **Live bitmap.** After every tick of the oracle runs, the maintained bitmap and summary equal a full-scan rebuild; a seeded cell takes its turn at the tick after its command; a frame with more than 64 seeds (a hand-built log) takes the overflow path.
 - **Frames.** With a test observer on the oracle runs, a CPU slot mirror starting at zero and applying every published frame in order equals the slot region after every tick; with a queue bound of `1`, the loss, discard, `FULL` frame and resumption of §6.1 restore equality at the first `FULL` frame; the pool never exceeds its bounds.
 - **Source.** `pull` with `buf.len() == 1` and with a long buffer around a TICK and its CHECKPOINT; `len_records`; a log shorter than the savepoint's cursor fails restore with `NC-E-INPUT-MISMATCH` and leaves the log unchanged; a log cut after a TICK without its CHECKPOINT and one cut inside a frame's seeds; checkpoint requests, the checkpoint at quit and epoch numbering; pause with a virtual `PacingClock`.
 - **Per-epoch comparison** as ants §10.1. **Determinism:** two fresh runs with the same parameters agree at every epoch; a run stopped with `stop_at_epoch(E)` and resumed agrees with an uninterrupted one at every later epoch; a run ended between barriers and restarted with a later `--ticks T` prints the `state_root` of an uninterrupted run to `T`.
@@ -508,7 +513,7 @@ The headless render check of §6.6 on the software adapter. The window, the surf
 | §2 slots and kinds | `NC-ZOO-PETRI-SIM-001`, `NC-ZOO-PETRI-SIM-002`, `NC-ZOO-PETRI-SIM-062` |
 | §2.1, §5.1 pipeline and commands | `NC-ZOO-PETRI-SIM-003` – `NC-ZOO-PETRI-SIM-006`, `NC-ZOO-PETRI-SIM-047` |
 | §3.4, §4.1 – §4.3 composition, weather, spawn and palette | `NC-ZOO-PETRI-SIM-007` – `NC-ZOO-PETRI-SIM-010`, `NC-ZOO-PETRI-SIM-048`, `NC-ZOO-PETRI-SIM-053`, `NC-ZOO-PETRI-SIM-061` |
-| §3, §4.4 turns | `NC-ZOO-PETRI-SIM-011` – `NC-ZOO-PETRI-SIM-029`, `NC-ZOO-PETRI-SIM-049`, `NC-ZOO-PETRI-SIM-054`, `NC-ZOO-PETRI-SIM-055`, `NC-ZOO-PETRI-SIM-063` |
+| §3, §4.4 turns | `NC-ZOO-PETRI-SIM-011` – `NC-ZOO-PETRI-SIM-029`, `NC-ZOO-PETRI-SIM-049`, `NC-ZOO-PETRI-SIM-054`, `NC-ZOO-PETRI-SIM-055`, `NC-ZOO-PETRI-SIM-063`, `NC-ZOO-PETRI-SIM-064` |
 | §4.5 dormancy and waking | `NC-ZOO-PETRI-SIM-050` – `NC-ZOO-PETRI-SIM-052` |
 | §4.6 fill theorem | `NC-ZOO-PETRI-SIM-030`, `NC-ZOO-PETRI-SIM-031` |
 | §4.7, §4.8 live bitmap, seed hints, scratch | `NC-ZOO-PETRI-SIM-032` – `NC-ZOO-PETRI-SIM-036` |
@@ -518,7 +523,7 @@ The headless render check of §6.6 on the software adapter. The window, the surf
 | §6.2, §6.3 GPU path and colours | `NC-ZOO-PETRI-VIEW-007` – `NC-ZOO-PETRI-VIEW-010`, `NC-ZOO-PETRI-VIEW-021`, `NC-ZOO-PETRI-VIEW-029` |
 | §6.4, §6.5 colour mirror, PNG, `nc-petri png` | `NC-ZOO-PETRI-VIEW-011` – `NC-ZOO-PETRI-VIEW-018`, `NC-ZOO-PETRI-VIEW-024` – `NC-ZOO-PETRI-VIEW-028` |
 | §6.6 render check | `NC-ZOO-PETRI-VIEW-019`, `NC-ZOO-PETRI-VIEW-020` |
-| §5.3, §5.4, §7 CLI, start-up order, monitor, controls, headless | `NC-ZOO-PETRI-CLI-001` – `NC-ZOO-PETRI-CLI-015`, `NC-ZOO-PETRI-CLI-017` – `NC-ZOO-PETRI-CLI-025` |
+| §5.3, §5.4, §7 CLI, start-up order, monitor, controls, headless | `NC-ZOO-PETRI-CLI-001` – `NC-ZOO-PETRI-CLI-015`, `NC-ZOO-PETRI-CLI-017` – `NC-ZOO-PETRI-CLI-026` |
 | §10 deferred | `NC-ZOO-PETRI-SIM-046`, `NC-ZOO-PETRI-VIEW-022`, `NC-ZOO-PETRI-CLI-016` |
 
 ### 8.4 Measurements
@@ -535,7 +540,7 @@ The headless render check of §6.6 on the software adapter. The window, the surf
 | What eating leaves | A bone: the corpse's energy is taken, the cell stays REMAINS | Eating empties the cell | Emptying destroys matter: the non-empty count can fall and the dish never fills. Bones keep every cell that was ever painted, so the painted area only grows. |
 | Bones in a mover's path | Push the bone one cell ahead when the cell beyond is EMPTY, else swap places with it | Bones block movement | Bones accumulate behind the front; if they blocked movers, the nursery and the paths out of it would wall up. Pushing carries matter outward to the front and swapping lets movers pass through a field of bones, both as permutations, so no matter is created or destroyed. |
 | Plants with nothing to do | Dormancy: a fertile plant with no REMAINS neighbour sleeps, taking no turn, until a neighbouring write or the weather wakes it | Every LIVE cell takes a turn every tick | A filled dish is mostly plants surrounded by plants; giving each a turn every tick makes the tick cost proportional to the painted area, millions of cells at 2560 × 1440, for cells whose turn changes nothing but their energy. Sleeping them keeps the acting set at the frontier, and a write nearby is exactly the event that can give a plant something to do. |
-| Waking the interior | `K` random probes per tick (the weather), scaled with the grid | No random waking; waking only by neighbouring writes | Without probes, a settled interior never changes again, and plants that went dormant would never age or die. A fixed number of probes per tick bounds their cost and slowly turns the interior over. |
+| Waking the interior | `weather` random probes per tick, by default scaled with the grid; a run constant so tests can set it to `0` | No random waking; waking only by neighbouring writes | Without probes, a settled interior never changes again, and plants that went dormant would never age or die. A fixed number of probes per tick bounds their cost and slowly turns the interior over. |
 | Plants at the energy cap | Grazing: a mover that is not kin and not stronger takes `greed / 256` of a plant's energy | Only kills, which need a stronger mover | Plants at the cap are stronger than any mover, so without grazing they are unkillable; once the dish fills, the nursery is walled in by such plants and no new lineage ever enters. Grazers cut paths through plant fields that the plants then regrow on. |
 | Mover drain | `1 + metabolism / 16` per turn | `metabolism` per turn | A random gene near 128 would kill a 4,096-energy mover in about 32 ticks, before it leaves the corner; the scaled drain of 1 to 16 gives movers hundreds to thousands of turns. |
 | Outward direction | A weighted choice among E, NE and N whose mean step is parallel to `(x, y)` | The L∞-normalised `toward((x, y), 1)` | `toward` truncates to E below the diagonal and N above it, so every mover converges on the two axes and the diagonal; the weighted choice makes the front advance radially. |
@@ -564,7 +569,7 @@ The headless render check of §6.6 on the software adapter. The window, the surf
 
 ### Resolved
 
-1. Handler state outside the table: the live bitmap is maintained across calls and always equals a full-scan rebuild (§4.7); its upkeep reads the table at the cells the seed hints name; the `FULL` frame and the final-tick copy are observation copies. All are within `NC-CORE-RT-083` as amended to admit handler state that equals a function of the table's bytes at the call.
+1. Handler state outside the table: the live bitmap is maintained across calls and always equals a full-scan rebuild (§4.7); its upkeep reads the table at the cells the seed hints name; the `FULL` frame and the final-tick copy are observation copies. All are within `NC-CORE-RT-083`, which admits handler state that equals a function of the table's bytes at the call.
 2. Every delta is delivered: the observer applies every published frame in tick order, with a `FULL` frame after a loss (§6.1).
 3. Ids: layout `0x91` `PETRI_COMMAND`, profile `0x8011` `CELL`, from the sub-HLD's registry.
 
