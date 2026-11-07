@@ -173,7 +173,7 @@ impl Oracle {
     fn turn(&mut self, i: usize, t: u64) {
         let w = self.p.w as usize;
         let (x, y) = ((i % w) as u32, (i / w) as u32);
-        let nur = self.nursery(i);
+        let nur = { let w = self.p.w as usize; (i % w).max(i / w) < 32 }; // the runway
         let mut c = self.g[i];
         c.age = c.age.saturating_add(1);
         let moves = nur || c.genome[0] != 0;

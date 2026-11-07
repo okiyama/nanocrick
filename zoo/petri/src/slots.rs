@@ -54,8 +54,10 @@ pub struct CellSlot {
 
 /// `flags` bit 0: the cell is dormant (petri-design §4.5).
 pub const DORMANT: u8 = 1;
-/// The nursery is the cells with `max(x, y) < NURSERY`.
+/// The nursery (the spawn zone) is the cells with `max(x, y) < NURSERY`.
 pub const NURSERY: u32 = 8;
+/// The runway is the cells with `max(x, y) < RUNWAY`; the nursery is its inner part.
+pub const RUNWAY: u32 = 32;
 
 const _: () = {
     assert!(cfg!(target_endian = "little"), "slot bytes are viewed in place: the host must be little-endian");

@@ -7,7 +7,7 @@ use crate::controls::Controls;
 use crate::frames::Publisher;
 use crate::png::{frame_path, write_png, Pixels};
 use crate::prng::{byte, draw, SplitMix64};
-use crate::slots::{kind, CellSlot, DORMANT, NURSERY};
+use crate::slots::{kind, CellSlot, DORMANT, NURSERY, RUNWAY};
 use nanocrick::prelude::*;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -381,11 +381,12 @@ impl PetriRules {
     fn turn(&mut self, t: &StateTable, i: u32, tick: u64) {
         let mut c = Self::get(t, i);
         let (x, y) = self.xy(i);
-        let nursery = Self::in_nursery(x, y);
+        // The acting-cell override covers the whole runway (§4.4 c).
+        let runway = x.max(y) < RUNWAY;
         let mut wk = Wakes::default();
         // a. Age and death.
         c.age = c.age.saturating_add(1);
-        let moves = nursery || c.speed() != 0;
+        let moves = runway || c.speed() != 0;
         let drain = 1 + u32::from(c.metabolism()) / 16;
         if c.age >= self.p.longevity || c.energy == 0 || (moves && c.energy <= drain) {
             self.put(t, i, &c.remains());
@@ -401,12 +402,12 @@ impl PetriRules {
         if !moves {
             self.plant(t, i, c, r, tick, &mut wk);
         } else {
-            self.mover(t, i, c, r, tick, nursery, drain, &mut wk);
+            self.mover(t, i, c, r, tick, runway, drain, &mut wk);
         }
         self.settle(t, &wk, tick);
     }
 
-    /// Step d: a plant outside the nursery.
+    /// Step d: a plant beyond the runway.
     // @spec NC-ZOO-PETRI-SIM-013, NC-ZOO-PETRI-SIM-014, NC-ZOO-PETRI-SIM-050, NC-ZOO-PETRI-SIM-064
     fn plant(&mut self, t: &StateTable, i: u32, mut c: CellSlot, r: (u32, u32, u32), tick: u64, wk: &mut Wakes) {
         let (x, y) = self.xy(i);
@@ -432,18 +433,18 @@ impl PetriRules {
         self.put(t, i, &c);
     }
 
-    /// Step e: a mover (every nursery cell, and outside it `speed != 0`).
+    /// Step e: a mover (every runway cell, and beyond it `speed != 0`).
     // @spec NC-ZOO-PETRI-SIM-015, NC-ZOO-PETRI-SIM-016, NC-ZOO-PETRI-SIM-017, NC-ZOO-PETRI-SIM-018, NC-ZOO-PETRI-SIM-019, NC-ZOO-PETRI-SIM-020, NC-ZOO-PETRI-SIM-021, NC-ZOO-PETRI-SIM-022, NC-ZOO-PETRI-SIM-023, NC-ZOO-PETRI-SIM-025, NC-ZOO-PETRI-SIM-026, NC-ZOO-PETRI-SIM-049, NC-ZOO-PETRI-SIM-054, NC-ZOO-PETRI-SIM-055, NC-ZOO-PETRI-SIM-063
     #[allow(clippy::too_many_arguments)]
-    fn mover(&mut self, t: &StateTable, i: u32, mut c: CellSlot, r: (u32, u32, u32), tick: u64, nursery: bool, drain: u32, wk: &mut Wakes) {
+    fn mover(&mut self, t: &StateTable, i: u32, mut c: CellSlot, r: (u32, u32, u32), tick: u64, runway: bool, drain: u32, wk: &mut Wakes) {
         let (r1, r2, r3) = r;
         let (x, y) = self.xy(i);
         c.energy -= drain;
-        let (speed, drift) = if nursery { (255, 255) } else { (c.speed(), c.drift()) };
+        let (speed, drift) = if runway { (255, 255) } else { (c.speed(), c.drift()) };
         // Heading.
         if r1 & 0xFF < u32::from(drift) {
             c.heading = outward(x, y, r1 >> 8);
-        } else if !nursery && r2 & 0xFF < u32::from(c.wobble()) {
+        } else if !runway && r2 & 0xFF < u32::from(c.wobble()) {
             c.heading = if (r2 >> 8) & 1 == 1 { (c.heading + 1) % 8 } else { (c.heading + 7) % 8 };
         }
         // Step.
@@ -485,7 +486,7 @@ impl PetriRules {
                 return;
             }
             let ce = c.energy / 2;
-            if !nursery && fertile(&c) && !j_nursery && ce > 0 {
+            if !runway && fertile(&c) && !j_nursery && ce > 0 {
                 // Split onto a bone.
                 let child = Self::child(&c, None, r, tick, h, ce);
                 c.energy -= ce;
@@ -518,7 +519,7 @@ impl PetriRules {
         if !j_nursery {
             let kin = dist(&c.color, &tg.color) <= u32::from(c.kinship());
             if kin {
-                if !nursery && fertile(&c) && fertile(&tg) {
+                if !runway && fertile(&c) && fertile(&tg) {
                     let ce = (u64::from(c.fertility()) * 8 + u64::from(tg.fertility()) * 8).min(cap) as u32;
                     if let Some((d, k)) = self.scan_remains(t, x, y, h).filter(|_| ce > 0) {
                         // Breed.
@@ -535,7 +536,7 @@ impl PetriRules {
                 // Kill.
                 self.put(t, j, &tg.remains());
                 wk.around(j);
-            } else if !nursery && tg.speed() == 0 {
+            } else if !runway && tg.speed() == 0 {
                 // Graze.
                 let gain = (u64::from(tg.energy) * u64::from(c.greed()) / 256) as u32;
                 c.energy = (u64::from(c.energy) + u64::from(gain)).min(cap) as u32;

@@ -10,13 +10,16 @@ use nc_petri::rules::{PetriRules, RulesOpts};
 use nc_petri::slots::{kind, CellSlot, DORMANT};
 use std::sync::Arc;
 
-const W: u32 = 32;
+/// The real grid is 48 × 56; generic tests place cells with `ot(x, y)` = `at(x, y + 32)`, beyond
+/// the runway (`max(x, y) < 32`), on a logical 48 × 24 board whose top row is the grid's.
+const W: u32 = 48;
 const H: u32 = 24;
-const SC: u64 = 1024;
+const HR: u32 = 56;
+const SC: u64 = 3072;
 const WEYL: u32 = 0x9E37_79B9;
 
 fn p() -> Params {
-    let mut p = Params::with(W, H, 20);
+    let mut p = Params::with(W, HR, 20);
     p.seed = 7;
     p.longevity = 1000;
     p.photosynthesis = 3;
@@ -31,6 +34,11 @@ fn still() -> u32 {
 
 fn at(x: u32, y: u32) -> u32 {
     y * W + x
+}
+
+/// A cell beyond the runway: `(x, y + 32)`.
+fn ot(x: u32, y: u32) -> u32 {
+    at(x, y + 32)
 }
 
 /// Independent SplitMix64.
@@ -140,13 +148,13 @@ fn cells_die_by_age_zero_energy_and_starvation_without_drawing() {
     let starving = cell(g(9, 32, 0, 255, 0, 0, 0, 0), [4, 5, 6], 3, 0, 5); // drain 1 + 32/16 = 3
     let fed = cell(g(9, 32, 0, 255, 0, 0, 0, 0), [4, 5, 6], 4, 0, 5); // survives: 4 > 3
     let nursery_plant = cell(g(0, 32, 0, 255, 0, 0, 0, 0), [7, 8, 9], 3, 0, 5); // moves in the nursery
-    let cells = [(at(12, 12), old), (at(16, 12), empty_plant), (at(20, 12), starving), (at(24, 12), fed), (at(5, 5), nursery_plant)];
+    let cells = [(ot(12, 12), old), (ot(16, 12), empty_plant), (ot(20, 12), starving), (ot(24, 12), fed), (at(5, 5), nursery_plant)];
     let t = one(&cells);
     for (i, c) in &cells[..3] {
         assert_eq!(slot(&t, *i), c.remains(), "cell {i} died into REMAINS with no draw");
     }
     assert_eq!(slot(&t, at(5, 5)), nursery_plant.remains(), "a nursery cell moves, so it starves");
-    let f = (0..1024).map(|i| slot(&t, i)).find(|s| s.color == [4, 5, 6] && s.kind == kind::LIVE).expect("the fed mover lives");
+    let f = (0..SC as u32).map(|i| slot(&t, i)).find(|s| s.color == [4, 5, 6] && s.kind == kind::LIVE).expect("the fed mover lives");
     assert_eq!(f.rng_state, 5u32.wrapping_add(WEYL.wrapping_mul(3)), "an acting cell draws three values");
     assert_eq!(f.age, 11);
 }
@@ -158,10 +166,10 @@ fn cells_die_by_age_zero_energy_and_starvation_without_drawing() {
 fn a_plant_photosynthesises_up_to_the_cap() {
     let a = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [1, 1, 1], 100, 0, 9);
     let b = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [2, 2, 2], 65_534, 0, 9);
-    let t = one(&[(at(12, 12), a), (at(20, 12), b)]);
-    let sa = slot(&t, at(12, 12));
+    let t = one(&[(ot(12, 12), a), (ot(20, 12), b)]);
+    let sa = slot(&t, ot(12, 12));
     assert_eq!((sa.energy, sa.age, sa.rng_state), (103, 11, 9u32.wrapping_add(WEYL.wrapping_mul(3))));
-    assert_eq!(slot(&t, at(20, 12)).energy, 65_535, "saturated at energy_cap");
+    assert_eq!(slot(&t, ot(20, 12)).energy, 65_535, "saturated at energy_cap");
 }
 
 // @spec NC-ZOO-PETRI-SIM-014, NC-ZOO-PETRI-SIM-027, NC-ZOO-PETRI-SIM-028
@@ -171,10 +179,10 @@ fn a_fertile_plant_splits_into_the_first_remains_of_the_clockwise_scan() {
     let rng = 77;
     let plant = cell(g(0, 0, 0, 10, 0, 0, 40, 0), [50, 60, 70], 1000, 2, rng);
     let (x, y) = (14, 12);
-    let (t, tick) = one_at(&[(at(x, y), plant), (at(x + 1, y), bone([9; 3])), (at(x - 1, y - 1), bone([8; 3]))]);
+    let (t, tick) = one_at(&[(ot(x, y), plant), (ot(x + 1, y), bone([9; 3])), (ot(x - 1, y - 1), bone([8; 3]))]);
     let (r1, r2, r3) = draws(rng);
     let e = 1000 + 3; // photosynthesis first
-    let child = slot(&t, at(x + 1, y));
+    let child = slot(&t, ot(x + 1, y));
     // Mutation: v = 40 / 16 = 2 for genes, v_c = max(2, 2) = 2 for colour.
     let mut ms = (u64::from(r1) << 32) | u64::from(r3);
     let (m1, m2) = (sm(&mut ms), sm(&mut ms));
@@ -194,9 +202,9 @@ fn a_fertile_plant_splits_into_the_first_remains_of_the_clockwise_scan() {
         ..CellSlot::default()
     };
     assert_eq!(child, want);
-    let s = slot(&t, at(x, y));
+    let s = slot(&t, ot(x, y));
     assert_eq!(s.energy, e - e / 2);
-    assert_eq!(slot(&t, at(x - 1, y - 1)), bone([8; 3]), "only the first REMAINS of the scan");
+    assert_eq!(slot(&t, ot(x - 1, y - 1)), bone([8; 3]), "only the first REMAINS of the scan");
 }
 
 // @spec NC-ZOO-PETRI-SIM-028
@@ -205,8 +213,8 @@ fn colour_mutation_has_a_floor_of_two_and_genes_clamp() {
     // volatility 0: genes are inherited unchanged; colour still moves by up to 2, clamped.
     let rng = 5;
     let plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [0, 255, 128], 1000, 0, rng);
-    let t = one(&[(at(14, 12), plant), (at(15, 12), bone([0; 3]))]);
-    let c = slot(&t, at(15, 12));
+    let t = one(&[(ot(14, 12), plant), (ot(15, 12), bone([0; 3]))]);
+    let c = slot(&t, ot(15, 12));
     assert_eq!(c.genome, plant.genome, "v = 0: genes unchanged");
     let (r1, _, r3) = draws(rng);
     let mut ms = (u64::from(r1) << 32) | u64::from(r3);
@@ -222,7 +230,7 @@ fn a_fertile_plant_with_no_remains_neighbour_goes_dormant() {
     let p = p();
     let fertile = cell(g(0, 0, 0, 10, 0, 0, 0, 0), [1, 1, 1], 1000, 0, 3);
     let hungry = cell(g(0, 0, 0, 200, 0, 0, 0, 0), [2, 2, 2], 1000, 0, 3); // 1003 < 3200
-    let (a, b) = (at(12, 12), at(20, 12));
+    let (a, b) = (ot(12, 12), ot(20, 12));
     let t = table(&[(a, fertile), (b, hungry)]);
     let tick = quiet_tick(&p, &[a, b]);
     let mut h = handler(&p);
@@ -246,16 +254,16 @@ fn a_mover_pays_its_drain_and_may_not_step() {
     let rng = rng_where(|_, _, r3| r3 & 0xFF >= 10);
     let m = cell(g(10, 48, 0, 255, 0, 0, 0, 0), [1, 1, 1], 500, 0, rng); // drain 1 + 3 = 4
     let (x, y) = (14, 12);
-    let t = one(&[(at(x, y), m), (at(x + 1, y), corpse([5; 3], 99))]);
-    let s = slot(&t, at(x, y));
+    let t = one(&[(ot(x, y), m), (ot(x + 1, y), corpse([5; 3], 99))]);
+    let s = slot(&t, ot(x, y));
     assert_eq!((s.energy, s.heading), (496, 0));
-    assert_eq!(slot(&t, at(x + 1, y)), corpse([5; 3], 99), "no step: no effect on other cells");
+    assert_eq!(slot(&t, ot(x + 1, y)), corpse([5; 3], 99), "no step: no effect on other cells");
 }
 
 // @spec NC-ZOO-PETRI-SIM-016
 #[test]
 fn drift_picks_an_outward_direction_weighted_by_position() {
-    for &(x, y) in &[(20u32, 12u32), (12, 20), (15, 15), (30, 9)] {
+    for &(x, y) in &[(40u32, 35u32), (33, 50), (40, 40), (47, 33), (10, 45)] {
         let rng = rng_where(|r1, _, r3| r1 & 0xFF < 200 && r3 & 0xFF >= 1);
         let m = cell(g(1, 0, 0, 255, 200, 0, 0, 0), [1, 1, 1], 500, 6, rng);
         let t = one(&[(at(x, y), m)]);
@@ -282,8 +290,8 @@ fn wobble_turns_one_step_either_way() {
     for ccw in [true, false] {
         let rng = rng_where(|r1, r2, r3| r1 & 0xFF >= 10 && r2 & 0xFF < 100 && ((r2 >> 8) & 1 == 1) == ccw && r3 & 0xFF >= 1);
         let m = cell(g(1, 0, 0, 255, 10, 100, 0, 0), [1, 1, 1], 500, 0, rng);
-        let t = one(&[(at(14, 12), m)]);
-        assert_eq!(slot(&t, at(14, 12)).heading, if ccw { 1 } else { 7 });
+        let t = one(&[(ot(14, 12), m)]);
+        assert_eq!(slot(&t, ot(14, 12)).heading, if ccw { 1 } else { 7 });
     }
 }
 
@@ -293,8 +301,8 @@ fn a_mover_facing_the_edge_reflects_and_stays() {
     // East edge heading E; the top-right corner heading NE; the top edge heading NW.
     for &(x, y, h, want) in &[(W - 1, 12, 0u8, 4u8), (W - 1, H - 1, 1, 5), (14, H - 1, 3, 5)] {
         let m = stepper(500, h, 255, 0, 0);
-        let t = one(&[(at(x, y), m)]);
-        let s = slot(&t, at(x, y));
+        let t = one(&[(ot(x, y), m)]);
+        let s = slot(&t, ot(x, y));
         assert_eq!((s.kind, s.heading), (kind::LIVE, want), "({x}, {y}) heading {h}");
     }
 }
@@ -304,9 +312,9 @@ fn a_mover_facing_the_edge_reflects_and_stays() {
 fn a_mover_steps_into_an_empty_cell_and_does_not_act_again() {
     let m = stepper(500, 2, 255, 0, 0); // N: into a higher slot index
     let (x, y) = (14, 12);
-    let t = one(&[(at(x, y), m)]);
-    assert_eq!(slot(&t, at(x, y)), CellSlot::default(), "the former cell is EMPTY");
-    let s = slot(&t, at(x, y + 1));
+    let t = one(&[(ot(x, y), m)]);
+    assert_eq!(slot(&t, ot(x, y)), CellSlot::default(), "the former cell is EMPTY");
+    let s = slot(&t, ot(x, y + 1));
     assert_eq!((s.energy, s.age, s.rng_state), (499, 11, m.rng_state.wrapping_add(WEYL.wrapping_mul(3))), "one turn only");
 }
 
@@ -315,10 +323,10 @@ fn a_mover_steps_into_an_empty_cell_and_does_not_act_again() {
 fn eating_a_corpse_leaves_a_bone() {
     let m = stepper(500, 0, 255, 0, 128);
     let (x, y) = (14, 12);
-    let (t, tick) = one_at(&[(at(x, y), m), (at(x + 1, y), corpse([5; 3], 1000))]);
-    let s = slot(&t, at(x, y));
+    let (t, tick) = one_at(&[(ot(x, y), m), (ot(x + 1, y), corpse([5; 3], 1000))]);
+    let s = slot(&t, ot(x, y));
     assert_eq!((s.energy, s.last_meal), (499 + 1000 * 128 / 256, tick as u32));
-    assert_eq!(slot(&t, at(x + 1, y)), bone([5; 3]), "the corpse becomes a bone");
+    assert_eq!(slot(&t, ot(x + 1, y)), bone([5; 3]), "the corpse becomes a bone");
 }
 
 // @spec NC-ZOO-PETRI-SIM-021
@@ -326,10 +334,10 @@ fn eating_a_corpse_leaves_a_bone() {
 fn a_fertile_mover_splits_onto_a_bone_outside_the_nursery() {
     let m = stepper(1001, 0, 10, 0, 0);
     let (x, y) = (14, 12);
-    let t = one(&[(at(x, y), m), (at(x + 1, y), bone([5; 3]))]);
-    let c = slot(&t, at(x + 1, y));
+    let t = one(&[(ot(x, y), m), (ot(x + 1, y), bone([5; 3]))]);
+    let c = slot(&t, ot(x + 1, y));
     assert_eq!((c.kind, c.energy, c.heading, c.generation), (kind::LIVE, 500, 0, 5));
-    assert_eq!(slot(&t, at(x, y)).energy, 1000 - 500);
+    assert_eq!(slot(&t, ot(x, y)).energy, 1000 - 500);
 }
 
 // @spec NC-ZOO-PETRI-SIM-054
@@ -337,10 +345,10 @@ fn a_fertile_mover_splits_onto_a_bone_outside_the_nursery() {
 fn a_mover_pushes_a_bone_into_an_empty_cell_beyond() {
     let m = stepper(100, 0, 255, 0, 0); // not fertile
     let (x, y) = (14, 12);
-    let t = one(&[(at(x, y), m), (at(x + 1, y), bone([5; 3]))]);
-    assert_eq!(slot(&t, at(x + 2, y)), bone([5; 3]));
-    assert_eq!(slot(&t, at(x + 1, y)).kind, kind::LIVE);
-    assert_eq!(slot(&t, at(x, y)), CellSlot::default());
+    let t = one(&[(ot(x, y), m), (ot(x + 1, y), bone([5; 3]))]);
+    assert_eq!(slot(&t, ot(x + 2, y)), bone([5; 3]));
+    assert_eq!(slot(&t, ot(x + 1, y)).kind, kind::LIVE);
+    assert_eq!(slot(&t, ot(x, y)), CellSlot::default());
 }
 
 // @spec NC-ZOO-PETRI-SIM-055, NC-ZOO-PETRI-SIM-062
@@ -349,12 +357,12 @@ fn a_mover_swaps_with_a_bone_whose_beyond_cell_is_full_or_off_grid() {
     let m = stepper(100, 0, 255, 0, 0);
     let (x, y) = (14, 12);
     let odd = CellSlot { kind: 7, ..bone([6; 3]) }; // an unknown kind is a bone
-    let t = one(&[(at(x, y), m), (at(x + 1, y), odd), (at(x + 2, y), bone([7; 3]))]);
-    assert_eq!(slot(&t, at(x, y)), odd, "swapped");
-    assert_eq!(slot(&t, at(x + 1, y)).kind, kind::LIVE);
-    let t = one(&[(at(W - 2, y), m), (at(W - 1, y), bone([5; 3]))]);
-    assert_eq!(slot(&t, at(W - 2, y)), bone([5; 3]), "beyond off-grid: swap");
-    assert_eq!(slot(&t, at(W - 1, y)).kind, kind::LIVE);
+    let t = one(&[(ot(x, y), m), (ot(x + 1, y), odd), (ot(x + 2, y), bone([7; 3]))]);
+    assert_eq!(slot(&t, ot(x, y)), odd, "swapped");
+    assert_eq!(slot(&t, ot(x + 1, y)).kind, kind::LIVE);
+    let t = one(&[(ot(W - 2, y), m), (ot(W - 1, y), bone([5; 3]))]);
+    assert_eq!(slot(&t, ot(W - 2, y)), bone([5; 3]), "beyond off-grid: swap");
+    assert_eq!(slot(&t, ot(W - 1, y)).kind, kind::LIVE);
 }
 
 // @spec NC-ZOO-PETRI-SIM-023, NC-ZOO-PETRI-SIM-024, NC-ZOO-PETRI-SIM-027
@@ -365,8 +373,8 @@ fn kin_both_fertile_breed_into_a_remains_neighbour() {
     let partner = cell(g(0, 1, 2, 12, 4, 5, 0, 7), [110, 105, 100], 900, 3, 1); // distance 15
     let (x, y) = (14, 12);
     // The scan from E: E is the partner (LIVE), next SE.
-    let (t, tick) = one_at(&[(at(x, y), c), (at(x + 1, y), partner), (at(x + 1, y - 1), bone([1; 3]))]);
-    let child = slot(&t, at(x + 1, y - 1));
+    let (t, tick) = one_at(&[(ot(x, y), c), (ot(x + 1, y), partner), (ot(x + 1, y - 1), bone([1; 3]))]);
+    let child = slot(&t, ot(x + 1, y - 1));
     let (_, r2, r3) = draws(rng);
     let gsel: [u8; 8] = std::array::from_fn(|k| if (r3 >> (8 + k)) & 1 == 1 { partner.genome[k] } else { c.genome[k] });
     let csel: [u8; 3] = std::array::from_fn(|k| if (r3 >> (16 + k)) & 1 == 1 { partner.color[k] } else { c.color[k] });
@@ -380,8 +388,8 @@ fn kin_both_fertile_breed_into_a_remains_neighbour() {
     assert_eq!(child.genome, gsel, "volatility 0: the inherited genes exactly");
     assert_eq!(child.color, want_colour);
     assert_eq!((child.energy, child.heading, child.rng_state, child.lineage, child.generation), (80 + 96, 7, r2 ^ r3 ^ (tick as u32), 11, 5));
-    assert_eq!(slot(&t, at(x, y)).energy, 999 - 80);
-    assert_eq!(slot(&t, at(x + 1, y)).energy, 900 - 96, "the partner pays its own share");
+    assert_eq!(slot(&t, ot(x, y)).energy, 999 - 80);
+    assert_eq!(slot(&t, ot(x + 1, y)).energy, 900 - 96, "the partner pays its own share");
 }
 
 // @spec NC-ZOO-PETRI-SIM-025
@@ -389,8 +397,8 @@ fn kin_both_fertile_breed_into_a_remains_neighbour() {
 fn a_stronger_mover_kills_a_weaker_stranger() {
     let m = stepper(1000, 0, 255, 5, 0);
     let victim = cell(g(3, 0, 0, 255, 0, 0, 0, 0), [200, 0, 0], 500, 0, 1);
-    let t = one(&[(at(14, 12), m), (at(15, 12), victim)]);
-    assert_eq!(slot(&t, at(15, 12)), victim.remains());
+    let t = one(&[(ot(14, 12), m), (ot(15, 12), victim)]);
+    assert_eq!(slot(&t, ot(15, 12)), victim.remains());
 }
 
 // @spec NC-ZOO-PETRI-SIM-063
@@ -398,11 +406,11 @@ fn a_stronger_mover_kills_a_weaker_stranger() {
 fn a_mover_grazes_a_stronger_stranger_plant() {
     let m = stepper(100, 0, 255, 5, 64);
     let plant = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [200, 0, 0], 1000, 0, 1);
-    let (t, tick) = one_at(&[(at(14, 12), m), (at(15, 12), plant)]);
+    let (t, tick) = one_at(&[(ot(14, 12), m), (ot(15, 12), plant)]);
     let gain = 1000 * 64 / 256;
-    let s = slot(&t, at(14, 12));
+    let s = slot(&t, ot(14, 12));
     assert_eq!((s.energy, s.last_meal), (99 + gain, tick as u32));
-    let pl = slot(&t, at(15, 12));
+    let pl = slot(&t, ot(15, 12));
     assert_eq!((pl.energy, pl.age, pl.rng_state), (1000 - gain, 10, 1), "the grazed plant takes no turn this tick");
 }
 
@@ -412,7 +420,7 @@ fn live_targets_without_a_breed_kill_or_graze_change_only_the_mover() {
     let (x, y) = (14, 12);
     let cases: Vec<(CellSlot, CellSlot, Vec<(u32, CellSlot)>)> = vec![
         // Kin, not both fertile.
-        (stepper(1000, 0, 10, 50, 0), cell(g(0, 0, 0, 200, 0, 0, 0, 0), [100, 100, 100], 900, 0, 1), vec![(at(x, y + 1), bone([1; 3]))]),
+        (stepper(1000, 0, 10, 50, 0), cell(g(0, 0, 0, 200, 0, 0, 0, 0), [100, 100, 100], 900, 0, 1), vec![(ot(x, y + 1), bone([1; 3]))]),
         // Kin, both fertile, but no REMAINS neighbour.
         (stepper(1000, 0, 10, 50, 0), cell(g(9, 0, 0, 10, 0, 0, 0, 0), [100, 100, 100], 900, 0, 1), vec![]),
         // A stronger stranger mover.
@@ -421,14 +429,14 @@ fn live_targets_without_a_breed_kill_or_graze_change_only_the_mover() {
     for (k, (m, mut target, extra)) in cases.into_iter().enumerate() {
         // The target sleeps, so it takes no turn of its own; no write wakes it.
         target.flags = DORMANT;
-        let mut cells = vec![(at(x, y), m), (at(x + 1, y), target)];
+        let mut cells = vec![(ot(x, y), m), (ot(x + 1, y), target)];
         cells.extend(extra.iter().copied());
         let t = one(&cells);
-        assert_eq!(slot(&t, at(x + 1, y)), target, "case {k}: target unchanged");
+        assert_eq!(slot(&t, ot(x + 1, y)), target, "case {k}: target unchanged");
         for (i, c) in &extra {
             assert_eq!(slot(&t, *i), *c, "case {k}");
         }
-        let s = slot(&t, at(x, y));
+        let s = slot(&t, ot(x, y));
         assert_eq!((s.energy, s.age, s.rng_state, s.genome, s.color), (m.energy - 1, 11, m.rng_state.wrapping_add(WEYL.wrapping_mul(3)), m.genome, m.color), "case {k}");
     }
     // A LIVE target in the nursery: nothing, even a weaker stranger.
@@ -440,7 +448,7 @@ fn live_targets_without_a_breed_kill_or_graze_change_only_the_mover() {
 
 // @spec NC-ZOO-PETRI-SIM-049
 #[test]
-fn a_nursery_cell_moves_outward_whatever_its_genome() {
+fn a_runway_cell_moves_outward_whatever_its_genome() {
     let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && r3 & 0xFF < 255);
     let plant = cell(g(0, 0, 0, 255, 0, 255, 0, 0), [1, 2, 3], 500, 4, rng);
     let (x, y) = (3, 3);
@@ -459,7 +467,7 @@ fn a_turn_reads_and_writes_only_cells_within_distance_three() {
     // Random neighbourhoods around one acting cell; every other cell is a sentinel bone far away.
     let mut s = 99u64;
     for _ in 0..300 {
-        let (x, y) = (16u32, 12u32);
+        let (x, y) = (16u32, 44u32);
         let mut cells = vec![];
         for dy in -2i32..=2 {
             for dx in -2i32..=2 {
@@ -521,10 +529,10 @@ fn a_move_wakes_the_dormant_neighbours_of_both_cells_adding_the_slept_ticks() {
     sleeper.flags = DORMANT;
     sleeper.sleep_tick = 50;
     // Neighbours of the source (x-1, y) and of the destination (x+2, y+1); one far sleeper.
-    let near_src = at(x - 1, y);
-    let near_dst = at(x + 2, y + 1);
-    let far = at(x + 5, y + 5);
-    let t = table(&[(at(x, y), m), (near_src, sleeper), (near_dst, sleeper), (far, sleeper)]);
+    let near_src = ot(x - 1, y);
+    let near_dst = ot(x + 2, y + 1);
+    let far = ot(x + 5, y + 5);
+    let t = table(&[(ot(x, y), m), (near_src, sleeper), (near_dst, sleeper), (far, sleeper)]);
     let tick = quiet_tick(&p, &[near_src, near_dst, far]);
     let mut h = handler(&p);
     h.on_tick(tick, 0, &t);
@@ -544,8 +552,8 @@ fn a_graze_wakes_the_grazed_plant_itself() {
     let mut plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [200, 0, 0], 1000, 0, 1);
     plant.flags = DORMANT;
     plant.sleep_tick = 90;
-    let j = at(15, 12);
-    let t = table(&[(at(14, 12), m), (j, plant)]);
+    let j = ot(15, 12);
+    let t = table(&[(ot(14, 12), m), (j, plant)]);
     let tick = quiet_tick(&p, &[j]);
     handler(&p).on_tick(tick, 0, &t);
     let s = slot(&t, j);
@@ -664,10 +672,10 @@ fn touched_cells_take_no_turn_and_awake_live_cells_take_one_in_ascending_order()
     let mut partner = stepper(900, 0, 10, 50, 0);
     partner.color = [100, 100, 100];
     let (x, y) = (14, 12);
-    let t = table(&[(at(x, y), c), (at(x + 1, y), partner), (at(x, y + 1), bone([1; 3]))]);
+    let t = table(&[(ot(x, y), c), (ot(x + 1, y), partner), (ot(x, y + 1), bone([1; 3]))]);
     let tick = quiet_tick(&p, &[]);
     handler(&p).on_tick(tick, 0, &t);
-    let pt = slot(&t, at(x + 1, y));
+    let pt = slot(&t, ot(x + 1, y));
     assert_eq!((pt.energy, pt.rng_state, pt.age), (900 - 80, partner.rng_state, 10), "a breed partner takes no turn in that tick");
 }
 
@@ -684,13 +692,13 @@ fn no_child_is_born_with_zero_energy() {
     let a = stepper(100, 0, 0, 50, 0);
     let mut b = cell(g(9, 0, 0, 0, 0, 0, 0, 0), [100, 100, 100], 50, 0, still());
     b.flags = DORMANT; // takes no turn of its own
-    let cells = [(at(12, 12), plant), (at(13, 12), bone([2; 3])), (at(12, 16), m), (at(13, 16), bone([3; 3])), (at(12, 20), a), (at(13, 20), b), (at(12, 21), bone([4; 3]))];
+    let cells = [(ot(12, 12), plant), (ot(13, 12), bone([2; 3])), (ot(12, 16), m), (ot(13, 16), bone([3; 3])), (ot(12, 20), a), (ot(13, 20), b), (ot(12, 21), bone([4; 3]))];
     let t = table(&cells);
     handler(&p).on_tick(100, 0, &t);
-    assert_eq!(slot(&t, at(13, 12)), bone([2; 3]), "no zero-energy split by a plant");
-    assert_eq!(slot(&t, at(14, 16)), bone([3; 3]), "the mover pushed the bone instead");
-    assert_eq!(slot(&t, at(12, 21)), bone([4; 3]), "no zero-energy breed");
-    assert_eq!(slot(&t, at(13, 20)).energy, 50, "the partner is unchanged");
+    assert_eq!(slot(&t, ot(13, 12)), bone([2; 3]), "no zero-energy split by a plant");
+    assert_eq!(slot(&t, ot(14, 16)), bone([3; 3]), "the mover pushed the bone instead");
+    assert_eq!(slot(&t, ot(12, 21)), bone([4; 3]), "no zero-energy breed");
+    assert_eq!(slot(&t, ot(13, 20)).energy, 50, "the partner is unchanged");
 }
 
 // @spec NC-ZOO-PETRI-SIM-033, NC-ZOO-PETRI-SIM-035, NC-ZOO-PETRI-SIM-008, NC-ZOO-PETRI-VIEW-001
@@ -702,7 +710,7 @@ fn seed_hints_set_bits_and_list_cells_without_touching_them_and_overflow_rebuild
     let hints = Arc::new(SeedHints::new());
     let (publ, mut obs) = channel(SC, 8);
     let mut h = PetriRules::new(&p, hints.clone(), Some(publ), RulesOpts::default());
-    let a = at(20, 20);
+    let a = ot(20, 20);
     let plant = cell(g(0, 0, 0, 255, 0, 0, 0, 0), [5; 3], 100, 0, 1);
     put(&t, a, &plant);
     hints.push(a);
@@ -712,7 +720,7 @@ fn seed_hints_set_bits_and_list_cells_without_touching_them_and_overflow_rebuild
     assert!(h.live().get(a), "the first call rebuilds from the table");
     assert_eq!(obs.with_next(|f| f.kind), Some(FrameKind::Full));
     // A seed between ticks: the hint sets the bit and lists the cell, and the cell takes its turn.
-    let b = at(24, 20);
+    let b = ot(24, 20);
     put(&t, b, &plant);
     hints.push(b);
     h.on_tick(2, 0, &t);
@@ -727,7 +735,7 @@ fn seed_hints_set_bits_and_list_cells_without_touching_them_and_overflow_rebuild
     assert!(!h.live().get(b));
     let _ = obs.with_next(|_| ());
     // Overflow: a full rebuild and the stream LOST.
-    let c = at(28, 20);
+    let c = ot(28, 20);
     put(&t, c, &plant);
     for _ in 0..65 {
         hints.push(c);
@@ -740,7 +748,7 @@ fn seed_hints_set_bits_and_list_cells_without_touching_them_and_overflow_rebuild
 
 // @spec NC-ZOO-PETRI-SIM-049, NC-ZOO-PETRI-SIM-021, NC-ZOO-PETRI-SIM-063
 #[test]
-fn a_nursery_cell_never_splits_breeds_or_grazes_but_pushes_eats_and_kills() {
+fn a_runway_cell_never_splits_breeds_or_grazes_but_pushes_eats_and_kills() {
     // The nursery cell at (7, 5) heads E into (8, 5), just outside; its draws step and keep E
     // (drift 255 with (r1 >> 8) choosing E at (7, 5): x > y).
     let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && (r1 >> 8) % 8 < 2 && r3 & 0xFF < 255);
@@ -772,17 +780,39 @@ fn a_nursery_cell_never_splits_breeds_or_grazes_but_pushes_eats_and_kills() {
     assert_eq!((slot(&t, i).energy, slot(&t, i).last_meal), (999 + 200, tick as u32));
 }
 
-// @spec NC-ZOO-PETRI-SIM-023
+// @spec NC-ZOO-PETRI-SIM-049, NC-ZOO-PETRI-SIM-023
 #[test]
-fn a_breed_beside_the_nursery_skips_remains_inside_it() {
-    // c at (8, 4) heading E faces its partner at (9, 4). The clockwise scan from E runs E, SE,
-    // S, SW, W, NW, N, NE: W (7, 4) is a bone inside the nursery, N (8, 5) a bone outside.
-    let c = stepper(1000, 0, 10, 50, 0);
-    let mut partner = cell(g(9, 0, 0, 10, 0, 0, 0, 0), [100, 100, 100], 900, 0, still());
-    partner.flags = DORMANT;
-    let inside = bone([7; 3]);
-    let t = one(&[(at(8, 4), c), (at(9, 4), partner), (at(7, 4), inside), (at(8, 5), bone([8; 3]))]);
-    assert_eq!(slot(&t, at(7, 4)), inside, "the nursery bone is unchanged");
-    let child = slot(&t, at(8, 5));
-    assert_eq!((child.kind, child.heading, child.energy), (kind::LIVE, 2, 160), "the child lands outside");
+fn a_kin_pair_beside_the_nursery_does_not_breed_inside_the_runway() {
+    // c at (8, 4), outside the nursery but inside the runway, faces a fertile kin partner with
+    // bones on both sides of the nursery edge: the runway forbids the breed.
+    // The runway's drift 255 resets the heading: pick draws whose outward choice at (8, 4) is E.
+    let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && (r1 >> 8) % 9 < 4 && r3 & 0xFF < 255);
+    let c = cell(g(255, 0, 0, 10, 0, 0, 0, 50), [100, 100, 100], 1000, 0, rng);
+    let partner = cell(g(9, 0, 0, 10, 0, 0, 0, 0), [100, 100, 100], 900, 0, still());
+    let t = one(&[(at(8, 4), c), (at(9, 4), partner), (at(7, 4), bone([7; 3])), (at(8, 5), bone([8; 3]))]);
+    assert_eq!(slot(&t, at(8, 4)).heading, 0, "c faced its partner");
+    assert_eq!(slot(&t, at(7, 4)), bone([7; 3]));
+    assert_eq!(slot(&t, at(8, 5)), bone([8; 3]), "no child");
+    assert_eq!(slot(&t, at(9, 4)).energy, 899, "the partner paid nothing (only its own drain)");
+}
+
+// @spec NC-ZOO-PETRI-SIM-049
+#[test]
+fn a_cell_at_20_5_is_a_runway_cell_and_one_at_32_5_is_not() {
+    // A plant genome: in the runway it moves (speed and drift 255) and never goes dormant;
+    // beyond it, it photosynthesises in place and sleeps.
+    let rng = rng_where(|r1, _, r3| r1 & 0xFF < 255 && r3 & 0xFF < 255);
+    let plant = cell(g(0, 0, 0, 1, 0, 0, 0, 0), [1, 2, 3], 500, 0, rng);
+    let t = one(&[(at(20, 5), plant)]);
+    assert_eq!(slot(&t, at(20, 5)).kind, kind::EMPTY, "the runway plant stepped out of (20, 5)");
+    let (t, tick) = one_at(&[(at(32, 5), plant)]);
+    let s = slot(&t, at(32, 5));
+    assert_eq!((s.kind, s.energy, s.flags, s.sleep_tick), (kind::LIVE, 503, DORMANT, tick as u32), "a plant at (32, 5)");
+    // A fertile mover facing a bone: pushes it in the runway, splits onto it beyond.
+    let m = stepper(1001, 0, 10, 0, 0);
+    let t = one(&[(at(20, 5), m), (at(21, 5), bone([5; 3]))]);
+    assert_eq!(slot(&t, at(22, 5)), bone([5; 3]), "pushed at (20, 5)");
+    let t = one(&[(at(32, 5), m), (at(33, 5), bone([5; 3]))]);
+    let c = slot(&t, at(33, 5));
+    assert_eq!((c.kind, c.energy), (kind::LIVE, 500), "split at (32, 5)");
 }
