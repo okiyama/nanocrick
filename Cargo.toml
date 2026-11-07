@@ -12,6 +12,7 @@ members = [
     "conformance/layout",
     "gym/fraud-velocity",
     "zoo/ants",
+    "zoo/petri",
 ]
 
 # Shared package metadata. The published packages are `nanocrick` (the facade users add),

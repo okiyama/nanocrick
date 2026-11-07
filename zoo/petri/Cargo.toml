@@ -1,0 +1,21 @@
+[package]
+name = "nc-petri"
+description = "petri: a dish of cells laid over the display one to one, every cell a nanocrick slot (petri-design)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[[bin]]
+name = "nc-petri"
+path = "src/main.rs"
+
+[dependencies]
+# A pure consumer of the facade crate (petri-design §1).
+nanocrick = { path = "../../crates/nanocrick" }
+bytemuck.workspace = true
+sha2.workspace = true
+png = "0.18.1"
+wgpu = "30.0.1"
+winit = "0.30.13"
+pollster = "0.4.0"
