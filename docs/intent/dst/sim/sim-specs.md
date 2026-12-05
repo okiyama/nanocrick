@@ -86,9 +86,9 @@ Design: `sim-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 
 ## Undefined Behaviour (`-UB-`)
 
-- [ ] **NC-DST-SIM-UB-001** — The `ub` test target (`crates/nanocrick-dst/tests/ub.rs`) shall make no file-system, environment-variable or host-clock access, so that it runs under miri's default isolation.
-- [ ] **NC-DST-SIM-UB-002** — The `ub` test target shall cast `WireRecord`, `StateSlot` and `SavepointHeader` to and from byte arrays with `bytemuck`, both aligned and through `pod_read_unaligned`.
-- [ ] **NC-DST-SIM-UB-003** — The `ub` test target shall run a single-stage pipeline over `SimStorage`, `SimSource` and `SimSink` whose operator calls every `SlotRef` accessor, including typed accessors at odd offsets and `as_ptr`.
-- [ ] **NC-DST-SIM-UB-004** — The `ub` test target shall run a `1,1,1` pipeline over `SimStorage`, `SimSource` and `SimSink` with ring capacity `1` and with ring capacity `2`.
-- [ ] **NC-DST-SIM-UB-005** — While compiled under `cfg(miri)`, the `ub` test target shall use at most 64 slots and 256 records per pipeline.
-- [ ] **NC-DST-SIM-UB-006** — `cargo +nightly miri test -p nanocrick-dst --test ub` shall pass with no undefined-behaviour or data-race report.
+- [x] **NC-DST-SIM-UB-001** — The `ub` test target (`crates/nanocrick-dst/tests/ub.rs`) shall make no file-system, environment-variable or host-clock access, so that it runs under miri's default isolation.
+- [x] **NC-DST-SIM-UB-002** — The `ub` test target shall cast `WireRecord`, `StateSlot` and `SavepointHeader` to and from byte arrays with `bytemuck`, both aligned and through `pod_read_unaligned`.
+- [x] **NC-DST-SIM-UB-003** — The `ub` test target shall run a single-stage pipeline over `SimStorage`, `SimSource` and `SimSink` whose operator calls every `SlotRef` accessor, including typed accessors at odd offsets and `as_ptr`.
+- [x] **NC-DST-SIM-UB-004** — The `ub` test target shall run a `1,1,1` pipeline over `SimStorage`, `SimSource` and `SimSink` with ring capacity `1` and with ring capacity `2`.
+- [x] **NC-DST-SIM-UB-005** — While compiled under `cfg(miri)`, the `ub` test target shall use at most 64 slots and 256 records per pipeline.
+- [x] **NC-DST-SIM-UB-006** — `cargo +nightly miri test -p nanocrick-dst --test ub` shall pass with no undefined-behaviour or data-race report.
