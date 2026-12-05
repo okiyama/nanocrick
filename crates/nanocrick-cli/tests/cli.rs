@@ -558,3 +558,17 @@ fn savepoint_inspect_prints_slab_write_offset() {
     let o = Command::new(EXE).args(["savepoint", "inspect"]).arg(r.p("sp.a")).output().unwrap();
     assert_eq!(json_field(&String::from_utf8_lossy(&o.stdout), "slab_write_offset").as_deref(), Some("0"));
 }
+
+// @spec NC-CORE-STATE-073
+#[test]
+fn savepoint_export_with_neither_image_present_fails_66_and_writes_nothing() {
+    let d = tmpdir("export-missing");
+    let out = d.join("export.bin");
+    let o = Command::new(EXE).args(["savepoint", "export"]).arg(d.join("sp")).arg("--out").arg(&out).output().unwrap();
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert_eq!(o.status.code(), Some(66), "{err}");
+    assert!(err.contains("NC-E-INPUT-MISSING"), "{err}");
+    assert!(!out.exists() && !d.join("export.bin.tmp").exists(), "export wrote a file");
+    let left: Vec<_> = std::fs::read_dir(&d).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert!(left.is_empty(), "export left {left:?}");
+}
