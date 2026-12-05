@@ -137,3 +137,20 @@ fn an_adapter_without_vertex_storage_or_binding_size_is_refused() {
     assert!(e.contains("max_storage_buffer_binding_size"), "{e}");
     let _ = consts();
 }
+
+// @spec NC-ZOO-ANTS-DVR-003
+#[test]
+fn a_dvr_still_goes_into_both_storage_buffers_so_every_alpha_draws_it_alone() {
+    let Some(mut o) = offscreen(2) else { return };
+    // Two live frames in flight, then the DVR entry under the cursor.
+    let prev = frame(&[(1, at(0, state::FORAGE, 40, 40)), (3, at(1, state::FORAGE, 220, 220))]);
+    let curr = frame(&[(1, at(0, state::FORAGE, 140, 40)), (3, at(1, state::FORAGE, 220, 220))]);
+    let still = frame(&[(1, at(0, state::FORAGE, 90, 200)), (2, at(1, state::CARRY, 200, 120))]);
+    let want = o.render(&still, &still, 1.0);
+    assert_eq!(pixel(&want, 90, 200), [0xd9, 0x40, 0x40]);
+    assert_eq!(pixel(&want, 200, 120), [0x30, 0xc0, 0xe0]);
+    for alpha in [0.0, 0.5, 1.0] {
+        let img = o.render_still(&prev, &curr, &still, alpha);
+        assert!(img == want, "alpha {alpha}: the still alone, at its own positions, in state_prev and state_curr");
+    }
+}

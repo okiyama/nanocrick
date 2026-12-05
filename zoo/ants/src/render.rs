@@ -335,6 +335,19 @@ impl Offscreen {
     pub fn render(&mut self, prev: &[u8], curr: &[u8], alpha: f32) -> Vec<u8> {
         self.r.upload_frame(prev);
         self.r.upload_frame(curr);
+        self.draw_and_read(alpha)
+    }
+
+    /// Uploads `prev` then `curr` as two consecutive frames, shows `still` as the window does
+    /// when the DVR cursor moves (§7.2), and renders one frame at `alpha`; returns the pixels.
+    pub fn render_still(&mut self, prev: &[u8], curr: &[u8], still: &[u8], alpha: f32) -> Vec<u8> {
+        self.r.upload_frame(prev);
+        self.r.upload_frame(curr);
+        self.r.show_still(still);
+        self.draw_and_read(alpha)
+    }
+
+    fn draw_and_read(&mut self, alpha: f32) -> Vec<u8> {
         let view = self.texture.create_view(&wgpu::TextureViewDescriptor::default());
         let mut enc = self.r.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("offscreen") });
         self.r.draw(&mut enc, &view, OFF, OFF, alpha);

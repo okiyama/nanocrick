@@ -112,3 +112,97 @@ fn the_controls_handle_drives_a_headless_run() {
     assert_eq!((rep.ticks, rep.last_epoch), (1, 1));
     let _ = Zoo::new(&z2.dir, p);
 }
+
+// @spec NC-ZOO-PETRI-VIEW-024
+#[test]
+fn the_png_writer_has_two_buffers_the_observer_waits_for_one_and_the_handler_never_waits() {
+    use std::io::Read;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::{Duration, Instant};
+    let mut p = params(64, 36);
+    p.weather = 8;
+    let dir = scratch("png-writer");
+    // Each picture path is a FIFO: the writer thread blocks opening it until the test reads it,
+    // so the test decides when an encoding finishes.
+    std::fs::create_dir_all(dir.join("frames")).unwrap();
+    for tick in 1..=3 {
+        let st = std::process::Command::new("mkfifo").arg(frame_path(&dir, tick)).status().expect("mkfifo");
+        assert!(st.success());
+    }
+    let sc = p.slot_count();
+    let t = StateTable::new(sc);
+    let (publ, mut obs) = channel(sc, 4);
+    let controls = Controls::new(p);
+    let mut h = PetriRules::new(&p, Arc::new(SeedHints::new()), Some(publ), RulesOpts::default());
+    for tick in 1..=3 {
+        h.on_tick(tick, 0, &t);
+    }
+    // The observer writes a timelapse picture of every frame it applies.
+    let mut pics = Pictures::new(&dir, p.w, p.h, 1, controls.clone());
+    let applied = Arc::new(AtomicU64::new(0));
+    let a2 = applied.clone();
+    let observer = std::thread::spawn(move || {
+        while a2.load(Ordering::SeqCst) < 3 {
+            match obs.with_next(|f| {
+                pics.on_frame(f);
+                f.tick
+            }) {
+                Some(tick) => a2.store(tick, Ordering::SeqCst),
+                None => std::thread::sleep(Duration::from_millis(1)),
+            }
+        }
+        pics
+    });
+    // Should an assertion fail, the FIFOs are drained before the writer is joined (no hang).
+    let mut unblock = Unblock((1..=3).map(|tick| frame_path(&dir, tick)).collect());
+    // Pictures 1 and 2 hold both buffers while the writer is stuck on picture 1: the observer
+    // waits inside the frame of tick 3 for a free buffer.
+    let t0 = Instant::now();
+    while applied.load(Ordering::SeqCst) < 2 && t0.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(applied.load(Ordering::SeqCst), 2, "the observer waits for a buffer at the third picture");
+    // The handler never waits: forty more ticks run while the observer is stuck.
+    let t0 = Instant::now();
+    for tick in 4..=43 {
+        h.on_tick(tick, 0, &t);
+    }
+    assert!(t0.elapsed() < Duration::from_secs(5), "the handler ran on: {:?}", t0.elapsed());
+    assert_eq!(applied.load(Ordering::SeqCst), 2, "the observer was still waiting");
+    // Reading picture 1 frees a buffer: the observer takes it and applies tick 3.
+    unblock.0.clear();
+    let readers: Vec<_> = (1..=3u64)
+        .map(|tick| {
+            let path = frame_path(&dir, tick);
+            std::thread::spawn(move || {
+                let mut b = Vec::new();
+                std::fs::File::open(path).unwrap().read_to_end(&mut b).unwrap();
+                b
+            })
+        })
+        .collect();
+    let mut pics = observer.join().unwrap();
+    assert_eq!(applied.load(Ordering::SeqCst), 3);
+    assert!(pics.finish().is_empty());
+    for (k, r) in readers.into_iter().enumerate() {
+        let b = r.join().unwrap();
+        let info = png::Decoder::new(std::io::Cursor::new(b)).read_info().unwrap().info().clone();
+        assert_eq!((info.width, info.height), (p.w, p.h), "picture {}", k + 1);
+    }
+    assert_eq!(pics.written().len(), 3);
+}
+
+/// Drains every FIFO still listed when dropped, so a blocked PNG writer can finish.
+struct Unblock(Vec<std::path::PathBuf>);
+
+impl Drop for Unblock {
+    fn drop(&mut self) {
+        for path in self.0.drain(..) {
+            std::thread::spawn(move || {
+                use std::io::Read;
+                let _ = std::fs::File::open(path).and_then(|mut f| f.read_to_end(&mut Vec::new()));
+            });
+        }
+    }
+}

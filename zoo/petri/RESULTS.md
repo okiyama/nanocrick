@@ -64,3 +64,14 @@ provide (AGENTS.md, Environment). Under WSLg (Mesa `lvp` software adapter, 640 �
 60 Hz) the window opens and the observer path writes timelapse frames at the paced tick rate
 (3,600 ticks in 60 s). To be recorded from a native run on the RTX 3080:
 `cargo run --release -p nc-petri` (fullscreen on the primary monitor, one tick per refresh).
+
+## Observed under WSL2 (llvmpipe)
+
+Date 2026-12-05. Platform: **WSL2** (kernel 6.18.58.1-microsoft-standard-WSL2) with WSLg, the
+release window as an X11 client under XWayland and its window manager, Mesa `lvp` adapter. Not a
+hardware measurement.
+Command: `NC_ZOO_DESKTOP=1 DISPLAY=:0 cargo test -p nc-petri --test window on_a_desktop -- --nocapture`.
+
+- With `--size 64x36`, the window was 2560 × 1440 at `+2560+0` in the `_NET_WM_STATE_FULLSCREEN`
+  state, exactly the monitor petri-design §7.1 chooses (three 2560 × 1440 monitors, none marked
+  primary, so the first listed), and closing it exited `0` (NC-ZOO-PETRI-VIEW-021).

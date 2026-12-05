@@ -505,7 +505,11 @@ An unknown flag, a flag outside its range, `--headless` without `--ticks`, and `
 
 ### 8.2 Rendering
 
-The headless render check of §6.6 on the software adapter. The window, the surface format, the PNG writer thread and the mouse are window-only and checked by running the exhibit natively.
+- **Render check.** The headless render check of §6.6 on the software adapter.
+- **Window checks.** The checks of start-up step 2 that the window offers the start-up (`window_check`: the adapter's capabilities and limits, then the surface format) are driven through the start-up order with synthetic capabilities and surface formats: each missing capability or limit, and a surface with no non-`Srgb` 8-bit format, exits `69` naming it, after the usage checks of steps 1 and 2 and before any file is created or changed, `--fresh` included.
+- **PNG writer.** The picture paths are FIFOs, so the test decides when an encoding finishes: with the writer stuck on the first picture, two pictures take the two buffers, the observer waits inside the frame of the third, and the handler keeps ticking.
+- **Window** (a private X server, `zoo-design.md` §2.7). A left click queues the `SEED` of the cell `cursor_to_cell` gives, with genome, colour and PRNG seed from the viewer stream, and the right button queues nothing; a grid whose slot region exceeds the window adapter's buffer limits exits `69` naming the limit, with no file created.
+- **Fullscreen.** A window manager grants fullscreen, and a private server has none. The request (borderless fullscreen on the monitor of §7.1, `PresentMode::Fifo`) is checked in the window's source; the window covering that monitor in the fullscreen state is checked on the desktop's own X display by a test that runs only with `NC_ZOO_DESKTOP=1`, injects no input and closes the window as a window manager does.
 
 ### 8.3 Spec map
 

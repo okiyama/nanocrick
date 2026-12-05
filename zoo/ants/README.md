@@ -68,6 +68,8 @@ The headless JSON line:
 
 ## Tests
 
-`cargo test -p nc-ants` runs everything headless. The render tests draw into an offscreen
+`cargo test -p nc-ants` runs the simulation headless. The render tests draw into an offscreen
 texture on the software adapter (Mesa lavapipe) and report `unavailable` when no adapter with
-vertex-stage storage buffers exists.
+vertex-stage storage buffers exists. The window tests run `nc-ants` under a private `Xvfb` and
+press its keys and mouse buttons through XTest (`tests/x11/x11drive.py`); they report
+`unavailable` without `Xvfb`, `python3`, `libXtst` or an adapter that can present to the window.

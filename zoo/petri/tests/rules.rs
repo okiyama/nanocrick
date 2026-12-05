@@ -792,3 +792,28 @@ fn the_per_ring_empty_counts_equal_a_scan_after_every_tick() {
         assert!((0..W * HR).all(|i| h.is_empty_cell(i) == (slot(&t, i).kind == kind::EMPTY)), "the empty bitmap, tick {tick}");
     }
 }
+
+// @spec NC-ZOO-PETRI-SIM-061
+#[test]
+fn the_handler_reads_and_writes_whole_cells_only_through_slot_refs_owning_every_byte() {
+    // A structural check of the handler's source (`PetriRules`, src/rules.rs), comments removed.
+    let src = include_str!("../src/rules.rs");
+    let code: String = src.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join(" ");
+    let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
+    let body = |sig: &str| {
+        let at = code.find(sig).unwrap_or_else(|| panic!("rules.rs has no {sig}"));
+        let rest = &code[at + sig.len()..];
+        rest[..rest.find(" fn ").unwrap_or(rest.len())].to_string()
+    };
+    // The handler's two slot refs: `get` loads a whole cell, `put` stores one, each on
+    // `slot(i).with_owned(u64::MAX)`; no other line of the handler takes a slot ref.
+    assert_eq!(code.matches(".slot(").count(), 2, "slot refs outside get and put");
+    assert!(body("fn get(t: &StateTable, i: u32) -> CellSlot").contains("t.slot(i).with_owned(u64::MAX).load::<CellSlot>()"));
+    assert!(body("fn put(&mut self, t: &StateTable, i: u32, c: &CellSlot)").contains("t.slot(i).with_owned(u64::MAX).store(c);"));
+    // No other way to write the table or to make a cell from its bytes: `as_bytes` is a shared
+    // `&[u8]`, so every write goes through `put`, and every whole cell through `get`.
+    for banned in ["write_slot", "read_slot", "as_bytes_mut", "as_mut_ptr", "unsafe", "bytemuck", "from_bytes", "pod_read", "t.load(", "state.load(", "transmute"] {
+        assert!(!code.contains(banned), "rules.rs uses {banned}");
+    }
+    assert!(code.matches("Self::get(t, ").count() >= 5 && code.matches("self.put(t, ").count() >= 10, "the turns go through get and put");
+}

@@ -213,8 +213,8 @@ pub fn read_manifest(dir: &Path) -> Result<Option<Params>, Exit> {
 
 /// Steps 1 (manifest part) to 5 of the start-up order (§5.4); returns the zoo, ready to run.
 /// In windowed mode `monitor` is the monitor (`None` when there is none) and
-/// `adapter_check(slot_count)` the renderer's adapter check (`Err` names the missing
-/// capability, exit 69); headless passes `None` and a check that is never called.
+/// `adapter_check(slot_count)` the window's checks of its adapter and surface (`Err` names what
+/// is missing, exit 69); headless passes `None` and a check that is never called.
 // @spec NC-ZOO-PETRI-CLI-004, NC-ZOO-PETRI-CLI-005, NC-ZOO-PETRI-CLI-006, NC-ZOO-PETRI-CLI-007, NC-ZOO-PETRI-CLI-008, NC-ZOO-PETRI-CLI-009, NC-ZOO-PETRI-CLI-017, NC-ZOO-PETRI-CLI-021, NC-ZOO-PETRI-CLI-024, NC-ZOO-PETRI-CLI-025
 pub fn startup(f: &Flags, monitor: Option<Monitor>, adapter_check: &mut dyn FnMut(u64) -> Result<(), String>) -> Result<Zoo, Exit> {
     let dir = f.dir();

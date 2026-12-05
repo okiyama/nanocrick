@@ -69,6 +69,10 @@ string. Measurements live in `RESULTS.md`.
 
 ## Tests
 
-`cargo test -p nc-petri` runs everything headless on small grids (64 × 36 and below). The render
-tests draw into an offscreen texture on the software adapter and report `unavailable` when no
-adapter with compute shaders and fragment-stage storage buffers exists.
+`cargo test -p nc-petri` runs on small grids (64 × 36 and below). The render tests draw into an
+offscreen texture on the software adapter and report `unavailable` when no adapter with compute
+shaders and fragment-stage storage buffers exists. The window tests run `nc-petri` under a private
+`Xvfb` and press its keys and mouse buttons through XTest (`tests/x11/x11drive.py`); they report
+`unavailable` without `Xvfb`, `python3`, `libXtst` or an adapter that can present to the window.
+`NC_ZOO_DESKTOP=1` adds a check on the desktop's own display that the window is fullscreen on the
+chosen monitor (it opens a fullscreen window for a moment and injects no input).

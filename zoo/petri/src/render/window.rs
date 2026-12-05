@@ -4,8 +4,9 @@
 //!
 //! `winit` reads monitors only inside the event loop, so the windowed start-up runs there: the
 //! window opens, the primary monitor is read, and the caller's `start` closure performs steps
-//! 2–5 of the start-up order (§5.4) with the monitor and an adapter check for the window's own
-//! adapter, returning the [`Session`] to run. Nothing in this module creates or changes a file.
+//! 2–5 of the start-up order (§5.4) with the monitor and the window's checks ([`window_check`]:
+//! its own adapter and surface), returning the [`Session`] to run. Nothing in this module creates
+//! or changes a file.
 use super::gpu::{self, Caps};
 use super::Renderer;
 use crate::cli::Monitor;
@@ -47,8 +48,8 @@ pub struct Session {
     pub sim: Sim,
 }
 
-/// The adapter check offered to `start`: `Err(message)` (exit `69`) when the window's adapter
-/// lacks a capability of §6.2 for `slot_count`.
+/// The window's checks offered to `start`: `Err(message)` (exit `69`) when the window's adapter
+/// lacks a capability of §6.2 for `slot_count` or its surface offers no usable format.
 pub type AdapterCheck<'a> = &'a mut dyn FnMut(u64) -> Result<(), String>;
 
 /// The surface format: the first non-`Srgb` 8-bit RGBA or BGRA format the surface offers, so the
@@ -59,8 +60,17 @@ pub fn pick_format(offered: &[wgpu::TextureFormat]) -> Option<wgpu::TextureForma
     offered.iter().copied().find(|f| matches!(f, F::Bgra8Unorm | F::Rgba8Unorm))
 }
 
+/// The window's checks of start-up step 2 (§5.4, §6.2) for a grid of `slot_count` slots: the
+/// adapter's capabilities and limits ([`gpu::check_caps`]), then the surface format
+/// ([`pick_format`]). `Err` names what is missing (exit `69`); `Ok` is the surface format.
+// @spec NC-ZOO-PETRI-VIEW-010, NC-ZOO-PETRI-VIEW-029
+pub fn window_check(caps: &Caps, offered: &[wgpu::TextureFormat], slot_count: u64) -> Result<wgpu::TextureFormat, String> {
+    gpu::check_caps(caps, slot_count)?;
+    pick_format(offered).ok_or_else(|| format!("the surface offers no non-Srgb 8-bit format (Bgra8Unorm or Rgba8Unorm); it offers {offered:?}"))
+}
+
 /// Runs the windowed mode: opens the window, calls `start` with the primary monitor (`None` when
-/// the platform reports none) and the adapter check, then runs the session's simulation on its
+/// the platform reports none) and the window's checks, then runs the session's simulation on its
 /// own thread while the window applies every frame and draws until `Esc`, window close or the end
 /// of the simulation. Returns once the simulation thread has returned and the queued PNGs are
 /// written.
@@ -132,15 +142,19 @@ impl App<'_> {
         let surface = inst.create_surface(window.clone()).map_err(|e| WindowExit::new(69, format!("surface: {e}")))?;
         let adapter = pollster::block_on(inst.request_adapter(&wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, force_fallback_adapter: false, compatible_surface: Some(&surface), apply_limit_buckets: false }))
             .map_err(|e| WindowExit::new(69, format!("no GPU adapter: {e}")))?;
-        // The surface check, before `start`, so before any file is created or changed.
         let size = window.inner_size();
         let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).ok_or_else(|| WindowExit::new(69, "the surface is not supported by the adapter"))?;
         let offered = surface.get_capabilities(&adapter).formats;
-        config.format = pick_format(&offered).ok_or_else(|| WindowExit::new(69, format!("the surface offers no non-Srgb 8-bit format (Bgra8Unorm or Rgba8Unorm); it offers {offered:?}")))?;
-        config.present_mode = wgpu::PresentMode::Fifo;
         let caps = Caps::of(&adapter);
-        let mut check = move |sc: u64| gpu::check_caps(&caps, sc);
-        let s = start(mon.map(|(_, i)| i), &mut check)?;
+        // The adapter and surface checks run inside `start`, at step 2 of the start-up order:
+        // after the usage checks and before any file is created or changed.
+        let mut format = None;
+        let s = {
+            let mut check = |sc: u64| window_check(&caps, &offered, sc).map(|f| format = Some(f));
+            start(mon.map(|(_, i)| i), &mut check)?
+        };
+        config.format = format.ok_or_else(|| WindowExit::new(70, "the start-up returned without the window checks"))?;
+        config.present_mode = wgpu::PresentMode::Fifo;
         let (device, queue) = gpu::open_device(&adapter, s.slot_count).map_err(|e| WindowExit::new(69, e))?;
         surface.configure(&device, &config);
         let r = Renderer::new(device, queue, config.format, s.w, s.h, s.slot_count);

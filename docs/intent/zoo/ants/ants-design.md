@@ -421,7 +421,8 @@ Each input calls a method of the zoo's `Controls` handle (`pause`, `resume`, `st
 
 ### 10.3 Rendering
 
-The headless render check of §6.3, on the software adapter.
+- **Render check.** The headless render check of §6.3, on the software adapter. On the same adapter, a DVR still shown after two live frames draws the still alone at every `alpha`, since it is written into both storage buffers (§7.2).
+- **Window** (a private X server, `zoo-design.md` §2.7). With the source paused, a left and a right press queue 64 red and 64 blue `SPAWN`s at the pointer's arena position, home at the colony's nest, into the lowest free slots with none named twice, and the middle button queues nothing; with two barriers committed, `[` and `]` show the older and the newest committed snapshot, checked against the window's pixels; `Esc` and a window-manager close each end the run at a frame boundary with exit `0`.
 
 ### 10.4 Measurements
 
