@@ -153,4 +153,4 @@ flowchart TD
   - `docs/intent/dst/dst-design.md` (`NC-DST` sub-HLD) over `sim/` and `conformance/`
   - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) over `fraud-velocity/` and `lob-matcher/`
   - `docs/intent/zoo/zoo-design.md` (`NC-ZOO` sub-HLD) over `ants/` (`ants-design.md`, `ants-specs.md`, `NC-ZOO-ANTS`) and `petri/` (`petri-design.md`, `petri-specs.md`, `NC-ZOO-PETRI`)
-- Project decisions: `docs/decisions/embeddable-rust-pivot.md`, `docs/decisions/repository-split.md`, `docs/decisions/rust-first-release.md` (superseded by the pivot for the runtimes it kept)
+- Project decisions: `docs/decisions/embeddable-rust-pivot.md`, `docs/decisions/repository-split.md`, `docs/decisions/rust-first-release.md` (superseded by the pivot for the runtimes it kept); `docs/decisions/positioning.md` (what the crate adds for a team that already runs Flink, the landscape, and where it is weaker)
