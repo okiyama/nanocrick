@@ -115,12 +115,17 @@ fn the_cobol_dumpers_without_a_runnable_cobc_exit_69_naming_the_tool() {
     }
 }
 
-/// `nc-layout --out OUT` with `cobc` hidden: `PATH` is the directories of the current `PATH` that
-/// hold no `cobc`.
+/// `nc-layout --out OUT` with `cobc` hidden: a directory holding a `cobc` whose version command
+/// fails is put first on `PATH`, so `cobc` counts as missing while `cc` and the rest of `PATH`
+/// stay reachable (a system `cobc` shares `/usr/bin` with `cc`).
 fn drive_without_cobc(out: &Path) -> Output {
+    let shadow = scratch("shadow-cobc");
+    let p = shadow.join("cobc");
+    std::fs::write(&p, "#!/bin/sh\nexit 127\n").unwrap();
+    std::fs::set_permissions(&p, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     let path = std::env::var_os("PATH").unwrap_or_default();
-    let kept: Vec<PathBuf> = std::env::split_paths(&path).filter(|d| !d.join("cobc").exists()).collect();
-    Command::new(EXE).arg("--out").arg(out).env("PATH", std::env::join_paths(kept).unwrap()).output().unwrap()
+    let dirs = std::iter::once(shadow).chain(std::env::split_paths(&path));
+    Command::new(EXE).arg("--out").arg(out).env("PATH", std::env::join_paths(dirs).unwrap()).output().unwrap()
 }
 
 // @spec NC-DST-CONF-038
