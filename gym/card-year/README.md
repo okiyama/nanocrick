@@ -153,4 +153,4 @@ digest     9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962
 
 With `--kill-seed 7` added, the digest is the same. The suites `kills`, `matrix`, `invariants`, `oracle` and `determinism` include version 2 streams, and `oracle` adds worked payment cases on both sides of a due date and of a statement cut. `kills` runs the year under kills at `--scale long` only, and compares it with the oracle at its last savepoint only.
 
-Not attacked: payment fields under `barriers`, `sim`, `power`, `engine` and `external`, which use version 1 streams. Returned, reversed or disputed payments do not exist. The size of the minimum and the end-of-day cut-off are house rules.
+`external` kills runs over three streams with payments, and `engine` has six cases on a table with payments; the design gives a reason for each engine attack that is not repeated there. Not attacked: payment fields under `barriers`, `sim` and `power`, which use version 1 streams. Returned, reversed or disputed payments do not exist. The size of the minimum and the end-of-day cut-off are house rules.
