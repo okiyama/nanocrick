@@ -1185,6 +1185,69 @@ fn parameters_are_refused_before_the_target_and_the_target_before_too_few_approv
     assert!(e.message.contains(dir.to_str().unwrap()), "the target decides the message: {e:?}");
 }
 
+/// One way to break each rule of `world-design.md` §2.1 and §2.2, as parameters to set, in the order in which
+/// `generate` judges the rules: the parameters' own ranges, the rules that join two of them, `slot_count`.
+/// Every other parameter keeps its default, with which the change breaks this rule alone.
+const BROKEN_RULES: &[&[(&str, &str)]] = &[
+    &[("accounts", "0")],
+    &[("start_date", "1999-12-31")],
+    &[("end_date", "2100-01-01")],
+    &[("settlement_period_s", "7000")],
+    &[("approvals_per_account", "0")],
+    &[("issuers", "0")],
+    &[("merchants", "0")],
+    &[("limit_bands", "0:1:2")],
+    &[("limit_step", "0")],
+    &[("cycle_day_min", "0")],
+    &[("cycle_day_max", "0")],
+    &[("activity_classes", "0:300")],
+    &[("candidates_per_day", "0")],
+    &[("hour_weights", "1")],
+    &[("burst_permille", "1001")],
+    &[("burst_size_min", "0")],
+    &[("burst_size_max", "0")],
+    &[("burst_gap_max_s", "0")],
+    &[("categories", "0:1:1:2")],
+    &[("submission_step_s", "7")],
+    &[("clearing_lag_weights", "0")],
+    &[("prompt_permille", "1001")],
+    &[("prompt_max_s", "0")],
+    &[("end_date", "2027-12-31")],
+    &[("end_date", "2038-01-08")],
+    &[("cycle_day_min", "20"), ("cycle_day_max", "10")],
+    &[("activity_classes", "1:24001")],
+    &[("burst_size_min", "20"), ("burst_size_max", "10")],
+    &[("burst_gap_max_s", "86400")],
+    &[("accounts", "4294967295")],
+];
+
+// @spec NC-GYM-CARD-WORLD-235
+#[test]
+fn of_two_broken_rules_the_first_in_the_order_of_the_design_decides_the_refusal() {
+    let dir = scratch("rule-order").join("absent");
+    let refusal = |changes: &[(&str, &str)]| {
+        let mut p = WorldParams::slice();
+        for (name, value) in changes {
+            p.set(name, value).expect("the text form is right");
+        }
+        refused(make(&p, &dir), 64, &format!("{changes:?}"))
+    };
+    let alone: Vec<String> = BROKEN_RULES.iter().map(|rule| refusal(rule)).collect();
+    let mut pairs = 0;
+    for (i, first) in BROKEN_RULES.iter().enumerate() {
+        assert!(names(&alone[i], first[0].0), "{first:?}: {}", alone[i]);
+        for later in &BROKEN_RULES[i + 1..] {
+            // Two rules broken through one parameter cannot be broken at once.
+            if later.iter().any(|(name, _)| first.iter().any(|(other, _)| name == other)) {
+                continue;
+            }
+            assert_eq!(refusal(&[*first, *later].concat()), alone[i], "{first:?} before {later:?}");
+            pairs += 1;
+        }
+    }
+    assert!(pairs > 400, "{pairs} pairs");
+}
+
 // @spec NC-GYM-CARD-WORLD-083, NC-GYM-CARD-WORLD-208
 #[test]
 fn generate_replaces_what_a_killed_call_left() {

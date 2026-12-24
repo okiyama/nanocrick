@@ -161,7 +161,7 @@ fn assert_clean(report: &SuiteReport, assertion: &str, evaluated: u64) {
 }
 
 // The processes run over every stream of the scale.
-// @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173
+// @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-RULES-INV-027
 #[test]
 fn the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary() {
     let report = matrix::matrix(&context("suite", Scale::Fast)).unwrap();
@@ -745,7 +745,7 @@ fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
     assert_eq!(different_ingress(&first, &generated("seed-other", &other)), Ok(()));
 }
 
-// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478
+// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-RULES-INV-025
 #[test]
 fn determinism_passes_at_the_fast_scale() {
     let report = determinism::determinism(&context("determinism", Scale::Fast)).unwrap();

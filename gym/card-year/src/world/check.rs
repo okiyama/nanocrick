@@ -354,7 +354,7 @@ impl<'a> Checker<'a> {
     /// W14, for one `CLEARING` leg.
     // @spec NC-GYM-CARD-WORLD-127, NC-GYM-CARD-WORLD-225
     fn clearing(&mut self, r: &WireRecord, i: u64) {
-        // FORK: a request whose own message holds this leg counts as earlier (W9 is broken either way).
+        // A request whose own message holds this leg counts as earlier (§7.1).
         let holds = self.requests.get_mut(&Leg::read(r).approval_slot).is_some_and(|q| {
             let first = !std::mem::replace(&mut q.cleared, true);
             first && q.timestamp_ns < r.timestamp_ns && q.amount == r.primary_value && q.payload == r.payload
@@ -407,6 +407,7 @@ impl<'a> Checker<'a> {
     /// W16.
     // @spec NC-GYM-CARD-WORLD-129, NC-GYM-CARD-WORLD-224
     fn derived_lines_follow(&self, manifest: &Manifest) -> bool {
+        // FORK: `requests_expected_approved = clearings + clearings_beyond_range`, true of every well-formed stream as it is first written, is not judged (§7.2).
         let world = &manifest.world;
         manifest.statements_per_account == self.plan.statements()
             && manifest.slot_count == self.plan.slot_count()
