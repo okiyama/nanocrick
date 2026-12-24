@@ -19,6 +19,9 @@ use std::sync::{Arc, Mutex};
 /// Rules version 2.
 #[path = "settle/payments.rs"]
 mod payments;
+/// Which approvals a step visits.
+#[path = "settle/index.rs"]
+mod index;
 
 const HOUR: u64 = 3_600 * SECOND_NS;
 /// 2028-01-01.

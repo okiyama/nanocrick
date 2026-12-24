@@ -20,7 +20,7 @@ fn minimum(balance: i128) -> i128 {
 
 impl Run {
     /// The same table in a run that follows rules version `version`.
-    fn at_version(mut self, version: u32) -> Run {
+    pub(super) fn at_version(mut self, version: u32) -> Run {
         let params = RunParams { rules_version: version, ..*self.constants.params() };
         self.constants = RunConstants::new(&params).expect("accepted parameters");
         self
@@ -30,7 +30,7 @@ impl Run {
         Run::new(accounts, JAN_1, 60, 4).at_version(2)
     }
     /// The same table and constants a second time.
-    fn copy(&self) -> Run {
+    pub(super) fn copy(&self) -> Run {
         let r = Run { table: StateTable::new(self.table.slot_count()), ..*self };
         r.load(&self.bytes());
         r
@@ -984,7 +984,7 @@ fn step_at(steps: &[Step], hour: u64) -> &Step {
     steps.iter().find(|s| s.timestamp_ns == at(JAN_1, hour)).expect("a TICK at every hour")
 }
 
-fn assert_holds(r: &Run, table: &[u8], want: &[Change]) {
+pub(super) fn assert_holds(r: &Run, table: &[u8], want: &[Change]) {
     for &(slot, name, value) in want {
         let got = read(&table[slot as usize * 64..][..64], field_of(r.kind(slot), name));
         assert_eq!(got, value, "slot {slot} {name}");

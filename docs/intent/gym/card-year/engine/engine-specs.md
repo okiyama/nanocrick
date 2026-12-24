@@ -76,7 +76,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-TICK-002** — When the runtime calls `Settlement` with a TICK that is not effective (`rules-design.md` §6.1), `Settlement` shall change slot 0 as that section prescribes for an ignored TICK.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-003** — When the runtime calls `Settlement` with a TICK that is not effective (`rules-design.md` §6.1), `Settlement` shall leave every slot other than slot 0 unchanged.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-004** — If the WORLD slot holds a non-zero `run_tag` other than the run's `RUN_TAG` when a TICK is handled, then `Settlement` shall overwrite it with `RUN_TAG` and handle the TICK as if it had held `RUN_TAG`.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-005** — At an effective TICK, `Settlement` shall confirm and post every approval whose slot bytes make it due under `rules-design.md` §6.3, also when no record of the running process has addressed that approval.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-005** — At an effective TICK, `Settlement` shall confirm and post every approval whose slot bytes make it due under `rules-design.md` §6.3, also when no record of the running process has addressed that approval; for a `Settlement` made by `assemble`, where the table is the one its ingress has produced.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-020** — Where `R` is 2, at an effective TICK, `Settlement` shall credit the `LEDGER.payments_window` of every account as `rules-design.md` §6.5 prescribes, also when no record of the running process has addressed that LEDGER slot.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-021** — Where `R` is 2, when `LEDGER.payments_window` of an account is 4,299,999,957 (above `2^32`) at an effective TICK, `Settlement` shall credit the account with that whole amount.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-022** — Where `R` is 2, when a table that no stream produces makes one closed day `d` both the `due_day` of an open account's last statement and, by `dom(d) = cycle_day`, the day of its next cycle close, with `cycles_closed` 1, `C` at least 2, `minimum_due` 2,500 on that statement, and `cycle_payments`, `payments_window` and `past_due` 0, `Settlement` shall, at an effective TICK that closes day `d` alone, set `flags` of the new statement to 1 (`PAST_DUE`), because the due test of a day comes before its cycle close.
@@ -85,7 +85,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 ## Settlement: determinism
 
 - [ ] **NC-GYM-CARD-ENGINE-TICK-006** — The slot table `Settlement` leaves after a TICK shall be the same for any `tick_id`, given equal `timestamp_ns` and an equal table before the call.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-007** — A newly constructed `Settlement` and one that has handled earlier TICKs shall leave equal tables, given the same manifest, the same TICK and equal tables before the call.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-007** — A newly constructed `Settlement` and one that has handled earlier TICKs shall leave equal tables, given the same manifest, the same TICK and equal tables before the call; for a `Settlement` made by `assemble`, where that table is the one its ingress has produced.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-008** — `Settlement` shall read no clock.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-009** — `Settlement` shall perform no file, network or terminal I/O.
 
@@ -97,10 +97,25 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-TICK-011** — If any account's AUTH slot does not satisfy `window_base <= window_next <= N` at an effective TICK, then `Settlement` shall panic, in debug and release builds alike.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-012** — If, at an effective TICK, `cycles_closed` of any account exceeds `C`, then `Settlement` shall panic before it writes any byte, in debug and release builds alike.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-014** — When `Settlement` panics on a TICK, every byte of the slot table shall be as it was before the call.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-015** — `Settlement` shall not panic for any content of the slot table and any TICK, at `R` = 1 and at `R` = 2, except on the bounds of `NC-GYM-CARD-ENGINE-TICK-011` and `NC-GYM-CARD-ENGINE-TICK-012`.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-015** — `Settlement` shall not panic for any content of the slot table and any TICK, at `R` = 1 and at `R` = 2, except on the bounds of `NC-GYM-CARD-ENGINE-TICK-011` and `NC-GYM-CARD-ENGINE-TICK-012` and, in a build with debug assertions, on the check of `NC-GYM-CARD-ENGINE-SETTLE-076`.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-016** — `Settlement` shall compute every sum and difference that it stores in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), in debug and release builds alike.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-017** — `Settlement` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that `window_base + 16` with `AUTH.window_base` (`u16` at byte 2) = 65,530 is 65,546 and selects no request number below it.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-013** — `Settlement` shall allocate no heap memory while handling a TICK that does not end in a panic.
+
+## Settlement: which approvals a step visits
+
+`Settlement::new` makes a handler without a source; `assemble` makes one with the source it is given. A slot is *noted* when a `pull` of that source returned a record with `category_code` 3 or 4 whose `domain_id` is that APPROVAL slot. An approval is *due* when, after the window close of the step, the confirm rule or the post rule of `rules-design.md` §6.3 applies to it. A *full scan* visits each of the `A × N` approvals once.
+
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-070** — When a `Settlement` made by `assemble` settles an effective TICK and no line of this section demands a full scan, it shall visit exactly the approvals with a request number in `window_base .. window_next` of their account before the step and those noted since the `pull` that brought the previous effective TICK, that `pull` included, each once.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-071** — After every TICK, a `Settlement` made by `assemble` shall leave the table that one made by `Settlement::new` leaves, given the same ingress, for any partition, batch size and ring capacity.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-072** — At the first effective TICK of a run, fresh or resumed from a savepoint image, `Settlement` shall make a full scan.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-073** — `Settlement` made by `Settlement::new` shall make a full scan at every effective TICK.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-074** — When a `pull` returned a slot to note while 65,536 noted slots were held, `Settlement` shall make a full scan at each effective TICK up to and including the first one that stands in a later `pull`.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-075** — When an approval is still due after a settlement step, `Settlement` shall make a full scan at the next effective TICK.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-076** — If, in a build with debug assertions, an approval is due at an effective TICK that `Settlement` settles without a full scan, and is not among those it is about to visit, then `Settlement` shall panic before it writes any byte, with the slot and the TICK's `timestamp_ns` in the message.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-077** — When a TICK is not effective, `Settlement` shall keep every noted slot for the next effective TICK.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-078** — The source that `assemble` puts around the caller's shall return the records, counts, errors and sidecar offsets of the caller's source unchanged, and pass on every `seek` and `restore_sidecar`.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-079** — Noting slots and finding the approvals to visit shall allocate no heap memory after `assemble` has returned.
 
 ## The rules version of a run
 
@@ -132,7 +147,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-RUN-014** — Where `Options::stop_at_epoch` is given, the pipeline built by `assemble` shall stop as the engine defines for that value.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-016** — When `run_constants` accepts the `Manifest` given to `assemble`, `assemble` shall call the tick function it is given exactly once, with `Settlement`, and register the handler the function returns.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-100** — If the tick function given to `assemble` returns an error, then `assemble` shall return that error unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-017** — Where the caller of `start` passes `NoWrappers`, the pipeline shall run on the `FileSource`, the `FileSink`s, the `FsStorage` and the `Settlement` that `start` made, without a wrapper between them and what `start` itself adds.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-017** — Where the caller of `start` passes `NoWrappers`, the pipeline shall run on the `FileSource`, the `FileSink`s, the `FsStorage` and the `Settlement` that `start` made, without a wrapper between them other than those that `start` and `assemble` add.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-018** — `assemble` shall not itself open, create or lock any file.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-019** — When `assemble` is given a `Manifest` that `run_constants` accepts, for a stream or a savepoint image that `start` would refuse, it shall still return a pipeline, provided the engine's builder accepts the configuration.
 
