@@ -116,7 +116,7 @@ impl PaymentParams {
 }
 
 /// The names of the payment settings, in the order of their lines (§2.4, §6.1).
-pub(super) const PAYMENT_SETTINGS: [&str; 7] = [
+pub const PAYMENT_SETTINGS: [&str; 7] = [
     "payer_classes",
     "payment_lead_weights",
     "payment_late_max_days",
