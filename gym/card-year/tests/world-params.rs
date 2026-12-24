@@ -1300,7 +1300,6 @@ fn one_tick() -> MutationRequest {
 
 // @spec NC-GYM-CARD-WORLD-078, NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-083, NC-GYM-CARD-WORLD-084, NC-GYM-CARD-WORLD-086, NC-GYM-CARD-WORLD-208, NC-GYM-CARD-WORLD-209
 #[test]
-#[ignore = "needs lanes world-gen, world-mutate"]
 fn mutate_treats_its_target_directory_as_generate_does() {
     let root = scratch("mutate");
     let base = root.join("base");
@@ -1335,7 +1334,6 @@ fn mutate_treats_its_target_directory_as_generate_does() {
 
 // @spec NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211
 #[test]
-#[ignore = "needs lanes world-gen, world-mutate"]
 fn a_base_file_of_mutate_is_exit_66_when_missing_and_74_when_unreadable() {
     let root = scratch("base");
     let (base, target) = (root.join("base"), root.join("t"));
@@ -1365,7 +1363,6 @@ fn a_stream_given_to_check_is_exit_66_when_missing_and_74_when_unreadable() {
 
 // @spec NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn an_edited_stream_is_exit_66_when_missing_and_74_when_it_cannot_be_read_or_its_manifest_not_written() {
     let dir = scratch("edited");
     let describe = || manifest_for_edited(&slice_manifest(), &dir, "cut", RecordCountChoice::Base);
