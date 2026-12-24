@@ -133,7 +133,7 @@ At an effective TICK the handler visits the accounts in ascending order. For eac
 - takes the two amounts from the run constants;
 - writes `cycle_late_fee` and `posted_balance` of the account's LEDGER slot. It writes no AUTH slot: the pass at the end of the step derives `open_to_buy` from the new balance.
 
-The bound on the slots a charge reads is held by what it depends on (`NC-GYM-CARD-ENGINE-SETTLE-080` to `NC-GYM-CARD-ENGINE-SETTLE-083`): the fee is the same whatever any other statement holds.
+What the requirement lines bound is the influence of the slots (`NC-GYM-CARD-ENGINE-SETTLE-080` to `NC-GYM-CARD-ENGINE-SETTLE-083`): the fee is the same whatever any other statement holds. The number of reads follows from this design and has no line, because no output shows it.
 
 The next cycle close copies `cycle_late_fee` into `late_fee` of the statement it cuts, computes `minimum_due` with it, and sets it to 0 on LEDGER. The due tests of a day look at one statement for each account, and only those that fail look at up to five more, so the charge adds a cost per missed minimum and none per account, day or TICK.
 
@@ -396,7 +396,7 @@ pub fn start<W: Wrappers>(
 
 **How the fee amounts travel.** They are the manifest's lines `late_fee_first` and `late_fee_repeat`, which only a version 3 manifest has, and take the same path: the fields `late_fee_first: u32` and `late_fee_repeat: u32` of `wire::RunParams`, then `RunConstants::late_fees()`, which only `Settlement` reads. `run_constants` puts 0 in both fields for a manifest of version 1 or 2. `RunConstants::new` judges them at `R = 3` alone; below that it ignores whatever they hold, and `late_fees()` is `None`, so no caller can meet an amount that is not a parameter of its run. Every value is stated in the manifest, so no default is applied here: the defaults of the rules enter when the parameters of a stream are made (`../world/world-design.md` §2.5).
 
-A `Manifest` with rules version 2 or 3 always carries its payment settings, one with rules version 3 also its fee amounts, and no other does: the type `world::Rules` has no value for any other combination, and every `Manifest` has a text (`../world/world-design.md` §11, `NC-GYM-CARD-WORLD-303`). This leaf relies on both, since `RUN_TAG` is a hash of that text. Two manifests of one stream under the two versions therefore differ in the line `rules_version` and in the lines the higher version adds, never in the first alone. A `Manifest` of a version without rules, which `run_constants` refuses, is one whose `params.rules` is `Rules::of(4)`, for example.
+A `Manifest` with rules version 2 or 3 always carries its payment settings, one with rules version 3 also its fee amounts, and no other does: the type `world::Rules` has no value for any other combination, and every `Manifest` has a text (`../world/world-design.md` §11, `NC-GYM-CARD-WORLD-303`). This leaf relies on both, since `RUN_TAG` is a hash of that text. Two manifests of one stream under the two versions therefore differ in the line `rules_version` and in the lines that only one of the two has, never in the first alone. A `Manifest` of a version without rules, which `run_constants` refuses, is one whose `params.rules` is `Rules::of(4)`, for example.
 
 **What module `wire` provides for the versions.** `ops`, `settle`, `run`, `world` and `proof` share these items. What the module holds beside them does not depend on the version.
 

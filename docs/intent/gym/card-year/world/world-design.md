@@ -53,7 +53,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 | Term | Meaning |
 |---|---|
 | Request | An authorization request: one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg |
-| Version 1 stream, version 2 stream, version 3 stream | A stream whose manifest has `rules_version` 1, 2 or higher, 3. *Version 1 parameters*, *version 2 parameters* and *version 3 parameters* are those of such a stream |
+| Version 1 stream, version 2 stream, version 3 stream | A stream whose manifest has `rules_version` 1; 2 or higher; 3. *Version 1 parameters*, *version 2 parameters* and *version 3 parameters* are those of such a stream |
 | Payment | A message of one `PAYMENT` leg. Only a version 2 stream has payments |
 | Payment number | The number of a payment among its account's payments of the whole run: 0, 1, 2, … in stream order |
 | Range | The `D` days from `start_date` to `end_date`. `start` is 00:00 UTC of the first day (the rules' `START_NS`), `end` 00:00 UTC of the day after the last (`END_NS`) |
@@ -178,19 +178,22 @@ The defaults are those of the rules leaf (`rules-design.md` §2.1). No rule join
 - **Few records.** The purchases are sparse, there is one settlement step a day and there are no bursts, so the stream stays small although the range is long.
 - **Amounts on both sides of 2,500.** The smallest usual minimum payment is 2,500 cents. With both amounts above it, as the defaults are, a fee over such a minimum is 2,500 whether it is a first or a repeat one, and a wrong choice between the two could not be seen. Here a first fee is charged in full over that minimum and a repeat fee is capped by it, so the two differ. A repeat fee is charged in full where the minimum is larger, and a first fee is capped where the whole balance is below 2,000.
 - **Who is late, and when.** Accounts that pay short, late or not at all bring fees month after month. The gaps of six and seven cycles come from accounts that pay in time and miss the due day once in a while by the edge draw (§4.6).
+- **No account overpays.** With the default seed no account draws `over`. The sets `payments` and `year` have such accounts.
 - **No declines for funds.** The limits lie far above what the accounts spend. Declines are the business of the other sets.
 
-What a table made from this stream must hold, by the rules of version 3, is the *fee floor*. The first column names a statement `c` of an account, and a fee of a statement is its `late_fee`:
+What a table made from this stream must hold, by the rules of version 3, is the *fee floor*. The first column names a statement `c` of an account, and a fee of a statement is its `late_fee`. "The six before" are the statements before `c`, at most six and fewer when fewer exist, the first statements of an account included:
 
 | Situation | What a statement `c` shows |
 |---|---|
-| First fee in full | a fee of 2,000, no fee on the six statements before, and a minimum above 2,000 on statement `c − 1` |
-| First fee capped | a fee below 2,000 that equals the minimum of statement `c − 1`, and no fee on the six statements before |
-| Repeat fee in full | a fee of 2,900, a fee on one of the six statements before, and a minimum above 2,900 on statement `c − 1` |
-| Repeat fee capped | a fee from 2,001 to 2,899 that equals the minimum of statement `c − 1`, and a fee on one of the six statements before |
+| First fee in full | a fee of 2,000, no fee on the six before, and a minimum above 2,000 on statement `c − 1` |
+| First fee capped | a fee below 2,000 that equals the minimum of statement `c − 1`, and no fee on the six before |
+| Repeat fee in full | a fee of 2,900, a fee on one of the six before, and a minimum above 2,900 on statement `c − 1` |
+| Repeat fee capped | a fee from 2,001 to 2,899 that equals the minimum of statement `c − 1`, and a fee on one of the six before |
 | Six cycles apart | a fee above 2,000, a fee on statement `c − 6`, and none on the five between |
 | Seven cycles apart | a fee of 2,000, a fee on statement `c − 7`, none on the six between, and a minimum above 2,000 on statement `c − 1` |
 | One cent short | a fee, and `payments` one cent below the minimum of statement `c − 1` |
+| Minimum met exactly | no fee, and `payments` equal to the minimum, above 0, of statement `c − 1` |
+| Paid too late | a fee, and `payments` of at least the minimum of statement `c − 1` |
 | In two years | a fee on a statement that closes in 2028 and one on a statement of the same account that closes in 2029 |
 
 When a change of the generator makes the set miss the floor, its values change, never the floor.
@@ -1043,7 +1046,7 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **Fee amounts in the manifest** | Two parameter lines, always stated at version 3 and refused below it | Lines only when they differ from the defaults; ignoring them at versions 1 and 2 | One text for one set of values keeps the manifest canonical, and a later change of the defaults cannot change what an old stream means. Ignored lines would let a reader believe in fees that no run charges. |
 | **A cardholder's view of fees** | None: the statement decides, and the fee is in its balance and minimum | Payers who react to a fee, by paying in time afterwards for example | It would need the model to say more about a statement, and new draws. The gaps between fees that the rules ask about come from the edge draw. |
 | **Small version 3 set** | Its own named set, `fees`, over twelve cycles | `payments` at version 3; `year` at version 3 | Two or three cycles cannot hold a gap of six or seven. The year holds all of it at a size that the fast tier cannot run at every barrier. |
-| **Fee amounts of `fees`** | 2,000 and 2,900 | The defaults, 3,000 and 4,100 | Over a minimum of 2,500 both defaults are capped to the same fee, and in this world every pair of fees seven cycles apart has such a minimum. A program that looks back seven cycles in place of six would then pass. |
+| **Fee amounts of `fees`** | 2,000 and 2,900 | The defaults, 3,000 and 4,100 | Over a minimum of 2,500 both defaults are capped to the same fee. Where the fees seven cycles apart have such a minimum, a program that looks back seven cycles in place of six would pass. |
 | **The fee floor** | Situations read from the oracle's table after the stream | Counts in the manifest; the model's answers to the generator | A fee is an outcome of the rules, and the manifest describes the world. The generator is told a balance and a minimum and needs no more. |
 | **Mutation kinds for the late fee** | None of its own | A kind that moves a payment past its due day by design; one that changes the amounts in the manifest | Kind 41 moves payments behind a TICK, and the edge draw already puts a payment on either side of the due day in the base. A changed manifest is another stream, which the run's tag tells apart. |
 
