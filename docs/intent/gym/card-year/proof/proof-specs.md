@@ -594,7 +594,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 ### Runner
 
-- [x] **NC-GYM-CARD-PROOF-269** — `card-year attack sim` and `card-year attack power` shall build every pipeline with `assemble`.
+- [ ] **NC-GYM-CARD-PROOF-269** — `card-year attack sim`, `card-year attack power` and `card-year attack errors` shall build every pipeline with `assemble`.
 - [x] **NC-GYM-CARD-PROOF-270** — When `card-year attack sim` and `card-year attack power` restart a run after a fault, they shall use another partition than the run before the fault.
 - [x] **NC-GYM-CARD-PROOF-271** — When a run of `card-year attack sim` and `card-year attack power` finishes after a fault, the suite shall fail unless egress, DLQ and export equal those of a run without faults.
 - [x] **NC-GYM-CARD-PROOF-272** — When a run of `card-year attack sim` restarts after a fault, the suite shall fail unless the source was positioned at the ingress offset of the predicted survivor.
@@ -748,6 +748,29 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-850** — If the calls of an uncut run in `card-year attack power` do not end with a `sync` of the egress sink and one of the DLQ sink, then the suite shall fail.
 - [x] **NC-GYM-CARD-PROOF-514** — `card-year attack power` shall print the cases of its two controls apart from those of the sweep.
 
+### Storage that answers with an error
+
+- [ ] **NC-GYM-CARD-PROOF-935** — `card-year attack errors` shall run, at every scale, over `hostile-short` and over `hostile-short-v2`, the stream with the parameters that `proof-design.md` §6.6 gives for rules version 2 and with every mutation kind of that version applied once.
+- [ ] **NC-GYM-CARD-PROOF-936** — Where the scale is `release` or `long`, `card-year attack errors` shall also run over `short` and over `short-v2`, the unmutated stream of `hostile-short-v2`.
+- [ ] **NC-GYM-CARD-PROOF-937** — `card-year attack errors` shall fail, in a case of its own, each call of the storage seam and of both sinks, a `push` of no record excepted, that an uninterrupted run, a run restarted from epoch 1 and a run restarted from the middle epoch, `E / 2` rounded up, make from the first call of the start to the end of the stream.
+- [ ] **NC-GYM-CARD-PROOF-938** — For each call it attacks, `card-year attack errors` shall run a case with `EIO` and no effect; where the call creates, resizes, renames, removes, writes, truncates or syncs, also one with `ENOSPC` and no effect and one with `EIO` after the whole effect; and where it is a `write_at` or a `push`, also one with `ENOSPC` after the first half of the bytes, rounded down.
+- [ ] **NC-GYM-CARD-PROOF-939** — After the failed call of a case of `card-year attack errors`, the storage shall either work again or fail every later call that changes or syncs a file with the same error; for call `n` of its kind (PROOF-941) it shall at scale `fast` work again if `n + n / 4`, the quotient rounded down, is even and keep failing if it is odd, and at `release` and `long` each case shall run with both.
+- [ ] **NC-GYM-CARD-PROOF-940** — When a sync fails without effect in `card-year attack errors` and the storage works again, every later sync of the same file in that run shall report success and make no unsynced effect durable.
+- [ ] **NC-GYM-CARD-PROOF-941** — `card-year attack errors` shall number the calls of each kind over the three runs of a stream from 0 and shall run the cases that fail call `n` of its kind in the partition with number `n mod 4` of `3`, `2,1`, `1,1,1` and `1,2`, and at scale `long` in all four.
+- [ ] **NC-GYM-CARD-PROOF-942** — If the run that met an injected error does not end within `nc_dst::scenario::HANG_LIMIT` with `NC-E-IO`, exit code 74 and the text of that error, then `card-year attack errors` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-943** — If a run of `card-year attack errors` panics, in any of its stages, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-944** — If a run makes a call of the storage seam after the call that failed, then `card-year attack errors` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-945** — If the run that met an injected error leaves a valid image whose counts of egress records and dead letters differ from those of a run without errors at that epoch, or whose counted records are not all in the synced content of the two sinks with the bytes of that run, then `card-year attack errors` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-946** — When a run has ended with an injected error, `card-year attack errors` shall start another over the files it left, on storage that works and in another partition, and shall require it to resume from the last epoch whose commit had closed or, where the failed call is a storage call of the commit of epoch `g`, from `g - 1` or `g`.
+- [ ] **NC-GYM-CARD-PROOF-947** — If the run started after an injected error does not reach END_OF_STREAM with the outputs of a run without errors and an image that violates no invariant, then `card-year attack errors` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-948** — If the oracle does not agree at every barrier, in egress and in dead letters with the run without errors of a stream, then `card-year attack errors` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-949** — `card-year attack errors` shall print the errors planned and landed for each pair of kind of call and error, apart for one stage and for several stages and apart for storage that works again and storage that keeps failing, and shall fail if one of these counts is 0 or differs from the number that the calls of the runs without errors give.
+- [ ] **NC-GYM-CARD-PROOF-950** — If a run without errors in `card-year attack errors` makes other calls in one of the four partitions than in another, lacks the complete commit of an epoch after its start, or does not end with a `sync` of the egress sink and one of the DLQ sink, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-951** — When `card-year run` meets a file size limit, once in the creation of an image and once in a write to egress of which the kernel takes a part, `card-year attack errors` shall require it to exit 74 with `NC-E-IO` and the name of the file, to print no digest and to leave no `digest.txt`.
+- [ ] **NC-GYM-CARD-PROOF-952** — When `card-year run` is started again without the file size limit in the directory of such a run, `card-year attack errors` shall require it to exit 0 with the digest of a run without errors.
+- [ ] **NC-GYM-CARD-PROOF-953** — If `push`, `sync` or `truncate` of a `FileSink`, or `write_at`, `sync_data` or `set_len` of `FsStorage`, reports success on `/dev/full`, then `card-year attack errors` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-954** — When the closing sync of a commit in place has failed, a second run has resumed from that image and the power is cut during the second run with every unsynced effect lost, `card-year attack errors` shall require that after at least one such cut the restart fails with `NC-E-SAVEPOINT-INVALID`, the known break of `proof-design.md` §6.6.
+
 ### Kills from outside
 
 - [x] **NC-GYM-CARD-PROOF-359** — `card-year attack external` shall make, at every scale, two runs over each of `hostile` and `dense` with 10 planned kills each.
@@ -854,7 +877,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 - [x] **NC-GYM-CARD-PROOF-410** — When `card-year attack all` runs, it shall run every suite except `external` and `mutants`.
 - [x] **NC-GYM-CARD-PROOF-411** — Where `--scale` is not given, `card-year attack` shall run at scale `release`.
-- [x] **NC-GYM-CARD-PROOF-412** — When `cargo test -p nc-gym-card -p nc-gym-card-oracle` runs, it shall run the suites `kills`, `barriers`, `sim`, `power`, `matrix`, `invariants`, `oracle`, `determinism` and `engine` at scale `fast`.
+- [ ] **NC-GYM-CARD-PROOF-412** — When `cargo test -p nc-gym-card -p nc-gym-card-oracle` runs, it shall run the suites `kills`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `oracle`, `determinism` and `engine` at scale `fast`.
 - [x] **NC-GYM-CARD-PROOF-667** — When `cargo test --release -p nc-gym-card scale_release -- --ignored` runs, it shall run every test that a line of the world leaf assigns to the scale `release`.
 - [x] **NC-GYM-CARD-PROOF-413** — When a suite of `card-year attack` other than `external` and `mutants` runs on a machine with more than one available core, it shall run its cases on more than one thread.
 - [x] **NC-GYM-CARD-PROOF-414** — The suite `external` shall run one life at a time.
