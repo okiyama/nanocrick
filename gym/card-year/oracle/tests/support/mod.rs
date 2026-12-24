@@ -370,6 +370,66 @@ impl LedgerSlot {
     }
 }
 
+/// A STATEMENT slot, `rules-design.md` §4.5. `bytes` leaves every reserved byte zero.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct StatementSlot {
+    pub previous_balance: i64,
+    pub purchases: i64,
+    pub new_balance: i64,
+    pub closing_day: u32,
+    pub cut_day: u32,
+    pub due_day: u32,
+    pub purchase_count: u16,
+    pub cycle_index: u16,
+    pub status: u8,
+    pub flags: u8,
+    /// Version 3.
+    pub late_fee: u16,
+    pub minimum_due: u32,
+    pub payments: i64,
+}
+
+impl StatementSlot {
+    pub fn bytes(&self) -> [u8; 64] {
+        let mut slot = [0; 64];
+        fill(&mut slot, 0, &self.previous_balance.to_le_bytes());
+        fill(&mut slot, 8, &self.purchases.to_le_bytes());
+        fill(&mut slot, 16, &self.new_balance.to_le_bytes());
+        fill(&mut slot, 24, &self.closing_day.to_le_bytes());
+        fill(&mut slot, 28, &self.cut_day.to_le_bytes());
+        fill(&mut slot, 32, &self.due_day.to_le_bytes());
+        fill(&mut slot, 36, &self.purchase_count.to_le_bytes());
+        fill(&mut slot, 38, &self.cycle_index.to_le_bytes());
+        slot[40] = self.status;
+        slot[41] = self.flags;
+        fill(&mut slot, 42, &self.late_fee.to_le_bytes());
+        fill(&mut slot, 44, &self.minimum_due.to_le_bytes());
+        fill(&mut slot, 48, &self.payments.to_le_bytes());
+        slot
+    }
+}
+
+/// The SplitMix64 generator, for pseudo-random tables and streams that are the same on every run.
+pub struct SplitMix64(pub u64);
+
+impl SplitMix64 {
+    pub fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    /// A value in `0 .. bound`. The small bias does not matter here.
+    pub fn below(&mut self, bound: u64) -> u64 {
+        self.next() % bound
+    }
+    /// True once in `n` times on average.
+    pub fn one_in(&mut self, n: u64) -> bool {
+        self.below(n) == 0
+    }
+}
+
 /// The table positions at which `before` and `after` differ, as (slot, byte of the slot).
 pub fn differences(before: &[u8], after: &[u8]) -> Vec<(u32, usize)> {
     assert_eq!(before.len(), after.len(), "the table keeps its size");

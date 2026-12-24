@@ -6,6 +6,7 @@
 use super::apply_tick;
 use crate::Params;
 
+mod late_fee;
 mod payments;
 
 // ---------------------------------------------------------------------------------------------
