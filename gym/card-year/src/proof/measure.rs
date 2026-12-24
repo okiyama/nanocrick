@@ -31,11 +31,14 @@ mod tests;
 
 /// The stream of P1 to P5 (PROOF-517).
 pub const STREAM: &str = "slice";
+/// Where the stream and the run directories are, from the current directory.
+const SCRATCH: &str = "target/card-year/measure";
 
 /// `card-year measure` (PROOF-383 to PROOF-397, PROOF-517 to PROOF-520).
+// @spec NC-GYM-CARD-PROOF-517
 pub fn measure(args: &MeasureArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
-    let _ = (args, out);
-    todo!()
+    let binary = std::env::current_exe().map_err(|e| ProofError::new(74, format!("the running program: {e}")))?;
+    measure_fixture(STREAM, &binary, Path::new(SCRATCH), args, out)
 }
 
 /// [`measure`] over another fixture, with the given `card-year` binary and scratch directory. The tests use it:
@@ -47,11 +50,12 @@ pub fn measure_fixture(
     args: &MeasureArgs,
     out: &mut dyn Write,
 ) -> Result<CommandEnd, ProofError> {
-    let _ = (fixture, binary, scratch, args, out);
-    todo!()
+    bench::run(args, &mut native::Native::new(fixture, binary, scratch, &args.results), out)
 }
 
 /// Today's date in UTC, an epoch day, for the rows of `RESULTS.md` (§12.2).
+// @spec NC-GYM-CARD-PROOF-401
 pub fn today() -> u32 {
-    todo!()
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.map_or(0, |d| (d.as_secs() / 86_400) as u32)
 }

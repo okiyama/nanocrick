@@ -3,8 +3,11 @@
 
 use super::bench::Timed;
 use super::platform::Platform;
-use super::stats::Spread;
+use super::gate::hundredths;
+use super::samples::TICKS_PER_SECOND;
+use super::stats::{thousandths, Spread};
 use std::collections::BTreeMap;
+use std::fmt::Write;
 
 /// The unit a number is kept in, and the one it is printed in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,6 +22,19 @@ pub enum Unit {
     Picoseconds,
     /// Kept in microseconds, printed in milliseconds with three places.
     Microseconds,
+}
+
+impl Unit {
+    /// Its name in a table, and the text of a value.
+    fn print(self, value: u64) -> (&'static str, String) {
+        match self {
+            Unit::Count => ("count", value.to_string()),
+            Unit::PerSecond => ("per second", value.to_string()),
+            Unit::Nanoseconds => ("µs", thousandths(value)),
+            Unit::Picoseconds => ("ns", thousandths(value)),
+            Unit::Microseconds => ("ms", thousandths(value)),
+        }
+    }
 }
 
 /// One table.
@@ -153,8 +169,46 @@ pub struct Report {
     pub numbers: BTreeMap<&'static str, Spread>,
 }
 
-/// The section, from its heading `## Measurements` to its last line feed (PROOF-385, PROOF-389 to PROOF-396).
+/// The section below its heading, which `evidence::write_measurements` writes, to its last line feed (PROOF-385, PROOF-389 to PROOF-396).
+// @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396, NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399
 pub fn render(report: &Report) -> String {
-    let _ = report;
-    todo!()
+    let p = &report.platform;
+    let platform = if p.wsl2 { "WSL2" } else { "native Linux" };
+    let build = if p.debug { "debug" } else { "release" };
+    let digest: String = report.digest.iter().map(|b| format!("{b:02x}")).collect();
+    let mut text = String::new();
+    let mut line = |label: &str, value: String| {
+        let _ = writeln!(text, "- **{label}**: {value}");
+    };
+    line("Platform", format!("{platform}, kernel {}", p.kernel));
+    line("CPU", p.cpu.clone());
+    line("Memory", format!("{} kB", p.memory_kb));
+    line("File system", format!("{} (run directories)", p.file_system));
+    line("Revision", format!("`{}`", p.revision));
+    line("Build", build.to_owned());
+    line("Clock", "`CLOCK_MONOTONIC_RAW` for every duration".to_owned());
+    line("CPU time", format!("from `/proc/self/stat`, in ticks of {} ms", 1_000 / TICKS_PER_SECOND));
+    line("Lock", format!("`{}`, held exclusively over all timed runs", report.lock));
+    line("Load bound", format!("one-minute load average at most {} at the start of a timed run", hundredths(report.max_load)));
+    line("Highest load seen", format!("{}, waits and ends of runs included", hundredths(report.highest_load)));
+    line("Stream", format!("`{}`: {} authorizations, approved and declined, in {} records", report.stream, report.authorizations, report.records));
+    line("Digest", format!("`{digest}`, reproduced by every timed run"));
+    text.push_str("\nEach number is taken from each run; the median, the minimum and the maximum are those over the runs.\n");
+    text.push_str("P6, stand-in latency, is not measured: the rules define no stand-in.\n");
+    for table in TABLES {
+        let runs = report.numbers.get(table.rows[0].0).map_or(0, |spread| spread.runs);
+        let _ = write!(
+            text,
+            "\n### {}: {}\n\n`{}`\n\nStream `{}`, {runs} runs, {build} build, {platform}; {}.\n\n",
+            table.id, table.title, report.command, report.stream, table.conditions
+        );
+        text.push_str("| Number | Unit | Median | Minimum | Maximum | Runs |\n|---|---|---|---|---|---|\n");
+        for (key, label, unit) in table.rows {
+            // `bench::run` fills every key, or ends without a report.
+            let Some(spread) = report.numbers.get(key) else { continue };
+            let [(name, median), (_, min), (_, max)] = [spread.median, spread.min, spread.max].map(|v| unit.print(v));
+            let _ = writeln!(text, "| {label} | {name} | {median} | {min} | {max} | {} |", spread.runs);
+        }
+    }
+    text
 }

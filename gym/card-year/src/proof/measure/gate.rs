@@ -2,7 +2,7 @@
 //! The conditions a timed run waits for: the lock and the load (`proof-design.md` §12.3).
 
 use crate::proof::ProofError;
-use std::fs::File;
+use std::fs::{File, TryLockError};
 use std::path::Path;
 
 /// The lock file without `--lock`, from the current directory.
@@ -24,8 +24,12 @@ pub trait Machine {
 
 /// The first field of `/proc/loadavg` in hundredths.
 pub fn parse_loadavg(text: &str) -> Option<u32> {
-    let _ = text;
-    todo!()
+    let (whole, cents) = text.split_whitespace().next()?.split_once('.')?;
+    let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
+    if !digits(whole) || !digits(cents) || cents.len() != 2 {
+        return None;
+    }
+    whole.parse::<u32>().ok()?.checked_mul(100)?.checked_add(cents.parse().ok()?)
 }
 
 /// The lock is held, or the machine was too busy, for the whole wait: exit 2. The text says which.
@@ -35,7 +39,8 @@ pub struct TooBusy(pub String);
 /// The exclusive lock and the load bound. Dropping it releases the lock.
 #[derive(Debug)]
 pub struct Gate {
-    _lock: File,
+    /// The open lock file; the kernel ties the lock to this handle.
+    lock: File,
     max_load: u32,
     wait_s: u64,
     highest: u32,
@@ -43,22 +48,76 @@ pub struct Gate {
 
 impl Gate {
     /// Takes the lock, trying again for `wait_s` seconds (PROOF-387, PROOF-520). Makes the file and its directory.
+    // @spec NC-GYM-CARD-PROOF-387, NC-GYM-CARD-PROOF-520
     pub fn lock(path: &Path, max_load: u32, wait_s: u64, machine: &mut dyn Machine) -> Result<Result<Gate, TooBusy>, ProofError> {
-        let _ = (path, max_load, wait_s, machine);
-        todo!()
+        let failed = |e: std::io::Error| ProofError::new(74, format!("{}: {e}", path.display()));
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(failed)?;
+        }
+        // Not truncated: whatever the file holds is not ours.
+        let file = File::options().read(true).write(true).create(true).truncate(false).open(path).map_err(failed)?;
+        let taken = wait_for(wait_s, machine, |_| match file.try_lock() {
+            Ok(()) => Ok(Some(())),
+            Err(TryLockError::WouldBlock) => Ok(None),
+            Err(TryLockError::Error(e)) => Err(failed(e)),
+        })?;
+        Ok(match taken {
+            Some(()) => Ok(Gate { lock: file, max_load, wait_s, highest: 0 }),
+            None => Err(TooBusy(format!("{}: the lock was held elsewhere for {wait_s} s", path.display()))),
+        })
     }
     /// Returns once the load is at or below the bound; every call waits up to `wait_s` seconds of its own (PROOF-386, PROOF-520).
+    // @spec NC-GYM-CARD-PROOF-386, NC-GYM-CARD-PROOF-520
     pub fn wait_until_quiet(&mut self, machine: &mut dyn Machine) -> Result<Result<(), TooBusy>, ProofError> {
-        let _ = (machine, self.max_load, self.wait_s);
-        todo!()
+        let (max_load, wait_s) = (self.max_load, self.wait_s);
+        let mut last = 0;
+        let quiet = wait_for(wait_s, machine, |machine| {
+            last = machine.load()?;
+            self.highest = self.highest.max(last);
+            Ok((last <= max_load).then_some(()))
+        })?;
+        Ok(quiet.ok_or_else(|| {
+            TooBusy(format!("the load average stayed above {} for {wait_s} s and was {} at last", hundredths(max_load), hundredths(last)))
+        }))
     }
     /// Reads the load after a timed run, so that a machine that grew busy during the run shows in the report.
     pub fn observe(&mut self, machine: &mut dyn Machine) -> Result<(), ProofError> {
-        let _ = machine;
-        todo!()
+        self.highest = self.highest.max(machine.load()?);
+        Ok(())
     }
     /// The highest load read so far, waits included, in hundredths.
     pub fn highest_load(&self) -> u32 {
         self.highest
+    }
+}
+
+/// Asks again each second until `ready` gives a value or `wait_s` seconds have passed.
+fn wait_for<T>(
+    wait_s: u64,
+    machine: &mut dyn Machine,
+    mut ready: impl FnMut(&mut dyn Machine) -> Result<Option<T>, ProofError>,
+) -> Result<Option<T>, ProofError> {
+    let start = machine.now_ns();
+    loop {
+        if let Some(value) = ready(machine)? {
+            return Ok(Some(value));
+        }
+        if machine.now_ns().saturating_sub(start) >= wait_s.saturating_mul(1_000_000_000) {
+            return Ok(None);
+        }
+        machine.pause();
+    }
+}
+
+/// Hundredths as a decimal number with two places.
+pub fn hundredths(value: u32) -> String {
+    format!("{}.{:02}", value / 100, value % 100)
+}
+
+impl Drop for Gate {
+    /// Unlocks instead of only closing the handle: a process that is being started holds a copy of it for a moment.
+    fn drop(&mut self) {
+        // Closing the handle, which follows, is all that is left to try.
+        let _ = self.lock.unlock();
     }
 }
