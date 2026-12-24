@@ -5,7 +5,7 @@
 use super::super::draw::{Concern, Draws};
 use super::super::population::{account, merchant};
 use super::super::files::{Files, OutFile};
-use super::super::purchases::{largest_count, ApprovalsCheck as _};
+use super::super::purchases::largest_count;
 use super::super::{ActivityClass, Category, LimitBand, ModelAnswer, ReferenceModel, WorldCounts, WorldError, WorldParams};
 use super::{generate_through, generate_with_files, play, Event, GENERATOR_VERSION};
 use expected::*;
@@ -950,7 +950,6 @@ fn the_pre_pass_finds_the_busiest_account_and_counts_no_attempt_beyond_the_range
 
 // @spec NC-GYM-CARD-WORLD-009, NC-GYM-CARD-WORLD-010, NC-GYM-CARD-WORLD-011
 #[test]
-#[ignore = "needs lane world-params"]
 fn too_few_approvals_per_account_are_refused_with_the_number_that_suffices_or_the_news_that_none_does() {
     let p = |accounts, approvals_per_account| WorldParams { accounts, approvals_per_account, ..slice() };
     assert_eq!(p(1000, 256).check_approvals(256), Ok(()), "as many as the busiest account needs");
@@ -1065,7 +1064,6 @@ impl ReferenceModel for ApprovesAll {
 
 // @spec NC-GYM-CARD-WORLD-079, NC-GYM-CARD-WORLD-080, NC-GYM-CARD-WORLD-081, NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-208
 #[test]
-#[ignore = "needs lane world-params"]
 fn generate_writes_syncs_and_renames_the_stream_before_the_manifest_and_a_failure_of_any_step_is_74() {
     let steps = [
         "create_dir",
@@ -1118,7 +1116,6 @@ fn unit_dir(name: &str) -> PathBuf {
 
 // @spec NC-GYM-CARD-WORLD-207
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_model_that_cannot_be_built_ends_generate_with_70_and_changes_no_file() {
     let dir = unit_dir("refused-model");
     let refuse = |_: &WorldParams| -> Result<Box<dyn ReferenceModel>, WorldError> { Err(WorldError::new(70, "the oracle refuses A")) };

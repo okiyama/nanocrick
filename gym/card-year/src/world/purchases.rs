@@ -5,8 +5,7 @@
 
 use super::draw::{Concern, Draws};
 use super::population::{account, Merchant};
-use super::{WorldError, WorldParams};
-use crate::wire::{APPROVALS_RANGE, MAX_SLOT_COUNT};
+use super::WorldParams;
 
 /// Milliseconds in a day.
 pub(crate) const DAY_MS: u64 = 86_400_000;
@@ -104,28 +103,4 @@ pub(crate) fn largest_count(params: &WorldParams) -> u64 {
         n
     };
     (0..params.accounts).map(count).max().unwrap_or(0)
-}
-
-/// `check_approvals` until lane world-params brings its own.
-// TODO: delete this trait once `WorldParams::check_approvals` of lane world-params is merged. That method is
-// inherent, so every call takes it from then on, and the compiler reports this one as unused.
-pub(crate) trait ApprovalsCheck {
-    /// Refuses `approvals_per_account` when `largest` exceeds it (§4.4; WORLD-009 to WORLD-011).
-    fn check_approvals(&self, largest: u64) -> Result<(), WorldError>;
-}
-
-impl ApprovalsCheck for WorldParams {
-    fn check_approvals(&self, largest: u64) -> Result<(), WorldError> {
-        if largest <= u64::from(self.approvals_per_account) {
-            return Ok(());
-        }
-        let accepted = u32::try_from(largest).ok().filter(|n| {
-            APPROVALS_RANGE.contains(n) && WorldParams { approvals_per_account: *n, ..self.clone() }.slot_count() <= MAX_SLOT_COUNT
-        });
-        let remedy = match accepted {
-            Some(n) => format!("the smallest sufficient value is {n}"),
-            None => "no accepted value suffices".to_owned(),
-        };
-        Err(WorldError::new(64, format!("approvals_per_account is too small for the busiest account; {remedy}")))
-    }
 }

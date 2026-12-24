@@ -6,7 +6,7 @@
 
 use expected::*;
 use nc_gym_card::world::{
-    generate, generate_with, mutate, ActivityClass, Category, LimitBand, Manifest, ModelAnswer, MutationRequest, OracleModel, ReferenceModel,
+    check, generate, generate_with, mutate, ActivityClass, Category, LimitBand, Manifest, ModelAnswer, MutationRequest, OracleModel, ReferenceModel,
     WorldCounts, WorldParams, GENERATOR_VERSION, MUTATION_KINDS,
 };
 use std::collections::BTreeSet;
@@ -111,6 +111,7 @@ fn read(dir: &Path) -> Vec<Rec> {
 fn written(name: &str, p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool) -> (Vec<Rec>, Manifest) {
     let dir = fresh(name);
     let manifest = generate_with(p, &dir, &mut Stub::new(p, approve)).unwrap();
+    assert_eq!(check(&dir.join("ingress.bin"), &manifest), Ok(Vec::new()), "{name}: the checker finds the stream well formed");
     (read(&dir), manifest)
 }
 
@@ -127,9 +128,8 @@ fn names(message: &str, number: usize) -> bool {
     message.split(|c: char| !c.is_ascii_digit()).any(|n| n == number.to_string())
 }
 
-// @spec NC-GYM-CARD-WORLD-017, NC-GYM-CARD-WORLD-064, NC-GYM-CARD-WORLD-065, NC-GYM-CARD-WORLD-068
+// @spec NC-GYM-CARD-WORLD-017, NC-GYM-CARD-WORLD-064, NC-GYM-CARD-WORLD-065, NC-GYM-CARD-WORLD-068, NC-GYM-CARD-WORLD-106
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_file_is_the_expected_stream_byte_for_byte_for_several_worlds_and_models() {
     // The helper encodes the known-answer record of `rules-design.md` §3.6.
     let known = record(1008, 1_830_331_800_000_000_000, 42, 2, 1, 0xA0, 12_345, &leg_payload(42, 13_504, 77, 5411, 2));
@@ -163,7 +163,6 @@ fn the_file_is_the_expected_stream_byte_for_byte_for_several_worlds_and_models()
 
 // @spec NC-GYM-CARD-WORLD-003
 #[test]
-#[ignore = "needs lane world-params"]
 fn equal_parameters_give_equal_files_in_two_directories() {
     let (one, two) = (fresh("same-one"), fresh("same-two"));
     for dir in [&one, &two] {
@@ -176,7 +175,6 @@ fn equal_parameters_give_equal_files_in_two_directories() {
 
 // @spec NC-GYM-CARD-WORLD-027, NC-GYM-CARD-WORLD-028, NC-GYM-CARD-WORLD-029
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_file_begins_with_one_opening_leg_per_account_that_carries_its_limit_and_cycle_day() {
     let p = small();
     let (records, _) = written("openings", &p, &mixed);
@@ -192,7 +190,6 @@ fn the_file_begins_with_one_opening_leg_per_account_that_carries_its_limit_and_c
 
 // @spec NC-GYM-CARD-WORLD-044, NC-GYM-CARD-WORLD-045, NC-GYM-CARD-WORLD-046, NC-GYM-CARD-WORLD-047, NC-GYM-CARD-WORLD-048, NC-GYM-CARD-WORLD-049, NC-GYM-CARD-WORLD-050
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_request_is_two_adjacent_legs_to_the_account_and_to_its_approval_slot_with_one_content() {
     let p = WorldParams { issuers: 3, ..small() };
     let (records, _) = written("requests", &p, &mixed);
@@ -218,7 +215,6 @@ fn a_request_is_two_adjacent_legs_to_the_account_and_to_its_approval_slot_with_o
 
 // @spec NC-GYM-CARD-WORLD-051
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_model_is_asked_about_every_record_of_the_file_once_in_order_with_its_final_bytes() {
     let dir = fresh("asked");
     let mut model = Stub::new(&small(), &mixed);
@@ -229,7 +225,6 @@ fn the_model_is_asked_about_every_record_of_the_file_once_in_order_with_its_fina
 
 // @spec NC-GYM-CARD-WORLD-053, NC-GYM-CARD-WORLD-054, NC-GYM-CARD-WORLD-055
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_dead_letter_of_the_model_ends_the_call_with_70_and_its_position_and_leaves_what_stood_there() {
     let p = small();
     let (records, _) = written("dead-letter-clean", &p, &mixed);
@@ -263,7 +258,6 @@ fn a_dead_letter_of_the_model_ends_the_call_with_70_and_its_position_and_leaves_
 
 // @spec NC-GYM-CARD-WORLD-056, NC-GYM-CARD-WORLD-058, NC-GYM-CARD-WORLD-059, NC-GYM-CARD-WORLD-062
 #[test]
-#[ignore = "needs lane world-params"]
 fn an_approved_request_gets_one_clearing_leg_at_its_approval_slot_with_its_amount_and_payload() {
     let p = small();
     let (records, _) = written("clearings", &p, &mixed);
@@ -287,7 +281,6 @@ fn an_approved_request_gets_one_clearing_leg_at_its_approval_slot_with_its_amoun
 
 // @spec NC-GYM-CARD-WORLD-057
 #[test]
-#[ignore = "needs lane world-params"]
 fn only_the_answer_for_the_auth_decide_leg_makes_a_clearing() {
     // A model that puts every record in egress except the legs that carry the decision.
     let p = small();
@@ -299,7 +292,6 @@ fn only_the_answer_for_the_auth_decide_leg_makes_a_clearing() {
 
 // @spec NC-GYM-CARD-WORLD-063, NC-GYM-CARD-WORLD-101, NC-GYM-CARD-WORLD-102, NC-GYM-CARD-WORLD-103
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_manifest_counts_the_records_of_the_file_and_the_models_answers() {
     let p = small();
     let (records, manifest) = written("counts", &p, &mixed);
@@ -323,7 +315,6 @@ fn the_manifest_counts_the_records_of_the_file_and_the_models_answers() {
 
 // @spec NC-GYM-CARD-WORLD-205
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_generator_version_is_one_and_stands_in_the_manifest() {
     assert_eq!(GENERATOR_VERSION, 1);
     let dir = fresh("version");
@@ -335,7 +326,6 @@ fn the_generator_version_is_one_and_stands_in_the_manifest() {
 
 // @spec NC-GYM-CARD-WORLD-066, NC-GYM-CARD-WORLD-067
 #[test]
-#[ignore = "needs lane world-params"]
 fn clearing_legs_of_one_instant_stand_by_approval_slot_id_and_requests_by_account() {
     // One hour of purchases at millisecond steps by many accounts, all cleared at one second of the day.
     let p = WorldParams {
@@ -363,7 +353,6 @@ fn clearing_legs_of_one_instant_stand_by_approval_slot_id_and_requests_by_accoun
 
 // @spec NC-GYM-CARD-WORLD-069, NC-GYM-CARD-WORLD-070, NC-GYM-CARD-WORLD-071, NC-GYM-CARD-WORLD-072, NC-GYM-CARD-WORLD-073
 #[test]
-#[ignore = "needs lane world-params"]
 fn ticks_checkpoints_and_the_end_of_stream_carry_their_numbers_and_times_in_the_file() {
     let p = small(); // 6 days of 4 windows
     let (records, _) = written("control", &p, &mixed);
@@ -384,7 +373,6 @@ fn ticks_checkpoints_and_the_end_of_stream_carry_their_numbers_and_times_in_the_
 
 // @spec NC-GYM-CARD-WORLD-074
 #[test]
-#[ignore = "needs lane world-params"]
 fn every_record_control_records_included_is_sealed_with_a_crc_that_matches() {
     let (records, _) = written("crc", &small(), &mixed);
     assert!(records.len() > 200);
@@ -396,7 +384,6 @@ fn every_record_control_records_included_is_sealed_with_a_crc_that_matches() {
 
 // @spec NC-GYM-CARD-WORLD-075
 #[test]
-#[ignore = "needs lane world-params"]
 fn every_field_and_payload_byte_the_rules_list_as_zero_is_zero() {
     let (records, _) = written("zeros", &small(), &mixed);
     let mut kinds = BTreeSet::new();
@@ -425,7 +412,7 @@ fn every_field_and_payload_byte_the_rules_list_as_zero_is_zero() {
 
 // @spec NC-GYM-CARD-WORLD-052
 #[test]
-#[ignore = "needs lanes world-params, oracle-intake, oracle-settle"]
+#[ignore = "needs lanes oracle-intake, oracle-settle"]
 fn generate_is_generate_with_and_a_new_oracle_each_time() {
     let p = small();
     let by_hand = fresh("oracle-by-hand");
@@ -490,7 +477,7 @@ ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b
 
 // @spec NC-GYM-CARD-WORLD-213
 #[test]
-#[ignore = "needs lanes world-params, oracle-intake, oracle-settle"]
+#[ignore = "needs lanes oracle-intake, oracle-settle"]
 fn the_default_world_has_the_manifest_the_design_prints() {
     let dir = fresh("default-world");
     generate(&WorldParams::slice(), &dir).unwrap();
@@ -528,7 +515,7 @@ fn reference() -> WorldParams {
 
 // @spec NC-GYM-CARD-WORLD-023
 #[test]
-#[ignore = "needs lanes world-params, oracle-intake, oracle-settle"]
+#[ignore = "needs lanes oracle-intake, oracle-settle"]
 fn the_reference_stream_has_the_digest_held_for_this_generator_version() {
     let manifest = generate(&reference(), &fresh("reference")).unwrap();
     assert_eq!(manifest.records.total, 1_358);
@@ -537,7 +524,7 @@ fn the_reference_stream_has_the_digest_held_for_this_generator_version() {
 
 // @spec NC-GYM-CARD-WORLD-206
 #[test]
-#[ignore = "needs lanes world-params, oracle-intake, oracle-settle, world-mutate; then enter its digest"]
+#[ignore = "needs lanes oracle-intake, oracle-settle, world-mutate; then enter its digest"]
 fn the_reference_stream_with_every_mutation_once_has_the_digest_held_for_this_generator_version() {
     let (base, dir) = (fresh("reference-base"), fresh("reference-mutated"));
     generate(&reference(), &base).unwrap();
