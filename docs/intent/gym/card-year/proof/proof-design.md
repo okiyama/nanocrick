@@ -610,7 +610,7 @@ A cut after a commit closed must leave that epoch as the survivor; a cut inside 
 
 `start` creates the sinks and syncs their directory before the first record, and the sweep does the same before it calls `assemble`. Two controls show that the model can fail a run:
 
-- **Sinks without that step**, over `short` without its first CHECKPOINT. The engine never syncs the directory entry of a sink. A cut between the rename of the first savepoint and the `sync_dir` after it can keep the savepoint and lose a sink's name. The restart notices only when that savepoint counts records in the sink. In a well-formed stream the first commit follows the openings and counts none, and the `sync_dir` that closes it makes the sinks' names durable for good; hence the edit, which makes the first commit one with egress records. The sweep requires that it has. The sweep requires at least one such case, and that each ends in the refusal `NC-E-SINK-SHORT`, never in success with other outputs. This is a finding about the model only: whether a real file system behaves so is not tested.
+- **Sinks without that step**, over `short` without its first CHECKPOINT. The sink of the model does not sync its directory entry, as the engine's `FileSink` does with its first `sync`; the control shows what that sync and the step prevent. A cut between the rename of the first savepoint and the `sync_dir` after it can keep the savepoint and lose a sink's name. The restart notices only when that savepoint counts records in the sink. In a well-formed stream the first commit follows the openings and counts none, and the `sync_dir` that closes it makes the sinks' names durable for good; hence the edit, which makes the first commit one with egress records. The sweep requires that it has. The sweep requires at least one such case, and that each ends in the refusal `NC-E-SINK-SHORT`, never in success with other outputs. This is a finding about the model only: whether a real file system behaves so is not tested.
 - **Syncs that do nothing.** With every `sync_data` and every sink `sync` ignored, at least one restart must break a requirement of the sweep, by an error or by a wrong survivor or output.
 
 This supports the statement "survives the loss of unsynced writes as modelled". The model keeps or loses a page whole, so it never combines a torn page with lost writes. An engine that omits the sync between the slots and the header of a commit in place passes here: the Merkle check refuses a header over lost slots, and the older image takes over. `attack sim` finds that omission in the operation log. The sweep is not evidence about a drive that acknowledges a sync it did not perform, or about a particular file system. The claim made for real processes is "survives `kill -9`", never "survives power loss".
@@ -889,7 +889,7 @@ An altered stream here is an edit whose manifest the world leaf writes with the 
 
 `SIGKILL` of a pipeline with a tick handler on an application profile is what every kill of §5 is, with the `tick` class aimed at the handler itself. The directory entries of the sinks are attacked in the model of §6.4.
 
-Each behaviour of the engine that this table shows to be unsafe on its own (N1 to N4, N9 to N13, and the sinks' names of §6.4) has an entry in `BREAKS.md` with the class `engine`, its command and its seed, and a request in §16 or in `../engine/engine-design.md` §8. This leaf does not change `crates/`.
+Each behaviour of the engine that this table shows to be unsafe on its own (N1 to N4, N9 to N13) has an entry in `BREAKS.md` with the class `engine`, its command and its seed, and a request in §16 or in `../engine/engine-design.md` §8. The loss of the sinks' names of §6.4 has the entry B-010, and `NC-CORE-RT-111` rules it out for `FileSink`. This leaf does not change `crates/`.
 
 ## 11. Attacks on the suite itself
 
@@ -946,7 +946,7 @@ A survivor is a gap in the suite. Whoever finds it lists it in `BREAKS.md` under
 
 The suites see a `sync` at the seam and not what the file adapter behind it does (§5.6, §13.2). The test binary `tests/sync-calls.rs` sees the system calls. It defines `fdatasync` and `fsync` as functions of its own, to which the linker resolves the standard library's references; each makes the real system call and notes the file behind the descriptor. The binary first syncs a file of its own and requires both calls to be noted, so a toolchain that links differently fails the test instead of passing or blaming the engine.
 
-Its one test runs `hostile-short` through `start` without a probe, in two lives, so that creations, rewrites after a restart and commits from the cache all occur. It requires the whole sequence of syncs: the run directory once the sinks are in it, then for each epoch egress, the DLQ and the image, and the directory again after each creation. The binary holds one test because the notes are of the whole process. It is compiled on Linux for x86-64 and AArch64 only, whose system call numbers it names.
+Its one test runs `hostile-short` through `start` without a probe, in two lives, so that creations, rewrites after a restart and commits from the cache all occur. It requires the whole sequence of syncs: the run directory once the sinks are in it, then for each epoch egress, the DLQ and the image, and the directory again after each creation and after the first sync of each sink in a life, which is the engine's own (`NC-CORE-RT-111`). The binary holds one test because the notes are of the whole process. It is compiled on Linux for x86-64 and AArch64 only, whose system call numbers it names.
 
 ## 12. Evidence files and measurements
 
@@ -1243,8 +1243,7 @@ Requests that arise from the attack suite. Those of the pipeline itself are in `
 
 1. **`NC-CORE-STATE`**: distinguish "no savepoint yet" from "savepoint files missing while the sinks hold records" (N4).
 2. **`NC-DST-CONF`**: check the resume offset after each recovery in `nc-conformance crash` (X1), and fail its random loop when fewer kills land before exit than planned (X2). Its named fault points already fail when they do not kill.
-3. **`NC-CORE-STATE`**: sync the directory entry of a file sink before the first commit counts its records (§6.4).
-4. **`NC-DST-SIM`**: accept layout, profile and arbitrary partitions in `scenario::run_once`; offer the model of §6.4 as a mode of `SimStorage`.
+3. **`NC-DST-SIM`**: accept layout, profile and arbitrary partitions in `scenario::run_once`; offer the model of §6.4 as a mode of `SimStorage`.
 
 Open:
 

@@ -59,11 +59,13 @@ fn synced(dir: &Path) -> Vec<String> {
 
 /// What a life has to sync that commits the epochs at these positions: the directory once both sinks are in it (B-010);
 /// then for each epoch egress, the dead letters and the image, whose name a creation makes durable; and both sinks at
-/// the end of the stream, which a life told to stop at an epoch does not reach (§5.2).
+/// the end of the stream, which a life told to stop at an epoch does not reach (§5.2). With its first sync in a life each
+/// sink also syncs its directory (`NC-CORE-RT-111`).
 fn due(positions: std::ops::RangeInclusive<u64>, to_the_end: bool) -> Vec<&'static str> {
     let mut due = vec!["."];
+    let first = *positions.start();
     for g in positions {
-        due.extend(["egress.bin", "dlq.bin"]);
+        due.extend(if g == first { &["egress.bin", ".", "dlq.bin", "."][..] } else { &["egress.bin", "dlq.bin"][..] });
         due.extend(match g {
             1 => ["sp.a.tmp", "."],
             2 => ["sp.b.tmp", "."],

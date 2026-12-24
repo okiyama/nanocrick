@@ -467,7 +467,7 @@ Control records carry CRCs, but the host accepts one without. A CHECKPOINT damag
 | `egress.bin`, `dlq.bin` | the sinks |
 | `lock` | empty; locked, like the directory itself, while a run is in progress (§5.4) |
 
-The sinks stay beside the savepoint. `FileSink` never syncs its parent directory, and the engine syncs the savepoint's directory only when it creates an image, so sinks elsewhere could lose their names in a power cut after a savepoint has counted their records.
+The sinks stay beside the savepoint. `FileSink` syncs the directory that holds its file with its first `sync`, before a savepoint can count its records (`NC-CORE-RT-111`). `create_sinks` (§5.4) syncs the run directory before the first record as well, so the run does not depend on that alone, and with all files in one directory each of these syncs covers every name in it.
 
 `../proof/proof-design.md` adds its own files to the directory and owns the command line. `start` neither reads nor writes a file the table does not name, and none of them changes what it does.
 
@@ -635,7 +635,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Lock** | `flock` through `File::try_lock` on a file in the run directory and on the directory itself, both held by `start` | The file alone; the directory alone; no lock and a warning in the README; a file holding the process id; an `fcntl` record lock | Overlapping runs leave the outputs wrong for good while one of them exits 0, and restarting a process that only seems dead is ordinary operation. With the file alone, removing `lock` during a run lets a second run in. With the directory alone, a program that looks at the lock through the file `lock` would find it free. A process id outlives a kill and can be reused. A record lock does not keep out a second `start` in the same process. |
 | **The path of the run directory** | Resolved once, before the lock | Used as given for every file; every file opened relative to the locked handle of the directory | As given, a link turned after the lock leads the run into a directory it has not locked. The engine takes paths, not handles. |
 | **Exit code when the lock is held** | 75 | 74 | Nothing is broken, and trying again later can succeed. A caller can tell the two apart. |
-| **Creating the sinks** | After `assemble`, followed by one directory sync, in a function over a `Storage` | Opening them first; leaving creation to the engine's first use; a system call trace as the only test | Opened first, a refused start leaves empty files. Left to the engine, a savepoint may be durable before the sinks' names are. |
+| **Creating the sinks** | After `assemble`, followed by one directory sync, in a function over a `Storage` | Opening them first; leaving creation to the engine's first use; a system call trace as the only test | Opened first, a refused start leaves empty files. Left to the engine, the sinks' names are durable at the first commit and not before the first record, and only through `FileSink`. |
 | **Epoch of the resume point** | From the CHECKPOINT record restore read | From the image step 7 read; `last_epoch` less `epochs_committed` | The first reports what should have been resumed. The second is wrong when epoch numbers have gaps. |
 
 ## 8. Open Questions & Future Decisions
