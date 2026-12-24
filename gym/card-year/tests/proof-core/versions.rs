@@ -318,6 +318,31 @@ fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
     }
 }
 
+/// The manifest of a stream with the lines of version 2, relabelled.
+fn relabelled_version_2(version: u32) -> String {
+    let two = manifest(WorldParams { rules: version_2(), ..small_params(8) }, 9, Derivation::None, &[0; 1_280]);
+    let known = String::from_utf8(two.to_bytes()).unwrap();
+    let changed = known.replace("\nrules_version = 2\n", &format!("\nrules_version = {version}\n"));
+    assert_ne!(changed, known);
+    changed
+}
+
+// The reader refuses such a manifest first, for its payment lines; the command still names the version.
+// @spec NC-GYM-CARD-PROOF-666
+#[test]
+fn every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2() {
+    let rows: [(Prepare, &str); 3] = [
+        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(0)).unwrap(), "rules_version is 0,"),
+        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(3)).unwrap(), "rules_version is 3,"),
+        (|d| std::fs::write(d.join("ingress.manifest"), relabelled_version_2(u32::MAX)).unwrap(), "rules_version is 4294967295,"),
+    ];
+    for (prepare, named) in rows {
+        for line in ["run --dir {}", "run --dir {} --fresh", "compare {}", "report statements {}", "report decisions {}", "report summary {}", "check {}"] {
+            refused_rows("unknown-version-of-2-dir", &[(SHORT, prepare, line, 65, &["CARD-E-MANIFEST", named])]);
+        }
+    }
+}
+
 // The version is judged before the image is looked at, so a missing or damaged image is not what the command names.
 // @spec NC-GYM-CARD-PROOF-666
 #[test]
@@ -347,13 +372,9 @@ fn report_and_check_refuse_a_manifest_file_of_an_unknown_rules_version_whatever_
 // @spec NC-GYM-CARD-PROOF-666
 #[test]
 fn report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2() {
-    let two = manifest(WorldParams { rules: version_2(), ..small_params(8) }, 9, Derivation::None, &[0; 1_280]);
-    let known = String::from_utf8(two.to_bytes()).unwrap();
     for version in [0, 3, u32::MAX] {
         let dir = beside("unknown-version-of-2", |t| t, 25);
-        let changed = known.replace("\nrules_version = 2\n", &format!("\nrules_version = {version}\n"));
-        assert_ne!(changed, known);
-        std::fs::write(dir.join("m"), changed).unwrap();
+        std::fs::write(dir.join("m"), relabelled_version_2(version)).unwrap();
         let before = tree(&dir);
         for command in ["report statements", "report decisions", "report summary", "check"] {
             let e = card_year(&dir, &split(&format!("{command} i.img --manifest m")));

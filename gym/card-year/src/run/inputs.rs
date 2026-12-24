@@ -32,10 +32,25 @@ pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError> 
     let mut ingress = open_input(&dir.join(files::INGRESS))?;
     let mut text = Vec::new();
     manifest_file.read_to_end(&mut text).map_err(|e| NcError::io(manifest_path.display(), e))?;
-    let manifest = Manifest::parse(&text).map_err(|e| refusal(MANIFEST, format!("{}: {}", manifest_path.display(), e.message)))?;
+    let manifest = Manifest::parse(&text).map_err(|e| unread(&manifest_path, &text, &e.message))?;
     check_lines(&manifest, manifest.params.statements_per_account(), manifest.params.slot_count())?;
     check_stream(&mut ingress, &manifest)?;
     Ok(manifest)
+}
+
+/// The refusal of a manifest that the world leaf's reader refused with `why`. When the text has an unknown rules
+/// version the message names that, whatever line the reader stopped at.
+// @spec NC-GYM-CARD-ENGINE-RUN-035, NC-GYM-CARD-PROOF-666
+pub(crate) fn unread(path: &Path, text: &[u8], why: &str) -> NcError {
+    let text = String::from_utf8_lossy(text);
+    let version = text.lines().find_map(|line| line.strip_prefix("rules_version = "));
+    let unknown = version.filter(|v| !v.parse().is_ok_and(|v: u32| RULES_VERSIONS.contains(&v)));
+    let why = unknown.map_or(why.to_owned(), unknown_version);
+    refusal(MANIFEST, format!("{}: {why}", path.display()))
+}
+
+fn unknown_version(version: impl std::fmt::Display) -> String {
+    format!("rules_version is {version}, this program follows {} to {}", RULES_VERSIONS.start(), RULES_VERSIONS.end())
 }
 
 /// Opens an input file. A directory opens on Linux and fails at the first read; here it fails to open, so that
@@ -60,7 +75,7 @@ fn check_lines(manifest: &Manifest, statements: u32, slot_count: u64) -> Result<
     let refuse = |why: String| Err(refusal(MANIFEST, format!("{}: {why}", files::MANIFEST)));
     let rules_version = manifest.rules_version();
     if !RULES_VERSIONS.contains(&rules_version) {
-        return refuse(format!("rules_version is {rules_version}, this program follows {} to {}", RULES_VERSIONS.start(), RULES_VERSIONS.end()));
+        return refuse(unknown_version(rules_version));
     }
     if manifest.statements_per_account != statements {
         return refuse(format!("statements_per_account is {}, its parameters give {statements}", manifest.statements_per_account));
