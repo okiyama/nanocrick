@@ -67,6 +67,8 @@ cargo run --release -p nc-gym-card --bin card-year -- run --world year --dir tar
 cargo run --release -p nc-gym-card --bin card-year -- run --world year --kill-seed 7 --dir target/card-year/year
 ```
 
+The first command prints nothing until the year has ended, so silence does not mean that it hangs. It writes the stream before it runs it, and a stream that was killed halfway starts from nothing at the next call: a run that is killed again and again before its stream exists never gets further, while one killed after that resumes from its last savepoint.
+
 `card-year` without arguments prints the full usage.
 
 ## What the digest is
