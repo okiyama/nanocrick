@@ -698,7 +698,7 @@ fn check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_s
     };
     let without_newest = |d: &Path| std::fs::remove_file(newest(d)).unwrap();
     type Damage<'a> = &'a dyn Fn(&Path);
-    let rows: [(&str, Damage, &str, &[&str]); 7] = [
+    let rows: [(&str, Damage, &str, &[&str]); 8] = [
         ("no epochs.tsv", &|d| std::fs::remove_file(d.join("epochs.tsv")).unwrap(), "CARD-E-NOT-LAST", &["epoch 9", "records none", "card-year run"]),
         ("neither epochs.tsv nor the newest image", &|d| { without_newest(d); std::fs::remove_file(d.join("epochs.tsv")).unwrap() }, "CARD-E-NOT-LAST", &["epoch 8", "records none"]),
         ("an image later than every line", &forget_the_last_epoch, "CARD-E-NOT-LAST", &["epoch 9", "epoch 8", "card-year run"]),
@@ -706,6 +706,8 @@ fn check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_s
             let lines = std::fs::read_to_string(other.join("epochs.tsv")).unwrap();
             edit(d, &|_| lines.split_inclusive('\n').take(11).collect());
         }, "CARD-E-NOT-LAST", &["epoch 9", "header", "card-year run --fresh"]),
+        // Its last epoch, 32, is later than the image's, and still nothing here is this run's record.
+        ("the whole epochs.tsv of another run", &|d| std::fs::copy(other.join("epochs.tsv"), d.join("epochs.tsv")).map(|_| ()).unwrap(), "CARD-E-NOT-LAST", &["epoch 9", "epoch 32", "header", "card-year run --fresh"]),
         ("the last LF turned, the newest image damaged", &|d| {
             std::fs::write(newest(d), b"").unwrap();
             edit(d, &|t| t.strip_suffix('\n').unwrap().to_owned() + "\u{b}");
