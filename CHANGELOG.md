@@ -48,6 +48,12 @@ The first release: the reference implementation packaged as a library.
 ### Changed
 - `NC-CORE-RT-083` (tick handlers): the determinism contract now states explicitly that derived memory a handler keeps between calls (an index of slots, a spatial grid) must equal a rebuild from the table at the start of every call, and that a hint naming slots to re-read may only change when that memory is updated. No code change; `zoo/petri` relies on it.
 
+- **Restore refuses epoch 0 (`nanocrick-core`).** A run whose selected savepoint has `epoch_id` 0
+  fails with `NC-E-INPUT-MISMATCH` (exit 65) before it reads the ingress or touches a sink, and
+  `restore::check_ingress` returns that error for such a header. No run commits epoch 0, so only a
+  host that builds images itself (`savepoint::image`, `Store::commit`) can meet this: it gives the
+  image an epoch of 1 or more and puts the CHECKPOINT of that epoch directly before the image's
+  `ingress_record_offset`. `savepoint verify`, `inspect` and `export` accept such a file as before.
 - **Package names (consumers must change their manifests).** The library packages are now
   `nanocrick-abi`, `nanocrick-core` and `nanocrick-datagen` (formerly `nc-abi`, `nc-core`,
   `nc-datagen`). Their library names are unchanged (`nc_abi`, `nc_core`, `nc_datagen`), so no code
