@@ -501,7 +501,6 @@ fn a_finished_run_of_version_2_prints_what_its_files_say_and_the_digest_of_versi
 
 // @spec NC-GYM-CARD-PROOF-407
 #[test]
-#[ignore = "needs the lane of the engine attacks"]
 fn the_breaks_that_must_be_recorded_include_an_image_of_epoch_0_resumed() {
     assert!(evidence::ENGINE_BREAKS.iter().any(|(what, _)| *what == "an image of epoch 0 resumed"));
     let breaks = text(Path::new(env!("CARGO_MANIFEST_DIR")).join("BREAKS.md"));

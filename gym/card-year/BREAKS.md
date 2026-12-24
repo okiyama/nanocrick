@@ -298,11 +298,18 @@ that command and a line it printed; where none does, the reproduction says so.
 - Claim: R2, and the tie of a resume to its stream (B-002)
 - Found by: zero-context inspection of the start-up guards, revision `980cbd5`; the engine's code read by the
   coordinator afterwards
-- Reproduce: no repository command shows this; the description is of the inspector's throwaway test. A case
-  N13 of `card-year attack engine` that forges such an image would show it; there is none yet. The test
-  `insp_epoch_zero_header_moved_offset` (kept outside the repository): take a valid image, set `epoch_id` to
-  0 and `ingress_record_offset` to any of the 13 records whose time the header names, recompute the header
-  CRC, leave the state untouched, start.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n13-epoch`
+  prints `n13-epoch raw: ok, 1 of 1 checks held, shows B-012 of BREAKS.md`
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n13-moved`
+  prints `n13-moved raw: ok, 1 of 1 checks held, shows B-012 of BREAKS.md`
+  What the cases do (engine attack N13): stop a run of 1,358 records after epoch 6 (offset 803), delete the
+  older image, set `epoch_id` of the other to 0 and recompute the header CRC, with the state untouched, run
+  the bare engine again. `n13-epoch` changes nothing else: the engine resumes at record 803 and ends with the
+  right output. `n13-moved` also sets `ingress_record_offset` to 814, directly after the next approved
+  request: the engine resumes there and succeeds, and that approval is not in egress. The inspector's test
+  `insp_epoch_zero_header_moved_offset` (kept outside the repository): the same on `start` before its guard,
+  with the offset at any of the 13 records whose time the header names.
 - What happened: expected, a refusal as for any image that does not belong to this run. Observed, `start`
   returned a passing verdict at all 13 offsets, at 11 of them with output other than the reference; with the
   epoch left at 1 the same forgery is refused with `NC-E-INPUT-MISMATCH` at the 12 wrong offsets. The outcome

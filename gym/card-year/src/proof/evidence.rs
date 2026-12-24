@@ -335,7 +335,7 @@ pub fn check_breaks(text: &str, tests: &BTreeSet<String>) -> Vec<String> {
 
 /// What the engine does wrong on its own (§10), each with the attack that shows it, as the text of its entry in
 /// `BREAKS.md` names it (PROOF-407).
-pub const ENGINE_BREAKS: [(&str, &str); 9] = [
+pub const ENGINE_BREAKS: [(&str, &str); 10] = [
     ("a wrong stream accepted on restore", "engine attack N1"),
     ("altered committed sinks", "engine attack N2"),
     ("a CHECKPOINT with a forged epoch", "engine attack N3"),
@@ -344,6 +344,7 @@ pub const ENGINE_BREAKS: [(&str, &str); 9] = [
     ("an END_OF_STREAM in the middle", "engine attack N10"),
     ("two processes on one directory", "engine attack N11"),
     ("an untagged image resumed", "engine attack N12"),
+    ("an image of epoch 0 resumed", "engine attack N13"),
     ("a sink's name lost in the lost-write model", "card-year attack power"),
 ];
 
