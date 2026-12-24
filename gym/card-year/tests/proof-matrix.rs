@@ -163,7 +163,7 @@ fn assert_clean(report: &SuiteReport, assertion: &str, evaluated: u64) {
 // The processes run over every stream of the scale.
 // @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate wire ops settle run-assemble run-start proof-core proof-kill proof-compare, and the committed goldens"]
+#[ignore = "needs lanes world-params world-gen world-mutate ops settle run-start proof-core proof-kill proof-compare, and the committed goldens"]
 fn the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary() {
     let report = matrix::matrix(&context("suite", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());
@@ -333,7 +333,7 @@ fn cut_statements(image: &Image, manifest: &Manifest) -> usize {
 
 // @spec NC-GYM-CARD-PROOF-531, NC-GYM-CARD-PROOF-532
 #[test]
-#[ignore = "needs lanes wire world-params world-gen world-mutate"]
+#[ignore = "needs lanes world-params world-gen world-mutate proof-core"]
 fn a_mutated_fixture_keeps_its_base_inside_its_own_directory_and_writes_nowhere_else() {
     let around = scratch("base");
     let dir = around.join("run");
@@ -354,7 +354,7 @@ fn a_mutated_fixture_keeps_its_base_inside_its_own_directory_and_writes_nowhere_
 
 // @spec NC-GYM-CARD-PROOF-531
 #[test]
-#[ignore = "needs lanes wire world-params world-gen"]
+#[ignore = "needs lanes world-params world-gen proof-core"]
 fn a_well_formed_fixture_has_no_base() {
     let s = stream("no-base", "short");
     assert_eq!(entries(&s.dir), BTreeSet::from([files::INGRESS.to_owned(), files::MANIFEST.to_owned()]));
@@ -362,7 +362,7 @@ fn a_well_formed_fixture_has_no_base() {
 
 // @spec NC-GYM-CARD-PROOF-531, NC-GYM-CARD-PROOF-532
 #[test]
-#[ignore = "needs lanes wire world-params world-gen world-mutate proof-core"]
+#[ignore = "needs lanes world-params world-gen world-mutate proof-core"]
 fn the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_it() {
     let around = scratch("base-command");
     let dir = around.join("run");
@@ -375,7 +375,7 @@ fn the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_i
 
 // @spec NC-GYM-CARD-PROOF-255
 #[test]
-#[ignore = "needs lanes wire world-params world-gen"]
+#[ignore = "needs lanes world-params world-gen proof-core"]
 fn dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring() {
     let s = stream("window", "dense");
     let ticks: Vec<usize> = s.records.iter().enumerate().filter(|(_, r)| record::classify(r) == RecordClass::Tick).map(|(i, _)| i).collect();
@@ -385,7 +385,7 @@ fn dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring() {
 
 // @spec NC-GYM-CARD-PROOF-256
 #[test]
-#[ignore = "needs lanes wire ops settle run-assemble world-params world-gen proof-core"]
+#[ignore = "needs lanes ops settle world-params world-gen proof-core"]
 fn the_first_statements_of_short_are_cut_in_epoch_six() {
     let s = stream("first-statement", "short");
     let images = run(&s, true).images;
@@ -396,7 +396,7 @@ fn the_first_statements_of_short_are_cut_in_epoch_six() {
 
 // @spec NC-GYM-CARD-PROOF-257
 #[test]
-#[ignore = "needs lanes wire world-params world-gen"]
+#[ignore = "needs lanes world-params world-gen proof-core"]
 fn golden_and_short_hold_a_record_of_every_kind() {
     for name in ["golden", "short"] {
         let s = stream("kinds", name);
@@ -417,7 +417,7 @@ fn approvals(export: &Image, manifest: &Manifest) -> (BTreeSet<u8>, BTreeSet<u8>
 
 // @spec NC-GYM-CARD-PROOF-258, NC-GYM-CARD-PROOF-259, NC-GYM-CARD-PROOF-260
 #[test]
-#[ignore = "needs lanes wire ops settle run-assemble world-params world-gen proof-core"]
+#[ignore = "needs lanes ops settle world-params world-gen proof-core"]
 fn golden_and_short_reach_the_coverage_floor_of_a_well_formed_stream() {
     for name in ["golden", "short"] {
         let s = stream("floor", name);
@@ -435,7 +435,7 @@ fn golden_and_short_reach_the_coverage_floor_of_a_well_formed_stream() {
 
 // @spec NC-GYM-CARD-PROOF-261, NC-GYM-CARD-PROOF-262, NC-GYM-CARD-PROOF-263, NC-GYM-CARD-PROOF-264
 #[test]
-#[ignore = "needs lanes wire ops settle run-assemble world-params world-gen world-mutate proof-core"]
+#[ignore = "needs lanes ops settle world-params world-gen world-mutate proof-core"]
 fn hostile_and_hostile_short_reach_the_coverage_floor_of_a_mutated_stream() {
     for name in ["hostile", "hostile-short"] {
         let s = stream("hostile-floor", name);
@@ -520,7 +520,7 @@ fn a_changed_ingress_is_reported_alone_and_the_outputs_are_not_looked_at() {
 // The golden test.
 // @spec NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-266
 #[test]
-#[ignore = "needs lanes wire ops settle run-assemble world-params world-gen world-mutate proof-core, and the committed goldens"]
+#[ignore = "needs lanes ops settle world-params world-gen world-mutate proof-core, and the committed goldens"]
 fn golden_and_hostile_give_the_committed_goldens() {
     for name in ["golden", "hostile"] {
         let s = stream("goldens", name);
@@ -631,7 +631,7 @@ fn a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_eve
 // No list of commands can show this for all of them; the suite that knows the goldens is the likeliest offender.
 // @spec NC-GYM-CARD-PROOF-268
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate wire ops settle run-assemble run-start proof-core proof-kill proof-compare, and the committed goldens"]
+#[ignore = "needs lanes world-params world-gen world-mutate ops settle run-start proof-core proof-kill proof-compare, and the committed goldens"]
 fn the_matrix_without_write_golden_leaves_the_committed_goldens_alone() {
     let read = || ["golden", "hostile"].map(|n| golden_text(&committed(n)));
     let before = read();
@@ -746,7 +746,7 @@ fn every_stream_a_suite_names_is_a_fixture() {
 
 // @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238
 #[test]
-#[ignore = "needs lanes wire world-params world-gen"]
+#[ignore = "needs lanes world-params world-gen"]
 fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
     let generated = |test: &str, params: &WorldParams| {
         let dir = scratch(test);
@@ -762,7 +762,7 @@ fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
 
 // @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate wire ops settle run-assemble run-start proof-core proof-schedule proof-kill proof-compare"]
+#[ignore = "needs lanes world-params world-gen world-mutate ops settle run-start proof-core proof-schedule proof-kill proof-compare"]
 fn determinism_passes_at_the_fast_scale() {
     let report = determinism::determinism(&context("determinism", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());
