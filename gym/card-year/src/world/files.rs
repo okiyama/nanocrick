@@ -66,6 +66,34 @@ impl OutFile for File {
     }
 }
 
+/// [`Files`] that take everything and keep nothing: a stream written through them leaves only its facts.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Nowhere;
+
+impl Files for Nowhere {
+    fn create_dir(&mut self, _: &Path) -> io::Result<()> {
+        Ok(())
+    }
+    fn create(&mut self, _: &Path) -> io::Result<Box<dyn OutFile>> {
+        Ok(Box::new(io::sink()))
+    }
+    fn rename(&mut self, _: &Path, _: &Path) -> io::Result<()> {
+        Ok(())
+    }
+    fn sync_dir(&mut self, _: &Path) -> io::Result<()> {
+        Ok(())
+    }
+    fn remove(&mut self, _: &Path) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl OutFile for io::Sink {
+    fn sync(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
 /// Length and SHA-256 of a stream file.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct FileFacts {

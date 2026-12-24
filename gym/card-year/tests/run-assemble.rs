@@ -139,14 +139,15 @@ clearings = 19915
 clearings_beyond_range = 819
 ingress_bytes = 10490240
 ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2
+identity = a2da5c64d2e904dbdb296c92de9fc20db6baf87cac294cb31644be7e5d8a37fb
 ";
 
 // ---------------------------------------------------------------- the run constants
 
 // @spec NC-GYM-CARD-ENGINE-RUN-005
 #[test]
-fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_file() {
-    let hash = Sha256::digest(PRINTED.as_bytes());
+fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last() {
+    let hash = Sha256::digest(&PRINTED.as_bytes()[..PRINTED.find("identity = ").unwrap()]);
     let parsed = Manifest::parse(PRINTED.as_bytes()).unwrap();
     assert_eq!(run_tag(&parsed), first_eight(&hash));
     // The same value, computed once with another program.
@@ -593,7 +594,7 @@ fn an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for() {
 }
 
 /// The lines of a manifest that rules version 2 adds (`world-design.md` §6.1).
-const ADDED: [&str; 10] = [
+const DIFFERENT: [&str; 11] = [
     "payer_classes",
     "payment_lead_weights",
     "payment_late_max_days",
@@ -604,6 +605,7 @@ const ADDED: [&str; 10] = [
     "records_payment",
     "payments",
     "payments_beyond_range",
+    "identity",
 ];
 
 // @spec NC-GYM-CARD-ENGINE-RUN-147
@@ -613,7 +615,7 @@ fn an_image_of_the_same_stream_under_the_other_rules_version_is_foreign() {
     // The two manifests differ as the requirement says, and in nothing else.
     let lines = |m: &Manifest| -> Vec<String> {
         let text = String::from_utf8(m.to_bytes()).unwrap();
-        let common = text.lines().filter(|l| !ADDED.contains(&l.split(" = ").next().unwrap()));
+        let common = text.lines().filter(|l| !DIFFERENT.contains(&l.split(" = ").next().unwrap()));
         common.map(|l| if l.starts_with("rules_version = ") { "rules_version" } else { l }.to_string()).collect()
     };
     assert_eq!(lines(&one), lines(&two));

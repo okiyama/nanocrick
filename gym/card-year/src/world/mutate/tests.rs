@@ -928,7 +928,7 @@ fn a_mutated_manifest_keeps_versions_parameters_slot_plan_and_world_counts_of_it
 
 // @spec NC-GYM-CARD-WORLD-147
 #[test]
-fn a_mutated_manifest_ends_with_its_base_its_request_and_one_line_per_application() {
+fn a_mutated_manifest_ends_with_its_base_its_request_one_line_per_application_and_its_identity() {
     let (base, _, manifest) = small_mutated();
     let hex: String = base.manifest.ingress_sha256.iter().map(|b| format!("{b:02x}")).collect();
     let text = String::from_utf8(manifest.to_bytes()).expect("ASCII");
@@ -939,7 +939,8 @@ fn a_mutated_manifest_ends_with_its_base_its_request_and_one_line_per_applicatio
          applied = orphan_clearing:1:11\napplied = checkpoint_repeated:0:4\n",
         "ab".repeat(32)
     );
-    assert!(text.ends_with(&tail), "{text}");
+    let (lines, last) = text.split_at(text.rfind("identity = ").expect("a line identity"));
+    assert!(lines.ends_with(&tail) && last.lines().count() == 1, "{text}");
 }
 
 // @spec NC-GYM-CARD-WORLD-131, NC-GYM-CARD-WORLD-229
