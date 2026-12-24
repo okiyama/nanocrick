@@ -236,6 +236,80 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - Guard: `gym/card-year/tests/settle.rs`:
   `a_cycle_close_after_the_last_statement_slot_is_skipped_and_only_more_statements_than_slots_panic`.
 
+## B-012 An image whose header says epoch 0 resumes at any record, with no barrier check
+
+- Class: engine
+- Status: open (a guard is being written: `start` will refuse an image with epoch 0 as foreign; this entry
+  is updated when it is merged)
+- Claim: R2, and the tie of a resume to its stream (B-002)
+- Found by: zero-context inspection of the start-up guards, revision `980cbd5`; the engine's code read by the
+  coordinator afterwards
+- Reproduce: not yet a repository command. The inspector's test `insp_epoch_zero_header_moved_offset` (kept
+  outside the repository): take a valid image, set `epoch_id` to 0 and `ingress_record_offset` to any of the 13
+  records whose time the header names, recompute the header CRC, leave the state untouched, start.
+- What happened: expected, a refusal as for any image that does not belong to this run. Observed, `start`
+  returned a passing verdict at all 13 offsets, at 11 of them with output other than the reference; with the
+  epoch left at 1 the same forgery is refused with `NC-E-INPUT-MISMATCH` at the 12 wrong offsets. The outcome
+  also said `resumed: false` for a restored image.
+- Root cause: `check_ingress` (`crates/nanocrick-core/src/restore.rs`) verifies that the record before the
+  cursor is the CHECKPOINT of the image's epoch only when `epoch_id > 0`, and does not require offset 0 for
+  epoch 0. No run of the engine writes an image with epoch 0 and a later offset. The card year's `judge`
+  compared the barrier's time only.
+- Fix: none in the engine tonight. In the card year, pending.
+- Guard: pending.
+
+## B-013 A program that exchanges the stream or the images while `start` checks them gets past the checks
+
+- Class: card year
+- Status: open (not defended; the start checks hold for a run directory that no other program changes
+  while `start` holds its lock)
+- Claim: none of R1 to R10; the chain of start checks of engine-design.md §5.2
+- Found by: zero-context inspection of the start-up guards, revision `980cbd5`
+- Reproduce: not yet a repository command. The inspector's tests `insp_stream_exchanged_between_the_hash_and_the_run`
+  and `insp_images_exchanged_between_the_check_and_the_restore` (kept outside the repository). Slow image
+  files (two FIFOs) hold `start` between its checks while another program renames a different stream over
+  `ingress.bin`, or copies the images and sinks of another run with the same slot count and barrier times
+  into the directory.
+- What happened: expected, a refusal. Observed, a passing verdict with every expected value given: in the
+  first case the egress of the other stream under this manifest's tag; in the second a resume from the other
+  run's image and an egress mixed from two streams.
+- Root cause: `ingress.bin` is opened by path three times (for the hash, for the image check, by the engine's
+  `FileSource`), and the images are read by path once by the checks and again by the engine at the restore.
+  Nothing ties the bytes that were checked to the bytes that are run.
+- Fix: none tonight. The limit is to be stated in engine-design.md §5. Closing it needs the engine to take
+  open files instead of paths, or a storage layer of the card year's own under the engine.
+- Guard: none.
+
+## B-014 The lock is taken on one directory and the run happens in another when a link is turned in between
+
+- Class: card year
+- Status: open (a fix is being written: the directory is resolved once, before the lock)
+- Claim: R1, in part (two processes cannot run one directory at once, B-001)
+- Found by: zero-context inspection of the start-up guards, revision `980cbd5`
+- Reproduce: not yet a repository command. The inspector's test `insp_directory_link_turned_during_the_start`
+  (kept outside the repository): the run directory is given as a symbolic link, which another program points
+  at a second directory, locked the whole time by another holder, while `start` is between its checks.
+- What happened: expected, the run stays in the directory it locked. Observed, `start` passed and had written
+  `sp.a` in the second directory while that one was locked.
+- Root cause: `start` reached every file through the path it was given, resolving it anew each time.
+- Fix: pending.
+- Guard: pending.
+
+## B-015 Removing the file `lock` while a run holds it gives the lock a second time
+
+- Class: card year
+- Status: open (a fix is being written: a lock on the directory itself beside the one on the file)
+- Claim: R1, in part (two processes cannot run one directory at once, B-001)
+- Found by: zero-context inspection of the start-up guards, revision `980cbd5`
+- Reproduce: not yet a repository command. The inspector's test `insp_lock_file_removed_while_held` (kept
+  outside the repository): hold a `DirLock`, remove `<run directory>/lock`, call `lock_dir` again.
+- What happened: expected, `CARD-E-LOCKED`. Observed, the second lock was granted, after which B-001 is open
+  again. No code of the card year removes the file; a person clearing a directory does.
+- Root cause: the lock is an advisory lock on the file `lock`, as NC-GYM-CARD-ENGINE-RUN-102 prescribes; a new
+  file of that name is another file, with no lock on it.
+- Fix: pending.
+- Guard: pending.
+
 ## Surviving mutants
 
 None recorded: the mutant suite has not been run.
