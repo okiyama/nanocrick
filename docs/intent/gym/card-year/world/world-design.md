@@ -152,7 +152,9 @@ An account keeps one behaviour for the whole range. Each statement with a balanc
 | `stop` | the balance, for the account's first 0 to `payment_stop_max` statements; then nothing | a day up to the due day |
 | `over` | the balance and 1 to `payment_over_max` cents more | a day up to the due day |
 
-**The set `payments`** is `slice` with the settings of this section at their defaults, and these changes: `accounts = 32`, `end_date = 2028-03-06`, `settlement_period_s = 14400`, `approvals_per_account = 192`, `cycle_day_min = 5`, `cycle_day_max = 8`, `activity_classes` (1, 300), (1, 600), (1, 1,200), `burst_permille = 10`, all seven behaviours in the order above with weight 1, `payment_stop_max = 2`, `payment_over_max = 50000`, `payment_split_permille = 300` and `payment_edge_permille = 400`. Its 66 days contain 29 February. Every account closes two cycles or three, and the cycle days 5 to 8 take both branches of the rules' due-day formula. What a run of it must reach is the coverage floor of `../proof/proof-design.md` §3; when the set misses it, its values change.
+**The set `payments`** is `slice` with the settings of this section at their defaults, and these changes: `accounts = 32`, `end_date = 2028-03-06`, `settlement_period_s = 14400`, `approvals_per_account = 192`, `cycle_day_min = 5`, `cycle_day_max = 8`, `activity_classes` (1, 300), (1, 600), (1, 1,200), `burst_permille = 10`, all seven behaviours in the order above with weight 1, `payment_stop_max = 2`, `payment_over_max = 50000`, `payment_split_permille = 300` and `payment_edge_permille = 400`. Its 66 days contain 29 February. Every account closes two cycles or three, and the cycle days 5 to 8 take both branches of the rules' due-day formula. Its statements ask for a minimum of more than 2,500 cents, for balances above 250,000, and also for a whole balance below 2,500. What a run of it must reach besides is the coverage floor of `../proof/proof-design.md` §3; when the set misses it, its values change.
+
+No named set holds a payment that is overtaken by the payment for a later statement: that takes a `payment_late_max_days` close to a month. A variant of `payments` with 128 accounts, late payers only and the bound 31 holds some, and a test numbers its payments (§4.6).
 
 ## 3. Determinism
 
@@ -293,7 +295,7 @@ The oracle implements the rules leaf and depends on no nanocrick crate; its inte
 The generator pushes every record it writes, control records included, in stream order and as final bytes, and reads nothing from the model but the two answers.
 
 - If the model dead-letters any record of a well-formed stream, `generate_with`, and `generate` with it, fails with exit 70, names the record's position, removes its temporary file and every directory the call itself created, and leaves no manifest. An `ingress.bin` that stood there without a manifest stays as it was. The generator encodes with the engine side's codecs and the model decodes with its own, so this also catches a disagreement about the layout.
-- The generator knows from the calendar which statements exist. When the model has no statement for an account whose cycle day has just closed, gives one with another closing day, or gives a due day less than 22 days after the closing day, the two disagree about the rules, and the call fails with exit 70 in the same way.
+- The generator knows from the calendar which statements exist. When the model has no statement for an account whose cycle day has just closed, gives one with another closing day, gives a due day less than 22 or more than 31 days after the closing day, or asks for a minimum of 0 on a balance above 0, the two disagree about the rules, and the call fails with exit 70 in the same way.
 - An error in the model can make the world less realistic. It cannot hide an engine error, because the comparison of engine and oracle runs over the finished file and takes nothing from the generator's model.
 - The generator's cost includes the model's settlement step at every TICK.
 
@@ -303,14 +305,14 @@ A cardholder answers a statement when it is cut. After the generator has pushed 
 
 The behaviour of the account (§2.4) and the statement decide whether there is a payment. When there is one, the draws of `PAYMENT`, keyed by the account and the closing day, are, in this order:
 
-1. **Amount.** `part`: `1 + below(balance)`. `over`: the balance `+ 1 + below(payment_over_max)`. The others draw nothing here. An amount above `MAX_AMOUNT` becomes `MAX_AMOUNT`.
+1. **Amount.** `part`: `1 + below(balance)`. `over`: the balance `+ 1 + below(payment_over_max)`. The others draw nothing here. Whatever the behaviour, an amount above `MAX_AMOUNT`, the largest a `PAYMENT` record may carry, becomes `MAX_AMOUNT`; a minimum or a balance above it is paid as that amount. The sum for `over` is formed in a width that holds it for every `i64` balance.
 2. **Day.** `late`: the due day `+ 1 + below(payment_late_max_days)`. The others: the due day `− weighted(payment_lead_weights)`.
 3. **Edge or hour.** `chance(payment_edge_permille)`. If so, `below(4)` replaces the day drawn before by one of four instants: 0, the last millisecond of the due day; 1, the first millisecond of the day after it; 2, the last millisecond of the account's next closing day; 3, the first millisecond of the day after that one. If not, `weighted(hour_weights)` and `below(3,600,000)` give the hour and the milliseconds within it.
 4. **Split.** `chance(payment_split_permille)`. If so, and the amount `x` is at least 2, there are two payments at this instant, of `x / 2` cents and of the rest.
 
 The instants 0 and 1 stand on the two sides of the due day's cut-off, 2 and 3 on the two sides of the next statement's. The first millisecond of a day is the timestamp of a TICK, and a payment stamped there follows that TICK and its CHECKPOINT (§5.1). The rules take the day of receipt from the window a payment stands in, and in a well-formed stream the timestamp names the same day.
 
-Each payment is one `PAYMENT` leg addressed to `ledger(a)`, with `account_slot = auth(a)` and the account's next payment number. Numbers are given in stream order, not in the order in which payments are decided, so a late payment that is overtaken by the next statement's payment has the higher number. A payment at or after `end` is not written, and the manifest's `payments_beyond_range` rises by one for each.
+Each payment is one `PAYMENT` leg addressed to `ledger(a)`, with `account_slot = auth(a)` and the account's next payment number. Numbers are given in stream order, not in the order in which payments are decided, so a late payment that is overtaken by the next statement's payment has the higher number. A range of 3,660 days touches at most 121 calendar months and a statement brings at most two payments, so an account has at most 242 and the numbers stay far below the rules' bound of 65,534. A payment at or after `end` is not written, and the manifest's `payments_beyond_range` rises by one for each.
 
 What the cardholder decides rests on the statement alone. Purchases and payments after the closing day change nothing about it, so an account that pays late can pay a balance twice over and end in credit.
 
@@ -330,7 +332,7 @@ Records are ordered by virtual time. At equal times the order is fixed by rank, 
 | 5 | Payment | account, closing day, first or second of a split |
 | last | END_OF_STREAM | one |
 
-The key of rank 3 uses the key day, so it is unique: two bursts of one account that overlap across midnight have different key days. A message stamped exactly on a boundary follows that boundary's TICK and belongs to the window the boundary opens. A later record kind takes a new rank between payment and END_OF_STREAM.
+The key of rank 3 uses the key day, so it is unique: two bursts of one account that overlap across midnight have different key days. In the key of rank 5 the closing day decides only when payments for two statements of one account meet in one millisecond. No choice of parameters brings that about at will, so a test compares the keys themselves. A message stamped exactly on a boundary follows that boundary's TICK and belongs to the window the boundary opens. A later record kind takes a new rank between payment and END_OF_STREAM.
 
 Every message has a *message number*, `1, 2, 3, …` in stream order, carried in `sequence_id` by all its legs.
 
@@ -406,7 +408,7 @@ The stream identity is a hash of this text, so the text has one form only:
 - A date is `YYYY-MM-DD`.
 - A table is its rows joined by `,`, and a row its columns joined by `:`, without spaces. The columns are, in order: weight, low, high for `limit_bands`; weight, rate for `activity_classes`; code, weight, low, high for `categories`; behaviour, weight for `payer_classes`. `payment_lead_weights` is a list like `hour_weights`.
 
-`format` is 1 and changes with this grammar. A reader refuses with exit 65:
+`format` is 1. It changes when a text of rules version 1 or 2 would have to be read differently. A reader refuses with exit 65:
 
 - a text that does not come out byte for byte when the values parsed from it are written again;
 - any `format` but 1, and any `kind` or `base_kind` that §6.2 does not name;
@@ -537,7 +539,7 @@ W14 does not say that the cleared request was approved, and no property says tha
 
 `check` gives a stream one reading, however damaged it is. It judges complete records only; the bytes of an incomplete last record are W1's business.
 
-- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version = 2` also 5. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15, W17 and W18 pass over it.
+- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version = 2` also 5. A stream of a rules version other than 1 and 2 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15, W17 and W18 pass over it.
 - **W1 on a mutated stream.** The manifest counts a damaged record under the kind it had in the base (§6.2), `check` by what it looks like now. A mutation that changes a kind therefore breaks W1 as well.
 - **W5.** The TICK of boundary `start + k·P` is the `k`-th TICK of the file, whatever its timestamp says.
 - **W8.** In a file without a TICK, all records are the records before the first TICK.
@@ -616,7 +618,7 @@ Kinds 1 to 33 are those of rules version 1. A version 2 stream has all 45. Kinds
 | 32 | `clearing_above_approval` | clearings with `amount + 100 <= MAX_AMOUNT` | the clearing | The clearing's amount rises by `1 + v` | `v = below(100)` | W14 |
 | 33 | `drop_opening` | openings | the opening | The leg is removed | none | W8 |
 | 34 | `payment_repeated` | payments | the payment | A copy is inserted directly after the next TICK | none | W4, W10, W17 |
-| 35 | `payment_numbers_exchanged` | payments whose account has a later payment | the payment and the account's next payment | The two exchange their payment numbers, so the higher one arrives first | none | W17 |
+| 35 | `payment_numbers_exchanged` | payments after which another payment of their account stands in the stream, whatever the timestamps | the payment and the account's next payment in stream order | The two exchange their payment numbers, so the higher one arrives first | none | W17 |
 | 36 | `payment_number_ahead` | payments with `m + 16 <= 65,534` | the payment | The payment takes the number `m + 1 + v` | `v = below(16)` | W17 |
 | 37 | `payment_number_unusable` | payments | the payment | The payment takes the number 65,535 | none | W17 |
 | 38 | `payment_amount_out_of_range` | payments | the payment | `primary_value` becomes the drawn value | `below(5)`; offers as 12 | W12 |
@@ -639,7 +641,8 @@ Kinds 1 to 33 are those of rules version 1. A version 2 stream has all 45. Kinds
 - **Payment numbers (34 to 37, 45).** `m` is the payment's number in the base. The rules take a payment only when its number is at or above the account's `payment_next`, which is one more than the last number taken. So the copy of 34 has no effect; of the exchanged pair in 35 only the first to arrive is taken; the jump of 36 silences the account's next payments, up to 16 of them, and that of 45 up to 43; and 37 is rejected.
 - **Day of receipt (41).** The rules go by the window a payment stands in, not by its timestamp. When the next TICK is the one that ends a due day or a closing day, the payment misses it.
 - **The flood (45).** The copies stand in the payment's window and all are taken, so the window's payments sum to more than 43 × 99,999,999 = 4,299,999,957 cents, which does not fit in 32 bits. They keep the payment's `sequence_id`, and the message then has 44 legs.
-- **Payments the rules accept (39, 42 to 44).** Address and account disagree in 39, so it is rejected. In 42 to 44 the payment is credited all the same: before the account opens, without an account ever opening, and before any statement.
+- **Accepted and rejected payments (39, 42 to 44).** Address and account disagree in 39, so it is rejected, with reason 11. In 42 to 44 the payment is credited all the same: before the account opens, without an account ever opening, and before any statement.
+- **A payment to a slot that is no LEDGER slot.** Kinds 14 and 15 aim at any message, and in a small stream they rarely hit a payment, so no kind promises this. The rejected payment cases of `../proof/proof-design.md` §9.3 cover it, with a STATEMENT slot and an AUTH slot as the address. Case P11 there covers overtaken numbers within one window.
 
 The "Breaks" column names properties that a stream mutated with this kind alone always breaks, whatever the count and the draws; `check` must report them, which proves the mutation took effect. It may report others. With several kinds in one stream, one edit could by chance hide what another broke, so nothing is promised there. The table does not say what the path does with such a stream. The rules leaf decides that, and the oracle predicts it.
 
@@ -776,7 +779,7 @@ impl WorldParams {
     /// 2 adds the default payment settings where there are none, 1 removes them. 64 for any other value.
     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError>;
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed
-    /// value, or a payment setting while the rules version is 1.
+    /// value, or a payment setting while the rules version is not 2.
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), WorldError>;
     /// The refusals of §2.3 that need no draw. 64.
     pub fn validate(&self) -> Result<(), WorldError>;
@@ -877,8 +880,8 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 - `Manifest` holds a `MutationRequest` in table order, whatever order the caller used.
 - `set` checks the form of a value, `validate` its range. `generate` validates by itself, so a caller need not.
 - `rules_version` is not a parameter line, so `set` does not know it. A caller that takes settings by name calls `set_rules_version` before it sets a payment setting.
-- The rules version of a manifest is that of `params.rules` and is held nowhere else. A `Manifest` of version 2 without payment settings, or of another version with them, cannot be built. A caller who asks for one meets a refusal earlier: `set` with 64 for a payment setting at version 1, and the reader with 65 for such a text.
-- `Rules::Unknown` is what the reader gives for a version it does not know. `validate` refuses it, and so does whoever runs such a manifest.
+- The rules version of a manifest is that of `params.rules` and is held nowhere else. A `Manifest` of version 2 without payment settings, or of another version with them, cannot be built. A caller who asks for one meets a refusal earlier: `set` with 64 for a payment setting at any version but 2, and the reader with 65 for such a text.
+- `Rules::Unknown` is what the reader gives for a version it does not know. The reader applies the refusals of §2.3 without the first, that of the rules version. `validate` refuses such a version, and so does whoever runs such a manifest.
 - `to_bytes` has a text for every `Manifest` value and never panics. It writes the version 2 additions of §6.1 exactly when the rules version is 2. At any other version it leaves out the payment counts, whatever they hold.
 
 ## 12. Decisions & Alternatives
@@ -937,6 +940,8 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **Where the version is kept** | In one value of the parameters, together with the payment settings that belong to it | A number beside optional settings; a second field in the manifest | Those could contradict each other. Then every function that takes a manifest would need a refusal, `to_bytes` and `identity` among them, or the text of such a value would be undefined. |
 | **Manifest text of version 2** | Further lines, present exactly when `rules_version` is 2; `format` stays 1 | `format = 2`; the lines at both versions, with zeros at version 1 | Two fields would have to agree. Zeros would change every version 1 manifest. |
 | **Behaviour of a payer** | Fixed for each account | Drawn anew for each statement | A payer who never pays the minimum is marked month after month, and one who stops lets the balance stand. Redrawing would average both away. |
+| **Overtaken payments** | Held by a variant of `payments` made for one test | `payment_late_max_days = 31` in `payments` itself | With 32 accounts none occurs at that bound either, and with 128 the stream is nearly four times as long in every suite that runs it. |
+| **Next payment for `payment_numbers_exchanged`** | The next one in the stream | The next one with a later timestamp, as in kind 5 | The rules go by position, and the two halves of a split payment are a pair worth exchanging. |
 | **Behaviours** | `full`, `minimum`, `part`, `late` and `stop`, and also `short` and `over` | The first five alone | None of those aims just below the minimum or pays more than its statement asks for. One cent below the minimum and a credit balance are the two edges of the payment rules. |
 | **What a payment is computed from** | The model's statement, asked for when it is cut | The generator's own balance; fixed amounts | A balance of its own would be a second reading of the rules. Fixed amounts would hit the minimum or the balance only by chance. |
 | **What the model gives** | One statement of one account | All slots of the table | The table is copied for each question, and a year asks 12,000 times. |
