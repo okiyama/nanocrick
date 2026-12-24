@@ -159,7 +159,11 @@ fn twice(name: &str, scratch: &Path, prefix: &str) -> Result<[PathBuf; 2], Proof
 /// The seed of the schedule that is run twice.
 const KILL_SEED: u64 = 1;
 
-/// One case by its id: `stream-repeats`, `seeds-differ`, `runs-agree:<stream>` or `kill-lists-agree`.
+/// The case that runs three stages, one thread each; the other runs have the default topology (PROOF-861).
+const STAGED: &str = "runs-agree:hostile-short:1,1,1";
+
+/// One case by its id: `stream-repeats`, `seeds-differ`, `runs-agree:<stream>`, `runs-agree:<stream>:<partition>` or
+/// `kill-lists-agree`.
 fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofError> {
     let scratch = &context.scratch;
     match id {
@@ -186,9 +190,13 @@ fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofErr
         }
         _ => {
             let name = id.strip_prefix("runs-agree:").ok_or_else(|| ProofError::usage(format!("determinism has no case {id:?}")))?;
+            let (name, flags, prefix) = match name.split_once(':') {
+                Some((name, partition)) => (name, vec!["--partition".to_owned(), partition.to_owned()], "staged-runs"),
+                None => (name, vec![], "runs"),
+            };
             let mut runs = Vec::new();
-            for dir in twice(name, scratch, "runs")? {
-                match run_command(&context.binary, &dir, &[]) {
+            for dir in twice(name, scratch, prefix)? {
+                match run_command(&context.binary, &dir, &flags) {
                     Ok(digest) => runs.push(ProcessRun { digest, epochs: Epochs::read(&dir)? }),
                     Err(e) => return Ok(Err(e)),
                 }
@@ -200,12 +208,13 @@ fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofErr
 
 /// `attack determinism` (PROOF-237 to PROOF-241, PROOF-478). Its assertions are `stream-repeats`,
 /// `seeds-differ`, `runs-agree` and `kill-lists-agree`. The source scan is a test of [`super::scan`].
-// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-413, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-PROOF-524
+// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-413, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-PROOF-524, NC-GYM-CARD-PROOF-861
 pub fn determinism(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let mut report = SuiteReport::new(Suite::Determinism, context.scale);
     report.single_case = context.case.is_some();
     let mut ids = vec!["stream-repeats".to_owned(), "seeds-differ".to_owned(), "kill-lists-agree".to_owned()];
     ids.extend(streams(context.scale).iter().map(|s| format!("runs-agree:{s}")));
+    ids.push(STAGED.to_owned());
     if let Some(wanted) = &context.case {
         ids.retain(|id| id == wanted);
         if ids.is_empty() {
