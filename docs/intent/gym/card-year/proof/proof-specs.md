@@ -894,10 +894,10 @@ The *default fee amounts* are `LATE_FEE_FIRST` 3,000 and `LATE_FEE_REPEAT` 4,100
 
 ### Interface of the oracle and comparison
 
-- [ ] **NC-GYM-CARD-PROOF-1065** — If `Model::new` of `nc-gym-card-oracle` is given `rules_version` 3 and a `late_fee_first_cents` or a `late_fee_repeat_cents` above 65,535, then it shall return an error that names that field.
-- [ ] **NC-GYM-CARD-PROOF-1066** — Where `rules_version` is 1 or 2, two models of `nc-gym-card-oracle` that differ only in `late_fee_first_cents` and `late_fee_repeat_cents`, values above 65,535 included, shall both be created and give equal outcomes and equal slots for the same records.
+- [ ] **NC-GYM-CARD-PROOF-1065** — If `Model::new` of `nc-gym-card-oracle` is given `rules_version` 3 and a `late_fee_first` or a `late_fee_repeat` above 65,535, then it shall return an error that names that field.
+- [ ] **NC-GYM-CARD-PROOF-1066** — Where `rules_version` is 1 or 2, two models of `nc-gym-card-oracle` that differ only in `late_fee_first` and `late_fee_repeat`, values above 65,535 included, shall both be created and give equal outcomes and equal slots for the same records.
 - [ ] **NC-GYM-CARD-PROOF-1067** — When `Model::last_statement` of `nc-gym-card-oracle` is called on a model with rules version 3, the minimum payment it returns shall equal `STATEMENT.minimum_due` of that statement, the late fee included.
-- [ ] **NC-GYM-CARD-PROOF-1068** — Where the rules version of the manifest is 3, when `card-year compare` runs, it shall give the model as `late_fee_first_cents` and `late_fee_repeat_cents` the values of the manifest's lines `late_fee_first` and `late_fee_repeat`.
+- [ ] **NC-GYM-CARD-PROOF-1068** — Where the rules version of the manifest is 3, when `card-year compare` runs, it shall give the model as `late_fee_first` and `late_fee_repeat` the values of the manifest's lines `late_fee_first` and `late_fee_repeat`.
 
 ### Suite `oracle`
 

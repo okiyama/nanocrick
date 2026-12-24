@@ -731,8 +731,8 @@ pub struct Params {
     pub issuers: u32,       // I
     pub rules_version: u32, // R
     pub run_tag: u64,       // RUN_TAG
-    pub late_fee_first_cents: u32,  // LATE_FEE_FIRST; not read at R <= 2
-    pub late_fee_repeat_cents: u32, // LATE_FEE_REPEAT; not read at R <= 2
+    pub late_fee_first: u32,  // LATE_FEE_FIRST; not read at R <= 2
+    pub late_fee_repeat: u32, // LATE_FEE_REPEAT; not read at R <= 2
 }
 
 pub struct DeadLetter { pub reason: u16, pub op_index: u8 }
