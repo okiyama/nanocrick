@@ -155,7 +155,7 @@ const REFUSED: &[&str] = &[
     "check i --manifest m --manifest n",
 ];
 
-// @spec NC-GYM-CARD-PROOF-001
+// @spec NC-GYM-CARD-PROOF-001, NC-GYM-CARD-PROOF-567, NC-GYM-CARD-PROOF-570, NC-GYM-CARD-PROOF-571
 #[test]
 fn a_command_line_outside_the_grammar_is_a_usage_error() {
     for line in REFUSED {
@@ -182,7 +182,46 @@ fn a_usage_error_of_the_binary_exits_64_and_creates_or_changes_no_file() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-001
+// @spec NC-GYM-CARD-PROOF-567
+#[test]
+fn a_seed_of_a_stream_is_16_lowercase_hexadecimal_digits_and_nothing_else() {
+    for seed in ["7", "00000000000001f", "0000000000000001f", "000000000000001F", "0x0000000000001f", "+00000000000001f", "00000000000000 1", "zzzzzzzzzzzzzzzz"] {
+        for command in ["generate", "run", "mutate"] {
+            let before = if command == "mutate" { &["--from", "a", "--dir", "b", "--mutation", "drop_leg:1", "--mutation-seed"][..] } else { &["--seed"] };
+            let args: Vec<String> = [command].iter().chain(before).chain(&[seed]).map(|&a| a.to_owned()).collect();
+            assert_eq!(cli::parse(&args).unwrap_err().exit, 64, "{args:?}");
+        }
+    }
+}
+
+// Each line is accepted with the flag given once, so that what is refused is the second one.
+// @spec NC-GYM-CARD-PROOF-570
+#[test]
+fn a_flag_that_takes_one_value_is_refused_when_it_is_given_twice() {
+    for (line, flags) in [
+        ("generate", &["--dir d", "--world slice", "--fixture short", "--accounts 24", "--seed 000000000000001f"][..]),
+        ("mutate --mutation drop_leg:1 --dir b --mutation-seed 0000000000000001", &["--from a"]),
+        ("mutate --mutation drop_leg:1 --from a --mutation-seed 0000000000000001", &["--dir b"]),
+        ("mutate --mutation drop_leg:1 --from a --dir b", &["--mutation-seed 0000000000000001"]),
+        ("run", &["--dir d", "--world year", "--fixture golden", "--partition 3", "--batch 7", "--ring 4", "--keep-images all", "--kill-seed 1"]),
+        ("run --kill-seed 1", &["--kills 2"]),
+        ("export d", &["--out f"]),
+        ("report decisions i", &["--manifest m", "--account 1"]),
+        ("check i --manifest m", &["--previous j"]),
+        ("check i", &["--manifest m"]),
+        ("compare d", &["--epochs last"]),
+        ("measure", &["--results r"]),
+        ("measure --results r", &["--lock l", "--max-load 1", "--wait 1", "--runs 1"]),
+    ] {
+        for flag in flags {
+            let once = format!("{line} {flag}");
+            assert!(cli::parse(&split(&once)).is_ok(), "`{once}`");
+            assert_usage_error(&format!("{once} {flag}"));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-001, NC-GYM-CARD-PROOF-571
 #[test]
 fn a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed() {
     let plan = "finish@3/b64/r4/v0+0,0,0x0000000000000001";
@@ -200,7 +239,7 @@ fn a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed() {
     ] {
         assert_usage_error(line);
     }
-    for with in ["--kill-seed 1", "--fresh", "--batch 7", "--ring 4", "--partition 3", "--verify-ownership", "--kills 2", "--keep-images all"] {
+    for with in ["--kill-seed 1", "--fresh", "--batch 7", "--ring 4", "--partition 3", "--verify-ownership", "--kills 2", "--keep-images all", "--pause-at 5"] {
         assert_usage_error(&format!("run --kill-at {plan} {with}"));
     }
 }
@@ -244,7 +283,7 @@ fn fresh_together_with_explicit_kill_plans_is_refused() {
 }
 
 // The other half of PROOF-001: what the grammar allows is understood, flag by flag.
-// @spec NC-GYM-CARD-PROOF-001
+// @spec NC-GYM-CARD-PROOF-001, NC-GYM-CARD-PROOF-568
 #[test]
 fn every_command_and_flag_is_read_into_its_field() {
     for line in ["", "help", "--help"] {
@@ -321,7 +360,7 @@ fn every_command_and_flag_is_read_into_its_field() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-001
+// @spec NC-GYM-CARD-PROOF-001, NC-GYM-CARD-PROOF-569
 #[test]
 fn flags_whose_values_other_leaves_read_are_read_into_their_fields() {
     let mut params = WorldParams::slice();
@@ -426,7 +465,7 @@ fn a_refused_mutation_request_leaves_no_directory_and_no_lock_file() {
     refused_before_anything_exists("mutation-refused", &lines.each_ref().map(String::as_str));
 }
 
-// @spec NC-GYM-CARD-PROOF-528
+// @spec NC-GYM-CARD-PROOF-528, NC-GYM-CARD-PROOF-574
 #[test]
 fn a_mutation_of_a_directory_into_itself_is_refused_before_a_lock_is_taken() {
     let cwd = scratch("mutate-self");
@@ -472,7 +511,6 @@ fn refused_by_the_world(name: &str, lines: &[(String, i32)]) {
 
 // @spec NC-GYM-CARD-PROOF-529
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_mutation_refused_by_the_world_itself_leaves_at_most_an_empty_command_lock() {
     let lines = [
         // There are 24 openings, and no base at all.
@@ -555,7 +593,6 @@ fn default_directory_of(cwd: &std::path::Path, name: &str) {
 
 // @spec NC-GYM-CARD-PROOF-005
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn generate_and_run_of_a_mutated_fixture_without_dir_name_one_directory() {
     default_directory_of(&scratch("default-dir-mutated"), "hostile-short");
 }

@@ -106,10 +106,12 @@ fn report_and_check_refuse_a_foreign_image_and_say_when_one_carries_no_tag() {
             assert!(e.last_error_line().contains("CARD-E-IMAGE-FOREIGN"), "{command:?}, {name}: {e:?}");
         }
         let untagged = run(&beside("no-tag", |_| 0, 25));
-        assert_ne!(untagged.code, Some(65), "{command:?}: {untagged:?}");
+        // The handmade image is accepted; whether it also satisfies every invariant is not the question here.
+        let accepted = if command[0] == "check" { &[0, 1][..] } else { &[0] };
+        assert!(untagged.code.is_some_and(|c| accepted.contains(&c)), "{command:?}: {untagged:?}");
         assert!(format!("{}{}", untagged.out, untagged.err).contains(UNTAGGED), "{command:?}: {untagged:?}");
         let own = run(&beside("own-tag", |t| t, 25));
-        assert_ne!(own.code, Some(65), "{command:?}: {own:?}");
+        assert!(own.code.is_some_and(|c| accepted.contains(&c)), "{command:?}: {own:?}");
         assert!(!format!("{}{}", own.out, own.err).contains(UNTAGGED), "{command:?}: {own:?}");
     }
     // The image given with `--previous` is judged like the first.

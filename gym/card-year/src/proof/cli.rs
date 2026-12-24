@@ -174,7 +174,8 @@ impl WorldFlags {
 
 /// Parses the arguments after the program name. Touches no file; every refusal is a usage error (§2; PROOF-001,
 /// PROOF-002, PROOF-064).
-// @spec NC-GYM-CARD-PROOF-001, NC-GYM-CARD-PROOF-002, NC-GYM-CARD-PROOF-064
+// @spec NC-GYM-CARD-PROOF-001, NC-GYM-CARD-PROOF-002, NC-GYM-CARD-PROOF-064, NC-GYM-CARD-PROOF-567, NC-GYM-CARD-PROOF-568
+// @spec NC-GYM-CARD-PROOF-569, NC-GYM-CARD-PROOF-570, NC-GYM-CARD-PROOF-571
 pub fn parse(args: &[String]) -> Result<Command, ProofError> {
     let Some((command, after)) = args.split_first() else { return Ok(Command::Help) };
     let mut rest = Reader(after.iter());

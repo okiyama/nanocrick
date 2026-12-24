@@ -78,20 +78,19 @@ fn every_failed_end_check_becomes_a_failed_check_with_the_value_required_and_fou
     ]);
     let texts = run_cmd::verdict_failures(&verdict);
     assert_eq!(texts.len(), 6);
-    let squeezed: Vec<String> = texts.iter().map(|t| t.to_lowercase().replace([' ', '_', '-'], "")).collect();
     for (i, parts) in [
-        &["stop", "endofstream", "endofinput"][..],
-        &["records", "1403", "1402"],
-        &["commit", "1401", "noimage"],
-        &["epoch", "90", "80"],
-        &["egress", "701", "702"],
-        &["dead", "0", "33"],
+        &["Stop", "EndOfStream", "EndOfInput"][..],
+        &["RecordsRead", "1403", "1402"],
+        &["LastCommit", "1401", "no image"],
+        &["LastEpoch", "90", "80"],
+        &["EgressRecords", "701", "702"],
+        &["DeadLetters", "0", "33"],
     ]
     .iter()
     .enumerate()
     {
         for part in *parts {
-            assert!(squeezed[i].contains(part), "{part} is missing from: {}", texts[i]);
+            assert!(texts[i].contains(part), "{part} is missing from: {}", texts[i]);
         }
     }
     assert_eq!(CommandEnd { failed: texts, unavailable: vec![] }.exit_code(), 1);

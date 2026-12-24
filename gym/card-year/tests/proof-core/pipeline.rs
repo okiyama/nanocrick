@@ -156,7 +156,6 @@ fn a_fixture_is_the_stream_of_its_name() {
 
 // @spec NC-GYM-CARD-PROOF-003, NC-GYM-CARD-PROOF-531, NC-GYM-CARD-PROOF-532
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_mutated_fixture_keeps_its_base_inside_its_directory() {
     check_fixture(NAMES[HOSTILE]);
 }
@@ -193,7 +192,6 @@ fn check_fixture(name: &str) {
 
 // @spec NC-GYM-CARD-PROOF-006, NC-GYM-CARD-PROOF-539
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn mutate_fills_its_target_and_neither_takes_nor_minds_a_lock_in_its_base() {
     let parent = scratch("mutate");
     let base = parent.join("base");
@@ -216,7 +214,6 @@ fn mutate_fills_its_target_and_neither_takes_nor_minds_a_lock_in_its_base() {
 
 // @spec NC-GYM-CARD-PROOF-007, NC-GYM-CARD-PROOF-008, NC-GYM-CARD-PROOF-014
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn check_stream_prints_the_id_of_every_broken_property_and_exits_1() {
     let clean = check_stream_of_a_clean_stream();
     let dir = stream(HOSTILE);
@@ -294,7 +291,6 @@ fn holds_its_lock(name: &str, dir: &Path, line: &str, fifo: &str, reads: bool) {
 
 // @spec NC-GYM-CARD-PROOF-017
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn mutate_holds_the_command_lock_of_its_target_meanwhile() {
     let dir = scratch("lock-held-mutate");
     mkfifo(&dir.join("ingress.bin.tmp"));
@@ -391,7 +387,6 @@ fn a_finished_run_exits_0_and_its_text_is_what_its_files_say() {
 // The same over a stream with dead letters.
 // @spec NC-GYM-CARD-PROOF-041, NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-044
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_finished_run_over_a_mutated_stream_prints_what_its_files_say() {
     check_text_against_files(HOSTILE);
 }
@@ -401,7 +396,7 @@ fn check_text_against_files(which: usize) {
     let m = Manifest::read(&dir.join("ingress.manifest")).unwrap();
     let (ingress, egress, dlq, export) = (read(dir.join("ingress.bin")), read(dir.join("egress.bin")), read(dir.join("dlq.bin")), read(dir.join("export.bin")));
     let header = savepoint::validate_bytes(&export).unwrap();
-    let by_hand = scratch("export-by-hand").join("x");
+    let by_hand = scratch(&format!("export-by-hand-{}", NAMES[which])).join("x");
     savepoint::export(&dir.join("sp"), &by_hand).unwrap();
     assert!(export == read(by_hand), "export.bin is the savepoint export of the newest image");
 
@@ -464,13 +459,12 @@ fn a_run_resumed_after_a_kill_prints_the_same_text_but_for_the_line_start() {
 // The same over a stream with dead letters.
 // @spec NC-GYM-CARD-PROOF-024, NC-GYM-CARD-PROOF-045
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_resumed_run_over_a_mutated_stream_prints_the_same_text_but_for_the_line_start() {
     check_a_resumed_run(HOSTILE);
 }
 
 fn check_a_resumed_run(which: usize) {
-    let (dir, fourth) = interrupted(which, "resumed");
+    let (dir, fourth) = interrupted(which, &format!("resumed-{}", NAMES[which]));
     assert_eq!(tsv(&dir, "life"), [["life", "0", "0", "0"]]);
     let id = checkpoints(&dir)[3].1;
     let e = on_dir(&dir, "run --dir {}");
@@ -632,7 +626,6 @@ fn a_run_that_cannot_copy_an_image_ends_with_74_at_once() {
 // @spec NC-GYM-CARD-PROOF-034, NC-GYM-CARD-PROOF-035, NC-GYM-CARD-PROOF-051, NC-GYM-CARD-PROOF-054, NC-GYM-CARD-PROOF-067
 // @spec NC-GYM-CARD-PROOF-421, NC-GYM-CARD-PROOF-014
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn an_edited_stream_whose_barriers_were_silenced_fails_and_still_leaves_its_export_and_digest() {
     for (name, counts) in [("raised-base", RecordCountChoice::Base), ("raised-file", RecordCountChoice::File)] {
         let dir = edited(name, counts, raise_fifth_epoch);
@@ -651,7 +644,6 @@ fn an_edited_stream_whose_barriers_were_silenced_fails_and_still_leaves_its_expo
 
 // @spec NC-GYM-CARD-PROOF-052, NC-GYM-CARD-PROOF-053, NC-GYM-CARD-PROOF-420
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_stream_that_lost_a_checkpoint_passes_by_the_oracles_numbers() {
     let dir = edited("lost-checkpoint", RecordCountChoice::File, |all| {
         let third = all.iter().enumerate().filter(|(_, r)| r.status_flag == status::CHECKPOINT).nth(2).unwrap().0;
@@ -671,7 +663,6 @@ fn a_stream_that_lost_a_checkpoint_passes_by_the_oracles_numbers() {
 
 // @spec NC-GYM-CARD-PROOF-426
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_run_after_which_no_image_exists_prints_no_digest_and_exits_1() {
     let dir = edited("no-commit", RecordCountChoice::Base, |all| {
         all.iter_mut().filter(|r| r.status_flag == status::CHECKPOINT).for_each(|r| r.record_crc32 ^= 1);
@@ -710,7 +701,6 @@ fn a_directory_with_a_manifest_runs_its_own_stream_and_accepts_flags_that_name_i
 // The same over a stream with dead letters.
 // @spec NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-048
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_directory_with_a_mutated_stream_accepts_flags_that_name_it() {
     check_agreeing_flags(HOSTILE);
 }
@@ -718,7 +708,7 @@ fn a_directory_with_a_mutated_stream_accepts_flags_that_name_it() {
 fn check_agreeing_flags(which: usize) {
     let (dir, plain) = finished(which);
     assert_eq!(plain.line("identity"), hex(&sha256(&read(dir.join("ingress.manifest")))));
-    let dir = copy(stream(which), "agreeing");
+    let dir = copy(stream(which), &format!("agreeing-{}", NAMES[which]));
     let e = on_dir(&dir, &format!("run --fixture {} --dir {{}}", NAMES[which]));
     assert_eq!((e.code, &e.out), (Some(0), &plain.out));
 }
@@ -777,7 +767,6 @@ fn a_refused_run_names_its_reason_last_and_leaves_every_file_as_it_was() {
 
 // @spec NC-GYM-CARD-PROOF-048
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_mutated_stream_is_refused_for_flags_that_ask_for_its_base_or_for_other_mutations() {
     refused_rows(
         "refused-mutated",
@@ -855,7 +844,6 @@ fn report_check_and_compare_refuse_a_broken_stream_before_they_read_the_run() {
 
 // @spec NC-GYM-CARD-PROOF-536, NC-GYM-CARD-PROOF-537
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn report_check_and_compare_refuse_the_image_of_another_run_in_a_run_directory() {
     // The images of `hostile-short`, which has the slot count of `short`, under the stream of `short`.
     let dir = copy(&finished(SHORT).0, "foreign-image");
@@ -884,7 +872,7 @@ fn a_plain_run_is_refused_while_the_pipelines_lock_is_held() {
 
 // ---- --fresh ----
 
-// @spec NC-GYM-CARD-PROOF-046, NC-GYM-CARD-PROOF-061
+// @spec NC-GYM-CARD-PROOF-046, NC-GYM-CARD-PROOF-061, NC-GYM-CARD-PROOF-572
 #[test]
 fn a_fresh_run_of_a_directory_that_holds_nothing_makes_the_stream_like_a_plain_one() {
     let parent = scratch("fresh-new");
@@ -900,7 +888,6 @@ fn a_fresh_run_begins_at_record_0_with_nothing_of_the_earlier_one_left() {
 
 // @spec NC-GYM-CARD-PROOF-059
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_fresh_run_of_a_mutated_stream_begins_at_record_0_and_keeps_its_base() {
     check_fresh(HOSTILE);
 }
@@ -1003,7 +990,6 @@ fn no_command_without_fresh_removes_a_result_of_the_directory_it_was_given() {
         "run --dir {}",
         "run --dir {} --keep-images 9",
         "run --dir {} --fixture golden",
-        "run --dir {} --kill-seed 1 --kills 1",
         "export {}",
         "report summary {}",
         "check {}",
@@ -1016,6 +1002,18 @@ fn no_command_without_fresh_removes_a_result_of_the_directory_it_was_given() {
         assert!(now.starts_with(&evidence), "`{line}` took a line away");
         evidence = now;
     }
+}
+
+// @spec NC-GYM-CARD-PROOF-063
+#[test]
+#[ignore = "needs lane proof-kill"]
+fn a_kill_run_removes_no_result_of_the_directory_it_was_given() {
+    let dir = copy(&finished(SHORT).0, "nothing-killed");
+    let results = ["sp.a", "sp.b", "egress.bin", "dlq.bin", "epochs.tsv"];
+    let before = results.map(|f| read(dir.join(f)));
+    let e = on_dir(&dir, "run --dir {} --kill-seed 1 --kills 1");
+    assert!(!matches!(e.code, None | Some(101)), "{e:?}");
+    assert!(results.map(|f| read(dir.join(f))) == before);
 }
 
 // @spec NC-GYM-CARD-PROOF-065

@@ -85,7 +85,7 @@ fn same_directory(a: &Path, b: &Path) -> bool {
 }
 
 /// `card-year mutate` (PROOF-006).
-// @spec NC-GYM-CARD-PROOF-006, NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-527, NC-GYM-CARD-PROOF-528, NC-GYM-CARD-PROOF-529, NC-GYM-CARD-PROOF-539
+// @spec NC-GYM-CARD-PROOF-006, NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-527, NC-GYM-CARD-PROOF-528, NC-GYM-CARD-PROOF-529, NC-GYM-CARD-PROOF-539, NC-GYM-CARD-PROOF-574
 pub fn mutate(args: &MutateArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     args.request.lines()?;
     if same_directory(&args.from, &args.dir) {

@@ -26,7 +26,7 @@ mod interim;
 use interim::Interim as Probe;
 
 /// `card-year run` in every form (§2, §2.2; PROOF-046 to PROOF-070).
-// @spec NC-GYM-CARD-PROOF-002, NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005, NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-019, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-046, NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-529, NC-GYM-CARD-PROOF-530, NC-GYM-CARD-PROOF-540
+// @spec NC-GYM-CARD-PROOF-002, NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005, NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-019, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-046, NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-529, NC-GYM-CARD-PROOF-530, NC-GYM-CARD-PROOF-540, NC-GYM-CARD-PROOF-572
 pub fn run(args: &RunArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     // The whole request, before a directory or a lock file exists.
     let options = Options { topology: args.topology.clone(), stop_at_epoch: None };
@@ -307,6 +307,7 @@ pub fn explain(error: NcError) -> ProofError {
 }
 
 /// The failed end checks of a verdict, one text each with the value required and the value found (PROOF-054, PROOF-421).
+// The names of the checks are read by the attacks on the engine; they are the variants of `EndCheck`.
 // @spec NC-GYM-CARD-PROOF-054
 pub fn verdict_failures(verdict: &Verdict) -> Vec<String> {
     let Verdict::Fail(failed) = verdict else { return Vec::new() };
@@ -315,15 +316,7 @@ pub fn verdict_failures(verdict: &Verdict) -> Vec<String> {
         EndValue::Stop(reason) => format!("{reason:?}"),
         EndValue::NoImage => "no image".to_owned(),
     };
-    let name = |check| match check {
-        EndCheck::Stop => "reason of the stop",
-        EndCheck::RecordsRead => "records read",
-        EndCheck::LastCommit => "ingress offset of the last commit",
-        EndCheck::LastEpoch => "last epoch",
-        EndCheck::EgressRecords => "egress records",
-        EndCheck::DeadLetters => "dead letters",
-    };
-    failed.iter().map(|f| format!("{}: required {}, found {}", name(f.check), value(f.required), value(f.found))).collect()
+    failed.iter().map(|f| format!("{:?}: required {}, found {}", f.check, value(f.required), value(f.found))).collect()
 }
 
 /// The epoch ids `--keep-images` selects, ascending; 64 for one that is not in the barrier list (PROOF-030, PROOF-031, PROOF-422).
