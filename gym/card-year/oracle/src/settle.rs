@@ -1,0 +1,430 @@
+// lane: oracle-settle
+//! Settlement: everything an accepted TICK does to the table (`rules-design.md` §6, facets SETTLE and
+//! STMT). Written from that text alone.
+//!
+//! What is stored in a field wraps at the field's width (`wrapping_*`). Slot ids, days, request
+//! numbers and comparisons are exact: they are computed in 64 bits, which accepted parameters cannot
+//! overflow.
+
+use crate::Params;
+
+const NS_PER_SECOND: u64 = 1_000_000_000;
+const DAY_NS: u64 = 86_400 * NS_PER_SECOND;
+
+/// Entries of the decision log.
+const LOG_ENTRIES: u64 = 16;
+
+/// Byte offsets of the fields settlement reads or writes (`rules-design.md` §4.2 to §4.6).
+mod world {
+    pub const RUN_TAG: usize = 0; // u64
+    pub const LAST_SETTLE_NS: usize = 8; // u64
+    pub const WINDOWS_SETTLED: usize = 16; // u32
+    pub const DAYS_CLOSED: usize = 20; // u32
+    pub const TICKS_IGNORED: usize = 24; // u32
+    pub const RECON_BREAKS: usize = 28; // u32
+}
+mod auth {
+    pub const STATUS: usize = 0; // u8
+    pub const CYCLE_DAY: usize = 1; // u8
+    pub const WINDOW_BASE: usize = 2; // u16
+    pub const WINDOW_NEXT: usize = 4; // u16
+    pub const OPEN_TO_BUY: usize = 8; // i64
+    pub const DECISION_LOG: usize = 16; // u64
+    pub const CREDIT_LIMIT: usize = 24; // u32
+    pub const HOLDS_WINDOW: usize = 28; // u32
+}
+mod ledger {
+    pub const POSTED_BALANCE: usize = 0; // i64
+    pub const CONFIRMED_HOLDS: usize = 8; // i64
+    pub const CYCLE_PURCHASES: usize = 16; // i64
+    pub const CYCLES_CLOSED: usize = 24; // u16
+    pub const CYCLE_PURCHASE_COUNT: usize = 26; // u16
+}
+mod statement {
+    pub const PREVIOUS_BALANCE: usize = 0; // i64
+    pub const PURCHASES: usize = 8; // i64
+    pub const NEW_BALANCE: usize = 16; // i64
+    pub const CLOSING_DAY: usize = 24; // u32
+    pub const CUT_DAY: usize = 28; // u32
+    pub const DUE_DAY: usize = 32; // u32
+    pub const PURCHASE_COUNT: usize = 36; // u16
+    pub const CYCLE_INDEX: usize = 38; // u16
+    pub const STATUS: usize = 40; // u8
+}
+mod approval {
+    pub const LEGS: usize = 0; // u8
+    pub const REQUEST_AMOUNT: usize = 4; // u32
+    pub const CLEARING_AMOUNT: usize = 16; // u32
+    pub const STATE: usize = 48; // u8
+    pub const RESPONSE: usize = 49; // u8
+    pub const FLAGS: usize = 50; // u8
+    pub const HOLD: usize = 52; // u32
+    pub const POSTED: usize = 56; // u32
+    pub const SETTLED_S: usize = 60; // u32
+}
+
+// Bits of `legs`.
+const AUTH_RECORD_RECEIVED: u8 = 1;
+const CLEARING_RECEIVED: u8 = 2;
+// Values of `state`.
+const PENDING: u8 = 0;
+const OPEN: u8 = 1;
+const CLEARED: u8 = 2;
+const DECLINED: u8 = 3;
+// Response codes.
+const APPROVED: u8 = 1;
+const UNLOGGED: u8 = 15;
+// Values of `flags`.
+const NO_APPROVAL: u8 = 1;
+const OVER_CLEARED: u8 = 2;
+
+/// Applies one accepted TICK stamped `timestamp_ns` to the whole table (`slot_count × 64` bytes, slot
+/// `s` at bytes `64 × s ..= 64 × s + 63`), whether or not the TICK is effective.
+///
+/// Accounts share no slot but WORLD, so each account goes through all its sub-steps in one pass over
+/// the table (`rules-design.md` §8).
+// @spec NC-GYM-CARD-RULES-SETTLE-001, NC-GYM-CARD-RULES-SETTLE-002, NC-GYM-CARD-RULES-SETTLE-003, NC-GYM-CARD-RULES-SETTLE-004, NC-GYM-CARD-RULES-SETTLE-005, NC-GYM-CARD-RULES-SETTLE-006, NC-GYM-CARD-RULES-SETTLE-007, NC-GYM-CARD-RULES-SETTLE-008, NC-GYM-CARD-RULES-SETTLE-009, NC-GYM-CARD-RULES-SETTLE-010, NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-SETTLE-057
+// @spec NC-GYM-CARD-RULES-STMT-001, NC-GYM-CARD-RULES-STMT-002, NC-GYM-CARD-RULES-STMT-003, NC-GYM-CARD-RULES-STMT-004
+// @spec NC-GYM-CARD-RULES-WIRE-012, NC-GYM-CARD-RULES-WIRE-014, NC-GYM-CARD-RULES-WIRE-016, NC-GYM-CARD-RULES-WIRE-019, NC-GYM-CARD-RULES-WIRE-021, NC-GYM-CARD-RULES-WIRE-022
+pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
+    let mut t = Table { bytes: table };
+    let plan = Plan::new(params);
+    let start_ns = u64::from(params.start_day) * DAY_NS;
+    let end_ns = start_ns + u64::from(params.days) * DAY_NS;
+    let last_settle_ns = t.u64(WORLD, world::LAST_SETTLE_NS);
+
+    t.set_u64(WORLD, world::RUN_TAG, params.run_tag);
+    let effective =
+        start_ns <= timestamp_ns && timestamp_ns <= end_ns && timestamp_ns > last_settle_ns;
+    if !effective {
+        t.add_u32(WORLD, world::TICKS_IGNORED, 1);
+        return;
+    }
+
+    let open_ns = start_ns - DAY_NS;
+    let settled_s = ((timestamp_ns - open_ns) / NS_PER_SECOND) as u32;
+    let since = if last_settle_ns == 0 {
+        start_ns
+    } else {
+        last_settle_ns
+    };
+    let today = timestamp_ns / DAY_NS;
+    let closed_days: Vec<ClosedDay> = (since / DAY_NS..today)
+        .map(|day| ClosedDay {
+            day,
+            day_of_month: civil(day).day_of_month,
+        })
+        .collect();
+
+    for a in 0..plan.accounts {
+        close_window(&mut t, &plan, a);
+        for n in 0..plan.approvals {
+            settle_approval(&mut t, plan.approval(a, n), plan.ledger(a), settled_s);
+        }
+        close_cycles(&mut t, &plan, a, &closed_days, today);
+        derive_open_to_buy(&mut t, &plan, a);
+    }
+
+    t.add_u32(WORLD, world::DAYS_CLOSED, closed_days.len() as u32);
+    t.set_u64(WORLD, world::LAST_SETTLE_NS, timestamp_ns);
+    t.add_u32(WORLD, world::WINDOWS_SETTLED, 1);
+}
+
+/// Gives every request the window passed over its response, compares the provisional holds with the
+/// recorded requests, and starts the next window (`rules-design.md` §6.2).
+///
+/// A request number at or beyond `N` has no slot and is skipped; no stream produces one.
+// @spec NC-GYM-CARD-RULES-SETTLE-012, NC-GYM-CARD-RULES-SETTLE-013, NC-GYM-CARD-RULES-SETTLE-014, NC-GYM-CARD-RULES-SETTLE-015, NC-GYM-CARD-RULES-SETTLE-016, NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-RULES-SETTLE-018, NC-GYM-CARD-RULES-SETTLE-019, NC-GYM-CARD-RULES-SETTLE-020, NC-GYM-CARD-RULES-SETTLE-021, NC-GYM-CARD-RULES-SETTLE-022
+// @spec NC-GYM-CARD-RULES-WIRE-107, NC-GYM-CARD-RULES-WIRE-109, NC-GYM-CARD-RULES-WIRE-117
+fn close_window(t: &mut Table, plan: &Plan, a: u64) {
+    let auth = plan.auth(a);
+    let base = u64::from(t.u16(auth, auth::WINDOW_BASE));
+    let next = t.u16(auth, auth::WINDOW_NEXT);
+    let log = t.u64(auth, auth::DECISION_LOG);
+    let entry = |i: u64| ((log >> (4 * i)) & 0xF) as u8;
+
+    for n in base..u64::from(next).min(plan.approvals) {
+        let i = n - base;
+        let logged = if i < LOG_ENTRIES { entry(i) } else { 0 };
+        let response = if logged != 0 { logged } else { UNLOGGED };
+        t.set_u8(plan.approval(a, n), approval::RESPONSE, response);
+    }
+
+    let mut recorded: u64 = 0;
+    for i in 0..LOG_ENTRIES {
+        let n = base + i;
+        if entry(i) == APPROVED && n < plan.approvals {
+            let slot = plan.approval(a, n);
+            if t.u8(slot, approval::LEGS) & AUTH_RECORD_RECEIVED != 0 {
+                recorded += u64::from(t.u32(slot, approval::REQUEST_AMOUNT));
+            }
+        }
+    }
+    if recorded != u64::from(t.u32(auth, auth::HOLDS_WINDOW)) {
+        t.add_u32(WORLD, world::RECON_BREAKS, 1);
+    }
+
+    t.set_u64(auth, auth::DECISION_LOG, 0);
+    t.set_u32(auth, auth::HOLDS_WINDOW, 0);
+    t.set_u16(auth, auth::WINDOW_BASE, next);
+}
+
+/// The confirm rule and then the post rule on one approval (`rules-design.md` §6.3).
+// @spec NC-GYM-CARD-RULES-SETTLE-023, NC-GYM-CARD-RULES-SETTLE-024, NC-GYM-CARD-RULES-SETTLE-025, NC-GYM-CARD-RULES-SETTLE-026, NC-GYM-CARD-RULES-SETTLE-027, NC-GYM-CARD-RULES-SETTLE-028, NC-GYM-CARD-RULES-SETTLE-029, NC-GYM-CARD-RULES-SETTLE-030, NC-GYM-CARD-RULES-SETTLE-031
+// @spec NC-GYM-CARD-RULES-SETTLE-032, NC-GYM-CARD-RULES-SETTLE-033, NC-GYM-CARD-RULES-SETTLE-034, NC-GYM-CARD-RULES-SETTLE-035, NC-GYM-CARD-RULES-SETTLE-036, NC-GYM-CARD-RULES-SETTLE-037, NC-GYM-CARD-RULES-SETTLE-038, NC-GYM-CARD-RULES-SETTLE-039, NC-GYM-CARD-RULES-SETTLE-040, NC-GYM-CARD-RULES-SETTLE-041, NC-GYM-CARD-RULES-SETTLE-042, NC-GYM-CARD-RULES-SETTLE-043, NC-GYM-CARD-RULES-SETTLE-044, NC-GYM-CARD-RULES-SETTLE-045, NC-GYM-CARD-RULES-SETTLE-046, NC-GYM-CARD-RULES-SETTLE-047, NC-GYM-CARD-RULES-SETTLE-048, NC-GYM-CARD-RULES-SETTLE-049, NC-GYM-CARD-RULES-SETTLE-056, NC-GYM-CARD-RULES-SETTLE-058
+// @spec NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-108, NC-GYM-CARD-RULES-WIRE-110, NC-GYM-CARD-RULES-WIRE-111
+fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32) {
+    let legs = t.u8(slot, approval::LEGS);
+    let response = t.u8(slot, approval::RESPONSE);
+    let request_amount = t.u32(slot, approval::REQUEST_AMOUNT);
+
+    // Confirm.
+    if t.u8(slot, approval::STATE) == PENDING && legs & AUTH_RECORD_RECEIVED != 0 && response != 0 {
+        if response == APPROVED {
+            t.set_u8(slot, approval::STATE, OPEN);
+            t.set_u32(slot, approval::HOLD, request_amount);
+            t.add_i64(ledger, ledger::CONFIRMED_HOLDS, i64::from(request_amount));
+        } else {
+            t.set_u8(slot, approval::STATE, DECLINED);
+        }
+        t.set_u32(slot, approval::SETTLED_S, settled_s);
+    }
+
+    // Post. State and hold are read as the confirm rule left them.
+    if legs & CLEARING_RECEIVED != 0 && t.u32(slot, approval::POSTED) == 0 {
+        let state = t.u8(slot, approval::STATE);
+        let hold = t.u32(slot, approval::HOLD);
+        let clearing_amount = t.u32(slot, approval::CLEARING_AMOUNT);
+
+        if state == OPEN {
+            t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold));
+            t.set_u32(slot, approval::HOLD, 0);
+            let flags = if clearing_amount > request_amount {
+                OVER_CLEARED
+            } else {
+                0
+            };
+            t.set_u8(slot, approval::FLAGS, flags);
+        } else {
+            t.set_u8(slot, approval::FLAGS, NO_APPROVAL);
+        }
+        if state != DECLINED {
+            t.set_u8(slot, approval::STATE, CLEARED);
+        }
+        t.set_u32(slot, approval::POSTED, clearing_amount);
+        t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(clearing_amount));
+        t.add_i64(ledger, ledger::CYCLE_PURCHASES, i64::from(clearing_amount));
+        t.add_u16(ledger, ledger::CYCLE_PURCHASE_COUNT, 1);
+        t.set_u32(slot, approval::SETTLED_S, settled_s);
+    }
+}
+
+/// Cuts a statement for every closed day that is the cycle day of an open account
+/// (`rules-design.md` §6.4). An account that has cut all its `C` statements closes no further cycle.
+// @spec NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-006, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-010, NC-GYM-CARD-RULES-STMT-011, NC-GYM-CARD-RULES-STMT-012, NC-GYM-CARD-RULES-STMT-013, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-015, NC-GYM-CARD-RULES-STMT-016, NC-GYM-CARD-RULES-STMT-017, NC-GYM-CARD-RULES-STMT-018, NC-GYM-CARD-RULES-STMT-019, NC-GYM-CARD-RULES-STMT-020, NC-GYM-CARD-RULES-STMT-021, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-024, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-026, NC-GYM-CARD-RULES-STMT-027, NC-GYM-CARD-RULES-STMT-028, NC-GYM-CARD-RULES-STMT-035
+fn close_cycles(t: &mut Table, plan: &Plan, a: u64, closed_days: &[ClosedDay], cut_day: u64) {
+    let (auth, ledger) = (plan.auth(a), plan.ledger(a));
+    let cycle_day = u64::from(t.u8(auth, auth::CYCLE_DAY));
+    if t.u8(auth, auth::STATUS) != 1 {
+        return;
+    }
+    for closed in closed_days
+        .iter()
+        .filter(|closed| closed.day_of_month == cycle_day)
+    {
+        let c = t.u16(ledger, ledger::CYCLES_CLOSED);
+        if u64::from(c) >= plan.cycles {
+            return;
+        }
+        let slot = plan.statement(a, u64::from(c));
+        let previous_balance = match c {
+            0 => 0,
+            _ => t.i64(plan.statement(a, u64::from(c) - 1), statement::NEW_BALANCE),
+        };
+        t.set_i64(slot, statement::PREVIOUS_BALANCE, previous_balance);
+        t.set_i64(
+            slot,
+            statement::PURCHASES,
+            t.i64(ledger, ledger::CYCLE_PURCHASES),
+        );
+        t.set_i64(
+            slot,
+            statement::NEW_BALANCE,
+            t.i64(ledger, ledger::POSTED_BALANCE),
+        );
+        t.set_u32(slot, statement::CLOSING_DAY, closed.day as u32);
+        t.set_u32(slot, statement::CUT_DAY, cut_day as u32);
+        t.set_u32(slot, statement::DUE_DAY, due_day(cycle_day, cut_day) as u32);
+        t.set_u16(
+            slot,
+            statement::PURCHASE_COUNT,
+            t.u16(ledger, ledger::CYCLE_PURCHASE_COUNT),
+        );
+        t.set_u16(slot, statement::CYCLE_INDEX, c);
+        t.set_u8(slot, statement::STATUS, 1);
+
+        t.set_i64(ledger, ledger::CYCLE_PURCHASES, 0);
+        t.set_u16(ledger, ledger::CYCLE_PURCHASE_COUNT, 0);
+        t.add_u16(ledger, ledger::CYCLES_CLOSED, 1);
+    }
+}
+
+/// The earliest day at least 21 days after the cut that falls on the account's due day of the month.
+/// That day lies between 1 and 28 for every accepted cycle day, so 31 days in a row contain it.
+// @spec NC-GYM-CARD-RULES-STMT-031, NC-GYM-CARD-RULES-STMT-032
+fn due_day(cycle_day: u64, cut_day: u64) -> u64 {
+    let due_day_of_month = if cycle_day <= 5 {
+        cycle_day + 23
+    } else {
+        cycle_day - 5
+    };
+    let mut day = cut_day + 21;
+    while civil(day).day_of_month != due_day_of_month {
+        day += 1;
+    }
+    day
+}
+
+/// `rules-design.md` §6.1, step 3.3.
+// @spec NC-GYM-CARD-RULES-SETTLE-050
+fn derive_open_to_buy(t: &mut Table, plan: &Plan, a: u64) {
+    let (auth, ledger) = (plan.auth(a), plan.ledger(a));
+    let open_to_buy = i64::from(t.u32(auth, auth::CREDIT_LIMIT))
+        .wrapping_sub(t.i64(ledger, ledger::POSTED_BALANCE))
+        .wrapping_sub(t.i64(ledger, ledger::CONFIRMED_HOLDS));
+    t.set_i64(auth, auth::OPEN_TO_BUY, open_to_buy);
+}
+
+struct ClosedDay {
+    day: u64,
+    day_of_month: u64,
+}
+
+struct Civil {
+    /// 1 to 31.
+    day_of_month: u64,
+    /// Number of the calendar month, counted without a gap.
+    month: u64,
+}
+
+/// The proleptic Gregorian date of an epoch day. Years are counted from 1 March, so that the leap day
+/// is the last day of a year; 400 such years have 146,097 days, and 1970-01-01 is day 719,468 of the
+/// count that begins on 1 March of the year 0.
+// @spec NC-GYM-CARD-RULES-WIRE-015
+fn civil(epoch_day: u64) -> Civil {
+    let days = epoch_day + 719_468;
+    let (era, day_of_era) = (days / 146_097, days % 146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    // March is month 0; the months from March on have 31, 30, 31, 30, 31 days, over and over.
+    let month_of_year = (5 * day_of_year + 2) / 153;
+    Civil {
+        day_of_month: day_of_year - (153 * month_of_year + 2) / 5 + 1,
+        month: 12 * (400 * era + year_of_era) + month_of_year,
+    }
+}
+
+const WORLD: u64 = 0;
+
+/// The slot ids (`rules-design.md` §2.4).
+struct Plan {
+    accounts: u64,
+    approvals: u64,
+    /// `C`, the number of calendar months with a day in the range.
+    cycles: u64,
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-025, NC-GYM-CARD-RULES-WIRE-026, NC-GYM-CARD-RULES-WIRE-027, NC-GYM-CARD-RULES-WIRE-028, NC-GYM-CARD-RULES-WIRE-029, NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-031
+impl Plan {
+    fn new(params: &Params) -> Plan {
+        let first_day = u64::from(params.start_day);
+        let last_day = first_day + u64::from(params.days) - 1;
+        Plan {
+            accounts: u64::from(params.accounts),
+            approvals: u64::from(params.approvals),
+            cycles: civil(last_day).month - civil(first_day).month + 1,
+        }
+    }
+
+    fn auth(&self, a: u64) -> u64 {
+        1 + a
+    }
+
+    fn ledger(&self, a: u64) -> u64 {
+        1 + self.accounts + a
+    }
+
+    fn statement(&self, a: u64, c: u64) -> u64 {
+        1 + 2 * self.accounts + a * self.cycles + c
+    }
+
+    fn approval(&self, a: u64, n: u64) -> u64 {
+        1 + 2 * self.accounts + self.accounts * self.cycles + a * self.approvals + n
+    }
+}
+
+/// The table by slot and byte offset, little-endian. Every `add` wraps.
+// @spec NC-GYM-CARD-RULES-WIRE-102, NC-GYM-CARD-RULES-WIRE-103, NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-WIRE-106, NC-GYM-CARD-RULES-WIRE-123
+struct Table<'a> {
+    bytes: &'a mut [u8],
+}
+
+impl Table<'_> {
+    fn read<const W: usize>(&self, slot: u64, offset: usize) -> [u8; W] {
+        let at = 64 * slot as usize + offset;
+        let mut value = [0; W];
+        value.copy_from_slice(&self.bytes[at..at + W]);
+        value
+    }
+
+    fn write<const W: usize>(&mut self, slot: u64, offset: usize, value: [u8; W]) {
+        let at = 64 * slot as usize + offset;
+        self.bytes[at..at + W].copy_from_slice(&value);
+    }
+
+    fn u8(&self, slot: u64, offset: usize) -> u8 {
+        u8::from_le_bytes(self.read(slot, offset))
+    }
+    fn u16(&self, slot: u64, offset: usize) -> u16 {
+        u16::from_le_bytes(self.read(slot, offset))
+    }
+    fn u32(&self, slot: u64, offset: usize) -> u32 {
+        u32::from_le_bytes(self.read(slot, offset))
+    }
+    fn u64(&self, slot: u64, offset: usize) -> u64 {
+        u64::from_le_bytes(self.read(slot, offset))
+    }
+    fn i64(&self, slot: u64, offset: usize) -> i64 {
+        i64::from_le_bytes(self.read(slot, offset))
+    }
+
+    fn set_u8(&mut self, slot: u64, offset: usize, value: u8) {
+        self.write(slot, offset, value.to_le_bytes());
+    }
+    fn set_u16(&mut self, slot: u64, offset: usize, value: u16) {
+        self.write(slot, offset, value.to_le_bytes());
+    }
+    fn set_u32(&mut self, slot: u64, offset: usize, value: u32) {
+        self.write(slot, offset, value.to_le_bytes());
+    }
+    fn set_u64(&mut self, slot: u64, offset: usize, value: u64) {
+        self.write(slot, offset, value.to_le_bytes());
+    }
+    fn set_i64(&mut self, slot: u64, offset: usize, value: i64) {
+        self.write(slot, offset, value.to_le_bytes());
+    }
+
+    fn add_u16(&mut self, slot: u64, offset: usize, value: u16) {
+        self.set_u16(slot, offset, self.u16(slot, offset).wrapping_add(value));
+    }
+    fn add_u32(&mut self, slot: u64, offset: usize, value: u32) {
+        self.set_u32(slot, offset, self.u32(slot, offset).wrapping_add(value));
+    }
+    fn add_i64(&mut self, slot: u64, offset: usize, value: i64) {
+        self.set_i64(slot, offset, self.i64(slot, offset).wrapping_add(value));
+    }
+}
+
+#[cfg(test)]
+mod tests;

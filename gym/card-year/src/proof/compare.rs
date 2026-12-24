@@ -1,12 +1,22 @@
 // lane: proof-compare
 //! The comparison of a run with the oracle and its report (`proof-design.md` §9.2).
 
-use super::epochs::Epochs;
+use super::args::EpochSelection;
+use super::epochs::{EpochLine, Epochs};
+use super::fixtures;
 use super::image::Image;
-use super::predict::PaymentModel;
-use super::{ProofError, SuiteContext, SuiteReport};
-use crate::wire::{RunConstants, SlotId};
+use super::memory::{run_in_memory, MemoryRun};
+use super::predict::{self, read_error, Barrier, PaymentModel, Prediction, STATUS};
+use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use crate::run::{error::IMAGE_FOREIGN, files, run_constants, Topology};
+use crate::wire::record::{describe, from_bytes};
+use crate::wire::{byte_name, ByteName, RunConstants, SlotId, PROFILE_ID};
+use nanocrick::abi::status;
+use nanocrick::WireRecord;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 use std::io::Read;
+use std::sync::Arc;
 
 /// The outputs of the engine that are compared: a run directory, or a run in memory.
 pub trait Subject {
@@ -40,13 +50,13 @@ pub enum Difference {
         epoch_id: u64,
         /// Ingress position of its CHECKPOINT.
         position: u64,
-        /// The first slot that differs.
+        /// The lowest slot that differs.
         slot: u32,
         /// What the slot is.
         id: SlotId,
-        /// First differing field, or `reserved`.
+        /// The field that holds the first differing byte, or `reserved`.
         field: &'static str,
-        /// Its first byte and the byte after its last.
+        /// The field's first byte and the byte after its last; of reserved bytes, the first differing one alone.
         bytes: (usize, usize),
         /// The engine's value.
         engine: i128,
@@ -70,6 +80,27 @@ pub enum Difference {
         epoch_id: u64,
         /// The file and what is wrong.
         detail: String,
+    },
+    /// Two `epoch` lines of one epoch differ in more than the mark and the life.
+    EpochLines {
+        /// The epoch id.
+        epoch_id: u64,
+    },
+    /// The run committed an epoch that is not in the oracle's barrier list.
+    NotABarrier {
+        /// The epoch id.
+        epoch_id: u64,
+    },
+    /// An offset of an `epoch` line is not the oracle's count at that barrier.
+    Offset {
+        /// The epoch id.
+        epoch_id: u64,
+        /// `ingress`, `egress` or `dead letters`.
+        offset: &'static str,
+        /// The run's.
+        engine: u64,
+        /// The oracle's; for `ingress`, the position of the barrier plus one.
+        oracle: u64,
     },
     /// A sink differs, a missing or an extra record included.
     Sink {
@@ -99,17 +130,160 @@ pub struct Comparison {
     pub trailing_bytes: u64,
     /// The first difference.
     pub difference: Option<Difference>,
+    /// Lines to print about what was compared, such as an image without a run tag (PROOF-538).
+    pub notes: Vec<String>,
 }
 
 impl Comparison {
     /// At least one epoch and the sinks were compared, nothing requested was missing, and nothing differed.
     pub fn passed(&self) -> bool {
-        todo!()
+        !self.compared.is_empty() && self.sinks_whole.is_some() && self.not_committed.is_empty() && self.difference.is_none()
     }
     /// The report of §9.2, with the records it names decoded from the subject's ingress.
     pub fn render(&self, subject: &dyn Subject) -> Result<String, ProofError> {
-        let _ = subject;
-        todo!()
+        self.render_with(subject, &|bytes| describe(&from_bytes(bytes)))
+    }
+    /// [`Comparison::render`] with the function that decodes a record as one line of text.
+    // @spec NC-GYM-CARD-PROOF-226, NC-GYM-CARD-PROOF-227, NC-GYM-CARD-PROOF-228, NC-GYM-CARD-PROOF-229, NC-GYM-CARD-PROOF-470, NC-GYM-CARD-PROOF-471
+    pub fn render_with(&self, subject: &dyn Subject, describe: &dyn Fn(&[u8; 128]) -> String) -> Result<String, ProofError> {
+        let mut lines = vec![format!("epochs compared: {}   ({})", self.compared.len(), list(&self.compared, usize::MAX))];
+        lines.extend(self.notes.iter().cloned());
+        lines.extend(self.not_committed.iter().map(|id| format!("epoch {id} was not committed by this run and is not compared")));
+        if self.trailing_bytes > 0 {
+            lines.push(format!("{} bytes follow the last complete record of the ingress", self.trailing_bytes));
+        }
+        match (&self.difference, self.sinks_whole) {
+            (Some(d), _) => d.render(subject, describe, &mut lines)?,
+            (None, Some(true)) => lines.push("egress and dead letters are equal over their whole length".into()),
+            (None, Some(false)) => lines.push("egress and dead letters are equal up to the last committed epoch".into()),
+            (None, None) => lines.push("egress and dead letters were not compared".into()),
+        }
+        Ok(lines.iter().fold(String::new(), |mut text, l| {
+            let _ = writeln!(text, "{l}");
+            text
+        }))
+    }
+}
+
+/// Numbers separated by commas, at most `most` of them.
+fn list<T: std::fmt::Display>(items: &[T], most: usize) -> String {
+    let mut words: Vec<String> = items.iter().take(most).map(T::to_string).collect();
+    if items.len() > most {
+        words.push("…".into());
+    }
+    words.join(", ")
+}
+
+/// Slot ids printed of those that differ; their number is always printed.
+const SLOTS_PRINTED: usize = 16;
+
+impl SinkName {
+    /// The name in reports, which is also that of the offset.
+    const fn words(self) -> &'static str {
+        match self {
+            SinkName::Egress => "egress",
+            SinkName::Dlq => "dead letters",
+        }
+    }
+}
+
+impl Difference {
+    /// The difference in one line, with the value required and the value found.
+    pub fn summary(&self) -> String {
+        match self {
+            Difference::Slot { epoch_id, slot, field, engine, oracle, .. } => {
+                format!("epoch {epoch_id}, slot {slot}, {field}: required {oracle}, found {engine}")
+            }
+            Difference::StateRoot { epoch_id } => {
+                format!("epoch {epoch_id}: the state_root of the image is not the one of the run's epoch line")
+            }
+            Difference::BadImage { epoch_id, detail } => format!("epoch {epoch_id}: no valid image of it: {detail}"),
+            Difference::EpochLines { epoch_id } => format!("epoch {epoch_id}: two epoch lines of the run differ from each other"),
+            Difference::NotABarrier { epoch_id } => {
+                format!("epoch {epoch_id}: committed by the run, but the oracle accepts no CHECKPOINT with this id")
+            }
+            Difference::Offset { epoch_id, offset, engine, oracle } => {
+                format!("epoch {epoch_id}, {offset} offset of the epoch line: required {oracle}, found {engine}")
+            }
+            Difference::Sink { sink, index, position, .. } => match position {
+                Some(position) => format!("{}, record {index}, from ingress record {position}: not what the oracle expects", sink.words()),
+                None => format!("{}, record {index}: the oracle expects no further record", sink.words()),
+            },
+        }
+    }
+
+    fn render(&self, subject: &dyn Subject, describe: &dyn Fn(&[u8; 128]) -> String, lines: &mut Vec<String>) -> Result<(), ProofError> {
+        match self {
+            Difference::Slot { epoch_id, position, slot, id, field, bytes, engine, oracle, slots, addressed, last_tick } => {
+                let place = match *id {
+                    SlotId::World => String::new(),
+                    SlotId::Auth { account } | SlotId::Ledger { account } => format!(", account {account}"),
+                    SlotId::Statement { account, cycle } => format!(", account {account}, cycle {cycle}"),
+                    SlotId::Approval { account, request } => format!(", account {account}, request {request}"),
+                };
+                lines.push(format!("epoch {epoch_id} (record {position}), slot {slot}, {}{place}", id.kind().name()));
+                lines.push(format!("field      {field}   bytes {}..{}", bytes.0, bytes.1));
+                lines.push(format!("engine     {engine}"));
+                lines.push(format!("oracle     {oracle}"));
+                lines.push(format!("slots differing at this epoch: {}   ({})", slots.len(), list(slots, SLOTS_PRINTED)));
+                lines.push(format!("records addressed to slot {slot}:{}", if addressed.is_empty() { " none" } else { "" }));
+                let ingress = if addressed.is_empty() { vec![] } else { read_all(subject)? };
+                for &p in addressed {
+                    let record = record_at(&ingress, p).ok_or_else(|| ProofError::new(74, format!("ingress record {p} is gone")))?;
+                    lines.push(format!("  {p}  {}", describe(record)));
+                }
+                let tick = last_tick.map_or("none".to_string(), |p| format!("record {p}"));
+                lines.push(format!("last effective TICK before the barrier: {tick}"));
+            }
+            Difference::Sink { engine, oracle, .. } => {
+                lines.push(self.summary());
+                let found: Option<&[u8; 128]> = engine.as_slice().try_into().ok();
+                lines.push(match (found, engine.len()) {
+                    (Some(record), _) => format!("engine     {}", describe(record)),
+                    (None, 0) => "engine     no record".into(),
+                    (None, n) => format!("engine     {n} bytes, no complete record"),
+                });
+                lines.push(oracle.as_deref().map_or("oracle     no record".into(), |record| format!("oracle     {}", describe(record))));
+                if let (Some(a), Some(b)) = (found, oracle.as_deref()) {
+                    if let Some(byte) = first_difference(a, b) {
+                        lines.push(format!("first differing byte {byte}"));
+                    }
+                }
+            }
+            _ => lines.push(self.summary()),
+        }
+        Ok(())
+    }
+}
+
+fn first_difference(a: &[u8], b: &[u8]) -> Option<usize> {
+    a.iter().zip(b).position(|(a, b)| a != b)
+}
+
+fn read_all(subject: &dyn Subject) -> Result<Vec<u8>, ProofError> {
+    let mut bytes = Vec::new();
+    subject.ingress()?.read_to_end(&mut bytes).map_err(|e| read_error("the ingress", &e))?;
+    Ok(bytes)
+}
+
+fn record_at(ingress: &[u8], position: u64) -> Option<&[u8; 128]> {
+    ingress.chunks_exact(128).nth(position as usize)?.try_into().ok()
+}
+
+/// What the comparison asks the id plan. [`RunConstants`] answers it in every run.
+pub trait SlotPlan {
+    /// As `RunConstants::slot_count`.
+    fn slot_count(&self) -> u64;
+    /// As `RunConstants::locate`.
+    fn locate(&self, slot: u32) -> Option<SlotId>;
+}
+
+impl SlotPlan for RunConstants {
+    fn slot_count(&self) -> u64 {
+        RunConstants::slot_count(self)
+    }
+    fn locate(&self, slot: u32) -> Option<SlotId> {
+        RunConstants::locate(self, slot)
     }
 }
 
@@ -119,14 +293,430 @@ pub fn compare_with(
     model: &mut dyn PaymentModel,
     constants: &RunConstants,
     subject: &mut dyn Subject,
-    epochs: &super::args::EpochSelection,
+    epochs: &EpochSelection,
 ) -> Result<Comparison, ProofError> {
-    let _ = (model, constants, subject, epochs);
-    todo!()
+    compare_core(model, constants, subject, epochs)
+}
+
+/// [`compare_with`] over any id plan.
+// @spec NC-GYM-CARD-PROOF-220, NC-GYM-CARD-PROOF-221, NC-GYM-CARD-PROOF-225, NC-GYM-CARD-PROOF-471, NC-GYM-CARD-PROOF-472, NC-GYM-CARD-PROOF-473
+pub fn compare_core(
+    model: &mut dyn PaymentModel,
+    plan: &dyn SlotPlan,
+    subject: &mut dyn Subject,
+    epochs: &EpochSelection,
+) -> Result<Comparison, ProofError> {
+    let slot_count = plan.slot_count();
+    if model.slot_count() != slot_count {
+        let message = format!("the oracle derives {} slots from the manifest's parameters, the id plan {slot_count}", model.slot_count());
+        return Err(ProofError::new(1, message));
+    }
+    // Held whole: the subject is asked for images while the records are walked.
+    let ingress = read_all(subject)?;
+    let lines = Lines::of(subject.epochs());
+    let wanted: Option<BTreeSet<u64>> = match epochs {
+        // Which barrier is the last shows only at the end. The run's greatest epoch is that one, or the last
+        // barrier was not committed, or the run committed an epoch that is no barrier.
+        EpochSelection::Last => Some(lines.greatest().into_iter().collect()),
+        EpochSelection::All => None,
+        EpochSelection::Ids(ids) => Some(ids.iter().copied().collect()),
+    };
+    let mut c = Comparison { trailing_bytes: ingress.len() as u64 % 128, ..Comparison::default() };
+    let mut expected = Expected::default();
+    let mut ended = false;
+    // The table of the oracle's last barrier so far, for `last`.
+    let mut held = None;
+    // The walk goes on after a difference: the barrier list decides whether the request was a valid one.
+    for record in ingress.chunks_exact(128) {
+        let record: &[u8; 128] = record.try_into().expect("128 bytes");
+        if !expected.push(model, &mut ended, record) || c.difference.is_some() {
+            continue;
+        }
+        let at = *expected.counts.last().expect("a barrier was entered");
+        let id = at.barrier.epoch_id;
+        if wanted.as_ref().is_some_and(|w| !w.contains(&id)) {
+            continue;
+        }
+        if lines.get(id).is_empty() {
+            c.not_committed.push(id);
+        } else if *epochs == EpochSelection::Last {
+            held = Some((at, model.slots()));
+        } else {
+            c.compared.push(id);
+            c.difference = epoch_difference(plan, subject, &ingress, &expected.prediction, &lines, &at, &model.slots())?;
+        }
+    }
+    match epochs {
+        EpochSelection::Ids(ids) => {
+            if let Some(id) = ids.iter().find(|id| expected.at(**id).is_none()) {
+                return Err(ProofError::usage(format!("--epochs: {id} is not the id of a barrier of this stream")));
+            }
+        }
+        EpochSelection::Last => {
+            let last = expected.counts.last().map(|at| at.barrier.epoch_id);
+            match (last, held) {
+                (Some(id), Some((at, table))) if at.barrier.epoch_id == id => {
+                    c.compared.push(id);
+                    c.difference = epoch_difference(plan, subject, &ingress, &expected.prediction, &lines, &at, &table)?;
+                }
+                (Some(id), _) if lines.get(id).is_empty() => c.not_committed.push(id),
+                // The last barrier is committed and a greater epoch, too: `Lines::difference` reports that one.
+                _ => {}
+            }
+        }
+        EpochSelection::All => {}
+    }
+    if c.difference.is_none() {
+        c.difference = lines.difference(&expected);
+    }
+    // Without a committed epoch no byte of the sinks is final.
+    let greatest = lines.greatest().and_then(|id| expected.at(id));
+    if let (None, Some(at)) = (&c.difference, greatest) {
+        let whole = expected.counts.last() == Some(at);
+        c.sinks_whole = Some(whole);
+        c.difference = expected.sink_difference(SinkName::Egress, &subject.egress()?, (!whole).then_some(at.egress));
+        if c.difference.is_none() {
+            c.difference = expected.sink_difference(SinkName::Dlq, &subject.dlq()?, (!whole).then_some(at.dlq));
+        }
+    }
+    Ok(c)
+}
+
+/// The oracle's counts at a barrier.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Counts {
+    barrier: Barrier,
+    /// Egress records before it.
+    egress: u64,
+    /// Dead letters before it.
+    dlq: u64,
+}
+
+impl Counts {
+    /// The first offset of the line that is not the oracle's.
+    // @spec NC-GYM-CARD-PROOF-474
+    fn difference(&self, line: &EpochLine) -> Option<Difference> {
+        [
+            ("ingress", line.ingress, self.barrier.position + 1),
+            (SinkName::Egress.words(), line.egress, self.egress),
+            (SinkName::Dlq.words(), line.dlq, self.dlq),
+        ]
+        .into_iter()
+        .find(|(_, engine, oracle)| engine != oracle)
+        .map(|(offset, engine, oracle)| Difference::Offset { epoch_id: line.epoch_id, offset, engine, oracle })
+    }
+}
+
+/// What the oracle expects of the stream read so far.
+#[derive(Default)]
+struct Expected {
+    prediction: Prediction,
+    counts: Vec<Counts>,
+    egress: Vec<u8>,
+    dlq: Vec<u8>,
+}
+
+impl Expected {
+    /// Takes the next record; whether it is a barrier. The output forms are those of `rules-design.md` §3.5.
+    // @spec NC-GYM-CARD-PROOF-217, NC-GYM-CARD-PROOF-469
+    fn push(&mut self, model: &mut dyn PaymentModel, ended: &mut bool, record: &[u8; 128]) -> bool {
+        let outcome = self.prediction.push(model, ended, record);
+        if outcome.egress {
+            let mut out = *record;
+            out[STATUS] = status::ALERT;
+            let crc = model.record_crc(&out);
+            out[40..44].copy_from_slice(&crc.to_le_bytes());
+            self.egress.extend_from_slice(&out);
+        }
+        if let Some(dead) = outcome.dead_letter {
+            let mut out = *record;
+            out[45] = dead.op_index;
+            out[46..48].copy_from_slice(&dead.reason.to_le_bytes());
+            self.dlq.extend_from_slice(&out);
+        }
+        if outcome.checkpoint {
+            let barrier = *self.prediction.barriers.last().expect("the barrier just entered");
+            self.counts.push(Counts { barrier, egress: self.egress.len() as u64 / 128, dlq: self.dlq.len() as u64 / 128 });
+        }
+        outcome.checkpoint
+    }
+    fn at(&self, epoch_id: u64) -> Option<&Counts> {
+        self.counts.iter().find(|c| c.barrier.epoch_id == epoch_id)
+    }
+    /// The first record of a sink file that is not the expected one, over the whole file or its first `records`.
+    // @spec NC-GYM-CARD-PROOF-219, NC-GYM-CARD-PROOF-474
+    fn sink_difference(&self, sink: SinkName, file: &[u8], records: Option<u64>) -> Option<Difference> {
+        let expected = if sink == SinkName::Egress { &self.egress } else { &self.dlq };
+        let upto = |bytes: &'_ [u8]| records.map_or(bytes.len(), |n| bytes.len().min(n as usize * 128));
+        let (engine, oracle) = (&file[..upto(file)], &expected[..upto(expected)]);
+        if engine == oracle {
+            return None;
+        }
+        let index = first_difference(engine, oracle).unwrap_or(engine.len().min(oracle.len())) / 128;
+        let at = |bytes: &[u8]| bytes.chunks(128).nth(index).unwrap_or(&[]).to_vec();
+        let oracle = at(oracle).try_into().ok().map(Box::new);
+        let position = oracle.as_ref().and_then(|_| match sink {
+            SinkName::Egress => self.prediction.egress.get(index).copied(),
+            SinkName::Dlq => self.prediction.dead_letters.get(index).map(|(p, _)| *p),
+        });
+        Some(Difference::Sink { sink, index: index as u64, engine: at(engine), oracle, position })
+    }
+}
+
+/// The `epoch` lines of the run by epoch id, in file order within each.
+struct Lines(BTreeMap<u64, Vec<EpochLine>>);
+
+impl Lines {
+    fn of(epochs: &Epochs) -> Lines {
+        let mut lines: BTreeMap<u64, Vec<EpochLine>> = BTreeMap::new();
+        for line in &epochs.epochs {
+            lines.entry(line.epoch_id).or_default().push(line.clone());
+        }
+        Lines(lines)
+    }
+    fn get(&self, epoch_id: u64) -> &[EpochLine] {
+        self.0.get(&epoch_id).map_or(&[], Vec::as_slice)
+    }
+    fn greatest(&self) -> Option<u64> {
+        self.0.keys().next_back().copied()
+    }
+    /// Whether two lines of an epoch differ in more than the mark and the life.
+    fn disagree(&self, epoch_id: u64) -> bool {
+        let state = |l: &EpochLine| (l.ingress, l.egress, l.dlq, l.state_root, l.header);
+        self.get(epoch_id).windows(2).any(|pair| state(&pair[0]) != state(&pair[1]))
+    }
+    /// What is wrong in the lines whichever epochs were asked for: an epoch committed twice with different
+    /// content, one that is no barrier, and the offsets of the greatest, up to which the sinks are compared.
+    fn difference(&self, expected: &Expected) -> Option<Difference> {
+        for &epoch_id in self.0.keys() {
+            if self.disagree(epoch_id) {
+                return Some(Difference::EpochLines { epoch_id });
+            }
+            if expected.at(epoch_id).is_none() {
+                return Some(Difference::NotABarrier { epoch_id });
+            }
+        }
+        let greatest = self.greatest()?;
+        expected.at(greatest)?.difference(self.get(greatest).first()?)
+    }
+}
+
+/// Compares one committed epoch: its image, then its lines. `table` is the oracle's at the barrier.
+// @spec NC-GYM-CARD-PROOF-218, NC-GYM-CARD-PROOF-223, NC-GYM-CARD-PROOF-476
+fn epoch_difference(
+    plan: &dyn SlotPlan,
+    subject: &mut dyn Subject,
+    ingress: &[u8],
+    prediction: &Prediction,
+    lines: &Lines,
+    at: &Counts,
+    table: &[u8],
+) -> Result<Option<Difference>, ProofError> {
+    let Barrier { position, epoch_id } = at.barrier;
+    let size = plan.slot_count() as usize * 64;
+    if table.len() != size {
+        return Err(ProofError::new(1, format!("the oracle's table has {} bytes instead of {size}", table.len())));
+    }
+    let image = match subject.image(epoch_id)? {
+        Ok(image) => image,
+        Err(detail) => return Ok(Some(Difference::BadImage { epoch_id, detail })),
+    };
+    let header = &image.header;
+    if header.slot_count != plan.slot_count() || image.slots.len() != size || header.profile_id != PROFILE_ID {
+        let message = format!(
+            "the image of epoch {epoch_id} has {} slots in {} bytes and profile {:#06x}, the run {} slots and profile {PROFILE_ID:#06x}",
+            header.slot_count,
+            image.slots.len(),
+            header.profile_id,
+            plan.slot_count()
+        );
+        return Err(ProofError { exit: 65, code: Some(IMAGE_FOREIGN), message });
+    }
+    if header.epoch_id != epoch_id {
+        let detail = format!("the image is of epoch {}", header.epoch_id);
+        return Ok(Some(Difference::BadImage { epoch_id, detail }));
+    }
+    let slots: Vec<u32> = image.slots.chunks_exact(64).zip(table.chunks_exact(64)).zip(0..).filter(|((a, b), _)| a != b).map(|(_, i)| i).collect();
+    if let Some(&slot) = slots.first() {
+        let range = slot as usize * 64..slot as usize * 64 + 64;
+        let engine: &[u8; 64] = image.slots[range.clone()].try_into().expect("64 bytes");
+        let oracle: &[u8; 64] = table[range].try_into().expect("64 bytes");
+        let id = plan.locate(slot).ok_or_else(|| ProofError::new(1, format!("the id plan does not know slot {slot}")))?;
+        let byte = first_difference(engine, oracle).expect("the slot differs");
+        let (field, bytes, engine, oracle) = match byte_name(id.kind(), byte) {
+            Some(ByteName::Field(f)) => (f.name, (f.offset, f.offset + f.width), f.read(engine), f.read(oracle)),
+            _ => ("reserved", (byte, byte + 1), engine[byte] as i128, oracle[byte] as i128),
+        };
+        return Ok(Some(Difference::Slot {
+            epoch_id,
+            position,
+            slot,
+            id,
+            field,
+            bytes,
+            engine,
+            oracle,
+            slots,
+            addressed: addressed(ingress, position, slot),
+            last_tick: last_effective_tick(ingress, prediction, table),
+        }));
+    }
+    if lines.disagree(epoch_id) {
+        return Ok(Some(Difference::EpochLines { epoch_id }));
+    }
+    let line = &lines.get(epoch_id)[0];
+    if header.state_root != line.state_root {
+        return Ok(Some(Difference::StateRoot { epoch_id }));
+    }
+    Ok(at.difference(line))
+}
+
+/// Positions of the last eight records before `position` whose `domain_id` names the slot. A control record
+/// with the `domain_id` 0 every control record has is addressed to no slot.
+// @spec NC-GYM-CARD-PROOF-228
+fn addressed(ingress: &[u8], position: u64, slot: u32) -> Vec<u64> {
+    let mut found: Vec<u64> = ingress[..position as usize * 128]
+        .chunks_exact(128)
+        .enumerate()
+        .rev()
+        .filter(|(_, r)| r[16..20] == slot.to_le_bytes())
+        .filter(|(_, r)| slot != 0 || ![status::TICK, status::END_OF_STREAM, status::CHECKPOINT].contains(&r[STATUS]))
+        .map(|(p, _)| p as u64)
+        .take(8)
+        .collect();
+    found.reverse();
+    found
+}
+
+/// The accepted TICK that set `WORLD.last_settle_ns`, bytes 8 to 15 of the oracle's table: the first with that
+/// timestamp, since a later one with the same is not effective (`rules-design.md` §6.1). 0 is "none yet".
+fn last_effective_tick(ingress: &[u8], prediction: &Prediction, table: &[u8]) -> Option<u64> {
+    let last = &table[8..16];
+    if last == [0; 8] {
+        return None;
+    }
+    prediction.ticks.iter().copied().find(|&p| record_at(ingress, p).is_some_and(|r| r[8..16] == *last))
+}
+
+/// One comparison of `attack oracle` (§3, last table).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OracleCase {
+    /// The case id of `--case`.
+    pub id: String,
+    /// The fixture whose parameters and mutations make the stream.
+    pub fixture: String,
+    /// A seed in place of the fixture's.
+    pub seed: Option<u64>,
+    /// The epochs compared.
+    pub epochs: EpochSelection,
+}
+
+/// The cases of `attack oracle` at a scale. `hostile_kinds` is `fixtures::hostile_kinds()`.
+pub fn cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
+    let case = |fixture: &str, epochs| OracleCase { id: fixture.into(), fixture: fixture.into(), seed: None, epochs };
+    let mut cases: Vec<OracleCase> =
+        ["short", "hostile-short", "golden", "hostile", "dense"].map(|f| case(f, EpochSelection::All)).into();
+    if scale >= Scale::Release {
+        cases.extend(hostile_kinds.iter().map(|f| case(f, EpochSelection::All)));
+        cases.push(case("dense-hostile", EpochSelection::All));
+        cases.push(case("slice", if scale == Scale::Long { EpochSelection::All } else { EpochSelection::Last }));
+    }
+    if scale == Scale::Long {
+        cases.extend(FURTHER_SEEDS.map(|seed| OracleCase { id: format!("golden-seed-{seed}"), seed: Some(seed), ..case("golden", EpochSelection::All) }));
+    }
+    cases
+}
+
+/// The seeds of the ten further streams of the long scale (PROOF-236).
+const FURTHER_SEEDS: [u64; 10] = [9_001, 9_002, 9_003, 9_004, 9_005, 9_006, 9_007, 9_008, 9_009, 9_010];
+
+/// The assertion of the suite `oracle`, which has no condition: its floor is the number of cases.
+const AGREES: &str = "engine and oracle agree at every requested barrier and in both sinks";
+
+/// Enters the result of one case in the suite's report. A comparison that compared nothing fails its case.
+pub fn judge(report: &mut SuiteReport, case: &OracleCase, comparison: &Comparison) {
+    let passed = comparison.passed();
+    *(if passed { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;
+    report.notes.push(format!("{}: {} epochs compared", case.id, comparison.compared.len()));
+    let scale = report.scale.name();
+    report.assert(AGREES, passed, || {
+        let what = match &comparison.difference {
+            Some(d) => d.summary(),
+            None if !comparison.not_committed.is_empty() => format!("not committed: epochs {}", list(&comparison.not_committed, usize::MAX)),
+            None => "nothing was compared".into(),
+        };
+        format!("case {}: {what}; again: card-year attack oracle --scale {} --case {}", case.id, scale, case.id)
+    });
 }
 
 /// `attack oracle` (PROOF-231 to PROOF-236).
+// @spec NC-GYM-CARD-PROOF-231, NC-GYM-CARD-PROOF-232, NC-GYM-CARD-PROOF-233, NC-GYM-CARD-PROOF-234, NC-GYM-CARD-PROOF-235, NC-GYM-CARD-PROOF-236
 pub fn oracle(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
-    let _ = context;
-    todo!()
+    let mut cases = cases(context.scale, &fixtures::hostile_kinds());
+    if let Some(id) = &context.case {
+        cases.retain(|c| c.id == *id);
+        if cases.is_empty() {
+            return Err(ProofError::usage(format!("the suite oracle has no case {id} at the scale {}", context.scale.name())));
+        }
+    }
+    let mut report = SuiteReport::new(Suite::Oracle, context.scale);
+    if context.case.is_none() {
+        report.floor(AGREES, cases.len() as u64);
+    }
+    for case in &cases {
+        let (comparison, text) = run_case(context, case)?;
+        judge(&mut report, case, &comparison);
+        if !comparison.passed() {
+            report.notes.push(text);
+        }
+    }
+    Ok(report)
 }
+
+/// Runs the stream of a case in memory and compares the run; the comparison and its report.
+fn run_case(context: &SuiteContext, case: &OracleCase) -> Result<(Comparison, String), ProofError> {
+    let mut fixture = fixtures::fixture(&case.fixture).ok_or_else(|| ProofError::usage(format!("no fixture {}", case.fixture)))?;
+    if let Some(seed) = case.seed {
+        fixture.params.seed = seed;
+    }
+    let dir = context.scratch.join(format!("oracle-{}", case.id));
+    let manifest = fixtures::make(&fixture, &dir)?;
+    let path = dir.join(files::INGRESS);
+    let ingress = std::fs::read(&path).map_err(|e| read_error(&path.display().to_string(), &e))?;
+    let records: Arc<[WireRecord]> = ingress.chunks_exact(128).map(|r| from_bytes(r.try_into().expect("128 bytes"))).collect();
+    let run = run_in_memory(&manifest, records, &Topology::default(), true)?;
+    let mut subject = InMemory { ingress, run };
+    let comparison = compare_with(&mut predict::model(&manifest)?, &run_constants(&manifest)?, &mut subject, &case.epochs)?;
+    let text = comparison.render(&subject)?;
+    Ok((comparison, text))
+}
+
+/// A run in memory as the subject of a comparison.
+struct InMemory {
+    ingress: Vec<u8>,
+    run: MemoryRun,
+}
+
+impl Subject for InMemory {
+    fn ingress(&self) -> Result<Box<dyn Read + '_>, ProofError> {
+        Ok(Box::new(self.ingress.as_slice()))
+    }
+    fn epochs(&self) -> &Epochs {
+        &self.run.epochs
+    }
+    fn image(&mut self, epoch_id: u64) -> Result<Result<Image, String>, ProofError> {
+        let found = self.run.images.iter().find(|(id, _)| *id == epoch_id);
+        Ok(found.map(|(_, image)| image.clone()).ok_or_else(|| "the run in memory kept none".into()))
+    }
+    fn egress(&self) -> Result<Vec<u8>, ProofError> {
+        Ok(self.run.egress.clone())
+    }
+    fn dlq(&self) -> Result<Vec<u8>, ProofError> {
+        Ok(self.run.dlq.clone())
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod fakes;
+#[cfg(test)]
+mod tests;

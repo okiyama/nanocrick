@@ -1,4 +1,4 @@
-// lane: proof-sim
+// lane: proof-attacks
 //! Attacks N1 to N12, which need no payment rule (`proof-design.md` §10).
 
 use super::{ProofError, SuiteContext, SuiteReport};

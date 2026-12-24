@@ -121,7 +121,6 @@ ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b
 
 // @spec NC-GYM-CARD-ENGINE-RUN-005
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_file() {
     let hash = Sha256::digest(PRINTED.as_bytes());
     let parsed = Manifest::parse(PRINTED.as_bytes()).unwrap();
@@ -132,7 +131,6 @@ fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_file() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
     let mut m = manifest();
     let c = run_constants(&m).unwrap();
@@ -148,7 +146,6 @@ fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
 
 /// No requirement line: the doc comment of `run_constants` promises it.
 #[test]
-#[ignore = "needs lanes world-params, run-start"]
 fn parameters_the_rules_refuse_give_the_manifest_error() {
     let mut m = manifest();
     m.params.accounts = 0;
@@ -219,7 +216,6 @@ fn run_in(world: &SimWorld, m: &Manifest, records: Vec<WireRecord>) -> RunReport
 
 // @spec NC-GYM-CARD-ENGINE-RUN-001, NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003
 #[test]
-#[ignore = "needs lanes world-params, ops, settle"]
 fn the_operators_and_settlement_work_under_the_constants_of_the_manifest() {
     let m = manifest();
     let (start_ns, end_ns) = (u64::from(START_DAY) * DAY_NS, u64::from(START_DAY + 2) * DAY_NS);
@@ -261,7 +257,6 @@ fn the_operators_and_settlement_work_under_the_constants_of_the_manifest() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-016
 #[test]
-#[ignore = "needs lanes world-params, ops, settle"]
 fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants() {
     let m = manifest();
     let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, run_tag: run_tag(&m) };
@@ -285,7 +280,6 @@ fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_consta
 
 // @spec NC-GYM-CARD-ENGINE-RUN-100
 #[test]
-#[ignore = "needs lanes world-params, ops"]
 fn an_error_of_the_tick_function_is_returned_as_it_is() {
     let wrap = |_: Settlement| -> Result<Settlement, NcError> {
         let mut e = NcError::new("NC-E-USAGE", "the wrapper's own words");
@@ -300,7 +294,6 @@ fn an_error_of_the_tick_function_is_returned_as_it_is() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-011
 #[test]
-#[ignore = "needs lanes world-params, ops"]
 fn assemble_returns_the_engines_partition_error() {
     let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
     let Err(e) = assemble(&manifest(), &options, Path::new(BASE), sim_seams(&SimWorld::new(), Vec::new()), Ok) else {
@@ -311,7 +304,6 @@ fn assemble_returns_the_engines_partition_error() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-018
 #[test]
-#[ignore = "needs lanes world-params, ops"]
 fn assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory() {
     let dir = fresh_dir("assembling-touches-nothing");
     std::fs::write(dir.join("ingress.bin"), b"").unwrap();
@@ -329,7 +321,6 @@ fn assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory() 
 
 // @spec NC-GYM-CARD-ENGINE-RUN-019
 #[test]
-#[ignore = "needs lanes world-params, ops"]
 fn what_start_would_refuse_is_still_assembled() {
     // The manifest already has wrong derived lines, and describes a stream of no bytes.
     let mut other_rules = manifest();
@@ -371,7 +362,6 @@ fn check(world: &SimWorld, base: &Path) -> Result<Images, (&'static str, i32, St
 
 // @spec NC-GYM-CARD-ENGINE-RUN-048, NC-GYM-CARD-ENGINE-RUN-049, NC-GYM-CARD-ENGINE-RUN-108, NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055, NC-GYM-CARD-ENGINE-RUN-056
 #[test]
-#[ignore = "needs lanes world-params, run-start"]
 fn check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_leaf() {
     let tag = run_tag(&manifest());
     let barrier = shortest_stream()[1].timestamp_ns;
@@ -404,7 +394,6 @@ fn check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_le
 
 // @spec NC-GYM-CARD-ENGINE-RUN-059
 #[test]
-#[ignore = "needs lane world-params"]
 fn image_files_the_given_storage_does_not_show_are_not_found() {
     let dir = fresh_dir("images-only-through-the-storage");
     std::fs::write(dir.join("sp.a"), an_image(17, 2, 5, 1)).unwrap();
@@ -457,7 +446,6 @@ where
 
 // @spec NC-GYM-CARD-ENGINE-RUN-017
 #[test]
-#[ignore = "needs lanes world-params, ops, settle, run-start"]
 fn without_wrappers_the_run_uses_the_plain_files_and_settlement_itself() {
     wraps_nothing(&NoWrappers);
     let (dir, m) = run_dir("no-wrappers");
@@ -470,7 +458,6 @@ fn without_wrappers_the_run_uses_the_plain_files_and_settlement_itself() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-063
 #[test]
-#[ignore = "needs lanes world-params, run-start"]
 fn start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream() {
     for name in ["sp.a", "sp.b"] {
         let (dir, m) = run_dir(&format!("foreign-{name}"));
@@ -489,7 +476,6 @@ fn start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-112
 #[test]
-#[ignore = "needs lanes world-params, run-start"]
 fn start_refuses_a_valid_image_without_both_sinks() {
     for (i, present) in [&[][..], &["egress.bin"], &["dlq.bin"]].into_iter().enumerate() {
         let (dir, m) = run_dir(&format!("missing-sink-{i}"));

@@ -26,15 +26,29 @@ pub struct OracleModel {
 impl OracleModel {
     /// A model of the state before the first record. 70 when the oracle refuses parameters that
     /// `WorldParams::validate` accepts (WORLD-207).
+    // @spec NC-GYM-CARD-WORLD-052, NC-GYM-CARD-WORLD-207
     pub fn new(params: &WorldParams) -> Result<OracleModel, WorldError> {
-        let _ = params;
-        todo!()
+        let run = nc_gym_card_oracle::Params {
+            accounts: params.accounts,
+            start_day: params.start_date,
+            days: params.days(),
+            approvals: params.approvals_per_account,
+            issuers: params.issuers,
+            run_tag: 1,
+        };
+        let model = nc_gym_card_oracle::Model::new(&run)
+            .map_err(|e| WorldError::new(70, format!("the oracle refuses parameters the generator accepts: {e}")))?;
+        Ok(OracleModel { model })
     }
 }
 
 impl ReferenceModel for OracleModel {
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer {
-        let _ = (record, &mut self.model);
-        todo!()
+        let outcome = self.model.push(record);
+        ModelAnswer { egress: outcome.egress, dead_lettered: outcome.dead_letter.is_some() }
     }
 }
+
+#[cfg(test)]
+#[path = "model_tests.rs"]
+mod tests;

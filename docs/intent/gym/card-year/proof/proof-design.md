@@ -77,8 +77,8 @@ A command validates its whole request before it creates a directory or a lock fi
 | `card-year run --fresh …` | The same, after removing the results of earlier runs of the directory (§2.3) |
 | `card-year run … --kill-seed K [--kills M]` | Runs the stream once uninterrupted and once under the seeded kill schedule; prints the kill list, the same summary and the same digest |
 | `card-year run … --kill-at PLAN …` | The same with explicit plans, one per life in order, to replay a break |
-| `card-year export DIR [--out FILE]` | `savepoint export` of the newest valid image, to `DIR/export.bin` by default. Exit 66 without an image file, 65 when none is valid |
-| `card-year report statements\|decisions\|summary (DIR\|IMAGE --manifest FILE) [--account A]` | Renders statements, authorization decisions or the summary counts of an image as text |
+| `card-year export DIR [--out FILE]` | `savepoint export` of the newest valid image, to `DIR/export.bin` by default. Exit 66 without an image file, 65 when none is valid, 64 when `FILE` is one of the run directory's own files other than `export.bin` (§2.1) |
+| `card-year report statements\|decisions\|summary (DIR\|IMAGE --manifest FILE) [--account A]` | Renders statements, authorization decisions or the summary counts of an image as text. Each statement is one line that begins with `statement`, each decision one that begins with `request`. The requests of an image are its approval slots with a non-zero byte |
 | `card-year check (DIR\|IMAGE --manifest FILE) [--previous IMAGE]` | Evaluates the invariants (§8) |
 | `card-year compare DIR [--epochs last\|all\|LIST]` | Compares a run with the oracle (§9). `LIST` is epoch ids separated by commas; default `last` |
 | `card-year attack SUITE… [--scale fast\|release\|long] [--record] [--case ID]` | Runs attack suites: `kills`, `barriers`, `sim`, `power`, `matrix`, `invariants`, `oracle`, `determinism`, `engine`, `external`, `mutants`, or `all` (every suite but `external` and `mutants`). The default scale is `release`. `--case` runs one case of one suite, without floors, as the command printed for a failed case does |
@@ -87,11 +87,13 @@ A command validates its whole request before it creates a directory or a lock fi
 
 - `WORLD` is a named parameter set of the world leaf (`--world slice|year`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3).
 - `TOPOLOGY` is `--partition a,b,…`, `--batch N`, `--ring N`, `--verify-ownership`, with the defaults of the engine leaf.
+- The flag of a world parameter is its name in the manifest with hyphens for underscores, such as `--burst-permille`. `--seed` and `--mutation-seed` are written as the manifest writes them, 16 lowercase hexadecimal digits without a prefix; `--kill-seed` and `--kills` are decimal.
+- A flag that takes one value and is given twice is a usage error.
 - `DIR` defaults to `target/card-year/<name>-<16 hex>` under the current directory. `<name>` is the fixture name, else the name of the parameter set the flags start from. The digits are the first 16 of a SHA-256 over text: the parameter lines of the manifest (`WorldParams::lines`, `../world/world-design.md` §11), the line `generator_version = <n>`, and for a mutated fixture the lines of its mutation request (`MutationRequest::lines`), each with its LF. All of it is known before the stream exists, so a second `run` finds and resumes the first, and `generate` and `run` name the same directory.
 - `run` on a directory that holds a manifest needs no `WORLD`. The default `slice` applies only where there is none.
 - `PLAN` is defined in §5.4.
 - `card-year life`, which the parent of §5 and the attacks of §10 use to start one process, is internal, as is the flag `--pause-at` (§5.2). Both are absent from the usage text. `card-year life --raw` runs `assemble` with the probe and nothing else, for the attacks of §10 that need an unguarded process. `card-year life --stop-at-epoch ID` runs through `start` with the probe, passes the epoch id as `stop_at_epoch` and no expected values, and so leaves a sound run directory that ends at that epoch, `epochs.tsv` included (§5.6).
-- `--kill-seed` and `--kill-at` exclude the `TOPOLOGY` flags, since each plan carries its own, and `--fresh`.
+- `--kill-seed` and `--kill-at` exclude the `TOPOLOGY` flags, since each plan carries its own, and `--fresh`, `--keep-images` and `--pause-at`. Any of these together is a usage error.
 
 **Exit codes.** The first row that applies decides.
 
@@ -99,7 +101,7 @@ A command validates its whole request before it creates a directory or a lock fi
 |---|---|
 | that of the error | An error ended the command: of `start` or another function of the engine leaf (`../engine/engine-design.md` §5.6), of the world leaf (`../world/world-design.md` §11), or a usage error (64). For an error of `start`, `lock_dir`, `check_inputs` or `Options::validate`, the last line of stderr has its code name and message |
 | 1 | A check failed: an end check in the verdict of `start`, a check of this leaf, or a kill that did not land |
-| 2 | Nothing failed, but something asked for could not be done: `cargo` missing for the `mutants` suite, invariants or kept images asked for on epochs that an earlier run committed, an epoch to compare that the run never committed |
+| 2 | Nothing failed, but something asked for could not be done: `cargo` missing for the `mutants` suite, invariants or kept images asked for on epochs that an earlier run committed, an epoch to compare that the run never committed, a comparison of the last or of all epochs of a run without a barrier |
 | 0 | None of these |
 
 The refusals of `run` itself have code names in the style of the engine leaf, so that a user and a test can tell which check refused:
@@ -109,13 +111,13 @@ The refusals of `run` itself have code names in the style of the engine leaf, so
 | `CARD-E-LOCKED` | 75 | `command.lock` is held |
 | `CARD-E-STREAM-DIFFERS` | 65 | The flags ask for another stream than the manifest's |
 | `CARD-E-STREAM-LOST` | 65 | A savepoint image or an `epoch` line exists and no manifest |
-| `CARD-E-EVIDENCE` | 65 | `epochs.tsv` does not begin with `format 1` |
+| `CARD-E-EVIDENCE` | 65 | `epochs.tsv` has a complete line that is malformed: a first line other than `format 1`, or a later one not of the form of §2.1 |
 | `CARD-E-IMAGES-LOST` | 65 | An `epoch` line exists and no savepoint image |
 
 **Commands that read a run without running it.** `report`, `check` and `compare` must not describe one run by the parameters of another.
 
 - Given a run directory, each calls `check_inputs` of the engine leaf with default options before it reads anything else there, and ends with its error if it returns one. A directory that does not exist is `NC-E-INPUT-MISSING` (66) and is not created.
-- Given a manifest file and separate files, each refuses an ingress it reads whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
+- Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
 
 Unavailable is never reported as passed. Failed checks are printed to stderr with the value required and the value found.
@@ -147,11 +149,12 @@ epoch  closed|restored <life> <epoch id> <ingress offset> <egress offset> <DLQ o
 **Rules for the files:**
 
 - **Two locks.** `lock` belongs to `start`: it protects the savepoint pair and the sinks from a second pipeline, and is held by the process that runs one. `command.lock` protects the sequence of steps of one command, such as generating and then running, or a whole kill schedule. `generate`, `mutate`, `run`, `compare` and `export` take it on the directory they are given, exclusively and without waiting, and hold it to their end. Both refuse with exit 75, and the kernel releases both when the process dies. `lock` is taken through `lock_dir` of the engine leaf, which names that one file; `command.lock` is taken here with the same call of the standard library. They must be two files, because a lock belongs to an open file: a command that held `lock` would make its own `start` refuse, and a kill-run parent every one of its lives. The lives take `lock` through `start` and never `command.lock`.
-- **One directory per command.** `generate`, `mutate` and `run` lock and write only the directory they are given and what lies in it. `mutate` locks its target and not its base, which it only reads and whose hash the world leaf checks. `--from` and `--dir` that name one directory, once symbolic links are resolved, are a usage error found before any lock is taken. The base of a mutated fixture is generated into `base/` inside the target and under the target's `command.lock`; `base/` has no lock file of its own.
+- **One directory per command.** `generate`, `mutate` and `run` lock and write only the directory they are given and what lies in it. `mutate` locks its target and not its base, which it only reads and whose hash the world leaf checks. `--from` and `--dir` that name the same path are a usage error (64), judged from the flags before the file system is looked at, so also when nothing exists there. Two paths that lead to one directory once symbolic links are resolved are the same error, found before any lock is taken. The base of a mutated fixture is generated into `base/` inside the target and under the target's `command.lock`; `base/` has no lock file of its own.
 - "Every file as it was", said of a refusal, allows for one addition: an empty lock file.
 - The probe opens its files when `start` applies the wrappers, so under `lock`.
-- An `epochs.tsv` with another first line is refused with 65, except under `--fresh`. A last line without a newline is what a kill during an append leaves; it is cut off before the next append. A file that is empty after that is begun anew.
+- An `epochs.tsv` with another first line or any other malformed complete line is refused with 65, except under `--fresh`. A last line without a newline is what a kill during an append leaves; it is cut off before the next append. A file that is empty after that is begun anew.
 - A line that cannot be appended, or an image that cannot be copied, ends the process at once with 74 (§5.2). Evidence that silently stops would read as a pass.
+- `export DIR --out FILE` refuses with 64, and writes nothing, when `FILE` is any file, or lies in any directory, that this section or `../engine/engine-design.md` §5.3 names for a run directory. The one exception is `export.bin`, the export's own file. Any other name in the run directory is written as asked.
 - An image is copied under a temporary name and renamed, so a file in `images/` is complete.
 - In a directory without a kill run, the life number is the count of `life` lines before it.
 - An existing directory of the same kill run is removed and made again, so a parent that was itself killed leaves nothing to clean up. A kill run that exits 0 removes `reference/` and `killed/` and keeps the evidence files; any other keeps everything.
@@ -186,10 +189,11 @@ The guard depends on `epochs.tsv`. An epoch installed by a life that died before
 
 `card-year run --fresh` is the one way to begin again from the first record. It removes `sp.a`, `sp.b` and their temporary files, `egress.bin`, `dlq.bin`, `images/`, `export.bin`, `digest.txt` and, last, `epochs.tsv`; it syncs the directory and then runs as usual. It keeps `ingress.bin`, `ingress.manifest`, `base/`, and the `kill-…/` directories, which are runs of their own.
 
-- It refuses before it removes. It calls `lock_dir` and then `check_inputs` of the engine leaf (`../engine/engine-design.md` §5.1), and its flags must agree with the manifest that returns. An error of either function is reported like an error of `start`. A stream that could not run again keeps its old results.
+- It refuses before it removes. It calls `lock_dir` and then `check_inputs` of the engine leaf (`../engine/engine-design.md` §5.1), all its flags must agree with the manifest that returns, and every epoch id in the list of `--keep-images` must be in the barrier list (else 64). An error of either function is reported like an error of `start`. A stream that could not run again keeps its old results.
 - It holds the `DirLock` of `lock_dir` as well as `command.lock` from before these checks until it has removed the files, and drops the `DirLock` before it calls `start`.
 - `epochs.tsv` goes last, so a `--fresh` that is killed halfway leaves a directory that either resumes or is refused, and never one that silently starts over.
 - No other command removes a run's results, and none takes this path by itself. Both refusals that need it name it: the guard of §2.2, and that of `start` for an image without a run tag. `run` recognises the second by its code name `CARD-E-IMAGE-UNTAGGED` and adds the command to the message.
+- In a directory without a manifest and without results there is nothing to remove: `--fresh` generates the stream its flags name and runs it, as a plain `run` does.
 - With `--kill-seed` or `--kill-at` it is a usage error: a kill run works in directories of its own.
 
 ## 3. Streams
@@ -213,7 +217,7 @@ Tests assert what the attacks need: `golden` and `short` each have a `slot_count
 
 **Coverage floor.** Digests of empty outputs compare equal. A test therefore asserts that `golden` and `short` each contain every record kind; the response codes `APPROVED`, `DECLINED_FUNDS` and `UNLOGGED`; the approval states `OPEN`, `CLEARED` and `DECLINED`; and a statement. A second test asserts that `hostile` and `hostile-short` each contain every dead-letter reason from 1 to 11, every response code, both approval flags and a `recon_breaks` above 0. When a fixture misses the floor its parameters or its seed change, never the floor.
 
-**Goldens.** `gym/card-year/fixtures/golden/` and `fixtures/hostile/` commit `ingress.sha256`, `egress.sha256`, `dlq.sha256`, `export.sha256` and `digest`, in lowercase hexadecimal. The outputs are not committed. A separate ingress digest tells a changed generator from a changed pipeline. Goldens are rewritten only by `card-year attack matrix --write-golden`, which does not compare with the old ones and refuses unless all cells agree with each other and the oracle agrees at every barrier of the new output (§9). The commit that changes them names the rule or generator change that caused it.
+**Goldens.** `gym/card-year/fixtures/golden/` and `fixtures/hostile/` commit `ingress.sha256`, `egress.sha256`, `dlq.sha256`, `export.sha256` and `digest`, in lowercase hexadecimal. The outputs are not committed. A separate ingress digest tells a changed generator from a changed pipeline. Goldens are rewritten only by `card-year attack matrix --write-golden`, which does not compare with the old ones and refuses unless all cells of the matrix at the scale it runs at (§7) agree with each other and the oracle agrees at every barrier of the new output (§9). The commit that changes them names the rule or generator change that caused it.
 
 **Which suite runs over which stream.** Each scale adds to the one before it.
 
@@ -263,7 +267,7 @@ kept       <n> of <m> images                          only with --keep-images
 digest     <64 hex>
 ```
 
-Each label is padded to 11 characters. Names are those of the rules leaf in the order of their codes, reasons are numbers in ascending order, and a count of 0 is printed. `ticks` counts every record with the `status_flag` of a TICK. A kill run prints its kill list before these lines, which are then those of the finishing life.
+Each label is padded to 11 characters. Names are those of the rules leaf in the order of their codes, reasons are numbers in ascending order, and a count of 0 is printed: the reasons 1 to 11 always, and any other that is found. The approvals counted are the approval slots with a non-zero byte. Square brackets mark what is printed only when it applies, and are not printed themselves: `incomplete, exit 2` follows on the line `checked` when fewer than `E` epochs were checked. `ticks` counts every record with the `status_flag` of a TICK. A kill run prints its kill list before these lines, which are then those of the finishing life.
 
 The lines from `responses` to `world` are read from the export, not from counters of the run. Two runs of one stream print the same text except for the lines `start`, `checked` and `kept`.
 
@@ -306,9 +310,9 @@ The evidence file has one line per field, name and value separated by a tab. It 
 | Field | Value |
 |---|---|
 | `phase` | `commit`, `restore`, `source`, `egress`, `dlq`, `tick`, or `after` for a call past the end of a commit or restore |
-| `epoch` | Epoch id of the commit in progress; in every other phase that of the last epoch restored or committed, 0 for none |
+| `epoch` | Epoch id of the commit in progress; in every other phase that of the last epoch this life restored or committed, 0 for none. In the phase `restore` it is therefore always 0 |
 | `ordinal` | Number of the call within its commit or restore; ingress position for `source` and `tick`; record index in the file for the sinks |
-| `call`, `file` | Method name and file name. A `write_at` at offset 0 of an image is named `header` |
+| `call`, `file` | Method name of the seam call and file name, with two exceptions for `call`: the header write, which is the `write_at` at offset 0 of an image, is `header`, and the `sync_data` that follows the header write of a commit in place, from the cache or as a rewrite, is `sync_header`. The `sync_data` of a creation commit, which comes before the rename, is `sync_data` |
 | `offset`, `length`, `written` | For a write: byte offset, bytes asked for, bytes written; otherwise `-` |
 | `calls` | For `after`: how many calls the finished commit or restore made |
 
@@ -324,7 +328,7 @@ The probe recognises phases from the calls alone, and each at the moment the cal
 - **Commit.** The terminal stage syncs egress once for each accepted CHECKPOINT and once more at END_OF_STREAM. So the `k`-th egress `sync` of a life that resumed from `s` is call 0 of the commit of epoch `s + k`; no later call is needed to know it. The commit's calls are those the terminal stage makes on the sinks and the storage from there on. The sync at END_OF_STREAM comes after all epochs are committed and is followed by no storage call; it opens no commit.
 - A commit **closes** at the `sync_dir` after the rename, or at the `sync_data` after the header write.
 
-**When evidence is written.** The epoch's line goes into `epochs.tsv`, its image is copied and its invariants are checked when the commit closes. A kill between the installing call (§5.3) and the close leaves an epoch that is installed and has no line. So at the end of every restore the probe reads the restored header, and when `epochs.tsv` has no line for that epoch it writes the line, marked `restored`, and does the copy and the check then.
+**When evidence is written.** The epoch's line goes into `epochs.tsv`, its image is copied and its invariants are checked when the commit closes. A kill from the installing call (§5.3) up to and including the closing call leaves an epoch that is installed and has no line: at the closing call the process dies before the `closed` line is written, the image copied or the invariants checked. So at the end of every restore the probe reads the restored header, and when `epochs.tsv` has no line for that epoch it writes the line, marked `restored`, and does the copy and the check then.
 
 ### 5.3 From seed to instant
 
@@ -351,8 +355,8 @@ With survivor `s` before the life (0 before the first), `R = E - s` epochs left 
 
 Rules that make every plan land:
 
-- **Past the end.** When the commit or restore has fewer calls than the drawn index, the kill lands on the next call of any seam after it closes. Which call that is depends on thread timing and changes nothing, so the list says only `after`.
-- **Nothing to hit.** `egress`, `dlq` and `tick` become `source` when the interval holds none. The parent takes the counts from the reference's `epochs.tsv` and from the accepted TICKs of the ingress: a TICK that host validation rejects never reaches the handler.
+- **Past the end.** When the commit or restore has fewer calls than the index of the plan, drawn or explicit, the kill lands in the phase `after`: on the next call of any seam after the commit or restore closes. The cut of the plan is not applied, since there is no planned write for it to tear. Which call it is depends on thread timing and changes nothing, so the resolved plan is listed as `after:-`.
+- **Nothing to hit.** `egress`, `dlq` and `tick` become `source` when the interval holds none. The parent takes the counts from the reference's `epochs.tsv` and from the accepted TICKs of the ingress: a TICK that host validation rejects never reaches the handler, so the parent leaves it out when it reads the stream, and the list of TICKs it hands to the schedule holds only the others.
 - **All epochs committed** (`R = 0`). The plan is `restore` when `d0` is even, else `source` at the END_OF_STREAM record, in interval `E+1`. The survivor of both is `E`.
 
 **The calls of a commit**, as `crates/nanocrick-core/src/savepoint.rs` makes them (`Store::commit`). The **installing call** is the one from which on epoch `g` is on disk.
@@ -405,15 +409,17 @@ N        = decimal digits without a leading zero, at most 2^64 - 1
 HEX      = "0x" and 16 lowercase hexadecimal digits
 ```
 
-A plan has no spaces. One outside this grammar is a usage error.
+A plan has no spaces. One outside this grammar is a usage error (exit 64), and so is one whose fields do not fit the row of its class:
 
 | Class | `epoch` | `index` | `cut` |
 |---|---|---|---|
-| `commit` | that of `g` | call number, or `after` | bytes written of a torn `write_at`; `~<d3>` for a drawn one; else `-` |
+| `commit` | that of `g` | call number, or `after` | bytes written of a torn `write_at`; `~<d3>` for a drawn one; else `-`, always with `after` |
 | `restore` | the epoch being restored, 0 for none | call number, or `after` | `-` |
 | `source` | that of `g`, or of `E` for the END_OF_STREAM record | ingress position | `-` |
-| `egress`, `dlq` | that of `g` | record index in the file | bytes written of that record |
+| `egress`, `dlq` | that of `g` | record index in the file | bytes written of that record, 0 to 127 |
 | `tick` | that of `g` | ingress position of the TICK | `-` |
+
+The misfits are a cut on a `restore`, `source` or `tick` plan, no cut on an `egress` or `dlq` plan, a cut of 128 or more on one of these two, and the index `after` together with a cut, be it a number or `~<d3>`.
 
 The kill list has one line per life, the finishing one included. Each is an argument of the command that replays it, two spaces, and a comment:
 
@@ -423,7 +429,7 @@ The kill list has one line per life, the finishing one included. Each is an argu
 --kill-at finish@1,2/b64/r4/v0+0,77,0x03d1b2c4e5f60718  # life 5: finish
 ```
 
-The comment is `life <j>: ` and then, separated by commas, `drew <class>` (or `given` for an explicit plan), for a commit its kind (`creation`, `rewrite`, `cached`), for a numbered index the call, and the survivor. The list prints resolved values: a cut in bytes, and `after` for an index past the end. When explicit plans end without `finish`, a finishing life with the default topology and no tail follows. A plan that cannot land, for example one for an epoch already committed, is a kill that did not land.
+The comment is `life <j>: ` and then, separated by commas, `drew <class>` (or `given` for an explicit plan), for a commit its kind (`creation`, `rewrite`, `cached`), for a numbered index the call, and the survivor. The line of the finishing life has the word `finish` in place of all these. The list prints resolved values: a cut in bytes, and `after:-` for an index past the end, whatever cut the plan had. When explicit plans end without `finish`, a finishing life with the default topology and no tail follows. A plan that cannot land, for example one for an epoch already committed, is a kill that did not land.
 
 **Why a schedule replays on another machine.** The parent needs only `K`, `M`, the ingress and the reference's epoch lines, all of which are functions of the stream. Each instant is a position in a sequence that does not depend on timing:
 
@@ -437,7 +443,13 @@ How far other stages had advanced at the kill does vary. Nothing they did is com
 
 After every kill:
 
-1. The child died of signal 9, and phase, epoch, ordinal and bytes written in its evidence file are those of the plan. The epoch of a `source`, `egress`, `dlq` or `tick` kill planned in interval `g` is that of `g-1`. For a drawn cut the parent recomputes the bytes from the length in the evidence; for an index past the end it requires the phase `after` and an index not below `calls`. Any other ending is a kill that **did not land**, and the run fails.
+1. The child died of signal 9, and phase, epoch, ordinal and bytes written in its evidence file are those of the plan, with these particulars:
+   - The epoch in the evidence of a `source`, `egress`, `dlq` or `tick` kill planned in interval `g` is that of `g-1`.
+   - The epoch in the evidence of a kill in the phase `restore` is 0, and the epoch of its plan is the survivor predicted for the life before (0 for the first life).
+   - For a drawn cut the parent recomputes the bytes from the length in the evidence.
+   - For an index past the end it requires the phase `after` and an index not below `calls`, and no bytes written.
+
+   Any other ending is a kill that **did not land**, whatever call the evidence names, and the run fails. Only when all of this agrees with the plan is the name of the call judged. If it is one the planned commit cannot make, by the commit table of §5.3, the run fails a check (exit 1), and the kill is counted neither as landed nor as not landed.
 2. The survivor on disk, read from both images, is the one §5.3 predicts.
 3. The surviving header's ingress offset is `B(survivor) + 1`, and its sink offsets and `state_root` equal the reference's line for that epoch. For survivor 0, neither image exists.
 4. The next life that gets past its restore sought exactly that offset, or 0 for survivor 0.
@@ -445,9 +457,9 @@ After every kill:
 
 At the end of the run: the kills landed number `M`; the finishing life's verdict from `start` is a pass, which includes that its first record plus `records_in` is the length of the ingress; and when any survivor was at least 1, at least one life resumed above record 0. A run that recovered by replaying from the start fails checks 4 and 5 although its digest is right.
 
-**Counted by the suite.** One seeded run cannot promise that every class occurs. `attack kills` therefore sums, over all its runs, the kills that landed per actual class, per commit kind (creation, rewrite after a restart, in place from the cache), as `after` for commit and restore, and with survivor 0. It prints drawn and actual counts side by side and fails when one of these sums is zero, or when no `dlq` kill landed with a non-zero committed DLQ offset. The seeds are constants, so whether the sums are reached is settled when the seeds are chosen.
+**Counted by the suite.** One seeded run cannot promise that every class occurs. `attack kills` therefore sums, over all its runs, the kills that landed per actual class, per commit kind (creation, rewrite after a restart, in place from the cache), as `after` for commit and restore, and with survivor 0. It prints drawn and actual counts side by side, where only the plans of seeded lives are drawn and an explicit plan draws nothing, and fails when one of these sums is zero, or when no `dlq` kill landed with a non-zero committed DLQ offset. The seeds are constants, so whether the sums are reached is settled when the seeds are chosen.
 
-Survivor 0 does not depend on the seeds. At every scale the suite also makes one run of explicit plans over each stream: the first life dies in a pull before the first CHECKPOINT, and the second, which starts from nothing, at the first storage call of the first commit.
+Survivor 0 does not depend on the seeds. At every scale the suite also makes one run of explicit plans over each of its streams, `slice` at the scale `long` included: the first life dies in a pull before the first CHECKPOINT, and the second, which starts from nothing, at the first storage call of the first commit.
 
 ### 5.6 Exhaustive kills (`attack barriers`)
 
@@ -531,7 +543,7 @@ The axes, in process with in-memory source, sinks and storage:
 |---|---|
 | Partition | `3`, `2,1`, `1,2`, `1,1,1`: every composition of the three operators |
 | Batch size | 1, 7, 4096 |
-| Ring capacity | 1, 2, 1024 (one value for the partition `3`, which has no ring) |
+| Ring capacity | 1, 2, 1024 (for the partition `3`, which has no ring, only an explicit 1024) |
 | Ownership verification | on, off |
 
 The full matrix has 60 cells per stream. The `fast` scale runs, per stream, every partition at the default batch size and ring capacity, and every combination of batch size 1 or 4,096, ring capacity 1 or 1,024 and verification on or off for the partitions `2,1` and `1,1,1`. That is 4 + 16 = 20 cells. The suite fails when it ran another number of cells than 60 or 20.
@@ -543,7 +555,7 @@ The full matrix has 60 cells per stream. The `fast` scale runs, per stream, ever
 
 ## 8. Invariants at every barrier (`attack invariants`)
 
-The rules leaf defines the invariants V1 to V18 and the points at which each holds (`../rules/rules-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, and returns violations as (invariant, epoch, slot, field, expected, found). It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
+The rules leaf defines the invariants V1 to V18 and the points at which each holds (`../rules/rules-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
 
 | Invariants | Need | Evaluated |
 |---|---|---|
@@ -551,18 +563,18 @@ The rules leaf defines the invariants V1 to V18 and the points at which each hol
 | `INV-029`: `window_next >= window_base` for every account | one image | at every barrier of any stream, clean or not |
 | V14 to V16 | one image, and the ingress | at a clean barrier (below) |
 | V17 | an image and the egress file | at every barrier of any stream, for a run directory |
-| V18 | two images | between an image and the latest one of an earlier epoch, from `--previous`, `images/` or the other savepoint file |
-| `recon_breaks = 0`, `ticks_ignored = 0`, no approval flag | one image | for a well-formed stream |
+| V18 | two images | between an image and the latest one of an earlier epoch in `images/` or the other savepoint file, and between it and that of `--previous`. When `--previous` is older than a kept image, both comparisons are made |
+| `recon_breaks = 0`, `ticks_ignored = 0`, no approval flag | one image | for a well-formed stream; for any other they are named as skipped, as `recon_breaks`, `ticks_ignored` and `approval_flags` |
 
 **Clean barriers.** The table does not record whether a barrier is clean, so the checker decides it from the ingress. It does so by structure and without the oracle: the checker is a second line of evidence, and must not borrow the first one's reading of the rules. Among the records before the CHECKPOINT, take the last TICK that passes the host checks, is stamped within `START_NS ..= END_NS`, and is stamped later than every earlier such TICK. The barrier is clean when every record between that TICK and the CHECKPOINT is a control record, which is decided by its `status_flag` alone (`../world/world-design.md` §1.1); when there is no such TICK, when every record before the CHECKPOINT is one. A data record that is itself rejected makes a barrier count as not clean, so the rule errs only towards skipping.
 
-The checker reports how many barriers it took as clean and how many it skipped. In a well-formed stream every barrier must be clean, and one that is not is a failure.
+The checker reports how many barriers it took as clean and how many it skipped, counted over the accepted CHECKPOINTs of the whole ingress. A CHECKPOINT that host validation rejects is no barrier. In a well-formed stream every barrier must be clean, and one that is not is a failure.
 
 An invariant that could not be evaluated is named as skipped in the output, never counted as passed. For an image outside a run directory `card-year check` evaluates V1 to V13 and `INV-029`, and V18 when `--previous` gives it a second image, which must be of an earlier epoch (else 64). Skipped invariants do not change its exit code: it was asked for what the image allows.
 
 **What the invariants cannot see.** No invariant ties a decline code to its cause. A stored response changed from `DECLINED_FUNDS` to `DECLINED_NOT_OPEN` passes V1 to V18, and only the comparison with the oracle finds it. A test makes that change and requires both: silence from the checker and a report from `compare`.
 
-- `card-year run --check-invariants` checks each image when its commit closes, reading it back from disk, so what is checked is what was committed and not the live table. A violation is recorded, the run continues, and `run` exits 1 at its end with the first violating epoch. The line `checked` gives how many of the `E` epochs were checked. When that is fewer than `E`, as over a directory whose run was resumed or already finished, `run` exits 2 and the line says so. In a kill run the epochs checked by all lives count together.
+- `card-year run --check-invariants` checks each image when its commit closes, reading it back from disk, so what is checked is what was committed and not the live table. A violation is recorded, the run continues, and `run` exits 1 at its end with the first violating epoch. The line `checked` gives how many of the `E` epochs were checked. When that is fewer than `E`, as over a directory whose run was resumed or already finished, `run` exits 2 and the line says so. In a kill run the epochs checked by all lives count together: each life reports the epochs whose invariants it checked on standard error, in lines the parent parses.
 - `card-year check` does the same for a run directory, or for an exported or kept image.
 - The suite checks every barrier of its streams, and of one killed run.
 
@@ -615,9 +627,11 @@ pub fn record_crc(record: &[u8; 128]) -> u32;
 
 `compare` reads the parameters from the manifest and pushes the ingress of the finished run through a model of its own. It builds the two sink files it expects from the outcomes and the ingress bytes, in the output forms of `rules-design.md` §3.5 and with the oracle's CRC function, not the engine's. At each barrier it asks the model for the slot region.
 
-**Which epochs.** It walks the requested ones in ascending order. An epoch without an `epoch` line in the run's `epochs.tsv` was not committed as far as anyone can show. `compare` names it and exits 2; it neither passes nor makes up for it with a run of its own.
+**Which epochs.** It walks the requested ones in ascending order. An epoch without an `epoch` line in the run's `epochs.tsv` was not committed as far as anyone can show. `compare` names it, still compares the other requested epochs and the sinks, and exits 1 when they differ and 2 (not checked) when they do not, never 0. It does not make up for the epoch with a run of its own. An explicit `LIST` that names an epoch which is no barrier of the stream is a usage error (64), also on a stream without any barrier. With `last` or `all`, a run without any barrier has nothing to compare and gives exit 2.
 
-**Which image.** `images/` first, then `sp.a` and `sp.b`. A file in `images/` that is not a valid image of its epoch is a failure. When there is no image, `compare` runs the pipeline again in a scratch directory with `--keep-images`. Slots are compared byte for byte, reserved bytes included, and then the `state_root` of the image with the compared run's line, whichever image it was; a difference in either is a failure. So an image that was made again stands for the run only when the run had the same state.
+**Which image.** `images/` first, then `sp.a` and `sp.b`. A file in `images/` that is not a valid image, or whose header has another epoch id, is a difference (exit 1). An image whose slot count or profile is not the model's is no difference but a refusal, `CARD-E-IMAGE-FOREIGN` (65). When there is no image, `compare` runs the pipeline again in a scratch directory with `--keep-images`. Slots are compared byte for byte, reserved bytes included, and then the `state_root` of the image with the compared run's line, whichever image it was; a difference in either is a failure. So an image that was made again stands for the run only when the run had the same state.
+
+**The run's own record.** At every compared barrier the three offsets in the run's `epoch` line must equal the oracle's own: egress and dead letters its counts at that barrier, `ingress` the position of the barrier record plus one. When `epochs.tsv` holds more than one line for the epoch, every one of them must agree with the comparison, and two that differ in more than the mark and the life are a failed check (exit 1).
 
 **The sinks** come last. When the run committed the last epoch of the barrier list, both files must equal the expected ones over their whole length. Otherwise they are compared up to the offsets of the latest epoch committed, since what follows is not yet final.
 
@@ -626,18 +640,19 @@ pub fn record_crc(record: &[u8; 128]) -> u32;
 The first difference ends the walk and is reported, with exit 1:
 
 ```
-epoch 9 (record 1387), slot 1399, APPROVAL, account 5, request 46
-field      hold   bytes 52..56
-engine     4500
-oracle     0
+epoch 9 (record 1387), slot 6, AUTH, account 5
+field      open_to_buy   bytes 8..16
+engine     241000
+oracle     245500
 slots differing at this epoch: 3   (6, 30, 1399)
-records addressed to slot 1399:
-  1290  AUTH_RECORD   4500 cents …
-  1371  CLEARING      4500 cents …
+records addressed to slot 6:
+  …
+  1254  AUTH_DECIDE   1200 cents …
+  1289  AUTH_DECIDE   4500 cents …
 last effective TICK before the barrier: record 1386
 ```
 
-Field names and offsets come from the rules leaf's slot layouts. The addressed records are the last ones before that epoch's CHECKPOINT, at most eight, in ingress order. For a sink the report gives the first differing record index, both records decoded, and the ingress index the oracle derived it from.
+The slot reported in detail is the differing one with the lowest id. Field names and offsets come from the rules leaf's slot layouts; for a difference in reserved bytes the report names the first differing byte. The addressed records are the last ones before that epoch's CHECKPOINT, at most eight, in ingress order. A record counts for the slot its `domain_id` names, a dead-lettered one included, except a control record whose `domain_id` is 0, which counts for no slot. For a sink the report gives the first differing record index, both records decoded, and the ingress index the oracle derived it from.
 
 A disagreement is a finding in the engine side, the oracle or the rules text. The report does not say which. Neither side is changed until the rules text has been read again and, when it allows both readings, corrected first.
 
@@ -681,7 +696,7 @@ Each behaviour of the engine that this table shows to be unsafe on its own (N1 t
 - The generator run twice with one seed gives the same ingress and manifest; two seeds give different ingress.
 - Two runs of one stream in separate processes and directories give the same digest and the same epoch lines apart from the life.
 - One kill schedule run twice gives the same kill list.
-- **Source scan.** A test reads every `.rs` file of `nc-gym-card` and `nc-gym-card-oracle`, removes line comments and rejects the identifiers `SystemTime`, `Instant`, `UNIX_EPOCH`, `HashMap`, `HashSet`, `RandomState`, `f32` and `f64`, and floating-point literals. A list in the test exempts whole files, each with a reason: `measure`, which writes the date into `RESULTS.md`, from the clock identifiers only; and the scanner's own source file, which has to spell the identifiers, from all. The test first scans a planted sample and requires each identifier, a floating-point literal and an `unsafe` block to be found. It also fails unless it has read the files of both packages it is meant to cover, so that a moved directory cannot leave it scanning nothing. A second scan rejects `unsafe` outside the module `probe`, which holds the two foreign calls this leaf needs: `kill` (§5.2) and `clock_gettime` (§12.3).
+- **Source scan.** A test reads every `.rs` file of `nc-gym-card` and `nc-gym-card-oracle` and rejects the identifiers `SystemTime`, `Instant`, `UNIX_EPOCH`, `HashMap`, `HashSet`, `RandomState`, `f32` and `f64`, and floating-point literals. An identifier counts wherever it stands except in a line comment, so also in a string and in a block comment. A floating-point literal and the token `unsafe` count only in code, that is outside comments and strings; an attribute such as `#[unsafe(no_mangle)]` is code. A list in the test exempts whole files, each with a reason: `measure`, which writes the date into `RESULTS.md`, from the clock identifiers only; and the scanner's own source file, which has to spell the identifiers, from all. The test first scans a planted sample and requires each identifier, a floating-point literal and an `unsafe` block to be found. It also fails unless it has read the files of both packages it is meant to cover, so that a moved directory cannot leave it scanning nothing, and every file that a `mod` declaration in a file it read names. For a declaration with `#[path = "…"]` that is the path resolved against the directory of the declaring file, `..` included. A second scan rejects `unsafe` in both packages outside `src/proof/probe.rs` of `nc-gym-card`, which holds the two foreign calls this leaf needs: `kill` (§5.2) and `clock_gettime` (§12.3).
 
 ### 11.2 Mutants (`attack mutants`)
 
@@ -767,6 +782,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 |---|---|---|
 | — | Damage to committed egress or dead letters is noticed at resume | **False**, shown by N2. The engine compares lengths only, and nothing here guards the resume. The digest and `compare` show the damage; `run` alone exits 0 |
 | — | The invariants notice a wrong reason for a decline | **False**, shown by the test of §8. Only the comparison with the oracle does, so an error shared by both programs' reading would pass |
+| — | The invariants notice a due date that is one cycle late | **False**. They accept any fitting due day, not only the earliest (`NC-GYM-CARD-RULES-INV-006`). Only the comparison with the oracle finds it |
 | — | A commit that writes only the pages that changed is correct | Every interval contains a handled TICK, after which the engine marks the whole table dirty, so every commit here writes every page. The engine's own tests cover partial commits |
 | R3, in part | Parties run as several pipelines give the same output as one | The design is one pipeline; there is no second form to compare |
 | R4 | A savepoint survives an operator added mid-year on slack bytes | The rules define no such operator yet |
@@ -827,6 +843,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Kill coordinates** | Class, epoch and index within that epoch, all known when the call starts | One global operation index; recognising a commit by the calls that follow its first `sync` | A restarted life has a different operation sequence from the first, so a global index could fall past its end. A kill at the first call of a commit cannot wait for the second. |
 | **Index past the end of a commit or restore** | Lands on the next seam call | Knowing the engine's exact call counts; redrawing | Hard-coded counts would break with any engine change, and a redraw would make the schedule depend on them. |
 | **What a plan holds** | Resolved values, with the topology and the tails of the life; the kill list prints plans | The raw draws, with class, epoch, index and tear only | A resolved plan replays one break without the schedule around it, and still means the same when the drawing rules change. Topology and tail can be the cause of a break. |
+| **Plan whose fields do not fit its class** | A usage error, exit 64 | Accepting the plan and reporting that it did not land | A typing error would look like an engine that survived a kill that never happened. |
 | **Whose garbage tail** | The tail before a start is drawn by, and listed with, the life about to start | The life just killed | It is an input of the life that must survive it, so that life's plan is complete. |
 | **Epoch installed but not closed at a kill** | The next life writes its line, copies its image and checks its invariants at the end of its restore, from the restored header | No line; a line written before the installing call | Without it, the barrier most worth checking would be skipped, or a correct run would fail the comparison of epochs. A line written before would claim a commit that may not happen. |
 | **Epoch numbers** | The ordinal in the list of CHECKPOINTs that pass host validation; the oracle gives the list for a stream that is not well formed | The `sequence_id`; the manifest's count less the mutations known to spoil a CHECKPOINT | In a mutated stream the ids have gaps, and what a mutation does to a record is a matter of the rules, not of the manifest. |
@@ -848,8 +865,10 @@ A row leaves this table in the change that adds its attack. No other document or
 | **What a kill run compares with** | A reference run made by the same command, plus every epoch line | A digest stored by an earlier run | The stored digest might come from another build. The reference also supplies the record offsets the plan needs. The cost is a second run. |
 | **Bit flips in a kill run** | None; bit flips are attacked separately | Mixing flips into the kill schedule | With one valid image left, a flip must make the engine refuse. That is correct behavior and would end the run without a digest. |
 | **Digest contents** | Egress, DLQ and export, each preceded by its length, under a version line | Hashing the three hashes; adding the ingress; hashing the image files | One pass over bytes is easy to reproduce with other tools. The input has its own hash, and the run tag ties the export to it. Which of the two files holds which epoch depends on restart history, so the pair is not comparable. |
+| **Seeds of streams on the command line** | 16 hexadecimal digits, as in the manifest | Decimal, like `--kill-seed` | A seed can be copied from a manifest into a command and back. A kill seed stands in no manifest. |
 | **Name of the default directory** | World or fixture name and a hash of the parameters | The stream identity | The identity is known only after generation, so a second `run` could not find the first. |
 | **Where invariants are evaluated** | On the committed image, read back after the commit closes | In the settlement handler on the live table; in the operators | It checks what a restart would load, and it works on any exported file without the engine. |
+| **Checks that hold for well-formed streams only, on another stream** | Named as skipped | Saying nothing about them | A check that was not made would be invisible. |
 | **What happens at a violation** | The run goes on and exits 1 at its end | Stopping at once | The first violating epoch is recorded either way, and a complete run can still be compared with the oracle. |
 | **Large windows** | A fixture of their own, `dense` | Larger default worlds; a claim limited to small windows | Three days with one step a day fill the largest batch and ring at a small fraction of the records a default world would need. |
 | **Where a stall starts** | At the push that carries a chosen record | At the n-th push | The number of pushes varies between topologies, and a push may be empty. |
@@ -870,12 +889,15 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Where the predicted survivor comes from** | The plan, the reference run's headers and the name of the call the life reports | The disk; the call's number alone | A prediction read from the disk agrees with any engine. How many writes a commit in place makes depends on which pages are dirty, so a number does not tell which call installs. |
 | **Cut of a seeded torn write** | The drawn value goes to the life, which resolves it; the kill list prints the bytes | Resolving it in the parent | The parent does not know which call the index meets, nor its length. |
 | **Calls of a restore** | Every seam call the engine makes, `len_records` and `restore_sidecar` included | Only those that change something | The probe needs no judgement about which calls matter. |
+| **Epoch in the evidence of a `restore` kill** | 0, since this life has restored nothing yet; the parent compares the plan's epoch with the survivor predicted before | The epoch being restored | The probe cannot know it before the image is read, so it could only copy it from the plan, and the check would compare the plan with itself. |
+| **Evidence that names a call the planned commit cannot make** | A failed check, counted neither as landed nor as not landed | Counting the kill as not landed | A changed call sequence of the engine would silently thin out the kills. |
 | **First life of a schedule** | Planned like any other | Epoch 1 always survives it | Recovery with no savepoint at all is a case of its own, and the engine has one more path for it. |
 | **`epochs.tsv` holds the header bytes** | The first 128 bytes, in hexadecimal | Offsets and `state_root` only | The result of a torn header can be computed only from the bytes of the old and the new one. |
 | **Directory of a kill run** | Named by seed and number of kills, or by a hash of the plans | One name for all explicit plans | Two replays do not remove each other's evidence. |
 | **Topology flags in a kill run** | A usage error | Applying them to the reference or to every life | Each plan carries a topology, and a flag that is silently overruled misleads. |
 | **`command.lock`** | Locked by this leaf's own code | `lock_dir` of the engine leaf | `lock_dir` locks the one file `lock` of a directory. |
 | **Epoch to compare without evidence of a commit** | Refused with exit 2 | Making the image in a new run and comparing that | The comparison would pass for an epoch the run never reached. |
+| **Offsets in the run's `epoch` lines** | Compared with the oracle's own counts at every compared barrier | Trusting the run's offsets | A run that lost its last committed record and counted accordingly would pass. |
 | **Bytes after the last complete record** | Not given to the oracle; reported by `compare`, and checked through the engine's outputs | A model method for them | The rules give them no effect, so the model has nothing to answer. |
 | **What a crash in the simulator means** | The operation takes effect, then the world stops; the survivor follows the rules of §5.3 | A prediction read from the images | One rule for kills and crashes, and no use of the engine's own validation to judge the engine. |
 | **Stream of the lost-name control** | `short` without its first CHECKPOINT | `short`; two power cuts in one case | In a well-formed stream the first commit counts no sink records, so a lost sink cannot be noticed. One edit is simpler than a second cut. |

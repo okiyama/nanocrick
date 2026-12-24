@@ -7,7 +7,6 @@ use crate::wire::{
     day_of, dom, flags, legs, log_entry, response, state, ApprovalSlot, AuthSlot, LedgerSlot, RunConstants, StatementSlot, WorldSlot,
     ACCOUNT_IS_OPEN, LOG_ENTRIES, STATEMENT_IS_CUT,
 };
-use core::ops::Range;
 use nanocrick::{SlotRef, StateTable, TickHandler};
 
 /// Least number of days from the delivery of a statement to its due day (`rules-design.md` §6.4).
@@ -78,7 +77,7 @@ impl<'a> Step<'a> {
     fn settle(&self, last: u64) {
         let from = if last == 0 { self.k.start_ns() } else { last };
         let closed = day_of(from)..day_of(self.now);
-        self.assert_bounds(&closed);
+        self.assert_bounds();
 
         let mut breaks = 0u32;
         for account in 0..self.k.accounts() {
@@ -99,15 +98,10 @@ impl<'a> Step<'a> {
         world.set_recon_breaks(world.recon_breaks().wrapping_add(breaks));
     }
 
-    /// The two bounds of `engine-design.md` §4.3, for every account and before the first write. Beyond them
-    /// the step would write into the slots of another account.
-    // @spec NC-GYM-CARD-ENGINE-TICK-011, NC-GYM-CARD-ENGINE-TICK-012, NC-GYM-CARD-ENGINE-TICK-014, NC-GYM-CARD-RULES-STMT-010
-    fn assert_bounds(&self, closed: &Range<u32>) {
-        // How many closed days fall on each day of the month.
-        let mut closes = [0u32; 32];
-        for day in closed.start..closed.end {
-            closes[usize::from(dom(day))] += 1;
-        }
+    /// The two bounds of `engine-design.md` §4.3, for every account, open or not, and before the first write.
+    /// No rule leaves a table beyond them.
+    // @spec NC-GYM-CARD-ENGINE-TICK-011, NC-GYM-CARD-ENGINE-TICK-012, NC-GYM-CARD-ENGINE-TICK-014
+    fn assert_bounds(&self) {
         for account in 0..self.k.accounts() {
             let auth = self.auth(account);
             let (base, next) = (u32::from(auth.window_base()), u32::from(auth.window_next()));
@@ -117,13 +111,9 @@ impl<'a> Step<'a> {
                 self.k.approvals()
             );
             let cut = u32::from(self.ledger(account).cycles_closed());
-            let due = match closes.get(usize::from(auth.cycle_day())) {
-                Some(&n) if auth.status() == ACCOUNT_IS_OPEN => n,
-                _ => 0,
-            };
             assert!(
-                cut + due <= self.k.statements(),
-                "account {account}: {cut} statements cut and {due} more due exceed C = {}",
+                cut <= self.k.statements(),
+                "account {account}: {cut} statements cut exceed C = {}",
                 self.k.statements()
             );
         }
@@ -173,13 +163,14 @@ impl<'a> Step<'a> {
         }
     }
 
-    /// The cycle closes of one closed day (§6.4).
-    // @spec NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-006, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-011
+    /// The cycle closes of one closed day (§6.4). An account that has all its `C` statements closes no cycle.
+    // @spec NC-GYM-CARD-RULES-STMT-010, NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-006, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-011
     fn close_day(&self, day: u32) {
         let day_of_month = dom(day);
         for account in 0..self.k.accounts() {
             let auth = self.auth(account);
-            if auth.status() == ACCOUNT_IS_OPEN && auth.cycle_day() == day_of_month {
+            let closes = auth.status() == ACCOUNT_IS_OPEN && auth.cycle_day() == day_of_month;
+            if closes && u32::from(self.ledger(account).cycles_closed()) < self.k.statements() {
                 self.cut_statement(account, day, due_day(day_of(self.now), day_of_month));
             }
         }

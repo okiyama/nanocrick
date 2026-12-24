@@ -1,7 +1,7 @@
 // lane: world-gen
 //! The keyed random streams and the three samplers (`world-design.md` §3.1).
 
-use nc_datagen::SplitMix64;
+use nc_datagen::{splitmix64_once, SplitMix64};
 
 /// What is decided by a draw; the discriminant is the concern number of §3.1, never reused (WORLD-017).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,23 +35,32 @@ pub struct Draws {
 impl Draws {
     /// `key(concern, x1, …, xn)` over `root`, which is `seed`, or `mutation_seed` for [`Concern::Mutation`]
     /// (§3.1; WORLD-013, WORLD-138).
+    // @spec NC-GYM-CARD-WORLD-013, NC-GYM-CARD-WORLD-017
     pub fn new(root: u64, concern: Concern, key: &[u64]) -> Draws {
-        let _ = (root, concern, key);
-        todo!()
+        let k = key.iter().fold(splitmix64_once(splitmix64_once(root) ^ concern as u64), |k, v| splitmix64_once(k ^ v));
+        Draws { stream: SplitMix64::new(k) }
     }
     /// `next() mod n`, also for `n = 1` (WORLD-014). `n` is at least 1.
+    // @spec NC-GYM-CARD-WORLD-014
     pub fn below(&mut self, n: u64) -> u64 {
-        let _ = (n, &mut self.stream);
-        todo!()
+        self.stream.next() % n
     }
     /// The smallest index whose cumulative weight exceeds `below(sum of weights)` (WORLD-015).
+    // @spec NC-GYM-CARD-WORLD-015
     pub fn weighted<W: Iterator<Item = u32> + Clone>(&mut self, weights: W) -> usize {
-        let _ = weights;
-        todo!()
+        let x = self.below(weights.clone().map(u64::from).sum());
+        let mut cumulative = 0u64;
+        weights
+            .map(|w| {
+                cumulative = cumulative.wrapping_add(u64::from(w));
+                cumulative
+            })
+            .position(|c| c > x)
+            .expect("the draw is below the sum of the weights")
     }
     /// Whether `below(1000) < permille` (WORLD-016).
+    // @spec NC-GYM-CARD-WORLD-016
     pub fn chance(&mut self, permille: u32) -> bool {
-        let _ = permille;
-        todo!()
+        self.below(1000) < u64::from(permille)
     }
 }

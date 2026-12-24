@@ -1,4 +1,4 @@
-// lane: proof-evidence
+// lane: proof-measure
 //! Measurements P1 to P6 (`proof-design.md` §12.3). The one module that reads the calendar date.
 
 use super::args::MeasureArgs;

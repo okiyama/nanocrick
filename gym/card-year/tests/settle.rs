@@ -1368,28 +1368,78 @@ fn a_window_that_is_not_within_the_accounts_block_panics_before_any_byte_changes
 
 // @spec NC-GYM-CARD-ENGINE-TICK-012, NC-GYM-CARD-ENGINE-TICK-014, NC-GYM-CARD-RULES-STMT-010
 #[test]
-fn a_cycle_close_beyond_the_last_statement_slot_panics_before_any_byte_changes() {
-    // Two months: C = 2. Statements cut before, day of the step, whether it must panic.
-    let (jan_10, feb_10) = (date(2028, 1, 11), date(2028, 2, 11));
-    for (cut, day, panics) in [(0, feb_10, false), (1, feb_10, true), (1, jan_10, false), (2, jan_10, true), (2, jan_10 - 1, false), (65_535, jan_10, true)] {
+fn a_cycle_close_after_the_last_statement_slot_is_skipped_and_only_more_statements_than_slots_panic() {
+    // Two months: C = 2. The steps close 10 January, or 10 January and 10 February, for account 1.
+    let (one_close, two_closes) = (date(2028, 1, 11), date(2028, 2, 11));
+    let table = |cut: u32| {
         let r = Run::new(2, JAN_1, 60, 4);
         r.open(0, 500, 3);
         r.clear(0, 0, 1);
         r.open(1, 500, 10);
-        r.set(r.ledger(1), "cycles_closed", cut);
-        if panics {
-            r.refuses(at(day, 0), &format!("{cut} statements cut before day {day}"));
-        } else {
-            r.tick(at(day, 0));
+        r.clear(1, 0, 20);
+        let l = r.ledger(1);
+        r.set_all(&[(l, "cycles_closed", cut.into()), (l, "posted_balance", 70), (l, "cycle_purchases", 6), (l, "cycle_purchase_count", 2)]);
+        for c in 0..cut.min(2) {
+            // What an earlier step cut; the last of them leaves 6 of the 70 on the ledger.
+            r.set_all(&[(r.statement(1, c), "status", 1), (r.statement(1, c), "new_balance", 64), (r.statement(1, c), "closing_day", 9)]);
+        }
+        r
+    };
+    // Statements cut before, day of the step, statements the step cuts for account 1.
+    for (cut, day, cuts) in [(0, one_close, 1), (0, two_closes, 2), (1, one_close, 1), (1, two_closes, 1), (2, one_close, 0), (2, two_closes, 0)] {
+        let r = table(cut);
+        let (l0, l1, day_s) = (r.ledger(0), r.ledger(1), ((day - JAN_1 + 1) * 86_400) as i128);
+        let months: u32 = if day == one_close { 1 } else { 2 };
+        // The rest of the step: both clearings are posted, both open-to-buys derived, account 0's cycles closed.
+        let mut changes = vec![
+            (WORLD, "days_closed", (day - JAN_1) as i128),
+            (r.auth(0), "open_to_buy", 499),
+            (r.auth(1), "open_to_buy", 410),
+            (l0, "posted_balance", 1),
+            (l0, "cycles_closed", months as i128),
+            (l1, "posted_balance", 90),
+            (l1, "cycles_closed", (cut + cuts) as i128),
+            // A close that is skipped takes nothing off the ledger.
+            (l1, "cycle_purchases", if cuts == 0 { 26 } else { 0 }),
+            (l1, "cycle_purchase_count", if cuts == 0 { 3 } else { 0 }),
+        ];
+        for (a, k) in [(0, 1), (1, 20)] {
+            let s = r.approval(a, 0);
+            changes.extend([(s, "state", 2), (s, "flags", 1), (s, "posted", k), (s, "settled_s", day_s)]);
+        }
+        // Due on the 26th for cycle day 3 and on the 5th for cycle day 10.
+        let due = if day == one_close { [date(2028, 2, 26), date(2028, 2, 5)] } else { [date(2028, 3, 26), date(2028, 3, 5)] };
+        for (account, before, count, cycle_day, balance, purchases, postings) in [(0, 0, months, 3, 1, 1, 1), (1, cut, cuts, 10, 90, 26, 3)] {
+            for i in 0..count {
+                let (t, first) = (r.statement(account, before + i), i == 0);
+                let previous = match (first, before) {
+                    (true, 0) => 0,
+                    (true, _) => 64,
+                    (false, _) => balance,
+                };
+                changes.extend([
+                    (t, "previous_balance", previous),
+                    (t, "purchases", if first { purchases } else { 0 }),
+                    (t, "purchase_count", if first { postings } else { 0 }),
+                    (t, "new_balance", balance),
+                    (t, "closing_day", date(2028, i + 1, cycle_day) as i128),
+                    (t, "cut_day", day as i128),
+                    (t, "due_day", due[account as usize] as i128),
+                    (t, "cycle_index", (before + i) as i128),
+                    (t, "status", 1),
+                ]);
+            }
+        }
+        r.settles(at(day, 0), &changes);
+    }
+    for cut in [3, 65_535] {
+        for day in [one_close - 1, one_close, two_closes] {
+            table(cut).refuses(at(day, 0), &format!("{cut} statements cut before day {day}"));
         }
     }
-    // An account that is not open closes nothing, so C statements are not too many.
-    let r = Run::new(2, JAN_1, 60, 4);
-    r.set_all(&[(r.auth(1), "cycle_day", 10), (r.ledger(1), "cycles_closed", 2)]);
-    r.tick(at(feb_10, 0));
 }
 
-/// The bound is one on every account, not only on those that close a cycle at the step.
+/// The bound is one on every account, open or not, and not only on those that close a cycle at the step.
 // @spec NC-GYM-CARD-ENGINE-TICK-012
 #[test]
 fn more_statements_than_slots_panics_also_when_the_step_closes_no_cycle() {
@@ -1419,7 +1469,7 @@ fn random_table(rng: &mut SplitMix64) -> Run {
         r.set(r.auth(a), "window_next", if rng.next().is_multiple_of(32) { rng.next() % 65_536 } else { base + rng.next() % (6 - base) });
         r.set(r.auth(a), "status", rng.next() % 3);
         r.set(r.auth(a), "cycle_day", rng.next() % 33);
-        r.set(r.ledger(a), "cycles_closed", rng.next() % 32 / 15);
+        r.set(r.ledger(a), "cycles_closed", rng.next() % 32 / 10);
         for n in 0..5 {
             let s = r.approval(a, n);
             if !rng.next().is_multiple_of(8) {
@@ -1464,7 +1514,7 @@ fn on_random_tables_the_handler_panics_on_its_two_bounds_alone_and_writes_only_t
             let (base, next) = (r.get(r.auth(a), "window_base"), r.get(r.auth(a), "window_next"));
             !(base <= next && next <= 5)
         };
-        let panics = effective && (0..3).any(|a| bad_window(a) || cut[a as usize].0 + cut[a as usize].1 > 2);
+        let panics = effective && (0..3).any(|a| bad_window(a) || cut[a as usize].0 > 2);
         seen[if panics { 2 } else { effective as usize }] += 1;
 
         let before = r.bytes();
@@ -1483,11 +1533,15 @@ fn on_random_tables_the_handler_panics_on_its_two_bounds_alone_and_writes_only_t
                 SlotKind::Statement => {
                     let (a, c) = ((slot - r.statement(0, 0)) / 2, ((slot - r.statement(0, 0)) % 2) as i128);
                     let (base, n) = cut[a as usize];
-                    byte < 41 && (base..base + n).contains(&c)
+                    byte < 41 && (base..(base + n).min(2)).contains(&c)
                 }
                 SlotKind::Approval => matches!(byte, 48..=50 | 52..=63),
             };
             assert!(named, "case {case}: byte {byte} of slot {slot} ({}) changed", r.kind(slot).name());
+        }
+        for a in (0..3).filter(|_| !panics) {
+            let (base, n) = cut[a as usize];
+            assert_eq!(r.get(r.ledger(a), "cycles_closed"), if n == 0 { base } else { (base + n).min(2) }, "case {case}: account {a}");
         }
     }
     assert!(seen.iter().all(|&n| n >= 30), "ignored, settled and refused TICKs all occur: {seen:?}");
@@ -1637,7 +1691,6 @@ fn example_stream() -> Vec<WireRecord> {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-SETTLE-051, NC-GYM-CARD-RULES-SETTLE-052, NC-GYM-CARD-RULES-SETTLE-053, NC-GYM-CARD-RULES-SETTLE-054, NC-GYM-CARD-RULES-SETTLE-055, NC-GYM-CARD-RULES-STMT-033, NC-GYM-CARD-RULES-STMT-034
 #[test]
-#[ignore = "needs lane ops"]
 fn the_worked_example_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step() {
     let (r, stream) = (Run::example(), example_stream());
     let (steps, egress) = run_stream(&r, stream.clone(), vec![1, 2]);
