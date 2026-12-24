@@ -3,6 +3,7 @@
 
 use crate::world::WorldError;
 use nanocrick::NcError;
+use std::io::Write;
 
 /// An error that ends a command (§2; PROOF-419). A failed check is no error; see [`CommandEnd`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,10 +21,11 @@ impl ProofError {
     pub fn new(exit: i32, message: impl Into<String>) -> ProofError {
         ProofError { exit, code: None, message: message.into() }
     }
-    /// A refusal of this leaf with a code name of [`code`].
+    /// A refusal of this leaf with a code name of [`code`]; the exit code is that of §2, second table.
+    // @spec NC-GYM-CARD-PROOF-485
     pub fn refusal(code: &'static str, message: impl Into<String>) -> ProofError {
-        let _ = (code, message.into());
-        todo!()
+        let exit = if code == self::code::LOCKED { 75 } else { 65 };
+        ProofError { exit, code: Some(code), message: message.into() }
     }
     /// A usage error, exit 64 (§2; PROOF-001).
     pub fn usage(message: impl Into<String>) -> ProofError {
@@ -57,6 +59,7 @@ impl std::fmt::Display for ProofError {
 impl std::error::Error for ProofError {}
 
 /// Keeps exit code, code name and message.
+// @spec NC-GYM-CARD-PROOF-419
 impl From<NcError> for ProofError {
     fn from(e: NcError) -> ProofError {
         ProofError { exit: e.exit_code, code: Some(e.code), message: e.detail }
@@ -64,6 +67,7 @@ impl From<NcError> for ProofError {
 }
 
 /// Keeps exit code and message.
+// @spec NC-GYM-CARD-PROOF-419
 impl From<WorldError> for ProofError {
     fn from(e: WorldError) -> ProofError {
         ProofError { exit: e.exit, code: None, message: e.message }
@@ -81,19 +85,38 @@ pub struct CommandEnd {
 
 impl CommandEnd {
     /// 1, 2 or 0, by the first row of §2 that applies.
+    // @spec NC-GYM-CARD-PROOF-014, NC-GYM-CARD-PROOF-015
     pub fn exit_code(&self) -> i32 {
-        todo!()
+        match (self.failed.is_empty(), self.unavailable.is_empty()) {
+            (false, _) => 1,
+            (true, false) => 2,
+            (true, true) => 0,
+        }
     }
 }
 
 /// Lowercase hexadecimal digits of `bytes`.
 pub fn hex(bytes: &[u8]) -> String {
-    let _ = bytes;
-    todo!()
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// The bytes of an even number of lowercase hexadecimal digits, `None` for any other text.
 pub fn unhex(text: &str) -> Option<Vec<u8>> {
-    let _ = text;
-    todo!()
+    let digit = |b: u8| match b {
+        b'0'..=b'9' => Some(b.wrapping_sub(b'0')),
+        b'a'..=b'f' => Some(b.wrapping_sub(b'a').wrapping_add(10)),
+        _ => None,
+    };
+    let (pairs, []) = text.as_bytes().as_chunks::<2>() else { return None };
+    pairs.iter().map(|[high, low]| Some(digit(*high)? << 4 | digit(*low)?)).collect()
+}
+
+/// A decimal number of ASCII digits alone: no sign, no space, nothing left over.
+pub(crate) fn decimal<T: std::str::FromStr>(text: &str) -> Option<T> {
+    (!text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())).then(|| text.parse().ok())?
+}
+
+/// Prints to the standard output of a command; 74 when it cannot be written.
+pub(crate) fn print(out: &mut dyn Write, text: &str) -> Result<(), ProofError> {
+    out.write_all(text.as_bytes()).and_then(|()| out.flush()).map_err(|e| NcError::io("standard output", e).into())
 }

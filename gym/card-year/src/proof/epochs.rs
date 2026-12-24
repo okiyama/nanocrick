@@ -2,10 +2,15 @@
 //! `epochs.tsv`: its lines, its reader and its appender (`proof-design.md` §2.1). The probe appends; `run`,
 //! the kill-run parent, `check` and `compare` read.
 
+use super::check::io_error;
+use super::common::{code, decimal, hex, unhex};
+use super::rundir::EPOCHS;
 use super::ProofError;
-use nanocrick::SavepointHeader;
+use nanocrick::abi::bytemuck;
+use nanocrick::{NcError, SavepointHeader};
 use std::fs::File;
-use std::path::Path;
+use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
 
 /// The first line, without its LF (PROOF-022).
 pub const FORMAT_LINE: &str = "format 1";
@@ -17,6 +22,15 @@ pub enum Mark {
     Closed,
     /// A restore ended at an epoch that had no line.
     Restored,
+}
+
+impl Mark {
+    const fn name(self) -> &'static str {
+        match self {
+            Mark::Closed => "closed",
+            Mark::Restored => "restored",
+        }
+    }
 }
 
 /// A `life` line: the resume point (§2.1; PROOF-024).
@@ -54,13 +68,25 @@ pub struct EpochLine {
 impl EpochLine {
     /// The line for a committed or restored header.
     pub fn from_header(mark: Mark, life: u64, header: &SavepointHeader) -> EpochLine {
-        let _ = (mark, life, header);
-        todo!()
+        EpochLine {
+            mark,
+            life,
+            epoch_id: header.epoch_id,
+            ingress: header.ingress_record_offset,
+            egress: header.egress_record_offset,
+            dlq: header.dlq_record_offset,
+            state_root: header.state_root,
+            header: bytemuck::bytes_of(header).try_into().expect("a header is 128 bytes"),
+        }
     }
     /// Whether two lines agree in every field but the mark and the life (§2.2; PROOF-070).
     pub fn same_epoch_state(&self, other: &EpochLine) -> bool {
-        let _ = other;
-        todo!()
+        *self == EpochLine { mark: self.mark, life: self.life, ..other.clone() }
+    }
+    /// The line, with its LF.
+    fn text(&self) -> String {
+        let EpochLine { mark, life, epoch_id, ingress, egress, dlq, state_root, header } = self;
+        format!("epoch\t{}\t{life}\t{epoch_id}\t{ingress}\t{egress}\t{dlq}\t{}\t{}\n", mark.name(), hex(state_root), hex(header))
     }
 }
 
@@ -76,14 +102,62 @@ pub struct Epochs {
 impl Epochs {
     /// Reads the file; an absent file reads as no lines, and a last line without an LF is ignored. 65 for
     /// another first line or a malformed line (§2.1; PROOF-023, PROOF-027).
+    // @spec NC-GYM-CARD-PROOF-023
     pub fn read(dir: &Path) -> Result<Epochs, ProofError> {
-        let _ = dir;
-        todo!()
+        let path = dir.join(EPOCHS);
+        let bytes = match std::fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Epochs::default()),
+            Err(e) => return Err(io_error(&path, &e)),
+        };
+        let refuse = |why: String| ProofError::refusal(code::EVIDENCE, format!("{}: {why}", path.display()));
+        let complete = std::str::from_utf8(&bytes[..complete_length(&bytes)]).map_err(|_| refuse("it is not text".into()))?;
+        let mut lines = complete.split_terminator('\n');
+        if let Some(first) = lines.next().filter(|first| *first != FORMAT_LINE) {
+            return Err(refuse(format!("its first line is {first:?}, not {FORMAT_LINE:?}")));
+        }
+        let mut read = Epochs::default();
+        for (number, line) in (2u64..).zip(lines) {
+            match parse_line(line) {
+                Some(Line::Life(life)) => read.lives.push(life),
+                Some(Line::Epoch(epoch)) => read.epochs.push(*epoch),
+                None => return Err(refuse(format!("line {number} is neither a life nor an epoch"))),
+            }
+        }
+        Ok(read)
     }
     /// The first `epoch` line of an epoch id.
     pub fn epoch(&self, epoch_id: u64) -> Option<&EpochLine> {
-        let _ = epoch_id;
-        todo!()
+        self.epochs.iter().find(|line| line.epoch_id == epoch_id)
+    }
+}
+
+/// The length of the complete lines: up to and including the last LF.
+fn complete_length(bytes: &[u8]) -> usize {
+    bytes.iter().rposition(|&b| b == b'\n').map_or(0, |last| last.wrapping_add(1))
+}
+
+enum Line {
+    Life(LifeLine),
+    Epoch(Box<EpochLine>),
+}
+
+/// One complete line after the first, without its LF.
+fn parse_line(line: &str) -> Option<Line> {
+    let fields: Vec<&str> = line.split('\t').collect();
+    match fields[..] {
+        ["life", life, epoch_id, ingress] => Some(Line::Life(LifeLine { life: decimal(life)?, epoch_id: decimal(epoch_id)?, ingress: decimal(ingress)? })),
+        ["epoch", mark, life, epoch_id, ingress, egress, dlq, state_root, header] => Some(Line::Epoch(Box::new(EpochLine {
+            mark: [Mark::Closed, Mark::Restored].into_iter().find(|m| m.name() == mark)?,
+            life: decimal(life)?,
+            epoch_id: decimal(epoch_id)?,
+            ingress: decimal(ingress)?,
+            egress: decimal(egress)?,
+            dlq: decimal(dlq)?,
+            state_root: unhex(state_root)?.try_into().ok()?,
+            header: unhex(header)?.try_into().ok()?,
+        }))),
+        _ => None,
     }
 }
 
@@ -91,22 +165,43 @@ impl Epochs {
 #[derive(Debug)]
 pub struct EpochsWriter {
     file: File,
+    path: PathBuf,
 }
 
 impl EpochsWriter {
     /// Opens or creates the file, cuts a partial last line and writes the first line when it is empty (PROOF-022, PROOF-027).
+    // @spec NC-GYM-CARD-PROOF-022, NC-GYM-CARD-PROOF-027
     pub fn open(dir: &Path) -> Result<EpochsWriter, ProofError> {
-        let _ = dir;
-        todo!()
+        let path = dir.join(EPOCHS);
+        let opened = || -> std::io::Result<(File, usize)> {
+            let mut file = File::options().read(true).write(true).create(true).truncate(false).open(&path)?;
+            let mut bytes = Vec::new();
+            file.read_to_end(&mut bytes)?;
+            let complete = complete_length(&bytes);
+            if complete < bytes.len() {
+                file.set_len(complete as u64)?;
+            }
+            file.seek(SeekFrom::Start(complete as u64))?;
+            Ok((file, complete))
+        };
+        let (file, complete) = opened().map_err(|e| NcError::io(path.display(), e))?;
+        let mut writer = EpochsWriter { file, path };
+        if complete == 0 {
+            writer.append(&format!("{FORMAT_LINE}\n"))?;
+        }
+        Ok(writer)
+    }
+    fn append(&mut self, line: &str) -> Result<(), ProofError> {
+        self.file.write_all(line.as_bytes()).map_err(|e| NcError::io(self.path.display(), e).into())
     }
     /// Appends a `life` line.
+    // @spec NC-GYM-CARD-PROOF-024
     pub fn life(&mut self, line: &LifeLine) -> Result<(), ProofError> {
-        let _ = (line, &mut self.file);
-        todo!()
+        self.append(&format!("life\t{}\t{}\t{}\n", line.life, line.epoch_id, line.ingress))
     }
     /// Appends an `epoch` line.
+    // @spec NC-GYM-CARD-PROOF-025, NC-GYM-CARD-PROOF-026
     pub fn epoch(&mut self, line: &EpochLine) -> Result<(), ProofError> {
-        let _ = line;
-        todo!()
+        self.append(&line.text())
     }
 }

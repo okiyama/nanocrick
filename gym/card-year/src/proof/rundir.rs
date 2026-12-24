@@ -2,9 +2,15 @@
 //! The run directory: names, the default directory, `command.lock`, removal of results (`proof-design.md`
 //! §2, §2.1, §2.3). The names of the pipeline's own files are in `run::files`.
 
+use super::check::io_error;
+use super::common::{code, hex};
+use super::digest::sha256;
 use super::{ProofError, Scale};
-use crate::world::{MutationRequest, WorldParams};
-use std::fs::File;
+use crate::run::files;
+use crate::world::{MutationRequest, WorldParams, GENERATOR_VERSION};
+use nanocrick::NcError;
+use std::fs::{File, TryLockError};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 /// What was committed (§2.1).
@@ -30,51 +36,77 @@ pub const CONTINUE: &str = "continue";
 
 /// `images/epoch-<epoch id>.img` below `dir` (PROOF-030).
 pub fn image_path(dir: &Path, epoch_id: u64) -> PathBuf {
-    let _ = (dir, epoch_id);
-    todo!()
+    dir.join(IMAGES).join(format!("epoch-{epoch_id}.img"))
 }
 
 /// `life-<j>.tsv` below `dir` (§2.1).
 pub fn life_path(dir: &Path, life: u64) -> PathBuf {
-    let _ = (dir, life);
-    todo!()
+    dir.join(format!("life-{life}.tsv"))
 }
 
 /// `kill-<K>-<M>` (§2.1).
 pub fn seeded_kill_dir(dir: &Path, seed: u64, kills: u32) -> PathBuf {
-    let _ = (dir, seed, kills);
-    todo!()
+    dir.join(format!("kill-{seed}-{kills}"))
 }
 
 /// `kill-at-<16 hex>` from the plans (§2.1).
 pub fn planned_kill_dir(dir: &Path, plans: &[super::plan::Plan]) -> PathBuf {
-    let _ = (dir, plans);
-    todo!()
+    let text: String = plans.iter().map(|plan| format!("{plan}\n")).collect();
+    dir.join(format!("kill-at-{}", first_16_digits(&text)))
+}
+
+/// The first 16 lowercase hexadecimal digits of the SHA-256 of a text.
+fn first_16_digits(text: &str) -> String {
+    hex(&sha256(text.as_bytes())[..8])
 }
 
 /// The default directory's name, `<name>-<16 hex>`, without `target/card-year/` (§2; PROOF-004, PROOF-005).
+// @spec NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005
 pub fn default_name(name: &str, params: &WorldParams, mutations: Option<&MutationRequest>) -> Result<String, ProofError> {
-    let _ = (name, params, mutations);
-    todo!()
+    let mut text = params.lines();
+    text += &format!("generator_version = {GENERATOR_VERSION}\n");
+    if let Some(request) = mutations {
+        text += &request.lines()?;
+    }
+    Ok(format!("{name}-{}", first_16_digits(&text)))
 }
 
 /// The lock on `command.lock`; dropping it releases the lock.
 #[derive(Debug)]
 pub struct CommandLock {
-    _file: File,
+    file: File,
+}
+
+impl Drop for CommandLock {
+    /// Unlocks instead of only closing the handle: a process that this one is starting holds a copy of the
+    /// handle until it runs its own program.
+    fn drop(&mut self) {
+        // Closing the handle, which follows, is all that is left to try.
+        let _ = self.file.unlock();
+    }
 }
 
 /// Takes `command.lock` exclusively and without waiting, exit 75 when it is held (§2.1; PROOF-017, PROOF-020, PROOF-021).
+/// 66 for a directory that does not exist, which is not created.
+// @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-021
 pub fn lock_command(dir: &Path) -> Result<CommandLock, ProofError> {
-    let _ = dir;
-    todo!()
+    let path = dir.join(COMMAND_LOCK);
+    let opened = File::options().read(true).write(true).create(true).truncate(false).open(&path);
+    let file = opened.map_err(|e| match e.kind() {
+        ErrorKind::NotFound | ErrorKind::NotADirectory => ProofError::from(NcError::new("NC-E-INPUT-MISSING", format!("{}: the run directory does not exist", dir.display()))),
+        _ => io_error(&path, &e),
+    })?;
+    match file.try_lock() {
+        Ok(()) => Ok(CommandLock { file }),
+        Err(TryLockError::WouldBlock) => Err(ProofError::refusal(code::LOCKED, format!("{}: another command works on this directory", path.display()))),
+        Err(TryLockError::Error(e)) => Err(io_error(&path, &e)),
+    }
 }
 
 /// Removes the results of earlier runs in the order of §2.3 and syncs the directory (PROOF-058 to PROOF-060,
 /// PROOF-430). The caller has made the refusals and holds both locks.
 pub fn remove_results(dir: &Path) -> Result<(), ProofError> {
-    let _ = dir;
-    todo!()
+    remove_results_with(dir, &mut OsDir)
 }
 
 /// The file operations of [`remove_results`], so that a test can record their order.
@@ -91,29 +123,57 @@ pub struct OsDir;
 
 impl DirOps for OsDir {
     fn remove(&mut self, path: &Path) -> std::io::Result<()> {
-        let _ = path;
-        todo!()
+        // Of a symbolic link the link itself goes, never what it names.
+        let removed = match std::fs::symlink_metadata(path) {
+            Ok(found) if found.is_dir() => std::fs::remove_dir_all(path),
+            Ok(_) => std::fs::remove_file(path),
+            Err(e) => Err(e),
+        };
+        removed.or_else(|e| if e.kind() == ErrorKind::NotFound { Ok(()) } else { Err(e) })
     }
     fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
-        let _ = dir;
-        todo!()
+        File::open(dir)?.sync_all()
     }
 }
 
+/// What `--fresh` removes. `epochs.tsv` is last: until it is gone, a directory whose images are gone is refused
+/// and does not start over by itself (§2.3).
+const RESULTS: [&str; 10] = [
+    files::IMAGE_A,
+    files::IMAGE_B,
+    "sp.a.tmp",
+    "sp.b.tmp",
+    files::EGRESS,
+    files::DLQ,
+    IMAGES,
+    EXPORT,
+    DIGEST,
+    EPOCHS,
+];
+
 /// [`remove_results`] through the given operations.
+// @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059, NC-GYM-CARD-PROOF-060, NC-GYM-CARD-PROOF-430
 pub fn remove_results_with(dir: &Path, ops: &mut dyn DirOps) -> Result<(), ProofError> {
-    let _ = (dir, ops);
-    todo!()
+    for name in RESULTS {
+        let path = dir.join(name);
+        ops.remove(&path).map_err(|e| NcError::io(path.display(), e))?;
+    }
+    ops.sync_dir(dir).map_err(|e| NcError::io(dir.display(), e).into())
 }
 
 /// A run directory over the same stream: the ingress as a hard link, the manifest as a copy (§2.1).
 pub fn link_stream(from: &Path, to: &Path) -> Result<(), ProofError> {
-    let _ = (from, to);
-    todo!()
+    std::fs::create_dir_all(to).map_err(|e| NcError::io(to.display(), e))?;
+    let [ingress, manifest] = [files::INGRESS, files::MANIFEST].map(|name| (from.join(name), to.join(name)));
+    std::fs::hard_link(&ingress.0, &ingress.1).map_err(|e| io_error(&ingress.0, &e))?;
+    std::fs::copy(&manifest.0, &manifest.1).map_err(|e| io_error(&manifest.0, &e))?;
+    Ok(())
 }
 
 /// The time limit of one life (§5.1; PROOF-117).
 pub fn life_time_limit(scale: Option<Scale>) -> Result<std::time::Duration, ProofError> {
-    let _ = scale;
-    todo!()
+    match scale {
+        Some(Scale::Fast) => Ok(std::time::Duration::from_secs(60)),
+        _ => nc_conformance::cell::time_limit().map_err(ProofError::usage),
+    }
 }

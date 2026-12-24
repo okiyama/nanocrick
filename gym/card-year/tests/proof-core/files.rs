@@ -282,27 +282,41 @@ fn export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invali
     assert!(tree(&cwd).is_empty(), "export creates no run directory");
 }
 
-// A file of the run directory named by mistake would be overwritten by the export.
-// @spec NC-GYM-CARD-PROOF-009
+// A file of the run directory named by mistake would be replaced by the export.
+// @spec NC-GYM-CARD-PROOF-009, NC-GYM-CARD-PROOF-063, NC-GYM-CARD-PROOF-573
 #[test]
-fn export_refuses_a_target_in_the_run_directory_itself_and_writes_nothing() {
+fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name() {
     let cwd = scratch("export-into-itself");
     let dir = cwd.join("run");
-    std::fs::create_dir_all(dir.join("sub")).unwrap();
-    for (f, bytes) in [("sp.a", plain_image(4)), ("egress.bin", b"egress".to_vec()), ("epochs.tsv", b"format 1\n".to_vec())] {
-        std::fs::write(dir.join(f), bytes).unwrap();
+    for d in ["sub", "images", "base", "kill-1-2/killed"] {
+        std::fs::create_dir_all(dir.join(d)).unwrap();
     }
+    for f in ["egress.bin", "epochs.tsv", "digest.txt", "ingress.bin", "ingress.manifest", "images/epoch-4.img", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a"] {
+        std::fs::write(dir.join(f), f).unwrap();
+    }
+    std::fs::write(dir.join("sp.a"), plain_image(4)).unwrap();
     std::os::unix::fs::symlink("run", cwd.join("link")).unwrap();
     let before = tree_but_locks(&dir);
-    for out in ["run/egress.bin", "run/epochs.tsv", "run/new.img", "run/sub/../egress.bin", "link/egress.bin"] {
-        let e = card_year(&cwd, &["export", "run", "--out", out]);
-        assert_eq!(e.code, Some(64), "{out}: {e:?}");
-        assert_eq!(tree_but_locks(&dir), before, "{out}");
+    let own = [
+        "ingress.bin", "ingress.manifest", "sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "epochs.tsv", "digest.txt", "lock", "command.lock",
+        "images/epoch-4.img", "images/new.img", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a", "sub/../egress.bin",
+    ];
+    for out in own {
+        for by in ["run", "link", "./run/../run"] {
+            let e = card_year(&cwd, &["export", "run", "--out", &format!("{by}/{out}")]);
+            assert_eq!(e.code, Some(64), "{by}/{out}: {e:?}");
+            assert_eq!(tree_but_locks(&dir), before, "{by}/{out}");
+        }
     }
     // The same from inside the directory, where the target has no directory part.
     assert_eq!(card_year(&dir, &["export", ".", "--out", "egress.bin"]).code, Some(64));
     assert_eq!(tree_but_locks(&dir), before);
-    assert_eq!(card_year(&cwd, &["export", "run", "--out", "beside.img"]).code, Some(0));
+    // The default file by its name, another name there, and a file of the same name elsewhere.
+    for out in ["run/export.bin", "run/mine.img", "run/sub/egress.bin", "egress.bin"] {
+        let e = card_year(&cwd, &["export", "run", "--out", out]);
+        assert_eq!(e.code, Some(0), "{out}: {e:?}");
+        assert!(std::fs::read(cwd.join(out)).unwrap() == plain_image(4), "{out}");
+    }
 }
 
 // ---- locks ----
