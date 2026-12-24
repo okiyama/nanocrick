@@ -93,7 +93,6 @@ fn check_image(d: &Path, image: &Path, more: &[&str]) -> Output {
 
 // @spec NC-GYM-CARD-PROOF-534
 #[test]
-#[ignore = "needs lanes proof-core, run-start"]
 fn a_run_directory_that_does_not_exist_is_refused_and_not_created() {
     let d = scratch("missing").join("run");
     refuses(&card(&["check", s(&d)]), 66, "NC-E-INPUT-MISSING");
@@ -102,7 +101,6 @@ fn a_run_directory_that_does_not_exist_is_refused_and_not_created() {
 
 // @spec NC-GYM-CARD-PROOF-533
 #[test]
-#[ignore = "needs lanes proof-core, run-start and a pipeline that runs"]
 fn an_ingress_that_is_not_the_manifests_is_refused_before_images_sinks_and_evidence_are_read() {
     let d = finished("ingress");
     let path = d.join("ingress.bin");
@@ -119,7 +117,6 @@ fn an_ingress_that_is_not_the_manifests_is_refused_before_images_sinks_and_evide
 
 // @spec NC-GYM-CARD-PROOF-536
 #[test]
-#[ignore = "needs lane proof-core and a pipeline that runs"]
 fn an_image_of_another_size_or_profile_is_refused_as_the_checked_and_as_the_previous_one() {
     let d = finished("foreign");
     let good = kept(&d, EPOCHS);
@@ -139,7 +136,6 @@ fn an_image_of_another_size_or_profile_is_refused_as_the_checked_and_as_the_prev
 
 // @spec NC-GYM-CARD-PROOF-537, NC-GYM-CARD-PROOF-538
 #[test]
-#[ignore = "needs lane proof-core and a pipeline that runs"]
 fn an_image_with_a_foreign_run_tag_is_refused_and_one_without_a_tag_is_accepted_aloud() {
     let d = finished("tag");
     let (h, mut slots) = read(&kept(&d, EPOCHS));
@@ -156,7 +152,6 @@ fn an_image_with_a_foreign_run_tag_is_refused_and_one_without_a_tag_is_accepted_
 
 // @spec NC-GYM-CARD-PROOF-466, NC-GYM-CARD-PROOF-180, NC-GYM-CARD-PROOF-184, NC-GYM-CARD-PROOF-185
 #[test]
-#[ignore = "needs lane proof-core and a pipeline that runs"]
 fn a_finished_run_passes_with_every_barrier_clean_and_no_numbered_invariant_skipped() {
     let d = finished("pass");
     let o = card(&["check", s(&d)]);
@@ -168,7 +163,6 @@ fn a_finished_run_passes_with_every_barrier_clean_and_no_numbered_invariant_skip
 
 // @spec NC-GYM-CARD-PROOF-182, NC-GYM-CARD-PROOF-189, NC-GYM-CARD-PROOF-466
 #[test]
-#[ignore = "needs lane proof-core and a pipeline that runs"]
 fn an_image_file_passes_as_it_is_and_fails_with_one_changed_field() {
     let d = finished("image");
     let good = kept(&d, EPOCHS);
@@ -184,7 +178,6 @@ fn an_image_file_passes_as_it_is_and_fails_with_one_changed_field() {
 
 // @spec NC-GYM-CARD-PROOF-465, NC-GYM-CARD-PROOF-183
 #[test]
-#[ignore = "needs lane proof-core and a pipeline that runs"]
 fn previous_must_be_of_an_earlier_epoch() {
     let d = finished("previous");
     let checked = kept(&d, 5);
@@ -196,7 +189,6 @@ fn previous_must_be_of_an_earlier_epoch() {
 
 // @spec NC-GYM-CARD-PROOF-203
 #[test]
-#[ignore = "needs lanes proof-core, proof-compare and a pipeline that runs"]
 fn a_wrong_decline_code_is_silent_in_check_and_reported_by_compare() {
     let d = finished("decline");
     let newest = newest(&d);
@@ -220,7 +212,6 @@ fn checked_line(o: &Output) -> String {
 
 // @spec NC-GYM-CARD-PROOF-190, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill and a pipeline that runs"]
 fn run_checks_every_epoch_it_commits_and_says_so_when_it_committed_none() {
     let d = scratch("run").join("run");
     let args = ["run", "--fixture", "short", "--dir", s(&d), "--check-invariants"];
@@ -238,7 +229,6 @@ fn run_checks_every_epoch_it_commits_and_says_so_when_it_committed_none() {
 /// the image. Settlement only ever adds to that count, so epoch 3 and every later one violates.
 // @spec NC-GYM-CARD-PROOF-191, NC-GYM-CARD-PROOF-192, NC-GYM-CARD-PROOF-193
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill and a pipeline that runs"]
 fn run_checks_a_restored_epoch_without_a_line_goes_on_after_a_violation_and_names_the_first() {
     let from = finished("restored");
     let d = from.with_file_name("resumed");
@@ -310,7 +300,6 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
 
 // @spec NC-GYM-CARD-PROOF-184, NC-GYM-CARD-PROOF-189
 #[test]
-#[ignore = "needs lane proof-core and a pipeline that runs"]
 fn a_run_directory_whose_egress_lost_or_exchanged_a_record_breaks_v17() {
     let d = finished("egress");
     let path = d.join("egress.bin");
@@ -327,7 +316,6 @@ fn a_run_directory_whose_egress_lost_or_exchanged_a_record_breaks_v17() {
 
 // @spec NC-GYM-CARD-PROOF-185
 #[test]
-#[ignore = "needs lane proof-core and a pipeline that runs"]
 fn without_kept_images_v18_is_evaluated_against_the_other_savepoint_file() {
     let d = scratch("pair").join("run");
     ends(&card(&["run", "--fixture", "short", "--dir", s(&d)]), 0);

@@ -73,7 +73,7 @@ A run has these parameters. They are fixed for its life, and both programs recei
 
 - Money is a whole number of cents of one currency, the US dollar.
 - `MAX_AMOUNT = 99,999,999` cents. Every amount and credit limit on a data record lies in `1 ..= MAX_AMOUNT`, or the leg is rejected before it changes anything (§3.4).
-- Arithmetic wraps in two's complement and division truncates toward zero, as everywhere in the repository, but no sum of money and no count kept for an account can reach a wrap. An account posts at most `N` clearings, so its balance and its holds stay below `65,535 × 10^8 < 2^43`. At most 16 requests are approved per account and window, so a window's holds stay below `1.6 × 10^9 < 2^32`. The two counts of TICKs in the WORLD slot are the exception: a stream has no greatest number of TICKs, so they count modulo `2^32` (§4.2). Wrapping applies to what is stored in a field. Comparisons and range bounds, such as `window_base + 16`, are exact: they are computed in a width that cannot overflow.
+- Arithmetic wraps in two's complement and division truncates toward zero, as everywhere in the repository, but no sum of money and no count kept for an account can reach a wrap. An account posts at most `N` clearings, so its balance and its holds stay below `65,535 × 10^8 < 2^43`. At most 16 requests are approved per account and window, so a window's holds stay below `1.6 × 10^9 < 2^32`. The two counts of TICKs in the WORLD slot are the exception: a stream has no greatest number of TICKs, so they count modulo `2^32` (§4.2). Wrapping applies to what is stored in a field. Comparisons and range bounds are exact, with every sum and difference in them, such as `window_base + 16` and `open_to_buy − holds_window`: they are computed in a width that cannot overflow.
 
 ### 2.4 Identifiers and the id plan
 
@@ -341,7 +341,7 @@ The first test that fails gives the code:
 |---|---|---|
 | 1 | `issuer = 1 + (a mod I)` | 4 `DECLINED_NO_ROUTE` |
 | 2 | `status = 1` | 3 `DECLINED_NOT_OPEN` |
-| 3 | `x <= open_to_buy − holds_window`, in signed 64-bit arithmetic | 2 `DECLINED_FUNDS` |
+| 3 | `x <= open_to_buy − holds_window`, computed exactly (§2.3) | 2 `DECLINED_FUNDS` |
 | — | all pass | 1 `APPROVED` |
 
 `open_to_buy` may be negative. An amount equal to what is left is approved. There is no over-limit tolerance and no partial approval.
@@ -385,7 +385,7 @@ An effect of a leg on any slot but its own is therefore seen from the settlement
 With `B = window_base` and `X = window_next`:
 
 1. For each request number `n` from `B` to `X − 1`: `approval(a, n).response` becomes log entry `n − B` when `n − B < 16` and that entry is not 0, else 15 `UNLOGGED`. This happens whether or not the approval's `AUTH_RECORD` leg has arrived.
-2. Let `T` be the sum of `request_amount` over those approvals whose log entry is `APPROVED` and whose `legs` bit 0 is set. If `T` differs from `holds_window`, `WORLD.recon_breaks += 1` (once per account and step).
+2. Let `T` be the sum of `request_amount` over the approvals `approval(a, B + i)`, for all 16 log entries `i` in `0 ..= 15`, whose entry `i` is `APPROVED` and whose `legs` bit 0 is set. An entry counts also when `B + i` is not below `X`. An entry with `B + i >= N` is skipped, and the slot it would name is neither read nor written. If `T` differs from `holds_window`, `WORLD.recon_breaks += 1` (once per account and step).
 3. `decision_log = 0`, `holds_window = 0`, `window_base = X`.
 
 A break in step 2 means the two legs of some request disagree about the amount, or an `AUTH_RECORD` leg is missing. The converse does not hold: disagreements that cancel within one account and window are not counted. The amount of record is always that of the `AUTH_RECORD` leg.
@@ -397,7 +397,7 @@ For each approval of the account, in ascending request number, two rules in this
 **Confirm.** When `state = PENDING`, `legs` bit 0 is set and `response` is not 0:
 
 - `response = APPROVED`: `state = OPEN`, `hold = request_amount`, `LEDGER.confirmed_holds += hold`;
-- any other code: `state = DECLINED`.
+- any other code, 2 to 15: `state = DECLINED`. The codes 5 to 14, which no stream produces, are treated like 2, 3, 4 and 15.
 
 **Post.** When `legs` bit 1 is set and `posted = 0`, with `k = clearing_amount`:
 
@@ -423,7 +423,7 @@ Consequences:
 
 **Closed days.** Let `p = WORLD.last_settle_ns`, or `START_NS` when that is 0. The step closes every epoch day `d` with `p / DAY_NS <= d < S / DAY_NS`. `WORLD.days_closed` rises by their number. An ordinary step closes none, a step at 00:00 UTC closes one, and a step after missing TICKs may close several. The first effective TICK at `START_NS` closes none.
 
-**Cycle close.** For each closed day `d` in ascending order, and each account in ascending order with `AUTH.status = 1` and `AUTH.cycle_day = dom(d)`, with `c = LEDGER.cycles_closed`:
+**Cycle close.** For each closed day `d` in ascending order, and each account in ascending order with `AUTH.status = 1`, `AUTH.cycle_day = dom(d)` and `LEDGER.cycles_closed < C`, with `c = LEDGER.cycles_closed`:
 
 | Field of `statement(a, c)` | Value |
 |---|---|
@@ -437,7 +437,7 @@ Consequences:
 
 then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cycles_closed = c + 1`.
 
-- `c < C` always holds: an account closes at most once per calendar month, and `C` counts the months of the range.
+- No stream brings an account past `C` closes: it closes at most once per calendar month, and `C` counts the months of the range. In a table whose `cycles_closed` already equals `C`, a closed day that is the account's cycle day closes nothing: the step skips the close and writes no statement.
 - Everything in the window that ends at midnight is posted before the day closes, so it is on that day's statement. When one step closes several cycles of an account, all its postings are among the purchases of the first and of no other; `new_balance` includes them on each.
 - A statement is cut for every open account in every cycle, also with a zero balance.
 - The first cycle runs from the opening to the first cycle day, and may be short. An account opened in a window that closes several days takes part in all of them, also in those before its opening: `status` is read at the step, and no slot stores when an account was opened.
@@ -463,10 +463,10 @@ The invariants do not cover the choice among the decline codes 2, 3, 4 and 15: a
 |---|---|---|
 | V1 | For each account, `confirmed_holds` = sum of `hold` over its approvals | every barrier |
 | V2 | For each account, `posted_balance` = sum of `posted` over its approvals | every barrier |
-| V3 | For each account and `c < cycles_closed`: `statement(a, c)` has `status = 1` and `cycle_index = c`; its `previous_balance` is the `new_balance` of `c − 1`, or 0; `new_balance = previous_balance + purchases` | every barrier |
-| V4 | For each account, `posted_balance = L + cycle_purchases`, with `L` the `new_balance` of its last statement, or 0 | every barrier |
+| V3 | For each account, `cycles_closed <= C`; a greater value violates V3, and no other invariant, at the LEDGER slot. For each `c` below both `cycles_closed` and `C`: `statement(a, c)` has `status = 1` and `cycle_index = c`; its `previous_balance` is the `new_balance` of `c − 1`, or 0; `new_balance = previous_balance + purchases` | every barrier |
+| V4 | For each account, `posted_balance = L + cycle_purchases`, with `L` the `new_balance` of its last statement, that of the greatest `c` below both `cycles_closed` and `C`, or 0 | every barrier |
 | V5 | A statement slot with `c >= cycles_closed` is all zero | every barrier |
-| V6 | On each statement: `dom(closing_day) = cycle_day`, `closing_day < cut_day`, `due_day >= cut_day + 21`, `dom(due_day) = e` | every barrier |
+| V6 | On each statement with `c` below both `cycles_closed` and `C`: `dom(closing_day) = cycle_day`, `closing_day < cut_day`, `due_day >= cut_day + 21`, `dom(due_day) = e` | every barrier |
 | V7 | `approval(a, n).response` is not 0 exactly when `n < window_base` | every barrier |
 | V8 | `hold` is not 0 exactly when `state = OPEN`; then `legs` bit 0 is set, `response = APPROVED` and `hold = request_amount` | every barrier |
 | V9 | `posted` is 0 or equals `clearing_amount`; it is not 0 in state `CLEARED` and 0 in `PENDING` and `OPEN` | every barrier |
@@ -482,7 +482,7 @@ Two relations need more than one table and the run parameters:
 
 | Id | Relation |
 |---|---|
-| V17 | At every barrier, the number of egress records written equals the number of approvals with `response = APPROVED` plus the number of `APPROVED` entries in all decision logs, and each approval so counted has exactly one egress record |
+| V17 | At every barrier, the number of egress records written equals the number of approvals with `response = APPROVED` plus the number of `APPROVED` entries in all decision logs, and each approval so counted has exactly one egress record. An `APPROVED` entry `i` with `window_base + i >= N` violates V17 at the AUTH slot; it never stands for another account's approval |
 | V18 | From any barrier to any later one, `state` moves only along the transitions of §4.6, and a cut statement does not change |
 
 For a well-formed stream (§9), `recon_breaks` and `ticks_ignored` are also 0 and no approval has a flag set, at every barrier.
