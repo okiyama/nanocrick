@@ -199,11 +199,32 @@ pub struct AttackArgs {
     pub case: Option<String>,
 }
 
+/// `--world` of `measure`: the parameter set measured (§12.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MeasuredWorld {
+    /// `slice`, also without the flag.
+    Slice,
+    /// `year`.
+    Year,
+}
+
+impl MeasuredWorld {
+    /// The name on the command line, in the section and of the parameter set.
+    pub fn name(self) -> &'static str {
+        match self {
+            MeasuredWorld::Slice => "slice",
+            MeasuredWorld::Year => "year",
+        }
+    }
+}
+
 /// `measure …` (§12.3).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MeasureArgs {
     /// `--results FILE`.
     pub results: PathBuf,
+    /// `--world slice|year`; `slice` when absent.
+    pub world: Option<MeasuredWorld>,
     /// `--lock FILE`.
     pub lock: Option<PathBuf>,
     /// `--max-load L`, in hundredths, since no floating point is used.

@@ -183,6 +183,39 @@ fn measurements_are_added_to_a_file_without_them_and_make_a_file_that_is_missing
     assert!(read(&file).contains(&format!("{}\n{}\n", row(Suite::Kills, true), row(Suite::Oracle, false))));
 }
 
+// @spec NC-GYM-CARD-PROOF-400, NC-GYM-CARD-PROOF-673, NC-GYM-CARD-PROOF-521
+#[test]
+fn the_measurements_of_the_slice_and_of_the_year_are_two_sections_and_writing_one_keeps_the_other() {
+    let file = scratch("results-year").join("RESULTS.md");
+    let (slice, year) = ("## Measurements\n\nslice 1\n\n### P1\n\n", "## Measurements, year\n\nyear 1\n\n### P1\n\n");
+    let runs = "## Attack runs\n\n| x |\r\nno newline at the end";
+    for both in [format!("{slice}{year}"), format!("{year}{slice}")] {
+        let whole = format!("# Results\n\n{both}{runs}");
+        write(&file, &whole);
+        write_year_measurements(&file, "year 2\n\n### P1\n").unwrap();
+        assert_eq!(read(&file), whole.replace("year 1", "year 2"));
+        write_measurements(&file, "slice 2\n\n### P1\n").unwrap();
+        assert_eq!(read(&file), whole.replace("year 1", "year 2").replace("slice 1", "slice 2"));
+    }
+    // Whichever is written first, the slice stands before the year and both before the attack runs.
+    let writes: [&dyn Fn(); 2] = [&|| write_measurements(&file, "of slice\n").unwrap(), &|| write_year_measurements(&file, "of year\n").unwrap()];
+    let mut texts = Vec::new();
+    for order in [[0_usize, 1], [1, 0]] {
+        for start in ["# Results\n".to_owned(), format!("# Results\n\n{runs}")] {
+            write(&file, &start);
+            for i in order {
+                writes[i]();
+            }
+            let text = read(&file);
+            let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("no {what:?}: {text}"));
+            assert!(at("## Measurements\n\nof slice\n") < at("## Measurements, year\n\nof year\n"), "{text}");
+            assert!(!start.contains(runs) || (text.ends_with(runs) && at("of year") < at("## Attack runs")), "{text}");
+            texts.push(text);
+        }
+    }
+    assert_eq!(texts[..2], texts[2..], "the order of writing shows");
+}
+
 // @spec NC-GYM-CARD-PROOF-400
 #[test]
 #[ignore = "run by hand: `measure` takes hours in a debug build"]
@@ -236,7 +269,7 @@ fn attack_with_record_appends_one_row_per_suite_and_without_it_none() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-402
+// @spec NC-GYM-CARD-PROOF-402, NC-GYM-CARD-PROOF-674
 #[test]
 fn rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md() {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("rerun.sh");
@@ -251,13 +284,24 @@ fn rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md() {
     std::fs::create_dir_all(dir.join("bin")).unwrap();
     super::executable(&dir.join("bin/cargo"), &said);
     let path = format!("{}:{}", dir.join("bin").display(), std::env::var("PATH").unwrap());
+    // What cargo knows of the package goes in every profile before the build, and nothing else does.
+    let known = |profile: &str, package: &str| dir.join("target").join(profile).join(".fingerprint").join(package);
+    let stale = [known("release", "nc-gym-card-0a"), known("debug", "nc-gym-card-oracle-0b")];
+    let kept = known("release", "nanocrick-0c");
+    for package in stale.iter().chain([&kept]) {
+        std::fs::create_dir_all(package).unwrap();
+        write(&package.join("invoked.timestamp"), "");
+    }
+    super::executable(&dir.join("bin/cargo"), &format!("{said}ls '{}' >> '{}'\n", stale[0].parent().unwrap().display(), log.display()));
     let before = std::fs::read(workspace().join(RESULTS)).ok();
     let out = Command::new("bash").arg(&script).current_dir(&dir).env("PATH", path).env("CARGO_TARGET_DIR", dir.join("target")).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let log = read(&log);
     let lines: Vec<&str> = log.lines().collect();
     assert!(lines[0].contains("cargo ") && lines[0].contains("--release") && lines[0].contains("nc-gym-card"), "{log}");
-    let measure = lines.iter().find(|l| l.contains("measure")).unwrap_or_else(|| panic!("no measuring:\n{log}"));
+    assert!(!log.contains("nc-gym-card-0a") && log.contains("nanocrick-0c"), "at the build cargo knew:\n{log}");
+    assert!(stale.iter().all(|p| !p.exists()) && kept.exists());
+    let measure = lines.iter().find(|l| l.contains(" measure ")).unwrap_or_else(|| panic!("no measuring:\n{log}"));
     assert!(measure.starts_with(&format!("{} :: ", workspace().display())) && measure.contains(&format!("--results {RESULTS}")), "{log}");
     assert_eq!(std::fs::read(workspace().join(RESULTS)).ok(), before, "the scripts of this test write nothing");
 }

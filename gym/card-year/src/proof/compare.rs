@@ -345,7 +345,7 @@ pub fn compare_with(
 }
 
 /// [`compare_with`] over any id plan.
-// @spec NC-GYM-CARD-PROOF-220, NC-GYM-CARD-PROOF-221, NC-GYM-CARD-PROOF-225, NC-GYM-CARD-PROOF-471, NC-GYM-CARD-PROOF-472, NC-GYM-CARD-PROOF-473
+// @spec NC-GYM-CARD-PROOF-220, NC-GYM-CARD-PROOF-221, NC-GYM-CARD-PROOF-225, NC-GYM-CARD-PROOF-471, NC-GYM-CARD-PROOF-472, NC-GYM-CARD-PROOF-473, NC-GYM-CARD-PROOF-561
 pub fn compare_core(
     model: &mut dyn PaymentModel,
     plan: &dyn SlotPlan,
@@ -375,7 +375,7 @@ pub fn compare_core(
     // The walk goes on after a difference: the barrier list decides whether the request was a valid one.
     for record in ingress.chunks_exact(128) {
         let record: &[u8; 128] = record.try_into().expect("128 bytes");
-        if !expected.push(model, &mut ended, record) || c.difference.is_some() {
+        if !expected.push(model, &mut ended, record) {
             continue;
         }
         let at = *expected.counts.last().expect("a barrier was entered");
@@ -385,6 +385,9 @@ pub fn compare_core(
         }
         if lines.get(id).is_empty() {
             c.not_committed.push(id);
+        } else if c.difference.is_some() {
+            // No later epoch is compared; those the run did not commit are still named.
+            continue;
         } else if *epochs == EpochSelection::Last {
             held = Some((at, model.slots()));
         } else {

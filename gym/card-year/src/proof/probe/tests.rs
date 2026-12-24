@@ -192,8 +192,8 @@ impl Records for NoRecords {
     fn keep(&mut self, _: &Path, _: u64) -> Result<(), ProofError> {
         Ok(())
     }
-    fn check(&mut self, _: &Path, _: &SavepointHeader) -> Result<Vec<Violation>, ProofError> {
-        Ok(Vec::new())
+    fn check(&mut self, _: &Path, _: &SavepointHeader) -> Result<CheckReport, ProofError> {
+        Ok(CheckReport::default())
     }
 }
 
@@ -817,7 +817,7 @@ fn an_image_is_copied_under_another_name_first_and_a_failed_copy_leaves_no_file_
     assert!(!dir.join("epoch-2.img").exists());
 }
 
-// @spec NC-GYM-CARD-PROOF-190, NC-GYM-CARD-PROOF-191, NC-GYM-CARD-PROOF-192
+// @spec NC-GYM-CARD-PROOF-190, NC-GYM-CARD-PROOF-191, NC-GYM-CARD-PROOF-192, NC-GYM-CARD-PROOF-702
 #[test]
 fn invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_without_a_line_and_a_violation_ends_nothing() {
     let dir = run_dir("checked");
@@ -825,6 +825,9 @@ fn invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_wi
     let ran = run(&ToyLife { check: true, stop_at: Some(14), refuse: "violate 2".into(), ..ToyLife::new(&dir) });
     ran.report.unwrap();
     assert_eq!(ran.observed.checked, [1, 2, 3, 14], "epoch 1 was installed by the life before and had no line");
+    let skipped = |epoch: u64| ran.observed.checks[&epoch].iter().map(String::as_str).collect::<Vec<_>>();
+    assert_eq!([1, 2, 3, 14].map(skipped), [vec![], vec!["V14", "V18"], vec![], vec!["V18"]]);
+    assert_eq!(evaluated_less(&ran.observed.checks), [("V14".to_owned(), 3), ("V18".to_owned(), 2)]);
     assert_eq!(ran.observed.violations.iter().map(|v| (v.epoch_id, v.slot)).collect::<Vec<_>>(), [(2, 3)]);
     let again = run(&ToyLife { check: true, ..ToyLife::new(&dir) });
     assert_eq!(again.observed.checked, [15, 16], "epoch 14 had its line");

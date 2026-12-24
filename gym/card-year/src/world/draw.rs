@@ -25,6 +25,10 @@ pub enum Concern {
     Clearing = 8,
     /// A mutation. Key: kind number, application number; the root is the mutation seed.
     Mutation = 9,
+    /// How an account pays; rules version 2 only. Key: account.
+    Payer = 10,
+    /// The payment for a statement; rules version 2 only. Key: account, closing day.
+    Payment = 11,
 }
 
 /// The stream of one decision. Every sampler consumes exactly one `next()`.

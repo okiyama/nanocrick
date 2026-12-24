@@ -1512,7 +1512,7 @@ fn without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_
     assert_eq!(std::fs::read(dir.join("epochs.txt")).unwrap(), [7; 1_280]);
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-072, NC-GYM-CARD-ENGINE-RUN-075, NC-GYM-CARD-ENGINE-RUN-077, NC-GYM-CARD-ENGINE-RUN-078
+// @spec NC-GYM-CARD-ENGINE-RUN-072, NC-GYM-CARD-ENGINE-RUN-075, NC-GYM-CARD-ENGINE-RUN-077, NC-GYM-CARD-ENGINE-RUN-078, NC-GYM-CARD-RULES-WIRE-059
 #[test]
 fn a_stopped_run_resumes_after_its_barrier_in_any_other_topology_and_ends_as_an_uninterrupted_one() {
     let clean = good_dir("resume-clean");
@@ -1665,7 +1665,7 @@ fn a_forged_epoch_far_ahead_does_not_pass_on_the_first_run_or_when_started_again
     }
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-083, NC-GYM-CARD-ENGINE-RUN-092
+// @spec NC-GYM-CARD-ENGINE-RUN-083, NC-GYM-CARD-ENGINE-RUN-092, NC-GYM-CARD-RULES-WIRE-119
 #[test]
 fn a_run_whose_only_checkpoint_is_rejected_ends_with_no_image_as_the_value_found() {
     let dir = scratch("no-image");
@@ -1722,4 +1722,138 @@ fn a_sink_that_vanishes_during_the_run_is_an_io_error_and_no_outcome() {
     });
     assert_code(&start(&dir, &Options::default(), &ALL, &mut noted).unwrap_err(), "NC-E-IO", 74);
     drop(lock_dir(&dir).expect("released"));
+}
+
+// ---------------------------------------------------------------- where a stream ends, and what comes after it
+// `start` refuses such streams before the first record; these are applied by the engine without it.
+
+/// Two topologies: everything in one batch of one stage, and one record at a time through three threads.
+fn both_topologies() -> [Options; 2] {
+    [Options::default(), topology(Some(&[1, 1, 1]), Some(1), Some(1))]
+}
+
+/// What a run left: egress, dead letters and the images `sp.a` and `sp.b`, `None` for a file that is not there.
+type Left = [Option<Vec<u8>>; 4];
+
+/// Runs these ingress bytes without `start`, under the manifest of the good stream, so under the same run tag. The
+/// result, what the run left, and the TICKs settlement got.
+fn apply(name: &str, ingress: &[u8], options: &Options) -> (Result<RunReport, NcError>, Left, Vec<String>) {
+    let dir = good_dir(name);
+    write(&dir, "ingress.bin", ingress);
+    let mut noted = Noted::new();
+    let result = run_bare(&dir, options, &mut noted);
+    let left = ["egress.bin", "dlq.bin", "sp.a", "sp.b"].map(|f| std::fs::read(dir.join(f)).ok());
+    let ticks = noted.of("tick");
+    (result, left, ticks)
+}
+
+fn bytes_of(stream: &[WireRecord]) -> Vec<u8> {
+    bytemuck::cast_slice(stream).to_vec()
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-065, NC-GYM-CARD-RULES-WIRE-119
+#[test]
+fn an_input_that_stops_after_a_whole_record_ends_the_run_as_complete_and_only_an_accepted_checkpoint_commits() {
+    let good = good_stream();
+    let whole = apply("ends-whole", &bytes_of(&good), &Options::default()).1;
+    for options in both_topologies() {
+        let (result, at_epoch_2, _) = apply("ends-at-epoch-2", &bytes_of(&good[..9]), &options);
+        assert_eq!(result.unwrap().epochs_committed, 2);
+        assert!(at_epoch_2[2].is_some() && at_epoch_2[3].is_some());
+
+        // Both legs of a request and a TICK follow the last CHECKPOINT: applied, and not committed.
+        let end = control(status::END_OF_STREAM, 0, START_NS + 2 * HOUR_NS);
+        let stale = control(status::CHECKPOINT, 2, START_NS + 2 * HOUR_NS); // epoch 2 again, a dead letter
+        for (last, stop, dead) in
+            [(vec![], StopReason::EndOfInput, 1), (vec![stale], StopReason::EndOfInput, 2), (vec![end], StopReason::EndOfStream, 1)]
+        {
+            let stream = [&good[..12], &last[..]].concat();
+            let (result, left, ticks) = apply("ends-uncommitted", &bytes_of(&stream), &options);
+            let report = result.unwrap();
+            assert_eq!((report.stop, report.records_in, report.epochs_committed), (stop, stream.len() as u64, 2));
+            assert_eq!(ticks, ["tick 1", "tick 2", "tick 3"]);
+            assert_eq!(left[0], whole[0], "the approval after the last CHECKPOINT is in egress");
+            assert_eq!(left[1].as_ref().unwrap().len(), dead * 128);
+            assert!(left[2..] == at_epoch_2[2..], "the images are those of epoch 2");
+        }
+
+        // Without an accepted CHECKPOINT there is no table at all.
+        for last in [vec![], vec![control(status::CHECKPOINT, 0, START_NS)], vec![end]] {
+            let (result, left, _) = apply("ends-without-image", &bytes_of(&[&good[..3], &last[..]].concat()), &options);
+            assert_eq!(result.unwrap().epochs_committed, 0);
+            assert_eq!((&left[2], &left[3]), (&None, &None));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-066, NC-GYM-CARD-RULES-WIRE-121, NC-GYM-CARD-RULES-WIRE-067
+#[test]
+fn an_input_cut_inside_a_record_applies_every_whole_record_and_no_byte_of_the_cut_one_and_then_fails() {
+    let good = good_stream();
+    for options in both_topologies() {
+        // The record cut is an approved request, a record the host rejects, another request, a TICK and a CHECKPOINT.
+        for cut in [4, 6, 9, 11, 12] {
+            let (result, whole, whole_ticks) = apply("cut-between", &bytes_of(&good[..cut]), &options);
+            assert_eq!(result.unwrap().records_in, cut as u64);
+            for extra in [1, 64, 127] {
+                let (result, left, ticks) = apply("cut-inside", &bytes_of(&good)[..cut * 128 + extra], &options);
+                let e = result.expect_err("a partial record is no end of a run");
+                assert_code(&e, "NC-E-INPUT-TRUNCATED", 65);
+                assert_eq!(e.report.unwrap().records_in, cut as u64);
+                assert!(left == whole, "record {cut}, {extra} bytes of it: the outputs are those of the whole records");
+                assert_eq!(ticks, whole_ticks);
+            }
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-120, NC-GYM-CARD-RULES-WIRE-067
+#[test]
+fn bytes_of_a_partial_record_after_an_accepted_end_of_stream_neither_fail_the_run_nor_change_its_outputs() {
+    let good = good_stream();
+    for options in both_topologies() {
+        let (result, whole, whole_ticks) = apply("trailing-none", &bytes_of(&good), &options);
+        assert_eq!(result.unwrap().stop, StopReason::EndOfStream);
+        // A record the host rejects, a request, a TICK and a CHECKPOINT.
+        for next in [6, 4, 11, 12] {
+            for extra in [1, 64, 127] {
+                let ingress = [&bytes_of(&good)[..], &bytes_of(&good[next..=next])[..extra]].concat();
+                let (result, left, ticks) = apply("trailing", &ingress, &options);
+                let report = result.unwrap();
+                assert_eq!((report.stop, report.records_in), (StopReason::EndOfStream, RECORDS));
+                assert!(left == whole, "{extra} bytes of record {next}");
+                assert_eq!(ticks, whole_ticks);
+            }
+        }
+    }
+}
+
+/// For every `k`: the first `k` records alone, and with two different streams after them.
+// @spec NC-GYM-CARD-RULES-INV-026
+#[test]
+fn what_the_first_k_records_put_into_egress_and_dead_letters_does_not_depend_on_the_records_after_them() {
+    let good = good_stream();
+    let mut other = request(1, START_NS + 5 * HOUR_NS).to_vec();
+    other.extend([control(status::POISON, 9, 0), control(status::TICK, 9, START_NS + 6 * HOUR_NS), control(status::CHECKPOINT, 9, 0)]);
+    for options in both_topologies() {
+        let mut lengths = Vec::new();
+        for k in 0..=good.len() {
+            let sinks = |stream: &[WireRecord]| {
+                let (result, [egress, dlq, ..], _) = apply("prefix", &bytes_of(stream), &options);
+                result.unwrap();
+                [egress, dlq].map(Option::unwrap_or_default)
+            };
+            let alone = sinks(&good[..k]);
+            for after in [&good[k..], &other] {
+                let with = sinks(&[&good[..k], after].concat());
+                for (alone, with) in alone.iter().zip(&with) {
+                    assert!(with.starts_with(alone), "k = {k}: the outputs of the first records changed with what follows");
+                }
+            }
+            lengths.push(alone.map(|sink| sink.len() / 128));
+        }
+        // Record 4 and record 9 are approved, record 6 is a dead letter.
+        let want: Vec<[usize; 2]> = (0..=good.len()).map(|k| [usize::from(k > 4) + usize::from(k > 9), usize::from(k > 6)]).collect();
+        assert_eq!(lengths, want);
+    }
 }
