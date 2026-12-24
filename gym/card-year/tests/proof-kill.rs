@@ -129,7 +129,7 @@ fn a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes() 
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-459, NC-GYM-CARD-PROOF-460
+// @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-459, NC-GYM-CARD-PROOF-460, NC-GYM-CARD-RULES-INV-028
 #[test]
 fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached() {
     use nc_gym_card::proof::{kills, Scale, SuiteContext};
