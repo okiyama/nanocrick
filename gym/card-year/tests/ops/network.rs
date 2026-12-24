@@ -73,6 +73,7 @@ fn a_record_that_is_no_decision_leg_keeps_its_scratch_byte_whatever_its_category
     }
 }
 
+/// At version 1; `payments.rs` has what version 2 changes.
 // @spec NC-GYM-CARD-ENGINE-OPS-013, NC-GYM-CARD-ENGINE-OPS-014
 #[test]
 fn card_network_passes_every_record_and_changes_no_slot_byte() {
@@ -83,7 +84,7 @@ fn card_network_passes_every_record_and_changes_no_slot_byte() {
         let (record, slot) = (w.any_record(&mut rng), any_slot(&mut rng));
         let did = b.call(&record, &slot);
         assert_eq!(did.verdict, PASS);
-        // Its own bytes 32 to 39 included: the slice writes none of them.
+        // Its own bytes 32 to 39 included: version 1 writes none of them.
         assert!(did.slot == slot, "card.network changed the slot");
     }
 }
