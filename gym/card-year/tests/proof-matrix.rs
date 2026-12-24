@@ -163,7 +163,6 @@ fn assert_clean(report: &SuiteReport, assertion: &str, evaluated: u64) {
 // The processes run over every stream of the scale.
 // @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate ops settle run-start proof-core proof-kill proof-compare, and the committed goldens"]
 fn the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary() {
     let report = matrix::matrix(&context("suite", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());
@@ -483,7 +482,6 @@ fn the_goldens_are_kept_in_the_fixtures_directory_of_the_package() {
 
 // @spec NC-GYM-CARD-PROOF-265
 #[test]
-#[ignore = "needs the committed goldens, which attack matrix --write-golden writes once every lane is merged"]
 fn the_goldens_of_golden_and_hostile_are_committed() {
     for name in ["golden", "hostile"] {
         assert_eq!(entries(&committed(name)), GOLDEN_FILES.iter().map(|f| f.to_string()).collect(), "{name}");
@@ -510,7 +508,6 @@ fn a_changed_ingress_is_reported_alone_and_the_outputs_are_not_looked_at() {
 // The golden test.
 // @spec NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-266
 #[test]
-#[ignore = "needs lanes ops settle world-params world-gen world-mutate proof-core, and the committed goldens"]
 fn golden_and_hostile_give_the_committed_goldens() {
     for name in ["golden", "hostile"] {
         let s = stream("goldens", name);
@@ -620,7 +617,6 @@ fn a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_eve
 // No list of commands can show this for all of them; the suite that knows the goldens is the likeliest offender.
 // @spec NC-GYM-CARD-PROOF-268
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate ops settle run-start proof-core proof-kill proof-compare, and the committed goldens"]
 fn the_matrix_without_write_golden_leaves_the_committed_goldens_alone() {
     let read = || ["golden", "hostile"].map(|n| golden_text(&committed(n)));
     let before = read();
