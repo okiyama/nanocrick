@@ -4,7 +4,7 @@ Every break found while attacking the card year, the engine under it, the rules 
 the harness itself. Newest last; nothing is deleted. The format and the meaning of each status are in
 `docs/intent/gym/card-year/proof/proof-design.md` §12.1. A flaky failure is a break and gets an entry.
 
-Entries B-001 to B-005 come from the reconnaissance probes that were run against the unmodified
+Entries B-001 to B-008 and B-010 come from the reconnaissance probes that were run against the unmodified
 engine (revision `58b6b62`, WSL2, ext4) before the card year had any code. That probe crate is a
 throwaway and is not in the repository; where an entry says so, its reproduction is a description
 until the suite `card-year attack engine` exists and replaces it with a command.
@@ -12,7 +12,8 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 ## B-001 Two processes on one savepoint base corrupt egress and dead letters, and both can exit 0
 
 - Class: engine
-- Status: open (guard designed: `start` takes an exclusive lock on `<run directory>/lock`, engine-design.md §5.4; not yet implemented)
+- Status: mitigated (the engine is unchanged; `start` holds an exclusive lock on `<run directory>/lock`
+  until it returns, engine-design.md §5.4, `gym/card-year/src/run/lock.rs`)
 - Claim: R1, in part (two processes cannot run one directory at once)
 - Found by: reconnaissance probe `e9-two`, seed 7, engine `58b6b62`
 - Reproduce: not yet a repository command. Stream of 1,001 records with a CHECKPOINT every 100.
@@ -30,13 +31,15 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - Fix: none in the engine tonight. An application lock (exclusive, non-blocking `flock` held until
   exit) was tried in the probe: 100 of 100 simultaneous starts gave one exit 0, one refusal and
   output equal to the reference.
-- Guard: none yet (planned: engine attack N11).
+- Guard: `gym/card-year/tests/run-start.rs`: `a_lock_held_by_another_process_refuses_lock_dir_and_start_until_that_process_dies`,
+  `start_on_a_locked_directory_is_refused_for_the_lock_before_any_other_check`. The attack on real files with two
+  whole processes is engine attack N11 of `card-year attack engine`.
 
 ## B-002 A run resumed on a different stream is accepted and exits 0
 
 - Class: engine
-- Status: open (guard designed: the manifest's digest is written into the WORLD slot as `RUN_TAG`
-  and compared by `check_images` before a run, engine-design.md §5.2; not yet implemented)
+- Status: mitigated (the engine is unchanged; `start` refuses a stream whose length or SHA-256 is not its
+  manifest's, and an image whose run tag is not the manifest's, engine-design.md §5.1 and §5.2)
 - Claim: R1
 - Found by: reconnaissance probe `e1`, seed 7 (stream A seed 7, stream B seed 8), engine `58b6b62`
 - Reproduce: not yet a repository command. Run stream A to epoch 5 (record offset 500), stop, put
@@ -50,13 +53,17 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   compares only the position and epoch of the committed CHECKPOINT. This is what requirement
   `NC-CORE-STATE-036` says; no requirement asks for the stream's identity.
 - Fix: none in the engine tonight.
-- Guard: none yet (planned: engine attack N1).
+- Guard: `gym/card-year/src/run/inputs/tests.rs`:
+  `a_stream_of_the_right_length_with_one_changed_bit_is_a_mismatch_wherever_the_bit_is`;
+  `gym/card-year/src/run/images_tests.rs`: `an_image_with_the_tag_of_another_run_is_foreign`;
+  `gym/card-year/tests/run-start.rs`: `a_foreign_image_is_reported_before_a_missing_egress_file`. On real files: engine attack N1.
 
 ## B-003 Damage to committed egress or dead letters is not noticed at resume
 
 - Class: engine
-- Status: open (the card year does not guard the resume either; its digest and the comparison with
-  the oracle show the damage afterwards, proof-design.md §13.2)
+- Status: open (`start` refuses a sink that is missing beside a valid image, `CARD-E-SINK-MISSING`, but reads
+  no committed sink byte; the digest and the comparison with the oracle show altered bytes after the run,
+  proof-design.md §13.2)
 - Claim: none that holds: this is listed as known to be false
 - Found by: reconnaissance probe `e2`, seed 7, engine `58b6b62`
 - Reproduce: not yet a repository command. Stop a run after a commit, flip one bit in the committed
@@ -68,14 +75,13 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   (`NC-CORE-ABI-031`).
 - Root cause: `restore.rs` (`prepare_sinks`) compares lengths only, as `NC-CORE-STATE-037` says.
 - Fix: none.
-- Guard: none yet (planned: engine attack N2, which is expected to keep failing and says so).
+- Guard: none (engine attack N2 is expected to keep failing, and says so).
 
 ## B-004 One CHECKPOINT with a far-forward epoch stops every later commit, and the run exits 0
 
 - Class: engine
-- Status: open (guards designed: every record of a generated stream carries a CRC, and `start`
-  compares the last committed epoch with the expected value and fails the run on a mismatch,
-  engine-design.md §5.5; not yet implemented)
+- Status: mitigated (the engine is unchanged; the stream file is bound by its manifest's SHA-256, and `start`
+  fails the run when the last committed epoch is not the expected one, engine-design.md §5.5)
 - Claim: R1, R2
 - Found by: reconnaissance probe `e3`, seed 7, engine `58b6b62`
 - Reproduce: not yet a repository command. In a stream of 1,001 records with ten CHECKPOINTs,
@@ -90,13 +96,16 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - Root cause: `crates/nanocrick-core/src/validate.rs`: the only epoch check is
   `sequence_id <= last_committed_epoch`. As `NC-CORE-ABI-026` says; nothing limits a forward jump.
 - Fix: none in the engine tonight.
-- Guard: none yet (planned: engine attack N3).
+- Guard: `gym/card-year/tests/run-start.rs`: `a_forged_epoch_far_ahead_does_not_pass_on_the_first_run_or_when_started_again`;
+  `gym/card-year/src/run/outcome/tests.rs`:
+  `a_last_epoch_forged_far_ahead_of_the_expected_one_fails_the_last_epoch_check`. On real files: engine attack N3.
 
 ## B-005 The probe harness reported passes for cases that never happened
 
 - Class: harness
-- Status: fixed in the probe; carried into the design as a rule (proof-design.md §1.3: every suite
-  reports planned, landed and evaluated counts, and an assertion below its floor fails)
+- Status: open (the probe was corrected; the rule is in proof-design.md §1.3: every suite reports planned, landed
+  and evaluated counts, and an assertion below its floor fails. Its tests belong to the kill harness, which is
+  not merged yet)
 - Claim: every claim the harness is used for
 - Found by: reading the probe's logs against its own counts
 - Reproduce: not applicable (the first build of the two-process probe is gone).
@@ -106,7 +115,126 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   kills that did not land (the process ended first) among its passes.
 - Root cause: a check guarded by a condition, with no count of how often the condition held.
 - Fix: the counts above; a suite that plans a fault and does not see it land fails.
-- Guard: none yet (planned: the tests of "What every suite reports", PROOF-138 to PROOF-144).
+- Guard: none merged yet (the tests of "What every suite reports", PROOF-138 to PROOF-144).
+
+## B-006 With both savepoint images gone, a run starts over, empties the committed sinks and exits 0
+
+- Class: engine
+- Status: mitigated (for the card year a start over reproduces the same bytes, because the stream file is bound
+  by its manifest; a start over on a shortened stream is refused)
+- Claim: R2
+- Found by: reconnaissance probe `e5`, seed 7, engine `58b6b62`
+- Reproduce: not yet a repository command. Kill a run at record 770 (epoch 7 durable at offset 700, 342 egress
+  records committed), delete both image files, run again. Variant: first cut the 700 committed records off the
+  front of the ingress as well.
+- What happened: expected, a refusal or at least a message. Observed, exit 0 without a message: both sinks cut
+  to length 0 and the stream replayed from record 0, with correct output. In the variant, exit 0 with the 342
+  committed egress records gone, 132 left and a wrong state. With only the newer image deleted or damaged the
+  run falls back to the older one, correctly, and reports the fallback nowhere.
+- Root cause: `crates/nanocrick-core/src/savepoint.rs` (`select`) and `restore.rs` (`prepare_sinks`): no image
+  means a fresh start, as `NC-CORE-STATE-030` says.
+- Fix: none in the engine. In the card year `start` reads the whole ingress against the length and SHA-256 of
+  its manifest before a pipeline exists (engine-design.md §5.1).
+- Guard: `gym/card-year/src/run/inputs/tests.rs`:
+  `a_stream_of_another_length_than_the_manifest_says_is_a_mismatch`. On real files: engine attack N4.
+
+## B-007 A record whose CRC flag is cleared is accepted with any content
+
+- Class: engine
+- Status: mitigated (generated streams carry a CRC on every record, the stream checker reports a record without
+  one, and `start` binds the stream file to its manifest; a producer that clears the flag is not stopped)
+- Claim: R10
+- Found by: reconnaissance probe `e4`, seed 7, engine `58b6b62`
+- Reproduce: not yet a repository command. Clear bit 0 of `record_flags` of a data record, raise its amount by
+  5,000,000, run.
+- What happened: expected, a dead letter. Observed, the record is accepted and the run exits 0; the same change
+  with the flag kept is dead-lettered with reason 4. Of the 1,024 single-bit flips of a record with a CRC,
+  validation accepts one, the flag bit itself, which leaves the content unchanged. Without a CRC it accepts 828
+  of 1,024 for a data record and 159 of 1,024 for a CHECKPOINT.
+- Root cause: `crates/nanocrick-core/src/validate.rs` (`crc_ok`) checks only flagged records, as
+  `NC-CORE-ABI-020` says.
+- Fix: none in the engine. In the card year `world::generate` sets the flag and a valid CRC on every record
+  (NC-GYM-CARD-WORLD-074), `world::check` reports a record without one as W2 (NC-GYM-CARD-WORLD-112), and
+  `start` refuses a stream file that differs from its manifest.
+- Guard: `gym/card-year/src/run/inputs/tests.rs`:
+  `a_stream_of_the_right_length_with_one_changed_bit_is_a_mismatch_wherever_the_bit_is`. On real files: engine
+  attack N9.
+
+## B-008 An END_OF_STREAM in the middle ends the run with exit 0, and the rest is never read
+
+- Class: engine
+- Status: mitigated (`start` fails the run unless it stopped at the final END_OF_STREAM and the records read
+  add up to the length of the stream, engine-design.md §5.5)
+- Claim: R1
+- Found by: reconnaissance probe `e9-eos`, seed 7, engine `58b6b62`
+- Reproduce: not yet a repository command. Put an END_OF_STREAM at record 500 of 1,002, run.
+- What happened: expected, the whole stream is processed or the run fails. Observed, exit 0 after 501 records;
+  the other 501 are never read, on a restart either. `records_in` in the engine's report is the only sign.
+- Root cause: none in the code: END_OF_STREAM ends a run by design (`docs/intent/libraries/runtime/`, §4).
+  Nothing compares what was read with what the file holds.
+- Fix: none in the engine. In the card year: the end checks `Stop` and `RecordsRead`, and `start` refuses a
+  stream that does not end in CHECKPOINT and END_OF_STREAM.
+- Guard: `gym/card-year/tests/run-start.rs`:
+  `an_end_of_stream_in_the_middle_leaves_records_unread_and_fails_both_checks_that_show_it`. On real files:
+  engine attack N10.
+
+## B-009 An image committed before the first TICK carries no run tag, so nothing ties it to its stream
+
+- Class: engine
+- Status: mitigated (`start` refuses such an image, `CARD-E-IMAGE-UNTAGGED`, exit 65)
+- Claim: R1
+- Found by: review of the guard against B-002 while the engine leaf was designed; no probe was run for it
+- Reproduce: not yet a repository command. A stream whose first CHECKPOINT stands directly before its first
+  TICK; stop after that commit; start again. This is engine attack N12.
+- What happened: not observed on the bare engine yet. By construction the run tag is written into state at the
+  first accepted TICK, so an image committed before it holds none, and the bare engine would resume from it on
+  any stream whose barrier fits, as in B-002. Until N12 has run this entry describes a hole in the guard, not
+  an observation.
+- Root cause: as B-002; the card year's tag lives in state, and state is empty before the first TICK.
+- Fix: `start` refuses a valid image without a tag (engine-design.md §5.2).
+- Guard: `gym/card-year/tests/run-start.rs`: `a_savepoint_committed_before_the_first_tick_is_refused_as_untagged`.
+
+## B-010 After a power cut a sink's directory entry can be lost while the image survives; the restart refuses
+
+- Class: engine
+- Status: mitigated (`start` creates both sinks and syncs their directory before the first record,
+  engine-design.md §5.4)
+- Claim: R2
+- Found by: reconnaissance probe `e9-power`, seed 7, engine `58b6b62`: a model of lost writes, not a real power
+  cut
+- Reproduce: not yet a repository command (planned: the control of `card-year attack power` that leaves the
+  preparation out).
+- What happened: expected, a restart after any cut resumes. Observed in the model (unsynced sectors, lengths
+  and names lost, kept or half kept by seed, 12 cases per operation index): with the sinks beside the savepoint
+  and a plain stream, 3 of 2,136 cases ended in `NC-E-SINK-SHORT`, exit 65; with the sinks in another
+  directory, 1,919 of 4,884. No case gave wrong output with exit 0: every failure was a refusal.
+- Root cause: `FileSink` never syncs its parent directory (`crates/nanocrick-core/src/pipeline/io.rs`); an
+  `strace` of a real run shows no `fsync` on the sinks' directory. The 3 cases fit a cut between the
+  savepoint's rename and its directory sync; they were not traced one by one.
+- Fix: none in the engine. In the card year `create_sinks` creates both files and syncs the directory once,
+  before the engine runs.
+- Guard: `gym/card-year/tests/run-start.rs`: `the_directory_is_synced_exactly_once_and_after_both_sinks_exist`.
+  The model itself is not in the repository until `card-year attack power` is. Not tested on a real power loss.
+
+## B-011 Settlement panicked where the rules say a cycle close is skipped
+
+- Class: card year
+- Status: fixed
+- Claim: none of R1 to R10: that the pipeline does what the rules text says, which the comparison with the
+  oracle checks (proof-design.md §9)
+- Found by: reading, while the requirement text was brought in line with the rulings of the test phase;
+  revision `f24249b`. No stream reaches the case, so no run and no comparison with the oracle had shown it.
+- Reproduce: `cargo test -p nc-gym-card --test settle a_cycle_close_after_the_last_statement_slot` at `f24249b`
+  passes with the old expectation (a panic); the rules ask for the opposite.
+- What happened: for an account whose `cycles_closed` already equals `C` on a day that closes its cycle, the
+  rules skip the close (NC-GYM-CARD-RULES-STMT-010) and the oracle did so; the settlement handler panicked,
+  because the engine leaf's requirement asked for a panic whenever the closes due would pass `C`.
+- Root cause: two leaves required opposite things, and the ruling made when the handler's tests were inspected
+  kept the engine leaf's wording without holding it against the rules.
+- Fix: `fbe8169` (handler and tests) and `c827936` (NC-GYM-CARD-ENGINE-TICK-012 and engine-design.md §4.3): the
+  close is skipped; the handler panics only for `cycles_closed` above `C`, which no rule can produce.
+- Guard: `gym/card-year/tests/settle.rs`:
+  `a_cycle_close_after_the_last_statement_slot_is_skipped_and_only_more_statements_than_slots_panic`.
 
 ## Surviving mutants
 

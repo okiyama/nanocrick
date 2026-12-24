@@ -851,7 +851,6 @@ fn the_long_scale_adds_ten_streams_with_the_parameters_of_golden_and_ten_differe
 
 // @spec NC-GYM-CARD-PROOF-236
 #[test]
-#[ignore = "needs lane proof-matrix"]
 fn none_of_the_ten_seeds_is_the_seed_of_golden() {
     let golden = crate::proof::fixtures::fixture("golden").unwrap().params.seed;
     assert!(cases(Scale::Long, &kinds()).iter().all(|c| c.seed != Some(golden)));

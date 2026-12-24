@@ -101,7 +101,7 @@ A *weight table* has rows with a positive weight; `weighted` (§3.1) chooses a r
 
 ### 2.3 Refused parameters
 
-A value outside the accepted ones is a usage error (exit 64) that names the parameter. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. Both are found from the parameters alone, before anything is read from disk. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
+A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1 or §2.2 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. Both are found from the parameters alone, before anything is read from disk. Every parameter's own range is checked first, in the order of the parameter lines (§6.1). The rules that join two parameters follow, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
 
 ## 3. Determinism
 
@@ -228,11 +228,11 @@ The generator asks a *reference model* one question per record: does it go to eg
 
 The seam lets a test hand in a model that dead-letters a record, which no correct pair of generator and oracle ever does. It also lets the generator be built and tested without the oracle.
 
-The oracle implements the rules leaf and depends on no nanocrick crate; its interface belongs to the proof leaf (`../proof/proof-design.md` §9.1). `RUN_TAG` is derived from the finished manifest and influences no outcome (`rules-design.md` §2.1), so `generate` builds the oracle with tag 1. An oracle that refuses parameters this leaf accepts is a disagreement inside the program (exit 70).
+The oracle implements the rules leaf and depends on no nanocrick crate; its interface belongs to the proof leaf (`../proof/proof-design.md` §9.1). `RUN_TAG` is derived from the finished manifest and influences no outcome (`rules-design.md` §2.1), so `generate` builds the oracle with tag 1. An oracle that refuses parameters this leaf accepts is a disagreement inside the program (exit 70), found before the target directory is judged.
 
 The generator pushes every record it writes, control records included, in stream order and as final bytes, and reads nothing else from the model.
 
-- If the model dead-letters any record of a well-formed stream, `generate_with`, and `generate` with it, fails with exit 70, names the record's position, removes its temporary file and leaves no manifest. An `ingress.bin` that stood there without a manifest stays as it was. The generator encodes with the engine side's codecs and the model decodes with its own, so this also catches a disagreement about the layout.
+- If the model dead-letters any record of a well-formed stream, `generate_with`, and `generate` with it, fails with exit 70, names the record's position, removes its temporary file and every directory the call itself created, and leaves no manifest. An `ingress.bin` that stood there without a manifest stays as it was. The generator encodes with the engine side's codecs and the model decodes with its own, so this also catches a disagreement about the layout.
 - An error in the model can make the world less realistic. It cannot hide an engine error, because the comparison of engine and oracle runs over the finished file and takes nothing from the generator's model.
 - The generator's cost includes the model's settlement step at every TICK.
 
@@ -293,7 +293,7 @@ The module makes every file operation of these steps through one internal seam, 
 |---|---|
 | none, or no directory | write both files, replacing whatever a failed or killed call left |
 | does not parse | refuse, exit 65 |
-| not the requested one | refuse, exit 64, and name the directory |
+| not the requested one | refuse, exit 64, and name the directory by its path exactly as passed in |
 | the requested one, but `ingress.bin` is missing or differs from it in length or SHA-256 | refuse, exit 65 |
 | the requested one, and `ingress.bin` matches it | do nothing and succeed |
 
@@ -302,7 +302,7 @@ The *requested* manifest is, for `generate`, one of kind `well-formed` with the 
 **Order of refusals.** The first check that fails decides exit code and message:
 
 1. The request itself, from its values alone and with nothing read from disk: parameters, kinds, counts, label (64).
-2. For `mutate` and `manifest_for_edited`, the base (§8.1, §8.4).
+2. For `generate`, the oracle's acceptance of the parameters (70, §4.5). For `mutate` and `manifest_for_edited`, the base (§8.1, §8.4).
 3. The target directory, by the table above.
 4. What needs the whole world or the whole base: the pre-pass (§4.4), or the choice of targets (§8.2) (64).
 
@@ -423,12 +423,12 @@ Every stream from `generate` has these properties. `check` verifies them from th
 | W3 | Every data record has status `0x01`, layout `0xA0`, a record kind the rules define, `secondary_value` zero, and zero in every payload byte the rules list as zero for its kind. Every control record has the zero fields of `rules-design.md` §3.1. In every record the DLQ fields, the reserved flags and the scratch bytes are zero |
 | W4 | Timestamps never decrease from one record to the next |
 | W5 | There is exactly one TICK per boundary, in order; the one of boundary `start + k·P` is stamped with it and has `sequence_id = k + 1`. Every data record before the TICK of boundary `B` is stamped before `B`; every one after it is stamped at or after `B` |
-| W6 | Every TICK at 00:00 UTC is directly followed by a CHECKPOINT with the same timestamp. There is no other CHECKPOINT, and their `sequence_id`s run `1 … D + 1` |
+| W6 | Every TICK at 00:00 UTC is directly followed by a CHECKPOINT with the same timestamp. There is no other CHECKPOINT, and the `sequence_id`s of the CHECKPOINTs run `1, 2, 3, …` without a gap. Their number is not compared with the manifest's days |
 | W7 | The file ends TICK, CHECKPOINT, END_OF_STREAM. The END_OF_STREAM is stamped `end`, has `sequence_id` zero, and is the only one |
 | W8 | Before the first TICK there is exactly one `ACCOUNT_OPEN` per account, in account order, stamped `start − P`, and nothing else. None follows |
 | W9 | A message is a maximal run of consecutive data records with one `sequence_id`. Each message holds exactly the legs of one kind of message, each once, in the rules leaf's order. Its legs agree in timestamp, amount and payload |
 | W10 | Message numbers run `1, 2, 3, …` in stream order. Each account's requests have the request numbers `0, 1, 2, …` in stream order |
-| W11 | Every leg's `domain_id` is the slot `rules-design.md` §3.2 names for its kind. `account_slot` and `approval_slot` name the same account, and `issuer` is that account's issuer |
+| W11 | Every leg's `domain_id` is the slot `rules-design.md` §3.2 names for its kind. `account_slot` is `auth(a)` of the account `a` that `approval_slot` names, and `issuer` is that account's issuer |
 | W12 | The `primary_value` of every data record lies in `1 … MAX_AMOUNT` |
 | W13 | Every opening's credit limit is one the `limit_bands` and `limit_step` can give, and its cycle day lies in the parameters' range. Every `merchant` is below `merchants`, and its `mcc` is in the category table and the same throughout the file |
 | W14 | Every clearing names a request that stands earlier, with a smaller timestamp and with the clearing's amount and payload, and is the only clearing of that request |
@@ -444,9 +444,10 @@ W14 does not say that the cleared request was approved. That is a statement abou
 - **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the four data kinds by its `category_code`, otherwise as `records_other`. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14 and W15 pass over it.
 - **W1 on a mutated stream.** The manifest counts a damaged record under the kind it had in the base (§6.2), `check` by what it looks like now. A mutation that changes a kind therefore breaks W1 as well.
 - **W5.** The TICK of boundary `start + k·P` is the `k`-th TICK of the file, whatever its timestamp says.
-- **W10.** A request is a message, in the sense of W9, whose first leg is an `AUTH_DECIDE` or `AUTH_RECORD`. Its account is the one its first leg's `account_slot` names, and its `approval_slot` must be `approval(a, m)`, with `m` the number of that account's requests before it. A request whose `account_slot` is no AUTH slot is left to W11.
-- **W14.** The request a clearing names is the nearest earlier request, in the sense of W10, whose first leg has the clearing's `approval_slot`.
-- **W15.** Each record is compared with the one directly before it when their timestamps are equal. The two legs of a request share a place in this order; which comes first is W9's business.
+- **W8.** In a file without a TICK, all records are the records before the first TICK.
+- **W10.** A request is a message, in the sense of W9, whose first leg is an `AUTH_DECIDE` or `AUTH_RECORD`. Its account is the one its first leg's `account_slot` names, and its `approval_slot` must be `approval(a, m)`, with `m` the number of that account's requests before it. An `m` at or beyond `N` has no approval slot and breaks W10, whatever `approval_slot` holds. A request whose `account_slot` is no AUTH slot is left to W11.
+- **W14.** The request a clearing names is the nearest earlier request, in the sense of W10, whose first leg has the clearing's `approval_slot`. A request whose own message holds the `CLEARING` leg counts as earlier; that message breaks W9 in any case.
+- **W15.** Each record is compared with the one directly before it when their timestamps are equal. A data record whose `category_code` is outside 1 to 4 is passed over as if it were absent, so its neighbours are compared with each other. Records with equal keys are in order. The two legs of a request therefore share a place; which comes first is W9's business. An `ACCOUNT_OPEN` is ordered by its `domain_id` as a number, whatever slot that names.
 
 **Positions.** The position reported with a property is the smallest `i` for which the records `0 … i` cannot be the beginning of any file that has this property. A record that breaks the property by itself is reported at its own position. A missing record is reported at the index at which it was expected, and that is the number of complete records when the file ends too early. W1 and W16 are statements about the whole and have no position.
 
@@ -534,7 +535,7 @@ The "Breaks" column names properties that a stream mutated with this kind alone 
 A harness sometimes needs a stream that no mutation kind produces, for example one cut after a CHECKPOINT or one with a raised epoch number. It writes that stream itself and calls `manifest_for_edited` with the base's manifest, the finished file, a label of 1 to 64 characters from `a … z`, `0 … 9` and `-`, and a choice of counts.
 
 - A label outside the grammar is refused with exit 64. After that, a base of kind `edited` is refused with 65, a missing `ingress.bin` with 66 and an unreadable one with 74.
-- The function writes `ingress.manifest` beside the file through `ingress.manifest.tmp`, as step 3 of §5.4 does, with `kind = edited` (§6.2). It replaces a manifest that is already there and does not change the stream. When it fails before the rename, that manifest stays.
+- The function writes `ingress.manifest` beside the file through `ingress.manifest.tmp`, as step 3 of §5.4 does, with `kind = edited` (§6.2). It replaces a manifest that is already there and does not change the stream. When it fails before the rename, that manifest stays. When the directory sync after the rename fails, the function removes the manifest it wrote and fails with exit 74, as in §5.4.
 - `ingress_bytes` and `ingress_sha256` are the file's.
 - With the choice `base`, every `records_…` line keeps the base's value. The manifest then still promises what the base held, and a harness can see that the edit took something away.
 - With the choice `file`, the `records_…` lines count the file as it stands, by the kinds of §7.1. `records_total` counts complete records; the bytes of an incomplete last record count in `ingress_bytes` only.
@@ -753,6 +754,7 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **Position of a broken property** | The end of the shortest beginning that no file with the property has | The record that lacks its partner; no position for an absence | One sentence covers damaged, surplus and missing records, and points at where the missing one should be. |
 | **Requests on a broken stream** | W10 and W14 go by the first leg of a message and the slots in its payload; W16 counts legs | Counting only intact requests; taking the account from `domain_id` | The payload is what the request says of itself; W11 compares it with the address. Counting legs needs no notion of a request. |
 | **TICK of a boundary on a broken stream** | The `k`-th TICK of the file | The TICK stamped with the boundary | One damaged timestamp is then one broken TICK, not a broken window around it. |
+| **A record of unknown kind in the order of W15** | Passed over as if absent; its neighbours are compared with each other | Judging neither pair that the record is part of | One unknown record would then hide a disorder around it. |
 | **Stream identity** | SHA-256 of the manifest | SHA-256 of the ingress alone | It also binds parameters the bytes do not reveal, such as `N` and `I`. |
 | **Mutations** | Applied to a finished well-formed file, recorded one by one | A generator mode that misbehaves at random | The base run and the attacked run differ by known edits, so a failure points at one of them. |
 | **What makes a target eligible** | Nothing its application would touch has been touched, partners and control records included; the draw is over the targets eligible at that moment | Testing the target alone; drawing over all targets and stepping to the next free one | Testing the target alone lets two edits meet in one message, or two equal bit flips undo each other. Stepping favours the targets after used ones and needs a wrap-around rule. |

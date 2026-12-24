@@ -367,16 +367,47 @@ fn v3_reports_a_cut_statement_that_is_unmarked_misnumbered_or_out_of_the_chain()
     );
 }
 
-/// `statement(a, c)` does not exist for `c >= C`, so no statement can satisfy V3 there. The checker must say so
-/// and not read the next account's slots.
-// @spec NC-GYM-CARD-RULES-INV-003
+/// [`irregular`] with the second statement of account 1 cut too, so that both accounts have all `C` statements.
+fn all_cut() -> Hand {
+    let mut t = irregular();
+    let s = t.statement(1, 1);
+    t.set(
+        s,
+        &[
+            (stmt::PREVIOUS, 2_000),
+            (stmt::NEW, 2_000),
+            (stmt::CLOSING, 21_234), // 20 February
+            (stmt::CUT, 21_235),
+            (stmt::DUE, 21_258), // 15 March
+            (stmt::INDEX, 1),
+            (stmt::STATUS, 1),
+        ],
+    );
+    t.put(t.ledger(1), ledger::CLOSED, 2);
+    t
+}
+
+/// Every violation in order: a count above `C` breaks V3 at the LEDGER slot and nothing else, and V4 and V6 are
+/// still judged over the statements that exist. By the formula, "statement `C`" of account 0 is the first one of
+/// account 1, and that of account 1 is an approval; statement 65,534 lies past the table. None may be read.
+// @spec NC-GYM-CARD-RULES-INV-003, NC-GYM-CARD-RULES-INV-004, NC-GYM-CARD-RULES-INV-006
 #[test]
-fn v3_reports_a_ledger_that_claims_more_statements_than_the_account_has_slots() {
-    let t = irregular();
+fn a_ledger_that_claims_more_statements_than_exist_breaks_v3_alone_and_hides_no_other_fault() {
+    let t = all_cut();
+    assert_eq!(t.check(Some(true), false, None).violations, []);
+    let all = |t: &Hand| t.check(None, false, None).violations.iter().map(|x| (x.invariant, x.slot, x.field)).collect::<Vec<_>>();
     for a in 0..2 {
-        let l = t.ledger(a);
-        let got = found(&t.with(l, ledger::CLOSED, 0xFFFF).check(Some(true), false, None), v(3));
-        assert!(got.contains(&(l, "cycles_closed")), "{got:?}");
+        let (l, last) = (t.ledger(a), t.statement(a, 1));
+        let claim = (v(3), l, "cycles_closed");
+        for closed in [3, 0xFFFF] {
+            let t = t.with(l, ledger::CLOSED, closed);
+            assert_eq!(all(&t), [claim], "account {a}, {closed}");
+            // The balance is an operand of V2 as well; the open cycle is one of V4 alone.
+            let balance = t.with(l, ledger::POSTED, 1);
+            assert_eq!(all(&balance), [(v(2), l, "posted_balance"), claim, (v(4), l, "posted_balance")], "account {a}, {closed}");
+            assert_eq!(all(&t.with(l, ledger::PURCHASES, 7)), [claim, (v(4), l, "posted_balance")], "account {a}, {closed}");
+            assert_eq!(all(&t.with(last, stmt::DUE, 1)), [claim, (v(6), last, "due_day")], "account {a}, {closed}");
+        }
     }
 }
 
