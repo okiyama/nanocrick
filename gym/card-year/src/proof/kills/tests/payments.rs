@@ -540,7 +540,7 @@ fn a_finished_aimed_run_passes_and_goes_and_with_any_damage_to_its_outputs_or_li
         bytes[70] ^= 1;
         std::fs::write(dir.join("egress.bin"), bytes).unwrap();
     });
-    fails("dead-letter", assertion::KILLED_ORACLE, "dlq", &|dir| {
+    fails("dead-letter", assertion::KILLED_ORACLE, "dead letters", &|dir| {
         let mut bytes = std::fs::read(dir.join("dlq.bin")).unwrap();
         bytes.extend([7; 128]);
         std::fs::write(dir.join("dlq.bin"), bytes).unwrap();

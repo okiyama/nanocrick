@@ -18,7 +18,7 @@ pub(crate) const PLACES: [(Phase, &str); 6] = [
 
 /// The kills of rules versions 1 and 2 that landed in each place when the suite was measured at `fast` and at `release`.
 /// `long` contains every case of `release` and has its floors; it has no numbers of its own here.
-pub(crate) const MEASURED: [[[u64; 6]; 2]; 2] = [[[2; 6]; 2]; 2];
+pub(crate) const MEASURED: [[[u64; 6]; 2]; 2] = [[[39, 28, 34, 19, 5, 14], [518, 373, 405, 220, 35, 202]], [[14, 4, 8, 3, 18, 3], [87, 36, 45, 36, 20, 31]]];
 
 /// The least number of kills of a version in a place: half of what was measured, and at least 1.
 // @spec NC-GYM-CARD-PROOF-901
