@@ -611,6 +611,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-348** — The lost-write model shall treat `start_writeback` as making nothing durable.
 - [ ] **NC-GYM-CARD-PROOF-349** — When `card-year attack power` runs, it shall cut the power after every storage call and every sink sync of an uninterrupted run, of a run restarted from epoch 1 and of one restarted from the middle epoch, `E / 2` rounded up, where each restarted run finds in both sinks a tail that no epoch counts.
 - [ ] **NC-GYM-CARD-PROOF-770** — When `card-year attack power` cuts the runs of PROOF-349, it shall also cut the power after every `push` of at least one record to a sink and after every `truncate` of a sink.
+- [ ] **NC-GYM-CARD-PROOF-845** — When `card-year attack power` cuts the power after the call with number `k` of a run, it shall make that run in the partition with number `k mod 4` of `3`, `2,1`, `1,1,1` and `1,2`, numbered from 0.
+- [ ] **NC-GYM-CARD-PROOF-846** — If a run of PROOF-349 or of a control makes, without a cut, other calls in one of the four partitions of PROOF-845 than in another, then `card-year attack power` shall fail.
 - [ ] **NC-GYM-CARD-PROOF-350** — When `card-year attack power` cuts the power after a call, it shall run the case in which every unsynced effect is lost, the case in which every one is kept, and as many seeded mixed cases as the scale asks for.
 - [ ] **NC-GYM-CARD-PROOF-512** — `card-year attack power` shall run 3 seeded mixed cases per cut at scale `fast`, 8 at `release` and 64 at `long`.
 - [ ] **NC-GYM-CARD-PROOF-351** — When the power is cut after a commit closed and before the next commit opens, `card-year attack power` shall require the restart to resume from the closed epoch.

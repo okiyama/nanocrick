@@ -10,13 +10,13 @@ use nc_dst::scenario::HANG_LIMIT;
 use nc_dst::world::{Method, Mode};
 use nc_gym_card::proof::power::model::{Call, Keep, Loss, LostFile, LostStorage, LostWrites, Syncs, PAGE};
 use nc_gym_card::proof::power::{
-    allowed_survivors, begin, control_gaps, first_commit_gap, judge_survivor, kept_as_planned, planned_cuts, power, power_cases, run_case, suite_failures, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome,
+    allowed_survivors, begin, call_gaps, control_gaps, first_commit_gap, judge_survivor, kept_as_planned, planned_cuts, power, power_cases, run_case, suite_failures, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome,
     Uncut, Variant, CONDITIONAL, LOSSES, SHORT_OR_RIGHT, STREAMS, SURVIVOR,
 };
 use nc_gym_card::proof::fixtures::Stream;
 use nc_gym_card::proof::sim::cases::middle;
 use nc_gym_card::proof::sim::judge::{Observed, FINISHES, INVARIANTS, NO_HANG, OUTPUTS};
-use nc_gym_card::proof::sim::runner::{Ending, SweepStream};
+use nc_gym_card::proof::sim::runner::{Ending, SweepStream, PARTITIONS};
 use nc_gym_card::proof::sim::tally::{landed_gaps, plan_gaps, CaseResult, Plan};
 use nc_gym_card::proof::{Scale, SuiteReport};
 use std::collections::BTreeSet;
@@ -505,6 +505,9 @@ fn short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_
         made_checks(result, &[SURVIVOR, FINISHES, NO_HANG, OUTPUTS, INVARIANTS]);
         assert_eq!(result.faults, [("power cut".to_owned(), true)]);
         assert!(result.partitions.len() == 2 && result.partitions[0] != result.partitions[1]);
+        // The run that is cut has the partition of the number of the call, in every one of the three runs.
+        let call: usize = result.id.rsplitn(3, ':').nth(1).unwrap().parse().unwrap();
+        assert_eq!(result.partitions[0], PARTITIONS[call % 4], "{}", result.id);
     }
     assert!(outcomes.iter().all(|o| !o.broke && !o.sink_short));
     assert_eq!(landed_gaps(&results, &["power cut".to_owned()]), Vec::<String>::new());
@@ -780,6 +783,19 @@ fn the_cuts_the_calls_fix_are_those_planned_for_the_first_run_and_both_restarted
     uncut.restarts.pop();
     let ran: Vec<CaseResult> = uncut.cases("short", Variant::Sweep, Scale::Fast).iter().map(|c| CaseResult::new(c.id.as_str(), &[])).collect();
     assert_eq!(plan_gaps(&ran, &planned_cuts("short", Variant::Sweep, &uncut, Scale::Fast), run_of).len(), 1);
+}
+
+// @spec NC-GYM-CARD-PROOF-846
+#[test]
+fn a_run_that_makes_other_calls_in_one_of_the_four_partitions_is_a_gap() {
+    assert_eq!((&short_uncut().gaps, &hostile().1.gaps), (&vec![], &vec![]));
+    let calls = &short_uncut().calls;
+    let mut made: Vec<Vec<Call>> = vec![calls.clone(); 4];
+    assert_eq!(call_gaps(&made), Vec::<String>::new());
+    made[2].pop();
+    made[1].swap(0, calls.len() - 1);
+    let gaps = call_gaps(&made);
+    assert!(gaps.len() == 2 && gaps[0].contains("[2, 1]") && gaps[1].contains("[1, 1, 1]"), "{gaps:?}");
 }
 
 // @spec NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-770

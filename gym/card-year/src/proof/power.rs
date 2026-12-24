@@ -42,12 +42,13 @@ pub const SHORT_OR_RIGHT: &str = "control-short-or-right";
 pub fn power(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;
     let wanted = |id: &str| context.case.as_ref().is_none_or(|case| case == id);
-    let (mut outcomes, mut plan) = (Vec::new(), Plan::new());
+    let (mut outcomes, mut plan, mut gaps) = (Vec::new(), Plan::new(), Vec::new());
     let mut run = |stream: &SweepStream, variant: Variant| -> Result<Uncut, ProofError> {
         let uncut = uncut(stream, variant, HANG_LIMIT)?;
         let cases = uncut.cases(&stream.name, variant, scale).into_iter().filter(|c| wanted(&c.id)).collect();
         outcomes.extend(on_pool(cases, &|case| run_case(stream, &uncut, &case, HANG_LIMIT)));
         plan.extend(planned_cuts(&stream.name, variant, &uncut, scale));
+        gaps.extend(uncut.gaps.iter().map(|gap| format!("{}, {}: {gap}", stream.name, variant.fault())));
         Ok(uncut)
     };
     for name in STREAMS {
@@ -62,7 +63,8 @@ pub fn power(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     if let Some(case) = &context.case {
         return one_case(Suite::Power, scale, &results, case);
     }
-    let mut report = report(Suite::Power, scale, &results, suite_failures(&outcomes, &first, &plan));
+    gaps.extend(suite_failures(&outcomes, &first, &plan));
+    let mut report = report(Suite::Power, scale, &results, gaps);
     for variant in Variant::ALL {
         let of = || outcomes.iter().filter(|o| o.variant == variant);
         report.notes.push(format!(
@@ -260,6 +262,8 @@ pub struct Uncut {
     pub baseline: Baseline,
     /// The restarted runs that the sweep cuts as well; a control has none.
     pub restarts: Vec<Restarted>,
+    /// What makes these runs unfit to be cut.
+    pub gaps: Vec<String>,
 }
 
 /// A run restarted from an epoch.
@@ -286,20 +290,50 @@ impl Uncut {
 pub fn uncut(stream: &SweepStream, variant: Variant, limit: Duration) -> Result<Uncut, ProofError> {
     // Epochs and headers come from the simulator's log, the outputs from the model itself.
     let mut baseline = baseline(stream, limit)?;
-    let files = LostWrites::new(variant.syncs());
-    let (ending, _) = launch(&files, stream, variant, PARTITIONS[0], None, limit);
-    if !finished(&ending) {
-        return Err(ProofError::new(1, format!("{}: the uncut run over the model did not reach the end of the stream: {ending:?}", stream.name)));
-    }
+    let (files, calls, mut gaps) = whole(stream, variant, &|| LostWrites::new(variant.syncs()), limit)?;
     baseline.outputs = outputs(&files);
     let positions = if variant == Variant::Sweep { restart_positions(&baseline).to_vec() } else { Vec::new() };
-    let restarts = positions.into_iter().map(|from| restarted(stream, &baseline, from, limit)).collect::<Result<_, _>>()?;
-    Ok(Uncut { calls: files.calls(), baseline, restarts })
+    let mut restarts = Vec::new();
+    for from in positions {
+        let (restart, differing) = restarted(stream, &baseline, from, limit)?;
+        restarts.push(restart);
+        gaps.extend(differing);
+    }
+    Ok(Uncut { calls, baseline, restarts, gaps })
+}
+
+/// Makes a run without a cut from the files `start` gives, in each partition a cut can fall in. Returns what the first
+/// one left, its calls, and what [`call_gaps`] says of those of the others.
+fn whole(stream: &SweepStream, variant: Variant, start: &dyn Fn() -> LostWrites, limit: Duration) -> Result<(LostWrites, Vec<Call>, Vec<String>), ProofError> {
+    let mut made = Vec::new();
+    for partition in PARTITIONS {
+        let files = start();
+        let (ending, _) = launch(&files, stream, variant, partition, None, limit);
+        if !finished(&ending) {
+            return Err(ProofError::new(1, format!("{}: a run without a cut in {partition:?} did not reach the end of the stream: {ending:?}", stream.name)));
+        }
+        made.push(files);
+    }
+    let calls: Vec<Vec<Call>> = made.iter().map(LostWrites::calls).collect();
+    Ok((made.swap_remove(0), calls[0].clone(), call_gaps(&calls)))
+}
+
+/// Where a run without a cut makes other calls in one of [`PARTITIONS`] than in the first; `made` are its calls in
+/// each. The number of a call would name different ones there.
+// @spec NC-GYM-CARD-PROOF-846
+pub fn call_gaps(made: &[Vec<Call>]) -> Vec<String> {
+    let differing = made.iter().zip(PARTITIONS).filter(|(calls, _)| **calls != made[0]);
+    differing
+        .map(|(calls, partition)| {
+            let at = calls.iter().zip(&made[0]).take_while(|(a, b)| a == b).count();
+            format!("a run without a cut makes {} calls in the partition {partition:?} and {} in one stage, and they differ from call {at} on", calls.len(), made[0].len())
+        })
+        .collect()
 }
 
 /// Stops a run at the position `from`, leaves a tail in both sinks and restarts it without a cut.
 // @spec NC-GYM-CARD-PROOF-349
-fn restarted(stream: &SweepStream, baseline: &Baseline, from: u64, limit: Duration) -> Result<Restarted, ProofError> {
+fn restarted(stream: &SweepStream, baseline: &Baseline, from: u64, limit: Duration) -> Result<(Restarted, Vec<String>), ProofError> {
     let id = epoch_id(baseline, from);
     let files = LostWrites::new(Syncs::Honest);
     let (stopped, _) = launch(&files, stream, Variant::Sweep, PARTITIONS[1], Some(id), limit);
@@ -313,12 +347,8 @@ fn restarted(stream: &SweepStream, baseline: &Baseline, from: u64, limit: Durati
         files.append_durable(Path::new(sink), &tail);
     }
     let left = files.after_cut(Keep::Everything);
-    let whole = left.after_cut(Keep::Everything);
-    let (ending, _) = launch(&whole, stream, Variant::Sweep, PARTITIONS[0], None, limit);
-    if !finished(&ending) {
-        return Err(ProofError::new(1, format!("{}: a run over the model restarted from epoch {id} did not reach the end of the stream: {ending:?}", stream.name)));
-    }
-    Ok(Restarted { from, left, calls: whole.calls() })
+    let (_, calls, gaps) = whole(stream, Variant::Sweep, &|| left.after_cut(Keep::Everything), limit)?;
+    Ok((Restarted { from, left, calls }, gaps))
 }
 
 fn finished(ending: &Ending) -> bool {
@@ -417,6 +447,7 @@ pub fn run_case(stream: &SweepStream, uncut: &Uncut, case: &PowerCase, limit: Du
 }
 
 // @spec NC-GYM-CARD-PROOF-270, NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-274, NC-GYM-CARD-PROOF-353
+// @spec NC-GYM-CARD-PROOF-845
 fn judged_case(stream: &SweepStream, uncut: &Uncut, case: &PowerCase, limit: Duration) -> PowerOutcome {
     let sweep_checks = [NO_HANG, SURVIVOR, FINISHES, OUTPUTS, INVARIANTS];
     let required: &[&'static str] = match case.variant {
@@ -428,8 +459,8 @@ fn judged_case(stream: &SweepStream, uncut: &Uncut, case: &PowerCase, limit: Dur
     let restart = uncut.restarts.iter().find(|r| r.from == case.from && case.from > 0);
     let files = restart.map_or_else(|| LostWrites::new(case.variant.syncs()), |r| r.left.after_cut(Keep::Everything));
     files.count_calls(Some(case.cut));
-    // In one stage the calls and the pushes between them come in one order, so a case repeats.
-    let before = PARTITIONS[0];
+    // Every partition makes the same calls in the same order (PROOF-846), so a case repeats.
+    let before = PARTITIONS[(case.cut % PARTITIONS.len() as u64) as usize];
     let (ending, _) = launch(&files, stream, case.variant, before, None, limit);
     judge_ending(&ending, &mut result);
     result.partitions.push(before);
