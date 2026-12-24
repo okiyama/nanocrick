@@ -164,7 +164,8 @@ fn run_cases(_streams: &[Stream], _cases: &[Case], _defect: Defect) -> Report {
 
 /// The seven streams of §11.4, made once for all tests.
 static STREAMS: LazyLock<Vec<Stream>> = LazyLock::new(|| {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("alloc");
+    // A debug and a release run may go on at the same time.
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(if cfg!(debug_assertions) { "alloc-debug" } else { "alloc-release" });
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     streams(&dir)
@@ -223,6 +224,11 @@ fn no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_c
 #[ignore = "scale release"]
 fn scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case() {
     assert!(!cfg!(debug_assertions), "this test is for a release build");
+    // The tests of the defective subjects are not selected with this one, and a build of its own can blind the counter.
+    each_row_gives_its_findings();
+    a_run_with_a_case_left_out_fails();
+    a_faulty_counter_fails_the_run();
+    a_panic_is_one_failed_case();
     nothing_allocates();
 }
 
@@ -289,6 +295,10 @@ fn subjects() -> Vec<Stream> {
 // @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-964
 #[test]
 fn each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row() {
+    each_row_gives_its_findings();
+}
+
+fn each_row_gives_its_findings() {
     let streams = subjects();
     let rows = defective_subjects(&streams[SHORT].records);
     let mut wrong = vec![];
@@ -313,6 +323,10 @@ fn each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row() {
 // @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-956
 #[test]
 fn d22_a_run_that_leaves_a_case_out_fails_and_names_the_case() {
+    a_run_with_a_case_left_out_fails();
+}
+
+fn a_run_with_a_case_left_out_fails() {
     let streams = subjects();
     let cases = [(SHORT, ONE), (SHORT, THREE_VERIFIED)];
     let report = run_cases(&streams, &cases, Defect::LeavesOutTheLast);
@@ -324,6 +338,10 @@ fn d22_a_run_that_leaves_a_case_out_fails_and_names_the_case() {
 // @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-963
 #[test]
 fn d23_to_d27_a_faulty_counter_fails_the_run_before_its_first_case() {
+    a_faulty_counter_fails_the_run();
+}
+
+fn a_faulty_counter_fails_the_run() {
     let streams = subjects();
     for (fault, what) in [
         (CounterFault::MissesAllocation, "the counter misses an allocation"),
@@ -342,6 +360,10 @@ fn d23_to_d27_a_faulty_counter_fails_the_run_before_its_first_case() {
 // @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-964
 #[test]
 fn d29_a_case_that_panics_is_a_failed_case_and_the_next_one_runs() {
+    a_panic_is_one_failed_case();
+}
+
+fn a_panic_is_one_failed_case() {
     let streams = subjects();
     let cases = [(SHORT, ONE), (SHORT, THREE)];
     let report = run_cases(&streams, &cases, Defect::PanicsInTheFirst);
