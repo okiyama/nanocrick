@@ -249,7 +249,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-064** — `start` shall use `sp` in the run directory as the savepoint base.
 - [x] **NC-GYM-CARD-ENGINE-RUN-065** — `start` shall use `egress.bin` and `dlq.bin` in the run directory as the egress and dead-letter sinks.
 - [x] **NC-GYM-CARD-ENGINE-RUN-066** — When the `exists` of the given `Storage`, which does not follow symbolic links, finds nothing at `egress.bin` or `dlq.bin` in the given directory, `create_sinks` shall create that file empty.
-- [x] **NC-GYM-CARD-ENGINE-RUN-113** — When the `exists` of the given `Storage`, which does not follow symbolic links, finds `egress.bin` or `dlq.bin` in the given directory, a dangling link included, `create_sinks` shall leave what stands there unchanged.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-113** — When the `exists` of the given `Storage`, which does not follow symbolic links, finds `egress.bin` or `dlq.bin` in the given directory, a dangling link included, and the `Images` given to `create_sinks` is `Valid` or `Invalid`, `create_sinks` shall leave what stands there unchanged.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-193** — When the `exists` of the given `Storage`, which does not follow symbolic links, finds `egress.bin` or `dlq.bin` in the given directory, a link included, and the `Images` given to `create_sinks` is `Absent`, `create_sinks` shall remove that name and create the file anew and empty before it syncs the directory.
 - [x] **NC-GYM-CARD-ENGINE-RUN-067** — When both sink files exist, `create_sinks` shall sync the given directory once, through the `Storage` it is given.
 - [x] **NC-GYM-CARD-ENGINE-RUN-114** — `create_sinks` shall perform every file operation through the `Storage` it is given.
 - [x] **NC-GYM-CARD-ENGINE-RUN-115** — If a file operation of `create_sinks` fails, then it shall return `NC-E-IO` (exit code 74).

@@ -34,7 +34,8 @@ pub fn start<W: Wrappers>(
     // Every start check, before a wrapper is called or a file is changed.
     let manifest = check_inputs(dir, options)?;
     let (ingress, base) = (dir.join(files::INGRESS), dir.join(files::SAVEPOINT_BASE));
-    if check_images(&mut FsStorage, &base, &manifest, &mut FileSource::open(&ingress)?)? == Images::Valid {
+    let images = check_images(&mut FsStorage, &base, &manifest, &mut FileSource::open(&ingress)?)?;
+    if images == Images::Valid {
         check_sinks(dir)?;
     }
     crate::limits::check_limits(manifest.params.slot_count(), &options.topology)?;
@@ -48,7 +49,7 @@ pub fn start<W: Wrappers>(
     };
     let (pipeline, topology) = assemble_witnessed(&manifest, options, &base, seams, |settlement| wrappers.tick(settlement))?;
     // The names of the sinks are durable before a savepoint can count their records.
-    create_sinks(&mut FsStorage, dir)?;
+    create_sinks(&mut FsStorage, dir, images)?;
     let report = pipeline.run()?;
 
     let resume = observation.resume_point();

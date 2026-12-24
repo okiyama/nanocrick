@@ -77,7 +77,7 @@ where
     let world = SimWorld::new();
     let topology = Topology { partition: Some(order.partition.to_vec()), ..Topology::default() };
     let options = Options { topology, stop_at_epoch: order.stop_at };
-    let begun = check_images(&mut storage, Path::new(BASE), &stream.manifest, &mut SimSource::new(&SimWorld::new(), stream.records.clone())).and_then(|_| create_sinks(&mut storage, Path::new(DIR)));
+    let begun = check_images(&mut storage, Path::new(BASE), &stream.manifest, &mut SimSource::new(&SimWorld::new(), stream.records.clone())).and_then(|images| create_sinks(&mut storage, Path::new(DIR), images));
     let seams = Seams { source: SimSource::new(&world, stream.records.clone()), egress, dlq, storage };
     let pipeline = begun.and_then(|()| assemble(&stream.manifest, &options, Path::new(BASE), seams, Ok));
     let ending = pipeline.map_or_else(Ending::Failed, |p| drive(p, order.limit));

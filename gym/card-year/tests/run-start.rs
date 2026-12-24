@@ -6,7 +6,7 @@ use nanocrick::savepoint::{self, FsStorage, OpenMode, Storage};
 use nanocrick::{FileSink, FileSource, NcError, RunReport, Sink, Source, StateTable, StopReason, TickHandler, WireRecord};
 use nc_gym_card::run::error::refusal;
 use nc_gym_card::run::{
-    assemble, check_inputs, create_sinks, lock_dir, start, EndCheck, EndValue, Expected, FailedCheck, NoWrappers, Options, Outcome,
+    assemble, check_inputs, create_sinks, lock_dir, start, EndCheck, EndValue, Expected, FailedCheck, Images, NoWrappers, Options, Outcome,
     ResumePoint, Seams, Topology, Verdict, Wrappers,
 };
 use nc_gym_card::settle::Settlement;
@@ -1307,7 +1307,8 @@ impl Storage for ModelStorage {
     }
     fn remove(&mut self, path: &Path) -> std::io::Result<()> {
         self.step(format!("remove {}", path.display()))?;
-        panic!("create_sinks removes nothing")
+        self.files.remove(path);
+        Ok(())
     }
 }
 
@@ -1319,19 +1320,21 @@ fn model(present: &[&str]) -> ModelStorage {
     ModelStorage { files, ..ModelStorage::default() }
 }
 
+const ALL_IMAGES: [Images; 3] = [Images::Absent, Images::Invalid, Images::Valid];
 const PRESENT: [&[&str]; 4] = [&[], &["egress.bin"], &["dlq.bin"], &["egress.bin", "dlq.bin"]];
 
 // @spec NC-GYM-CARD-ENGINE-RUN-066, NC-GYM-CARD-ENGINE-RUN-113, NC-GYM-CARD-ENGINE-RUN-114
 #[test]
-fn missing_sinks_are_created_empty_and_existing_ones_keep_their_bytes_all_through_the_storage() {
-    for present in PRESENT {
+fn beside_an_image_file_missing_sinks_are_created_empty_and_existing_ones_keep_their_bytes_all_through_the_storage() {
+    for (images, present) in [Images::Valid, Images::Invalid].into_iter().flat_map(|images| PRESENT.map(|present| (images, present))) {
         let mut storage = model(present);
-        create_sinks(&mut storage, Path::new(MODEL_DIR)).unwrap();
+        create_sinks(&mut storage, Path::new(MODEL_DIR), images).unwrap();
         let mut want = model(present).files;
         for sink in ["egress.bin", "dlq.bin"] {
             want.entry(Path::new(MODEL_DIR).join(sink)).or_default();
         }
         assert_eq!(storage.files, want, "present before: {present:?}");
+        assert!(!storage.log.iter().any(|l| l.starts_with("remove")), "{:?}", storage.log);
     }
     assert!(!Path::new(MODEL_DIR).exists());
 }
@@ -1339,28 +1342,33 @@ fn missing_sinks_are_created_empty_and_existing_ones_keep_their_bytes_all_throug
 // @spec NC-GYM-CARD-ENGINE-RUN-067
 #[test]
 fn the_directory_is_synced_exactly_once_and_after_both_sinks_exist() {
-    for present in PRESENT {
-        let mut storage = model(present);
-        create_sinks(&mut storage, Path::new(MODEL_DIR)).unwrap();
-        let syncs: Vec<usize> = (0..storage.log.len()).filter(|i| storage.log[*i].starts_with("sync_dir")).collect();
-        assert_eq!(syncs, [storage.log.len() - 1], "{:?}", storage.log);
-        assert_eq!(storage.log.last().unwrap(), &format!("sync_dir {MODEL_DIR}"));
+    for images in ALL_IMAGES {
+        for present in PRESENT {
+            let mut storage = model(present);
+            create_sinks(&mut storage, Path::new(MODEL_DIR), images).unwrap();
+            let syncs: Vec<usize> = (0..storage.log.len()).filter(|i| storage.log[*i].starts_with("sync_dir")).collect();
+            assert_eq!(syncs, [storage.log.len() - 1], "{:?}", storage.log);
+            assert_eq!(storage.log.last().unwrap(), &format!("sync_dir {MODEL_DIR}"));
+        }
     }
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-115, NC-GYM-CARD-ENGINE-RUN-116
 #[test]
 fn whichever_file_operation_fails_the_error_is_io_and_a_sink_already_created_stays() {
-    for present in PRESENT {
-        let mut clean = model(present);
-        create_sinks(&mut clean, Path::new(MODEL_DIR)).unwrap();
-        for fail_at in 0..clean.log.len() {
-            let mut storage = ModelStorage { fail_at: Some(fail_at), ..model(present) };
-            let e = create_sinks(&mut storage, Path::new(MODEL_DIR)).unwrap_err();
-            assert_code(&e, "NC-E-IO", 74);
-            assert_eq!(storage.log, clean.log[..=fail_at], "nothing is done after the failure");
-            let opened = clean.log[..fail_at].iter().filter(|l| l.contains("CreateTruncate")).count();
-            assert_eq!(storage.files.len(), present.len() + opened, "{:?}", storage.log);
+    for images in ALL_IMAGES {
+        for present in PRESENT {
+            let mut clean = model(present);
+            create_sinks(&mut clean, Path::new(MODEL_DIR), images).unwrap();
+            for fail_at in 0..clean.log.len() {
+                let mut storage = ModelStorage { fail_at: Some(fail_at), ..model(present) };
+                let e = create_sinks(&mut storage, Path::new(MODEL_DIR), images).unwrap_err();
+                assert_code(&e, "NC-E-IO", 74);
+                assert_eq!(storage.log, clean.log[..=fail_at], "nothing is done after the failure");
+                let opened = clean.log[..fail_at].iter().filter(|l| l.contains("CreateTruncate")).count();
+                let removed = clean.log[..fail_at].iter().filter(|l| l.starts_with("remove")).count();
+                assert_eq!(storage.files.len(), present.len() + opened - removed, "{:?}", storage.log);
+            }
         }
     }
 }
@@ -1370,8 +1378,42 @@ fn whichever_file_operation_fails_the_error_is_io_and_a_sink_already_created_sta
 fn on_the_real_file_system_create_sinks_adds_the_missing_file_and_nothing_else() {
     let dir = scratch("sinks-on-disk");
     write(&dir, "dlq.bin", b"kept");
-    create_sinks(&mut FsStorage, &dir).unwrap();
+    create_sinks(&mut FsStorage, &dir, Images::Valid).unwrap();
     assert_eq!(snapshot(&dir), BTreeMap::from([("dlq.bin".to_owned(), Some(b"kept".to_vec())), ("egress.bin".to_owned(), Some(Vec::new()))]));
+}
+
+// A sync of the directory after a failed one may write nothing, so the names are changed again before it.
+// @spec NC-GYM-CARD-ENGINE-RUN-193, NC-GYM-CARD-ENGINE-RUN-114
+#[test]
+fn without_an_image_file_both_sinks_are_removed_and_created_anew_before_the_directory_is_synced() {
+    for present in PRESENT {
+        let mut storage = model(present);
+        create_sinks(&mut storage, Path::new(MODEL_DIR), Images::Absent).unwrap();
+        let mut want = Vec::new();
+        for sink in ["egress.bin", "dlq.bin"] {
+            want.push(format!("exists {MODEL_DIR}/{sink}"));
+            if present.contains(&sink) {
+                want.push(format!("remove {MODEL_DIR}/{sink}"));
+            }
+            want.push(format!("open {MODEL_DIR}/{sink} CreateTruncate"));
+        }
+        want.push(format!("sync_dir {MODEL_DIR}"));
+        assert_eq!(storage.log, want, "present before: {present:?}");
+        assert!(storage.files.len() == 2 && storage.files.values().all(Vec::is_empty));
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-193, NC-GYM-CARD-ENGINE-RUN-117
+#[test]
+fn a_start_without_an_image_file_replaces_a_linked_sink_by_a_file_and_leaves_what_it_pointed_to() {
+    let dir = good_dir("sinks-anew");
+    let elsewhere = scratch("sinks-anew-elsewhere");
+    write(&elsewhere, "old.bin", b"kept");
+    std::os::unix::fs::symlink(elsewhere.join("old.bin"), dir.join("egress.bin")).unwrap();
+    let outcome = start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap();
+    assert_eq!(outcome.verdict, Verdict::Pass);
+    assert!(std::fs::symlink_metadata(dir.join("egress.bin")).unwrap().is_file());
+    assert_eq!(std::fs::read(elsewhere.join("old.bin")).unwrap(), b"kept");
 }
 
 // ---------------------------------------------------------------- wrappers
