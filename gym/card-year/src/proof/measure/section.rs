@@ -1,7 +1,7 @@
 // lane: proof-measure
 //! The tables of the section *Measurements* and its text (`proof-design.md` §12.2, §12.3).
 
-use super::bench::Timed;
+use super::bench::{Clocks, Timed};
 use super::platform::Platform;
 use super::gate::hundredths;
 use super::samples::TICKS_PER_SECOND;
@@ -168,6 +168,8 @@ pub struct Report {
     pub platform: Platform,
     /// The step of the clock, as measured, in nanoseconds.
     pub clock_step_ns: u64,
+    /// What passed on both clocks over the whole measurement.
+    pub passed: Clocks,
     /// The command line that made it.
     pub command: String,
     /// The stream's name.
@@ -188,6 +190,23 @@ pub struct Report {
     pub numbers: BTreeMap<&'static str, Spread>,
 }
 
+/// What passed on both clocks, and their ratio rounded to four places. It is a statement and no check (§12.3).
+// @spec NC-GYM-CARD-PROOF-755
+fn clocks_compared(passed: Clocks) -> String {
+    let seconds = |ns: u64| thousandths(ns / 1_000_000);
+    let (raw, adjusted) = (u128::from(passed.raw_ns).max(1), u128::from(passed.adjusted_ns));
+    let ratio = (adjusted * 10_000 + raw / 2) / raw;
+    format!(
+        "{} s passed on `CLOCK_MONOTONIC_RAW` and {} s on `CLOCK_MONOTONIC`, whose rate the kernel adjusts and which sleeps and most programs follow, \
+         from before the stream was made to after the last timed run; ratio {}.{:04}, the second to the first. The durations and rates of this \
+         section are by the raw clock",
+        seconds(passed.raw_ns),
+        seconds(passed.adjusted_ns),
+        ratio / 10_000,
+        ratio % 10_000
+    )
+}
+
 /// The section below its heading, which `evidence::write_measurements` writes, to its last line feed (PROOF-385, PROOF-389 to PROOF-396).
 // @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396, NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399, NC-GYM-CARD-PROOF-670, NC-GYM-CARD-PROOF-672
 pub fn render(report: &Report) -> String {
@@ -206,6 +225,7 @@ pub fn render(report: &Report) -> String {
     line("Revision", format!("`{}`", p.revision));
     line("Build", build.to_owned());
     line("Clock", format!("`CLOCK_MONOTONIC_RAW` for every duration; the smallest step seen between two readings in a row is {} ns", report.clock_step_ns));
+    line("Clocks compared", clocks_compared(report.passed));
     line("CPU time", format!("from `/proc/self/stat`, in ticks of {} ms", 1_000 / TICKS_PER_SECOND));
     line("Lock", format!("`{}`, held exclusively over all timed runs", report.lock));
     line("Load bound", format!("one-minute load average at most {} at the start of a timed run", hundredths(report.max_load)));

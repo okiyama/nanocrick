@@ -2,7 +2,7 @@
 //! The real runs of `card-year measure`, and `card-year timed-life`, the internal command that is the recovering
 //! process of P4 (`proof-design.md` §12.3).
 
-use super::bench::{Bench, Sample, StreamFacts, Timed};
+use super::bench::{Bench, Clocks, Sample, StreamFacts, Timed};
 use super::gate::{parse_loadavg, Machine};
 use super::platform::{children_ticks, Platform};
 use super::samples::*;
@@ -13,7 +13,7 @@ use crate::proof::fixtures::{fixture, Fixture, hash_of_hex, make, read};
 use crate::proof::image::{export_bytes, newest, Image};
 use crate::proof::life::LifeArgs;
 use crate::proof::plan::KillIndex;
-use crate::proof::probe::{monotonic_raw_ns, Probe, ProbeOptions, ProbeSink, ProbeSource, ProbeStorage, ProbeTick, Timing};
+use crate::proof::probe::{monotonic_adjusted_ns, monotonic_raw_ns, Probe, ProbeOptions, ProbeSink, ProbeSource, ProbeStorage, ProbeTick, Timing};
 use crate::proof::rundir::{link_stream, lock_command, CommandLock, EPOCHS};
 use crate::proof::{evidence, ProofError};
 use crate::run::files::{DLQ, EGRESS, IMAGE_A, IMAGE_B, INGRESS, MANIFEST};
@@ -388,6 +388,10 @@ impl Bench for Native {
     // @spec NC-GYM-CARD-PROOF-670
     fn clock_step_ns(&mut self) -> Result<u64, ProofError> {
         clock_step_ns(&raw_clock())
+    }
+    // @spec NC-GYM-CARD-PROOF-755
+    fn clocks(&mut self) -> Clocks {
+        Clocks { raw_ns: monotonic_raw_ns(), adjusted_ns: monotonic_adjusted_ns() }
     }
     fn platform(&mut self) -> Result<Platform, ProofError> {
         Platform::read(&self.root, &self.results)
