@@ -493,7 +493,7 @@ fn results(outcomes: &[PowerOutcome]) -> Vec<CaseResult> {
     outcomes.iter().map(|o| o.result.clone()).collect()
 }
 
-// @spec NC-GYM-CARD-PROOF-342, NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-350, NC-GYM-CARD-PROOF-351, NC-GYM-CARD-PROOF-352, NC-GYM-CARD-PROOF-353, NC-GYM-CARD-PROOF-270, NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-274, NC-GYM-CARD-PROOF-358
+// @spec NC-GYM-CARD-PROOF-342, NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-350, NC-GYM-CARD-PROOF-351, NC-GYM-CARD-PROOF-352, NC-GYM-CARD-PROOF-353, NC-GYM-CARD-PROOF-270, NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-274, NC-GYM-CARD-PROOF-358, NC-GYM-CARD-PROOF-845
 #[test]
 fn short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects() {
     let outcomes = sweep(short(), short_uncut(), Variant::Sweep, Scale::Fast, in_turn);

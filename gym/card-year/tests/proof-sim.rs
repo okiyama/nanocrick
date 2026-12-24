@@ -1053,6 +1053,28 @@ fn a_suite_without_one_of_the_four_flips_in_a_run_directory_fails() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-851
+#[test]
+fn the_suite_reports_a_log_that_lacks_the_complete_commit_of_an_epoch() {
+    let whole = &short_reference().baseline;
+    let gaps = |log: &[OpEntry]| -> Vec<String> {
+        let baseline = Baseline { log: log.to_vec(), ..whole.clone() };
+        suite_failures(&[], &[("short".to_owned(), baseline)], &Plan::new()).into_iter().filter(|f| f.contains("the log of the run without faults")).collect()
+    };
+    let log = &whole.log;
+    assert_eq!(gaps(log), Vec::<String>::new());
+    // Up to the end of the commit before the last: it ends with a sync, and one epoch is missing.
+    let last = log.iter().rposition(|o| o.method == Method::Exists).unwrap();
+    assert_eq!(log[last - 1].method, Method::SyncData);
+    // The last commit has its header, and not the sync that closes it.
+    let unclosed = &log[..log.len() - 1];
+    assert!(unclosed.last().is_some_and(is_header_in_place));
+    for (what, short) in [("a commit less", &log[..last]), ("no closing sync", unclosed)] {
+        let found = gaps(short);
+        assert!(found.len() == 1 && found[0].starts_with("short: "), "{what}: {found:?}");
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-773
 #[test]
 fn a_flip_in_a_run_directory_has_landed_only_if_the_files_there_are_damaged() {
