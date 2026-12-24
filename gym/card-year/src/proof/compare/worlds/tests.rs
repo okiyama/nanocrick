@@ -3,10 +3,10 @@
 //! the table in `proof-design.md` §9.2.
 
 use super::*;
-use crate::proof::compare::{failure, judge, Difference, SinkName};
+use crate::proof::compare::{failure, judge, run_case_with, stream_cases, Difference, SinkName};
 use crate::proof::fixtures::{self, Stream};
 use crate::proof::args::EpochSelection;
-use crate::proof::{predict, Suite, SuiteReport};
+use crate::proof::{predict, Suite, SuiteContext, SuiteReport};
 use crate::run::run_constants;
 use crate::settle::Settlement;
 use crate::wire::record::to_bytes;
@@ -50,6 +50,8 @@ enum Defect {
     Record { sink: SinkName, index: u64 },
     /// The header of this epoch's image gets another barrier timestamp.
     Timestamp { epoch_id: u64 },
+    /// The header of this epoch's image gets another egress offset.
+    Offset { epoch_id: u64 },
     /// The CHECKPOINT of this epoch reaches the host damaged, so nothing is committed there.
     NoCommit { epoch_id: u64 },
     /// The pipeline panics when it is put together.
@@ -71,11 +73,12 @@ fn doctored(run: Option<Which>, defect: Defect) -> Doctored {
 impl Assembly for Doctored {
     fn assemble(&self, which: Which, manifest: &Manifest, seams: WorldSeams) -> Result<Pipeline, NcError> {
         let defect = self.run.is_none_or(|run| run == which).then_some(self.defect);
-        let (mut at, mut epoch_id, mut stamped, mut flipped) = (None, None, None, [None; 2]);
+        let (mut at, mut epoch_id, mut stamped, mut flipped) = (None, None, [None; 2], [None; 2]);
         match defect {
             Some(Defect::Settlement { at: tick }) => at = Some(tick),
             Some(Defect::Record { sink, index }) => flipped[usize::from(sink == SinkName::Dlq)] = Some(index),
-            Some(Defect::Timestamp { epoch_id }) => stamped = Some(epoch_id),
+            Some(Defect::Timestamp { epoch_id }) => stamped[0] = Some(epoch_id),
+            Some(Defect::Offset { epoch_id }) => stamped[1] = Some(epoch_id),
             Some(Defect::NoCommit { epoch_id: id }) => epoch_id = Some(id),
             Some(Defect::Panic) => panic!("the pipeline fell apart"),
             None => {}
@@ -84,7 +87,7 @@ impl Assembly for Doctored {
             source: Damaging { inner: seams.source, epoch_id },
             egress: Flipping { inner: seams.egress, index: flipped[0], seen: 0 },
             dlq: Flipping { inner: seams.dlq, index: flipped[1], seen: 0 },
-            storage: Stamping { inner: seams.storage, epoch_id: stamped },
+            storage: Stamping { inner: seams.storage, timestamp: stamped[0], offset: stamped[1] },
         };
         let statements = run_constants(manifest)?.slots(SlotKind::Statement);
         let undone = self.undone.clone();
@@ -169,7 +172,8 @@ impl<S: Source> Source for Damaging<S> {
 
 struct Stamping<S> {
     inner: S,
-    epoch_id: Option<u64>,
+    timestamp: Option<u64>,
+    offset: Option<u64>,
 }
 
 impl<S: Storage> Storage for Stamping<S> {
@@ -189,8 +193,10 @@ impl<S: Storage> Storage for Stamping<S> {
     fn write_at(&mut self, f: &mut S::File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
         if offset == 0 && buf.len() >= 128 {
             let mut header: SavepointHeader = bytemuck::pod_read_unaligned(&buf[..128]);
-            if Some(header.epoch_id) == self.epoch_id {
-                header.barrier_timestamp_ns ^= 1;
+            let hit = [self.timestamp, self.offset].map(|epoch_id| epoch_id == Some(header.epoch_id));
+            if hit.contains(&true) {
+                header.barrier_timestamp_ns ^= u64::from(hit[0]);
+                header.egress_record_offset += u64::from(hit[1]);
                 header.header_crc32 = header_crc32(&header);
                 let mut buf = buf.to_vec();
                 buf[..128].copy_from_slice(bytemuck::bytes_of(&header));
@@ -334,6 +340,29 @@ fn a_barrier_timestamp_that_both_runs_write_wrongly_fails_the_case_against_the_c
     assert!(failed(&c).contains("epoch 5"));
 }
 
+// @spec NC-GYM-CARD-PROOF-926
+#[test]
+fn an_offset_that_both_runs_write_wrongly_fails_the_case_against_the_count_of_the_oracle() {
+    let stream = stream("offset", "short");
+    let (c, _) = compared(&stream, &doctored(None, Defect::Offset { epoch_id: 5 }));
+    match c.difference {
+        Some(Difference::Offset { epoch_id: 5, offset: "egress", engine, oracle }) => assert_eq!(engine, oracle + 1),
+        ref other => panic!("{other:?}"),
+    }
+    assert!(failed(&c).contains("epoch 5, egress offset"));
+}
+
+// The images are right, and they are not those of the run whose outputs are compared.
+// @spec NC-GYM-CARD-PROOF-931
+#[test]
+fn a_table_that_only_the_first_run_had_wrong_fails_the_case_at_that_epoch() {
+    let stream = stream("first-alone", "short");
+    let at = stream.records[barriers(&stream)[6].position as usize].timestamp_ns;
+    let (c, _) = compared(&stream, &doctored(Some(Which::First), Defect::Settlement { at }));
+    assert_eq!(c.difference, Some(Difference::StateRoot { epoch_id: 7 }));
+    assert!(failed(&c).contains("epoch 7"));
+}
+
 // @spec NC-GYM-CARD-PROOF-931, NC-GYM-CARD-PROOF-934
 #[test]
 fn an_epoch_that_only_one_of_the_two_runs_commits_fails_the_case_with_that_epoch() {
@@ -357,10 +386,12 @@ fn an_epoch_that_neither_run_commits_fails_the_case() {
     let (c, text) = compared(&stream, &doctored(None, Defect::NoCommit { epoch_id: 9 }));
     assert!(!c.passed() && c.not_committed == [9], "{c:?}");
     assert!(text.contains("epoch 9"), "{text}");
-    failed(&c);
+    let why = failed(&c);
+    assert!(why.contains("compared 8 savepoints, required 9") && why.contains("not committed: epochs 9"), "{why}");
 }
 
-// @spec NC-GYM-CARD-PROOF-932, NC-GYM-CARD-PROOF-934
+// Judged with `--case`, as every failure of this file is.
+// @spec NC-GYM-CARD-PROOF-932, NC-GYM-CARD-PROOF-934, NC-GYM-CARD-PROOF-524
 #[test]
 fn another_number_of_savepoints_than_required_fails_the_case_with_both_numbers() {
     let stream = stream("required", "short");
@@ -390,23 +421,106 @@ fn a_run_that_panics_on_its_own_thread_ends_the_case_with_the_message() {
 #[test]
 fn the_second_run_stands_still_until_the_next_image_is_asked_for() {
     let stream = stream("still", "short");
+    let gauge = Arc::<Gauge>::default();
     std::thread::scope(|scope| {
-        let mut run = SecondRun::start(scope, &stream.manifest, &stream.records, &CardYearPipeline);
+        let mut run = SecondRun::start(scope, &stream.manifest, &stream.records, &CardYearPipeline, gauge.clone());
         for epoch_id in 1..=9 {
             let (id, image) = run.next().expect("an image");
             assert_eq!((id, image.unwrap().header.epoch_id), (epoch_id, epoch_id));
             // Time enough for a run that does not wait to commit again.
             std::thread::sleep(Duration::from_millis(50));
-            assert_eq!(run.closed(), epoch_id);
+            assert_eq!(gauge.taken[Which::Second as usize].load(Ordering::SeqCst), epoch_id);
         }
         assert!(run.next().is_none());
     });
 }
 
-/// Notes the files of the case's directory whenever a run begins.
+/// What a gauge has read: images copied from the first run and from the second, those that exist, and the most at once.
+fn read(gauge: &Gauge) -> [u64; 4] {
+    [&gauge.taken[0], &gauge.taken[1], &gauge.held, &gauge.peak].map(|n| n.load(Ordering::SeqCst))
+}
+
+// @spec NC-GYM-CARD-PROOF-930
+#[test]
+fn a_case_copies_no_image_of_the_first_run_and_holds_one_of_the_second_at_a_time() {
+    let stream = stream("gauge", "short");
+    let gauge = Arc::default();
+    let (c, text) = compare_gauged(&stream.manifest, &stream.records, 9, &CardYearPipeline, &gauge).unwrap();
+    assert!(c.passed(), "{text}");
+    assert_eq!(read(&gauge), [0, 9, 0, 1]);
+}
+
+// The gauge can tell: a reader that keeps what it was given holds all nine.
+// @spec NC-GYM-CARD-PROOF-930
+#[test]
+fn the_gauge_shows_images_that_are_kept_after_their_comparison() {
+    let stream = stream("kept", "short");
+    let gauge = Arc::default();
+    let kept = std::thread::scope(|scope| {
+        let mut run = SecondRun::start(scope, &stream.manifest, &stream.records, &CardYearPipeline, Arc::clone(&gauge));
+        std::iter::from_fn(|| run.next()).map(|(_, held)| held.unwrap()).collect::<Vec<_>>()
+    });
+    assert_eq!((kept.len(), read(&gauge)), (9, [0, 9, 9, 9]));
+    drop(kept);
+    assert_eq!(read(&gauge), [0, 9, 0, 9]);
+}
+
+// ---- the suite takes this way ----
+
+fn context(name: &str) -> SuiteContext {
+    SuiteContext { scale: Scale::Release, binary: "none".into(), scratch: scratch(name), case: None }
+}
+
+/// Notes which run is put together, and then gives no pipeline.
+struct Refusing(std::sync::Mutex<Vec<Which>>);
+
+impl Assembly for Refusing {
+    fn assemble(&self, which: Which, _: &Manifest, _: WorldSeams) -> Result<Pipeline, NcError> {
+        self.0.lock().unwrap().push(which);
+        Err(NcError::io("the refusing assembly", std::io::Error::other("no pipeline today")))
+    }
+}
+
+fn takes_this_way(name: &str, wanted: fn(&OracleCase) -> bool) -> usize {
+    let cases: Vec<OracleCase> = stream_cases(Scale::Long).into_iter().filter(wanted).collect();
+    for case in &cases {
+        let refusing = Refusing(Default::default());
+        let Err(e) = run_case_with(&context(&format!("{name}-{}", case.id)), case, &refusing) else { panic!("{case:?}") };
+        assert!(e.message.contains("no pipeline today"), "{}: {e}", case.id);
+        assert_eq!(*refusing.0.lock().unwrap(), [Which::First], "{}", case.id);
+    }
+    cases.len()
+}
+
+// @spec NC-GYM-CARD-PROOF-235, NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-929
+#[test]
+fn a_case_of_the_suite_over_january_runs_the_comparison_of_this_file() {
+    assert_eq!(takes_this_way("way", |c| c.id == "slice" || c.id == "slice-seed-9001"), 2);
+}
+
+// @spec NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-929
+#[test]
+#[ignore = "generates the year three times; run with --release"]
+fn scale_release_the_cases_of_the_suite_over_the_year_run_the_comparison_of_this_file() {
+    assert_eq!(takes_this_way("way-year", |c| c.fixture == "year"), 3);
+}
+
+// @spec NC-GYM-CARD-PROOF-926, NC-GYM-CARD-PROOF-931, NC-GYM-CARD-PROOF-932
+#[test]
+#[ignore = "takes long in a debug build; run with --release"]
+fn scale_release_a_defective_pipeline_fails_a_case_of_the_suite_over_january() {
+    let case = world_cases(Scale::Release).into_iter().find(|c| c.id == "slice-seed-9001").unwrap();
+    let ran = |run, defect| run_case_with(&context("suite-january"), &case, &doctored(run, defect)).unwrap().0;
+    let c = ran(Some(Which::Second), Defect::Timestamp { epoch_id: 5 });
+    assert!(matches!(c.difference, Some(Difference::Header { epoch_id: 5, field: "barrier_timestamp_ns", .. })), "{:?}", c.difference);
+    let c = ran(None, Defect::NoCommit { epoch_id: 32 });
+    assert_eq!((c.not_committed, c.difference), (vec![32], Some(Difference::Savepoints { compared: 31, required: 32 })));
+}
+
+/// Notes the files of the case's directory whenever a run begins and at each TICK.
 struct Watching {
     dir: PathBuf,
-    seen: std::sync::Mutex<Vec<BTreeSet<String>>>,
+    seen: Arc<std::sync::Mutex<Vec<BTreeSet<String>>>>,
 }
 
 fn names(dir: &Path) -> BTreeSet<String> {
@@ -415,8 +529,15 @@ fn names(dir: &Path) -> BTreeSet<String> {
 
 impl Assembly for Watching {
     fn assemble(&self, which: Which, manifest: &Manifest, seams: WorldSeams) -> Result<Pipeline, NcError> {
-        self.seen.lock().unwrap().push(names(&self.dir));
-        CardYearPipeline.assemble(which, manifest, seams)
+        let _ = which;
+        let (dir, seen) = (self.dir.clone(), self.seen.clone());
+        seen.lock().unwrap().push(names(&dir));
+        assemble(manifest, &Options::default(), Path::new(BASE), seams, move |mut inner: Settlement| {
+            Ok(move |tick_id: u64, timestamp_ns: u64, state: &StateTable| {
+                seen.lock().unwrap().push(names(&dir));
+                inner.on_tick(tick_id, timestamp_ns, state);
+            })
+        })
     }
 }
 
@@ -428,7 +549,9 @@ fn a_case_leaves_the_stream_and_its_manifest_alone_in_its_directory_and_runs_in_
     let (c, text) = run_world(&fixtures::fixture("short").unwrap().params, &dir, 9, &watching).unwrap();
     assert!(c.passed(), "{text}");
     let stream = BTreeSet::from(["ingress.bin".to_owned(), "ingress.manifest".to_owned()]);
-    assert_eq!(*watching.seen.lock().unwrap(), [stream.clone(), stream.clone()], "two runs, and nothing else beside them");
+    let seen = watching.seen.lock().unwrap();
+    // `short` has a TICK every four hours of its eight days, and both runs meet them all.
+    assert!(seen.len() >= 2 * (1 + 8 * 6) && seen.iter().all(|names| *names == stream), "{seen:?}");
     assert_eq!(names(&dir), stream);
 }
 
@@ -450,12 +573,13 @@ fn further_seeds(cases: &[OracleCase], own: u64) -> BTreeSet<u64> {
 // @spec NC-GYM-CARD-PROOF-925
 #[test]
 fn the_long_scale_compares_every_barrier_of_the_year_under_three_seeds() {
+    assert_eq!((WorldParams::year().rules.version(), WorldParams::slice().rules.version()), (2, 1));
     let year = of(Scale::Long, "year");
     let (own, further) = year.split_first().unwrap();
     assert_eq!(*own, OracleCase { id: "year".into(), fixture: "year".into(), seed: None, epochs: EpochSelection::All });
     assert_eq!(further_seeds(further, WorldParams::year().seed).len(), 2);
     assert!(of(Scale::Fast, "year").is_empty() && of(Scale::Release, "year").is_empty());
-    assert!(world_cases(Scale::Long)[..3].iter().all(|c| c.fixture == "year"), "the longest cases are handed out first");
+    assert!(stream_cases(Scale::Long)[..3].iter().all(|c| c.fixture == "year"), "the longest cases are handed out first");
 }
 
 // @spec NC-GYM-CARD-PROOF-927
@@ -478,7 +602,7 @@ fn the_release_scale_compares_every_barrier_of_payments_under_three_of_the_seeds
     assert!(of(Scale::Long, "payments").is_empty());
 }
 
-// @spec NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-524
+// @spec NC-GYM-CARD-PROOF-925
 #[test]
 fn the_fast_scale_has_no_world_set_and_no_id_stands_twice_at_any_scale() {
     assert!(world_cases(Scale::Fast).is_empty());
