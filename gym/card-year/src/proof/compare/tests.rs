@@ -878,6 +878,94 @@ fn the_run_constants_locate_slots_as_the_plan_of_these_tests_does() {
     assert!(c.passed());
 }
 
+// ---- rules version 2 ----
+
+/// The name and the bytes the report gives a slot in which one byte was changed, at each rules version.
+fn named(slot: u32, byte: usize) -> [(&'static str, (usize, usize)); 2] {
+    [&Plan as &dyn SlotPlan, &PlanOfVersion2].map(|plan| {
+        let mut run = FakeRun::of(&stream());
+        run.slot(3, slot)[byte] ^= 1;
+        let c = compare_core(&mut FakeModel::new(), plan, &mut run, &All).unwrap();
+        match c.difference {
+            Some(Difference::Slot { field, bytes, .. }) => (field, bytes),
+            other => panic!("{other:?}"),
+        }
+    })
+}
+
+// @spec NC-GYM-CARD-PROOF-226, NC-GYM-CARD-PROOF-657
+#[test]
+fn the_bytes_of_the_payment_fields_are_reserved_at_version_1_and_named_at_version_2() {
+    let (ledger, statement) = (4, 6);
+    for (slot, byte, field, bytes) in [
+        (ledger, 38, "payment_next", (38, 40)),
+        (ledger, 39, "payment_next", (38, 40)),
+        (ledger, 48, "cycle_payments", (48, 56)),
+        (ledger, 55, "cycle_payments", (48, 56)),
+        (ledger, 56, "past_due", (56, 57)),
+        (statement, 41, "flags", (41, 42)),
+        (statement, 44, "minimum_due", (44, 48)),
+        (statement, 47, "minimum_due", (44, 48)),
+        (statement, 48, "payments", (48, 56)),
+    ] {
+        assert_eq!(named(slot, byte), [("reserved", (byte, byte + 1)), (field, bytes)], "slot {slot}, byte {byte}");
+    }
+    for (slot, byte) in [(ledger, 28), (ledger, 40), (ledger, 57), (ledger, 63), (statement, 42), (statement, 56), (statement, 63)] {
+        assert_eq!(named(slot, byte), [("reserved", (byte, byte + 1)); 2], "slot {slot}, byte {byte}");
+    }
+    for (slot, byte, field) in [(ledger, 26, "cycle_purchase_count"), (statement, 40, "status")] {
+        assert!(named(slot, byte).iter().all(|n| n.0 == field), "slot {slot}, byte {byte}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-226, NC-GYM-CARD-PROOF-657
+#[test]
+#[ignore = "needs lane wire (reading a field of six bytes)"]
+fn the_six_bytes_of_the_open_window_are_one_field_at_version_2() {
+    for byte in [32, 37] {
+        assert_eq!(named(4, byte), [("reserved", (byte, byte + 1)), ("payments_window", (32, 38))]);
+    }
+}
+
+/// The category of a PAYMENT; the fake rules dead-letter it, which changes nothing for the list below.
+const PAYMENT: u16 = 5;
+
+// @spec NC-GYM-CARD-PROOF-566, NC-GYM-CARD-PROOF-228
+#[test]
+fn a_payment_counts_for_the_ledger_slot_its_domain_id_names() {
+    let mut run = FakeRun::of(&[data(PAYMENT, 3, 5), data(PAYMENT, 4, 6), tick(5), data(PAYMENT, 3, 7), checkpoint(1)]);
+    run.slot(1, 3)[56] = 1;
+    let c = compare_core(&mut FakeModel::new(), &PlanOfVersion2, &mut run, &All).unwrap();
+    let Some(Difference::Slot { slot, field, addressed, .. }) = &c.difference else { panic!("{c:?}") };
+    assert_eq!((*slot, *field, addressed.as_slice()), (3, "past_due", &[0, 3][..]));
+}
+
+// @spec NC-GYM-CARD-PROOF-228
+#[test]
+#[ignore = "needs lane wire (the text of a PAYMENT)"]
+fn the_report_names_a_payment_at_version_2_and_an_unknown_code_at_version_1() {
+    let mut run = FakeRun::of(&[data(PAYMENT, 3, 5), checkpoint(1)]);
+    run.slot(1, 3)[56] = 1;
+    let c = compare_core(&mut FakeModel::new(), &PlanOfVersion2, &mut run, &All).unwrap();
+    assert!(c.render(&run, 2).unwrap().contains("PAYMENT 5 cents"));
+    let text = c.render(&run, 1).unwrap();
+    assert!(text.contains("UNKNOWN") && !text.contains("PAYMENT"), "{text}");
+}
+
+// The generator asks the oracle for the last statement, so an error in it may shape a stream; it must not reach the judge.
+// @spec NC-GYM-CARD-PROOF-602
+#[test]
+fn no_source_of_the_comparison_asks_the_oracle_for_the_last_statement() {
+    for (name, source) in [
+        ("compare.rs", include_str!("../compare.rs")),
+        ("compare_cmd.rs", include_str!("../compare_cmd.rs")),
+        ("predict.rs", include_str!("../predict.rs")),
+        ("payments.rs", include_str!("payments.rs")),
+    ] {
+        assert!(!source.contains("last_statement"), "{name}");
+    }
+}
+
 // ---- the suite ----
 
 fn kinds() -> Vec<String> {
@@ -897,6 +985,66 @@ fn every_scale_compares_every_barrier_of_the_five_streams_of_the_fast_tier() {
         }
     }
     assert_eq!(cases(Scale::Fast, &kinds()).len(), 5);
+}
+
+fn payment_kinds() -> Vec<String> {
+    vec!["hostile-payments-kind_a".into(), "hostile-payments-kind_b".into()]
+}
+
+fn payment_epochs_of(scale: Scale, fixture: &str) -> Vec<EpochSelection> {
+    payment_fixture_cases(scale, &payment_kinds()).into_iter().filter(|c| c.fixture == fixture && c.seed.is_none()).map(|c| c.epochs).collect()
+}
+
+// @spec NC-GYM-CARD-PROOF-603
+#[test]
+fn every_scale_compares_every_barrier_of_the_two_streams_with_payments() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        for fixture in ["payments", "hostile-payments"] {
+            assert_eq!(payment_epochs_of(scale, fixture), [All], "{} {fixture}", scale.name());
+        }
+    }
+    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2);
+}
+
+// @spec NC-GYM-CARD-PROOF-604
+#[test]
+fn the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone() {
+    for scale in [Scale::Release, Scale::Long] {
+        for fixture in payment_kinds() {
+            assert_eq!(payment_epochs_of(scale, &fixture), [All], "{} {fixture}", scale.name());
+        }
+    }
+    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4);
+    let of = crate::world::mutation_kinds;
+    let new: Vec<String> = of(2).iter().filter(|k| !of(1).contains(k)).map(|k| format!("hostile-payments-{k}")).collect();
+    assert!(new.contains(&"hostile-payments-payment_flood".to_owned()));
+    assert_eq!(hostile_payment_kinds(), new);
+}
+
+// @spec NC-GYM-CARD-PROOF-606
+#[test]
+fn the_long_scale_adds_ten_streams_with_the_parameters_of_payments_and_ten_different_seeds() {
+    let cases = payment_fixture_cases(Scale::Long, &payment_kinds());
+    let further: Vec<&OracleCase> = cases.iter().filter(|c| c.seed.is_some()).collect();
+    assert!(further.iter().all(|c| c.fixture == "payments" && c.epochs == All));
+    assert_eq!((further.len(), further.iter().map(|c| c.seed).collect::<BTreeSet<_>>().len()), (10, 10));
+    assert!(payment_fixture_cases(Scale::Release, &payment_kinds()).iter().all(|c| c.seed.is_none()));
+}
+
+// @spec NC-GYM-CARD-PROOF-606
+#[test]
+#[ignore = "needs lanes proof-fixtures and world-params (the fixture payments)"]
+fn none_of_the_ten_seeds_is_the_seed_of_payments() {
+    let seed = fixtures::fixture("payments").unwrap().params.seed;
+    assert!(payment_fixture_cases(Scale::Long, &[]).iter().all(|c| c.seed != Some(seed)));
+}
+
+// @spec NC-GYM-CARD-PROOF-603, NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-524
+#[test]
+fn the_ids_of_all_cases_of_the_suite_are_unique() {
+    let mut ids: Vec<String> = cases(Scale::Long, &kinds()).into_iter().chain(payment_fixture_cases(Scale::Long, &payment_kinds())).map(|c| c.id).collect();
+    ids.extend(payments::case_ids());
+    assert_eq!(ids.iter().collect::<BTreeSet<_>>().len(), ids.len());
 }
 
 // @spec NC-GYM-CARD-PROOF-232, NC-GYM-CARD-PROOF-233

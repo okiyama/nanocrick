@@ -714,6 +714,16 @@ pub fn cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
     cases
 }
 
+/// The cases over the fixtures of rules version 2 at a scale. `hostile_kinds` is [`hostile_payment_kinds`].
+pub fn payment_fixture_cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
+    todo!("payments, hostile-payments and {hostile_kinds:?} at {}", scale.name())
+}
+
+/// The fixtures `hostile-payments-<kind>`: one for each mutation kind that only rules version 2 has.
+pub fn hostile_payment_kinds() -> Vec<String> {
+    todo!("the kinds of version 2 that version 1 does not have")
+}
+
 /// The seeds of the ten further streams of the long scale (PROOF-236).
 const FURTHER_SEEDS: [u64; 10] = [9_001, 9_002, 9_003, 9_004, 9_005, 9_006, 9_007, 9_008, 9_009, 9_010];
 
@@ -828,6 +838,7 @@ impl Subject for InMemory {
     }
 }
 
+pub mod payments;
 #[cfg(test)]
 pub(crate) mod fakes;
 #[cfg(test)]
