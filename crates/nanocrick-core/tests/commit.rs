@@ -19,7 +19,7 @@ fn target_alternates_away_from_the_latest_valid_epoch() {
 
 // @spec NC-CORE-STATE-021
 #[test]
-fn full_write_after_restore_and_exact_size_for_existing_target() {
+fn a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size() {
     let dir = tmpdir("full-write");
     let base = dir.join("sp");
     make_savepoints(&base, 3000, 2); // B.a = epoch 1, B.b = epoch 2
@@ -33,11 +33,10 @@ fn full_write_after_restore_and_exact_size_for_existing_target() {
     assert_eq!(restored.unwrap().which, Which::B);
     let stats = store.commit(&state, &header(3, 30, 3, 0)).unwrap();
     assert_eq!(stats.target, Which::A);
-    assert!(!stats.created);
+    assert!(stats.created, "a target that failed validation at open is replaced through its .tmp");
     assert_eq!(stats.slot_pages_written, 47, "every page is written");
-    assert!(stats.truncated, "a target that failed validation at open is cut to 0 bytes first");
     let bytes = std::fs::read(file_a(&base)).unwrap();
-    assert_eq!(bytes.len() as u64, file_size(3000), "truncated to the exact size");
+    assert_eq!(bytes.len() as u64, file_size(3000), "the exact size");
     assert_eq!(validate_bytes(&bytes).unwrap().epoch_id, 3);
 }
 
@@ -124,7 +123,7 @@ fn end_of_stream_without_checkpoint_commits_nothing() {
 
 // @spec NC-CORE-STATE-021, NC-CORE-STATE-023
 #[test]
-fn a_full_rewrite_of_a_target_this_process_committed_is_not_truncated() {
+fn a_full_rewrite_of_a_target_this_process_committed_is_in_place() {
     let dir = tmpdir("full-no-truncate");
     let base = dir.join("sp");
     let state = StateTable::new(3000);
@@ -146,7 +145,7 @@ fn a_full_rewrite_of_a_target_this_process_committed_is_not_truncated() {
         store.merge_barrier(std::slice::from_mut(&mut bm));
         let epoch = 3 + round as u64;
         let s = store.commit(&state, &header(epoch, epoch, 0, 0)).unwrap();
-        assert!(!s.created && !s.truncated, "round {round}: {s:?}");
+        assert!(!s.created, "round {round}: {s:?}");
         assert_eq!(s.slot_pages_written, 47, "round {round}: every page is rewritten");
         let file = if s.target == Which::A { file_a(&base) } else { file_b(&base) };
         let bytes = std::fs::read(&file).unwrap();
@@ -158,18 +157,24 @@ fn a_full_rewrite_of_a_target_this_process_committed_is_not_truncated() {
 
 // @spec NC-CORE-STATE-021
 #[test]
-fn the_first_commit_to_the_other_file_after_a_restore_is_truncated() {
-    let dir = tmpdir("restore-truncate");
+fn the_first_commit_after_a_restore_replaces_the_other_file() {
+    let dir = tmpdir("restore-replace");
     let base = dir.join("sp");
     make_savepoints(&base, 3000, 2); // B.a = epoch 1, B.b = epoch 2
     let state = StateTable::new(3000);
     let (mut store, restored) = Store::open(&base, &expect(3000), &state).unwrap();
     assert_eq!(restored.unwrap().which, Which::B);
+    // A reader that has the old B.a open keeps the old image whole.
+    let old = std::fs::File::open(file_a(&base)).unwrap();
     let s = store.commit(&state, &header(3, 3, 0, 0)).unwrap();
     assert_eq!(s.target, Which::A);
-    assert!(s.truncated && s.slot_pages_written == 47, "{s:?}");
-    // B.b is the file restored from: its next commit writes only dirty pages, untruncated.
+    assert!(s.created && s.slot_pages_written == 47, "{s:?}");
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut &old, &mut bytes).unwrap();
+    assert_eq!(validate_bytes(&bytes).unwrap().epoch_id, 1);
+    assert!(!tmp_of(&file_a(&base)).exists());
+    // B.b is the file restored from: its next commit writes only dirty pages, in place.
     let s = store.commit(&state, &header(4, 4, 0, 0)).unwrap();
     assert_eq!(s.target, Which::B);
-    assert!(!s.truncated && s.slot_pages_written == 0, "{s:?}");
+    assert!(!s.created && s.slot_pages_written == 0, "{s:?}");
 }

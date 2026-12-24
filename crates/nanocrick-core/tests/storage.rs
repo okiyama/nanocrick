@@ -148,10 +148,9 @@ fn restore_and_commit_issue_the_same_operations_through_every_storage() {
     for f in [file_a(&base), file_b(&base)] {
         assert_eq!(std::fs::read(&f).unwrap(), mem.files.lock().unwrap()[&f], "{}", f.display());
     }
-    // The commit to the file not restored from (unknown content) cuts it, then sets its size.
-    let c5 = &fs_log[fs_marks[6]..fs_marks[7]];
-    let lens: Vec<u64> = c5.iter().filter_map(|op| if let Op::SetLen(_, n) = op { Some(*n) } else { None }).collect();
-    assert_eq!(lens, vec![0, nc_core::savepoint::file_size(SLOTS)]);
+    // The commit to the file not restored from (unknown content) is a creation commit.
+    let c5: Vec<&str> = fs_log[fs_marks[6]..fs_marks[7]].iter().map(Op::name).collect();
+    assert_eq!(c5, ["exists", "open", "set_len", "write_at", "write_at", "write_at", "sync_data", "rename", "sync_dir"]);
 }
 
 /// The strace binary, when installed (AGENTS.md, Environment).
@@ -355,14 +354,9 @@ fn a_store_reused_after_a_failed_commit_rewrites_the_target_in_full() {
             store.commit(&state, &hdr(3)).unwrap_err();
             ctl.lock().unwrap().fail_at = None;
             let target = file_a(&base);
-            let target_exists = mem.files.lock().unwrap().contains_key(&target);
             let stats = store.commit(&state, &hdr(3)).unwrap();
             assert_eq!(stats.slot_pages_written, page_count(SLOTS), "{what}, failed at {k}: every page is rewritten");
-            if target_exists {
-                assert!(stats.truncated && !stats.created, "{what}, failed at {k}: the target is cut and rewritten in place");
-            } else {
-                assert!(stats.created, "{what}, failed at {k}: the absent target is created");
-            }
+            assert!(stats.created, "{what}, failed at {k}: the target is replaced through its .tmp");
             assert_eq!(mem.files.lock().unwrap()[&target], image(&state, profile::ACCOUNT, &hdr(3)), "{what}, failed at {k}");
         }
     }
