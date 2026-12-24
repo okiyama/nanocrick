@@ -374,8 +374,8 @@ fn the_topology_line_of_the_options_is_the_topology_that_start_gives_the_engine(
         let told = PlanTopology { partition, batch: 512, ring: 64, verify: true };
         let options = Options { topology: told.to_topology(), stop_at_epoch: Some(2) };
         let given = start(&dir, &options, &Expected::default(), &mut NoWrappers).unwrap().topology;
-        assert_eq!(topology_line(&options), topology_line(&Options { topology: given, stop_at_epoch: None }));
-        assert_eq!(topology_line(&options), format!("topology {}/b512/r64/v1", told.partition.iter().map(u64::to_string).collect::<Vec<_>>().join(",")));
+        assert_eq!(topology_line(&options.topology), topology_line(&given));
+        assert_eq!(topology_line(&options.topology), format!("topology {}/b512/r64/v1", told.partition.iter().map(u64::to_string).collect::<Vec<_>>().join(",")));
     }
 }
 

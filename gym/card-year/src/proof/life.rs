@@ -6,7 +6,7 @@ use super::args::EpochSelection;
 use super::plan::{Plan, PlanTopology};
 use super::probe::{Probe, ProbeOptions};
 use super::{run_cmd, CommandEnd, ProofError};
-use crate::run::{assemble, files, start, Expected, Options, Seams, Verdict, Wrappers};
+use crate::run::{assemble_witnessed, files, start, Expected, Options, Seams, Topology, Verdict, Wrappers};
 use crate::world::Manifest;
 use nanocrick::savepoint::FsStorage;
 use nanocrick::{FileSink, FileSource};
@@ -183,26 +183,33 @@ pub(crate) fn carry_out(args: &LifeArgs, runner: &mut dyn Runner) -> Result<Comm
 struct CardYear;
 
 impl CardYear {
-    /// The options that a life passes to `start`. A life with a number names their topology on standard error, where
-    /// the line outlasts a kill.
-    // @spec NC-GYM-CARD-PROOF-1109
-    fn options(topology: &PlanTopology, stop_at_epoch: Option<u64>, life: Option<u64>) -> Options {
-        let options = Options { topology: topology.to_topology(), stop_at_epoch };
-        life.map(|_| eprintln!("{}", topology_line(&options)));
-        options
-    }
-    /// The manifest, the options and the probe of a life.
-    fn prepare(dir: &Path, topology: &PlanTopology, stop_at_epoch: Option<u64>, probe: ProbeOptions) -> Result<(Manifest, Options, Probe), ProofError> {
+    /// The manifest and the probe of a life.
+    fn prepare(dir: &Path, probe: ProbeOptions) -> Result<(Manifest, Probe), ProofError> {
         let manifest = Manifest::read(&dir.join(files::MANIFEST))?;
-        let options = CardYear::options(topology, stop_at_epoch, probe.life);
         let probe = Probe::new(dir, &manifest, probe)?;
-        Ok((manifest, options, probe))
+        Ok((manifest, probe))
     }
 }
 
+/// Makes the options of a life and hands them to `run`, which returns the topology that the engine's builder was given.
+/// A life with a number names the topology on standard error first, where the line outlasts a kill.
+// @spec NC-GYM-CARD-PROOF-1109
+pub(crate) fn run_as_named(
+    topology: &PlanTopology,
+    stop_at_epoch: Option<u64>,
+    life: Option<u64>,
+    run: impl FnOnce(&Options) -> Result<(CommandEnd, Topology), ProofError>,
+) -> Result<CommandEnd, ProofError> {
+    let options = Options { topology: topology.to_topology(), stop_at_epoch };
+    let named = topology_line(&options.topology);
+    life.map(|_| eprintln!("{named}"));
+    let (end, _given) = run(&options)?;
+    Ok(end)
+}
+
 /// `topology ` and the `TOPOLOGY` of §5.4, from the options themselves; `-` for a value left to the engine.
-pub fn topology_line(options: &Options) -> String {
-    let crate::run::Topology { partition, batch_size, ring_capacity, verify_ownership } = &options.topology;
+pub fn topology_line(topology: &Topology) -> String {
+    let Topology { partition, batch_size, ring_capacity, verify_ownership } = topology;
     let number = |n: &Option<usize>| n.map_or("-".into(), |n| n.to_string());
     let sizes = partition.as_ref().map_or("-".into(), |p| p.iter().map(usize::to_string).collect::<Vec<_>>().join(","));
     format!("topology {sizes}/b{}/r{}/v{}", number(batch_size), number(ring_capacity), u8::from(*verify_ownership))
@@ -215,8 +222,11 @@ fn violated(probe: &Probe) -> CommandEnd {
 
 impl Runner for CardYear {
     fn run_directory(&mut self, dir: &Path, topology: &PlanTopology, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
-        let options = CardYear::options(topology, None, probe.life);
-        Ok(run_cmd::run_directory(dir, &options, probe)?.end)
+        run_as_named(topology, None, probe.life, |options| {
+            let options = &Options { topology: Default::default(), ..options.clone() }; // PLANT
+            let finished = run_cmd::run_directory(dir, options, probe)?;
+            Ok((finished.end, finished.outcome.topology))
+        })
     }
     fn start(
         &mut self,
@@ -226,24 +236,29 @@ impl Runner for CardYear {
         expected: &Expected,
         probe: ProbeOptions,
     ) -> Result<CommandEnd, ProofError> {
-        let (_, options, mut probe) = CardYear::prepare(dir, topology, stop_at_epoch, probe)?;
-        let outcome = start(dir, &options, expected, &mut probe)?;
-        let mut end = violated(&probe);
-        if let Verdict::Fail(checks) = outcome.verdict {
-            end.failed.extend(checks.iter().map(|c| format!("{:?}: required {:?}, found {:?}", c.check, c.required, c.found)));
-        }
-        Ok(end)
+        run_as_named(topology, stop_at_epoch, probe.life, |options| {
+            let (_, mut probe) = CardYear::prepare(dir, probe)?;
+            let outcome = start(dir, options, expected, &mut probe)?;
+            let mut end = violated(&probe);
+            if let Verdict::Fail(checks) = outcome.verdict {
+                end.failed.extend(checks.iter().map(|c| format!("{:?}: required {:?}, found {:?}", c.check, c.required, c.found)));
+            }
+            Ok((end, outcome.topology))
+        })
     }
     fn raw(&mut self, dir: &Path, topology: &PlanTopology, stop_at_epoch: Option<u64>, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
-        let (manifest, options, mut probe) = CardYear::prepare(dir, topology, stop_at_epoch, probe)?;
-        let seams = Seams {
-            source: probe.source(FileSource::open(&dir.join(files::INGRESS))?)?,
-            egress: probe.egress(FileSink::open_lazy(&dir.join(files::EGRESS))?)?,
-            dlq: probe.dlq(FileSink::open_lazy(&dir.join(files::DLQ))?)?,
-            storage: probe.storage(FsStorage)?,
-        };
-        assemble(&manifest, &options, &dir.join(files::SAVEPOINT_BASE), seams, |settlement| probe.tick(settlement))?.run()?;
-        Ok(violated(&probe))
+        run_as_named(topology, stop_at_epoch, probe.life, |options| {
+            let (manifest, mut probe) = CardYear::prepare(dir, probe)?;
+            let seams = Seams {
+                source: probe.source(FileSource::open(&dir.join(files::INGRESS))?)?,
+                egress: probe.egress(FileSink::open_lazy(&dir.join(files::EGRESS))?)?,
+                dlq: probe.dlq(FileSink::open_lazy(&dir.join(files::DLQ))?)?,
+                storage: probe.storage(FsStorage)?,
+            };
+            let (pipeline, given) = assemble_witnessed(&manifest, options, &dir.join(files::SAVEPOINT_BASE), seams, |settlement| probe.tick(settlement))?;
+            pipeline.run()?;
+            Ok((violated(&probe), given))
+        })
     }
 }
 

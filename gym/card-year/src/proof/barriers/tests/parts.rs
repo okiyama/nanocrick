@@ -523,3 +523,24 @@ fn the_topology_of_a_life_is_read_from_its_standard_error_and_only_from_one_whol
         assert_eq!(topology_of(text), None, "{text:?}");
     }
 }
+
+// @spec NC-GYM-CARD-PROOF-1109, NC-GYM-CARD-PROOF-1106
+#[test]
+fn a_life_whose_run_was_given_another_topology_than_the_one_it_named_fails() {
+    use crate::proof::life::run_as_named;
+    let told = PlanTopology { partition: vec![2, 1], batch: 512, ring: 64, verify: true };
+    let ran = |given: crate::run::Topology| run_as_named(&told, None, Some(1), |_| Ok((Default::default(), given))).unwrap();
+    assert_eq!(ran(told.to_topology()).exit_code(), 0);
+    let others = [
+        PlanTopology::default().to_topology(),
+        Default::default(),
+        PlanTopology { partition: vec![1, 2], ..told.clone() }.to_topology(),
+        PlanTopology { batch: 511, ..told.clone() }.to_topology(),
+        PlanTopology { ring: 32, ..told.clone() }.to_topology(),
+        PlanTopology { verify: false, ..told.clone() }.to_topology(),
+    ];
+    for given in others {
+        let end = ran(given.clone());
+        assert!(end.exit_code() != 0 && end.failed.iter().any(|f| f.contains("topology 2,1/b512/r64/v1")), "{given:?}: {:?}", end.failed);
+    }
+}
