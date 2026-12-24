@@ -139,10 +139,21 @@ fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivo
     let report = kills::kills(&context).unwrap();
     println!("{}", report.render());
     assert!(report.passed(), "{}", report.render());
-    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans.
-    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1));
+    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2 two runs of explicit plans.
+    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2);
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
-    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2));
+    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1));
+}
+
+// @spec NC-GYM-CARD-PROOF-725
+#[test]
+fn a_run_killed_right_after_the_commit_of_an_uncredited_payment_resumes_from_that_image_and_equals_the_oracle() {
+    let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("uncredited"), case: Some("P2-uncredited".into()) };
+    let report = kills::kills(&context).unwrap();
+    assert!(report.passed(), "{}", report.render());
+    assert_eq!((report.faults["commit"].landed, report.lives_fresh, report.lives_resumed), (1, 1, 1));
+    let compared = &report.assertions["killed run equals the oracle"];
+    assert_eq!((compared.evaluated, compared.failed), (1, 0));
 }
 
 // @spec NC-GYM-CARD-PROOF-621

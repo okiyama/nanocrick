@@ -2,6 +2,7 @@
 //! The suite `kills`: seeded kill schedules and the fixed plans (`proof-design.md` §3, §5.5).
 
 use super::args::KillChoice;
+use super::compare::payments::{payment_cases, STOPPED_AT};
 use super::fixtures::{fixture, make, Fixture};
 use super::life::{Evidence, Phase};
 use super::parent::{assertion, barrier_list, equals_oracle, kill_run_with, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
@@ -31,12 +32,14 @@ pub(crate) enum Schedule {
     },
     /// The explicit plans of [`survivor_0_plans`].
     Survivor0,
+    /// The explicit plans of [`uncredited_plans`].
+    Uncredited,
 }
 
 /// One kill run of the suite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct KillCase {
-    /// The fixture.
+    /// The fixture, `year` or the payment case.
     pub stream: &'static str,
     /// The kills.
     pub schedule: Schedule,
@@ -48,6 +51,7 @@ impl KillCase {
         match self.schedule {
             Schedule::Seeded { seed, .. } => format!("{}-seed-{seed}", self.stream),
             Schedule::Survivor0 => format!("{}-survivor-0", self.stream),
+            Schedule::Uncredited => format!("{}-uncredited", self.stream),
         }
     }
 }
@@ -66,9 +70,12 @@ const FIRST_SEEDS: [(&str, u64); 8] =
 /// through its killed run (PROOF-622, PROOF-623, PROOF-664).
 const YEAR: &str = "year";
 
-/// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622).
+/// The payment case whose image of epoch [`STOPPED_AT`] holds a payment that is not credited (`proof-design.md` §9.3).
+const UNCREDITED: &str = "P2";
+
+/// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622, PROOF-725).
 // @spec NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-151, NC-GYM-CARD-PROOF-152, NC-GYM-CARD-PROOF-457, NC-GYM-CARD-PROOF-461, NC-GYM-CARD-PROOF-701
-// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622
+// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622, NC-GYM-CARD-PROOF-725
 pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
     let n = constants(scale);
     let [short, hostile_short, golden, hostile, slice, payments, hostile_payments, year] = FIRST_SEEDS;
@@ -91,6 +98,7 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
         }
         cases.extend((first..).take(seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
     }
+    cases.extend([Schedule::Survivor0, Schedule::Uncredited].map(|schedule| KillCase { stream: UNCREDITED, schedule }));
     cases
 }
 
@@ -110,6 +118,16 @@ pub(crate) fn survivor_0_plans(first: &Barrier) -> Option<Vec<Plan>> {
     Some(vec![plan(KillClass::Source, first.position / 2, vec![3]), plan(KillClass::Commit, 2, vec![1, 1, 1])])
 }
 
+/// The explicit plan that kills right after a commit whose image holds a payment that has arrived and is not credited.
+// @spec NC-GYM-CARD-PROOF-725
+pub(crate) fn uncredited_plans() -> Vec<Plan> {
+    vec![Plan {
+        kill: Some(Kill { class: KillClass::Commit, epoch_id: STOPPED_AT, index: KillIndex::After, cut: Cut::Whole }),
+        topology: PlanTopology { partition: vec![2, 1], ..PlanTopology::default() },
+        tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
+    }]
+}
+
 /// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture.
 // @spec NC-GYM-CARD-PROOF-622
 pub(crate) fn stream_of(name: &str) -> Option<Fixture> {
@@ -119,11 +137,26 @@ pub(crate) fn stream_of(name: &str) -> Option<Fixture> {
     }
 }
 
+/// Writes the stream of a name into `dir`.
+fn make_stream(name: &str, dir: &Path) -> Result<(), ProofError> {
+    if name == UNCREDITED {
+        let case = payment_cases().into_iter().find(|c| c.id == name).ok_or_else(|| ProofError::new(70, format!("no payment case is named {name}")))?;
+        return case.stream.write(dir, &name.to_ascii_lowercase()).map(|_| ());
+    }
+    let fixture = stream_of(name).ok_or_else(|| ProofError::new(70, format!("no stream is named {name}")))?;
+    make(&fixture, dir)?;
+    Ok(())
+}
+
 /// What a case asks of its kill run.
-// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-700
+// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-700, NC-GYM-CARD-PROOF-725
 pub(crate) fn demands(case: &KillCase) -> Demands {
     let year = case.stream == YEAR;
-    Demands { oracle: case.schedule == Schedule::Survivor0, life_limit: year.then_some(Duration::from_secs(3_600)), keep_killed: year }
+    Demands {
+        oracle: case.schedule == Schedule::Survivor0,
+        life_limit: year.then_some(Duration::from_secs(3_600)),
+        keep_killed: year || case.schedule == Schedule::Uncredited,
+    }
 }
 
 /// Runs the cases on the pool, and those over `year` one after another when all others have ended. The results come in
@@ -184,8 +217,11 @@ pub(crate) fn tally(report: &mut SuiteReport, id: &str, run: &KillRun) {
     let mut failures: Vec<String> = run.end.failed.iter().chain(&run.end.unavailable).cloned().collect();
     let kills = u64::from(run.planned);
     let mut owed = vec![(assertion::LANDED, kills), (assertion::SURVIVOR, kills), (assertion::FINISHED, 1), (assertion::DIGEST, 1), (assertion::EPOCHS, 1)];
-    // The year is the one stream that is compared through its killed run (PROOF-623).
-    owed.extend(id.strip_prefix(YEAR).filter(|rest| rest.starts_with('-')).map(|_| (assertion::KILLED_ORACLE, 1)));
+    // The year and the aimed case are compared through their killed runs (PROOF-623, PROOF-725).
+    let aimed = KillCase { stream: UNCREDITED, schedule: Schedule::Uncredited };
+    if id == aimed.id() || id.strip_prefix(YEAR).is_some_and(|rest| rest.starts_with('-')) {
+        owed.push((assertion::KILLED_ORACLE, 1));
+    }
     for (name, wanted) in owed {
         report.count(name).floor += wanted;
         let made = run.assertions.iter().find(|a| a.0 == name).map_or(0, |a| a.1);
@@ -261,7 +297,7 @@ pub(crate) fn judge<'a>(report: &mut SuiteReport, runs: impl IntoIterator<Item =
 /// and those of version 1 reach them by themselves.
 // @spec NC-GYM-CARD-PROOF-724
 pub(crate) fn note_version_2(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
-    let of_2 = |stream: &str| stream_of(stream).is_some_and(|s| s.params.rules.version() == 2);
+    let of_2 = |stream: &str| stream == UNCREDITED || stream_of(stream).is_some_and(|s| s.params.rules.version() == 2);
     let runs: Vec<&KillRun> = runs.iter().filter(|(stream, _)| of_2(stream)).map(|(_, run)| run).collect();
     if runs.is_empty() {
         return;
@@ -285,8 +321,7 @@ pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     }
     let dir = context.scratch.join("kills");
     for name in cases.iter().map(|c| c.stream).collect::<BTreeSet<_>>() {
-        let fixture = stream_of(name).ok_or_else(|| ProofError::new(70, format!("no stream is named {name}")))?;
-        make(&fixture, &dir.join("streams").join(name))?;
+        make_stream(name, &dir.join("streams").join(name))?;
     }
     // One such run over each stream (PROOF-700).
     report.count(assertion::ORACLE).floor = cases.iter().filter(|c| c.schedule == Schedule::Survivor0).count() as u64;
@@ -310,6 +345,7 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
     let stream = dir.join("streams").join(case.stream);
     let kill = match case.schedule {
         Schedule::Seeded { seed, kills } => KillChoice::Seeded { seed, kills },
+        Schedule::Uncredited => KillChoice::Plans(uncredited_plans()),
         Schedule::Survivor0 => {
             let plans = barrier_list(&stream)?.first().and_then(survivor_0_plans);
             KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "no record lies before the first CHECKPOINT"))?)
