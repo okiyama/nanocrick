@@ -279,6 +279,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-079** — When the engine returns success, every field of `Outcome::report` shall equal the field of the engine's `RunReport`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-173** — If the restore of the pipeline of `assemble` would refuse the files of a run directory and every start check before step 9 passes, then `start` shall refuse at a start check, with no method of `Wrappers` called, no sink created and no byte of a file changed.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-165** — When `start` returns an outcome, `Outcome::written` shall hold for each sink the number of records committed in the savepoint image the engine resumed from, 0 on a fresh start, plus `records_out` of the report for egress and `records_dlq` for dead letters.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-175** — If, after the engine synced a sink in a run of `start`, the file of that sink is missing or its length in bytes is not exactly 128 times the records the engine left there at its restore plus those it has pushed since, then `start` shall return `CARD-E-CHANGED` (exit code 65), no `Outcome`, and shall write no byte of a savepoint image after that sync.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-166** — If the engine resumed from an epoch of which `check_images` had read no valid image in the same `start`, then `start` shall return `CARD-E-CHANGED` (exit code 65) and no `Outcome`.
 
 ## Outcome: verdict

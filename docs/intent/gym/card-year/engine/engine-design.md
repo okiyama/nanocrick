@@ -586,6 +586,8 @@ The end checks read the plain files, never the caller's wrapped seams, and only 
 
 **What the engine wrote.** `Outcome::written` says how many records each sink holds by the engine's own count: the offset in the image the run resumed from, 0 for a fresh start, plus `records_out` for egress and `records_dlq` for the dead letters. `start` takes the offsets from the images step 7 has read. A run that resumed from an epoch that neither of them held shows that the images were exchanged after the check, and `start` ends with `CARD-E-CHANGED`.
 
+**Sinks changed under a run.** Records of a run that stand behind foreign bytes are lost to it: the restore cuts a sink to a length and cannot see what lies before. So `start` compares each sink's file with what the engine put there, every time the engine syncs the sink. That happens before every commit and once more at the end of the stream. The file must be exactly `128` times as many bytes long as the engine left there at its restore and has pushed since; otherwise, or when the file is gone, the run ends with `CARD-E-CHANGED` before that commit writes anything. So every image counts records of a sink that had the right length when it was made, and bytes added after that stand behind the count, where the next restore cuts them off. The comparison stands outside the caller's wrapper and costs one look at the file's length. `assemble` alone does not make it.
+
 **Files changed under a run.** The lock does not keep out a program that does not take it, and such a program can change a file while the run is alive. A command that states a result calls `Begun::note` before `start` and `Begun::check` when it has read the files for the last time. The check requires, in this order:
 
 1. the path of the run directory leads to the directory it led to at the beginning, not to another or to none (`CARD-E-CHANGED`);
@@ -614,7 +616,7 @@ Every function of §5.1 reports errors as the engine's `NcError`, which carries 
 | `CARD-E-IMAGE-UNTAGGED` | 65 | A valid savepoint image does not show which run it belongs to |
 | `CARD-E-SINK-MISSING` | 65 | A sink file is gone whose records a valid image counts |
 | `CARD-E-FILE-KIND` | 65 | A file of the run directory is no regular file, or one that a run writes is a symbolic link or has a second name |
-| `CARD-E-CHANGED` | 65 | The run directory, its manifest or the length of a sink is no longer what the run found or wrote, or the engine resumed from an image the start checks had not read |
+| `CARD-E-CHANGED` | 65 | The run directory, its manifest or the length of a sink is no longer what the run found or wrote, or the engine resumed from an image the start checks had not read. `start` gives it at a sync of a sink, `Begun::check` at the end |
 
 The refusals of step 9 have the engine's names. An error of the engine itself is returned as it is, for example `NC-E-INVARIANT` (70) or `NC-E-PARTITION` (78). The last can come only from a direct call of `assemble`, which leaves the options to the pipeline builder; `start` has refused them with `NC-E-USAGE` before. An error of a caller's wrapper is returned as it is too.
 
@@ -687,6 +689,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **A directory where a file should be** | `NC-E-IO`, like any failed opening | `CARD-E-FILE-KIND` | The system itself refuses it with a message that says what it is. `CARD-E-FILE-KIND` is for what the system would open. |
 | **Refusals the engine makes in its restore** | Made by `start` as well, before the wrappers | Left to the engine; a wrapper that opens its files later | The engine speaks only after files were created and one sink may have been cut. The tests hold name, exit code and message to those of the bare engine. Given up: the images' refusals stand in two places. |
 | **Files changed under a run** | A comparison at the command's end, an error with exit 65 | A failed end check with exit 1; hashing the sinks as they are written; no check | Exit 1 says that the run is wrong, and it still prints a digest. A hash of the sinks would need the engine to pass every byte through it, and shows no more about a writer that acts later. |
+| **When a sink's length is compared** | Before every commit and at the end | At the end alone | A run that is killed after the change never reaches its end. Its next start would restore an image that counts the damage and find the right length ever after. |
 | **What a sink's length is compared with** | The engine's count | The offsets in the newest image | Records after a last CHECKPOINT that the host rejected are in the sink and in no image, and the verdict reports that case. |
 | **Images checked** | Every valid one | The newest only | If the newest becomes unreadable between the check and the restore, the engine falls back to the older one. |
 | **Reading the images twice at start** | `check_images` reads them, then the engine | A check inside the handler at its first TICK | By then the engine has truncated the sinks. A refusal must come before any change. |
