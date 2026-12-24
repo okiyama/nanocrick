@@ -300,6 +300,9 @@ fn compare_is_refused_while_another_command_works_on_the_directory() {
     let lock = std::fs::File::create(dir.join("command.lock")).unwrap();
     lock.lock().unwrap();
     assert_eq!(card_year(&["compare", dir.to_str().unwrap()]).code, 75);
+    // Unlocked, not only closed: a process that another test of this binary is starting holds a copy of the
+    // handle until it runs its own program, and a lock lasts as long as any copy of its handle (BREAKS B-016).
+    lock.unlock().unwrap();
     drop(lock);
     assert_eq!(card_year(&["compare", dir.to_str().unwrap()]).code, 0);
 }
@@ -308,7 +311,6 @@ fn compare_is_refused_while_another_command_works_on_the_directory() {
 
 // @spec NC-GYM-CARD-PROOF-231
 #[test]
-#[ignore = "needs every lane of the pipeline, the world and the oracle, proof-kill and proof-matrix"]
 fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier() {
     let scratch = scratch("suite");
     std::fs::create_dir_all(&scratch).unwrap();

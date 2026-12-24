@@ -315,7 +315,6 @@ fn every_such_command_refuses_a_directory_whose_command_lock_is_held() {
 
 // @spec NC-GYM-CARD-PROOF-018
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn a_life_runs_while_another_process_holds_the_command_lock() {
     let dir = copy(stream(SHORT), "life");
     let _lock = hold(&dir.join("command.lock"));
@@ -1006,7 +1005,6 @@ fn no_command_without_fresh_removes_a_result_of_the_directory_it_was_given() {
 
 // @spec NC-GYM-CARD-PROOF-063
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn a_kill_run_removes_no_result_of_the_directory_it_was_given() {
     let dir = copy(&finished(SHORT).0, "nothing-killed");
     let results = ["sp.a", "sp.b", "egress.bin", "dlq.bin", "epochs.tsv"];

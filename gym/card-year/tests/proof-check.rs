@@ -255,7 +255,6 @@ fn run_checks_a_restored_epoch_without_a_line_goes_on_after_a_violation_and_name
 
 // @spec NC-GYM-CARD-PROOF-196
 #[test]
-#[ignore = "needs lanes proof-core, proof-schedule, proof-kill and a pipeline that runs"]
 fn a_kill_run_counts_the_epochs_checked_by_all_its_lives_together() {
     let d = scratch("killed").join("run");
     let o = card(&["run", "--fixture", "short", "--dir", s(&d), "--check-invariants", "--kill-seed", "1", "--kills", "5"]);
@@ -266,7 +265,6 @@ fn a_kill_run_counts_the_epochs_checked_by_all_its_lives_together() {
 /// Every invariant at every barrier of real runs: `golden` and `hostile` whole, `hostile-short` under kills.
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
 #[test]
-#[ignore = "needs every lane of the pipeline, proof-core, proof-kill and proof-matrix"]
 fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
     let report = invariants(&context).unwrap();

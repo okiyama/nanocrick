@@ -399,7 +399,6 @@ fn durations_come_from_the_raw_clock_of_the_probe_and_the_calendar_clock_is_read
 
 // @spec NC-GYM-CARD-PROOF-388
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_raw_clock_never_runs_backwards_and_moves() {
     let readings: Vec<u64> = (0..100_000).map(|_| crate::proof::probe::monotonic_raw_ns()).collect();
     assert!(readings.windows(2).all(|w| w[0] <= w[1]));
@@ -1079,7 +1078,6 @@ fn the_platform_of_this_machine_can_be_read_for_a_relative_and_for_a_linked_dire
 // Whatever the function is called, the constant it hands to the kernel is what counts.
 // @spec NC-GYM-CARD-PROOF-388
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_probe_asks_the_kernel_for_clock_4_which_is_the_raw_one() {
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof/probe.rs")).unwrap();
     let code: Vec<&str> = text.lines().filter(|l| !l.trim_start().starts_with("//")).collect();

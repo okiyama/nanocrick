@@ -246,7 +246,6 @@ fn a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed() {
 
 // @spec NC-GYM-CARD-PROOF-001
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn an_attack_on_no_suite_or_with_flags_that_contradict_each_other_is_a_usage_error() {
     for line in [
         "attack nonesuch",
@@ -391,7 +390,6 @@ fn flags_whose_values_other_leaves_read_are_read_into_their_fields() {
 
 // @spec NC-GYM-CARD-PROOF-001
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_flags_of_attack_and_life_are_read_into_their_fields() {
     let attack = |suites: &[Suite], scale, record, case: Option<&str>| {
         Command::Attack(AttackArgs { suites: suites.to_vec(), scale, record, case: case.map(str::to_owned) })

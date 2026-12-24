@@ -53,7 +53,6 @@ fn a_suite_that_plans_no_fault_has_dashes_for_planned_and_landed() {
 
 // @spec NC-GYM-CARD-PROOF-522, NC-GYM-CARD-PROOF-523
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_row_of_a_report_sums_its_faults_and_its_evaluations() {
     let found = Row::of(&report(Suite::Kills, true));
     assert_eq!((found.faults, found.evaluated, found.passed, found.failed), (Some((42, 42)), 123, 9, 0));
@@ -67,7 +66,6 @@ fn the_row_of_a_report_sums_its_faults_and_its_evaluations() {
 // Each of these has no failed case, so `Failed` alone would read as a pass.
 // @spec NC-GYM-CARD-PROOF-401
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn a_suite_that_fails_as_a_whole_or_could_not_run_never_reads_as_a_pass() {
     let of = |change: fn(&mut SuiteReport)| {
         let mut report = report(Suite::Mutants, true);
@@ -220,7 +218,6 @@ fn a_revision_is_twelve_digits_with_a_plus_for_a_changed_tree() {
 
 // @spec NC-GYM-CARD-PROOF-401, NC-GYM-CARD-PROOF-521, NC-GYM-CARD-PROOF-522
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn attack_with_record_appends_one_row_per_suite_and_without_it_none() {
     let small = Small::new("record", ONE_PASSED);
     let results = small.root.join(RESULTS);

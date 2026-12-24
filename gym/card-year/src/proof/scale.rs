@@ -69,12 +69,19 @@ pub struct Floor {
 pub const FLOORS: &[Floor] = &[
     // Those of `parent::assertion::CONDITIONAL`. Every floor is the least there can be until a full run has shown
     // how often each condition holds.
-    at_least_once(Suite::Kills, "survivor's ingress offset"),
-    at_least_once(Suite::Kills, "survivor's header equals the reference"),
-    at_least_once(Suite::Kills, "no image for survivor 0"),
-    at_least_once(Suite::Kills, "resumed at the survivor's offset"),
-    at_least_once(Suite::Kills, "first epoch after the survivor"),
-    at_least_once(Suite::Kills, "a life resumed above record 0"),
+    // `kills`: half of what `attack kills` evaluated at `3aa6f90`: at `fast` 144, 144, 10, 122, 43 and 6 (the same
+    // in two runs), at `release` 1912, 1912, 96, 1624, 809 and 80, at `long` 9919, 9919, 391, 8415, 4104
+    // and 401.
+    Floor { suite: Suite::Kills, assertion: "survivor's ingress offset", floors: [72, 956, 4959] },
+    Floor { suite: Suite::Kills, assertion: "survivor's header equals the reference", floors: [72, 956, 4959] },
+    Floor { suite: Suite::Kills, assertion: "no image for survivor 0", floors: [5, 48, 195] },
+    Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [61, 812, 4207] },
+    Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [21, 404, 2052] },
+    Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [3, 40, 200] },
+    // Those of `external::CONDITIONAL`, from the one full pass its lane made.
+    Floor { suite: Suite::External, assertion: "resumed at the survivor", floors: [4, 4, 4] },
+    Floor { suite: Suite::External, assertion: "the surviving header equals the reference", floors: [4, 4, 4] },
+    Floor { suite: Suite::External, assertion: "the first epoch committed follows the survivor", floors: [1, 1, 1] },
 ];
 
 const fn at_least_once(suite: Suite, assertion: &'static str) -> Floor {

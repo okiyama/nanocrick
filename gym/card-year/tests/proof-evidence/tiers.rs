@@ -21,7 +21,6 @@ fn attack(line: &str) -> AttackArgs {
 
 // @spec NC-GYM-CARD-PROOF-410
 #[test]
-#[ignore = "needs lane proof-kill, whose `Suite::parse` reads the names of the suites"]
 fn attack_all_stands_for_every_suite_but_external_and_mutants() {
     use Suite::*;
     let all = [Kills, Barriers, Sim, Power, Matrix, Invariants, Oracle, Determinism, Engine];
@@ -65,7 +64,6 @@ fn attack_all_runs_all_nine_suites_and_prints_a_report_of_each_whatever_the_ones
 
 // @spec NC-GYM-CARD-PROOF-411
 #[test]
-#[ignore = "needs lane proof-kill, whose `Suite::parse` reads the names of the suites"]
 fn attack_runs_at_the_scale_release_unless_told_otherwise() {
     assert_eq!(attack("attack all").scale, Scale::Release);
     for scale in [Scale::Fast, Scale::Release, Scale::Long] {
@@ -161,7 +159,6 @@ fn each_suite_of_the_fast_tier_gives_its_cases_to_the_pool() {
 // Every mutant survives a `cargo` that always passes. The failing suite is the cheapest there is.
 // @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn a_failed_case_makes_attack_exit_1_and_prints_the_command_that_runs_it_alone() {
     let small = Small::new("tier-failed", ONE_PASSED);
     let out = small.card_year(&["attack", "mutants", "--scale", "fast"]);
@@ -175,7 +172,6 @@ fn a_failed_case_makes_attack_exit_1_and_prints_the_command_that_runs_it_alone()
 // The suite fails without a failed case: the unmutated copy does not pass.
 // @spec NC-GYM-CARD-PROOF-415
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn a_suite_that_fails_as_a_whole_makes_attack_exit_1() {
     let small = Small::new("tier-suite-failed", "exit 101\n");
     assert_eq!(small.card_year(&["attack", "mutants"]).status.code(), Some(1));
@@ -183,7 +179,6 @@ fn a_suite_that_fails_as_a_whole_makes_attack_exit_1() {
 
 // @spec NC-GYM-CARD-PROOF-524
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn one_case_runs_alone_and_the_cases_left_out_do_not_fail_it() {
     let killed = "case \"$*\" in *guards_two*) grep -q 'two = 3' src/a.rs && { echo 'test guards_two ... FAILED'; echo 'test result: FAILED. 0 passed; 1 failed;'; exit 101; };; esac\n";
     let small = Small::new("tier-case", &format!("{killed}{ONE_PASSED}"));

@@ -654,7 +654,6 @@ fn both_guarded() -> String {
 
 // @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-372, NC-GYM-CARD-PROOF-375, NC-GYM-CARD-PROOF-377, NC-GYM-CARD-PROOF-409
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn attack_mutants_exits_0_1_or_2_and_leaves_the_workspace_as_it_was() {
     let text = |out: &std::process::Output| String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
     let guarded = Small::new("command-guarded", &both_guarded());

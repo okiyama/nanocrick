@@ -493,7 +493,6 @@ fn right_runs() -> Vec<RunResult> {
 
 // @spec NC-GYM-CARD-PROOF-368
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_printed_result_says_not_replayable_whether_it_passed_or_failed() {
     let mut results = right_runs();
     let passed = report(Scale::Fast, &results, true);
@@ -508,7 +507,6 @@ fn the_printed_result_says_not_replayable_whether_it_passed_or_failed() {
 // Kills that came too late are drawn again, so they are told apart and are no planned kills that failed to land.
 // @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-361
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_report_counts_planned_and_landed_kills_and_names_the_draws_that_came_too_late() {
     let mut results = right_runs();
     results[0] = run(&[Commits(1), TooLate], Fault::None).0;
@@ -521,7 +519,6 @@ fn the_report_counts_planned_and_landed_kills_and_names_the_draws_that_came_too_
 // Each assertion taken out of one run, or out of all, as if the check had been skipped.
 // @spec NC-GYM-CARD-PROOF-362, NC-GYM-CARD-PROOF-363, NC-GYM-CARD-PROOF-364, NC-GYM-CARD-PROOF-365, NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-367
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_suite_fails_when_any_of_its_assertions_was_never_evaluated() {
     assert!(report(Scale::Fast, &right_runs(), true).passed());
     for once in [KILLS_LANDED, PAST_FIRST_COMMIT, FINISHED] {
@@ -542,7 +539,7 @@ fn the_suite_fails_when_any_of_its_assertions_was_never_evaluated() {
 // A failed check need not be a failed assertion, and with one case alone no floor would notice.
 // @spec NC-GYM-CARD-PROOF-362, NC-GYM-CARD-PROOF-524
 #[test]
-#[ignore = "needs lane proof-kill"]
+#[ignore = "waits for lane proof-evidence: fails since the rows of external::CONDITIONAL are in scale::FLOORS"]
 fn a_failure_of_a_run_fails_the_suite_with_floors_and_without() {
     for floors in [true, false] {
         assert!(report(Scale::Fast, &right_runs(), floors).passed());
@@ -555,7 +552,6 @@ fn a_failure_of_a_run_fails_the_suite_with_floors_and_without() {
 
 // @spec NC-GYM-CARD-PROOF-363, NC-GYM-CARD-PROOF-364, NC-GYM-CARD-PROOF-365
 #[test]
-#[ignore = "waits for the coordinator: rows of external::CONDITIONAL in scale::FLOORS"]
 fn the_table_of_floors_has_a_row_for_each_conditional_assertion_of_the_suite() {
     let rows: BTreeMap<&str, [u64; 3]> = FLOORS.iter().filter(|f| f.suite == Suite::External).map(|f| (f.assertion, f.floors)).collect();
     assert_eq!(rows, BTreeMap::from(CONDITIONAL));
@@ -563,7 +559,6 @@ fn the_table_of_floors_has_a_row_for_each_conditional_assertion_of_the_suite() {
 
 // @spec NC-GYM-CARD-PROOF-524
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn one_case_alone_runs_alone_and_an_unknown_case_is_a_usage_error() {
     let report = external::external(&context("external-case", Some("dense-2"))).unwrap();
     assert_eq!((report.cases_passed, report.cases_failed), (1, 0), "{}", report.render());

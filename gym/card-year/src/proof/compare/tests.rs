@@ -867,7 +867,7 @@ fn case_ids_are_unique_so_that_one_case_can_be_run_again() {
 
 // @spec NC-GYM-CARD-PROOF-231
 #[test]
-#[ignore = "needs lane proof-kill"]
+#[ignore = "waits for lane proof-compare: the judged assertion needs its own floor (PROOF-458)"]
 fn a_case_that_differs_or_compared_nothing_fails_the_suite() {
     let case = OracleCase { id: "short".into(), fixture: "short".into(), seed: None, epochs: All };
     let good = Comparison { compared: vec![1], not_committed: vec![], sinks_whole: Some(true), ..Comparison::default() };

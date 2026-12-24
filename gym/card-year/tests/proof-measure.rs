@@ -24,7 +24,6 @@ fn scratch(name: &str) -> PathBuf {
 
 // @spec NC-GYM-CARD-PROOF-520
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn a_measurement_that_cannot_have_the_lock_exits_2_and_leaves_the_results_as_they_were() {
     let dir = scratch("locked");
     let (results, lock) = (dir.join("RESULTS.md"), dir.join("measure.lock"));
@@ -52,7 +51,7 @@ fn fewer_than_three_runs_exit_64_and_make_no_file() {
 // The real runs: processes, files, the probe's instants, a kill and a recovery, each with the digest of the untimed run.
 // @spec NC-GYM-CARD-PROOF-383, NC-GYM-CARD-PROOF-384, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, proof-evidence"]
+#[ignore = "waits for lane proof-measure: the dispatcher does not call timed-life yet"]
 fn every_measurement_is_made_over_a_small_stream_and_written_with_its_conditions() {
     let dir = scratch("real");
     let args = MeasureArgs {
@@ -100,7 +99,6 @@ fn every_measurement_is_made_over_a_small_stream_and_written_with_its_conditions
 // The text of this lane and the function of the other fit together.
 // @spec NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399, NC-GYM-CARD-PROOF-400
 #[test]
-#[ignore = "needs lane proof-evidence"]
 fn a_section_written_twice_stands_once_and_every_other_byte_is_as_it_was() {
     let dir = scratch("twice");
     let results = dir.join("RESULTS.md");

@@ -750,7 +750,6 @@ fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
 
 // @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate ops settle run-start proof-core proof-schedule proof-kill proof-compare"]
 fn determinism_passes_at_the_fast_scale() {
     let report = determinism::determinism(&context("determinism", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());
