@@ -2,7 +2,7 @@
 
 Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` deferred.
 
-`assemble`, `check_images`, `create_sinks`, `lock_dir`, `start`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 8 in `engine-design.md` §5.4. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
+`assemble`, `check_images`, `check_inputs`, `create_sinks`, `lock_dir`, `start`, `Options::validate`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 8 in `engine-design.md` §5.4. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
 
 ## Operators: declarations
 
@@ -146,6 +146,13 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-RUN-045** — If several start checks would fail, then `start` shall return the error of the first in this order: run directory, lock, partition, batch size, ring capacity, `stop_at_epoch`, opening `ingress.manifest`, opening `ingress.bin`, manifest content, length of `ingress.bin`, its SHA-256, end of the stream, savepoint images, `egress.bin`, `dlq.bin`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-046** — When `start` refuses at a start check, every file that existed in the run directory shall have the bytes it had before the call.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-047** — When `start` refuses at a start check, it shall have created no file in the run directory other than `lock`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-134** — `Options::validate` shall return, for any options, the error that `start` would return from its checks of partition, batch size, ring capacity and `stop_at_epoch`, in the order of `NC-GYM-CARD-ENGINE-RUN-045`, and otherwise success.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-135** — `Options::validate` shall perform no file operation.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-136** — If the options, `ingress.manifest` or `ingress.bin` would make `start` refuse in steps 2 to 6 of `engine-design.md` §5.4 (options, opening the two files, manifest, length and SHA-256 of the ingress, end of the stream), then `check_inputs` shall return the error, with the code name and exit code, that `start` would return for the same directory and options.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-137** — When no check of steps 2 to 6 of `engine-design.md` §5.4 fails for the given directory and options, `check_inputs` shall return the manifest parsed from the directory's `ingress.manifest`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-138** — If the options given to `check_inputs` are in range and the path given as directory does not exist or names something other than a directory, then `check_inputs` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-139** — `check_inputs` shall take no lock, so that its result is the same while a `DirLock` for the directory exists.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-140** — `check_inputs` shall create, change and remove no file and no directory.
 
 ## Start: the image check `check_images`
 
