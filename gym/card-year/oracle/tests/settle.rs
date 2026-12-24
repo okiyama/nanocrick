@@ -33,6 +33,7 @@ const PARAMS: Params = Params {
     days: 31,
     approvals: 4,
     issuers: 4,
+    rules_version: 1,
     run_tag: 0xC0FFEE,
 };
 

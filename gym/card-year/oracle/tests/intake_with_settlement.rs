@@ -32,6 +32,7 @@ fn tagged(world: &World, run_tag: u64) -> Model {
         days: world.days,
         approvals: world.approvals,
         issuers: world.issuers,
+        rules_version: 1,
         run_tag,
     };
     Model::new(&params).expect("accepted parameters")

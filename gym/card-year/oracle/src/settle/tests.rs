@@ -180,6 +180,7 @@ impl Table {
             days,
             approvals,
             issuers: 4,
+            rules_version: 1,
             run_tag: TAG,
         };
         let cycles = months_touched(&params);

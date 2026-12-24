@@ -29,6 +29,7 @@ fn params(world: &World) -> Params {
         days: world.days,
         approvals: world.approvals,
         issuers: world.issuers,
+        rules_version: 1,
         run_tag: 1,
     }
 }
@@ -71,6 +72,7 @@ fn the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one(
         days: 31,
         approvals: 0,
         issuers: 65_535,
+        rules_version: 1,
         run_tag: u64::MAX,
     };
     // `1 + A × (2 + C + N)` with C = 1. No product of an accepted width equals 2^32 - 2, so the bound

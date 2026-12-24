@@ -45,6 +45,9 @@ impl Plan {
                 return Err(format!("{name} is {value}, outside 1 ..= {largest}"));
             }
         }
+        if params.rules_version != 1 {
+            todo!()
+        }
         if params.run_tag == 0 {
             return Err("RUN_TAG is 0".to_string());
         }

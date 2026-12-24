@@ -21,6 +21,8 @@ pub struct Params {
     pub approvals: u32,
     /// `I`.
     pub issuers: u32,
+    /// `R`, the rules version the run follows.
+    pub rules_version: u32,
     /// `RUN_TAG`.
     pub run_tag: u64,
 }
@@ -44,6 +46,21 @@ pub struct Outcome {
     pub dead_letter: Option<DeadLetter>,
     /// An accepted CHECKPOINT: a barrier.
     pub checkpoint: bool,
+}
+
+/// The statement an account cut last (`proof-design.md` §9.1; PROOF-598).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LastStatement {
+    /// `cycle_index`.
+    pub cycle: u32,
+    /// Epoch day, the last day of the cycle.
+    pub closing_day: u32,
+    /// Epoch day on which payment is due.
+    pub due_day: u32,
+    /// Cents; negative for a credit balance.
+    pub new_balance: i64,
+    /// Cents; 0 at rules version 1.
+    pub minimum_due: u32,
 }
 
 mod legs;
@@ -143,6 +160,12 @@ impl Model {
     // @spec NC-GYM-CARD-PROOF-213, NC-GYM-CARD-RULES-WIRE-123
     pub fn slots(&self) -> Vec<u8> {
         self.table.clone()
+    }
+
+    /// The statement `account` cut last, as of the last push; `None` for an account without one and for
+    /// a number that is not below `A`. Changes nothing (PROOF-598 to PROOF-601).
+    pub fn last_statement(&self, account: u32) -> Option<LastStatement> {
+        settle::last_statement(&self.table, &self.params, account)
     }
 }
 

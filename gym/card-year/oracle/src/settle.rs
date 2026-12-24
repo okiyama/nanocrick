@@ -78,6 +78,17 @@ const UNLOGGED: u8 = 15;
 const NO_APPROVAL: u8 = 1;
 const OVER_CLEARED: u8 = 2;
 
+/// What `Model::last_statement` returns: the statement `account` cut last, or `None`. Its cost does not
+/// grow with the number of slots (`proof-design.md` §9.1).
+pub(crate) fn last_statement(
+    table: &[u8],
+    params: &Params,
+    account: u32,
+) -> Option<crate::LastStatement> {
+    let _ = (table, params, account);
+    todo!()
+}
+
 /// Applies one accepted TICK stamped `timestamp_ns` to the whole table (`slot_count × 64` bytes, slot
 /// `s` at bytes `64 × s ..= 64 × s + 63`), whether or not the TICK is effective.
 ///
