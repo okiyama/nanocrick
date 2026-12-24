@@ -1,0 +1,313 @@
+// lane: oracle-intake
+//! What the oracle's tests share: records and slots built by hand from the tables of
+//! `rules-design.md` §3 and §4. Nothing here calls the oracle, its CRC included, so that a mistake in
+//! the oracle cannot hide in its own test input.
+#![allow(dead_code)]
+
+pub type Record = [u8; 128];
+
+pub const DAY_NS: u64 = 86_400_000_000_000;
+pub const SECOND_NS: u64 = 1_000_000_000;
+pub const MAX_AMOUNT: i64 = 99_999_999;
+
+pub const OPEN: u16 = 1;
+pub const DECIDE: u16 = 2;
+pub const RECORD: u16 = 3;
+pub const CLEARING: u16 = 4;
+
+pub const TICK: u8 = 0xFC;
+pub const END: u8 = 0xFE;
+pub const CHECKPOINT: u8 = 0xFF;
+
+/// Merchant and merchant category every leg carries unless a test says otherwise.
+pub const MERCHANT: u32 = 0x0102_0304;
+pub const MCC: u16 = 0x1523;
+
+/// The parameters of a test run with `statements` (`C`) counted by hand.
+#[derive(Clone, Copy, Debug)]
+pub struct World {
+    pub accounts: u32,
+    pub start_day: u32,
+    pub days: u32,
+    pub statements: u32,
+    pub approvals: u32,
+    pub issuers: u32,
+}
+
+/// January and February 2028: two statements, 40 requests (more than the log holds), two issuers for
+/// three accounts. 133 slots: AUTH 1 to 3, LEDGER 4 to 6, STATEMENT 7 to 12, APPROVAL 13 to 132.
+pub const SMALL: World = World {
+    accounts: 3,
+    start_day: 21_184,
+    days: 60,
+    statements: 2,
+    approvals: 40,
+    issuers: 2,
+};
+
+/// The worked example of `rules-design.md` §10.
+pub const EXAMPLE: World = World {
+    accounts: 2,
+    start_day: 21_184,
+    days: 31,
+    statements: 1,
+    approvals: 4,
+    issuers: 4,
+};
+
+/// The parameters of the known-answer record, `rules-design.md` §3.6.
+pub const SLICE: World = World {
+    accounts: 1_000,
+    start_day: 21_184,
+    days: 31,
+    statements: 1,
+    approvals: 256,
+    issuers: 4,
+};
+
+impl World {
+    pub fn auth(&self, a: u32) -> u32 {
+        1 + a
+    }
+    pub fn ledger(&self, a: u32) -> u32 {
+        1 + self.accounts + a
+    }
+    pub fn statement(&self, a: u32, c: u32) -> u32 {
+        1 + 2 * self.accounts + a * self.statements + c
+    }
+    pub fn approval(&self, a: u32, n: u32) -> u32 {
+        1 + 2 * self.accounts + self.accounts * self.statements + a * self.approvals + n
+    }
+    pub fn slot_count(&self) -> u32 {
+        1 + self.accounts * (2 + self.statements + self.approvals)
+    }
+    pub fn start_ns(&self) -> u64 {
+        u64::from(self.start_day) * DAY_NS
+    }
+    pub fn open_ns(&self) -> u64 {
+        self.start_ns() - DAY_NS
+    }
+    pub fn end_ns(&self) -> u64 {
+        self.start_ns() + u64::from(self.days) * DAY_NS
+    }
+    /// The instant `seconds` after the start of the range.
+    pub fn at(&self, seconds: u64) -> u64 {
+        self.start_ns() + seconds * SECOND_NS
+    }
+    pub fn issuer(&self, a: u32) -> u16 {
+        (1 + a % self.issuers) as u16
+    }
+}
+
+pub fn put(record: &mut Record, offset: usize, bytes: &[u8]) {
+    record[offset..offset + bytes.len()].copy_from_slice(bytes);
+}
+
+/// CRC-32/ISO-HDLC, one bit at a time.
+pub fn bitwise_crc(bytes: &[u8]) -> u32 {
+    let mut crc = u32::MAX;
+    for &byte in bytes {
+        crc ^= u32::from(byte);
+        for _ in 0..8 {
+            crc = if crc & 1 == 1 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
+}
+
+/// `record` with a CRC that matches its other bytes. Does not touch `record_flags`.
+pub fn sealed(mut record: Record) -> Record {
+    put(&mut record, 40, &[0; 4]);
+    let crc = bitwise_crc(&record);
+    put(&mut record, 40, &crc.to_le_bytes());
+    record
+}
+
+/// `record` with `bytes` at `offset` and a matching CRC.
+pub fn with(record: &Record, offset: usize, bytes: &[u8]) -> Record {
+    let mut changed = *record;
+    put(&mut changed, offset, bytes);
+    sealed(changed)
+}
+
+/// `record` with `CRC_PRESENT` clear and a `record_crc32` that matches nothing.
+pub fn without_crc(record: &Record) -> Record {
+    let mut changed = sealed(*record);
+    changed[44] &= 0xFE;
+    changed[40] ^= 0x5A;
+    changed
+}
+
+fn data(kind: u16, slot: u32, amount: i64, timestamp_ns: u64) -> Record {
+    let mut record = [0; 128];
+    put(&mut record, 0, &7_u64.to_le_bytes());
+    put(&mut record, 8, &timestamp_ns.to_le_bytes());
+    put(&mut record, 16, &slot.to_le_bytes());
+    put(&mut record, 20, &kind.to_le_bytes());
+    record[22] = 0x01;
+    record[23] = 0xA0;
+    put(&mut record, 24, &amount.to_le_bytes());
+    record[44] = 0x01;
+    record
+}
+
+/// An `ACCOUNT_OPEN` stamped an hour before the range starts.
+pub fn open(world: &World, a: u32, limit: i64, cycle_day: u8) -> Record {
+    let mut record = data(
+        OPEN,
+        world.auth(a),
+        limit,
+        world.start_ns() - 3_600 * SECOND_NS,
+    );
+    record[64] = cycle_day;
+    sealed(record)
+}
+
+/// A well-addressed `AUTH_DECIDE`, `AUTH_RECORD` or `CLEARING`, routed to the account's issuer.
+pub fn leg_at(world: &World, kind: u16, a: u32, n: u32, amount: i64, timestamp_ns: u64) -> Record {
+    let slot = if kind == DECIDE {
+        world.auth(a)
+    } else {
+        world.approval(a, n)
+    };
+    let mut record = data(kind, slot, amount, timestamp_ns);
+    put(&mut record, 64, &world.auth(a).to_le_bytes());
+    put(&mut record, 68, &world.approval(a, n).to_le_bytes());
+    put(&mut record, 72, &MERCHANT.to_le_bytes());
+    put(&mut record, 76, &MCC.to_le_bytes());
+    put(&mut record, 78, &world.issuer(a).to_le_bytes());
+    sealed(record)
+}
+
+/// The same, stamped 34,200 seconds (09:30) into the range.
+pub fn leg(world: &World, kind: u16, a: u32, n: u32, amount: i64) -> Record {
+    leg_at(world, kind, a, n, amount, world.at(34_200))
+}
+
+pub fn control(status: u8, sequence_id: u64, timestamp_ns: u64) -> Record {
+    let mut record = [0; 128];
+    put(&mut record, 0, &sequence_id.to_le_bytes());
+    put(&mut record, 8, &timestamp_ns.to_le_bytes());
+    record[22] = status;
+    record[44] = 0x01;
+    sealed(record)
+}
+
+/// The known-answer record of `rules-design.md` §3.6, from its printed bytes.
+pub fn known_answer() -> Record {
+    let mut record = [0; 128];
+    let rows: [u128; 5] = [
+        0xf00300000000000000f0191813a56619,
+        0x2a000000020001a03930000000000000,
+        0x000000000000000068c01b9801000000,
+        0x00000000000000000000000000000000,
+        0x2a000000c03400004d00000023150200,
+    ];
+    for (row, bytes) in rows.iter().enumerate() {
+        put(&mut record, row * 16, &bytes.to_be_bytes());
+    }
+    record
+}
+
+pub fn slot(table: &[u8], id: u32) -> [u8; 64] {
+    let start = id as usize * 64;
+    let mut bytes = [0; 64];
+    bytes.copy_from_slice(&table[start..start + 64]);
+    bytes
+}
+
+pub fn u16_at(slot: &[u8; 64], offset: usize) -> u16 {
+    u16::from_le_bytes([slot[offset], slot[offset + 1]])
+}
+pub fn u32_at(slot: &[u8; 64], offset: usize) -> u32 {
+    u32::from(u16_at(slot, offset)) | u32::from(u16_at(slot, offset + 2)) << 16
+}
+pub fn u64_at(slot: &[u8; 64], offset: usize) -> u64 {
+    u64::from(u32_at(slot, offset)) | u64::from(u32_at(slot, offset + 4)) << 32
+}
+pub fn i64_at(slot: &[u8; 64], offset: usize) -> i64 {
+    u64_at(slot, offset) as i64
+}
+
+fn fill(slot: &mut [u8; 64], offset: usize, bytes: &[u8]) {
+    slot[offset..offset + bytes.len()].copy_from_slice(bytes);
+}
+
+/// An AUTH slot, `rules-design.md` §4.3. `bytes` leaves every reserved byte zero.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AuthSlot {
+    pub status: u8,
+    pub cycle_day: u8,
+    pub window_base: u16,
+    pub window_next: u16,
+    pub open_to_buy: i64,
+    pub decision_log: u64,
+    pub credit_limit: u32,
+    pub holds_window: u32,
+}
+
+impl AuthSlot {
+    pub fn bytes(&self) -> [u8; 64] {
+        let mut slot = [0; 64];
+        slot[0] = self.status;
+        slot[1] = self.cycle_day;
+        fill(&mut slot, 2, &self.window_base.to_le_bytes());
+        fill(&mut slot, 4, &self.window_next.to_le_bytes());
+        fill(&mut slot, 8, &self.open_to_buy.to_le_bytes());
+        fill(&mut slot, 16, &self.decision_log.to_le_bytes());
+        fill(&mut slot, 24, &self.credit_limit.to_le_bytes());
+        fill(&mut slot, 28, &self.holds_window.to_le_bytes());
+        slot
+    }
+}
+
+/// An APPROVAL slot, `rules-design.md` §4.6. `bytes` leaves every reserved byte zero.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ApprovalSlot {
+    pub legs: u8,
+    pub mcc: u16,
+    pub request_amount: u32,
+    pub request_s: u32,
+    pub merchant: u32,
+    pub clearing_amount: u32,
+    pub clearing_s: u32,
+    pub state: u8,
+    pub response: u8,
+    pub flags: u8,
+    pub hold: u32,
+    pub posted: u32,
+    pub settled_s: u32,
+}
+
+impl ApprovalSlot {
+    pub fn bytes(&self) -> [u8; 64] {
+        let mut slot = [0; 64];
+        slot[0] = self.legs;
+        fill(&mut slot, 2, &self.mcc.to_le_bytes());
+        fill(&mut slot, 4, &self.request_amount.to_le_bytes());
+        fill(&mut slot, 8, &self.request_s.to_le_bytes());
+        fill(&mut slot, 12, &self.merchant.to_le_bytes());
+        fill(&mut slot, 16, &self.clearing_amount.to_le_bytes());
+        fill(&mut slot, 20, &self.clearing_s.to_le_bytes());
+        slot[48] = self.state;
+        slot[49] = self.response;
+        slot[50] = self.flags;
+        fill(&mut slot, 52, &self.hold.to_le_bytes());
+        fill(&mut slot, 56, &self.posted.to_le_bytes());
+        fill(&mut slot, 60, &self.settled_s.to_le_bytes());
+        slot
+    }
+}
+
+/// The table positions at which `before` and `after` differ, as (slot, byte of the slot).
+pub fn differences(before: &[u8], after: &[u8]) -> Vec<(u32, usize)> {
+    assert_eq!(before.len(), after.len(), "the table keeps its size");
+    (0..before.len())
+        .filter(|&at| before[at] != after[at])
+        .map(|at| ((at / 64) as u32, at % 64))
+        .collect()
+}
