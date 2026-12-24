@@ -2,7 +2,7 @@
 //! `card-year check` (`proof-design.md` §2, §8).
 
 use super::args::{CheckArgs, ImageSource};
-use super::check::{barriers, check_stored, io_error, kept_epochs, transitions, Barrier, CheckInput, Invariant, PaymentNote};
+use super::check::{check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, PaymentNote};
 use super::image::{check_belongs, newest, Image, RunTag, UNTAGGED};
 use super::epochs::Epochs;
 use super::rundir::EPOCHS;
@@ -59,8 +59,9 @@ pub(crate) fn judge(subject: &Subject<'_>, out: &mut dyn Write) -> Result<Comman
         clean: own.flatten().map(|barrier| barrier.clean),
         egress: subject.egress,
         previous: subject.previous.or(latest).map(|(_, slots)| slots),
+        payments: subject.payments,
     };
-    let mut report = check_stored(&input, subject.payments);
+    let mut report = check_image(&input);
     // The named image and the latest of the directory are both compared.
     if let (Some(_), Some((_, slots))) = (subject.previous, latest) {
         let seen: BTreeSet<String> = report.violations.iter().map(ToString::to_string).collect();
@@ -192,16 +193,15 @@ fn check_dir(dir: &Path, previous: Option<&Path>, out: &mut dyn Write) -> Result
         }
     }
 
-    let path = dir.join(files::INGRESS);
-    let barriers = barriers(&mut std::fs::File::open(&path).map_err(|e| io_error(&path, &e))?, &constants)?;
+    let notes = stream_notes_of(dir, &constants)?;
     let path = dir.join(files::EGRESS);
     let egress = std::fs::read(&path).map_err(|e| io_error(&path, &e))?;
     let subject = Subject {
         constants: &constants,
         well_formed: manifest.kind() == Kind::WellFormed,
         image: bytes(&checked),
-        barriers: Some(&barriers),
-        payments: None,
+        barriers: Some(&notes.barriers),
+        payments: Some(&notes.payments),
         egress: Some(&egress),
         previous: previous.as_ref().map(bytes),
         others: others.iter().map(bytes).collect(),

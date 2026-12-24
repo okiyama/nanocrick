@@ -73,8 +73,9 @@ fn stored(t: &Hand, clean: Option<bool>, payments: &[PaymentNote]) -> CheckRepor
         clean,
         egress: Some(&t.egress_bytes()),
         previous: None,
+        payments: Some(payments),
     };
-    check_stored(&input, Some(payments))
+    check_image(&input)
 }
 
 fn is_skipped(report: &CheckReport, n: u8) -> bool {
@@ -96,6 +97,7 @@ fn one_version_2_table_is_enough_for_v1_to_v13_v19_and_v20_whether_or_not_the_st
                 clean: None,
                 egress: None,
                 previous: None,
+                payments: None,
             };
             let report = check_image(&input);
             // The approval flags of the hand-built stream are the only thing a well-formed one may not have.
@@ -264,6 +266,9 @@ fn v19_reports_a_minimum_that_is_not_the_one_the_rules_give_for_the_new_balance(
     let t = paying();
     let s = t.statement(0, 1);
     holds_until_changed(&t, v(19), &[(s, stmt2::MINIMUM, 2_499, s, "minimum_due"), (s, stmt::NEW, 2_499, s, "minimum_due")]);
+    // Every cut statement of every account, not the last of the first alone.
+    let (first, other) = (t.statement(0, 0), t.statement(1, 0));
+    holds_until_changed(&t, v(19), &[(first, stmt2::MINIMUM, 2_499, first, "minimum_due"), (other, stmt2::MINIMUM, 2_500, other, "minimum_due")]);
     for (balance, minimum) in [
         (i64::MIN, 0),
         (-1, 0),
@@ -332,6 +337,43 @@ fn v20_judges_the_mark_on_a_statement_by_the_due_day_the_minimum_and_the_payment
     }
     // Before the first statement nothing was due.
     assert_eq!(v20(&t.with(s0, stmt2::FLAGS, 1)), [(s0, "flags")]);
+}
+
+/// One account after the TICK of 2 March 00:00 with three cut statements. The minimum of the first was met, 2,499 of
+/// the 2,500 of the second were paid.
+fn three_statements() -> Hand {
+    let mut t = version_2(Hand::new(1, 91, 4));
+    let settled = JAN_1 as u64 + 61;
+    t.set(0, &[(world::RUN_TAG, 7), (world::LAST_SETTLE, (settled * DAY) as i64), (world::DAYS_CLOSED, 61), (world::WINDOWS, 1_465)]);
+    t.set(1, &[(auth::STATUS, 1), (auth::CYCLE_DAY, 1), (auth::BASE, 1), (auth::NEXT, 1), (auth::OTB, 24_999), (auth::LIMIT, 50_000)]);
+    t.set(2, &[(ledger::POSTED, 25_001), (ledger::CLOSED, 3), (ledger2::NEXT, 2)]);
+    // Previous balance, purchases, payments, closing day, due day, mark.
+    let rows = [(0, 30_000, 0, 21_184, 21_207, 0), (30_000, 0, 2_500, 21_215, 21_238, 0), (27_500, 0, 2_499, 21_244, 21_267, 1)];
+    for (c, (previous, purchases, payments, closing, due, mark)) in (0u32..).zip(rows) {
+        let s = t.statement(0, c);
+        t.set(s, &[(stmt::PREVIOUS, previous), (stmt::PURCHASES, purchases), (stmt::NEW, previous + purchases - payments)]);
+        t.set(s, &[(stmt::CLOSING, closing), (stmt::CUT, closing + 1), (stmt::DUE, due), (stmt::INDEX, c.into()), (stmt::STATUS, 1)]);
+        t.set(s, &[(stmt2::PAYMENTS, payments), (stmt2::MINIMUM, 2_500), (stmt2::FLAGS, mark)]);
+    }
+    let first = t.approval(0, 0);
+    approval(&mut t, first, [3, 30_000, 30_000, 2, 1, 0, 0, 30_000]);
+    t.egress = vec![first];
+    t
+}
+
+// @spec NC-GYM-CARD-RULES-INV-031, NC-GYM-CARD-PROOF-201
+#[test]
+fn v20_judges_the_mark_on_every_statement_by_the_one_directly_before_it() {
+    let t = three_statements();
+    let (s1, s2) = (t.statement(0, 1), t.statement(0, 2));
+    let changes = [
+        (s2, stmt2::FLAGS, 0, s2, "flags"),
+        // Each operand of the second pair is that of the second statement.
+        (s1, stmt2::MINIMUM, 0, s2, "flags"),
+        (s1, stmt::DUE, 21_244, s2, "flags"),
+        (s1, stmt2::PAYMENTS, 2_499, s1, "flags"),
+    ];
+    holds_until_changed(&t, v(20), &changes);
 }
 
 /// The mark on the ledger, for the last statement.
@@ -403,9 +445,9 @@ fn a_version_2_table_of_arbitrary_bytes_is_reported_and_never_panics() {
 #[test]
 fn v21_reports_a_payment_left_uncredited_at_a_clean_barrier_and_is_skipped_at_any_other() {
     let t = paying();
-    let l = t.ledger(0);
+    let (l, other) = (t.ledger(0), t.ledger(1));
     // The first and the last of the six bytes.
-    let changes = [(l, ledger2::WINDOW, 1, l, "payments_window"), (l, F(37, 1), 1, l, "payments_window")];
+    let changes = [(l, ledger2::WINDOW, 1, l, "payments_window"), (l, F(37, 1), 1, l, "payments_window"), (other, ledger2::WINDOW, 1, other, "payments_window")];
     holds_until_changed(&t, v(21), &changes);
     assert_eq!(found(&t.with(l, ledger2::NEXT, 0xFFFF).check(Some(true), false, None), v(21)), [], "payment_next is no part of it");
     let waiting = t.with(l, ledger2::WINDOW, 1);
@@ -433,7 +475,7 @@ fn v22_compares_the_ledger_with_the_payments_taken_before_the_barrier() {
     // The table changes.
     assert_eq!(v22(&t.with(l, ledger2::NEXT, 7), &notes(0)), [(l, "payment_next")]);
     assert_eq!(v22(&t.with(l, ledger2::NEXT, 0), &notes(0)), [(l, "payment_next")]);
-    for (slot, f, value) in [(l, ledger2::WINDOW, 1), (l, ledger2::PAYMENTS, 2_999), (t.statement(0, 1), stmt2::PAYMENTS, 9_999)] {
+    for (slot, f, value) in [(l, ledger2::WINDOW, 1), (l, ledger2::PAYMENTS, 2_999), (t.statement(0, 0), stmt2::PAYMENTS, 1), (t.statement(0, 1), stmt2::PAYMENTS, 9_999)] {
         assert_eq!(v22(&t.with(slot, f, value), &notes(0)), [(l, "payments_window")]);
     }
     // A statement that is not cut is no place for a payment.
@@ -444,6 +486,11 @@ fn v22_compares_the_ledger_with_the_payments_taken_before_the_barrier() {
     assert_eq!(v22(&waiting, &notes(0)), []);
     // The payments change: the last one is gone, and one is of the other account.
     assert_eq!(v22(&t, &notes(0)[..1]), [(l, "payment_next"), (l, "payments_window")]);
+    // An account nobody paid has taken nothing, whether or not the stream holds payments of others.
+    assert_eq!(v22(&t, &[]), [(l, "payment_next"), (l, "payments_window")]);
+    let unpaid = t.ledger(1);
+    assert_eq!(v22(&t.with(unpaid, ledger2::NEXT, 1), &notes(0)), [(unpaid, "payment_next")]);
+    assert_eq!(v22(&t.with(unpaid, ledger2::WINDOW, 1), &notes(0)), [(unpaid, "payments_window")]);
     let mut other = notes(0);
     other[2].account = 1;
     let both = [(l, "payment_next"), (l, "payments_window"), (t.ledger(1), "payment_next"), (t.ledger(1), "payments_window")];
@@ -509,6 +556,12 @@ fn violations_of_v19_to_v23_carry_the_value_required_and_the_value_found() {
     assert!(v20.starts_with(&format!("V20: {epoch} {l1}, field past_due: expected 1")) && v20.ends_with("found 0"), "{v20}");
     assert_eq!(line(changed(l0, ledger2::WINDOW, 7), 21), format!("V21: {epoch} {l0}, field payments_window: expected 0, found 7"));
     assert_eq!(line(changed(l0, ledger2::NEXT, 7), 22), format!("V22: {epoch} {l0}, field payment_next: expected 8, found 7"));
+    // For the sum: what `payments_window` holds, and what it would have to hold beside the other two.
+    let sum = |slot, f, value| line(changed(slot, f, value), 22);
+    let window = format!("V22: {epoch} {l0}, field payments_window: expected");
+    assert_eq!(sum(l0, ledger2::WINDOW, 7), format!("{window} 0, found 7"));
+    assert_eq!(sum(l0, ledger2::PAYMENTS, 2_999), format!("{window} 1, found 0"));
+    assert_eq!(sum(s1, stmt2::PAYMENTS, 10_001), format!("{window} -1, found 0"));
     let v23 = line(t.with(l1, ledger2::PAST_DUE, 0).check(None, false, Some(&t)), 23);
     assert!(v23.starts_with(&format!("V23: {epoch} {l1}, field past_due: expected 1")) && v23.ends_with("found 0"), "{v23}");
 }
@@ -605,14 +658,26 @@ fn a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted
             (what, r)
         })
         .collect();
+    // Every byte and bit that has to be zero, not only the first and the last.
+    let mut with = |what, edit: &dyn Fn(&mut WireRecord)| {
+        let mut r = base();
+        edit(&mut r);
+        r.record_crc32 = record_crc32(&r);
+        bad.push((what, r));
+    };
+    for at in 0..16 {
+        with("a byte of op_scratch", &|r| r.op_scratch[at] = 1);
+    }
+    for at in 6..64 {
+        with("a payload byte behind the number", &|r| r.payload[at] = 1);
+    }
+    for bit in 1..8 {
+        with("a bit of record_flags", &|r| r.record_flags |= 1 << bit);
+    }
     bad.push(("a wrong CRC", stale(base())));
     let mut unsealed = base();
     (unsealed.record_flags, unsealed.record_crc32) = (0, 0);
     bad.push(("no CRC", unsealed));
-    let mut flags = base();
-    flags.record_flags = 3;
-    flags.record_crc32 = record_crc32(&flags);
-    bad.push(("record_flags bit 1", flags));
     let good = pay(0, 1, 2_500, START + DAY);
     for (what, record) in bad {
         assert!(oracle(2).push(wire_record::to_bytes(&record)).dead_letter.is_some(), "{what}: the oracle accepts it");
@@ -679,7 +744,8 @@ fn the_notes_hold_the_barriers_as_well_and_version_1_has_no_payment() {
     let records = [paid, tick(START), checkpoint(1), paid, checkpoint(2)];
     for rules_version in [1, 2] {
         let notes = noted(&records, rules_version);
-        assert_eq!(notes.barriers, BTreeMap::from([(2, true), (4, false)]));
+        let barrier = |epoch_id, clean| Barrier { epoch_id, clean };
+        assert_eq!(notes.barriers, BTreeMap::from([(2, barrier(1, true)), (4, barrier(2, false))]));
         assert_eq!(notes.payments.len(), if rules_version == 2 { 2 } else { 0 });
     }
 }
@@ -792,11 +858,12 @@ impl Run {
             well_formed: false,
             header: &image.header,
             slots: &image.slots,
-            clean: notes.barriers.get(&(image.header.ingress_record_offset - 1)).copied(),
+            clean: notes.barriers.get(&(image.header.ingress_record_offset - 1)).map(|b| b.clean),
             egress: Some(&self.egress),
             previous,
+            payments: Some(&notes.payments),
         };
-        check_stored(&input, Some(&notes.payments))
+        check_image(&input)
     }
     fn notes(&self) -> StreamNotes {
         stream_notes(&mut &self.ingress[..], &RunConstants::new(&parameters(2)).unwrap()).unwrap()

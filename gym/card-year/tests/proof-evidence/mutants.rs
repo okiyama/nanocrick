@@ -4,7 +4,7 @@
 
 use super::tiers::{rust_files, tests_of};
 use super::{executable, read, scratch, workspace, write, Small, ONE_PASSED, SMALL_LIST, SMALL_SOURCE};
-use nc_gym_card::proof::check::{check_image, clean_barriers, CheckInput, Invariant};
+use nc_gym_card::proof::check::{check_image, stream_notes, CheckInput, Invariant};
 use nc_gym_card::proof::fixtures::Stream;
 use nc_gym_card::proof::memory::run_in_memory;
 use nc_gym_card::proof::mutants::*;
@@ -187,7 +187,7 @@ fn the_invariants_hold_over_a_stream_with_both_decline_codes() {
     let constants = run_constants(&stream.manifest).unwrap();
     let run = run_in_memory(&stream.manifest, stream.records.clone(), &Topology::default(), true).unwrap();
     let ingress = std::fs::read(stream.dir.join(files::INGRESS)).unwrap();
-    let clean = clean_barriers(&mut ingress.as_slice(), &constants).unwrap();
+    let notes = stream_notes(&mut ingress.as_slice(), &constants).unwrap();
     let (mut evaluated, mut previous) = (BTreeSet::new(), None);
     for (_, image) in &run.images {
         let report = check_image(&CheckInput {
@@ -195,9 +195,10 @@ fn the_invariants_hold_over_a_stream_with_both_decline_codes() {
             well_formed: false,
             header: &image.header,
             slots: &image.slots,
-            clean: clean.get(&(image.header.ingress_record_offset - 1)).copied(),
+            clean: notes.barriers.get(&(image.header.ingress_record_offset - 1)).map(|b| b.clean),
             egress: Some(&run.egress),
             previous,
+            payments: Some(&notes.payments),
         });
         assert_eq!(report.violations, []);
         evaluated.extend(report.evaluated);

@@ -7,13 +7,14 @@ use super::image::Image;
 use super::{pool, rundir, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{files, run_constants};
 use crate::wire::{
-    dom, fields, flags, legs, log_entry, record, reserved, response, state, ApprovalSlot, AuthSlot, LedgerSlot, RunConstants, SlotKind,
-    StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, LOG_ENTRIES, STATEMENT_IS_CUT,
+    dom, fields, flags, legs, log_entry, record, reserved, response, state, statement_flags, ApprovalSlot, AuthSlot, LedgerSlot, PaymentPayload,
+    RecordKind, RunConstants, SlotKind, StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, LOG_ENTRIES, MAX_AMOUNT, MAX_PAYMENT_NUMBER,
+    MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, STATEMENT_IS_CUT,
 };
 use crate::world::{mutation_kinds, Kind, Manifest};
-use nanocrick::abi::status;
+use nanocrick::abi::{status, NC_RECFLAG_CRC_PRESENT};
 use nanocrick::validate::{is_control, validate, ValidationCtx};
-use nanocrick::{NcError, SavepointHeader};
+use nanocrick::{NcError, SavepointHeader, WireRecord};
 use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::io::{BufReader, ErrorKind, Read};
@@ -23,7 +24,7 @@ use std::process::Command;
 /// What the checker evaluates (§8, first table).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Invariant {
-    /// `V1` to `V18` of `rules-design.md` §7, by number.
+    /// `V1` to `V23` of `rules-design.md` §7, by number; those from `V19` on belong to rules version 2.
     V(u8),
     /// `window_next >= window_base`, `INV-029` of the rules leaf, which has no V number (PROOF-545).
     WindowOrder,
@@ -36,7 +37,7 @@ pub enum Invariant {
 }
 
 impl Invariant {
-    /// The name every output uses: `V1` to `V18`, `INV-029`, `recon_breaks`, `ticks_ignored`, `approval_flags`.
+    /// The name every output uses: `V1` to `V23`, `INV-029`, `recon_breaks`, `ticks_ignored`, `approval_flags`.
     pub fn name(self) -> String {
         match self {
             Invariant::V(n) => format!("V{n}"),
@@ -85,12 +86,14 @@ pub struct CheckInput<'a> {
     pub header: &'a SavepointHeader,
     /// Its slot region, `slot_count × 64` bytes of any content.
     pub slots: &'a [u8],
-    /// Whether the barrier is clean, from [`clean_barriers`]; for V14 to V16.
+    /// Whether the barrier is clean, from [`stream_notes`]; for V14 to V16 and V21.
     pub clean: Option<bool>,
     /// The egress file, at least up to the header's offset; for V17.
     pub egress: Option<&'a [u8]>,
-    /// The slot region of the latest image of an earlier epoch; for V18.
+    /// The slot region of the latest image of an earlier epoch; for V18 and V23.
     pub previous: Option<&'a [u8]>,
+    /// The accepted PAYMENTs of the whole ingress, from [`stream_notes`]; for V22.
+    pub payments: Option<&'a [PaymentNote]>,
 }
 
 /// The result for one image (§8; PROOF-174 to PROOF-188).
@@ -122,24 +125,10 @@ pub struct PaymentNote {
 /// What the checker notes in one pass over an ingress.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct StreamNotes {
-    /// The barriers, as [`clean_barriers`] gives them.
-    pub barriers: BTreeMap<u64, bool>,
+    /// The accepted CHECKPOINTs by position. An image's is at `ingress_record_offset − 1`.
+    pub barriers: BTreeMap<u64, Barrier>,
     /// The accepted PAYMENTs in stream order; none at rules version 1.
     pub payments: Vec<PaymentNote>,
-}
-
-/// Reads an ingress once and notes its barriers and its accepted PAYMENTs (§8; PROOF-589, PROOF-590).
-pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<StreamNotes, ProofError> {
-    let _ = (ingress, constants);
-    todo!("rules version 2: note the accepted payments")
-}
-
-/// [`check_image`] for an image of a run directory: `payments` are those of its whole ingress, for V22. With `None`
-/// V22 is skipped.
-pub fn check_stored(input: &CheckInput<'_>, payments: Option<&[PaymentNote]>) -> CheckReport {
-    // Rules version 2 is still to come.
-    let _ = payments;
-    check_image(input)
 }
 
 /// The 64 bytes of a slot.
@@ -171,25 +160,34 @@ impl Finder {
 /// Evaluates the invariants over one image. Reads no file; accepts any slot bytes. Sums and bounds are
 /// computed in a width that cannot overflow (`rules-design.md` §2.3).
 // @spec NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-175, NC-GYM-CARD-PROOF-176, NC-GYM-CARD-PROOF-179, NC-GYM-CARD-PROOF-186, NC-GYM-CARD-PROOF-187, NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-545
-// @spec NC-GYM-CARD-RULES-INV-019, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-021
+// @spec NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-588, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-592
+// @spec NC-GYM-CARD-RULES-INV-019, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-INV-035
 pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
     let mut report = CheckReport::default();
     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };
     let clean = input.clean == Some(true);
+    let version_2 = input.constants.rules_version() == 2;
 
     world(input, &mut f);
     for account in 0..input.constants.accounts() {
         books(input, account, &mut f);
         statements(input, account, &mut f);
+        if version_2 {
+            dues(input, account, &mut f);
+        }
         approvals(input, account, clean, &mut f);
     }
     reserved_bytes(input, &mut f);
     report.evaluated.extend((1..=13).map(Invariant::V));
+    if version_2 {
+        report.evaluated.extend([19, 20].map(Invariant::V));
+    }
 
+    let when_clean = (14..=16).chain(version_2.then_some(21)).map(Invariant::V);
     match input.clean {
-        Some(true) => report.evaluated.extend((14..=16).map(Invariant::V)),
-        Some(false) => report.skipped.extend((14..=16).map(|n| (Invariant::V(n), "the barrier is not clean"))),
-        None => report.skipped.extend((14..=16).map(|n| (Invariant::V(n), "nothing says whether the barrier is clean"))),
+        Some(true) => report.evaluated.extend(when_clean),
+        Some(false) => report.skipped.extend(when_clean.map(|i| (i, "the barrier is not clean"))),
+        None => report.skipped.extend(when_clean.map(|i| (i, "nothing says whether the barrier is clean"))),
     }
     match input.egress {
         Some(egress) => {
@@ -198,12 +196,21 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
         }
         None => report.skipped.push((Invariant::V(17), "no egress file")),
     }
+    let between = [Some(18), version_2.then_some(23)].into_iter().flatten().map(Invariant::V);
     match input.previous {
         Some(previous) => {
             f.violations.extend(transitions(input, previous));
-            report.evaluated.push(Invariant::V(18));
+            report.evaluated.extend(between);
         }
-        None => report.skipped.push((Invariant::V(18), "no image of an earlier epoch")),
+        None => report.skipped.extend(between.map(|i| (i, "no image of an earlier epoch"))),
+    }
+    match input.payments {
+        _ if !version_2 => {}
+        Some(payments) => {
+            arrived_payments(input, payments, &mut f);
+            report.evaluated.push(Invariant::V(22));
+        }
+        None => report.skipped.push((Invariant::V(22), "no ingress")),
     }
     report.evaluated.push(Invariant::WindowOrder);
     let well_formed_only = [Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags];
@@ -213,6 +220,8 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
         report.skipped.extend(well_formed_only.map(|i| (i, "the stream is not well formed")));
     }
 
+    report.evaluated.sort();
+    report.skipped.sort_by_key(|(invariant, _)| *invariant);
     f.violations.sort_by_key(|v| (v.invariant, v.slot));
     report.violations = f.violations;
     report
@@ -231,8 +240,8 @@ fn world(input: &CheckInput<'_>, f: &mut Finder) {
     }
 }
 
-/// The sums and figures of one account: V1, V2, V14, V15 and INV-029.
-// @spec NC-GYM-CARD-RULES-INV-001, NC-GYM-CARD-RULES-INV-002, NC-GYM-CARD-RULES-INV-014, NC-GYM-CARD-RULES-INV-015, NC-GYM-CARD-RULES-INV-029
+/// The sums and figures of one account: V1, V2, V14, V15, V21 and INV-029.
+// @spec NC-GYM-CARD-RULES-INV-001, NC-GYM-CARD-RULES-INV-002, NC-GYM-CARD-RULES-INV-014, NC-GYM-CARD-RULES-INV-015, NC-GYM-CARD-RULES-INV-029, NC-GYM-CARD-RULES-INV-032
 fn books(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     let c = input.constants;
     let (auth_id, ledger_id) = (c.auth(account), c.ledger(account));
@@ -245,16 +254,38 @@ fn books(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     }
     let (balance, holds) = (i128::from(ledger.posted_balance()), i128::from(ledger.confirmed_holds()));
     f.equal(Invariant::V(1), ledger_id, "confirmed_holds", held, holds);
-    f.equal(Invariant::V(2), ledger_id, "posted_balance", posted, balance);
+    let paid = statement_payments(input, account) + cycle_payments(input, account);
+    f.equal(Invariant::V(2), ledger_id, "posted_balance", posted - paid, balance);
     if input.clean == Some(true) {
         let left = i128::from(auth.credit_limit()) - balance - holds;
         f.equal(Invariant::V(14), auth_id, "open_to_buy", left, auth.open_to_buy().into());
         f.require(auth.decision_log() == 0, Invariant::V(15), auth_id, "decision_log", 0, format_args!("{:#x}", auth.decision_log()));
         f.equal(Invariant::V(15), auth_id, "holds_window", 0, auth.holds_window().into());
         f.equal(Invariant::V(15), auth_id, "window_base", auth.window_next().into(), auth.window_base().into());
+        if c.rules_version() == 2 {
+            f.equal(Invariant::V(21), ledger_id, "payments_window", 0, ledger.payments_window().into());
+        }
     }
     let (base, next) = (auth.window_base(), auth.window_next());
     f.require(next >= base, Invariant::WindowOrder, auth_id, "window_next", format_args!("at least {base}"), next);
+}
+
+/// The sum of `payments` over the cut statements of an account; 0 at rules version 1, where no byte of them is read.
+fn statement_payments(input: &CheckInput<'_>, account: u32) -> i128 {
+    let c = input.constants;
+    if c.rules_version() != 2 {
+        return 0;
+    }
+    let cut = u32::from(LedgerSlot(slot(input.slots, c.ledger(account))).cycles_closed()).min(c.statements());
+    (0..cut).map(|cycle| i128::from(StatementSlot(slot(input.slots, c.statement(account, cycle))).payments())).sum()
+}
+
+/// `cycle_payments` of an account; 0 at rules version 1, where no byte of it is read.
+fn cycle_payments(input: &CheckInput<'_>, account: u32) -> i128 {
+    match input.constants.rules_version() {
+        2 => LedgerSlot(slot(input.slots, input.constants.ledger(account))).cycle_payments().into(),
+        _ => 0,
+    }
 }
 
 /// The statements of one account: V3 to V6. A `cycles_closed` above `C` breaks V3 alone, at the LEDGER slot; V3, V4
@@ -280,7 +311,8 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
         f.equal(Invariant::V(3), id, "status", STATEMENT_IS_CUT.into(), s.status().into());
         f.equal(Invariant::V(3), id, "cycle_index", cycle.into(), s.cycle_index().into());
         f.equal(Invariant::V(3), id, "previous_balance", last, previous);
-        f.equal(Invariant::V(3), id, "new_balance", previous + i128::from(s.purchases()), new);
+        let payments = if c.rules_version() == 2 { i128::from(s.payments()) } else { 0 };
+        f.equal(Invariant::V(3), id, "new_balance", previous + i128::from(s.purchases()) - payments, new);
         last = new;
 
         let (closing, cut, due) = (s.closing_day(), s.cut_day(), s.due_day());
@@ -291,7 +323,7 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
         let expected = format_args!("a day {due_dom} of a month, not before day {earliest}");
         f.require(i32::from(dom(due)) == due_dom && u64::from(due) >= earliest, v6, id, "due_day", expected, due);
     }
-    let expected = last + i128::from(ledger.cycle_purchases());
+    let expected = last + i128::from(ledger.cycle_purchases()) - cycle_payments(input, account);
     f.equal(Invariant::V(4), ledger_id, "posted_balance", expected, ledger.posted_balance().into());
     for cycle in closed..c.statements() {
         let id = c.statement(account, cycle);
@@ -300,6 +332,106 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
             f.equal(Invariant::V(5), id, field.name, 0, field.read(bytes));
         }
         reserved_is_zero(Invariant::V(5), SlotKind::Statement, c.rules_version(), id, bytes, f);
+    }
+}
+
+/// The minimum payment for a balance (`rules-design.md` §6.5).
+fn minimum_payment(balance: i64) -> i64 {
+    if balance <= 0 {
+        return 0;
+    }
+    balance.min(MAX_AMOUNT).min((balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR))
+}
+
+/// What one table says about the due test of a statement.
+struct DueTest {
+    /// The statement's due day lies before the day up to which the credits are known.
+    tested: bool,
+    /// The last settlement step was the one that ended the due day, so that the credits are those the test saw.
+    exact: bool,
+    minimum: i64,
+    credits: i64,
+}
+
+impl DueTest {
+    /// Requires a past-due mark that this test can have left.
+    fn judge(&self, mark: u8, slot: u32, field: &'static str, f: &mut Finder) {
+        let missed = self.credits < self.minimum;
+        let must = missed && (self.tested || self.exact);
+        let may = self.tested && self.minimum > 0 && (missed || !self.exact);
+        let expected = match (must, may) {
+            (true, true) => "1",
+            (false, true) => "0 or 1",
+            (false, false) => "0",
+            (true, false) => "no value, as the minimum is 0 and the credits are below it",
+        };
+        let holds = match mark {
+            0 => !must,
+            1 => may,
+            _ => false,
+        };
+        f.require(holds, Invariant::V(20), slot, field, expected, mark);
+    }
+}
+
+/// The minimum payments and past-due marks of one account at rules version 2: V19 and V20, over the statements below
+/// both `cycles_closed` and `C`.
+// @spec NC-GYM-CARD-RULES-INV-030, NC-GYM-CARD-RULES-INV-031
+fn dues(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+    let c = input.constants;
+    let (world, ledger_id) = (WorldSlot(slot(input.slots, 0)), c.ledger(account));
+    let ledger = LedgerSlot(slot(input.slots, ledger_id));
+    let v20 = Invariant::V(20);
+    let mut before: Option<StatementSlot<&[u8; 64]>> = None;
+    for cycle in 0..u32::from(ledger.cycles_closed()).min(c.statements()) {
+        let id = c.statement(account, cycle);
+        let s = StatementSlot(slot(input.slots, id));
+        f.equal(Invariant::V(19), id, "minimum_due", minimum_payment(s.new_balance()).into(), s.minimum_due().into());
+        // `PAST_DUE` is bit 0 and the only one, so the byte is the mark.
+        const _: () = assert!(statement_flags::PAST_DUE == 1);
+        match before {
+            None => f.equal(v20, id, "flags", 0, s.flags().into()),
+            Some(z) => {
+                let test = DueTest { tested: z.due_day() < s.closing_day(), exact: false, minimum: z.minimum_due().into(), credits: s.payments() };
+                test.judge(s.flags(), id, "flags", f);
+            }
+        }
+        before = Some(s);
+    }
+    match before {
+        None => f.equal(v20, ledger_id, "past_due", 0, ledger.past_due().into()),
+        Some(z) => {
+            let today = u64::from(c.params().start_day) + u64::from(world.days_closed());
+            let test = DueTest {
+                tested: u64::from(z.due_day()) < today,
+                exact: u128::from(world.last_settle_ns()) == (u128::from(z.due_day()) + 1) * u128::from(DAY_NS),
+                minimum: z.minimum_due().into(),
+                credits: ledger.cycle_payments(),
+            };
+            test.judge(ledger.past_due(), ledger_id, "past_due", f);
+        }
+    }
+}
+
+/// V22: every account's ledger against the payments that arrived before the image's CHECKPOINT. An account that was
+/// paid nothing is judged like any other.
+// @spec NC-GYM-CARD-RULES-INV-033, NC-GYM-CARD-PROOF-589
+fn arrived_payments(input: &CheckInput<'_>, payments: &[PaymentNote], f: &mut Finder) {
+    let c = input.constants;
+    let v22 = Invariant::V(22);
+    // Per account: one more than the last number taken, and the sum taken.
+    let mut taken = vec![(0i128, 0i128); c.accounts() as usize];
+    for note in payments.iter().filter(|note| note.taken && note.position < input.header.ingress_record_offset) {
+        let (next, sum) = &mut taken[note.account as usize];
+        *next = i128::from(note.number) + 1;
+        *sum += i128::from(note.amount);
+    }
+    for (account, (next, sum)) in (0..).zip(taken) {
+        let id = c.ledger(account);
+        let ledger = LedgerSlot(slot(input.slots, id));
+        f.equal(v22, id, "payment_next", next, ledger.payment_next().into());
+        let waiting = sum - cycle_payments(input, account) - statement_payments(input, account);
+        f.equal(v22, id, "payments_window", waiting, ledger.payments_window().into());
     }
 }
 
@@ -423,8 +555,8 @@ fn egress_records(input: &CheckInput<'_>, egress: &[u8], f: &mut Finder) {
     }
 }
 
-/// V18 between an image and one of an earlier epoch: nothing but what changed without leave.
-// @spec NC-GYM-CARD-RULES-INV-018
+/// V18, and at rules version 2 V23, between an image and one of an earlier epoch: nothing but what changed without leave.
+// @spec NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-PROOF-644
 pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {
     let v18 = Invariant::V(18);
     let rules_version = input.constants.rules_version();
@@ -453,31 +585,55 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
         };
         f.require(allowed, v18, id, "state", format_args!("{from} or a state that may follow it"), to);
     }
+    for id in input.constants.slots(SlotKind::Ledger).filter(|_| rules_version == 2) {
+        let id = id as u32;
+        let (before, now) = (LedgerSlot(slot(previous, id)), LedgerSlot(slot(input.slots, id)));
+        let lost = before.cycles_closed() == now.cycles_closed() && before.past_due() == 1 && now.past_due() == 0;
+        f.require(!lost, Invariant::V(23), id, "past_due", "1, as at the earlier barrier of the same cycle", now.past_due());
+    }
     f.violations
 }
 
 /// An accepted CHECKPOINT of an ingress.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Barrier {
+pub struct Barrier {
     /// Its `sequence_id`.
     pub epoch_id: u64,
     /// Whether it is clean.
     pub clean: bool,
 }
 
-/// [`barriers`] without the epoch ids.
+/// The barriers of [`stream_notes`], each clean or not.
 pub fn clean_barriers(ingress: &mut dyn Read, constants: &RunConstants) -> Result<BTreeMap<u64, bool>, ProofError> {
-    Ok(barriers(ingress, constants)?.into_iter().map(|(position, barrier)| (position, barrier.clean)).collect())
+    Ok(stream_notes(ingress, constants)?.barriers.into_iter().map(|(position, barrier)| (position, barrier.clean)).collect())
 }
 
-/// For each accepted CHECKPOINT record of an ingress, by its position: its epoch id, and whether the barrier is clean, decided by
-/// structure alone (§8, *Clean barriers*; PROOF-177, PROOF-178). An image's CHECKPOINT is at
-/// `ingress_record_offset − 1`. Bytes after the last complete record are no record.
-// @spec NC-GYM-CARD-PROOF-177, NC-GYM-CARD-PROOF-178
-pub(crate) fn barriers(ingress: &mut dyn Read, constants: &RunConstants) -> Result<BTreeMap<u64, Barrier>, ProofError> {
+/// The account and the number of a PAYMENT that passes the application checks of `rules-design.md` §3.4, written out
+/// here and not taken from the operators (PROOF-590). The host checks are the engine's.
+fn payment_of(record: &WireRecord, c: &RunConstants) -> Option<(u32, u16)> {
+    let payload = PaymentPayload(&record.payload);
+    let first = c.ledger(0);
+    let account = record.domain_id.checked_sub(first).filter(|&a| a < c.accounts())?;
+    let accepted = record.record_flags & NC_RECFLAG_CRC_PRESENT != 0
+        && (c.open_ns()..c.end_ns()).contains(&record.timestamp_ns)
+        && record.category_code == RecordKind::Payment.code()
+        && (1..=MAX_AMOUNT).contains(&record.primary_value)
+        && record.secondary_value == 0
+        && payload.account_slot() == c.auth(account)
+        && payload.payment_number() <= MAX_PAYMENT_NUMBER
+        && payload.reserved_is_zero();
+    accepted.then(|| (account, payload.payment_number()))
+}
+
+/// Reads an ingress once and notes its accepted CHECKPOINTs and PAYMENTs. Whether a barrier is clean is decided by
+/// structure alone (§8, *Clean barriers*; PROOF-177, PROOF-178). Bytes after the last complete record are no record.
+// @spec NC-GYM-CARD-PROOF-177, NC-GYM-CARD-PROOF-178, NC-GYM-CARD-PROOF-590
+pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<StreamNotes, ProofError> {
     let mut ingress = BufReader::with_capacity(1 << 16, ingress);
     let mut host = ValidationCtx { layout_id: LAYOUT_ID, slot_count: constants.slot_count(), last_committed_epoch: 0 };
-    let mut barriers = BTreeMap::new();
+    let mut notes = StreamNotes::default();
+    // The highest number accepted so far, by account.
+    let mut highest: BTreeMap<u32, u16> = BTreeMap::new();
     let mut last_tick = None;
     // Whether only control records stand after the last effective TICK, or after the start without one.
     let mut clean = true;
@@ -491,6 +647,15 @@ pub(crate) fn barriers(ingress: &mut dyn Read, constants: &RunConstants) -> Resu
         let record = record::from_bytes(&bytes);
         if !is_control(record.status_flag) {
             clean = false;
+            if constants.rules_version() == 2 && validate(&record, &host).is_ok() {
+                if let Some((account, number)) = payment_of(&record, constants) {
+                    let taken = highest.get(&account).is_none_or(|&last| number > last);
+                    if taken {
+                        highest.insert(account, number);
+                    }
+                    notes.payments.push(PaymentNote { position, account, number, amount: record.primary_value, taken });
+                }
+            }
             continue;
         }
         if validate(&record, &host).is_err() {
@@ -504,13 +669,13 @@ pub(crate) fn barriers(ingress: &mut dyn Read, constants: &RunConstants) -> Resu
             }
             status::CHECKPOINT => {
                 host.last_committed_epoch = record.sequence_id;
-                barriers.insert(position, Barrier { epoch_id: record.sequence_id, clean });
+                notes.barriers.insert(position, Barrier { epoch_id: record.sequence_id, clean });
             }
             status::END_OF_STREAM => break,
             _ => {}
         }
     }
-    Ok(barriers)
+    Ok(notes)
 }
 
 /// The error of a file that cannot be read: 66 when it does not exist, else 74.
@@ -537,14 +702,17 @@ impl Case {
     }
 }
 
-/// The cases of a scale, those of the smaller scales first (§3; PROOF-197 to PROOF-200).
-// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199
+/// The cases of a scale, those of the smaller scales first (§3; PROOF-197 to PROOF-200, PROOF-595, PROOF-596).
+// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596
 pub(crate) fn cases(scale: Scale) -> Vec<Case> {
     let whole = |fixture: &str| Case { fixture: fixture.into(), killed: false };
     let mut cases = vec![whole("golden"), whole("hostile"), Case { fixture: "hostile-short".into(), killed: true }];
+    cases.extend([whole("payments"), whole("hostile-payments")]);
     if scale >= Scale::Release {
         cases.extend(mutation_kinds(1).iter().map(|kind| whole(&format!("hostile-{kind}"))));
         cases.push(whole("dense"));
+        let of_version_2 = mutation_kinds(2).iter().filter(|kind| !mutation_kinds(1).contains(kind));
+        cases.extend(of_version_2.map(|kind| whole(&format!("hostile-payments-{kind}"))));
     }
     if scale >= Scale::Long {
         cases.push(whole("slice"));
@@ -615,8 +783,8 @@ fn run_case(context: &SuiteContext, case: &Case) -> Result<SuiteReport, ProofErr
 /// The lives of a kill run check each image themselves as it is committed or restored, so the run's exit code 0
 /// says that none was violated and its line `checked` how many were checked (PROOF-190 to PROOF-196).
 fn judge_kill_run(dir: &Path, stdout: &str, name: &dyn Fn(&str) -> String, report: &mut SuiteReport) -> Result<(), ProofError> {
-    let (_, barriers) = stream(dir)?;
-    let expected = barriers.len() as u64;
+    let (_, notes) = stream(dir)?;
+    let expected = notes.barriers.len() as u64;
     // The last such line is that of the killed run; a reference run may print one before it.
     let line = stdout.lines().rfind(|l| l.starts_with("checked")).unwrap_or("");
     let checked = line.split_whitespace().nth(1).and_then(|n| n.parse().ok()).unwrap_or(0);
@@ -645,22 +813,22 @@ fn judge_kill_run(dir: &Path, stdout: &str, name: &dyn Fn(&str) -> String, repor
     Ok(())
 }
 
-/// The manifest and the barriers of the stream in `dir`.
-fn stream(dir: &Path) -> Result<(Manifest, BTreeMap<u64, bool>), ProofError> {
+/// The manifest and the notes of the stream in `dir`.
+fn stream(dir: &Path) -> Result<(Manifest, StreamNotes), ProofError> {
     let manifest = Manifest::read(&dir.join(files::MANIFEST))?;
-    let barriers = clean_barriers_of(dir, &run_constants(&manifest)?)?;
-    Ok((manifest, barriers))
+    let notes = stream_notes_of(dir, &run_constants(&manifest)?)?;
+    Ok((manifest, notes))
 }
 
-/// [`clean_barriers`] of the ingress of a run directory.
-pub(crate) fn clean_barriers_of(dir: &Path, constants: &RunConstants) -> Result<BTreeMap<u64, bool>, ProofError> {
+/// [`stream_notes`] of the ingress of a run directory.
+pub(crate) fn stream_notes_of(dir: &Path, constants: &RunConstants) -> Result<StreamNotes, ProofError> {
     let path = dir.join(files::INGRESS);
-    clean_barriers(&mut std::fs::File::open(&path).map_err(|e| io_error(&path, &e))?, constants)
+    stream_notes(&mut std::fs::File::open(&path).map_err(|e| io_error(&path, &e))?, constants)
 }
 
 /// Checks the kept image of every barrier, in order, each against the one before it.
 fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report: &mut SuiteReport) -> Result<(), ProofError> {
-    let (manifest, barriers) = stream(dir)?;
+    let (manifest, StreamNotes { barriers, payments }) = stream(dir)?;
     let constants = run_constants(&manifest)?;
     let well_formed = manifest.kind() == Kind::WellFormed;
     let path = dir.join(files::EGRESS);
@@ -677,7 +845,7 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
         kept.insert(image.header.ingress_record_offset.wrapping_sub(1), image);
     }
     let mut previous: Option<&Image> = None;
-    for (position, &clean) in &barriers {
+    for (position, &Barrier { clean, .. }) in &barriers {
         let image = kept.get(position);
         report.assert(&name("image kept"), image.is_some(), || format!("{}: none for the barrier at {position}", name("image kept")));
         if well_formed {
@@ -692,6 +860,7 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
             clean: Some(clean),
             egress: Some(&egress),
             previous: previous.map(|p| &p.slots[..]),
+            payments: Some(&payments),
         });
         for &invariant in &checked.evaluated {
             let first = checked.violations.iter().find(|v| v.invariant == invariant);
@@ -704,17 +873,20 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
     }
     if floors {
         let all = barriers.len() as u64;
-        let clean = barriers.values().filter(|&&clean| clean).count() as u64;
+        let clean = barriers.values().filter(|barrier| barrier.clean).count() as u64;
         report.floor(&name("image kept"), all.max(1));
-        for n in (1..=13).chain([17]) {
+        let version_2 = |n: u8| (constants.rules_version() == 2).then_some(n);
+        for n in (1..=13).chain([17]).chain([19, 20, 22].into_iter().filter_map(version_2)) {
             report.floor(&name(&Invariant::V(n).name()), all.max(1));
         }
         report.floor(&name(&Invariant::WindowOrder.name()), all.max(1));
         // The conditional ones: a stream without a clean barrier or with a single one fails the suite.
-        for n in 14..=16 {
+        for n in (14..=16).chain(version_2(21)) {
             report.floor(&name(&Invariant::V(n).name()), clean.max(1));
         }
-        report.floor(&name(&Invariant::V(18).name()), all.saturating_sub(1).max(1));
+        for n in [18].into_iter().chain(version_2(23)) {
+            report.floor(&name(&Invariant::V(n).name()), all.saturating_sub(1).max(1));
+        }
         if well_formed {
             report.floor(&name("barrier clean"), all.max(1));
             for invariant in [Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags] {

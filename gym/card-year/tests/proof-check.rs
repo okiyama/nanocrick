@@ -7,6 +7,7 @@ use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
 use nanocrick::StateTable;
 use nc_gym_card::proof::check::invariants;
 use nc_gym_card::proof::{Scale, SuiteContext};
+use nc_gym_card::world::{generate, WorldParams};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -523,6 +524,51 @@ fn compare_names_a_payment_byte_of_a_version_1_run_as_a_reserved_one() {
     assert_eq!(lines[1..4], ["field      reserved   bytes 32..33", "engine     1", "oracle     0"], "{out}");
 }
 
+/// A finished run of the world `payments`, rules version 2, with every image kept.
+fn payments_run(name: &str) -> PathBuf {
+    let d = scratch(name).join("run");
+    std::fs::create_dir(&d).unwrap();
+    generate(&WorldParams::payments(), &d).unwrap();
+    let o = card(&["run", "--dir", s(&d), "--keep-images", "all", "--check-invariants"]);
+    ends(&o, 0);
+    // Every invariant was evaluated at some epoch, and V22 at each of them.
+    assert!(!names_in(&stdout(&o), "skipped").contains(&"V22".to_owned()), "{}", text(&o));
+    d
+}
+
+/// The LEDGER slot of an account that has paid.
+fn ledger_of_a_payer(d: &Path, slots: &[u8]) -> usize {
+    let manifest = std::fs::read_to_string(d.join("ingress.manifest")).unwrap();
+    let accounts: usize = manifest.lines().find_map(|l| l.strip_prefix("accounts = ")).unwrap().parse().unwrap();
+    (1 + accounts..1 + 2 * accounts).find(|i| slots[i * 64 + 38..i * 64 + 40] != [0, 0]).expect("somebody paid")
+}
+
+/// A directory as a kill leaves it between installing epoch 60 and writing its line, with a `payment_next` in the
+/// image that no payment of the ingress gives.
+// @spec NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-191, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-RULES-INV-033
+#[test]
+fn run_with_check_invariants_evaluates_v22_on_the_images_of_a_version_2_run() {
+    let from = payments_run("payments-restored");
+    let d = from.with_file_name("resumed");
+    std::fs::create_dir(&d).unwrap();
+    for file in ["ingress.bin", "ingress.manifest"] {
+        std::fs::copy(from.join(file), d.join(file)).unwrap();
+    }
+    let (h, mut slots) = read(&kept(&from, 60));
+    let ledger = ledger_of_a_payer(&from, &slots);
+    slots[ledger * 64 + 39] ^= 0x40;
+    write(&d.join("sp.a"), &h, PROFILE, &slots);
+    for (file, records) in [("egress.bin", h.egress_record_offset), ("dlq.bin", h.dlq_record_offset)] {
+        let bytes = std::fs::read(from.join(file)).unwrap();
+        std::fs::write(d.join(file), &bytes[..records as usize * 128]).unwrap();
+    }
+    let o = card(&["run", "--dir", s(&d), "--check-invariants"]);
+    ends(&o, 1);
+    let all = text(&o);
+    assert!(all.contains(&format!("V22: epoch 60, slot {ledger}, field payment_next: expected ")), "{all}");
+    assert!(!names_in(&stdout(&o), "skipped").contains(&"V22".to_owned()), "{all}");
+}
+
 /// The words of the lines that begin with this one.
 fn names_in(out: &str, line: &str) -> Vec<String> {
     let words = |l: &str| l.split([',', ':', ' ']).map(str::to_owned).collect::<Vec<_>>();
@@ -531,10 +577,8 @@ fn names_in(out: &str, line: &str) -> Vec<String> {
 
 // @spec NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-591, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-188
 #[test]
-#[ignore = "needs lanes wire, world-params, world-gen, ops, settle and proof-matrix (the fixture payments)"]
 fn check_judges_a_version_2_run_by_v19_to_v23_and_an_image_alone_by_v19_and_v20() {
-    let d = scratch("payments").join("run");
-    ends(&card(&["run", "--fixture", "payments", "--dir", s(&d)]), 0);
+    let d = payments_run("payments");
     let o = card(&["check", s(&d)]);
     ends(&o, 0);
     let evaluated = names_in(&stdout(&o), "evaluated");
@@ -549,9 +593,7 @@ fn check_judges_a_version_2_run_by_v19_to_v23_and_an_image_alone_by_v19_and_v20(
     }
     // A payment number that no payment of the ingress has.
     let (h, mut slots) = read(&newest);
-    let manifest = std::fs::read_to_string(d.join("ingress.manifest")).unwrap();
-    let accounts: usize = manifest.lines().find_map(|l| l.strip_prefix("accounts = ")).unwrap().parse().unwrap();
-    let ledger = (1 + accounts..1 + 2 * accounts).find(|i| slots[i * 64 + 38..i * 64 + 40] != [0, 0]).expect("somebody paid");
+    let ledger = ledger_of_a_payer(&d, &slots);
     slots[ledger * 64 + 39] ^= 0x40;
     write(&newest, &h, PROFILE, &slots);
     let o = card(&["check", s(&d)]);
@@ -561,7 +603,7 @@ fn check_judges_a_version_2_run_by_v19_to_v23_and_an_image_alone_by_v19_and_v20(
 
 // @spec NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644
 #[test]
-#[ignore = "needs lanes wire, world-params, world-gen, world-mutate, ops, settle and proof-matrix (the payment fixtures)"]
+#[ignore = "needs lanes world-mutate and proof-fixtures (the fixtures payments and hostile-payments)"]
 fn the_suite_invariants_evaluates_v19_to_v23_over_the_payment_fixtures() {
     for id in ["payments", "hostile-payments"] {
         let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch(id), case: Some(id.to_owned()) };

@@ -131,6 +131,7 @@ impl Hand {
             clean,
             egress: Some(&self.egress_bytes()),
             previous: previous.map(|p| &p.slots[..]),
+            payments: None,
         })
     }
 }
@@ -293,6 +294,7 @@ fn one_table_and_the_run_parameters_are_enough_for_v1_to_v13_whether_or_not_the_
             clean: None,
             egress: None,
             previous: None,
+            payments: None,
         });
         assert_eq!(report.violations, []);
         for n in 1..=13 {
@@ -803,6 +805,7 @@ fn v17_reads_the_egress_file_only_up_to_the_images_offset() {
             clean: Some(true),
             egress: Some(&egress),
             previous: None,
+            payments: None,
         })
     };
     assert_eq!(check(4).violations, []);
@@ -847,7 +850,7 @@ fn v17_reports_an_egress_file_that_ends_before_the_images_offset() {
     let header = t.header();
     let whole = t.egress_bytes();
     let check = |egress: &[u8]| {
-        let input = CheckInput { constants: &t.constants, well_formed: false, header: &header, slots: &t.slots, clean: None, egress: Some(egress), previous: None };
+        let input = CheckInput { constants: &t.constants, well_formed: false, header: &header, slots: &t.slots, clean: None, egress: Some(egress), previous: None, payments: None };
         found(&check_image(&input), v(17))
     };
     assert_eq!(check(&whole), []);
@@ -999,7 +1002,15 @@ fn a_table_of_arbitrary_bytes_is_reported_and_never_panics() {
 // @spec NC-GYM-CARD-PROOF-179, NC-GYM-CARD-PROOF-660
 #[test]
 fn the_checker_names_neither_the_oracle_nor_the_pipelines_own_rules() {
-    for source in [include_str!("../check.rs"), include_str!("../check_cmd.rs")] {
+    let proof = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
+    let mut files = vec![proof.join("check.rs"), proof.join("check_cmd.rs")];
+    // Further files of the module, but for its tests: `tests.rs` and the directory `tests`.
+    for directory in ["check", "check_cmd"] {
+        let entries = std::fs::read_dir(proof.join(directory)).unwrap().map(|e| e.unwrap().path());
+        files.extend(entries.filter(|p| p.file_stem().unwrap() != "tests"));
+    }
+    for file in files {
+        let source = std::fs::read_to_string(&file).unwrap();
         for line in source.lines().filter(|l| !l.trim_start().starts_with("//")) {
             for word in line.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
                 assert!(!["nc_gym_card_oracle", "OracleModel", "ReferenceModel", "ops", "settle", "predict"].contains(&word), "{line}");
@@ -1109,9 +1120,9 @@ fn case(fixture: &str, killed: bool) -> Case {
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
 #[test]
 fn every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short() {
-    let cases = cases(Scale::Fast);
-    let of_version_1: Vec<_> = cases.iter().filter(|c| !c.fixture.contains("payments")).cloned().collect();
-    assert_eq!(of_version_1, [case("golden", false), case("hostile", false), case("hostile-short", true)]);
+    let of_version_1 = [case("golden", false), case("hostile", false), case("hostile-short", true)];
+    let of_version_2 = [case("payments", false), case("hostile-payments", false)];
+    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2].concat());
 }
 
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-200
