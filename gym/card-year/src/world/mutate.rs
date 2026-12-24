@@ -1,10 +1,22 @@
 // lane: world-mutate
 //! `mutate` and its kinds (`world-design.md` §8, §11). The request type is in `request.rs`.
 
-use super::files::FileFacts;
-use super::{Applied, Manifest, MutationRequest, RecordCounts, WorldError, WorldParams, MUTATION_KINDS};
+use super::draw::{Concern, Draws};
+use super::files::{file_facts, inspect_target, write_manifest, FileFacts, Files, OsFiles, StreamWriter, Target};
+use super::{
+    Applied, Derivation, Kind, Manifest, MutationRequest, RecordCounts, WorldError, WorldParams, GENERATOR_VERSION,
+    MUTATION_KINDS,
+};
+use crate::run::files::{INGRESS, MANIFEST};
+use crate::wire::record::from_bytes;
+use crate::wire::RULES_VERSION;
 use nanocrick::WireRecord;
+use std::fs::File;
+use std::io::{BufReader, Read};
 use std::path::Path;
+
+mod edit;
+mod targets;
 
 #[cfg(test)]
 pub(crate) mod fixture;
@@ -97,16 +109,77 @@ impl MutationKind {
     }
     /// The kind of a name, `None` for an unknown one (WORLD-130).
     pub fn from_name(name: &str) -> Option<MutationKind> {
-        let _ = name;
-        todo!()
+        let i = MUTATION_KINDS.iter().position(|k| *k == name)?;
+        Some(MutationKind::ALL[i])
     }
 }
 
 /// Applies `request` to the well-formed stream in `base_dir`, writes the mutated stream and its manifest
 /// into `dir`, or finds them there, and returns the manifest (§8; WORLD-130 to WORLD-185, WORLD-226 to WORLD-232).
+// @spec NC-GYM-CARD-WORLD-135
 pub fn mutate(base_dir: &Path, dir: &Path, request: &MutationRequest) -> Result<Manifest, WorldError> {
-    let _ = (base_dir, dir, request);
-    todo!()
+    mutate_with(&mut OsFiles, base_dir, dir, request)
+}
+
+/// As [`mutate`], writing through the given seam (§5.4). The order of the checks is that of §8.1.
+// @spec NC-GYM-CARD-WORLD-130, NC-GYM-CARD-WORLD-134, NC-GYM-CARD-WORLD-226, NC-GYM-CARD-WORLD-227, NC-GYM-CARD-WORLD-228, NC-GYM-CARD-WORLD-229, NC-GYM-CARD-WORLD-230
+pub(crate) fn mutate_with(
+    files: &mut dyn Files,
+    base_dir: &Path,
+    dir: &Path,
+    request: &MutationRequest,
+) -> Result<Manifest, WorldError> {
+    let request = request.canonical()?;
+    let base = read_base_manifest(base_dir)?;
+    match inspect_target(dir, &|found| is_requested(&base, &request, found))? {
+        Target::Done(found) => return Ok(found),
+        Target::Write => {}
+    }
+    let mutated = mutate_records(&read_records(&base_dir.join(INGRESS))?, &base.params, &request)?;
+
+    let mut out = StreamWriter::create(files, dir)?;
+    for record in &mutated.records {
+        if let Err(e) = out.push(record) {
+            out.abandon();
+            return Err(e);
+        }
+    }
+    let facts = out.finish()?;
+    let manifest = mutated_manifest(&base, &request, &mutated, facts);
+    write_manifest(files, dir, &manifest)?;
+    Ok(manifest)
+}
+
+/// The manifest of a base that §8.1, step 2 accepts.
+// @spec NC-GYM-CARD-WORLD-132
+fn read_base_manifest(base_dir: &Path) -> Result<Manifest, WorldError> {
+    let refuse = |why: &str| Err(WorldError::new(65, format!("the base {} {why}", base_dir.display())));
+    let base = Manifest::read(&base_dir.join(MANIFEST))?;
+    if base.kind() != Kind::WellFormed {
+        return refuse("is not of kind well-formed");
+    }
+    if (base.generator_version, base.rules_version) != (GENERATOR_VERSION, RULES_VERSION) {
+        return refuse("has another generator or rules version than this program");
+    }
+    let facts = file_facts(&base_dir.join(INGRESS))?;
+    if (facts.bytes, facts.sha256) != (base.ingress_bytes, base.ingress_sha256) {
+        return refuse("has a stream that differs from its manifest in length or SHA-256");
+    }
+    Ok(base)
+}
+
+fn read_records(path: &Path) -> Result<Vec<WireRecord>, WorldError> {
+    let failed = |e: std::io::Error| WorldError::new(74, format!("cannot read {}: {e}", path.display()));
+    let file = File::open(path).map_err(failed)?;
+    let count = file.metadata().map_err(failed)?.len() / 128;
+    let mut file = BufReader::new(file);
+    let mut records = Vec::with_capacity(count as usize);
+    let mut bytes = [0; 128];
+    for _ in 0..count {
+        file.read_exact(&mut bytes).map_err(failed)?;
+        records.push(from_bytes(&bytes));
+    }
+    Ok(records)
 }
 
 /// What the applications of a request make of a base stream, before anything is written.
@@ -121,29 +194,70 @@ pub(crate) struct MutatedStream {
 }
 
 /// Chooses the targets of `request` on `base` and applies the edits (§8.2, §8.3). 64 for a request that
-/// §8.1 refuses and for one with more applications than eligible targets.
+/// §8.1 refuses and for one with more applications than eligible targets; 65 for a base without the
+/// structure of a well-formed stream.
+// @spec NC-GYM-CARD-WORLD-133, NC-GYM-CARD-WORLD-136, NC-GYM-CARD-WORLD-137, NC-GYM-CARD-WORLD-138, NC-GYM-CARD-WORLD-139, NC-GYM-CARD-WORLD-140, NC-GYM-CARD-WORLD-141, NC-GYM-CARD-WORLD-148, NC-GYM-CARD-WORLD-231
 pub(crate) fn mutate_records(
     base: &[WireRecord],
     params: &WorldParams,
     request: &MutationRequest,
 ) -> Result<MutatedStream, WorldError> {
-    let _ = (base, params, request);
-    todo!()
+    let request = request.canonical()?;
+    let index = targets::Index::new(base, params)?;
+    let mut edits = edit::Edits::new(&index);
+    let mut touched = vec![false; base.len()];
+    let mut applied = Vec::new();
+    for (name, count) in &request.kinds {
+        let kind = MutationKind::from_name(name).ok_or_else(|| WorldError::new(64, format!("unknown kind {name}")))?;
+        let mut eligible = index.targets(kind);
+        for application in 0..*count {
+            eligible.retain(|t| t.touches().all(|at| !touched[at]));
+            if eligible.is_empty() {
+                let why = format!("{name}: {count} applications requested, and no target is left for number {application}");
+                return Err(WorldError::new(64, why));
+            }
+            let key = [u64::from(kind.number()), u64::from(application)];
+            let mut draws = Draws::new(request.seed, Concern::Mutation, &key);
+            let target = eligible[draws.below(eligible.len() as u64) as usize];
+            target.touches().for_each(|at| touched[at] = true);
+            // Applications touch disjoint records, so each edit reads its target in the unchanged base.
+            edits.apply(kind, target, &mut draws);
+            applied.push(Applied { kind: name.clone(), application, position: target.position as u64 });
+        }
+    }
+    let (records, counts) = edits.finish();
+    Ok(MutatedStream { records, applied, counts })
 }
 
 /// The manifest of a mutated stream whose file has these facts (§6.2). `request` is in table order.
+// @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150
 pub(crate) fn mutated_manifest(
     base: &Manifest,
     request: &MutationRequest,
     stream: &MutatedStream,
     facts: FileFacts,
 ) -> Manifest {
-    let _ = (base, request, stream, facts);
-    todo!()
+    Manifest {
+        records: stream.counts.clone(),
+        ingress_bytes: facts.bytes,
+        ingress_sha256: facts.sha256,
+        derivation: Derivation::Mutated {
+            base_ingress_sha256: base.ingress_sha256,
+            request: request.clone(),
+            applied: stream.applied.clone(),
+        },
+        ..base.clone()
+    }
 }
 
 /// Whether `found` is the manifest that `mutate` was asked for (§5.4). `request` is in table order.
+// @spec NC-GYM-CARD-WORLD-131
 pub(crate) fn is_requested(base: &Manifest, request: &MutationRequest, found: &Manifest) -> bool {
-    let _ = (base, request, found);
-    todo!()
+    let Derivation::Mutated { base_ingress_sha256, request: found_request, .. } = &found.derivation else {
+        return false;
+    };
+    (found.generator_version, found.rules_version) == (base.generator_version, base.rules_version)
+        && found.params == base.params
+        && *base_ingress_sha256 == base.ingress_sha256
+        && found_request == request
 }
