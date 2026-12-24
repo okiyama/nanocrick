@@ -19,15 +19,24 @@ This leaf says what the card year computes: which records exist, what every byte
 - **Provisional at intake, authoritative at settlement.** Intake keeps per-window figures so that a decision can be made at once. Settlement replaces them with figures derived from the approvals themselves.
 - **Published source first, house rule otherwise.** A number that no published source fixes is a named value of §11, the card year's own.
 
-The scope is the first slice: authorization, one final presentment per approval, and a statement per cycle. §12 lists the areas that follow and the bytes held for them.
+The scope is authorization, one final presentment per approval, a statement per cycle, and cardholder payments with a minimum payment. There is no interest, no fee, no refund of a credit balance and no dispute. §12 lists the areas that follow and the bytes held for them.
 
-The rules version is `1`. It changes whenever a layout, constant or rule here changes the outcome of any stream.
+**Rules versions.** A run follows one version of these rules, given to it as the run parameter `R` (§2.1).
+
+| `R` | Contains |
+|---|---|
+| 1 | everything here that is not marked "version 2" |
+| 2 | version 1 and what is marked "version 2": the `PAYMENT` record, the fields it needs, the minimum payment and the past-due mark |
+
+In a version 1 run a `PAYMENT` record is an unknown kind and is rejected, and every field marked "version 2" is a reserved byte: zero at all times. The outcome of a stream under a given version never changes. A layout, constant or rule that would change it takes a new version, and a program that follows several versions gives each its own outcome.
+
+For a stream without `PAYMENT` records, with the same `RUN_TAG`, the two versions differ only in three fields: `STATEMENT.minimum_due`, `STATEMENT.flags` and `LEDGER.past_due` (§4.4, §4.5).
 
 ### 1.1 Terms
 
 | Term | Meaning |
 |---|---|
-| Message | One business event: an account opening, an authorization request, a clearing |
+| Message | One business event: an account opening, an authorization request, a clearing, a payment |
 | Leg | One 128-byte data record of a message, addressed to one slot. An authorization request has two legs, the others one |
 | Intake | What happens to a leg when it is read, in stream order, using its own slot only |
 | Effective TICK | A TICK record that passes the test of §6.1. Any other accepted TICK is *ignored* |
@@ -36,7 +45,10 @@ The rules version is `1`. It changes whenever a layout, constant or rule here ch
 | Window | The accepted data records between two consecutive effective TICKs, before the first one, or after the last one. Position in the stream decides a record's window, never its timestamp |
 | Approval | The slot that follows one authorization request from request to end, whether it was approved or declined |
 | Hold | The amount an open approval reserves on its account |
-| Open-to-buy | Credit limit minus posted balance minus holds |
+| Open-to-buy | Credit limit minus posted balance minus holds. Above the credit limit while the posted balance is negative |
+| Payment | Money the cardholder sends to reduce what the account owes (version 2) |
+| Credited | Of a payment: subtracted from the posted balance, by the settlement step that ends its window |
+| Due test | The check, on a statement's due day, that its minimum payment has been credited (§6.5) |
 | Decision log | Sixteen 4-bit entries on the account: the response codes given in the current window |
 
 "Slot `x`.`field`" names a field of §4. All integers are little-endian. `i64`, `u32` and so on give width and signedness. Bit 0 is the least significant. The range `a ..= b` includes `b`; the byte range `a..b` of a slot or payload excludes `b`.
@@ -54,11 +66,14 @@ A run has these parameters. They are fixed for its life, and both programs recei
 | `DAYS` | days in the range | `1 ..= 3,660` | 31 |
 | `N` | approvals per account: how many authorization requests an account can make in the run | `1 ..= 65,535` | 256 |
 | `I` | number of issuers, numbered `1 ..= I` | `1 ..= 65,535` | 4 |
+| `R` | rules version the run follows (§1) | 1 or 2 | 1 |
 | `RUN_TAG` | identifies the run; derived from its manifest (`../engine/engine-design.md` §5.2) | any `u64` but 0 | — |
 
 `C`, the statement slots per account, is derived: the number of calendar months that contain at least one day of the range (1 for the slice, 12 for a calendar year).
 
 `RUN_TAG` has no default: it is given for every run, and a run without one is refused. It is copied into the WORLD slot (§6.1) and influences nothing else.
+
+`R` is the line `rules_version` of the stream's manifest; it has no line of its own. The manifest of a version 1 stream says nothing about payments, so its text, the `RUN_TAG` derived from it and the digest of its run are the same whether or not the program also follows version 2. The oracle receives `R` as the field `rules_version: u32` of its `Params`.
 
 ### 2.2 Time
 
@@ -73,7 +88,7 @@ A run has these parameters. They are fixed for its life, and both programs recei
 
 - Money is a whole number of cents of one currency, the US dollar.
 - `MAX_AMOUNT = 99,999,999` cents. Every amount and credit limit on a data record lies in `1 ..= MAX_AMOUNT`, or the leg is rejected before it changes anything (§3.4).
-- Arithmetic wraps in two's complement and division truncates toward zero, as everywhere in the repository, but no sum of money and no count kept for an account can reach a wrap. An account posts at most `N` clearings, so its balance and its holds stay below `65,535 × 10^8 < 2^43`. At most 16 requests are approved per account and window, so a window's holds stay below `1.6 × 10^9 < 2^32`. The two counts of TICKs in the WORLD slot are the exception: a stream has no greatest number of TICKs, so they count modulo `2^32` (§4.2). Wrapping applies to what is stored in a field. Comparisons and range bounds are exact, with every sum and difference in them, such as `window_base + 16` and `open_to_buy − holds_window`: they are computed in a width that cannot overflow.
+- Arithmetic wraps in two's complement and division truncates toward zero, as everywhere in the repository, but no sum of money and no count kept for an account can reach a wrap. An account posts at most `N` clearings, so its holds and the clearings it owes for stay below `65,535 × 10^8 < 2^43`. It is credited with at most 65,535 payments, one per payment number (§5.6), so their sum stays below `2^43` as well, in every field that holds a part of it, and the posted balance lies between `−65,535 × MAX_AMOUNT` and `N × MAX_AMOUNT`. At most 16 requests are approved per account and window, so a window's holds stay below `1.6 × 10^9 < 2^32`. The two counts of TICKs in the WORLD slot are the exception: a stream has no greatest number of TICKs, so they count modulo `2^32` (§4.2). Wrapping applies to what is stored in a field. Comparisons and range bounds are exact, with every sum and difference in them, such as `window_base + 16` and `open_to_buy − holds_window`: they are computed in a width that cannot overflow.
 
 ### 2.4 Identifiers and the id plan
 
@@ -128,6 +143,7 @@ The two right-hand columns of the table are what a producer writes. §3.3 and §
 | 2 | `AUTH_DECIDE` | AUTH | requested amount | the account's part of an ATICA `AuthorisationInitiation` (cain.001) |
 | 3 | `AUTH_RECORD` | APPROVAL | requested amount | the approval's part of the same message |
 | 4 | `CLEARING` | APPROVAL | final amount | ATICA `FinancialInitiation` (cain.003) |
+| 5 | `PAYMENT` (version 2) | LEDGER | amount paid | the issuer's own event |
 
 An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in that order. The message names are correspondences, not claims of conformance (§13).
 
@@ -143,6 +159,14 @@ An authorization request is one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg, in 
 | 12 | u16 | `mcc` | merchant category code; carried, not interpreted |
 | 14 | u16 | `issuer` | issuer the message is routed to; read only on `AUTH_DECIDE` |
 | 16 | 48 × u8 | — | zero |
+
+**Payload of `PAYMENT`** (version 2).
+
+| Payload off | Type | Field | Meaning |
+|---|---|---|---|
+| 0 | u32 | `account_slot` | `auth(a)` of the account that is paid |
+| 4 | u16 | `payment_number` | `0 ..= 65,534`; tells the account's payments apart (§5.6) |
+| 6 | 58 × u8 | — | zero |
 
 ### 3.3 Acceptance: host checks
 
@@ -167,15 +191,16 @@ A data record that passes §3.3 is dead-lettered with reason 11 and `dlq_op_inde
 
 1. `CRC_PRESENT` is set.
 2. `OPEN_NS <= timestamp_ns < END_NS`.
-3. `category_code` is 1, 2, 3 or 4.
+3. `category_code` is 1, 2, 3 or 4, or, in version 2, 5.
 4. `domain_id` is a slot of the kind §3.2 names for that record kind.
 5. `1 <= primary_value <= MAX_AMOUNT`, and `secondary_value = 0`.
 6. For `ACCOUNT_OPEN`: `1 <= cycle_day <= 28`.
-7. For the other kinds: `account_slot` is an AUTH slot, `approval_slot` is an APPROVAL slot, and both name the same account `a`.
+7. For `AUTH_DECIDE`, `AUTH_RECORD` and `CLEARING`: `account_slot` is an AUTH slot, `approval_slot` is an APPROVAL slot, and both name the same account `a`.
 8. For `AUTH_DECIDE`: `domain_id = account_slot`. For `AUTH_RECORD` and `CLEARING`: `domain_id = approval_slot`.
-9. Every payload byte §3.2 lists as zero is zero.
+9. For `PAYMENT`: `account_slot + A = domain_id`, computed exactly, so that both name the same account `a`, and `payment_number <= 65,534`.
+10. Every payload byte §3.2 lists as zero is zero.
 
-All failures share reason 11, so their order cannot be observed. A leg that passes is *well addressed*: its account, request number and slot agree.
+All failures share reason 11, so their order cannot be observed. A leg that passes is *well addressed*: its account and slot agree, and its request number where it has one. Amounts such as 0 and `2^64 − 1`, which reads as −1, fail test 5, so a payment never raises what an account owes.
 
 ### 3.5 Output records
 
@@ -199,22 +224,35 @@ f00300000000000000f0191813a56619
 
 `record_crc32 = 0x981BC068`. As an egress record its status is `0x02` and its CRC `0x09C70499`.
 
+**A payment** (version 2). `A = 2`: `PAYMENT` of 10,000 cents to account 0, payment number 0, message 9, at 2028-01-24T18:30:00Z (`1,832,351,400,000,000,000`). Ledger slot 3, account slot 1. It is the payment of §10.2.
+
+```
+09000000000000000090b0dce3d16d19
+03000000050001a01027000000000000
+0000000000000000efcdb29701000000
+00000000000000000000000000000000
+01000000000000000000000000000000
+00000000000000000000000000000000   (three times)
+```
+
+`record_crc32 = 0x97B2CDEF`.
+
 ## 4. Slots
 
-Every slot is 64 bytes and starts as zeros. **Reserved bytes are zero at all times.** The column "By" says when a field is written: *I* at intake, *S* at settlement. No other bit of `legs` and `flags` than those named is ever set.
+Every slot is 64 bytes and starts as zeros. **Reserved bytes are zero at all times.** The column "By" says when a field is written: *I* at intake, *S* at settlement. No other bit of `legs` and `flags` than those named is ever set. In a version 1 run a field marked "version 2" is reserved.
 
 ### 4.1 Zones
 
-AUTH and APPROVAL are the only kinds a record can address. They share one zoning, so that a writer at intake owns the same bytes in both:
+AUTH, APPROVAL and, in version 2, LEDGER are the kinds a record can address. They share one zoning, so that a writer at intake owns the same bytes in all of them:
 
 | Bytes | Zone | Written at intake by |
 |---|---|---|
-| `0..32` | issuer | the issuer's decision and record keeping |
-| `32..40` | network | nothing in the slice; held for stand-in |
+| `0..32` | issuer | the issuer's decision and record keeping, on AUTH and APPROVAL |
+| `32..40` | network | the intake of payments, on LEDGER (version 2); nothing on AUTH and APPROVAL, where it is held for stand-in |
 | `40..48` | slack | nothing; held for a rule added to a running year |
 | `48..64` | settlement | nothing |
 
-WORLD, LEDGER and STATEMENT are written at settlement only, in any byte.
+WORLD and STATEMENT are written at settlement only, in any byte. LEDGER is written at settlement in any byte but `38..40`, and at intake in `32..40` only.
 
 ### 4.2 WORLD
 
@@ -249,12 +287,18 @@ WORLD, LEDGER and STATEMENT are written at settlement only, in any byte.
 
 | Off | Type | Field | By | Meaning |
 |---|---|---|---|---|
-| 0 | i64 | `posted_balance` | S | what the account owes |
+| 0 | i64 | `posted_balance` | S | what the account owes; negative when the account is in credit |
 | 8 | i64 | `confirmed_holds` | S | sum of the holds of the account's open approvals |
 | 16 | i64 | `cycle_purchases` | S | purchases posted since the last cycle close |
 | 24 | u16 | `cycles_closed` | S | statements cut so far; index of the current cycle |
 | 26 | u16 | `cycle_purchase_count` | S | number of postings in `cycle_purchases` |
-| 28 | 36 × u8 | reserved | — | |
+| 28 | 4 × u8 | reserved | — | |
+| 32 | u48 | `payments_window` | I, S | version 2: sum of the payments taken in this window; six bytes, little-endian, unsigned |
+| 38 | u16 | `payment_next` | I | version 2: one more than the highest payment number taken; 0 before the first |
+| 40 | 8 × u8 | reserved | — | |
+| 48 | i64 | `cycle_payments` | S | version 2: payments credited since the last cycle close |
+| 56 | u8 | `past_due` | S | version 2: 1 when the last statement failed its due test |
+| 57 | 7 × u8 | reserved | — | |
 
 ### 4.5 STATEMENT
 
@@ -271,7 +315,11 @@ Written once, when the cycle closes, and never changed.
 | 36 | u16 | `purchase_count` | S | postings in `purchases` |
 | 38 | u16 | `cycle_index` | S | `c` |
 | 40 | u8 | `status` | S | 1 once cut |
-| 41 | 23 × u8 | reserved | — | |
+| 41 | u8 | `flags` | S | version 2: bit 0 `PAST_DUE`: the statement before this one failed its due test |
+| 42 | 2 × u8 | reserved | — | |
+| 44 | u32 | `minimum_due` | S | version 2: the least amount to be credited after the cut and by `due_day` |
+| 48 | i64 | `payments` | S | version 2: payments credited in the cycle |
+| 56 | 8 × u8 | reserved | — | |
 
 ### 4.6 APPROVAL
 
@@ -316,7 +364,7 @@ Each accepted data record is applied to its slot at once, in stream order. The o
 | `status = 0` | `status = 1`, `cycle_day`, `credit_limit = primary_value`, `open_to_buy = open_to_buy + primary_value`. No other field changes | dropped |
 | `status = 1` (repeated opening, whatever its values) | nothing | dropped |
 
-Before an opening, `open_to_buy` is 0, or minus the clearings already posted to the account (§6.3). Adding the limit keeps them, so the first decision after an opening already takes them into account.
+Before an opening, `open_to_buy` is what the account has been credited with (§6.5) minus the clearings already posted to it (§6.3), 0 when there is neither. Adding the limit keeps them, so the first decision after an opening already takes them into account.
 
 ### 5.2 `AUTH_DECIDE` on AUTH slot of account `a`
 
@@ -364,6 +412,18 @@ Code 15, `UNLOGGED`, is never written to the log. Settlement gives it to a reque
 
 A clearing is never judged at intake. Settlement decides what it means.
 
+### 5.6 `PAYMENT` on LEDGER slot of account `a` (version 2)
+
+Let `m` be the `payment_number` and `x` the amount.
+
+| Slot | Written | Outcome |
+|---|---|---|
+| `m >= payment_next`: *taken* | `payments_window += x`, `payment_next = m + 1` | dropped |
+| `m < payment_next`: repeated, or overtaken by a later number | nothing | dropped |
+
+- A payment that is taken counts in full. Any number of payments may be taken in one window, also with equal timestamps, and numbers may be left out. Of the numbers 5, 3, 4 in one window only 5 is taken.
+- A payment is never judged at intake: the LEDGER slot does not say whether the account is open, nor what a statement asks for.
+
 ## 6. Settlement
 
 ### 6.1 What a TICK does
@@ -373,12 +433,12 @@ At an accepted TICK with timestamp `S`:
 1. `WORLD.run_tag = RUN_TAG`.
 2. The TICK is **effective** when `START_NS <= S <= END_NS` and `S > WORLD.last_settle_ns`. Otherwise `WORLD.ticks_ignored += 1` and nothing else happens: the window stays open.
 3. An effective TICK performs, in this order and over the whole table:
-   1. for every account in ascending order, the window close (§6.2), then the approvals (§6.3);
-   2. for every closed day in ascending order, the cycle closes (§6.4);
+   1. for every account in ascending order, the window close (§6.2), then the approvals (§6.3), then, in version 2, the payments (§6.5);
+   2. for every closed day in ascending order, in version 2 the day's due tests (§6.5), then its cycle closes (§6.4);
    3. for every account, `AUTH.open_to_buy = credit_limit − posted_balance − confirmed_holds`;
    4. on WORLD, `last_settle_ns = S` and `windows_settled += 1`.
 
-An effect of a leg on any slot but its own is therefore seen from the settlement step that ends its window, not before. In particular a hold is released and a clearing is posted up to one window after the clearing arrives.
+An effect of a leg on any slot but its own is therefore seen from the settlement step that ends its window, not before. In particular a hold is released and a clearing is posted up to one window after the clearing arrives, and a payment frees open-to-buy up to one window after it arrives.
 
 ### 6.2 Window close of account `a`
 
@@ -434,37 +494,65 @@ Consequences:
 | `cut_day` | `S / DAY_NS` |
 | `due_day` | below |
 | `cycle_index`, `status` | `c`, 1 |
+| `payments` (version 2) | `LEDGER.cycle_payments` |
+| `minimum_due` (version 2) | the minimum payment for `new_balance` (§6.5) |
+| `flags` (version 2) | `PAST_DUE` when `LEDGER.past_due = 1`, else 0 |
 
-then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cycles_closed = c + 1`.
+then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cycles_closed = c + 1`, and in version 2 `LEDGER.cycle_payments = 0` and `LEDGER.past_due = 0`.
 
 - No stream brings an account past `C` closes: it closes at most once per calendar month, and `C` counts the months of the range. In a table whose `cycles_closed` already equals `C`, a closed day that is the account's cycle day closes nothing: the step skips the close and writes no statement.
-- Everything in the window that ends at midnight is posted before the day closes, so it is on that day's statement. When one step closes several cycles of an account, all its postings are among the purchases of the first and of no other; `new_balance` includes them on each.
+- Everything in the window that ends at midnight is posted before the day closes, so it is on that day's statement. When one step closes several cycles of an account, all its postings are among the purchases of the first and of no other, and all the payments it credits among the payments of the first and of no other; `new_balance` includes them on each.
 - A statement is cut for every open account in every cycle, also with a zero balance.
 - The first cycle runs from the opening to the first cycle day, and may be short. An account opened in a window that closes several days takes part in all of them, also in those before its opening: `status` is read at the step, and no slot stores when an account was opened.
-- Purchases posted after an account's last cycle close of the range stay in `cycle_purchases` and are on no statement of the run.
+- Purchases posted and payments credited after an account's last cycle close of the range stay in `cycle_purchases` and `cycle_payments` and are on no statement of the run.
 
 **Due date.** Let `e` be the account's due day of the month: `cycle_day + 23` when `cycle_day <= 5`, else `cycle_day − 5`. `due_day` is the earliest epoch day that is at least `cut_day + 21` and whose `dom` is `e`.
 
 `e` lies between 1 and 28, so it exists in every month and is the same for every cycle of the account, as 12 CFR 1026.7(b)(11)(i)(A) requires. The bound of 21 days after delivery is that of 12 CFR 1026.5(b)(2)(ii)(A)(1), with the statement delivered on `cut_day`. When the statement is cut on the day after `closing_day`, the due date is 23 to 26 days after closing.
 
-**Content.** The slice's statement carries what 12 CFR 1026.7(b) asks for and the slice has: the previous balance ((b)(1)), the closing date and new balance ((b)(10)), and the due date ((b)(11)(i)(A)). The new balance is that of the closing date when the day is closed by the step at its end; a later step includes everything it has posted itself. The purchases it identifies ((b)(2)) are the account's approvals posted by the settlement steps after the one that cut the previous statement, up to and including the one that cut this statement; for the first statement, all approvals posted so far; for a statement cut by the same step as the one before it, none. Interest, fees, credits, minimum payment and the repayment warnings have no counterpart until the account area adds them. The slice does not claim a complete Regulation Z statement.
+**Content.** The statement carries what 12 CFR 1026.7(b) asks for and the card year has: the previous balance ((b)(1)), the closing date and new balance ((b)(10)), the due date ((b)(11)(i)(A)) and, in version 2, the payments of the cycle as one sum ((b)(3)) and the minimum payment ((b)(13)). (b)(3) asks for the amount of each credit; the single payments are in the stream and not in the table. Their dates may be left out, since crediting causes no charge here. The new balance is that of the closing date when the day is closed by the step at its end; a later step includes everything it has posted itself. The purchases it identifies ((b)(2)) are the account's approvals posted by the settlement steps after the one that cut the previous statement, up to and including the one that cut this statement; for the first statement, all approvals posted so far; for a statement cut by the same step as the one before it, none. Interest, fees and the repayment warnings have no counterpart until the rest of the account is specified (§12). The card year does not claim a complete Regulation Z statement.
+
+### 6.5 Payments and the minimum payment (version 2)
+
+**Credit.** For each account, with `k = LEDGER.payments_window`: `posted_balance −= k`, `cycle_payments += k`, `payments_window = 0`. This happens whether or not the account is open, whatever it owes, and whether or not a statement has been cut.
+
+**Minimum payment.** For a balance `b`, with division truncating:
+
+- 0 when `b <= 0`;
+- else the least of `b`, `MAX_AMOUNT` and the greater of 2,500 cents and `b / 100`.
+
+So a balance up to $25.00 is due in full, $300.00 asks for $25.00, and 250,100 cents ask for 2,501. The bound `MAX_AMOUNT` is reached from a balance of 9,999,999,900 cents, a hundred times the greatest credit limit; with it, one payment can always pay the minimum.
+
+**Due test.** For each closed day `d` in ascending order, and each account with `1 <= cycles_closed <= C`, let `z` be the account's last statement, `statement(a, cycles_closed − 1)`, with `cycles_closed` as it stands when the day is processed. When `z.due_day = d` and `LEDGER.cycle_payments < z.minimum_due`, `LEDGER.past_due = 1`. Otherwise nothing is written.
+
+The due test of a day comes before that day's cycle close, so it reads the payments of the cycle in which the statement was due, and the close finds the mark it copies. No stream shows the order, because an account's due day of the month is never its cycle day; a table that no stream produces can.
+
+- **What counts.** `cycle_payments` holds exactly the payments credited after the step that cut `z`. A payment credited by that step or an earlier one is on `z` and has already lowered the balance its minimum is computed from; it does not count again.
+- **Day of receipt.** A payment is received on the day in which its window ends, or, when the window ends at 00:00 UTC, on the day that this ends. It counts for due day `d` when it is credited by the step that closes `d` or by an earlier one. In a well-formed stream these are the payments stamped before 00:00 UTC of the day after `d`: the cut-off is the end of the UTC day. The payment's own timestamp decides nothing (§2.2). In a stream with missing TICKs everything the late step credits is in time, which never harms the cardholder.
+- **One test per statement.** A statement whose due day comes after the next cycle close, or after the range, is never tested. The first happens only when a statement is cut late. The next statement then asks for a minimum on the whole balance.
+- **What the mark does.** `past_due` stays 1 until the next cycle close, also when a payment follows, and moves onto that statement as `PAST_DUE`. It changes no decision, no balance and no later minimum. The amount missed is not added to the next minimum; it is part of the balance that minimum is computed from.
+- **Credit balance.** A payment above what is owed is credited in full. 12 CFR 1026.11(a)(1) requires that for a credit balance above $1; here it holds for every amount. `posted_balance` turns negative, later purchases use it up, `open_to_buy` exceeds the credit limit by it, and a statement that shows it asks for no payment.
+- **An account that is not open** keeps the credit, as it keeps a posted clearing. No request is approved from it before the opening, because the decision tests `status` first.
+
+A payment credited at the step that ends its window is credited as of the day it is received whenever a step stands at the end of each day. A later step credits it without a charge to the cardholder, which 12 CFR 1026.10(a) permits.
 
 ## 7. Invariants
 
 A *barrier* is an accepted CHECKPOINT of any stream, and the table as it stands there. A barrier is *clean* when no accepted data record stands between it and the last effective TICK before it, or between it and the start of the stream when there is no effective TICK before it. An accepted leg that changed nothing counts as well.
 
-- **V1 to V13** need one table and the run parameters, nothing else. They hold at every barrier of every stream.
-- **V14 to V16** are read from the same bytes but are claimed only at clean barriers. Whether a barrier is clean is a fact about the stream that the table does not record, so whoever checks a table alone must be told. At any other barrier they may be false without an error. A checker may evaluate them at fewer barriers than the clean ones, never at more.
-- **V17** needs one table and the egress records written before the barrier. **V18** needs the tables of two barriers. Both hold at every barrier of every stream.
+- **V1 to V13, V19 and V20** need one table and the run parameters, nothing else. They hold at every barrier of every stream.
+- **V14 to V16 and V21** are read from the same bytes but are claimed only at clean barriers. Whether a barrier is clean is a fact about the stream that the table does not record, so whoever checks a table alone must be told. At any other barrier they may be false without an error. A checker may evaluate them at fewer barriers than the clean ones, never at more.
+- **V17** needs one table and the egress records written before the barrier. **V18** and **V23** need the tables of two barriers. **V22** needs one table and the accepted `PAYMENT` records of the ingress before the barrier. All four hold at every barrier of every stream.
+- **V19 to V23** belong to version 2. In a version 1 run they are neither evaluated nor named, and V2 to V4 take `payments` and `cycle_payments` as 0 without reading them. A byte other than 0 in a version 2 field then violates V13 alone.
 
-The invariants do not cover the choice among the decline codes 2, 3, 4 and 15: a table with the wrong one satisfies them all, and only a replay of the stream can check it.
+The invariants do not cover the choice among the decline codes 2, 3, 4 and 15: a table with the wrong one satisfies them all, and only a replay of the stream can check it. Nor do they show a payment that was credited after the cycle close of its own step: it stands on the next statement, every sum is right, and again only a replay tells.
 
 | Id | Invariant | Holds at |
 |---|---|---|
 | V1 | For each account, `confirmed_holds` = sum of `hold` over its approvals | every barrier |
-| V2 | For each account, `posted_balance` = sum of `posted` over its approvals | every barrier |
-| V3 | For each account, `cycles_closed <= C`; a greater value violates V3, and no other invariant, at the LEDGER slot. For each `c` below both `cycles_closed` and `C`: `statement(a, c)` has `status = 1` and `cycle_index = c`; its `previous_balance` is the `new_balance` of `c − 1`, or 0; `new_balance = previous_balance + purchases` | every barrier |
-| V4 | For each account, `posted_balance = L + cycle_purchases`, with `L` the `new_balance` of its last statement, that of the greatest `c` below both `cycles_closed` and `C`, or 0 | every barrier |
+| V2 | For each account, `posted_balance` = sum of `posted` over its approvals − sum of `payments` over its statements with `c` below both `cycles_closed` and `C` − `cycle_payments` | every barrier |
+| V3 | For each account, `cycles_closed <= C`; a greater value violates V3, and no other invariant, at the LEDGER slot. For each `c` below both `cycles_closed` and `C`: `statement(a, c)` has `status = 1` and `cycle_index = c`; its `previous_balance` is the `new_balance` of `c − 1`, or 0; `new_balance = previous_balance + purchases − payments` | every barrier |
+| V4 | For each account, `posted_balance = L + cycle_purchases − cycle_payments`, with `L` the `new_balance` of its last statement, that of the greatest `c` below both `cycles_closed` and `C`, or 0 | every barrier |
 | V5 | A statement slot with `c >= cycles_closed` is all zero | every barrier |
 | V6 | On each statement with `c` below both `cycles_closed` and `C`: `dom(closing_day) = cycle_day`, `closing_day < cut_day`, `due_day >= cut_day + 21`, `dom(due_day) = e` | every barrier |
 | V7 | `approval(a, n).response` is not 0 exactly when `n < window_base` | every barrier |
@@ -473,17 +561,24 @@ The invariants do not cover the choice among the decline codes 2, 3, 4 and 15: a
 | V10 | `state = DECLINED` implies `legs` bit 0 set and `response` neither 0 nor `APPROVED`; there `posted` is not 0 exactly when `NO_APPROVAL` is set | every barrier |
 | V11 | `OVER_CLEARED` implies `CLEARED`, `response = APPROVED`, `posted > request_amount` and `NO_APPROVAL` clear | every barrier |
 | V12 | `days_closed = p / DAY_NS − START_DAY`, with `p` as in §6.4 | every barrier |
-| V13 | Every reserved byte is zero | every barrier |
+| V13 | Every reserved byte is zero, in a version 1 run also every byte of a field marked "version 2" | every barrier |
 | V14 | `open_to_buy = credit_limit − posted_balance − confirmed_holds` | clean |
 | V15 | `decision_log = 0`, `holds_window = 0`, `window_base = window_next` | clean |
 | V16 | `posted` is not 0 exactly when `legs` bit 1 is set; no approval is `PENDING` with `legs` bit 0 set and `response` not 0 | clean |
+| V19 | Each statement with `c` below both `cycles_closed` and `C` has the `minimum_due` that §6.5 gives for its `new_balance` | every barrier |
+| V20 | `past_due` is 0 or 1 and no bit of a statement's `flags` but `PAST_DUE` is set. For each statement `z = statement(a, c)` with `c` below both `cycles_closed` and `C`, let the mark be `PAST_DUE` of `statement(a, c + 1)`, the credits its `payments`, and *tested* mean `z.due_day < closing_day` of it, when `c + 1` is also below both; else let the mark be `past_due`, the credits `cycle_payments`, and *tested* mean `z.due_day < START_DAY + days_closed`. The mark is 1 only when `z` is tested and `z.minimum_due > 0`; it is 1 whenever `z` is tested and the credits are less than `z.minimum_due`. `PAST_DUE` of `statement(a, 0)` is 0, and so is `past_due` while `cycles_closed = 0`. For the last of these statements `z`, when `last_settle_ns = (z.due_day + 1) × DAY_NS`, `past_due` is 1 exactly when `cycle_payments < z.minimum_due` | every barrier |
+| V21 | `payments_window = 0` | clean |
 
-Two relations need more than one table and the run parameters:
+With V2, V3 and V4, money is conserved per account: what it owes is what was posted minus what was credited, on the statements and since. V20 decides the mark in full at the barriers that follow the step at the end of a due day; a well-formed stream has one after every due day in the range. At later barriers it is silent on one case, a tested statement whose credits reached the minimum: whether they did so in time is no longer in the table.
+
+Four relations need more than one table and the run parameters:
 
 | Id | Relation |
 |---|---|
 | V17 | At every barrier, the number of egress records written equals the number of approvals with `response = APPROVED` plus the number of `APPROVED` entries in all decision logs, and each approval so counted has exactly one egress record. An `APPROVED` entry `i` with `window_base + i >= N` violates V17 at the AUTH slot; it never stands for another account's approval |
 | V18 | From any barrier to any later one, `state` moves only along the transitions of §4.6, and a cut statement does not change |
+| V22 | At every barrier, for each account: call an accepted `PAYMENT` record *taken* when its `payment_number` is greater than that of every accepted `PAYMENT` of the account before it. `payment_next` is 1 more than the number of the last one taken, or 0; and `payments_window` + `cycle_payments` + the sum of `payments` over the account's statements with `c` below both `cycles_closed` and `C` is the sum of the amounts of those taken |
+| V23 | From any barrier to any later one at which an account has the same `cycles_closed`, its `past_due` does not go from 1 to 0 |
 
 For a well-formed stream (§9), `recon_breaks` and `ticks_ignored` are also 0 and no approval has a flag set, at every barrier.
 
@@ -501,11 +596,14 @@ The generator (`../world/world-design.md`) produces streams with these propertie
 - **End.** The stream ends with the TICK at `END_NS`, its CHECKPOINT, and END_OF_STREAM. The end of input commits nothing, so records after the last CHECKPOINT would reach egress and no savepoint.
 - **Requests.** An account's requests take the numbers 0, 1, 2, … in stream order. The two legs of a request are adjacent, `AUTH_DECIDE` first, and agree in timestamp, amount and payload.
 - **Clearings.** Each stands after both legs of the approved request it names, once, for its amount.
+- **Payments.** A version 1 stream has none. In a version 2 stream an account's payments take the numbers 0, 1, 2, … in stream order, and each stands after the account's opening.
 - **CRC.** Every record, control records included, has `CRC_PRESENT` set and a valid CRC.
 
 ## 10. Worked Example
 
-`A = 2`, `START_DAY = 21,184`, `DAYS = 31`, `C = 1`, `N = 4`, `I = 4`. Slots: WORLD 0; AUTH 1, 2; LEDGER 3, 4; STATEMENT 5, 6; APPROVAL 7 to 10 for account 0 and 11 to 14 for account 1. `slot_count = 15`. TICKs are hourly; those not shown change only WORLD.
+### 10.1 A request, its clearing and a statement
+
+`R = 1`, `A = 2`, `START_DAY = 21,184`, `DAYS = 31`, `C = 1`, `N = 4`, `I = 4`. Slots: WORLD 0; AUTH 1, 2; LEDGER 3, 4; STATEMENT 5, 6; APPROVAL 7 to 10 for account 0 and 11 to 14 for account 1. `slot_count = 15`. TICKs are hourly; those not shown change only WORLD.
 
 | Record | Effect |
 |---|---|
@@ -521,6 +619,20 @@ The generator (`../world/world-design.md`) produces streams with these propertie
 | TICK 16:00 | slot 7: `CLEARED`, `hold` 0, `posted` 30,000. LEDGER 3: `posted_balance` 30,000, `confirmed_holds` 0, `cycle_purchases` 30,000, `cycle_purchase_count` 1. AUTH 1: `open_to_buy` 20,000 |
 | TICK 2 Jan 00:00 | closes day 21,184, whose `dom` is 1. STATEMENT 5: `previous_balance` 0, `purchases` 30,000, `new_balance` 30,000, `closing_day` 21,184, `cut_day` 21,185, `due_day` 21,207 (24 January), `purchase_count` 1, `cycle_index` 0, `status` 1. LEDGER 3: `cycle_purchases` 0, `cycle_purchase_count` 0, `cycles_closed` 1. WORLD: `days_closed` 1, `windows_settled` 25 |
 | CHECKPOINT 2 | commits |
+
+### 10.2 A payment and the next cycle
+
+The same records in a run with `R = 2` and `DAYS = 60`, January and February 2028. Then `C = 2`, and the slots are WORLD 0; AUTH 1, 2; LEDGER 3, 4; STATEMENT 5, 6 for account 0 and 7, 8 for account 1; APPROVAL 9 to 12 and 13 to 16. `slot_count = 17`. The two requests use approval slots 9 and 10. TICKs are hourly, with a CHECKPOINT after each one at 00:00.
+
+| Record | Effect |
+|---|---|
+| TICK 2 Jan 00:00 | STATEMENT 5 as in §10.1, and `minimum_due` 2,500 (1% of 30,000 is 300, below 2,500), `payments` 0, `flags` 0. LEDGER 3: `posted_balance` 30,000, `cycles_closed` 1 |
+| `PAYMENT` slot 3, 10,000, number 0, 24 Jan 18:30 | LEDGER 3: `payments_window` 10,000, `payment_next` 1. Dropped |
+| TICK 24 Jan 19:00 | LEDGER 3: `posted_balance` 20,000, `cycle_payments` 10,000, `payments_window` 0. AUTH 1: `open_to_buy` 30,000 |
+| the same `PAYMENT` again, 24 Jan 20:30 | 0 < 1: nothing. Dropped |
+| TICK 25 Jan 00:00 | closes day 21,207, the due day of STATEMENT 5: 10,000 >= 2,500, so `past_due` stays 0 |
+| TICK 2 Feb 00:00 | closes day 21,215 (1 February). STATEMENT 6: `previous_balance` 30,000, `purchases` 0, `payments` 10,000, `new_balance` 20,000, `minimum_due` 2,500, `closing_day` 21,215, `cut_day` 21,216, `due_day` 21,238 (24 February), `purchase_count` 0, `cycle_index` 1, `status` 1, `flags` 0. LEDGER 3: `cycle_payments` 0, `cycles_closed` 2 |
+| TICK 25 Feb 00:00 | closes day 21,238, the due day of STATEMENT 6: 0 < 2,500, so `past_due` 1. Nothing else changes for the account |
 
 ## 11. House Rules
 
@@ -539,20 +651,27 @@ Values and choices no published source settles. Each is the card year's own and,
 | HR-9 | Response codes | the list of §5.3 |
 | HR-10 | Clearing without a confirmed approval, or above the approved amount | posted in full and flagged |
 | HR-11 | Presentments per approval | one, final; a second has no effect |
-| HR-12 | Repeated legs | recognised by approval slot and leg kind, no second effect and no second answer |
+| HR-12 | Repeated legs of a request or a clearing | recognised by approval slot and leg kind, no second effect and no second answer |
 | HR-13 | Cycle day | 1 to 28, fixed per account |
 | HR-14 | Due day of the month | `cycle_day + 23` up to cycle day 5, else `cycle_day − 5` |
 | HR-15 | Statement delivery | electronic, on the UTC day of the step that cuts it |
 | HR-16 | Hold release and posting | at the settlement step that ends the window of the clearing |
 | HR-17 | Accounts, and approvals per account, in the slice | `A = 1,000`, `N = 256` |
-| HR-18 | Accepted run parameters | `START_DAY` 1 to 60,000; `DAYS` 1 to 3,660; `N` and `I` 1 to 65,535; `A` from 1, bounded by `slot_count <= 2^32 − 1`; `RUN_TAG` not 0 |
-| HR-19 | Record kinds | 1 `ACCOUNT_OPEN`, 2 `AUTH_DECIDE`, 3 `AUTH_RECORD`, 4 `CLEARING` |
+| HR-18 | Accepted run parameters | `START_DAY` 1 to 60,000; `DAYS` 1 to 3,660; `N` and `I` 1 to 65,535; `A` from 1, bounded by `slot_count <= 2^32 − 1`; `R` 1 or 2; `RUN_TAG` not 0 |
+| HR-19 | Record kinds | 1 `ACCOUNT_OPEN`, 2 `AUTH_DECIDE`, 3 `AUTH_RECORD`, 4 `CLEARING`, 5 `PAYMENT` |
 | HR-20 | Application layout | `0xA0` |
-| HR-21 | Codes in slots | approval states 0 to 3 and the bits of `legs` and `flags` (§4.6); `status` 1 for an open account and for a cut statement |
+| HR-21 | Codes in slots | approval states 0 to 3 and the bits of `legs` and `flags` (§4.6); `status` 1 for an open account and for a cut statement; `past_due` 1 and bit 0 of a statement's `flags` for a missed minimum payment |
 | HR-22 | Resolution of stored times | whole seconds from `OPEN_NS` |
 | HR-23 | First digit of card numbers, when the area of tokens and virtual card numbers brings them | 9 |
-| HR-24 | Rules version | 1 |
+| HR-24 | Rules versions | 1, without payments, for the slice; 2, with payments, for the full run |
 | HR-25 | Settlement period | 3,600 virtual seconds by default. It is a parameter of the generator (`settlement_period_s` in `../world/world-design.md` §2.1, 60 to 86,400 and a divisor of 86,400). The rules never read it; they see only the TICKs |
+| HR-26 | Day of receipt of a payment, and its cut-off | the day in which its window ends, a window that ends at 00:00 UTC ending the day before; so the cut-off is the end of the UTC day; every day of the year is a payment day. The regulation asks for 17:00 or later on the due date |
+| HR-27 | Minimum payment | the greater of 2,500 cents and 1% of the statement balance, truncated; never above the balance or `MAX_AMOUNT`; 0 for a balance of 0 or less |
+| HR-28 | Payment above what is owed | credited in full, whatever its size, carried as a negative balance, raises open-to-buy above the credit limit, not refunded |
+| HR-29 | When a payment frees open-to-buy | at the settlement step that ends its window, with no hold on the funds |
+| HR-30 | Repeated payments | recognised by the account's ascending payment number, 0 to 65,534; a number not above the highest one taken has no effect |
+| HR-31 | Payment below the minimum by the due day | marks the account until the next statement, and that statement; no other consequence |
+| HR-32 | Payment to an account that is not open, or before any statement | credited like any other |
 
 ## 12. Planned Areas
 
@@ -561,14 +680,14 @@ These areas are not designed here. The bytes listed are held for them and stay z
 | Area | Bytes held |
 |---|---|
 | Stand-in processing | AUTH and APPROVAL `32..40`; payload `16..32` of the authorization legs |
-| Life of an approval (reversal, partial clearing, expiry) | APPROVAL `1`, `24..32`, `51`; response, state and flag values not used here; new record kinds from 5 |
-| The account under Regulation Z (payments, interest, minimum payment, fees) | LEDGER `28..64`; STATEMENT `41..64`; AUTH `6..8` |
+| Life of an approval (reversal, partial clearing, expiry) | APPROVAL `1`, `24..32`, `51`; response, state and flag values not used here; new record kinds from 6 |
+| The rest of the account under Regulation Z (interest, fees, late fee, refund of a credit balance) | LEDGER `28..32`, `40..48`, `57..64`; STATEMENT `42..44`, `56..64` and the other bits of `flags`; AUTH `6..8` |
 | Clearing and settlement positions | WORLD `32..64` |
 | A rule added to a running year | AUTH and APPROVAL `40..48` |
 | Disputes | none held; the area sizes its own slots |
 | Tokens and virtual card numbers | AUTH `48..64`; `secondary_value` and payload `32..64` of the authorization legs. Card numbers begin with 9 (HR-23) |
 
-A new record kind or a new use of held bytes raises the rules version. A new slot kind changes `slot_count`, and so belongs to a new run.
+A new record kind or a new use of held bytes makes a new rules version (§1), which contains the ones before it. A new slot kind changes `slot_count`, and so belongs to a new run.
 
 ## 13. Sources
 
@@ -578,10 +697,16 @@ Grades and full references are in the registry of `card-year-design.md` §8.
 |---|---|---|
 | Due date at least 21 days after delivery | 12 CFR 1026.5(b)(2)(ii)(A)(1) | opened and verified |
 | Same due day of the month every cycle | 12 CFR 1026.7(b)(11)(i)(A) | opened and verified |
-| Statement contents | 12 CFR 1026.7(b)(1), (2), (10) | opened and verified |
+| Statement contents | 12 CFR 1026.7(b)(1), (2), (3), (10), (13) | opened and verified |
+| A payment is credited as of the date of receipt, unless a delay causes no charge | 12 CFR 1026.10(a) | opened and verified |
+| A cut-off time no earlier than 5 p.m. on the due date | 12 CFR 1026.10(b)(2)(ii) | opened and verified |
+| A minimum payment received within 21 days after delivery of the statement is not treated as late | 12 CFR 1026.5(b)(2)(ii)(A)(2) | opened and verified |
+| An overpayment of more than $1 is credited to the account. The refund duties of (a)(2) and (a)(3) are not modelled | 12 CFR 1026.11(a)(1) | opened and verified |
 | A statement is required for a cycle that ends with "a debit or credit balance of more than $1 or on which a finance charge has been imposed"; here one is cut regardless | 12 CFR 1026.5(b)(2)(i) | opened and verified |
 | Monthly cycles on a fixed date count as equal; the first cycle is exempt | 12 CFR 1026.2(a)(4) and comment 2(a)(4)-3 | opened and verified |
 | Names of the authorization and financial messages | ISO 20022 ATICA, cain.001 and cain.003 | reported, not opened |
+
+None of these fixes how large a minimum payment is; 1026.7(b)(13) only says where the statement shows it.
 
 No element path, field length or code value of ISO 20022 is used or claimed.
 
@@ -591,9 +716,9 @@ No element path, field length or code value of ISO 20022 is used or claimed.
 |---|---|
 | `WIRE` | §2 to §4: parameters, time, money, id plan, records, acceptance, output forms, slot layouts |
 | `AUTH` | §5: intake |
-| `SETTLE` | §6.1 to §6.3: effective TICK, window close, approvals, open-to-buy, WORLD |
-| `STMT` | §6.4: day boundary, cycle close, statement |
-| `INV` | §7, §8: invariants, determinism. `INV-001` to `INV-018` are V1 to V18 |
+| `SETTLE` | §6.1 to §6.3 and the credit of payments in §6.5: effective TICK, window close, approvals, payments, open-to-buy, WORLD |
+| `STMT` | §6.4 and the rest of §6.5: day boundary, cycle close, statement, minimum payment, due test |
+| `INV` | §7, §8: invariants, determinism. `INV-001` to `INV-018` are V1 to V18, `INV-030` to `INV-034` are V19 to V23 |
 
 The properties of §9 are requirements on the generator and belong to `../world/`. The state after the worked example of §10 is specified in `SETTLE` and `STMT`.
 
@@ -628,11 +753,30 @@ The properties of §9 are requirements on the generator and belong to `../world/
 | **Default `RUN_TAG`** | None; it must be given | A fixed value such as 1 | A default would bind unrelated runs to one another. |
 | **Counts of TICKs** | Modulo `2^32` | Stopping at the greatest value; `u64` fields | Every stream has an outcome without a special case, and no realistic run comes near the bound. |
 | **Stored times** | Whole seconds in a `u32` | Nanoseconds in a `u64` | Two times per approval leave room for the reversal fields. |
+| **Switching payments on** | A rules version per run, given as `R` | A yes-or-no parameter beside one version; one version for all runs, with a minimum on every statement | A run is already bound to a version by its manifest, and versions stay a single line where switches would multiply. With one version, every statement of a run without payments would carry a minimum nobody could pay. Given up: a program keeps the older rules. |
+| **Where a run says its version** | The manifest line `rules_version` | A line of its own for payments | The line exists and binds every run already. Another line would change the manifest, and with it the `RUN_TAG`, of runs without payments. |
+| **Invariants of a version 1 run** | V1 to V18, with the version 2 fields read by V13 alone | All invariants at both versions | The fields are reserved there. One wrong byte in them is one finding, a reserved byte that is not zero. |
+| **Address of a payment** | The LEDGER slot | The AUTH slot; the STATEMENT slot it pays; a slot kind of its own | The eight bytes of AUTH that an operator could use are held for stand-in. A statement never changes once cut, and there is none before the first close. A new kind would store every payment and enlarge every table. |
+| **Bytes a payment writes** | `32..40` of LEDGER, the network zone | `28..32`, in the issuer zone; a fourth zone | Four bytes hold a sum of at most 42 greatest payments and no payment number. A new zone would take the bytes held for a rule added later, or those where only settlement writes. |
+| **Width of the window's sum** | `u48` | `u32` with a greatest number of payments per window | The sum of all payments an account can make fits, so no payment is refused for want of room. |
+| **Telling payments apart** | An ascending number per account | No identity, every accepted record counts; a bit per recent number | Without identity a repeated record pays twice. A bit map would need more than the eight bytes. Given up: of two payments whose order is reversed, the lower number has no effect, and only the stream shows it. |
+| **Greatest payment number** | 65,534; 65,535 is rejected | Taking it and letting `payment_next` wrap to 0 | After the wrap every old payment would count again. |
+| **When a payment counts** | Credited at the step that ends its window; position decides | Its own timestamp | As for every leg: a slot cannot tell a late stamp from a wrong one. A well-formed stream gives the same day either way. |
+| **Cut-off** | End of the UTC day | 17:00 | Later than the regulation asks, and it is a day boundary that settlement already has. |
+| **Minimum payment formula** | 2,500 cents or 1%, whichever is greater, up to the balance | A percentage alone; a fixed amount alone; adding the amount missed before | Small balances are paid off and large ones fall. Interest and fees join the formula with their area. The missed amount is still in the balance. |
+| **Bound on the minimum** | `MAX_AMOUNT` | None, in an `i64` | One payment can always pay it, and four bytes hold it. Only balances built from unapproved clearings come near. |
+| **Payment above the balance** | Credited in full; open-to-buy exceeds the limit | Rejecting it; capping open-to-buy at the limit | 12 CFR 1026.11(a)(1) asks for the credit when it exceeds $1. The cap would be a second formula for one figure, and purchases use the credit up either way. |
+| **Past-due mark** | On LEDGER from the due test to the next cut, then on the next statement | On the statement that was missed; none | A cut statement never changes (V18). Without a mark the table would not show who missed. |
+| **A payment after the due day** | Leaves the mark | Clears it | The mark states what was true on the due day; a late payment is not a timely one. |
+| **Payments counted for a minimum** | Those credited after the cut | Those of the whole cycle month; those stamped after the closing day | They are the ones not yet in the balance the minimum was computed from, and `cycle_payments` is exactly their sum. |
+| **Number of payments on a statement** | Not stored | A count beside the sum, as for purchases | No source asks for it, and a window has no room to count. |
 
 ## 16. Open Questions & Future Decisions
 
 1. Whether unused approval slots cost enough at full-year scale to replace the uniform block size with a directory.
 2. Whether a retransmitted request should receive its first answer again. That needs an output record that is not an approval.
+3. Whether a payment that a later number overtook should be credited after all. That needs more than one number of memory per account.
+4. Whether the amount missed on one statement should be added to the next minimum, once a late fee depends on it.
 
 ## 17. References
 

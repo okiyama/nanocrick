@@ -48,8 +48,8 @@ flowchart LR
 ```
 
 1. **Legs.** A record reaches one 64-byte slot. A payment message is therefore split into *legs*, one record for each slot it concerns.
-2. **Intake.** A chain of three operators handles each leg as it is read. The edge rejects malformed legs, the network checks routing, and the issuer records the leg. For an authorization the issuer takes the credit decision there and then, from fields in the account's slot.
-3. **Settlement.** TICK records in the stream mark settlement steps, one per virtual hour by default. At each step the engine has drained, and one handler does all work that joins slots: it confirms approvals, releases holds, posts clearings, closes cycles and cuts statements. Between two steps lies a *window*.
+2. **Intake.** A chain of three operators handles each leg as it is read. The edge rejects malformed legs, the network checks routing and takes in cardholder payments, and the issuer records the other legs. For an authorization the issuer takes the credit decision there and then, from fields in the account's slot.
+3. **Settlement.** TICK records in the stream mark settlement steps, one per virtual hour by default. At each step the engine has drained, and one handler does all work that joins slots: it confirms approvals, releases holds, posts clearings, credits payments, closes cycles, cuts statements and tests on each due day whether the minimum payment was made. Between two steps lies a *window*.
 4. **Provisional and authoritative figures.** During a window the account's slot carries provisional figures so that the next decision is right. Settlement replaces them with figures derived from the approvals.
 5. **A static stream.** The generator writes the whole ingress file before the run. Clearings follow approvals, so it runs a model of the rules in its loop. The engine's run is then a function of one file.
 6. **An independent oracle.** A second program is written from the rules leaf alone, shares no code with the engine side, and predicts egress, dead letters and every slot at every barrier.
@@ -92,7 +92,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 |---|---|---|---|
 | `0` | WORLD | run | at settlement |
 | `1 .. A` | AUTH | account: limit, open-to-buy, provisional figures of the window | at intake and settlement |
-| next `A` | LEDGER | account: posted balance, confirmed holds, current cycle | at settlement |
+| next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2) |
 | next `A × C` | STATEMENT | account and cycle | at settlement, once |
 | next `A × N` | APPROVAL | authorization request | at intake and settlement |
 
@@ -100,9 +100,9 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified for the first slice. *Simplified*: present in the slice under a house rule. *Absent*: not in the slice; the area that brings it is named (§6).
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
-| Hop | State | In the slice |
+| Hop | State | What there is |
 |---|---|---|
 | Card or wallet | absent (tokens) | an account is its number |
 | Terminal or online checkout | absent (front of the path) | a purchase is an event of the generator |
@@ -115,7 +115,8 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Clearing | built | one final presentment per approval, posted at the next settlement step |
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
-| Statement | simplified | balances, purchases, closing and due dates; no payments, interest, fees or minimum payment |
+| Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark; no interest and no fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -125,16 +126,17 @@ An area is done when its rules, its events in the generator, its invariants, its
 | # | Area | Adds | Attack that lands with it |
 |---|---|---|---|
 | 1 | The slice | One month, 1,000 accounts: opening, authorization, clearing, statement | Seeded and exhaustive kills; storage faults; every topology; invariants at every barrier; the oracle; hostile streams |
-| 2 | Stand-in | The network answers when the issuer is late, within limits, and advises the issuer | Issuer silent for windows around the timer; an answer just before, on and after the deadline; advices lost, repeated and reordered; limits exhausted within a window |
-| 3 | Life of an approval | Reversal, clearing in parts, expiry | Every message late, repeated and out of order; clearing after expiry; two final clearings; reversal after clearing or above the hold |
-| 4 | The account | Payments, interest, minimum payment, late fee under Regulation Z | Interest against exact rational arithmetic; payments on both sides of the cut-off; every cycle day; month ends |
-| 5 | Full year and scale | 2028 with 29 February; more accounts | A year under hundreds of kills; growth until memory or time runs out |
-| 6 | A rule added mid-year | An operator that claims the slack bytes of a running year | Savepoint of the old chain resumed under the new; compared with a year run under the new chain throughout |
-| 7 | Disputes | Billing-error claims and chargebacks | Deadlines across month and year ends; disputes of unknown or already disputed items |
-| 8 | Tokens and virtual card numbers | Card numbers, tokens, controls | Tokens outside their domain or expired; bad check digits; a mapping created just before a kill |
-| 9 | Front of the path | How the card was read, checkout, acquirers | Malformed and contradictory entry data |
+| 2 | Payments and the minimum payment | The cardholder pays; the statement asks for a minimum and shows whether the last one was missed | Payments on both sides of the cut-off; every cycle day; month ends |
+| 3 | Full year and scale | 2028 with 29 February; more accounts | A year under hundreds of kills; growth until memory or time runs out |
+| 4 | Stand-in | The network answers when the issuer is late, within limits, and advises the issuer | Issuer silent for windows around the timer; an answer just before, on and after the deadline; advices lost, repeated and reordered; limits exhausted within a window |
+| 5 | Life of an approval | Reversal, clearing in parts, expiry | Every message late, repeated and out of order; clearing after expiry; two final clearings; reversal after clearing or above the hold |
+| 6 | The rest of the account | Interest, fees and the late fee under Regulation Z | Interest against exact rational arithmetic; late payments around the due day, with their fee; month ends |
+| 7 | A rule added mid-year | An operator that claims the slack bytes of a running year | Savepoint of the old chain resumed under the new; compared with a year run under the new chain throughout |
+| 8 | Disputes | Billing-error claims and chargebacks | Deadlines across month and year ends; disputes of unknown or already disputed items |
+| 9 | Tokens and virtual card numbers | Card numbers, tokens, controls | Tokens outside their domain or expired; bad check digits; a mapping created just before a kill |
+| 10 | Front of the path | How the card was read, checkout, acquirers | Malformed and contradictory entry data |
 
-Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 9. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
+Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 10. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
 
 An area that has not landed is described in no result as working.
 
@@ -144,7 +146,7 @@ Each word is defined once, in the document that owns it, and used in that sense 
 
 | Word | Owner |
 |---|---|
-| message, leg, intake, window, settlement step, effective TICK, approval, hold, open-to-buy, decision log | `rules/rules-design.md` §1.1 |
+| message, leg, payment, due test, intake, window, settlement step, effective TICK, approval, hold, open-to-buy, decision log | `rules/rules-design.md` §1.1 |
 | barrier, clean barrier | `rules/rules-design.md` §7 |
 | well-formed stream | `rules/rules-design.md` §9; the checked properties in `world/world-design.md` |
 | manifest, seed, mutation, stream identity | `world/world-design.md` |
@@ -165,13 +167,13 @@ Third-party documents are not copied into the repository.
 |---|---|---|---|---|---|
 | 0 | ISO 20022, Acquirer to Issuer Card Messages (ATICA) | cain.001 to cain.006 V05; others V03 to V05 | https://www.iso20022.org/iso-20022-message-definitions | reported, not opened | names of messages |
 | 0 | ISO 18245, Retail financial services, Merchant category codes | edition not checked | https://www.iso.org (catalogue) | reported, not opened | the generator's merchant categories; the codes are carried and decide nothing |
-| 1 | EMV Payment Tokenisation Specification, Technical Framework (EMVCo) | 2.4 | https://www.emvco.com/specifications/ | reported, not opened | area 8 |
-| 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/specifications/ | reported, not opened | area 9 |
-| 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/specifications/ | reported, not opened | area 9 |
-| 1 | Payment Request API (W3C) | Candidate Recommendation Draft | https://www.w3.org/TR/payment-request/ | reported, not opened | area 9 |
-| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | reported, not opened | areas 2 and 3; the reported time limit named in `decisions/intake-and-settlement.md` |
-| 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 4 and 7 |
-| 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150 | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 4 |
+| 1 | EMV Payment Tokenisation Specification, Technical Framework (EMVCo) | 2.4 | https://www.emvco.com/specifications/ | reported, not opened | area 9 |
+| 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/specifications/ | reported, not opened | area 10 |
+| 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/specifications/ | reported, not opened | area 10 |
+| 1 | Payment Request API (W3C) | Candidate Recommendation Draft | https://www.w3.org/TR/payment-request/ | reported, not opened | area 10 |
+| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | reported, not opened | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
+| 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150 | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
 
 Retrieval date of tier 3: 2026-12-23. Tiers 0 to 2: not retrieved, SHA-256 not obtained.
 
@@ -196,7 +198,7 @@ SHA-256 of the XML served by the eCFR for the issue of 2026-12-22.
 | Appendix M1 | `adcbde9e4dda34ada285560195c1fb46a5161c3bd639acbeb967e621a08ce7b6` |
 | Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
 
-The text of 1026.52(b) in this issue still carries the late-fee amounts of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1). The account area must choose its fee amounts with that in mind.
+The text of 1026.52(b) in this issue still carries the late-fee amounts of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1). Area 6 must choose its fee amounts with that in mind.
 
 ## 9. Tensions with the Project's Tenets and Goals
 
@@ -220,7 +222,8 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | **What the command accepts** | Less than the rules define: it refuses a stream with an uncovered end and an untagged image | Running every stream the rules define | A digest is worth something only when export and egress describe the same point of one stream. The rules stay total, so the oracle and the attacks still cover the refused cases. |
 | **Who owns the oracle's interface** | The proof leaf; its behaviour is the rules leaf's | The rules leaf for both | The comparison and the generator are the interface's users, and neither the rules nor their author needs to know it. |
 | **When acquirers arrive** | With the first area that needs a second party | With stand-in | Stand-in is between network and issuer. An acquirer there would be a label without a rule. |
-| **Order of areas** | Each area with its attack, stand-in first | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
+| **When attacks are written** | Each area lands with its attack | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
+| **What follows the slice** | Payments and the minimum payment, then the full year; stand-in and the life of an approval after that | Stand-in and the life of an approval first, payments with the rest of the account | Without payments every account reaches its limit within months, and in a year of traffic four requests in five are declined. Such a year proves little: it tests declines, and hardly any clearings, postings or changing balances. |
 | **Use of sources that could not be opened** | Cited for names and structure, graded as not opened; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
 
 ## 11. Open Questions & Future Decisions
@@ -230,7 +233,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 **Later decisions**
 
 1. Whether the approval blocks keep one size at full-year scale (`rules/rules-design.md` §16).
-2. When the account area lands, whether interest needs slots beyond LEDGER.
+2. When the rest of the account lands (area 6), whether interest needs slots beyond LEDGER.
 3. Whether clearing positions need more than the WORLD slot when there are several acquirers.
 
 ## 12. References

@@ -22,8 +22,16 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-529** — If `card-year generate`, `card-year mutate` or `card-year run` refuses a validated request for a directory that did not exist before, and has written no stream, then that directory shall either not exist or hold an empty `command.lock` and nothing else.
 - [ ] **NC-GYM-CARD-PROOF-530** — If `Options::validate` refuses the options that the flags of `card-year run` give, then `card-year run` shall exit 64 before it creates a directory, generates a stream or takes a lock.
 - [ ] **NC-GYM-CARD-PROOF-002** — Where neither `--world`, a world parameter nor `--fixture` is given, `card-year generate`, and `card-year run` on a directory without a manifest, shall use the world parameter set `slice`.
+- [ ] **NC-GYM-CARD-PROOF-575** — `card-year generate`, and `card-year run` on a directory without a manifest, shall generate a stream of the rules version that the flag `--rules-version` gives, 1 or 2.
+- [ ] **NC-GYM-CARD-PROOF-576** — Where `--rules-version` is not given, `card-year generate`, and `card-year run` on a directory without a manifest, shall generate the stream with the rules version of the world parameter set or fixture the parameters start from.
+- [ ] **NC-GYM-CARD-PROOF-577** — If the value of `--rules-version` is neither 1 nor 2, then `card-year` shall exit 64.
+- [ ] **NC-GYM-CARD-PROOF-647** — If `--rules-version` is given together with `--fixture`, then `card-year` shall exit 64.
+- [ ] **NC-GYM-CARD-PROOF-648** — Where `--rules-version` is given, `card-year generate` and `card-year run` shall apply it before every flag that names a world parameter, wherever it stands on the command line.
+- [ ] **NC-GYM-CARD-PROOF-646** — If `--rules-version` is given to `card-year run` on a directory whose manifest is not that of the stream its flags name, which is the world parameter set `slice` at that version where no other flag names a set or a parameter, then `card-year run` shall exit 65 with the code name `CARD-E-STREAM-DIFFERS` and leave every file unchanged.
+- [ ] **NC-GYM-CARD-PROOF-654** — If a flag of `card-year generate` or `card-year run` names a payment setting of the world leaf and the parameters have rules version 1, then the command shall exit 64 before it creates a directory or a lock file.
 - [ ] **NC-GYM-CARD-PROOF-003** — Where `--fixture NAME` is given, `card-year generate` shall write the ingress and manifest of the fixture of that name.
-- [ ] **NC-GYM-CARD-PROOF-004** — Where `--dir` is not given, `card-year generate` and `card-year run` shall use the directory `target/card-year/<name>-<h>` under the current directory, with `<name>` the fixture name or else the name of the world parameter set the parameters start from, and `<h>` the first 16 lowercase hexadecimal digits of the SHA-256 of the manifest's parameter lines followed by the line `generator_version = <n>`, each line with its LF.
+- [ ] **NC-GYM-CARD-PROOF-004** — Where `--dir` is not given, `card-year generate` and `card-year run` shall use the directory `target/card-year/<name>-<h>` under the current directory, with `<name>` the fixture name or else the name of the world parameter set the parameters start from, and `<h>` the first 16 lowercase hexadecimal digits of the SHA-256 of the manifest's parameter lines followed by the line `generator_version = <n>` and, at rules version 2 only, the line `rules_version = 2`, each line with its LF.
+- [ ] **NC-GYM-CARD-PROOF-655** — Where neither `--dir` nor a flag that names a stream is given, `card-year run` shall use the directory `target/card-year/slice-4487ca82fbc8fe73` under the current directory.
 - [ ] **NC-GYM-CARD-PROOF-005** — Where the stream is a mutated fixture and `--dir` is not given, `card-year generate` and `card-year run` shall append the manifest's `mutation_seed` and `mutation` lines, each with its LF, to the text whose hash names the default directory.
 - [ ] **NC-GYM-CARD-PROOF-006** — When `card-year mutate` completes, the target directory shall hold the mutated ingress and a manifest of kind `mutated`.
 - [ ] **NC-GYM-CARD-PROOF-531** — When `card-year generate` or `card-year run` generates a mutated fixture, it shall generate the fixture's base stream and manifest into the directory `base/` inside the run directory, while it holds that run directory's `command.lock`, and keep them.
@@ -37,6 +45,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-010** — When `card-year report statements --account A` is run on an image, it shall print one line that begins with `statement` for each cut statement of account `A` in that image.
 - [ ] **NC-GYM-CARD-PROOF-011** — When `card-year report decisions --account A` is run on an image, it shall print, for each approval slot of account `A` that has a non-zero byte, one line that begins with `request` and gives the request's response code and state.
 - [ ] **NC-GYM-CARD-PROOF-012** — When `card-year report summary` is run on an image, it shall print the same summary counts that `card-year run` prints for that image.
+- [ ] **NC-GYM-CARD-PROOF-578** — Where the rules version of the manifest is 1, `card-year report statements` shall print for each cut statement the account, the cycle, the closing day, the due day, the previous balance, the purchases, the number of postings and the new balance, and nothing about payments, minimum payments or past-due marks.
+- [ ] **NC-GYM-CARD-PROOF-579** — Where the rules version of the manifest is 2, `card-year report statements` shall append to the line of each cut statement the payments on the statement and its minimum payment, in the form given in `proof-design.md` §2.
+- [ ] **NC-GYM-CARD-PROOF-580** — Where the rules version of the manifest is 2, `card-year report statements` shall end the line of a statement with the word `PAST_DUE` exactly when bit 0 of its `STATEMENT.flags` is set.
 - [ ] **NC-GYM-CARD-PROOF-533** — Where `card-year compare`, `card-year check` or `card-year report` is given a run directory, it shall call `check_inputs` with default options before it reads an image, a sink or `epochs.tsv`, and end with the error if `check_inputs` returns one.
 - [ ] **NC-GYM-CARD-PROOF-534** — If the run directory given to `card-year compare`, `card-year check` or `card-year report` does not exist, then the command shall exit 66 with the code name `NC-E-INPUT-MISSING` without creating it.
 - [ ] **NC-GYM-CARD-PROOF-535** — If the length or the SHA-256 of an ingress file differs from the manifest it is checked against, then the function of `src/proof/` that checks an ingress file against a manifest shall return an error with the code name `CARD-E-INGRESS-MISMATCH` and the exit code 65.
@@ -92,6 +103,11 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-041** — When `card-year run` completes, it shall print the record count and SHA-256 of egress and of the DLQ, the DLQ count broken down by reason, with the reasons 1 to 11 always and any other reason found, and the epoch id, length in bytes and SHA-256 of the export.
 - [ ] **NC-GYM-CARD-PROOF-042** — When `card-year run` completes, it shall print the counts of the approval slots that have a non-zero byte by response code, by state and by flag, the number of statements cut, the sums of posted balances and of confirmed holds, `recon_breaks` and `ticks_ignored`.
 - [ ] **NC-GYM-CARD-PROOF-043** — `card-year run` shall compute its printed summary counts from the export and not from counters kept during the run.
+- [ ] **NC-GYM-CARD-PROOF-581** — Where the rules version of the manifest is 1, `card-year run` shall print none of the lines `rules`, `payments` and `minimums`.
+- [ ] **NC-GYM-CARD-PROOF-582** — Where the rules version of the manifest is 2, when `card-year run` completes, it shall print the line `rules` with the value 2 directly after the line `identity`.
+- [ ] **NC-GYM-CARD-PROOF-583** — Where the rules version of the manifest is 2, when `card-year run` completes, it shall print on the line `payments` the sum of `STATEMENT.payments` over the cut statements plus the sum of `LEDGER.cycle_payments`, as credited, and the sum of `LEDGER.payments_window`, as waiting.
+- [ ] **NC-GYM-CARD-PROOF-584** — Where the rules version of the manifest is 2, when `card-year run` completes, it shall print on the line `minimums` the sum of `STATEMENT.minimum_due` over the cut statements, as due, and the number of statements with `PAST_DUE` set plus the number of LEDGER slots with `past_due` 1, as missed.
+- [ ] **NC-GYM-CARD-PROOF-585** — The digest of a run of rules version 2 shall be computed as for rules version 1, with the same 29 bytes of ASCII at its start.
 - [ ] **NC-GYM-CARD-PROOF-044** — If the CRC field of a dead letter does not match its bytes, then no `card-year` command shall report that as a failure.
 - [ ] **NC-GYM-CARD-PROOF-045** — When a resumed run and an uninterrupted run of one stream complete, their stdout shall differ in no line but `start`, `checked` and `kept`.
 
@@ -99,9 +115,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 - [ ] **NC-GYM-CARD-PROOF-046** — When `card-year run` finds no `ingress.manifest` in the run directory, it shall generate there the stream its flags name before it runs, also when the directory holds an `ingress.bin`, an `ingress.bin.tmp` or an `ingress.manifest.tmp`.
 - [ ] **NC-GYM-CARD-PROOF-484** — If the run directory holds no manifest but holds `sp.a`, `sp.b` or an `epochs.tsv` with an `epoch` line, then `card-year run` shall exit 65 with every file unchanged.
-- [ ] **NC-GYM-CARD-PROOF-047** — When `card-year run` is given neither world parameters nor a fixture and finds a manifest in the run directory, it shall run the stream of that manifest.
+- [ ] **NC-GYM-CARD-PROOF-047** — When `card-year run` is given neither world parameters nor `--rules-version` nor a fixture and finds a manifest in the run directory, it shall run the stream of that manifest.
 - [ ] **NC-GYM-CARD-PROOF-540** — When the run directory holds a stream, found or just generated, `card-year run` shall obtain the manifest by calling `check_inputs` with the options its flags give, before it reads `ingress.manifest` or `ingress.bin` in any other way.
-- [ ] **NC-GYM-CARD-PROOF-048** — If the parameters, the kind or the mutation lines that the flags of `card-year run` ask for differ from the manifest in the run directory, then `card-year run` shall exit 65 with every file unchanged.
+- [ ] **NC-GYM-CARD-PROOF-048** — If the parameters, the rules version, the kind or the mutation lines that the flags of `card-year run` ask for differ from the manifest in the run directory, then `card-year run` shall exit 65 with every file unchanged.
 - [ ] **NC-GYM-CARD-PROOF-049** — `card-year run` shall run a run directory only through `start`.
 - [ ] **NC-GYM-CARD-PROOF-050** — When `card-year run` calls `start` for a well-formed stream, it shall pass as expected values the manifest's `records_checkpoint` as last epoch, its `requests_expected_approved` as egress records, and 0 dead letters.
 - [ ] **NC-GYM-CARD-PROOF-051** — When `card-year run` calls `start` for a stream whose manifest has the kind `edited`, the `base_kind` `well-formed` and a `records_checkpoint` of one more than the number of days in its date range (the count of a well-formed base), it shall pass that `records_checkpoint` as the expected last epoch.
@@ -277,6 +293,12 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-151** — Where the scale is `release`, `card-year attack kills` shall run 20 seeded schedules of 25 kills over each of `short`, `hostile-short`, `golden` and `hostile`.
 - [ ] **NC-GYM-CARD-PROOF-461** — Where the scale is `long`, `card-year attack kills` shall run 100 seeded schedules of 25 kills over each of `short`, `hostile-short`, `golden` and `hostile`.
 - [ ] **NC-GYM-CARD-PROOF-152** — Where the scale is `long`, `card-year attack kills` shall run one schedule of 300 kills over the world parameter set `slice`.
+- [ ] **NC-GYM-CARD-PROOF-620** — Where the scale is `fast`, `card-year attack kills` shall run 1 seeded schedule of 25 kills over `hostile-payments`.
+- [ ] **NC-GYM-CARD-PROOF-621** — Where the scale is `release` or `long`, `card-year attack kills` shall run 5 seeded schedules of 25 kills over each of `payments` and `hostile-payments`.
+- [ ] **NC-GYM-CARD-PROOF-622** — Where the scale is `long`, `card-year attack kills` shall run one schedule of 100 kills over the world parameter set `year` at rules version 2.
+- [ ] **NC-GYM-CARD-PROOF-623** — When the schedule over the world parameter set `year` has finished, `card-year attack kills` shall compare the sinks and the last barrier of the killed run with the oracle before the outputs of that run are removed.
+- [ ] **NC-GYM-CARD-PROOF-664** — When `card-year attack kills` runs the schedule over the world parameter set `year`, it shall run no other case at the same time.
+- [ ] **NC-GYM-CARD-PROOF-665** — When `card-year attack kills` runs the schedule over the world parameter set `year`, the time limit of each life shall be 3,600 seconds.
 
 ### Exhaustive barrier kills
 
@@ -306,15 +328,32 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-168** — When a matrix cell over `golden` or `hostile` completes, `card-year attack matrix` shall fail unless its egress, DLQ, export and digest equal the committed goldens.
 - [ ] **NC-GYM-CARD-PROOF-169** — When a matrix cell over a stream without committed goldens completes, `card-year attack matrix` shall fail unless its outputs equal those of a separate run with the partition `3` and default settings, which does not count as a cell.
 - [ ] **NC-GYM-CARD-PROOF-170** — `card-year attack matrix` shall run over `golden`, `hostile` and `dense` at every scale.
+- [ ] **NC-GYM-CARD-PROOF-618** — `card-year attack matrix` shall run over `hostile-payments` at every scale.
 - [ ] **NC-GYM-CARD-PROOF-171** — Where the scale is `release` or `long`, `card-year attack matrix` shall run the full matrix over `golden`, `hostile`, `dense` and `dense-hostile`.
+- [ ] **NC-GYM-CARD-PROOF-619** — Where the scale is `release` or `long`, `card-year attack matrix` shall run the full matrix over `payments` and `hostile-payments`.
 - [ ] **NC-GYM-CARD-PROOF-172** — Where the scale is `long`, `card-year attack matrix` shall also run over the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-173** — When `card-year attack matrix` runs, it shall also run the partitions `3`, `2,1` and `1,1,1` as `card-year run` processes over real files and compare them with the same expected outputs.
 
 ### Invariants
 
-- [ ] **NC-GYM-CARD-PROOF-174** — When the invariant checker evaluates an image, it shall evaluate each of the invariants V1 to V13 of the rules leaf, whether or not the stream is well formed.
+- [ ] **NC-GYM-CARD-PROOF-174** — When the invariant checker evaluates an image, it shall evaluate each of the invariants V1 to V13 of the rules leaf in the form they have for the rules version of the manifest, whether or not the stream is well formed.
 - [ ] **NC-GYM-CARD-PROOF-545** — When the invariant checker evaluates an image, at a clean barrier or not, it shall evaluate `NC-GYM-CARD-RULES-INV-029` (`AUTH.window_next >= AUTH.window_base` for every account) and report a violation under the name `INV-029`.
 - [ ] **NC-GYM-CARD-PROOF-175** — When the invariant checker evaluates an image at a clean barrier, it shall evaluate the invariants V14, V15 and V16 of the rules leaf.
+- [ ] **NC-GYM-CARD-PROOF-586** — Where the rules version of the manifest is 2, when the invariant checker evaluates an image, it shall evaluate the invariants V19 and V20 of the rules leaf.
+- [ ] **NC-GYM-CARD-PROOF-587** — Where the rules version of the manifest is 2, when the invariant checker evaluates an image at a clean barrier, it shall evaluate the invariant V21 of the rules leaf.
+- [ ] **NC-GYM-CARD-PROOF-588** — Where the rules version of the manifest is 2, when the invariant checker evaluates an image at a barrier that is not clean, it shall report V21 as skipped.
+- [ ] **NC-GYM-CARD-PROOF-589** — Where the rules version of the manifest is 2, when the invariant checker evaluates an image of a run directory, it shall evaluate the invariant V22 of the rules leaf against the accepted PAYMENT records that precede the CHECKPOINT of the image in the ingress, whether or not the barrier is clean.
+- [ ] **NC-GYM-CARD-PROOF-590** — The invariant checker shall take a PAYMENT as accepted exactly when it passes the host checks of `rules-design.md` §3.3 and the application checks of `rules-design.md` §3.4 for rules version 2 and stands before the first accepted END_OF_STREAM.
+- [ ] **NC-GYM-CARD-PROOF-660** — The invariant checker shall call no function of the modules `ops` and `settle`.
+- [ ] **NC-GYM-CARD-PROOF-661** — When an image and the DLQ of a run of rules version 2 are changed as if the last accepted PAYMENT of an account had been dead-lettered and never taken, a test shall require that the invariant checker reports V22.
+- [ ] **NC-GYM-CARD-PROOF-591** — Where the rules version of the manifest is 2, when `card-year check` is given an image outside a run directory, it shall report V21 and V22 as skipped.
+- [ ] **NC-GYM-CARD-PROOF-592** — Where the rules version of the manifest is 1, the output of the invariant checker shall name none of V19 to V23, neither as evaluated nor as skipped.
+- [ ] **NC-GYM-CARD-PROOF-643** — When one of the bytes 32, 38, 48 and 56 of a LEDGER slot, or 41, 44 and 48 of the slot of a cut statement, is set to 1 in an image of rules version 1 on which every invariant holds, and the image is checked without an earlier one, a test shall require that the invariant checker reports V13 and no other invariant.
+- [ ] **NC-GYM-CARD-PROOF-657** — Where the rules version of the manifest is 1, `card-year compare` and the invariant checker shall name each of the bytes 28 to 63 of a LEDGER slot and 41 to 63 of a STATEMENT slot as a reserved byte.
+- [ ] **NC-GYM-CARD-PROOF-658** — When byte 32 of a LEDGER slot is set to 1 in the newest image of a run of `golden` and the image is resealed, a test shall require of `card-year check` the line for a changed reserved byte that `proof-design.md` §8 gives.
+- [ ] **NC-GYM-CARD-PROOF-659** — When byte 32 of a LEDGER slot is set to 1 in the newest image of a run of `golden` and the image is resealed, a test shall require of `card-year compare` the lines for a changed reserved byte that `proof-design.md` §9.2 gives.
+- [ ] **NC-GYM-CARD-PROOF-644** — Where the rules version of the manifest is 2, when the invariant checker evaluates V18 between two images, it shall also evaluate V23 of the rules leaf between them.
+- [ ] **NC-GYM-CARD-PROOF-645** — When `LEDGER.past_due` is changed from 1 to 0 in the later of two images of one run of rules version 2 with equal `LEDGER.cycles_closed` on which every invariant holds, a test shall require that the invariant checker reports V23.
 - [ ] **NC-GYM-CARD-PROOF-176** — When the invariant checker evaluates an image at a barrier that is not clean, it shall report V14, V15 and V16 as skipped.
 - [ ] **NC-GYM-CARD-PROOF-177** — The invariant checker shall take a barrier as clean when every record between its CHECKPOINT and the last TICK before it that passes host validation, is stamped within `START_NS ..= END_NS` and is stamped later than every earlier such TICK has the `status_flag` of a TICK, a CHECKPOINT or an END_OF_STREAM.
 - [ ] **NC-GYM-CARD-PROOF-178** — When no TICK before a CHECKPOINT passes host validation with a timestamp within `START_NS ..= END_NS`, the invariant checker shall take that barrier as clean only when every record before the CHECKPOINT has the `status_flag` of a TICK, a CHECKPOINT or an END_OF_STREAM.
@@ -329,7 +368,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-186** — Where the stream is well formed, the invariant checker shall report a violation when `recon_breaks` is not 0, when `ticks_ignored` is not 0, or when an approval has a flag set.
 - [ ] **NC-GYM-CARD-PROOF-187** — When the invariant checker reports a violation, the report shall name the invariant, the epoch, the slot and the field on the left of the invariant's formula, the expected value and the found value.
 - [ ] **NC-GYM-CARD-PROOF-559** — When the invariant checker reports a violation of V17 at an approval, the report shall name the approval's slot id as the slot and `approval_slot` as the field.
-- [ ] **NC-GYM-CARD-PROOF-188** — If the invariant checker could not evaluate an invariant, then its output shall name that invariant as skipped.
+- [ ] **NC-GYM-CARD-PROOF-188** — If the invariant checker could not evaluate an invariant that the rules leaf defines for the rules version of the manifest, then its output shall name that invariant as skipped.
 - [ ] **NC-GYM-CARD-PROOF-558** — Where the stream is not well formed, the output of the invariant checker shall name the checks `recon_breaks`, `ticks_ignored` and `approval_flags` as skipped.
 - [ ] **NC-GYM-CARD-PROOF-466** — When `card-year check` finds no violated invariant, it shall exit 0, also when it reports invariants as skipped.
 - [ ] **NC-GYM-CARD-PROOF-189** — When `card-year check` finds a violated invariant, it shall exit 1.
@@ -343,32 +382,42 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-554** — Where `--check-invariants` is given to a kill run, each life shall report the epochs whose invariants it checked on stderr, in lines that the kill-run parent parses.
 - [ ] **NC-GYM-CARD-PROOF-197** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `golden` and `hostile`.
 - [ ] **NC-GYM-CARD-PROOF-198** — Where the scale is `release` or `long`, `card-year attack invariants` shall evaluate the invariants at every barrier of `dense` and of every fixture `hostile-<kind>`.
+- [ ] **NC-GYM-CARD-PROOF-595** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `payments` and `hostile-payments`.
+- [ ] **NC-GYM-CARD-PROOF-596** — Where the scale is `release` or `long`, `card-year attack invariants` shall evaluate the invariants at every barrier of every fixture `hostile-payments-<kind>`.
 - [ ] **NC-GYM-CARD-PROOF-199** — Where the scale is `long`, `card-year attack invariants` shall evaluate the invariants at every barrier of the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-200** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of one kill run over `hostile-short`.
-- [ ] **NC-GYM-CARD-PROOF-201** — For each of the invariants V1 to V18 and `INV-029`, a test shall change one field the invariant reads in images on which it holds, and require the invariant checker to report that invariant.
+- [ ] **NC-GYM-CARD-PROOF-201** — For each of the invariants V1 to V23 and `INV-029`, a test shall change one field the invariant reads in images on which it holds, and require the invariant checker to report that invariant.
 - [ ] **NC-GYM-CARD-PROOF-202** — When the stored response of a declined approval is changed from `DECLINED_FUNDS` to `DECLINED_NOT_OPEN` in an image, a test shall require that the invariant checker reports no violation.
 - [ ] **NC-GYM-CARD-PROOF-203** — When the stored response of a declined approval is changed from `DECLINED_FUNDS` to `DECLINED_NOT_OPEN` in an image, a test shall require that `card-year compare` reports that approval's slot.
+- [ ] **NC-GYM-CARD-PROOF-593** — When an image of the payment case P6 of `proof-design.md` §9.3 at the barrier of 2028-02-02 is changed so that the payment of 2,500 cents stands in `LEDGER.cycle_payments` and no longer in `payments` and `new_balance` of the statement cut there, a test shall require that the invariant checker reports no violation.
+- [ ] **NC-GYM-CARD-PROOF-594** — When an image of the payment case P6 of `proof-design.md` §9.3 at the barrier of 2028-02-02 is changed so that the payment of 2,500 cents stands in `LEDGER.cycle_payments` and no longer in `payments` and `new_balance` of the statement cut there, a test shall require that the comparison with the oracle reports a difference in a slot.
 
 ### Interface of the oracle
 
 - [ ] **NC-GYM-CARD-PROOF-204** — The package `nc-gym-card-oracle` shall depend on no crate of the nanocrick workspace.
 - [ ] **NC-GYM-CARD-PROOF-205** — The package `nc-gym-card-oracle` shall include no source file of `nc-gym-card`.
-- [ ] **NC-GYM-CARD-PROOF-206** — When `Model::new` of `nc-gym-card-oracle` is given accepted values of `A`, `START_DAY`, `DAYS`, `N`, `I` and `RUN_TAG`, it shall return, with the types of `proof-design.md` §9.1, a model of the state before the first record.
+- [ ] **NC-GYM-CARD-PROOF-206** — When `Model::new` of `nc-gym-card-oracle` is given accepted values of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R` and `RUN_TAG`, it shall return, with the types of `proof-design.md` §9.1, a model of the state before the first record.
 - [ ] **NC-GYM-CARD-PROOF-207** — If `Model::new` of `nc-gym-card-oracle` is given a parameter the rules leaf does not accept, then it shall return an error that names the parameter.
+- [ ] **NC-GYM-CARD-PROOF-597** — If `Model::new` of `nc-gym-card-oracle` is given a rules version other than 1 and 2, then it shall return an error that names `rules_version`.
 - [ ] **NC-GYM-CARD-PROOF-208** — When `Model::push` of `nc-gym-card-oracle` is given a 128-byte record, it shall return whether the record is written to egress.
 - [ ] **NC-GYM-CARD-PROOF-209** — When `Model::push` of `nc-gym-card-oracle` is given a record that is dead-lettered, it shall return the dead-letter reason and the operator index.
 - [ ] **NC-GYM-CARD-PROOF-210** — When `Model::push` of `nc-gym-card-oracle` is given a CHECKPOINT record, it shall return whether the CHECKPOINT was accepted.
-- [ ] **NC-GYM-CARD-PROOF-211** — When `Model::push` of `nc-gym-card-oracle` is given an accepted TICK, an accepted END_OF_STREAM or a dropped leg, it shall return an outcome with no egress, no dead letter and no accepted CHECKPOINT.
+- [ ] **NC-GYM-CARD-PROOF-211** — When `Model::push` of `nc-gym-card-oracle` is given an accepted TICK, an accepted END_OF_STREAM, a dropped leg or an accepted PAYMENT, it shall return an outcome with no egress, no dead letter and no accepted CHECKPOINT.
 - [ ] **NC-GYM-CARD-PROOF-212** — When `Model::push` of `nc-gym-card-oracle` is called after an accepted END_OF_STREAM, it shall leave the bytes of `Model::slots` unchanged.
 - [ ] **NC-GYM-CARD-PROOF-467** — When `Model::push` of `nc-gym-card-oracle` is called after an accepted END_OF_STREAM, it shall return an outcome with no egress, no dead letter and no accepted CHECKPOINT.
 - [ ] **NC-GYM-CARD-PROOF-468** — When `Model::slot_count` of `nc-gym-card-oracle` is called, it shall return the `slot_count` the rules leaf derives from the model's parameters.
 - [ ] **NC-GYM-CARD-PROOF-213** — When `Model::slots` of `nc-gym-card-oracle` is called, it shall return `slot_count × 64` bytes that hold the slot region as of the last record pushed.
+- [ ] **NC-GYM-CARD-PROOF-598** — When `Model::last_statement` of `nc-gym-card-oracle` is called with an account that has at least one cut statement as of the last record pushed, it shall return the cycle index, the closing day, the due day, the new balance and the minimum payment of the statement cut last.
+- [ ] **NC-GYM-CARD-PROOF-599** — If `Model::last_statement` of `nc-gym-card-oracle` is called with an account that has no cut statement or with a number that is not below `A`, then it shall return `None`.
+- [ ] **NC-GYM-CARD-PROOF-600** — When `Model::last_statement` of `nc-gym-card-oracle` is called on a model with rules version 1, it shall return the minimum payment 0 for every statement it returns.
+- [ ] **NC-GYM-CARD-PROOF-601** — When `Model::last_statement` of `nc-gym-card-oracle` is called, it shall change neither the slots nor any later outcome of the model.
+- [ ] **NC-GYM-CARD-PROOF-602** — `card-year compare` shall not call `Model::last_statement`.
 - [ ] **NC-GYM-CARD-PROOF-214** — The function `record_crc` of `nc-gym-card-oracle` shall return the CRC the rules leaf defines for a 128-byte record.
 - [ ] **NC-GYM-CARD-PROOF-215** — When two models of `nc-gym-card-oracle` that differ only in `RUN_TAG` are given the same records, they shall return the same outcomes.
 
 ### Comparison with the oracle
 
-- [ ] **NC-GYM-CARD-PROOF-216** — When `card-year compare` runs, it shall take the model's parameters from the manifest and the run tag from the manifest's SHA-256.
+- [ ] **NC-GYM-CARD-PROOF-216** — When `card-year compare` runs, it shall take the model's parameters, the rules version among them, from the manifest and the run tag from the manifest's SHA-256.
 - [ ] **NC-GYM-CARD-PROOF-217** — When `card-year compare` runs, it shall build the expected egress and DLQ files from the complete records of the ingress and the oracle's outcomes, using the oracle's CRC function.
 - [ ] **NC-GYM-CARD-PROOF-469** — When the length of the ingress is not a multiple of 128, the comparison with the oracle, called by a suite on a raw run, shall push only the complete records into the oracle.
 - [ ] **NC-GYM-CARD-PROOF-470** — When the length of the ingress is not a multiple of 128, the comparison with the oracle, called by a suite on a raw run, shall print the number of bytes after the last complete record.
@@ -395,7 +444,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-565** — When the first differing byte of the slot that `card-year compare` reports is a reserved byte, the report shall name that byte alone in place of a field.
 - [ ] **NC-GYM-CARD-PROOF-227** — When `card-year compare` finds a difference in a slot, it shall print the number of slots that differ at that epoch.
 - [ ] **NC-GYM-CARD-PROOF-228** — When `card-year compare` finds a difference in a slot, it shall print, in ingress order, the last ingress records before that epoch's CHECKPOINT that are addressed to that slot, at most eight.
-- [ ] **NC-GYM-CARD-PROOF-566** — `card-year compare` shall take an ingress record as addressed to the slot its `domain_id` names, a dead-lettered record included, except a control record whose `domain_id` is 0, which it shall take as addressed to no slot.
+- [ ] **NC-GYM-CARD-PROOF-566** — `card-year compare` shall take an ingress record as addressed to the slot its `domain_id` names, a dead-lettered record included, except a control record whose `domain_id` is 0, which counts as addressed to no slot.
 - [ ] **NC-GYM-CARD-PROOF-229** — When `card-year compare` finds a difference in a sink, it shall print the index of the first differing record, both records decoded, and the ingress index the oracle derived the record from.
 - [ ] **NC-GYM-CARD-PROOF-230** — When a test changes one byte of a slot in an image of `images/` and reseals the image, `card-year compare` shall report that slot as the first difference.
 - [ ] **NC-GYM-CARD-PROOF-477** — When a test changes one byte of an egress record or of a DLQ record of a finished run, `card-year compare` shall report that record as the first difference.
@@ -404,6 +453,22 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-233** — Where the scale is `release` or `long`, `card-year attack oracle` shall compare every barrier of `dense-hostile`.
 - [ ] **NC-GYM-CARD-PROOF-234** — Where the scale is `release`, `card-year attack oracle` shall compare the last barrier of the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-235** — Where the scale is `long`, `card-year attack oracle` shall compare every barrier of the world parameter set `slice`.
+- [ ] **NC-GYM-CARD-PROOF-603** — When `card-year attack oracle` runs, it shall compare every barrier of `payments` and `hostile-payments`.
+- [ ] **NC-GYM-CARD-PROOF-604** — Where the scale is `release` or `long`, `card-year attack oracle` shall compare every barrier of every fixture `hostile-payments-<kind>`.
+- [ ] **NC-GYM-CARD-PROOF-606** — Where the scale is `long`, `card-year attack oracle` shall compare every barrier of ten further streams made with the parameters of `payments` and other seeds.
+- [ ] **NC-GYM-CARD-PROOF-607** — When `card-year attack oracle` runs, it shall run every payment case and every rejected case of `proof-design.md` §9.3 through `card-year run` and through the oracle and require equal sinks and, at every barrier, equal slots.
+- [ ] **NC-GYM-CARD-PROOF-608** — When `card-year attack oracle` runs a payment case, it shall require of the pipeline and of the oracle, each by itself, the field values and the numbers of egress records and dead letters that `proof-design.md` §9.3 states for the case.
+- [ ] **NC-GYM-CARD-PROOF-609** — When `card-year attack oracle` runs a rejected case of `proof-design.md` §9.3, it shall require one dead letter with reason 11 and operator index 0.
+- [ ] **NC-GYM-CARD-PROOF-610** — When `card-year attack oracle` runs a rejected case of `proof-design.md` §9.3, it shall require at every barrier the slots of the same stream without the rejected record, except `WORLD.run_tag`.
+- [ ] **NC-GYM-CARD-PROOF-611** — When `card-year attack oracle` runs a payment case, it shall also run its stream with `card-year life --stop-at-epoch 25`, whose epoch is the CHECKPOINT of 2028-01-25T00:00Z, and then with `card-year run`, and require the sinks and the final slots of the uninterrupted run.
+- [ ] **NC-GYM-CARD-PROOF-662** — When `card-year attack oracle` runs a payment case, it shall require that the invariant checker reports no violation at any barrier of the run.
+- [ ] **NC-GYM-CARD-PROOF-612** — When `card-year attack oracle` runs, it shall run the stream `calendar` of `proof-design.md` §9.3 through `card-year run` and through the oracle and require equal sinks and, at every barrier, equal slots.
+- [ ] **NC-GYM-CARD-PROOF-613** — When `card-year attack oracle` has run the stream `calendar`, it shall require of the pipeline's tables and of the oracle's, each by themselves, that each account that pays its minimum in the last window of every due day, whole or in two parts, has no past-due mark on a statement or in its LEDGER slot at any barrier.
+- [ ] **NC-GYM-CARD-PROOF-614** — When `card-year attack oracle` has run the stream `calendar`, it shall require of the pipeline's tables and of the oracle's, each by themselves, that each account that pays its minimum in the first window after every due day, and each that pays one cent less than its minimum in the last window of every due day, was marked past due for each of its statements whose due day lies in the range: 4 for a cycle day of 1 to 5, and 3 for one of 6 to 28.
+- [ ] **NC-GYM-CARD-PROOF-615** — When `card-year attack oracle` runs the stream `calendar`, it shall take the due days at which its payments are placed from a table of month lengths in the attack, and not from the oracle or the code of the pipeline.
+- [ ] **NC-GYM-CARD-PROOF-616** — When `card-year attack oracle` runs, it shall run the records of `golden` and those of the payment case P0, each at the rules versions 1 and 2, through `card-year run` and require equal egress, equal dead letters and equal slots but for `WORLD.run_tag`, `STATEMENT.flags`, `STATEMENT.minimum_due` and `LEDGER.past_due`.
+- [ ] **NC-GYM-CARD-PROOF-649** — When `card-year attack oracle` runs, it shall push the records of `golden` and those of the payment case P0 each through two models of the oracle that differ in `rules_version` alone and require equal outcomes and equal slots but for `STATEMENT.flags`, `STATEMENT.minimum_due` and `LEDGER.past_due`.
+- [ ] **NC-GYM-CARD-PROOF-650** — When `card-year attack oracle` has run the payment cases P1 and P2 of `proof-design.md` §9.3, it shall require equal sinks and, at every barrier from 2028-01-26 on, equal slots but for `WORLD.run_tag`, `LEDGER.past_due` and `STATEMENT.flags`.
 - [ ] **NC-GYM-CARD-PROOF-236** — Where the scale is `long`, `card-year attack oracle` shall compare every barrier of ten further streams made with the parameters of `golden` and other seeds.
 
 ### Determinism
@@ -411,6 +476,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-237** — When the generator runs twice with the same parameters, `card-year attack determinism` shall require byte-identical ingress and manifest files.
 - [ ] **NC-GYM-CARD-PROOF-238** — When the generator runs with two different seeds, `card-year attack determinism` shall require different ingress files.
 - [ ] **NC-GYM-CARD-PROOF-239** — When one stream is run in two processes and two directories, `card-year attack determinism` shall require equal digests and equal epoch lines apart from the life number, for `short` and `hostile-short`.
+- [ ] **NC-GYM-CARD-PROOF-617** — When one stream is run in two processes and two directories, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, for `payments`.
 - [ ] **NC-GYM-CARD-PROOF-240** — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `golden`.
 - [ ] **NC-GYM-CARD-PROOF-241** — Where the scale is `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-478** — When `card-year attack determinism` runs, it shall require byte-identical kill lists from two runs of one kill schedule over `hostile-short`.
@@ -428,14 +494,17 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-247** — The fixture `golden` shall be the world parameter set `slice` with `accounts` 24, `burst_permille` 50 and every other parameter, `seed` included, as in the set.
 - [ ] **NC-GYM-CARD-PROOF-248** — The fixture `short` shall be the world parameter set `slice` with `accounts` 24, `end_date` 2028-01-08, `settlement_period_s` 14400, `approvals_per_account` 64, `burst_permille` 100, `cycle_day_min` 5, `cycle_day_max` 7 and every other parameter, `seed` included, as in the set.
 - [ ] **NC-GYM-CARD-PROOF-249** — The fixture `dense` shall be the world parameter set `slice` with 200 accounts, `approvals_per_account` 128, 3 days, `settlement_period_s` 86,400 and `burst_permille` 1,000, and every other parameter, `seed` included, as in the set.
-- [ ] **NC-GYM-CARD-PROOF-250** — The fixture `hostile` shall be the result of one `mutate` request over `golden` that names every mutation kind of the world leaf with the count 2, under mutation seed 1.
-- [ ] **NC-GYM-CARD-PROOF-251** — The fixture `hostile-short` shall be the result of one `mutate` request over `short` that names every mutation kind of the world leaf with the count 1, under mutation seed 1.
-- [ ] **NC-GYM-CARD-PROOF-252** — For each mutation kind of the world leaf, the fixture `hostile-<kind>` shall be the result of a `mutate` request over `golden` with that kind alone and the count 3, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-250** — The fixture `hostile` shall be the result of one `mutate` request over `golden` that names every mutation kind the world leaf offers for rules version 1 with the count 2, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-251** — The fixture `hostile-short` shall be the result of one `mutate` request over `short` that names every mutation kind the world leaf offers for rules version 1 with the count 1, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-252** — For each mutation kind the world leaf offers for rules version 1, the fixture `hostile-<kind>` shall be the result of a `mutate` request over `golden` with that kind alone and the count 3, under mutation seed 1.
 - [ ] **NC-GYM-CARD-PROOF-253** — The fixture `dense-hostile` shall be the result of a `mutate` request over `dense` with the mutation kind `corrupt_record` alone and the count 200, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-624** — The fixture `payments` shall be the world parameter set `payments` of the world leaf, with every parameter as in that set.
+- [ ] **NC-GYM-CARD-PROOF-625** — The fixture `hostile-payments` shall be the result of one `mutate` request over `payments` that names every mutation kind the world leaf offers for rules version 2 with the count 1, under mutation seed 1.
+- [ ] **NC-GYM-CARD-PROOF-626** — For each mutation kind the world leaf offers for rules version 2 and not for rules version 1, the fixture `hostile-payments-<kind>` shall be the result of a `mutate` request over `payments` with that kind alone and the count 3, under mutation seed 1.
 - [ ] **NC-GYM-CARD-PROOF-254** — The fixtures `golden` and `short` shall each have a `slot_count` above 1,024 that is not a multiple of 64.
 - [ ] **NC-GYM-CARD-PROOF-255** — The fixture `dense` shall have at least one window between two TICKs that holds more than 4,096 records.
 - [ ] **NC-GYM-CARD-PROOF-256** — When `short` has been run, the image of epoch 5 shall hold no cut statement and the image of epoch 6 at least one.
-- [ ] **NC-GYM-CARD-PROOF-257** — The fixtures `golden` and `short` shall each contain a record of every record kind the rules leaf defines.
+- [ ] **NC-GYM-CARD-PROOF-257** — The fixtures `golden` and `short` shall each contain a record of every record kind the rules leaf defines for rules version 1.
 - [ ] **NC-GYM-CARD-PROOF-258** — When `golden` or `short` has been run, its export shall hold approvals with each of the response codes `APPROVED`, `DECLINED_FUNDS` and `UNLOGGED`.
 - [ ] **NC-GYM-CARD-PROOF-259** — When `golden` or `short` has been run, its export shall hold approvals in each of the states `OPEN`, `CLEARED` and `DECLINED`.
 - [ ] **NC-GYM-CARD-PROOF-260** — When `golden` or `short` has been run, its export shall hold at least one cut statement.
@@ -443,12 +512,27 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-262** — When `hostile` or `hostile-short` has been run, its export shall hold approvals with each of the response codes `APPROVED`, `DECLINED_FUNDS`, `DECLINED_NOT_OPEN`, `DECLINED_NO_ROUTE` and `UNLOGGED`.
 - [ ] **NC-GYM-CARD-PROOF-263** — When `hostile` or `hostile-short` has been run, its export shall hold an approval flagged `NO_APPROVAL` and an approval flagged `OVER_CLEARED`.
 - [ ] **NC-GYM-CARD-PROOF-264** — When `hostile` or `hostile-short` has been run, its export shall hold a `recon_breaks` above 0.
+- [ ] **NC-GYM-CARD-PROOF-627** — The fixture `payments` shall contain a record of every record kind the rules leaf defines for rules version 2.
+- [ ] **NC-GYM-CARD-PROOF-628** — The fixture `payments` shall cover 2028-02-29 and end after the third cycle close of at least one account.
+- [ ] **NC-GYM-CARD-PROOF-629** — When `payments` has been run, among its due tests of statements with a `minimum_due` above 0, at least one shall have found credits equal to the minimum payment, at least one credits above 0 and below it, and at least one no credit.
+- [ ] **NC-GYM-CARD-PROOF-663** — When `payments` has been run, its export shall hold at least one statement with a `minimum_due` above 2,500 and at least one with a `minimum_due` equal to its `new_balance` and below 2,500.
+- [ ] **NC-GYM-CARD-PROOF-630** — The fixture `payments` shall hold a PAYMENT credited by the step that closes the due day of a statement with a `minimum_due` above 0 and a PAYMENT credited by the next step after such a step.
+- [ ] **NC-GYM-CARD-PROOF-631** — The fixture `payments` shall hold a PAYMENT credited by a step that cuts a statement of its account, after one with a `minimum_due` above 0, and a PAYMENT credited by the next step after such a step.
+- [ ] **NC-GYM-CARD-PROOF-632** — The fixture `payments` shall hold two PAYMENTs of one account in one window.
+- [ ] **NC-GYM-CARD-PROOF-633** — When `payments` has been run, at least one image of its barriers shall hold a negative `LEDGER.posted_balance`.
+- [ ] **NC-GYM-CARD-PROOF-634** — When `payments` has been run, its export shall hold a statement with `PAST_DUE` set and a LEDGER slot with `past_due` 1.
+- [ ] **NC-GYM-CARD-PROOF-635** — When `hostile-payments` has been run, its DLQ shall hold a PAYMENT with reason 11.
+- [ ] **NC-GYM-CARD-PROOF-636** — The fixture `hostile-payments` shall hold an accepted PAYMENT whose number is not above the highest one its account has taken before it.
 - [ ] **NC-GYM-CARD-PROOF-265** — The directories `gym/card-year/fixtures/golden/` and `gym/card-year/fixtures/hostile/` shall each hold the files `ingress.sha256`, `egress.sha256`, `dlq.sha256`, `export.sha256` and `digest`, each one value in lowercase hexadecimal and an LF.
+- [ ] **NC-GYM-CARD-PROOF-637** — The directory `gym/card-year/fixtures/golden/` shall also hold the texts `stdout.txt`, `statements.txt`, `check.txt` and `compare.txt`, which are what the program of the revision named in the file `texts-from.txt` beside them, one that knows rules version 1 alone, printed to stdout for a fresh `card-year run --fixture golden` and then for `card-year report statements`, `card-year check` and `card-year compare --epochs all` over its directory.
 - [ ] **NC-GYM-CARD-PROOF-266** — When the generated ingress of `golden` or `hostile` differs from its committed SHA-256, the golden test shall fail with a report of the ingress alone, without comparing the pipeline's outputs.
+- [ ] **NC-GYM-CARD-PROOF-638** — When the text that a fresh `card-year run --fixture golden`, or `card-year report statements`, `card-year check` or `card-year compare --epochs all` over its directory, prints to stdout differs in any byte from the committed text of that command, the golden test shall fail.
+- [ ] **NC-GYM-CARD-PROOF-656** — No command shall write `stdout.txt`, `statements.txt`, `check.txt`, `compare.txt` or `texts-from.txt` in `gym/card-year/fixtures/golden/`.
+- [ ] **NC-GYM-CARD-PROOF-639** — No fixture of rules version 2 shall have committed goldens or committed texts.
 - [ ] **NC-GYM-CARD-PROOF-267** — When `card-year attack matrix --write-golden` runs, it shall write the goldens only if every cell of the matrix at the scale the command runs at, 20 cells per stream at `fast` and 60 at `release` and `long`, agrees with every other and the oracle agrees with the new outputs at every barrier.
 - [ ] **NC-GYM-CARD-PROOF-480** — If `card-year attack matrix --write-golden` does not write the goldens, then it shall exit 1 with the committed goldens unchanged.
 - [ ] **NC-GYM-CARD-PROOF-481** — When `card-year attack matrix --write-golden` runs, it shall compare no cell with the goldens committed before.
-- [ ] **NC-GYM-CARD-PROOF-268** — No command but `card-year attack matrix --write-golden` shall write the committed goldens.
+- [ ] **NC-GYM-CARD-PROOF-268** — No command but `card-year attack matrix --write-golden` shall write the five files of committed goldens of a fixture.
 
 ## 5. Simulator sweeps and engine attacks
 
@@ -556,6 +640,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-339** — When a stream whose first CHECKPOINT was moved to directly before its first TICK is resumed from the image of that commit, `card-year attack engine` shall require the raw run to resume from it.
 - [ ] **NC-GYM-CARD-PROOF-340** — When a stream whose first CHECKPOINT was moved to directly before its first TICK is resumed from the image of that commit, `card-year attack engine` shall require `card-year run` to exit 65 with `CARD-E-IMAGE-UNTAGGED` and every file unchanged.
 - [ ] **NC-GYM-CARD-PROOF-341** — When `card-year run --fresh` follows the refusal of an image without a run tag, `card-year attack engine` shall require it to exit 0 with the slots, egress and DLQ the oracle predicts.
+- [ ] **NC-GYM-CARD-PROOF-651** — When the only image of a run directory is a committed one whose `epoch_id` was changed to 0 and whose header CRC was recomputed, `card-year attack engine` shall require the raw run to resume from it and to end with the reference's egress, DLQ and slots.
+- [ ] **NC-GYM-CARD-PROOF-652** — When the only image of a run directory is a committed one whose `epoch_id` was changed to 0, whose `ingress_record_offset` was moved to directly after the next approved `AUTH_DECIDE` and whose header CRC was recomputed, `card-year attack engine` shall require the raw run to return success without that record in egress.
+- [ ] **NC-GYM-CARD-PROOF-653** — When the only image of a run directory has `epoch_id` 0 and a valid header CRC, with its ingress offset moved or not, `card-year attack engine` shall require `card-year run` to exit 65 with `CARD-E-IMAGE-FOREIGN` and every file unchanged.
 
 ## 6. Lost writes, external kills, mutants, measurements, evidence, tiers
 
@@ -611,11 +698,13 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-375** — If no test fails on a mutant, then `card-year attack mutants` shall list the mutant as survived and exit 1.
 - [ ] **NC-GYM-CARD-PROOF-376** — If the source fragment of a mutant is missing, occurs more than once, or gives a copy that does not compile, then `card-year attack mutants` shall list the mutant as broken and exit 1.
 - [ ] **NC-GYM-CARD-PROOF-377** — If `cargo` is not available, then `card-year attack mutants` shall exit 2.
-- [ ] **NC-GYM-CARD-PROOF-378** — The list `mutants.txt` shall hold at least one mutant for each of `card.edge`, `card.network` and `card.issuer`, for each of §6.1 to §6.4 of `rules-design.md`, and for each check of `card-year run` in `proof-design.md` §2.2.
+- [ ] **NC-GYM-CARD-PROOF-378** — The list `mutants.txt` shall hold at least one mutant for each of `card.edge`, `card.network` and `card.issuer`, for each of §5.6 and §6.1 to §6.5 of `rules-design.md`, and for each check of `card-year run` in `proof-design.md` §2.2.
 - [ ] **NC-GYM-CARD-PROOF-379** — The list `mutants.txt` shall hold a probe that never kills, a parent that skips the resume check, a comparison that always reports equality, a restart that deletes the savepoint first, and a sweep that plans no fault.
 - [ ] **NC-GYM-CARD-PROOF-380** — The list `mutants.txt` shall hold a settlement handler that keeps `windows_settled` in its own memory, with a test of the kill schedule as the test expected to fail.
 - [ ] **NC-GYM-CARD-PROOF-381** — The list `mutants.txt` shall hold a `card.issuer` that exchanges the codes `DECLINED_FUNDS` and `DECLINED_NOT_OPEN`, with a test of the comparison with the oracle as the test expected to fail.
 - [ ] **NC-GYM-CARD-PROOF-382** — When `card-year attack mutants` runs the mutant that exchanges two decline codes, it shall fail unless the invariant checker evaluated V1 to V18 on a stream that holds both codes and reported no violation.
+- [ ] **NC-GYM-CARD-PROOF-640** — The list `mutants.txt` shall hold each payment mutant of the table in `proof-design.md` §11.2, with the payment case or stream named there as the test expected to fail.
+- [ ] **NC-GYM-CARD-PROOF-641** — When `card-year attack mutants` runs the mutant that credits a payment after the cycle close of its step, it shall fail unless the invariant checker evaluated V1 to V23 on the payment case P6 of `proof-design.md` §9.3 and reported no violation.
 
 ### Measurements
 
@@ -642,6 +731,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Evidence files
 
 - [ ] **NC-GYM-CARD-PROOF-398** — When `card-year measure --results FILE` completes, it shall write the kernel release, whether the platform is WSL2 or native Linux, the CPU, the memory, the file system of the run directory, the source revision, the build profile, the clock, the lock file, the load bound and the highest load seen into `FILE`.
+- [ ] **NC-GYM-CARD-PROOF-642** — When `card-year measure --results FILE` completes, it shall write the rules version of the measured stream into `FILE` only where that version is 2.
 - [ ] **NC-GYM-CARD-PROOF-399** — When `card-year measure --results FILE` completes, each table it writes into `FILE` shall stand under the command that produced it.
 - [ ] **NC-GYM-CARD-PROOF-400** — When `card-year measure --results FILE` completes, it shall have replaced the section *Measurements* of `FILE` and left every other byte unchanged.
 - [ ] **NC-GYM-CARD-PROOF-521** — If the file given by `--results`, or `RESULTS.md` for `--record`, is missing or lacks the section to be written, then the command shall create it.
@@ -653,7 +743,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-404** — If an entry of `BREAKS.md` has the status `fixed`, then its Guard field shall name a test that exists in the workspace.
 - [ ] **NC-GYM-CARD-PROOF-405** — Each status in `BREAKS.md` shall be one of `fixed`, `mitigated`, `open` and `not reproduced`.
 - [ ] **NC-GYM-CARD-PROOF-406** — Each class in `BREAKS.md` shall be one of `card year`, `engine`, `rules text`, `oracle` and `harness`.
-- [ ] **NC-GYM-CARD-PROOF-407** — `BREAKS.md` shall hold an entry of class `engine` for each of: a wrong stream accepted on restore, altered committed sinks, a CHECKPOINT with a forged epoch, both images deleted, a cleared CRC flag, an END_OF_STREAM in the middle, two processes on one directory, an untagged image resumed, and a sink's name lost in the lost-write model.
+- [ ] **NC-GYM-CARD-PROOF-407** — `BREAKS.md` shall hold an entry of class `engine` for each of: a wrong stream accepted on restore, altered committed sinks, a CHECKPOINT with a forged epoch, both images deleted, a cleared CRC flag, an END_OF_STREAM in the middle, two processes on one directory, an untagged image resumed, an image of epoch 0 resumed, and a sink's name lost in the lost-write model.
 - [ ] **NC-GYM-CARD-PROOF-408** — The entry of `BREAKS.md` for altered committed sinks shall have the status `open`.
 - [ ] **NC-GYM-CARD-PROOF-409** — When `card-year attack mutants` lists a mutant as survived that the section *Surviving mutants* of `BREAKS.md` does not name, it shall say so in its output.
 
