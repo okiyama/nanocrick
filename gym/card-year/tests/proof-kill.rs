@@ -4,7 +4,8 @@
 
 use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
 use nanocrick::StateTable;
-use nc_gym_card::proof::{kills, Scale, SuiteContext};
+use nc_gym_card::proof::scale::FLOORS;
+use nc_gym_card::proof::{kills, Scale, Suite, SuiteContext};
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -143,6 +144,11 @@ fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivo
     assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2);
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
     assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1));
+    // The floors are half of what the suite evaluates, and follow it when cases are added.
+    for floor in FLOORS.iter().filter(|f| f.suite == Suite::Kills) {
+        let (half, set) = (report.assertions[floor.assertion].evaluated / 2, floor.floors[0]);
+        assert!(set.abs_diff(half) <= 2, "{}: floor {set}, half of the evaluated {half}", floor.assertion);
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-725
@@ -154,6 +160,8 @@ fn a_run_killed_right_after_the_commit_of_an_uncredited_payment_resumes_from_tha
     assert_eq!((report.faults["commit"].landed, report.lives_fresh, report.lives_resumed), (1, 1, 1));
     let compared = &report.assertions["killed run equals the oracle"];
     assert_eq!((compared.evaluated, compared.failed), (1, 0));
+    let landed = &report.assertions["the aimed kill landed before the next record"];
+    assert_eq!((landed.evaluated, landed.failed), (1, 0));
 }
 
 // @spec NC-GYM-CARD-PROOF-621

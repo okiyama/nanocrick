@@ -192,6 +192,8 @@ pub mod assertion {
     pub const ORACLE: &str = "reference equals the oracle";
     /// The killed run agrees with the oracle, for the schedule over `year` (PROOF-623).
     pub const KILLED_ORACLE: &str = "killed run equals the oracle";
+    /// The kill aimed right after a commit landed before the life went on (PROOF-725).
+    pub const AT_REST: &str = "the aimed kill landed before the next record";
 
     /// Those that have a condition, and so need a row in `scale::FLOORS` (PROOF-143).
     pub const CONDITIONAL: [&str; 6] = [SURVIVOR_INGRESS, SURVIVOR_HEADER, NO_IMAGE, RESUMED_AT, FIRST_EPOCH, RESUMED_ABOVE_0];
