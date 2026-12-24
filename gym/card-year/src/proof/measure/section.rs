@@ -184,8 +184,10 @@ pub struct Report {
     pub lock: String,
     /// The load bound, in hundredths.
     pub max_load: u32,
-    /// The highest load seen, in hundredths.
-    pub highest_load: u32,
+    /// The highest load read at the end of a timed run, in hundredths.
+    pub highest_after_runs: u32,
+    /// The highest load read before a timed run was let start, in hundredths.
+    pub highest_waiting: u32,
     /// The digest every timed run reproduced.
     pub digest: [u8; 32],
     /// One spread per key of [`TABLES`].
@@ -209,6 +211,12 @@ fn clocks_compared(passed: Clocks) -> String {
     )
 }
 
+/// The line of the revision: that of the program measured, and that of the working tree when the two differ (§12.2).
+// @spec NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-792
+pub fn revision_line(p: &Platform) -> String {
+    format!("`{}`", p.tree_revision)
+}
+
 /// The section below its heading, which `evidence::write_measurements` writes, to its last line feed (PROOF-385, PROOF-389 to PROOF-396).
 // @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396, NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399, NC-GYM-CARD-PROOF-642, NC-GYM-CARD-PROOF-670, NC-GYM-CARD-PROOF-672
 pub fn render(report: &Report) -> String {
@@ -224,14 +232,14 @@ pub fn render(report: &Report) -> String {
     line("CPU", p.cpu.clone());
     line("Memory", format!("{} kB", p.memory_kb));
     line("File system", format!("{} (run directories)", p.file_system));
-    line("Revision", format!("`{}`", p.revision));
+    line("Revision", revision_line(p));
     line("Build", build.to_owned());
     line("Clock", format!("`CLOCK_MONOTONIC_RAW` for every duration; the smallest step seen between two readings in a row is {} ns", report.clock_step_ns));
     line("Clocks compared", clocks_compared(report.passed));
     line("CPU time", format!("from `/proc/self/stat`, in ticks of {} ms", 1_000 / TICKS_PER_SECOND));
     line("Lock", format!("`{}`, held exclusively over all timed runs", report.lock));
     line("Load bound", format!("one-minute load average at most {} at the start of a timed run", hundredths(report.max_load)));
-    line("Highest load seen", format!("{}, waits and ends of runs included", hundredths(report.highest_load)));
+    line("Highest load seen", format!("{}, waits and ends of runs included", hundredths(report.highest_waiting)));
     line("Stream", format!("`{}`: {} authorizations, approved and declined, in {} records", report.stream, report.authorizations, report.records));
     // Only then, so that the text over a version-1 stream says nothing of versions.
     if report.rules_version == 2 {

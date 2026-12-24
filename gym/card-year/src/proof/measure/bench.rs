@@ -140,7 +140,8 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
         rules_version: stream.rules_version,
         lock: lock.display().to_string(),
         max_load,
-        highest_load: gate.highest_load(),
+        highest_after_runs: gate.highest_after_runs(),
+        highest_waiting: gate.highest_waiting(),
         digest,
         numbers,
     };

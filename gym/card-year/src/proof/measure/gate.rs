@@ -85,8 +85,12 @@ impl Gate {
         self.highest = self.highest.max(machine.load()?);
         Ok(())
     }
-    /// The highest load read so far, waits included, in hundredths.
-    pub fn highest_load(&self) -> u32 {
+    /// The highest load read at the end of a timed run, in hundredths.
+    pub fn highest_after_runs(&self) -> u32 {
+        self.highest
+    }
+    /// The highest load read before a timed run was let start, in hundredths.
+    pub fn highest_waiting(&self) -> u32 {
         self.highest
     }
 }

@@ -269,7 +269,7 @@ fn attack_with_record_appends_one_row_per_suite_and_without_it_none() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-402, NC-GYM-CARD-PROOF-674
+// @spec NC-GYM-CARD-PROOF-402, NC-GYM-CARD-PROOF-674, NC-GYM-CARD-PROOF-791
 #[test]
 fn rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md() {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("rerun.sh");
@@ -284,22 +284,25 @@ fn rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md() {
     std::fs::create_dir_all(dir.join("bin")).unwrap();
     super::executable(&dir.join("bin/cargo"), &said);
     let path = format!("{}:{}", dir.join("bin").display(), std::env::var("PATH").unwrap());
-    // What cargo knows of the package goes in every profile before the build, and nothing else does.
+    // What cargo knows of every package goes before the build, in the profile that is built and in no other.
     let known = |profile: &str, package: &str| dir.join("target").join(profile).join(".fingerprint").join(package);
-    let stale = [known("release", "nc-gym-card-0a"), known("debug", "nc-gym-card-oracle-0b")];
-    let kept = known("release", "nanocrick-0c");
+    let stale = [known("release", "nc-gym-card-0a"), known("release", "nanocrick-core-0b"), known("release", "sha2-0c")];
+    let kept = known("debug", "nc-gym-card-0d");
     for package in stale.iter().chain([&kept]) {
         std::fs::create_dir_all(package).unwrap();
         write(&package.join("invoked.timestamp"), "");
     }
-    super::executable(&dir.join("bin/cargo"), &format!("{said}ls '{}' >> '{}'\n", stale[0].parent().unwrap().display(), log.display()));
+    super::executable(&dir.join("bin/cargo"), &format!("{said}ls '{0}' >> '{1}' 2>&1 || true\necho \"carries $CARD_YEAR_REVISION and $CARD_YEAR_COMPILER\" >> '{1}'\n", stale[0].parent().unwrap().display(), log.display()));
     let before = std::fs::read(workspace().join(RESULTS)).ok();
     let out = Command::new("bash").arg(&script).current_dir(&dir).env("PATH", path).env("CARGO_TARGET_DIR", dir.join("target")).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let log = read(&log);
     let lines: Vec<&str> = log.lines().collect();
     assert!(lines[0].contains("cargo ") && lines[0].contains("--release") && lines[0].contains("nc-gym-card"), "{log}");
-    assert!(!log.contains("nc-gym-card-0a") && log.contains("nanocrick-0c"), "at the build cargo knew:\n{log}");
+    assert!(["-0a", "-0b", "-0c"].iter().all(|known| !log.contains(known)), "at the build cargo knew:\n{log}");
+    let compiler = shell(&workspace(), "rustc -V").stdout;
+    let carried = format!("carries {} and {}", revision(&workspace(), Path::new(RESULTS)).unwrap(), String::from_utf8(compiler).unwrap().trim());
+    assert!(lines.contains(&carried.as_str()), "no {carried:?}:\n{log}");
     assert!(stale.iter().all(|p| !p.exists()) && kept.exists());
     let measure = lines.iter().find(|l| l.contains(" measure ")).unwrap_or_else(|| panic!("no measuring:\n{log}"));
     assert!(measure.starts_with(&format!("{} :: ", workspace().display())) && measure.contains(&format!("--results {RESULTS}")), "{log}");

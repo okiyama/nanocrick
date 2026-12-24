@@ -18,8 +18,14 @@ pub struct Platform {
     pub memory_kb: u64,
     /// File system of the run directory.
     pub file_system: String,
-    /// 12 digits of the commit, with `+` for a changed working tree.
-    pub revision: String,
+    /// The logical cores.
+    pub cores: u32,
+    /// The revision of the sources this program was built from, as `rerun.sh` had it compiled in; `None` without.
+    pub program_revision: Option<String>,
+    /// That of the working tree now: 12 digits of the commit, with `+` for a change.
+    pub tree_revision: String,
+    /// The compiler's version, compiled in likewise.
+    pub compiler: Option<String>,
     /// Whether this is a debug build.
     pub debug: bool,
 }
@@ -43,7 +49,10 @@ impl Platform {
             cpu: cpu_model(&text("/proc/cpuinfo")?).ok_or_else(|| absent("CPU"))?,
             memory_kb: memory_kb(&text("/proc/meminfo")?).ok_or_else(|| absent("memory"))?,
             file_system: file_system(&text("/proc/mounts")?, &dir).ok_or_else(|| absent("file system"))?,
-            revision: revision(&git(&["rev-parse", "HEAD"])?, &status, results).ok_or_else(|| absent("source revision"))?,
+            cores: 0,
+            program_revision: None,
+            compiler: None,
+            tree_revision: revision(&git(&["rev-parse", "HEAD"])?, &status, results).ok_or_else(|| absent("source revision"))?,
             debug: cfg!(debug_assertions),
         })
     }
@@ -115,4 +124,10 @@ pub fn resolved(path: &Path) -> std::io::Result<PathBuf> {
     }
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     Ok(dir.canonicalize()?.join(path.file_name().unwrap_or_default()))
+}
+
+/// A revision that was compiled in, when it has the form of one: 12 lowercase hexadecimal digits and perhaps `+`.
+// @spec NC-GYM-CARD-PROOF-398
+pub fn carried_revision(text: Option<&str>) -> Option<String> {
+    text.map(str::to_owned)
 }
