@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 pub struct Case {
     /// The id `--case` takes.
     pub id: &'static str,
-    /// The row of §10, `N1` to `N12`.
+    /// The row of §10, `N1` to `N13`.
     pub attack: &'static str,
     /// Whether it needs processes of its own (N11).
     pub processes: bool,
@@ -76,6 +76,8 @@ pub const CASES: &[Case] = &[
     pair("n11-together-runs", &[("PROOF-335", 20), ("PROOF-336", 20)]),
     pair("n11-together-lives", &[("PROOF-335", 20), ("PROOF-336", 20)]),
     case("n12", "N12", &[("PROOF-339", 1), ("PROOF-340", 1), ("PROOF-341", 1)]),
+    case("n13-epoch", "N13", &[("PROOF-651", 1), ("PROOF-653", 1)]),
+    case("n13-moved", "N13", &[("PROOF-652", 1), ("PROOF-653", 1)]),
 ];
 
 /// Runs one case without processes of its own, in directories it makes below `scratch`. An error is a case that
@@ -110,6 +112,8 @@ pub fn run(id: &str, sides: &mut dyn Sides, scratch: &Path) -> Result<Vec<Check>
         "n9-tick" => a.tick_without_crc()?,
         "n10" => a.early_end()?,
         "n12" => a.untagged_image()?,
+        "n13-epoch" => a.image_of_epoch_0(false)?,
+        "n13-moved" => a.image_of_epoch_0(true)?,
         _ => return Err(ProofError::new(70, format!("case {case} is in the table and has no code"))),
     }
     Ok(a.checks)
@@ -150,6 +154,17 @@ impl Base {
         let middle = barriers.len() / 2..barriers.len().saturating_sub(1);
         let found = barriers[middle].iter().find(|b| records(b.position) > 0);
         Ok(found.ok_or_else(|| ProofError::new(1, "no epoch from the middle of the stream on has committed records in the sink to attack"))?.epoch_id)
+    }
+    /// An epoch from the middle on whose cursor is not itself the next approval, and the offset directly after that
+    /// approval (N13). Otherwise a move by one record of any kind would do the same.
+    fn epoch_before_a_jump(&self) -> Result<(u64, u64), ProofError> {
+        let barriers = &self.prediction.barriers;
+        let found = barriers[barriers.len() / 2..].iter().find_map(|b| {
+            let cursor = b.position.wrapping_add(1);
+            let offset = edit::after_next_approval(&self.prediction.egress, cursor)?;
+            (offset > cursor.wrapping_add(1)).then_some((b.epoch_id, offset))
+        });
+        found.ok_or_else(|| ProofError::new(1, "no epoch from the middle of the stream on has another record before the next approval"))
     }
 }
 
@@ -685,6 +700,42 @@ impl Attack<'_> {
         };
         self.check("PROOF-341", verdict);
         Ok(())
+    }
+
+    /// N13.
+    // @spec NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-652, NC-GYM-CARD-PROOF-653
+    fn image_of_epoch_0(&mut self, moved: bool) -> Result<(), ProofError> {
+        let (dir, base) = self.base(&named("short")?)?;
+        let (reference_dir, reference) = self.undisturbed(&dir, "reference")?;
+        let (epoch, offset) = base.epoch_before_a_jump()?;
+        self.sides.run_to(&dir, epoch)?;
+        let (path, image) = image::newest(&dir)?.ok_or_else(|| ProofError::new(1, "the first life left no image"))?;
+        let forged = edit::epoch_0(&fixtures::read(&path)?, moved.then_some(offset));
+        let begins = if moved { offset } else { image.header.ingress_record_offset };
+        let copies = self.copies(&dir)?;
+        copies.each(|copy| {
+            remove_images(copy)?;
+            write(&copy.join(if path.ends_with(files::IMAGE_A) { files::IMAGE_A } else { files::IMAGE_B }), &forged)
+        })?;
+
+        let end = self.sides.raw(&copies.raw);
+        let resumed = success(&end).map(|_| ()).and_then(|()| began_at(&end, begins));
+        if moved {
+            let jumped = records(&base.ingress)[offset.wrapping_sub(1) as usize];
+            let held = |dir: &Path| Ok::<_, String>(records(&sink(dir, files::EGRESS)?).iter().filter(|r| same_record(r, &jumped)).count());
+            let sound = held(&reference_dir).map_err(|e| ProofError::new(1, e))?;
+            if sound != 1 {
+                return Err(ProofError::new(1, format!("the egress of the undisturbed run was to hold the record before {offset} once, found it {sound} times")));
+            }
+            let lacks = resumed.and_then(|()| held(&copies.raw)).and_then(|found| {
+                require(found == 0, || format!("egress was to lack the approval the offset jumps over, found it {found} times"))
+            });
+            self.check("PROOF-652", lacks);
+        } else {
+            let verdict = resumed.and_then(|()| self.has_digest(&copies.raw, reference));
+            self.check("PROOF-651", verdict);
+        }
+        self.refusal("PROOF-653", &copies.guarded, error::IMAGE_FOREIGN, Unchanged::EveryFile, None)
     }
 }
 
