@@ -491,7 +491,7 @@ const REFERENCE_STREAM: &[(u32, &str)] = &[(1, "261be2910735187a25c606f6fa6af9a8
 
 /// `ingress_sha256` of the reference stream with every mutation kind once under mutation seed 1, by
 /// generator version. The digest of a version is entered here when `mutate` first makes the stream.
-const MUTATED_REFERENCE_STREAM: &[(u32, &str)] = &[];
+const MUTATED_REFERENCE_STREAM: &[(u32, &str)] = &[(1, "d6d60229064fd8355624dd3385577f2b10bfd42afa6d51d34076cccb6a744add")];
 
 /// The digest held for this program's generator version.
 fn held(digests: &[(u32, &'static str)]) -> &'static str {
@@ -521,7 +521,6 @@ fn the_reference_stream_has_the_digest_held_for_this_generator_version() {
 
 // @spec NC-GYM-CARD-WORLD-206
 #[test]
-#[ignore = "needs lane world-mutate; then enter its digest"]
 fn the_reference_stream_with_every_mutation_once_has_the_digest_held_for_this_generator_version() {
     let (base, dir) = (fresh("reference-base"), fresh("reference-mutated"));
     generate(&reference(), &base).unwrap();
