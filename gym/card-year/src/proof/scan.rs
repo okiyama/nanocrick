@@ -436,19 +436,27 @@ fn is_crate_root(path: &str) -> bool {
 /// `#[path]` if it has one. A plain declaration that finds no file gives both paths it could mean.
 // @spec NC-GYM-CARD-PROOF-479
 pub fn unread(files: &[SourceFile]) -> Vec<String> {
-    let read: BTreeSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
+    let declared: Vec<Declared<'_>> = files.iter().map(|f| (f.path.as_str(), declarations(&f.text))).collect();
+    unread_among(&declared.iter().collect::<Vec<_>>())
+}
+
+/// A file read and its declarations.
+type Declared<'a> = (&'a str, Vec<Declaration>);
+
+/// [`unread`] once the files have been taken apart.
+fn unread_among(declared: &[&Declared<'_>]) -> Vec<String> {
+    let read: BTreeSet<&str> = declared.iter().map(|(path, _)| *path).collect();
     let mut wanted: BTreeSet<String> = ["src/lib.rs", "src/main.rs", "oracle/src/lib.rs"].map(str::to_owned).into();
     wanted.extend(["wire", "ops", "settle", "run", "world", "proof"].map(|m| format!("src/{m}/mod.rs")));
 
-    let declared: Vec<(&str, Vec<Declaration>)> = files.iter().map(|f| (f.path.as_str(), declarations(&f.text))).collect();
     let parent = |path: &str| path.rsplit_once('/').map_or(String::new(), |(dir, _)| dir.to_owned());
     // The language looks for the modules of these files beside them, and for those of every other file in
     // the directory named after it. A file that a `#[path]` names is one of the former.
     let mut beside: BTreeSet<String> = read.iter().filter(|p| is_crate_root(p) || p.ends_with("/mod.rs")).map(|p| p.to_string()).collect();
-    for (file, list) in &declared {
+    for (file, list) in declared {
         beside.extend(list.iter().filter(|d| d.within.is_empty()).filter_map(|d| d.path.as_ref()).map(|p| join(&parent(file), p)));
     }
-    for (file, list) in &declared {
+    for (file, list) in declared {
         let own = if beside.contains(*file) { parent(file) } else { file.trim_end_matches(".rs").to_owned() };
         for d in list {
             let nested = join(&own, &d.within.join("/"));
@@ -596,7 +604,7 @@ mod tests {
         assert_eq!(scan("let s = \"one\ntwo\";\n/* three\nfour */ let m: f64;", NONE), [Forbidden { line: 4, what: "f64".to_owned() }]);
     }
 
-    // FORK PROOF-242: identifiers in strings and block comments count, since only line comments are excepted.
+    // Identifiers in strings and block comments count, since only line comments are excepted.
     // @spec NC-GYM-CARD-PROOF-242
     #[test]
     fn an_identifier_in_a_string_or_a_block_comment_is_found_but_a_number_or_unsafe_there_is_no_code() {
@@ -686,13 +694,16 @@ mod tests {
     fn a_source_file_that_was_not_read_fails_the_scan_by_name() {
         let files = read_sources(package()).unwrap();
         let covered = ["src/main.rs", "src/lib.rs", "src/proof/", "src/world/", "src/ops/", "src/settle/", "src/run/", "src/wire/", "oracle/src/lib.rs"];
+        // Each file is taken apart once; doing it for every file left out takes a debug build many seconds.
+        let declared: Vec<Declared<'_>> = files.iter().map(|f| (f.path.as_str(), declarations(&f.text))).collect();
         let mut tried = 0;
         for missing in files.iter().filter(|f| covered.iter().any(|c| f.path.starts_with(c))) {
-            let rest: Vec<SourceFile> = files.iter().filter(|f| f.path != missing.path).cloned().collect();
-            assert!(unread(&rest).contains(&missing.path), "{}", missing.path);
-            assert!(check(PLANTED, &rest).unwrap_err().contains(&missing.path), "{}", missing.path);
+            let rest: Vec<&Declared<'_>> = declared.iter().filter(|(path, _)| *path != missing.path).collect();
+            assert!(unread_among(&rest).contains(&missing.path), "{}", missing.path);
             tried += 1;
         }
+        let rest: Vec<SourceFile> = files.iter().filter(|f| f.path != "src/world/purchases.rs").cloned().collect();
+        assert!(check(PLANTED, &rest).unwrap_err().contains("gym/card-year/src/world/purchases.rs"));
         assert!(tried > 60, "{tried} files tried");
     }
 

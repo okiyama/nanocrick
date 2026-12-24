@@ -2,14 +2,14 @@
 //! The topology matrix, the fixtures with their coverage floor, and determinism (`proof-design.md` §3, §7,
 //! §11.1). The source scan's tests are beside the scanner, the one file that may spell what it forbids.
 
-use nanocrick::WireRecord;
 use nc_gym_card::proof::args::{GenerateArgs, WorldChoice};
 use nc_gym_card::proof::determinism::{self, different_ingress, same_kill_list, same_run, same_stream, ProcessRun, StreamFiles};
 use nc_gym_card::proof::epochs::{EpochLine, Epochs, LifeLine, Mark};
-use nc_gym_card::proof::fixtures::{fixture, fixture_over, hostile_kinds, make, Fixture, Golden, NAMES};
+use nc_gym_card::proof::fixtures::{fixture, fixture_over, hostile_kinds, make, Fixture, Golden, Stream, NAMES};
 use nc_gym_card::proof::image::Image;
 use nc_gym_card::proof::matrix::{self, cells, differing_outputs, expectation, golden_failures, process_partitions, write_agreed, wrong_cell_count, Candidate, Cell, Expectation};
 use nc_gym_card::proof::memory::{run_in_memory, MemoryRun};
+use nc_gym_card::proof::predict::{self, PaymentModel};
 use nc_gym_card::proof::rundir::COMMAND_LOCK;
 use nc_gym_card::proof::{digest, generate_cmd, Scale, SuiteContext, SuiteReport};
 use nc_gym_card::run::{files, run_constants, Topology};
@@ -17,7 +17,6 @@ use nc_gym_card::wire::{self, record, ApprovalSlot, RecordClass, RecordKind, Slo
 use nc_gym_card::world::{ActivityClass, Category, Derivation, Kind, LimitBand, Manifest, WorldParams, MUTATION_KINDS};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 
@@ -76,7 +75,7 @@ fn the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_t
     }
 }
 
-// FORK PROOF-166: at the engine's defaults, 4096 and 1024, two of the four default cells repeat a cell of the
+// At the engine's defaults, 4096 and 1024, two of the four default cells repeat a cell of the
 // product. The line says 20 cells, so 20 run, of which 18 differ.
 // @spec NC-GYM-CARD-PROOF-166
 #[test]
@@ -117,7 +116,7 @@ fn a_stream_with_one_cell_too_few_or_too_many_fails_the_suite() {
         assert_eq!(wrong_cell_count("dense", scale, right), None);
         for wrong in [0, right - 1, right + 1, 80 - right] {
             let failure = wrong_cell_count("dense", scale, wrong).unwrap_or_else(|| panic!("{scale:?} accepts {wrong} cells"));
-            assert!(failure.contains("dense") && failure.contains(&wrong.to_string()) && failure.contains(&right.to_string()), "{failure}");
+            assert!(failure.contains("dense") && failure.contains(&format!("{wrong} cells ran, {right} required")), "{failure}");
         }
     }
 }
@@ -161,7 +160,7 @@ fn assert_clean(report: &SuiteReport, assertion: &str, evaluated: u64) {
     assert_eq!((count.evaluated, count.failed), (evaluated, 0), "{assertion}: {:?}", report.failures);
 }
 
-// FORK PROOF-173: the processes run over every stream of the scale.
+// The processes run over every stream of the scale.
 // @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173
 #[test]
 #[ignore = "needs lanes world-params world-gen world-mutate wire ops settle run-assemble run-start proof-core proof-kill proof-compare, and the committed goldens"]
@@ -181,7 +180,8 @@ fn the_partitions_that_run_as_processes_are_one_two_and_three_stages() {
 
 // ---- Fixtures -----------------------------------------------------------------------------------
 
-/// The set `slice` of `world-design.md` §2, written out, so that these tests need no other module.
+/// A stand-in for the set `slice` of `world-design.md` §2, so that these tests need no other module: its
+/// scalars are the set's, its four tables are shortened.
 fn slice() -> WorldParams {
     WorldParams {
         seed: 0x4341_5244_5945_4152,
@@ -283,7 +283,6 @@ fn dense_hostile_is_dense_with_two_hundred_corrupted_records() {
     assert_eq!((&f.params, request_of(&f)), (&dense_params(), (1, vec![("corrupt_record".to_owned(), 200)])));
 }
 
-// @spec NC-GYM-CARD-PROOF-247
 #[test]
 fn a_name_that_is_no_fixture_has_none() {
     for name in ["", "year", "Golden", "hostile-", "hostile-nothing", "golden-hostile"] {
@@ -313,19 +312,10 @@ fn golden_and_short_have_two_merkle_chunks_or_more_and_a_zero_tail() {
 }
 
 /// A fixture's stream made in a directory of its own.
-struct Stream {
-    dir: PathBuf,
-    manifest: Manifest,
-    records: Arc<[WireRecord]>,
-}
-
 fn stream(test: &str, name: &str) -> Stream {
-    let dir = scratch(&format!("{test}-{name}"));
-    let manifest = make(&fixture(name).unwrap(), &dir).unwrap();
-    let bytes = std::fs::read(dir.join(files::INGRESS)).unwrap();
-    assert_eq!(bytes.len() % 128, 0, "{name}");
-    let records = bytes.chunks_exact(128).map(|r| record::from_bytes(r.try_into().unwrap())).collect();
-    Stream { dir, manifest, records }
+    let s = Stream::load(name, &scratch(&format!("{test}-{name}"))).unwrap();
+    assert_eq!(std::fs::metadata(s.dir.join(files::INGRESS)).unwrap().len(), 128 * s.records.len() as u64, "{name}");
+    s
 }
 
 fn run(stream: &Stream, keep_images: bool) -> MemoryRun {
@@ -534,15 +524,9 @@ fn a_changed_ingress_is_reported_alone_and_the_outputs_are_not_looked_at() {
 fn golden_and_hostile_give_the_committed_goldens() {
     for name in ["golden", "hostile"] {
         let s = stream("goldens", name);
-        let failures = golden_failures(&Golden::read(name).unwrap(), &s.manifest.ingress_sha256, || {
+        let failures = golden_failures(&Golden::read(name).unwrap(), &s.ingress_sha256, || {
             let r = run(&s, false);
-            Ok(Golden {
-                ingress: s.manifest.ingress_sha256,
-                egress: digest::sha256(&r.egress),
-                dlq: digest::sha256(&r.dlq),
-                export: digest::sha256(&r.export),
-                digest: digest::digest(&r.egress, &r.dlq, &r.export),
-            })
+            Ok(Golden::of(s.ingress_sha256, &r.egress, &r.dlq, &r.export))
         })
         .unwrap();
         assert_eq!(failures, Vec::<String>::new(), "{name}");
@@ -578,19 +562,69 @@ fn goldens_are_written_when_all_cells_and_the_oracle_agree_however_the_old_ones_
 // @spec NC-GYM-CARD-PROOF-267, NC-GYM-CARD-PROOF-480
 #[test]
 fn one_cell_or_the_oracle_in_disagreement_over_one_stream_leaves_every_golden_as_it_was() {
-    let mut other_cell = candidate("hostile", outputs(20));
-    other_cell.cells[2].1.export = [9; 32];
     let mut oracle = candidate("hostile", outputs(20));
     oracle.disagreement = Some("epoch 4, slot 17".to_owned());
     let mut empty = candidate("hostile", outputs(20));
     empty.cells.clear();
-    for (case, second, said) in [("cell", other_cell, "p=1,1,1"), ("oracle", oracle, "epoch 4, slot 17"), ("none", empty, "hostile")] {
+    let mut cases = vec![("oracle", oracle, "epoch 4, slot 17"), ("none", empty, "hostile")];
+    let changes: [(&str, fn(&mut Golden)); 5] = [
+        ("ingress", |g| g.ingress[0] ^= 1),
+        ("egress", |g| g.egress[0] ^= 1),
+        ("dlq", |g| g.dlq[0] ^= 1),
+        ("export", |g| g.export[0] ^= 1),
+        ("digest", |g| g.digest[0] ^= 1),
+    ];
+    for (output, change) in changes {
+        let mut other_cell = candidate("hostile", outputs(20));
+        change(&mut other_cell.cells[2].1);
+        cases.push((output, other_cell, "p=1,1,1"));
+    }
+    for (case, second, said) in cases {
         let dir = old_goldens(&format!("refuse-{case}"));
         let before = [golden_text(&dir.join("golden")), golden_text(&dir.join("hostile"))];
         let end = write_agreed(&dir, &[candidate("golden", outputs(1)), second], &mut Vec::new()).unwrap();
         assert!(end.failed.iter().any(|f| f.contains("hostile") && f.contains(said)), "a failed check means exit 1; {case}: {:?}", end.failed);
         assert_eq!([golden_text(&dir.join("golden")), golden_text(&dir.join("hostile"))], before, "{case}");
         assert_eq!(entries(&dir), BTreeSet::from(["golden".to_owned(), "hostile".to_owned()]), "{case}");
+    }
+}
+
+/// The real model, with one bit of one slot changed from the given push on.
+struct Liar {
+    model: nc_gym_card_oracle::Model,
+    pushed: usize,
+    lies_from: usize,
+}
+
+impl PaymentModel for Liar {
+    fn push(&mut self, record: &[u8; 128]) -> nc_gym_card_oracle::Outcome {
+        self.pushed += 1;
+        self.model.push(record)
+    }
+    fn slot_count(&self) -> u64 {
+        self.model.slot_count()
+    }
+    fn slots(&self) -> Vec<u8> {
+        let mut slots = self.model.slots();
+        if self.pushed >= self.lies_from {
+            slots[64] ^= 1;
+        }
+        slots
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-267
+#[test]
+#[ignore = "needs lanes world-params world-gen ops settle proof-core proof-compare oracle-intake oracle-settle"]
+fn a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_every_barrier() {
+    let s = stream("candidate", "short");
+    let checkpoints: Vec<usize> = s.records.iter().enumerate().filter(|(_, r)| record::classify(r) == RecordClass::Checkpoint).map(|(i, _)| i).collect();
+    // An honest model; one that lies at the last barrier only; one that lies from the first on.
+    for (lies_from, agrees) in [(usize::MAX, true), (checkpoints[checkpoints.len() - 1] + 1, false), (0, false)] {
+        let mut model = Liar { model: predict::model(&s.manifest).unwrap(), pushed: 0, lies_from };
+        let found = matrix::candidate("golden", &s, Scale::Fast, &mut model).unwrap();
+        assert_eq!(found.cells.len(), cells(Scale::Fast).len());
+        assert_eq!(found.disagreement.is_none(), agrees, "{:?}", found.disagreement);
     }
 }
 
