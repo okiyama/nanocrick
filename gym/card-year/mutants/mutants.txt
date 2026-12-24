@@ -91,3 +91,159 @@ find
 |self.not_committed.is_empty() && self.difference.is_none()
 replace
 |self.not_committed.is_empty()
+
+# Flags that name other parameters than the directory's are accepted.
+mutant M-RUN-STREAM-DIFFERS
+covers run-stream-differs
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::flags_must_ask_for_the_parameters_and_the_kind_of_the_manifest_or_for_nothing
+find
+|    let differ = if params != manifest.params {
+replace
+|    let differ = if false {
+
+# A directory with results and no manifest passes for a new one.
+mutant M-RUN-STREAM-LOST
+covers run-stream-lost
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::a_directory_that_lost_its_stream_is_told_from_one_that_never_had_one
+find
+|    Err(ProofError::refusal(code::STREAM_LOST, why))
+replace
+|    let _ = why;
+|    Ok(())
+
+# Committed epochs without a savepoint image are no reason to refuse.
+mutant M-RUN-IMAGES-LOST
+covers run-images-lost
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::an_epoch_line_without_an_image_is_refused_and_sinks_without_an_epoch_line_are_not
+find
+|        Some(last) if !has_images(dir)? => Err(
+replace
+|        Some(last) if false => Err(
+
+# No last epoch is expected of a well-formed stream.
+mutant M-RUN-LAST-EPOCH
+covers run-expected-last-epoch
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::a_well_formed_stream_expects_the_manifests_numbers_and_a_mutated_one_the_oracles
+find
+|            last_epoch: Some(manifest.records.checkpoint),
+replace
+|            last_epoch: None,
+
+# No number of egress records is expected of a well-formed stream.
+mutant M-RUN-EGRESS
+covers run-expected-egress
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::a_well_formed_stream_expects_the_manifests_numbers_and_a_mutated_one_the_oracles
+find
+|            egress_records: Some(manifest.world.requests_expected_approved),
+replace
+|            egress_records: None,
+
+# Dead letters of a well-formed stream go unnoticed.
+mutant M-RUN-DEAD-LETTERS
+covers run-expected-dead-letters
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::a_well_formed_stream_expects_the_manifests_numbers_and_a_mutated_one_the_oracles
+find
+|            dead_letters: Some(0),
+replace
+|            dead_letters: None,
+
+# The epochs committed are not compared with the barriers.
+mutant M-RUN-COMMITS
+covers run-committed-epochs
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::the_epochs_committed_must_be_the_barriers_after_the_resume_point
+find
+|    failed.extend(wrong_commits(findings));
+replace
+|    let _ = wrong_commits(findings);
+
+# A stream with fewer barriers than promised passes.
+mutant M-RUN-BARRIERS
+covers run-barrier-count
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::a_barrier_list_shorter_or_longer_than_promised_fails
+find
+|findings.promised.filter(|n| *n != found)
+replace
+|findings.promised.filter(|n| *n < found)
+
+# Records that went nowhere are not missed.
+mutant M-RUN-BALANCE
+covers run-record-balance
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::records_in_must_equal_the_sum_of_the_four_fates
+find
+|    if r.records_in != fates {
+replace
+|    if r.records_in < fates {
+
+# A sink longer than the export says passes.
+mutant M-RUN-CURSORS
+covers run-export-cursors
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::the_exports_sink_offsets_must_equal_the_record_counts_of_the_files
+find
+|            if required != found {
+replace
+|            if required > found {
+
+# Two lives may record one epoch differently.
+mutant M-RUN-LINES
+covers run-epoch-lines-agree
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core checks::two_lines_of_one_epoch_must_agree_in_every_field_but_the_mark_and_the_life
+find
+|    failed.extend(disagreeing_lines(findings.epochs));
+replace
+|    let _ = disagreeing_lines(findings.epochs);
+
+# A run that leaves no valid image passes.
+mutant M-RUN-NO-IMAGE
+covers run-no-valid-image
+file gym/card-year/src/proof/run_cmd.rs
+test nc-gym-card proof-core pipeline::a_run_after_which_no_image_exists_prints_no_digest_and_exits_1
+find
+|    if newest.is_none() {
+replace
+|    if false {
+
+# The digest leaves out the lengths, so a record may move from one file to the next.
+mutant M-DIGEST-LENGTHS
+covers digest
+file gym/card-year/src/proof/digest.rs
+test nc-gym-card proof-core files::the_digest_of_three_byte_strings_is_the_known_one
+find
+|        hash.update((part.len() as u64).to_le_bytes());
+|        hash.update(part);
+replace
+|        hash.update(part);
+
+# The two decline codes are exchanged. The checker reads them from the engine's own table, so only the oracle
+# can tell.
+mutant M-SWAPPED-CODES
+covers swapped-decline-codes
+file gym/card-year/src/ops/issuer.rs
+test nc-gym-card proof-compare a_finished_run_of_a_clean_and_of_a_hostile_stream_agrees_with_the_oracle_at_every_barrier
+silent nc-gym-card proof-evidence mutants::the_invariants_hold_over_a_stream_with_both_decline_codes
+find
+|    if auth.status() != ACCOUNT_IS_OPEN {
+|        return response::DECLINED_NOT_OPEN;
+|    }
+|    // In 128 bits, where the difference is exact for any slot.
+|    let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));
+|    if i128::from(rec.primary_value) > left {
+|        return response::DECLINED_FUNDS;
+replace
+|    if auth.status() != ACCOUNT_IS_OPEN {
+|        return response::DECLINED_FUNDS;
+|    }
+|    // In 128 bits, where the difference is exact for any slot.
+|    let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));
+|    if i128::from(rec.primary_value) > left {
+|        return response::DECLINED_NOT_OPEN;

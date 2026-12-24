@@ -4,7 +4,8 @@
 use super::{executable, read, scratch, Small, ONE_PASSED};
 use nc_gym_card::proof::args::{AttackArgs, Command};
 use nc_gym_card::proof::pool::run_cases;
-use nc_gym_card::proof::{cli, engine_attacks, ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use nc_gym_card::proof::attack_cmd::{attack_with, SuiteEnd};
+use nc_gym_card::proof::{cli, engine_attacks, CommandEnd, ProofError, Scale, Suite, SuiteContext};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex};
@@ -20,7 +21,7 @@ fn attack(line: &str) -> AttackArgs {
 
 // @spec NC-GYM-CARD-PROOF-410
 #[test]
-#[ignore = "needs lane proof-core"]
+#[ignore = "needs lane proof-kill, whose `Suite::parse` reads the names of the suites"]
 fn attack_all_stands_for_every_suite_but_external_and_mutants() {
     use Suite::*;
     let all = [Kills, Barriers, Sim, Power, Matrix, Invariants, Oracle, Determinism, Engine];
@@ -29,16 +30,8 @@ fn attack_all_stands_for_every_suite_but_external_and_mutants() {
     assert_eq!(attack("attack all external --scale long").suites.into_iter().collect::<BTreeSet<_>>(), all.into_iter().chain([External]).collect());
 }
 
-/// Runs `args` with `run` in the place of the suites and returns what was printed and how it ended.
-// TODO: call the function of `attack_cmd` that takes the suite runner, once lane proof-core has it.
-fn dispatch(args: &AttackArgs, run: &mut dyn FnMut(Suite, &SuiteContext) -> Result<SuiteReport, ProofError>) -> (String, i32) {
-    let _ = (args, run);
-    unimplemented!("lane proof-core")
-}
-
 // @spec NC-GYM-CARD-PROOF-410, NC-GYM-CARD-PROOF-415
 #[test]
-#[ignore = "needs lane proof-core"]
 fn attack_all_runs_all_nine_suites_and_prints_a_report_of_each_whatever_the_ones_before_did() {
     #[derive(Clone, Copy, PartialEq)]
     enum Second {
@@ -47,21 +40,21 @@ fn attack_all_runs_all_nine_suites_and_prints_a_report_of_each_whatever_the_ones
         Errs,
     }
     for second in [Second::Passes, Second::Fails, Second::Errs] {
-        let mut ran = Vec::new();
-        let (text, exit) = dispatch(&attack("attack all --scale fast"), &mut |suite, context| {
-            assert_eq!(context.scale, Scale::Fast);
+        let (mut ran, mut out) = (Vec::new(), Vec::new());
+        let end = attack_with(&attack("attack all --scale fast"), &mut out, &mut |suite| {
             ran.push(suite);
-            let mut report = SuiteReport::new(suite, context.scale);
-            report.cases_passed = 1;
-            if ran.len() == 2 && second != Second::Passes {
-                if second == Second::Errs {
-                    return Err(ProofError::new(74, "a disk is full"));
-                }
-                report.cases_failed = 1;
-                report.failures.push("a case went wrong".into());
+            let mut end = CommandEnd::default();
+            if ran.len() == 2 && second == Second::Errs {
+                return SuiteEnd { report: None, end: Err(ProofError::new(74, "a disk is full")) };
             }
-            Ok(report)
+            if ran.len() == 2 && second == Second::Fails {
+                end.failed.push("a case went wrong".into());
+            }
+            SuiteEnd { report: Some(format!("suite {}: its report\n", suite.name())), end: Ok(end) }
         });
+        let text = String::from_utf8(out).unwrap();
+        let exit = end.map_or_else(|e| e.exit, |end| end.exit_code());
+        assert_eq!(exit, [0, 1, 74][second as usize], "{text}");
         assert_eq!(ran, Suite::ALL_IN_PROCESS);
         assert_eq!(exit == 0, second == Second::Passes, "{text}");
         for suite in ran {
@@ -72,7 +65,7 @@ fn attack_all_runs_all_nine_suites_and_prints_a_report_of_each_whatever_the_ones
 
 // @spec NC-GYM-CARD-PROOF-411
 #[test]
-#[ignore = "needs lane proof-core"]
+#[ignore = "needs lane proof-kill, whose `Suite::parse` reads the names of the suites"]
 fn attack_runs_at_the_scale_release_unless_told_otherwise() {
     assert_eq!(attack("attack all").scale, Scale::Release);
     for scale in [Scale::Fast, Scale::Release, Scale::Long] {
@@ -139,7 +132,6 @@ fn cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast() {
 // Each of two cases waits until the other has begun, which one thread alone can never see.
 // @spec NC-GYM-CARD-PROOF-413
 #[test]
-#[ignore = "needs lane proof-core"]
 fn the_pool_runs_cases_on_more_than_one_thread_where_there_is_more_than_one_core() {
     if std::thread::available_parallelism().map_or(1, |n| n.get()) < 2 {
         return;
@@ -169,7 +161,7 @@ fn each_suite_of_the_fast_tier_gives_its_cases_to_the_pool() {
 // Every mutant survives a `cargo` that always passes. The failing suite is the cheapest there is.
 // @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn a_failed_case_makes_attack_exit_1_and_prints_the_command_that_runs_it_alone() {
     let small = Small::new("tier-failed", ONE_PASSED);
     let out = small.card_year(&["attack", "mutants", "--scale", "fast"]);
@@ -183,7 +175,7 @@ fn a_failed_case_makes_attack_exit_1_and_prints_the_command_that_runs_it_alone()
 // The suite fails without a failed case: the unmutated copy does not pass.
 // @spec NC-GYM-CARD-PROOF-415
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn a_suite_that_fails_as_a_whole_makes_attack_exit_1() {
     let small = Small::new("tier-suite-failed", "exit 101\n");
     assert_eq!(small.card_year(&["attack", "mutants"]).status.code(), Some(1));
@@ -191,7 +183,7 @@ fn a_suite_that_fails_as_a_whole_makes_attack_exit_1() {
 
 // @spec NC-GYM-CARD-PROOF-524
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn one_case_runs_alone_and_the_cases_left_out_do_not_fail_it() {
     let killed = "case \"$*\" in *guards_two*) grep -q 'two = 3' src/a.rs && { echo 'test guards_two ... FAILED'; echo 'test result: FAILED. 0 passed; 1 failed;'; exit 101; };; esac\n";
     let small = Small::new("tier-case", &format!("{killed}{ONE_PASSED}"));
@@ -206,7 +198,7 @@ fn one_case_runs_alone_and_the_cases_left_out_do_not_fail_it() {
 // Against a binary that does nothing, no round of N11(b) can come out right.
 // @spec NC-GYM-CARD-PROOF-525
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, proof-attacks"]
+#[ignore = "needs lanes proof-kill, proof-attacks"]
 fn a_failed_round_of_two_processes_started_at_once_is_marked_not_replayable() {
     let dir = scratch("tier-rounds");
     executable(&dir.join("card-year"), "exit 0\n");

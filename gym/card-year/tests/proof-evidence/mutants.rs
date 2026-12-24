@@ -66,26 +66,12 @@ fn the_list_is_read_entry_by_entry_and_a_malformed_one_is_refused() {
 
 /// What has no entry yet, because the code or the test it needs is in a lane that is not merged. A test holds the
 /// list to exactly this, so whoever adds an entry takes its word out here.
-const WAITING: [&str; 19] = [
-    "run-stream-differs",
-    "run-stream-lost",
-    "run-images-lost",
-    "run-expected-last-epoch",
-    "run-expected-egress",
-    "run-expected-dead-letters",
-    "run-committed-epochs",
-    "run-barrier-count",
-    "run-record-balance",
-    "run-export-cursors",
-    "run-epoch-lines-agree",
-    "run-no-valid-image",
+const WAITING: [&str; 5] = [
     "harness-probe-never-kills",
     "harness-parent-skips-resume-check",
     "harness-restart-deletes-savepoint",
     "harness-sweep-plans-no-fault",
     "settlement-with-a-memory",
-    "swapped-decline-codes",
-    "digest",
 ];
 
 // @spec NC-GYM-CARD-PROOF-378, NC-GYM-CARD-PROOF-379
@@ -96,7 +82,7 @@ fn the_list_covers_everything_but_what_waits_for_another_lane() {
 
 // @spec NC-GYM-CARD-PROOF-378, NC-GYM-CARD-PROOF-379
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, proof-sim, and then the entries of WAITING"]
+#[ignore = "needs lanes proof-kill, proof-sim, and then the entries of WAITING"]
 fn the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_the_harness() {
     assert_eq!(uncovered(&list()), Vec::<String>::new());
 }
@@ -188,7 +174,6 @@ fn a_settlement_with_a_memory_is_listed_against_a_test_of_the_kill_schedule() {
 
 // @spec NC-GYM-CARD-PROOF-381, NC-GYM-CARD-PROOF-382
 #[test]
-#[ignore = "needs lane proof-core, and then the entry"]
 fn the_exchange_of_two_decline_codes_is_listed_against_the_oracle_with_the_silence_of_the_checker() {
     let entries = covering("swapped-decline-codes");
     assert!(!entries.is_empty());
@@ -204,7 +189,6 @@ fn the_exchange_of_two_decline_codes_is_listed_against_the_oracle_with_the_silen
 // pass as it does here.
 // @spec NC-GYM-CARD-PROOF-382
 #[test]
-#[ignore = "needs lane proof-core"]
 fn the_invariants_hold_over_a_stream_with_both_decline_codes() {
     let stream = Stream::load("hostile-short", &scratch("both-codes")).unwrap();
     let constants = run_constants(&stream.manifest).unwrap();
@@ -670,7 +654,7 @@ fn both_guarded() -> String {
 
 // @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-372, NC-GYM-CARD-PROOF-375, NC-GYM-CARD-PROOF-377, NC-GYM-CARD-PROOF-409
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn attack_mutants_exits_0_1_or_2_and_leaves_the_workspace_as_it_was() {
     let text = |out: &std::process::Output| String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr);
     let guarded = Small::new("command-guarded", &both_guarded());

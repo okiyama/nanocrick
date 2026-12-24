@@ -67,7 +67,7 @@ fn the_row_of_a_report_sums_its_faults_and_its_evaluations() {
 // Each of these has no failed case, so `Failed` alone would read as a pass.
 // @spec NC-GYM-CARD-PROOF-401
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn a_suite_that_fails_as_a_whole_or_could_not_run_never_reads_as_a_pass() {
     let of = |change: fn(&mut SuiteReport)| {
         let mut report = report(Suite::Mutants, true);
@@ -187,7 +187,7 @@ fn measurements_are_added_to_a_file_without_them_and_make_a_file_that_is_missing
 
 // @spec NC-GYM-CARD-PROOF-400
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, proof-measure; hours in a debug build"]
+#[ignore = "needs lane proof-kill; hours in a debug build"]
 fn the_command_measure_replaces_its_section_and_keeps_the_attack_runs() {
     let dir = scratch("results-command");
     let kept = format!("## Attack runs\n\n{ATTACK_TABLE}\n{}\n", row(Suite::Kills, true));
@@ -220,7 +220,7 @@ fn a_revision_is_twelve_digits_with_a_plus_for_a_changed_tree() {
 
 // @spec NC-GYM-CARD-PROOF-401, NC-GYM-CARD-PROOF-521, NC-GYM-CARD-PROOF-522
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, proof-measure"]
+#[ignore = "needs lane proof-kill"]
 fn attack_with_record_appends_one_row_per_suite_and_without_it_none() {
     let small = Small::new("record", ONE_PASSED);
     let results = small.root.join(RESULTS);
