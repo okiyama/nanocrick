@@ -10,6 +10,7 @@ use crate::proof::image::Image;
 use crate::world::Kind;
 use nanocrick::savepoint::validate_bytes;
 use nanocrick::StopReason;
+use nc_abi::NC_WIRE_RECORD_SIZE;
 use nc_dst::scenario::{differing, order_violations, Outputs};
 use nc_dst::world::{OpEntry, StallEnd};
 use nc_dst::SinkKind;
@@ -125,7 +126,8 @@ pub fn judge_refusal(before: &Outputs, observed: &Observed, result: &mut CaseRes
     if refused {
         let same = (&before.egress, &before.dlq) == (&observed.outputs.egress, &observed.outputs.dlq);
         let lengths = |o: &Outputs| (o.egress.len(), o.dlq.len());
-        result.check(SINKS_KEPT, same, || format!("bytes in egress and DLQ before {:?}, after {:?}", lengths(before), lengths(&observed.outputs)));
+        let held = before.egress.len().min(before.dlq.len()) >= NC_WIRE_RECORD_SIZE;
+        result.check(SINKS_KEPT, held && same, || format!("bytes in egress and DLQ before {:?}, after {:?}; required the same, and a record or more in each", lengths(before), lengths(&observed.outputs)));
     }
 }
 

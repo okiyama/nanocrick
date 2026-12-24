@@ -708,6 +708,12 @@ fn a_restart_that_succeeds_on_damage_refuses_for_another_reason_or_touches_a_sin
     }
     assert_eq!(broken(&judged(invalid(), Outputs { egress: vec![1; 128], ..outputs() })), [SINKS_KEPT]);
     assert_eq!(broken(&judged(invalid(), Outputs { dlq: vec![], ..outputs() })), [SINKS_KEPT]);
+    // In a sink that held no record a refusal that empties it would not show.
+    for left in [Outputs { dlq: vec![], ..outputs() }, Outputs { egress: vec![], ..outputs() }, Outputs { dlq: vec![1; 127], ..outputs() }] {
+        let mut result = CaseResult::new("made", &[NO_HANG, REFUSED, SINKS_KEPT]);
+        judge_refusal(&left, &Observed { ending: invalid(), last_seek: None, outputs: left.clone(), checked: None }, &mut result);
+        assert_eq!(broken(&result), [SINKS_KEPT]);
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-293, NC-GYM-CARD-PROOF-492
