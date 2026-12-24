@@ -292,7 +292,6 @@ fn a_name_that_is_no_fixture_has_none() {
 
 // @spec NC-GYM-CARD-PROOF-247, NC-GYM-CARD-PROOF-248, NC-GYM-CARD-PROOF-249
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted() {
     for name in NAMES.iter().map(|n| n.to_string()).chain(hostile_kinds()) {
         let f = fixture(&name).unwrap();
@@ -303,7 +302,6 @@ fn the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_
 
 // @spec NC-GYM-CARD-PROOF-254
 #[test]
-#[ignore = "needs lane world-params"]
 fn golden_and_short_have_two_merkle_chunks_or_more_and_a_zero_tail() {
     for name in ["golden", "short"] {
         let slots = fixture(name).unwrap().params.slot_count();
@@ -746,7 +744,6 @@ fn every_stream_a_suite_names_is_a_fixture() {
 
 // @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238
 #[test]
-#[ignore = "needs lanes world-params world-gen"]
 fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
     let generated = |test: &str, params: &WorldParams| {
         let dir = scratch(test);
