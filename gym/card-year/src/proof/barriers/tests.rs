@@ -11,6 +11,9 @@ use super::*;
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 
+mod parts;
+mod situations;
+
 const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 
 /// Epoch ids of `short`: gaps, so that an id is not mistaken for a position.
@@ -18,14 +21,33 @@ const SHORT: [u64; 9] = [1, 2, 3, 14, 15, 16, 27, 28, 29];
 const OTHER: [u64; 4] = [5, 6, 7, 9];
 /// Its third epoch is the first with dead letters before it and in it.
 const DEAD: [u64; 5] = [1, 3, 4, 5, 8];
+/// The streams of rules version 2, and the one of them with gaps in its ids.
+const PAID: [u64; 6] = [1, 2, 3, 4, 5, 6];
+const PAID_HOSTILE: [u64; 6] = [1, 2, 4, 5, 7, 8];
 /// Bytes of an image of the model: its header page, five pages of slots and a page of trailer.
 const IMAGE: u64 = 28672;
+
+/// The epochs of a version 2 stream of the model that have each situation, positions. The first, the second and the last
+/// epoch have some too, which no attack may take.
+fn having(stream: &str) -> &'static [(Situation, &'static [u64])] {
+    use Situation::*;
+    match stream {
+        "P2" => &[(UncreditedPayment, &[4]), (FailedDueTest, &[4, 5])],
+        "P21" => &[(UncreditedPayment, &[3]), (FailedDueTest, &[5]), (PassedDueTest, &[4])],
+        "calendar" => &[(FailedDueTest, &[3, 4, 6]), (PassedDueTest, &[4, 6])],
+        "payments" => &[(FailedDueTest, &[1, 4]), (PassedDueTest, &[4]), (PercentageMinimum, &[3, 5]), (IntoCredit, &[3])],
+        "hostile-payments" => &[(FailedDueTest, &[4]), (PassedDueTest, &[4]), (PercentageMinimum, &[3]), (IntoCredit, &[1, 2, 5, 6])],
+        _ => &[],
+    }
+}
 
 fn ids(stream: &str) -> &'static [u64] {
     match stream {
         "short" => &SHORT,
         "hostile-short" => &DEAD,
         "golden" | "hostile" => &OTHER,
+        "P2" | "P21" | "calendar" | "payments" => &PAID,
+        "hostile-payments" => &PAID_HOSTILE,
         _ => panic!("the suite has no business with {stream}"),
     }
 }
@@ -178,6 +200,12 @@ enum Fault {
     TearNotRead,
     /// The files are read after torn writes, and every one holds what the whole write leaves.
     TearsShowNothing,
+    /// Every life runs in one stage and says so, whatever it is told.
+    OneStage,
+    /// No life says in which topology it runs.
+    NamesNoTopology,
+    /// The images of this stream never have this situation.
+    Lacks(&'static str, Situation),
     /// This method of the target returns an error at its call with this number, from 0.
     Errs(&'static str, usize),
     /// The same, and it panics.
@@ -247,6 +275,15 @@ impl Model {
             out.push(Check { assertion, failure });
         }
         out
+    }
+    /// What a life left, with the topology it says it runs in.
+    fn named(&self, seen: Seen, plan: &Plan) -> Seen {
+        let topology = match self.fault {
+            Fault::OneStage => Some(PlanTopology::default()),
+            Fault::NamesNoTopology => None,
+            _ => Some(plan.topology.clone()),
+        };
+        Seen { topology, ..seen }
     }
     /// One life. Returns whether its planned kill landed; a finishing life has none.
     fn life(&self, stream: &'static str, dir: &Path, life: u64, plan: &Plan) -> (bool, Seen) {
@@ -383,6 +420,10 @@ impl Target for Model {
     fn facts(&self, stream: &'static str) -> Result<Facts, ProofError> {
         Ok(Facts { timeline: timeline(stream), first_statement: (stream == "short").then_some(6), image_bytes: IMAGE })
     }
+    fn situations(&self, stream: &'static str) -> Result<BTreeMap<Situation, BTreeSet<u64>>, ProofError> {
+        let lacks = |s: Situation| self.fault == Fault::Lacks(stream, s);
+        Ok(having(stream).iter().filter(|(s, _)| !lacks(*s)).map(|(s, at)| (*s, at.iter().copied().collect())).collect())
+    }
     fn prepare(&self, stream: &'static str, from: u64) -> Result<(), ProofError> {
         self.errs("prepare")?;
         assert!(from == 0 || ids(stream).contains(&from), "{from} is no epoch id of {stream}");
@@ -404,12 +445,14 @@ impl Target for Model {
         let newest = self.disks.lock().unwrap()[dir].newest();
         assert!(before == newest || matches!(self.fault, Fault::Replays | Fault::LosesHeader), "before {before}, on disk {newest}");
         let (landed, seen) = self.life(stream, dir, life, plan);
+        let seen = self.named(seen, plan);
         Ok((Check { assertion: LANDED, failure: (!landed).then(|| "exited 0".into()) }, seen))
     }
     fn finish(&self, stream: &'static str, dir: &Path, life: u64, plan: &Plan) -> Result<(Check, Seen), ProofError> {
         self.errs("finish")?;
         assert!(plan.kill.is_none());
         let (_, seen) = self.life(stream, dir, life, plan);
+        let seen = self.named(seen, plan);
         let failure = (self.fault == Fault::Fails(FINISHED)).then(|| "exited 1".into());
         Ok((Check { assertion: FINISHED, failure }, seen))
     }

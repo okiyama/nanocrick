@@ -2,10 +2,18 @@
 //! The suite `barriers` over the card year itself (`proof-design.md` §5.6). What it plans, counts and demands is
 //! tested over a model in `src/proof/barriers/tests.rs`.
 
-use nc_gym_card::proof::barriers::{assertion, barriers, CardYear, Check, Images, Seen, Target};
+use nc_gym_card::proof::barriers::parts::{attack, ALL_LANDED, LOADED, PARTITION, RESTORED};
+use nc_gym_card::proof::barriers::situations::Situation;
+use nc_gym_card::proof::barriers::{assertion, barriers, CardYear, Check, Facts, Images, Seen, Target};
+use nc_gym_card::proof::compare::payments::payment_cases;
 use nc_gym_card::proof::epochs::{Epochs, LifeLine};
+use nc_gym_card::proof::image::{export_bytes, newest};
 use nc_gym_card::proof::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
-use nc_gym_card::proof::{Scale, SuiteContext};
+use nc_gym_card::proof::{ProofError, Scale, SuiteContext};
+use nc_gym_card::run::constants::run_constants;
+use nc_gym_card::run::files;
+use nc_gym_card::world::Manifest;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -24,6 +32,7 @@ fn context(name: &str, case: Option<&str>) -> SuiteContext {
 
 // @spec NC-GYM-CARD-PROOF-153, NC-GYM-CARD-PROOF-154, NC-GYM-CARD-PROOF-156, NC-GYM-CARD-PROOF-157, NC-GYM-CARD-PROOF-158, NC-GYM-CARD-PROOF-159, NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-164, NC-GYM-CARD-PROOF-462, NC-GYM-CARD-PROOF-463
 // @spec NC-GYM-CARD-PROOF-780, NC-GYM-CARD-PROOF-781, NC-GYM-CARD-PROOF-782, NC-GYM-CARD-PROOF-783, NC-GYM-CARD-PROOF-784, NC-GYM-CARD-PROOF-785, NC-GYM-CARD-PROOF-786
+// @spec NC-GYM-CARD-PROOF-890, NC-GYM-CARD-PROOF-893, NC-GYM-CARD-PROOF-894, NC-GYM-CARD-PROOF-898, NC-GYM-CARD-PROOF-899, NC-GYM-CARD-PROOF-1105, NC-GYM-CARD-PROOF-1108
 #[test]
 fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
     let report = barriers(&context("suite", None)).unwrap();
@@ -42,6 +51,18 @@ fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
     // The first with dead letters before it and in it.
     assert!(report.notes.iter().any(|n| n == "hostile-short: epochs 4"), "{:?}", report.notes);
     assert!(report.lives_fresh > 0 && report.lives_resumed > report.lives_fresh);
+    for group in ["rules version 1", "rules version 2", "partition 3", "partition 2,1", "partition 1,2", "partition 1,1,1"] {
+        let count = &report.assertions[&format!("{ALL_LANDED}, {group}")];
+        assert!(count.floor >= 1 && count.evaluated >= count.floor && count.failed == 0, "{group}: {count:?}");
+        let line = report.notes.iter().find(|n| n.starts_with(&format!("{group}: "))).unwrap_or_else(|| panic!("no counts for {group}"));
+        assert!(!line.contains(" 0 landed"), "{line}");
+    }
+    for name in [PARTITION, LOADED, RESTORED] {
+        assert!(report.assertions[name].evaluated > 0, "{name}");
+    }
+    for epochs in ["P2: epochs 25", "P21: epochs 12", "payments: epochs 66", "hostile-payments: epochs 58"] {
+        assert!(report.notes.iter().any(|n| n.starts_with(epochs)), "{epochs}: {:?}", report.notes);
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-464
@@ -167,4 +188,177 @@ fn a_torn_write_is_judged_by_the_bytes_in_the_file_and_not_by_what_the_probe_say
     std::fs::write(&image, zeros).unwrap();
     let (landed, seen) = kill(2, 11, 8, 3, "zeros");
     assert_eq!((landed.failure, seen.tear_shows), (None, Some(false)));
+}
+
+// ---------------------------------------------------------------- rules version 2 and the partitions
+
+// @spec NC-GYM-CARD-PROOF-890, NC-GYM-CARD-PROOF-891
+#[test]
+fn the_situations_of_the_five_streams_lie_at_the_epochs_that_the_attacks_rest_on() {
+    use Situation::*;
+    let year = CardYear::new(&context("situations", None)).unwrap();
+    let found = |stream: &'static str| {
+        let epochs = year.facts(stream).unwrap().timeline.epochs.len() as u64;
+        (epochs, year.situations(stream).unwrap())
+    };
+    let at = |positions: &[u64]| positions.iter().copied().collect::<BTreeSet<u64>>();
+    let (epochs, p2) = found("P2");
+    assert_eq!((epochs, &p2[&UncreditedPayment], &p2[&FailedDueTest]), (61, &at(&[25]), &at(&[25, 56])));
+    let (_, p21) = found("P21");
+    assert_eq!((&p21[&UncreditedPayment], &p21[&PassedDueTest], &p21[&FailedDueTest]), (&at(&[12]), &at(&[25]), &at(&[56])));
+    let due = |last: &[u64]| at(&[&[29, 33, 34, 35], last].concat());
+    let (epochs, payments) = found("payments");
+    assert_eq!((epochs, &payments[&PercentageMinimum], &payments[&IntoCredit]), (67, &at(&[37, 38, 39, 40, 66]), &at(&[34])));
+    assert_eq!((&payments[&FailedDueTest], &payments[&PassedDueTest]), (&due(&[60, 62, 63, 64]), &due(&[60, 62, 63, 64])));
+    let (epochs, hostile) = found("hostile-payments");
+    assert_eq!((epochs, &hostile[&PercentageMinimum], &hostile[&IntoCredit]), (65, &at(&[37, 38, 39, 40, 64]), &at(&[1, 2, 34, 57])));
+    assert_eq!((&hostile[&FailedDueTest], &hostile[&PassedDueTest]), (&due(&[59, 61, 62]), &due(&[59, 61, 62])));
+    let (epochs, calendar) = found("calendar");
+    assert_eq!((epochs, calendar[&FailedDueTest].last(), calendar[&PassedDueTest].last()), (123, Some(&120), Some(&120)));
+    // Every barrier of these three stands behind an effective TICK, so no payment waits there.
+    for stream in [&payments, &hostile, &calendar] {
+        assert!(stream.get(&UncreditedPayment).is_none_or(BTreeSet::is_empty));
+    }
+}
+
+/// What a wrong recovery makes of the slots it loads.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Defect {
+    None,
+    /// The payment fields of every LEDGER slot are zeros.
+    LosesPaymentBytes,
+    /// A payment in the window is credited as the image is loaded and stays in the window.
+    CreditsTwice,
+}
+
+/// The card year with a defective recovery: before the last life starts, the newest image is replaced by what that
+/// recovery would load, with roots that fit.
+struct Recovery {
+    year: CardYear,
+    defect: Defect,
+}
+
+/// Returns how many LEDGER slots changed.
+fn spoil(dir: &Path, defect: Defect) -> usize {
+    let accounts = run_constants(&Manifest::read(&dir.join(files::MANIFEST)).unwrap()).unwrap().accounts() as usize;
+    let (path, mut image) = newest(dir).unwrap().unwrap();
+    let mut changed = 0;
+    for slot in image.slots.as_chunks_mut::<64>().0[1 + accounts..][..accounts].iter_mut() {
+        let before = *slot;
+        let mut waiting = [0; 8];
+        waiting[..6].copy_from_slice(&slot[32..38]);
+        let cents = i64::from_le_bytes(waiting);
+        match defect {
+            Defect::None => {}
+            Defect::LosesPaymentBytes => {
+                slot[32..40].fill(0);
+                slot[48..57].fill(0);
+            }
+            Defect::CreditsTwice => {
+                for (at, change) in [(0, -cents), (48, cents)] {
+                    let field: &mut [u8; 8] = (&mut slot[at..at + 8]).try_into().unwrap();
+                    *field = i64::from_le_bytes(*field).wrapping_add(change).to_le_bytes();
+                }
+            }
+        }
+        changed += usize::from(*slot != before);
+    }
+    std::fs::write(path, export_bytes(&image)).unwrap();
+    changed
+}
+
+impl Target for Recovery {
+    fn run_all<J: Send, R: Send>(&self, jobs: Vec<J>, run: impl Fn(J) -> R + Sync) -> Vec<R> {
+        self.year.run_all(jobs, run)
+    }
+    fn facts(&self, stream: &'static str) -> Result<Facts, ProofError> {
+        self.year.facts(stream)
+    }
+    fn situations(&self, stream: &'static str) -> Result<BTreeMap<Situation, BTreeSet<u64>>, ProofError> {
+        self.year.situations(stream)
+    }
+    fn prepare(&self, stream: &'static str, from: u64) -> Result<(), ProofError> {
+        self.year.prepare(stream, from)
+    }
+    fn copy(&self, stream: &'static str, from: u64, case: &str) -> Result<PathBuf, ProofError> {
+        self.year.copy(stream, from, case)
+    }
+    fn kill(&self, stream: &'static str, dir: &Path, life: u64, plan: &Plan, before: u64) -> Result<(Check, Seen), ProofError> {
+        self.year.kill(stream, dir, life, plan, before)
+    }
+    fn finish(&self, stream: &'static str, dir: &Path, life: u64, plan: &Plan) -> Result<(Check, Seen), ProofError> {
+        let changed = spoil(dir, self.defect);
+        assert_eq!(changed > 0, self.defect != Defect::None, "the defect has to touch a slot of this image");
+        self.year.finish(stream, dir, life, plan)
+    }
+    fn images(&self, dir: &Path) -> Result<Images, ProofError> {
+        self.year.images(dir)
+    }
+    fn check_disk(&self, stream: &'static str, dir: &Path, survivor: u64) -> Result<Vec<Check>, ProofError> {
+        self.year.check_disk(stream, dir, survivor)
+    }
+    fn check_next_life(&self, stream: &'static str, survivor: u64, seen: &Seen) -> Vec<Check> {
+        self.year.check_next_life(stream, survivor, seen)
+    }
+    fn compare(&self, stream: &'static str, dir: &Path) -> Result<Vec<Check>, ProofError> {
+        self.year.compare(stream, dir)
+    }
+    fn discard(&self, dir: &Path) {
+        self.year.discard(dir);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1107, NC-GYM-CARD-PROOF-1106
+#[test]
+fn a_recovery_that_loses_the_payment_bytes_or_credits_a_payment_twice_fails_the_version_2_cases_by_name() {
+    // The first kill lies past the end of the commit, so the image with the uncredited payment is the one restored.
+    for (n, case) in [
+        "P2-epoch25-from24-call99-whole-restore3",
+        "P2-epoch25-from23-call99-whole-restore16-partition2,1",
+        "P21-epoch12-from11-call99-whole-restore0",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for defect in [Defect::None, Defect::LosesPaymentBytes, Defect::CreditsTwice] {
+            let year = CardYear::new(&context(&format!("recovery-{n}-{defect:?}"), Some(case))).unwrap();
+            let report = attack(&Recovery { year, defect }, Scale::Fast, Some(case)).unwrap();
+            let text = report.render();
+            assert_eq!(report.passed(), defect == Defect::None, "{case} {defect:?}: {text}");
+            for name in [assertion::DIGEST, assertion::EPOCHS] {
+                let named = report.failures.iter().any(|f| f.contains(case) && f.contains(name));
+                assert_eq!(named, defect != Defect::None, "{case} {defect:?} {name}: {text}");
+            }
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1109
+#[test]
+fn a_life_with_a_number_names_the_topology_it_passes_on_even_when_it_is_killed_in_its_restore() {
+    let p2 = payment_cases().into_iter().find(|case| case.id == "P2").unwrap();
+    let life = |partition: &str, kill: &str, numbered: bool| {
+        let dir = scratch(&format!("topology-{}-{}", partition.replace(',', ""), kill.split(':').next().unwrap()));
+        p2.stream.write(&dir, "p2").unwrap();
+        let plan = format!("{kill}@{partition}/b512/r64/v1+0,0,0x0000000000000000");
+        let mut command = Command::new(EXE);
+        command.arg("life").arg(&dir).args(["--plan", &plan]);
+        if numbered {
+            command.args(["--life", "1"]);
+        }
+        if kill != "finish" {
+            command.arg("--evidence").arg(dir.join("life-1.tsv"));
+        }
+        let ended = command.output().unwrap();
+        let said = String::from_utf8(ended.stderr).unwrap();
+        let named: Vec<String> = said.lines().filter(|l| l.starts_with("topology ")).map(str::to_string).collect();
+        (ended.status.code(), named)
+    };
+    for partition in ["3", "2,1", "1,2", "1,1,1"] {
+        let line = format!("topology {partition}/b512/r64/v1");
+        for (kill, code) in [("restore:0:0:-", None), ("commit:2:4:-", None), ("finish", Some(0))] {
+            assert_eq!(life(partition, kill, true), (code, vec![line.clone()]), "{partition} {kill}");
+        }
+    }
+    assert_eq!(life("2,1", "finish", false), (Some(0), vec![]));
 }

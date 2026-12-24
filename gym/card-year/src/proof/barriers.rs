@@ -26,8 +26,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+pub mod parts;
+pub mod situations;
 #[cfg(test)]
 mod tests;
+
+use parts::Part;
+use situations::Situation;
 
 pub use super::parent::assertion;
 use assertion::*;
@@ -87,6 +92,8 @@ pub struct Seen {
     /// For a torn write whose file was read and holds what the tear leaves: whether that differs from what the whole
     /// write leaves. It does not where the bytes cut off were on disk before.
     pub tear_shows: Option<bool>,
+    /// The topology it wrote before it called `start`; `None` when it wrote none (PROOF-1108).
+    pub topology: Option<PlanTopology>,
 }
 
 /// The savepoint files of a run directory.
@@ -105,6 +112,11 @@ pub trait Target: Sync {
     fn run_all<J: Send, R: Send>(&self, jobs: Vec<J>, run: impl Fn(J) -> R + Sync) -> Vec<R>;
     /// Makes the stream and its uninterrupted run.
     fn facts(&self, stream: &'static str) -> Result<Facts, ProofError>;
+    /// The positions of the epochs that have each payment situation; asked for a stream whose facts are known. A target
+    /// that knows of none cannot be attacked at rules version 2.
+    fn situations(&self, _stream: &'static str) -> Result<BTreeMap<Situation, BTreeSet<u64>>, ProofError> {
+        Ok(BTreeMap::new())
+    }
     /// Makes the run directory that ends at the epoch `from`, by [`stopping_life`]; for 0 one without a savepoint.
     fn prepare(&self, stream: &'static str, from: u64) -> Result<(), ProofError>;
     /// A copy of a prepared directory, for one case.
@@ -306,13 +318,15 @@ pub(crate) struct CaseResult {
     pub checks: Vec<Check>,
     /// Ingress offsets at which its lives resumed, of those that got past their restore.
     pub resumed: Vec<u64>,
+    /// The partition that each of its lives was seen to run in, in order; `None` for one that named none.
+    pub partitions: Vec<Option<Vec<u64>>>,
     /// An error that ended the case.
     pub error: Option<String>,
 }
 
 impl CaseResult {
     fn new(case: Case) -> CaseResult {
-        CaseResult { case, kills: Vec::new(), checks: Vec::new(), resumed: Vec::new(), error: None }
+        CaseResult { case, kills: Vec::new(), checks: Vec::new(), resumed: Vec::new(), partitions: Vec::new(), error: None }
     }
     /// Whether no error and no failed check ended it. What it left out is for [`judge`].
     fn unbroken(&self) -> bool {
@@ -357,6 +371,10 @@ fn count<K: Ord>(of: impl IntoIterator<Item = K>) -> BTreeMap<K, u64> {
 pub(crate) struct Run {
     /// The scale.
     pub scale: Scale,
+    /// Which part of the suite it is.
+    pub part: Part,
+    /// The epochs of its version 2 streams that have each payment situation, positions.
+    pub situations: BTreeMap<&'static str, BTreeMap<Situation, BTreeSet<u64>>>,
     /// The cases planned, chains without their restore call unless it was planned with them.
     pub planned: Vec<Case>,
     /// The results.
@@ -583,7 +601,7 @@ pub(crate) fn drive<T: Target>(target: &T, scale: Scale, case: Option<&str>) -> 
     planned.extend(cases.iter().cloned());
     results.extend(whole);
     results.extend(target.run_all(cases, |c| attacker.run(c, &calls)));
-    Ok(Run { scale, planned, results, facts: attacker.facts, restore_calls: calls[2], single_case: false })
+    Ok(Run { scale, part: Part::Base, situations: BTreeMap::new(), planned, results, facts: attacker.facts, restore_calls: calls[2], single_case: false })
 }
 
 /// The cases that pair the commit call of a whole kill of `short` at `epoch` with every restore call but the one the
@@ -611,7 +629,7 @@ fn single<T: Target>(target: &T, scale: Scale, id: &str) -> Result<Run, ProofErr
     }
     target.prepare(stream, case.from())?;
     let results = vec![attacker.run(case.clone(), &[None; 3])];
-    Ok(Run { scale, planned: vec![case], results, facts: attacker.facts, restore_calls: None, single_case: true })
+    Ok(Run { scale, part: Part::Base, situations: BTreeMap::new(), planned: vec![case], results, facts: attacker.facts, restore_calls: None, single_case: true })
 }
 
 /// Everything that makes the run a failure, each naming its case: a kill planned and not landed, a check that failed,
@@ -1024,6 +1042,7 @@ impl CardYear {
         Ok(Seen {
             evidence,
             tear_shows: None,
+            topology: None,
             resumed: lines.lives.iter().find(|l| l.life == life).copied(),
             first_closed: lines.epochs.into_iter().find(|e| (e.mark, e.life) == (Mark::Closed, life)),
         })
