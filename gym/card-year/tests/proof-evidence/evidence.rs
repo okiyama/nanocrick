@@ -185,7 +185,7 @@ fn measurements_are_added_to_a_file_without_them_and_make_a_file_that_is_missing
 
 // @spec NC-GYM-CARD-PROOF-400
 #[test]
-#[ignore = "needs lane proof-kill; hours in a debug build"]
+#[ignore = "run by hand: `measure` takes hours in a debug build"]
 fn the_command_measure_replaces_its_section_and_keeps_the_attack_runs() {
     let dir = scratch("results-command");
     let kept = format!("## Attack runs\n\n{ATTACK_TABLE}\n{}\n", row(Suite::Kills, true));

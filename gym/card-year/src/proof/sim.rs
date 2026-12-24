@@ -1,11 +1,324 @@
 // lane: proof-sim
 //! The runner over `SimWorld`, and the sweeps of storage faults, bit flips and stalls (`proof-design.md` §6,
 //! §6.1 to §6.3, §6.5).
+//!
+//! [`runner`] runs one pipeline and notes what a judge needs, [`cases`] plans the cases of a scale from the run
+//! without faults, [`judge`] holds the requirements as functions of plain values, [`tally`] counts.
 
-use super::{ProofError, SuiteContext, SuiteReport};
+pub mod cases;
+pub mod judge;
+pub mod runner;
+pub mod tally;
+
+use super::check::io_error;
+use super::determinism::empty_dir;
+use super::digest::digest;
+use super::fixtures::{hash_of_hex, Stream};
+use super::pool::run_cases;
+use super::rundir::DIGEST;
+use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use crate::run::{files, start, Expected, NoWrappers, Options, Topology};
+use cases::{epoch_id, fault_cases, fault_streams, flip, required_faults, stall_cases, stall_streams, Case, CaseKind, FlipRow, Flipped, Reference};
+use judge::{
+    check_final, judge_command, judge_finish, judge_flipped, judge_order, judge_ending, judge_refusal, judge_resume, stall_note, stall_reach_gaps, CommandSeen, Observed, COMMAND, FINISHES, FLIP_REJECTED, INVARIANTS,
+    NO_HANG, ORDER, OUTPUTS, REFUSED, RESUME, SINKS_KEPT,
+};
+use nanocrick::StopReason;
+use nc_abi::bytemuck;
+use nc_conformance::cell::run_limited;
+use nc_datagen::{splitmix64_once, SplitMix64};
+use nc_dst::case::{append_garbage, Region};
+use nc_dst::scenario::{image_paths, outputs, Outputs, HANG_LIMIT};
+use nc_dst::world::{Fault, FaultPlan, Trigger};
+use nc_dst::SimWorld;
+use runner::{baseline_gaps, offset_of, predicted_survivor, restart_partition, run, Baseline, Ending, RunSetup, SimRun, SweepStream, PARTITIONS};
+use std::path::Path;
+use std::process::Command;
+use std::time::Duration;
+use tally::{landed_gaps, report, CaseResult};
+
+/// The assertions of this suite that some of its cases do not make. [`NO_HANG`] is made by all.
+pub const CONDITIONAL: [&str; 9] = [FINISHES, OUTPUTS, INVARIANTS, RESUME, ORDER, REFUSED, SINKS_KEPT, FLIP_REJECTED, COMMAND];
+
+/// How a list of cases is worked through: `pool::run_cases`, or one after another in a test.
+pub type Executor<C, R> = fn(Vec<C>, &(dyn Fn(C) -> R + Sync)) -> Vec<R>;
+
+/// The pool as an [`Executor`].
+pub(super) fn on_pool<C: Send, R: Send>(cases: Vec<C>, run: &(dyn Fn(C) -> R + Sync)) -> Vec<R> {
+    run_cases(cases, run)
+}
+
+/// The fixture `name`, made in the suite's scratch.
+pub(super) fn load(context: &SuiteContext, name: &str) -> Result<SweepStream, ProofError> {
+    let stream = Stream::load(name, &empty_dir(&context.scratch, &format!("stream-{name}"))?)?;
+    SweepStream::new(name, stream.manifest, stream.records)
+}
 
 /// `attack sim` (PROOF-269 to PROOF-300, PROOF-486 to PROOF-494).
 pub fn sim(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
-    let _ = context;
-    todo!()
+    let scale = context.scale;
+    let wanted = |id: &str| context.case.as_ref().is_none_or(|case| case == id);
+    // A stream of which one case alone is wanted has a name before the first colon.
+    let needed = |name: &str| context.case.as_ref().is_none_or(|case| case.split(':').next() == Some(name));
+    let (mut results, mut baselines) = (Vec::new(), Vec::new());
+    for name in fault_streams(scale).into_iter().filter(|name| needed(name)) {
+        let stream = load(context, name)?;
+        let reference = cases::reference(&stream, HANG_LIMIT)?;
+        let cases = fault_cases(name, &reference, scale).into_iter().filter(|c| wanted(&c.id)).collect();
+        results.extend(on_pool(cases, &|case| run_case(&stream, &reference, &case, HANG_LIMIT)));
+        if name == "short" {
+            let rows = FlipRow::ALL.into_iter().filter(|row| wanted(&directory_id(name, *row))).collect();
+            for result in on_pool(rows, &|row| run_directory_case(context, &stream, &reference, row)) {
+                results.push(result?);
+            }
+        }
+        baselines.push((name.to_owned(), reference.baseline));
+    }
+    for (name, partitions) in stall_streams(scale).into_iter().filter(|(name, _)| needed(name)) {
+        let stream = load(context, name)?;
+        let reference = cases::reference(&stream, HANG_LIMIT)?;
+        let cases = partitions.iter().flat_map(|p| stall_cases(name, &reference.baseline, p)).filter(|c| wanted(&c.id)).collect();
+        results.extend(on_pool(cases, &|case| run_case(&stream, &reference, &case, HANG_LIMIT)));
+        baselines.push((name.to_owned(), reference.baseline));
+    }
+    match &context.case {
+        Some(case) => one_case(Suite::Sim, scale, &results, case),
+        None => Ok(report(Suite::Sim, scale, &results, suite_failures(&results, &baselines))),
+    }
+}
+
+/// The report of the one case `--case` names, without floors and without the counts of other cases.
+pub(super) fn one_case(suite: Suite, scale: Scale, results: &[CaseResult], case: &str) -> Result<SuiteReport, ProofError> {
+    if results.is_empty() {
+        return Err(ProofError::usage(format!("{} has no case {case:?} at scale {}", suite.name(), scale.name())));
+    }
+    let mut report = report(suite, scale, results, Vec::new());
+    report.assertions.values_mut().for_each(|a| a.floor = 0);
+    report.single_case = true;
+    Ok(report)
+}
+
+/// Why the suite fails apart from its cases: a run without faults that cannot be compared with, a kind of fault
+/// that did not land as planned, stalls during which the source did not get far enough.
+// @spec NC-GYM-CARD-PROOF-489, NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-299
+pub fn suite_failures(results: &[CaseResult], baselines: &[(String, Baseline)]) -> Vec<String> {
+    let mut failures = Vec::new();
+    if baselines.is_empty() {
+        failures.push("no stream was run without faults".to_owned());
+    }
+    for (stream, baseline) in baselines {
+        failures.extend(baseline_gaps(baseline).into_iter().map(|gap| format!("{stream}: {gap}")));
+    }
+    failures.extend(landed_gaps(results, &required_faults()));
+    let stalls: Vec<_> = results.iter().filter_map(|r| r.stall).collect();
+    failures.extend(stall_reach_gaps(&stalls));
+    failures
+}
+
+/// The checks a case has to make.
+fn required(kind: &CaseKind) -> Vec<&'static str> {
+    let finishes = [NO_HANG, FINISHES, OUTPUTS, INVARIANTS, ORDER];
+    match kind {
+        CaseKind::Stall { .. } => finishes.to_vec(),
+        CaseKind::Crash { .. } | CaseKind::TornWrite { .. } | CaseKind::TornHeader { .. } => [&finishes[..], &[RESUME]].concat(),
+        CaseKind::Flip { row: FlipRow::Older | FlipRow::Newer, .. } => [&finishes[..], &[RESUME, FLIP_REJECTED]].concat(),
+        CaseKind::Flip { row: FlipRow::Both | FlipRow::Only, .. } => vec![NO_HANG, ORDER, REFUSED, SINKS_KEPT, FLIP_REJECTED],
+    }
+}
+
+/// Makes one run of a case: whatever it is for, it must not hang, must keep the commit order, and its partition
+/// is noted.
+fn step(world: &SimWorld, setup: &RunSetup<'_>, result: &mut CaseResult) -> SimRun {
+    let run = run(world, setup);
+    result.partitions.push(run.partition);
+    judge_ending(&run.ending, result);
+    judge_order(&run.obs.log, result);
+    run
+}
+
+/// What a restart left.
+fn observe(world: &SimWorld, stream: &SweepStream, run: SimRun, result: &mut CaseResult) -> Observed {
+    match run.obs.last_seek {
+        Some(0) | None => result.fresh += 1,
+        Some(_) => result.resumed += 1,
+    }
+    let outputs = outputs(world);
+    let checked = check_final(stream, image_paths().map(|path| world.file(&path)), &outputs.egress);
+    Observed { ending: run.ending, last_seek: run.obs.last_seek, outputs, checked }
+}
+
+/// The sinks of the run without faults as they stood after the commit at a position.
+fn sinks_at(baseline: &Baseline, position: u64) -> Outputs {
+    let epoch = &baseline.timeline.epochs[position as usize - 1];
+    let cut = |bytes: &[u8], records: u64| bytes[..records as usize * 128].to_vec();
+    Outputs { egress: cut(&baseline.outputs.egress, epoch.egress), dlq: cut(&baseline.outputs.dlq, epoch.dlq), export: Vec::new() }
+}
+
+/// Runs one case in a world of its own and judges it. `limit` bounds each of its runs.
+pub fn run_case(stream: &SweepStream, reference: &Reference, case: &Case, limit: Duration) -> CaseResult {
+    let mut result = CaseResult::new(case.id.as_str(), &required(&case.kind));
+    let world = SimWorld::new();
+    let attack = Attack { stream, baseline: &reference.baseline, world: &world, limit };
+    let fault = case.kind.fault();
+    match case.kind {
+        CaseKind::Crash { from, op } => attack.crash(from, op, None, fault, &mut result),
+        CaseKind::TornWrite { op, at } | CaseKind::TornHeader { op, at } => attack.crash(0, op, Some(at), fault, &mut result),
+        CaseKind::Flip { row, region, pick } => attack.flip(row, region, pick, fault, &mut result),
+        CaseKind::Stall { partition, stall } => {
+            let run = step(&world, &RunSetup { limit, ..RunSetup::stalled(stream, partition, stall) }, &mut result);
+            result.fault(fault, run.stall.is_some());
+            if let Some(seen) = run.stall {
+                result.notes.push(stall_note(&case.id, &seen));
+                result.stall = Some((stall.sink, run.partition, seen));
+            }
+            let outputs = outputs(&world);
+            let checked = check_final(stream, image_paths().map(|path| world.file(&path)), &outputs.egress);
+            judge_finish(&reference.baseline.outputs, &Observed { ending: run.ending, last_seek: run.obs.last_seek, outputs, checked }, &mut result);
+        }
+    }
+    result
+}
+
+/// A case under way.
+struct Attack<'a> {
+    stream: &'a SweepStream,
+    baseline: &'a Baseline,
+    world: &'a SimWorld,
+    limit: Duration,
+}
+
+impl Attack<'_> {
+    fn setup(&self, partition: &'static [usize]) -> RunSetup<'_> {
+        RunSetup { limit: self.limit, ..RunSetup::new(self.stream, partition) }
+    }
+
+    /// Runs from record 0 to the commit at a position. `false` when it did not stop there.
+    fn run_to(&self, position: u64, partition: &'static [usize], result: &mut CaseResult) -> bool {
+        let id = epoch_id(self.baseline, position);
+        let run = step(self.world, &RunSetup { stop_at: Some(id), ..self.setup(partition) }, result);
+        matches!(run.ending, Ending::Returned(report) if report.stop == StopReason::StopAtEpoch(id))
+    }
+
+    /// A crash after operation `op` of the run that starts from the position `from`, torn after `at` bytes; then
+    /// a tail of garbage in both sinks and the restart (§6.1).
+    // @spec NC-GYM-CARD-PROOF-270, NC-GYM-CARD-PROOF-282, NC-GYM-CARD-PROOF-283, NC-GYM-CARD-PROOF-284
+    fn crash(&self, from: u64, op: u64, at: Option<u64>, kind: String, result: &mut CaseResult) {
+        let mut partition = PARTITIONS[(op % 4) as usize];
+        if from > 0 {
+            if !self.run_to(from, partition, result) {
+                return result.fault(kind, false);
+            }
+            partition = restart_partition(partition, op);
+        }
+        let fault = at.map_or(Fault::Crash, |at| Fault::TornWrite { at_byte: at as usize });
+        self.world.lock().plan = FaultPlan::new([(Trigger::Op(op), fault)]);
+        let crashed = step(self.world, &self.setup(partition), result);
+        // The simulator's own count, and the run was stopped by it.
+        let counters = self.world.lock().counters;
+        let fired = if at.is_some() { counters.torn } else { counters.crashes };
+        let landed = fired == 1 && crashed.crashed && matches!(crashed.ending, Ending::Failed(_));
+        result.fault(kind, landed);
+        if !landed {
+            return;
+        }
+        let survivor = predicted_survivor(&crashed.obs.log, crashed.obs.restore_ops, at, from, &self.baseline.timeline);
+        self.world.clear_crash();
+        append_garbage(self.world, &mut SplitMix64::new(splitmix64_once(op) ^ at.unwrap_or(0)));
+        let run = step(self.world, &self.setup(restart_partition(partition, op / 4 + at.unwrap_or(0))), result);
+        let observed = observe(self.world, self.stream, run, result);
+        match survivor {
+            Ok(position) => judge_resume(offset_of(&self.baseline.timeline, position), &observed, result),
+            Err(e) => result.check(RESUME, false, || e.to_string()),
+        }
+        judge_finish(&self.baseline.outputs, &observed, result);
+    }
+
+    /// A flip between two runs (§6.2).
+    // @spec NC-GYM-CARD-PROOF-288, NC-GYM-CARD-PROOF-289, NC-GYM-CARD-PROOF-290, NC-GYM-CARD-PROOF-291, NC-GYM-CARD-PROOF-491
+    fn flip(&self, row: FlipRow, region: Region, pick: u64, kind: String, result: &mut CaseResult) {
+        let stop = row.stop(self.baseline.timeline.epochs.len() as u64);
+        let n = pick * 6 + region as u64;
+        let partition = PARTITIONS[(n % 4) as usize];
+        if !self.run_to(stop, partition, result) {
+            return result.fault(kind, false);
+        }
+        let flipped = flip(self.world, row, region, pick, self.stream.constants.slot_count());
+        result.fault(kind, flipped.len() == if row == FlipRow::Both { 2 } else { 1 });
+        // As the restart is about to find them.
+        for Flipped { path, .. } in &flipped {
+            judge_flipped(&self.world.file(path).unwrap_or_default(), result);
+        }
+        let run = step(self.world, &self.setup(restart_partition(partition, n / 4)), result);
+        let observed = observe(self.world, self.stream, run, result);
+        match row.restores(stop) {
+            Some(position) => {
+                judge_resume(offset_of(&self.baseline.timeline, position), &observed, result);
+                judge_finish(&self.baseline.outputs, &observed, result);
+            }
+            None => judge_refusal(&sinks_at(self.baseline, stop), &observed, result),
+        }
+    }
+}
+
+/// The sweep of crashes, torn writes and bit flips over one stream (§6.1, §6.2).
+pub fn sweep_faults(stream: &SweepStream, reference: &Reference, scale: Scale, executor: Executor<Case, CaseResult>) -> Vec<CaseResult> {
+    executor(fault_cases(&stream.name, reference, scale), &|case| run_case(stream, reference, &case, HANG_LIMIT))
+}
+
+/// The stalls over one stream in the given partitions (§6.3).
+pub fn sweep_stalls(stream: &SweepStream, reference: &Reference, partitions: &[&'static [usize]], executor: Executor<Case, CaseResult>) -> Vec<CaseResult> {
+    let cases = partitions.iter().flat_map(|p| stall_cases(&stream.name, &reference.baseline, p)).collect();
+    executor(cases, &|case| run_case(stream, reference, &case, HANG_LIMIT))
+}
+
+fn directory_id(stream: &str, row: FlipRow) -> String {
+    format!("{stream}:directory:{}", row.name())
+}
+
+/// One row of the flip table through `card-year run` on real files (§6.2, last paragraph; PROOF-293, PROOF-492).
+// @spec NC-GYM-CARD-PROOF-293, NC-GYM-CARD-PROOF-492
+pub fn run_directory_case(context: &SuiteContext, stream: &SweepStream, reference: &Reference, row: FlipRow) -> Result<CaseResult, ProofError> {
+    let mut result = CaseResult::new(directory_id(&stream.name, row), &[NO_HANG, COMMAND]);
+    let dir = empty_dir(&context.scratch, &format!("directory-{}-{}", stream.name, row.name()))?;
+    let write = |name: &str, bytes: &[u8]| std::fs::write(dir.join(name), bytes).map_err(|e| io_error(&dir.join(name), &e));
+    write(files::INGRESS, bytemuck::cast_slice(&stream.records))?;
+    write(files::MANIFEST, &stream.manifest.to_bytes())?;
+    let stop = row.stop(reference.baseline.timeline.epochs.len() as u64);
+    let topology = Topology { partition: Some(PARTITIONS[0].to_vec()), ..Topology::default() };
+    start(&dir, &Options { topology, stop_at_epoch: Some(epoch_id(&reference.baseline, stop)) }, &Expected::default(), &mut NoWrappers)?;
+
+    // The bits are flipped in a world that holds copies of the two files, and the files are written back.
+    let world = SimWorld::new();
+    let pair = image_paths().into_iter().zip([files::IMAGE_A, files::IMAGE_B]);
+    for (path, name) in pair.clone() {
+        if let Ok(bytes) = std::fs::read(dir.join(name)) {
+            world.lock().files.put(&path, bytes);
+        }
+    }
+    let flipped = flip(&world, row, Region::Slots, 0, stream.constants.slot_count());
+    result.fault(format!("flip in a run directory {}", row.name()), flipped.len() == if row == FlipRow::Both { 2 } else { 1 });
+    for (path, name) in pair {
+        if flipped.iter().any(|f| f.path == path) {
+            write(name, &world.file(&path).unwrap_or_default())?;
+        }
+    }
+
+    let mut command = Command::new(&context.binary);
+    command.arg("run").arg("--dir").arg(&dir).args(["--partition", "2,1"]);
+    match run_limited(&mut command, Some(HANG_LIMIT)) {
+        Err(why) => result.check(NO_HANG, false, || why),
+        Ok(finished) => {
+            result.check(NO_HANG, true, String::new);
+            let seen = CommandSeen { exit: finished.status.code(), digest: printed_digest(&dir), stderr: finished.stderr };
+            let want = &reference.baseline.outputs;
+            judge_command(row, &digest(&want.egress, &want.dlq, &want.export), &seen, &mut result);
+        }
+    }
+    Ok(result)
+}
+
+/// The digest in the last line of `digest.txt`.
+fn printed_digest(dir: &Path) -> Option<[u8; 32]> {
+    let text = std::fs::read_to_string(dir.join(DIGEST)).ok()?;
+    hash_of_hex(text.lines().last()?.strip_prefix("digest")?.trim_start().as_bytes())
 }

@@ -756,6 +756,95 @@ fn determinism_passes_at_the_fast_scale() {
     assert_clean(&report, "kill-lists-agree", 1);
 }
 
+// ---- One case -----------------------------------------------------------------------------------
+
+/// `context` with `--case id`.
+fn one_case(name: &str, id: &str) -> SuiteContext {
+    SuiteContext { case: Some(id.to_owned()), ..context(name, Scale::Fast) }
+}
+
+/// One case ran, passed and is judged without floors.
+fn assert_one_case(report: &SuiteReport, assertion: &str) {
+    assert!(report.passed(), "{}", report.render());
+    assert!(report.single_case);
+    assert_eq!((report.cases_passed, report.cases_failed), (1, 0), "{}", report.render());
+    assert_clean(report, assertion, 1);
+}
+
+// @spec NC-GYM-CARD-PROOF-524
+#[test]
+fn the_matrix_runs_the_one_case_named_and_refuses_an_id_that_names_none() {
+    for (id, assertion) in [("dense:2,1/b1/r1/v1", "cells-equal"), ("dense:process/2,1", "processes-equal")] {
+        let report = matrix::matrix(&one_case("one-cell", id)).unwrap();
+        assert_one_case(&report, assertion);
+        let made: Vec<&str> = report.assertions.keys().map(String::as_str).collect();
+        assert_eq!(made, [assertion], "{id}");
+    }
+    // The second names a cell of the larger scales only.
+    for id in ["dense", "dense:3/b7/r1024/v0", "short:2,1/b1/r1/v1", ""] {
+        assert_eq!(matrix::matrix(&one_case("no-cell", id)).unwrap_err().exit, 64, "{id:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-524
+#[test]
+fn determinism_runs_the_one_case_named_and_refuses_an_id_that_names_none() {
+    for (id, assertion) in [("seeds-differ", "seeds-differ"), ("runs-agree:short", "runs-agree")] {
+        let report = determinism::determinism(&one_case("one-determinism", id)).unwrap();
+        assert_one_case(&report, assertion);
+        assert_eq!(report.assertions.len(), 1, "{id}");
+    }
+    for id in ["runs-agree", "runs-agree:golden", "seeds", ""] {
+        assert_eq!(determinism::determinism(&one_case("no-determinism", id)).unwrap_err().exit, 64, "{id:?}");
+    }
+}
+
+// ---- A case that ends with an error -------------------------------------------------------------
+
+/// The failures that name this case.
+fn failures_of<'a>(report: &'a SuiteReport, id: &str) -> Vec<&'a String> {
+    report.failures.iter().filter(|f| f.starts_with(&format!("{id}: "))).collect()
+}
+
+// A file where the case wants a directory of its own stops that case and no other.
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+#[test]
+fn a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run() {
+    let context = context("determinism-error", Scale::Fast);
+    std::fs::write(context.scratch.join("repeat-1"), b"in the way").unwrap();
+    let report = determinism::determinism(&context).unwrap();
+    assert_eq!((report.cases_passed, report.cases_failed), (4, 1), "{}", report.render());
+    assert!(!report.passed());
+    let [failure] = &failures_of(&report, "stream-repeats")[..] else { panic!("{}", report.render()) };
+    assert_eq!(report.failures.len(), 1);
+    for part in ["exit 74", "repeat-1", "card-year attack determinism --scale fast --case stream-repeats"] {
+        assert!(failure.contains(part), "{failure}");
+    }
+}
+
+// The preparation of a stream belongs to its cases: when it ends with an error, each of them fails with it, and the
+// cases of the other streams are still tried.
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+#[test]
+fn a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried() {
+    // Neither the first stream of the scale nor the last.
+    let context = context("matrix-error", Scale::Fast);
+    std::fs::write(context.scratch.join("matrix-hostile"), b"in the way").unwrap();
+    let report = matrix::matrix(&context).unwrap();
+    let per_stream = cells(Scale::Fast).len() + process_partitions().len();
+    assert_eq!(report.cases_passed + report.cases_failed, 3 * per_stream as u64, "{}", report.render());
+    assert!(!report.passed());
+    let names = cells(Scale::Fast).iter().map(Cell::name).chain(["3", "2,1", "1,1,1"].map(|p| format!("process/{p}"))).collect::<Vec<_>>();
+    for name in &names {
+        let id = format!("hostile:{name}");
+        let [failure] = &failures_of(&report, &id)[..] else { panic!("{id}: {}", report.render()) };
+        for part in ["exit 74", "matrix-hostile", &format!("card-year attack matrix --scale fast --case {id}")] {
+            assert!(failure.contains(part), "{failure}");
+        }
+        assert!(failures_of(&report, &format!("dense:{name}")).is_empty());
+    }
+}
+
 // ---- The texts of version 1 -----------------------------------------------------------------------
 
 /// The golden test of the four texts that a program which knows rules version 1 alone printed.

@@ -66,13 +66,7 @@ fn the_list_is_read_entry_by_entry_and_a_malformed_one_is_refused() {
 
 /// What has no entry yet, because the code or the test it needs is in a lane that is not merged. A test holds the
 /// list to exactly this, so whoever adds an entry takes its word out here.
-const WAITING: [&str; 5] = [
-    "harness-probe-never-kills",
-    "harness-parent-skips-resume-check",
-    "harness-restart-deletes-savepoint",
-    "harness-sweep-plans-no-fault",
-    "settlement-with-a-memory",
-];
+const WAITING: [&str; 1] = ["harness-sweep-plans-no-fault"];
 
 // @spec NC-GYM-CARD-PROOF-378, NC-GYM-CARD-PROOF-379
 #[test]
@@ -82,7 +76,7 @@ fn the_list_covers_everything_but_what_waits_for_another_lane() {
 
 // @spec NC-GYM-CARD-PROOF-378, NC-GYM-CARD-PROOF-379
 #[test]
-#[ignore = "needs lanes proof-kill, proof-sim, and then the entries of WAITING"]
+#[ignore = "waits for lane proof-sim: the entry of WAITING changes its sweep"]
 fn the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_the_harness() {
     assert_eq!(uncovered(&list()), Vec::<String>::new());
 }
@@ -162,7 +156,6 @@ fn every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exist
 
 // @spec NC-GYM-CARD-PROOF-380
 #[test]
-#[ignore = "needs lane proof-kill, and then the entry"]
 fn a_settlement_with_a_memory_is_listed_against_a_test_of_the_kill_schedule() {
     let entries = covering("settlement-with-a-memory");
     assert!(!entries.is_empty());
