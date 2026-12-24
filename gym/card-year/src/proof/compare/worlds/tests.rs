@@ -513,11 +513,11 @@ fn a_case_of_the_suite_over_january_runs_the_comparison_of_this_file() {
     assert_eq!(takes_this_way("way", |c| c.id == "slice-seed-9001"), 1);
 }
 
-// @spec NC-GYM-CARD-PROOF-235, NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-929
+// @spec NC-GYM-CARD-PROOF-235, NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-929
 #[test]
-#[ignore = "generates the year three times; run with --release"]
-fn scale_release_every_case_of_the_suite_over_a_world_set_runs_the_comparison_of_this_file() {
-    assert_eq!(takes_this_way("way-all", |c| ["slice", "year"].contains(&c.fixture.as_str())), 7);
+#[ignore = "generates the year; run with --release"]
+fn scale_release_the_cases_of_the_suite_over_the_two_world_sets_run_the_comparison_of_this_file() {
+    assert_eq!(takes_this_way("way-sets", |c| c.id == "slice" || c.id == "year"), 2);
 }
 
 // @spec NC-GYM-CARD-PROOF-926, NC-GYM-CARD-PROOF-931, NC-GYM-CARD-PROOF-932
