@@ -119,7 +119,6 @@ fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
 
 // @spec NC-GYM-CARD-PROOF-216, NC-GYM-CARD-PROOF-217, NC-GYM-CARD-PROOF-219, NC-GYM-CARD-PROOF-221
 #[test]
-#[ignore = "needs every lane of the pipeline, the world, the oracle and proof-core"]
 fn a_finished_run_of_a_clean_and_of_a_hostile_stream_agrees_with_the_oracle_at_every_barrier() {
     for fixture in ["short", "hostile-short"] {
         let dir = finished(&format!("agrees-{fixture}"), fixture);
@@ -135,7 +134,6 @@ fn a_finished_run_of_a_clean_and_of_a_hostile_stream_agrees_with_the_oracle_at_e
 
 // @spec NC-GYM-CARD-PROOF-220, NC-GYM-CARD-PROOF-472, NC-GYM-CARD-PROOF-473
 #[test]
-#[ignore = "needs every lane of the pipeline, the world, the oracle and proof-core"]
 fn the_epochs_option_selects_what_is_compared_and_the_last_barrier_is_the_default() {
     let dir = finished("selection", "short");
     let e = card_year(&["compare", dir.to_str().unwrap()]);
@@ -147,7 +145,6 @@ fn the_epochs_option_selects_what_is_compared_and_the_last_barrier_is_the_defaul
 
 // @spec NC-GYM-CARD-PROOF-230, NC-GYM-CARD-PROOF-224, NC-GYM-CARD-PROOF-226
 #[test]
-#[ignore = "needs every lane of the pipeline, the world, the oracle and proof-core"]
 fn a_byte_changed_in_a_slot_of_a_kept_and_resealed_image_is_reported_at_that_slot() {
     let dir = finished("slot", "short");
     alter_slot(&kept(&dir, 4), SHORT_LEDGER_0 + 7, 8);
@@ -162,7 +159,6 @@ fn a_byte_changed_in_a_slot_of_a_kept_and_resealed_image_is_reported_at_that_slo
 
 // @spec NC-GYM-CARD-PROOF-477, NC-GYM-CARD-PROOF-229
 #[test]
-#[ignore = "needs every lane of the pipeline, the world, the oracle and proof-core"]
 fn a_byte_changed_in_a_record_of_a_finished_sink_is_reported_at_that_record() {
     for (file, words) in [("egress.bin", "egress, record 2, from ingress record "), ("dlq.bin", "dead letters, record 2, from ingress record ")] {
         let dir = finished(&format!("sink-{file}"), "hostile-short");
@@ -174,7 +170,6 @@ fn a_byte_changed_in_a_record_of_a_finished_sink_is_reported_at_that_record() {
 
 // @spec NC-GYM-CARD-PROOF-475
 #[test]
-#[ignore = "needs every lane of the pipeline, the world, the oracle and proof-core"]
 fn the_kept_image_is_taken_before_the_savepoint_pair() {
     let dir = finished("order", "short");
     alter_slot(&kept(&dir, 9), 1, 63);
@@ -194,7 +189,6 @@ fn the_kept_image_is_taken_before_the_savepoint_pair() {
 
 // @spec NC-GYM-CARD-PROOF-476
 #[test]
-#[ignore = "needs every lane of the pipeline, the world, the oracle and proof-core"]
 fn a_kept_file_that_is_damaged_or_of_another_epoch_fails_the_comparison_and_is_named() {
     let dir = finished("bad-image", "short");
     flip(&kept(&dir, 9), 5000);
@@ -207,7 +201,6 @@ fn a_kept_file_that_is_damaged_or_of_another_epoch_fails_the_comparison_and_is_n
 
 // @spec NC-GYM-CARD-PROOF-222
 #[test]
-#[ignore = "needs every lane of the pipeline, the world, the oracle and proof-core"]
 fn an_image_that_was_not_kept_is_made_in_a_scratch_directory_and_the_run_stays_as_it_was() {
     let dir = finished("remade", "short");
     std::fs::remove_dir_all(dir.join("images")).unwrap();
@@ -219,7 +212,6 @@ fn an_image_that_was_not_kept_is_made_in_a_scratch_directory_and_the_run_stays_a
 
 // @spec NC-GYM-CARD-PROOF-471, NC-GYM-CARD-PROOF-474
 #[test]
-#[ignore = "needs every lane of the pipeline, the world, the oracle and proof-core"]
 fn an_epoch_without_an_epoch_line_ends_with_2_and_is_named() {
     let dir = finished("not-committed", "short");
     let path = dir.join("epochs.tsv");
@@ -235,7 +227,6 @@ fn an_epoch_without_an_epoch_line_ends_with_2_and_is_named() {
 
 // @spec NC-GYM-CARD-PROOF-533
 #[test]
-#[ignore = "needs lane run-start, and every lane that makes a run"]
 fn an_ingress_that_is_not_the_manifests_is_refused_before_anything_else_is_read() {
     let dir = finished("ingress", "short");
     flip(&dir.join("ingress.bin"), 24);
@@ -248,7 +239,6 @@ fn an_ingress_that_is_not_the_manifests_is_refused_before_anything_else_is_read(
 
 // @spec NC-GYM-CARD-PROOF-534
 #[test]
-#[ignore = "needs lanes run-start, proof-core"]
 fn a_directory_that_does_not_exist_is_refused_with_66_and_not_created() {
     let dir = scratch("absent");
     let e = card_year(&["compare", dir.to_str().unwrap()]);
@@ -261,7 +251,6 @@ fn a_directory_that_does_not_exist_is_refused_with_66_and_not_created() {
 
 // @spec NC-GYM-CARD-PROOF-536
 #[test]
-#[ignore = "needs lane proof-core, and every lane that makes a run"]
 fn an_image_with_another_profile_or_slot_count_is_refused_as_foreign() {
     let dir = finished("foreign", "short");
     let path = kept(&dir, 9);
@@ -285,7 +274,6 @@ fn an_image_with_another_profile_or_slot_count_is_refused_as_foreign() {
 
 // @spec NC-GYM-CARD-PROOF-537
 #[test]
-#[ignore = "needs lane proof-core, and every lane that makes a run"]
 fn an_image_with_another_run_tag_is_refused_as_foreign() {
     let dir = finished("other-tag", "short");
     alter(&kept(&dir, 9), |file| file[4096..4104].copy_from_slice(&0x1234_5678u64.to_le_bytes()));
@@ -296,7 +284,6 @@ fn an_image_with_another_run_tag_is_refused_as_foreign() {
 
 // @spec NC-GYM-CARD-PROOF-538
 #[test]
-#[ignore = "needs lane proof-core, and every lane that makes a run"]
 fn an_image_without_a_run_tag_is_accepted_with_a_line_that_says_so_and_then_compared() {
     let dir = finished("no-tag", "short");
     alter(&kept(&dir, 9), |file| file[4096..4104].fill(0));
@@ -308,7 +295,6 @@ fn an_image_without_a_run_tag_is_accepted_with_a_line_that_says_so_and_then_comp
 
 // @spec NC-GYM-CARD-PROOF-017
 #[test]
-#[ignore = "needs lane proof-core, and every lane that makes a run"]
 fn compare_is_refused_while_another_command_works_on_the_directory() {
     let dir = finished("locked", "short");
     let lock = std::fs::File::create(dir.join("command.lock")).unwrap();
