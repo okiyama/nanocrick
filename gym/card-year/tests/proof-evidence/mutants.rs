@@ -64,19 +64,8 @@ fn the_list_is_read_entry_by_entry_and_a_malformed_one_is_refused() {
     }
 }
 
-/// What has no entry yet, because the code or the test it needs is in a lane that is not merged. A test holds the
-/// list to exactly this, so whoever adds an entry takes its word out here.
-const WAITING: [&str; 1] = ["harness-sweep-plans-no-fault"];
-
 // @spec NC-GYM-CARD-PROOF-378, NC-GYM-CARD-PROOF-379
 #[test]
-fn the_list_covers_everything_but_what_waits_for_another_lane() {
-    assert_eq!(uncovered(&list()), WAITING.map(str::to_owned));
-}
-
-// @spec NC-GYM-CARD-PROOF-378, NC-GYM-CARD-PROOF-379
-#[test]
-#[ignore = "waits for lane proof-sim: the entry of WAITING changes its sweep"]
 fn the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_the_harness() {
     assert_eq!(uncovered(&list()), Vec::<String>::new());
 }
@@ -93,6 +82,7 @@ fn place(word: &str) -> &'static [&'static str] {
         "harness-parent-skips-resume-check" | "harness-restart-deletes-savepoint" => &["gym/card-year/src/proof/parent.rs"],
         "harness-comparison-always-equal" => &["gym/card-year/src/proof/compare.rs"],
         "harness-sweep-plans-no-fault" => &["gym/card-year/src/proof/sim.rs", "gym/card-year/src/proof/power.rs", "gym/card-year/src/proof/barriers.rs"],
+        "storage-syncs-ignored" => &["gym/card-year/src/proof/power/model.rs"],
         word if word.starts_with("run-") => &["gym/card-year/src/proof/run_cmd.rs"],
         other => panic!("{other} has no place"),
     }
