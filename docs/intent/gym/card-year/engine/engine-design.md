@@ -89,7 +89,7 @@ It is the last operator, the only one that may emit. An operator added later goe
 - **No use of `OpCtx.epoch_id`.** It would make a decision depend on where CHECKPOINTs stand.
 - **Record bytes are read-only** except the owned scratch byte. The egress record is the approved leg itself (`rules-design.md` §3.5).
 - **`apply` only.** The default `apply_batch` is not overridden.
-- **Wrapping arithmetic** (`NC-CORE-RT-030`). Every sum, difference and product on slot and record values wraps in two's complement, in all three operators. The bounds of `rules-design.md` §2.3 keep the sums of a real run clear of a wrap; the explicit operations keep debug and release builds alike if a bound is ever wrong.
+- **Wrapping arithmetic** (`NC-CORE-RT-030`). Every sum, difference and product that is stored in a slot field wraps in two's complement at the width of that field, in all three operators. Comparisons and the bounds of range conditions are another matter: they are evaluated on exact integers, in a width that cannot overflow, as the rules require (`rules-design.md` §2.3), so a bound such as `window_base + 16` never wraps. The bounds of `rules-design.md` §2.3 keep the sums of a real run clear of a wrap; the explicit operations keep debug and release builds alike if a bound is ever wrong.
 - **No panic**, whatever the slot holds and whatever record that passed the host checks arrives.
 - **Nothing remembered.** What an operator does with a record depends on the record, its slot and the run constants, never on records it handled before. A restart loses nothing.
 - **No allocation** per record (`NC-CORE-RT-033`).
@@ -130,7 +130,7 @@ The handler writes `RUN_TAG` without comparing it with the tag it finds. Whether
 
 It reads and writes any slot through `StateTable`; operator masks do not apply to it. By the rules it writes these bytes: every non-reserved byte of WORLD, LEDGER and STATEMENT; AUTH `2..4` (`window_base`) and `8..32` except `credit_limit`; the non-reserved bytes of APPROVAL `48..64`. It allocates nothing, reads no clock and performs no I/O.
 
-Sums and differences in the handler wrap, as in the operators (§3.4). No call panics for any content of the table, except on two bounds that the handler asserts in every build:
+Sums and differences that the handler stores wrap at the width of their field, and its comparisons are exact, as in the operators (§3.4). No call panics for any content of the table, except on two bounds that the handler asserts in every build:
 
 - `window_base <= window_next <= N` for every account;
 - for every account whose cycle closes at this step, `cycles_closed` plus the number of its closes in this step is at most `C`.

@@ -1,3 +1,4 @@
+// lane: coordinator
 //! The card year: a seeded, replayable year of synthetic US credit card accounts on nanocrick
 //! (`docs/intent/gym/card-year/card-year-design.md`).
 //!

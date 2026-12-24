@@ -1,1 +1,26 @@
-//! See the crate documentation for what this module holds.
+// lane: coordinator
+//! `run`: pipeline assembly, binding a run to its stream, start, resume and end checks
+//! (`docs/intent/gym/card-year/engine/engine-design.md` §2, §5). The public items of §5.1 are all
+//! re-exported here.
+//!
+//! Short ids in this module: `RUN-001` is `NC-GYM-CARD-ENGINE-RUN-001`.
+
+pub mod assemble;
+pub mod constants;
+pub mod error;
+pub mod files;
+pub mod images;
+pub mod lock;
+pub mod options;
+pub mod outcome;
+pub mod sinks;
+pub mod start;
+
+pub use assemble::{assemble, Seams};
+pub use constants::{run_constants, run_tag, tag_of_identity};
+pub use images::{check_images, Images};
+pub use lock::{lock_dir, DirLock};
+pub use options::{Expected, NoWrappers, Options, Topology, Wrappers};
+pub use outcome::{EndCheck, EndValue, FailedCheck, Outcome, ResumePoint, Verdict};
+pub use sinks::create_sinks;
+pub use start::start;

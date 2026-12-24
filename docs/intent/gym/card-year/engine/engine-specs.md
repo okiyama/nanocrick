@@ -50,7 +50,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-034** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a record shall be the same whichever records the operator instance has handled before.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-028** — `card.edge`, `card.network` and `card.issuer` shall leave every byte of a record unchanged, except that `card.network` may write `op_scratch[1]`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-029** — `card.edge`, `card.network` and `card.issuer` shall not override the default `apply_batch` of the engine's `Operator` trait.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-030** — `card.edge`, `card.network` and `card.issuer` shall compute every sum, difference and product of slot and record values with two's complement wrapping, in debug and release builds alike.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-030** — `card.edge`, `card.network` and `card.issuer` shall compute every sum, difference and product that they store in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), in debug and release builds alike.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-037** — `card.edge`, `card.network` and `card.issuer` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that no bound of a condition wraps.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-033** — `card.edge`, `card.network` and `card.issuer` shall not panic for any slot content and any data record that passes the host checks (`rules-design.md` §3.3), also when the operator is called directly and not behind `card.edge`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-031** — `card.edge`, `card.network` and `card.issuer` shall allocate no heap memory while handling a record.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-032** — While ownership verification is on, a card-year pipeline run over any sequence of records shall report no ownership violation.
@@ -77,7 +78,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-TICK-012** — If, at an effective TICK, `cycles_closed` of an account plus the number of times its cycle closes at that TICK (`rules-design.md` §6.4) exceeds `C`, then `Settlement` shall panic, in debug and release builds alike.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-014** — When `Settlement` panics on a TICK, every byte of the slot table shall be as it was before the call.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-015** — `Settlement` shall not panic for any content of the slot table and any TICK, except on the bounds of `NC-GYM-CARD-ENGINE-TICK-011` and `NC-GYM-CARD-ENGINE-TICK-012`.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-016** — `Settlement` shall compute every sum and difference of slot values with two's complement wrapping, in debug and release builds alike.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-016** — `Settlement` shall compute every sum and difference that it stores in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), in debug and release builds alike.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-017** — `Settlement` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that `window_base + 16` with `AUTH.window_base` (`u16` at byte 2) = 65,530 is 65,546 and selects no request number below it.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-013** — `Settlement` shall allocate no heap memory while handling a TICK that does not end in a panic.
 
 ## Assembly: `assemble`

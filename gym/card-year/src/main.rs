@@ -1,3 +1,6 @@
-//! `card-year`: the command line of the card year (`proof-design.md` §2).
+// lane: coordinator
+//! The `card-year` command line (`docs/intent/gym/card-year/proof/proof-design.md` §2).
 
-fn main() {}
+fn main() {
+    std::process::exit(nc_gym_card::proof::cli::main())
+}
