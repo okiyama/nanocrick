@@ -484,7 +484,6 @@ fn a_base_of_a_rules_version_other_than_1_and_2_is_refused_with_65() {
 
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-135, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150
 #[test]
-#[ignore = "needs lane world-params"]
 fn mutate_accepts_a_base_of_rules_version_2_and_writes_its_stream_and_manifest() {
     let dir = scratch("version-2");
     let base = paid();

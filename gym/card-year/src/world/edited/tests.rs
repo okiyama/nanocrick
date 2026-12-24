@@ -302,7 +302,6 @@ fn a_directory_sync_that_fails_after_the_rename_removes_the_manifest_that_was_wr
 
 // @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-194
 #[test]
-#[ignore = "needs lane world-params"]
 fn an_edited_manifest_of_a_version_2_base_is_written_beside_the_stream_and_read_again() {
     let base = paid();
     let dir = scratch("edited-version-2");

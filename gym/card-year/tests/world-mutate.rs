@@ -85,11 +85,10 @@ const PAYMENT_BREAKS: [&[u8]; 12] = [
 /// `ingress_sha256` of the parameter set `payments` with every kind of rules version 2 once under mutation
 /// seed 1, by generator version. The digest of a version is entered here once
 /// `the_mutated_payments_break_every_property_a_kind_is_aimed_at` passes on that stream.
-const MUTATED_PAYMENTS: &[(u32, &str)] = &[];
+const MUTATED_PAYMENTS: &[(u32, &str)] = &[(1, "1d2d9f158079c623b01fa3522500b70df68682a2169f7a0ec61f604780d76d66")];
 
 // @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-289
 #[test]
-#[ignore = "needs lane world-gen"]
 fn each_kind_alone_breaks_on_the_generated_payments_what_the_design_names() {
     let root = fresh("each-kind-of-version-2");
     let base = root.join("base");
@@ -106,9 +105,8 @@ fn each_kind_alone_breaks_on_the_generated_payments_what_the_design_names() {
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-248
+// @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-232, NC-GYM-CARD-WORLD-248
 #[test]
-#[ignore = "needs lane world-gen"]
 fn the_mutated_payments_break_every_property_a_kind_is_aimed_at() {
     let root = fresh("all-kinds-of-version-2");
     let base = root.join("base");
@@ -116,11 +114,28 @@ fn the_mutated_payments_break_every_property_a_kind_is_aimed_at() {
     let broken = broken_by(&base, &root.join("mutated"), 1, mutation_kinds(2));
     let named = [&BREAKS[..], &PAYMENT_BREAKS[..]].concat().concat();
     assert!(named.iter().all(|w| broken.contains(w)), "{broken:?} without one of {named:?}");
+
+    let p = WorldParams::payments();
+    let mut model = nc_gym_card_oracle::Model::new(&nc_gym_card_oracle::Params {
+        accounts: p.accounts,
+        start_day: p.start_date,
+        days: p.end_date - p.start_date + 1,
+        approvals: p.approvals_per_account,
+        issuers: p.issuers,
+        rules_version: 2,
+        run_tag: 1,
+    })
+    .expect("accepted parameters");
+    let stream = std::fs::read(root.join("mutated/ingress.bin")).expect("the mutated stream");
+    let mut reasons: Vec<u16> =
+        stream.as_chunks::<128>().0.iter().filter_map(|r| model.push(r).dead_letter.map(|d| d.reason)).collect();
+    reasons.sort_unstable();
+    reasons.dedup();
+    assert_eq!(reasons, (1..=11).collect::<Vec<u16>>());
 }
 
 // @spec NC-GYM-CARD-WORLD-248
 #[test]
-#[ignore = "needs lane world-gen"]
 fn the_payments_with_every_mutation_of_version_2_once_have_the_digest_held_for_this_generator_version() {
     let root = fresh("payments-digest");
     generate(&WorldParams::payments(), &root.join("base")).expect("the payments");
