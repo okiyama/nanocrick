@@ -168,6 +168,7 @@ fn arbitrary_bytes_under_a_version_2_manifest_are_judged_without_a_panic() {
     let last_days = |p: &mut WorldParams| (p.start_date, p.end_date, p.settlement_period_s) = (47_481 - 3_659, 47_481, 60);
     let many_accounts = |p: &mut WorldParams| (p.accounts, p.approvals_per_account) = (858_993_458, 1);
     let edits: [&dyn Fn(&mut WorldParams); 3] = [&|_| (), &last_days, &many_accounts];
+    let mut seen = [false; 2];
     for round in 0..300 {
         let bytes = garbage(&mut rng, round * 17);
         let mut m = pay_manifest(version_2(), &bytes, &[]);
@@ -178,7 +179,9 @@ fn arbitrary_bytes_under_a_version_2_manifest_are_judged_without_a_panic() {
         assert_answer_has_the_promised_form(&all, complete, &format!("round {round}"));
         assert!([&[][..], &[17], &[18], &[17, 18]].contains(&&new.iter().map(|f| f.0).collect::<Vec<u8>>()[..]), "round {round}: {new:?}");
         assert!(new.iter().all(|f| f.1.is_some_and(|p| p < complete)), "round {round}: a payment breaks these, by its place: {new:?}");
+        new.iter().for_each(|f| seen[usize::from(f.0) - 17] = true);
     }
+    assert_eq!(seen, [true; 2], "W17 and W18 are each broken by some round");
 }
 
 // @spec NC-GYM-CARD-WORLD-109
@@ -303,6 +306,8 @@ fn w9_is_reported_for_a_payment_that_shares_its_message() {
     assert_eq!(found(&two_payments), vec![at(9, 23)]);
     let with_a_clearing = paid_renumbered(|r| r[17].sequence_id = r[16].sequence_id);
     assert_eq!(found(&with_a_clearing), vec![at(9, 17)]);
+    // A copy agrees with the first leg in everything and is still one leg too many.
+    assert_eq!(found(&paid(|r| r.insert(26, r[25]))), vec![at(9, 26), at(17, 26)]);
 }
 
 // @spec NC-GYM-CARD-WORLD-123, NC-GYM-CARD-WORLD-281
@@ -316,6 +321,14 @@ fn w11_is_reported_for_a_payment_whose_slots_are_not_the_ledger_and_auth_slots_o
     }
     // Account 1 has made two payments, so number 2 is its next: only the address is wrong.
     assert_eq!(found(&paid(|r| set_account_slot(&mut r[25], auth(1)))), vec![at(11, 25)]);
+    // Slots `A` apart that are no pair of an AUTH and a LEDGER slot.
+    for (domain, account) in [(3, 0), (7, 4), (25, 22)] {
+        let r = paid(|r| {
+            r[25].domain_id = domain;
+            set_account_slot(&mut r[25], account);
+        });
+        assert_eq!(found(&r), vec![at(11, 25)], "slots {domain} and {account}");
+    }
     // `account_slot + A` is `domain_id` in 32 bits, and is not when computed exactly.
     let wrapped = paid(|r| {
         r[25].domain_id = 1;
