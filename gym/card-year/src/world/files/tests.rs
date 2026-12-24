@@ -243,7 +243,6 @@ fn an_abandoned_stream_leaves_no_temporary_file_and_an_older_stream_as_it_was() 
 
 // @spec NC-GYM-CARD-WORLD-077, NC-GYM-CARD-WORLD-081
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_is_written_under_its_temporary_name_synced_renamed_and_its_directory_synced_in_this_order() {
     let mut disk = Recorder::default();
     disk.put("ingress.manifest.tmp", &[8; 9_000]);
@@ -255,7 +254,6 @@ fn a_manifest_is_written_under_its_temporary_name_synced_renamed_and_its_directo
 
 // @spec NC-GYM-CARD-WORLD-080
 #[test]
-#[ignore = "needs lane wire"]
 fn no_manifest_file_exists_under_any_name_before_the_stream_is_renamed_and_its_directory_synced() {
     let mut disk = Recorder::default();
     let facts = write_stream(&mut disk, &records(5)).unwrap();
@@ -267,7 +265,6 @@ fn no_manifest_file_exists_under_any_name_before_the_stream_is_renamed_and_its_d
 
 // @spec NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-208
 #[test]
-#[ignore = "needs lane wire"]
 fn a_failure_at_any_step_of_the_manifest_is_exit_74_and_leaves_no_manifest_under_either_name() {
     for op in MANIFEST_OPS {
         let mut disk = Recorder::failing(op);
@@ -282,7 +279,6 @@ fn a_failure_at_any_step_of_the_manifest_is_exit_74_and_leaves_no_manifest_under
 
 // @spec NC-GYM-CARD-WORLD-234
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_that_fails_before_its_rename_leaves_the_manifest_that_stood_there() {
     for op in &MANIFEST_OPS[..4] {
         let mut disk = Recorder::failing(op);
@@ -387,7 +383,6 @@ fn finished(name: &str) -> (PathBuf, Manifest) {
 
 // @spec NC-GYM-CARD-WORLD-088, NC-GYM-CARD-WORLD-089, NC-GYM-CARD-WORLD-212
 #[test]
-#[ignore = "needs lane wire"]
 fn a_target_with_the_requested_stream_is_done_without_a_look_at_its_counts_or_slot_plan() {
     let (dir, m) = finished("target-done");
     let before = listing(&dir);
@@ -397,7 +392,6 @@ fn a_target_with_the_requested_stream_is_done_without_a_look_at_its_counts_or_sl
 
 // @spec NC-GYM-CARD-WORLD-085, NC-GYM-CARD-WORLD-086, NC-GYM-CARD-WORLD-131
 #[test]
-#[ignore = "needs lane wire"]
 fn a_target_with_another_manifest_is_exit_64_and_named_even_when_its_stream_is_missing() {
     let (dir, _) = finished("target-other");
     for _ in 0..2 {
@@ -410,7 +404,6 @@ fn a_target_with_another_manifest_is_exit_64_and_named_even_when_its_stream_is_m
 
 // @spec NC-GYM-CARD-WORLD-087, NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-230
 #[test]
-#[ignore = "needs lane wire"]
 fn a_target_whose_stream_is_missing_or_differs_from_the_requested_manifest_is_exit_65() {
     let (dir, _) = finished("target-stream");
     let exit = || inspect_target(&dir, &|_| true).unwrap_err().exit;

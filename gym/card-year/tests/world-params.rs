@@ -461,7 +461,6 @@ fn a_parameter_outside_its_accepted_values_is_exit_64_and_named() {
 
 // @spec NC-GYM-CARD-WORLD-004
 #[test]
-#[ignore = "needs lane wire"]
 fn a_parameter_on_the_edge_of_its_accepted_values_is_accepted() {
     for (i, change) in ACCEPTED.iter().enumerate() {
         assert_eq!(changed(*change).validate(), Ok(()), "case {i}");
@@ -471,7 +470,6 @@ fn a_parameter_on_the_edge_of_its_accepted_values_is_accepted() {
 
 // @spec NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198
 #[test]
-#[ignore = "needs lane wire"]
 fn a_slot_count_above_the_largest_u32_is_exit_64_and_names_what_it_is_made_of() {
     let plan = |accounts, approvals_per_account| WorldParams { accounts, approvals_per_account, ..slice_literal() };
     // One statement slot each: 1 + 65,536 * 65,535 is below the limit, 1 + 65,537 * 65,535 = 2^32 one above it.
@@ -491,7 +489,6 @@ fn a_slot_count_above_the_largest_u32_is_exit_64_and_names_what_it_is_made_of() 
 
 // @spec NC-GYM-CARD-WORLD-008
 #[test]
-#[ignore = "needs lane wire"]
 fn the_slot_count_of_the_largest_accepted_values_does_not_overflow() {
     let p = WorldParams { accounts: u32::MAX, approvals_per_account: 65_535, end_date: 21_184 + 3_659, ..slice_literal() };
     // 3,660 days from 2028-01-01 end on 2038-01-07: 121 months.
@@ -503,7 +500,6 @@ fn the_slot_count_of_the_largest_accepted_values_does_not_overflow() {
 
 // @spec NC-GYM-CARD-WORLD-012
 #[test]
-#[ignore = "needs lane wire"]
 fn dates_are_days_since_1970_in_the_proleptic_gregorian_calendar() {
     let mut p = slice_literal();
     for (text, day) in [
@@ -533,15 +529,15 @@ fn set_refuses_a_name_that_is_no_parameter_line_with_exit_64() {
 
 /// Values that are not in the text form of the named parameter.
 const MALFORMED: &[(&str, &[&str])] = &[
-    ("seed", &["", "1", "4341524459454", "434152445945415", "04341524459454152", "0x43415244594541", "ABCDEF0123456789", "434152445945415g", " 341524459454152"]),
+    ("seed", &["", "1", "4341524459454", "434152445945415", "04341524459454152", "0x43415244594541", "ABCDEF0123456789", "434152445945415g", " 341524459454152", "+341524459454152", "43415244594541\u{e9}"]),
     ("accounts", &["", " ", "-1", "+1", "01", "00", " 1", "1 ", "1\n", "1_000", "1,000", "0x10", "ten", "4294967296", "99999999999999999999999"]),
     ("limit_step", &["", "-1", "+1", "010", "1e4", "9223372036854775808"]),
     ("cycle_day_min", &["", "01", "256", "-1"]),
-    ("limit_bands", &["", "40", "40:1", "40:1:2:3", "40:1:2,", ",40:1:2", "40:1:2,,40:1:2", "40:1:2;40:1:2", "40: 1:2", "40:1:2, 40:1:2", "040:1:2", "40::2", "40:-1:2"]),
-    ("activity_classes", &["", "60", "60:300:1", "60:300,", "60:0300"]),
-    ("categories", &["", "5411:30:500", "5411:30:500:20000:1", "65536:30:500:20000", "05411:30:500:20000", "5411:30:500:20000,"]),
-    ("hour_weights", &["", "1,", ",1", "1,,1", "1:1", "1, 1", "1,01"]),
-    ("clearing_lag_weights", &["", "55,30,", "55 30", "55,-30"]),
+    ("limit_bands", &["", "40", "40:1", "40:1:2:3", "40:1:2,", ",40:1:2", "40:1:2,,40:1:2", "40:1:2;40:1:2", "40: 1:2", "40:1:2, 40:1:2", "040:1:2", "40::2", "40:-1:2", "+40:1:2", "40:+1:2"]),
+    ("activity_classes", &["", "60", "60:300:1", "60:300,", "60:0300", "60:+300"]),
+    ("categories", &["", "5411:30:500", "5411:30:500:20000:1", "65536:30:500:20000", "05411:30:500:20000", "5411:30:500:20000,", "5411:+30:500:20000", "5411:30:0500:20000"]),
+    ("hour_weights", &["", "1,", ",1", "1,,1", "1:1", "1, 1", "1,01", "+1", "1,+1"]),
+    ("clearing_lag_weights", &["", "55,30,", "55 30", "55,-30", "+1", "55,030"]),
 ];
 
 // @spec NC-GYM-CARD-WORLD-201
@@ -557,7 +553,6 @@ fn set_refuses_a_value_that_is_not_in_the_manifests_text_form_with_exit_64() {
 
 // @spec NC-GYM-CARD-WORLD-201
 #[test]
-#[ignore = "needs lane wire"]
 fn set_refuses_a_date_that_does_not_exist_or_is_written_otherwise_with_exit_64() {
     for value in ["", "21184", "2028-1-1", "2028-01-1", "28-01-01", "2028/01/01", "20280101", " 2028-01-01", "2028-01-01 ", "2028-00-01", "2028-13-01", "2028-01-00", "2028-01-32", "2028-02-30", "2027-02-29", "2100-02-29", "+028-01-01"] {
         for name in ["start_date", "end_date"] {
@@ -582,7 +577,6 @@ fn set_judges_the_form_of_a_value_and_leaves_its_range_to_validate() {
 
 // @spec NC-GYM-CARD-WORLD-201, NC-GYM-CARD-WORLD-219
 #[test]
-#[ignore = "needs lane wire"]
 fn setting_every_parameter_line_of_a_manifest_gives_the_parameters_of_that_manifest() {
     let mut p = WorldParams { limit_bands: vec![], hour_weights: vec![], categories: vec![], ..small() };
     (p.seed, p.issuers, p.limit_step, p.cycle_day_min, p.cycle_day_max) = (0, 1, 1, 2, 2);
@@ -606,7 +600,6 @@ fn parameter_lines() -> &'static str {
 
 // @spec NC-GYM-CARD-WORLD-219
 #[test]
-#[ignore = "needs lane wire"]
 fn the_parameter_lines_are_those_of_the_printed_manifest() {
     assert_eq!(slice_literal().lines(), parameter_lines());
 }
@@ -615,7 +608,6 @@ fn the_parameter_lines_are_those_of_the_printed_manifest() {
 
 // @spec NC-GYM-CARD-WORLD-090, NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-214
 #[test]
-#[ignore = "needs lane wire"]
 fn the_default_worlds_manifest_is_written_as_the_design_prints_it() {
     let bytes = slice_manifest().to_bytes();
     assert_eq!(String::from_utf8(bytes).unwrap(), SLICE_MANIFEST);
@@ -623,7 +615,6 @@ fn the_default_worlds_manifest_is_written_as_the_design_prints_it() {
 
 // @spec NC-GYM-CARD-WORLD-090
 #[test]
-#[ignore = "needs lanes wire, world-gen"]
 fn every_line_of_every_kind_of_manifest_is_a_name_an_equals_sign_between_spaces_and_a_value() {
     for m in [slice_manifest(), mutated_manifest(), edited_manifest()] {
         let text = String::from_utf8(m.to_bytes()).unwrap();
@@ -638,7 +629,6 @@ fn every_line_of_every_kind_of_manifest_is_a_name_an_equals_sign_between_spaces_
 
 // @spec NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-093, NC-GYM-CARD-WORLD-094, NC-GYM-CARD-WORLD-095
 #[test]
-#[ignore = "needs lane wire"]
 fn small_and_large_values_are_written_without_padding_and_hashes_and_seeds_with_it() {
     let mut m = slice_manifest();
     m.params.seed = 0xab;
@@ -657,7 +647,6 @@ fn small_and_large_values_are_written_without_padding_and_hashes_and_seeds_with_
 
 // @spec NC-GYM-CARD-WORLD-096
 #[test]
-#[ignore = "needs lane wire"]
 fn a_table_is_its_rows_joined_by_commas_and_a_row_its_columns_joined_by_colons() {
     let p = WorldParams {
         limit_bands: vec![LimitBand { weight: 1, low: 2, high: 3 }, LimitBand { weight: 4, low: 5, high: 6 }],
@@ -671,13 +660,13 @@ fn a_table_is_its_rows_joined_by_commas_and_a_row_its_columns_joined_by_colons()
     assert_eq!(line(&text, "categories"), "9:10:11:12,13:14:15:16");
 }
 
-// @spec NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-093, NC-GYM-CARD-WORLD-215
+// @spec NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-093, NC-GYM-CARD-WORLD-215, NC-GYM-CARD-WORLD-221
 #[test]
-#[ignore = "needs lanes wire, world-gen"]
 fn a_derived_manifest_continues_with_its_further_lines_and_is_read_back() {
     for (manifest, text) in [(mutated_manifest(), mutated_text(MUTATED_LINES)), (edited_manifest(), edited_text(EDITED_LINES))] {
         assert_eq!(String::from_utf8(manifest.to_bytes()).unwrap(), text);
         assert_eq!(Manifest::parse(text.as_bytes()).unwrap(), manifest);
+        assert_eq!(manifest.identity(), sha256(text.as_bytes()));
     }
 }
 
@@ -704,7 +693,6 @@ fn a_manifests_kind_follows_from_what_it_was_derived_from() {
 
 // @spec NC-GYM-CARD-WORLD-099, NC-GYM-CARD-WORLD-100
 #[test]
-#[ignore = "needs lane wire"]
 fn statements_per_account_counts_the_months_touched_and_the_slot_count_follows() {
     let range = |start_date, end_date| WorldParams { start_date, end_date, ..slice_literal() };
     for (p, days, months) in [
@@ -742,7 +730,6 @@ fn a_record_is_counted_in_its_own_line_and_in_the_total() {
 
 // @spec NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-105, NC-GYM-CARD-WORLD-221
 #[test]
-#[ignore = "needs lane wire"]
 fn the_printed_manifest_is_read_written_again_to_the_same_bytes_and_identified_by_their_hash() {
     let m = Manifest::parse(SLICE_MANIFEST.as_bytes()).unwrap();
     assert_eq!(m, slice_manifest());
@@ -761,7 +748,6 @@ fn all_refused(base: &str, changed: impl IntoIterator<Item = (String, String)>) 
 
 // @spec NC-GYM-CARD-WORLD-097
 #[test]
-#[ignore = "needs lanes wire, world-gen"]
 fn a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65() {
     for base in [SLICE_MANIFEST.to_owned(), mutated_text(MUTATED_LINES), edited_text(EDITED_LINES)] {
         let lines: Vec<&str> = base.split_inclusive('\n').collect();
@@ -786,7 +772,6 @@ fn a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65() {
 
 // @spec NC-GYM-CARD-WORLD-097
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_with_any_other_white_space_or_line_ending_is_exit_65() {
     let s = SLICE_MANIFEST;
     let one = |from: &str, to: &str| s.replacen(from, to, 1);
@@ -823,7 +808,6 @@ fn a_manifest_with_any_other_white_space_or_line_ending_is_exit_65() {
 
 // @spec NC-GYM-CARD-WORLD-097
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_with_a_number_seed_hash_or_date_in_another_form_is_exit_65() {
     let s = SLICE_MANIFEST;
     let mut changed = Vec::new();
@@ -858,9 +842,72 @@ fn a_manifest_with_a_number_seed_hash_or_date_in_another_form_is_exit_65() {
     all_refused(s, changed.into_iter().map(|(name, value)| (format!("{name} = {value:?}"), with(s, name, &value))));
 }
 
+// @spec NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-221
+#[test]
+fn a_manifest_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself() {
+    let others = ["+", "-", "0", "1", "a", "F", " ", "\t", "\r", "\n", ",", ":", "\0", "\u{e9}"];
+    for base in [SLICE_MANIFEST.to_owned(), mutated_text(MUTATED_LINES), edited_text(EDITED_LINES)] {
+        assert!(base.is_ascii());
+        let (mut accepted, mut refused) = (0, 0);
+        for at in 0..=base.len() {
+            let (before, after) = base.split_at(at);
+            let mut texts: Vec<String> = others.iter().map(|o| format!("{before}{o}{after}")).collect();
+            if let Some(rest) = after.get(1..) {
+                texts.push(format!("{before}{rest}"));
+                texts.extend(others.iter().map(|o| format!("{before}{o}{rest}")));
+            }
+            for text in texts {
+                match Manifest::parse(text.as_bytes()) {
+                    Ok(m) => {
+                        assert!(m.to_bytes() == text.as_bytes(), "accepted, but not canonical: byte {at} of\n{text}");
+                        accepted += 1;
+                    }
+                    Err(e) => {
+                        assert_eq!(e.exit, 65, "byte {at}: {e:?}");
+                        refused += 1;
+                    }
+                }
+            }
+        }
+        // Another digit in a seed, a hash or a count is another manifest; most changes are none.
+        assert!(accepted > 100 && refused > 10 * accepted, "{accepted} accepted, {refused} refused");
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-097
+#[test]
+fn a_manifest_with_a_number_that_would_fit_after_cutting_its_high_bits_is_exit_65() {
+    let mut changed = Vec::new();
+    for (name, bits) in [
+        ("generator_version", 32),
+        ("rules_version", 32),
+        ("accounts", 32),
+        ("settlement_period_s", 32),
+        ("approvals_per_account", 32),
+        ("issuers", 32),
+        ("merchants", 32),
+        ("cycle_day_min", 8),
+        ("cycle_day_max", 8),
+        ("candidates_per_day", 32),
+        ("burst_permille", 32),
+        ("burst_size_min", 32),
+        ("burst_size_max", 32),
+        ("burst_gap_max_s", 32),
+        ("submission_step_s", 32),
+        ("prompt_permille", 32),
+        ("prompt_max_s", 32),
+        ("statements_per_account", 32),
+    ] {
+        let value: u64 = line(SLICE_MANIFEST, name).parse().unwrap();
+        changed.push((name.to_owned(), with(SLICE_MANIFEST, name, &(value + (1 << bits)).to_string())));
+    }
+    all_refused(SLICE_MANIFEST, changed);
+    let mutated = mutated_text(MUTATED_LINES);
+    all_refused(&mutated, [("a count".to_owned(), mutated.replace("mutation = drop_leg:2", "mutation = drop_leg:4294967298"))]);
+}
+
 // @spec NC-GYM-CARD-WORLD-214
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_of_any_format_but_1_is_exit_65() {
     let formats = ["0", "2", "10", "01", "", "one"];
     all_refused(SLICE_MANIFEST, formats.map(|f| (format!("format {f:?}"), SLICE_MANIFEST.replacen("format = 1\n", &format!("format = {f}\n"), 1))));
@@ -868,7 +915,6 @@ fn a_manifest_of_any_format_but_1_is_exit_65() {
 
 // @spec NC-GYM-CARD-WORLD-215
 #[test]
-#[ignore = "needs lanes wire, world-gen"]
 fn a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65() {
     let s = SLICE_MANIFEST;
     all_refused(s, ["", "well_formed", "Well-Formed", "wellformed", "broken", "mutated", "edited"].map(|k| (format!("kind {k:?}"), with(s, "kind", k))));
@@ -883,7 +929,6 @@ fn a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_ex
 
 // @spec NC-GYM-CARD-WORLD-216
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65() {
     // Every refused value that has a text form at all: a negative amount and an epoch day beyond the year 9999 have none.
     let writable = REFUSED.iter().map(|(names, change)| (names, changed(*change))).filter(|(_, p)| {
@@ -898,7 +943,6 @@ fn a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65() {
 
 // @spec NC-GYM-CARD-WORLD-217
 #[test]
-#[ignore = "needs lanes wire, world-gen"]
 fn a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65() {
     let m = MUTATED_LINES;
     let base = mutated_text(m);
@@ -926,6 +970,7 @@ fn a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65
             ("an application of a kind not requested", one("applied = corrupt_tick:0:2000", "applied = swap_legs:0:2000")),
             ("applications out of table order", one(applied, "applied = corrupt_tick:0:2000\napplied = drop_leg:0:1500\napplied = drop_leg:1:1200\n")),
             ("application numbers out of order", one("applied = drop_leg:0:1500\napplied = drop_leg:1:1200\n", "applied = drop_leg:1:1200\napplied = drop_leg:0:1500\n")),
+            ("an application number twice", one("drop_leg:1:1200", "drop_leg:0:1200")),
             ("application numbers from 1", one("corrupt_tick:0:2000", "corrupt_tick:1:2000")),
             ("an application without a position", one("corrupt_tick:0:2000", "corrupt_tick:0")),
             ("a padded position", one("corrupt_tick:0:2000", "corrupt_tick:0:02000")),
@@ -937,7 +982,6 @@ fn a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65
 
 // @spec NC-GYM-CARD-WORLD-218
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65() {
     let base = edited_text(EDITED_LINES);
     let labels = ["", "Cut", "cut_after", "cut after", "cut.", "caf\u{e9}", " cut", &"a".repeat(65)].map(str::to_owned);
@@ -951,7 +995,6 @@ fn a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65() {
 // (WORLD-111, WORLD-129), and `generate` keeps a finished stream without comparing them (WORLD-212).
 // @spec NC-GYM-CARD-WORLD-212
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_whose_versions_counts_or_slot_plan_do_not_add_up_is_read_as_it_stands() {
     for (name, value) in [
         ("generator_version", "2"),
@@ -985,7 +1028,6 @@ fn reading_a_manifest_file_is_exit_66_when_missing_74_when_unreadable_and_65_whe
 
 // @spec NC-GYM-CARD-WORLD-221
 #[test]
-#[ignore = "needs lane wire"]
 fn a_manifest_file_is_read_to_the_values_it_holds() {
     let dir = scratch("read-good");
     std::fs::write(dir.join("m"), SLICE_MANIFEST).unwrap();
@@ -1179,6 +1221,9 @@ fn generate_that_cannot_create_or_rename_is_exit_74_and_leaves_no_manifest_and_n
 fn generate_again_succeeds_and_changes_nothing_even_when_the_manifests_counts_are_wrong() {
     let dir = scratch("again");
     let first = make(&small(), &dir).unwrap();
+    // Beside a finished stream even a leftover of a killed call stays.
+    std::fs::write(dir.join("ingress.bin.tmp"), b"left").unwrap();
+    std::fs::write(dir.join("ingress.manifest.tmp"), b"left").unwrap();
     let before = snapshot(&dir);
     assert_eq!(make(&small(), &dir).unwrap(), first);
     assert_eq!(snapshot(&dir), before);
@@ -1221,7 +1266,9 @@ fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_ch
         refuses(64, what);
     }
     write_target(&dir, &text, &stream[..stream.len() - 128]);
-    refuses(65, "a shorter stream");
+    std::fs::write(dir.join("ingress.bin.tmp"), b"left").unwrap();
+    std::fs::write(dir.join("ingress.manifest.tmp"), b"left").unwrap();
+    refuses(65, "a shorter stream, beside leftovers of a killed call");
     let mut flipped = stream.clone();
     flipped[1_000] ^= 1;
     write_target(&dir, &text, &flipped);
@@ -1301,7 +1348,7 @@ fn mutate_treats_its_target_directory_as_generate_does() {
 
 // @spec NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211
 #[test]
-#[ignore = "needs lanes wire, world-mutate"]
+#[ignore = "needs lanes world-gen, world-mutate"]
 fn a_base_file_of_mutate_is_exit_66_when_missing_and_74_when_unreadable() {
     let root = scratch("base");
     let (base, target) = (root.join("base"), root.join("t"));
@@ -1332,7 +1379,7 @@ fn a_stream_given_to_check_is_exit_66_when_missing_and_74_when_unreadable() {
 
 // @spec NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211
 #[test]
-#[ignore = "needs lanes wire, world-mutate"]
+#[ignore = "needs lane world-mutate"]
 fn an_edited_stream_is_exit_66_when_missing_and_74_when_it_cannot_be_read_or_its_manifest_not_written() {
     let dir = scratch("edited");
     let describe = || manifest_for_edited(&slice_manifest(), &dir, "cut", RecordCountChoice::Base);

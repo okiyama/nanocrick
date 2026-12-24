@@ -17,7 +17,6 @@ fn message(params: &WorldParams, largest: u64) -> String {
 
 // @spec NC-GYM-CARD-WORLD-009
 #[test]
-#[ignore = "needs lane wire"]
 fn approvals_equal_to_the_busiest_account_are_enough_and_one_fewer_are_refused() {
     assert_eq!(plan(10, 60).check_approvals(0), Ok(()));
     assert_eq!(plan(10, 60).check_approvals(59), Ok(()));
@@ -27,7 +26,6 @@ fn approvals_equal_to_the_busiest_account_are_enough_and_one_fewer_are_refused()
 
 // @spec NC-GYM-CARD-WORLD-010
 #[test]
-#[ignore = "needs lane wire"]
 fn the_refusal_names_the_busiest_accounts_count_up_to_the_last_value_the_bounds_accept() {
     // The largest accepted value of the parameter itself.
     let m = message(&plan(10, 60), 65_535);
@@ -39,7 +37,6 @@ fn the_refusal_names_the_busiest_accounts_count_up_to_the_last_value_the_bounds_
 
 // @spec NC-GYM-CARD-WORLD-011
 #[test]
-#[ignore = "needs lane wire"]
 fn the_refusal_says_that_no_accepted_value_suffices_beyond_either_bound() {
     for (accounts, largest) in [
         (10, 65_536),
