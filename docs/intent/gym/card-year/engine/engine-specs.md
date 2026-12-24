@@ -8,290 +8,290 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 ## Operators: declarations
 
-- [ ] **NC-GYM-CARD-ENGINE-OPS-001** — The intake chain shall be `card.edge` at chain index 0, `card.network` at index 1 and `card.issuer` at index 2.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-002** — Each of the operators `card.edge`, `card.network` and `card.issuer` shall declare ABI version 1, layout `0xA0` and profile `0x8020`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-003** — `card.edge` shall declare `owned_slot_bytes = 0` and `owned_scratch_bytes = 0`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-004** — `card.network` shall declare `owned_slot_bytes = 0x0000_00FF_0000_0000` (slot bytes `32..40`) and, as its only scratch byte, `op_scratch[1]`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-005** — `card.issuer` shall declare `owned_slot_bytes = 0x0000_0000_FFFF_FFFF` (slot bytes `0..32`) and `owned_scratch_bytes = 0`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-001** — The intake chain shall be `card.edge` at chain index 0, `card.network` at index 1 and `card.issuer` at index 2.
+- [x] **NC-GYM-CARD-ENGINE-OPS-002** — Each of the operators `card.edge`, `card.network` and `card.issuer` shall declare ABI version 1, layout `0xA0` and profile `0x8020`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-003** — `card.edge` shall declare `owned_slot_bytes = 0` and `owned_scratch_bytes = 0`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-004** — `card.network` shall declare `owned_slot_bytes = 0x0000_00FF_0000_0000` (slot bytes `32..40`) and, as its only scratch byte, `op_scratch[1]`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-005** — `card.issuer` shall declare `owned_slot_bytes = 0x0000_0000_FFFF_FFFF` (slot bytes `0..32`) and `owned_scratch_bytes = 0`.
 
 ## Operators: `card.edge`
 
-- [ ] **NC-GYM-CARD-ENGINE-OPS-006** — If a data record fails any application check that `rules-design.md` §3.4 lists for the run's `R`, then `card.edge` shall return `REJECT`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-007** — When a data record passes every application check that `rules-design.md` §3.4 lists for the run's `R`, `card.edge` shall return `PASS`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-008** — `card.edge` shall leave every byte of the record and of the addressed slot unchanged, whichever verdict it returns.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-009** — The verdict of `card.edge` on a record shall be the same for any content of the addressed slot.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-038** — Where `R` is 1, if a data record has `category_code` 5, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-049** — Where `R` is 2, if the `domain_id` of a `PAYMENT` is not a LEDGER slot (`1 + A ..= 2A`), then `card.edge` shall return `REJECT`, also when `account_slot + A = domain_id` holds.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-046** — Where `R` is 2, if `account_slot + A = domain_id`, evaluated on exact integers, does not hold for a `PAYMENT`, then `card.edge` shall return `REJECT`, also when `domain_id` is less than `A` and when the sum exceeds `2^32 − 1`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-006** — If a data record fails any application check that `rules-design.md` §3.4 lists for the run's `R`, then `card.edge` shall return `REJECT`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-007** — When a data record passes every application check that `rules-design.md` §3.4 lists for the run's `R`, `card.edge` shall return `PASS`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-008** — `card.edge` shall leave every byte of the record and of the addressed slot unchanged, whichever verdict it returns.
+- [x] **NC-GYM-CARD-ENGINE-OPS-009** — The verdict of `card.edge` on a record shall be the same for any content of the addressed slot.
+- [x] **NC-GYM-CARD-ENGINE-OPS-038** — Where `R` is 1, if a data record has `category_code` 5, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
+- [x] **NC-GYM-CARD-ENGINE-OPS-049** — Where `R` is 2, if the `domain_id` of a `PAYMENT` is not a LEDGER slot (`1 + A ..= 2A`), then `card.edge` shall return `REJECT`, also when `account_slot + A = domain_id` holds.
+- [x] **NC-GYM-CARD-ENGINE-OPS-046** — Where `R` is 2, if `account_slot + A = domain_id`, evaluated on exact integers, does not hold for a `PAYMENT`, then `card.edge` shall return `REJECT`, also when `domain_id` is less than `A` and when the sum exceeds `2^32 − 1`.
 
 ## Operators: `card.network`
 
-- [ ] **NC-GYM-CARD-ENGINE-OPS-010** — When an `AUTH_DECIDE` leg carries the issuer that holds the account it names (`rules-design.md` §2.4), `card.network` shall set `op_scratch[1]` to 1.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-011** — If an `AUTH_DECIDE` leg carries an issuer other than the one that holds the account it names (`rules-design.md` §2.4), then `card.network` shall set `op_scratch[1]` to 2.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-012** — When a record is not an `AUTH_DECIDE` leg, also when its `category_code` names no record kind, `card.network` shall leave `op_scratch[1]` unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-013** — `card.network` shall return `PASS` for every record it receives.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-014** — When a data record has a `category_code` other than 5, `card.network` shall leave every byte of the addressed slot unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-040** — Where `R` is 1, when a data record has `category_code` 5, `card.network` shall leave every byte of the addressed slot unchanged, also when the operator is called directly and not behind `card.edge`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-039** — Where `R` is 2, when `card.network` receives a `PAYMENT` that passes every application check of `rules-design.md` §3.4, it shall change the addressed LEDGER slot exactly as `rules-design.md` §5.6 prescribes.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-041** — Where `R` is 2, the slot bytes `card.network` writes for a `PAYMENT` shall be the same for any content of bytes `0..32` and `40..64` of the addressed slot.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-045** — Where `R` is 2, when `card.network` receives 43 `PAYMENT` records of 99,999,999 cents with ascending `payment_number` for one LEDGER slot that was all zero, `LEDGER.payments_window` shall be 4,299,999,957, a sum above `2^32`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-047** — Where `R` is 2, when `card.network` is called directly with a `PAYMENT` that fails an application check of `rules-design.md` §3.4, it shall return without a panic and with bytes `0..32` and `40..64` of the addressed slot unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-015** — The value `card.network` writes to `op_scratch[1]` shall be the same for any content of the addressed slot.
+- [x] **NC-GYM-CARD-ENGINE-OPS-010** — When an `AUTH_DECIDE` leg carries the issuer that holds the account it names (`rules-design.md` §2.4), `card.network` shall set `op_scratch[1]` to 1.
+- [x] **NC-GYM-CARD-ENGINE-OPS-011** — If an `AUTH_DECIDE` leg carries an issuer other than the one that holds the account it names (`rules-design.md` §2.4), then `card.network` shall set `op_scratch[1]` to 2.
+- [x] **NC-GYM-CARD-ENGINE-OPS-012** — When a record is not an `AUTH_DECIDE` leg, also when its `category_code` names no record kind, `card.network` shall leave `op_scratch[1]` unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-013** — `card.network` shall return `PASS` for every record it receives.
+- [x] **NC-GYM-CARD-ENGINE-OPS-014** — When a data record has a `category_code` other than 5, `card.network` shall leave every byte of the addressed slot unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-040** — Where `R` is 1, when a data record has `category_code` 5, `card.network` shall leave every byte of the addressed slot unchanged, also when the operator is called directly and not behind `card.edge`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-039** — Where `R` is 2, when `card.network` receives a `PAYMENT` that passes every application check of `rules-design.md` §3.4, it shall change the addressed LEDGER slot exactly as `rules-design.md` §5.6 prescribes.
+- [x] **NC-GYM-CARD-ENGINE-OPS-041** — Where `R` is 2, the slot bytes `card.network` writes for a `PAYMENT` shall be the same for any content of bytes `0..32` and `40..64` of the addressed slot.
+- [x] **NC-GYM-CARD-ENGINE-OPS-045** — Where `R` is 2, when `card.network` receives 43 `PAYMENT` records of 99,999,999 cents with ascending `payment_number` for one LEDGER slot that was all zero, `LEDGER.payments_window` shall be 4,299,999,957, a sum above `2^32`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-047** — Where `R` is 2, when `card.network` is called directly with a `PAYMENT` that fails an application check of `rules-design.md` §3.4, it shall return without a panic and with bytes `0..32` and `40..64` of the addressed slot unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-015** — The value `card.network` writes to `op_scratch[1]` shall be the same for any content of the addressed slot.
 
 ## Operators: `card.issuer`
 
-- [ ] **NC-GYM-CARD-ENGINE-OPS-016** — When `card.issuer` receives an `ACCOUNT_OPEN` leg, it shall change the addressed AUTH slot exactly as `rules-design.md` §5.1 prescribes.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-017** — When `card.issuer` receives an `AUTH_DECIDE` leg, it shall change the addressed AUTH slot exactly as `rules-design.md` §5.2 and §5.3 prescribe, with the routing test (test 1 of §5.3 there) decided by `op_scratch[1]` as `NC-GYM-CARD-ENGINE-OPS-018` states.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-018** — When `card.issuer` takes the credit decision on an `AUTH_DECIDE` leg, it shall treat the routing test (test 1 of `rules-design.md` §5.3) as passed when `op_scratch[1]` is 1 and as failed for any other value of that byte.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-019** — The slot bytes `card.issuer` writes and the verdict it returns for an `AUTH_DECIDE` leg shall be the same for any value of the payload field `issuer`, given equal `op_scratch[1]`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-020** — When `card.issuer` receives an `AUTH_RECORD` leg, it shall change the addressed APPROVAL slot exactly as `rules-design.md` §5.4 prescribes.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-021** — When `card.issuer` receives a `CLEARING` leg, it shall change the addressed APPROVAL slot exactly as `rules-design.md` §5.5 prescribes.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-022** — When `card.issuer` enters the code `APPROVED` in the decision log for an `AUTH_DECIDE` leg, it shall return `EMIT` for that leg.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-023** — When an `AUTH_DECIDE` leg is declined, repeated, late or beyond the decision log (`rules-design.md` §5.2), `card.issuer` shall return `DROP` for that leg.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-024** — `card.issuer` shall return `DROP` for every `ACCOUNT_OPEN`, `AUTH_RECORD` and `CLEARING` leg, whether or not the leg changed its slot.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-035** — When `card.issuer` receives a data record whose `category_code` names no record kind, it shall return `DROP`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-036** — When `card.issuer` receives a data record whose `category_code` names no record kind, it shall leave every byte of the addressed slot unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-042** — When `card.issuer` receives a data record with `category_code` 5, it shall return `DROP`, at `R` = 1 and at `R` = 2.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-043** — When `card.issuer` receives a data record with `category_code` 5, it shall leave every byte of the addressed slot unchanged, at `R` = 1 and at `R` = 2.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-025** — The slot bytes `card.issuer` writes and the verdict it returns shall be the same for any content of bytes `32..64` of the addressed slot.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-026** — `card.issuer` shall leave bytes `32..64` of the addressed slot unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-016** — When `card.issuer` receives an `ACCOUNT_OPEN` leg, it shall change the addressed AUTH slot exactly as `rules-design.md` §5.1 prescribes.
+- [x] **NC-GYM-CARD-ENGINE-OPS-017** — When `card.issuer` receives an `AUTH_DECIDE` leg, it shall change the addressed AUTH slot exactly as `rules-design.md` §5.2 and §5.3 prescribe, with the routing test (test 1 of §5.3 there) decided by `op_scratch[1]` as `NC-GYM-CARD-ENGINE-OPS-018` states.
+- [x] **NC-GYM-CARD-ENGINE-OPS-018** — When `card.issuer` takes the credit decision on an `AUTH_DECIDE` leg, it shall treat the routing test (test 1 of `rules-design.md` §5.3) as passed when `op_scratch[1]` is 1 and as failed for any other value of that byte.
+- [x] **NC-GYM-CARD-ENGINE-OPS-019** — The slot bytes `card.issuer` writes and the verdict it returns for an `AUTH_DECIDE` leg shall be the same for any value of the payload field `issuer`, given equal `op_scratch[1]`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-020** — When `card.issuer` receives an `AUTH_RECORD` leg, it shall change the addressed APPROVAL slot exactly as `rules-design.md` §5.4 prescribes.
+- [x] **NC-GYM-CARD-ENGINE-OPS-021** — When `card.issuer` receives a `CLEARING` leg, it shall change the addressed APPROVAL slot exactly as `rules-design.md` §5.5 prescribes.
+- [x] **NC-GYM-CARD-ENGINE-OPS-022** — When `card.issuer` enters the code `APPROVED` in the decision log for an `AUTH_DECIDE` leg, it shall return `EMIT` for that leg.
+- [x] **NC-GYM-CARD-ENGINE-OPS-023** — When an `AUTH_DECIDE` leg is declined, repeated, late or beyond the decision log (`rules-design.md` §5.2), `card.issuer` shall return `DROP` for that leg.
+- [x] **NC-GYM-CARD-ENGINE-OPS-024** — `card.issuer` shall return `DROP` for every `ACCOUNT_OPEN`, `AUTH_RECORD` and `CLEARING` leg, whether or not the leg changed its slot.
+- [x] **NC-GYM-CARD-ENGINE-OPS-035** — When `card.issuer` receives a data record whose `category_code` names no record kind, it shall return `DROP`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-036** — When `card.issuer` receives a data record whose `category_code` names no record kind, it shall leave every byte of the addressed slot unchanged.
+- [x] **NC-GYM-CARD-ENGINE-OPS-042** — When `card.issuer` receives a data record with `category_code` 5, it shall return `DROP`, at `R` = 1 and at `R` = 2.
+- [x] **NC-GYM-CARD-ENGINE-OPS-043** — When `card.issuer` receives a data record with `category_code` 5, it shall leave every byte of the addressed slot unchanged, at `R` = 1 and at `R` = 2.
+- [x] **NC-GYM-CARD-ENGINE-OPS-025** — The slot bytes `card.issuer` writes and the verdict it returns shall be the same for any content of bytes `32..64` of the addressed slot.
+- [x] **NC-GYM-CARD-ENGINE-OPS-026** — `card.issuer` shall leave bytes `32..64` of the addressed slot unchanged.
 
 ## Operators: obligations of all three
 
-- [ ] **NC-GYM-CARD-ENGINE-OPS-027** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a record shall be the same for any value of `OpCtx.epoch_id`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-034** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a record shall be the same whichever records the operator instance has handled before.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-028** — `card.edge`, `card.network` and `card.issuer` shall leave every byte of a record unchanged, except that `card.network` may write `op_scratch[1]`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-044** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a data record whose `category_code` is not 5 shall be the same at `R` = 1 and at `R` = 2, given equal other run constants and equal slot content.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-029** — `card.edge`, `card.network` and `card.issuer` shall not override the default `apply_batch` of the engine's `Operator` trait.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-030** — `card.edge`, `card.network` and `card.issuer` shall compute every sum, difference and product that they store in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), which is 48 bits for `LEDGER.payments_window`, in debug and release builds alike.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-037** — `card.edge`, `card.network` and `card.issuer` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that no bound of a condition wraps.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-033** — `card.edge`, `card.network` and `card.issuer` shall not panic for any slot content and any data record that passes the host checks (`rules-design.md` §3.3), also when the operator is called directly and not behind `card.edge`.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-031** — `card.edge`, `card.network` and `card.issuer` shall allocate no heap memory while handling a record.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-032** — While ownership verification is on, a card-year pipeline run over any sequence of records shall report no ownership violation.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-048** — Where `R` is 2, when a CHECKPOINT commits after a `PAYMENT` that was taken, with no TICK between the two, the savepoint image shall hold `payments_window` and `payment_next` of the addressed LEDGER slot as `rules-design.md` §5.6 leaves them.
+- [x] **NC-GYM-CARD-ENGINE-OPS-027** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a record shall be the same for any value of `OpCtx.epoch_id`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-034** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a record shall be the same whichever records the operator instance has handled before.
+- [x] **NC-GYM-CARD-ENGINE-OPS-028** — `card.edge`, `card.network` and `card.issuer` shall leave every byte of a record unchanged, except that `card.network` may write `op_scratch[1]`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-044** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a data record whose `category_code` is not 5 shall be the same at `R` = 1 and at `R` = 2, given equal other run constants and equal slot content.
+- [x] **NC-GYM-CARD-ENGINE-OPS-029** — `card.edge`, `card.network` and `card.issuer` shall not override the default `apply_batch` of the engine's `Operator` trait.
+- [x] **NC-GYM-CARD-ENGINE-OPS-030** — `card.edge`, `card.network` and `card.issuer` shall compute every sum, difference and product that they store in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), which is 48 bits for `LEDGER.payments_window`, in debug and release builds alike.
+- [x] **NC-GYM-CARD-ENGINE-OPS-037** — `card.edge`, `card.network` and `card.issuer` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that no bound of a condition wraps.
+- [x] **NC-GYM-CARD-ENGINE-OPS-033** — `card.edge`, `card.network` and `card.issuer` shall not panic for any slot content and any data record that passes the host checks (`rules-design.md` §3.3), also when the operator is called directly and not behind `card.edge`.
+- [x] **NC-GYM-CARD-ENGINE-OPS-031** — `card.edge`, `card.network` and `card.issuer` shall allocate no heap memory while handling a record.
+- [x] **NC-GYM-CARD-ENGINE-OPS-032** — While ownership verification is on, a card-year pipeline run over any sequence of records shall report no ownership violation.
+- [x] **NC-GYM-CARD-ENGINE-OPS-048** — Where `R` is 2, when a CHECKPOINT commits after a `PAYMENT` that was taken, with no TICK between the two, the savepoint image shall hold `payments_window` and `payment_next` of the addressed LEDGER slot as `rules-design.md` §5.6 leaves them.
 
 ## Settlement: effect of a TICK
 
-- [ ] **NC-GYM-CARD-ENGINE-TICK-001** — When the runtime calls `Settlement` with a TICK that is effective (`rules-design.md` §6.1), `Settlement` shall leave the slot table exactly as `rules-design.md` §6.1 to §6.5 prescribe for the TICK's `timestamp_ns` and the run constants, `R` among them.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-002** — When the runtime calls `Settlement` with a TICK that is not effective (`rules-design.md` §6.1), `Settlement` shall change slot 0 as that section prescribes for an ignored TICK.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-003** — When the runtime calls `Settlement` with a TICK that is not effective (`rules-design.md` §6.1), `Settlement` shall leave every slot other than slot 0 unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-004** — If the WORLD slot holds a non-zero `run_tag` other than the run's `RUN_TAG` when a TICK is handled, then `Settlement` shall overwrite it with `RUN_TAG` and handle the TICK as if it had held `RUN_TAG`.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-005** — At an effective TICK, `Settlement` shall confirm and post every approval whose slot bytes make it due under `rules-design.md` §6.3, also when no record of the running process has addressed that approval; for a `Settlement` made by `assemble`, where since its last effective TICK only the operators, on records of its source, have changed the table.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-020** — Where `R` is 2, at an effective TICK, `Settlement` shall credit the `LEDGER.payments_window` of every account as `rules-design.md` §6.5 prescribes, also when no record of the running process has addressed that LEDGER slot.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-021** — Where `R` is 2, when `LEDGER.payments_window` of an account is 4,299,999,957 (above `2^32`) at an effective TICK, `Settlement` shall credit the account with that whole amount.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-022** — Where `R` is 2, when a table that no stream produces makes one closed day `d` both the `due_day` of an open account's last statement and, by `dom(d) = cycle_day`, the day of its next cycle close, with `cycles_closed` 1, `C` at least 2, `minimum_due` 2,500 on that statement, and `cycle_payments`, `payments_window` and `past_due` 0, `Settlement` shall, at an effective TICK that closes day `d` alone, set `flags` of the new statement to 1 (`PAST_DUE`), because the due test of a day comes before its cycle close.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-023** — Where `R` is 2, when an effective TICK closes the `due_day` of an account's last statement, `minimum_due` of that statement is 2,500, `cycle_payments` is 4,294,967,296 (`2^32`) and `past_due` is 0, `Settlement` shall leave `past_due` at 0.
+- [x] **NC-GYM-CARD-ENGINE-TICK-001** — When the runtime calls `Settlement` with a TICK that is effective (`rules-design.md` §6.1), `Settlement` shall leave the slot table exactly as `rules-design.md` §6.1 to §6.5 prescribe for the TICK's `timestamp_ns` and the run constants, `R` among them.
+- [x] **NC-GYM-CARD-ENGINE-TICK-002** — When the runtime calls `Settlement` with a TICK that is not effective (`rules-design.md` §6.1), `Settlement` shall change slot 0 as that section prescribes for an ignored TICK.
+- [x] **NC-GYM-CARD-ENGINE-TICK-003** — When the runtime calls `Settlement` with a TICK that is not effective (`rules-design.md` §6.1), `Settlement` shall leave every slot other than slot 0 unchanged.
+- [x] **NC-GYM-CARD-ENGINE-TICK-004** — If the WORLD slot holds a non-zero `run_tag` other than the run's `RUN_TAG` when a TICK is handled, then `Settlement` shall overwrite it with `RUN_TAG` and handle the TICK as if it had held `RUN_TAG`.
+- [x] **NC-GYM-CARD-ENGINE-TICK-005** — At an effective TICK, `Settlement` shall confirm and post every approval whose slot bytes make it due under `rules-design.md` §6.3, also when no record of the running process has addressed that approval; for a `Settlement` made by `assemble`, where since its last effective TICK only the operators, on records of its source, have changed the table.
+- [x] **NC-GYM-CARD-ENGINE-TICK-020** — Where `R` is 2, at an effective TICK, `Settlement` shall credit the `LEDGER.payments_window` of every account as `rules-design.md` §6.5 prescribes, also when no record of the running process has addressed that LEDGER slot.
+- [x] **NC-GYM-CARD-ENGINE-TICK-021** — Where `R` is 2, when `LEDGER.payments_window` of an account is 4,299,999,957 (above `2^32`) at an effective TICK, `Settlement` shall credit the account with that whole amount.
+- [x] **NC-GYM-CARD-ENGINE-TICK-022** — Where `R` is 2, when a table that no stream produces makes one closed day `d` both the `due_day` of an open account's last statement and, by `dom(d) = cycle_day`, the day of its next cycle close, with `cycles_closed` 1, `C` at least 2, `minimum_due` 2,500 on that statement, and `cycle_payments`, `payments_window` and `past_due` 0, `Settlement` shall, at an effective TICK that closes day `d` alone, set `flags` of the new statement to 1 (`PAST_DUE`), because the due test of a day comes before its cycle close.
+- [x] **NC-GYM-CARD-ENGINE-TICK-023** — Where `R` is 2, when an effective TICK closes the `due_day` of an account's last statement, `minimum_due` of that statement is 2,500, `cycle_payments` is 4,294,967,296 (`2^32`) and `past_due` is 0, `Settlement` shall leave `past_due` at 0.
 
 ## Settlement: determinism
 
-- [ ] **NC-GYM-CARD-ENGINE-TICK-006** — The slot table `Settlement` leaves after a TICK shall be the same for any `tick_id`, given equal `timestamp_ns` and an equal table before the call.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-007** — A newly constructed `Settlement` and one that has handled earlier TICKs shall leave equal tables, given the same manifest, the same TICK and equal tables before the call; for a `Settlement` made by `assemble`, where since its last effective TICK only the operators, on records of its source, have changed the table.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-008** — `Settlement` shall read no clock.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-009** — `Settlement` shall perform no file, network or terminal I/O.
+- [x] **NC-GYM-CARD-ENGINE-TICK-006** — The slot table `Settlement` leaves after a TICK shall be the same for any `tick_id`, given equal `timestamp_ns` and an equal table before the call.
+- [x] **NC-GYM-CARD-ENGINE-TICK-007** — A newly constructed `Settlement` and one that has handled earlier TICKs shall leave equal tables, given the same manifest, the same TICK and equal tables before the call; for a `Settlement` made by `assemble`, where since its last effective TICK only the operators, on records of its source, have changed the table.
+- [x] **NC-GYM-CARD-ENGINE-TICK-008** — `Settlement` shall read no clock.
+- [x] **NC-GYM-CARD-ENGINE-TICK-009** — `Settlement` shall perform no file, network or terminal I/O.
 
 ## Settlement: bounds
 
-- [ ] **NC-GYM-CARD-ENGINE-TICK-010** — Where `R` is 1, `Settlement` shall change no byte outside bytes `0..32` of the WORLD slot, bytes `2..4`, `8..24` and `28..32` of AUTH slots, bytes `0..28` of LEDGER slots, bytes `0..41` of STATEMENT slots, and bytes `48..51` and `52..64` of APPROVAL slots.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-018** — Where `R` is 2, `Settlement` shall change no byte outside bytes `0..32` of the WORLD slot, bytes `2..4`, `8..24` and `28..32` of AUTH slots, bytes `0..28`, `32..38` and `48..57` of LEDGER slots, bytes `0..42` and `44..56` of STATEMENT slots, and bytes `48..51` and `52..64` of APPROVAL slots.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-019** — Where `R` is 1, the bytes `Settlement` writes at a TICK shall be the same for any content of bytes `28..64` of LEDGER slots and bytes `41..64` of STATEMENT slots.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-011** — If any account's AUTH slot does not satisfy `window_base <= window_next <= N` at an effective TICK, then `Settlement` shall panic, in debug and release builds alike.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-012** — If, at an effective TICK, `cycles_closed` of any account exceeds `C`, then `Settlement` shall panic before it writes any byte, in debug and release builds alike.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-014** — When `Settlement` panics on a TICK, every byte of the slot table shall be as it was before the call, except on the second check of `NC-GYM-CARD-ENGINE-SETTLE-076`.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-015** — `Settlement` shall not panic for any content of the slot table and any TICK, at `R` = 1 and at `R` = 2, except on the bounds of `NC-GYM-CARD-ENGINE-TICK-011` and `NC-GYM-CARD-ENGINE-TICK-012` and, in a build with debug assertions, on the two checks of `NC-GYM-CARD-ENGINE-SETTLE-076`.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-016** — `Settlement` shall compute every sum and difference that it stores in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), in debug and release builds alike.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-017** — `Settlement` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that `window_base + 16` with `AUTH.window_base` (`u16` at byte 2) = 65,530 is 65,546 and selects no request number below it.
-- [ ] **NC-GYM-CARD-ENGINE-TICK-013** — `Settlement` shall allocate no heap memory while handling a TICK that does not end in a panic.
+- [x] **NC-GYM-CARD-ENGINE-TICK-010** — Where `R` is 1, `Settlement` shall change no byte outside bytes `0..32` of the WORLD slot, bytes `2..4`, `8..24` and `28..32` of AUTH slots, bytes `0..28` of LEDGER slots, bytes `0..41` of STATEMENT slots, and bytes `48..51` and `52..64` of APPROVAL slots.
+- [x] **NC-GYM-CARD-ENGINE-TICK-018** — Where `R` is 2, `Settlement` shall change no byte outside bytes `0..32` of the WORLD slot, bytes `2..4`, `8..24` and `28..32` of AUTH slots, bytes `0..28`, `32..38` and `48..57` of LEDGER slots, bytes `0..42` and `44..56` of STATEMENT slots, and bytes `48..51` and `52..64` of APPROVAL slots.
+- [x] **NC-GYM-CARD-ENGINE-TICK-019** — Where `R` is 1, the bytes `Settlement` writes at a TICK shall be the same for any content of bytes `28..64` of LEDGER slots and bytes `41..64` of STATEMENT slots.
+- [x] **NC-GYM-CARD-ENGINE-TICK-011** — If any account's AUTH slot does not satisfy `window_base <= window_next <= N` at an effective TICK, then `Settlement` shall panic, in debug and release builds alike.
+- [x] **NC-GYM-CARD-ENGINE-TICK-012** — If, at an effective TICK, `cycles_closed` of any account exceeds `C`, then `Settlement` shall panic before it writes any byte, in debug and release builds alike.
+- [x] **NC-GYM-CARD-ENGINE-TICK-014** — When `Settlement` panics on a TICK, every byte of the slot table shall be as it was before the call, except on the second check of `NC-GYM-CARD-ENGINE-SETTLE-076`.
+- [x] **NC-GYM-CARD-ENGINE-TICK-015** — `Settlement` shall not panic for any content of the slot table and any TICK, at `R` = 1 and at `R` = 2, except on the bounds of `NC-GYM-CARD-ENGINE-TICK-011` and `NC-GYM-CARD-ENGINE-TICK-012` and, in a build with debug assertions, on the two checks of `NC-GYM-CARD-ENGINE-SETTLE-076`.
+- [x] **NC-GYM-CARD-ENGINE-TICK-016** — `Settlement` shall compute every sum and difference that it stores in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), in debug and release builds alike.
+- [x] **NC-GYM-CARD-ENGINE-TICK-017** — `Settlement` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that `window_base + 16` with `AUTH.window_base` (`u16` at byte 2) = 65,530 is 65,546 and selects no request number below it.
+- [x] **NC-GYM-CARD-ENGINE-TICK-013** — `Settlement` shall allocate no heap memory while handling a TICK that does not end in a panic.
 
 ## Settlement: which approvals a step visits
 
 `Settlement::new` makes a handler without a source; `assemble` makes one with the source it is given. A slot is *noted* when a `pull` of that source returned a record with `category_code` 3 or 4 whose `domain_id` is that APPROVAL slot. An approval is *due* when, after the window close of the step, the confirm rule or the post rule of `rules-design.md` §6.3 applies to it. A *full scan* visits each of the `A × N` approvals once.
 
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-070** — When a `Settlement` made by `assemble` settles an effective TICK and no line of this section demands a full scan, it shall visit exactly the approvals with a request number in `window_base .. window_next` of their account before the step and those noted since the `pull` that brought the previous effective TICK, that `pull` included, each once.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-071** — After every TICK, a `Settlement` made by `assemble` shall leave the table that one made by `Settlement::new` leaves, given the same ingress, for any partition, batch size and ring capacity.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-072** — At the first effective TICK of a run, fresh or resumed from a savepoint image, `Settlement` shall make a full scan.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-073** — `Settlement` made by `Settlement::new` shall make a full scan at every effective TICK.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-074** — When a `pull` returned a slot to note while 65,536 noted slots were held, `Settlement` shall make a full scan at each effective TICK up to and including the first one that stands in a later `pull`.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-075** — When an approval is still due after a settlement step, `Settlement` shall make a full scan at the next effective TICK.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-076** — In a build with debug assertions, at an effective TICK that `Settlement` settles without a full scan: first, if an approval is due whose number is not in its account's window and whose slot is not among the noted ones, then `Settlement` shall panic before it writes any byte; second, if at the end of the step an approval is due by the confirm rule, or by the post rule with a `clearing_amount` other than 0, then `Settlement` shall panic within that step. Either message shall hold the slot and the TICK's `timestamp_ns`.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-077** — When a TICK is not effective, `Settlement` shall keep every noted slot for the next effective TICK.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-078** — The source that `assemble` puts around the caller's shall return the records, counts, errors and sidecar offsets of the caller's source unchanged, and pass on every `seek` and `restore_sidecar`.
-- [ ] **NC-GYM-CARD-ENGINE-SETTLE-079** — Noting slots and finding the approvals to visit shall allocate no heap memory after `assemble` has returned.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-070** — When a `Settlement` made by `assemble` settles an effective TICK and no line of this section demands a full scan, it shall visit exactly the approvals with a request number in `window_base .. window_next` of their account before the step and those noted since the `pull` that brought the previous effective TICK, that `pull` included, each once.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-071** — After every TICK, a `Settlement` made by `assemble` shall leave the table that one made by `Settlement::new` leaves, given the same ingress, for any partition, batch size and ring capacity.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-072** — At the first effective TICK of a run, fresh or resumed from a savepoint image, `Settlement` shall make a full scan.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-073** — `Settlement` made by `Settlement::new` shall make a full scan at every effective TICK.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-074** — When a `pull` returned a slot to note while 65,536 noted slots were held, `Settlement` shall make a full scan at each effective TICK up to and including the first one that stands in a later `pull`.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-075** — When an approval is still due after a settlement step, `Settlement` shall make a full scan at the next effective TICK.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-076** — In a build with debug assertions, at an effective TICK that `Settlement` settles without a full scan: first, if an approval is due whose number is not in its account's window and whose slot is not among the noted ones, then `Settlement` shall panic before it writes any byte; second, if at the end of the step an approval is due by the confirm rule, or by the post rule with a `clearing_amount` other than 0, then `Settlement` shall panic within that step. Either message shall hold the slot and the TICK's `timestamp_ns`.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-077** — When a TICK is not effective, `Settlement` shall keep every noted slot for the next effective TICK.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-078** — The source that `assemble` puts around the caller's shall return the records, counts, errors and sidecar offsets of the caller's source unchanged, and pass on every `seek` and `restore_sidecar`.
+- [x] **NC-GYM-CARD-ENGINE-SETTLE-079** — Noting slots and finding the approvals to visit shall allocate no heap memory after `assemble` has returned.
 
 ## The rules version of a run
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-143** — `assemble` shall give the operators and `Settlement` as `R` the value of the line `rules_version` of the `Manifest` it is given.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-144** — When the rules version in `ingress.manifest` is 1 or 2 and no start check fails, `start` shall run the stream with that version as `R`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-146** — If `run_constants` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-149** — If `run_constants` is given a `Manifest` with a run parameter or a derived `slot_count` that `rules-design.md` §2 does not accept, then it shall return `CARD-E-MANIFEST` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version` and the lines that rules version 2 adds (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.
+- [x] **NC-GYM-CARD-ENGINE-RUN-143** — `assemble` shall give the operators and `Settlement` as `R` the value of the line `rules_version` of the `Manifest` it is given.
+- [x] **NC-GYM-CARD-ENGINE-RUN-144** — When the rules version in `ingress.manifest` is 1 or 2 and no start check fails, `start` shall run the stream with that version as `R`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.
+- [x] **NC-GYM-CARD-ENGINE-RUN-146** — If `run_constants` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-149** — If `run_constants` is given a `Manifest` with a run parameter or a derived `slot_count` that `rules-design.md` §2 does not accept, then it shall return `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version` and the lines that rules version 2 adds (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.
 
 ## Assembly: `assemble`
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-001** — `assemble` shall build a pipeline with layout `0xA0` and profile `0x8020`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-002** — `assemble` shall set the pipeline's `slot_count` to the value `rules-design.md` §2.4 derives from the parameters of the parsed manifest it is given.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-003** — `assemble` shall give operators and `Settlement` the values of `A`, `START_DAY`, `DAYS`, `N`, `I` and `RUN_TAG` of the `Manifest` it is given.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-098** — `assemble` shall give `Settlement` as `C` the number of calendar months the manifest's dates touch (`rules-design.md` §2.1), whatever the manifest's line `statements_per_account` says.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-004** — No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` or `RUN_TAG`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-005** — `RUN_TAG` shall be the first 8 bytes of the SHA-256 of the manifest file's bytes, read as a little-endian `u64`, when that value is not 0.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-006** — If the first 8 bytes of the SHA-256 of the manifest file's bytes are all zero, then `RUN_TAG` shall be 1.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-007** — `assemble` shall accept each of the partitions `3`, `2,1`, `1,2` and `1,1,1`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-008** — Where `Topology::partition` is `None`, the pipeline built by `assemble` shall run in partition `3`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-009** — Where `Topology::batch_size` or `Topology::ring_capacity` is `None`, the pipeline built by `assemble` shall use the engine's default for that value.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-010** — Where `Topology` gives a batch size, a ring capacity or an ownership verification setting, the pipeline built by `assemble` shall use the given value.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-099** — `Topology::default()` shall leave ownership verification off.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-011** — If `assemble` is given a `Manifest` that `run_constants` accepts and a partition that does not split three operators into stages of at least one, then it shall return the engine's `NC-E-PARTITION` (exit code 78).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-012** — The pipeline built by `assemble` shall read ingress, write egress and dead letters, and perform every savepoint file operation only through the `Source`, the two `Sink`s and the `Storage` given to `assemble`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-013** — The pipeline built by `assemble` shall use the savepoint base path given to `assemble`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-014** — Where `Options::stop_at_epoch` is given, the pipeline built by `assemble` shall stop as the engine defines for that value.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-016** — When `run_constants` accepts the `Manifest` given to `assemble`, `assemble` shall call the tick function it is given exactly once, with `Settlement`, and register the handler the function returns.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-100** — If the tick function given to `assemble` returns an error, then `assemble` shall return that error unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-017** — Where the caller of `start` passes `NoWrappers`, the pipeline shall run on the `FileSource`, the `FileSink`s, the `FsStorage` and the `Settlement` that `start` made, without a wrapper between them other than those that `start` and `assemble` add.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-018** — `assemble` shall not itself open, create or lock any file.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-019** — When `assemble` is given a `Manifest` that `run_constants` accepts, for a stream or a savepoint image that `start` would refuse, it shall still return a pipeline, provided the engine's builder accepts the configuration.
+- [x] **NC-GYM-CARD-ENGINE-RUN-001** — `assemble` shall build a pipeline with layout `0xA0` and profile `0x8020`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-002** — `assemble` shall set the pipeline's `slot_count` to the value `rules-design.md` §2.4 derives from the parameters of the parsed manifest it is given.
+- [x] **NC-GYM-CARD-ENGINE-RUN-003** — `assemble` shall give operators and `Settlement` the values of `A`, `START_DAY`, `DAYS`, `N`, `I` and `RUN_TAG` of the `Manifest` it is given.
+- [x] **NC-GYM-CARD-ENGINE-RUN-098** — `assemble` shall give `Settlement` as `C` the number of calendar months the manifest's dates touch (`rules-design.md` §2.1), whatever the manifest's line `statements_per_account` says.
+- [x] **NC-GYM-CARD-ENGINE-RUN-004** — No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` or `RUN_TAG`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-005** — `RUN_TAG` shall be the first 8 bytes of the SHA-256 of the manifest file's bytes, read as a little-endian `u64`, when that value is not 0.
+- [x] **NC-GYM-CARD-ENGINE-RUN-006** — If the first 8 bytes of the SHA-256 of the manifest file's bytes are all zero, then `RUN_TAG` shall be 1.
+- [x] **NC-GYM-CARD-ENGINE-RUN-007** — `assemble` shall accept each of the partitions `3`, `2,1`, `1,2` and `1,1,1`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-008** — Where `Topology::partition` is `None`, the pipeline built by `assemble` shall run in partition `3`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-009** — Where `Topology::batch_size` or `Topology::ring_capacity` is `None`, the pipeline built by `assemble` shall use the engine's default for that value.
+- [x] **NC-GYM-CARD-ENGINE-RUN-010** — Where `Topology` gives a batch size, a ring capacity or an ownership verification setting, the pipeline built by `assemble` shall use the given value.
+- [x] **NC-GYM-CARD-ENGINE-RUN-099** — `Topology::default()` shall leave ownership verification off.
+- [x] **NC-GYM-CARD-ENGINE-RUN-011** — If `assemble` is given a `Manifest` that `run_constants` accepts and a partition that does not split three operators into stages of at least one, then it shall return the engine's `NC-E-PARTITION` (exit code 78).
+- [x] **NC-GYM-CARD-ENGINE-RUN-012** — The pipeline built by `assemble` shall read ingress, write egress and dead letters, and perform every savepoint file operation only through the `Source`, the two `Sink`s and the `Storage` given to `assemble`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-013** — The pipeline built by `assemble` shall use the savepoint base path given to `assemble`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-014** — Where `Options::stop_at_epoch` is given, the pipeline built by `assemble` shall stop as the engine defines for that value.
+- [x] **NC-GYM-CARD-ENGINE-RUN-016** — When `run_constants` accepts the `Manifest` given to `assemble`, `assemble` shall call the tick function it is given exactly once, with `Settlement`, and register the handler the function returns.
+- [x] **NC-GYM-CARD-ENGINE-RUN-100** — If the tick function given to `assemble` returns an error, then `assemble` shall return that error unchanged.
+- [x] **NC-GYM-CARD-ENGINE-RUN-017** — Where the caller of `start` passes `NoWrappers`, the pipeline shall run on the `FileSource`, the `FileSink`s, the `FsStorage` and the `Settlement` that `start` made, without a wrapper between them other than those that `start` and `assemble` add.
+- [x] **NC-GYM-CARD-ENGINE-RUN-018** — `assemble` shall not itself open, create or lock any file.
+- [x] **NC-GYM-CARD-ENGINE-RUN-019** — When `assemble` is given a `Manifest` that `run_constants` accepts, for a stream or a savepoint image that `start` would refuse, it shall still return a pipeline, provided the engine's builder accepts the configuration.
 
 ## Start: the lock
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-020** — If the path given to `start` as run directory does not exist, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66) without creating it.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-101** — If the path given to `start` as run directory names something other than a directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-021** — When `start` is called on an existing run directory, it shall take the lock through `lock_dir` before it performs any other check.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-102** — `lock_dir` shall take an exclusive lock with `std::fs::File::try_lock` on the file `lock` of the given directory.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-150** — `lock_dir` shall take, beside the lock on the file `lock`, an exclusive lock with `std::fs::File::try_lock` on the given directory itself.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-022** — When the file `lock` does not exist in the given directory, `lock_dir` shall create it.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-023** — While a `DirLock` for a run directory exists, in this or another process, `start` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) without waiting.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-103** — While a `DirLock` for a run directory exists, in this or another process, `lock_dir` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) without waiting.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-151** — While a `DirLock` for a run directory exists, in this or another process, `lock_dir` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) also when the file `lock` has been removed or replaced since the `DirLock` was taken.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-024** — If opening or locking the file `lock` fails for a reason other than a lock held elsewhere, then `lock_dir` shall refuse with `NC-E-IO` (exit code 74).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-152** — If opening or locking the given directory itself fails for a reason other than a lock held elsewhere, then `lock_dir` shall refuse with `NC-E-IO` (exit code 74).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-104** — When a `DirLock` is dropped, a following `lock_dir` on the same directory shall succeed.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-025** — `start` shall hold the lock on the run directory's file `lock` until it returns.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-153** — `start` shall hold the lock on the run directory itself until it returns.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-026** — When `start` ends, whether with an outcome, with an error or by a panic that unwinds through it, it shall have released the lock on the run directory's file `lock`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-027** — Neither `start` nor `lock_dir` shall remove the file `lock` from the run directory.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-105** — Neither `start` nor `lock_dir` shall write a byte to the file `lock`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-028** — When a process is killed with `SIGKILL` while its `start` holds the lock on a run directory, a later `start` on that directory shall obtain the lock without any clean-up.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-154** — If a symbolic link in the path given to `start` is turned to another directory after `start` has resolved the path, which it does once and before it takes the lock, then `start` shall lock, read and change only files of the directory the path led to when it was resolved.
+- [x] **NC-GYM-CARD-ENGINE-RUN-020** — If the path given to `start` as run directory does not exist, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66) without creating it.
+- [x] **NC-GYM-CARD-ENGINE-RUN-101** — If the path given to `start` as run directory names something other than a directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
+- [x] **NC-GYM-CARD-ENGINE-RUN-021** — When `start` is called on an existing run directory, it shall take the lock through `lock_dir` before it performs any other check.
+- [x] **NC-GYM-CARD-ENGINE-RUN-102** — `lock_dir` shall take an exclusive lock with `std::fs::File::try_lock` on the file `lock` of the given directory.
+- [x] **NC-GYM-CARD-ENGINE-RUN-150** — `lock_dir` shall take, beside the lock on the file `lock`, an exclusive lock with `std::fs::File::try_lock` on the given directory itself.
+- [x] **NC-GYM-CARD-ENGINE-RUN-022** — When the file `lock` does not exist in the given directory, `lock_dir` shall create it.
+- [x] **NC-GYM-CARD-ENGINE-RUN-023** — While a `DirLock` for a run directory exists, in this or another process, `start` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) without waiting.
+- [x] **NC-GYM-CARD-ENGINE-RUN-103** — While a `DirLock` for a run directory exists, in this or another process, `lock_dir` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) without waiting.
+- [x] **NC-GYM-CARD-ENGINE-RUN-151** — While a `DirLock` for a run directory exists, in this or another process, `lock_dir` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) also when the file `lock` has been removed or replaced since the `DirLock` was taken.
+- [x] **NC-GYM-CARD-ENGINE-RUN-024** — If opening or locking the file `lock` fails for a reason other than a lock held elsewhere, then `lock_dir` shall refuse with `NC-E-IO` (exit code 74).
+- [x] **NC-GYM-CARD-ENGINE-RUN-152** — If opening or locking the given directory itself fails for a reason other than a lock held elsewhere, then `lock_dir` shall refuse with `NC-E-IO` (exit code 74).
+- [x] **NC-GYM-CARD-ENGINE-RUN-104** — When a `DirLock` is dropped, a following `lock_dir` on the same directory shall succeed.
+- [x] **NC-GYM-CARD-ENGINE-RUN-025** — `start` shall hold the lock on the run directory's file `lock` until it returns.
+- [x] **NC-GYM-CARD-ENGINE-RUN-153** — `start` shall hold the lock on the run directory itself until it returns.
+- [x] **NC-GYM-CARD-ENGINE-RUN-026** — When `start` ends, whether with an outcome, with an error or by a panic that unwinds through it, it shall have released the lock on the run directory's file `lock`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-027** — Neither `start` nor `lock_dir` shall remove the file `lock` from the run directory.
+- [x] **NC-GYM-CARD-ENGINE-RUN-105** — Neither `start` nor `lock_dir` shall write a byte to the file `lock`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-028** — When a process is killed with `SIGKILL` while its `start` holds the lock on a run directory, a later `start` on that directory shall obtain the lock without any clean-up.
+- [x] **NC-GYM-CARD-ENGINE-RUN-154** — If a symbolic link in the path given to `start` is turned to another directory after `start` has resolved the path, which it does once and before it takes the lock, then `start` shall lock, read and change only files of the directory the path led to when it was resolved.
 
 ## Start: checks of options, manifest and stream
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-029** — If the partition given to `start` does not split three operators into stages of at least one, then `start` shall refuse with `NC-E-USAGE` (exit code 64).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-030** — If the batch size given to `start` is outside `1 ..= 2^20`, then `start` shall refuse with `NC-E-USAGE` (exit code 64).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-031** — If the ring capacity given to `start` is not a power of two in `1 ..= 2^20`, then `start` shall refuse with `NC-E-USAGE` (exit code 64).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-032** — If the `stop_at_epoch` given to `start` is 0, then `start` shall refuse with `NC-E-USAGE` (exit code 64).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-033** — If `ingress.manifest` does not exist in the run directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-034** — If `ingress.bin` does not exist in the run directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-106** — `start` shall open `ingress.manifest` and then `ingress.bin` before it judges the content of either, so that a failure to open one of them, a directory at its path included, takes precedence over a manifest it would refuse.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-035** — If the manifest reader of module `world` refuses the bytes of `ingress.manifest` as not following the grammar of `world-design.md` §6, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-036** — If the rules version in `ingress.manifest` is neither 1 nor 2, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-037** — If a run parameter in `ingress.manifest` is outside the values `rules-design.md` §2 accepts, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-038** — If the line `slot_count` or `statements_per_account` of `ingress.manifest` differs from the value `rules-design.md` §2.4 and §2.1 derive from the parameters in the same file, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-039** — If the length of `ingress.bin` differs from the length in `ingress.manifest`, then `start` shall refuse with `CARD-E-INGRESS-MISMATCH` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-040** — If the SHA-256 of `ingress.bin` differs from the one in `ingress.manifest`, then `start` shall refuse with `CARD-E-INGRESS-MISMATCH` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-041** — If the length of `ingress.bin` equals the manifest's and is not a multiple of 128 bytes, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-042** — If the last two records of `ingress.bin` do not have the `status_flag` values CHECKPOINT and END_OF_STREAM, in that order, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-107** — If `ingress.bin` matches its manifest and holds fewer than two records, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-043** — When the last two records of `ingress.bin` have the `status_flag` values CHECKPOINT and END_OF_STREAM but the host would reject the CHECKPOINT, `start` shall run the stream.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-044** — If a file operation during the start checks fails for a reason that no other start check names, then `start` shall refuse with `NC-E-IO` (exit code 74); a directory at the path of `ingress.manifest` or `ingress.bin` is such a failure.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-045** — If several start checks would fail, then `start` shall return the error of the first in this order: run directory, lock, partition, batch size, ring capacity, `stop_at_epoch`, opening `ingress.manifest`, opening `ingress.bin`, manifest content, length of `ingress.bin`, its SHA-256, end of the stream, savepoint images, `egress.bin`, `dlq.bin`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-046** — When `start` refuses at a start check, every file that existed in the run directory shall have the bytes it had before the call.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-047** — When `start` refuses at a start check, it shall have created no file in the run directory other than `lock`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-134** — `Options::validate` shall return, for any options, the error that `start` would return from its checks of partition, batch size, ring capacity and `stop_at_epoch`, in the order of `NC-GYM-CARD-ENGINE-RUN-045`, and otherwise success.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-135** — `Options::validate` shall perform no file operation.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-136** — If the options, `ingress.manifest` or `ingress.bin` would make `start` refuse in steps 2 to 6 of `engine-design.md` §5.4 (options, opening the two files, manifest, length and SHA-256 of the ingress, end of the stream), then `check_inputs` shall return the error, with the code name and exit code, that `start` would return for the same directory and options.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-137** — When no check of steps 2 to 6 of `engine-design.md` §5.4 fails for the given directory and options, `check_inputs` shall return the manifest parsed from the directory's `ingress.manifest`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-138** — If the options given to `check_inputs` are in range and the path given as directory does not exist or names something other than a directory, then `check_inputs` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-139** — `check_inputs` shall take no lock, so that its result is the same while a `DirLock` for the directory exists.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-140** — `check_inputs` shall create, change and remove no file and no directory.
+- [x] **NC-GYM-CARD-ENGINE-RUN-029** — If the partition given to `start` does not split three operators into stages of at least one, then `start` shall refuse with `NC-E-USAGE` (exit code 64).
+- [x] **NC-GYM-CARD-ENGINE-RUN-030** — If the batch size given to `start` is outside `1 ..= 2^20`, then `start` shall refuse with `NC-E-USAGE` (exit code 64).
+- [x] **NC-GYM-CARD-ENGINE-RUN-031** — If the ring capacity given to `start` is not a power of two in `1 ..= 2^20`, then `start` shall refuse with `NC-E-USAGE` (exit code 64).
+- [x] **NC-GYM-CARD-ENGINE-RUN-032** — If the `stop_at_epoch` given to `start` is 0, then `start` shall refuse with `NC-E-USAGE` (exit code 64).
+- [x] **NC-GYM-CARD-ENGINE-RUN-033** — If `ingress.manifest` does not exist in the run directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
+- [x] **NC-GYM-CARD-ENGINE-RUN-034** — If `ingress.bin` does not exist in the run directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
+- [x] **NC-GYM-CARD-ENGINE-RUN-106** — `start` shall open `ingress.manifest` and then `ingress.bin` before it judges the content of either, so that a failure to open one of them, a directory at its path included, takes precedence over a manifest it would refuse.
+- [x] **NC-GYM-CARD-ENGINE-RUN-035** — If the manifest reader of module `world` refuses the bytes of `ingress.manifest` as not following the grammar of `world-design.md` §6, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-036** — If the rules version in `ingress.manifest` is neither 1 nor 2, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-037** — If a run parameter in `ingress.manifest` is outside the values `rules-design.md` §2 accepts, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-038** — If the line `slot_count` or `statements_per_account` of `ingress.manifest` differs from the value `rules-design.md` §2.4 and §2.1 derive from the parameters in the same file, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-039** — If the length of `ingress.bin` differs from the length in `ingress.manifest`, then `start` shall refuse with `CARD-E-INGRESS-MISMATCH` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-040** — If the SHA-256 of `ingress.bin` differs from the one in `ingress.manifest`, then `start` shall refuse with `CARD-E-INGRESS-MISMATCH` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-041** — If the length of `ingress.bin` equals the manifest's and is not a multiple of 128 bytes, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-042** — If the last two records of `ingress.bin` do not have the `status_flag` values CHECKPOINT and END_OF_STREAM, in that order, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-107** — If `ingress.bin` matches its manifest and holds fewer than two records, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-043** — When the last two records of `ingress.bin` have the `status_flag` values CHECKPOINT and END_OF_STREAM but the host would reject the CHECKPOINT, `start` shall run the stream.
+- [x] **NC-GYM-CARD-ENGINE-RUN-044** — If a file operation during the start checks fails for a reason that no other start check names, then `start` shall refuse with `NC-E-IO` (exit code 74); a directory at the path of `ingress.manifest` or `ingress.bin` is such a failure.
+- [x] **NC-GYM-CARD-ENGINE-RUN-045** — If several start checks would fail, then `start` shall return the error of the first in this order: run directory, lock, partition, batch size, ring capacity, `stop_at_epoch`, opening `ingress.manifest`, opening `ingress.bin`, manifest content, length of `ingress.bin`, its SHA-256, end of the stream, savepoint images, `egress.bin`, `dlq.bin`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-046** — When `start` refuses at a start check, every file that existed in the run directory shall have the bytes it had before the call.
+- [x] **NC-GYM-CARD-ENGINE-RUN-047** — When `start` refuses at a start check, it shall have created no file in the run directory other than `lock`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-134** — `Options::validate` shall return, for any options, the error that `start` would return from its checks of partition, batch size, ring capacity and `stop_at_epoch`, in the order of `NC-GYM-CARD-ENGINE-RUN-045`, and otherwise success.
+- [x] **NC-GYM-CARD-ENGINE-RUN-135** — `Options::validate` shall perform no file operation.
+- [x] **NC-GYM-CARD-ENGINE-RUN-136** — If the options, `ingress.manifest` or `ingress.bin` would make `start` refuse in steps 2 to 6 of `engine-design.md` §5.4 (options, opening the two files, manifest, length and SHA-256 of the ingress, end of the stream), then `check_inputs` shall return the error, with the code name and exit code, that `start` would return for the same directory and options.
+- [x] **NC-GYM-CARD-ENGINE-RUN-137** — When no check of steps 2 to 6 of `engine-design.md` §5.4 fails for the given directory and options, `check_inputs` shall return the manifest parsed from the directory's `ingress.manifest`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-138** — If the options given to `check_inputs` are in range and the path given as directory does not exist or names something other than a directory, then `check_inputs` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
+- [x] **NC-GYM-CARD-ENGINE-RUN-139** — `check_inputs` shall take no lock, so that its result is the same while a `DirLock` for the directory exists.
+- [x] **NC-GYM-CARD-ENGINE-RUN-140** — `check_inputs` shall create, change and remove no file and no directory.
 
 ## Start: the image check `check_images`
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-048** — When neither savepoint image file exists, `check_images` shall return `Images::Absent`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-049** — When at least one savepoint image file exists and none is valid, `check_images` shall return `Images::Invalid`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-108** — When at least one savepoint image is valid and every valid one passes the checks, `check_images` shall return `Images::Valid`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-050** — If a valid savepoint image has a `slot_count` other than the one `rules-design.md` §2.4 derives from the manifest's parameters, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-051** — If a valid savepoint image has a profile other than `0x8020`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-155** — If a valid savepoint image has an `epoch_id` of 0, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-052** — If a valid savepoint image has an `ingress_record_offset` of 0, or the given `Source` holds no record at index `ingress_record_offset - 1`, which it reports by yielding none or by answering `seek` or `pull` with `NC-E-INPUT-TRUNCATED`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-053** — If the ingress record at index `ingress_record_offset - 1` of a valid savepoint image has a `timestamp_ns` other than the image's `barrier_timestamp_ns`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-054** — If the `run_tag` in the WORLD slot of a valid savepoint image is neither 0 nor the `RUN_TAG` of the manifest, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-055** — If a valid savepoint image passes the checks of slot count, profile, `epoch_id` and barrier record, and the `run_tag` in its WORLD slot is 0 (an image committed before settlement handled any TICK), then `check_images` shall refuse with `CARD-E-IMAGE-UNTAGGED` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-056** — When `check_images` refuses with `CARD-E-IMAGE-UNTAGGED`, the message shall say that the run directory must be started over from the first record.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-057** — If two savepoint images are valid and only the one with the lower epoch fails a check of `check_images`, then `check_images` shall refuse with that check's error.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-109** — If both savepoint images are valid and both fail a check of `check_images`, then `check_images` shall return the error of `sp.a`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-141** — If `sp.a` is valid and fails a check of `check_images`, then `check_images` shall return the error of `sp.a` also when the given `Source` would fail while the barrier record of `sp.b` is read.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-110** — If a valid savepoint image fails several checks, then `check_images` shall return the error of the first in the order slot count and profile, `epoch_id`, `ingress_record_offset` and barrier record, `run_tag`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-058** — `check_images` shall read every byte of each existing savepoint image file exactly once, through one `open` of the file; calls of `exists` and `len` do not count as reads.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-059** — `check_images` shall access savepoint image files only through the `Storage` it is given.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-060** — `check_images` shall read ingress records only through the `Source` it is given.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-061** — `check_images` shall write, create, rename and remove no file.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-062** — If reading a savepoint image through the given `Storage` fails for a reason other than the file being absent, then `check_images` shall refuse with `NC-E-IO` (exit code 74), also when the other image would fail a check.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-156** — If the memory for the bytes of a savepoint image file cannot be allocated, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-111** — If `seek` or `pull` of the given `Source` fails with an error other than `NC-E-INPUT-TRUNCATED` while `check_images` reads the barrier record of an image, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-063** — When every start check up to the end of the stream has passed, `start` shall apply `check_images` to the images `sp.a` and `sp.b` of the run directory.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-112** — If at least one savepoint image in the run directory is valid and step 8 of `start` finds no file at `egress.bin` or at `dlq.bin` after following symbolic links (a dangling link is a missing sink), then `start` shall refuse with `CARD-E-SINK-MISSING` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-048** — When neither savepoint image file exists, `check_images` shall return `Images::Absent`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-049** — When at least one savepoint image file exists and none is valid, `check_images` shall return `Images::Invalid`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-108** — When at least one savepoint image is valid and every valid one passes the checks, `check_images` shall return `Images::Valid`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-050** — If a valid savepoint image has a `slot_count` other than the one `rules-design.md` §2.4 derives from the manifest's parameters, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-051** — If a valid savepoint image has a profile other than `0x8020`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-155** — If a valid savepoint image has an `epoch_id` of 0, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-052** — If a valid savepoint image has an `ingress_record_offset` of 0, or the given `Source` holds no record at index `ingress_record_offset - 1`, which it reports by yielding none or by answering `seek` or `pull` with `NC-E-INPUT-TRUNCATED`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-053** — If the ingress record at index `ingress_record_offset - 1` of a valid savepoint image has a `timestamp_ns` other than the image's `barrier_timestamp_ns`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-054** — If the `run_tag` in the WORLD slot of a valid savepoint image is neither 0 nor the `RUN_TAG` of the manifest, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-055** — If a valid savepoint image passes the checks of slot count, profile, `epoch_id` and barrier record, and the `run_tag` in its WORLD slot is 0 (an image committed before settlement handled any TICK), then `check_images` shall refuse with `CARD-E-IMAGE-UNTAGGED` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-056** — When `check_images` refuses with `CARD-E-IMAGE-UNTAGGED`, the message shall say that the run directory must be started over from the first record.
+- [x] **NC-GYM-CARD-ENGINE-RUN-057** — If two savepoint images are valid and only the one with the lower epoch fails a check of `check_images`, then `check_images` shall refuse with that check's error.
+- [x] **NC-GYM-CARD-ENGINE-RUN-109** — If both savepoint images are valid and both fail a check of `check_images`, then `check_images` shall return the error of `sp.a`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-141** — If `sp.a` is valid and fails a check of `check_images`, then `check_images` shall return the error of `sp.a` also when the given `Source` would fail while the barrier record of `sp.b` is read.
+- [x] **NC-GYM-CARD-ENGINE-RUN-110** — If a valid savepoint image fails several checks, then `check_images` shall return the error of the first in the order slot count and profile, `epoch_id`, `ingress_record_offset` and barrier record, `run_tag`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-058** — `check_images` shall read every byte of each existing savepoint image file exactly once, through one `open` of the file; calls of `exists` and `len` do not count as reads.
+- [x] **NC-GYM-CARD-ENGINE-RUN-059** — `check_images` shall access savepoint image files only through the `Storage` it is given.
+- [x] **NC-GYM-CARD-ENGINE-RUN-060** — `check_images` shall read ingress records only through the `Source` it is given.
+- [x] **NC-GYM-CARD-ENGINE-RUN-061** — `check_images` shall write, create, rename and remove no file.
+- [x] **NC-GYM-CARD-ENGINE-RUN-062** — If reading a savepoint image through the given `Storage` fails for a reason other than the file being absent, then `check_images` shall refuse with `NC-E-IO` (exit code 74), also when the other image would fail a check.
+- [x] **NC-GYM-CARD-ENGINE-RUN-156** — If the memory for the bytes of a savepoint image file cannot be allocated, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
+- [x] **NC-GYM-CARD-ENGINE-RUN-111** — If `seek` or `pull` of the given `Source` fails with an error other than `NC-E-INPUT-TRUNCATED` while `check_images` reads the barrier record of an image, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
+- [x] **NC-GYM-CARD-ENGINE-RUN-063** — When every start check up to the end of the stream has passed, `start` shall apply `check_images` to the images `sp.a` and `sp.b` of the run directory.
+- [x] **NC-GYM-CARD-ENGINE-RUN-112** — If at least one savepoint image in the run directory is valid and step 8 of `start` finds no file at `egress.bin` or at `dlq.bin` after following symbolic links (a dangling link is a missing sink), then `start` shall refuse with `CARD-E-SINK-MISSING` (exit code 65).
 
 ## Start: running
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-064** — `start` shall use `sp` in the run directory as the savepoint base.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-065** — `start` shall use `egress.bin` and `dlq.bin` in the run directory as the egress and dead-letter sinks.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-066** — When the `exists` of the given `Storage`, which does not follow symbolic links, finds nothing at `egress.bin` or `dlq.bin` in the given directory, `create_sinks` shall create that file empty.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-113** — When the `exists` of the given `Storage`, which does not follow symbolic links, finds `egress.bin` or `dlq.bin` in the given directory, a dangling link included, `create_sinks` shall leave what stands there unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-067** — When both sink files exist, `create_sinks` shall sync the given directory once, through the `Storage` it is given.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-114** — `create_sinks` shall perform every file operation through the `Storage` it is given.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-115** — If a file operation of `create_sinks` fails, then it shall return `NC-E-IO` (exit code 74).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-116** — If `create_sinks` fails after it has created one sink file, then it shall leave that file in place.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-117** — When `assemble` has returned a pipeline, `start` shall call `create_sinks` on the run directory before the engine's restore begins.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-118** — If `create_sinks` fails, then `start` shall return its error without running the engine.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-119** — If `assemble` returns an error, then `start` shall return that error without having created a sink file.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-068** — `start` shall build its pipeline by calling `assemble` with the options its caller gave.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-069** — When the engine calls a method of the source, a sink or the storage, the call shall reach the value that the matching method of the caller's `Wrappers` returned.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-070** — No value returned by a method of the caller's `Wrappers` shall receive a call from `start`, before, during or after the run, other than a call of the engine that `start` forwards.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-120** — `start` shall call no method of the caller's `Wrappers` before every start check has passed.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-121** — When every start check has passed, `start` shall call the methods of the caller's `Wrappers` once each, in the order `source`, `egress`, `dlq`, `storage`, `tick`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-122** — If a method of the caller's `Wrappers` returns an error, then `start` shall return that error unchanged.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-123** — If a method of the caller's `Wrappers` returns an error, then `start` shall create no sink file and not run the engine.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-071** — When no savepoint image file exists in the run directory, `start` shall run the stream from its first record, whatever files the directory holds beside those `engine-design.md` §5.3 names.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-124** — When a run that started without a savepoint image ends, `egress.bin` and `dlq.bin` shall hold only records that this run wrote, whatever they held before.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-072** — When the images in a run directory pass `check_images`, `start` shall resume from them also when the partition, batch size or ring capacity differs from that of the run that wrote them.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-073** — If savepoint image files exist in the run directory, none is valid and every other start check passes, then `start` shall return the engine's `NC-E-SAVEPOINT-INVALID` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-125** — When `start` returns `NC-E-SAVEPOINT-INVALID`, sink files that existed before the call shall have the bytes they had.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-074** — If two valid savepoint images in the run directory have the same epoch and both pass `check_images`, then `start` shall return the engine's `NC-E-INVARIANT` (exit code 70).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-126** — If `Settlement` panics during a run, then `start` shall return the engine's `NC-E-INVARIANT` (exit code 70).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-127** — If the `stop_at_epoch` given to `start` is not 0 and not above the restored epoch, then `start` shall return the engine's `NC-E-USAGE` (exit code 64).
+- [x] **NC-GYM-CARD-ENGINE-RUN-064** — `start` shall use `sp` in the run directory as the savepoint base.
+- [x] **NC-GYM-CARD-ENGINE-RUN-065** — `start` shall use `egress.bin` and `dlq.bin` in the run directory as the egress and dead-letter sinks.
+- [x] **NC-GYM-CARD-ENGINE-RUN-066** — When the `exists` of the given `Storage`, which does not follow symbolic links, finds nothing at `egress.bin` or `dlq.bin` in the given directory, `create_sinks` shall create that file empty.
+- [x] **NC-GYM-CARD-ENGINE-RUN-113** — When the `exists` of the given `Storage`, which does not follow symbolic links, finds `egress.bin` or `dlq.bin` in the given directory, a dangling link included, `create_sinks` shall leave what stands there unchanged.
+- [x] **NC-GYM-CARD-ENGINE-RUN-067** — When both sink files exist, `create_sinks` shall sync the given directory once, through the `Storage` it is given.
+- [x] **NC-GYM-CARD-ENGINE-RUN-114** — `create_sinks` shall perform every file operation through the `Storage` it is given.
+- [x] **NC-GYM-CARD-ENGINE-RUN-115** — If a file operation of `create_sinks` fails, then it shall return `NC-E-IO` (exit code 74).
+- [x] **NC-GYM-CARD-ENGINE-RUN-116** — If `create_sinks` fails after it has created one sink file, then it shall leave that file in place.
+- [x] **NC-GYM-CARD-ENGINE-RUN-117** — When `assemble` has returned a pipeline, `start` shall call `create_sinks` on the run directory before the engine's restore begins.
+- [x] **NC-GYM-CARD-ENGINE-RUN-118** — If `create_sinks` fails, then `start` shall return its error without running the engine.
+- [x] **NC-GYM-CARD-ENGINE-RUN-119** — If `assemble` returns an error, then `start` shall return that error without having created a sink file.
+- [x] **NC-GYM-CARD-ENGINE-RUN-068** — `start` shall build its pipeline by calling `assemble` with the options its caller gave.
+- [x] **NC-GYM-CARD-ENGINE-RUN-069** — When the engine calls a method of the source, a sink or the storage, the call shall reach the value that the matching method of the caller's `Wrappers` returned.
+- [x] **NC-GYM-CARD-ENGINE-RUN-070** — No value returned by a method of the caller's `Wrappers` shall receive a call from `start`, before, during or after the run, other than a call of the engine that `start` forwards.
+- [x] **NC-GYM-CARD-ENGINE-RUN-120** — `start` shall call no method of the caller's `Wrappers` before every start check has passed.
+- [x] **NC-GYM-CARD-ENGINE-RUN-121** — When every start check has passed, `start` shall call the methods of the caller's `Wrappers` once each, in the order `source`, `egress`, `dlq`, `storage`, `tick`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-122** — If a method of the caller's `Wrappers` returns an error, then `start` shall return that error unchanged.
+- [x] **NC-GYM-CARD-ENGINE-RUN-123** — If a method of the caller's `Wrappers` returns an error, then `start` shall create no sink file and not run the engine.
+- [x] **NC-GYM-CARD-ENGINE-RUN-071** — When no savepoint image file exists in the run directory, `start` shall run the stream from its first record, whatever files the directory holds beside those `engine-design.md` §5.3 names.
+- [x] **NC-GYM-CARD-ENGINE-RUN-124** — When a run that started without a savepoint image ends, `egress.bin` and `dlq.bin` shall hold only records that this run wrote, whatever they held before.
+- [x] **NC-GYM-CARD-ENGINE-RUN-072** — When the images in a run directory pass `check_images`, `start` shall resume from them also when the partition, batch size or ring capacity differs from that of the run that wrote them.
+- [x] **NC-GYM-CARD-ENGINE-RUN-073** — If savepoint image files exist in the run directory, none is valid and every other start check passes, then `start` shall return the engine's `NC-E-SAVEPOINT-INVALID` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-125** — When `start` returns `NC-E-SAVEPOINT-INVALID`, sink files that existed before the call shall have the bytes they had.
+- [x] **NC-GYM-CARD-ENGINE-RUN-074** — If two valid savepoint images in the run directory have the same epoch and both pass `check_images`, then `start` shall return the engine's `NC-E-INVARIANT` (exit code 70).
+- [x] **NC-GYM-CARD-ENGINE-RUN-126** — If `Settlement` panics during a run, then `start` shall return the engine's `NC-E-INVARIANT` (exit code 70).
+- [x] **NC-GYM-CARD-ENGINE-RUN-127** — If the `stop_at_epoch` given to `start` is not 0 and not above the restored epoch, then `start` shall return the engine's `NC-E-USAGE` (exit code 64).
 
 ## Outcome: resume point
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-075** — When the engine restores a savepoint image, `Outcome::resume.resumed` shall be true.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-076** — When the engine restores no savepoint image, `Outcome::resume` shall be not resumed, epoch 0 and first record 0.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-077** — When the engine restores a savepoint image, `Outcome::resume.first_record` shall be the index the engine passed to its last `seek` on the source.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-078** — When the engine restores a savepoint image, `Outcome::resume.epoch` shall be the `sequence_id` of the record the engine pulled before its last `seek` on the source.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-128** — `Outcome::resume` shall describe the calls the engine made, also when the source returned by the caller's `Wrappers::source` changes, delays or repeats them.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-129** — `start` shall forward every call the engine makes on the source, `sidecar_offset` and `restore_sidecar` included, to the source returned by `Wrappers::source`, and return that source's result to the engine.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-079** — When the engine returns success, every field of `Outcome::report` shall equal the field of the engine's `RunReport`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-075** — When the engine restores a savepoint image, `Outcome::resume.resumed` shall be true.
+- [x] **NC-GYM-CARD-ENGINE-RUN-076** — When the engine restores no savepoint image, `Outcome::resume` shall be not resumed, epoch 0 and first record 0.
+- [x] **NC-GYM-CARD-ENGINE-RUN-077** — When the engine restores a savepoint image, `Outcome::resume.first_record` shall be the index the engine passed to its last `seek` on the source.
+- [x] **NC-GYM-CARD-ENGINE-RUN-078** — When the engine restores a savepoint image, `Outcome::resume.epoch` shall be the `sequence_id` of the record the engine pulled before its last `seek` on the source.
+- [x] **NC-GYM-CARD-ENGINE-RUN-128** — `Outcome::resume` shall describe the calls the engine made, also when the source returned by the caller's `Wrappers::source` changes, delays or repeats them.
+- [x] **NC-GYM-CARD-ENGINE-RUN-129** — `start` shall forward every call the engine makes on the source, `sidecar_offset` and `restore_sidecar` included, to the source returned by `Wrappers::source`, and return that source's result to the engine.
+- [x] **NC-GYM-CARD-ENGINE-RUN-079** — When the engine returns success, every field of `Outcome::report` shall equal the field of the engine's `RunReport`.
 
 ## Outcome: verdict
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-080** — If a run without `stop_at_epoch` stops for a reason other than END_OF_STREAM, then the verdict of `start` shall list the failed check `EndCheck::Stop`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-081** — If, in a run without `stop_at_epoch`, `Outcome::resume.first_record` plus `records_in` differs from the number of records in `ingress.bin`, then the verdict of `start` shall list the failed check `EndCheck::RecordsRead`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-082** — If, after a run without `stop_at_epoch`, the `ingress_record_offset` of the valid savepoint image with the greatest epoch differs from the number of records in `ingress.bin` less one, then the verdict of `start` shall list the failed check `EndCheck::LastCommit`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-083** — If no valid savepoint image exists after a run without `stop_at_epoch`, then the verdict of `start` shall list the failed check `EndCheck::LastCommit` once, with `EndValue::NoImage` as the value found.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-084** — If a run given `stop_at_epoch` `e` stops for a reason other than `StopAtEpoch(g)` with `g >= e`, then the verdict of `start` shall list the failed check `EndCheck::Stop`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-085** — When a run is given `stop_at_epoch`, the verdict of `start` shall list neither `EndCheck::RecordsRead` nor `EndCheck::LastCommit`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-086** — If `Expected::last_epoch` is given and differs from `last_epoch` in the `RunReport`, then the verdict of `start` shall list the failed check `EndCheck::LastEpoch`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-087** — If `Expected::egress_records` is given and differs from the number of records in `egress.bin` at the end of the run, then the verdict of `start` shall list the failed check `EndCheck::EgressRecords`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-088** — If `Expected::dead_letters` is given and differs from the number of records in `dlq.bin` at the end of the run, then the verdict of `start` shall list the failed check `EndCheck::DeadLetters`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-089** — Where a field of `Expected` is `None`, the verdict of `start` shall not list the check of that field.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-090** — When several end checks fail, the verdict of `start` shall list each of them exactly once, also when the failure of one implies that of another.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-130** — The verdict of `start` shall list failed checks in the order `Stop`, `RecordsRead`, `LastCommit`, `LastEpoch`, `EgressRecords`, `DeadLetters`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-131** — When no end check fails, the verdict of `start` shall be `Verdict::Pass`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-091** — When the verdict of `start` lists a failed check, the entry shall hold the value required and the value found.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-092** — When the engine returns success and an end check fails, `start` shall return an `Outcome` and not an error.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-132** — If reading a file that an end check to be made needs fails, other than a savepoint image file being absent, then `start` shall return the error `NC-E-IO` (exit code 74) and no `Outcome`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-142** — `start` shall read for the end checks only the files that the checks to be made need: the savepoint images for `LastCommit`, `egress.bin` for `EgressRecords` and `dlq.bin` for `DeadLetters`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-133** — `start` shall read images and sinks for the end checks from the files of the run directory, not through the values returned by the caller's `Wrappers`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-093** — `start` shall write nothing to standard output or standard error, except what Rust's panic hook prints when an operator or the tick handler panics.
+- [x] **NC-GYM-CARD-ENGINE-RUN-080** — If a run without `stop_at_epoch` stops for a reason other than END_OF_STREAM, then the verdict of `start` shall list the failed check `EndCheck::Stop`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-081** — If, in a run without `stop_at_epoch`, `Outcome::resume.first_record` plus `records_in` differs from the number of records in `ingress.bin`, then the verdict of `start` shall list the failed check `EndCheck::RecordsRead`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-082** — If, after a run without `stop_at_epoch`, the `ingress_record_offset` of the valid savepoint image with the greatest epoch differs from the number of records in `ingress.bin` less one, then the verdict of `start` shall list the failed check `EndCheck::LastCommit`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-083** — If no valid savepoint image exists after a run without `stop_at_epoch`, then the verdict of `start` shall list the failed check `EndCheck::LastCommit` once, with `EndValue::NoImage` as the value found.
+- [x] **NC-GYM-CARD-ENGINE-RUN-084** — If a run given `stop_at_epoch` `e` stops for a reason other than `StopAtEpoch(g)` with `g >= e`, then the verdict of `start` shall list the failed check `EndCheck::Stop`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-085** — When a run is given `stop_at_epoch`, the verdict of `start` shall list neither `EndCheck::RecordsRead` nor `EndCheck::LastCommit`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-086** — If `Expected::last_epoch` is given and differs from `last_epoch` in the `RunReport`, then the verdict of `start` shall list the failed check `EndCheck::LastEpoch`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-087** — If `Expected::egress_records` is given and differs from the number of records in `egress.bin` at the end of the run, then the verdict of `start` shall list the failed check `EndCheck::EgressRecords`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-088** — If `Expected::dead_letters` is given and differs from the number of records in `dlq.bin` at the end of the run, then the verdict of `start` shall list the failed check `EndCheck::DeadLetters`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-089** — Where a field of `Expected` is `None`, the verdict of `start` shall not list the check of that field.
+- [x] **NC-GYM-CARD-ENGINE-RUN-090** — When several end checks fail, the verdict of `start` shall list each of them exactly once, also when the failure of one implies that of another.
+- [x] **NC-GYM-CARD-ENGINE-RUN-130** — The verdict of `start` shall list failed checks in the order `Stop`, `RecordsRead`, `LastCommit`, `LastEpoch`, `EgressRecords`, `DeadLetters`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-131** — When no end check fails, the verdict of `start` shall be `Verdict::Pass`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-091** — When the verdict of `start` lists a failed check, the entry shall hold the value required and the value found.
+- [x] **NC-GYM-CARD-ENGINE-RUN-092** — When the engine returns success and an end check fails, `start` shall return an `Outcome` and not an error.
+- [x] **NC-GYM-CARD-ENGINE-RUN-132** — If reading a file that an end check to be made needs fails, other than a savepoint image file being absent, then `start` shall return the error `NC-E-IO` (exit code 74) and no `Outcome`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-142** — `start` shall read for the end checks only the files that the checks to be made need: the savepoint images for `LastCommit`, `egress.bin` for `EgressRecords` and `dlq.bin` for `DeadLetters`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-133** — `start` shall read images and sinks for the end checks from the files of the run directory, not through the values returned by the caller's `Wrappers`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-093** — `start` shall write nothing to standard output or standard error, except what Rust's panic hook prints when an operator or the tick handler panics.
 
 ## Errors of the engine
 
-- [ ] **NC-GYM-CARD-ENGINE-RUN-096** — When the engine returns an error during `start`, `start` shall return that error with its code name and exit code unchanged.
+- [x] **NC-GYM-CARD-ENGINE-RUN-096** — When the engine returns an error during `start`, `start` shall return that error with its code name and exit code unchanged.
