@@ -43,7 +43,7 @@ Design: `sim-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 - [x] **NC-DST-SIM-FAULT-002** — When a `TornWrite { at_byte }` trigger matches a `write_at` of more than `at_byte` bytes, `SimStorage` shall apply only the first `at_byte` bytes of the buffer, mark the world crashed and return the simulated-crash error.
 - [x] **NC-DST-SIM-FAULT-003** — The harness shall match a trigger `Op(n)` to the operation with index `n` of the current run, whose operation indices restart at `0`, and a trigger `Point(name, epoch)` to the operation that `sim-design.md` §4.4 names within the commit it attributes to `epoch`.
 - [x] **NC-DST-SIM-FAULT-004** — If a pipeline run panics, or returns an error while the world is not crashed and the scenario expects no restore failure, then the harness shall fail the case.
-- [x] **NC-DST-SIM-FAULT-005** — When a run ends with the world crashed, the harness shall clear the crashed flag and build a new pipeline, and with it a new `Store`, over the same `SimStorage` files and ingress records, with a newly drawn partition, batch size, ring capacity, ownership setting and tick setting.
+- [x] **NC-DST-SIM-FAULT-005** — When a run ends with the world crashed, the harness shall clear the crashed flag and build a new pipeline, and with it a new `Store`, over the same `SimStorage` files and ingress records, with a newly drawn partition, batch size, ring capacity, ownership setting and, except in a marking case (`NC-DST-SIM-ORACLE-016`), tick setting.
 - [x] **NC-DST-SIM-FAULT-006** — Before each restart after a crash, the harness shall append between zero and three records of arbitrary bytes to each `SimSink`.
 - [x] **NC-DST-SIM-FAULT-007** — When the last run of a faulted scenario reaches the end of its stream, the harness shall require its egress bytes, DLQ bytes and export bytes to equal those of the scenario's baseline run (`NC-DST-SIM-FAULT-026`).
 - [x] **NC-DST-SIM-FAULT-008** — The harness shall take a world's export as the bytes of the image among `B.a` and `B.b` that `validate_bytes` accepts with the greatest `epoch_id`.
@@ -83,6 +83,12 @@ Design: `sim-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 - [x] **NC-DST-SIM-ORACLE-011** — After a case's last run, the harness shall require every slot of the export's slot region to equal the oracle's slot for that `domain_id`, or 64 zero bytes for a `domain_id` the oracle never touched.
 - [x] **NC-DST-SIM-ORACLE-012** — After a case's last run, the harness shall require the export header's `state_root` to equal `nc_core::savepoint::merkle_root` over the oracle's `slot_count × 64`-byte slot array.
 - [x] **NC-DST-SIM-ORACLE-013** — After a case's last run, the harness shall require every egress record to carry `status_flag = 0x02` (`ALERT`).
+
+- [ ] **NC-DST-SIM-ORACLE-014** — The marking suite shall run one marking case (`sim-design.md` §7.4) for each case seed of the property suite, drawn from that seed alone.
+- [ ] **NC-DST-SIM-ORACLE-015** — In each marking case, the harness shall require the run whose handler is registered through `marking_tick_handler` and the run whose same handler is registered through `tick_handler`, both over a fresh world, with the same stream and settings and without faults, to make the same number of commits and to hold equal bytes in `B.a` and equal bytes in `B.b` at the end of each.
+- [ ] **NC-DST-SIM-ORACLE-016** — In each marking case, the harness shall require egress, DLQ and export of a run with the `marking_tick_handler` under one to three `Crash` or `TornWrite` faults, restarted until it reaches the end of the stream with new settings and the same handler, to equal those of the case's fault-free run with the `tick_handler`.
+- [ ] **NC-DST-SIM-ORACLE-017** — The handler of a marking case shall draw its steps from the case's handler seed, the tick id and the table's bytes, and over the suite's default cases shall make each step kind of `sim-design.md` §7.4 (a read, a slot taken and left unchanged, a field setter, a whole-view store, `write_slot`, `load`, no step) at least once.
+- [ ] **NC-DST-SIM-ORACLE-018** — When a marking case is run with a handler that changes a slot byte on a page that neither it nor a dispatched record marks before the next commit, the harness shall report the case as failed.
 
 ## Undefined Behaviour (`-UB-`)
 

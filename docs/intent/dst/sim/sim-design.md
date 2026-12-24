@@ -196,6 +196,16 @@ After the last run of a case:
 - the export header's `state_root` equals `nc_core::savepoint::merkle_root` over the oracle's slot array (`slot_count × 64` bytes);
 - the crash-window guarantee of §6.1, the drain checks of §3.2, the order checks of §4.3 and the determinism check of §4.2 hold.
 
+### 7.4 Marking tick handlers
+
+A tick handler that marks the pages it writes (`MarkingTickHandler`, runtime LLD §4) must commit what a handler of the other kind commits when every page is marked. A page it changed and nobody marked would be absent from an image, and the oracle has no tick handler to miss it with. The **marking suite** therefore compares the engine with itself, over the same case seeds as the property suite (§3.1).
+
+- **Case.** The stream and slot count of §7.2, with valid TICKs at 5% of positions instead of 1%; the settings of a run as in §7.2; a handler seed; and one to three `Crash` or `TornWrite` faults.
+- **The handler.** One function of the handler seed, the tick id and the table's bytes, written over the operations that `StateTable` and `MarkingTable` share, so that the same code is registered as either kind. At a TICK it does zero to 64 steps, each on a drawn slot: read it; take it for writing and change nothing; set one field; store a whole view; or write 64 bytes through `write_slot`. What it writes is drawn and mixed with the bytes it read. Every 16th TICK on average it ends with a `load` of a table that differs from the live one in one slot. A quarter of the TICKs do no step.
+- **Every barrier.** The case runs once with the handler registered through `tick_handler`, the **reference run**, and once through `marking_tick_handler`, both over a fresh world with the same settings. At the end of every commit the harness keeps the content of `B.a` and `B.b`. The two runs must have the same number of commits and equal contents at each, and equal egress and DLQ at the end.
+- **Crashes and restores.** The marking handler runs again over a fresh world under the fault plan, restarted as in §6.1 with new settings and the same handler. `Op(n)` and `TornWrite` faults are drawn against the operation log of the marking run without faults. After the last run egress, DLQ and export must equal the reference run's.
+- **The suite can fail.** The harness also runs the marking suite with a handler whose writes go to the live table without a mark, by way of a pointer from `SlotRef::as_ptr` of another slot, and requires it to report a difference.
+
 ## 8. Undefined-behaviour target (`miri`)
 
 `tests/ub.rs` runs under `cargo +nightly miri test -p nanocrick-dst --test ub` with miri's default isolation: no file system, no environment variables, no host clock in any assertion. It covers the code where `unsafe` and raw memory live:
@@ -208,7 +218,7 @@ The target calls the pipelines directly, without the case runner and its wall-ti
 
 ## 9. Reporting
 
-`cargo test -p nanocrick-dst` runs the short suite: the property suite with `NC_SIM_CASES` cases, the torn-header sweep, both bit-flip sweeps, the slow-sink cases and the `ub` target natively. The long suite is `NC_SIM_CASES=1000 cargo test -p nanocrick-dst --release --test sim`.
+`cargo test -p nanocrick-dst` runs the short suite: the property suite and the marking suite (§7.4) with `NC_SIM_CASES` cases each, the torn-header sweep, both bit-flip sweeps, the slow-sink cases and the `ub` target natively. The long suite is `NC_SIM_CASES=1000 cargo test -p nanocrick-dst --release --test sim`.
 
 With `NC_SIM_RESULTS=1`, the property suite, after running every case, appends one line to `crates/nanocrick-dst/RESULTS.md`:
 
@@ -226,6 +236,7 @@ With `NC_SIM_RESULTS=1`, the property suite, after running every case, appends o
 | Stall duration | Records the source hands out (`K` on the ingress clock), ended early by source exhaustion or 10,000 polls without progress | A count of yields of the stalled thread; wall time | The ingress clock is the harness's only time and measures exactly how much the pipeline buffered; the poll limit ends a stall that cannot progress (partition `3`, full rings) without letting wall time decide an outcome. |
 | Host validation in the oracle | Reuse `nc_core::validate::validate` | Re-implement the ordered status, CRC, reserved-byte, layout, domain and barrier checks | Validation is a pure, ordered function with its own golden fixture (`G3`); a second copy would double the oracle past 30 lines and test validation twice. What only a differential test can check is the stateful chain across stages, restores and crashes. |
 | Merkle root in the oracle | Reuse `merkle_root` over the oracle's array | Re-implement the tree | The tree has known-answer vectors (state LLD §9 table); the oracle comparison targets slot contents, which the root then summarises. |
+| Proof that a marking tick handler's pages all reach the savepoint | The engine against itself: the same handler registered as either kind, both images compared after every commit | The oracle; the final export alone | The oracle models no handler, and marking the whole table is the behaviour that cannot miss a page. An image that lacks a page is repaired when a later epoch marks the page again, so the end of a run can hide what a barrier in the middle had wrong. |
 | Storage under test | In-memory `SimStorage` behind the `Storage` trait | Real files on `tmpfs` | Memory lets a write tear at any byte and a bit flip between runs without root, mounts or a Linux-only file system, keeps cases fast and deterministic, and runs under miri isolation. `tmpfs` cannot tear a `pwrite` at a chosen byte. |
 | Durability model | Every applied operation is durable; ordering checked from the log | Discarding writes not followed by `sync_data` at a crash | The ordering obligations are checked directly (§4.3) and by the syscall trace; a lossy model is listed under deferred decisions. |
 | Fault triggers | Storage operation index and named points over the log | Counting sink calls too; the `fault-inject` hooks | Sink call counts vary between identical multi-stage runs (§4.2); storage operation sequences do not. The `fault-inject` hooks kill the process and need a separate build. |
