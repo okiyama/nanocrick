@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/sim/judge.rs
++++ b/gym/card-year/src/proof/sim/judge.rs
+@@ -107,7 +107,7 @@
+ pub fn tear(before: &[u8], whole: &[u8], found: &[u8], offset: usize, at: usize) -> Tear {
+     match is_torn(before, whole, found, offset, at) {
+         false => Tear::Not,
+-        true if found == whole || found == before => Tear::NoTrace,
++        true if found == whole => Tear::NoTrace,
+         true => Tear::Shown,
+     }
+ }

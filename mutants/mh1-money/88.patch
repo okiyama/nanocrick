@@ -1,0 +1,12 @@
+# a record without CRC_PRESENT counts as sealed
+--- a/gym/card-year/src/wire/record.rs
++++ b/gym/card-year/src/wire/record.rs
+@@ -247,7 +247,7 @@
+ /// does not pass a record without the flag.
+ // @spec NC-GYM-CARD-RULES-WIRE-034, NC-GYM-CARD-RULES-WIRE-118
+ pub fn is_sealed(record: &WireRecord) -> bool {
+-    record.record_flags & NC_RECFLAG_CRC_PRESENT != 0 && record.record_crc32 == record_crc32(record)
++    true && record.record_crc32 == record_crc32(record)
+ }
+ 
+ /// The 128 bytes of a record as they stand in a file (§3.1; WIRE-033).

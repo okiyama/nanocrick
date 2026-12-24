@@ -1,0 +1,12 @@
+# ticks_ignored saturates
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -66,7 +66,7 @@
+             self.visited = settled.visited;
+         } else {
+             world.set_run_tag(step.k.run_tag());
+-            world.set_ticks_ignored(world.ticks_ignored().wrapping_add(1));
++            world.set_ticks_ignored(world.ticks_ignored().saturating_add(1));
+         }
+     }
+ }

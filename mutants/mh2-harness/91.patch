@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/attack_cmd.rs
++++ b/gym/card-year/src/proof/attack_cmd.rs
+@@ -93,7 +93,7 @@
+         Ok(Some(lock)) => lock,
+         Ok(None) => {
+             let why = format!("suite {}: {} is locked, so another command runs this suite here", suite.name(), lock_path.display());
+-            return SuiteEnd { report: None, end: Ok(CommandEnd { unavailable: vec![why], ..CommandEnd::default() }) };
++            return SuiteEnd { report: None, end: Ok(CommandEnd { unavailable: Vec::new(), ..CommandEnd::default() }) };
+         }
+         Err(e) => return SuiteEnd { report: None, end: Err(error(&lock_path, e)) },
+     };

@@ -1,0 +1,12 @@
+# the last day of a leap year is read as day 0 of the next
+--- a/gym/card-year/src/wire/date.rs
++++ b/gym/card-year/src/wire/date.rs
+@@ -37,7 +37,7 @@
+     // from 0000-03-01 is 1970-01-01. `yoe` is the year of the 400-year era, `doy` the day of the year.
+     let z = u64::from(day) + 719_468;
+     let (era, doe) = (z / 146_097, z % 146_097);
+-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
++    let yoe = (doe - doe / 1_460 + doe / 36_525 - doe / 146_096) / 365;
+     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+     let mp = (5 * doy + 2) / 153;
+     let month = if mp < 10 { mp + 3 } else { mp - 9 };

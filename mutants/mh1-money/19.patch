@@ -1,0 +1,14 @@
+# settled_s is written only by a confirmation
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -263,7 +263,9 @@
+             let confirmed = confirm(&mut approval, &mut ledger);
+             let posted = post(&mut approval, &mut ledger);
+             if confirmed || posted {
+-                approval.set_settled_s(second);
++                if confirmed {
++                    approval.set_settled_s(second);
++                }
+                 settled.due |= is_due(&approval);
+             }
+             settled.visited = settled.visited.wrapping_add(1);

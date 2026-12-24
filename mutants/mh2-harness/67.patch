@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/sim/tally.rs
++++ b/gym/card-year/src/proof/sim/tally.rs
+@@ -114,7 +114,7 @@
+     let counts = fault_counts(results);
+     let gap = |kind: &String| {
+         let FaultCount { planned, landed } = counts.get(kind).copied().unwrap_or_default();
+-        (landed == 0 || landed != planned).then(|| format!("{kind}: {planned} planned, {landed} landed; required as many as planned and at least one"))
++        (landed == 0).then(|| format!("{kind}: {planned} planned, {landed} landed; required as many as planned and at least one"))
+     };
+     kinds.iter().filter_map(gap).collect()
+ }

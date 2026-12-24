@@ -1,0 +1,12 @@
+# open_to_buy is derived for open accounts only
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -341,7 +341,7 @@
+     fn derive_open_to_buy(&self, account: u32) {
+         let (mut auth, ledger) = (self.auth(account), self.ledger(account));
+         let limit = i64::from(auth.credit_limit());
+-        auth.set_open_to_buy(limit.wrapping_sub(ledger.posted_balance()).wrapping_sub(ledger.confirmed_holds()));
++        auth.set_open_to_buy(if auth.status() == ACCOUNT_IS_OPEN { limit.wrapping_sub(ledger.posted_balance()).wrapping_sub(ledger.confirmed_holds()) } else { auth.open_to_buy() });
+     }
+ }
+ 

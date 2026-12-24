@@ -1,0 +1,12 @@
+# slot_count 2^32 - 1 is refused
+--- a/gym/card-year/src/wire/plan.rs
++++ b/gym/card-year/src/wire/plan.rs
+@@ -189,7 +189,7 @@
+         }
+         let statements = months_touched(p.start_day, p.days);
+         let slot_count = slot_count_of(p.accounts, statements, p.approvals);
+-        if slot_count > MAX_SLOT_COUNT {
++        if slot_count >= MAX_SLOT_COUNT {
+             return refuse("slot_count", format!("slot_count must be at most {MAX_SLOT_COUNT}, and these parameters give {slot_count}"));
+         }
+         // Every id is below `slot_count`, so nothing from here on leaves 32 bits; every time is below 2^63.

@@ -1,0 +1,12 @@
+# the window sum is credited in 32 bits
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -275,7 +275,7 @@
+     fn credit_payments(&self, account: u32) {
+         let mut ledger = self.ledger(account);
+         // Below 2^48, so the cast keeps the value.
+-        let paid = ledger.payments_window() as i64;
++        let paid = ledger.payments_window() as u32 as i64;
+         if paid == 0 {
+             return;
+         }

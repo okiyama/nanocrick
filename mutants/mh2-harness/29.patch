@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -663,7 +663,7 @@
+         }
+         let ts = record.timestamp_ns;
+         match record.status_flag {
+-            status::TICK if (constants.start_ns()..=constants.end_ns()).contains(&ts) && last_tick.is_none_or(|last| ts > last) => {
++            status::TICK if (constants.start_ns()..constants.end_ns()).contains(&ts) && last_tick.is_none_or(|last| ts > last) => {
+                 last_tick = Some(ts);
+                 clean = true;
+             }

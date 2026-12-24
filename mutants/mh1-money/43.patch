@@ -1,0 +1,12 @@
+# cycle day 6 is due on day 29
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -434,7 +434,7 @@
+ /// comes within the next 31 days.
+ // @spec NC-GYM-CARD-RULES-STMT-031, NC-GYM-CARD-RULES-STMT-032
+ fn due_day(cut_day: u32, cycle_day: u8) -> u32 {
+-    let due_dom = if cycle_day <= 5 { cycle_day + 23 } else { cycle_day - 5 };
++    let due_dom = if cycle_day <= 6 { cycle_day + 23 } else { cycle_day - 5 };
+     let mut day = cut_day + MIN_DAYS_TO_PAY;
+     while dom(day) != due_dom {
+         day += 1;

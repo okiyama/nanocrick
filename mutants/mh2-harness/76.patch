@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/sim/cases.rs
++++ b/gym/card-year/src/proof/sim/cases.rs
+@@ -274,7 +274,7 @@
+ // @spec NC-GYM-CARD-PROOF-285
+ fn attacked_headers(log: &[OpEntry]) -> Vec<u64> {
+     let headers = |created: bool| log.iter().filter(move |o| o.method == Method::WriteAt && o.offset == 0 && is_tmp(&o.path) == created).map(|o| o.index);
+-    headers(true).skip(1).take(1).chain(headers(false).take(2)).collect()
++    headers(true).skip(0).take(1).chain(headers(false).take(2)).collect()
+ }
+ 
+ /// The name of a region in ids and counts.

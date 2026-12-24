@@ -1,0 +1,15 @@
+# the closes of a day come before its due tests
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -142,10 +142,10 @@
+             }
+         }
+         for day in closed.start..closed.end {
++            self.close_day(day);
+             if self.has_payments() {
+                 self.test_due_day(day);
+             }
+-            self.close_day(day);
+         }
+         for account in 0..self.k.accounts() {
+             self.derive_open_to_buy(account);

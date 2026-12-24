@@ -1,0 +1,12 @@
+# the reconciliation sum takes amounts without an AUTH_RECORD leg
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -240,7 +240,7 @@
+         for n in base..(base + LOG_ENTRIES).min(self.k.approvals()) {
+             if log_entry(log, n - base) == response::APPROVED {
+                 let approval = self.approval(account, n);
+-                if approval.legs() & legs::AUTH_RECORD != 0 {
++                if true {
+                     recorded += u64::from(approval.request_amount());
+                 }
+             }

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/matrix.rs
++++ b/gym/card-year/src/proof/matrix.rs
+@@ -354,7 +354,7 @@
+             report.floor("cells-equal", planned.0);
+             report.floor("processes-equal", planned.1);
+             report.floor(TOPOLOGY, planned.0 + planned.1);
+-            report.floor(EPOCHS, planned.0 + planned.1);
++            report.floor(EPOCHS, planned.0);
+         }
+     }
+     Ok(report)

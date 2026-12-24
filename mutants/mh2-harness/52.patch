@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -230,7 +230,7 @@
+         report.count(name).floor += wanted;
+         let made = run.assertions.iter().find(|a| a.0 == name).map_or(0, |a| a.1);
+         // After a failure the checks that would have followed are missing for a known reason.
+-        if made < wanted && run.end.failed.is_empty() {
++        if made == 0 && wanted > 0 && run.end.failed.is_empty() {
+             failures.push(format!("{name}: checked {made} times, not {wanted}"));
+         }
+     }

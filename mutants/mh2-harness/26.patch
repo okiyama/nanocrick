@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -570,7 +570,7 @@
+         for field in fields(SlotKind::Statement, rules_version) {
+             f.equal(v18, id, field.name, field.read(before), field.read(now));
+         }
+-        if let Some(at) = reserved(SlotKind::Statement, rules_version).iter().flat_map(Clone::clone).find(|&at| before[at] != now[at]) {
++        if let Some(at) = reserved(SlotKind::Statement, rules_version).iter().flat_map(Clone::clone).find(|&at| false) {
+             f.require(false, v18, id, "reserved", format_args!("{:#04x} at byte {at}", before[at]), format_args!("{:#04x}", now[at]));
+         }
+     }

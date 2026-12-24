@@ -1,0 +1,12 @@
+# a second presentment before settlement replaces the first
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -96,7 +96,7 @@
+     fn clear(&self, rec: &WireRecord, slot: SlotRef<'_>) -> Verdict {
+         let mut approval = ApprovalSlot(slot);
+         let received = approval.legs();
+-        if received & legs::CLEARING == 0 {
++        if (received & legs::CLEARING == 0 || approval.posted() == 0) {
+             approval.set_legs(received | legs::CLEARING);
+             approval.set_clearing_amount(rec.primary_value as u32);
+             approval.set_clearing_s(self.constants.stored_second(rec.timestamp_ns));

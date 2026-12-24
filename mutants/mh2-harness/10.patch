@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/compare.rs
++++ b/gym/card-year/src/proof/compare.rs
+@@ -824,7 +824,7 @@
+         }
+     }
+     // What was run, not what was judged: a case that never reached its judgement leaves the assertion below this.
+-    report.floor(AGREES, ran);
++    report.floor(AGREES, report.cases_passed);
+     Ok(report)
+ }
+ 

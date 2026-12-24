@@ -1,0 +1,12 @@
+# payments before the first statement are not credited until one is cut
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -137,7 +137,7 @@
+             } else {
+                 self.settle_approvals(account, 0..self.k.approvals(), &mut settled);
+             }
+-            if self.has_payments() {
++            if self.has_payments() && self.ledger(account).cycles_closed() > 0 {
+                 self.credit_payments(account);
+             }
+         }

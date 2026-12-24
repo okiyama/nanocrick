@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -310,7 +310,7 @@
+         let (previous, new) = (i128::from(s.previous_balance()), i128::from(s.new_balance()));
+         f.equal(Invariant::V(3), id, "status", STATEMENT_IS_CUT.into(), s.status().into());
+         f.equal(Invariant::V(3), id, "cycle_index", cycle.into(), s.cycle_index().into());
+-        f.equal(Invariant::V(3), id, "previous_balance", last, previous);
++        f.equal(Invariant::V(3), id, "previous_balance", if cycle == 0 { previous } else { last }, previous);
+         let payments = if c.rules_version() == 2 { i128::from(s.payments()) } else { 0 };
+         f.equal(Invariant::V(3), id, "new_balance", previous + i128::from(s.purchases()) - payments, new);
+         last = new;

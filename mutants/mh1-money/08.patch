@@ -1,0 +1,12 @@
+# an ignored TICK does not write run_tag
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -65,7 +65,7 @@
+             self.visits.settled(settled.due);
+             self.visited = settled.visited;
+         } else {
+-            world.set_run_tag(step.k.run_tag());
++
+             world.set_ticks_ignored(world.ticks_ignored().wrapping_add(1));
+         }
+     }

@@ -1,0 +1,13 @@
+# the status is tested before the route
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -108,6 +108,9 @@
+ /// The response code for a leg (`rules-design.md` §5.3): the first test that fails gives it.
+ // @spec NC-GYM-CARD-ENGINE-OPS-018, NC-GYM-CARD-ENGINE-OPS-019, NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-AUTH-025, NC-GYM-CARD-RULES-AUTH-026, NC-GYM-CARD-RULES-AUTH-027, NC-GYM-CARD-RULES-AUTH-028, NC-GYM-CARD-RULES-AUTH-029
+ fn credit_decision(rec: &WireRecord, auth: &AuthSlot<SlotRef<'_>>) -> u8 {
++    if auth.status() != ACCOUNT_IS_OPEN {
++        return response::DECLINED_NOT_OPEN;
++    }
+     if rec.op_scratch[ROUTE_SCRATCH] != ROUTE_AGREES {
+         return response::DECLINED_NO_ROUTE;
+     }

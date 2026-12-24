@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -524,7 +524,7 @@
+     let v17 = Invariant::V(17);
+     let promised = input.header.egress_record_offset;
+     let there = (egress.len() / 128) as u64;
+-    f.require(there >= promised, v17, 0, "egress_record_offset", format_args!("{promised} records in the egress file"), there);
++    f.require(true, v17, 0, "egress_record_offset", format_args!("{promised} records in the egress file"), there);
+ 
+     // Per approval slot id: whether the table counts it as approved, and its records.
+     let mut seen: BTreeMap<u32, (bool, u64)> = BTreeMap::new();

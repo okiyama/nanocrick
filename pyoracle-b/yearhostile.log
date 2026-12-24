@@ -1,0 +1,11 @@
+mutate 0
+run 0
+model 0
+egress.bin: EQUAL (228607 records)
+dlq.bin: EQUAL (504 records)
+exports: 1 of 1 compared are EQUAL; epochs 367..367
+RESULT equal
+out-year-hostile.txt:digest          464b7e38edeca03aeb95245681d63a8a3239ed4140d8b1c7f310159c610c2615
+runs/year-hostile.stdout:digest     464b7e38edeca03aeb95245681d63a8a3239ed4140d8b1c7f310159c610c2615
+identity   73cb98767b1155ed8c7c7758f4342919fedba0f64a318f45cbdd10f9b6dd1c20
+stream     766942 records, 98168576 bytes

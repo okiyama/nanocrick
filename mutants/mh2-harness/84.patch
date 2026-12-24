@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/digest.rs
++++ b/gym/card-year/src/proof/digest.rs
+@@ -91,7 +91,7 @@
+             let ledger = LedgerSlot(slot);
+             counts.credited = counts.credited.wrapping_add(ledger.cycle_payments());
+             counts.waiting = counts.waiting.wrapping_add(ledger.payments_window());
+-            if ledger.past_due() == ACCOUNT_IS_PAST_DUE {
++            if false {
+                 add_one(&mut counts.missed);
+             }
+         }

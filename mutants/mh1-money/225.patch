@@ -1,0 +1,12 @@
+# the merchant category is cut to 8 bits
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -83,7 +83,7 @@
+         if received & legs::AUTH_RECORD == 0 {
+             let leg = LegPayload(&rec.payload);
+             approval.set_legs(received | legs::AUTH_RECORD);
+-            approval.set_mcc(leg.mcc());
++            approval.set_mcc(leg.mcc() & 0xFF);
+             approval.set_request_amount(rec.primary_value as u32);
+             approval.set_request_s(self.constants.stored_second(rec.timestamp_ns));
+             approval.set_merchant(leg.merchant());

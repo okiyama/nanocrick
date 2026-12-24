@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -93,7 +93,7 @@
+     let mut cases = Vec::new();
+     for ((stream, first), seeds, kills) in table {
+         // `year` runs under its schedule alone.
+-        if seeds > 0 && stream != YEAR {
++        if seeds > 1 && stream != YEAR {
+             cases.push(KillCase { stream, schedule: Schedule::Survivor0 });
+         }
+         cases.extend((first..).take(seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));

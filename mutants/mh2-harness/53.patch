@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -693,7 +693,7 @@
+         let mut writes: Vec<(u64, u64)> = calls.values().filter_map(|e| e.write).map(|(offset, length, _)| (offset, length)).collect();
+         writes.sort_unstable();
+         let end = writes.iter().try_fold(0, |end, &(offset, length)| (offset == end).then_some(offset + length));
+-        if end != Some(image_bytes) {
++        if end.is_none() {
+             failures.push(format!("the writes killed, (offset, length) {writes:?}, do not cover the {image_bytes} bytes of an image once"));
+         }
+     }

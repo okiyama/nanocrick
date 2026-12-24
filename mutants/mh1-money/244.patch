@@ -1,0 +1,12 @@
+# only the last approval settled tells whether one stays due
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -264,7 +264,7 @@
+             let posted = post(&mut approval, &mut ledger);
+             if confirmed || posted {
+                 approval.set_settled_s(second);
+-                settled.due |= is_due(&approval);
++                settled.due = is_due(&approval);
+             }
+             settled.visited = settled.visited.wrapping_add(1);
+         }

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/schedule.rs
++++ b/gym/card-year/src/proof/schedule.rs
+@@ -73,7 +73,7 @@
+     let kill = (kills_left > 0).then(|| match timeline.last().saturating_sub(survivor) {
+         0 => kill_after_the_last_epoch(d0, d2, timeline),
+         left => {
+-            let w = (2 * left / kills_left.saturating_add(1)).clamp(left.min(2), left);
++            let w = (2 * left / kills_left.saturating_add(1)).clamp(1, left);
+             kill_in(drawn, survivor + 1 + d1 % w, d2, d3, survivor, timeline)
+         }
+     });

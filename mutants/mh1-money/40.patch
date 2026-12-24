@@ -1,0 +1,12 @@
+# a cleared approval that is not posted is passed over
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -399,7 +399,7 @@
+         }
+         state::DECLINED => approval.set_flags(flags::NO_APPROVAL),
+         // No stream leaves a cleared approval that is not posted, or another value.
+-        _ => {}
++        _ => return false,
+     }
+     approval.set_posted(amount);
+     ledger.set_posted_balance(ledger.posted_balance().wrapping_add(i64::from(amount)));

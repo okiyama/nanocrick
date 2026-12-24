@@ -1,0 +1,12 @@
+# a declined request that is repeated in the window is decided again
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -58,7 +58,7 @@
+         }
+         let entry = n.wrapping_sub(base);
+         let log = auth.decision_log();
+-        if entry < LOG_ENTRIES && log_entry(log, entry) != response::NONE {
++        if entry < LOG_ENTRIES && log_entry(log, entry) == response::APPROVED {
+             return DROP;
+         }
+         // `n < N <= 65,535`, so `n + 1` fits the field.

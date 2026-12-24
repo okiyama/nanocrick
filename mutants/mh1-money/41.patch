@@ -1,0 +1,12 @@
+# the 1% is rounded up
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -426,7 +426,7 @@
+         return 0;
+     }
+     // At most `MAX_AMOUNT`, so the cast keeps the value.
+-    (balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR).min(balance).min(MAX_AMOUNT) as u32
++    ((balance + MINIMUM_PAYMENT_DIVISOR - 1) / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR).min(balance).min(MAX_AMOUNT) as u32
+ }
+ 
+ /// The first day at least 21 days after the cut that falls on the account's due day of the month (§6.4).

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/sim/tally.rs
++++ b/gym/card-year/src/proof/sim/tally.rs
+@@ -126,7 +126,7 @@
+     let landed = |kind: &str| counts.get(kind).map_or(0, |count| count.landed);
+     let gap = |(kind, share): (&str, u64)| {
+         let (shown, hidden) = (landed(kind), landed(&format!("{kind}{NO_TRACE}")));
+-        (shown == 0 || shown * share < shown + hidden).then(|| format!("{kind}: {shown} show in the file and {hidden} left no trace; required one in {share} to show"))
++        (shown == 0).then(|| format!("{kind}: {shown} show in the file and {hidden} left no trace; required one in {share} to show"))
+     };
+     [("torn write", 8), ("torn header", 3)].into_iter().filter_map(gap).collect()
+ }

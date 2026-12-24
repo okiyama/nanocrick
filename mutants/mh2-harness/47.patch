@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -207,7 +207,7 @@
+             report.fault(kill.class.name(), life.evidence.is_some());
+         }
+     }
+-    for _ in started..run.planned {
++    for _ in started..started {
+         report.fault("never started", false);
+     }
+     for &(name, evaluated, failed) in &run.assertions {

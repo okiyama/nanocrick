@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -472,7 +472,7 @@
+         if a.state() == state::DECLINED {
+             let v10 = Invariant::V(10);
+             f.require(recorded, v10, id, "legs", "bit 0 set", a.legs());
+-            f.require(!matches!(code, response::NONE | response::APPROVED), v10, id, "response", "a code of a decline", code);
++            f.require(code != response::NONE, v10, id, "response", "a code of a decline", code);
+             let expected = if no_approval { "not 0, as NO_APPROVAL is set" } else { "0, as NO_APPROVAL is clear" };
+             f.require((posted != 0) == no_approval, v10, id, "posted", expected, posted);
+         }

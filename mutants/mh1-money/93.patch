@@ -1,0 +1,11 @@
+# after one lost slot every step scans
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -45,7 +45,6 @@
+         self.slots.drain(..self.earlier);
+         self.earlier = 0;
+         let lost = self.lost_earlier || self.lost;
+-        self.lost_earlier = false;
+         lost
+     }
+ }

@@ -1,0 +1,12 @@
+# a TICK at END_NS is ignored
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -60,7 +60,7 @@
+         let step = Step { k: &self.constants, table: state, now: timestamp_ns };
+         let mut world = step.world();
+         let last = world.last_settle_ns();
+-        if (step.k.start_ns()..=step.k.end_ns()).contains(&timestamp_ns) && timestamp_ns > last {
++        if (step.k.start_ns()..step.k.end_ns()).contains(&timestamp_ns) && timestamp_ns > last {
+             let settled = step.settle(last, self.visits.take());
+             self.visits.settled(settled.due);
+             self.visited = settled.visited;

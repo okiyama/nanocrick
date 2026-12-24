@@ -1,0 +1,600 @@
+payments 1001 equal  exports: 10 of 10 compared are EQUAL records 774 egress 16 dlq 31
+payments 1002 equal (records after the last barrier) exports: 9 of 9 compared are EQUAL records 777 egress 20 dlq 39
+payments 1003 equal  exports: 5 of 5 compared are EQUAL records 375 egress 38 dlq 25
+payments 1004 equal  exports: 8 of 8 compared are EQUAL records 422 egress 4 dlq 18
+payments 1005 equal  exports: 10 of 10 compared are EQUAL records 854 egress 6 dlq 52
+payments 1006 equal  exports: 5 of 5 compared are EQUAL records 444 egress 3 dlq 32
+payments 1007 equal  exports: 9 of 9 compared are EQUAL records 802 egress 0 dlq 70
+payments 1008 equal  exports: 6 of 6 compared are EQUAL records 643 egress 41 dlq 60
+payments 1009 LOOK run=1 model=0 compare=0 failed: LastCommit: required 234, found 100
+payments 1010 equal  exports: 10 of 10 compared are EQUAL records 748 egress 2 dlq 33
+payments 1011 equal  exports: 6 of 6 compared are EQUAL records 640 egress 16 dlq 35
+payments 1012 equal  exports: 11 of 11 compared are EQUAL records 553 egress 13 dlq 38
+payments 1013 equal  exports: 2 of 2 compared are EQUAL records 364 egress 25 dlq 29
+payments 1014 equal  exports: 9 of 9 compared are EQUAL records 813 egress 0 dlq 50
+payments 1015 equal  exports: 9 of 9 compared are EQUAL records 795 egress 9 dlq 60
+payments 1016 equal  exports: 10 of 10 compared are EQUAL records 762 egress 7 dlq 52
+payments 1017 equal  exports: 11 of 11 compared are EQUAL records 652 egress 58 dlq 47
+payments 1018 equal  exports: 9 of 9 compared are EQUAL records 504 egress 34 dlq 32
+payments 1019 equal  exports: 10 of 10 compared are EQUAL records 849 egress 0 dlq 48
+payments 1020 equal  exports: 6 of 6 compared are EQUAL records 607 egress 3 dlq 28
+payments 1021 equal  exports: 8 of 8 compared are EQUAL records 889 egress 0 dlq 68
+payments 1022 equal  exports: 5 of 5 compared are EQUAL records 440 egress 16 dlq 26
+payments 1023 equal  exports: 4 of 4 compared are EQUAL records 729 egress 15 dlq 33
+payments 1024 equal  exports: 4 of 4 compared are EQUAL records 251 egress 9 dlq 13
+payments 1025 equal  exports: 7 of 7 compared are EQUAL records 827 egress 0 dlq 55
+payments 1026 equal  exports: 7 of 7 compared are EQUAL records 729 egress 12 dlq 35
+payments 1027 equal  exports: 11 of 11 compared are EQUAL records 690 egress 0 dlq 32
+payments 1028 equal  exports: 11 of 11 compared are EQUAL records 892 egress 22 dlq 45
+payments 1029 equal  exports: 7 of 7 compared are EQUAL records 691 egress 13 dlq 56
+payments 1030 equal  exports: 5 of 5 compared are EQUAL records 645 egress 1 dlq 29
+payments 1031 equal  exports: 11 of 11 compared are EQUAL records 559 egress 3 dlq 26
+payments 1032 equal  exports: 4 of 4 compared are EQUAL records 202 egress 18 dlq 19
+payments 1033 equal  exports: 9 of 9 compared are EQUAL records 558 egress 16 dlq 24
+payments 1034 equal  exports: 6 of 6 compared are EQUAL records 171 egress 2 dlq 11
+payments 1035 equal (records after the last barrier) exports: 4 of 4 compared are EQUAL records 241 egress 29 dlq 9
+payments 1036 equal  exports: 8 of 8 compared are EQUAL records 748 egress 16 dlq 50
+payments 1037 equal  exports: 1 of 1 compared are EQUAL records 301 egress 3 dlq 12
+payments 1038 equal  exports: 3 of 3 compared are EQUAL records 195 egress 3 dlq 10
+payments 1039 equal  exports: 12 of 12 compared are EQUAL records 858 egress 6 dlq 57
+payments 1040 equal  exports: 10 of 10 compared are EQUAL records 346 egress 6 dlq 30
+payments 1041 equal  exports: 2 of 2 compared are EQUAL records 208 egress 26 dlq 11
+payments 1042 equal  exports: 3 of 3 compared are EQUAL records 241 egress 3 dlq 12
+payments 1043 equal  exports: 3 of 3 compared are EQUAL records 343 egress 13 dlq 22
+payments 1044 equal  exports: 2 of 2 compared are EQUAL records 376 egress 7 dlq 27
+payments 1045 equal  exports: 11 of 11 compared are EQUAL records 322 egress 4 dlq 15
+payments 1046 equal  exports: 12 of 12 compared are EQUAL records 798 egress 65 dlq 45
+payments 1047 equal  exports: 5 of 5 compared are EQUAL records 272 egress 4 dlq 17
+payments 1048 equal  exports: 1 of 1 compared are EQUAL records 166 egress 4 dlq 11
+payments 1049 equal  exports: 3 of 3 compared are EQUAL records 436 egress 0 dlq 16
+payments 1050 equal  exports: 6 of 6 compared are EQUAL records 249 egress 0 dlq 8
+payments 1051 equal  exports: 7 of 7 compared are EQUAL records 653 egress 3 dlq 27
+payments 1052 equal  exports: 8 of 8 compared are EQUAL records 573 egress 4 dlq 56
+payments 1053 equal  exports: 4 of 4 compared are EQUAL records 213 egress 31 dlq 20
+payments 1054 equal  exports: 6 of 6 compared are EQUAL records 474 egress 4 dlq 22
+payments 1055 equal  exports: 9 of 9 compared are EQUAL records 450 egress 0 dlq 37
+payments 1056 equal  exports: 7 of 7 compared are EQUAL records 550 egress 4 dlq 43
+payments 1057 equal  exports: 11 of 11 compared are EQUAL records 665 egress 0 dlq 38
+payments 1058 equal  exports: 4 of 4 compared are EQUAL records 318 egress 7 dlq 21
+payments 1059 equal (records after the last barrier) exports: 1 of 1 compared are EQUAL records 166 egress 0 dlq 25
+payments 1060 equal  exports: 12 of 12 compared are EQUAL records 876 egress 8 dlq 53
+payments 1061 equal  exports: 8 of 8 compared are EQUAL records 609 egress 19 dlq 47
+payments 1062 equal  exports: 2 of 2 compared are EQUAL records 220 egress 5 dlq 20
+payments 1063 equal  exports: 1 of 1 compared are EQUAL records 271 egress 2 dlq 17
+payments 1064 equal  exports: 5 of 5 compared are EQUAL records 203 egress 6 dlq 9
+payments 1065 equal  exports: 2 of 2 compared are EQUAL records 493 egress 10 dlq 32
+payments 1066 equal  exports: 9 of 9 compared are EQUAL records 638 egress 53 dlq 51
+payments 1067 equal (records after the last barrier) exports: 4 of 4 compared are EQUAL records 549 egress 5 dlq 19
+payments 1068 equal  exports: 12 of 12 compared are EQUAL records 868 egress 53 dlq 71
+payments 1069 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 287 egress 0 dlq 9
+payments 1070 LOOK run=1 model=0 compare=0 failed: LastCommit: required 337, found 248
+payments 1071 equal  exports: 9 of 9 compared are EQUAL records 714 egress 7 dlq 51
+payments 1072 equal  exports: 8 of 8 compared are EQUAL records 384 egress 35 dlq 20
+payments 1073 equal  exports: 4 of 4 compared are EQUAL records 377 egress 3 dlq 24
+payments 1074 equal (records after the last barrier) exports: 4 of 4 compared are EQUAL records 467 egress 13 dlq 19
+payments 1075 equal  exports: 3 of 3 compared are EQUAL records 605 egress 15 dlq 39
+payments 1076 equal  exports: 12 of 12 compared are EQUAL records 795 egress 11 dlq 58
+payments 1077 equal  exports: 11 of 11 compared are EQUAL records 551 egress 2 dlq 33
+payments 1078 equal  exports: 5 of 5 compared are EQUAL records 383 egress 23 dlq 22
+payments 1079 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 381 egress 14 dlq 19
+payments 1080 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 516 egress 30 dlq 12
+payments 1081 equal  exports: 11 of 11 compared are EQUAL records 836 egress 26 dlq 44
+payments 1082 equal  exports: 9 of 9 compared are EQUAL records 689 egress 11 dlq 50
+payments 1083 equal (records after the last barrier) exports: 7 of 7 compared are EQUAL records 756 egress 10 dlq 51
+payments 1084 equal  exports: 6 of 6 compared are EQUAL records 839 egress 18 dlq 63
+payments 1085 equal  exports: 7 of 7 compared are EQUAL records 465 egress 26 dlq 15
+payments 1086 equal  exports: 7 of 7 compared are EQUAL records 763 egress 0 dlq 48
+payments 1087 equal  exports: 6 of 6 compared are EQUAL records 329 egress 5 dlq 18
+payments 1088 equal  exports: 6 of 6 compared are EQUAL records 706 egress 44 dlq 43
+payments 1089 equal  exports: 5 of 5 compared are EQUAL records 503 egress 0 dlq 31
+payments 1090 equal  exports: 9 of 9 compared are EQUAL records 931 egress 0 dlq 36
+payments 1091 equal  exports: 6 of 6 compared are EQUAL records 254 egress 7 dlq 4
+payments 1092 equal (records after the last barrier) exports: 4 of 4 compared are EQUAL records 887 egress 7 dlq 51
+payments 1093 equal  exports: 7 of 7 compared are EQUAL records 647 egress 0 dlq 39
+payments 1094 equal  exports: 5 of 5 compared are EQUAL records 375 egress 25 dlq 22
+payments 1095 equal  exports: 5 of 5 compared are EQUAL records 312 egress 8 dlq 13
+payments 1096 equal  exports: 7 of 7 compared are EQUAL records 550 egress 13 dlq 25
+payments 1097 equal (records after the last barrier) exports: 3 of 3 compared are EQUAL records 396 egress 3 dlq 22
+payments 1098 equal  exports: 5 of 5 compared are EQUAL records 247 egress 8 dlq 35
+payments 1099 equal  exports: 5 of 5 compared are EQUAL records 360 egress 37 dlq 13
+payments 1100 equal  exports: 6 of 6 compared are EQUAL records 241 egress 1 dlq 15
+payments 1101 equal  exports: 11 of 11 compared are EQUAL records 902 egress 37 dlq 58
+payments 1102 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 310 egress 25 dlq 13
+payments 1103 equal  exports: 11 of 11 compared are EQUAL records 743 egress 27 dlq 43
+payments 1104 equal  exports: 2 of 2 compared are EQUAL records 486 egress 7 dlq 25
+payments 1105 equal  exports: 9 of 9 compared are EQUAL records 561 egress 3 dlq 30
+payments 1106 equal  exports: 5 of 5 compared are EQUAL records 629 egress 13 dlq 46
+payments 1107 equal  exports: 10 of 10 compared are EQUAL records 556 egress 22 dlq 26
+payments 1108 equal  exports: 11 of 11 compared are EQUAL records 843 egress 19 dlq 46
+payments 1109 equal  exports: 11 of 11 compared are EQUAL records 771 egress 15 dlq 64
+payments 1110 equal  exports: 9 of 9 compared are EQUAL records 867 egress 34 dlq 48
+payments 1111 equal  exports: 5 of 5 compared are EQUAL records 744 egress 4 dlq 43
+payments 1112 equal (records after the last barrier) exports: 8 of 8 compared are EQUAL records 865 egress 6 dlq 46
+payments 1113 equal  exports: 5 of 5 compared are EQUAL records 250 egress 3 dlq 19
+payments 1114 equal  exports: 9 of 9 compared are EQUAL records 861 egress 15 dlq 36
+payments 1115 equal  exports: 7 of 7 compared are EQUAL records 475 egress 14 dlq 34
+payments 1116 LOOK run=1 model=0 compare=0 failed: savepoint image after the run: required a valid one, found none; there is no digest
+payments 1117 equal  exports: 12 of 12 compared are EQUAL records 652 egress 24 dlq 45
+payments 1118 equal  exports: 12 of 12 compared are EQUAL records 571 egress 21 dlq 29
+payments 1119 equal  exports: 4 of 4 compared are EQUAL records 474 egress 0 dlq 34
+payments 1120 equal  exports: 4 of 4 compared are EQUAL records 359 egress 5 dlq 23
+payments 1121 equal  exports: 9 of 9 compared are EQUAL records 507 egress 14 dlq 32
+payments 1122 equal  exports: 7 of 7 compared are EQUAL records 358 egress 21 dlq 21
+payments 1123 equal (records after the last barrier) exports: 7 of 7 compared are EQUAL records 863 egress 6 dlq 40
+payments 1124 equal  exports: 1 of 1 compared are EQUAL records 198 egress 8 dlq 13
+payments 1125 equal  exports: 9 of 9 compared are EQUAL records 647 egress 4 dlq 40
+payments 1126 equal  exports: 4 of 4 compared are EQUAL records 285 egress 5 dlq 21
+payments 1127 equal  exports: 8 of 8 compared are EQUAL records 428 egress 31 dlq 39
+payments 1128 equal (records after the last barrier) exports: 4 of 4 compared are EQUAL records 787 egress 11 dlq 44
+payments 1129 equal  exports: 3 of 3 compared are EQUAL records 174 egress 10 dlq 18
+payments 1130 equal  exports: 12 of 12 compared are EQUAL records 621 egress 8 dlq 36
+payments 1131 equal  exports: 4 of 4 compared are EQUAL records 368 egress 19 dlq 15
+payments 1132 equal  exports: 12 of 12 compared are EQUAL records 755 egress 0 dlq 45
+payments 1133 equal  exports: 11 of 11 compared are EQUAL records 704 egress 49 dlq 44
+payments 1134 equal  exports: 6 of 6 compared are EQUAL records 370 egress 12 dlq 38
+payments 1135 equal  exports: 3 of 3 compared are EQUAL records 387 egress 13 dlq 33
+payments 1136 equal  exports: 10 of 10 compared are EQUAL records 691 egress 2 dlq 26
+payments 1137 equal (records after the last barrier) exports: 5 of 5 compared are EQUAL records 406 egress 25 dlq 24
+payments 1138 equal  exports: 12 of 12 compared are EQUAL records 862 egress 20 dlq 46
+payments 1139 equal  exports: 6 of 6 compared are EQUAL records 296 egress 10 dlq 15
+payments 1140 equal  exports: 10 of 10 compared are EQUAL records 784 egress 40 dlq 34
+payments 1141 equal (records after the last barrier) exports: 4 of 4 compared are EQUAL records 855 egress 40 dlq 56
+payments 1142 equal  exports: 7 of 7 compared are EQUAL records 437 egress 4 dlq 26
+payments 1143 equal  exports: 12 of 12 compared are EQUAL records 501 egress 16 dlq 32
+payments 1144 equal  exports: 6 of 6 compared are EQUAL records 431 egress 16 dlq 27
+payments 1145 equal  exports: 2 of 2 compared are EQUAL records 352 egress 0 dlq 20
+payments 1146 equal  exports: 9 of 9 compared are EQUAL records 468 egress 23 dlq 32
+payments 1147 equal  exports: 8 of 8 compared are EQUAL records 389 egress 34 dlq 15
+payments 1148 equal  exports: 5 of 5 compared are EQUAL records 532 egress 37 dlq 42
+payments 1149 equal  exports: 3 of 3 compared are EQUAL records 341 egress 7 dlq 27
+payments 1150 equal  exports: 2 of 2 compared are EQUAL records 204 egress 10 dlq 13
+payments 1151 equal  exports: 3 of 3 compared are EQUAL records 236 egress 13 dlq 19
+payments 1152 equal  exports: 8 of 8 compared are EQUAL records 602 egress 6 dlq 45
+payments 1153 equal  exports: 8 of 8 compared are EQUAL records 784 egress 9 dlq 38
+payments 1154 equal  exports: 12 of 12 compared are EQUAL records 406 egress 3 dlq 13
+payments 1155 equal  exports: 3 of 3 compared are EQUAL records 196 egress 3 dlq 10
+payments 1156 equal  exports: 5 of 5 compared are EQUAL records 357 egress 0 dlq 7
+payments 1157 equal  exports: 4 of 4 compared are EQUAL records 246 egress 22 dlq 7
+payments 1158 equal  exports: 6 of 6 compared are EQUAL records 241 egress 6 dlq 17
+payments 1159 equal  exports: 10 of 10 compared are EQUAL records 503 egress 0 dlq 26
+payments 1160 equal  exports: 9 of 9 compared are EQUAL records 777 egress 0 dlq 47
+payments 1161 equal  exports: 2 of 2 compared are EQUAL records 299 egress 5 dlq 15
+payments 1162 equal  exports: 11 of 11 compared are EQUAL records 392 egress 13 dlq 32
+payments 1163 equal  exports: 11 of 11 compared are EQUAL records 852 egress 9 dlq 47
+payments 1164 equal  exports: 10 of 10 compared are EQUAL records 762 egress 8 dlq 45
+payments 1165 equal  exports: 2 of 2 compared are EQUAL records 217 egress 4 dlq 19
+payments 1166 equal  exports: 7 of 7 compared are EQUAL records 367 egress 3 dlq 12
+payments 1167 equal  exports: 7 of 7 compared are EQUAL records 745 egress 0 dlq 47
+payments 1168 equal  exports: 7 of 7 compared are EQUAL records 798 egress 17 dlq 53
+payments 1169 equal  exports: 8 of 8 compared are EQUAL records 290 egress 5 dlq 9
+payments 1170 equal  exports: 4 of 4 compared are EQUAL records 529 egress 4 dlq 27
+payments 1171 equal  exports: 9 of 9 compared are EQUAL records 890 egress 61 dlq 57
+payments 1172 equal  exports: 4 of 4 compared are EQUAL records 347 egress 2 dlq 24
+payments 1173 equal  exports: 11 of 11 compared are EQUAL records 783 egress 45 dlq 45
+payments 1174 equal  exports: 10 of 10 compared are EQUAL records 802 egress 15 dlq 43
+payments 1175 equal  exports: 2 of 2 compared are EQUAL records 236 egress 12 dlq 19
+payments 1176 equal  exports: 12 of 12 compared are EQUAL records 465 egress 0 dlq 16
+payments 1177 equal  exports: 10 of 10 compared are EQUAL records 869 egress 22 dlq 64
+payments 1178 equal  exports: 2 of 2 compared are EQUAL records 211 egress 17 dlq 10
+payments 1179 equal  exports: 9 of 9 compared are EQUAL records 682 egress 0 dlq 43
+payments 1180 equal (records after the last barrier) exports: 10 of 10 compared are EQUAL records 721 egress 25 dlq 58
+payments 1181 equal  exports: 7 of 7 compared are EQUAL records 786 egress 5 dlq 61
+payments 1182 equal  exports: 9 of 9 compared are EQUAL records 853 egress 5 dlq 70
+payments 1183 equal  exports: 11 of 11 compared are EQUAL records 456 egress 3 dlq 31
+payments 1184 equal  exports: 10 of 10 compared are EQUAL records 650 egress 7 dlq 57
+payments 1185 equal  exports: 11 of 11 compared are EQUAL records 828 egress 4 dlq 62
+payments 1186 equal  exports: 6 of 6 compared are EQUAL records 438 egress 2 dlq 28
+payments 1187 equal (records after the last barrier) exports: 6 of 6 compared are EQUAL records 363 egress 7 dlq 25
+payments 1188 equal  exports: 5 of 5 compared are EQUAL records 371 egress 2 dlq 41
+payments 1189 equal  exports: 9 of 9 compared are EQUAL records 862 egress 29 dlq 70
+payments 1190 equal  exports: 7 of 7 compared are EQUAL records 518 egress 0 dlq 27
+payments 1191 equal  exports: 5 of 5 compared are EQUAL records 555 egress 28 dlq 38
+payments 1192 equal  exports: 7 of 7 compared are EQUAL records 504 egress 23 dlq 41
+payments 1193 equal  exports: 7 of 7 compared are EQUAL records 665 egress 38 dlq 42
+payments 1194 equal  exports: 4 of 4 compared are EQUAL records 301 egress 3 dlq 20
+payments 1195 equal  exports: 4 of 4 compared are EQUAL records 330 egress 12 dlq 15
+payments 1196 equal  exports: 4 of 4 compared are EQUAL records 391 egress 18 dlq 23
+payments 1197 equal  exports: 6 of 6 compared are EQUAL records 847 egress 11 dlq 45
+payments 1198 equal  exports: 6 of 6 compared are EQUAL records 574 egress 0 dlq 46
+payments 1199 equal  exports: 5 of 5 compared are EQUAL records 186 egress 16 dlq 12
+payments 1200 equal  exports: 12 of 12 compared are EQUAL records 642 egress 11 dlq 48
+payments 1201 equal (records after the last barrier) exports: 5 of 5 compared are EQUAL records 481 egress 16 dlq 17
+payments 1202 equal  exports: 3 of 3 compared are EQUAL records 257 egress 3 dlq 12
+payments 1203 equal  exports: 10 of 10 compared are EQUAL records 661 egress 8 dlq 43
+payments 1204 equal  exports: 7 of 7 compared are EQUAL records 388 egress 13 dlq 21
+payments 1205 equal  exports: 12 of 12 compared are EQUAL records 803 egress 13 dlq 41
+payments 1206 equal  exports: 5 of 5 compared are EQUAL records 563 egress 15 dlq 28
+payments 1207 equal  exports: 8 of 8 compared are EQUAL records 749 egress 1 dlq 42
+payments 1208 equal  exports: 6 of 6 compared are EQUAL records 664 egress 0 dlq 44
+payments 1209 equal  exports: 5 of 5 compared are EQUAL records 236 egress 2 dlq 6
+payments 1210 equal  exports: 9 of 9 compared are EQUAL records 626 egress 0 dlq 26
+payments 1211 equal  exports: 7 of 7 compared are EQUAL records 634 egress 40 dlq 42
+payments 1212 equal  exports: 7 of 7 compared are EQUAL records 860 egress 36 dlq 67
+payments 1213 equal  exports: 5 of 5 compared are EQUAL records 306 egress 30 dlq 12
+payments 1214 equal (records after the last barrier) exports: 4 of 4 compared are EQUAL records 629 egress 4 dlq 42
+payments 1215 equal  exports: 8 of 8 compared are EQUAL records 684 egress 61 dlq 37
+payments 1216 equal  exports: 12 of 12 compared are EQUAL records 787 egress 3 dlq 68
+payments 1217 equal  exports: 7 of 7 compared are EQUAL records 691 egress 0 dlq 42
+payments 1218 equal  exports: 9 of 9 compared are EQUAL records 767 egress 2 dlq 48
+payments 1219 equal  exports: 6 of 6 compared are EQUAL records 276 egress 18 dlq 19
+payments 1220 equal  exports: 6 of 6 compared are EQUAL records 760 egress 23 dlq 31
+payments 1221 equal (records after the last barrier) exports: 3 of 3 compared are EQUAL records 436 egress 10 dlq 23
+payments 1222 equal  exports: 11 of 11 compared are EQUAL records 673 egress 20 dlq 46
+payments 1223 equal  exports: 9 of 9 compared are EQUAL records 858 egress 87 dlq 57
+payments 1224 equal (records after the last barrier) exports: 6 of 6 compared are EQUAL records 495 egress 7 dlq 13
+payments 1225 equal  exports: 10 of 10 compared are EQUAL records 690 egress 42 dlq 46
+payments 1226 equal  exports: 7 of 7 compared are EQUAL records 699 egress 25 dlq 42
+payments 1227 equal  exports: 12 of 12 compared are EQUAL records 615 egress 7 dlq 48
+payments 1228 equal  exports: 9 of 9 compared are EQUAL records 605 egress 2 dlq 38
+payments 1229 equal (records after the last barrier) exports: 9 of 9 compared are EQUAL records 693 egress 6 dlq 36
+payments 1230 equal  exports: 6 of 6 compared are EQUAL records 643 egress 10 dlq 35
+payments 1231 equal  exports: 8 of 8 compared are EQUAL records 405 egress 38 dlq 25
+payments 1232 equal  exports: 11 of 11 compared are EQUAL records 907 egress 1 dlq 63
+payments 1233 equal  exports: 6 of 6 compared are EQUAL records 631 egress 18 dlq 46
+payments 1234 equal  exports: 6 of 6 compared are EQUAL records 495 egress 10 dlq 28
+payments 1235 equal  exports: 4 of 4 compared are EQUAL records 499 egress 44 dlq 24
+payments 1236 equal  exports: 2 of 2 compared are EQUAL records 460 egress 32 dlq 28
+payments 1237 equal  exports: 3 of 3 compared are EQUAL records 451 egress 39 dlq 29
+payments 1238 equal  exports: 5 of 5 compared are EQUAL records 384 egress 1 dlq 19
+payments 1239 equal  exports: 4 of 4 compared are EQUAL records 423 egress 5 dlq 20
+payments 1240 equal  exports: 10 of 10 compared are EQUAL records 692 egress 25 dlq 52
+payments 1241 equal (records after the last barrier) exports: 1 of 1 compared are EQUAL records 201 egress 11 dlq 4
+payments 1242 equal (records after the last barrier) exports: 3 of 3 compared are EQUAL records 321 egress 13 dlq 20
+payments 1243 equal  exports: 6 of 6 compared are EQUAL records 440 egress 24 dlq 25
+payments 1244 equal (records after the last barrier) exports: 5 of 5 compared are EQUAL records 883 egress 26 dlq 36
+payments 1245 equal  exports: 11 of 11 compared are EQUAL records 550 egress 4 dlq 34
+payments 1246 equal  exports: 8 of 8 compared are EQUAL records 771 egress 3 dlq 41
+payments 1247 equal  exports: 10 of 10 compared are EQUAL records 793 egress 0 dlq 56
+payments 1248 equal  exports: 10 of 10 compared are EQUAL records 504 egress 13 dlq 36
+payments 1249 equal  exports: 6 of 6 compared are EQUAL records 188 egress 0 dlq 13
+payments 1250 equal  exports: 10 of 10 compared are EQUAL records 466 egress 0 dlq 33
+payments 1251 equal  exports: 8 of 8 compared are EQUAL records 359 egress 7 dlq 19
+payments 1252 equal  exports: 8 of 8 compared are EQUAL records 458 egress 51 dlq 27
+payments 1253 equal  exports: 5 of 5 compared are EQUAL records 468 egress 6 dlq 30
+payments 1254 equal  exports: 6 of 6 compared are EQUAL records 483 egress 41 dlq 30
+payments 1255 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 201 egress 25 dlq 14
+payments 1256 equal  exports: 10 of 10 compared are EQUAL records 830 egress 0 dlq 55
+payments 1257 equal  exports: 9 of 9 compared are EQUAL records 381 egress 6 dlq 24
+payments 1258 equal  exports: 6 of 6 compared are EQUAL records 803 egress 5 dlq 45
+payments 1259 equal  exports: 8 of 8 compared are EQUAL records 378 egress 13 dlq 37
+payments 1260 equal  exports: 8 of 8 compared are EQUAL records 500 egress 0 dlq 38
+payments 1261 equal  exports: 6 of 6 compared are EQUAL records 475 egress 15 dlq 24
+payments 1262 equal  exports: 6 of 6 compared are EQUAL records 315 egress 2 dlq 13
+payments 1263 equal  exports: 11 of 11 compared are EQUAL records 429 egress 12 dlq 16
+payments 1264 equal  exports: 2 of 2 compared are EQUAL records 214 egress 3 dlq 7
+payments 1265 equal  exports: 8 of 8 compared are EQUAL records 791 egress 1 dlq 45
+payments 1266 equal  exports: 6 of 6 compared are EQUAL records 252 egress 4 dlq 26
+payments 1267 equal  exports: 9 of 9 compared are EQUAL records 769 egress 0 dlq 50
+payments 1268 equal  exports: 4 of 4 compared are EQUAL records 400 egress 0 dlq 15
+payments 1269 equal  exports: 1 of 1 compared are EQUAL records 191 egress 0 dlq 8
+payments 1270 equal  exports: 10 of 10 compared are EQUAL records 823 egress 1 dlq 35
+payments 1271 equal  exports: 3 of 3 compared are EQUAL records 214 egress 8 dlq 14
+payments 1272 equal  exports: 10 of 10 compared are EQUAL records 398 egress 0 dlq 27
+payments 1273 equal  exports: 8 of 8 compared are EQUAL records 486 egress 1 dlq 36
+payments 1274 equal  exports: 3 of 3 compared are EQUAL records 362 egress 0 dlq 14
+payments 1275 equal  exports: 6 of 6 compared are EQUAL records 485 egress 1 dlq 23
+payments 1276 equal  exports: 11 of 11 compared are EQUAL records 587 egress 5 dlq 26
+payments 1277 equal  exports: 10 of 10 compared are EQUAL records 849 egress 1 dlq 60
+payments 1278 equal  exports: 6 of 6 compared are EQUAL records 528 egress 3 dlq 36
+payments 1279 equal  exports: 11 of 11 compared are EQUAL records 790 egress 67 dlq 43
+payments 1280 equal  exports: 11 of 11 compared are EQUAL records 813 egress 20 dlq 43
+payments 1281 equal  exports: 11 of 11 compared are EQUAL records 801 egress 15 dlq 45
+payments 1282 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 857 egress 12 dlq 49
+payments 1283 equal  exports: 8 of 8 compared are EQUAL records 452 egress 5 dlq 15
+payments 1284 equal  exports: 10 of 10 compared are EQUAL records 846 egress 30 dlq 47
+payments 1285 equal  exports: 1 of 1 compared are EQUAL records 188 egress 10 dlq 4
+payments 1286 equal  exports: 4 of 4 compared are EQUAL records 206 egress 6 dlq 8
+payments 1287 equal  exports: 7 of 7 compared are EQUAL records 428 egress 12 dlq 16
+payments 1288 equal  exports: 10 of 10 compared are EQUAL records 807 egress 3 dlq 48
+payments 1289 equal  exports: 6 of 6 compared are EQUAL records 550 egress 2 dlq 24
+payments 1290 equal  exports: 3 of 3 compared are EQUAL records 380 egress 26 dlq 15
+payments 1291 equal  exports: 10 of 10 compared are EQUAL records 836 egress 50 dlq 53
+payments 1292 equal  exports: 3 of 3 compared are EQUAL records 270 egress 13 dlq 14
+payments 1293 equal  exports: 7 of 7 compared are EQUAL records 669 egress 9 dlq 32
+payments 1294 equal  exports: 3 of 3 compared are EQUAL records 267 egress 6 dlq 21
+payments 1295 equal  exports: 12 of 12 compared are EQUAL records 592 egress 0 dlq 35
+payments 1296 equal  exports: 5 of 5 compared are EQUAL records 462 egress 34 dlq 19
+payments 1297 equal (records after the last barrier) exports: 3 of 3 compared are EQUAL records 567 egress 0 dlq 44
+payments 1298 equal  exports: 12 of 12 compared are EQUAL records 744 egress 21 dlq 39
+payments 1299 equal  exports: 1 of 1 compared are EQUAL records 392 egress 22 dlq 28
+payments 1300 equal  exports: 9 of 9 compared are EQUAL records 608 egress 34 dlq 53
+payments 1301 equal  exports: 5 of 5 compared are EQUAL records 647 egress 35 dlq 35
+payments 1302 equal  exports: 12 of 12 compared are EQUAL records 619 egress 12 dlq 43
+payments 1303 equal  exports: 8 of 8 compared are EQUAL records 427 egress 19 dlq 28
+payments 1304 equal  exports: 6 of 6 compared are EQUAL records 519 egress 47 dlq 17
+payments 1305 equal  exports: 10 of 10 compared are EQUAL records 745 egress 3 dlq 49
+payments 1306 equal  exports: 11 of 11 compared are EQUAL records 708 egress 9 dlq 53
+payments 1307 equal  exports: 10 of 10 compared are EQUAL records 756 egress 1 dlq 46
+payments 1308 equal  exports: 3 of 3 compared are EQUAL records 161 egress 7 dlq 13
+payments 1309 equal  exports: 7 of 7 compared are EQUAL records 180 egress 1 dlq 13
+payments 1310 equal  exports: 7 of 7 compared are EQUAL records 684 egress 10 dlq 41
+payments 1311 equal (records after the last barrier) exports: 1 of 1 compared are EQUAL records 236 egress 0 dlq 3
+payments 1312 equal  exports: 8 of 8 compared are EQUAL records 748 egress 10 dlq 49
+payments 1313 equal  exports: 11 of 11 compared are EQUAL records 643 egress 37 dlq 39
+payments 1314 equal  exports: 5 of 5 compared are EQUAL records 267 egress 13 dlq 15
+payments 1315 equal  exports: 11 of 11 compared are EQUAL records 870 egress 44 dlq 46
+payments 1316 equal  exports: 2 of 2 compared are EQUAL records 317 egress 5 dlq 10
+payments 1317 equal  exports: 1 of 1 compared are EQUAL records 246 egress 0 dlq 20
+payments 1318 equal (records after the last barrier) exports: 3 of 3 compared are EQUAL records 230 egress 18 dlq 14
+payments 1319 equal  exports: 6 of 6 compared are EQUAL records 183 egress 9 dlq 20
+payments 1320 equal  exports: 1 of 1 compared are EQUAL records 215 egress 5 dlq 20
+payments 1321 equal  exports: 11 of 11 compared are EQUAL records 572 egress 26 dlq 37
+payments 1322 equal  exports: 10 of 10 compared are EQUAL records 713 egress 5 dlq 43
+payments 1323 equal  exports: 5 of 5 compared are EQUAL records 716 egress 0 dlq 56
+payments 1324 equal  exports: 5 of 5 compared are EQUAL records 438 egress 2 dlq 37
+payments 1325 equal  exports: 8 of 8 compared are EQUAL records 559 egress 5 dlq 49
+payments 1326 equal  exports: 9 of 9 compared are EQUAL records 725 egress 12 dlq 44
+payments 1327 equal  exports: 4 of 4 compared are EQUAL records 294 egress 17 dlq 28
+payments 1328 equal  exports: 9 of 9 compared are EQUAL records 591 egress 13 dlq 21
+payments 1329 equal  exports: 3 of 3 compared are EQUAL records 354 egress 40 dlq 31
+payments 1330 equal  exports: 10 of 10 compared are EQUAL records 896 egress 27 dlq 58
+payments 1331 equal  exports: 5 of 5 compared are EQUAL records 339 egress 30 dlq 16
+payments 1332 equal  exports: 3 of 3 compared are EQUAL records 396 egress 0 dlq 11
+payments 1333 equal  exports: 9 of 9 compared are EQUAL records 569 egress 29 dlq 39
+payments 1334 equal  exports: 3 of 3 compared are EQUAL records 204 egress 0 dlq 9
+payments 1335 equal  exports: 6 of 6 compared are EQUAL records 690 egress 13 dlq 54
+payments 1336 equal  exports: 12 of 12 compared are EQUAL records 695 egress 6 dlq 42
+payments 1337 equal  exports: 10 of 10 compared are EQUAL records 567 egress 42 dlq 46
+payments 1338 equal  exports: 6 of 6 compared are EQUAL records 415 egress 2 dlq 13
+payments 1339 equal  exports: 10 of 10 compared are EQUAL records 604 egress 16 dlq 29
+payments 1340 equal  exports: 6 of 6 compared are EQUAL records 526 egress 17 dlq 40
+payments 1341 equal  exports: 8 of 8 compared are EQUAL records 789 egress 14 dlq 50
+payments 1342 equal  exports: 11 of 11 compared are EQUAL records 697 egress 0 dlq 43
+payments 1343 equal  exports: 4 of 4 compared are EQUAL records 525 egress 21 dlq 22
+payments 1344 equal  exports: 3 of 3 compared are EQUAL records 311 egress 30 dlq 13
+payments 1345 equal  exports: 10 of 10 compared are EQUAL records 919 egress 8 dlq 51
+payments 1346 equal  exports: 7 of 7 compared are EQUAL records 212 egress 18 dlq 9
+payments 1347 equal  exports: 3 of 3 compared are EQUAL records 222 egress 14 dlq 7
+payments 1348 equal  exports: 8 of 8 compared are EQUAL records 801 egress 28 dlq 66
+payments 1349 equal  exports: 11 of 11 compared are EQUAL records 874 egress 6 dlq 47
+payments 1350 equal  exports: 2 of 2 compared are EQUAL records 367 egress 14 dlq 20
+payments 1351 equal  exports: 7 of 7 compared are EQUAL records 908 egress 4 dlq 65
+payments 1352 equal  exports: 4 of 4 compared are EQUAL records 248 egress 6 dlq 16
+payments 1353 equal  exports: 7 of 7 compared are EQUAL records 555 egress 15 dlq 36
+payments 1354 equal  exports: 7 of 7 compared are EQUAL records 622 egress 6 dlq 30
+payments 1355 equal  exports: 9 of 9 compared are EQUAL records 690 egress 12 dlq 41
+payments 1356 equal  exports: 6 of 6 compared are EQUAL records 485 egress 3 dlq 34
+payments 1357 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 272 egress 0 dlq 10
+payments 1358 equal  exports: 8 of 8 compared are EQUAL records 292 egress 1 dlq 18
+payments 1359 equal  exports: 12 of 12 compared are EQUAL records 588 egress 29 dlq 49
+payments 1360 equal  exports: 11 of 11 compared are EQUAL records 902 egress 8 dlq 50
+payments 1361 equal  exports: 9 of 9 compared are EQUAL records 413 egress 6 dlq 34
+payments 1362 equal  exports: 4 of 4 compared are EQUAL records 843 egress 0 dlq 44
+payments 1363 equal  exports: 3 of 3 compared are EQUAL records 422 egress 1 dlq 42
+payments 1364 equal  exports: 5 of 5 compared are EQUAL records 650 egress 25 dlq 34
+payments 1365 equal  exports: 8 of 8 compared are EQUAL records 657 egress 18 dlq 43
+payments 1366 equal  exports: 2 of 2 compared are EQUAL records 201 egress 14 dlq 12
+payments 1367 equal  exports: 4 of 4 compared are EQUAL records 386 egress 15 dlq 26
+payments 1368 equal  exports: 11 of 11 compared are EQUAL records 920 egress 8 dlq 52
+payments 1369 equal  exports: 4 of 4 compared are EQUAL records 283 egress 15 dlq 18
+payments 1370 equal  exports: 7 of 7 compared are EQUAL records 820 egress 4 dlq 32
+payments 1371 equal  exports: 2 of 2 compared are EQUAL records 355 egress 15 dlq 18
+payments 1372 equal  exports: 7 of 7 compared are EQUAL records 414 egress 8 dlq 21
+payments 1373 equal  exports: 3 of 3 compared are EQUAL records 250 egress 2 dlq 16
+payments 1374 equal  exports: 3 of 3 compared are EQUAL records 649 egress 7 dlq 50
+payments 1375 equal  exports: 7 of 7 compared are EQUAL records 259 egress 1 dlq 12
+payments 1376 equal  exports: 9 of 9 compared are EQUAL records 505 egress 21 dlq 34
+payments 1377 equal  exports: 4 of 4 compared are EQUAL records 289 egress 4 dlq 23
+payments 1378 equal  exports: 10 of 10 compared are EQUAL records 889 egress 5 dlq 66
+payments 1379 equal  exports: 7 of 7 compared are EQUAL records 683 egress 17 dlq 32
+payments 1380 equal  exports: 4 of 4 compared are EQUAL records 461 egress 2 dlq 30
+payments 1381 equal  exports: 6 of 6 compared are EQUAL records 239 egress 0 dlq 9
+payments 1382 equal  exports: 8 of 8 compared are EQUAL records 623 egress 33 dlq 33
+payments 1383 equal  exports: 8 of 8 compared are EQUAL records 547 egress 3 dlq 37
+payments 1384 equal  exports: 4 of 4 compared are EQUAL records 361 egress 6 dlq 25
+payments 1385 LOOK run=1 model=0 compare=0 failed: LastCommit: required 449, found 329
+payments 1386 equal  exports: 6 of 6 compared are EQUAL records 432 egress 16 dlq 31
+payments 1387 equal (records after the last barrier) exports: 7 of 7 compared are EQUAL records 634 egress 4 dlq 30
+payments 1388 equal  exports: 4 of 4 compared are EQUAL records 287 egress 10 dlq 20
+payments 1389 equal  exports: 11 of 11 compared are EQUAL records 670 egress 1 dlq 44
+payments 1390 equal (records after the last barrier) exports: 9 of 9 compared are EQUAL records 404 egress 0 dlq 22
+payments 1391 equal  exports: 9 of 9 compared are EQUAL records 653 egress 18 dlq 38
+payments 1392 equal (records after the last barrier) exports: 11 of 11 compared are EQUAL records 876 egress 29 dlq 66
+payments 1393 equal  exports: 11 of 11 compared are EQUAL records 854 egress 15 dlq 41
+payments 1394 equal  exports: 6 of 6 compared are EQUAL records 228 egress 5 dlq 9
+payments 1395 equal  exports: 7 of 7 compared are EQUAL records 759 egress 12 dlq 46
+payments 1396 equal  exports: 6 of 6 compared are EQUAL records 650 egress 5 dlq 30
+payments 1397 LOOK run=1 model=0 compare=0 failed: LastCommit: required 230, found 161
+payments 1398 equal  exports: 11 of 11 compared are EQUAL records 765 egress 11 dlq 45
+payments 1399 equal (records after the last barrier) exports: 5 of 5 compared are EQUAL records 553 egress 5 dlq 32
+payments 1400 equal  exports: 5 of 5 compared are EQUAL records 712 egress 8 dlq 43
+payments 1401 equal  exports: 3 of 3 compared are EQUAL records 512 egress 7 dlq 33
+payments 1402 equal  exports: 6 of 6 compared are EQUAL records 206 egress 7 dlq 24
+payments 1403 equal  exports: 11 of 11 compared are EQUAL records 524 egress 30 dlq 46
+payments 1404 equal  exports: 4 of 4 compared are EQUAL records 225 egress 1 dlq 17
+payments 1405 equal  exports: 11 of 11 compared are EQUAL records 719 egress 24 dlq 48
+payments 1406 equal  exports: 8 of 8 compared are EQUAL records 624 egress 14 dlq 45
+payments 1407 equal  exports: 7 of 7 compared are EQUAL records 362 egress 6 dlq 10
+payments 1408 equal  exports: 6 of 6 compared are EQUAL records 535 egress 51 dlq 30
+payments 1409 equal  exports: 5 of 5 compared are EQUAL records 546 egress 5 dlq 35
+payments 1410 equal  exports: 11 of 11 compared are EQUAL records 890 egress 0 dlq 46
+payments 1411 equal  exports: 7 of 7 compared are EQUAL records 883 egress 2 dlq 63
+payments 1412 equal  exports: 5 of 5 compared are EQUAL records 354 egress 11 dlq 23
+payments 1413 equal  exports: 12 of 12 compared are EQUAL records 846 egress 58 dlq 52
+payments 1414 equal  exports: 11 of 11 compared are EQUAL records 536 egress 2 dlq 27
+payments 1415 equal  exports: 5 of 5 compared are EQUAL records 564 egress 37 dlq 44
+payments 1416 equal  exports: 11 of 11 compared are EQUAL records 586 egress 0 dlq 31
+payments 1417 equal  exports: 12 of 12 compared are EQUAL records 905 egress 0 dlq 75
+payments 1418 equal  exports: 4 of 4 compared are EQUAL records 507 egress 0 dlq 39
+payments 1419 equal  exports: 10 of 10 compared are EQUAL records 381 egress 2 dlq 35
+payments 1420 equal  exports: 2 of 2 compared are EQUAL records 295 egress 8 dlq 19
+payments 1421 equal (records after the last barrier) exports: 8 of 8 compared are EQUAL records 256 egress 2 dlq 13
+payments 1422 equal (records after the last barrier) exports: 7 of 7 compared are EQUAL records 610 egress 4 dlq 44
+payments 1423 equal  exports: 12 of 12 compared are EQUAL records 524 egress 2 dlq 48
+payments 1424 equal  exports: 11 of 11 compared are EQUAL records 646 egress 1 dlq 40
+payments 1425 equal  exports: 9 of 9 compared are EQUAL records 872 egress 3 dlq 45
+payments 1426 equal  exports: 10 of 10 compared are EQUAL records 827 egress 5 dlq 49
+payments 1427 equal  exports: 2 of 2 compared are EQUAL records 297 egress 6 dlq 20
+payments 1428 equal  exports: 4 of 4 compared are EQUAL records 268 egress 2 dlq 22
+payments 1429 equal  exports: 7 of 7 compared are EQUAL records 674 egress 3 dlq 32
+payments 1430 equal  exports: 7 of 7 compared are EQUAL records 760 egress 0 dlq 47
+payments 1431 equal (records after the last barrier) exports: 11 of 11 compared are EQUAL records 583 egress 6 dlq 43
+payments 1432 equal  exports: 4 of 4 compared are EQUAL records 478 egress 9 dlq 40
+payments 1433 equal  exports: 6 of 6 compared are EQUAL records 220 egress 21 dlq 20
+payments 1434 equal  exports: 3 of 3 compared are EQUAL records 201 egress 9 dlq 6
+payments 1435 equal  exports: 7 of 7 compared are EQUAL records 636 egress 22 dlq 28
+payments 1436 equal  exports: 4 of 4 compared are EQUAL records 266 egress 5 dlq 16
+payments 1437 equal  exports: 10 of 10 compared are EQUAL records 599 egress 15 dlq 42
+payments 1438 equal  exports: 2 of 2 compared are EQUAL records 165 egress 3 dlq 14
+payments 1439 equal  exports: 5 of 5 compared are EQUAL records 205 egress 10 dlq 12
+payments 1440 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 372 egress 8 dlq 9
+payments 1441 equal  exports: 10 of 10 compared are EQUAL records 513 egress 6 dlq 27
+payments 1442 equal  exports: 1 of 1 compared are EQUAL records 166 egress 11 dlq 10
+payments 1443 equal  exports: 9 of 9 compared are EQUAL records 828 egress 1 dlq 83
+payments 1444 equal  exports: 7 of 7 compared are EQUAL records 555 egress 3 dlq 26
+payments 1445 equal  exports: 12 of 12 compared are EQUAL records 850 egress 2 dlq 48
+payments 1446 equal  exports: 7 of 7 compared are EQUAL records 347 egress 6 dlq 23
+payments 1447 equal  exports: 3 of 3 compared are EQUAL records 289 egress 0 dlq 15
+payments 1448 equal  exports: 11 of 11 compared are EQUAL records 887 egress 35 dlq 61
+payments 1449 equal (records after the last barrier) exports: 8 of 8 compared are EQUAL records 844 egress 0 dlq 22
+payments 1450 equal  exports: 4 of 4 compared are EQUAL records 678 egress 26 dlq 52
+payments 1451 equal  exports: 8 of 8 compared are EQUAL records 617 egress 16 dlq 43
+payments 1452 equal  exports: 8 of 8 compared are EQUAL records 521 egress 8 dlq 36
+payments 1453 equal  exports: 2 of 2 compared are EQUAL records 220 egress 20 dlq 16
+payments 1454 equal  exports: 3 of 3 compared are EQUAL records 226 egress 9 dlq 15
+payments 1455 equal  exports: 4 of 4 compared are EQUAL records 198 egress 2 dlq 17
+payments 1456 equal  exports: 8 of 8 compared are EQUAL records 626 egress 17 dlq 32
+payments 1457 LOOK run=1 model=0 compare=0 failed: LastCommit: required 386, found 241
+payments 1458 equal  exports: 3 of 3 compared are EQUAL records 239 egress 3 dlq 23
+payments 1459 equal  exports: 9 of 9 compared are EQUAL records 711 egress 12 dlq 63
+payments 1460 equal  exports: 10 of 10 compared are EQUAL records 683 egress 31 dlq 40
+payments 1461 equal  exports: 7 of 7 compared are EQUAL records 535 egress 0 dlq 27
+payments 1462 equal  exports: 12 of 12 compared are EQUAL records 654 egress 7 dlq 61
+payments 1463 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 235 egress 3 dlq 4
+payments 1464 equal  exports: 5 of 5 compared are EQUAL records 179 egress 11 dlq 18
+payments 1465 equal  exports: 12 of 12 compared are EQUAL records 770 egress 0 dlq 48
+payments 1466 equal  exports: 3 of 3 compared are EQUAL records 280 egress 19 dlq 14
+payments 1467 equal  exports: 10 of 10 compared are EQUAL records 645 egress 4 dlq 37
+payments 1468 equal (records after the last barrier) exports: 10 of 10 compared are EQUAL records 831 egress 4 dlq 48
+payments 1469 equal  exports: 10 of 10 compared are EQUAL records 511 egress 1 dlq 31
+payments 1470 equal  exports: 8 of 8 compared are EQUAL records 512 egress 8 dlq 45
+payments 1471 equal (records after the last barrier) exports: 3 of 3 compared are EQUAL records 353 egress 18 dlq 13
+payments 1472 equal  exports: 11 of 11 compared are EQUAL records 753 egress 5 dlq 48
+payments 1473 equal  exports: 4 of 4 compared are EQUAL records 192 egress 1 dlq 14
+payments 1474 equal  exports: 8 of 8 compared are EQUAL records 425 egress 0 dlq 34
+payments 1475 equal  exports: 6 of 6 compared are EQUAL records 324 egress 1 dlq 39
+payments 1476 equal  exports: 4 of 4 compared are EQUAL records 268 egress 0 dlq 14
+payments 1477 equal  exports: 3 of 3 compared are EQUAL records 255 egress 11 dlq 12
+payments 1478 equal  exports: 11 of 11 compared are EQUAL records 627 egress 9 dlq 51
+payments 1479 equal  exports: 6 of 6 compared are EQUAL records 335 egress 0 dlq 20
+payments 1480 equal  exports: 12 of 12 compared are EQUAL records 443 egress 2 dlq 23
+payments 1481 equal  exports: 5 of 5 compared are EQUAL records 519 egress 1 dlq 38
+payments 1482 equal (records after the last barrier) exports: 6 of 6 compared are EQUAL records 642 egress 0 dlq 20
+payments 1483 equal  exports: 6 of 6 compared are EQUAL records 417 egress 34 dlq 30
+payments 1484 equal  exports: 7 of 7 compared are EQUAL records 807 egress 8 dlq 36
+payments 1485 equal  exports: 1 of 1 compared are EQUAL records 308 egress 8 dlq 11
+payments 1486 equal  exports: 11 of 11 compared are EQUAL records 829 egress 26 dlq 41
+payments 1487 equal  exports: 4 of 4 compared are EQUAL records 516 egress 8 dlq 26
+payments 1488 equal  exports: 10 of 10 compared are EQUAL records 854 egress 25 dlq 54
+payments 1489 equal  exports: 12 of 12 compared are EQUAL records 402 egress 31 dlq 25
+payments 1490 equal  exports: 11 of 11 compared are EQUAL records 845 egress 11 dlq 61
+payments 1491 equal  exports: 9 of 9 compared are EQUAL records 802 egress 1 dlq 43
+payments 1492 equal  exports: 3 of 3 compared are EQUAL records 332 egress 21 dlq 20
+payments 1493 equal  exports: 8 of 8 compared are EQUAL records 703 egress 9 dlq 51
+payments 1494 equal  exports: 3 of 3 compared are EQUAL records 308 egress 4 dlq 17
+payments 1495 equal  exports: 8 of 8 compared are EQUAL records 882 egress 54 dlq 57
+payments 1496 equal  exports: 9 of 9 compared are EQUAL records 760 egress 2 dlq 44
+payments 1497 equal  exports: 12 of 12 compared are EQUAL records 882 egress 1 dlq 67
+payments 1498 equal  exports: 3 of 3 compared are EQUAL records 200 egress 29 dlq 11
+payments 1499 equal  exports: 9 of 9 compared are EQUAL records 880 egress 57 dlq 46
+payments 1500 equal  exports: 11 of 11 compared are EQUAL records 616 egress 8 dlq 40
+payments 1501 equal  exports: 8 of 8 compared are EQUAL records 434 egress 30 dlq 25
+payments 1502 equal  exports: 9 of 9 compared are EQUAL records 677 egress 0 dlq 38
+payments 1503 equal  exports: 12 of 12 compared are EQUAL records 639 egress 25 dlq 53
+payments 1504 equal  exports: 2 of 2 compared are EQUAL records 324 egress 25 dlq 20
+payments 1505 equal  exports: 10 of 10 compared are EQUAL records 838 egress 0 dlq 55
+payments 1506 equal  exports: 4 of 4 compared are EQUAL records 198 egress 0 dlq 6
+payments 1507 equal  exports: 2 of 2 compared are EQUAL records 191 egress 0 dlq 5
+payments 1508 equal  exports: 3 of 3 compared are EQUAL records 298 egress 24 dlq 22
+payments 1509 equal  exports: 5 of 5 compared are EQUAL records 423 egress 1 dlq 20
+payments 1510 equal (records after the last barrier) exports: 5 of 5 compared are EQUAL records 537 egress 12 dlq 18
+payments 1511 equal  exports: 7 of 7 compared are EQUAL records 422 egress 4 dlq 27
+payments 1512 equal  exports: 7 of 7 compared are EQUAL records 465 egress 15 dlq 31
+payments 1513 equal  exports: 9 of 9 compared are EQUAL records 673 egress 5 dlq 42
+payments 1514 equal  exports: 10 of 10 compared are EQUAL records 648 egress 8 dlq 38
+payments 1515 equal  exports: 4 of 4 compared are EQUAL records 491 egress 5 dlq 22
+payments 1516 equal  exports: 10 of 10 compared are EQUAL records 273 egress 3 dlq 25
+payments 1517 equal  exports: 11 of 11 compared are EQUAL records 802 egress 39 dlq 48
+payments 1518 LOOK run=1 model=0 compare=0 failed: LastCommit: required 679, found 331
+payments 1519 LOOK run=1 model=0 compare=0 failed: LastCommit: required 187, found 157
+payments 1520 equal  exports: 3 of 3 compared are EQUAL records 340 egress 15 dlq 26
+payments 1521 equal  exports: 12 of 12 compared are EQUAL records 876 egress 4 dlq 57
+payments 1522 equal  exports: 8 of 8 compared are EQUAL records 608 egress 3 dlq 41
+payments 1523 equal  exports: 7 of 7 compared are EQUAL records 635 egress 14 dlq 47
+payments 1524 equal  exports: 6 of 6 compared are EQUAL records 761 egress 12 dlq 70
+payments 1525 equal  exports: 8 of 8 compared are EQUAL records 380 egress 22 dlq 33
+payments 1526 equal  exports: 6 of 6 compared are EQUAL records 199 egress 14 dlq 15
+payments 1527 equal  exports: 3 of 3 compared are EQUAL records 547 egress 1 dlq 40
+payments 1528 equal  exports: 5 of 5 compared are EQUAL records 302 egress 8 dlq 26
+payments 1529 equal  exports: 4 of 4 compared are EQUAL records 317 egress 2 dlq 21
+payments 1530 equal  exports: 9 of 9 compared are EQUAL records 899 egress 22 dlq 52
+payments 1531 equal  exports: 11 of 11 compared are EQUAL records 789 egress 1 dlq 47
+payments 1532 equal  exports: 10 of 10 compared are EQUAL records 193 egress 14 dlq 15
+payments 1533 equal  exports: 7 of 7 compared are EQUAL records 365 egress 0 dlq 18
+payments 1534 equal  exports: 7 of 7 compared are EQUAL records 770 egress 3 dlq 61
+payments 1535 equal  exports: 7 of 7 compared are EQUAL records 389 egress 29 dlq 19
+payments 1536 equal  exports: 6 of 6 compared are EQUAL records 433 egress 2 dlq 22
+payments 1537 equal  exports: 10 of 10 compared are EQUAL records 641 egress 7 dlq 51
+payments 1538 equal  exports: 1 of 1 compared are EQUAL records 200 egress 0 dlq 19
+payments 1539 equal  exports: 8 of 8 compared are EQUAL records 594 egress 0 dlq 29
+payments 1540 equal  exports: 9 of 9 compared are EQUAL records 355 egress 6 dlq 34
+payments 1541 equal  exports: 1 of 1 compared are EQUAL records 410 egress 27 dlq 27
+payments 1542 equal  exports: 6 of 6 compared are EQUAL records 375 egress 18 dlq 19
+payments 1543 equal  exports: 11 of 11 compared are EQUAL records 672 egress 0 dlq 49
+payments 1544 equal  exports: 5 of 5 compared are EQUAL records 532 egress 15 dlq 28
+payments 1545 LOOK run=1 model=0 compare=0 failed: LastCommit: required 777, found 646
+payments 1546 equal  exports: 2 of 2 compared are EQUAL records 363 egress 9 dlq 22
+payments 1547 equal  exports: 9 of 9 compared are EQUAL records 741 egress 4 dlq 53
+payments 1548 equal  exports: 11 of 11 compared are EQUAL records 810 egress 28 dlq 39
+payments 1549 equal  exports: 6 of 6 compared are EQUAL records 547 egress 3 dlq 43
+payments 1550 equal  exports: 5 of 5 compared are EQUAL records 815 egress 0 dlq 51
+payments 1551 equal  exports: 7 of 7 compared are EQUAL records 474 egress 14 dlq 30
+payments 1552 equal  exports: 7 of 7 compared are EQUAL records 725 egress 0 dlq 29
+payments 1553 equal  exports: 5 of 5 compared are EQUAL records 417 egress 24 dlq 20
+payments 1554 equal  exports: 6 of 6 compared are EQUAL records 748 egress 11 dlq 43
+payments 1555 equal  exports: 10 of 10 compared are EQUAL records 751 egress 5 dlq 51
+payments 1556 equal  exports: 9 of 9 compared are EQUAL records 731 egress 37 dlq 55
+payments 1557 equal  exports: 11 of 11 compared are EQUAL records 806 egress 19 dlq 54
+payments 1558 equal  exports: 8 of 8 compared are EQUAL records 409 egress 6 dlq 28
+payments 1559 equal  exports: 12 of 12 compared are EQUAL records 673 egress 23 dlq 45
+payments 1560 equal  exports: 3 of 3 compared are EQUAL records 405 egress 15 dlq 32
+payments 1561 equal  exports: 7 of 7 compared are EQUAL records 682 egress 25 dlq 43
+payments 1562 equal  exports: 12 of 12 compared are EQUAL records 926 egress 13 dlq 78
+payments 1563 equal (records after the last barrier) exports: 1 of 1 compared are EQUAL records 398 egress 17 dlq 17
+payments 1564 equal  exports: 8 of 8 compared are EQUAL records 701 egress 3 dlq 30
+payments 1565 equal  exports: 5 of 5 compared are EQUAL records 271 egress 4 dlq 12
+payments 1566 equal (records after the last barrier) exports: 3 of 3 compared are EQUAL records 784 egress 0 dlq 28
+payments 1567 equal  exports: 5 of 5 compared are EQUAL records 332 egress 21 dlq 19
+payments 1568 equal  exports: 5 of 5 compared are EQUAL records 400 egress 27 dlq 35
+payments 1569 equal  exports: 7 of 7 compared are EQUAL records 591 egress 52 dlq 35
+payments 1570 equal  exports: 10 of 10 compared are EQUAL records 814 egress 3 dlq 48
+payments 1571 equal  exports: 7 of 7 compared are EQUAL records 582 egress 52 dlq 35
+payments 1572 equal  exports: 12 of 12 compared are EQUAL records 681 egress 8 dlq 41
+payments 1573 equal (records after the last barrier) exports: 3 of 3 compared are EQUAL records 428 egress 13 dlq 26
+payments 1574 equal  exports: 11 of 11 compared are EQUAL records 713 egress 34 dlq 41
+payments 1575 equal  exports: 5 of 5 compared are EQUAL records 426 egress 5 dlq 33
+payments 1576 equal  exports: 8 of 8 compared are EQUAL records 387 egress 21 dlq 24
+payments 1577 LOOK run=1 model=0 compare=0 failed: LastCommit: required 524, found 411
+payments 1578 equal  exports: 7 of 7 compared are EQUAL records 595 egress 34 dlq 52
+payments 1579 equal  exports: 11 of 11 compared are EQUAL records 887 egress 8 dlq 39
+payments 1580 equal  exports: 10 of 10 compared are EQUAL records 515 egress 4 dlq 34
+payments 1581 equal  exports: 8 of 8 compared are EQUAL records 327 egress 7 dlq 24
+payments 1582 equal (records after the last barrier) exports: 2 of 2 compared are EQUAL records 268 egress 6 dlq 22
+payments 1583 equal  exports: 4 of 4 compared are EQUAL records 202 egress 1 dlq 19
+payments 1584 equal  exports: 12 of 12 compared are EQUAL records 343 egress 6 dlq 25
+payments 1585 LOOK run=1 model=0 compare=0 failed: savepoint image after the run: required a valid one, found none; there is no digest
+payments 1586 equal  exports: 2 of 2 compared are EQUAL records 246 egress 7 dlq 17
+payments 1587 LOOK run=1 model=0 compare=0 failed: LastCommit: required 321, found 186
+payments 1588 equal  exports: 8 of 8 compared are EQUAL records 550 egress 1 dlq 42
+payments 1589 equal  exports: 11 of 11 compared are EQUAL records 831 egress 0 dlq 61
+payments 1590 equal  exports: 12 of 12 compared are EQUAL records 871 egress 0 dlq 76
+payments 1591 equal  exports: 10 of 10 compared are EQUAL records 620 egress 0 dlq 49
+payments 1592 equal  exports: 3 of 3 compared are EQUAL records 224 egress 10 dlq 21
+payments 1593 equal  exports: 9 of 9 compared are EQUAL records 412 egress 10 dlq 18
+payments 1594 equal (records after the last barrier) exports: 9 of 9 compared are EQUAL records 636 egress 2 dlq 38
+payments 1595 equal  exports: 6 of 6 compared are EQUAL records 476 egress 3 dlq 31
+payments 1596 equal  exports: 8 of 8 compared are EQUAL records 693 egress 0 dlq 45
+payments 1597 equal  exports: 8 of 8 compared are EQUAL records 826 egress 1 dlq 50
+payments 1598 equal  exports: 3 of 3 compared are EQUAL records 156 egress 1 dlq 8
+payments 1599 equal  exports: 4 of 4 compared are EQUAL records 657 egress 12 dlq 40
+payments 1600 equal  exports: 7 of 7 compared are EQUAL records 777 egress 0 dlq 62

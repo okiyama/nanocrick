@@ -1,0 +1,13 @@
+# the two bounds are checked for open accounts only
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -208,6 +208,9 @@
+     fn assert_bounds(&self) {
+         for account in 0..self.k.accounts() {
+             let auth = self.auth(account);
++            if auth.status() != ACCOUNT_IS_OPEN {
++                continue;
++            }
+             let (base, next) = (u32::from(auth.window_base()), u32::from(auth.window_next()));
+             assert!(
+                 base <= next && next <= self.k.approvals(),

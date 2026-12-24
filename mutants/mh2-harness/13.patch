@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/compare.rs
++++ b/gym/card-year/src/proof/compare.rs
+@@ -720,7 +720,7 @@
+     if scale >= Scale::Release {
+         cases.extend(hostile_kinds.iter().map(|f| case(f, EpochSelection::All)));
+         cases.push(case("dense-hostile", EpochSelection::All));
+-        cases.push(case("slice", if scale == Scale::Long { EpochSelection::All } else { EpochSelection::Last }));
++        cases.push(case("slice", if false { EpochSelection::All } else { EpochSelection::Last }));
+     }
+     if scale == Scale::Long {
+         cases.extend(FURTHER_SEEDS.map(|seed| OracleCase { id: format!("golden-seed-{seed}"), seed: Some(seed), ..case("golden", EpochSelection::All) }));

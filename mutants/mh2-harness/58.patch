@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -766,7 +766,7 @@
+     let made = result.made();
+     for (name, due) in result.owed(epochs) {
+         let made = made.get(name).copied().unwrap_or(0);
+-        if made != due {
++        if made < due {
+             faults.push(format!("the check {name:?} was due {due} times and made {made} times"));
+         }
+     }

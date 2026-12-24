@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -404,7 +404,7 @@
+             let today = u64::from(c.params().start_day) + u64::from(world.days_closed());
+             let test = DueTest {
+                 tested: u64::from(z.due_day()) < today,
+-                exact: u128::from(world.last_settle_ns()) == (u128::from(z.due_day()) + 1) * u128::from(DAY_NS),
++                exact: false,
+                 minimum: z.minimum_due().into(),
+                 credits: ledger.cycle_payments(),
+             };

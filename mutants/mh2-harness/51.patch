@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -223,7 +223,7 @@
+     if aimed {
+         owed.push((assertion::AT_REST, 1));
+     }
+-    if aimed || id.strip_prefix(YEAR).is_some_and(|rest| rest.starts_with('-')) {
++    if aimed {
+         owed.push((assertion::KILLED_ORACLE, 1));
+     }
+     for (name, wanted) in owed {

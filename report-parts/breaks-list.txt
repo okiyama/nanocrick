@@ -1,0 +1,143 @@
+B-001 Two processes on one savepoint base corrupt egress and dead letters, and both can exit 0
+   class: engine | status: mitigated (the engine is unchanged; `start` holds an exclusive lock on `<run directory>/lock` until it returns, engine-design.md §5.4, `gym/card-year/src/run/lock.rs`)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n11-overlap-raw`
+B-002 A run resumed on a different stream is accepted and exits 0
+   class: engine | status: mitigated (the engine is unchanged; `start` refuses a stream whose length or SHA-256 is not its manifest's, and an image whose run tag is not the manifest's, engine-design.md §5.1 and §5.2)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n1`
+B-003 Damage to committed egress or dead letters is not noticed at resume
+   class: engine | status: open (`start` refuses a sink that is missing beside a valid image, `CARD-E-SINK-MISSING`, but reads no committed sink byte; the digest and the comparison with the oracle show altered bytes after the run, proof-design.md §13.2)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n2-flip-egress`
+B-004 One CHECKPOINT with a far-forward epoch stops every later commit, and the run exits 0
+   class: engine | status: mitigated (the engine is unchanged; the stream file is bound by its manifest's SHA-256, and `start` fails the run when the last committed epoch is not the expected one, engine-design.md §5.5)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n3-middle-resealed`
+B-005 The probe harness reported passes for cases that never happened
+   class: harness | status: fixed (the rule is in proof-design.md §1.3: every suite reports planned, landed and evaluated counts, a planned fault that did not land fails the suite, an assertion below its floor fails, and an empty report never passes)
+   repro: no repository command shows this; the description is of the throwaway probe, and the first
+B-006 With both savepoint images gone, a run starts over, empties the committed sinks and exits 0
+   class: engine | status: mitigated (for the card year a start over reproduces the same bytes, because the stream file is bound by its manifest; a start over on a shortened stream is refused)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n4-whole`
+B-007 A record whose CRC flag is cleared is accepted with any content
+   class: engine | status: mitigated (generated streams carry a CRC on every record, the stream checker reports a record without one, and `start` binds the stream file to its manifest; a producer that clears the flag is not stopped)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n9-amount`
+B-008 An END_OF_STREAM in the middle ends the run with exit 0, and the rest is never read
+   class: engine | status: mitigated (`start` fails the run unless it stopped at the final END_OF_STREAM and the records read add up to the length of the stream, engine-design.md §5.5)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n10`
+B-009 An image committed before the first TICK carries no run tag, so nothing ties it to its stream
+   class: engine | status: mitigated (`start` refuses such an image, `CARD-E-IMAGE-UNTAGGED`, exit 65)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n12`
+B-010 After a power cut a sink's directory entry can be lost while the image survives; the restart refuses
+   class: engine | status: mitigated (`start` creates both sinks and syncs their directory before the first record, engine-design.md §5.4)
+   repro: no case of `card-year attack engine` shows this; a control of the suite `power` does, on a
+B-011 Settlement panicked where the rules say a cycle close is skipped
+   class: card year | status: fixed
+   repro: `cargo test -p nc-gym-card --test settle a_cycle_close_after_the_last_statement_slot` at `f24249b`
+B-012 An image whose header says epoch 0 resumes at any record, with no barrier check
+   class: engine | status: mitigated (`start` refuses a valid image with epoch 0, `CARD-E-IMAGE-FOREIGN`, exit 65, NC-GYM-CARD-ENGINE-RUN-155)
+   repro: `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n13-epoch`
+B-013 A program that exchanges the stream or the images while `start` checks them gets past the checks
+   class: card year | status: open (not defended; the start checks hold for a run directory that no other program changes while `start` holds its lock)
+   repro: not yet a repository command. The inspector's tests `insp_stream_exchanged_between_the_hash_and_the_run`
+B-014 The lock is taken on one directory and the run happens in another when a link is turned in between
+   class: card year | status: fixed (`start` resolves the run directory once, before the lock, NC-GYM-CARD-ENGINE-RUN-154)
+   repro: not yet a repository command. The inspector's test `insp_directory_link_turned_during_the_start`
+B-015 Removing the file `lock` while a run holds it gives the lock a second time
+   class: card year | status: fixed (`lock_dir` also locks the directory itself, NC-GYM-CARD-ENGINE-RUN-150 and RUN-151)
+   repro: not yet a repository command. The inspector's test `insp_lock_file_removed_while_held` (kept
+B-016 A test of `command.lock` failed once: the lock outlived the handle that was dropped
+   class: harness | status: not reproduced (failed once in the kill-harness lane's run of the whole package, then passed 25 repeats; no run directory was kept)
+   repro: not reproduced.
+B-017 The wall clock of the test machine steps backwards, and cargo then runs stale binaries
+   class: harness | status: mitigated (every verification deletes the two crates' build fingerprints first; durations are taken from a monotonic clock)
+   repro: on this WSL2 machine under load: sample the wall clock against the monotonic clock for 15 seconds.
+B-018 The scan that forbids allocation in an operator does not see a call with explicit type arguments
+   class: harness | status: open (the operators themselves are clean: 0 allocations in 6,000,000 records, by the inspector's counting allocator, which is not in the repository)
+   repro: no command: shown by a plant. Put `let _ = std::env::var_os::<&str>("HOME");` at the top of
+B-019 The oracle refuses a table for being too large and names the wrong parameters
+   class: oracle | status: open (a wrong message; the refusal is right)
+   repro: no command: shown by the inspector with `A = 1,000,000` and `N = 4,280`, which is accepted at
+B-020 `start` aborted on an oversized image file, and panicked on a source that claims too many records
+   class: card year | status: fixed
+   repro: no command: shown by the inspector's tests (kept outside the repository). First case: a sparse `sp.b`
+B-021 `start` without expected values passes a run whose sinks are one file, or whose sink offset was forged
+   class: card year | status: open (`card-year run` always gives the expected values, and its end checks then fail; a program that calls `start` without them is not protected)
+   repro: no command: shown by the inspector's tests (kept outside the repository). (a) `dlq.bin` is a link to
+B-022 A case of an attack suite that ended with an error ended the suite without a report
+   class: harness | status: fixed
+   repro: no command: held by the tests below.
+B-023 The test binary `proof-matrix` once gave no result within 595 seconds
+   class: harness | status: not reproduced (seen once under load; alone it passed 9 of 9 times, in about 2 seconds each)
+   repro: seen once under load, not reproduced.
+B-024 A test of stalled sinks failed in 3 of 5 full runs
+   class: harness | status: fixed
+   repro: seen in 3 of 5 full runs and in none of 6 runs of the test alone; no command.
+B-025 `run --check-invariants` counted epochs as checked while it had skipped invariants
+   class: harness | status: fixed
+   repro: at `e6aaa82`:
+B-026 The first commit after a restart was not compared with the image the run resumed from
+   class: harness | status: fixed
+   repro: no command: shown by the inspector's script `v18.py`, which is no longer on disk. It stopped a life at
+B-027 `check DIR` and `report DIR` silently used the older savepoint when the newer one was damaged
+   class: harness | status: fixed
+   repro: no command: shown by the inspector's script `inval.py`, which is no longer on disk: in a finished run
+B-028 An image that names no barrier of its stream lost three invariants and still passed `check`
+   class: harness | status: fixed
+   repro: no command: shown by the inspector's script `inval.py`, which is no longer on disk: raise
+B-029 `compare --epochs all` made every image again when one was missing, and kept them all
+   class: harness | status: fixed
+   repro: at `e6aaa82`, `card-year compare DIR --epochs all` on a run of January that lacks one image.
+B-030 `compare` passed a wrong image header and a lost final state, and listed an epoch it had not compared
+   class: harness | status: fixed
+   repro: no command: shown by the inspector's scripts `plants.py` and `inval.py`, which are no longer on disk.
+B-031 A kill plan could end the harness in a panic, or ask for four billion processes
+   class: harness | status: fixed
+   repro: at `d6fd380`:
+B-032 The kill suite passed with every egress record corrupted
+   class: harness | status: fixed
+   repro: no command: shown by a plant that flips one byte of every record in the engine's `FileSink::push`.
+B-033 The kill suite passes with a wrong prediction for a kill at the rename that installs a savepoint
+   class: harness | status: open (in `attack kills`; stated in proof-design.md §5.5 since `fc5a524`; the suite `barriers` hits these calls)
+   repro: no command: shown by plants in the harness. The prediction made wrong for `rename`: `attack kills`
+B-034 The kill suite repeated its draws over every stream, and did not miss a life's own record
+   class: harness | status: fixed
+   repro: no command. The repeated draws show in the kill lists: `commit:1:7:55` is life 0 on four streams at
+B-035 Two `card-year attack` commands of one suite in one directory destroyed each other's files
+   class: harness | status: fixed
+   repro: at `84745a5`, start `card-year attack barriers --scale fast` twice in one directory. No command shows it
+B-036 `mutate` hashed its base stream and then opened it again
+   class: card year | status: fixed
+   repro: no command alone: shown with the inspector's `probe/toctou.c` (kept outside the repository), which puts
+B-037 The design promised that the stream checker finds wrong counts in a manifest, and it does not find all
+   class: card year | status: open (for `clearings_beyond_range`, which no command compares with anything; the design now says so)
+   repro: no command: shown by the inspector on the stream `short`: `requests_expected_approved` lowered by 1 with
+B-038 A test failed because it took "no round was made" for a failed round
+   class: harness | status: fixed
+   repro: no command is recorded; the failing test is
+B-039 `compare` did not name an uncommitted epoch once an earlier epoch differed
+   class: harness | status: fixed
+   repro: no command: shown by the test below, which was committed as ignored in `e199045`.
+B-040 A test of the raw clock failed under load: it slept on one clock and measured on another
+   class: harness | status: fixed
+   repro: seen under load, no command.
+B-041 The fault suites could not see a lost dead letter: their stream had none
+   class: harness | status: open (found; a fix is being made on a branch that is not merged)
+   repro: no command: shown by the inspector's test `the_stream_of_power_at_fast_and_release_has_dead_letters`
+B-042 The power was never cut in a run that was recovering from a power cut
+   class: harness | status: open (found; a fix is being made on a branch that is not merged)
+   repro: no command: shown by the inspector's test `a_power_cut_in_a_restarted_life_is_survived` (kept outside the
+B-043 A fault suite whose list of cases was cut short still passed
+   class: harness | status: open (found; a fix is being made on a branch that is not merged)
+   repro: no command: shown by plants in the suites.
+B-044 A fault counted as landed when the injector had decided on it, whether or not it had an effect
+   class: harness | status: open (found; a fix is being made on a branch that is not merged)
+   repro: no command: shown by plants in the injectors.
+B-045 `attack power` could end in a panic instead of a report
+   class: harness | status: open (found; a fix is being made on a branch that is not merged)
+   repro: no command: shown over an engine that skips the sync of the directory (`sync_dir`).
+B-046 `attack barriers` prints the number of its checks as a number of cases
+   class: harness | status: open (found; whether the fault round takes it is not known)
+   repro: at `84745a5`,
+B-047 Any tick handler makes the next commit rewrite the whole table, and no engine test pins that rule
+   class: engine | status: open (a cost and a gap in the tests; no wrong result)
+   repro: no command. The spike replaced the marking of the whole table by the marking of the pages a handler
+{'engine': 11, 'harness': 27, 'card year': 8, 'oracle': 1}
+{'mitigated': 10, 'open': 14, 'fixed': 21, 'not reproduced': 2}

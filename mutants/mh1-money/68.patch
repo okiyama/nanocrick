@@ -1,0 +1,12 @@
+# an AUTH_RECORD that comes after its approval was settled is not recorded
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -80,7 +80,7 @@
+     fn record(&self, rec: &WireRecord, slot: SlotRef<'_>) -> Verdict {
+         let mut approval = ApprovalSlot(slot);
+         let received = approval.legs();
+-        if received & legs::AUTH_RECORD == 0 {
++        if (received & legs::AUTH_RECORD == 0 && approval.state() == 0) {
+             let leg = LegPayload(&rec.payload);
+             approval.set_legs(received | legs::AUTH_RECORD);
+             approval.set_mcc(leg.mcc());

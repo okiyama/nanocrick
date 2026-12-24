@@ -1,0 +1,12 @@
+# the last APPROVAL slot of the table is not noted
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -88,7 +88,7 @@
+         let records = buf.iter().take(n);
+         let legs = records.filter(|r| r.category_code == RecordKind::AuthRecord.code() || r.category_code == RecordKind::Clearing.code());
+         let approvals = &self.approvals;
+-        locked(&self.queue).add_pull(legs.map(|r| r.domain_id).filter(|&slot| approvals.contains(&u64::from(slot))));
++        locked(&self.queue).add_pull(legs.map(|r| r.domain_id).filter(|&slot| approvals.contains(&(u64::from(slot) + 1))));
+         Ok(n)
+     }
+     fn seek(&mut self, record_index: u64) -> Result<(), NcError> {

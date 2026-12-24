@@ -1,0 +1,12 @@
+# a loss two pulls ago is forgotten
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -27,7 +27,7 @@
+     // @spec NC-GYM-CARD-ENGINE-SETTLE-074, NC-GYM-CARD-ENGINE-SETTLE-079
+     fn add_pull(&mut self, slots: impl Iterator<Item = u32>) {
+         self.earlier = self.slots.len();
+-        self.lost_earlier |= self.lost;
++        self.lost_earlier = self.lost;
+         self.lost = false;
+         for slot in slots {
+             if self.slots.len() < CAPACITY {

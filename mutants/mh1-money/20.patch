@@ -1,0 +1,12 @@
+# the credit to the balance saturates
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -279,7 +279,7 @@
+         if paid == 0 {
+             return;
+         }
+-        ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));
++        ledger.set_posted_balance(ledger.posted_balance().saturating_sub(paid));
+         ledger.set_cycle_payments(ledger.cycle_payments().wrapping_add(paid));
+         ledger.set_payments_window(0);
+     }

@@ -1,0 +1,12 @@
+# window_next follows the last request, not the highest
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -62,7 +62,7 @@
+             return DROP;
+         }
+         // `n < N <= 65,535`, so `n + 1` fits the field.
+-        auth.set_window_next(auth.window_next().max(n.wrapping_add(1) as u16));
++        auth.set_window_next(n.wrapping_add(1) as u16);
+         if entry >= LOG_ENTRIES {
+             return DROP;
+         }

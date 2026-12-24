@@ -1,0 +1,12 @@
+payments 1 equal exports: 67 of 67 compared are EQUAL; epochs 1..67 kinds 5 edits 36
+payments 2 equal exports: 67 of 67 compared are EQUAL; epochs 1..67 kinds 7 edits 50
+payments 3 equal exports: 65 of 65 compared are EQUAL; epochs 1..67 kinds 45 edits 163
+payments 4 equal exports: 67 of 67 compared are EQUAL; epochs 1..67 kinds 5 edits 24
+short 4 equal exports: 9 of 9 compared are EQUAL; epochs 1..9 kinds 4 edits 19
+short 5 equal exports: 9 of 9 compared are EQUAL; epochs 1..9 kinds 3 edits 11
+short 6 equal exports: 6 of 6 compared are EQUAL; epochs 1..9 kinds 33 edits 114
+short 7 equal exports: 9 of 9 compared are EQUAL; epochs 1..9 kinds 1 edits 2
+short 8 equal exports: 9 of 9 compared are EQUAL; epochs 1..9 kinds 5 edits 30
+short 9 equal exports: 7 of 7 compared are EQUAL; epochs 2..9 kinds 33 edits 55
+short 10 equal exports: 9 of 9 compared are EQUAL; epochs 1..9 kinds 4 edits 32
+payments-b2 1 equal exports: 67 of 67 compared are EQUAL; epochs 1..67 kinds 4 edits 26

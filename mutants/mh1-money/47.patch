@@ -1,0 +1,12 @@
+# a clearing below the request releases only its own amount of the hold field
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -387,7 +387,7 @@
+     match approval.state() {
+         state::OPEN => {
+             ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
+-            approval.set_hold(0);
++            approval.set_hold(approval.hold().saturating_sub(amount));
+             approval.set_state(state::CLEARED);
+             if amount > approval.request_amount() {
+                 approval.set_flags(flags::OVER_CLEARED);

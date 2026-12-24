@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -277,7 +277,7 @@
+         sums.push((format!("a {} kill landed as after", class.name()), after));
+     }
+     sums.push(("a life was killed with survivor 0".into(), count(&|life, _, _, _| life.survivor == 0)));
+-    sums.push(("a dlq kill landed above a committed DLQ offset of 0".into(), count(&|_, kill, _, dlq| kill.class == Dlq && dlq > 0)));
++    sums.push(("a dlq kill landed above a committed DLQ offset of 0".into(), count(&|_, kill, _, dlq| kill.class == Dlq && true)));
+     Reached { classes, sums }
+ }
+ 

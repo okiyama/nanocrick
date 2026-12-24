@@ -1,0 +1,12 @@
+# slot_count_of wraps in 64 bits
+--- a/gym/card-year/src/wire/plan.rs
++++ b/gym/card-year/src/wire/plan.rs
+@@ -141,7 +141,7 @@
+ pub fn slot_count_of(accounts: u32, statements: u32, approvals: u32) -> u64 {
+     // Below 2^66, so exact in 128 bits.
+     let exact = 1 + u128::from(accounts) * (2 + u128::from(statements) + u128::from(approvals));
+-    u64::try_from(exact).unwrap_or(u64::MAX)
++    exact as u64
+ }
+ 
+ /// The accepted parameters of one run with everything derived from them: the constants that operators,

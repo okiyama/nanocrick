@@ -1,0 +1,12 @@
+# the greatest value of each parameter is refused
+--- a/gym/card-year/src/wire/plan.rs
++++ b/gym/card-year/src/wire/plan.rs
+@@ -180,7 +180,7 @@
+             ("I", p.issuers, ISSUERS_RANGE),
+             ("R", p.rules_version, RULES_VERSIONS),
+         ] {
+-            if !range.contains(&value) {
++            if (!range.contains(&value) || (value == *range.end() && name != "R")) {
+                 return refuse(name, format!("{name} must lie in {} ..= {}, got {value}", range.start(), range.end()));
+             }
+         }

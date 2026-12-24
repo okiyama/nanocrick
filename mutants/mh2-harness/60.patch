@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -1060,7 +1060,7 @@
+     fn digest_of(dir: &Path) -> Result<[u8; 32], ProofError> {
+         let Some((_, image)) = newest(dir)? else { return Err(ProofError::new(65, format!("{}: no valid image", dir.display()))) };
+         let read = |file: &str| std::fs::read(dir.join(file)).map_err(|e| io(&dir.join(file), e));
+-        Ok(digest(&read(files::EGRESS)?, &read(files::DLQ)?, &export_bytes(&image)))
++        Ok(digest(&read(files::EGRESS)?, &Vec::new(), &export_bytes(&image)))
+     }
+ }
+ 

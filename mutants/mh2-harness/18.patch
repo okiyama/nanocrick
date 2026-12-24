@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -318,7 +318,7 @@
+         let (closing, cut, due) = (s.closing_day(), s.cut_day(), s.due_day());
+         let v6 = Invariant::V(6);
+         let expected = format_args!("a day {cycle_day} of a month, before day {cut}");
+-        f.require(dom(closing) == cycle_day && closing < cut, v6, id, "closing_day", expected, closing);
++        f.require(dom(closing) == cycle_day && closing <= cut, v6, id, "closing_day", expected, closing);
+         let earliest = u64::from(cut) + 21;
+         let expected = format_args!("a day {due_dom} of a month, not before day {earliest}");
+         f.require(i32::from(dom(due)) == due_dom && u64::from(due) >= earliest, v6, id, "due_day", expected, due);

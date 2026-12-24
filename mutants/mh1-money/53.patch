@@ -1,0 +1,12 @@
+# cycle day 0 is accepted
+--- a/gym/card-year/src/ops/edge.rs
++++ b/gym/card-year/src/ops/edge.rs
+@@ -44,7 +44,7 @@
+         if kind == RecordKind::AccountOpen {
+             let opening = AccountOpenPayload(&rec.payload);
+             return c.account_of_auth(rec.domain_id).is_some()
+-                && (1..=MAX_CYCLE_DAY).contains(&opening.cycle_day())
++                && (0..=MAX_CYCLE_DAY).contains(&opening.cycle_day())
+                 && opening.reserved_is_zero();
+         }
+         if kind == RecordKind::Payment {

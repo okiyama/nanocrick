@@ -1,0 +1,12 @@
+# the queue holds one slot more
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -30,7 +30,7 @@
+         self.lost_earlier |= self.lost;
+         self.lost = false;
+         for slot in slots {
+-            if self.slots.len() < CAPACITY {
++            if self.slots.len() <= CAPACITY {
+                 self.slots.push(slot);
+             } else {
+                 self.lost = true;

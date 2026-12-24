@@ -1,0 +1,12 @@
+# an account that is not open closes cycles
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -306,7 +306,7 @@
+         let day_of_month = dom(day);
+         for account in 0..self.k.accounts() {
+             let auth = self.auth(account);
+-            let closes = auth.status() == ACCOUNT_IS_OPEN && auth.cycle_day() == day_of_month;
++            let closes = auth.cycle_day() == day_of_month;
+             if closes && u32::from(self.ledger(account).cycles_closed()) < self.k.statements() {
+                 self.cut_statement(account, day, due_day(day_of(self.now), day_of_month));
+             }

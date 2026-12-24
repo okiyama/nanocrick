@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -551,7 +551,7 @@
+         }
+     }
+     for (id, (approved, records)) in seen {
+-        f.require(records == u64::from(approved), v17, id, "approval_slot", format_args!("{} egress records", u64::from(approved)), records);
++        f.require(records >= u64::from(approved), v17, id, "approval_slot", format_args!("{} egress records", u64::from(approved)), records);
+     }
+ }
+ 

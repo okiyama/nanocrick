@@ -1,0 +1,10 @@
+# C counts the month of the day after the range
+--- a/gym/card-year/src/wire/date.rs
++++ b/gym/card-year/src/wire/date.rs
+@@ -104,5 +104,5 @@
+         let d = civil(day);
+         d.year * 12 + u32::from(d.month)
+     };
+-    month_number(start_day.saturating_add(days - 1)) - month_number(start_day) + 1
++    month_number(start_day.saturating_add(days)) - month_number(start_day) + 1
+ }

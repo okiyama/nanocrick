@@ -1,0 +1,12 @@
+# issuer numbers are cut to 8 bits
+--- a/gym/card-year/src/wire/plan.rs
++++ b/gym/card-year/src/wire/plan.rs
+@@ -288,7 +288,7 @@
+     // @spec NC-GYM-CARD-RULES-WIRE-032
+     #[inline]
+     pub fn issuer_of(&self, account: u32) -> u16 {
+-        (1 + account % self.params.issuers) as u16
++        (1 + account % self.params.issuers) as u8 as u16
+     }
+ 
+     /// What slot `slot` is, `None` at or above `slot_count` (§2.4; WIRE-025 to WIRE-031). Divides; for reports and checkers.

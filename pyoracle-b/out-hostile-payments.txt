@@ -1,0 +1,5 @@
+egress.bin      1072 records  bf4924fdf16b2d60edd08125b4ba5fd0d846c7ea5c853ba49fb86afb8cf7f46f
+dlq.bin         25 records  774bb2f37119a8051aacac685121e7b13442b811181430d876bca1dd757d419c
+export          epoch 67, 413696 bytes  2081a9b605a4baf87d96397c389a62b6788f8e7e0619b5cde656252b1aee020d
+digest          11369124771f0eb40e80d63cddcd5f3057dc304f9c98bf0f920beddc9902b1ba
+epochs          65

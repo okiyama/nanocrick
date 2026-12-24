@@ -1,0 +1,12 @@
+# the open account is overwritten by a repeated opening with a higher limit
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -32,7 +32,7 @@
+     // @spec NC-GYM-CARD-ENGINE-OPS-016, NC-GYM-CARD-RULES-AUTH-001, NC-GYM-CARD-RULES-AUTH-002, NC-GYM-CARD-RULES-AUTH-003, NC-GYM-CARD-RULES-AUTH-004, NC-GYM-CARD-RULES-AUTH-005, NC-GYM-CARD-RULES-AUTH-006, NC-GYM-CARD-RULES-AUTH-007
+     fn open(&self, rec: &WireRecord, slot: SlotRef<'_>) -> Verdict {
+         let mut auth = AuthSlot(slot);
+-        if auth.status() == 0 {
++        if auth.status() == 0 || rec.primary_value > i64::from(auth.credit_limit()) {
+             auth.set_status(ACCOUNT_IS_OPEN);
+             auth.set_cycle_day(AccountOpenPayload(&rec.payload).cycle_day());
+             auth.set_credit_limit(rec.primary_value as u32);

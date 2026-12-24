@@ -1,0 +1,14 @@
+# the log is cleared only when the window is not empty
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -246,7 +246,9 @@
+             }
+         }
+         let broken = recorded != u64::from(auth.holds_window());
+-        auth.set_decision_log(0);
++        if next > base {
++            auth.set_decision_log(0);
++        }
+         auth.set_holds_window(0);
+         auth.set_window_base(auth.window_next());
+         broken

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/compare.rs
++++ b/gym/card-year/src/proof/compare.rs
+@@ -732,7 +732,7 @@
+ pub fn payment_fixture_cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
+     let case = |id: String, fixture: &str, seed| OracleCase { id, fixture: fixture.to_owned(), seed, epochs: EpochSelection::All };
+     let mut cases: Vec<OracleCase> = ["payments", "hostile-payments"].map(|name| case(name.to_owned(), name, None)).into();
+-    if scale != Scale::Fast {
++    if scale == Scale::Long {
+         cases.extend(hostile_kinds.iter().map(|name| case(name.clone(), name, None)));
+     }
+     if scale == Scale::Long {

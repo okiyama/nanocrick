@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -480,7 +480,7 @@
+             let v11 = Invariant::V(11);
+             f.equal(v11, id, "state", state::CLEARED.into(), a.state().into());
+             f.equal(v11, id, "response", response::APPROVED.into(), code.into());
+-            f.require(posted > request, v11, id, "posted", format_args!("more than {request}"), posted);
++            f.require(posted >= request, v11, id, "posted", format_args!("more than {request}"), posted);
+             f.require(!no_approval, v11, id, "flags", "NO_APPROVAL clear", a.flags());
+         }
+         if clean {

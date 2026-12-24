@@ -1,0 +1,12 @@
+# an opening sets open_to_buy and forgets what was posted before
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -37,7 +37,7 @@
+             auth.set_cycle_day(AccountOpenPayload(&rec.payload).cycle_day());
+             auth.set_credit_limit(rec.primary_value as u32);
+             // Added, not set: clearings posted before the opening have already lowered it.
+-            auth.set_open_to_buy(auth.open_to_buy().wrapping_add(rec.primary_value));
++            auth.set_open_to_buy(rec.primary_value);
+         }
+         DROP
+     }

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/sim/cases.rs
++++ b/gym/card-year/src/proof/sim/cases.rs
+@@ -35,7 +35,7 @@
+     // `PARTITIONS` ends with the one that only the larger scales stall.
+     let partitions = if scale >= Scale::Release { &PARTITIONS[..] } else { &PARTITIONS[..3] };
+     let mut streams = vec![("dense-hostile", partitions.to_vec())];
+-    if scale >= Scale::Long {
++    if false {
+         streams.push(("hostile", PARTITIONS.to_vec()));
+     }
+     streams

@@ -1,0 +1,4 @@
+egress.bin: equal to egress.bin, 2483456 bytes
+dlq.bin: equal to dlq.bin, 148736 bytes
+export-32.bin: equal to export.bin, 16588800 bytes
+3 files compared, 0 not equal

@@ -1,0 +1,15 @@
+# a request beyond the log does not advance window_next
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -62,10 +62,10 @@
+             return DROP;
+         }
+         // `n < N <= 65,535`, so `n + 1` fits the field.
+-        auth.set_window_next(auth.window_next().max(n.wrapping_add(1) as u16));
+         if entry >= LOG_ENTRIES {
+             return DROP;
+         }
++        auth.set_window_next(auth.window_next().max(n.wrapping_add(1) as u16));
+         let code = credit_decision(rec, &auth);
+         auth.set_decision_log(with_log_entry(log, entry, code));
+         if code != response::APPROVED {

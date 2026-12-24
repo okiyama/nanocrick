@@ -1,0 +1,12 @@
+# window_next may be N + 1
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -210,7 +210,7 @@
+             let auth = self.auth(account);
+             let (base, next) = (u32::from(auth.window_base()), u32::from(auth.window_next()));
+             assert!(
+-                base <= next && next <= self.k.approvals(),
++                base <= next && next <= self.k.approvals() + 1,
+                 "account {account}: window_base {base} <= window_next {next} <= N = {} does not hold",
+                 self.k.approvals()
+             );

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/power.rs
++++ b/gym/card-year/src/proof/power.rs
+@@ -368,7 +368,7 @@
+     // Three records and part of a fourth, as an interrupted append leaves them.
+     let mut draws = SplitMix64::new(splitmix64_once(from));
+     for sink in [EGRESS, DLQ] {
+-        let tail: Vec<u8> = (0..53).flat_map(|_| draws.next().to_le_bytes()).collect();
++        let tail: Vec<u8> = (0..48).flat_map(|_| draws.next().to_le_bytes()).collect();
+         files.append_durable(Path::new(sink), &tail);
+     }
+     let left = files.after_cut(Keep::Everything);

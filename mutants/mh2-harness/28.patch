@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -649,7 +649,7 @@
+             clean = false;
+             if constants.rules_version() == 2 && validate(&record, &host).is_ok() {
+                 if let Some((account, number)) = payment_of(&record, constants) {
+-                    let taken = highest.get(&account).is_none_or(|&last| number > last);
++                    let taken = highest.get(&account).is_none_or(|&last| number >= last);
+                     if taken {
+                         highest.insert(account, number);
+                     }

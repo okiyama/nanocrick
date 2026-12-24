@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/schedule.rs
++++ b/gym/card-year/src/proof/schedule.rs
+@@ -173,7 +173,7 @@
+ /// write is whole (§5.3, *The cut*; PROOF-096, PROOF-097). The probe and the parent both resolve a cut here.
+ // @spec NC-GYM-CARD-PROOF-096, NC-GYM-CARD-PROOF-097
+ pub fn drawn_cut(d3: u64, call: &str, length: u64) -> Option<u64> {
+-    let modulus = if call == HEADER { 129 } else { length };
++    let modulus = if call == HEADER { 128 } else { length };
+     if d3 % 2 == 0 {
+         return None;
+     }

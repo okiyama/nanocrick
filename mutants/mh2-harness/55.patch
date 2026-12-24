@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -753,7 +753,7 @@
+         faults.push(format!("{landed} of {planned} kills landed, the others did not land"));
+     }
+     // @spec NC-GYM-CARD-PROOF-784
+-    if matches!(result.case, Case::Chain { cut: Some(_), .. }) && result.kills.first().is_some_and(|k| k.evidence.phase == Phase::Commit && k.tear_shows.is_none()) {
++    if matches!(result.case, Case::Chain { cut: Some(_), .. }) && result.kills.first().is_some_and(|k| k.evidence.phase == Phase::Commit && false) {
+         faults.push("nobody looked at the file that the torn write left".into());
+     }
+     // @spec NC-GYM-CARD-PROOF-158

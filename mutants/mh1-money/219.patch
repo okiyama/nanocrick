@@ -1,0 +1,12 @@
+# a credit limit above MAX_AMOUNT is accepted
+--- a/gym/card-year/src/ops/edge.rs
++++ b/gym/card-year/src/ops/edge.rs
+@@ -33,7 +33,7 @@
+         let c = &self.constants;
+         if rec.record_flags & NC_RECFLAG_CRC_PRESENT == 0
+             || !(c.open_ns()..c.end_ns()).contains(&rec.timestamp_ns)
+-            || !(1..=MAX_AMOUNT).contains(&rec.primary_value)
++            || !(1..=if rec.category_code == 1 { i64::from(u32::MAX) } else { MAX_AMOUNT }).contains(&rec.primary_value)
+             || rec.secondary_value != 0
+         {
+             return false;

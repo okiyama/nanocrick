@@ -1,0 +1,12 @@
+# request 16 of a window is decided and emitted without a log entry
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -63,7 +63,7 @@
+         }
+         // `n < N <= 65,535`, so `n + 1` fits the field.
+         auth.set_window_next(auth.window_next().max(n.wrapping_add(1) as u16));
+-        if entry >= LOG_ENTRIES {
++        if entry > LOG_ENTRIES {
+             return DROP;
+         }
+         let code = credit_decision(rec, &auth);

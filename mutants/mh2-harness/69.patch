@@ -1,0 +1,14 @@
+--- a/gym/card-year/src/proof/sim/tally.rs
++++ b/gym/card-year/src/proof/sim/tally.rs
+@@ -61,8 +61,9 @@
+             self.checks.len() - 1
+         });
+         let check = &mut self.checks[at];
+-        if check.holds && !holds {
+-            (check.holds, check.detail) = (false, detail());
++        {
++            check.holds = holds;
++            check.detail = if holds { String::new() } else { detail() };
+         }
+     }
+     /// Notes a planned fault.

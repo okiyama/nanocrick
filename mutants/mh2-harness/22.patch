@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -499,7 +499,7 @@
+ /// V13 over every slot.
+ // @spec NC-GYM-CARD-RULES-INV-013
+ fn reserved_bytes(input: &CheckInput<'_>, f: &mut Finder) {
+-    for kind in SlotKind::ALL {
++    for kind in SlotKind::ALL.map(|k| if k == SlotKind::World { SlotKind::Auth } else { k }) {
+         for id in input.constants.slots(kind) {
+             let id = id as u32;
+             reserved_is_zero(Invariant::V(13), kind, input.constants.rules_version(), id, slot(input.slots, id), f);

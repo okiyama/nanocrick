@@ -1,0 +1,12 @@
+# the reserved bytes of ACCOUNT_OPEN are not checked
+--- a/gym/card-year/src/ops/edge.rs
++++ b/gym/card-year/src/ops/edge.rs
+@@ -45,7 +45,7 @@
+             let opening = AccountOpenPayload(&rec.payload);
+             return c.account_of_auth(rec.domain_id).is_some()
+                 && (1..=MAX_CYCLE_DAY).contains(&opening.cycle_day())
+-                && opening.reserved_is_zero();
++                && true;
+         }
+         if kind == RecordKind::Payment {
+             return self.accepts_payment(rec);

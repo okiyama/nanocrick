@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -392,7 +392,7 @@
+         match before {
+             None => f.equal(v20, id, "flags", 0, s.flags().into()),
+             Some(z) => {
+-                let test = DueTest { tested: z.due_day() < s.closing_day(), exact: false, minimum: z.minimum_due().into(), credits: s.payments() };
++                let test = DueTest { tested: z.due_day() <= s.closing_day(), exact: false, minimum: z.minimum_due().into(), credits: s.payments() };
+                 test.judge(s.flags(), id, "flags", f);
+             }
+         }

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/compare.rs
++++ b/gym/card-year/src/proof/compare.rs
+@@ -426,7 +426,7 @@
+         c.sinks_whole = Some(whole);
+         c.difference = expected.sink_difference(SinkName::Egress, &subject.egress()?, (!whole).then_some(at.egress));
+         if c.difference.is_none() {
+-            c.difference = expected.sink_difference(SinkName::Dlq, &subject.dlq()?, (!whole).then_some(at.dlq));
++            c.difference = expected.sink_difference(SinkName::Dlq, &subject.dlq()?, Some(at.dlq));
+         }
+     }
+     Ok(c)

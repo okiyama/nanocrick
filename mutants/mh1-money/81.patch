@@ -1,0 +1,12 @@
+# request number N is in the block
+--- a/gym/card-year/src/wire/plan.rs
++++ b/gym/card-year/src/wire/plan.rs
+@@ -338,7 +338,7 @@
+         // In 64 bits, so that an account outside the plan cannot wrap onto another's block.
+         let block = u64::from(self.first_approval) + u64::from(account) * u64::from(self.params.approvals);
+         let request = u64::from(slot).wrapping_sub(block);
+-        (account < self.params.accounts && request < u64::from(self.params.approvals)).then_some(request as u32)
++        (account < self.params.accounts && request <= u64::from(self.params.approvals)).then_some(request as u32)
+     }
+ 
+     /// The stored second of a timestamp, `(ts − OPEN_NS) / 10^9` as a `u32` (§2.2; WIRE-016).

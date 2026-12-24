@@ -1,0 +1,13 @@
+# an account with all its C statements has no due test
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -293,6 +293,9 @@
+             let Some(last) = u32::from(ledger.cycles_closed()).checked_sub(1) else {
+                 continue;
+             };
++            if last + 1 == self.k.statements() {
++                continue;
++            }
+             let statement = self.statement(account, last);
+             if statement.due_day() == day && ledger.cycle_payments() < i64::from(statement.minimum_due()) {
+                 ledger.set_past_due(ACCOUNT_IS_PAST_DUE);

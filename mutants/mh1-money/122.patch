@@ -1,0 +1,11 @@
+# an ignored TICK forgets the noted slots
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -65,6 +65,7 @@
+             self.visits.settled(settled.due);
+             self.visited = settled.visited;
+         } else {
++            let _ = self.visits.take();
+             world.set_run_tag(step.k.run_tag());
+             world.set_ticks_ignored(world.ticks_ignored().wrapping_add(1));
+         }

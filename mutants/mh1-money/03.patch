@@ -1,0 +1,12 @@
+# first step counts from OPEN_NS: closes the day before the range
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -116,7 +116,7 @@
+     // @spec NC-GYM-CARD-RULES-SETTLE-007, NC-GYM-CARD-RULES-SETTLE-008, NC-GYM-CARD-RULES-SETTLE-009, NC-GYM-CARD-RULES-SETTLE-010, NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-SETTLE-057
+     // @spec NC-GYM-CARD-RULES-STMT-001, NC-GYM-CARD-RULES-STMT-002, NC-GYM-CARD-RULES-STMT-003, NC-GYM-CARD-RULES-STMT-004
+     fn settle(&self, last: u64, listed: Option<&[u32]>) -> Settled {
+-        let from = if last == 0 { self.k.start_ns() } else { last };
++        let from = if last == 0 { self.k.open_ns() } else { last };
+         let closed = day_of(from)..day_of(self.now);
+         self.assert_bounds();
+         if let (true, Some(listed)) = (COMPARED_WITH_THE_SCAN, listed) {

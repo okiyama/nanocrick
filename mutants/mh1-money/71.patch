@@ -1,0 +1,12 @@
+# payments_window saturates at 2^48 - 1
+--- a/gym/card-year/src/ops/network.rs
++++ b/gym/card-year/src/ops/network.rs
+@@ -40,7 +40,7 @@
+     let number = PaymentPayload(&rec.payload).payment_number();
+     let mut ledger = LedgerSlot(slot);
+     if number >= ledger.payment_next() {
+-        ledger.set_payments_window(ledger.payments_window().wrapping_add(rec.primary_value as u64));
++        ledger.set_payments_window((ledger.payments_window().wrapping_add(rec.primary_value as u64)).min((1 << 48) - 1));
+         ledger.set_payment_next(number.wrapping_add(1));
+     }
+ }

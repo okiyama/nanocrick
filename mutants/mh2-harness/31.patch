@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -671,7 +671,7 @@
+                 host.last_committed_epoch = record.sequence_id;
+                 notes.barriers.insert(position, Barrier { epoch_id: record.sequence_id, clean });
+             }
+-            status::END_OF_STREAM => break,
++            status::END_OF_STREAM => {},
+             _ => {}
+         }
+     }

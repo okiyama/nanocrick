@@ -1,0 +1,12 @@
+# 2100-02-29 is a date
+--- a/gym/card-year/src/wire/date.rs
++++ b/gym/card-year/src/wire/date.rs
+@@ -67,7 +67,7 @@
+ /// The number of days of a month, `None` when there is no such month.
+ fn days_in_month(year: u32, month: u8) -> Option<u8> {
+     match month {
+-        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => Some(29),
++        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0 || year == 2100) => Some(29),
+         2 => Some(28),
+         4 | 6 | 9 | 11 => Some(30),
+         1..=12 => Some(31),

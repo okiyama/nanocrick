@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/sim/judge.rs
++++ b/gym/card-year/src/proof/sim/judge.rs
+@@ -146,7 +146,7 @@
+     let refused = matches!(&observed.ending, Ending::Failed(e) if e.code == "NC-E-SAVEPOINT-INVALID");
+     result.check(REFUSED, refused, || format!("required NC-E-SAVEPOINT-INVALID, found {:?}, source at {:?}", observed.ending, observed.last_seek));
+     if refused {
+-        let same = (&before.egress, &before.dlq) == (&observed.outputs.egress, &observed.outputs.dlq);
++        let same = before.egress == observed.outputs.egress;
+         let lengths = |o: &Outputs| (o.egress.len(), o.dlq.len());
+         let held = before.egress.len().min(before.dlq.len()) >= NC_WIRE_RECORD_SIZE;
+         result.check(SINKS_KEPT, held && same, || format!("bytes in egress and DLQ before {:?}, after {:?}; required the same, and a record or more in each", lengths(before), lengths(&observed.outputs)));

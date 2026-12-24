@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -873,7 +873,7 @@
+     }
+     if floors {
+         let all = barriers.len() as u64;
+-        let clean = barriers.values().filter(|barrier| barrier.clean).count() as u64;
++        let clean = report.assertions.get(&name("V14")).map_or(0, |a| a.evaluated);
+         report.floor(&name("image kept"), all.max(1));
+         let version_2 = |n: u8| (constants.rules_version() == 2).then_some(n);
+         for n in (1..=13).chain([17]).chain([19, 20, 22].into_iter().filter_map(version_2)) {

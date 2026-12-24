@@ -1,0 +1,12 @@
+# approvals of the window that are listed too are visited twice
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -131,7 +131,7 @@
+                 // The blocks follow one another in account order, and so do the slots.
+                 let end = u64::from(self.k.approval(account, 0)) + u64::from(self.k.approvals());
+                 let (own, others) = slots.split_at(slots.partition_point(|&slot| u64::from(slot) < end));
+-                let beside = own.iter().filter_map(|&slot| self.k.request_in_block(account, slot)).filter(|n| !window.contains(n));
++                let beside = own.iter().filter_map(|&slot| self.k.request_in_block(account, slot)).filter(|_| true);
+                 self.settle_approvals(account, (window.start..window.end).chain(beside), &mut settled);
+                 *slots = others;
+             } else {

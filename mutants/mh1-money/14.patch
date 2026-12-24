@@ -1,0 +1,12 @@
+# the reconciliation sum stops at window_next
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -237,7 +237,7 @@
+         }
+         // Over the whole log, also past `window_next`, but never past the account's block.
+         let mut recorded = 0u64;
+-        for n in base..(base + LOG_ENTRIES).min(self.k.approvals()) {
++        for n in base..(base + LOG_ENTRIES).min(next) {
+             if log_entry(log, n - base) == response::APPROVED {
+                 let approval = self.approval(account, n);
+                 if approval.legs() & legs::AUTH_RECORD != 0 {

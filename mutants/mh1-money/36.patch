@@ -1,0 +1,12 @@
+# a clearing equal to the request is flagged OVER_CLEARED
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -389,7 +389,7 @@
+             ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
+             approval.set_hold(0);
+             approval.set_state(state::CLEARED);
+-            if amount > approval.request_amount() {
++            if amount >= approval.request_amount() {
+                 approval.set_flags(flags::OVER_CLEARED);
+             }
+         }

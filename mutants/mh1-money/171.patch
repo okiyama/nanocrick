@@ -1,0 +1,12 @@
+# the records behind the end of a short pull are noted too
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -85,7 +85,7 @@
+     // @spec NC-GYM-CARD-ENGINE-SETTLE-070, NC-GYM-CARD-ENGINE-SETTLE-078
+     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+         let n = self.inner.pull(buf)?;
+-        let records = buf.iter().take(n);
++        let records = buf.iter().take(if n == 0 { 0 } else { usize::MAX });
+         let legs = records.filter(|r| r.category_code == RecordKind::AuthRecord.code() || r.category_code == RecordKind::Clearing.code());
+         let approvals = &self.approvals;
+         locked(&self.queue).add_pull(legs.map(|r| r.domain_id).filter(|&slot| approvals.contains(&u64::from(slot))));

@@ -1,0 +1,12 @@
+# a CLEARING may name another account than its approval belongs to
+--- a/gym/card-year/src/ops/edge.rs
++++ b/gym/card-year/src/ops/edge.rs
+@@ -56,7 +56,7 @@
+             return false;
+         };
+         let addressed = if kind.addressed_to() == SlotKind::Auth { leg.account_slot() } else { leg.approval_slot() };
+-        rec.domain_id == addressed && c.request_in_block(account, leg.approval_slot()).is_some() && leg.reserved_is_zero()
++        rec.domain_id == addressed && (kind == RecordKind::Clearing || c.request_in_block(account, leg.approval_slot()).is_some()) && leg.reserved_is_zero()
+     }
+ 
+     /// The checks that only a `PAYMENT` has. Its address takes two conditions, which together make

@@ -1,0 +1,13 @@
+# the response codes 5 to 14 do not decline
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -372,7 +372,8 @@
+             approval.set_hold(hold);
+             ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_add(i64::from(hold)));
+         }
+-        _ => approval.set_state(state::DECLINED),
++        response::DECLINED_FUNDS | response::DECLINED_NOT_OPEN | response::DECLINED_NO_ROUTE | response::UNLOGGED => approval.set_state(state::DECLINED),
++        _ => return false,
+     }
+     true
+ }

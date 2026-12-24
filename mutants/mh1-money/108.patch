@@ -1,0 +1,12 @@
+# the posting releases the request amount, not the hold
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -386,7 +386,7 @@
+     let amount = approval.clearing_amount();
+     match approval.state() {
+         state::OPEN => {
+-            ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
++            ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.request_amount())));
+             approval.set_hold(0);
+             approval.set_state(state::CLEARED);
+             if amount > approval.request_amount() {

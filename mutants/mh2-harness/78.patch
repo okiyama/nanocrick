@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/power.rs
++++ b/gym/card-year/src/proof/power.rs
+@@ -459,7 +459,7 @@
+ // @spec NC-GYM-CARD-PROOF-775
+ pub fn kept_as_planned(keep: Keep, loss: &Loss) -> bool {
+     match keep {
+-        Keep::Nothing => !loss.content_kept && !loss.names_kept,
++        Keep::Nothing => !loss.content_kept && true,
+         Keep::Everything => loss.content.is_empty() && !loss.names,
+         Keep::Seeded(_) | Keep::ButCreations(_) => true,
+     }

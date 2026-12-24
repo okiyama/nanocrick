@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -710,7 +710,7 @@
+     cases.extend([whole("payments"), whole("hostile-payments")]);
+     if scale >= Scale::Release {
+         cases.extend(mutation_kinds(1).iter().map(|kind| whole(&format!("hostile-{kind}"))));
+-        cases.push(whole("dense"));
++        ();
+         let of_version_2 = mutation_kinds(2).iter().filter(|kind| !mutation_kinds(1).contains(kind));
+         cases.extend(of_version_2.map(|kind| whole(&format!("hostile-payments-{kind}"))));
+     }

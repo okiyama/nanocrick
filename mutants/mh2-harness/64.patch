@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/matrix.rs
++++ b/gym/card-year/src/proof/matrix.rs
+@@ -390,7 +390,7 @@
+     let comparison = compare_with(model, &run_constants(&stream.manifest)?, &mut subject, &EpochSelection::All)?;
+     if !comparison.passed() {
+         problems.push(format!("the oracle disagrees: {}", comparison.render(&subject, stream.manifest.rules_version())?));
+-    } else if outputs.iter().any(|(_, o)| *o != compared) {
++    } else if outputs.iter().all(|(_, o)| *o != compared) {
+         problems.push("the run the oracle was compared with does not give the outputs of the cells".to_owned());
+     }
+     let disagreement = (!problems.is_empty()).then(|| problems.join("; "));

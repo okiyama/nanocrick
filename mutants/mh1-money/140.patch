@@ -1,0 +1,13 @@
+# a request to an account that is not open leaves no log entry
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -67,6 +67,9 @@
+             return DROP;
+         }
+         let code = credit_decision(rec, &auth);
++        if code == response::DECLINED_NOT_OPEN {
++            return DROP;
++        }
+         auth.set_decision_log(with_log_entry(log, entry, code));
+         if code != response::APPROVED {
+             return DROP;

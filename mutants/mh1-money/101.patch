@@ -1,0 +1,12 @@
+# due tests of all days come before the closes of all days
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -145,6 +145,8 @@
+             if self.has_payments() {
+                 self.test_due_day(day);
+             }
++        }
++        for day in closed.start..closed.end {
+             self.close_day(day);
+         }
+         for account in 0..self.k.accounts() {

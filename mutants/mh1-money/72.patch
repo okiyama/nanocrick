@@ -1,0 +1,12 @@
+# payment_next follows the count of payments, not the number
+--- a/gym/card-year/src/ops/network.rs
++++ b/gym/card-year/src/ops/network.rs
+@@ -41,7 +41,7 @@
+     let mut ledger = LedgerSlot(slot);
+     if number >= ledger.payment_next() {
+         ledger.set_payments_window(ledger.payments_window().wrapping_add(rec.primary_value as u64));
+-        ledger.set_payment_next(number.wrapping_add(1));
++        ledger.set_payment_next(ledger.payment_next().wrapping_add(1));
+     }
+ }
+ 

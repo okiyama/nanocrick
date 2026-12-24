@@ -1,0 +1,7 @@
+[package]
+name = "repro"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+nc-core = { package = "nanocrick-core", path = "/home/julian/projects/nanocrick-card-year/crates/nanocrick-core" }
+[workspace]

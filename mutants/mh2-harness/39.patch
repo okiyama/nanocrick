@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -583,7 +583,7 @@
+             state::OPEN => to == state::CLEARED,
+             _ => false,
+         };
+-        f.require(allowed, v18, id, "state", format_args!("{from} or a state that may follow it"), to);
++        f.require(allowed || to == state::CLEARED, v18, id, "state", format_args!("{from} or a state that may follow it"), to);
+     }
+     for id in input.constants.slots(SlotKind::Ledger).filter(|_| rules_version == 2) {
+         let id = id as u32;

@@ -1,0 +1,12 @@
+# the due test also runs on days after the due day
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -294,7 +294,7 @@
+                 continue;
+             };
+             let statement = self.statement(account, last);
+-            if statement.due_day() == day && ledger.cycle_payments() < i64::from(statement.minimum_due()) {
++            if statement.due_day() <= day && ledger.cycle_payments() < i64::from(statement.minimum_due()) {
+                 ledger.set_past_due(ACCOUNT_IS_PAST_DUE);
+             }
+         }

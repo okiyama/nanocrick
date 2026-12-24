@@ -1,0 +1,11 @@
+egress.bin: equal to egress.bin, 47104 bytes
+dlq.bin: equal to dlq.bin, 2816 bytes
+export-1.bin: equal to images/epoch-1.img, 114688 bytes
+export-3.bin: equal to images/epoch-3.img, 114688 bytes
+export-4.bin: equal to images/epoch-4.img, 114688 bytes
+export-5.bin: equal to images/epoch-5.img, 114688 bytes
+export-6.bin: equal to images/epoch-6.img, 114688 bytes
+export-7.bin: equal to images/epoch-7.img, 114688 bytes
+export-8.bin: equal to images/epoch-8.img, 114688 bytes
+export-9.bin: equal to images/epoch-9.img, 114688 bytes
+10 files compared, 0 not equal

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/digest.rs
++++ b/gym/card-year/src/proof/digest.rs
+@@ -340,7 +340,7 @@
+         ]
+         .concat();
+         if let Some(checked) = self.checked {
+-            let incomplete = if checked < self.barriers { " incomplete, exit 2" } else { "" };
++            let incomplete = if checked + 1 < self.barriers { " incomplete, exit 2" } else { "" };
+             text += &line("checked", format_args!("{checked} of {} epochs{incomplete}", self.barriers));
+         }
+         if !self.skipped.is_empty() {

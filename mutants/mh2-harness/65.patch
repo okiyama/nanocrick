@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/matrix.rs
++++ b/gym/card-year/src/proof/matrix.rs
+@@ -352,7 +352,7 @@
+             report.floor("ingress-equal", all.iter().filter(|s| expectation(s) == Expectation::Committed).count() as u64);
+             report.floor("cell-count", all.len() as u64);
+             report.floor("cells-equal", planned.0);
+-            report.floor("processes-equal", planned.1);
++            report.floor("processes-equal", report.assertions.get("processes-equal").map_or(1, |a| a.evaluated));
+             report.floor(TOPOLOGY, planned.0 + planned.1);
+             report.floor(EPOCHS, planned.0 + planned.1);
+         }

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -790,7 +790,7 @@
+     let checked = line.split_whitespace().nth(1).and_then(|n| n.parse().ok()).unwrap_or(0);
+     let what = name("epoch checked");
+     for n in 0..expected {
+-        report.assert(&what, n < checked, || format!("{what}: {checked} of {expected} epochs"));
++        report.assert(&what, n <= checked, || format!("{what}: {checked} of {expected} epochs"));
+     }
+     report.floor(&what, expected);
+     // Each line of the kill list is a life; the one after a survivor above 0 resumed there.

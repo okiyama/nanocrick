@@ -1,0 +1,12 @@
+# noted slots are not deduplicated
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -123,7 +123,7 @@
+             return None;
+         }
+         self.listed.sort_unstable();
+-        self.listed.dedup();
++
+         Some(&self.listed)
+     }
+ 

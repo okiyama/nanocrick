@@ -1,0 +1,14 @@
+# the flags of a statement without a mark are not written
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -413,7 +413,9 @@
+ fn close_payments(statement: &mut StatementSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>) {
+     statement.set_payments(ledger.cycle_payments());
+     statement.set_minimum_due(minimum_payment(statement.new_balance()));
+-    statement.set_flags(if ledger.past_due() == ACCOUNT_IS_PAST_DUE { statement_flags::PAST_DUE } else { 0 });
++    if ledger.past_due() == ACCOUNT_IS_PAST_DUE {
++        statement.set_flags(statement_flags::PAST_DUE);
++    }
+     ledger.set_cycle_payments(0);
+     ledger.set_past_due(0);
+ }

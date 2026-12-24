@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -463,7 +463,7 @@
+         let amount_fits = posted == 0 || posted == a.clearing_amount();
+         let state_fits = match a.state() {
+             state::CLEARED => posted != 0,
+-            state::PENDING | state::OPEN => posted == 0,
++            state::OPEN => posted == 0,
+             _ => true,
+         };
+         let expected = format_args!("0 or {}, as state {} allows", a.clearing_amount(), a.state());

@@ -1,0 +1,16 @@
+== slice seed 1
+card-year: checkpoint_repeated: 20 applications requested, and no target is left for number 11
+== slice seed 2
+card-year: checkpoint_repeated: 20 applications requested, and no target is left for number 11
+== slice seed 3
+card-year: checkpoint_repeated: 20 applications requested, and no target is left for number 11
+== year
+3 files compared, 0 not equal
+digest     8fcc3ffeca6ea0b8beee4db749fcb986922b2890547a8ce7b02b9f5f39f8196e
+digest     8fcc3ffeca6ea0b8beee4db749fcb986922b2890547a8ce7b02b9f5f39f8196e
+stream     772995 records, 340 epochs, 8785 ticks
+responses  NONE:5 APPROVED:215545 DECLINED_FUNDS:20757 DECLINED_NOT_OPEN:11108 DECLINED_NO_ROUTE:147 UNLOGGED:5410
+flags      NO_APPROVAL:25172 OVER_CLEARED:123
+world      recon_breaks:655 ticks_ignored:0
+dlq        3494 records  937789a0516ec3fc65deb9676c71cb087a7f9f986b75b51a7bfef0ef8d946f40  1:150 2:150 3:150 4:320 5:150 6:150 7:150 8:150 9:20 10:150 11:1954
+runs/big-year-0000000000000001: 340 epochs in the model, 340 in the run; headers with state_root equal at 340; first different epoch: none

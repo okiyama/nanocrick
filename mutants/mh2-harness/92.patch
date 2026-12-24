@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/attack_cmd.rs
++++ b/gym/card-year/src/proof/attack_cmd.rs
+@@ -105,7 +105,7 @@
+     };
+     match run() {
+         Ok(report) => {
+-            let recorded = if args.record { super::evidence::record_attack(Path::new(super::evidence::RESULTS), &report) } else { Ok(()) };
++            let recorded = if args.record && report.passed() { super::evidence::record_attack(Path::new(super::evidence::RESULTS), &report) } else { Ok(()) };
+             SuiteEnd { report: Some(report.render()), end: recorded.map(|()| judge(&report)) }
+         }
+         Err(e) => SuiteEnd { report: None, end: Err(e) },

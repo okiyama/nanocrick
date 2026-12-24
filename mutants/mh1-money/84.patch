@@ -1,0 +1,13 @@
+# stored seconds are rounded
+--- a/gym/card-year/src/wire/plan.rs
++++ b/gym/card-year/src/wire/plan.rs
+@@ -348,6 +348,6 @@
+     // @spec NC-GYM-CARD-RULES-WIRE-016, NC-GYM-CARD-RULES-WIRE-022
+     #[inline]
+     pub fn stored_second(&self, timestamp_ns: u64) -> u32 {
+-        (timestamp_ns.wrapping_sub(self.open_ns) / SECOND_NS) as u32
+-    }
+-}
++        (timestamp_ns.wrapping_sub(self.open_ns).wrapping_add(SECOND_NS / 2) / SECOND_NS) as u32
++    }
++}

@@ -1,0 +1,12 @@
+# a step that leaves an approval due does not ask for a scan
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -62,7 +62,7 @@
+         let last = world.last_settle_ns();
+         if (step.k.start_ns()..=step.k.end_ns()).contains(&timestamp_ns) && timestamp_ns > last {
+             let settled = step.settle(last, self.visits.take());
+-            self.visits.settled(settled.due);
++            self.visits.settled(false);
+             self.visited = settled.visited;
+         } else {
+             world.set_run_tag(step.k.run_tag());

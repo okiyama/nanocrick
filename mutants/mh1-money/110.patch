@@ -1,0 +1,12 @@
+# NO_APPROVAL is added to the flags found on a PENDING approval
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -395,7 +395,7 @@
+         }
+         state::PENDING => {
+             approval.set_state(state::CLEARED);
+-            approval.set_flags(flags::NO_APPROVAL);
++            approval.set_flags(approval.flags() | flags::NO_APPROVAL);
+         }
+         state::DECLINED => approval.set_flags(flags::NO_APPROVAL),
+         // No stream leaves a cleared approval that is not posted, or another value.

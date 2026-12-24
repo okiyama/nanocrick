@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -706,7 +706,7 @@
+     let (Scale::Long, Some(facts), Some(restore_calls)) = (run.scale, run.facts.get(SHORT), run.restore_calls) else { return Vec::new() };
+     let id = |g: u64| facts.timeline.epochs.get(g as usize - 1).map_or(0, |e| e.epoch_id);
+     let mut failures = Vec::new();
+-    for start in [id(PRODUCT_EPOCH - 2), id(PRODUCT_EPOCH - 1)] {
++    for start in [id(PRODUCT_EPOCH - 1), id(PRODUCT_EPOCH - 1)] {
+         let mine = |r: &&CaseResult| matches!(r.case, Case::Chain { stream: SHORT, epoch, from, cut: None, .. } if (epoch, from) == (id(PRODUCT_EPOCH), start));
+         let mut hit: BTreeMap<u64, BTreeSet<u64>> = BTreeMap::new();
+         for result in run.results.iter().filter(mine) {

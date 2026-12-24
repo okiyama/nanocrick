@@ -1,0 +1,12 @@
+# cycles_closed may be C + 1
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -216,7 +216,7 @@
+             );
+             let cut = u32::from(self.ledger(account).cycles_closed());
+             assert!(
+-                cut <= self.k.statements(),
++                cut <= self.k.statements() + 1,
+                 "account {account}: {cut} statements cut exceed C = {}",
+                 self.k.statements()
+             );

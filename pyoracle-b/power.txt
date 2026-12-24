@@ -1,0 +1,122 @@
+seen by 11   confirm ignores a missing AUTH_RECORD                      c-tail, fz-golden-10, fz-golden-11, fz-golden-17, fz-payments-1
+seen by 12   UNLOGGED not written for gaps                              c-jump, c-tail, fz-golden-10, fz-golden-11, fz-golden-17
+seen by 12   beyond the log: window_next untouched                      c-sums, c-tail, fz-golden-10, fz-golden-11, fz-golden-17
+seen by 10   beyond the log: nothing overwritten, 15 entries            c-sums, fz-golden-10, fz-golden-11, fz-golden-17, fz-payments-1
+seen by 6    holds_window ignored by the decision                       fz-golden-10, fz-payments-1, fz-payments-4, hostile-short, hostile
+seen by 4    amount equal to what is left declined                      c-jump, c-sums, fz-golden-17, hostile-payments
+seen by 1    not open tested before route                               hostile
+seen by 1    opening sets open_to_buy                                   c-jump
+seen by 8    second opening counts                                      fz-golden-10, fz-golden-11, fz-golden-17, fz-golden-2, fz-payments-1
+seen by 2    opening resets nothing but is checked by amount only       fz-golden-11, fz-payments-3
+seen by 12   second leg overwrites                                      fz-golden-10, fz-golden-11, fz-golden-17, fz-golden-2, fz-payments-1
+seen by 7    recon over entries below window_next only by decide amount fz-golden-10, fz-golden-11, fz-golden-17, fz-payments-4, hostile-short
+seen by 0    recon counts legs not received                             NOT SEEN
+seen by 3    recon counted per request                                  hostile-short, hostile, c-numbers
+seen by 6    clearing below approval releases its amount only           fz-golden-11, fz-golden-17, fz-golden-2, fz-payments-1, fz-payments-2
+seen by 8    OVER_CLEARED at equality                                   c-sums, c-address, fz-golden-11, fz-golden-17, hostile-short
+seen by 10   declined and cleared becomes CLEARED                       fz-golden-10, fz-golden-11, fz-golden-17, fz-payments-1, fz-payments-3
+seen by 13   post before confirm (state seen by the post rule)          c-jump, c-sums, c-address, fz-golden-10, fz-golden-11
+seen by 14   settled_s also when only response changes                  c-jump, c-tail, fz-golden-10, fz-golden-11, fz-golden-17
+seen by 15   settled_s not at the post                                  c-jump, c-sums, fz-golden-10, fz-golden-11, fz-golden-17
+seen by 9    late record after CLEARED confirms                         fz-golden-10, fz-golden-11, fz-golden-2, fz-payments-1, fz-payments-2
+seen by 3    ignored TICK leaves run_tag                                c-jump, fz-golden-10, fz-golden-17
+seen by 17   TICK at END_NS ignored                                     c-jump, c-sums, c-address, c-tail, fz-golden-10
+seen by 9    TICK equal to the last one effective                       c-jump, fz-golden-10, fz-golden-11, fz-golden-17, fz-golden-2
+seen by 5    TICK before START_NS effective                             c-jump, fz-golden-10, fz-golden-17, fz-golden-2, fz-payments-2
+seen by 0    first step closes days from the range start wrongly        NOT SEEN
+seen by 9    cut_day is the day after closing                           c-jump, c-sums, c-address, c-tail, fz-golden-11
+seen by 9    due day from closing day                                   c-jump, c-sums, c-address, c-tail, fz-golden-11
+seen by 2    due day 21 days counted exclusively                        c-address, fz-golden-11
+seen by 3    cycle day 5 in the other branch                            hostile-short, calendar, hostile-payments
+seen by 0    close of accounts that are not open                        NOT SEEN
+seen by 9    days closed counts one per step                            c-jump, c-sums, c-address, c-tail, fz-golden-11
+seen by 6    open_to_buy before the closes only for open accounts       c-jump, c-address, fz-payments-3, hostile-short, hostile
+seen by 7    payments credited after the closes                         c-jump, c-sums, fz-payments-2, fz-payments-4, calendar
+seen by 0    due test after the close                                   NOT SEEN
+seen by 1    due test only on the last closed day                       c-sums
+seen by 4    due test missed at equality                                c-sums, c-address, calendar, hostile-payments
+seen by 1    due test compares 32 bits                                  c-sums
+seen by 3    later payment clears the mark                              c-sums, calendar, hostile-payments
+seen by 3    mark not reset at the close                                c-sums, calendar, hostile-payments
+seen by 1    minimum not capped                                         c-sums
+seen by 2    minimum rounded up                                         c-sums, hostile-payments
+seen by 2    minimum floor alone                                        c-sums, hostile-payments
+seen by 3    payment number equal to the last taken counts              fz-payments-3, hostile-payments, c-numbers
+seen by 8    payment number must be the next                            c-jump, c-sums, fz-payments-1, fz-payments-2, fz-payments-3
+seen by 2    payment number 65,535 accepted                             hostile-payments, c-numbers
+seen by 0    payment address compared modulo 2^32                       NOT SEEN
+seen by 2    window sum in 32 bits                                      c-sums, hostile-payments
+seen by 8    data stamped END_NS accepted                               fz-golden-10, fz-golden-17, fz-golden-2, fz-payments-1, fz-payments-2
+seen by 16   data stamped before the range rejected                     c-sums, c-address, c-tail, fz-golden-10, fz-golden-11
+seen by 11   MAX_AMOUNT itself rejected                                 c-sums, fz-golden-10, fz-golden-11, fz-golden-17, fz-golden-2
+seen by 0    reserved before status                                     NOT SEEN
+seen by 1    slot range before layout                                   fz-payments-3
+seen by 4    missing CRC flag rejected by the host                      fz-payments-1, hostile-short, hostile, hostile-payments
+seen by 0    rejected CHECKPOINT moves the epoch                        NOT SEEN
+seen by 10   CHECKPOINT must be the next epoch                          c-address, fz-golden-10, fz-golden-17, fz-golden-2, fz-payments-2
+seen by 0    records after END_OF_STREAM applied                        NOT SEEN
+seen by 12   late decision (n below window_base) decided                fz-golden-10, fz-golden-11, fz-golden-17, fz-golden-2, fz-payments-1
+seen by 0    window_base + 16 in 16 bits                                NOT SEEN
+seen by 14   purchases of a jump on every statement                     c-jump, c-sums, c-address, fz-golden-11, fz-golden-17
+60 variants, 9 not seen
+seen by 2    confirm ignores a missing AUTH_RECORD                      c-high, c-end
+seen by 1    UNLOGGED not written for gaps                              c-high
+seen by 1    beyond the log: window_next untouched                      c-high
+seen by 0    beyond the log: nothing overwritten, 15 entries            NOT SEEN
+seen by 0    holds_window ignored by the decision                       NOT SEEN
+seen by 0    amount equal to what is left declined                      NOT SEEN
+seen by 0    not open tested before route                               NOT SEEN
+seen by 0    opening sets open_to_buy                                   NOT SEEN
+seen by 0    second opening counts                                      NOT SEEN
+seen by 0    opening resets nothing but is checked by amount only       NOT SEEN
+seen by 0    second leg overwrites                                      NOT SEEN
+seen by 1    recon over entries below window_next only by decide amount c-end
+seen by 0    recon counts legs not received                             NOT SEEN
+seen by 0    recon counted per request                                  NOT SEEN
+seen by 0    clearing below approval releases its amount only           NOT SEEN
+seen by 3    OVER_CLEARED at equality                                   c-high, c-order, c-end
+seen by 0    declined and cleared becomes CLEARED                       NOT SEEN
+seen by 2    post before confirm (state seen by the post rule)          c-order, c-end
+seen by 2    settled_s also when only response changes                  c-high, c-end
+seen by 1    settled_s not at the post                                  c-high
+seen by 0    late record after CLEARED confirms                         NOT SEEN
+seen by 0    ignored TICK leaves run_tag                                NOT SEEN
+seen by 2    TICK at END_NS ignored                                     c-high, c-order
+seen by 2    TICK equal to the last one effective                       c-order, c-end
+seen by 0    TICK before START_NS effective                             NOT SEEN
+seen by 2    first step closes days from the range start wrongly        c-order, c-end
+seen by 2    cut_day is the day after closing                           c-order, c-end
+seen by 2    due day from closing day                                   c-order, c-end
+seen by 0    due day 21 days counted exclusively                        NOT SEEN
+seen by 2    cycle day 5 in the other branch                            c-order, c-end
+seen by 0    close of accounts that are not open                        NOT SEEN
+seen by 2    days closed counts one per step                            c-order, c-end
+seen by 0    open_to_buy before the closes only for open accounts       NOT SEEN
+seen by 0    payments credited after the closes                         NOT SEEN
+seen by 0    due test after the close                                   NOT SEEN
+seen by 0    due test only on the last closed day                       NOT SEEN
+seen by 1    due test missed at equality                                c-order
+seen by 0    due test compares 32 bits                                  NOT SEEN
+seen by 0    later payment clears the mark                              NOT SEEN
+seen by 0    mark not reset at the close                                NOT SEEN
+seen by 0    minimum not capped                                         NOT SEEN
+seen by 0    minimum rounded up                                         NOT SEEN
+seen by 0    minimum floor alone                                        NOT SEEN
+seen by 0    payment number equal to the last taken counts              NOT SEEN
+seen by 0    payment number must be the next                            NOT SEEN
+seen by 0    payment number 65,535 accepted                             NOT SEEN
+seen by 0    payment address compared modulo 2^32                       NOT SEEN
+seen by 0    window sum in 32 bits                                      NOT SEEN
+seen by 0    data stamped END_NS accepted                               NOT SEEN
+seen by 3    data stamped before the range rejected                     c-high, c-order, c-end
+seen by 1    MAX_AMOUNT itself rejected                                 c-high
+seen by 2    reserved before status                                     c-order, c-end
+seen by 2    slot range before layout                                   c-order, c-end
+seen by 2    missing CRC flag rejected by the host                      c-order, c-end
+seen by 2    rejected CHECKPOINT moves the epoch                        c-order, c-end
+seen by 2    CHECKPOINT must be the next epoch                          c-order, c-end
+seen by 1    records after END_OF_STREAM applied                        c-end
+seen by 0    late decision (n below window_base) decided                NOT SEEN
+seen by 1    window_base + 16 in 16 bits                                c-high
+seen by 3    purchases of a jump on every statement                     c-high, c-order, c-end
+60 variants, 34 not seen

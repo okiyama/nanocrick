@@ -1,0 +1,12 @@
+# the due test reads the first statement, not the last
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -293,7 +293,7 @@
+             let Some(last) = u32::from(ledger.cycles_closed()).checked_sub(1) else {
+                 continue;
+             };
+-            let statement = self.statement(account, last);
++            let statement = self.statement(account, last.min(0));
+             if statement.due_day() == day && ledger.cycle_payments() < i64::from(statement.minimum_due()) {
+                 ledger.set_past_due(ACCOUNT_IS_PAST_DUE);
+             }

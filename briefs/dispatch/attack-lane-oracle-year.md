@@ -1,0 +1,14 @@
+# Attack lane oracle-year
+
+Read `~/projects/card-year-run/briefs/m-attack-lane.md` first (it sends you to `lane-rules.md`). Both bind you.
+
+**Lane** `oracle-year`. **Worktree** `~/projects/nanocrick-m-oracle-year`, **branch** `cc/m-oracle-year` (at the head of `cc/card-year`; everything compiles and passes).
+
+**Your files:** those whose first line says `// lane: proof-compare` (`gym/card-year/src/proof/compare.rs`, `compare/*.rs`, `compare/payments/*.rs`, `compare_cmd.rs`, `compare_cmd/tests.rs`, `predict.rs`, `predict/tests.rs`), the test target `gym/card-year/tests/proof-compare.rs`, new files in those module directories, and the two proof documents. **Id range:** `NC-GYM-CARD-PROOF-925` to `934`.
+
+**The claims you attack** (quoted from the list of what was never attacked):
+1. "The year is compared with the oracle at the savepoints of the twelve month ends and over both output files, not at each of the 367 savepoints. January is compared at every savepoint." The reason was disk: `compare --epochs all` needs every image kept, and the year's 367 images of 132 MB are 48 GB. `attack oracle` (`proof-design.md` §9) already compares a pipeline run in memory with the oracle at every barrier for small streams. Bring the year (`--world year`: 766,032 records, a table of 132 MB) under it at scale `long`: the pipeline in memory, the oracle stepped beside it, every slot compared at each of the 367 savepoints and both outputs over their whole length, with nothing kept on disk but the stream. Decide and argue how it is run (memory: two tables of 132 MB and the stream are fine on this machine; time: the year takes about a minute alone) and what it reports (the number of savepoints compared, with a floor of 367 for the year; the first differing slot and field on a difference).
+2. "`attack oracle` compares runs over sinks in memory; file sinks are covered by `compare DIR` and the goldens." If the same comparison at every savepoint can also be made over file sinks without keeping the images (compare each image when it is committed, before the next commit replaces its older sibling), say in the design whether that is worth building; build it only if it is small.
+3. Other seeds: the year's agreement with the oracle was only ever seen for one seed. At scale `long`, the same comparison for two more seeds of the year's parameters (the generator takes `--seed`); at scale `release`, for a few more seeds of January and of `payments`.
+
+Design first (STOP A), then failing tests (STOP B), then code (STOP C), as the brief says. For change 5 of the brief (an attack must be shown able to fail): a pipeline that differs from the oracle in one byte of one slot at one savepoint in the middle of the stream, equal again at the last, must fail the comparison by naming that savepoint, slot and field (the existing fakes in `compare/fakes.rs` show how a defective side is made).

@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/suite.rs
++++ b/gym/card-year/src/proof/suite.rs
+@@ -213,7 +213,7 @@
+             && self.failures.is_empty()
+             && self.cases_failed == 0
+             && self.cases_passed > 0
+-            && self.faults.values().all(|f| f.landed == f.planned)
++            && self.faults.values().all(|f| f.landed > 0 || f.planned == 0)
+             && self.assertions.values().all(|a| a.failed == 0);
+         clean && (self.single_case || self.floors_reached(floors))
+     }

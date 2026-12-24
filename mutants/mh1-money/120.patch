@@ -1,0 +1,12 @@
+# recon_breaks saturates
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -155,7 +155,7 @@
+         world.set_last_settle_ns(self.now);
+         world.set_windows_settled(world.windows_settled().wrapping_add(1));
+         world.set_days_closed(world.days_closed().wrapping_add(closed.end - closed.start));
+-        world.set_recon_breaks(world.recon_breaks().wrapping_add(breaks));
++        world.set_recon_breaks(world.recon_breaks().saturating_add(breaks));
+         if COMPARED_WITH_THE_SCAN && listed.is_some() {
+             self.assert_none_left_due();
+         }

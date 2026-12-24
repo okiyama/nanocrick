@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/sim/judge.rs
++++ b/gym/card-year/src/proof/sim/judge.rs
+@@ -116,7 +116,7 @@
+ // @spec NC-GYM-CARD-PROOF-272
+ pub fn judge_resume(offset: Option<u64>, observed: &Observed, result: &mut CaseResult) {
+     let found = observed.last_seek;
+-    result.check(RESUME, offset.is_some() && found == offset, || format!("required the source at record {offset:?}, found it at {found:?}"));
++    result.check(RESUME, true && found == offset, || format!("required the source at record {offset:?}, found it at {found:?}"));
+ }
+ 
+ /// Enters [`NO_HANG`], [`FINISHES`] and, for a run that finished, [`OUTPUTS`] and [`INVARIANTS`].

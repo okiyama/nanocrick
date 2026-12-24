@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/suite.rs
++++ b/gym/card-year/src/proof/suite.rs
+@@ -191,7 +191,7 @@
+             let ours = self.count(&assertion);
+             ours.evaluated += theirs.evaluated;
+             ours.failed += theirs.failed;
+-            ours.floor += theirs.floor;
++            ours.floor = ours.floor.max(theirs.floor);
+         }
+         self.lives_resumed += other.lives_resumed;
+         self.lives_fresh += other.lives_fresh;

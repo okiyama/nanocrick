@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -809,7 +809,7 @@
+         if let (Some(g), Some(before)) = (position(&facts.timeline, epoch), position(&facts.timeline, from)) {
+             failures.extend(misshapen(commit_kind(before, g), &hit, facts.image_bytes).into_iter().map(|why| format!("{name}: {why}")));
+         }
+-        failures.extend((0..calls).filter(|n| !hit.contains_key(n)).map(|n| format!("{name}: commit call {n} of {calls} was never killed")));
++        failures.extend((0..calls - 1).filter(|n| !hit.contains_key(n)).map(|n| format!("{name}: commit call {n} of {calls} was never killed")));
+         let torn: BTreeSet<(u64, u64)> = first(true).filter_map(|e| Some((e.ordinal, e.write?.2))).collect();
+         let mut shown: BTreeMap<u64, bool> = BTreeMap::new();
+         for kill in results.iter().filter(|r| matches!(r.case, Case::Chain { cut: Some(_), .. })).filter_map(|r| r.kills.first()) {

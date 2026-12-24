@@ -1,0 +1,12 @@
+# the due day counts from the day after the closing day, not from the cut
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -308,7 +308,7 @@
+             let auth = self.auth(account);
+             let closes = auth.status() == ACCOUNT_IS_OPEN && auth.cycle_day() == day_of_month;
+             if closes && u32::from(self.ledger(account).cycles_closed()) < self.k.statements() {
+-                self.cut_statement(account, day, due_day(day_of(self.now), day_of_month));
++                self.cut_statement(account, day, due_day(day + 1, day_of_month));
+             }
+         }
+     }

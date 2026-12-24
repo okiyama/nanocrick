@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -421,7 +421,7 @@
+     let v22 = Invariant::V(22);
+     // Per account: one more than the last number taken, and the sum taken.
+     let mut taken = vec![(0i128, 0i128); c.accounts() as usize];
+-    for note in payments.iter().filter(|note| note.taken && note.position < input.header.ingress_record_offset) {
++    for note in payments.iter().filter(|note| note.taken && note.position <= input.header.ingress_record_offset) {
+         let (next, sum) = &mut taken[note.account as usize];
+         *next = i128::from(note.number) + 1;
+         *sum += i128::from(note.amount);

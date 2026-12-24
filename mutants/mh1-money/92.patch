@@ -1,0 +1,12 @@
+# the first step of a process does not scan
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -76,7 +76,7 @@
+     let slots = Vec::with_capacity(CAPACITY);
+     let queue = Arc::new(Mutex::new(Queue { slots, earlier: 0, lost_earlier: false, lost: false }));
+     let noting = Noting { inner: source, approvals: constants.slots(SlotKind::Approval), queue: queue.clone() };
+-    (noting, Visits { queue: Some(queue), listed: Vec::with_capacity(CAPACITY), scan_next: true })
++    (noting, Visits { queue: Some(queue), listed: Vec::with_capacity(CAPACITY), scan_next: false })
+ }
+ 
+ impl<S: Source> Source for Noting<S> {

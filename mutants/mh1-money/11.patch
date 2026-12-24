@@ -1,0 +1,14 @@
+# a run_tag already present is kept
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -151,7 +151,9 @@
+             self.derive_open_to_buy(account);
+         }
+         let mut world = self.world();
+-        world.set_run_tag(self.k.run_tag());
++        if world.run_tag() == 0 {
++            world.set_run_tag(self.k.run_tag());
++        }
+         world.set_last_settle_ns(self.now);
+         world.set_windows_settled(world.windows_settled().wrapping_add(1));
+         world.set_days_closed(world.days_closed().wrapping_add(closed.end - closed.start));

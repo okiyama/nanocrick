@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -1051,7 +1051,7 @@
+         let cut = written as usize;
+         // FORK: a cut that leaves what the whole write leaves, as behind the 128 bytes of a header, lands: PROOF-154 to
+         // PROOF-156 ask for it. The other reading, that it tore nothing and did not land, would strike those cuts.
+-        if found[..cut] == whole[..cut] && found[cut..] == old[cut..] {
++        if found[..cut] == whole[..cut] && found != whole {
+             return Ok(Ok(whole[cut..] != old[cut..]));
+         }
+         let what = if found == whole { "all of its bytes are there" } else { "the file holds neither the old nor the new bytes" };

@@ -1,0 +1,12 @@
+# cut_day is the day after the closing day
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -324,7 +324,7 @@
+         statement.set_purchases(ledger.cycle_purchases());
+         statement.set_new_balance(ledger.posted_balance());
+         statement.set_closing_day(closing_day);
+-        statement.set_cut_day(day_of(self.now));
++        statement.set_cut_day(closing_day + 1);
+         statement.set_due_day(due_day);
+         statement.set_purchase_count(ledger.cycle_purchase_count());
+         statement.set_cycle_index(c);

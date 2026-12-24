@@ -1,0 +1,12 @@
+# the loss of a slot in an earlier pull is not reported
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -44,7 +44,7 @@
+         listed.extend_from_slice(&self.slots);
+         self.slots.drain(..self.earlier);
+         self.earlier = 0;
+-        let lost = self.lost_earlier || self.lost;
++        let lost = self.lost;
+         self.lost_earlier = false;
+         lost
+     }

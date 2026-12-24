@@ -1,0 +1,15 @@
+# a clearing of a declined approval makes it CLEARED
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -397,7 +397,10 @@
+             approval.set_state(state::CLEARED);
+             approval.set_flags(flags::NO_APPROVAL);
+         }
+-        state::DECLINED => approval.set_flags(flags::NO_APPROVAL),
++        state::DECLINED => {
++            approval.set_state(state::CLEARED);
++            approval.set_flags(flags::NO_APPROVAL);
++        }
+         // No stream leaves a cleared approval that is not posted, or another value.
+         _ => {}
+     }

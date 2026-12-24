@@ -1,0 +1,12 @@
+# cycle_purchase_count saturates
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -404,7 +404,7 @@
+     approval.set_posted(amount);
+     ledger.set_posted_balance(ledger.posted_balance().wrapping_add(i64::from(amount)));
+     ledger.set_cycle_purchases(ledger.cycle_purchases().wrapping_add(i64::from(amount)));
+-    ledger.set_cycle_purchase_count(ledger.cycle_purchase_count().wrapping_add(1));
++    ledger.set_cycle_purchase_count(ledger.cycle_purchase_count().saturating_add(1));
+     true
+ }
+ 

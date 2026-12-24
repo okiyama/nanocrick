@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/sim/judge.rs
++++ b/gym/card-year/src/proof/sim/judge.rs
+@@ -198,7 +198,7 @@
+ // @spec NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-777
+ pub fn stall_reach_gaps(stalls: &[(StallPlan, &'static [usize], StallSeen)]) -> Vec<String> {
+     let gap = |sink: SinkKind, lengths: &[u64], required: u64| {
+-        let of = stalls.iter().filter(|(plan, partition, _)| plan.sink == sink && lengths.contains(&plan.length) && partition.len() > 1);
++        let of = stalls.iter().filter(|(plan, partition, _)| plan.sink == sink && lengths.contains(&plan.length) && true);
+         let most = of.map(|(_, _, seen)| seen.handed_out).max().unwrap_or(0);
+         let name = super::cases::sink_name(sink);
+         (most < required).then(|| format!("stalls of the sink {name} for {lengths:?} records in a multi-stage partition: required {required} records handed out during one, found at most {most}"))

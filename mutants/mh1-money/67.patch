@@ -1,0 +1,12 @@
+# holds_window saturates
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -71,7 +71,7 @@
+         if code != response::APPROVED {
+             return DROP;
+         }
+-        auth.set_holds_window(auth.holds_window().wrapping_add(rec.primary_value as u32));
++        auth.set_holds_window(auth.holds_window().saturating_add(rec.primary_value as u32));
+         EMIT
+     }
+ 

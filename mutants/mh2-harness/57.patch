@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -828,7 +828,7 @@
+ /// The restore calls that were killed when the restore found two image files, `valid` of them valid.
+ fn covered(run: &Run, valid: impl Fn(u64) -> bool) -> BTreeSet<u64> {
+     let kills = run.results.iter().flat_map(|r| &r.kills).filter(|k| k.evidence.phase == Phase::Restore);
+-    kills.filter(|k| k.images.is_some_and(|i| i.files == 2 && valid(i.valid))).map(|k| k.evidence.ordinal).collect()
++    kills.filter(|k| k.images.is_some_and(|i| i.files >= 1 && valid(i.valid))).map(|k| k.evidence.ordinal).collect()
+ }
+ 
+ // @spec NC-GYM-CARD-PROOF-159

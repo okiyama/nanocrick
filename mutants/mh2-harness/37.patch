@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -885,7 +885,7 @@
+             report.floor(&name(&Invariant::V(n).name()), clean.max(1));
+         }
+         for n in [18].into_iter().chain(version_2(23)) {
+-            report.floor(&name(&Invariant::V(n).name()), all.saturating_sub(1).max(1));
++            report.floor(&name(&Invariant::V(n).name()), all.saturating_sub(2).max(1));
+         }
+         if well_formed {
+             report.floor(&name("barrier clean"), all.max(1));

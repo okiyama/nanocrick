@@ -1,0 +1,15 @@
+# OVER_CLEARED compares with the hold, not with the request
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -387,9 +387,10 @@
+     match approval.state() {
+         state::OPEN => {
+             ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
++            let held = approval.hold();
+             approval.set_hold(0);
+             approval.set_state(state::CLEARED);
+-            if amount > approval.request_amount() {
++            if amount > held {
+                 approval.set_flags(flags::OVER_CLEARED);
+             }
+         }

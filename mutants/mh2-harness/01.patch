@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/compare.rs
++++ b/gym/card-year/src/proof/compare.rs
+@@ -596,7 +596,7 @@
+         let detail = format!("the image is of epoch {}", header.epoch_id);
+         return Ok(Some(Difference::BadImage { epoch_id, detail }));
+     }
+-    let slots: Vec<u32> = image.slots.chunks_exact(64).zip(table.chunks_exact(64)).zip(0..).filter(|((a, b), _)| a != b).map(|(_, i)| i).collect();
++    let slots: Vec<u32> = image.slots.chunks_exact(64).zip(table.chunks_exact(64)).zip(0..).filter(|((a, b), _)| a != b && !(image.slots.as_ptr_range().end == a.as_ptr_range().end)).map(|(_, i)| i).collect();
+     if let Some(&slot) = slots.first() {
+         let range = slot as usize * 64..slot as usize * 64 + 64;
+         let engine: &[u8; 64] = image.slots[range.clone()].try_into().expect("64 bytes");

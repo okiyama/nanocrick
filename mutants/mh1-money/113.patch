@@ -1,0 +1,12 @@
+# the first statement takes its previous balance from its own slot
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -319,7 +319,7 @@
+         let mut ledger = self.ledger(account);
+         let c = ledger.cycles_closed();
+         let mut statement = self.statement(account, u32::from(c));
+-        let previous = if c == 0 { 0 } else { self.statement(account, u32::from(c) - 1).new_balance() };
++        let previous = self.statement(account, u32::from(c).saturating_sub(1)).new_balance();
+         statement.set_previous_balance(previous);
+         statement.set_purchases(ledger.cycle_purchases());
+         statement.set_new_balance(ledger.posted_balance());

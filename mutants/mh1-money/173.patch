@@ -1,0 +1,12 @@
+# the mark of earlier slots stays after they are forgotten
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -43,7 +43,7 @@
+     fn take(&mut self, listed: &mut Vec<u32>) -> bool {
+         listed.extend_from_slice(&self.slots);
+         self.slots.drain(..self.earlier);
+-        self.earlier = 0;
++
+         let lost = self.lost_earlier || self.lost;
+         self.lost_earlier = false;
+         lost

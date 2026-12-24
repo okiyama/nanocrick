@@ -1,0 +1,12 @@
+# the first LEDGER slot passes for an AUTH slot
+--- a/gym/card-year/src/wire/plan.rs
++++ b/gym/card-year/src/wire/plan.rs
+@@ -328,7 +328,7 @@
+     #[inline]
+     pub fn account_of_auth(&self, slot: u32) -> Option<u32> {
+         let account = slot.wrapping_sub(1);
+-        (account < self.params.accounts).then_some(account)
++        (account <= self.params.accounts).then_some(account)
+     }
+     /// The request number of `slot` when it lies in the approval block of `account`, else `None`
+     /// (`engine-design.md` §3.1; WIRE-078, WIRE-079). No division.

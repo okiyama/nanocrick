@@ -1,0 +1,47 @@
+KILLS: `attack kills`, recorded in `RESULTS.md` at the frozen head at all three scales: 12 cases with 184 kills
+  (`fast`), 98 cases with 2,265 kills (`release`), 421 cases with 10,667 kills (`long`: 3,602 inside a commit,
+  2,406 inside a restore, 2,281 at the source, 1,086 in a settlement step, 1,069 at the egress sink, 223 at the
+  dead-letter sink). Every kill landed, the predicted savepoint survived every time, and every killed run ends in
+  the digest of its uninterrupted reference. The `long` scale holds the year under one schedule of 100 kills.
+  `attack barriers` kills at every storage call of selected commits and tears their writes: 2,749 cases at
+  `release`, each with a second kill during the recovery. At its largest scale it ran once, after the gate and
+  unrecorded: 21,477 cases (2,172 kills inside a commit, 19,302 torn writes, a second kill inside every
+  restore), every digest equal to the reference, 44 minutes on sixteen cores. The year was also killed 4 times
+  from outside, at moments nobody chose (an earlier head): same digest, the invariants hold, equal to the oracle.
+FAULTS: `attack sim`, 1,469 cases at `release`: a crash after every storage operation, torn writes and headers,
+  flipped bits in either image or both, stalled sinks. Each ends in the right output or, with no valid savepoint
+  left, in a refusal. `attack power`, 11,261 cases: the power is cut after every storage call of an uninterrupted
+  run and of two restarted runs, in four stage partitions in turn, on storage that forgets unsynced writes and
+  names. Both suites now fail under each defect that an inspector had got past them. At their largest scale
+  both ran once, after the gate and unrecorded: `sim` 5,031 cases, `power` 73,533 cases with 53,592 power cuts,
+  all passed.
+MATRIX: `attack matrix`, 378 cells at `release`: stage partition, batch size, ring size and ownership checks, in
+  memory and as processes, change no byte of the output; each cell also asserts the topology it ran with.
+  `attack determinism`: 8 cases, one of them in three stages.
+NDEC: 446
+NREAD: 131
+YEARTIMES: At the frozen head the first took 165 seconds and the second, killed 25 times at seeded points in
+  changing topologies, 211 seconds, both through `cargo run` on eight cores with tests running beside them
+  (alone on the machine the year takes 59 seconds, section 5). Both print
+  `4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c`. `check` then found 367 of 367 savepoints
+  clean, and `compare` found the last savepoint and both output files equal to the oracle's.
+HEAD: 18e4c5e
+MAIN: `main` on ext4 was moved to the same head by fast-forward at 05:32, after the full gate of AGENTS.md was green
+  from a clean build with nothing else running. It is not pushed: GitHub's `main` is still `58b6b62`.
+MAIN2: It was moved by fast-forward to `18e4c5e` at 05:32. The gate ran at that head from a clean build with
+  nothing else running (`scratch/gate-final/summary.txt`): `cargo test --workspace` 2,891 passed, 0 failed, 13
+  ignored; `cargo test -p nc-cli --features fault-inject` 42 passed, 0 failed, 1 ignored; the quickstart example;
+  the card year's two packages 2,270 passed, 0 failed, 9 ignored; `cargo publish --workspace --dry-run`. I did not
+  push `main`, because that is the one step that cannot be taken back, and AGENTS.md keeps it for you. The Windows
+  checkout's `main` reference was moved the way AGENTS.md describes; its working tree stays on `argon/phase2`.
+  The old head is `58b6b62`.
+TESTS: At the final head, in the gate from a clean build: `cargo test -p nc-gym-card -p nc-gym-card-oracle` 2,270
+  passed, 0 failed, 9 ignored; the whole workspace 2,891 passed, 0 failed, 13 ignored, the card year's among them
+  *(mine)*. The nine that are off by default are helpers of other tests, the suites and scales that take too
+  long in a debug build, and two checks of the whole year (section 4).
+VHDX: 197.5
+CFREE: 89.7
+WORKTREES: Of my worktrees only `~/projects/nanocrick-card-year` is left, with a release build of 139 MB; every
+  other worktree of the night is removed with its `target`. The files in the image now take 111 GB, so about
+  86 GB can go back to C: by compacting.
+END: 06:55

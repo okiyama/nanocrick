@@ -1,0 +1,12 @@
+# what is left is computed in 64 bits and wraps
+--- a/gym/card-year/src/ops/issuer.rs
++++ b/gym/card-year/src/ops/issuer.rs
+@@ -115,7 +115,7 @@
+         return response::DECLINED_NOT_OPEN;
+     }
+     // In 128 bits, where the difference is exact for any slot.
+-    let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));
++    let left = i128::from(auth.open_to_buy().wrapping_sub(i64::from(auth.holds_window())));
+     if i128::from(rec.primary_value) > left {
+         return response::DECLINED_FUNDS;
+     }

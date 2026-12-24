@@ -1,0 +1,11 @@
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -580,7 +580,7 @@
+         let allowed = match from {
+             _ if from == to => true,
+             state::PENDING => matches!(to, state::OPEN | state::CLEARED | state::DECLINED),
+-            state::OPEN => to == state::CLEARED,
++            state::OPEN => to != state::PENDING,
+             _ => false,
+         };
+         f.require(allowed, v18, id, "state", format_args!("{from} or a state that may follow it"), to);

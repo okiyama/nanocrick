@@ -1,0 +1,39 @@
+   6 of 55  R1 ignored TICK leaves run_tag
+  13 of 55  R2 recon counts only legs of this window
+  28 of 55  R3 no code for a slot without a leg
+  42 of 55  R4 declined now, posted next step
+  38 of 55  R5 a cleared approval takes no response
+  42 of 55  R7 cut_day is the day after closing
+  38 of 55  R8 due day from closing_day
+  20 of 55  due day more than 21 days
+  15 of 55  R13 application checks first for a bad slot
+  21 of 55  R15 epoch 0 accepted
+  20 of 55  R18 open_to_buy only of open accounts
+  13 of 55  opening sets open_to_buy
+  16 of 55  beyond log: window_next kept
+  13 of 55  log of 15 entries
+  15 of 55  route after open
+   6 of 55  equal amount declined
+  38 of 55  hold released only to the cleared amount
+  17 of 55  over-cleared at equality
+  54 of 55  declined becomes cleared
+  55 of 55  second presentment replaces
+  55 of 55  late record leg replaces
+  40 of 55  payment number equal to next refused
+  35 of 55  payment lower number taken
+  11 of 55  due test against the balance of payments, equality missed
+  25 of 55  payments credited after the day closes
+   6 of 55  mark cleared by a payment
+   9 of 55  mark survives the close
+  25 of 55  minimum rounds up
+   4 of 55  minimum without the bound
+   7 of 55  minimum of a small balance
+  45 of 55  only the last closed day
+  16 of 55  first step counts from day 0 of its own
+  41 of 55  END_NS is not effective
+  49 of 55  equal TICK effective
+   0 of 55  close past C
+  13 of 55  END_NS accepted on a leg
+  55 of 55  issuer read on every leg
+  20 of 55  flags derived again
+readings no stream tells apart: 1

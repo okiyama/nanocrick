@@ -1,0 +1,12 @@
+# the slots of the current pull are forgotten too
+--- a/gym/card-year/src/run/assemble/addressed.rs
++++ b/gym/card-year/src/run/assemble/addressed.rs
+@@ -42,7 +42,7 @@
+     /// a slot was lost.
+     fn take(&mut self, listed: &mut Vec<u32>) -> bool {
+         listed.extend_from_slice(&self.slots);
+-        self.slots.drain(..self.earlier);
++        self.slots.drain(..);
+         self.earlier = 0;
+         let lost = self.lost_earlier || self.lost;
+         self.lost_earlier = false;
