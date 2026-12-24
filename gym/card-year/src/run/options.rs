@@ -5,6 +5,11 @@ use crate::settle::Settlement;
 use nanocrick::savepoint::{FsStorage, Storage};
 use nanocrick::{FileSink, FileSource, NcError, Sink, Source, TickHandler};
 
+/// The operators a partition splits (§2).
+const OPERATORS: usize = 3;
+/// The greatest batch size and ring capacity (§5.4, step 2).
+const MAX_RECORDS: usize = 1 << 20;
+
 /// How the pipeline is split and sized. `None` leaves the engine's default (§2, §5.1; RUN-007 to RUN-010, RUN-099).
 #[derive(Clone, Debug, Default)]
 pub struct Topology {
@@ -29,8 +34,30 @@ pub struct Options {
 
 impl Options {
     /// Step 2 of §5.4 alone: the ranges of the options. Touches nothing.
+    // @spec NC-GYM-CARD-ENGINE-RUN-029, NC-GYM-CARD-ENGINE-RUN-030, NC-GYM-CARD-ENGINE-RUN-031, NC-GYM-CARD-ENGINE-RUN-032, NC-GYM-CARD-ENGINE-RUN-134, NC-GYM-CARD-ENGINE-RUN-135
     pub fn validate(&self) -> Result<(), NcError> {
-        todo!()
+        let refuse = |why: String| Err(NcError::new("NC-E-USAGE", why));
+        let Topology { partition, batch_size, ring_capacity, verify_ownership: _ } = &self.topology;
+        if let Some(sizes) = partition {
+            let sum = sizes.iter().try_fold(0usize, |sum, size| sum.checked_add(*size));
+            if sum != Some(OPERATORS) || sizes.contains(&0) {
+                return refuse(format!("partition {sizes:?} does not split the {OPERATORS} operators into stages of at least one"));
+            }
+        }
+        if let Some(records) = *batch_size {
+            if !(1..=MAX_RECORDS).contains(&records) {
+                return refuse(format!("batch_size {records} is outside 1 to {MAX_RECORDS}"));
+            }
+        }
+        if let Some(records) = *ring_capacity {
+            if records > MAX_RECORDS || !records.is_power_of_two() {
+                return refuse(format!("ring_capacity {records} is not a power of two from 1 to {MAX_RECORDS}"));
+            }
+        }
+        if self.stop_at_epoch == Some(0) {
+            return refuse("stop_at_epoch 0 names no epoch; the first is 1".to_string());
+        }
+        Ok(())
     }
 }
 
@@ -63,6 +90,7 @@ pub trait Wrappers {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct NoWrappers;
 
+// @spec NC-GYM-CARD-ENGINE-RUN-017
 impl Wrappers for NoWrappers {
     type Source = FileSource;
     type Egress = FileSink;
@@ -70,24 +98,19 @@ impl Wrappers for NoWrappers {
     type Storage = FsStorage;
     type Tick = Settlement;
     fn source(&mut self, inner: FileSource) -> Result<FileSource, NcError> {
-        let _ = inner;
-        todo!()
+        Ok(inner)
     }
     fn egress(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
-        let _ = inner;
-        todo!()
+        Ok(inner)
     }
     fn dlq(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
-        let _ = inner;
-        todo!()
+        Ok(inner)
     }
     fn storage(&mut self, inner: FsStorage) -> Result<FsStorage, NcError> {
-        let _ = inner;
-        todo!()
+        Ok(inner)
     }
     fn tick(&mut self, inner: Settlement) -> Result<Settlement, NcError> {
-        let _ = inner;
-        todo!()
+        Ok(inner)
     }
 }
 

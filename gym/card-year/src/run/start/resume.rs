@@ -4,7 +4,7 @@
 
 use crate::run::ResumePoint;
 use nanocrick::{NcError, Source, WireRecord};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 #[cfg(test)]
 mod tests;
@@ -35,31 +35,43 @@ pub(super) fn observe<S: Source>(inner: S) -> (Observed<S>, Observation) {
     (Observed { inner, seen: seen.clone() }, Observation { seen })
 }
 
+/// The two sides never hold the lock across a call that can panic, so a poisoned one is as good as new.
+fn seen(shared: &Mutex<Seen>) -> MutexGuard<'_, Seen> {
+    shared.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 impl Observation {
     /// Where the run began, once the engine has restored (RUN-075 to RUN-078, RUN-128).
+    // @spec NC-GYM-CARD-ENGINE-RUN-075, NC-GYM-CARD-ENGINE-RUN-076, NC-GYM-CARD-ENGINE-RUN-077, NC-GYM-CARD-ENGINE-RUN-078, NC-GYM-CARD-ENGINE-RUN-128
     pub(super) fn resume_point(&self) -> ResumePoint {
-        let _ = &self.seen;
-        todo!()
+        let (first_record, epoch) = seen(&self.seen).sought.unwrap_or_default();
+        ResumePoint { resumed: epoch.is_some(), epoch: epoch.unwrap_or(0), first_record }
     }
 }
 
+// @spec NC-GYM-CARD-ENGINE-RUN-129
 impl<S: Source> Source for Observed<S> {
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
-        let _ = (buf, &mut self.inner, &self.seen);
-        todo!()
+        let pulled = self.inner.pull(buf)?;
+        if let Some(last) = buf[..pulled].last() {
+            seen(&self.seen).pulled = Some(last.sequence_id);
+        }
+        Ok(pulled)
     }
     fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
-        let _ = record_index;
-        todo!()
+        {
+            let mut seen = seen(&self.seen);
+            seen.sought = Some((record_index, seen.pulled));
+        }
+        self.inner.seek(record_index)
     }
     fn len_records(&self) -> Option<u64> {
-        todo!()
+        self.inner.len_records()
     }
     fn sidecar_offset(&self) -> u64 {
-        todo!()
+        self.inner.sidecar_offset()
     }
     fn restore_sidecar(&mut self, committed: u64) -> Result<(), NcError> {
-        let _ = committed;
-        todo!()
+        self.inner.restore_sidecar(committed)
     }
 }

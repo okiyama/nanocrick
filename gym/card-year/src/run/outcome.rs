@@ -1,8 +1,11 @@
 // lane: run-start
 //! What `start` returns for a run the engine finished (`engine-design.md` §5.1, §5.5).
 
+use super::files::{self, RECORD_BYTES};
 use super::{Expected, Options};
+use nanocrick::savepoint::validate_bytes;
 use nanocrick::{NcError, RunReport, StopReason};
+use std::io::ErrorKind;
 use std::path::Path;
 
 #[cfg(test)]
@@ -95,13 +98,78 @@ pub(super) struct EndFacts {
 
 /// Reads the plain files of the run directory that the end checks need (§5.5; RUN-132, RUN-133).
 /// `ingress_records` is known from the start checks.
+// @spec NC-GYM-CARD-ENGINE-RUN-132, NC-GYM-CARD-ENGINE-RUN-133
 pub(super) fn read_end_facts(dir: &Path, options: &Options, expected: &Expected, ingress_records: u64) -> Result<EndFacts, NcError> {
-    let _ = (dir, options, expected, ingress_records);
-    todo!()
+    let mut facts = EndFacts { ingress_records, ..EndFacts::default() };
+    if options.stop_at_epoch.is_none() {
+        facts.last_commit = last_commit(dir)?;
+    }
+    if expected.egress_records.is_some() {
+        facts.egress_records = records_in(&dir.join(files::EGRESS))?;
+    }
+    if expected.dead_letters.is_some() {
+        facts.dead_letters = records_in(&dir.join(files::DLQ))?;
+    }
+    Ok(facts)
+}
+
+/// `ingress_record_offset` of the valid image with the greatest epoch.
+fn last_commit(dir: &Path) -> Result<Option<u64>, NcError> {
+    let mut newest = None;
+    for image in [files::IMAGE_A, files::IMAGE_B] {
+        let path = dir.join(image);
+        let bytes = match std::fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == ErrorKind::NotFound => continue,
+            Err(e) => return Err(NcError::io(path.display(), e)),
+        };
+        if let Ok(header) = validate_bytes(&bytes) {
+            newest = newest.max(Some((header.epoch_id, header.ingress_record_offset)));
+        }
+    }
+    Ok(newest.map(|(_, offset)| offset))
+}
+
+/// The number of whole records in a sink file.
+fn records_in(path: &Path) -> Result<u64, NcError> {
+    let meta = std::fs::metadata(path).map_err(|e| NcError::io(path.display(), e))?;
+    Ok(meta.len() / RECORD_BYTES)
 }
 
 /// The verdict of the end checks, from values alone (§5.5; RUN-080 to RUN-091, RUN-130, RUN-131).
+// @spec NC-GYM-CARD-ENGINE-RUN-080, NC-GYM-CARD-ENGINE-RUN-081, NC-GYM-CARD-ENGINE-RUN-082, NC-GYM-CARD-ENGINE-RUN-083, NC-GYM-CARD-ENGINE-RUN-084, NC-GYM-CARD-ENGINE-RUN-085, NC-GYM-CARD-ENGINE-RUN-086, NC-GYM-CARD-ENGINE-RUN-087, NC-GYM-CARD-ENGINE-RUN-088, NC-GYM-CARD-ENGINE-RUN-089, NC-GYM-CARD-ENGINE-RUN-090, NC-GYM-CARD-ENGINE-RUN-091, NC-GYM-CARD-ENGINE-RUN-130, NC-GYM-CARD-ENGINE-RUN-131
 pub(super) fn judge(options: &Options, expected: &Expected, report: &RunReport, resume: &ResumePoint, facts: &EndFacts) -> Verdict {
-    let _ = (options, expected, report, resume, facts);
-    todo!()
+    use EndValue::{NoImage, Number};
+    let mut failed = Vec::new();
+    let mut require = |check, holds: bool, required, found| {
+        if !holds {
+            failed.push(FailedCheck { check, required, found });
+        }
+    };
+    if let Some(epoch) = options.stop_at_epoch {
+        let holds = matches!(report.stop, StopReason::StopAtEpoch(at) if at >= epoch);
+        require(EndCheck::Stop, holds, EndValue::Stop(StopReason::StopAtEpoch(epoch)), EndValue::Stop(report.stop));
+    } else {
+        let stop = StopReason::EndOfStream;
+        require(EndCheck::Stop, report.stop == stop, EndValue::Stop(stop), EndValue::Stop(report.stop));
+        let read = resume.first_record.saturating_add(report.records_in);
+        require(EndCheck::RecordsRead, read == facts.ingress_records, Number(facts.ingress_records), Number(read));
+        let covered = facts.ingress_records.saturating_sub(1);
+        require(EndCheck::LastCommit, facts.last_commit == Some(covered), Number(covered), facts.last_commit.map_or(NoImage, Number));
+    }
+    let expectations = [
+        (EndCheck::LastEpoch, expected.last_epoch, report.last_epoch),
+        (EndCheck::EgressRecords, expected.egress_records, facts.egress_records),
+        (EndCheck::DeadLetters, expected.dead_letters, facts.dead_letters),
+    ];
+    for (check, required, found) in expectations {
+        if let Some(required) = required {
+            require(check, required == found, Number(required), Number(found));
+        }
+    }
+    if failed.is_empty() {
+        Verdict::Pass
+    } else {
+        Verdict::Fail(failed)
+    }
 }

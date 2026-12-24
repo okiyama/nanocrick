@@ -2,6 +2,9 @@
 //! The files of a run directory that the pipeline uses (`engine-design.md` §5.3). The proof leaf's own
 //! files are in `proof::rundir`.
 
+/// Bytes of a record in the ingress and in both sinks.
+pub(super) const RECORD_BYTES: u64 = 128;
+
 /// The stream.
 pub const INGRESS: &str = "ingress.bin";
 /// Its manifest.
