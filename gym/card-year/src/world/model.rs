@@ -38,3 +38,7 @@ impl ReferenceModel for OracleModel {
         todo!()
     }
 }
+
+#[cfg(test)]
+#[path = "model_tests.rs"]
+mod tests;

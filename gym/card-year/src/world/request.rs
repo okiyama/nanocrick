@@ -61,3 +61,45 @@ impl MutationRequest {
         todo!()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request(kinds: &[(&str, u32)]) -> MutationRequest {
+        MutationRequest { seed: 0xAB, kinds: kinds.iter().map(|(kind, count)| ((*kind).to_owned(), *count)).collect() }
+    }
+
+    // @spec NC-GYM-CARD-WORLD-220
+    #[test]
+    fn a_requests_lines_are_its_seed_in_sixteen_hex_digits_and_its_kinds_in_table_order() {
+        let any_order = request(&[("drop_opening", 1), ("duplicate_leg", 4_294_967_295), ("corrupt_tick", 20)]);
+        let table_order = request(&[("duplicate_leg", 4_294_967_295), ("corrupt_tick", 20), ("drop_opening", 1)]);
+        assert_eq!(any_order.canonical(), Ok(table_order.clone()));
+        assert_eq!(table_order.canonical(), Ok(table_order));
+        let text = "mutation_seed = 00000000000000ab\nmutation = duplicate_leg:4294967295\nmutation = corrupt_tick:20\nmutation = drop_opening:1\n";
+        assert_eq!(any_order.lines().as_deref(), Ok(text));
+        let all = MutationRequest { seed: u64::MAX, kinds: MUTATION_KINDS.iter().rev().map(|kind| ((*kind).to_owned(), 1)).collect() };
+        let want: String = MUTATION_KINDS.iter().map(|kind| format!("mutation = {kind}:1\n")).collect();
+        assert_eq!(all.lines(), Ok(format!("mutation_seed = ffffffffffffffff\n{want}")));
+    }
+
+    // @spec NC-GYM-CARD-WORLD-130
+    #[test]
+    fn a_request_with_an_unknown_kind_a_kind_named_twice_a_count_of_zero_or_no_kind_is_a_usage_error() {
+        for kinds in [
+            &[][..],
+            &[("drop_leg", 0)],
+            &[("drop_leg", 1), ("swap_legs", 0)],
+            &[("drop_legs", 1)],
+            &[("Drop_leg", 1)],
+            &[("", 1)],
+            &[("drop_leg", 1), ("swap_legs", 1), ("drop_leg", 1)],
+            &[("drop_leg", 1), ("drop_leg", 2)],
+        ] {
+            let request = request(kinds);
+            assert_eq!(request.canonical().unwrap_err().exit, 64, "{kinds:?}");
+            assert_eq!(request.lines().unwrap_err().exit, 64, "{kinds:?}");
+        }
+    }
+}
