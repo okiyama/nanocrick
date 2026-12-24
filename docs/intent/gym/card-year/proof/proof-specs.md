@@ -202,6 +202,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 - [ ] **NC-GYM-CARD-PROOF-102** — When `card-year run --kill-seed` is given without `--kills`, it shall plan 25 kills.
 - [ ] **NC-GYM-CARD-PROOF-103** — If `--kills 0` is given, then `card-year run` shall exit 64.
+- [ ] **NC-GYM-CARD-PROOF-714** — If `--kills` is above 10,000, or more than 10,000 `--kill-at` plans hold a kill, then `card-year run` shall exit 64 before it creates a directory or starts a life.
 - [ ] **NC-GYM-CARD-PROOF-104** — If a kill run is asked for on a stream whose barrier list is empty, then `card-year run` shall exit 64.
 - [ ] **NC-GYM-CARD-PROOF-447** — If a topology flag is given together with `--kill-seed` or `--kill-at`, then `card-year run` shall exit 64.
 - [ ] **NC-GYM-CARD-PROOF-571** — If `--keep-images` or `--pause-at` is given together with `--kill-seed` or `--kill-at`, then `card-year run` shall exit 64.
@@ -227,8 +228,10 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Plans and replay
 
 - [ ] **NC-GYM-CARD-PROOF-118** — When a kill run prints its kill list, each line shall have the form `--kill-at PLAN  # COMMENT` of `proof-design.md` §5.4.
-- [ ] **NC-GYM-CARD-PROOF-119** — `card-year run --kill-at` shall accept every plan of the grammar of `proof-design.md` §5.4 whose fields fit the row of its class in the table there, and no other.
+- [ ] **NC-GYM-CARD-PROOF-119** — `card-year run --kill-at` shall accept every plan of the grammar of `proof-design.md` §5.4 whose fields fit the row of its class in the table there and whose tail lengths and topology are within the limits given there, and no other.
 - [ ] **NC-GYM-CARD-PROOF-547** — If a `--kill-at` plan has a cut for a `restore`, `source` or `tick` kill, no cut or a cut of 128 or more for an `egress` or `dlq` kill, or a cut together with the index `after`, then `card-year run` shall exit 64.
+- [ ] **NC-GYM-CARD-PROOF-710** — If a tail length of a `--kill-at` plan is above 1,048,576 bytes, then `card-year run` shall exit 64 before it creates a directory or starts a life.
+- [ ] **NC-GYM-CARD-PROOF-711** — If `Options::validate` of the engine leaf refuses the topology of a `--kill-at` plan, then `card-year run` shall exit 64 before it creates a directory or starts a life.
 - [ ] **NC-GYM-CARD-PROOF-453** — The kill list shall have one line for each life in order, the finishing life included.
 - [ ] **NC-GYM-CARD-PROOF-454** — When a kill run completes, `kills.txt` shall hold the kill list as it was printed.
 - [ ] **NC-GYM-CARD-PROOF-455** — When the numeric index of a `commit` or `restore` plan, drawn or explicit, is past the last call of its phase, the kill shall land in the phase `after` as if the plan had the index `after` and no cut.
@@ -238,6 +241,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-122** — When a `commit` or `restore` kill lands past the last call of its phase, the kill list shall show its index and cut as `after:-`.
 - [ ] **NC-GYM-CARD-PROOF-123** — When all plans of a kill list are given back to `card-year run --kill-at` in order over the same stream, the kills shall land at the same instants with the same survivors.
 - [ ] **NC-GYM-CARD-PROOF-124** — When explicit `--kill-at` plans end without a `finish` plan, `card-year run` shall add a finishing life with the default topology and no tail.
+- [ ] **NC-GYM-CARD-PROOF-712** — When `finish` is the only `--kill-at` plan, `card-year run` shall run the killed directory in one life with no kill planned.
+- [ ] **NC-GYM-CARD-PROOF-713** — If a `finish` plan is not the last of the `--kill-at` plans, then `card-year run` shall exit 64 before it creates a directory or starts a life.
 - [ ] **NC-GYM-CARD-PROOF-125** — If a `--kill-at` plan cannot land, then `card-year run` shall exit 1 and report a kill that did not land.
 - [ ] **NC-GYM-CARD-PROOF-126** — When one kill schedule is run twice over one stream with the same `K` and number of kills, the two kill lists shall be byte-identical.
 

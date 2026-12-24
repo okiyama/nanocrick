@@ -446,18 +446,15 @@ pub(crate) trait Subject {
 /// [`kill_run`] on any subject.
 // @spec NC-GYM-CARD-PROOF-102, NC-GYM-CARD-PROOF-103, NC-GYM-CARD-PROOF-104, NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-107, NC-GYM-CARD-PROOF-113, NC-GYM-CARD-PROOF-114, NC-GYM-CARD-PROOF-450, NC-GYM-CARD-PROOF-451, NC-GYM-CARD-PROOF-454
 pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<KillRun, ProofError> {
+    schedule::check(&spec.kill)?;
     let facts = subject.stream()?;
     if facts.barriers.is_empty() {
         return Err(ProofError::usage("a kill run needs a stream with at least one CHECKPOINT that the host accepts"));
     }
     let plans = match &spec.kill {
-        KillChoice::Seeded { kills: 0, .. } => return Err(ProofError::usage("a kill run needs at least one kill")),
         KillChoice::Seeded { .. } => None,
         KillChoice::Plans(plans) => Some(subject.with_finish(plans.clone())),
     };
-    if plans.iter().any(|p| p.iter().rev().skip(1).any(|p| p.kill.is_none())) {
-        return Err(ProofError::usage("only the last plan of a kill run may be `finish`"));
-    }
     let planned = match (&spec.kill, &plans) {
         (KillChoice::Seeded { kills, .. }, _) => *kills,
         (_, plans) => plans.as_ref().map_or(0, |p| p.len() as u32 - 1),

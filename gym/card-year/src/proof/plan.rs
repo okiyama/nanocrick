@@ -2,6 +2,7 @@
 //! The plan of one life: its type and its text form (`proof-design.md` §5.4).
 
 use super::ProofError;
+use crate::run::Options;
 use std::fmt;
 
 /// `class`: the kind of instant a kill aims at (§5.3, §5.4).
@@ -125,11 +126,22 @@ pub struct Plan {
     pub tail: Tail,
 }
 
+/// The most bytes of one tail (§5.4, *Limits*).
+pub const MAX_TAIL: u64 = 1 << 20;
+
 impl Plan {
-    /// Reads the text form. A text outside the grammar, or a field that does not fit its class, is a usage error.
-    // @spec NC-GYM-CARD-PROOF-119
+    /// Reads the text form. A text outside the grammar, a field that does not fit its class, a tail above
+    /// [`MAX_TAIL`] and a topology the engine leaf refuses are usage errors.
+    // @spec NC-GYM-CARD-PROOF-119, NC-GYM-CARD-PROOF-710, NC-GYM-CARD-PROOF-711
     pub fn parse(text: &str) -> Result<Plan, ProofError> {
-        plan(text).ok_or_else(|| ProofError::usage(format!("{text:?} is not a plan: KILL|finish @ TOPOLOGY + TAIL, as a kill list prints it")))
+        let plan = plan(text)
+            .ok_or_else(|| ProofError::usage(format!("{text:?} is not a plan: KILL|finish @ TOPOLOGY + TAIL, as a kill list prints it")))?;
+        if plan.tail.egress.max(plan.tail.dlq) > MAX_TAIL {
+            return Err(ProofError::usage(format!("{text:?}: a tail has at most {MAX_TAIL} bytes")));
+        }
+        let options = Options { topology: plan.topology.to_topology(), stop_at_epoch: None };
+        options.validate().map_err(|e| ProofError::usage(format!("{text:?}: {}", e.detail)))?;
+        Ok(plan)
     }
 }
 
@@ -141,6 +153,7 @@ fn plan(text: &str) -> Option<Plan> {
 }
 
 /// `KILL`, each field as the row of its class allows (§5.4, second table).
+// @spec NC-GYM-CARD-PROOF-547
 fn kill(text: &str) -> Option<Kill> {
     let [class, epoch, index, cut] = fields(text, ':')?;
     let class = KillClass::NAMES.iter().find(|(_, name)| *name == class)?.0;
