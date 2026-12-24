@@ -170,7 +170,17 @@ fn rules_version_2_gives_parameters_without_payment_settings_the_defaults_and_ch
 // @spec NC-GYM-CARD-WORLD-241
 #[test]
 fn rules_version_2_leaves_payment_settings_that_are_there_as_they_are() {
-    let own = WorldParams { rules: Rules::V2(PaymentParams { payment_stop_max: 0, payment_over_max: 7, ..defaults() }), ..small() };
+    // None of the seven has its default value.
+    let settings = PaymentParams {
+        payer_classes: payers([1; 7]),
+        payment_lead_weights: vec![5, 6],
+        payment_late_max_days: 7,
+        payment_stop_max: 0,
+        payment_over_max: 8,
+        payment_split_permille: 9,
+        payment_edge_permille: 11,
+    };
+    let own = WorldParams { rules: Rules::V2(settings), ..small() };
     let mut p = own.clone();
     assert_eq!(p.set_rules_version(2), Ok(()));
     assert_eq!(p, own);
@@ -383,6 +393,36 @@ fn a_payment_setting_on_the_edge_of_its_accepted_values_is_accepted_and_read_bac
         let m = Manifest { params, ..manifest_2() };
         assert_eq!(Manifest::parse(&m.to_bytes()), Ok(m), "case {i}");
     }
+}
+
+// @spec NC-GYM-CARD-WORLD-235
+#[test]
+fn the_rules_version_is_judged_first_and_the_payment_settings_in_line_order_between_the_other_ranges_and_the_joined_rules() {
+    let first_only = |p: WorldParams, first: &str, second: &str| {
+        let message = refused(p.validate(), 64, &format!("{first} before {second}"));
+        assert!(names(&message, first) && !names(&message, second), "{first} before {second}: {message}");
+    };
+    first_only(WorldParams { rules: Rules::of(3), accounts: 0, ..slice_literal() }, "rules_version", "accounts");
+    let no_payers = changed(|p| p.payer_classes.clear());
+    first_only(WorldParams { prompt_max_s: 0, ..no_payers }, "prompt_max_s", "payer_classes");
+    let broken: [(&str, Change); 7] = [
+        ("payer_classes", |p| p.payer_classes.clear()),
+        ("payment_lead_weights", |p| p.payment_lead_weights.clear()),
+        ("payment_late_max_days", |p| p.payment_late_max_days = 0),
+        ("payment_stop_max", |p| p.payment_stop_max = 121),
+        ("payment_over_max", |p| p.payment_over_max = 0),
+        ("payment_split_permille", |p| p.payment_split_permille = 1_001),
+        ("payment_edge_permille", |p| p.payment_edge_permille = 1_001),
+    ];
+    for pair in broken.windows(2) {
+        let mut payments = defaults();
+        pair[0].1(&mut payments);
+        pair[1].1(&mut payments);
+        first_only(WorldParams { rules: Rules::V2(payments), ..slice_literal() }, pair[0].0, pair[1].0);
+    }
+    let edge = || changed(|p| p.payment_edge_permille = 1_001);
+    first_only(WorldParams { cycle_day_min: 6, cycle_day_max: 5, ..edge() }, "payment_edge_permille", "cycle_day_min");
+    first_only(WorldParams { accounts: 65_537, approvals_per_account: 65_532, ..edge() }, "payment_edge_permille", "slot_count");
 }
 
 // --------------------------------------------------------------------------------- the manifest's writer
@@ -766,7 +806,7 @@ fn a_generated_manifest_of_version_1_says_so_and_has_no_line_of_version_2() {
     assert!(ADDED.iter().all(|name| !text.contains(&format!("\n{name} = "))));
 }
 
-// ------------------------------------------------------------------------------- the year, at scale release
+// ------------------------------------------------------------------------ the year, mostly at scale release
 
 /// The stream of the set `year`, generated once for all tests of this process.
 fn year() -> &'static (Manifest, PathBuf) {
@@ -817,8 +857,7 @@ fn scale_release_every_month_of_the_year_holds_a_request_declined_for_funds() {
 
 // @spec NC-GYM-CARD-WORLD-309
 #[test]
-#[ignore = "scale release: a statement about the set year"]
-fn scale_release_every_payment_behaviour_has_an_account_in_the_year() {
+fn every_payment_behaviour_has_an_account_in_the_year() {
     let params = WorldParams::year();
     let classes = &payments_of(&params).payer_classes;
     let sum: u64 = classes.iter().map(|c| u64::from(c.weight)).sum();
