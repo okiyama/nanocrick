@@ -1,6 +1,7 @@
 // lane: proof-matrix
 //! The suite `determinism` (`proof-design.md` §11.1).
 
+use super::attack_cmd::failed_case;
 use super::epochs::Epochs;
 use super::fixtures::{fixture, hash_of_hex, make, read, Fixture, Stream};
 use super::rundir::{link_stream, seeded_kill_dir, KILLS};
@@ -187,9 +188,10 @@ fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofErr
 
 /// `attack determinism` (PROOF-237 to PROOF-241, PROOF-478). Its assertions are `stream-repeats`,
 /// `seeds-differ`, `runs-agree` and `kill-lists-agree`. The source scan is a test of [`super::scan`].
-// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-478
+// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-PROOF-524
 pub fn determinism(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let mut report = SuiteReport::new(Suite::Determinism, context.scale);
+    report.single_case = context.case.is_some();
     let mut ids = vec!["stream-repeats".to_owned(), "seeds-differ".to_owned(), "kill-lists-agree".to_owned()];
     ids.extend(streams(context.scale).iter().map(|s| format!("runs-agree:{s}")));
     if let Some(wanted) = &context.case {
@@ -206,7 +208,13 @@ pub fn determinism(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
         }
     }
     for id in &ids {
-        let result = case(id, context)?;
+        let result = match case(id, context) {
+            Ok(result) => result,
+            Err(e) => {
+                failed_case(&mut report, id, &e);
+                continue;
+            }
+        };
         if result.is_ok() {
             report.cases_passed += 1;
         } else {

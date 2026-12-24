@@ -39,6 +39,10 @@ impl Ended {
     pub fn last_error_line(&self) -> &str {
         self.err.lines().last().unwrap_or("")
     }
+    /// The failed checks of the command, one text each, in the order printed.
+    pub fn failed(&self) -> Vec<&str> {
+        self.err.lines().filter_map(|l| l.strip_prefix("failed: ")).collect()
+    }
     /// The one stdout line with this label, without the label and its padding.
     pub fn line(&self, label: &str) -> &str {
         line_of(&self.out, label)
