@@ -81,7 +81,7 @@ pub fn report(args: &ReportArgs, out: &mut dyn Write) -> Result<CommandEnd, Proo
 }
 
 /// A line for each cut statement of the account. Amounts are cents.
-fn statements(image: &Image, constants: &RunConstants, account: u32, text: &mut String) {
+pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &mut String) {
     for cycle in 0..constants.statements() {
         let s = StatementSlot(image.slot(constants.statement(account, cycle)));
         if s.status() == STATEMENT_IS_CUT {

@@ -48,10 +48,25 @@ pub struct StateCounts {
     pub posted: i64,
     /// Sum of confirmed holds, cents.
     pub held: i64,
+    /// The lines `payments` and `minimums`; `None` at rules version 1, which has neither.
+    pub payments: Option<PaymentCounts>,
     /// `WORLD.recon_breaks`.
     pub recon_breaks: u32,
     /// `WORLD.ticks_ignored`.
     pub ticks_ignored: u32,
+}
+
+/// The counts of the lines `payments` and `minimums`, which only rules version 2 has (§4; PROOF-583, PROOF-584).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PaymentCounts {
+    /// Payments on all cut statements and those of the open cycles, cents.
+    pub credited: i64,
+    /// Payments that wait for the next settlement step, cents.
+    pub waiting: u64,
+    /// Sum of the minimum payments of all cut statements, cents.
+    pub due: u64,
+    /// Past-due marks on cut statements and on ledgers.
+    pub missed: u64,
 }
 
 impl StateCounts {
@@ -166,12 +181,14 @@ pub fn summary(dir: &Path, input: &SummaryInput) -> Result<String, ProofError> {
         std::fs::read(&path).map_err(|e| io_error(&path, &e))
     };
     let manifest_text = read(files::MANIFEST)?;
-    let constants = run_constants(&Manifest::parse(&manifest_text)?)?;
+    let manifest = Manifest::parse(&manifest_text)?;
+    let constants = run_constants(&manifest)?;
     let (records, ticks) = count_records(&read(files::INGRESS)?);
     let (egress, dlq, export) = (read(files::EGRESS)?, read(files::DLQ)?, read(rundir::EXPORT)?);
     let image = Image::from_bytes(&export).map_err(|why| NcError::new("NC-E-SAVEPOINT-INVALID", format!("{}: {why}", dir.join(rundir::EXPORT).display())))?;
     let summary = Summary {
         identity: sha256(&manifest_text),
+        rules_version: manifest.rules_version(),
         records,
         barriers: input.barriers,
         ticks,
@@ -230,6 +247,8 @@ pub fn dead_letter_reasons(dlq: &[u8]) -> Vec<(u16, u64)> {
 pub struct Summary {
     /// The stream identity.
     pub identity: [u8; 32],
+    /// The rules version of the manifest; the text names it only when it is 2.
+    pub rules_version: u32,
     /// Complete records of the ingress.
     pub records: u64,
     /// Length of the barrier list.

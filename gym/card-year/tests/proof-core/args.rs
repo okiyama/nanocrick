@@ -13,7 +13,7 @@ use nc_gym_card::world::{MutationRequest, WorldParams};
 use std::path::PathBuf;
 
 /// The arguments of a line, which are separated by single spaces; `''` is an empty argument.
-fn split(line: &str) -> Vec<String> {
+pub fn split(line: &str) -> Vec<String> {
     line.split(' ').filter(|a| !a.is_empty()).map(|a| if a == "''" { String::new() } else { a.to_owned() }).collect()
 }
 
@@ -437,7 +437,7 @@ fn the_usage_text_names_every_command_and_neither_life_nor_pause_at() {
 }
 
 /// Runs each line in an empty directory and requires 64 with nothing left behind, `d` being the directory named.
-fn refused_before_anything_exists(name: &str, lines: &[&str]) {
+pub fn refused_before_anything_exists(name: &str, lines: &[&str]) {
     for (i, line) in lines.iter().enumerate() {
         let cwd = scratch(&format!("{name}-{i}"));
         let e = card_year(&cwd, &split(line));
@@ -545,7 +545,7 @@ prompt_permille = 20
 prompt_max_s = 600
 ";
 
-// @spec NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005
+// @spec NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005, NC-GYM-CARD-PROOF-655
 #[test]
 fn the_default_directory_name_hashes_the_parameter_version_and_mutation_lines() {
     use nc_gym_card::proof::rundir::default_name;
