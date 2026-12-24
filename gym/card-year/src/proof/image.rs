@@ -271,6 +271,12 @@ fn stands(header: &SavepointHeader, epochs: &Epochs, unfinished: bool, wanted: &
     let Some(last) = epochs.epochs.iter().map(|line| line.epoch_id).max() else {
         return go_on(format!("the newest valid image is of epoch {epoch}, and {EPOCHS} records none"));
     };
+    let own = EpochLine::from_header(Mark::Closed, 0, header).header;
+    if epochs.epochs.iter().any(|line| line.epoch_id == epoch && line.header != own) {
+        return Err(format!(
+            "the newest valid image is of epoch {epoch}, and {EPOCHS}, whose last is epoch {last}, records another header for it; {by_name} takes the image as it is, and `card-year run --fresh` starts over"
+        ));
+    }
     if epoch < last {
         return match wanted.older {
             true => Ok(Standing::Older(last)),
@@ -279,12 +285,6 @@ fn stands(header: &SavepointHeader, epochs: &Epochs, unfinished: bool, wanted: &
     }
     if epoch > last {
         return go_on(format!("the newest valid image is of epoch {epoch}, and the last that {EPOCHS} records is epoch {last}"));
-    }
-    let own = EpochLine::from_header(Mark::Closed, 0, header).header;
-    if epochs.epochs.iter().any(|line| line.epoch_id == epoch && line.header != own) {
-        return Err(format!(
-            "the newest valid image is of epoch {epoch}, and {EPOCHS}, whose last is epoch {last}, records another header for it; {by_name} takes the image as it is, and `card-year run --fresh` starts over"
-        ));
     }
     if unfinished {
         return go_on(format!("the newest valid image is of epoch {epoch}, the last whole line of {EPOCHS} is of epoch {last}, and an unfinished line after it records one more commit"));
