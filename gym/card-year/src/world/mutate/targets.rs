@@ -2,9 +2,12 @@
 //! What a base stream offers each mutation kind: the columns "Targets" and "Touches" of
 //! `world-design.md` §8.3.
 
+use super::edit::FLOOD;
 use super::MutationKind;
 use crate::wire::record::classify;
-use crate::wire::{Leg, RecordClass, RecordKind, RunConstants, RunParams, DAY_NS, MAX_AMOUNT};
+use crate::wire::{
+    Leg, PaymentPayload, RecordClass, RecordKind, RunConstants, RunParams, DAY_NS, MAX_AMOUNT, MAX_PAYMENT_NUMBER,
+};
 use crate::world::{WorldError, WorldParams};
 use nanocrick::WireRecord;
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,7 +20,8 @@ pub(super) struct Target {
     /// The message or control record that holds `position`.
     pub unit: usize,
     /// The other message the application touches: kind 5 the one to change places with, kind 17 the
-    /// account's previous request, kind 21 the request the clearing names.
+    /// account's previous request, kind 21 the request the clearing names, kind 35 the account's next
+    /// payment, kinds 42 and 43 the account's opening.
     pub partner: Option<usize>,
 }
 
@@ -39,14 +43,17 @@ impl Target {
 struct Message {
     first: usize,
     kind: RecordKind,
-    /// Account and request number, of a request or clearing.
+    /// Account and request number of a request or clearing, account and payment number of a payment.
     account: u32,
-    request: u32,
+    number: u32,
 }
 
 impl Message {
     fn is(&self, kind: RecordKind) -> bool {
         self.kind == kind
+    }
+    fn is_request_or_clearing(&self) -> bool {
+        self.is(RecordKind::AuthDecide) || self.is(RecordKind::Clearing)
     }
 }
 
@@ -59,6 +66,8 @@ pub(super) struct Index<'a> {
     checkpoints: Vec<usize>,
     /// First leg of each request, by account and request number.
     requests: BTreeMap<(u32, u32), usize>,
+    /// Opening of each account.
+    openings: BTreeMap<u32, usize>,
 }
 
 impl<'a> Index<'a> {
@@ -83,6 +92,7 @@ impl<'a> Index<'a> {
             ticks: Vec::new(),
             checkpoints: Vec::new(),
             requests: BTreeMap::new(),
+            openings: BTreeMap::new(),
         };
         index.read().map_err(|at| WorldError::new(65, format!("the base is not well formed at record {at}")))?;
         Ok(index)
@@ -100,7 +110,12 @@ impl<'a> Index<'a> {
                 RecordClass::Data(kind) => {
                     let message = self.message(kind, at).ok_or(at)?;
                     if message.is(RecordKind::AuthDecide) {
-                        self.requests.insert((message.account, message.request), at);
+                        self.requests.insert((message.account, message.number), at);
+                    }
+                    if message.is(RecordKind::AccountOpen) {
+                        if let Some(account) = self.plan.account_of_auth(base[at].domain_id) {
+                            self.openings.entry(account).or_insert(at);
+                        }
                     }
                     self.messages.push(message);
                     at += self.legs(at) - 1;
@@ -122,7 +137,7 @@ impl<'a> Index<'a> {
     fn message(&self, kind: RecordKind, first: usize) -> Option<Message> {
         let leg = Leg::read(&self.base[first]);
         match kind {
-            RecordKind::AccountOpen => return Some(Message { first, kind, account: 0, request: 0 }),
+            RecordKind::AccountOpen => return Some(Message { first, kind, account: 0, number: 0 }),
             RecordKind::AuthRecord => return None,
             RecordKind::AuthDecide => {
                 let second = self.base.get(first + 1)?;
@@ -131,11 +146,16 @@ impl<'a> Index<'a> {
                 }
             }
             RecordKind::Clearing => {}
-            RecordKind::Payment => todo!("rules version 2: a payment in the base"),
+            RecordKind::Payment => {
+                let payload = PaymentPayload(&self.base[first].payload);
+                let account = self.plan.account_of_auth(payload.account_slot())?;
+                let number = u32::from(payload.payment_number());
+                return self.openings.contains_key(&account).then_some(Message { first, kind, account, number });
+            }
         }
         let account = self.plan.account_of_auth(leg.account_slot)?;
-        let request = self.plan.request_in_block(account, leg.approval_slot)?;
-        Some(Message { first, kind, account, request })
+        let number = self.plan.request_in_block(account, leg.approval_slot)?;
+        Some(Message { first, kind, account, number })
     }
 
     /// Number of legs of the message whose first leg stands at `first`.
@@ -151,22 +171,29 @@ impl<'a> Index<'a> {
         self.checkpoints[self.checkpoints.partition_point(|&c| c <= at)]
     }
 
+    /// The first CHECKPOINT of the base.
+    pub(super) fn first_checkpoint(&self) -> usize {
+        self.checkpoints[0]
+    }
+
     /// The targets of a kind in stream order, whatever has been touched.
-    // @spec NC-GYM-CARD-WORLD-144, NC-GYM-CARD-WORLD-145, NC-GYM-CARD-WORLD-185
+    // @spec NC-GYM-CARD-WORLD-144, NC-GYM-CARD-WORLD-145, NC-GYM-CARD-WORLD-185, NC-GYM-CARD-WORLD-289, NC-GYM-CARD-WORLD-302
     pub(super) fn targets(&self, kind: MutationKind) -> Vec<Target> {
         use MutationKind as K;
-        use RecordKind::{AccountOpen, AuthDecide, Clearing};
+        use RecordKind::{AccountOpen, AuthDecide, Clearing, Payment};
         let messages = |of: &dyn Fn(&Message) -> bool| -> Vec<Target> {
             self.messages.iter().filter(|m| of(m)).map(|m| Target::whole(m.first)).collect()
         };
         match kind {
             K::DuplicateLeg | K::UnknownKind | K::WrongSlotKind | K::SlotOutOfPlan => messages(&|_| true),
-            K::DuplicateMessage | K::AmountOutOfRange | K::BadTimestamp => messages(&|m| !m.is(AccountOpen)),
+            K::DuplicateMessage | K::AmountOutOfRange | K::BadTimestamp => messages(&Message::is_request_or_clearing),
             K::DropLeg | K::SwapLegs | K::WrongIssuer => messages(&|m| m.is(AuthDecide)),
             K::WrongAccount | K::RequestNumberForeign => {
                 messages(&|m| m.is(AuthDecide) && self.plan.accounts() >= 2)
             }
-            K::SwapMessages => self.with_later_successor(),
+            K::SwapMessages => self.with_successor(&Message::is_request_or_clearing, &|message, next| {
+                self.base[next].timestamp_ns > self.base[message].timestamp_ns
+            }),
             K::SplitByTick => self.last_requests().map(|(_, first)| Target::whole(first)).collect(),
             K::SplitByCheckpoint => self
                 .last_requests()
@@ -194,66 +221,74 @@ impl<'a> Index<'a> {
                 at.into_iter().map(Target::whole).collect()
             }
             K::RequestNumberRepeated => {
-                let previous = |m: &Message| self.requests.get(&(m.account, m.request.checked_sub(1)?)).copied();
+                let previous = |m: &Message| self.requests.get(&(m.account, m.number.checked_sub(1)?)).copied();
                 let requests = self.messages.iter().filter(|m| m.is(AuthDecide));
                 requests.filter_map(|m| Some(Target::with(m.first, previous(m)?))).collect()
             }
             K::RequestNumberBeyondLog => {
-                messages(&|m| m.is(AuthDecide) && u64::from(m.request) + 31 < u64::from(self.plan.approvals()))
+                messages(&|m| m.is(AuthDecide) && u64::from(m.number) + 31 < u64::from(self.plan.approvals()))
             }
             K::OrphanClearing => {
                 let clearings = self.messages.iter().filter(|m| m.is(Clearing));
-                let cleared: BTreeSet<(u32, u32)> = clearings.map(|m| (m.account, m.request)).collect();
+                let cleared: BTreeSet<(u32, u32)> = clearings.map(|m| (m.account, m.number)).collect();
                 messages(&|m| {
                     m.is(AuthDecide)
-                        && !cleared.contains(&(m.account, m.request))
+                        && !cleared.contains(&(m.account, m.number))
                         && Some(&self.next_tick(m.first)) != self.ticks.last()
                 })
             }
             K::EarlyClearing => {
                 let clearings = self.messages.iter().filter(|m| m.is(Clearing));
                 clearings
-                    .filter_map(|m| Some(Target::with(m.first, *self.requests.get(&(m.account, m.request))?)))
+                    .filter_map(|m| Some(Target::with(m.first, *self.requests.get(&(m.account, m.number))?)))
                     .collect()
             }
             K::ClearingAboveApproval => {
                 messages(&|m| m.is(Clearing) && self.base[m.first].primary_value <= MAX_AMOUNT - 100)
             }
             K::DropOpening => messages(&|m| m.is(AccountOpen)),
-            // No other version has a payment to aim at (§8.3).
+            // A version 1 base has no payment, so no target either.
+            // @spec NC-GYM-CARD-WORLD-288
             K::PaymentRepeated
-            | K::PaymentNumbersExchanged
-            | K::PaymentNumberAhead
             | K::PaymentNumberUnusable
             | K::PaymentAmountOutOfRange
-            | K::PaymentWrongAccount
             | K::PaymentBadTimestamp
-            | K::PaymentAfterTick
-            | K::PaymentBeforeOpening
-            | K::PaymentWithoutOpening
-            | K::PaymentBeforeStatement
-            | K::PaymentFlood => {
-                if self.plan.rules_version() == 2 {
-                    todo!("rules version 2: the targets of {}", kind.name());
-                }
-                Vec::new()
+            | K::PaymentAfterTick => messages(&|m| m.is(Payment)),
+            K::PaymentNumbersExchanged => self.with_successor(&|m| m.is(Payment), &|_, _| true),
+            K::PaymentNumberAhead => messages(&|m| m.is(Payment) && m.number + 16 <= u32::from(MAX_PAYMENT_NUMBER)),
+            K::PaymentWrongAccount => messages(&|m| m.is(Payment) && self.plan.accounts() >= 2),
+            K::PaymentBeforeOpening => self.with_opening(self.first_payments()),
+            K::PaymentWithoutOpening => self.with_opening(self.messages.iter().filter(|m| m.is(Payment)).collect()),
+            K::PaymentBeforeStatement => self.first_payments().iter().map(|m| Target::whole(m.first)).collect(),
+            K::PaymentFlood => {
+                messages(&|m| m.is(Payment) && m.number + u32::from(FLOOD) <= u32::from(MAX_PAYMENT_NUMBER))
             }
         }
     }
 
-    /// Requests and clearings whose account's next request or clearing has a later timestamp, with that one.
-    fn with_later_successor(&self) -> Vec<Target> {
+    /// The chosen messages after which another chosen one of their account stands, each with the first such
+    /// one, where `pair` accepts the positions of the two.
+    fn with_successor(&self, of: &dyn Fn(&Message) -> bool, pair: &dyn Fn(usize, usize) -> bool) -> Vec<Target> {
         let mut next: BTreeMap<u32, usize> = BTreeMap::new();
         let mut found = Vec::new();
-        for m in self.messages.iter().rev().filter(|m| !m.is(RecordKind::AccountOpen)) {
+        for m in self.messages.iter().rev().filter(|m| of(m)) {
             if let Some(partner) = next.insert(m.account, m.first) {
-                if self.base[partner].timestamp_ns > self.base[m.first].timestamp_ns {
+                if pair(m.first, partner) {
                     found.push(Target::with(m.first, partner));
                 }
             }
         }
         found.reverse();
         found
+    }
+    /// Each account's first payment, in stream order.
+    fn first_payments(&self) -> Vec<&Message> {
+        let mut paid = BTreeSet::new();
+        self.messages.iter().filter(|m| m.is(RecordKind::Payment) && paid.insert(m.account)).collect()
+    }
+    /// These payments, each with its account's opening.
+    fn with_opening(&self, payments: Vec<&Message>) -> Vec<Target> {
+        payments.iter().filter_map(|m| Some(Target::with(m.first, *self.openings.get(&m.account)?))).collect()
     }
     /// The TICK that closes each window with a request, and the window's last request.
     fn last_requests(&self) -> impl Iterator<Item = (usize, usize)> {
