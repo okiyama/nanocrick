@@ -7,7 +7,7 @@
 //! | [`consts`] | layout, profile and rules version, bounds, codes and bits (§2 to §5, §11) |
 //! | [`date`] | days, calendar dates, `dom` (§2.2) |
 //! | [`plan`] | [`RunParams`], [`RunConstants`]: derived constants and the id plan (§2.1, §2.2, §2.4) |
-//! | [`layout`] | the field tables of the five slot kinds and the two payloads, and their typed views (§3.2, §4) |
+//! | [`layout`] | the field tables of the five slot kinds and the three payloads, and their typed views (§3.2, §4) |
 //! | [`record`] | building, reading, classifying and sealing records (§3.1, §3.2) |
 //!
 //! Short ids in this module: `WIRE-025` is `NC-GYM-CARD-RULES-WIRE-025`.
