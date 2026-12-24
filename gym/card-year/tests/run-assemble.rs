@@ -8,9 +8,9 @@ use nc_abi::{bytemuck, bytemuck::Zeroable, status};
 use nc_dst::{SimSink, SimSource, SimStorage, SimWorld, SinkKind};
 use nc_gym_card::run::{assemble, check_images, run_constants, run_tag, start, Expected, Images, NoWrappers, Options, Seams, Topology, Verdict, Wrappers};
 use nc_gym_card::settle::Settlement;
-use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, tick};
+use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, seal, tick};
 use nc_gym_card::wire::{Leg, RunConstants, RunParams, DAY_NS};
-use nc_gym_card::world::{ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, Rules, WorldCounts, WorldParams};
+use nc_gym_card::world::{ActivityClass, Behaviour, Category, Derivation, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts, Rules, WorldCounts, WorldParams};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
@@ -61,6 +61,30 @@ fn manifest() -> Manifest {
         ingress_sha256: [0; 32],
         derivation: Derivation::None,
     }
+}
+
+/// [`manifest`] under rules version 2: the same parameters, and the payment settings that version always has.
+fn manifest_2() -> Manifest {
+    let mut m = manifest();
+    m.params.rules = Rules::V2(PaymentParams {
+        payer_classes: vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }],
+        payment_lead_weights: vec![1],
+        payment_late_max_days: 10,
+        payment_stop_max: 6,
+        payment_over_max: 20_000,
+        payment_split_permille: 100,
+        payment_edge_permille: 100,
+    });
+    m
+}
+
+/// The rules versions this program has no rules for: both neighbours of the known ones, and far away.
+const UNKNOWN: [u32; 4] = [0, 3, 99, u32::MAX];
+
+fn manifest_of(rules_version: u32) -> Manifest {
+    let mut m = manifest();
+    m.params.rules = Rules::of(rules_version);
+    m
 }
 
 fn first_eight(bytes: &[u8]) -> u64 {
@@ -144,13 +168,63 @@ fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
     assert_eq!((c.params().days, c.statements(), c.slot_count()), (31, 3, 1 + 3 * (2 + 3 + 2)));
 }
 
-/// No requirement line: the doc comment of `run_constants` promises it.
+// @spec NC-GYM-CARD-ENGINE-RUN-149
 #[test]
 fn parameters_the_rules_refuse_give_the_manifest_error() {
-    let mut m = manifest();
-    m.params.accounts = 0;
-    let e = run_constants(&m).unwrap_err();
-    assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65));
+    type Edit = fn(&mut WorldParams);
+    let refused: [(&str, Edit); 10] = [
+        ("A = 0", |p| p.accounts = 0),
+        ("START_DAY = 0", |p| (p.start_date, p.end_date) = (0, 1)),
+        ("START_DAY = 60,001", |p| (p.start_date, p.end_date) = (60_001, 60_002)),
+        ("DAYS = 0", |p| p.end_date = p.start_date - 1),
+        ("DAYS = 3,661", |p| p.end_date = p.start_date + 3_660),
+        ("N = 0", |p| p.approvals_per_account = 0),
+        ("N = 65,536", |p| p.approvals_per_account = 65_536),
+        ("I = 0", |p| p.issuers = 0),
+        ("I = 65,536", |p| p.issuers = 65_536),
+        // 1 + 66,000 × (2 + 1 + 65,535) is above 2^32 − 1.
+        ("slot_count", |p| (p.accounts, p.approvals_per_account) = (66_000, 65_535)),
+    ];
+    for (what, edit) in refused {
+        let mut m = manifest();
+        edit(&mut m.params);
+        let e = run_constants(&m).unwrap_err();
+        assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{what}: {e}");
+        // `assemble` has no check of its own, so it gives the same refusal, and before it calls the tick function.
+        assert_eq!(refusal_of_assemble(&m, &Options::default()), ("CARD-E-MANIFEST", 65, 0), "{what}");
+    }
+    let accepted: [(&str, Edit); 5] = [
+        ("START_DAY = 1", |p| (p.start_date, p.end_date) = (1, 1)),
+        ("START_DAY = 60,000", |p| (p.start_date, p.end_date) = (60_000, 60_000)),
+        ("DAYS = 3,660", |p| p.end_date = p.start_date + 3_659),
+        ("N and I = 65,535", |p| (p.approvals_per_account, p.issuers) = (65_535, 65_535)),
+        ("slot_count", |p| (p.accounts, p.approvals_per_account) = (65_000, 65_535)),
+    ];
+    for (what, edit) in accepted {
+        let mut m = manifest();
+        edit(&mut m.params);
+        assert!(run_constants(&m).is_ok(), "{what}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-146
+#[test]
+fn a_rules_version_that_is_neither_1_nor_2_gives_the_manifest_error() {
+    for version in UNKNOWN {
+        let e = run_constants(&manifest_of(version)).unwrap_err();
+        assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{version}: {e}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-143
+#[test]
+#[ignore = "needs lane world-params"]
+fn the_run_constants_of_the_two_versions_differ_in_the_version_and_the_tag_alone() {
+    let (one, two) = (run_constants(&manifest()).unwrap(), run_constants(&manifest_2()).unwrap());
+    assert_eq!((one.rules_version(), two.rules_version()), (1, 2));
+    assert_ne!(one.run_tag(), two.run_tag());
+    assert_eq!(*two.params(), RunParams { rules_version: 2, run_tag: run_tag(&manifest_2()), ..*one.params() });
+    assert_eq!(two.slot_count(), one.slot_count());
 }
 
 // ---------------------------------------------------------------- the signatures
@@ -214,6 +288,122 @@ fn run_in(world: &SimWorld, m: &Manifest, records: Vec<WireRecord>) -> RunReport
     assemble(m, &Options::default(), Path::new(BASE), sim_seams(world, records), Ok).unwrap().run().unwrap()
 }
 
+/// Code name and exit code with which `assemble` refuses, and how often it called the tick function.
+fn refusal_of_assemble(m: &Manifest, options: &Options) -> (&'static str, i32, u32) {
+    let calls = AtomicU32::new(0);
+    let wrap = |settlement: Settlement| {
+        calls.fetch_add(1, SeqCst);
+        Ok(settlement)
+    };
+    match assemble(m, options, Path::new(BASE), sim_seams(&SimWorld::new(), shortest_stream()), wrap) {
+        Ok(_) => panic!("a pipeline was built"),
+        Err(e) => (e.code, e.exit_code, calls.load(SeqCst)),
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-145
+#[test]
+fn an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options() {
+    let bad_partition = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
+    let bad_epoch = Options { stop_at_epoch: Some(0), ..Options::default() };
+    for version in UNKNOWN {
+        for options in [Options::default(), bad_partition.clone(), bad_epoch.clone()] {
+            assert_eq!(refusal_of_assemble(&manifest_of(version), &options), ("CARD-E-MANIFEST", 65, 0), "{version}, {options:?}");
+        }
+    }
+}
+
+/// A `PAYMENT` for `account` of a run with `accounts` accounts, byte for byte by hand.
+fn a_payment(sequence_id: u64, timestamp_ns: u64, accounts: u32, account: u32, number: u16, cents: i64) -> WireRecord {
+    let mut r = WireRecord::zeroed();
+    r.sequence_id = sequence_id;
+    r.timestamp_ns = timestamp_ns;
+    r.domain_id = 1 + accounts + account;
+    r.category_code = 5;
+    r.status_flag = status::NORMAL;
+    r.layout_id = 0xA0;
+    r.primary_value = cents;
+    r.set_payload_u32(0, 1 + account);
+    r.set_payload_u16(4, number);
+    seal(&mut r);
+    r
+}
+
+/// The savepoint image of `epoch` in the world.
+fn image_of_epoch(world: &SimWorld, epoch: u64) -> Vec<u8> {
+    let files = ["a", "b"].map(|x| world.file(Path::new(&format!("{BASE}.{x}"))));
+    let of_epoch = |bytes: &Vec<u8>| bytemuck::pod_read_unaligned::<SavepointHeader>(&bytes[..128]).epoch_id == epoch;
+    files.into_iter().flatten().find(of_epoch).unwrap_or_else(|| panic!("no image of epoch {epoch}"))
+}
+
+fn slot_of(image: &[u8], slot: u32) -> &[u8] {
+    &image[4_096 + 64 * slot as usize..][..64]
+}
+
+/// Bytes `32..40` of a LEDGER slot: `payments_window` in six bytes, `payment_next` in two.
+fn payment_bytes(window: u64, next: u16) -> [u8; 8] {
+    (window | u64::from(next) << 48).to_le_bytes()
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-143
+#[test]
+fn under_version_1_the_operators_know_no_payment() {
+    let at = u64::from(START_DAY) * DAY_NS;
+    let world = SimWorld::new();
+    run_in(&world, &manifest(), vec![a_payment(1, at, 3, 2, 0, 700), checkpoint(1, at + 1), end_of_stream(at + 2)]);
+    let dead: Vec<(u64, u16)> = world.lock().dlq.iter().map(|r| (r.sequence_id, r.dlq_reason)).collect();
+    assert_eq!(dead, [(1, nc_abi::dlq::OPERATOR_REJECT)]);
+    assert_eq!(slot_of(&image_of_epoch(&world, 1), 6), [0; 64]);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-143
+#[test]
+#[ignore = "needs lanes wire, world-params, ops"]
+fn under_version_2_the_operators_take_a_payment_in() {
+    let at = u64::from(START_DAY) * DAY_NS;
+    let world = SimWorld::new();
+    run_in(&world, &manifest_2(), vec![a_payment(1, at, 3, 2, 0, 700), checkpoint(1, at + 1), end_of_stream(at + 2)]);
+    assert!(world.lock().dlq.is_empty());
+    assert_eq!(slot_of(&image_of_epoch(&world, 1), 6)[32..40], payment_bytes(700, 1));
+}
+
+/// Both image files exist when the payments arrive, so their commits write changed pages only; a TICK would
+/// mark every page. The two accounts lie on different pages of the table.
+// @spec NC-GYM-CARD-ENGINE-OPS-048
+#[test]
+#[ignore = "needs lanes wire, world-params, ops"]
+fn a_payment_taken_in_is_part_of_the_next_commit_without_a_tick_between_them() {
+    let mut m = manifest_2();
+    m.params.accounts = 200;
+    let at = u64::from(START_DAY) * DAY_NS;
+    let pay = |sequence_id, account, number, cents| a_payment(sequence_id, at + sequence_id, 200, account, number, cents);
+    let records = vec![
+        tick(1, at),
+        checkpoint(1, at),
+        checkpoint(2, at),
+        pay(1, 0, 4, 700),
+        pay(2, 199, 0, 99_999_999),
+        // Overtaken, so not taken; then taken in the same window.
+        pay(3, 0, 3, 50),
+        pay(4, 0, 9, 25),
+        checkpoint(3, at + 10),
+        pay(5, 199, 1, 1),
+        checkpoint(4, at + 20),
+        end_of_stream(at + 21),
+    ];
+    for partition in [vec![3], vec![2, 1], vec![1, 2], vec![1, 1, 1]] {
+        let options = Options { topology: Topology { partition: Some(partition.clone()), ..Topology::default() }, stop_at_epoch: None };
+        let world = SimWorld::new();
+        assemble(&m, &options, Path::new(BASE), sim_seams(&world, records.clone()), Ok).unwrap().run().unwrap();
+        let want = [(3, payment_bytes(99_999_999, 1)), (4, payment_bytes(100_000_000, 2))];
+        for (epoch, last_account) in want {
+            let image = image_of_epoch(&world, epoch);
+            assert_eq!(slot_of(&image, 201)[32..40], payment_bytes(725, 10), "epoch {epoch}, partition {partition:?}");
+            assert_eq!(slot_of(&image, 400)[32..40], last_account, "epoch {epoch}, partition {partition:?}");
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-001, NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003
 #[test]
 fn the_operators_and_settlement_work_under_the_constants_of_the_manifest() {
@@ -255,11 +445,21 @@ fn the_operators_and_settlement_work_under_the_constants_of_the_manifest() {
     assert_eq!(first_eight(&bytes[4096..]), run_tag(&m), "slot 0 carries the run tag");
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-016
+// @spec NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-143
 #[test]
 fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants() {
-    let m = manifest();
-    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, run_tag: run_tag(&m) };
+    settlement_is_wrapped_once(&manifest(), 1);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-143
+#[test]
+#[ignore = "needs lane world-params"]
+fn the_tick_function_is_called_once_with_a_settlement_under_version_2() {
+    settlement_is_wrapped_once(&manifest_2(), 2);
+}
+
+fn settlement_is_wrapped_once(m: &Manifest, rules_version: u32) {
+    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, run_tag: run_tag(m) };
     let want = Settlement::new(RunConstants::new(&days).unwrap());
     let (calls, ticks) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let (counted, seen) = (calls.clone(), ticks.clone());
@@ -272,7 +472,7 @@ fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_consta
         })
     };
     let world = SimWorld::new();
-    let pipeline = assemble(&m, &Options::default(), Path::new(BASE), sim_seams(&world, shortest_stream()), wrap).unwrap();
+    let pipeline = assemble(m, &Options::default(), Path::new(BASE), sim_seams(&world, shortest_stream()), wrap).unwrap();
     assert_eq!((calls.load(SeqCst), ticks.load(SeqCst)), (1, 0));
     pipeline.run().unwrap();
     assert_eq!((calls.load(SeqCst), ticks.load(SeqCst)), (1, 1));
@@ -322,16 +522,26 @@ fn assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory() 
 // @spec NC-GYM-CARD-ENGINE-RUN-019
 #[test]
 fn what_start_would_refuse_is_still_assembled() {
-    // The manifest already has wrong derived lines, and describes a stream of no bytes.
-    // A rules version that is neither 1 nor 2 is refused, so it is not among them (RUN-019).
-    for m in [manifest()] {
-        // A stream without an end, no stream, and a stream beside an image of another run and one that is not valid.
-        for records in [shortest_stream()[..1].to_vec(), Vec::new(), shortest_stream()] {
-            let world = SimWorld::new();
-            world.lock().files.put(Path::new(&format!("{BASE}.a")), an_image(17, 2, 5, 1));
-            world.lock().files.put(Path::new(&format!("{BASE}.b")), b"not an image".to_vec());
-            assert!(assemble(&m, &Options::default(), Path::new(BASE), sim_seams(&world, records), Ok).is_ok());
-        }
+    assembles_what_start_refuses(&manifest());
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-019, NC-GYM-CARD-ENGINE-RUN-011
+#[test]
+#[ignore = "needs lane world-params"]
+fn what_start_would_refuse_is_still_assembled_under_version_2_and_a_bad_partition_is_not() {
+    assembles_what_start_refuses(&manifest_2());
+    let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
+    assert_eq!(refusal_of_assemble(&manifest_2(), &options), ("NC-E-PARTITION", 78, 1));
+}
+
+/// `m` has wrong derived lines and describes a stream of no bytes; `run_constants` accepts it.
+fn assembles_what_start_refuses(m: &Manifest) {
+    // A stream without an end, no stream, and a stream beside an image of another run and one that is not valid.
+    for records in [shortest_stream()[..1].to_vec(), Vec::new(), shortest_stream()] {
+        let world = SimWorld::new();
+        world.lock().files.put(Path::new(&format!("{BASE}.a")), an_image(17, 2, 5, 1));
+        world.lock().files.put(Path::new(&format!("{BASE}.b")), b"not an image".to_vec());
+        assert!(assemble(m, &Options::default(), Path::new(BASE), sim_seams(&world, records), Ok).is_ok());
     }
 }
 
@@ -355,8 +565,72 @@ fn an_image(slot_count: u64, offset: u64, barrier_timestamp_ns: u64, tag: u64) -
 }
 
 fn check(world: &SimWorld, base: &Path) -> Result<Images, (&'static str, i32, String)> {
+    check_for(&manifest(), world, base)
+}
+
+fn check_for(m: &Manifest, world: &SimWorld, base: &Path) -> Result<Images, (&'static str, i32, String)> {
     let mut source = SimSource::new(world, shortest_stream().into());
-    check_images(&mut SimStorage::new(world), base, &manifest(), &mut source).map_err(|e| (e.code, e.exit_code, e.detail))
+    check_images(&mut SimStorage::new(world), base, m, &mut source).map_err(|e| (e.code, e.exit_code, e.detail))
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-148
+#[test]
+fn an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for() {
+    let barrier = shortest_stream()[1].timestamp_ns;
+    for version in UNKNOWN {
+        let m = manifest_of(version);
+        let images = [
+            None,
+            Some(b"not an image".to_vec()),
+            Some(an_image(17, 2, barrier, 1)),
+            Some(an_image(16, 2, barrier, 0)),
+            Some(an_image(16, 2, barrier, run_tag(&m))),
+        ];
+        for (i, bytes) in images.into_iter().enumerate() {
+            let world = SimWorld::new();
+            if let Some(bytes) = bytes {
+                world.lock().files.put(Path::new(&format!("{BASE}.a")), bytes);
+            }
+            let (code, exit_code, _) = check_for(&m, &world, Path::new(BASE)).unwrap_err();
+            assert_eq!((code, exit_code), ("CARD-E-MANIFEST", 65), "version {version}, image {i}");
+            assert!(world.lock().run.log.is_empty(), "version {version}, image {i}: the storage was used");
+        }
+    }
+}
+
+/// The lines of a manifest that rules version 2 adds (`world-design.md` §6.1).
+const ADDED: [&str; 10] = [
+    "payer_classes",
+    "payment_lead_weights",
+    "payment_late_max_days",
+    "payment_stop_max",
+    "payment_over_max",
+    "payment_split_permille",
+    "payment_edge_permille",
+    "records_payment",
+    "payments",
+    "payments_beyond_range",
+];
+
+// @spec NC-GYM-CARD-ENGINE-RUN-147
+#[test]
+#[ignore = "needs lane world-params"]
+fn an_image_of_the_same_stream_under_the_other_rules_version_is_foreign() {
+    let (one, two) = (manifest(), manifest_2());
+    // The two manifests differ as the requirement says, and in nothing else.
+    let lines = |m: &Manifest| -> Vec<String> {
+        let text = String::from_utf8(m.to_bytes()).unwrap();
+        let common = text.lines().filter(|l| !ADDED.contains(&l.split(" = ").next().unwrap()));
+        common.map(|l| if l.starts_with("rules_version = ") { "rules_version" } else { l }.to_string()).collect()
+    };
+    assert_eq!(lines(&one), lines(&two));
+    for (ran, other) in [(&one, &two), (&two, &one)] {
+        let world = SimWorld::new();
+        run_in(&world, ran, shortest_stream());
+        assert_eq!(check_for(ran, &world, Path::new(BASE)), Ok(Images::Valid));
+        let (code, exit_code, _) = check_for(other, &world, Path::new(BASE)).unwrap_err();
+        assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "ran under {}", ran.rules_version());
+    }
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-048, NC-GYM-CARD-ENGINE-RUN-049, NC-GYM-CARD-ENGINE-RUN-108, NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055, NC-GYM-CARD-ENGINE-RUN-056

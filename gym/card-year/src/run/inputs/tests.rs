@@ -1,6 +1,6 @@
 // lane: run-start
 use super::*;
-use crate::world::{ActivityClass, Category, Derivation, LimitBand, RecordCounts, Rules, WorldCounts, WorldParams};
+use crate::world::{ActivityClass, Behaviour, Category, Derivation, LimitBand, PayerClass, PaymentParams, RecordCounts, Rules, WorldCounts, WorldParams};
 use nanocrick::abi::status;
 use sha2::{Digest, Sha256};
 use std::io::{Cursor, SeekFrom};
@@ -202,6 +202,25 @@ fn a_manifest_of_another_rules_version_is_refused() {
         m.params.rules = Rules::of(rules_version);
         let e = check_lines(&m, 1, 15).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{e}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-036, NC-GYM-CARD-ENGINE-RUN-144
+#[test]
+fn a_manifest_of_rules_version_1_or_2_passes_the_check_of_its_lines() {
+    let payments = PaymentParams {
+        payer_classes: vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }],
+        payment_lead_weights: vec![1],
+        payment_late_max_days: 10,
+        payment_stop_max: 6,
+        payment_over_max: 20_000,
+        payment_split_permille: 100,
+        payment_edge_permille: 100,
+    };
+    for rules in [Rules::V1, Rules::V2(payments)] {
+        let mut m = manifest(&[]);
+        m.params.rules = rules;
+        check_lines(&m, 1, 15).unwrap();
     }
 }
 
