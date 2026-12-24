@@ -96,6 +96,29 @@ fn an_error_of_the_wrapped_source_comes_back_unchanged() {
     }
 }
 
+/// Answers every pull with one record more than the buffer holds.
+struct Boasting(Scripted);
+
+impl Source for Boasting {
+    fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+        self.0.pull(buf).map(|_| buf.len() + 1)
+    }
+    fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
+        self.0.seek(record_index)
+    }
+    fn len_records(&self) -> Option<u64> {
+        self.0.len_records()
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-129
+#[test]
+fn a_count_beyond_the_buffer_comes_back_unchanged_and_without_a_panic() {
+    let (mut observed, _observation) = observe(Boasting(Scripted::new(&[7]).0));
+    assert_eq!(observed.pull(&mut one()).unwrap(), 2);
+    assert_eq!(observed.pull(&mut []).unwrap(), 1, "no record in the buffer, one claimed");
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-076
 #[test]
 fn a_run_that_seeks_record_zero_and_pulls_nothing_before_it_is_fresh() {

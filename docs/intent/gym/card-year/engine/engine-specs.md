@@ -111,17 +111,22 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-RUN-020** — If the path given to `start` as run directory does not exist, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66) without creating it.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-101** — If the path given to `start` as run directory names something other than a directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-021** — When `start` is called on an existing run directory, it shall take the lock through `lock_dir` before it performs any other check.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-102** — `lock_dir` shall take the lock with `std::fs::File::try_lock` on the file `lock` of the given directory.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-102** — `lock_dir` shall take an exclusive lock with `std::fs::File::try_lock` on the file `lock` of the given directory.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-150** — `lock_dir` shall take, beside the lock on the file `lock`, an exclusive lock with `std::fs::File::try_lock` on the given directory itself.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-022** — When the file `lock` does not exist in the given directory, `lock_dir` shall create it.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-023** — While a `DirLock` for a run directory exists, in this or another process, `start` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) without waiting.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-103** — While a `DirLock` for a run directory exists, in this or another process, `lock_dir` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) without waiting.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-151** — While a `DirLock` for a run directory exists, in this or another process, `lock_dir` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) also when the file `lock` has been removed or replaced since the `DirLock` was taken.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-024** — If opening or locking the file `lock` fails for a reason other than a lock held elsewhere, then `lock_dir` shall refuse with `NC-E-IO` (exit code 74).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-152** — If opening or locking the given directory itself fails for a reason other than a lock held elsewhere, then `lock_dir` shall refuse with `NC-E-IO` (exit code 74).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-104** — When a `DirLock` is dropped, a following `lock_dir` on the same directory shall succeed.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-025** — `start` shall hold the lock on the run directory's file `lock` until it returns.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-153** — `start` shall hold the lock on the run directory itself until it returns.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-026** — When `start` ends, whether with an outcome, with an error or by a panic that unwinds through it, it shall have released the lock on the run directory's file `lock`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-027** — Neither `start` nor `lock_dir` shall remove the file `lock` from the run directory.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-105** — Neither `start` nor `lock_dir` shall write a byte to the file `lock`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-028** — When a process is killed with `SIGKILL` while its `start` holds the lock on a run directory, a later `start` on that directory shall obtain the lock without any clean-up.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-154** — If a symbolic link in the path given to `start` is turned to another directory after `start` has resolved the path, which it does once and before it takes the lock, then `start` shall lock, read and change only files of the directory the path led to when it was resolved.
 
 ## Start: checks of options, manifest and stream
 
@@ -161,20 +166,22 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-RUN-108** — When at least one savepoint image is valid and every valid one passes the checks, `check_images` shall return `Images::Valid`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-050** — If a valid savepoint image has a `slot_count` other than the one `rules-design.md` §2.4 derives from the manifest's parameters, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-051** — If a valid savepoint image has a profile other than `0x8020`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-155** — If a valid savepoint image has an `epoch_id` of 0, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-052** — If a valid savepoint image has an `ingress_record_offset` of 0, or the given `Source` holds no record at index `ingress_record_offset - 1`, which it reports by yielding none or by answering `seek` or `pull` with `NC-E-INPUT-TRUNCATED`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-053** — If the ingress record at index `ingress_record_offset - 1` of a valid savepoint image has a `timestamp_ns` other than the image's `barrier_timestamp_ns`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-054** — If the `run_tag` in the WORLD slot of a valid savepoint image is neither 0 nor the `RUN_TAG` of the manifest, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-055** — If a valid savepoint image passes the checks of slot count, profile and barrier record, and the `run_tag` in its WORLD slot is 0 (an image committed before settlement handled any TICK), then `check_images` shall refuse with `CARD-E-IMAGE-UNTAGGED` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-055** — If a valid savepoint image passes the checks of slot count, profile, `epoch_id` and barrier record, and the `run_tag` in its WORLD slot is 0 (an image committed before settlement handled any TICK), then `check_images` shall refuse with `CARD-E-IMAGE-UNTAGGED` (exit code 65).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-056** — When `check_images` refuses with `CARD-E-IMAGE-UNTAGGED`, the message shall say that the run directory must be started over from the first record.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-057** — If two savepoint images are valid and only the one with the lower epoch fails a check of `check_images`, then `check_images` shall refuse with that check's error.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-109** — If both savepoint images are valid and both fail a check of `check_images`, then `check_images` shall return the error of `sp.a`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-141** — If `sp.a` is valid and fails a check of `check_images`, then `check_images` shall return the error of `sp.a` also when the given `Source` would fail while the barrier record of `sp.b` is read.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-110** — If a valid savepoint image fails several checks, then `check_images` shall return the error of the first in the order slot count and profile, `ingress_record_offset` and barrier record, `run_tag`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-110** — If a valid savepoint image fails several checks, then `check_images` shall return the error of the first in the order slot count and profile, `epoch_id`, `ingress_record_offset` and barrier record, `run_tag`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-058** — `check_images` shall read every byte of each existing savepoint image file exactly once, through one `open` of the file; calls of `exists` and `len` do not count as reads.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-059** — `check_images` shall access savepoint image files only through the `Storage` it is given.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-060** — `check_images` shall read ingress records only through the `Source` it is given.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-061** — `check_images` shall write, create, rename and remove no file.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-062** — If reading a savepoint image through the given `Storage` fails for a reason other than the file being absent, then `check_images` shall refuse with `NC-E-IO` (exit code 74), also when the other image would fail a check.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-156** — If the memory for the bytes of a savepoint image file cannot be allocated, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-111** — If `seek` or `pull` of the given `Source` fails with an error other than `NC-E-INPUT-TRUNCATED` while `check_images` reads the barrier record of an image, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-063** — When every start check up to the end of the stream has passed, `start` shall apply `check_images` to the images `sp.a` and `sp.b` of the run directory.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-112** — If at least one savepoint image in the run directory is valid and step 8 of `start` finds no file at `egress.bin` or at `dlq.bin` after following symbolic links (a dangling link is a missing sink), then `start` shall refuse with `CARD-E-SINK-MISSING` (exit code 65).

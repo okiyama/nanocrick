@@ -215,7 +215,7 @@ pub fn create_sinks<St: Storage>(storage: &mut St, dir: &Path) -> Result<(), NcE
 
 /// The lock on a run directory; dropping it releases the lock.
 #[derive(Debug)]
-pub struct DirLock { /* private: the open file `lock` */ }
+pub struct DirLock { /* private: the open file `lock` and the open directory */ }
 
 pub fn lock_dir(dir: &Path) -> Result<DirLock, NcError>;
 
@@ -301,7 +301,7 @@ pub fn start<W: Wrappers>(
 | `assemble` | Builds the pipeline and returns it. It opens no file, checks no file and takes no lock |
 | `check_images` | The image check of §5.4, step 7 |
 | `create_sinks` | Creates `egress.bin` and `dlq.bin` in `dir` where they are missing, then syncs `dir`. It leaves an existing file as it is |
-| `lock_dir` | Step 1 of §5.4: the directory test and the lock |
+| `lock_dir` | Step 1 of §5.4: the directory test and the two locks |
 | `Options::validate` | Step 2 of §5.4 on the options alone. It needs no directory |
 | `check_inputs` | Steps 2 to 6 of §5.4, in that order, without the lock. It returns the manifest it has parsed |
 | `start` | Runs a run directory: lock, start checks, the caller's wrappers, `assemble`, sinks, the run, the end checks |
@@ -314,7 +314,7 @@ pub fn start<W: Wrappers>(
 
 ### 5.2 Binding a run to its stream
 
-Restore compares `slot_count` and `profile_id`. It checks that the record before the resume offset is the CHECKPOINT of the image's epoch, that the ingress reaches the offset, and that each sink holds at least its committed number of records. Another stream with the same barriers passes. The card year closes the gap in three links:
+Restore compares `slot_count` and `profile_id`. It checks that the record before the resume offset is the CHECKPOINT of the image's epoch, unless that epoch is 0, that the ingress reaches the offset, and that each sink holds at least its committed number of records. Another stream with the same barriers passes. The card year closes the gap in three links:
 
 1. **Stream to manifest.** The manifest holds the length and SHA-256 of the ingress file and every run parameter (`../world/world-design.md` §6).
 2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the SHA-256 of the manifest file, read as a little-endian `u64`; the value 0 is replaced by 1. A manifest has one text form, so a parsed manifest determines the bytes that are hashed.
@@ -333,7 +333,7 @@ Control records carry CRCs, but the host accepts one without. A CHECKPOINT damag
 | `ingress.bin`, `ingress.manifest` | the stream and its manifest, complete before a run starts |
 | `sp.a`, `sp.b` | the savepoint pair |
 | `egress.bin`, `dlq.bin` | the sinks |
-| `lock` | empty; locked while a run is in progress (§5.4) |
+| `lock` | empty; locked, like the directory itself, while a run is in progress (§5.4) |
 
 The sinks stay beside the savepoint. `FileSink` never syncs its parent directory, and the engine syncs the savepoint's directory only when it creates an image, so sinks elsewhere could lose their names in a power cut after a savepoint has counted their records.
 
@@ -346,7 +346,7 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | Step | Check | Code name (§5.6) |
 |---|---|---|
 | 1 | The run directory exists and is a directory | `NC-E-INPUT-MISSING` |
-| | The lock on `lock` is obtained | `CARD-E-LOCKED` |
+| | The locks on the file `lock` and on the directory itself are obtained | `CARD-E-LOCKED` |
 | 2 | The options are in range, in this order: a partition of the three operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
 | 3 | `ingress.manifest`, then `ingress.bin`, can be opened | `NC-E-INPUT-MISSING` when not found |
 | 4 | The world leaf's reader accepts the manifest; its rules version is this program's; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
@@ -357,19 +357,28 @@ A start and a resume are the same call. `start` performs these steps in order, a
 
 A file operation that fails at any step for another reason than those in the table ends the start with `NC-E-IO`. A directory at the path of `ingress.manifest` or `ingress.bin` is a failure to open that file: it gives `NC-E-IO` at step 3, before the manifest is judged.
 
+**One directory from beginning to end.** The path a caller gives may lead through symbolic links, and a link can be turned to another directory at any time. `start` therefore resolves the path once, before it takes the lock, and reaches every file through the resolved path: the lock, the inputs, the images, the sinks and the files of the end checks. A link turned later changes nothing for this run. A path that cannot be resolved because nothing stands there gives the error of step 1.
+
+**What the start checks hold for.** They hold for a run directory that no other program changes while `start` holds its lock. The lock is advisory: it keeps out every program that takes it, which is every `start` and every caller of `lock_dir`, and no other. The checks look at files that are opened again afterwards. `start` hashes `ingress.bin` in step 5 and opens it by its path once more for the run; the engine opens the images by their path when it restores. A program that puts another stream or other images in their place between the check and that second opening has its files used unchecked, and one that renames the directory itself takes the resolved path away from under the run. No check finds this at the start. The digest of the finished run, compared with that of a clean run, shows a wrong result.
+
 **The input checks (steps 2 to 6).** `start` makes step 2 with `Options::validate` and steps 2 to 6 with `check_inputs`, so a command that calls either gets the code name, the exit code and the order of `start`. `check_inputs` does not depend on the lock: it only reads, and it answers also while a run holds the directory. A caller that acts on the answer, by removing files for example, takes the lock first with `lock_dir`. Called without step 1, `check_inputs` meets a path that does not exist or is no directory at step 3, after the options, and gives it the same error as step 1. `start` repeats the checks whatever its caller has checked before.
 
-**The lock.** The engine takes none. Two processes on one directory each append to the sinks and count only their own records, and the damage can outlast both. `lock_dir` opens `lock`, creating it if missing, and calls `std::fs::File::try_lock`, which on Linux is an exclusive, non-blocking `flock`. Such a lock belongs to the open handle: while a `DirLock` exists, every other attempt fails, from another process or from this one. `start` holds its `DirLock` until it returns or a panic unwinds through it, and either releases the lock. The kernel releases the lock when the process dies, so a kill leaves nothing to clean up. Nothing is written to the file, and it is never removed. Code that changes a run directory without running it takes the lock through the same function and drops it before it calls `start`.
+**The lock.** The engine takes none. Two processes on one directory each append to the sinks and count only their own records, and the damage can outlast both. `lock_dir` opens `lock`, creating it if missing, and calls `std::fs::File::try_lock`, which on Linux is an exclusive, non-blocking `flock`. It then opens the directory itself and locks it in the same way. The lock on the file alone would not be enough: when some other program removes `lock` during a run, the next `lock_dir` creates a new file of that name, and a lock on it says nothing about the old one. The directory remains the same whatever happens to the names in it. The file stays in use because its lock can be seen and taken by a program that knows the run directory only by its files. A `DirLock` holds both locks. On a file system that cannot lock a directory, `lock_dir` ends with `NC-E-IO` and nothing is run. Such a lock belongs to the open handle: while a `DirLock` exists, every other attempt fails, from another process or from this one. `start` holds its `DirLock` until it returns or a panic unwinds through it, and either releases the lock. The kernel releases the lock when the process dies, so a kill leaves nothing to clean up. Nothing is written to the file, and it is never removed. Code that changes a run directory without running it takes the lock through the same function and drops it before it calls `start`.
 
 **The end of the stream (step 6).** The engine never commits at the end of the input. Records after the last CHECKPOINT would reach egress and no savepoint. The rules define the outcome of such a stream, and `assemble` runs it; `start` refuses it, because its export would not cover its egress. The step looks at `status_flag` alone. A last CHECKPOINT that the host rejects is found at the end of the run (§5.5).
 
 **The images (step 7).** `check_images` first reads every byte of each existing image file once, `sp.a` then `sp.b`, through one `open` per file of the `Storage` it is given. A read that fails for another reason than a missing file ends the check with `NC-E-IO`, whatever the other image holds. It validates the bytes with `savepoint::validate_bytes` and takes slot 0 from the same bytes. It then judges `sp.a` completely and after it `sp.b`, each valid image in this order; the first failure decides:
 
 1. `slot_count` and profile are this run's, `slot_count` being the value derived from the manifest's parameters;
-2. `ingress_record_offset` is not 0, the given `Source` yields a record at `ingress_record_offset − 1`, and that record's `timestamp_ns` is the header's `barrier_timestamp_ns`;
-3. `WORLD.run_tag` is `RUN_TAG`.
+2. `epoch_id` is not 0;
+3. `ingress_record_offset` is not 0, the given `Source` yields a record at `ingress_record_offset − 1`, and that record's `timestamp_ns` is the header's `barrier_timestamp_ns`;
+4. `WORLD.run_tag` is `RUN_TAG`.
 
-A failure of 1 or 2, or a tag other than `RUN_TAG` and 0, is `CARD-E-IMAGE-FOREIGN`; the tag 0 is `CARD-E-IMAGE-UNTAGGED`. A source reports the end of the ingress by yielding no record or by answering `seek` or `pull` with `NC-E-INPUT-TRUNCATED`. Both mean that the barrier record does not exist, so the image is foreign. Any other failure of the source gives `NC-E-IO`. The record of `sp.b` is read only when `sp.a` has passed, so a source that would fail there does not hide an error of `sp.a`.
+A failure of 1, 2 or 3, or a tag other than `RUN_TAG` and 0, is `CARD-E-IMAGE-FOREIGN`; the tag 0 is `CARD-E-IMAGE-UNTAGGED`. A source reports the end of the ingress by yielding no record or by answering `seek` or `pull` with `NC-E-INPUT-TRUNCATED`. Both mean that the barrier record does not exist, so the image is foreign. Any other failure of the source gives `NC-E-IO`. The record of `sp.b` is read only when `sp.a` has passed, so a source that would fail there does not hide an error of `sp.a`.
+
+**An image of epoch 0 is foreign.** The host commits only a CHECKPOINT whose `sequence_id` is above the last epoch, which is 0 at the beginning, so the first commit of any run is epoch 1 or later and no run of this program writes epoch 0. The image can still be valid in the engine's sense. Restore would then skip its test of the barrier record and resume at whatever offset the header names, and the resume point would say that nothing was resumed.
+
+The memory for an image file is reserved before the file is read. A file larger than the memory that can be had, a damaged length for example, ends the check with `NC-E-IO` and not the process.
 
 Judging both images leaves nothing unjudged for the engine to fall back on. An image file that is not valid is not judged. When files exist and none is valid, the check passes with `Images::Invalid` and the engine refuses (`NC-E-SAVEPOINT-INVALID`, exit 65). Two valid images of one epoch that both pass are refused by the engine as well (`NC-E-INVARIANT`, exit 70). In both refusals it leaves the records in the sinks as they were.
 
@@ -471,6 +480,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Binding tag** | 8 bytes in the WORLD slot | The manifest hash in a file beside the savepoint; the full 32-byte hash in the slot | A file beside the savepoint can be paired with the wrong images. Eight bytes are ample against accident, and forgery is not a threat here. |
 | **Hashing the ingress at every start** | Yes | Only at the first start; trusting its length | A changed ingress is exactly what restore does not notice. The cost is one sequential read, counted in the measured recovery time. |
 | **Untagged image** | Refused; the message names the recovery | Accepted on the other checks; verified by replaying the ingress prefix and comparing the state root; discarded automatically | Accepting it allows a stream to continue on another's accounts and be relabelled as its own. The replay is the strongest check and needs a second pipeline inside the start path; it is the candidate if streams that commit before their first TICK come to matter. Discarding deletes files on a guess. |
+| **Image of epoch 0** | Foreign | Untagged; left to the engine; a code name of its own | No run of this program commits epoch 0, so its origin is not in doubt: it is not this run. The engine resumes from it without looking at the barrier record. |
 | **One image unreadable, the other foreign** | The failed read decides | The foreign image decides; the first file in order decides | Both files are read before either is judged, so the answer does not depend on which file is which. |
 | **A sink file missing beside a valid image** | Refused | Created empty, leaving the refusal to the engine's length check | The engine refuses only when the image counts at least one record in it, and by then the new file hides that one was lost. |
 | **When a sink exists** | When a file is found after following symbolic links | Asking the storage's `exists`, which does not follow links | A dangling link would count as a sink. `start` would go on, and the sink would be created empty behind the link. |
@@ -478,7 +488,8 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Reading the images twice at start** | `check_images` reads them, then the engine | A check inside the handler at its first TICK | By then the engine has truncated the sinks. A refusal must come before any change. |
 | **A stream that does not end CHECKPOINT, END_OF_STREAM** | `start` refuses it; `assemble` runs it | Accepting it and reporting the uncovered tail | Its export would not cover its egress, so its digest would describe two different points of the stream. |
 | **How step 6 recognises the last CHECKPOINT** | By `status_flag` alone | The full host validation of the last two records | Whether a CHECKPOINT commits depends on all that precede it, so no look at the end settles it. `LastCommit` does. |
-| **Lock** | `flock` through `File::try_lock` on a file in the run directory, held by `start` | No lock and a warning in the README; a file holding the process id; an `fcntl` record lock | Overlapping runs leave the outputs wrong for good while one of them exits 0, and restarting a process that only seems dead is ordinary operation. A process id outlives a kill and can be reused. A record lock does not keep out a second `start` in the same process. |
+| **Lock** | `flock` through `File::try_lock` on a file in the run directory and on the directory itself, both held by `start` | The file alone; the directory alone; no lock and a warning in the README; a file holding the process id; an `fcntl` record lock | Overlapping runs leave the outputs wrong for good while one of them exits 0, and restarting a process that only seems dead is ordinary operation. With the file alone, removing `lock` during a run lets a second run in. With the directory alone, a program that looks at the lock through the file `lock` would find it free. A process id outlives a kill and can be reused. A record lock does not keep out a second `start` in the same process. |
+| **The path of the run directory** | Resolved once, before the lock | Used as given for every file; every file opened relative to the locked handle of the directory | As given, a link turned after the lock leads the run into a directory it has not locked. The engine takes paths, not handles. |
 | **Exit code when the lock is held** | 75 | 74 | Nothing is broken, and trying again later can succeed. A caller can tell the two apart. |
 | **Creating the sinks** | After `assemble`, followed by one directory sync, in a function over a `Storage` | Opening them first; leaving creation to the engine's first use; a system call trace as the only test | Opened first, a refused start leaves empty files. Left to the engine, a savepoint may be durable before the sinks' names are. |
 | **Epoch of the resume point** | From the CHECKPOINT record restore read | From the image step 7 read; `last_epoch` less `epochs_committed` | The first reports what should have been resumed. The second is wrong when epoch numbers have gaps. |
@@ -500,6 +511,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | 7 | `NC-CORE-STATE` | An exclusive lock on the savepoint base, or a documented statement that the caller must provide one | The lock of §5.4 |
 | 8 | `NC-CORE-ABI` | A bound on how far a CHECKPOINT's epoch id may jump ahead, or a report that it did | The end checks expose it (§5.5) |
 | 9 | `NC-CORE-STATE` | A digest of the committed egress and dead letters per epoch, in the savepoint header, compared at restore | Damage to committed sinks is found by verifying a finished run (§5.2) |
+| 10 | `NC-CORE-STATE` | Restore refuses an image of epoch 0, or tests its barrier record like that of any other | Step 7 refuses it (§5.4) |
 
 ### Deferred
 

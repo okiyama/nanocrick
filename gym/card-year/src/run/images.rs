@@ -26,8 +26,8 @@ pub enum Images {
 }
 
 /// Checks that every valid image of the pair at `base` belongs to the run of `manifest` over `ingress`
-/// (§5.4; RUN-048 to RUN-062, RUN-108 to RUN-111). Writes nothing.
-// @spec NC-GYM-CARD-ENGINE-RUN-048, NC-GYM-CARD-ENGINE-RUN-049, NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-051, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055, NC-GYM-CARD-ENGINE-RUN-056, NC-GYM-CARD-ENGINE-RUN-057, NC-GYM-CARD-ENGINE-RUN-058, NC-GYM-CARD-ENGINE-RUN-059, NC-GYM-CARD-ENGINE-RUN-060, NC-GYM-CARD-ENGINE-RUN-061, NC-GYM-CARD-ENGINE-RUN-062, NC-GYM-CARD-ENGINE-RUN-108, NC-GYM-CARD-ENGINE-RUN-109, NC-GYM-CARD-ENGINE-RUN-110, NC-GYM-CARD-ENGINE-RUN-111
+/// (§5.4; RUN-048 to RUN-062, RUN-108 to RUN-111, RUN-141, RUN-155, RUN-156). Writes nothing.
+// @spec NC-GYM-CARD-ENGINE-RUN-048, NC-GYM-CARD-ENGINE-RUN-049, NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-051, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055, NC-GYM-CARD-ENGINE-RUN-056, NC-GYM-CARD-ENGINE-RUN-057, NC-GYM-CARD-ENGINE-RUN-058, NC-GYM-CARD-ENGINE-RUN-059, NC-GYM-CARD-ENGINE-RUN-060, NC-GYM-CARD-ENGINE-RUN-061, NC-GYM-CARD-ENGINE-RUN-062, NC-GYM-CARD-ENGINE-RUN-108, NC-GYM-CARD-ENGINE-RUN-109, NC-GYM-CARD-ENGINE-RUN-110, NC-GYM-CARD-ENGINE-RUN-111, NC-GYM-CARD-ENGINE-RUN-141, NC-GYM-CARD-ENGINE-RUN-155, NC-GYM-CARD-ENGINE-RUN-156
 pub fn check_images<St: Storage>(
     storage: &mut St,
     base: &Path,
@@ -109,12 +109,15 @@ fn read_file<St: Storage>(storage: &mut St, path: &Path) -> io::Result<Option<Ve
     };
     let len = storage.len(&mut file)?;
     let len = usize::try_from(len).map_err(|_| io::Error::new(io::ErrorKind::OutOfMemory, "larger than the address space"))?;
-    let mut bytes = vec![0; len];
+    // `vec![0; len]` would end the process when the memory cannot be had.
+    let mut bytes = Vec::new();
+    bytes.try_reserve_exact(len).map_err(|e| io::Error::new(io::ErrorKind::OutOfMemory, format!("{len} bytes: {e}")))?;
+    bytes.resize(len, 0);
     storage.read_at(&mut file, 0, &mut bytes)?;
     Ok(Some(bytes))
 }
 
-/// The three checks of one valid image, in the order of §5.4; the first failure is returned.
+/// The four checks of one valid image, in the order of §5.4; the first failure is returned.
 fn judge(image: &ValidImage, run: RunKey, ingress: &mut dyn Source) -> Result<(), Refusal> {
     let (path, header) = (image.path.display(), &image.header);
     let foreign = |why: String| Err(Refusal::Foreign(format!("{path} belongs to another run: {why}")));
@@ -123,6 +126,10 @@ fn judge(image: &ValidImage, run: RunKey, ingress: &mut dyn Source) -> Result<()
             "it has {} slots of profile {:#06x}, this run {} of profile {PROFILE_ID:#06x}",
             header.slot_count, header.profile_id, run.slot_count
         ));
+    }
+    if header.epoch_id == 0 {
+        // Restore would resume from it without looking at the barrier record.
+        return foreign("it has epoch 0, and the first commit of a run is epoch 1 or later".to_string());
     }
     let Some(barrier) = header.ingress_record_offset.checked_sub(1) else {
         return foreign("it covers no ingress record".to_string());
