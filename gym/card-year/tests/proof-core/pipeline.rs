@@ -985,6 +985,26 @@ fn a_report_of_a_sound_run_holds_nothing_but_the_report_of_its_newest_image() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-417, NC-GYM-CARD-PROOF-418, NC-GYM-CARD-PROOF-1016
+#[test]
+fn a_directory_without_one_newest_valid_image_is_refused_alike_by_export_check_and_report() {
+    let run = &finished(SHORT).0;
+    let damages: [(&str, Prepare, i32, &str); 3] = [
+        ("no image", |d| ["sp.a", "sp.b"].iter().for_each(|f| std::fs::remove_file(d.join(f)).unwrap()), 66, "NC-E-INPUT-MISSING"),
+        ("none valid", |d| ["sp.a", "sp.b"].iter().for_each(|f| std::fs::write(d.join(f), b"").unwrap()), 65, "NC-E-SAVEPOINT-INVALID"),
+        ("one epoch twice", |d| std::fs::copy(d.join("sp.a"), d.join("sp.b")).map(|_| ()).unwrap(), 70, "NC-E-INVARIANT"),
+    ];
+    for (name, damage, code, word) in damages {
+        let dir = copy(run, "no-newest");
+        damage(&dir);
+        for line in ["export {}", "check {}", "report summary {}"] {
+            let e = on_dir(&dir, line);
+            assert_eq!(e.code, Some(code), "{name}, `{line}`: {e:?}");
+            assert!(e.last_error_line().contains(word), "{name}, `{line}`: {e:?}");
+        }
+    }
+}
+
 // The pipeline's own lock: a run beside another one that holds it.
 // @spec NC-GYM-CARD-PROOF-019, NC-GYM-CARD-PROOF-419
 #[test]

@@ -200,7 +200,8 @@ fn a_wrong_decline_code_is_silent_in_check_and_reported_by_compare() {
     slots[slot * 64 + 49] = 3;
     write(&newest, &h, PROFILE, &slots);
     write(&kept(&d, h.epoch_id), &h, PROFILE, &slots);
-    ends(&card(&["check", s(&d)]), 0);
+    // The changed image is not the one recorded, so it is asked for by its epoch.
+    ends(&card(&["check", s(&d), "--epoch", "9"]), 0);
     let o = card(&["compare", s(&d)]);
     ends(&o, 1);
     assert!(text(&o).contains(&format!("{slot}")), "{}", text(&o));
@@ -415,7 +416,7 @@ fn a_damaged_newest_savepoint_of_a_finished_run_is_named_and_the_older_one_is_no
     let sound = card(&["check", s(&d)]);
     ends(&sound, 0);
     let all = (1..=18).map(|n| format!("V{n}")).collect::<Vec<_>>().join(", ");
-    let expected = format!("epoch      9\nevaluated  {all}, INV-029, recon_breaks, ticks_ignored, approval_flags\nbarriers   9 clean, 0 not\nviolations 0\n");
+    let expected = format!("epoch      9\nevaluated  {all}, INV-029, recon_breaks, ticks_ignored, approval_flags\nbarriers   9 clean, 0 not\nviolations 0\njudged     the state at epoch 9, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge\n");
     assert_eq!(stdout(&sound), expected, "a sound run says nothing more");
     let newest = newest(&d);
     let file = std::fs::read(&newest).unwrap();
@@ -456,7 +457,7 @@ fn a_savepoint_torn_by_a_commit_that_was_never_recorded_is_named_and_changes_no_
     let (h, mut slots) = read(&older);
     slots[20] ^= 1; // WORLD.days_closed
     write(&older, &h, PROFILE, &slots);
-    ends(&card(&["check", s(&d)]), 1);
+    ends(&card(&["check", s(&d), "--epoch", "8"]), 1);
     // The older file damaged as well: both are named, and there is nothing to judge.
     std::fs::write(&older, b"").unwrap();
     let o = card(&["check", s(&d)]);
@@ -489,7 +490,7 @@ fn an_image_whose_cursor_or_epoch_names_no_barrier_fails_in_its_directory_and_no
     epoch.epoch_id = u64::MAX;
     for h in [off, epoch] {
         write(&newest, &h, PROFILE, &slots);
-        let o = card(&["check", s(&d)]);
+        let o = card(&["check", s(&d), "--epoch", &h.epoch_id.to_string()]);
         ends(&o, 1);
         let err = String::from_utf8_lossy(&o.stderr).into_owned();
         let (offset, id) = (format!("offset {}", h.ingress_record_offset), format!("epoch {}", h.epoch_id));
@@ -549,7 +550,7 @@ fn golden_with_a_payment_byte(name: &str) -> (PathBuf, u32) {
 #[test]
 fn check_names_a_payment_byte_of_a_version_1_run_as_a_reserved_one_and_reports_it_once() {
     let (d, ledger) = golden_with_a_payment_byte("reserved-check");
-    let o = card(&["check", s(&d)]);
+    let o = card(&["check", s(&d), "--epoch", "32"]);
     ends(&o, 1);
     let err = String::from_utf8_lossy(&o.stderr).into_owned();
     let failed: Vec<&str> = err.lines().filter(|l| l.starts_with("failed: ")).collect();
@@ -641,7 +642,7 @@ fn check_judges_a_version_2_run_by_v19_to_v23_and_an_image_alone_by_v19_and_v20(
     let ledger = ledger_of_a_payer(&d, &slots);
     slots[ledger * 64 + 39] ^= 0x40;
     write(&newest, &h, PROFILE, &slots);
-    let o = card(&["check", s(&d)]);
+    let o = card(&["check", s(&d), "--epoch", &h.epoch_id.to_string()]);
     ends(&o, 1);
     assert!(text(&o).contains("V22") && text(&o).contains("payment_next"), "{}", text(&o));
 }
@@ -663,4 +664,146 @@ fn the_suite_invariants_evaluates_v19_to_v23_over_the_payment_fixtures() {
         assert_eq!(count("V21"), count("V14"), "{id}");
         assert!(count("V21") > 0, "{id}");
     }
+}
+
+/// `epochs.tsv` without the lines of epoch 9.
+fn forget_the_last_epoch(d: &Path) {
+    let path = d.join("epochs.tsv");
+    let lines = std::fs::read_to_string(&path).unwrap();
+    let kept: String = lines.split_inclusive('\n').filter(|l| !(l.starts_with("epoch\t") && l.split('\t').nth(3) == Some("9"))).collect();
+    assert!(kept.len() < lines.len());
+    std::fs::write(&path, kept).unwrap();
+}
+
+/// A copy of a run directory without its kept images.
+fn copy_of(from: &Path, name: &str) -> PathBuf {
+    let d = from.with_file_name(name);
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    for file in ["ingress.bin", "ingress.manifest", "sp.a", "sp.b", "egress.bin", "dlq.bin", "epochs.tsv"] {
+        std::fs::copy(from.join(file), d.join(file)).unwrap();
+    }
+    d
+}
+
+// @spec NC-GYM-CARD-PROOF-1000, NC-GYM-CARD-PROOF-1002, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1021, NC-GYM-CARD-PROOF-1022
+#[test]
+fn check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_state() {
+    let from = bare("not-last");
+    let other = from.with_file_name("other");
+    ends(&card(&["run", "--fixture", "golden", "--dir", s(&other)]), 0);
+    let edit = |d: &Path, f: &dyn Fn(String) -> String| {
+        let path = d.join("epochs.tsv");
+        std::fs::write(&path, f(std::fs::read_to_string(&path).unwrap())).unwrap();
+    };
+    let without_newest = |d: &Path| std::fs::remove_file(newest(d)).unwrap();
+    type Damage<'a> = &'a dyn Fn(&Path);
+    let rows: [(&str, Damage, &str, &[&str]); 7] = [
+        ("no epochs.tsv", &|d| std::fs::remove_file(d.join("epochs.tsv")).unwrap(), "CARD-E-NOT-LAST", &["epoch 9", "records none", "card-year run"]),
+        ("neither epochs.tsv nor the newest image", &|d| { without_newest(d); std::fs::remove_file(d.join("epochs.tsv")).unwrap() }, "CARD-E-NOT-LAST", &["epoch 8", "records none"]),
+        ("an image later than every line", &forget_the_last_epoch, "CARD-E-NOT-LAST", &["epoch 9", "epoch 8", "card-year run"]),
+        ("the lines of another run up to epoch 9", &|d| {
+            let lines = std::fs::read_to_string(other.join("epochs.tsv")).unwrap();
+            edit(d, &|_| lines.split_inclusive('\n').take(11).collect());
+        }, "CARD-E-NOT-LAST", &["epoch 9", "header", "card-year run --fresh"]),
+        ("the last LF turned, the newest image damaged", &|d| {
+            std::fs::write(newest(d), b"").unwrap();
+            edit(d, &|t| t.strip_suffix('\n').unwrap().to_owned() + "\u{b}");
+        }, "CARD-E-NOT-LAST", &["epoch 8", "unfinished", "card-year run"]),
+        ("a malformed line", &|d| edit(d, &|t| t.replace("\t9\t", "\tx\t")), "CARD-E-EVIDENCE", &["epochs.tsv"]),
+        // Judged before the sinks: a directory with both faults gets this answer.
+        ("neither epochs.tsv nor dlq.bin", &|d| ["epochs.tsv", "dlq.bin"].iter().for_each(|f| std::fs::remove_file(d.join(f)).unwrap()), "CARD-E-NOT-LAST", &[]),
+    ];
+    for (what, damage, code, parts) in rows {
+        let d = copy_of(&from, "damaged");
+        damage(&d);
+        for command in [&["check"][..], &["report", "summary"], &["report", "statements"]] {
+            let o = card(&[command, &[s(&d)]].concat());
+            ends(&o, 65);
+            let err = String::from_utf8_lossy(&o.stderr).into_owned();
+            let last = err.lines().last().unwrap_or("");
+            assert!(last.contains(code) && parts.iter().all(|p| last.contains(p)), "{what}, {command:?}: {err}");
+            let way = if command[0] == "check" { "--epoch" } else { "--manifest" };
+            assert!(!parts.contains(&"card-year run --fresh") || last.contains(way), "{what}, {command:?}: {err}");
+            // The lines on damaged files may stand there, and no result.
+            assert!(!stdout(&o).lines().any(|l| ["violations", "judged", "responses", "statement"].iter().any(|w| l.starts_with(w))), "{what}: {}", text(&o));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1012, NC-GYM-CARD-PROOF-1015, NC-GYM-CARD-PROOF-1004
+#[test]
+fn check_judges_the_epoch_asked_for_whatever_is_recorded_and_says_which_state_it_judged() {
+    let d = finished("by-epoch");
+    let outputs = "the contents of egress.bin and dlq.bin are for compare to judge";
+    let last = |o: &Output| stdout(o).lines().last().unwrap_or("").to_owned();
+    let asked = |epoch: u64| {
+        let o = card(&["check", s(&d), "--epoch", &epoch.to_string()]);
+        ends(&o, 0);
+        assert!(stdout(&o).contains(&format!("epoch      {epoch}\n")), "{}", text(&o));
+        assert_eq!(last(&o), format!("judged     the state at epoch {epoch}, as asked; {outputs}"));
+    };
+    [9, 8, 5].into_iter().for_each(asked);
+    let newest = newest(&d);
+    std::fs::write(&newest, b"").unwrap();
+    asked(8);
+    // The older state, as the last one that can be read.
+    let o = card(&["check", s(&d)]);
+    ends(&o, 1);
+    assert_eq!(last(&o), format!("judged     the state at epoch 8, not the last that epochs.tsv records; {outputs}"));
+    std::fs::write(d.join("epochs.tsv"), b"nonsense\n").unwrap();
+    asked(8);
+    refuses(&card(&["check", s(&d), "--epoch", "10"]), 66, "NC-E-INPUT-MISSING");
+    let o = check_image(&d, &kept(&d, 5), &[]);
+    ends(&o, 0);
+    assert_eq!(last(&o), "judged     the state at epoch 5, one image alone; the outputs of its run are for compare to judge");
+}
+
+// @spec NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-1014
+#[test]
+fn check_requires_both_output_files_and_the_records_the_image_counts() {
+    let d = scratch("outputs").join("run");
+    ends(&card(&["run", "--fixture", "hostile-short", "--dir", s(&d)]), 0);
+    let header = read(&newest(&d)).0;
+    assert!(header.dlq_record_offset > 1 && header.egress_record_offset > 1);
+    for (file, records) in [("egress.bin", header.egress_record_offset), ("dlq.bin", header.dlq_record_offset)] {
+        let path = d.join(file);
+        let whole = std::fs::read(&path).unwrap();
+        assert_eq!(whole.len() as u64, records * 128);
+        // One byte short is one record short.
+        for (kept, found) in [(whole.len() - 1, records - 1), (whole.len() - 128, records - 1), (0, 0)] {
+            std::fs::write(&path, &whole[..kept]).unwrap();
+            let o = card(&["check", s(&d)]);
+            ends(&o, 1);
+            let err = String::from_utf8_lossy(&o.stderr).into_owned();
+            let numbers = [file.to_owned(), format!("required {records} records"), format!("found {found}")];
+            assert!(err.lines().any(|l| l.starts_with("failed: ") && numbers.iter().all(|n| l.contains(n.as_str()))), "{file}, {kept}: {err}");
+        }
+        // More than the image counts is what a killed run leaves.
+        std::fs::write(&path, [&whole[..], &[7; 200]].concat()).unwrap();
+        ends(&card(&["check", s(&d)]), 0);
+        std::fs::remove_file(&path).unwrap();
+        let refused = |code, name| {
+            let o = card(&["check", s(&d)]);
+            refuses(&o, code, name);
+            assert!(text(&o).contains(file) && !stdout(&o).contains("violations"), "{}", text(&o));
+        };
+        refused(66, "NC-E-INPUT-MISSING");
+        std::os::unix::fs::symlink("nowhere", &path).unwrap();
+        refused(66, "NC-E-INPUT-MISSING");
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        refused(74, "NC-E-IO");
+        std::fs::remove_dir(&path).unwrap();
+        // A link to a file is followed, as `start` does.
+        std::fs::write(d.with_file_name("elsewhere"), &whole).unwrap();
+        std::os::unix::fs::symlink("../elsewhere", &path).unwrap();
+        ends(&card(&["check", s(&d)]), 0);
+        std::fs::remove_file(&path).unwrap();
+        std::fs::write(&path, &whole).unwrap();
+    }
+    // Also where the image counts no dead letter.
+    let d = bare("outputs-none");
+    std::fs::remove_file(d.join("dlq.bin")).unwrap();
+    refuses(&card(&["check", s(&d)]), 66, "NC-E-INPUT-MISSING");
 }

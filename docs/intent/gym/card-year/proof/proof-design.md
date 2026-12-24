@@ -135,7 +135,7 @@ The refusals of `run` itself have code names in the style of the engine leaf, so
 
 When one of them fails, `export` refuses with `CARD-E-NOT-LAST` and leaves every file as it was, an earlier `export.bin` included. `check` and `report` refuse too, unless the image is older than the last recorded epoch: then they print what they were asked for and exit 1 (§8 and below). The message says which condition failed, and gives the image's epoch, what `epochs.tsv` records and each savepoint file that is not valid. It also names the way out:
 
-- The image's epoch has no complete `epoch` line. A process killed between the installation of an image and the end of its line leaves this. `run` goes on from that image and records it.
+- Except in the next case: `run`, which goes on from that image and records what it commits. A process killed between the installation of an image and the end of its line leaves such a directory, and so does a damaged newest image, whose epoch `run` makes again.
 - A line of the image's epoch has another header. `run` writes no second line for a recorded epoch, so it does not help; `--epoch ID` takes the image as it is, and `run --fresh` starts over. `report`, which has no `--epoch`, names `IMAGE --manifest FILE` in its place.
 
 A complete line that is malformed is refused with `CARD-E-EVIDENCE` and never passed over, since it could be the last one. Two valid images of one epoch are `NC-E-INVARIANT` (70), as they are for the engine, with `--epoch` as without. `epochs.tsv` is judged before the sinks are looked at.

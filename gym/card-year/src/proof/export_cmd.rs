@@ -38,10 +38,31 @@ fn is_own_file(file: &Path, dir: &Path) -> bool {
     in_own_directory || OWN_FILES.iter().any(|own| below == Path::new(own))
 }
 
+/// The steps after the temporary file was made, in their order (§2, *How `export` writes*).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    /// Its bytes are written.
+    Write,
+    /// It is synced.
+    Sync,
+    /// It is read back and validated.
+    ReadBack,
+    /// It is renamed onto the target.
+    Rename,
+    /// The directory is synced.
+    SyncDir,
+}
+
+/// Puts the bytes of an image under the name `target` by way of a temporary file of its own. `before` is called before
+/// each step with the path of the temporary file, and an error it returns is the error of that step.
+pub fn write_whole(_target: &Path, _image: &[u8], _before: &mut dyn FnMut(Step, &Path) -> std::io::Result<()>) -> Result<(), ProofError> {
+    todo!()
+}
+
 /// Writes the export of the newest valid image of `dir` to `to`, or to `export.bin` (PROOF-009, PROOF-417, PROOF-418).
 /// A `to` that names a file of the run itself is a usage error: no such command may replace one (PROOF-063, PROOF-573).
 // @spec NC-GYM-CARD-PROOF-009, NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-063, NC-GYM-CARD-PROOF-417, NC-GYM-CARD-PROOF-418, NC-GYM-CARD-PROOF-573
-pub fn export(dir: &Path, to: Option<&Path>, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
+pub fn export(dir: &Path, _epoch: Option<u64>, to: Option<&Path>, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     if let Some(file) = to.filter(|file| is_own_file(file, dir)) {
         return Err(ProofError::usage(format!("--out {} names a file of the run directory itself", file.display())));
     }

@@ -322,7 +322,7 @@ fn export(mut rest: Reader) -> Result<Command, ProofError> {
             _ => positional("export", argument, &mut dir)?,
         }
     }
-    Ok(Command::Export { dir: required(dir, "export: DIR")?, out })
+    Ok(Command::Export { dir: required(dir, "export: DIR")?, epoch: None, out })
 }
 
 /// `DIR` without a manifest, `IMAGE` with one.
@@ -362,7 +362,7 @@ fn check(mut rest: Reader) -> Result<Command, ProofError> {
             _ => positional("check", argument, &mut path)?,
         }
     }
-    Ok(Command::Check(CheckArgs { source: image_source("check", path, manifest)?, previous }))
+    Ok(Command::Check(CheckArgs { source: image_source("check", path, manifest)?, epoch: None, previous }))
 }
 
 fn compare(mut rest: Reader) -> Result<Command, ProofError> {
@@ -471,7 +471,7 @@ pub fn dispatch(command: Command) -> i32 {
         Command::Mutate(args) => super::generate_cmd::mutate(&args, out),
         Command::CheckStream { dir } => super::generate_cmd::check_stream(&dir, out),
         Command::Run(args) => super::run_cmd::run(&args, out),
-        Command::Export { dir, out: to } => super::export_cmd::export(&dir, to.as_deref(), out),
+        Command::Export { dir, epoch, out: to } => super::export_cmd::export(&dir, epoch, to.as_deref(), out),
         Command::Report(args) => super::report_cmd::report(&args, out),
         Command::Check(args) => super::check_cmd::check(&args, out),
         Command::Compare(args) => super::compare_cmd::compare(&args, out),

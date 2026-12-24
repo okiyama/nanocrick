@@ -67,6 +67,12 @@ const REFUSED: &[&str] = &[
     "export d --dir e",
     "export d e",
     "report summary d --epochs 1",
+    "report summary d --epoch 1",
+    "report summary d --account 1",
+    "report summary --account 1 i --manifest m",
+    "check i --manifest m --epoch 1",
+    "check d --epoch x",
+    "export d --epoch",
     "report balances d",
     "check d --account 1",
     "compare d --out f",
@@ -206,7 +212,8 @@ fn a_flag_that_takes_one_value_is_refused_when_it_is_given_twice() {
         ("mutate --mutation drop_leg:1 --from a --dir b", &["--mutation-seed 0000000000000001"]),
         ("run", &["--dir d", "--world year", "--fixture golden", "--partition 3", "--batch 7", "--ring 4", "--keep-images all", "--kill-seed 1"]),
         ("run --kill-seed 1", &["--kills 2"]),
-        ("export d", &["--out f"]),
+        ("export d", &["--out f", "--epoch 8"]),
+        ("check d", &["--epoch 8"]),
         ("report decisions i", &["--manifest m", "--account 1"]),
         ("check i --manifest m", &["--previous j"]),
         ("check i", &["--manifest m"]),
@@ -340,8 +347,9 @@ fn every_command_and_flag_is_read_into_its_field() {
         }),
     );
 
-    assert_parses("export d", Command::Export { dir: p("d"), out: None });
-    assert_parses("export --out f d", Command::Export { dir: p("d"), out: Some(p("f")) });
+    assert_parses("export d", Command::Export { dir: p("d"), epoch: None, out: None });
+    assert_parses("export d --epoch 8", Command::Export { dir: p("d"), epoch: Some(8), out: None });
+    assert_parses("export --out f d", Command::Export { dir: p("d"), epoch: None, out: Some(p("f")) });
 
     let image = || ImageSource::Image { image: p("i"), manifest: p("m") };
     for (word, kind) in [("statements", ReportKind::Statements), ("decisions", ReportKind::Decisions), ("summary", ReportKind::Summary)] {
@@ -352,8 +360,9 @@ fn every_command_and_flag_is_read_into_its_field() {
         "report decisions --account 41 d",
         Command::Report(ReportArgs { kind: ReportKind::Decisions, source: ImageSource::Dir(p("d")), account: Some(41) }),
     );
-    assert_parses("check d", Command::Check(CheckArgs { source: ImageSource::Dir(p("d")), previous: None }));
-    assert_parses("check i --manifest m --previous j", Command::Check(CheckArgs { source: image(), previous: Some(p("j")) }));
+    assert_parses("check d", Command::Check(CheckArgs { source: ImageSource::Dir(p("d")), epoch: None, previous: None }));
+    assert_parses("check d --epoch 8", Command::Check(CheckArgs { source: ImageSource::Dir(p("d")), epoch: Some(8), previous: None }));
+    assert_parses("check i --manifest m --previous j", Command::Check(CheckArgs { source: image(), epoch: None, previous: Some(p("j")) }));
 
     let compare = |epochs| Command::Compare(CompareArgs { dir: p("d"), epochs });
     assert_parses("compare d", compare(EpochSelection::Last));
@@ -612,4 +621,13 @@ fn default_directory_of(cwd: &std::path::Path, name: &str) {
 #[test]
 fn generate_and_run_of_a_mutated_fixture_without_dir_name_one_directory() {
     default_directory_of(&scratch("default-dir-mutated"), "hostile-short");
+}
+
+// @spec NC-GYM-CARD-PROOF-1020
+#[test]
+fn a_summary_of_one_account_is_refused_by_the_name_of_the_option_before_a_file_is_read() {
+    let cwd = scratch("summary-account");
+    let e = card_year(&cwd, &split("report summary nowhere --account 2"));
+    assert_eq!(e.code, Some(64), "{e:?}");
+    assert!(e.last_error_line().contains("--account"), "{e:?}");
 }

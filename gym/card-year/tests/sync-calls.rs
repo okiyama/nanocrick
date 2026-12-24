@@ -5,7 +5,9 @@
 //! the file behind the descriptor and makes the system call. The notes are of the whole process, so the binary has one test.
 #![cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))]
 
+use nc_gym_card::proof::epochs::{EpochLine, EpochsWriter, Mark};
 use nc_gym_card::proof::fixtures::{fixture, make};
+use nc_gym_card::proof::{export_cmd, image};
 use nc_gym_card::run::{start, Expected, NoWrappers, Options, Verdict};
 use std::ffi::{c_int, c_long};
 use std::path::{Path, PathBuf};
@@ -108,4 +110,14 @@ fn every_commit_syncs_both_sinks_and_then_its_image_and_the_directory_when_it_ga
     assert_eq!((committed, first), (4, due(1..=4, false).into_iter().map(String::from).collect()));
     let (committed, second) = life(None);
     assert_eq!((committed, second), (4, due(5..=8, true).into_iter().map(String::from).collect()));
+
+    // `card-year export` syncs its temporary file and then the directory that gained the name.
+    // @spec NC-GYM-CARD-PROOF-1023
+    // What the runs above committed is recorded here by hand, since no probe wrote it.
+    let (_, newest) = image::newest(&dir).unwrap().unwrap();
+    let line = EpochLine::from_header(Mark::Closed, 0, &newest.header);
+    EpochsWriter::open(&dir).unwrap().epoch(&line).unwrap();
+    synced(&dir);
+    export_cmd::export(&dir, None, Some(&dir.join("mine.img")), &mut Vec::new()).unwrap();
+    assert_eq!(synced(&dir), [format!("card-year-export-{}-0.tmp", std::process::id()), ".".to_owned()]);
 }

@@ -79,6 +79,15 @@ pub fn damaged(dir: &Path) -> Result<Vec<(PathBuf, String)>, ProofError> {
     Ok(found)
 }
 
+/// What `images` returns, with an `evidence` that was the same before and after it; five tries, then `CARD-E-LOCKED`
+/// (§2, *Beside a run that is alive*).
+pub fn between_two_readings<E: PartialEq, T>(
+    _evidence: impl FnMut() -> Result<E, ProofError>,
+    _images: impl FnMut() -> Result<T, ProofError>,
+) -> Result<(E, T), ProofError> {
+    todo!()
+}
+
 /// `savepoint export` of an image as bytes: what [`super::digest::digest`] takes (§4).
 pub fn export_bytes(image: &Image) -> Vec<u8> {
     let h = &image.header;

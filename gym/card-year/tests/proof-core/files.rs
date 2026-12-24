@@ -4,7 +4,8 @@ use crate::support::*;
 use nanocrick::savepoint;
 use nc_gym_card::proof::digest::{dead_letter_reasons, digest, PaymentCounts, SinkSummary, StateCounts, Summary, VERSION_LINE};
 use nc_gym_card::proof::epochs::{EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
-use nc_gym_card::proof::image::{check_ingress, export_bytes, newest, Image};
+use nc_gym_card::proof::export_cmd::{write_whole, Step};
+use nc_gym_card::proof::image::{between_two_readings, check_ingress, export_bytes, newest, Image};
 use nc_gym_card::proof::rundir::{self, DirOps};
 use nc_gym_card::run::ResumePoint;
 use nc_gym_card::world::Derivation;
@@ -280,6 +281,10 @@ fn export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invali
                     std::fs::write(dir.join(file), bytes).unwrap();
                 }
             }
+            // The run recorded the image it is to export last. An invalid one beside it is what a kill inside a commit leaves.
+            if let Ok(last) = want {
+                record(&dir, &[last]);
+            }
             let before = tree_but_locks(&dir);
             let args: Vec<&str> = ["export", "run"].into_iter().chain(out.iter().flat_map(|o| ["--out", o])).collect();
             let e = card_year(&cwd, &args);
@@ -316,10 +321,11 @@ fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_na
         std::fs::write(dir.join(f), f).unwrap();
     }
     std::fs::write(dir.join("sp.a"), plain_image(4)).unwrap();
+    record(&dir, &[&plain_image(4)]);
     std::os::unix::fs::symlink("run", cwd.join("link")).unwrap();
     let before = tree_but_locks(&dir);
     let own = [
-        "ingress.bin", "ingress.manifest", "sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "epochs.tsv", "digest.txt", "lock", "command.lock",
+        "ingress.bin", "ingress.manifest", "sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "export.bin.tmp", "egress.bin", "dlq.bin", "epochs.tsv", "digest.txt", "lock", "command.lock",
         "images/epoch-4.img", "images/new.img", "compare.tmp/sp.a", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a", "sub/../egress.bin",
     ];
     for out in own {
@@ -340,13 +346,408 @@ fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_na
     }
 }
 
+// ---- what `export` takes, and where it writes ----
+
+/// Writes the `epochs.tsv` of a directory, with an `epoch` line for each image.
+fn record(dir: &Path, images: &[&Vec<u8>]) {
+    let _ = std::fs::remove_file(dir.join("epochs.tsv"));
+    let mut evidence = EpochsWriter::open(dir).unwrap();
+    for bytes in images {
+        evidence.epoch(&line_for(bytes)).unwrap();
+    }
+}
+
+fn line_for(image: &[u8]) -> EpochLine {
+    EpochLine::from_header(Mark::Closed, 0, &savepoint::validate_bytes(image).unwrap())
+}
+
+/// The same image with one bit of a slot turned.
+fn turned(image: &[u8]) -> Vec<u8> {
+    let mut bytes = image.to_vec();
+    bytes[5_000] ^= 1;
+    bytes
+}
+
+/// An image of this epoch over another state.
+fn another(epoch: u64) -> Vec<u8> {
+    image_bytes(3_000, PROFILE, At { epoch, ingress: 10 * epoch, egress: 2 * epoch, dlq: epoch }, &[(6, [9; 64])])
+}
+
+/// `run` below a new directory, with these files.
+fn run_with(name: &str, files: &[(&str, &[u8])]) -> (PathBuf, PathBuf) {
+    let cwd = scratch(name);
+    let dir = cwd.join("run");
+    std::fs::create_dir(&dir).unwrap();
+    for (file, bytes) in files {
+        std::fs::write(dir.join(file), bytes).unwrap();
+    }
+    (cwd, dir)
+}
+
+/// The names in a directory.
+fn names(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    names.sort();
+    names
+}
+
+// @spec NC-GYM-CARD-PROOF-1000, NC-GYM-CARD-PROOF-1001, NC-GYM-CARD-PROOF-1002, NC-GYM-CARD-PROOF-1021
+#[test]
+fn export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_earlier_export() {
+    let (four, five) = (plain_image(4), plain_image(5));
+    let torn = turned(&five);
+    let other = another(5);
+    let (go_on, by_name) = (["card-year run", ""], ["--epoch", "card-year run --fresh"]);
+    // (what, sp.a, lines, an unfinished end, parts of the message)
+    type Row<'a> = (&'a str, &'a Vec<u8>, Option<Vec<&'a Vec<u8>>>, &'a str, [&'a str; 3], [&'a str; 2]);
+    let rows: [Row; 8] = [
+        ("one bit of the newest image turned", &torn, Some(vec![&four, &five]), "", ["epoch 4", "epoch 5", "sp.a"], go_on),
+        ("the greatest epoch is not on the last line", &torn, Some(vec![&five, &four]), "", ["epoch 4", "epoch 5", "sp.a"], go_on),
+        ("no epochs.tsv", &five, None, "", ["epoch 5", "records none", ""], go_on),
+        ("no epoch line", &five, Some(vec![]), "", ["epoch 5", "records none", ""], go_on),
+        ("an image later than every line", &five, Some(vec![&four]), "", ["epoch 5", "epoch 4", ""], go_on),
+        ("the line of another run", &five, Some(vec![&four, &other]), "", ["epoch 5", "header", ""], by_name),
+        ("the first of two lines of another run", &five, Some(vec![&other, &five]), "", ["epoch 5", "header", ""], by_name),
+        ("an unfinished epoch line", &five, Some(vec![&four, &five]), "epoch\tclosed\t0\t6", ["epoch 5", "unfinished", ""], go_on),
+    ];
+    for (what, a, lines, end, parts, ways) in rows {
+        for out in [None, Some("mine.img")] {
+            let (cwd, dir) = run_with("export-not-last", &[("sp.a", a), ("sp.b", &four), ("export.bin", b"precious")]);
+            std::fs::write(cwd.join("mine.img"), b"precious").unwrap();
+            if let Some(lines) = &lines {
+                record(&dir, lines);
+                let text = std::fs::read_to_string(dir.join("epochs.tsv")).unwrap() + end;
+                std::fs::write(dir.join("epochs.tsv"), text).unwrap();
+            }
+            let before = tree_but_locks(&cwd);
+            let args: Vec<&str> = ["export", "run"].into_iter().chain(out.iter().flat_map(|o| ["--out", o])).collect();
+            let e = card_year(&cwd, &args);
+            assert_eq!(e.code, Some(65), "{what}: {e:?}");
+            assert!(e.last_error_line().contains("CARD-E-NOT-LAST"), "{what}: {e:?}");
+            for part in parts.iter().chain(&ways) {
+                assert!(e.last_error_line().contains(part), "{what}: {part} is missing: {e:?}");
+            }
+            let mut after = tree_but_locks(&cwd);
+            after.remove(Path::new("run/command.lock"));
+            assert_eq!(after, before, "{what}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-009, NC-GYM-CARD-PROOF-1000
+#[test]
+fn export_takes_the_image_of_the_greatest_line_wherever_it_stands_and_beside_an_unfinished_life_line() {
+    let (four, five) = (plain_image(4), plain_image(5));
+    for (lines, end) in [(vec![&five, &four], ""), (vec![&four, &five, &five], "life\t1"), (vec![&five], "l")] {
+        let (cwd, dir) = run_with("export-last", &[("sp.a", &five), ("sp.b", &four)]);
+        record(&dir, &lines);
+        let text = std::fs::read_to_string(dir.join("epochs.tsv")).unwrap() + end;
+        std::fs::write(dir.join("epochs.tsv"), text).unwrap();
+        let e = card_year(&cwd, &["export", "run"]);
+        assert_eq!(e.code, Some(0), "{end}: {e:?}");
+        assert!(std::fs::read(dir.join("export.bin")).unwrap() == five);
+    }
+}
+
+// The line of epoch 5 is the last, and the image it names is damaged: a reader that skips the line would export epoch 4.
+// @spec NC-GYM-CARD-PROOF-1022
+#[test]
+fn export_refuses_a_malformed_line_and_passes_over_none() {
+    let (four, five) = (plain_image(4), plain_image(5));
+    let (cwd, dir) = run_with("export-malformed", &[("sp.a", &turned(&five)), ("sp.b", &four), ("export.bin", b"precious")]);
+    record(&dir, &[&four, &five]);
+    let text = std::fs::read_to_string(dir.join("epochs.tsv")).unwrap().replace("\t5\t", "\tx\t");
+    std::fs::write(dir.join("epochs.tsv"), text).unwrap();
+    let e = card_year(&cwd, &["export", "run"]);
+    assert_eq!(e.code, Some(65), "{e:?}");
+    assert!(e.last_error_line().contains("CARD-E-EVIDENCE"), "{e:?}");
+    assert_eq!(std::fs::read(dir.join("export.bin")).unwrap(), b"precious");
+}
+
+// @spec NC-GYM-CARD-PROOF-1003, NC-GYM-CARD-PROOF-1004, NC-GYM-CARD-PROOF-1005, NC-GYM-CARD-PROOF-1016
+#[test]
+fn export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded() {
+    let [two, four, five] = [2, 4, 5].map(plain_image);
+    let torn = turned(&five);
+    let (cwd, dir) = run_with("export-epoch", &[("sp.a", &torn), ("sp.b", &four), ("epochs.tsv", b"nonsense\n")]);
+    std::fs::create_dir(dir.join("images")).unwrap();
+    for (name, bytes) in [("epoch-2.img", &two), ("epoch-3.img", &four), ("epoch-4.img", &torn), ("epoch-6.img", &torn)] {
+        std::fs::write(dir.join("images").join(name), bytes).unwrap();
+    }
+    // The kept file of epoch 4 is damaged and not needed.
+    for (epoch, bytes) in [("4", &four), ("2", &two)] {
+        let e = card_year(&cwd, &["export", "run", "--epoch", epoch]);
+        assert_eq!(e.code, Some(0), "{e:?}");
+        assert!(e.out.contains(&format!("epoch {epoch}")), "{e:?}");
+        assert!(std::fs::read(dir.join("export.bin")).unwrap() == *bytes, "{epoch}");
+    }
+    for (epoch, code, name, part) in [("5", 66, "NC-E-INPUT-MISSING", "sp.a"), ("3", 65, "NC-E-SAVEPOINT-INVALID", "epoch-3.img"), ("6", 65, "NC-E-SAVEPOINT-INVALID", "epoch-6.img")] {
+        let e = card_year(&cwd, &["export", "run", "--epoch", epoch]);
+        assert_eq!(e.code, Some(code), "{epoch}: {e:?}");
+        assert!(e.last_error_line().contains(name) && e.last_error_line().contains(part), "{epoch}: {e:?}");
+        assert!(std::fs::read(dir.join("export.bin")).unwrap() == two, "{epoch}");
+    }
+    std::fs::write(dir.join("sp.a"), another(4)).unwrap();
+    for args in [&["export", "run"][..], &["export", "run", "--epoch", "4"], &["export", "run", "--epoch", "2"]] {
+        let e = card_year(&cwd, args);
+        assert_eq!(e.code, Some(70), "{args:?}: {e:?}");
+        assert!(e.last_error_line().contains("NC-E-INVARIANT"), "{args:?}: {e:?}");
+    }
+}
+
+// The shortest form of the two losses: a file `OUT.tmp` of the user's, and one left by a refusal.
+// @spec NC-GYM-CARD-PROOF-1006, NC-GYM-CARD-PROOF-1008
+#[test]
+fn export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_one() {
+    let four = plain_image(4);
+    let (cwd, dir) = run_with("export-targets", &[("sp.a", &four)]);
+    record(&dir, &[&four]);
+    std::fs::write(cwd.join("notes.tmp"), b"precious").unwrap();
+    let e = card_year(&cwd, &["export", "run", "--out", "notes"]);
+    assert_eq!(e.code, Some(0), "{e:?}");
+    assert_eq!(std::fs::read(cwd.join("notes.tmp")).unwrap(), b"precious");
+    assert!(std::fs::read(cwd.join("notes")).unwrap() == four);
+
+    std::fs::create_dir(cwd.join("y")).unwrap();
+    mkfifo(&cwd.join("pipe"));
+    std::fs::remove_file(dir.join("command.lock")).unwrap();
+    let before = (names(&cwd), names(&dir));
+    for out in ["y", "y/", "new/", ".", "..", "run/..", "y/.", "pipe"] {
+        let e = card_year(&cwd, &["export", "run", "--out", out]);
+        assert_eq!(e.code, Some(64), "{out}: {e:?}");
+        assert_eq!((names(&cwd), names(&dir)), before, "{out}");
+        assert!(names(&cwd.join("y")).is_empty(), "{out}");
+    }
+    std::fs::create_dir(dir.join("export.bin")).unwrap();
+    let before = names(&dir);
+    assert_eq!(card_year(&cwd, &["export", "run"]).code, Some(64), "the default target is a directory");
+    assert_eq!(names(&dir), before);
+}
+
+// @spec NC-GYM-CARD-PROOF-1006, NC-GYM-CARD-PROOF-1008
+#[test]
+fn a_link_under_the_name_to_write_is_replaced_and_what_it_leads_to_is_left_alone() {
+    let four = plain_image(4);
+    let (cwd, dir) = run_with("export-links", &[("sp.a", &four)]);
+    record(&dir, &[&four]);
+    std::fs::create_dir(cwd.join("y")).unwrap();
+    std::fs::write(cwd.join("outside"), b"precious").unwrap();
+    for (link, to) in [("l1", "outside"), ("l2", "y"), ("l3", "nowhere")] {
+        std::os::unix::fs::symlink(to, cwd.join(link)).unwrap();
+        let e = card_year(&cwd, &["export", "run", "--out", link]);
+        assert_eq!(e.code, Some(0), "{link}: {e:?}");
+        assert!(!cwd.join(link).is_symlink() && std::fs::read(cwd.join(link)).unwrap() == four, "{link}");
+    }
+    assert_eq!(std::fs::read(cwd.join("outside")).unwrap(), b"precious");
+    assert!(names(&cwd.join("y")).is_empty() && !cwd.join("nowhere").exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-1009, NC-GYM-CARD-PROOF-573
+#[test]
+fn export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one() {
+    let four = plain_image(4);
+    let (cwd, dir) = run_with("export-other-run", &[("sp.a", &four), ("ingress.manifest", b"m")]);
+    record(&dir, &[&four]);
+    let other = cwd.join("other");
+    for d in ["images", "kill-7-1/killed"] {
+        std::fs::create_dir_all(other.join(d)).unwrap();
+    }
+    for f in ["ingress.manifest", "egress.bin", "export.bin", "images/epoch-3.img"] {
+        std::fs::write(other.join(f), b"precious").unwrap();
+    }
+    std::os::unix::fs::symlink("other/images", cwd.join("l")).unwrap();
+    std::fs::remove_file(dir.join("command.lock")).unwrap_or(());
+    let all = || (tree(&dir), tree(&other), names(&cwd));
+    let before = all();
+    for out in [
+        "other/egress.bin", "other/dlq.bin", "other/ingress.bin", "other/ingress.manifest", "other/sp.a", "other/sp.b.tmp", "other/epochs.tsv", "other/digest.txt", "other/lock",
+        "other/export.bin", "other/export.bin.tmp", "other/images/epoch-3.img", "other/images/new", "other/kill-7-1/killed/x", "l/epoch-3.img", "other/images/../egress.bin",
+    ] {
+        let e = card_year(&cwd, &["export", "run", "--out", out]);
+        assert_eq!(e.code, Some(64), "{out}: {e:?}");
+        assert_eq!(all(), before, "{out}");
+    }
+    let e = card_year(&cwd, &["export", "run", "--out", "other/mine.img"]);
+    assert_eq!(e.code, Some(0), "any other name is written: {e:?}");
+
+    // A run that a kill run kept, exported into itself.
+    let killed = other.join("kill-7-1/killed");
+    std::fs::write(killed.join("sp.a"), &four).unwrap();
+    record(&killed, &[&four]);
+    for args in [&["export", "other/kill-7-1/killed"][..], &["export", "other/kill-7-1/killed", "--out", "other/kill-7-1/killed/export.bin"], &["export", "other/kill-7-1/killed", "--out", "other/kill-7-1/killed/x"]] {
+        let e = card_year(&cwd, args);
+        assert_eq!(e.code, Some(0), "{args:?}: {e:?}");
+    }
+    assert_eq!(card_year(&cwd, &["export", "other/kill-7-1/killed", "--out", "other/kill-7-1/killed/egress.bin"]).code, Some(64));
+}
+
+fn temporary(n: u32) -> String {
+    format!("card-year-export-{}-{n}.tmp", std::process::id())
+}
+
+// @spec NC-GYM-CARD-PROOF-1006, NC-GYM-CARD-PROOF-1023
+#[test]
+fn the_temporary_file_takes_the_first_free_name_and_follows_no_link_there() {
+    let dir = scratch("export-temporary");
+    std::fs::write(dir.join(temporary(0)), b"precious").unwrap();
+    std::os::unix::fs::symlink("made-through-a-link", dir.join(temporary(1))).unwrap();
+    let mut steps = Vec::new();
+    write_whole(&dir.join("out"), &plain_image(4), &mut |step, path| {
+        assert_eq!(path.file_name().unwrap().to_str().unwrap(), temporary(2));
+        assert_eq!(path.is_file(), step != Step::SyncDir, "{step:?}: made before the first step, gone after the rename");
+        steps.push(step);
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(steps, [Step::Write, Step::Sync, Step::ReadBack, Step::Rename, Step::SyncDir]);
+    assert!(std::fs::read(dir.join("out")).unwrap() == plain_image(4));
+    assert_eq!(std::fs::read(dir.join(temporary(0))).unwrap(), b"precious");
+    assert!(!dir.join("made-through-a-link").exists());
+    assert_eq!(names(&dir).len(), 3);
+}
+
+// @spec NC-GYM-CARD-PROOF-1007, NC-GYM-CARD-PROOF-1023
+#[test]
+fn an_export_that_fails_at_any_step_leaves_no_temporary_file_and_the_earlier_target() {
+    let failure = |kind: &str| std::io::Error::other(kind.to_owned());
+    for at in [Step::Write, Step::Sync, Step::ReadBack, Step::Rename] {
+        let dir = scratch("export-fails");
+        std::fs::write(dir.join("out"), b"precious").unwrap();
+        let e = write_whole(&dir.join("out"), &plain_image(4), &mut |step, _| if step == at { Err(failure("planted")) } else { Ok(()) }).unwrap_err();
+        assert!(e.exit == 74 && e.message.contains("planted"), "{at:?}: {e}");
+        assert_eq!(names(&dir), ["out"], "{at:?}");
+        assert_eq!(std::fs::read(dir.join("out")).unwrap(), b"precious", "{at:?}");
+    }
+    // A disk that did not keep what was written, and a target that became a directory after it was looked at.
+    let dir = scratch("export-fails");
+    std::fs::write(dir.join("out"), b"precious").unwrap();
+    let damaged = write_whole(&dir.join("out"), &plain_image(4), &mut |step, path| if step == Step::ReadBack { std::fs::write(path, turned(&plain_image(4))) } else { Ok(()) });
+    assert_eq!(damaged.unwrap_err().code, Some("NC-E-SAVEPOINT-INVALID"));
+    assert_eq!((names(&dir), std::fs::read(dir.join("out")).unwrap()), (vec!["out".to_owned()], b"precious".to_vec()));
+    std::fs::create_dir(dir.join("late")).unwrap();
+    assert_eq!(write_whole(&dir.join("late"), &plain_image(4), &mut |_, _| Ok(())).unwrap_err().exit, 74);
+    assert_eq!(names(&dir), ["late", "out"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-1010
+#[test]
+fn of_two_exports_to_one_file_at_once_the_last_rename_decides_and_the_file_is_whole() {
+    let dir = scratch("export-twice");
+    let (four, five) = (plain_image(4), plain_image(5));
+    for at in [Step::Write, Step::Sync, Step::ReadBack, Step::Rename] {
+        let target = dir.join("out");
+        write_whole(&target, &four, &mut |step, outer| {
+            if step == at {
+                write_whole(&target, &five, &mut |inner_step, inner| {
+                    if inner_step == Step::Rename {
+                        assert!(outer != inner && outer.is_file() && inner.is_file(), "both are alive");
+                    }
+                    Ok(())
+                })
+                .unwrap();
+                assert!(std::fs::read(&target).unwrap() == five);
+            }
+            Ok(())
+        })
+        .unwrap();
+        assert!(std::fs::read(&target).unwrap() == four, "{at:?}");
+        assert_eq!(names(&dir), ["out"]);
+    }
+}
+
+/// `card-year` with an address space of 4 GiB.
+fn in_little_memory(cwd: &Path, line: &str) -> Ended {
+    finish(Command::new("sh").arg("-c").arg(format!("ulimit -v 4194304; exec \"$0\" {line}")).arg(EXE).current_dir(cwd))
+}
+
+// @spec NC-GYM-CARD-PROOF-1018
+#[test]
+fn a_file_of_any_other_length_than_its_header_gives_is_no_image_and_is_not_read() {
+    let (four, five) = (plain_image(4), plain_image(5));
+    let mut headless = five.clone();
+    headless[0] ^= 1;
+    for (what, bytes, length) in [("2 TiB behind a sound header", &five, 2 << 40), ("2 TiB behind a damaged header", &headless, 2 << 40), ("a page less", &five, five.len() as u64 - 4_096), ("no whole header page", &five, 100), ("empty", &five, 0)] {
+        let (cwd, dir) = run_with("export-length", &[("sp.a", bytes), ("sp.b", &four)]);
+        std::fs::File::options().write(true).open(dir.join("sp.a")).unwrap().set_len(length).unwrap();
+        // The other image is the last recorded, so the damaged file is passed over.
+        record(&dir, &[&four]);
+        let e = in_little_memory(&cwd, "export run");
+        assert_eq!(e.code, Some(0), "{what}: {e:?}");
+        assert!(std::fs::read(dir.join("export.bin")).unwrap() == four, "{what}");
+        assert!(Image::read(&dir.join("sp.a")).unwrap().unwrap().is_err(), "{what}");
+        record(&dir, &[&four, &five]);
+        let e = in_little_memory(&cwd, "export run");
+        assert_eq!(e.code, Some(65), "{what}: {e:?}");
+        assert!(e.last_error_line().contains("CARD-E-NOT-LAST") && e.last_error_line().contains("sp.a"), "{what}: {e:?}");
+        std::fs::remove_file(dir.join("sp.a")).unwrap();
+    }
+}
+
+/// A file with a sound header of 2^32 slots and the length that belongs to it, sparse.
+fn huge(path: &Path) {
+    let mut page = plain_image(5)[..4_096].to_vec();
+    let mut header: nanocrick::SavepointHeader = nanocrick::abi::bytemuck::pod_read_unaligned(&page[..128]);
+    header.slot_count = 1 << 32;
+    header.chunk_count = savepoint::chunk_count(1 << 32).try_into().unwrap();
+    header.header_crc32 = savepoint::header_crc32(&header);
+    page[..128].copy_from_slice(nanocrick::abi::bytemuck::bytes_of(&header));
+    std::fs::write(path, page).unwrap();
+    std::fs::File::options().write(true).open(path).unwrap().set_len(savepoint::file_size(1 << 32)).unwrap();
+}
+
+// @spec NC-GYM-CARD-PROOF-1019, NC-GYM-CARD-PROOF-536
+#[test]
+fn a_table_that_does_not_fit_in_memory_is_a_named_refusal_and_a_foreign_one_is_foreign_before_that() {
+    let (cwd, dir) = run_with("export-huge", &[]);
+    huge(&dir.join("sp.a"));
+    let e = in_little_memory(&cwd, "export run");
+    assert_eq!(e.code, Some(74), "{e:?}");
+    assert!(e.last_error_line().contains("NC-E-IO"), "{e:?}");
+    let beside = crate::inputs::beside("huge-foreign", |t| t, 25);
+    huge(&beside.join("i.img"));
+    for command in ["check", "report summary"] {
+        let e = in_little_memory(&beside, &format!("{command} i.img --manifest m"));
+        assert_eq!(e.code, Some(65), "{command}: {e:?}");
+        assert!(e.last_error_line().contains("CARD-E-IMAGE-FOREIGN"), "{command}: {e:?}");
+    }
+    std::fs::remove_file(dir.join("sp.a")).unwrap();
+    std::fs::remove_file(beside.join("i.img")).unwrap();
+}
+
+// @spec NC-GYM-CARD-PROOF-1024
+#[test]
+fn images_are_read_again_while_the_evidence_changes_and_five_times_at_most() {
+    for (changes, want) in [(0u32, Some(1u32)), (1, Some(2)), (4, Some(5)), (5, None), (u32::MAX, None)] {
+        let (mut readings, mut reads) = (0u32, 0u32);
+        // The first `changes` tries each find another text after the images than before them.
+        let evidence = || {
+            readings += 1;
+            let (attempt, after) = (readings.div_ceil(2), readings % 2 == 0);
+            Ok(if attempt <= changes { (attempt, after) } else { (0, false) })
+        };
+        let found = between_two_readings(evidence, || {
+            reads += 1;
+            Ok(reads)
+        });
+        match want {
+            Some(reads) => assert_eq!(found.unwrap(), ((0, false), reads), "{changes}"),
+            None => {
+                let e = found.unwrap_err();
+                assert_eq!((e.exit, e.code), (75, Some("CARD-E-LOCKED")), "{changes}");
+                assert!(e.message.contains("run is working"), "{e}");
+            }
+        }
+        assert_eq!(reads, want.unwrap_or(5));
+    }
+}
+
 // ---- locks ----
 
-/// A directory with an image, and the FIFO that `savepoint export` writes through in place of its temporary file.
+/// A directory with an image, and the FIFO that `export` reads in place of `epochs.tsv`.
 fn export_through_a_fifo(name: &str) -> (PathBuf, PathBuf) {
     let dir = scratch(name);
     std::fs::write(dir.join("sp.a"), plain_image(4)).unwrap();
-    let fifo = dir.join("export.bin.tmp");
+    let fifo = dir.join("epochs.tsv");
     mkfifo(&fifo);
     (dir, fifo)
 }
@@ -356,7 +757,7 @@ fn export_through_a_fifo(name: &str) -> (PathBuf, PathBuf) {
 fn export_holds_the_command_lock_while_it_works() {
     let (dir, fifo) = export_through_a_fifo("export-lock");
     assert!(!is_held(&dir.join("command.lock")));
-    let stopped = Stopped::at_fifo(Command::new(EXE).arg("export").arg(&dir), &fifo, false);
+    let stopped = Stopped::at_fifo(Command::new(EXE).arg("export").arg(&dir), &fifo, true);
     assert!(is_held(&dir.join("command.lock")));
     stopped.kill();
 }
@@ -365,10 +766,11 @@ fn export_holds_the_command_lock_while_it_works() {
 #[test]
 fn a_command_killed_with_sigkill_leaves_no_lock_behind() {
     let (dir, fifo) = export_through_a_fifo("export-killed");
-    let stopped = Stopped::at_fifo(Command::new(EXE).arg("export").arg(&dir), &fifo, false);
+    let stopped = Stopped::at_fifo(Command::new(EXE).arg("export").arg(&dir), &fifo, true);
     assert_eq!(card_year(&dir, &["export", "."]).code, Some(75), "held as long as the process lives");
     stopped.kill();
     std::fs::remove_file(&fifo).unwrap();
+    record(&dir, &[&plain_image(4)]);
     let e = card_year(&dir, &["export", "."]);
     assert_eq!(e.code, Some(0), "{e:?}");
     assert!(dir.join("export.bin").is_file());
