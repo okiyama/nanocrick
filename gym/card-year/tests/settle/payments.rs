@@ -143,6 +143,28 @@ fn every_account_of_a_loaded_table_is_credited_with_all_48_bits_of_its_payments(
     r.settles(at(JAN_1, 1), &changes);
 }
 
+/// The last of the 65,535 payments an account can make, each of the greatest amount, with nothing ever bought.
+// @spec NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-126
+#[test]
+fn the_credit_of_the_last_payment_an_account_can_make_reaches_the_bounds_of_balance_and_credits_exactly() {
+    let r = Run::paying(2);
+    let (l, before, bound) = (r.ledger(1), 6_553_399_934_466, 6_553_499_934_465);
+    assert_eq!([before, bound], [65_534 * 99_999_999, 65_535 * 99_999_999]);
+    r.open(1, LIMIT, 9);
+    r.set_all(&[(l, "posted_balance", -before), (l, "cycle_payments", before), (l, "payment_next", 65_534)]);
+    r.pay(1, 65_534, 99_999_999);
+    r.settles(
+        at(JAN_1, 1),
+        &[
+            (l, "posted_balance", -bound),
+            (l, "cycle_payments", bound),
+            (l, "payments_window", 0),
+            (r.auth(1), "open_to_buy", LIMIT as i128 + bound),
+        ],
+    );
+    assert_eq!(r.get(l, "payment_next"), 65_535);
+}
+
 // @spec NC-GYM-CARD-ENGINE-TICK-016
 #[test]
 fn the_credited_sums_wrap_at_the_width_of_their_fields() {
@@ -635,6 +657,16 @@ fn a_payment_credited_a_step_after_the_due_day_changes_nothing_but_the_mark() {
 
 // @spec NC-GYM-CARD-ENGINE-TICK-019, NC-GYM-CARD-ENGINE-TICK-010, NC-GYM-CARD-RULES-SETTLE-057
 #[test]
+fn at_version_1_a_closed_due_day_with_a_minimum_that_nobody_paid_marks_nothing() {
+    let due = JAN_1 + 23;
+    due_table(due, 1, 1, 2_500).at_version(1).settles(at(due + 1, 0), &[]);
+    // The same table at version 2.
+    let r = due_table(due, 1, 1, 2_500);
+    r.settles(at(due + 1, 0), &[(r.ledger(1), "past_due", 1)]);
+}
+
+// @spec NC-GYM-CARD-ENGINE-TICK-019, NC-GYM-CARD-ENGINE-TICK-010, NC-GYM-CARD-RULES-SETTLE-057
+#[test]
 fn at_version_1_the_bytes_of_version_2_are_neither_read_nor_written() {
     let mut rng = SplitMix64::new(0x19_0001);
     let mut settled = 0;
@@ -961,7 +993,7 @@ fn assert_holds(r: &Run, table: &[u8], want: &[Change]) {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-SETTLE-067, NC-GYM-CARD-RULES-SETTLE-068, NC-GYM-CARD-RULES-STMT-053, NC-GYM-CARD-RULES-STMT-054, NC-GYM-CARD-RULES-STMT-055, NC-GYM-CARD-RULES-STMT-056
 #[test]
-#[ignore = "needs lane wire, lane ops"]
+#[ignore = "needs lane ops"]
 fn the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step() {
     let r = Run::paying(2);
     let paid = hour_of(21_207, 19);
@@ -994,7 +1026,7 @@ fn the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_va
 
 // @spec NC-GYM-CARD-RULES-STMT-051
 #[test]
-#[ignore = "needs lane wire, lane ops"]
+#[ignore = "needs lane ops"]
 fn a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark() {
     let r = Run::paying(2);
     let due_step = hour_of(21_208, 0);
