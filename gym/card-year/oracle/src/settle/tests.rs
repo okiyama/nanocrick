@@ -1033,7 +1033,7 @@ fn a_break_is_counted_once_for_each_account_whose_provisional_holds_differ_from_
     }
 }
 
-// @spec NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-RULES-SETTLE-018, NC-GYM-CARD-RULES-SETTLE-012, NC-GYM-CARD-RULES-SETTLE-014
+// @spec NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-RULES-SETTLE-018, NC-GYM-CARD-RULES-SETTLE-012, NC-GYM-CARD-RULES-SETTLE-014, NC-GYM-CARD-RULES-SETTLE-059
 #[test]
 fn the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped() {
     // No stream reaches these tables: entries at or beyond `window_next`, and request numbers at or
