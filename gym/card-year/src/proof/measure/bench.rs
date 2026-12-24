@@ -63,3 +63,9 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
     let _ = (args, bench, out);
     todo!()
 }
+
+/// The command line with every flag given (PROOF-399).
+pub fn command_line(args: &MeasureArgs) -> String {
+    let _ = args;
+    todo!()
+}

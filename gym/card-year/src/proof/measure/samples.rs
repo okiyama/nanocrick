@@ -72,6 +72,15 @@ impl Recovery {
         let _ = (pulls, kill_at);
         todo!()
     }
+    /// The report file of the recovering process.
+    pub fn to_text(&self) -> String {
+        todo!()
+    }
+    /// Reads it.
+    pub fn parse(text: &str) -> Option<Recovery> {
+        let _ = text;
+        todo!()
+    }
 }
 
 /// P1 and P5 of one run (PROOF-389, PROOF-396).
@@ -101,5 +110,24 @@ pub fn pause_values(commits: &[u64], settlement: &SettlementPauses) -> Result<Va
 /// P4 of one run, from the instant before the process was started (PROOF-395).
 pub fn recovery_values(started_ns: u64, recovery: &Recovery) -> Result<Values, ProofError> {
     let _ = (started_ns, recovery);
+    todo!()
+}
+
+/// Whether a finished process ran the whole stream: its `epochs.tsv` holds one `life` line, at epoch 0 and record 0,
+/// and `epochs` closed epochs. A run over a finished directory prints the same digest and does no work (PROOF-389).
+pub fn did_all_the_work(epochs_tsv: &str, epochs: u64) -> Result<(), ProofError> {
+    let _ = (epochs_tsv, epochs);
+    todo!()
+}
+
+/// An error unless the pulls show the batch size the numbers are filed under (PROOF-391).
+pub fn check_batches(timings: &[Timing], batch_of_one: bool) -> Result<(), ProofError> {
+    let _ = (timings, batch_of_one);
+    todo!()
+}
+
+/// User and system ticks between two readings of `children_ticks` (PROOF-396).
+pub fn cpu_between(before: (u64, u64), after: (u64, u64)) -> Result<(u64, u64), ProofError> {
+    let _ = (before, after);
     todo!()
 }

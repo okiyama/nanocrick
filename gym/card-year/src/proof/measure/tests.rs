@@ -1,7 +1,8 @@
 // lane: proof-measure
-use super::bench::{run, Bench, Sample, StreamFacts, Timed};
+use super::bench::{command_line, run, Bench, Sample, StreamFacts, Timed};
 use super::gate::{parse_loadavg, Gate, Machine};
-use super::platform::{children_ticks, cpu_model, file_system, is_wsl2, memory_kb, Platform};
+use super::native::{finished, printed_digest, TimedLifeArgs};
+use super::platform::{children_ticks, cpu_model, file_system, is_wsl2, memory_kb, revision, Platform};
 use super::samples::*;
 use super::seams::{clock_cost_ps, run_without_files, Clock, Pull, TimedSource};
 use super::section::{render, Report, Unit, TABLES};
@@ -190,8 +191,8 @@ fn a_commit_pause_lasts_from_the_egress_sync_that_opens_the_commit_to_its_close(
 // @spec NC-GYM-CARD-PROOF-394
 #[test]
 fn settlement_calls_that_cut_statements_are_told_from_those_that_do_not() {
-    // The cycle day of the only account is the 3rd, which the step at the start of the 4th closes.
-    let ingress = [record::account_open(1, midnight(START) - 1, 1, 100_000, 3)];
+    // The cycle days are the 20th and the 3rd, which the step at the start of the 4th closes.
+    let ingress = [record::account_open(1, midnight(START) - 1, 1, 100_000, 20), record::account_open(2, midnight(START) - 1, 2, 100_000, 3)];
     let settled = |timestamp_ns, took_ns| Timing::Settled { timestamp_ns, took_ns };
     let hour = DAY_NS / 24;
     let timings = [
@@ -251,6 +252,9 @@ fn a_whole_run_gives_two_rates_and_its_cpu_time_per_thousand_authorizations() {
     let values = whole_values(5_000, 20_000, 2_000_000_000, 150, 25).unwrap();
     let want = [("authorizations", 2_500), ("records", 10_000), ("wall", 2_000_000_000), ("cpu_user", 300_000), ("cpu_system", 50_000)];
     assert_eq!(values, BTreeMap::from(want));
+    // 1,500,000 / 23 and 250,000 / 23, truncated once at the end.
+    let values = whole_values(23_000, 20_000, 2_000_000_000, 150, 25).unwrap();
+    assert_eq!((values["cpu_user"], values["cpu_system"]), (65_217, 10_869));
     assert!(whole_values(0, 20_000, 2_000_000_000, 150, 25).is_err());
 }
 
@@ -258,7 +262,7 @@ fn a_whole_run_gives_two_rates_and_its_cpu_time_per_thousand_authorizations() {
 #[test]
 fn a_run_contributes_its_own_percentiles_and_maximum_and_the_cost_of_its_clock() {
     let samples: Vec<u64> = (1..=2_000).collect();
-    let want = [("decision_p50", 1_000), ("decision_p99", 1_980), ("decision_p999", 1_998), ("decision_max", 2_000), ("clock", 25_000)];
+    let want = [("decision_p50", 1_000), ("decision_p99", 1_980), ("decision_p999", 1_998), ("decision_max", 2_000), ("decision_n", 2_000), ("clock", 25_000)];
     assert_eq!(decision_values(&samples, 25_000).unwrap(), BTreeMap::from(want));
     assert!(decision_values(&[], 25_000).is_err());
 }
@@ -267,8 +271,8 @@ fn a_run_contributes_its_own_percentiles_and_maximum_and_the_cost_of_its_clock()
 #[test]
 fn answers_are_kept_apart_by_batch_size() {
     let samples: Vec<u64> = (1..=2_000).collect();
-    let one = [("answer_one_p50", 1_000), ("answer_one_p99", 1_980), ("answer_one_p999", 1_998), ("answer_one_max", 2_000)];
-    let default = [("answer_default_p50", 1_000), ("answer_default_p99", 1_980), ("answer_default_p999", 1_998), ("answer_default_max", 2_000)];
+    let one = [("answer_one_p50", 1_000), ("answer_one_p99", 1_980), ("answer_one_p999", 1_998), ("answer_one_max", 2_000), ("answer_one_n", 2_000)];
+    let default = [("answer_default_p50", 1_000), ("answer_default_p99", 1_980), ("answer_default_p999", 1_998), ("answer_default_max", 2_000), ("answer_default_n", 2_000)];
     assert_eq!(answer_values(&samples, true).unwrap(), BTreeMap::from(one));
     assert_eq!(answer_values(&samples, false).unwrap(), BTreeMap::from(default));
     assert!(answer_values(&[], true).is_err());
@@ -281,10 +285,13 @@ fn pauses_are_reported_for_commits_for_calls_that_cut_statements_and_for_the_oth
     let want = [
         ("commit_p50", 20),
         ("commit_max", 30),
+        ("commit_n", 3),
         ("settle_other_p50", 6),
         ("settle_other_max", 8),
+        ("settle_other_n", 4),
         ("settle_cutting_p50", 80),
         ("settle_cutting_max", 90),
+        ("settle_cutting_n", 3),
     ];
     assert_eq!(pause_values(&[10, 30, 20], &settlement).unwrap(), BTreeMap::from(want));
     assert!(pause_values(&[], &settlement).is_err());
@@ -386,8 +393,8 @@ fn durations_come_from_the_raw_clock_of_the_probe_and_the_calendar_clock_is_read
     let (before, today) = main.split_once("pub fn today()").unwrap();
     assert!(!before.contains(system) && !main.contains(monotonic));
     assert!(today.contains(system), "today reads no calendar clock");
-    let bench = code(source("measure/bench.rs"));
-    assert!(bench.contains("monotonic_raw_ns"), "the real runs read no clock of the probe");
+    let native = code(source("measure/native.rs"));
+    assert!(native.contains("monotonic_raw_ns()"), "the real runs read no clock of the probe");
 }
 
 // @spec NC-GYM-CARD-PROOF-388
@@ -546,11 +553,14 @@ fn a_lock_held_elsewhere_is_waited_for_as_long_as_told_and_is_free_again_after_t
     let mut machine = Script::new(&[0]);
     let gate = Gate::lock(&path, 100, 5, &mut machine).unwrap().unwrap();
     assert!(is_locked(&path));
+    std::fs::write(&path, "somebody's text").unwrap();
     let refused = Gate::lock(&path, 100, 5, &mut machine).unwrap().unwrap_err();
     assert_eq!(machine.waited_s(), 5);
     assert!(refused.0.contains("lock"), "{refused:?}");
     drop(gate);
     assert!(!is_locked(&path));
+    drop(Gate::lock(&path, 100, 5, &mut machine).unwrap().unwrap());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "somebody's text", "the lock file is not emptied");
 
     // One that is released during the wait is taken.
     let held = File::options().write(true).open(&path).unwrap();
@@ -585,6 +595,8 @@ struct Scripted {
     events: Vec<String>,
     /// The timed run, from 0, that ends with another digest.
     wrong: Option<usize>,
+    /// The timed run, from 0, that ends with an error.
+    fails: Option<usize>,
     timed: usize,
     written: Option<String>,
     kinds: BTreeMap<Timed, u64>,
@@ -593,7 +605,7 @@ struct Scripted {
 impl Scripted {
     fn new(dir: &Path, loads: &[u32]) -> Scripted {
         let machine = Script::new(loads);
-        Scripted { machine, lock: dir.join("lock"), events: vec![], wrong: None, timed: 0, written: None, kinds: BTreeMap::new() }
+        Scripted { machine, lock: dir.join("lock"), events: vec![], wrong: None, fails: None, timed: 0, written: None, kinds: BTreeMap::new() }
     }
     fn run(&mut self, args: &MeasureArgs) -> Result<CommandEnd, ProofError> {
         run(args, self, &mut Vec::new())
@@ -603,6 +615,8 @@ impl Scripted {
 impl Machine for Scripted {
     fn load(&mut self) -> Result<u32, ProofError> {
         let load = self.machine.load()?;
+        // One lock from before the first timed run to after the last, not one for each.
+        assert!(is_locked(&self.lock), "the load is read without the lock");
         self.events.push(format!("load {load}"));
         Ok(load)
     }
@@ -626,6 +640,9 @@ impl Bench for Scripted {
     fn timed(&mut self, kind: Timed) -> Result<Sample, ProofError> {
         assert!(is_locked(&self.lock), "a timed run without the lock");
         self.events.push(format!("timed {kind:?}"));
+        if self.fails == Some(self.timed) {
+            return Err(ProofError::new(74, "a run that failed"));
+        }
         let i = self.kinds.entry(kind).or_default();
         let value = [2_000, 1_000, 3_000][*i as usize % 3] + *i;
         *i += 1;
@@ -773,6 +790,7 @@ fn every_number_of_p1_to_p5_stands_in_the_section_with_median_minimum_maximum_an
             assert!(heading.starts_with(&format!("{}: {}", table.id, table.title)), "{heading}");
             // The three runs gave 2000, 1001 and 3002.
             let want = match unit {
+                Unit::Count => ["count", "2000", "1001", "3002", "3"],
                 Unit::PerSecond => ["per second", "2000", "1001", "3002", "3"],
                 Unit::Nanoseconds => ["µs", "2.000", "1.001", "3.002", "3"],
                 Unit::Picoseconds => ["ns", "2.000", "1.001", "3.002", "3"],
@@ -807,8 +825,9 @@ fn report() -> Report {
 #[test]
 fn the_section_declares_the_platform_and_the_conditions_of_the_runs() {
     let text = render(&report());
-    assert!(text.starts_with("## Measurements\n") && text.ends_with('\n') && !text.ends_with("\n\n"));
-    assert_eq!(text.lines().filter(|l| l.starts_with("## ")).count(), 1, "one section");
+    // `write_measurements` writes the heading of the section, and any line of that level would end it.
+    assert!(text.starts_with("- **Platform**") && text.ends_with('\n') && !text.ends_with("\n\n"));
+    assert!(!text.lines().any(|l| l.starts_with("# ") || l.starts_with("## ")), "{text}");
     for (label, value) in [
         ("Platform", "native Linux"),
         ("Platform", "6.18.0-test"),
@@ -818,6 +837,8 @@ fn the_section_declares_the_platform_and_the_conditions_of_the_runs() {
         ("Revision", "0123456789ab+"),
         ("Build", "debug"),
         ("Clock", "CLOCK_MONOTONIC_RAW"),
+        ("CPU time", "/proc/self/stat"),
+        ("CPU time", "10 ms"),
         ("Lock", "some/measure.lock"),
         ("Load bound", "1.00"),
         ("Highest load seen", "0.97"),
@@ -849,7 +870,15 @@ fn every_table_stands_under_the_command_that_made_it_and_names_build_stream_topo
             assert!(above.contains(needed), "{}: {needed:?} is missing above the table", table.id);
         }
     }
+}
+
+// @spec NC-GYM-CARD-PROOF-517
+#[test]
+fn the_command_measures_the_stream_slice() {
     assert_eq!(super::STREAM, "slice");
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof/measure.rs")).unwrap();
+    let body = text.split_once("pub fn measure(").unwrap().1.split_once("\n}\n").unwrap().0;
+    assert!(body.contains("measure_fixture(STREAM, "), "{body}");
 }
 
 // @spec NC-GYM-CARD-PROOF-397
@@ -858,4 +887,202 @@ fn stand_in_latency_is_said_to_be_unmeasured_while_the_rules_define_no_stand_in(
     let text = render(&report());
     let line = text.lines().find(|l| l.contains("P6")).expect("a line about P6");
     assert!(line.contains("not measured") && !line.starts_with('|') && !line.starts_with('#'), "{line}");
+}
+
+// ---- added after the inspection of the tests ----
+
+// @spec NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-396
+#[test]
+fn a_run_that_resumed_or_did_not_reach_the_last_epoch_is_no_whole_run() {
+    let epoch = |mark: &str, id: u64| format!("epoch\t{mark}\t0\t{id}\t{}\t0\t0\t{}\t{}\n", id * 9, "0".repeat(64), "0".repeat(256));
+    let fresh = "format 1\nlife\t0\t0\t0\n";
+    let all = format!("{fresh}{}{}", epoch("closed", 1), epoch("closed", 2));
+    assert_eq!(did_all_the_work(&all, 2), Ok(()));
+    for (why, text) in [
+        ("one epoch is missing", format!("{fresh}{}", epoch("closed", 1))),
+        ("an epoch was restored", format!("{fresh}{}{}", epoch("restored", 1), epoch("closed", 2))),
+        ("a finished directory was run again", format!("{all}life\t1\t2\t18\n")),
+        ("it resumed", all.replace("life\t0\t0\t0", "life\t0\t1\t9")),
+        ("no life", all.replace("life\t0\t0\t0\n", "")),
+        ("nothing", String::new()),
+    ] {
+        assert!(did_all_the_work(&text, 2).is_err(), "{why}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-391
+#[test]
+fn a_run_at_another_batch_size_than_its_label_says_is_refused() {
+    let pulled = |at, records| Timing::Pulled { at, records, ns: 1 };
+    let one = [pulled(0, 1), Timing::Pushed { records: 1, ns: 2 }, pulled(1, 1), pulled(2, 0)];
+    let several = [pulled(0, 4), pulled(4, 1)];
+    assert!(check_batches(&one, true).is_ok() && check_batches(&several, false).is_ok());
+    assert!(check_batches(&several, true).is_err(), "a pull of four at batch size 1");
+    assert!(check_batches(&one, false).is_err(), "no pull of several at the default batch size");
+    assert!(check_batches(&[], true).is_err());
+}
+
+// @spec NC-GYM-CARD-PROOF-396
+#[test]
+fn the_cpu_time_of_a_run_is_the_difference_of_two_readings() {
+    assert_eq!(cpu_between((100, 40), (175, 41)).unwrap(), (75, 1));
+    assert!(cpu_between((100, 40), (99, 41)).is_err());
+}
+
+// @spec NC-GYM-CARD-PROOF-386, NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399
+#[test]
+fn the_conditions_written_are_those_of_the_runs() {
+    let dir = scratch("run-conditions");
+    // The peak is read after a timed run: the first reading is before the first, the second after it.
+    let mut bench = Scripted::new(&dir, &[210, 777, 390, 380]);
+    let given = MeasureArgs { max_load_hundredths: Some(400), runs: Some(5), wait_s: Some(50), ..args(&dir) };
+    bench.run(&given).unwrap();
+    let text = bench.written.unwrap();
+    let line = |label: &str| text.lines().find(|l| l.starts_with(&format!("- **{label}**"))).unwrap_or_else(|| panic!("no line {label}"));
+    let lock = dir.join("lock").display().to_string();
+    for (label, value) in [
+        ("Platform", "native Linux"),
+        ("Platform", "6.18.0-test"),
+        ("CPU", "Some CPU"),
+        ("Memory", "27707256 kB"),
+        ("File system", "ext4"),
+        ("Revision", "0123456789ab+"),
+        ("Build", "debug"),
+        ("Lock", &lock),
+        ("Load bound", "4.00"),
+        ("Highest load seen", "7.77"),
+        ("Stream", "1000 authorizations"),
+        ("Stream", "4000 records"),
+        ("Digest", &"ab".repeat(32)),
+    ] {
+        assert!(line(label).contains(value), "{}", line(label));
+    }
+    let command = format!("`{}`", command_line(&given));
+    assert_eq!(text.lines().filter(|l| **l == command).count(), TABLES.len());
+}
+
+// @spec NC-GYM-CARD-PROOF-399
+#[test]
+fn the_command_line_holds_every_flag_given_and_no_other() {
+    let bare = MeasureArgs { results: "a/R.md".into(), lock: None, max_load_hundredths: None, wait_s: None, runs: None };
+    assert_eq!(command_line(&bare), "card-year measure --results a/R.md");
+    let full = MeasureArgs { lock: Some("l".into()), max_load_hundredths: Some(405), wait_s: Some(7), runs: Some(4), ..bare };
+    assert_eq!(command_line(&full), "card-year measure --results a/R.md --lock l --max-load 4.05 --wait 7 --runs 4");
+}
+
+// @spec NC-GYM-CARD-PROOF-385
+#[test]
+fn a_timed_run_that_fails_ends_the_command_with_its_error_and_is_not_left_out() {
+    let dir = scratch("run-fails");
+    for fails in [0, 7, 24] {
+        let mut bench = Scripted::new(&dir, &[10]);
+        bench.fails = Some(fails);
+        let error = bench.run(&MeasureArgs { runs: Some(5), ..args(&dir) }).unwrap_err();
+        assert_eq!((error.exit, error.message.as_str(), bench.timed), (74, "a run that failed", fails));
+        assert!(bench.written.is_none() && !is_locked(&dir.join("lock")));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-389
+#[test]
+fn a_process_that_did_not_exit_0_is_an_error_with_what_it_printed() {
+    let sh = |script: &str| std::process::Command::new("sh").args(["-c", script]).output().unwrap();
+    assert!(finished("the run", &sh("exit 0")).is_ok());
+    let error = finished("the run", &sh("echo why >&2; exit 65")).unwrap_err();
+    assert!(error.message.contains("why") && error.message.contains("65") && error.message.contains("the run"), "{error}");
+    assert!(finished("the run", &sh("kill -9 $$")).is_err());
+}
+
+// @spec NC-GYM-CARD-PROOF-384
+#[test]
+fn the_digest_of_a_run_is_the_last_line_it_prints() {
+    let text = format!("export     epoch 1, 9 bytes  {}\ndigest     {}\n", "00".repeat(32), "ab".repeat(32));
+    assert_eq!(printed_digest(&text), Some(DIGEST));
+    for broken in ["", "digest     ab\n", &format!("{text}more\n"), &text.replace("digest ", "digits ")] {
+        assert_eq!(printed_digest(broken), None, "{broken:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-395
+#[test]
+fn the_recovering_process_is_told_and_reports_in_text_that_reads_back() {
+    let args = TimedLifeArgs { dir: "a b/killed".into(), split_at: 47, report: "r.tsv".into() };
+    let words = args.to_args();
+    assert_eq!(words, ["timed-life", "--dir", "a b/killed", "--split-at", "47", "--report", "r.tsv"]);
+    assert_eq!(TimedLifeArgs::parse(&words[1..]).unwrap(), args);
+    for end in [0, 1, 2, 5] {
+        assert_eq!(TimedLifeArgs::parse(&words[1..1 + end]).unwrap_err().exit, 64);
+    }
+    let mut unknown = words[1..].to_vec();
+    unknown[4] = "--raport".into();
+    assert_eq!(TimedLifeArgs::parse(&unknown).unwrap_err().exit, 64);
+    let recovery = Recovery { first_pull_ns: 5, kill_pull_ns: u64::MAX };
+    assert_eq!(Recovery::parse(&recovery.to_text()), Some(recovery));
+    assert_eq!(Recovery::parse("first_pull\t5\n"), None);
+}
+
+// @spec NC-GYM-CARD-PROOF-387, NC-GYM-CARD-PROOF-520
+#[test]
+fn a_lock_file_that_is_the_results_file_and_a_results_file_without_a_directory_are_refused_before_any_run() {
+    let dir = scratch("run-refused");
+    let results = dir.join("RESULTS.md");
+    std::fs::create_dir(dir.join("sub")).unwrap();
+    for exists in [false, true] {
+        if exists {
+            std::fs::write(&results, "kept").unwrap();
+        }
+        for lock in [results.clone(), dir.join("sub/../RESULTS.md")] {
+            let mut bench = Scripted::new(&dir, &[10]);
+            assert_eq!(bench.run(&MeasureArgs { lock: Some(lock), ..args(&dir) }).unwrap_err().exit, 64);
+            assert!(bench.events.is_empty());
+        }
+        assert_eq!(results.exists(), exists);
+    }
+    assert_eq!(std::fs::read_to_string(&results).unwrap(), "kept");
+    let mut bench = Scripted::new(&dir, &[10]);
+    assert_eq!(bench.run(&MeasureArgs { results: dir.join("none/RESULTS.md"), ..args(&dir) }).unwrap_err().exit, 66);
+    assert!(bench.events.is_empty() && !dir.join("lock").exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-398
+#[test]
+fn a_revision_is_marked_when_anything_but_the_results_file_changed() {
+    let head = "0123456789abcdef0123456789abcdef01234567\n";
+    let of = |status: &str| revision(head, status, Some("gym/card-year/RESULTS.md")).unwrap();
+    assert_eq!(of(""), "0123456789ab");
+    assert_eq!(of(" M gym/card-year/RESULTS.md\0"), "0123456789ab");
+    assert_eq!(of("?? gym/card-year/RESULTS.md\0"), "0123456789ab");
+    assert_eq!(of(" M gym/card-year/RESULTS.md\0 M a b\0"), "0123456789ab+");
+    // A renamed file is followed by its old name.
+    assert_eq!(of("R  gym/card-year/RESULTS.md\0src/lib.rs\0"), "0123456789ab+");
+    assert_eq!(revision(head, " M gym/card-year/RESULTS.md\0", None).unwrap(), "0123456789ab+");
+    assert_eq!(revision("fatal: x", "", None), None);
+}
+
+// @spec NC-GYM-CARD-PROOF-398
+#[test]
+fn the_platform_of_this_machine_can_be_read_for_a_relative_and_for_a_linked_directory() {
+    let dir = scratch("platform");
+    let platform = Platform::read(&dir, &dir.join("RESULTS.md")).unwrap();
+    assert!(!platform.kernel.is_empty() && !platform.kernel.ends_with('\n') && !platform.cpu.is_empty() && platform.memory_kb > 0);
+    assert_eq!(platform.debug, cfg!(debug_assertions));
+    assert_eq!(platform.revision.trim_end_matches('+').len(), 12);
+    std::os::unix::fs::symlink(&dir, dir.join("link")).unwrap();
+    assert_eq!(Platform::read(&dir.join("link"), &dir.join("RESULTS.md")).unwrap(), platform);
+    // Unit tests run in the package's directory.
+    assert!(!Platform::read(Path::new("src"), Path::new("RESULTS.md")).unwrap().file_system.is_empty());
+    // A mount point with a space is written with an escape.
+    let mounts = "/dev/a / ext4 rw 0 0\n/dev/b /a\\040b xfs rw 0 0\n";
+    assert_eq!(file_system(mounts, Path::new("/a b/c")).as_deref(), Some("xfs"));
+}
+
+// Whatever the function is called, the constant it hands to the kernel is what counts.
+// @spec NC-GYM-CARD-PROOF-388
+#[test]
+#[ignore = "needs lane proof-kill"]
+fn the_probe_asks_the_kernel_for_clock_4_which_is_the_raw_one() {
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof/probe.rs")).unwrap();
+    let code: Vec<&str> = text.lines().filter(|l| !l.trim_start().starts_with("//")).collect();
+    assert!(code.iter().any(|l| l.contains("CLOCK_MONOTONIC_RAW") && l.contains("= 4;")), "no constant");
+    assert!(code.iter().any(|l| l.contains("clock_gettime(CLOCK_MONOTONIC_RAW")), "no call with it");
 }

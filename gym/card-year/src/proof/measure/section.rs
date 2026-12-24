@@ -9,6 +9,8 @@ use std::collections::BTreeMap;
 /// The unit a number is kept in, and the one it is printed in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unit {
+    /// Kept and printed as a number of things.
+    Count,
     /// Kept and printed per second.
     PerSecond,
     /// Kept in nanoseconds, printed in microseconds with three places.
@@ -57,6 +59,7 @@ pub const TABLES: &[Table] = &[
             ("decision_p99", "decision p99", Unit::Nanoseconds),
             ("decision_p999", "decision p99.9", Unit::Nanoseconds),
             ("decision_max", "decision maximum", Unit::Nanoseconds),
+            ("decision_n", "decisions measured", Unit::Count),
             ("clock", "one reading of the clock", Unit::Picoseconds),
         ],
     },
@@ -70,6 +73,7 @@ pub const TABLES: &[Table] = &[
             ("answer_one_p99", "answer p99, batch 1", Unit::Nanoseconds),
             ("answer_one_p999", "answer p99.9, batch 1", Unit::Nanoseconds),
             ("answer_one_max", "answer maximum, batch 1", Unit::Nanoseconds),
+            ("answer_one_n", "answers measured, batch 1", Unit::Count),
         ],
     },
     Table {
@@ -82,6 +86,7 @@ pub const TABLES: &[Table] = &[
             ("answer_default_p99", "answer p99, default batch", Unit::Nanoseconds),
             ("answer_default_p999", "answer p99.9, default batch", Unit::Nanoseconds),
             ("answer_default_max", "answer maximum, default batch", Unit::Nanoseconds),
+            ("answer_default_n", "answers measured, default batch", Unit::Count),
         ],
     },
     Table {
@@ -92,10 +97,13 @@ pub const TABLES: &[Table] = &[
         rows: &[
             ("commit_p50", "commit p50", Unit::Nanoseconds),
             ("commit_max", "commit maximum", Unit::Nanoseconds),
+            ("commit_n", "commits measured", Unit::Count),
             ("settle_other_p50", "settlement call p50, no statement cut", Unit::Nanoseconds),
             ("settle_other_max", "settlement call maximum, no statement cut", Unit::Nanoseconds),
+            ("settle_other_n", "settlement calls measured, no statement cut", Unit::Count),
             ("settle_cutting_p50", "settlement call p50, statements cut", Unit::Nanoseconds),
             ("settle_cutting_max", "settlement call maximum, statements cut", Unit::Nanoseconds),
+            ("settle_cutting_n", "settlement calls measured, statements cut", Unit::Count),
         ],
     },
     Table {

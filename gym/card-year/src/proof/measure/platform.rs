@@ -24,9 +24,9 @@ pub struct Platform {
 }
 
 impl Platform {
-    /// Reads it for runs below `dir`.
-    pub fn read(dir: &Path) -> Result<Platform, ProofError> {
-        let _ = dir;
+    /// Reads it for runs below `dir`, an existing directory, and for the file `results` that will be written.
+    pub fn read(dir: &Path, results: &Path) -> Result<Platform, ProofError> {
+        let _ = (dir, results);
         todo!()
     }
 }
@@ -59,5 +59,12 @@ pub fn file_system(mounts: &str, dir: &Path) -> Option<String> {
 /// User and system clock ticks of the children waited for, from `/proc/self/stat` (PROOF-396).
 pub fn children_ticks(stat: &str) -> Option<(u64, u64)> {
     let _ = stat;
+    todo!()
+}
+
+/// The revision from `git rev-parse HEAD` and `git status --porcelain -z`: 12 digits, and `+` when a path other than
+/// `results`, both seen from the top of the working tree, has a change.
+pub fn revision(head: &str, status: &str, results: Option<&str>) -> Option<String> {
+    let _ = (head, status, results);
     todo!()
 }

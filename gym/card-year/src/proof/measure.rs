@@ -10,7 +10,8 @@
 //! | `samples` | From instants to durations, from durations to the numbers of one run |
 //! | `section` | The tables and the text of the section *Measurements* |
 //! | `platform` | What `/proc` says of the machine |
-//! | `bench` | The order of the runs, and the real runs |
+//! | `bench` | The order of the runs and the end of the command |
+//! | `native` | The real runs, and the process that recovers |
 
 use super::args::MeasureArgs;
 use super::{CommandEnd, ProofError};
@@ -19,6 +20,7 @@ use std::path::Path;
 
 pub mod bench;
 pub mod gate;
+pub mod native;
 pub mod platform;
 pub mod samples;
 pub mod seams;
