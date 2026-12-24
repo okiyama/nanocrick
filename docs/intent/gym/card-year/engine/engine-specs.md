@@ -234,13 +234,14 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 ## Start: memory and threads
 
 - [ ] **NC-GYM-CARD-ENGINE-RUN-177** — If the number of bytes that `engine-design.md` §5.4, *Memory and threads*, gives for a slot count and a `Topology` cannot be reserved, then `check_limits` shall refuse with `CARD-E-MEMORY` (exit code 74).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-178** — The message of a `CARD-E-MEMORY` refusal shall state in decimal the number of bytes that could not be reserved.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-178** — The message of a `CARD-E-MEMORY` refusal shall state in decimal the number of bytes that could not be reserved, exact also above 2^64, and the reason of the refusal.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-179** — If the number of bytes that `engine-design.md` §5.4, *Memory and threads*, gives for a slot count and a `Topology` is 2^63 or more, then `check_limits` shall refuse with `CARD-E-MEMORY` (exit code 74) and not panic.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-180** — If the system refuses to start one of as many threads as the `Topology` has stages, 1 where it gives no partition, while the threads started before it are alive, then `check_limits` shall refuse with `CARD-E-THREADS` (exit code 74).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-181** — The message of a `CARD-E-THREADS` refusal shall state in decimal the number of threads the run needs.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-180** — If the system refuses to start one of as many threads as the `Topology` has stages, 1 where it gives no partition, each with the stack size that Rust's runtime gives a thread by default and `RUST_MIN_STACK` overrides, while the threads started before it are alive, then `check_limits` shall refuse with `CARD-E-THREADS` (exit code 74).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-181** — The message of a `CARD-E-THREADS` refusal shall state in decimal the number of threads the run needs, and the reason the system gave.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-182** — `check_limits` shall start its threads while the memory it has reserved is still reserved.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-183** — When `check_limits` returns, with success or with an error, every thread it started shall have ended.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-184** — When `check_limits` returns, with success or with an error, the memory it reserved shall be released.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-183** — When `check_limits` returns, with success or with an error, it shall have joined every thread it started and released the memory it reserved.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-184** — When a run completes, the memory it allocated shall have reached at some moment at least the number of bytes that `engine-design.md` §5.4, *Memory and threads*, gives for its slot count and `Topology`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-186** — `check_limits` shall not write to the memory it reserves.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-185** — When every other start check has passed, `start` shall call `check_limits` with the slot count derived from the manifest's parameters and the `Topology` of its options, and return its error if it returns one.
 
 ## Start: running
