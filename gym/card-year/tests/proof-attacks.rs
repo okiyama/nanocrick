@@ -1299,7 +1299,6 @@ fn a_raw_run_goes_through_the_wrappers_it_is_given() {
 
 // @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-330
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_raw_side_of_the_suite_keeps_the_image_and_the_epoch_line_of_every_commit() {
     let dir = scratch("raw-side");
     let mut sides = CardYear { binary: EXE.into() };
@@ -1552,7 +1551,6 @@ fn a_guarded_overlap_requires_75_from_the_lock_of_its_pairing_no_changed_file_an
 
 // @spec NC-GYM-CARD-PROOF-331, NC-GYM-CARD-PROOF-505
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn n11_two_raw_lives_leave_egress_with_records_twice_and_others_missing() {
     let dir = scratch("overlap-raw");
     let checks = pair::overlap("n11-overlap-raw", Pairing::Raw, Path::new(EXE), &dir).unwrap();
@@ -1568,7 +1566,6 @@ fn n11_two_raw_lives_leave_egress_with_records_twice_and_others_missing() {
 
 // @spec NC-GYM-CARD-PROOF-332, NC-GYM-CARD-PROOF-333
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn n11_a_second_run_beside_a_paused_one_exits_75_changes_nothing_and_the_first_finishes_right() {
     let checks = pair::overlap("n11-overlap-runs", Pairing::Runs, Path::new(EXE), &scratch("overlap-runs")).unwrap();
     assert_eq!(count(&checks), BTreeMap::from([("PROOF-332", 1), ("PROOF-333", 1)]));
@@ -1577,7 +1574,6 @@ fn n11_a_second_run_beside_a_paused_one_exits_75_changes_nothing_and_the_first_f
 
 // @spec NC-GYM-CARD-PROOF-334
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn n11_a_second_life_beside_a_paused_one_is_refused_by_the_lock_of_start() {
     let checks = pair::overlap("n11-overlap-lives", Pairing::Lives, Path::new(EXE), &scratch("overlap-lives")).unwrap();
     assert_eq!(count(&checks), BTreeMap::from([("PROOF-334", 1)]));
@@ -1594,7 +1590,6 @@ fn every_round_was_followed(dir: &Path, rounds: u64) {
 
 // @spec NC-GYM-CARD-PROOF-335, NC-GYM-CARD-PROOF-336, NC-GYM-CARD-PROOF-507
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn n11_twenty_rounds_of_each_guarded_pairing_land_and_none_leaves_wrong_outputs() {
     for (id, pairing) in [("n11-together-runs", Pairing::Runs), ("n11-together-lives", Pairing::Lives)] {
         let dir = scratch(id);
@@ -1607,7 +1602,6 @@ fn n11_twenty_rounds_of_each_guarded_pairing_land_and_none_leaves_wrong_outputs(
 
 // @spec NC-GYM-CARD-PROOF-506
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn n11_twenty_raw_rounds_are_made_and_counted() {
     let dir = scratch("n11-together-raw");
     let r = pair::together("n11-together-raw", Pairing::Raw, Path::new(EXE), &dir).unwrap();
@@ -1729,7 +1723,6 @@ fn the_halves_of_a_case_have_verdicts_of_their_own() {
 
 // @spec NC-GYM-CARD-PROOF-338, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-508
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_report_fails_for_a_skipped_assertion_a_failed_check_an_error_or_rounds_that_are_missing_or_did_not_land() {
     let all = ends(&complete());
     let good = report(Scale::Fast, &all, None);
@@ -1784,7 +1777,6 @@ fn raw_rounds_made(text: &str) -> bool {
 
 // @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302, NC-GYM-CARD-PROOF-303, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-507
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_suite_engine_passes_with_every_case_and_every_assertion_evaluated_as_often_as_its_floor_says() {
     let report = nc_gym_card::proof::engine_attacks::engine(&context("suite", None)).unwrap();
     assert!(report.passed(), "{}", report.render());
@@ -1800,7 +1792,6 @@ fn the_suite_engine_passes_with_every_case_and_every_assertion_evaluated_as_ofte
 
 // @spec NC-GYM-CARD-PROOF-303
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn one_case_runs_alone_and_an_unknown_one_is_a_usage_error() {
     let report = nc_gym_card::proof::engine_attacks::engine(&context("one-case", Some("n1"))).unwrap();
     assert!(report.passed(), "{}", report.render());
@@ -1811,7 +1802,6 @@ fn one_case_runs_alone_and_an_unknown_one_is_a_usage_error() {
 
 // @spec NC-GYM-CARD-PROOF-338, NC-GYM-CARD-PROOF-506
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_command_attack_engine_prints_the_raw_rounds_and_that_they_are_not_replayable() {
     let o = Command::new(EXE).args(["attack", "engine", "--scale", "fast"]).current_dir(scratch("command")).output().unwrap();
     let text = String::from_utf8_lossy(&o.stdout);
