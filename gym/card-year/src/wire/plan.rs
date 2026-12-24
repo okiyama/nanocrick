@@ -1,6 +1,8 @@
 // lane: wire
 //! The run parameters, the constants derived from them, and the id plan (`rules-design.md` §2.1, §2.2, §2.4).
 
+use super::consts::{APPROVALS_RANGE, DAYS_RANGE, DAY_NS, ISSUERS_RANGE, MAX_SLOT_COUNT, SECOND_NS, START_DAY_RANGE};
+use super::date::months_touched;
 use core::ops::Range;
 
 /// The run parameters of §2.1, as a caller gives them; nothing is checked yet.
@@ -22,6 +24,7 @@ pub struct RunParams {
 
 impl RunParams {
     /// The slice's defaults of §2.1 with the given tag (WIRE-011).
+    // @spec NC-GYM-CARD-RULES-WIRE-011, NC-GYM-CARD-RULES-WIRE-116
     pub const fn slice(run_tag: u64) -> RunParams {
         RunParams { accounts: 1_000, start_day: 21_184, days: 31, approvals: 256, issuers: 4, run_tag }
     }
@@ -132,9 +135,11 @@ impl SlotId {
 
 /// `1 + accounts × (2 + statements + approvals)` without overflow for any arguments: a value above
 /// `u64::MAX` saturates (§2.4; WIRE-007, WIRE-030; `NC-GYM-CARD-WORLD-008`). It judges nothing.
+// @spec NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-117
 pub fn slot_count_of(accounts: u32, statements: u32, approvals: u32) -> u64 {
-    let _ = (accounts, statements, approvals);
-    todo!()
+    // Below 2^66, so exact in 128 bits.
+    let exact = 1 + u128::from(accounts) * (2 + u128::from(statements) + u128::from(approvals));
+    u64::try_from(exact).unwrap_or(u64::MAX)
 }
 
 /// The accepted parameters of one run with everything derived from them: the constants that operators,
@@ -159,9 +164,45 @@ pub struct RunConstants {
 impl RunConstants {
     /// Checks the parameters and derives the constants (§2.1, §2.4; WIRE-001 to WIRE-010, WIRE-030).
     /// The first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `RUN_TAG`, `slot_count` is returned.
+    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010
     pub fn new(params: &RunParams) -> Result<RunConstants, ParamError> {
-        let _ = params;
-        todo!()
+        let p = *params;
+        let refuse = |name, message| Err(ParamError { name, message });
+        if p.accounts < 1 {
+            return refuse("A", "A, the number of accounts, must be at least 1, got 0".to_string());
+        }
+        for (name, value, range) in [
+            ("START_DAY", p.start_day, START_DAY_RANGE),
+            ("DAYS", p.days, DAYS_RANGE),
+            ("N", p.approvals, APPROVALS_RANGE),
+            ("I", p.issuers, ISSUERS_RANGE),
+        ] {
+            if !range.contains(&value) {
+                return refuse(name, format!("{name} must lie in {} ..= {}, got {value}", range.start(), range.end()));
+            }
+        }
+        if p.run_tag == 0 {
+            return refuse("RUN_TAG", "RUN_TAG must not be 0".to_string());
+        }
+        let statements = months_touched(p.start_day, p.days);
+        let slot_count = slot_count_of(p.accounts, statements, p.approvals);
+        if slot_count > MAX_SLOT_COUNT {
+            return refuse("slot_count", format!("slot_count must be at most {MAX_SLOT_COUNT}, and these parameters give {slot_count}"));
+        }
+        // Every id is below `slot_count`, so nothing from here on leaves 32 bits; every time is below 2^63.
+        let first_statement = 1 + 2 * p.accounts;
+        let start_ns = u64::from(p.start_day) * DAY_NS;
+        Ok(RunConstants {
+            params: p,
+            statements,
+            slot_count,
+            first_ledger: 1 + p.accounts,
+            first_statement,
+            first_approval: first_statement + p.accounts * statements,
+            open_ns: start_ns - DAY_NS,
+            start_ns,
+            end_ns: start_ns + u64::from(p.days) * DAY_NS,
+        })
     }
 
     /// The parameters the constants were made from.
@@ -211,65 +252,93 @@ impl RunConstants {
     }
 
     /// `auth(a)` (WIRE-026).
+    // @spec NC-GYM-CARD-RULES-WIRE-026
     #[inline]
     pub fn auth(&self, account: u32) -> u32 {
-        let _ = account;
-        todo!()
+        account.wrapping_add(1)
     }
     /// `ledger(a)` (WIRE-027).
+    // @spec NC-GYM-CARD-RULES-WIRE-027
     #[inline]
     pub fn ledger(&self, account: u32) -> u32 {
-        let _ = account;
-        todo!()
+        self.first_ledger.wrapping_add(account)
     }
     /// `statement(a, c)` (WIRE-028).
+    // @spec NC-GYM-CARD-RULES-WIRE-028
     #[inline]
     pub fn statement(&self, account: u32, cycle: u32) -> u32 {
-        let _ = (account, cycle);
-        todo!()
+        self.first_statement.wrapping_add(account.wrapping_mul(self.statements)).wrapping_add(cycle)
     }
     /// `approval(a, n)` (WIRE-029).
+    // @spec NC-GYM-CARD-RULES-WIRE-029
     #[inline]
     pub fn approval(&self, account: u32, request: u32) -> u32 {
-        let _ = (account, request);
-        todo!()
+        self.first_approval.wrapping_add(account.wrapping_mul(self.params.approvals)).wrapping_add(request)
     }
     /// The issuer that holds account `a`, `1 + (a mod I)` (WIRE-032). `I <= 65,535`, so it fits a `u16`.
+    // @spec NC-GYM-CARD-RULES-WIRE-032
     #[inline]
     pub fn issuer_of(&self, account: u32) -> u16 {
-        let _ = account;
-        todo!()
+        (1 + account % self.params.issuers) as u16
     }
 
     /// What slot `slot` is, `None` at or above `slot_count` (§2.4; WIRE-025 to WIRE-031). Divides; for reports and checkers.
+    // @spec NC-GYM-CARD-RULES-WIRE-025, NC-GYM-CARD-RULES-WIRE-026, NC-GYM-CARD-RULES-WIRE-027, NC-GYM-CARD-RULES-WIRE-028, NC-GYM-CARD-RULES-WIRE-029, NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-031, NC-GYM-CARD-RULES-WIRE-115
     pub fn locate(&self, slot: u32) -> Option<SlotId> {
-        let _ = slot;
-        todo!()
+        if u64::from(slot) >= self.slot_count {
+            None
+        } else if slot >= self.first_approval {
+            let k = slot - self.first_approval;
+            Some(SlotId::Approval { account: k / self.params.approvals, request: k % self.params.approvals })
+        } else if slot >= self.first_statement {
+            let k = slot - self.first_statement;
+            Some(SlotId::Statement { account: k / self.statements, cycle: k % self.statements })
+        } else if slot >= self.first_ledger {
+            Some(SlotId::Ledger { account: slot - self.first_ledger })
+        } else if slot >= 1 {
+            Some(SlotId::Auth { account: slot - 1 })
+        } else {
+            Some(SlotId::World)
+        }
     }
     /// The slot ids of one kind, a contiguous range (§2.4): its start is the kind's first slot, its length
     /// their number (also `f` and `z` of `world-design.md` §8.3, kind 14).
+    // @spec NC-GYM-CARD-RULES-WIRE-025, NC-GYM-CARD-RULES-WIRE-030
     pub fn slots(&self, kind: SlotKind) -> Range<u64> {
-        let _ = kind;
-        todo!()
+        let [ledger, statement, approval] = [self.first_ledger, self.first_statement, self.first_approval].map(u64::from);
+        match kind {
+            SlotKind::World => 0..1,
+            SlotKind::Auth => 1..ledger,
+            SlotKind::Ledger => ledger..statement,
+            SlotKind::Statement => statement..approval,
+            SlotKind::Approval => approval..self.slot_count,
+        }
     }
     /// The account whose AUTH slot `slot` is, `None` when it is no AUTH slot (WIRE-071, WIRE-077). No division.
+    // @spec NC-GYM-CARD-RULES-WIRE-026
     #[inline]
     pub fn account_of_auth(&self, slot: u32) -> Option<u32> {
-        let _ = slot;
-        todo!()
+        let account = slot.wrapping_sub(1);
+        (account < self.params.accounts).then_some(account)
     }
     /// The request number of `slot` when it lies in the approval block of `account`, else `None`
     /// (`engine-design.md` §3.1; WIRE-078, WIRE-079). No division.
+    // @spec NC-GYM-CARD-RULES-WIRE-031, NC-GYM-CARD-RULES-WIRE-115
     #[inline]
     pub fn request_in_block(&self, account: u32, slot: u32) -> Option<u32> {
-        let _ = (account, slot);
-        todo!()
+        // In 64 bits, so that an account outside the plan cannot wrap onto another's block.
+        let block = u64::from(self.first_approval) + u64::from(account) * u64::from(self.params.approvals);
+        let request = u64::from(slot).wrapping_sub(block);
+        (account < self.params.accounts && request < u64::from(self.params.approvals)).then_some(request as u32)
     }
 
-    /// The stored second of a timestamp, `(ts − OPEN_NS) / 10^9` as a `u32` (§2.2; WIRE-016). Wraps below `OPEN_NS`.
+    /// The stored second of a timestamp, `(ts − OPEN_NS) / 10^9` as a `u32` (§2.2; WIRE-016).
+    ///
+    /// Below `OPEN_NS` the value is unspecified: no accepted data record and no effective TICK has such a
+    /// timestamp, so no output can show it. This function wraps there and does not panic.
+    // @spec NC-GYM-CARD-RULES-WIRE-016, NC-GYM-CARD-RULES-WIRE-022
     #[inline]
     pub fn stored_second(&self, timestamp_ns: u64) -> u32 {
-        let _ = timestamp_ns;
-        todo!()
+        (timestamp_ns.wrapping_sub(self.open_ns) / SECOND_NS) as u32
     }
 }
