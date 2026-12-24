@@ -182,11 +182,10 @@ fn parameters_the_rules_refuse_give_the_manifest_error() {
         ("N = 65,536", |p| p.approvals_per_account = 65_536),
         ("I = 0", |p| p.issuers = 0),
         ("I = 65,536", |p| p.issuers = 65_536),
-        // 1 + 66,000 × (2 + 1 + 65,535) is above 2^32 − 1.
-        ("slot_count", |p| (p.accounts, p.approvals_per_account) = (66_000, 65_535)),
+        // 1 + 65,535 × (2 + 1 + 65,534) is 2^32, one above the limit.
+        ("slot_count", |p| (p.accounts, p.approvals_per_account) = (65_535, 65_534)),
     ];
-    for (what, edit) in refused {
-        let mut m = manifest();
+    for ((what, edit), mut m) in refused.into_iter().flat_map(|r| [(r, manifest()), (r, manifest_2())]) {
         edit(&mut m.params);
         let e = run_constants(&m).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{what}: {e}");
@@ -198,10 +197,10 @@ fn parameters_the_rules_refuse_give_the_manifest_error() {
         ("START_DAY = 60,000", |p| (p.start_date, p.end_date) = (60_000, 60_000)),
         ("DAYS = 3,660", |p| p.end_date = p.start_date + 3_659),
         ("N and I = 65,535", |p| (p.approvals_per_account, p.issuers) = (65_535, 65_535)),
-        ("slot_count", |p| (p.accounts, p.approvals_per_account) = (65_000, 65_535)),
+        // 1 + 69,762 × (2 + 1 + 61,563) is 2^32 − 3; no two-day range gives the two values between.
+        ("slot_count", |p| (p.accounts, p.approvals_per_account) = (69_762, 61_563)),
     ];
-    for (what, edit) in accepted {
-        let mut m = manifest();
+    for ((what, edit), mut m) in accepted.into_iter().flat_map(|a| [(a, manifest()), (a, manifest_2())]) {
         edit(&mut m.params);
         assert!(run_constants(&m).is_ok(), "{what}");
     }
@@ -218,7 +217,6 @@ fn a_rules_version_that_is_neither_1_nor_2_gives_the_manifest_error() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-143
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_run_constants_of_the_two_versions_differ_in_the_version_and_the_tag_alone() {
     let (one, two) = (run_constants(&manifest()).unwrap(), run_constants(&manifest_2()).unwrap());
     assert_eq!((one.rules_version(), two.rules_version()), (1, 2));
@@ -358,7 +356,6 @@ fn under_version_1_the_operators_know_no_payment() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-143
 #[test]
-#[ignore = "needs lanes wire, world-params, ops"]
 fn under_version_2_the_operators_take_a_payment_in() {
     let at = u64::from(START_DAY) * DAY_NS;
     let world = SimWorld::new();
@@ -371,7 +368,6 @@ fn under_version_2_the_operators_take_a_payment_in() {
 /// mark every page. The two accounts lie on different pages of the table.
 // @spec NC-GYM-CARD-ENGINE-OPS-048
 #[test]
-#[ignore = "needs lanes wire, world-params, ops"]
 fn a_payment_taken_in_is_part_of_the_next_commit_without_a_tick_between_them() {
     let mut m = manifest_2();
     m.params.accounts = 200;
@@ -453,7 +449,6 @@ fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_consta
 
 // @spec NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-143
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_tick_function_is_called_once_with_a_settlement_under_version_2() {
     settlement_is_wrapped_once(&manifest_2(), 2);
 }
@@ -527,7 +522,6 @@ fn what_start_would_refuse_is_still_assembled() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-019, NC-GYM-CARD-ENGINE-RUN-011
 #[test]
-#[ignore = "needs lane world-params"]
 fn what_start_would_refuse_is_still_assembled_under_version_2_and_a_bad_partition_is_not() {
     assembles_what_start_refuses(&manifest_2());
     let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
@@ -614,7 +608,6 @@ const ADDED: [&str; 10] = [
 
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
-#[ignore = "needs lane world-params"]
 fn an_image_of_the_same_stream_under_the_other_rules_version_is_foreign() {
     let (one, two) = (manifest(), manifest_2());
     // The two manifests differ as the requirement says, and in nothing else.

@@ -1059,7 +1059,6 @@ fn a_manifest_of_rules_version_1_runs_its_stream_under_version_1() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-144
 #[test]
-#[ignore = "needs lanes wire, world-params, ops"]
 fn a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2() {
     let dir = scratch("runs-version-2");
     write_records(&dir, &stream_with_a_payment());
@@ -1069,20 +1068,22 @@ fn a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_stopped_run_is_not_resumed_under_the_other_rules_version() {
     let dir = stopped_dir("other-version", 2);
     to_version_2(&dir);
     refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-045
+// @spec NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-036
 #[test]
 fn a_bad_manifest_is_reported_before_a_stream_of_the_wrong_length() {
-    let dir = good_dir("manifest-before-length");
-    edit_manifest(&dir, "format = 1\n", "format = 2\n");
-    write(&dir, "ingress.bin", b"short");
-    refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    // The reader refuses the first; the second passes the reader and is refused by the check of its lines.
+    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 3\n")] {
+        let dir = good_dir("manifest-before-length");
+        edit_manifest(&dir, from, to);
+        write(&dir, "ingress.bin", b"short");
+        refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    }
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-039, NC-GYM-CARD-ENGINE-RUN-040, NC-GYM-CARD-ENGINE-RUN-136
