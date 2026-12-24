@@ -187,9 +187,10 @@ fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofErr
 
 /// `attack determinism` (PROOF-237 to PROOF-241, PROOF-478). Its assertions are `stream-repeats`,
 /// `seeds-differ`, `runs-agree` and `kill-lists-agree`. The source scan is a test of [`super::scan`].
-// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-478
+// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-PROOF-524
 pub fn determinism(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let mut report = SuiteReport::new(Suite::Determinism, context.scale);
+    report.single_case = context.case.is_some();
     let mut ids = vec!["stream-repeats".to_owned(), "seeds-differ".to_owned(), "kill-lists-agree".to_owned()];
     ids.extend(streams(context.scale).iter().map(|s| format!("runs-agree:{s}")));
     if let Some(wanted) = &context.case {

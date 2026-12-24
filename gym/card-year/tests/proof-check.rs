@@ -321,3 +321,20 @@ fn without_kept_images_v18_is_evaluated_against_the_other_savepoint_file() {
     ends(&o, 0);
     assert!(!text(&o).lines().any(|l| l.contains("skipped")), "{}", text(&o));
 }
+
+// @spec NC-GYM-CARD-PROOF-524
+#[test]
+fn the_suite_invariants_runs_the_one_case_named_and_refuses_an_id_that_names_none() {
+    let run = |id: &str| invariants(&SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("one-case"), case: Some(id.to_owned()) });
+    for id in ["golden", "hostile-short-killed"] {
+        let report = run(id).unwrap();
+        assert!(report.passed() && report.single_case, "{}", report.render());
+        assert_eq!((report.cases_passed, report.cases_failed), (1, 0));
+        let prefix = format!("{id}: ");
+        assert!(report.assertions.len() > 2 && report.assertions.keys().all(|name| name.starts_with(&prefix)), "{}", report.render());
+    }
+    // `dense` is a case of the larger scales only.
+    for id in ["short", "dense", "hostile-short", ""] {
+        assert_eq!(run(id).unwrap_err().exit, 64, "{id:?}");
+    }
+}

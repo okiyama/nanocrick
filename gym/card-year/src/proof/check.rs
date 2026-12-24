@@ -503,7 +503,7 @@ const KILLS: u32 = 25;
 
 /// `attack invariants` (PROOF-197 to PROOF-200). Every assertion is named `<case>: <invariant>` and counted per
 /// barrier, so that an invariant that was never evaluated over a stream is below its floor.
-// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
+// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-524
 pub fn invariants(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let mut cases = cases(context.scale);
     if let Some(id) = &context.case {
@@ -513,6 +513,7 @@ pub fn invariants(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
         }
     }
     let mut report = SuiteReport::new(Suite::Invariants, context.scale);
+    report.single_case = context.case.is_some();
     for part in pool::run_cases(cases, |case| run_case(context, &case)) {
         report.merge(part?);
     }

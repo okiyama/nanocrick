@@ -758,3 +758,46 @@ fn determinism_passes_at_the_fast_scale() {
     assert_clean(&report, "runs-agree", 2);
     assert_clean(&report, "kill-lists-agree", 1);
 }
+
+// ---- One case -----------------------------------------------------------------------------------
+
+/// `context` with `--case id`.
+fn one_case(name: &str, id: &str) -> SuiteContext {
+    SuiteContext { case: Some(id.to_owned()), ..context(name, Scale::Fast) }
+}
+
+/// One case ran, passed and is judged without floors.
+fn assert_one_case(report: &SuiteReport, assertion: &str) {
+    assert!(report.passed(), "{}", report.render());
+    assert!(report.single_case);
+    assert_eq!((report.cases_passed, report.cases_failed), (1, 0), "{}", report.render());
+    assert_clean(report, assertion, 1);
+}
+
+// @spec NC-GYM-CARD-PROOF-524
+#[test]
+fn the_matrix_runs_the_one_case_named_and_refuses_an_id_that_names_none() {
+    for (id, assertion) in [("dense:2,1/b1/r1/v1", "cells-equal"), ("dense:process/2,1", "processes-equal")] {
+        let report = matrix::matrix(&one_case("one-cell", id)).unwrap();
+        assert_one_case(&report, assertion);
+        let made: Vec<&str> = report.assertions.keys().map(String::as_str).collect();
+        assert_eq!(made, [assertion], "{id}");
+    }
+    // The second names a cell of the larger scales only.
+    for id in ["dense", "dense:3/b7/r1024/v0", "short:2,1/b1/r1/v1", ""] {
+        assert_eq!(matrix::matrix(&one_case("no-cell", id)).unwrap_err().exit, 64, "{id:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-524
+#[test]
+fn determinism_runs_the_one_case_named_and_refuses_an_id_that_names_none() {
+    for (id, assertion) in [("seeds-differ", "seeds-differ"), ("runs-agree:short", "runs-agree")] {
+        let report = determinism::determinism(&one_case("one-determinism", id)).unwrap();
+        assert_one_case(&report, assertion);
+        assert_eq!(report.assertions.len(), 1, "{id}");
+    }
+    for id in ["runs-agree", "runs-agree:golden", "seeds", ""] {
+        assert_eq!(determinism::determinism(&one_case("no-determinism", id)).unwrap_err().exit, 64, "{id:?}");
+    }
+}

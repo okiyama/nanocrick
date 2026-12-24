@@ -222,10 +222,11 @@ fn process_name(partition: &&'static [usize]) -> String {
 
 /// `attack matrix` (PROOF-165 to PROOF-173). Its assertions are `ingress-equal`, `cells-equal`,
 /// `processes-equal` and `cell-count`.
-// @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166, NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-173
+// @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166, NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-524
 pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;
     let mut report = SuiteReport::new(Suite::Matrix, scale);
+    report.single_case = context.case.is_some();
     let wanted = |stream: &str, name: String| context.case.as_ref().is_none_or(|case| *case == format!("{stream}:{name}"));
     let mut planned = (0, 0);
     for name in streams(scale) {
