@@ -81,10 +81,11 @@ fn a_version_and_phase_that_misses_its_floor_by_one_kill_fails_the_suite_by_its_
 #[test]
 fn a_floor_is_half_of_the_measured_number_and_at_least_1() {
     for (v, s, p) in (0..2).flat_map(|v| (0..3).flat_map(move |s| (0..6).map(move |p| (v, s, p)))) {
-        let measured = MEASURED[v][s][p];
+        // `long` contains every case of `release` and has its floors.
+        let measured = MEASURED[v][s.min(1)][p];
         assert!(measured > 0, "version {}, {:?}, {}: nothing was measured", v + 1, SCALES[s], PLACES[p].1);
         assert_eq!(floor(v as u32 + 1, p, SCALES[s]), (measured / 2).max(1));
-        assert!(s == 0 || measured >= MEASURED[v][s - 1][p], "a larger scale runs every case of the smaller one");
+        assert!(measured >= MEASURED[v][0][p], "a larger scale runs every case of the smaller one");
     }
 }
 
@@ -425,7 +426,7 @@ fn suite(name: &str, id: &str, credits: Option<u32>) -> SuiteReport {
 fn a_resumed_life_that_credits_the_payment_twice_or_never_fails_the_aimed_case_by_name_beside_the_check_of_the_root() {
     std::thread::scope(|scope| {
         for id in ["P2-aimed", "P21-aimed"] {
-            for (credits, found) in [(2, "5000"), (0, "0")] {
+            for (credits, found) in [(2, "found 5000"), (0, "found 0")] {
                 scope.spawn(move || {
                     let report = suite(&format!("credits-{id}-{credits}"), id, Some(credits));
                     assert!(!report.passed(), "{}", report.render());
@@ -457,17 +458,13 @@ impl Finished {
         let spec = KillRunSpec {
             dir: at.join("case"),
             binary: binary(&at, None, ":"),
-            // As the suite plans it, but for the values read after each kill, which are not the subject here.
             kill: KillChoice::Plans(plans(&AIMED[1], &predicted(&stream))),
             check_invariants: false,
             scale: Some(Scale::Fast),
             stream,
         };
-        let mut run = kill_run_with(&spec, demands(&P2_AIMED)).unwrap();
+        let run = kill_run_of(&P2_AIMED, &spec).unwrap();
         assert_eq!(run.end, CommandEnd::default(), "{:?}", run.end);
-        if !run.assertions.iter().any(|a| a.0 == VALUES) {
-            run.assertions.push((VALUES, 49, 0));
-        }
         Finished { at, run }
     }
     /// What the suite says of the case when `killed/` was damaged in this way, and whether the directory stayed.
@@ -543,6 +540,24 @@ fn a_finished_aimed_run_passes_and_goes_and_with_any_damage_to_its_outputs_or_li
         bytes[70] ^= 1;
         std::fs::write(dir.join("egress.bin"), bytes).unwrap();
     });
+    fails("dead-letter", assertion::KILLED_ORACLE, "dlq", &|dir| {
+        let mut bytes = std::fs::read(dir.join("dlq.bin")).unwrap();
+        bytes.extend([7; 128]);
+        std::fs::write(dir.join("dlq.bin"), bytes).unwrap();
+    });
+    // A kill of the list that is not there, and a restore of one call more, by number, epoch and call.
+    let without = |lives: &mut Vec<LifeRecord>| drop(lives.remove(3 + 7));
+    let one_more = |lives: &mut Vec<LifeRecord>| lives[3 + 28].evidence.as_mut().unwrap().calls = Some(18);
+    let changes: [(&str, &dyn Fn(&mut Vec<LifeRecord>), &[&str]); 2] =
+        [("no-call-7", &without, &["kill 10", "epoch 25", "call 7"]), ("call-18", &one_more, &["kill 31", "epoch 25", "18"])];
+    for (what, change, details) in changes {
+        let mut run = finished.run.clone();
+        change(&mut run.lives);
+        let (report, stays) = finished.judged_run(what, run, |_| ());
+        assert!(!report.passed_with(&[]) && stays, "{what}: {}", report.render());
+        let named = |f: &String| f.contains(ALL_LANDED) && details.iter().all(|d| f.contains(d));
+        assert!(report.failures.iter().any(named), "{what}: {}", report.render());
+    }
     // The lines of a barrier in the middle: ingress, egress and DLQ offset, and the root.
     for (what, at) in [("ingress", 4), ("egress-offset", 5), ("dlq-offset", 6)] {
         fails(what, EVERY_BARRIER, "epoch 40", &|dir| {
@@ -638,7 +653,7 @@ fn the_module_that_computes_the_root_names_no_crate_of_the_engine() {
     let code: Vec<&str> = source.lines().filter(|l| !l.trim_start().starts_with("//")).collect();
     assert!(code.iter().any(|l| l.contains("Sha256")), "the hash is taken here");
     for line in code {
-        for word in ["nanocrick", "nc_abi", "nc_conformance", "nc_datagen", "savepoint::", "merkle"] {
+        for word in ["nanocrick", "nc_abi", "nc_conformance", "nc_datagen", "savepoint::", "image::", "merkle"] {
             assert!(!line.contains(word), "{word}: {line}");
         }
     }
@@ -665,7 +680,7 @@ fn the_reference_of_the_schedule_over_year_is_held_to_the_oracle_before_the_firs
             check_invariants: false,
             scale: Some(Scale::Long),
         };
-        let mut run = kill_run_with(&spec, demands(&YEAR_CASE)).unwrap();
+        let mut run = kill_run_of(&YEAR_CASE, &spec).unwrap();
         hold(&YEAR_CASE, &mut run, &spec.dir.join("killed"));
         run
     };
@@ -675,6 +690,10 @@ fn the_reference_of_the_schedule_over_year_is_held_to_the_oracle_before_the_firs
     for name in [assertion::ORACLE, assertion::KILLED_ORACLE, EVERY_BARRIER] {
         assert_eq!(count(&sound, name), Some((1, 0)), "{name}");
     }
+    // Exit code 0 of a finishing life that left no line of itself: the end was not reached.
+    let unlined = rehearse("no-life-line", "[ \"${PWD##*/}\" = killed ] && sed -i '/^life/d' epochs.tsv");
+    assert!(unlined.end.failed.iter().any(|f| f.contains(assertion::FINISHED) && f.contains("no line")), "{:?}", unlined.end);
+    assert_eq!((count(&unlined, EVERY_BARRIER), count(&unlined, assertion::KILLED_ORACLE)), (None, None));
     let changed = rehearse("changed", "LC_ALL=C tr '\\001' '\\002' < egress.bin > changed && mv changed egress.bin");
     assert_eq!(count(&changed, assertion::ORACLE), Some((1, 1)));
     assert!(changed.lives.is_empty(), "no life of that run is started");
