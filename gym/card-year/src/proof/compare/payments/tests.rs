@@ -1071,9 +1071,9 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
     let report = attacked("all", None, &SOUND);
     assert!(report.passed(), "{}", report.render());
     assert_eq!((report.cases_passed, report.cases_failed), (41, 0));
-    // Payment cases, rejected cases and calendar are compared barrier by barrier.
+    // Every case is compared barrier by barrier.
     for (name, times) in [
-        (super::super::AGREES, 22 + 15 + 1),
+        (super::super::AGREES, 22 + 15 + 1 + 3),
         (assertion::PIPELINE, 22),
         (assertion::ORACLE, 22),
         (assertion::STOPPED, 22),
@@ -1191,6 +1191,23 @@ fn a_pipeline_that_runs_a_stream_without_payments_otherwise_at_version_2_fails_t
     assert_eq!(failures("P0-versions", &damaged), [assertion::VERSIONS]);
     let egress = Twin { pipeline: |name, ran| if name == "golden-versions-1" { ran.outputs.egress.clear() }, ..SOUND };
     assert_eq!(failures("golden-versions", &egress), [assertion::VERSIONS]);
+}
+
+// A case that compares two runs with each other must not pass because neither has a table.
+// @spec NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-650
+#[test]
+fn a_case_of_two_runs_fails_when_tables_are_missing_from_both_or_a_run_disagrees_with_the_oracle() {
+    let damages: [fn(&str, &mut Ran); 4] = [
+        |_, ran| ran.outputs.tables.clear(),
+        |_, ran| drop(ran.outputs.tables.pop_first()),
+        |name, ran| if name.ends_with('2') { ran.comparison.compared.pop(); },
+        |name, ran| if !name.ends_with('2') { ran.comparison.sinks_whole = None; },
+    ];
+    for id in ["golden-versions", "P0-versions", "P1-and-P2"] {
+        for (i, pipeline) in damages.into_iter().enumerate() {
+            assert_eq!(failures(id, &Twin { pipeline, ..SOUND }), [super::super::AGREES], "{id}, damage {i}");
+        }
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-649
