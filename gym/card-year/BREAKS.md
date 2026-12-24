@@ -1247,8 +1247,8 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-061 A panic in one case ended the whole `attack` without a report
 
 - Class: harness
-- Status: mitigated (a panic inside a case of `sim`, `power` or `barriers`, or outside the cases of any suite, still ends the command;
-  stated in proof-design.md §13.2)
+- Status: mitigated (a panic outside the cases of a suite, such as one while `matrix` prepares a stream, still ends the
+  command with exit 101)
 - Claim: none; the command does not pass, so no verdict is wrong
 - Found by: zero-context inspection of the matrix, revision `1d54da5`, with a planted panic
 - Reproduce: no command: shown by a plant. With one cell that panics, `card-year attack matrix determinism` exited
@@ -1257,9 +1257,8 @@ that command and a line it printed; where none does, the reproduction says so.
   the others.
 - Root cause: `gym/card-year/src/proof/pool.rs` resumed the panic of a case on the caller.
 - Fix: `f3c556c` and `aeebdc7` for `oracle` and `invariants` (NC-GYM-CARD-PROOF-821), `a6f6ca8` for `matrix`,
-  `determinism`, `engine` and `kills`: the case fails with the panic's message and the others run. A panic in a case of
-  `sim`, `power` or `barriers` still ends `attack` with exit 101 and no report (`proof-design.md` §13.2); the one
-  panic those suites were known to raise is B-045.
+  `determinism`, `engine` and `kills`, `86ede47` for `barriers` and `external`: the case fails with the panic's message
+  and the others run. `sim` and `power` do the same since `625261e` (B-045).
 - Guard: `gym/card-year/tests/proof-core/files.rs`:
   `a_case_that_panics_is_an_error_with_its_message_and_the_other_cases_keep_their_results`;
   `gym/card-year/src/proof/compare/tests.rs`:
