@@ -220,7 +220,7 @@ Several operators in one library use prefixed exports, `nc_op_<name>_*`, where `
 - `algebra_flags`: `NC_ALG_ASSOCIATIVE` (`0x01`), `NC_ALG_COMMUTATIVE` (`0x02`), `NC_ALG_STICKY_ONLY` (`0x04`, meaning every byte this operator owns that shares an 8-byte word with another operator's owned byte is a sticky `0→1` flag; it claims nothing about the operator's other fields);
 - a NUL-padded name.
 
-**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`, and 4 reserved zero bytes at offset 20. It carries no tick id or tick timestamp: operators never observe ticks, which only the runtime's `TickHandler` receives (runtime LLD §4).
+**`nc_op_ctx_t` (24 bytes)** carries `epoch_id`, `op_index`, `op_count`, `abi_version`, and 4 reserved zero bytes at offset 20. It carries no tick id or tick timestamp: operators never observe ticks, which only the pipeline's tick handler receives (runtime LLD §4).
 
 **Verdicts:**
 

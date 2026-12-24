@@ -193,7 +193,7 @@ A broken bound must stop the run, not write into the next account's slots. At an
 
 ### 4.4 Cost that follows from the design
 
-After every handler call the runtime marks the whole table dirty, whatever the handler wrote (`NC-CORE-RT-027`). In a well-formed stream every CHECKPOINT follows a TICK, so every commit writes and hashes the full table. This is measured in `gym/card-year/RESULTS.md` and is the subject of request 3 in §8.
+`Settlement` is a `TickHandler`, so the runtime marks the whole table dirty after every call, whatever the handler wrote (`NC-CORE-RT-085`). In a well-formed stream every CHECKPOINT follows a TICK, so every commit writes and hashes the full table. This is measured in `gym/card-year/RESULTS.md` and is the subject of request 3 in §8.
 
 ## 5. Running
 

@@ -44,6 +44,12 @@ The first release: the reference implementation packaged as a library.
 - `nanocrick-core`: `nc_core::phases` (with `fs`), timers of where a pipeline run spends its time
   (`enable`, `snapshot`, `reset`, `Phase`, `PHASES`). Off unless enabled; `nc-rust run` enables them
   when `NC_PHASE_TIMERS` is set and writes a `phases_ns` line to stderr before its stop line.
+- `nanocrick-core` (with `fs`), re-exported by `nanocrick` at its root and in its `prelude`:
+  `MarkingTickHandler`, `MarkingTable` and `PipelineBuilder::marking_tick_handler`, a tick handler
+  whose view of the table marks each page it hands out for writing, so that a commit writes the
+  pages the handler took and not the whole table. `TickHandler` and `PipelineBuilder::tick_handler`
+  keep their signatures and the whole-table commit, so a consumer has nothing to change. A builder
+  given a handler of each kind is refused by `build()` with `NC-E-USAGE`.
 
 ### Changed
 - `NC-CORE-RT-083` (tick handlers): the determinism contract now states explicitly that derived memory a handler keeps between calls (an index of slots, a spatial grid) must equal a rebuild from the table at the start of every call, and that a hint naming slots to re-read may only change when that memory is updated. No code change; `zoo/petri` relies on it.
