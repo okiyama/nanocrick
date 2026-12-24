@@ -121,7 +121,8 @@ fn the_time_bounds_hold_at_the_least_and_the_greatest_accepted_range() {
     }
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-070, NC-GYM-CARD-ENGINE-OPS-006
+/// At version 1, where 5 is a code without a kind; `payments.rs` has the same at version 2.
+// @spec NC-GYM-CARD-RULES-WIRE-070, NC-GYM-CARD-ENGINE-OPS-006, NC-GYM-CARD-RULES-WIRE-129, NC-GYM-CARD-ENGINE-OPS-038
 #[test]
 fn every_category_code_but_1_to_4_is_rejected() {
     let mut e = Edge::small();

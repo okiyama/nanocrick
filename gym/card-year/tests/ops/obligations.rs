@@ -6,10 +6,10 @@ use crate::support::*;
 use nanocrick::WireRecord;
 use nc_datagen::SplitMix64;
 
-const NAMES: [&str; 3] = ["card.edge", "card.network", "card.issuer"];
+pub const NAMES: [&str; 3] = ["card.edge", "card.network", "card.issuer"];
 
 /// Records of every sort, half of them with a route result for `card.issuer` to read.
-fn records(w: &World, seed: u64, count: usize) -> Vec<(WireRecord, [u8; 64])> {
+pub fn records(w: &World, seed: u64, count: usize) -> Vec<(WireRecord, [u8; 64])> {
     let mut rng = SplitMix64::new(seed);
     (0..count)
         .map(|_| {

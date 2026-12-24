@@ -228,7 +228,8 @@ fn openings_record_legs_and_clearings_are_dropped_whether_or_not_they_change_the
     }
 }
 
-// @spec NC-GYM-CARD-ENGINE-OPS-035, NC-GYM-CARD-ENGINE-OPS-036
+/// At version 1, where 5 is a code without a kind; `payments.rs` has the same at version 2.
+// @spec NC-GYM-CARD-ENGINE-OPS-035, NC-GYM-CARD-ENGINE-OPS-036, NC-GYM-CARD-ENGINE-OPS-042, NC-GYM-CARD-ENGINE-OPS-043
 #[test]
 fn a_record_of_no_known_kind_is_dropped_and_changes_nothing() {
     let w = World::small();

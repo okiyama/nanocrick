@@ -14,13 +14,17 @@ pub const EMIT: Verdict = 1;
 pub const DROP: Verdict = 2;
 pub const REJECT: Verdict = 3;
 
-/// `category_code` of the four record kinds (§3.2).
+/// `category_code` of the four record kinds of rules version 1 (§3.2).
 pub const ACCOUNT_OPEN: u16 = 1;
 pub const AUTH_DECIDE: u16 = 2;
 pub const AUTH_RECORD: u16 = 3;
 pub const CLEARING: u16 = 4;
 pub const KINDS: [u16; 4] = [ACCOUNT_OPEN, AUTH_DECIDE, AUTH_RECORD, CLEARING];
 pub const PAYMENT_KINDS: [u16; 3] = [AUTH_DECIDE, AUTH_RECORD, CLEARING];
+/// `category_code` of the kind that rules version 2 adds. The three kinds above it are legs of a card
+/// payment; this one is money the cardholder sends.
+pub const PAYMENT: u16 = 5;
+pub const KINDS_2: [u16; 5] = [ACCOUNT_OPEN, AUTH_DECIDE, AUTH_RECORD, CLEARING, PAYMENT];
 
 /// Slot bytes each chain index owns (`engine-design.md` §3).
 pub const MASKS: [u64; 3] = [0, 0x0000_00FF_0000_0000, 0x0000_0000_FFFF_FFFF];
@@ -41,6 +45,8 @@ pub struct World {
     pub i: u32,
     pub start_day: u32,
     pub days: u32,
+    /// The rules version, 1 unless [`World::at`] says otherwise.
+    pub r: u32,
     pub constants: RunConstants,
 }
 
@@ -48,7 +54,20 @@ impl World {
     pub fn new(a: u32, start_day: u32, days: u32, n: u32, i: u32, c: u32) -> World {
         let params = RunParams { accounts: a, start_day, days, approvals: n, issuers: i, rules_version: 1, run_tag: 0xCA4D };
         let constants = RunConstants::new(&params).expect("the parameters are in range");
-        World { a, c, n, i, start_day, days, constants }
+        World { a, c, n, i, start_day, days, r: 1, constants }
+    }
+    /// The same world under rules version `r`.
+    pub fn at(self, r: u32) -> World {
+        let params = RunParams {
+            accounts: self.a,
+            start_day: self.start_day,
+            days: self.days,
+            approvals: self.n,
+            issuers: self.i,
+            rules_version: r,
+            run_tag: 0xCA4D,
+        };
+        World { r, constants: RunConstants::new(&params).expect("the parameters are in range"), ..self }
     }
     /// Five accounts, forty requests each, three issuers, January and February 2028 (two statements).
     /// AUTH 1 to 5, LEDGER 6 to 10, STATEMENT 11 to 20, APPROVAL 21 to 220; 221 slots.
@@ -70,6 +89,9 @@ impl World {
 
     pub fn auth(&self, a: u32) -> u32 {
         1 + a
+    }
+    pub fn ledger(&self, a: u32) -> u32 {
+        1 + self.a + a
     }
     pub fn approval(&self, a: u32, n: u32) -> u32 {
         let (big_a, c, big_n) = (u64::from(self.a), u64::from(self.c), u64::from(self.n));
@@ -105,10 +127,19 @@ impl World {
         r.payload[14..16].copy_from_slice(&self.issuer(a).to_le_bytes());
         sealed(r)
     }
+    /// A well addressed, sealed `PAYMENT` of `amount` cents to account `a` with payment number `m`.
+    pub fn payment(&self, a: u32, m: u16, amount: i64) -> WireRecord {
+        let mut r = self.blank(PAYMENT, self.ledger(a), amount);
+        r.payload[0..4].copy_from_slice(&self.auth(a).to_le_bytes());
+        r.payload[4..6].copy_from_slice(&m.to_le_bytes());
+        sealed(r)
+    }
     /// A well addressed record of any kind.
     pub fn record(&self, kind: u16, a: u32, n: u32, amount: i64) -> WireRecord {
         if kind == ACCOUNT_OPEN {
             self.opening(a, amount, 15)
+        } else if kind == PAYMENT {
+            self.payment(a, n as u16, amount)
         } else {
             self.leg(kind, a, n, amount)
         }
@@ -130,7 +161,8 @@ impl World {
     pub fn any_record(&self, rng: &mut SplitMix64) -> WireRecord {
         let a = below(rng, self.a);
         let n = below(rng, self.n);
-        let mut r = self.record(pick(rng, &KINDS), a, n, 1 + (rng.next() % 99_999_999) as i64);
+        let kinds: &[u16] = if self.r == 2 { &KINDS_2 } else { &KINDS };
+        let mut r = self.record(pick(rng, kinds), a, n, 1 + (rng.next() % 99_999_999) as i64);
         let edits = rng.next() % 4;
         for _ in 0..edits {
             match rng.next() % 12 {
@@ -270,6 +302,20 @@ impl Auth {
             holds_window: u32_at(s, 28),
         }
     }
+}
+
+/// The two fields intake writes on a LEDGER slot at rules version 2 (§4.4): `payments_window`, six
+/// bytes from 32, and `payment_next`, two bytes from 38.
+pub fn payments_of(s: &[u8; 64]) -> (u64, u16) {
+    (u64::from(u32_at(s, 32)) | u64::from(u16_at(s, 36)) << 32, u16_at(s, 38))
+}
+/// The slot with these two fields replaced and every other byte as it was.
+pub fn with_payments(slot: &[u8; 64], payments_window: u64, payment_next: u16) -> [u8; 64] {
+    assert!(payments_window < 1 << 48, "payments_window has 48 bits");
+    let mut s = *slot;
+    s[32..38].copy_from_slice(&payments_window.to_le_bytes()[..6]);
+    s[38..40].copy_from_slice(&payment_next.to_le_bytes());
+    s
 }
 
 /// An APPROVAL slot (§4.6; WIRE-106).

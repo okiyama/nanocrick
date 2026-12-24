@@ -3,6 +3,7 @@
 //! trivial operators, a tick handler, 130 slots on three pages, and a stream of six epochs with rejected
 //! control records in it. A life of it is a process of its own: this test binary, started again.
 
+use super::super::check::{CheckReport, Invariant};
 use super::super::common::ProofError;
 use super::super::epochs::{EpochLine, Epochs, LifeLine, Mark};
 use super::super::plan::{Cut, Kill, KillClass, KillIndex};
@@ -194,7 +195,7 @@ fn unhex(text: &str) -> Vec<u8> {
 pub(crate) type Log = Arc<Mutex<Vec<String>>>;
 
 /// Records kept in the file `toy.tsv` and in `kept-<epoch id>`. `refuse` names a write that fails: `life`,
-/// `epoch <id>` or `keep <id>`. `violate <id>` makes the check of that epoch find a violation instead, and
+/// `epoch <id>` or `keep <id>`; `lose life` drops the `life` line without a word. `violate <id>` makes the check of that epoch find a violation instead, and
 /// `the verdict` ends a life that did all its work with exit 1.
 pub(crate) struct ToyRecords {
     dir: PathBuf,
@@ -223,6 +224,9 @@ impl Records for ToyRecords {
         Ok(epochs(&self.dir).lives.len() as u64)
     }
     fn life(&mut self, l: &LifeLine) -> Result<(), ProofError> {
+        if self.refuse == "lose life" {
+            return Ok(());
+        }
         self.append("life", format!("life {} {} {}\n", l.life, l.epoch_id, l.ingress))
     }
     fn has_epoch(&self, epoch_id: u64) -> bool {
@@ -240,19 +244,25 @@ impl Records for ToyRecords {
         std::fs::copy(image, self.dir.join(format!("kept-{epoch_id}"))).unwrap();
         Ok(())
     }
-    fn check(&mut self, image: &Path, h: &SavepointHeader) -> Result<Vec<super::Violation>, ProofError> {
+    fn check(&mut self, image: &Path, h: &SavepointHeader) -> Result<CheckReport, ProofError> {
         // What is checked is on disk, whole and valid.
         assert_eq!(savepoint::verify(image).unwrap().epoch_id, h.epoch_id);
         self.log.lock().unwrap().push(format!("check {}", h.epoch_id));
         let violation = super::Violation {
-            invariant: super::super::check::Invariant::V(1),
+            invariant: Invariant::V(1),
             epoch_id: h.epoch_id,
             slot: 3,
             field: "toy",
             expected: "1".into(),
             found: "2".into(),
         };
-        Ok(if self.refuse == format!("violate {}", h.epoch_id) { vec![violation] } else { Vec::new() })
+        // Epochs 2 and 14 allow less than the others.
+        let skipped: &[u8] = if h.epoch_id == 2 { &[14, 18] } else if h.epoch_id == 14 { &[18] } else { &[] };
+        Ok(CheckReport {
+            violations: if self.refuse == format!("violate {}", h.epoch_id) { vec![violation] } else { Vec::new() },
+            evaluated: (1..=18).filter(|v| !skipped.contains(v)).map(Invariant::V).collect(),
+            skipped: skipped.iter().map(|&v| (Invariant::V(v), "toy")).collect(),
+        })
     }
 }
 

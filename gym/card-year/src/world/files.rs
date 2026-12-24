@@ -94,6 +94,16 @@ pub(crate) fn file_facts(path: &Path) -> Result<FileFacts, WorldError> {
     }
 }
 
+/// Reads a whole stream file through one open: its bytes, and the facts of these bytes. 66 and 74 as [`file_facts`].
+// @spec NC-GYM-CARD-WORLD-104, NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211, NC-GYM-CARD-WORLD-320
+pub(crate) fn read_stream(path: &Path) -> Result<(Vec<u8>, FileFacts), WorldError> {
+    let mut file = File::open(path).map_err(|e| input_error(path, &e))?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes).map_err(|e| failed("read", path, &e))?;
+    let facts = FileFacts { bytes: bytes.len() as u64, sha256: Sha256::digest(&bytes).into() };
+    Ok((bytes, facts))
+}
+
 /// What the table of §5.4 says about a target directory, when it does not refuse.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Target {
@@ -216,7 +226,7 @@ fn remove_temporaries(files: &mut dyn Files, dir: &Path) {
 /// Step 3 of §5.4: writes the manifest through `ingress.manifest.tmp` (WORLD-080, WORLD-081, WORLD-208, WORLD-234).
 ///
 /// A failure before the rename leaves an `ingress.manifest` that stood there; one after it leaves none.
-// @spec NC-GYM-CARD-WORLD-077, NC-GYM-CARD-WORLD-081, NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-208, NC-GYM-CARD-WORLD-234
+// @spec NC-GYM-CARD-WORLD-077, NC-GYM-CARD-WORLD-081, NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-208, NC-GYM-CARD-WORLD-234, NC-GYM-CARD-WORLD-236
 pub(crate) fn write_manifest(files: &mut dyn Files, dir: &Path, manifest: &Manifest) -> Result<(), WorldError> {
     let (tmp, path) = (dir.join(MANIFEST_TMP), dir.join(MANIFEST));
     let mut renamed = false;

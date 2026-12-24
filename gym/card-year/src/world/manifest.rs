@@ -1,7 +1,7 @@
 // lane: world-params
 //! The manifest: its one text form, its reader and the stream identity (`world-design.md` §6, §11).
 
-use super::params::{decimal, hex_digit, hex_u64, PAYMENT_SETTINGS};
+use super::params::{decimal, hex_digit, hex_u64};
 use super::{mutation_kinds, MutationRequest, Rules, WorldError, WorldParams};
 use crate::wire::{RecordClass, RecordKind};
 use sha2::{Digest, Sha256};
@@ -69,7 +69,7 @@ impl RecordCounts {
             RecordClass::Data(RecordKind::AuthDecide) => &mut self.auth_decide,
             RecordClass::Data(RecordKind::AuthRecord) => &mut self.auth_record,
             RecordClass::Data(RecordKind::Clearing) => &mut self.clearing,
-            RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: count a PAYMENT"),
+            RecordClass::Data(RecordKind::Payment) => &mut self.payment,
             RecordClass::Other => &mut self.other,
         };
         *line = line.wrapping_add(1);
@@ -160,6 +160,7 @@ impl Manifest {
     ///
     /// Versions, counts and the slot plan are read as they stand; `check` judges them.
     // @spec NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-214, NC-GYM-CARD-WORLD-215, NC-GYM-CARD-WORLD-216, NC-GYM-CARD-WORLD-217, NC-GYM-CARD-WORLD-218
+    // @spec NC-GYM-CARD-WORLD-278, NC-GYM-CARD-WORLD-279, NC-GYM-CARD-WORLD-280, NC-GYM-CARD-WORLD-313
     pub fn parse(bytes: &[u8]) -> Result<Manifest, WorldError> {
         let text = std::str::from_utf8(bytes).map_err(|_| refusal("it is not ASCII text"))?;
         let mut lines = Lines { rest: text.split_inclusive('\n') };
@@ -167,17 +168,14 @@ impl Manifest {
         let kind = lines.read("kind", |v| [Kind::WellFormed, Kind::Mutated, Kind::Edited].into_iter().find(|k| k.name() == v))?;
         let generator_version = lines.read("generator_version", decimal)?;
         let rules_version: u32 = lines.read("rules_version", decimal)?;
-        let mut params = WorldParams::slice();
-        for (name, _) in WorldParams::slice().fields() {
+        let mut params = WorldParams { rules: Rules::of(rules_version), ..WorldParams::slice() };
+        for (name, _) in params.fields() {
             let value = lines.value(name)?;
             params.set(name, value).map_err(|e| refusal(e.message))?;
         }
-        if rules_version == 2 {
-            let first = lines.value(PAYMENT_SETTINGS[0])?;
-            todo!("rules version 2: read the payment settings from {first:?} on");
-        }
-        params.rules = Rules::of(rules_version);
         params.validate_settings().map_err(|e| refusal(e.message))?;
+        // A line that only rules version 2 has; at any other version the next line must be another one.
+        let payment_line = |lines: &mut Lines, name| if rules_version == 2 { lines.read(name, decimal) } else { Ok(0) };
         let manifest = Manifest {
             generator_version,
             params,
@@ -189,7 +187,7 @@ impl Manifest {
                 auth_decide: lines.read("records_auth_decide", decimal)?,
                 auth_record: lines.read("records_auth_record", decimal)?,
                 clearing: lines.read("records_clearing", decimal)?,
-                payment: 0,
+                payment: payment_line(&mut lines, "records_payment")?,
                 tick: lines.read("records_tick", decimal)?,
                 checkpoint: lines.read("records_checkpoint", decimal)?,
                 end_of_stream: lines.read("records_end_of_stream", decimal)?,
@@ -201,8 +199,8 @@ impl Manifest {
                 requests_expected_declined: lines.read("requests_expected_declined", decimal)?,
                 clearings: lines.read("clearings", decimal)?,
                 clearings_beyond_range: lines.read("clearings_beyond_range", decimal)?,
-                payments: 0,
-                payments_beyond_range: 0,
+                payments: payment_line(&mut lines, "payments")?,
+                payments_beyond_range: payment_line(&mut lines, "payments_beyond_range")?,
             },
             ingress_bytes: lines.read("ingress_bytes", decimal)?,
             ingress_sha256: lines.read("ingress_sha256", sha256_of_hex)?,
@@ -233,10 +231,9 @@ impl Manifest {
     }
     /// The canonical text (§6.1; WORLD-090 to WORLD-096).
     // @spec NC-GYM-CARD-WORLD-090, NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-094, NC-GYM-CARD-WORLD-214
+    // @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-276, NC-GYM-CARD-WORLD-303
     pub fn to_bytes(&self) -> Vec<u8> {
-        if let Rules::V2(_) = self.params.rules {
-            todo!("rules version 2: the text of a manifest with its ten further lines");
-        }
+        let has_payments = matches!(self.params.rules, Rules::V2(_));
         let mut text = String::new();
         let mut line = |name: &str, value: &dyn std::fmt::Display| writeln!(text, "{name} = {value}").expect("a String takes every write");
         line("format", &1);
@@ -253,6 +250,9 @@ impl Manifest {
         line("records_auth_decide", &self.records.auth_decide);
         line("records_auth_record", &self.records.auth_record);
         line("records_clearing", &self.records.clearing);
+        if has_payments {
+            line("records_payment", &self.records.payment);
+        }
         line("records_tick", &self.records.tick);
         line("records_checkpoint", &self.records.checkpoint);
         line("records_end_of_stream", &self.records.end_of_stream);
@@ -262,6 +262,10 @@ impl Manifest {
         line("requests_expected_declined", &self.world.requests_expected_declined);
         line("clearings", &self.world.clearings);
         line("clearings_beyond_range", &self.world.clearings_beyond_range);
+        if has_payments {
+            line("payments", &self.world.payments);
+            line("payments_beyond_range", &self.world.payments_beyond_range);
+        }
         line("ingress_bytes", &self.ingress_bytes);
         line("ingress_sha256", &hex(&self.ingress_sha256));
         match &self.derivation {
