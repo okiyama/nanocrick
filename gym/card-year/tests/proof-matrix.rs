@@ -11,7 +11,7 @@ use nc_gym_card::proof::matrix::{self, cells, differing_outputs, expectation, go
 use nc_gym_card::proof::memory::{run_in_memory, MemoryRun};
 use nc_gym_card::proof::predict::{self, PaymentModel};
 use nc_gym_card::proof::rundir::COMMAND_LOCK;
-use nc_gym_card::proof::{digest, generate_cmd, Scale, SuiteContext, SuiteReport};
+use nc_gym_card::proof::{digest, generate_cmd, ProofError, Scale, SuiteContext, SuiteReport};
 use nc_gym_card::run::{files, run_constants, Topology};
 use nc_gym_card::wire::{self, record, ApprovalSlot, RecordClass, RecordKind, SlotKind, StatementSlot, WorldSlot};
 use nc_gym_card::world::{mutation_kinds, ActivityClass, Category, Derivation, Kind, LimitBand, Manifest, Rules, WorldParams};
@@ -79,13 +79,13 @@ fn the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_t
 }
 
 // At the engine's defaults, 4096 and 1024, two of the four default cells repeat a cell of the
-// product. The line says 20 cells, so 20 run, of which 18 differ.
+// product. The line says 21 cells, so 21 run, of which 19 differ.
 // @spec NC-GYM-CARD-PROOF-166
 #[test]
-fn the_fast_matrix_is_four_default_cells_and_sixteen_corner_cells() {
+fn the_fast_matrix_is_four_default_cells_sixteen_corner_cells_and_one_verified_stage() {
     let all = cells(Scale::Fast);
-    assert_eq!(all.len(), 20);
-    let mut expected = BTreeSet::new();
+    assert_eq!(all.len(), 21);
+    let mut expected = BTreeSet::from([Cell { partition: PARTITIONS[0], batch_size: None, ring_capacity: None, verify_ownership: true }]);
     for partition in PARTITIONS {
         expected.insert(Cell { partition, batch_size: None, ring_capacity: None, verify_ownership: false });
     }
@@ -115,7 +115,7 @@ fn a_cell_is_assembled_with_its_own_partition_batch_ring_and_verification() {
 // @spec NC-GYM-CARD-PROOF-167
 #[test]
 fn a_stream_with_one_cell_too_few_or_too_many_fails_the_suite() {
-    for (scale, right) in [(Scale::Fast, 20), (Scale::Release, 60), (Scale::Long, 60)] {
+    for (scale, right) in [(Scale::Fast, 21), (Scale::Release, 60), (Scale::Long, 60)] {
         assert_eq!(wrong_cell_count("dense", scale, right), None);
         for wrong in [0, right - 1, right + 1, 80 - right] {
             let failure = wrong_cell_count("dense", scale, wrong).unwrap_or_else(|| panic!("{scale:?} accepts {wrong} cells"));
@@ -164,14 +164,49 @@ fn assert_clean(report: &SuiteReport, assertion: &str, evaluated: u64) {
 }
 
 // The processes run over every stream of the scale.
-// @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-RULES-INV-027
+// @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-812, NC-GYM-CARD-PROOF-813, NC-GYM-CARD-RULES-INV-027
 #[test]
 fn the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary() {
     let report = matrix::matrix(&context("suite", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_clean(&report, "cells-equal", 4 * 20);
+    assert_clean(&report, "cells-equal", 4 * 21);
+    for assertion in ["topology-witnessed", "epochs-equal"] {
+        assert_clean(&report, assertion, 4 * (21 + process_partitions().len() as u64));
+    }
     assert_clean(&report, "cell-count", 4);
     assert_clean(&report, "processes-equal", 4 * process_partitions().len() as u64);
+}
+
+// @spec NC-GYM-CARD-PROOF-810
+#[test]
+fn a_run_in_memory_witnesses_the_topology_it_was_asked_for() {
+    let s = stream("witness", "short");
+    let whole = Topology { partition: Some(vec![1, 2]), batch_size: Some(7), ring_capacity: Some(2), verify_ownership: true };
+    for asked in [whole, Topology::default()] {
+        assert_eq!(run_in_memory(&s.manifest, s.records.clone(), &asked, false).unwrap().topology, asked);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-811, NC-GYM-CARD-PROOF-035
+#[test]
+fn the_command_run_prints_the_topology_it_was_given_and_nothing_of_the_engines_default_one() {
+    let dir = scratch("topology-line");
+    let printed = |name: &str, flags: &[&str]| {
+        let dir = dir.join(name);
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(["run", "--fixture", "short", "--dir", dir.to_str().unwrap()]).args(flags).output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        (String::from_utf8(output.stdout).unwrap(), std::fs::read_to_string(dir.join("digest.txt")).unwrap())
+    };
+    let (default, kept) = printed("default", &[]);
+    assert_eq!(default, kept);
+    assert!(!default.contains("topology"), "{default}");
+    for (name, flags, line) in [
+        ("all", &["--partition", "2,1", "--batch", "7", "--ring", "2", "--verify-ownership"][..], "topology   partition 2,1, batch 7, ring 2, ownership verification on\n"),
+        ("one", &["--partition", "3"], "topology   partition 3, batch -, ring -, ownership verification off\n"),
+        ("other", &["--batch", "9"], "topology   partition -, batch 9, ring -, ownership verification off\n"),
+    ] {
+        assert_eq!(printed(name, flags), (format!("{line}{default}"), default.clone()), "one line more on stdout and none in digest.txt");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-173
@@ -632,6 +667,38 @@ fn one_cell_or_the_oracle_in_disagreement_over_one_stream_leaves_every_golden_as
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-480, NC-GYM-CARD-PROOF-814
+#[test]
+fn goldens_that_cannot_all_be_written_leave_every_old_one_and_the_command_exits_1() {
+    for in_the_way in ["golden/ingress.sha256", "hostile/dlq.sha256", "hostile/digest"] {
+        let dir = old_goldens("write-fails");
+        // Nothing can be written under the name of a directory.
+        std::fs::remove_file(dir.join(in_the_way)).unwrap();
+        std::fs::create_dir(dir.join(in_the_way)).unwrap();
+        let listed = || ["golden", "hostile"].map(|n| entries(&dir.join(n)));
+        let before = listed();
+        let end = write_agreed(&dir, &[candidate("golden", outputs(1)), candidate("hostile", outputs(20))], &mut Vec::new()).unwrap();
+        assert!(end.failed.len() == 1 && end.failed[0].contains(in_the_way), "a failed check means exit 1: {:?}", end.failed);
+        assert_eq!(listed(), before, "{in_the_way}");
+        for file in ["golden", "hostile"].iter().flat_map(|n| GOLDEN_FILES.map(|f| format!("{n}/{f}"))).filter(|f| f != in_the_way) {
+            assert_eq!(std::fs::read_to_string(dir.join(&file)).unwrap(), "77".repeat(32) + "\n", "{file}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-480, NC-GYM-CARD-PROOF-815
+#[test]
+fn a_cell_or_an_oracle_that_ends_with_an_error_leaves_every_golden_and_the_command_exits_1() {
+    let dir = old_goldens("write-error");
+    let before = [golden_text(&dir.join("golden")), golden_text(&dir.join("hostile"))];
+    let found = vec![("golden", Ok(candidate("golden", outputs(1)))), ("hostile", Err(ProofError::new(70, "the oracle gave up")))];
+    let end = matrix::write_if_all_ended(&dir, found, &mut Vec::new()).unwrap();
+    assert!(end.failed.len() == 1 && end.failed[0].contains("hostile") && end.failed[0].contains("the oracle gave up"), "{:?}", end.failed);
+    assert_eq!([golden_text(&dir.join("golden")), golden_text(&dir.join("hostile"))], before);
+    let end = matrix::write_if_all_ended(&dir, vec![("golden", Ok(candidate("golden", outputs(1))))], &mut Vec::new()).unwrap();
+    assert_eq!((end.failed, Golden::read_from(&dir.join("golden")).unwrap()), (vec![], outputs(1)));
+}
+
 /// The real model, with one bit of one slot changed from the given push on.
 struct Liar {
     model: nc_gym_card_oracle::Model,
@@ -836,8 +903,8 @@ fn the_matrix_runs_the_one_case_named_and_refuses_an_id_that_names_none() {
     for (id, assertion) in [("dense:2,1/b1/r1/v1", "cells-equal"), ("dense:process/2,1", "processes-equal")] {
         let report = matrix::matrix(&one_case("one-cell", id)).unwrap();
         assert_one_case(&report, assertion);
-        let made: Vec<&str> = report.assertions.keys().map(String::as_str).collect();
-        assert_eq!(made, [assertion], "{id}");
+        let made: BTreeSet<&str> = report.assertions.keys().map(String::as_str).collect();
+        assert_eq!(made, BTreeSet::from([assertion, "epochs-equal", "topology-witnessed"]), "{id}");
     }
     // The second names a cell of the larger scales only.
     for id in ["dense", "dense:3/b7/r1024/v0", "short:2,1/b1/r1/v1", ""] {

@@ -7,6 +7,7 @@ use crate::run::files::{INGRESS, MANIFEST};
 use crate::wire::record;
 use crate::world::{generate, mutate, mutation_kinds, Manifest, MutationRequest, WorldParams};
 use nanocrick::WireRecord;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -223,15 +224,74 @@ impl Golden {
     /// Writes the five files into `dir`, which is made if it is missing (PROOF-265).
     // @spec NC-GYM-CARD-PROOF-265
     pub fn write_golden_files(&self, dir: &Path) -> Result<(), ProofError> {
-        let failed = |path: &Path, e: std::io::Error| ProofError::new(74, format!("{}: {e}", path.display()));
-        std::fs::create_dir_all(dir).map_err(|e| failed(dir, e))?;
-        for (file, value) in GOLDEN_FILES.into_iter().zip([self.ingress, self.egress, self.dlq, self.export, self.digest]) {
-            let path = dir.join(file);
-            let text: String = value.iter().map(|b| format!("{b:02x}")).chain(["\n".to_owned()]).collect();
-            std::fs::write(&path, text).map_err(|e| failed(&path, e))?;
-        }
-        Ok(())
+        write_golden_files_together(&[(dir.to_owned(), *self)])
     }
+}
+
+/// Writes the goldens of several directories, all of them or, after an error, none: every file is written beside the
+/// old one and synced before the first is renamed, and a rename that fails puts the old files back (PROOF-814). Only a
+/// loss of power between two renames can leave new files beside old ones.
+// @spec NC-GYM-CARD-PROOF-265, NC-GYM-CARD-PROOF-814
+pub fn write_golden_files_together(goldens: &[(PathBuf, Golden)]) -> Result<(), ProofError> {
+    let mut files = Vec::new();
+    for (dir, g) in goldens {
+        std::fs::create_dir_all(dir).map_err(|e| failed(dir, &e))?;
+        for (file, value) in GOLDEN_FILES.into_iter().zip([g.ingress, g.egress, g.dlq, g.export, g.digest]) {
+            let text: String = value.iter().map(|b| format!("{b:02x}")).chain(["\n".to_owned()]).collect();
+            files.push((dir.join(file), text.into_bytes()));
+        }
+    }
+    replace_together(&files, &mut |from, to| std::fs::rename(from, to))?;
+    goldens.iter().try_for_each(|(dir, _)| std::fs::File::open(dir).and_then(|d| d.sync_all()).map_err(|e| failed(dir, &e)))
+}
+
+fn failed(path: &Path, e: &std::io::Error) -> ProofError {
+    ProofError::new(74, format!("{}: {e}", path.display()))
+}
+
+/// The name under which a file waits beside the one it replaces.
+fn beside(path: &Path) -> PathBuf {
+    path.with_added_extension("new")
+}
+
+/// Replaces every file by its new bytes or, after an error, none.
+fn replace_together(files: &[(PathBuf, Vec<u8>)], rename: &mut dyn FnMut(&Path, &Path) -> std::io::Result<()>) -> Result<(), ProofError> {
+    let mut old = Vec::new();
+    for (path, _) in files {
+        old.push(match std::fs::read(path) {
+            Ok(bytes) => Some(bytes),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(failed(path, &e)),
+        });
+    }
+    let write_beside = |path: &Path, bytes: &[u8]| -> std::io::Result<()> {
+        let mut file = std::fs::File::create(beside(path))?;
+        file.write_all(bytes)?;
+        file.sync_all()
+    };
+    let mut renamed = 0;
+    let written = files.iter().try_for_each(|(path, bytes)| write_beside(path, bytes).map_err(|e| failed(path, &e)));
+    let result = written.and_then(|()| {
+        files.iter().try_for_each(|(path, _)| {
+            rename(&beside(path), path).map_err(|e| failed(path, &e))?;
+            renamed += 1;
+            Ok(())
+        })
+    });
+    let Err(mut error) = result else { return Ok(()) };
+    for (at, (path, _)) in files.iter().enumerate() {
+        let restored = match &old[at] {
+            _ if at >= renamed => Ok(()),
+            Some(bytes) => write_beside(path, bytes).and_then(|()| std::fs::rename(beside(path), path)),
+            None => std::fs::remove_file(path),
+        };
+        if let Err(e) = restored {
+            error = ProofError::new(error.exit, format!("{error}; and {} could not be put back: {e}", path.display()));
+        }
+        // The ones that were never written or are renamed by now do not exist.
+        let _ = std::fs::remove_file(beside(path));
+    }
+    Err(error)
 }
 
 /// The 32 bytes of exactly 64 lowercase hexadecimal digits.
@@ -249,4 +309,40 @@ pub(super) fn hash_of_hex(text: &[u8]) -> Option<[u8; 32]> {
         *byte = digit(pair[0])? << 4 | digit(pair[1])?;
     }
     Some(hash)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // @spec NC-GYM-CARD-PROOF-814
+    #[test]
+    fn whichever_rename_fails_every_file_is_as_it_was_and_none_is_left_beside_it() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp").join(format!("proof-matrix-replace-{}", std::process::id()));
+        // The third file does not exist before.
+        let files: Vec<(PathBuf, Vec<u8>)> = ["a.sha256", "b.sha256", "c", "digest"].iter().map(|f| (dir.join(f), b"new".to_vec())).collect();
+        for fails_at in 0..=files.len() {
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            for at in [0, 1, 3] {
+                std::fs::write(&files[at].0, format!("old {at}")).unwrap();
+            }
+            let mut calls = 0;
+            let result = replace_together(&files, &mut |from, to| {
+                assert!(files.iter().all(|(path, _)| calls > 0 || std::fs::read(beside(path)).unwrap() == b"new"), "renamed before all were written");
+                calls += 1;
+                if calls > fails_at { Err(std::io::Error::other("planted")) } else { std::fs::rename(from, to) }
+            });
+            let found: Vec<Option<String>> = files.iter().map(|(path, _)| std::fs::read_to_string(path).ok()).collect();
+            if fails_at == files.len() {
+                result.unwrap();
+                assert!(found.iter().all(|f| f.as_deref() == Some("new")), "{found:?}");
+            } else {
+                assert!(result.unwrap_err().to_string().contains("planted"));
+                assert_eq!(found, [Some("old 0".to_owned()), Some("old 1".to_owned()), None, Some("old 3".to_owned())], "{fails_at}");
+            }
+            assert!(files.iter().all(|(path, _)| !beside(path).exists()), "{fails_at}");
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

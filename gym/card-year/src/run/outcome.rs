@@ -2,7 +2,7 @@
 //! What `start` returns for a run the engine finished (`engine-design.md` §5.1, §5.5).
 
 use super::files::{self, RECORD_BYTES};
-use super::{Expected, Options};
+use super::{Expected, Options, Topology};
 use nanocrick::savepoint::validate_bytes;
 use nanocrick::{NcError, RunReport, StopReason};
 use std::io::ErrorKind;
@@ -16,6 +16,8 @@ mod tests;
 pub struct Outcome {
     /// The engine's report, unchanged.
     pub report: RunReport,
+    /// The topology the engine's builder was given; `None` stands for its default.
+    pub topology: Topology,
     /// Where the run began, as the engine used it.
     pub resume: ResumePoint,
     /// The end checks.

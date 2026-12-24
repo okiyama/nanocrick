@@ -11,7 +11,7 @@ const OPERATORS: usize = 3;
 const MAX_RECORDS: usize = 1 << 20;
 
 /// How the pipeline is split and sized. `None` leaves the engine's default (§2, §5.1; RUN-007 to RUN-010, RUN-099).
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Topology {
     /// Stage sizes over the three operators.
     pub partition: Option<Vec<usize>>,

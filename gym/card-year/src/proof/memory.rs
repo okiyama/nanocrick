@@ -6,7 +6,7 @@ use super::compare::Subject;
 use super::epochs::{EpochLine, Epochs, LifeLine, Mark};
 use super::image::{export_bytes, Image};
 use super::ProofError;
-use crate::run::{assemble, Options, Seams, Topology};
+use crate::run::{assemble_witnessed, Options, Seams, Topology};
 use crate::world::Manifest;
 use nanocrick::savepoint::{OpenMode, Storage};
 use nanocrick::{NcError, Pipeline, RunReport, SavepointHeader, WireRecord};
@@ -22,6 +22,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 pub struct MemoryRun {
     /// The engine's report.
     pub report: RunReport,
+    /// The topology the engine's builder was given; `None` stands for its default.
+    pub topology: Topology,
     /// Egress bytes.
     pub egress: Vec<u8>,
     /// DLQ bytes.
@@ -150,7 +152,12 @@ pub fn run_in_memory(
     keep_images: bool,
 ) -> Result<MemoryRun, ProofError> {
     let options = Options { topology: topology.clone(), stop_at_epoch: None };
-    let raw = execute(ingress, keep_images, |seams| assemble(manifest, &options, Path::new(BASE), seams, Ok))?;
+    let mut witnessed = Topology::default();
+    let raw = execute(ingress, keep_images, |seams| {
+        let (pipeline, topology) = assemble_witnessed(manifest, &options, Path::new(BASE), seams, Ok)?;
+        witnessed = topology;
+        Ok(pipeline)
+    })?;
     let image = |bytes: &[u8]| Image::from_bytes(bytes).map_err(|why| ProofError::new(70, format!("a committed image is not valid: {why}")));
     let mut epochs = Epochs { lives: vec![LifeLine { life: 0, epoch_id: 0, ingress: 0 }], epochs: Vec::new() };
     let mut images = Vec::new();
@@ -164,7 +171,7 @@ pub fn run_in_memory(
         Some(file) => export_bytes(&image(file)?),
         None => Vec::new(),
     };
-    Ok(MemoryRun { report: raw.report, egress: raw.egress, dlq: raw.dlq, export, epochs, images })
+    Ok(MemoryRun { report: raw.report, topology: witnessed, egress: raw.egress, dlq: raw.dlq, export, epochs, images })
 }
 
 /// A run in memory as the comparison with the oracle sees it. Its images must have been kept.

@@ -1,7 +1,7 @@
 // lane: run-assemble
 //! `assemble`, the one place where a card-year pipeline is built (`engine-design.md` §2, §5.1).
 
-use super::{run_constants, Options};
+use super::{run_constants, Options, Topology};
 use crate::ops::chain;
 use crate::settle::Settlement;
 use crate::wire::{LAYOUT_ID, PROFILE_ID};
@@ -44,6 +44,27 @@ where
     T: TickHandler,
     F: FnOnce(Settlement) -> Result<T, NcError>,
 {
+    assemble_witnessed(manifest, options, base, seams, wrap_tick).map(|(pipeline, _)| pipeline)
+}
+
+/// [`assemble`] with the topology the engine's builder was given, noted at the builder calls and not read from
+/// `options`; `None` stands for the engine's default.
+// @spec NC-GYM-CARD-PROOF-810
+pub fn assemble_witnessed<S, E, D, St, T, F>(
+    manifest: &Manifest,
+    options: &Options,
+    base: &Path,
+    seams: Seams<S, E, D, St>,
+    wrap_tick: F,
+) -> Result<(Pipeline, Topology), NcError>
+where
+    S: Source + 'static,
+    E: Sink + 'static,
+    D: Sink + 'static,
+    St: Storage + Send + 'static,
+    T: TickHandler,
+    F: FnOnce(Settlement) -> Result<T, NcError>,
+{
     let constants = run_constants(manifest)?;
     let Seams { source, egress, dlq, storage } = seams;
     let (source, settlement) = Settlement::with_source(constants, source);
@@ -51,8 +72,8 @@ where
     build_with(constants.slot_count(), chain(&constants), options, base, Seams { source, egress, dlq, storage }, tick)
 }
 
-/// The builder calls of §2 for a chain and a handler that are already made. [`assemble`] is the one caller
-/// outside tests, which hand in a chain of their own.
+/// The builder calls of §2 for a chain and a handler that are already made, and the topology they passed on.
+/// [`assemble_witnessed`] is the one caller outside tests, which hand in a chain of their own.
 // @spec NC-GYM-CARD-ENGINE-RUN-007, NC-GYM-CARD-ENGINE-RUN-008, NC-GYM-CARD-ENGINE-RUN-009, NC-GYM-CARD-ENGINE-RUN-010, NC-GYM-CARD-ENGINE-RUN-014
 fn build_with<S, E, D, St, T>(
     slot_count: u64,
@@ -61,7 +82,7 @@ fn build_with<S, E, D, St, T>(
     base: &Path,
     seams: Seams<S, E, D, St>,
     tick: T,
-) -> Result<Pipeline, NcError>
+) -> Result<(Pipeline, Topology), NcError>
 where
     S: Source + 'static,
     E: Sink + 'static,
@@ -70,12 +91,14 @@ where
     T: TickHandler,
 {
     let topology = &options.topology;
+    let verify_ownership = topology.verify_ownership;
+    let mut given = Topology { verify_ownership, ..Topology::default() };
     let mut builder = Pipeline::builder()
         .layout(LAYOUT_ID)
         .profile(PROFILE_ID)
         .slot_count(slot_count)
         .operators(operators)
-        .verify_ownership(topology.verify_ownership)
+        .verify_ownership(verify_ownership)
         .tick_handler(tick)
         .source(seams.source)
         .sink(seams.egress)
@@ -85,17 +108,20 @@ where
     // A value not given is left to the engine, so its default is written down nowhere here.
     if let Some(sizes) = &topology.partition {
         builder = builder.partition(sizes);
+        given.partition = Some(sizes.clone());
     }
     if let Some(records) = topology.batch_size {
         builder = builder.batch_size(records);
+        given.batch_size = Some(records);
     }
     if let Some(records) = topology.ring_capacity {
         builder = builder.ring_capacity(records);
+        given.ring_capacity = Some(records);
     }
     if let Some(epoch) = options.stop_at_epoch {
         builder = builder.stop_at_epoch(epoch);
     }
-    builder.build()
+    Ok((builder.build()?, given))
 }
 
 #[cfg(test)]

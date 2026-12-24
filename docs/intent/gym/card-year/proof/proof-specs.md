@@ -95,7 +95,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-425** — Where `--keep-images` is given, if a selected epoch has no file in `images/` when `card-year run` completes and no check failed, then `card-year run` shall exit 2.
 - [ ] **NC-GYM-CARD-PROOF-033** — If the probe cannot copy a selected image to `images/`, then it shall print the error with the code name `NC-E-IO` to stderr and end the process with `std::process::exit(74)` from inside the seam call it is in.
 - [ ] **NC-GYM-CARD-PROOF-034** — When `card-year run` completes and a valid image exists, `export.bin` in the run directory shall hold the `savepoint export` of the newest valid image, also when a check failed.
-- [ ] **NC-GYM-CARD-PROOF-035** — When `card-year run` completes and a valid image exists, `digest.txt` in the run directory shall hold the text that `run` printed to stdout, also when a check failed.
+- [ ] **NC-GYM-CARD-PROOF-035** — When `card-year run` completes and a valid image exists, `digest.txt` in the run directory shall hold the text that `run` printed to stdout but for the line of PROOF-811, also when a check failed.
+- [ ] **NC-GYM-CARD-PROOF-811** — When `card-year run` prints its results and the engine was given a partition, a batch size, a ring capacity or ownership verification, it shall print before them to stdout one line with those four values as the engine was given them, and otherwise no such line.
 - [ ] **NC-GYM-CARD-PROOF-426** — If no valid image exists when `card-year run` completes, then it shall print no digest and exit 1.
 
 ### Digest
@@ -353,8 +354,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Matrix
 
 - [ ] **NC-GYM-CARD-PROOF-165** — The full topology matrix shall run every combination of partition `3`, `2,1`, `1,2`, `1,1,1`, batch size 1, 7, 4096, ring capacity 1, 2, 1024 and ownership verification on and off, with the explicit ring capacity 1024 alone for the partition `3`: 60 cells per stream.
-- [ ] **NC-GYM-CARD-PROOF-166** — Where the scale is `fast`, `card-year attack matrix` shall run 20 cells per stream: the four partitions at the default batch size and ring capacity without verification, and for each of the partitions `2,1` and `1,1,1` every combination of batch size 1 or 4096, ring capacity 1 or 1024 and verification on or off.
-- [ ] **NC-GYM-CARD-PROOF-167** — If `card-year attack matrix` ran other than 60 cells for a stream of the full matrix, or other than 20 for a stream of the `fast` one, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-166** — Where the scale is `fast`, `card-year attack matrix` shall run 21 cells per stream: the four partitions at the default batch size and ring capacity without verification, the partition `3` at those defaults with verification, and for each of the partitions `2,1` and `1,1,1` every combination of batch size 1 or 4096, ring capacity 1 or 1024 and verification on or off.
+- [ ] **NC-GYM-CARD-PROOF-167** — If `card-year attack matrix` ran other than 60 cells for a stream of the full matrix, or other than 21 for a stream of the `fast` one, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-168** — When a matrix cell over `golden` or `hostile` completes, `card-year attack matrix` shall fail unless its egress, DLQ, export and digest equal the committed goldens.
 - [ ] **NC-GYM-CARD-PROOF-169** — When a matrix cell over a stream without committed goldens completes, `card-year attack matrix` shall fail unless its outputs equal those of a separate run with the partition `3` and default settings, which does not count as a cell.
 - [ ] **NC-GYM-CARD-PROOF-170** — `card-year attack matrix` shall run over `golden`, `hostile` and `dense` at every scale.
@@ -363,6 +364,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-619** — Where the scale is `release` or `long`, `card-year attack matrix` shall also run the full matrix over `payments` and `hostile-payments`.
 - [ ] **NC-GYM-CARD-PROOF-172** — Where the scale is `long`, `card-year attack matrix` shall also run over the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-173** — When `card-year attack matrix` runs, it shall also run the partitions `3`, `2,1` and `1,1,1` as `card-year run` processes over real files and compare them with the same expected outputs.
+- [ ] **NC-GYM-CARD-PROOF-810** — When a pipeline is assembled, the card year shall note the partition, the batch size, the ring capacity and the ownership verification where it hands them to the engine's builder, and the reports of `start` and of a run in memory shall carry them.
+- [ ] **NC-GYM-CARD-PROOF-812** — When a matrix cell or a process of the matrix completes, `card-year attack matrix` shall fail unless the topology its run noted, for a process the one it printed, is the topology the case names.
+- [ ] **NC-GYM-CARD-PROOF-813** — When a matrix cell or a process of the matrix completes, `card-year attack matrix` shall fail unless its `epoch` lines equal, apart from the life number, those of a separate run in memory with the partition `3` and default settings.
 
 ### Invariants
 
@@ -577,9 +581,11 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-638** — When the text that a fresh `card-year run --fixture golden`, or `card-year report statements`, `card-year check` or `card-year compare --epochs all` over its directory, prints to stdout differs in any byte from the committed text of that command, the golden test shall fail.
 - [ ] **NC-GYM-CARD-PROOF-656** — No command shall write `stdout.txt`, `statements.txt`, `check.txt`, `compare.txt` or `texts-from.txt` in `gym/card-year/fixtures/golden/`.
 - [ ] **NC-GYM-CARD-PROOF-639** — No fixture of rules version 2 shall have committed goldens or committed texts.
-- [ ] **NC-GYM-CARD-PROOF-267** — When `card-year attack matrix --write-golden` runs, it shall write the goldens only if every cell of the matrix at the scale the command runs at, 20 cells per stream at `fast` and 60 at `release` and `long`, agrees with every other and the oracle agrees with the new outputs at every barrier.
+- [ ] **NC-GYM-CARD-PROOF-267** — When `card-year attack matrix --write-golden` runs, it shall write the goldens only if every cell of the matrix at the scale the command runs at, 21 cells per stream at `fast` and 60 at `release` and `long`, agrees with every other and the oracle agrees with the new outputs at every barrier.
 - [ ] **NC-GYM-CARD-PROOF-480** — If `card-year attack matrix --write-golden` does not write the goldens, then it shall exit 1 with the committed goldens unchanged.
 - [ ] **NC-GYM-CARD-PROOF-481** — When `card-year attack matrix --write-golden` runs, it shall compare no cell with the goldens committed before.
+- [ ] **NC-GYM-CARD-PROOF-814** — When `card-year attack matrix --write-golden` writes the goldens, it shall write and sync all files of all fixtures beside the committed ones before it renames the first, and if a write or a rename fails, it shall leave every committed golden as it was and exit 1.
+- [ ] **NC-GYM-CARD-PROOF-815** — If a cell or the oracle ends with an error during `card-year attack matrix --write-golden`, then the command shall write no golden and exit 1.
 - [ ] **NC-GYM-CARD-PROOF-268** — No command but `card-year attack matrix --write-golden` shall write the five files of committed goldens of a fixture.
 
 ## 5. Simulator sweeps and engine attacks

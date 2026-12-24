@@ -4,10 +4,12 @@
 use super::args::EpochSelection;
 use super::attack_cmd::{ended_by, failed_case};
 use super::compare::compare_with;
-use super::determinism::{empty_dir, run_command};
-use super::fixtures::{read, Golden, Stream};
+use super::determinism::{empty_dir, run_and_read, same_epochs};
+use super::epochs::Epochs;
+use super::fixtures::{read, write_golden_files_together, Golden, Stream};
 use super::memory::{run_in_memory, MemoryRun, MemorySubject};
 use super::predict::{self, PaymentModel};
+use super::run_cmd::topology_line;
 use super::rundir::{link_stream, EXPORT};
 use super::{pool, CommandEnd, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::files::{DLQ, EGRESS};
@@ -82,6 +84,9 @@ pub fn cells(scale: Scale) -> Vec<Cell> {
     if scale == Scale::Fast {
         product(&[&[2, 1], &[1, 1, 1]], &[1, 4096], &[1, 1024]);
         cells.extend(PARTITIONS.map(|partition| Cell { partition, batch_size: None, ring_capacity: None, verify_ownership: false }));
+        // The one verified cell in which every operator is compared with every other: between stages the engine
+        // leaves out the bytes that operators of other stages own.
+        cells.push(Cell { partition: &[3], batch_size: None, ring_capacity: None, verify_ownership: true });
     } else {
         product(&PARTITIONS, &[1, 7, 4096], &[1, 2, 1024]);
     }
@@ -106,7 +111,7 @@ pub fn streams(scale: Scale) -> Vec<&'static str> {
 // @spec NC-GYM-CARD-PROOF-167
 pub fn wrong_cell_count(stream: &str, scale: Scale, ran: usize) -> Option<String> {
     // Written down here, not taken from `cells`: the count guards that list.
-    let required = if scale == Scale::Fast { 20 } else { 60 };
+    let required = if scale == Scale::Fast { 21 } else { 60 };
     (ran != required).then(|| format!("{stream}: {ran} cells ran, {required} required at scale {}", scale.name()))
 }
 
@@ -160,8 +165,19 @@ pub fn golden_failures(golden: &Golden, ingress: &[u8; 32], outputs: impl FnOnce
     Ok(differing_outputs(golden, &found).into_iter().map(|name| format!("{name} differs from the committed golden")).collect())
 }
 
-/// A case and what it wrote.
-type Ran<C> = (C, Result<Golden, ProofError>);
+/// What a run left, and the topology it ran with.
+#[derive(Clone, Debug)]
+struct Observed {
+    /// The hashes of its outputs.
+    outputs: Golden,
+    /// A line for every barrier.
+    epochs: Epochs,
+    /// The [`topology_line`] of the values the engine's builder was given.
+    topology: Option<String>,
+}
+
+/// A case and what it left.
+type Ran<C> = (C, Result<Observed, ProofError>);
 
 /// How a list of cases is worked through: [`pool::run_cases`], or one after another in a test.
 type Pool<C> = fn(Vec<C>, &(dyn Fn(C) -> Ran<C> + Sync)) -> Vec<Ran<C>>;
@@ -171,50 +187,89 @@ fn on_threads<C: Send>(cases: Vec<C>, run: &(dyn Fn(C) -> Ran<C> + Sync)) -> Vec
 }
 
 /// Runs each cell under its own topology.
-fn run_cells(cells: Vec<Cell>, pool: Pool<Cell>, run: &(dyn Fn(&Topology) -> Result<Golden, ProofError> + Sync)) -> Vec<Ran<Cell>> {
+fn run_cells(cells: Vec<Cell>, pool: Pool<Cell>, run: &(dyn Fn(&Topology) -> Result<Observed, ProofError> + Sync)) -> Vec<Ran<Cell>> {
     pool(cells, &|cell| (cell, run(&cell.topology())))
 }
 
-/// Why a case fails, `None` when its outputs are the expected ones.
-fn case_failure(expected: &Golden, ran: &Result<Golden, ProofError>) -> Option<String> {
+/// Why the outputs of a case are not the expected ones, `None` when they are.
+fn case_failure(expected: &Golden, ran: &Result<Observed, ProofError>) -> Option<String> {
     match ran {
         Err(e) => Some(ended_by(e)),
         Ok(found) => {
-            let differing = differing_outputs(expected, found);
+            let differing = differing_outputs(expected, &found.outputs);
             (!differing.is_empty()).then(|| format!("differs from the expected outputs in: {}", differing.join(", ")))
         }
     }
+}
+
+/// The failure of a run whose engine was given another topology than the case names.
+// @spec NC-GYM-CARD-PROOF-812
+fn wrong_topology(asked: &Topology, found: &Observed) -> Option<String> {
+    let line = |line: Option<String>| line.map_or("the engine's default topology".to_owned(), |l| l.trim_end().to_owned());
+    let asked = topology_line(asked);
+    (found.topology != asked).then(|| format!("asked for: {}; ran with: {}", line(asked), line(found.topology.clone())))
 }
 
 fn outputs_of(stream: &Stream, run: &MemoryRun) -> Golden {
     Golden::of(stream.ingress_sha256, &run.egress, &run.dlq, &run.export)
 }
 
-/// The outputs of one run in memory.
-fn in_memory(stream: &Stream, topology: &Topology) -> Result<Golden, ProofError> {
-    Ok(outputs_of(stream, &run_in_memory(&stream.manifest, stream.records.clone(), topology, false)?))
+/// One run in memory.
+fn in_memory(stream: &Stream, topology: &Topology) -> Result<Observed, ProofError> {
+    let run = run_in_memory(&stream.manifest, stream.records.clone(), topology, false)?;
+    Ok(Observed { outputs: outputs_of(stream, &run), topology: topology_line(&run.topology), epochs: run.epochs })
 }
 
-/// The outputs of `card-year run` over a directory of its own. The digest is the one it printed.
-fn as_process(stream: &Stream, partition: &'static [usize], context: &SuiteContext) -> Result<Golden, ProofError> {
+/// The topology of a case that runs as a process.
+fn process_topology(partition: &&'static [usize]) -> Topology {
+    Topology { partition: Some(partition.to_vec()), ..Topology::default() }
+}
+
+/// `card-year run` over a directory of its own. The digest and the topology are those it printed.
+fn as_process(stream: &Stream, partition: &'static [usize], context: &SuiteContext) -> Result<Observed, ProofError> {
     let dir = empty_dir(&context.scratch, &format!("matrix-{}-process-{}", stream.name, sizes(partition).replace(',', "-")))?;
     link_stream(&stream.dir, &dir)?;
-    let digest = run_command(&context.binary, &dir, &["--partition".to_owned(), sizes(partition)]).map_err(|e| ProofError::new(1, e))?;
-    Ok(Golden { digest, ..Golden::of(stream.ingress_sha256, &read(&dir.join(EGRESS))?, &read(&dir.join(DLQ))?, &read(&dir.join(EXPORT))?) })
+    let (digest, stdout) = run_and_read(&context.binary, &dir, &["--partition".to_owned(), sizes(partition)]).map_err(|e| ProofError::new(1, e))?;
+    Ok(Observed {
+        outputs: Golden { digest, ..Golden::of(stream.ingress_sha256, &read(&dir.join(EGRESS))?, &read(&dir.join(DLQ))?, &read(&dir.join(EXPORT))?) },
+        epochs: Epochs::read(&dir)?,
+        topology: stdout.split_inclusive('\n').find(|line| line.starts_with("topology ")).map(str::to_owned),
+    })
 }
 
-/// Enters cases into the report. Each has the id `<stream>:<name>`, which `--case` takes.
-fn enter<C>(report: &mut SuiteReport, assertion: &str, stream: &str, expected: &Golden, ran: &[Ran<C>], name: impl Fn(&C) -> String) {
-    for (case, outputs) in ran {
-        let failure = case_failure(expected, outputs);
-        if failure.is_none() {
+/// The assertion that a run had the topology of its case.
+const TOPOLOGY: &str = "topology-witnessed";
+/// The assertion that a run left the same `epoch` lines as the separate run.
+const EPOCHS: &str = "epochs-equal";
+
+/// Enters cases into the report. Each has the id `<stream>:<name>`, which `--case` takes, and passes when its outputs,
+/// its `epoch` lines and the topology its run witnessed are the expected ones.
+// @spec NC-GYM-CARD-PROOF-812, NC-GYM-CARD-PROOF-813
+fn enter<C>(
+    report: &mut SuiteReport,
+    assertion: &str,
+    stream: &str,
+    expected: &Expected,
+    ran: &[Ran<C>],
+    name: impl Fn(&C) -> String,
+    topology: impl Fn(&C) -> Topology,
+) {
+    for (case, found) in ran {
+        let mut checks = vec![(assertion, case_failure(&expected.outputs, found))];
+        if let Ok(found) = found {
+            checks.push((TOPOLOGY, wrong_topology(&topology(case), found)));
+            checks.push((EPOCHS, same_epochs(&expected.epochs, &found.epochs).err()));
+        }
+        if checks.iter().all(|(_, failure)| failure.is_none()) {
             report.cases_passed += 1;
         } else {
             report.cases_failed += 1;
         }
         let id = format!("{stream}:{}", name(case));
         let command = format!("card-year attack matrix --scale {} --case {id}", report.scale.name());
-        report.assert(assertion, failure.is_none(), || format!("{id}: {}; {command}", failure.unwrap_or_default()));
+        for (assertion, failure) in checks {
+            report.assert(assertion, failure.is_none(), || format!("{id}: {}; {command}", failure.unwrap_or_default()));
+        }
     }
 }
 
@@ -222,19 +277,28 @@ fn process_name(partition: &&'static [usize]) -> String {
     format!("process/{}", sizes(partition))
 }
 
-/// A stream and what its cells have to equal.
-fn prepare(name: &'static str, context: &SuiteContext) -> Result<(Stream, Golden), ProofError> {
-    let stream = Stream::load(name, &empty_dir(&context.scratch, &format!("matrix-{name}"))?)?;
-    let expected = match expectation(name) {
-        Expectation::SeparateRun => in_memory(&stream, &Topology { partition: Some(vec![3]), ..Topology::default() })?,
-        Expectation::Committed => Golden::read(name)?,
-    };
-    Ok((stream, expected))
+/// What the cases of a stream have to equal.
+struct Expected {
+    /// The committed goldens, or the outputs of the separate run.
+    outputs: Golden,
+    /// The `epoch` lines of the separate run. No golden holds any.
+    epochs: Epochs,
 }
 
-/// `attack matrix` (PROOF-165 to PROOF-173). Its assertions are `ingress-equal`, `cells-equal`,
-/// `processes-equal` and `cell-count`.
-// @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166, NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-524
+/// A stream and what its cases have to equal.
+fn prepare(name: &'static str, context: &SuiteContext) -> Result<(Stream, Expected), ProofError> {
+    let stream = Stream::load(name, &empty_dir(&context.scratch, &format!("matrix-{name}"))?)?;
+    let separate = in_memory(&stream, &Topology { partition: Some(vec![3]), ..Topology::default() })?;
+    let outputs = match expectation(name) {
+        Expectation::SeparateRun => separate.outputs,
+        Expectation::Committed => Golden::read(name)?,
+    };
+    Ok((stream, Expected { outputs, epochs: separate.epochs }))
+}
+
+/// `attack matrix` (PROOF-165 to PROOF-173, PROOF-812, PROOF-813). Its assertions are `ingress-equal`,
+/// `cells-equal`, `processes-equal`, `topology-witnessed`, `epochs-equal` and `cell-count`.
+// @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166, NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-524, NC-GYM-CARD-PROOF-812, NC-GYM-CARD-PROOF-813
 pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;
     let mut report = SuiteReport::new(Suite::Matrix, scale);
@@ -258,7 +322,7 @@ pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
             }
         };
         if expectation(name) == Expectation::Committed {
-            let changed = changed_ingress(&expected, &stream.ingress_sha256);
+            let changed = changed_ingress(&expected.outputs, &stream.ingress_sha256);
             let failed = changed.is_some();
             report.assert("ingress-equal", !failed, || format!("{name}: {}", changed.unwrap_or_default()));
             if failed {
@@ -266,13 +330,13 @@ pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
             }
         }
         let ran = run_cells(cells, on_threads, &|topology| in_memory(&stream, topology));
-        enter(&mut report, "cells-equal", name, &expected, &ran, Cell::name);
+        enter(&mut report, "cells-equal", name, &expected, &ran, Cell::name, Cell::topology);
         if context.case.is_none() {
             let wrong = wrong_cell_count(name, scale, ran.len());
             report.assert("cell-count", wrong.is_none(), || wrong.unwrap_or_default());
         }
         let ran = on_threads(processes, &|partition| (partition, as_process(&stream, partition, context)));
-        enter(&mut report, "processes-equal", name, &expected, &ran, process_name);
+        enter(&mut report, "processes-equal", name, &expected, &ran, process_name, process_topology);
     }
     match &context.case {
         Some(case) if planned == (0, 0) => return Err(ProofError::usage(format!("matrix has no case {case:?} at scale {}", scale.name()))),
@@ -283,6 +347,8 @@ pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
             report.floor("cell-count", all.len() as u64);
             report.floor("cells-equal", planned.0);
             report.floor("processes-equal", planned.1);
+            report.floor(TOPOLOGY, planned.0 + planned.1);
+            report.floor(EPOCHS, planned.0 + planned.1);
         }
     }
     Ok(report)
@@ -295,7 +361,8 @@ pub struct Candidate {
     pub name: &'static str,
     /// Every cell, with a name for the report.
     pub cells: Vec<(String, Golden)>,
-    /// The oracle's first disagreement with the new outputs, `None` when it agrees at every barrier.
+    /// What speaks against the new outputs besides a cell that differs: a disagreement of the oracle at a barrier, or a
+    /// cell with other `epoch` lines or another topology than its own.
     pub disagreement: Option<String>,
 }
 
@@ -303,27 +370,30 @@ pub struct Candidate {
 /// have seen a record, at every barrier. That run has to give the outputs of the cells as well.
 // @spec NC-GYM-CARD-PROOF-267
 pub fn candidate(name: &'static str, stream: &Stream, scale: Scale, model: &mut dyn PaymentModel) -> Result<Candidate, ProofError> {
-    let mut outputs = Vec::new();
-    for (cell, ran) in run_cells(cells(scale), on_threads, &|topology| in_memory(stream, topology)) {
-        outputs.push((cell.name(), ran?));
-    }
+    let ran = run_cells(cells(scale), on_threads, &|topology| in_memory(stream, topology));
     let run = run_in_memory(&stream.manifest, stream.records.clone(), &Topology::default(), true)?;
     let compared = outputs_of(stream, &run);
+    let (mut outputs, mut problems) = (Vec::new(), Vec::new());
+    for (cell, found) in ran {
+        let found = found.map_err(|e| ProofError::new(e.exit, format!("cell {}: {e}", cell.name())))?;
+        let wrong = [wrong_topology(&cell.topology(), &found), same_epochs(&run.epochs, &found.epochs).err()];
+        problems.extend(wrong.into_iter().flatten().map(|why| format!("cell {}: {why}", cell.name())));
+        outputs.push((cell.name(), found.outputs));
+    }
     let mut subject = MemorySubject { ingress: stream.records.clone(), run };
     let comparison = compare_with(model, &run_constants(&stream.manifest)?, &mut subject, &EpochSelection::All)?;
-    let disagreement = if !comparison.passed() {
-        Some(comparison.render(&subject, stream.manifest.rules_version())?)
+    if !comparison.passed() {
+        problems.push(format!("the oracle disagrees: {}", comparison.render(&subject, stream.manifest.rules_version())?));
     } else if outputs.iter().any(|(_, o)| *o != compared) {
-        Some("the run the oracle was compared with does not give the outputs of the cells".to_owned())
-    } else {
-        None
-    };
+        problems.push("the run the oracle was compared with does not give the outputs of the cells".to_owned());
+    }
+    let disagreement = (!problems.is_empty()).then(|| problems.join("; "));
     Ok(Candidate { name, cells: outputs, disagreement })
 }
 
 /// Writes the goldens of all candidates below `fixtures`, or, when any cell of any of them differs from
-/// another or the oracle disagrees, none (PROOF-267, PROOF-480, PROOF-481).
-// @spec NC-GYM-CARD-PROOF-267, NC-GYM-CARD-PROOF-480, NC-GYM-CARD-PROOF-481
+/// another, the oracle disagrees or a file cannot be written, none (PROOF-267, PROOF-480, PROOF-481, PROOF-814).
+// @spec NC-GYM-CARD-PROOF-267, NC-GYM-CARD-PROOF-480, NC-GYM-CARD-PROOF-481, NC-GYM-CARD-PROOF-814
 pub fn write_agreed(fixtures: &Path, candidates: &[Candidate], out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     let mut end = CommandEnd::default();
     let mut agreed = Vec::new();
@@ -340,33 +410,53 @@ pub fn write_agreed(fixtures: &Path, candidates: &[Candidate], out: &mut dyn Wri
             end.failed.push(format!("{name}: cell {cell} differs from cell {first} in: {}", differing.join(", ")));
         }
         if let Some(disagreement) = disagreement {
-            end.failed.push(format!("{name}: the oracle disagrees: {disagreement}"));
+            end.failed.push(format!("{name}: {disagreement}"));
         }
         agreed.push((name, cells.len(), outputs));
     }
     let printed = |e: std::io::Error| ProofError::new(74, format!("standard output: {e}"));
+    if end.failed.is_empty() {
+        let goldens: Vec<_> = agreed.iter().map(|(name, _, outputs)| (fixtures.join(name), **outputs)).collect();
+        if let Err(e) = write_golden_files_together(&goldens) {
+            end.failed.push(e.to_string());
+        }
+    }
     if !end.failed.is_empty() {
         writeln!(out, "goldens not written").map_err(printed)?;
         return Ok(end);
     }
-    for (name, cells, outputs) in agreed {
-        outputs.write_golden_files(&fixtures.join(name))?;
+    for (name, cells, _) in agreed {
         writeln!(out, "{name}: {cells} cells and the oracle agree, goldens written").map_err(printed)?;
     }
     Ok(end)
 }
 
+/// [`write_agreed`] for streams of which some may have ended with an error, of a cell or of the oracle. Then nothing is
+/// written, and the error is a failure of the command: it exits 1, whatever the error's own code is (PROOF-480).
+// @spec NC-GYM-CARD-PROOF-480, NC-GYM-CARD-PROOF-815
+pub fn write_if_all_ended(fixtures: &Path, found: Vec<(&'static str, Result<Candidate, ProofError>)>, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
+    let (mut candidates, mut failed) = (Vec::new(), Vec::new());
+    for (name, result) in found {
+        match result {
+            Ok(candidate) => candidates.push(candidate),
+            Err(e) => failed.push(format!("{name}: {}", ended_by(&e))),
+        }
+    }
+    if failed.is_empty() {
+        return write_agreed(fixtures, &candidates, out);
+    }
+    writeln!(out, "goldens not written").map_err(|e| ProofError::new(74, format!("standard output: {e}")))?;
+    Ok(CommandEnd { failed, ..CommandEnd::default() })
+}
+
 /// `attack matrix --write-golden` with the cells of `scale`: refuses unless all cells and the oracle agree (§3, *Goldens*).
 // @spec NC-GYM-CARD-PROOF-267, NC-GYM-CARD-PROOF-268, NC-GYM-CARD-PROOF-480, NC-GYM-CARD-PROOF-481
 pub fn write_golden(scale: Scale, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
-    let scratch = Path::new("target/tmp");
-    let mut candidates = Vec::new();
-    for name in COMMITTED {
-        let stream = Stream::load(name, &empty_dir(scratch, &format!("write-golden-{name}"))?)?;
-        let mut model = predict::model(&stream.manifest)?;
-        candidates.push(candidate(name, &stream, scale, &mut model)?);
-    }
-    write_agreed(&Golden::root(), &candidates, out)
+    let new = |name| {
+        let stream = Stream::load(name, &empty_dir(Path::new("target/tmp"), &format!("write-golden-{name}"))?)?;
+        candidate(name, &stream, scale, &mut predict::model(&stream.manifest)?)
+    };
+    write_if_all_ended(&Golden::root(), COMMITTED.map(|name| (name, new(name))).into(), out)
 }
 
 #[cfg(test)]
@@ -380,6 +470,53 @@ mod tests {
 
     fn golden(n: u8) -> Golden {
         Golden { ingress: [n; 32], egress: [n; 32], dlq: [n; 32], export: [n; 32], digest: [n; 32] }
+    }
+
+    fn epochs(root: u8) -> Epochs {
+        use super::super::epochs::{EpochLine, Mark};
+        let line = |epoch_id| EpochLine { mark: Mark::Closed, life: 0, epoch_id, ingress: 9 * epoch_id, egress: epoch_id, dlq: 0, state_root: [root; 32], header: [7; 128] };
+        Epochs { lives: vec![], epochs: vec![line(1), line(2)] }
+    }
+
+    fn observed(n: u8, topology: &Topology) -> Observed {
+        Observed { outputs: golden(n), epochs: epochs(1), topology: topology_line(topology) }
+    }
+
+    fn report_of(found: Observed) -> SuiteReport {
+        let mut report = SuiteReport::new(Suite::Matrix, Scale::Fast);
+        let cell = Cell { partition: &[2, 1], batch_size: Some(7), ring_capacity: None, verify_ownership: true };
+        enter(&mut report, "cells-equal", "dense", &Expected { outputs: golden(1), epochs: epochs(1) }, &[(cell, Ok(found))], Cell::name, Cell::topology);
+        report
+    }
+
+    // @spec NC-GYM-CARD-PROOF-812, NC-GYM-CARD-PROOF-813
+    #[test]
+    fn a_cell_fails_for_another_output_another_barrier_or_any_other_topology_than_its_own() {
+        let asked = Topology { partition: Some(vec![2, 1]), batch_size: Some(7), ring_capacity: None, verify_ownership: true };
+        let right = observed(1, &asked);
+        let report = report_of(right.clone());
+        assert_eq!((report.cases_passed, report.cases_failed, report.failures.len()), (1, 0, 0));
+        let mut wrong = vec![("cells-equal", observed(2, &asked)), (EPOCHS, Observed { epochs: epochs(2), ..right.clone() })];
+        let mut short = epochs(1);
+        short.epochs.pop();
+        wrong.push((EPOCHS, Observed { epochs: short, ..right.clone() }));
+        for other in [
+            Topology::default(),
+            Topology { partition: Some(vec![1, 2]), ..asked.clone() },
+            Topology { batch_size: None, ..asked.clone() },
+            Topology { ring_capacity: Some(1024), ..asked.clone() },
+            Topology { verify_ownership: false, ..asked.clone() },
+        ] {
+            wrong.push((TOPOLOGY, observed(1, &other)));
+        }
+        for (assertion, found) in wrong {
+            let report = report_of(found);
+            assert_eq!((report.cases_passed, report.cases_failed, report.failures.len()), (0, 1, 1), "{:?}", report.failures);
+            assert!(report.failures[0].starts_with("dense:2,1/b7/r-/v1: "), "{:?}", report.failures);
+            for (name, count) in &report.assertions {
+                assert_eq!((count.evaluated, count.failed), (1, u64::from(name == assertion)), "{name}");
+            }
+        }
     }
 
     type Shape = (Option<Vec<usize>>, Option<usize>, Option<usize>, bool);
@@ -396,7 +533,7 @@ mod tests {
             let ran = run_cells(cells(scale), one_after_another, &|topology| {
                 seen.lock().unwrap().push(shape(topology));
                 // The cells with batches of 1 go wrong.
-                Ok(golden(if topology.batch_size == Some(1) { 2 } else { 1 }))
+                Ok(observed(if topology.batch_size == Some(1) { 2 } else { 1 }, topology))
             });
             let expected: Vec<Shape> = cells(scale).iter().map(|c| (Some(c.partition.to_vec()), c.batch_size, c.ring_capacity, c.verify_ownership)).collect();
             assert_eq!(*seen.lock().unwrap(), expected);
