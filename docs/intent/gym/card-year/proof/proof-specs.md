@@ -343,6 +343,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-785** — When `card-year attack barriers` ends, it shall print how many of its torn writes left other bytes in the file than the whole write leaves.
 - [ ] **NC-GYM-CARD-PROOF-786** — If none of the tears of a write that `card-year attack barriers` attacked left other bytes in the file than the whole write leaves, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-787** — Where the scale is `long`, if a pair of a commit call and a restore call that NC-GYM-CARD-PROOF-163 asks for was not run, then `card-year attack barriers` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-830** — If a tear that NC-GYM-CARD-PROOF-154, 155 or 156 asks for, of a write that the kills of an attacked commit show, was not made, then `card-year attack barriers` shall fail.
 
 ## 3. Topology, invariants, oracle, determinism
 

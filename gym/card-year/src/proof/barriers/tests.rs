@@ -589,6 +589,25 @@ fn a_torn_write_whose_file_nobody_read_and_a_write_no_tear_of_which_shows_fail_t
     assert!(report(&run).notes.iter().any(|n| n.contains(&want)), "{want}: {:?}", report(&run).notes);
 }
 
+// @spec NC-GYM-CARD-PROOF-830
+#[test]
+fn the_judge_asks_for_the_cuts_of_the_lines_and_not_for_those_of_the_plan() {
+    let header = |step: usize| (0..=128).step_by(step).chain([1, 2048, 4095]).collect::<BTreeSet<u64>>().into_iter().collect::<Vec<_>>();
+    assert_eq!(tears_due("header", 4096, Scale::Fast), header(8));
+    assert_eq!(tears_due("header", 4096, Scale::Release), header(1));
+    assert_eq!(tears_due("header", 4096, Scale::Long), header(1));
+    assert_eq!(tears_due("write_at", 4097, Scale::Long), [1, 2048, 4096]);
+    assert_eq!(tears_due("write_at", 2, Scale::Fast), [1]);
+    // A cut that neither the plan nor the results hold.
+    let (mut run, _) = ran(Fault::None, Scale::Fast);
+    let lost = |case: &Case| matches!(case, Case::Chain { cut: Some(24), .. });
+    run.planned.retain(|c| !lost(c));
+    run.results.retain(|r| !lost(&r.case));
+    let failures = judge(&run);
+    // Creations in epochs 1 and 2, both kinds in place in the epochs 3, 6 and 9 and in that of `hostile-short`.
+    assert_eq!(failures.iter().filter(|f| f.contains("after 24 bytes was never made")).count(), 10, "{failures:?}");
+}
+
 // @spec NC-GYM-CARD-PROOF-787
 #[test]
 fn a_pair_of_the_full_product_that_was_not_run_fails_the_suite_at_scale_long() {

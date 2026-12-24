@@ -96,7 +96,7 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [3, 40, 200] },
     // `barriers`: half of the cases in which `attack barriers` made each check over real processes: at `fast` 379, 379,
     // 36, 415 and 403 of 415, at `release` 2602, 2602, 147, 2749 and 2737 of 2749. A lost epoch, call or tear fails the
-    // suite by exact counts (PROOF-781 to PROOF-787) and not here. `long` has not run (`proof-design.md` §13.2); the
+    // suite by exact counts (PROOF-781 to PROOF-787, PROOF-830) and not here. `long` has not run (`proof-design.md` §13.2); the
     // floor of `release` bounds it from below until it has.
     Floor { suite: Suite::Barriers, assertion: "survivor's ingress offset", floors: [189, 1301, 1301] },
     Floor { suite: Suite::Barriers, assertion: "survivor's header equals the reference", floors: [189, 1301, 1301] },

@@ -120,6 +120,7 @@ fn judge(report: &SuiteReport) -> CommandEnd {
         // A suite that could not run misses its floors; that is no failure.
         Some(why) if report.failures.is_empty() => end.unavailable.push(format!("suite {name}: {why}")),
         _ if report.passed() => {}
+        _ if report.cases_failed == 0 => end.failed.push(format!("suite {name}: required to pass, found every case passed and a requirement on the whole suite not met")),
         _ => end.failed.push(format!("suite {name}: required to pass, found {} failed cases", report.cases_failed)),
     }
     end

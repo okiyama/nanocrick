@@ -672,7 +672,8 @@ fn attacks_missed(run: &Run) -> Vec<String> {
 
 /// What is wrong with the calls of one commit, as the evidence of its whole kills names them, by ordinal: they have to
 /// be those of the table in §5.3 for its kind, and the writes of a full image have to cover it. A call that the engine
-/// leaves out, such as the `sync` of the DLQ, changes no byte that outlives a kill, so only its absence here shows it.
+/// leaves out, such as the `sync` of the DLQ, changes no byte that outlives a kill, so only its absence here shows it. What the file adapter does inside a call,
+/// the evidence does not say.
 // @spec NC-GYM-CARD-PROOF-782, NC-GYM-CARD-PROOF-783
 fn misshapen(kind: CommitKind, calls: &BTreeMap<u64, &Evidence>, image_bytes: u64) -> Vec<String> {
     let mut want = vec!["sync egress.bin", "sync dlq.bin", "exists", "open"];
@@ -772,6 +773,17 @@ fn faults_of(result: &CaseResult, epochs: u64) -> Vec<String> {
     faults
 }
 
+/// The numbers of bytes at which the lines ask for a tear of a write. Written from PROOF-154 to PROOF-156 and apart from
+/// [`cuts`], so that a plan that lost a cut is noticed.
+// @spec NC-GYM-CARD-PROOF-830
+fn tears_due(call: &str, length: u64, scale: Scale) -> Vec<u64> {
+    let of_a_header = |c: &u64| call == HEADER && (scale != Scale::Fast || c % 8 == 0);
+    let mut due: Vec<u64> = (0..=128).filter(of_a_header).chain([1, length / 2, length.saturating_sub(1)]).filter(|&c| c < length).collect();
+    due.sort_unstable();
+    due.dedup();
+    due
+}
+
 /// Calls of an attacked commit without a whole kill, and cuts of its writes without a tear, by the evidence.
 // @spec NC-GYM-CARD-PROOF-153, NC-GYM-CARD-PROOF-154
 fn commit_calls_missed(run: &Run) -> Vec<String> {
@@ -805,12 +817,9 @@ fn commit_calls_missed(run: &Run) -> Vec<String> {
         }
         // @spec NC-GYM-CARD-PROOF-786
         failures.extend(shown.iter().filter(|(_, &shows)| !shows).map(|(n, _)| format!("{name}: no tear of commit call {n} left other bytes than the whole write")));
-        for result in &results {
-            for case in tears(result, run.scale) {
-                if matches!(case, Case::Chain { call, cut: Some(cut), .. } if !torn.contains(&(call, cut))) {
-                    failures.push(format!("{}: this tear was never made", case.id()));
-                }
-            }
+        for (n, evidence) in &hit {
+            let due = evidence.write.map_or(Vec::new(), |(_, length, _)| tears_due(&evidence.call, length, run.scale));
+            failures.extend(due.iter().filter(|&&c| !torn.contains(&(*n, c))).map(|c| format!("{name}: the tear of commit call {n} after {c} bytes was never made")));
         }
     }
     failures
