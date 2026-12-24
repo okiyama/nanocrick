@@ -10,13 +10,13 @@ use nc_dst::scenario::HANG_LIMIT;
 use nc_dst::world::{Method, Mode};
 use nc_gym_card::proof::power::model::{Call, Keep, Loss, LostFile, LostStorage, LostWrites, Syncs, PAGE};
 use nc_gym_card::proof::power::{
-    allowed_survivors, begin, control_gaps, first_commit_gap, judge_survivor, kept_as_planned, planned_cuts, power, power_cases, run_case, suite_failures, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome,
+    allowed_survivors, begin, call_gaps, control_gaps, first_commit_gap, judge_survivor, kept_as_planned, planned_cuts, power, power_cases, run_case, run_gaps, suite_failures, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome,
     Uncut, Variant, CONDITIONAL, LOSSES, SHORT_OR_RIGHT, STREAMS, SURVIVOR,
 };
 use nc_gym_card::proof::fixtures::Stream;
 use nc_gym_card::proof::sim::cases::middle;
 use nc_gym_card::proof::sim::judge::{Observed, FINISHES, INVARIANTS, NO_HANG, OUTPUTS};
-use nc_gym_card::proof::sim::runner::{Ending, SweepStream};
+use nc_gym_card::proof::sim::runner::{Ending, SweepStream, PARTITIONS};
 use nc_gym_card::proof::sim::tally::{landed_gaps, plan_gaps, CaseResult, Plan};
 use nc_gym_card::proof::{Scale, SuiteReport};
 use std::collections::BTreeSet;
@@ -505,6 +505,9 @@ fn short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_
         made_checks(result, &[SURVIVOR, FINISHES, NO_HANG, OUTPUTS, INVARIANTS]);
         assert_eq!(result.faults, [("power cut".to_owned(), true)]);
         assert!(result.partitions.len() == 2 && result.partitions[0] != result.partitions[1]);
+        // The run that is cut has the partition of the number of the call, in every one of the three runs.
+        let call: usize = result.id.rsplitn(3, ':').nth(1).unwrap().parse().unwrap();
+        assert_eq!(result.partitions[0], PARTITIONS[call % 4], "{}", result.id);
     }
     assert!(outcomes.iter().all(|o| !o.broke && !o.sink_short));
     assert_eq!(landed_gaps(&results, &["power cut".to_owned()]), Vec::<String>::new());
@@ -685,7 +688,7 @@ fn the_suite_fails_for_cuts_that_did_not_land_a_control_that_shows_nothing_and_a
     let outcome = |id: &str, variant: Variant, keep| PowerOutcome {
         variant,
         keep,
-        loss: Loss { content: vec![EGRESS.into(), DLQ.into()], names: true, content_kept: true, names_kept: true },
+        loss: Loss { content: vec![EGRESS.into(), DLQ.into()], pushed: vec![EGRESS.into(), DLQ.into()], names: true, content_kept: true, names_kept: true },
         result: CaseResult { id: id.to_owned(), faults: vec![(variant.fault().to_owned(), true)], ..CaseResult::default() },
         sink_short: variant == Variant::NamesNotSynced,
         broke: variant == Variant::SyncsIgnored,
@@ -718,11 +721,12 @@ fn the_suite_fails_for_cuts_that_did_not_land_a_control_that_shows_nothing_and_a
     harmless[2].broke = false;
     one(suite_failures(&harmless, &timeline), "syncs");
     // A kind of loss that no cut of the sweep made; a control that made it does not count.
-    let without: [(&str, fn(&mut Loss)); 4] = [
+    let without: [(&str, fn(&mut Loss)); 5] = [
         ("nothing kept, names lost", |l| l.names = false),
         ("mixed, names lost and names kept", |l| l.names_kept = false),
         ("mixed, content lost and content kept", |l| l.content_kept = false),
-        ("DLQ content lost", |l| l.content.truncate(1)),
+        ("DLQ records lost", |l| l.pushed.truncate(1)),
+        ("egress records lost", |l| drop(l.pushed.remove(0))),
     ];
     for (what, take) in without {
         let mut idle = all();
@@ -744,6 +748,30 @@ fn what_a_cut_took_and_spared_is_read_off_the_files_and_names_it_left() {
     let loss = |keep| files.loss(&files.after_cut(keep));
     assert_eq!(loss(Keep::Nothing), Loss { content: vec![path("x")], names: true, ..Loss::default() });
     assert_eq!(loss(Keep::Everything), Loss { content_kept: true, names_kept: true, ..Loss::default() });
+}
+
+// @spec NC-GYM-CARD-PROOF-776
+#[test]
+fn a_sink_has_lost_a_record_only_if_one_that_a_push_wrote_is_missing() {
+    let files = LostWrites::new(Syncs::Honest);
+    let (mut storage, mut sink) = (files.storage(), files.sink(Path::new(DLQ)));
+    sink.push(&[WireRecord::zeroed()]).unwrap();
+    sink.sync().unwrap();
+    storage.sync_dir(Path::new("/sim")).unwrap();
+    files.append_durable(Path::new(DLQ), &[7; 200]);
+    let loss = |keep| files.loss(&files.after_cut(keep));
+    // The cut undoes the cutting of the tail, and no record is lost with it.
+    sink.truncate(1).unwrap();
+    assert_eq!(loss(Keep::Nothing), Loss { content: vec![DLQ.into()], ..Loss::default() });
+    // The tail lies where the record was.
+    sink.push(&[WireRecord::zeroed()]).unwrap();
+    assert_eq!(loss(Keep::Nothing), Loss { content: vec![DLQ.into()], pushed: vec![DLQ.into()], ..Loss::default() });
+    assert_eq!(loss(Keep::Everything), Loss { content_kept: true, ..Loss::default() });
+    sink.sync().unwrap();
+    assert_eq!(loss(Keep::Nothing), Loss::default());
+    // Of two sinks only the one whose record is missing.
+    files.sink(Path::new(EGRESS)).push(&[WireRecord::zeroed()]).unwrap();
+    assert_eq!(loss(Keep::Nothing).pushed, [PathBuf::from(EGRESS)]);
 }
 
 // @spec NC-GYM-CARD-PROOF-775
@@ -782,16 +810,60 @@ fn the_cuts_the_calls_fix_are_those_planned_for_the_first_run_and_both_restarted
     assert_eq!(plan_gaps(&ran, &planned_cuts("short", Variant::Sweep, &uncut, Scale::Fast), run_of).len(), 1);
 }
 
+// @spec NC-GYM-CARD-PROOF-846
+#[test]
+fn a_run_that_makes_other_calls_in_one_of_the_four_partitions_is_a_gap() {
+    assert_eq!((&short_uncut().gaps, &hostile().1.gaps), (&vec![], &vec![]));
+    let calls = &short_uncut().calls;
+    let mut made: Vec<Vec<Call>> = vec![calls.clone(); 4];
+    assert_eq!(call_gaps(&made), Vec::<String>::new());
+    made[2].pop();
+    made[1].swap(0, calls.len() - 1);
+    let gaps = call_gaps(&made);
+    assert!(gaps.len() == 2 && gaps[0].contains("[2, 1]") && gaps[1].contains("[1, 1, 1]"), "{gaps:?}");
+}
+
+// @spec NC-GYM-CARD-PROOF-849, NC-GYM-CARD-PROOF-850
+#[test]
+fn calls_that_lack_a_commit_a_restarted_run_or_the_syncs_at_the_end_are_a_gap() {
+    for uncut in [short_uncut(), &hostile().1] {
+        assert_eq!(run_gaps(Variant::Sweep, uncut), Vec::<String>::new());
+    }
+    let last = short_uncut().calls.len() - 1;
+    let broken: [(&str, &dyn Fn(&mut Uncut)); 7] = [
+        ("commits", &|u| u.calls.truncate(last * 6 / 10)),
+        // The last call of the last commit, before the two syncs.
+        ("commits", &|u| drop(u.calls.drain(last - 20..last - 1))),
+        ("commits", &|u| u.restarts[1].calls.truncate(40)),
+        ("restarted", &|u| drop(u.restarts.pop())),
+        ("restarted", &|u| u.restarts[1] = u.restarts[0].clone()),
+        ("syncs", &|u| drop(u.calls.pop())),
+        ("syncs", &|u| drop(u.restarts[0].calls.pop())),
+    ];
+    for (n, (what, take)) in broken.into_iter().enumerate() {
+        let mut uncut = short_uncut().clone();
+        take(&mut uncut);
+        let gaps = run_gaps(Variant::Sweep, &uncut);
+        assert!(gaps.iter().any(|gap| gap.contains(what)), "{n}: {gaps:?}");
+    }
+    // A control restarts no run.
+    let control = Uncut { restarts: Vec::new(), ..short_uncut().clone() };
+    assert_eq!(run_gaps(Variant::SyncsIgnored, &control), Vec::<String>::new());
+}
+
 // @spec NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-770
 #[test]
-fn a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_its_first_commit() {
+fn a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_the_stream() {
     let (_, uncut) = hostile();
     assert_eq!(uncut.restarts.iter().map(|r| r.from).collect::<Vec<_>>(), [1, middle(uncut.baseline.timeline.epochs.len() as u64)]);
     for restarted in &uncut.restarts {
         let count = |wanted: fn(&Call) -> bool| restarted.calls.iter().filter(|c| wanted(c)).count();
         assert_eq!(count(|c| *c == Call::SinkTruncate(EGRESS.into())), 1);
         assert_eq!(count(|c| *c == Call::SinkTruncate(DLQ.into())), 1);
-        assert_eq!((count(|c| *c == Call::SinkSync(EGRESS.into())), count(|c| *c == Call::SinkSync(DLQ.into()))), (1, 1), "one commit");
+        // One sync of each sink for every commit that is left, and one at the end of the stream.
+        let syncs = uncut.baseline.timeline.epochs.len() - restarted.from as usize + 1;
+        assert_eq!((count(|c| *c == Call::SinkSync(EGRESS.into())), count(|c| *c == Call::SinkSync(DLQ.into()))), (syncs, syncs));
+        assert_eq!(restarted.calls.last(), Some(&Call::SinkSync(DLQ.into())));
         assert!(count(|c| *c == Call::SinkPush(DLQ.into())) > 0);
         let commit = restarted.calls.iter().position(|c| *c == Call::SinkSync(DLQ.into())).unwrap();
         let ops = if restarted.from == 1 { 9 } else { 11 };
@@ -811,7 +883,7 @@ fn a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_re
     let uncut = Uncut { calls: Vec::new(), ..whole.clone() };
     let outcomes = sweep(stream, &uncut, Variant::Sweep, Scale::Fast, in_turn);
     assert_eq!(failures(&results(&outcomes)), Vec::<String>::new());
-    for (what, made) in LOSSES.iter().filter(|(what, _)| what.contains("content lost")) {
+    for (what, made) in LOSSES.iter().filter(|(what, _)| what.contains("content lost") || what.contains("records lost")) {
         assert!(outcomes.iter().any(made), "{what}");
     }
     // Every cut leaves an epoch: the one the run started from or the one it commits.

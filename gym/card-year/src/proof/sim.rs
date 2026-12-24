@@ -20,12 +20,13 @@ use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{files, start, Expected, NoWrappers, Options, Topology};
 use cases::{
     directory_fault, epoch_id, fault_cases, fault_group, fault_streams, flip, middle, planned_faults, planned_stalls, remove_older, required_faults, stall_cases, stall_streams, Case, CaseKind, FlipRow, Flipped, Reference,
-    DIRECTORY_STREAM,
+    DIRECTORY_STREAM, NO_TRACE,
 };
 use judge::{
-    check_final, is_torn, judge_command, judge_finish, judge_flipped, judge_order, judge_ending, judge_refusal, judge_resume, stall_note, stall_reach_gaps, CommandSeen, Observed, COMMAND, FINISHES, FLIP_REJECTED, INVARIANTS,
-    NO_HANG, ORDER, OUTPUTS, REFUSED, RESUME, SINKS_KEPT,
+    check_final, judge_command, judge_finish, judge_flipped, judge_order, judge_ending, judge_refusal, judge_resume, stall_note, stall_reach_gaps, tear, CommandSeen, Observed, COMMAND, FINISHES, FLIP_REJECTED, INVARIANTS,
+    NO_HANG, ORDER, OUTPUTS, REFUSED, RESUME, SINKS_KEPT, Tear,
 };
+use nanocrick::savepoint::validate_bytes;
 use nanocrick::StopReason;
 use nc_abi::bytemuck;
 use nc_conformance::cell::run_limited;
@@ -34,11 +35,11 @@ use nc_dst::case::{append_garbage, Region};
 use nc_dst::scenario::{image_paths, outputs, Outputs, HANG_LIMIT};
 use nc_dst::world::{Fault, FaultPlan, Method, OpEntry, Trigger};
 use nc_dst::SimWorld;
-use runner::{baseline_gaps, limited, offset_of, predicted_survivor, restart_partition, run, Baseline, Ending, RunSetup, SimRun, SweepStream, PARTITIONS};
+use runner::{baseline_gaps, commit_gap, limited, offset_of, predicted_survivor, restart_partition, run, Baseline, Ending, RunSetup, SimRun, SweepStream, PARTITIONS};
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
-use tally::{landed_gaps, or_ended, plan_gaps, report, CaseResult, Plan};
+use tally::{landed_gaps, or_ended, plan_gaps, report, trace_gaps, CaseResult, Plan};
 
 /// The assertions of this suite that some of its cases do not make. [`NO_HANG`] is made by all.
 pub const CONDITIONAL: [&str; 9] = [FINISHES, OUTPUTS, INVARIANTS, RESUME, ORDER, REFUSED, SINKS_KEPT, FLIP_REJECTED, COMMAND];
@@ -57,7 +58,8 @@ pub(super) fn load(context: &SuiteContext, name: &str) -> Result<SweepStream, Pr
     SweepStream::new(name, stream.manifest, stream.records)
 }
 
-/// `attack sim` (PROOF-269 to PROOF-300, PROOF-486 to PROOF-494, PROOF-771, PROOF-773, PROOF-774).
+/// `attack sim` (PROOF-269 to PROOF-300, PROOF-486 to PROOF-494, PROOF-771, PROOF-773, PROOF-774,
+/// PROOF-847, PROOF-848, PROOF-851).
 pub fn sim(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;
     let wanted = |id: &str| context.case.as_ref().is_none_or(|case| case == id);
@@ -104,18 +106,20 @@ pub(super) fn one_case(suite: Suite, scale: Scale, results: &[CaseResult], case:
 /// Why the suite fails apart from its cases: a run without faults that cannot be compared with, a kind of fault
 /// that did not land as planned, a list of cases that is not the one the runs without faults fix, stalls during which
 /// the source did not get far enough.
-// @spec NC-GYM-CARD-PROOF-489, NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-299, NC-GYM-CARD-PROOF-771, NC-GYM-CARD-PROOF-773
+// @spec NC-GYM-CARD-PROOF-489, NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-299, NC-GYM-CARD-PROOF-771, NC-GYM-CARD-PROOF-773, NC-GYM-CARD-PROOF-848, NC-GYM-CARD-PROOF-851
 pub fn suite_failures(results: &[CaseResult], baselines: &[(String, Baseline)], plan: &Plan) -> Vec<String> {
     let mut failures = Vec::new();
     if baselines.is_empty() {
         failures.push("no stream was run without faults".to_owned());
     }
     for (stream, baseline) in baselines {
-        failures.extend(baseline_gaps(baseline).into_iter().map(|gap| format!("{stream}: {gap}")));
+        failures.extend(baseline_gaps(baseline).into_iter().chain(commit_gap(baseline)).map(|gap| format!("{stream}: {gap}")));
     }
     failures.extend(landed_gaps(results, &required_faults()));
     // Every case plans one fault.
-    failures.extend(plan_gaps(results, plan, |r| fault_group(r.id.split(':').next().unwrap_or_default(), r.faults.first().map_or("no fault", |(kind, _)| kind))));
+    let kind = |r: &CaseResult| r.faults.first().map_or("no fault", |(kind, _)| kind.trim_end_matches(NO_TRACE)).to_owned();
+    failures.extend(plan_gaps(results, plan, |r| fault_group(r.id.split(':').next().unwrap_or_default(), &kind(r))));
+    failures.extend(trace_gaps(results));
     let stalls: Vec<_> = results.iter().filter_map(|r| r.stall).collect();
     failures.extend(stall_reach_gaps(&stalls));
     failures
@@ -228,11 +232,11 @@ impl Attack<'_> {
         matches!(run.ending, Ending::Returned(report) if report.stop == StopReason::StopAtEpoch(id))
     }
 
-    /// Whether the last operation of `log`, a write, left its file torn after `at` bytes and not whole or untouched. The
+    /// Whether the last operation of `log`, a write, left its file torn after `at` bytes, and whether that shows. The
     /// file before the write and after all of it are those of two more runs from record 0, crashed on either side of it.
     // @spec NC-GYM-CARD-PROOF-774
-    fn tore(&self, log: &[OpEntry], at: u64, partition: &'static [usize]) -> bool {
-        let Some(write) = log.last().filter(|o| o.method == Method::WriteAt) else { return false };
+    fn tore(&self, log: &[OpEntry], at: u64, partition: &'static [usize]) -> Tear {
+        let Some(write) = log.last().filter(|o| o.method == Method::WriteAt) else { return Tear::Not };
         let left_by = |op: u64| {
             let world = SimWorld::new();
             world.lock().plan = FaultPlan::new([(Trigger::Op(op), Fault::Crash)]);
@@ -240,7 +244,7 @@ impl Attack<'_> {
             world.file(&write.path).unwrap_or_default()
         };
         let found = self.world.file(&write.path).unwrap_or_default();
-        write.index.checked_sub(1).is_some_and(|before| is_torn(&left_by(before), &left_by(write.index), &found, write.offset as usize, at as usize))
+        write.index.checked_sub(1).map_or(Tear::Not, |before| tear(&left_by(before), &left_by(write.index), &found, write.offset as usize, at as usize))
     }
 
     /// A crash after operation `op` of the run that starts from the position `from`, torn after `at` bytes; then
@@ -261,8 +265,9 @@ impl Attack<'_> {
         let counters = self.world.lock().counters;
         let fired = if at.is_some() { counters.torn } else { counters.crashes };
         let stopped = fired == 1 && crashed.crashed && matches!(crashed.ending, Ending::Failed(_));
-        let landed = stopped && at.is_none_or(|at| self.tore(&crashed.obs.log, at, partition));
-        result.fault(kind, landed);
+        let tear = at.filter(|_| stopped).map(|at| self.tore(&crashed.obs.log, at, partition));
+        let landed = stopped && tear != Some(Tear::Not);
+        result.fault(if tear == Some(Tear::NoTrace) { kind + NO_TRACE } else { kind }, landed);
         if !landed {
             return;
         }
@@ -364,7 +369,6 @@ fn flip_in_directory(context: &SuiteContext, stream: &SweepStream, reference: &R
     }
     let removed = if row == FlipRow::Only { remove_older(&world) } else { None };
     let flipped = flip(&world, row, Region::Slots, 0, stream.constants.slot_count());
-    result.fault(directory_fault(row), flipped.len() == row.images());
     for (path, name) in pair {
         if removed.as_ref() == Some(&path) {
             std::fs::remove_file(dir.join(name)).map_err(|e| io_error(&dir.join(name), &e))?;
@@ -373,6 +377,7 @@ fn flip_in_directory(context: &SuiteContext, stream: &SweepStream, reference: &R
             write(name, &world.file(&path).unwrap_or_default())?;
         }
     }
+    result.fault(directory_fault(row), flip_landed(&dir, row, &flipped));
 
     let mut command = Command::new(&context.binary);
     command.arg("run").arg("--dir").arg(&dir).args(["--partition", "2,1"]);
@@ -386,6 +391,13 @@ fn flip_in_directory(context: &SuiteContext, stream: &SweepStream, reference: &R
         }
     }
     Ok(result)
+}
+
+/// Whether the files in a run directory show the flips of a row: as many images as it names, each there and rejected.
+// @spec NC-GYM-CARD-PROOF-773
+pub fn flip_landed(dir: &Path, row: FlipRow, flipped: &[Flipped]) -> bool {
+    let rejected = |flip: &Flipped| flip.path.file_name().and_then(|name| std::fs::read(dir.join(name)).ok()).is_some_and(|bytes| validate_bytes(&bytes).is_err());
+    flipped.len() == row.images() && flipped.iter().all(rejected)
 }
 
 /// The digest in the last line of `digest.txt`.

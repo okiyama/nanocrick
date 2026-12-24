@@ -230,6 +230,9 @@ pub fn directory_fault(row: FlipRow) -> String {
     format!("flip in a run directory {}", row.name())
 }
 
+/// What the kind of a tear that left no trace in its file ends with; it is counted apart (PROOF-847).
+pub const NO_TRACE: &str = " without a trace";
+
 /// The group of a case in [`planned_faults`]: its stream and its kind of fault.
 pub fn fault_group(stream: &str, kind: &str) -> String {
     format!("{stream}: {kind}")

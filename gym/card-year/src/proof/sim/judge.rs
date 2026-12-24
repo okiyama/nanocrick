@@ -10,6 +10,7 @@ use crate::proof::image::Image;
 use crate::world::Kind;
 use nanocrick::savepoint::validate_bytes;
 use nanocrick::StopReason;
+use nc_abi::NC_WIRE_RECORD_SIZE;
 use nc_dst::scenario::{differing, order_violations, Outputs};
 use nc_dst::world::{OpEntry, StallEnd};
 use nc_dst::SinkKind;
@@ -90,6 +91,27 @@ pub fn is_torn(before: &[u8], whole: &[u8], found: &[u8], offset: usize, at: usi
     torn == found
 }
 
+/// What a tear left in its file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tear {
+    /// Not a torn write.
+    Not,
+    /// The first bytes of the write before the old ones, which is also the file after the whole write or before it.
+    NoTrace,
+    /// A file that only a tear leaves.
+    Shown,
+}
+
+/// What a write that was to be torn after `at` bytes left, by [`is_torn`].
+// @spec NC-GYM-CARD-PROOF-774, NC-GYM-CARD-PROOF-847
+pub fn tear(before: &[u8], whole: &[u8], found: &[u8], offset: usize, at: usize) -> Tear {
+    match is_torn(before, whole, found, offset, at) {
+        false => Tear::Not,
+        true if found == whole || found == before => Tear::NoTrace,
+        true => Tear::Shown,
+    }
+}
+
 /// Enters [`RESUME`]: the restart has to be positioned at `offset`, that of the predicted survivor.
 // @spec NC-GYM-CARD-PROOF-272
 pub fn judge_resume(offset: Option<u64>, observed: &Observed, result: &mut CaseResult) {
@@ -126,7 +148,8 @@ pub fn judge_refusal(before: &Outputs, observed: &Observed, result: &mut CaseRes
     if refused {
         let same = (&before.egress, &before.dlq) == (&observed.outputs.egress, &observed.outputs.dlq);
         let lengths = |o: &Outputs| (o.egress.len(), o.dlq.len());
-        result.check(SINKS_KEPT, same, || format!("bytes in egress and DLQ before {:?}, after {:?}", lengths(before), lengths(&observed.outputs)));
+        let held = before.egress.len().min(before.dlq.len()) >= NC_WIRE_RECORD_SIZE;
+        result.check(SINKS_KEPT, held && same, || format!("bytes in egress and DLQ before {:?}, after {:?}; required the same, and a record or more in each", lengths(before), lengths(&observed.outputs)));
     }
 }
 
