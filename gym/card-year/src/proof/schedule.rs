@@ -2,6 +2,7 @@
 //! From seed to plan, and from plan and evidence to the predicted survivor (`proof-design.md` §5.3). Pure:
 //! nothing here starts a process or reads a file.
 
+use super::args::KillChoice;
 use super::epochs::EpochLine;
 use super::life::{Evidence, Phase};
 use super::parent::LifeRecord;
@@ -217,6 +218,15 @@ fn comment(life: &LifeRecord) -> String {
     }
     parts.push(format!("survivor {}", life.survivor));
     parts.join(", ")
+}
+
+/// The most kills of a kill run, seeded or explicit (§5.4, *Limits*).
+pub const MAX_KILLS: u32 = 10_000;
+
+/// Whether a kill run can be asked for as `kill` says; a usage error when not. Looks at the request alone.
+pub fn check(kill: &KillChoice) -> Result<(), ProofError> {
+    let _ = kill;
+    Ok(())
 }
 
 /// Explicit plans, with a finishing life after them when the last is not `finish` (§5.4; PROOF-124).

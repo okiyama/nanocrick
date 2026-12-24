@@ -66,7 +66,7 @@ The rule meets two ways in which a suite can fool itself: many kills that never 
 
 Arguments are parsed by hand. An unknown flag, a missing value or a contradictory combination is a usage error, reported before any file is touched.
 
-A command validates its whole request before it creates a directory or a lock file: the flags, the world parameters of `generate` and `run` with `WorldParams::validate`, the mutation request of `mutate` with `MutationRequest::lines`, and the topology of `run` with `Options::validate` of the engine leaf. A request that is refused there leaves nothing behind. Some refusals need more than the request, for example an `approvals_per_account` that turns out too small for the drawn purchases. They come after `command.lock` is taken, so a directory that did not exist before may then remain, with an empty `command.lock` in it and nothing else.
+A command validates its whole request before it creates a directory or a lock file: the flags, the world parameters of `generate` and `run` with `WorldParams::validate`, the mutation request of `mutate` with `MutationRequest::lines`, the topology of `run` with `Options::validate` of the engine leaf, and the plans or the number of kills of a kill run with the limits of §5.4. A request that is refused there leaves nothing behind. Some refusals need more than the request, for example an `approvals_per_account` that turns out too small for the drawn purchases. They come after `command.lock` is taken, so a directory that did not exist before may then remain, with an empty `command.lock` in it and nothing else.
 
 | Command | Does |
 |---|---|
@@ -281,7 +281,7 @@ The lines from `responses` to `world` are read from the export, not from counter
 
 ### 5.1 Parent and lives
 
-`card-year run --kill-seed K --kills M` (default `M = 25`, at least 1; a stream with an empty barrier list is a usage error):
+`card-year run --kill-seed K --kills M` (default `M = 25`, from 1 to 10,000; a stream with an empty barrier list is a usage error):
 
 1. runs `reference/` uninterrupted, in a child process with the default topology, and keeps its digest and `epochs.tsv`;
 2. runs `killed/`: for life `j = 0 … M-1` it derives a plan (§5.3), prepares the directory, starts a child that carries the plan out, and checks the kill (§5.5); then it starts life `M`, whose plan is to finish, and which must reach END_OF_STREAM. The first kill that did not land or failed a check ends the run, since later plans build on the survivor;
@@ -404,8 +404,9 @@ epoch    = N                                   an epoch id
 index    = N | "after"                         "after" for commit and restore only
 cut      = "-" | N | "~" N                     "~" for commit only
 TOPOLOGY = N *("," N) "/b" N "/r" N "/v" ("0" | "1")
-TAIL     = N "," N "," HEX                     egress bytes, DLQ bytes, fill seed
+TAIL     = L "," L "," HEX                     egress bytes, DLQ bytes, fill seed
 N        = decimal digits without a leading zero, at most 2^64 - 1
+L        = N, at most 1,048,576
 HEX      = "0x" and 16 lowercase hexadecimal digits
 ```
 
@@ -421,6 +422,14 @@ A plan has no spaces. One outside this grammar is a usage error (exit 64), and s
 
 The misfits are a cut on a `restore`, `source` or `tick` plan, no cut on an `egress` or `dlq` plan, a cut of 128 or more on one of these two, and the index `after` together with a cut, be it a number or `~<d3>`.
 
+**Limits.** Some numbers decide how much memory or how many processes a kill run takes, and each has a limit. Beyond it the command is a usage error (exit 64), before it creates a directory or starts a life:
+
+- a tail length is at most 1,048,576 bytes, since the parent makes the garbage in memory. A drawn one is below 512;
+- the topology is one that `Options::validate` of the engine leaf accepts, since a batch and a ring are allocated in full;
+- a kill run has at most 10,000 kills, seeded or explicit, since each is a process. The kill list of such a run still fits one command line.
+
+Epoch, index, cut and fill seed have none but that of `N`: they are only compared with what the life meets, or mixed into the generator. A plan whose epoch or index is beyond the stream is one that cannot land.
+
 The kill list has one line per life, the finishing one included. Each is an argument of the command that replays it, two spaces, and a comment:
 
 ```
@@ -429,7 +438,7 @@ The kill list has one line per life, the finishing one included. Each is an argu
 --kill-at finish@1,2/b64/r4/v0+0,77,0x03d1b2c4e5f60718  # life 5: finish
 ```
 
-The comment is `life <j>: ` and then, separated by commas, `drew <class>` (or `given` for an explicit plan), for a commit its kind (`creation`, `rewrite`, `cached`), for a numbered index the call, and the survivor. The line of the finishing life has the word `finish` in place of all these. The list prints resolved values: a cut in bytes, and `after:-` for an index past the end, whatever cut the plan had. When explicit plans end without `finish`, a finishing life with the default topology and no tail follows. A plan that cannot land, for example one for an epoch already committed, is a kill that did not land.
+The comment is `life <j>: ` and then, separated by commas, `drew <class>` (or `given` for an explicit plan), for a commit its kind (`creation`, `rewrite`, `cached`), for a numbered index the call, and the survivor. The line of the finishing life has the word `finish` in place of all these. The list prints resolved values: a cut in bytes, and `after:-` for an index past the end, whatever cut the plan had. When explicit plans end without `finish`, a finishing life with the default topology and no tail follows. `finish` may stand only as the last plan of a list; anywhere else the list is a usage error. A list that holds `finish` alone is accepted, and `killed/` is then run in one life without a kill. A plan that cannot land, for example one for an epoch already committed, is a kill that did not land.
 
 **Why a schedule replays on another machine.** The parent needs only `K`, `M`, the ingress and the reference's epoch lines, all of which are functions of the stream. Each instant is a position in a sequence that does not depend on timing:
 
@@ -844,6 +853,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Index past the end of a commit or restore** | Lands on the next seam call | Knowing the engine's exact call counts; redrawing | Hard-coded counts would break with any engine change, and a redraw would make the schedule depend on them. |
 | **What a plan holds** | Resolved values, with the topology and the tails of the life; the kill list prints plans | The raw draws, with class, epoch, index and tear only | A resolved plan replays one break without the schedule around it, and still means the same when the drawing rules change. Topology and tail can be the cause of a break. |
 | **Plan whose fields do not fit its class** | A usage error, exit 64 | Accepting the plan and reporting that it did not land | A typing error would look like an engine that survived a kill that never happened. |
+| **Limits of a plan** | Refused with exit 64 when the command line is read | Leaving them to the life, which refuses a topology it cannot run | A life refuses only after the reference run, and the parent would report a kill that did not land. A tail length is used by the parent itself, which cannot allocate 2^64 bytes. |
 | **Whose garbage tail** | The tail before a start is drawn by, and listed with, the life about to start | The life just killed | It is an input of the life that must survive it, so that life's plan is complete. |
 | **Epoch installed but not closed at a kill** | The next life writes its line, copies its image and checks its invariants at the end of its restore, from the restored header | No line; a line written before the installing call | Without it, the barrier most worth checking would be skipped, or a correct run would fail the comparison of epochs. A line written before would claim a commit that may not happen. |
 | **Epoch numbers** | The ordinal in the list of CHECKPOINTs that pass host validation; the oracle gives the list for a stream that is not well formed | The `sequence_id`; the manifest's count less the mutations known to spoil a CHECKPOINT | In a mutated stream the ids have gaps, and what a mutation does to a record is a matter of the rules, not of the manifest. |

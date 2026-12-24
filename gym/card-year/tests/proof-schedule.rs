@@ -9,10 +9,11 @@ use nc_gym_card::proof::life::{Evidence, Phase};
 use nc_gym_card::proof::parent::{kill_run, KillRun, KillRunSpec, LifeRecord};
 use nc_gym_card::proof::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use nc_gym_card::proof::schedule::{
-    commit_kind, drawn_cut, draws, kill_list, plan, plan_from_draws, predicted_survivor, resolved, tail_bytes, with_finish, CommitKind, Timeline, CLOSING_SYNC,
+    check, commit_kind, drawn_cut, draws, kill_list, plan, plan_from_draws, predicted_survivor, resolved, tail_bytes, with_finish, CommitKind, Timeline, CLOSING_SYNC,
 };
 use nc_gym_card::proof::Scale;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 const CLASSES: [KillClass; 6] = [KillClass::Commit, KillClass::Restore, KillClass::Source, KillClass::Egress, KillClass::Dlq, KillClass::Tick];
 
@@ -630,8 +631,8 @@ fn every_form_of_the_grammar_is_read_and_printed_back_unchanged() {
         "dlq:4:7:127",
         "tick:18446744073709551615:18446744073709551615:-",
     ];
-    let topologies = ["3/b4096/r1024/v0", "2,1/b7/r2/v1", "1,2/b1/r1/v0", "1,1,1/b333/r16/v1", "1,2,3,4/b0/r3/v0", "0/b18446744073709551615/r0/v1"];
-    let tails = ["0,0,0x0000000000000000", "311,45,0x9f3c61d2a7b80e14", "18446744073709551615,1,0xffffffffffffffff"];
+    let topologies = ["3/b4096/r1024/v0", "2,1/b7/r2/v1", "1,2/b1/r1/v0", "1,1,1/b333/r16/v1", "1,1,1/b1048576/r1048576/v0"];
+    let tails = ["0,0,0x0000000000000000", "311,45,0x9f3c61d2a7b80e14", "1048576,1048576,0xffffffffffffffff"];
     for k in kills {
         for topology in topologies {
             for tail in tails {
@@ -667,7 +668,7 @@ fn a_plan_is_read_into_the_values_it_names() {
     assert_eq!((t.partition, t.batch_size, t.ring_capacity, t.verify_ownership), (Some(vec![1, 2]), Some(64), Some(4), true));
 }
 
-// @spec NC-GYM-CARD-PROOF-119
+// @spec NC-GYM-CARD-PROOF-119, NC-GYM-CARD-PROOF-547, NC-GYM-CARD-PROOF-710, NC-GYM-CARD-PROOF-711
 #[test]
 fn a_text_outside_the_grammar_or_a_field_that_does_not_fit_its_class_is_a_usage_error() {
     let rest = "@3/b1/r1/v0+0,0,0x0000000000000000";
@@ -734,6 +735,22 @@ fn a_text_outside_the_grammar_or_a_field_that_does_not_fit_its_class_is_a_usage_
         assert_eq!(Plan::parse(&text).map_err(|e| e.exit), Err(64), "{text:?}");
     }
     let tails = [
+        // Topologies the engine refuses and tail lengths past the limit.
+        "@1,2,3,4/b1/r1/v0+0,0,0x0000000000000000",
+        "@2/b1/r1/v0+0,0,0x0000000000000000",
+        "@0,3/b1/r1/v0+0,0,0x0000000000000000",
+        "@18446744073709551615,4/b1/r1/v0+0,0,0x0000000000000000",
+        "@3/b0/r1/v0+0,0,0x0000000000000000",
+        "@3/b1048577/r1/v0+0,0,0x0000000000000000",
+        "@3/b18446744073709551615/r1/v0+0,0,0x0000000000000000",
+        "@3/b1/r0/v0+0,0,0x0000000000000000",
+        "@3/b1/r3/v0+0,0,0x0000000000000000",
+        "@3/b1/r2097152/v0+0,0,0x0000000000000000",
+        "@3/b1/r9223372036854775808/v0+0,0,0x0000000000000000",
+        "@3/b1/r1/v0+1048577,0,0x0000000000000000",
+        "@3/b1/r1/v0+0,1048577,0x0000000000000000",
+        "@3/b1/r1/v0+18446744073709551615,0,0x0000000000000000",
+        "@3/b1/r1/v0+0,18446744073709551615,0x0000000000000000",
         "",
         "@",
         "@3/b1/r1/v0",
@@ -803,7 +820,7 @@ fn life(plan: &str, drawn: Option<KillClass>, commit_kind: Option<CommitKind>, e
     LifeRecord { plan: parsed(plan), drawn, commit_kind, evidence, survivor, resumed_at: 0 }
 }
 
-// @spec NC-GYM-CARD-PROOF-118, NC-GYM-CARD-PROOF-120, NC-GYM-CARD-PROOF-121, NC-GYM-CARD-PROOF-453
+// @spec NC-GYM-CARD-PROOF-118, NC-GYM-CARD-PROOF-120, NC-GYM-CARD-PROOF-121, NC-GYM-CARD-PROOF-453, NC-GYM-CARD-PROOF-548
 #[test]
 fn the_kill_list_has_a_line_per_life_with_the_class_drawn_the_commit_kind_the_call_and_the_survivor() {
     use KillClass::*;
@@ -834,7 +851,7 @@ fn the_kill_list_has_a_line_per_life_with_the_class_drawn_the_commit_kind_the_ca
     );
 }
 
-// @spec NC-GYM-CARD-PROOF-120, NC-GYM-CARD-PROOF-121
+// @spec NC-GYM-CARD-PROOF-120, NC-GYM-CARD-PROOF-121, NC-GYM-CARD-PROOF-548
 #[test]
 fn a_line_of_an_explicit_plan_says_given_in_place_of_the_class_drawn() {
     let lives = [
@@ -1039,7 +1056,78 @@ fn every_seeded_plan_aims_at_something_that_is_there_and_every_class_occurs() {
     assert_eq!(seen, CLASSES);
 }
 
+// ---------------------------------------------------------------- requests that are refused
+
+// @spec NC-GYM-CARD-PROOF-712, NC-GYM-CARD-PROOF-713, NC-GYM-CARD-PROOF-714
+#[test]
+fn a_kill_run_has_at_most_10_000_kills_and_finish_only_as_its_last_plan() {
+    let exit = |choice: KillChoice| check(&choice).map_err(|e| e.exit);
+    for (kills, expected) in [(0, Err(64)), (1, Ok(())), (10_000, Ok(())), (10_001, Err(64)), (u32::MAX, Err(64))] {
+        assert_eq!(exit(KillChoice::Seeded { seed: 1, kills }), expected, "{kills} kills");
+    }
+    let lists: [(Vec<&str>, Result<(), i32>); 8] = [
+        (vec!["finish"], Ok(())),
+        (vec!["source:1:0:-"; 10_000], Ok(())),
+        ([vec!["source:1:0:-"; 10_000], vec!["finish"]].concat(), Ok(())),
+        (vec!["source:1:0:-"; 10_001], Err(64)),
+        (vec!["finish", "source:1:0:-"], Err(64)),
+        (vec!["finish", "finish"], Err(64)),
+        (vec!["source:1:0:-", "finish", "source:1:1:-", "finish"], Err(64)),
+        (vec![], Err(64)),
+    ];
+    for (kills, expected) in lists {
+        let (first, count) = (kills.first().copied(), kills.len());
+        assert_eq!(exit(explicit(&kills)), expected, "{count} plans from {first:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-119, NC-GYM-CARD-PROOF-547, NC-GYM-CARD-PROOF-710, NC-GYM-CARD-PROOF-711, NC-GYM-CARD-PROOF-713, NC-GYM-CARD-PROOF-714
+#[test]
+fn a_kill_run_that_cannot_be_asked_for_exits_64_and_leaves_nothing_behind() {
+    let rest = "@3/b1/r1/v0+0,0,0x0000000000000000";
+    let (finish, kill) = (format!("finish{rest}"), format!("source:1:0:-{rest}"));
+    let mut requests: Vec<Vec<String>> = vec![
+        vec!["--kill-seed".into(), "1".into(), "--kills".into(), "10001".into()],
+        vec!["--kill-seed".into(), "1".into(), "--kills".into(), "4294967295".into()],
+        vec!["--kill-at".into(), finish, "--kill-at".into(), kill.clone()],
+        (0..10_001).flat_map(|_| ["--kill-at".to_owned(), kill.clone()]).collect(),
+    ];
+    let plans = [
+        "restore:0:1:5@3/b1/r1/v0+0,0,0x0000000000000000",
+        "source:1:0:5@3/b1/r1/v0+0,0,0x0000000000000000",
+        "tick:1:0:5@3/b1/r1/v0+0,0,0x0000000000000000",
+        "egress:1:0:-@3/b1/r1/v0+0,0,0x0000000000000000",
+        "dlq:1:0:128@3/b1/r1/v0+0,0,0x0000000000000000",
+        "commit:1:after:5@3/b1/r1/v0+0,0,0x0000000000000000",
+        "finish@3/b1/r1/v0+18446744073709551615,0,0x0000000000000000",
+        "finish@3/b1/r1/v0+0,18446744073709551615,0x0000000000000000",
+        "finish@3/b1/r1/v0+1048577,0,0x0000000000000000",
+        "finish@3/b18446744073709551615/r1/v0+0,0,0x0000000000000000",
+        "finish@3/b1/r9223372036854775808/v0+0,0,0x0000000000000000",
+        "finish@2/b1/r1/v0+0,0,0x0000000000000000",
+    ];
+    requests.extend(plans.map(|p| vec!["--kill-at".into(), p.into()]));
+    let at = Path::new(env!("CARGO_TARGET_TMPDIR")).join("proof-schedule-refused");
+    let _ = std::fs::remove_dir_all(&at);
+    std::fs::create_dir_all(&at).unwrap();
+    for request in requests {
+        let shown = request.iter().take(4).cloned().collect::<Vec<_>>().join(" ");
+        let out = Command::new(env!("CARGO_BIN_EXE_card-year")).current_dir(&at).args(["run", "--fixture", "short", "--dir", "d"]).args(request).output().unwrap();
+        assert_eq!(out.status.code(), Some(64), "{shown}: {}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(std::fs::read_dir(&at).unwrap().count(), 0, "{shown}");
+    }
+}
+
 // ---------------------------------------------------------------- with real lives
+
+// @spec NC-GYM-CARD-PROOF-712
+#[test]
+fn finish_alone_runs_the_stream_in_one_life_without_a_kill() {
+    let (run, dir) = real_run("finish-alone", explicit(&["finish"]));
+    assert_eq!((run.end.exit_code(), run.planned, run.lives.len()), (0, 0, 1), "{:?}", run.end);
+    assert_eq!(run.lives[0].plan.kill, None);
+    assert_eq!(std::fs::read_to_string(dir.join("kills.txt")).unwrap(), "--kill-at finish@3/b4096/r1024/v0+0,0,0x0000000000000000  # life 0: finish\n");
+}
 
 /// A kill run over the fixture `short`, in a directory of its own.
 fn real_run(name: &str, choice: KillChoice) -> (KillRun, PathBuf) {
