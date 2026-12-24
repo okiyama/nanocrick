@@ -396,7 +396,8 @@ impl Driver<'_> {
         if !self.run.assert(KILLS_LANDED, landed == planned, || format!("{landed} of {planned} after {drawn} draws")) {
             return Ok(false);
         }
-        while !self.run.short().is_empty() && self.may_draw() {
+        // After a life that finished, the finishing life would follow no kill (PROOF-367).
+        while (!self.run.short().is_empty() || self.survivor.is_none()) && self.may_draw() {
             if !self.kill(KillAt::FirstCommit)? {
                 return Ok(false);
             }
@@ -405,7 +406,10 @@ impl Driver<'_> {
         if !self.run.assert(PAST_FIRST_COMMIT, self.past_first_commit, || "no kill left an image".into()) {
             return Ok(false);
         }
-        let (short, drawn) = (self.run.short(), self.run.drawn);
+        let (mut short, drawn) = (self.run.short(), self.run.drawn);
+        if self.survivor.is_none() {
+            short.push("no kill landed after the last life that finished".into());
+        }
         Ok(self.run.assert(OFTEN_ENOUGH, short.is_empty(), || format!("{} after {drawn} draws", short.join(", "))))
     }
 
@@ -480,7 +484,9 @@ impl Driver<'_> {
         let before = self.lives.epochs()?;
         let end = self.lives.finish()?;
         let after = self.lives.epochs()?;
-        self.run.note_life(&before, &after, false);
+        if self.survivor.is_some() {
+            self.run.note_life(&before, &after, false);
+        }
         if !self.run.judge_life(&after, before.lives.len(), self.survivor, &self.reference.epochs) {
             self.run.fail("the last life left no line of its restore in epochs.tsv".into());
         }
@@ -604,7 +610,16 @@ impl Lives for Processes {
         let mut child = start_life(&mut self.command())?;
         let mut waited = Duration::ZERO;
         // A life that `try_wait` has not collected keeps its group number, so the signal cannot reach another process.
-        while child.try_wait().map_err(|e| io_error(&self.binary, &e))?.is_none() {
+        loop {
+            match child.try_wait() {
+                Ok(None) => {}
+                Ok(Some(_)) => break,
+                Err(e) => {
+                    kill_group(child.id());
+                    ending_of(child)?;
+                    return Err(io_error(&self.binary, &e));
+                }
+            }
             let committed = match self.epochs() {
                 Ok(epochs) => closed(&epochs) > before,
                 Err(e) => {
@@ -620,7 +635,7 @@ impl Lives for Processes {
             if waited >= limit {
                 kill_group(child.id());
                 ending_of(child)?;
-                return Ok(Ending::Failed(format!("it neither committed nor ended within {} s", limit.as_secs())));
+                return Ok(Ending::Failed(format!("it neither committed nor ended in {} pauses of 1 ms", waited.as_millis())));
             }
             std::thread::sleep(PAUSE);
             waited = waited.saturating_add(PAUSE);
