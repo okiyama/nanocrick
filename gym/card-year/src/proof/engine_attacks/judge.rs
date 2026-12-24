@@ -4,6 +4,19 @@
 use super::super::{Scale, SuiteReport};
 use super::pair::Rounds;
 
+/// How one case ended.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaseEnd {
+    /// The case id.
+    pub case: &'static str,
+    /// What it evaluated, the checks of its rounds included.
+    pub checks: Vec<Check>,
+    /// The rounds of two processes started at once, when it makes any.
+    pub rounds: Option<Rounds>,
+    /// Why it could not be made to its end.
+    pub error: Option<String>,
+}
+
 /// Which half of an attack an assertion judges.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Side {
@@ -44,7 +57,7 @@ pub struct Check {
     pub detail: String,
 }
 
-/// The assertions evaluated less often than [`Assertion::evaluations`], each with both numbers.
+/// The assertions a case evaluated less often than its row of [`super::cases::CASES`] says, each with the case and both numbers.
 pub fn missing(checks: &[Check]) -> Vec<String> {
     let _ = checks;
     todo!()
@@ -57,8 +70,8 @@ pub fn halves(checks: &[Check]) -> Vec<String> {
     todo!()
 }
 
-/// The suite's report. `case` is `--case`: then no floor applies.
-pub fn report(scale: Scale, checks: &[Check], rounds: &[Rounds], case: Option<&str>) -> SuiteReport {
-    let _ = (scale, checks, rounds, case);
+/// The suite's report. `only` is `--case`: then no other case is missed.
+pub fn report(scale: Scale, ends: &[CaseEnd], only: Option<&str>) -> SuiteReport {
+    let _ = (scale, ends, only);
     todo!()
 }

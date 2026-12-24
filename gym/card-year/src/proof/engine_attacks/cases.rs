@@ -15,6 +15,8 @@ pub struct Case {
     pub attack: &'static str,
     /// Whether it needs processes of its own (N11).
     pub processes: bool,
+    /// Its assertions, each with the least number of evaluations.
+    pub assertions: &'static [(&'static str, u64)],
 }
 
 /// Every case, in the order they run.

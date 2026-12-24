@@ -1,32 +1,38 @@
 // lane: proof-attacks
 //! The engine attacks N1 to N12 (`proof-design.md` §10).
 //!
-//! The cases run here against the real engine and the real `start`. What the lanes proof-core, proof-kill
-//! and world-mutate add around them has a small stand-in, [`StandIn`]; the tests of the suite's own sides
-//! wait for those lanes. The tests with [`Tampered`] show that each assertion can fail.
+//! The cases run here with the suite's own sides, but for the probe around `assemble`, which has a small stand-in in
+//! [`StandIn`]; the tests that need the probe itself or a life wait for its lane. The tests with [`Tampered`] show
+//! that each assertion can fail, and those of `prepared` read from the files what a case did to its directory.
 
 use nanocrick::abi::{status, NC_RECFLAG_CRC_PRESENT};
-use nanocrick::savepoint::validate_bytes;
-use nanocrick::{NcError, RunReport, StopReason, WireRecord};
+use nanocrick::savepoint::{self, validate_bytes, CommitHeader, FsStorage, OpenMode, Storage};
+use nanocrick::{FileSink, FileSource, NcError, RunReport, SavepointHeader, StateTable, StopReason, WireRecord};
 use nc_gym_card::proof::args::WorldChoice;
 use nc_gym_card::proof::compare::SinkName;
 use nc_gym_card::proof::engine_attacks::cases::{self, CASES};
 use nc_gym_card::proof::engine_attacks::edit::{self, Crc, Edited, Place, FORGED_EPOCH};
-use nc_gym_card::proof::engine_attacks::judge::{halves, missing, report, Check, Side, ASSERTIONS};
-use nc_gym_card::proof::engine_attacks::pair::{self, judge_raw, rounds, Overlap, Pairing, Round, Rounds};
+use nc_gym_card::proof::engine_attacks::judge::{halves, missing, report, CaseEnd, Check, Side, ASSERTIONS};
+use nc_gym_card::proof::engine_attacks::pair::{self, judge_raw, judge_refused, killed_later, right, rounds, Overlap, Pairing, Refused, Round, Rounds};
 use nc_gym_card::proof::engine_attacks::sides::{changed, life_args, raw_run, run_args, snapshot, CardYear, GuardedEnd, RawEnd, Sides, Snapshot};
+use nc_gym_card::proof::epochs::{EpochLine, Epochs, EpochsWriter, Mark};
 use nc_gym_card::proof::fixtures::{fixture, Fixture};
-use nc_gym_card::proof::predict::{self, PaymentModel, Prediction};
-use nc_gym_card::proof::{ProofError, Scale, SuiteContext};
-use nc_gym_card::run::{self, files, start, Expected, NoWrappers, Options, Verdict};
-use nc_gym_card::wire::record::{checkpoint, end_of_stream, from_bytes, is_sealed, reseal, to_bytes};
+use nc_gym_card::proof::image::Image;
+use nc_gym_card::proof::life::{Evidence, Phase};
+use nc_gym_card::proof::predict::{self, Prediction};
+use nc_gym_card::proof::{rundir, ProofError, Scale, SuiteContext};
+use nc_gym_card::run::{self, files, NoWrappers, Options, Wrappers};
+use nc_gym_card::settle::Settlement;
+use nc_gym_card::wire::record::{checkpoint, end_of_stream, from_bytes, is_sealed, to_bytes};
 use nc_gym_card::wire::RecordKind;
 use nc_gym_card::world::{generate, Derivation, Manifest};
-use sha2::{Digest, Sha256};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::OnceLock;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, OnceLock};
 
 const EXE: &str = env!("CARGO_BIN_EXE_card-year");
 
@@ -62,187 +68,169 @@ fn positions(records: &[WireRecord], status_flag: u8) -> Vec<usize> {
     records.iter().enumerate().filter(|(_, r)| r.status_flag == status_flag).map(|(i, _)| i).collect()
 }
 
-// ---- What the other lanes add, in small ---------------------------------------------------------
+// ---- The suite's own sides, but for the probe ---------------------------------------------------
 
-/// The real engine and the real `start`, with stand-ins for `manifest_for_edited`, the mutated fixture, the
-/// guard of `run` against lost images, its check of the barrier list, `--fresh`, the digest and `compare`.
-#[derive(Default)]
+/// Why a run was made, and the directory as it found it.
+struct Entered {
+    raw: bool,
+    fresh: bool,
+    files: Snapshot,
+}
+
+/// [`CardYear`] with a small recorder in the place of the probe around `assemble`. It also notes what the case
+/// asked for and what each run found in its directory.
 struct StandIn {
+    inner: CardYear,
     /// The fixtures asked for.
     streams: Vec<Fixture>,
     /// The labels of the altered streams described.
     labels: Vec<String>,
+    /// The first stream made.
+    base: Snapshot,
+    /// What the last `run_to` left.
+    committed: Rc<RefCell<Snapshot>>,
+    entered: Vec<Entered>,
 }
 
-const EVIDENCE: &str = "epochs.tsv";
-
-fn describe(base: &Manifest, dir: &Path, label: &str) -> Manifest {
-    let stream = std::fs::read(dir.join(files::INGRESS)).unwrap();
-    let manifest = Manifest {
-        ingress_bytes: stream.len() as u64,
-        ingress_sha256: Sha256::digest(&stream).into(),
-        derivation: Derivation::Edited { base_ingress_sha256: base.ingress_sha256, base_kind: base.kind(), label: label.into() },
-        ..base.clone()
-    };
-    std::fs::write(dir.join(files::MANIFEST), manifest.to_bytes()).unwrap();
-    manifest
+impl Default for StandIn {
+    fn default() -> StandIn {
+        StandIn { inner: CardYear { binary: EXE.into() }, streams: vec![], labels: vec![], base: Snapshot::new(), committed: Rc::default(), entered: vec![] }
+    }
 }
 
-/// The newest valid image: epoch, ingress offset and slots.
-fn newest(dir: &Path) -> Option<(u64, u64, Vec<u8>)> {
+/// Keeps the image and the `epoch` line of every commit, as the probe does: an epoch is committed when its image is valid.
+struct Recorder {
+    dir: PathBuf,
+}
+
+struct RecordingStorage {
+    inner: FsStorage,
+    dir: PathBuf,
+    seen: BTreeSet<u64>,
+    epochs: EpochsWriter,
+}
+
+fn valid_images(dir: &Path) -> Vec<(Vec<u8>, SavepointHeader)> {
     let read = |name| {
         let file = std::fs::read(dir.join(name)).ok()?;
         let header = validate_bytes(&file).ok()?;
-        let end = 4096 + header.slot_count as usize * 64;
-        Some((header.epoch_id, header.ingress_record_offset, file[4096..end].to_vec()))
+        Some((file, header))
     };
-    [files::IMAGE_A, files::IMAGE_B].into_iter().filter_map(read).max_by_key(|image| image.0)
+    [files::IMAGE_A, files::IMAGE_B].into_iter().filter_map(read).collect()
 }
 
-fn outputs(dir: &Path) -> [u8; 32] {
-    let mut hash = Sha256::new();
-    for sink in [files::EGRESS, files::DLQ] {
-        let sink = std::fs::read(dir.join(sink)).unwrap();
-        hash.update((sink.len() as u64).to_le_bytes());
-        hash.update(sink);
+impl RecordingStorage {
+    fn note(&mut self) {
+        for (file, header) in valid_images(&self.dir) {
+            if self.seen.insert(header.epoch_id) {
+                std::fs::create_dir_all(self.dir.join(rundir::IMAGES)).unwrap();
+                std::fs::write(rundir::image_path(&self.dir, header.epoch_id), file).unwrap();
+                self.epochs.epoch(&EpochLine::from_header(Mark::Closed, 1, &header)).unwrap();
+            }
+        }
     }
-    let (epoch, offset, slots) = newest(dir).expect("a finished run has an image");
-    hash.update(epoch.to_le_bytes());
-    hash.update(offset.to_le_bytes());
-    hash.update(slots);
-    hash.finalize().into()
 }
 
-fn printed(resumed: Option<(u64, u64)>, dir: &Path) -> String {
-    let from = resumed.map_or("fresh".into(), |(epoch, record)| format!("resumed from epoch {epoch} at record {record}"));
-    let digest: String = outputs(dir).iter().map(|b| format!("{b:02x}")).collect();
-    format!("start      {from}\ndigest     {digest}\n")
+impl Storage for RecordingStorage {
+    type File = std::fs::File;
+    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<Self::File> {
+        self.inner.open(path, mode)
+    }
+    fn exists(&mut self, path: &Path) -> std::io::Result<bool> {
+        self.inner.exists(path)
+    }
+    fn len(&mut self, f: &mut Self::File) -> std::io::Result<u64> {
+        self.inner.len(f)
+    }
+    fn set_len(&mut self, f: &mut Self::File, len: u64) -> std::io::Result<()> {
+        self.inner.set_len(f, len)
+    }
+    fn write_at(&mut self, f: &mut Self::File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
+        self.inner.write_at(f, offset, buf)
+    }
+    fn read_at(&mut self, f: &mut Self::File, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
+        self.inner.read_at(f, offset, buf)
+    }
+    fn sync_data(&mut self, f: &mut Self::File) -> std::io::Result<()> {
+        self.inner.sync_data(f)?;
+        self.note();
+        Ok(())
+    }
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
+        self.inner.rename(from, to)?;
+        self.note();
+        Ok(())
+    }
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
+        self.inner.sync_dir(dir)
+    }
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        self.inner.remove(path)
+    }
 }
 
-/// The first dead letter that is not the record it was made from, in the bytes the host leaves alone.
-fn first_bad_dead_letter(dlq: &[u8], ingress: &[u8], prediction: &Prediction) -> Option<u64> {
-    let same = |(found, (position, _)): (&[u8], &(u64, _))| {
-        let from = &ingress[*position as usize * 128..][..128];
-        found[..45] == from[..45] && found[48..] == from[48..]
-    };
-    dlq.chunks_exact(128).zip(&prediction.dead_letters).position(|pair| !same(pair)).map(|i| i as u64)
+impl Wrappers for Recorder {
+    type Source = FileSource;
+    type Egress = FileSink;
+    type Dlq = FileSink;
+    type Storage = RecordingStorage;
+    type Tick = Settlement;
+    fn source(&mut self, inner: FileSource) -> Result<FileSource, NcError> {
+        Ok(inner)
+    }
+    fn egress(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
+        Ok(inner)
+    }
+    fn dlq(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
+        Ok(inner)
+    }
+    fn storage(&mut self, inner: FsStorage) -> Result<RecordingStorage, NcError> {
+        let seen = valid_images(&self.dir).iter().map(|(_, h)| h.epoch_id).collect();
+        Ok(RecordingStorage { inner, dir: self.dir.clone(), seen, epochs: EpochsWriter::open(&self.dir).unwrap() })
+    }
+    fn tick(&mut self, inner: Settlement) -> Result<Settlement, NcError> {
+        Ok(inner)
+    }
 }
 
 impl Sides for StandIn {
     fn stream(&mut self, wanted: &Fixture, dir: &Path) -> Result<Manifest, ProofError> {
         self.streams.push(wanted.clone());
-        let manifest = generate(&wanted.params, dir)?;
-        if wanted.mutations.is_none() {
-            return Ok(manifest);
+        let manifest = self.inner.stream(wanted, dir)?;
+        if self.base.is_empty() {
+            self.base = snapshot(dir)?;
         }
-        // Dead letters in every interval: a poisoned copy before each TICK.
-        let mut stream = Vec::new();
-        for r in records(&std::fs::read(dir.join(files::INGRESS)).unwrap()) {
-            if r.status_flag == status::TICK {
-                let mut poisoned = r;
-                poisoned.status_flag = status::POISON;
-                reseal(&mut poisoned);
-                stream.push(poisoned);
-            }
-            stream.push(r);
-        }
-        std::fs::write(dir.join(files::INGRESS), bytes(&stream)).unwrap();
-        Ok(describe(&manifest, dir, "stand-in-for-hostile"))
+        Ok(manifest)
     }
     fn describe(&mut self, base: &Manifest, dir: &Path, label: &str) -> Result<Manifest, ProofError> {
         self.labels.push(label.into());
-        Ok(describe(base, dir, label))
+        self.inner.describe(base, dir, label)
     }
     fn run_to(&mut self, dir: &Path, epoch: u64) -> Result<(), ProofError> {
-        let options = Options { stop_at_epoch: Some(epoch), ..Options::default() };
-        let outcome = start(dir, &options, &Expected::default(), &mut NoWrappers)?;
-        assert_eq!(outcome.verdict, Verdict::Pass);
-        std::fs::write(dir.join(EVIDENCE), format!("format 1\nepoch {epoch}\n")).unwrap();
+        self.inner.run_to(dir, epoch)?;
+        *self.committed.borrow_mut() = snapshot(dir)?;
         Ok(())
     }
+    fn whole(&mut self, dir: &Path) -> Result<(), ProofError> {
+        self.inner.whole(dir)
+    }
     fn raw(&mut self, dir: &Path) -> RawEnd {
+        self.entered.push(Entered { raw: true, fresh: false, files: snapshot(dir).unwrap() });
         let manifest = Manifest::read(&dir.join(files::MANIFEST)).unwrap();
-        raw_run(dir, &manifest, &Options::default(), &mut NoWrappers)
+        raw_run(dir, &manifest, &Options::default(), &mut Recorder { dir: dir.into() })
     }
     fn guarded(&mut self, dir: &Path, fresh: bool) -> GuardedEnd {
-        let path = |name| dir.join(name);
-        if fresh {
-            for file in [files::IMAGE_A, files::IMAGE_B, files::EGRESS, files::DLQ, EVIDENCE] {
-                let _ = std::fs::remove_file(path(file));
-            }
-        }
-        let refused = |exit, code: &str, message: String| GuardedEnd { exit, code: Some(code.into()), message, ..GuardedEnd::default() };
-        if path(EVIDENCE).exists() && !path(files::IMAGE_A).exists() && !path(files::IMAGE_B).exists() {
-            return refused(65, "CARD-E-IMAGES-LOST", "put the images back, or --fresh".into());
-        }
-        let manifest = Manifest::read(&path(files::MANIFEST)).unwrap();
-        let prediction = predict::predict(&mut predict::model(&manifest).unwrap(), &path(files::INGRESS)).unwrap();
-        let expected = Expected {
-            last_epoch: Some(manifest.records.checkpoint),
-            egress_records: Some(prediction.egress.len() as u64),
-            dead_letters: Some(prediction.dead_letters.len() as u64),
-        };
-        let outcome = match start(dir, &Options::default(), &expected, &mut NoWrappers) {
-            Ok(outcome) => outcome,
-            Err(e) => {
-                let hint = if e.code == "CARD-E-IMAGE-UNTAGGED" { "; card-year run --fresh starts it over" } else { "" };
-                return refused(e.exit_code, e.code, format!("{}{hint}", e.detail));
-            }
-        };
-        let mut failed = match outcome.verdict {
-            Verdict::Pass => vec![],
-            Verdict::Fail(checks) => checks.iter().map(|c| format!("{:?}: required {:?}, found {:?}", c.check, c.required, c.found)).collect(),
-        };
-        if prediction.barriers.len() as u64 != manifest.records.checkpoint {
-            failed.push(format!("barrier list: required {}, found {}", manifest.records.checkpoint, prediction.barriers.len()));
-        }
-        let resumed = outcome.resume.resumed.then_some((outcome.resume.epoch, outcome.resume.first_record));
-        GuardedEnd { exit: i32::from(!failed.is_empty()), code: None, message: String::new(), failed, text: printed(resumed, dir) }
+        self.entered.push(Entered { raw: false, fresh, files: snapshot(dir).unwrap() });
+        self.inner.guarded(dir, fresh)
     }
     fn digest(&mut self, dir: &Path) -> Result<[u8; 32], ProofError> {
-        Ok(outputs(dir))
+        self.inner.digest(dir)
     }
     fn compare(&mut self, dir: &Path) -> Result<Option<(SinkName, u64)>, ProofError> {
-        let egress = records(&std::fs::read(dir.join(files::EGRESS)).unwrap());
-        if let Some(i) = egress.iter().position(|r| !is_sealed(r)) {
-            return Ok(Some((SinkName::Egress, i as u64)));
-        }
-        let manifest = Manifest::read(&dir.join(files::MANIFEST)).unwrap();
-        let ingress = dir.join(files::INGRESS);
-        let prediction = predict::predict(&mut predict::model(&manifest)?, &ingress)?;
-        let dlq = std::fs::read(dir.join(files::DLQ)).unwrap();
-        Ok(first_bad_dead_letter(&dlq, &std::fs::read(ingress).unwrap(), &prediction).map(|i| (SinkName::Dlq, i)))
+        self.inner.compare(dir)
     }
-    /// The newest image against the oracle's slots at its barrier, and both sinks record by record; the
-    /// comparison of the suite also looks at every earlier barrier.
-    fn oracle(&mut self, dir: &Path, manifest: &Manifest, ingress: &[u8]) -> Result<Option<String>, ProofError> {
-        let whole = dir.join("oracle-ingress.bin");
-        std::fs::write(&whole, ingress).unwrap();
-        let prediction = predict::predict(&mut predict::model(manifest)?, &whole)?;
-        std::fs::remove_file(whole).unwrap();
-        let Some((epoch, offset, slots)) = newest(dir) else { return Ok(Some("no valid image".into())) };
-        let mut model = predict::model(manifest)?;
-        for r in ingress.chunks_exact(128).take(offset as usize) {
-            PaymentModel::push(&mut model, r.try_into().unwrap());
-        }
-        let last = prediction.barriers.last().map(|b| (b.epoch_id, b.position + 1));
-        if last != Some((epoch, offset)) {
-            return Ok(Some(format!("last commit {epoch} at {offset}, oracle {last:?}")));
-        }
-        if PaymentModel::slots(&model) != slots {
-            return Ok(Some(format!("slots differ at epoch {epoch}")));
-        }
-        let egress = records(&std::fs::read(dir.join(files::EGRESS)).unwrap());
-        let source = records(ingress);
-        let wanted = prediction.egress.iter().map(|&p| source[p as usize]);
-        if egress.len() != prediction.egress.len() || !egress.iter().zip(wanted).all(|(e, w)| (e.sequence_id, e.domain_id, e.primary_value) == (w.sequence_id, w.domain_id, w.primary_value)) {
-            return Ok(Some("egress differs".into()));
-        }
-        let dlq = std::fs::read(dir.join(files::DLQ)).unwrap();
-        if dlq.len() != prediction.dead_letters.len() * 128 || first_bad_dead_letter(&dlq, ingress, &prediction).is_some() {
-            return Ok(Some("dead letters differ".into()));
-        }
-        Ok(None)
+    fn oracle(&mut self, dir: &Path, manifest: &Manifest, ingress: &[u8], after: u64) -> Result<Option<String>, ProofError> {
+        self.inner.oracle(dir, manifest, ingress, after)
     }
 }
 
@@ -261,7 +249,7 @@ struct Tampered {
     /// After the guarded run.
     after_guarded: Hook<GuardedEnd>,
     digest: Hook<[u8; 32]>,
-    compare: Option<Option<(SinkName, u64)>>,
+    compare: Option<fn(Option<(SinkName, u64)>) -> Option<(SinkName, u64)>>,
     oracle: Option<&'static str>,
 }
 
@@ -274,6 +262,9 @@ impl Sides for Tampered {
     }
     fn run_to(&mut self, dir: &Path, epoch: u64) -> Result<(), ProofError> {
         self.inner.run_to(dir, epoch)
+    }
+    fn whole(&mut self, dir: &Path) -> Result<(), ProofError> {
+        self.inner.whole(dir)
     }
     fn raw(&mut self, dir: &Path) -> RawEnd {
         let end = self.raw.map_or_else(|| self.inner.raw(dir), |raw| raw(dir));
@@ -297,10 +288,11 @@ impl Sides for Tampered {
         })
     }
     fn compare(&mut self, dir: &Path) -> Result<Option<(SinkName, u64)>, ProofError> {
-        self.compare.map_or_else(|| self.inner.compare(dir), Ok)
+        let named = self.inner.compare(dir)?;
+        Ok(self.compare.map_or(named, |wrong| wrong(named)))
     }
-    fn oracle(&mut self, dir: &Path, manifest: &Manifest, ingress: &[u8]) -> Result<Option<String>, ProofError> {
-        self.oracle.map_or_else(|| self.inner.oracle(dir, manifest, ingress), |why| Ok(Some(why.into())))
+    fn oracle(&mut self, dir: &Path, manifest: &Manifest, ingress: &[u8], after: u64) -> Result<Option<String>, ProofError> {
+        self.oracle.map_or_else(|| self.inner.oracle(dir, manifest, ingress, after), |why| Ok(Some(why.into())))
     }
 }
 
@@ -511,7 +503,7 @@ fn when_the_bare_engine_refuses_instead_every_raw_assertion_fails_and_a_document
 fn no_guard(dir: &Path) -> GuardedEnd {
     let manifest = Manifest::read(&dir.join(files::MANIFEST)).unwrap();
     match raw_run(dir, &manifest, &Options::default(), &mut NoWrappers).result {
-        Ok(_) => GuardedEnd { text: printed(None, dir), ..GuardedEnd::default() },
+        Ok(_) => GuardedEnd { text: "start      fresh\n".into(), ..GuardedEnd::default() },
         Err(e) => GuardedEnd { exit: e.exit_code, code: Some(e.code.into()), message: e.detail, ..GuardedEnd::default() },
     }
 }
@@ -526,23 +518,32 @@ fn when_nothing_guards_the_run_every_assertion_that_requires_a_refusal_or_a_fail
     }
 }
 
-/// Every assertion that requires a refusal, and whether it requires unchanged files or sinks.
-const REFUSALS: [(&str, &str, bool); 9] = [
-    ("n1", "PROOF-304", true),
-    ("n4-whole", "PROOF-314", true),
-    ("n4-trimmed", "PROOF-316", true),
-    ("n6", "PROOF-319", true),
-    ("n7-egress", "PROOF-321", true),
-    ("n7-dlq", "PROOF-321", true),
-    ("n8-no-final-checkpoint", "PROOF-322", false),
-    ("n8-cut", "PROOF-324", false),
-    ("n12", "PROOF-340", true),
+/// Every assertion that requires a refusal with exit 65, its code name and the files that must be unchanged.
+const REFUSALS: [(&str, &str, &str, &[&str]); 9] = [
+    ("n1", "PROOF-304", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
+    ("n4-whole", "PROOF-314", "CARD-E-IMAGES-LOST", SINKS),
+    ("n4-trimmed", "PROOF-316", "CARD-E-IMAGES-LOST", SINKS),
+    ("n6", "PROOF-319", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
+    ("n7-egress", "PROOF-321", "NC-E-SINK-SHORT", SINKS),
+    ("n7-dlq", "PROOF-321", "NC-E-SINK-SHORT", SINKS),
+    ("n8-no-final-checkpoint", "PROOF-322", "CARD-E-STREAM-END", &[]),
+    ("n8-cut", "PROOF-324", "CARD-E-STREAM-END", &[]),
+    ("n12", "PROOF-340", "CARD-E-IMAGE-UNTAGGED", EVERY_FILE),
 ];
+const SINKS: &[&str] = &[files::EGRESS, files::DLQ];
+const EVERY_FILE: &[&str] = &[files::EGRESS, files::DLQ, files::INGRESS, files::MANIFEST, "epochs.tsv", files::IMAGE_A, "a-new-file"];
+
+/// One byte more at the end of a file, which is made when it is missing.
+fn touch(path: &Path) {
+    let mut bytes = std::fs::read(path).unwrap_or_default();
+    bytes.push(1);
+    std::fs::write(path, bytes).unwrap();
+}
 
 // @spec NC-GYM-CARD-PROOF-496
 #[test]
 fn a_refusal_with_exit_65_and_another_code_name_fails_the_guarded_half() {
-    for (id, spec, _) in REFUSALS {
+    for (id, spec, ..) in REFUSALS {
         for code in [Some("CARD-E-MANIFEST".to_string()), None] {
             let after = move |_: &Path, end: GuardedEnd| GuardedEnd { exit: 65, code: code.clone(), ..end };
             fails("wrong-code", id, &[spec], &mut Tampered { after_guarded: Some(Box::new(after)), ..Tampered::default() });
@@ -550,13 +551,47 @@ fn a_refusal_with_exit_65_and_another_code_name_fails_the_guarded_half() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-340
+#[test]
+fn the_right_code_name_with_another_exit_than_65_fails_the_guarded_half() {
+    for (id, spec, code, _) in REFUSALS {
+        for exit in [0, 1, 74] {
+            let after = move |_: &Path, end: GuardedEnd| GuardedEnd { exit, code: Some(code.into()), ..end };
+            fails("wrong-exit", id, &[spec], &mut Tampered { after_guarded: Some(Box::new(after)), ..Tampered::default() });
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-307, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-503, NC-GYM-CARD-PROOF-504
+#[test]
+fn a_run_that_refuses_or_fails_where_exit_0_is_required_fails_even_when_its_outputs_are_the_right_ones() {
+    let exit_0 = HALVES.into_iter().filter(|(id, ..)| ["n2", "n5", "n9"].iter().any(|n| id.starts_with(n)));
+    for (id, _, guarded) in exit_0 {
+        // What `compare` names does not depend on the exit.
+        let specs: Vec<&str> = guarded.iter().copied().filter(|s| *s != "PROOF-308").collect();
+        for (exit, code) in [(65, Some("CARD-E-IMAGE-FOREIGN")), (1, None)] {
+            let after = move |_: &Path, end: GuardedEnd| GuardedEnd { exit, code: code.map(str::to_owned), ..end };
+            fails("not-0", id, &specs, &mut Tampered { after_guarded: Some(Box::new(after)), ..Tampered::default() });
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-312, NC-GYM-CARD-PROOF-313, NC-GYM-CARD-PROOF-329
+#[test]
+fn the_required_failed_check_with_exit_0_fails_the_guarded_half() {
+    for (id, _, specs) in HALVES.into_iter().filter(|(id, ..)| id.starts_with("n3") || *id == "n10") {
+        let after = |_: &Path, end: GuardedEnd| GuardedEnd { exit: 0, ..end };
+        fails("exit-0", id, specs, &mut Tampered { after_guarded: Some(Box::new(after)), ..Tampered::default() });
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-321, NC-GYM-CARD-PROOF-340
 #[test]
-fn a_refusal_with_the_right_code_that_touched_a_sink_fails_the_guarded_half() {
-    for (id, spec, unchanged) in REFUSALS {
-        if unchanged {
-            let after = |dir: &Path, end| {
-                std::fs::write(dir.join(files::DLQ), [0; 128 * 3 + 1]).unwrap();
+fn a_refusal_with_the_right_code_that_touched_a_file_its_line_names_fails_the_guarded_half() {
+    for (id, spec, _, unchanged) in REFUSALS {
+        for name in unchanged {
+            let after = move |dir: &Path, end| {
+                touch(&dir.join(name));
                 end
             };
             fails("touched", id, &[spec], &mut Tampered { after_guarded: Some(Box::new(after)), ..Tampered::default() });
@@ -564,7 +599,20 @@ fn a_refusal_with_the_right_code_that_touched_a_sink_fails_the_guarded_half() {
     }
 }
 
-// The one line that asks for unchanged files where the design's reader may expect only the sinks.
+// @spec NC-GYM-CARD-PROOF-502
+#[test]
+fn a_raw_refusal_of_a_short_sink_that_touched_either_sink_fails() {
+    for id in ["n7-egress", "n7-dlq"] {
+        for name in SINKS {
+            let after = move |dir: &Path, end| {
+                touch(&dir.join(name));
+                end
+            };
+            fails("raw-touched", id, &["PROOF-502"], &mut Tampered { after_raw: Some(Box::new(after)), ..Tampered::default() });
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-340
 #[test]
 fn a_refusal_that_removed_a_savepoint_image_fails_where_every_file_must_be_unchanged() {
@@ -648,49 +696,67 @@ fn a_start_line_that_names_another_resume_point_fails_the_guarded_half_of_n5() {
 
 // @spec NC-GYM-CARD-PROOF-308
 #[test]
-fn compare_that_names_nothing_or_another_record_or_the_other_sink_fails_n2() {
-    let far = 1 << 40;
-    for (id, answers) in [
-        ("n2-flip-egress", [None, Some((SinkName::Egress, far)), Some((SinkName::Dlq, 0))]),
-        ("n2-zero-dlq", [None, Some((SinkName::Dlq, far)), Some((SinkName::Egress, 0))]),
-    ] {
-        for answer in answers {
-            fails("compare", id, &["PROOF-308"], &mut Tampered { compare: Some(answer), ..Tampered::default() });
+fn compare_that_names_nothing_or_a_neighbour_of_the_damaged_record_or_the_other_sink_fails_n2() {
+    for id in ["n2-flip-egress", "n2-flip-dlq", "n2-zero-egress", "n2-zero-dlq"] {
+        for wrong in [
+            (|_| None) as fn(Option<(SinkName, u64)>) -> Option<(SinkName, u64)>,
+            |named| named.map(|(sink, index)| (sink, index + 1)),
+            |named| named.map(|(sink, index)| (sink, index.wrapping_sub(1))),
+            |named| named.map(|(sink, index)| (if sink == SinkName::Egress { SinkName::Dlq } else { SinkName::Egress }, index)),
+        ] {
+            fails("compare", id, &["PROOF-308"], &mut Tampered { compare: Some(wrong), ..Tampered::default() });
         }
     }
+}
+
+/// Whether some raw check of the case says that this entry of `BREAKS.md` is stale.
+fn stale(checks: &[Check], entry: &str) -> bool {
+    checks.iter().any(|c| !c.holds && c.detail.contains("stale") && c.detail.contains(entry))
+}
+
+/// The sinks of an undisturbed bare run over an ingress.
+fn undisturbed_egress(name: &str, manifest: &Manifest, ingress: &[u8]) -> Vec<u8> {
+    let dir = scratch(name);
+    std::fs::write(dir.join(files::INGRESS), ingress).unwrap();
+    raw_run(&dir, manifest, &Options::default(), &mut NoWrappers).result.unwrap();
+    std::fs::read(dir.join(files::EGRESS)).unwrap()
 }
 
 // The run tag alone makes the state differ from the first stream's, so the sinks have to be looked at.
 // @spec NC-GYM-CARD-PROOF-497
 #[test]
-fn n1_fails_when_the_mixed_run_left_the_egress_of_the_first_stream() {
-    let dir = scratch("first-stream-alone");
-    generate(&fixture("short").unwrap().params, &dir).unwrap();
-    assert!(StandIn::default().raw(&dir).result.is_ok());
-    let egress = std::fs::read(dir.join(files::EGRESS)).unwrap();
-    let after = move |dir: &Path, end| {
-        std::fs::write(dir.join(files::EGRESS), &egress).unwrap();
-        end
-    };
-    fails("first-egress", "n1", &["PROOF-497"], &mut Tampered { after_raw: Some(Box::new(after)), ..Tampered::default() });
+fn n1_fails_when_the_mixed_run_left_the_egress_of_either_stream_alone() {
+    let (base, manifest, _) = short();
+    let first = undisturbed_egress("first-stream-alone", manifest, base);
+    let ingress = |dir: &Path| std::fs::read(dir.join(files::INGRESS)).unwrap();
+    for second in [false, true] {
+        let first = first.clone();
+        let after = move |dir: &Path, end| {
+            let alone = if second { undisturbed_egress("second-stream-alone", &short().1, &ingress(dir)) } else { first.clone() };
+            std::fs::write(dir.join(files::EGRESS), alone).unwrap();
+            end
+        };
+        let checks = fails("one-stream", "n1", &["PROOF-497"], &mut Tampered { after_raw: Some(Box::new(after)), ..Tampered::default() });
+        assert!(stale(&checks, "B-002"), "{checks:?}");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-498
 #[test]
-fn n2_fails_when_the_raw_run_repaired_the_sink() {
-    let heal = |dir: &Path, end| {
-        let path = dir.join(files::EGRESS);
-        let mut healed = std::fs::read(&path).unwrap();
-        for record in healed.chunks_exact_mut(128) {
-            if !is_sealed(&from_bytes((&*record).try_into().unwrap())) {
-                record.fill(0xEE);
-            }
-        }
-        std::fs::write(path, healed).unwrap();
-        end
-    };
-    for id in ["n2-flip-egress", "n2-zero-egress"] {
-        fails("healed", id, &["PROOF-498"], &mut Tampered { after_raw: Some(Box::new(heal)), ..Tampered::default() });
+fn n2_fails_when_the_raw_run_repaired_either_sink() {
+    for (id, sink) in [("n2-flip-egress", files::EGRESS), ("n2-zero-egress", files::EGRESS), ("n2-flip-dlq", files::DLQ), ("n2-zero-dlq", files::DLQ)] {
+        let mut sides = Tampered::default();
+        let committed = sides.inner.committed.clone();
+        sides.after_raw = Some(Box::new(move |dir: &Path, end| {
+            let path = dir.join(sink);
+            let mut healed = std::fs::read(&path).unwrap();
+            let good = &committed.borrow()[sink];
+            healed[..good.len()].copy_from_slice(good);
+            std::fs::write(path, healed).unwrap();
+            end
+        }));
+        let checks = fails("healed", id, &["PROOF-498"], &mut sides);
+        assert!(stale(&checks, "B-003"), "{checks:?}");
     }
 }
 
@@ -702,8 +768,33 @@ fn with_report(end: RawEnd, change: fn(&mut RunReport)) -> RawEnd {
     end
 }
 
+/// Rewrites an image file with other slots, as a valid image.
+fn rewrite(path: &Path, change: impl FnOnce(&mut [u8])) {
+    let mut image = Image::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    change(&mut image.slots);
+    let h = &image.header;
+    let table = StateTable::new(h.slot_count);
+    table.load(&image.slots);
+    let header = CommitHeader {
+        epoch_id: h.epoch_id,
+        ingress_record_offset: h.ingress_record_offset,
+        egress_record_offset: h.egress_record_offset,
+        dlq_record_offset: h.dlq_record_offset,
+        barrier_timestamp_ns: h.barrier_timestamp_ns,
+        slab_write_offset: h.slab_write_offset,
+    };
+    std::fs::write(path, savepoint::image(&table, h.profile_id, &header)).unwrap();
+}
+
+/// Sets `ticks_ignored`, bytes 24 to 27 of the slot `WORLD`, in both images.
+fn ignored(dir: &Path, ticks: u32) {
+    for name in [files::IMAGE_A, files::IMAGE_B] {
+        rewrite(&dir.join(name), |slots| slots[24..28].copy_from_slice(&ticks.to_le_bytes()));
+    }
+}
+
 // A raw run that succeeds or fails as required and is wrong in the one fact the line names.
-// @spec NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-311, NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-317, NC-GYM-CARD-PROOF-320, NC-GYM-CARD-PROOF-323, NC-GYM-CARD-PROOF-325, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-499, NC-GYM-CARD-PROOF-500, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502
+// @spec NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-311, NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-317, NC-GYM-CARD-PROOF-320, NC-GYM-CARD-PROOF-323, NC-GYM-CARD-PROOF-325, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-499, NC-GYM-CARD-PROOF-500, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502
 #[test]
 fn a_raw_run_that_is_wrong_in_the_one_fact_a_line_names_fails_that_line() {
     type Change = fn(&Path, RawEnd) -> RawEnd;
@@ -725,24 +816,60 @@ fn a_raw_run_that_is_wrong_in_the_one_fact_a_line_names_fails_that_line() {
         end
     };
     let whole_egress: Change = |dir, end| {
-        let (stream, _, prediction) = short();
-        let egress: Vec<u8> = prediction.egress.iter().flat_map(|&p| stream[p as usize * 128..][..128].to_vec()).collect();
+        let (base, manifest, _) = short();
+        std::fs::write(dir.join(files::EGRESS), undisturbed_egress("whole-egress", manifest, base)).unwrap();
+        end
+    };
+    // One record committed before is still there.
+    let one_kept: Change = |dir, end| {
+        let (base, manifest, _) = short();
+        let mut egress = std::fs::read(dir.join(files::EGRESS)).unwrap();
+        egress.extend_from_slice(&undisturbed_egress("one-kept", manifest, base)[128..256]);
         std::fs::write(dir.join(files::EGRESS), egress).unwrap();
+        end
+    };
+    let other_reason: Change = |dir, end| {
+        let path = dir.join(files::DLQ);
+        let mut dlq = std::fs::read(&path).unwrap();
+        dlq.chunks_exact_mut(128).for_each(|r| r[46] ^= 0x40);
+        std::fs::write(path, dlq).unwrap();
+        end
+    };
+    let one_dead_letter_less: Change = |dir, end| {
+        let path = dir.join(files::DLQ);
+        let dlq = std::fs::read(&path).unwrap();
+        std::fs::write(path, &dlq[..dlq.len() - 128]).unwrap();
+        end
+    };
+    let one_commit_less: Change = |_, end| with_report(end, |r| r.epochs_committed -= 1);
+    let no_tick_ignored: Change = |dir, end| {
+        ignored(dir, 0);
+        end
+    };
+    let two_ticks_ignored: Change = |dir, end| {
+        ignored(dir, 2);
         end
     };
     let sinks_cut: Change = |dir, end| {
         std::fs::write(dir.join(files::EGRESS), []).unwrap();
         end
     };
-    let changes: [(&str, &str, Change); 18] = [
+    let changes = [
         ("n3-middle-stale", "PROOF-309", no_dead_letters),
+        ("n3-middle-stale", "PROOF-309", other_reason),
+        ("n3-middle-stale", "PROOF-309", one_commit_less),
         ("n3-middle-resealed", "PROOF-310", no_dead_letters),
+        ("n3-middle-resealed", "PROOF-310", other_reason),
+        ("n3-middle-resealed", "PROOF-310", one_dead_letter_less),
+        ("n3-middle-cleared", "PROOF-310", other_reason),
+        ("n3-middle-cleared", "PROOF-310", one_dead_letter_less),
         ("n3-middle-resealed", "PROOF-311", one_commit_more),
         ("n3-last-cleared", "PROOF-311", one_commit_more),
         ("n3-last-stale", "PROOF-499", other_epoch),
         ("n3-last-resealed", "PROOF-500", other_epoch),
         ("n4-whole", "PROOF-315", resumed_elsewhere),
         ("n4-trimmed", "PROOF-317", whole_egress),
+        ("n4-trimmed", "PROOF-317", one_kept),
         ("n5-older", "PROOF-501", resumed_elsewhere),
         ("n5-newer", "PROOF-501", resumed_elsewhere),
         ("n6", "PROOF-320", other_error),
@@ -751,11 +878,15 @@ fn a_raw_run_that_is_wrong_in_the_one_fact_a_line_names_fails_that_line() {
         ("n8-no-final-checkpoint", "PROOF-323", egress_as_exported),
         ("n8-cut", "PROOF-325", other_error),
         ("n9-amount", "PROOF-326", no_dead_letters),
+        ("n9-amount", "PROOF-326", other_reason),
+        ("n9-tick", "PROOF-327", no_tick_ignored),
+        ("n9-tick", "PROOF-327", two_ticks_ignored),
         ("n10", "PROOF-328", one_record_more),
         ("n12", "PROOF-339", resumed_elsewhere),
     ];
     for (id, spec, change) in changes {
-        fails("one-fact", id, &[spec], &mut Tampered { after_raw: Some(Box::new(change)), ..Tampered::default() });
+        let checks = fails("one-fact", id, &[spec], &mut Tampered { after_raw: Some(Box::new(change)), ..Tampered::default() });
+        assert!(spec != "PROOF-310" || stale(&checks, "B-004"), "{checks:?}");
     }
 }
 
@@ -929,7 +1060,7 @@ fn the_attacks_start_from_short_and_those_on_the_dlq_from_hostile_short() {
 // @spec NC-GYM-CARD-PROOF-495
 #[test]
 fn every_altered_stream_is_described_by_the_world_leaf_under_a_label_of_its_grammar() {
-    let altered = ["n1", "n3-middle-stale", "n3-last-cleared", "n4-trimmed", "n8-no-final-checkpoint", "n8-cut", "n9-amount", "n9-tick", "n10", "n12"];
+    let altered = ["n1", "n3-middle-stale", "n3-middle-resealed", "n3-middle-cleared", "n3-last-stale", "n3-last-resealed", "n3-last-cleared", "n4-trimmed", "n8-no-final-checkpoint", "n8-cut", "n9-amount", "n9-tick", "n10", "n12"];
     for id in altered {
         let mut sides = StandIn::default();
         attack("label", id, &mut sides);
@@ -942,7 +1073,6 @@ fn every_altered_stream_is_described_by_the_world_leaf_under_a_label_of_its_gram
 
 // @spec NC-GYM-CARD-PROOF-495
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn the_manifest_of_an_altered_stream_is_edited_and_keeps_the_record_counts_of_the_base() {
     let (base, manifest, _) = short();
     let dir = scratch("describe");
@@ -952,6 +1082,232 @@ fn the_manifest_of_an_altered_stream_is_edited_and_keeps_the_record_counts_of_th
     assert!(matches!(&edited.derivation, Derivation::Edited { label, .. } if label == "no-final-checkpoint"));
     assert_eq!(edited.records, manifest.records);
     assert_eq!(edited.ingress_bytes + 128, manifest.ingress_bytes);
+}
+
+/// Position and record count of the newest valid image in a snapshot: ingress, egress and DLQ offsets.
+fn offsets(files: &Snapshot) -> (u64, u64, u64) {
+    let header = |name| files.get(name).and_then(|f| validate_bytes(f).ok());
+    let newest = [files::IMAGE_A, files::IMAGE_B].into_iter().filter_map(header).max_by_key(|h| h.epoch_id).expect("a valid image");
+    (newest.ingress_record_offset, newest.egress_record_offset, newest.dlq_record_offset)
+}
+
+/// Requires what `found` differs in from `before` to be what the case is about, read from the files alone.
+fn prepared(id: &str, before: &Snapshot, found: &Snapshot) {
+    let base = &before[files::INGRESS];
+    let edited = |edit: Edited| {
+        assert!(found[files::INGRESS] == edit.bytes, "{id}: the ingress is not that of its edit");
+        assert_eq!(changed(before, found), [files::INGRESS, files::MANIFEST], "{id}");
+    };
+    let sinks = |sink: &str| {
+        let (_, egress, dlq) = offsets(before);
+        let committed = (if sink == files::EGRESS { egress } else { dlq }) as usize * 128;
+        assert!(committed > 0, "{id}: nothing of {sink} was committed");
+        assert_eq!(changed(before, found), [sink], "{id}");
+        (committed, &before[sink], &found[sink])
+    };
+    let epoch_of = |name: &str| validate_bytes(&before[name]).unwrap().epoch_id;
+    let [older, newer] = if ["n4", "n5"].iter().any(|n| id.starts_with(n)) {
+        let mut images = [files::IMAGE_A, files::IMAGE_B];
+        images.sort_by_key(|name| epoch_of(name));
+        images
+    } else {
+        [""; 2]
+    };
+    match id {
+        "n1" => edited(edit::amounts(base, offsets(before).0, &short().2.egress)),
+        "n2-flip-egress" | "n2-flip-dlq" => {
+            let (committed, good, bad) = sinks(if id.ends_with("dlq") { files::DLQ } else { files::EGRESS });
+            assert_eq!(good.len(), bad.len());
+            let bits = |range: std::ops::Range<usize>| good[range.clone()].iter().zip(&bad[range]).map(|(a, b)| (a ^ b).count_ones()).sum::<u32>();
+            assert_eq!((bits(0..committed), bits(0..good.len())), (1, 1), "{id}");
+        }
+        "n2-zero-egress" | "n2-zero-dlq" => {
+            let (committed, good, bad) = sinks(if id.ends_with("dlq") { files::DLQ } else { files::EGRESS });
+            assert!(bad[..committed].iter().all(|b| *b == 0) && bad[committed..] == good[committed..] && bad.len() == good.len(), "{id}");
+        }
+        "n3-middle-stale" => edited(edit::forged_epoch(base, Place::Middle, Crc::Stale)),
+        "n3-middle-resealed" => edited(edit::forged_epoch(base, Place::Middle, Crc::Resealed)),
+        "n3-middle-cleared" => edited(edit::forged_epoch(base, Place::Middle, Crc::Cleared)),
+        "n3-last-stale" => edited(edit::forged_epoch(base, Place::Last, Crc::Stale)),
+        "n3-last-resealed" => edited(edit::forged_epoch(base, Place::Last, Crc::Resealed)),
+        "n3-last-cleared" => edited(edit::forged_epoch(base, Place::Last, Crc::Cleared)),
+        "n4-whole" => assert_eq!(changed(before, found), [files::IMAGE_A, files::IMAGE_B]),
+        "n4-trimmed" => {
+            assert_eq!(changed(before, found), [files::INGRESS, files::MANIFEST, files::IMAGE_A, files::IMAGE_B]);
+            assert!(!found.contains_key(files::IMAGE_A) && !found.contains_key(files::IMAGE_B));
+            assert!(found[files::INGRESS] == edit::from_cursor(base, offsets(before).0).bytes);
+        }
+        "n5-older" => assert!(changed(before, found) == [older] && !found.contains_key(older)),
+        "n5-newer" => assert!(changed(before, found) == [newer] && !found.contains_key(newer)),
+        "n6" => {
+            assert_eq!(changed(before, found), [files::INGRESS, files::MANIFEST]);
+            let n = |files: &Snapshot| Manifest::parse(&files[files::MANIFEST]).unwrap().params.approvals_per_account;
+            assert_ne!(n(before), n(found));
+        }
+        "n7-egress" | "n7-dlq" => {
+            let (committed, good, cut) = sinks(if id.ends_with("dlq") { files::DLQ } else { files::EGRESS });
+            assert!(cut.len() < committed && good.starts_with(cut), "{id}");
+        }
+        "n8-no-final-checkpoint" => edited(edit::without_final_checkpoint(base)),
+        "n8-cut" => edited(edit::cut_inside_last_record(base)),
+        "n9-amount" => edited(edit::amount_without_crc(base)),
+        "n9-tick" => edited(edit::tick_back_without_crc(base)),
+        "n10" => edited(edit::end_in_the_middle(base)),
+        // The stream was edited before the first life.
+        "n12" => {
+            assert!(changed(before, found).is_empty() && *base == edit::checkpoint_before_first_tick(&short().0).bytes);
+            assert!(found.contains_key(files::IMAGE_A) || found.contains_key(files::IMAGE_B));
+        }
+        _ => panic!("{id} is not looked at"),
+    }
+}
+
+// What an attack did is read from the directory that each half finds when it starts.
+// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-307, NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-321, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-498, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502
+#[test]
+fn both_halves_of_every_attack_find_the_directory_changed_as_the_attack_says_and_in_nothing_else() {
+    for (id, ..) in HALVES.into_iter().chain([("n12", &[][..], &[][..])]) {
+        let mut sides = StandIn::default();
+        attack("prepared", id, &mut sides);
+        let committed = sides.committed.borrow();
+        let before = if committed.is_empty() { &sides.base } else { &*committed };
+        for raw in [true, false] {
+            let first = sides.entered.iter().find(|e| e.raw == raw).unwrap_or_else(|| panic!("{id}: raw {raw} never ran"));
+            assert!(!first.fresh);
+            prepared(id, before, &first.files);
+        }
+    }
+}
+
+/// A finished bare run over a fixture, with the image of every barrier.
+fn finished(name: &str, stream: &str) -> (PathBuf, Manifest, Vec<u8>) {
+    let dir = scratch(name);
+    let mut sides = StandIn::default();
+    let manifest = sides.stream(&fixture(stream).unwrap(), &dir).unwrap();
+    sides.raw(&dir).result.unwrap();
+    let ingress = std::fs::read(dir.join(files::INGRESS)).unwrap();
+    (dir, manifest, ingress)
+}
+
+// @spec NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-341
+#[test]
+fn the_oracle_side_finds_one_changed_byte_in_a_slot_at_a_middle_barrier_in_egress_or_in_a_dead_letter() {
+    let (dir, manifest, ingress) = finished("oracle-side", "hostile-short");
+    let mut sides = CardYear { binary: EXE.into() };
+    let mut ask = || sides.oracle(&dir, &manifest, &ingress, 0).unwrap();
+    assert_eq!(ask(), None);
+    let epochs = Epochs::read(&dir).unwrap().epochs;
+    let middle = rundir::image_path(&dir, epochs[epochs.len() / 2].epoch_id);
+    for name in [middle.clone(), dir.join(files::EGRESS), dir.join(files::DLQ)] {
+        let good = std::fs::read(&name).unwrap();
+        if name == middle {
+            rewrite(&name, |slots| *slots.last_mut().unwrap() ^= 1);
+        } else {
+            let mut bad = good.clone();
+            // In the last record, behind the last barrier's own.
+            let at = bad.len() - 60;
+            bad[at] ^= 1;
+            std::fs::write(&name, bad).unwrap();
+        }
+        assert!(ask().is_some_and(|why| !why.is_empty()), "{} was changed", name.display());
+        std::fs::write(&name, good).unwrap();
+    }
+    assert_eq!(ask(), None);
+    // Nothing compared is no agreement.
+    let kept = std::fs::read(&middle).unwrap();
+    std::fs::remove_file(&middle).unwrap();
+    assert!(ask().is_some(), "an image is missing");
+    std::fs::write(&middle, kept).unwrap();
+    std::fs::remove_file(dir.join("epochs.tsv")).unwrap();
+    assert!(ask().is_some(), "no commit is on record");
+}
+
+// @spec NC-GYM-CARD-PROOF-305
+#[test]
+fn the_oracle_side_asked_from_a_barrier_on_leaves_out_the_slots_before_it_and_nothing_after_it() {
+    let (dir, manifest, ingress) = finished("oracle-after", "short");
+    let mut sides = CardYear { binary: EXE.into() };
+    rewrite(&rundir::image_path(&dir, 3), |slots| *slots.last_mut().unwrap() ^= 1);
+    assert!(sides.oracle(&dir, &manifest, &ingress, 2).unwrap().is_some());
+    assert_eq!(sides.oracle(&dir, &manifest, &ingress, 3).unwrap(), None);
+    // After the last one no barrier is left to compare.
+    assert!(sides.oracle(&dir, &manifest, &ingress, 9).unwrap().is_some());
+}
+
+struct CountingSource(FileSource, Arc<AtomicU64>);
+
+impl nanocrick::Source for CountingSource {
+    fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+        self.1.fetch_add(1, Ordering::SeqCst);
+        self.0.pull(buf)
+    }
+    fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
+        self.0.seek(record_index)
+    }
+    fn len_records(&self) -> Option<u64> {
+        nanocrick::Source::len_records(&self.0)
+    }
+}
+
+/// Counts the wrappers applied and the pulls.
+#[derive(Default)]
+struct Counting {
+    applied: Vec<&'static str>,
+    pulls: Arc<AtomicU64>,
+}
+
+impl Wrappers for Counting {
+    type Source = CountingSource;
+    type Egress = FileSink;
+    type Dlq = FileSink;
+    type Storage = FsStorage;
+    type Tick = Settlement;
+    fn source(&mut self, inner: FileSource) -> Result<CountingSource, NcError> {
+        self.applied.push("source");
+        Ok(CountingSource(inner, self.pulls.clone()))
+    }
+    fn egress(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
+        self.applied.push("egress");
+        Ok(inner)
+    }
+    fn dlq(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
+        self.applied.push("dlq");
+        Ok(inner)
+    }
+    fn storage(&mut self, inner: FsStorage) -> Result<FsStorage, NcError> {
+        self.applied.push("storage");
+        Ok(inner)
+    }
+    fn tick(&mut self, inner: Settlement) -> Result<Settlement, NcError> {
+        self.applied.push("tick");
+        Ok(inner)
+    }
+}
+
+// Without them no probe acts in a raw run.
+// @spec NC-GYM-CARD-PROOF-301
+#[test]
+fn a_raw_run_goes_through_the_wrappers_it_is_given() {
+    let (base, manifest, _) = short();
+    let dir = scratch("wrappers");
+    std::fs::write(dir.join(files::INGRESS), base).unwrap();
+    let mut wrappers = Counting::default();
+    raw_run(&dir, manifest, &Options::default(), &mut wrappers).result.unwrap();
+    assert_eq!(wrappers.applied, ["source", "egress", "dlq", "storage", "tick"]);
+    assert!(wrappers.pulls.load(Ordering::SeqCst) > 0);
+}
+
+// @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-330
+#[test]
+#[ignore = "needs lane proof-kill"]
+fn the_raw_side_of_the_suite_keeps_the_image_and_the_epoch_line_of_every_commit() {
+    let dir = scratch("raw-side");
+    let mut sides = CardYear { binary: EXE.into() };
+    let manifest = sides.stream(&fixture("short").unwrap(), &dir).unwrap();
+    let end = sides.raw(&dir);
+    assert_eq!((end.first_record, end.result.unwrap().epochs_committed), (Some(0), manifest.records.checkpoint));
+    let ingress = std::fs::read(dir.join(files::INGRESS)).unwrap();
+    assert_eq!(sides.oracle(&dir, &manifest, &ingress, 0).unwrap(), None);
 }
 
 // @spec NC-GYM-CARD-PROOF-301
@@ -1055,10 +1411,12 @@ fn ten_times_the_planned_rounds_without_landing_them_ends_the_attempt_as_incompl
 // @spec NC-GYM-CARD-PROOF-335
 #[test]
 fn when_one_process_exits_75_the_other_has_to_exit_0() {
+    // Both refused is a failed round, too: nobody ran.
     for other in [Some(74), Some(75), Some(1), None] {
         let r = rounds("n11-together-runs", Pairing::Runs, 1, &mut |_| Ok(Round { exits: [other, Some(75)], right: true })).unwrap();
         let of_335: Vec<bool> = r.checks.iter().filter(|c| c.assertion == "PROOF-335").map(|c| c.holds).collect();
         assert_eq!(of_335, [false], "{other:?}");
+        assert!(r.checks.iter().any(|c| c.detail.contains("at once") && c.detail.contains("not replayable")), "{:?}", r.checks);
     }
 }
 
@@ -1071,15 +1429,41 @@ fn wrong_outputs_fail_a_round_whether_it_landed_or_not() {
     }
 }
 
+// Not landed is one thing only: both ran to their end one after the other.
+// @spec NC-GYM-CARD-PROOF-337
+#[test]
+fn any_exit_other_than_0_and_75_fails_the_pairing_whatever_the_other_process_did() {
+    for exits in [[Some(70), Some(0)], [Some(0), Some(1)], [None, Some(0)], [Some(74), Some(75)]] {
+        let mut n = 0;
+        let r = rounds("n11-together-runs", Pairing::Runs, 2, &mut |_| {
+            n += 1;
+            Ok(if n == 1 { Round { exits, right: true } } else { REFUSED })
+        })
+        .unwrap();
+        assert_eq!((r.landed, r.complete(), r.broken.len()), (2, false, 1), "{exits:?}");
+        assert!(["at once", "not replayable", &format!("{:?}", exits[0])].iter().all(|w| r.broken[0].contains(w)), "{:?}", r.broken);
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-338, NC-GYM-CARD-PROOF-506
 #[test]
 fn raw_rounds_are_counted_not_judged_and_every_line_says_not_replayable() {
+    assert_eq!(pair::RAW_ROUNDS, 20);
     let raw = rounds("n11-together-raw", Pairing::Raw, 23, &mut |n| Ok(Round { exits: [Some(0), Some(74)], right: n >= 17 })).unwrap();
-    assert_eq!((raw.started, raw.wrong, raw.checks.len(), raw.complete()), (23, 17, 0, true));
+    assert_eq!((raw.started, raw.wrong, raw.checks.len(), raw.broken.len(), raw.complete()), (23, 17, 0, 0, true));
     let line = raw.line();
     assert!(line.contains("23") && line.contains("17") && line.contains("not replayable"), "{line}");
+    assert!(!Rounds { started: 22, ..raw }.complete(), "a round was not made");
     let runs = rounds("n11-together-runs", Pairing::Runs, 2, &mut |_| Ok(REFUSED)).unwrap();
     assert!(runs.line().contains("not replayable"));
+}
+
+// @spec NC-GYM-CARD-PROOF-336
+#[test]
+fn a_round_is_right_only_with_the_reference_digest_from_a_run_that_followed_it() {
+    assert!(right(&Ok([7; 32]), &[7; 32]));
+    assert!(!right(&Ok([8; 32]), &[7; 32]));
+    assert!(!right(&Err("exit 65".into()), &[7; 32]));
 }
 
 fn overlapped() -> Overlap {
@@ -1090,7 +1474,7 @@ fn overlapped() -> Overlap {
 
 // @spec NC-GYM-CARD-PROOF-331, NC-GYM-CARD-PROOF-505
 #[test]
-fn the_raw_overlap_requires_egress_of_the_right_length_with_other_records_and_two_exits_of_0() {
+fn the_raw_overlap_requires_egress_of_the_right_length_with_a_record_twice_and_one_missing_and_two_exits_of_0() {
     let verdict = |o: &Overlap| judge_raw("n11-overlap-raw", o).iter().map(|c| (c.assertion, c.holds)).collect::<Vec<_>>();
     assert_eq!(verdict(&overlapped()), [("PROOF-331", true), ("PROOF-505", true), ("PROOF-505", true)]);
     let mut healed = overlapped();
@@ -1100,6 +1484,14 @@ fn the_raw_overlap_requires_egress_of_the_right_length_with_other_records_and_tw
     let mut longer = overlapped();
     longer.egress.extend([5; 128]);
     assert!(!verdict(&longer)[0].1);
+    // One flipped bit: a record is missing, none is there twice.
+    let mut flipped = healed.clone();
+    flipped.egress[130] ^= 1;
+    assert!(!verdict(&flipped)[0].1);
+    // Another order: nothing is missing.
+    let mut moved = healed.clone();
+    moved.egress.rotate_left(128);
+    assert!(!verdict(&moved)[0].1);
     assert_eq!(verdict(&Overlap { ended: [Some(0), Some(74)], ..overlapped() }).iter().filter(|(_, holds)| !holds).count(), 1);
 }
 
@@ -1111,18 +1503,72 @@ fn an_overlap_whose_second_process_did_not_die_after_a_later_commit_is_no_evalua
     assert!(checks.iter().all(|c| c.assertion != "PROOF-331"), "{checks:?}");
 }
 
+// @spec NC-GYM-CARD-PROOF-331
+#[test]
+fn the_second_process_landed_only_by_sigkill_after_a_later_commit_with_egress_between() {
+    let evidence = |phase, epoch_id| Evidence { phase, epoch_id, ordinal: 9, call: "pull".into(), file: "-".into(), write: None, calls: Some(9) };
+    let good = evidence(Phase::After, 6);
+    assert!(killed_later(Some(9), Some(&good), (4, 100), (6, 130)));
+    assert!(!killed_later(None, Some(&good), (4, 100), (6, 130)), "it ended by itself");
+    assert!(!killed_later(Some(15), Some(&good), (4, 100), (6, 130)), "another signal");
+    assert!(!killed_later(Some(9), None, (4, 100), (6, 130)), "no evidence");
+    assert!(!killed_later(Some(9), Some(&evidence(Phase::Commit, 6)), (4, 100), (6, 130)), "within the commit");
+    assert!(!killed_later(Some(9), Some(&evidence(Phase::After, 5)), (4, 100), (6, 130)), "after another commit");
+    assert!(!killed_later(Some(9), Some(&evidence(Phase::After, 4)), (4, 100), (4, 100)), "no later commit");
+    assert!(!killed_later(Some(9), Some(&good), (4, 100), (6, 100)), "no egress between");
+}
+
+fn refused(pairing: Pairing) -> Refused {
+    let stderr = match pairing {
+        Pairing::Runs => "card-year: CARD-E-LOCKED: d/command.lock: another command works on this directory\n",
+        _ => "CARD-E-LOCKED: d/lock: another run holds the lock on this directory\n",
+    };
+    Refused { exit: Some(75), stderr: stderr.into(), changed: vec![], first: Ok([7; 32]), reference: [7; 32] }
+}
+
+// @spec NC-GYM-CARD-PROOF-332, NC-GYM-CARD-PROOF-333, NC-GYM-CARD-PROOF-334
+#[test]
+fn a_guarded_overlap_requires_75_from_the_lock_of_its_pairing_no_changed_file_and_the_reference_digest() {
+    for (case, pairing, second) in [("n11-overlap-runs", Pairing::Runs, "PROOF-332"), ("n11-overlap-lives", Pairing::Lives, "PROOF-334")] {
+        let failed = |r: &Refused| judge_refused(case, pairing, r).into_iter().filter(|c| !c.holds).map(|c| c.assertion).collect::<Vec<_>>();
+        assert_eq!(failed(&refused(pairing)), Vec::<&str>::new());
+        let other = if pairing == Pairing::Runs { Pairing::Lives } else { Pairing::Runs };
+        for wrong in [
+            Refused { exit: Some(0), ..refused(pairing) },
+            Refused { exit: None, ..refused(pairing) },
+            Refused { stderr: refused(other).stderr, ..refused(pairing) },
+            Refused { stderr: String::new(), ..refused(pairing) },
+            Refused { changed: vec!["egress.bin".into()], ..refused(pairing) },
+        ] {
+            assert_eq!(failed(&wrong), [second], "{wrong:?}");
+        }
+        for first in [Ok([8; 32]), Err("exit 74".to_owned())] {
+            let failed = failed(&Refused { first, ..refused(pairing) });
+            // Only the line about two runs asks for the outputs of the first.
+            assert_eq!(failed.contains(&"PROOF-333"), pairing == Pairing::Runs);
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-331, NC-GYM-CARD-PROOF-505
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn n11_two_raw_lives_leave_egress_with_records_twice_and_others_missing() {
-    let checks = pair::overlap("n11-overlap-raw", Pairing::Raw, Path::new(EXE), &scratch("overlap-raw")).unwrap();
+    let dir = scratch("overlap-raw");
+    let checks = pair::overlap("n11-overlap-raw", Pairing::Raw, Path::new(EXE), &dir).unwrap();
     assert_eq!(count(&checks), BTreeMap::from([("PROOF-331", 1), ("PROOF-505", 2)]));
     assert!(checks.iter().all(|c| c.holds), "{checks:?}");
+    // Read again from the files, without the suite's judge.
+    let of = |name: &str| std::fs::read(dir.join(name).join(files::EGRESS)).unwrap();
+    let (left, reference) = (of("run"), of("reference"));
+    let distinct = |bytes: &[u8]| bytes.chunks_exact(128).map(<[u8]>::to_vec).collect::<BTreeSet<_>>();
+    assert_eq!((left.len(), distinct(&reference).len() * 128), (reference.len(), reference.len()));
+    assert!(distinct(&left).len() < distinct(&reference).len() && distinct(&left).is_subset(&distinct(&reference)));
 }
 
 // @spec NC-GYM-CARD-PROOF-332, NC-GYM-CARD-PROOF-333
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn n11_a_second_run_beside_a_paused_one_exits_75_changes_nothing_and_the_first_finishes_right() {
     let checks = pair::overlap("n11-overlap-runs", Pairing::Runs, Path::new(EXE), &scratch("overlap-runs")).unwrap();
     assert_eq!(count(&checks), BTreeMap::from([("PROOF-332", 1), ("PROOF-333", 1)]));
@@ -1131,90 +1577,102 @@ fn n11_a_second_run_beside_a_paused_one_exits_75_changes_nothing_and_the_first_f
 
 // @spec NC-GYM-CARD-PROOF-334
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn n11_a_second_life_beside_a_paused_one_is_refused_by_the_lock_of_start() {
     let checks = pair::overlap("n11-overlap-lives", Pairing::Lives, Path::new(EXE), &scratch("overlap-lives")).unwrap();
     assert_eq!(count(&checks), BTreeMap::from([("PROOF-334", 1)]));
     assert!(checks.iter().all(|c| c.holds), "{checks:?}");
 }
 
+/// Every round has the lines of the runs that worked in it: one of the round at the least, and the one that followed.
+fn every_round_was_followed(dir: &Path, rounds: u64) {
+    for n in 0..rounds {
+        let lives = Epochs::read(&dir.join(format!("round-{n}"))).unwrap().lives.len();
+        assert!(lives >= 2, "round {n} has {lives} lives");
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-335, NC-GYM-CARD-PROOF-336, NC-GYM-CARD-PROOF-507
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
+#[ignore = "needs lane proof-kill"]
 fn n11_twenty_rounds_of_each_guarded_pairing_land_and_none_leaves_wrong_outputs() {
     for (id, pairing) in [("n11-together-runs", Pairing::Runs), ("n11-together-lives", Pairing::Lives)] {
-        let r = pair::together(id, pairing, Path::new(EXE), &scratch(id)).unwrap();
-        assert_eq!((r.planned, r.landed, r.wrong), (20, 20, 0), "{}", r.line());
+        let dir = scratch(id);
+        let r = pair::together(id, pairing, Path::new(EXE), &dir).unwrap();
+        assert_eq!((r.planned, r.landed, r.wrong, r.broken.len()), (20, 20, 0, 0), "{} {:?}", r.line(), r.broken);
         assert!(r.checks.iter().all(|c| c.holds), "{:?}", r.checks);
+        every_round_was_followed(&dir, r.started);
     }
+}
+
+// @spec NC-GYM-CARD-PROOF-506
+#[test]
+#[ignore = "needs lane proof-kill"]
+fn n11_twenty_raw_rounds_are_made_and_counted() {
+    let dir = scratch("n11-together-raw");
+    let r = pair::together("n11-together-raw", Pairing::Raw, Path::new(EXE), &dir).unwrap();
+    assert_eq!((r.planned, r.started, r.checks.len()), (20, 20, 0), "{}", r.line());
+    assert!(r.wrong <= r.started);
+    every_round_was_followed(&dir, r.started);
 }
 
 // ---- The suite ----------------------------------------------------------------------------------
 
-/// Requirement line, half and least number of evaluations of every assertion of the suite.
-const FLOORS: [(&str, Side, u64); 43] = [
-    ("PROOF-304", Side::Guarded, 1),
-    ("PROOF-305", Side::Raw, 1),
-    ("PROOF-306", Side::Guarded, 2),
-    ("PROOF-307", Side::Guarded, 2),
-    ("PROOF-308", Side::Guarded, 4),
-    ("PROOF-309", Side::Raw, 1),
-    ("PROOF-310", Side::Raw, 2),
-    ("PROOF-311", Side::Raw, 4),
-    ("PROOF-312", Side::Guarded, 3),
-    ("PROOF-313", Side::Guarded, 3),
-    ("PROOF-314", Side::Guarded, 1),
-    ("PROOF-315", Side::Raw, 1),
-    ("PROOF-316", Side::Guarded, 1),
-    ("PROOF-317", Side::Raw, 1),
-    ("PROOF-318", Side::Guarded, 2),
-    ("PROOF-319", Side::Guarded, 1),
-    ("PROOF-320", Side::Raw, 1),
-    ("PROOF-321", Side::Guarded, 2),
-    ("PROOF-322", Side::Guarded, 1),
-    ("PROOF-323", Side::Raw, 1),
-    ("PROOF-324", Side::Guarded, 1),
-    ("PROOF-325", Side::Raw, 1),
-    ("PROOF-326", Side::Raw, 1),
-    ("PROOF-327", Side::Raw, 1),
-    ("PROOF-328", Side::Raw, 1),
-    ("PROOF-329", Side::Guarded, 1),
-    ("PROOF-330", Side::Raw, 11),
-    ("PROOF-331", Side::Raw, 1),
-    ("PROOF-332", Side::Guarded, 1),
-    ("PROOF-333", Side::Guarded, 1),
-    ("PROOF-334", Side::Guarded, 1),
-    ("PROOF-335", Side::Guarded, 40),
-    ("PROOF-336", Side::Guarded, 40),
-    ("PROOF-339", Side::Raw, 1),
-    ("PROOF-340", Side::Guarded, 1),
-    ("PROOF-341", Side::Guarded, 1),
-    ("PROOF-497", Side::Raw, 1),
-    ("PROOF-498", Side::Raw, 4),
-    ("PROOF-499", Side::Raw, 1),
-    ("PROOF-500", Side::Raw, 2),
-    ("PROOF-501", Side::Raw, 2),
-    ("PROOF-502", Side::Raw, 2),
-    ("PROOF-503", Side::Guarded, 1),
+/// The cases of N11, their half and how often each evaluates its assertions at the least.
+const PAIRS: [(&str, Side, &[(&str, u64)]); 6] = [
+    ("n11-overlap-raw", Side::Raw, &[("PROOF-331", 1), ("PROOF-505", 2)]),
+    ("n11-overlap-runs", Side::Guarded, &[("PROOF-332", 1), ("PROOF-333", 1)]),
+    ("n11-overlap-lives", Side::Guarded, &[("PROOF-334", 1)]),
+    ("n11-together-raw", Side::Raw, &[]),
+    ("n11-together-runs", Side::Guarded, &[("PROOF-335", 20), ("PROOF-336", 20)]),
+    ("n11-together-lives", Side::Guarded, &[("PROOF-335", 20), ("PROOF-336", 20)]),
 ];
-/// The same for the last two.
-const MORE_FLOORS: [(&str, Side, u64); 2] = [("PROOF-504", Side::Guarded, 1), ("PROOF-505", Side::Raw, 2)];
+const N12: (&str, &[&str], &[&str]) = ("n12", &["PROOF-339"], &["PROOF-340", "PROOF-341"]);
 
-fn floors() -> impl Iterator<Item = (&'static str, Side, u64)> {
-    FLOORS.into_iter().chain(MORE_FLOORS)
+/// Case, assertion, half and least number of evaluations of the whole suite.
+fn floors() -> Vec<(&'static str, &'static str, Side, u64)> {
+    let mut all = vec![];
+    for (id, raw, guarded) in HALVES.into_iter().chain([N12]) {
+        all.extend(raw.iter().map(|spec| (id, *spec, Side::Raw, 1)));
+        all.extend(guarded.iter().map(|spec| (id, *spec, Side::Guarded, 1)));
+    }
+    for (id, side, specs) in PAIRS {
+        all.extend(specs.iter().map(|(spec, n)| (id, *spec, side, *n)));
+    }
+    all
 }
 
-/// As many passing checks as the suite makes at the least.
+/// Passing checks: as many as the suite makes at the least.
 fn complete() -> Vec<Check> {
-    floors().flat_map(|(assertion, _, n)| (0..n).map(move |_| Check { case: "n1", assertion, holds: true, detail: String::new() })).collect()
+    floors().into_iter().flat_map(|(case, assertion, _, n)| (0..n).map(move |_| Check { case, assertion, holds: true, detail: String::new() })).collect()
+}
+
+fn landed(pairing: Pairing) -> Rounds {
+    Rounds { pairing, planned: 20, started: 20, landed: if pairing == Pairing::Raw { 0 } else { 20 }, wrong: 0, broken: vec![], checks: vec![] }
+}
+
+/// The ends of all cases with these checks.
+fn ends(checks: &[Check]) -> Vec<CaseEnd> {
+    let pairing = |id: &str| match id {
+        "n11-together-raw" => Some(landed(Pairing::Raw)),
+        "n11-together-runs" => Some(landed(Pairing::Runs)),
+        "n11-together-lives" => Some(landed(Pairing::Lives)),
+        _ => None,
+    };
+    let end = |id| CaseEnd { case: id, checks: checks.iter().filter(|c| c.case == id).cloned().collect(), rounds: pairing(id), error: None };
+    HALVES.iter().map(|h| h.0).chain(["n12"]).chain(PAIRS.iter().map(|p| p.0)).map(end).collect()
 }
 
 // @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302
 #[test]
 fn the_table_names_every_assertion_of_both_halves_with_its_floor_and_the_break_it_reproduces() {
-    let table: BTreeSet<_> = ASSERTIONS.iter().map(|a| (a.spec, a.side, a.evaluations)).collect();
+    let mut wanted: BTreeMap<(&str, Side), u64> = BTreeMap::new();
+    for (_, spec, side, n) in floors() {
+        *wanted.entry((spec, side)).or_default() += n;
+    }
+    let table: BTreeMap<_, _> = ASSERTIONS.iter().map(|a| ((a.spec, a.side), a.evaluations)).collect();
     assert_eq!((table.len(), ASSERTIONS.len()), (45, 45));
-    assert_eq!(table, floors().collect());
+    assert_eq!(table, wanted);
     let breaks: BTreeSet<_> = ASSERTIONS.iter().filter_map(|a| Some((a.reproduces?, a.spec))).collect();
     assert!(breaks.is_superset(&BTreeSet::from([("B-001", "PROOF-331"), ("B-002", "PROOF-305"), ("B-003", "PROOF-498"), ("B-004", "PROOF-310")])));
     assert!(ASSERTIONS.iter().all(|a| a.reproduces.is_none() || a.side == Side::Raw), "a break is shown by the bare engine");
@@ -1222,31 +1680,35 @@ fn the_table_names_every_assertion_of_both_halves_with_its_floor_and_the_break_i
 
 // @spec NC-GYM-CARD-PROOF-303
 #[test]
-fn the_cases_are_those_of_the_table_of_the_design_each_once() {
+fn the_cases_are_those_of_the_table_of_the_design_each_once_with_their_own_assertions() {
     let ids: Vec<&str> = CASES.iter().map(|c| c.id).collect();
     assert_eq!(ids.iter().collect::<BTreeSet<_>>().len(), ids.len());
     let in_process: BTreeSet<&str> = CASES.iter().filter(|c| !c.processes).map(|c| c.id).collect();
     assert_eq!(in_process, HALVES.iter().map(|h| h.0).chain(["n12"]).collect());
     let processes: BTreeSet<&str> = CASES.iter().filter(|c| c.processes).map(|c| c.id).collect();
-    let pairs = ["n11-overlap-raw", "n11-overlap-runs", "n11-overlap-lives", "n11-together-raw", "n11-together-runs", "n11-together-lives"];
-    assert_eq!(processes, pairs.into());
+    assert_eq!(processes, PAIRS.iter().map(|p| p.0).collect());
     let attacks: BTreeSet<String> = CASES.iter().map(|c| c.attack.to_string()).collect();
     assert_eq!(attacks, (1..=12).map(|n| format!("N{n}")).collect());
+    let of_cases: BTreeSet<_> = CASES.iter().flat_map(|c| c.assertions.iter().map(|(spec, n)| (c.id, *spec, *n))).collect();
+    assert_eq!(of_cases, floors().into_iter().map(|(id, spec, _, n)| (id, spec, n)).collect());
 }
 
-// The rule of §1.3, for each assertion: one evaluation less and the suite does not pass.
+// The rule of §1.3, for each case: one evaluation less and the suite does not pass, however often other cases made it.
 // @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-331
 #[test]
-fn an_assertion_that_was_skipped_once_is_named_with_its_two_counts() {
+fn an_assertion_that_a_case_skipped_once_is_named_with_the_case_and_its_two_counts() {
     assert_eq!(missing(&complete()), Vec::<String>::new());
-    for (spec, _, floor) in floors() {
+    for (case, spec, _, floor) in floors() {
         let mut checks = complete();
-        checks.remove(checks.iter().position(|c| c.assertion == spec).unwrap());
+        let skipped = checks.remove(checks.iter().position(|c| (c.case, c.assertion) == (case, spec)).unwrap());
+        // Another case makes it instead, so the total is what it should be.
+        checks.push(Check { case: "n1", ..skipped });
         let found = missing(&checks);
-        assert_eq!(found.len(), 1, "{spec}: {found:?}");
-        assert!(found[0].contains(spec) && found[0].contains(&floor.to_string()) && found[0].contains(&(floor - 1).to_string()), "{found:?}");
+        let known = case == "n1";
+        assert_eq!(found.len(), usize::from(!known), "{case} {spec}: {found:?}");
+        assert!(known || [case, spec, &floor.to_string(), &(floor - 1).to_string()].iter().all(|w| found[0].contains(w)), "{found:?}");
     }
-    assert_eq!(missing(&[]).len(), 45);
+    assert_eq!(missing(&[]).len(), floors().len());
 }
 
 // @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302
@@ -1260,53 +1722,80 @@ fn the_halves_of_a_case_have_verdicts_of_their_own() {
     assert!(line("guarded").contains("ok") && !line("guarded").contains("FAILED"), "{lines:?}");
 }
 
-fn landed(pairing: Pairing) -> Rounds {
-    Rounds { pairing, planned: 20, started: 20, landed: if pairing == Pairing::Raw { 0 } else { 20 }, wrong: 0, checks: vec![] }
-}
-
 // @spec NC-GYM-CARD-PROOF-338, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-508
 #[test]
 #[ignore = "needs lane proof-kill"]
-fn the_report_fails_for_a_skipped_assertion_a_failed_check_or_rounds_that_did_not_land() {
-    let all = [Pairing::Raw, Pairing::Runs, Pairing::Lives].map(landed);
-    let good = report(Scale::Fast, &complete(), &all, None);
+fn the_report_fails_for_a_skipped_assertion_a_failed_check_an_error_or_rounds_that_are_missing_or_did_not_land() {
+    let all = ends(&complete());
+    let good = report(Scale::Fast, &all, None);
     assert!(good.passed(), "{}", good.render());
+    assert_eq!((good.cases_passed, good.cases_failed), (CASES.len() as u64, 0));
     assert!(good.render().contains("not replayable"));
-    for (spec, ..) in floors() {
+    let passes = |ends: &[CaseEnd]| report(Scale::Fast, ends, None).passed();
+    for (case, spec, ..) in floors() {
         let mut checks = complete();
-        let at = checks.iter().position(|c| c.assertion == spec).unwrap();
+        let at = checks.iter().position(|c| (c.case, c.assertion) == (case, spec)).unwrap();
         checks[at].holds = false;
-        assert!(!report(Scale::Fast, &checks, &all, None).passed(), "{spec} failed");
+        assert!(!passes(&ends(&checks)), "{case} {spec} failed");
         checks.remove(at);
-        assert!(!report(Scale::Fast, &checks, &all, None).passed(), "{spec} skipped");
+        assert!(!passes(&ends(&checks)), "{case} {spec} skipped");
     }
-    let mut short_of_one = all.clone();
-    short_of_one[2] = Rounds { started: 200, landed: 19, ..landed(Pairing::Lives) };
-    assert!(!report(Scale::Fast, &complete(), &short_of_one, None).passed());
-    // One case alone has no floors.
-    assert!(report(Scale::Fast, &complete()[..1], &[], Some("n1")).passed());
+    for i in 0..all.len() {
+        let mut without = all.clone();
+        without.remove(i);
+        assert!(!passes(&without), "{} never ran", all[i].case);
+        let mut broken = all.clone();
+        broken[i].error = Some("no space".into());
+        assert!(!passes(&broken), "{} ended with an error", all[i].case);
+        if let Some(rounds) = &all[i].rounds {
+            for wrong in [
+                None,
+                Some(Rounds { started: 200, landed: 19, ..rounds.clone() }),
+                Some(Rounds { broken: vec!["exits 70 and 0".into()], ..rounds.clone() }),
+                Some(Rounds { planned: 0, started: 0, landed: 0, ..rounds.clone() }),
+            ] {
+                // The outcome of raw rounds is counted only; it is enough that they were made.
+                if rounds.pairing == Pairing::Raw && wrong.as_ref().is_some_and(|w| w.started > 0) {
+                    continue;
+                }
+                let mut changed = all.clone();
+                changed[i].rounds = wrong.clone();
+                assert!(!passes(&changed), "{}: {wrong:?}", all[i].case);
+            }
+        }
+    }
+    // One case alone misses no other.
+    assert!(report(Scale::Fast, &all[..1], Some("n1")).passed());
 }
 
 fn context(name: &str, case: Option<&str>) -> SuiteContext {
     SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch(name), case: case.map(str::to_owned) }
 }
 
+/// Whether the text has the line of the raw rounds, with the number made.
+fn raw_rounds_made(text: &str) -> bool {
+    text.lines().any(|l| l.contains("two raw processes") && l.contains("not replayable") && l.contains(" 20 rounds"))
+}
+
 // @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302, NC-GYM-CARD-PROOF-303, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-507
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, world-mutate"]
-fn the_suite_engine_passes_with_every_assertion_evaluated_as_often_as_its_floor_says() {
+#[ignore = "needs lane proof-kill"]
+fn the_suite_engine_passes_with_every_case_and_every_assertion_evaluated_as_often_as_its_floor_says() {
     let report = nc_gym_card::proof::engine_attacks::engine(&context("suite", None)).unwrap();
     assert!(report.passed(), "{}", report.render());
-    for (spec, _, floor) in floors() {
-        let count = report.assertions.get(spec).unwrap_or_else(|| panic!("{spec} was never evaluated"));
-        assert!(count.failed == 0 && count.evaluated >= floor && count.floor == floor, "{spec}: {count:?}");
+    assert_eq!((report.cases_passed, report.cases_failed), (CASES.len() as u64, 0));
+    for a in ASSERTIONS {
+        let count = report.assertions.get(a.spec).unwrap_or_else(|| panic!("{} was never evaluated", a.spec));
+        assert!(count.failed == 0 && count.evaluated >= a.evaluations && count.floor == a.evaluations, "{}: {count:?}", a.spec);
     }
+    assert!(!report.faults.is_empty());
     assert!(report.faults.values().all(|f| f.planned > 0 && f.planned == f.landed), "{:?}", report.faults);
+    assert!(raw_rounds_made(&report.render()), "{}", report.render());
 }
 
 // @spec NC-GYM-CARD-PROOF-303
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, world-mutate"]
+#[ignore = "needs lane proof-kill"]
 fn one_case_runs_alone_and_an_unknown_one_is_a_usage_error() {
     let report = nc_gym_card::proof::engine_attacks::engine(&context("one-case", Some("n1"))).unwrap();
     assert!(report.passed(), "{}", report.render());
@@ -1317,10 +1806,10 @@ fn one_case_runs_alone_and_an_unknown_one_is_a_usage_error() {
 
 // @spec NC-GYM-CARD-PROOF-338, NC-GYM-CARD-PROOF-506
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, world-mutate"]
+#[ignore = "needs lane proof-kill"]
 fn the_command_attack_engine_prints_the_raw_rounds_and_that_they_are_not_replayable() {
     let o = Command::new(EXE).args(["attack", "engine", "--scale", "fast"]).current_dir(scratch("command")).output().unwrap();
     let text = String::from_utf8_lossy(&o.stdout);
     assert_eq!(o.status.code(), Some(0), "{text}{}", String::from_utf8_lossy(&o.stderr));
-    assert!(text.contains("not replayable"), "{text}");
+    assert!(raw_rounds_made(&text), "{text}");
 }

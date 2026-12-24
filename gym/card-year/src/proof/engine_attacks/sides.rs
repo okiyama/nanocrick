@@ -45,6 +45,8 @@ pub trait Sides {
     fn describe(&mut self, base: &Manifest, dir: &Path, label: &str) -> Result<Manifest, ProofError>;
     /// Runs `dir` from its start to the commit of `epoch`, and leaves what a sound run leaves there.
     fn run_to(&mut self, dir: &Path, epoch: u64) -> Result<(), ProofError>;
+    /// Runs `dir` undisturbed from its start to its end. Anything but a whole, sound run is an error.
+    fn whole(&mut self, dir: &Path) -> Result<(), ProofError>;
     /// One raw run of `dir` to its end (PROOF-301).
     fn raw(&mut self, dir: &Path) -> RawEnd;
     /// One guarded run of `dir`, with `--fresh` or without (PROOF-302).
@@ -53,9 +55,10 @@ pub trait Sides {
     fn digest(&mut self, dir: &Path) -> Result<[u8; 32], ProofError>;
     /// The first damaged sink record `compare` names.
     fn compare(&mut self, dir: &Path) -> Result<Option<(SinkName, u64)>, ProofError>;
-    /// Compares what the runs in `dir` committed and left with the oracle's answer to the complete records of
-    /// `ingress` under `manifest`: slots at every barrier, egress and DLQ. `Some` is the difference, or why nothing was compared.
-    fn oracle(&mut self, dir: &Path, manifest: &Manifest, ingress: &[u8]) -> Result<Option<String>, ProofError>;
+    /// Compares what the runs in `dir` committed and left with the oracle's answer to `ingress`, a sequence of
+    /// complete records, under `manifest`: the slots at every barrier with a greater epoch than `after`, and
+    /// every byte of egress and DLQ. `Some` is the difference, or why not all of it was compared.
+    fn oracle(&mut self, dir: &Path, manifest: &Manifest, ingress: &[u8], after: u64) -> Result<Option<String>, ProofError>;
 }
 
 /// The sides the suite uses: the probe around `assemble`, and the command `run`.
@@ -78,6 +81,10 @@ impl Sides for CardYear {
         let _ = (dir, epoch);
         todo!()
     }
+    fn whole(&mut self, dir: &Path) -> Result<(), ProofError> {
+        let _ = dir;
+        todo!()
+    }
     fn raw(&mut self, dir: &Path) -> RawEnd {
         let _ = dir;
         todo!()
@@ -94,8 +101,8 @@ impl Sides for CardYear {
         let _ = dir;
         todo!()
     }
-    fn oracle(&mut self, dir: &Path, manifest: &Manifest, ingress: &[u8]) -> Result<Option<String>, ProofError> {
-        let _ = (dir, manifest, ingress);
+    fn oracle(&mut self, dir: &Path, manifest: &Manifest, ingress: &[u8], after: u64) -> Result<Option<String>, ProofError> {
+        let _ = (dir, manifest, ingress, after);
         todo!()
     }
 }
