@@ -221,7 +221,7 @@ fn a_file_the_end_checks_cannot_read_is_an_io_error() {
 }
 
 /// Each case leaves out or spoils exactly the files that none of its checks needs.
-// @spec NC-GYM-CARD-ENGINE-RUN-085, NC-GYM-CARD-ENGINE-RUN-089, NC-GYM-CARD-ENGINE-RUN-132
+// @spec NC-GYM-CARD-ENGINE-RUN-085, NC-GYM-CARD-ENGINE-RUN-089, NC-GYM-CARD-ENGINE-RUN-132, NC-GYM-CARD-ENGINE-RUN-142
 #[test]
 fn files_that_no_check_of_the_run_needs_are_not_read() {
     let spoiled_images = |name: &str| {

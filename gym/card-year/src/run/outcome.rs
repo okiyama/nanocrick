@@ -96,9 +96,9 @@ pub(super) struct EndFacts {
     pub dead_letters: u64,
 }
 
-/// Reads the plain files of the run directory that the end checks need (§5.5; RUN-132, RUN-133).
+/// Reads the plain files of the run directory that the end checks need (§5.5; RUN-132, RUN-133, RUN-142).
 /// `ingress_records` is known from the start checks.
-// @spec NC-GYM-CARD-ENGINE-RUN-132, NC-GYM-CARD-ENGINE-RUN-133
+// @spec NC-GYM-CARD-ENGINE-RUN-132, NC-GYM-CARD-ENGINE-RUN-133, NC-GYM-CARD-ENGINE-RUN-142
 pub(super) fn read_end_facts(dir: &Path, options: &Options, expected: &Expected, ingress_records: u64) -> Result<EndFacts, NcError> {
     let mut facts = EndFacts { ingress_records, ..EndFacts::default() };
     if options.stop_at_epoch.is_none() {

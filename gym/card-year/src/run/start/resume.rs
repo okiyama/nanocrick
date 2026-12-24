@@ -53,7 +53,8 @@ impl Observation {
 impl<S: Source> Source for Observed<S> {
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
         let pulled = self.inner.pull(buf)?;
-        if let Some(last) = buf[..pulled].last() {
+        // A wrapper may claim more records than the buffer holds; that is for the engine to refuse.
+        if let Some(last) = buf.iter().take(pulled).next_back() {
             seen(&self.seen).pulled = Some(last.sequence_id);
         }
         Ok(pulled)

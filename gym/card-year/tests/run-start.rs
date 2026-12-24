@@ -1,7 +1,7 @@
 // lane: run-start
 //! `lock_dir`, `create_sinks`, `Options::validate`, `check_inputs` and `start` on run directories made by
 //! hand (`engine-design.md` §5). What needs no file system is tested beside the code in `src/run/`.
-use nanocrick::abi::{bytemuck, record_crc32, status, NC_RECFLAG_CRC_PRESENT};
+use nanocrick::abi::{bytemuck, record_crc32, status, SavepointHeader, NC_RECFLAG_CRC_PRESENT};
 use nanocrick::savepoint::{self, FsStorage, OpenMode, Storage};
 use nanocrick::{FileSink, FileSource, NcError, RunReport, Sink, Source, StateTable, StopReason, TickHandler, WireRecord};
 use nc_gym_card::run::error::refusal;
@@ -213,6 +213,8 @@ struct Noted {
     fail_at: Option<&'static str>,
     /// `len_records` of the sinks says 0.
     lying_sinks: bool,
+    /// `pull` answers with one record more than it delivered.
+    boasting_source: bool,
     /// Breaks a bound of settlement before its nth call.
     corrupt_tick: Option<u32>,
 }
@@ -222,7 +224,7 @@ impl Noted {
         Noted::probed(|_| ())
     }
     fn probed(probe: impl Fn(&str) + Send + Sync + 'static) -> Noted {
-        Noted { log: Log { entries: Arc::default(), probe: Arc::new(probe) }, fail_at: None, lying_sinks: false, corrupt_tick: None }
+        Noted { log: Log { entries: Arc::default(), probe: Arc::new(probe) }, fail_at: None, lying_sinks: false, boasting_source: false, corrupt_tick: None }
     }
     fn entries(&self) -> Vec<String> {
         self.log.entries.lock().unwrap().clone()
@@ -244,7 +246,7 @@ fn own_error() -> NcError {
     NcError { exit_code: 99, op_index: Some(3), ..NcError::new("TEST-E-WRAPPER", "the wrapper's own words") }
 }
 
-struct NotedSource(FileSource, Log);
+struct NotedSource(FileSource, Log, bool);
 struct NotedSink(FileSink, Log, &'static str, bool);
 struct NotedStorage(FsStorage, Log);
 struct NotedTick {
@@ -257,7 +259,7 @@ struct NotedTick {
 impl Source for NotedSource {
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
         self.1.note(format!("source pull {}", buf.len()));
-        self.0.pull(buf)
+        self.0.pull(buf).map(|n| n + usize::from(self.2))
     }
     fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
         self.1.note(format!("source seek {record_index}"));
@@ -368,7 +370,7 @@ impl Wrappers for Noted {
     type Storage = NotedStorage;
     type Tick = NotedTick;
     fn source(&mut self, inner: FileSource) -> Result<NotedSource, NcError> {
-        Ok(NotedSource(inner, self.make("source")?))
+        Ok(NotedSource(inner, self.make("source")?, self.boasting_source))
     }
     fn egress(&mut self, inner: FileSink) -> Result<NotedSink, NcError> {
         Ok(NotedSink(inner, self.make("egress")?, "egress", self.lying_sinks))
@@ -498,6 +500,46 @@ fn the_lock_is_the_one_file_try_lock_takes_on_the_file_lock() {
     assert_code(&lock_dir(&dir).unwrap_err(), "CARD-E-LOCKED", 75);
 }
 
+/// Seen from outside, as above, now on the directory itself.
+// @spec NC-GYM-CARD-ENGINE-RUN-150, NC-GYM-CARD-ENGINE-RUN-104
+#[test]
+fn the_directory_itself_is_locked_beside_the_file_lock() {
+    let dir = scratch("lock-directory");
+    let held = lock_dir(&dir).unwrap();
+    let other = File::open(&dir).unwrap();
+    assert!(matches!(other.try_lock(), Err(std::fs::TryLockError::WouldBlock)));
+    assert!(matches!(other.try_lock_shared(), Err(std::fs::TryLockError::WouldBlock)), "the lock is exclusive");
+    drop(held);
+    other.try_lock().expect("released with the `DirLock`");
+    assert_code(&lock_dir(&dir).unwrap_err(), "CARD-E-LOCKED", 75);
+    other.unlock().unwrap();
+    drop(lock_dir(&dir).expect("the refused attempt has kept no lock"));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-151, NC-GYM-CARD-ENGINE-RUN-023, NC-GYM-CARD-ENGINE-RUN-103
+#[test]
+fn a_directory_stays_locked_when_the_file_lock_is_removed_or_replaced() {
+    for replace in [false, true] {
+        let dir = good_dir("lock-gone");
+        let held = lock_dir(&dir).unwrap();
+        for _ in 0..2 {
+            if replace {
+                write(&dir, "another", b"");
+                std::fs::rename(dir.join("another"), dir.join("lock")).unwrap();
+            } else {
+                remove(&dir, "lock");
+            }
+            assert_code(&lock_dir(&dir).unwrap_err(), "CARD-E-LOCKED", 75);
+            let mut noted = Noted::new();
+            assert_code(&start(&dir, &Options::default(), &NONE, &mut noted).unwrap_err(), "CARD-E-LOCKED", 75);
+            assert!(noted.entries().is_empty());
+        }
+        drop(held);
+        assert_eq!(start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap().verdict, Verdict::Pass);
+        assert_eq!(snapshot(&dir)["lock"], Some(Vec::new()));
+    }
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-103, NC-GYM-CARD-ENGINE-RUN-104
 #[test]
 fn a_second_lock_in_the_same_process_is_refused_until_the_first_is_dropped() {
@@ -537,6 +579,22 @@ fn a_lock_file_that_cannot_be_opened_is_an_io_error() {
     std::fs::create_dir(dir.join("lock")).unwrap();
     assert_code(&lock_dir(&dir).unwrap_err(), "NC-E-IO", 74);
     assert_code(&start(&dir, &Options::default(), &NONE, &mut Noted::new()).unwrap_err(), "NC-E-IO", 74);
+}
+
+/// A directory without the right to read it can still take the file `lock`. Root may read it all the same.
+// @spec NC-GYM-CARD-ENGINE-RUN-152
+#[test]
+fn a_directory_that_cannot_be_opened_is_an_io_error() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = scratch("dir-unreadable");
+    let allow = |mode| std::fs::set_permissions(&dir, PermissionsExt::from_mode(mode)).unwrap();
+    allow(0o300);
+    let readable = File::open(&dir).is_ok();
+    let locked = lock_dir(&dir).map(|_| ());
+    allow(0o700);
+    if !readable {
+        assert_code(&locked.unwrap_err(), "NC-E-IO", 74);
+    }
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-027, NC-GYM-CARD-ENGINE-RUN-105
@@ -646,6 +704,19 @@ fn a_lock_held_by_another_process_refuses_lock_dir_and_start_until_that_process_
     for e in locked {
         assert_code(&e, "CARD-E-LOCKED", 75);
     }
+    drop(lock_dir(&dir).expect("the kernel released the lock with the process"));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-151
+#[test]
+fn a_lock_held_by_another_process_outlasts_the_file_lock() {
+    let dir = scratch("lock-gone-other-process");
+    let mut child = holder("lock", &dir);
+    remove(&dir, "lock");
+    let locked = lock_dir(&dir).map(|_| ());
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert_code(&locked.unwrap_err(), "CARD-E-LOCKED", 75);
     drop(lock_dir(&dir).expect("the kernel released the lock with the process"));
 }
 
@@ -990,6 +1061,46 @@ fn an_image_or_a_sink_that_cannot_be_looked_at_is_an_io_error() {
     }
 }
 
+/// Rewrites fields of a savepoint header and its CRC. The state, its hashes and the run tag stay as they are.
+fn forge(image: &Path, edit: impl FnOnce(&mut SavepointHeader)) {
+    let mut bytes = std::fs::read(image).unwrap();
+    let mut header: SavepointHeader = bytemuck::pod_read_unaligned(&bytes[..128]);
+    edit(&mut header);
+    header.header_crc32 = savepoint::header_crc32(&header);
+    bytes[..128].copy_from_slice(bytemuck::bytes_of(&header));
+    std::fs::write(image, bytes).unwrap();
+    savepoint::verify(image).expect("the engine calls the image valid");
+}
+
+/// The engine tests the barrier record of an image only when its epoch is not 0. The control is the same image
+/// with its epoch left at 1: at its own offset it resumes, at any other the engine refuses it.
+// @spec NC-GYM-CARD-ENGINE-RUN-155, NC-GYM-CARD-ENGINE-RUN-063, NC-GYM-CARD-ENGINE-RUN-046
+#[test]
+fn an_image_whose_epoch_is_zero_is_refused_as_foreign_at_every_offset() {
+    let dir = stopped_dir("epoch-zero", 1);
+    let stream = good_stream();
+    for offset in 1..RECORDS {
+        let at = |epoch| {
+            let copy = copy_dir(&dir);
+            forge(&copy.join("sp.a"), |h| {
+                h.epoch_id = epoch;
+                h.ingress_record_offset = offset;
+                h.barrier_timestamp_ns = stream[offset as usize - 1].timestamp_ns;
+            });
+            copy
+        };
+        let e = refused(&at(0), &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+        assert!(e.detail.contains("sp.a") && e.detail.contains("epoch 0"), "{e}");
+        let control = at(1);
+        if offset == OFFSETS[0] {
+            let outcome = start(&control, &Options::default(), &ALL, &mut NoWrappers).unwrap();
+            assert_eq!((outcome.verdict, outcome.resume), (Verdict::Pass, ResumePoint { resumed: true, epoch: 1, first_record: offset }));
+        } else {
+            assert_code(&start(&control, &Options::default(), &NONE, &mut NoWrappers).unwrap_err(), "NC-E-INPUT-MISMATCH", 65);
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-045
 #[test]
 fn a_bad_end_of_the_stream_is_reported_before_a_foreign_image() {
@@ -1300,6 +1411,92 @@ fn the_lock_is_held_at_every_call_of_a_wrapper_and_the_engine_and_free_afterward
     assert_eq!(snapshot(&dir)["lock"], Some(Vec::new()));
 }
 
+// @spec NC-GYM-CARD-ENGINE-RUN-153
+#[test]
+fn the_directory_itself_is_locked_at_every_call_of_a_wrapper_and_the_engine() {
+    let dir = good_dir("directory-held-throughout");
+    let watched = dir.clone();
+    let mut noted = Noted::probed(move |entry| {
+        let taken = File::open(&watched).unwrap().try_lock();
+        assert!(matches!(taken, Err(std::fs::TryLockError::WouldBlock)), "{entry}");
+    });
+    start(&dir, &Options::default(), &ALL, &mut noted).unwrap();
+    assert!(!noted.of("storage").is_empty());
+}
+
+/// A link to the first of two run directories, which hold the same stream; `turn` leads it to the second. The
+/// second is locked by the test, which `start` must not notice, and must stay as it is.
+struct TwoDirs {
+    first: PathBuf,
+    second: PathBuf,
+    link: PathBuf,
+}
+
+impl TwoDirs {
+    fn new(name: &str) -> TwoDirs {
+        let (first, second) = (good_dir(&format!("{name}-first")), good_dir(&format!("{name}-second")));
+        let link = scratch(&format!("{name}-link")).join("run");
+        std::os::unix::fs::symlink(&first, &link).unwrap();
+        TwoDirs { first, second, link }
+    }
+    fn turn(&self) -> impl Fn() + Send + Sync + 'static {
+        let (second, link) = (self.second.clone(), self.link.clone());
+        move || {
+            let new = link.with_file_name("turned");
+            std::os::unix::fs::symlink(&second, &new).unwrap();
+            std::fs::rename(&new, &link).unwrap();
+        }
+    }
+    /// Runs through the link and checks that the run is whole and lies in the first directory.
+    fn run(&self, noted: &mut Noted) {
+        let held = lock_dir(&self.second).unwrap();
+        let before = snapshot(&self.second);
+        let outcome = start(&self.link, &Options::default(), &ALL, noted);
+        assert_eq!(std::fs::read_link(&self.link).unwrap(), self.second, "the link was turned");
+        assert!(snapshot(&self.second) == before, "the second directory is as it was");
+        assert_eq!(outcome.unwrap().verdict, Verdict::Pass);
+        drop(held);
+        let clean = good_dir(&format!("clean-{}", name_of(&self.first)));
+        run(&clean, &Options::default());
+        assert_eq!(outputs(&self.first), outputs(&clean));
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-154
+#[test]
+fn a_link_turned_after_the_start_checks_does_not_lead_the_run_into_another_directory() {
+    let dirs = TwoDirs::new("turned-late");
+    let turn = dirs.turn();
+    dirs.run(&mut Noted::probed(move |entry| {
+        if entry == "make source" {
+            turn();
+        }
+    }));
+}
+
+/// The manifest is a pipe, so opening it for writing waits until `start` opens it, which it does after it has
+/// taken the lock.
+// @spec NC-GYM-CARD-ENGINE-RUN-154
+#[test]
+fn a_link_turned_during_the_start_checks_does_not_lead_the_run_into_another_directory() {
+    let dirs = TwoDirs::new("turned-early");
+    let pipe = dirs.first.join("ingress.manifest");
+    let text = std::fs::read(&pipe).unwrap();
+    std::fs::remove_file(&pipe).unwrap();
+    assert!(Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+    let (turn, end) = (dirs.turn(), pipe.clone());
+    let writer = std::thread::spawn(move || {
+        let mut open = File::options().write(true).open(end).unwrap();
+        turn();
+        open.write_all(&text).unwrap();
+    });
+    let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| dirs.run(&mut Noted::new())));
+    // Lets the writer go on if `start` has never opened the pipe.
+    let _reader = File::options().read(true).write(true).open(&pipe).unwrap();
+    writer.join().unwrap();
+    ended.unwrap();
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-071, NC-GYM-CARD-ENGINE-RUN-124
 #[test]
 fn without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_run() {
@@ -1394,6 +1591,18 @@ fn a_stop_epoch_not_above_the_restored_one_is_the_engines_to_refuse() {
     for epoch in [1, 2] {
         engine_refuses(&stopped_dir("stop-too-low", 2), &stop_at(epoch), "NC-E-USAGE", 64);
     }
+}
+
+/// Restore pulls one record and is told of two.
+// @spec NC-GYM-CARD-ENGINE-RUN-129, NC-GYM-CARD-ENGINE-RUN-096
+#[test]
+fn a_source_that_answers_with_more_records_than_it_was_asked_for_is_the_engines_to_refuse() {
+    let dir = stopped_dir("boasting-source", 1);
+    let boasting = || Noted { boasting_source: true, ..Noted::new() };
+    let bare = run_bare(&copy_dir(&dir), &Options::default(), &mut boasting()).unwrap_err();
+    let e = start(&dir, &Options::default(), &NONE, &mut boasting()).unwrap_err();
+    assert_code(&e, "NC-E-INPUT-MISMATCH", 65);
+    assert_eq!((e.code, e.exit_code, e.detail), (bare.code, bare.exit_code, bare.detail));
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-126

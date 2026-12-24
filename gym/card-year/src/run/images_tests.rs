@@ -59,6 +59,8 @@ enum Broken {
     Open,
     Len,
     Read,
+    /// `len` succeeds and names more bytes than can be had.
+    Huge(u64),
 }
 
 /// The simulator's storage with one call that fails.
@@ -91,6 +93,11 @@ impl Storage for Disk {
     }
     fn len(&mut self, f: &mut SimFile) -> io::Result<u64> {
         self.trip(Broken::Len, &self.opened)?;
+        if let Some((Broken::Huge(len), path)) = self.broken {
+            if Path::new(path) == self.opened {
+                return Ok(len);
+            }
+        }
         self.inner.len(f)
     }
     fn set_len(&mut self, f: &mut SimFile, len: u64) -> io::Result<()> {
@@ -304,6 +311,15 @@ fn an_image_with_another_profile_is_foreign() {
     }
 }
 
+// @spec NC-GYM-CARD-ENGINE-RUN-155
+#[test]
+fn an_image_of_epoch_zero_is_foreign_at_every_offset() {
+    for offset in 1..=6 {
+        assert_eq!(alone(Image { epoch: 0, offset, barrier: 1_000 * offset, ..OLDER }, None), Found::Foreign, "{offset}");
+        assert_eq!(alone(Image { epoch: 1, offset, barrier: 1_000 * offset, ..OLDER }, None), Found::Valid, "{offset}, the control");
+    }
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-052
 #[test]
 fn an_image_at_offset_zero_is_foreign_and_so_is_one_past_the_end_of_the_ingress() {
@@ -353,12 +369,13 @@ fn an_image_without_a_tag_is_untagged_and_the_message_says_to_start_over_from_th
     assert!(case.message.contains("started over from the first record"), "{}", case.message);
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-057
+// @spec NC-GYM-CARD-ENGINE-RUN-057, NC-GYM-CARD-ENGINE-RUN-155
 #[test]
 fn the_older_of_two_valid_images_is_judged_like_the_newer() {
     let failures = [
         (Image { slot_count: 14, ..OLDER }, Found::Foreign),
         (Image { profile: 0x8021, ..OLDER }, Found::Foreign),
+        (Image { epoch: 0, ..OLDER }, Found::Foreign),
         (Image { offset: 0, ..OLDER }, Found::Foreign),
         (Image { barrier: 3_001, ..OLDER }, Found::Foreign),
         (Image { tag: 9, ..OLDER }, Found::Foreign),
@@ -370,12 +387,13 @@ fn the_older_of_two_valid_images_is_judged_like_the_newer() {
     }
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-051, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055
+// @spec NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-051, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055, NC-GYM-CARD-ENGINE-RUN-155
 #[test]
 fn a_valid_image_beside_a_damaged_file_is_judged_like_one_that_stands_alone() {
     let failures = [
         (Image { slot_count: 14, ..OLDER }, Found::Foreign),
         (Image { profile: 0x8021, ..OLDER }, Found::Foreign),
+        (Image { epoch: 0, ..OLDER }, Found::Foreign),
         (Image { offset: 0, barrier: 1_000, ..OLDER }, Found::Foreign),
         (Image { barrier: 3_001, ..OLDER }, Found::Foreign),
         (Image { tag: 9, ..OLDER }, Found::Foreign),
@@ -406,7 +424,7 @@ fn when_both_images_fail_the_error_is_that_of_the_first_file_whichever_is_newer(
     assert_eq!(Case::images(foreign, untagged).check(), Found::Foreign);
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-109
+// @spec NC-GYM-CARD-ENGINE-RUN-109, NC-GYM-CARD-ENGINE-RUN-141
 #[test]
 fn the_first_file_is_judged_completely_before_the_second() {
     let foreign = Image { slot_count: 14, ..OLDER };
@@ -420,22 +438,24 @@ fn the_first_file_is_judged_completely_before_the_second() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-110
 #[test]
-fn slot_count_and_profile_are_checked_before_the_barrier_record() {
+fn slot_count_profile_and_epoch_are_checked_before_the_barrier_record() {
     // The source fails at the barrier record, which gives another error than a foreign image.
     for fault in [Fault::Seek(2, "NC-E-IO"), Fault::Pull(2, "NC-E-IO")] {
         assert_eq!(alone(Image { slot_count: 14, ..OLDER }, Some(fault)), Found::Foreign);
         assert_eq!(alone(Image { profile: 0x8021, ..OLDER }, Some(fault)), Found::Foreign);
+        assert_eq!(alone(Image { epoch: 0, ..OLDER }, Some(fault)), Found::Foreign);
         assert_eq!(alone(OLDER, Some(fault)), Found::Io);
     }
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-110
 #[test]
-fn slot_count_profile_and_barrier_record_are_checked_before_the_tag() {
+fn slot_count_profile_epoch_and_barrier_record_are_checked_before_the_tag() {
     // The tag 0 alone would give the other error.
     let untagged = Image { tag: 0, ..OLDER };
     assert_eq!(alone(Image { slot_count: 14, ..untagged }, None), Found::Foreign);
     assert_eq!(alone(Image { profile: 0x8021, ..untagged }, None), Found::Foreign);
+    assert_eq!(alone(Image { epoch: 0, ..untagged }, None), Found::Foreign);
     assert_eq!(alone(Image { offset: 0, ..untagged }, None), Found::Foreign);
     assert_eq!(alone(Image { offset: 7, ..untagged }, None), Found::Foreign);
     assert_eq!(alone(Image { barrier: 3_001, ..untagged }, None), Found::Foreign);
@@ -500,6 +520,19 @@ fn an_image_that_cannot_be_read_is_an_io_error_whatever_the_other_image_holds() 
             assert_eq!(first.check(), Found::Io, "{call:?} of sp.a, other {i}");
             let mut second = Case::new(other.clone(), Some(OLDER.bytes())).breaking(call, B);
             assert_eq!(second.check(), Found::Io, "{call:?} of sp.b, other {i}");
+        }
+    }
+}
+
+/// No allocator can give either length: one is beyond what a `Vec` may hold, the other beyond any address space.
+// @spec NC-GYM-CARD-ENGINE-RUN-156
+#[test]
+fn an_image_too_large_for_the_memory_is_an_io_error_whatever_the_other_image_holds() {
+    let foreign = Image { slot_count: 14, ..NEWER };
+    for len in [u64::MAX, i64::MAX as u64] {
+        for other in [None, Some(OLDER.bytes()), Some(foreign.bytes())] {
+            assert_eq!(Case::new(Some(OLDER.bytes()), other.clone()).breaking(Broken::Huge(len), A).check(), Found::Io, "{len}, sp.a");
+            assert_eq!(Case::new(other, Some(OLDER.bytes())).breaking(Broken::Huge(len), B).check(), Found::Io, "{len}, sp.b");
         }
     }
 }
