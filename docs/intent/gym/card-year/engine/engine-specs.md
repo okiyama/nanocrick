@@ -21,6 +21,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-008** — `card.edge` shall leave every byte of the record and of the addressed slot unchanged, whichever verdict it returns.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-009** — The verdict of `card.edge` on a record shall be the same for any content of the addressed slot.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-038** — Where `R` is 1, if a data record has `category_code` 5, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-046** — Where `R` is 2, if the exact sum of `account_slot` and `A` differs from `domain_id` on a `PAYMENT`, then `card.edge` shall return `REJECT`, also when `domain_id` is less than `A` and when the sum exceeds `2^32 − 1`.
 
 ## Operators: `card.network`
 
@@ -32,6 +33,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-040** — Where `R` is 1, when a data record has `category_code` 5, `card.network` shall leave every byte of the addressed slot unchanged, also when the operator is called directly and not behind `card.edge`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-039** — Where `R` is 2, when `card.network` receives a `PAYMENT` that passes every application check of `rules-design.md` §3.4, it shall change the addressed LEDGER slot exactly as `rules-design.md` §5.6 prescribes.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-041** — Where `R` is 2, the slot bytes `card.network` writes for a `PAYMENT` shall be the same for any content of bytes `0..32` and `40..64` of the addressed slot.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-045** — Where `R` is 2, when `card.network` receives 43 `PAYMENT` records of 99,999,999 cents with ascending `payment_number` for one LEDGER slot that was all zero, `LEDGER.payments_window` shall be 4,299,999,957, a sum above `2^32`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-015** — The value `card.network` writes to `op_scratch[1]` shall be the same for any content of the addressed slot.
 
 ## Operators: `card.issuer`
@@ -73,6 +75,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-TICK-004** — If the WORLD slot holds a non-zero `run_tag` other than the run's `RUN_TAG` when a TICK is handled, then `Settlement` shall overwrite it with `RUN_TAG` and handle the TICK as if it had held `RUN_TAG`.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-005** — At an effective TICK, `Settlement` shall confirm and post every approval whose slot bytes make it due under `rules-design.md` §6.3, also when no record of the running process has addressed that approval.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-020** — Where `R` is 2, at an effective TICK, `Settlement` shall credit the `LEDGER.payments_window` of every account as `rules-design.md` §6.5 prescribes, also when no record of the running process has addressed that LEDGER slot.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-021** — Where `R` is 2, when `LEDGER.payments_window` of an account is 4,299,999,957 (above `2^32`) at an effective TICK, `Settlement` shall credit the account with that whole amount.
 
 ## Settlement: determinism
 

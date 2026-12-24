@@ -70,13 +70,13 @@ A mask holds for every slot of the table, whatever the slot's kind, so the masks
 
 Applies the application checks that `rules-design.md` §3.4 lists for the run's `R` and nothing else. It returns `REJECT` when one fails and `PASS` otherwise. It reads the record and the run constants, never a slot, and writes nothing. That satisfies the rule that a rejection precedes every write (`NC-CORE-ABI-053`), and it means the later operators see only well addressed legs.
 
-The checks need no division: the block of account `a = account_slot − 1` starts at `approval(a, 0)`, and the leg is well addressed when `approval_slot` lies in the `N` slots from there. A `PAYMENT` is well addressed when its `account_slot` is an AUTH slot and `domain_id = account_slot + A`.
+The checks need no division: the block of account `a = account_slot − 1` starts at `approval(a, 0)`, and the leg is well addressed when `approval_slot` lies in the `N` slots from there. A `PAYMENT` is well addressed when its `account_slot` is an AUTH slot and `account_slot + A = domain_id`. The sum is exact, in a width that holds it for any `u32`. The difference `domain_id − A` is not used, since it underflows for a slot below `A`.
 
 ### 3.2 `card.network`
 
 On `AUTH_DECIDE` it compares `issuer` with the account's issuer and writes the result to `op_scratch[1]`: 1 when they agree, 2 when they do not. On every other record, also one of no known kind, it writes nothing. It always returns `PASS`.
 
-At `R = 2` it also takes payments in. On a `PAYMENT` it does what `rules-design.md` §5.6 prescribes to `payments_window` and `payment_next` of the addressed LEDGER slot, which fill its eight bytes. Whether a payment is taken depends on these bytes and the record alone, so it reads nothing outside its mask; in a debug build a field accessor that did would panic (`NC-CORE-RT-038`). `payments_window` wraps modulo `2^48` and `payment_next` modulo `2^16`. The second can happen only on a direct call with payment number 65,535, which `card.edge` rejects.
+At `R = 2` it also takes payments in. On a `PAYMENT` it does what `rules-design.md` §5.6 prescribes to `payments_window` and `payment_next` of the addressed LEDGER slot, which fill its eight bytes. Whether a payment is taken depends on these bytes and the record alone, so it reads nothing outside its mask; in a debug build a field accessor that did would panic (`NC-CORE-RT-038`). The sum of a window can exceed `2^32`, which 43 payments of the greatest amount do, so it is formed in at least the 48 bits of the field and in nothing narrower. `payments_window` wraps modulo `2^48` and `payment_next` modulo `2^16`. The second can happen only on a direct call with payment number 65,535, which `card.edge` rejects.
 
 It writes no slot byte on any other record, and none at all at `R = 1`, also when it is called directly with `category_code` 5. On AUTH and APPROVAL its bytes are held for stand-in counters, which can arrive without changing any operator's ownership.
 
@@ -115,7 +115,7 @@ It is the last operator, the only one that may emit. An operator added later goe
 
 ### 4.1 Finding the work
 
-The slice scans. At an effective TICK the handler visits the accounts in ascending order. For each it closes the window, then walks the account's block of `N` approval slots once, applying the confirm and post rules and accumulating into the account's LEDGER slot, and at `R = 2` credits what `payments_window` holds. The closed days and the open-to-buy pass follow. For each closed day the due tests of all accounts come first, at `R = 2`, and the cycle closes after them, in the order of `rules-design.md` §6.1. A due test reads the account's LEDGER slot and the STATEMENT slot of its last statement, and no other statement. The AUTH slots, the LEDGER slots and the approval blocks are each a contiguous range in account order, so the scan is three forward walks. The bounds of §4.3 are checked in a pass of their own before it. An ignored TICK touches slot 0 only.
+The slice scans. At an effective TICK the handler visits the accounts in ascending order. For each it closes the window, then walks the account's block of `N` approval slots once, applying the confirm and post rules and accumulating into the account's LEDGER slot, and at `R = 2` credits what `payments_window` holds. The closed days and the open-to-buy pass follow. For each closed day the due tests of all accounts come first, at `R = 2`, and the cycle closes after them, in the order of `rules-design.md` §6.1. A due test reads the account's LEDGER slot and the STATEMENT slot of its last statement, and no other statement. Which one is last follows from `cycles_closed` as it stands when the day is processed, so when one step closes several days, a statement cut for an earlier one of them can be the one tested. The AUTH slots, the LEDGER slots and the approval blocks are each a contiguous range in account order, so the scan is three forward walks. The bounds of §4.3 are checked in a pass of their own before it. An ignored TICK touches slot 0 only.
 
 The scan is the definition of correct work finding. A later index of the approvals that need settlement may replace it, since `NC-CORE-RT-083` permits memory that equals what a rebuild from the table would give. It concerns approvals only: payments wait in the LEDGER slot, which every step visits. The conditions are:
 
@@ -153,7 +153,7 @@ It reads and writes any slot through `StateTable`; operator masks do not apply t
 | STATEMENT | `0..41` | `41` (`flags`), `44..56` (`minimum_due`, `payments`) |
 | APPROVAL | `48..64` except the reserved byte 51 | — |
 
-`payments_window` is written by an operator and by the handler, but never at the same time: the runtime drains the chain before it calls the handler (`NC-CORE-RT-027`). `payment_next` stays the operator's. Settlement leaves it, so a payment repeated in a later window is still recognised. The handler allocates nothing, reads no clock and performs no I/O.
+The handler credits all 48 bits of `payments_window`. The field is written by an operator and by the handler, but never at the same time: the runtime drains the chain before it calls the handler (`NC-CORE-RT-027`). `payment_next` stays the operator's. Settlement leaves it, so a payment repeated in a later window is still recognised. The handler allocates nothing, reads no clock and performs no I/O.
 
 Sums and differences that the handler stores wrap at the width of their field, and its comparisons are exact, as in the operators (§3.4). No call panics for any content of the table, except on two bounds that the handler asserts in every build:
 
