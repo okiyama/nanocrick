@@ -110,3 +110,18 @@ fn inspect_reports_slab_write_offset_after_barrier_timestamp_ns() {
         ]
     );
 }
+
+/// Only a run refuses epoch 0 (NC-CORE-STATE-097): the file itself is a valid savepoint, so `verify`,
+/// `inspect` and `export` accept it.
+// @spec NC-CORE-STATE-031, NC-CORE-STATE-038
+#[test]
+fn an_image_of_epoch_0_is_a_valid_file_to_verify_inspect_and_export() {
+    let dir = tmpdir("epoch-0-file");
+    let base = dir.join("sp");
+    let img = nc_core::savepoint::image(&nc_core::state::StateTable::new(3000), 1, &header(0, 9, 5, 2));
+    std::fs::write(file_a(&base), &img).unwrap();
+    assert_eq!(verify(&file_a(&base)).unwrap().epoch_id, 0);
+    assert!(inspect(&file_a(&base)).unwrap().contains("\"epoch_id\":0,"));
+    assert_eq!(export(&base, &dir.join("out.sp")).unwrap().epoch_id, 0);
+    assert!(std::fs::read(dir.join("out.sp")).unwrap() == img);
+}

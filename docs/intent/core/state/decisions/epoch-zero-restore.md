@@ -58,12 +58,12 @@ The condition `epoch_id > 0` is dropped: the record before the offset must be a 
 
 ### C. Every image of epoch 0 is refused
 
-Restore fails with `NC-E-INPUT-MISMATCH` before it reads the ingress or touches a sink, whatever the image's offsets are.
+Restore fails with `NC-E-INPUT-MISMATCH` before it reads the ingress or touches a sink, whatever the image's offsets are. An image that belongs to another profile or slot count fails earlier, with `NC-E-SAVEPOINT-CONFIG`, as at any epoch.
 
 - **G1: passes.** No such image resumes.
 - **C1: strong.** One condition, no byte of the ABI, no public item; accepting some of these images later breaks nobody.
-- **C2: strong.** No caller restores an image of epoch 0. `nc-rust`, `conformance/`, `gym/fraud-velocity` and the two zoo exhibits restore only what a run committed. `gym/card-year` refuses epoch 0 before the engine sees it. `murmuration` calls `check_ingress` with images it commits at accepted CHECKPOINTs, so from epoch 1 on. `quantum-bio` writes archives of epoch 1 and later and restores none into a run. `savepoint verify`, `inspect`, `export` and `validate_bytes` accept the same files as without the rule.
-- **C3: partial.** An image of epoch 0 no longer carries prepared state. Another way remains (*Selection*).
+- **C2: strong.** No caller restores an image of epoch 0, except attack N13 of `gym/card-year`, which forges one to show the behaviour (*What it obliges*). `nc-rust`, `conformance/`, `gym/fraud-velocity` and the two zoo exhibits restore only what a run committed. `gym/card-year` refuses epoch 0 before the engine sees it. `murmuration` calls `check_ingress` with images it commits at accepted CHECKPOINTs, so from epoch 1 on. `quantum-bio` writes archives of epoch 1 and later and restores none into a run. `savepoint verify`, `inspect`, `export` and `validate_bytes` accept the same files as without the rule.
+- **C3: weak.** An image of epoch 0 no longer carries prepared state. Another way remains, for a host that controls the head of its ingress (*Selection*).
 - **C4: strong.** No run commits epoch 0, so no run resumes from it.
 
 ### D. An image of epoch 0 is accepted when its ingress, egress and DLQ offsets are all 0
@@ -80,7 +80,11 @@ Epoch 0 then means that nothing was consumed and nothing written. The run loads 
 
 **C.** A and B leave a way to skip records. D closes that and leaves a way to apply records twice, for a use that no caller has. C closes both, and it is the choice that can be relaxed later. No tenet of the project decides this; the gate and the cost of taking it back do.
 
-**What it takes from a host.** A host that computed its first state elsewhere cannot hand it to a run as an image of epoch 0. It can do this instead: give the image an epoch `E` of 1 or more, `ingress_record_offset = 1` and egress and DLQ offsets of 0, and put a CHECKPOINT with `sequence_id = E` at the head of the ingress. Restore then finds the barrier it asks for, and the run starts at record 1 on the prepared slots. The epochs of the later CHECKPOINTs must be above `E`. This needs control of the head of the ingress, which a host reading a stream it does not write lacks.
+**What it takes from a host.** A host that computed its first state elsewhere cannot hand it to a run as an image of epoch 0. It can do this instead: give the image an epoch `E` of 1 or more, `ingress_record_offset = 1` and egress and DLQ offsets of 0, and put a CHECKPOINT with `sequence_id = E` at the head of the ingress. Restore then finds the barrier it asks for, and the run starts at record 1 on the prepared slots. The epochs of the later CHECKPOINTs must be above `E`. This way out has limits:
+
+- *The stream is numbered to fit.* `E` is at least 1, so a stream whose own CHECKPOINTs start at 1 has its CHECKPOINT 1 dead-lettered (`BARRIER_REGRESSION`). Nothing is committed there, and the run still ends with success.
+- *The host controls record 0.* A host written in Rust can wrap its `Source` and present the CHECKPOINT itself. A host that gives `nc-rust` a file or a pipe it cannot change has no such place.
+- *The JSONL and Parquet adapters of `nanocrick-ingress` cannot take it.* They make a CHECKPOINT only after an accepted data record and number epochs from 1, so their record 0 is never one. A host on these adapters has no way to start from prepared state.
 
 **Where the rule lives.** In `restore::check_ingress`, which `Pipeline::run` calls and which a host with a loop of its own calls as well, so both are protected.
 
