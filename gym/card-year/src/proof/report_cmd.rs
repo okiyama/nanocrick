@@ -8,12 +8,32 @@ use super::epochs::Epochs;
 use super::image::{check_belongs, damaged, newest, Image, RunTag, UNTAGGED};
 use super::{CommandEnd, ProofError};
 use super::rundir::EPOCHS;
-use crate::run::{check_inputs, run_constants, Options};
-use crate::wire::{format_date, response, state, statement_flags, ApprovalSlot, RunConstants, StatementSlot, STATEMENT_IS_CUT};
+use crate::run::{check_inputs, error::MANIFEST, run_constants, Options};
+use crate::wire::{RULES_VERSIONS, format_date, response, state, statement_flags, ApprovalSlot, RunConstants, StatementSlot, STATEMENT_IS_CUT};
 use crate::world::Manifest;
 use nanocrick::NcError;
 use std::io::Write;
 use std::path::Path;
+
+/// The manifest of `--manifest FILE`. One that the reader refuses is `CARD-E-MANIFEST`, as in a run directory, and when
+/// its rules version is unknown the message names that, whatever line the reader stopped at.
+// @spec NC-GYM-CARD-PROOF-666
+pub(super) fn manifest_file(path: &Path) -> Result<Manifest, ProofError> {
+    Manifest::read(path).map_err(|e| {
+        let e = ProofError::from(e);
+        if e.exit != 65 {
+            return e;
+        }
+        let text = std::fs::read(path).unwrap_or_default();
+        let text = String::from_utf8_lossy(&text);
+        let version = text.lines().find_map(|line| line.strip_prefix("rules_version = "));
+        let unknown = version.filter(|v| !v.parse().is_ok_and(|v: u32| RULES_VERSIONS.contains(&v)));
+        let message = unknown.map(|v| {
+            format!("{}: rules_version is {v}, this program follows {} to {}", path.display(), RULES_VERSIONS.start(), RULES_VERSIONS.end())
+        });
+        ProofError::refusal(MANIFEST, message.unwrap_or(e.message))
+    })
+}
 
 /// The image to render and its manifest. Of a run directory it prints the damaged savepoint files and, when the image
 /// may not be the last state committed, which one it is; an image older than the last commit is a failed check
@@ -46,7 +66,7 @@ fn read(source: &ImageSource, out: &mut dyn Write, end: &mut CommandEnd) -> Resu
             Ok((image, manifest))
         }
         ImageSource::Image { image: path, manifest } => {
-            let manifest = Manifest::read(manifest)?;
+            let manifest = manifest_file(manifest)?;
             // Parameters no run follows, an unknown rules version among them, are refused before the image is read.
             run_constants(&manifest)?;
             match Image::read(path)? {
