@@ -68,7 +68,7 @@ Stalls (§5.2) are measured on the ingress clock. A stall's timeout is counted i
 - `rename(from, to)` replaces any file at `to` with the bytes of `from` and removes `from`, as one operation.
 - `sync_data`, `sync_dir` and `start_writeback` change no bytes.
 
-**Durability model.** Every applied operation is durable at once: a crash discards nothing that was applied. The protocol's ordering obligations (data synced before the header, the `.tmp` synced before the rename) are checked from the operation log instead (§4.3).
+**Durability model.** Every applied operation is durable at once: a crash discards nothing that was applied. The protocol's ordering obligations (data synced before the header, the `.tmp` synced before the rename) are checked from the operation log instead (§4.3). What a power cut leaves of the savepoint pair is tested in the state crate, over a storage that loses what no sync covered (`NC-CORE-STATE-138`).
 
 **Operation log.** Each `Storage` call is one operation. It receives the next operation index of the run (indices restart at `0` in every run) and is appended to the log as `(index, method, path, offset, length)` before the fault plan is consulted and the operation is applied. While the world is crashed a call is refused without an index and without a log entry.
 
@@ -84,6 +84,9 @@ The harness checks the order of every commit in every run from the log, the in-p
 
 - **Creation commit** (a `rename(X.tmp, X)`): at least one `write_at` to `X.tmp` precedes the rename; a `sync_data` of `X.tmp` follows the last such write and precedes the rename; a `sync_dir` of `X`'s parent follows the rename and precedes the next `write_at` to any savepoint file.
 - **In-place commit** (a `write_at` of 4096 bytes at offset `0` to an existing `B.a` or `B.b`, the header write): a `sync_data` of that file follows every other `write_at` and `set_len` of the commit and precedes the header write, and a `sync_data` of that file follows the header write before the next commit's first write.
+- **Which image may be written in place.** A `write_at` or `set_len` on `B.a` or `B.b` comes only after a completed commit to the other one earlier in the same run (`NC-CORE-STATE-137`). The first commit of a run that restored is therefore a creation commit. The check needs no lossy storage: it reads from the order of operations that the image a power cut would fall back on was made durable by this run.
+
+Each check is shown able to fail by a log that breaks it: tests hand `order_violations` a hand-written log per rule.
 
 ### 4.4 Commits, epochs and named points
 
@@ -162,7 +165,7 @@ The expected selection is exact. A header page is valid only when its first 128 
 | Epochs `N − 1` and `N` valid (stop at epoch `N ≥ 2`) | the older (`N − 1`) | restores epoch `N` |
 | Epochs `N − 1` and `N` valid | the newer (`N`) | restores epoch `N − 1` and re-runs epoch `N` |
 
-When restore selects an image, the run continues to the end of the stream under the crash-window guarantee; after the newer image is flipped, the next commit targets it, finds it invalid (no leaf cache) and rewrites it in full (state LLD §5 step 1). A flip is **detected** when the restart fails with `NC-E-SAVEPOINT-INVALID` or restores an image other than the flipped one; any undetected flip fails the scenario.
+When restore selects an image, the run continues to the end of the stream under the crash-window guarantee; after the newer image is flipped, the next commit targets it, finds it invalid (no leaf cache) and replaces it by a creation commit (state LLD §5 step 2). A flip is **detected** when the restart fails with `NC-E-SAVEPOINT-INVALID` or restores an image other than the flipped one; any undetected flip fails the scenario.
 
 **Slab.** With an `NC-INGRESS` coat-check source whose `slab.bin` is held by `SimStorage`, the harness flips one bit inside the blob of a ticket that an alerted egress record carries, between the run and the claim-ticket egress. The claim-ticket egress must send that record to its unclaimed output with the reason `blob_crc_mismatch` (`NC-INGRESS-EGRESS-002`); this leaf only exercises the check, which `NC-INGRESS` defines.
 
