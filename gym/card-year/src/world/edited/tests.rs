@@ -2,12 +2,9 @@
 //! Tests of `manifest_for_edited`.
 
 use super::*;
-use crate::world::files::{OsFiles, OutFile};
 use crate::world::mutate::fixture::*;
 use crate::world::{Derivation, Kind, MutationRequest, RecordCounts};
-use std::cell::Cell;
 use std::io;
-use std::rc::Rc;
 
 fn facts_of(bytes: &[u8]) -> FileFacts {
     FileFacts { bytes: bytes.len() as u64, sha256: sha256(bytes) }
@@ -96,6 +93,31 @@ fn file_counts_take_every_complete_record_by_status_then_by_category_whatever_it
     assert_eq!(found.world, base.manifest.world);
 }
 
+/// Gives 1 to 100 bytes at a time.
+struct ShortReads<'a>(&'a [u8], usize);
+
+impl Read for ShortReads<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.1 = self.1 % 100 + 1;
+        let n = self.1.min(buf.len()).min(self.0.len());
+        buf[..n].copy_from_slice(&self.0[..n]);
+        self.0 = &self.0[n..];
+        Ok(n)
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-192
+#[test]
+fn file_counts_do_not_depend_on_how_many_bytes_a_read_returns() {
+    let base = small();
+    let stream = cut(&base);
+    let whole = describe(&base.manifest, "cut", RecordCountChoice::File, &stream);
+    let mut reader = ShortReads(&stream, 0);
+    let found = describe_edited(&base.manifest, "cut", RecordCountChoice::File, facts_of(&stream), &mut reader);
+    assert_eq!(found, whole);
+    assert_eq!(found.expect("described").records.total, 20);
+}
+
 // @spec NC-GYM-CARD-WORLD-192
 #[test]
 fn an_empty_edited_stream_counts_nothing() {
@@ -131,7 +153,6 @@ fn a_bad_label_is_refused_with_64_before_an_edited_base_is_with_65() {
 
 // @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-187, NC-GYM-CARD-WORLD-188, NC-GYM-CARD-WORLD-189
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_manifest_is_written_beside_the_stream_and_replaces_an_older_one() {
     let base = small();
     let dir = scratch("edited-writes");
@@ -178,72 +199,8 @@ fn a_refused_label_or_base_changes_no_file() {
     assert_eq!(snapshot(&dir), before);
 }
 
-/// The file system, whose `fail_at`-th operation (from 0; writes and syncs included) fails.
-struct FailingFiles {
-    inner: OsFiles,
-    left: Rc<Cell<u32>>,
-    renamed: bool,
-}
-
-struct FailingOut {
-    inner: Box<dyn OutFile>,
-    left: Rc<Cell<u32>>,
-}
-
-fn step(left: &Cell<u32>) -> io::Result<()> {
-    if left.get() == 0 {
-        // Only this one operation fails, so the clean-up after it can work.
-        left.set(u32::MAX);
-        return Err(io::Error::other("an injected failure"));
-    }
-    left.set(left.get() - 1);
-    Ok(())
-}
-
-impl io::Write for FailingOut {
-    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        step(&self.left)?;
-        self.inner.write(buf)
-    }
-    fn flush(&mut self) -> io::Result<()> {
-        self.inner.flush()
-    }
-}
-
-impl OutFile for FailingOut {
-    fn sync(&mut self) -> io::Result<()> {
-        step(&self.left)?;
-        self.inner.sync()
-    }
-}
-
-impl Files for FailingFiles {
-    fn create_dir(&mut self, dir: &Path) -> io::Result<()> {
-        step(&self.left)?;
-        self.inner.create_dir(dir)
-    }
-    fn create(&mut self, path: &Path) -> io::Result<Box<dyn OutFile>> {
-        step(&self.left)?;
-        Ok(Box::new(FailingOut { inner: self.inner.create(path)?, left: self.left.clone() }))
-    }
-    fn rename(&mut self, from: &Path, to: &Path) -> io::Result<()> {
-        step(&self.left)?;
-        self.inner.rename(from, to)?;
-        self.renamed = true;
-        Ok(())
-    }
-    fn sync_dir(&mut self, dir: &Path) -> io::Result<()> {
-        step(&self.left)?;
-        self.inner.sync_dir(dir)
-    }
-    fn remove(&mut self, path: &Path) -> io::Result<()> {
-        self.inner.remove(path)
-    }
-}
-
 // @spec NC-GYM-CARD-WORLD-234
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_failure_before_the_rename_keeps_the_older_manifest_and_leaves_no_temporary_file() {
     let base = small();
     let dir = scratch("edited-fails");
@@ -252,9 +209,9 @@ fn a_failure_before_the_rename_keeps_the_older_manifest_and_leaves_no_temporary_
     let before = snapshot(&dir);
     let mut failures = 0;
     for fail_at in 0..100 {
-        let mut files = FailingFiles { inner: OsFiles, left: Rc::new(Cell::new(fail_at)), renamed: false };
+        let mut files = SeamFiles::failing_at(fail_at);
         let result = manifest_for_edited_with(&mut files, &base.manifest, &dir, "cut", RecordCountChoice::File);
-        if files.renamed {
+        if files.log().iter().any(|step| step.starts_with("rename")) {
             break;
         }
         assert_eq!(result.expect_err("the injected failure").exit, 74);
@@ -262,4 +219,20 @@ fn a_failure_before_the_rename_keeps_the_older_manifest_and_leaves_no_temporary_
         failures += 1;
     }
     assert!(failures >= 4, "create, write, sync and rename fail before the new name stands; {failures} did");
+}
+
+// @spec NC-GYM-CARD-WORLD-234
+#[test]
+fn a_missing_or_unreadable_stream_keeps_the_older_manifest() {
+    let base = small();
+    let dir = scratch("edited-no-stream");
+    std::fs::write(dir.join("ingress.manifest"), "older").expect("an older manifest");
+    let exit = || manifest_for_edited(&base.manifest, &dir, "cut", RecordCountChoice::Base).expect_err("a refusal").exit;
+    let before = snapshot(&dir);
+    assert_eq!(exit(), 66);
+    assert_eq!(snapshot(&dir), before);
+    std::fs::create_dir(dir.join("ingress.bin")).expect("a directory in the stream's place");
+    let before = snapshot(&dir);
+    assert_eq!(exit(), 74);
+    assert_eq!(snapshot(&dir), before);
 }

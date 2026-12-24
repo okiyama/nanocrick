@@ -2,21 +2,35 @@
 //! Streams built by hand for the tests of `mutate` and `manifest_for_edited`. Every id, offset and constant
 //! is written out from the rules leaf (§2.4, §3), so that these tests judge the codecs as well as the edits.
 
+use crate::world::files::{Files, OsFiles, OutFile};
 use crate::world::{
     ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, WorldCounts, WorldParams,
 };
 use nanocrick::WireRecord;
 use nc_abi::{bytemuck, record_crc32};
+use std::cell::{Cell, RefCell};
+use std::io;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 pub const HOUR: u64 = 3_600_000_000_000;
-/// 2028-01-01T00:00:00Z.
-pub const START: u64 = 21_184 * 24 * HOUR;
+/// 2028-01-01, an epoch day.
+const NEW_YEAR: u32 = 21_184;
+
+/// The targets of a kind number in stream order, each with everything its application touches.
+pub type Targets = fn(usize) -> Vec<(usize, Vec<usize>)>;
 
 /// A stream with its parameters and counts.
 pub struct Base {
     pub records: Vec<WireRecord>,
     pub manifest: Manifest,
+    /// `START_NS` and `END_NS`.
+    pub start: u64,
+    pub end: u64,
+    /// `approval(0, 0)`.
+    pub first_approval: u32,
+    /// Written out by hand beside the tests.
+    pub targets: Targets,
 }
 
 pub fn sealed(mut r: WireRecord) -> WireRecord {
@@ -62,6 +76,8 @@ fn blank(sequence_id: u64, timestamp_ns: u64, status_flag: u8) -> WireRecord {
 pub struct Builder {
     records: Vec<WireRecord>,
     params: WorldParams,
+    start: u64,
+    statements: u32,
     period_h: u64,
     messages: u64,
     ticks: u64,
@@ -70,14 +86,16 @@ pub struct Builder {
 }
 
 impl Builder {
-    /// Opens the accounts and writes the first TICK and CHECKPOINT. The range lies within January 2028, so
-    /// each account has one statement slot.
-    pub fn new(accounts: u32, days: u32, period_h: u64, approvals: u32) -> Builder {
+    /// Opens the accounts and writes the first TICK and CHECKPOINT. The range is its first day, its number
+    /// of days and the number of months these touch, which is that of an account's statement slots.
+    pub fn new(accounts: u32, range: (u32, u32, u32), period_h: u64, approvals: u32) -> Builder {
+        let (start_day, days, statements) = range;
+        let start = u64::from(start_day) * 24 * HOUR;
         let params = WorldParams {
             seed: 7,
             accounts,
-            start_date: 21_184,
-            end_date: 21_184 + days - 1,
+            start_date: start_day,
+            end_date: start_day + days - 1,
             settlement_period_s: period_h as u32 * 3_600,
             approvals_per_account: approvals,
             issuers: 2,
@@ -105,6 +123,8 @@ impl Builder {
         let mut b = Builder {
             records: Vec::new(),
             params,
+            start,
+            statements,
             period_h,
             messages: 0,
             ticks: 0,
@@ -113,7 +133,7 @@ impl Builder {
         };
         for a in 0..accounts {
             b.messages += 1;
-            let mut r = blank(b.messages, START - period_h * HOUR, 0x01);
+            let mut r = blank(b.messages, start - period_h * HOUR, 0x01);
             r.domain_id = 1 + a;
             r.category_code = 1;
             r.layout_id = 0xA0;
@@ -129,15 +149,15 @@ impl Builder {
     pub fn tick(&mut self) {
         let at = self.ticks * self.period_h;
         self.ticks += 1;
-        self.records.push(sealed(blank(self.ticks, START + at * HOUR, 0xFC)));
+        self.records.push(sealed(blank(self.ticks, self.start + at * HOUR, 0xFC)));
         if at % 24 == 0 {
             self.checkpoints += 1;
-            self.records.push(sealed(blank(self.checkpoints, START + at * HOUR, 0xFF)));
+            self.records.push(sealed(blank(self.checkpoints, self.start + at * HOUR, 0xFF)));
         }
     }
 
     fn approval(&self, a: u32, n: u32) -> u32 {
-        1 + 3 * self.params.accounts + a * self.params.approvals_per_account + n
+        1 + (2 + self.statements) * self.params.accounts + a * self.params.approvals_per_account + n
     }
 
     /// Account `a`'s next request, `at` nanoseconds after the start.
@@ -146,7 +166,7 @@ impl Builder {
         self.next_request[a as usize] += 1;
         self.messages += 1;
         let slot = self.approval(a, n);
-        let mut r = blank(self.messages, START + at, 0x01);
+        let mut r = blank(self.messages, self.start + at, 0x01);
         r.domain_id = 1 + a;
         r.category_code = 2;
         r.layout_id = 0xA0;
@@ -170,13 +190,13 @@ impl Builder {
         let mut r = *of.expect("the request stands earlier");
         self.messages += 1;
         r.sequence_id = self.messages;
-        r.timestamp_ns = START + at;
+        r.timestamp_ns = self.start + at;
         r.category_code = 4;
         self.records.push(sealed(r));
     }
 
-    pub fn finish(mut self) -> Base {
-        let end = START + (self.ticks - 1) * self.period_h * HOUR;
+    pub fn finish(mut self, targets: Targets) -> Base {
+        let end = self.start + (self.ticks - 1) * self.period_h * HOUR;
         self.records.push(sealed(blank(0, end, 0xFE)));
         let mut c = RecordCounts { total: self.records.len() as u64, ..RecordCounts::default() };
         for r in &self.records {
@@ -199,12 +219,12 @@ impl Builder {
         };
         let bytes = file_bytes(&self.records);
         let p = &self.params;
-        let slot_count = 1 + u64::from(p.accounts) * (3 + u64::from(p.approvals_per_account));
+        let slot_count = 1 + u64::from(p.accounts) * u64::from(2 + self.statements + p.approvals_per_account);
         let manifest = Manifest {
             generator_version: 1,
             rules_version: 1,
             params: self.params.clone(),
-            statements_per_account: 1,
+            statements_per_account: self.statements,
             slot_count,
             records: c,
             world,
@@ -212,7 +232,8 @@ impl Builder {
             ingress_sha256: sha256(&bytes),
             derivation: Derivation::None,
         };
-        Base { records: self.records, manifest }
+        let first_approval = self.approval(0, 0);
+        Base { records: self.records, manifest, start: self.start, end, first_approval, targets }
     }
 }
 
@@ -238,7 +259,7 @@ pub fn sha256(bytes: &[u8]) -> [u8; 32] {
 /// 18     clearing a1 n0 19 h
 /// ```
 pub fn small() -> Base {
-    let mut b = Builder::new(3, 2, 8, 34);
+    let mut b = Builder::new(3, (NEW_YEAR, 2, 1), 8, 34);
     b.request(0, HOUR, 1_000);
     b.request(1, 2 * HOUR, 99_999_899);
     b.request(0, 3 * HOUR, 3_000);
@@ -258,14 +279,51 @@ pub fn small() -> Base {
     b.request(2, 41 * HOUR, 8_000);
     b.clearing(1, 1, 42 * HOUR);
     b.tick();
-    b.finish()
+    b.finish(super::tests::targets_of_small)
+}
+
+/// A stream over a month end: `A = 3`, four days from 2028-01-31, `P` = 12 h, `N = 34`. Each account has two
+/// statement slots, so `slot_count = 115` and `approval(a, n) = 13 + 34a + n`. Hours count from the start:
+///
+/// ```text
+///  0.. 2  openings                       16 TICK 36 h
+///  3 TICK 0 h    4 CHECKPOINT 1          17     clearing a0 n0 37 h
+///  5, 6  request a0 n0  1 h              18 TICK 48 h   19 CHECKPOINT 3
+///  7 TICK 12 h                           20,21  request a1 n1 49 h
+///  8, 9  request a1 n0 13 h              22 TICK 60 h
+/// 10,11  request a0 n1 14 h              23,24  request a2 n1 61 h
+/// 12 TICK 24 h  13 CHECKPOINT 2          25     clearing a1 n0 62 h
+/// 14,15  request a2 n0 25 h              26 TICK 72 h   27 CHECKPOINT 4   28 TICK 84 h
+///                                        29,30  request a0 n2 85 h
+///                                        31 TICK 96 h   32 CHECKPOINT 5   33 END_OF_STREAM
+/// ```
+pub fn month_end() -> Base {
+    let mut b = Builder::new(3, (NEW_YEAR + 30, 4, 2), 12, 34);
+    b.request(0, HOUR, 1_000);
+    b.tick();
+    b.request(1, 13 * HOUR, 2_000);
+    b.request(0, 14 * HOUR, 3_000);
+    b.tick();
+    b.request(2, 25 * HOUR, 4_000);
+    b.tick();
+    b.clearing(0, 0, 37 * HOUR);
+    b.tick();
+    b.request(1, 49 * HOUR, 5_000);
+    b.tick();
+    b.request(2, 61 * HOUR, 6_000);
+    b.clearing(1, 0, 62 * HOUR);
+    b.tick();
+    b.tick();
+    b.request(0, 85 * HOUR, 7_000);
+    b.tick();
+    b.finish(super::tests::targets_of_month_end)
 }
 
 /// Many targets of every kind: ten days of four windows; in each window every account makes one request,
 /// and every second request is cleared in the next window.
 pub fn wide(accounts: u32) -> Base {
     const MINUTE: u64 = HOUR / 60;
-    let mut b = Builder::new(accounts, 10, 6, 64);
+    let mut b = Builder::new(accounts, (NEW_YEAR, 10, 1), 6, 64);
     for w in 0..40u32 {
         let open = u64::from(w) * 6 * HOUR;
         for a in (0..accounts).filter(|a| w > 0 && (w - 1 + a) % 2 == 0) {
@@ -276,7 +334,7 @@ pub fn wide(accounts: u32) -> Base {
         }
         b.tick();
     }
-    b.finish()
+    b.finish(|k| unreachable!("the targets of kind {k} are not listed"))
 }
 
 /// An empty directory of this test under the worktree's `target/`.
@@ -317,4 +375,94 @@ pub fn snapshot(dir: &Path) -> Vec<(PathBuf, u64, Vec<u8>)> {
     }
     found.sort();
     found
+}
+
+/// The file system behind the module's seam: it records every operation by file name, and its `fail_at`-th
+/// (from 0; removals not counted) fails.
+pub struct SeamFiles {
+    inner: OsFiles,
+    step: Steps,
+}
+
+/// The state the seam shares with the files it opened.
+#[derive(Clone)]
+struct Steps {
+    left: Rc<Cell<u32>>,
+    log: Rc<RefCell<Vec<String>>>,
+}
+
+struct SeamOut {
+    inner: Box<dyn OutFile>,
+    name: String,
+    step: Steps,
+}
+
+fn name(path: &Path) -> String {
+    path.file_name().expect("a name").to_string_lossy().into_owned()
+}
+
+impl Steps {
+    fn take(&self, what: String) -> io::Result<()> {
+        if self.left.get() == 0 {
+            // Only this one operation fails, so the clean-up after it can work.
+            self.left.set(u32::MAX);
+            return Err(io::Error::other("an injected failure"));
+        }
+        self.left.set(self.left.get() - 1);
+        let mut log = self.log.borrow_mut();
+        // How many writes a file takes is the writer's affair.
+        if log.last() != Some(&what) {
+            log.push(what);
+        }
+        Ok(())
+    }
+}
+
+impl SeamFiles {
+    pub fn failing_at(fail_at: u32) -> SeamFiles {
+        let step = Steps { left: Rc::new(Cell::new(fail_at)), log: Rc::default() };
+        SeamFiles { inner: OsFiles, step }
+    }
+    pub fn log(&self) -> Vec<String> {
+        self.step.log.borrow().clone()
+    }
+}
+
+impl io::Write for SeamOut {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.step.take(format!("write {}", self.name))?;
+        self.inner.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
+
+impl OutFile for SeamOut {
+    fn sync(&mut self) -> io::Result<()> {
+        self.step.take(format!("sync {}", self.name))?;
+        self.inner.sync()
+    }
+}
+
+impl Files for SeamFiles {
+    fn create_dir(&mut self, dir: &Path) -> io::Result<()> {
+        self.step.take("create directory".to_string())?;
+        self.inner.create_dir(dir)
+    }
+    fn create(&mut self, path: &Path) -> io::Result<Box<dyn OutFile>> {
+        self.step.take(format!("create {}", name(path)))?;
+        Ok(Box::new(SeamOut { inner: self.inner.create(path)?, name: name(path), step: self.step.clone() }))
+    }
+    fn rename(&mut self, from: &Path, to: &Path) -> io::Result<()> {
+        self.step.take(format!("rename {} to {}", name(from), name(to)))?;
+        self.inner.rename(from, to)
+    }
+    fn sync_dir(&mut self, dir: &Path) -> io::Result<()> {
+        self.step.take("sync directory".to_string())?;
+        self.inner.sync_dir(dir)
+    }
+    fn remove(&mut self, path: &Path) -> io::Result<()> {
+        self.inner.remove(path)
+    }
 }

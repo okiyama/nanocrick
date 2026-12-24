@@ -26,8 +26,9 @@ impl Draws {
 }
 
 /// The base stream with what stands at each place, and what was inserted before it.
-struct Expected {
-    base: Vec<WireRecord>,
+struct Expected<'a> {
+    of: &'a Base,
+    base: &'a [WireRecord],
     /// The records at each base position, each with the base position whose kind it counts under.
     places: Vec<Vec<(usize, WireRecord)>>,
     /// The records inserted directly before each base position.
@@ -38,10 +39,12 @@ struct Expected {
 
 const NO_BASE_RECORD: usize = usize::MAX;
 
-impl Expected {
-    fn new(base: &[WireRecord]) -> Expected {
+impl Expected<'_> {
+    fn new(of: &Base) -> Expected<'_> {
+        let base = &of.records[..];
         Expected {
-            base: base.to_vec(),
+            of,
+            base,
             places: base.iter().enumerate().map(|(i, r)| vec![(i, *r)]).collect(),
             gaps: vec![Vec::new(); base.len()],
             new_clearings: 0,
@@ -89,7 +92,7 @@ const CLEARINGS: [usize; 5] = [15, 18, 23, 27, 31];
 
 /// The targets of kind `k` in the small stream, in stream order, each with everything its application
 /// touches (messages by the position of their first leg). Read off the table in `fixture::small`.
-fn targets(k: usize) -> Vec<(usize, Vec<usize>)> {
+pub fn targets_of_small(k: usize) -> Vec<(usize, Vec<usize>)> {
     let alone = |at: &[usize]| at.iter().map(|&t| (t, vec![t])).collect::<Vec<_>>();
     let sorted = |mut at: Vec<usize>| {
         at.sort_unstable();
@@ -131,16 +134,33 @@ fn targets(k: usize) -> Vec<(usize, Vec<usize>)> {
     }
 }
 
+/// The targets in the stream `fixture::month_end`, for the kinds that depend on the slot plan, on the range
+/// or on the days, read off its table.
+pub fn targets_of_month_end(k: usize) -> Vec<(usize, Vec<usize>)> {
+    let alone = |at: &[usize]| at.iter().map(|&t| (t, vec![t])).collect::<Vec<_>>();
+    match k {
+        // The window before TICK 18 has no request, and 29 is in the last window.
+        7 => alone(&[10, 23]),
+        14 | 15 => alone(&[0, 1, 2, 5, 8, 10, 14, 17, 20, 23, 25, 29]),
+        16 | 18 | 19 => alone(&[5, 8, 10, 14, 20, 23, 29]),
+        17 => vec![(10, vec![10, 5]), (20, vec![20, 8]), (23, vec![23, 14]), (29, vec![29, 10])],
+        22 => alone(&[5, 8, 10, 14, 17, 20, 23, 25, 29]),
+        _ => unreachable!("the targets of kind {k} are not listed"),
+    }
+}
+
 /// `v` as an account other than `a`.
 fn other(v: u64, a: u32) -> u32 {
     let v = v as u32;
     if v < a { v } else { v + 1 }
 }
 
-/// Applies kind `k` to the target at `t` of the small stream (`slot_count = 112`), by the table of §8.3.
+/// Applies kind `k` to the target at `t`, by the table of §8.3. Both listed streams have `A = 3`, `N = 34`.
 fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
     let account = get_u32(&x.base[t], 0).wrapping_sub(1);
-    let request = |a: u32, n: u32| 10 + 34 * a + n;
+    let first_approval = x.of.first_approval;
+    let slot_count = first_approval + 3 * 34;
+    let request = |a: u32, n: u32| first_approval + 34 * a + n;
     // The request takes another approval slot: both payloads, and the AUTH_RECORD leg's address.
     let renumber = |x: &mut Expected, slot: u32| {
         x.change(t, |r| put_u32(r, 4, slot));
@@ -165,7 +185,7 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
         3 => x.places[t + d.below(2) as usize].clear(),
         4 => x.places.swap(t, t + 1),
         5 => {
-            let partner = targets(5).iter().find(|c| c.0 == t).expect("a target").1[1];
+            let partner = (x.of.targets)(5).iter().find(|c| c.0 == t).expect("a target").1[1];
             let take = |x: &mut Expected, at: usize| {
                 (at..at + x.legs(at)).flat_map(|p| std::mem::take(&mut x.places[p])).collect::<Vec<_>>()
             };
@@ -203,15 +223,15 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
         }
         14 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
-            // AUTH is 1 ..= 3, APPROVAL is 10 ..= 111.
-            let (first, number) = if x.base[leg].category_code <= 2 { (1, 3) } else { (10, 102) };
-            let v = d.below(112 - number);
+            let auth = x.base[leg].category_code <= 2;
+            let (first, number) = if auth { (1, 3) } else { (u64::from(first_approval), 102) };
+            let v = d.below(u64::from(slot_count) - number);
             let slot = if v < first { v } else { v + number };
             x.change(leg, |r| r.domain_id = slot as u32);
         }
         15 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
-            let v = [112, u32::MAX][d.below(2) as usize];
+            let v = [slot_count, u32::MAX][d.below(2) as usize];
             x.change(leg, |r| r.domain_id = v);
         }
         16 => {
@@ -227,7 +247,7 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
             renumber(x, slot);
         }
         19 => {
-            let n = (get_u32(&x.base[t], 4) - 10) % 34;
+            let n = (get_u32(&x.base[t], 4) - first_approval) % 34;
             let b = other(d.below(2), account);
             renumber(x, request(b, n));
         }
@@ -240,12 +260,12 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
             x.new_clearings += 1;
         }
         21 => {
-            let named = targets(21).iter().find(|c| c.0 == t).expect("a target").1[1];
+            let named = (x.of.targets)(21).iter().find(|c| c.0 == t).expect("a target").1[1];
             let leg = x.places[t].remove(0);
             x.gaps[named].push(leg);
         }
         22 => {
-            let v = [0, START - 24 * HOUR - 1, START + 48 * HOUR, u64::MAX][d.below(4) as usize];
+            let v = [0, x.of.start - 24 * HOUR - 1, x.of.end, u64::MAX][d.below(4) as usize];
             for leg in t..t + x.legs(t) {
                 x.change(leg, |r| r.timestamp_ns = v);
             }
@@ -301,14 +321,14 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
     }
 }
 
-/// What the request makes of the small stream, by §8.2: `None` when it runs out of targets.
-fn predict(base: &Base, seed: u64, kinds: &[(usize, u32)]) -> Option<(Expected, Vec<Applied>)> {
-    let mut x = Expected::new(&base.records);
+/// What the request makes of a stream with listed targets, by §8.2: `None` when it runs out of targets.
+fn predict<'a>(base: &'a Base, seed: u64, kinds: &[(usize, u32)]) -> Option<(Expected<'a>, Vec<Applied>)> {
+    let mut x = Expected::new(base);
     let mut touched = BTreeSet::new();
     let mut applied = Vec::new();
     for &(k, count) in kinds {
         for application in 0..count {
-            let mut eligible = targets(k);
+            let mut eligible = (base.targets)(k);
             eligible.retain(|t| t.1.iter().all(|m| !touched.contains(m)));
             if eligible.is_empty() {
                 return None;
@@ -364,15 +384,20 @@ fn agrees(base: &Base, seed: u64, kinds: &[(usize, u32)]) -> bool {
 /// `applied` line, the counts, and that nothing else moved.
 #[track_caller]
 fn one_application(k: usize) {
-    let base = small();
+    one_application_on(&small(), k);
+}
+
+/// As [`one_application`], on another stream. The last seeds tell a mutation seed cut to 32 bits.
+#[track_caller]
+fn one_application_on(base: &Base, k: usize) {
     let mut reached = BTreeSet::new();
-    for seed in 0..300 {
-        assert!(agrees(&base, seed, &[(k, 1)]));
-        let (x, applied) = predict(&base, seed, &[(k, 1)]).expect("a target");
+    for seed in (0..300).chain([u64::MAX, 1 << 63, 0xDEAD_BEEF_0000_0001]) {
+        assert!(agrees(base, seed, &[(k, 1)]));
+        let (x, applied) = predict(base, seed, &[(k, 1)]).expect("a target");
         assert_ne!(x.records(), base.records, "seed {seed}: the edit has an effect");
         reached.insert(applied[0].position as usize);
     }
-    assert_eq!(reached.into_iter().collect::<Vec<_>>(), targets(k).iter().map(|t| t.0).collect::<Vec<_>>());
+    assert_eq!(reached.into_iter().collect::<Vec<_>>(), (base.targets)(k).iter().map(|t| t.0).collect::<Vec<_>>());
 }
 
 // @spec NC-GYM-CARD-WORLD-152
@@ -415,6 +440,7 @@ fn split_by_tick_moves_the_auth_record_leg_of_a_windows_last_request_to_directly
 #[test]
 fn split_by_checkpoint_moves_the_auth_record_leg_of_a_days_last_request_behind_the_checkpoint() {
     one_application(7);
+    one_application_on(&month_end(), 7);
 }
 
 // @spec NC-GYM-CARD-WORLD-159
@@ -477,36 +503,42 @@ fn unknown_kind_sets_a_category_code_the_rules_do_not_define() {
 #[test]
 fn wrong_slot_kind_addresses_the_drawn_leg_to_a_slot_of_another_kind() {
     one_application(14);
+    one_application_on(&month_end(), 14);
 }
 
 // @spec NC-GYM-CARD-WORLD-166
 #[test]
 fn slot_out_of_plan_addresses_the_drawn_leg_past_the_table() {
     one_application(15);
+    one_application_on(&month_end(), 15);
 }
 
 // @spec NC-GYM-CARD-WORLD-167
 #[test]
 fn wrong_account_addresses_the_auth_decide_leg_to_another_account_and_keeps_the_payload() {
     one_application(16);
+    one_application_on(&month_end(), 16);
 }
 
 // @spec NC-GYM-CARD-WORLD-168
 #[test]
 fn request_number_repeated_gives_a_request_the_number_of_the_accounts_previous_one() {
     one_application(17);
+    one_application_on(&month_end(), 17);
 }
 
 // @spec NC-GYM-CARD-WORLD-169
 #[test]
 fn request_number_beyond_log_moves_a_request_16_to_31_numbers_on_within_its_block() {
     one_application(18);
+    one_application_on(&month_end(), 18);
 }
 
 // @spec NC-GYM-CARD-WORLD-170
 #[test]
 fn request_number_foreign_gives_a_request_the_approval_slot_of_another_account() {
     one_application(19);
+    one_application_on(&month_end(), 19);
 }
 
 // @spec NC-GYM-CARD-WORLD-171
@@ -525,6 +557,7 @@ fn early_clearing_moves_a_clearing_to_directly_before_the_request_it_names() {
 #[test]
 fn bad_timestamp_stamps_every_leg_outside_the_accepted_range() {
     one_application(22);
+    one_application_on(&month_end(), 22);
 }
 
 // @spec NC-GYM-CARD-WORLD-174
@@ -623,7 +656,7 @@ fn with_one_account_no_request_can_go_to_another_account() {
     apply(&base, &request(1, &[(31, 1)]));
 }
 
-// @spec NC-GYM-CARD-WORLD-137, NC-GYM-CARD-WORLD-138, NC-GYM-CARD-WORLD-139, NC-GYM-CARD-WORLD-140
+// @spec NC-GYM-CARD-WORLD-137, NC-GYM-CARD-WORLD-138, NC-GYM-CARD-WORLD-139, NC-GYM-CARD-WORLD-140, NC-GYM-CARD-WORLD-231
 #[test]
 fn requests_of_several_kinds_and_counts_give_exactly_the_stream_the_design_prescribes() {
     let base = small();
@@ -654,14 +687,14 @@ fn a_kind_that_touches_two_messages_takes_both_from_every_later_application() {
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-231
+// @spec NC-GYM-CARD-WORLD-138
 #[test]
-fn the_target_of_an_application_does_not_depend_on_what_later_draws_give() {
+fn the_draws_of_one_application_do_not_shift_those_of_the_next() {
     let base = small();
     for seed in 0..200 {
         // Kind 26 makes one or two draws after the target; its second application must not notice.
         let found = apply(&base, &request(seed, &[(26, 2)]));
-        let all = targets(26);
+        let all = targets_of_small(26);
         let first = all[Draws::new(seed, 26, 0).below(24) as usize].clone();
         let left: Vec<_> = all.iter().filter(|t| t.1 != first.1).collect();
         let second = left[Draws::new(seed, 26, 1).below(left.len() as u64) as usize];
@@ -848,7 +881,7 @@ fn facts() -> FileFacts {
 
 fn small_mutated() -> (Base, MutationRequest, Manifest) {
     let base = small();
-    let request = request(0xFEED, &[(20, 2), (29, 1)]);
+    let request = request(0x8000_0000_0000_FEED, &[(20, 2), (29, 1)]);
     let applied = |kind: &str, application, position| Applied { kind: kind.to_string(), application, position };
     let stream = MutatedStream {
         records: base.records.clone(),
@@ -888,14 +921,13 @@ fn a_mutated_manifest_keeps_versions_parameters_slot_plan_and_world_counts_of_it
 
 // @spec NC-GYM-CARD-WORLD-147
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_mutated_manifest_ends_with_its_base_its_request_and_one_line_per_application() {
     let (base, _, manifest) = small_mutated();
     let hex: String = base.manifest.ingress_sha256.iter().map(|b| format!("{b:02x}")).collect();
     let text = String::from_utf8(manifest.to_bytes()).expect("ASCII");
     assert!(text.contains("\nkind = mutated\n"));
     let tail = format!(
-        "\ningress_sha256 = {}\nbase_ingress_sha256 = {hex}\nmutation_seed = 000000000000feed\n\
+        "\ningress_sha256 = {}\nbase_ingress_sha256 = {hex}\nmutation_seed = 800000000000feed\n\
          mutation = orphan_clearing:2\nmutation = checkpoint_repeated:1\napplied = orphan_clearing:0:24\n\
          applied = orphan_clearing:1:11\napplied = checkpoint_repeated:0:4\n",
         "ab".repeat(32)
@@ -1005,7 +1037,6 @@ fn refused(dir: &Path, base: &str, target: &str, request: &MutationRequest, exit
 
 // @spec NC-GYM-CARD-WORLD-135, NC-GYM-CARD-WORLD-136, NC-GYM-CARD-WORLD-146
 #[test]
-#[ignore = "needs lane world-params"]
 fn mutate_writes_stream_and_manifest_and_leaves_the_base_alone() {
     let (dir, base) = with_base("writes");
     let before = snapshot(&dir.join("base"));
@@ -1042,13 +1073,14 @@ fn mutate_writes_stream_and_manifest_and_leaves_the_base_alone() {
 
 // @spec NC-GYM-CARD-WORLD-229, NC-GYM-CARD-WORLD-230
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_finished_target_is_left_alone_and_a_damaged_one_is_refused_with_65() {
     let (dir, _) = with_base("finished");
     let asked = request(3, &[(4, 2), (12, 1)]);
     let first = mutate(&dir.join("base"), &dir.join("target"), &asked).expect("mutate");
     let before = snapshot(&dir);
-    assert_eq!(mutate(&dir.join("base"), &dir.join("target"), &asked), Ok(first));
+    assert_eq!(mutate(&dir.join("base"), &dir.join("target"), &asked), Ok(first.clone()));
+    let turned = request(3, &[(12, 1), (4, 2)]);
+    assert_eq!(mutate(&dir.join("base"), &dir.join("target"), &turned), Ok(first));
     assert_eq!(snapshot(&dir), before);
 
     let stream = dir.join("target/ingress.bin");
@@ -1063,23 +1095,25 @@ fn a_finished_target_is_left_alone_and_a_damaged_one_is_refused_with_65() {
     refused(&dir, "base", "target", &asked, 65);
 }
 
-// @spec NC-GYM-CARD-WORLD-131, NC-GYM-CARD-WORLD-134
+// @spec NC-GYM-CARD-WORLD-131, NC-GYM-CARD-WORLD-134, NC-GYM-CARD-WORLD-086
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_target_that_holds_another_manifest_is_refused_with_64() {
     let (dir, _) = with_base("other-target");
     let asked = [(4, 2), (12, 1)];
     mutate(&dir.join("base"), &dir.join("target"), &request(3, &asked)).expect("mutate");
-    refused(&dir, "base", "target", &request(4, &asked), 64);
-    refused(&dir, "base", "target", &request(3, &[(4, 1), (12, 1)]), 64);
-    refused(&dir, "base", "target", &request(3, &[(4, 2)]), 64);
-    refused(&dir, "base", "target", &request(3, &[(4, 2), (13, 1)]), 64);
-    refused(&dir, "base", "base", &request(3, &asked), 64);
+    let refused_by_name = |target: &str, asked: &MutationRequest| {
+        let e = refused(&dir, "base", target, asked, 64);
+        assert!(e.message.contains(dir.join(target).to_str().expect("UTF-8")), "{e}");
+    };
+    refused_by_name("target", &request(4, &asked));
+    refused_by_name("target", &request(3, &[(4, 1), (12, 1)]));
+    refused_by_name("target", &request(3, &[(4, 2)]));
+    refused_by_name("target", &request(3, &[(4, 2), (13, 1)]));
+    refused_by_name("base", &request(3, &asked));
 }
 
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-134
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65() {
     let (dir, base) = with_base("bad-base");
     let asked = request(3, &[(4, 1)]);
@@ -1117,7 +1151,6 @@ fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_wi
 
 // @spec NC-GYM-CARD-WORLD-133, NC-GYM-CARD-WORLD-134
 #[test]
-#[ignore = "needs lane world-params"]
 fn too_few_targets_leave_no_target_directory_behind() {
     let (dir, _) = with_base("too-few");
     refused(&dir, "base", "target", &request(3, &[(33, 4)]), 64);
@@ -1126,7 +1159,6 @@ fn too_few_targets_leave_no_target_directory_behind() {
 
 // @spec NC-GYM-CARD-WORLD-227, NC-GYM-CARD-WORLD-228
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_base_is_judged_before_the_target_and_the_target_before_the_number_of_targets() {
     let (dir, base) = with_base("order");
     let mut foreign = base.manifest.clone();
@@ -1150,7 +1182,6 @@ fn the_base_is_judged_before_the_target_and_the_target_before_the_number_of_targ
 
 // @spec NC-GYM-CARD-WORLD-151
 #[test]
-#[ignore = "needs lane world-check"]
 fn check_reports_the_property_each_kind_is_said_to_break() {
     // The column "Breaks" of world-design.md §8.3, by kind number.
     const BREAKS: [&[u8]; 33] = [
@@ -1185,7 +1216,6 @@ fn check_reports_the_property_each_kind_is_said_to_break() {
 
 // @spec NC-GYM-CARD-WORLD-232
 #[test]
-#[ignore = "needs lane oracle"]
 fn a_stream_with_every_kind_applied_holds_a_dead_letter_of_each_reason_from_1_to_11() {
     let base = wide(8);
     let p = &base.manifest.params;
@@ -1206,5 +1236,62 @@ fn a_stream_with_every_kind_applied_holds_a_dead_letter_of_each_reason_from_1_to
             reasons.extend(model.push(&bytes).dead_letter.map(|d| d.reason));
         }
         assert_eq!(reasons, (1..=11).collect::<BTreeSet<u16>>(), "seed {seed}");
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-079, NC-GYM-CARD-WORLD-080, NC-GYM-CARD-WORLD-081
+#[test]
+fn mutate_writes_syncs_and_renames_the_stream_and_then_the_manifest() {
+    let (dir, _) = with_base("write-order");
+    let mut files = SeamFiles::failing_at(u32::MAX);
+    mutate_with(&mut files, &dir.join("base"), &dir.join("target"), &request(3, &[(4, 2)])).expect("mutate");
+    let expected = [
+        "create directory",
+        "create ingress.bin.tmp",
+        "write ingress.bin.tmp",
+        "sync ingress.bin.tmp",
+        "rename ingress.bin.tmp to ingress.bin",
+        "sync directory",
+        "create ingress.manifest.tmp",
+        "write ingress.manifest.tmp",
+        "sync ingress.manifest.tmp",
+        "rename ingress.manifest.tmp to ingress.manifest",
+        "sync directory",
+    ];
+    assert_eq!(files.log(), expected);
+}
+
+// @spec NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-208
+#[test]
+fn a_mutate_whose_write_fails_anywhere_gives_74_and_leaves_no_manifest_and_no_temporary_file() {
+    let (dir, _) = with_base("write-fails");
+    // The wide stream takes several writes, so that one between two records fails too.
+    let wide = wide(8);
+    write_stream(&dir.join("wide"), &file_bytes(&wide.records), &wide.manifest);
+    for (from, least) in [("base", 11), ("wide", 12)] {
+        let mut failures = 0;
+        for fail_at in 0..1_000 {
+            let target = dir.join(format!("{from}-{fail_at}"));
+            let mut files = SeamFiles::failing_at(fail_at);
+            let Err(e) = mutate_with(&mut files, &dir.join(from), &target, &request(3, &[(4, 2)])) else { break };
+            assert_eq!(e.exit, 74, "operation {fail_at}: {e}");
+            for left in ["ingress.bin.tmp", "ingress.manifest.tmp", "ingress.manifest"] {
+                assert!(!target.join(left).exists(), "operation {fail_at} leaves {left}");
+            }
+            failures += 1;
+        }
+        assert!((least..1_000).contains(&failures), "{from}: {failures} operations failed, one at a time");
+    }
+}
+
+#[test]
+fn a_base_whose_manifest_vouches_for_a_stream_of_another_structure_is_refused_with_65() {
+    let base = small();
+    let cut = |from: usize, to: usize| base.records[from..to].to_vec();
+    let without = |at: usize| [cut(0, at), cut(at + 1, 35)].concat();
+    // No record, no end, no last CHECKPOINT, a CHECKPOINT before the first TICK, half a request.
+    for records in [cut(0, 0), cut(0, 34), without(33), without(3), without(6), without(5)] {
+        let refused = mutate_records(&records, &base.manifest.params, &request(1, &[(4, 1)]));
+        assert_eq!(refused.expect_err("no well-formed stream").exit, 65);
     }
 }
