@@ -1,1 +1,999 @@
 // lane: proof-sim
+//! The simulator sweeps (`proof-design.md` §6): the runner, the plans of a scale, the judges, and the sweeps over
+//! `short`. The lost-write model and its sweep are in `proof-sim/power.rs`.
+
+#[path = "proof-sim/power.rs"]
+mod power;
+
+use nanocrick::savepoint::{file_size, validate_bytes};
+use nanocrick::validate::is_control;
+use nanocrick::{NcError, RunReport, Sink, StopReason, WireRecord};
+use nc_abi::bytemuck::{self, Zeroable};
+use nc_dst::case::Region;
+use nc_dst::scenario::{Outputs, HANG_LIMIT};
+use nc_dst::world::{Method, Mode, OpEntry, StallEnd};
+use nc_dst::{SimSource, SimWorld, SinkKind};
+use nc_gym_card::proof::check::{CheckReport, Invariant, Violation};
+use nc_gym_card::proof::fixtures::fixture;
+use nc_gym_card::proof::sim::cases::{self, fault_cases, fault_streams, flip, places, required_faults, stall_cases, stall_streams, Case, CaseKind, FlipRow, Reference};
+use nc_gym_card::proof::sim::judge::{self, *};
+use nc_gym_card::proof::sim::runner::{self, baseline_gaps, offset_of, predicted_survivor, restart_partition, Baseline, Ending, RunSetup, StallPlan, StallSeen, StallSink, SweepStream, PARTITIONS};
+use nc_gym_card::proof::sim::tally::{landed_gaps, report, CaseResult, Check};
+use nc_gym_card::proof::sim::{run_case, run_directory_case, sim, sweep_faults, sweep_stalls};
+use nc_gym_card::proof::{Scale, Suite, SuiteContext};
+use nc_gym_card::world::{generate, Manifest};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("proof-sim-{name}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn context(name: &str, scale: Scale) -> SuiteContext {
+    SuiteContext { scale, binary: PathBuf::from(env!("CARGO_BIN_EXE_card-year")), scratch: scratch(name), case: None }
+}
+
+fn stream_of(name: &str, manifest: Manifest, dir: &Path) -> SweepStream {
+    let bytes = std::fs::read(dir.join("ingress.bin")).unwrap();
+    let records: Vec<WireRecord> = bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect();
+    SweepStream::new(name, manifest, records.into()).unwrap()
+}
+
+/// The fixture `short`, made once.
+fn short() -> &'static SweepStream {
+    static SHORT: OnceLock<SweepStream> = OnceLock::new();
+    SHORT.get_or_init(|| {
+        let dir = scratch("short");
+        let manifest = generate(&fixture("short").unwrap().params, &dir).unwrap();
+        stream_of("short", manifest, &dir)
+    })
+}
+
+/// `short` with every 40th data record damaged after it was sealed, so that it has dead letters.
+fn short_with_dead_letters() -> SweepStream {
+    let mut records = short().records.to_vec();
+    for (n, r) in records.iter_mut().filter(|r| !is_control(r.status_flag)).enumerate() {
+        if n % 40 == 7 {
+            r.payload[30] ^= 1;
+        }
+    }
+    SweepStream { name: "short-damaged".into(), records: records.into(), ..short().clone() }
+}
+
+fn short_reference() -> &'static Reference {
+    static REFERENCE: OnceLock<Reference> = OnceLock::new();
+    REFERENCE.get_or_init(|| cases::reference(short(), HANG_LIMIT).unwrap())
+}
+
+/// One after another, in place of the pool.
+fn in_turn<C, R>(cases: Vec<C>, run: &(dyn Fn(C) -> R + Sync)) -> Vec<R> {
+    cases.into_iter().map(run).collect()
+}
+
+fn failures(results: &[CaseResult]) -> Vec<String> {
+    results.iter().flat_map(CaseResult::failures).collect()
+}
+
+fn check<'a>(result: &'a CaseResult, name: &str) -> Option<&'a Check> {
+    result.checks.iter().find(|c| c.name == name)
+}
+
+/// The names of the checks that did not hold.
+fn broken(result: &CaseResult) -> Vec<&'static str> {
+    result.checks.iter().filter(|c| !c.holds).map(|c| c.name).collect()
+}
+
+fn returned(stop: StopReason) -> Ending {
+    Ending::Returned(RunReport { records_in: 9, records_out: 1, records_dlq: 0, records_dropped: 0, records_control: 1, epochs_committed: 1, last_epoch: 9, stop })
+}
+
+fn outputs() -> Outputs {
+    Outputs { egress: vec![1; 256], dlq: vec![2; 128], export: vec![3; 4096] }
+}
+
+fn no_violation() -> CheckReport {
+    CheckReport { violations: vec![], evaluated: vec![Invariant::V(1)], skipped: vec![] }
+}
+
+/// A restart that keeps every requirement.
+fn good() -> Observed {
+    Observed { ending: returned(StopReason::EndOfStream), last_seek: Some(40), outputs: outputs(), checked: Some(no_violation()) }
+}
+
+fn finish_checks(observed: &Observed) -> CaseResult {
+    let mut result = CaseResult::new("made", &[NO_HANG, FINISHES, OUTPUTS, INVARIANTS]);
+    judge_finish(&outputs(), observed, &mut result);
+    result
+}
+
+// ---- Runner -------------------------------------------------------------------------------------
+
+// @spec NC-GYM-CARD-PROOF-269
+#[test]
+fn both_sweeps_build_their_pipelines_with_assemble_and_in_no_other_way() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
+    let read = |file: &str| std::fs::read_to_string(root.join(file)).unwrap();
+    for file in ["sim.rs", "sim/runner.rs", "sim/cases.rs", "sim/judge.rs", "sim/tally.rs", "power.rs", "power/model.rs"] {
+        let text = read(file);
+        for other in ["Pipeline::builder", "PipelineBuilder", "scenario::pipeline", "run_once("] {
+            assert!(!text.contains(other), "{file} uses {other}");
+        }
+    }
+    assert!(read("sim/runner.rs").contains("assemble("), "the runner of attack sim does not call assemble");
+    assert!(read("power.rs").contains("assemble("), "the runner of attack power does not call assemble");
+}
+
+// @spec NC-GYM-CARD-PROOF-270
+#[test]
+fn a_restart_never_has_the_partition_of_the_run_before_it_and_every_other_one_occurs() {
+    for before in PARTITIONS {
+        let after: BTreeSet<&[usize]> = (0..12).map(|n| restart_partition(before, n)).collect();
+        let others: BTreeSet<&[usize]> = PARTITIONS.into_iter().filter(|p| *p != before).collect();
+        assert_eq!(after, others, "after {before:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-270
+#[test]
+fn the_runs_of_a_crash_a_tear_and_a_flip_change_partition_at_the_restart() {
+    let all = fault_cases("short", short_reference(), Scale::Release);
+    let some = |wanted: fn(&CaseKind) -> bool| all.iter().find(|c| wanted(&c.kind)).unwrap();
+    for case in [
+        some(|k| matches!(k, CaseKind::Crash { from: 0, op: 30 })),
+        some(|k| matches!(k, CaseKind::Crash { from: 1, op: 3 })),
+        some(|k| matches!(k, CaseKind::TornWrite { .. })),
+        some(|k| matches!(k, CaseKind::TornHeader { .. })),
+        some(|k| matches!(k, CaseKind::Flip { row: FlipRow::Newer, .. })),
+    ] {
+        let result = run_case(short(), short_reference(), case, HANG_LIMIT);
+        assert!(result.partitions.len() >= 2, "{}: {:?}", case.id, result.partitions);
+        assert!(result.partitions.windows(2).all(|p| p[0] != p[1]), "{}: {:?}", case.id, result.partitions);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-296
+#[test]
+fn a_run_that_finishes_with_one_other_byte_in_egress_dlq_or_export_fails_its_case() {
+    assert_eq!(finish_checks(&good()).failures(), Vec::<String>::new());
+    let alter: [fn(&mut Outputs); 6] = [
+        |o| o.egress[255] ^= 1,
+        |o| o.dlq[0] ^= 1,
+        |o| o.export[100] ^= 1,
+        |o| o.egress.truncate(128),
+        |o| o.dlq.extend([2; 128]),
+        |o| o.export.clear(),
+    ];
+    for (n, alter) in alter.into_iter().enumerate() {
+        let mut observed = good();
+        alter(&mut observed.outputs);
+        let result = finish_checks(&observed);
+        assert_eq!(broken(&result), [OUTPUTS], "alteration {n}");
+        assert!(!result.passed());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-487
+#[test]
+fn a_restart_that_errs_panics_or_stops_before_the_end_of_the_stream_fails_and_its_outputs_do_not_count_as_compared() {
+    for ending in [
+        Ending::Failed(NcError::new("NC-E-IO", "made")),
+        Ending::Failed(NcError::new("NC-E-SAVEPOINT-INVALID", "made")),
+        Ending::Panicked("made".into()),
+        returned(StopReason::EndOfInput),
+        returned(StopReason::StopAtEpoch(9)),
+    ] {
+        let result = finish_checks(&Observed { ending: ending.clone(), ..good() });
+        assert_eq!(broken(&result), [FINISHES], "{ending:?}");
+        assert_eq!((check(&result, OUTPUTS), check(&result, INVARIANTS)), (None, None), "{ending:?}");
+        assert!(!result.passed());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-272
+#[test]
+fn a_restart_positioned_one_record_off_the_survivor_or_never_positioned_fails() {
+    for (seek, holds) in [(Some(40), true), (Some(39), false), (Some(41), false), (Some(0), false), (None, false)] {
+        let mut result = CaseResult::new("made", &[RESUME]);
+        judge_resume(40, &Observed { last_seek: seek, ..good() }, &mut result);
+        assert_eq!(check(&result, RESUME).map(|c| c.holds), Some(holds), "{seek:?}");
+        assert_eq!(result.passed(), holds);
+    }
+}
+
+/// Whether epoch `g` was installed, told from the log alone: a rename onto an image, or a header page written in
+/// place, installs the next epoch.
+fn installed(log: &[OpEntry]) -> u64 {
+    log.iter().filter(|o| matches!(o.method, Method::Rename(_)) || is_header_in_place(o)).count() as u64
+}
+
+fn is_tmp(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "tmp")
+}
+
+fn is_header_in_place(op: &OpEntry) -> bool {
+    op.method == Method::WriteAt && op.offset == 0 && !is_tmp(&op.path)
+}
+
+// @spec NC-GYM-CARD-PROOF-486
+#[test]
+fn the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed() {
+    let Baseline { log, restore_ops, timeline, .. } = &short_reference().baseline;
+    assert_eq!(timeline.epochs.len(), 9);
+    for end in 1..=log.len() {
+        let crashed = &log[..end];
+        let seen_restore = (end as u64 > *restore_ops).then_some(*restore_ops);
+        let survivor = predicted_survivor(crashed, seen_restore, None, 0, timeline).unwrap();
+        assert_eq!(survivor, installed(crashed), "after operation {}: {:?}", end - 1, crashed.last());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-486
+#[test]
+fn the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one() {
+    let Baseline { log, restore_ops, timeline, .. } = &short_reference().baseline;
+    let headers = log.iter().filter(|o| is_header_in_place(o));
+    for (g, op) in (3u64..).zip(headers) {
+        let (old, new) = (&timeline.epochs[g as usize - 3].header, &timeline.epochs[g as usize - 1].header);
+        for cut in (0..=128).chain([2048, 4095]) {
+            let mut page = *old;
+            let n = cut.min(128) as usize;
+            page[..n].copy_from_slice(&new[..n]);
+            let expected = if page == *new { g } else { g - 1 };
+            let found = predicted_survivor(&log[..=op.index as usize], Some(*restore_ops), Some(cut), 0, timeline).unwrap();
+            assert_eq!(found, expected, "epoch {g} torn at {cut}");
+        }
+    }
+    // A creation commit tears its temporary file, at every length.
+    let creations = log.iter().filter(|o| o.method == Method::WriteAt && o.offset == 0 && is_tmp(&o.path));
+    for (g, op) in (1u64..).zip(creations) {
+        for cut in [0, 1, 127, 128, 4095] {
+            assert_eq!(predicted_survivor(&log[..=op.index as usize], Some(*restore_ops), Some(cut), 0, timeline).unwrap(), g - 1);
+        }
+    }
+}
+
+// After a restart the first commit cuts its target to nothing before it writes, so a torn header stands before zeros.
+// @spec NC-GYM-CARD-PROOF-486
+#[test]
+fn the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at() {
+    let timeline = &short_reference().baseline.timeline;
+    let op = |index, method, path: &str, offset, length| OpEntry { index, method, path: path.into(), offset, length };
+    let log = [
+        op(0, Method::Remove, "/sim/sp.a.tmp", 0, 0),
+        op(1, Method::Remove, "/sim/sp.b.tmp", 0, 0),
+        op(2, Method::Open(Mode::Read), "/sim/sp.a", 0, 0),
+        op(3, Method::Exists, "/sim/sp.b", 0, 0),
+        op(4, Method::Open(Mode::ReadWrite), "/sim/sp.b", 0, 0),
+        op(5, Method::SetLen, "/sim/sp.b", 0, 0),
+        op(6, Method::SetLen, "/sim/sp.b", 0, 9000),
+        op(7, Method::WriteAt, "/sim/sp.b", 4096, 4096),
+        op(8, Method::StartWriteback, "/sim/sp.b", 0, 0),
+        op(9, Method::SyncData, "/sim/sp.b", 0, 0),
+        op(10, Method::WriteAt, "/sim/sp.b", 0, 4096),
+        op(11, Method::SyncData, "/sim/sp.b", 0, 0),
+    ];
+    let survivor = |end: usize, written| predicted_survivor(&log[..end], (end > 3).then_some(3), written, 5, timeline).unwrap();
+    for end in 1..=10 {
+        assert_eq!(survivor(end, None), 5, "after operation {}", end - 1);
+    }
+    assert_eq!((survivor(11, None), survivor(12, None)), (6, 6));
+    let header = &timeline.epochs[5].header;
+    let last = header.iter().rposition(|b| *b != 0).unwrap() as u64;
+    assert_eq!((survivor(11, Some(last)), survivor(11, Some(last + 1))), (5, 6));
+    assert_eq!((survivor(11, Some(0)), survivor(11, Some(4095))), (5, 6));
+}
+
+// @spec NC-GYM-CARD-PROOF-488
+#[test]
+fn every_storage_operation_of_a_run_names_the_pair_at_sim_sp_or_its_directory() {
+    let world = SimWorld::new();
+    let run = runner::run(&world, &RunSetup::new(short(), &[3]));
+    assert!(matches!(run.ending, Ending::Returned(_)), "{:?}", run.ending);
+    let paths: BTreeSet<PathBuf> = run.obs.log.iter().map(|o| o.path.clone()).collect();
+    let expected = ["/sim", "/sim/sp.a", "/sim/sp.a.tmp", "/sim/sp.b", "/sim/sp.b.tmp"].map(PathBuf::from);
+    assert_eq!(paths, BTreeSet::from(expected));
+    assert!(world.file(Path::new("/sim/sp.a")).is_some() && world.file(Path::new("/sim/sp.b")).is_some());
+}
+
+// @spec NC-GYM-CARD-PROOF-489
+#[test]
+fn a_run_without_faults_that_lacks_egress_an_image_a_creation_or_a_commit_in_place_is_named_for_it() {
+    let whole = &short_reference().baseline;
+    assert_eq!(baseline_gaps(whole), Vec::<String>::new());
+    let lacking: [(&str, fn(&mut Baseline)); 4] = [
+        ("egress", |b| b.outputs.egress.clear()),
+        ("image", |b| b.outputs.export.clear()),
+        ("creation", |b| b.log.retain(|o| !matches!(o.method, Method::Rename(_)) && !is_tmp(&o.path))),
+        ("in place", |b| b.log.retain(|o| !is_header_in_place(o))),
+    ];
+    for (what, take) in lacking {
+        let mut baseline = whole.clone();
+        take(&mut baseline);
+        let gaps = baseline_gaps(&baseline);
+        assert!(gaps.len() == 1 && gaps[0].contains(what), "without {what}: {gaps:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-273
+#[test]
+fn a_log_whose_header_is_written_before_the_data_is_synced_fails_the_commit_order() {
+    let log = &short_reference().baseline.log;
+    let mut result = CaseResult::new("made", &[ORDER]);
+    judge_order(log, &mut result);
+    assert!(result.passed(), "{:?}", result.failures());
+
+    let header = log.iter().position(is_header_in_place).unwrap();
+    let sync = log[..header].iter().rposition(|o| o.method == Method::SyncData).unwrap();
+    let mut wrong = log.clone();
+    wrong.remove(sync);
+    judge_order(&wrong, &mut result);
+    assert_eq!(broken(&result), [ORDER]);
+    // A later good log does not clear it.
+    judge_order(log, &mut result);
+    assert_eq!(broken(&result), [ORDER]);
+}
+
+// @spec NC-GYM-CARD-PROOF-274
+#[test]
+fn a_violated_invariant_on_the_final_image_fails_the_case_and_so_does_an_image_that_was_never_checked() {
+    let violation = Violation { invariant: Invariant::V(3), epoch_id: 9, slot: 4, field: "posted", expected: "1".into(), found: "2".into() };
+    let violated = Observed { checked: Some(CheckReport { violations: vec![violation], ..no_violation() }), ..good() };
+    let result = finish_checks(&violated);
+    assert_eq!(broken(&result), [INVARIANTS]);
+    assert!(result.failures().iter().any(|f| f.contains("V3") && f.contains("slot 4")), "{:?}", result.failures());
+
+    for checked in [None, Some(CheckReport { evaluated: vec![], ..no_violation() })] {
+        assert!(!finish_checks(&Observed { checked, ..good() }).passed());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-274
+#[test]
+fn the_final_image_of_short_is_checked_against_the_one_before_it_and_a_cut_egress_is_found() {
+    let world = SimWorld::new();
+    runner::run(&world, &RunSetup::new(short(), &[3]));
+    let files = || [world.file(Path::new("/sim/sp.a")), world.file(Path::new("/sim/sp.b"))];
+    let egress = &short_reference().baseline.outputs.egress;
+    let clean = judge::check_final(short(), files(), egress).unwrap();
+    assert_eq!((clean.violations.len(), clean.skipped.len()), (0, 0), "{clean:?}");
+    assert!(clean.evaluated.contains(&Invariant::V(18)) && clean.evaluated.contains(&Invariant::V(17)));
+    // Egress that the image counts and that is not there.
+    let cut = judge::check_final(short(), files(), &egress[..egress.len() - 128]).unwrap();
+    assert!(!cut.violations.is_empty());
+    assert!(judge::check_final(short(), [None, None], egress).is_none());
+}
+
+// @spec NC-GYM-CARD-PROOF-275
+#[test]
+fn a_run_that_exceeds_its_limit_is_a_hang_and_fails_and_the_limit_is_that_of_the_simulator() {
+    assert_eq!(RunSetup::new(short(), &[3]).limit, HANG_LIMIT);
+    let stall = StallPlan { sink: SinkKind::Egress, record: 0, length: 1 };
+    assert_eq!(RunSetup::stalled(short(), &[3], stall).limit, HANG_LIMIT);
+
+    let run = runner::run(&SimWorld::new(), &RunSetup { limit: Duration::ZERO, ..RunSetup::new(short(), &[3]) });
+    assert!(matches!(run.ending, Ending::Hung), "{:?}", run.ending);
+    let result = finish_checks(&Observed { ending: Ending::Hung, ..good() });
+    assert!(broken(&result).contains(&NO_HANG));
+    let mut result = CaseResult::new("made", &[NO_HANG]);
+    judge_ending(&Ending::Hung, &mut result);
+    assert!(!result.passed());
+    let mut refusal = CaseResult::new("made", &[NO_HANG, REFUSED, SINKS_KEPT]);
+    judge_refusal(&outputs(), &Observed { ending: Ending::Hung, ..good() }, &mut refusal);
+    assert!(broken(&refusal).contains(&NO_HANG));
+}
+
+// ---- The plans of a scale -------------------------------------------------------------------------
+
+// @spec NC-GYM-CARD-PROOF-276, NC-GYM-CARD-PROOF-277, NC-GYM-CARD-PROOF-280, NC-GYM-CARD-PROOF-281
+#[test]
+fn crashes_tears_and_flips_run_over_short_then_hostile_short_then_golden_and_hostile() {
+    let set = |scale| fault_streams(scale).into_iter().collect::<BTreeSet<_>>();
+    assert_eq!(fault_streams(Scale::Fast), ["short"]);
+    assert_eq!(set(Scale::Release), BTreeSet::from(["short", "hostile-short"]));
+    assert_eq!(set(Scale::Long), BTreeSet::from(["short", "hostile-short", "golden", "hostile"]));
+}
+
+// @spec NC-GYM-CARD-PROOF-278, NC-GYM-CARD-PROOF-279, NC-GYM-CARD-PROOF-280
+#[test]
+fn stalls_run_over_dense_hostile_in_three_partitions_then_in_four_then_over_hostile_too() {
+    let of = |scale| stall_streams(scale).into_iter().map(|(s, p)| (s, p.into_iter().collect::<BTreeSet<_>>())).collect::<BTreeMap<_, _>>();
+    let three: BTreeSet<&[usize]> = BTreeSet::from([&[3][..], &[2, 1], &[1, 1, 1]]);
+    let four: BTreeSet<&[usize]> = PARTITIONS.into_iter().collect();
+    assert_eq!(of(Scale::Fast), BTreeMap::from([("dense-hostile", three)]));
+    assert_eq!(of(Scale::Release), BTreeMap::from([("dense-hostile", four.clone())]));
+    let long = of(Scale::Long);
+    assert_eq!(long.keys().copied().collect::<Vec<_>>(), ["dense-hostile", "hostile"]);
+    assert_eq!(long["dense-hostile"], four);
+}
+
+fn planned(scale: Scale) -> Vec<Case> {
+    fault_cases("short", short_reference(), scale)
+}
+
+// @spec NC-GYM-CARD-PROOF-282
+#[test]
+fn a_crash_is_planned_after_every_operation_of_the_log_reads_and_opens_included() {
+    let log = &short_reference().baseline.log;
+    assert!(log.iter().any(|o| o.method == Method::Open(Mode::Read)) && log.iter().any(|o| o.method == Method::Exists));
+    for scale in SCALES {
+        let ops: Vec<u64> = planned(scale).iter().filter_map(|c| if let CaseKind::Crash { from: 0, op } = c.kind { Some(op) } else { None }).collect();
+        assert_eq!(ops, (0..log.len() as u64).collect::<Vec<_>>(), "{scale:?}");
+    }
+}
+
+// The restore of one image takes 6 storage calls and a creation 9; that of two takes 8 and a rewrite of every
+// page 11 (`proof-design.md` §5.3).
+// @spec NC-GYM-CARD-PROOF-283
+#[test]
+fn restarted_runs_crash_after_each_operation_of_the_restore_and_of_the_first_commit_from_release_on() {
+    assert_eq!(short_reference().restarts, [(1, 15), (5, 19)]);
+    for scale in SCALES {
+        let mut ops: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
+        for case in planned(scale) {
+            match case.kind {
+                CaseKind::Crash { from, op } if from > 0 => ops.entry(from).or_default().push(op),
+                _ => {}
+            }
+        }
+        if scale == Scale::Fast {
+            assert!(ops.is_empty());
+        } else {
+            assert_eq!(ops, BTreeMap::from([(1, (0..15).collect()), (5, (0..19).collect())]), "{scale:?}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-284
+#[test]
+fn every_write_of_the_log_is_torn_at_one_byte_at_half_and_one_byte_short() {
+    let writes = short_reference().baseline.log.iter().filter(|o| o.method == Method::WriteAt);
+    let expected: BTreeSet<(u64, u64)> = writes.flat_map(|o| [1, o.length / 2, o.length - 1].map(|at| (o.index, at))).collect();
+    assert!(expected.len() >= 3 * 9);
+    for scale in SCALES {
+        let found: Vec<(u64, u64)> = planned(scale).iter().filter_map(|c| if let CaseKind::TornWrite { op, at } = c.kind { Some((op, at)) } else { None }).collect();
+        assert_eq!((found.len(), found.into_iter().collect::<BTreeSet<_>>()), (expected.len(), expected.clone()), "{scale:?}");
+    }
+}
+
+fn torn_headers(scale: Scale) -> BTreeMap<u64, BTreeSet<u64>> {
+    let mut lengths: BTreeMap<u64, BTreeSet<u64>> = BTreeMap::new();
+    for case in planned(scale) {
+        if let CaseKind::TornHeader { op, at } = case.kind {
+            assert!(lengths.entry(op).or_default().insert(at), "{} twice", case.id);
+        }
+    }
+    lengths
+}
+
+// @spec NC-GYM-CARD-PROOF-285
+#[test]
+fn the_torn_headers_are_one_of_a_creation_and_those_of_two_consecutive_commits_in_place_to_both_files() {
+    let log = &short_reference().baseline.log;
+    let in_place: Vec<u64> = log.iter().filter(|o| is_header_in_place(o)).map(|o| o.index).collect();
+    for scale in SCALES {
+        let ops: Vec<&OpEntry> = torn_headers(scale).keys().map(|&op| &log[op as usize]).collect();
+        assert_eq!(ops.len(), 3, "{scale:?}");
+        assert!(ops.iter().all(|o| o.method == Method::WriteAt && o.offset == 0 && o.length == 4096));
+        assert!(is_tmp(&ops[0].path) && !is_tmp(&ops[1].path) && !is_tmp(&ops[2].path));
+        assert_ne!(ops[1].path, ops[2].path);
+        let at = in_place.iter().position(|&i| i == ops[1].index).unwrap();
+        assert_eq!(in_place[at + 1], ops[2].index);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-286, NC-GYM-CARD-PROOF-287
+#[test]
+fn a_header_is_torn_at_every_eighth_length_at_fast_and_at_every_length_from_release_on() {
+    let eighth: BTreeSet<u64> = (0..=16).map(|n| 8 * n).chain([4095]).collect();
+    let every: BTreeSet<u64> = (0..=128).chain([4095]).collect();
+    assert!(torn_headers(Scale::Fast).values().all(|l| *l == eighth));
+    for scale in [Scale::Release, Scale::Long] {
+        assert!(torn_headers(scale).values().all(|l| *l == every));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-292, NC-GYM-CARD-PROOF-490
+#[test]
+fn each_region_and_row_gets_one_four_or_sixteen_seeded_bits() {
+    for (scale, bits) in [(Scale::Fast, 1), (Scale::Release, 4), (Scale::Long, 16)] {
+        let cases = planned(scale);
+        for row in FlipRow::ALL {
+            for region in Region::ALL {
+                let picks: Vec<u64> = cases.iter().filter_map(|c| match c.kind { CaseKind::Flip { row: r, region: g, pick } if (r, g) == (row, region) => Some(pick), _ => None }).collect();
+                assert_eq!((picks.len(), picks.iter().collect::<BTreeSet<_>>().len()), (bits, bits), "{scale:?} {row:?} {region:?}");
+            }
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-491
+#[test]
+fn the_only_image_is_flipped_after_epoch_one_and_two_images_after_the_middle_epoch_rounded_up() {
+    for (epochs, middle) in [(9, 5), (4, 2), (32, 16), (33, 17)] {
+        assert_eq!(FlipRow::Only.stop(epochs), 1);
+        for row in [FlipRow::Older, FlipRow::Newer, FlipRow::Both] {
+            assert_eq!(row.stop(epochs), middle, "{row:?} of {epochs}");
+        }
+    }
+    assert_eq!(FlipRow::ALL.map(|row| row.restores(5)), [Some(5), Some(4), None, None]);
+}
+
+// @spec NC-GYM-CARD-PROOF-457
+#[test]
+fn a_larger_scale_plans_every_case_of_the_smaller_ones_under_the_same_unique_id() {
+    let mut smaller: BTreeMap<String, CaseKind> = BTreeMap::new();
+    for scale in SCALES {
+        let cases = planned(scale);
+        let by_id: BTreeMap<String, CaseKind> = cases.iter().map(|c| (c.id.clone(), c.kind)).collect();
+        assert_eq!(by_id.len(), cases.len(), "ids are unique at {scale:?}");
+        assert!(smaller.iter().all(|(id, kind)| by_id.get(id) == Some(kind)), "{scale:?}");
+        smaller = by_id;
+    }
+}
+
+// ---- Bit flips ------------------------------------------------------------------------------------
+
+/// A world stopped after position `stop` of `short`.
+fn stopped_after(stop: u64) -> SimWorld {
+    let world = SimWorld::new();
+    let epoch_id = short_reference().baseline.timeline.epochs[stop as usize - 1].epoch_id;
+    let run = runner::run(&world, &RunSetup { stop_at: Some(epoch_id), ..RunSetup::new(short(), &[3]) });
+    assert!(matches!(&run.ending, Ending::Returned(r) if r.stop == StopReason::StopAtEpoch(epoch_id)), "{:?}", run.ending);
+    world
+}
+
+const IMAGES: [&str; 2] = ["/sim/sp.a", "/sim/sp.b"];
+
+fn images(world: &SimWorld) -> BTreeMap<PathBuf, Vec<u8>> {
+    IMAGES.iter().filter_map(|p| Some((PathBuf::from(p), world.file(Path::new(p))?))).collect()
+}
+
+// @spec NC-GYM-CARD-PROOF-292, NC-GYM-CARD-PROOF-300
+#[test]
+fn a_flip_changes_one_bit_of_its_region_in_each_image_its_row_names_and_validation_rejects_the_image() {
+    let slots = short().constants.slot_count();
+    for row in FlipRow::ALL {
+        let stop = row.stop(9);
+        for region in Region::ALL {
+            for pick in [0, 1, 0xDEAD_BEEF_0123_4567] {
+                let world = stopped_after(stop);
+                let before = images(&world);
+                assert_eq!(before.len(), if row == FlipRow::Only { 1 } else { 2 });
+                let flipped = flip(&world, row, region, pick, slots);
+                let epochs: BTreeSet<u64> = flipped.iter().map(|f| f.epoch_id).collect();
+                let expected = match row {
+                    FlipRow::Older => BTreeSet::from([4]),
+                    FlipRow::Newer => BTreeSet::from([5]),
+                    FlipRow::Both => BTreeSet::from([4, 5]),
+                    FlipRow::Only => BTreeSet::from([1]),
+                };
+                assert_eq!(epochs, expected, "{row:?} {region:?}");
+                for (path, after) in images(&world) {
+                    let changed: Vec<usize> = (0..after.len()).filter(|&i| after[i] != before[&path][i]).collect();
+                    if flipped.iter().any(|f| f.path == path) {
+                        let [at] = changed[..] else { panic!("{row:?} {region:?}: {changed:?}") };
+                        assert_eq!((after[at] ^ before[&path][at]).count_ones(), 1);
+                        assert!(region.range(slots).contains(&at), "{region:?}: byte {at}");
+                        assert!(validate_bytes(&after).is_err(), "{row:?} {region:?}: byte {at} flipped and accepted");
+                    } else {
+                        assert!(changed.is_empty());
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(Region::TrailerTail.range(slots).end as u64, file_size(slots));
+}
+
+// @spec NC-GYM-CARD-PROOF-299
+#[test]
+fn a_flip_without_an_image_to_flip_does_not_count_as_landed() {
+    let slots = short().constants.slot_count();
+    assert!(flip(&SimWorld::new(), FlipRow::Only, Region::Slots, 0, slots).is_empty());
+    assert!(flip(&stopped_after(1), FlipRow::Both, Region::Slots, 0, slots).len() < 2);
+}
+
+// @spec NC-GYM-CARD-PROOF-300
+#[test]
+fn an_image_that_validation_accepts_after_the_flip_fails_the_case() {
+    let image = &short_reference().baseline.outputs.export;
+    let mut accepted = CaseResult::new("made", &[FLIP_REJECTED]);
+    judge_flipped(image, &mut accepted);
+    assert_eq!(broken(&accepted), [FLIP_REJECTED]);
+    let mut damaged = image.clone();
+    damaged[5000] ^= 4;
+    let mut rejected = CaseResult::new("made", &[FLIP_REJECTED]);
+    judge_flipped(&damaged, &mut rejected);
+    assert!(rejected.passed());
+}
+
+/// Runs every flip of a row at scale fast.
+fn flips(row: FlipRow) -> Vec<CaseResult> {
+    let cases: Vec<Case> = planned(Scale::Fast).into_iter().filter(|c| matches!(c.kind, CaseKind::Flip { row: r, .. } if r == row)).collect();
+    assert_eq!(cases.len(), 6);
+    cases.iter().map(|c| run_case(short(), short_reference(), c, HANG_LIMIT)).collect()
+}
+
+fn made_checks(result: &CaseResult, names: &[&str]) {
+    for name in names {
+        assert!(check(result, name).is_some_and(|c| c.holds), "{}: {name}: {:?}", result.id, result.checks);
+        assert!(result.required.contains(name), "{}: {name} is not required", result.id);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-288, NC-GYM-CARD-PROOF-289
+#[test]
+fn a_flip_in_one_of_two_images_is_survived_from_the_other_with_the_outputs_of_a_run_without_faults() {
+    for row in [FlipRow::Older, FlipRow::Newer] {
+        for result in flips(row) {
+            assert_eq!(result.failures(), Vec::<String>::new());
+            made_checks(&result, &[FINISHES, OUTPUTS, RESUME, ORDER, INVARIANTS, NO_HANG, FLIP_REJECTED]);
+            assert_eq!((result.resumed, result.fresh), (1, 0));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-290, NC-GYM-CARD-PROOF-291
+#[test]
+fn a_flip_in_every_valid_image_is_refused_and_leaves_both_sinks_as_they_were() {
+    for row in [FlipRow::Both, FlipRow::Only] {
+        for result in flips(row) {
+            assert_eq!(result.failures(), Vec::<String>::new());
+            made_checks(&result, &[REFUSED, SINKS_KEPT, NO_HANG, FLIP_REJECTED]);
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-290, NC-GYM-CARD-PROOF-291
+#[test]
+fn a_restart_that_succeeds_on_damage_refuses_for_another_reason_or_touches_a_sink_fails() {
+    let judged = |ending: Ending, outputs: Outputs| {
+        let mut result = CaseResult::new("made", &[NO_HANG, REFUSED, SINKS_KEPT]);
+        judge_refusal(&self::outputs(), &Observed { ending, last_seek: None, outputs, checked: None }, &mut result);
+        result
+    };
+    let invalid = || Ending::Failed(NcError::new("NC-E-SAVEPOINT-INVALID", "made"));
+    assert!(judged(invalid(), outputs()).passed());
+    for ending in [returned(StopReason::EndOfStream), Ending::Failed(NcError::new("NC-E-SINK-SHORT", "made")), Ending::Panicked("made".into())] {
+        let result = judged(ending, outputs());
+        assert_eq!(broken(&result), [REFUSED]);
+        assert!(!result.passed());
+    }
+    assert_eq!(broken(&judged(invalid(), Outputs { egress: vec![1; 128], ..outputs() })), [SINKS_KEPT]);
+    assert_eq!(broken(&judged(invalid(), Outputs { dlq: vec![], ..outputs() })), [SINKS_KEPT]);
+}
+
+// @spec NC-GYM-CARD-PROOF-293, NC-GYM-CARD-PROOF-492
+#[test]
+fn a_command_that_ends_otherwise_than_its_row_requires_fails() {
+    let judged = |row, exit, digest, stderr: &str| {
+        let mut result = CaseResult::new("made", &[COMMAND]);
+        judge_command(row, &[7; 32], &CommandSeen { exit, digest, stderr: stderr.into() }, &mut result);
+        result.passed()
+    };
+    let invalid = "NC-E-SAVEPOINT-INVALID: no valid savepoint";
+    for row in [FlipRow::Older, FlipRow::Newer] {
+        assert!(judged(row, Some(0), Some([7; 32]), ""));
+        assert!(!judged(row, Some(0), Some([8; 32]), ""));
+        assert!(!judged(row, Some(0), None, ""));
+        assert!(!judged(row, Some(1), Some([7; 32]), ""));
+        assert!(!judged(row, Some(65), None, invalid));
+        assert!(!judged(row, None, Some([7; 32]), ""));
+    }
+    for row in [FlipRow::Both, FlipRow::Only] {
+        assert!(judged(row, Some(65), None, invalid));
+        assert!(!judged(row, Some(65), None, "CARD-E-IMAGE-FOREIGN: made"));
+        assert!(!judged(row, Some(0), Some([7; 32]), ""));
+        assert!(!judged(row, None, None, invalid));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-293, NC-GYM-CARD-PROOF-492
+#[test]
+#[ignore = "needs lanes proof-core, proof-kill"]
+fn card_year_run_finishes_after_a_flip_in_one_image_and_refuses_when_no_valid_one_is_left() {
+    let context = context("run-directory", Scale::Fast);
+    for row in FlipRow::ALL {
+        let result = run_directory_case(&context, short(), short_reference(), row).unwrap();
+        assert_eq!(result.failures(), Vec::<String>::new());
+        made_checks(&result, &[COMMAND]);
+    }
+}
+
+// ---- Stalls ---------------------------------------------------------------------------------------
+
+// @spec NC-GYM-CARD-PROOF-294, NC-GYM-CARD-PROOF-494
+#[test]
+fn a_stall_begins_at_the_push_that_carries_its_record_and_at_no_other() {
+    // The third push carries records 3 to 6; the second is empty.
+    for (record, begins_at) in [(0, 1), (2, 1), (3, 3), (5, 3), (6, 3), (7, 4), (8, 0)] {
+        let world = SimWorld::new();
+        // An exhausted source ends the stall at once.
+        let _source = SimSource::new(&world, Arc::from([]));
+        let seen = Arc::new(Mutex::new(None));
+        let mut sink = StallSink::new(&world, SinkKind::Dlq, Some(StallPlan { sink: SinkKind::Dlq, record, length: 64 }), seen.clone());
+        let mut began = 0;
+        for (n, records) in [3, 0, 4, 1].into_iter().enumerate() {
+            sink.push(&vec![WireRecord::zeroed(); records]).unwrap();
+            if began == 0 && seen.lock().unwrap().is_some() {
+                began = n + 1;
+            }
+        }
+        assert_eq!(began, begins_at, "record {record}");
+        assert_eq!(world.lock().dlq.len(), 8, "every record is still written");
+        if began > 0 {
+            assert_eq!(*seen.lock().unwrap(), Some(StallSeen { handed_out: 0, end: StallEnd::Exhausted }));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-294
+#[test]
+fn a_plan_for_the_other_sink_never_stalls_this_one() {
+    let world = SimWorld::new();
+    let _source = SimSource::new(&world, Arc::from([]));
+    let seen = Arc::new(Mutex::new(None));
+    let mut sink = StallSink::new(&world, SinkKind::Egress, Some(StallPlan { sink: SinkKind::Dlq, record: 0, length: 1 }), seen.clone());
+    sink.push(&[WireRecord::zeroed(); 2]).unwrap();
+    assert!(seen.lock().unwrap().is_none());
+    assert_eq!(world.lock().egress.len(), 2);
+}
+
+// @spec NC-GYM-CARD-PROOF-295
+#[test]
+fn the_stalls_of_a_partition_are_every_combination_of_sink_length_and_first_middle_and_last_record() {
+    assert_eq!([places(1), places(2), places(5), places(200)], [[0, 0, 0], [0, 1, 1], [0, 2, 4], [0, 100, 199]]);
+    let mut baseline = short_reference().baseline.clone();
+    baseline.outputs.egress = vec![0; 128 * 7];
+    baseline.outputs.dlq = vec![0; 128 * 4];
+    let cases = stall_cases("made", &baseline, &[2, 1]);
+    let mut expected = BTreeSet::new();
+    for (sink, records) in [("egress", [0, 3, 6]), ("dlq", [0, 2, 3])] {
+        for length in [1, 64, 100_000] {
+            expected.extend(records.map(|record| (sink, length, record)));
+        }
+    }
+    let found: Vec<(&str, u64, u64)> = cases
+        .iter()
+        .map(|c| match c.kind {
+            CaseKind::Stall { partition, stall } => {
+                assert_eq!(partition, [2, 1]);
+                (cases::sink_name(stall.sink), stall.length, stall.record)
+            }
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!((found.len(), found.into_iter().collect::<BTreeSet<_>>()), (18, expected));
+    assert_eq!(cases.iter().map(|c| &c.id).collect::<BTreeSet<_>>().len(), 18);
+}
+
+// @spec NC-GYM-CARD-PROOF-295, NC-GYM-CARD-PROOF-299
+#[test]
+fn a_sink_without_records_still_has_its_stalls_planned_so_that_they_fail_to_land() {
+    let mut baseline = short_reference().baseline.clone();
+    baseline.outputs.dlq.clear();
+    assert_eq!(stall_cases("made", &baseline, &[3]).len(), 18);
+}
+
+// @spec NC-GYM-CARD-PROOF-493
+#[test]
+fn a_stalled_run_has_batches_of_one_record_and_rings_of_1024() {
+    let stall = StallPlan { sink: SinkKind::Dlq, record: 3, length: 64 };
+    let setup = RunSetup::stalled(short(), &[1, 1, 1], stall);
+    assert_eq!((setup.partition, setup.batch, setup.ring, setup.stall, setup.stop_at), (&[1, 1, 1][..], Some(1), Some(1024), Some(stall), None));
+}
+
+// @spec NC-GYM-CARD-PROOF-296, NC-GYM-CARD-PROOF-297, NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-494
+#[test]
+fn every_stall_over_a_stream_with_dead_letters_begins_ends_and_leaves_the_outputs_as_they_were() {
+    let stream = short_with_dead_letters();
+    let reference = cases::reference(&stream, HANG_LIMIT).unwrap();
+    assert!(reference.baseline.outputs.dlq.len() >= 128 * 3);
+    let results = sweep_stalls(&stream, &reference, &[&[3], &[2, 1]], in_turn);
+    assert_eq!(results.len(), 36);
+    assert_eq!(failures(&results), Vec::<String>::new());
+    for result in &results {
+        made_checks(result, &[FINISHES, OUTPUTS, ORDER, INVARIANTS, NO_HANG]);
+        assert!(matches!(&result.faults[..], [(kind, true)] if kind.starts_with("stall ")), "{:?}", result.faults);
+        assert_eq!(result.notes.len(), 1, "{}", result.id);
+        assert!(result.notes[0].contains(&result.id));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-494, NC-GYM-CARD-PROOF-299
+#[test]
+fn a_stall_at_a_record_the_sink_never_gets_has_not_landed_and_fails_its_case() {
+    let stall = StallPlan { sink: SinkKind::Egress, record: 1 << 40, length: 1 };
+    let case = Case { id: "short:stall:never".into(), kind: CaseKind::Stall { partition: &[3], stall } };
+    let result = run_case(short(), short_reference(), &case, HANG_LIMIT);
+    assert_eq!(result.faults, [("stall egress".to_owned(), false)]);
+    assert!(!result.passed());
+}
+
+// @spec NC-GYM-CARD-PROOF-297
+#[test]
+fn the_line_of_a_stall_says_which_of_the_three_ways_it_ended() {
+    let line = |end| stall_note("dense-hostile:stall:x", &StallSeen { handed_out: 77, end });
+    let lines = [StallEnd::Ticks, StallEnd::Exhausted, StallEnd::Saturated].map(line);
+    for (line, words) in lines.iter().zip(["by its length", "by the end of the input", "because the source stopped moving"]) {
+        assert!(line.contains("dense-hostile:stall:x") && line.contains(words) && line.contains("77"), "{line}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-298
+#[test]
+fn each_sink_needs_a_stall_in_a_multi_stage_partition_during_which_64_records_were_handed_out() {
+    let stall = |sink, partition: &'static [usize], handed_out| (sink, partition, StallSeen { handed_out, end: StallEnd::Ticks });
+    let (egress, dlq) = (SinkKind::Egress, SinkKind::Dlq);
+    assert!(stall_reach_gaps(&[stall(egress, &[2, 1], 64), stall(dlq, &[1, 1, 1], 900), stall(dlq, &[3], 0)]).is_empty());
+    let one = stall_reach_gaps(&[stall(egress, &[2, 1], 64), stall(dlq, &[1, 1, 1], 63)]);
+    assert!(one.len() == 1 && one[0].contains("dlq"), "{one:?}");
+    // One stage does not count, however far the source ran.
+    let one = stall_reach_gaps(&[stall(egress, &[3], 5000), stall(dlq, &[1, 2], 64)]);
+    assert!(one.len() == 1 && one[0].contains("egress"), "{one:?}");
+    assert_eq!(stall_reach_gaps(&[]).len(), 2);
+}
+
+// ---- Counting ---------------------------------------------------------------------------------------
+
+// @spec NC-GYM-CARD-PROOF-299
+#[test]
+fn the_kinds_that_have_to_land_are_crashes_two_sorts_of_tears_24_flips_and_two_stalls() {
+    let kinds: BTreeSet<String> = required_faults().into_iter().collect();
+    assert_eq!(kinds.len(), 1 + 2 + 24 + 2);
+    let crash = CaseKind::Crash { from: 0, op: 1 }.fault();
+    // A crash in a restarted run is a crash; it is planned from `release` on only.
+    assert_eq!(CaseKind::Crash { from: 5, op: 1 }.fault(), crash);
+    let mut made = BTreeSet::from([crash, CaseKind::TornWrite { op: 1, at: 1 }.fault(), CaseKind::TornHeader { op: 1, at: 1 }.fault()]);
+    for row in FlipRow::ALL {
+        made.extend(Region::ALL.map(|region| CaseKind::Flip { row, region, pick: 0 }.fault()));
+    }
+    made.extend([SinkKind::Egress, SinkKind::Dlq].map(|sink| CaseKind::Stall { partition: &[3], stall: StallPlan { sink, record: 0, length: 1 } }.fault()));
+    assert_eq!(made, kinds);
+}
+
+fn landed(kind: &str, landed: bool) -> CaseResult {
+    CaseResult { faults: vec![(kind.to_owned(), landed)], ..CaseResult::default() }
+}
+
+// @spec NC-GYM-CARD-PROOF-299, NC-GYM-CARD-PROOF-358
+#[test]
+fn a_kind_that_was_never_planned_never_landed_or_landed_less_often_than_planned_is_a_gap() {
+    let kinds = ["crash".to_owned(), "torn write".to_owned()];
+    assert!(landed_gaps(&[landed("crash", true), landed("torn write", true)], &kinds).is_empty());
+    for results in [
+        vec![landed("crash", true)],
+        vec![landed("crash", true), landed("torn write", false)],
+        vec![landed("crash", true), landed("torn write", true), landed("torn write", false)],
+    ] {
+        let gaps = landed_gaps(&results, &kinds);
+        assert!(gaps.len() == 1 && gaps[0].contains("torn write"), "{gaps:?}");
+    }
+    assert_eq!(landed_gaps(&[], &kinds).len(), 2);
+}
+
+// The rule of `proof-design.md` §1.3, for each check of both sweeps.
+// @spec NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-272, NC-GYM-CARD-PROOF-273, NC-GYM-CARD-PROOF-274, NC-GYM-CARD-PROOF-291
+#[test]
+fn a_case_that_leaves_out_one_of_its_checks_fails_though_nothing_it_checked_failed() {
+    let all = [FINISHES, NO_HANG, OUTPUTS, RESUME, ORDER, INVARIANTS, REFUSED, SINKS_KEPT, FLIP_REJECTED, COMMAND];
+    for skipped in all {
+        let mut result = CaseResult::new("made", &all);
+        for name in all.into_iter().filter(|n| *n != skipped) {
+            result.check(name, true, || unreachable!("the detail of a check that held is not asked for"));
+        }
+        let failures = result.failures();
+        assert!(failures.len() == 1 && failures[0].contains(skipped) && failures[0].contains("made"), "{failures:?}");
+        assert!(!result.passed());
+        result.check(skipped, true, String::new);
+        assert!(result.passed());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-299
+#[test]
+fn the_report_counts_planned_and_landed_and_the_cases_that_evaluated_each_check_against_those_that_had_to() {
+    let mut whole = CaseResult::new("a", &[OUTPUTS, RESUME]);
+    whole.fault("crash", true);
+    whole.check(OUTPUTS, true, String::new);
+    // Twice in one case is one evaluation.
+    whole.check(OUTPUTS, true, String::new);
+    whole.check(RESUME, true, String::new);
+    whole.resumed = 1;
+    let mut partial = CaseResult::new("b", &[OUTPUTS, RESUME]);
+    partial.fault("crash", false);
+    partial.check(RESUME, false, || "wanted 4, found 5".into());
+    partial.fresh = 1;
+    let report = report(Suite::Sim, Scale::Fast, &[whole, partial], vec!["the sweep".into()]);
+    assert_eq!((report.suite, report.scale), (Suite::Sim, Scale::Fast));
+    assert_eq!((report.cases_passed, report.cases_failed), (1, 1));
+    assert_eq!((report.faults["crash"].planned, report.faults["crash"].landed), (2, 1));
+    let of = |name: &str| (report.assertions[name].evaluated, report.assertions[name].failed, report.assertions[name].floor);
+    assert_eq!((of(OUTPUTS), of(RESUME)), ((1, 0, 2), (2, 1, 2)));
+    assert_eq!((report.lives_resumed, report.lives_fresh), (1, 1));
+    assert!(report.failures.iter().any(|f| f.contains("b") && f.contains("wanted 4, found 5")));
+    assert!(report.failures.iter().any(|f| f.contains("the sweep")));
+    // The command that repeats the failed case.
+    assert!(report.failures.iter().any(|f| f.contains("card-year attack sim --scale fast --case b")), "{:?}", report.failures);
+}
+
+// ---- The sweeps -----------------------------------------------------------------------------------------
+
+// @spec NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-272, NC-GYM-CARD-PROOF-273, NC-GYM-CARD-PROOF-274, NC-GYM-CARD-PROOF-276, NC-GYM-CARD-PROOF-282, NC-GYM-CARD-PROOF-284, NC-GYM-CARD-PROOF-285, NC-GYM-CARD-PROOF-287, NC-GYM-CARD-PROOF-299, NC-GYM-CARD-PROOF-487
+#[test]
+fn short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_the_fast_scale() {
+    let results = sweep_faults(short(), short_reference(), Scale::Fast, in_turn);
+    let planned = planned(Scale::Fast);
+    assert_eq!(results.iter().map(|r| &r.id).collect::<Vec<_>>(), planned.iter().map(|c| &c.id).collect::<Vec<_>>());
+    assert_eq!(failures(&results), Vec::<String>::new());
+    for (case, result) in planned.iter().zip(&results) {
+        assert_eq!(result.faults, [(case.kind.fault(), true)], "{}", case.id);
+        if matches!(case.kind, CaseKind::Crash { .. } | CaseKind::TornWrite { .. } | CaseKind::TornHeader { .. }) {
+            made_checks(result, &[FINISHES, NO_HANG, OUTPUTS, RESUME, ORDER, INVARIANTS]);
+        }
+    }
+    let stalls = ["stall egress".to_owned(), "stall dlq".to_owned()];
+    let kinds: Vec<String> = required_faults().into_iter().filter(|k| !stalls.contains(k)).collect();
+    assert_eq!(landed_gaps(&results, &kinds), Vec::<String>::new());
+    // Survivors at record 0 and above both occur.
+    let (resumed, fresh) = results.iter().fold((0, 0), |n, r| (n.0 + r.resumed, n.1 + r.fresh));
+    assert!(resumed > 0 && fresh > 0);
+}
+
+// @spec NC-GYM-CARD-PROOF-283
+#[test]
+fn short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run() {
+    let cases: Vec<Case> = planned(Scale::Release).into_iter().filter(|c| matches!(c.kind, CaseKind::Crash { from: 1.., .. })).collect();
+    assert_eq!(cases.len(), 34);
+    for case in &cases {
+        let result = run_case(short(), short_reference(), case, HANG_LIMIT);
+        assert_eq!(result.failures(), Vec::<String>::new());
+        assert_eq!(result.partitions.len(), 3, "{}: stop, crash, finish", case.id);
+        made_checks(&result, &[FINISHES, OUTPUTS, RESUME, ORDER]);
+    }
+}
+
+// A sweep judged against another reference has to fail: the comparison is made.
+// @spec NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-272
+#[test]
+fn a_crash_judged_against_a_reference_with_one_other_byte_or_another_offset_fails() {
+    let case = planned(Scale::Fast).into_iter().find(|c| matches!(c.kind, CaseKind::Crash { from: 0, op: 60 })).unwrap();
+    let judged = |alter: fn(&mut Reference)| {
+        let mut reference = short_reference().clone();
+        alter(&mut reference);
+        broken(&run_case(short(), &reference, &case, HANG_LIMIT))
+    };
+    assert_eq!(judged(|_| {}), Vec::<&str>::new());
+    assert_eq!(judged(|r| *r.baseline.outputs.egress.last_mut().unwrap() ^= 1), [OUTPUTS]);
+    assert_eq!(judged(|r| r.baseline.timeline.epochs.iter_mut().for_each(|e| e.ingress += 1)), [RESUME]);
+}
+
+// @spec NC-GYM-CARD-PROOF-272
+#[test]
+fn the_offsets_of_the_survivors_are_the_records_after_the_checkpoints() {
+    let timeline = &short_reference().baseline.timeline;
+    let checkpoints = short().records.iter().enumerate().filter(|(_, r)| r.status_flag == nc_abi::status::CHECKPOINT);
+    let expected: Vec<u64> = [0].into_iter().chain(checkpoints.map(|(i, _)| i as u64 + 1)).collect();
+    assert_eq!((0..=9).map(|g| offset_of(timeline, g)).collect::<Vec<_>>(), expected);
+    assert_eq!(timeline.records, short().records.len() as u64);
+}
+
+// @spec NC-GYM-CARD-PROOF-277, NC-GYM-CARD-PROOF-278, NC-GYM-CARD-PROOF-297, NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-299
+#[test]
+#[ignore = "needs lanes world-mutate, proof-core, proof-kill"]
+fn attack_sim_passes_at_scale_fast_and_reports_every_kind_as_landed() {
+    let report = sim(&context("suite", Scale::Fast)).unwrap();
+    assert!(report.passed(), "{}", report.render());
+    for kind in required_faults() {
+        let count = report.faults[&kind];
+        assert!(count.planned > 0 && count.planned == count.landed, "{kind}: {count:?}");
+    }
+    assert_eq!(report.notes.iter().filter(|n| n.contains("stall")).count(), 3 * 18);
+}
