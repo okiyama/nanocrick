@@ -19,7 +19,7 @@ pub struct Forbidden {
 pub struct Exempt {
     /// The clock identifiers: `measure`.
     pub clocks: bool,
-    /// `unsafe`: `probe`, and the test that stands in for the C library's sync calls.
+    /// `unsafe`: `probe`, and the tests that stand in for the C library's sync calls and for the global allocator.
     pub unsafe_code: bool,
     /// Everything: the scanner.
     pub all: bool,
@@ -321,7 +321,7 @@ pub fn scan(source: &str, exempt: Exempt) -> Vec<Forbidden> {
     Lexer::tokens(source).into_iter().filter(forbidden).map(|t| Forbidden { line: t.line, what: t.text }).collect()
 }
 
-/// The list of exemptions, by path: three files, every other path has none (§11.1).
+/// The list of exemptions, by path; every other path has none (§11.1).
 // @spec NC-GYM-CARD-PROOF-243, NC-GYM-CARD-PROOF-244, NC-GYM-CARD-PROOF-245
 pub fn exemption(path: &str) -> Exempt {
     let none = Exempt::default();
@@ -329,7 +329,9 @@ pub fn exemption(path: &str) -> Exempt {
         // It writes the date into `RESULTS.md`.
         "src/proof/measure.rs" => Exempt { clocks: true, ..none },
         // It declares the foreign calls `kill` and `clock_gettime`.
-        "src/proof/probe.rs" | "tests/sync-calls.rs" => Exempt { unsafe_code: true, ..none },
+        "src/proof/probe.rs" => Exempt { unsafe_code: true, ..none },
+        // One defines two functions of the C library, the other a global allocator.
+        "tests/sync-calls.rs" | "tests/alloc.rs" => Exempt { unsafe_code: true, ..none },
         // It spells what it forbids.
         "src/proof/scan.rs" => Exempt { all: true, ..none },
         _ => none,
@@ -500,7 +502,7 @@ pub fn check(sample: &str, files: &[SourceFile]) -> Result<(), String> {
     for file in files {
         for Forbidden { line, what } in scan(&file.text, exemption(&file.path)) {
             let rule = match what.as_str() {
-                "unsafe" => "only src/proof/probe.rs and tests/sync-calls.rs may hold it",
+                "unsafe" => "only src/proof/probe.rs, tests/sync-calls.rs and tests/alloc.rs may hold it",
                 w if IDENTIFIERS[..CLOCKS].contains(&w) => "no clock outside src/proof/measure.rs",
                 w if IDENTIFIERS[CLOCKS..CLOCKS + 3].contains(&w) => "no hash maps; use BTreeMap or BTreeSet",
                 _ => "no floating point",
@@ -650,24 +652,25 @@ mod tests {
 
     // @spec NC-GYM-CARD-PROOF-243, NC-GYM-CARD-PROOF-244, NC-GYM-CARD-PROOF-245
     #[test]
-    fn exactly_four_files_have_an_exemption_and_only_the_scanner_has_all_of_them() {
+    fn exactly_five_files_have_an_exemption_and_only_the_scanner_has_all_of_them() {
         assert_eq!(exemption("src/proof/scan.rs"), Exempt { all: true, ..NONE });
         assert_eq!(scan(PLANTED, exemption("src/proof/scan.rs")), []);
         assert_eq!(exemption("src/proof/probe.rs"), Exempt { unsafe_code: true, ..NONE });
         assert_eq!(exemption("tests/sync-calls.rs"), Exempt { unsafe_code: true, ..NONE });
+        assert_eq!(exemption("tests/alloc.rs"), Exempt { unsafe_code: true, ..NONE });
         let files = read_sources(package()).unwrap();
         let exempt: Vec<&str> = files.iter().map(|f| f.path.as_str()).filter(|p| exemption(p) != NONE).collect();
-        assert_eq!(exempt, ["src/proof/measure.rs", "src/proof/probe.rs", "src/proof/scan.rs", "tests/sync-calls.rs"]);
-        for elsewhere in ["src/world/measure.rs", "oracle/src/probe.rs", "oracle/tests/sync-calls.rs", "src/sync-calls.rs", "tests/scan.rs", "oracle/src/proof/scan.rs", "src/proof/scan/mod.rs"] {
+        assert_eq!(exempt, ["src/proof/measure.rs", "src/proof/probe.rs", "src/proof/scan.rs", "tests/alloc.rs", "tests/sync-calls.rs"]);
+        for elsewhere in ["src/world/measure.rs", "oracle/src/probe.rs", "oracle/tests/sync-calls.rs", "src/sync-calls.rs", "oracle/tests/alloc.rs", "src/alloc.rs", "tests/scan.rs", "oracle/src/proof/scan.rs", "src/proof/scan/mod.rs"] {
             assert_eq!(exemption(elsewhere), NONE, "{elsewhere}");
         }
     }
 
     // @spec NC-GYM-CARD-PROOF-245
     #[test]
-    fn unsafe_code_is_accepted_in_the_probe_and_the_test_of_the_sync_calls_and_rejected_in_every_other_file() {
+    fn unsafe_code_is_accepted_in_the_probe_and_the_tests_of_the_sync_calls_and_of_allocations_and_rejected_in_every_other_file() {
         let code = "fn f() { unsafe { g() } }\n";
-        for path in ["src/proof/probe.rs", "tests/sync-calls.rs"] {
+        for path in ["src/proof/probe.rs", "tests/sync-calls.rs", "tests/alloc.rs"] {
             assert_eq!(check(PLANTED, &package_with(path, code)), Ok(()), "{path}");
         }
         for path in ["src/proof/life.rs", "src/proof/measure.rs", "src/ops/edge.rs", "tests/ops.rs", "oracle/src/lib.rs"] {

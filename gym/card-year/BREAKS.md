@@ -256,7 +256,7 @@ that command and a line it printed; where none does, the reproduction says so.
 - Reproduce: no case of `card-year attack engine` shows this; a control of the suite `power` does, on a
   model of lost writes:
   `cargo run --release -p nc-gym-card --bin card-year -- attack power --scale fast`
-  prints `power cut, control: names not synced: 564 cases, 282 of them with an unsynced effect at stake, 1 refused with NC-E-SINK-SHORT, 1 broke a requirement`
+  prints `power cut, control: names not synced: 846 cases, 564 of them with an unsynced effect at stake, 2 refused with NC-E-SINK-SHORT, 2 broke a requirement`
   What the control does: it leaves out the preparation (creating both sinks and syncing their directory),
   cuts the power after each storage call of a stream without its first CHECKPOINT, and restarts.
 - What happened: expected, a restart after any cut resumes. Observed in the model (unsynced sectors, lengths
@@ -439,8 +439,8 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-018 The scan that forbids allocation in an operator does not see a call with explicit type arguments
 
 - Class: harness
-- Status: open (the operators themselves are clean: 0 allocations in 6,000,000 records, by the inspector's counting
-  allocator, which is not in the repository)
+- Status: mitigated (the scan still misses the call; the allocation it hides is caught by counting. A read of the
+  environment that does not allocate stays unseen)
 - Claim: none of R1 to R10; NC-GYM-CARD-ENGINE-OPS-031 (no operator allocates per record)
 - Found by: zero-context inspection of the operators, revision `980cbd5`, with a planted defect
 - Reproduce: no command: shown by a plant. Put `let _ = std::env::var_os::<&str>("HOME");` at the top of
@@ -450,9 +450,12 @@ that command and a line it printed; where none does, the reproduction says so.
   read the environment, for every record unseen.
 - Root cause: `called()` in `gym/card-year/tests/ops/declarations.rs` takes the word directly before `(`. In
   `f::<T>(` that is `>`, which gives an empty name, and empty names are dropped.
-- Fix: none. The settlement handler is held by a word scan too (NC-GYM-CARD-ENGINE-TICK-013), which does not look
-  into the functions it calls; there too an inspector's counting allocator saw 0 allocations.
-- Guard: none.
+- Fix: none in the scan. `ffd7c8b` counts allocations instead (`proof-design.md` §11.4): a test binary with a counting
+  global allocator runs seven streams in one stage and in three, with verification on and off, and finds 0 allocations
+  in every call of the operators and of the settlement handler. The defect of this entry, planted, fails all 28 cases.
+- Guard: `gym/card-year/tests/alloc.rs`:
+  `no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on`; in a release build
+  `scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case`.
 
 ## B-019 The oracle refuses a table for being too large and names the wrong parameters
 
@@ -801,8 +804,12 @@ that command and a line it printed; where none does, the reproduction says so.
 - Status: open (for `clearings_beyond_range`, which no command compares with anything; the design now says so)
 - Claim: none of R1 to R10; the reach of `card-year check-stream`
 - Found by: zero-context inspection of the world part, revision `84745a5`, with planted counts
-- Reproduce: no command: shown by the inspector on the stream `short`: `requests_expected_approved` lowered by 1 with
-  `requests_expected_declined` raised by 1, and separately `clearings_beyond_range` raised by 1.
+- Reproduce: from the repository root, with a directory `D` that does not exist yet:
+  `cargo run --release -p nc-gym-card --bin card-year -- generate --fixture short --dir D`, then
+  `sed -i 's/^clearings_beyond_range = 60$/clearings_beyond_range = 61/' D/ingress.manifest`, then
+  `cargo run --release -p nc-gym-card --bin card-year -- check-stream --dir D`, which says `well formed` and exits 0.
+  The inspector showed it on `short`, with this count and with `requests_expected_approved` lowered by 1 while
+  `requests_expected_declined` was raised by 1.
 - What happened: expected, by world-design.md §5.4, the checker names the wrong count. Observed, `well formed`, exit 0,
   both times. `card-year run` finds the wrong split by its number of egress records; nothing finds the other.
 - Root cause: the requirement (NC-GYM-CARD-WORLD-129) was narrower than the design's sentence.
@@ -904,7 +911,7 @@ that command and a line it printed; where none does, the reproduction says so.
   is missing in the first commit after a restart; in `power` it fails 66 cases at `fast`. The later commits of a
   restarted run are B-070.
 - Guard: `gym/card-year/tests/proof-sim/power.rs`:
-  `a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_its_first_commit`,
+  `a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_the_stream`,
   `a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_records_of_both_sinks_at_stake`.
 
 ## B-043 A fault suite whose list of cases was cut short still passed
@@ -1472,6 +1479,261 @@ that command and a line it printed; where none does, the reproduction says so.
   `a_tear_without_a_trace_is_judged_and_counted_apart_and_still_fills_the_plan`,
   `a_suite_fails_when_fewer_than_an_eighth_of_the_torn_writes_or_a_third_of_the_torn_headers_show`;
   `gym/card-year/tests/proof-sim/power.rs`: `a_sink_has_lost_a_record_only_if_one_that_a_push_wrote_is_missing`.
+
+## B-072 A kill or a failed sync just before the end of a commit, then a loss of power in the next run, leaves no valid savepoint
+
+- Class: engine
+- Status: open (a repair is proposed on the branch `cc/m-prop-first-commit`)
+- Claim: R2, as far as a loss of power is meant; every claim about `kill -9` alone holds
+- Found by: two readers of the engine independently, revision `96926b4`
+- Reproduce: no command of `card-year` cuts the power twice; shown with the engine's `Store` over a file system in memory
+  that forgets what was not synced: commit four epochs, end the process after the header write of the fifth commit and
+  before its closing sync, start again, and cut the power in the sixth commit after its slots are synced
+- What happened: expected, the fifth or an earlier epoch survives. Observed, `NC-E-SAVEPOINT-INVALID`: neither image is
+  valid, and every record since the beginning has to be replayed
+- Root cause: a restart validates the newest image from the page cache and trusts it, whether or not it ever reached the
+  disk. Its first commit then overwrites the older image in place, the only one that is known to be on the disk. When the
+  closing sync failed, a later sync does not help: the kernel counts the pages of a failed `fsync` as clean
+- Fix: none yet
+- Guard: none yet
+
+## B-073 A kill run whose parent was killed fails when it is started again
+
+- Class: harness
+- Status: open
+- Claim: R1, as far as `run --kill-seed` is its evidence (a sound engine is reported as having failed)
+- Found by: three people attacking from outside, revision `96926b4`
+- Reproduce: `card-year run --fixture short --dir d --kill-seed 7 --kills 1`, `kill -9` of that process once
+  `d/kill-7-1/reference/epochs.tsv` exists, then the same command again at once: 5 of 6 tries end with exit 1. Pressing
+  Ctrl-C does the same
+- What happened: expected, the reference digest, or a refusal with the code of a locked directory. Observed, `failed: the
+  reference run exited with 74: NC-E-IO: ... sp.a: No such file or directory`. No try printed a wrong digest with exit 0,
+  and every repeat after the orphan had ended passed
+- Root cause: the parent removes the kill directory and makes it again without asking whether a life still works in it. The
+  life of the killed parent goes on, opens and renames the savepoint files by path, and now meets the files of the new run
+- Fix: none yet
+- Guard: none yet
+
+## B-074 A run whose output or input file is changed while it is alive prints a wrong digest and exits 0
+
+- Class: card year
+- Status: open
+- Claim: the sentence "a digest names a world"
+- Found by: a person attacking from outside, revision `96926b4`
+- Reproduce: `card-year generate --world slice --accounts 200 --dir d; card-year run --dir d &`, stop the process as soon as
+  `d/egress.bin` has content, append ten bytes to that file, let the process go on: exit 0 and another digest in 4 of 4
+  tries, over a file whose length is no multiple of 128
+- What happened: expected, a refusal. Observed, a digest of a file with a torn record
+- Root cause: the digest is computed from the files at the end, and the check before it compares counts of whole records, so
+  a partial record passes; the ingress is hashed at the start only
+- Fix: none yet
+- Guard: none yet
+
+## B-075 `card-year export` quietly exports an older epoch when the newest image is damaged
+
+- Class: harness
+- Status: open
+- Claim: every sentence that rests on an exported state of a finished run
+- Found by: a person flipping bits, revision `96926b4`
+- Reproduce: `card-year run --fixture short --dir d; card-year export d`, flip bit 0 of byte 5000 of `d/sp.a`,
+  `card-year export d`
+- What happened: expected, epoch 9 or a refusal. Observed, exit 0 and nothing on standard error; the line on standard output
+  says epoch 8, and the correct `export.bin` of epoch 9 has been replaced
+- Root cause: B-027 in a third command: it takes the newest image that is valid, not the last epoch the run recorded.
+  NC-GYM-CARD-PROOF-009 permits it
+- Fix: none yet
+- Guard: none yet
+
+## B-076 `card-year export` destroys files that are not its own
+
+- Class: harness
+- Status: open
+- Claim: none
+- Found by: two people attacking from outside, revision `96926b4`
+- Reproduce: `card-year run --fixture short --dir d`, then each of: `echo x > notes.tmp; card-year export d --out notes`
+  (`notes.tmp` is gone, exit 0); `mkdir y; card-year export d --out y` (74, and `y.tmp` stays); with a second finished run
+  `e`, `card-year export d --out e/egress.bin; card-year run --dir e` (exit 0 twice, a wrong digest)
+- What happened: expected, a refusal or an untouched file
+- Root cause: the temporary file is named by adding `.tmp` to the target and is opened whether or not it exists; the target is
+  not looked at before
+- Fix: none yet
+- Guard: none yet
+
+## B-077 A refused command leaves files behind
+
+- Class: card year
+- Status: open
+- Claim: the sentence "a refusal changes nothing"
+- Found by: three people attacking from outside, revision `96926b4`
+- Reproduce: `card-year run --fixture short --dir d --keep-images 99` (64, and the whole stream has been generated);
+  `card-year run --world payments --approvals-per-account 1 --dir d` (64, and an empty `command.lock`); a finished run with
+  both images emptied and both sinks removed, `card-year run --dir d` (65, and two empty sinks)
+- What happened: expected, no file
+- Root cause: options are judged after the directory is made or filled, and the sinks are opened before the savepoint pair is
+- Fix: none yet
+- Guard: none yet
+
+## B-078 `run --fresh` deletes a directory `images/` that no run made
+
+- Class: card year
+- Status: open
+- Claim: none
+- Found by: a person attacking from outside, revision `96926b4`
+- Reproduce: `mkdir -p d/images; echo x > d/images/holiday.jpg; card-year run --fixture short --dir d --fresh`
+- What happened: expected, a refusal that names the stranger. Observed, exit 0 and the file is gone
+- Root cause: `--fresh` removes `images/` with everything in it
+- Fix: none yet
+- Guard: none yet
+
+## B-079 A run directory may hold things that are not plain files
+
+- Class: card year
+- Status: open
+- Claim: none; in the contrived cases the stream itself is lost
+- Found by: two people attacking from outside, revision `96926b4`
+- Reproduce: in a finished run `d`: `rm d/epochs.tsv; mkfifo d/epochs.tsv; card-year run --dir d` hangs for ever. In a
+  directory with a stream only: `ln d/ingress.bin d/digest.txt; card-year run --dir d` ends with exit 0 and has overwritten
+  the ingress; with `digest.txt` a symbolic link, the file it points to is overwritten, outside the directory or not
+- What happened: expected, a refusal before anything is opened for writing
+- Root cause: the files are opened by name and never looked at. `digest.txt` is written in place, so a kill can also leave it
+  empty
+- Fix: none yet
+- Guard: none yet
+
+## B-080 With standard output closed, every command says nothing and exits 0
+
+- Class: harness
+- Status: open
+- Claim: none that is false; an answer that nobody could read counts as success
+- Found by: a person attacking from outside, revision `96926b4`
+- Reproduce: `card-year run --fixture short --dir d >&-; echo $?`, and `card-year check d 1</dev/null; echo $?`: 0 both times
+- What happened: expected, 74, as with `> /dev/full`
+- Root cause: the standard library treats a write to a descriptor that is not open for writing as done
+- Fix: none yet
+- Guard: none yet
+
+## B-081 The engine panics when the system refuses a thread
+
+- Class: engine
+- Status: open
+- Claim: the sentence "it never panics"
+- Found by: two people attacking from outside, revision `96926b4`
+- Reproduce: `(ulimit -u 1; exec card-year run --fixture short --dir d)`: exit 101, `failed to spawn thread: ... WouldBlock`
+- What happened: expected, a named code. The directory recovers: the next run without the limit gives the reference digest
+- Root cause: the pipeline starts its stage threads with the call of the standard library that panics on an error
+- Fix: none yet
+- Guard: none yet
+
+## B-082 Too little memory ends a command with an abort and no named code
+
+- Class: card year
+- Status: open
+- Claim: the sentence "a refusal has a name"
+- Found by: three people attacking from outside, revision `96926b4`
+- Reproduce: `(ulimit -v 8000; exec card-year run --fixture short --dir d)`: exit 134; and in a finished run
+  `truncate -s 2T d/sp.a; card-year export d`: exit 134, `memory allocation of 2199023255552 bytes failed` (B-020 in another
+  command)
+- What happened: expected, a refusal that says how much memory is missing. The directories recover
+- Root cause: a failed allocation aborts the process; neither the size of a table nor the length of an image is asked for in a
+  way that can be refused
+- Fix: none yet
+- Guard: none yet
+
+## B-083 One changed digit in a manifest gives another digest, and no command notices
+
+- Class: card year
+- Status: open (the second half of B-037)
+- Claim: the sentence "a digest names a world"
+- Found by: a person flipping bits, revision `96926b4`
+- Reproduce: `card-year generate --fixture short --dir d; sed -i 's/^\(clearings_beyond_range.*\)60/\161/' d/ingress.manifest;
+  card-year run --dir d`: exit 0 and the digest `ab310008...` instead of `f689d401...`; `check-stream`, `check` and `compare`
+  pass. 919 of 10,536 single flips in a manifest do this before the first run
+- What happened: expected, a refusal
+- Root cause: the run tag in the table is a hash of the manifest, and the manifest has no check of its own bytes
+- Fix: none yet
+- Guard: none yet
+
+## B-084 `card-year generate` replaces the stream of a finished run when its manifest is missing
+
+- Class: card year
+- Status: open
+- Claim: none
+- Found by: a person attacking from outside, revision `96926b4`
+- Reproduce: `card-year run --fixture short --dir d; rm d/ingress.manifest; card-year generate --dir d --world payments`:
+  exit 0, another ingress beside the savepoints and outputs of the first one
+- What happened: expected, a refusal that names a file of the run
+- Root cause: only the manifest is taken as the sign that a directory is in use
+- Fix: none yet
+- Guard: none yet
+
+## B-085 `card-year check` says "violations 0" about less than it was given
+
+- Class: harness
+- Status: open
+- Claim: every sentence that rests on `card-year check` of a finished run
+- Found by: three people attacking from outside, revision `96926b4`
+- Reproduce: `card-year run --fixture hostile-short --dir d; rm d/dlq.bin; card-year check d`: exit 0, `violations 0`. The same
+  after `rm d/sp.a d/epochs.tsv` in a finished run of `short`, about epoch 8 of 9
+- What happened: expected, a refusal, or a last line that says what was judged
+- Root cause: the command judges one image and says nothing about the outputs or about a later epoch it cannot see
+- Fix: none yet
+- Guard: none yet
+
+## B-086 `attack kills` fails on a loaded machine because a life may take at most 60 seconds
+
+- Class: harness
+- Status: open
+- Claim: the sentence "no verdict depends on speed"
+- Found by: a person following the README on a loaded machine, revision `96926b4`; one lane met it too
+- Reproduce: `card-year attack kills --scale fast --case hostile-payments-seed-616` at a load average of 60: `ran past its time
+  limit`. The same case passed at a load of 40
+- What happened: expected, a pass, slowly
+- Root cause: the limit is a fixed time and not a time without progress
+- Fix: none yet
+- Guard: none yet
+
+## B-087 Evidence is lost by a typing mistake, and by two suites that record at once
+
+- Class: harness
+- Status: open
+- Claim: every number in `RESULTS.md`, as far as a missing row would have told against it
+- Found by: two people attacking from outside, revision `96926b4`
+- Reproduce: `card-year attack sim --scale fast --case nope`: 64, and the kept scratch directory of the last failure is empty;
+  two different suites with `--record` at the same time: rows of one are missing afterwards, both exit 0
+- What happened: expected, a refusal that touches nothing, and every row
+- Root cause: the scratch directory is emptied before the case name is looked up; `RESULTS.md` is read, changed and replaced
+  without a lock
+- Fix: none yet
+- Guard: none yet
+
+## B-088 Safe Rust reaches undefined behaviour through the engine's state table
+
+- Class: engine
+- Status: open (a decision document is proposed on the branch `cc/m-prop-sound-table`)
+- Claim: none that is false: by reading, neither the engine nor any program of this repository does what the cases do
+- Found by: a reader of `state.rs`, then 27 small programs under miri, revision `96926b4`
+- Reproduce: `let t = StateTable::new(4); let b = t.as_bytes(); let x = b[0]; t.write_slot(0, &[1; 64]); let y = b[0];` under
+  `cargo +nightly miri test`: undefined behaviour under both of its aliasing models. Compiled for release, `y` is the old byte
+- What happened: expected, that such a program does not compile. Data races are reachable from safe code too, one of them by
+  an operator of a second stage that reads a field it does not own through `slot.account()`; and `StateTable::new` with nearly
+  2^64 slots makes an empty table in a release build
+- Root cause: the table hands out a shared slice of its bytes and lets them be written through a shared reference, both as safe
+  methods
+- Fix: none yet
+- Guard: none yet
+
+## B-089 `card-year report summary` ignores `--account`
+
+- Class: harness
+- Status: open
+- Claim: none
+- Found by: a person attacking from outside, revision `96926b4`
+- Reproduce: `card-year run --fixture short --dir d; card-year report summary d --account 2`: exit 0 and the summary of all
+  accounts, without a word
+- What happened: expected, a usage error that names the option
+- Root cause: options are parsed for all reports together and only some of them are read
+- Fix: none yet
+- Guard: none yet
 
 ## Surviving mutants
 
