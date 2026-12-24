@@ -3,7 +3,7 @@
 
 use super::args::{CheckArgs, ImageSource};
 use super::check::{check_image, clean_barriers_of, io_error, kept_epochs, transitions, CheckInput, Invariant};
-use super::image::{newest, Image};
+use super::image::{check_belongs, newest, Image, RunTag, UNTAGGED};
 use super::{rundir, CommandEnd, ProofError};
 use crate::run::{check_inputs, files, run_constants, Options};
 use crate::wire::RunConstants;
@@ -90,10 +90,10 @@ fn print(out: &mut dyn Write, text: &str) -> Result<(), ProofError> {
 
 /// Refuses an image that is not the manifest's, and says aloud when one carries no run tag (PROOF-536 to PROOF-538).
 fn accept(image: &Image, manifest: &Manifest, path: &Path, out: &mut dyn Write) -> Result<(), ProofError> {
-    // TODO: lane proof-core brings `image::check_belongs`, `RunTag` and `UNTAGGED`:
-    //     if check_belongs(image, manifest)? == RunTag::Absent { print(out, &format!("{}: {UNTAGGED}\n", path.display()))?; }
-    let _ = (image, manifest, path, out);
-    todo!("image::check_belongs of lane proof-core")
+    if check_belongs(image, manifest)? == RunTag::Absent {
+        print(out, &format!("{}: {UNTAGGED}\n", path.display()))?;
+    }
+    Ok(())
 }
 
 /// Reads an image the user named: 66 when it does not exist, 65 when it is not valid.
