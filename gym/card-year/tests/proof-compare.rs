@@ -320,3 +320,21 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier() {
     // Every barrier, not only the last: `short` has 9.
     assert!(report.notes.iter().any(|n| n.starts_with("short: 9 epochs compared")), "{:?}", report.notes);
 }
+
+// @spec NC-GYM-CARD-PROOF-524
+#[test]
+fn attack_oracle_runs_the_one_case_it_is_told_and_refuses_an_unknown_one() {
+    let dir = scratch("one-case");
+    std::fs::create_dir_all(&dir).unwrap();
+    let attack = |case: &str| {
+        let o = Command::new(EXE).current_dir(&dir).args(["attack", "oracle", "--scale", "fast", "--case", case]).output().unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        Ended { code: o.status.code().expect("an exit code"), text }
+    };
+    let e = attack("short");
+    assert_eq!(e.code, 0, "{}", e.text);
+    assert!(e.text.contains("cases: 1 passed, 0 failed") && e.text.contains("short: 9 epochs compared"), "{}", e.text);
+    assert!(!e.text.contains("hostile-short"), "{}", e.text);
+    let e = attack("no-such-case");
+    assert!(e.code == 64 && e.text.contains("no-such-case"), "{}: {}", e.code, e.text);
+}

@@ -6,6 +6,7 @@ use super::epochs::{EpochLine, Epochs};
 use super::fixtures;
 use super::image::Image;
 use super::memory::{run_in_memory, MemoryRun};
+use super::pool::run_cases;
 use super::predict::{self, read_error, Barrier, PaymentModel, Prediction, STATUS};
 use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{error::IMAGE_FOREIGN, files, run_constants, Topology};
@@ -633,26 +634,42 @@ const FURTHER_SEEDS: [u64; 10] = [9_001, 9_002, 9_003, 9_004, 9_005, 9_006, 9_00
 /// The assertion of the suite `oracle`, which has no condition: its floor is the number of cases.
 const AGREES: &str = "engine and oracle agree at every requested barrier and in both sinks";
 
-/// Enters the result of one case in the suite's report. A comparison that compared nothing fails its case.
+/// A failure of a case, with the command that runs it alone.
+fn failure(scale: Scale, case: &OracleCase, what: &str) -> String {
+    format!("case {}: {what}; again: card-year attack oracle --scale {} --case {}", case.id, scale.name(), case.id)
+}
+
+/// Enters the result of one case in the suite's report and raises the floor of the assertion by that case. A
+/// comparison that compared nothing fails its case.
 pub fn judge(report: &mut SuiteReport, case: &OracleCase, comparison: &Comparison) {
     let passed = comparison.passed();
     *(if passed { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;
     report.notes.push(format!("{}: {} epochs compared", case.id, comparison.compared.len()));
-    let scale = report.scale.name();
+    let scale = report.scale;
+    report.count(AGREES).floor += 1;
     report.assert(AGREES, passed, || {
         let what = match &comparison.difference {
             Some(d) => d.summary(),
             None if !comparison.not_committed.is_empty() => format!("not committed: epochs {}", list(&comparison.not_committed, usize::MAX)),
             None => "nothing was compared".into(),
         };
-        format!("case {}: {what}; again: card-year attack oracle --scale {} --case {}", case.id, scale, case.id)
+        failure(scale, case, &what)
     });
 }
 
 /// `attack oracle` (PROOF-231 to PROOF-236).
 // @spec NC-GYM-CARD-PROOF-231, NC-GYM-CARD-PROOF-232, NC-GYM-CARD-PROOF-233, NC-GYM-CARD-PROOF-234, NC-GYM-CARD-PROOF-235, NC-GYM-CARD-PROOF-236
 pub fn oracle(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
-    let mut cases = cases(context.scale, &fixtures::hostile_kinds());
+    oracle_with(context, cases(context.scale, &fixtures::hostile_kinds()), &|case| run_case(context, case))
+}
+
+/// What a case gives: its comparison and the text of it.
+type Compared = Result<(Comparison, String), ProofError>;
+
+/// [`oracle`] over any cases and any way to run one. A case that ends with an error is a failed case, and the
+/// others are still reported.
+// @spec NC-GYM-CARD-PROOF-413, NC-GYM-CARD-PROOF-416, NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-524
+fn oracle_with(context: &SuiteContext, mut cases: Vec<OracleCase>, run: &(dyn Fn(&OracleCase) -> Compared + Sync)) -> Result<SuiteReport, ProofError> {
     if let Some(id) = &context.case {
         cases.retain(|c| c.id == *id);
         if cases.is_empty() {
@@ -660,16 +677,25 @@ pub fn oracle(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
         }
     }
     let mut report = SuiteReport::new(Suite::Oracle, context.scale);
-    if context.case.is_none() {
-        report.floor(AGREES, cases.len() as u64);
-    }
-    for case in &cases {
-        let (comparison, text) = run_case(context, case)?;
-        judge(&mut report, case, &comparison);
-        if !comparison.passed() {
-            report.notes.push(text);
+    report.single_case = context.case.is_some();
+    let ran = cases.len() as u64;
+    // The pool gives the results back in the order of the cases, so the report does not depend on the threads.
+    for (case, result) in run_cases(cases, |case| (case.clone(), run(&case))) {
+        match result {
+            Ok((comparison, text)) => {
+                judge(&mut report, &case, &comparison);
+                if !comparison.passed() {
+                    report.notes.push(text);
+                }
+            }
+            Err(e) => {
+                report.cases_failed += 1;
+                report.failures.push(failure(report.scale, &case, &e.to_string()));
+            }
         }
     }
+    // What was run, not what was judged: a case that never reached its judgement leaves the assertion below this.
+    report.floor(AGREES, ran);
     Ok(report)
 }
 
