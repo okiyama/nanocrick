@@ -437,6 +437,32 @@ struct Terminal<'s> {
     tick: Option<Box<dyn TickHandler>>,
 }
 
+/// SPIKE: monotonic time and counts around the tick handler and the commits, printed under `NC_SPIKE`.
+mod spike {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    pub static TICK: AtomicU64 = AtomicU64::new(0);
+    pub static TICKS: AtomicU64 = AtomicU64::new(0);
+    pub static COMMIT: AtomicU64 = AtomicU64::new(0);
+    pub static COMMITS: AtomicU64 = AtomicU64::new(0);
+    pub static SINKS: AtomicU64 = AtomicU64::new(0);
+    pub static PAGES: AtomicU64 = AtomicU64::new(0);
+    pub fn on() -> bool {
+        std::env::var_os("NC_SPIKE").is_some()
+    }
+    pub fn add(c: &AtomicU64, t: std::time::Instant) {
+        c.fetch_add(t.elapsed().as_nanos() as u64, Relaxed);
+    }
+    pub fn print(run: std::time::Instant) {
+        let s = |c: &AtomicU64| c.load(Relaxed) as f64 / 1e9;
+        eprintln!(
+            "SPIKE run {:.3} tick {:.3} ({}) commit {:.3} ({}) barrier_sinks {:.3} pages {}",
+            run.elapsed().as_secs_f64(), s(&TICK), TICKS.load(Relaxed), s(&COMMIT), COMMITS.load(Relaxed), s(&SINKS), PAGES.load(Relaxed)
+        );
+        let phases: Vec<String> = crate::phases::snapshot().iter().map(|(p, n)| format!("{} {:.3}", p.name(), *n as f64 / 1e9)).collect();
+        eprintln!("SPIKE phases {}", phases.join(" "));
+    }
+}
+
 impl Terminal<'_> {
     /// Writes the buffered egress and DLQ records. Once another stage has halted the run nothing
     /// further is written, but the stage keeps running its operators over the records handed to it
@@ -499,7 +525,10 @@ impl Terminal<'_> {
                 Msg::Barrier(e, mut bitmaps, sidecar) => {
                     self.c.records_in += 1;
                     self.c.records_control += 1;
+                    let t0 = std::time::Instant::now();
                     let (egress_off, dlq_off) = self.flush_sync()?;
+                    spike::add(&spike::SINKS, t0);
+                    let t0 = std::time::Instant::now();
                     bitmaps.push(std::mem::replace(own, DirtyBitmap::new(self.state.slot_count())));
                     phases::time(Phase::CommitMerge, || self.store.merge_barrier(&mut bitmaps));
                     let epoch = e.rec.sequence_id;
@@ -511,7 +540,10 @@ impl Terminal<'_> {
                         barrier_timestamp_ns: e.rec.timestamp_ns,
                         slab_write_offset: sidecar,
                     };
-                    self.store.commit(self.state, &h)?;
+                    let stats = self.store.commit(self.state, &h)?;
+                    spike::add(&spike::COMMIT, t0);
+                    spike::COMMITS.fetch_add(1, Ordering::Relaxed);
+                    spike::PAGES.fetch_add(stats.slot_pages_written, Ordering::Relaxed);
                     self.c.epochs_committed += 1;
                     self.c.last_committed = epoch;
                     if self.stop_at.is_some_and(|e| epoch >= e) {
@@ -531,10 +563,13 @@ impl Terminal<'_> {
                     if let Some(h) = self.tick.as_mut() {
                         let state = self.state;
                         let (t, ts) = (e.rec.sequence_id, e.rec.timestamp_ns);
+                        let t0 = std::time::Instant::now();
                         if catch_unwind(AssertUnwindSafe(|| h.on_tick(t, ts, state))).is_err() {
                             let err = NcError::new("NC-E-INVARIANT", format!("tick handler panicked on tick {t}"));
                             return Err(StageErr::Fault(err, Some(e.index)));
                         }
+                        spike::add(&spike::TICK, t0);
+                        spike::TICKS.fetch_add(1, Ordering::Relaxed);
                         // The handler's writes bypass every private dirty bitmap.
                         state.mark_all_dirty();
                     }
@@ -684,6 +719,10 @@ pub(super) fn run(
     infos: Vec<OpInfo>,
     tick: Option<Box<dyn TickHandler>>,
 ) -> Result<RunReport, NcError> {
+    let run_start = std::time::Instant::now();
+    if spike::on() {
+        phases::enable();
+    }
     let state = StateTable::new(cfg.slot_count);
     let restore = phases::start(Phase::Restore);
     // Selection touches nothing but the savepoint files: the sinks and the sidecar are touched
@@ -795,6 +834,9 @@ pub(super) fn run(
         handles.into_iter().map(|h| h.join().unwrap_or_else(|_| (Err(StageErr::Fault(NcError::new("NC-E-INVARIANT", "stage thread panicked"), None)), None))).collect()
     });
 
+    if spike::on() {
+        spike::print(run_start);
+    }
     let counters = results.iter().find_map(|(_, c)| *c).unwrap_or_default();
     // The fault at the earliest ingress position decides the error.
     let mut primary: Option<(NcError, Option<u64>)> = None;
