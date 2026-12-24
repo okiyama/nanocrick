@@ -525,7 +525,7 @@ pub fn mutants_of(workspace: &Path, context: &SuiteContext, cargo: &mut dyn Carg
         }
     }
     let mut report = SuiteReport::new(Suite::Mutants, context.scale);
-    // TODO: `report.single_case = context.case.is_some();` once the field of lane proof-kill is merged.
+    report.single_case = context.case.is_some();
     if !cargo.available() {
         report.unavailable = Some("cargo cannot be started".into());
         return Ok(report);

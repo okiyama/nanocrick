@@ -539,7 +539,6 @@ fn the_suite_fails_when_any_of_its_assertions_was_never_evaluated() {
 // A failed check need not be a failed assertion, and with one case alone no floor would notice.
 // @spec NC-GYM-CARD-PROOF-362, NC-GYM-CARD-PROOF-524
 #[test]
-#[ignore = "waits for lane proof-evidence: fails since the rows of external::CONDITIONAL are in scale::FLOORS"]
 fn a_failure_of_a_run_fails_the_suite_with_floors_and_without() {
     for floors in [true, false] {
         assert!(report(Scale::Fast, &right_runs(), floors).passed());
@@ -567,7 +566,7 @@ fn one_case_alone_runs_alone_and_an_unknown_case_is_a_usage_error() {
 
 // @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-363, NC-GYM-CARD-PROOF-364, NC-GYM-CARD-PROOF-365, NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-367
 #[test]
-#[ignore = "needs lane proof-kill; run by hand, since the suite is in no fast tier"]
+#[ignore = "run by hand: the suite `external` is in no fast tier"]
 fn the_suite_passes_over_real_processes() {
     let report = external::external(&context("external-suite", None)).unwrap();
     assert!(report.passed(), "{}", report.render());
