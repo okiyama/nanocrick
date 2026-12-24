@@ -669,6 +669,8 @@ impl Programs for CardYear {
         if held != Some(epoch_id) {
             return Err(ProofError::new(1, format!("{}: the stopping life was to end at epoch {epoch_id}, it left {held:?}", dir.display())));
         }
+        // Without `--check-invariants`: a resumed process can check only the epochs it commits itself, and ends with 2
+        // because the life before it committed the others.
         let ended = self.run(&dir, &[])?;
         if ended.0 != Some(0) {
             return Err(ended_wrong("card-year run after the stopping life", &dir, &ended));

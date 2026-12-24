@@ -1063,7 +1063,6 @@ fn the_long_scale_adds_ten_streams_with_the_parameters_of_payments_and_ten_diffe
 
 // @spec NC-GYM-CARD-PROOF-606
 #[test]
-#[ignore = "needs lane proof-fixtures (the fixture payments)"]
 fn none_of_the_ten_seeds_is_the_seed_of_payments() {
     let seed = fixtures::fixture("payments").unwrap().params.seed;
     assert!(payment_fixture_cases(Scale::Long, &[]).iter().all(|c| c.seed != Some(seed)));

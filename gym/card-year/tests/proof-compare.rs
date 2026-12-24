@@ -501,96 +501,58 @@ macro_rules! edge_cases {
 // @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-662
 edge_cases! {
     payment_case_p0_holds_of_the_program_a_user_runs: "P0";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p1_holds_of_the_program_a_user_runs: "P1";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p2_holds_of_the_program_a_user_runs: "P2";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p3_holds_of_the_program_a_user_runs: "P3";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p4_holds_of_the_program_a_user_runs: "P4";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p5_holds_of_the_program_a_user_runs: "P5";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p6_holds_of_the_program_a_user_runs: "P6";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p7_holds_of_the_program_a_user_runs: "P7";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p8_holds_of_the_program_a_user_runs: "P8";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p9_holds_of_the_program_a_user_runs: "P9";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p10_holds_of_the_program_a_user_runs: "P10";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p11_holds_of_the_program_a_user_runs: "P11";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p12_holds_of_the_program_a_user_runs: "P12";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p13_holds_of_the_program_a_user_runs: "P13";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p14_holds_of_the_program_a_user_runs: "P14";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p15_holds_of_the_program_a_user_runs: "P15";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p16_holds_of_the_program_a_user_runs: "P16";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p17_holds_of_the_program_a_user_runs: "P17";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p18_holds_of_the_program_a_user_runs: "P18";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p19_holds_of_the_program_a_user_runs: "P19";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p20_holds_of_the_program_a_user_runs: "P20";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p21_holds_of_the_program_a_user_runs: "P21";
 }
 
 // @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610
 edge_cases! {
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_number_65535: "P1-number-65535";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_account_slot_2: "P1-account-slot-2";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_domain_1: "P1-domain-1";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_statement_slot: "P1-statement-slot";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_auth_slot: "P1-auth-slot";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_byte_70: "P1-byte-70";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_byte_127: "P1-byte-127";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_amount_0: "P1-amount-0";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_amount_minus_1: "P1-amount-minus-1";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_amount_100000000: "P1-amount-100000000";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_secondary_1: "P1-secondary-1";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_before_the_opening_day: "P1-before-the-opening-day";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_at_the_end: "P1-at-the-end";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_without_crc: "P1-without-crc";
     p1_at_rules_version_1_has_its_payment_rejected: "P1-at-version-1";
 }
 
 // @spec NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650
 edge_cases! {
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     the_calendar_is_run_and_marked_right: "calendar";
     golden_runs_alike_under_both_rules_versions: "golden-versions";
     p0_runs_alike_under_both_rules_versions: "P0-versions";
-    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     the_two_sides_of_the_tick_differ_in_the_mark_alone: "P1-and-P2";
 }
 
 // @spec NC-GYM-CARD-PROOF-603
 #[test]
-#[ignore = "needs lanes proof-fixtures and world-mutate"]
 fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_payments() {
     for id in ["payments", "hostile-payments"] {
         edge_case_passes(id);
@@ -599,7 +561,6 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_paymen
 
 // @spec NC-GYM-CARD-PROOF-604
 #[test]
-#[ignore = "needs lanes proof-fixtures and world-mutate"]
 fn the_release_scale_runs_the_streams_of_the_mutation_kinds_of_version_2() {
     let scratch = scratch("edge-release");
     std::fs::create_dir_all(&scratch).unwrap();
@@ -695,7 +656,6 @@ fn what_the_invariant_checker_reports_of_a_wrong_table_reaches_the_case() {
 
 // @spec NC-GYM-CARD-PROOF-662
 #[test]
-#[ignore = "needs lane proof-check (V19 to V23 and the payment sums of V2 to V4)"]
 fn what_the_invariant_checker_reports_of_a_wrong_payment_field_reaches_the_case() {
     // LEDGER cycle_payments, for which no payment stands in the stream.
     let violations = from_a_wrong_table("wrong-table-2", 2, 48);
