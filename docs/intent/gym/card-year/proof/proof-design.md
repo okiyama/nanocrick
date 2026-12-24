@@ -86,7 +86,7 @@ A command validates its whole request before it creates a directory or a lock fi
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
 | `card-year measure --results FILE [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 (§12.3) |
 
-- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 has payment settings, and with 1 a flag for one of them is a usage error. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
+- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 has payment settings, and with 1 a flag for one of them is a usage error. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is neither 1 nor 2) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
 - `TOPOLOGY` is `--partition a,b,…`, `--batch N`, `--ring N`, `--verify-ownership`, with the defaults of the engine leaf.
 - The flag of a world parameter is its name in the manifest with hyphens for underscores, such as `--burst-permille`. `--seed` and `--mutation-seed` are written as the manifest writes them, 16 lowercase hexadecimal digits without a prefix; `--kill-seed` and `--kills` are decimal.
 - A flag that takes one value and is given twice is a usage error.
@@ -118,6 +118,7 @@ The refusals of `run` itself have code names in the style of the engine leaf, so
 **Commands that read a run without running it.** `report`, `check` and `compare` must not describe one run by the parameters of another.
 
 - Given a run directory, each calls `check_inputs` of the engine leaf with default options before it reads anything else there, and ends with its error if it returns one. A directory that does not exist is `NC-E-INPUT-MISSING` (66) and is not created.
+- The manifest reader accepts a rules version other than 1 and 2 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image; `run` does so before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
 - Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
 
@@ -844,7 +845,7 @@ The payment rules have these mutants. Each is made in the pipeline, and each nam
 
 | Mutant | Caught by |
 |---|---|
-| A payment is taken at `R = 1` | P1 at `R = 1` |
+| A payment is taken at `R = 1`: `card.edge`, where version 1 refuses kind 5, lets it pass | P1 at `R = 1`, whose dead letter is missing |
 | `payment_next` is not advanced, so a repeat is credited twice | P10 |
 | A payment is taken whatever its number | P11 |
 | `payments_window` is not cleared after the credit, so the next step credits it again | P10 |
@@ -1002,11 +1003,12 @@ A row leaves this table in the change that adds its attack. No other document or
 | Tier | Runs | Build | Time limit on the reference machine |
 |---|---|---|---|
 | Fast | `cargo test -p nc-gym-card -p nc-gym-card-oracle`, the gate line of `AGENTS.md`: every suite but `external` and `mutants` at scale `fast`, and the self-tests of §8, §9 and §11.1 | debug | 5 minutes |
-| Release | `cargo run --release -p nc-gym-card -- attack all` | release | 15 minutes |
+| Release | `cargo run --release -p nc-gym-card -- attack all`, then the world leaf's tests of scale `release`: `cargo test --release -p nc-gym-card scale_release -- --ignored` | release | 15 minutes |
 | Long | `cargo run --release -p nc-gym-card -- attack all external --scale long`, then `attack mutants` | release | 2 hours |
 
 - **Each suite runs its cases on a pool of threads**, one per available core, because Cargo runs test binaries one after another. A case has its own directory or its own in-memory world, so cases share nothing. Kills from outside run one at a time, since their landing depends on load.
 - The limits are budgets for the suite's size, not measurements and not requirements with a test. A tier that exceeds its limit is reduced in scale or work moves to the next tier; no suite is dropped, and the coverage counts of §5.5 and §6.5 still have to be met.
+- A test that belongs to the scale `release` and to no suite, such as those on the world set `year`, is marked `ignore` and has `scale_release` in its name. So the fast tier passes over it and the release tier selects it, without the tests that are ignored for another reason.
 - The fast tier is the merge gate. The release and long tiers run before a line is recorded in `RESULTS.md`.
 - Tests are in `gym/card-year/tests/`, one file per suite, and start the binary through `CARGO_BIN_EXE_card-year`. Scratch is under `CARGO_TARGET_TMPDIR`.
 - No verdict depends on speed. Clocks bound hangs, and time kills only in the `external` suite.

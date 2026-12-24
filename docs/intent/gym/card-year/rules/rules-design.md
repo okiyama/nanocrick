@@ -500,7 +500,7 @@ Consequences:
 
 then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cycles_closed = c + 1`, and in version 2 `LEDGER.cycle_payments = 0` and `LEDGER.past_due = 0`.
 
-- No stream brings an account past `C` closes: it closes at most once per calendar month, and `C` counts the months of the range. In a table whose `cycles_closed` already equals `C`, a closed day that is the account's cycle day closes nothing: the step skips the close and writes no statement.
+- No stream brings an account past `C` closes: it closes at most once per calendar month, and `C` counts the months of the range. In a table whose `cycles_closed` already equals `C`, a closed day that is the account's cycle day closes nothing: the step skips the close and writes no statement. A table in which `cycles_closed` of any account exceeds `C` is damaged and outside these rules: §6 defines no outcome for a TICK that finds it, and a program may stop there. The invariants do judge it (V3).
 - Everything in the window that ends at midnight is posted before the day closes, so it is on that day's statement. When one step closes several cycles of an account, all its postings are among the purchases of the first and of no other, and all the payments it credits among the payments of the first and of no other; `new_balance` includes them on each.
 - A statement is cut for every open account in every cycle, also with a zero balance.
 - The first cycle runs from the opening to the first cycle day, and may be short. An account opened in a window that closes several days takes part in all of them, also in those before its opening: `status` is read at the step, and no slot stores when an account was opened.
@@ -523,7 +523,7 @@ then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cy
 
 So a balance up to $25.00 is due in full, $300.00 asks for $25.00, and 250,100 cents ask for 2,501. The bound `MAX_AMOUNT` is reached from a balance of 9,999,999,900 cents, a hundred times the greatest credit limit; with it, one payment can always pay the minimum.
 
-**Due test.** For each closed day `d` in ascending order, and each account with `1 <= cycles_closed <= C`, let `z` be the account's last statement, `statement(a, cycles_closed − 1)`, with `cycles_closed` as it stands when the day is processed. When `z.due_day = d` and `LEDGER.cycle_payments < z.minimum_due`, `LEDGER.past_due = 1`. Otherwise nothing is written.
+**Due test.** For each closed day `d` in ascending order, and each account with `cycles_closed >= 1`, let `z` be the account's last statement, `statement(a, cycles_closed − 1)`, with `cycles_closed` as it stands when the day is processed. When `z.due_day = d` and `LEDGER.cycle_payments < z.minimum_due`, `LEDGER.past_due = 1`. Otherwise nothing is written.
 
 The due test of a day comes before that day's cycle close, so it reads the payments of the cycle in which the statement was due, and the close finds the mark it copies. No stream shows the order, because an account's due day of the month is never its cycle day; a table that no stream produces can.
 
