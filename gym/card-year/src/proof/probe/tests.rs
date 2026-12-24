@@ -465,6 +465,42 @@ fn a_call_on_every_other_seam_blocks_for_good_behind_a_kill_that_is_being_carrie
     assert!(!unwritten.exists(), "the blocked call had no effect");
 }
 
+// @spec NC-GYM-CARD-PROOF-074
+#[test]
+fn with_a_kill_planned_no_call_of_another_thread_runs_during_a_call_and_without_one_the_threads_run_side_by_side() {
+    for (kill, reached_during_the_call) in [(Some("Source:3:60:-"), false), (None, true)] {
+        let dir = run_dir("side-by-side");
+        let options = ProbeOptions { kill: kill.map(|k| (parse_kill(k), dir.join("life-0.tsv"))), ..ProbeOptions::default() };
+        let mut probe = Probe::with_records(&dir, options, Box::new(NoRecords));
+        let (began, begun) = mpsc::channel::<()>();
+        let (release, released) = mpsc::channel::<()>();
+        let mut tick = probe.wrap_tick(move |_: u64, _: u64, _: &StateTable| {
+            began.send(()).unwrap();
+            released.recv().unwrap();
+        });
+        let sink = Fake { calls: Calls::default(), fail: false };
+        let mut egress = probe.wrap_egress(sink.clone());
+        let mut source = probe.wrap_source(sink.clone()).unwrap();
+        source.seek(0).unwrap();
+        source.restore_sidecar(0).unwrap();
+        let handler = std::thread::spawn(move || tick.on_tick(1, 1, &StateTable::new(1)));
+        begun.recv().unwrap();
+        let (done, finished) = mpsc::channel::<()>();
+        let pusher = std::thread::spawn(move || {
+            egress.push(&[]).unwrap();
+            done.send(()).unwrap();
+        });
+        // Only a call that must not run is waited for in vain.
+        let limit = if reached_during_the_call { HANG } else { PAUSE };
+        assert_eq!(finished.recv_timeout(limit).is_ok(), reached_during_the_call, "{kill:?}");
+        assert_eq!(sink.calls.lock().unwrap().iter().any(|c| c == "push []"), reached_during_the_call, "{kill:?}");
+        release.send(()).unwrap();
+        handler.join().unwrap();
+        pusher.join().unwrap();
+        assert!(sink.calls.lock().unwrap().iter().any(|c| c == "push []"), "{kill:?}: the call was held up, not lost");
+    }
+}
+
 /// Waits for something another thread or process does.
 fn wait_for(what: impl Fn() -> bool) {
     for _ in 0..6000 {
