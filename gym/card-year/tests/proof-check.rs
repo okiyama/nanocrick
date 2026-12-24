@@ -340,7 +340,7 @@ fn the_suite_invariants_runs_the_one_case_named_and_refuses_an_id_that_names_non
 }
 
 // A file where the case wants its run directory stops that case and no other.
-// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416, NC-GYM-CARD-PROOF-741
 #[test]
 fn a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run() {
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("case-error"), case: None };

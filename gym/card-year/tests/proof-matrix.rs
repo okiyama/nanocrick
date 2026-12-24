@@ -806,7 +806,7 @@ fn failures_of<'a>(report: &'a SuiteReport, id: &str) -> Vec<&'a String> {
 }
 
 // A file where the case wants a directory of its own stops that case and no other.
-// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416, NC-GYM-CARD-PROOF-741
 #[test]
 fn a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run() {
     let context = context("determinism-error", Scale::Fast);
@@ -823,7 +823,7 @@ fn a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run() {
 
 // The preparation of a stream belongs to its cases: when it ends with an error, each of them fails with it, and the
 // cases of the other streams are still tried.
-// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416, NC-GYM-CARD-PROOF-741
 #[test]
 fn a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried() {
     // Neither the first stream of the scale nor the last.

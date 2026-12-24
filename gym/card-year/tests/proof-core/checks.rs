@@ -567,3 +567,45 @@ fn a_suite_that_ends_with_an_error_is_named_and_the_suites_after_it_still_run() 
     assert_eq!((ran.len(), out.lines().count()), (3, 3), "{out}");
     assert_eq!(end.unwrap_err().exit, 74);
 }
+
+/// A suite with one short case, as a command.
+const ONE_CASE: [&str; 6] = ["attack", "determinism", "--scale", "fast", "--case", "stream-repeats"];
+
+// @spec NC-GYM-CARD-PROOF-749
+#[test]
+fn a_suite_whose_lock_is_held_is_not_run_and_its_scratch_directory_is_left_alone() {
+    let cwd = scratch("attack-locked");
+    let tmp = cwd.join("target/tmp");
+    std::fs::create_dir_all(tmp.join("attack-determinism/case")).unwrap();
+    std::fs::write(tmp.join("attack-determinism/case/sp.a"), b"of the other command").unwrap();
+    let before = tree(&tmp.join("attack-determinism"));
+    let lock = hold(&tmp.join("attack-determinism.lock"));
+    let e = card_year(&cwd, &ONE_CASE);
+    assert_eq!((e.code, &e.out[..]), (Some(2), ""), "{e:?}");
+    let not_done: Vec<&str> = e.err.lines().filter(|l| l.starts_with("not done: ")).collect();
+    assert!(not_done.len() == 1 && not_done[0].contains("determinism") && not_done[0].contains("target/tmp/attack-determinism.lock"), "{e:?}");
+    assert_eq!(tree(&tmp.join("attack-determinism")), before);
+    // The lock of one suite stops no other.
+    drop(lock);
+    let _other = hold(&tmp.join("attack-matrix.lock"));
+    let e = card_year(&cwd, &ONE_CASE);
+    assert_eq!(e.code, Some(0), "{e:?}");
+    assert!(!tmp.join("attack-determinism/case").exists(), "emptied once the lock is free");
+}
+
+// @spec NC-GYM-CARD-PROOF-748, NC-GYM-CARD-PROOF-749
+#[test]
+fn a_second_attack_in_the_same_directory_leaves_the_first_to_finish() {
+    let cwd = scratch("attack-twice");
+    let scratch_dir = cwd.join("target/tmp/attack-determinism");
+    let mut first = std::process::Command::new(EXE).args(ONE_CASE).current_dir(&cwd).stdout(std::process::Stdio::null()).spawn().unwrap();
+    // The first case has made something: the directory was emptied before.
+    while std::fs::read_dir(&scratch_dir).map_or(true, |mut found| found.next().is_none()) {
+        assert!(first.try_wait().unwrap().is_none(), "ended without a file in its scratch directory");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    let second = card_year(&cwd, &ONE_CASE);
+    let status = first.wait().unwrap();
+    assert_eq!((second.code, status.code()), (Some(2), Some(0)), "{second:?}");
+    assert!(!is_held(&cwd.join("target/tmp/attack-determinism.lock")), "released at the end");
+}

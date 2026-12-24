@@ -58,6 +58,7 @@ Each suite is a library function that takes a scale (`fast`, `release`, `long`; 
 - **A floor for each assertion.** An assertion without a condition has the number of cases as its floor. One with a condition has a floor in the table of scale constants (§15), at least 1 at every scale, and the suite must contain cases that meet the condition. A suite with an assertion below its floor fails, whatever else passed.
 - A planned fault that did not land fails the suite. Only the suite of §5.7 may draw another in its place.
 - A larger scale runs every case of the smaller ones and adds to them.
+- A case that ends with an error is a failed case. The suite reports it with the error and runs its other cases, so one bad case does not hide what the others would have found.
 - Lives that resumed above record 0 are counted apart from those that started at record 0.
 
 The rule meets two ways in which a suite can fool itself: many kills that never land, and a check that is made only when some other condition holds and so is never made.
@@ -101,7 +102,7 @@ A command validates its whole request before it creates a directory or a lock fi
 |---|---|
 | that of the error | An error ended the command: of `start` or another function of the engine leaf (`../engine/engine-design.md` §5.6), of the world leaf (`../world/world-design.md` §11), or a usage error (64). For an error of `start`, `lock_dir`, `check_inputs` or `Options::validate`, the last line of stderr has its code name and message |
 | 1 | A check failed: an end check in the verdict of `start`, a check of this leaf, or a kill that did not land |
-| 2 | Nothing failed, but something asked for could not be done: `cargo` missing for the `mutants` suite, invariants or kept images asked for on epochs that an earlier run committed, an epoch to compare that the run never committed, a comparison of the last or of all epochs of a run without a barrier |
+| 2 | Nothing failed, but something asked for could not be done: `cargo` missing for the `mutants` suite, invariants or kept images asked for on epochs that an earlier run committed, an epoch to compare that the run never committed, a comparison of the last or of all epochs of a run without a barrier, a suite whose scratch directory another `attack` works in |
 | 0 | None of these |
 
 The refusals of `run` itself have code names in the style of the engine leaf, so that a user and a test can tell which check refused:
@@ -120,6 +121,15 @@ The refusals of `run` itself have code names in the style of the engine leaf, so
 - Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
 
+**A damaged savepoint file under `report`.** `report DIR` reports the newest valid image, and a reader must be able to tell when that is not the last state the run committed.
+
+- Each of `sp.a` and `sp.b` that exists and is not a valid image is named on stdout, one line each.
+- An image older than the greatest epoch id in `epochs.tsv` is a failed check: the report is printed, and the command names both epoch ids and exits 1.
+- A torn file whose commit has no `epoch` line is what a kill during a commit leaves. It is named, and the exit code is 0.
+- In these cases the output names the epoch of the image reported. Otherwise the text holds the report and nothing about files or epochs.
+
+**The scratch directory of a suite.** `attack` runs a suite in `target/tmp/attack-<suite>/` under the current directory and empties it first, because a run directory left by an earlier suite would be found and resumed. Before that it takes an exclusive lock on `target/tmp/attack-<suite>.lock`, without waiting, and holds it until the suite has ended. The lock file lies beside the directory, where the emptying does not reach it. A suite whose lock is held is not run and counts as not done.
+
 Unavailable is never reported as passed. Failed checks are printed to stderr with the value required and the value found.
 
 ### 2.1 The run directory
@@ -132,6 +142,7 @@ The engine leaf defines `ingress.bin`, `ingress.manifest`, `sp.a`, `sp.b`, `egre
 | `images/epoch-<epoch id>.img` | Copies of committed images, with `--keep-images` |
 | `export.bin`, `digest.txt` | The export of the newest valid image, and the text printed to stdout. Both are written also when a check failed |
 | `command.lock` | Empty; locked while a command works on the directory |
+| `compare.tmp/` | While `compare` runs the pipeline again: the scratch directory of that run (§9). `compare` removes it at its end; one that was killed leaves it |
 | `base/` | For a mutated fixture: the base stream and its manifest, from which `generate` or `run` made the directory's own stream. It is kept |
 | `kill-<K>-<M>/`, `kill-at-<16 hex>/` | A kill run: `reference/` and `killed/`, each a run directory whose ingress is a hard link and whose manifest is a copy; `kills.txt`, the kill list; `life-<j>.tsv`, what life `j` observed; `digest.txt`. The digits are the first 16 of the SHA-256 of the plans, each followed by an LF |
 
@@ -149,7 +160,7 @@ epoch  closed|restored <life> <epoch id> <ingress offset> <egress offset> <DLQ o
 **Rules for the files:**
 
 - **Two locks.** `lock` belongs to `start`: it protects the savepoint pair and the sinks from a second pipeline, and is held by the process that runs one. `command.lock` protects the sequence of steps of one command, such as generating and then running, or a whole kill schedule. `generate`, `mutate`, `run`, `compare` and `export` take it on the directory they are given, exclusively and without waiting, and hold it to their end. Both refuse with exit 75, and the kernel releases both when the process dies. `lock` is taken through `lock_dir` of the engine leaf, which names that one file; `command.lock` is taken here with the same call of the standard library. They must be two files, because a lock belongs to an open file: a command that held `lock` would make its own `start` refuse, and a kill-run parent every one of its lives. The lives take `lock` through `start` and never `command.lock`.
-- **One directory per command.** `generate`, `mutate` and `run` lock and write only the directory they are given and what lies in it. `mutate` locks its target and not its base, which it only reads and whose hash the world leaf checks. `--from` and `--dir` that name the same path are a usage error (64), judged from the flags before the file system is looked at, so also when nothing exists there. Two paths that lead to one directory once symbolic links are resolved are the same error, found before any lock is taken. The base of a mutated fixture is generated into `base/` inside the target and under the target's `command.lock`; `base/` has no lock file of its own.
+- **One directory per command.** `run` resolves the symbolic links of its path once, before it takes `command.lock`, and uses the resolved path from then on. A link turned to another directory during the command therefore leads neither its removals nor its results there. `generate`, `mutate` and `run` lock and write only the directory they are given and what lies in it. `mutate` locks its target and not its base, which it only reads and whose hash the world leaf checks. `--from` and `--dir` that name the same path are a usage error (64), judged from the flags before the file system is looked at, so also when nothing exists there. Two paths that lead to one directory once symbolic links are resolved are the same error, found before any lock is taken. The base of a mutated fixture is generated into `base/` inside the target and under the target's `command.lock`; `base/` has no lock file of its own.
 - "Every file as it was", said of a refusal, allows for one addition: an empty lock file.
 - The probe opens its files when `start` applies the wrappers, so under `lock`.
 - An `epochs.tsv` with another first line or any other malformed complete line is refused with 65, except under `--fresh`. A last line without a newline is what a kill during an append leaves; it is cut off before the next append. A file that is empty after that is begun anew.
@@ -187,7 +198,7 @@ The guard depends on `epochs.tsv`. An epoch installed by a life that died before
 
 ### 2.3 Starting a directory over
 
-`card-year run --fresh` is the one way to begin again from the first record. It removes `sp.a`, `sp.b` and their temporary files, `egress.bin`, `dlq.bin`, `images/`, `export.bin`, `digest.txt` and, last, `epochs.tsv`; it syncs the directory and then runs as usual. It keeps `ingress.bin`, `ingress.manifest`, `base/`, and the `kill-…/` directories, which are runs of their own.
+`card-year run --fresh` is the one way to begin again from the first record. It removes `sp.a`, `sp.b` and their temporary files, `egress.bin`, `dlq.bin`, `images/`, `export.bin`, `digest.txt`, the `compare.tmp/` that a killed `compare` left and, last, `epochs.tsv`; it syncs the directory and then runs as usual. It keeps `ingress.bin`, `ingress.manifest`, `base/`, and the `kill-…/` directories, which are runs of their own.
 
 - It refuses before it removes. It calls `lock_dir` and then `check_inputs` of the engine leaf (`../engine/engine-design.md` §5.1), all its flags must agree with the manifest that returns, and every epoch id in the list of `--keep-images` must be in the barrier list (else 64). An error of either function is reported like an error of `start`. A stream that could not run again keeps its old results.
 - It holds the `DirLock` of `lock_dir` as well as `command.lock` from before these checks until it has removed the files, and drops the `DirLock` before it calls `start`.

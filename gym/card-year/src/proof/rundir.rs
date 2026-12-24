@@ -23,6 +23,8 @@ pub const EXPORT: &str = "export.bin";
 pub const DIGEST: &str = "digest.txt";
 /// The lock of a command.
 pub const COMMAND_LOCK: &str = "command.lock";
+/// The scratch directory in which `compare` runs the pipeline again.
+pub const COMPARE_SCRATCH: &str = "compare.tmp";
 /// Of a kill run: the uninterrupted run.
 pub const REFERENCE: &str = "reference";
 /// Of a kill run: the run that is killed.
@@ -71,7 +73,7 @@ pub fn default_name(name: &str, params: &WorldParams, mutations: Option<&Mutatio
     Ok(format!("{name}-{}", first_16_digits(&text)))
 }
 
-/// The lock on `command.lock`; dropping it releases the lock.
+/// The lock on `command.lock`, or on another file that serves the same purpose; dropping it releases the lock.
 #[derive(Debug)]
 pub struct CommandLock {
     file: File,
@@ -91,15 +93,20 @@ impl Drop for CommandLock {
 // @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-021
 pub fn lock_command(dir: &Path) -> Result<CommandLock, ProofError> {
     let path = dir.join(COMMAND_LOCK);
-    let opened = File::options().read(true).write(true).create(true).truncate(false).open(&path);
-    let file = opened.map_err(|e| match e.kind() {
+    let taken = lock_file(&path).map_err(|e| match e.kind() {
         ErrorKind::NotFound | ErrorKind::NotADirectory => ProofError::from(NcError::new("NC-E-INPUT-MISSING", format!("{}: the run directory does not exist", dir.display()))),
         _ => io_error(&path, &e),
     })?;
+    taken.ok_or_else(|| ProofError::refusal(code::LOCKED, format!("{}: another command works on this directory", path.display())))
+}
+
+/// Locks a file exclusively and without waiting, and creates it when it does not exist. `None` when the lock is held.
+pub fn lock_file(path: &Path) -> std::io::Result<Option<CommandLock>> {
+    let file = File::options().read(true).write(true).create(true).truncate(false).open(path)?;
     match file.try_lock() {
-        Ok(()) => Ok(CommandLock { file }),
-        Err(TryLockError::WouldBlock) => Err(ProofError::refusal(code::LOCKED, format!("{}: another command works on this directory", path.display()))),
-        Err(TryLockError::Error(e)) => Err(io_error(&path, &e)),
+        Ok(()) => Ok(Some(CommandLock { file })),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(e)) => Err(e),
     }
 }
 
@@ -138,7 +145,7 @@ impl DirOps for OsDir {
 
 /// What `--fresh` removes. `epochs.tsv` is last: until it is gone, a directory whose images are gone is refused
 /// and does not start over by itself (§2.3).
-const RESULTS: [&str; 10] = [
+const RESULTS: [&str; 11] = [
     files::IMAGE_A,
     files::IMAGE_B,
     "sp.a.tmp",
@@ -148,11 +155,12 @@ const RESULTS: [&str; 10] = [
     IMAGES,
     EXPORT,
     DIGEST,
+    COMPARE_SCRATCH,
     EPOCHS,
 ];
 
 /// [`remove_results`] through the given operations.
-// @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059, NC-GYM-CARD-PROOF-060, NC-GYM-CARD-PROOF-430
+// @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059, NC-GYM-CARD-PROOF-060, NC-GYM-CARD-PROOF-430, NC-GYM-CARD-PROOF-747
 pub fn remove_results_with(dir: &Path, ops: &mut dyn DirOps) -> Result<(), ProofError> {
     for name in RESULTS {
         let path = dir.join(name);

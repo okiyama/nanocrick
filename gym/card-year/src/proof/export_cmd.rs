@@ -26,7 +26,7 @@ const OWN_FILES: [&str; 12] = [
 ];
 
 /// Whether `file` is one of the own files of the run directory `dir`, or lies in one of its directories of
-/// evidence, `images/`, `base/` and `kill-…/`. Links in the directory part of `file` are resolved.
+/// other files, `images/`, `base/`, `compare.tmp/` and `kill-…/`. Links in the directory part of `file` are resolved.
 fn is_own_file(file: &Path, dir: &Path) -> bool {
     let parent = file.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
     // A directory that does not exist holds no file to replace, and nothing can be written there.
@@ -34,8 +34,8 @@ fn is_own_file(file: &Path, dir: &Path) -> bool {
     let path = parent.join(name);
     let Ok(below) = path.strip_prefix(&dir) else { return false };
     let first = below.iter().next().unwrap_or_default().to_string_lossy();
-    let in_evidence = [rundir::IMAGES, super::fixtures::BASE_DIR].contains(&&*first) || first.starts_with("kill-");
-    in_evidence || OWN_FILES.iter().any(|own| below == Path::new(own))
+    let in_own_directory = [rundir::IMAGES, super::fixtures::BASE_DIR, rundir::COMPARE_SCRATCH].contains(&&*first) || first.starts_with("kill-");
+    in_own_directory || OWN_FILES.iter().any(|own| below == Path::new(own))
 }
 
 /// Writes the export of the newest valid image of `dir` to `to`, or to `export.bin` (PROOF-009, PROOF-417, PROOF-418).
