@@ -10,7 +10,7 @@ use super::epochs::{EpochLine, Epochs, LifeLine, Mark};
 use super::life::{Evidence, LifeArgs, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::predict::{model, predict, Barrier};
-use super::rundir::process::{lock_below, run_life, Waiting};
+use super::rundir::process::{remove_held, run_life, Waiting};
 use super::probe::{evaluated_less, Checks, Host, CHECKED, SKIPPED, VIOLATED};
 use super::schedule::{self, commit_kind, drawn_cut, tail_bytes, CommitKind, Timeline};
 use super::{image, rundir, CommandEnd, ProofError, Scale};
@@ -476,9 +476,7 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
     let limit = subject.time_limit()?;
     let failed = |e: std::io::Error| ProofError::new(74, format!("{}: {e}", spec.dir.display()));
     if spec.dir.exists() {
-        // Held until the directory is gone: a process an earlier parent left behind may still work in it.
-        let _held = lock_below(&spec.dir, &mut Waiting::of_command()?)?;
-        std::fs::remove_dir_all(&spec.dir).map_err(failed)?;
+        remove_held(&spec.dir, &mut Waiting::of_command()?, &mut rundir::OsDir)?;
     }
     std::fs::create_dir_all(&spec.dir).map_err(failed)?;
     let (reference, killed) = (spec.dir.join(rundir::REFERENCE), spec.dir.join(rundir::KILLED));

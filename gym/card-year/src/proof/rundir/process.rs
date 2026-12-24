@@ -9,7 +9,7 @@ use super::super::common::code;
 use super::super::parent::Ended;
 use super::super::probe::monotonic_raw_ns;
 use super::super::ProofError;
-use super::{CommandLock, COMMAND_LOCK, LIFE_LOCK};
+use super::{CommandLock, DirOps, COMMAND_LOCK, LIFE_LOCK};
 use crate::run::files;
 use nanocrick::NcError;
 use nc_conformance::cell::{kill_group, spawn_in_group, Finished};
@@ -105,16 +105,42 @@ fn lock_files(dir: &Path, found: &mut Vec<PathBuf>) -> Result<(), ProofError> {
     Ok(())
 }
 
-/// Takes the lock on a lock file; `None` when the file is gone.
-fn take(path: &Path, waiting: &mut Waiting) -> Result<Option<CommandLock>, ProofError> {
-    let file = match File::options().read(true).write(true).open(path) {
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
-        file => file.map_err(|e| io_error(path, e))?,
-    };
-    match waiting.lock(&file).map_err(|e| io_error(path, e))? {
-        true => Ok(Some(CommandLock { file })),
-        false => Err(waiting.refusal(path.parent().unwrap_or(path), path)),
+/// Whether `path` still names this open file. The lock on a file that was removed keeps nobody out.
+pub(super) fn is_named(file: &File, path: &Path) -> std::io::Result<bool> {
+    let held = file.metadata()?;
+    match std::fs::metadata(path) {
+        Ok(named) => Ok((named.dev(), named.ino()) == (held.dev(), held.ino())),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
     }
+}
+
+/// Opens the lock file at `path` and takes the lock on it, and starts over when the file was removed or made again
+/// meanwhile. `None` when there is no file and `create` is not set. A refusal names `what`.
+// @spec NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-966
+fn take(path: &Path, create: bool, waiting: &mut Waiting, what: &Path) -> Result<Option<File>, ProofError> {
+    loop {
+        let file = match File::options().read(true).write(true).create(create).truncate(false).open(path) {
+            Err(e) if e.kind() == ErrorKind::NotFound && !create => return Ok(None),
+            file => file.map_err(|e| io_error(path, e))?,
+        };
+        if !waiting.lock(&file).map_err(|e| io_error(path, e))? {
+            return Err(waiting.refusal(what, path));
+        }
+        if is_named(&file, path).map_err(|e| io_error(path, e))? {
+            return Ok(Some(file));
+        }
+    }
+}
+
+/// Takes the lock on a lock file below a run directory; `None` when the file is gone.
+fn take_below(path: &Path, waiting: &mut Waiting) -> Result<Option<CommandLock>, ProofError> {
+    Ok(take(path, false, waiting, path.parent().unwrap_or(path))?.map(|file| CommandLock { file }))
+}
+
+/// [`take`] of a file that is created when it does not exist.
+fn take_or_create(path: &Path, waiting: &mut Waiting, what: &Path) -> Result<File, ProofError> {
+    take(path, true, waiting, what)?.ok_or_else(|| io_error(path, ErrorKind::NotFound.into()))
 }
 
 /// Takes the lock on every file `life.lock`, `lock` and `command.lock` below `root`, at any depth, until a further
@@ -130,11 +156,19 @@ pub fn lock_below(root: &Path, waiting: &mut Waiting) -> Result<Vec<CommandLock>
             return Ok(held.into_values().collect());
         }
         for path in found {
-            if let Some(lock) = take(&path, waiting)? {
+            if let Some(lock) = take_below(&path, waiting)? {
                 held.insert(path, lock);
             }
         }
     }
+}
+
+/// Removes the directory of an earlier kill run while it holds every lock below it: a process that an earlier parent
+/// left behind may still work there.
+// @spec NC-GYM-CARD-PROOF-106
+pub fn remove_held(dir: &Path, waiting: &mut Waiting, ops: &mut dyn DirOps) -> Result<(), ProofError> {
+    let _held = lock_below(dir, waiting)?;
+    ops.remove(dir).map_err(|e| io_error(dir, e))
 }
 
 /// Waits until nobody holds a lock file below `root`, one after another: a large suite has more of them than a process
@@ -142,7 +176,7 @@ pub fn lock_below(root: &Path, waiting: &mut Waiting) -> Result<Vec<CommandLock>
 pub fn wait_below(root: &Path, waiting: &mut Waiting) -> Result<(), ProofError> {
     let mut found = Vec::new();
     lock_files(root, &mut found)?;
-    found.iter().try_for_each(|path| take(path, waiting).map(drop))
+    found.iter().try_for_each(|path| take_below(path, waiting).map(drop))
 }
 
 /// The lock file whose handle the processes of the running suite inherit. `card-year attack` runs one suite at a time.
@@ -156,10 +190,7 @@ pub struct SuiteProcesses(());
 /// Takes the lock at `path` for the processes of a suite, once those of an earlier command are gone.
 // @spec NC-GYM-CARD-PROOF-975, NC-GYM-CARD-PROOF-979
 pub fn hold_for_suite(path: &Path, waiting: &mut Waiting) -> Result<SuiteProcesses, ProofError> {
-    let file = File::options().read(true).write(true).create(true).truncate(false).open(path).map_err(|e| io_error(path, e))?;
-    if !waiting.lock(&file).map_err(|e| io_error(path, e))? {
-        return Err(waiting.refusal(path, path));
-    }
+    let file = take_or_create(path, waiting, path)?;
     *SUITE.lock().unwrap_or_else(PoisonError::into_inner) = Some(file);
     Ok(SuiteProcesses(()))
 }
@@ -172,9 +203,10 @@ impl Drop for SuiteProcesses {
 
 /// The standard input of a process that a suite starts: the suite's lock file, or nothing outside `card-year attack`.
 // @spec NC-GYM-CARD-PROOF-979
-pub fn input() -> Stdio {
+pub fn input() -> Result<Stdio, ProofError> {
     let suite = SUITE.lock().unwrap_or_else(PoisonError::into_inner);
-    suite.as_ref().and_then(|file| file.try_clone().ok()).map_or_else(Stdio::null, Stdio::from)
+    let Some(file) = suite.as_ref() else { return Ok(Stdio::null()) };
+    file.try_clone().map(Stdio::from).map_err(|e| ProofError::new(74, format!("the lock file of the suite: {e}")))
 }
 
 /// How a process ended that was watched.
@@ -233,7 +265,7 @@ fn watch(child: &mut Child, look: Duration, expired: &mut dyn FnMut() -> bool) -
 // @spec NC-GYM-CARD-PROOF-979
 pub fn run_limited(command: &mut Command, limit: Option<Duration>) -> Result<Finished, String> {
     let program = command.get_program().to_string_lossy().into_owned();
-    command.stdin(input()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command.stdin(input().map_err(|e| e.to_string())?).stdout(Stdio::piped()).stderr(Stdio::piped());
     let begun = monotonic_raw_ns();
     let wall = || Duration::from_nanos(monotonic_raw_ns().saturating_sub(begun));
     let mut child = spawn_in_group(command).map_err(|e| format!("spawn {program}: {e}"))?;
@@ -257,13 +289,9 @@ pub(crate) struct StartedLife {
 
 /// Starts a life in a process group of its own that holds `life.lock` in `dir` from its beginning to its end.
 // @spec NC-GYM-CARD-PROOF-966
-pub(crate) fn start_life(command: &mut Command, dir: &Path) -> Result<StartedLife, ProofError> {
+pub(crate) fn start_life(command: &mut Command, dir: &Path, waiting: &mut Waiting) -> Result<StartedLife, ProofError> {
     let path = dir.join(LIFE_LOCK);
-    let mut waiting = Waiting::of_command()?;
-    let lock = File::options().read(true).write(true).create(true).truncate(false).open(&path).map_err(|e| io_error(&path, e))?;
-    if !waiting.lock(&lock).map_err(|e| io_error(&path, e))? {
-        return Err(waiting.refusal(dir, &path));
-    }
+    let lock = take_or_create(&path, waiting, dir)?;
     let inherited = lock.try_clone().map_err(|e| io_error(&path, e))?;
     command.env(PARENT_VARIABLE.0, PARENT_VARIABLE.1);
     command.stdin(Stdio::piped()).stdout(Stdio::from(inherited)).stderr(Stdio::piped());
@@ -288,23 +316,40 @@ fn look_at(dir: &Path, found: &mut Look) {
     }
 }
 
+/// The looks at the run directory of a life, one after another.
+struct Looks<'a> {
+    dir: &'a Path,
+    /// So many looks in a row without a change are the quiet limit.
+    limit: u64,
+    before: Look,
+    still: u64,
+}
+
+impl Looks<'_> {
+    /// The first look, with a limit of one look for each second of `quiet`.
+    fn new(dir: &Path, quiet: Duration) -> Looks<'_> {
+        let mut before = Look::new();
+        look_at(dir, &mut before);
+        Looks { dir, limit: quiet.as_secs().max(1), before, still: 0 }
+    }
+    /// Looks again, and says whether the limit is reached.
+    // @spec NC-GYM-CARD-PROOF-115, NC-GYM-CARD-PROOF-978
+    fn stands_still(&mut self) -> bool {
+        let mut now = Look::new();
+        look_at(self.dir, &mut now);
+        self.still = if now == self.before { self.still + 1 } else { 0 };
+        self.before = now;
+        self.still >= self.limit
+    }
+}
+
 /// Runs a life in its own process group and returns how it ended, with its stderr. It is stopped when nothing in its
 /// run directory `dir` changed for `quiet`, counted in looks; how long it runs does not matter.
 // @spec NC-GYM-CARD-PROOF-115, NC-GYM-CARD-PROOF-970, NC-GYM-CARD-PROOF-971, NC-GYM-CARD-PROOF-978
 pub(crate) fn run_life(command: &mut Command, dir: &Path, quiet: Duration) -> Result<(Ended, String), ProofError> {
-    let looks_of = |dir: &Path| {
-        let mut found = Look::new();
-        look_at(dir, &mut found);
-        found
-    };
-    let (mut before, mut still) = (looks_of(dir), 0);
-    let mut life = start_life(command, dir)?;
-    let ended = watch(&mut life.child, LOOK, &mut || {
-        let now = looks_of(dir);
-        still = if now == before { still + 1 } else { 0 };
-        before = now;
-        still >= quiet.as_secs().max(1)
-    });
+    let mut looks = Looks::new(dir, quiet);
+    let mut life = start_life(command, dir, &mut Waiting::of_command()?)?;
+    let ended = watch(&mut life.child, LOOK, &mut || looks.stands_still());
     let ended = ended.map_err(|e| ProofError::new(74, format!("wait for a life: {e}")))?;
     // The life is gone. A process that another thread is starting may still hold a copy of the handle.
     let _ = life.lock.unlock();

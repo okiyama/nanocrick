@@ -12,6 +12,9 @@ use nanocrick::NcError;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+#[cfg(test)]
+mod tests;
+
 /// Runs one suite: the one place that maps a [`Suite`] to its function.
 pub fn run_suite(suite: Suite, context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     match suite {
@@ -107,8 +110,8 @@ impl Scratch {
         Scratch { dir: named(""), before: named(".before"), rubbish: named(".rubbish") }
     }
     /// Removes a directory by way of the third name, so that it is gone from its own in one step.
-    fn discard(&self, dir: &Path) -> Result<(), ProofError> {
-        let clear = || rundir::OsDir.remove(&self.rubbish).map_err(|e| io_error(&self.rubbish, e));
+    fn discard(&self, dir: &Path, ops: &mut dyn DirOps) -> Result<(), ProofError> {
+        let mut clear = || ops.remove(&self.rubbish).map_err(|e| io_error(&self.rubbish, e));
         clear()?;
         if rename(dir, &self.rubbish)? {
             clear()?;
@@ -118,23 +121,23 @@ impl Scratch {
     /// An empty directory for the suite. With `keep`, what was there is set aside; what an earlier command set aside
     /// and never came back to is older and stays instead.
     // @spec NC-GYM-CARD-PROOF-977
-    fn prepare(&self, keep: bool) -> Result<(), ProofError> {
+    fn prepare(&self, keep: bool, ops: &mut dyn DirOps) -> Result<(), ProofError> {
         if !keep {
-            self.discard(&self.before)?;
+            self.discard(&self.before, ops)?;
         }
         if keep && !self.before.exists() {
             rename(&self.dir, &self.before)?;
         }
-        self.discard(&self.dir)?;
+        self.discard(&self.dir, ops)?;
         std::fs::create_dir_all(&self.dir).map_err(|e| io_error(&self.dir, e))
     }
     /// Keeps the new evidence when a case has run, and else brings the older one back.
     // @spec NC-GYM-CARD-PROOF-976
-    fn settle(&self, a_case_ran: bool) -> Result<(), ProofError> {
+    fn settle(&self, a_case_ran: bool, ops: &mut dyn DirOps) -> Result<(), ProofError> {
         if a_case_ran {
-            return self.discard(&self.before);
+            return self.discard(&self.before, ops);
         }
-        self.discard(&self.dir)?;
+        self.discard(&self.dir, ops)?;
         rename(&self.before, &self.dir).map(drop)
     }
 }
@@ -158,6 +161,8 @@ fn one_suite(suite: Suite, args: &AttackArgs) -> SuiteEnd {
     };
     let scratch = Scratch::of(tmp, suite);
     let alone = || -> Result<SuiteProcesses, ProofError> {
+        // Read by the cases, where a mistake in it would look like a failed case.
+        nc_conformance::cell::time_limit().map_err(ProofError::usage)?;
         let mut waiting = Waiting::of_command()?;
         let processes = hold_for_suite(&tmp.join(format!("attack-{}.processes.lock", suite.name())), &mut waiting)?;
         [&scratch.dir, &scratch.before].into_iter().try_for_each(|dir| wait_below(dir, &mut waiting))?;
@@ -170,11 +175,11 @@ fn one_suite(suite: Suite, args: &AttackArgs) -> SuiteEnd {
     };
     let run = || {
         let binary = std::env::current_exe().map_err(|e| io_error(Path::new("the running program"), e))?;
-        scratch.prepare(args.case.is_some())?;
+        scratch.prepare(args.case.is_some(), &mut rundir::OsDir)?;
         let ended = run_suite(suite, &SuiteContext { scale: args.scale, binary, scratch: scratch.dir.clone(), case: args.case.clone() });
         if args.case.is_some() {
             // An error ends a suite only before its first case.
-            scratch.settle(ended.as_ref().is_ok_and(|report| report.cases_passed + report.cases_failed > 0))?;
+            scratch.settle(ended.as_ref().is_ok_and(|report| report.cases_passed + report.cases_failed > 0), &mut rundir::OsDir)?;
         }
         ended
     };

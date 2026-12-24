@@ -300,16 +300,22 @@ fn kill_and_finish(run: &mut RunResult, seed: u64, reference: &Reference, lives:
     Ok(())
 }
 
-/// Starts `command` in a process group of its own, kills the group after `delay` and waits for the child.
+/// [`kill_after`] a delay.
+pub fn kill_life(command: &mut Command, delay: Duration) -> Result<Ending, ProofError> {
+    kill_after(command, &mut |_| std::thread::sleep(delay))
+}
+
+/// Starts `command` in a process group of its own, kills the group once `pause`, which gets the number of the child,
+/// has returned, and waits for the child.
 /// Whether the kill landed is read from how the child ended: one that has ended is not collected before the
 /// signal is sent, so its group number cannot belong to another process by then.
 // @spec NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-361
-pub fn kill_life(command: &mut Command, delay: Duration) -> Result<Ending, ProofError> {
-    command.stdin(input()).stdout(Stdio::null()).stderr(Stdio::piped());
+pub fn kill_after(command: &mut Command, pause: &mut dyn FnMut(u32)) -> Result<Ending, ProofError> {
+    command.stdin(input()?).stdout(Stdio::null()).stderr(Stdio::piped());
     let program = command.get_program().to_string_lossy().into_owned();
     let failed = |e: std::io::Error| ProofError::new(74, format!("{program}: {e}"));
     let child = spawn_in_group(command).map_err(failed)?;
-    std::thread::sleep(delay);
+    pause(child.id());
     kill_group(child.id());
     let end = child.wait_with_output().map_err(failed)?;
     Ok(match (end.status.signal(), end.status.code()) {

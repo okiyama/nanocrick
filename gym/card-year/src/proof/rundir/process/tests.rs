@@ -2,7 +2,7 @@
 //! Watching a life and waiting for locks, on shell scripts and hand-made directories.
 
 use super::super::super::common::code;
-use super::super::{lock_file, LIFE_LOCK};
+use super::super::{lock_file, DirOps, LIFE_LOCK};
 use super::*;
 use std::path::PathBuf;
 
@@ -62,7 +62,7 @@ fn a_life_whose_parent_lets_go_without_waiting_keeps_its_lock_and_sees_the_end_o
     let dir = scratch("let-go");
     let mut command = Command::new("sh");
     command.args(["-c", "cat; echo > input-ended; while [ ! -e go ]; do sleep 0.05; done"]).current_dir(&dir);
-    drop(start_life(&mut command, &dir).unwrap());
+    drop(start_life(&mut command, &dir, &mut Waiting::new(Duration::ZERO)).unwrap());
     drop(command);
     while !dir.join("input-ended").exists() {
         std::thread::sleep(Duration::from_millis(5));
@@ -97,23 +97,39 @@ fn every_lock_file_at_any_depth_is_waited_for_and_then_held() {
     }
 }
 
+/// Every line of the module `proof` that starts a process, but for the unit tests, with its file.
+fn starts(dir: &Path, found: &mut Vec<(String, String)>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.strip_prefix(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof")).unwrap().to_str().unwrap().to_owned();
+        if path.is_dir() {
+            starts(&path, found);
+        } else if name.ends_with(".rs") && !name.ends_with("tests.rs") {
+            let text = std::fs::read_to_string(&path).unwrap();
+            let starts = [".output()", ".spawn()", ".status().is_", ".status().map", ".status()?", "spawn_in_group(", "cell::run_limited"];
+            let lines = text.lines().map(str::trim).filter(|line| !line.starts_with("//"));
+            let other = |line: &&str| starts.iter().any(|s| line.contains(s)) || line.starts_with("use nc_conformance") && line.contains("run_limited");
+            found.extend(lines.filter(other).map(|line| (name.clone(), line.to_owned())));
+        }
+    }
+}
+
+// A suite starts its processes with `run_limited` or `run_life` of this module, or hands on `input()` itself.
 // @spec NC-GYM-CARD-PROOF-979
 #[test]
 fn no_suite_starts_a_process_except_through_the_functions_that_hand_on_the_lock() {
-    let proof = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
-    let suites = ["barriers.rs", "check.rs", "compare/payments.rs", "determinism.rs", "engine_attacks/pair.rs", "external.rs", "mutants.rs", "sim.rs"];
-    let mut wrong = Vec::new();
-    for file in suites {
-        let text = std::fs::read_to_string(proof.join(file)).unwrap();
-        let own = text.lines().any(|line| line.starts_with("use nc_conformance") && line.contains("run_limited"));
-        // Git and `cargo --version` end by themselves and work in no directory of the suite.
-        let null = text.lines().any(|line| line.contains("stdin(Stdio::null())") && !line.contains("rev-parse") && !line.contains("--version"));
-        let unset = text.lines().any(|line| line.contains("command.output()") && !line.contains("stdin("));
-        if own || null || unset {
-            wrong.push(file);
-        }
-    }
-    assert!(wrong.is_empty(), "{wrong:?}");
+    let mut found = Vec::new();
+    starts(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof"), &mut found);
+    found.retain(|(file, line)| {
+        // The command `measure` is no suite, and Git and `cargo --version` end by themselves and work in no directory of one.
+        let no_suite = file.starts_with("measure/") || file == "evidence.rs" && line.contains("\"git\"");
+        let asks = file == "mutants.rs" && (line.contains("rev-parse") || line.contains("--version"));
+        !(no_suite || asks || file == "rundir/process.rs" || file == "probe/toy.rs" || line.contains("input()?)"))
+    });
+    // `kill_after` sets the input of its command three lines above.
+    assert_eq!(found, [("external.rs".to_owned(), "let child = spawn_in_group(command).map_err(failed)?;".to_owned())]);
+    let external = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof/external.rs")).unwrap();
+    assert!(external.contains("command.stdin(input()?)"));
 }
 
 // @spec NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-965
@@ -131,4 +147,90 @@ fn a_lock_file_that_was_made_again_during_the_wait_is_waited_for_as_well() {
         let ended = waiting.join().unwrap();
         assert_eq!(ended.map_err(|e| e.exit), Err(75), "another holder has the file that is there");
     });
+}
+
+// @spec NC-GYM-CARD-PROOF-966
+#[test]
+fn a_life_is_not_even_started_while_another_process_holds_its_lock() {
+    let dir = scratch("life-refused");
+    let _held = lock_file(&dir.join(LIFE_LOCK)).unwrap().unwrap();
+    // Starting this program fails with 74, so 75 shows that the lock came first.
+    let refused = start_life(&mut Command::new("no such program"), &dir, &mut Waiting::new(Duration::ZERO)).unwrap_err();
+    assert_eq!((refused.exit, refused.code), (75, Some(code::LOCKED)), "{refused}");
+}
+
+// @spec NC-GYM-CARD-PROOF-966
+#[test]
+fn a_life_gets_the_lock_of_the_file_that_is_there_when_the_wait_is_over() {
+    let dir = scratch("life-made-again");
+    let path = dir.join(LIFE_LOCK);
+    let first = lock_file(&path).unwrap().unwrap();
+    std::thread::scope(|scope| {
+        let starting = scope.spawn(|| start_life(Command::new("sleep").arg("600"), &dir, &mut Waiting::new(Duration::from_secs(60))).unwrap());
+        std::thread::sleep(Duration::from_millis(300));
+        std::fs::remove_file(&path).unwrap();
+        drop(first);
+        let mut life = starting.join().unwrap();
+        let held = path.exists() && lock_file(&path).unwrap().is_none();
+        kill_group(life.child.id());
+        life.child.wait().unwrap();
+        assert!(held, "the life holds the lock of a file that is gone");
+    });
+}
+
+/// Does something to a directory whenever it is told to remove one, and removes nothing.
+struct AtRemoval<F>(F);
+
+impl<F: FnMut(&Path)> DirOps for AtRemoval<F> {
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        self.0(path);
+        Ok(())
+    }
+    fn sync_dir(&mut self, _: &Path) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-106
+#[test]
+fn the_locks_are_still_held_at_the_moment_the_directory_is_removed() {
+    let root = scratch("held-at-removal");
+    let locks = [root.join("command.lock"), root.join("killed").join(LIFE_LOCK), root.join("killed/lock")];
+    std::fs::create_dir(root.join("killed")).unwrap();
+    locks.iter().for_each(|path| std::fs::write(path, "").unwrap());
+    let mut removed = 0;
+    let mut ops = AtRemoval(|path: &Path| {
+        assert_eq!(path, root);
+        removed += 1;
+        locks.iter().for_each(|path| assert!(lock_file(path).unwrap().is_none(), "{} is free", path.display()));
+    });
+    remove_held(&root, &mut Waiting::new(Duration::ZERO), &mut ops).unwrap();
+    assert_eq!(removed, 1);
+    assert!(locks.iter().all(|path| lock_file(path).unwrap().is_some()));
+}
+
+fn sh(dir: &Path, script: &str) {
+    assert!(Command::new("sh").args(["-ec", script]).current_dir(dir).status().unwrap().success(), "{script}");
+}
+
+// No time passes between the looks, so only their number can count.
+// @spec NC-GYM-CARD-PROOF-115, NC-GYM-CARD-PROOF-970, NC-GYM-CARD-PROOF-978
+#[test]
+fn the_quiet_limit_counts_looks_and_every_kind_of_change_starts_it_again() {
+    let dir = scratch("looks");
+    sh(&dir, "mkdir -p images/deep; echo one > images/deep/f; touch -d @1000000000 images/deep/f; echo > other");
+    let mut looks = Looks::new(&dir, Duration::from_secs(3));
+    let changes = [
+        ("the size alone", "echo more >> images/deep/f; touch -d @1000000000 images/deep/f"),
+        ("the modification time alone", "touch -d @1000000001 images/deep/f"),
+        ("the inode alone", "cp images/deep/f new; touch -r images/deep/f new; mv new images/deep/f"),
+        ("a file that goes away", "rm other"),
+        ("a file that appears", "echo > images/other"),
+    ];
+    for (what, script) in changes {
+        assert_eq!([looks.stands_still(), looks.stands_still()], [false; 2], "before {what}");
+        sh(&dir, script);
+        assert!(!looks.stands_still(), "{what} is a change");
+    }
+    assert_eq!([looks.stands_still(), looks.stands_still(), looks.stands_still()], [false, false, true]);
 }

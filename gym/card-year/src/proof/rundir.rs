@@ -109,11 +109,15 @@ pub fn lock_command(dir: &Path) -> Result<CommandLock, ProofError> {
 
 /// Locks a file exclusively and without waiting, and creates it when it does not exist. `None` when the lock is held.
 pub fn lock_file(path: &Path) -> std::io::Result<Option<CommandLock>> {
-    let file = File::options().read(true).write(true).create(true).truncate(false).open(path)?;
-    match file.try_lock() {
-        Ok(()) => Ok(Some(CommandLock { file })),
-        Err(TryLockError::WouldBlock) => Ok(None),
-        Err(TryLockError::Error(e)) => Err(e),
+    loop {
+        let file = File::options().read(true).write(true).create(true).truncate(false).open(path)?;
+        match file.try_lock() {
+            Ok(()) if process::is_named(&file, path)? => return Ok(Some(CommandLock { file })),
+            // Removed between the two steps, perhaps by a kill run that made room for itself.
+            Ok(()) => {}
+            Err(TryLockError::WouldBlock) => return Ok(None),
+            Err(TryLockError::Error(e)) => return Err(e),
+        }
     }
 }
 

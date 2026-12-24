@@ -760,7 +760,7 @@ fn run_case(context: &SuiteContext, case: &Case) -> Result<SuiteReport, ProofErr
     } else {
         command.args(["--keep-images", "all"]);
     }
-    let output = command.stdin(super::rundir::process::input()).output().map_err(|e| io_error(&context.binary, &e))?;
+    let output = command.stdin(super::rundir::process::input()?).output().map_err(|e| io_error(&context.binary, &e))?;
     let ended = output.status.code() == Some(0);
     let name = |assertion: &str| format!("{}: {assertion}", case.id());
     report.assert(&name("run"), ended, || format!("{}: {command:?}: {}", case.id(), String::from_utf8_lossy(&output.stderr)));

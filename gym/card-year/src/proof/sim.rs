@@ -79,6 +79,10 @@ pub fn sim(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
         baselines.push((name.to_owned(), reference.baseline));
     }
     for (name, partitions) in stall_streams(scale).into_iter().filter(|(name, _)| needed(name)) {
+        // The one case has run: nothing that follows may end the suite with an error.
+        if context.case.is_some() && !results.is_empty() {
+            break;
+        }
         let stream = load(context, name)?;
         let reference = cases::reference(&stream, HANG_LIMIT)?;
         let cases = partitions.iter().flat_map(|p| stall_cases(name, &reference.baseline, p)).filter(|c| wanted(&c.id)).collect();

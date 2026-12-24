@@ -524,6 +524,13 @@ fn the_runs_and_their_lives_follow_one_another_on_one_thread() {
 
 // ---- Real processes -----------------------------------------------------------------------------
 
+/// Waits for something that happens in the end, on a machine of any speed.
+fn until(happened: impl Fn() -> bool) {
+    while !happened() {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 // The child starts a child of its own and notes its number.
 // @spec NC-GYM-CARD-PROOF-360
 #[test]
@@ -531,7 +538,9 @@ fn a_kill_from_outside_ends_the_whole_process_group_of_a_life_with_signal_9() {
     let dir = scratch("external-group");
     let mut life = Command::new("sh");
     life.arg("-c").arg("sleep 60 & echo $! > pid; wait").current_dir(&dir);
-    assert_eq!(kill_life(&mut life, Duration::from_secs(3)).unwrap(), Ending::Killed);
+    // Killed once the number is written, however long the shell takes for it.
+    let written = |_| until(|| std::fs::read_to_string(dir.join("pid")).is_ok_and(|pid| pid.ends_with('\n')));
+    assert_eq!(kill_after(&mut life, &mut { written }).unwrap(), Ending::Killed);
     let pid = super::read(&dir.join("pid"));
     // It is gone, or dead and not yet collected by its new parent.
     let gone = || std::fs::read_to_string(format!("/proc/{}/stat", pid.trim())).map_or(true, |stat| stat.contains(") Z "));
@@ -544,7 +553,9 @@ fn a_kill_from_outside_ends_the_whole_process_group_of_a_life_with_signal_9() {
 // @spec NC-GYM-CARD-PROOF-361
 #[test]
 fn a_life_that_ended_before_its_kill_is_told_from_one_that_was_killed() {
-    let end = |script: &str| kill_life(Command::new("sh").arg("-c").arg(script), Duration::from_secs(3)).unwrap();
+    // An ended child is not collected before the kill, so its state is there to read.
+    let ended = |id: u32| until(|| std::fs::read_to_string(format!("/proc/{id}/stat")).unwrap().contains(") Z "));
+    let end = |script: &str| kill_after(Command::new("sh").arg("-c").arg(script), &mut { ended }).unwrap();
     assert_eq!(end("exit 0"), Ending::Finished);
     let Ending::Failed(why) = end("echo lost >&2; exit 65") else { panic!("exit 65 is a failure") };
     assert!(why.contains("65") && why.contains("lost"), "{why}");
