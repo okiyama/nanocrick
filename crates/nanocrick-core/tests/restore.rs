@@ -193,6 +193,45 @@ fn ingress_reread_checks_crc_status_zero_fields_and_epoch_only() {
     assert_eq!((e.code, e.exit_code), ("NC-E-INPUT-MISSING", 66));
 }
 
+/// A header of epoch 0 is refused whatever it names: record 0, a record after data, the record after
+/// a CHECKPOINT of `sequence_id` 0 (which every run dead-letters) or one past the end of the ingress.
+// @spec NC-CORE-STATE-098
+#[test]
+fn check_ingress_refuses_every_header_of_epoch_0_without_reading_the_source() {
+    /// A source over records that counts the calls of `seek` and `pull`.
+    struct Counting(Vec<WireRecord>, u64, u32);
+    impl Source for Counting {
+        fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+            self.2 += 1;
+            let rest = self.0.get(self.1 as usize..).unwrap_or(&[]);
+            let n = rest.len().min(buf.len());
+            buf[..n].copy_from_slice(&rest[..n]);
+            self.1 += n as u64;
+            Ok(n)
+        }
+        fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
+            self.2 += 1;
+            self.1 = record_index;
+            Ok(())
+        }
+        fn len_records(&self) -> Option<u64> {
+            Some(self.0.len() as u64)
+        }
+    }
+    let recs = vec![data(1, 1), data(2, 2), checkpoint(0), data(3, 3), checkpoint(1)];
+    let mut wrong = vec![];
+    for offset in [0, 1, 2, 3, 4, 5, 6, u64::MAX] {
+        let mut src = Counting(recs.clone(), 0, 0);
+        let got = check_ingress(&mut src, Some(&restored_header(0, offset, 0, 0))).map_err(|e| (e.code, e.exit_code));
+        if got != Err(("NC-E-INPUT-MISMATCH", 65)) || src.2 != 0 {
+            wrong.push(format!("offset {offset}: {got:?} after {} calls", src.2));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    // Without a header it is a fresh start, which is not epoch 0 of an image.
+    assert_eq!(check_ingress(&mut Counting(recs, 0, 0), None).unwrap(), 0);
+}
+
 // @spec NC-CORE-STATE-037
 #[test]
 fn sinks_are_checked_against_committed_offsets_and_truncated() {

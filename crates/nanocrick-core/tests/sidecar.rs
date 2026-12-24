@@ -3,11 +3,11 @@
 mod common;
 use common::storage::{MemStorage, Recording};
 use common::*;
-use nc_core::nc_abi::{layout, profile, status, OpCtx, WireRecord, NC_ABI_VERSION};
+use nc_core::nc_abi::{bytemuck, layout, profile, status, OpCtx, SavepointHeader, WireRecord, NC_ABI_VERSION};
 use nc_core::pipeline::*;
 use nc_core::NcError;
 use std::io::ErrorKind;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 /// One call the pipeline made on the source or a sink.
@@ -476,4 +476,129 @@ fn a_restore_failing_before_selection_leaves_the_sinks_and_sidecar_untouched() {
     assert!(log.lock().unwrap().is_empty(), "{:?}", log.lock().unwrap());
     assert_eq!(std::fs::read(d.join("out.bin")).unwrap(), vec![7u8; 128 * 2]);
     assert!(!d.join("dlq.bin").exists());
+}
+
+/// The valid image `file` with its header changed by `f` and resealed; no slot byte changes.
+fn reheader(file: &Path, f: impl FnOnce(&mut SavepointHeader)) {
+    let mut b = std::fs::read(file).unwrap();
+    let mut h: SavepointHeader = bytemuck::pod_read_unaligned(&b[..128]);
+    f(&mut h);
+    b[..128].copy_from_slice(bytemuck::bytes_of(&h));
+    let crc = oracle_crc32(&b[..124]);
+    b[124..128].copy_from_slice(&crc.to_le_bytes());
+    let read = nc_core::savepoint::validate_bytes(&b).expect("a changed header under a new CRC is a valid image");
+    assert_eq!((read.epoch_id, read.ingress_record_offset), (h.epoch_id, h.ingress_record_offset));
+    std::fs::write(file, b).unwrap();
+}
+
+/// A run directory whose only image is that of epoch 2 of `stream()`.
+fn only_epoch_2(name: &str) -> PathBuf {
+    let (d, log) = (tmpdir(name), new_log());
+    run(&d, source(&stream(), true, &log), &Run { stop_at: Some(2), ..ONE }, &log).unwrap();
+    std::fs::remove_file(file_a(&d.join("sp"))).unwrap();
+    assert_eq!(read_header(&file_b(&d.join("sp"))).epoch_id, 2);
+    d
+}
+
+/// A run refuses an image of epoch 0 with one error, whatever else its header holds, and leaves the
+/// sinks and the sidecar as they were.
+// @spec NC-CORE-STATE-097, NC-CORE-RT-075
+#[test]
+fn a_run_refuses_every_image_of_epoch_0_before_it_touches_a_sink_or_the_sidecar() {
+    fn set(h: &mut SavepointHeader, [ingress, egress, dlq, slab]: [u64; 4]) {
+        h.ingress_record_offset = ingress;
+        h.egress_record_offset = egress;
+        h.dlq_record_offset = dlq;
+        h.slab_write_offset = slab;
+    }
+    let after = VALID[1] + 1;
+    let cases: [(&str, fn(&mut SavepointHeader)); 10] = [
+        ("the offsets of epoch 2", |_| {}),
+        ("a later ingress offset", |h| h.ingress_record_offset += 1),
+        ("the offset after a CHECKPOINT of sequence_id 0", |h| h.ingress_record_offset += 2),
+        ("every offset 0, the slots of epoch 2", |h| set(h, [0; 4])),
+        ("every offset and the time 0", |h| {
+            set(h, [0; 4]);
+            h.barrier_timestamp_ns = 0;
+        }),
+        ("only a slab offset", |h| set(h, [0, 0, 0, 4096])),
+        ("only an egress offset", |h| set(h, [0, 1, 0, 0])),
+        ("only a DLQ offset", |h| set(h, [0, 0, 1, 0])),
+        ("an egress offset above the sink's length", |h| set(h, [0, 1000, 0, 0])),
+        ("an ingress offset past the end", |h| h.ingress_record_offset = 1000),
+    ];
+    // Record `after + 1` is a CHECKPOINT that every run dead-letters.
+    let mut recs = stream();
+    recs[after as usize + 1] = checkpoint(0);
+    let mut wrong = vec![];
+    for (what, change) in cases {
+        for sinks_exist in [true, false] {
+            let d = only_epoch_2("epoch-0");
+            reheader(&file_b(&d.join("sp")), |h| {
+                h.epoch_id = 0;
+                change(h);
+            });
+            let files = [d.join("out.bin"), d.join("dlq.bin"), file_b(&d.join("sp"))];
+            for f in &files[..2] {
+                if sinks_exist {
+                    std::fs::write(f, vec![7u8; 128 * 9]).unwrap();
+                } else {
+                    std::fs::remove_file(f).unwrap();
+                }
+            }
+            let read = || files.each_ref().map(|f| std::fs::read(f).ok());
+            let (before, log) = (read(), new_log());
+            let got = run(&d, source(&recs, true, &log), &ONE, &log).map(|r| r.stop).map_err(|e| (e.code, e.exit_code));
+            let touched: Vec<Ev> = log.lock().unwrap().iter().filter(|e| matches!(e, Ev::Truncate(..) | Ev::Push(..) | Ev::RestoreSidecar(_))).cloned().collect();
+            if got != Err(("NC-E-INPUT-MISMATCH", 65)) || !touched.is_empty() || read() != before {
+                wrong.push(format!("{what}, sinks exist {sinks_exist}: {got:?}, files unchanged {}, calls {touched:?}", read() == before));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} of 20 cases: {wrong:#?}", wrong.len());
+}
+
+/// The checks before the ingress check name the error of an image of epoch 0 that they reject, and an
+/// image of epoch 0 beside a valid one of a later epoch is not selected.
+// @spec NC-CORE-STATE-033, NC-CORE-STATE-034
+#[test]
+fn selection_and_config_compare_come_before_the_refusal_of_epoch_0() {
+    let log = new_log();
+    let d = only_epoch_2("epoch-0-twice");
+    let (a, b) = (file_a(&d.join("sp")), file_b(&d.join("sp")));
+    reheader(&b, |h| h.epoch_id = 0);
+    std::fs::copy(&b, &a).unwrap();
+    let e = run(&d, source(&stream(), true, &log), &ONE, &log).unwrap_err();
+    assert_eq!((e.code, e.exit_code), ("NC-E-INVARIANT", 70), "two images of epoch 0");
+    std::fs::remove_file(&a).unwrap();
+    reheader(&b, |h| h.profile_id = profile::ENTITY);
+    let e = run(&d, source(&stream(), true, &log), &ONE, &log).unwrap_err();
+    assert_eq!((e.code, e.exit_code), ("NC-E-SAVEPOINT-CONFIG", 78), "epoch 0 and another profile");
+
+    let d = tmpdir("epoch-0-beside");
+    run(&d, source(&stream(), true, &log), &Run { stop_at: Some(2), ..ONE }, &log).unwrap();
+    reheader(&file_a(&d.join("sp")), |h| h.epoch_id = 0);
+    let log = new_log();
+    let r = run(&d, source(&stream(), true, &log), &ONE, &log).unwrap();
+    assert_eq!((r.stop, r.last_epoch), (StopReason::EndOfStream, 3));
+    assert_eq!(log.lock().unwrap()[0], Ev::Seek(VALID[1]), "the run resumed from epoch 2");
+}
+
+/// A host starts a stream from slots it prepared: an image of epoch 5 at ingress offset 1, and the
+/// CHECKPOINT of epoch 5 at the head of the ingress.
+// @spec NC-CORE-STATE-035, NC-CORE-STATE-036
+#[test]
+fn prepared_state_starts_a_stream_whose_first_record_is_its_checkpoint() {
+    let (d, log) = (tmpdir("prepared"), new_log());
+    let state = nc_core::state::StateTable::new(SLOTS);
+    let mut slot = [0u8; 64];
+    slot[0] = 100;
+    state.write_slot(1, &slot);
+    std::fs::write(file_a(&d.join("sp")), nc_core::savepoint::image(&state, profile::ACCOUNT, &header(5, 1, 0, 0))).unwrap();
+    let recs = [checkpoint(5), data(1, 1), data(2, 1), checkpoint(6), eos()];
+    let r = run(&d, source(&recs, false, &log), &ONE, &log).unwrap();
+    assert_eq!((r.records_in, r.records_dlq, r.last_epoch, r.stop), (4, 0, 6, StopReason::EndOfStream));
+    let out: Vec<u64> = read_records(&d.join("out.bin")).iter().map(|r| r.sequence_id).collect();
+    assert_eq!(out, [1, 2]);
+    assert_eq!(std::fs::read(file_b(&d.join("sp"))).unwrap()[4096 + 64], 102, "two records on the prepared 100");
 }
