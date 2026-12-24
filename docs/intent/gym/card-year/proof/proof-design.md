@@ -274,7 +274,7 @@ Version-2 streams have neither goldens nor texts. The oracle judges them at ever
 | `power` | `short`, `hostile-short`; restarted runs of both; 3 mixed cases per cut | 8 mixed cases | 64 mixed cases |
 | `matrix` | `golden`, `hostile`, `dense`, `hostile-payments`, 21 cells each (§7) | `golden`, `hostile`, `dense`, `dense-hostile`, `payments`, `hostile-payments` in full | `slice` |
 | `invariants` | `golden`, `hostile`, `payments`, `hostile-payments`; one killed run of `hostile-short` | each `hostile-<kind>` and `hostile-payments-<kind>`, `dense` | `slice` |
-| `oracle` | `short`, `hostile-short`, `golden`, `hostile`, `dense`, `payments`, `hostile-payments`, every barrier; the payment cases and `calendar` (§9.3); `golden` and P0 at both rules versions | each `hostile-<kind>` and `hostile-payments-<kind>`, `dense-hostile`; `slice`, last barrier | `slice`, every barrier; ten more seeds each of `golden` and `payments` |
+| `oracle` | `short`, `hostile-short`, `golden`, `hostile`, `dense`, `payments`, `hostile-payments`, every barrier; the payment cases and `calendar` (§9.3); `golden` and P0 at both rules versions | each `hostile-<kind>` and `hostile-payments-<kind>`, `dense-hostile`; `slice`, last barrier; three more seeds each of `slice` and `payments`, every barrier | `slice`, every barrier; ten more seeds each of `golden` and `payments`; `year` and two more seeds of it, every barrier (§9.2) |
 | `determinism` | `short`, `hostile-short`, `payments`; `hostile-short` in the partition `1,1,1` as well | `golden` | `slice` |
 | `engine` | `short`, `hostile-short` for the DLQ halves, the same at every scale | — | — |
 | `external` | `hostile`, `dense`, the same at every scale; not part of `all` | — | — |
@@ -791,7 +791,22 @@ The generator asks the oracle which purchases to clear and which minimum a cardh
 
 **The comparison is attacked too.** A test changes one byte in each of a slot, an egress record and a DLQ record of a finished run, and requires `compare` to report exactly that place. The slot is changed in a kept image whose hashes are then recomputed; otherwise the image would be refused as invalid before any slot is looked at.
 
-**What the suite `oracle` does not show.** Its runs write to sinks and storage in memory, so it says that the operators, settlement and the engine compute what the rules say, and nothing about the files a run leaves: a file sink that damaged every record would pass it. That the files hold those results is the claim of `card-year compare DIR`, which reads the sinks and images of a run from disk, and of the suite `matrix`, whose processes run the binary over real files and are held to the same expected outputs as its cells (§7). A case that ends with an error is a failed case: the suite reports it, runs the others and does not pass.
+**World sets at every barrier.** The table of `year` is so large, and its savepoints so many, that no run can keep all its images, neither in memory nor sensibly on disk. A case of `attack oracle` that compares every barrier of `slice` or `year`, with the set's own seed or another, therefore runs the pipeline twice in memory over one stream:
+
+1. The first run goes to its end and keeps the header of each commit and both outputs.
+2. The second hands over each image when its commit closes and waits until the image is taken. The comparison above steps the oracle to that barrier, compares every slot, drops the image and takes the next one.
+
+The header of each image must be the one the first run committed for that epoch. It holds the `state_root` and the three offsets, so the images that are compared stand for the run whose outputs are compared. Beside the savepoint pair of the second run at most one image waits to be compared. On disk the case has the stream and its manifest, nothing else.
+
+Such a case has a floor of its own: one savepoint for each day of the set's range and the one at its start, 367 for `year` and 32 for `slice`. A case that compared fewer fails, also under `--case`, where the floors of §1.3 do not apply. The numbers are written down in the suite and not taken from the stream, so that a stream that came out too short is noticed. The suite prints for every case how many savepoints it compared.
+
+The cases run on the pool like all others. Nothing in them depends on time, and the memory of three years at once is a few tables each. Those of `year` are handed out first, because the longest case bounds the time of the suite.
+
+The seeds are fixed numbers, and a case id ends in its seed, as in `year-seed-9001`. A seed whose stream the generator refuses, for example because an account makes more requests than it has approval slots, is a failed case and not a skipped one.
+
+**A defect that passes.** The comparison at the last barrier cannot see an error that is gone by then. A test gives the suite a pipeline whose settlement changes one byte of a cut statement at one TICK in the middle of the stream and puts it back at the next. The outputs and the last table are right. The case has to fail and name the savepoint, the slot and the field.
+
+**What the suite `oracle` does not show.** Its runs write to sinks and storage in memory, so it says that the operators, settlement and the engine compute what the rules say, and nothing about the files a run leaves: a file sink that damaged every record would pass it. That the files hold those results is the claim of `card-year compare DIR`, which reads the sinks and images of a run from disk, and of the suite `matrix`, whose processes run the binary over real files and are held to the same expected outputs as its cells (§7). `compare DIR --epochs all` makes the comparison at every savepoint over files too, and needs no kept image for it: the images made again come from a run over real files, one at a time, and each must have the `state_root` of the run in `DIR`. No suite does this for `year`. A case that ends with an error is a failed case: the suite reports it, runs the others and does not pass.
 
 ### 9.3 Payments at their edges
 
@@ -1022,7 +1037,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R8, in part | A payment is credited exactly once, by the step that ends its window; each statement asks for the minimum of the rules leaf; an account is marked past due exactly when the credits have not reached that minimum by the step that closes the due day | §9 over `payments` and `hostile-payments`; the cases and `calendar` of §9.3, for every cycle day and each branch of the minimum but its upper bound; V19 to V23 in §8; kills over both streams in §5 |
 | R9 | One seed gives one output | §11.1 |
 | R10 | A malformed record of the kinds the mutations produce reaches the dead letters with the right reason, in order, without a crash | §9 over `hostile`, N3, N9 |
-| R11 | Year rollover, 29 February, and more than one statement per account | `calendar` in §9.3 and `payments` in §3 at every scale; `year` under kills, and against the oracle at its last barrier, at the scale `long` only |
+| R11 | Year rollover, 29 February, and more than one statement per account | `calendar` in §9.3 and `payments` in §3 at every scale; at the scale `long` only, `year` against the oracle at every barrier, for three seeds (§9.2), and `year` under kills, with the last barrier compared |
 
 ### 13.2 Not attacked, or known to be false
 
@@ -1058,7 +1073,9 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | The checker shares no rule with the pipeline or the oracle | Shown by a scan for words only: a test looks in `check.rs` and `check_cmd.rs` for the names of the modules `ops`, `settle` and `predict` and of the oracle. A rule reached through another module, or copied, passes it. The slot layouts and the constants of the minimum payment come from the module `wire`, which the pipeline uses too |
 | — | A kill inside the commit of an image that holds an uncredited payment, or in the restore from one | The case `P2-uncredited` (§5.5) kills directly after such a commit. No kill is aimed at a call of the commit itself or of the restore that follows, nor at the image of P21 |
 | — | Two cycles closed by one step while payments arrive, and a statement never tested because the next was cut first | No case states values for them. A fixture reaches them only by chance |
-| — | The state of `year` is right at every barrier | Only the last barrier is compared with the oracle, and no invariant is evaluated at any barrier of `year` |
+| — | The invariants hold at every barrier of `year` | No suite evaluates an invariant at any barrier of `year`. The comparison with the oracle reaches every one of them (§9.2) |
+| — | The files of a run over `year` hold the right state at every savepoint | The comparison at every barrier is over a run in memory. Of the killed run, which writes files, the last barrier and both outputs are compared with the oracle, and the `epoch` lines with those of its reference. `card-year compare DIR --epochs all` would show it; no suite runs it over `year` |
+| — | Engine and oracle agree for every seed | Shown for the seeds of §3 only: the default of each set, two further ones of `year`, three of `slice`, ten each of `golden` and `payments`. All of them draw from the same parameters, so none reaches a situation those cannot produce |
 | — | An image of a version-1 run resumed under version 2 | Refused by the run tag. Only a test of the engine leaf shows it (`NC-GYM-CARD-ENGINE-RUN-147`) |
 | — | Every text of a version-1 run to the byte | Four texts over `golden` are (§3). `report decisions`, `generate`, `mutate` and `check-stream`, a kill list, and the text of a resumed run or of a hostile stream have a required form only |
 | — | The section *Measurements* names everything its numbers depend on | It gives no date, generator version or profile overrides (`RUSTFLAGS`, `CARGO_PROFILE_RELEASE_*`), and it calls a WSL2 kernel whose release name lacks "WSL2" native Linux |
@@ -1106,6 +1123,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | X10 | The garbage tail always has one shape | Seeded lengths and content, partial records included (§5.3) |
 | X11 | A check is made only under a condition that never holds, and reports no failure | Evaluated counts per assertion with a floor (§1.3) |
 | X12 | Most planned kills come after the process has finished | Not landed is counted apart; in §5 it fails the run, in §5.7 the kill is drawn again up to a bound |
+| X13 | "Every barrier" of a long stream was only some of them, or the images compared came from another run than the outputs | A floor of savepoints written down for each world set; the header of every image must be the one of the run whose outputs are compared (§9.2) |
 
 ## 15. Tiers
 
@@ -1218,7 +1236,11 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Origin of the version-1 texts** | A program that knows version 1 alone, at a named revision; no command renews them | Written by `--write-golden` with the goldens; made by the first program that has payments | A changed word would be written into the file that should reveal it. |
 | **What runs the payment cases** | `card-year run`, stopped by `--stop-at-epoch` | `assemble` in memory; a kill | The start checks belong to what a user runs. A kill at a chosen call is the business of §5. |
 | **Host checks in V22** | The engine's validation | Written out a second time | The clean barriers rest on it already. The oracle, which has its own, covers an error in it. |
-| **`year` against the oracle** | The killed run only | A second, unkilled run in the suite `oracle`; a run of explicit plans over `year` whose reference is compared, as over every other stream | The kill run has an unkilled reference with the same digest, so a further year would show nothing new. A run of explicit plans would add a reference and a killed run of its own to the longest case of the suite. |
+| **`year` against the oracle** | Two unkilled runs in memory in the suite `oracle`, every barrier; of the killed run, the last barrier | The killed run at every barrier; a run of explicit plans over `year` whose reference is compared, as over every other stream | The killed run ends with the digest and the `epoch` lines of its reference, so one comparison of its end ties it to the oracle, and the barriers between need no kill. A run of explicit plans would add a reference and a killed run of its own to the longest case of `kills`. |
+| **Where the images of a world set come from** | A second run that hands them over one at a time | Keeping every image, as for the fixtures; one run, with the oracle stepped while its `epoch` lines still come in | The images of a year exceed any memory at hand. With one run the header of an image could be compared only with itself, and the comparison would need a second form that knows the commits only as they happen. With two it is the one `compare` uses, and a run that does not repeat itself is noticed. The cost is a second run. |
+| **`year` over files at every barrier** | Left to `card-year compare DIR --epochs all`, by hand | A case of the suite that runs the binary over `year` and compares its directory | The payment cases and `calendar` compare runs over files at every barrier, and the file adapters do not know how long a stream is. The case would write every image of the year twice for that. |
+| **Savepoints a world set must have** | A number in the suite | The CHECKPOINT count of the manifest; the days of the parameters | Both shrink with a stream that is made too short. |
+| **Seeds that `release` adds** | Of `slice` and `payments`, at every barrier | Of `golden`; the last barrier only, as for the set's own seed | `golden` is `slice` with few accounts, and `long` has ten seeds of it. With images handed over one at a time, every barrier needs no more memory than the last one. |
 | **A killed run that failed another check** | Compared with the oracle all the same, where it reached its end, and its outputs stay | Compared only when everything else passed | The comparison tells whether the outputs are wrong or only the course of the run, and after a run that long that is worth knowing at once. |
 | **Where kills land at rules version 2** | Counted in lines of the report | A floor for each rules version at every scale | The commit does not know what the bytes mean, so a kill inside it is the same attack at both versions. Floors of their own would need many more kills at every scale. The one instant that is special to payments has an aimed kill, `P2-uncredited`. |
 | **Manifest with an unknown rules version that the reader refuses first** | The commands look for the version in the text and name it, with `CARD-E-MANIFEST` | The reader's own message | The reader stops at a payment line that it does not expect at that version. Its message would send the user after a wrong line, when the program is too old for the stream. |
@@ -1227,7 +1249,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Killer of a payment mutant** | The cheapest payment case whose stated values the mutant breaks | The comparison of pipeline and oracle over a whole stream | A case fails with the name of the rule and in a short run. A long stream meets the situation only by chance. |
 | **Mutant of the mark that moves to the next statement** | Both halves in one mutant: not set on the statement, not cleared on the ledger | One half alone | The defect meant is a cut that forgets the mark. One half alone is another defect, a mark that is doubled or lost. |
 | **Goldens for version-2 streams** | None | Goldens for `payments` and `hostile-payments` | They would guard only a change made alike in both programs, which the cases of §9.3 cover for the payment rules, and would be rewritten with each change of the generator. |
-| **`year` under kills** | One schedule of 100 kills at the scale `long`, with only the last barrier compared | 300 kills as over `slice`; every barrier | Each restart reads the whole table of a year. The barriers between are covered by the smaller streams. |
+| **`year` under kills** | One schedule of 100 kills at the scale `long`, with only the last barrier compared | 300 kills as over `slice`; every barrier | Each restart reads the whole table of a year. The barriers between are compared in the suite `oracle`, without kills. |
 | **Suites without the pool** | `external` and `mutants` | `external` alone | Every mutant is built in the one shared copy of the workspace, so two at a time would overwrite each other. |
 | **Life of `external` that ended before its kill** | Another draw only after exit status 0; any other end fails the run and keeps its directory | Another draw after any end | A life that failed by itself is a finding, and another draw would delete its traces. |
 | **What a larger scale keeps of a smaller one** | Every stream and every topology | Every case id | The full product of `matrix` holds the topologies of the default cells under explicit values, so running them again under their old ids would add nothing. |
@@ -1249,8 +1271,7 @@ Requests that arise from the attack suite. Those of the pipeline itself are in `
 Open:
 
 1. Whether the full product of commit and restore kills (§5.6) fits the long tier for more than one epoch.
-2. Whether kept images at every barrier are affordable for a full year, or `compare` should stream the oracle and the engine side by side. Until then `year` is compared at its last barrier only.
-3. Whether 100 kills over `year` fit the long tier beside the rest.
+2. Whether 100 kills over `year` fit the long tier beside the rest.
 
 ## References
 
