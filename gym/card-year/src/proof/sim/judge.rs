@@ -2,8 +2,8 @@
 //! The requirements of both sweeps as functions of what was observed (`proof-design.md` §6). None of them runs
 //! anything, so each can be shown a run that breaks it.
 
-use super::cases::FlipRow;
-use super::runner::{Ending, StallSeen, SweepStream};
+use super::cases::{FlipRow, STALL_LENGTHS};
+use super::runner::{Ending, StallPlan, StallSeen, SweepStream};
 use super::tally::CaseResult;
 use crate::proof::check::{check_image, CheckInput, CheckReport};
 use crate::proof::image::Image;
@@ -78,11 +78,22 @@ pub fn judge_order(log: &[OpEntry], result: &mut CaseResult) {
     result.check(ORDER, violations.is_empty(), || violations.join("; "));
 }
 
-/// Enters [`RESUME`]: the restart has to be positioned at `offset`.
+/// Whether a write of `whole`'s bytes at `offset` was torn after `at` of them: `found` has these, and past them what
+/// `before` had. `whole` is the file after the same write in one piece.
+// @spec NC-GYM-CARD-PROOF-774
+pub fn is_torn(before: &[u8], whole: &[u8], found: &[u8], offset: usize, at: usize) -> bool {
+    let mut torn = before.to_vec();
+    torn.resize(before.len().max(offset + at), 0);
+    let Some(written) = whole.get(offset..offset + at) else { return false };
+    torn[offset..offset + at].copy_from_slice(written);
+    torn == found
+}
+
+/// Enters [`RESUME`]: the restart has to be positioned at `offset`, that of the predicted survivor.
 // @spec NC-GYM-CARD-PROOF-272
-pub fn judge_resume(offset: u64, observed: &Observed, result: &mut CaseResult) {
+pub fn judge_resume(offset: Option<u64>, observed: &Observed, result: &mut CaseResult) {
     let found = observed.last_seek;
-    result.check(RESUME, found == Some(offset), || format!("required the source at record {offset}, found it at {found:?}"));
+    result.check(RESUME, offset.is_some() && found == offset, || format!("required the source at record {offset:?}, found it at {found:?}"));
 }
 
 /// Enters [`NO_HANG`], [`FINISHES`] and, for a run that finished, [`OUTPUTS`] and [`INVARIANTS`].
@@ -158,13 +169,16 @@ pub fn stall_note(id: &str, seen: &StallSeen) -> String {
     format!("{id}: ended {why}, {} records handed out", seen.handed_out)
 }
 
-/// A sink for which the source handed out 64 records or more during no stall of a multi-stage partition (PROOF-298).
-// @spec NC-GYM-CARD-PROOF-298
-pub fn stall_reach_gaps(stalls: &[(SinkKind, &'static [usize], StallSeen)]) -> Vec<String> {
-    let gap = |sink: SinkKind| {
-        let most = stalls.iter().filter(|(s, partition, _)| *s == sink && partition.len() > 1).map(|(_, _, seen)| seen.handed_out).max().unwrap_or(0);
+/// Each sink for which the source handed out 64 records or more during no stall of a multi-stage partition (PROOF-298),
+/// and each sink and length for which it handed out none during any (PROOF-777).
+// @spec NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-777
+pub fn stall_reach_gaps(stalls: &[(StallPlan, &'static [usize], StallSeen)]) -> Vec<String> {
+    let gap = |sink: SinkKind, lengths: &[u64], required: u64| {
+        let of = stalls.iter().filter(|(plan, partition, _)| plan.sink == sink && lengths.contains(&plan.length) && partition.len() > 1);
+        let most = of.map(|(_, _, seen)| seen.handed_out).max().unwrap_or(0);
         let name = super::cases::sink_name(sink);
-        (most < 64).then(|| format!("stalls of the sink {name} in a multi-stage partition: required 64 records handed out during one, found at most {most}"))
+        (most < required).then(|| format!("stalls of the sink {name} for {lengths:?} records in a multi-stage partition: required {required} records handed out during one, found at most {most}"))
     };
-    [SinkKind::Egress, SinkKind::Dlq].into_iter().filter_map(gap).collect()
+    let of_sink = |sink| STALL_LENGTHS.map(|length| gap(sink, &[length], 1)).into_iter().chain([gap(sink, &STALL_LENGTHS, 64)]);
+    [SinkKind::Egress, SinkKind::Dlq].into_iter().flat_map(of_sink).flatten().collect()
 }

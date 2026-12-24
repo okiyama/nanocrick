@@ -513,10 +513,10 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-288** — When a bit is flipped in the older of two valid images, `card-year attack sim` shall require the restart to restore the newer image and to finish with the outputs of a run without faults.
 - [ ] **NC-GYM-CARD-PROOF-289** — When a bit is flipped in the newer of two valid images, `card-year attack sim` shall require the restart to restore the older image and to finish with the outputs of a run without faults.
 - [ ] **NC-GYM-CARD-PROOF-290** — When a bit is flipped in each of two valid images or in the only valid one, `card-year attack sim` shall require the restart to fail with `NC-E-SAVEPOINT-INVALID`.
-- [ ] **NC-GYM-CARD-PROOF-291** — When a restart fails because no image is valid, `card-year attack sim` shall require both sinks to be unchanged.
+- [ ] **NC-GYM-CARD-PROOF-291** — When a restart fails because no image is valid, `card-year attack sim` shall require both sinks to be unchanged, where before the restart each of them holds at least one record.
 - [ ] **NC-GYM-CARD-PROOF-292** — When `card-year attack sim` runs, it shall flip bits in each of the six image regions header, header-page tail, slots, slot tail, Merkle leaves and trailer tail, for each of the rows older of two, newer of two, both of two and the only one.
 - [ ] **NC-GYM-CARD-PROOF-490** — `card-year attack sim` shall flip 1 seeded bit per region and row at scale `fast`, 4 at `release` and 16 at `long`.
-- [ ] **NC-GYM-CARD-PROOF-491** — `card-year attack sim` shall make the bit flips of the only image after epoch 1 and those of two images after the middle epoch, `E / 2` rounded up.
+- [ ] **NC-GYM-CARD-PROOF-491** — `card-year attack sim` shall make every bit flip after the middle epoch, `E / 2` rounded up, and shall remove the older of the two images before it flips a bit in the only one.
 - [ ] **NC-GYM-CARD-PROOF-293** — When a bit is flipped in the older or the newer of two valid savepoint files of a real run directory, `card-year attack sim` shall require `card-year run` to exit 0 with the digest of a run without faults.
 - [ ] **NC-GYM-CARD-PROOF-492** — When a bit is flipped in both of two valid savepoint files of a real run directory, or in the only one, `card-year attack sim` shall require `card-year run` to exit 65 with `NC-E-SAVEPOINT-INVALID`.
 - [ ] **NC-GYM-CARD-PROOF-294** — When `card-year attack sim` stalls a sink, the stall shall begin at the `push` that carries the chosen record of that sink.
@@ -525,7 +525,11 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-296** — When a stalled run finishes, `card-year attack sim` shall fail unless its outputs equal those of a run without faults.
 - [ ] **NC-GYM-CARD-PROOF-297** — When `card-year attack sim` ends, it shall print for each stall whether `nc_dst::io::stall` ended it by its length, by the end of the input or because the source stopped moving.
 - [ ] **NC-GYM-CARD-PROOF-298** — If, for the egress sink or for the DLQ sink, the source handed out 64 or more records during no stall in a multi-stage partition, then `card-year attack sim` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-777** — If, for one of the two sinks and one of the lengths of PROOF-295, the source handed out no record during any stall of that sink and length in a multi-stage partition, then `card-year attack sim` shall fail.
 - [ ] **NC-GYM-CARD-PROOF-299** — If the landed count of crashes, torn writes, torn headers, bit flips in any pair of region and row, or stalls of either sink in `card-year attack sim` is 0 or differs from the planned count, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-771** — If the number of different cases that `card-year attack sim` ran over a stream for crashes, torn writes, torn headers, bit flips in a pair of region and row, or stalls of a sink differs from the number that the operation log of the run without faults and the scale give, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-773** — If `card-year attack sim` did not flip bits in a real run directory for each of the four rows older of two, newer of two, both of two and the only one, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-774** — When `card-year attack sim` tears a write after `k` bytes, it shall count the tear as landed only if the file then holds the first `k` bytes of the write and past them the bytes it held before the write.
 - [ ] **NC-GYM-CARD-PROOF-494** — `card-year attack sim` shall count a stall as landed when it has begun.
 - [ ] **NC-GYM-CARD-PROOF-300** — If `savepoint::validate_bytes` accepts an image in which `card-year attack sim` flipped a bit, then the suite shall fail.
 
@@ -596,7 +600,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Lost unsynced writes
 
 - [ ] **NC-GYM-CARD-PROOF-342** — `card-year attack power` shall run over `short` at every scale.
-- [ ] **NC-GYM-CARD-PROOF-343** — Where the scale is `long`, `card-year attack power` shall also run over `hostile-short`.
+- [ ] **NC-GYM-CARD-PROOF-343** — `card-year attack power` shall also run over `hostile-short` at every scale.
 - [ ] **NC-GYM-CARD-PROOF-344** — When the lost-write model cuts the power, it shall keep every effect on a file that a completed `sync_data` of that file or a completed `sync` of that sink covered.
 - [ ] **NC-GYM-CARD-PROOF-345** — When the lost-write model cuts the power, it shall keep or lose each unsynced length change and each 4 KiB page piece of each unsynced write on its own, by seeded choice.
 - [ ] **NC-GYM-CARD-PROOF-509** — When the lost-write model cuts the power, it shall apply the kept effects on a file to its synced content in the order in which they were issued.
@@ -605,7 +609,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-511** — When the lost-write model keeps a rename whose file's creation was lost, the file shall exist under its new name.
 - [ ] **NC-GYM-CARD-PROOF-347** — If a file was synced and its creation or rename was not covered by a `sync_dir`, then the lost-write model shall be able to lose the file's name at a power cut.
 - [ ] **NC-GYM-CARD-PROOF-348** — The lost-write model shall treat `start_writeback` as making nothing durable.
-- [ ] **NC-GYM-CARD-PROOF-349** — When `card-year attack power` runs, it shall cut the power after every storage call and every sink sync of a run.
+- [ ] **NC-GYM-CARD-PROOF-349** — When `card-year attack power` runs, it shall cut the power after every storage call and every sink sync of an uninterrupted run, and after every one that precedes the second commit of a run restarted from epoch 1 and of one restarted from the middle epoch, `E / 2` rounded up, where each restarted run finds in both sinks a tail that no epoch counts.
+- [ ] **NC-GYM-CARD-PROOF-770** — When `card-year attack power` cuts the runs of PROOF-349, it shall also cut the power after every `push` of at least one record to a sink and after every `truncate` of a sink.
 - [ ] **NC-GYM-CARD-PROOF-350** — When `card-year attack power` cuts the power after a call, it shall run the case in which every unsynced effect is lost, the case in which every one is kept, and as many seeded mixed cases as the scale asks for.
 - [ ] **NC-GYM-CARD-PROOF-512** — `card-year attack power` shall run 3 seeded mixed cases per cut at scale `fast`, 8 at `release` and 64 at `long`.
 - [ ] **NC-GYM-CARD-PROOF-351** — When the power is cut after a commit closed and before the next commit opens, `card-year attack power` shall require the restart to resume from the closed epoch.
@@ -617,6 +622,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-356** — When `card-year attack power` runs over `short` without its first CHECKPOINT and without creating the sinks and syncing their directory first, it shall require that every restart either fails with `NC-E-SINK-SHORT` or finishes with the outputs of a run without faults.
 - [ ] **NC-GYM-CARD-PROOF-357** — When `card-year attack power` runs with a model whose `sync_data` and sink `sync` make nothing durable, it shall require at least one restart that breaks a requirement the suite makes of the correct model.
 - [ ] **NC-GYM-CARD-PROOF-358** — If the number of power cuts that landed in `card-year attack power` is 0 or differs from the number planned, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-772** — If the number of different cases that `card-year attack power` ran over a stream differs, for the uninterrupted run or for one of the restarted ones, from the number of calls of that run without a cut times the number of cases for each cut, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-775** — `card-year attack power` shall count a cut that is to lose every unsynced effect as landed only if it left what was durable, and one that is to keep every one only if it left what the run saw.
+- [ ] **NC-GYM-CARD-PROOF-776** — `card-year attack power` shall print, and fail if it is 0, the number of cuts of its sweep that lost file content with nothing kept, that lost names with nothing kept, that lost some content and kept some, that lost some names and kept some, that lost egress content, and that lost DLQ content, each told from the files the cut left.
 - [ ] **NC-GYM-CARD-PROOF-514** — `card-year attack power` shall print the cases of its two controls apart from those of the sweep.
 
 ### Kills from outside

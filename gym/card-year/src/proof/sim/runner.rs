@@ -102,8 +102,7 @@ impl Sink for StallSink {
             let note = |seen| *self.seen.lock().unwrap_or_else(PoisonError::into_inner) = Some(seen);
             // It has landed now; how it ended is known later.
             note(StallSeen { handed_out: 0, end: StallEnd::Saturated });
-            let (from, to, end) = stall(&self.world, plan.length);
-            note(StallSeen { handed_out: to - from, end });
+            note(hold(&self.world, plan.length));
         }
         self.inner.push(recs)
     }
@@ -116,6 +115,23 @@ impl Sink for StallSink {
     }
     fn len_records(&self) -> Result<u64, NcError> {
         self.inner.len_records()
+    }
+}
+
+/// Holds the calling thread with [`stall`]. On a loaded machine that takes a source whose thread is not running for one
+/// that has stopped, so a stall that ended for this reason goes on if the source moves while this thread sleeps.
+fn hold(world: &SimWorld, length: u64) -> StallSeen {
+    let mut handed_out = 0;
+    loop {
+        let (from, to, end) = stall(world, length - handed_out);
+        handed_out += to - from;
+        if end == StallEnd::Saturated {
+            std::thread::sleep(Duration::from_millis(5));
+            if world.clock() != to && handed_out < length {
+                continue;
+            }
+        }
+        return StallSeen { handed_out, end };
     }
 }
 
@@ -133,23 +149,32 @@ pub enum Ending {
 }
 
 
-/// Runs a pipeline on a thread of its own and waits for it at most `limit`.
+/// Does `work` on this thread and turns a panic into its text.
+pub(in crate::proof) fn caught<T>(work: impl FnOnce() -> T) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(work)).map_err(|panic| {
+        let text = panic.downcast_ref::<&str>().map(|s| (*s).to_owned()).or_else(|| panic.downcast_ref::<String>().cloned());
+        text.unwrap_or_else(|| "a panic without a text".to_owned())
+    })
+}
+
+/// Does `work` on a thread of its own and waits for it at most `limit`: `None` is a hang, an error the text of a panic.
+// @spec NC-GYM-CARD-PROOF-275
+pub(super) fn limited<T: Send + 'static>(limit: Duration, work: impl FnOnce() -> T + Send + 'static) -> Option<Result<T, String>> {
+    let (done, ended) = mpsc::channel();
+    // The receiver is gone after a hang.
+    std::thread::spawn(move || done.send(caught(work)));
+    ended.recv_timeout(limit).ok()
+}
+
+/// Runs a pipeline and waits for it at most `limit`.
 // @spec NC-GYM-CARD-PROOF-275
 pub fn drive(pipeline: Pipeline, limit: Duration) -> Ending {
-    let (done, ended) = mpsc::channel();
-    std::thread::spawn(move || {
-        let ending = match catch_unwind(AssertUnwindSafe(|| pipeline.run())) {
-            Ok(Ok(report)) => Ending::Returned(report),
-            Ok(Err(e)) => Ending::Failed(e),
-            Err(panic) => {
-                let text = panic.downcast_ref::<&str>().map(|s| (*s).to_owned()).or_else(|| panic.downcast_ref::<String>().cloned());
-                Ending::Panicked(text.unwrap_or_else(|| "a panic without a text".to_owned()))
-            }
-        };
-        // The receiver is gone after a hang.
-        let _ = done.send(ending);
-    });
-    ended.recv_timeout(limit).unwrap_or(Ending::Hung)
+    match limited(limit, || pipeline.run()) {
+        None => Ending::Hung,
+        Some(Err(panic)) => Ending::Panicked(panic),
+        Some(Ok(Err(e))) => Ending::Failed(e),
+        Some(Ok(Ok(report))) => Ending::Returned(report),
+    }
 }
 
 /// One run to make.
@@ -308,7 +333,7 @@ pub fn predicted_survivor(log: &[OpEntry], restore_ops: Option<u64>, written: Op
     schedule::predicted_survivor(&kill, &evidence, before, timeline)
 }
 
-/// The ingress offset of a position in the barrier list, 0 for position 0.
-pub fn offset_of(timeline: &Timeline, position: u64) -> u64 {
-    position.checked_sub(1).map_or(0, |i| timeline.epochs[i as usize].ingress)
+/// The ingress offset of a position in the barrier list, 0 for position 0; `None` past its end.
+pub fn offset_of(timeline: &Timeline, position: u64) -> Option<u64> {
+    position.checked_sub(1).map_or(Some(0), |i| timeline.epochs.get(i as usize).map(|epoch| epoch.ingress))
 }
