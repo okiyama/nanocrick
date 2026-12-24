@@ -11,8 +11,8 @@ use super::{Observed, Probe, ProbeOptions, Records, SeenCall};
 use crate::run::files;
 use nanocrick::savepoint::{self, FsStorage, OpenMode, Storage};
 use nanocrick::{
-    Algebra, FileSink, FileSource, NcError, OpCtx, OpInfo, Operator, Pipeline, RunReport, SavepointHeader, SlotRef, StateTable,
-    TickHandler, Verdict, WireRecord, DROP, EMIT, PASS, REJECT,
+    Algebra, FileSink, FileSource, NcError, OpCtx, OpInfo, Operator, Pipeline, RunReport, SavepointHeader, Sink, SlotRef, Source,
+    StateTable, TickHandler, Verdict, WireRecord, DROP, EMIT, PASS, REJECT,
 };
 use nc_abi::{bytemuck, status};
 use std::fs::File;
@@ -194,7 +194,8 @@ fn unhex(text: &str) -> Vec<u8> {
 pub(crate) type Log = Arc<Mutex<Vec<String>>>;
 
 /// Records kept in the file `toy.tsv` and in `kept-<epoch id>`. `refuse` names a write that fails: `life`,
-/// `epoch <id>` or `keep <id>`. `violate <id>` makes the check of that epoch find a violation instead.
+/// `epoch <id>` or `keep <id>`. `violate <id>` makes the check of that epoch find a violation instead, and
+/// `the verdict` ends a life that did all its work with exit 1.
 pub(crate) struct ToyRecords {
     dir: PathBuf,
     refuse: String,
@@ -468,6 +469,45 @@ pub(crate) struct Ran {
     pub log: Vec<String>,
 }
 
+/// The pipeline of a life over any seams.
+fn pipeline<S, E, D, St, T>(life: &ToyLife, source: S, egress: E, dlq: D, storage: St, tick: T) -> Pipeline
+where
+    S: Source + 'static,
+    E: Sink + 'static,
+    D: Sink + 'static,
+    St: Storage + Send + 'static,
+    T: TickHandler,
+{
+    let builder = Pipeline::builder()
+        .source(source)
+        .sink(egress)
+        .dlq(dlq)
+        .savepoint(life.dir.join(files::SAVEPOINT_BASE))
+        .storage(storage)
+        .operators(vec![Box::new(Op(0)), Box::new(Op(1)), Box::new(Op(2))])
+        .partition(&life.partition)
+        .profile(PROFILE)
+        .layout(LAYOUT)
+        .slot_count(SLOTS)
+        .batch_size(life.batch)
+        .ring_capacity(life.ring)
+        .tick_handler(tick);
+    match life.stop_at {
+        Some(epoch) => builder.stop_at_epoch(epoch),
+        None => builder,
+    }
+    .build()
+    .unwrap()
+}
+
+/// Runs a life without a probe.
+pub(crate) fn run_bare(life: &ToyLife) -> Result<RunReport, NcError> {
+    let sink = |f: &str| FileSink::open_lazy(&life.dir.join(f)).unwrap();
+    let source = FileSource::open(&life.dir.join(files::INGRESS)).unwrap();
+    let tick = Tick { counting: life.counting, count: 0 };
+    pipeline(life, source, sink(files::EGRESS), sink(files::DLQ), FsStorage, tick).run()
+}
+
 /// Runs a life in this process.
 pub(crate) fn run(life: &ToyLife) -> Ran {
     let dir = &life.dir;
@@ -489,24 +529,11 @@ pub(crate) fn run(life: &ToyLife) -> Ran {
     let mut probe = Probe::with_records(dir, options, Box::new(records));
     probe.trace_calls();
     let source = probe.wrap_source(FileSource::open(&dir.join(files::INGRESS)).unwrap()).unwrap();
-    let mut builder = Pipeline::builder()
-        .source(source)
-        .sink(probe.wrap_egress(FileSink::open_lazy(&dir.join(files::EGRESS)).unwrap()))
-        .dlq(probe.wrap_dlq(FileSink::open_lazy(&dir.join(files::DLQ)).unwrap()))
-        .savepoint(dir.join(files::SAVEPOINT_BASE))
-        .storage(probe.wrap_storage(LoggedStorage(log.clone())))
-        .operators(vec![Box::new(Op(0)), Box::new(Op(1)), Box::new(Op(2))])
-        .partition(&life.partition)
-        .profile(PROFILE)
-        .layout(LAYOUT)
-        .slot_count(SLOTS)
-        .batch_size(life.batch)
-        .ring_capacity(life.ring)
-        .tick_handler(probe.wrap_tick(Tick { counting: life.counting, count: 0 }));
-    if let Some(epoch) = life.stop_at {
-        builder = builder.stop_at_epoch(epoch);
-    }
-    let report = builder.build().unwrap().run();
+    let egress = probe.wrap_egress(FileSink::open_lazy(&dir.join(files::EGRESS)).unwrap());
+    let dlq = probe.wrap_dlq(FileSink::open_lazy(&dir.join(files::DLQ)).unwrap());
+    let storage = probe.wrap_storage(LoggedStorage(log.clone()));
+    let tick = probe.wrap_tick(Tick { counting: life.counting, count: 0 });
+    let report = pipeline(life, source, egress, dlq, storage, tick).run();
     let log = log.lock().unwrap().clone();
     Ran { report, observed: probe.observed(), calls: probe.calls(), log }
 }
@@ -523,5 +550,6 @@ fn the_process_of_a_toy_life() {
     let ran = run(&life);
     // Reached only when neither a kill nor a refused record ended the process inside a seam call.
     println!("the engine returned: {:?}", ran.report.as_ref().map(|r| r.stop));
-    std::process::exit(ran.report.map_or_else(|e| e.exit_code, |_| 0));
+    let verdict = i32::from(life.refuse == "the verdict");
+    std::process::exit(ran.report.map_or_else(|e| e.exit_code, |_| verdict));
 }

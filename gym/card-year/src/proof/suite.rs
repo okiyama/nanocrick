@@ -1,7 +1,7 @@
 // lane: proof-kill
 //! What every suite takes and reports (`proof-design.md` §1.2, §1.3).
 
-use super::scale::{Floor, Scale};
+use super::scale::{Floor, Scale, FLOORS};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -67,8 +67,7 @@ impl Suite {
     }
     /// The suite of a name; `all` is no suite.
     pub fn from_name(name: &str) -> Option<Suite> {
-        let _ = name;
-        todo!()
+        Suite::ALL_IN_PROCESS.into_iter().chain([Suite::External, Suite::Mutants]).find(|s| s.name() == name)
     }
 }
 
@@ -138,41 +137,118 @@ pub struct SuiteReport {
 impl SuiteReport {
     /// An empty report.
     pub fn new(suite: Suite, scale: Scale) -> SuiteReport {
-        let _ = (suite, scale);
-        todo!()
+        SuiteReport {
+            suite,
+            scale,
+            cases_passed: 0,
+            cases_failed: 0,
+            faults: BTreeMap::new(),
+            assertions: BTreeMap::new(),
+            lives_resumed: 0,
+            lives_fresh: 0,
+            failures: Vec::new(),
+            notes: Vec::new(),
+            unavailable: None,
+            single_case: false,
+        }
     }
     /// Counts a planned fault, and whether it landed.
+    // @spec NC-GYM-CARD-PROOF-139
     pub fn fault(&mut self, kind: &str, landed: bool) {
-        let _ = (kind, landed);
-        todo!()
+        let count = self.faults.entry(kind.to_owned()).or_default();
+        count.planned += 1;
+        count.landed += u64::from(landed);
     }
     /// Counts one evaluation of an assertion. `detail` is asked for only when it failed.
     pub fn assert(&mut self, assertion: &str, holds: bool, detail: impl FnOnce() -> String) {
-        let _ = (assertion, holds, detail);
-        todo!()
+        let count = self.count(assertion);
+        count.evaluated += 1;
+        if !holds {
+            count.failed += 1;
+            self.failures.push(detail());
+        }
     }
     /// Sets the floor of an assertion without a condition: the number of cases (PROOF-458).
     pub fn floor(&mut self, assertion: &str, cases: u64) {
-        let _ = (assertion, cases);
-        todo!()
+        self.count(assertion).floor = cases;
     }
-    /// Adds the counts of another report of the same suite, for cases that ran on several threads.
+    /// The counts of an assertion, made when they are not there.
+    pub(super) fn count(&mut self, assertion: &str) -> &mut AssertionCount {
+        self.assertions.entry(assertion.to_owned()).or_default()
+    }
+    /// Adds the counts of another report of the same suite, for cases that ran on several threads. Floors add up,
+    /// since each part's floor is the number of cases it ran.
+    // @spec NC-GYM-CARD-PROOF-458
     pub fn merge(&mut self, other: SuiteReport) {
-        let _ = other;
-        todo!()
+        self.cases_passed += other.cases_passed;
+        self.cases_failed += other.cases_failed;
+        for (kind, theirs) in other.faults {
+            let ours = self.faults.entry(kind).or_default();
+            ours.planned += theirs.planned;
+            ours.landed += theirs.landed;
+        }
+        for (assertion, theirs) in other.assertions {
+            let ours = self.count(&assertion);
+            ours.evaluated += theirs.evaluated;
+            ours.failed += theirs.failed;
+            ours.floor += theirs.floor;
+        }
+        self.lives_resumed += other.lives_resumed;
+        self.lives_fresh += other.lives_fresh;
+        self.failures.extend(other.failures);
+        self.notes.extend(other.notes);
+        self.unavailable = self.unavailable.take().or(other.unavailable);
+        self.single_case |= other.single_case;
     }
-    /// Whether nothing failed, every planned fault landed and every assertion reached its floor, the floors
-    /// of [`super::scale::FLOORS`] included (PROOF-142, PROOF-456).
+    /// Whether some case passed and none failed, every planned fault landed and every assertion reached its floor,
+    /// the floors of [`super::scale::FLOORS`] included (PROOF-142, PROOF-456). With [`SuiteReport::single_case`]
+    /// no floor applies, and everything else does (PROOF-524).
     pub fn passed(&self) -> bool {
-        todo!()
+        self.passed_with(FLOORS)
     }
     /// [`SuiteReport::passed`] with another table of floors.
+    // @spec NC-GYM-CARD-PROOF-142, NC-GYM-CARD-PROOF-456
     pub(crate) fn passed_with(&self, floors: &[Floor]) -> bool {
-        let _ = floors;
-        todo!()
+        let clean = self.unavailable.is_none()
+            && self.failures.is_empty()
+            && self.cases_failed == 0
+            && self.cases_passed > 0
+            && self.faults.values().all(|f| f.landed == f.planned)
+            && self.assertions.values().all(|a| a.failed == 0);
+        clean && (self.single_case || self.floors_reached(floors))
+    }
+    /// Whether every assertion was evaluated as often as its row in the table and its own floor ask for. One that
+    /// has neither fails: nobody said how often it had to be made.
+    fn floors_reached(&self, floors: &[Floor]) -> bool {
+        let evaluated = |name: &str| self.assertions.get(name).map_or(0, |a| a.evaluated);
+        floors.iter().filter(|f| f.suite == self.suite).all(|f| evaluated(f.assertion) >= f.floors[self.scale as usize])
+            && self.assertions.iter().all(|(name, a)| match self.table_floor(floors, name) {
+                None => a.floor > 0 && a.evaluated >= a.floor,
+                Some(_) => a.evaluated >= a.floor,
+            })
+    }
+    /// The floor that the table gives an assertion of this suite at this scale.
+    fn table_floor(&self, floors: &[Floor], assertion: &str) -> Option<u64> {
+        floors.iter().find(|f| f.suite == self.suite && f.assertion == assertion).map(|f| f.floors[self.scale as usize])
     }
     /// The text to print (PROOF-138, PROOF-140, PROOF-144).
+    // @spec NC-GYM-CARD-PROOF-138, NC-GYM-CARD-PROOF-140, NC-GYM-CARD-PROOF-144
     pub fn render(&self) -> String {
-        todo!()
+        let verdict = if self.passed() { "passed" } else { "FAILED" };
+        let mut lines = vec![format!("suite {}, scale {}: {verdict}", self.suite.name(), self.scale.name())];
+        lines.push(format!("  cases: {} passed, {} failed", self.cases_passed, self.cases_failed));
+        lines.extend(self.faults.iter().map(|(kind, f)| format!("  fault {kind}: {} planned, {} landed", f.planned, f.landed)));
+        for (name, a) in &self.assertions {
+            let floor = if self.single_case { "no floor for a single case".to_owned() } else { format!("floor {}", a.floor.max(self.table_floor(FLOORS, name).unwrap_or(0))) };
+            lines.push(format!("  assertion {name}: evaluated in {} cases, {floor}, failed in {}", a.evaluated, a.failed));
+        }
+        if self.lives_resumed + self.lives_fresh > 0 {
+            lines.push(format!("  lives that resumed above the first record: {}", self.lives_resumed));
+            lines.push(format!("  lives that started at record 0: {}", self.lives_fresh));
+        }
+        lines.extend(self.notes.iter().map(|n| format!("  {n}")));
+        lines.extend(self.unavailable.iter().map(|why| format!("  unavailable: {why}")));
+        lines.extend(self.failures.iter().map(|f| format!("  FAILED {f}")));
+        lines.join("\n") + "\n"
     }
 }

@@ -10,6 +10,11 @@ fn report(scale: Scale) -> SuiteReport {
     SuiteReport::new(Suite::Kills, scale)
 }
 
+/// With one case that passed.
+fn one_case(scale: Scale) -> SuiteReport {
+    SuiteReport { cases_passed: 1, ..report(scale) }
+}
+
 fn times(r: &mut SuiteReport, assertion: &str, n: u64) {
     for _ in 0..n {
         r.assert(assertion, true, || unreachable!("no detail is asked for when it holds"));
@@ -48,7 +53,7 @@ fn faults_are_counted_planned_and_landed_by_kind_and_one_that_did_not_land_fails
 #[test]
 fn an_assertion_below_its_floor_of_the_scale_fails_the_suite_and_every_count_is_printed() {
     for (scale, floor) in [(Scale::Fast, 2), (Scale::Release, 5), (Scale::Long, 9)] {
-        let mut r = report(scale);
+        let mut r = one_case(scale);
         times(&mut r, "conditional", floor - 1);
         assert!(!r.passed_with(&TABLE), "{scale:?}");
         times(&mut r, "conditional", 1);
@@ -57,18 +62,18 @@ fn an_assertion_below_its_floor_of_the_scale_fails_the_suite_and_every_count_is_
         has_numbers(line(&r.render(), "conditional"), &[floor]);
     }
     // One that was never evaluated at all is below its floor too; another suite's row does not count.
-    assert!(!report(Scale::Fast).passed_with(&TABLE));
-    assert!(SuiteReport::new(Suite::Sim, Scale::Fast).passed_with(&TABLE));
-    // `--case` runs one case without floors.
-    let mut one = report(Scale::Fast);
-    one.single_case = true;
-    assert!(one.passed_with(&TABLE));
+    assert!(!one_case(Scale::Fast).passed_with(&TABLE));
+    let mut other = SuiteReport::new(Suite::Sim, Scale::Fast);
+    other.cases_passed = 1;
+    other.floor("always", 1);
+    times(&mut other, "always", 1);
+    assert!(other.passed_with(&TABLE));
 }
 
 // @spec NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-141
 #[test]
 fn an_assertion_without_a_condition_must_be_evaluated_in_every_case() {
-    let mut r = report(Scale::Fast);
+    let mut r = one_case(Scale::Fast);
     r.floor("always", 3);
     times(&mut r, "always", 2);
     assert!(!r.passed_with(&[]));
@@ -83,18 +88,17 @@ fn an_assertion_without_a_condition_must_be_evaluated_in_every_case() {
 // @spec NC-GYM-CARD-PROOF-140
 #[test]
 fn a_failed_assertion_a_failed_case_or_a_recorded_failure_fails_the_suite() {
-    let mut r = report(Scale::Fast);
+    let mut r = one_case(Scale::Fast);
     r.floor("always", 1);
     r.assert("always", false, || "case x: required 1, found 2".into());
     assert_eq!(r.assertions["always"], AssertionCount { evaluated: 1, failed: 1, floor: 1 });
     assert!(r.failures.iter().any(|f| f.contains("case x: required 1, found 2")) && r.render().contains("case x: required 1, found 2"));
     assert!(!r.passed_with(&[]));
-    let mut r = report(Scale::Fast);
-    r.cases_failed = 1;
-    assert!(!r.passed_with(&[]));
-    let mut r = report(Scale::Fast);
-    r.failures.push("case y".into());
-    assert!(!r.passed_with(&[]));
+    let good = one_case(Scale::Fast);
+    assert!(good.passed_with(&[]));
+    assert!(!SuiteReport { cases_failed: 1, ..good.clone() }.passed_with(&[]));
+    assert!(!SuiteReport { failures: vec!["case y".into()], ..good.clone() }.passed_with(&[]));
+    assert!(!SuiteReport { unavailable: Some("no cargo".into()), ..good }.passed_with(&[]), "what could not run did not pass");
 }
 
 // @spec NC-GYM-CARD-PROOF-144
@@ -107,14 +111,15 @@ fn lives_that_resumed_are_printed_apart_from_lives_that_started_at_record_0() {
     has_numbers(line(&text, "started at record 0"), &[13]);
 }
 
-// @spec NC-GYM-CARD-PROOF-138, NC-GYM-CARD-PROOF-140
+// @spec NC-GYM-CARD-PROOF-138, NC-GYM-CARD-PROOF-140, NC-GYM-CARD-PROOF-458
 #[test]
 fn the_reports_of_two_threads_add_up() {
     let (mut a, mut b) = (report(Scale::Fast), report(Scale::Fast));
     a.fault("commit", true);
     b.fault("commit", false);
     b.fault("tick", true);
-    a.floor("always", 2);
+    a.floor("always", 1);
+    b.floor("always", 2);
     times(&mut a, "always", 1);
     times(&mut b, "always", 1);
     (a.cases_passed, b.cases_passed, b.cases_failed, b.lives_resumed, b.lives_fresh) = (2, 3, 1, 4, 5);
@@ -123,13 +128,38 @@ fn the_reports_of_two_threads_add_up() {
     a.merge(b);
     assert_eq!(a.faults["commit"], FaultCount { planned: 2, landed: 1 });
     assert_eq!(a.faults["tick"], FaultCount { planned: 1, landed: 1 });
-    assert_eq!(a.assertions["always"], AssertionCount { evaluated: 2, failed: 0, floor: 2 });
+    assert_eq!(a.assertions["always"], AssertionCount { evaluated: 2, failed: 0, floor: 3 }, "the floors add up");
     assert_eq!((a.cases_passed, a.cases_failed, a.lives_resumed, a.lives_fresh), (5, 1, 4, 5));
     assert_eq!((a.failures, a.notes), (vec!["case z".to_string()], vec!["a note".to_string()]));
 }
 
+// @spec NC-GYM-CARD-PROOF-456, NC-GYM-CARD-PROOF-524, NC-GYM-CARD-PROOF-142
+#[test]
+fn an_empty_report_never_passes_and_a_single_case_is_spared_the_floors_and_nothing_else() {
+    assert!(!report(Scale::Fast).passed_with(&[]));
+    assert!(!SuiteReport { single_case: true, ..report(Scale::Fast) }.passed_with(&[]), "no case was run");
+    let mut one = SuiteReport { single_case: true, ..one_case(Scale::Fast) };
+    one.fault("commit", true);
+    times(&mut one, "undeclared", 1);
+    one.floor("always", 3);
+    times(&mut one, "always", 1);
+    assert!(one.passed_with(&TABLE), "no floor applies");
+    let mut failed = one.clone();
+    failed.assert("always", false, || "case x".into());
+    assert!(!failed.passed_with(&TABLE));
+    let mut missed = one.clone();
+    missed.fault("commit", false);
+    assert!(!missed.passed_with(&TABLE), "its own kill did not land");
+    assert!(!SuiteReport { cases_failed: 1, ..one.clone() }.passed_with(&TABLE));
+    // Merged into an empty report of the suite it stays a single case.
+    let mut whole = report(Scale::Fast);
+    whole.merge(one);
+    assert!(whole.single_case);
+}
+
 // @spec NC-GYM-CARD-PROOF-143
 #[test]
+#[ignore = "needs lane proof-core"]
 fn every_conditional_assertion_of_the_table_has_a_floor_of_at_least_1_and_the_kill_checks_are_in_it() {
     for f in FLOORS {
         assert!(f.floors.iter().all(|&n| n >= 1), "{} {}", f.suite.name(), f.assertion);

@@ -51,11 +51,13 @@ fn every_stream_of_every_scale_gets_one_run_of_explicit_plans_that_leaves_surviv
     let plans = survivor_0_plans(&Barrier { position: 40, epoch_id: 7 }).unwrap();
     let first = plans[0].kill.unwrap();
     assert_eq!((first.class, first.epoch_id, first.cut), (KillClass::Source, 7, Cut::Whole));
-    assert!(matches!(first.index, KillIndex::At(p) if p > 0 && p < 40), "a pull before the CHECKPOINT: {first:?}");
+    assert_eq!(first.index, KillIndex::At(20), "half the position of the CHECKPOINT");
     let second = plans[1].kill.unwrap();
     // Calls 0 and 1 of a commit are the syncs of the sinks.
     assert_eq!((second.class, second.epoch_id, second.index), (KillClass::Commit, 7, KillIndex::At(2)));
     assert!(plans[2..].iter().all(|p| p.kill.is_none()), "nothing else is killed");
+    let nearest = survivor_0_plans(&Barrier { position: 1, epoch_id: 1 }).unwrap();
+    assert_eq!(nearest[0].kill.unwrap().index, KillIndex::At(0));
     assert_eq!(survivor_0_plans(&Barrier { position: 0, epoch_id: 1 }), None);
 }
 
@@ -69,14 +71,14 @@ fn a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id() {
 }
 
 /// A life killed by `kill`, drawn as class `drawn`, with this evidence phase.
-fn life(kill: &str, drawn: KillClass, phase: Phase, commit_kind: Option<CommitKind>, survivor: u64, committed_dlq: u64) -> (LifeRecord, u64) {
+fn life(kill: &str, drawn: impl Into<Option<KillClass>>, phase: Phase, commit_kind: Option<CommitKind>, survivor: u64, committed_dlq: u64) -> (LifeRecord, u64) {
     let record = LifeRecord {
         plan: Plan {
             kill: Some(parse_kill(kill)),
             topology: PlanTopology { partition: vec![3], batch: 1, ring: 1, verify: false },
             tail: Tail::default(),
         },
-        drawn: Some(drawn),
+        drawn: drawn.into(),
         commit_kind,
         evidence: Some(Evidence { phase, epoch_id: 1, ordinal: 1, call: "x".into(), file: "-".into(), write: None, calls: None }),
         survivor,
@@ -85,8 +87,15 @@ fn life(kill: &str, drawn: KillClass, phase: Phase, commit_kind: Option<CommitKi
     (record, committed_dlq)
 }
 
-/// Lives that between them reach everything the suite demands. Only the two plain `source` kills and the plain
-/// kills of a class whose `after` is there too share a demand.
+/// The finishing life of a seeded run, which draws a class and kills nothing.
+fn finishing() -> (LifeRecord, u64) {
+    let (mut record, dlq) = life("Tick:3:57:-", KillClass::Tick, Phase::Tick, None, 2, 1);
+    (record.plan.kill, record.evidence) = (None, None);
+    (record, dlq)
+}
+
+/// Lives that between them reach everything the suite demands, each demand by one life alone. The second
+/// `source` kill (6), the explicit plan (10) and the finishing life (11) add nothing.
 fn complete() -> Vec<(LifeRecord, u64)> {
     use KillClass::*;
     vec![
@@ -100,13 +109,15 @@ fn complete() -> Vec<(LifeRecord, u64)> {
         life("Egress:3:40:1", Egress, Phase::Egress, None, 2, 1),
         life("Dlq:3:2:1", Dlq, Phase::Dlq, None, 2, 1),
         life("Tick:3:57:-", Tick, Phase::Tick, None, 2, 1),
+        life("Source:3:52:-", None, Phase::Source, None, 2, 1),
+        finishing(),
     ]
 }
 
 fn run(lives: Vec<(LifeRecord, u64)>) -> KillRun {
     let (lives, committed_dlq): (Vec<_>, Vec<_>) = lives.into_iter().unzip();
-    let planned = lives.len() as u32;
-    KillRun { lives, committed_dlq, planned, summary: String::new(), assertions: vec![], checked: vec![], end: CommandEnd::default() }
+    let planned = lives.iter().filter(|l: &&LifeRecord| l.plan.kill.is_some()).count() as u32;
+    KillRun { lives, committed_dlq, planned, summary: String::new(), assertions: vec![], unjudged: None, checked: vec![], end: CommandEnd::default() }
 }
 
 fn judged(runs: &[KillRun]) -> SuiteReport {
@@ -124,12 +135,12 @@ fn the_suite_fails_when_a_class_a_commit_kind_an_after_a_dlq_kill_or_survivor_0_
     let good = judged(&[run(first), run(second)]);
     assert_eq!(good.failures, Vec::<String>::new());
     assert!(good.assertions.values().all(|c| c.evaluated >= c.floor && c.floor >= 1 && c.failed == 0));
-    // Without the only life of its sort the suite fails; only the second `source` kill (6) can be spared.
+    // Without the only life of its sort the suite fails.
     for missing in 0..complete().len() {
         let mut lives = complete();
         let gone = lives.remove(missing).0;
         let report = judged(&[run(lives)]);
-        assert_eq!(report.failures.is_empty(), missing == 6, "without {:?} {:?}: {:?}", gone.plan.kill, gone.commit_kind, report.failures);
+        assert_eq!(report.failures.is_empty(), [6, 10, 11].contains(&missing), "without {:?} {:?}: {:?}", gone.plan.kill, gone.commit_kind, report.failures);
     }
     // A kill past the end of a commit is not inside one: `after` alone does not reach the kind.
     let mut lives = complete();
@@ -152,8 +163,9 @@ fn the_kills_drawn_and_the_kills_landed_as_each_class_are_printed_side_by_side()
         let line = text.lines().find(|l| l.trim_start().starts_with(class) && l.contains("drawn")).unwrap_or_else(|| panic!("no line for {class}:\n{text}"));
         line.split(|c: char| !c.is_ascii_digit()).filter_map(|n| n.parse().ok()).collect()
     };
-    // One `tick` draw of each run became a `source` kill.
-    for (class, drawn, landed) in [("commit", 8, 8), ("restore", 2, 2), ("source", 2, 4), ("egress", 2, 2), ("dlq", 2, 2), ("tick", 4, 2)] {
+    // One `tick` draw of each run became a `source` kill, one `source` kill was not drawn, and the finishing life's
+    // class counts nowhere.
+    for (class, drawn, landed) in [("commit", 8, 8), ("restore", 2, 2), ("source", 2, 6), ("egress", 2, 2), ("dlq", 2, 2), ("tick", 4, 2)] {
         assert_eq!(numbers(class), [drawn, landed], "{class}");
     }
 }
@@ -177,4 +189,61 @@ fn a_run_adds_its_planned_and_landed_kills_its_checks_and_its_lives_to_the_repor
     let failure = report.failures.iter().find(|f| f.contains("life 2 exited 0")).unwrap();
     assert!(failure.contains("card-year attack kills") && failure.contains("--case short-seed-1"), "{failure}");
     assert!(!report.passed());
+}
+
+/// A run of `complete` in which every check was made.
+fn sound() -> KillRun {
+    let mut r = run(complete());
+    let kills = u64::from(r.planned);
+    use assertion::*;
+    r.assertions = vec![(LANDED, kills, 0), (SURVIVOR, kills, 0), (FINISHED, 1, 0), (DIGEST, 1, 0), (EPOCHS, 1, 0)];
+    r
+}
+
+// @spec NC-GYM-CARD-PROOF-142, NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-524
+#[test]
+fn a_run_in_which_a_check_was_never_made_does_not_pass_in_the_suite_or_as_a_single_case() {
+    let passes = |run: &KillRun, single_case: bool| {
+        let mut report = SuiteReport { single_case, ..SuiteReport::new(Suite::Kills, Scale::Fast) };
+        tally(&mut report, "short-seed-1", run);
+        report.passed_with(&[])
+    };
+    for single in [false, true] {
+        assert!(passes(&sound(), single));
+        assert!(!passes(&KillRun { assertions: vec![], ..sound() }, single));
+        for missing in 0..5 {
+            let mut run = sound();
+            let gone = run.assertions.remove(missing).0;
+            assert!(!passes(&run, single), "without {gone:?}");
+        }
+        let mut run = sound();
+        run.assertions[0].1 -= 1;
+        assert!(!passes(&run, single), "one kill was not judged");
+    }
+    // The floors: one for each planned kill, or one for each run.
+    let mut report = SuiteReport::new(Suite::Kills, Scale::Fast);
+    tally(&mut report, "a", &sound());
+    tally(&mut report, "b", &sound());
+    let floor = |name: &str| report.assertions[name].floor;
+    use assertion::*;
+    assert_eq!([LANDED, SURVIVOR, FINISHED, DIGEST, EPOCHS].map(floor), [22, 22, 2, 2, 2]);
+    assert_eq!((report.cases_passed, report.cases_failed), (2, 0));
+    let planned: u64 = report.faults.values().map(|f| f.planned).sum();
+    assert_eq!(planned, 22, "the finishing lives are no faults");
+}
+
+// @spec NC-GYM-CARD-PROOF-456, NC-GYM-CARD-PROOF-552
+#[test]
+fn a_kill_that_was_never_started_did_not_land_and_one_that_could_not_be_judged_is_in_neither_count() {
+    let mut stopped = sound();
+    stopped.lives.truncate(2);
+    stopped.lives[1].evidence = None;
+    stopped.end.failed.push("life 1".into());
+    let counts = |run: &KillRun| {
+        let mut report = SuiteReport::new(Suite::Kills, Scale::Fast);
+        tally(&mut report, "x", run);
+        report.faults.values().fold((0, 0), |(p, l), f| (p + f.planned, l + f.landed))
+    };
+    assert_eq!(counts(&stopped), (11, 1));
+    assert_eq!(counts(&KillRun { unjudged: Some(1), ..stopped }), (10, 1));
 }

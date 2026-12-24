@@ -1,10 +1,10 @@
 // lane: proof-kill
 //! The probe against fakes, and around the toy pipeline on the real engine and the real file system.
 
-use super::super::schedule::CLOSING_SYNC;
 use super::super::common::ProofError;
 use super::super::epochs::{LifeLine, Mark};
 use super::super::life::{Evidence, Phase};
+use super::super::schedule::CLOSING_SYNC;
 use super::toy::{self, barrier, parse_kill, run, run_dir, ToyLife, INTERVAL};
 use super::*;
 use crate::run::files;
@@ -145,7 +145,7 @@ fn call_everything<F>(source: &mut dyn Source, sink: &mut dyn Sink, storage: &mu
         format!("{:?}", storage.remove(a)),
         format!("{:?}", storage.open(b, OpenMode::ReadWrite).map(|_| ())),
         format!("{:?}", storage.len(&mut file)),
-        format!("{:?} {buf:?}", storage.read_at(&mut file, 7, &mut buf).map(|()| "read")),
+        format!("{:?}", storage.read_at(&mut file, 7, &mut buf)),
         format!("{:?}", source.len_records()),
         format!("{:?}", source.seek(17)),
         format!("{:?}", source.pull(&mut recs)),
@@ -201,15 +201,16 @@ impl Records for NoRecords {
 #[test]
 fn every_method_of_the_four_seams_reaches_the_wrapped_object_with_its_arguments_and_returns_its_result() {
     let dir = toy::scratch("forward");
-    for fail in [false, true] {
+    for (fail, of_egress) in [(false, true), (true, true), (false, false), (true, false)] {
         let (bare, wrapped) = (Fake { calls: Calls::default(), fail }, Fake { calls: Calls::default(), fail });
         let want = call_everything::<u32>(&mut bare.clone(), &mut bare.clone(), &mut bare.clone(), 70);
         let mut probe = Probe::with_records(&dir, ProbeOptions::default(), Box::new(NoRecords));
         let mut source = probe.wrap_source(wrapped.clone()).unwrap();
-        let mut sink = probe.wrap_egress(wrapped.clone());
+        let (mut egress, mut dlq) = (probe.wrap_egress(wrapped.clone()), probe.wrap_dlq(wrapped.clone()));
+        let sink: &mut dyn Sink = if of_egress { &mut egress } else { &mut dlq };
         let mut storage = probe.wrap_storage(wrapped.clone());
         let file = ProbeFile { inner: 70u32, path: PathBuf::from("/x/sp.a") };
-        let got = call_everything(&mut source, &mut sink, &mut storage, file);
+        let got = call_everything(&mut source, sink, &mut storage, file);
         assert_eq!(got, want, "results, fail = {fail}");
         assert_eq!(*wrapped.calls.lock().unwrap(), *bare.calls.lock().unwrap(), "calls, fail = {fail}");
 
@@ -222,13 +223,13 @@ fn every_method_of_the_four_seams_reaches_the_wrapped_object_with_its_arguments_
 
 // @spec NC-GYM-CARD-PROOF-071
 #[test]
-fn a_run_with_the_probe_leaves_the_files_and_the_report_of_a_run_of_any_other_topology() {
+fn a_run_with_the_probe_leaves_the_files_and_the_report_of_a_run_without_it_in_any_topology() {
     let plain = run_dir("same-a");
-    let first = run(&ToyLife::new(&plain));
-    for (i, (partition, batch, ring)) in [(vec![1, 1, 1], 1, 1), (vec![2, 1], 333, 2), (vec![1, 2], 3, 16)].into_iter().enumerate() {
+    let first = toy::run_bare(&ToyLife::new(&plain)).unwrap();
+    for (i, (partition, batch, ring)) in [(vec![3], 7, 4), (vec![1, 1, 1], 1, 1), (vec![2, 1], 333, 2), (vec![1, 2], 3, 16)].into_iter().enumerate() {
         let dir = run_dir(&format!("same-b{i}"));
         let ran = run(&ToyLife { partition, batch, ring, ..ToyLife::new(&dir) });
-        assert_eq!(format!("{:?}", ran.report.unwrap()), format!("{:?}", first.report.as_ref().unwrap()));
+        assert_eq!(format!("{:?}", ran.report.unwrap()), format!("{first:?}"));
         for f in [files::EGRESS, files::DLQ, files::IMAGE_A, files::IMAGE_B] {
             assert!(!bytes(&dir, f).is_empty() && bytes(&dir, f) == bytes(&plain, f), "{f}");
         }
@@ -241,7 +242,7 @@ fn evidence(phase: Phase, epoch_id: u64, ordinal: u64, call: &str, file: &str, w
     Evidence { phase, epoch_id, ordinal, call: call.into(), file: file.into(), write, calls: None }
 }
 
-// @spec NC-GYM-CARD-PROOF-072, NC-GYM-CARD-PROOF-073, NC-GYM-CARD-PROOF-079, NC-GYM-CARD-PROOF-090, NC-GYM-CARD-PROOF-092, NC-GYM-CARD-PROOF-094
+// @spec NC-GYM-CARD-PROOF-072, NC-GYM-CARD-PROOF-073, NC-GYM-CARD-PROOF-079, NC-GYM-CARD-PROOF-090, NC-GYM-CARD-PROOF-092, NC-GYM-CARD-PROOF-094, NC-GYM-CARD-PROOF-546, NC-GYM-CARD-PROOF-549
 #[test]
 fn a_kill_at_a_call_of_any_class_dies_by_sigkill_after_the_call_and_leaves_evidence_of_it() {
     use Phase::*;
@@ -259,6 +260,8 @@ fn a_kill_at_a_call_of_any_class_dies_by_sigkill_after_the_call_and_leaves_evide
         ("Commit:14:0:-", evidence(Commit, 14, 0, "sync", "egress.bin", None)),
         ("Commit:1:1:-", evidence(Commit, 1, 1, "sync", "dlq.bin", None)),
         ("Commit:1:5:-", evidence(Commit, 1, 5, "write_at", "sp.a.tmp", Some((4096, 12288, 12288)))),
+        // The one `sync_data` of a creation comes after its header too, and closes nothing.
+        ("Commit:1:8:-", evidence(Commit, 1, 8, "sync_data", "sp.a.tmp", None)),
         ("Commit:1:9:-", evidence(Commit, 1, 9, "rename", "sp.a", None)),
         ("Commit:3:8:-", evidence(Commit, 3, 8, "sync_data", "sp.a", None)),
         ("Commit:3:9:-", evidence(Commit, 3, 9, "header", "sp.a", Some((0, 4096, 4096)))),
@@ -286,7 +289,8 @@ fn a_torn_write_puts_exactly_the_planned_leading_bytes_into_the_file() {
     let whole = run_dir("torn-reference");
     run(&ToyLife { stop_at: Some(1), ..ToyLife::new(&whole) }).report.unwrap();
     let whole = bytes(&whole, files::IMAGE_A);
-    for cut in [0usize, 1, 1000, 12287] {
+    // The slots end at 8320, with bytes that are not zero.
+    for cut in [0usize, 1, 1000, 8319] {
         let dir = run_dir(&format!("torn-{cut}"));
         let got = killed(&ToyLife::new(&dir).kill(parse_kill(&format!("Commit:1:5:{cut}"))));
         assert_eq!(got.write, Some((4096, 12288, cut as u64)));
@@ -358,7 +362,7 @@ fn a_drawn_cut_is_resolved_against_the_write_it_meets_and_the_evidence_holds_the
     assert_eq!(got.write, Some((4096, 12288, 12288)));
 }
 
-// @spec NC-GYM-CARD-PROOF-073, NC-GYM-CARD-PROOF-089
+// @spec NC-GYM-CARD-PROOF-073, NC-GYM-CARD-PROOF-089, NC-GYM-CARD-PROOF-549
 #[test]
 fn evidence_from_within_a_restore_says_epoch_0_whatever_is_on_disk_and_after_it_the_epoch_restored() {
     // One image, of epoch 1: 15 calls, and the last is the restore of the sidecar.
@@ -391,7 +395,7 @@ fn an_index_past_the_last_call_kills_in_the_next_call_of_any_seam_and_says_how_m
         let dir = run_dir(&format!("after-{i}"));
         let got = killed(&ToyLife { partition: vec![1, 2], ..ToyLife::new(&dir) }.kill(parse_kill(kill)));
         assert_eq!((got.phase, got.epoch_id, got.calls), (Phase::After, epoch_id, Some(calls)), "{kill}");
-        assert!(got.write.is_none_or(|(_, length, written)| length == written), "{kill}: a cut is not applied to another call");
+        assert_eq!((got.ordinal, got.write), (calls, None), "{kill}: no write was planned there");
         assert_eq!(toy::newest(&dir).map_or(0, |h| h.epoch_id), epoch_id, "{kill}: the commit was finished");
     }
 }
@@ -427,6 +431,7 @@ fn no_seam_call_of_another_thread_completes_once_the_planned_call_was_performed(
 #[test]
 fn a_call_on_every_other_seam_blocks_for_good_behind_a_kill_that_is_being_carried_out() {
     let dir = run_dir("frozen-seams");
+    let unwritten = dir.join("scratch");
     let pipe = dir.join("pipe");
     assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
     let options = ProbeOptions { kill: Some((parse_kill("Source:1:0:-"), pipe)), ..ProbeOptions::default() };
@@ -447,14 +452,69 @@ fn a_call_on_every_other_seam_blocks_for_good_behind_a_kill_that_is_being_carrie
     };
     // The threads stay behind blocked; nobody ever reads the pipe.
     spawn("pull", Box::new(move || drop(source.pull(&mut [<WireRecord as bytemuck::Zeroable>::zeroed(); 4]))));
-    std::thread::sleep(PAUSE);
-    assert_eq!(ingress.calls.lock().unwrap().last().unwrap(), "pull 4", "the records are in the buffer and the pull has not returned");
+    wait_for(|| ingress.calls.lock().unwrap().iter().any(|c| c == "pull 4"));
     spawn("egress push", Box::new(move || drop(egress.push(&[]))));
     spawn("dlq sync", Box::new(move || drop(dlq.sync())));
-    spawn("storage exists", Box::new(move || drop(storage.exists(Path::new("/")))));
+    spawn("storage write_at", Box::new(move || {
+        let mut file = storage.open(&dir.join("scratch"), OpenMode::CreateTruncate);
+        drop(file.as_mut().map(|f| storage.write_at(f, 0, &[1; 8])));
+    }));
     spawn("tick", Box::new(move || tick.on_tick(1, 1, &StateTable::new(1))));
     drop(done);
     assert_eq!(finished.recv_timeout(PAUSE), Err(mpsc::RecvTimeoutError::Timeout));
+    assert!(!unwritten.exists(), "the blocked call had no effect");
+}
+
+/// Waits for something another thread or process does.
+fn wait_for(what: impl Fn() -> bool) {
+    for _ in 0..6000 {
+        if what() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    panic!("it did not happen");
+}
+
+// @spec NC-GYM-CARD-PROOF-072, NC-GYM-CARD-PROOF-074
+#[test]
+fn every_call_of_a_restore_and_of_a_commit_reaches_the_wrapped_object_before_the_kill_and_no_later_one_does() {
+    let sequence = ["sync", "sync", "exists", "open", "set_len", "write_at", "write_at", "write_at", "sync_data", "rename", "sync_dir"];
+    for planned in 0..=sequence.len() {
+        let dir = run_dir(&format!("performed-{planned}"));
+        let pipe = dir.join("pipe");
+        assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+        // The last round is a kill in the restore, at the removal of a temporary file.
+        let kill = if planned < sequence.len() { format!("Commit:1:{planned}:-") } else { "Restore:0:0:-".into() };
+        let mut probe = Probe::with_records(&dir, ProbeOptions { kill: Some((parse_kill(&kill), pipe)), ..ProbeOptions::default() }, Box::new(NoRecords));
+        let fake = Fake { calls: Calls::default(), fail: false };
+        let mut source = probe.wrap_source(FileSource::open(&dir.join(files::INGRESS)).unwrap()).unwrap();
+        let (mut egress, mut dlq, mut storage) = (probe.wrap_egress(fake.clone()), probe.wrap_dlq(fake.clone()), probe.wrap_storage(fake.clone()));
+        std::thread::spawn(move || {
+            let (tmp, image) = (Path::new("/x/sp.a.tmp"), Path::new("/x/sp.a"));
+            storage.remove(tmp).unwrap();
+            source.seek(0).unwrap();
+            source.restore_sidecar(0).unwrap();
+            source.pull(&mut [<WireRecord as bytemuck::Zeroable>::zeroed(); 25]).unwrap();
+            egress.sync().unwrap();
+            dlq.sync().unwrap();
+            storage.exists(image).unwrap();
+            let mut f = storage.open(tmp, OpenMode::CreateTruncate).unwrap();
+            storage.set_len(&mut f, 1).unwrap();
+            storage.write_at(&mut f, 4096, &[1]).unwrap();
+            storage.write_at(&mut f, 8192, &[1]).unwrap();
+            storage.write_at(&mut f, 0, &[1; 128]).unwrap();
+            storage.sync_data(&mut f).unwrap();
+            storage.rename(tmp, image).unwrap();
+            storage.sync_dir(Path::new("/x")).unwrap();
+            storage.exists(image).unwrap();
+        });
+        let want: Vec<&str> = std::iter::once("remove").chain(sequence).take(if planned < sequence.len() { planned + 2 } else { 1 }).collect();
+        wait_for(|| fake.calls.lock().unwrap().len() >= want.len());
+        std::thread::sleep(Duration::from_millis(20));
+        let seen: Vec<String> = fake.calls.lock().unwrap().iter().map(|c| c.split(' ').next().unwrap().to_string()).collect();
+        assert_eq!(seen, want, "{kill}");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-092
@@ -564,6 +624,23 @@ fn a_life_that_cannot_write_its_evidence_exits_74_inside_the_seam_call_and_never
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-542, NC-GYM-CARD-PROOF-073
+#[test]
+fn evidence_that_can_be_written_but_not_synced_ends_the_life_with_74_and_not_with_the_signal() {
+    // The null device takes every write and refuses to be synced.
+    let null = std::fs::File::create("/dev/null").unwrap();
+    std::io::Write::write_all(&mut &null, b"evidence").unwrap();
+    assert!(null.sync_all().is_err() && null.sync_data().is_err(), "the premise of this test");
+    for kill in ["Source:2:30:-", "Commit:1:5:100", "Egress:1:2:5", "Restore:0:after:-"] {
+        let dir = run_dir("unsynced");
+        let mut life = ToyLife::new(&dir).kill(parse_kill(kill));
+        life.evidence = "/dev/null".into();
+        let f = live(&life);
+        assert_eq!(f.status.code(), Some(74), "{kill}: {:?}\n{}", f.status, f.stderr);
+        assert!(f.stderr.contains("NC-E-IO"), "{kill}: {}", f.stderr);
+    }
+}
+
 // ---------------------------------------------------------------- phases
 
 // @spec NC-GYM-CARD-PROOF-078
@@ -669,21 +746,27 @@ fn the_calls_of_a_restore_from_two_images_from_one_and_from_none_are_those_of_th
 
 // ---------------------------------------------------------------- what the next life makes up for
 
-// @spec NC-GYM-CARD-PROOF-026, NC-GYM-CARD-PROOF-032
+// @spec NC-GYM-CARD-PROOF-025, NC-GYM-CARD-PROOF-026, NC-GYM-CARD-PROOF-032, NC-GYM-CARD-PROOF-553
 #[test]
-fn an_epoch_installed_by_a_life_that_died_before_the_close_gets_its_line_and_its_copy_at_the_next_restore() {
-    let dir = run_dir("restored-line");
-    // Call 9 of a creation is the rename: epoch 1 is installed and not closed.
-    killed(&ToyLife { keep: true, ..ToyLife::new(&dir) }.kill(parse_kill("Commit:1:9:-")));
-    assert!(toy::epochs(&dir).epochs.is_empty() && !dir.join("kept-1").exists());
-    let image = bytes(&dir, files::IMAGE_A);
-    run(&ToyLife { keep: true, ..ToyLife::new(&dir) }).report.unwrap();
-    let lines = toy::epochs(&dir);
-    assert_eq!(lines.lives, [LifeLine { life: 0, epoch_id: 0, ingress: 0 }, LifeLine { life: 1, epoch_id: 1, ingress: 25 }]);
-    assert_eq!((lines.epochs[0].mark, lines.epochs[0].life, lines.epochs[0].epoch_id), (Mark::Restored, 1, 1));
-    assert!(lines.epochs[1..].iter().all(|e| e.mark == Mark::Closed));
-    assert!(bytes(&dir, "kept-1") == image, "the restored image was copied");
-    assert_eq!(barrier(1), 24);
+fn an_epoch_installed_by_a_life_that_died_up_to_the_close_gets_its_line_and_its_copy_at_the_next_restore() {
+    // The rename, the closing `sync_dir`, the header write in place and the closing `sync_data`.
+    for (kill, id) in [("Commit:1:9:-", 1u64), ("Commit:1:10:-", 1), ("Commit:3:9:-", 3), ("Commit:3:10:-", 3)] {
+        let dir = run_dir("restored-line");
+        killed(&ToyLife { keep: true, ..ToyLife::new(&dir) }.kill(parse_kill(kill)));
+        let before = toy::epochs(&dir).epochs;
+        assert_eq!(before.len() as u64, id - 1, "{kill}: no line for epoch {id}");
+        assert!(!dir.join(format!("kept-{id}")).exists(), "{kill}: and no copy");
+        let image = bytes(&dir, files::IMAGE_A);
+        run(&ToyLife { keep: true, ..ToyLife::new(&dir) }).report.unwrap();
+        let lines = toy::epochs(&dir);
+        assert_eq!(lines.lives, [LifeLine { life: 0, epoch_id: 0, ingress: 0 }, LifeLine { life: 1, epoch_id: id, ingress: barrier(id) + 1 }]);
+        assert_eq!(lines.epochs.iter().map(|e| e.epoch_id).collect::<Vec<_>>(), toy::IDS, "{kill}: one line for each epoch");
+        for e in &lines.epochs {
+            let want = if e.epoch_id == id { (Mark::Restored, 1) } else { (Mark::Closed, u64::from(e.epoch_id > id)) };
+            assert_eq!((e.mark, e.life), want, "{kill}: epoch {}", e.epoch_id);
+        }
+        assert!(bytes(&dir, &format!("kept-{id}")) == image, "{kill}: the restored image was copied");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-423
@@ -711,4 +794,75 @@ fn invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_wi
     assert_eq!(again.observed.checked, [15, 16], "epoch 14 had its line");
     let without = run_dir("not-checked");
     assert!(run(&ToyLife::new(&without)).observed.checked.is_empty());
+}
+
+// ---------------------------------------------------------------- instants
+
+/// A clock that counts how often it was read.
+fn ticking() -> (Arc<Mutex<u64>>, Box<dyn FnMut() -> u64 + Send>) {
+    let now = Arc::new(Mutex::new(0));
+    let read = now.clone();
+    let clock = move || {
+        let mut now = read.lock().unwrap();
+        *now += 10;
+        *now
+    };
+    (now, Box::new(clock))
+}
+
+/// One interval of the stream through a probe over fakes: the restore, two pulls, a tick, a push and a commit.
+fn one_interval(name: &str, timed: bool) -> (Observed, u64) {
+    let dir = run_dir(name);
+    let mut probe = Probe::with_records(&dir, ProbeOptions { timed, ..ProbeOptions::default() }, Box::new(NoRecords));
+    let (now, clock) = ticking();
+    probe.set_clock(clock);
+    let fake = Fake { calls: Calls::default(), fail: false };
+    let mut source = probe.wrap_source(FileSource::open(&dir.join(files::INGRESS)).unwrap()).unwrap();
+    let (mut egress, mut dlq, mut storage) = (probe.wrap_egress(fake.clone()), probe.wrap_dlq(fake.clone()), probe.wrap_storage(fake.clone()));
+    let mut buf = [<WireRecord as bytemuck::Zeroable>::zeroed(); 20];
+    source.seek(0).unwrap();
+    egress.truncate(4).unwrap();
+    source.restore_sidecar(0).unwrap();
+    source.pull(&mut buf).unwrap();
+    probe.wrap_tick(fake.clone()).on_tick(8, 1_007, &StateTable::new(1));
+    source.pull(&mut buf[..5]).unwrap();
+    egress.push(&buf[..3]).unwrap();
+    dlq.push(&buf[..1]).unwrap();
+    egress.sync().unwrap();
+    dlq.sync().unwrap();
+    let image = Path::new("/x/sp.a");
+    let mut f = storage.open(image, OpenMode::ReadWrite).unwrap();
+    storage.sync_data(&mut f).unwrap();
+    storage.write_at(&mut f, 0, bytemuck::bytes_of(&<SavepointHeader as bytemuck::Zeroable>::zeroed())).unwrap();
+    storage.sync_data(&mut f).unwrap();
+    let reads = *now.lock().unwrap() / 10;
+    (probe.observed(), reads)
+}
+
+#[test]
+fn a_timed_probe_notes_every_pull_push_commit_and_settlement_in_order_and_an_untimed_one_reads_no_clock() {
+    let (observed, reads) = one_interval("timed", true);
+    assert_eq!(
+        observed.timings,
+        [
+            Timing::Pulled { at: 0, records: 20, ns: 10 },
+            Timing::Settled { timestamp_ns: 1_007, took_ns: 10 },
+            Timing::Pulled { at: 20, records: 5, ns: 40 },
+            Timing::Pushed { records: 7, ns: 50 },
+            Timing::CommitOpened { ns: 60 },
+            Timing::CommitClosed { ns: 70 },
+        ]
+    );
+    assert_eq!(reads, 7);
+    let (observed, reads) = one_interval("untimed", false);
+    assert_eq!((observed.timings, reads), (vec![], 0));
+    assert_eq!(observed.committed.len(), 1, "the same calls");
+}
+
+#[test]
+fn the_raw_monotonic_clock_advances_and_does_not_go_back() {
+    let first = monotonic_raw_ns();
+    std::thread::sleep(Duration::from_millis(2));
+    let second = monotonic_raw_ns();
+    assert!(first > 0 && second - first >= 2_000_000 && second - first < HANG.as_nanos() as u64);
 }

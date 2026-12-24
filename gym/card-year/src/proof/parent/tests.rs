@@ -45,7 +45,7 @@ fn slots(written: u64) -> Option<(u64, u64, u64)> {
     Some((4096, 12288, written))
 }
 
-// @spec NC-GYM-CARD-PROOF-128, NC-GYM-CARD-PROOF-455
+// @spec NC-GYM-CARD-PROOF-128, NC-GYM-CARD-PROOF-455, NC-GYM-CARD-PROOF-550
 #[test]
 fn a_kill_has_landed_only_when_phase_epoch_ordinal_and_bytes_are_those_the_plan_asks_for() {
     use Phase::*;
@@ -75,6 +75,9 @@ fn a_kill_has_landed_only_when_phase_epoch_ordinal_and_bytes_are_those_the_plan_
         ("Restore:0:4:-", evidence(Restore, 0, 4, None, None), no),
         ("Restore:3:17:-", evidence(After, 3, 17, None, Some(17)), yes),
         ("Restore:3:17:-", evidence(After, 0, 17, None, Some(17)), no),
+        ("Restore:2:after:-", evidence(After, 2, 17, None, Some(17)), no),
+        ("Restore:2:after:-", evidence(After, 3, 17, None, Some(17)), no),
+        ("Commit:14:after:-", evidence(After, 14, 13, slots(12288), Some(13)), no),
         // Outside a commit the epoch observed is the one before the interval's.
         ("Source:14:80:-", evidence(Source, 3, 80, None, None), yes),
         ("Source:14:80:-", evidence(Source, 14, 80, None, None), no),
@@ -111,7 +114,7 @@ fn a_drawn_cut_has_landed_only_with_the_bytes_the_parent_works_out_itself_from_t
     ]);
 }
 
-// @spec NC-GYM-CARD-PROOF-128
+// @spec NC-GYM-CARD-PROOF-128, NC-GYM-CARD-PROOF-549, NC-GYM-CARD-PROOF-550
 #[test]
 fn a_restore_kill_before_the_first_image_names_epoch_0() {
     let seen = evidence(Phase::Restore, 0, 4, None, None);
@@ -196,6 +199,8 @@ fn the_next_life_must_resume_at_the_survivor_and_first_commit_the_epoch_after_it
     // A condition that did not hold is not evaluated.
     assert_eq!(check(3, Some((3, 75)), None), (vec![RESUMED_AT], vec![]));
     assert_eq!(check(3, None, None), (vec![], vec![]));
+    // A commit without a restore on record: where that life resumed is unknown, which is no pass.
+    assert_eq!(check(3, None, Some(4)), (vec![RESUMED_AT, FIRST_EPOCH], vec![RESUMED_AT]));
 }
 
 fn life(survivor: u64, resumed_at: u64) -> LifeRecord {
@@ -262,6 +267,14 @@ enum Fault {
     Violates,
     /// The evidence names a call that the commit cannot make, so that no survivor can be predicted.
     Unpredictable,
+    /// The finishing life does all its work and then ends with exit 1.
+    FailsAtTheEnd,
+    /// The reference does.
+    ReferenceFails,
+    /// Something leaves a damaged `sp.a` where there must be no image.
+    LeavesJunk,
+    /// The lives check nothing although they were told to.
+    ChecksNothing,
 }
 
 struct Toy {
@@ -273,6 +286,8 @@ struct Toy {
     limit: Duration,
     /// Directory name, life number and plan of each process asked for.
     lives: Vec<(String, Option<u64>, Plan)>,
+    /// Whether each was told to check the invariants.
+    checking: Vec<bool>,
     /// What egress and DLQ ended with when each process was asked for.
     ends: Vec<[Vec<u8>; 2]>,
     prepared: Vec<String>,
@@ -287,6 +302,7 @@ impl Toy {
             facts: StreamFacts { barriers: toy::barriers(), ticks: toy::ticks(), records: 151 },
             limit: Duration::from_secs(60),
             lives: Vec::new(),
+            checking: Vec::new(),
             ends: Vec::new(),
             prepared: Vec::new(),
         }
@@ -296,13 +312,14 @@ impl Toy {
     }
     fn drive(&mut self, kill: KillChoice) -> Result<KillRun, ProofError> {
         self.lives.clear();
+        self.checking.clear();
         self.ends.clear();
         let spec = KillRunSpec {
             stream: self.stream.clone(),
             dir: self.dir(),
             binary: PathBuf::new(),
             kill,
-            check_invariants: self.fault == Fault::Violates,
+            check_invariants: matches!(self.fault, Fault::Violates | Fault::ChecksNothing),
             scale: Some(Scale::Fast),
         };
         drive(&spec, self)
@@ -349,7 +366,14 @@ impl Subject for Toy {
     fn command(&mut self, life: &LifeArgs) -> Command {
         self.lives.push((name(&life.dir), life.life, life.plan.clone()));
         self.ends.push([files::EGRESS, files::DLQ].map(|f| std::fs::read(life.dir.join(f)).unwrap_or_default()));
+        self.checking.push(life.check_invariants);
         let in_killed = name(&life.dir) == rundir::KILLED;
+        let refuse = match self.fault {
+            Fault::Violates if in_killed => "violate 2",
+            Fault::FailsAtTheEnd if in_killed => "the verdict",
+            Fault::ReferenceFails if !in_killed => "the verdict",
+            _ => "",
+        };
         let topology = &life.plan.topology;
         ToyLife {
             life: life.life,
@@ -358,11 +382,11 @@ impl Subject for Toy {
             partition: topology.partition.iter().map(|&n| n as usize).collect(),
             batch: topology.batch as usize,
             ring: topology.ring as usize,
-            check: life.check_invariants,
+            check: life.check_invariants && self.fault != Fault::ChecksNothing,
             counting: if self.fault == Fault::CountsInMemory { Counting::InMemory } else { Counting::InSlots },
             forget: in_killed && self.fault == Fault::ForgetsTheSavepoint,
             hang: in_killed && self.fault == Fault::Hangs && life.plan.kill.is_none(),
-            refuse: if in_killed && self.fault == Fault::Violates { "violate 2".into() } else { String::new() },
+            refuse: refuse.into(),
             ..ToyLife::new(&life.dir)
         }
         .command()
@@ -377,6 +401,9 @@ impl Subject for Toy {
         if self.fault == Fault::Unpredictable {
             return Err(ProofError::new(1, "a cached commit has no call named rename"));
         }
+        if self.fault == Fault::LeavesJunk {
+            std::fs::write(self.dir().join(rundir::KILLED).join(files::IMAGE_A), "junk").unwrap();
+        }
         Ok(self.predicted[self.killed_lives() - 1])
     }
     fn with_finish(&self, mut plans: Vec<Plan>) -> Vec<Plan> {
@@ -389,14 +416,14 @@ impl Subject for Toy {
     fn kill_list(&self, lives: &[LifeRecord]) -> String {
         lives.iter().map(|l| format!("{} survivor {}\n", text(&l.plan), l.survivor)).collect()
     }
-    fn result(&mut self, dir: &Path) -> Result<RunResult, ProofError> {
+    fn result(&mut self, dir: &Path, resume: &LifeLine, checked: Option<u64>) -> Result<RunResult, ProofError> {
         let mut hash = Sha256::new();
         for f in [files::EGRESS, files::DLQ] {
             hash.update(std::fs::read(dir.join(f)).unwrap());
         }
         hash.update(toy::newest(dir).map_or([0; 32], |h| h.state_root));
         let digest: [u8; 32] = hash.finalize().into();
-        Ok(RunResult { digest, text: format!("stream toy\ndigest {digest:02x?}\n") })
+        Ok(RunResult { digest, text: format!("start {} {}\nchecked {checked:?}\ndigest {digest:02x?}\n", resume.epoch_id, resume.ingress) })
     }
 }
 
@@ -432,6 +459,10 @@ fn a_sound_pipeline_survives_a_kill_of_every_class_and_every_check_was_really_ma
     assert_eq!(run.lives.iter().map(|l| l.resumed_at).collect::<Vec<_>>(), [0, 0, 0, 0, 75, 100, 125]);
     assert_eq!(run.committed_dlq[4], 6, "the DLQ count of the fourth epoch");
     assert!(run.lives[..6].iter().all(|l| l.evidence.is_some()) && run.lives[6].evidence.is_none());
+    assert!(run.lives.iter().all(|l| l.drawn.is_none()), "nothing was drawn");
+    let kinds: Vec<_> = run.lives.iter().map(|l| l.commit_kind).collect();
+    assert_eq!(kinds, [None, Some(CommitKind::Creation), Some(CommitKind::Cached), None, None, None, None]);
+    assert!(run.summary.starts_with("start 15 125\nchecked None\n"), "the resume point of the finishing life: {}", run.summary);
     use assertion::*;
     for (name, count) in [
         (LANDED, 6),
@@ -490,13 +521,15 @@ fn a_survivor_other_than_the_predicted_one_fails_the_run_and_the_list_shows_the_
     assert!(!run.end.failed.is_empty());
 }
 
-// @spec NC-GYM-CARD-PROOF-130, NC-GYM-CARD-PROOF-452
+// @spec NC-GYM-CARD-PROOF-551, NC-GYM-CARD-PROOF-552, NC-GYM-CARD-PROOF-452
 #[test]
 fn evidence_of_a_call_the_commit_cannot_make_is_a_failed_check_and_not_a_kill_that_did_not_land() {
     let mut toy = Toy::new("unpredictable", &[]);
     toy.fault = Fault::Unpredictable;
     let run = toy.plans(&["Source:3:60:-", "Source:14:80:-"]);
-    assert_eq!(evaluated(&run, assertion::LANDED), (1, 0));
+    assert_eq!(evaluated(&run, assertion::LANDED), (0, 0), "neither landed nor not landed");
+    assert_eq!(run.unjudged, Some(0));
+    assert!(!run.end.failed.iter().any(|f| f.contains("did not land")), "{:?}", run.end.failed);
     assert_eq!(evaluated(&run, assertion::SURVIVOR), (1, 1));
     assert!(run.end.failed.iter().any(|f| f.contains("no call named rename")), "{:?}", run.end.failed);
     assert_eq!(toy.killed_lives(), 1);
@@ -527,7 +560,7 @@ fn garbage_is_appended_and_overwrites_nothing() {
     assert_eq!(std::fs::read(dir.join(files::DLQ)).unwrap(), b"xyz");
 }
 
-// @spec NC-GYM-CARD-PROOF-094
+// @spec NC-GYM-CARD-PROOF-094, NC-GYM-CARD-PROOF-555
 #[test]
 fn a_tick_that_host_validation_rejects_is_not_among_the_targets_of_a_tick_kill() {
     let dir = toy::run_dir("tick-targets");
@@ -542,15 +575,17 @@ fn a_tick_that_host_validation_rejects_is_not_among_the_targets_of_a_tick_kill()
     assert_eq!(accepted_ticks(&path).unwrap(), (want, 151));
 }
 
-// @spec NC-GYM-CARD-PROOF-196
+// @spec NC-GYM-CARD-PROOF-196, NC-GYM-CARD-PROOF-554
 #[test]
 fn the_epochs_checked_by_all_lives_count_together_and_a_violation_found_before_a_kill_is_not_lost() {
     let mut toy = Toy::new("violates", &[2]);
     toy.fault = Fault::Violates;
     let run = toy.plans(&["Source:3:60:-"]);
     assert_eq!(evaluated(&run, assertion::LANDED), (1, 0));
-    // The killed life checked 1 and 2, the finishing one the rest.
+    // The killed life checked 1 and 2, the finishing one the rest; the reference is told to check nothing.
     assert_eq!(run.checked, IDS);
+    assert_eq!(toy.checking, [false, true, true]);
+    assert!(run.summary.contains("checked Some(6)"), "{}", run.summary);
     assert!(run.end.failed.iter().any(|f| f.contains("epoch 2")), "{:?}", run.end.failed);
 }
 
@@ -624,7 +659,7 @@ fn a_passed_run_keeps_its_evidence_files_alone_and_changes_nothing_outside_its_d
     assert_eq!(read(rundir::KILLS).lines().count(), 7, "one line for each life");
 }
 
-// @spec NC-GYM-CARD-PROOF-108
+// @spec NC-GYM-CARD-PROOF-108, NC-GYM-CARD-PROOF-446, NC-GYM-CARD-PROOF-101
 #[test]
 fn a_seeded_run_plans_each_life_on_the_survivor_before_it_and_finishes_with_the_drawn_last_plan() {
     let mut toy = Toy::new("seeded", &[0, 1, 1]);
@@ -634,6 +669,7 @@ fn a_seeded_run_plans_each_life_on_the_survivor_before_it_and_finishes_with_the_
     let want = ["Source:1:4:-", "Commit:1:after:-", "Source:2:31:-", "finish"];
     assert_eq!(kills, want.iter().enumerate().map(|(j, k)| (Some(j as u64), k.to_string())).collect::<Vec<_>>());
     assert_eq!(toy.lives[4].2.tail, Tail { egress: 5, dlq: 6, fill_seed: 4 });
+    assert!(toy.ends[4][0].ends_with(&[0xEE; 5]) && toy.ends[4][1].ends_with(&[0xDD; 6]), "the tails of the finishing life");
     assert!(run.lives.iter().all(|l| l.drawn == Some(KillClass::Dlq)));
 }
 
@@ -681,4 +717,104 @@ fn a_run_directory_over_a_stream_shares_the_ingress_and_owns_its_manifest() {
     assert_eq!(inode(&from, files::INGRESS), inode(&to, files::INGRESS));
     assert_ne!(inode(&from, files::MANIFEST), inode(&to, files::MANIFEST));
     assert_eq!(std::fs::read(to.join(files::MANIFEST)).unwrap(), b"manifest text");
+}
+
+// @spec NC-GYM-CARD-PROOF-136, NC-GYM-CARD-PROOF-109, NC-GYM-CARD-PROOF-114
+#[test]
+fn a_finishing_life_that_did_all_its_work_and_whose_verdict_is_no_pass_fails_the_run() {
+    let mut toy = Toy::new("fails-at-the-end", &[2]);
+    toy.fault = Fault::FailsAtTheEnd;
+    let run = toy.plans(&["Source:3:60:-"]);
+    assert_eq!(evaluated(&run, assertion::LANDED), (1, 0));
+    assert_eq!(evaluated(&run, assertion::FINISHED), (1, 1));
+    assert!(!run.end.failed.is_empty() && toy.dir().join(rundir::KILLED).exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-105
+#[test]
+fn a_reference_that_did_not_pass_is_compared_with_nothing() {
+    let mut toy = Toy::new("reference-fails", &[2]);
+    toy.fault = Fault::ReferenceFails;
+    let run = toy.plans(&["Source:3:60:-"]);
+    assert!(run.end.failed.iter().any(|f| f.contains("reference")), "{:?}", run.end.failed);
+    assert_eq!((toy.killed_lives(), run.planned, run.lives.len()), (0, 1, 0));
+}
+
+// @spec NC-GYM-CARD-PROOF-133
+#[test]
+fn a_damaged_image_file_after_a_kill_with_survivor_0_fails_the_run() {
+    let mut toy = Toy::new("junk", &[0]);
+    toy.fault = Fault::LeavesJunk;
+    let run = toy.plans(&["Source:1:10:-"]);
+    assert_eq!((evaluated(&run, assertion::SURVIVOR), evaluated(&run, assertion::NO_IMAGE)), ((1, 0), (1, 1)));
+    assert_eq!(toy.killed_lives(), 1);
+}
+
+// @spec NC-GYM-CARD-PROOF-135, NC-GYM-CARD-PROOF-553
+#[test]
+fn a_line_that_a_life_marked_restored_is_not_taken_for_its_first_commit() {
+    // Killed at the closing call: epoch 3 is on disk without a line, and the next life writes it as `restored`.
+    let mut toy = Toy::new("restored-first", &[3]);
+    let run = toy.plans(&["Commit:3:10:-"]);
+    assert_eq!(run.end, CommandEnd::default());
+    assert_eq!(evaluated(&run, assertion::FIRST_EPOCH), (1, 0));
+}
+
+// @spec NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-554, NC-GYM-CARD-PROOF-114
+#[test]
+fn a_kill_run_whose_lives_reported_fewer_epochs_than_the_stream_has_is_incomplete_and_keeps_its_directories() {
+    let mut toy = Toy::new("checks-nothing", &[2]);
+    toy.fault = Fault::ChecksNothing;
+    let run = toy.plans(&["Source:3:60:-"]);
+    assert!(run.end.failed.is_empty() && !run.end.unavailable.is_empty(), "{:?}", run.end);
+    assert!(run.checked.is_empty() && toy.dir().join(rundir::KILLED).exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-130, NC-GYM-CARD-PROOF-131, NC-GYM-CARD-PROOF-132, NC-GYM-CARD-PROOF-133
+#[test]
+fn the_check_that_other_suites_share_judges_a_run_directory_against_a_reference() {
+    let dir = toy::run_dir("shared-check");
+    let empty = |reference: &Epochs, survivor| check_survivor(&dir, reference, survivor).unwrap().is_empty();
+    assert!(empty(&reference(), 0) && !empty(&reference(), 1));
+    std::fs::write(dir.join(files::IMAGE_B), "junk").unwrap();
+    assert!(!empty(&reference(), 0), "a file that is no image");
+    std::fs::remove_file(dir.join(files::IMAGE_B)).unwrap();
+    toy::run(&ToyLife { stop_at: Some(14), ..ToyLife::new(&dir) }).report.unwrap();
+    let lines = toy::epochs(&dir);
+    assert!(empty(&lines, 14) && !empty(&lines, 3) && !empty(&lines, 0));
+    let edits: [fn(&mut EpochLine); 4] = [|e| e.ingress += 1, |e| e.egress += 1, |e| e.dlq += 1, |e| e.state_root[0] ^= 1];
+    for edit in edits {
+        let mut other = lines.clone();
+        edit(&mut other.epochs[3]);
+        assert!(!empty(&other, 14));
+    }
+    assert!(!empty(&Epochs { epochs: lines.epochs[..3].to_vec(), ..lines }, 14), "no line to compare with");
+}
+
+// @spec NC-GYM-CARD-PROOF-101
+#[test]
+fn the_card_year_appends_the_bytes_the_schedule_derives_from_the_plan() {
+    let dir = toy::scratch("card-year-tail");
+    let spec = KillRunSpec {
+        stream: dir.clone(),
+        dir: dir.join("kill"),
+        binary: "card-year".into(),
+        kill: KillChoice::Seeded { seed: 1, kills: 1 },
+        check_invariants: false,
+        scale: None,
+    };
+    let tail = Tail { egress: 311, dlq: 45, fill_seed: 0x9f3c_61d2_a7b8_0e14 };
+    CardYear::new(&spec).append_tail(&dir, &tail).unwrap();
+    let (egress, dlq) = super::super::schedule::tail_bytes(&tail);
+    assert_eq!((egress.len(), dlq.len()), (311, 45));
+    assert!(std::fs::read(dir.join(files::EGRESS)).unwrap() == egress && std::fs::read(dir.join(files::DLQ)).unwrap() == dlq);
+}
+
+// @spec NC-GYM-CARD-PROOF-108
+#[test]
+fn a_plan_to_finish_before_the_last_one_is_refused_since_the_kills_after_it_would_never_be_made() {
+    let mut toy = Toy::new("early-finish", &[2]);
+    let plans = vec![finish(), plan("Source:3:60:-")];
+    assert_eq!(toy.drive(KillChoice::Plans(plans)).unwrap_err().exit, 64);
+    assert!(toy.lives.is_empty());
 }
