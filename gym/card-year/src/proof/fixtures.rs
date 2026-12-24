@@ -5,7 +5,7 @@ use super::digest::{digest, sha256};
 use super::ProofError;
 use crate::run::files::{INGRESS, MANIFEST};
 use crate::wire::record;
-use crate::world::{generate, mutate, mutation_kinds, Manifest, MutationRequest, WorldParams};
+use crate::world::{files::inspect_target, generate, mutate, mutation_kinds, Derivation, Manifest, MutationRequest, WorldParams, GENERATOR_VERSION};
 use nanocrick::WireRecord;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -120,12 +120,19 @@ pub fn hostile_kinds() -> Vec<String> {
 }
 
 /// Makes the stream of a fixture in `dir`, or finds it there. The base of a mutated one is made in `dir/base` and
-/// kept (PROOF-531). Nothing outside `dir` is written and no lock is taken: the caller holds `command.lock` (PROOF-532).
-// @spec NC-GYM-CARD-PROOF-531, NC-GYM-CARD-PROOF-532
+/// kept (PROOF-531); `dir` itself is judged before that (WORLD-335). Nothing outside `dir` is written and no lock is taken: the caller holds `command.lock` (PROOF-532).
+// @spec NC-GYM-CARD-PROOF-531, NC-GYM-CARD-PROOF-532, NC-GYM-CARD-WORLD-335
 pub fn make(fixture: &Fixture, dir: &Path) -> Result<Manifest, ProofError> {
     match &fixture.mutations {
         None => Ok(generate(&fixture.params, dir)?),
         Some(request) => {
+            let lines = request.lines()?;
+            // `mutate` judges the target again, then with the hash of the base, which follows from what is compared here.
+            inspect_target(dir, &|found| {
+                found.generator_version == GENERATOR_VERSION
+                    && found.params == fixture.params
+                    && matches!(&found.derivation, Derivation::Mutated { request, .. } if request.lines().as_ref() == Ok(&lines))
+            })?;
             let base = dir.join(BASE_DIR);
             generate(&fixture.params, &base)?;
             Ok(mutate(&base, dir, request)?)

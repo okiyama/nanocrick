@@ -14,7 +14,13 @@ pub struct WorldError {
 }
 
 impl WorldError {
+    /// A refusal by the manifest reader: 65, `CARD-E-MANIFEST` (§1; WORLD-326).
+    // @spec NC-GYM-CARD-WORLD-326
+    pub(super) fn manifest(message: impl Into<String>) -> WorldError {
+        WorldError { exit: 65, code: Some(crate::run::error::MANIFEST), message: message.into() }
+    }
     /// An error with this exit code and message, without a code name.
+    // @spec NC-GYM-CARD-WORLD-338
     pub fn new(exit: i32, message: impl Into<String>) -> WorldError {
         WorldError { exit, code: None, message: message.into() }
     }

@@ -148,7 +148,7 @@ impl DirOps for OsDir {
 
 /// What `--fresh` removes. `epochs.tsv` is last: until it is gone, a directory whose images are gone is refused
 /// and does not start over by itself (§2.3).
-const RESULTS: [&str; 11] = [
+pub(super) const RESULTS: [&str; 11] = [
     files::IMAGE_A,
     files::IMAGE_B,
     "sp.a.tmp",
