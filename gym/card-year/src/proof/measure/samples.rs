@@ -255,7 +255,7 @@ pub fn did_all_the_work(epochs_tsv: &str, epochs: u64) -> Result<(), ProofError>
 }
 
 /// The engine's default batch size, which the section states.
-const DEFAULT_BATCH: u64 = 4_096;
+pub const DEFAULT_BATCH: u64 = 4_096;
 
 /// An error unless the pulls show the batch size the numbers are filed under (PROOF-391).
 // @spec NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-675
