@@ -275,3 +275,41 @@ fn an_edited_manifest_of_a_version_2_base_copies_both_payment_counts_of_the_worl
         assert_eq!((found.world, found.records, found.params), (from.world, from.records, from.params));
     }
 }
+
+// @spec NC-GYM-CARD-WORLD-236
+#[test]
+fn a_directory_sync_that_fails_after_the_rename_removes_the_manifest_that_was_written() {
+    let base = small();
+    for older in [None, Some("older")] {
+        let dir = scratch("edited-sync-fails");
+        std::fs::write(dir.join("ingress.bin"), cut(&base)).expect("stream");
+        let before = snapshot(&dir);
+        if let Some(text) = older {
+            std::fs::write(dir.join("ingress.manifest"), text).expect("an older manifest");
+        }
+        // The directory sync is the first operation after the rename: count the operations up to it.
+        let run = |fail_at| {
+            let mut files = SeamFiles::failing_at(fail_at);
+            let result = manifest_for_edited_with(&mut files, &base.manifest, &dir, "cut", RecordCountChoice::File);
+            (result, files.log())
+        };
+        let renamed = |log: &[String]| log.last().is_some_and(|step| step.starts_with("rename"));
+        let result = (0..100).map(run).find(|(_, log)| renamed(log)).expect("a failure right after the rename").0;
+        assert_eq!(result.expect_err("the injected failure").exit, 74);
+        assert_eq!(snapshot(&dir), before, "neither the new manifest nor {older:?} stays, and the stream is untouched");
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-186, NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-194
+#[test]
+#[ignore = "needs lane world-params"]
+fn an_edited_manifest_of_a_version_2_base_is_written_beside_the_stream_and_read_again() {
+    let base = paid();
+    let dir = scratch("edited-version-2");
+    std::fs::write(dir.join("ingress.bin"), cut(&base)).expect("stream");
+    let written = manifest_for_edited(&base.manifest, &dir, "cut-20", RecordCountChoice::File).expect("described");
+    // Of the 20 records before the cut: payments 13, 16 and 17.
+    assert_eq!((written.records.total, written.records.payment, written.records.other), (20, 3, 0));
+    assert_eq!((written.world.payments, written.world.payments_beyond_range), (9, 2));
+    assert_eq!(Manifest::read(&dir.join("ingress.manifest")), Ok(written));
+}

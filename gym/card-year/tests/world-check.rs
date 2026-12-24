@@ -32,6 +32,9 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
+#[path = "world-check/payments.rs"]
+mod payments;
+
 const TICK: u8 = 0xFC;
 const END: u8 = 0xFE;
 const CHECKPOINT: u8 = 0xFF;

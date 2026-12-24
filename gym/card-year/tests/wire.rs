@@ -287,6 +287,7 @@ fn counting_months_never_panics() {
 fn the_slice_defaults_are_those_of_the_rules_and_give_the_constants_of_january_2028() {
     let p = RunParams::slice(7);
     assert_eq!((p.accounts, p.start_day, p.days, p.approvals, p.issuers, p.run_tag), (1_000, 21_184, 31, 256, 4, 7));
+    assert_eq!(p.rules_version, 1);
     let c = constants(p);
     assert_eq!((c.accounts(), c.statements(), c.approvals(), c.slot_count()), (1_000, 1, 256, 259_001));
     assert_eq!(c.open_ns(), 1_830_211_200_000_000_000);
@@ -320,9 +321,44 @@ fn the_run_tag_changes_no_constant_but_itself() {
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-013
+// Getter only: what a manifest, a report or an output records is tested where it is written.
 #[test]
-fn the_rules_version_is_1() {
-    assert_eq!(RunParams::slice(1).rules_version, 1);
+fn the_rules_version_a_run_records_is_its_parameter_r() {
+    for r in [1, 2] {
+        let c = constants(RunParams { rules_version: r, ..SLICE });
+        assert_eq!((c.rules_version(), c.params().rules_version), (r, r));
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-124
+#[test]
+fn a_rules_version_of_1_or_2_is_accepted_and_every_other_is_refused() {
+    let ends = RunParams { accounts: 1, start_day: 60_000, days: 3_660, approvals: 65_535, issuers: 65_535, rules_version: 2, run_tag: u64::MAX };
+    for p in [SLICE, SMALL, LARGEST, ends] {
+        for r in [1, 2] {
+            let p = RunParams { rules_version: r, ..p };
+            assert_eq!(*constants(p).params(), p);
+        }
+        for r in [0, 3, 4, 5, 257, 65_537, 65_538, 1 << 31, u32::MAX] {
+            assert_eq!(refused_name(RunParams { rules_version: r, ..p }), "R", "{r}");
+        }
+    }
+    // Its place among several refused parameters: after I, before RUN_TAG.
+    assert_eq!(refused_name(RunParams { issuers: 0, rules_version: 3, run_tag: 0, ..SLICE }), "I");
+    assert_eq!(refused_name(RunParams { rules_version: 3, run_tag: 0, ..SLICE }), "R");
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-012, NC-GYM-CARD-RULES-WIRE-124
+#[test]
+fn the_rules_version_changes_no_constant_but_itself() {
+    for p in [SMALL, SLICE] {
+        let (a, b) = (constants(p), constants(RunParams { rules_version: 2, ..p }));
+        assert_eq!((a.run_tag(), a.statements(), a.slot_count()), (b.run_tag(), b.statements(), b.slot_count()));
+        assert_eq!((a.open_ns(), a.start_ns(), a.end_ns()), (b.open_ns(), b.start_ns(), b.end_ns()));
+        for s in 0..=a.slot_count() as u32 {
+            assert_eq!(a.locate(s), b.locate(s), "slot {s}");
+        }
+    }
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-014, NC-GYM-CARD-RULES-WIRE-016
@@ -900,6 +936,140 @@ fn a_record_is_classed_by_its_status_then_by_its_code_whatever_its_crc() {
     }
 }
 
+/// The first 80 bytes of the known-answer `PAYMENT` (`rules-design.md` §3.6), from the requirement line; 48 zero
+/// bytes follow.
+const KNOWN_PAYMENT_HEX: &str = "09000000000000000090b0dce3d16d1903000000050001a010270000000000000000000000000000efcdb297010000000000000000000000000000000000000001000000000000000000000000000000";
+
+fn known_payment() -> WireRecord {
+    let c = constants(RunParams { accounts: 2, rules_version: 2, ..SLICE });
+    assert_eq!((c.ledger(0), c.auth(0)), (3, 1));
+    record::payment(9, 1_832_351_400_000_000_000, c.ledger(0), c.auth(0), 0, 10_000)
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-135, NC-GYM-CARD-RULES-WIRE-136, NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-128
+#[test]
+fn the_known_answer_payment_is_encoded_byte_for_byte() {
+    let want = format!("{KNOWN_PAYMENT_HEX}{}", "00".repeat(48));
+    let r = known_payment();
+    assert_eq!(hex(record::to_bytes(&r)), want);
+    assert_eq!(r.record_crc32, 0x97B2_CDEF);
+    assert_eq!(slow_record_crc(record::to_bytes(&r)), 0x97B2_CDEF);
+    assert!(record::is_sealed(&r));
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-136
+#[test]
+fn the_crc_of_the_known_answer_payment_is_computed_from_its_bytes() {
+    let mut b = [0u8; 128];
+    for (i, x) in b[..80].iter_mut().enumerate() {
+        *x = u8::from_str_radix(&KNOWN_PAYMENT_HEX[2 * i..2 * i + 2], 16).unwrap();
+    }
+    b[40..44].fill(0);
+    let mut r = record::from_bytes(&b);
+    record::reseal(&mut r);
+    assert_eq!(r.record_crc32, 0x97B2_CDEF);
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-128, NC-GYM-CARD-RULES-WIRE-033
+#[test]
+fn a_payment_is_built_with_every_byte_at_its_place() {
+    // Any number and any amount is encoded as given, the refused ones too: streams of refused records are built with this.
+    for (number, amount) in [(0x5152u16, 0x2122_2324i64), (0, 1), (65_534, 99_999_999), (65_535, 0), (1, -1), (2, i64::MIN), (3, i64::MAX)] {
+        let r = record::payment(0x0102_0304_0506_0708, 0x1112_1314_1516_1718, 0x3132_3334, 0x4142_4344, number, amount);
+        let want = sealed_with(&[
+            (0, &0x0102_0304_0506_0708u64.to_le_bytes()),
+            (8, &0x1112_1314_1516_1718u64.to_le_bytes()),
+            (16, &0x3132_3334u32.to_le_bytes()),
+            (20, &5u16.to_le_bytes()),
+            (22, &[0x01, 0xA0]),
+            (24, &amount.to_le_bytes()),
+            (64, &0x4142_4344u32.to_le_bytes()),
+            (68, &number.to_le_bytes()),
+        ]);
+        assert_eq!(hex(record::to_bytes(&r)), hex(&want), "number {number}, amount {amount}");
+        let p = PaymentPayload(&r.payload);
+        assert_eq!((p.account_slot(), p.payment_number()), (0x4142_4344, number));
+        assert!(p.reserved_is_zero());
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-127
+#[test]
+fn a_built_payment_passes_the_engines_host_checks() {
+    let c = constants(RunParams { rules_version: 2, ..SLICE });
+    let ctx = nc_core::validate::ValidationCtx { layout_id: LAYOUT_ID, slot_count: c.slot_count(), last_committed_epoch: 0 };
+    for (account, number, amount) in [(0, 0, 1), (999, 65_534, 99_999_999)] {
+        let r = record::payment(1, c.start_ns(), c.ledger(account), c.auth(account), number, amount);
+        assert_eq!(nc_core::validate::validate(&r, &ctx), Ok(()));
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-070, NC-GYM-CARD-RULES-WIRE-129
+// Kind only, for WIRE-070 and WIRE-129: the dead letter is tested with the operators.
+#[test]
+fn code_5_is_a_payment_at_version_2_and_no_kind_at_any_other() {
+    for code in 0..=u16::MAX {
+        let want = match code {
+            1 => Some(RecordKind::AccountOpen),
+            2 => Some(RecordKind::AuthDecide),
+            3 => Some(RecordKind::AuthRecord),
+            4 => Some(RecordKind::Clearing),
+            5 => Some(RecordKind::Payment),
+            _ => None,
+        };
+        assert_eq!(RecordKind::from_code(code, 2), want, "{code}");
+    }
+    for r in [0, 1, 3, u32::MAX] {
+        assert_eq!(RecordKind::from_code(5, r), None, "version {r}");
+        assert_eq!(RecordKind::all(r), RecordKind::all(1), "version {r}");
+    }
+    let table: Vec<_> = RecordKind::all(2).iter().map(|k| (k.code(), k.name(), k.addressed_to())).collect();
+    assert_eq!(
+        table,
+        [
+            (1, "ACCOUNT_OPEN", SlotKind::Auth),
+            (2, "AUTH_DECIDE", SlotKind::Auth),
+            (3, "AUTH_RECORD", SlotKind::Approval),
+            (4, "CLEARING", SlotKind::Approval),
+            (5, "PAYMENT", SlotKind::Ledger),
+        ]
+    );
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-129, NC-GYM-CARD-WORLD-191
+#[test]
+fn a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_then() {
+    for status in 0..=255u8 {
+        let r = WireRecord { status_flag: status, category_code: 5, record_crc32: 1, ..record::from_bytes(&[0; 128]) };
+        let control = match status {
+            0xFC => Some(RecordClass::Tick),
+            0xFF => Some(RecordClass::Checkpoint),
+            0xFE => Some(RecordClass::EndOfStream),
+            _ => None,
+        };
+        assert_eq!(record::classify(&r, 2), control.unwrap_or(RecordClass::Data(RecordKind::Payment)), "status {status:#04x}");
+        assert_eq!(record::classify(&r, 1), control.unwrap_or(RecordClass::Other), "status {status:#04x}");
+        let r = WireRecord { category_code: 6, ..r };
+        assert_eq!(record::classify(&r, 2), control.unwrap_or(RecordClass::Other), "status {status:#04x}");
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-129
+#[test]
+fn a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_an_unknown_code() {
+    let r = record::payment(1_234, 77, 1_042, 42, 678, 4_321);
+    let line = record::describe(&r, 2);
+    assert_eq!(line, "PAYMENT 4321 cents, slot 1042, account slot 42, payment number 678, message 1234 at 77 ns, status 0x01");
+    assert_eq!(record::describe(&r, 1), "UNKNOWN code 5, slot 1042, message 1234 at 77 ns, status 0x01");
+    let mut g = SplitMix64::new(6);
+    for _ in 0..1_000 {
+        let r = WireRecord { category_code: 5, status_flag: 1, ..record::from_bytes(&random_bytes(&mut g)) };
+        let line = record::describe(&r, 2);
+        assert!(line.starts_with(&format!("PAYMENT {} cents", r.primary_value)) && !line.contains('\n'), "{line}");
+        assert!(line.ends_with(", not sealed"), "{line}");
+    }
+}
+
 #[test]
 fn a_description_is_one_line_and_names_kind_and_amount_of_any_record() {
     let line = record::describe(&KNOWN.auth_record(), 1);
@@ -956,6 +1126,33 @@ const STATEMENT: &[Row] = &[
     ("cycle_index", 38, 2, false),
     ("status", 40, 1, false),
 ];
+/// LEDGER at rules version 2; the first five are those of version 1.
+const LEDGER_2: &[Row] = &[
+    ("posted_balance", 0, 8, true),
+    ("confirmed_holds", 8, 8, true),
+    ("cycle_purchases", 16, 8, true),
+    ("cycles_closed", 24, 2, false),
+    ("cycle_purchase_count", 26, 2, false),
+    ("payments_window", 32, 6, false),
+    ("payment_next", 38, 2, false),
+    ("cycle_payments", 48, 8, true),
+    ("past_due", 56, 1, false),
+];
+/// STATEMENT at rules version 2; the first nine are those of version 1.
+const STATEMENT_2: &[Row] = &[
+    ("previous_balance", 0, 8, true),
+    ("purchases", 8, 8, true),
+    ("new_balance", 16, 8, true),
+    ("closing_day", 24, 4, false),
+    ("cut_day", 28, 4, false),
+    ("due_day", 32, 4, false),
+    ("purchase_count", 36, 2, false),
+    ("cycle_index", 38, 2, false),
+    ("status", 40, 1, false),
+    ("flags", 41, 1, false),
+    ("minimum_due", 44, 4, false),
+    ("payments", 48, 8, true),
+];
 const APPROVAL: &[Row] = &[
     ("legs", 0, 1, false),
     ("mcc", 2, 2, false),
@@ -975,11 +1172,15 @@ const ACCOUNT_OPEN: &[Row] = &[("cycle_day", 0, 1, false)];
 const LEG: &[Row] =
     &[("account_slot", 0, 4, false), ("approval_slot", 4, 4, false), ("merchant", 8, 4, false), ("mcc", 12, 2, false), ("issuer", 14, 2, false)];
 
-fn rows(kind: SlotKind) -> &'static [Row] {
+const PAYMENT: &[Row] = &[("account_slot", 0, 4, false), ("payment_number", 4, 2, false)];
+
+fn rows(kind: SlotKind, rules_version: u32) -> &'static [Row] {
     match kind {
         SlotKind::World => WORLD,
         SlotKind::Auth => AUTH,
+        SlotKind::Ledger if rules_version == 2 => LEDGER_2,
         SlotKind::Ledger => LEDGER,
+        SlotKind::Statement if rules_version == 2 => STATEMENT_2,
         SlotKind::Statement => STATEMENT,
         SlotKind::Approval => APPROVAL,
     }
@@ -990,8 +1191,9 @@ fn row_of(rows: &[Row], byte: usize) -> Option<&Row> {
 }
 
 /// Holds the accessors of a view against the rows of its requirement line, over image bytes, over mutable
-/// bytes and over the engine's `SlotRef`. Naming every accessor here also requires that none is missing.
-macro_rules! check_view {
+/// bytes and over the engine's `SlotRef`. Naming every accessor here also requires that none is missing. A
+/// field of six bytes is held in a `u64`; its writer takes the low 48 bits.
+macro_rules! check_accessors {
     ($view:ident, $rows:expr, $($get:ident $set:ident $t:ty),* $(,)?) => {{
         let rows: &[Row] = $rows;
         let names = [$(stringify!($get)),*];
@@ -1001,17 +1203,23 @@ macro_rules! check_view {
             let before: [u8; 64] = random_bytes(&mut g);
             $({
                 let &(name, at, width, signed) = rows.iter().find(|r| r.0 == stringify!($get)).unwrap();
-                assert_eq!((std::mem::size_of::<$t>(), <$t>::MIN != 0), (width, signed), "type of {name}");
-                let old = <$t>::from_le_bytes(before[at..at + width].try_into().unwrap());
+                let held = if width == 6 { 8 } else { width };
+                assert_eq!((std::mem::size_of::<$t>(), <$t>::MIN != 0), (held, signed), "type of {name}");
+                let value_in = |slot: &[u8; 64]| {
+                    let mut wide = [0u8; std::mem::size_of::<$t>()];
+                    wide[..width].copy_from_slice(&slot[at..at + width]);
+                    <$t>::from_le_bytes(wide)
+                };
+                let old = value_in(&before);
                 assert_eq!($view(&before).$get(), old, "{name} read");
 
                 let value = g.next() as $t;
                 let mut want = before;
-                want[at..at + width].copy_from_slice(&value.to_le_bytes());
+                want[at..at + width].copy_from_slice(&value.to_le_bytes()[..width]);
                 let mut bytes = before;
                 $view(&mut bytes).$set(value);
                 assert_eq!(bytes, want, "{name} written");
-                assert_eq!($view(&mut bytes).$get(), value, "{name} read back");
+                assert_eq!($view(&mut bytes).$get(), value_in(&want), "{name} read back");
 
                 let table = StateTable::new(3);
                 table.write_slot(1, &before);
@@ -1022,10 +1230,17 @@ macro_rules! check_view {
                 assert_eq!((table.read_slot(0), table.read_slot(2)), ([0; 64], [0; 64]));
             })*
         }
+    }};
+}
+
+/// `check_accessors!`, and `reserved_is_zero` over every byte.
+macro_rules! check_view {
+    ($view:ident, $rows:expr, $($accessors:tt)*) => {{
+        check_accessors!($view, $rows, $($accessors)*);
         for byte in 0..64 {
             let mut b = [0u8; 64];
             b[byte] = 0x80;
-            assert_eq!($view(&b).reserved_is_zero(), row_of(rows, byte).is_some(), "byte {byte} of {}", stringify!($view));
+            assert_eq!($view(&b).reserved_is_zero(), row_of($rows, byte).is_some(), "byte {byte} of {}", stringify!($view));
         }
         assert!($view(&[0u8; 64]).reserved_is_zero());
     }};
@@ -1068,6 +1283,140 @@ fn a_statement_slot_is_laid_out_as_the_rules_say() {
     );
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-138
+#[test]
+fn a_ledger_slot_of_version_2_is_laid_out_as_the_rules_say() {
+    check_accessors!(
+        LedgerSlot, LEDGER_2, posted_balance set_posted_balance i64, confirmed_holds set_confirmed_holds i64, cycle_purchases set_cycle_purchases i64,
+        cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16, payments_window set_payments_window u64,
+        payment_next set_payment_next u16, cycle_payments set_cycle_payments i64, past_due set_past_due u8,
+    );
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-105
+#[test]
+fn a_statement_slot_of_version_2_is_laid_out_as_the_rules_say() {
+    check_accessors!(
+        StatementSlot, STATEMENT_2, previous_balance set_previous_balance i64, purchases set_purchases i64, new_balance set_new_balance i64,
+        closing_day set_closing_day u32, cut_day set_cut_day u32, due_day set_due_day u32, purchase_count set_purchase_count u16,
+        cycle_index set_cycle_index u16, status set_status u8, flags set_flags u8, minimum_due set_minimum_due u32, payments set_payments i64,
+    );
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-128
+#[test]
+fn the_payload_of_a_payment_is_laid_out_as_the_rules_say() {
+    check_view!(PaymentPayload, PAYMENT, account_slot set_account_slot u32, payment_number set_payment_number u16);
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-138, NC-GYM-CARD-RULES-WIRE-126
+// Width only, for WIRE-126: the bound fits the field; that a run keeps to it is not tested here.
+#[test]
+fn the_payments_of_a_window_stand_in_six_bytes_and_may_exceed_32_bits() {
+    // 43 payments of the greatest amount; the greatest sum the rules allow; the ends of the field; more than 48 bits.
+    for (value, bytes) in [
+        (4_299_999_957u64, [0xD5, 0xCA, 0x4C, 0x00, 0x01, 0x00]),
+        (65_535 * 99_999_999, [0x01, 0x1F, 0x09, 0xDB, 0xF5, 0x05]),
+        (0, [0; 6]),
+        ((1 << 48) - 1, [0xFF; 6]),
+        (0xFFFF_0000_0000_0001, [1, 0, 0, 0, 0, 0]),
+    ] {
+        for around in [0x00u8, 0xA5, 0xFF] {
+            let mut want = [around; 64];
+            want[32..38].copy_from_slice(&bytes);
+            let mut b = [around; 64];
+            LedgerSlot(&mut b).set_payments_window(value);
+            assert_eq!(b, want, "{value}: the neighbours of bytes 32 to 37 keep their {around:#04x}");
+            assert_eq!(LedgerSlot(&b).payments_window(), value & 0xFFFF_FFFF_FFFF);
+            assert_eq!(LedgerSlot(&b).payment_next(), u16::from_le_bytes([around; 2]));
+        }
+    }
+    let mut b = [0u8; 64];
+    for _ in 0..43 {
+        let sum = LedgerSlot(&b).payments_window() + 99_999_999;
+        LedgerSlot(&mut b).set_payments_window(sum);
+    }
+    assert_eq!(b[32..38], [0xD5, 0xCA, 0x4C, 0x00, 0x01, 0x00]);
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-138
+#[test]
+fn a_48_bit_load_or_store_touches_its_six_bytes_and_no_other_wherever_they_start() {
+    let mut g = SplitMix64::new(0x48);
+    for at in 0..=58usize {
+        let before: [u8; 64] = random_bytes(&mut g);
+        let old = before[at..at + 6].iter().rev().fold(0u64, |v, &x| v << 8 | u64::from(x));
+        let value = g.next();
+        let mut want = before;
+        want[at..at + 6].copy_from_slice(&value.to_le_bytes()[..6]);
+
+        assert_eq!((&before).load_u48(at), old, "offset {at}");
+        let mut b = before;
+        (&mut b).store_u48(at, value);
+        assert_eq!(b, want, "offset {at}");
+        assert_eq!((&mut b).load_u48(at), value & 0xFFFF_FFFF_FFFF, "offset {at}");
+
+        // In a debug build a SlotRef panics on an access outside its mask, which is these six bytes alone.
+        let table = StateTable::new(1);
+        table.write_slot(0, &before);
+        let mut slot = table.slot(0).with_owned(0x3F << at);
+        assert_eq!(slot.load_u48(at), old, "offset {at} through a SlotRef");
+        slot.store_u48(at, value);
+        assert_eq!(table.read_slot(0), want, "offset {at} through a SlotRef");
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-023
+// Sign and width only: that a run keeps to the bounds is not tested here.
+#[test]
+fn a_posted_balance_below_zero_is_read_back_with_its_sign() {
+    for value in [-1i64, -65_535 * 99_999_999, 65_535 * 99_999_999] {
+        let mut b = [0u8; 64];
+        LedgerSlot(&mut b).set_posted_balance(value);
+        assert_eq!(b[..8], value.to_le_bytes());
+        assert_eq!(LedgerSlot(&b).posted_balance(), value);
+        assert_eq!(field(SlotKind::Ledger, "posted_balance", 2).unwrap().read(&b), i128::from(value));
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-WIRE-137, NC-GYM-CARD-RULES-INV-013
+// Table only, for WIRE-137 and INV-013: that a run keeps these bytes zero is tested with the operators, settlement and
+// the invariant checker.
+#[test]
+fn the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version() {
+    assert_eq!(reserved(SlotKind::Ledger, 2), [28..32, 40..48, 57..64]);
+    assert_eq!(reserved(SlotKind::Statement, 2), [42..44, 56..64]);
+    for r in [0, 1, 3, u32::MAX] {
+        assert_eq!(reserved(SlotKind::Ledger, r), [28..64], "version {r}");
+        assert_eq!(reserved(SlotKind::Statement, r), [41..64], "version {r}");
+        for kind in SlotKind::ALL {
+            assert_eq!(fields(kind, r), fields(kind, 1), "version {r}");
+        }
+        for (kind, name) in [
+            (SlotKind::Ledger, "payments_window"),
+            (SlotKind::Ledger, "payment_next"),
+            (SlotKind::Ledger, "cycle_payments"),
+            (SlotKind::Ledger, "past_due"),
+            (SlotKind::Statement, "flags"),
+            (SlotKind::Statement, "minimum_due"),
+            (SlotKind::Statement, "payments"),
+        ] {
+            assert_eq!(field(kind, name, r), None, "{name} at version {r}");
+            assert!(field(kind, name, 2).is_some(), "{name}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-139, NC-GYM-CARD-RULES-WIRE-140, NC-GYM-CARD-RULES-STMT-038
+// Constants only: the refusal of a payment number, the values settlement writes and the minimum payment are tested with
+// the operators and settlement.
+#[test]
+fn the_constants_of_version_2_are_those_of_the_rules() {
+    assert_eq!((statement_flags::PAST_DUE, ACCOUNT_IS_PAST_DUE), (0b0000_0001, 1));
+    assert_eq!(MAX_PAYMENT_NUMBER, 65_534);
+    assert_eq!((MINIMUM_PAYMENT_FLOOR, MINIMUM_PAYMENT_DIVISOR), (2_500, 100));
+}
+
 // @spec NC-GYM-CARD-RULES-WIRE-106
 #[test]
 fn an_approval_slot_is_laid_out_as_the_rules_say() {
@@ -1091,30 +1440,30 @@ fn the_two_payloads_are_laid_out_as_the_rules_say() {
 // @spec NC-GYM-CARD-RULES-WIRE-102, NC-GYM-CARD-RULES-WIRE-103, NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-WIRE-106
 #[test]
 fn a_byte_of_a_slot_is_named_by_its_field_or_as_reserved() {
-    for kind in SlotKind::ALL {
-        let table: Vec<Row> = fields(kind, 1).iter().map(|f| (f.name, f.offset, f.width, f.signed)).collect();
-        assert_eq!(table, rows(kind), "{kind:?}");
+    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2)]) {
+        let table: Vec<Row> = fields(kind, version).iter().map(|f| (f.name, f.offset, f.width, f.signed)).collect();
+        assert_eq!(table, rows(kind, version), "{kind:?} at version {version}");
         for byte in 0..64 {
-            match (byte_name(kind, byte, 1), row_of(rows(kind), byte)) {
-                (Some(ByteName::Field(f)), Some(r)) => assert_eq!((f.name, f.range()), (r.0, r.1..r.1 + r.2)),
+            match (byte_name(kind, byte, version), row_of(rows(kind, version), byte)) {
+                (Some(ByteName::Field(f)), Some(r)) => assert_eq!((f.name, f.range()), (r.0, r.1..r.1 + r.2), "version {version}"),
                 (Some(ByteName::Reserved(r)), None) => {
-                    assert!(r.contains(&byte) && reserved(kind, 1).contains(&r));
-                    assert!(r.clone().all(|b| row_of(rows(kind), b).is_none()));
+                    assert!(r.contains(&byte) && reserved(kind, version).contains(&r), "{kind:?} at version {version}, byte {byte}");
+                    assert!(r.clone().all(|b| row_of(rows(kind, version), b).is_none()), "{kind:?} at version {version}, byte {byte}");
                 }
-                (got, want) => panic!("{kind:?} byte {byte}: {got:?}, expected {want:?}"),
+                (got, want) => panic!("{kind:?} at version {version}, byte {byte}: {got:?}, expected {want:?}"),
             }
         }
-        assert_eq!(byte_name(kind, 64, 1), None);
-        assert_eq!(byte_name(kind, usize::MAX, 1), None);
+        assert_eq!(byte_name(kind, 64, version), None, "{kind:?} at version {version}");
+        assert_eq!(byte_name(kind, usize::MAX, version), None, "{kind:?} at version {version}");
     }
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-102, NC-GYM-CARD-RULES-WIRE-103, NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-WIRE-106
 #[test]
 fn a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width() {
-    for kind in SlotKind::ALL {
-        for &(name, at, width, signed) in rows(kind) {
-            let f = field(kind, name, 1).unwrap_or_else(|| panic!("{kind:?} has no {name}"));
+    for (kind, version) in SlotKind::ALL.into_iter().flat_map(|k| [(k, 1), (k, 2)]) {
+        for &(name, at, width, signed) in rows(kind, version) {
+            let f = field(kind, name, version).unwrap_or_else(|| panic!("{kind:?} has no {name}"));
             assert_eq!((f.name, f.offset, f.width, f.signed), (name, at, width, signed));
             let ones = [0xFFu8; 64];
             let all = (1i128 << (8 * width)) - 1;
@@ -1126,8 +1475,8 @@ fn a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width() {
             f.write(&mut b, -2);
             assert_eq!(f.read(&b), if signed { -2 } else { all - 1 }, "{name}");
         }
-        assert_eq!(field(kind, "no_such_field", 1), None);
-        assert_eq!(field(kind, "", 1), None);
+        assert_eq!(field(kind, "no_such_field", version), None);
+        assert_eq!(field(kind, "", version), None);
     }
     assert_eq!(field(SlotKind::World, "hold", 1), None);
 }

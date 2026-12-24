@@ -120,12 +120,19 @@ pub(super) fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
     }
 }
 
+/// The column "Breaks" of `world-design.md` §8.3, by kind number.
+const BREAKS: [&[u8]; 45] = [
+    &[9], &[4, 10], &[9], &[9], &[4], &[9], &[9], &[2], &[2], &[2], &[2], &[12], &[3], &[11], &[11], &[11], &[10],
+    &[10], &[11], &[10], &[4], &[5], &[3], &[3], &[3], &[3], &[3], &[3], &[4, 6], &[3], &[11], &[14], &[8],
+    &[4, 10, 17], &[17], &[17], &[17], &[12], &[11], &[5], &[4, 5], &[4, 5, 8, 18], &[8, 18], &[4, 5, 18], &[9],
+];
+
 fn all_kinds() -> Vec<(usize, u32)> {
     (1..=45).map(|k| (k, 1)).collect()
 }
 
-/// The reasons of the oracle's dead letters over this stream.
-fn dead_letters(base: &Base, records: &[WireRecord]) -> BTreeSet<u16> {
+/// The records of this stream that the oracle dead-letters, each with its reason.
+fn rejected_records(base: &Base, records: &[WireRecord]) -> Vec<(WireRecord, u16)> {
     let p = &base.manifest.params;
     let mut model = nc_gym_card_oracle::Model::new(&nc_gym_card_oracle::Params {
         accounts: p.accounts,
@@ -137,13 +144,18 @@ fn dead_letters(base: &Base, records: &[WireRecord]) -> BTreeSet<u16> {
         run_tag: 1,
     })
     .expect("accepted parameters");
-    let mut reasons = BTreeSet::new();
+    let mut rejected = Vec::new();
     for r in records {
         let mut bytes = [0; 128];
         bytes.copy_from_slice(bytemuck::bytes_of(r));
-        reasons.extend(model.push(&bytes).dead_letter.map(|d| d.reason));
+        rejected.extend(model.push(&bytes).dead_letter.map(|d| (*r, d.reason)));
     }
-    reasons
+    rejected
+}
+
+/// The reasons of the oracle's dead letters over this stream.
+fn dead_letters(base: &Base, records: &[WireRecord]) -> BTreeSet<u16> {
+    rejected_records(base, records).iter().map(|r| r.1).collect()
 }
 
 #[test]
@@ -218,6 +230,7 @@ fn the_kinds_for_requests_and_clearings_leave_payments_alone_and_look_past_them(
     }
 }
 
+// @spec NC-GYM-CARD-WORLD-154, NC-GYM-CARD-WORLD-155, NC-GYM-CARD-WORLD-157, NC-GYM-CARD-WORLD-158, NC-GYM-CARD-WORLD-160, NC-GYM-CARD-WORLD-161, NC-GYM-CARD-WORLD-167, NC-GYM-CARD-WORLD-168, NC-GYM-CARD-WORLD-169, NC-GYM-CARD-WORLD-170, NC-GYM-CARD-WORLD-171, NC-GYM-CARD-WORLD-172, NC-GYM-CARD-WORLD-180, NC-GYM-CARD-WORLD-181, NC-GYM-CARD-WORLD-182, NC-GYM-CARD-WORLD-183, NC-GYM-CARD-WORLD-184
 #[test]
 fn the_other_kinds_of_version_1_choose_and_edit_at_version_2_as_before() {
     for k in [3, 4, 6, 7, 9, 10, 16, 17, 18, 19, 20, 21, 29, 30, 31, 32, 33] {
@@ -515,17 +528,14 @@ fn a_version_2_base_with_a_payment_of_no_account_or_without_an_opening_is_refuse
 
 // @spec NC-GYM-CARD-WORLD-151
 #[test]
-#[ignore = "needs lane world-check"]
 fn check_reports_the_property_each_kind_of_version_2_is_said_to_break() {
-    // The column "Breaks" of world-design.md §8.3, by kind number.
-    const BREAKS: [&[u8]; 45] = [
-        &[9], &[4, 10], &[9], &[9], &[4], &[9], &[9], &[2], &[2], &[2], &[2], &[12], &[3], &[11], &[11], &[11], &[10],
-        &[10], &[11], &[10], &[4], &[5], &[3], &[3], &[3], &[3], &[3], &[3], &[4, 6], &[3], &[11], &[14], &[8],
-        &[4, 10, 17], &[17], &[17], &[17], &[12], &[11], &[5], &[4, 5], &[4, 5, 8, 18], &[8, 18], &[4, 5, 18], &[9],
-    ];
     let dir = scratch("breaks-version-2");
-    let base = paid();
     let file = dir.join("ingress.bin");
+    for base in [wide_paid(1), wide_paid(8)] {
+        std::fs::write(&file, file_bytes(&base.records)).expect("stream");
+        assert_eq!(check(&file, &base.manifest), Ok(Vec::new()), "the hand-built base is well formed");
+    }
+    let base = paid();
     std::fs::write(&file, file_bytes(&base.records)).expect("stream");
     assert_eq!(check(&file, &base.manifest), Ok(Vec::new()), "the hand-built base is well formed");
     for k in 1..=45 {
@@ -545,6 +555,67 @@ fn check_reports_the_property_each_kind_of_version_2_is_said_to_break() {
                     assert!(broken.contains(property), "kind {k}, seed {seed}: W{property} not in {broken:?}");
                 }
             }
+        }
+    }
+}
+
+/// The reason for which the rules reject the record a kind damaged, where the kind promises one whatever the
+/// draws (`rules-design.md` §3.3, §3.4).
+fn reason_of(k: usize) -> Option<u16> {
+    match k {
+        8..=10 => Some(4),
+        11..=14 | 16 | 19 | 22 | 37..=40 => Some(11),
+        15 => Some(8),
+        23 => Some(3),
+        24 => Some(1),
+        25 => Some(2),
+        26 => Some(5),
+        27 => Some(6),
+        28 => Some(7),
+        29 => Some(9),
+        30 => Some(10),
+        _ => None,
+    }
+}
+
+/// Whether `r` is what kind `k` can have made of a record of the message, or of the control record, `target`.
+fn is_damaged(k: usize, target: &WireRecord, r: &WireRecord) -> bool {
+    let is_control = |r: &WireRecord| matches!(r.status_flag, 0xFC | 0xFE | 0xFF);
+    match k {
+        8..=10 => {
+            let pairs = bytemuck::bytes_of(target).iter().zip(bytemuck::bytes_of(r));
+            pairs.map(|(a, b)| (a ^ b).count_ones()).sum::<u32>() == 1
+        }
+        29 | 30 => (r.sequence_id, r.status_flag) == (target.sequence_id, target.status_flag),
+        _ => r.sequence_id == target.sequence_id && !is_control(r),
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-232, NC-GYM-CARD-WORLD-248
+#[test]
+fn with_all_45_kinds_in_one_stream_each_shows_its_property_and_its_reason_at_its_own_record() {
+    let dir = scratch("all-kinds-version-2");
+    let file = dir.join("ingress.bin");
+    let base = wide_paid(8);
+    let mut named = BREAKS.concat();
+    named.sort_unstable();
+    named.dedup();
+    for seed in 0..20 {
+        let asked = request(seed, &all_kinds());
+        let stream = apply(&base, &asked);
+        let bytes = file_bytes(&stream.records);
+        std::fs::write(&file, &bytes).expect("stream");
+        let facts = FileFacts { bytes: bytes.len() as u64, sha256: sha256(&bytes) };
+        let manifest = mutated_manifest(&base.manifest, &asked, &stream, facts);
+        let broken: Vec<u8> = check(&file, &manifest).expect("check").iter().map(|b| b.property).collect();
+        assert!(named.iter().all(|w| broken.contains(w)), "seed {seed}: {broken:?} without one of {named:?}");
+
+        let rejected = rejected_records(&base, &stream.records);
+        for (k, applied) in (1..).zip(&stream.applied) {
+            let Some(reason) = reason_of(k) else { continue };
+            let target = &base.records[applied.position as usize];
+            let found = rejected.iter().any(|(r, why)| *why == reason && is_damaged(k, target, r));
+            assert!(found, "seed {seed}: the target of kind {k} is not rejected with reason {reason}");
         }
     }
 }

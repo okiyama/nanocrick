@@ -7,7 +7,7 @@ fn good() -> Comparison {
     Comparison { compared: vec![1, 3], not_committed: vec![], sinks_whole: Some(true), ..Comparison::default() }
 }
 
-// @spec NC-GYM-CARD-PROOF-224, NC-GYM-CARD-PROOF-223, NC-GYM-CARD-PROOF-476
+// @spec NC-GYM-CARD-PROOF-224, NC-GYM-CARD-PROOF-223, NC-GYM-CARD-PROOF-476, NC-GYM-CARD-PROOF-560, NC-GYM-CARD-PROOF-564
 #[test]
 fn every_kind_of_difference_is_a_failed_check_also_beside_an_epoch_that_was_not_committed() {
     for difference in [
