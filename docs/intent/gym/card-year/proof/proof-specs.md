@@ -254,6 +254,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-132** — When a life was killed and the survivor is at least 1, the kill-run parent shall fail the run unless the surviving header's sink offsets and `state_root` equal the reference run's line for that epoch.
 - [ ] **NC-GYM-CARD-PROOF-133** — When a life was killed and the survivor is 0, the kill-run parent shall fail the run unless neither `sp.a` nor `sp.b` exists.
 - [ ] **NC-GYM-CARD-PROOF-134** — When a life completes its restore after a kill, the kill-run parent shall fail the run unless the source was positioned at the survivor's ingress offset, or at 0 for survivor 0.
+- [ ] **NC-GYM-CARD-PROOF-703** — If the evidence file of a killed life names a phase other than `restore` and `epochs.tsv` has no `life` line of that life, then the kill-run parent shall fail the run.
 - [ ] **NC-GYM-CARD-PROOF-135** — When a life commits an epoch after a kill, the kill-run parent shall fail the run unless the first `epoch` line that life marked `closed` is that of the epoch after the survivor.
 - [ ] **NC-GYM-CARD-PROOF-136** — When the finishing life of a kill run ends, the kill-run parent shall fail the run unless the verdict of `start` for that life is a pass.
 - [ ] **NC-GYM-CARD-PROOF-137** — When a kill run in which some survivor was at least 1 ends, the kill-run parent shall fail the run unless at least one life resumed above record 0.
@@ -275,6 +276,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 - [ ] **NC-GYM-CARD-PROOF-145** — When `card-year attack kills` ends, it shall print, per kill class, the number of kills drawn by seeded lives, to which an explicit plan adds nothing, and the number landed as that class.
 - [ ] **NC-GYM-CARD-PROOF-459** — At every scale, `card-year attack kills` shall make, over each of its streams, `slice` at the scale `long` included, one kill run with explicit plans whose first life is killed in a pull before the first CHECKPOINT and whose second life is killed at the first storage call of the first commit.
+- [ ] **NC-GYM-CARD-PROOF-700** — At every scale, `card-year attack kills` shall compare, for each of its streams, the `reference/` directory of one kill run with the oracle, at the last epoch and over the whole length of both sinks, and fail when they differ.
 - [ ] **NC-GYM-CARD-PROOF-460** — If no life was killed with survivor 0 over all runs of `card-year attack kills`, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-146** — If no kill landed for one of the classes `commit`, `restore`, `source`, `egress`, `dlq` and `tick` over all runs of `card-year attack kills`, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-147** — If no kill landed inside one of the commit kinds creation, rewrite after a restart, and in place from the cache over all runs of `card-year attack kills`, then the suite shall fail.
@@ -284,6 +286,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-151** — Where the scale is `release`, `card-year attack kills` shall run 20 seeded schedules of 25 kills over each of `short`, `hostile-short`, `golden` and `hostile`.
 - [ ] **NC-GYM-CARD-PROOF-461** — Where the scale is `long`, `card-year attack kills` shall run 100 seeded schedules of 25 kills over each of `short`, `hostile-short`, `golden` and `hostile`.
 - [ ] **NC-GYM-CARD-PROOF-152** — Where the scale is `long`, `card-year attack kills` shall run one schedule of 300 kills over the world parameter set `slice`.
+- [ ] **NC-GYM-CARD-PROOF-701** — `card-year attack kills` shall give no two of its seeded schedules, over the same stream or over two, the same seed.
 
 ### Exhaustive barrier kills
 
@@ -349,9 +352,10 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-192** — Where `--check-invariants` is given, if an invariant is violated, then `card-year run` shall continue to the end of the stream.
 - [ ] **NC-GYM-CARD-PROOF-193** — Where `--check-invariants` is given, if an invariant was violated, then `card-year run` shall exit 1 and name the first violating epoch.
 - [ ] **NC-GYM-CARD-PROOF-194** — Where `--check-invariants` is given, `card-year run` shall print the line `checked`, with the number of epochs whose image was checked, the length `E` of the barrier list and, when the first is smaller, the words `incomplete, exit 2`.
+- [ ] **NC-GYM-CARD-PROOF-702** — Where `--check-invariants` is given, if an invariant was evaluated at fewer epochs than the line `checked` counts, then `card-year run` shall print directly after that line the line `skipped`, which names each such invariant and the number of epochs at which it was evaluated.
 - [ ] **NC-GYM-CARD-PROOF-195** — Where `--check-invariants` is given, if no check failed and fewer than `E` epochs were checked, then `card-year run` shall exit 2.
-- [ ] **NC-GYM-CARD-PROOF-196** — Where `--check-invariants` is given to a kill run, `card-year run` shall count as checked every epoch that any of its lives reported as checked.
-- [ ] **NC-GYM-CARD-PROOF-554** — Where `--check-invariants` is given to a kill run, each life shall report the epochs whose invariants it checked on stderr, in lines that the kill-run parent parses.
+- [ ] **NC-GYM-CARD-PROOF-196** — Where `--check-invariants` is given to a kill run, `card-year run` shall count as checked every epoch that any of its lives reported as checked, and as evaluated at an epoch every invariant that any of its lives evaluated there.
+- [ ] **NC-GYM-CARD-PROOF-554** — Where `--check-invariants` is given to a kill run, each life shall report on stderr, in lines that the kill-run parent parses, the epochs whose invariants it checked and, for each of them, the invariants it skipped.
 - [ ] **NC-GYM-CARD-PROOF-197** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `golden` and `hostile`.
 - [ ] **NC-GYM-CARD-PROOF-198** — Where the scale is `release` or `long`, `card-year attack invariants` shall evaluate the invariants at every barrier of `dense` and of every fixture `hostile-<kind>`.
 - [ ] **NC-GYM-CARD-PROOF-199** — Where the scale is `long`, `card-year attack invariants` shall evaluate the invariants at every barrier of the world parameter set `slice`.

@@ -8,7 +8,7 @@ use super::common::{code, hex, print};
 use super::digest::{self, SummaryInput};
 use super::epochs::{EpochLine, Epochs};
 use super::predict::{self, Barrier, Prediction};
-use super::probe::{Probe, ProbeOptions};
+use super::probe::{evaluated_less, Probe, ProbeOptions};
 use super::rundir::{self, DirOps, OsDir};
 use super::{generate_cmd, image, parent, CommandEnd, ProofError};
 use crate::run::error::IMAGE_UNTAGGED;
@@ -197,7 +197,7 @@ fn run_stream(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOp
         unavailable.push(format!("{want} images were asked for and {have} are kept; an earlier run committed the other epochs"));
     }
     Ok(Finished {
-        summary: newest.map(|_| SummaryInput { barriers: all, resume: outcome.resume, checked, kept }),
+        summary: newest.map(|_| SummaryInput { barriers: all, resume: outcome.resume, checked, skipped: evaluated_less(&observed.checks), kept }),
         outcome,
         committed: observed.committed,
         checked: observed.checked,
