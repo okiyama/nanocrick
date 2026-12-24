@@ -42,6 +42,18 @@ FileSource ─► host validation ─► card.edge ─► card.network ─► ca
 
 Slot 0 is the WORLD slot (`rules-design.md` §2.4). Only settlement writes it.
 
+**Rules versions.** One program runs both versions of the rules (`rules-design.md` §1). The run parameter `R` selects one; it is a run constant like the others and comes from the manifest (§5.1). "At `R = 2`" below means in a run of version 2. What names no version holds for both.
+
+| | `R = 1` | `R = 2` |
+|---|---|---|
+| Chain, names, masks, scratch, builder calls | the tables of this section and of §3 | the same |
+| `card.edge` | rejects `category_code` 5 | checks it as a `PAYMENT` |
+| `card.network` | writes no slot byte | takes payments into LEDGER `32..40` |
+| `card.issuer` | drops `category_code` 5 and writes nothing | the same |
+| Settlement | neither writes a version 2 field nor lets one influence what it writes | credits payments, makes the due tests, fills the version 2 fields of a statement (§4) |
+
+At `R = 1` a run is therefore the run of a program that knows version 1 alone: the same images, sinks and export. The lines that hold this are, with the prefix `NC-GYM-CARD-ENGINE-`: `OPS-001` to `OPS-005`, `OPS-014`, `OPS-038`, `OPS-040` and `OPS-042` to `OPS-044` for the operators, `TICK-001`, `TICK-010` and `TICK-019` for settlement, and `RUN-005` and `RUN-143` for the constants. `RUN_TAG` is a hash of the manifest and stands in every tagged image, so the manifest of a version 1 stream has to keep its bytes as well, which is the world leaf's to hold.
+
 ## 3. Operators
 
 Each operator declares ABI version 1, layout `0xA0` and profile `0x8020`. It holds only read-only run constants.
@@ -52,23 +64,25 @@ Each operator declares ABI version 1, layout `0xA0` and profile `0x8020`. It hol
 | 1 | `card.network` | `32..40` | `0x0000_00FF_0000_0000` | byte 1 | `PASS` |
 | 2 | `card.issuer` | `0..32` | `0x0000_0000_FFFF_FFFF` | none | `EMIT`, `DROP` |
 
-A mask holds for every slot of the table, whatever the slot's kind, so the masks follow the zoning that AUTH and APPROVAL share (`rules-design.md` §4.1). They are pairwise disjoint, which pipeline construction checks (`NC-CORE-RT-001`). Bytes `40..64` belong to no operator: `40..48` are slack for an operator added later, `48..64` are settlement's in APPROVAL and held in AUTH. Ownership verification therefore reports any operator that writes there.
+A mask holds for every slot of the table, whatever the slot's kind, so the masks follow the zoning that AUTH, APPROVAL and LEDGER share (`rules-design.md` §4.1). They are pairwise disjoint, which pipeline construction checks (`NC-CORE-RT-001`). Bytes `40..64` belong to no operator: `40..48` are slack for an operator added later, `48..64` are settlement's in APPROVAL and LEDGER and held in AUTH. Ownership verification therefore reports any operator that writes there. Bytes `0..32` of a LEDGER slot lie in the mask of `card.issuer`, which never writes them; there the guard is `NC-GYM-CARD-ENGINE-OPS-043`, not the engine's check.
 
 ### 3.1 `card.edge`
 
-Applies the application checks of `rules-design.md` §3.4 and nothing else. It returns `REJECT` when one fails and `PASS` otherwise. It reads the record and the run constants, never a slot, and writes nothing. That satisfies the rule that a rejection precedes every write (`NC-CORE-ABI-053`), and it means the later operators see only well addressed legs.
+Applies the application checks that `rules-design.md` §3.4 lists for the run's `R` and nothing else. It returns `REJECT` when one fails and `PASS` otherwise. It reads the record and the run constants, never a slot, and writes nothing. That satisfies the rule that a rejection precedes every write (`NC-CORE-ABI-053`), and it means the later operators see only well addressed legs.
 
-The checks need no division: the block of account `a = account_slot − 1` starts at `approval(a, 0)`, and the leg is well addressed when `approval_slot` lies in the `N` slots from there.
+The checks need no division: the block of account `a = account_slot − 1` starts at `approval(a, 0)`, and the leg is well addressed when `approval_slot` lies in the `N` slots from there. A `PAYMENT` is well addressed when its `account_slot` is an AUTH slot and `account_slot + A = domain_id`. The sum is exact, in a width that holds it for any `u32`. The difference `domain_id − A` is not used, since it underflows for a slot below `A`.
 
 ### 3.2 `card.network`
 
 On `AUTH_DECIDE` it compares `issuer` with the account's issuer and writes the result to `op_scratch[1]`: 1 when they agree, 2 when they do not. On every other record, also one of no known kind, it writes nothing. It always returns `PASS`.
 
-It neither reads nor writes its slot bytes in the slice. The mask is declared now so that stand-in counters arrive without changing any operator's ownership.
+At `R = 2` it also takes payments in. On a `PAYMENT` it does what `rules-design.md` §5.6 prescribes to `payments_window` and `payment_next` of the addressed LEDGER slot, which fill its eight bytes. Whether a payment is taken depends on these bytes and the record alone, so it reads nothing outside its mask; in a debug build a field accessor that did would panic (`NC-CORE-RT-038`). The sum of a window can exceed `2^32`, which 43 payments of the greatest amount do, so it is formed in at least the 48 bits of the field and in nothing narrower. `payments_window` wraps modulo `2^48` and `payment_next` modulo `2^16`. The second can happen only on a direct call with payment number 65,535, which `card.edge` rejects.
+
+It writes no slot byte on any other record, and none at all at `R = 1`, also when it is called directly with `category_code` 5. On AUTH and APPROVAL its bytes are held for stand-in counters, which can arrive without changing any operator's ownership.
 
 ### 3.3 `card.issuer`
 
-Performs all slot writes of intake.
+Performs all slot writes of intake on AUTH and APPROVAL.
 
 | Kind | Does | Verdict |
 |---|---|---|
@@ -76,11 +90,12 @@ Performs all slot writes of intake.
 | `AUTH_DECIDE` | §5.2 and §5.3 there, taking test 1 of the decision from `op_scratch[1]` | `EMIT` when approved, else `DROP` |
 | `AUTH_RECORD` | §5.4 there | `DROP` |
 | `CLEARING` | §5.5 there | `DROP` |
+| `category_code` 5, `PAYMENT` at `R = 2` | nothing | `DROP` |
 | any other `category_code` | nothing | `DROP` |
 
 Test 1 passes when `op_scratch[1]` is 1 and fails on any other value. The issuer does not look at the `issuer` field itself.
 
-It reads only bytes `0..32` of the slot. In the pipeline `card.edge` has already rejected a record of any other kind; the last row holds for a direct call. The rules place every input of the credit decision in these bytes, including `open_to_buy`, which an opening raises by the limit and settlement sets. The issuer never needs a byte of the settlement zone, which is why a repeated leg is recognised from `legs`, `decision_log` and `window_base` alone. `window_base` is needed for a leg repeated in a later window, when the log has already been cleared.
+It reads only bytes `0..32` of the slot. A `PAYMENT` has had its whole effect in `card.network`; it ends here because `card.network` always passes a record on. The row for it is the same at both versions, so nothing the issuer does depends on `R`. In the pipeline `card.edge` has already rejected a record of any other kind; the last row holds for a direct call. The rules place every input of the credit decision in these bytes, including `open_to_buy`, which an opening raises by the limit and settlement sets. The issuer never needs a byte of the settlement zone, which is why a repeated leg is recognised from `legs`, `decision_log` and `window_base` alone. `window_base` is needed for a leg repeated in a later window, when the log has already been cleared.
 
 It is the last operator, the only one that may emit. An operator added later goes between the network and the issuer, so that index 0 keeps the right to reject, the last index the right to emit, and the network its scratch byte 1.
 
@@ -100,9 +115,9 @@ It is the last operator, the only one that may emit. An operator added later goe
 
 ### 4.1 Finding the work
 
-The slice scans. At an effective TICK the handler visits the accounts in ascending order. For each it closes the window, then walks the account's block of `N` approval slots once, applying the confirm and post rules and accumulating into the account's LEDGER slot. Cycle closes and the open-to-buy pass follow. The AUTH slots, the LEDGER slots and the approval blocks are each a contiguous range in account order, so the scan is three forward walks. The bounds of §4.3 are checked in a pass of their own before it. An ignored TICK touches slot 0 only.
+The slice scans. At an effective TICK the handler visits the accounts in ascending order. For each it closes the window, then walks the account's block of `N` approval slots once, applying the confirm and post rules and accumulating into the account's LEDGER slot, and at `R = 2` credits what `payments_window` holds. The closed days and the open-to-buy pass follow. For each closed day the due tests of all accounts come first, at `R = 2`, and the cycle closes after them, in the order of `rules-design.md` §6.1. A due test reads the account's LEDGER slot and the STATEMENT slot of its last statement, and no other statement. Which one is last follows from `cycles_closed` as it stands when the day is processed, so when one step closes several days, a statement cut for an earlier one of them can be the one tested. The AUTH slots, the LEDGER slots and the approval blocks are each a contiguous range in account order, so the scan is three forward walks. The bounds of §4.3 are checked in a pass of their own before it. An ignored TICK touches slot 0 only.
 
-The scan is the definition of correct work finding. A later index of the approvals that need settlement may replace it, since `NC-CORE-RT-083` permits memory that equals what a rebuild from the table would give. The conditions are:
+The scan is the definition of correct work finding. A later index of the approvals that need settlement may replace it, since `NC-CORE-RT-083` permits memory that equals what a rebuild from the table would give. It concerns approvals only: payments wait in the LEDGER slot, which every step visits. The conditions are:
 
 - its content equals what a scan of the table at the start of the call would give;
 - it is rebuilt by a scan at the handler's first call in a process, which covers a restore;
@@ -120,7 +135,7 @@ They become requirements in the change that introduces an index.
 | `S` | the TICK's `timestamp_ns`. The tick id is not used |
 | the previous effective TICK, counters | WORLD slot |
 | every other quantity | the slots |
-| `A`, `START_DAY`, `DAYS`, `N`, `I`, `C`, `RUN_TAG` | constants taken from the manifest at construction (§5.1) |
+| `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C`, `RUN_TAG` | constants taken from the manifest at construction (§5.1) |
 
 The slice's handler keeps no variable between calls. After a restore the WORLD slot says which TICK was last, so replayed TICKs repeat the interrupted run exactly. A TICK already contained in the savepoint is never replayed, because the resume offset lies after it.
 
@@ -128,7 +143,17 @@ The handler writes `RUN_TAG` without comparing it with the tag it finds. Whether
 
 ### 4.3 What the handler may touch
 
-It reads and writes any slot through `StateTable`; operator masks do not apply to it. By the rules it writes these bytes: every non-reserved byte of WORLD, LEDGER and STATEMENT; AUTH `2..4` (`window_base`) and `8..32` except `credit_limit`; the non-reserved bytes of APPROVAL `48..64`. It allocates nothing, reads no clock and performs no I/O.
+It reads and writes any slot through `StateTable`; operator masks do not apply to it. By the rules it writes these bytes and no others:
+
+| Slot | At both versions | At `R = 2` also |
+|---|---|---|
+| WORLD | `0..32` | — |
+| AUTH | `2..4` (`window_base`), `8..32` except `credit_limit` | — |
+| LEDGER | `0..28` | `32..38` (`payments_window`), `48..57` (`cycle_payments`, `past_due`) |
+| STATEMENT | `0..41` | `41` (`flags`), `44..56` (`minimum_due`, `payments`) |
+| APPROVAL | `48..64` except the reserved byte 51 | — |
+
+The handler credits all 48 bits of `payments_window`. The field is written by an operator and by the handler, but never at the same time: the runtime drains the chain before it calls the handler (`NC-CORE-RT-027`). `payment_next` stays the operator's. Settlement leaves it, so a payment repeated in a later window is still recognised. The handler allocates nothing, reads no clock and performs no I/O.
 
 Sums and differences that the handler stores wrap at the width of their field, and its comparisons are exact, as in the operators (§3.4). No call panics for any content of the table, except on two bounds that the handler asserts in every build:
 
@@ -136,6 +161,8 @@ Sums and differences that the handler stores wrap at the width of their field, a
 - `cycles_closed <= C` for every account, open or not, and whether or not its cycle day closes in this step.
 
 An account whose `cycles_closed` equals `C` and whose cycle day closes breaks no bound: its close is skipped (`NC-GYM-CARD-RULES-STMT-010`).
+
+Payments add no bound. The due test needs `statement(a, cycles_closed − 1)`, which exists when `cycles_closed` lies in `1 ..= C`; the second bound gives the upper end, and at 0 there is no test. The minimum payment is computed in 64 bits and is at most `MAX_AMOUNT`, so it fits its field for every balance.
 
 A broken bound must stop the run, not write into the next account's slots. At an effective TICK the handler checks both for every account before it writes a byte, slot 0 included, so a panic leaves the table as the TICK found it. The engine then ends the run with `NC-E-INVARIANT`, exit 70, and commits nothing (`NC-CORE-RT-028`).
 
@@ -147,7 +174,7 @@ After every handler call the runtime marks the whole table dirty, whatever the h
 
 ### 5.1 Interface
 
-These are the public items of module `run`. `Source`, `Sink`, `TickHandler`, `FileSource`, `FileSink`, `Pipeline`, `RunReport`, `StopReason`, `Storage`, `FsStorage` and `NcError` are the engine's; `Manifest` is the parsed manifest of module `world`; `Settlement` is §4.
+These are the public items of module `run`. `Source`, `Sink`, `TickHandler`, `FileSource`, `FileSink`, `Pipeline`, `RunReport`, `StopReason`, `Storage`, `FsStorage` and `NcError` are the engine's; `Manifest` is the parsed manifest of module `world`; `RunConstants` is the value of module `wire` that holds the run constants; `Settlement` is §4.
 
 ```rust
 /// How the pipeline is split and sized. `None` leaves the engine's default.
@@ -176,6 +203,9 @@ pub struct Seams<S, E, D, St> {
     pub dlq: D,
     pub storage: St,
 }
+
+/// The run constants of a manifest, `R` among them. `assemble` and `check_images` obtain them here.
+pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError>;
 
 pub fn assemble<S, E, D, St, T, F>(
     manifest: &Manifest,
@@ -298,6 +328,7 @@ pub fn start<W: Wrappers>(
 
 | Function | Does |
 |---|---|
+| `run_constants` | Derives the run constants from a manifest. It refuses with `CARD-E-MANIFEST` a rules version other than 1 and 2 and any parameter the rules refuse |
 | `assemble` | Builds the pipeline and returns it. It opens no file, checks no file and takes no lock |
 | `check_images` | The image check of §5.4, step 7 |
 | `create_sinks` | Creates `egress.bin` and `dlq.bin` in `dir` where they are missing, then syncs `dir`. It leaves an existing file as it is |
@@ -306,7 +337,19 @@ pub fn start<W: Wrappers>(
 | `check_inputs` | Steps 2 to 6 of §5.4, in that order, without the lock. It returns the manifest it has parsed |
 | `start` | Runs a run directory: lock, start checks, the caller's wrappers, `assemble`, sinks, the run, the end checks |
 
-**The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a `Manifest` holds none, and `assemble` checks no range.
+**The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a `Manifest` holds none, and `assemble` checks no range. The rules version is the exception: the reader accepts any number there, and `run_constants` refuses one this program has no rules for.
+
+**How `R` travels.** `R` is the manifest's line `rules_version`. It takes the path of the other parameters, and no function has an argument for it:
+
+| Item | Carries `R` as |
+|---|---|
+| `world::Manifest` | `rules_version: u32` |
+| `wire::RunParams` | `rules_version: u32`, a field beside the other parameters |
+| `wire::RunConstants` | `fn rules_version(&self) -> u32`; `RunConstants::new` refuses a value other than 1 and 2, naming the parameter `R` |
+| `ops::chain(&RunConstants)`; `CardEdge::new`, `CardNetwork::new`, `CardIssuer::new` and `Settlement::new`, each of which takes a `RunConstants` | part of the constants |
+| `assemble`, `check_images` | part of the `Manifest`; `Options` has no such field |
+
+There is no constant that names one rules version as the program's. Whether `category_code` 5 is a record kind can be answered only with `R`, never from the code alone.
 
 **Which one to call.** `start` is the only way a run directory is run. Simulated runs, attacks on the bare engine and tests call `assemble` with seams of their own, and `check_images` and `create_sinks` first when they want the same protection. Every pipeline is built by `assemble`, so what is attacked is what runs. A command that needs the manifest, or needs to know that a stream can run, without running it calls `check_inputs`; one that has only options calls `Options::validate`.
 
@@ -317,7 +360,7 @@ pub fn start<W: Wrappers>(
 Restore compares `slot_count` and `profile_id`. It checks that the record before the resume offset is the CHECKPOINT of the image's epoch, that the ingress reaches the offset, and that each sink holds at least its committed number of records. Another stream with the same barriers passes. The card year closes the gap in three links:
 
 1. **Stream to manifest.** The manifest holds the length and SHA-256 of the ingress file and every run parameter (`../world/world-design.md` §6).
-2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the SHA-256 of the manifest file, read as a little-endian `u64`; the value 0 is replaced by 1. A manifest has one text form, so a parsed manifest determines the bytes that are hashed.
+2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the SHA-256 of the manifest file, read as a little-endian `u64`; the value 0 is replaced by 1. A manifest has one text form, so a parsed manifest determines the bytes that are hashed. The rules version is one of its lines, so two runs of one stream under different versions have different tags, and neither resumes from an image that the other has tagged.
 3. **Run to savepoint.** Settlement writes `RUN_TAG` into the WORLD slot at every TICK it handles. The tag is part of the slot region, so the savepoint's Merkle root covers it.
 
 Once settlement has handled a TICK, effective or ignored, every later savepoint names its stream itself, wherever its files are copied. An image committed before that holds the tag 0 and is never resumed (§5.4).
@@ -349,7 +392,7 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | | The lock on `lock` is obtained | `CARD-E-LOCKED` |
 | 2 | The options are in range, in this order: a partition of the three operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
 | 3 | `ingress.manifest`, then `ingress.bin`, can be opened | `NC-E-INPUT-MISSING` when not found |
-| 4 | The world leaf's reader accepts the manifest; its rules version is this program's; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
+| 4 | The world leaf's reader accepts the manifest; its rules version is 1 or 2; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
 | 5 | The length and SHA-256 of `ingress.bin` equal the manifest's | `CARD-E-INGRESS-MISMATCH` |
 | 6 | `ingress.bin` is a whole number of records, at least two, and the `status_flag`s of the last two are CHECKPOINT and END_OF_STREAM | `CARD-E-STREAM-END` |
 | 7 | Every valid savepoint image belongs to this run (below) | `CARD-E-IMAGE-FOREIGN` or `CARD-E-IMAGE-UNTAGGED` |
@@ -432,6 +475,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | Application layouts are opaque and carried unchanged (`NC-CORE-ABI-072`, `073`) | payload fields in egress |
 | `REJECT` at index 0 before any write (`NC-CORE-ABI-053`) | `card.edge` |
 | Disjoint masks checked at construction (`NC-CORE-RT-001`) | §3 |
+| The page of a dispatched record is marked dirty whatever the operator's outcome (`NC-CORE-STATE-003`) | a payment, which is always dropped, is in the next commit also when no TICK stands before it |
 | Egress and dead letters in ingress order from one stage (`NC-CORE-RT-012`) | both files are predictable record by record |
 | Drain before and exclusive run during a handled TICK (`NC-CORE-RT-027`) | settlement sees whole windows |
 | Handler purity (`NC-CORE-RT-083`) | §4.2 |
@@ -447,10 +491,16 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Where cross-slot work runs** | The tick handler | Operators reaching other slots through `apply_batch` and marking the table dirty | See `../decisions/intake-and-settlement.md`. That route breaks the purity contract, and ownership verification cannot see it. |
 | **Number of operators in the slice** | Three | One operator for all of intake | Rejecting, routing and deciding have different rights and will change separately. Three stages also give the topology attacks something to split. Given up: two more calls per leg. |
 | **Slot ownership of `card.edge`** | None | A share of the slot for a leg counter | The first operator then cannot write before it rejects, by construction. |
-| **`card.network` mask in the slice** | Declared, unused | Declared when stand-in arrives | Ownership stays the same when the first stand-in byte is written. |
+| **`card.network` mask** | The same at both rules versions, also where no byte of it is written | A mask for each version; declaring it when the first byte is needed | One chain serves every run, and ownership stays the same when stand-in writes its first byte on AUTH or APPROVAL. |
+| **Operator that takes payments in** | `card.network` | `card.issuer` with a wider mask; a fourth operator | The bytes the rules give a payment on LEDGER lie in the network's mask, and only their owner may write them. Either alternative changes a mask or the chain, and with it the pipeline of a version 1 run. Given up: the operator's name says less than it does. |
+| **Operators that test `R`** | Each one whose handling of `category_code` 5 depends on it: `card.edge` and `card.network` | `card.edge` alone, which already keeps such records out at `R = 1` | A direct call, or a fault in the first operator, then still writes no version 2 byte in a version 1 run. The test is made only for that code. |
+| **One handler for both versions** | `Settlement`, with the version 2 parts under `R` | A second handler type | The parts the versions share stay one text, and `assemble` hands its caller's wrapper one type. |
+| **Finding the statements that fall due** | Every account's last statement, on every closed day | Reading it only when the day of the month is the due day that follows from the account's cycle day | The rules compare the stored `due_day`. The shortcut agrees with that for the tables a stream produces and not for every table. Given up: one read per account and closed day. |
 | **Route result** | `op_scratch[1]` | The issuer repeating the check | It is the engine's channel between operators, and stand-in will use it the same way. |
 | **Work finding** | A scan of all accounts and approval blocks | An index from the start | The scan is short, evidently right, and the reference an index is tested against. |
 | **Run constants** | Taken by `assemble` from the parsed manifest, held by operators and handler | Passed by the caller beside the manifest; stored in the WORLD slot by a first record | Constants from a second source could differ from the manifest's while the tag still matched. An operator cannot read the WORLD slot, so it needs them at construction anyway. |
+| **How the rules version reaches the parts** | A run constant read from the manifest | An option of the caller; a separate assembly for each version | An option could differ from the manifest while the tag still matched. With separate assemblies, what is attacked at one version would not be what runs at the other. |
+| **A rules version that is neither 1 nor 2, given to `assemble`** | Refused with `CARD-E-MANIFEST` | Built, like a manifest with other faults that `start` would refuse; run as the nearest version | The other faults leave a pipeline whose behaviour is defined. Here there are no rules to run by. |
 | **Parameters out of range** | A manifest that holds them is refused with 65 | Exit 64, as for a caller's value | The caller passes no parameter. What is wrong is a file. |
 | **Functions** | `assemble` builds and checks no file; `start` checks and runs; `check_inputs`, `check_images`, `create_sinks` and `lock_dir` stand alone | One function that builds and checks | A simulated run has no run directory, and an attack on the bare engine must be able to leave the guards out. Both still use the one place where a pipeline is built. |
 | **Input checks for other callers** | `check_inputs`, the function `start` itself uses, returning the manifest | Each command reading and testing the manifest and the stream by itself; `start` accepting a manifest that was checked before | Two versions of the checks could differ in code name or order. A manifest handed to `start` would be a second source of the run constants. Given up: a command that calls both reads the ingress twice. |
