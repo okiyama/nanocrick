@@ -56,7 +56,7 @@ pub fn check_limits(slot_count: u64, topology: &Topology) -> Result<(), NcError>
     // An allocation nobody reads may be left out by the compiler.
     std::hint::black_box(&mut memory);
     let threads = stages(topology);
-    start_and_join(threads).map_err(|e| refusal(THREADS, format!("the run needs {threads} threads at once, and one cannot be started: {e}")))
+    start_and_join(threads).map_err(|e| refusal(THREADS, format!("the run needs {threads} thread{} at once, and one cannot be started: {e}", if threads == 1 { "" } else { "s" })))
 }
 
 /// Starts `count` threads, none of which ends before the last has been started or refused, and joins them.
