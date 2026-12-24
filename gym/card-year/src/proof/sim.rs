@@ -7,8 +7,10 @@
 
 pub mod cases;
 pub mod judge;
+pub mod payments;
 pub mod runner;
 pub mod tally;
+pub mod versions;
 
 use super::check::io_error;
 use super::determinism::empty_dir;
@@ -50,6 +52,11 @@ pub type Executor<C, R> = fn(Vec<C>, &(dyn Fn(C) -> R + Sync)) -> Vec<R>;
 /// The pool as an [`Executor`].
 pub(super) fn on_pool<C: Send, R: Send>(cases: Vec<C>, run: &(dyn Fn(C) -> R + Sync)) -> Vec<R> {
     run_cases(cases, run)
+}
+
+/// The stream `short-payments`, written into the suite's scratch.
+pub fn load_short_payments(_context: &SuiteContext) -> Result<SweepStream, ProofError> {
+    todo!("PROOF-870")
 }
 
 /// The fixture `name`, made in the suite's scratch.
@@ -313,6 +320,11 @@ impl Attack<'_> {
             None => judge_refusal(&before, &observed, result),
         }
     }
+}
+
+/// [`run_case`] with something done to the files between the fault and the restart (§6.7).
+pub fn run_case_damaged(_stream: &SweepStream, _reference: &Reference, _case: &Case, _limit: Duration, _damage: &(dyn Fn(&SimWorld) + Sync)) -> CaseResult {
+    todo!("PROOF-1120")
 }
 
 /// The sweep of crashes, torn writes and bit flips over one stream (§6.1, §6.2).

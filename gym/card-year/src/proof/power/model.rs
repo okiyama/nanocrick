@@ -303,6 +303,22 @@ impl LostWrites {
         content.seen.extend_from_slice(bytes);
         content.durable.extend_from_slice(bytes);
     }
+    /// Puts bytes that are durable at once in place of the file at `path`.
+    pub fn replace_durable(&self, _path: &Path, _bytes: &[u8]) {
+        todo!("PROOF-1120")
+    }
+    /// Removes a name, durably.
+    pub fn remove_durable(&self, _path: &Path) {
+        todo!("PROOF-1120")
+    }
+    /// Makes the `sync` of the sink at `path` with this number, counted from 0 from here on, cover nothing.
+    pub fn forget_sync(&self, _path: &Path, _number: u64) {
+        todo!("PROOF-1120")
+    }
+    /// Makes every effect durable at once from here on.
+    pub fn all_durable(&self) {
+        todo!("PROOF-1120")
+    }
     /// Whether a cut now could lose anything.
     pub fn at_stake(&self) -> bool {
         let state = self.lock();

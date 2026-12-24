@@ -139,6 +139,12 @@ pub fn judge_finish(expected: &Outputs, observed: &Observed, result: &mut CaseRe
     }
 }
 
+/// Enters [`INVARIANTS`] as failed when the checker left out an invariant of the stream's rules version that it could
+/// have evaluated, and notes every one it left out.
+pub fn judge_evaluated(_stream: &SweepStream, _observed: &Observed, _result: &mut CaseResult) {
+    todo!("PROOF-889")
+}
+
 /// Enters [`NO_HANG`], [`REFUSED`] and, for a run that refused, [`SINKS_KEPT`].
 // @spec NC-GYM-CARD-PROOF-290, NC-GYM-CARD-PROOF-291
 pub fn judge_refusal(before: &Outputs, observed: &Observed, result: &mut CaseResult) {

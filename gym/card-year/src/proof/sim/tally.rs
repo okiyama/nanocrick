@@ -5,6 +5,7 @@
 use super::cases::NO_TRACE;
 use super::judge::NO_HANG;
 use super::runner::{caught, StallPlan, StallSeen};
+use crate::proof::check::Invariant;
 use crate::proof::suite::{AssertionCount, FaultCount};
 use crate::proof::{Scale, Suite, SuiteReport};
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,6 +44,8 @@ pub struct CaseResult {
     pub error: Option<String>,
     /// Lines to print whatever the verdict.
     pub notes: Vec<String>,
+    /// The invariants that were not evaluated on its final image, with the reason.
+    pub skipped: Vec<(Invariant, &'static str)>,
 }
 
 impl CaseResult {

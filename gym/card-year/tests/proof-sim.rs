@@ -2,8 +2,12 @@
 //! The simulator sweeps (`proof-design.md` §6): the runner, the plans of a scale, the judges, and the sweeps over
 //! `short`. The lost-write model and its sweep are in `proof-sim/power.rs`.
 
+#[path = "proof-sim/payments.rs"]
+mod payments;
 #[path = "proof-sim/power.rs"]
 mod power;
+#[path = "proof-sim/twice.rs"]
+mod twice;
 
 use nanocrick::savepoint::{file_size, validate_bytes};
 use nanocrick::validate::is_control;
@@ -140,7 +144,7 @@ fn finish_checks(observed: &Observed) -> CaseResult {
 fn both_sweeps_build_their_pipelines_with_assemble_and_in_no_other_way() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
     let read = |file: &str| std::fs::read_to_string(root.join(file)).unwrap();
-    for file in ["sim.rs", "sim/runner.rs", "sim/cases.rs", "sim/judge.rs", "sim/tally.rs", "power.rs", "power/model.rs"] {
+    for file in ["sim.rs", "sim/runner.rs", "sim/cases.rs", "sim/judge.rs", "sim/tally.rs", "sim/payments.rs", "sim/versions.rs", "power.rs", "power/model.rs", "power/twice.rs"] {
         let text = read(file);
         for other in ["Pipeline::builder", "PipelineBuilder", "scenario::pipeline", "run_once("] {
             assert!(!text.contains(other), "{file} uses {other}");

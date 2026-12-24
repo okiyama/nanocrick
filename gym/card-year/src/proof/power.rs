@@ -3,6 +3,7 @@
 //! [`model`]; the runs are judged by [`super::sim::judge`].
 
 pub mod model;
+pub mod twice;
 
 use super::schedule::Timeline;
 use super::sim::judge::{check_final, judge_ending, judge_finish, Observed, FINISHES, INVARIANTS, NO_HANG, OUTPUTS};
@@ -527,6 +528,27 @@ fn judged_case(stream: &SweepStream, uncut: &Uncut, case: &PowerCase, limit: Dur
         Variant::SyncsIgnored => judge_ending(&observed.ending, &mut result),
     }
     PowerOutcome { variant: case.variant, keep: case.keep, loss, result, sink_short, broke, at_stake }
+}
+
+/// [`run_case`] with the cut run in the given partition and something done to the files before the restart (§6.7).
+pub fn run_case_in(_stream: &SweepStream, _uncut: &Uncut, _case: &PowerCase, _partition: &'static [usize], _damage: &(dyn Fn(&LostWrites) + Sync), _limit: Duration) -> PowerOutcome {
+    todo!("PROOF-887, PROOF-1120")
+}
+
+/// The cases with the partition of the run that is cut: that of the number of the call, and for the sweep at `long`
+/// the three others too, under ids whose second part ends with `-in-` and the partition.
+pub fn in_partitions(_cases: Vec<PowerCase>, _scale: Scale) -> Vec<(PowerCase, &'static [usize])> {
+    todo!("PROOF-845, PROOF-887")
+}
+
+/// [`planned_cuts`] times the partitions of the scale, computed apart from [`in_partitions`].
+pub fn planned_in_partitions(_stream: &str, _variant: Variant, _uncut: &Uncut, _scale: Scale) -> Plan {
+    todo!("PROOF-772, PROOF-887")
+}
+
+/// The position of the commit that call `cut` of a run from the position `from` belongs to.
+pub fn commit_of_call(_calls: &[Call], _from: u64, _cut: u64) -> Option<u64> {
+    todo!("PROOF-878")
 }
 
 /// Every case of a variant over a stream.

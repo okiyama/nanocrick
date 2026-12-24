@@ -10,7 +10,7 @@ use nc_dst::scenario::HANG_LIMIT;
 use nc_dst::world::{Method, Mode};
 use nc_gym_card::proof::power::model::{Call, Keep, Loss, LostFile, LostStorage, LostWrites, Syncs, PAGE};
 use nc_gym_card::proof::power::{
-    allowed_survivors, begin, call_gaps, control_gaps, first_commit_gap, judge_survivor, kept_as_planned, planned_cuts, power, power_cases, run_case, run_gaps, suite_failures, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome,
+    allowed_survivors, begin, call_gaps, control_gaps, first_commit_gap, judge_survivor, kept_as_planned, planned_cuts, power, power_cases, run_case, run_gaps, suite_failures, sweep, twice, uncut, without_first_checkpoint, PowerCase, PowerOutcome,
     Uncut, Variant, CONDITIONAL, LOSSES, SHORT_OR_RIGHT, STREAMS, SURVIVOR,
 };
 use nc_gym_card::proof::fixtures::Stream;
@@ -25,10 +25,10 @@ use std::sync::OnceLock;
 
 const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 const SEEDS: u64 = 400;
-const EGRESS: &str = "/sim/egress.bin";
-const DLQ: &str = "/sim/dlq.bin";
+pub const EGRESS: &str = "/sim/egress.bin";
+pub const DLQ: &str = "/sim/dlq.bin";
 
-fn path(name: &str) -> PathBuf {
+pub fn path(name: &str) -> PathBuf {
     Path::new("/sim").join(name)
 }
 
@@ -380,13 +380,13 @@ fn every_call_is_cut_with_all_lost_all_kept_and_three_eight_or_64_mixed_subsets(
 }
 
 /// The report of the suite at scale `fast`, made once.
-fn fast_report() -> &'static SuiteReport {
+pub fn fast_report() -> &'static SuiteReport {
     static REPORT: OnceLock<SuiteReport> = OnceLock::new();
     REPORT.get_or_init(|| power(&context("power-suite", Scale::Fast)).unwrap())
 }
 
 /// The fixture with dead letters, and its uncut runs.
-fn hostile() -> &'static (SweepStream, Uncut) {
+pub fn hostile() -> &'static (SweepStream, Uncut) {
     static HOSTILE: OnceLock<(SweepStream, Uncut)> = OnceLock::new();
     HOSTILE.get_or_init(|| {
         let stream = Stream::load("hostile-short", &super::scratch("hostile-short")).unwrap();
@@ -396,7 +396,7 @@ fn hostile() -> &'static (SweepStream, Uncut) {
     })
 }
 
-fn short_uncut() -> &'static Uncut {
+pub fn short_uncut() -> &'static Uncut {
     static UNCUT: OnceLock<Uncut> = OnceLock::new();
     UNCUT.get_or_init(|| uncut(short(), Variant::Sweep, HANG_LIMIT).unwrap())
 }
@@ -895,8 +895,8 @@ fn a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_re
 fn attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart() {
     let report = fast_report();
     assert_eq!((report.cases_failed, &report.failures), (0, &vec![]));
-    let kinds = [Variant::Sweep, Variant::NamesNotSynced, Variant::SyncsIgnored].map(Variant::fault);
-    assert_eq!(report.faults.keys().map(String::as_str).collect::<BTreeSet<_>>(), BTreeSet::from(kinds));
+    let kinds = [Variant::Sweep, Variant::NamesNotSynced, Variant::SyncsIgnored].map(Variant::fault).into_iter().chain([twice::FAULT]);
+    assert_eq!(report.faults.keys().map(String::as_str).collect::<BTreeSet<_>>(), kinds.collect());
     assert!(report.faults.values().all(|f| f.planned > 0 && f.planned == f.landed), "{:?}", report.faults);
     let names: BTreeSet<&str> = report.assertions.keys().map(String::as_str).collect();
     assert_eq!(names, CONDITIONAL.iter().copied().chain([NO_HANG]).collect());
