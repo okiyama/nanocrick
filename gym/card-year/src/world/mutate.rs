@@ -1,8 +1,15 @@
 // lane: world-mutate
 //! `mutate` and its kinds (`world-design.md` §8, §11). The request type is in `request.rs`.
 
-use super::{Manifest, MutationRequest, WorldError, MUTATION_KINDS};
+use super::files::FileFacts;
+use super::{Applied, Manifest, MutationRequest, RecordCounts, WorldError, WorldParams, MUTATION_KINDS};
+use nanocrick::WireRecord;
 use std::path::Path;
+
+#[cfg(test)]
+pub(crate) mod fixture;
+#[cfg(test)]
+mod tests;
 
 /// The kinds of §8.3; the discriminant is the kind number, which is also a component of the draw key (§8.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -99,5 +106,44 @@ impl MutationKind {
 /// into `dir`, or finds them there, and returns the manifest (§8; WORLD-130 to WORLD-185, WORLD-226 to WORLD-232).
 pub fn mutate(base_dir: &Path, dir: &Path, request: &MutationRequest) -> Result<Manifest, WorldError> {
     let _ = (base_dir, dir, request);
+    todo!()
+}
+
+/// What the applications of a request make of a base stream, before anything is written.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct MutatedStream {
+    /// The records of the mutated stream.
+    pub records: Vec<WireRecord>,
+    /// One entry per application, in table order and then by number.
+    pub applied: Vec<Applied>,
+    /// The `records_…` lines.
+    pub counts: RecordCounts,
+}
+
+/// Chooses the targets of `request` on `base` and applies the edits (§8.2, §8.3). 64 for a request that
+/// §8.1 refuses and for one with more applications than eligible targets.
+pub(crate) fn mutate_records(
+    base: &[WireRecord],
+    params: &WorldParams,
+    request: &MutationRequest,
+) -> Result<MutatedStream, WorldError> {
+    let _ = (base, params, request);
+    todo!()
+}
+
+/// The manifest of a mutated stream whose file has these facts (§6.2). `request` is in table order.
+pub(crate) fn mutated_manifest(
+    base: &Manifest,
+    request: &MutationRequest,
+    stream: &MutatedStream,
+    facts: FileFacts,
+) -> Manifest {
+    let _ = (base, request, stream, facts);
+    todo!()
+}
+
+/// Whether `found` is the manifest that `mutate` was asked for (§5.4). `request` is in table order.
+pub(crate) fn is_requested(base: &Manifest, request: &MutationRequest, found: &Manifest) -> bool {
+    let _ = (base, request, found);
     todo!()
 }
