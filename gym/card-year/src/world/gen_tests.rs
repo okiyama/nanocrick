@@ -4,12 +4,17 @@
 
 use super::super::draw::{Concern, Draws};
 use super::super::population::{account, merchant};
-use super::super::purchases::{largest_count, refusal};
-use super::super::{ActivityClass, Category, LimitBand, ReferenceModel, WorldCounts, WorldError, WorldParams};
-use super::{generate_through, play, Event};
+use super::super::files::{Files, OutFile};
+use super::super::purchases::{largest_count, ApprovalsCheck as _};
+use super::super::{ActivityClass, Category, LimitBand, ModelAnswer, ReferenceModel, WorldCounts, WorldError, WorldParams};
+use super::{generate_through, generate_with_files, play, Event, GENERATOR_VERSION};
 use expected::*;
 use nc_datagen::splitmix64_once;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 #[path = "gen_expected.rs"]
 mod expected;
@@ -188,9 +193,22 @@ fn every_decision_of_the_world_comes_from_the_concern_key_and_draw_the_table_giv
         prompt_max_s: 86_400,
         ..small()
     };
-    for p in [small(), unlike_the_defaults] {
+    let on = |start_date, end_date| WorldParams { start_date, end_date, ..small() };
+    let worlds = [
+        small(),
+        unlike_the_defaults,
+        midnight_clearings(),
+        burst_across(JAN_1),
+        burst_across(JAN_1 + 1),
+        // The ends of the accepted dates, a 29 February and a turn of the year.
+        on(10_957, 10_959),
+        on(47_479, 47_481),
+        on(JAN_1 + 57, JAN_1 + 60),
+        on(JAN_1 + 364, JAN_1 + 367),
+    ];
+    for p in worlds {
         let (want, beyond) = events(&p, &mixed);
-        assert!(beyond > 0 && of_rank(&want, CLEARING).len() > 20, "the world exercises clearings");
+        assert!(beyond > 0, "the world exercises the end of the range");
         let (got, counts) = told(&p, &mixed);
         assert_eq!(got.len(), want.len());
         for (i, (got, want)) in got.iter().zip(&want).enumerate() {
@@ -540,22 +558,30 @@ fn an_amount_is_the_smaller_of_two_draws_above_the_category_low_after_a_first_dr
     assert!(!got.is_empty() && got.iter().all(|(x, _)| x.amount == 99_999_999));
 }
 
-// @spec NC-GYM-CARD-WORLD-042
-#[test]
-fn an_attempt_at_or_after_the_end_of_the_range_does_not_exist_not_even_one_exactly_at_the_end() {
-    let one_day = WorldParams {
+/// One account whose only purchases are a burst of 1,000 one second apart, one of them exactly at 00:00 UTC
+/// of 2028-01-02; the range ends on `end_date`.
+fn burst_across(end_date: u32) -> WorldParams {
+    let p = WorldParams {
         accounts: 1,
-        end_date: JAN_1,
+        end_date,
+        settlement_period_s: 86_400,
         activity_classes: vec![ActivityClass { weight: 1, rate: 0 }],
         burst_permille: 1000,
         burst_size_min: 1000,
         burst_size_max: 1000,
         burst_gap_max_s: 1,
         hour_weights: hours(&[23]),
-        approvals_per_account: 1000,
+        approvals_per_account: 2000,
         ..slice()
     };
-    let p = seed_where(&one_day, &|p| burst(p, 0, JAN_1).unwrap().0.contains(&end_ms(p)));
+    seed_where(&p, &|p| burst(p, 0, JAN_1).unwrap().0.contains(&(u64::from(JAN_1 + 1) * DAY_MS)))
+}
+
+// @spec NC-GYM-CARD-WORLD-042
+#[test]
+fn an_attempt_at_or_after_the_end_of_the_range_does_not_exist_not_even_one_exactly_at_the_end() {
+    let p = burst_across(JAN_1);
+    assert_eq!(end_ms(&p), u64::from(JAN_1 + 1) * DAY_MS);
     let inside = burst(&p, 0, JAN_1).unwrap().0.iter().filter(|t| **t < end_ms(&p)).count();
     assert!(inside > 0 && inside < 1000);
     let got = told_requests(&p);
@@ -721,11 +747,15 @@ fn a_clearing_with_a_lag_counts_its_days_from_the_requests_own_day_not_from_the_
     assert!(after_midnight > 20);
 }
 
+/// Every clearing falls at 00:00 UTC of the day after its request: for the last day that is the end.
+fn midnight_clearings() -> WorldParams {
+    WorldParams { prompt_permille: 0, clearing_lag_weights: vec![1], submission_step_s: 86_400, ..small() }
+}
+
 // @spec NC-GYM-CARD-WORLD-062, NC-GYM-CARD-WORLD-063
 #[test]
 fn a_clearing_drawn_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_not_written() {
-    // Every clearing falls at 00:00 UTC of the day after the request: for the last day that is the end.
-    let p = WorldParams { prompt_permille: 0, clearing_lag_weights: vec![1], submission_step_s: 86_400, ..small() };
+    let p = midnight_clearings();
     let (asked, got, counts) = cleared(&p, &|_, _| true);
     let last_day_ns = u64::from(p.end_date) * DAY_MS * MS_NS;
     let on_the_last_day = asked.values().filter(|r| r.at_ns >= last_day_ns).count();
@@ -762,7 +792,7 @@ fn events_never_step_back_in_time_and_equal_times_follow_the_ranks() {
     // And the common ones: clearings on a boundary with a CHECKPOINT, and the end.
     let at_midnight = WorldParams { prompt_permille: 0, submission_step_s: 86_400, ..small() };
     let mut ties = BTreeSet::new();
-    for p in [on_a_boundary, with_a_clearing, at_midnight] {
+    for p in [on_a_boundary, with_a_clearing, at_midnight, burst_across(JAN_1 + 1)] {
         for pair in flat_told(&p, &|_, _| true).windows(2) {
             assert!(pair[0].at_ns <= pair[1].at_ns, "{pair:?}");
             if pair[0].at_ns == pair[1].at_ns {
@@ -771,7 +801,7 @@ fn events_never_step_back_in_time_and_equal_times_follow_the_ranks() {
             }
         }
     }
-    for tie in [(TICK, REQUEST), (REQUEST, CLEARING), (TICK, CHECKPOINT), (CHECKPOINT, CLEARING), (CHECKPOINT, END)] {
+    for tie in [(TICK, REQUEST), (REQUEST, CLEARING), (TICK, CHECKPOINT), (CHECKPOINT, REQUEST), (CHECKPOINT, CLEARING), (CHECKPOINT, END)] {
         assert!(ties.contains(&tie), "{tie:?} is not among {ties:?}");
     }
 }
@@ -909,7 +939,9 @@ fn an_error_of_the_listener_ends_the_world_at_that_event() {
 // @spec NC-GYM-CARD-WORLD-009
 #[test]
 fn the_pre_pass_finds_the_busiest_account_and_counts_no_attempt_beyond_the_range() {
-    for p in [small(), late_bursts(), WorldParams { activity_classes: vec![ActivityClass { weight: 1, rate: 0 }], burst_permille: 0, ..small() }] {
+    let idle = WorldParams { activity_classes: vec![ActivityClass { weight: 1, rate: 0 }], burst_permille: 0, ..small() };
+    // The third has an attempt exactly at the end, which does not count.
+    for p in [small(), late_bursts(), burst_across(JAN_1), idle] {
         let mut counts = [0u64; 7];
         requests(&p).iter().for_each(|(x, _)| counts[x.account as usize] += 1);
         assert_eq!(largest_count(&p), counts.into_iter().max().unwrap());
@@ -921,8 +953,8 @@ fn the_pre_pass_finds_the_busiest_account_and_counts_no_attempt_beyond_the_range
 #[ignore = "needs lane world-params"]
 fn too_few_approvals_per_account_are_refused_with_the_number_that_suffices_or_the_news_that_none_does() {
     let p = |accounts, approvals_per_account| WorldParams { accounts, approvals_per_account, ..slice() };
-    assert_eq!(refusal(&p(1000, 256), 256), None, "as many as the busiest account needs");
-    assert_eq!(refusal(&p(1000, 256), 0), None);
+    assert_eq!(p(1000, 256).check_approvals(256), Ok(()), "as many as the busiest account needs");
+    assert_eq!(p(1000, 256).check_approvals(0), Ok(()));
     let numbers = |message: &str| message.split(|c: char| !c.is_ascii_digit()).map(str::to_owned).collect::<Vec<_>>();
     // (accounts, N, largest count, whether that count is an accepted value): C is 1 in January.
     // 65,536 × (2 + 1 + 65,532) + 1 is 2^32 − 65,535; one more approval slot for each account is 2^32 + 1.
@@ -934,7 +966,7 @@ fn too_few_approvals_per_account_are_refused_with_the_number_that_suffices_or_th
         (65_536, 1, 65_532, true),
         (65_536, 1, 65_533, false),
     ] {
-        let error = refusal(&p(accounts, approvals), largest).expect("refused");
+        let error = p(accounts, approvals).check_approvals(largest).expect_err("refused");
         assert_eq!(error.exit, 64);
         assert!(error.message.contains("approvals_per_account"), "{}", error.message);
         assert_eq!(error.message.contains("no accepted value suffices"), !suffices, "{}", error.message);
@@ -944,14 +976,151 @@ fn too_few_approvals_per_account_are_refused_with_the_number_that_suffices_or_th
     }
 }
 
+// ---- the files, through the seam
+
+/// Files in memory that list their operations, consecutive writes as one, and fail the one with number `fail`.
+#[derive(Default)]
+struct Disk {
+    ops: Vec<String>,
+    files: BTreeMap<String, Vec<u8>>,
+    fail: Option<usize>,
+}
+
+impl Disk {
+    fn step(&mut self, op: String) -> io::Result<()> {
+        if self.ops.last() != Some(&op) {
+            self.ops.push(op);
+        }
+        if self.fail == Some(self.ops.len() - 1) { Err(io::Error::other("injected")) } else { Ok(()) }
+    }
+}
+
+#[derive(Clone, Default)]
+struct Recorder(Rc<RefCell<Disk>>);
+
+fn file_name(path: &Path) -> String {
+    path.file_name().unwrap().to_str().unwrap().to_owned()
+}
+
+impl Files for Recorder {
+    fn create_dir(&mut self, _: &Path) -> io::Result<()> {
+        self.0.borrow_mut().step("create_dir".into())
+    }
+    fn create(&mut self, path: &Path) -> io::Result<Box<dyn OutFile>> {
+        let name = file_name(path);
+        let mut disk = self.0.borrow_mut();
+        disk.step(format!("create {name}"))?;
+        disk.files.insert(name.clone(), Vec::new());
+        Ok(Box::new(RecordedFile { disk: self.0.clone(), name }))
+    }
+    fn rename(&mut self, from: &Path, to: &Path) -> io::Result<()> {
+        let (from, to) = (file_name(from), file_name(to));
+        let mut disk = self.0.borrow_mut();
+        disk.step(format!("rename {from} to {to}"))?;
+        let bytes = disk.files.remove(&from).ok_or(io::ErrorKind::NotFound)?;
+        disk.files.insert(to, bytes);
+        Ok(())
+    }
+    fn sync_dir(&mut self, _: &Path) -> io::Result<()> {
+        self.0.borrow_mut().step("sync_dir".into())
+    }
+    fn remove(&mut self, path: &Path) -> io::Result<()> {
+        let name = file_name(path);
+        let mut disk = self.0.borrow_mut();
+        disk.step(format!("remove {name}"))?;
+        disk.files.remove(&name).map(|_| ()).ok_or_else(|| io::ErrorKind::NotFound.into())
+    }
+}
+
+struct RecordedFile {
+    disk: Rc<RefCell<Disk>>,
+    name: String,
+}
+
+impl io::Write for RecordedFile {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        let mut disk = self.disk.borrow_mut();
+        disk.step(format!("write {}", self.name))?;
+        disk.files.get_mut(&self.name).unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl OutFile for RecordedFile {
+    fn sync(&mut self) -> io::Result<()> {
+        self.disk.borrow_mut().step(format!("sync {}", self.name))
+    }
+}
+
+struct ApprovesAll;
+
+impl ReferenceModel for ApprovesAll {
+    fn push(&mut self, _: &[u8; 128]) -> ModelAnswer {
+        ModelAnswer { egress: true, dead_lettered: false }
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-079, NC-GYM-CARD-WORLD-080, NC-GYM-CARD-WORLD-081, NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-208
+#[test]
+#[ignore = "needs lane world-params"]
+fn generate_writes_syncs_and_renames_the_stream_before_the_manifest_and_a_failure_of_any_step_is_74() {
+    let steps = [
+        "create_dir",
+        "create ingress.bin.tmp",
+        "write ingress.bin.tmp",
+        "sync ingress.bin.tmp",
+        "rename ingress.bin.tmp to ingress.bin",
+        "sync_dir",
+        "create ingress.manifest.tmp",
+        "write ingress.manifest.tmp",
+        "sync ingress.manifest.tmp",
+        "rename ingress.manifest.tmp to ingress.manifest",
+        "sync_dir",
+    ];
+    let dir = unit_dir("seam"); // never made: every write goes to the recorder
+    let run = |fail| {
+        let files = Recorder(Rc::new(RefCell::new(Disk { fail, ..Disk::default() })));
+        let result = generate_with_files(&small(), &dir, &mut ApprovesAll, &mut files.clone());
+        assert!(!dir.exists(), "a file operation went past the seam");
+        (result, files.0.take())
+    };
+    let (result, disk) = run(None);
+    assert_eq!(disk.ops, steps);
+    assert_eq!(disk.files.keys().collect::<Vec<_>>(), ["ingress.bin", "ingress.manifest"]);
+    assert_eq!(disk.files["ingress.bin"], records(&small(), &events(&small(), &|_, _| true).0).concat());
+    assert_eq!(disk.files["ingress.manifest"], result.unwrap().to_bytes());
+    for (i, step) in steps.iter().enumerate() {
+        let (result, disk) = run(Some(i));
+        assert_eq!(result.expect_err(step).exit, 74, "step {i}, {step}");
+        assert_eq!(disk.ops[..=i], steps[..=i]);
+        assert!(disk.ops[i + 1..].iter().all(|op| op.starts_with("remove ")), "after step {i} only cleaning up: {:?}", disk.ops);
+        assert!(disk.files.keys().all(|name| name == "ingress.bin"), "after step {i}: {:?}", disk.files.keys());
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-205
+#[test]
+fn the_generator_version_is_one() {
+    assert_eq!(GENERATOR_VERSION, 1);
+}
+
+/// A directory of this test below `target/`, not there yet. `CARGO_TARGET_TMPDIR` is set for integration tests only.
+fn unit_dir(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp").join(format!("world-gen-unit-{name}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
 // ---- the oracle behind `generate`
 
 // @spec NC-GYM-CARD-WORLD-207
 #[test]
 #[ignore = "needs lane world-params"]
 fn a_model_that_cannot_be_built_ends_generate_with_70_and_changes_no_file() {
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/world-gen-unit-refused-model");
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = unit_dir("refused-model");
     let refuse = |_: &WorldParams| -> Result<Box<dyn ReferenceModel>, WorldError> { Err(WorldError::new(70, "the oracle refuses A")) };
     let error = generate_through(&small(), &dir, &refuse).unwrap_err();
     assert_eq!(error, WorldError::new(70, "the oracle refuses A"));
@@ -969,6 +1138,21 @@ fn a_model_that_cannot_be_built_ends_generate_with_70_and_changes_no_file() {
 
 // ---- the sources
 
+/// The index after the raw string literal that begins at `i`, if one does.
+fn raw_string_end(b: &[char], i: usize) -> Option<usize> {
+    let before = if i == 0 { ' ' } else { b[i - 1] };
+    if b[i] != 'r' || (before.is_alphanumeric() && before != 'b') || before == '_' {
+        return None;
+    }
+    let hashes = b[i + 1..].iter().take_while(|c| **c == '#').count();
+    let open = i + 1 + hashes;
+    if b.get(open) != Some(&'"') {
+        return None;
+    }
+    let closes = |j: &usize| b[*j] == '"' && b[*j + 1..].iter().take_while(|c| **c == '#').count() >= hashes;
+    (open + 1..b.len()).find(closes).map(|j| j + 1 + hashes)
+}
+
 /// A source text without line comments and without the contents of string and character literals.
 fn code_of(text: &str) -> String {
     let b: Vec<char> = text.chars().collect();
@@ -979,6 +1163,9 @@ fn code_of(text: &str) -> String {
             while i < b.len() && b[i] != '\n' {
                 i += 1;
             }
+        } else if let Some(end) = raw_string_end(&b, i) {
+            i = end;
+            out.push(' ');
         } else if b[i] == '"' {
             i += 1;
             while i < b.len() && b[i] != '"' {
@@ -999,6 +1186,20 @@ fn code_of(text: &str) -> String {
         }
     }
     out
+}
+
+/// Every `.rs` file below a directory, at any depth.
+fn sources_below(dir: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(sources_below(&path));
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            found.push(path);
+        }
+    }
+    found
 }
 
 /// The forbidden words and literals in a source text.
@@ -1046,15 +1247,14 @@ fn no_source_file_of_the_module_reads_a_clock_floats_hashes_into_a_map_or_starts
     assert!(caught(&["use std::collections::{BTreeMap, Hash", "Map};"]));
     assert!(caught(&["let x: f", "64 = y;"]) && caught(&["let x = 1", ".5;"]) && caught(&["let x = 1", "e9;"]) && caught(&["f(2", ".)"]));
     assert!(caught(&["std::thr", "ead::spa", "wn(|| ())"]));
+    assert!(caught(&["let s = r\"a\\\"; let t = Inst", "ant::now(); // \""]), "a raw string ends at its quote");
+    assert!(!caught(&["let s = r#\"a \" 1", ".5\"#;"]));
     assert!(!caught(&["let y = x.0.1 + a[0..16].len() + 0x1e5; // an Inst", "ant of 1", ".5\nlet s = \"1", ".5\"; 1.max(2);"]));
 
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/world");
-    let mut read = 0;
-    for entry in std::fs::read_dir(dir).unwrap() {
-        let path = entry.unwrap().path();
-        assert_eq!(path.extension().and_then(|e| e.to_str()), Some("rs"), "{path:?}: the module is flat");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/world");
+    let files = sources_below(&root);
+    assert!(files.len() >= 13 && files.contains(&root.join("generate.rs")), "{files:?}");
+    for path in files {
         assert_eq!(offences(&std::fs::read_to_string(&path).unwrap()), Vec::<String>::new(), "{path:?}");
-        read += 1;
     }
-    assert!(read >= 13, "{read} files read");
 }

@@ -1,37 +1,168 @@
 // lane: world-gen
 //! `generate` (`world-design.md` §4, §5, §11).
 
-use super::population::Account;
-use super::purchases::Attempt;
-use super::{Manifest, ReferenceModel, WorldCounts, WorldError, WorldParams};
-use std::path::Path;
+use super::files::{inspect_target, write_manifest, Files, OsFiles, StreamWriter, Target};
+use super::population::{account, merchant, Account, Merchant};
+use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, ApprovalsCheck as _, DAY_MS};
+use super::draw::{Concern, Draws};
+use super::{Derivation, Kind, Manifest, OracleModel, RecordCounts, ReferenceModel, WorldCounts, WorldError, WorldParams};
+use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, tick, to_bytes};
+use crate::wire::{Leg, RunConstants, RunParams, RULES_VERSION};
+use nanocrick::WireRecord;
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+use std::path::{Path, PathBuf};
 
 /// Raised whenever equal parameters produce different bytes (§3.4; WORLD-205).
+// @spec NC-GYM-CARD-WORLD-205
 pub const GENERATOR_VERSION: u32 = 1;
+
+/// Nanoseconds in a millisecond, the resolution of the world's times (§4.3).
+const MS_NS: u64 = 1_000_000;
 
 /// Writes the well-formed stream of `params` and its manifest into `dir`, or finds them there, and returns
 /// the manifest (§1, §4, §5; WORLD-003 to WORLD-105, WORLD-198 to WORLD-213). The model is a new
-/// [`OracleModel`](super::OracleModel) (WORLD-052).
+/// [`OracleModel`] (WORLD-052).
+// @spec NC-GYM-CARD-WORLD-052
 pub fn generate(params: &WorldParams, dir: &Path) -> Result<Manifest, WorldError> {
-    let _ = (params, dir);
-    todo!()
-}
-
-/// As [`generate`], with the given model, which must not have seen a record (§4.5; WORLD-051 to WORLD-063).
-pub fn generate_with(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel) -> Result<Manifest, WorldError> {
-    let _ = (params, dir, model);
-    todo!()
+    generate_through(params, dir, &|params| Ok(Box::new(OracleModel::new(params)?)))
 }
 
 /// [`generate`] with the maker of its model as an argument, called after the parameters are accepted and
-/// before anything is written, so that a test can hand in a maker that refuses (§4.5; WORLD-207).
+/// before the target directory is looked at, so that a test can hand in a maker that refuses (§4.5).
+// @spec NC-GYM-CARD-WORLD-207
 fn generate_through(
     params: &WorldParams,
     dir: &Path,
     make: &dyn Fn(&WorldParams) -> Result<Box<dyn ReferenceModel>, WorldError>,
 ) -> Result<Manifest, WorldError> {
-    let _ = (params, dir, make);
-    todo!()
+    params.validate()?;
+    generate_with(params, dir, &mut *make(params)?)
+}
+
+/// As [`generate`], with the given model, which must not have seen a record (§4.5; WORLD-051 to WORLD-063).
+pub fn generate_with(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel) -> Result<Manifest, WorldError> {
+    generate_with_files(params, dir, model, &mut OsFiles)
+}
+
+/// [`generate_with`] over the given file operations (§5.4). The checks stand in the order of §5.4, and
+/// nothing is written before the last of them has passed.
+// @spec NC-GYM-CARD-WORLD-003, NC-GYM-CARD-WORLD-055, NC-GYM-CARD-WORLD-080
+pub(crate) fn generate_with_files(
+    params: &WorldParams,
+    dir: &Path,
+    model: &mut dyn ReferenceModel,
+    files: &mut dyn Files,
+) -> Result<Manifest, WorldError> {
+    params.validate()?;
+    let requested = |found: &Manifest| {
+        found.kind() == Kind::WellFormed
+            && found.generator_version == GENERATOR_VERSION
+            && found.rules_version == RULES_VERSION
+            && found.params == *params
+    };
+    if let Target::Done(manifest) = inspect_target(dir, &requested)? {
+        return Ok(manifest);
+    }
+    params.check_approvals(largest_count(params))?;
+
+    let made = missing_directories(dir);
+    write(params, dir, model, files).inspect_err(|_| {
+        // Deepest first. A directory that holds anything stays: `remove_dir` takes empty ones only.
+        for dir in &made {
+            let _ = std::fs::remove_dir(dir);
+        }
+    })
+}
+
+/// The directory and those of its parents that do not exist, deepest first.
+fn missing_directories(dir: &Path) -> Vec<PathBuf> {
+    dir.ancestors().take_while(|d| !d.as_os_str().is_empty() && !d.exists()).map(Path::to_path_buf).collect()
+}
+
+/// Steps 1 to 3 of §5.4 for accepted parameters and a directory without a manifest.
+fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files: &mut dyn Files) -> Result<Manifest, WorldError> {
+    // The tag influences no record; the real one needs the finished manifest.
+    let run = RunParams {
+        accounts: params.accounts,
+        start_day: params.start_date,
+        days: params.days(),
+        approvals: params.approvals_per_account,
+        issuers: params.issuers,
+        run_tag: 1,
+    };
+    let ids = RunConstants::new(&run).map_err(|e| WorldError::new(70, format!("the rules refuse accepted parameters: {e}")))?;
+    let mut writer = StreamWriter::create(&mut *files, dir)?;
+    let mut records = RecordCounts::default();
+    let told = play(params, &mut |event| {
+        let (first, second) = encode(&ids, event);
+        let mut answer = |record: &WireRecord| -> Result<bool, WorldError> {
+            let answer = model.push(to_bytes(record));
+            if answer.dead_lettered {
+                return Err(WorldError::new(70, format!("the reference model dead-letters the record at position {}", records.total)));
+            }
+            writer.push(record)?;
+            records.add(classify(record));
+            Ok(answer.egress)
+        };
+        let egress = answer(&first)?;
+        if let Some(second) = &second {
+            answer(second)?;
+        }
+        Ok(egress)
+    });
+    let world = match told {
+        Ok(world) => world,
+        Err(e) => {
+            writer.abandon();
+            return Err(e);
+        }
+    };
+    let facts = writer.finish()?;
+    let manifest = Manifest {
+        generator_version: GENERATOR_VERSION,
+        rules_version: RULES_VERSION,
+        params: params.clone(),
+        statements_per_account: params.statements_per_account(),
+        slot_count: params.slot_count(),
+        records,
+        world,
+        ingress_bytes: facts.bytes,
+        ingress_sha256: facts.sha256,
+        derivation: Derivation::None,
+    };
+    write_manifest(files, dir, &manifest)?;
+    Ok(manifest)
+}
+
+/// The sealed records of an event: one, or the two legs of a request (§4.4, §5.3).
+// @spec NC-GYM-CARD-WORLD-027, NC-GYM-CARD-WORLD-045, NC-GYM-CARD-WORLD-046, NC-GYM-CARD-WORLD-047, NC-GYM-CARD-WORLD-048
+// @spec NC-GYM-CARD-WORLD-049, NC-GYM-CARD-WORLD-050, NC-GYM-CARD-WORLD-058, NC-GYM-CARD-WORLD-059, NC-GYM-CARD-WORLD-074
+// @spec NC-GYM-CARD-WORLD-075
+fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>) {
+    let leg = |message: u64, at_ns: u64, number: u32, mcc: u16, attempt: &Attempt| Leg {
+        sequence_id: message,
+        timestamp_ns: at_ns,
+        amount: attempt.amount,
+        account_slot: ids.auth(attempt.account),
+        approval_slot: ids.approval(attempt.account, number),
+        merchant: attempt.merchant,
+        mcc,
+        issuer: ids.issuer_of(attempt.account),
+    };
+    match event {
+        Event::Tick { number, at_ns } => (tick(*number, *at_ns), None),
+        Event::Checkpoint { epoch, at_ns } => (checkpoint(*epoch, *at_ns), None),
+        Event::Open { message, at_ns, account, holder } => {
+            (account_open(*message, *at_ns, ids.auth(*account), holder.limit, holder.cycle_day), None)
+        }
+        Event::Request { message, number, mcc, attempt } => {
+            let leg = leg(*message, attempt.time_ms.wrapping_mul(MS_NS), *number, *mcc, attempt);
+            (leg.auth_decide(), Some(leg.auth_record()))
+        }
+        Event::Clearing { message, at_ns, number, mcc, attempt } => (leg(*message, *at_ns, *number, *mcc, attempt).clearing(), None),
+        Event::End { at_ns } => (end_of_stream(*at_ns), None),
+    }
 }
 
 /// One step of the stream before it is encoded: a control record, or a message with all its legs (§5.1).
@@ -51,12 +182,115 @@ pub(crate) enum Event {
     End { at_ns: u64 },
 }
 
+/// The place of a waiting message among those of its instant (§5.1): the ranks 3 and 4, then the keys of
+/// the rank. Approval slot ids ascend by account and then by request number.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Place {
+    Request { account: u32, key_day: u32, candidate: u32 },
+    Clearing { account: u32, number: u32 },
+}
+
+/// A message that waits for its time. Time and place are unique, so the attempt never decides the order.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Waiting {
+    at_ms: u64,
+    place: Place,
+    attempt: Attempt,
+}
+
+/// The time of the clearing of an attempt, also when it lies beyond the range (§4.4).
+// @spec NC-GYM-CARD-WORLD-060, NC-GYM-CARD-WORLD-061
+fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) -> u64 {
+    let key = [u64::from(attempt.account), u64::from(attempt.key_day), u64::from(attempt.candidate)];
+    let mut draws = Draws::new(params.seed, Concern::Clearing, &key);
+    if draws.chance(params.prompt_permille) {
+        let delay_s = draws.below(u64::from(params.prompt_max_s)).wrapping_add(1);
+        return attempt.time_ms.wrapping_add(delay_s.wrapping_mul(1000));
+    }
+    let lag = (draws.weighted(params.clearing_lag_weights.iter().copied()) as u64).wrapping_add(1);
+    let day = (attempt.time_ms / DAY_MS).wrapping_add(lag);
+    day.wrapping_mul(DAY_MS).wrapping_add(u64::from(merchant.submission_s).wrapping_mul(1000))
+}
+
 /// Tells the world in stream order (§4.4, §5). `tell` answers a request with whether the reference model
 /// put its `AUTH_DECIDE` leg in egress; its answer to any other event is not looked at. The first error of
 /// `tell` ends the call. `params` must be accepted ones.
+///
+/// It holds the accounts, the merchants and the messages that wait: one key day of attempts, the bursts
+/// that run past it and the clearings to come.
+// @spec NC-GYM-CARD-WORLD-028, NC-GYM-CARD-WORLD-029, NC-GYM-CARD-WORLD-043, NC-GYM-CARD-WORLD-044, NC-GYM-CARD-WORLD-056
+// @spec NC-GYM-CARD-WORLD-057, NC-GYM-CARD-WORLD-062, NC-GYM-CARD-WORLD-063, NC-GYM-CARD-WORLD-064, NC-GYM-CARD-WORLD-065
+// @spec NC-GYM-CARD-WORLD-066, NC-GYM-CARD-WORLD-067, NC-GYM-CARD-WORLD-068, NC-GYM-CARD-WORLD-069, NC-GYM-CARD-WORLD-070
+// @spec NC-GYM-CARD-WORLD-071, NC-GYM-CARD-WORLD-072, NC-GYM-CARD-WORLD-073
 pub(crate) fn play(params: &WorldParams, tell: &mut dyn FnMut(&Event) -> Result<bool, WorldError>) -> Result<WorldCounts, WorldError> {
-    let _ = (params, tell);
-    todo!()
+    let accounts: Vec<Account> = (0..params.accounts).map(|a| account(params, a)).collect();
+    let merchants: Vec<Merchant> = (0..params.merchants).map(|m| merchant(params, m)).collect();
+    let period_ms = u64::from(params.settlement_period_s).wrapping_mul(1000);
+    let (start, end) = (midnight_ms(params.start_date), end_ms(params));
+    let mut counts = WorldCounts::default();
+    let (mut message, mut number, mut epoch) = (0u64, 0u64, 0u64);
+
+    let opened_ns = start.wrapping_sub(period_ms).wrapping_mul(MS_NS);
+    for (a, holder) in (0..params.accounts).zip(&accounts) {
+        message += 1;
+        tell(&Event::Open { message, at_ns: opened_ns, account: a, holder: *holder })?;
+    }
+
+    let mut next_number = vec![0u32; accounts.len()];
+    let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
+    let mut boundary = start;
+    loop {
+        let at_ns = boundary.wrapping_mul(MS_NS);
+        number += 1;
+        tell(&Event::Tick { number, at_ns })?;
+        if boundary % DAY_MS == 0 {
+            epoch += 1;
+            tell(&Event::Checkpoint { epoch, at_ns })?;
+            if boundary < end {
+                // No attempt is timed before its key day, so this day's are needed only now.
+                let key_day = (boundary / DAY_MS) as u32;
+                for (a, holder) in (0..params.accounts).zip(&accounts) {
+                    each_attempt(params, a, holder.rate, key_day, &merchants, &mut |attempt| {
+                        let place = Place::Request { account: a, key_day, candidate: attempt.candidate };
+                        waiting.push(Reverse(Waiting { at_ms: attempt.time_ms, place, attempt }));
+                    });
+                }
+            }
+        }
+        if boundary >= end {
+            tell(&Event::End { at_ns })?;
+            return Ok(counts);
+        }
+        boundary = boundary.wrapping_add(period_ms);
+        while let Some(Reverse(due)) = waiting.peek().copied().filter(|Reverse(w)| w.at_ms < boundary) {
+            waiting.pop();
+            message += 1;
+            let Waiting { at_ms, place, attempt } = due;
+            let shop = &merchants[attempt.merchant as usize];
+            match place {
+                Place::Request { account, .. } => {
+                    let n = next_number[account as usize];
+                    next_number[account as usize] = n.wrapping_add(1);
+                    counts.requests += 1;
+                    if !tell(&Event::Request { message, number: n, mcc: shop.mcc, attempt })? {
+                        counts.requests_expected_declined += 1;
+                        continue;
+                    }
+                    counts.requests_expected_approved += 1;
+                    let at_ms = clearing_ms(params, &attempt, shop);
+                    if at_ms < end {
+                        waiting.push(Reverse(Waiting { at_ms, place: Place::Clearing { account, number: n }, attempt }));
+                    } else {
+                        counts.clearings_beyond_range += 1;
+                    }
+                }
+                Place::Clearing { number, .. } => {
+                    counts.clearings += 1;
+                    tell(&Event::Clearing { message, at_ns: at_ms.wrapping_mul(MS_NS), number, mcc: shop.mcc, attempt })?;
+                }
+            }
+        }
+    }
 }
 
 #[cfg(test)]

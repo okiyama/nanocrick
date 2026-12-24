@@ -53,12 +53,35 @@ pub struct MutationRequest {
 impl MutationRequest {
     /// The same request in table order. 64 for an unknown kind, a kind named twice, a count of 0 and an
     /// empty request (§8.1, step 1; WORLD-130, WORLD-226).
+    // @spec NC-GYM-CARD-WORLD-130
     pub fn canonical(&self) -> Result<MutationRequest, WorldError> {
-        todo!()
+        if self.kinds.is_empty() {
+            return Err(WorldError::new(64, "the mutation request names no kind"));
+        }
+        let mut counts = [0u32; MUTATION_KINDS.len()];
+        for (kind, count) in &self.kinds {
+            let Some(row) = MUTATION_KINDS.iter().position(|known| known == kind) else {
+                return Err(WorldError::new(64, format!("unknown mutation kind {kind:?}")));
+            };
+            if *count == 0 {
+                return Err(WorldError::new(64, format!("the count of mutation kind {kind} is 0")));
+            }
+            if counts[row] != 0 {
+                return Err(WorldError::new(64, format!("mutation kind {kind} is named twice")));
+            }
+            counts[row] = *count;
+        }
+        let kinds = MUTATION_KINDS.iter().zip(counts).filter(|(_, count)| *count > 0);
+        Ok(MutationRequest { seed: self.seed, kinds: kinds.map(|(kind, count)| ((*kind).to_owned(), count)).collect() })
     }
     /// The lines `mutation_seed` and `mutation`, in table order, each with its LF. 64 as in §8.1, step 1 (WORLD-220).
+    // @spec NC-GYM-CARD-WORLD-220
     pub fn lines(&self) -> Result<String, WorldError> {
-        todo!()
+        let mut text = format!("mutation_seed = {:016x}\n", self.seed);
+        for (kind, count) in self.canonical()?.kinds {
+            text.push_str(&format!("mutation = {kind}:{count}\n"));
+        }
+        Ok(text)
     }
 }
 
