@@ -3,9 +3,8 @@
 
 use super::super::common::hex;
 use super::super::determinism::run_command;
-use super::super::epochs::Epochs;
-use super::super::life::Evidence;
-use super::super::life::Phase;
+use super::super::epochs::{Epochs, FORMAT_LINE};
+use super::super::life::{Evidence, Phase};
 use super::super::plan::{Cut, Kill, KillClass, KillIndex};
 use super::super::{fixtures, rundir, ProofError};
 use super::cases::{committed, named, Base};
@@ -152,7 +151,7 @@ fn process(binary: &Path, pairing: Pairing, dir: &Path, pause_at: Option<u64>, k
     command
 }
 
-/// A directory made for one case, with the stream `short`.
+/// Makes a directory.
 fn fresh(dir: &Path) -> Result<PathBuf, ProofError> {
     std::fs::create_dir_all(dir).map_err(|e| ProofError::new(74, format!("{}: {e}", dir.display())))?;
     Ok(dir.to_owned())
@@ -190,11 +189,27 @@ pub fn together(case: &'static str, pairing: Pairing, binary: &Path, scratch: &P
         });
         // A process that hit the time limit has no exit code; the rest of the round tells what it left.
         let exits = [first, second].map(|ended| ended.ok().and_then(|f| f.status.code()));
-        if Epochs::read(&dir)?.lives.is_empty() {
+        if !some_run_worked(&dir, pairing)? {
             return Err(ProofError::new(1, format!("round {number} of {AT_ONCE}: neither ran, exits {exits:?}")));
         }
         Ok(Round { exits, right: right(&following(binary, pairing, &dir, limit), &reference) })
     })
+}
+
+/// The probe's evidence of a round of raw processes, set aside before the run that follows.
+pub const EVIDENCE_OF_PAIR: &str = "epochs-of-the-pair.tsv";
+
+/// Whether a process of the round got as far as a `life` line.
+///
+/// Two raw processes write `epochs.tsv` over each other, and a garbled one would stop the run that follows, although
+/// it is no output of the engine. It is moved out of the way.
+fn some_run_worked(dir: &Path, pairing: Pairing) -> Result<bool, ProofError> {
+    if pairing != Pairing::Raw {
+        return Ok(!Epochs::read(dir)?.lives.is_empty());
+    }
+    let (from, to) = (dir.join(rundir::EPOCHS), dir.join(EVIDENCE_OF_PAIR));
+    std::fs::rename(&from, &to).map_err(|e| ProofError::new(74, format!("{}: {e}", from.display())))?;
+    Ok(fixtures::read(&to)?.len() > FORMAT_LINE.len().wrapping_add(1))
 }
 
 /// The digest after one more run of the directory, alone: the same command, or for raw processes a raw one.

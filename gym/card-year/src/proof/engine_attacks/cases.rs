@@ -248,7 +248,7 @@ impl Unchanged {
     }
 }
 
-/// A CHECKPOINT that settlement had written its tag before: the forms of the names in `run`'s failed checks.
+/// How the failed checks of `run` on the last epoch and on the length of the barrier list begin.
 const EPOCH_CHECKS: [&str; 2] = ["LastEpoch", "barrier list"];
 
 /// The two copies that the halves of a case run on.
@@ -603,7 +603,7 @@ impl Attack<'_> {
         let (dir, base) = self.base(&named("short")?)?;
         let edited = edit::amount_without_crc(&base.ingress);
         let leg = records(&edited.bytes)[edited.at as usize];
-        self.cleared_crc(&dir, &base, &edited, "PROOF-326", "PROOF-503", &|dir, _| {
+        self.cleared_crc(&dir, &base, &edited, "PROOF-326", "PROOF-503", &|dir| {
             let dlq = sink(dir, files::DLQ)?;
             let of_leg: Vec<u16> = records(&dlq).iter().filter(|r| same_record(r, &leg)).map(|r| r.dlq_reason).collect();
             require(of_leg == [11], || format!("the leg was to be dead-lettered once with reason 11, found {of_leg:?} among {:?}", dead_letter_reasons(&dlq)))
@@ -615,7 +615,7 @@ impl Attack<'_> {
     fn tick_without_crc(&mut self) -> Result<(), ProofError> {
         let (dir, base) = self.base(&named("short")?)?;
         let edited = edit::tick_back_without_crc(&base.ingress);
-        self.cleared_crc(&dir, &base, &edited, "PROOF-327", "PROOF-504", &|dir, _| {
+        self.cleared_crc(&dir, &base, &edited, "PROOF-327", "PROOF-504", &|dir| {
             let found = WorldSlot(newest(dir)?.slot(0)).ticks_ignored();
             require(found == 1, || format!("ticks_ignored was to be 1, found {found}"))
         })
@@ -629,12 +629,12 @@ impl Attack<'_> {
         edited: &Edited,
         raw: &'static str,
         guarded: &'static str,
-        shown: &dyn Fn(&Path, &RunReport) -> Verdict,
+        shown: &dyn Fn(&Path) -> Verdict,
     ) -> Result<(), ProofError> {
         let copies = self.copies(dir)?;
         let manifest = self.put(&base.manifest, edited, &copies)?;
         let end = self.sides.raw(&copies.raw);
-        self.check(raw, success(&end).and_then(|report| shown(&copies.raw, report)));
+        self.check(raw, success(&end).and_then(|_| shown(&copies.raw)));
         self.agrees(success(&end).map(|_| ()), &copies.raw, &manifest, &edited.bytes)?;
         let of_raw = self.sides.digest(&copies.raw).map_err(|e| e.to_string());
         let end = self.sides.guarded(&copies.guarded, false);

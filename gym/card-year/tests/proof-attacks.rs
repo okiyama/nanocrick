@@ -1613,7 +1613,12 @@ fn n11_twenty_raw_rounds_are_made_and_counted() {
     let r = pair::together("n11-together-raw", Pairing::Raw, Path::new(EXE), &dir).unwrap();
     assert_eq!((r.planned, r.started, r.checks.len()), (20, 20, 0), "{}", r.line());
     assert!(r.wrong <= r.started);
-    every_round_was_followed(&dir, r.started);
+    // The two write the probe's evidence over each other, so it is set aside before the run that follows.
+    for n in 0..r.started {
+        let round = dir.join(format!("round-{n}"));
+        assert!(std::fs::read_to_string(round.join(pair::EVIDENCE_OF_PAIR)).unwrap().contains("life"), "round {n}");
+        assert_eq!(Epochs::read(&round).unwrap().lives.len(), 1, "round {n}");
+    }
 }
 
 // ---- The suite ----------------------------------------------------------------------------------
