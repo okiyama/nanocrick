@@ -103,9 +103,9 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 ## B-005 The probe harness reported passes for cases that never happened
 
 - Class: harness
-- Status: open (the probe was corrected; the rule is in proof-design.md §1.3: every suite reports planned, landed
-  and evaluated counts, and an assertion below its floor fails. Its tests belong to the kill harness, which is
-  not merged yet)
+- Status: fixed (the rule is in proof-design.md §1.3: every suite reports planned, landed and evaluated counts,
+  a planned fault that did not land fails the suite, an assertion below its floor fails, and an empty report
+  never passes)
 - Claim: every claim the harness is used for
 - Found by: reading the probe's logs against its own counts
 - Reproduce: not applicable (the first build of the two-process probe is gone).
@@ -115,7 +115,12 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   kills that did not land (the process ended first) among its passes.
 - Root cause: a check guarded by a condition, with no count of how often the condition held.
 - Fix: the counts above; a suite that plans a fault and does not see it land fails.
-- Guard: none merged yet (the tests of "What every suite reports", PROOF-138 to PROOF-144).
+- Guard: `gym/card-year/src/proof/suite/tests.rs`:
+  `faults_are_counted_planned_and_landed_by_kind_and_one_that_did_not_land_fails_the_suite`,
+  `an_assertion_below_its_floor_of_the_scale_fails_the_suite_and_every_count_is_printed`,
+  `an_empty_report_never_passes_and_a_single_case_is_spared_the_floors_and_nothing_else`. Before the harness was
+  written, 33 deliberately wrong versions of it were held against its first tests and 22 passed; the tests were
+  changed until each failed, and the harness's author then caught 12 of 12 wrong versions of the finished code.
 
 ## B-006 With both savepoint images gone, a run starts over, empties the committed sinks and exits 0
 
@@ -239,8 +244,8 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 ## B-012 An image whose header says epoch 0 resumes at any record, with no barrier check
 
 - Class: engine
-- Status: open (a guard is being written: `start` will refuse an image with epoch 0 as foreign; this entry
-  is updated when it is merged)
+- Status: mitigated (`start` refuses a valid image with epoch 0, `CARD-E-IMAGE-FOREIGN`, exit 65,
+  NC-GYM-CARD-ENGINE-RUN-155)
 - Claim: R2, and the tie of a resume to its stream (B-002)
 - Found by: zero-context inspection of the start-up guards, revision `980cbd5`; the engine's code read by the
   coordinator afterwards
@@ -254,9 +259,11 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - Root cause: `check_ingress` (`crates/nanocrick-core/src/restore.rs`) verifies that the record before the
   cursor is the CHECKPOINT of the image's epoch only when `epoch_id > 0`, and does not require offset 0 for
   epoch 0. No run of the engine writes an image with epoch 0 and a later offset. The card year's `judge`
-  compared the barrier's time only.
-- Fix: none in the engine tonight. In the card year, pending.
-- Guard: pending.
+  compared the barrier's time only. The engine's host rejects a CHECKPOINT whose `sequence_id` is not above
+  the last committed epoch (`validate.rs`), which is why no run writes one.
+- Fix: none in the engine tonight; engine-design.md §8 asks the engine to refuse epoch 0 with a later offset.
+  In the card year `b98cb7b`: `judge` calls a valid image with epoch 0 foreign.
+- Guard: `gym/card-year/tests/run-start.rs`: `an_image_whose_epoch_is_zero_is_refused_as_foreign_at_every_offset`.
 
 ## B-013 A program that exchanges the stream or the images while `start` checks them gets past the checks
 
@@ -276,14 +283,14 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - Root cause: `ingress.bin` is opened by path three times (for the hash, for the image check, by the engine's
   `FileSource`), and the images are read by path once by the checks and again by the engine at the restore.
   Nothing ties the bytes that were checked to the bytes that are run.
-- Fix: none tonight. The limit is to be stated in engine-design.md §5. Closing it needs the engine to take
-  open files instead of paths, or a storage layer of the card year's own under the engine.
+- Fix: none. The limit is stated in engine-design.md §5.4, "What the start checks hold for". Closing it needs
+  the engine to take open files instead of paths, or a storage layer of the card year's own under the engine.
 - Guard: none.
 
 ## B-014 The lock is taken on one directory and the run happens in another when a link is turned in between
 
 - Class: card year
-- Status: open (a fix is being written: the directory is resolved once, before the lock)
+- Status: fixed (`start` resolves the run directory once, before the lock, NC-GYM-CARD-ENGINE-RUN-154)
 - Claim: R1, in part (two processes cannot run one directory at once, B-001)
 - Found by: zero-context inspection of the start-up guards, revision `980cbd5`
 - Reproduce: not yet a repository command. The inspector's test `insp_directory_link_turned_during_the_start`
@@ -292,13 +299,16 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - What happened: expected, the run stays in the directory it locked. Observed, `start` passed and had written
   `sp.a` in the second directory while that one was locked.
 - Root cause: `start` reached every file through the path it was given, resolving it anew each time.
-- Fix: pending.
-- Guard: pending.
+- Fix: `b98cb7b`. `card-year run` itself still takes `command.lock`, and `--fresh` removes results, through the
+  path as given; that part is not closed yet.
+- Guard: `gym/card-year/tests/run-start.rs`:
+  `a_link_turned_during_the_start_checks_does_not_lead_the_run_into_another_directory`,
+  `a_link_turned_after_the_start_checks_does_not_lead_the_run_into_another_directory`; both failed before the fix.
 
 ## B-015 Removing the file `lock` while a run holds it gives the lock a second time
 
 - Class: card year
-- Status: open (a fix is being written: a lock on the directory itself beside the one on the file)
+- Status: fixed (`lock_dir` also locks the directory itself, NC-GYM-CARD-ENGINE-RUN-150 and RUN-151)
 - Claim: R1, in part (two processes cannot run one directory at once, B-001)
 - Found by: zero-context inspection of the start-up guards, revision `980cbd5`
 - Reproduce: not yet a repository command. The inspector's test `insp_lock_file_removed_while_held` (kept
@@ -307,9 +317,51 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   again. No code of the card year removes the file; a person clearing a directory does.
 - Root cause: the lock is an advisory lock on the file `lock`, as NC-GYM-CARD-ENGINE-RUN-102 prescribes; a new
   file of that name is another file, with no lock on it.
-- Fix: pending.
-- Guard: pending.
+- Fix: `b98cb7b`: an exclusive lock on the directory itself beside the one on the file. Tried on ext4 only; a
+  file system that cannot lock a directory now refuses every start with `NC-E-IO`.
+- Guard: `gym/card-year/tests/run-start.rs`: `a_directory_stays_locked_when_the_file_lock_is_removed_or_replaced`,
+  `a_lock_held_by_another_process_outlasts_the_file_lock`; both failed before the fix.
+
+## B-016 A test of `command.lock` failed once: the lock outlived the handle that was dropped
+
+- Class: harness
+- Status: not reproduced (failed once in the kill-harness lane's run of the whole package, then passed 25
+  repeats; no run directory was kept)
+- Claim: none
+- Found by: `cargo test -p nc-gym-card`, test `compare_is_refused_while_another_command_works_on_the_directory`
+  of `gym/card-year/tests/proof-compare.rs`, revision `a8c676a`
+- Reproduce: not reproduced.
+- What happened: the test holds `command.lock`, sees `compare` refused with exit 75, drops its handle and expects
+  the next `compare` to exit 0. Once, that second `compare` did not.
+- Root cause: not proven. The likely one: a lock lasts as long as any copy of its handle, and a child process
+  that another test of the same binary was starting at that moment holds a copy until it runs its own program.
+  The test closed its handle without unlocking. The card year's own locks unlock before they close
+  (`gym/card-year/src/run/lock.rs`), for this reason.
+- Fix: `c7a86f3`: the test unlocks before it drops the handle.
+- Guard: none; the failure could not be made to happen again, with or without the change.
+
+## B-017 The wall clock of the test machine steps backwards, and cargo then runs stale binaries
+
+- Class: harness
+- Status: mitigated (every verification deletes the two crates' build fingerprints first; durations are taken
+  from a monotonic clock)
+- Claim: every claim that rests on a test run
+- Found by: the evidence lane, revision `607cb86`: one false failure and one false pass of its own tests
+- Reproduce: on this WSL2 machine under load: sample the wall clock against the monotonic clock for 15 seconds.
+  One run showed 3 backward steps, the largest of 36 seconds; the kernel log held 844 lines about it.
+- What happened: expected, a test run uses the code as it is. Observed, a source file edited shortly after a
+  build can carry an older time than the build's output, cargo takes the output for fresh, and the tests run
+  against the previous code. `time` also printed a negative duration for a kill run.
+- Root cause: WSL2 corrects the guest's clock by stepping it; cargo decides by file times what to rebuild.
+- Fix: none possible in the repository. The verification script used tonight removes
+  `target/*/.fingerprint/nc-gym-card-*` before each run, every lane was told to, and the final gate runs from a
+  clean build. `card-year measure` reads `CLOCK_MONOTONIC_RAW`.
+- Guard: none.
 
 ## Surviving mutants
 
-None recorded: the mutant suite has not been run.
+- **M-RUN-NO-IMAGE** (NC-GYM-CARD-PROOF-426), found by the first run of the mutant suite at `2c4b5dd`, 21 of 22
+  mutants killed: with the "no valid image" check of `gym/card-year/src/proof/run_cmd.rs` disabled, every test
+  of the fast tier passes. Its named test, `a_run_after_which_no_image_exists…` in `tests/proof-core`, uses a
+  stream that also fails its barrier count, so its exit 1 does not prove this check. Status: open; the test is
+  being changed so that only this check can fail it.
