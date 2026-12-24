@@ -2,7 +2,7 @@
 //! `card-year measure` as a command, and its real runs over a small fixture (`proof-design.md` §12.3). The tests
 //! judge the form of what is written and that every number was measured, never a speed.
 
-use nc_gym_card::proof::args::MeasureArgs;
+use nc_gym_card::proof::args::{MeasureArgs, MeasuredWorld};
 use nc_gym_card::proof::evidence::write_measurements;
 use nc_gym_card::proof::fixtures::fixture;
 use nc_gym_card::proof::measure::section::TABLES;
@@ -108,8 +108,36 @@ fn every_measurement_is_made_over_a_small_stream_and_written_with_its_conditions
             assert_eq!(cells[5], "3");
         }
     }
+    assert!(!text.contains("Rules version"), "{text}");
     assert!(cpu > 0, "the CPU time was never read");
     assert!(text.contains(if cfg!(debug_assertions) { "debug build" } else { "release build" }));
+}
+
+// Rules version 2 end to end, over the small world that has payments in the place of the year. `did_all_the_work`, the
+// digest in the last line of the run and the pairing of legs and answers all have to hold for it.
+// @spec NC-GYM-CARD-PROOF-642, NC-GYM-CARD-PROOF-671, NC-GYM-CARD-PROOF-672, NC-GYM-CARD-PROOF-673
+#[test]
+fn a_stream_with_payments_is_measured_into_the_section_of_the_year_and_its_rules_version_is_written() {
+    let dir = scratch("payments");
+    let args = MeasureArgs {
+        results: dir.join("RESULTS.md"),
+        world: Some(MeasuredWorld::Year),
+        lock: Some(dir.join("measure.lock")),
+        max_load_hundredths: Some(u32::MAX),
+        wait_s: Some(0),
+        runs: Some(1),
+    };
+    let before = "# Results\n\n## Measurements\n\nof the slice\n";
+    std::fs::write(&args.results, before).unwrap();
+    let end = measure_fixture("payments", Path::new(EXE), &dir.join("runs"), &args, &mut Vec::new()).unwrap();
+    assert_eq!(end, CommandEnd::default());
+    let text = std::fs::read_to_string(&args.results).unwrap();
+    let (slice, year) = text.split_once("\n## Measurements, year\n").unwrap();
+    assert_eq!(slice, before);
+    assert_eq!(year.lines().filter(|l| *l == "- **Rules version**: 2").count(), 1, "{year}");
+    for (_, label, _) in TABLES.iter().flat_map(|t| t.rows) {
+        assert!(year.lines().any(|l| l.starts_with(&format!("| {label} |")) && l.ends_with("| 1 |")), "no row {label}");
+    }
 }
 
 // The text of this lane and the function of the other fit together.
