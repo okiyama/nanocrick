@@ -324,7 +324,7 @@ impl Native {
 
 /// A fixture of §3 or the parameter set `year`, which no suite runs and which therefore is none.
 // @spec NC-GYM-CARD-PROOF-671
-fn stream_named(name: &str) -> Option<Fixture> {
+pub(super) fn stream_named(name: &str) -> Option<Fixture> {
     match name {
         "year" => Some(Fixture { name: name.to_owned(), params: WorldParams::year(), mutations: None }),
         _ => fixture(name),
@@ -364,7 +364,12 @@ impl Bench for Native {
         let dir = self.root.join(format!("stream-{}", self.fixture));
         let manifest = make(&fixture, &dir)?;
         let ingress: Arc<[WireRecord]> = records_of(&read(&dir.join(INGRESS))?).into();
-        let facts = StreamFacts { name: self.fixture.clone(), authorizations: manifest.world.requests, records: ingress.len() as u64 };
+        let facts = StreamFacts {
+            name: self.fixture.clone(),
+            authorizations: manifest.world.requests,
+            records: ingress.len() as u64,
+            rules_version: manifest.rules_version(),
+        };
         self.loaded = Some(Loaded { _lock: lock, dir, manifest, ingress, killed: None });
         Ok(facts)
     }

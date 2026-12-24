@@ -35,7 +35,7 @@ impl CardNetwork {
 /// `PAYMENT` (`rules-design.md` §5.6), decided by the operator's own eight bytes. The sum is formed in 64
 /// bits and stored modulo `2^48`. A record that `card.edge` rejects is not told apart here: it gets the same
 /// wrapping arithmetic, inside the same bytes.
-// @spec NC-GYM-CARD-ENGINE-OPS-039, NC-GYM-CARD-ENGINE-OPS-041, NC-GYM-CARD-ENGINE-OPS-045, NC-GYM-CARD-ENGINE-OPS-047, NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-051, NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054, NC-GYM-CARD-RULES-WIRE-126
+// @spec NC-GYM-CARD-ENGINE-OPS-039, NC-GYM-CARD-ENGINE-OPS-041, NC-GYM-CARD-ENGINE-OPS-045, NC-GYM-CARD-ENGINE-OPS-047, NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-051, NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054, NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-SETTLE-065
 fn take_in(rec: &WireRecord, slot: SlotRef<'_>) {
     let number = PaymentPayload(&rec.payload).payment_number();
     let mut ledger = LedgerSlot(slot);

@@ -1,7 +1,7 @@
 // lane: proof-measure
 use super::bench::{command_line, run, Bench, Sample, StreamFacts, Timed};
 use super::gate::{parse_loadavg, Gate, Machine};
-use super::native::{finished, printed_digest, TimedLifeArgs};
+use super::native::{finished, printed_digest, stream_named, TimedLifeArgs};
 use super::platform::{children_ticks, cpu_model, file_system, is_wsl2, memory_kb, revision, Platform};
 use super::samples::*;
 use super::seams::{clock_cost_ps, clock_step_ns, run_without_files, Clock, Pull, TimedSource};
@@ -14,6 +14,7 @@ use crate::run::files::INGRESS;
 use crate::proof::probe::Timing;
 use crate::proof::{CommandEnd, ProofError};
 use crate::wire::{record, Leg, DAY_NS};
+use crate::world::WorldParams;
 use nanocrick::{NcError, Source, WireRecord};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, TryLockError};
@@ -613,12 +614,13 @@ struct Scripted {
     timed: usize,
     written: Option<String>,
     kinds: BTreeMap<Timed, u64>,
+    rules_version: u32,
 }
 
 impl Scripted {
     fn new(dir: &Path, loads: &[u32]) -> Scripted {
         let machine = Script::new(loads);
-        Scripted { machine, lock: dir.join("lock"), events: vec![], wrong: None, fails: None, timed: 0, written: None, kinds: BTreeMap::new() }
+        Scripted { machine, lock: dir.join("lock"), events: vec![], wrong: None, fails: None, timed: 0, written: None, kinds: BTreeMap::new(), rules_version: 1 }
     }
     fn run(&mut self, args: &MeasureArgs) -> Result<CommandEnd, ProofError> {
         run(args, self, &mut Vec::new())
@@ -643,7 +645,7 @@ impl Machine for Scripted {
 
 impl Bench for Scripted {
     fn stream(&mut self) -> Result<StreamFacts, ProofError> {
-        Ok(StreamFacts { name: "slice".into(), authorizations: 1_000, records: 4_000 })
+        Ok(StreamFacts { name: "slice".into(), authorizations: 1_000, records: 4_000, rules_version: self.rules_version })
     }
     fn untimed(&mut self) -> Result<[u8; 32], ProofError> {
         self.events.push("untimed".into());
@@ -851,6 +853,7 @@ fn report() -> Report {
         stream: "slice".into(),
         authorizations: 1_000,
         records: 4_000,
+        rules_version: 1,
         lock: "some/measure.lock".into(),
         max_load: 100,
         highest_load: 97,
@@ -910,6 +913,34 @@ fn every_table_stands_under_the_command_that_made_it_and_names_build_stream_topo
             assert!(above.contains(needed), "{}: {needed:?} is missing above the table", table.id);
         }
     }
+}
+
+// @spec NC-GYM-CARD-PROOF-642
+#[test]
+fn the_rules_version_is_a_line_of_its_own_at_version_2_and_changes_no_other_byte() {
+    let line = "- **Rules version**: 2\n";
+    let written = |rules_version| {
+        let dir = scratch("run-rules");
+        let mut bench = Scripted::new(&dir, &[10]);
+        bench.rules_version = rules_version;
+        bench.run(&args(&dir)).unwrap();
+        bench.written.unwrap()
+    };
+    let (one, two) = (written(1), written(2));
+    assert!(!one.to_lowercase().contains("rules version"), "{one}");
+    assert_eq!(two.matches(line).count(), 1, "{two}");
+    assert_eq!(two.replace(line, ""), one);
+    let above = two.split_once(line).unwrap().0;
+    assert!(above.lines().last().unwrap().starts_with("- **Stream**"), "{two}");
+}
+
+// @spec NC-GYM-CARD-PROOF-642, NC-GYM-CARD-PROOF-671
+#[test]
+fn the_stream_of_the_year_is_the_world_set_year_at_rules_version_2_and_that_of_the_slice_is_at_version_1() {
+    let year = stream_named(MeasuredWorld::Year.name()).unwrap();
+    assert_eq!((&year.params, &year.mutations, year.params.rules.version()), (&WorldParams::year(), &None, 2));
+    let slice = stream_named(MeasuredWorld::Slice.name()).unwrap();
+    assert_eq!((&slice.params, &slice.mutations, slice.params.rules.version()), (&WorldParams::slice(), &None, 1));
 }
 
 // @spec NC-GYM-CARD-PROOF-675

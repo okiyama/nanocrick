@@ -1,5 +1,5 @@
 // lane: wire
-//! The field tables of the five slot kinds (`rules-design.md` §4) and of the two data-record payloads
+//! The field tables of the five slot kinds (`rules-design.md` §4) and of the three data-record payloads
 //! (§3.2), and the typed views generated from them. **An offset is written down here and nowhere else.**
 //!
 //! Each `view!` table below makes, for a layout `X`:
@@ -298,14 +298,6 @@ macro_rules! view {
                     field_load!(&self.0, $offset, $t $($wide)?)
                 }
             )*
-            /// Whether every reserved byte of rules version 1 is zero; for a slot of a version 2 run use [`reserved`]`(kind, 2)`.
-            ///
-            /// The versions differ in LEDGER and STATEMENT. Reads bytes no operator owns, so not for a `SlotRef` in an operator.
-            #[inline]
-            pub fn reserved_is_zero(&self) -> bool {
-                let [.., ranges] = [$reserved $(, $reserved_1)?];
-                ranges.iter().all(|r| r.clone().all(|b| self.0.load_u8(b) == 0))
-            }
         }
 
         impl<S: SlotWrite> $view<S> {
@@ -379,7 +371,7 @@ view! {
     reserved { 6..8, 32..64 }
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-104
+// @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-137, NC-GYM-CARD-RULES-WIRE-138
 view! {
     /// LEDGER, an account's books (§4.4; WIRE-104). Settlement's, except that intake owns `32..40`.
     LedgerSlot, LEDGER_FIELDS, LEDGER_RESERVED {
@@ -407,7 +399,7 @@ view! {
     version_1 LEDGER_FIELDS_1, LEDGER_RESERVED_1 { first 5 fields, reserved 28..64 }
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-105
+// @spec NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-WIRE-137
 view! {
     /// STATEMENT, one statement of one account (§4.5; WIRE-105). Written once, by settlement.
     StatementSlot, STATEMENT_FIELDS, STATEMENT_RESERVED {
@@ -514,6 +506,21 @@ view! {
     reserved { 6..64 }
 }
 
+/// `reserved_is_zero` on the payload views, whose layouts are the same at both rules versions. A slot view has none:
+/// see [`reserved`].
+macro_rules! payload_reserved_is_zero {
+    ($($view:ident: $reserved:ident),* $(,)?) => {$(
+        impl<S: SlotRead> $view<S> {
+            /// Whether every reserved byte of the payload is zero.
+            #[inline]
+            pub fn reserved_is_zero(&self) -> bool {
+                $reserved.iter().all(|r| r.clone().all(|b| self.0.load_u8(b) == 0))
+            }
+        }
+    )*};
+}
+payload_reserved_is_zero!(AccountOpenPayload: ACCOUNT_OPEN_RESERVED, LegPayload: LEG_RESERVED, PaymentPayload: PAYMENT_RESERVED);
+
 /// The fields of a slot kind at a rules version, in offset order. Any version but 2 has those of version 1.
 pub const fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field] {
     match kind {
@@ -528,7 +535,7 @@ pub const fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field] {
 }
 
 /// The reserved ranges of a slot kind at a rules version. Any version but 2 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
-/// Use this, not a view's `reserved_is_zero()`, on a slot of a version 2 run: that method judges by version 1.
+/// This is what says which bytes of a slot are reserved; the slot views have no `reserved_is_zero()`.
 pub const fn reserved(kind: SlotKind, rules_version: u32) -> &'static [Range<usize>] {
     match kind {
         SlotKind::World => WORLD_RESERVED,

@@ -294,7 +294,12 @@ fn set_version(manifest: PathBuf, version: u32) {
 // @spec NC-GYM-CARD-PROOF-666
 #[test]
 fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
-    let third: Prepare = |d| set_version(d.join("ingress.manifest"), 3);
+    // The scratch of a `compare` that was killed counts as well: nothing is removed before the refusal.
+    let third: Prepare = |d| {
+        set_version(d.join("ingress.manifest"), 3);
+        std::fs::create_dir_all(d.join("compare.tmp")).unwrap();
+        std::fs::write(d.join("compare.tmp/left"), "left by a killed compare").unwrap();
+    };
     let lines = [
         "run --dir {}",
         "run --dir {} --fresh",
@@ -334,6 +339,29 @@ fn report_and_check_refuse_a_manifest_file_of_an_unknown_rules_version_whatever_
                 assert!(e.last_error_line().contains("CARD-E-MANIFEST"), "{command}, version {version}, image {image}: {e:?}");
                 assert_eq!(tree(&dir), before, "{command} changed a file");
             }
+        }
+    }
+}
+
+// The reader refuses such a file first, for its payment lines; the command still names the version.
+// @spec NC-GYM-CARD-PROOF-666
+#[test]
+fn report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2() {
+    let two = manifest(WorldParams { rules: version_2(), ..small_params(8) }, 9, Derivation::None, &[0; 1_280]);
+    let known = String::from_utf8(two.to_bytes()).unwrap();
+    for version in [0, 3, u32::MAX] {
+        let dir = beside("unknown-version-of-2", |t| t, 25);
+        let changed = known.replace("\nrules_version = 2\n", &format!("\nrules_version = {version}\n"));
+        assert_ne!(changed, known);
+        std::fs::write(dir.join("m"), changed).unwrap();
+        let before = tree(&dir);
+        for command in ["report statements", "report decisions", "report summary", "check"] {
+            let e = card_year(&dir, &split(&format!("{command} i.img --manifest m")));
+            assert_eq!((e.code, e.out.as_str()), (Some(65), ""), "{command}, version {version}: {e:?}");
+            for part in ["CARD-E-MANIFEST", &format!("rules_version is {version},")] {
+                assert!(e.last_error_line().contains(part), "{command}, version {version}: {part} is missing: {e:?}");
+            }
+            assert_eq!(tree(&dir), before, "{command} changed a file");
         }
     }
 }

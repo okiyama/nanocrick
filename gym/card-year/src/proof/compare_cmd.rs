@@ -31,8 +31,9 @@ pub fn compare_dir(dir: &Path, epochs: &EpochSelection) -> Result<Comparison, Pr
 /// The comparison of a run directory, and the directory to render it from.
 // @spec NC-GYM-CARD-PROOF-216, NC-GYM-CARD-PROOF-533, NC-GYM-CARD-PROOF-733
 fn compare_run(dir: &Path, epochs: &EpochSelection) -> Result<(Comparison, RunDir), ProofError> {
-    remove_scratch(&dir.join(AGAIN))?;
     let manifest = check_inputs(dir, &Options::default())?;
+    // Only now: a refused directory keeps every file (PROOF-666).
+    remove_scratch(&dir.join(AGAIN))?;
     let mut model = predict::model(&manifest)?;
     let constants = run_constants(&manifest)?;
     let mut subject = RunDir::open(dir, manifest, epochs)?;
