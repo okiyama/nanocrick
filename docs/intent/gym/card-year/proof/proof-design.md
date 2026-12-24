@@ -68,7 +68,7 @@ The rule meets two ways in which a suite can fool itself: many kills that never 
 
 Arguments are parsed by hand. An unknown flag, a missing value or a contradictory combination is a usage error, reported before any file is touched.
 
-A command validates its whole request before it creates a directory or a lock file: the flags, the world parameters of `generate` and `run` with `WorldParams::validate`, the mutation request of `mutate` with `MutationRequest::lines`, and the topology of `run` with `Options::validate` of the engine leaf. A request that is refused there leaves nothing behind. Some refusals need more than the request, for example an `approvals_per_account` that turns out too small for the drawn purchases. They come after `command.lock` is taken, so a directory that did not exist before may then remain, with an empty `command.lock` in it and nothing else.
+A command validates its whole request before it creates a directory or a lock file: the flags, the world parameters of `generate` and `run` with `WorldParams::validate`, the mutation request of `mutate` with `MutationRequest::lines`, the topology of `run` with `Options::validate` of the engine leaf, and the plans or the number of kills of a kill run with the limits of §5.4. A request that is refused there leaves nothing behind. Some refusals need more than the request, for example an `approvals_per_account` that turns out too small for the drawn purchases. They come after `command.lock` is taken, so a directory that did not exist before may then remain, with an empty `command.lock` in it and nothing else.
 
 | Command | Does |
 |---|---|
@@ -85,7 +85,7 @@ A command validates its whole request before it creates a directory or a lock fi
 | `card-year compare DIR [--epochs last\|all\|LIST]` | Compares a run with the oracle (§9). `LIST` is epoch ids separated by commas; default `last` |
 | `card-year attack SUITE… [--scale fast\|release\|long] [--record] [--case ID]` | Runs attack suites: `kills`, `barriers`, `sim`, `power`, `matrix`, `invariants`, `oracle`, `determinism`, `engine`, `external`, `mutants`, or `all` (every suite but `external` and `mutants`). The default scale is `release`. `--case` runs one case of one suite, without floors, as the command printed for a failed case does |
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
-| `card-year measure --results FILE [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 (§12.3) |
+| `card-year measure --results FILE [--world slice\|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 over `slice`, the default, or over `year` (§12.3) |
 
 - `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 has payment settings, and with 1 a flag for one of them is a usage error. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is neither 1 nor 2) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
 - `TOPOLOGY` is `--partition a,b,…`, `--batch N`, `--ring N`, `--verify-ownership`, with the defaults of the engine leaf.
@@ -307,17 +307,18 @@ egress     <records> records  <sha256>
 dlq        <records> records  <sha256>  <reason>:<count> …
 export     epoch <epoch id>, <bytes> bytes  <sha256>
 checked    <n> of <E> epochs [incomplete, exit 2]     only with --check-invariants
+skipped    <invariant> (evaluated at <n>), …          only when an invariant was evaluated at fewer epochs than that
 kept       <n> of <m> images                          only with --keep-images
 digest     <64 hex>
 ```
 
-Each label is padded to 11 characters. Names are those of the rules leaf in the order of their codes, reasons are numbers in ascending order, and a count of 0 is printed: the reasons 1 to 11 always, and any other that is found. The approvals counted are the approval slots with a non-zero byte. Square brackets mark what is printed only when it applies, and are not printed themselves: `incomplete, exit 2` follows on the line `checked` when fewer than `E` epochs were checked. `ticks` counts every record with the `status_flag` of a TICK. A kill run prints its kill list before these lines, which are then those of the finishing life.
+Each label is padded to 11 characters. Names are those of the rules leaf in the order of their codes, reasons are numbers in ascending order, and a count of 0 is printed: the reasons 1 to 11 always, and any other that is found. The approvals counted are the approval slots with a non-zero byte. Square brackets mark what is printed only when it applies, and are not printed themselves: `incomplete, exit 2` follows on the line `checked` when fewer than `E` epochs were checked. The line `skipped` names, in the order of their names, the invariants that were not evaluated at every epoch the line `checked` counts, each with the number of epochs at which it was (§8). `ticks` counts every record with the `status_flag` of a TICK. A kill run prints its kill list before these lines, which are then those of the finishing life.
 
 - **`payments`.** *Credited* is what settlement has taken off the accounts' balances: the payments on all cut statements and those of the open cycles. *Waiting* is what has arrived since the last settlement step. It is 0 at the end of a well-formed stream.
 - **`minimums`.** *Due* is the sum of the minimum payments of all cut statements. *Missed* counts the marks on statements and those still on a ledger. A mark moves from the ledger to the next statement, so each missed minimum counts once.
 - **`rules`** is absent from the text of version 1, whose first lines are `identity` and `stream`. `report summary` prints the lines from `responses` to `world`, so the two payment lines and not `rules`.
 
-The lines from `responses` to `world` are read from the export, not from counters of the run. Two runs of one stream print the same text except for the lines `start`, `checked` and `kept`.
+The lines from `responses` to `world` are read from the export, not from counters of the run. Two runs of one stream print the same text except for the lines `start`, `checked`, `skipped` and `kept`.
 
 **What an equal digest shows:** the two runs wrote the same egress and dead letters, and ended with the same bytes in every slot and the same cursors. The WORLD slot carries the run tag, so runs of two manifests have different digests even when nothing else differs.
 
@@ -329,7 +330,7 @@ The lines from `responses` to `world` are read from the export, not from counter
 
 ### 5.1 Parent and lives
 
-`card-year run --kill-seed K --kills M` (default `M = 25`, at least 1; a stream with an empty barrier list is a usage error):
+`card-year run --kill-seed K --kills M` (default `M = 25`, from 1 to 10,000; a stream with an empty barrier list is a usage error):
 
 1. runs `reference/` uninterrupted, in a child process with the default topology, and keeps its digest and `epochs.tsv`;
 2. runs `killed/`: for life `j = 0 … M-1` it derives a plan (§5.3), prepares the directory, starts a child that carries the plan out, and checks the kill (§5.5); then it starts life `M`, whose plan is to finish, and which must reach END_OF_STREAM. The first kill that did not land or failed a check ends the run, since later plans build on the survivor;
@@ -452,8 +453,9 @@ epoch    = N                                   an epoch id
 index    = N | "after"                         "after" for commit and restore only
 cut      = "-" | N | "~" N                     "~" for commit only
 TOPOLOGY = N *("," N) "/b" N "/r" N "/v" ("0" | "1")
-TAIL     = N "," N "," HEX                     egress bytes, DLQ bytes, fill seed
+TAIL     = L "," L "," HEX                     egress bytes, DLQ bytes, fill seed
 N        = decimal digits without a leading zero, at most 2^64 - 1
+L        = N, at most 1,048,576
 HEX      = "0x" and 16 lowercase hexadecimal digits
 ```
 
@@ -469,6 +471,14 @@ A plan has no spaces. One outside this grammar is a usage error (exit 64), and s
 
 The misfits are a cut on a `restore`, `source` or `tick` plan, no cut on an `egress` or `dlq` plan, a cut of 128 or more on one of these two, and the index `after` together with a cut, be it a number or `~<d3>`.
 
+**Limits.** Some numbers decide how much memory or how many processes a kill run takes, and each has a limit. Beyond it the command is a usage error (exit 64), before it creates a directory or starts a life:
+
+- a tail length is at most 1,048,576 bytes, since the parent makes the garbage in memory. A drawn one is below 512;
+- the topology is one that `Options::validate` of the engine leaf accepts, since a batch and a ring are allocated in full;
+- a kill run has at most 10,000 kills, seeded or explicit, since each is a process. The kill list of such a run still fits one command line.
+
+Epoch, index, cut and fill seed have none but that of `N`: they are only compared with what the life meets, or mixed into the generator. A plan whose epoch or index is beyond the stream is one that cannot land.
+
 The kill list has one line per life, the finishing one included. Each is an argument of the command that replays it, two spaces, and a comment:
 
 ```
@@ -477,7 +487,7 @@ The kill list has one line per life, the finishing one included. Each is an argu
 --kill-at finish@1,2/b64/r4/v0+0,77,0x03d1b2c4e5f60718  # life 5: finish
 ```
 
-The comment is `life <j>: ` and then, separated by commas, `drew <class>` (or `given` for an explicit plan), for a commit its kind (`creation`, `rewrite`, `cached`), for a numbered index the call, and the survivor. The line of the finishing life has the word `finish` in place of all these. The list prints resolved values: a cut in bytes, and `after:-` for an index past the end, whatever cut the plan had. When explicit plans end without `finish`, a finishing life with the default topology and no tail follows. A plan that cannot land, for example one for an epoch already committed, is a kill that did not land.
+The comment is `life <j>: ` and then, separated by commas, `drew <class>` (or `given` for an explicit plan), for a commit its kind (`creation`, `rewrite`, `cached`), for a numbered index the call, and the survivor. The line of the finishing life has the word `finish` in place of all these. The list prints resolved values: a cut in bytes, and `after:-` for an index past the end, whatever cut the plan had. When explicit plans end without `finish`, a finishing life with the default topology and no tail follows. `finish` may stand only as the last plan of a list; anywhere else the list is a usage error. A list that holds `finish` alone is accepted, and `killed/` is then run in one life without a kill. A plan that cannot land, for example one for an epoch already committed, is a kill that did not land.
 
 **Why a schedule replays on another machine.** The parent needs only `K`, `M`, the ingress and the reference's epoch lines, all of which are functions of the stream. Each instant is a position in a sequence that does not depend on timing:
 
@@ -500,12 +510,16 @@ After every kill:
    Any other ending is a kill that **did not land**, whatever call the evidence names, and the run fails. Only when all of this agrees with the plan is the name of the call judged. If it is one the planned commit cannot make, by the commit table of §5.3, the run fails a check (exit 1), and the kill is counted neither as landed nor as not landed.
 2. The survivor on disk, read from both images, is the one §5.3 predicts.
 3. The surviving header's ingress offset is `B(survivor) + 1`, and its sink offsets and `state_root` equal the reference's line for that epoch. For survivor 0, neither image exists.
-4. The next life that gets past its restore sought exactly that offset, or 0 for survivor 0.
+4. The next life that gets past its restore sought exactly that offset, or 0 for survivor 0. What it sought stands in its `life` line, which the probe writes when the restore ends. A killed life whose evidence names any phase but `restore` got past it, so a missing line fails the run whether or not the life committed anything.
 5. The first `epoch` line the next life marks `closed`, if there is one, is that of `survivor + 1`.
 
 At the end of the run: the kills landed number `M`; the finishing life's verdict from `start` is a pass, which includes that its first record plus `records_in` is the length of the ingress; and when any survivor was at least 1, at least one life resumed above record 0. A run that recovered by replaying from the start fails checks 4 and 5 although its digest is right. For the schedule over `year`, the suite also compares the killed run with the oracle at its last barrier. It calls the kill run as a function and removes `killed/` itself, after the comparison. No other case runs beside this schedule, and each of its lives has a limit of 3,600 seconds: a reference life reads the whole year, and a machine under the load of the other suites could make a sound one look like a hang.
 
-**Counted by the suite.** One seeded run cannot promise that every class occurs. `attack kills` therefore sums, over all its runs, the kills that landed per actual class, per commit kind (creation, rewrite after a restart, in place from the cache), as `after` for commit and restore, and with survivor 0. It prints drawn and actual counts side by side, where only the plans of seeded lives are drawn and an explicit plan draws nothing, and fails when one of these sums is zero, or when no `dlq` kill landed with a non-zero committed DLQ offset. The seeds are constants, so whether the sums are reached is settled when the seeds are chosen.
+**Counted by the suite.** One seeded run cannot promise that every class occurs. `attack kills` therefore sums, over all its runs, the kills that landed per actual class, per commit kind (creation, rewrite after a restart, in place from the cache), as `after` for commit and restore, and with survivor 0. It prints drawn and actual counts side by side, where only the plans of seeded lives are drawn and an explicit plan draws nothing, and fails when one of these sums is zero, or when no `dlq` kill landed with a non-zero committed DLQ offset. The seeds are constants, so whether the sums are reached is settled when the seeds are chosen. Each stream has a range of seeds of its own: a plan depends on the seed and little on the stream, so two streams under one seed would repeat each other's draws.
+
+**What only `attack barriers` is certain to hit.** The sums ask for classes and commit kinds, not for single calls. A seeded schedule meets a given call only by chance, and the smaller scales make too few kills to promise each one: the `rename` that installs a creation commit, or a torn header, may be met by none, and `attack kills` passes all the same. `attack barriers` (§5.6) counts through the calls of each commit it attacks, so the `rename`, both `sync`s, every `set_len`, `write_at` and `sync_data`, and the tears of slots, trailer and header are hit by construction. What `attack kills` adds is what that suite holds fixed: many kills in one run, drawn topologies, and the kills between commits.
+
+**The reference against the oracle.** The killed run is compared with `reference/`, which the same binary wrote, so a defect that corrupts both alike passes every check above. For one run over each stream, that of the explicit plans below, the suite therefore compares `reference/` with the oracle, as `card-year compare DIR` does (§9.2): the last epoch and both sinks over their whole length. A difference fails the suite, and no life of that run is started.
 
 Survivor 0 does not depend on the seeds. At every scale the suite also makes one run of explicit plans over each of its streams, `slice` at the scale `long` included: the first life dies in a pull before the first CHECKPOINT, and the second, which starts from nothing, at the first storage call of the first commit.
 
@@ -649,7 +663,7 @@ Nor does any invariant see a payment credited after the cycle close of its step 
 
 A wrong past-due mark is seen, but not in every image by itself. V20 is exact at the barrier whose last settlement step ended the due day. At a later barrier, once a late payment has reached the minimum, one table fits both a mark and none, and only V23, which compares two barriers, finds a mark that was lost.
 
-- `card-year run --check-invariants` checks each image when its commit closes, reading it back from disk, so what is checked is what was committed and not the live table. A violation is recorded, the run continues, and `run` exits 1 at its end with the first violating epoch. The line `checked` gives how many of the `E` epochs were checked. When that is fewer than `E`, as over a directory whose run was resumed or already finished, `run` exits 2 and the line says so. In a kill run the epochs checked by all lives count together: each life reports the epochs whose invariants it checked on standard error, in lines the parent parses.
+- `card-year run --check-invariants` checks each image when its commit closes, reading it back from disk, so what is checked is what was committed and not the live table. For V18 the earlier image is the one checked before in the same process. The first check of a process has none in memory and takes the latest earlier one the directory holds, as `card-year check` does, so the step from the epoch a life resumed from to the first it commits is judged like any other. A violation is recorded, the run continues, and `run` exits 1 at its end with the first violating epoch. The line `skipped` names the invariants that were evaluated at fewer epochs than were checked: V18 when the first epoch of the stream is among them, which has no earlier one, V14 to V16 when a barrier is not clean, and over a stream that is not well formed the three checks that need one, with 0. The line `checked` gives how many of the `E` epochs were checked. When that is fewer than `E`, as over a directory whose run was resumed or already finished, `run` exits 2 and the line says so. In a kill run the epochs checked by all lives count together: each life reports the epochs whose invariants it checked, and what it skipped at each, on standard error, in lines the parent parses.
 - `card-year check` does the same for a run directory, or for an exported or kept image.
 - The suite checks every barrier of its streams, and of one killed run.
 
@@ -927,8 +941,9 @@ One entry per break, newest last, never deleted:
 
 ### 12.2 `RESULTS.md`
 
-- **Measurements**, rewritten as a whole by `card-year measure --results`: the platform (WSL2 or native Linux with the kernel release, CPU, memory, file system of the run directory, source revision, build profile), the clock, the lock and load bound with the highest load seen, then one table per measurement, with the command that produced it above each.
-- **Attack runs**, a table to which `card-year attack … --record` appends one row per suite, `all` included. `measure` keeps this section as it finds it.
+- **Measurements**, rewritten as a whole by `card-year measure --results`: the platform (WSL2 or native Linux with the kernel release, CPU, memory, file system of the run directory, source revision, build profile), the clock with its step, the lock and load bound with the highest load seen, then one table per measurement, with the command that produced it above each.
+- **Measurements, year**, the same section over the parameter set `year`, rewritten as a whole by `card-year measure --results --world year`. Each of the two commands rewrites its own section and keeps the other as it finds it, so one evidence file holds both, each with the platform, load and revision of its own runs.
+- **Attack runs**, a table to which `card-year attack … --record` appends one row per suite, `all` included. `measure` keeps this section as it finds it, with either world.
 
 ```
 | Date (UTC) | Revision | Build | Command | Planned | Landed | Evaluated | Passed | Failed |
@@ -937,20 +952,20 @@ One entry per break, newest last, never deleted:
 
 The revision is the first 12 digits of the commit, with `+` for a changed working tree, and the command the one that runs this suite alone. Planned and landed count faults, `-` for a suite without any; passed and failed count cases; evaluated is the number of assertion evaluations, summed over the suite's assertions. Both commands write `gym/card-year/RESULTS.md` when run from the workspace root, and create the file or the section when it is missing.
 
-`gym/card-year/rerun.sh` builds in release mode and regenerates the measurements with one command.
+`gym/card-year/rerun.sh` builds in release mode and regenerates the measurements with one command; its arguments go to `measure`, so `rerun.sh --world year` regenerates those over the year. Before it builds, it removes cargo's fingerprints of the card year's packages, `nc-gym-card-*`, in the target directory: cargo compares file times, and on a machine whose wall clock steps backwards it can take the output of older sources for current. The programs measured are then always built from the sources that the revision names.
 
 ### 12.3 Measurements
 
 | Id | Measures | How |
 |---|---|---|
 | P1 | Authorizations per second, files included | Wall time from starting the process to its exit, over `slice`, and over a skewed world once the world leaf offers one. Records per second beside it, since one authorization takes several records |
-| P2 | Decision latency: p50, p99, p99.9, maximum | (a) Without files, partition `3`, batch size 1: from the return of the pull that delivers an `AUTH_DECIDE` leg to the next pull, by when the leg has passed validation, the three operators and the terminal stage. (b) With files: from the return of the pull that delivered an approved leg to the return of the `push` that wrote it, partition `3`, at batch size 1 and at the default. The cost of reading the clock is measured and printed |
+| P2 | Decision latency: p50, p99, p99.9, maximum | (a) Without files, partition `3`, batch size 1: from the return of the pull that delivers an `AUTH_DECIDE` leg to the next pull, by when the leg has passed validation, the three operators and the terminal stage. (b) With files: from the return of the pull that delivered an approved leg to the return of the `push` that wrote it, partition `3`, at batch size 1 and at the default. The cost of reading the clock is measured and printed, and so is its step |
 | P3 | Commit pause and settlement pause | From the egress `sync` that opens a commit to its close, and the duration of each settlement call; days with statements listed apart |
 | P4 | Recovery time | From starting the process to the first pull after the restore, over a directory killed at the last record of the middle epoch's interval; and to the pull that starts at the record of the kill |
 | P5 | Compute per 1,000 authorizations | User and system CPU time of a whole run. Any conversion to money names its price per core-hour and that price's source |
 | P6 | Stand-in decision latency beside the issuer path | As P2(a), once the rules define stand-in |
 
-All instants are read at the seams the probe wraps. An untimed run establishes the digest first; a timed run whose digest differs is a failure and its time is discarded. P1 to P5 run over `slice`. Each number is the median of at least three runs, with minimum and maximum; a percentile is computed for each run first, as the sample of rank `n·p` rounded up. Durations are read from `CLOCK_MONOTONIC_RAW`, through the module `probe`. `measure` holds the lock (`--lock`, default `target/card-year/measure.lock`) over all timed runs, and starts one only while the one-minute load average is at or below the bound (`--max-load`, default 1.00). Its own runs raise the load, so it waits, at most `--wait` seconds (default 600); then it gives up with exit 2 and writes nothing. Percentiles come from integer nanosecond samples; no floating point is used.
+All instants are read at the seams the probe wraps. An untimed run establishes the digest first; a timed run whose digest differs is a failure and its time is discarded. P1 to P5 run over the parameter set of `--world`. Each number is the median of the runs, with minimum and maximum. Over `slice` there are at least three runs, the default; `--world year` also accepts one or two, since a run over it takes minutes. Every number stands with its number of runs, and a section over fewer than three says that its spread shows no variation between runs; a percentile is computed for each run first, as the sample of rank `n·p` rounded up. Durations are read from `CLOCK_MONOTONIC_RAW`, through the module `probe`. A clock can advance in steps far wider than a reading takes, and a latency of a few steps is known only to the step. `measure` therefore reads the clock many times in a row and prints the smallest non-zero difference between two successive readings as its step. `measure` holds the lock (`--lock`, default `target/card-year/measure.lock`) over all timed runs, and starts one only while the one-minute load average is at or below the bound (`--max-load`, default 1.00). Its own runs raise the load, so it waits, at most `--wait` seconds (default 600); then it gives up with exit 2 and writes nothing. Percentiles come from integer nanosecond samples; no floating point is used.
 
 ## 13. Claims
 
@@ -1061,6 +1076,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Index past the end of a commit or restore** | Lands on the next seam call | Knowing the engine's exact call counts; redrawing | Hard-coded counts would break with any engine change, and a redraw would make the schedule depend on them. |
 | **What a plan holds** | Resolved values, with the topology and the tails of the life; the kill list prints plans | The raw draws, with class, epoch, index and tear only | A resolved plan replays one break without the schedule around it, and still means the same when the drawing rules change. Topology and tail can be the cause of a break. |
 | **Plan whose fields do not fit its class** | A usage error, exit 64 | Accepting the plan and reporting that it did not land | A typing error would look like an engine that survived a kill that never happened. |
+| **Limits of a plan** | Refused with exit 64 when the command line is read | Leaving them to the life, which refuses a topology it cannot run | A life refuses only after the reference run, and the parent would report a kill that did not land. A tail length is used by the parent itself, which cannot allocate 2^64 bytes. |
 | **Whose garbage tail** | The tail before a start is drawn by, and listed with, the life about to start | The life just killed | It is an input of the life that must survive it, so that life's plan is complete. |
 | **Epoch installed but not closed at a kill** | The next life writes its line, copies its image and checks its invariants at the end of its restore, from the restored header | No line; a line written before the installing call | Without it, the barrier most worth checking would be skipped, or a correct run would fail the comparison of epochs. A line written before would claim a commit that may not happen. |
 | **Epoch numbers** | The ordinal in the list of CHECKPOINTs that pass host validation; the oracle gives the list for a stream that is not well formed | The `sequence_id`; the manifest's count less the mutations known to spoil a CHECKPOINT | In a mutated stream the ids have gaps, and what a mutation does to a record is a matter of the rules, not of the manifest. |
@@ -1121,6 +1137,8 @@ A row leaves this table in the change that adds its attack. No other document or
 | **When two processes met** | One was refused by the lock | Their lifetimes overlapped | A process that arrives just after the lock is free runs rightly. On a loaded machine the other rule reports failures that are none. |
 | **A kill from outside that comes too late** | The directory is emptied and the run goes on | Another life on the finished directory | A finished directory leaves nothing to kill. |
 | **Lock held or load too high in `measure`** | Wait up to a limit, then exit 2 | Giving up at once; waiting without limit | The runs themselves raise the load average. An unlimited wait hangs an unattended run. |
+| **Runs behind a number over the year** | One is accepted, three are the default, and the count stands beside each number | At least three, as over the slice | Five kinds of run over the year at three runs each take hours. One run shows how the figures grow with the stream; it shows no spread, and the section says so. |
+| **Where the year's measurements stand** | A section of their own, which the command over the slice keeps | One section with both worlds; a second file | The two are made at different times and under different loads, and each states its own conditions. One file keeps the evidence together. |
 | **A mutant another test kills** | Listed as killed elsewhere, exit 1 | Counted as killed | The entry says which test guards the rule, and that is what turned out wrong. |
 | **Order of stall settings** | The full product of sink, length and record | One record per length | 18 runs per partition are cheap in memory. |
 | **Latency instants** | Read at the source and sink seams | Timing each operator by itself | It would add a call and a clock read around every operator. With one stage and a batch of one, the next pull marks the end of the record's work. |

@@ -275,6 +275,8 @@ enum Fault {
     LeavesJunk,
     /// The lives check nothing although they were told to.
     ChecksNothing,
+    /// The lives to be killed write no `life` line.
+    LosesTheLifeLine,
 }
 
 struct Toy {
@@ -375,6 +377,7 @@ impl Subject for Toy {
             Fault::Violates if in_killed => "violate 2",
             Fault::FailsAtTheEnd if in_killed => "the verdict",
             Fault::ReferenceFails if !in_killed => "the verdict",
+            Fault::LosesTheLifeLine if in_killed && life.plan.kill.is_some() => "lose life",
             _ => "",
         };
         let topology = &life.plan.topology;
@@ -419,7 +422,8 @@ impl Subject for Toy {
     fn kill_list(&self, lives: &[LifeRecord]) -> String {
         lives.iter().map(|l| format!("{} survivor {}\n", text(&l.plan), l.survivor)).collect()
     }
-    fn result(&mut self, dir: &Path, resume: &LifeLine, checked: Option<u64>) -> Result<RunResult, ProofError> {
+    fn result(&mut self, dir: &Path, resume: &LifeLine, checked: Option<&Checks>) -> Result<RunResult, ProofError> {
+        let checked = checked.map(|checks| (checks.len(), evaluated_less(checks)));
         let mut hash = Sha256::new();
         for f in [files::EGRESS, files::DLQ] {
             hash.update(std::fs::read(dir.join(f)).unwrap());
@@ -514,6 +518,29 @@ fn a_recovery_that_replays_from_record_0_is_caught_although_its_digest_is_right(
     assert!(!run.end.failed.is_empty());
 }
 
+// @spec NC-GYM-CARD-PROOF-703
+#[test]
+fn a_life_killed_after_its_restore_that_left_no_life_line_fails_the_run_although_it_committed_nothing() {
+    // The first life, one that resumes and commits nothing, and one killed as its restore ends.
+    for (kills, survivors, stopped_at) in [
+        (vec!["Source:1:10:-"], vec![0], 1),
+        (vec!["Restore:0:3:-", "Source:1:11:-", "Source:1:12:-"], vec![0, 0, 0], 2),
+        (vec!["Restore:0:after:-"], vec![0], 1),
+    ] {
+        let mut toy = Toy::new("no-life-line", &survivors);
+        toy.fault = Fault::LosesTheLifeLine;
+        let run = toy.plans(&kills);
+        assert_eq!(evaluated(&run, assertion::RESUMED_AT), (1, 1), "{kills:?}: {:?}", run.assertions);
+        assert_eq!(evaluated(&run, assertion::LANDED), (stopped_at, 0), "{kills:?}");
+        assert!(run.end.failed.iter().any(|f| f.contains("no line")), "{:?}", run.end.failed);
+    }
+    // One that died in its restore owes no line.
+    let mut toy = Toy::new("no-life-line", &[0]);
+    toy.fault = Fault::LosesTheLifeLine;
+    let run = toy.plans(&["Restore:0:3:-"]);
+    assert_eq!(run.end, CommandEnd::default(), "{:?}", run.end.failed);
+}
+
 // @spec NC-GYM-CARD-PROOF-130
 #[test]
 fn a_survivor_other_than_the_predicted_one_fails_the_run_and_the_list_shows_the_prediction() {
@@ -588,8 +615,20 @@ fn the_epochs_checked_by_all_lives_count_together_and_a_violation_found_before_a
     // The killed life checked 1 and 2, the finishing one the rest; the reference is told to check nothing.
     assert_eq!(run.checked, IDS);
     assert_eq!(toy.checking, [false, true, true]);
-    assert!(run.summary.contains("checked Some(6)"), "{}", run.summary);
+    // V14 was skipped at epoch 2, by the killed life, and V18 there and at 14, by the finishing one.
+    assert!(run.summary.contains("checked Some((6, [(\"V14\", 5), (\"V18\", 4)]))"), "{}", run.summary);
     assert!(run.end.failed.iter().any(|f| f.contains("epoch 2")), "{:?}", run.end.failed);
+}
+
+// @spec NC-GYM-CARD-PROOF-196, NC-GYM-CARD-PROOF-554
+#[test]
+fn an_invariant_counts_as_evaluated_at_an_epoch_when_any_life_evaluated_it_there_and_a_skip_without_a_check_counts_nothing() {
+    let mut all = Checks::new();
+    add_checks(&mut all, "skipped epoch 1: V14, V18\nchecked epoch 1\nchecked epoch 2\nskipped epoch 3: V18\n");
+    assert_eq!(evaluated_less(&all), [("V14".to_owned(), 1), ("V18".to_owned(), 1)]);
+    add_checks(&mut all, "skipped epoch 1: V18, recon_breaks\nchecked epoch 1\nskipped epoch 2: V18\nchecked epoch 2\n");
+    assert_eq!(all.keys().copied().collect::<Vec<_>>(), [1, 2], "epoch 3 was not checked");
+    assert_eq!(evaluated_less(&all), [("V18".to_owned(), 1)]);
 }
 
 // @spec NC-GYM-CARD-PROOF-125, NC-GYM-CARD-PROOF-129, NC-GYM-CARD-PROOF-452, NC-GYM-CARD-PROOF-114
