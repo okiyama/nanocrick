@@ -223,9 +223,9 @@ impl Case {
         let found = judge_pair(&mut disk, Path::new(BASE), RUN, &mut tape);
         self.pulled = tape.pulled;
         match found {
-            Ok(Images::Absent) => Found::Absent,
-            Ok(Images::Invalid) => Found::Invalid,
-            Ok(Images::Valid) => Found::Valid,
+            Ok((Images::Absent, _)) => Found::Absent,
+            Ok((Images::Invalid, _)) => Found::Invalid,
+            Ok((Images::Valid, _)) => Found::Valid,
             Err(Refusal::Foreign(m)) => {
                 self.message = m;
                 Found::Foreign

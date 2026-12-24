@@ -462,7 +462,8 @@ fn append(path: PathBuf, bytes: &[u8]) {
 /// Runs a new copy of the stream under `ops` and requires the refusal, its silence and its mark; then that a plain run
 /// and every reader of `epochs.tsv` refuse the directory, and that `--fresh` ends all that.
 fn found(case: &str, ops: &mut Interfering, code: &str, repair: impl Fn(&Path)) {
-    let dir = copy(stream(SHORT), "changed");
+    // Two tests come here at the same time.
+    let dir = copy(stream(SHORT), &format!("changed-{}", case.replace(' ', "-")));
     std::fs::write(dir.join("digest.txt"), b"earlier").unwrap();
     let (end, out) = run_through(&dir, ops);
     let e = end.expect_err(case);
@@ -512,7 +513,8 @@ fn an_export_of_another_state_than_the_last_commit_costs_the_digest() {
     fn none(_: &Path) {}
     // The newest image is damaged before the export, which is then made from the epoch before.
     let newest = |d: &Path| flip(newest_image(d), 5_000);
-    found("the newest image", &mut Interfering::new(newest, none), "CARD-E-CHANGED", none);
+    // Put right afterwards, since `check` also prints a line for a damaged image; the ninth epoch is in `sp.a`.
+    found("the newest image", &mut Interfering::new(newest, none), "CARD-E-CHANGED", |d| flip(d.join("sp.a"), 5_000));
     // The export is replaced by that of the epoch before, whole and valid, after it was read.
     let older = |d: &Path| {
         let other = if newest_image(d).ends_with("sp.a") { "sp.b" } else { "sp.a" };
