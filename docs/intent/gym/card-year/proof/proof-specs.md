@@ -537,8 +537,23 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-479** — If the source scan test did not read `src/main.rs`, every file of `src/proof/`, `src/world/` and the pipeline modules of `nc-gym-card`, and `src/lib.rs` of `nc-gym-card-oracle`, then it shall fail.
 - [x] **NC-GYM-CARD-PROOF-556** — If the source scan test did not read the file that a `mod` declaration in a file it read names, then it shall fail.
 - [x] **NC-GYM-CARD-PROOF-557** — When a `mod` declaration has an attribute `#[path = "…"]`, the source scan test shall take as the file it names that path resolved against the directory of the declaring file, `..` included.
-- [x] **NC-GYM-CARD-PROOF-245** — If a `.rs` file of `nc-gym-card` other than `src/proof/probe.rs` and `tests/sync-calls.rs`, or a `.rs` file of `nc-gym-card-oracle`, contains the token `unsafe` outside comments and strings, in an attribute such as `#[unsafe(no_mangle)]` included, then the source scan test shall fail.
+- [ ] **NC-GYM-CARD-PROOF-245** — If a `.rs` file of `nc-gym-card` other than `src/proof/probe.rs`, `tests/sync-calls.rs` and `tests/alloc.rs`, or a `.rs` file of `nc-gym-card-oracle`, contains the token `unsafe` outside comments and strings, in an attribute such as `#[unsafe(no_mangle)]` included, then the source scan test shall fail.
 - [x] **NC-GYM-CARD-PROOF-246** — When the source scan test runs, it shall first require that every forbidden identifier, a floating-point literal and an `unsafe` block are found in a planted sample.
+
+### Allocations
+
+The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card` (`proof-design.md` §11.4). An *allocation* is a request to Rust's global allocator for new memory, zeroed or not, or for a change of the size of a block. A *measured call* is one call of `apply_batch` of `card.edge`, `card.network` or `card.issuer`, or of `on_tick` of `Settlement`, in a pipeline that the allocation test runs.
+
+- [ ] **NC-GYM-CARD-PROOF-955** — If the calling thread makes an allocation during a measured call, the first call of each operator and of the handler included, then the allocation test shall fail and name the stream, the topology, the operator or handler, the number of allocations and the first call that made one.
+- [ ] **NC-GYM-CARD-PROOF-956** — When the allocation test runs, it shall run each of the streams `short`, `golden`, `hostile`, `payments`, `hostile-payments` and `calendar` from its first record to its last in the partitions `3` and `1,1,1`, each with ownership verification on and off, and fail if one of these 24 cases was not run.
+- [ ] **NC-GYM-CARD-PROOF-957** — When an operator or the handler of a pipeline that the allocation test runs is replaced by one that makes a single allocation in the whole run, the allocation test shall report exactly one allocation, under the name of that operator or of the handler.
+- [ ] **NC-GYM-CARD-PROOF-958** — When `cargo test --release -p nc-gym-card scale_release -- --ignored` runs, the 24 cases of the allocation test shall run in a release build.
+- [ ] **NC-GYM-CARD-PROOF-959** — If the egress, the dead letters or the export of a case of the allocation test differ from those of a run of the same stream through `assemble`, then the allocation test shall fail.
+- [ ] **NC-GYM-CARD-PROOF-960** — If, in a case of the allocation test, the measured calls of an operator did not handle every data record that the host and the operators before it let through, or those of the handler not every TICK that was not dead-lettered, then the allocation test shall fail.
+- [ ] **NC-GYM-CARD-PROOF-961** — If the operators of a case of the allocation test did not run on as many threads as its partition has stages, or its measured calls of `apply_batch` show more than one record in a call with ownership verification on, or never more than one with it off, then the allocation test shall fail.
+- [ ] **NC-GYM-CARD-PROOF-962** — If, in a case of the allocation test, no settlement step visited every approval slot of the run, or none visited fewer, then the allocation test shall fail.
+- [ ] **NC-GYM-CARD-PROOF-963** — When the allocation test runs, it shall first require that its counter counts an allocation, a zeroed allocation and a change of size made on a thread while counting is switched on there, and none made while it is off or on another thread.
+- [ ] **NC-GYM-CARD-PROOF-964** — If a case of the allocation test ends with an error or a panic, then the allocation test shall count it as failed, with the reason in its report, and run its other cases.
 
 ## 4. Fixtures and coverage floor
 
