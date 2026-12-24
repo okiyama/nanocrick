@@ -1096,6 +1096,16 @@ fn a_sound_run_passes_as_a_report_and_one_with_any_failure_does_not() {
     assert!(!report(&Run { planned: vec![], results: vec![], ..sound }).passed());
 }
 
+// @spec NC-GYM-CARD-PROOF-462
+#[test]
+#[ignore = "needs lane proof-core"]
+fn every_check_with_a_condition_has_a_row_for_this_suite_in_the_table_of_floors() {
+    for name in [SURVIVOR_INGRESS, SURVIVOR_HEADER, NO_IMAGE, RESUMED_AT, FIRST_EPOCH] {
+        let row = super::super::scale::FLOORS.iter().find(|f| f.suite == Suite::Barriers && f.assertion == name);
+        assert!(row.is_some_and(|f| f.floors.iter().all(|&n| n >= 1)), "{name}");
+    }
+}
+
 // ---------------------------------------------------------------- directories
 
 // @spec NC-GYM-CARD-PROOF-464
