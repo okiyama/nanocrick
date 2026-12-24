@@ -50,6 +50,12 @@ impl KillCase {
     }
 }
 
+/// The seed of the first schedule of a stream; the others count up from it. Of all starts from 1 on, this is the first
+/// from which three seeds over the two streams of scale `fast` reach every sum that [`judge`] demands four times or more
+/// (`proof-design.md` §5.5, *Counted by the suite*). Seeds 1 to 3 pass as well, but none of their kills lands past the
+/// end of a restore.
+const FIRST_SEED: u64 = 15;
+
 /// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461).
 // @spec NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-151, NC-GYM-CARD-PROOF-152, NC-GYM-CARD-PROOF-457, NC-GYM-CARD-PROOF-461
 pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
@@ -59,10 +65,10 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
     for &stream in streams {
         cases.push(KillCase { stream, schedule: Schedule::Survivor0 });
         let kills = numbers.kills_per_run;
-        cases.extend((1..=u64::from(numbers.kill_seeds)).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
+        cases.extend((FIRST_SEED..).take(numbers.kill_seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
     }
     if numbers.slice_kills > 0 {
-        let schedules = [Schedule::Survivor0, Schedule::Seeded { seed: 1, kills: numbers.slice_kills }];
+        let schedules = [Schedule::Survivor0, Schedule::Seeded { seed: FIRST_SEED, kills: numbers.slice_kills }];
         cases.extend(schedules.map(|schedule| KillCase { stream: "slice", schedule }));
     }
     cases

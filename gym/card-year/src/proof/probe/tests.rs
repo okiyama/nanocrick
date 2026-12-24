@@ -835,12 +835,15 @@ fn one_interval(name: &str, timed: bool) -> (Observed, u64) {
     storage.sync_data(&mut f).unwrap();
     storage.write_at(&mut f, 0, bytemuck::bytes_of(&<SavepointHeader as bytemuck::Zeroable>::zeroed())).unwrap();
     storage.sync_data(&mut f).unwrap();
+    // As at END_OF_STREAM, with no CHECKPOINT left: this opens no commit.
+    egress.sync().unwrap();
+    dlq.sync().unwrap();
     let reads = *now.lock().unwrap() / 10;
     (probe.observed(), reads)
 }
 
 #[test]
-fn a_timed_probe_notes_every_pull_push_commit_and_settlement_in_order_and_an_untimed_one_reads_no_clock() {
+fn a_timed_probe_notes_each_pull_push_commit_and_settlement_but_no_commit_at_the_end_and_an_untimed_one_reads_no_clock() {
     let (observed, reads) = one_interval("timed", true);
     assert_eq!(
         observed.timings,

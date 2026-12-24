@@ -280,6 +280,8 @@ enum Fault {
 struct Toy {
     stream: PathBuf,
     fault: Fault,
+    /// Told to check the invariants.
+    checks: bool,
     /// The predicted survivors by life, written by hand.
     predicted: Vec<u64>,
     facts: StreamFacts,
@@ -298,6 +300,7 @@ impl Toy {
         Toy {
             stream: toy::run_dir(name),
             fault: Fault::None,
+            checks: false,
             predicted: predicted.to_vec(),
             facts: StreamFacts { barriers: toy::barriers(), ticks: toy::ticks(), records: 151 },
             limit: Duration::from_secs(60),
@@ -319,7 +322,7 @@ impl Toy {
             dir: self.dir(),
             binary: PathBuf::new(),
             kill,
-            check_invariants: matches!(self.fault, Fault::Violates | Fault::ChecksNothing),
+            check_invariants: self.checks,
             scale: Some(Scale::Fast),
         };
         drive(&spec, self)
@@ -579,7 +582,7 @@ fn a_tick_that_host_validation_rejects_is_not_among_the_targets_of_a_tick_kill()
 #[test]
 fn the_epochs_checked_by_all_lives_count_together_and_a_violation_found_before_a_kill_is_not_lost() {
     let mut toy = Toy::new("violates", &[2]);
-    toy.fault = Fault::Violates;
+    (toy.fault, toy.checks) = (Fault::Violates, true);
     let run = toy.plans(&["Source:3:60:-"]);
     assert_eq!(evaluated(&run, assertion::LANDED), (1, 0));
     // The killed life checked 1 and 2, the finishing one the rest; the reference is told to check nothing.
@@ -760,11 +763,21 @@ fn a_line_that_a_life_marked_restored_is_not_taken_for_its_first_commit() {
     assert_eq!(evaluated(&run, assertion::FIRST_EPOCH), (1, 0));
 }
 
+// @spec NC-GYM-CARD-PROOF-196, NC-GYM-CARD-PROOF-136
+#[test]
+fn a_kill_run_passes_when_its_lives_checked_every_epoch_between_them_though_the_finishing_life_exits_2() {
+    let mut toy = Toy::new("checked-between-them", &[2]);
+    toy.checks = true;
+    let run = toy.plans(&["Source:3:60:-"]);
+    assert_eq!((run.end.clone(), run.checked.as_slice()), (CommandEnd::default(), &IDS[..]));
+    assert_eq!((evaluated(&run, assertion::FINISHED), evaluated(&run, assertion::DIGEST)), ((1, 0), (1, 0)));
+}
+
 // @spec NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-554, NC-GYM-CARD-PROOF-114
 #[test]
 fn a_kill_run_whose_lives_reported_fewer_epochs_than_the_stream_has_is_incomplete_and_keeps_its_directories() {
     let mut toy = Toy::new("checks-nothing", &[2]);
-    toy.fault = Fault::ChecksNothing;
+    (toy.fault, toy.checks) = (Fault::ChecksNothing, true);
     let run = toy.plans(&["Source:3:60:-"]);
     assert!(run.end.failed.is_empty() && !run.end.unavailable.is_empty(), "{:?}", run.end);
     assert!(run.checked.is_empty() && toy.dir().join(rundir::KILLED).exists());

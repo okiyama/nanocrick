@@ -684,7 +684,10 @@ impl Parent<'_> {
         let j = u64::from(self.run.planned);
         let ran = self.life(j, &plan, None, before)?;
         self.record(&plan, drawn, None, before, before, ran.line, timeline);
-        let finished = ran.line.filter(|_| ran.ended == Ended::Exit(0));
+        // A finishing life that resumed checks the epochs it commits itself, and says with exit 2 that they are not all.
+        // Nothing failed in it; whether all lives together checked every epoch is judged below.
+        let passed = ran.ended == Ended::Exit(0) || self.spec.check_invariants && ran.ended == Ended::Exit(2);
+        let finished = ran.line.filter(|_| passed);
         self.enter(j, vec![Checked::new(assertion::FINISHED, finished.is_some(), || {
             let line = if ran.line.is_none() { ", and there is no line of its restore" } else { "" };
             format!("the finishing life {}{line}", ending(ran.ended, &ran.stderr))

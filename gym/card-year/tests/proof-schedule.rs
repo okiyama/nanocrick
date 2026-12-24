@@ -1058,7 +1058,7 @@ fn explicit(kills: &[&str]) -> KillChoice {
 
 // @spec NC-GYM-CARD-PROOF-089, NC-GYM-CARD-PROOF-455
 #[test]
-#[ignore = "needs lane proof-kill"]
+#[ignore = "needs lane proof-core"]
 fn an_index_past_the_last_call_lands_on_the_next_call_of_any_seam() {
     let (run, _) = real_run("after", explicit(&["restore:0:99:-", "commit:1:99:-", "commit:2:after:-"]));
     assert_eq!(run.end.failed, Vec::<String>::new());
@@ -1068,7 +1068,7 @@ fn an_index_past_the_last_call_lands_on_the_next_call_of_any_seam() {
 
 // @spec NC-GYM-CARD-PROOF-090, NC-GYM-CARD-PROOF-436, NC-GYM-CARD-PROOF-437
 #[test]
-#[ignore = "needs lane proof-kill"]
+#[ignore = "needs lane proof-core"]
 fn a_source_kill_lands_in_a_pull_that_starts_at_its_position_inside_a_batch() {
     // One batch would hold all three positions, so each pull before the kill had to end early, and none was empty.
     let (run, _) = real_run("source", explicit(&["source:1:0:-", "source:1:1:-", "source:1:7:-"]));
@@ -1079,7 +1079,7 @@ fn a_source_kill_lands_in_a_pull_that_starts_at_its_position_inside_a_batch() {
 
 // @spec NC-GYM-CARD-PROOF-091, NC-GYM-CARD-PROOF-092, NC-GYM-CARD-PROOF-123, NC-GYM-CARD-PROOF-126, NC-GYM-CARD-PROOF-454
 #[test]
-#[ignore = "needs lane proof-kill"]
+#[ignore = "needs lane proof-core"]
 fn a_seeded_run_lands_where_planned_prints_one_list_twice_and_replays_from_it() {
     let seeded = || KillChoice::Seeded { seed: 1, kills: 25 };
     let (first, dir) = real_run("seeded", seeded());
@@ -1111,7 +1111,7 @@ fn a_seeded_run_lands_where_planned_prints_one_list_twice_and_replays_from_it() 
 
 // @spec NC-GYM-CARD-PROOF-125
 #[test]
-#[ignore = "needs lane proof-kill"]
+#[ignore = "needs lane proof-core"]
 fn a_plan_that_cannot_land_ends_the_run_with_exit_1() {
     // Epoch 1 is committed when the second life starts.
     let (run, _) = real_run("cannot-land", explicit(&["commit:1:after:-", "commit:1:0:-"]));

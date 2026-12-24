@@ -123,8 +123,10 @@ fn a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes() 
         let o = card_year(&at, &["life", "d", "--plan", "finish@3/b64/r4/v0+0,0,0x0000000000000000", "--stop-at-epoch", "2"]);
         assert_eq!(o.status.code(), Some(0), "{}", text(&o));
         let lines = std::fs::read_to_string(at.join("d/epochs.tsv")).unwrap();
-        let last = lines.lines().filter(|l| l.starts_with("epoch\t")).last().unwrap();
-        assert!(last.starts_with("epoch\tclosed\t0\t2\t"), "{lines}");
+        // The id of a barrier that a mutation made the host reject is not committed; the run stops at the next one.
+        let ids: Vec<u64> = lines.lines().filter_map(|l| l.strip_prefix("epoch\tclosed\t0\t")?.split('\t').next()?.parse().ok()).collect();
+        assert!(ids.len() < 8 && ids.last().is_some_and(|&id| id >= 2), "{lines}");
+        assert!(ids[..ids.len() - 1].iter().all(|&id| id < 2), "{lines}");
         let rest = card_year(&at, &["run", "--dir", "d"]);
         assert_eq!(rest.status.code(), Some(0), "{}", text(&rest));
         assert_eq!(stdout(&rest).lines().last(), stdout(&whole).lines().last());

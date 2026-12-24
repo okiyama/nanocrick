@@ -550,6 +550,14 @@ fn the_process_of_a_toy_life() {
     let ran = run(&life);
     // Reached only when neither a kill nor a refused record ended the process inside a seam call.
     println!("the engine returned: {:?}", ran.report.as_ref().map(|r| r.stop));
-    let verdict = i32::from(life.refuse == "the verdict");
+    // As `card-year life` ends: 1 for a failed check, 2 when it checked fewer epochs than there are.
+    let checked = ran.observed.checked.len();
+    let verdict = if life.refuse == "the verdict" || !ran.observed.violations.is_empty() {
+        1
+    } else if life.check && checked < IDS.len() {
+        2
+    } else {
+        0
+    };
     std::process::exit(ran.report.map_or_else(|e| e.exit_code, |_| verdict));
 }
