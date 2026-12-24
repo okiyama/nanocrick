@@ -58,7 +58,7 @@ impl EdgeStream {
     /// The run constants with this run tag.
     pub fn constants(&self, run_tag: u64) -> Result<RunConstants, ProofError> {
         let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, .. } = *self;
-        RunConstants::new(&RunParams { accounts, start_day, days, approvals, issuers, rules_version, run_tag })
+        RunConstants::new(&RunParams { accounts, start_day, days, approvals, issuers, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag })
             .map_err(|e| ProofError::new(1, format!("the parameters of a stream of the attack: {e:?}")))
     }
     /// Writes the stream into `dir` and has the world leaf write its manifest, of kind `edited` with the counts of the file.

@@ -68,7 +68,7 @@ fn a_pass_ends_clean_and_a_comparison_of_nothing_does_not() {
 // @spec NC-GYM-CARD-PROOF-216
 #[test]
 fn every_parameter_reaches_the_oracle_under_its_own_name() {
-    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, run_tag: 77 };
+    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: 77 };
     let expected = nc_gym_card_oracle::Params { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, run_tag: 77 };
     assert_eq!(crate::proof::predict::oracle_params(&params), expected);
 }

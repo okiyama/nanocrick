@@ -24,5 +24,5 @@ pub use layout::{
     byte_name, field, fields, log_entry, reserved, with_log_entry, AccountOpenPayload, ApprovalSlot, AuthSlot, ByteName, Field, LedgerSlot, LegPayload,
     PaymentPayload, SlotRead, SlotWrite, StatementSlot, WorldSlot,
 };
-pub use plan::{slot_count_of, ParamError, RunConstants, RunParams, SlotId, SlotKind};
+pub use plan::{slot_count_of, LateFees, ParamError, RunConstants, RunParams, SlotId, SlotKind};
 pub use record::{Leg, RecordClass, RecordKind};

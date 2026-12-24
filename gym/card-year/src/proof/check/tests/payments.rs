@@ -594,10 +594,10 @@ const RANGE: u64 = 60 * DAY;
 
 /// The run parameters of `rules-design.md` §10.2.
 fn parameters(rules_version: u32) -> RunParams {
-    RunParams { accounts: 2, start_day: JAN_1, days: 60, approvals: 4, issuers: 4, rules_version, run_tag: 7 }
+    RunParams { accounts: 2, start_day: JAN_1, days: 60, approvals: 4, issuers: 4, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: 7 }
 }
 fn oracle(rules_version: u32) -> Model {
-    let RunParams { accounts, start_day, days, approvals, issuers, rules_version, run_tag } = parameters(rules_version);
+    let RunParams { accounts, start_day, days, approvals, issuers, rules_version, run_tag, .. } = parameters(rules_version);
     Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag }).unwrap()
 }
 

@@ -18,8 +18,12 @@ pub struct RunParams {
     pub approvals: u32,
     /// `I`: number of issuers.
     pub issuers: u32,
-    /// `R`: the rules version the run follows, 1 or 2.
+    /// `R`: the rules version the run follows, 1 to 3.
     pub rules_version: u32,
+    /// `LATE_FEE_FIRST`, cents; judged and used at version 3 only.
+    pub late_fee_first: u32,
+    /// `LATE_FEE_REPEAT`, cents; judged and used at version 3 only.
+    pub late_fee_repeat: u32,
     /// `RUN_TAG`: not 0; derived from the manifest by `run::run_tag`.
     pub run_tag: u64,
 }
@@ -28,8 +32,27 @@ impl RunParams {
     /// The slice's defaults of §2.1 with the given tag (WIRE-011).
     // @spec NC-GYM-CARD-RULES-WIRE-011, NC-GYM-CARD-RULES-WIRE-116
     pub const fn slice(run_tag: u64) -> RunParams {
-        RunParams { accounts: 1_000, start_day: 21_184, days: 31, approvals: 256, issuers: 4, rules_version: 1, run_tag }
+        RunParams {
+            accounts: 1_000,
+            start_day: 21_184,
+            days: 31,
+            approvals: 256,
+            issuers: 4,
+            rules_version: 1,
+            late_fee_first: 0,
+            late_fee_repeat: 0,
+            run_tag,
+        }
     }
+}
+
+/// The amounts of a late fee at rules version 3, cents (§2.1, §6.6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LateFees {
+    /// `LATE_FEE_FIRST`: the amount when none of the statements searched has a late fee.
+    pub first: u16,
+    /// `LATE_FEE_REPEAT`: the amount when one of them has.
+    pub repeat: u16,
 }
 
 /// A run parameter outside its accepted range (§2.1, §2.4; WIRE-001 to WIRE-007).
@@ -164,6 +187,10 @@ pub struct RunConstants {
 }
 
 impl RunConstants {
+    /// The amounts of the late fee, `None` at a rules version without one (§2.1).
+    pub const fn late_fees(&self) -> Option<LateFees> {
+        todo!()
+    }
     /// Checks the parameters and derives the constants (§2.1, §2.4; WIRE-001 to WIRE-010, WIRE-030).
     /// The first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `RUN_TAG`, `slot_count` is returned.
     // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-124

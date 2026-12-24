@@ -93,6 +93,8 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
         approvals: params.approvals_per_account,
         issuers: params.issuers,
         rules_version: params.rules.version(),
+        late_fee_first: 0,
+        late_fee_repeat: 0,
         run_tag: 1,
     };
     let ids = RunConstants::new(&run).map_err(|e| WorldError::new(70, format!("the rules refuse accepted parameters: {e}")))?;

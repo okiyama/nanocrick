@@ -140,6 +140,8 @@ impl<'a> Checker<'a> {
             issuers: params.issuers,
             // A version this program does not know is judged by the kinds and the slot plan of version 1.
             rules_version: if params.rules.version() == 2 { 2 } else { 1 }, // @spec NC-GYM-CARD-WORLD-312
+            late_fee_first: 0,
+            late_fee_repeat: 0,
             run_tag: 1, // no id and no time depends on it
         })
         .map_err(|e| refuse(e.message))?;

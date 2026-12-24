@@ -19,6 +19,9 @@ use std::sync::{Arc, Mutex};
 /// Rules version 2.
 #[path = "settle/payments.rs"]
 mod payments;
+/// Rules version 3.
+#[path = "settle/fees.rs"]
+mod fees;
 /// Which approvals a step visits.
 #[path = "settle/index.rs"]
 mod index;
@@ -57,8 +60,17 @@ fn date(year: u32, month: u32, day: u32) -> u32 {
 /// One changed field: slot, field name, new value.
 type Change = (u32, &'static str, i128);
 
-/// By the field tables of rules version 2, which begin with the fields of version 1.
+/// The two fields of rules version 3, typed in from `rules-design.md` §4.4 and §4.5.
+static CYCLE_LATE_FEE: Field = Field { name: "cycle_late_fee", offset: 58, width: 2, signed: false };
+static LATE_FEE: Field = Field { name: "late_fee", offset: 42, width: 2, signed: false };
+
+/// By the field tables of rules version 2, which begin with the fields of version 1, and the two fields above.
 fn field_of(kind: SlotKind, name: &str) -> &'static Field {
+    match (kind, name) {
+        (SlotKind::Ledger, "cycle_late_fee") => return &CYCLE_LATE_FEE,
+        (SlotKind::Statement, "late_fee") => return &LATE_FEE,
+        _ => {}
+    }
     fields(kind, 2).iter().find(|f| f.name == name).unwrap_or_else(|| panic!("{} has no field {name}", kind.name()))
 }
 
@@ -90,7 +102,7 @@ struct Run {
 
 impl Run {
     fn new(accounts: u32, start_day: u32, days: u32, approvals: u32) -> Run {
-        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, run_tag: TAG };
+        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: TAG };
         let mut months: Vec<_> = (start_day..start_day + days).map(|d| (calendar(d).0, calendar(d).1)).collect();
         months.dedup();
         let statements = months.len() as u32;
@@ -192,7 +204,32 @@ impl Run {
     }
 
     fn tick(&self, timestamp_ns: u64) {
+        if self.constants.rules_version() == 2 {
+            return self.tick_at_2_and_3(timestamp_ns);
+        }
         Settlement::new(self.constants).on_tick(1, timestamp_ns, &self.table);
+    }
+
+    /// Version 3 with both amounts 0 does what version 2 does: whatever a test holds of a step at version 2 holds of
+    /// it at version 3. The late fee fields, which version 2 leaves alone, are 0 in the copy.
+    fn tick_at_2_and_3(&self, timestamp_ns: u64) {
+        let without_fees = |mut bytes: Vec<u8>| {
+            for (slot, b) in (0..).zip(bytes.chunks_mut(64)) {
+                match self.kind(slot) {
+                    SlotKind::Ledger => b[58..60].fill(0),
+                    SlotKind::Statement => b[42..44].fill(0),
+                    _ => {}
+                }
+            }
+            bytes
+        };
+        let third = self.copy().at_version(3);
+        third.load(&without_fees(self.bytes()));
+        let calls = [self, &third].map(|r| catch_unwind(AssertUnwindSafe(|| Settlement::new(r.constants).on_tick(1, timestamp_ns, &r.table))));
+        assert_eq!(calls[0].is_err(), calls[1].is_err(), "versions 2 and 3 panic at the same tables");
+        third.assert_changed(&without_fees(self.bytes()), &[]);
+        let [second, _] = calls;
+        second.unwrap_or_else(|panic| std::panic::resume_unwind(panic));
     }
 
     /// Asserts that the table is `before` with `changes` made to it and nothing else.
@@ -1677,6 +1714,13 @@ struct Step {
 
 /// Runs records through the engine, the intake chain and `Settlement`, in memory. Returns every step and egress.
 fn run_stream(r: &Run, records: Vec<WireRecord>, epochs: Vec<u64>) -> (Vec<Step>, Vec<WireRecord>) {
+    let (steps, egress, dlq) = run_records(r, records, epochs);
+    assert!(dlq.is_empty(), "every record is accepted");
+    (steps, egress)
+}
+
+/// [`run_stream`] for any records: also returns the dead letters.
+fn run_records(r: &Run, records: Vec<WireRecord>, epochs: Vec<u64>) -> (Vec<Step>, Vec<WireRecord>, Vec<WireRecord>) {
     let (world, steps) = (SimWorld::new(), Arc::new(Mutex::new(Vec::new())));
     world.begin_run(epochs, r.table.slot_count());
     let (log, mut settlement) = (steps.clone(), Settlement::new(r.constants));
@@ -1701,8 +1745,7 @@ fn run_stream(r: &Run, records: Vec<WireRecord>, epochs: Vec<u64>) -> (Vec<Step>
         .expect("the pipeline runs");
     let steps = std::mem::take(&mut *steps.lock().unwrap());
     let world = world.lock();
-    assert!(world.dlq.is_empty(), "every record is accepted");
-    (steps, world.egress.clone())
+    (steps, world.egress.clone(), world.dlq.clone())
 }
 
 /// The stream of §10, up to the TICK at 00:00 on 2 January and its CHECKPOINT.

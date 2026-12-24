@@ -158,7 +158,7 @@ fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_file() {
 fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
     let mut m = manifest();
     let c = run_constants(&m).unwrap();
-    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, run_tag: run_tag(&m) };
+    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, late_fee_first: 0, late_fee_repeat: 0, run_tag: run_tag(&m) };
     assert_eq!(*c.params(), want);
     assert_eq!((c.statements(), c.slot_count()), (1, 16));
     // 2028-01-31 to 2028-03-01: 31 days that touch three months.
@@ -454,7 +454,7 @@ fn the_tick_function_is_called_once_with_a_settlement_under_version_2() {
 }
 
 fn settlement_is_wrapped_once(m: &Manifest, rules_version: u32) {
-    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, run_tag: run_tag(m) };
+    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version, late_fee_first: 0, late_fee_repeat: 0, run_tag: run_tag(m) };
     let want = Settlement::new(RunConstants::new(&days).unwrap());
     let (calls, ticks) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let (counted, seen) = (calls.clone(), ticks.clone());

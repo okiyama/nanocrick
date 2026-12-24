@@ -35,6 +35,8 @@ pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
         approvals: world.approvals_per_account,
         issuers: world.issuers,
         rules_version: manifest.rules_version(),
+        late_fee_first: 0,
+        late_fee_repeat: 0,
         run_tag: run_tag(manifest),
     };
     RunConstants::new(&params).map_err(|e| refusal(MANIFEST, e.message))
