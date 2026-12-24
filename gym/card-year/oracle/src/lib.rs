@@ -6,6 +6,8 @@
 //!
 //! Short ids: `PROOF-204` is `NC-GYM-CARD-PROOF-204`.
 
+mod settle;
+
 /// The run parameters (`rules-design.md` §2.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Params {
