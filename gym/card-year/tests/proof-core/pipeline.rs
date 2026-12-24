@@ -775,6 +775,7 @@ fn a_refused_run_names_its_reason_last_and_leaves_every_file_as_it_was() {
         (SHORT, |d| lose(d, &["ingress.manifest", "sp.a", "sp.b"]), "run --dir {} --fixture short", 65, &["CARD-E-STREAM-LOST"]),
         (SHORT, |d| lose(d, &["ingress.manifest", "sp.a", "epochs.tsv"]), "run --dir {} --fixture short", 65, &["CARD-E-STREAM-LOST"]),
         (SHORT, |d| std::fs::write(d.join("epochs.tsv"), "format 2\n").unwrap(), "run --dir {}", 65, &["CARD-E-EVIDENCE"]),
+        (SHORT, |d| std::fs::write(d.join("epochs.tsv"), text(d.join("epochs.tsv")).replace("epoch\tclosed\t0\t9\t", "epoch\tclosed\t0\t1\t")).unwrap(), "run --dir {}", 65, &["CARD-E-EVIDENCE"]),
         (SHORT, |d| lose(d, &["sp.a", "sp.b"]), "run --dir {}", 65, &["CARD-E-IMAGES-LOST", "sp.a", "sp.b", "card-year run --fresh"]),
         (SHORT, |d| flip(d.join("ingress.bin"), 200), "run --dir {}", 65, &["CARD-E-INGRESS-MISMATCH"]),
         (SHORT, |d| lose(d, &["ingress.bin"]), "run --dir {}", 66, &["NC-E-INPUT-MISSING"]),
@@ -874,6 +875,44 @@ fn report_check_and_compare_refuse_the_image_of_another_run_in_a_run_directory()
         let e = on_dir(&dir, line);
         assert_eq!(e.code, Some(65), "`{line}`: {e:?}");
         assert!(e.last_error_line().contains("CARD-E-IMAGE-FOREIGN"), "`{line}`: {e:?}");
+    }
+    // One foreign image beside the last recorded one: known by its run tag, or, of a later epoch, by its slot count.
+    let run = &finished(SHORT).0;
+    let [_, older] = newer_and_older(run);
+    let foreign = [("sp.a", read(finished(HOSTILE).0.join("sp.a"))), ("sp.b", read(finished(HOSTILE).0.join("sp.b"))), ("slot count", plain_image(40))];
+    for (what, image) in foreign {
+        let dir = copy(run, "one-foreign-image");
+        std::fs::write(dir.join(older), image).unwrap();
+        for line in ["report summary {}", "report statements {}", "check {}", "check {} --epoch 9"] {
+            let e = on_dir(&dir, line);
+            assert_eq!(e.code, Some(65), "{what}, `{line}`: {e:?}");
+            assert!(e.last_error_line().contains("CARD-E-IMAGE-FOREIGN"), "{what}, `{line}`: {e:?}");
+        }
+    }
+}
+
+// The command stands between its first reading of `epochs.tsv` and the older image while the run records epoch 9.
+// @spec NC-GYM-CARD-PROOF-1024
+#[test]
+fn a_command_beside_a_run_that_records_an_epoch_meanwhile_reads_the_images_again() {
+    let run = &finished(SHORT).0;
+    let [_, older] = newer_and_older(run);
+    for line in ["export {}", "check {}", "report summary {}"] {
+        let dir = copy(run, "recorded-meanwhile");
+        let whole = text(dir.join("epochs.tsv"));
+        let earlier: String = whole.split_inclusive('\n').filter(|l| !(l.starts_with("epoch\t") && l.split('\t').nth(3) == Some("9"))).collect();
+        assert_ne!(earlier, whole);
+        std::fs::write(dir.join("epochs.tsv"), earlier).unwrap();
+        std::fs::remove_file(dir.join(older)).unwrap();
+        mkfifo(&dir.join(older));
+        let args: Vec<String> = line.split(' ').map(|a| a.replace("{}", dir.to_str().unwrap())).collect();
+        let stopped = Stopped::at_fifo(Command::new(EXE).args(&args), &dir.join(older), true);
+        std::fs::write(dir.join("epochs.tsv"), &whole).unwrap();
+        std::fs::copy(run.join(older), dir.join("whole")).unwrap();
+        std::fs::rename(dir.join("whole"), dir.join(older)).unwrap();
+        let e = stopped.go_on();
+        assert_eq!(e.code, Some(0), "`{line}`: {e:?}");
+        assert!(!e.out.contains("epoch 8") && !e.out.contains("no valid image") && !e.out.contains("not a valid"), "`{line}`: {e:?}");
     }
 }
 
@@ -1295,6 +1334,9 @@ fn a_second_line_with_another_state_root_fails_the_next_run() {
     let agreeing = line.join("\t");
     let root = &line[7];
     line[7] = format!("{}{}", if root.starts_with('0') { '1' } else { '0' }, &root[1..]);
+    // The header of the line holds the same root, at byte 64.
+    let root = line[7].clone();
+    line[8].replace_range(128..192, &root);
     let append = |l: &str| std::fs::write(dir.join("epochs.tsv"), text(dir.join("epochs.tsv")) + l + "\n").unwrap();
     append(&agreeing);
     assert_eq!(on_dir(&dir, "run --dir {}").code, Some(0), "a second line that agrees is no failure");

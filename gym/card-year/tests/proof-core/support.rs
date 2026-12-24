@@ -183,6 +183,13 @@ impl Stopped {
         let _ = child.kill();
         panic!("never opened {}", fifo.display());
     }
+    /// Closes the test's end of the FIFO, unused, and waits for the command.
+    pub fn go_on(self) -> Ended {
+        drop(self._fifo);
+        let o = self.child.wait_with_output().unwrap();
+        let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap();
+        Ended { code: o.status.code(), out: text(o.stdout), err: text(o.stderr) }
+    }
     /// `SIGKILL`.
     pub fn kill(mut self) {
         self.child.kill().unwrap();
@@ -243,14 +250,24 @@ pub fn put(slot: &mut [u8; 64], offset: usize, bytes: &[u8]) {
     slot[offset..offset + bytes.len()].copy_from_slice(bytes);
 }
 
+/// The 128 header bytes of [`epoch_line`]: the values of the line at their offsets (`NCSVPT.cpy`), one byte elsewhere.
+fn header_of(epoch: u64) -> [u8; 128] {
+    let mut header = [0xA0 | epoch as u8; 128];
+    for (at, value) in [(32, epoch), (40, 10 * epoch), (48, 2 * epoch), (56, epoch)] {
+        header[at..at + 8].copy_from_slice(&value.to_le_bytes());
+    }
+    header[64..96].fill(epoch as u8);
+    header
+}
+
 /// An `epoch` line whose values all follow from the epoch id.
 pub fn epoch_line(mark: Mark, life: u64, epoch: u64) -> EpochLine {
-    EpochLine { mark, life, epoch_id: epoch, ingress: 10 * epoch, egress: 2 * epoch, dlq: epoch, state_root: [epoch as u8; 32], header: [0xA0 | epoch as u8; 128] }
+    EpochLine { mark, life, epoch_id: epoch, ingress: 10 * epoch, egress: 2 * epoch, dlq: epoch, state_root: [epoch as u8; 32], header: header_of(epoch) }
 }
 
 /// The text of [`epoch_line`], written out here by the form of `proof-design.md` §2.1.
 pub fn epoch_text(mark: &str, life: u64, epoch: u64) -> String {
-    let (root, header) = (format!("{epoch:02x}").repeat(32), format!("{:02x}", 0xA0 | epoch).repeat(128));
+    let (root, header) = (format!("{epoch:02x}").repeat(32), hex(&header_of(epoch)));
     format!("epoch\t{mark}\t{life}\t{epoch}\t{}\t{}\t{epoch}\t{root}\t{header}\n", 10 * epoch, 2 * epoch)
 }
 

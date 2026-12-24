@@ -229,6 +229,23 @@ fn a_file_with_another_first_line_or_a_malformed_line_is_refused_and_a_partial_o
     }
 }
 
+// Each value stands in the line twice, as a field and in the header bytes.
+// @spec NC-GYM-CARD-PROOF-023
+#[test]
+fn a_line_whose_epoch_id_offsets_or_root_are_not_those_of_its_header_is_malformed() {
+    let dir = scratch("tsv-disagrees");
+    let good = epoch_text("closed", 0, 3);
+    for (field, other) in [(3, "2".to_owned()), (4, "31".into()), (5, "5".into()), (6, "4".into()), (7, "03".repeat(31) + "02")] {
+        let mut fields: Vec<&str> = good.split('\t').collect();
+        assert_ne!(fields[field], other);
+        fields[field] = &other;
+        std::fs::write(dir.join("epochs.tsv"), format!("format 1\n{good}{}", fields.join("\t"))).unwrap();
+        let e = Epochs::read(&dir).unwrap_err();
+        assert_eq!((e.exit, e.code), (65, Some("CARD-E-EVIDENCE")), "field {field}");
+        assert!(e.message.contains("line 3"), "field {field}: {e}");
+    }
+}
+
 // ---- images and export ----
 
 // @spec NC-GYM-CARD-PROOF-009
@@ -314,7 +331,7 @@ fn export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invali
 fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name() {
     let cwd = scratch("export-into-itself");
     let dir = cwd.join("run");
-    for d in ["sub", "images", "compare.tmp", "base", "kill-1-2/killed"] {
+    for d in ["sub", "images", "compare.tmp", "base", "kill-1-2/killed", "kill-at-0123456789abcdef"] {
         std::fs::create_dir_all(dir.join(d)).unwrap();
     }
     for f in ["egress.bin", "epochs.tsv", "digest.txt", "ingress.bin", "ingress.manifest", "images/epoch-4.img", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a"] {
@@ -326,7 +343,7 @@ fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_na
     let before = tree_but_locks(&dir);
     let own = [
         "ingress.bin", "ingress.manifest", "sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "export.bin.tmp", "egress.bin", "dlq.bin", "epochs.tsv", "digest.txt", "lock", "command.lock",
-        "images/epoch-4.img", "images/new.img", "compare.tmp/sp.a", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a", "sub/../egress.bin",
+        "images/epoch-4.img", "images/new.img", "compare.tmp/sp.a", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a", "kill-at-0123456789abcdef/new", "sub/../egress.bin",
     ];
     for out in own {
         for by in ["run", "link", "./run/../run"] {
@@ -339,7 +356,7 @@ fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_na
     assert_eq!(card_year(&dir, &["export", ".", "--out", "egress.bin"]).code, Some(64));
     assert_eq!(tree_but_locks(&dir), before);
     // The default file by its name, another name there, and a file of the same name elsewhere.
-    for out in ["run/export.bin", "run/mine.img", "run/sub/egress.bin", "egress.bin"] {
+    for out in ["run/export.bin", "run/mine.img", "run/kill-list.img", "run/kill-1-2.img", "run/kill-at-01", "run/sub/egress.bin", "egress.bin"] {
         let e = card_year(&cwd, &["export", "run", "--out", out]);
         assert_eq!(e.code, Some(0), "{out}: {e:?}");
         assert!(std::fs::read(cwd.join(out)).unwrap() == plain_image(4), "{out}");
@@ -400,7 +417,7 @@ fn export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_ea
     let (go_on, by_name) = (["card-year run", ""], ["--epoch", "card-year run --fresh"]);
     // (what, sp.a, lines, an unfinished end, parts of the message)
     type Row<'a> = (&'a str, &'a Vec<u8>, Option<Vec<&'a Vec<u8>>>, &'a str, [&'a str; 3], [&'a str; 2]);
-    let rows: [Row; 8] = [
+    let rows: [Row; 9] = [
         ("one bit of the newest image turned", &torn, Some(vec![&four, &five]), "", ["epoch 4", "epoch 5", "sp.a"], go_on),
         ("the greatest epoch is not on the last line", &torn, Some(vec![&five, &four]), "", ["epoch 4", "epoch 5", "sp.a"], go_on),
         ("no epochs.tsv", &five, None, "", ["epoch 5", "records none", ""], go_on),
@@ -409,6 +426,7 @@ fn export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_ea
         ("the line of another run", &five, Some(vec![&four, &other]), "", ["epoch 5", "header", ""], by_name),
         ("the first of two lines of another run", &five, Some(vec![&other, &five]), "", ["epoch 5", "header", ""], by_name),
         ("an unfinished epoch line", &five, Some(vec![&four, &five]), "epoch\tclosed\t0\t6", ["epoch 5", "unfinished", ""], go_on),
+        ("one letter of an epoch line", &five, Some(vec![&four, &five]), "e", ["epoch 5", "unfinished", ""], go_on),
     ];
     for (what, a, lines, end, parts, ways) in rows {
         for out in [None, Some("mine.img")] {
@@ -449,19 +467,48 @@ fn export_takes_the_image_of_the_greatest_line_wherever_it_stands_and_beside_an_
     }
 }
 
-// The line of epoch 5 is the last, and the image it names is damaged: a reader that skips the line would export epoch 4.
+// @spec NC-GYM-CARD-PROOF-1000, NC-GYM-CARD-PROOF-1002
+#[test]
+fn a_line_that_differs_from_the_image_in_any_one_header_byte_is_not_its_line() {
+    let five = plain_image(5);
+    // The bytes that no other field of the line repeats: the layout, the barrier's timestamp, the slab offset, the CRC.
+    for at in [8, 24, 96, 104, 127] {
+        let (cwd, dir) = run_with("export-header-byte", &[("sp.a", &five)]);
+        let mut line = line_for(&five);
+        line.header[at] ^= 1;
+        EpochsWriter::open(&dir).unwrap().epoch(&line).unwrap();
+        let e = card_year(&cwd, &["export", "run"]);
+        assert_eq!(e.code, Some(65), "byte {at}: {e:?}");
+        assert!(e.last_error_line().contains("CARD-E-NOT-LAST") && !dir.join("export.bin").exists(), "byte {at}: {e:?}");
+    }
+}
+
+// The line of epoch 5 is the last, and the image it names is damaged: a reader that skips the line, or believes the
+// changed epoch id in it, would export epoch 4.
 // @spec NC-GYM-CARD-PROOF-1022
 #[test]
 fn export_refuses_a_malformed_line_and_passes_over_none() {
     let (four, five) = (plain_image(4), plain_image(5));
-    let (cwd, dir) = run_with("export-malformed", &[("sp.a", &turned(&five)), ("sp.b", &four), ("export.bin", b"precious")]);
-    record(&dir, &[&four, &five]);
-    let text = std::fs::read_to_string(dir.join("epochs.tsv")).unwrap().replace("\t5\t", "\tx\t");
-    std::fs::write(dir.join("epochs.tsv"), text).unwrap();
-    let e = card_year(&cwd, &["export", "run"]);
-    assert_eq!(e.code, Some(65), "{e:?}");
-    assert!(e.last_error_line().contains("CARD-E-EVIDENCE"), "{e:?}");
-    assert_eq!(std::fs::read(dir.join("export.bin")).unwrap(), b"precious");
+    for (from, to) in [("\t5\t", "\tx\t"), ("\t5\t50\t", "\t1\t50\t"), ("\t5\t50\t", "\t5\t51\t")] {
+        let (cwd, dir) = run_with("export-malformed", &[("sp.a", &turned(&five)), ("sp.b", &four), ("export.bin", b"precious")]);
+        record(&dir, &[&four, &five]);
+        let whole = tsv(&dir);
+        let text = whole.replace(from, to);
+        assert_ne!(text, whole);
+        std::fs::write(dir.join("epochs.tsv"), text).unwrap();
+        let ends = |code, name: &str| {
+            let e = card_year(&cwd, &["export", "run"]);
+            assert_eq!(e.code, Some(code), "{to:?}: {e:?}");
+            assert!(e.last_error_line().contains(name), "{to:?}: {e:?}");
+            assert_eq!(std::fs::read(dir.join("export.bin")).unwrap(), b"precious", "{to:?}");
+        };
+        ends(65, "CARD-E-EVIDENCE");
+        // Without a valid image that is what the command says.
+        std::fs::remove_file(dir.join("sp.b")).unwrap();
+        ends(65, "NC-E-SAVEPOINT-INVALID");
+        std::fs::remove_file(dir.join("sp.a")).unwrap();
+        ends(66, "NC-E-INPUT-MISSING");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-1003, NC-GYM-CARD-PROOF-1004, NC-GYM-CARD-PROOF-1005, NC-GYM-CARD-PROOF-1016
@@ -552,7 +599,8 @@ fn export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_o
     for d in ["images", "kill-7-1/killed"] {
         std::fs::create_dir_all(other.join(d)).unwrap();
     }
-    for f in ["ingress.manifest", "egress.bin", "export.bin", "images/epoch-3.img"] {
+    // The kept run has a manifest of its own, and it is still a file of the run around it.
+    for f in ["ingress.manifest", "egress.bin", "export.bin", "images/epoch-3.img", "kill-7-1/killed/ingress.manifest"] {
         std::fs::write(other.join(f), b"precious").unwrap();
     }
     std::os::unix::fs::symlink("other/images", cwd.join("l")).unwrap();
@@ -579,6 +627,78 @@ fn export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_o
         assert_eq!(e.code, Some(0), "{args:?}: {e:?}");
     }
     assert_eq!(card_year(&cwd, &["export", "other/kill-7-1/killed", "--out", "other/kill-7-1/killed/egress.bin"]).code, Some(64));
+}
+
+// @spec NC-GYM-CARD-PROOF-1009
+#[test]
+fn export_replaces_no_file_of_a_run_that_lies_inside_the_exported_directory() {
+    let four = plain_image(4);
+    let (cwd, dir) = run_with("export-inner-run", &[("sp.a", &four), ("ingress.manifest", b"m")]);
+    record(&dir, &[&four]);
+    std::fs::create_dir_all(dir.join("sub/inner/images")).unwrap();
+    for f in ["ingress.manifest", "egress.bin", "export.bin", "images/epoch-3.img"] {
+        std::fs::write(dir.join("sub/inner").join(f), b"precious").unwrap();
+    }
+    let before = tree_but_locks(&dir);
+    for out in ["egress.bin", "dlq.bin", "export.bin", "images/epoch-3.img", "images/new"] {
+        let e = card_year(&cwd, &["export", "run", "--out", &format!("run/sub/inner/{out}")]);
+        assert_eq!(e.code, Some(64), "{out}: {e:?}");
+        assert_eq!(tree_but_locks(&dir), before, "{out}");
+    }
+    let e = card_year(&cwd, &["export", "run", "--out", "run/sub/inner/mine.img"]);
+    assert_eq!(e.code, Some(0), "any other name is written: {e:?}");
+}
+
+// @spec NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
+#[test]
+fn a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to() {
+    use std::os::unix::fs::symlink;
+    let four = plain_image(4);
+    let (cwd, dir) = run_with("export-linked-names", &[("sp.a", &four)]);
+    record(&dir, &[&four]);
+    let (store, other) = (cwd.join("store"), cwd.join("other"));
+    for d in ["images", "base", "killed-elsewhere", "deep", "others-images"] {
+        std::fs::create_dir_all(store.join(d)).unwrap();
+        std::fs::write(store.join(d).join("epoch-1.img"), b"precious").unwrap();
+    }
+    std::fs::write(store.join("egress.bin"), b"precious").unwrap();
+    std::fs::create_dir(&other).unwrap();
+    std::fs::write(other.join("ingress.manifest"), b"m").unwrap();
+    for (to, link) in [
+        ("../store/images", "run/images"),
+        ("../store/base", "run/base"),
+        ("../store/killed-elsewhere", "run/kill-7-1"),
+        ("../deep", "store/images/deeper"),
+        ("../hop", "run/egress.bin"),
+        ("store/egress.bin", "hop"),
+        ("../store/dlq.bin", "run/dlq.bin"),
+        ("../store/others-images", "other/images"),
+        ("run/images", "l"),
+        ("run", "d"),
+    ] {
+        symlink(to, cwd.join(link)).unwrap();
+    }
+    let before = (tree(&store.join("base")), names(&store), names(&store.join("images")), names(&cwd), names(&dir));
+    for out in [
+        "run/images/epoch-1.img", "run/images/new", "run/base/epoch-1.img", "run/kill-7-1/epoch-1.img", "run/images/deeper/epoch-1.img", "d/images/epoch-1.img", "l/epoch-1.img",
+        "store/images/epoch-1.img", "store/base/new", "store/killed-elsewhere/epoch-1.img", "store/egress.bin", "store/dlq.bin", "hop", "other/images/epoch-1.img",
+    ] {
+        for by in ["run", "d"] {
+            let e = card_year(&cwd, &["export", by, "--out", out]);
+            assert_eq!(e.code, Some(64), "{by}, {out}: {e:?}");
+            let mut after = (tree(&store.join("base")), names(&store), names(&store.join("images")), names(&cwd), names(&dir));
+            after.4.retain(|name| name != "command.lock");
+            assert_eq!(after, before, "{by}, {out}");
+        }
+    }
+    for kept in ["images", "base", "killed-elsewhere", "deep", "others-images"] {
+        assert_eq!(std::fs::read(store.join(kept).join("epoch-1.img")).unwrap(), b"precious", "{kept}");
+    }
+    assert_eq!(std::fs::read(store.join("egress.bin")).unwrap(), b"precious");
+    for out in ["store/mine.img", "store/deep/mine.img", "d/mine.img"] {
+        let e = card_year(&cwd, &["export", "run", "--out", out]);
+        assert_eq!(e.code, Some(0), "{out}: {e:?}");
+    }
 }
 
 fn temporary(n: u32) -> String {

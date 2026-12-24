@@ -490,6 +490,7 @@ fn an_image_whose_cursor_or_epoch_names_no_barrier_fails_in_its_directory_and_no
     epoch.epoch_id = u64::MAX;
     for h in [off, epoch] {
         write(&newest, &h, PROFILE, &slots);
+        refuses(&card(&["check", s(&d)]), 65, "CARD-E-NOT-LAST");
         let o = card(&["check", s(&d), "--epoch", &h.epoch_id.to_string()]);
         ends(&o, 1);
         let err = String::from_utf8_lossy(&o.stderr).into_owned();
@@ -698,7 +699,7 @@ fn check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_s
     };
     let without_newest = |d: &Path| std::fs::remove_file(newest(d)).unwrap();
     type Damage<'a> = &'a dyn Fn(&Path);
-    let rows: [(&str, Damage, &str, &[&str]); 8] = [
+    let rows: [(&str, Damage, &str, &[&str]); 9] = [
         ("no epochs.tsv", &|d| std::fs::remove_file(d.join("epochs.tsv")).unwrap(), "CARD-E-NOT-LAST", &["epoch 9", "records none", "card-year run"]),
         ("neither epochs.tsv nor the newest image", &|d| { without_newest(d); std::fs::remove_file(d.join("epochs.tsv")).unwrap() }, "CARD-E-NOT-LAST", &["epoch 8", "records none"]),
         ("an image later than every line", &forget_the_last_epoch, "CARD-E-NOT-LAST", &["epoch 9", "epoch 8", "card-year run"]),
@@ -711,8 +712,12 @@ fn check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_s
         ("the last LF turned, the newest image damaged", &|d| {
             std::fs::write(newest(d), b"").unwrap();
             edit(d, &|t| t.strip_suffix('\n').unwrap().to_owned() + "\u{b}");
-        }, "CARD-E-NOT-LAST", &["epoch 8", "unfinished", "card-year run"]),
+        }, "CARD-E-NOT-LAST", &["epoch 8", "unfinished", "card-year run", "sp.a", "sp.b", "is no valid image"]),
         ("a malformed line", &|d| edit(d, &|t| t.replace("\t9\t", "\tx\t")), "CARD-E-EVIDENCE", &["epochs.tsv"]),
+        ("another epoch id in the last line, the newest image damaged", &|d| {
+            std::fs::write(newest(d), b"").unwrap();
+            edit(d, &|t| t.replace("epoch\tclosed\t0\t9\t", "epoch\tclosed\t0\t1\t"));
+        }, "CARD-E-EVIDENCE", &["epochs.tsv"]),
         // Judged before the sinks: a directory with both faults gets this answer.
         ("neither epochs.tsv nor dlq.bin", &|d| ["epochs.tsv", "dlq.bin"].iter().for_each(|f| std::fs::remove_file(d.join(f)).unwrap()), "CARD-E-NOT-LAST", &[]),
     ];
