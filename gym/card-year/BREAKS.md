@@ -439,8 +439,8 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-018 The scan that forbids allocation in an operator does not see a call with explicit type arguments
 
 - Class: harness
-- Status: open (the operators themselves are clean: 0 allocations in 6,000,000 records, by the inspector's counting
-  allocator, which is not in the repository)
+- Status: mitigated (the scan still misses the call; the allocation it hides is caught by counting. A read of the
+  environment that does not allocate stays unseen)
 - Claim: none of R1 to R10; NC-GYM-CARD-ENGINE-OPS-031 (no operator allocates per record)
 - Found by: zero-context inspection of the operators, revision `980cbd5`, with a planted defect
 - Reproduce: no command: shown by a plant. Put `let _ = std::env::var_os::<&str>("HOME");` at the top of
@@ -450,9 +450,12 @@ that command and a line it printed; where none does, the reproduction says so.
   read the environment, for every record unseen.
 - Root cause: `called()` in `gym/card-year/tests/ops/declarations.rs` takes the word directly before `(`. In
   `f::<T>(` that is `>`, which gives an empty name, and empty names are dropped.
-- Fix: none. The settlement handler is held by a word scan too (NC-GYM-CARD-ENGINE-TICK-013), which does not look
-  into the functions it calls; there too an inspector's counting allocator saw 0 allocations.
-- Guard: none.
+- Fix: none in the scan. `ffd7c8b` counts allocations instead (`proof-design.md` §11.4): a test binary with a counting
+  global allocator runs seven streams in one stage and in three, with verification on and off, and finds 0 allocations
+  in every call of the operators and of the settlement handler. The defect of this entry, planted, fails all 28 cases.
+- Guard: `gym/card-year/tests/alloc.rs`:
+  `no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on`; in a release build
+  `scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case`.
 
 ## B-019 The oracle refuses a table for being too large and names the wrong parameters
 

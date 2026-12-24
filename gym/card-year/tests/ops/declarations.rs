@@ -148,9 +148,8 @@ fn body<'a>(code: &'a str, name: &str) -> &'a str {
     panic!("fn {name} does not end")
 }
 
-/// A source scan and no measurement, because a counting allocator needs code this package may hold in one
-/// file only (`NC-GYM-CARD-PROOF-245`). No operator names a way to allocate, each calls only what is
-/// listed here, and the listed functions of `wire` name none either.
+/// A source scan; `tests/alloc.rs` counts the allocations (`NC-GYM-CARD-PROOF-955`). No operator names a way to allocate,
+/// each calls only what is listed here, and the listed functions of `wire` name none either.
 // @spec NC-GYM-CARD-ENGINE-OPS-031
 #[test]
 fn neither_an_operator_nor_a_function_it_calls_names_a_way_to_allocate() {
