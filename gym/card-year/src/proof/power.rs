@@ -269,8 +269,7 @@ pub struct Restarted {
     pub from: u64,
     /// The files it finds: those of a run that stopped at the epoch, with a tail in both sinks.
     pub left: LostWrites,
-    /// Its calls up to the one that opens its second commit: the start, the restore, the first commit, and the pushes
-    /// after it.
+    /// Its calls, from the first one of the start to the end of the stream.
     pub calls: Vec<Call>,
 }
 
@@ -319,10 +318,7 @@ fn restarted(stream: &SweepStream, baseline: &Baseline, from: u64, limit: Durati
     if !finished(&ending) {
         return Err(ProofError::new(1, format!("{}: a run over the model restarted from epoch {id} did not reach the end of the stream: {ending:?}", stream.name)));
     }
-    let mut calls = whole.calls();
-    let second = calls.iter().enumerate().filter(|(_, call)| **call == Call::SinkSync(EGRESS.into())).nth(1).map(|(i, _)| i);
-    calls.truncate(second.unwrap_or(calls.len()));
-    Ok(Restarted { from, left, calls })
+    Ok(Restarted { from, left, calls: whole.calls() })
 }
 
 fn finished(ending: &Ending) -> bool {

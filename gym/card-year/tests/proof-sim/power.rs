@@ -784,14 +784,17 @@ fn the_cuts_the_calls_fix_are_those_planned_for_the_first_run_and_both_restarted
 
 // @spec NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-770
 #[test]
-fn a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_its_first_commit() {
+fn a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_the_stream() {
     let (_, uncut) = hostile();
     assert_eq!(uncut.restarts.iter().map(|r| r.from).collect::<Vec<_>>(), [1, middle(uncut.baseline.timeline.epochs.len() as u64)]);
     for restarted in &uncut.restarts {
         let count = |wanted: fn(&Call) -> bool| restarted.calls.iter().filter(|c| wanted(c)).count();
         assert_eq!(count(|c| *c == Call::SinkTruncate(EGRESS.into())), 1);
         assert_eq!(count(|c| *c == Call::SinkTruncate(DLQ.into())), 1);
-        assert_eq!((count(|c| *c == Call::SinkSync(EGRESS.into())), count(|c| *c == Call::SinkSync(DLQ.into()))), (1, 1), "one commit");
+        // One sync of each sink for every commit that is left, and one at the end of the stream.
+        let syncs = uncut.baseline.timeline.epochs.len() - restarted.from as usize + 1;
+        assert_eq!((count(|c| *c == Call::SinkSync(EGRESS.into())), count(|c| *c == Call::SinkSync(DLQ.into()))), (syncs, syncs));
+        assert_eq!(restarted.calls.last(), Some(&Call::SinkSync(DLQ.into())));
         assert!(count(|c| *c == Call::SinkPush(DLQ.into())) > 0);
         let commit = restarted.calls.iter().position(|c| *c == Call::SinkSync(DLQ.into())).unwrap();
         let ops = if restarted.from == 1 { 9 } else { 11 };
