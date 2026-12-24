@@ -55,6 +55,7 @@ pub const MUTATION_KINDS: [&str; 45] = [
 ];
 
 /// The kinds a stream of this rules version has: the first 33 for 1, all for 2, none for another value.
+// @spec NC-GYM-CARD-WORLD-287
 pub fn mutation_kinds(rules_version: u32) -> &'static [&'static str] {
     match rules_version {
         1 => &MUTATION_KINDS[..33],

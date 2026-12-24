@@ -231,7 +231,7 @@ impl Manifest {
     }
     /// The canonical text (§6.1; WORLD-090 to WORLD-096).
     // @spec NC-GYM-CARD-WORLD-090, NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-094, NC-GYM-CARD-WORLD-214
-    // @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-276, NC-GYM-CARD-WORLD-303
+    // @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-275, NC-GYM-CARD-WORLD-276, NC-GYM-CARD-WORLD-277, NC-GYM-CARD-WORLD-303
     pub fn to_bytes(&self) -> Vec<u8> {
         let has_payments = matches!(self.params.rules, Rules::V2(_));
         let mut text = String::new();

@@ -286,6 +286,36 @@ fn dense_hostile_is_dense_with_two_hundred_corrupted_records() {
     assert_eq!((&f.params, request_of(&f)), (&dense_params(), (1, vec![("corrupt_record".to_owned(), 200)])));
 }
 
+/// SHA-256 of `ingress.bin` of these fixtures.
+const INGRESS_PINS: [(&str, &str); 5] = [
+    ("short", "261be2910735187a25c606f6fa6af9a86f285d1e1de82ffbf363475b746cc147"),
+    ("hostile-short", "d6d60229064fd8355624dd3385577f2b10bfd42afa6d51d34076cccb6a744add"),
+    ("hostile", "47f9ccde3dc6610b2324ab720fcde91e1daefea3de3d19389bec37f7ac05ac99"),
+    ("dense", "9587fce3eff5dcca6a78760d71ca6b84ab254ff252a3665078f373d02386515f"),
+    ("dense-hostile", "a9186fccdece6c3606604140aefb8514d839b8799c4a9a48569f3784f127f6da"),
+];
+
+/// SHA-256 over the 33 ingress hashes of the fixtures `hostile-<kind>`, in the order of the kinds of rules version 1.
+const HOSTILE_KINDS_PIN: &str = "eef85221c06de120ef6f9b45d70eaa6c9fa94622f2a274f9738039ddfa062cb9";
+
+fn hex(hash: [u8; 32]) -> String {
+    hash.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+// @spec NC-GYM-CARD-PROOF-756
+#[test]
+fn the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here() {
+    let found = INGRESS_PINS.map(|(name, _)| (name, hex(stream("pin", name).ingress_sha256)));
+    assert_eq!(found, INGRESS_PINS.map(|(name, held)| (name, held.to_owned())));
+}
+
+// @spec NC-GYM-CARD-PROOF-756
+#[test]
+fn the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here() {
+    let hashes: Vec<u8> = hostile_kinds().iter().flat_map(|name| stream("pin", name).ingress_sha256).collect();
+    assert_eq!(hex(digest::sha256(&hashes)), HOSTILE_KINDS_PIN);
+}
+
 #[test]
 fn a_name_that_is_no_fixture_has_none() {
     for name in ["", "year", "Golden", "hostile-", "hostile-nothing", "golden-hostile"] {
