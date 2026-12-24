@@ -4,7 +4,8 @@
 use crate::support::*;
 use nanocrick::abi::{record_crc32, status};
 use nanocrick::{savepoint, StateTable, WireRecord};
-use nc_gym_card::proof::args::WorldChoice;
+use nc_gym_card::proof::args::{self, WorldChoice};
+use nc_gym_card::proof::cli;
 use nc_gym_card::proof::digest::{self, SummaryInput};
 use nc_gym_card::proof::fixtures::fixture;
 use nc_gym_card::proof::life::LifeArgs;
@@ -630,11 +631,20 @@ fn an_edited_stream_whose_barriers_were_silenced_fails_and_still_leaves_its_expo
         let dir = edited(name, counts, raise_fifth_epoch);
         let e = on_dir(&dir, "run --dir {}");
         assert_eq!(e.code, Some(1), "{e:?}");
-        let has = |l: &str, number: u64| l.split(|c: char| !c.is_ascii_digit()).any(|n| n == number.to_string());
-        // The last epoch required by the manifest and the one found.
-        assert!(e.err.lines().any(|l| has(l, 9) && has(l, 1 << 40)), "{e:?}");
-        // The barriers promised and those the oracle accepts.
-        assert!(e.err.lines().any(|l| l.contains("barrier") && has(l, 9) && has(l, 5)), "{e:?}");
+        // The last commit is not at the end, the last epoch is not the manifest's, the oracle accepts fewer
+        // barriers than the manifest promises, and the sinks hold more than the last commit covers.
+        let header = savepoint::validate_bytes(&read(dir.join("export.bin"))).unwrap();
+        let sink = |f: &str, required: u64| format!("records in {f}: required {required} by the export's header, found {}", read(dir.join(f)).len() / 128);
+        let records = read(dir.join("ingress.bin")).len() / 128;
+        let committed = checkpoints(&dir)[4].0 + 1;
+        let required = [
+            format!("LastCommit: required {}, found {committed}", records - 1),
+            format!("LastEpoch: required 9, found {}", 1u64 << 40),
+            "barrier list: required 9 entries by the manifest, found 5".to_owned(),
+            sink("egress.bin", header.egress_record_offset),
+            sink("dlq.bin", header.dlq_record_offset),
+        ];
+        assert_eq!(e.failed(), required, "{e:?}");
         assert_eq!(e.out.lines().last().unwrap(), format!("digest     {}", e.line("digest")));
         assert_eq!(text(dir.join("digest.txt")), e.out);
         assert_eq!(savepoint::validate_bytes(&read(dir.join("export.bin"))).unwrap().epoch_id, 1 << 40);
@@ -657,17 +667,28 @@ fn a_stream_that_lost_a_checkpoint_passes_by_the_oracles_numbers() {
         let third = all.iter().enumerate().filter(|(_, r)| r.status_flag == status::CHECKPOINT).nth(2).unwrap().0;
         all.remove(third);
     });
-    assert_eq!(on_dir(&dir, "run --dir {}").code, Some(1));
+    let e = on_dir(&dir, "run --dir {}");
+    assert_eq!((e.code, e.failed()), (Some(1), vec!["barrier list: required 9 entries by the manifest, found 8"]), "{e:?}");
 }
 
-// @spec NC-GYM-CARD-PROOF-426
+// The stream has as few other faults as one without an image can have. One CHECKPOINT is gone, so that the manifest
+// promises no number of barriers; the others are there, since `start` refuses a stream that does not end in one, and
+// are rejected. What fails beside the check of this requirement is the engine's `LastCommit`, which fails after every
+// run without an image (NC-GYM-CARD-ENGINE-RUN-083): the exit code alone cannot show this check, its line does.
+// @spec NC-GYM-CARD-PROOF-426, NC-GYM-CARD-PROOF-053
 #[test]
 fn a_run_after_which_no_image_exists_prints_no_digest_and_exits_1() {
-    let dir = edited("no-commit", RecordCountChoice::Base, |all| {
+    let dir = edited("no-commit", RecordCountChoice::File, |all| {
+        let first = all.iter().position(|r| r.status_flag == status::CHECKPOINT).unwrap();
+        all.remove(first);
         all.iter_mut().filter(|r| r.status_flag == status::CHECKPOINT).for_each(|r| r.record_crc32 ^= 1);
     });
+    let records = read(dir.join("ingress.bin")).len() / 128;
     let e = on_dir(&dir, "run --dir {}");
     assert_eq!(e.code, Some(1), "{e:?}");
+    let last_commit = format!("LastCommit: required {}, found no image", records - 1);
+    let no_image = "savepoint image after the run: required a valid one, found none; there is no digest";
+    assert_eq!(e.failed(), [&*last_commit, no_image], "{e:?}");
     assert!(!e.out.lines().any(|l| l.starts_with("digest")), "{e:?}");
     assert!(!dir.join("sp.a").exists() && !dir.join("export.bin").exists());
 }
@@ -937,6 +958,94 @@ impl DirOps for Watching {
     }
 }
 
+/// Turns a link to another directory at the first removal, then carries the removals out.
+struct Turning {
+    link: PathBuf,
+    to: Option<PathBuf>,
+}
+
+/// Lets `link` name another directory.
+fn turn(link: &Path, to: &Path) {
+    std::fs::remove_file(link).unwrap();
+    std::os::unix::fs::symlink(to, link).unwrap();
+}
+
+impl DirOps for Turning {
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        if let Some(to) = self.to.take() {
+            turn(&self.link, &to);
+        }
+        OsDir.remove(path)
+    }
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
+        OsDir.sync_dir(dir)
+    }
+}
+
+/// The exit code of a child, `None` for one that does not end by itself and is stopped.
+fn ended(child: &mut std::process::Child) -> Option<i32> {
+    for _ in 0..6_000 {
+        if let Some(status) = child.try_wait().unwrap() {
+            return status.code();
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    child.kill().unwrap();
+    child.wait().unwrap();
+    None
+}
+
+/// Two finished runs `asked` and `other` and a link to the first. They are over one stream, so what a run wrote anew
+/// into the wrong one would look as if it had never been touched; hence the marks in `other`.
+fn linked(name: &str) -> [PathBuf; 3] {
+    let cwd = scratch(name);
+    let [asked, other] = ["asked", "other"].map(|d| copy(&finished(SHORT).0, &format!("{name}/{d}")));
+    std::fs::create_dir(other.join("images")).unwrap();
+    for f in ["digest.txt", "export.bin", "images/epoch-77.img"] {
+        std::fs::write(other.join(f), b"of the other run").unwrap();
+    }
+    let link = cwd.join("link");
+    std::os::unix::fs::symlink(&asked, &link).unwrap();
+    [asked, other, link]
+}
+
+// The directory is the one the path led to when the command began; a link turned later leads it nowhere else.
+// @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-058
+#[test]
+fn a_link_turned_before_the_removals_of_a_fresh_run_costs_no_other_directory_a_file() {
+    let [asked, other, link] = linked("fresh-turned");
+    std::fs::write(asked.join("digest.txt"), b"earlier").unwrap();
+    let before = tree(&other);
+    let line = ["run", "--fresh", "--dir", link.to_str().unwrap()].map(str::to_owned);
+    let Ok(args::Command::Run(args)) = cli::parse(&line) else { panic!("{line:?}") };
+    let mut out = Vec::new();
+    let mut ops = Turning { link: link.clone(), to: Some(other.clone()) };
+    let end = run_cmd::run_with(&args, &mut out, &mut ops).map(|end| end.exit_code());
+    assert_eq!(std::fs::read_link(&link).unwrap(), other, "the link was turned");
+    assert!(tree(&other) == before, "the other directory changed");
+    assert_eq!(end, Ok(0));
+    assert_eq!(String::from_utf8(out).unwrap(), finished(SHORT).1.out);
+    assert_eq!(tsv(&asked, "life"), [["life", "0", "0", "0"]]);
+    assert_eq!(text(asked.join("digest.txt")), finished(SHORT).1.out, "the run was made where it was asked for");
+}
+
+// @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-034
+#[test]
+fn a_link_turned_during_a_run_leads_its_results_nowhere_else() {
+    let [asked, other, link] = linked("run-turned");
+    lose(&asked, &["sp.a", "sp.b", "epochs.tsv", "export.bin", "digest.txt"]);
+    let before = tree(&other);
+    let mut child = Command::new(EXE).args(["run", "--dir", link.to_str().unwrap(), "--pause-at", "700"]).stdout(Stdio::null()).spawn().unwrap();
+    wait_for(&asked.join("paused"), &mut child);
+    turn(&link, &other);
+    std::fs::write(asked.join("continue"), "").unwrap();
+    let code = ended(&mut child);
+    assert!(tree(&other) == before, "the other directory changed");
+    assert_eq!(code, Some(0), "it goes on when `continue` stands in its own directory");
+    assert_eq!(text(asked.join("digest.txt")), finished(SHORT).1.out);
+    assert!(read(asked.join("export.bin")) == read(finished(SHORT).0.join("export.bin")));
+}
+
 // @spec NC-GYM-CARD-PROOF-431, NC-GYM-CARD-PROOF-019
 #[test]
 fn the_pipelines_lock_is_held_during_every_removal_and_released_before_start() {
@@ -1041,5 +1150,6 @@ fn a_second_line_with_another_state_root_fails_the_next_run() {
     append(&line.join("\t"));
     let e = on_dir(&dir, "run --dir {}");
     assert_eq!(e.code, Some(1), "{e:?}");
-    assert!(e.err.contains("epoch 4"), "{e:?}");
+    let [failed] = e.failed()[..] else { panic!("{e:?}") };
+    assert!(failed.starts_with("epochs.tsv, epoch 4 of life 8: state_root required "), "{e:?}");
 }

@@ -28,6 +28,20 @@ pub fn run_suite(suite: Suite, context: &SuiteContext) -> Result<SuiteReport, Pr
     }
 }
 
+/// How the line of a case that ended with an error begins to say so, with the exit code and the code name of the error.
+pub(super) fn ended_by(error: &ProofError) -> String {
+    format!("ended with an error, exit {}: {error}", error.exit)
+}
+
+/// Enters a case that ended with an error. It is a failed case like any other: the suite goes on with the next one,
+/// and the command exits 1. Only an error before the first case ends the suite with its own exit code.
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+pub(super) fn failed_case(report: &mut SuiteReport, id: &str, error: &ProofError) {
+    report.cases_failed += 1;
+    let command = format!("card-year attack {} --scale {} --case {id}", report.suite.name(), report.scale.name());
+    report.failures.push(format!("{id}: {}; again with `{command}`", ended_by(error)));
+}
+
 /// How one suite ended.
 #[derive(Debug)]
 pub struct SuiteEnd {

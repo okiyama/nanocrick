@@ -23,19 +23,29 @@ use std::path::Path;
 /// `card-year run` in every form (§2, §2.2; PROOF-046 to PROOF-070).
 // @spec NC-GYM-CARD-PROOF-002, NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005, NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-019, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-046, NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-529, NC-GYM-CARD-PROOF-530, NC-GYM-CARD-PROOF-540, NC-GYM-CARD-PROOF-572
 pub fn run(args: &RunArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
+    run_with(args, out, &mut OsDir)
+}
+
+/// [`run`] with the removals of `--fresh` made through `ops`.
+pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Result<CommandEnd, ProofError> {
     // The whole request, before a directory or a lock file exists.
     let options = Options { topology: args.topology.clone(), stop_at_epoch: None };
     options.validate()?;
     generate_cmd::validate(&args.world)?;
-    let dir = &args.dir.clone().map_or_else(|| generate_cmd::default_dir(&args.world), Ok)?;
-    let _lock = generate_cmd::open_dir(dir)?;
+    let given = args.dir.clone().map_or_else(|| generate_cmd::default_dir(&args.world), Ok)?;
+    let error = |e: std::io::Error| NcError::io(given.display(), e);
+    std::fs::create_dir_all(&given).map_err(error)?;
+    // Resolved once: a symbolic link turned from here on leads neither the locks nor the removals nor the results of
+    // this command into another directory. `start` does the same with the path it is given (RUN-154).
+    let dir = &given.canonicalize().map_err(error)?;
+    let _lock = rundir::lock_command(dir)?;
 
     if !exists(&dir.join(files::MANIFEST))? {
         guard_stream(dir)?;
         generate_cmd::materialize(&args.world, dir)?;
     }
     let manifest = if args.fresh {
-        start_over(dir, &options, &args.world, args.keep_images.as_ref(), &mut OsDir)?
+        start_over(dir, &options, &args.world, args.keep_images.as_ref(), ops)?
     } else {
         let manifest = check_inputs(dir, &options)?;
         check_choice(&args.world, &manifest)?;
