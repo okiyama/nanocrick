@@ -5,6 +5,7 @@ use nc_core::state::{DirtyBitmap, StateTable};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+pub mod lossy;
 pub mod storage;
 
 
