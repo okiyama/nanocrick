@@ -32,13 +32,15 @@ FileSource ─► host validation ─► card.edge ─► card.network ─► ca
 |---|---|
 | `layout`, `profile` | `0xA0`, `0x8020` |
 | `slot_count` | the id plan's (`rules-design.md` §2.4) |
-| `operators` | `[card.edge, card.network, card.issuer]` |
+| `operators` | `[card.edge, card.network, card.issuer]`, at chain indexes 0, 1, 2 |
 | `partition` | any composition of 3: `3`, `2,1`, `1,2`, `1,1,1`; default `3` |
-| `batch_size`, `ring_capacity`, `verify_ownership` | the caller's; the engine's defaults otherwise |
+| `batch_size`, `ring_capacity`, `verify_ownership` | the caller's; the engine's defaults otherwise, which leave ownership verification off |
 | `tick_handler` | `Settlement` (§4) |
 | `source`, `sink`, `dlq`, `storage` | the caller's (§5.1) |
 | `savepoint` | the caller's base path; `<dir>/sp` in a run directory (§5.3) |
 | `stop_at_epoch` | the caller's; none otherwise |
+
+Slot 0 is the WORLD slot (`rules-design.md` §2.4). Only settlement writes it.
 
 ## 3. Operators
 
@@ -60,7 +62,7 @@ The checks need no division: the block of account `a = account_slot − 1` start
 
 ### 3.2 `card.network`
 
-On `AUTH_DECIDE` it compares `issuer` with the account's issuer and writes the result to `op_scratch[1]`: 1 when they agree, 2 when they do not. On every other kind it writes nothing. It always returns `PASS`.
+On `AUTH_DECIDE` it compares `issuer` with the account's issuer and writes the result to `op_scratch[1]`: 1 when they agree, 2 when they do not. On every other record, also one of no known kind, it writes nothing. It always returns `PASS`.
 
 It neither reads nor writes its slot bytes in the slice. The mask is declared now so that stand-in counters arrive without changing any operator's ownership.
 
@@ -74,10 +76,11 @@ Performs all slot writes of intake.
 | `AUTH_DECIDE` | §5.2 and §5.3 there, taking test 1 of the decision from `op_scratch[1]` | `EMIT` when approved, else `DROP` |
 | `AUTH_RECORD` | §5.4 there | `DROP` |
 | `CLEARING` | §5.5 there | `DROP` |
+| any other `category_code` | nothing | `DROP` |
 
 Test 1 passes when `op_scratch[1]` is 1 and fails on any other value. The issuer does not look at the `issuer` field itself.
 
-It reads only bytes `0..32` of the slot. The rules place every input of the credit decision there, including `open_to_buy`, which settlement writes. The issuer never needs a byte of the settlement zone, which is why a repeated leg is recognised from `legs`, `decision_log` and `window_base` alone. `window_base` is needed for a leg repeated in a later window, when the log has already been cleared.
+It reads only bytes `0..32` of the slot. In the pipeline `card.edge` has already rejected a record of any other kind; the last row holds for a direct call. The rules place every input of the credit decision in these bytes, including `open_to_buy`, which an opening raises by the limit and settlement sets. The issuer never needs a byte of the settlement zone, which is why a repeated leg is recognised from `legs`, `decision_log` and `window_base` alone. `window_base` is needed for a leg repeated in a later window, when the log has already been cleared.
 
 It is the last operator, the only one that may emit. An operator added later goes between the network and the issuer, so that index 0 keeps the right to reject, the last index the right to emit, and the network its scratch byte 1.
 
@@ -86,7 +89,9 @@ It is the last operator, the only one that may emit. An operator added later goe
 - **No use of `OpCtx.epoch_id`.** It would make a decision depend on where CHECKPOINTs stand.
 - **Record bytes are read-only** except the owned scratch byte. The egress record is the approved leg itself (`rules-design.md` §3.5).
 - **`apply` only.** The default `apply_batch` is not overridden.
-- **Wrapping arithmetic** (`NC-CORE-RT-030`). The bounds of `rules-design.md` §2.3 keep every sum clear of a wrap. The explicit wrapping operations keep debug and release builds alike if a bound is ever wrong.
+- **Wrapping arithmetic** (`NC-CORE-RT-030`). Every sum, difference and product on slot and record values wraps in two's complement, in all three operators. The bounds of `rules-design.md` §2.3 keep the sums of a real run clear of a wrap; the explicit operations keep debug and release builds alike if a bound is ever wrong.
+- **No panic**, whatever the slot holds and whatever record that passed the host checks arrives.
+- **Nothing remembered.** What an operator does with a record depends on the record, its slot and the run constants, never on records it handled before. A restart loses nothing.
 - **No allocation** per record (`NC-CORE-RT-033`).
 
 ## 4. Settlement
@@ -95,7 +100,7 @@ It is the last operator, the only one that may emit. An operator added later goe
 
 ### 4.1 Finding the work
 
-The slice scans. At an effective TICK the handler visits the accounts in ascending order. For each it closes the window, then walks the account's block of `N` approval slots once, applying the confirm and post rules and accumulating into the account's LEDGER slot. Cycle closes and the open-to-buy pass follow. AUTH, LEDGER and the approval block of an account are contiguous ranges, so the scan is three forward walks. An ignored TICK touches slot 0 only.
+The slice scans. At an effective TICK the handler visits the accounts in ascending order. For each it closes the window, then walks the account's block of `N` approval slots once, applying the confirm and post rules and accumulating into the account's LEDGER slot. Cycle closes and the open-to-buy pass follow. The AUTH slots, the LEDGER slots and the approval blocks are each a contiguous range in account order, so the scan is three forward walks. The bounds of §4.3 are checked in a pass of their own before it. An ignored TICK touches slot 0 only.
 
 The scan is the definition of correct work finding. A later index of the approvals that need settlement may replace it, since `NC-CORE-RT-083` permits memory that equals what a rebuild from the table would give. The conditions are:
 
@@ -125,7 +130,12 @@ The handler writes `RUN_TAG` without comparing it with the tag it finds. Whether
 
 It reads and writes any slot through `StateTable`; operator masks do not apply to it. By the rules it writes these bytes: every non-reserved byte of WORLD, LEDGER and STATEMENT; AUTH `2..4` (`window_base`) and `8..32` except `credit_limit`; the non-reserved bytes of APPROVAL `48..64`. It allocates nothing, reads no clock and performs no I/O.
 
-A panic ends the run with exit 70 and no commit (`NC-CORE-RT-028`). The handler asserts two bounds in every build: `window_base <= window_next <= N` before it writes a response, and `cycles_closed < C` before it writes a statement. A broken bound must stop the run, not write into the next account's slots.
+Sums and differences in the handler wrap, as in the operators (§3.4). No call panics for any content of the table, except on two bounds that the handler asserts in every build:
+
+- `window_base <= window_next <= N` for every account;
+- for every account whose cycle closes at this step, `cycles_closed` plus the number of its closes in this step is at most `C`.
+
+A broken bound must stop the run, not write into the next account's slots. At an effective TICK the handler checks both for every account before it writes a byte, slot 0 included, so a panic leaves the table as the TICK found it. The engine then ends the run with `NC-E-INVARIANT`, exit 70, and commits nothing (`NC-CORE-RT-028`).
 
 ### 4.4 Cost that follows from the design
 
@@ -133,23 +143,161 @@ After every handler call the runtime marks the whole table dirty, whatever the h
 
 ## 5. Running
 
-### 5.1 Assembly
+### 5.1 Interface
 
-Three library functions, each usable alone:
+These are the public items of module `run`. `Source`, `Sink`, `TickHandler`, `FileSource`, `FileSink`, `Pipeline`, `RunReport`, `StopReason`, `Storage`, `FsStorage` and `NcError` are the engine's; `Manifest` is the parsed manifest of module `world`; `Settlement` is §4.
 
-| Function | Takes | Does |
-|---|---|---|
-| `assemble` | a parsed manifest, a topology, the savepoint base, the seams, options | Builds the pipeline and returns it. It opens no file, checks no file and takes no lock |
-| `check_images` | a `Storage`, the savepoint base, a parsed manifest, a `Source` over the ingress | The image check of §5.4, step 7 |
-| `start` | a run directory, a topology, wrappers, options, expected values (§5.5) | Runs a run directory: lock, start checks, file seams, the caller's wrappers, `assemble`, the run, the end checks. Returns the outcome |
+```rust
+/// How the pipeline is split and sized. `None` leaves the engine's default.
+#[derive(Clone, Debug, Default)]
+pub struct Topology {
+    pub partition: Option<Vec<usize>>,
+    pub batch_size: Option<usize>,
+    pub ring_capacity: Option<usize>,
+    pub verify_ownership: bool,
+}
 
-- **Topology**: partition, batch size, ring capacity, ownership verification.
-- **Seams**: `Source`, two `Sink`s (egress and dead letters) and `Storage`. `start` makes `FileSource`, two `FileSink`s and `FsStorage`, and a wrapper is a function from one of them to a seam of the same kind. A seam without a wrapper is used as it is.
-- **Options**, all absent by default: `stop_at_epoch`; an operator wrapper, a function from a chain index and its operator to an operator; a tick wrapper, a function from `Settlement` to a `TickHandler`. `assemble` applies the wrappers itself. A caller can therefore observe settlement and has no way to hand over a finished handler in its place.
+#[derive(Clone, Debug, Default)]
+pub struct Options {
+    pub topology: Topology,
+    pub stop_at_epoch: Option<u64>,
+}
 
-**The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `C` and `RUN_TAG` are obtained only from the parsed manifest. No function takes them separately, so a run cannot decide under constants its manifest does not name.
+pub struct Seams<S, E, D, St> {
+    pub source: S,
+    pub egress: E,
+    pub dlq: D,
+    pub storage: St,
+}
 
-**Which one to call.** `start` is the only way a run directory is run. Simulated runs, attacks on the bare engine and tests call `assemble` with seams of their own, and `check_images` first when they want the same guard. Every pipeline is built by `assemble`, so what is attacked is what runs.
+pub fn assemble<S, E, D, St, T, F>(
+    manifest: &Manifest,
+    options: &Options,
+    base: &Path,
+    seams: Seams<S, E, D, St>,
+    wrap_tick: F,
+) -> Result<Pipeline, NcError>
+where
+    S: Source + 'static,
+    E: Sink + 'static,
+    D: Sink + 'static,
+    St: Storage + Send + 'static,
+    T: TickHandler,
+    F: FnOnce(Settlement) -> Result<T, NcError>;
+
+/// What the image check found. A failed check is an error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Images {
+    /// Neither file exists.
+    Absent,
+    /// At least one file exists and none is valid.
+    Invalid,
+    /// At least one image is valid, and every valid one belongs to the run.
+    Valid,
+}
+
+pub fn check_images<St: Storage>(
+    storage: &mut St,
+    base: &Path,
+    manifest: &Manifest,
+    ingress: &mut dyn Source,
+) -> Result<Images, NcError>;
+
+/// Creates the sink files that are missing and syncs `dir`.
+pub fn create_sinks<St: Storage>(storage: &mut St, dir: &Path) -> Result<(), NcError>;
+
+/// The lock on a run directory; dropping it releases the lock.
+#[derive(Debug)]
+pub struct DirLock { /* private: the open file `lock` */ }
+
+pub fn lock_dir(dir: &Path) -> Result<DirLock, NcError>;
+
+/// The caller's wrappers around the file seams and the handler.
+pub trait Wrappers {
+    type Source: Source + 'static;
+    type Egress: Sink + 'static;
+    type Dlq: Sink + 'static;
+    type Storage: Storage + Send + 'static;
+    type Tick: TickHandler;
+    fn source(&mut self, inner: FileSource) -> Result<Self::Source, NcError>;
+    fn egress(&mut self, inner: FileSink) -> Result<Self::Egress, NcError>;
+    fn dlq(&mut self, inner: FileSink) -> Result<Self::Dlq, NcError>;
+    fn storage(&mut self, inner: FsStorage) -> Result<Self::Storage, NcError>;
+    fn tick(&mut self, inner: Settlement) -> Result<Self::Tick, NcError>;
+}
+
+/// Wraps nothing: every method returns its argument.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoWrappers;
+
+/// Values the caller expects. `None` is not checked.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Expected {
+    pub last_epoch: Option<u64>,
+    pub egress_records: Option<u64>,
+    pub dead_letters: Option<u64>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Outcome {
+    pub report: RunReport,
+    pub resume: ResumePoint,
+    pub verdict: Verdict,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ResumePoint {
+    pub resumed: bool,
+    pub epoch: u64,
+    pub first_record: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Pass,
+    /// Never empty; one entry for each failed check, in the order of `EndCheck`.
+    Fail(Vec<FailedCheck>),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FailedCheck {
+    pub check: EndCheck,
+    pub required: EndValue,
+    pub found: EndValue,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EndCheck { Stop, RecordsRead, LastCommit, LastEpoch, EgressRecords, DeadLetters }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EndValue {
+    Number(u64),
+    Stop(StopReason),
+    /// `LastCommit` found no valid image.
+    NoImage,
+}
+
+pub fn start<W: Wrappers>(
+    dir: &Path,
+    options: &Options,
+    expected: &Expected,
+    wrappers: &mut W,
+) -> Result<Outcome, NcError>;
+```
+
+| Function | Does |
+|---|---|
+| `assemble` | Builds the pipeline and returns it. It opens no file, checks no file and takes no lock |
+| `check_images` | The image check of §5.4, step 7 |
+| `create_sinks` | Creates `egress.bin` and `dlq.bin` in `dir` where they are missing, then syncs `dir`. It leaves an existing file as it is |
+| `lock_dir` | Step 1 of §5.4: the directory test and the lock |
+| `start` | Runs a run directory: lock, start checks, the caller's wrappers, `assemble`, sinks, the run, the end checks |
+
+**The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a `Manifest` holds none, and `assemble` checks no range.
+
+**Which one to call.** `start` is the only way a run directory is run. Simulated runs, attacks on the bare engine and tests call `assemble` with seams of their own, and `check_images` and `create_sinks` first when they want the same protection. Every pipeline is built by `assemble`, so what is attacked is what runs.
+
+**Wrappers.** `Storage` has an associated file type and the pipeline builder takes its seams by value, so the wrappers are a trait with one associated type per seam. A caller implements it on whatever state its wrappers share; `NoWrappers` is for a caller that needs none. `start` calls each method once, `source`, `egress`, `dlq`, `storage` and `tick` in this order, after every start check has passed and before the engine runs. The `FileSink`s it hands over have not yet opened their files. `tick` is called inside `assemble`, which receives a function from `Settlement` to a `TickHandler`; a caller of `assemble` without a wrapper passes `Ok`. A caller can therefore observe settlement and has no way to hand over a finished handler in its place. When a method fails, `start` returns its error as it is, the engine does not run and no sink file is created.
 
 ### 5.2 Binding a run to its stream
 
@@ -157,9 +305,9 @@ Restore compares `slot_count` and `profile_id`. It checks that the record before
 
 1. **Stream to manifest.** The manifest holds the length and SHA-256 of the ingress file and every run parameter (`../world/world-design.md` §6).
 2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the SHA-256 of the manifest file, read as a little-endian `u64`; the value 0 is replaced by 1. A manifest has one text form, so a parsed manifest determines the bytes that are hashed.
-3. **Run to savepoint.** Settlement writes `RUN_TAG` into the WORLD slot at every accepted TICK. The tag is part of the slot region, so the savepoint's Merkle root covers it.
+3. **Run to savepoint.** Settlement writes `RUN_TAG` into the WORLD slot at every TICK it handles. The tag is part of the slot region, so the savepoint's Merkle root covers it.
 
-From the first accepted TICK on, a savepoint names its stream itself, wherever its files are copied. An image committed before that holds the tag 0 and is never resumed (§5.4).
+Once settlement has handled a TICK, effective or ignored, every later savepoint names its stream itself, wherever its files are copied. An image committed before that holds the tag 0 and is never resumed (§5.4).
 
 Control records carry CRCs, but the host accepts one without. A CHECKPOINT damaged after the manifest was written cannot get past link 1, whether or not it still has its CRC flag.
 
@@ -176,76 +324,90 @@ Control records carry CRCs, but the host accepts one without. A CHECKPOINT damag
 
 The sinks stay beside the savepoint. `FileSink` never syncs its parent directory, and the engine syncs the savepoint's directory only when it creates an image, so sinks elsewhere could lose their names in a power cut after a savepoint has counted their records.
 
-`../proof/proof-design.md` adds its own files to the directory and owns the command line.
+`../proof/proof-design.md` adds its own files to the directory and owns the command line. `start` neither reads nor writes a file the table does not name, and none of them changes what it does.
 
 ### 5.4 Start and resume
 
-A start and a resume are the same call. `start` performs these steps in order. A failure at any of them ends the run before the engine is given anything to write and leaves every file as it was; the one file a refused start may add is an empty `lock`.
+A start and a resume are the same call. `start` performs these steps in order, and the first failure decides the code name, the exit code and the message. A failure at any of them ends the start before a wrapper is called or the engine is given anything, and leaves every file as it was; the one file a refused start may add is an empty `lock`.
 
-| Step | Check | Exit on failure |
+| Step | Check | Code name (§5.6) |
 |---|---|---|
-| 1 | The run directory exists | 66 |
-| | An exclusive, non-blocking lock on `lock`, created if missing, is obtained | 75 when another holder has it, 74 on any other failure |
-| 2 | The topology and options are in range: a partition of the three operators, a batch size and ring capacity the engine accepts, a `stop_at_epoch` other than 0 | 64 |
-| 3 | `ingress.manifest` and `ingress.bin` exist | 66 |
-| 4 | The manifest parses, its rules version is this program's, its parameters are ones `rules-design.md` §2 accepts, and its slot plan equals the one §2.4 there derives from them | 65 |
-| 5 | The length and SHA-256 of `ingress.bin` equal the manifest's | 65 |
-| 6 | `ingress.bin` is a whole number of records, and the `status_flag`s of the last two are CHECKPOINT and END_OF_STREAM | 65 |
-| 7 | Every valid savepoint image belongs to this run (below) | 65 |
+| 1 | The run directory exists and is a directory | `NC-E-INPUT-MISSING` |
+| | The lock on `lock` is obtained | `CARD-E-LOCKED` |
+| 2 | The options are in range, in this order: a partition of the three operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
+| 3 | `ingress.manifest`, then `ingress.bin`, can be opened | `NC-E-INPUT-MISSING` when not found |
+| 4 | The world leaf's reader accepts the manifest; its rules version is this program's; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
+| 5 | The length and SHA-256 of `ingress.bin` equal the manifest's | `CARD-E-INGRESS-MISMATCH` |
+| 6 | `ingress.bin` is a whole number of records, at least two, and the `status_flag`s of the last two are CHECKPOINT and END_OF_STREAM | `CARD-E-STREAM-END` |
+| 7 | Every valid savepoint image belongs to this run (below) | `CARD-E-IMAGE-FOREIGN` or `CARD-E-IMAGE-UNTAGGED` |
+| 8 | When at least one image is valid, `egress.bin` and `dlq.bin` exist | `CARD-E-SINK-MISSING` |
 
-A read that fails for another reason than a missing file ends the start with 74.
+A file operation that fails at any step for another reason than those in the table ends the start with `NC-E-IO`.
 
-**The lock.** The engine takes none. Two processes on one directory each append to the sinks and count only their own records, and the damage can outlast both. `start` holds the lock from step 1 until it returns. The kernel releases it when the process dies, so a kill leaves nothing to clean up, and the file is never removed.
+**The lock.** The engine takes none. Two processes on one directory each append to the sinks and count only their own records, and the damage can outlast both. `lock_dir` opens `lock`, creating it if missing, and calls `std::fs::File::try_lock`, which on Linux is an exclusive, non-blocking `flock`. Such a lock belongs to the open handle: while a `DirLock` exists, every other attempt fails, from another process or from this one. `start` holds its `DirLock` until it returns. The kernel releases the lock when the process dies, so a kill leaves nothing to clean up. Nothing is written to the file, and it is never removed. Code that changes a run directory without running it takes the lock through the same function and drops it before it calls `start`.
 
 **The end of the stream (step 6).** The engine never commits at the end of the input. Records after the last CHECKPOINT would reach egress and no savepoint. The rules define the outcome of such a stream, and `assemble` runs it; `start` refuses it, because its export would not cover its egress. The step looks at `status_flag` alone. A last CHECKPOINT that the host rejects is found at the end of the run (§5.5).
 
-**The images (step 7).** `check_images` reads each image file once through the `Storage` it is given, validates those bytes with `savepoint::validate_bytes`, and takes slot 0 from the same bytes. For every valid image, the older one included, these must hold:
+**The images (step 7).** `check_images` first reads each existing image file once, `sp.a` then `sp.b`, through the `Storage` it is given. A read that fails for another reason than a missing file ends the check with `NC-E-IO`, whatever the other image holds. It validates the bytes with `savepoint::validate_bytes` and takes slot 0 from the same bytes. It then judges `sp.a` completely and after it `sp.b`, each valid image in this order; the first failure decides:
 
-- `slot_count` and profile are this run's;
-- `ingress_record_offset` lies in `1 ..=` the number of ingress records, and the record before it has the header's `barrier_timestamp_ns` as its `timestamp_ns`;
-- `WORLD.run_tag` is `RUN_TAG`.
+1. `slot_count` and profile are this run's, `slot_count` being the value derived from the manifest's parameters;
+2. `ingress_record_offset` is not 0, the given `Source` yields a record at `ingress_record_offset − 1`, and that record's `timestamp_ns` is the header's `barrier_timestamp_ns`;
+3. `WORLD.run_tag` is `RUN_TAG`.
 
-Checking both images leaves nothing unchecked for the engine to fall back on. No image, or none that is valid, passes the step: with no image file the run starts fresh, and when files exist and none is valid the engine refuses (`NC-E-SAVEPOINT-INVALID`, exit 65). It also refuses two valid images of one epoch (`NC-E-INVARIANT`, exit 70). In both refusals the engine leaves the sinks' content as it was. `start` runs the step on the plain file seams, before the caller's wrappers are applied, so a wrapper sees only what the engine does.
+A failure of 1 or 2, or a tag other than `RUN_TAG` and 0, is `CARD-E-IMAGE-FOREIGN`; the tag 0 is `CARD-E-IMAGE-UNTAGGED`. A `Source` that fails while it is read gives `NC-E-IO`. A source reports the end of the ingress by yielding no record or with `NC-E-INPUT-TRUNCATED`; both mean that the record does not exist.
 
-**An untagged image is refused.** `run_tag` is 0 in an image committed before the first accepted TICK. Nothing in it shows which stream it came from: another stream, even one with other parameters and the same `slot_count`, could be continued on it, and the next TICK would label the mixture as this run's. The message names the recovery: remove `sp.a` and `sp.b`, together with the record of commits that the proof leaf keeps beside them, and the run starts from the first record. The consequence is that a stream that commits before its first accepted TICK cannot be resumed while an image from before that TICK exists. No well-formed stream does this.
+Judging both images leaves nothing unjudged for the engine to fall back on. An image file that is not valid is not judged. When files exist and none is valid, the check passes with `Images::Invalid` and the engine refuses (`NC-E-SAVEPOINT-INVALID`, exit 65). Two valid images of one epoch that both pass are refused by the engine as well (`NC-E-INVARIANT`, exit 70). In both refusals it leaves the records in the sinks as they were.
 
-**The sinks.** After step 7, `start` creates `egress.bin` and `dlq.bin` where they are missing and syncs the run directory once, before the engine processes a record. Their names are then durable before a savepoint counts their records. What a power cut can still do is listed as not closed in `../proof/proof-design.md` §13.2.
+**An untagged image is refused.** `run_tag` is 0 in an image committed before settlement handled any TICK. Nothing in it shows which stream it came from: another stream, even one with other parameters and the same `slot_count`, could be continued on it, and the next TICK would label the mixture as this run's. The message says that the directory must be started over from the first record. The error has a code name of its own, so that a command can recognise it and say how. The consequence is that a stream that commits before its first TICK cannot be resumed while such an image exists, even beside a newer one that carries the tag. No well-formed stream does this.
 
-**The resume point** is the epoch a run starts from and the index of the first record it processes: epoch 0 and record 0 for a fresh start. `start` observes it at the source, as the engine uses it and not as step 7 would predict it. The first record is the target of the last `seek` before the first pull of processing. The epoch is the `sequence_id` of the CHECKPOINT that restore read just before that `seek`, or 0 when it read none. A run that recovered by replaying from the first record produces the same outputs as one that used its savepoint; the resume point tells them apart.
+**The sinks.** A valid image counts records in both sinks. When one of the files is gone, those records are lost, and an empty file in its place would hide it; step 8 refuses. A file that exists and is too short is the engine's to refuse (`NC-E-SINK-SHORT`). After `assemble` has returned and before the run, `start` calls `create_sinks` with `FsStorage`. It creates what is missing, which happens only when no image is valid, and syncs the directory, so the sinks' names are durable before a savepoint counts their records. `create_sinks` works through a `Storage`, so a recording one can test it and a modelled file system can use it. A failure there ends the start with `NC-E-IO`; an empty sink that was already created stays and harms nothing. What a power cut can still do is listed as not closed in `../proof/proof-design.md` §13.2.
+
+On a fresh start the engine cuts both sinks to zero, whatever they held.
+
+**The resume point** is the epoch a run starts from and the index of the first record it processes: epoch 0 and record 0 for a fresh start. `start` observes it, as the engine uses it and not as step 7 would predict it. An observer of its own stands between the engine and the source the caller's wrapper returned. It sees what the engine asks, whatever the wrapper does with it, and forwards every method of `Source` with its result, `sidecar_offset` and `restore_sidecar` included. The engine's restore calls `seek(offset − 1)`, pulls one record and calls `seek(offset)`; on a fresh start it calls `seek(0)` alone. So the first record is the target of the last `seek`, the epoch is the `sequence_id` of the record pulled before it, and a run is fresh when no record was pulled before it. A run that recovered by replaying from the first record produces the same outputs as one that used its savepoint; the resume point tells them apart.
 
 ### 5.5 End of a run
 
-`start` returns an outcome: the engine's `RunReport`, whether the run started fresh or resumed, the resume point, and a verdict. The verdict is a pass, or the list of the end checks that failed, each with the value required and the value found. A failed check is not an error of the call, since the engine did finish; the command turns it into exit 1. Printing is the proof leaf's.
+When the engine returns success, `start` returns an `Outcome`: the engine's `RunReport`, the resume point, and a verdict. The verdict is `Pass`, or `Fail` with every end check that failed, each once, in the order of `EndCheck`, with the value required and the value found. All checks that apply are made, also when the failure of one implies that of another. A failed check is not an error of the call, since the engine did finish. What a command makes of a verdict is the proof leaf's.
+
+`start` prints nothing. The one exception is outside its control: when settlement or an operator panics, Rust's panic hook writes a message to standard error before the engine catches the panic.
 
 **Checks that need no expectation**, for a run without `stop_at_epoch`:
 
-- the run stopped at END_OF_STREAM;
-- the first record processed plus `records_in` equals the number of records in `ingress.bin`. An accepted END_OF_STREAM in the middle of a stream fails this; the engine alone returns success and never reads the rest;
-- `ingress_record_offset` of the newest valid image equals the number of records less one, so the last commit covers everything before the final END_OF_STREAM. A run directory without a valid image fails this check.
-
-A run given `stop_at_epoch` `e` is judged instead by its stop reason, which must be `StopAtEpoch(g)` with `g >= e`. In a well-formed stream `g = e`.
-
-**Checks against expected values.** The caller may pass the last epoch, the number of egress records and the number of dead letters it expects. Each value given is compared with `last_epoch` of the report or with the number of records the sink holds at the end; a value not given is not checked. Which values to expect, and from what source, is the proof leaf's decision.
-
-**An epoch number that jumps ahead.** The host accepts a CHECKPOINT with any `sequence_id` above the last one, provided its CRC is valid or absent. After a jump, to 2^63 for example, every later CHECKPOINT is dead-lettered with reason 9 (`rules-design.md` §3.3) and nothing is committed again, while the engine returns success. The outputs stay right; what is lost is durability for the rest of the stream, on every restart. This leaf does not prevent it. The check on the newest image's offset fails when a CHECKPOINT follows the jump, and the expected last epoch exposes the jump in every case.
-
-### 5.6 Exit codes
-
-The codes of a run. `../proof/proof-design.md` §2 adds code 2 for its attack suites.
-
-| Code | Meaning |
+| `EndCheck` | Required |
 |---|---|
-| 0 | the run completed and its verdict is a pass |
-| 1 | the engine returned success and a check on its result failed |
-| 64 | usage: topology or options |
-| 65 | manifest, ingress or savepoint invalid, or not of this run; engine data errors |
-| 66 | input missing |
-| 70 | invariant or operator protocol violated, or a panic |
-| 74 | I/O |
-| 75 | another process holds the run directory |
-| 78 | configuration refused by the engine |
+| `Stop` | The run stopped at END_OF_STREAM |
+| `RecordsRead` | The first record processed plus `records_in`, which counts control records and dead letters too, equals the number of records in `ingress.bin`. An accepted END_OF_STREAM in the middle of a stream fails this; the engine alone returns success and never reads the rest |
+| `LastCommit` | `ingress_record_offset` of the newest valid image, the valid one with the greater epoch, equals the number of records less one, so the last commit covers everything before the final END_OF_STREAM. Without a valid image the check fails with `NoImage` as the value found |
 
-An engine error ends the process with the code the engine assigns to it. A bad partition is 64 from `start` and the engine's 78 from `assemble`, which leaves it to the pipeline builder.
+For a run given `stop_at_epoch` `e` only `Stop` is made of these three. It requires `StopAtEpoch(g)` with `g >= e`, and a failure names `StopAtEpoch(e)` as the value required. In a well-formed stream `g = e`. The engine itself refuses an `e` that is not above the restored epoch (`NC-E-USAGE`, exit 64). It does so after its restore, which has by then cut the sinks back to the committed records.
+
+**Checks against expected values.** The caller may pass the last epoch, the number of egress records and the number of dead letters it expects. `LastEpoch` compares with `last_epoch` of the report, which is the restored epoch when the run committed nothing. `EgressRecords` and `DeadLetters` compare with the number of records in the sink file at the end. They apply to every run, and a value not given is not checked. Which values to expect, and from what source, is the proof leaf's decision.
+
+The end checks read the plain files, never the caller's wrapped seams. When a read fails, `start` returns the error `NC-E-IO` and no outcome, because a check that could not be made is neither a pass nor a failure. An image file that does not exist is no failed read.
+
+**An epoch number that jumps ahead.** The host accepts a CHECKPOINT with any `sequence_id` above the last one, provided its CRC is valid or absent. After a jump, to 2^63 for example, every later CHECKPOINT is dead-lettered with reason 9 (`rules-design.md` §3.3) and nothing is committed again, while the engine returns success. The outputs stay right; what is lost is durability for the rest of the stream, on every restart. This leaf does not prevent it. `LastCommit` fails when a CHECKPOINT follows the jump, and the expected last epoch exposes the jump in every case.
+
+### 5.6 Errors
+
+Every function of §5.1 reports errors as the engine's `NcError`, which carries a code name, an exit code and a message. Names beginning with `NC-E` have the engine's meaning and exit code; those beginning with `CARD-E` are this leaf's.
+
+| Code name | Exit code | Refusal |
+|---|---|---|
+| `NC-E-USAGE` | 64 | An option is out of range |
+| `NC-E-INPUT-MISSING` | 66 | The run directory, `ingress.manifest` or `ingress.bin` does not exist, or the path of the directory names something else |
+| `NC-E-IO` | 74 | A file operation failed |
+| `CARD-E-LOCKED` | 75 | The lock on the run directory is held |
+| `CARD-E-MANIFEST` | 65 | The manifest is not acceptable: text, a parameter, rules version or slot plan |
+| `CARD-E-INGRESS-MISMATCH` | 65 | `ingress.bin` is not the file the manifest describes |
+| `CARD-E-STREAM-END` | 65 | The stream does not end with a CHECKPOINT and END_OF_STREAM |
+| `CARD-E-IMAGE-FOREIGN` | 65 | A valid savepoint image belongs to another run |
+| `CARD-E-IMAGE-UNTAGGED` | 65 | A valid savepoint image does not show which run it belongs to |
+| `CARD-E-SINK-MISSING` | 65 | A sink file is gone whose records a valid image counts |
+
+An error of the engine is returned as it is, for example `NC-E-SAVEPOINT-INVALID` and `NC-E-SINK-SHORT` (65), `NC-E-INVARIANT` (70) or `NC-E-PARTITION` (78). The last can come only from a direct call of `assemble`, which leaves the options to the pipeline builder; `start` has refused them with `NC-E-USAGE` before. An error of a caller's wrapper is returned as it is too.
+
+The exit code of a command, including what a failed verdict gives, is defined in `../proof/proof-design.md` §2.
 
 ## 6. Engine Contract Relied On
 
@@ -275,22 +437,32 @@ An engine error ends the process with the code the engine assigns to it. A bad p
 | **Work finding** | A scan of all accounts and approval blocks | An index from the start | The scan is short, evidently right, and the reference an index is tested against. |
 | **Run constants** | Taken by `assemble` from the parsed manifest, held by operators and handler | Passed by the caller beside the manifest; stored in the WORLD slot by a first record | Constants from a second source could differ from the manifest's while the tag still matched. An operator cannot read the WORLD slot, so it needs them at construction anyway. |
 | **Parameters out of range** | A manifest that holds them is refused with 65 | Exit 64, as for a caller's value | The caller passes no parameter. What is wrong is a file. |
-| **Functions** | `assemble` builds and checks no file; `start` checks and runs; `check_images` stands alone | One function that builds and checks | A simulated run has no run directory, and an attack on the bare engine must be able to leave the guards out. Both still use the one place where a pipeline is built. |
+| **Functions** | `assemble` builds and checks no file; `start` checks and runs; `check_images`, `create_sinks` and `lock_dir` stand alone | One function that builds and checks | A simulated run has no run directory, and an attack on the bare engine must be able to leave the guards out. Both still use the one place where a pipeline is built. |
 | **What `start` returns** | The outcome of a finished run | A pipeline for the caller to run and judge | The lock, the resume point and the end checks then cannot be forgotten. |
+| **Shape of the wrappers** | A trait with one associated type per seam | Boxed trait objects; one generic function per seam | The engine implements its seam traits for no box, and `Storage` has an associated type. Separate closures would each need a share of the caller's state. |
 | **Tick wrapper** | A function from `Settlement` to a handler, applied inside `assemble` | A finished handler passed by the caller | A finished handler could leave settlement out without anyone noticing. |
+| **Operators** | Cannot be wrapped | A wrapper for each chain index | Nothing needs one: the seams show when a record enters and leaves. It would put foreign code into the decision path. |
+| **A wrapper that fails** | `start` returns its error unchanged | A code name of this leaf | The caller knows its own error best. |
+| **Where the resume point is observed** | Between the engine and the caller's wrapped source | Between the wrapper and the file | A wrapper that buffers or moves a `seek` would falsify what is reported about the engine. |
+| **Error type** | The engine's `NcError`, with names of this leaf where the engine has none | An error type of its own; exit codes alone | One type reaches the command, whoever refused. An exit code alone cannot tell an untagged image from a foreign one. |
 | **Report of a run** | Values in the outcome | Lines printed by `start` | Attack suites compare values. Printing belongs to the command. |
+| **No valid image at the end** | One failed check, `LastCommit`, with `NoImage` as the value found | A check of its own beside `LastCommit` | It is one question with one answer. |
+| **End check that cannot read its file** | An error | A failed verdict | A failed verdict says that something is wrong with the run. Here nothing is known. |
+| **Bounds in settlement** | Checked for all accounts before the first write | Checked at each account as it is reached | A panic then leaves a table that can be examined as it was. Given up: one more pass over AUTH and LEDGER. |
 | **Failed end check** | A verdict in the outcome | An error of the call | The engine finished and its files are complete. The caller needs the report to say what is wrong with them. |
 | **Expected values** | Passed in by the caller, each optional | Read from the manifest or the oracle by this leaf | Where an expectation comes from depends on the stream, which the proof leaf knows. This leaf stays free of the oracle. |
 | **Binding tag** | 8 bytes in the WORLD slot | The manifest hash in a file beside the savepoint; the full 32-byte hash in the slot | A file beside the savepoint can be paired with the wrong images. Eight bytes are ample against accident, and forgery is not a threat here. |
 | **Hashing the ingress at every start** | Yes | Only at the first start; trusting its length | A changed ingress is exactly what restore does not notice. The cost is one sequential read, counted in the measured recovery time. |
 | **Untagged image** | Refused; the message names the recovery | Accepted on the other checks; verified by replaying the ingress prefix and comparing the state root; discarded automatically | Accepting it allows a stream to continue on another's accounts and be relabelled as its own. The replay is the strongest check and needs a second pipeline inside the start path; it is the candidate if streams that commit before their first TICK come to matter. Discarding deletes files on a guess. |
+| **One image unreadable, the other foreign** | The failed read decides | The foreign image decides; the first file in order decides | Both files are read before either is judged, so the answer does not depend on which file is which. |
+| **A sink file missing beside a valid image** | Refused | Created empty, leaving the refusal to the engine's length check | The engine refuses only when the image counts at least one record in it, and by then the new file hides that one was lost. |
 | **Images checked** | Every valid one | The newest only | If the newest becomes unreadable between the check and the restore, the engine falls back to the older one. |
 | **Reading the images twice at start** | `check_images` reads them, then the engine | A check inside the handler at its first TICK | By then the engine has truncated the sinks. A refusal must come before any change. |
 | **A stream that does not end CHECKPOINT, END_OF_STREAM** | `start` refuses it; `assemble` runs it | Accepting it and reporting the uncovered tail | Its export would not cover its egress, so its digest would describe two different points of the stream. |
-| **How step 6 recognises the last CHECKPOINT** | By `status_flag` alone | The full host validation of the last two records | Whether a CHECKPOINT commits depends on all that precede it, so no look at the end settles it. The check on the newest image's offset does. |
-| **Lock** | An exclusive lock on a file in the run directory, held by `start` | No lock and a warning in the README; a file holding the process id | Overlapping runs leave the outputs wrong for good while one of them exits 0, and restarting a process that only seems dead is ordinary operation. A process id outlives a kill and can be reused. |
+| **How step 6 recognises the last CHECKPOINT** | By `status_flag` alone | The full host validation of the last two records | Whether a CHECKPOINT commits depends on all that precede it, so no look at the end settles it. `LastCommit` does. |
+| **Lock** | `flock` through `File::try_lock` on a file in the run directory, held by `start` | No lock and a warning in the README; a file holding the process id; an `fcntl` record lock | Overlapping runs leave the outputs wrong for good while one of them exits 0, and restarting a process that only seems dead is ordinary operation. A process id outlives a kill and can be reused. A record lock does not keep out a second `start` in the same process. |
 | **Exit code when the lock is held** | 75 | 74 | Nothing is broken, and trying again later can succeed. A caller can tell the two apart. |
-| **Creating the sinks** | After the start checks, followed by one directory sync | Opening them first; leaving creation to the engine's first use | Opened first, a refused start leaves empty files. Left to the engine, a savepoint may be durable before the sinks' names are. |
+| **Creating the sinks** | After `assemble`, followed by one directory sync, in a function over a `Storage` | Opening them first; leaving creation to the engine's first use; a system call trace as the only test | Opened first, a refused start leaves empty files. Left to the engine, a savepoint may be durable before the sinks' names are. |
 | **Epoch of the resume point** | From the CHECKPOINT record restore read | From the image step 7 read; `last_epoch` less `epochs_committed` | The first reports what should have been resumed. The second is wrong when epoch numbers have gaps. |
 
 ## 8. Open Questions & Future Decisions
@@ -308,7 +480,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | 5 | `NC-CORE-RT` | Access to a second slot with dirty tracking, or a guard on `apply_batch(&StateTable)`, whose writes to other slots are not marked dirty | Not used |
 | 6 | `NC-CORE-ABI` | A reason code chosen by the application on `REJECT` | One reason, 11; the cause is found again from the dead letter |
 | 7 | `NC-CORE-STATE` | An exclusive lock on the savepoint base, or a documented statement that the caller must provide one | The lock of §5.4 |
-| 8 | `NC-CORE-ABI` | A bound on how far a CHECKPOINT's epoch id may jump ahead, or a report that it did | §5.5 exposes it at the end of the run |
+| 8 | `NC-CORE-ABI` | A bound on how far a CHECKPOINT's epoch id may jump ahead, or a report that it did | The end checks expose it (§5.5) |
 | 9 | `NC-CORE-STATE` | A digest of the committed egress and dead letters per epoch, in the savepoint header, compared at restore | Damage to committed sinks is found by verifying a finished run (§5.2) |
 
 ### Deferred
@@ -322,7 +494,9 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 |---|---|
 | `OPS` | §3: operators, masks, scratch, verdicts |
 | `TICK` | §4: the settlement handler |
-| `RUN` | §2, §5: assembly, binding, lock, start and resume, end of run, exit codes |
+| `RUN` | §2, §5: interface, binding, lock, start and resume, end of run, errors |
+
+Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation are tested with a counting allocator.
 
 ## 10. References
 

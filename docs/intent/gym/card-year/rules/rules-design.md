@@ -39,17 +39,17 @@ The rules version is `1`. It changes whenever a layout, constant or rule here ch
 | Open-to-buy | Credit limit minus posted balance minus holds |
 | Decision log | Sixteen 4-bit entries on the account: the response codes given in the current window |
 
-"Slot `x`.`field`" names a field of §4. All integers are little-endian. `i64`, `u32` and so on give width and signedness. Bit 0 is the least significant.
+"Slot `x`.`field`" names a field of §4. All integers are little-endian. `i64`, `u32` and so on give width and signedness. Bit 0 is the least significant. The range `a ..= b` includes `b`; the byte range `a..b` of a slot or payload excludes `b`.
 
 ## 2. Run Parameters, Time, Money, Identifiers
 
 ### 2.1 Run parameters
 
-A run has these parameters. They are fixed for its life, and both programs receive them beside the stream. A program given a value outside the accepted range refuses the run before it reads a record.
+A run has these parameters. They are fixed for its life, and both programs receive them beside the stream. A program given a value outside the accepted range *refuses the run*: it applies no record, and writes or changes no byte of egress, of the dead letters or of any table. Exit statuses are the engine leaf's.
 
 | Name | Meaning | Accepted | Slice default |
 |---|---|---|---|
-| `A` | number of accounts, numbered `0 .. A-1` | `1 ..`, bounded by the id plan | 1,000 |
+| `A` | number of accounts, numbered `0 ..= A − 1` | from 1, bounded by the id plan | 1,000 |
 | `START_DAY` | first day of the range, in days since 1970-01-01 | `1 ..= 60,000` | 21,184 (2028-01-01) |
 | `DAYS` | days in the range | `1 ..= 3,660` | 31 |
 | `N` | approvals per account: how many authorization requests an account can make in the run | `1 ..= 65,535` | 256 |
@@ -58,7 +58,7 @@ A run has these parameters. They are fixed for its life, and both programs recei
 
 `C`, the statement slots per account, is derived: the number of calendar months that contain at least one day of the range (1 for the slice, 12 for a calendar year).
 
-`RUN_TAG` is copied into the WORLD slot (§6.1) and influences nothing else.
+`RUN_TAG` has no default: it is given for every run, and a run without one is refused. It is copied into the WORLD slot (§6.1) and influences nothing else.
 
 ### 2.2 Time
 
@@ -73,7 +73,7 @@ A run has these parameters. They are fixed for its life, and both programs recei
 
 - Money is a whole number of cents of one currency, the US dollar.
 - `MAX_AMOUNT = 99,999,999` cents. Every amount and credit limit on a data record lies in `1 ..= MAX_AMOUNT`, or the leg is rejected before it changes anything (§3.4).
-- Arithmetic wraps in two's complement and division truncates toward zero, as everywhere in the repository, but no sum of money and no count kept for an account can reach a wrap. An account posts at most `N` clearings, so its balance and its holds stay below `65,535 × 10^8 < 2^43`. At most 16 requests are approved per account and window, so a window's holds stay below `1.6 × 10^9 < 2^32`. The two counts of TICKs in the WORLD slot are the exception: a stream has no greatest number of TICKs, so they count modulo `2^32` (§4.2).
+- Arithmetic wraps in two's complement and division truncates toward zero, as everywhere in the repository, but no sum of money and no count kept for an account can reach a wrap. An account posts at most `N` clearings, so its balance and its holds stay below `65,535 × 10^8 < 2^43`. At most 16 requests are approved per account and window, so a window's holds stay below `1.6 × 10^9 < 2^32`. The two counts of TICKs in the WORLD slot are the exception: a stream has no greatest number of TICKs, so they count modulo `2^32` (§4.2). Wrapping applies to what is stored in a field. Comparisons and range bounds, such as `window_base + 16`, are exact: they are computed in a width that cannot overflow.
 
 ### 2.4 Identifiers and the id plan
 
@@ -84,8 +84,8 @@ One table of `slot_count` slots holds every entity. The kind of a slot follows f
 | WORLD | `0` | the run |
 | AUTH | `auth(a) = 1 + a` | account `a`, real-time side |
 | LEDGER | `ledger(a) = 1 + A + a` | account `a`, books |
-| STATEMENT | `statement(a, c) = 1 + 2A + a × C + c` | account `a`, cycle `c` in `0 .. C-1` |
-| APPROVAL | `approval(a, n) = 1 + 2A + A × C + a × N + n` | account `a`, request number `n` in `0 .. N-1` |
+| STATEMENT | `statement(a, c) = 1 + 2A + a × C + c` | account `a`, cycle `c` in `0 ..= C − 1` |
+| APPROVAL | `approval(a, n) = 1 + 2A + A × C + a × N + n` | account `a`, request number `n` in `0 ..= N − 1` |
 
 `slot_count = 1 + A × (2 + C + N)`, computed without overflow, must be at most `2^32 − 1`. Parameters that exceed it are refused like a value out of range.
 
@@ -116,7 +116,7 @@ Every record is 128 bytes.
 | 48 | 16 × u8 | `op_scratch` | 0 | 0 |
 | 64 | 64 × u8 | `payload` | §3.2 | 0 |
 
-`record_crc32` is CRC-32/ISO-HDLC (reflected polynomial `0x04C11DB7`, initial value and final XOR `0xFFFFFFFF`; the CRC of zlib) over all 128 bytes with bytes 40 to 43 taken as zero.
+`record_crc32` is CRC-32/ISO-HDLC (polynomial `0x04C11DB7` processed bit-reflected, that is, with the reflected constant `0xEDB88320`; initial value and final XOR `0xFFFFFFFF`; `0xCBF43926` for the nine ASCII bytes `123456789`; the CRC of zlib) over all 128 bytes with bytes 40 to 43 taken as zero.
 
 The two right-hand columns of the table are what a producer writes. §3.3 and §3.4 alone decide acceptance: they check neither the `timestamp_ns` of a control record, nor the `sequence_id` of a TICK, an END_OF_STREAM or a data record.
 
@@ -159,7 +159,7 @@ Records are read in stream order. For each, the first failing check below sends 
 | 7 (data) | `layout_id` is not `0xA0` | 7 |
 | 8 (data) | `domain_id >= slot_count` | 8 |
 
-A control record that passes is accepted: a TICK acts as §6 says, a CHECKPOINT commits the table as it stands and changes no slot, and END_OF_STREAM ends the run. Nothing after an accepted END_OF_STREAM is read. A stream without one ends at its last complete record; 1 to 127 bytes after that are not a record: they reach neither output and change no slot, and the program that reads the file reports a truncated input after handling the complete records. A control record without `CRC_PRESENT` passes check 1.
+A control record that passes is accepted: a TICK acts as §6 says, a CHECKPOINT commits the table as it stands and changes no slot, and END_OF_STREAM ends the run. Only an accepted CHECKPOINT commits a table; neither END_OF_STREAM nor the end of the input does. Nothing after an accepted END_OF_STREAM is applied. A stream without one ends at its last complete record. When 1 to 127 bytes follow that record, they are not a record: every complete record is applied, no byte of the partial one affects egress, the dead letters or a slot, and the run does not end as complete, because the program that reads the input fails. A program that knows the length of its input may refuse it before the first record instead. A control record without `CRC_PRESENT` passes check 1.
 
 ### 3.4 Acceptance: application checks
 
@@ -182,7 +182,7 @@ All failures share reason 11, so their order cannot be observed. A leg that pass
 - **Dead letters.** The input record byte for byte, except byte 45 (`dlq_op_index`) and bytes 46 to 47 (`dlq_reason`). The CRC is not recomputed.
 - **Egress.** An approved `AUTH_DECIDE` leg (§5.2), byte for byte, except `status_flag = 0x02` and `record_crc32` recomputed over the changed record.
 
-Both files hold records in stream order. No other record is written anywhere.
+Each of the two outputs is a sequence of 128-byte records in stream order, with nothing before, between or after them. No other record is written anywhere. A table is `slot_count × 64` bytes in slot order; how a table is kept in files is the engine's affair.
 
 ### 3.6 Known-answer record
 
@@ -238,7 +238,7 @@ WORLD, LEDGER and STATEMENT are written at settlement only, in any byte.
 | 4 | u16 | `window_next` | I | one more than the highest request number offered, never below `window_base` |
 | 6 | 2 × u8 | reserved | — | |
 | 8 | i64 | `open_to_buy` | I, S | credit limit minus posted balance minus confirmed holds, as each settlement step leaves it; an opening adds the limit (§5.1) |
-| 16 | u64 | `decision_log` | I, S | entry `i` in bits `4i .. 4i+3`: 0 or the response code of request `window_base + i` |
+| 16 | u64 | `decision_log` | I, S | entry `i` in bits `4i ..= 4i + 3`: 0 or the response code of request `window_base + i` |
 | 24 | u32 | `credit_limit` | I | cents |
 | 28 | u32 | `holds_window` | I, S | sum of the amounts approved in this window |
 | 32 | 8 × u8 | reserved (network) | — | |
@@ -392,7 +392,7 @@ A break in step 2 means the two legs of some request disagree about the amount, 
 
 ### 6.3 Approvals of account `a`
 
-For each approval of the account, in ascending request number, two rules in this order. Each applies at most once per step.
+For each approval of the account, in ascending request number, two rules in this order. Each applies at most once per step, and each takes its conditions and operands from the slot as it stands when the rule begins: the post rule sees what the confirm rule left, and none of its own effects.
 
 **Confirm.** When `state = PENDING`, `legs` bit 0 is set and `response` is not 0:
 
@@ -409,14 +409,14 @@ For each approval of the account, in ascending request number, two rules in this
 
 and in every case `posted = k`, `LEDGER.posted_balance += k`, `LEDGER.cycle_purchases += k`, `LEDGER.cycle_purchase_count += 1`.
 
-`settled_s` becomes the stored second of `S` whenever either rule applied.
+`settled_s` becomes the stored second of `S` whenever either rule applied. `flags` is written once, by the step that posts, and no later step changes it. A settlement step changes no byte that §6 does not name, and a leg none that §5 does not name.
 
 Consequences:
 
 - A clearing is posted in full at the first settlement step after it arrives, whatever the approval's state, also above the approved amount and also when the account is not open. It is flagged, never lost.
 - The presentment is final: a clearing below the approved amount releases the whole hold.
 - A request and its clearing that arrive in one window are confirmed and cleared in the same step.
-- An approval cleared without a confirmed approval stays `CLEARED` when the missing leg or decision arrives later, and no hold is created.
+- An approval cleared without a confirmed approval stays `CLEARED` when the missing leg or decision arrives later, and no hold is created. It keeps the flag `NO_APPROVAL`.
 - An approved request whose `AUTH_RECORD` leg arrives in a later window is confirmed, and its hold created, at the step that ends that later window.
 
 ### 6.4 Day boundary: cycle close and statement
@@ -438,7 +438,7 @@ Consequences:
 then `LEDGER.cycle_purchases = 0`, `LEDGER.cycle_purchase_count = 0`, `LEDGER.cycles_closed = c + 1`.
 
 - `c < C` always holds: an account closes at most once per calendar month, and `C` counts the months of the range.
-- Everything in the window that ends at midnight is posted before the day closes, so it is on that day's statement. When one step closes several days, all its postings fall in the first cycle it closes.
+- Everything in the window that ends at midnight is posted before the day closes, so it is on that day's statement. When one step closes several cycles of an account, all its postings are among the purchases of the first and of no other; `new_balance` includes them on each.
 - A statement is cut for every open account in every cycle, also with a zero balance.
 - The first cycle runs from the opening to the first cycle day, and may be short. An account opened in a window that closes several days takes part in all of them, also in those before its opening: `status` is read at the step, and no slot stores when an account was opened.
 - Purchases posted after an account's last cycle close of the range stay in `cycle_purchases` and are on no statement of the run.
@@ -489,7 +489,7 @@ For a well-formed stream (§9), `recon_breaks` and `ticks_ignored` are also 0 an
 
 ## 8. Determinism
 
-Every byte of every slot at every barrier, and every egress and dead-letter record, is a function of the run parameters and the records before that point. It does not depend on how many records are handled at a time, on how the work is divided between threads, on queue sizes, on how an implementation finds the approvals and accounts that need work, or on whether the run was stopped and resumed. An implementation may skip a slot that §6 would leave unchanged, and may treat accounts in any order within a sub-step of §6.1, because accounts share no slot but WORLD and add to it only by summation.
+Every byte of every slot at every barrier, and every egress and dead-letter record, is a function of the run parameters and the records before that point. It does not depend on how many records are handled at a time, on how the work is divided between threads, on queue sizes, on how an implementation finds the approvals and accounts that need work, or on whether the run was stopped and resumed: the table at every barrier after the point of resumption, and the whole of both outputs, are then those of a run that was never stopped. An implementation may skip a slot that §6 would leave unchanged, and may treat accounts in any order within a sub-step of §6.1, because accounts share no slot but WORLD and add to it only by summation.
 
 ## 9. Well-Formed Streams
 
@@ -623,6 +623,9 @@ The properties of §9 are requirements on the generator and belong to `../world/
 | **A leg without effect and the clean barrier** | Any accepted data record makes the barrier not clean | Only one that changed a slot | Acceptance is decided from the record alone. Whether a leg changed its slot is known only to a program that follows the state. Given up: V14 to V16 are not claimed at some barriers where they hold. |
 | **Clearings of a well-formed stream** | Each stands after both legs of the approved request it names | Anywhere in the stream | A clearing that settles a window before its request is posted with `NO_APPROVAL`, so a stream described as well formed would contain a flagged approval. |
 | **Parameters out of range** | The run is refused before the first record | Clamping them to the range | A clamped run would answer a question nobody asked, and two programs could clamp differently. |
+| **Flags of a posted approval** | Written by the step that posts, then frozen | Deriving them again at each step from response, legs and amounts | The flag records how the clearing was posted. An approval that arrives later does not change that, and nobody would see that it had been irregular. |
+| **Partial record at the end** | The complete records are applied and the program fails | Ending as complete with a message | A cut file would pass for a whole one. |
+| **Default `RUN_TAG`** | None; it must be given | A fixed value such as 1 | A default would bind unrelated runs to one another. |
 | **Counts of TICKs** | Modulo `2^32` | Stopping at the greatest value; `u64` fields | Every stream has an outcome without a special case, and no realistic run comes near the bound. |
 | **Stored times** | Whole seconds in a `u32` | Nanoseconds in a `u64` | Two times per approval leave room for the reversal fields. |
 
