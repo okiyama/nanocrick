@@ -629,6 +629,31 @@ fn a_command_that_fails_is_an_error_of_the_case_and_never_a_result() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-650
+#[test]
+fn an_image_that_is_missing_or_cannot_be_read_is_an_error_of_the_case() {
+    let p0 = payment_case("P0");
+    let damages = [("all", "rm \"$3\"/images/*"), ("one", "rm \"$(ls \"$3\"/images/* | head -n 1)\""), ("cut", "truncate -s 5000 \"$(ls \"$3\"/images/* | head -n 1)\"")];
+    for (name, damage) in damages {
+        let dir = scratch(&format!("images-{name}"));
+        let program = CardYear { binary: logging(&dir, "", damage), scratch: dir.join("runs") };
+        let e = program.pipeline("P0", &p0).err().unwrap_or_else(|| panic!("{name}: the run passes for whole"));
+        assert!(e.message.contains("epoch 1"), "{name}: {e}");
+    }
+}
+
+// The run that starts over ends with the same sinks and slots, so only where it began tells them apart.
+// @spec NC-GYM-CARD-PROOF-611
+#[test]
+fn a_second_run_that_starts_over_is_an_error_of_the_stopped_case() {
+    let dir = scratch("second-run-fresh");
+    let program = CardYear { binary: logging(&dir, "[ \"$1\" = run ] && set -- \"$@\" --fresh", ""), scratch: dir.join("runs") };
+    let e = program.stopped("P2", &payment_case("P2"), 25).err().expect("the second run started over");
+    assert!(e.message.contains("epoch 25"), "{e}");
+    let log = logged(&dir);
+    assert!(log.len() == 2 && log[1][..2] == ["0", "run"] && log[1].last().unwrap() == "--fresh", "{log:?}");
+}
+
 /// Runs a payment case from a savepoint of epoch 25 in which one field of the LEDGER slot was changed.
 fn from_a_wrong_table(name: &str, version: u32, byte: usize) -> Vec<String> {
     let (dir, stream) = (scratch(name), payment_case("P0").at_version(version));
@@ -639,7 +664,16 @@ fn from_a_wrong_table(name: &str, version: u32, byte: usize) -> Vec<String> {
     let e = card_year(&life);
     assert_eq!(e.code, 0, "{}", e.text);
     alter(&pair_file(&prepared, 25), |file| file[4096 + 3 * 64 + byte] ^= 4);
-    let copy = format!("[ \"$1\" = run ] && cp '{0}'/sp.* '{0}'/*.bin '{0}'/epochs.tsv \"$3\"", prepared.display());
+    // `life` keeps no images and the case wants one of every epoch, so a whole run gives those up to 25.
+    let whole = dir.join("whole");
+    stream.write(&whole, "p0").unwrap();
+    assert_eq!(card_year(&["run", "--dir", whole.to_str().unwrap(), "--keep-images", "all"]).code, 0);
+    std::fs::create_dir(prepared.join("images")).unwrap();
+    for epoch in 1..=25 {
+        let image = format!("images/epoch-{epoch}.img");
+        std::fs::rename(whole.join(&image), prepared.join(&image)).unwrap();
+    }
+    let copy = format!("[ \"$1\" = run ] && cp -r '{0}'/images '{0}'/sp.* '{0}'/*.bin '{0}'/epochs.tsv \"$3\"", prepared.display());
     let program = CardYear { binary: logging(&dir, &copy, ""), scratch: dir.join("runs") };
     let ran = program.pipeline("P0", &stream).unwrap();
     assert!(!ran.comparison.passed(), "the oracle's table is another");
