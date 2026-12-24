@@ -1233,7 +1233,21 @@ macro_rules! check_accessors {
     }};
 }
 
-/// `check_accessors!`, and `reserved_is_zero` over every byte.
+/// `check_accessors!`, and the reserved ranges of a slot kind at rules version 1 over every byte.
+macro_rules! check_slot_view {
+    ($kind:ident, $view:ident, $rows:expr, $($accessors:tt)*) => {{
+        check_accessors!($view, $rows, $($accessors)*);
+        let zero_there = |b: &[u8; 64]| reserved(SlotKind::$kind, 1).iter().all(|r| r.clone().all(|i| b[i] == 0));
+        for byte in 0..64 {
+            let mut b = [0u8; 64];
+            b[byte] = 0x80;
+            assert_eq!(zero_there(&b), row_of($rows, byte).is_some(), "byte {byte} of {}", stringify!($view));
+        }
+        assert!(zero_there(&[0u8; 64]));
+    }};
+}
+
+/// `check_accessors!`, and `reserved_is_zero` over every byte of a payload view.
 macro_rules! check_view {
     ($view:ident, $rows:expr, $($accessors:tt)*) => {{
         check_accessors!($view, $rows, $($accessors)*);
@@ -1249,8 +1263,8 @@ macro_rules! check_view {
 // @spec NC-GYM-CARD-RULES-WIRE-102
 #[test]
 fn the_world_slot_is_laid_out_as_the_rules_say() {
-    check_view!(
-        WorldSlot, WORLD, run_tag set_run_tag u64, last_settle_ns set_last_settle_ns u64, windows_settled set_windows_settled u32,
+    check_slot_view!(
+        World, WorldSlot, WORLD, run_tag set_run_tag u64, last_settle_ns set_last_settle_ns u64, windows_settled set_windows_settled u32,
         days_closed set_days_closed u32, ticks_ignored set_ticks_ignored u32, recon_breaks set_recon_breaks u32,
     );
 }
@@ -1258,8 +1272,8 @@ fn the_world_slot_is_laid_out_as_the_rules_say() {
 // @spec NC-GYM-CARD-RULES-WIRE-103
 #[test]
 fn an_auth_slot_is_laid_out_as_the_rules_say() {
-    check_view!(
-        AuthSlot, AUTH, status set_status u8, cycle_day set_cycle_day u8, window_base set_window_base u16, window_next set_window_next u16,
+    check_slot_view!(
+        Auth, AuthSlot, AUTH, status set_status u8, cycle_day set_cycle_day u8, window_base set_window_base u16, window_next set_window_next u16,
         open_to_buy set_open_to_buy i64, decision_log set_decision_log u64, credit_limit set_credit_limit u32, holds_window set_holds_window u32,
     );
 }
@@ -1267,8 +1281,8 @@ fn an_auth_slot_is_laid_out_as_the_rules_say() {
 // @spec NC-GYM-CARD-RULES-WIRE-104
 #[test]
 fn a_ledger_slot_is_laid_out_as_the_rules_say() {
-    check_view!(
-        LedgerSlot, LEDGER, posted_balance set_posted_balance i64, confirmed_holds set_confirmed_holds i64, cycle_purchases set_cycle_purchases i64,
+    check_slot_view!(
+        Ledger, LedgerSlot, LEDGER, posted_balance set_posted_balance i64, confirmed_holds set_confirmed_holds i64, cycle_purchases set_cycle_purchases i64,
         cycles_closed set_cycles_closed u16, cycle_purchase_count set_cycle_purchase_count u16,
     );
 }
@@ -1276,8 +1290,8 @@ fn a_ledger_slot_is_laid_out_as_the_rules_say() {
 // @spec NC-GYM-CARD-RULES-WIRE-105
 #[test]
 fn a_statement_slot_is_laid_out_as_the_rules_say() {
-    check_view!(
-        StatementSlot, STATEMENT, previous_balance set_previous_balance i64, purchases set_purchases i64, new_balance set_new_balance i64,
+    check_slot_view!(
+        Statement, StatementSlot, STATEMENT, previous_balance set_previous_balance i64, purchases set_purchases i64, new_balance set_new_balance i64,
         closing_day set_closing_day u32, cut_day set_cut_day u32, due_day set_due_day u32, purchase_count set_purchase_count u16,
         cycle_index set_cycle_index u16, status set_status u8,
     );
@@ -1420,8 +1434,8 @@ fn the_constants_of_version_2_are_those_of_the_rules() {
 // @spec NC-GYM-CARD-RULES-WIRE-106
 #[test]
 fn an_approval_slot_is_laid_out_as_the_rules_say() {
-    check_view!(
-        ApprovalSlot, APPROVAL, legs set_legs u8, mcc set_mcc u16, request_amount set_request_amount u32, request_s set_request_s u32,
+    check_slot_view!(
+        Approval, ApprovalSlot, APPROVAL, legs set_legs u8, mcc set_mcc u16, request_amount set_request_amount u32, request_s set_request_s u32,
         merchant set_merchant u32, clearing_amount set_clearing_amount u32, clearing_s set_clearing_s u32, state set_state u8,
         response set_response u8, flags set_flags u8, hold set_hold u32, posted set_posted u32, settled_s set_settled_s u32,
     );

@@ -1,10 +1,11 @@
 // lane: proof-attacks
-//! The altered streams of the engine attacks (`proof-design.md` §10). Every function takes the bytes of an
-//! ingress and changes nothing but what its line of the table names.
+//! The altered streams of the engine attacks (`proof-design.md` §10), and the forged image of N13. Every function
+//! that alters a stream takes the bytes of an ingress and changes nothing but what its line of the table names.
 //!
 //! They are made for the well-formed fixture `short`. A stream without the records an edit is about is a defect
 //! of the caller, and the functions panic.
 
+use super::super::image::{export_bytes, Image};
 use crate::wire::record::{end_of_stream, from_bytes, is_sealed, reseal, to_bytes, Leg};
 use crate::wire::RecordKind;
 use nanocrick::abi::{status, NC_RECFLAG_CRC_PRESENT};
@@ -183,4 +184,19 @@ pub fn checkpoint_before_first_tick(base: &[u8]) -> Edited {
     let moved = records.remove(checkpoint);
     records.insert(tick, moved);
     edited("n12-first-checkpoint", &records, tick)
+}
+
+/// N13 (b): directly after the first approval at or after `cursor`. `egress` holds the ingress positions of the
+/// records the base writes to egress, in ascending order.
+pub fn after_next_approval(egress: &[u64], cursor: u64) -> Option<u64> {
+    egress.iter().find(|p| **p >= cursor).map(|p| p.wrapping_add(1))
+}
+
+/// N13: a valid savepoint image with epoch 0 and, when one is given, another ingress offset. The header CRC is made
+/// to match, and no byte of the state changes.
+pub fn epoch_0(image: &[u8], offset: Option<u64>) -> Vec<u8> {
+    let mut image = Image::from_bytes(image).expect("a valid image");
+    image.header.epoch_id = 0;
+    image.header.ingress_record_offset = offset.unwrap_or(image.header.ingress_record_offset);
+    export_bytes(&image)
 }

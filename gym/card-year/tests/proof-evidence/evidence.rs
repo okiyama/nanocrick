@@ -395,8 +395,8 @@ fn an_entry_left_out_or_with_a_heading_of_another_form_is_reported() {
     }
 }
 
-/// A file with an entry of the class `engine` for each of the nine behaviours.
-fn nine() -> String {
+/// A file with an entry of the class `engine` for each of the ten behaviours.
+fn ten() -> String {
     let entry = |(n, (what, attack)): (usize, &(&str, &str))| {
         let status = if attack.ends_with("N2") { "open" } else { "mitigated" };
         format!("## B-{n:03} {what}\n\n- Class: engine\n- Status: {status}\n- Guard: none; see\n  {attack}.\n\n")
@@ -407,15 +407,15 @@ fn nine() -> String {
 // @spec NC-GYM-CARD-PROOF-407, NC-GYM-CARD-PROOF-408
 #[test]
 fn a_behaviour_of_the_engine_without_an_entry_and_a_closed_entry_for_altered_sinks_are_reported() {
-    assert_eq!(missing_breaks(&nine()), Vec::<String>::new());
+    assert_eq!(missing_breaks(&ten()), Vec::<String>::new());
     for (what, attack) in ENGINE_BREAKS {
         for (from, to) in [(format!("{attack}."), "engine attack N99.".to_owned()), (format!("{what}\n\n- Class: engine"), format!("{what}\n\n- Class: harness"))] {
-            let found = missing_breaks(&nine().replace(&from, &to));
+            let found = missing_breaks(&ten().replace(&from, &to));
             assert!(found.len() == 1 && found[0].contains(what), "{what}: {found:?}");
         }
     }
     for status in ["fixed", "mitigated", "not reproduced"] {
-        let found = missing_breaks(&nine().replace("Status: open", &format!("Status: {status}")));
+        let found = missing_breaks(&ten().replace("Status: open", &format!("Status: {status}")));
         assert!(found.len() == 1 && found[0].contains("altered committed sinks") && found[0].contains("open"), "{status}: {found:?}");
     }
 }

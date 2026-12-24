@@ -157,7 +157,6 @@ fn assert_case_of_the_matrix(scale: Scale, id: &str, assertion: &str) {
 
 // @spec NC-GYM-CARD-PROOF-618
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run() {
     assert_case_of_the_matrix(Scale::Fast, "hostile-payments:2,1/b1/r1/v1", "cells-equal");
     assert_case_of_the_matrix(Scale::Fast, "hostile-payments:process/1,1,1", "processes-equal");
@@ -606,7 +605,6 @@ fn payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_p
 // The oracle says which records are accepted; that the pipeline agrees with it is another suite's claim.
 // @spec NC-GYM-CARD-PROOF-635, NC-GYM-CARD-PROOF-636
 #[test]
-#[ignore = "needs lane world-mutate"]
 fn hostile_payments_has_a_dead_lettered_payment_and_an_overtaken_one() {
     let s = stream("floor", "hostile-payments");
     let dlq = run(&s, false).dlq;

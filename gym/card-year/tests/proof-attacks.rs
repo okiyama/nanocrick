@@ -1,5 +1,5 @@
 // lane: proof-attacks
-//! The engine attacks N1 to N12 (`proof-design.md` §10).
+//! The engine attacks N1 to N13 (`proof-design.md` §10).
 //!
 //! The cases run here with the suite's own sides, but for the probe around `assemble`, which has a small stand-in in
 //! [`StandIn`]; the tests that need the probe itself or a life wait for its lane. The tests with [`Tampered`] show
@@ -15,6 +15,7 @@ use nc_gym_card::proof::engine_attacks::edit::{self, Crc, Edited, Place, FORGED_
 use nc_gym_card::proof::engine_attacks::judge::{halves, missing, report, CaseEnd, Check, Side, ASSERTIONS};
 use nc_gym_card::proof::engine_attacks::pair::{self, judge_raw, judge_refused, killed_later, right, rounds, Overlap, Pairing, Refused, Round, Rounds};
 use nc_gym_card::proof::engine_attacks::sides::{changed, life_args, raw_run, run_args, snapshot, CardYear, GuardedEnd, RawEnd, Sides, Snapshot};
+use nc_gym_card::proof::evidence::ENGINE_BREAKS;
 use nc_gym_card::proof::epochs::{EpochLine, Epochs, EpochsWriter, Mark};
 use nc_gym_card::proof::fixtures::{fixture, Fixture};
 use nc_gym_card::proof::image::Image;
@@ -443,10 +444,68 @@ fn n12_an_untagged_image_is_resumed_by_the_bare_engine_refused_by_start_and_run_
     holds("n12", &["PROOF-339", "PROOF-340", "PROOF-341"]);
 }
 
+// @spec NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-653
+#[test]
+fn n13_an_image_of_epoch_0_is_resumed_by_the_bare_engine_to_the_right_outputs_and_refused_by_start() {
+    holds("n13-epoch", &["PROOF-651", "PROOF-653"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-652, NC-GYM-CARD-PROOF-653
+#[test]
+fn n13_an_image_of_epoch_0_with_a_moved_offset_is_resumed_by_the_bare_engine_and_refused_by_start() {
+    holds("n13-moved", &["PROOF-652", "PROOF-653"]);
+}
+
+/// The first record from `cursor` on that a sound run of `short` writes to egress: its position.
+fn next_approved(cursor: u64) -> u64 {
+    let (base, _, prediction) = short();
+    let position = *prediction.egress.iter().find(|p| **p >= cursor).expect("an approval after the cursor");
+    assert_eq!(records(base)[position as usize].category_code, RecordKind::AuthDecide as u16);
+    position
+}
+
+// Of the requests of `short` from 653 to 675 only those at 655, 661 and 675 are approved.
+// @spec NC-GYM-CARD-PROOF-652
+#[test]
+fn the_moved_offset_of_n13_stands_after_the_next_approval_and_passes_over_declined_requests() {
+    let (base, _, prediction) = short();
+    let kind = |p: u64| records(base)[p as usize].category_code;
+    for declined in [653, 657, 659, 663, 667, 669, 671] {
+        assert!(kind(declined) == RecordKind::AuthDecide as u16 && !prediction.egress.contains(&declined), "{declined}");
+    }
+    // One declined request is passed over from 653 on, and four from 663 on.
+    for (from, offset) in [(653, 656), (663, 676)] {
+        assert_eq!(edit::after_next_approval(&prediction.egress, from), Some(offset));
+        assert_eq!(next_approved(from) + 1, offset);
+    }
+    // An approval at the cursor itself is the next one, and after the last there is none.
+    assert_eq!(edit::after_next_approval(&[3, 8], 3), Some(4));
+    assert_eq!(edit::after_next_approval(&[3, 8], 4), Some(9));
+    assert_eq!(edit::after_next_approval(&[3, 8], 9), None);
+}
+
+// Read from the files the raw half left, not from the verdict of the case.
+// @spec NC-GYM-CARD-PROOF-652
+#[test]
+fn n13_the_approval_a_moved_offset_jumps_over_is_in_the_egress_of_a_sound_run_and_not_in_that_of_the_raw_one() {
+    let mut sides = StandIn::default();
+    attack("n13-files", "n13-moved", &mut sides);
+    let (cursor, committed, _) = offsets(&sides.committed.borrow());
+    let (base, manifest, _) = short();
+    let jumped = records(base)[next_approved(cursor) as usize];
+    let raw = std::fs::read(Path::new(env!("CARGO_TARGET_TMPDIR")).join("proof-attacks-n13-files-n13-moved/raw").join(files::EGRESS)).unwrap();
+    let sound = undisturbed_egress("n13-sound", manifest, base);
+    // Egress holds the record it approves with another status and CRC.
+    let copies = |egress: &[u8]| records(egress).iter().filter(|r| (r.sequence_id, r.timestamp_ns, r.domain_id) == (jumped.sequence_id, jumped.timestamp_ns, jumped.domain_id)).count();
+    assert_eq!((copies(&sound), copies(&raw)), (1, 0));
+    let committed = committed as usize * 128;
+    assert!(committed > 0 && raw.len() > committed && raw[..committed] == sound[..committed], "the committed part stays and the run goes on after it");
+}
+
 // ---- Each assertion can fail --------------------------------------------------------------------
 
 /// Every case in one process with its raw and its guarded assertions.
-const HALVES: [(&str, &[&str], &[&str]); 23] = [
+const HALVES: [(&str, &[&str], &[&str]); 25] = [
     ("n1", &["PROOF-305", "PROOF-497"], &["PROOF-304"]),
     ("n2-flip-egress", &["PROOF-498"], &["PROOF-306", "PROOF-308"]),
     ("n2-flip-dlq", &["PROOF-498"], &["PROOF-306", "PROOF-308"]),
@@ -470,6 +529,8 @@ const HALVES: [(&str, &[&str], &[&str]); 23] = [
     ("n9-amount", &["PROOF-326", "PROOF-330"], &["PROOF-503"]),
     ("n9-tick", &["PROOF-327", "PROOF-330"], &["PROOF-504"]),
     ("n10", &["PROOF-328", "PROOF-330"], &["PROOF-329"]),
+    ("n13-epoch", &["PROOF-651"], &["PROOF-653"]),
+    ("n13-moved", &["PROOF-652"], &["PROOF-653"]),
 ];
 
 /// The cases that reproduce an entry of `BREAKS.md`, the N11 ones aside.
@@ -478,6 +539,7 @@ fn entry(id: &str) -> Option<&'static str> {
         "n1" => Some("B-002"),
         "n2-flip-egress" | "n2-flip-dlq" | "n2-zero-egress" | "n2-zero-dlq" => Some("B-003"),
         "n3-middle-resealed" | "n3-middle-cleared" => Some("B-004"),
+        "n13-epoch" | "n13-moved" => Some("B-012"),
         _ => None,
     }
 }
@@ -487,7 +549,7 @@ fn refuses(_: &Path) -> RawEnd {
 }
 
 // An engine that was fixed turns the raw half red and names the entry that is stale.
-// @spec NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-311, NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-317, NC-GYM-CARD-PROOF-320, NC-GYM-CARD-PROOF-323, NC-GYM-CARD-PROOF-325, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-497, NC-GYM-CARD-PROOF-498, NC-GYM-CARD-PROOF-499, NC-GYM-CARD-PROOF-500, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502
+// @spec NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-311, NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-317, NC-GYM-CARD-PROOF-320, NC-GYM-CARD-PROOF-323, NC-GYM-CARD-PROOF-325, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-497, NC-GYM-CARD-PROOF-498, NC-GYM-CARD-PROOF-499, NC-GYM-CARD-PROOF-500, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502, NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-652
 #[test]
 fn when_the_bare_engine_refuses_instead_every_raw_assertion_fails_and_a_documented_break_is_called_stale() {
     for (id, raw, _) in HALVES.into_iter().chain([("n12", &["PROOF-339"][..], &[][..])]) {
@@ -508,7 +570,7 @@ fn no_guard(dir: &Path) -> GuardedEnd {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-312, NC-GYM-CARD-PROOF-313, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-329, NC-GYM-CARD-PROOF-340
+// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-312, NC-GYM-CARD-PROOF-313, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-329, NC-GYM-CARD-PROOF-340, NC-GYM-CARD-PROOF-653
 #[test]
 fn when_nothing_guards_the_run_every_assertion_that_requires_a_refusal_or_a_failed_check_fails() {
     // N7 is the engine's own refusal; N2, N5 and N9 require exit 0.
@@ -519,7 +581,7 @@ fn when_nothing_guards_the_run_every_assertion_that_requires_a_refusal_or_a_fail
 }
 
 /// Every assertion that requires a refusal with exit 65, its code name and the files that must be unchanged.
-const REFUSALS: [(&str, &str, &str, &[&str]); 9] = [
+const REFUSALS: [(&str, &str, &str, &[&str]); 11] = [
     ("n1", "PROOF-304", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
     ("n4-whole", "PROOF-314", "CARD-E-IMAGES-LOST", SINKS),
     ("n4-trimmed", "PROOF-316", "CARD-E-IMAGES-LOST", SINKS),
@@ -529,6 +591,8 @@ const REFUSALS: [(&str, &str, &str, &[&str]); 9] = [
     ("n8-no-final-checkpoint", "PROOF-322", "CARD-E-STREAM-END", &[]),
     ("n8-cut", "PROOF-324", "CARD-E-STREAM-END", &[]),
     ("n12", "PROOF-340", "CARD-E-IMAGE-UNTAGGED", EVERY_FILE),
+    ("n13-epoch", "PROOF-653", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
+    ("n13-moved", "PROOF-653", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
 ];
 const SINKS: &[&str] = &[files::EGRESS, files::DLQ];
 const EVERY_FILE: &[&str] = &[files::EGRESS, files::DLQ, files::INGRESS, files::MANIFEST, "epochs.tsv", files::IMAGE_A, "a-new-file"];
@@ -551,7 +615,7 @@ fn a_refusal_with_exit_65_and_another_code_name_fails_the_guarded_half() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-340
+// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-340, NC-GYM-CARD-PROOF-653
 #[test]
 fn the_right_code_name_with_another_exit_than_65_fails_the_guarded_half() {
     for (id, spec, code, _) in REFUSALS {
@@ -585,7 +649,7 @@ fn the_required_failed_check_with_exit_0_fails_the_guarded_half() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-321, NC-GYM-CARD-PROOF-340
+// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-321, NC-GYM-CARD-PROOF-340, NC-GYM-CARD-PROOF-653
 #[test]
 fn a_refusal_with_the_right_code_that_touched_a_file_its_line_names_fails_the_guarded_half() {
     for (id, spec, _, unchanged) in REFUSALS {
@@ -613,10 +677,10 @@ fn a_raw_refusal_of_a_short_sink_that_touched_either_sink_fails() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-340
+// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-340, NC-GYM-CARD-PROOF-653
 #[test]
 fn a_refusal_that_removed_a_savepoint_image_fails_where_every_file_must_be_unchanged() {
-    for (id, spec) in [("n1", "PROOF-304"), ("n6", "PROOF-319"), ("n12", "PROOF-340")] {
+    for (id, spec) in [("n1", "PROOF-304"), ("n6", "PROOF-319"), ("n12", "PROOF-340"), ("n13-epoch", "PROOF-653"), ("n13-moved", "PROOF-653")] {
         let after = |dir: &Path, end| {
             let image = [files::IMAGE_A, files::IMAGE_B].map(|i| dir.join(i)).into_iter().find(|i| i.exists());
             std::fs::remove_file(image.expect("an image to remove")).unwrap();
@@ -656,7 +720,7 @@ fn a_digest_that_does_not_show_the_damage_fails_the_guarded_half_of_n2() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-503, NC-GYM-CARD-PROOF-504
+// @spec NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-503, NC-GYM-CARD-PROOF-504, NC-GYM-CARD-PROOF-651
 #[test]
 fn outputs_that_are_not_those_of_the_undisturbed_run_fail_the_assertions_that_require_them() {
     for (id, specs) in [
@@ -665,6 +729,7 @@ fn outputs_that_are_not_those_of_the_undisturbed_run_fail_the_assertions_that_re
         ("n5-newer", &["PROOF-318", "PROOF-501"]),
         ("n9-amount", &["PROOF-503"]),
         ("n9-tick", &["PROOF-504"]),
+        ("n13-epoch", &["PROOF-651"]),
     ] {
         let mut n = 0u8;
         let every_digest_another = move |_: &Path, _| {
@@ -794,11 +859,12 @@ fn ignored(dir: &Path, ticks: u32) {
 }
 
 // A raw run that succeeds or fails as required and is wrong in the one fact the line names.
-// @spec NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-311, NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-317, NC-GYM-CARD-PROOF-320, NC-GYM-CARD-PROOF-323, NC-GYM-CARD-PROOF-325, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-499, NC-GYM-CARD-PROOF-500, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502
+// @spec NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-311, NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-317, NC-GYM-CARD-PROOF-320, NC-GYM-CARD-PROOF-323, NC-GYM-CARD-PROOF-325, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-499, NC-GYM-CARD-PROOF-500, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502, NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-652
 #[test]
 fn a_raw_run_that_is_wrong_in_the_one_fact_a_line_names_fails_that_line() {
     type Change = fn(&Path, RawEnd) -> RawEnd;
     let resumed_elsewhere: Change = |_, end| RawEnd { first_record: Some(1), ..end };
+    let started_over: Change = |_, end| RawEnd { first_record: Some(0), ..end };
     let other_epoch: Change = |_, end| with_report(end, |r| r.last_epoch = 1);
     let one_commit_more: Change = |_, end| with_report(end, |r| r.epochs_committed += 1);
     let one_record_more: Change = |_, end| with_report(end, |r| r.records_in += 1);
@@ -883,10 +949,18 @@ fn a_raw_run_that_is_wrong_in_the_one_fact_a_line_names_fails_that_line() {
         ("n9-tick", "PROOF-327", two_ticks_ignored),
         ("n10", "PROOF-328", one_record_more),
         ("n12", "PROOF-339", resumed_elsewhere),
+        ("n13-epoch", "PROOF-651", resumed_elsewhere),
+        ("n13-epoch", "PROOF-651", started_over),
+        ("n13-epoch", "PROOF-651", other_error),
+        ("n13-moved", "PROOF-652", resumed_elsewhere),
+        ("n13-moved", "PROOF-652", started_over),
+        ("n13-moved", "PROOF-652", other_error),
+        ("n13-moved", "PROOF-652", whole_egress),
     ];
     for (id, spec, change) in changes {
         let checks = fails("one-fact", id, &[spec], &mut Tampered { after_raw: Some(Box::new(change)), ..Tampered::default() });
         assert!(spec != "PROOF-310" || stale(&checks, "B-004"), "{checks:?}");
+        assert!(!id.starts_with("n13") || stale(&checks, "B-012"), "{checks:?}");
     }
 }
 
@@ -1091,6 +1165,29 @@ fn offsets(files: &Snapshot) -> (u64, u64, u64) {
     (newest.ingress_record_offset, newest.egress_record_offset, newest.dlq_record_offset)
 }
 
+/// Requires `bad` to be the valid image `good` with epoch 0, this ingress offset and a header CRC to match.
+fn forged(good: &[u8], bad: &[u8], offset: u64) {
+    let (was, is) = (validate_bytes(good).unwrap(), validate_bytes(bad).expect("a valid image"));
+    assert!(was.epoch_id > 0);
+    assert_eq!((is.epoch_id, is.ingress_record_offset), (0, offset));
+    // epoch_id is bytes 32 to 39, ingress_record_offset 40 to 47, header_crc32 124 to 127.
+    let mut healed = bad.to_vec();
+    for field in [32..48, 124..128] {
+        healed[field.clone()].copy_from_slice(&good[field]);
+    }
+    assert!(healed == good, "more than the epoch, the ingress offset and the header CRC changed");
+}
+
+// @spec NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-652
+#[test]
+fn the_image_of_n13_is_valid_and_differs_in_its_epoch_its_ingress_offset_and_its_header_crc_alone() {
+    let (dir, ..) = finished("epoch-0", "short");
+    let good = std::fs::read(rundir::image_path(&dir, 5)).unwrap();
+    let cursor = validate_bytes(&good).unwrap().ingress_record_offset;
+    forged(&good, &edit::epoch_0(&good, None), cursor);
+    forged(&good, &edit::epoch_0(&good, Some(cursor + 7)), cursor + 7);
+}
+
 /// Requires what `found` differs in from `before` to be what the case is about, read from the files alone.
 fn prepared(id: &str, before: &Snapshot, found: &Snapshot) {
     let base = &before[files::INGRESS];
@@ -1106,7 +1203,7 @@ fn prepared(id: &str, before: &Snapshot, found: &Snapshot) {
         (committed, &before[sink], &found[sink])
     };
     let epoch_of = |name: &str| validate_bytes(&before[name]).unwrap().epoch_id;
-    let [older, newer] = if ["n4", "n5"].iter().any(|n| id.starts_with(n)) {
+    let [older, newer] = if ["n4", "n5", "n13"].iter().any(|n| id.starts_with(n)) {
         let mut images = [files::IMAGE_A, files::IMAGE_B];
         images.sort_by_key(|name| epoch_of(name));
         images
@@ -1153,6 +1250,13 @@ fn prepared(id: &str, before: &Snapshot, found: &Snapshot) {
         "n9-amount" => edited(edit::amount_without_crc(base)),
         "n9-tick" => edited(edit::tick_back_without_crc(base)),
         "n10" => edited(edit::end_in_the_middle(base)),
+        "n13-epoch" | "n13-moved" => {
+            assert!(!found.contains_key(older) && changed(before, found).iter().collect::<BTreeSet<_>>() == BTreeSet::from([&older.to_string(), &newer.to_string()]));
+            let cursor = offsets(before).0;
+            // Otherwise a move by one record of any kind would be the right one.
+            assert!(id == "n13-epoch" || next_approved(cursor) > cursor, "{id}: the record at {cursor} is itself the next approval");
+            forged(&before[newer], &found[newer], if id == "n13-moved" { next_approved(cursor) + 1 } else { cursor });
+        }
         // The stream was edited before the first life.
         "n12" => {
             assert!(changed(before, found).is_empty() && *base == edit::checkpoint_before_first_tick(&short().0).bytes);
@@ -1163,7 +1267,7 @@ fn prepared(id: &str, before: &Snapshot, found: &Snapshot) {
 }
 
 // What an attack did is read from the directory that each half finds when it starts.
-// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-307, NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-321, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-498, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502
+// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-307, NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-321, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-498, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502, NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-652, NC-GYM-CARD-PROOF-653
 #[test]
 fn both_halves_of_every_attack_find_the_directory_changed_as_the_attack_says_and_in_nothing_else() {
     for (id, ..) in HALVES.into_iter().chain([("n12", &[][..], &[][..])]) {
@@ -1668,11 +1772,35 @@ fn the_table_names_every_assertion_of_both_halves_with_its_floor_and_the_break_i
         *wanted.entry((spec, side)).or_default() += n;
     }
     let table: BTreeMap<_, _> = ASSERTIONS.iter().map(|a| ((a.spec, a.side), a.evaluations)).collect();
-    assert_eq!((table.len(), ASSERTIONS.len()), (46, 46));
+    assert_eq!((table.len(), ASSERTIONS.len()), (49, 49));
     assert_eq!(table, wanted);
     let breaks: BTreeSet<_> = ASSERTIONS.iter().filter_map(|a| Some((a.reproduces?, a.spec))).collect();
-    assert!(breaks.is_superset(&BTreeSet::from([("B-001", "PROOF-331"), ("B-002", "PROOF-305"), ("B-003", "PROOF-498"), ("B-004", "PROOF-310")])));
+    assert!(breaks.is_superset(&BTreeSet::from([("B-001", "PROOF-331"), ("B-002", "PROOF-305"), ("B-003", "PROOF-498"), ("B-004", "PROOF-310"), ("B-012", "PROOF-651"), ("B-012", "PROOF-652")])));
     assert!(ASSERTIONS.iter().all(|a| a.reproduces.is_none() || a.side == Side::Raw), "a break is shown by the bare engine");
+}
+
+// @spec NC-GYM-CARD-PROOF-303
+#[test]
+fn the_suite_has_32_cases_and_n13_added_two_at_their_end() {
+    let ids: Vec<&str> = CASES.iter().map(|c| c.id).collect();
+    assert_eq!(ids.len(), 32);
+    assert_eq!(ids[29..], ["n12", "n13-epoch", "n13-moved"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-407
+#[test]
+fn breaks_md_names_engine_attack_n13_and_its_commands_in_the_entry_for_an_image_of_epoch_0() {
+    assert!(ENGINE_BREAKS.contains(&("an image of epoch 0 resumed", "engine attack N13")), "{ENGINE_BREAKS:?}");
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("BREAKS.md")).unwrap();
+    let entry = text.split("\n## ").find(|e| e.starts_with("B-012 ")).expect("the entry B-012");
+    assert!(entry.contains("\n- Class: engine\n"), "{entry}");
+    let reproduce = entry.split("\n- ").find(|field| field.starts_with("Reproduce:")).expect("the field Reproduce");
+    let words = reproduce.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(words.contains("engine attack N13"), "{reproduce}");
+    assert!(!words.contains("no repository command") && !words.contains("none yet"), "{reproduce}");
+    for id in ["n13-epoch", "n13-moved"] {
+        assert!(words.contains(&format!("card-year -- attack engine --case {id}`")), "{id}: {entry}");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-303
@@ -1685,7 +1813,7 @@ fn the_cases_are_those_of_the_table_of_the_design_each_once_with_their_own_asser
     let processes: BTreeSet<&str> = CASES.iter().filter(|c| c.processes).map(|c| c.id).collect();
     assert_eq!(processes, PAIRS.iter().map(|p| p.0).collect());
     let attacks: BTreeSet<String> = CASES.iter().map(|c| c.attack.to_string()).collect();
-    assert_eq!(attacks, (1..=12).map(|n| format!("N{n}")).collect());
+    assert_eq!(attacks, (1..=13).map(|n| format!("N{n}")).collect());
     let of_cases: BTreeSet<_> = CASES.iter().flat_map(|c| c.assertions.iter().map(|(spec, n)| (c.id, *spec, *n))).collect();
     assert_eq!(of_cases, floors().into_iter().map(|(id, spec, _, n)| (id, spec, n)).collect());
 }

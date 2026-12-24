@@ -50,6 +50,8 @@ pub struct StreamFacts {
     pub authorizations: u64,
     /// Records.
     pub records: u64,
+    /// The rules version of its manifest.
+    pub rules_version: u32,
 }
 
 /// What makes the runs. The command uses real ones; the tests a script.
@@ -118,6 +120,7 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
         stream: stream.name,
         authorizations: stream.authorizations,
         records: stream.records,
+        rules_version: stream.rules_version,
         lock: lock.display().to_string(),
         max_load,
         highest_load: gate.highest_load(),

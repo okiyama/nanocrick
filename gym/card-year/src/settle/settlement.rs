@@ -3,27 +3,51 @@
 //!
 //! `SETTLE` and `STMT` ids below are facets of `NC-GYM-CARD-RULES`.
 
+use crate::run::assemble::addressed::{note, Noting, Visits, COMPARED_WITH_THE_SCAN};
 use crate::wire::{
     day_of, dom, flags, legs, log_entry, response, state, statement_flags, ApprovalSlot, AuthSlot, LedgerSlot, RunConstants, StatementSlot,
     WorldSlot, ACCOUNT_IS_OPEN, ACCOUNT_IS_PAST_DUE, LOG_ENTRIES, MAX_AMOUNT, MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, STATEMENT_IS_CUT,
 };
-use nanocrick::{SlotRef, StateTable, TickHandler};
+use nanocrick::{SlotRef, Source, StateTable, TickHandler};
+use std::ops::Range;
 
 /// Least number of days from the delivery of a statement to its due day (`rules-design.md` §6.4).
 const MIN_DAYS_TO_PAY: u32 = 21;
 
-/// Performs `rules-design.md` §6 at every accepted TICK. It holds the run constants and no variable, so
-/// its writes are a function of the TICK's timestamp and the table (§4.2; TICK-001 to TICK-023; facets
-/// `SETTLE` and `STMT` of the rules leaf).
-#[derive(Clone, Debug)]
+/// Performs `rules-design.md` §6 at every accepted TICK. What it remembers decides which approvals it visits and
+/// nothing else, so its writes are a function of the TICK's timestamp and the table (§4.1, §4.2; TICK-001 to
+/// TICK-023; facets `SETTLE` and `STMT` of the rules leaf).
 pub struct Settlement {
     constants: RunConstants,
+    visits: Visits,
+    /// Approvals visited by the last settlement step.
+    visited: u64,
 }
 
 impl Settlement {
-    /// The handler for a run (§4.2, §5.1).
+    /// A handler without a source: it visits every approval at every effective TICK, so it gives the result of the
+    /// rules for any table (§4.1).
     pub fn new(constants: RunConstants) -> Settlement {
-        Settlement { constants }
+        Settlement { constants, visits: Visits::everything(), visited: 0 }
+    }
+
+    /// The handler for a run that reads `source`, and the source to give to the pipeline in its place (§4.1).
+    // @spec NC-GYM-CARD-ENGINE-SETTLE-070, NC-GYM-CARD-ENGINE-SETTLE-071
+    pub fn with_source<S: Source>(constants: RunConstants, source: S) -> (Noting<S>, Settlement) {
+        let (source, visits) = note(source, &constants);
+        (source, Settlement { constants, visits, visited: 0 })
+    }
+
+    /// How many approvals the last settlement step visited.
+    pub fn visited(&self) -> u64 {
+        self.visited
+    }
+}
+
+/// Shows the run constants alone: what a handler remembers changes nothing it writes.
+impl core::fmt::Debug for Settlement {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Settlement").field("constants", &self.constants).finish_non_exhaustive()
     }
 }
 
@@ -37,12 +61,23 @@ impl TickHandler for Settlement {
         let mut world = step.world();
         let last = world.last_settle_ns();
         if (step.k.start_ns()..=step.k.end_ns()).contains(&timestamp_ns) && timestamp_ns > last {
-            step.settle(last);
+            let settled = step.settle(last, self.visits.take());
+            self.visits.settled(settled.due);
+            self.visited = settled.visited;
         } else {
             world.set_run_tag(step.k.run_tag());
             world.set_ticks_ignored(world.ticks_ignored().wrapping_add(1));
         }
     }
+}
+
+/// What the approvals of a step came to.
+#[derive(Clone, Copy, Default)]
+struct Settled {
+    /// Approvals visited.
+    visited: u64,
+    /// Whether one of them is still due.
+    due: bool,
 }
 
 /// One TICK over one table.
@@ -76,18 +111,32 @@ impl<'a> Step<'a> {
     }
 
     /// The settlement step of an effective TICK in the order of `rules-design.md` §6.1; `last` is
-    /// `WORLD.last_settle_ns` before it.
+    /// `WORLD.last_settle_ns` before it, `listed` the approval slots to visit beside those of the windows, ascending,
+    /// or `None` for all.
     // @spec NC-GYM-CARD-RULES-SETTLE-007, NC-GYM-CARD-RULES-SETTLE-008, NC-GYM-CARD-RULES-SETTLE-009, NC-GYM-CARD-RULES-SETTLE-010, NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-SETTLE-057
     // @spec NC-GYM-CARD-RULES-STMT-001, NC-GYM-CARD-RULES-STMT-002, NC-GYM-CARD-RULES-STMT-003, NC-GYM-CARD-RULES-STMT-004
-    fn settle(&self, last: u64) {
+    fn settle(&self, last: u64, listed: Option<&[u32]>) -> Settled {
         let from = if last == 0 { self.k.start_ns() } else { last };
         let closed = day_of(from)..day_of(self.now);
         self.assert_bounds();
+        if let (true, Some(listed)) = (COMPARED_WITH_THE_SCAN, listed) {
+            self.assert_listed(listed);
+        }
 
-        let mut breaks = 0u32;
+        let (mut breaks, mut settled, mut listed) = (0u32, Settled::default(), listed);
         for account in 0..self.k.accounts() {
+            let window = self.window(account);
             breaks = breaks.wrapping_add(u32::from(self.close_window(account)));
-            self.settle_approvals(account);
+            if let Some(slots) = &mut listed {
+                // The blocks follow one another in account order, and so do the slots.
+                let end = u64::from(self.k.approval(account, 0)) + u64::from(self.k.approvals());
+                let (own, others) = slots.split_at(slots.partition_point(|&slot| u64::from(slot) < end));
+                let beside = own.iter().filter_map(|&slot| self.k.request_in_block(account, slot)).filter(|n| !window.contains(n));
+                self.settle_approvals(account, (window.start..window.end).chain(beside), &mut settled);
+                *slots = others;
+            } else {
+                self.settle_approvals(account, 0..self.k.approvals(), &mut settled);
+            }
             if self.has_payments() {
                 self.credit_payments(account);
             }
@@ -107,6 +156,30 @@ impl<'a> Step<'a> {
         world.set_windows_settled(world.windows_settled().wrapping_add(1));
         world.set_days_closed(world.days_closed().wrapping_add(closed.end - closed.start));
         world.set_recon_breaks(world.recon_breaks().wrapping_add(breaks));
+        settled
+    }
+
+    /// The request numbers of the account's window.
+    fn window(&self, account: u32) -> Range<u32> {
+        let auth = self.auth(account);
+        u32::from(auth.window_base())..u32::from(auth.window_next())
+    }
+
+    /// The check on the index (§4.1): every approval that a full scan finds due lies in its account's window or is
+    /// listed. Before the first write.
+    // @spec NC-GYM-CARD-ENGINE-SETTLE-076
+    fn assert_listed(&self, listed: &[u32]) {
+        for account in 0..self.k.accounts() {
+            let window = self.window(account);
+            for n in (0..self.k.approvals()).filter(|n| !window.contains(n)) {
+                let slot = self.k.approval(account, n);
+                assert!(
+                    !is_due(&self.approval(account, n)) || listed.binary_search(&slot).is_ok(),
+                    "approval slot {slot} is due at the TICK of timestamp {} and no record or window named it",
+                    self.now
+                );
+            }
+        }
     }
 
     /// The two bounds of `engine-design.md` §4.3, for every account, open or not, and before the first write.
@@ -159,23 +232,26 @@ impl<'a> Step<'a> {
         broken
     }
 
-    /// The confirm rule and the post rule of §6.3 for each approval of the account.
+    /// The confirm rule and the post rule of §6.3 for each of these approvals of the account, each request once.
+    /// Their order does not matter: they share the account's sums and nothing else.
     // @spec NC-GYM-CARD-ENGINE-TICK-005, NC-GYM-CARD-RULES-SETTLE-046, NC-GYM-CARD-RULES-SETTLE-047, NC-GYM-CARD-RULES-SETTLE-048, NC-GYM-CARD-RULES-SETTLE-049, NC-GYM-CARD-RULES-SETTLE-058
-    fn settle_approvals(&self, account: u32) {
+    fn settle_approvals(&self, account: u32, requests: impl Iterator<Item = u32>, settled: &mut Settled) {
         let mut ledger = self.ledger(account);
         let second = self.k.stored_second(self.now);
-        for n in 0..self.k.approvals() {
+        for n in requests {
             let mut approval = self.approval(account, n);
             let confirmed = confirm(&mut approval, &mut ledger);
             let posted = post(&mut approval, &mut ledger);
             if confirmed || posted {
                 approval.set_settled_s(second);
+                settled.due |= is_due(&approval);
             }
+            settled.visited = settled.visited.wrapping_add(1);
         }
     }
 
     /// The credit of the payments taken in the window (§6.5), whatever the account's status and balance.
-    // @spec NC-GYM-CARD-ENGINE-TICK-020, NC-GYM-CARD-ENGINE-TICK-021, NC-GYM-CARD-RULES-SETTLE-060, NC-GYM-CARD-RULES-SETTLE-061, NC-GYM-CARD-RULES-SETTLE-062, NC-GYM-CARD-RULES-SETTLE-063, NC-GYM-CARD-RULES-SETTLE-064, NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-126
+    // @spec NC-GYM-CARD-ENGINE-TICK-020, NC-GYM-CARD-ENGINE-TICK-021, NC-GYM-CARD-RULES-SETTLE-060, NC-GYM-CARD-RULES-SETTLE-061, NC-GYM-CARD-RULES-SETTLE-062, NC-GYM-CARD-RULES-SETTLE-063, NC-GYM-CARD-RULES-SETTLE-064, NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-126
     fn credit_payments(&self, account: u32) {
         let mut ledger = self.ledger(account);
         // Below 2^48, so the cast keeps the value.
@@ -241,12 +317,19 @@ impl<'a> Step<'a> {
         ledger.set_cycles_closed(c.wrapping_add(1));
     }
 
-    // @spec NC-GYM-CARD-RULES-SETTLE-050
+    // @spec NC-GYM-CARD-RULES-SETTLE-050, NC-GYM-CARD-RULES-SETTLE-066
     fn derive_open_to_buy(&self, account: u32) {
         let (mut auth, ledger) = (self.auth(account), self.ledger(account));
         let limit = i64::from(auth.credit_limit());
         auth.set_open_to_buy(limit.wrapping_sub(ledger.posted_balance()).wrapping_sub(ledger.confirmed_holds()));
     }
+}
+
+/// Whether the confirm rule or the post rule would apply to the approval as it stands (§4.1).
+fn is_due(approval: &ApprovalSlot<SlotRef<'_>>) -> bool {
+    let received = approval.legs();
+    let confirms = approval.state() == state::PENDING && received & legs::AUTH_RECORD != 0 && approval.response() != response::NONE;
+    confirms || received & legs::CLEARING != 0 && approval.posted() == 0
 }
 
 /// The confirm rule (§6.3). Returns whether it applied.
