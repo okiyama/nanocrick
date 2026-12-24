@@ -1,5 +1,6 @@
 // The exhibit's load (zoo-design.md §8.3): the number of boids, bugs and entity slots, read from the page's URL query and
-// fitted so that the genesis `nz_gen` produces for it fits the slots. Pure, so a test needs no window.
+// fitted so that the genesis `nz_gen` produces for it fits the slots; and the two parameters of the fan of futures
+// (zoo-design.md §8.10), `futures` and `band`, read with the same rule. Pure, so a test needs no window.
 // @spec NC-ZOO-VIEW-014
 import { CONSTS } from "../sim/consts";
 
@@ -65,4 +66,35 @@ export function capacityFromQuery(search: string): Capacity {
 export function resolveCapacity(explicit: Partial<Capacity>, search: string): Capacity {
     const query = requestOf(search);
     return fitCapacity({ slots: explicit.slots ?? query.slots, boids: explicit.boids ?? query.boids, bugs: explicit.bugs ?? query.bugs });
+}
+
+/** The query's `futures` when it is absent, empty or not a number; the clamp below then makes it `49`. */
+export const FUTURES_DEFAULT = 64;
+/** The query's `futures` is clamped to `2 … 49`: a refresh has the baseline and the 48 entries of the family (the incumbent is one of them). */
+export const FUTURES_MIN = 2;
+export const FUTURES_MAX = 49;
+/** The query's `band` (the frame rate the futures tuner holds, `NC-ZOO-VIEW-035`) when it is not one of {@link BANDS}. */
+export const BAND_DEFAULT = 60;
+/** The values the query's `band` may take. */
+export const BANDS = [144, 60, 20] as const;
+
+/**
+ * The number of futures a URL query (`?futures=N`) asks for: `64` when the parameter is absent, empty or not a number (the
+ * first of a repeated parameter counting), a fraction truncated, then clamped to `2 … 49`, so an absent parameter gives `49`.
+ * The device's reductions of the pool are `poolSize`'s (futures.ts).
+ * @spec NC-ZOO-VIEW-014, NC-ZOO-VIEW-025
+ */
+export function futuresFromQuery(search: string): number {
+    const asked = whole(new URLSearchParams(search), "futures", FUTURES_DEFAULT);
+    return Math.max(FUTURES_MIN, Math.min(FUTURES_MAX, asked));
+}
+
+/**
+ * The frame-rate band a URL query (`?band=B`) asks for, read like `futures` (a fraction truncated before the comparison):
+ * `144`, `60` or `20`, and `60` for anything else.
+ * @spec NC-ZOO-VIEW-014, NC-ZOO-VIEW-035
+ */
+export function bandFromQuery(search: string): 144 | 60 | 20 {
+    const asked = whole(new URLSearchParams(search), "band", BAND_DEFAULT);
+    return BANDS.find((band) => band === asked) ?? BAND_DEFAULT;
 }

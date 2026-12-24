@@ -3,7 +3,7 @@ use crate::consts::*;
 use crate::rules::{breeze, bug_cruise, clamp_speed, cruise_term, ground, ground_term, home, hunting, iatan2, isqrt, k_ali, k_coh, k_sep, lift, rim, speed_control, wander};
 use nc_abi::{bytemuck, dlq, layout, profile, status, AudioEvent, EcsCommandPayload, EntityState, SavepointHeader, WireRecord, NC_DLQ_OP_HOST};
 use nc_core::forms::dlq_record;
-use nc_core::savepoint::{file_size, image, merkle_root, validate_bytes, CommitHeader};
+use nc_core::savepoint::{chunk_count, file_size, image, merkle_root, validate_bytes, CommitHeader};
 use nc_core::state::StateTable;
 use nc_core::validate::{validate, ValidationCtx};
 use sha2::{Digest, Sha256};
@@ -133,7 +133,7 @@ pub struct Sim {
     slot_count: u32,
     /// Copy of the table taken after the flag clear (tick step 3 reads it).
     copy: Vec<EntityState>,
-    /// `64 * slot_count * 64` bytes: slot `t mod 64` is the table from which bucket `t` replays.
+    /// `64 * slot_count * 64` bytes: slot `t mod 64` is the table from which bucket `t` replays; empty on a fork instance.
     ring: Vec<u8>,
     buckets: Vec<Vec<Logged>>,
     scratch: Scratch,
@@ -149,9 +149,12 @@ pub struct Sim {
     epoch: u64,
     ingress_index: u64,
     stopped: bool,
-    /// The committed image: capacity for one image reserved at construction, reused by every barrier.
+    /// The committed image: capacity for one image reserved at construction, reused by every barrier; none on a fork instance.
     image: Vec<u8>,
     image_valid: bool,
+    /// A fork instance (`zoo-design.md` §5 "Forks"): no rollback ring and no image buffer, commands only for `current_tick`,
+    /// every `CHECKPOINT` dead-lettered.
+    fork: bool,
 }
 
 /// `n` zeroed bytes, or `None` when the allocation fails.
@@ -544,7 +547,8 @@ fn steer_predator(i: usize, copy: &[EntityState], sc: &Scratch, k: &Tick) -> V3 
     finish(v, dv, DV_MAX, VP_MIN, VP_MAX)
 }
 
-/// `tick(t)` of §3.3 steps 1 to 5. `live` enables audio and is the caller's business for the clock.
+/// `tick(t)` of §3.3 steps 1 to 5. `live` enables audio and is the caller's business for the clock. A fork instance passes an
+/// empty `ring`, which step 5 leaves alone.
 // @spec NC-ZOO-SIM-002, NC-ZOO-SIM-003, NC-ZOO-SIM-004, NC-ZOO-SIM-005, NC-ZOO-SIM-006, NC-ZOO-SIM-007, NC-ZOO-SIM-008, NC-ZOO-SIM-009, NC-ZOO-SIM-010, NC-ZOO-SIM-012, NC-ZOO-SIM-018, NC-ZOO-SIM-019, NC-ZOO-SIM-020, NC-ZOO-SIM-021, NC-ZOO-SIM-023, NC-ZOO-SIM-028, NC-ZOO-SIM-029, NC-ZOO-SIM-030, NC-ZOO-SIM-031, NC-ZOO-AUD-003
 #[allow(clippy::too_many_arguments)]
 fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch, audio: &mut AudioRing, ring: &mut [u8], slot_count: usize, t: u64, live: bool) {
@@ -661,7 +665,10 @@ fn tick_step(table: &mut StateTable, copy: &mut [EntityState], sc: &mut Scratch,
             }
         }
     }
-    // 5. The table into ring slot (t + 1) mod 64.
+    // 5. The table into ring slot (t + 1) mod 64 (a fork instance has no ring).
+    if ring.is_empty() {
+        return;
+    }
     let n64 = slot_count * 64;
     let at = ((t + 1) % RING_LEN as u64) as usize * n64;
     ring[at..at + n64].copy_from_slice(&table.as_bytes()[..n64]);
@@ -782,14 +789,25 @@ fn slot_in_bounds(k: usize, bytes: &[u8]) -> bool {
 }
 
 impl Sim {
-    /// `None` when `slot_count` is outside `1..=65_536` or the memory cannot be reserved.
+    /// A live instance. `None` when `slot_count` is outside `1..=65_536` or the memory cannot be reserved.
     // @spec NC-ZOO-SIM-001, NC-ZOO-SIM-013, NC-ZOO-SIM-017, NC-ZOO-RB-001, NC-ZOO-RB-002, NC-ZOO-AUD-002, NC-ZOO-ABI-002
     pub fn new(slot_count: u32) -> Option<Sim> {
+        Sim::build(slot_count, false)
+    }
+
+    /// A fork instance (`zoo-design.md` §5 "Forks"): everything `new` allocates except the rollback ring and the image buffer.
+    /// `None` exactly when `new` would refuse the slot count, or when the memory cannot be reserved.
+    // @spec NC-ZOO-SIM-032, NC-ZOO-SIM-017
+    pub fn new_fork(slot_count: u32) -> Option<Sim> {
+        Sim::build(slot_count, true)
+    }
+
+    fn build(slot_count: u32, fork: bool) -> Option<Sim> {
         if slot_count == 0 || slot_count > MAX_SLOT_COUNT {
             return None;
         }
         let n = slot_count as usize;
-        let ring = zeroed_bytes(RING_LEN * n * 64)?;
+        let ring = if fork { Vec::new() } else { zeroed_bytes(RING_LEN * n * 64)? };
         let mut buckets = Vec::with_capacity(RING_LEN);
         for _ in 0..RING_LEN {
             buckets.push(Vec::with_capacity(MAX_COMMANDS_PER_TICK));
@@ -820,18 +838,20 @@ impl Sim {
             epoch: 0,
             ingress_index: 0,
             stopped: false,
-            image: Vec::with_capacity(file_size(slot_count as u64) as usize),
+            image: Vec::with_capacity(if fork { 0 } else { file_size(slot_count as u64) as usize }),
             image_valid: false,
+            fork,
         };
-        // Every other allocation is in place; leave free heap behind for a barrier's transient
-        // image and Merkle leaves (two image sizes plus slack) so a commit never grows the heap.
-        let slack = 2 * file_size(slot_count as u64) as usize + (1 << 20);
+        // Every other allocation is in place; leave free heap behind for a barrier's transient image and Merkle leaves (two image
+        // sizes plus slack) so a commit never grows the heap. A fork instance commits nothing: its one later allocation is the
+        // Merkle leaves of a state root, so it keeps those and one wasm page.
+        let slack = if fork { chunk_count(slot_count as u64) as usize * 32 + (1 << 16) } else { 2 * file_size(slot_count as u64) as usize + (1 << 20) };
         drop(std::hint::black_box(zeroed_bytes(slack)?));
         Some(sim)
     }
 
     /// Ingests one record: host validation, the clock and command gates, then the effect.
-    // @spec NC-ZOO-IN-001, NC-ZOO-IN-003, NC-ZOO-IN-015, NC-ZOO-IN-016, NC-ZOO-ABI-008
+    // @spec NC-ZOO-IN-001, NC-ZOO-IN-003, NC-ZOO-IN-015, NC-ZOO-IN-016, NC-ZOO-ABI-008, NC-ZOO-SIM-033
     pub fn ingest(&mut self, rec: &WireRecord) -> Ingest {
         if self.stopped {
             return Ingest::Stopped;
@@ -859,7 +879,8 @@ impl Sim {
                 Ingest::Tick
             }
             status::CHECKPOINT => {
-                if rec.timestamp_ns != self.current_tick.wrapping_mul(TICK_NS) {
+                // A fork instance has no image to commit: whatever its stamp, a CHECKPOINT that passed host validation is malformed control.
+                if self.fork || rec.timestamp_ns != self.current_tick.wrapping_mul(TICK_NS) {
                     return self.dead_letter(rec, dlq::MALFORMED_CONTROL, NC_DLQ_OP_HOST);
                 }
                 self.commit(rec);
@@ -884,8 +905,9 @@ impl Sim {
         Ingest::DeadLettered { reason, op_index }
     }
 
-    /// The command gate of `zoo-design.md` §4.3: the logged command, or `None` to reject.
-    // @spec NC-ZOO-IN-002, NC-ZOO-IN-004, NC-ZOO-IN-005, NC-ZOO-IN-006, NC-ZOO-IN-007, NC-ZOO-RB-001, NC-ZOO-SIM-015
+    /// The command gate of `zoo-design.md` §4.3: the logged command, or `None` to reject. The window is `[window_low, current_tick]`,
+    /// the single tick `current_tick` on a fork instance.
+    // @spec NC-ZOO-IN-002, NC-ZOO-IN-004, NC-ZOO-IN-005, NC-ZOO-IN-006, NC-ZOO-IN-007, NC-ZOO-RB-001, NC-ZOO-SIM-015, NC-ZOO-SIM-033
     fn gate(&self, rec: &WireRecord) -> Option<Logged> {
         let kind = rec.category_code;
         if !(SPAWN..=SET_ROTATION).contains(&kind) {
@@ -964,6 +986,7 @@ impl Sim {
     /// current tick; no audio, no clock change.
     // @spec NC-ZOO-RB-003, NC-ZOO-RB-004, NC-ZOO-AUD-003
     fn replay(&mut self, t_late: u64) {
+        debug_assert!(!self.fork, "a fork instance takes commands for current_tick only");
         let n = self.slot_count as usize;
         let n64 = n * 64;
         let at = (t_late % RING_LEN as u64) as usize * n64;
@@ -1017,8 +1040,12 @@ impl Sim {
     pub fn last_barrier_tick(&self) -> u64 {
         self.last_barrier_tick
     }
-    /// `max(current_tick - 63, last_barrier_tick)`.
+    /// `max(current_tick - 63, last_barrier_tick)`; on a fork instance the single tick `current_tick`.
+    // @spec NC-ZOO-SIM-033, NC-ZOO-IN-004
     pub fn window_low(&self) -> u64 {
+        if self.fork {
+            return self.current_tick;
+        }
         self.current_tick.saturating_sub(RING_LEN as u64 - 1).max(self.last_barrier_tick)
     }
     /// Records consumed so far (the index the next record will have).
@@ -1031,6 +1058,10 @@ impl Sim {
     pub fn slot_count(&self) -> u32 {
         self.slot_count
     }
+    /// True for a fork instance (`Sim::new_fork`).
+    pub fn is_fork(&self) -> bool {
+        self.fork
+    }
     pub fn state_table(&self) -> &StateTable {
         &self.table
     }
@@ -1041,10 +1072,10 @@ impl Sim {
     pub fn entities(&self) -> &[EntityState] {
         bytemuck::cast_slice(self.table())
     }
-    /// Ring snapshot of `tick`, or `None` outside `[window_low, current_tick]`.
-    // @spec NC-ZOO-RB-002, NC-ZOO-ABI-005
+    /// Ring snapshot of `tick`, or `None` outside `[window_low, current_tick]` and for every tick on a fork instance.
+    // @spec NC-ZOO-RB-002, NC-ZOO-ABI-005, NC-ZOO-SIM-033
     pub fn ring_slot(&self, tick: u64) -> Option<&[u8]> {
-        if tick < self.window_low() || tick > self.current_tick {
+        if self.fork || tick < self.window_low() || tick > self.current_tick {
             return None;
         }
         let n64 = self.slot_count as usize * 64;
@@ -1074,6 +1105,36 @@ impl Sim {
             }
         }
         best.map(|(_, k)| k)
+    }
+    /// The position fields of slot `slot` in micrometres, whether or not it is `ALIVE` (a dead slot keeps its position), and whether it
+    /// is `ALIVE`; zeros and `false` for `slot >= slot_count`. The module's `nz_entity_pos` writes the three `i32`s.
+    // @spec NC-ZOO-SIM-035
+    pub fn entity_pos(&self, slot: u32) -> ([i32; 3], bool) {
+        match self.entities().get(slot as usize) {
+            Some(e) => ([e.pos_x_um, e.pos_y_um, e.pos_z_um], alive(e)),
+            None => ([0; 3], false),
+        }
+    }
+    /// The number of slots that are alive boids in this table and either are not alive boids in `other` (a table of `slot_count * 64`
+    /// bytes, taken as is) or differ from it in some position component by more than `threshold_um` (a negative threshold counts every
+    /// alive boid of this table); `u32::MAX` when `other` has another length. The module's `nz_diff_count`.
+    // @spec NC-ZOO-SIM-035
+    pub fn diff_count(&self, other: &[u8], threshold_um: i32) -> u32 {
+        if other.len() != self.slot_count as usize * 64 {
+            return u32::MAX;
+        }
+        let beyond = |a: i32, b: i32| (a as i64 - b as i64).abs() > threshold_um as i64;
+        self.entities()
+            .iter()
+            .zip(other.chunks_exact(64))
+            .filter(|(mine, theirs)| {
+                if !alive(mine) || mine.entity_type != BOID {
+                    return false;
+                }
+                let o: EntityState = bytemuck::pod_read_unaligned(theirs);
+                !alive(&o) || o.entity_type != BOID || beyond(mine.pos_x_um, o.pos_x_um) || beyond(mine.pos_y_um, o.pos_y_um) || beyond(mine.pos_z_um, o.pos_z_um)
+            })
+            .count() as u32
     }
     /// The alive boids' `[n, c_x, c_y, c_z, r]` (micrometres): the count, the centroid `Σp / n`
     /// per axis (truncating) and `isqrt(Σ|p − centroid|² / n)` with the sum of squares in 128-bit
@@ -1141,8 +1202,12 @@ impl Sim {
     }
 
     /// Restores from a canonical savepoint image of this configuration.
-    // @spec NC-ZOO-SP-004
+    // @spec NC-ZOO-SP-004, NC-ZOO-SIM-032
     pub fn restore(&mut self, image: &[u8]) -> Result<(), RestoreError> {
+        // A fork instance has no committed image and no ring to restore: `nz_restore` returns 2 whatever the bytes are.
+        if self.fork {
+            return Err(RestoreError::Config);
+        }
         let h = validate_bytes(image).map_err(|_| RestoreError::Invalid)?;
         if h.slot_count != self.slot_count as u64 || h.profile_id != profile::ENTITY {
             return Err(RestoreError::Config);
@@ -1163,7 +1228,7 @@ impl Sim {
     /// Restore from a table already loaded by `Store::open`.
     // @spec NC-ZOO-SP-004, NC-ZOO-SP-002
     pub fn adopt_restored(&mut self, header: &SavepointHeader) -> Result<(), RestoreError> {
-        if header.slot_count != self.slot_count as u64 || header.profile_id != profile::ENTITY {
+        if self.fork || header.slot_count != self.slot_count as u64 || header.profile_id != profile::ENTITY {
             return Err(RestoreError::Config);
         }
         if header.barrier_timestamp_ns % TICK_NS != 0 {
@@ -1184,13 +1249,33 @@ impl Sim {
         Ok(())
     }
 
-    /// The bookkeeping of `zoo-design.md` §7.2 once the table holds the barrier's slots.
-    fn reset_to(&mut self, h: &SavepointHeader) {
-        self.current_tick = h.barrier_timestamp_ns / TICK_NS;
-        self.last_barrier_tick = self.current_tick;
-        self.ingress_index = h.ingress_record_offset;
-        self.epoch = h.epoch_id;
-        self.dlq_count = h.dlq_record_offset;
+    /// Loads a verbatim table and a tick into a fork instance (`zoo-design.md` §5 "Forks"). Refused with the instance unchanged:
+    /// `Err(Config)` for a live instance or a table that is not `slot_count * 64` bytes, then `Err(SlotBounds)` when a slot violates the
+    /// field bounds of `NC-ZOO-SIM-014`. Otherwise the table is copied in; `current_tick` and `last_barrier_tick` become `tick`;
+    /// the epoch, `ingress_index`, `dlq_count`, `last_dlq_reason` and `audio_dropped` become `0`; the input log's buckets, the DLQ ring
+    /// (with a fresh `dlq_digest`) and the audio ring are emptied and the stopped state is cleared. It allocates nothing and may be
+    /// repeated on the same instance after any records, an `END_OF_STREAM` included.
+    // @spec NC-ZOO-SIM-032, NC-ZOO-SIM-014, NC-ZOO-SIM-013
+    pub fn load_fork(&mut self, bytes: &[u8], tick: u64) -> Result<(), RestoreError> {
+        if !self.fork || bytes.len() != self.slot_count as usize * 64 {
+            return Err(RestoreError::Config);
+        }
+        if !bytes.chunks_exact(64).enumerate().all(|(k, b)| slot_in_bounds(k, b)) {
+            return Err(RestoreError::SlotBounds);
+        }
+        self.table.load(bytes);
+        self.reset_state(tick, 0, 0, 0);
+        Ok(())
+    }
+
+    /// The bookkeeping common to a restore and a fork load once the table holds its slots: the clock (the barrier tick is `tick`), the
+    /// stream counters, an empty DLQ ring with a fresh digest, an empty input log and audio ring, and the stopped state cleared.
+    fn reset_state(&mut self, tick: u64, ingress_index: u64, epoch: u64, dlq_count: u64) {
+        self.current_tick = tick;
+        self.last_barrier_tick = tick;
+        self.ingress_index = ingress_index;
+        self.epoch = epoch;
+        self.dlq_count = dlq_count;
         self.last_dlq_reason = 0;
         self.dlq_head = 0;
         self.dlq_len = 0;
@@ -1198,6 +1283,11 @@ impl Sim {
         self.buckets.iter_mut().for_each(|b| b.clear());
         self.audio.clear();
         self.stopped = false;
+    }
+
+    /// The bookkeeping of `zoo-design.md` §7.2 once the table holds the barrier's slots.
+    fn reset_to(&mut self, h: &SavepointHeader) {
+        self.reset_state(h.barrier_timestamp_ns / TICK_NS, h.ingress_record_offset, h.epoch_id, h.dlq_record_offset);
         let n64 = self.slot_count as usize * 64;
         let at = (self.current_tick % RING_LEN as u64) as usize * n64;
         self.ring[at..at + n64].copy_from_slice(&self.table.as_bytes()[..n64]);

@@ -1,5 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { capacityFromQuery, DEFAULT_CAPACITY, fitCapacity, resolveCapacity, SLOTS_MAX, SLOTS_MIN } from "../src/plugin/capacity";
+import {
+    BAND_DEFAULT,
+    bandFromQuery,
+    BANDS,
+    capacityFromQuery,
+    DEFAULT_CAPACITY,
+    fitCapacity,
+    FUTURES_DEFAULT,
+    FUTURES_MAX,
+    FUTURES_MIN,
+    futuresFromQuery,
+    resolveCapacity,
+    SLOTS_MAX,
+    SLOTS_MIN,
+} from "../src/plugin/capacity";
 import { CONSTS } from "../src/sim/consts";
 
 /** `STATIC_SLOTS + boids + bugs + 1`: the slots a load needs (the `+ 1` is the harrier). */
@@ -124,5 +138,70 @@ describe("configuration over the query (headless tests)", () => {
         expect(resolveCapacity({ slots: 300 }, "?boids=4096")).toEqual({ slots: 300, boids: 235, bugs: 0 });
         expect(resolveCapacity({ slots: 0 }, "")).toEqual({ slots: 0, boids: 0, bugs: 0 });
         expect(resolveCapacity({ slots: 70000 }, "")).toEqual({ slots: 70000, boids: 4096, bugs: 512 });
+    });
+});
+
+describe("the fan's query parameters `futures` and `band` (zoo-design.md §8.10)", () => {
+    // @spec NC-ZOO-VIEW-014, NC-ZOO-VIEW-025, NC-ZOO-VIEW-035
+    test("the constants: futures defaults to 64 within 2..49, band to 60 among 144, 60 and 20", () => {
+        expect([FUTURES_DEFAULT, FUTURES_MIN, FUTURES_MAX]).toEqual([64, 2, 49]);
+        expect(BAND_DEFAULT).toBe(60);
+        expect([...BANDS]).toEqual([144, 60, 20]);
+    });
+
+    // @spec NC-ZOO-VIEW-014, NC-ZOO-VIEW-025
+    test("futures: with no value, or none that is a number, the default 64 is taken and the clamp makes it 49", () => {
+        for (const query of ["", "?", "?boids=10", "?futures=", "?futures=lots", "?futures=NaN", "?futures=1e999x", "?futures=Infinity"])
+            expect(futuresFromQuery(query), query).toBe(49);
+    });
+
+    // @spec NC-ZOO-VIEW-014, NC-ZOO-VIEW-025
+    test("futures is clamped to 2..49", () => {
+        const cases: [string, number][] = [
+            ["?futures=2", 2], ["?futures=3", 3], ["?futures=8", 8], ["?futures=48", 48], ["?futures=49", 49],
+            ["?futures=50", 49], ["?futures=51", 49], ["?futures=64", 49], ["?futures=99999999999", 49],
+            ["?futures=1", 2], ["?futures=0", 2], ["?futures=-5", 2], ["?futures=-0.5", 2],
+        ];
+        for (const [query, want] of cases) expect(futuresFromQuery(query), query).toBe(want);
+    });
+
+    // @spec NC-ZOO-VIEW-014
+    test("futures follows the parse rule of the other parameters: a fraction is truncated, the first of a repeated one counts, order and the question mark do not matter", () => {
+        expect(futuresFromQuery("?futures=7.9")).toBe(7);
+        expect(futuresFromQuery("?futures=2.9")).toBe(2);
+        expect(futuresFromQuery("?futures=1.9")).toBe(2); // truncated to 1, then clamped
+        expect(futuresFromQuery("?futures=1e1")).toBe(10);
+        expect(futuresFromQuery("?futures=12&futures=40")).toBe(12);
+        expect(futuresFromQuery("boids=10&futures=9&slots=500")).toBe(9);
+        expect(futuresFromQuery("?futures=%2012%20")).toBe(12); // surrounding spaces
+    });
+
+    // @spec NC-ZOO-VIEW-014, NC-ZOO-VIEW-035
+    test("band is 144, 60 or 20, and the default 60 for anything else", () => {
+        expect(bandFromQuery("?band=144")).toBe(144);
+        expect(bandFromQuery("?band=60")).toBe(60);
+        expect(bandFromQuery("?band=20")).toBe(20);
+        for (const query of ["", "?", "?band=", "?band=fast", "?band=NaN", "?band=0", "?band=-60", "?band=59", "?band=61", "?band=19", "?band=21", "?band=143", "?band=145", "?band=1e3", "?band=14", "?band=2"])
+            expect(bandFromQuery(query), query).toBe(60);
+    });
+
+    // @spec NC-ZOO-VIEW-014
+    test("band follows the parse rule too: a fraction is truncated before the three are compared, the first of a repeated one counts", () => {
+        expect(bandFromQuery("?band=144.9")).toBe(144);
+        expect(bandFromQuery("?band=60.5")).toBe(60);
+        expect(bandFromQuery("?band=20.99")).toBe(20);
+        expect(bandFromQuery("?band=19.99")).toBe(60); // truncated to 19
+        expect(bandFromQuery("?band=20&band=144")).toBe(20);
+        expect(bandFromQuery("?band=bogus&band=144")).toBe(60); // the first counts, and it is not a number
+        expect(bandFromQuery("futures=3&band=144&slots=500")).toBe(144);
+    });
+
+    // @spec NC-ZOO-VIEW-014
+    test("neither parameter touches the load, and the load's parameters touch neither", () => {
+        expect(capacityFromQuery("?futures=3&band=20")).toEqual(DEFAULT_CAPACITY);
+        expect(capacityFromQuery("?boids=100&bugs=7&slots=1024&futures=5&band=144")).toEqual({ slots: 1024, boids: 100, bugs: 7 });
+        const load = "?boids=100&bugs=7&slots=1024";
+        expect(futuresFromQuery(load)).toBe(49);
+        expect(bandFromQuery(load)).toBe(60);
     });
 });

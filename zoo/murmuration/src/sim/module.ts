@@ -63,6 +63,10 @@ export interface ZooExports {
     nz_consts_json(outPtr: number, capBytes: number): number;
     nz_ground_z(x: number, y: number): number;
     nz_flock_stats(h: number, species: number, outPtr: number): number;
+    nz_create_fork(slotCount: number): number;
+    nz_fork(h: number, ptr: number, len: number, tick: bigint): number;
+    nz_entity_pos(h: number, slot: number, outPtr: number): number;
+    nz_diff_count(h: number, ptr: number, len: number, thresholdUm: number): number;
     nz_alloc(len: number): number;
     nz_free(ptr: number, len: number): void;
 }
@@ -102,6 +106,10 @@ export const ZOO_EXPORT_NAMES = [
     "nz_consts_json",
     "nz_ground_z",
     "nz_flock_stats",
+    "nz_create_fork",
+    "nz_fork",
+    "nz_entity_pos",
+    "nz_diff_count",
     "nz_alloc",
     "nz_free",
 ] as const;
@@ -202,6 +210,11 @@ export function createFailure(slotCount: number): string {
     return `nz_create(${slotCount}) returned 0 (slot_count outside 1..=65536 or out of memory)`;
 }
 
+/** Why `nz_create_fork` refused: it returns 0 exactly when `nz_create` would. */
+export function createForkFailure(slotCount: number): string {
+    return `nz_create_fork(${slotCount}) returned 0 (slot_count outside 1..=65536 or out of memory)`;
+}
+
 /**
  * The page's view of the module (zoo-design.md §8.1): an instance of the `wasm32` module without a simulation, on
  * which `nz_create` is never called. Its stateless exports give the page every ground height it needs, the genesis
@@ -275,15 +288,18 @@ export class ZooModule extends PureModule {
     declare readonly exports: ZooExports;
     readonly handle: number;
     readonly slotCount: number;
-    private readonly scratch: number; // 32 bytes: state root / dlq digest
+    /** A fork instance (`nz_create_fork`, zoo-design.md §5 "Forks"): no ring, no image, commands only for `currentTick()`. */
+    readonly isFork: boolean;
+    private readonly scratch: number; // 32 bytes: state root / dlq digest / entity position
     private readonly dlqPtr: number; // DLQ_CAP * RECORD_BYTES
     private readonly audioPtr: number; // AUDIO_CAP * AUDIO_EVENT_BYTES
     private destroyed = false;
 
-    constructor(exports: ZooExports, handle: number, slotCount: number) {
+    constructor(exports: ZooExports, handle: number, slotCount: number, isFork = false) {
         super(exports);
         this.handle = handle;
         this.slotCount = slotCount;
+        this.isFork = isFork;
         // host buffers are allocated once, right after nz_create (zoo-design.md §10)
         this.scratch = exports.nz_alloc(32);
         this.dlqPtr = exports.nz_alloc(DLQ_CAP * RECORD_BYTES);
@@ -304,11 +320,27 @@ export class ZooModule extends PureModule {
         return module;
     }
 
-    /** Destroy this instance and build a new one with the same `slot_count` over the same wasm memory. */
+    // @spec NC-ZOO-SIM-032
+    /** `nz_create_fork(slotCount)` on loaded exports; `undefined` when it returns 0 (see {@link createForkFailure}). */
+    static fromExportsFork(exports: ZooExports, slotCount: number): ZooModule | undefined {
+        const handle = exports.nz_create_fork(slotCount);
+        return handle === 0 ? undefined : new ZooModule(exports, handle, slotCount, true);
+    }
+
+    // @spec NC-ZOO-SIM-032
+    /** Instantiate the module and `nz_create_fork(slotCount)`; throws when `nz_create_fork` returns 0. */
+    static async createFork(slotCount: number): Promise<ZooModule> {
+        const instance = await loadModule();
+        const module = ZooModule.fromExportsFork(instance.exports as unknown as ZooExports, slotCount);
+        if (!module) throw new Error(createForkFailure(slotCount));
+        return module;
+    }
+
+    /** Destroy this instance and build a new one of the same kind (live or fork) with the same `slot_count` over the same wasm memory. */
     recreate(): ZooModule {
         this.destroy();
-        const module = ZooModule.fromExports(this.exports, this.slotCount);
-        if (!module) throw new Error(createFailure(this.slotCount));
+        const module = this.isFork ? ZooModule.fromExportsFork(this.exports, this.slotCount) : ZooModule.fromExports(this.exports, this.slotCount);
+        if (!module) throw new Error((this.isFork ? createForkFailure : createFailure)(this.slotCount));
         return module;
     }
 
@@ -441,6 +473,45 @@ export class ZooModule extends PureModule {
         try {
             this.bytes(ptr, len).set(bytes);
             return this.exports.nz_restore(this.handle, ptr, len);
+        } finally {
+            this.exports.nz_free(ptr, Math.max(len, 1));
+        }
+    }
+    // @spec NC-ZOO-SIM-032
+    /**
+     * `nz_fork(h, ptr, len, tick)` on a fork instance: load a verbatim table (`slotCount * 64` bytes) and a tick. `0` ok, `2` for a wrong
+     * length or a live instance, `4` for a slot outside the profile 2 bounds (the instance is unchanged on refusal). The staging
+     * record is left alone.
+     */
+    fork(bytes: Uint8Array, tick: bigint): number {
+        const len = bytes.length;
+        const ptr = this.exports.nz_alloc(Math.max(len, 1));
+        try {
+            this.bytes(ptr, len).set(bytes);
+            return this.exports.nz_fork(this.handle, ptr, len, tick);
+        } finally {
+            this.exports.nz_free(ptr, Math.max(len, 1));
+        }
+    }
+    // @spec NC-ZOO-SIM-035
+    /** `nz_entity_pos(h, slot, out)`: the slot's position in micrometres, alive or not, and whether it is `ALIVE`; zeros and `false` beyond the table. */
+    entityPos(slot: number): { pos: [number, number, number]; alive: boolean } {
+        const alive = this.exports.nz_entity_pos(this.handle, slot, this.scratch);
+        const out = new DataView(this.exports.memory.buffer, this.scratch, 12);
+        return { pos: [out.getInt32(0, true), out.getInt32(4, true), out.getInt32(8, true)], alive: alive === 1 };
+    }
+    // @spec NC-ZOO-SIM-035
+    /**
+     * `nz_diff_count(h, ptr, len, thresholdUm)`: how many of this table's alive boids are not alive boids in `bytes` or differ from it by
+     * more than `thresholdUm` micrometres on some axis (a negative threshold counts every alive boid), as an unsigned number:
+     * `0xFFFFFFFF` when `bytes` is not `slotCount * 64` bytes (the raw export returns that as the i32 `-1`).
+     */
+    diffCount(bytes: Uint8Array, thresholdUm: number): number {
+        const len = bytes.length;
+        const ptr = this.exports.nz_alloc(Math.max(len, 1));
+        try {
+            this.bytes(ptr, len).set(bytes);
+            return this.exports.nz_diff_count(this.handle, ptr, len, thresholdUm) >>> 0;
         } finally {
             this.exports.nz_free(ptr, Math.max(len, 1));
         }

@@ -48,6 +48,10 @@ const ARITY: Record<string, number> = {
     nz_consts_json: 2,
     nz_ground_z: 2,
     nz_flock_stats: 3,
+    nz_create_fork: 1,
+    nz_fork: 4,
+    nz_entity_pos: 3,
+    nz_diff_count: 4,
     nz_alloc: 1,
     nz_free: 2,
 };

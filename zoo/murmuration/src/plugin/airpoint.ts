@@ -41,10 +41,30 @@ export function airPoint(
     const [dx, dy, dz] = ray.dir;
     const plane = dy !== 0 ? (consts.Z_AIR / UM_PER_M - oy) / dy : Number.POSITIVE_INFINITY;
     const s = plane > 0 ? Math.min(plane, AIR_REACH_M) : AIR_REACH_M;
-    // render (x, y, z) is simulation (x, z, -y); `+ 0` turns a negative zero into a zero
+    // render (x, y, z) is simulation (x, z, -y)
+    const point = {
+        x: Math.trunc((ox + s * dx) * UM_PER_M),
+        y: Math.trunc(-(oz + s * dz) * UM_PER_M),
+        z: Math.trunc((oy + s * dy) * UM_PER_M),
+    };
+    return clampAirPoint(point, groundZ, consts);
+}
+
+/**
+ * The air point's clamp: `point` (micrometres) clamped horizontally to `[-W + 1 m, W - 1 m]` on both axes and vertically to
+ * `[groundZ(x, y) + 1 m, Z_MAX - 1 m]`, the ground taken at the clamped `x` and `y`; a negative zero becomes a zero.
+ * `airPoint` ends in it, and so does everything else the page places the way an air point is placed (the lever family of
+ * zoo-design.md §8.10). Only `W` and `Z_MAX` of the constants are read.
+ */
+export function clampAirPoint(
+    point: AirPoint,
+    groundZ: (xUm: number, yUm: number) => number,
+    consts: Pick<AirConsts, "W" | "Z_MAX">,
+): AirPoint {
     const horizontal = consts.W - AIR_MARGIN_UM;
-    const x = clamp(Math.trunc((ox + s * dx) * UM_PER_M), -horizontal, horizontal) + 0;
-    const y = clamp(Math.trunc(-(oz + s * dz) * UM_PER_M), -horizontal, horizontal) + 0;
-    const z = clamp(Math.trunc((oy + s * dy) * UM_PER_M), groundZ(x, y) + AIR_MARGIN_UM, consts.Z_MAX - AIR_MARGIN_UM) + 0;
+    // `+ 0` turns a negative zero into a zero
+    const x = clamp(point.x, -horizontal, horizontal) + 0;
+    const y = clamp(point.y, -horizontal, horizontal) + 0;
+    const z = clamp(point.z, groundZ(x, y) + AIR_MARGIN_UM, consts.Z_MAX - AIR_MARGIN_UM) + 0;
     return { x, y, z };
 }

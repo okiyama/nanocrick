@@ -23,14 +23,79 @@ fn out_bytes<'a>(ptr: u32, len: usize) -> &'a mut [u8] {
     unsafe { std::slice::from_raw_parts_mut(ptr as usize as *mut u8, len) }
 }
 
+/// The `len` bytes the host passes at `ptr`, empty for a zero length (whatever `ptr` is).
+fn in_bytes<'a>(ptr: u32, len: u32) -> &'a [u8] {
+    if len == 0 {
+        return &[];
+    }
+    // SAFETY: the host passes `len` readable bytes inside linear memory.
+    unsafe { std::slice::from_raw_parts(ptr as usize as *const u8, len as usize) }
+}
+
+/// A handle for `sim`, or `0` when it could not be constructed.
+fn handle(sim: Option<Sim>) -> u32 {
+    match sim {
+        Some(sim) => Box::into_raw(Box::new(Inst { sim, enc: Encoder::new(), rec: bytemuck::Zeroable::zeroed() })) as usize as u32,
+        None => 0,
+    }
+}
+
+/// The `nz_restore` code of a refusal; `nz_fork` shares the codes `2` and `4`.
+fn refusal_code(e: RestoreError) -> i32 {
+    match e {
+        RestoreError::Invalid => 1,
+        RestoreError::Config => 2,
+        RestoreError::Timestamp => 3,
+        RestoreError::SlotBounds => 4,
+    }
+}
+
 /// Constructs an instance; `0` when `slot_count` is outside `1..=65_536` or memory cannot be reserved.
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-002
 #[no_mangle]
 pub extern "C" fn nz_create(slot_count: u32) -> u32 {
-    match Sim::new(slot_count) {
-        Some(sim) => Box::into_raw(Box::new(Inst { sim, enc: Encoder::new(), rec: bytemuck::Zeroable::zeroed() })) as usize as u32,
-        None => 0,
+    handle(Sim::new(slot_count))
+}
+
+/// Constructs a fork instance (no rollback ring, no image buffer); `0` exactly as `nz_create` returns it.
+// @spec NC-ZOO-SIM-032
+#[no_mangle]
+pub extern "C" fn nz_create_fork(slot_count: u32) -> u32 {
+    handle(Sim::new_fork(slot_count))
+}
+
+/// Loads the `len` bytes at `ptr` (a verbatim table of `slot_count * 64` bytes) and `tick` into a fork instance: `0` ok, `2` for a wrong
+/// length or a live instance, `4` for a slot that violates the field bounds; the instance is unchanged on refusal. The staging record
+/// is left alone.
+// @spec NC-ZOO-SIM-032
+#[no_mangle]
+pub extern "C" fn nz_fork(h: u32, ptr: u32, len: u32, tick: u64) -> i32 {
+    match inst(h).sim.load_fork(in_bytes(ptr, len), tick) {
+        Ok(()) => 0,
+        Err(e) => refusal_code(e),
     }
+}
+
+/// Writes the three position fields of `slot` as `i32` micrometres (x, y, z) at `out_ptr`, alive or not, and returns `1` when the slot is
+/// `ALIVE` and `0` otherwise; zeros and `0` for `slot >= slot_count`.
+// @spec NC-ZOO-SIM-035
+#[no_mangle]
+pub extern "C" fn nz_entity_pos(h: u32, slot: u32, out_ptr: u32) -> u32 {
+    let (pos, alive) = inst(h).sim.entity_pos(slot);
+    let out = out_bytes(out_ptr, 12);
+    for (k, v) in pos.iter().enumerate() {
+        out[k * 4..k * 4 + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    alive as u32
+}
+
+/// The number of slots that are alive boids in `h`'s table and either are not alive boids in the table of `len` bytes at `ptr` or differ
+/// from it by more than `threshold_um` in some position component (a negative threshold counts every alive boid of `h`'s table);
+/// `0xFFFF_FFFF` when `len != slot_count * 64`.
+// @spec NC-ZOO-SIM-035
+#[no_mangle]
+pub extern "C" fn nz_diff_count(h: u32, ptr: u32, len: u32, threshold_um: i32) -> u32 {
+    inst(h).sim.diff_count(in_bytes(ptr, len), threshold_um)
 }
 
 // @spec NC-ZOO-ABI-001
@@ -73,7 +138,7 @@ pub extern "C" fn nz_encode_poison(h: u32) {
 }
 
 /// Ingests the staging record: `0` applied, `1` rolled back and replayed, `2` dead-lettered,
-/// `3` `TICK`, `4` barrier committed, `5` `END_OF_STREAM` accepted, `6` ignored (stopped).
+/// `3` `TICK`, `4` barrier committed (never on a fork instance), `5` `END_OF_STREAM` accepted, `6` ignored (stopped).
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-003
 #[no_mangle]
 pub extern "C" fn nz_ingest(h: u32) -> u32 {
@@ -102,7 +167,7 @@ pub extern "C" fn nz_table_len(h: u32) -> u32 {
     inst(h).sim.table().len() as u32
 }
 
-/// Ring snapshot of `tick`, `0` outside `[max(current_tick - 63, last_barrier_tick), current_tick]`.
+/// Ring snapshot of `tick`, `0` outside `[max(current_tick - 63, last_barrier_tick), current_tick]` and for every tick on a fork instance.
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-005
 #[no_mangle]
 pub extern "C" fn nz_ring_slot(h: u32, tick: u64) -> u32 {
@@ -220,18 +285,13 @@ pub extern "C" fn nz_image_ptr(h: u32) -> u32 {
 }
 
 /// Restores from the image at `ptr`: `0` ok, `1` structurally invalid, `2` configuration
-/// mismatch, `3` timestamp not a tick multiple, `4` a slot violates the bounds.
+/// mismatch (and on a fork instance), `3` timestamp not a tick multiple, `4` a slot violates the bounds.
 // @spec NC-ZOO-ABI-001, NC-ZOO-ABI-004
 #[no_mangle]
 pub extern "C" fn nz_restore(h: u32, ptr: u32, len: u32) -> i32 {
-    // SAFETY: the host passes `len` readable bytes inside linear memory.
-    let image = unsafe { std::slice::from_raw_parts(ptr as usize as *const u8, len as usize) };
-    match inst(h).sim.restore(image) {
+    match inst(h).sim.restore(in_bytes(ptr, len)) {
         Ok(()) => 0,
-        Err(RestoreError::Invalid) => 1,
-        Err(RestoreError::Config) => 2,
-        Err(RestoreError::Timestamp) => 3,
-        Err(RestoreError::SlotBounds) => 4,
+        Err(e) => refusal_code(e),
     }
 }
 
