@@ -1,0 +1,8 @@
+ants=200000
+seed=1
+slot_count=200704
+tick_hz=20
+checkpoint_every=20
+arena=1600000x900000
+spawn_health=100
+rules=basic
