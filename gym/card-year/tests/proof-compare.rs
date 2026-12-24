@@ -117,7 +117,7 @@ fn files(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
     all
 }
 
-// @spec NC-GYM-CARD-PROOF-216, NC-GYM-CARD-PROOF-217, NC-GYM-CARD-PROOF-219, NC-GYM-CARD-PROOF-221
+// @spec NC-GYM-CARD-PROOF-216, NC-GYM-CARD-PROOF-217, NC-GYM-CARD-PROOF-219, NC-GYM-CARD-PROOF-221, NC-GYM-CARD-RULES-WIRE-059, NC-GYM-CARD-RULES-WIRE-122
 #[test]
 fn a_finished_run_of_a_clean_and_of_a_hostile_stream_agrees_with_the_oracle_at_every_barrier() {
     for fixture in ["short", "hostile-short"] {

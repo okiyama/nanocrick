@@ -226,7 +226,7 @@ fn the_model_is_asked_about_every_record_of_the_file_once_in_order_with_its_fina
     assert_eq!(model.asked.last().unwrap().kind().0, END, "control records included, the last one too");
 }
 
-// @spec NC-GYM-CARD-WORLD-053, NC-GYM-CARD-WORLD-054, NC-GYM-CARD-WORLD-055
+// @spec NC-GYM-CARD-WORLD-053, NC-GYM-CARD-WORLD-054, NC-GYM-CARD-WORLD-055, NC-GYM-CARD-WORLD-237
 #[test]
 fn a_dead_letter_of_the_model_ends_the_call_with_70_and_its_position_and_leaves_what_stood_there() {
     let p = small();

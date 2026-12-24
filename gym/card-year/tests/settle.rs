@@ -507,7 +507,7 @@ fn the_sum_compared_with_the_provisional_holds_does_not_wrap_at_32_bits() {
     assert_eq!(r.get(WORLD, "recon_breaks"), 1, "2^32 is not 0");
 }
 
-// @spec NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-RULES-SETTLE-018
+// @spec NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-RULES-SETTLE-018, NC-GYM-CARD-RULES-SETTLE-059
 #[test]
 fn the_sum_covers_all_sixteen_log_entries_but_no_request_beyond_the_accounts_block() {
     // N = 4 and a window of request 2 alone, with entries for requests 2 and 3. No stream leaves this.

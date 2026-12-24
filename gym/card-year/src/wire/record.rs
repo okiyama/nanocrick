@@ -5,7 +5,7 @@
 //! over `&record.payload` or `&mut record.payload`. After a patch, [`reseal`] makes the CRC valid again.
 
 use crate::wire::consts::LAYOUT_ID;
-use crate::wire::layout::{AccountOpenPayload, LegPayload};
+use crate::wire::layout::{AccountOpenPayload, LegPayload, PaymentPayload};
 use crate::wire::plan::SlotKind;
 use nanocrick::WireRecord;
 use nc_abi::bytemuck::{self, Zeroable};
@@ -38,7 +38,7 @@ impl RecordKind {
     }
 
     /// The kind of a `category_code`, `None` for a code that names no kind at this version (WIRE-070, WIRE-129).
-    // @spec NC-GYM-CARD-RULES-WIRE-035, NC-GYM-CARD-RULES-WIRE-036, NC-GYM-CARD-RULES-WIRE-037, NC-GYM-CARD-RULES-WIRE-038
+    // @spec NC-GYM-CARD-RULES-WIRE-035, NC-GYM-CARD-RULES-WIRE-036, NC-GYM-CARD-RULES-WIRE-037, NC-GYM-CARD-RULES-WIRE-038, NC-GYM-CARD-RULES-WIRE-127
     #[inline]
     pub fn from_code(category_code: u16, rules_version: u32) -> Option<RecordKind> {
         match category_code {
@@ -46,7 +46,7 @@ impl RecordKind {
             2 => Some(RecordKind::AuthDecide),
             3 => Some(RecordKind::AuthRecord),
             4 => Some(RecordKind::Clearing),
-            5 if rules_version == 2 => todo!("rules version 2: code 5 is a PAYMENT"),
+            5 if rules_version == 2 => Some(RecordKind::Payment),
             _ => None,
         }
     }
@@ -203,10 +203,15 @@ pub fn account_open(sequence_id: u64, timestamp_ns: u64, account_slot: u32, cred
 }
 
 /// The sealed `PAYMENT` record, addressed to `ledger_slot` (§3.2; WIRE-127, WIRE-128). `account_slot` is `auth(a)`
-/// of the account that is paid, `amount` in cents.
+/// of the account that is paid, `amount` in cents. Every value is encoded as given, a refused one too.
+// @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-128, NC-GYM-CARD-RULES-WIRE-135
 pub fn payment(sequence_id: u64, timestamp_ns: u64, ledger_slot: u32, account_slot: u32, payment_number: u16, amount: i64) -> WireRecord {
-    let _ = (sequence_id, timestamp_ns, ledger_slot, account_slot, payment_number, amount);
-    todo!("rules version 2: build a PAYMENT")
+    let mut r = data(RecordKind::Payment, sequence_id, timestamp_ns, ledger_slot, amount);
+    let mut payload = PaymentPayload(&mut r.payload);
+    payload.set_account_slot(account_slot);
+    payload.set_payment_number(payment_number);
+    seal(&mut r);
+    r
 }
 
 /// The sealed TICK record number `tick` (§3.1).
@@ -276,7 +281,18 @@ pub fn describe(record: &WireRecord, rules_version: u32) -> String {
             AccountOpenPayload(&record.payload).cycle_day(),
             record.status_flag,
         ),
-        RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: describe a PAYMENT"),
+        RecordClass::Data(kind @ RecordKind::Payment) => {
+            let payload = PaymentPayload(&record.payload);
+            format!(
+                "{} {} cents, slot {}, account slot {}, payment number {}, message {seq} at {ts} ns, status {:#04x}{seal}",
+                kind.name(),
+                record.primary_value,
+                record.domain_id,
+                payload.account_slot(),
+                payload.payment_number(),
+                record.status_flag,
+            )
+        }
         RecordClass::Data(kind) => {
             let leg = Leg::read(record);
             format!(
