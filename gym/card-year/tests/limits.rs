@@ -132,6 +132,32 @@ fn a_run_with_explicit_plans_is_checked_for_the_plan_with_the_most_stages_before
     assert_eq!(names(&at.join("d")), ["command.lock"]);
 }
 
+// The bigger batch stands in the first of two plans with as many stages.
+// @spec NC-GYM-CARD-PROOF-1030
+#[test]
+fn of_two_plans_with_as_many_stages_the_first_is_the_one_checked() {
+    let at = scratch("first-plan");
+    let first = "source:1:0:-@3/b1048576/r2/v0+0,0,0x0000000000000000";
+    let second = "finish@3/b4096/r2/v0+0,0,0x0000000000000000";
+    shell(&at, LITTLE_MEMORY, &["run", "--fixture", "short", "--dir", "d", "--kill-at", first, "--kill-at", second], "").refused(MEMORY, &[BIG_BATCH_BYTES]);
+    assert_eq!(names(&at.join("d")), ["command.lock"]);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-185, NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks() {
+    let at = with_short("resume");
+    card_year(&at, &["run", "--dir", "d"]).digest();
+    let before = tree(&at.join("d"));
+    let run = [&["run", "--dir", "d"][..], &BIG_BATCH].concat();
+    shell(&at, LITTLE_MEMORY, &run, "").refused(MEMORY, &[BIG_BATCH_BYTES]);
+    assert!(tree(&at.join("d")) == before, "a refused resume changed the directory");
+    std::fs::remove_file(at.join("d/dlq.bin")).unwrap();
+    let ended = shell(&at, LITTLE_MEMORY, &run, "");
+    assert_eq!(ended.code, Some(65), "{ended:?}");
+    assert!(ended.err.contains("CARD-E-SINK-MISSING"), "{ended:?}");
+}
+
 // @spec NC-GYM-CARD-PROOF-429
 #[test]
 fn a_fresh_start_whose_memory_or_threads_cannot_be_had_removes_nothing() {
@@ -210,6 +236,7 @@ fn the_part_of_a_child() {
         Err(_) => return,
         Ok("bound") => measure_a_run(),
         Ok("give-back") => check_many_times(),
+        Ok("allocator") => allocate_after_a_check(),
         Ok(other) => panic!("no part is called {other}"),
     }
     println!("part played");
@@ -278,6 +305,26 @@ fn check_many_times() {
 #[test]
 fn the_check_gives_back_what_it_took_and_writes_to_none_of_it() {
     child("give-back", &scratch("give-back"));
+}
+
+/// glibc maps a large block on its own and gives it back when it is freed. A freed block of up to 32 MiB makes it
+/// take later ones up to that size from the heap, where a small block behind them keeps them from being given back.
+fn allocate_after_a_check() {
+    let topology = Topology { batch_size: Some(1 << 15), ..Topology::default() };
+    assert!((24 << 20..32 << 20).contains(&needed_bytes(1, &topology)));
+    check_limits(1, &topology).unwrap();
+    let size = memory("VmSize");
+    let large: Vec<u8> = Vec::with_capacity(16 << 20);
+    let behind: Vec<Vec<u8>> = (0..8).map(|_| Vec::with_capacity(100 << 10)).collect();
+    std::hint::black_box((&large, &behind));
+    drop(large);
+    assert!(memory("VmSize") < size + (8 << 20), "the freed block stays with the process");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-183
+#[test]
+fn the_check_does_not_change_how_the_allocator_gives_back_later_blocks() {
+    child("allocator", &scratch("allocator"));
 }
 
 // ---- standard output ----
