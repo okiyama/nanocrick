@@ -941,7 +941,7 @@ One entry per break, newest last, never deleted:
 
 ### 12.2 `RESULTS.md`
 
-- **Measurements**, rewritten as a whole by `card-year measure --results`: the platform (WSL2 or native Linux with the kernel release, CPU, memory, file system of the run directory, source revision, build profile), the clock with its step, the lock and load bound with the highest load seen, then one table per measurement, with the command that produced it above each.
+- **Measurements**, rewritten as a whole by `card-year measure --results`: the platform (WSL2 or native Linux with the kernel release, CPU, memory, file system of the run directory, source revision, build profile), the clock with its step, the lock and load bound with the highest load seen, the stream with its counts, only for a version-2 stream the line `- **Rules version**: 2` below it, and the digest; then one table per measurement, with the command that produced it above each.
 - **Measurements, year**, the same section over the parameter set `year`, rewritten as a whole by `card-year measure --results --world year`. Each of the two commands rewrites its own section and keeps the other as it finds it, so one evidence file holds both, each with the platform, load and revision of its own runs.
 - **Attack runs**, a table to which `card-year attack … --record` appends one row per suite, `all` included. `measure` keeps this section as it finds it, with either world.
 

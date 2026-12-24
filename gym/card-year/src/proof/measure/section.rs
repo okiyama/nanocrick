@@ -176,6 +176,8 @@ pub struct Report {
     pub authorizations: u64,
     /// Records in the stream.
     pub records: u64,
+    /// The rules version of the stream.
+    pub rules_version: u32,
     /// The lock file.
     pub lock: String,
     /// The load bound, in hundredths.
@@ -189,7 +191,7 @@ pub struct Report {
 }
 
 /// The section below its heading, which `evidence::write_measurements` writes, to its last line feed (PROOF-385, PROOF-389 to PROOF-396).
-// @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396, NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399, NC-GYM-CARD-PROOF-670, NC-GYM-CARD-PROOF-672
+// @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396, NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399, NC-GYM-CARD-PROOF-642, NC-GYM-CARD-PROOF-670, NC-GYM-CARD-PROOF-672
 pub fn render(report: &Report) -> String {
     let p = &report.platform;
     let platform = if p.wsl2 { "WSL2" } else { "native Linux" };
@@ -211,6 +213,10 @@ pub fn render(report: &Report) -> String {
     line("Load bound", format!("one-minute load average at most {} at the start of a timed run", hundredths(report.max_load)));
     line("Highest load seen", format!("{}, waits and ends of runs included", hundredths(report.highest_load)));
     line("Stream", format!("`{}`: {} authorizations, approved and declined, in {} records", report.stream, report.authorizations, report.records));
+    // Only then, so that the text over a version-1 stream says nothing of versions.
+    if report.rules_version == 2 {
+        line("Rules version", report.rules_version.to_string());
+    }
     line("Digest", format!("`{digest}`, reproduced by every timed run"));
     text.push_str("\nEach number is taken from each run; the median, the minimum and the maximum are those over the runs.\n");
     let fewest = report.numbers.values().map(|spread| spread.runs).min().unwrap_or(0);
