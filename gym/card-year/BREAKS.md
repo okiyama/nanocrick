@@ -1499,4 +1499,16 @@ and that survived are not among them:
   that syncs nothing, B-063, is caught by a test of its own.
 - **Defects of the harness that its own tests passed**: B-053, B-054, B-058, B-059, B-066, B-067 and B-069 to
   B-071, closed since.
+- **A fallback for a missing golden in `attack matrix`**, planted at `6b6158d` by the verifier of the fixes: with a
+  committed golden file moved away, the case passed, and all 83 tests of `proof-matrix` passed with the plant. The
+  code was right, no test held it. Closed by `34742a0` (NC-GYM-CARD-PROOF-860):
+  `a_missing_golden_fails_every_case_of_its_stream_and_no_other` and
+  `whichever_file_of_a_golden_is_missing_a_case_of_its_stream_fails_and_names_it` in
+  `gym/card-year/tests/proof-matrix.rs`.
+- **A digest that differs from process to process when the pipeline has more than one stage**, planted at `6b6158d`
+  by the same verifier: `attack determinism` passed, because every run of it had the default topology;
+  `attack matrix` failed 8 cases. Closed by `34742a0` (NC-GYM-CARD-PROOF-861): the case
+  `runs-agree:hostile-short:1,1,1`, and the test
+  `a_run_of_three_stages_that_differs_from_process_to_process_fails_its_own_case_and_no_other` in
+  `gym/card-year/tests/proof-matrix.rs`.
 - **A wrong prediction for the `rename`** in `attack kills`: open there, caught by `attack barriers`, B-033.
