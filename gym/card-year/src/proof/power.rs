@@ -5,17 +5,32 @@
 pub mod model;
 
 use super::schedule::Timeline;
-use super::sim::judge::Observed;
-use super::sim::runner::{Baseline, SweepStream};
-use super::sim::tally::CaseResult;
-use super::sim::Executor;
-use super::{ProofError, Scale, SuiteContext, SuiteReport};
+use super::sim::judge::{check_final, judge_ending, judge_finish, Observed, FINISHES, INVARIANTS, NO_HANG, OUTPUTS};
+use super::sim::runner::{baseline, drive, offset_of, restart_partition, Baseline, Ending, SweepStream, PARTITIONS};
+use super::sim::tally::{landed_gaps, report, CaseResult};
+use super::sim::{load, on_pool, one_case, Executor};
+use super::{scale, ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use crate::run::{assemble, check_images, create_sinks, Options, Seams, Topology};
 use model::{Call, Keep, LostWrites, Syncs};
-use nanocrick::{NcError, WireRecord};
-use nc_dst::scenario::Outputs;
+use nanocrick::abi::status;
+use nanocrick::savepoint::validate_bytes;
+use nanocrick::{NcError, StopReason, WireRecord};
+use nc_datagen::splitmix64_once;
+use nc_dst::scenario::{differing, image_paths, Outputs, BASE, HANG_LIMIT};
+use nc_dst::{SimSource, SimWorld};
 use std::ops::RangeInclusive;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
+
+/// The run directory of the model.
+const DIR: &str = "/sim";
+/// Its sinks.
+const EGRESS: &str = "/sim/egress.bin";
+const DLQ: &str = "/sim/dlq.bin";
+
+/// The assertions of this suite that some of its cases do not make. `NO_HANG` is made by all.
+pub const CONDITIONAL: [&str; 5] = [SURVIVOR, FINISHES, OUTPUTS, INVARIANTS, SHORT_OR_RIGHT];
 
 /// The restart resumed from an epoch the cut allows (PROOF-351, PROOF-352).
 pub const SURVIVOR: &str = "survivor-allowed";
@@ -24,14 +39,66 @@ pub const SHORT_OR_RIGHT: &str = "control-short-or-right";
 
 /// `attack power` (PROOF-342 to PROOF-358, PROOF-509 to PROOF-514).
 pub fn power(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
-    let _ = context;
-    todo!()
+    let scale = context.scale;
+    let wanted = |id: &str| context.case.as_ref().is_none_or(|case| case == id);
+    let mut outcomes = Vec::new();
+    let mut run = |stream: &SweepStream, variant: Variant| -> Result<Uncut, ProofError> {
+        let uncut = uncut(stream, variant, HANG_LIMIT)?;
+        let cases = power_cases(&stream.name, variant, uncut.calls.len() as u64, scale).into_iter().filter(|c| wanted(&c.id)).collect();
+        outcomes.extend(on_pool(cases, &|case| run_case(stream, &uncut, &case, HANG_LIMIT)));
+        Ok(uncut)
+    };
+    for name in streams(scale) {
+        run(&load(context, name)?, Variant::Sweep)?;
+    }
+    let short = load(context, "short")?;
+    run(&short, Variant::SyncsIgnored)?;
+    let edited = SweepStream::new("short-without-first-checkpoint", short.manifest.clone(), without_first_checkpoint(&short.records))?;
+    let first = run(&edited, Variant::NamesNotSynced)?.baseline.timeline;
+
+    let results: Vec<CaseResult> = outcomes.iter().map(|o| o.result.clone()).collect();
+    if let Some(case) = &context.case {
+        return one_case(Suite::Power, scale, &results, case);
+    }
+    let mut report = report(Suite::Power, scale, &results, suite_failures(&outcomes, &first));
+    for variant in Variant::ALL {
+        let of = || outcomes.iter().filter(|o| o.variant == variant);
+        report.notes.push(format!(
+            "{}: {} cases, {} of them with an unsynced effect at stake, {} refused with NC-E-SINK-SHORT, {} broke a requirement",
+            variant.fault(),
+            of().count(),
+            of().filter(|o| o.at_stake).count(),
+            of().filter(|o| o.sink_short).count(),
+            of().filter(|o| o.broke).count(),
+        ));
+    }
+    Ok(report)
+}
+
+/// Why the suite fails apart from its cases: cuts that did not land as planned, a sweep in which no cut had
+/// anything to lose, a control that shows nothing, an edited stream (`first` are its epochs) that cannot show it.
+// @spec NC-GYM-CARD-PROOF-355, NC-GYM-CARD-PROOF-357, NC-GYM-CARD-PROOF-358, NC-GYM-CARD-PROOF-513
+pub fn suite_failures(outcomes: &[PowerOutcome], first: &Timeline) -> Vec<String> {
+    let results: Vec<CaseResult> = outcomes.iter().map(|o| o.result.clone()).collect();
+    let mut failures = landed_gaps(&results, &Variant::ALL.map(|v| v.fault().to_owned()));
+    for variant in Variant::ALL {
+        let of: Vec<PowerOutcome> = outcomes.iter().filter(|o| o.variant == variant).cloned().collect();
+        failures.extend(control_gaps(variant, &of));
+    }
+    if !outcomes.iter().any(|o| o.variant == Variant::Sweep && o.at_stake) {
+        failures.push("no power cut of the sweep had an unsynced effect at stake".to_owned());
+    }
+    failures.extend(first_commit_gap(first));
+    failures
 }
 
 /// The streams of a scale (PROOF-342, PROOF-343).
+// @spec NC-GYM-CARD-PROOF-342, NC-GYM-CARD-PROOF-343
 pub fn streams(scale: Scale) -> Vec<&'static str> {
-    let _ = scale;
-    todo!()
+    match scale {
+        Scale::Fast | Scale::Release => vec!["short"],
+        Scale::Long => vec!["short", "hostile-short"],
+    }
 }
 
 /// The sweep and its two controls (§6.4).
@@ -46,6 +113,16 @@ pub enum Variant {
 }
 
 impl Variant {
+    /// The sweep and the controls.
+    pub const ALL: [Variant; 3] = [Variant::Sweep, Variant::NamesNotSynced, Variant::SyncsIgnored];
+    /// The name in case ids.
+    const fn name(self) -> &'static str {
+        match self {
+            Variant::Sweep => "cut",
+            Variant::NamesNotSynced => "names-not-synced",
+            Variant::SyncsIgnored => "syncs-ignored",
+        }
+    }
     /// The kind of fault its cuts are counted under (PROOF-514).
     pub const fn fault(self) -> &'static str {
         match self {
@@ -70,25 +147,63 @@ pub struct PowerCase {
     pub id: String,
     /// The sweep or a control.
     pub variant: Variant,
-    /// The power fails when this call, counted from 0 after the preparation, has taken effect.
+    /// The power fails when this call, counted from the first one of the start, has taken effect.
     pub cut: u64,
     /// What survives.
     pub keep: Keep,
 }
 
 /// The cuts of a variant over a run of `calls` calls (PROOF-349, PROOF-350, PROOF-512).
+// @spec NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-350, NC-GYM-CARD-PROOF-512
 pub fn power_cases(stream: &str, variant: Variant, calls: u64, scale: Scale) -> Vec<PowerCase> {
-    let _ = (stream, variant, calls, scale);
-    todo!()
+    let mixed = u64::from(scale::constants(scale).power_subsets);
+    let mut cases = Vec::new();
+    for cut in 0..calls {
+        let mut add = |name: String, keep| cases.push(PowerCase { id: format!("{stream}:{}:{cut}:{name}", variant.name()), variant, cut, keep });
+        add("nothing".into(), Keep::Nothing);
+        add("everything".into(), Keep::Everything);
+        if variant == Variant::NamesNotSynced {
+            add("no-sink-names".into(), Keep::ButCreations(&[EGRESS, DLQ]));
+        }
+        for n in 0..mixed {
+            add(format!("mixed-{n}"), Keep::Seeded(splitmix64_once(splitmix64_once(cut) ^ n)));
+        }
+    }
+    cases
 }
 
-/// Creates both sinks and syncs their directory in the model, through `create_sinks` (PROOF-354).
-pub fn prepare(files: &LostWrites) -> Result<(), NcError> {
-    let _ = files;
-    todo!()
+/// What `start` does through the storage before the pipeline runs: it looks at the images, creates the sinks that
+/// are missing and syncs their directory. The control [`Variant::NamesNotSynced`] does none of it.
+// @spec NC-GYM-CARD-PROOF-354
+pub fn begin(files: &LostWrites, stream: &SweepStream, variant: Variant) -> Result<(), NcError> {
+    if variant == Variant::NamesNotSynced {
+        return Ok(());
+    }
+    let mut storage = files.storage();
+    check_images(&mut storage, Path::new(BASE), &stream.manifest, &mut SimSource::new(&SimWorld::new(), stream.records.clone()))?;
+    create_sinks(&mut storage, Path::new(DIR))
 }
 
-/// The calls of an uncut run of a variant, those of the preparation not counted, and the run without faults.
+/// Starts or restarts the stream over a model and returns how it ended and where the source was last positioned.
+fn launch(files: &LostWrites, stream: &SweepStream, variant: Variant, partition: &'static [usize], limit: Duration) -> (Ending, Option<u64>) {
+    let world = SimWorld::new();
+    let seams = Seams { source: SimSource::new(&world, stream.records.clone()), egress: files.sink(Path::new(EGRESS)), dlq: files.sink(Path::new(DLQ)), storage: files.storage() };
+    let topology = Topology { partition: Some(partition.to_vec()), ..Topology::default() };
+    let options = Options { topology, stop_at_epoch: None };
+    let pipeline = begin(files, stream, variant).and_then(|()| assemble(&stream.manifest, &options, Path::new(BASE), seams, Ok));
+    let ending = pipeline.map_or_else(Ending::Failed, |p| drive(p, limit));
+    let last_seek = world.lock().run.last_seek;
+    (ending, last_seek)
+}
+
+/// What a run left in a model.
+fn outputs(files: &LostWrites) -> Outputs {
+    let sink = |path| files.read(Path::new(path)).unwrap_or_default();
+    let valid = image_paths().iter().filter_map(|p| files.read(p)).filter_map(|b| Some((validate_bytes(&b).ok()?.epoch_id, b))).max_by_key(|(id, _)| *id);
+    Outputs { egress: sink(EGRESS), dlq: sink(DLQ), export: valid.map(|(_, bytes)| bytes).unwrap_or_default() }
+}
+
+/// The calls of an uncut run of a variant from the first one of the start, and the run without faults.
 pub struct Uncut {
     /// The calls.
     pub calls: Vec<Call>,
@@ -98,27 +213,66 @@ pub struct Uncut {
 
 /// Makes the uncut run of a variant.
 pub fn uncut(stream: &SweepStream, variant: Variant, limit: Duration) -> Result<Uncut, ProofError> {
-    let _ = (stream, variant, limit);
-    todo!()
+    // Epochs and headers come from the simulator's log, the outputs from the model itself.
+    let mut baseline = baseline(stream, limit)?;
+    let files = LostWrites::new(variant.syncs());
+    let (ending, _) = launch(&files, stream, variant, PARTITIONS[0], limit);
+    if !finished(&ending) {
+        return Err(ProofError::new(1, format!("{}: the uncut run over the model did not reach the end of the stream: {ending:?}", stream.name)));
+    }
+    baseline.outputs = outputs(&files);
+    Ok(Uncut { calls: files.calls(), baseline })
+}
+
+fn finished(ending: &Ending) -> bool {
+    matches!(ending, Ending::Returned(report) if report.stop == StopReason::EndOfStream)
 }
 
 /// The positions in the barrier list the restart may resume from after a cut at call `cut` (PROOF-351, PROOF-352).
-/// A commit is open from the sync of the egress sink that precedes it until its last call has taken effect.
+/// A commit is open from the sync of the egress sink that precedes it until its last call has taken effect. Until its
+/// first storage call it has written nothing, so a cut at one of the two sink syncs leaves the epoch before it.
+// @spec NC-GYM-CARD-PROOF-351, NC-GYM-CARD-PROOF-352
 pub fn allowed_survivors(calls: &[Call], cut: u64) -> RangeInclusive<u64> {
-    let _ = (calls, cut);
-    todo!()
+    let egress = Call::SinkSync(EGRESS.into());
+    let is_storage = |i: usize| matches!(calls.get(i), Some(Call::Storage(..)));
+    // Where the storage calls of each commit begin and end; the syncs at the end of the stream have none.
+    let commits = calls.iter().enumerate().filter(|(_, call)| **call == egress).filter_map(|(sync, _)| {
+        let first = (sync + 1..calls.len()).find(|&i| !matches!(calls[i], Call::SinkSync(_)))?;
+        let end = (first..calls.len()).find(|&i| !is_storage(i)).unwrap_or(calls.len());
+        Some((first as u64, end as u64 - 1))
+    });
+    let mut closed = 0;
+    for (first, last) in commits {
+        if cut >= last {
+            closed += 1;
+        } else if cut >= first {
+            return closed..=closed + 1;
+        } else {
+            break;
+        }
+    }
+    closed..=closed
 }
 
 /// Enters [`SURVIVOR`].
+// @spec NC-GYM-CARD-PROOF-351, NC-GYM-CARD-PROOF-352
 pub fn judge_survivor(allowed: RangeInclusive<u64>, timeline: &Timeline, observed: &Observed, result: &mut CaseResult) {
-    let _ = (allowed, timeline, observed, result);
-    todo!()
+    let holds = allowed.clone().any(|position| observed.last_seek == Some(offset_of(timeline, position)));
+    result.check(SURVIVOR, holds, || {
+        let offsets: Vec<u64> = allowed.map(|position| offset_of(timeline, position)).collect();
+        format!("required the source at one of the records {offsets:?}, found it at {:?}; the run ended with {:?}", observed.last_seek, observed.ending)
+    });
 }
 
 /// Enters [`SHORT_OR_RIGHT`] for a restart of the first control.
+// @spec NC-GYM-CARD-PROOF-356
 pub fn judge_short_or_right(expected: &Outputs, observed: &Observed, result: &mut CaseResult) {
-    let _ = (expected, observed, result);
-    todo!()
+    let right = finished(&observed.ending) && differing(expected, &observed.outputs).is_empty();
+    result.check(SHORT_OR_RIGHT, right || is_sink_short(&observed.ending), || format!("required NC-E-SINK-SHORT or the outputs of a run without faults, found {:?}", observed.ending));
+}
+
+fn is_sink_short(ending: &Ending) -> bool {
+    matches!(ending, Ending::Failed(e) if e.code == "NC-E-SINK-SHORT")
 }
 
 /// What a cut led to.
@@ -132,34 +286,93 @@ pub struct PowerOutcome {
     pub sink_short: bool,
     /// The restart broke a requirement of the sweep.
     pub broke: bool,
+    /// An effect was unsynced when the power failed.
+    pub at_stake: bool,
 }
 
 /// Runs, cuts, restarts and judges one case.
+// @spec NC-GYM-CARD-PROOF-270, NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-274, NC-GYM-CARD-PROOF-353
 pub fn run_case(stream: &SweepStream, uncut: &Uncut, case: &PowerCase, limit: Duration) -> PowerOutcome {
-    let _ = (stream, uncut, case, limit);
-    todo!()
+    let sweep_checks = [NO_HANG, SURVIVOR, FINISHES, OUTPUTS, INVARIANTS];
+    let required: &[&'static str] = match case.variant {
+        Variant::Sweep => &sweep_checks,
+        Variant::NamesNotSynced => &[NO_HANG, SHORT_OR_RIGHT],
+        Variant::SyncsIgnored => &[NO_HANG],
+    };
+    let mut result = CaseResult::new(case.id.as_str(), required);
+    let files = LostWrites::new(case.variant.syncs());
+    files.count_calls(Some(case.cut));
+    // In one stage the calls and the pushes between them come in one order, so a case repeats.
+    let before = PARTITIONS[0];
+    let (ending, _) = launch(&files, stream, case.variant, before, limit);
+    judge_ending(&ending, &mut result);
+    result.partitions.push(before);
+    let landed = files.is_cut() && matches!(ending, Ending::Failed(_));
+    result.fault(case.variant.fault(), landed);
+    if !landed {
+        return PowerOutcome { variant: case.variant, result, sink_short: false, broke: false, at_stake: false };
+    }
+
+    let at_stake = files.at_stake();
+    let left = files.after_cut(case.keep);
+    let partition = restart_partition(before, case.cut);
+    let (ending, last_seek) = launch(&left, stream, case.variant, partition, limit);
+    result.partitions.push(partition);
+    match last_seek {
+        Some(0) | None => result.fresh += 1,
+        Some(_) => result.resumed += 1,
+    }
+    let outputs = outputs(&left);
+    let checked = check_final(stream, image_paths().map(|path| left.read(&path)), &outputs.egress);
+    let observed = Observed { ending, last_seek, outputs, checked };
+    let mut swept = CaseResult::new(case.id.as_str(), &sweep_checks);
+    judge_survivor(allowed_survivors(&uncut.calls, case.cut), &uncut.baseline.timeline, &observed, &mut swept);
+    judge_finish(&uncut.baseline.outputs, &observed, &mut swept);
+    let (sink_short, broke) = (is_sink_short(&observed.ending), !swept.passed());
+    match case.variant {
+        Variant::Sweep => {
+            for check in swept.checks {
+                result.check(check.name, check.holds, || check.detail);
+            }
+        }
+        Variant::NamesNotSynced => {
+            judge_ending(&observed.ending, &mut result);
+            judge_short_or_right(&uncut.baseline.outputs, &observed, &mut result);
+        }
+        // What broke is what this control is there to show.
+        Variant::SyncsIgnored => judge_ending(&observed.ending, &mut result),
+    }
+    PowerOutcome { variant: case.variant, result, sink_short, broke, at_stake }
 }
 
 /// Every case of a variant over a stream.
 pub fn sweep(stream: &SweepStream, uncut: &Uncut, variant: Variant, scale: Scale, executor: Executor<PowerCase, PowerOutcome>) -> Vec<PowerOutcome> {
-    let _ = (stream, uncut, variant, scale, executor);
-    todo!()
+    executor(power_cases(&stream.name, variant, uncut.calls.len() as u64, scale), &|case| run_case(stream, uncut, &case, HANG_LIMIT))
 }
 
 /// What a control failed to show (PROOF-355, PROOF-357). Always empty for the sweep.
+// @spec NC-GYM-CARD-PROOF-355, NC-GYM-CARD-PROOF-357
 pub fn control_gaps(variant: Variant, outcomes: &[PowerOutcome]) -> Vec<String> {
-    let _ = (variant, outcomes);
-    todo!()
+    let gap = match variant {
+        Variant::Sweep => None,
+        Variant::NamesNotSynced if outcomes.iter().any(|o| o.sink_short) => None,
+        Variant::NamesNotSynced => Some("required a restart that fails with NC-E-SINK-SHORT, found none"),
+        Variant::SyncsIgnored if outcomes.iter().any(|o| o.broke) => None,
+        Variant::SyncsIgnored => Some("required a restart that breaks a requirement of the sweep, found none"),
+    };
+    gap.map(|why| format!("{}: {why}", variant.fault())).into_iter().collect()
 }
 
 /// The stream without its first CHECKPOINT (PROOF-355).
+// @spec NC-GYM-CARD-PROOF-355
 pub fn without_first_checkpoint(records: &[WireRecord]) -> Arc<[WireRecord]> {
-    let _ = records;
-    todo!()
+    let first = records.iter().position(|r| r.status_flag == status::CHECKPOINT);
+    records.iter().enumerate().filter(|(i, _)| Some(*i) != first).map(|(_, r)| *r).collect()
 }
 
 /// Why the edited stream cannot show a lost sink: its first commit counts no egress record (PROOF-513).
+// @spec NC-GYM-CARD-PROOF-513
 pub fn first_commit_gap(timeline: &Timeline) -> Option<String> {
-    let _ = timeline;
-    todo!()
+    let egress = timeline.epochs.first().map_or(0, |e| e.egress);
+    (egress == 0).then(|| "the first commit of the stream without its first CHECKPOINT counts no egress record, so a lost sink could not be noticed".to_owned())
 }

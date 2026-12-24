@@ -5,9 +5,13 @@
 use super::cases::FlipRow;
 use super::runner::{Ending, StallSeen, SweepStream};
 use super::tally::CaseResult;
-use crate::proof::check::CheckReport;
-use nc_dst::scenario::Outputs;
-use nc_dst::world::OpEntry;
+use crate::proof::check::{check_image, CheckInput, CheckReport};
+use crate::proof::image::Image;
+use crate::world::Kind;
+use nanocrick::savepoint::validate_bytes;
+use nanocrick::StopReason;
+use nc_dst::scenario::{differing, order_violations, Outputs};
+use nc_dst::world::{OpEntry, StallEnd};
 use nc_dst::SinkKind;
 
 /// The run reached END_OF_STREAM (PROOF-487).
@@ -46,44 +50,79 @@ pub struct Observed {
 
 /// The invariants of the newest valid one of two savepoint files, with the other as the earlier image (PROOF-274).
 pub fn check_final(stream: &SweepStream, files: [Option<Vec<u8>>; 2], egress: &[u8]) -> Option<CheckReport> {
-    let _ = (stream, files, egress);
-    todo!()
+    let mut images: Vec<Image> = files.into_iter().flatten().filter_map(|bytes| Image::from_bytes(&bytes).ok()).collect();
+    images.sort_by_key(|image| image.header.epoch_id);
+    let newest = images.pop()?;
+    let barrier = newest.header.ingress_record_offset.checked_sub(1);
+    Some(check_image(&CheckInput {
+        constants: &stream.constants,
+        well_formed: stream.manifest.kind() == Kind::WellFormed,
+        header: &newest.header,
+        slots: &newest.slots,
+        clean: barrier.and_then(|at| stream.barriers.get(&at)).copied(),
+        egress: Some(egress),
+        previous: images.last().map(|image| &image.slots[..]),
+    }))
 }
 
 /// Enters [`NO_HANG`] for any run.
+// @spec NC-GYM-CARD-PROOF-275
 pub fn judge_ending(ending: &Ending, result: &mut CaseResult) {
-    let _ = (ending, result);
-    todo!()
+    result.check(NO_HANG, !matches!(ending, Ending::Hung), || "the run had not returned within the limit: hang".to_owned());
 }
 
 /// Enters [`ORDER`] for the operation log of any run.
+// @spec NC-GYM-CARD-PROOF-273
 pub fn judge_order(log: &[OpEntry], result: &mut CaseResult) {
-    let _ = (log, result);
-    todo!()
+    let violations = order_violations(log);
+    result.check(ORDER, violations.is_empty(), || violations.join("; "));
 }
 
 /// Enters [`RESUME`]: the restart has to be positioned at `offset`.
+// @spec NC-GYM-CARD-PROOF-272
 pub fn judge_resume(offset: u64, observed: &Observed, result: &mut CaseResult) {
-    let _ = (offset, observed, result);
-    todo!()
+    let found = observed.last_seek;
+    result.check(RESUME, found == Some(offset), || format!("required the source at record {offset}, found it at {found:?}"));
 }
 
 /// Enters [`NO_HANG`], [`FINISHES`] and, for a run that finished, [`OUTPUTS`] and [`INVARIANTS`].
+// @spec NC-GYM-CARD-PROOF-271, NC-GYM-CARD-PROOF-274, NC-GYM-CARD-PROOF-296, NC-GYM-CARD-PROOF-353, NC-GYM-CARD-PROOF-487
 pub fn judge_finish(expected: &Outputs, observed: &Observed, result: &mut CaseResult) {
-    let _ = (expected, observed, result);
-    todo!()
+    judge_ending(&observed.ending, result);
+    let finished = matches!(&observed.ending, Ending::Returned(report) if report.stop == StopReason::EndOfStream);
+    result.check(FINISHES, finished, || format!("required END_OF_STREAM, found {:?}", observed.ending));
+    if !finished {
+        return;
+    }
+    let differ = differing(expected, &observed.outputs);
+    result.check(OUTPUTS, differ.is_empty(), || format!("differ from the run without faults in {}", differ.join(", ")));
+    // An image that was not checked leaves the assertion unevaluated, which fails the case.
+    if let Some(checked) = observed.checked.as_ref().filter(|c| !c.evaluated.is_empty()) {
+        result.check(INVARIANTS, checked.violations.is_empty(), || {
+            let first: Vec<String> = checked.violations.iter().take(3).map(ToString::to_string).collect();
+            format!("{} violated, first {}", checked.violations.len(), first.join("; "))
+        });
+    }
 }
 
 /// Enters [`NO_HANG`], [`REFUSED`] and, for a run that refused, [`SINKS_KEPT`].
+// @spec NC-GYM-CARD-PROOF-290, NC-GYM-CARD-PROOF-291
 pub fn judge_refusal(before: &Outputs, observed: &Observed, result: &mut CaseResult) {
-    let _ = (before, observed, result);
-    todo!()
+    judge_ending(&observed.ending, result);
+    let refused = matches!(&observed.ending, Ending::Failed(e) if e.code == "NC-E-SAVEPOINT-INVALID");
+    result.check(REFUSED, refused, || format!("required NC-E-SAVEPOINT-INVALID, found {:?}, source at {:?}", observed.ending, observed.last_seek));
+    if refused {
+        let same = (&before.egress, &before.dlq) == (&observed.outputs.egress, &observed.outputs.dlq);
+        let lengths = |o: &Outputs| (o.egress.len(), o.dlq.len());
+        result.check(SINKS_KEPT, same, || format!("bytes in egress and DLQ before {:?}, after {:?}", lengths(before), lengths(&observed.outputs)));
+    }
 }
 
 /// Enters [`FLIP_REJECTED`] for the bytes of a flipped image.
+// @spec NC-GYM-CARD-PROOF-300
 pub fn judge_flipped(file: &[u8], result: &mut CaseResult) {
-    let _ = (file, result);
-    todo!()
+    let accepted = validate_bytes(file).ok().map(|header| header.epoch_id);
+    result.check(FLIP_REJECTED, accepted.is_none(), || format!("validate_bytes accepts the flipped image as epoch {accepted:?}"));
 }
 
 /// What `card-year run` did in a directory with flipped images.
@@ -98,19 +137,34 @@ pub struct CommandSeen {
 }
 
 /// Enters [`COMMAND`] (PROOF-293, PROOF-492).
+// @spec NC-GYM-CARD-PROOF-293, NC-GYM-CARD-PROOF-492
 pub fn judge_command(row: FlipRow, digest: &[u8; 32], seen: &CommandSeen, result: &mut CaseResult) {
-    let _ = (row, digest, seen, result);
-    todo!()
+    let refuses = matches!(row, FlipRow::Both | FlipRow::Only);
+    let holds = if refuses { seen.exit == Some(65) && seen.stderr.contains("NC-E-SAVEPOINT-INVALID") } else { seen.exit == Some(0) && seen.digest == Some(*digest) };
+    result.check(COMMAND, holds, || {
+        let required = if refuses { "exit 65 with NC-E-SAVEPOINT-INVALID" } else { "exit 0 with the digest of the run without faults" };
+        format!("required {required}, found {seen:?}")
+    });
 }
 
 /// The line that says how a stall ended (PROOF-297).
+// @spec NC-GYM-CARD-PROOF-297
 pub fn stall_note(id: &str, seen: &StallSeen) -> String {
-    let _ = (id, seen);
-    todo!()
+    let why = match seen.end {
+        StallEnd::Ticks => "by its length",
+        StallEnd::Exhausted => "by the end of the input",
+        StallEnd::Saturated => "because the source stopped moving",
+    };
+    format!("{id}: ended {why}, {} records handed out", seen.handed_out)
 }
 
 /// A sink for which the source handed out 64 records or more during no stall of a multi-stage partition (PROOF-298).
+// @spec NC-GYM-CARD-PROOF-298
 pub fn stall_reach_gaps(stalls: &[(SinkKind, &'static [usize], StallSeen)]) -> Vec<String> {
-    let _ = stalls;
-    todo!()
+    let gap = |sink: SinkKind| {
+        let most = stalls.iter().filter(|(s, partition, _)| *s == sink && partition.len() > 1).map(|(_, _, seen)| seen.handed_out).max().unwrap_or(0);
+        let name = super::cases::sink_name(sink);
+        (most < 64).then(|| format!("stalls of the sink {name} in a multi-stage partition: required 64 records handed out during one, found at most {most}"))
+    };
+    [SinkKind::Egress, SinkKind::Dlq].into_iter().filter_map(gap).collect()
 }

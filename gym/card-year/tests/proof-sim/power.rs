@@ -10,8 +10,8 @@ use nc_dst::scenario::HANG_LIMIT;
 use nc_dst::world::{Method, Mode};
 use nc_gym_card::proof::power::model::{Call, Keep, LostFile, LostStorage, LostWrites, Syncs, PAGE};
 use nc_gym_card::proof::power::{
-    allowed_survivors, control_gaps, first_commit_gap, judge_survivor, power, power_cases, prepare, run_case, streams, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome, Uncut, Variant,
-    SHORT_OR_RIGHT, SURVIVOR,
+    allowed_survivors, begin, control_gaps, first_commit_gap, judge_survivor, power, power_cases, run_case, streams, suite_failures, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome, Uncut, Variant,
+    CONDITIONAL, SHORT_OR_RIGHT, SURVIVOR,
 };
 use nc_gym_card::proof::sim::judge::{Observed, FINISHES, INVARIANTS, NO_HANG, OUTPUTS};
 use nc_gym_card::proof::sim::runner::{Ending, SweepStream};
@@ -336,6 +336,17 @@ fn power_cuts_run_over_short_and_at_long_over_hostile_short_too() {
     assert_eq!(SCALES.map(streams), [vec!["short"], vec!["short"], vec!["short", "hostile-short"]]);
 }
 
+// @spec NC-GYM-CARD-PROOF-355
+#[test]
+fn the_first_control_has_one_more_case_per_cut_which_loses_the_names_of_the_sinks_alone() {
+    for variant in [Variant::Sweep, Variant::SyncsIgnored] {
+        assert!(power_cases("short", variant, 7, Scale::Fast).iter().all(|c| !matches!(c.keep, Keep::ButCreations(_))));
+    }
+    let cases = power_cases("short", Variant::NamesNotSynced, 7, Scale::Fast);
+    let directed: Vec<u64> = cases.iter().filter(|c| c.keep == Keep::ButCreations(&[EGRESS, DLQ])).map(|c| c.cut).collect();
+    assert_eq!((cases.len(), directed), (7 * 6, (0..7).collect()));
+}
+
 // @spec NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-350, NC-GYM-CARD-PROOF-512, NC-GYM-CARD-PROOF-457
 #[test]
 fn every_call_is_cut_with_all_lost_all_kept_and_three_eight_or_64_mixed_subsets() {
@@ -366,8 +377,13 @@ fn short_uncut() -> &'static Uncut {
 fn the_calls_to_cut_after_are_those_of_the_storage_and_the_syncs_of_both_sinks() {
     let calls = &short_uncut().calls;
     let storage: Vec<(Method, PathBuf)> = calls.iter().filter_map(|c| if let Call::Storage(m, p) = c { Some((m.clone(), p.clone())) } else { None }).collect();
+    // Before the pipeline: `start` looks for the two images, creates the sinks and syncs their directory.
+    let created = |p: &str| [(Method::Exists, p.into()), (Method::Open(Mode::CreateTruncate), p.into())];
+    let mut before: Vec<(Method, PathBuf)> = ["/sim/sp.a", "/sim/sp.b"].map(|p| (Method::Open(Mode::Read), p.into())).into();
+    before.extend(created(EGRESS).into_iter().chain(created(DLQ)).chain([(Method::SyncDir, "/sim".into())]));
+    assert_eq!(storage[..7], before);
     let simulated: Vec<(Method, PathBuf)> = short_reference().baseline.log.iter().map(|o| (o.method.clone(), o.path.clone())).collect();
-    assert_eq!(storage, simulated, "the store makes the same calls as over the simulator");
+    assert_eq!(storage[7..], simulated, "the store makes the same calls as over the simulator");
     // One of each sink at each of 9 commits and at the end of the stream.
     for sink in [EGRESS, DLQ] {
         assert_eq!(calls.iter().filter(|c| **c == Call::SinkSync(sink.into())).count(), 10, "{sink}");
@@ -406,7 +422,8 @@ fn a_cut_inside_a_commit_allows_two_epochs_and_one_between_commits_only_the_clos
         sync(EGRESS),
         sync(DLQ),
     ];
-    for (cut, expected) in [(0..2, 0..=0), (2..9, 0..=1), (9..10, 1..=1), (10..17, 1..=2), (17..20, 2..=2)] {
+    // At the syncs of the sinks nothing of the new epoch has been written.
+    for (cut, expected) in [(0..4, 0..=0), (4..9, 0..=1), (9..12, 1..=1), (12..17, 1..=2), (17..20, 2..=2)] {
         for cut in cut {
             assert_eq!(allowed_survivors(&calls, cut), expected, "call {cut}: {:?}", calls[cut as usize]);
         }
@@ -430,12 +447,13 @@ fn a_restart_from_an_epoch_the_cut_does_not_allow_or_from_no_epoch_at_all_fails(
 
 // @spec NC-GYM-CARD-PROOF-354
 #[test]
-fn both_sinks_and_their_names_are_durable_before_the_first_record() {
-    let files = LostWrites::new(Syncs::Honest);
-    prepare(&files).unwrap();
-    let left = files.after_cut(Keep::Nothing);
-    assert_eq!(left.names(), [DLQ, EGRESS].map(PathBuf::from));
-    assert_eq!(left.read(Path::new(EGRESS)), Some(vec![]));
+fn both_sinks_and_their_names_are_durable_before_the_first_record_except_in_the_control_that_leaves_this_out() {
+    for (variant, expected) in [(Variant::Sweep, vec![DLQ, EGRESS]), (Variant::SyncsIgnored, vec![DLQ, EGRESS]), (Variant::NamesNotSynced, vec![])] {
+        let files = LostWrites::new(variant.syncs());
+        begin(&files, short(), variant).unwrap();
+        let left = files.after_cut(Keep::Nothing);
+        assert_eq!(left.names(), expected.iter().map(PathBuf::from).collect::<Vec<_>>(), "{variant:?}");
+    }
 }
 
 // ---- The sweep and its controls -----------------------------------------------------------------------
@@ -472,7 +490,7 @@ fn a_cut_after_a_call_the_run_never_makes_has_not_landed_and_fails_its_case() {
 
 /// `short` without its first CHECKPOINT.
 fn edited() -> SweepStream {
-    SweepStream { name: "short-without-first-checkpoint".into(), records: without_first_checkpoint(&short().records), ..short().clone() }
+    super::edited("short-without-first-checkpoint", without_first_checkpoint(&short().records))
 }
 
 // @spec NC-GYM-CARD-PROOF-355
@@ -501,7 +519,7 @@ fn a_sink_whose_name_was_never_synced_is_lost_at_some_cut_and_the_restart_says_s
     let stream = edited();
     let uncut = uncut(&stream, Variant::NamesNotSynced, HANG_LIMIT).unwrap();
     let outcomes = sweep(&stream, &uncut, Variant::NamesNotSynced, Scale::Fast, in_turn);
-    assert_eq!(outcomes.len(), uncut.calls.len() * 5);
+    assert_eq!(outcomes.len(), uncut.calls.len() * 6);
     assert_eq!(control_gaps(Variant::NamesNotSynced, &outcomes), Vec::<String>::new());
     assert!(outcomes.iter().any(|o| o.sink_short));
     let results = results(&outcomes);
@@ -528,7 +546,7 @@ fn a_model_whose_syncs_do_nothing_breaks_a_requirement_of_the_sweep() {
 // @spec NC-GYM-CARD-PROOF-355, NC-GYM-CARD-PROOF-357
 #[test]
 fn a_control_that_shows_nothing_is_a_gap() {
-    let outcome = |variant, sink_short, broke| PowerOutcome { variant, result: CaseResult::default(), sink_short, broke };
+    let outcome = |variant, sink_short, broke| PowerOutcome { variant, result: CaseResult::default(), sink_short, broke, at_stake: true };
     for variant in [Variant::NamesNotSynced, Variant::SyncsIgnored] {
         assert_eq!(control_gaps(variant, &[]).len(), 1, "{variant:?}");
         assert_eq!(control_gaps(variant, &[outcome(variant, false, false)]).len(), 1, "{variant:?}");
@@ -567,17 +585,127 @@ fn an_error_other_than_a_short_sink_does_not_excuse_a_restart_of_the_first_contr
     assert!(!judged(&other));
 }
 
-// @spec NC-GYM-CARD-PROOF-514, NC-GYM-CARD-PROOF-358
+fn whole() -> Uncut {
+    Uncut { calls: short_uncut().calls.clone(), baseline: short_uncut().baseline.clone() }
+}
+
+fn made(cut: u64, keep: Keep) -> PowerCase {
+    PowerCase { id: "short:made".into(), variant: Variant::Sweep, cut, keep }
+}
+
+// @spec NC-GYM-CARD-PROOF-350
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill"]
-fn attack_power_passes_at_scale_fast_and_prints_the_cuts_of_its_controls_apart() {
+fn what_a_case_keeps_decides_where_its_restart_begins() {
+    let rename = short_uncut().calls.iter().position(|c| matches!(c, Call::Storage(Method::Rename(_), _))).unwrap() as u64;
+    let lives = |keep| {
+        let result = run_case(short(), short_uncut(), &made(rename, keep), HANG_LIMIT).result;
+        assert!(result.passed(), "{:?}", result.failures());
+        (result.resumed, result.fresh)
+    };
+    assert_eq!((lives(Keep::Nothing), lives(Keep::Everything)), ((0, 1), (1, 0)));
+}
+
+// @spec NC-GYM-CARD-PROOF-351, NC-GYM-CARD-PROOF-352
+#[test]
+fn the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run() {
+    let mut uncut = whole();
+    let syncs: Vec<usize> = (0..uncut.calls.len()).filter(|&i| uncut.calls[i] == Call::SinkSync(EGRESS.into())).collect();
+    // One commit fewer, as far as the calls tell.
+    uncut.calls[syncs[0]] = Call::Storage(Method::Exists, path("sp.a"));
+    let last_of_third_commit = made(syncs[3] as u64 - 1, Keep::Nothing);
+    assert!(run_case(short(), short_uncut(), &last_of_third_commit, HANG_LIMIT).result.passed());
+    assert_eq!(super::broken(&run_case(short(), &uncut, &last_of_third_commit, HANG_LIMIT).result), [SURVIVOR]);
+}
+
+// @spec NC-GYM-CARD-PROOF-357
+#[test]
+fn a_cut_that_loses_nothing_breaks_nothing_in_the_model_whose_syncs_do_nothing() {
+    let uncut = uncut(short(), Variant::SyncsIgnored, HANG_LIMIT).unwrap();
+    let cases = power_cases("short", Variant::SyncsIgnored, uncut.calls.len() as u64, Scale::Fast);
+    for case in cases.into_iter().filter(|c| c.keep == Keep::Everything) {
+        assert!(!run_case(short(), &uncut, &case, HANG_LIMIT).broke, "{}", case.id);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-355
+#[test]
+fn the_directed_subset_loses_the_creations_it_names_and_nothing_else() {
+    let files = LostWrites::new(Syncs::Honest);
+    let mut storage = files.storage();
+    let mut file = storage.open(&path("x"), OpenMode::CreateTruncate).unwrap();
+    storage.write_at(&mut file, 0, &[1; 5]).unwrap();
+    for sink in [EGRESS, DLQ] {
+        files.sink(Path::new(sink)).push(&[WireRecord::zeroed()]).unwrap();
+    }
+    let left = files.after_cut(Keep::ButCreations(&[EGRESS]));
+    assert_eq!(left.names(), [PathBuf::from(DLQ), path("x")]);
+    assert_eq!((left.read(&path("x")), left.read(Path::new(DLQ))), (Some(vec![1; 5]), Some(vec![0; 128])));
+}
+
+// @spec NC-GYM-CARD-PROOF-345
+#[test]
+fn cutting_an_existing_file_at_its_opening_is_a_length_change_that_can_be_lost() {
+    let (files, mut storage, _) = with_file(&[1; 10]);
+    storage.open(&path("x"), OpenMode::CreateTruncate).unwrap();
+    assert_eq!(files.read(&path("x")), Some(vec![]));
+    assert_eq!(seeded(&files), BTreeSet::from([Some(vec![]), Some(vec![1; 10])]));
+}
+
+// @spec NC-GYM-CARD-PROOF-358, NC-GYM-CARD-PROOF-513, NC-GYM-CARD-PROOF-355, NC-GYM-CARD-PROOF-357
+#[test]
+fn the_suite_fails_for_cuts_that_did_not_land_a_control_that_shows_nothing_and_a_first_commit_without_egress() {
+    let outcome = |variant: Variant, landed| PowerOutcome {
+        variant,
+        result: CaseResult { faults: vec![(variant.fault().to_owned(), landed)], ..CaseResult::default() },
+        sink_short: variant == Variant::NamesNotSynced,
+        broke: variant == Variant::SyncsIgnored,
+        at_stake: true,
+    };
+    let all = || [Variant::Sweep, Variant::NamesNotSynced, Variant::SyncsIgnored].map(|v| outcome(v, true));
+    let mut timeline = short_uncut().baseline.timeline.clone();
+    timeline.epochs.remove(0);
+    assert_eq!(suite_failures(&all(), &timeline), Vec::<String>::new());
+
+    let one = |failures: Vec<String>, what: &str| assert!(failures.len() == 1 && failures[0].contains(what), "{what}: {failures:?}");
+    for n in 0..3 {
+        let mut lost = all();
+        lost[n].result.faults[0].1 = false;
+        one(suite_failures(&lost, &timeline), lost[n].variant.fault());
+    }
+    let mut silent = all();
+    silent[1].sink_short = false;
+    one(suite_failures(&silent, &timeline), "NC-E-SINK-SHORT");
+    let mut harmless = all();
+    harmless[2].broke = false;
+    one(suite_failures(&harmless, &timeline), "syncs");
+    let mut idle = all();
+    idle[0].at_stake = false;
+    one(suite_failures(&idle, &timeline), "at stake");
+    one(suite_failures(&all(), &short_uncut().baseline.timeline), "egress");
+}
+
+// @spec NC-GYM-CARD-PROOF-514, NC-GYM-CARD-PROOF-358, NC-GYM-CARD-PROOF-458
+#[test]
+fn attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart() {
     let report = power(&context("power-suite", Scale::Fast)).unwrap();
-    assert!(report.passed(), "{}", report.render());
+    assert_eq!((report.cases_failed, &report.failures), (0, &vec![]));
     let kinds = [Variant::Sweep, Variant::NamesNotSynced, Variant::SyncsIgnored].map(Variant::fault);
     assert_eq!(report.faults.keys().map(String::as_str).collect::<BTreeSet<_>>(), BTreeSet::from(kinds));
+    assert!(report.faults.values().all(|f| f.planned > 0 && f.planned == f.landed), "{:?}", report.faults);
+    let names: BTreeSet<&str> = report.assertions.keys().map(String::as_str).collect();
+    assert_eq!(names, CONDITIONAL.iter().copied().chain([NO_HANG]).collect());
+    assert_eq!(report.assertions[NO_HANG].floor, report.cases_passed);
+    assert!(report.assertions.values().all(|a| a.evaluated >= a.floor && a.floor > 0), "{:?}", report.assertions);
+}
+
+// @spec NC-GYM-CARD-PROOF-514
+#[test]
+#[ignore = "needs lane proof-kill"]
+fn the_report_of_attack_power_passes_and_prints_the_cuts_of_its_controls_apart() {
+    let report = power(&context("power-suite-printed", Scale::Fast)).unwrap();
     let text = report.render();
-    for kind in kinds {
-        let count = report.faults[kind];
-        assert!(count.planned > 0 && count.planned == count.landed && text.contains(kind), "{kind}: {count:?}");
+    assert!(report.passed(), "{text}");
+    for kind in [Variant::Sweep, Variant::NamesNotSynced, Variant::SyncsIgnored].map(Variant::fault) {
+        assert!(text.lines().any(|line| line.contains(kind)), "{kind}: {text}");
     }
 }
