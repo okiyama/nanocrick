@@ -8,7 +8,7 @@ use super::common::{code, hex, print};
 use super::digest::{self, SummaryInput};
 use super::epochs::{EpochLine, Epochs};
 use super::predict::{self, Barrier, Prediction};
-use super::probe::ProbeOptions;
+use super::probe::{Probe, ProbeOptions};
 use super::rundir::{self, DirOps, OsDir};
 use super::{generate_cmd, image, parent, CommandEnd, ProofError};
 use crate::run::error::IMAGE_UNTAGGED;
@@ -19,11 +19,6 @@ use nanocrick::abi::status;
 use nanocrick::{savepoint, NcError, RunReport, StopReason};
 use std::io::{BufReader, ErrorKind, Read, Write};
 use std::path::Path;
-
-mod interim;
-// TODO: `use super::probe::Probe;` in the place of this line and of the module `interim`, once lane proof-kill
-// has written the probe. The two have the same interface.
-use interim::Interim as Probe;
 
 /// `card-year run` in every form (§2, §2.2; PROOF-046 to PROOF-070).
 // @spec NC-GYM-CARD-PROOF-002, NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005, NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-019, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-046, NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-529, NC-GYM-CARD-PROOF-530, NC-GYM-CARD-PROOF-540, NC-GYM-CARD-PROOF-572
