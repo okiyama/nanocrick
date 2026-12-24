@@ -6,8 +6,8 @@ the harness itself. Newest last; nothing is deleted. The format and the meaning 
 
 Entries B-001 to B-008 and B-010 come from the reconnaissance probes that were run against the unmodified
 engine (revision `58b6b62`, WSL2, ext4) before the card year had any code. That probe crate is a
-throwaway and is not in the repository; where an entry says so, its reproduction is a description
-until the suite `card-year attack engine` exists and replaces it with a command.
+throwaway and is not in the repository. Where a repository command shows an entry, its reproduction is
+that command and a line it printed; where none does, the reproduction says so.
 
 ## B-001 Two processes on one savepoint base corrupt egress and dead letters, and both can exit 0
 
@@ -16,10 +16,17 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   until it returns, engine-design.md §5.4, `gym/card-year/src/run/lock.rs`)
 - Claim: R1, in part (two processes cannot run one directory at once)
 - Found by: reconnaissance probe `e9-two`, seed 7, engine `58b6b62`
-- Reproduce: not yet a repository command. Stream of 1,001 records with a CHECKPOINT every 100.
-  Process 1 is paused before record 550 (epoch 5 durable). Process 2 resumes from epoch 5 and is
-  killed at record 850 (epoch 8 durable). Process 1 continues to the end and exits 0. A third run
-  exits 0.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n11-overlap-raw`
+  prints `n11-overlap-raw raw: ok, 3 of 3 checks held, shows B-001 of BREAKS.md`
+  What the case does: stream of 1,358 records with 9 CHECKPOINTs. Process 1 is paused right after epoch 4
+  (record 370). Process 2 resumes from epoch 4 and is killed after it committed epoch 6 (record 803).
+  Process 1 continues to the end and exits 0. A third run exits 0. Final egress has the right length (419
+  records) with 141 of them duplicated and 141 missing. Two processes started at once are no reproduction:
+  at `ce2c246` 20 of 20 such rounds went right, twice, and one earlier run had 1 wrong round of 20. The
+  probe's 92 of 100 was another program with other timing. The probe: stream of 1,001 records with a
+  CHECKPOINT every 100, process 1 paused before record 550 (epoch 5 durable), process 2 killed at record 850
+  (epoch 8 durable).
 - What happened: expected, a second process is refused. Observed, final egress has the right length
   (462 records) but only 396 distinct records: 66 duplicated and 66 missing; the state is correct.
   Started together 100 times, 92 rounds left egress and dead letters permanently wrong, and a third
@@ -42,8 +49,14 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   manifest's, and an image whose run tag is not the manifest's, engine-design.md §5.1 and §5.2)
 - Claim: R1
 - Found by: reconnaissance probe `e1`, seed 7 (stream A seed 7, stream B seed 8), engine `58b6b62`
-- Reproduce: not yet a repository command. Run stream A to epoch 5 (record offset 500), stop, put
-  stream B of the same length and CHECKPOINT positions in its place, run again.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n1`
+  prints `n1 raw: ok, 2 of 2 checks held, shows B-002 of BREAKS.md`
+  What the case does: run a stream of 1,358 records to epoch 5 (record offset 604), stop, put a stream of
+  the same length and CHECKPOINT positions in its place, run again. The second stream differs in the amounts
+  of one approved request before the offset and one after it. The bare engine succeeds, and its output is
+  that of "first stream before the offset, second after it". The probe: streams of seeds 7 and 8, stopped at
+  epoch 5 (record offset 500).
 - What happened: expected, a refusal. Observed, exit 0 with 501 records read and 5 epochs
   committed; egress, dead letters and state equal neither stream's reference, and equal exactly the
   reference of "first half of A, second half of B". The savepoint header held the barrier
@@ -66,8 +79,13 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   proof-design.md §13.2)
 - Claim: none that holds: this is listed as known to be false
 - Found by: reconnaissance probe `e2`, seed 7, engine `58b6b62`
-- Reproduce: not yet a repository command. Stop a run after a commit, flip one bit in the committed
-  part of `egress.bin` (or `dlq.bin`), or overwrite the file with zeros of the same length, run again.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n2-flip-egress`
+  prints `n2-flip-egress raw: ok, 1 of 1 checks held, shows B-003 of BREAKS.md`
+  What the case does: stop a run after epoch 5, flip one bit in the middle one of the 222 committed records
+  of `egress.bin`, run again; the bare engine succeeds and the damage stays. `n2-flip-dlq` does the same to
+  `dlq.bin`; `n2-zero-egress` and `n2-zero-dlq` overwrite the committed part with zeros of the same length.
+  All three were run and print the same line under their own names.
 - What happened: expected, a refusal or a repair. Observed, exit 0 and the damage stays in the
   final file. Only a file shorter than the committed length is refused (`NC-E-SINK-SHORT`, exit 65).
   A reader can find a flipped egress record by its own CRC, but not a dead letter: no dead-letter
@@ -84,9 +102,14 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   fails the run when the last committed epoch is not the expected one, engine-design.md §5.5)
 - Claim: R1, R2
 - Found by: reconnaissance probe `e3`, seed 7, engine `58b6b62`
-- Reproduce: not yet a repository command. In a stream of 1,001 records with ten CHECKPOINTs,
-  rewrite the `sequence_id` of the fifth (record 499) to 2^63 and either clear the CRC flag or
-  recompute the CRC over the new id. Run.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n3-middle-resealed`
+  prints `n3-middle-resealed raw: ok, 3 of 3 checks held, shows B-004 of BREAKS.md`
+  What the case does: in a stream of 1,358 records with 9 CHECKPOINTs, rewrite the `sequence_id` of the
+  fifth to 2^63 and recompute the CRC over the new id, run, then start again. CHECKPOINTs 6 to 9 are
+  dead-lettered with reason 9 and the second start commits nothing. `n3-middle-cleared` clears the CRC flag
+  instead and prints the same line under its own name. The probe: 1,001 records with ten CHECKPOINTs, the
+  fifth (record 499) rewritten.
 - What happened: expected, the record is refused or the run fails. Observed, exit 0; epoch 2^63
   commits, CHECKPOINTs 6 to 10 are dead-lettered with reason 9, and nothing commits again: after
   1,000 further records with epochs 11 to 20 the durable offset is still 500. Outputs stay correct;
@@ -108,7 +131,8 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   never passes)
 - Claim: every claim the harness is used for
 - Found by: reading the probe's logs against its own counts
-- Reproduce: not applicable (the first build of the two-process probe is gone).
+- Reproduce: no repository command shows this; the description is of the throwaway probe, and the first
+  build of its two-process part is gone.
 - What happened: the first build of the two-process probe ran 40 rounds and compared output only
   when both processes exited 0, which never happened, so it reported 0 wrong out of 0 compared as a
   pass. The corrected probe found 92 wrong in 100. Separately, the first kill sweep counted planned
@@ -129,9 +153,16 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   by its manifest; a start over on a shortened stream is refused)
 - Claim: R2
 - Found by: reconnaissance probe `e5`, seed 7, engine `58b6b62`
-- Reproduce: not yet a repository command. Kill a run at record 770 (epoch 7 durable at offset 700, 342 egress
-  records committed), delete both image files, run again. Variant: first cut the 700 committed records off the
-  front of the ingress as well.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n4-whole`
+  prints `n4-whole raw: ok, 1 of 1 checks held`
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n4-trimmed`
+  prints `n4-trimmed raw: ok, 1 of 1 checks held`
+  What the cases do: stop a run after epoch 5 (offset 604, 222 egress records committed), delete both image
+  files, run the bare engine again. `n4-whole` replays from record 0 and ends with the right output.
+  `n4-trimmed` first cuts the 604 committed records off the front of the ingress as well: the run succeeds
+  and the 222 committed egress records are gone. The probe: killed at record 770 (epoch 7 durable at offset
+  700, 342 egress records committed).
 - What happened: expected, a refusal or at least a message. Observed, exit 0 without a message: both sinks cut
   to length 0 and the stream replayed from record 0, with correct output. In the variant, exit 0 with the 342
   committed egress records gone, 132 left and a wrong state. With only the newer image deleted or damaged the
@@ -150,8 +181,14 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   one, and `start` binds the stream file to its manifest; a producer that clears the flag is not stopped)
 - Claim: R10
 - Found by: reconnaissance probe `e4`, seed 7, engine `58b6b62`
-- Reproduce: not yet a repository command. Clear bit 0 of `record_flags` of a data record, raise its amount by
-  5,000,000, run.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n9-amount`
+  prints `n9-amount raw: ok, 2 of 2 checks held`
+  What the case does: clear bit 0 of `record_flags` and the CRC of an authorization leg, lower its amount by
+  1, run. The host accepts the leg, which is the break; the operator `card.edge` then dead-letters it with
+  reason 11, where a CRC failure would be reason 4. `n9-tick` does the same to a TICK whose time is moved
+  back: it prints the same line under its own name, and the TICK is accepted, ignored and counted. The
+  probe: the amount of a data record raised by 5,000,000.
 - What happened: expected, a dead letter. Observed, the record is accepted and the run exits 0; the same change
   with the flag kept is dead-lettered with reason 4. Of the 1,024 single-bit flips of a record with a CRC,
   validation accepts one, the flag bit itself, which leaves the content unchanged. Without a CRC it accepts 828
@@ -172,7 +209,11 @@ until the suite `card-year attack engine` exists and replaces it with a command.
   add up to the length of the stream, engine-design.md §5.5)
 - Claim: R1
 - Found by: reconnaissance probe `e9-eos`, seed 7, engine `58b6b62`
-- Reproduce: not yet a repository command. Put an END_OF_STREAM at record 500 of 1,002, run.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n10`
+  prints `n10 raw: ok, 2 of 2 checks held`
+  What the case does: insert an END_OF_STREAM directly after the fifth CHECKPOINT (at record 604 of 1,359),
+  run; the bare engine succeeds and reads nothing after it. The probe: at record 500 of 1,002.
 - What happened: expected, the whole stream is processed or the run fails. Observed, exit 0 after 501 records;
   the other 501 are never read, on a restart either. `records_in` in the engine's report is the only sign.
 - Root cause: none in the code: END_OF_STREAM ends a run by design (`docs/intent/libraries/runtime/`, §4).
@@ -189,8 +230,12 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - Status: mitigated (`start` refuses such an image, `CARD-E-IMAGE-UNTAGGED`, exit 65)
 - Claim: R1
 - Found by: review of the guard against B-002 while the engine leaf was designed; no probe was run for it
-- Reproduce: not yet a repository command. A stream whose first CHECKPOINT stands directly before its first
-  TICK; stop after that commit; start again. This is engine attack N12.
+- Reproduce:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n12`
+  prints `n12 raw: ok, 1 of 1 checks held`
+  What the case does: in a stream whose first CHECKPOINT stands directly before its first TICK, stop after
+  that commit (offset 25) and start again; the bare engine resumes from the untagged image and runs to the
+  end, on the same stream. This is engine attack N12.
 - What happened: not observed on the bare engine yet. By construction the run tag is written into state at the
   first accepted TICK, so an image committed before it holds none, and the bare engine would resume from it on
   any stream whose barrier fits, as in B-002. Until N12 has run this entry describes a hole in the guard, not
@@ -207,8 +252,12 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - Claim: R2
 - Found by: reconnaissance probe `e9-power`, seed 7, engine `58b6b62`: a model of lost writes, not a real power
   cut
-- Reproduce: not yet a repository command (planned: the control of `card-year attack power` that leaves the
-  preparation out).
+- Reproduce: no case of `card-year attack engine` shows this; a control of the suite `power` does, on a
+  model of lost writes:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack power --scale fast`
+  prints `power cut, control: names not synced: 564 cases, 282 of them with an unsynced effect at stake, 1 refused with NC-E-SINK-SHORT, 1 broke a requirement`
+  What the control does: it leaves out the preparation (creating both sinks and syncing their directory),
+  cuts the power after each storage call of a stream without its first CHECKPOINT, and restarts.
 - What happened: expected, a restart after any cut resumes. Observed in the model (unsynced sectors, lengths
   and names lost, kept or half kept by seed, 12 cases per operation index): with the sinks beside the savepoint
   and a plain stream, 3 of 2,136 cases ended in `NC-E-SINK-SHORT`, exit 65; with the sinks in another
@@ -249,9 +298,11 @@ until the suite `card-year attack engine` exists and replaces it with a command.
 - Claim: R2, and the tie of a resume to its stream (B-002)
 - Found by: zero-context inspection of the start-up guards, revision `980cbd5`; the engine's code read by the
   coordinator afterwards
-- Reproduce: not yet a repository command. The inspector's test `insp_epoch_zero_header_moved_offset` (kept
-  outside the repository): take a valid image, set `epoch_id` to 0 and `ingress_record_offset` to any of the 13
-  records whose time the header names, recompute the header CRC, leave the state untouched, start.
+- Reproduce: no repository command shows this; the description is of the inspector's throwaway test. A case
+  N13 of `card-year attack engine` that forges such an image would show it; there is none yet. The test
+  `insp_epoch_zero_header_moved_offset` (kept outside the repository): take a valid image, set `epoch_id` to
+  0 and `ingress_record_offset` to any of the 13 records whose time the header names, recompute the header
+  CRC, leave the state untouched, start.
 - What happened: expected, a refusal as for any image that does not belong to this run. Observed, `start`
   returned a passing verdict at all 13 offsets, at 11 of them with output other than the reference; with the
   epoch left at 1 the same forgery is refused with `NC-E-INPUT-MISMATCH` at the 12 wrong offsets. The outcome
