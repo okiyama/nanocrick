@@ -115,7 +115,7 @@ The refusals of `run` itself have code names in the style of the engine leaf, so
 | `CARD-E-LOCKED` | 75 | `command.lock` is held |
 | `CARD-E-STREAM-DIFFERS` | 65 | The flags ask for another stream than the manifest's |
 | `CARD-E-STREAM-LOST` | 65 | A savepoint image or an `epoch` line exists and no manifest |
-| `CARD-E-EVIDENCE` | 65 | `epochs.tsv` has a complete line that is malformed: a first line other than `format 1`, or a later one not of the form of §2.1 |
+| `CARD-E-EVIDENCE` | 65 | `epochs.tsv` has a complete line that is malformed: a first line other than `format 1`, a later one not of the form of §2.1, or an `epoch` line whose epoch id, offsets or `state_root` are not those of its own header |
 | `CARD-E-IMAGES-LOST` | 65 | An `epoch` line exists and no savepoint image |
 
 `export`, `check` and `report` have one of their own, `CARD-E-NOT-LAST` (65): the newest valid image is not shown to be the last state the run recorded (below). They refuse with `CARD-E-EVIDENCE` as well, where they read `epochs.tsv`, and `check` and `report` with `CARD-E-LOCKED` when a run keeps working in the directory they read.
@@ -138,7 +138,7 @@ When one of them fails, `export` refuses with `CARD-E-NOT-LAST` and leaves every
 - Except in the next case: `run`, which goes on from that image and records what it commits. A process killed between the installation of an image and the end of its line leaves such a directory, and so does a damaged newest image, whose epoch `run` makes again.
 - A line of the image's epoch has another header. `run` writes no second line for a recorded epoch, so it does not help; `--epoch ID` takes the image as it is, and `run --fresh` starts over. `report`, which has no `--epoch`, names `IMAGE --manifest FILE` in its place.
 
-A complete line that is malformed is refused with `CARD-E-EVIDENCE` and never passed over, since it could be the last one. Two valid images of one epoch are `NC-E-INVARIANT` (70), as they are for the engine, with `--epoch` as without. `epochs.tsv` is judged before the sinks are looked at.
+Beside a valid image, a complete line that is malformed is refused with `CARD-E-EVIDENCE` and never passed over, since it could be the last one. Without a valid image the command says that first (66 or 65), whatever `epochs.tsv` holds. Two valid images of one epoch are `NC-E-INVARIANT` (70), as they are for the engine, with `--epoch` as without. `epochs.tsv` is judged before the sinks are looked at.
 
 **Beside a run that is alive.** `check` and `report` take no lock, and a run installs an image before it writes its line. They read `epochs.tsv`, then the images, then `epochs.tsv` again. When the two readings differ they start over, at most five times in all, and then refuse with `CARD-E-LOCKED` (75) and say that a run is working there. An image whose line is still missing at both readings is refused like one that a kill left. `export` reads in the same way, although `command.lock` keeps `run` out.
 
@@ -193,7 +193,7 @@ epoch  closed|restored <life> <epoch id> <ingress offset> <egress offset> <DLQ o
 
 - The `life` line is appended when a restore ends and gives the resume point, `0 0` on a fresh start.
 - An `epoch` line is appended when a commit closes, marked `closed`. When a restore ends at an epoch that has no line yet, the restoring life appends the line after its own `life` line, marked `restored` (§5.2). An `epoch` line is the evidence that the epoch was committed.
-- Offsets are record counts in decimal; `state_root` is 64 and `header` 256 lowercase hexadecimal digits, the first 128 bytes of the savepoint header.
+- Offsets are record counts in decimal; `state_root` is 64 and `header` 256 lowercase hexadecimal digits, the first 128 bytes of the savepoint header. The header repeats the epoch id, the offsets and the root. A line in which the two differ is malformed for every reader, so one changed digit cannot turn a later epoch into an earlier one.
 
 **Rules for the files:**
 
@@ -203,9 +203,11 @@ epoch  closed|restored <life> <epoch id> <ingress offset> <egress offset> <DLQ o
 - The probe opens its files when `start` applies the wrappers, so under `lock`.
 - An `epochs.tsv` with another first line or any other malformed complete line is refused with 65, except under `--fresh`. A last line without a newline is what a kill during an append leaves; it is cut off before the next append. A file that is empty after that is begun anew.
 - A line that cannot be appended, or an image that cannot be copied, ends the process at once with 74 (§5.2). Evidence that silently stops would read as a pass.
-- `export DIR --out FILE` refuses with 64, and leaves nothing behind, not even a lock file, when `FILE` is any file, or lies in any directory, that this section or `../engine/engine-design.md` §5.3 names for a run directory. Counted among them are the temporary names `sp.a.tmp`, `sp.b.tmp` and `export.bin.tmp`, which a run writes and removes. `FILE` is judged with the links of its directory part resolved and its last name not followed.
-  - When `FILE` lies in `DIR`, it is judged against `DIR` alone, and `export.bin` of `DIR`, the export's own file, is allowed. So a run directory that a kill run kept inside another can be exported into.
-  - Otherwise it is judged against every directory above it that holds an `ingress.manifest`, since each of those is a run directory. `export.bin` is refused there, because it would then describe the wrong run.
+- `export DIR --out FILE` refuses with 64, and leaves nothing behind, not even a lock file, when `FILE` is any file, or lies in any directory, that this section or `../engine/engine-design.md` §5.3 names for a run directory. Counted among them are the temporary names `sp.a.tmp`, `sp.b.tmp` and `export.bin.tmp`, which a run writes and removes. The last name of `FILE` is not followed.
+  - It is judged against `DIR` and against every directory on its path that holds an `ingress.manifest`, since each of those is a run directory: those above `DIR`, beside it and inside it. `export.bin` of `DIR` itself, the export's own file, is allowed; that of another run is refused, because it would then describe the wrong run.
+  - When `FILE` lies in `DIR`, the directories that `DIR` lies in are left out. So a run that a kill run kept inside another can be exported into itself.
+  - Links do not get around this. The path is judged as it is given and with the links of its directory part resolved. When a name of such a run directory, such as `images/` or `egress.bin`, is itself a link, what it leads to is refused like the name. A run directory that neither contains `FILE` nor is `DIR` is not looked for.
+  - A kill directory is a name of the two forms in the table above; another name that begins with `kill-` is an ordinary one.
   - Any other name in a run directory is written as asked.
 - A target of `export`, the default `export.bin` included, that exists and is neither a plain file nor a link, such as a directory or a pipe, is refused in the same way with 64. So is a `FILE` that ends in `/`, `.` or `..`.
 - An image is copied under a temporary name and renamed, so a file in `images/` is complete.
@@ -1070,6 +1072,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 |---|---|---|
 | — | Damage to committed egress or dead letters is noticed at resume | **False**, shown by N2. The engine compares lengths only, and nothing here guards the resume. The digest and `compare` show the damage; `run` alone exits 0 |
 | — | `export`, `check` and `report` are right over every damaged run directory | No suite damages a directory and then gives it to these commands. Tests of the commands hold the damages that §2 and §8 name, one at a time |
+| — | `export --out` spares a run's files on a file system that ignores case | **Not attacked**. Names are compared exactly, so `EGRESS.BIN` passes there for another file |
 | — | No command ends without a message for want of memory | **False**. The memory for an image is asked for in a way that can be refused; other memory is not. A machine that grants more than it has can still kill the process while it reads |
 | — | `export`, `check` and `report` notice when the last commit is gone together with its record | **False**. With the newest image and every line of its epoch removed from `epochs.tsv`, the directory looks like that of a run stopped one epoch earlier. `run` recomputes the epoch; `compare` reports it as not committed |
 | — | The invariants notice a wrong reason for a decline | **False**, shown by the test of §8. Only the comparison with the oracle does, so an error shared by both programs' reading would pass |
@@ -1191,6 +1194,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Which state `export`, `check` and `report` take** | The newest valid image, if `epochs.tsv` records it last with the same header; else a refusal, or for `check` and `report` of an older image their text and exit 1 | The newest valid image with a warning; the image of the last recorded epoch when a later one exists | A script reads the exit code and the file, not a warning. An export that replaces a right one with an older state cannot be told from a right one afterwards. |
 | **Image installed, line not yet written** | Refused; the message names `run` | Taking such an image when the other savepoint file is the last epoch recorded | A kill leaves this state only between two calls, and the next `run` ends it. The same picture results from an `epochs.tsv` that lost its last lines. |
 | **`check` and `report` beside a run that is alive** | `epochs.tsv` read before and after the images, five tries, then 75 | Taking `command.lock`; one reading | A lock would keep `run` out while somebody looks. One reading calls a sound run broken whenever a commit falls between two reads. |
+| **A line that disagrees with its header** | Malformed for every reader | Trusting the header alone; comparing only in `export` and `check` | The fields and the header are written from one value, so a difference is damage. Which of the two is right cannot be told. |
 | **Order of refusals** | `epochs.tsv` before the sinks; the header against the manifest before memory is asked for | The order in which files happen to be read | A directory with two faults gets one answer, and the cheaper question comes first. |
 | **An older state on request** | `--epoch ID` | A flag that means "the older of the two files" | The user names what is wanted and the output repeats it. Which file is the older one depends on restarts and damage. |
 | **Temporary name of an export** | Its own name, made with "must not exist" | `FILE.tmp`; the engine's `savepoint::export`, which uses that name | `FILE.tmp` can be a file of the user, a link to the stream, or the temporary file of another export. |
