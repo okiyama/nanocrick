@@ -797,6 +797,7 @@ fn failure(scale: Scale, id: &str, what: &str) -> String {
 
 /// Enters the result of one case in the suite's report and raises the floor of the assertion by that case. A
 /// comparison that compared nothing fails its case.
+// @spec NC-GYM-CARD-PROOF-933
 pub fn judge(report: &mut SuiteReport, case: &OracleCase, comparison: &Comparison) {
     let passed = comparison.passed();
     *(if passed { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;

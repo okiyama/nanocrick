@@ -1088,7 +1088,7 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-933
+// @spec NC-GYM-CARD-PROOF-933, NC-GYM-CARD-PROOF-1047
 #[test]
 fn every_case_prints_how_many_savepoints_it_compared() {
     let report = attacked("counts", None, &SOUND);

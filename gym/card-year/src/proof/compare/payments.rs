@@ -885,7 +885,7 @@ pub fn case_ids() -> Vec<String> {
 
 /// The savepoints compared in each run of a case that is held to the oracle, as `61`, or `2 x 61` for two runs alike,
 /// so that no reader takes a sum for the length of a stream. `None` when no run came to its comparison.
-// @spec NC-GYM-CARD-PROOF-933
+// @spec NC-GYM-CARD-PROOF-933, NC-GYM-CARD-PROOF-1047
 fn counted(runs: &[usize]) -> Option<String> {
     match runs {
         [] => None,

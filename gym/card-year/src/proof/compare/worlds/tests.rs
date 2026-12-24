@@ -52,6 +52,8 @@ enum Defect {
     Timestamp { epoch_id: u64 },
     /// The header of this epoch's image gets another egress offset.
     Offset { epoch_id: u64 },
+    /// The header of this epoch's image keeps a CRC that is wrong.
+    Invalid { epoch_id: u64 },
     /// The CHECKPOINT of this epoch reaches the host damaged, so nothing is committed there.
     NoCommit { epoch_id: u64 },
     /// The pipeline panics when it is put together.
@@ -73,12 +75,13 @@ fn doctored(run: Option<Which>, defect: Defect) -> Doctored {
 impl Assembly for Doctored {
     fn assemble(&self, which: Which, manifest: &Manifest, seams: WorldSeams) -> Result<Pipeline, NcError> {
         let defect = self.run.is_none_or(|run| run == which).then_some(self.defect);
-        let (mut at, mut epoch_id, mut stamped, mut flipped) = (None, None, [None; 2], [None; 2]);
+        let (mut at, mut epoch_id, mut stamped, mut flipped) = (None, None, [None; 3], [None; 2]);
         match defect {
             Some(Defect::Settlement { at: tick }) => at = Some(tick),
             Some(Defect::Record { sink, index }) => flipped[usize::from(sink == SinkName::Dlq)] = Some(index),
             Some(Defect::Timestamp { epoch_id }) => stamped[0] = Some(epoch_id),
             Some(Defect::Offset { epoch_id }) => stamped[1] = Some(epoch_id),
+            Some(Defect::Invalid { epoch_id }) => stamped[2] = Some(epoch_id),
             Some(Defect::NoCommit { epoch_id: id }) => epoch_id = Some(id),
             Some(Defect::Panic) => panic!("the pipeline fell apart"),
             None => {}
@@ -87,7 +90,7 @@ impl Assembly for Doctored {
             source: Damaging { inner: seams.source, epoch_id },
             egress: Flipping { inner: seams.egress, index: flipped[0], seen: 0 },
             dlq: Flipping { inner: seams.dlq, index: flipped[1], seen: 0 },
-            storage: Stamping { inner: seams.storage, timestamp: stamped[0], offset: stamped[1] },
+            storage: Stamping { inner: seams.storage, timestamp: stamped[0], offset: stamped[1], invalid: stamped[2] },
         };
         let statements = run_constants(manifest)?.slots(SlotKind::Statement);
         let undone = self.undone.clone();
@@ -174,6 +177,7 @@ struct Stamping<S> {
     inner: S,
     timestamp: Option<u64>,
     offset: Option<u64>,
+    invalid: Option<u64>,
 }
 
 impl<S: Storage> Storage for Stamping<S> {
@@ -193,11 +197,11 @@ impl<S: Storage> Storage for Stamping<S> {
     fn write_at(&mut self, f: &mut S::File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
         if offset == 0 && buf.len() >= 128 {
             let mut header: SavepointHeader = bytemuck::pod_read_unaligned(&buf[..128]);
-            let hit = [self.timestamp, self.offset].map(|epoch_id| epoch_id == Some(header.epoch_id));
+            let hit = [self.timestamp, self.offset, self.invalid].map(|epoch_id| epoch_id == Some(header.epoch_id));
             if hit.contains(&true) {
                 header.barrier_timestamp_ns ^= u64::from(hit[0]);
                 header.egress_record_offset += u64::from(hit[1]);
-                header.header_crc32 = header_crc32(&header);
+                header.header_crc32 = header_crc32(&header) ^ u32::from(hit[2]);
                 let mut buf = buf.to_vec();
                 buf[..128].copy_from_slice(bytemuck::bytes_of(&header));
                 return self.inner.write_at(f, 0, &buf);
@@ -352,6 +356,16 @@ fn an_offset_that_both_runs_write_wrongly_fails_the_case_against_the_count_of_th
     assert!(failed(&c).contains("epoch 5, egress offset"));
 }
 
+// @spec NC-GYM-CARD-PROOF-1046, NC-GYM-CARD-PROOF-934
+#[test]
+fn an_image_that_is_not_valid_fails_the_case_with_its_epoch() {
+    let stream = stream("invalid", "short");
+    let (c, _) = compared(&stream, &doctored(Some(Which::Second), Defect::Invalid { epoch_id: 5 }));
+    assert!(matches!(c.difference, Some(Difference::BadImage { epoch_id: 5, .. })), "{:?}", c.difference);
+    assert_eq!(c.compared, [1, 2, 3, 4]);
+    assert!(failed(&c).contains("epoch 5"));
+}
+
 // The images are right, and they are not those of the run whose outputs are compared.
 // @spec NC-GYM-CARD-PROOF-931
 #[test]
@@ -363,7 +377,7 @@ fn a_table_that_only_the_first_run_had_wrong_fails_the_case_at_that_epoch() {
     assert!(failed(&c).contains("epoch 7"));
 }
 
-// @spec NC-GYM-CARD-PROOF-931, NC-GYM-CARD-PROOF-934
+// @spec NC-GYM-CARD-PROOF-1045, NC-GYM-CARD-PROOF-934
 #[test]
 fn an_epoch_that_only_one_of_the_two_runs_commits_fails_the_case_with_that_epoch() {
     let stream = stream("one-run", "short");
@@ -379,7 +393,7 @@ fn an_epoch_that_only_one_of_the_two_runs_commits_fails_the_case_with_that_epoch
 }
 
 // An epoch neither run commits is one the oracle has and the pipeline has not.
-// @spec NC-GYM-CARD-PROOF-932
+// @spec NC-GYM-CARD-PROOF-932, NC-GYM-CARD-PROOF-934
 #[test]
 fn an_epoch_that_neither_run_commits_fails_the_case() {
     let stream = stream("no-run", "short");
@@ -492,17 +506,18 @@ fn takes_this_way(name: &str, wanted: fn(&OracleCase) -> bool) -> usize {
     cases.len()
 }
 
-// @spec NC-GYM-CARD-PROOF-235, NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-929
+// One seed: a debug build takes its time to generate a month.
+// @spec NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-929
 #[test]
 fn a_case_of_the_suite_over_january_runs_the_comparison_of_this_file() {
-    assert_eq!(takes_this_way("way", |c| c.id == "slice" || c.id == "slice-seed-9001"), 2);
+    assert_eq!(takes_this_way("way", |c| c.id == "slice-seed-9001"), 1);
 }
 
-// @spec NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-929
+// @spec NC-GYM-CARD-PROOF-235, NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-929
 #[test]
 #[ignore = "generates the year three times; run with --release"]
-fn scale_release_the_cases_of_the_suite_over_the_year_run_the_comparison_of_this_file() {
-    assert_eq!(takes_this_way("way-year", |c| c.fixture == "year"), 3);
+fn scale_release_every_case_of_the_suite_over_a_world_set_runs_the_comparison_of_this_file() {
+    assert_eq!(takes_this_way("way-all", |c| ["slice", "year"].contains(&c.fixture.as_str())), 7);
 }
 
 // @spec NC-GYM-CARD-PROOF-926, NC-GYM-CARD-PROOF-931, NC-GYM-CARD-PROOF-932
@@ -570,7 +585,7 @@ fn further_seeds(cases: &[OracleCase], own: u64) -> BTreeSet<u64> {
     seeds
 }
 
-// @spec NC-GYM-CARD-PROOF-925
+// @spec NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-1048
 #[test]
 fn the_long_scale_compares_every_barrier_of_the_year_under_three_seeds() {
     assert_eq!((WorldParams::year().rules.version(), WorldParams::slice().rules.version()), (2, 1));
@@ -582,7 +597,7 @@ fn the_long_scale_compares_every_barrier_of_the_year_under_three_seeds() {
     assert!(stream_cases(Scale::Long)[..3].iter().all(|c| c.fixture == "year"), "the longest cases are handed out first");
 }
 
-// @spec NC-GYM-CARD-PROOF-927
+// @spec NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-1048
 #[test]
 fn the_release_and_long_scales_compare_every_barrier_of_slice_under_three_further_seeds() {
     for scale in [Scale::Release, Scale::Long] {

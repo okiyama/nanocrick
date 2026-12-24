@@ -66,7 +66,7 @@ pub(super) const YEAR: &str = "year";
 const SLICE: &str = "slice";
 
 /// The cases over world sets and over further seeds that a scale adds to those of the fixtures; the longest come first.
-// @spec NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-928
+// @spec NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-928, NC-GYM-CARD-PROOF-1048
 pub fn world_cases(scale: Scale) -> Vec<OracleCase> {
     let own = |set: &str| OracleCase { id: set.into(), fixture: set.into(), seed: None, epochs: EpochSelection::All };
     let further = |set: &str, seeds: usize| {
@@ -338,7 +338,7 @@ impl World {
         self.first.epochs.epochs.iter().any(|line| line.epoch_id == epoch_id)
     }
     /// The image of an epoch that the first run committed. Both runs commit in ascending order.
-    // @spec NC-GYM-CARD-PROOF-931
+    // @spec NC-GYM-CARD-PROOF-1045, NC-GYM-CARD-PROOF-1046
     fn take(&mut self, epoch_id: u64) -> Result<Result<Held, String>, ProofError> {
         let (alone, committed_by) = loop {
             match self.second.next() {
