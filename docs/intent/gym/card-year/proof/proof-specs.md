@@ -219,6 +219,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 - [ ] **NC-GYM-CARD-PROOF-102** — When `card-year run --kill-seed` is given without `--kills`, it shall plan 25 kills.
 - [ ] **NC-GYM-CARD-PROOF-103** — If `--kills 0` is given, then `card-year run` shall exit 64.
+- [ ] **NC-GYM-CARD-PROOF-714** — If `--kills` is above 10,000, or more than 10,000 `--kill-at` plans hold a kill, then `card-year run` shall exit 64 before it creates a directory or starts a life.
 - [ ] **NC-GYM-CARD-PROOF-104** — If a kill run is asked for on a stream whose barrier list is empty, then `card-year run` shall exit 64.
 - [ ] **NC-GYM-CARD-PROOF-447** — If a topology flag is given together with `--kill-seed` or `--kill-at`, then `card-year run` shall exit 64.
 - [ ] **NC-GYM-CARD-PROOF-571** — If `--keep-images` or `--pause-at` is given together with `--kill-seed` or `--kill-at`, then `card-year run` shall exit 64.
@@ -244,8 +245,10 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Plans and replay
 
 - [ ] **NC-GYM-CARD-PROOF-118** — When a kill run prints its kill list, each line shall have the form `--kill-at PLAN  # COMMENT` of `proof-design.md` §5.4.
-- [ ] **NC-GYM-CARD-PROOF-119** — `card-year run --kill-at` shall accept every plan of the grammar of `proof-design.md` §5.4 whose fields fit the row of its class in the table there, and no other.
+- [ ] **NC-GYM-CARD-PROOF-119** — `card-year run --kill-at` shall accept every plan of the grammar of `proof-design.md` §5.4 whose fields fit the row of its class in the table there and whose tail lengths and topology are within the limits given there, and no other.
 - [ ] **NC-GYM-CARD-PROOF-547** — If a `--kill-at` plan has a cut for a `restore`, `source` or `tick` kill, no cut or a cut of 128 or more for an `egress` or `dlq` kill, or a cut together with the index `after`, then `card-year run` shall exit 64.
+- [ ] **NC-GYM-CARD-PROOF-710** — If a tail length of a `--kill-at` plan is above 1,048,576 bytes, then `card-year run` shall exit 64 before it creates a directory or starts a life.
+- [ ] **NC-GYM-CARD-PROOF-711** — If `Options::validate` of the engine leaf refuses the topology of a `--kill-at` plan, then `card-year run` shall exit 64 before it creates a directory or starts a life.
 - [ ] **NC-GYM-CARD-PROOF-453** — The kill list shall have one line for each life in order, the finishing life included.
 - [ ] **NC-GYM-CARD-PROOF-454** — When a kill run completes, `kills.txt` shall hold the kill list as it was printed.
 - [ ] **NC-GYM-CARD-PROOF-455** — When the numeric index of a `commit` or `restore` plan, drawn or explicit, is past the last call of its phase, the kill shall land in the phase `after` as if the plan had the index `after` and no cut.
@@ -255,6 +258,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-122** — When a `commit` or `restore` kill lands past the last call of its phase, the kill list shall show its index and cut as `after:-`.
 - [ ] **NC-GYM-CARD-PROOF-123** — When all plans of a kill list are given back to `card-year run --kill-at` in order over the same stream, the kills shall land at the same instants with the same survivors.
 - [ ] **NC-GYM-CARD-PROOF-124** — When explicit `--kill-at` plans end without a `finish` plan, `card-year run` shall add a finishing life with the default topology and no tail.
+- [ ] **NC-GYM-CARD-PROOF-712** — When `finish` is the only `--kill-at` plan, `card-year run` shall run the killed directory in one life with no kill planned.
+- [ ] **NC-GYM-CARD-PROOF-713** — If a `finish` plan is not the last of the `--kill-at` plans, then `card-year run` shall exit 64 before it creates a directory or starts a life.
 - [ ] **NC-GYM-CARD-PROOF-125** — If a `--kill-at` plan cannot land, then `card-year run` shall exit 1 and report a kill that did not land.
 - [ ] **NC-GYM-CARD-PROOF-126** — When one kill schedule is run twice over one stream with the same `K` and number of kills, the two kill lists shall be byte-identical.
 
@@ -271,6 +276,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-132** — When a life was killed and the survivor is at least 1, the kill-run parent shall fail the run unless the surviving header's sink offsets and `state_root` equal the reference run's line for that epoch.
 - [ ] **NC-GYM-CARD-PROOF-133** — When a life was killed and the survivor is 0, the kill-run parent shall fail the run unless neither `sp.a` nor `sp.b` exists.
 - [ ] **NC-GYM-CARD-PROOF-134** — When a life completes its restore after a kill, the kill-run parent shall fail the run unless the source was positioned at the survivor's ingress offset, or at 0 for survivor 0.
+- [ ] **NC-GYM-CARD-PROOF-703** — If the evidence file of a killed life names a phase other than `restore` and `epochs.tsv` has no `life` line of that life, then the kill-run parent shall fail the run.
 - [ ] **NC-GYM-CARD-PROOF-135** — When a life commits an epoch after a kill, the kill-run parent shall fail the run unless the first `epoch` line that life marked `closed` is that of the epoch after the survivor.
 - [ ] **NC-GYM-CARD-PROOF-136** — When the finishing life of a kill run ends, the kill-run parent shall fail the run unless the verdict of `start` for that life is a pass.
 - [ ] **NC-GYM-CARD-PROOF-137** — When a kill run in which some survivor was at least 1 ends, the kill-run parent shall fail the run unless at least one life resumed above record 0.
@@ -292,6 +298,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 - [ ] **NC-GYM-CARD-PROOF-145** — When `card-year attack kills` ends, it shall print, per kill class, the number of kills drawn by seeded lives, to which an explicit plan adds nothing, and the number landed as that class.
 - [ ] **NC-GYM-CARD-PROOF-459** — At every scale, `card-year attack kills` shall make, over each of its streams, `slice` at the scale `long` included, one kill run with explicit plans whose first life is killed in a pull before the first CHECKPOINT and whose second life is killed at the first storage call of the first commit.
+- [ ] **NC-GYM-CARD-PROOF-700** — At every scale, `card-year attack kills` shall compare, for each of its streams, the `reference/` directory of one kill run with the oracle, at the last epoch and over the whole length of both sinks, and fail when they differ.
 - [ ] **NC-GYM-CARD-PROOF-460** — If no life was killed with survivor 0 over all runs of `card-year attack kills`, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-146** — If no kill landed for one of the classes `commit`, `restore`, `source`, `egress`, `dlq` and `tick` over all runs of `card-year attack kills`, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-147** — If no kill landed inside one of the commit kinds creation, rewrite after a restart, and in place from the cache over all runs of `card-year attack kills`, then the suite shall fail.
@@ -307,6 +314,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-623** — When the schedule over the world parameter set `year` has finished, `card-year attack kills` shall compare the sinks and the last barrier of the killed run with the oracle before the outputs of that run are removed.
 - [ ] **NC-GYM-CARD-PROOF-664** — When `card-year attack kills` runs the schedule over the world parameter set `year`, it shall run no other case at the same time.
 - [ ] **NC-GYM-CARD-PROOF-665** — When `card-year attack kills` runs the schedule over the world parameter set `year`, the time limit of each life shall be 3,600 seconds.
+- [ ] **NC-GYM-CARD-PROOF-701** — `card-year attack kills` shall give no two of its seeded schedules, over the same stream or over two, the same seed.
 
 ### Exhaustive barrier kills
 
@@ -389,9 +397,10 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-192** — Where `--check-invariants` is given, if an invariant is violated, then `card-year run` shall continue to the end of the stream.
 - [ ] **NC-GYM-CARD-PROOF-193** — Where `--check-invariants` is given, if an invariant was violated, then `card-year run` shall exit 1 and name the first violating epoch.
 - [ ] **NC-GYM-CARD-PROOF-194** — Where `--check-invariants` is given, `card-year run` shall print the line `checked`, with the number of epochs whose image was checked, the length `E` of the barrier list and, when the first is smaller, the words `incomplete, exit 2`.
+- [ ] **NC-GYM-CARD-PROOF-702** — Where `--check-invariants` is given, if an invariant was evaluated at fewer epochs than the line `checked` counts, then `card-year run` shall print directly after that line the line `skipped`, which names each such invariant and the number of epochs at which it was evaluated.
 - [ ] **NC-GYM-CARD-PROOF-195** — Where `--check-invariants` is given, if no check failed and fewer than `E` epochs were checked, then `card-year run` shall exit 2.
-- [ ] **NC-GYM-CARD-PROOF-196** — Where `--check-invariants` is given to a kill run, `card-year run` shall count as checked every epoch that any of its lives reported as checked.
-- [ ] **NC-GYM-CARD-PROOF-554** — Where `--check-invariants` is given to a kill run, each life shall report the epochs whose invariants it checked on stderr, in lines that the kill-run parent parses.
+- [ ] **NC-GYM-CARD-PROOF-196** — Where `--check-invariants` is given to a kill run, `card-year run` shall count as checked every epoch that any of its lives reported as checked, and as evaluated at an epoch every invariant that any of its lives evaluated there.
+- [ ] **NC-GYM-CARD-PROOF-554** — Where `--check-invariants` is given to a kill run, each life shall report on stderr, in lines that the kill-run parent parses, the epochs whose invariants it checked and, for each of them, the invariants it skipped.
 - [ ] **NC-GYM-CARD-PROOF-197** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `golden` and `hostile`.
 - [ ] **NC-GYM-CARD-PROOF-198** — Where the scale is `release` or `long`, `card-year attack invariants` shall evaluate the invariants at every barrier of `dense` and of every fixture `hostile-<kind>`.
 - [ ] **NC-GYM-CARD-PROOF-595** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `payments` and `hostile-payments`.
@@ -735,11 +744,11 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Measurements
 
 - [ ] **NC-GYM-CARD-PROOF-383** — When `card-year measure` runs, it shall first run the stream untimed to establish the digest.
-- [ ] **NC-GYM-CARD-PROOF-517** — `card-year measure` shall measure P1 to P5 over the world parameter set `slice`.
+- [ ] **NC-GYM-CARD-PROOF-517** — Where `--world` is absent or `slice`, `card-year measure` shall measure P1 to P5 over the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-518** — `card-year measure` shall compute a percentile of `n` samples as the sample of rank `n·p` rounded up in ascending order.
 - [ ] **NC-GYM-CARD-PROOF-519** — When `card-year measure` reports a percentile, it shall compute it for each run and give the median, the minimum and the maximum over the runs.
 - [ ] **NC-GYM-CARD-PROOF-384** — If the digest of a timed run differs from that of the untimed run, then `card-year measure` shall discard the time and exit 1.
-- [ ] **NC-GYM-CARD-PROOF-385** — When `card-year measure` reports a number, it shall give the median, the minimum and the maximum of at least three runs.
+- [ ] **NC-GYM-CARD-PROOF-385** — When `card-year measure` reports a number over `slice`, it shall give the median, the minimum and the maximum of at least three runs.
 - [ ] **NC-GYM-CARD-PROOF-386** — While the one-minute load average is above the bound given by `--max-load`, or above 1.00 without it, `card-year measure` shall start no timed run.
 - [ ] **NC-GYM-CARD-PROOF-387** — When `card-year measure` runs, it shall hold an exclusive lock on the file given by `--lock`, or on `target/card-year/measure.lock` without it, from before the first timed run to after the last.
 - [ ] **NC-GYM-CARD-PROOF-520** — If the lock is held elsewhere or the load stays above the bound for the time given by `--wait`, or for 600 seconds without it, then `card-year measure` shall exit 2 without writing to `FILE`.
@@ -753,18 +762,23 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-395** — When `card-year measure` runs P4 on a directory killed at the last record of the middle epoch's interval, it shall report the time from starting a process to its first pull after the restore, and to the pull that starts at the record of the kill.
 - [ ] **NC-GYM-CARD-PROOF-396** — When `card-year measure` runs P5, it shall report user and system CPU time per 1,000 authorizations.
 - [ ] **NC-GYM-CARD-PROOF-397** — Where the rules define stand-in, `card-year measure` shall report as P6 the latency of stand-in decisions beside that of issuer decisions.
+- [ ] **NC-GYM-CARD-PROOF-670** — When `card-year measure` reports the clock, it shall give as its step the smallest non-zero difference between two successive readings made during the command.
+- [ ] **NC-GYM-CARD-PROOF-671** — Where `--world year` is given, `card-year measure` shall measure P1 to P5 over the world parameter set `year`.
+- [ ] **NC-GYM-CARD-PROOF-672** — Where `--world year` is given, `card-year measure` shall accept one run or more, give the median, the minimum and the maximum over the runs, and state the number of runs beside each number.
 
 ### Evidence files
 
 - [ ] **NC-GYM-CARD-PROOF-398** — When `card-year measure --results FILE` completes, it shall write the kernel release, whether the platform is WSL2 or native Linux, the CPU, the memory, the file system of the run directory, the source revision, the build profile, the clock, the lock file, the load bound and the highest load seen into `FILE`.
 - [ ] **NC-GYM-CARD-PROOF-642** — When `card-year measure --results FILE` completes, it shall write the rules version of the measured stream into `FILE` only where that version is 2.
 - [ ] **NC-GYM-CARD-PROOF-399** — When `card-year measure --results FILE` completes, each table it writes into `FILE` shall stand under the command that produced it.
-- [ ] **NC-GYM-CARD-PROOF-400** — When `card-year measure --results FILE` completes, it shall have replaced the section *Measurements* of `FILE` and left every other byte unchanged.
+- [ ] **NC-GYM-CARD-PROOF-400** — Where `--world` is absent or `slice`, when `card-year measure --results FILE` completes, it shall have replaced the section *Measurements* of `FILE` and left every other byte unchanged.
+- [ ] **NC-GYM-CARD-PROOF-673** — Where `--world year` is given, when `card-year measure --results FILE` completes, it shall have replaced the section *Measurements, year* of `FILE` and left every other byte unchanged.
 - [ ] **NC-GYM-CARD-PROOF-521** — If the file given by `--results`, or `RESULTS.md` for `--record`, is missing or lacks the section to be written, then the command shall create it.
 - [ ] **NC-GYM-CARD-PROOF-401** — Where `--record` is given, when a suite of `card-year attack` ends, it shall append one table row to the section *Attack runs* of `gym/card-year/RESULTS.md`, with the columns of `proof-design.md` §12.2.
 - [ ] **NC-GYM-CARD-PROOF-522** — Where `--record` is given, `card-year attack` shall record the number of assertion evaluations, summed over the suite's assertions, in the column for evaluated.
 - [ ] **NC-GYM-CARD-PROOF-523** — Where `--record` is given for a suite that plans no fault, `card-year attack` shall write `-` in the columns for planned and landed.
 - [ ] **NC-GYM-CARD-PROOF-402** — When `gym/card-year/rerun.sh` runs, it shall build in release mode and regenerate the measurements of `RESULTS.md`.
+- [ ] **NC-GYM-CARD-PROOF-674** — When `gym/card-year/rerun.sh` runs, it shall remove the fingerprints of the packages `nc-gym-card-*` from every profile of the target directory before it builds.
 - [ ] **NC-GYM-CARD-PROOF-403** — Each entry of `BREAKS.md` with a heading `B-NNN` shall have the fields Class, Status, Claim, Found by, Reproduce, What happened, Root cause, Fix and Guard.
 - [ ] **NC-GYM-CARD-PROOF-404** — If an entry of `BREAKS.md` has the status `fixed`, then its Guard field shall name a test that exists in the workspace.
 - [ ] **NC-GYM-CARD-PROOF-405** — Each status in `BREAKS.md` shall be one of `fixed`, `mitigated`, `open` and `not reproduced`.

@@ -66,7 +66,10 @@ macro_rules! impl_read_bytes {
             }
             #[inline(always)]
             fn load_u48(&self, offset: usize) -> u64 {
-                todo!("rules version 2: read six bytes from {offset}")
+                let low: [u8; 6] = take(self, offset);
+                let mut wide = [0u8; 8];
+                wide[..6].copy_from_slice(&low);
+                u64::from_le_bytes(wide)
             }
             #[inline(always)]
             fn load_u64(&self, offset: usize) -> u64 {
@@ -100,7 +103,7 @@ impl SlotWrite for &mut [u8; 64] {
     }
     #[inline(always)]
     fn store_u48(&mut self, offset: usize, value: u64) {
-        todo!("rules version 2: write {value} into six bytes from {offset}")
+        self[offset..offset + 6].copy_from_slice(&value.to_le_bytes()[..6]);
     }
     #[inline(always)]
     fn store_u64(&mut self, offset: usize, value: u64) {
@@ -123,7 +126,7 @@ impl SlotRead for SlotRef<'_> {
     }
     #[inline(always)]
     fn load_u48(&self, offset: usize) -> u64 {
-        todo!("rules version 2: read six bytes from {offset}")
+        u64::from(self.get_u32(offset)) | u64::from(self.get_u16(offset + 4)) << 32
     }
     #[inline(always)]
     fn load_u64(&self, offset: usize) -> u64 {
@@ -146,7 +149,8 @@ impl SlotWrite for SlotRef<'_> {
     }
     #[inline(always)]
     fn store_u48(&mut self, offset: usize, value: u64) {
-        todo!("rules version 2: write {value} into six bytes from {offset}")
+        self.set_u32(offset, value as u32);
+        self.set_u16(offset + 4, (value >> 32) as u16);
     }
     #[inline(always)]
     fn store_u64(&mut self, offset: usize, value: u64) {
@@ -294,9 +298,9 @@ macro_rules! view {
                     field_load!(&self.0, $offset, $t $($wide)?)
                 }
             )*
-            /// Whether every reserved byte is zero. Where the rules versions differ, in LEDGER and STATEMENT, it goes
-            /// by the ranges of version 1; those of version 2 are in [`reserved`]. Reads bytes no operator owns, so not
-            /// for a `SlotRef` in an operator.
+            /// Whether every reserved byte of rules version 1 is zero; for a slot of a version 2 run use [`reserved`]`(kind, 2)`.
+            ///
+            /// The versions differ in LEDGER and STATEMENT. Reads bytes no operator owns, so not for a `SlotRef` in an operator.
             #[inline]
             pub fn reserved_is_zero(&self) -> bool {
                 let [.., ranges] = [$reserved $(, $reserved_1)?];
@@ -524,6 +528,7 @@ pub const fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field] {
 }
 
 /// The reserved ranges of a slot kind at a rules version. Any version but 2 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
+/// Use this, not a view's `reserved_is_zero()`, on a slot of a version 2 run: that method judges by version 1.
 pub const fn reserved(kind: SlotKind, rules_version: u32) -> &'static [Range<usize>] {
     match kind {
         SlotKind::World => WORLD_RESERVED,

@@ -6,8 +6,11 @@ use super::super::draw::{Concern, Draws};
 use super::super::population::{account, merchant};
 use super::super::files::{Files, OutFile};
 use super::super::purchases::largest_count;
-use super::super::{ActivityClass, Category, LimitBand, ModelAnswer, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams};
-use super::{generate_through, generate_with_files, play, Event, GENERATOR_VERSION};
+use super::super::{
+    ActivityClass, Behaviour, Category, LimitBand, ModelAnswer, PayerClass, PaymentParams, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError,
+    WorldParams,
+};
+use super::{generate_through, generate_with_files, play, Event, Listener, GENERATOR_VERSION};
 use expected::*;
 use nc_datagen::splitmix64_once;
 use std::cell::RefCell;
@@ -18,6 +21,18 @@ use std::rc::Rc;
 
 #[path = "gen_expected.rs"]
 mod expected;
+#[path = "pay_tests.rs"]
+mod payments;
+
+/// A closure hears a version 1 world, which asks for no statement.
+impl<F: FnMut(&Event) -> Result<bool, WorldError>> Listener for F {
+    fn tell(&mut self, event: &Event) -> Result<bool, WorldError> {
+        self(event)
+    }
+    fn statement(&mut self, account: u32) -> Option<StatementAsked> {
+        panic!("a version 1 world asks for the statement of account {account}")
+    }
+}
 
 fn flat(event: &Event) -> Want {
     match *event {
@@ -48,6 +63,9 @@ fn flat(event: &Event) -> Want {
             mcc,
             ..NOTHING
         },
+        Event::Payment { message, at_ns, account, number, amount } => {
+            Want { rank: PAYMENT, at_ns, sequence: message, account, number: u32::from(number), value: amount, ..NOTHING }
+        }
         Event::End { at_ns } => Want { rank: END, at_ns, ..NOTHING },
     }
 }
@@ -55,7 +73,7 @@ fn flat(event: &Event) -> Want {
 /// The generator's stream when the model approves `approve(account, number)`, and its counts.
 fn told(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool) -> (Vec<Event>, WorldCounts) {
     let mut events = Vec::new();
-    let counts = play(p, &mut |event| {
+    let counts = play(p, &mut |event: &Event| {
         events.push(*event);
         Ok(match event {
             Event::Request { number, attempt, .. } => approve(attempt.account, *number),
@@ -928,7 +946,7 @@ fn the_stream_ends_with_the_last_tick_its_checkpoint_and_one_end_of_stream_at_th
 #[test]
 fn an_error_of_the_listener_ends_the_world_at_that_event() {
     let mut heard = 0;
-    let result = play(&small(), &mut |_| {
+    let result = play(&small(), &mut |_: &Event| {
         heard += 1;
         if heard == 30 { Err(WorldError::new(70, "stop here")) } else { Ok(true) }
     });
@@ -1059,8 +1077,8 @@ impl OutFile for RecordedFile {
 struct ApprovesAll;
 
 impl ReferenceModel for ApprovesAll {
-    fn last_statement(&self, _account: u32) -> Option<StatementAsked> {
-        None
+    fn last_statement(&self, account: u32) -> Option<StatementAsked> {
+        panic!("a version 1 stream asks for the statement of account {account}")
     }
     fn push(&mut self, _: &[u8; 128]) -> ModelAnswer {
         ModelAnswer { egress: true, dead_lettered: false }

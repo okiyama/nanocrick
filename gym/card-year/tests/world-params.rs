@@ -5,13 +5,17 @@
 use nc_gym_card::wire::{RecordClass, RecordKind};
 use nc_gym_card::world::{
     check, generate, generate_with, manifest_for_edited, mutate, ActivityClass, Applied, Category, Derivation, Kind, LimitBand, Manifest, ModelAnswer,
-    MutationRequest, OracleModel, RecordCountChoice, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams,
+    MutationRequest, OracleModel, PaymentParams, RecordCountChoice, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams,
 };
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+/// Rules version 2: the payment settings, the sets that have them, and their manifest.
+#[path = "world-params/pay.rs"]
+mod pay;
 
 /// The manifest of the default world, as `world-design.md` §6.1 prints it.
 const SLICE_MANIFEST: &str = "\
@@ -290,6 +294,7 @@ fn class(record: &[u8; 128]) -> RecordClass {
         (_, 2) => RecordClass::Data(RecordKind::AuthDecide),
         (_, 3) => RecordClass::Data(RecordKind::AuthRecord),
         (_, 4) => RecordClass::Data(RecordKind::Clearing),
+        (_, 5) => RecordClass::Data(RecordKind::Payment),
         _ => RecordClass::Other,
     }
 }
@@ -310,9 +315,19 @@ fn the_set_slice_has_every_default_of_the_two_parameter_tables() {
 
 // @spec NC-GYM-CARD-WORLD-002
 #[test]
-fn the_set_year_is_the_slice_with_a_later_end_and_more_approvals() {
-    // 2028 is a leap year: its last day is 365 days after its first.
-    assert_eq!(WorldParams::year(), WorldParams { end_date: 21_184 + 365, approvals_per_account: 2_048, ..slice_literal() });
+fn the_set_year_is_the_slice_with_a_later_end_more_approvals_payments_and_a_population_of_its_own() {
+    let band = |weight, low, high| LimitBand { weight, low, high };
+    let class = |weight, rate| ActivityClass { weight, rate };
+    let expected = WorldParams {
+        rules: Rules::V2(PaymentParams { payer_classes: pay::payers([65, 6, 10, 2, 10, 3, 4]), ..pay::defaults() }),
+        // 2028 is a leap year: its last day is 365 days after its first.
+        end_date: 21_184 + 365,
+        approvals_per_account: 2_048,
+        limit_bands: vec![band(20, 300_000, 800_000), band(40, 810_000, 2_000_000), band(40, 2_010_000, 4_000_000)],
+        activity_classes: vec![class(60, 300), class(30, 900), class(10, 2_000)],
+        ..slice_literal()
+    };
+    assert_eq!(WorldParams::year(), expected);
 }
 
 type Change = fn(&mut WorldParams);
@@ -1183,6 +1198,69 @@ fn parameters_are_refused_before_the_target_and_the_target_before_too_few_approv
     let e = exit(&too_few);
     assert_eq!(e.exit, 64);
     assert!(e.message.contains(dir.to_str().unwrap()), "the target decides the message: {e:?}");
+}
+
+/// One way to break each rule of `world-design.md` §2.1 and §2.2, as parameters to set, in the order in which
+/// `generate` judges the rules: the parameters' own ranges, the rules that join two of them, `slot_count`.
+/// Every other parameter keeps its default, with which the change breaks this rule alone.
+const BROKEN_RULES: &[&[(&str, &str)]] = &[
+    &[("accounts", "0")],
+    &[("start_date", "1999-12-31")],
+    &[("end_date", "2100-01-01")],
+    &[("settlement_period_s", "7000")],
+    &[("approvals_per_account", "0")],
+    &[("issuers", "0")],
+    &[("merchants", "0")],
+    &[("limit_bands", "0:1:2")],
+    &[("limit_step", "0")],
+    &[("cycle_day_min", "0")],
+    &[("cycle_day_max", "0")],
+    &[("activity_classes", "0:300")],
+    &[("candidates_per_day", "0")],
+    &[("hour_weights", "1")],
+    &[("burst_permille", "1001")],
+    &[("burst_size_min", "0")],
+    &[("burst_size_max", "0")],
+    &[("burst_gap_max_s", "0")],
+    &[("categories", "0:1:1:2")],
+    &[("submission_step_s", "7")],
+    &[("clearing_lag_weights", "0")],
+    &[("prompt_permille", "1001")],
+    &[("prompt_max_s", "0")],
+    &[("end_date", "2027-12-31")],
+    &[("end_date", "2038-01-08")],
+    &[("cycle_day_min", "20"), ("cycle_day_max", "10")],
+    &[("activity_classes", "1:24001")],
+    &[("burst_size_min", "20"), ("burst_size_max", "10")],
+    &[("burst_gap_max_s", "86400")],
+    &[("accounts", "4294967295")],
+];
+
+// @spec NC-GYM-CARD-WORLD-235
+#[test]
+fn of_two_broken_rules_the_first_in_the_order_of_the_design_decides_the_refusal() {
+    let dir = scratch("rule-order").join("absent");
+    let refusal = |changes: &[(&str, &str)]| {
+        let mut p = WorldParams::slice();
+        for (name, value) in changes {
+            p.set(name, value).expect("the text form is right");
+        }
+        refused(make(&p, &dir), 64, &format!("{changes:?}"))
+    };
+    let alone: Vec<String> = BROKEN_RULES.iter().map(|rule| refusal(rule)).collect();
+    let mut pairs = 0;
+    for (i, first) in BROKEN_RULES.iter().enumerate() {
+        assert!(names(&alone[i], first[0].0), "{first:?}: {}", alone[i]);
+        for later in &BROKEN_RULES[i + 1..] {
+            // Two rules broken through one parameter cannot be broken at once.
+            if later.iter().any(|(name, _)| first.iter().any(|(other, _)| name == other)) {
+                continue;
+            }
+            assert_eq!(refusal(&[*first, *later].concat()), alone[i], "{first:?} before {later:?}");
+            pairs += 1;
+        }
+    }
+    assert!(pairs > 400, "{pairs} pairs");
 }
 
 // @spec NC-GYM-CARD-WORLD-083, NC-GYM-CARD-WORLD-208

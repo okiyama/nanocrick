@@ -6,9 +6,10 @@ use super::bench::{Bench, Sample, StreamFacts, Timed};
 use super::gate::{parse_loadavg, Machine};
 use super::platform::{children_ticks, Platform};
 use super::samples::*;
-use super::seams::{clock_cost_ps, run_without_files, Clock, Pull, TimedSource};
+use super::seams::{clock_cost_ps, clock_step_ns, run_without_files, Clock, Pull, TimedSource};
+use crate::proof::args::MeasuredWorld;
 use crate::proof::digest::digest;
-use crate::proof::fixtures::{fixture, hash_of_hex, make, read};
+use crate::proof::fixtures::{fixture, Fixture, hash_of_hex, make, read};
 use crate::proof::image::{export_bytes, newest, Image};
 use crate::proof::life::LifeArgs;
 use crate::proof::plan::KillIndex;
@@ -19,7 +20,7 @@ use crate::run::files::{DLQ, EGRESS, IMAGE_A, IMAGE_B, INGRESS, MANIFEST};
 use crate::run::{start, Expected, Options, Topology, Verdict, Wrappers};
 use crate::settle::Settlement;
 use crate::wire::record;
-use crate::world::Manifest;
+use crate::world::{Manifest, WorldParams};
 use nanocrick::savepoint::FsStorage;
 use nanocrick::{FileSink, FileSource, NcError, WireRecord};
 use std::os::unix::process::ExitStatusExt;
@@ -181,13 +182,15 @@ pub struct Native {
     binary: PathBuf,
     root: PathBuf,
     results: PathBuf,
+    /// Whose section is written.
+    world: Option<MeasuredWorld>,
     loaded: Option<Loaded>,
 }
 
 impl Native {
     /// Touches nothing.
-    pub fn new(fixture: &str, binary: &Path, root: &Path, results: &Path) -> Native {
-        Native { fixture: fixture.to_owned(), binary: binary.to_owned(), root: root.to_owned(), results: results.to_owned(), loaded: None }
+    pub fn new(fixture: &str, binary: &Path, root: &Path, results: &Path, world: Option<MeasuredWorld>) -> Native {
+        Native { fixture: fixture.to_owned(), binary: binary.to_owned(), root: root.to_owned(), results: results.to_owned(), world, loaded: None }
     }
 
     fn loaded(&self) -> Result<&Loaded, ProofError> {
@@ -319,6 +322,15 @@ impl Native {
     }
 }
 
+/// A fixture of §3 or the parameter set `year`, which no suite runs and which therefore is none.
+// @spec NC-GYM-CARD-PROOF-671
+fn stream_named(name: &str) -> Option<Fixture> {
+    match name {
+        "year" => Some(Fixture { name: name.to_owned(), params: WorldParams::year(), mutations: None }),
+        _ => fixture(name),
+    }
+}
+
 /// Removes a run directory, or finds it gone.
 fn remove(dir: &Path) -> Result<(), ProofError> {
     match std::fs::remove_dir_all(dir) {
@@ -343,7 +355,7 @@ impl Machine for Native {
 
 impl Bench for Native {
     fn stream(&mut self) -> Result<StreamFacts, ProofError> {
-        let fixture = fixture(&self.fixture).ok_or_else(|| ProofError::usage(format!("no fixture is named {:?}", self.fixture)))?;
+        let fixture = stream_named(&self.fixture).ok_or_else(|| ProofError::usage(format!("no fixture is named {:?}", self.fixture)))?;
         std::fs::create_dir_all(&self.root).map_err(|e| io(&self.root, e))?;
         // The child processes write below it, and they are given the path as it is.
         self.root = self.root.canonicalize().map_err(|e| io(&self.root, e))?;
@@ -373,10 +385,17 @@ impl Bench for Native {
             Timed::Recovery => self.recovery(),
         }
     }
+    // @spec NC-GYM-CARD-PROOF-670
+    fn clock_step_ns(&mut self) -> Result<u64, ProofError> {
+        clock_step_ns(&raw_clock())
+    }
     fn platform(&mut self) -> Result<Platform, ProofError> {
         Platform::read(&self.root, &self.results)
     }
     fn write(&mut self, section: &str) -> Result<(), ProofError> {
-        evidence::write_measurements(&self.results, section)
+        match self.world {
+            None | Some(MeasuredWorld::Slice) => evidence::write_measurements(&self.results, section),
+            Some(MeasuredWorld::Year) => evidence::write_year_measurements(&self.results, section),
+        }
     }
 }

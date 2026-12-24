@@ -32,7 +32,7 @@ fn says_skipped(out: &str, name: &str) -> bool {
     out.lines().any(|l| l.contains("skipped") && l.split(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_').any(|w| w == name))
 }
 
-// @spec NC-GYM-CARD-PROOF-182, NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-466
+// @spec NC-GYM-CARD-PROOF-182, NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-466, NC-GYM-CARD-PROOF-558
 #[test]
 fn an_image_outside_a_run_directory_passes_with_v14_to_v17_named_as_skipped() {
     let t = irregular();

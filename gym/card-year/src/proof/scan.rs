@@ -716,7 +716,7 @@ mod tests {
         }
     }
 
-    // @spec NC-GYM-CARD-PROOF-479
+    // @spec NC-GYM-CARD-PROOF-479, NC-GYM-CARD-PROOF-556, NC-GYM-CARD-PROOF-557
     #[test]
     fn a_module_file_is_looked_for_where_its_declaration_puts_it() {
         // (the declaring file, its text, the file it names)

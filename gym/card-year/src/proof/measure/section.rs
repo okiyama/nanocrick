@@ -5,7 +5,7 @@ use super::bench::Timed;
 use super::platform::Platform;
 use super::gate::hundredths;
 use super::samples::TICKS_PER_SECOND;
-use super::stats::{thousandths, Spread};
+use super::stats::{thousandths, Spread, MIN_RUNS};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -149,6 +149,8 @@ pub const TABLES: &[Table] = &[
 pub struct Report {
     /// The machine and the build.
     pub platform: Platform,
+    /// The step of the clock, as measured, in nanoseconds.
+    pub clock_step_ns: u64,
     /// The command line that made it.
     pub command: String,
     /// The stream's name.
@@ -170,7 +172,7 @@ pub struct Report {
 }
 
 /// The section below its heading, which `evidence::write_measurements` writes, to its last line feed (PROOF-385, PROOF-389 to PROOF-396).
-// @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396, NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399
+// @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396, NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399, NC-GYM-CARD-PROOF-670, NC-GYM-CARD-PROOF-672
 pub fn render(report: &Report) -> String {
     let p = &report.platform;
     let platform = if p.wsl2 { "WSL2" } else { "native Linux" };
@@ -186,7 +188,7 @@ pub fn render(report: &Report) -> String {
     line("File system", format!("{} (run directories)", p.file_system));
     line("Revision", format!("`{}`", p.revision));
     line("Build", build.to_owned());
-    line("Clock", "`CLOCK_MONOTONIC_RAW` for every duration".to_owned());
+    line("Clock", format!("`CLOCK_MONOTONIC_RAW` for every duration; the smallest step seen between two readings in a row is {} ns", report.clock_step_ns));
     line("CPU time", format!("from `/proc/self/stat`, in ticks of {} ms", 1_000 / TICKS_PER_SECOND));
     line("Lock", format!("`{}`, held exclusively over all timed runs", report.lock));
     line("Load bound", format!("one-minute load average at most {} at the start of a timed run", hundredths(report.max_load)));
@@ -194,13 +196,17 @@ pub fn render(report: &Report) -> String {
     line("Stream", format!("`{}`: {} authorizations, approved and declined, in {} records", report.stream, report.authorizations, report.records));
     line("Digest", format!("`{digest}`, reproduced by every timed run"));
     text.push_str("\nEach number is taken from each run; the median, the minimum and the maximum are those over the runs.\n");
+    let fewest = report.numbers.values().map(|spread| spread.runs).min().unwrap_or(0);
+    if fewest < MIN_RUNS {
+        text.push_str("With fewer than three runs these three show no variation between runs.\n");
+    }
     text.push_str("P6, stand-in latency, is not measured: the rules define no stand-in.\n");
     for table in TABLES {
         let runs = report.numbers.get(table.rows[0].0).map_or(0, |spread| spread.runs);
         let _ = write!(
             text,
-            "\n### {}: {}\n\n`{}`\n\nStream `{}`, {runs} runs, {build} build, {platform}; {}.\n\n",
-            table.id, table.title, report.command, report.stream, table.conditions
+            "\n### {}: {}\n\n`{}`\n\nStream `{}`, {runs} {}, {build} build, {platform}; {}.\n\n",
+            table.id, table.title, report.command, report.stream, if runs == 1 { "run" } else { "runs" }, table.conditions
         );
         text.push_str("| Number | Unit | Median | Minimum | Maximum | Runs |\n|---|---|---|---|---|---|\n");
         for (key, label, unit) in table.rows {
