@@ -54,7 +54,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-745** — If the condition of PROOF-742 holds for one savepoint file and that of PROOF-743 does not hold, then `card-year report DIR` shall report the other file's image and exit 0.
 - [ ] **NC-GYM-CARD-PROOF-746** — When neither the condition of PROOF-742 nor that of PROOF-743 holds, `card-year report DIR` shall print the same text that `card-year report IMAGE --manifest FILE` prints for the newest image of the directory and its manifest.
 - [ ] **NC-GYM-CARD-PROOF-533** — Where `card-year compare`, `card-year check` or `card-year report` is given a run directory, it shall call `check_inputs` with default options before it reads an image, a sink or `epochs.tsv`, and end with the error if `check_inputs` returns one.
-- [ ] **NC-GYM-CARD-PROOF-666** — If the manifest that `card-year run`, `card-year compare`, `card-year report` or `card-year check` reads, in a run directory or in the file given by `--manifest`, has a rules version other than 1 and 2, then the command shall exit 65 with the code name `CARD-E-MANIFEST` before it prints anything to stdout or changes a file other than a lock file.
+- [ ] **NC-GYM-CARD-PROOF-666** — If the manifest that `card-year run`, `card-year compare`, `card-year report` or `card-year check` reads, in a run directory or in the file given by `--manifest`, has a `rules_version` other than 1 and 2, also one that the manifest reader refuses for another reason first, then the command shall exit 65 with the code name `CARD-E-MANIFEST` and a message that names the version, before it prints anything to stdout or changes a file other than a lock file.
 - [ ] **NC-GYM-CARD-PROOF-534** — If the run directory given to `card-year compare`, `card-year check` or `card-year report` does not exist, then the command shall exit 66 with the code name `NC-E-INPUT-MISSING` without creating it.
 - [ ] **NC-GYM-CARD-PROOF-535** — If the length or the SHA-256 of an ingress file differs from the manifest it is checked against, then the function of `src/proof/` that checks an ingress file against a manifest shall return an error with the code name `CARD-E-INGRESS-MISMATCH` and the exit code 65.
 - [ ] **NC-GYM-CARD-PROOF-536** — If an image that `card-year report`, `card-year check` or `card-year compare` reads has a slot count or a profile other than the one derived from the manifest, then the command shall exit 65 with the code name `CARD-E-IMAGE-FOREIGN`.
@@ -297,8 +297,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Suite `kills`
 
 - [ ] **NC-GYM-CARD-PROOF-145** — When `card-year attack kills` ends, it shall print, per kill class, the number of kills drawn by seeded lives, to which an explicit plan adds nothing, and the number landed as that class.
-- [ ] **NC-GYM-CARD-PROOF-459** — At every scale, `card-year attack kills` shall make, over each of its streams, `slice` at the scale `long` included, one kill run with explicit plans whose first life is killed in a pull before the first CHECKPOINT and whose second life is killed at the first storage call of the first commit.
-- [ ] **NC-GYM-CARD-PROOF-700** — At every scale, `card-year attack kills` shall compare, for each of its streams, the `reference/` directory of one kill run with the oracle, at the last epoch and over the whole length of both sinks, and fail when they differ.
+- [ ] **NC-GYM-CARD-PROOF-459** — At every scale, `card-year attack kills` shall make, over each of its streams other than `year`, `slice` at the scale `long` included, one kill run with explicit plans whose first life is killed in a pull before the first CHECKPOINT and whose second life is killed at the first storage call of the first commit.
+- [ ] **NC-GYM-CARD-PROOF-700** — At every scale, `card-year attack kills` shall compare, for each of its streams other than `year`, the `reference/` directory of one kill run with the oracle, at the last epoch and over the whole length of both sinks, and fail when they differ.
 - [ ] **NC-GYM-CARD-PROOF-460** — If no life was killed with survivor 0 over all runs of `card-year attack kills`, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-146** — If no kill landed for one of the classes `commit`, `restore`, `source`, `egress`, `dlq` and `tick` over all runs of `card-year attack kills`, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-147** — If no kill landed inside one of the commit kinds creation, rewrite after a restart, and in place from the cache over all runs of `card-year attack kills`, then the suite shall fail.
@@ -346,9 +346,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-168** — When a matrix cell over `golden` or `hostile` completes, `card-year attack matrix` shall fail unless its egress, DLQ, export and digest equal the committed goldens.
 - [ ] **NC-GYM-CARD-PROOF-169** — When a matrix cell over a stream without committed goldens completes, `card-year attack matrix` shall fail unless its outputs equal those of a separate run with the partition `3` and default settings, which does not count as a cell.
 - [ ] **NC-GYM-CARD-PROOF-170** — `card-year attack matrix` shall run over `golden`, `hostile` and `dense` at every scale.
-- [ ] **NC-GYM-CARD-PROOF-618** — `card-year attack matrix` shall run over `hostile-payments` at every scale.
+- [ ] **NC-GYM-CARD-PROOF-618** — `card-year attack matrix` shall also run over `hostile-payments` at every scale.
 - [ ] **NC-GYM-CARD-PROOF-171** — Where the scale is `release` or `long`, `card-year attack matrix` shall run the full matrix over `golden`, `hostile`, `dense` and `dense-hostile`.
-- [ ] **NC-GYM-CARD-PROOF-619** — Where the scale is `release` or `long`, `card-year attack matrix` shall run the full matrix over `payments` and `hostile-payments`.
+- [ ] **NC-GYM-CARD-PROOF-619** — Where the scale is `release` or `long`, `card-year attack matrix` shall also run the full matrix over `payments` and `hostile-payments`.
 - [ ] **NC-GYM-CARD-PROOF-172** — Where the scale is `long`, `card-year attack matrix` shall also run over the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-173** — When `card-year attack matrix` runs, it shall also run the partitions `3`, `2,1` and `1,1,1` as `card-year run` processes over real files and compare them with the same expected outputs.
 
@@ -510,7 +510,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-237** — When the generator runs twice with the same parameters, `card-year attack determinism` shall require byte-identical ingress and manifest files.
 - [ ] **NC-GYM-CARD-PROOF-238** — When the generator runs with two different seeds, `card-year attack determinism` shall require different ingress files.
 - [ ] **NC-GYM-CARD-PROOF-239** — When one stream is run in two processes and two directories, `card-year attack determinism` shall require equal digests and equal epoch lines apart from the life number, for `short` and `hostile-short`.
-- [ ] **NC-GYM-CARD-PROOF-617** — When one stream is run in two processes and two directories, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, for `payments`.
+- [ ] **NC-GYM-CARD-PROOF-617** — When one stream is run in two processes and two directories, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, also for `payments`, at every scale.
 - [ ] **NC-GYM-CARD-PROOF-240** — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `golden`.
 - [ ] **NC-GYM-CARD-PROOF-241** — Where the scale is `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-478** — When `card-year attack determinism` runs, it shall require byte-identical kill lists from two runs of one kill schedule over `hostile-short`.
@@ -550,9 +550,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-627** — The fixture `payments` shall contain a record of every record kind the rules leaf defines for rules version 2.
 - [ ] **NC-GYM-CARD-PROOF-628** — The fixture `payments` shall cover 2028-02-29 and end after the third cycle close of at least one account.
 - [ ] **NC-GYM-CARD-PROOF-629** — When `payments` has been run, among its due tests of statements with a `minimum_due` above 0, at least one shall have found credits equal to the minimum payment, at least one credits above 0 and below it, and at least one no credit.
-- [ ] **NC-GYM-CARD-PROOF-663** — When `payments` has been run, its export shall hold at least one statement with a `minimum_due` above 2,500 and at least one with a `minimum_due` equal to its `new_balance` and below 2,500.
-- [ ] **NC-GYM-CARD-PROOF-630** — The fixture `payments` shall hold a PAYMENT credited by the step that closes the due day of a statement with a `minimum_due` above 0 and a PAYMENT credited by the next step after such a step.
-- [ ] **NC-GYM-CARD-PROOF-631** — The fixture `payments` shall hold a PAYMENT credited by a step that cuts a statement of its account, after one with a `minimum_due` above 0, and a PAYMENT credited by the next step after such a step.
+- [ ] **NC-GYM-CARD-PROOF-663** — When `payments` has been run, its export shall hold at least one statement with a `minimum_due` above 2,500 and at least one with a `minimum_due` equal to its `new_balance`, above 0 and below 2,500.
+- [ ] **NC-GYM-CARD-PROOF-630** — The fixture `payments` shall hold a PAYMENT credited by the step that closes the due day of a statement of the payment's own account with a `minimum_due` above 0 and a PAYMENT credited by the next step after such a step.
+- [ ] **NC-GYM-CARD-PROOF-631** — The fixture `payments` shall hold a PAYMENT credited by a step that cuts a statement of its account, where the statement of that account directly before the one cut has a `minimum_due` above 0, and a PAYMENT credited by the next step after such a step.
 - [ ] **NC-GYM-CARD-PROOF-632** — The fixture `payments` shall hold two PAYMENTs of one account in one window.
 - [ ] **NC-GYM-CARD-PROOF-633** — When `payments` has been run, at least one image of its barriers shall hold a negative `LEDGER.posted_balance`.
 - [ ] **NC-GYM-CARD-PROOF-634** — When `payments` has been run, its export shall hold a statement with `PAST_DUE` set and a LEDGER slot with `past_due` 1.
