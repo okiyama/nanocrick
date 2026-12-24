@@ -86,6 +86,22 @@ fn a_world_that_cannot_be_made_is_refused_before_a_directory_or_a_lock_file_exis
     }
 }
 
+// The oracle checks the same ranges as the parameters do and beyond them refuses only a table it has no memory for:
+// here 4 GiB in an address space of one.
+// @spec NC-GYM-CARD-PROOF-980
+#[test]
+fn a_world_too_large_for_the_oracles_table_exits_70_before_a_directory_exists() {
+    let cwd = scratch("no-trace-memory");
+    for line in ["generate", "run", "run --fresh"] {
+        let command = format!("ulimit -v 1048576; exec '{EXE}' {line} --accounts 262144 --approvals-per-account 256 --dir d");
+        let o = Command::new("sh").args(["-c", &command]).current_dir(&cwd).output().unwrap();
+        let said = String::from_utf8(o.stderr).unwrap();
+        assert_eq!(o.status.code(), Some(70), "`{line}`: {said}");
+        assert!(said.contains("the oracle refuses"), "`{line}`: {said}");
+        assert!(!cwd.join("d").exists(), "`{line}` made the directory");
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-981
 #[test]
 fn an_epoch_to_keep_that_the_new_stream_cannot_have_is_refused_before_a_directory_exists() {
@@ -375,6 +391,124 @@ fn a_fresh_run_removes_a_link_at_the_name_of_a_result_and_leaves_what_it_names()
     assert!(listing(&dir).values().all(|what| !what.starts_with("link")));
 }
 
+// ---- what a kill run and `compare` remove ----
+
+/// Fills `at` with every file that a run directory can have, `images/` included.
+fn leave_a_run(at: &Path) {
+    std::fs::create_dir_all(at.join("images")).unwrap();
+    for f in RESULT_FILES.iter().chain(&["ingress.bin", "ingress.manifest", "command.lock", "images/epoch-1.img", "images/epoch-2.img.tmp"]) {
+        std::fs::write(at.join(f), b"x").unwrap();
+    }
+}
+
+/// Puts a file, or a directory with a file in it, at `path`, whatever stood there.
+fn leave_foreign(path: &Path, directory: bool) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let _ = std::fs::remove_file(path);
+    let _ = std::fs::remove_dir_all(path);
+    if directory {
+        std::fs::create_dir(path).unwrap();
+        std::fs::write(path.join("mine"), b"mine").unwrap();
+    } else {
+        std::fs::write(path, b"mine").unwrap();
+    }
+}
+
+const KILL_RUN: &str = "run --kill-seed 1 --kills 3 --dir {}";
+
+// @spec NC-GYM-CARD-PROOF-998
+#[test]
+fn a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_nothing() {
+    let foreign = [
+        ("holiday.jpg", false),
+        ("holiday", true),
+        ("life-01.tsv", false),
+        ("life-.tsv", false),
+        ("life-+1.tsv", false),
+        ("life-1.tsv.tmp", false),
+        ("life-2.tsv", true),
+        ("kills.txt", true),
+        ("digest.txt", true),
+        ("reference", false),
+        ("killed", false),
+        ("reference/notes.txt", false),
+        ("reference/sp.a", true),
+        ("killed/base", true),
+        ("killed/images/notes.txt", false),
+        ("killed/images/epoch-3.img", true),
+    ];
+    for (name, directory) in foreign {
+        let dir = copy(&finished(SHORT).0, "foreign-kill");
+        let own = dir.join("kill-1-3");
+        leave_a_run(&own.join("reference"));
+        leave_a_run(&own.join("killed"));
+        leave_foreign(&own.join(name), directory);
+        refused_under_locks(&dir, KILL_RUN, 65, "CARD-E-FOREIGN-FILE", &format!("kill-1-3/{name}"), name);
+    }
+    let dir = copy(&finished(SHORT).0, "foreign-kill");
+    leave_foreign(&dir.join("kill-1-3"), false);
+    refused_under_locks(&dir, KILL_RUN, 65, "CARD-E-FOREIGN-FILE", "kill-1-3", "a file");
+    std::fs::remove_file(dir.join("kill-1-3")).unwrap();
+    std::fs::create_dir(dir.join("kill-1-3")).unwrap();
+    mkfifo(&dir.join("kill-1-3/kills.txt"));
+    refused_under_locks(&dir, KILL_RUN, 65, "CARD-E-FOREIGN-FILE", "kills.txt", "a fifo");
+}
+
+// @spec NC-GYM-CARD-PROOF-998, NC-GYM-CARD-PROOF-107
+#[test]
+fn a_kill_run_removes_everything_that_an_earlier_one_can_leave_and_a_link_without_what_it_names() {
+    let dir = copy(&finished(SHORT).0, "own-kill");
+    let own = dir.join("kill-1-3");
+    leave_a_run(&own.join("reference"));
+    leave_a_run(&own.join("killed"));
+    for f in ["kills.txt", "digest.txt", "life-0.tsv", "life-9.tsv", "life-10.tsv", "life-18446744073709551615.tsv"] {
+        std::fs::write(own.join(f), b"earlier").unwrap();
+    }
+    let e = on_dir(&dir, KILL_RUN);
+    assert_eq!(e.code, Some(0), "{e:?}");
+    assert!(!own.join("life-9.tsv").exists() && !own.join("reference").exists() && !own.join("killed").exists());
+    // What a passed kill run left is no obstacle either.
+    let again = on_dir(&dir, KILL_RUN);
+    assert_eq!((again.code, again.out), (Some(0), e.out));
+
+    let outside = scratch("own-kill-outside");
+    std::fs::write(outside.join("notes.txt"), b"of someone else").unwrap();
+    let before = listing(&outside);
+    for target in [outside.clone(), dir.join("nowhere")] {
+        std::fs::remove_dir_all(&own).unwrap();
+        symlink(&target, &own).unwrap();
+        let e = on_dir(&dir, KILL_RUN);
+        assert_eq!(e.code, Some(0), "{e:?}");
+        assert!(!own.is_symlink() && own.join("kills.txt").exists());
+    }
+    assert_eq!(listing(&outside), before);
+}
+
+// @spec NC-GYM-CARD-PROOF-997
+#[test]
+fn compare_refuses_a_scratch_directory_with_something_no_command_makes_and_removes_nothing() {
+    for (name, directory) in [("holiday.jpg", false), ("base", true), ("sp.a", true), ("images/notes.txt", false), ("images", false)] {
+        for line in ["compare {}", "compare {} --epochs all"] {
+            let dir = copy(&finished(SHORT).0, "foreign-compare");
+            leave_foreign(&dir.join("compare.tmp").join(name), directory);
+            refused(&dir, line, 65, "CARD-E-FOREIGN-FILE", &format!("compare.tmp/{name}"), name);
+        }
+    }
+    let dir = copy(&finished(SHORT).0, "foreign-compare");
+    leave_foreign(&dir.join("compare.tmp"), false);
+    refused(&dir, "compare {}", 65, "CARD-E-FOREIGN-FILE", "compare.tmp", "a file");
+}
+
+// @spec NC-GYM-CARD-PROOF-733
+#[test]
+fn compare_removes_every_file_that_a_killed_comparison_can_leave() {
+    let dir = copy(&finished(SHORT).0, "own-compare");
+    leave_a_run(&dir.join("compare.tmp"));
+    let e = on_dir(&dir, "compare {}");
+    assert_eq!(e.code, Some(0), "{e:?}");
+    assert!(!dir.join("compare.tmp").exists());
+}
+
 // ---- the results, and files changed under a run ----
 
 type Change = Box<dyn FnMut(&Path)>;
@@ -521,6 +655,12 @@ fn an_export_of_another_state_than_the_last_commit_costs_the_digest() {
         std::fs::copy(d.join(other), d.join("export.bin")).unwrap();
     };
     found("the export", &mut Interfering::new(none, older), "CARD-E-CHANGED", none);
+    // Whole, valid and of the right epoch, and yet another state.
+    let same_epoch = |d: &Path| {
+        let epoch = nanocrick::savepoint::verify(&d.join("export.bin")).unwrap().epoch_id;
+        std::fs::write(d.join("export.bin"), plain_image(epoch)).unwrap();
+    };
+    found("another state of the epoch", &mut Interfering::new(none, same_epoch), "CARD-E-CHANGED", none);
     found("a byte of the export", &mut Interfering::new(none, |d| flip(d.join("export.bin"), 5_000)), "CARD-E-CHANGED", none);
     // The same for a run that commits nothing.
     let dir = copy(&finished(SHORT).0, "changed-resumed");
@@ -555,6 +695,100 @@ fn a_directory_put_in_the_place_of_the_runs_own_gets_no_mark() {
     let (end, out) = run_through(&dir, &mut Interfering::new(|_| (), swap));
     assert_eq!((end.unwrap_err().code, out.as_str()), (Some("CARD-E-CHANGED"), ""));
     assert_eq!(listing(&dir), before);
+}
+
+// An error of reading says nothing about the results.
+// @spec NC-GYM-CARD-PROOF-993
+#[test]
+fn a_file_that_cannot_be_read_at_the_end_exits_74_and_leaves_no_mark() {
+    let dir = copy(stream(SHORT), "unreadable");
+    let unreadable = |d: &Path| {
+        std::fs::rename(d.join("ingress.bin"), d.join("aside")).unwrap();
+        std::fs::create_dir(d.join("ingress.bin")).unwrap();
+    };
+    let (end, out) = run_through(&dir, &mut Interfering::new(|_| (), unreadable));
+    assert_eq!((end.unwrap_err().exit, out.as_str()), (74, ""));
+    assert!(tsv(&dir, "changed").is_empty());
+}
+
+// @spec NC-GYM-CARD-PROOF-993
+#[test]
+fn the_mark_is_written_through_no_link_and_waits_for_no_fifo() {
+    let outside = scratch("mark-outside").join("epochs.tsv");
+    for fifo in [false, true] {
+        let dir = copy(stream(SHORT), "mark-kind");
+        std::fs::write(&outside, b"format 1\n").unwrap();
+        let named = outside.clone();
+        let change = move |d: &Path| {
+            append(d.join("egress.bin"), &[7; 10]);
+            std::fs::remove_file(d.join("epochs.tsv")).unwrap();
+            if fifo {
+                mkfifo(&d.join("epochs.tsv"));
+            } else {
+                symlink(&named, d.join("epochs.tsv")).unwrap();
+            }
+        };
+        let (end, out) = run_through(&dir, &mut Interfering::new(|_| (), change));
+        let e = end.unwrap_err();
+        assert_eq!((e.code, out.as_str()), (Some("CARD-E-CHANGED"), ""));
+        assert!(e.message.contains("could not be marked"), "{e}");
+        assert_eq!(text(&outside), "format 1\n");
+    }
+}
+
+// The refusal comes at the first commit after the change, so the images of the directory never count the ten bytes: a
+// run that dies before it can leave its mark is resumed to the right digest.
+// @spec NC-GYM-CARD-ENGINE-RUN-175, NC-GYM-CARD-PROOF-993
+#[test]
+fn no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_the_right_digest() {
+    for sink in ["egress.bin", "dlq.bin"] {
+        let dir = copy(stream(SHORT), "damaged-then-killed");
+        let mut child = paused(&dir, 700);
+        let images = |d: &Path| ["sp.a", "sp.b"].map(|f| std::fs::read(d.join(f)).ok());
+        // The pipeline may still be at work on what came before the pause.
+        let mut before = images(&dir);
+        loop {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            let later = images(&dir);
+            if later == before {
+                break;
+            }
+            before = later;
+        }
+        append(dir.join(sink), &[7; 10]);
+        std::fs::write(dir.join("continue"), "").unwrap();
+        assert_eq!(ended(&mut child), Some(65), "{sink}");
+        assert!(images(&dir) == before, "{sink}: an image was made after the damage");
+        assert_eq!(tsv(&dir, "changed").len(), 1);
+        assert_eq!(on_dir(&dir, "run --dir {}").code, Some(65), "{sink}");
+        assert_eq!(tsv(&dir, "changed").len(), 1, "{sink}: a refusal of the mark adds none");
+        let epochs = text(dir.join("epochs.tsv"));
+        std::fs::write(dir.join("epochs.tsv"), epochs.strip_suffix("changed\n").unwrap()).unwrap();
+        let e = on_dir(&dir, "run --dir {}");
+        assert_eq!((e.code, e.line("digest")), (Some(0), finished(SHORT).1.line("digest")), "{sink}: {e:?}");
+    }
+}
+
+// Paused between the last commit and END_OF_STREAM, a life has every length right at its end, and the newest valid
+// image is that of the epoch before.
+// @spec NC-GYM-CARD-PROOF-989, NC-GYM-CARD-PROOF-993
+#[test]
+fn a_life_whose_newest_image_is_damaged_after_its_last_commit_ends_with_65() {
+    let dir = copy(stream(SHORT), "life-image");
+    let last = (read(dir.join("ingress.bin")).len() / 128 - 1).to_string();
+    let mut child = Command::new(EXE)
+        .args(["life", dir.to_str().unwrap(), "--plan", "finish@3/b64/r4/v0+0,0,0x0000000000000001", "--pause-at", &last])
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    while !dir.join("paused").exists() || tsv(&dir, "epoch").len() < 9 {
+        assert!(child.try_wait().unwrap().is_none(), "ended before the pause");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    flip(newest_image(&dir), 5_000);
+    std::fs::write(dir.join("continue"), "").unwrap();
+    assert_eq!(ended(&mut child), Some(65));
+    assert_eq!(tsv(&dir, "changed").len(), 1);
 }
 
 // The break as it was found: ten bytes appended while the run is alive.

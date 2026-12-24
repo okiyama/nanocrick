@@ -1797,19 +1797,88 @@ fn a_run_with_a_stop_epoch_passes_at_that_epoch_and_fails_when_the_stream_ends_b
     assert_eq!(run(&dir, &stop_at(9)).verdict, Verdict::Fail(vec![want]));
 }
 
-/// The last call the engine makes on a seam is followed by the end checks; here the egress file is gone by then.
+/// The last call the engine makes on a seam is followed by the end checks. Here the egress file goes during the last
+/// sync of the other sink, after the last look at its length.
 // @spec NC-GYM-CARD-ENGINE-RUN-132
 #[test]
-fn a_sink_that_vanishes_during_the_run_is_an_io_error_and_no_outcome() {
+fn a_sink_that_vanishes_after_the_last_sync_is_an_io_error_and_no_outcome() {
+    let mut whole = Noted::new();
+    start(&good_dir("sink-vanishes-count"), &Options::default(), &ALL, &mut whole).unwrap();
+    let last = whole.of("dlq").iter().filter(|e| *e == "dlq sync").count();
     let dir = good_dir("sink-vanishes");
     let watched = dir.clone();
+    let syncs = Mutex::new(0);
     let mut noted = Noted::probed(move |entry| {
-        if entry == "tick 3" {
-            std::fs::remove_file(watched.join("egress.bin")).unwrap();
+        if entry == "dlq sync" {
+            *syncs.lock().unwrap() += 1;
+            if *syncs.lock().unwrap() == last {
+                std::fs::remove_file(watched.join("egress.bin")).unwrap();
+            }
         }
     });
     assert_code(&start(&dir, &Options::default(), &ALL, &mut noted).unwrap_err(), "NC-E-IO", 74);
     drop(lock_dir(&dir).expect("released"));
+}
+
+/// Every change of the length, in either sink, before each commit and before the end of the stream; begun anew and
+/// resumed. No byte of an image is written after it.
+// @spec NC-GYM-CARD-ENGINE-RUN-175
+#[test]
+fn a_sink_of_another_length_ends_the_run_before_the_next_commit_writes_anything() {
+    type Change = fn(&Path);
+    let changes: [(&str, Change); 4] = [
+        ("ten bytes", |p| std::fs::write(p, [&std::fs::read(p).unwrap()[..], &[7; 10]].concat()).unwrap()),
+        ("a record", |p| std::fs::write(p, [&std::fs::read(p).unwrap()[..], &[7; 128]].concat()).unwrap()),
+        ("a byte less, or one more in an empty file", |p| {
+            let mut bytes = std::fs::read(p).unwrap();
+            if bytes.pop().is_none() {
+                bytes.push(7);
+            }
+            std::fs::write(p, bytes).unwrap();
+        }),
+        ("gone", |p| std::fs::remove_file(p).unwrap()),
+    ];
+    // The entry at which the change is made: a tick is noted between the records before its checkpoint and that one.
+    for (case, change) in changes {
+        for sink in ["egress.bin", "dlq.bin"] {
+            for (resumed, at) in [(false, "tick 1"), (false, "tick 2"), (false, "tick 3"), (true, "tick 2"), (true, "tick 3")] {
+                let dir = if resumed { stopped_dir("length", 1) } else { good_dir("length") };
+                let path = dir.join(sink);
+                let mut noted = Noted::probed(move |entry| {
+                    if entry == at {
+                        change(&path);
+                    }
+                });
+                let e = start(&dir, &Options::default(), &NONE, &mut noted).expect_err(case);
+                assert_code(&e, "CARD-E-CHANGED", 65);
+                assert!(e.to_string().contains(sink), "{case}, {at}: {e}");
+                let entries = noted.entries();
+                let after = &entries[entries.iter().position(|e| e == at).unwrap()..];
+                assert!(!after.iter().any(|e| e.starts_with("storage")), "{case}, {sink}, {at}: {after:?}");
+            }
+        }
+    }
+}
+
+/// Bytes added after the last commit are met at the sync that ends the stream.
+// @spec NC-GYM-CARD-ENGINE-RUN-175
+#[test]
+fn a_sink_that_grows_after_the_last_commit_is_found_at_the_end_of_the_stream() {
+    let dir = good_dir("length-end");
+    let path = dir.join("egress.bin");
+    let tapped = Mutex::new(false);
+    let mut noted = Noted::probed(move |entry| {
+        // The last commit makes its image durable after the third tick; what follows is END_OF_STREAM.
+        let mut third = tapped.lock().unwrap();
+        *third |= entry == "tick 3";
+        if *third && entry.starts_with("storage sync") {
+            let mut bytes = std::fs::read(&path).unwrap();
+            bytes.truncate(256);
+            bytes.extend([7; 10]);
+            std::fs::write(&path, bytes).unwrap();
+        }
+    });
+    assert_code(&start(&dir, &Options::default(), &NONE, &mut noted).unwrap_err(), "CARD-E-CHANGED", 65);
 }
 
 // ---------------------------------------------------------------- where a stream ends, and what comes after it

@@ -83,14 +83,14 @@ fn a_plan_that_cannot_land_exits_1_and_keeps_two_run_directories_over_one_ingres
         let made: Vec<String> = listing(&at.join("d")).into_iter().filter(|f| f.starts_with("kill-at-")).collect();
         assert_eq!(made.len(), 1, "the second run took the place of the first: {made:?}");
         let dir = at.join("d").join(&made[0]);
-        assert!(!dir.join("left-over").exists(), "the directory was made again");
+        assert!(!dir.join("life-7.tsv").exists(), "the directory was made again");
         assert!(!dir.join("life-1.tsv").exists(), "no life after the kill that did not land");
         let ino = |p: PathBuf| std::fs::metadata(p).unwrap().ino();
         for run in ["reference", "killed"] {
             assert_eq!(ino(dir.join(run).join("ingress.bin")), ino(at.join("d/ingress.bin")));
             assert_ne!(ino(dir.join(run).join("ingress.manifest")), ino(at.join("d/ingress.manifest")));
         }
-        std::fs::write(dir.join("left-over"), "").unwrap();
+        std::fs::write(dir.join("life-7.tsv"), "").unwrap();
     }
 }
 
