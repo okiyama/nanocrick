@@ -499,6 +499,9 @@ fn the_torn_headers_are_one_of_a_creation_and_those_of_two_consecutive_commits_i
         assert!(ops.iter().all(|o| o.method == Method::WriteAt && o.offset == 0 && o.length == 4096));
         assert!(is_tmp(&ops[0].path) && !is_tmp(&ops[1].path) && !is_tmp(&ops[2].path));
         assert_ne!(ops[1].path, ops[2].path);
+        // The creation is that of epoch 2: a torn one then has an epoch to fall back to.
+        let created = log.iter().filter(|o| o.method == Method::WriteAt && o.offset == 0 && is_tmp(&o.path));
+        assert_eq!(created.map(|o| o.index).nth(1), Some(ops[0].index));
         let at = in_place.iter().position(|&i| i == ops[1].index).unwrap();
         assert_eq!(in_place[at + 1], ops[2].index);
     }
