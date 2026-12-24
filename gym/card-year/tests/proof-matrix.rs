@@ -316,6 +316,28 @@ fn the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here()
     assert_eq!(hex(digest::sha256(&hashes)), HOSTILE_KINDS_PIN);
 }
 
+/// The arguments of `card-year run` for a set, and the digest the README shows for it.
+const README_DIGESTS: [(&str, &[&str], &str); 2] = [
+    ("slice", &[], "fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c"),
+    ("payments", &["--world", "payments"], "9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962"),
+];
+
+// @spec NC-GYM-CARD-PROOF-757
+#[test]
+fn a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows() {
+    let readme = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
+    for (name, world, held) in README_DIGESTS {
+        let around = scratch(&format!("readme-{name}"));
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).arg("run").args(world).arg("--dir").arg(around.join("run")).output().unwrap();
+        assert!(output.status.success(), "{name}: {}", String::from_utf8_lossy(&output.stderr));
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let printed = stdout.lines().rev().find_map(|line| line.strip_prefix("digest")).map(str::trim);
+        assert_eq!(printed, Some(held), "{name}");
+        assert!(readme.contains(held), "README.md does not show the digest of {name}");
+        std::fs::remove_dir_all(&around).unwrap();
+    }
+}
+
 #[test]
 fn a_name_that_is_no_fixture_has_none() {
     for name in ["", "year", "Golden", "hostile-", "hostile-nothing", "golden-hostile"] {
