@@ -256,7 +256,7 @@ that command and a line it printed; where none does, the reproduction says so.
 - Reproduce: no case of `card-year attack engine` shows this; a control of the suite `power` does, on a
   model of lost writes:
   `cargo run --release -p nc-gym-card --bin card-year -- attack power --scale fast`
-  prints `power cut, control: names not synced: 564 cases, 282 of them with an unsynced effect at stake, 1 refused with NC-E-SINK-SHORT, 1 broke a requirement`
+  prints `power cut, control: names not synced: 846 cases, 564 of them with an unsynced effect at stake, 2 refused with NC-E-SINK-SHORT, 2 broke a requirement`
   What the control does: it leaves out the preparation (creating both sinks and syncing their directory),
   cuts the power after each storage call of a stream without its first CHECKPOINT, and restarts.
 - What happened: expected, a restart after any cut resumes. Observed in the model (unsynced sectors, lengths
@@ -801,8 +801,12 @@ that command and a line it printed; where none does, the reproduction says so.
 - Status: open (for `clearings_beyond_range`, which no command compares with anything; the design now says so)
 - Claim: none of R1 to R10; the reach of `card-year check-stream`
 - Found by: zero-context inspection of the world part, revision `84745a5`, with planted counts
-- Reproduce: no command: shown by the inspector on the stream `short`: `requests_expected_approved` lowered by 1 with
-  `requests_expected_declined` raised by 1, and separately `clearings_beyond_range` raised by 1.
+- Reproduce: from the repository root, with a directory `D` that does not exist yet:
+  `cargo run --release -p nc-gym-card --bin card-year -- generate --fixture short --dir D`, then
+  `sed -i 's/^clearings_beyond_range = 60$/clearings_beyond_range = 61/' D/ingress.manifest`, then
+  `cargo run --release -p nc-gym-card --bin card-year -- check-stream --dir D`, which says `well formed` and exits 0.
+  The inspector showed it on `short`, with this count and with `requests_expected_approved` lowered by 1 while
+  `requests_expected_declined` was raised by 1.
 - What happened: expected, by world-design.md §5.4, the checker names the wrong count. Observed, `well formed`, exit 0,
   both times. `card-year run` finds the wrong split by its number of egress records; nothing finds the other.
 - Root cause: the requirement (NC-GYM-CARD-WORLD-129) was narrower than the design's sentence.
@@ -904,7 +908,7 @@ that command and a line it printed; where none does, the reproduction says so.
   is missing in the first commit after a restart; in `power` it fails 66 cases at `fast`. The later commits of a
   restarted run are B-070.
 - Guard: `gym/card-year/tests/proof-sim/power.rs`:
-  `a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_its_first_commit`,
+  `a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_the_stream`,
   `a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_records_of_both_sinks_at_stake`.
 
 ## B-043 A fault suite whose list of cases was cut short still passed
