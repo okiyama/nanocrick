@@ -56,8 +56,10 @@ enum Way {
     Everything,
     /// A step that visits more than the approvals of the windows and fewer than all.
     Noted,
-    /// An ignored TICK.
-    Ignored,
+    /// A TICK ignored for a timestamp outside the run.
+    IgnoredOutside,
+    /// A TICK ignored as not after the last effective one.
+    IgnoredRepeat,
 }
 
 /// A stream and the ways its cases must show.
@@ -90,6 +92,14 @@ enum Output {
     Export,
 }
 
+/// The requests to an allocator that count.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Request {
+    New,
+    Zeroed,
+    Resize,
+}
+
 /// What is wrong with the counter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum CounterFault {
@@ -100,13 +110,16 @@ enum CounterFault {
     CountsOtherThreads,
 }
 
-/// What the harness is given in the place of the card year or of a part of itself (§11.4, D1 to D29).
+/// What the harness is given in the place of the card year or of a part of itself (§11.4, D1 to D34).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Defect {
     /// None: the card year.
     None,
-    /// The operator at this index allocates once, at the record it handles with this number, from 1.
-    OperatorAllocates { index: usize, at: u64 },
+    /// The operator at this index makes requests of this kind: `times` of them at the record it handles with the number
+    /// `at`, from 1, and one more at that with the number `again`, if any.
+    OperatorAllocates { index: usize, kind: Request, at: u64, times: u64, again: Option<u64> },
+    /// The operator at this index allocates once, at the record that has this position in the ingress.
+    OperatorAllocatesAtPosition { index: usize, position: usize },
     /// The handler allocates once, at its TICK with this number, from 1.
     HandlerAllocates { at: u64 },
     /// One byte of an output is changed after the run.
@@ -123,12 +136,15 @@ enum Defect {
     AlwaysScans,
     /// The handler reports a full scan as one visit fewer.
     ReportsOneFewer,
+    /// The handler reports a step below a full scan as having visited the approvals of the windows alone.
+    ReportsWindows,
     /// The run of cases leaves out its last case.
     LeavesOutTheLast,
-    /// The counter has this fault.
+    /// What the counter shows to the check has this fault; the check is the one every run makes.
     Counter(CounterFault),
-    /// `card.issuer` returns a verdict that is not defined.
-    UndefinedVerdict,
+    /// `card.issuer` returns a verdict that is not defined, at the record it handles with this number, from 1. When it is
+    /// told to, it allocates once at its first record.
+    UndefinedVerdict { at: u64, allocates: bool },
     /// The making of the pipeline panics in the first case.
     PanicsInTheFirst,
 }
@@ -182,7 +198,7 @@ fn ignored_ticks(short: &Stream) -> Stream {
     let mut records = short.records.to_vec();
     records.insert(tenth, records[tenth]);
     records.insert(0, record::tick(0, 0));
-    Stream { name: "ignored-ticks", manifest: short.manifest.clone(), records: records.into(), required: &[Way::Everything, Way::Noted, Way::Ignored] }
+    Stream { name: "ignored-ticks", manifest: short.manifest.clone(), records: records.into(), required: &[Way::Everything, Way::Noted, Way::IgnoredOutside, Way::IgnoredRepeat] }
 }
 
 fn streams(dir: &Path) -> Vec<Stream> {
@@ -212,14 +228,14 @@ fn nothing_allocates() {
     assert_eq!(report.ran, cases);
 }
 
-// @spec NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-956, NC-GYM-CARD-PROOF-958, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-963
+// @spec NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-956, NC-GYM-CARD-PROOF-958, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-963, NC-GYM-CARD-PROOF-1041, NC-GYM-CARD-PROOF-1042, NC-GYM-CARD-PROOF-1044
 // @spec NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-TICK-013
 #[test]
 fn no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on() {
     nothing_allocates();
 }
 
-// @spec NC-GYM-CARD-PROOF-958, NC-GYM-CARD-PROOF-963
+// @spec NC-GYM-CARD-PROOF-958, NC-GYM-CARD-PROOF-963, NC-GYM-CARD-PROOF-1043
 #[test]
 #[ignore = "scale release"]
 fn scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case() {
@@ -245,6 +261,8 @@ const SHORT: usize = 0;
 const HOSTILE: usize = 1;
 /// The records of `short` under the name and with the requirements of `ignored-ticks`.
 const MISNAMED: usize = 2;
+/// The ingress position of a leg of `hostile` that reaches every operator. `card.edge` rejects the two records before it.
+const BEHIND_A_REJECTION: usize = 1151;
 
 fn defective_subjects(short: &[WireRecord]) -> Vec<Row> {
     let row = |ids, defect, stream, shape, findings: &[&str]| Row { ids, defect, stream, shape, findings: findings.iter().map(|f| f.to_string()).collect() };
@@ -252,23 +270,37 @@ fn defective_subjects(short: &[WireRecord]) -> Vec<Row> {
     // `short` is well formed: every data record reaches every operator, and every TICK the handler.
     let position = |at: u64| short.iter().enumerate().filter(|(_, r)| r.status_flag == status::NORMAL).nth(at as usize - 1).unwrap().0;
     let tick_id = |at: u64| short.iter().filter(|r| r.status_flag == status::TICK).nth(at as usize - 1).unwrap().sequence_id;
+    let kinds = [Request::New, Request::Zeroed, Request::Resize];
+    let one = |index: usize, position: usize| format!("{} made 1 allocation, the first at ingress position {position}", OPERATORS[index]);
     let mut rows = vec![];
     for (ids, handler, record, tick) in [(["D1", "D2", "D3"], "D4", 1, 1), (["D5", "D6", "D7"], "D8", 100, 10)] {
         for shape in [ONE_VERIFIED, THREE_VERIFIED] {
             for (index, id) in ids.into_iter().enumerate() {
-                let what = format!("{} made 1 allocation, the first at ingress position {}", OPERATORS[index], position(record));
-                rows.push(row(id, Defect::OperatorAllocates { index, at: record }, SHORT, shape, &[&what]));
+                let defect = Defect::OperatorAllocates { index, kind: kinds[index], at: record, times: 1, again: None };
+                rows.push(row(id, defect, SHORT, shape, &[&one(index, position(record))]));
             }
             let what = format!("Settlement made 1 allocation, the first at TICK {}", tick_id(tick));
             rows.push(row(handler, Defect::HandlerAllocates { at: tick }, SHORT, shape, &[&what]));
         }
     }
+    // Without verification a call has every record since the last TICK or CHECKPOINT.
+    let hundredth = position(100);
+    let call = short[..hundredth].iter().rposition(|r| r.status_flag != status::NORMAL).map_or(0, |control| control + 1);
+    assert!(call < hundredth, "the hundredth record is the first of its call");
+    let edge = |kind, at, times, again| Defect::OperatorAllocates { index: 0, kind, at, times, again };
+    let three = format!("card.edge made 3 allocations, the first at ingress position {}", position(1));
+    rows.extend([
+        row("D30", edge(Request::New, 1, 2, Some(100)), SHORT, ONE_VERIFIED, &[&three]),
+        row("D31", Defect::OperatorAllocatesAtPosition { index: 1, position: BEHIND_A_REJECTION }, HOSTILE, ONE_VERIFIED, &[&one(1, BEHIND_A_REJECTION)]),
+        row("D32", edge(Request::New, 100, 1, None), SHORT, ONE, &[&one(0, call)]),
+        row("D34", Defect::UndefinedVerdict { at: 100, allocates: true }, SHORT, ONE_VERIFIED, &[&one(2, position(1)), "ended with an error"]),
+    ]);
     let lengths = of_each("records handled by *");
     let long = of_each("more than one record in a call of *");
     let single = of_each("never more than one record in a call of *");
     rows.extend([
         row("D9", Defect::Doctored(Output::Egress), SHORT, ONE, &["egress differs"]),
-        row("D10", Defect::Doctored(Output::DeadLetters), HOSTILE, ONE, &["dead letters differ"]),
+        row("D10", Defect::Doctored(Output::DeadLetters), HOSTILE, ONE, &["dead letters differ", "dead letters differ from the golden"]),
         row("D11", Defect::Doctored(Output::Export), SHORT, ONE, &["export differs"]),
         row("D12", Defect::BareNetwork, SHORT, ONE, &["records handled by card.network"]),
         row("D13", Defect::BareHandler, SHORT, ONE, &["TICKs handled by Settlement", "no TICK dealt with as Everything", "no TICK dealt with as Noted"]),
@@ -279,8 +311,9 @@ fn defective_subjects(short: &[WireRecord]) -> Vec<Row> {
         row("D18", Defect::Built(ONE_VERIFIED), SHORT, ONE, &single.each_ref().map(|s| s.as_str())),
         row("D19", Defect::AlwaysScans, SHORT, ONE, &["no TICK dealt with as Noted"]),
         row("D20", Defect::ReportsOneFewer, SHORT, ONE, &["no TICK dealt with as Everything"]),
-        row("D21", Defect::None, MISNAMED, ONE, &["no TICK dealt with as Ignored"]),
-        row("D28", Defect::UndefinedVerdict, SHORT, ONE, &["ended with an error"]),
+        row("D21", Defect::None, MISNAMED, ONE, &["no TICK dealt with as IgnoredOutside", "no TICK dealt with as IgnoredRepeat"]),
+        row("D33", Defect::ReportsWindows, SHORT, ONE, &["no TICK dealt with as Noted"]),
+        row("D28", Defect::UndefinedVerdict { at: 1, allocates: false }, SHORT, ONE, &["ended with an error"]),
     ]);
     rows
 }
@@ -288,11 +321,11 @@ fn defective_subjects(short: &[WireRecord]) -> Vec<Row> {
 fn subjects() -> Vec<Stream> {
     let named = |name| STREAMS.iter().find(|s| s.name == name).unwrap().clone();
     let short = named("short");
-    let misnamed = Stream { name: "ignored-ticks", required: &[Way::Everything, Way::Noted, Way::Ignored], ..short.clone() };
+    let misnamed = Stream { name: "ignored-ticks", required: &[Way::Everything, Way::Noted, Way::IgnoredOutside, Way::IgnoredRepeat], ..short.clone() };
     vec![short, named("hostile"), misnamed]
 }
 
-// @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-964
+// @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-964, NC-GYM-CARD-PROOF-1040, NC-GYM-CARD-PROOF-1041, NC-GYM-CARD-PROOF-1042
 #[test]
 fn each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row() {
     each_row_gives_its_findings();
@@ -308,6 +341,10 @@ fn each_row_gives_its_findings() {
         assert_eq!(report.ran, [case], "{ids}");
         assert!(report.findings.iter().all(|f| f.case == Some(case)), "{ids}");
         let found: Vec<&str> = report.findings.iter().map(|f| f.what.as_str()).collect();
+        let errors = report.findings.iter().filter(|f| f.what == "ended with an error");
+        for error in errors {
+            assert!(error.detail.contains("NC-E-OPERATOR-PROTOCOL"), "{ids}: {error:?}");
+        }
         if found != *findings {
             wrong.push(format!("{ids} {shape:?}: expected {findings:?}, found {:?}", report.findings));
         }
@@ -317,7 +354,7 @@ fn each_row_gives_its_findings() {
     let mut ids: Vec<u32> = rows.iter().map(|r| r.ids[1..].parse().unwrap()).collect();
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids, (1..=21).chain([28]).collect::<Vec<u32>>());
+    assert_eq!(ids, (1..=21).chain([28]).chain(30..=34).collect::<Vec<u32>>());
 }
 
 // @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-956

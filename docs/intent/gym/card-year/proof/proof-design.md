@@ -958,21 +958,21 @@ The engine leaf requires that no operator allocates while it handles a record (`
 
 **What a failure says.** The stream, the topology, the operator or the handler, the number of allocations it made in the whole case, and where the first was made: for an operator the ingress position of the first record it handled in that call, for the handler the id of the TICK. With verification on a call has one record, and the position is that of the record itself.
 
-**The cases.** Each stream of the table runs from its first record to its last, in memory, in the partitions `3` and `1,1,1`, with ownership verification on and off, at the engine's default batch size and ring capacity: 28 cases. `short`, `golden` and `hostile` have rules version 1, `payments`, `hostile-payments` and `calendar` (§9.3) version 2. No fixture has an ignored TICK, which takes a branch of its own in the handler. `ignored-ticks` is therefore made by the test: the records of `short`, with a TICK of timestamp 0 before the first record and its tenth TICK given twice.
+**The cases.** Each stream of the table runs from its first record to its last, in memory, in the partitions `3` and `1,1,1`, with ownership verification on and off, at the engine's default batch size and ring capacity: 28 cases. `short`, `golden` and `hostile` have rules version 1, `payments`, `hostile-payments` and `calendar` (§9.3) version 2. No fixture has an ignored TICK, which takes a branch of its own in the handler. The rules know two kinds, a timestamp outside the run and one not after the last effective TICK, and both must occur. `ignored-ticks` is therefore made by the test: the records of `short`, with a TICK of timestamp 0 before the first record and its tenth TICK given twice.
 
-| Stream | A step that visits every approval | A step that visits noted approvals | An ignored TICK |
-|---|---|---|---|
-| `short`, `golden`, `hostile`, `payments`, `hostile-payments` | required | required | — |
-| `ignored-ticks` | required | required | required |
-| `calendar` | required | — | — |
+| Stream | A step that visits every approval | A step that visits noted approvals | A TICK ignored for a timestamp outside the run | A TICK ignored as not after the last effective one |
+|---|---|---|---|---|
+| `short`, `golden`, `hostile`, `payments`, `hostile-payments` | required | required | — | — |
+| `ignored-ticks` | required | required | required | required |
+| `calendar` | required | — | — | — |
 
 The columns are the ways in which the handler deals with a TICK (`../engine/engine-design.md` §4.1), and a case fails when one that is required for its stream did not occur. A step *visits noted approvals* when it visits more than those of the accounts' windows and fewer than all, so a handler that always scans, or whose queue is always empty, does not pass for the real one. `calendar` cannot have such a step: it has one approval an account and fits into one pull, so every step finds every approval noted.
 
-A case that ends with an error or a panic is a failed case, reported with the reason, and the others run all the same. The gate runs the cases in a debug build, where the handler's two checks on its index run inside the measured call. The scale `release` runs them in a release build, which has other code after inlining and no such checks.
+A case that ends with an error or a panic is a failed case, reported with the reason, and the others run all the same. When the engine ends it with an error, the allocations counted before the error are reported as well; the case is held to nothing else, because the other checks need a whole run. The gate runs the cases in a debug build, where the handler's two checks on its index run inside the measured call. The scale `release` runs them in a release build, which has other code after inlining and no such checks. The same test then first runs every defective subject below, since a counter that works in one build can be blind in the other.
 
 **What makes a count of zero mean something.** Each case is held to more than its count:
 
-- Egress, dead letters and export equal those of a run of the same stream through `assemble` in the same topology, so what was measured is the card year's pipeline.
+- Egress, dead letters and export equal those of a run of the same stream through `assemble` in the same topology, so what was measured is the card year's pipeline. Over `golden` and `hostile` they equal the committed goldens as well, so the run they are compared with is not the test's own copy.
 - Each operator handled, inside measured calls, exactly the records that reached it, and the handler exactly the valid TICKs. The expected numbers come from the ingress and the dead letters: `card.edge` gets every data record but those the host rejected, the other two get those without the ones `card.edge` rejected, and the handler gets the TICKs that are not among the dead letters. The length of a batch is not the number handled. After a rejection the engine hands the rest of the batch over again, and in one stage a rejected record stays in the batch that later operators skip through. A call has handled the first `m` records, where `m` is what it returned, less those that came to `card.network` or `card.issuer` with a verdict other than `PASS`.
 - The topology is the one the case names. The three operators ran on one thread or on three. With verification on, no operator had a call with more than one record; with it off, each operator had one.
 
@@ -980,12 +980,12 @@ A case that ends with an error or a panic is a failed case, reported with the re
 
 | Id | Defective subject | Findings |
 |---|---|---|
-| D1, D2, D3 | `card.edge`, `card.network` or `card.issuer` allocates once, at the first record it handles; in both partitions, verification on | one allocation, of that operator, at that record |
+| D1, D2, D3 | `card.edge`, `card.network` or `card.issuer` allocates once, at the first record it handles; in both partitions, verification on. D1 asks for new memory, D2 for zeroed memory, D3 for a change of size | one allocation, of that operator, at that record |
 | D4 | The handler allocates once, at its first TICK; in both partitions | one allocation, of the handler, at that TICK |
 | D5, D6, D7 | As D1 to D3, at the hundredth record the operator handles | as there |
 | D8 | As D4, at the tenth TICK | as there |
 | D9 | One byte of egress is changed after the run | egress differs |
-| D10 | One byte of the dead letters is changed after the run, over `hostile` | the dead letters differ |
+| D10 | One byte of the dead letters is changed after the run, over `hostile` | the dead letters differ from the run through `assemble`, and from the golden |
 | D11 | One byte of the export is changed after the run | the export differs |
 | D12 | `card.network` runs without its wrapper | records of `card.network` |
 | D13 | The handler runs without its wrapper | TICKs of the handler, and both ways required of `short` |
@@ -995,11 +995,16 @@ A case that ends with an error or a panic is a failed case, reported with the re
 | D18 | Verification is on where the case names it off | no call with more than one record, for each operator |
 | D19 | A handler made by `Settlement::new` | no step visited noted approvals |
 | D20 | A handler that reports a full scan as one visit fewer | no step visited every approval |
-| D21 | The records of `short` under the name `ignored-ticks` | no ignored TICK |
+| D21 | The records of `short` under the name `ignored-ticks` | no ignored TICK of either kind |
 | D22 | A run of cases that leaves one out | that case was not run |
-| D23 to D27 | A counter that misses an allocation, a zeroed allocation or a change of size, that counts while it is off, or that counts another thread | the counter, and no case was run |
+| D23 to D27 | A counter that misses an allocation, a zeroed allocation or a change of size, that counts while it is off, or that counts another thread. The fault is put into what the counter shows; the check is the one every run makes | the counter, and no case was run |
 | D28 | `card.issuer` returns an undefined verdict | the case ended with the engine's error |
 | D29 | The making of a pipeline panics in the first of two cases | the first case panicked; the second ran |
+| D30 | `card.edge` allocates twice at the first record it handles and once at the hundredth; verification on | three allocations, of `card.edge`, at the first record |
+| D31 | `card.network` allocates once, over `hostile` with verification on, at a record behind one that `card.edge` rejected | one allocation, of `card.network`, at the ingress position of that record |
+| D32 | As D5, in one stage without verification | one allocation, of `card.edge`, at the first record of the call |
+| D33 | A handler that reports a step below a full scan as having visited the approvals of the windows alone | no step visited noted approvals |
+| D34 | `card.issuer` allocates at the first record it handles and returns an undefined verdict at the hundredth | one allocation, of `card.issuer`, at the first record; the case ended with the engine's error |
 
 ## 12. Evidence files and measurements
 
