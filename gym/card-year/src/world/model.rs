@@ -64,7 +64,8 @@ impl ReferenceModel for OracleModel {
         ModelAnswer { egress: outcome.egress, dead_lettered: outcome.dead_letter.is_some() }
     }
     fn last_statement(&self, account: u32) -> Option<StatementAsked> {
-        todo!("rules version 2: ask the oracle for the last statement of account {account}")
+        let last = self.model.last_statement(account)?;
+        Some(StatementAsked { closing_day: last.closing_day, due_day: last.due_day, new_balance: last.new_balance, minimum_due: last.minimum_due })
     }
 }
 
