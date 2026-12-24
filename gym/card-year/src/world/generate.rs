@@ -5,13 +5,17 @@ use super::draw::{Concern, Draws};
 use super::files::{inspect_target, write_manifest, Files, OsFiles, StreamWriter, Target};
 use super::population::{account, merchant, Account, Merchant};
 use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, DAY_MS};
-use super::{Derivation, Kind, Manifest, OracleModel, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams};
-use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, tick, to_bytes};
+use super::{Derivation, Kind, Manifest, OracleModel, PaymentParams, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams};
+use crate::wire::date::dom;
+use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, payment, tick, to_bytes};
 use crate::wire::{Leg, RunConstants, RunParams};
 use nanocrick::WireRecord;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 use std::path::{Path, PathBuf};
+
+mod payments;
+use payments::{answer, believable, payer, Payer};
 
 /// Raised whenever equal parameters produce different bytes (§3.4; WORLD-205).
 // @spec NC-GYM-CARD-WORLD-205
@@ -158,7 +162,7 @@ impl Listener for Scribe<'_, '_> {
 /// The sealed records of an event: one, or the two legs of a request (§4.4, §5.3).
 // @spec NC-GYM-CARD-WORLD-027, NC-GYM-CARD-WORLD-045, NC-GYM-CARD-WORLD-046, NC-GYM-CARD-WORLD-047, NC-GYM-CARD-WORLD-048
 // @spec NC-GYM-CARD-WORLD-049, NC-GYM-CARD-WORLD-050, NC-GYM-CARD-WORLD-058, NC-GYM-CARD-WORLD-059, NC-GYM-CARD-WORLD-074
-// @spec NC-GYM-CARD-WORLD-075
+// @spec NC-GYM-CARD-WORLD-075, NC-GYM-CARD-WORLD-270
 fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>) {
     let leg = |message: u64, at_ns: u64, number: u32, mcc: u16, attempt: &Attempt| Leg {
         sequence_id: message,
@@ -181,7 +185,9 @@ fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>)
             (leg.auth_decide(), Some(leg.auth_record()))
         }
         Event::Clearing { message, at_ns, number, mcc, attempt } => (leg(*message, *at_ns, *number, *mcc, attempt).clearing(), None),
-        Event::Payment { .. } => todo!("rules version 2: encode a payment"),
+        Event::Payment { message, at_ns, account, number, amount } => {
+            (payment(*message, *at_ns, ids.ledger(*account), ids.auth(*account), *number, *amount), None)
+        }
         Event::End { at_ns } => (end_of_stream(*at_ns), None),
     }
 }
@@ -223,12 +229,21 @@ enum Place {
     Payment { account: u32, closing_day: u32, second: bool },
 }
 
-/// A message that waits for its time. Time and place are unique, so the attempt never decides the order.
+/// What a waiting message says.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Content {
+    Request(Attempt),
+    /// The clearing of request `number` of the attempt's account.
+    Clearing { number: u32, attempt: Attempt },
+    Payment { account: u32, amount: i64 },
+}
+
+/// A message that waits for its time. Time and place are unique, so the content never decides the order.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct Waiting {
     at_ms: u64,
     place: Place,
-    attempt: Attempt,
+    content: Content,
 }
 
 /// The time of the clearing of an attempt, also when it lies beyond the range (§4.4).
@@ -249,15 +264,13 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) -> 
 /// `params` must be accepted ones.
 ///
 /// It holds the accounts, the merchants and the messages that wait: one key day of attempts, the bursts
-/// that run past it and the clearings to come.
+/// that run past it and the clearings and payments to come.
 // @spec NC-GYM-CARD-WORLD-028, NC-GYM-CARD-WORLD-029, NC-GYM-CARD-WORLD-043, NC-GYM-CARD-WORLD-044, NC-GYM-CARD-WORLD-056
 // @spec NC-GYM-CARD-WORLD-057, NC-GYM-CARD-WORLD-062, NC-GYM-CARD-WORLD-063, NC-GYM-CARD-WORLD-064, NC-GYM-CARD-WORLD-065
 // @spec NC-GYM-CARD-WORLD-066, NC-GYM-CARD-WORLD-067, NC-GYM-CARD-WORLD-068, NC-GYM-CARD-WORLD-069, NC-GYM-CARD-WORLD-070
-// @spec NC-GYM-CARD-WORLD-071, NC-GYM-CARD-WORLD-072, NC-GYM-CARD-WORLD-073
+// @spec NC-GYM-CARD-WORLD-071, NC-GYM-CARD-WORLD-072, NC-GYM-CARD-WORLD-073, NC-GYM-CARD-WORLD-249, NC-GYM-CARD-WORLD-250
+// @spec NC-GYM-CARD-WORLD-253, NC-GYM-CARD-WORLD-269, NC-GYM-CARD-WORLD-271, NC-GYM-CARD-WORLD-272
 pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<WorldCounts, WorldError> {
-    if let Rules::V2(_) = params.rules {
-        todo!("rules version 2: the payments of the world");
-    }
     let accounts: Vec<Account> = (0..params.accounts).map(|a| account(params, a)).collect();
     let merchants: Vec<Merchant> = (0..params.merchants).map(|m| merchant(params, m)).collect();
     let period_ms = u64::from(params.settlement_period_s).wrapping_mul(1000);
@@ -271,7 +284,12 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
         listener.tell(&Event::Open { message, at_ns: opened_ns, account: a, holder: *holder })?;
     }
 
+    let mut cardholders = match &params.rules {
+        Rules::V2(settings) => Some(Cardholders::new(params, settings, &accounts)),
+        _ => None,
+    };
     let mut next_number = vec![0u32; accounts.len()];
+    let mut next_payment = vec![0u16; accounts.len()];
     let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
     let mut boundary = start;
     loop {
@@ -279,6 +297,17 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
         number += 1;
         listener.tell(&Event::Tick { number, at_ns })?;
         if boundary % DAY_MS == 0 {
+            // The first TICK ends no day of the range.
+            if let Some(cardholders) = cardholders.as_mut().filter(|_| boundary > start) {
+                let ended = (boundary / DAY_MS).wrapping_sub(1) as u32;
+                cardholders.answer(ended, listener, &mut |place, at_ms, account, amount| {
+                    if at_ms < end {
+                        waiting.push(Reverse(Waiting { at_ms, place, content: Content::Payment { account, amount } }));
+                    } else {
+                        counts.payments_beyond_range += 1;
+                    }
+                })?;
+            }
             epoch += 1;
             listener.tell(&Event::Checkpoint { epoch, at_ns })?;
             if boundary < end {
@@ -287,7 +316,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
                 for (a, holder) in (0..params.accounts).zip(&accounts) {
                     each_attempt(params, a, holder.rate, key_day, &merchants, &mut |attempt| {
                         let place = Place::Request { account: a, key_day, candidate: attempt.candidate };
-                        waiting.push(Reverse(Waiting { at_ms: attempt.time_ms, place, attempt }));
+                        waiting.push(Reverse(Waiting { at_ms: attempt.time_ms, place, content: Content::Request(attempt) }));
                     });
                 }
             }
@@ -300,10 +329,12 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
         while let Some(Reverse(due)) = waiting.peek().copied().filter(|Reverse(w)| w.at_ms < boundary) {
             waiting.pop();
             message += 1;
-            let Waiting { at_ms, place, attempt } = due;
-            let shop = &merchants[attempt.merchant as usize];
-            match place {
-                Place::Request { account, .. } => {
+            let Waiting { at_ms, content, .. } = due;
+            let at_ns = at_ms.wrapping_mul(MS_NS);
+            match content {
+                Content::Request(attempt) => {
+                    let account = attempt.account;
+                    let shop = &merchants[attempt.merchant as usize];
                     let n = next_number[account as usize];
                     next_number[account as usize] = n.wrapping_add(1);
                     counts.requests += 1;
@@ -314,18 +345,60 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
                     counts.requests_expected_approved += 1;
                     let at_ms = clearing_ms(params, &attempt, shop);
                     if at_ms < end {
-                        waiting.push(Reverse(Waiting { at_ms, place: Place::Clearing { account, number: n }, attempt }));
+                        let content = Content::Clearing { number: n, attempt };
+                        waiting.push(Reverse(Waiting { at_ms, place: Place::Clearing { account, number: n }, content }));
                     } else {
                         counts.clearings_beyond_range += 1;
                     }
                 }
-                Place::Clearing { number, .. } => {
+                Content::Clearing { number, attempt } => {
                     counts.clearings += 1;
-                    listener.tell(&Event::Clearing { message, at_ns: at_ms.wrapping_mul(MS_NS), number, mcc: shop.mcc, attempt })?;
+                    let mcc = merchants[attempt.merchant as usize].mcc;
+                    listener.tell(&Event::Clearing { message, at_ns, number, mcc, attempt })?;
                 }
-                Place::Payment { .. } => todo!("rules version 2: tell a payment"),
+                Content::Payment { account, amount } => {
+                    // At most 242 for one account (§4.6).
+                    let number = next_payment[account as usize];
+                    next_payment[account as usize] = number.wrapping_add(1);
+                    counts.payments += 1;
+                    listener.tell(&Event::Payment { message, at_ns, account, number, amount })?;
+                }
             }
         }
+    }
+}
+
+/// The cardholders of a version 2 world: how each pays, and how many statements each has had (§4.6).
+struct Cardholders<'a> {
+    params: &'a WorldParams,
+    settings: &'a PaymentParams,
+    accounts: &'a [Account],
+    payers: Vec<Payer>,
+    statements: Vec<u32>,
+}
+
+impl<'a> Cardholders<'a> {
+    fn new(params: &'a WorldParams, settings: &'a PaymentParams, accounts: &'a [Account]) -> Cardholders<'a> {
+        let payers = (0..params.accounts).map(|a| payer(params.seed, settings, a)).collect();
+        Cardholders { params, settings, accounts, payers, statements: vec![0; accounts.len()] }
+    }
+    /// Asks for the statement of every account whose cycle ends with the day `ended` and hands `pay` the place,
+    /// time in milliseconds, account and amount of each payment, also beyond the range.
+    fn answer(&mut self, ended: u32, listener: &mut dyn Listener, pay: &mut dyn FnMut(Place, u64, u32, i64)) -> Result<(), WorldError> {
+        let day_of_month = dom(ended);
+        for (account, _) in (0..self.params.accounts).zip(self.accounts).filter(|(_, holder)| holder.cycle_day == day_of_month) {
+            let statement = believable(listener.statement(account), account, ended)?;
+            let a = account as usize;
+            let preceding = self.statements[a];
+            self.statements[a] = preceding.wrapping_add(1);
+            let Some(payment) = answer(self.params, self.settings, self.payers[a], account, preceding, &statement) else { continue };
+            for (amount, second) in [(Some(payment.first), false), (payment.second, true)] {
+                if let Some(amount) = amount {
+                    pay(Place::Payment { account, closing_day: ended, second }, payment.at_ms, account, amount);
+                }
+            }
+        }
+        Ok(())
     }
 }
 

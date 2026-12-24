@@ -326,6 +326,21 @@ pub fn paid(p: &WorldParams, a: u32, nth: u64, next: u32, bill: &Bill) -> Vec<(u
     }
 }
 
+/// Payments of `p` that are written after a payment for a later statement of their account.
+pub fn overtaken(p: &WorldParams, bill: &dyn Fn(u32, u32) -> Bill) -> usize {
+    let mut found = 0;
+    for a in 0..p.accounts {
+        let mut latest = 0;
+        for (nth, (closing, next)) in closings(p, a).into_iter().enumerate() {
+            let times = paid(p, a, nth as u64, next, &bill(a, closing));
+            let written: Vec<u64> = times.into_iter().map(|(at_ms, _)| at_ms).filter(|t| *t < end_ms(p)).collect();
+            found += usize::from(written.iter().any(|t| *t < latest));
+            latest = written.into_iter().fold(latest, u64::max);
+        }
+    }
+    found
+}
+
 /// One event of the stream, flat: a control record, or a message with all its legs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Want {
