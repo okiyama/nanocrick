@@ -6,10 +6,15 @@
 //! numbers and comparisons are exact: they are computed in 64 bits, which accepted parameters cannot
 //! overflow.
 
-use crate::Params;
+use crate::{LastStatement, Params};
 
 const NS_PER_SECOND: u64 = 1_000_000_000;
 const DAY_NS: u64 = 86_400 * NS_PER_SECOND;
+
+/// The greatest amount of one record, in cents.
+const MAX_AMOUNT: i64 = 99_999_999;
+/// The least minimum payment on a balance that is not smaller, in cents.
+const MINIMUM_FLOOR: i64 = 2_500;
 
 /// Entries of the decision log.
 const LOG_ENTRIES: u64 = 16;
@@ -39,6 +44,9 @@ mod ledger {
     pub const CYCLE_PURCHASES: usize = 16; // i64
     pub const CYCLES_CLOSED: usize = 24; // u16
     pub const CYCLE_PURCHASE_COUNT: usize = 26; // u16
+    pub const PAYMENTS_WINDOW: usize = 32; // u48, version 2
+    pub const CYCLE_PAYMENTS: usize = 48; // i64, version 2
+    pub const PAST_DUE: usize = 56; // u8, version 2
 }
 mod statement {
     pub const PREVIOUS_BALANCE: usize = 0; // i64
@@ -50,6 +58,9 @@ mod statement {
     pub const PURCHASE_COUNT: usize = 36; // u16
     pub const CYCLE_INDEX: usize = 38; // u16
     pub const STATUS: usize = 40; // u8
+    pub const FLAGS: usize = 41; // u8, version 2
+    pub const MINIMUM_DUE: usize = 44; // u32, version 2
+    pub const PAYMENTS: usize = 48; // i64, version 2
 }
 mod approval {
     pub const LEGS: usize = 0; // u8
@@ -74,19 +85,41 @@ const DECLINED: u8 = 3;
 // Response codes.
 const APPROVED: u8 = 1;
 const UNLOGGED: u8 = 15;
-// Values of `flags`.
+// Values of an approval's `flags`.
 const NO_APPROVAL: u8 = 1;
 const OVER_CLEARED: u8 = 2;
+// Value of a statement's `flags`.
+const PAST_DUE: u8 = 1;
 
-/// What `Model::last_statement` returns: the statement `account` cut last, or `None`. Its cost does not
-/// grow with the number of slots (`proof-design.md` §9.1).
-pub(crate) fn last_statement(
-    table: &[u8],
-    params: &Params,
-    account: u32,
-) -> Option<crate::LastStatement> {
-    let _ = (table, params, account);
-    todo!()
+/// What `Model::last_statement` returns: the statement `account` cut last, or `None`, also for an
+/// account that has closed more cycles than it has statement slots, which no stream produces. Reads
+/// the account's LEDGER slot and one STATEMENT slot, whatever the size of the table
+/// (`proof-design.md` §9.1).
+// @spec NC-GYM-CARD-PROOF-598, NC-GYM-CARD-PROOF-599, NC-GYM-CARD-PROOF-600, NC-GYM-CARD-PROOF-601
+pub(crate) fn last_statement(table: &[u8], params: &Params, account: u32) -> Option<LastStatement> {
+    let plan = Plan::new(params);
+    let a = u64::from(account);
+    if a >= plan.accounts {
+        return None;
+    }
+    let cycles_closed = u16::from_le_bytes(read(table, plan.ledger(a), ledger::CYCLES_CLOSED));
+    let slot = plan.last_statement(a, cycles_closed)?;
+    let day = |offset| u32::from_le_bytes(read(table, slot, offset));
+    Some(LastStatement {
+        cycle: u32::from(u16::from_le_bytes(read(
+            table,
+            slot,
+            statement::CYCLE_INDEX,
+        ))),
+        closing_day: day(statement::CLOSING_DAY),
+        due_day: day(statement::DUE_DAY),
+        new_balance: i64::from_le_bytes(read(table, slot, statement::NEW_BALANCE)),
+        minimum_due: if plan.version_2 {
+            u32::from_le_bytes(read(table, slot, statement::MINIMUM_DUE))
+        } else {
+            0
+        },
+    })
 }
 
 /// Applies one accepted TICK stamped `timestamp_ns` to the whole table (`slot_count × 64` bytes, slot
@@ -96,7 +129,7 @@ pub(crate) fn last_statement(
 /// the table (`rules-design.md` §8).
 // @spec NC-GYM-CARD-RULES-SETTLE-001, NC-GYM-CARD-RULES-SETTLE-002, NC-GYM-CARD-RULES-SETTLE-003, NC-GYM-CARD-RULES-SETTLE-004, NC-GYM-CARD-RULES-SETTLE-005, NC-GYM-CARD-RULES-SETTLE-006, NC-GYM-CARD-RULES-SETTLE-007, NC-GYM-CARD-RULES-SETTLE-008, NC-GYM-CARD-RULES-SETTLE-009, NC-GYM-CARD-RULES-SETTLE-010, NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-SETTLE-057
 // @spec NC-GYM-CARD-RULES-STMT-001, NC-GYM-CARD-RULES-STMT-002, NC-GYM-CARD-RULES-STMT-003, NC-GYM-CARD-RULES-STMT-004
-// @spec NC-GYM-CARD-RULES-WIRE-012, NC-GYM-CARD-RULES-WIRE-014, NC-GYM-CARD-RULES-WIRE-016, NC-GYM-CARD-RULES-WIRE-019, NC-GYM-CARD-RULES-WIRE-021, NC-GYM-CARD-RULES-WIRE-022
+// @spec NC-GYM-CARD-RULES-WIRE-012, NC-GYM-CARD-RULES-WIRE-014, NC-GYM-CARD-RULES-WIRE-016, NC-GYM-CARD-RULES-WIRE-019, NC-GYM-CARD-RULES-WIRE-021, NC-GYM-CARD-RULES-WIRE-022, NC-GYM-CARD-RULES-WIRE-125, NC-GYM-CARD-RULES-WIRE-137
 pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
     let mut t = Table { bytes: table };
     let plan = Plan::new(params);
@@ -132,7 +165,10 @@ pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
         for n in 0..plan.approvals {
             settle_approval(&mut t, plan.approval(a, n), plan.ledger(a), settled_s);
         }
-        close_cycles(&mut t, &plan, a, &closed_days, today);
+        if plan.version_2 {
+            credit_payments(&mut t, plan.ledger(a));
+        }
+        close_days(&mut t, &plan, a, &closed_days, today);
         derive_open_to_buy(&mut t, &plan, a);
     }
 
@@ -230,54 +266,106 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32) {
     }
 }
 
-/// Cuts a statement for every closed day that is the cycle day of an open account
-/// (`rules-design.md` §6.4). An account that has cut all its `C` statements closes no further cycle.
-// @spec NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-006, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-010, NC-GYM-CARD-RULES-STMT-011, NC-GYM-CARD-RULES-STMT-012, NC-GYM-CARD-RULES-STMT-013, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-015, NC-GYM-CARD-RULES-STMT-016, NC-GYM-CARD-RULES-STMT-017, NC-GYM-CARD-RULES-STMT-018, NC-GYM-CARD-RULES-STMT-019, NC-GYM-CARD-RULES-STMT-020, NC-GYM-CARD-RULES-STMT-021, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-024, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-026, NC-GYM-CARD-RULES-STMT-027, NC-GYM-CARD-RULES-STMT-028, NC-GYM-CARD-RULES-STMT-035
-fn close_cycles(t: &mut Table, plan: &Plan, a: u64, closed_days: &[ClosedDay], cut_day: u64) {
-    let (auth, ledger) = (plan.auth(a), plan.ledger(a));
-    let cycle_day = u64::from(t.u8(auth, auth::CYCLE_DAY));
-    if t.u8(auth, auth::STATUS) != 1 {
-        return;
-    }
-    for closed in closed_days
-        .iter()
-        .filter(|closed| closed.day_of_month == cycle_day)
-    {
-        let c = t.u16(ledger, ledger::CYCLES_CLOSED);
-        if u64::from(c) >= plan.cycles {
-            return;
-        }
-        let slot = plan.statement(a, u64::from(c));
-        let previous_balance = match c {
-            0 => 0,
-            _ => t.i64(plan.statement(a, u64::from(c) - 1), statement::NEW_BALANCE),
-        };
-        t.set_i64(slot, statement::PREVIOUS_BALANCE, previous_balance);
-        t.set_i64(
-            slot,
-            statement::PURCHASES,
-            t.i64(ledger, ledger::CYCLE_PURCHASES),
-        );
-        t.set_i64(
-            slot,
-            statement::NEW_BALANCE,
-            t.i64(ledger, ledger::POSTED_BALANCE),
-        );
-        t.set_u32(slot, statement::CLOSING_DAY, closed.day as u32);
-        t.set_u32(slot, statement::CUT_DAY, cut_day as u32);
-        t.set_u32(slot, statement::DUE_DAY, due_day(cycle_day, cut_day) as u32);
-        t.set_u16(
-            slot,
-            statement::PURCHASE_COUNT,
-            t.u16(ledger, ledger::CYCLE_PURCHASE_COUNT),
-        );
-        t.set_u16(slot, statement::CYCLE_INDEX, c);
-        t.set_u8(slot, statement::STATUS, 1);
+/// Credits the payments taken in the window that ends (`rules-design.md` §6.5; version 2).
+// @spec NC-GYM-CARD-RULES-SETTLE-060, NC-GYM-CARD-RULES-SETTLE-061, NC-GYM-CARD-RULES-SETTLE-062, NC-GYM-CARD-RULES-SETTLE-063, NC-GYM-CARD-RULES-SETTLE-064, NC-GYM-CARD-RULES-SETTLE-065
+// @spec NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-WIRE-138
+fn credit_payments(t: &mut Table, ledger: u64) {
+    // Below 2^48, so it fits an i64.
+    let credit = t.u48(ledger, ledger::PAYMENTS_WINDOW) as i64;
+    t.add_i64(ledger, ledger::POSTED_BALANCE, -credit);
+    t.add_i64(ledger, ledger::CYCLE_PAYMENTS, credit);
+    t.clear_u48(ledger, ledger::PAYMENTS_WINDOW);
+}
 
-        t.set_i64(ledger, ledger::CYCLE_PURCHASES, 0);
-        t.set_u16(ledger, ledger::CYCLE_PURCHASE_COUNT, 0);
-        t.add_u16(ledger, ledger::CYCLES_CLOSED, 1);
+/// Takes the closed days one after the other: in version 2 the day's due test, then a cycle close when
+/// the day is the cycle day of an open account (`rules-design.md` §6.4). An account that has cut all
+/// its `C` statements closes no further cycle.
+// @spec NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-006, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-010
+fn close_days(t: &mut Table, plan: &Plan, a: u64, closed_days: &[ClosedDay], cut_day: u64) {
+    let auth = plan.auth(a);
+    let open = t.u8(auth, auth::STATUS) == 1;
+    let cycle_day = u64::from(t.u8(auth, auth::CYCLE_DAY));
+    for closed in closed_days {
+        if plan.version_2 {
+            test_due_day(t, plan, a, closed.day);
+        }
+        let cycles_closed = u64::from(t.u16(plan.ledger(a), ledger::CYCLES_CLOSED));
+        if open && closed.day_of_month == cycle_day && cycles_closed < plan.cycles {
+            close_cycle(t, plan, a, cycle_day, closed.day, cut_day);
+        }
     }
+}
+
+/// Marks the account when `day` is the due day of its last statement and the payments credited since
+/// that was cut do not reach its minimum (`rules-design.md` §6.5; version 2).
+// @spec NC-GYM-CARD-RULES-STMT-045, NC-GYM-CARD-RULES-STMT-046, NC-GYM-CARD-RULES-STMT-047, NC-GYM-CARD-RULES-STMT-048, NC-GYM-CARD-RULES-STMT-049, NC-GYM-CARD-RULES-STMT-050, NC-GYM-CARD-RULES-STMT-051, NC-GYM-CARD-RULES-STMT-052, NC-GYM-CARD-RULES-WIRE-140
+fn test_due_day(t: &mut Table, plan: &Plan, a: u64, day: u64) {
+    let ledger = plan.ledger(a);
+    let cycles_closed = t.u16(ledger, ledger::CYCLES_CLOSED);
+    let Some(last) = plan.last_statement(a, cycles_closed) else {
+        return;
+    };
+    let minimum_due = i64::from(t.u32(last, statement::MINIMUM_DUE));
+    if u64::from(t.u32(last, statement::DUE_DAY)) == day
+        && t.i64(ledger, ledger::CYCLE_PAYMENTS) < minimum_due
+    {
+        t.set_u8(ledger, ledger::PAST_DUE, 1);
+    }
+}
+
+/// Cuts the account's next statement and starts its next cycle (`rules-design.md` §6.4).
+// @spec NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-011, NC-GYM-CARD-RULES-STMT-012, NC-GYM-CARD-RULES-STMT-013, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-015, NC-GYM-CARD-RULES-STMT-016, NC-GYM-CARD-RULES-STMT-017, NC-GYM-CARD-RULES-STMT-018, NC-GYM-CARD-RULES-STMT-019, NC-GYM-CARD-RULES-STMT-020, NC-GYM-CARD-RULES-STMT-021, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-024, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-026, NC-GYM-CARD-RULES-STMT-027, NC-GYM-CARD-RULES-STMT-028, NC-GYM-CARD-RULES-STMT-035
+// @spec NC-GYM-CARD-RULES-STMT-036, NC-GYM-CARD-RULES-STMT-037, NC-GYM-CARD-RULES-STMT-040, NC-GYM-CARD-RULES-STMT-041, NC-GYM-CARD-RULES-STMT-042, NC-GYM-CARD-RULES-STMT-043, NC-GYM-CARD-RULES-STMT-044, NC-GYM-CARD-RULES-WIRE-139
+fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day: u64, cut_day: u64) {
+    let ledger = plan.ledger(a);
+    let c = t.u16(ledger, ledger::CYCLES_CLOSED);
+    let slot = plan.statement(a, u64::from(c));
+    let new_balance = t.i64(ledger, ledger::POSTED_BALANCE);
+    let previous_balance = match c {
+        0 => 0,
+        _ => t.i64(plan.statement(a, u64::from(c) - 1), statement::NEW_BALANCE),
+    };
+    t.set_i64(slot, statement::PREVIOUS_BALANCE, previous_balance);
+    t.set_i64(
+        slot,
+        statement::PURCHASES,
+        t.i64(ledger, ledger::CYCLE_PURCHASES),
+    );
+    t.set_i64(slot, statement::NEW_BALANCE, new_balance);
+    t.set_u32(slot, statement::CLOSING_DAY, closing_day as u32);
+    t.set_u32(slot, statement::CUT_DAY, cut_day as u32);
+    t.set_u32(slot, statement::DUE_DAY, due_day(cycle_day, cut_day) as u32);
+    t.set_u16(
+        slot,
+        statement::PURCHASE_COUNT,
+        t.u16(ledger, ledger::CYCLE_PURCHASE_COUNT),
+    );
+    t.set_u16(slot, statement::CYCLE_INDEX, c);
+    t.set_u8(slot, statement::STATUS, 1);
+
+    t.set_i64(ledger, ledger::CYCLE_PURCHASES, 0);
+    t.set_u16(ledger, ledger::CYCLE_PURCHASE_COUNT, 0);
+    t.add_u16(ledger, ledger::CYCLES_CLOSED, 1);
+
+    if plan.version_2 {
+        let payments = t.i64(ledger, ledger::CYCLE_PAYMENTS);
+        let past_due = t.u8(ledger, ledger::PAST_DUE) == 1;
+        t.set_i64(slot, statement::PAYMENTS, payments);
+        t.set_u32(slot, statement::MINIMUM_DUE, minimum_due(new_balance));
+        t.set_u8(slot, statement::FLAGS, if past_due { PAST_DUE } else { 0 });
+        t.set_i64(ledger, ledger::CYCLE_PAYMENTS, 0);
+        t.set_u8(ledger, ledger::PAST_DUE, 0);
+    }
+}
+
+/// The minimum payment for a statement's new balance (`rules-design.md` §6.5; version 2).
+// @spec NC-GYM-CARD-RULES-STMT-038, NC-GYM-CARD-RULES-STMT-039
+fn minimum_due(balance: i64) -> u32 {
+    if balance <= 0 {
+        return 0;
+    }
+    let asked = (balance / 100).max(MINIMUM_FLOOR);
+    asked.min(balance).min(MAX_AMOUNT) as u32
 }
 
 /// The earliest day at least 21 days after the cut that falls on the account's due day of the month.
@@ -297,7 +385,7 @@ fn due_day(cycle_day: u64, cut_day: u64) -> u64 {
 }
 
 /// `rules-design.md` §6.1, step 3.3.
-// @spec NC-GYM-CARD-RULES-SETTLE-050
+// @spec NC-GYM-CARD-RULES-SETTLE-050, NC-GYM-CARD-RULES-SETTLE-066
 fn derive_open_to_buy(t: &mut Table, plan: &Plan, a: u64) {
     let (auth, ledger) = (plan.auth(a), plan.ledger(a));
     let open_to_buy = i64::from(t.u32(auth, auth::CREDIT_LIMIT))
@@ -344,6 +432,8 @@ struct Plan {
     approvals: u64,
     /// `C`, the number of calendar months with a day in the range.
     cycles: u64,
+    /// The run follows rules version 2: payments, minimum payment, due test.
+    version_2: bool,
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-025, NC-GYM-CARD-RULES-WIRE-026, NC-GYM-CARD-RULES-WIRE-027, NC-GYM-CARD-RULES-WIRE-028, NC-GYM-CARD-RULES-WIRE-029, NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-031
@@ -355,6 +445,7 @@ impl Plan {
             accounts: u64::from(params.accounts),
             approvals: u64::from(params.approvals),
             cycles: civil(last_day).month - civil(first_day).month + 1,
+            version_2: params.rules_version == 2,
         }
     }
 
@@ -370,9 +461,25 @@ impl Plan {
         1 + 2 * self.accounts + a * self.cycles + c
     }
 
+    /// The slot of the statement cut last by an account with this `cycles_closed`; `None` when it is 0
+    /// or above `C`.
+    fn last_statement(&self, a: u64, cycles_closed: u16) -> Option<u64> {
+        let cycles_closed = u64::from(cycles_closed);
+        (1..=self.cycles)
+            .contains(&cycles_closed)
+            .then(|| self.statement(a, cycles_closed - 1))
+    }
+
     fn approval(&self, a: u64, n: u64) -> u64 {
         1 + 2 * self.accounts + self.accounts * self.cycles + a * self.approvals + n
     }
+}
+
+fn read<const W: usize>(table: &[u8], slot: u64, offset: usize) -> [u8; W] {
+    let at = 64 * slot as usize + offset;
+    let mut value = [0; W];
+    value.copy_from_slice(&table[at..at + W]);
+    value
 }
 
 /// The table by slot and byte offset, little-endian. Every `add` wraps.
@@ -383,10 +490,7 @@ struct Table<'a> {
 
 impl Table<'_> {
     fn read<const W: usize>(&self, slot: u64, offset: usize) -> [u8; W] {
-        let at = 64 * slot as usize + offset;
-        let mut value = [0; W];
-        value.copy_from_slice(&self.bytes[at..at + W]);
-        value
+        read(self.bytes, slot, offset)
     }
 
     fn write<const W: usize>(&mut self, slot: u64, offset: usize, value: [u8; W]) {
@@ -402,6 +506,10 @@ impl Table<'_> {
     }
     fn u32(&self, slot: u64, offset: usize) -> u32 {
         u32::from_le_bytes(self.read(slot, offset))
+    }
+    fn u48(&self, slot: u64, offset: usize) -> u64 {
+        let [a, b, c, d, e, f] = self.read(slot, offset);
+        u64::from_le_bytes([a, b, c, d, e, f, 0, 0])
     }
     fn u64(&self, slot: u64, offset: usize) -> u64 {
         u64::from_le_bytes(self.read(slot, offset))
@@ -424,6 +532,10 @@ impl Table<'_> {
     }
     fn set_i64(&mut self, slot: u64, offset: usize, value: i64) {
         self.write(slot, offset, value.to_le_bytes());
+    }
+
+    fn clear_u48(&mut self, slot: u64, offset: usize) {
+        self.write(slot, offset, [0; 6]);
     }
 
     fn add_u16(&mut self, slot: u64, offset: usize, value: u16) {

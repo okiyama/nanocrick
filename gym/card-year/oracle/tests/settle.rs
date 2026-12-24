@@ -2,7 +2,7 @@
 //! Settlement seen through the oracle's public interface, on whole streams. These tests need the intake
 //! half of the oracle; the settlement half alone is tested in `src/settle/tests.rs`.
 
-use nc_gym_card_oracle::{Model, Outcome, Params};
+use nc_gym_card_oracle::{LastStatement, Model, Outcome, Params};
 
 const SECOND: u64 = 1_000_000_000;
 const MINUTE: u64 = 60 * SECOND;
@@ -276,5 +276,238 @@ fn the_sequence_number_of_a_tick_changes_nothing() {
     assert_eq!(number(&plain, 3, 0, 8), 30_000);
     for sequence_id in [0, 2, u64::MAX] {
         assert!(stream(sequence_id) == plain, "sequence_id {sequence_id}");
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rules version 2
+// ---------------------------------------------------------------------------------------------
+
+/// The payment example's parameters: AUTH 1 and 2, LEDGER 3 and 4, STATEMENT 5 and 6 for account 0 and
+/// 7 and 8 for account 1, APPROVAL 9 to 16.
+const PARAMS_2: Params = Params {
+    days: 60,
+    rules_version: 2,
+    ..PARAMS
+};
+
+/// A leg of kind 2, 3 or 4 of account 0, for an approval slot of the payment example.
+fn leg_2(kind: u16, approval_slot: u32, timestamp_ns: u64, amount: i64) -> [u8; 128] {
+    let slot = if kind == 2 { 1 } else { approval_slot };
+    let mut r = data(kind, slot, timestamp_ns, amount);
+    r[64..68].copy_from_slice(&1u32.to_le_bytes());
+    r[68..72].copy_from_slice(&approval_slot.to_le_bytes());
+    r[78..80].copy_from_slice(&1u16.to_le_bytes());
+    sealed(r)
+}
+
+/// A `PAYMENT` to account 0.
+fn payment(number: u16, timestamp_ns: u64, amount: i64) -> [u8; 128] {
+    let mut r = data(5, 3, timestamp_ns, amount);
+    r[64..68].copy_from_slice(&1u32.to_le_bytes());
+    r[68..70].copy_from_slice(&number.to_le_bytes());
+    sealed(r)
+}
+
+/// `payments_window`, `payment_next`, `cycle_payments`, `posted_balance`, `past_due`.
+const LEDGER_2: [(usize, usize); 5] = [(32, 6), (38, 2), (48, 8), (0, 8), (56, 1)];
+/// `previous_balance`, `purchases`, `payments`, `new_balance`, `minimum_due`, `closing_day`, `cut_day`,
+/// `due_day`, `purchase_count`, `cycle_index`, `status`, `flags`.
+const STATEMENT_2: [(usize, usize); 12] = [
+    (0, 8),
+    (8, 8),
+    (48, 8),
+    (16, 8),
+    (44, 4),
+    (24, 4),
+    (28, 4),
+    (32, 4),
+    (36, 2),
+    (38, 2),
+    (40, 1),
+    (41, 1),
+];
+
+// @spec NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-SETTLE-067, NC-GYM-CARD-RULES-SETTLE-068, NC-GYM-CARD-RULES-STMT-053, NC-GYM-CARD-RULES-STMT-054, NC-GYM-CARD-RULES-STMT-055, NC-GYM-CARD-RULES-STMT-056, NC-GYM-CARD-PROOF-598
+#[test]
+#[ignore = "needs lane oracle-intake"]
+fn the_payment_example_leaves_the_stated_table_at_every_stated_point() {
+    let mut model = Model::new(&PARAMS_2).unwrap();
+    assert_eq!(model.slot_count(), 17);
+    let at = |day: u64, hour: u64, minute: u64| day * DAY + hour * HOUR + minute * MINUTE;
+    let legs = [
+        leg_2(2, 9, at(21_184, 9, 30), 30_000),
+        leg_2(3, 9, at(21_184, 9, 30), 30_000),
+        leg_2(2, 10, at(21_184, 9, 40), 25_000),
+        leg_2(3, 10, at(21_184, 9, 40), 25_000),
+        leg_2(4, 9, at(21_184, 15, 15), 30_000),
+        payment(0, at(21_207, 18, 30), 10_000),
+        payment(0, at(21_207, 20, 30), 10_000),
+    ];
+    let mut waiting = legs.iter().peekable();
+    let mut egress = 0;
+    assert_eq!(model.push(&open(0, START - HOUR, 50_000, 1)), NOTHING);
+    for hour in 0..=(21_239 - 21_184) * 24 {
+        let now = START + hour * HOUR;
+        let stamped = |r: &[u8; 128]| u64::from_le_bytes(r[8..16].try_into().unwrap());
+        while let Some(record) = waiting.next_if(|r| stamped(r) < now) {
+            let outcome = model.push(record);
+            assert_eq!((outcome.dead_letter, outcome.checkpoint), (None, false));
+            egress += u32::from(outcome.egress);
+        }
+        if now == at(21_207, 19, 0) {
+            let slots = model.slots();
+            assert_eq!(
+                fields(&slots, 3, LEDGER_2),
+                [10_000, 1, 0, 30_000, 0],
+                "before the TICK"
+            );
+            assert_eq!(number(&slots, 1, 8, 8), 20_000);
+        }
+        assert_eq!(model.push(&tick(now)), NOTHING);
+        if now % DAY == 0 {
+            assert_eq!(model.push(&control(0xFF, 1 + hour / 24, now)), BARRIER);
+        }
+        if now == at(21_185, 0, 0) {
+            assert_eq!(
+                fields(&model.slots(), 5, STATEMENT_2),
+                [0, 30_000, 0, 30_000, 2_500, 21_184, 21_185, 21_207, 1, 0, 1, 0]
+            );
+        }
+        if [at(21_207, 19, 0), at(21_207, 21, 0)].contains(&now) {
+            let slots = model.slots();
+            assert_eq!(fields(&slots, 3, LEDGER_2), [0, 1, 10_000, 20_000, 0]);
+            assert_eq!(number(&slots, 1, 8, 8), 30_000);
+        }
+        if now == at(21_208, 0, 0) {
+            assert_eq!(number(&model.slots(), 3, 56, 1), 0, "paid by the due day");
+        }
+        if now == at(21_216, 0, 0) {
+            let slots = model.slots();
+            assert_eq!(
+                fields(&slots, 6, STATEMENT_2),
+                [30_000, 0, 10_000, 20_000, 2_500, 21_215, 21_216, 21_238, 0, 1, 1, 0]
+            );
+            assert_eq!(fields(&slots, 3, [(48, 8), (24, 2)]), [0, 2]);
+            let last = LastStatement {
+                cycle: 1,
+                closing_day: 21_215,
+                due_day: 21_238,
+                new_balance: 20_000,
+                minimum_due: 2_500,
+            };
+            assert_eq!(model.last_statement(0), Some(last));
+        }
+    }
+    let slots = model.slots();
+    assert_eq!(fields(&slots, 3, LEDGER_2), [0, 1, 0, 20_000, 1]);
+    assert_eq!(number(&slots, 1, 8, 8), 30_000);
+    assert_eq!((waiting.next(), egress), (None, 1));
+}
+
+// @spec NC-GYM-CARD-RULES-STMT-051, NC-GYM-CARD-RULES-STMT-048
+#[test]
+#[ignore = "needs lane oracle-intake"]
+fn a_payment_directly_after_the_step_of_the_due_day_changes_the_mark_and_no_decision() {
+    // The payment is stamped after the due day in both streams: its position decides.
+    let run = |in_time: bool, last_day: u64| {
+        let paid = payment(0, START + 40 * DAY, 25_000);
+        let due_day_over = tick(START + 24 * DAY);
+        let around = if in_time {
+            [paid, due_day_over]
+        } else {
+            [due_day_over, paid]
+        };
+        let mut records = vec![
+            open(0, START - HOUR, 50_000, 1),
+            leg_2(4, 9, START, 30_000),
+            tick(START),
+            tick(START + DAY),
+        ];
+        records.extend(around);
+        records.push(tick(START + 24 * DAY + HOUR));
+        // Approved only with the payment credited, then declined.
+        records.push(leg_2(2, 10, START + 25 * DAY, 45_000));
+        records.push(leg_2(2, 11, START + 25 * DAY, 1));
+        records.extend((26..=last_day).map(|day| tick(START + day * DAY)));
+        let mut model = Model::new(&PARAMS_2).unwrap();
+        let outcomes: Vec<Outcome> = records.iter().map(|r| model.push(r)).collect();
+        assert!(outcomes.iter().all(|o| o.dead_letter.is_none()));
+        let emitted: Vec<[u8; 128]> = records
+            .iter()
+            .zip(&outcomes)
+            .filter_map(|(r, o)| o.egress.then_some(*r))
+            .collect();
+        (emitted, model.slots())
+    };
+    for (last_day, slot, byte) in [(26, 3, 56), (32, 6, 41), (58, 6, 41)] {
+        let (in_time, late) = (run(true, last_day), run(false, last_day));
+        assert_eq!(in_time.0, [leg_2(2, 10, START + 25 * DAY, 45_000)]);
+        assert_eq!(in_time.0, late.0);
+        let differ: Vec<usize> = (0..late.1.len())
+            .filter(|&k| in_time.1[k] != late.1[k])
+            .collect();
+        assert_eq!(differ, [64 * slot + byte], "up to day {last_day}");
+        assert_eq!(late.1[64 * slot + byte], 1);
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-STMT-042, NC-GYM-CARD-RULES-STMT-043
+#[test]
+#[ignore = "needs lane oracle-intake"]
+fn a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window() {
+    let mut model = Model::new(&PARAMS_2).unwrap();
+    for record in [
+        open(0, START - HOUR, 50_000, 1),
+        tick(START),
+        payment(0, START + 40 * DAY, 10_000),
+        tick(START + DAY),
+        payment(1, START, 700),
+        tick(START + 32 * DAY),
+    ] {
+        assert_eq!(model.push(&record), NOTHING);
+    }
+    let slots = model.slots();
+    assert_eq!(fields(&slots, 5, [(48, 8), (24, 4)]), [10_000, 21_184]);
+    assert_eq!(fields(&slots, 6, [(48, 8), (24, 4)]), [700, 21_215]);
+}
+
+// @spec NC-GYM-CARD-PROOF-598, NC-GYM-CARD-PROOF-599, NC-GYM-CARD-PROOF-600, NC-GYM-CARD-PROOF-601
+#[test]
+fn asking_for_the_last_statement_of_a_version_1_run_changes_nothing_and_finds_no_minimum() {
+    let records = [
+        open(0, START - HOUR, 50_000, 1),
+        leg(2, 7, START, 30_000),
+        leg(3, 7, START, 30_000),
+        tick(START),
+        leg(4, 7, START + HOUR, 30_000),
+        tick(START + DAY),
+        leg(2, 8, START + DAY, 20_001),
+        leg(2, 9, START + DAY, 20_000),
+        tick(START + 31 * DAY),
+    ];
+    let (mut asked, mut plain) = (Model::new(&PARAMS).unwrap(), Model::new(&PARAMS).unwrap());
+    let cut = LastStatement {
+        cycle: 0,
+        closing_day: 21_184,
+        due_day: 21_207,
+        new_balance: 30_000,
+        minimum_due: 0,
+    };
+    for (k, record) in records.iter().enumerate() {
+        assert_eq!(asked.push(record), plain.push(record), "record {k}");
+        assert_eq!(
+            asked.last_statement(0),
+            (k >= 5).then_some(cut),
+            "record {k}"
+        );
+        for account in [1, 2, u32::MAX] {
+            assert_eq!(
+                asked.last_statement(account),
+                None,
+                "record {k}, account {account}"
+            );
+        }
+        assert!(asked.slots() == plain.slots(), "record {k}");
     }
 }
