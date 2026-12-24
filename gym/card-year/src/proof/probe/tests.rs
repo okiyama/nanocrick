@@ -903,8 +903,22 @@ fn a_timed_probe_notes_each_pull_push_commit_and_settlement_but_no_commit_at_the
 
 #[test]
 fn the_raw_monotonic_clock_advances_and_does_not_go_back() {
-    let first = monotonic_raw_ns();
+    let mut last = monotonic_raw_ns();
+    assert!(last > 0);
+    let mut follow = |readings: u32| {
+        for _ in 0..readings {
+            let now = monotonic_raw_ns();
+            assert!(now >= last, "{now} after {last}");
+            last = now;
+        }
+        last
+    };
+    let before = follow(10_000);
     std::thread::sleep(Duration::from_millis(2));
-    let second = monotonic_raw_ns();
-    assert!(first > 0 && second - first >= 2_000_000 && second - first < HANG.as_nanos() as u64);
+    let slept = follow(1) - before;
+    follow(10_000);
+    // The sleep ends by the monotonic clock, which Linux runs up to a tenth faster than the raw one while it corrects
+    // the time (adjtimex(2), `tick`), so 2 ms of sleep may be 1.8 ms here. Half the sleep still tells a clock in
+    // nanoseconds from one in microseconds or one that stands still.
+    assert!((1_000_000..HANG.as_nanos() as u64).contains(&slept), "{slept} ns");
 }

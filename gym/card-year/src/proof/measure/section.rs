@@ -48,9 +48,19 @@ pub struct Table {
     pub timed: Timed,
     /// Topology, and whether files are read and written.
     pub conditions: &'static str,
+    /// What a reader has to know of the numbers, above them; empty for most tables.
+    pub note: &'static str,
     /// Key, label and unit of each row.
     pub rows: &'static [(&'static str, &'static str, Unit)],
 }
+
+/// What the answer latency at the default batch is and is not (§12.3). The 4096 is the engine's default batch size,
+/// which `samples::check_batches` holds the runs to.
+// @spec NC-GYM-CARD-PROOF-675
+const ANSWERS_IN_A_BATCH: &str = "The latency runs from the return of the pull that delivered the approved leg to the \
+return of the push that wrote its answer. One pull brings up to 4096 records, and the engine pushes at each TICK and \
+CHECKPOINT, so an answer waits for every settlement call and commit ahead of it in its pull. This is a property of the \
+batch size in a replay, not what a cardholder would wait; the decision itself is the figure at batch 1.";
 
 /// Every table, in the order of the section.
 pub const TABLES: &[Table] = &[
@@ -59,6 +69,7 @@ pub const TABLES: &[Table] = &[
         title: "throughput",
         timed: Timed::Whole,
         conditions: "whole processes of `card-year run`, files read and written, default topology",
+        note: "",
         rows: &[
             ("authorizations", "authorizations per second", Unit::PerSecond),
             ("records", "records per second", Unit::PerSecond),
@@ -70,6 +81,7 @@ pub const TABLES: &[Table] = &[
         title: "decision latency without files",
         timed: Timed::WithoutFiles,
         conditions: "in memory, partition 3, batch 1",
+        note: "",
         rows: &[
             ("decision_p50", "decision p50", Unit::Nanoseconds),
             ("decision_p99", "decision p99", Unit::Nanoseconds),
@@ -84,6 +96,7 @@ pub const TABLES: &[Table] = &[
         title: "answer latency with files, batch 1",
         timed: Timed::BatchOfOne,
         conditions: "files read and written, partition 3, batch 1",
+        note: "",
         rows: &[
             ("answer_one_p50", "answer p50, batch 1", Unit::Nanoseconds),
             ("answer_one_p99", "answer p99, batch 1", Unit::Nanoseconds),
@@ -97,6 +110,7 @@ pub const TABLES: &[Table] = &[
         title: "answer latency with files, default batch",
         timed: Timed::DefaultBatch,
         conditions: "files read and written, partition 3, default batch",
+        note: ANSWERS_IN_A_BATCH,
         rows: &[
             ("answer_default_p50", "answer p50, default batch", Unit::Nanoseconds),
             ("answer_default_p99", "answer p99, default batch", Unit::Nanoseconds),
@@ -110,6 +124,7 @@ pub const TABLES: &[Table] = &[
         title: "commit pause and settlement pause",
         timed: Timed::DefaultBatch,
         conditions: "files read and written, partition 3, default batch",
+        note: "",
         rows: &[
             ("commit_p50", "commit p50", Unit::Nanoseconds),
             ("commit_max", "commit maximum", Unit::Nanoseconds),
@@ -127,6 +142,7 @@ pub const TABLES: &[Table] = &[
         title: "recovery time",
         timed: Timed::Recovery,
         conditions: "from starting the process, files read and written, default topology, killed at the last record of the middle epoch's interval",
+        note: "",
         rows: &[
             ("recovery_first", "to the first pull after the restore", Unit::Nanoseconds),
             ("recovery_kill", "to the pull at the record of the kill", Unit::Nanoseconds),
@@ -137,6 +153,7 @@ pub const TABLES: &[Table] = &[
         title: "compute per 1,000 authorizations",
         timed: Timed::Whole,
         conditions: "whole processes of `card-year run`, files read and written, default topology",
+        note: "",
         rows: &[
             ("cpu_user", "user CPU time per 1,000 authorizations", Unit::Microseconds),
             ("cpu_system", "system CPU time per 1,000 authorizations", Unit::Microseconds),
@@ -208,6 +225,9 @@ pub fn render(report: &Report) -> String {
             "\n### {}: {}\n\n`{}`\n\nStream `{}`, {runs} {}, {build} build, {platform}; {}.\n\n",
             table.id, table.title, report.command, report.stream, if runs == 1 { "run" } else { "runs" }, table.conditions
         );
+        if !table.note.is_empty() {
+            let _ = write!(text, "{}\n\n", table.note);
+        }
         text.push_str("| Number | Unit | Median | Minimum | Maximum | Runs |\n|---|---|---|---|---|---|\n");
         for (key, label, unit) in table.rows {
             // `bench::run` fills every key, or ends without a report.

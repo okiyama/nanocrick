@@ -912,6 +912,37 @@ fn every_table_stands_under_the_command_that_made_it_and_names_build_stream_topo
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-675
+#[test]
+fn the_answer_latency_at_the_default_batch_stands_under_what_it_is_and_what_it_is_not() {
+    let text = render(&report());
+    let said = [
+        "from the return of the pull that delivered the approved leg to the return of the push that wrote its answer",
+        "up to 4096 records",
+        "at each TICK and CHECKPOINT",
+        "waits for every settlement call and commit ahead of it in its pull",
+        "property of the batch size in a replay",
+        "not what a cardholder would wait",
+        "the decision itself is the figure at batch 1",
+    ];
+    for part in text.split("\n### ").skip(1) {
+        let above = part.split("\n|").next().unwrap();
+        let meant = part.starts_with("P2: answer latency with files, default batch\n");
+        for words in said {
+            assert_eq!(above.contains(words), meant, "{words:?} above:\n{part}");
+        }
+    }
+    assert!(text.contains("### P2: answer latency with files, default batch\n"));
+}
+
+// @spec NC-GYM-CARD-PROOF-675
+#[test]
+fn a_pull_of_more_records_than_the_section_speaks_of_is_refused() {
+    let pulls = |most| [Timing::Pulled { at: 0, records: most, ns: 1 }, Timing::Pulled { at: most, records: 3, ns: 2 }];
+    assert!(check_batches(&pulls(4_096), false).is_ok());
+    assert!(check_batches(&pulls(4_097), false).is_err());
+}
+
 // @spec NC-GYM-CARD-PROOF-517, NC-GYM-CARD-PROOF-671
 #[test]
 fn the_command_measures_slice_unless_it_is_told_the_year() {
