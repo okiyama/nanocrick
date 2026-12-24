@@ -1,1 +1,502 @@
 // lane: run-assemble
+//! `assemble`, `check_images` and the run constants through the public interface. The behaviour that needs no
+//! other lane's code is tested beside the code, in `src/run/*_tests.rs`.
+
+use nanocrick::savepoint::{image, CommitHeader, FsStorage};
+use nanocrick::{FileSink, FileSource, NcError, RunReport, SavepointHeader, StateTable, WireRecord};
+use nc_abi::{bytemuck, bytemuck::Zeroable, status};
+use nc_dst::{SimSink, SimSource, SimStorage, SimWorld, SinkKind};
+use nc_gym_card::run::{assemble, check_images, run_constants, run_tag, start, Expected, Images, NoWrappers, Options, Seams, Topology, Verdict, Wrappers};
+use nc_gym_card::settle::Settlement;
+use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, tick};
+use nc_gym_card::wire::{Leg, RunConstants, RunParams, DAY_NS};
+use nc_gym_card::world::{ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, WorldCounts, WorldParams};
+use sha2::{Digest, Sha256};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+use std::sync::Arc;
+
+/// 2028-01-01.
+const START_DAY: u32 = 21_184;
+/// A base in a directory that does not exist.
+const BASE: &str = "/run-assemble/no-such-directory/sp";
+
+/// `A = 3`, two days of one month, `N = 2`, `I = 2`: AUTH 1 to 3, LEDGER 4 to 6, STATEMENT 7 to 9, APPROVAL 10 to 15.
+/// The lines `statements_per_account` and `slot_count` are wrong on purpose.
+fn manifest() -> Manifest {
+    Manifest {
+        generator_version: 1,
+        rules_version: 1,
+        params: WorldParams {
+            seed: 7,
+            accounts: 3,
+            start_date: START_DAY,
+            end_date: START_DAY + 1,
+            settlement_period_s: 3_600,
+            approvals_per_account: 2,
+            issuers: 2,
+            merchants: 5,
+            limit_bands: vec![LimitBand { weight: 1, low: 10_000, high: 10_000 }],
+            limit_step: 10_000,
+            cycle_day_min: 1,
+            cycle_day_max: 28,
+            activity_classes: vec![ActivityClass { weight: 1, rate: 1_000 }],
+            candidates_per_day: 24,
+            hour_weights: vec![1; 24],
+            burst_permille: 0,
+            burst_size_min: 2,
+            burst_size_max: 2,
+            burst_gap_max_s: 1,
+            categories: vec![Category { code: 5_411, weight: 1, low: 1, high: 100 }],
+            submission_step_s: 900,
+            clearing_lag_weights: vec![1],
+            prompt_permille: 0,
+            prompt_max_s: 60,
+        },
+        statements_per_account: 9,
+        slot_count: 999,
+        records: RecordCounts::default(),
+        world: WorldCounts::default(),
+        ingress_bytes: 0,
+        ingress_sha256: [0; 32],
+        derivation: Derivation::None,
+    }
+}
+
+fn first_eight(bytes: &[u8]) -> u64 {
+    u64::from_le_bytes(bytes[..8].try_into().unwrap())
+}
+
+/// The default world's manifest as `world-design.md` §6.1 prints it.
+const PRINTED: &str = "\
+format = 1
+kind = well-formed
+generator_version = 1
+rules_version = 1
+seed = 4341524459454152
+accounts = 1000
+start_date = 2028-01-01
+end_date = 2028-01-31
+settlement_period_s = 3600
+approvals_per_account = 256
+issuers = 4
+merchants = 500
+limit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000
+limit_step = 10000
+cycle_day_min = 1
+cycle_day_max = 28
+activity_classes = 60:300,30:1200,10:4000
+candidates_per_day = 24
+hour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3
+burst_permille = 5
+burst_size_min = 2
+burst_size_max = 20
+burst_gap_max_s = 90
+categories = 5411:30:500:20000,5812:22:800:12000,5541:12:1500:9000,5999:12:500:25000,4111:10:200:1000,4899:8:500:6000,5732:4:2000:150000,4511:2:8000:120000
+submission_step_s = 900
+clearing_lag_weights = 55,30,10,3,2
+prompt_permille = 20
+prompt_max_s = 600
+statements_per_account = 1
+slot_count = 259001
+records_total = 81955
+records_account_open = 1000
+records_auth_decide = 30131
+records_auth_record = 30131
+records_clearing = 19915
+records_tick = 745
+records_checkpoint = 32
+records_end_of_stream = 1
+records_other = 0
+requests = 30131
+requests_expected_approved = 20734
+requests_expected_declined = 9397
+clearings = 19915
+clearings_beyond_range = 819
+ingress_bytes = 10490240
+ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2
+";
+
+// ---------------------------------------------------------------- the run constants
+
+// @spec NC-GYM-CARD-ENGINE-RUN-005
+#[test]
+#[ignore = "needs lane world-params"]
+fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_file() {
+    let hash = Sha256::digest(PRINTED.as_bytes());
+    let parsed = Manifest::parse(PRINTED.as_bytes()).unwrap();
+    assert_eq!(run_tag(&parsed), first_eight(&hash));
+    // The same value, computed once with another program.
+    assert_eq!(run_tag(&parsed), 0xdb04_e9d2_645c_daa2);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098
+#[test]
+#[ignore = "needs lanes wire, world-params"]
+fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
+    let mut m = manifest();
+    let c = run_constants(&m).unwrap();
+    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, run_tag: run_tag(&m) };
+    assert_eq!(*c.params(), want);
+    assert_eq!((c.statements(), c.slot_count()), (1, 16));
+    // 2028-01-31 to 2028-03-01: 31 days that touch three months.
+    m.params.start_date = START_DAY + 30;
+    m.params.end_date = START_DAY + 60;
+    let c = run_constants(&m).unwrap();
+    assert_eq!((c.params().days, c.statements(), c.slot_count()), (31, 3, 1 + 3 * (2 + 3 + 2)));
+}
+
+/// No requirement line: the doc comment of `run_constants` promises it.
+#[test]
+#[ignore = "needs lanes wire, world-params, run-start"]
+fn parameters_the_rules_refuse_give_the_manifest_error() {
+    let mut m = manifest();
+    m.params.accounts = 0;
+    let e = run_constants(&m).unwrap_err();
+    assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65));
+}
+
+// ---------------------------------------------------------------- the signatures
+
+/// The text between `open` and `close` after `from`, without comments and with single spaces.
+fn section(source: &str, from: &str, open: char, close: &str) -> String {
+    let rest = &source[source.find(from).unwrap_or_else(|| panic!("{from} is missing"))..];
+    let rest = &rest[rest.find(open).unwrap() + 1..];
+    let body = &rest[..rest.find(close).unwrap()];
+    let lines = body.lines().map(str::trim).filter(|l| !l.starts_with("//"));
+    lines.flat_map(str::split_whitespace).collect::<Vec<_>>().join(" ").trim_end_matches(',').to_string()
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-004
+#[test]
+fn no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant() {
+    let (assemble, images) = (include_str!("../src/run/assemble.rs"), include_str!("../src/run/images.rs"));
+    let (start, options) = (include_str!("../src/run/start.rs"), include_str!("../src/run/options.rs"));
+    let parameters = |source, name| section(source, &format!("pub fn {name}<"), '(', ") ->");
+    assert_eq!(
+        parameters(assemble, "assemble"),
+        "manifest: &Manifest, options: &Options, base: &Path, seams: Seams<S, E, D, St>, wrap_tick: F"
+    );
+    assert_eq!(parameters(images, "check_images"), "storage: &mut St, base: &Path, manifest: &Manifest, ingress: &mut dyn Source");
+    assert_eq!(parameters(start, "start"), "dir: &Path, options: &Options, expected: &Expected, wrappers: &mut W");
+    let fields = |source, name| section(source, &format!("pub struct {name}"), '{', "\n}");
+    assert_eq!(fields(assemble, "Seams"), "pub source: S, pub egress: E, pub dlq: D, pub storage: St");
+    assert_eq!(fields(options, "Options"), "pub topology: Topology, pub stop_at_epoch: Option<u64>");
+    assert_eq!(
+        fields(options, "Topology"),
+        "pub partition: Option<Vec<usize>>, pub batch_size: Option<usize>, pub ring_capacity: Option<usize>, pub verify_ownership: bool"
+    );
+    assert_eq!(fields(options, "Expected"), "pub last_epoch: Option<u64>, pub egress_records: Option<u64>, pub dead_letters: Option<u64>");
+}
+
+// ---------------------------------------------------------------- assemble
+
+fn sim_seams(world: &SimWorld, records: Vec<WireRecord>) -> Seams<SimSource, SimSink, SimSink, SimStorage> {
+    Seams {
+        source: SimSource::new(world, records.into()),
+        egress: SimSink::new(world, SinkKind::Egress),
+        dlq: SimSink::new(world, SinkKind::Dlq),
+        storage: SimStorage::new(world),
+    }
+}
+
+/// One TICK, the CHECKPOINT of epoch 1 and the end.
+fn shortest_stream() -> Vec<WireRecord> {
+    let at = u64::from(START_DAY) * DAY_NS;
+    let control = |status_flag, sequence_id, timestamp_ns| {
+        let mut r = WireRecord::zeroed();
+        r.status_flag = status_flag;
+        r.sequence_id = sequence_id;
+        r.timestamp_ns = timestamp_ns;
+        r
+    };
+    vec![control(status::TICK, 1, at), control(status::CHECKPOINT, 1, at + 1), control(status::END_OF_STREAM, 0, at + 2)]
+}
+
+fn run_in(world: &SimWorld, m: &Manifest, records: Vec<WireRecord>) -> RunReport {
+    assemble(m, &Options::default(), Path::new(BASE), sim_seams(world, records), Ok).unwrap().run().unwrap()
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-001, NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003
+#[test]
+#[ignore = "needs lanes wire, world-params, ops, settle"]
+fn the_operators_and_settlement_work_under_the_constants_of_the_manifest() {
+    let m = manifest();
+    let (start_ns, end_ns) = (u64::from(START_DAY) * DAY_NS, u64::from(START_DAY + 2) * DAY_NS);
+    let open_ns = start_ns - DAY_NS;
+    let request = |sequence_id, account_slot, approval_slot, issuer| {
+        Leg { sequence_id, timestamp_ns: start_ns, amount: 100, account_slot, approval_slot, merchant: 1, mcc: 5_411, issuer }.auth_decide()
+    };
+    let records = vec![
+        // The last account, at the first moment of the day before the range.
+        account_open(1, open_ns, 3, 10_000, 1),
+        // One past the last account; just before that moment; at the end of the range; just before it.
+        account_open(2, open_ns, 4, 10_000, 1),
+        account_open(3, open_ns - 1, 2, 10_000, 1),
+        account_open(4, end_ns, 2, 10_000, 1),
+        account_open(5, end_ns - 1, 2, 10_000, 1),
+        // Account 2's last approval, routed to issuer 1 + 2 mod 2.
+        request(6, 3, 15, 1),
+        // Account 1 belongs to issuer 2: declined, then approved.
+        request(7, 2, 12, 1),
+        request(8, 2, 13, 2),
+        // The first approval of account 2 is not in the block of account 1.
+        request(9, 2, 14, 2),
+        tick(1, start_ns),
+        checkpoint(1, start_ns + 1),
+        end_of_stream(start_ns + 2),
+    ];
+    let world = SimWorld::new();
+    let report = run_in(&world, &m, records);
+    assert_eq!(report.last_epoch, 1);
+    let w = world.lock();
+    assert_eq!(w.egress.iter().map(|r| r.sequence_id).collect::<Vec<_>>(), [6, 8]);
+    let dead: Vec<(u64, u16)> = w.dlq.iter().map(|r| (r.sequence_id, r.dlq_reason)).collect();
+    assert_eq!(dead, [2, 3, 4, 9].map(|id| (id, nc_abi::dlq::OPERATOR_REJECT)));
+    let bytes = w.files.get(Path::new(&format!("{BASE}.a"))).or(w.files.get(Path::new(&format!("{BASE}.b")))).unwrap();
+    let header: SavepointHeader = bytemuck::pod_read_unaligned(&bytes[..128]);
+    assert_eq!((header.profile_id, header.slot_count), (0x8020, 16));
+    assert_eq!(first_eight(&bytes[4096..]), run_tag(&m), "slot 0 carries the run tag");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-016
+#[test]
+#[ignore = "needs lanes wire, world-params, ops, settle"]
+fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants() {
+    let m = manifest();
+    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, run_tag: run_tag(&m) };
+    let want = Settlement::new(RunConstants::new(&days).unwrap());
+    let (calls, ticks) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
+    let (counted, seen) = (calls.clone(), ticks.clone());
+    let wrap = move |mut inner: Settlement| {
+        counted.fetch_add(1, SeqCst);
+        assert_eq!(format!("{inner:?}"), format!("{want:?}"));
+        Ok(move |tick: u64, timestamp_ns: u64, table: &StateTable| {
+            seen.fetch_add(1, SeqCst);
+            nanocrick::TickHandler::on_tick(&mut inner, tick, timestamp_ns, table)
+        })
+    };
+    let world = SimWorld::new();
+    let pipeline = assemble(&m, &Options::default(), Path::new(BASE), sim_seams(&world, shortest_stream()), wrap).unwrap();
+    assert_eq!((calls.load(SeqCst), ticks.load(SeqCst)), (1, 0));
+    pipeline.run().unwrap();
+    assert_eq!((calls.load(SeqCst), ticks.load(SeqCst)), (1, 1));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-100
+#[test]
+#[ignore = "needs lanes wire, world-params, ops"]
+fn an_error_of_the_tick_function_is_returned_as_it_is() {
+    let wrap = |_: Settlement| -> Result<Settlement, NcError> {
+        let mut e = NcError::new("NC-E-USAGE", "the wrapper's own words");
+        (e.code, e.exit_code, e.sequence_id) = ("TEST-E-WRAPPER", 99, Some(5));
+        Err(e)
+    };
+    let Err(e) = assemble(&manifest(), &Options::default(), Path::new(BASE), sim_seams(&SimWorld::new(), Vec::new()), wrap) else {
+        panic!("a pipeline was built");
+    };
+    assert_eq!((e.code, e.exit_code, e.detail.as_str(), e.sequence_id), ("TEST-E-WRAPPER", 99, "the wrapper's own words", Some(5)));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-011
+#[test]
+#[ignore = "needs lanes wire, world-params, ops"]
+fn assemble_returns_the_engines_partition_error() {
+    let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
+    let Err(e) = assemble(&manifest(), &options, Path::new(BASE), sim_seams(&SimWorld::new(), Vec::new()), Ok) else {
+        panic!("a pipeline was built");
+    };
+    assert_eq!((e.code, e.exit_code), ("NC-E-PARTITION", 78));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-018
+#[test]
+#[ignore = "needs lanes wire, world-params, ops"]
+fn assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory() {
+    let dir = fresh_dir("assembling-touches-nothing");
+    std::fs::write(dir.join("ingress.bin"), b"").unwrap();
+    let seams = Seams {
+        source: FileSource::open(&dir.join("ingress.bin")).unwrap(),
+        egress: FileSink::open_lazy(&dir.join("egress.bin")).unwrap(),
+        dlq: FileSink::open_lazy(&dir.join("dlq.bin")).unwrap(),
+        storage: FsStorage,
+    };
+    let pipeline = assemble(&manifest(), &Options::default(), &dir.join("sp"), seams, Ok).unwrap();
+    assert_eq!(listing(&dir), ["ingress.bin"]);
+    drop(pipeline);
+    assert_eq!(listing(&dir), ["ingress.bin"]);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-019
+#[test]
+#[ignore = "needs lanes wire, world-params, ops"]
+fn what_start_would_refuse_is_still_assembled() {
+    // The manifest already has wrong derived lines, and describes a stream of no bytes.
+    let mut other_rules = manifest();
+    other_rules.rules_version = 99;
+    for m in [manifest(), other_rules] {
+        // A stream without an end, no stream, and a stream beside an image of another run and one that is not valid.
+        for records in [shortest_stream()[..1].to_vec(), Vec::new(), shortest_stream()] {
+            let world = SimWorld::new();
+            world.lock().files.put(Path::new(&format!("{BASE}.a")), an_image(17, 2, 5, 1));
+            world.lock().files.put(Path::new(&format!("{BASE}.b")), b"not an image".to_vec());
+            assert!(assemble(&m, &Options::default(), Path::new(BASE), sim_seams(&world, records), Ok).is_ok());
+        }
+    }
+}
+
+// ---------------------------------------------------------------- check_images
+
+/// An image of epoch 1 whose slot 0 begins with `tag`.
+fn an_image(slot_count: u64, offset: u64, barrier_timestamp_ns: u64, tag: u64) -> Vec<u8> {
+    let table = StateTable::new(slot_count);
+    let mut world = [0; 64];
+    world[..8].copy_from_slice(&tag.to_le_bytes());
+    table.write_slot(0, &world);
+    let header = CommitHeader {
+        epoch_id: 1,
+        ingress_record_offset: offset,
+        egress_record_offset: 0,
+        dlq_record_offset: 0,
+        barrier_timestamp_ns,
+        slab_write_offset: 0,
+    };
+    image(&table, 0x8020, &header)
+}
+
+fn check(world: &SimWorld, base: &Path) -> Result<Images, (&'static str, i32, String)> {
+    let mut source = SimSource::new(world, shortest_stream().into());
+    check_images(&mut SimStorage::new(world), base, &manifest(), &mut source).map_err(|e| (e.code, e.exit_code, e.detail))
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-048, NC-GYM-CARD-ENGINE-RUN-049, NC-GYM-CARD-ENGINE-RUN-108, NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055, NC-GYM-CARD-ENGINE-RUN-056
+#[test]
+#[ignore = "needs lanes wire, world-params, run-start"]
+fn check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_leaf() {
+    let tag = run_tag(&manifest());
+    let barrier = shortest_stream()[1].timestamp_ns;
+    let judge = |bytes: Option<Vec<u8>>| {
+        let world = SimWorld::new();
+        if let Some(bytes) = bytes {
+            world.lock().files.put(Path::new(&format!("{BASE}.b")), bytes);
+        }
+        check(&world, Path::new(BASE))
+    };
+    assert_eq!(judge(None), Ok(Images::Absent));
+    assert_eq!(judge(Some(b"not an image".to_vec())), Ok(Images::Invalid));
+    assert_eq!(judge(Some(an_image(16, 2, barrier, tag))), Ok(Images::Valid));
+    let foreign = [
+        // The slot count of the manifest's own line is not the run's.
+        an_image(999, 2, barrier, tag),
+        an_image(16, 0, barrier, tag),
+        an_image(16, 4, barrier, tag),
+        an_image(16, 2, barrier + 1, tag),
+        an_image(16, 2, barrier, tag ^ 1),
+    ];
+    for (i, bytes) in foreign.into_iter().enumerate() {
+        let (code, exit_code, _) = judge(Some(bytes)).unwrap_err();
+        assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "image {i}");
+    }
+    let (code, exit_code, detail) = judge(Some(an_image(16, 2, barrier, 0))).unwrap_err();
+    assert_eq!((code, exit_code), ("CARD-E-IMAGE-UNTAGGED", 65));
+    assert!(detail.contains("started over from the first record"), "{detail}");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-059
+#[test]
+#[ignore = "needs lanes wire, world-params"]
+fn image_files_the_given_storage_does_not_show_are_not_found() {
+    let dir = fresh_dir("images-only-through-the-storage");
+    std::fs::write(dir.join("sp.a"), an_image(17, 2, 5, 1)).unwrap();
+    std::fs::write(dir.join("sp.b"), b"not an image").unwrap();
+    assert_eq!(check(&SimWorld::new(), &dir.join("sp")), Ok(Images::Absent));
+}
+
+// ---------------------------------------------------------------- through `start`
+
+fn fresh_dir(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("run-assemble").join(name);
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn listing(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    names.sort();
+    names
+}
+
+/// A run directory `start` accepts, with the shortest stream, and its manifest.
+fn run_dir(name: &str) -> (PathBuf, Manifest) {
+    let dir = fresh_dir(name);
+    let records = shortest_stream();
+    let bytes: Vec<u8> = records.iter().flat_map(|r| bytemuck::bytes_of(r).to_vec()).collect();
+    let mut m = manifest();
+    m.statements_per_account = 1;
+    m.slot_count = 16;
+    m.records = RecordCounts { total: 3, tick: 1, checkpoint: 1, end_of_stream: 1, ..RecordCounts::default() };
+    m.ingress_bytes = bytes.len() as u64;
+    m.ingress_sha256 = Sha256::digest(&bytes).into();
+    std::fs::write(dir.join("ingress.bin"), bytes).unwrap();
+    std::fs::write(dir.join("ingress.manifest"), m.to_bytes()).unwrap();
+    (dir, m)
+}
+
+fn refusal_of_start(dir: &Path) -> (&'static str, i32) {
+    let e = start(dir, &Options::default(), &Expected::default(), &mut NoWrappers).unwrap_err();
+    (e.code, e.exit_code)
+}
+
+/// Compiles only when `NoWrappers` hands on the plain files, storage and settlement.
+fn wraps_nothing<W>(_: &W)
+where
+    W: Wrappers<Source = FileSource, Egress = FileSink, Dlq = FileSink, Storage = FsStorage, Tick = Settlement>,
+{
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-017
+#[test]
+#[ignore = "needs lanes wire, world-params, ops, settle, run-start"]
+fn without_wrappers_the_run_uses_the_plain_files_and_settlement_itself() {
+    wraps_nothing(&NoWrappers);
+    let (dir, m) = run_dir("no-wrappers");
+    let outcome = start(&dir, &Options::default(), &Expected::default(), &mut NoWrappers).unwrap();
+    assert_eq!(outcome.verdict, Verdict::Pass);
+    assert_eq!(outcome.report.records_in, 3);
+    let image = std::fs::read(dir.join("sp.a")).or_else(|_| std::fs::read(dir.join("sp.b"))).unwrap();
+    assert_eq!(first_eight(&image[4096..]), run_tag(&m), "settlement ran");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-063
+#[test]
+#[ignore = "needs lanes wire, world-params, run-start"]
+fn start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream() {
+    for name in ["sp.a", "sp.b"] {
+        let (dir, m) = run_dir(&format!("foreign-{name}"));
+        std::fs::write(dir.join(name), an_image(16, 2, shortest_stream()[1].timestamp_ns, run_tag(&m) ^ 1)).unwrap();
+        assert_eq!(refusal_of_start(&dir), ("CARD-E-IMAGE-FOREIGN", 65), "{name}");
+        // The same directory with a stream that lacks its end is refused for that.
+        let short: Vec<u8> = shortest_stream()[..2].iter().flat_map(|r| bytemuck::bytes_of(r).to_vec()).collect();
+        let mut m = m;
+        m.ingress_bytes = short.len() as u64;
+        m.ingress_sha256 = Sha256::digest(&short).into();
+        std::fs::write(dir.join("ingress.bin"), short).unwrap();
+        std::fs::write(dir.join("ingress.manifest"), m.to_bytes()).unwrap();
+        assert_eq!(refusal_of_start(&dir), ("CARD-E-STREAM-END", 65), "{name}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-112
+#[test]
+#[ignore = "needs lanes wire, world-params, run-start"]
+fn start_refuses_a_valid_image_without_both_sinks() {
+    for (i, present) in [&[][..], &["egress.bin"], &["dlq.bin"]].into_iter().enumerate() {
+        let (dir, m) = run_dir(&format!("missing-sink-{i}"));
+        std::fs::write(dir.join("sp.a"), an_image(16, 2, shortest_stream()[1].timestamp_ns, run_tag(&m))).unwrap();
+        for name in present {
+            std::fs::write(dir.join(name), b"").unwrap();
+        }
+        assert_eq!(refusal_of_start(&dir), ("CARD-E-SINK-MISSING", 65), "present: {present:?}");
+    }
+}

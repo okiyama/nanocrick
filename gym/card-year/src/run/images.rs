@@ -28,3 +28,36 @@ pub fn check_images<St: Storage>(
     let _ = (storage, base, manifest, ingress);
     todo!()
 }
+
+/// What an image must name to belong to a run (§5.4, step 7).
+#[allow(dead_code)] // used by `check_images` once that is implemented
+#[derive(Clone, Copy, Debug)]
+struct RunKey {
+    /// The slot count derived from the manifest's parameters.
+    slot_count: u64,
+    /// `RUN_TAG`.
+    run_tag: u64,
+}
+
+/// Why the check failed; [`check_images`] gives each its code name of §5.6.
+#[allow(dead_code)] // used by `check_images` once that is implemented
+#[derive(Debug)]
+enum Refusal {
+    /// `CARD-E-IMAGE-FOREIGN`, with the message.
+    Foreign(String),
+    /// `CARD-E-IMAGE-UNTAGGED`, with the message.
+    Untagged(String),
+    /// An error of the engine's own naming, `NC-E-IO`.
+    Engine(NcError),
+}
+
+/// [`check_images`] for a run already reduced to its key.
+#[allow(dead_code)] // called by `check_images` once that is implemented
+fn judge_pair<St: Storage>(storage: &mut St, base: &Path, run: RunKey, ingress: &mut dyn Source) -> Result<Images, Refusal> {
+    let _ = (storage, base, run, ingress);
+    todo!()
+}
+
+#[cfg(test)]
+#[path = "images_tests.rs"]
+mod tests;

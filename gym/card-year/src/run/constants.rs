@@ -25,3 +25,7 @@ pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
     let _ = manifest;
     todo!()
 }
+
+#[cfg(test)]
+#[path = "constants_tests.rs"]
+mod tests;
