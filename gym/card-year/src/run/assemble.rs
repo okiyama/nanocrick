@@ -10,6 +10,8 @@ use nanocrick::savepoint::Storage;
 use nanocrick::{NcError, Operator, Pipeline, Sink, Source, TickHandler};
 use std::path::Path;
 
+pub mod addressed;
+
 /// The four file seams of a pipeline (§5.1; RUN-012).
 pub struct Seams<S, E, D, St> {
     /// The ingress.
@@ -24,7 +26,8 @@ pub struct Seams<S, E, D, St> {
 
 /// Builds the pipeline of §2 and returns it. Opens no file, checks no file and takes no lock (§5.1;
 /// RUN-001 to RUN-019, RUN-098 to RUN-100). `base` is the savepoint base path. `wrap_tick` is called once
-/// with the run's `Settlement`; a caller without a wrapper passes `Ok`.
+/// with the run's `Settlement`; a caller without a wrapper passes `Ok`. The source is given to the engine inside
+/// the wrapper that tells `Settlement` which approvals the records address (§4.1).
 // @spec NC-GYM-CARD-ENGINE-RUN-001, NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-004, NC-GYM-CARD-ENGINE-RUN-011, NC-GYM-CARD-ENGINE-RUN-012, NC-GYM-CARD-ENGINE-RUN-013, NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-018, NC-GYM-CARD-ENGINE-RUN-019, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-100, NC-GYM-CARD-ENGINE-RUN-143, NC-GYM-CARD-ENGINE-RUN-145
 pub fn assemble<S, E, D, St, T, F>(
     manifest: &Manifest,
@@ -42,8 +45,10 @@ where
     F: FnOnce(Settlement) -> Result<T, NcError>,
 {
     let constants = run_constants(manifest)?;
-    let tick = wrap_tick(Settlement::new(constants))?;
-    build_with(constants.slot_count(), chain(&constants), options, base, seams, tick)
+    let Seams { source, egress, dlq, storage } = seams;
+    let (source, settlement) = Settlement::with_source(constants, source);
+    let tick = wrap_tick(settlement)?;
+    build_with(constants.slot_count(), chain(&constants), options, base, Seams { source, egress, dlq, storage }, tick)
 }
 
 /// The builder calls of §2 for a chain and a handler that are already made. [`assemble`] is the one caller

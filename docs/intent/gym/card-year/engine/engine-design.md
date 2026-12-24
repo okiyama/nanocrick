@@ -36,7 +36,8 @@ FileSource ─► host validation ─► card.edge ─► card.network ─► ca
 | `partition` | any composition of 3: `3`, `2,1`, `1,2`, `1,1,1`; default `3` |
 | `batch_size`, `ring_capacity`, `verify_ownership` | the caller's; the engine's defaults otherwise, which leave ownership verification off |
 | `tick_handler` | `Settlement` (§4) |
-| `source`, `sink`, `dlq`, `storage` | the caller's (§5.1) |
+| `source` | the caller's (§5.1), inside a wrapper that notes the approval slots its records address (§4.1) |
+| `sink`, `dlq`, `storage` | the caller's (§5.1) |
 | `savepoint` | the caller's base path; `<dir>/sp` in a run directory (§5.3) |
 | `stop_at_epoch` | the caller's; none otherwise |
 
@@ -122,16 +123,27 @@ It is the last operator, the only one that may emit. An operator added later goe
 
 ### 4.1 Finding the work
 
-The slice scans. At an effective TICK the handler visits the accounts in ascending order. For each it closes the window, then walks the account's block of `N` approval slots once, applying the confirm and post rules and accumulating into the account's LEDGER slot, and at `R = 2` credits what `payments_window` holds. The closed days and the open-to-buy pass follow. For each closed day the due tests of all accounts come first, at `R = 2`, and the cycle closes after them, in the order of `rules-design.md` §6.1. A due test reads the account's LEDGER slot and the STATEMENT slot of its last statement, and no other statement. Which one is last follows from `cycles_closed` as it stands when the day is processed, so when one step closes several days, a statement cut for an earlier one of them can be the one tested. The AUTH slots, the LEDGER slots and the approval blocks are each a contiguous range in account order, so the scan is three forward walks. The bounds of §4.3 are checked in a pass of their own before it. An ignored TICK touches slot 0 only.
+At an effective TICK the handler visits the accounts in ascending order. For each it closes the window, applies the confirm and post rules to the approvals that can be due, accumulating into the account's LEDGER slot, and at `R = 2` credits what `payments_window` holds. The closed days and the open-to-buy pass follow. For each closed day the due tests of all accounts come first, at `R = 2`, and the cycle closes after them, in the order of `rules-design.md` §6.1. A due test reads the account's LEDGER slot and the STATEMENT slot of its last statement, and no other statement. Which one is last follows from `cycles_closed` as it stands when the day is processed. A statement cut in the step becomes the last one, and its own due day lies after the step. The bounds of §4.3 are checked in a pass of their own before the first write. An ignored TICK touches slot 0 only.
 
-The scan is the definition of correct work finding. A later index of the approvals that need settlement may replace it, since `NC-CORE-RT-083` permits memory that equals what a rebuild from the table would give. It concerns approvals only: payments wait in the LEDGER slot, which every step visits. The conditions are:
+**Which approvals can be due.** An approval is *due* when, after the window close, the confirm or the post rule of `rules-design.md` §6.3 applies to it. Nearly none is: a year holds millions of approval slots, and an hour brings some hundred legs. No range of request numbers contains the due ones. An approval stays open until its clearing, days later, and a leg may address any approval at any time and leaves no trace on the account's AUTH slot. What does hold is this:
 
-- its content equals what a scan of the table at the start of the call would give;
-- it is rebuilt by a scan at the handler's first call in a process, which covers a restore;
-- hints from the source about which slots were addressed may decide only when an entry is refreshed, never what it holds;
-- a test runs both and compares every slot after every TICK.
+- after a settlement step no approval is due (`NC-GYM-CARD-RULES-INV-016`, claimed at clean barriers), unless a clearing of 0 cents was posted, which no accepted record carries (`NC-GYM-CARD-RULES-WIRE-073`);
+- until the next step, an approval becomes due only through an `AUTH_RECORD` or `CLEARING` addressed to it, or because the step closes a window that contains its number.
 
-They become requirements in the change that introduces an index.
+The handler therefore visits the approvals of each account's window and the approvals that legs have addressed since they were last settled. Every other visit would find nothing to do.
+
+**The addressed slots.** `assemble` puts a wrapper around the caller's source. For each record of a `pull` that has the `category_code` of an `AUTH_RECORD` or `CLEARING` and the id of an APPROVAL slot in `domain_id`, it notes that slot in a queue it shares with the handler. It judges nothing else, so slots of records that are dead-lettered later are noted as well; a visit finds them not due. When the handler runs, every record of an earlier `pull` has been processed (`NC-CORE-RT-027`, `NC-CORE-RT-084`), and the current one may hold records that stand after the TICK. An effective TICK reads all noted slots and forgets those of earlier pulls. Those of the current pull stay for the next TICK, because their legs may not have been applied yet. An ignored TICK reads and forgets nothing. No TICK is noted, so one that is dead-lettered makes no difference.
+
+**The full scan.** The handler visits all `A × N` approvals instead
+
+- at the first effective TICK of a process, fresh or resumed: what stood before the resume point is known from the table alone;
+- when the queue was full and a slot was not noted, until every pull with such a slot has been processed;
+- after a step that left an approval due;
+- always, when it was made without a source (`Settlement::new`). A direct call then gives the result of the rules for any table.
+
+The queue holds 65,536 slots, sixteen times the engine's default batch, and so does the handler's copy of it. Both are allocated once, when the pipeline is assembled. A stream without TICKs fills the queue and costs one scan at its next TICK. A batch size that lets one pull bring more slots than that turns the steps of such pulls into scans.
+
+**The check on the index.** In a build with debug assertions, a step that does not scan looks at every approval as well, before its first write, and panics with the slot and the TICK's timestamp when one is due that it was not going to visit. Every test that runs a pipeline in such a build compares the index with the scan at every TICK. A release build relies on the index alone; there a missed approval would show as a violation of `NC-GYM-CARD-RULES-INV-016` at the next clean barrier and as a difference from the oracle.
 
 ### 4.2 Determinism and continuity
 
@@ -144,7 +156,9 @@ They become requirements in the change that introduces an index.
 | every other quantity | the slots |
 | `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C`, `RUN_TAG` | constants taken from the manifest at construction (§5.1) |
 
-The slice's handler keeps no variable between calls. After a restore the WORLD slot says which TICK was last, so replayed TICKs repeat the interrupted run exactly. A TICK already contained in the savepoint is never replayed, because the resume offset lies after it.
+What the handler keeps between calls is the queue of §4.1 and the mark that the next step must scan. Neither is an input: they decide which approvals are visited, a visit reads what it needs from the table, and a visit to an approval that is not due writes nothing. As long as every due approval is visited, the writes are those of a full scan, a function of the TICK and the table. That is the hint `NC-CORE-RT-083` admits, a repetition of what the stream has already said. It breaks when something other than a leg or this handler changes an approval between two TICKs, when records reach the operators past the noting source, or when the engine pulls again before a TICK of the previous pull is handled.
+
+After a restore the WORLD slot says which TICK was last, so replayed TICKs repeat the interrupted run exactly. A TICK already contained in the savepoint is never replayed, because the resume offset lies after it.
 
 The handler writes `RUN_TAG` without comparing it with the tag it finds. Whether the table belongs to the run is settled before the pipeline starts (§5.4), when a refusal still changes nothing.
 
@@ -160,12 +174,14 @@ It reads and writes any slot through `StateTable`; operator masks do not apply t
 | STATEMENT | `0..41` | `41` (`flags`), `44..56` (`minimum_due`, `payments`) |
 | APPROVAL | `48..64` except the reserved byte 51 | — |
 
-The handler credits all 48 bits of `payments_window`. The field is written by an operator and by the handler, but never at the same time: the runtime drains the chain before it calls the handler (`NC-CORE-RT-027`). `payment_next` stays the operator's. Settlement leaves it, so a payment repeated in a later window is still recognised. The handler allocates nothing, reads no clock and performs no I/O.
+The handler credits all 48 bits of `payments_window`. The field is written by an operator and by the handler, but never at the same time: the runtime drains the chain before it calls the handler (`NC-CORE-RT-027`). `payment_next` stays the operator's. Settlement leaves it, so a payment repeated in a later window is still recognised. The handler allocates nothing, the queue included, reads no clock and performs no I/O.
 
 Sums and differences that the handler stores wrap at the width of their field, and its comparisons are exact, as in the operators (§3.4). No call panics for any content of the table, except on two bounds that the handler asserts in every build:
 
 - `window_base <= window_next <= N` for every account;
 - `cycles_closed <= C` for every account, open or not, and whether or not its cycle day closes in this step.
+
+In a build with debug assertions the check on the index (§4.1) can panic too, also before the first write.
 
 An account whose `cycles_closed` equals `C` and whose cycle day closes breaks no bound: its close is skipped (`NC-GYM-CARD-RULES-STMT-010`).
 
@@ -559,6 +575,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | Egress and dead letters in ingress order from one stage (`NC-CORE-RT-012`) | both files are predictable record by record |
 | Drain before and exclusive run during a handled TICK (`NC-CORE-RT-027`) | settlement sees whole windows |
 | Handler purity (`NC-CORE-RT-083`) | §4.2 |
+| No new pull before the records of the last one are handed on (`NC-CORE-RT-084`) | which noted slots a TICK may forget (§4.1) |
 | End of input never commits (`NC-CORE-STATE-024`) | the check on the stream's end (§5.4) |
 | No valid image is refused with the sinks untouched (`NC-CORE-STATE-032`, `NC-CORE-STATE-076`) | step 7 leaves that refusal to the engine |
 | Restore under any partition, batch size and ring capacity (`NC-CORE-RT-070`, `NC-CORE-STATE-069`) | a killed run may resume in another topology |
@@ -577,7 +594,10 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **One handler for both versions** | `Settlement`, with the version 2 parts under `R` | A second handler type | The parts the versions share stay one text, and `assemble` hands its caller's wrapper one type. |
 | **Finding the statements that fall due** | Every account's last statement, on every closed day | Reading it only when the day of the month is the due day that follows from the account's cycle day | The rules compare the stored `due_day`. The shortcut agrees with that for the tables a stream produces and not for every table. Given up: one read per account and closed day. |
 | **Route result** | `op_scratch[1]` | The issuer repeating the check | It is the engine's channel between operators, and stand-in will use it the same way. |
-| **Work finding** | A scan of all accounts and approval blocks | An index from the start | The scan is short, evidently right, and the reference an index is tested against. |
+| **Work finding** | The approvals of the windows and those addressed by legs; a full scan where these are not known | A full scan at every TICK; the range of request numbers from `window_base` on | The scan reads every approval slot of the run at every TICK to find some hundred. A range misses clearings, which come days after their window. The scan stays as the reference the index is checked against. |
+| **Where the addressed slots are noted** | In the source, before validation | In `card.issuer`; as a new field on AUTH | An operator may touch its record and slot only (`abi-design.md` §9). A field would change the table's bytes, and a leg reaches one slot. |
+| **How long a noted slot is kept** | Until a TICK of a later pull is settled | Up to a marker noted for the TICK itself | A TICK that is dead-lettered leaves a marker no call answers to, and its copy can stand beside a good one. The pull boundary needs no judgement of a record. Given up: slots of the current pull are read again at each of its TICKs. |
+| **A full queue** | One scan or more | A queue that grows; a source that waits | Growth has no bound when TICKs stop. A source that waits for the handler, which waits for a TICK from that source, never ends. |
 | **Run constants** | Taken by `assemble` from the parsed manifest, held by operators and handler | Passed by the caller beside the manifest; stored in the WORLD slot by a first record | Constants from a second source could differ from the manifest's while the tag still matched. An operator cannot read the WORLD slot, so it needs them at construction anyway. |
 | **How the rules version reaches the parts** | A run constant read from the manifest | An option of the caller; a separate assembly for each version | An option could differ from the manifest while the tag still matched. With separate assemblies, what is attacked at one version would not be what runs at the other. |
 | **A rules version that is neither 1 nor 2, given to `assemble`** | Refused with `CARD-E-MANIFEST` | Built, like a manifest with other faults that `start` would refuse; run as the nearest version | The other faults leave a pipeline whose behaviour is defined. Here there are no rules to run by. |
@@ -637,8 +657,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 
 ### Deferred
 
-1. When the scan of §4.1 gives way to an index, and whether the source supplies the hints.
-2. Whether stand-in stays in `card.network` alone or needs a second operator.
+1. Whether stand-in stays in `card.network` alone or needs a second operator.
 
 ## 9. Specification Facets
 
@@ -646,9 +665,10 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 |---|---|
 | `OPS` | §3: operators, masks, scratch, verdicts |
 | `TICK` | §4: the settlement handler |
+| `SETTLE` | §4.1: which approvals a step visits |
 | `RUN` | §2, §5: interface, binding, lock, start and resume, end of run, errors |
 
-Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation are tested with a counting allocator.
+Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation are tested with a counting allocator. `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers of the queue, which lies outside the module that the scan for `Settlement` reads.
 
 ## 10. References
 
