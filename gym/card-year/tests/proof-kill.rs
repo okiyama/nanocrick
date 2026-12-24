@@ -140,10 +140,11 @@ fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivo
     let report = kills::kills(&context).unwrap();
     println!("{}", report.render());
     assert!(report.passed(), "{}", report.render());
-    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2 two runs of explicit plans.
-    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2);
+    // Three schedules over each of two streams of rules version 1, one over `hostile-payments` with a run over its dead
+    // letters, and the fixed plans; over P1, P2 and P21 the fixed and the aimed plans, and over P2 `P2-uncredited`.
+    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1 + 1) + 3 * 2 + 1);
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
-    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1));
+    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2 + 18) + (3 * 2 + 62 + 62 + 61 + 1));
     // The floors are half of what the suite evaluates, and follow it when cases are added.
     for floor in FLOORS.iter().filter(|f| f.suite == Suite::Kills) {
         let (half, set) = (report.assertions[floor.assertion].evaluated / 2, floor.floors[0]);

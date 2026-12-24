@@ -8,7 +8,7 @@ use super::life::{Evidence, Phase};
 use super::parent::{assertion, barrier_list, equals_oracle, kill_run_with, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::pool::{guarded, run_cases};
-use super::predict::Barrier;
+use super::predict::{Barrier, Prediction};
 use super::scale::constants;
 use super::schedule::CommitKind;
 use super::{rundir, CommandEnd, ProofError, Scale, Suite, SuiteContext, SuiteReport};
@@ -17,6 +17,9 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
 
+pub(crate) mod aimed;
+pub(crate) mod floors;
+pub(crate) mod roots;
 #[cfg(test)]
 mod tests;
 
@@ -34,6 +37,10 @@ pub(crate) enum Schedule {
     Survivor0,
     /// The explicit plans of [`uncredited_plans`].
     Uncredited,
+    /// The explicit plans of [`dead_letter_plans`].
+    DeadLetters,
+    /// The explicit plans of [`aimed::plans`].
+    Aimed,
 }
 
 /// One kill run of the suite.
@@ -52,6 +59,8 @@ impl KillCase {
             Schedule::Seeded { seed, .. } => format!("{}-seed-{seed}", self.stream),
             Schedule::Survivor0 => format!("{}-survivor-0", self.stream),
             Schedule::Uncredited => format!("{}-uncredited", self.stream),
+            Schedule::DeadLetters => format!("{}-dead-letters", self.stream),
+            Schedule::Aimed => format!("{}-aimed", self.stream),
         }
     }
 }
@@ -127,6 +136,27 @@ pub(crate) fn uncredited_plans() -> Vec<Plan> {
         topology: PlanTopology { partition: vec![2, 1], batch: 1, ring: 1, ..PlanTopology::default() },
         tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
     }]
+}
+
+/// The explicit plans that kill in the last dead letter of each interval that has one.
+pub(crate) fn dead_letter_plans(_stream: &Prediction) -> Vec<Plan> {
+    todo!()
+}
+
+/// The checks that a case owes beside those of [`tally`], each with the number of times it is made.
+pub(crate) fn owes(_case: &KillCase) -> Vec<(&'static str, u64)> {
+    todo!()
+}
+
+/// Makes the checks on a kill run that has ended: those a finished `killed/` is held to, and whether every check the
+/// case owes was made. Removes `killed/` when all of them passed.
+pub(crate) fn hold(_case: &KillCase, _run: &mut KillRun, _killed: &Path) {
+    todo!()
+}
+
+/// Names the streams whose reference was compared with the oracle.
+pub(crate) fn note_references(_report: &mut SuiteReport, _runs: &[(&'static str, KillRun)]) {
+    todo!()
 }
 
 /// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture.
@@ -367,6 +397,7 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
     let kill = match case.schedule {
         Schedule::Seeded { seed, kills } => KillChoice::Seeded { seed, kills },
         Schedule::Uncredited => KillChoice::Plans(uncredited_plans()),
+        Schedule::DeadLetters | Schedule::Aimed => todo!(),
         Schedule::Survivor0 => {
             let plans = barrier_list(&stream)?.first().and_then(survivor_0_plans);
             KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "no record lies before the first CHECKPOINT"))?)

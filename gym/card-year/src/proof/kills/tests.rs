@@ -12,12 +12,14 @@ use super::*;
 use crate::world::WorldParams;
 use std::collections::BTreeSet;
 
+mod payments;
+
 fn seeded(scale: Scale) -> Vec<(&'static str, u64, u32)> {
     cases(scale)
         .iter()
         .filter_map(|c| match c.schedule {
             Schedule::Seeded { seed, kills } => Some((c.stream, seed, kills)),
-            Schedule::Survivor0 | Schedule::Uncredited => None,
+            Schedule::Survivor0 | Schedule::Uncredited | Schedule::DeadLetters | Schedule::Aimed => None,
         })
         .collect()
 }
@@ -42,7 +44,7 @@ fn each_scale_runs_its_number_of_seeded_schedules_over_each_of_its_streams() {
 }
 
 /// The streams of rules version 2.
-const VERSION_2: [&str; 4] = ["payments", "hostile-payments", "year", "P2"];
+const VERSION_2: [&str; 6] = ["payments", "hostile-payments", "year", "P1", "P2", "P21"];
 
 /// Number of schedules and kills of each, over one stream.
 fn schedules(scale: Scale, stream: &str) -> Vec<u32> {
@@ -53,9 +55,9 @@ fn schedules(scale: Scale, stream: &str) -> Vec<u32> {
 #[test]
 fn each_scale_adds_its_schedules_over_the_streams_of_rules_version_2() {
     let table = |scale| VERSION_2.map(|stream| schedules(scale, stream));
-    assert_eq!(table(Scale::Fast), [vec![], vec![25], vec![], vec![]]);
-    assert_eq!(table(Scale::Release), [vec![25; 5], vec![25; 5], vec![], vec![]]);
-    assert_eq!(table(Scale::Long), [vec![25; 5], vec![25; 5], vec![100], vec![]]);
+    assert_eq!(table(Scale::Fast), [vec![], vec![25], vec![], vec![], vec![], vec![]]);
+    assert_eq!(table(Scale::Release), [vec![25; 5], vec![25; 5], vec![], vec![], vec![], vec![]]);
+    assert_eq!(table(Scale::Long), [vec![25; 5], vec![25; 5], vec![100], vec![], vec![], vec![]]);
 }
 
 /// The first law of rules version 2: what version 1 runs is what it ran before.
@@ -92,7 +94,7 @@ fn the_stream_year_is_the_world_parameter_set_of_that_name_at_rules_version_2_an
 #[test]
 fn every_stream_of_every_scale_can_be_made() {
     // The stream of a payment case is written by hand and is no fixture.
-    for case in cases(Scale::Long).into_iter().filter(|c| c.stream != "P2") {
+    for case in cases(Scale::Long).into_iter().filter(|c| !["P1", "P2", "P21"].contains(&c.stream)) {
         assert!(stream_of(case.stream).is_some(), "{}", case.stream);
     }
     assert_eq!(stream_of("hostile-payments"), fixture("hostile-payments"));
@@ -100,21 +102,21 @@ fn every_stream_of_every_scale_can_be_made() {
 
 // @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-700
 #[test]
-fn the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared() {
+fn the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_its_reference_is_compared() {
     let hour = Some(std::time::Duration::from_secs(3_600));
     for scale in [Scale::Fast, Scale::Release, Scale::Long] {
         for case in cases(scale) {
             let year = case.stream == "year";
-            // The aimed case is compared through its killed run as well (PROOF-725).
-            let keep_killed = year || case.schedule == Schedule::Uncredited;
-            let want = Demands { oracle: case.schedule == Schedule::Survivor0, life_limit: if year { hour } else { None }, keep_killed };
+            // The aimed cases are compared through their killed runs as well (PROOF-725, PROOF-909).
+            let keep_killed = year || matches!(case.schedule, Schedule::Uncredited | Schedule::Aimed);
+            let want = Demands { oracle: year || case.schedule == Schedule::Survivor0, life_limit: if year { hour } else { None }, keep_killed };
             assert_eq!(demands(&case), want, "{}", case.id());
         }
     }
     // Whatever the scale gives, `year` is among the cases of `long`.
     let all = cases(Scale::Long);
     let year: Vec<_> = all.iter().filter(|c| c.stream == "year").map(demands).collect();
-    assert_eq!(year, [Demands { oracle: false, life_limit: hour, keep_killed: true }]);
+    assert_eq!(year, [Demands { oracle: true, life_limit: hour, keep_killed: true }]);
 }
 
 // @spec NC-GYM-CARD-PROOF-664
@@ -459,7 +461,7 @@ fn a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id() {
     let (fast, release, long) = (ids(Scale::Fast), ids(Scale::Release), ids(Scale::Long));
     assert!(fast.is_subset(&release) && release.is_subset(&long));
     // The second summands are the cases over streams of rules version 2.
-    assert_eq!((fast.len(), release.len(), long.len()), (2 * 4 + 2 + 2, 4 * 21 + 2 * 6 + 2, 4 * 101 + 2 + 2 * 6 + 1 + 2), "the ids are distinct");
+    assert_eq!((fast.len(), release.len(), long.len()), (2 * 4 + 3 + 7, 4 * 21 + 2 * 6 + 1 + 7, 4 * 101 + 2 + 2 * 6 + 1 + 1 + 7), "the ids are distinct");
 }
 
 /// A life killed by `kill`, drawn as class `drawn`, with this evidence phase.
