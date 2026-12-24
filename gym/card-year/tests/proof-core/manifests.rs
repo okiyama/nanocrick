@@ -22,6 +22,16 @@ fn damage(manifest: &Path) {
     std::fs::write(manifest, good.replacen(old, &format!("clearings_beyond_range = {}", count + 1), 1)).unwrap();
 }
 
+/// Inode, modification and change time of every entry but the lock files: a file written again with the same bytes shows.
+fn written(dir: &Path) -> Vec<(PathBuf, [i64; 5])> {
+    use std::os::unix::fs::MetadataExt;
+    let stamp = |path: PathBuf| {
+        let m = std::fs::symlink_metadata(dir.join(&path)).unwrap();
+        (path, [m.ino().cast_signed(), m.mtime(), m.mtime_nsec(), m.ctime(), m.ctime_nsec()])
+    };
+    tree_but_locks(dir).into_keys().map(stamp).collect()
+}
+
 /// Runs a command that must refuse with 65, these words in its last line, nothing on stdout and no file of `dir` changed.
 #[track_caller]
 fn refuses(dir: &Path, line: &str, words: &[&str]) {
@@ -113,12 +123,24 @@ fn the_target_of_a_mutated_fixture_is_judged_before_its_base_is_made() {
     let dir = without_base("target-stream", HOSTILE);
     std::fs::remove_file(dir.join("ingress.bin")).unwrap();
     refuses(&dir, line, &["ingress.bin"]);
-    // Another stream: of another kind, and of the same kind with another request.
+    // Another stream: of another base, of another kind, and of the same kind with another request.
+    let bases = [("target-other-base", false), ("target-other-base-no-stream", true)].map(|(name, lose)| {
+        let dir = without_base(name, HOSTILE);
+        let old = text(dir.join("ingress.manifest"));
+        let zeros = format!("base_ingress_sha256 = {}", "0".repeat(64));
+        let line = old.lines().find(|l| l.starts_with("base_ingress_sha256 = ")).unwrap();
+        std::fs::write(dir.join("ingress.manifest"), restated(&old, |lines| lines.replace(line, &zeros))).unwrap();
+        if lose {
+            // The table names another stream before it looks for `ingress.bin`.
+            std::fs::remove_file(dir.join("ingress.bin")).unwrap();
+        }
+        dir
+    });
     let dir = without_base("target-other-kind", SHORT);
     let other = without_base("target-other-request", SHORT);
     let made = card_year(&other, &format!("mutate --from . --dir m {MUTATION}").split(' ').collect::<Vec<_>>());
     assert_eq!(made.code, Some(0), "{made:?}");
-    for dir in [dir, other.join("m")] {
+    for dir in bases.into_iter().chain([dir, other.join("m")]) {
         let before = tree_but_locks(&dir);
         let e = on_dir(&dir, line);
         assert_eq!(e.code, Some(64), "{e:?}");
@@ -155,17 +177,41 @@ fn generate_writes_no_stream_beside_any_result_of_a_run_that_lost_its_manifest()
 
 // @spec NC-GYM-CARD-WORLD-328, NC-GYM-CARD-WORLD-329
 #[test]
-fn a_manifest_that_is_a_link_to_nothing_is_none() {
-    let dir = copied(&finished(SHORT).0, "dangling");
-    std::fs::remove_file(dir.join("ingress.manifest")).unwrap();
-    std::os::unix::fs::symlink("nowhere", dir.join("ingress.manifest")).unwrap();
+fn a_manifest_that_leads_to_no_file_is_none() {
+    let dir = copied(&finished(SHORT).0, "no-file");
+    let manifest = dir.join("ingress.manifest");
+    std::fs::remove_file(&manifest).unwrap();
+    std::fs::create_dir(dir.join("base")).unwrap();
     let ingress = read(dir.join("ingress.bin"));
     let mutate = format!("mutate --from {} --dir {{}} {MUTATION}", stream(SHORT).display());
-    for line in ["generate --dir {} --world payments", &mutate] {
-        let e = on_dir(&dir, line);
-        assert_eq!(e.code, Some(65), "{line}: {e:?}");
-        assert!(e.last_error_line().contains("CARD-E-STREAM-LOST"), "{line}: {e:?}");
-        assert!(read(dir.join("ingress.bin")) == ingress && dir.join("ingress.manifest").is_symlink(), "{line}");
+    // A link to nothing, to itself, through a file and to a directory.
+    for target in ["nowhere", "ingress.manifest", "ingress.bin/below", "base"] {
+        std::os::unix::fs::symlink(target, &manifest).unwrap();
+        for line in ["generate --dir {} --world payments", "generate --dir {} --fixture hostile-short", &mutate] {
+            let e = on_dir(&dir, line);
+            assert_eq!(e.code, Some(65), "{target}: {line}: {e:?}");
+            assert!(["CARD-E-STREAM-LOST", "sp.a"].iter().all(|w| e.last_error_line().contains(w)), "{target}: {line}: {e:?}");
+            assert!(read(dir.join("ingress.bin")) == ingress && std::fs::read_link(&manifest).unwrap() == Path::new(target), "{target}: {line}");
+            assert_eq!(std::fs::read_dir(dir.join("base")).unwrap().count(), 0, "{target}: {line}");
+        }
+        std::fs::remove_file(&manifest).unwrap();
+    }
+    std::fs::create_dir(&manifest).unwrap();
+    refuses(&dir, "generate --dir {} --world payments", &["CARD-E-STREAM-LOST", "sp.a"]);
+    refuses(&dir, &mutate, &["CARD-E-STREAM-LOST", "sp.a"]);
+}
+
+// The check for results belongs to `generate` and `mutate`; `run` shares the making of the stream with them.
+// @spec NC-GYM-CARD-PROOF-046
+#[test]
+fn run_makes_the_stream_beside_a_leftover_sink_that_generate_refuses() {
+    for name in ["egress.bin", "digest.txt"] {
+        let dir = scratch(&format!("manifests-run-beside-{name}"));
+        std::fs::write(dir.join(name), "x").unwrap();
+        refuses(&dir, "generate --fixture short --dir {}", &["CARD-E-STREAM-LOST", name]);
+        let e = on_dir(&dir, "run --fixture short --dir {}");
+        assert!(read(dir.join("ingress.manifest")) == read(stream(SHORT).join("ingress.manifest")), "{name}: {e:?}");
+        assert!(!e.err.contains("CARD-E-STREAM-LOST"), "{name}: {e:?}");
     }
 }
 
@@ -189,9 +235,9 @@ fn mutate_writes_no_stream_beside_the_results_of_a_run_and_judges_its_base_first
 fn generate_over_a_finished_run_of_the_requested_stream_succeeds_and_changes_nothing() {
     for (which, line) in [(SHORT, "generate --fixture short --dir {}"), (HOSTILE, "generate --fixture hostile-short --dir {}")] {
         let dir = copied(&finished(which).0, "again");
-        let before = tree_but_locks(&dir);
+        let before = (tree_but_locks(&dir), written(&dir));
         let e = on_dir(&dir, line);
         assert_eq!(e.code, Some(0), "{e:?}");
-        assert_eq!(tree_but_locks(&dir), before, "{line}");
+        assert!((tree_but_locks(&dir), written(&dir)) == before, "{line}");
     }
 }
