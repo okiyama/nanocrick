@@ -39,6 +39,21 @@ fn each_scale_runs_its_number_of_seeded_schedules_over_each_of_its_streams() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-701
+#[test]
+fn no_two_schedules_of_a_scale_share_a_seed_so_that_no_stream_repeats_the_draws_of_another() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        let runs = seeded(scale);
+        let mut by_seed = std::collections::BTreeMap::new();
+        for (stream, seed, _) in &runs {
+            if let Some(other) = by_seed.insert(seed, stream) {
+                panic!("{scale:?}: seed {seed} is used over {other} and over {stream}");
+            }
+        }
+        assert_eq!(by_seed.len(), runs.len());
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-459
 #[test]
 fn every_stream_of_every_scale_gets_one_run_of_explicit_plans_that_leaves_survivor_0_twice() {

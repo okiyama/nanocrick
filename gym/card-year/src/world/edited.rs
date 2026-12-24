@@ -1,12 +1,11 @@
 // lane: world-mutate
 //! `manifest_for_edited` (`world-design.md` §8.4, §11).
 
-use super::files::{file_facts, write_manifest, FileFacts, Files, OsFiles};
+use super::files::{read_stream, write_manifest, FileFacts, Files, OsFiles};
 use super::manifest::is_edit_label;
 use super::{Derivation, Kind, Manifest, RecordCounts, WorldError};
 use crate::run::files::INGRESS;
 use crate::wire::record::{classify, from_bytes};
-use std::fs::File;
 use std::io::{self, BufReader, Read};
 use std::path::Path;
 
@@ -35,7 +34,7 @@ pub fn manifest_for_edited(
 }
 
 /// As [`manifest_for_edited`], writing through the given seam (§5.4).
-// @spec NC-GYM-CARD-WORLD-189, NC-GYM-CARD-WORLD-197, NC-GYM-CARD-WORLD-234
+// @spec NC-GYM-CARD-WORLD-189, NC-GYM-CARD-WORLD-197, NC-GYM-CARD-WORLD-234, NC-GYM-CARD-WORLD-236, NC-GYM-CARD-WORLD-320
 pub(crate) fn manifest_for_edited_with(
     files: &mut dyn Files,
     base: &Manifest,
@@ -44,10 +43,8 @@ pub(crate) fn manifest_for_edited_with(
     counts: RecordCountChoice,
 ) -> Result<Manifest, WorldError> {
     base_kind_of(base, label)?;
-    let path = dir.join(INGRESS);
-    let facts = file_facts(&path)?;
-    let mut stream = File::open(&path).map_err(|e| unreadable(&path.display().to_string(), &e))?;
-    let manifest = describe_edited(base, label, counts, facts, &mut stream)?;
+    let (stream, facts) = read_stream(&dir.join(INGRESS))?;
+    let manifest = describe_edited(base, label, counts, facts, &mut &stream[..])?;
     write_manifest(files, dir, &manifest)?;
     Ok(manifest)
 }

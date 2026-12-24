@@ -65,6 +65,28 @@ pub enum Behaviour {
     Over,
 }
 
+impl Behaviour {
+    /// The behaviours in the order of the table of §2.4.
+    const ALL: [Behaviour; 7] =
+        [Behaviour::Full, Behaviour::Minimum, Behaviour::Part, Behaviour::Short, Behaviour::Late, Behaviour::Stop, Behaviour::Over];
+
+    /// The behaviour as `payer_classes` writes it.
+    const fn name(self) -> &'static str {
+        match self {
+            Behaviour::Full => "full",
+            Behaviour::Minimum => "minimum",
+            Behaviour::Part => "part",
+            Behaviour::Short => "short",
+            Behaviour::Late => "late",
+            Behaviour::Stop => "stop",
+            Behaviour::Over => "over",
+        }
+    }
+    fn from_name(name: &str) -> Option<Behaviour> {
+        Behaviour::ALL.into_iter().find(|b| b.name() == name)
+    }
+}
+
 /// One row of `payer_classes` (§2.4).
 #[derive(Clone, Debug, PartialEq)]
 pub struct PayerClass {
@@ -96,27 +118,76 @@ pub struct PaymentParams {
 impl Default for PaymentParams {
     /// The defaults of §2.4.
     fn default() -> Self {
-        todo!("rules version 2: the defaults of the payment settings")
+        PaymentParams {
+            payer_classes: payer_classes([35, 20, 15, 5, 12, 8, 5]),
+            payment_lead_weights: vec![30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            payment_late_max_days: 10,
+            payment_stop_max: 6,
+            payment_over_max: 20_000,
+            payment_split_permille: 100,
+            payment_edge_permille: 100,
+        }
     }
 }
 
 impl PaymentParams {
     /// Sets one payment setting from its text form; `None` when the text is malformed.
     fn set(&mut self, name: &str, value: &str) -> Option<()> {
-        todo!("rules version 2: set {name} to {value:?}")
+        match name {
+            "payer_classes" => put(
+                &mut self.payer_classes,
+                table(value, |[behaviour, weight]| Some(PayerClass { behaviour: Behaviour::from_name(behaviour)?, weight: decimal(weight)? })),
+            ),
+            "payment_lead_weights" => put(&mut self.payment_lead_weights, table(value, |[weight]| decimal(weight))),
+            "payment_late_max_days" => put(&mut self.payment_late_max_days, decimal(value)),
+            "payment_stop_max" => put(&mut self.payment_stop_max, decimal(value)),
+            "payment_over_max" => put(&mut self.payment_over_max, decimal(value)),
+            "payment_split_permille" => put(&mut self.payment_split_permille, decimal(value)),
+            "payment_edge_permille" => put(&mut self.payment_edge_permille, decimal(value)),
+            _ => None,
+        }
     }
-    /// The refusals of §2.4. 64.
+    /// The refusals of §2.4, in the order of the lines. 64.
     fn validate(&self) -> Result<(), WorldError> {
-        todo!("rules version 2: the accepted values of the payment settings")
+        within("payer_classes: number of rows", self.payer_classes.len(), 1..=7)?;
+        for (i, class) in self.payer_classes.iter().enumerate() {
+            if self.payer_classes[..i].iter().any(|earlier| earlier.behaviour == class.behaviour) {
+                return Err(usage(format!("payer_classes: behaviour {} stands in two rows", class.behaviour.name())));
+            }
+            within(format_args!("payer_classes: weight of row {}", i + 1), class.weight, WEIGHTS)?;
+        }
+        // At most 21 days before the due day, so no payment comes before its statement.
+        weights("payment_lead_weights", &self.payment_lead_weights, 1..=22)?;
+        within("payment_late_max_days", self.payment_late_max_days, 1..=31)?;
+        within("payment_stop_max", self.payment_stop_max, 0..=120)?;
+        within("payment_over_max", self.payment_over_max, 1..=MAX_AMOUNT)?;
+        within("payment_split_permille", self.payment_split_permille, 0..=1_000)?;
+        within("payment_edge_permille", self.payment_edge_permille, 0..=1_000)
     }
     /// Name and text form of every payment setting, in the order of [`PAYMENT_SETTINGS`].
-    fn fields(&self) -> Vec<(&'static str, String)> {
-        todo!("rules version 2: the lines of the payment settings")
+    // @spec NC-GYM-CARD-WORLD-096, NC-GYM-CARD-WORLD-273
+    fn fields(&self) -> [(&'static str, String); 7] {
+        let values = [
+            joined(&self.payer_classes, |c| format!("{}:{}", c.behaviour.name(), c.weight)),
+            joined(&self.payment_lead_weights, u32::to_string),
+            self.payment_late_max_days.to_string(),
+            self.payment_stop_max.to_string(),
+            self.payment_over_max.to_string(),
+            self.payment_split_permille.to_string(),
+            self.payment_edge_permille.to_string(),
+        ];
+        let mut names = PAYMENT_SETTINGS.into_iter();
+        values.map(|value| (names.next().expect("as many names as settings"), value))
     }
 }
 
+/// All seven behaviours in the order of the table of §2.4, with these weights.
+fn payer_classes(weights: [u32; 7]) -> Vec<PayerClass> {
+    Behaviour::ALL.into_iter().zip(weights).map(|(behaviour, weight)| PayerClass { behaviour, weight }).collect()
+}
+
 /// The names of the payment settings, in the order of their lines (§2.4, §6.1).
-pub(super) const PAYMENT_SETTINGS: [&str; 7] = [
+pub const PAYMENT_SETTINGS: [&str; 7] = [
     "payer_classes",
     "payment_lead_weights",
     "payment_late_max_days",
@@ -144,6 +215,7 @@ pub struct UnknownRules(u32);
 
 impl Rules {
     /// `V1` for 1, `V2` with the default settings for 2, `Unknown` for any other number (WORLD-304).
+    // @spec NC-GYM-CARD-WORLD-304
     pub fn of(version: u32) -> Rules {
         match version {
             1 => Rules::V1,
@@ -261,16 +333,45 @@ impl WorldParams {
         }
     }
     /// The full year 2028 (§2.1; WORLD-002).
-    // @spec NC-GYM-CARD-WORLD-002
+    // @spec NC-GYM-CARD-WORLD-002, NC-GYM-CARD-WORLD-239
     pub fn year() -> Self {
-        // 2028-12-31
-        WorldParams { end_date: 21_549, approvals_per_account: 2_048, ..WorldParams::slice() }
+        let band = |weight, low, high| LimitBand { weight, low, high };
+        let class = |weight, rate| ActivityClass { weight, rate };
+        WorldParams {
+            rules: Rules::V2(PaymentParams { payer_classes: payer_classes([65, 6, 10, 2, 10, 3, 4]), ..PaymentParams::default() }),
+            end_date: 21_549, // 2028-12-31
+            approvals_per_account: 2_048,
+            limit_bands: vec![band(20, 300_000, 800_000), band(40, 810_000, 2_000_000), band(40, 2_010_000, 4_000_000)],
+            activity_classes: vec![class(60, 300), class(30, 900), class(10, 2_000)],
+            ..WorldParams::slice()
+        }
     }
     /// The small world of rules version 2 (§2.4).
+    // @spec NC-GYM-CARD-WORLD-238, NC-GYM-CARD-WORLD-239
     pub fn payments() -> Self {
-        todo!("rules version 2: the parameter set payments")
+        let class = |weight, rate| ActivityClass { weight, rate };
+        WorldParams {
+            rules: Rules::V2(PaymentParams {
+                payer_classes: payer_classes([1; 7]),
+                payment_stop_max: 2,
+                payment_over_max: 50_000,
+                payment_split_permille: 300,
+                payment_edge_permille: 400,
+                ..PaymentParams::default()
+            }),
+            accounts: 32,
+            end_date: 21_249, // 2028-03-06
+            settlement_period_s: 14_400,
+            approvals_per_account: 192,
+            cycle_day_min: 5,
+            cycle_day_max: 8,
+            activity_classes: vec![class(1, 300), class(1, 600), class(1, 1_200)],
+            burst_permille: 10,
+            ..WorldParams::slice()
+        }
     }
     /// 2 adds the default payment settings where there are none, 1 removes them. 64 for any other value (§2.4, §11).
+    // @spec NC-GYM-CARD-WORLD-240, NC-GYM-CARD-WORLD-241, NC-GYM-CARD-WORLD-242, NC-GYM-CARD-WORLD-243
     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
         match (version, &self.rules) {
             (1, _) => self.rules = Rules::V1,
@@ -282,7 +383,7 @@ impl WorldParams {
     }
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed value, or a
     /// payment setting while the rules version is not 2 (WORLD-201).
-    // @spec NC-GYM-CARD-WORLD-012, NC-GYM-CARD-WORLD-201
+    // @spec NC-GYM-CARD-WORLD-012, NC-GYM-CARD-WORLD-201, NC-GYM-CARD-WORLD-244, NC-GYM-CARD-WORLD-306
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), WorldError> {
         let read = match name {
             "seed" => put(&mut self.seed, hex_u64(value)),
@@ -331,7 +432,7 @@ impl WorldParams {
     ///
     /// Every parameter's own range comes first, in the order of the parameter lines; then the rules that join
     /// two parameters; `slot_count` last.
-    // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198
+    // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198, NC-GYM-CARD-WORLD-235, NC-GYM-CARD-WORLD-305
     pub fn validate(&self) -> Result<(), WorldError> {
         if let Rules::Unknown(_) = self.rules {
             return Err(usage(format!("rules_version = {} is neither 1 nor 2", self.rules.version())));
@@ -428,7 +529,7 @@ impl WorldParams {
         Err(usage(format!("approvals_per_account = {} is too small for the busiest account; {advice}", self.approvals_per_account)))
     }
     /// The parameter lines of §6.1, each with its LF (WORLD-219).
-    // @spec NC-GYM-CARD-WORLD-219
+    // @spec NC-GYM-CARD-WORLD-219, NC-GYM-CARD-WORLD-274
     pub fn lines(&self) -> String {
         self.fields().iter().map(|(name, value)| format!("{name} = {value}\n")).collect()
     }

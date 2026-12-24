@@ -59,14 +59,14 @@ impl Sink for Output {
 
 /// How the engine splits and batches the work.
 #[derive(Clone, Copy, Debug)]
-struct Shape {
-    partition: &'static [usize],
-    batch: usize,
-    ring: usize,
-    verify: bool,
+pub struct Shape {
+    pub partition: &'static [usize],
+    pub batch: usize,
+    pub ring: usize,
+    pub verify: bool,
 }
 
-const SHAPES: [Shape; 6] = [
+pub const SHAPES: [Shape; 6] = [
     Shape { partition: &[3], batch: 4096, ring: 1024, verify: false },
     Shape { partition: &[3], batch: 1, ring: 1, verify: true },
     Shape { partition: &[2, 1], batch: 7, ring: 2, verify: true },
@@ -75,15 +75,15 @@ const SHAPES: [Shape; 6] = [
     Shape { partition: &[1, 1, 1], batch: 2, ring: 1, verify: false },
 ];
 
-struct Ran {
-    egress: Vec<WireRecord>,
-    dead: Vec<WireRecord>,
+pub struct Ran {
+    pub egress: Vec<WireRecord>,
+    pub dead: Vec<WireRecord>,
     /// The table at the last TICK.
-    table: Vec<u8>,
+    pub table: Vec<u8>,
 }
 
 /// Runs the chain over the records and a last TICK. `name` is the test's own directory under `target/`.
-fn run(name: &str, w: &World, records: &[WireRecord], shape: Shape) -> Ran {
+pub fn run(name: &str, w: &World, records: &[WireRecord], shape: Shape) -> Ran {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ops").join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -128,11 +128,11 @@ fn tick() -> WireRecord {
 }
 
 /// The record as egress holds it: status `0x02` and the CRC over the changed record.
-fn as_egress(r: &WireRecord) -> WireRecord {
+pub fn as_egress(r: &WireRecord) -> WireRecord {
     edited(r, |r| r.status_flag = 0x02)
 }
 /// The record as the dead letters hold it.
-fn as_dead(r: &WireRecord, op_index: u8, reason: u16) -> WireRecord {
+pub fn as_dead(r: &WireRecord, op_index: u8, reason: u16) -> WireRecord {
     WireRecord { dlq_op_index: op_index, dlq_reason: reason, ..*r }
 }
 
@@ -227,7 +227,7 @@ fn the_approved_known_answer_record_reaches_egress_with_the_known_status_and_crc
 }
 
 /// A long stream of legs, good and bad, repeated and out of order, with TICKs that close windows.
-fn mixed(w: &World, seed: u64, count: usize) -> Vec<WireRecord> {
+pub fn mixed(w: &World, seed: u64, count: usize) -> Vec<WireRecord> {
     let mut rng = SplitMix64::new(seed);
     let mut stream: Vec<WireRecord> = (0..w.a - 1).map(|a| w.opening(a, 100_000_000 - 1, 15)).collect();
     let mut high = vec![0u32; w.a as usize];
@@ -246,6 +246,7 @@ fn mixed(w: &World, seed: u64, count: usize) -> Vec<WireRecord> {
             9 | 10 => stream.push(w.leg(AUTH_RECORD, a, n, 100)),
             11 => stream.push(w.leg(CLEARING, a, n, 100)),
             12 if rng.next() % 4 == 0 => stream.push(tick()),
+            13 | 14 if w.r == 2 => stream.push(w.payment(a, n as u16, 100)),
             _ => stream.push(w.any_record(&mut rng)),
         }
     }

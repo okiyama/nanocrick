@@ -2,7 +2,7 @@
 //! Argument parsing (`proof-design.md` §2): every flag, every refusal, and nothing touched by a refusal.
 use crate::support::{assert_left_empty, card_year, hex, scratch, sha256, tree};
 use nc_gym_card::proof::args::{
-    AttackArgs, CheckArgs, Command, CompareArgs, EpochSelection, GenerateArgs, ImageSource, KillChoice, MeasureArgs, MutateArgs, ReportArgs,
+    AttackArgs, CheckArgs, Command, CompareArgs, EpochSelection, GenerateArgs, ImageSource, KillChoice, MeasureArgs, MeasuredWorld, MutateArgs, ReportArgs,
     ReportKind, RunArgs, WorldChoice,
 };
 use nc_gym_card::proof::life::LifeArgs;
@@ -135,6 +135,7 @@ const REFUSED: &[&str] = &[
     "report decisions d --account 4294967296",
     "compare d --epochs first",
     "compare d --epochs 1,x",
+    "measure --results r --world month",
     "measure --results r --runs x",
     "measure --results r --wait x",
     "measure --results r --max-load x",
@@ -211,7 +212,7 @@ fn a_flag_that_takes_one_value_is_refused_when_it_is_given_twice() {
         ("check i", &["--manifest m"]),
         ("compare d", &["--epochs last"]),
         ("measure", &["--results r"]),
-        ("measure --results r", &["--lock l", "--max-load 1", "--wait 1", "--runs 1"]),
+        ("measure --results r", &["--world year", "--lock l", "--max-load 1", "--wait 1", "--runs 1"]),
     ] {
         for flag in flags {
             let once = format!("{line} {flag}");
@@ -348,7 +349,7 @@ fn every_command_and_flag_is_read_into_its_field() {
     assert_parses("compare d --epochs all", compare(EpochSelection::All));
     assert_parses("compare d --epochs 4", compare(EpochSelection::Ids(vec![4])));
 
-    let measure = MeasureArgs { results: p("r"), lock: None, max_load_hundredths: None, wait_s: None, runs: None };
+    let measure = MeasureArgs { results: p("r"), world: None, lock: None, max_load_hundredths: None, wait_s: None, runs: None };
     assert_parses("measure --results r", Command::Measure(measure.clone()));
     let full = MeasureArgs { lock: Some(p("l")), wait_s: Some(30), runs: Some(5), max_load_hundredths: Some(150), ..measure.clone() };
     let load = ["1", "50"].join(".");
@@ -356,6 +357,9 @@ fn every_command_and_flag_is_read_into_its_field() {
     for (text, hundredths) in [("2".to_owned(), 200), (["0", "5"].join("."), 50), (["12", "34"].join("."), 1_234)] {
         let want = MeasureArgs { max_load_hundredths: Some(hundredths), ..measure.clone() };
         assert_parses(&format!("measure --results r --max-load {text}"), Command::Measure(want));
+    }
+    for (name, world) in [("slice", MeasuredWorld::Slice), ("year", MeasuredWorld::Year)] {
+        assert_parses(&format!("measure --world {name} --results r"), Command::Measure(MeasureArgs { world: Some(world), ..measure.clone() }));
     }
 }
 
