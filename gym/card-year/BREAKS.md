@@ -311,7 +311,8 @@ that command and a line it printed; where none does, the reproduction says so.
   older image, set `epoch_id` of the other to 0 and recompute the header CRC, with the state untouched, run
   the bare engine again. `n13-epoch` changes nothing else: the engine resumes at record 803 and ends with the
   right output. `n13-moved` also sets `ingress_record_offset` to 814, directly after the next approved
-  request: the engine resumes there and succeeds, and that approval is not in egress. The inspector's test
+  request: the engine resumes there and succeeds, and that approval is not in egress, which holds 418 of the 419
+  approvals. The inspector's test
   `insp_epoch_zero_header_moved_offset` (kept outside the repository): the same on `start` before its guard,
   with the offset at any of the 13 records whose time the header names.
 - What happened: expected, a refusal as for any image that does not belong to this run. Observed, `start`
@@ -387,38 +388,53 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-016 A test of `command.lock` failed once: the lock outlived the handle that was dropped
 
 - Class: harness
-- Status: not reproduced (failed once in the kill-harness lane's run of the whole package, then passed 25
-  repeats; no run directory was kept)
+- Status: fixed (the cause is shown by a program outside the repository; no test holds the race itself)
 - Claim: none
 - Found by: `cargo test -p nc-gym-card`, test `compare_is_refused_while_another_command_works_on_the_directory`
   of `gym/card-year/tests/proof-compare.rs`, revision `a8c676a`
-- Reproduce: not reproduced.
+- Reproduce: no command: the failure needs a moment that cannot be chosen. A stress program (not in the repository) took
+  the lock again after the holder had let it go, while other threads were starting processes. The lock was still held
+  59 of 20,000 times when the holder had only closed its handle, and 0 times when it had unlocked first.
 - What happened: the test holds `command.lock`, sees `compare` refused with exit 75, drops its handle and expects
-  the next `compare` to exit 0. Once, that second `compare` did not.
-- Root cause: not proven. The likely one: a lock lasts as long as any copy of its handle, and a child process
-  that another test of the same binary was starting at that moment holds a copy until it runs its own program.
-  The test closed its handle without unlocking. The card year's own locks unlock before they close
-  (`gym/card-year/src/run/lock.rs`), for this reason.
-- Fix: `c7a86f3`: the test unlocks before it drops the handle.
-- Guard: none; the failure could not be made to happen again, with or without the change.
+  the next `compare` to exit 0. Once, that second `compare` did not. It then passed 25 repeats, and no run directory
+  was kept. Later the same happened in a second test,
+  `a_suite_whose_lock_is_held_is_not_run_and_its_scratch_directory_is_left_alone` of
+  `gym/card-year/tests/proof-core/checks.rs`: once in four full runs, and in 2 runs of `proof-core` by an inspector
+  under load, exit 2 ("is locked") where 0 is required.
+- Root cause: a lock lasts as long as any copy of its handle. A child process that another test of the same binary is
+  starting holds a copy until it runs its own program, and the tests closed their handle without unlocking. The card
+  year's own locks unlock before they close (`gym/card-year/src/run/lock.rs`), for this reason.
+- Fix: `c7a86f3`: the test of `compare` unlocks before it drops the handle. `33c5e86`: the helpers in
+  `gym/card-year/tests/proof-core/support.rs` do the same. `34f97e9`: so does the look at the lock in the tests of
+  `measure`.
+- Guard: none for the race. The two tests that failed run on the changed helpers:
+  `compare_is_refused_while_another_command_works_on_the_directory` and
+  `a_suite_whose_lock_is_held_is_not_run_and_its_scratch_directory_is_left_alone`.
 
 ## B-017 The wall clock of the test machine steps backwards, and cargo then runs stale binaries
 
 - Class: harness
-- Status: mitigated (every verification deletes the two crates' build fingerprints first; durations are taken
-  from a monotonic clock)
+- Status: mitigated (every verification deletes the two crates' build fingerprints first; the published durations are
+  taken from the raw monotonic clock)
 - Claim: every claim that rests on a test run
 - Found by: the evidence lane, revision `607cb86`: one false failure and one false pass of its own tests
 - Reproduce: on this WSL2 machine under load: sample the wall clock against the monotonic clock for 15 seconds.
   One run showed 3 backward steps, the largest of 36 seconds; the kernel log held 844 lines about it.
 - What happened: expected, a test run uses the code as it is. Observed, a source file edited shortly after a
   build can carry an older time than the build's output, cargo takes the output for fresh, and the tests run
-  against the previous code. `time` also printed a negative duration for a kill run.
+  against the previous code. `time` also printed a negative duration for a kill run. A later measurement compared the
+  guest's clocks with the clock of the Windows host for 274 seconds, at a load of 60 to 94. Per second of the host,
+  `CLOCK_MONOTONIC_RAW` advanced 1.00002 s, `CLOCK_MONOTONIC` and `CLOCK_BOOTTIME` 1.0998 s, and the wall clock
+  1.0013 s, with a step back about every 40 seconds; it stood about 36 seconds behind the host. So whatever is timed by
+  `Instant`, by a sleep or by a time limit reads 10 % long, or ends 10 % early, on this machine at such a load.
 - Root cause: WSL2 corrects the guest's clock by stepping it; cargo decides by file times what to rebuild.
 - Fix: none possible in the repository. The verification script used tonight removes
   `target/*/.fingerprint/nc-gym-card-*` before each run, every lane was told to, and the final gate runs from a
-  clean build. `card-year measure` reads `CLOCK_MONOTONIC_RAW`.
-- Guard: none.
+  clean build. `card-year measure` reads `CLOCK_MONOTONIC_RAW`, and since `2722427` it prints the seconds on both
+  monotonic clocks and their ratio (NC-GYM-CARD-PROOF-755). The same fault in `rerun.sh` is B-051, in a test of the
+  revision B-062.
+- Guard: none for the clock itself. For the two clocks in the results, in `gym/card-year/src/proof/measure/tests.rs`:
+  `the_seconds_on_both_clocks_and_their_ratio_stand_below_the_clock_for_the_whole_measurement`.
 
 ## B-018 The scan that forbids allocation in an operator does not see a call with explicit type arguments
 
@@ -504,7 +520,7 @@ that command and a line it printed; where none does, the reproduction says so.
   It could not turn a failure into a pass.
 - Root cause: the suites returned the first error of a case instead of entering it in the report.
 - Fix: `c4fc4bc` for `matrix`, `invariants` and `determinism` (NC-GYM-CARD-PROOF-741). The suites `oracle` and
-  `engine` have lines of their own for it (PROOF-738 and PROOF-753).
+  `engine` have lines of their own for it (PROOF-738 and PROOF-753). It did not reach `external` and `mutants`: B-057.
 - Guard: `gym/card-year/tests/proof-check.rs`:
   `a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run`; `gym/card-year/tests/proof-matrix.rs`:
   `a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run`,
@@ -562,7 +578,9 @@ that command and a line it printed; where none does, the reproduction says so.
   number (NC-GYM-CARD-PROOF-702).
 - Guard: `gym/card-year/tests/proof-kill.rs`:
   `a_checked_run_names_every_invariant_it_evaluated_at_fewer_epochs_than_it_checked_and_a_kill_run_over_all_its_lives`.
-- Still open: the run log has no repeat of January or of the year with the flag on a program that has this fix.
+- Still open: nothing. A run of January and one of the whole year with the flag have since been made on a program with
+  this fix. They printed `checked    32 of 32 epochs` with `skipped    V18 (evaluated at 31)`, and
+  `checked    367 of 367 epochs` with `skipped    V18 (evaluated at 366), V23 (evaluated at 366)`.
 
 ## B-026 The first commit after a restart was not compared with the image the run resumed from
 
@@ -627,8 +645,8 @@ that command and a line it printed; where none does, the reproduction says so.
 - Claim: none; the cost of the comparison with the oracle
 - Found by: zero-context inspection of the judges, revision `e6aaa82`
 - Reproduce: at `e6aaa82`, `card-year compare DIR --epochs all` on a run of January that lacks one image.
-- What happened: expected, the one missing image is made again. Observed, all 32 were: 551 MB in `compare.tmp/`
-  and 12.5 s against 3.1 s. For the year the same would be 367 images of 132 MB, about 48 GB inside the run
+- What happened: expected, the one missing image is made again. Observed, all 32 were: 551 MB in `compare.tmp/`,
+  and the command took longer. For the year the same would be 367 images of 132 MB, about 48 GB inside the run
   directory; that figure is calculated, the year was not run this way. A `compare` that was killed also left
   `compare.tmp/` behind, and `run --fresh` did not remove it.
 - Root cause: `gym/card-year/src/proof/compare_cmd.rs` asked the second run for every requested epoch and kept each
@@ -834,14 +852,14 @@ that command and a line it printed; where none does, the reproduction says so.
 - What happened: `the_raw_monotonic_clock_advances_and_does_not_go_back` slept 2 ms and required at least 2 ms on the
   raw clock. Under load it sometimes measured less.
 - Root cause: a sleep ends by the monotonic clock, which Linux runs up to a tenth faster than the raw one while it
-  corrects the time (see B-017), so 2 ms of sleep may be 1.8 ms on the raw clock.
+  corrects the time (see B-017, where the tenth is measured), so 2 ms of sleep may be 1.8 ms on the raw clock.
 - Fix: `d01c99f`: the test asks for at least 1 ms, and reads the clock 20,000 times to see that it never goes back.
 - Guard: `gym/card-year/src/proof/probe/tests.rs`: `the_raw_monotonic_clock_advances_and_does_not_go_back`.
 
 ## B-041 The fault suites could not see a lost dead letter: their stream had none
 
 - Class: harness
-- Status: open (found; a fix is being made on a branch that is not merged)
+- Status: fixed
 - Claim: R2, as far as `attack power` and `attack barriers` are its evidence
 - Found by: zero-context inspection of the fault suites, revision `84745a5`, with planted defects
 - Reproduce: no command: shown by the inspector's test `the_stream_of_power_at_fast_and_release_has_dead_letters`
@@ -854,13 +872,22 @@ that command and a line it printed; where none does, the reproduction says so.
   check of the dead letters compares empty with empty. The requirement lines asked for no more
   (NC-GYM-CARD-PROOF-160, 161 and 342). The suite's own sweep over `hostile-short`, which has 22, finds the first
   defect at once: 514 failures in 460 cases.
-- Fix: (to be filled from the fault round's reports)
-- Guard: none yet.
+- Fix: `barriers`, `f0bd9c4`: at every scale the suite also attacks an epoch of `hostile-short` that has dead letters in
+  it and before it, and holds the calls of each commit against the table of proof-design.md §5.3
+  (NC-GYM-CARD-PROOF-780 and 782). Planted again, a restart that does not cut the dead letters fails 72 cases, and a
+  missing sync of the dead letters fails the suite by that table. `power`, `625261e`: it runs over `hostile-short` at
+  every scale (PROOF-343). Planted again at `625261e`, a commit that never syncs the dead letters fails 552 of its cases
+  at `fast`. This holds for a pipeline of one stage; for several stages see B-069.
+- Guard: `gym/card-year/src/proof/barriers/tests.rs`:
+  `at_every_scale_one_epoch_with_dead_letters_before_it_and_in_it_is_attacked`,
+  `a_commit_that_leaves_out_the_sync_of_the_dlq_or_a_page_of_its_image_fails_the_suite_although_every_check_holds`;
+  `gym/card-year/tests/proof-sim/power.rs`:
+  `power_cuts_run_over_a_stream_without_dead_letters_and_over_one_with_some_in_the_first_commit_of_each_restarted_run`.
 
 ## B-042 The power was never cut in a run that was recovering from a power cut
 
 - Class: harness
-- Status: open (found; a fix is being made on a branch that is not merged)
+- Status: fixed
 - Claim: R2, as far as `attack power` is its evidence
 - Found by: zero-context inspection of the fault suites, revision `84745a5`, with a planted defect
 - Reproduce: no command: shown by the inspector's test `a_power_cut_in_a_restarted_life_is_survived` (kept outside the
@@ -871,28 +898,48 @@ that command and a line it printed; where none does, the reproduction says so.
   the engine.
 - Root cause: every cut of `power` falls in a first run from record 0, at every scale. No cut meets a restore, the
   cutting of the sinks after it, or the first commit of a restarted run.
-- Fix: (to be filled from the fault round's reports)
-- Guard: none yet.
+- Fix: `625261e`: `power` also cuts runs restarted from epoch 1 and from the middle epoch, after every call up to
+  the second commit, with a tail in both sinks that no epoch counts (NC-GYM-CARD-PROOF-349), and after every push to a
+  sink and every cutting of one (PROOF-770). In `barriers` the planted defect is seen since `f0bd9c4`, as a call that
+  is missing in the first commit after a restart; in `power` it fails 66 cases at `fast`. The later commits of a
+  restarted run are B-070.
+- Guard: `gym/card-year/tests/proof-sim/power.rs`:
+  `a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_its_first_commit`,
+  `a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_records_of_both_sinks_at_stake`.
 
 ## B-043 A fault suite whose list of cases was cut short still passed
 
 - Class: harness
-- Status: open (found; a fix is being made on a branch that is not merged)
+- Status: fixed
 - Claim: every claim the suites `sim`, `power` and `barriers` are used for
 - Found by: zero-context inspection of the fault suites, revision `84745a5`, with planted omissions
 - Reproduce: no command: shown by plants in the suites.
 - What happened: expected, a suite that leaves out part of its plan fails. Observed, as suites these passed: `sim`
   without 3 of every 5 crashes, `power` without any cut in the second half of the run, `barriers` at `fast` without
   epoch 6 or epoch 9. Tests of the plans notice these. No test noticed `sim` without the two refusals among the flips
-  in a run directory (NC-GYM-CARD-PROOF-492).
-- Root cause: "planned" is counted from the cases that ran, and the floors are half of the usual counts.
-- Fix: (to be filled from the fault round's reports)
-- Guard: none yet for the last case.
+  in a run directory (NC-GYM-CARD-PROOF-492). An inspection of the first fix found one more in `barriers`: with a
+  shortened list of the lengths at which a write is torn, 297 cases ran instead of 415 and the suite passed; eleven unit
+  tests failed.
+- Root cause: "planned" was counted from the cases that ran, and the floors are half of the usual counts. The
+  shortened list of lengths passed because the judge worked out what was due with the same function that made the
+  plan.
+- Fix: `barriers`, `f0bd9c4`: the suite works out the epochs, calls and restarts due a second time and fails when one is
+  missing (NC-GYM-CARD-PROOF-781, 782, 783 and 787); `a1b4a2d`: the lengths too (PROOF-830). `sim` and `power`,
+  `625261e`: the number of different cases must be the one that the run without faults and the scale give
+  (PROOF-771, 772 and 773).
+- Guard: `gym/card-year/src/proof/barriers/tests.rs`:
+  `an_attack_the_scale_asks_for_and_the_plan_lost_fails_the_suite_and_so_does_a_lost_stream`,
+  `the_judge_asks_for_the_cuts_of_the_lines_and_not_for_those_of_the_plan`; `gym/card-year/tests/proof-sim.rs`:
+  `a_list_of_cases_that_lacks_one_crash_tear_or_flip_or_runs_one_twice_does_not_match_the_run_without_faults`,
+  `a_suite_without_one_of_the_four_flips_in_a_run_directory_fails`; `gym/card-year/tests/proof-sim/power.rs`:
+  `the_cuts_the_calls_fix_are_those_planned_for_the_first_run_and_both_restarted_ones_and_one_missing_is_a_gap`.
+- Still open: in `sim` and `power` the number due is taken from the list of calls that the cases are made from. A
+  shorter list of calls passes the suites, by an inspector's plants at `625261e`; tests notice each of them.
 
 ## B-044 A fault counted as landed when the injector had decided on it, whether or not it had an effect
 
 - Class: harness
-- Status: open (found; a fix is being made on a branch that is not merged)
+- Status: fixed
 - Claim: every claim the suites `sim`, `power` and `barriers` are used for
 - Found by: zero-context inspection of the fault suites, revision `84745a5`, with planted injectors that do nothing
 - Reproduce: no command: shown by plants in the injectors.
@@ -902,26 +949,37 @@ that command and a line it printed; where none does, the reproduction says so.
   Other tests catch the torn write and the three kinds; nothing the inspector ran catches the stalls. Injectors that do
   nothing at all for crashes, header tears, flips and whole cuts are caught.
 - Root cause: the suites do not look at the file, or at what was lost, after the injection.
-- Fix: (to be filled from the fault round's reports)
-- Guard: none yet for the stalls.
+- Fix: `barriers`, `f0bd9c4`: the file is read after each killed write, and a write that is not torn there has not
+  landed (NC-GYM-CARD-PROOF-784 and 786); the planted torn write that writes everything now fails 45 cases. `sim` and
+  `power`, `625261e`: a tear counts by what the file holds, a stall by whether the source went on during it, a
+  power cut by what it left (PROOF-774 to 777). Where such a count can still be met without an effect is B-071.
+- Guard: `gym/card-year/src/proof/barriers/tests.rs`:
+  `a_torn_write_is_judged_by_the_bytes_in_the_file_and_not_by_what_the_probe_says`,
+  `a_torn_write_whose_file_nobody_read_and_a_write_no_tear_of_which_shows_fail_the_suite`;
+  `gym/card-year/tests/proof-sim.rs`: `a_write_that_was_made_whole_or_not_at_all_is_not_torn`,
+  `each_sink_needs_a_stall_of_64_records_and_each_of_its_lengths_one_that_let_the_source_go_on_in_a_multi_stage_partition`;
+  `gym/card-year/tests/proof-sim/power.rs`:
+  `a_cut_that_was_to_keep_nothing_and_kept_something_or_the_reverse_has_not_landed`.
 
 ## B-045 `attack power` could end in a panic instead of a report
 
 - Class: harness
-- Status: open (found; a fix is being made on a branch that is not merged)
+- Status: fixed
 - Claim: none; the command does not pass, so no verdict is wrong
 - Found by: zero-context inspection of the fault suites, revision `84745a5`, with a planted defect
 - Reproduce: no command: shown over an engine that skips the sync of the directory (`sync_dir`).
 - What happened: expected, exit 1 and the failing case (NC-GYM-CARD-PROOF-415 and 416). Observed, exit 101 and no report.
 - Root cause: `offset_of` in `gym/card-year/src/proof/sim/runner.rs` indexes the list of epochs with a number that a
   broken engine can push past its end.
-- Fix: (to be filled from the fault round's reports)
-- Guard: none yet.
+- Fix: `625261e`: a position past the end of the list has no offset, which the judge takes for a failed check, and a
+  case of `sim` or `power` that panics is a failed case.
+- Guard: `gym/card-year/tests/proof-sim.rs`:
+  `a_case_that_panics_or_ends_with_an_error_is_a_failed_case_with_its_reason_and_its_command`.
 
 ## B-046 `attack barriers` prints the number of its checks as a number of cases
 
 - Class: harness
-- Status: open (found; whether the fault round takes it is not known)
+- Status: fixed
 - Claim: none; the check is stricter than its requirement, only the text is wrong
 - Found by: zero-context inspection of the fault suites, revision `84745a5`
 - Reproduce: at `84745a5`,
@@ -929,8 +987,9 @@ that command and a line it printed; where none does, the reproduction says so.
   prints `kill landed: evaluated in 659 cases, floor 659` for a run of 331 cases.
 - What happened: expected, a number of cases not above the cases run. Observed, the number of kills.
 - Root cause: `gym/card-year/src/proof/barriers.rs` counts one evaluation for each kill, and a case can hold two.
-- Fix: (to be filled from the fault round's reports)
-- Guard: none yet.
+- Fix: `f0bd9c4`: the report counts the cases in which a check was made (NC-GYM-CARD-PROOF-140 and 458).
+- Guard: `gym/card-year/src/proof/barriers/tests.rs`:
+  `the_report_counts_planned_and_landed_kills_and_the_cases_in_which_each_check_was_made`.
 
 ## B-047 Any tick handler makes the next commit rewrite the whole table, and no engine test pins that rule
 
@@ -943,9 +1002,10 @@ that command and a line it printed; where none does, the reproduction says so.
   changed, and `cargo test -p nanocrick-core` and `cargo test -p nanocrick-dst` passed without a change to any test.
 - What happened: `NC-CORE-RT-027` requires the engine to mark the whole table dirty after each call of a tick handler,
   also when the handler wrote nothing. In the card year a TICK stands before every CHECKPOINT, so each of the year's 367
-  commits writes and hashes all 132 MB. In the spike's two pairs of runs, on a busy machine, commits took 102 s of 617 s
-  before the change and 42 s after; the whole run showed no gain above the noise, because the settlement handler takes
-  most of the time (339 s). All digests were equal, with and without the change.
+  commits writes and hashes all 132 MB. In the spike's two pairs of runs, on a busy machine, commits took less time
+  with the change, but the whole run showed no gain above the noise, because the settlement handler took most of the
+  time. All digests were equal, with and without the change. The handler has since been changed to visit only the
+  approvals that its windows and legs name (`722b0b4`); the marking of the whole table is as it was.
 - What the tests do hold: that what a handler wrote is in the next commit (the test
   `handler_writes_reach_in_place_commits_and_survive_a_restore` in `crates/nanocrick-core/tests/tick_handler.rs`). What
   no test holds is that the whole table is marked, so the engine can depart from the requirement's wording unnoticed.
@@ -954,10 +1014,453 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: none in the engine tonight; engine-design.md §8 of the card year, request 3, asks for marking by page.
 - Guard: none.
 
+## B-048 `compare` removed a directory before it refused the run directory
+
+- Class: harness
+- Status: fixed
+- Claim: none; the rule that a refused command changes nothing (NC-GYM-CARD-PROOF-666)
+- Found by: zero-context inspection of the commands for payments, revision `adcf4b2`
+- Reproduce: at `adcf4b2`: `card-year run --fixture short --dir x`, set `rules_version = 3` in `x/ingress.manifest`,
+  make a file `x/compare.tmp/f`, then `card-year compare x`. It exits 65 with `CARD-E-MANIFEST` and
+  `rules_version is 3`, and `x/compare.tmp` is gone.
+- What happened: expected, a refusal that leaves every file. Observed, the scratch directory that a killed `compare`
+  leaves was removed first. It holds nothing that cannot be made again.
+- Root cause: `gym/card-year/src/proof/compare_cmd.rs` removed the directory before it checked its inputs.
+- Fix: `5ef3058`: the directory is removed after the checks.
+- Guard: `gym/card-year/tests/proof-core/versions.rs`:
+  `every_command_refuses_a_run_directory_of_an_unknown_rules_version`.
+
+## B-049 `run --check-invariants` panicked on an earlier image of another run
+
+- Class: harness
+- Status: fixed
+- Claim: none; no verdict was given
+- Found by: zero-context inspection of the checker, revision `adcf4b2`, which suspected it; shown by the checker's
+  author
+- Reproduce: no command: shown by the test below, on a run directory as a kill leaves it, with a smaller image of
+  another run in `images/` and no valid earlier savepoint.
+- What happened: expected, a refusal. Observed, the first check of the resumed run took the image from `images/` as the
+  state before its own and read past its end, which is a panic.
+- Root cause: `latest_before` in `gym/card-year/src/proof/probe.rs` did not ask whether the image belongs to this run.
+- Fix: `9f5c7d0`: an earlier image with another slot count, profile or run tag is refused with `CARD-E-IMAGE-FOREIGN`,
+  exit 65, and no invariant is evaluated against it (NC-GYM-CARD-PROOF-754).
+- Guard: `gym/card-year/tests/proof-check.rs`:
+  `run_with_check_invariants_refuses_an_earlier_image_of_another_run_and_judges_nothing_by_it`.
+
+## B-050 `report` and `check` refused a manifest file without a code name
+
+- Class: harness
+- Status: fixed
+- Claim: none; the refusal itself was right (NC-GYM-CARD-PROOF-666)
+- Found by: zero-context inspection of the commands for payments, revision `adcf4b2`
+- Reproduce: at `adcf4b2`: take the manifest of a stream of rules version 2, set its `rules_version` to 0, 3 or
+  4294967295, and run `card-year check IMAGE --manifest FILE` or a `card-year report` with it. The exit code is 65, no
+  code name is printed, and the message speaks of `payer_classes`.
+- What happened: expected, `CARD-E-MANIFEST` and the unknown version. Observed, a message about a payment line, which
+  sends the reader to the wrong place.
+- Root cause: the manifest reader takes the payment lines for lines that do not belong there before anything looks at
+  the version, and with `--manifest` its error was passed on as it was.
+- Fix: `5ef3058` for `--manifest FILE`, `3561ba6` for the manifest of a run directory: the message names the version,
+  whatever line the reader stopped at.
+- Guard: `gym/card-year/tests/proof-core/versions.rs`:
+  `report_and_check_name_the_unknown_version_of_a_manifest_file_that_has_the_lines_of_version_2`,
+  `every_command_names_the_unknown_version_of_a_run_directory_whose_manifest_has_the_lines_of_version_2`.
+
+## B-051 `rerun.sh` could measure an engine built from older sources than the revision it printed
+
+- Class: harness
+- Status: fixed
+- Claim: every number in `RESULTS.md`, as far as it names the revision it belongs to
+- Found by: zero-context inspection of `measure`, revision `1d54da5`, with a planted defect
+- Reproduce: at `1d54da5`, after a finished release build: append `compile_error!("THE ENGINE SOURCE CHANGED");` to
+  `crates/nanocrick-core/src/lib.rs`, date the file 10 hours back, and run the two lines of the script,
+  `rm -rf target/*/.fingerprint/nc-gym-card-*` and `cargo build --release -p nc-gym-card`. The build finishes with
+  exit 0. With a current date on the same file it stops at the error.
+- What happened: expected, a script that says it always builds from the sources of the revision does so. Observed, the
+  engine was taken from the older build. No measurement is known to have been taken this way.
+- Root cause: the clock fault of B-017: a source file can carry an older time than the build's output. The script
+  removed what cargo knows of the card year's two crates, and not of the engine's.
+- Fix: `0efa075`: the script removes every fingerprint of the release profile, so everything is built anew
+  (NC-GYM-CARD-PROOF-674).
+- Guard: `gym/card-year/tests/proof-evidence/evidence.rs`:
+  `rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md`.
+
+## B-052 The revision in a result was the working tree's and not that of the program measured
+
+- Class: harness
+- Status: fixed
+- Claim: every number in `RESULTS.md`, as far as it names the revision it belongs to
+- Found by: zero-context inspection of `measure`, revision `1d54da5`
+- Reproduce: no command: shown by a test program of the inspector (kept outside the repository). Built once, it printed
+  `3a430d49cfd9+` as the revision and, after `git commit --allow-empty` and no new build, `e056720ce4d4+`.
+- What happened: expected, the revision the program was built from. Observed, the one the working tree had when the
+  program asked, also after a commit made while it waited for its lock.
+- Root cause: `gym/card-year/src/proof/measure/platform.rs` asked `git` at run time, and nothing tied the answer to
+  the program.
+- Fix: `0efa075`: `rerun.sh` has the revision compiled into the program, and `measure` prints that one. When the program
+  carries none, or the working tree is at another commit, the line says so (NC-GYM-CARD-PROOF-398).
+- Guard: `gym/card-year/src/proof/measure/tests.rs`:
+  `the_revision_is_that_of_the_program_and_a_working_tree_at_another_commit_is_named_beside_it`,
+  `a_text_compiled_in_as_the_revision_is_believed_only_in_the_form_of_one`.
+
+## B-053 No test noticed a measurement by the wrong clock
+
+- Class: harness
+- Status: fixed
+- Claim: the durations in `RESULTS.md`, as far as they are said to be by the raw clock
+- Found by: zero-context inspection of `measure`, revision `1d54da5`, with a planted defect
+- Reproduce: no command: shown by a plant. One of the measurements was timed by a second call in
+  `gym/card-year/src/proof/probe.rs` that reads the adjusted clock; all 82 tests of the modules for measuring and
+  scanning passed.
+- What happened: expected, a test fails. Observed, none did. The code did read the raw clock; with the other one a
+  duration may be a tenth too long (B-017).
+- Root cause: the test asked only that the name of the right function occurs somewhere in the source.
+- Fix: `6a4ffd6`: a test counts the places at which the program asks the kernel for a clock and reads the adjusted one.
+- Guard: `gym/card-year/src/proof/measure/tests.rs`:
+  `the_kernel_is_asked_for_a_clock_at_one_place_and_the_adjusted_one_is_read_at_one`.
+
+## B-054 `attack matrix` could pass having run one topology in every cell
+
+- Class: harness
+- Status: fixed
+- Claim: the sentence "the output is the same in every topology", as far as `attack matrix` is its evidence
+- Found by: zero-context inspection of the matrix, revision `1d54da5`, with planted defects
+- Reproduce: no command: shown by plants. With a run in memory that ignores partition, batch, ring and verification,
+  `cargo test -p nc-gym-card --test proof-matrix` passed 47 of 47. With a `card-year run` that checks these flags and
+  then runs the default topology, `proof-matrix`, `proof-core`, `proof-kill` and `run-start` passed 47, 120, 9 and 86
+  tests.
+- What happened: expected, something notices that the cells are all the same run. Observed, nothing did. By reading,
+  the code did pass the topology on, so no wrong result is known. A third plant, a run of several stages that reports
+  another table at the first barrier, passed too: the cells compared the outputs and the last table only.
+- Root cause: a cell returned hashes and nothing about how it ran, and no test followed a valid topology from the
+  command line, or from a cell, to the engine.
+- Fix: `263b739`: a run states the topology it ran with, every cell requires its own, with a floor, and the cells
+  compare every barrier (NC-GYM-CARD-PROOF-165, 166 and 173; RULES-INV-027).
+- Guard: `gym/card-year/tests/proof-matrix.rs`:
+  `a_cell_fails_for_another_output_another_barrier_or_any_other_topology_than_its_own`,
+  `a_run_in_memory_witnesses_the_topology_it_was_asked_for`.
+
+## B-055 `attack SUITE --case ID --record` entered one case as a pass of the whole suite
+
+- Class: harness
+- Status: fixed
+- Claim: the rows of "Attack runs" in `RESULTS.md`
+- Found by: zero-context inspection of the matrix, revision `1d54da5`
+- Reproduce: at `1d54da5`, `card-year attack matrix --scale fast --case dense:2,1/b1/r1/v1 --record` exits 0 and writes
+  ``| 2026-12-24 | 3c00c68dd6a6+ | release | `card-year attack matrix --scale fast` | - | - | 1 | 1 | 0 | pass |``.
+- What happened: expected, a row stands for the command that ran. Observed, the row names the whole suite, and only its
+  counts of 1 hint at the single case, for which no floor applies.
+- Root cause: the writer of the row did not look at whether a single case had been asked for.
+- Fix: `f3c556c`: `--record` together with `--case` is refused with exit 64 before anything runs
+  (NC-GYM-CARD-PROOF-820).
+- Guard: `gym/card-year/tests/proof-core/args.rs`: `an_attack_on_one_case_is_not_recorded`.
+
+## B-056 `attack matrix --write-golden` could leave half of the golden files rewritten
+
+- Class: harness
+- Status: fixed
+- Claim: none; the golden files are under version control, so the damage would be seen there
+- Found by: zero-context inspection of the matrix, revision `1d54da5`
+- Reproduce: no command: shown by the inspector's test
+  `a_write_that_fails_halfway_leaves_every_golden_as_it_was_and_exits_1` (kept outside the repository), in which the
+  third file of `hostile` cannot be written. It printed `exit 74, golden is the old one: false`.
+- What happened: expected, exit 1 and unchanged files (NC-GYM-CARD-PROOF-480). Observed, exit 74 and a mixture of old
+  and new files.
+- Root cause: the ten files were written one after another in place.
+- Fix: `263b739`: the files are written beside the old ones and renamed when all are there, and a failure leaves
+  every old one.
+- Guard: `gym/card-year/tests/proof-matrix.rs`:
+  `goldens_that_cannot_all_be_written_leave_every_old_one_and_the_command_exits_1`.
+
+## B-057 An error in one case ended `attack external` and `attack mutants` without a report
+
+- Class: harness
+- Status: fixed
+- Claim: every claim that `attack external` is used for
+- Found by: zero-context inspection of the engine attacks and the mutants, revision `1d54da5`
+- Reproduce: no command: shown by two tests of the inspector (kept outside the repository). In
+  `h_an_error_in_one_run_must_not_end_the_suite` a malformed `epochs.tsv` ended the suite after 1 of 4 runs, with
+  exit 65; in `g_an_error_on_one_mutant_must_not_end_the_suite` the suite ended after 2 of 28 mutants, with exit 74.
+- What happened: expected, a failed case and the others still tried (NC-GYM-CARD-PROOF-741). Observed, no counts and no
+  failed case, although an unreadable file after a kill is what a kill suite is there to find. It could not turn a
+  failure into a pass.
+- Root cause: that of B-022, in the two suites which its fix did not reach.
+- Fix: `81a374b` for `external`: the run fails with the error as its reason and keeps what it had counted, and the
+  others are made. `eb35bb1` for `mutants`: such a mutant counts as broken and the next one is tried.
+- Guard: `gym/card-year/tests/proof-evidence/external.rs`:
+  `a_run_that_an_error_ended_is_a_failed_case_whose_directory_is_kept_and_the_other_runs_are_made`,
+  `a_run_whose_evidence_cannot_be_read_after_its_third_kill_fails_with_the_error_and_the_three_kills`; for `mutants`
+  `gym/card-year/tests/proof-evidence/mutants.rs`:
+  `an_error_or_a_panic_on_one_mutant_makes_it_broken_and_the_next_one_is_tried`.
+
+## B-058 The verdict that `attack mutants` used was not the one its tests held
+
+- Class: harness
+- Status: fixed
+- Claim: the sentence "no mutant survives"
+- Found by: zero-context inspection of the engine attacks and the mutants, revision `1d54da5`, with planted defects
+- Reproduce: no command: shown by plants in `mutants_of` (`gym/card-year/src/proof/mutants.rs`). With "a broken mutant
+  counts as killed", 85 tests of `proof-evidence` passed and none failed, and the command printed
+  `M-ONE broken: its fragment occurs 0 times`, then `suite mutants, scale release: passed`, with exit 0.
+- What happened: expected, a test fails. Observed, none did, nor for a mutant killed by another test than its own
+  counted as killed, nor for an ignored result of the test that must stay silent. The unchanged program gave the right
+  verdict, exit 1.
+- Root cause: the verdict was written twice. The tests held a function that the command never called.
+- Fix: `eb35bb1`: the command is tested with a broken mutant, one killed elsewhere and one that is not silent.
+- Guard: `gym/card-year/tests/proof-evidence/mutants.rs`:
+  `attack_mutants_fails_on_a_broken_a_killed_elsewhere_and_a_not_silent_mutant`.
+
+## B-059 Two defects in how `attack external` reads a killed process passed every test
+
+- Class: harness
+- Status: fixed
+- Claim: every claim that `attack external` is used for
+- Found by: zero-context inspection of the engine attacks and the mutants, revision `1d54da5`, with planted defects
+- Reproduce: no command: shown by plants in `gym/card-year/src/proof/external.rs`. With damaged images reported as no
+  image, and with the exit code of the last life ignored, 85 tests of `proof-evidence` passed.
+- What happened: expected, a test of the fast tier fails. Observed, none did. The code was right.
+- Root cause: the part that starts and reads real processes was reached only by a test that the fast tier leaves out.
+- Fix: `81a374b`: a test for each of the two.
+- Guard: `gym/card-year/tests/proof-evidence/external.rs`: `two_damaged_images_on_disk_are_told_from_no_image`,
+  `a_last_life_that_exits_1_did_not_finish_whatever_digest_is_on_disk`.
+
+## B-060 This file could name a case that does not exist, and nothing noticed
+
+- Class: harness
+- Status: fixed
+- Claim: the reproductions in this file
+- Found by: zero-context inspection of the engine attacks and the mutants, revision `1d54da5`
+- Reproduce: no command: shown on an edited copy of this file. With the case of B-002 replaced by one that does not
+  exist, and the entry in its quoted output by one that does not exist either, the checks of this file reported
+  nothing.
+- What happened: expected, a check fails. Observed, none did; all the cases named here did exist. Four entries, B-006 to
+  B-009, were not tied to the case that shows them, so a repaired engine would not have marked them as out of date. The
+  reader of "Surviving mutants" also could not read the ids in bold that this file uses.
+- Root cause: the checks compared the numbers, fields and attack names, and not the commands.
+- Fix: `81a374b`: every case that a reproduction names must exist and show the entry it stands in, and the four entries
+  are tied (NC-GYM-CARD-PROOF-825 to 827). `eb35bb1`: the ids in bold are read.
+- Guard: `gym/card-year/tests/proof-attacks.rs`:
+  `every_case_and_every_entry_that_breaks_md_cites_exists_and_the_case_shows_the_entry_it_stands_in`; for the ids in
+  bold `gym/card-year/tests/proof-evidence/evidence.rs`:
+  `a_mutant_in_bold_is_a_listed_survivor_unless_its_item_says_that_it_was_killed`.
+
+## B-061 A panic in one case ended the whole `attack` without a report
+
+- Class: harness
+- Status: mitigated (a panic inside a case of `sim`, `power` or `barriers`, or outside the cases of any suite, still ends the command;
+  stated in proof-design.md §13.2)
+- Claim: none; the command does not pass, so no verdict is wrong
+- Found by: zero-context inspection of the matrix, revision `1d54da5`, with a planted panic
+- Reproduce: no command: shown by a plant. With one cell that panics, `card-year attack matrix determinism` exited
+  101, printed no report and did not run `determinism`.
+- What happened: expected, a failed case with the others reported (proof-design.md §1.3). Observed, one bad case hid all
+  the others.
+- Root cause: `gym/card-year/src/proof/pool.rs` resumed the panic of a case on the caller.
+- Fix: `f3c556c` and `aeebdc7` for `oracle` and `invariants` (NC-GYM-CARD-PROOF-821), `a6f6ca8` for `matrix`,
+  `determinism`, `engine` and `kills`: the case fails with the panic's message and the others run. A panic in a case of
+  `sim`, `power` or `barriers` still ends `attack` with exit 101 and no report (`proof-design.md` §13.2); the one
+  panic those suites were known to raise is B-045.
+- Guard: `gym/card-year/tests/proof-core/files.rs`:
+  `a_case_that_panics_is_an_error_with_its_message_and_the_other_cases_keep_their_results`;
+  `gym/card-year/src/proof/compare/tests.rs`:
+  `a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_are_reported`.
+
+## B-062 A test of the revision fails now and then, because `git status` misses a change
+
+- Class: harness
+- Status: mitigated (the test no longer meets it; `revision` itself can still miss such a change, as proof-design.md
+  §13.2 says)
+- Claim: the mark `+` for a changed working tree in `RESULTS.md`
+- Found by: zero-context inspection of the engine attacks and the mutants, revision `1d54da5`: 1 failure in 150 runs
+  of the test alone, and 1 in a full run
+- Reproduce: no command that fails each time: repeat the test
+  `a_revision_is_twelve_digits_with_a_plus_for_a_changed_tree` of `gym/card-year/tests/proof-evidence/evidence.rs`. It
+  failed with left `a216e19dc894`, right `a216e19dc894+`.
+- What happened: the test changes a file from `1` to `2` and expects the revision to end in `+`. Sometimes `git status`
+  reported no change. A result could in the same rare case name a clean revision for a changed tree.
+- Root cause: not proven. The likely one: `git` compares size and file times first; the size is the same, and on a
+  clock that steps back (B-017) the times can look unchanged.
+- Fix: `eb35bb1`: the edit in the test changes the size of the file.
+- Guard: none for the case of equal size.
+
+## B-063 A file sink whose `sync` does nothing passes the kill suites and every engine test
+
+- Class: engine
+- Status: mitigated (a test of the card year sees the system calls; no test of `nanocrick-core` does; no such defect
+  is known in the engine)
+- Claim: R2, as far as a loss of power is meant; none that is false
+- Found by: zero-context inspection of the second version of `attack barriers`, revision `f0bd9c4`, with planted defects
+- Reproduce: no command: shown by plants in the engine. With `FileSink::sync` doing nothing,
+  `card-year attack barriers --scale fast` passed 415 of 415 cases and every test of `nanocrick-core` passed. With the
+  syncs of `FsStorage` switched off as well, `attack barriers` passed the same 415.
+- What happened: expected, some test or suite fails. Observed, none did. `card-year attack power` cannot see it
+  either: it puts files of its own model in the place of both adapters.
+- Root cause: a kill cannot lose what the kernel holds, synced or not. The suites note that the engine called `sync`,
+  and not what the file adapter behind the call does.
+- Fix: none in the engine; its own tests still do not see a sync that a file sink leaves out. In the card year `a1b4a2d`
+  states what kills cannot show (proof-design.md §5.6 and §13.2), and `d4777d0` adds a test binary that defines
+  `fdatasync` and `fsync` itself, notes the file of each call and makes the real one. Over two lives of `hostile-short`
+  it requires the whole sequence: the directory, then for each epoch egress, dead letters and image, and the directory
+  again after a creation (NC-GYM-CARD-PROOF-831 to 833). With the planted sink that test fails.
+- Guard: `gym/card-year/tests/sync-calls.rs`:
+  `every_commit_syncs_both_sinks_and_then_its_image_and_the_directory_when_it_gains_a_name`.
+
+## B-064 The debug check of the settlement index looked at the list and not at the visits
+
+- Class: card year
+- Status: fixed
+- Claim: none that was false; NC-GYM-CARD-ENGINE-SETTLE-076 (a debug build notices an approval that is due and missed)
+- Found by: zero-context inspection of the settlement index, revision `722b0b4`, with a planted defect
+- Reproduce: no command: shown by a plant. The last approval of each block is listed and not visited. An approval that
+  was due was missed at 02:00 and at 03:00 without a panic, and the panic came at 04:00.
+- What happened: expected, a panic at the step that misses one. Observed, two steps later, so a miss in the last steps
+  of a run would have passed the check. Three tests catch this plant, and the comparison with the oracle would see the
+  result. The handler itself missed nothing: the inspector found no state in which an approval is due and not visited.
+  With the check compiled in, runs of the whole year at both rules versions showed no difference at any of the 8,785
+  TICKs.
+- Root cause: the check compared the approvals that are due with the list handed to the step, before the step decides
+  which of the list it visits.
+- Fix: `95b65ef`: at the end of a step no approval may be left due, but for a posted clearing of 0 cents.
+- Guard: `gym/card-year/src/settle/tests.rs`: `a_clearing_that_no_visit_posted_panics_with_its_slot_and_the_tick`,
+  `a_record_that_no_visit_confirmed_panics_although_it_has_no_clearing`.
+
+## B-065 The kill aimed at an uncredited payment landed after the payment was credited in memory
+
+- Class: harness
+- Status: fixed
+- Claim: none that was false; NC-GYM-CARD-PROOF-725 (a kill right after the commit of an image that holds an
+  uncredited payment)
+- Found by: zero-context inspection of the attack suites of rules version 2, revision `686d8e6`
+- Reproduce: at `686d8e6`, `card-year attack kills --scale fast --case P2-uncredited`: the evidence of the first life
+  says `phase after` and `call on_tick`, in 3 of 3 runs.
+- What happened: expected, the kill comes before the next record. Observed, it came when the next TICK had returned,
+  so the life had credited the payment in memory. Nothing of that was on disk, and the restart did begin from the
+  uncredited image, so the case tested what it was made for.
+- Root cause: with the default batch the records behind the CHECKPOINT had been pulled already, and the first call
+  after the commit was the settlement step.
+- Fix: `2e7ded1`: the plan pulls one record at a time, and the case fails unless the kill landed on the pull that
+  follows the commit.
+- Guard: `gym/card-year/src/proof/kills/tests.rs`:
+  `a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step`.
+
+## B-066 Two rules of `attack kills` could be dropped and nothing noticed
+
+- Class: harness
+- Status: fixed
+- Claim: none that was false; NC-GYM-CARD-PROOF-664 (the case over the year runs alone) and 143 (the floors)
+- Found by: zero-context inspection of the attack suites of rules version 2, revision `686d8e6`: the first by a plant,
+  the second by reading
+- Reproduce: no command: shown by a plant. With the case over the year run beside the others, all 62 unit tests
+  passed, and no suite that the inspector could run holds that case.
+- What happened: expected, a test fails when the case over the year shares the machine, and floors of half of what is
+  evaluated. Observed, no test did, and the floors were those of rules version 1 alone: at `fast` 72 of 161, so
+  version 1 could lose more than half of its checks unseen.
+- Root cause: the function that runs a case alone was tested, its use was not. The cases of version 2 add to the same
+  sums, and the floors had not been measured again.
+- Fix: `2e7ded1`: the test runs the suite's own loop, and the floors count both rules versions. Those for `long` are
+  computed, not measured.
+- Guard: `gym/card-year/src/proof/kills/tests.rs`:
+  `a_case_over_year_runs_when_every_other_has_ended_and_beside_none_and_the_others_run_side_by_side`;
+  `gym/card-year/tests/proof-kill.rs`:
+  `the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached`.
+
+## B-067 Cases of `attack oracle` passed without having compared a table, or without having resumed
+
+- Class: harness
+- Status: fixed
+- Claim: none that was false; NC-GYM-CARD-PROOF-611 and 616
+- Found by: zero-context inspection of the attack suites of rules version 2, revision `686d8e6`, with planted defects
+- Reproduce: no command: shown by plants. With every table left out, the cases `golden-versions`, `P0-versions` and
+  `P1-and-P2` passed. With `--fresh` on the second run of the case that stops and resumes, P2 passed.
+- What happened: expected, a case that compared less than it claims fails. Observed, the three had compared the sinks
+  and no slot, and the last one had started over. In a whole run the other payment cases fail when tables are missing.
+- Root cause: an image that cannot be read was left out without a word, these cases did not look at the comparison
+  with the oracle, and nothing asked at which record the second run began.
+- Fix: `837ef44`: an unreadable image is an error of the case, the comparison is judged, and the second run must begin
+  at the offset of the stopped one.
+- Guard: `gym/card-year/src/proof/compare/payments/tests.rs`:
+  `a_case_of_two_runs_fails_when_tables_are_missing_from_both_or_a_run_disagrees_with_the_oracle`;
+  `gym/card-year/tests/proof-compare.rs`: `an_image_that_is_missing_or_cannot_be_read_is_an_error_of_the_case`,
+  `a_second_run_that_starts_over_is_an_error_of_the_stopped_case`.
+
+## B-068 A test of the engine's crash harness failed once under load
+
+- Class: harness
+- Status: not reproduced (seen once, at a load of 77 to 130)
+- Claim: none of the card year
+- Found by: a rehearsal of the final gate, test `a_crash_run_past_the_time_limit_fails_with_a_timeout_reason` of
+  `conformance/runner/tests/crash.rs`
+- Reproduce: seen once under load, no command.
+- What happened: the test gives every run a limit of 1 second and expects a report of 29 checks that each ran into it.
+  Observed, the command ended with exit 1 and the single line `FAIL: timeout after 1 s`. The other 6 tests of the binary
+  passed.
+- Root cause: not proven. The likely one, by reading: something the command runs before its checks took longer than
+  the limit, which this machine's clock also ends a tenth early (B-017).
+- Fix: none.
+- Guard: none.
+
+## B-069 `attack power` cuts the power only in a pipeline of one stage
+
+- Class: harness
+- Status: open
+- Claim: R2, as far as `attack power` is its evidence for more than one stage
+- Found by: zero-context inspection of the second version of `attack sim` and `attack power`, revision `625261e`, with
+  planted defects
+- Reproduce: no command: shown by a plant in the engine that leaves out the sync of the dead letters when the pipeline
+  has more than one stage. `card-year attack power` and `card-year attack sim` passed at `fast` and at `release`.
+- What happened: expected, `power` fails. Observed, it passed, and with the sync of egress left out in the same way it
+  passed at `fast` too, where `sim` failed 2 cases. One test of `nanocrick-core` catches the first plant. The
+  unmodified engine was then cut in the partition `2,1`: all 4,161 cases passed, so no such defect is known.
+- Root cause: every run whose power is cut uses the first partition of the list, `3`, which is one stage. Other
+  partitions occur only in the restart after a cut and in the run that prepares a restarted one.
+- Fix: none yet. With the cut runs in `2,1` the two plants fail 552 and 3,204 cases.
+- Guard: none in the suite.
+
+## B-070 `attack power` cuts no commit of a restarted run after the first
+
+- Class: harness
+- Status: open
+- Claim: R2, as far as `attack power` is its evidence
+- Found by: zero-context inspection of the second version of `attack sim` and `attack power`, revision `625261e`, with
+  planted defects
+- Reproduce: no command: shown by a plant in the engine that leaves out the sync of the dead letters in every commit
+  of a restarted run but the first. `card-year attack power` and `card-year attack sim` passed at `fast` and at
+  `release`.
+- What happened: expected, some suite or test fails. Observed, both suites, all 112 tests of `proof-sim` that ran and
+  all tests of `nanocrick-core` passed. The unmodified engine was then cut to the end of its restarted runs: all 5,701
+  cases passed, so no such defect is known.
+- Root cause: NC-GYM-CARD-PROOF-349 asks for cuts up to the second commit of a restarted run, on the assumption that
+  such a run then does what a first run does.
+- Fix: none yet. With the restarted runs cut to their end the plant fails 461 cases.
+- Guard: none.
+
+## B-071 Three counts of `attack sim` and `attack power` could be met by a fault without effect
+
+- Class: harness
+- Status: open
+- Claim: every claim the suites `sim` and `power` are used for
+- Found by: zero-context inspection of the second version of `attack sim` and `attack power`, revision `625261e`, with
+  planted defects
+- Reproduce: no command: shown by plants in the suites. With a model that makes every record of the dead letters
+  durable at once, `power` passed. With flipped images that are not written back to the run directory, for the flips
+  of the older and of the newer image, `sim` passed and printed `1 planned, 1 landed` for both. All 112 tests of
+  `proof-sim` that ran passed each time.
+- What happened: expected, a suite whose fault did nothing fails (B-044). Observed, these passed. The first plant also
+  hid an engine that never syncs the dead letters. Of the 156 torn writes of `sim` at `fast`, 91 left a file that is
+  equal to the whole write or to the file before it, and counted as landed; the other 65 were real tears. The
+  unmodified model does lose records.
+- Root cause: a sink counts as having lost content also when a cut only undid the cutting of its tail; a flip counts
+  as landed before anything is written to the directory; a tear counts when the bytes match, also where old and new
+  bytes are equal.
+- Fix: none yet.
+- Guard: none.
+
 ## Surviving mutants
 
-None of the suite's mutants survives. The lane's run of `card-year attack mutants` (release build, 1,241 s on a busy
-machine) killed 28 of 28.
+None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules
+versions, ended with 52 killed, 0 survived and 0 broken. An earlier run, over the 28 mutants the list held then, killed
+28 of 28. Two mutants of the settlement, M-SETTLE-ORDER and M-SETTLE-MEMORY, had to follow the settlement index, which
+changed the code they are planted in; `8bbba11` holds them in their new form.
 
 - **M-RUN-NO-IMAGE** (NC-GYM-CARD-PROOF-426): killed since `3e12d23`. It survived the first run of the suite at
   `2c4b5dd`, 21 of 22 killed: with the "no valid image" check of `gym/card-year/src/proof/run_cmd.rs` disabled, every
@@ -974,5 +1477,8 @@ and that survived are not among them:
   `of_two_broken_rules_the_first_in_the_order_of_the_design_decides_the_refusal` in
   `gym/card-year/tests/world-params.rs`.
 - **A call with type arguments in an operator**: open, B-018.
-- **Defects of the engine and the injectors that the fault suites passed**: open, B-041 to B-044.
+- **Defects of the engine and the injectors that the fault suites passed**: B-041 to B-044, closed since; a file sink
+  that syncs nothing, B-063, is caught by a test of its own.
+- **Defects of the harness that its own tests passed**: B-053, B-054, B-058, B-059, B-066 and
+  B-067; open, B-069 to B-071.
 - **A wrong prediction for the `rename`** in `attack kills`: open there, caught by `attack barriers`, B-033.
