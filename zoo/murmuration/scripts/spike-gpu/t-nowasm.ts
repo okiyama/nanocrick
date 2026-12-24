@@ -1,0 +1,15 @@
+import { writeSync } from "node:fs";
+import { GpuTick, gpuDevice, MASK_ALL } from "./gpu-tick";
+const log = (s: string) => writeSync(2, s + "\n");
+const d = await gpuDevice();
+log("device " + d.adapterInfo);
+const g = await GpuTick.create(8192);
+log("created");
+g.upload(process.env.SPIKE_TABLE ? new Uint8Array(require("node:fs").readFileSync(process.env.SPIKE_TABLE)) : new Uint8Array(8192 * 64));
+g.setClock(19n, MASK_ALL);
+log("clock set");
+await g.run(Number(process.argv[3] ?? "1"), Number(process.argv[2] ?? "99"));
+log("ran");
+const c = await g.clockWords();
+log("clock " + Array.from(c).join(","));
+process.exit(0);

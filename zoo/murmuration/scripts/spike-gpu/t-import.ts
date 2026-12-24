@@ -1,0 +1,26 @@
+import { writeSync } from "node:fs";
+import { ZooModule, RECORD_BYTES } from "../../src/sim/module";
+import { GpuTick, gpuDevice, MASK_ALL } from "./gpu-tick";
+const log = (s: string) => writeSync(2, s + "\n");
+const d = await gpuDevice();
+log("device " + d.adapterInfo);
+const g = await GpuTick.create(8192);
+log("created gpu tick " + g.n2 + " " + g.stages.length);
+const m = await ZooModule.create(8192);
+log("module");
+const gen = m.gen(7n, 8192, 4096, 512, 0n, 0n, true);
+log("gen " + gen.length);
+for (let at = 0; at < gen.length; at += RECORD_BYTES) { m.record().set(gen.subarray(at, at + RECORD_BYTES)); m.ingest(); }
+log("ingested, tick " + m.currentTick());
+const input = m.table().slice();
+g.upload(input);
+log("uploaded");
+g.setClock(m.currentTick(), MASK_ALL);
+log("clock set");
+const upto = Number(process.argv[2] ?? "99"); await g.run(1, upto);
+log("ran");
+const out = await g.table();
+log("read " + out.length);
+const c = await g.clockWords();
+log("clock " + Array.from(c).join(","));
+process.exit(0);
