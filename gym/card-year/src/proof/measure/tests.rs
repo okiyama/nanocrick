@@ -4,11 +4,11 @@ use super::gate::{parse_loadavg, Gate, Machine};
 use super::native::{finished, printed_digest, TimedLifeArgs};
 use super::platform::{children_ticks, cpu_model, file_system, is_wsl2, memory_kb, revision, Platform};
 use super::samples::*;
-use super::seams::{clock_cost_ps, run_without_files, Clock, Pull, TimedSource};
+use super::seams::{clock_cost_ps, clock_step_ns, run_without_files, Clock, Pull, TimedSource};
 use super::section::{render, Report, Unit, TABLES};
 use super::stats::{per_second, percentile, thousandths, Spread};
-use super::today;
-use crate::proof::args::MeasureArgs;
+use super::{stream_of, today};
+use crate::proof::args::{MeasureArgs, MeasuredWorld};
 use crate::proof::fixtures::{fixture, make};
 use crate::run::files::INGRESS;
 use crate::proof::probe::Timing;
@@ -382,6 +382,24 @@ fn the_cost_of_the_clock_is_the_time_of_many_readings_over_their_number() {
     assert!((25_400..=25_600).contains(&cost), "{cost}");
 }
 
+// @spec NC-GYM-CARD-PROOF-670
+#[test]
+fn the_step_of_the_clock_is_the_smallest_difference_between_two_readings_in_a_row_that_is_not_zero() {
+    assert_eq!(clock_step_ns(&counter(25)).unwrap(), 25);
+    // Most readings see no step; the steps seen are 300, 100 and 700.
+    let now = AtomicU64::new(0);
+    let coarse: Clock = Arc::new(move || {
+        let n = now.fetch_add(1, Ordering::SeqCst);
+        n / 15 * 1_100 + [0, 300, 400][(n % 15 / 5) as usize]
+    });
+    assert_eq!(clock_step_ns(&coarse).unwrap(), 100);
+    // A difference to anything but the reading before would be smaller than either step.
+    let back = AtomicU64::new(0);
+    let jumps: Clock = Arc::new(move || [1_000, 1_500, 1_001, 1_501][(back.fetch_add(1, Ordering::SeqCst) % 4) as usize]);
+    assert_eq!(clock_step_ns(&jumps).unwrap(), 500);
+    assert!(clock_step_ns(&counter(0)).is_err(), "a clock that stands still has no step");
+}
+
 // @spec NC-GYM-CARD-PROOF-388
 #[test]
 fn durations_come_from_the_raw_clock_of_the_probe_and_the_calendar_clock_is_read_in_today_alone() {
@@ -650,6 +668,9 @@ impl Bench for Scripted {
         let keys = TABLES.iter().filter(|t| t.timed == kind).flat_map(|t| t.rows);
         Ok(Sample { digest, values: keys.map(|(key, ..)| (*key, value)).collect() })
     }
+    fn clock_step_ns(&mut self) -> Result<u64, ProofError> {
+        Ok(7_919)
+    }
     fn platform(&mut self) -> Result<Platform, ProofError> {
         Ok(platform())
     }
@@ -661,7 +682,7 @@ impl Bench for Scripted {
 }
 
 fn args(dir: &Path) -> MeasureArgs {
-    MeasureArgs { results: dir.join("RESULTS.md"), lock: Some(dir.join("lock")), max_load_hundredths: None, wait_s: None, runs: None }
+    MeasureArgs { results: dir.join("RESULTS.md"), world: None, lock: Some(dir.join("lock")), max_load_hundredths: None, wait_s: None, runs: None }
 }
 
 const KINDS: [Timed; 5] = [Timed::Whole, Timed::WithoutFiles, Timed::BatchOfOne, Timed::DefaultBatch, Timed::Recovery];
@@ -759,6 +780,28 @@ fn fewer_than_three_runs_are_a_usage_error_before_anything_is_touched_and_more_a
     assert_eq!(bench.kinds, KINDS.into_iter().map(|k| (k, 5)).collect());
 }
 
+// @spec NC-GYM-CARD-PROOF-672
+#[test]
+fn over_the_year_one_run_is_enough_three_are_the_default_and_none_is_a_usage_error() {
+    let dir = scratch("run-year");
+    let year = MeasureArgs { world: Some(MeasuredWorld::Year), ..args(&dir) };
+    for (runs, made) in [(Some(1), 1), (Some(2), 2), (None, 3), (Some(4), 4)] {
+        let mut bench = Scripted::new(&dir, &[10]);
+        bench.run(&MeasureArgs { runs, ..year.clone() }).unwrap();
+        assert!(!bench.kinds.is_empty() && bench.kinds.values().all(|n| *n == made), "{runs:?}: {:?}", bench.kinds);
+        let text = bench.written.unwrap();
+        assert!(rows(&text).iter().all(|(_, cells)| cells[5] == made.to_string()), "{text}");
+        assert_eq!(text.contains("no variation between runs"), made < 3, "{text}");
+        assert!(text.contains(&format!(", {made} run{},", if made == 1 { "" } else { "s" })), "{text}");
+    }
+    let mut bench = Scripted::new(&dir, &[10]);
+    assert_eq!(bench.run(&MeasureArgs { runs: Some(0), ..year }).unwrap_err().exit, 64);
+    assert!(bench.events.is_empty());
+    // The slice, named, asks for three as it does without a name.
+    let slice = MeasureArgs { world: Some(MeasuredWorld::Slice), runs: Some(2), ..args(&dir) };
+    assert_eq!(bench.run(&slice).unwrap_err().exit, 64);
+}
+
 // ---- the text ----
 
 /// The rows of the tables: heading, label, unit, median, minimum, maximum, runs.
@@ -807,6 +850,7 @@ fn report() -> Report {
     let numbers = TABLES.iter().flat_map(|t| t.rows).map(|(key, ..)| (*key, Spread { median: 2, min: 1, max: 3, runs: 3 })).collect();
     Report {
         platform: platform(),
+        clock_step_ns: 137,
         command: "card-year measure --results R.md --runs 3".into(),
         stream: "slice".into(),
         authorizations: 1_000,
@@ -836,6 +880,7 @@ fn the_section_declares_the_platform_and_the_conditions_of_the_runs() {
         ("Revision", "0123456789ab+"),
         ("Build", "debug"),
         ("Clock", "CLOCK_MONOTONIC_RAW"),
+        ("Clock", "137 ns"),
         ("CPU time", "/proc/self/stat"),
         ("CPU time", "10 ms"),
         ("Lock", "some/measure.lock"),
@@ -871,13 +916,14 @@ fn every_table_stands_under_the_command_that_made_it_and_names_build_stream_topo
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-517
+// @spec NC-GYM-CARD-PROOF-517, NC-GYM-CARD-PROOF-671
 #[test]
-fn the_command_measures_the_stream_slice() {
-    assert_eq!(super::STREAM, "slice");
+fn the_command_measures_slice_unless_it_is_told_the_year() {
+    let of = |world| stream_of(&MeasureArgs { world, ..args(Path::new("x")) });
+    assert_eq!([of(None), of(Some(MeasuredWorld::Slice)), of(Some(MeasuredWorld::Year))], ["slice", "slice", "year"]);
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof/measure.rs")).unwrap();
     let body = text.split_once("pub fn measure(").unwrap().1.split_once("\n}\n").unwrap().0;
-    assert!(body.contains("measure_fixture(STREAM, "), "{body}");
+    assert!(body.contains("measure_fixture(stream_of(args), "), "{body}");
 }
 
 // @spec NC-GYM-CARD-PROOF-397
@@ -947,6 +993,7 @@ fn the_conditions_written_are_those_of_the_runs() {
         ("File system", "ext4"),
         ("Revision", "0123456789ab+"),
         ("Build", "debug"),
+        ("Clock", "7919 ns"),
         ("Lock", &lock),
         ("Load bound", "4.00"),
         ("Highest load seen", "7.77"),
@@ -963,10 +1010,14 @@ fn the_conditions_written_are_those_of_the_runs() {
 // @spec NC-GYM-CARD-PROOF-399
 #[test]
 fn the_command_line_holds_every_flag_given_and_no_other() {
-    let bare = MeasureArgs { results: "a/R.md".into(), lock: None, max_load_hundredths: None, wait_s: None, runs: None };
+    let bare = MeasureArgs { results: "a/R.md".into(), world: None, lock: None, max_load_hundredths: None, wait_s: None, runs: None };
     assert_eq!(command_line(&bare), "card-year measure --results a/R.md");
     let full = MeasureArgs { lock: Some("l".into()), max_load_hundredths: Some(405), wait_s: Some(7), runs: Some(4), ..bare };
     assert_eq!(command_line(&full), "card-year measure --results a/R.md --lock l --max-load 4.05 --wait 7 --runs 4");
+    for (world, name) in [(MeasuredWorld::Slice, "slice"), (MeasuredWorld::Year, "year")] {
+        let of = MeasureArgs { world: Some(world), ..full.clone() };
+        assert_eq!(command_line(&of), format!("card-year measure --results a/R.md --world {name} --lock l --max-load 4.05 --wait 7 --runs 4"));
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-385

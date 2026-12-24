@@ -418,7 +418,7 @@ fn measure(mut rest: Reader) -> Result<Command, ProofError> {
             _ => return unexpected("measure", flag),
         }
     }
-    Ok(Command::Measure(MeasureArgs { results: required(results, "measure: --results")?, lock, max_load_hundredths, wait_s, runs }))
+    Ok(Command::Measure(MeasureArgs { results: required(results, "measure: --results")?, world: None, lock, max_load_hundredths, wait_s, runs }))
 }
 
 /// A decimal number with at most two decimals, times 100.

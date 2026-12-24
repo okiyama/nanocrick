@@ -29,16 +29,19 @@ pub mod stats;
 #[cfg(test)]
 mod tests;
 
-/// The stream of P1 to P5 (PROOF-517).
-pub const STREAM: &str = "slice";
+/// The parameter set of P1 to P5 (PROOF-517, PROOF-671).
+// @spec NC-GYM-CARD-PROOF-517, NC-GYM-CARD-PROOF-671
+pub fn stream_of(args: &MeasureArgs) -> &'static str {
+    let _ = args;
+    "slice"
+}
 /// Where the stream and the run directories are, from the current directory.
 const SCRATCH: &str = "target/card-year/measure";
 
 /// `card-year measure` (PROOF-383 to PROOF-397, PROOF-517 to PROOF-520).
-// @spec NC-GYM-CARD-PROOF-517
 pub fn measure(args: &MeasureArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     let binary = std::env::current_exe().map_err(|e| ProofError::new(74, format!("the running program: {e}")))?;
-    measure_fixture(STREAM, &binary, Path::new(SCRATCH), args, out)
+    measure_fixture(stream_of(args), &binary, Path::new(SCRATCH), args, out)
 }
 
 /// [`measure`] over another fixture, with the given `card-year` binary and scratch directory. The tests use it:

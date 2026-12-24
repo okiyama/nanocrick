@@ -149,6 +149,8 @@ pub const TABLES: &[Table] = &[
 pub struct Report {
     /// The machine and the build.
     pub platform: Platform,
+    /// The step of the clock, as measured, in nanoseconds.
+    pub clock_step_ns: u64,
     /// The command line that made it.
     pub command: String,
     /// The stream's name.

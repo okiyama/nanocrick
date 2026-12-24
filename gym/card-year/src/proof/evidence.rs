@@ -235,6 +235,13 @@ pub fn write_measurements(results: &Path, body: &str) -> Result<(), ProofError> 
     replace_file(results, &format!("{before}{lead}{new}{after}"))
 }
 
+/// As [`write_measurements`], for the section *Measurements, year* (§12.2; `measure --world year`).
+// @spec NC-GYM-CARD-PROOF-673, NC-GYM-CARD-PROOF-521
+pub fn write_year_measurements(results: &Path, body: &str) -> Result<(), ProofError> {
+    let _ = (results, body);
+    Ok(())
+}
+
 /// One entry of `BREAKS.md`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Break {

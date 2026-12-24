@@ -6,7 +6,7 @@ use super::bench::{Bench, Sample, StreamFacts, Timed};
 use super::gate::{parse_loadavg, Machine};
 use super::platform::{children_ticks, Platform};
 use super::samples::*;
-use super::seams::{clock_cost_ps, run_without_files, Clock, Pull, TimedSource};
+use super::seams::{clock_cost_ps, clock_step_ns, run_without_files, Clock, Pull, TimedSource};
 use crate::proof::digest::digest;
 use crate::proof::fixtures::{fixture, hash_of_hex, make, read};
 use crate::proof::image::{export_bytes, newest, Image};
@@ -372,6 +372,10 @@ impl Bench for Native {
             Timed::DefaultBatch => self.with_files(false),
             Timed::Recovery => self.recovery(),
         }
+    }
+    // @spec NC-GYM-CARD-PROOF-670
+    fn clock_step_ns(&mut self) -> Result<u64, ProofError> {
+        clock_step_ns(&raw_clock())
     }
     fn platform(&mut self) -> Result<Platform, ProofError> {
         Platform::read(&self.root, &self.results)

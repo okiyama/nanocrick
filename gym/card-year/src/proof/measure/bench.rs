@@ -60,6 +60,8 @@ pub trait Bench: Machine {
     fn untimed(&mut self) -> Result<[u8; 32], ProofError>;
     /// Makes one timed run.
     fn timed(&mut self, kind: Timed) -> Result<Sample, ProofError>;
+    /// The step of the clock the runs are timed with, measured now, in nanoseconds (PROOF-670).
+    fn clock_step_ns(&mut self) -> Result<u64, ProofError>;
     /// The platform lines.
     fn platform(&mut self) -> Result<Platform, ProofError>;
     /// Writes the section into `--results`.
@@ -109,6 +111,7 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
         numbers.insert(*key, spread);
     }
     let report = Report {
+        clock_step_ns: 0,
         platform,
         command: command_line(args),
         stream: stream.name,

@@ -83,7 +83,7 @@ A command validates its whole request before it creates a directory or a lock fi
 | `card-year compare DIR [--epochs last\|all\|LIST]` | Compares a run with the oracle (§9). `LIST` is epoch ids separated by commas; default `last` |
 | `card-year attack SUITE… [--scale fast\|release\|long] [--record] [--case ID]` | Runs attack suites: `kills`, `barriers`, `sim`, `power`, `matrix`, `invariants`, `oracle`, `determinism`, `engine`, `external`, `mutants`, or `all` (every suite but `external` and `mutants`). The default scale is `release`. `--case` runs one case of one suite, without floors, as the command printed for a failed case does |
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
-| `card-year measure --results FILE [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 (§12.3) |
+| `card-year measure --results FILE [--world slice\|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 over `slice`, the default, or over `year` (§12.3) |
 
 - `WORLD` is a named parameter set of the world leaf (`--world slice|year`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3).
 - `TOPOLOGY` is `--partition a,b,…`, `--batch N`, `--ring N`, `--verify-ownership`, with the defaults of the engine leaf.
@@ -736,8 +736,9 @@ One entry per break, newest last, never deleted:
 
 ### 12.2 `RESULTS.md`
 
-- **Measurements**, rewritten as a whole by `card-year measure --results`: the platform (WSL2 or native Linux with the kernel release, CPU, memory, file system of the run directory, source revision, build profile), the clock, the lock and load bound with the highest load seen, then one table per measurement, with the command that produced it above each.
-- **Attack runs**, a table to which `card-year attack … --record` appends one row per suite, `all` included. `measure` keeps this section as it finds it.
+- **Measurements**, rewritten as a whole by `card-year measure --results`: the platform (WSL2 or native Linux with the kernel release, CPU, memory, file system of the run directory, source revision, build profile), the clock with its step, the lock and load bound with the highest load seen, then one table per measurement, with the command that produced it above each.
+- **Measurements, year**, the same section over the parameter set `year`, rewritten as a whole by `card-year measure --results --world year`. Each of the two commands rewrites its own section and keeps the other as it finds it, so one evidence file holds both, each with the platform, load and revision of its own runs.
+- **Attack runs**, a table to which `card-year attack … --record` appends one row per suite, `all` included. `measure` keeps this section as it finds it, with either world.
 
 ```
 | Date (UTC) | Revision | Build | Command | Planned | Landed | Evaluated | Passed | Failed |
@@ -746,20 +747,20 @@ One entry per break, newest last, never deleted:
 
 The revision is the first 12 digits of the commit, with `+` for a changed working tree, and the command the one that runs this suite alone. Planned and landed count faults, `-` for a suite without any; passed and failed count cases; evaluated is the number of assertion evaluations, summed over the suite's assertions. Both commands write `gym/card-year/RESULTS.md` when run from the workspace root, and create the file or the section when it is missing.
 
-`gym/card-year/rerun.sh` builds in release mode and regenerates the measurements with one command.
+`gym/card-year/rerun.sh` builds in release mode and regenerates the measurements with one command; its arguments go to `measure`, so `rerun.sh --world year` regenerates those over the year. Before it builds, it removes cargo's fingerprints of the card year's packages, `nc-gym-card-*`, in the target directory: cargo compares file times, and on a machine whose wall clock steps backwards it can take the output of older sources for current. The programs measured are then always built from the sources that the revision names.
 
 ### 12.3 Measurements
 
 | Id | Measures | How |
 |---|---|---|
 | P1 | Authorizations per second, files included | Wall time from starting the process to its exit, over `slice`, and over a skewed world once the world leaf offers one. Records per second beside it, since one authorization takes several records |
-| P2 | Decision latency: p50, p99, p99.9, maximum | (a) Without files, partition `3`, batch size 1: from the return of the pull that delivers an `AUTH_DECIDE` leg to the next pull, by when the leg has passed validation, the three operators and the terminal stage. (b) With files: from the return of the pull that delivered an approved leg to the return of the `push` that wrote it, partition `3`, at batch size 1 and at the default. The cost of reading the clock is measured and printed |
+| P2 | Decision latency: p50, p99, p99.9, maximum | (a) Without files, partition `3`, batch size 1: from the return of the pull that delivers an `AUTH_DECIDE` leg to the next pull, by when the leg has passed validation, the three operators and the terminal stage. (b) With files: from the return of the pull that delivered an approved leg to the return of the `push` that wrote it, partition `3`, at batch size 1 and at the default. The cost of reading the clock is measured and printed, and so is its step |
 | P3 | Commit pause and settlement pause | From the egress `sync` that opens a commit to its close, and the duration of each settlement call; days with statements listed apart |
 | P4 | Recovery time | From starting the process to the first pull after the restore, over a directory killed at the last record of the middle epoch's interval; and to the pull that starts at the record of the kill |
 | P5 | Compute per 1,000 authorizations | User and system CPU time of a whole run. Any conversion to money names its price per core-hour and that price's source |
 | P6 | Stand-in decision latency beside the issuer path | As P2(a), once the rules define stand-in |
 
-All instants are read at the seams the probe wraps. An untimed run establishes the digest first; a timed run whose digest differs is a failure and its time is discarded. P1 to P5 run over `slice`. Each number is the median of at least three runs, with minimum and maximum; a percentile is computed for each run first, as the sample of rank `n·p` rounded up. Durations are read from `CLOCK_MONOTONIC_RAW`, through the module `probe`. `measure` holds the lock (`--lock`, default `target/card-year/measure.lock`) over all timed runs, and starts one only while the one-minute load average is at or below the bound (`--max-load`, default 1.00). Its own runs raise the load, so it waits, at most `--wait` seconds (default 600); then it gives up with exit 2 and writes nothing. Percentiles come from integer nanosecond samples; no floating point is used.
+All instants are read at the seams the probe wraps. An untimed run establishes the digest first; a timed run whose digest differs is a failure and its time is discarded. P1 to P5 run over the parameter set of `--world`. Each number is the median of the runs, with minimum and maximum. Over `slice` there are at least three runs, the default; `--world year` also accepts one or two, since a run over it takes minutes. Every number stands with its number of runs, and a section over fewer than three says that its spread shows no variation between runs; a percentile is computed for each run first, as the sample of rank `n·p` rounded up. Durations are read from `CLOCK_MONOTONIC_RAW`, through the module `probe`. A clock can advance in steps far wider than a reading takes, and a latency of a few steps is known only to the step. `measure` therefore reads the clock many times in a row and prints the smallest non-zero difference between two successive readings as its step. `measure` holds the lock (`--lock`, default `target/card-year/measure.lock`) over all timed runs, and starts one only while the one-minute load average is at or below the bound (`--max-load`, default 1.00). Its own runs raise the load, so it waits, at most `--wait` seconds (default 600); then it gives up with exit 2 and writes nothing. Percentiles come from integer nanosecond samples; no floating point is used.
 
 ## 13. Claims
 
