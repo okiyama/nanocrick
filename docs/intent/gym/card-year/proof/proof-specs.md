@@ -654,11 +654,11 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Measurements
 
 - [ ] **NC-GYM-CARD-PROOF-383** — When `card-year measure` runs, it shall first run the stream untimed to establish the digest.
-- [ ] **NC-GYM-CARD-PROOF-517** — `card-year measure` shall measure P1 to P5 over the world parameter set `slice`.
+- [ ] **NC-GYM-CARD-PROOF-517** — Where `--world` is absent or `slice`, `card-year measure` shall measure P1 to P5 over the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-518** — `card-year measure` shall compute a percentile of `n` samples as the sample of rank `n·p` rounded up in ascending order.
 - [ ] **NC-GYM-CARD-PROOF-519** — When `card-year measure` reports a percentile, it shall compute it for each run and give the median, the minimum and the maximum over the runs.
 - [ ] **NC-GYM-CARD-PROOF-384** — If the digest of a timed run differs from that of the untimed run, then `card-year measure` shall discard the time and exit 1.
-- [ ] **NC-GYM-CARD-PROOF-385** — When `card-year measure` reports a number, it shall give the median, the minimum and the maximum of at least three runs.
+- [ ] **NC-GYM-CARD-PROOF-385** — When `card-year measure` reports a number over `slice`, it shall give the median, the minimum and the maximum of at least three runs.
 - [ ] **NC-GYM-CARD-PROOF-386** — While the one-minute load average is above the bound given by `--max-load`, or above 1.00 without it, `card-year measure` shall start no timed run.
 - [ ] **NC-GYM-CARD-PROOF-387** — When `card-year measure` runs, it shall hold an exclusive lock on the file given by `--lock`, or on `target/card-year/measure.lock` without it, from before the first timed run to after the last.
 - [ ] **NC-GYM-CARD-PROOF-520** — If the lock is held elsewhere or the load stays above the bound for the time given by `--wait`, or for 600 seconds without it, then `card-year measure` shall exit 2 without writing to `FILE`.
@@ -672,17 +672,22 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-395** — When `card-year measure` runs P4 on a directory killed at the last record of the middle epoch's interval, it shall report the time from starting a process to its first pull after the restore, and to the pull that starts at the record of the kill.
 - [ ] **NC-GYM-CARD-PROOF-396** — When `card-year measure` runs P5, it shall report user and system CPU time per 1,000 authorizations.
 - [ ] **NC-GYM-CARD-PROOF-397** — Where the rules define stand-in, `card-year measure` shall report as P6 the latency of stand-in decisions beside that of issuer decisions.
+- [ ] **NC-GYM-CARD-PROOF-670** — When `card-year measure` reports the clock, it shall give as its step the smallest non-zero difference between two successive readings made during the command.
+- [ ] **NC-GYM-CARD-PROOF-671** — Where `--world year` is given, `card-year measure` shall measure P1 to P5 over the world parameter set `year`.
+- [ ] **NC-GYM-CARD-PROOF-672** — Where `--world year` is given, `card-year measure` shall accept one run or more, give the median, the minimum and the maximum over the runs, and state the number of runs beside each number.
 
 ### Evidence files
 
 - [ ] **NC-GYM-CARD-PROOF-398** — When `card-year measure --results FILE` completes, it shall write the kernel release, whether the platform is WSL2 or native Linux, the CPU, the memory, the file system of the run directory, the source revision, the build profile, the clock, the lock file, the load bound and the highest load seen into `FILE`.
 - [ ] **NC-GYM-CARD-PROOF-399** — When `card-year measure --results FILE` completes, each table it writes into `FILE` shall stand under the command that produced it.
-- [ ] **NC-GYM-CARD-PROOF-400** — When `card-year measure --results FILE` completes, it shall have replaced the section *Measurements* of `FILE` and left every other byte unchanged.
+- [ ] **NC-GYM-CARD-PROOF-400** — Where `--world` is absent or `slice`, when `card-year measure --results FILE` completes, it shall have replaced the section *Measurements* of `FILE` and left every other byte unchanged.
+- [ ] **NC-GYM-CARD-PROOF-673** — Where `--world year` is given, when `card-year measure --results FILE` completes, it shall have replaced the section *Measurements, year* of `FILE` and left every other byte unchanged.
 - [ ] **NC-GYM-CARD-PROOF-521** — If the file given by `--results`, or `RESULTS.md` for `--record`, is missing or lacks the section to be written, then the command shall create it.
 - [ ] **NC-GYM-CARD-PROOF-401** — Where `--record` is given, when a suite of `card-year attack` ends, it shall append one table row to the section *Attack runs* of `gym/card-year/RESULTS.md`, with the columns of `proof-design.md` §12.2.
 - [ ] **NC-GYM-CARD-PROOF-522** — Where `--record` is given, `card-year attack` shall record the number of assertion evaluations, summed over the suite's assertions, in the column for evaluated.
 - [ ] **NC-GYM-CARD-PROOF-523** — Where `--record` is given for a suite that plans no fault, `card-year attack` shall write `-` in the columns for planned and landed.
 - [ ] **NC-GYM-CARD-PROOF-402** — When `gym/card-year/rerun.sh` runs, it shall build in release mode and regenerate the measurements of `RESULTS.md`.
+- [ ] **NC-GYM-CARD-PROOF-674** — When `gym/card-year/rerun.sh` runs, it shall remove the fingerprints of the packages `nc-gym-card-*` from every profile of the target directory before it builds.
 - [ ] **NC-GYM-CARD-PROOF-403** — Each entry of `BREAKS.md` with a heading `B-NNN` shall have the fields Class, Status, Claim, Found by, Reproduce, What happened, Root cause, Fix and Guard.
 - [ ] **NC-GYM-CARD-PROOF-404** — If an entry of `BREAKS.md` has the status `fixed`, then its Guard field shall name a test that exists in the workspace.
 - [ ] **NC-GYM-CARD-PROOF-405** — Each status in `BREAKS.md` shall be one of `fixed`, `mitigated`, `open` and `not reproduced`.

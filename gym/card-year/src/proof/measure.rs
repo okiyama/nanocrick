@@ -13,7 +13,7 @@
 //! | `bench` | The order of the runs and the end of the command |
 //! | `native` | The real runs, and the process that recovers |
 
-use super::args::MeasureArgs;
+use super::args::{MeasureArgs, MeasuredWorld};
 use super::{CommandEnd, ProofError};
 use std::io::Write;
 use std::path::Path;
@@ -29,19 +29,21 @@ pub mod stats;
 #[cfg(test)]
 mod tests;
 
-/// The stream of P1 to P5 (PROOF-517).
-pub const STREAM: &str = "slice";
+/// The parameter set of P1 to P5 (PROOF-517, PROOF-671).
+// @spec NC-GYM-CARD-PROOF-517, NC-GYM-CARD-PROOF-671
+pub fn stream_of(args: &MeasureArgs) -> &'static str {
+    args.world.unwrap_or(MeasuredWorld::Slice).name()
+}
 /// Where the stream and the run directories are, from the current directory.
 const SCRATCH: &str = "target/card-year/measure";
 
 /// `card-year measure` (PROOF-383 to PROOF-397, PROOF-517 to PROOF-520).
-// @spec NC-GYM-CARD-PROOF-517
 pub fn measure(args: &MeasureArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     let binary = std::env::current_exe().map_err(|e| ProofError::new(74, format!("the running program: {e}")))?;
-    measure_fixture(STREAM, &binary, Path::new(SCRATCH), args, out)
+    measure_fixture(stream_of(args), &binary, Path::new(SCRATCH), args, out)
 }
 
-/// [`measure`] over another fixture, with the given `card-year` binary and scratch directory. The tests use it:
+/// [`measure`] over another stream, with the given `card-year` binary and scratch directory. The tests use it:
 /// `slice` is too long for them.
 pub fn measure_fixture(
     fixture: &str,
@@ -50,7 +52,7 @@ pub fn measure_fixture(
     args: &MeasureArgs,
     out: &mut dyn Write,
 ) -> Result<CommandEnd, ProofError> {
-    bench::run(args, &mut native::Native::new(fixture, binary, scratch, &args.results), out)
+    bench::run(args, &mut native::Native::new(fixture, binary, scratch, &args.results, args.world), out)
 }
 
 /// Today's date in UTC, an epoch day, for the rows of `RESULTS.md` (§12.2).
