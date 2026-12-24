@@ -94,6 +94,7 @@ pub(super) fn one_case(suite: Suite, scale: Scale, results: &[CaseResult], case:
     }
     let mut report = report(suite, scale, results, Vec::new());
     report.assertions.values_mut().for_each(|a| a.floor = 0);
+    report.single_case = true;
     Ok(report)
 }
 
