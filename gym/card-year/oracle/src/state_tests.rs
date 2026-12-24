@@ -31,6 +31,8 @@ fn params(world: &World) -> Params {
         issuers: world.issuers,
         rules_version: 1,
         run_tag: 1,
+        late_fee_first: 3_000,
+        late_fee_repeat: 4_100,
     }
 }
 
@@ -74,6 +76,8 @@ fn the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one(
         issuers: 65_535,
         rules_version: 1,
         run_tag: u64::MAX,
+        late_fee_first: 3_000,
+        late_fee_repeat: 4_100,
     };
     // `1 + A × (2 + C + N)` with C = 1. No product of an accepted width equals 2^32 - 2, so the bound
     // itself is out of reach; 464,773 × 9,241 comes one slot short of it.
@@ -759,6 +763,8 @@ fn the_plan_of_a_table_does_not_depend_on_the_rules_version() {
         issuers: 4,
         rules_version: 2,
         run_tag: 1,
+        late_fee_first: 3_000,
+        late_fee_repeat: 4_100,
     };
     let plan = Plan::derive(&largest).expect("within the bound");
     assert_eq!((plan.statements, plan.slot_count), (1, 4_294_967_294));

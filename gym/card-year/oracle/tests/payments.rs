@@ -41,6 +41,8 @@ fn params(world: &World, rules_version: u32) -> Params {
         issuers: world.issuers,
         rules_version,
         run_tag: 0xFEED_0000_0000_0002,
+        late_fee_first: 3_000,
+        late_fee_repeat: 4_100,
     }
 }
 fn model(world: &World, rules_version: u32) -> Model {

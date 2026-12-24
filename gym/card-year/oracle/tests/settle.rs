@@ -35,6 +35,8 @@ const PARAMS: Params = Params {
     issuers: 4,
     rules_version: 1,
     run_tag: 0xC0FFEE,
+    late_fee_first: 3_000,
+    late_fee_repeat: 4_100,
 };
 
 fn sealed(mut record: [u8; 128]) -> [u8; 128] {

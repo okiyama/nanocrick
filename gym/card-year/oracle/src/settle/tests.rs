@@ -184,6 +184,8 @@ impl Table {
             issuers: 4,
             rules_version: 1,
             run_tag: TAG,
+            late_fee_first: 3_000,
+            late_fee_repeat: 4_100,
         };
         let cycles = months_touched(&params);
         let slots = 1 + u64::from(accounts) * (2 + cycles + u64::from(approvals));

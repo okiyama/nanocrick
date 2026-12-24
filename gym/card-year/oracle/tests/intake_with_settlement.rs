@@ -34,6 +34,8 @@ fn tagged(world: &World, run_tag: u64) -> Model {
         issuers: world.issuers,
         rules_version: 1,
         run_tag,
+        late_fee_first: 3_000,
+        late_fee_repeat: 4_100,
     };
     Model::new(&params).expect("accepted parameters")
 }
