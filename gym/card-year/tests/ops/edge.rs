@@ -37,7 +37,6 @@ impl Edge {
 
 // @spec NC-GYM-CARD-RULES-WIRE-083, NC-GYM-CARD-ENGINE-OPS-007
 #[test]
-#[ignore = "needs lane wire"]
 fn a_well_addressed_record_is_accepted_at_every_bound_of_every_field() {
     let mut e = Edge::small();
     let w = e.w;
@@ -60,7 +59,6 @@ fn a_well_addressed_record_is_accepted_at_every_bound_of_every_field() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-083, NC-GYM-CARD-ENGINE-OPS-007
 #[test]
-#[ignore = "needs lane wire"]
 fn the_known_answer_record_is_accepted_in_the_world_of_the_slice() {
     let r = from_hex(
         "f00300000000000000f0191813a56619 2a000000020001a03930000000000000 000000000000000068c01b9801000000 00000000000000000000000000000000
@@ -71,7 +69,6 @@ fn the_known_answer_record_is_accepted_in_the_world_of_the_slice() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-068, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_without_crc_present_is_rejected_whatever_its_crc_field_holds() {
     let mut e = Edge::small();
     for kind in KINDS {
@@ -88,7 +85,6 @@ fn a_record_without_crc_present_is_rejected_whatever_its_crc_field_holds() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-069, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_stamped_before_open_ns_or_from_end_ns_on_is_rejected() {
     let mut e = Edge::small();
     // 2027-12-31T00:00:00Z and 2028-03-01T00:00:00Z.
@@ -104,7 +100,6 @@ fn a_record_stamped_before_open_ns_or_from_end_ns_on_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-069, NC-GYM-CARD-ENGINE-OPS-037
 #[test]
-#[ignore = "needs lane wire"]
 fn the_time_bounds_hold_at_the_least_and_the_greatest_accepted_range() {
     // START_DAY 1: OPEN_NS is 0, so no timestamp is too early.
     let mut first = Edge::new(World::new(1, 1, 1, 1, 1, 1));
@@ -128,7 +123,6 @@ fn the_time_bounds_hold_at_the_least_and_the_greatest_accepted_range() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-070, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn every_category_code_but_1_to_4_is_rejected() {
     let mut e = Edge::small();
     for base in KINDS {
@@ -142,7 +136,6 @@ fn every_category_code_but_1_to_4_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-071, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn an_opening_or_a_decision_leg_addressed_to_any_slot_that_is_no_auth_slot_is_rejected() {
     let mut e = Edge::small();
     for domain in (0..221).filter(|d| !(1..=5).contains(d)) {
@@ -156,7 +149,6 @@ fn an_opening_or_a_decision_leg_addressed_to_any_slot_that_is_no_auth_slot_is_re
 
 // @spec NC-GYM-CARD-RULES-WIRE-072, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_leg_or_a_clearing_addressed_to_any_slot_that_is_no_approval_slot_is_rejected() {
     let mut e = Edge::small();
     for domain in 0..21 {
@@ -170,7 +162,6 @@ fn a_record_leg_or_a_clearing_addressed_to_any_slot_that_is_no_approval_slot_is_
 
 // @spec NC-GYM-CARD-RULES-WIRE-073, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn an_amount_or_limit_below_1_or_above_99_999_999_is_rejected() {
     let mut e = Edge::small();
     // The last three are in range only when the value is cut to 32 bits.
@@ -181,7 +172,6 @@ fn an_amount_or_limit_below_1_or_above_99_999_999_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-074, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn any_bit_in_secondary_value_is_rejected() {
     let mut e = Edge::small();
     for bit in 0..64 {
@@ -191,7 +181,6 @@ fn any_bit_in_secondary_value_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-075, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn an_opening_with_a_cycle_day_of_0_or_above_28_is_rejected() {
     let mut e = Edge::small();
     for day in (0..=u8::MAX).filter(|d| !(1..=28).contains(d)) {
@@ -201,7 +190,6 @@ fn an_opening_with_a_cycle_day_of_0_or_above_28_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-076, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn an_opening_with_any_bit_set_in_record_bytes_65_to_127_is_rejected() {
     let mut e = Edge::small();
     for at in 1..64 {
@@ -213,7 +201,6 @@ fn an_opening_with_any_bit_set_in_record_bytes_65_to_127_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-077, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn a_payment_leg_whose_account_slot_is_no_auth_slot_is_rejected() {
     let mut e = Edge::small();
     for slot in (0..=221).filter(|s| !(1..=5).contains(s)).chain([1 << 16 | 3, 1 << 31, u32::MAX - 1, u32::MAX]) {
@@ -223,7 +210,6 @@ fn a_payment_leg_whose_account_slot_is_no_auth_slot_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-078, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn a_payment_leg_whose_approval_slot_is_no_approval_slot_is_rejected() {
     let mut e = Edge::small();
     for slot in (0..21).chain([221, 222, 1 << 16 | 108, 1 << 31, u32::MAX - 1, u32::MAX]) {
@@ -233,7 +219,6 @@ fn a_payment_leg_whose_approval_slot_is_no_approval_slot_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-079, NC-GYM-CARD-RULES-WIRE-083, NC-GYM-CARD-ENGINE-OPS-006, NC-GYM-CARD-ENGINE-OPS-007
 #[test]
-#[ignore = "needs lane wire"]
 fn a_payment_leg_is_accepted_exactly_when_its_approval_slot_lies_in_the_block_of_its_account() {
     let mut e = Edge::small();
     let w = e.w;
@@ -258,9 +243,39 @@ fn a_payment_leg_is_accepted_exactly_when_its_approval_slot_lies_in_the_block_of
     }
 }
 
+/// The three address fields move together, so that each of the range checks on `account_slot` and
+/// `approval_slot` has records which nothing but that check refuses.
+// @spec NC-GYM-CARD-RULES-WIRE-071, NC-GYM-CARD-RULES-WIRE-072, NC-GYM-CARD-RULES-WIRE-077, NC-GYM-CARD-RULES-WIRE-078, NC-GYM-CARD-RULES-WIRE-079, NC-GYM-CARD-RULES-WIRE-083
+#[test]
+fn a_payment_leg_whose_address_agrees_with_itself_is_accepted_only_on_real_auth_and_approval_slots() {
+    let mut e = Edge::small();
+    let w = e.w;
+    for kind in PAYMENT_KINDS {
+        let mut accepted = 0;
+        // With 32-bit wrapping the block of account slot 2^29 + 3 would be that of account slot 3.
+        for account_slot in (0..=221u32).chain([(1 << 29) + 3, u32::MAX]) {
+            for approval_slot in 0..=260u32 {
+                let r = edited(&w.leg(kind, 2, 7, 12_345), |r| {
+                    set_u32(r, 0, account_slot);
+                    set_u32(r, 4, approval_slot);
+                    r.domain_id = if kind == AUTH_DECIDE { account_slot } else { approval_slot };
+                });
+                let what = format!("kind {kind}, account slot {account_slot}, approval slot {approval_slot}");
+                let real = (1..=5).contains(&account_slot) && (21..=220).contains(&approval_slot);
+                if real && (approval_slot - 21) / 40 == account_slot - 1 {
+                    e.accepts(&r, &what);
+                    accepted += 1;
+                } else {
+                    e.rejects(&r, &what);
+                }
+            }
+        }
+        assert_eq!(accepted, 200, "kind {kind}: one account slot per approval slot");
+    }
+}
+
 // @spec NC-GYM-CARD-RULES-WIRE-080, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn a_decision_leg_addressed_to_another_account_than_it_names_is_rejected() {
     let mut e = Edge::small();
     for domain in [1, 2, 4, 5] {
@@ -271,7 +286,6 @@ fn a_decision_leg_addressed_to_another_account_than_it_names_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-081, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_leg_or_a_clearing_addressed_to_another_approval_than_it_names_is_rejected() {
     let mut e = Edge::small();
     // The payload names slot 108 (account 2, request 7); every other approval slot is wrong.
@@ -282,7 +296,6 @@ fn a_record_leg_or_a_clearing_addressed_to_another_approval_than_it_names_is_rej
 
 // @spec NC-GYM-CARD-RULES-WIRE-082, NC-GYM-CARD-ENGINE-OPS-006
 #[test]
-#[ignore = "needs lane wire"]
 fn a_payment_leg_with_any_bit_set_in_record_bytes_80_to_127_is_rejected() {
     let mut e = Edge::small();
     for at in 16..64 {
@@ -294,7 +307,6 @@ fn a_payment_leg_with_any_bit_set_in_record_bytes_80_to_127_is_rejected() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-084
 #[test]
-#[ignore = "needs lane wire"]
 fn no_merchant_and_no_merchant_category_is_a_reason_to_reject() {
     let mut e = Edge::small();
     for kind in PAYMENT_KINDS {
@@ -313,7 +325,6 @@ fn no_merchant_and_no_merchant_category_is_a_reason_to_reject() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-085
 #[test]
-#[ignore = "needs lane wire"]
 fn no_issuer_is_a_reason_to_reject() {
     let mut e = Edge::small();
     for kind in PAYMENT_KINDS {
@@ -326,7 +337,6 @@ fn no_issuer_is_a_reason_to_reject() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-WIRE-078, NC-GYM-CARD-RULES-WIRE-079, NC-GYM-CARD-RULES-WIRE-083
 #[test]
-#[ignore = "needs lane wire"]
 fn slot_ids_close_to_2_to_the_32_are_judged_without_a_wrap() {
     let mut e = Edge::new(World::wide());
     let w = e.w;
@@ -351,7 +361,6 @@ fn slot_ids_close_to_2_to_the_32_are_judged_without_a_wrap() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-083, NC-GYM-CARD-RULES-WIRE-079
 #[test]
-#[ignore = "needs lane wire"]
 fn the_smallest_world_has_one_acceptable_address_per_kind() {
     // A = N = I = 1, one day: WORLD 0, AUTH 1, LEDGER 2, STATEMENT 3, APPROVAL 4.
     let mut e = Edge::new(World::new(1, 21_184, 1, 1, 1, 1));
@@ -370,7 +379,6 @@ fn the_smallest_world_has_one_acceptable_address_per_kind() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-008, NC-GYM-CARD-RULES-WIRE-086
 #[test]
-#[ignore = "needs lane wire"]
 fn card_edge_changes_no_byte_of_record_or_slot_whichever_verdict_it_returns() {
     let mut e = Edge::small();
     let mut rng = nc_datagen::SplitMix64::new(8);
@@ -391,7 +399,6 @@ fn card_edge_changes_no_byte_of_record_or_slot_whichever_verdict_it_returns() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-009
 #[test]
-#[ignore = "needs lane wire"]
 fn the_verdict_of_card_edge_does_not_depend_on_the_slot() {
     let mut e = Edge::small();
     let mut rng = nc_datagen::SplitMix64::new(9);

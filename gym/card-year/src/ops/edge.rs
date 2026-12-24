@@ -1,8 +1,9 @@
 // lane: ops
 //! `card.edge` (`engine-design.md` §3.1).
 
-use crate::wire::RunConstants;
-use nanocrick::{OpCtx, OpInfo, Operator, SlotRef, Verdict, WireRecord};
+use crate::wire::{AccountOpenPayload, LegPayload, RecordKind, RunConstants, SlotKind, LAYOUT_ID, MAX_AMOUNT, MAX_CYCLE_DAY, PROFILE_ID};
+use nanocrick::{Algebra, OpCtx, OpInfo, Operator, SlotRef, Verdict, WireRecord, PASS, REJECT};
+use nc_abi::{NC_ABI_VERSION, NC_RECFLAG_CRC_PRESENT};
 
 /// The operator's name (OPS-001).
 pub const NAME: &str = "card.edge";
@@ -22,15 +23,58 @@ impl CardEdge {
     pub fn new(constants: RunConstants) -> CardEdge {
         CardEdge { constants }
     }
+
+    /// Whether the record passes every application check of `rules-design.md` §3.4. The checks share one
+    /// dead-letter reason, so their order here cannot be observed.
+    // @spec NC-GYM-CARD-RULES-WIRE-068, NC-GYM-CARD-RULES-WIRE-069, NC-GYM-CARD-RULES-WIRE-070, NC-GYM-CARD-RULES-WIRE-071, NC-GYM-CARD-RULES-WIRE-072, NC-GYM-CARD-RULES-WIRE-073, NC-GYM-CARD-RULES-WIRE-074, NC-GYM-CARD-RULES-WIRE-075, NC-GYM-CARD-RULES-WIRE-076, NC-GYM-CARD-RULES-WIRE-077, NC-GYM-CARD-RULES-WIRE-078, NC-GYM-CARD-RULES-WIRE-079, NC-GYM-CARD-RULES-WIRE-080, NC-GYM-CARD-RULES-WIRE-081, NC-GYM-CARD-RULES-WIRE-082, NC-GYM-CARD-RULES-WIRE-083, NC-GYM-CARD-RULES-WIRE-084, NC-GYM-CARD-RULES-WIRE-085
+    fn accepts(&self, rec: &WireRecord) -> bool {
+        let c = &self.constants;
+        if rec.record_flags & NC_RECFLAG_CRC_PRESENT == 0
+            || !(c.open_ns()..c.end_ns()).contains(&rec.timestamp_ns)
+            || !(1..=MAX_AMOUNT).contains(&rec.primary_value)
+            || rec.secondary_value != 0
+        {
+            return false;
+        }
+        let Some(kind) = RecordKind::from_code(rec.category_code) else {
+            return false;
+        };
+        if kind == RecordKind::AccountOpen {
+            let opening = AccountOpenPayload(&rec.payload);
+            return c.account_of_auth(rec.domain_id).is_some()
+                && (1..=MAX_CYCLE_DAY).contains(&opening.cycle_day())
+                && opening.reserved_is_zero();
+        }
+        let leg = LegPayload(&rec.payload);
+        // Only accounts `0 ..= A - 1` have a block; the arithmetic alone would give `account_slot` 0 or `A + 1` one too.
+        let Some(account) = c.account_of_auth(leg.account_slot()) else {
+            return false;
+        };
+        let addressed = if kind.addressed_to() == SlotKind::Auth { leg.account_slot() } else { leg.approval_slot() };
+        rec.domain_id == addressed && c.request_in_block(account, leg.approval_slot()).is_some() && leg.reserved_is_zero()
+    }
 }
 
 /// `apply` only: `apply_batch` is not overridden (§3.4; OPS-029).
 impl Operator for CardEdge {
+    // @spec NC-GYM-CARD-ENGINE-OPS-002, NC-GYM-CARD-ENGINE-OPS-003
     fn info(&self) -> OpInfo {
-        todo!()
+        OpInfo {
+            name: NAME,
+            abi_version: NC_ABI_VERSION,
+            layout_id: LAYOUT_ID,
+            profile_id: PROFILE_ID,
+            owned_slot_bytes: OWNED_SLOT_BYTES,
+            owned_scratch_bytes: OWNED_SCRATCH_BYTES,
+            algebra: Algebra::default(),
+        }
     }
-    fn apply(&mut self, ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
-        let _ = (ctx, rec, slot, &self.constants);
-        todo!()
+    // @spec NC-GYM-CARD-ENGINE-OPS-006, NC-GYM-CARD-ENGINE-OPS-007, NC-GYM-CARD-ENGINE-OPS-008, NC-GYM-CARD-ENGINE-OPS-009, NC-GYM-CARD-ENGINE-OPS-027, NC-GYM-CARD-ENGINE-OPS-028, NC-GYM-CARD-ENGINE-OPS-029, NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-OPS-033, NC-GYM-CARD-ENGINE-OPS-034, NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-WIRE-086, NC-GYM-CARD-RULES-WIRE-087
+    fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, _slot: SlotRef<'_>) -> Verdict {
+        if self.accepts(rec) {
+            PASS
+        } else {
+            REJECT
+        }
     }
 }

@@ -161,9 +161,8 @@ fn hand_made(w: &World) -> (Vec<WireRecord>, Vec<WireRecord>, Vec<WireRecord>) {
     (stream, egress, dead)
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-092, NC-GYM-CARD-RULES-WIRE-093, NC-GYM-CARD-RULES-WIRE-094, NC-GYM-CARD-RULES-WIRE-095, NC-GYM-CARD-RULES-WIRE-096
+// @spec NC-GYM-CARD-RULES-WIRE-092, NC-GYM-CARD-RULES-WIRE-093, NC-GYM-CARD-RULES-WIRE-094, NC-GYM-CARD-RULES-WIRE-095, NC-GYM-CARD-RULES-WIRE-096, NC-GYM-CARD-RULES-WIRE-087
 #[test]
-#[ignore = "needs lane wire"]
 fn egress_holds_each_approved_decision_leg_once_in_stream_order_and_nothing_else() {
     let w = World::small();
     let (stream, egress, _) = hand_made(&w);
@@ -172,9 +171,8 @@ fn egress_holds_each_approved_decision_leg_once_in_stream_order_and_nothing_else
     }
 }
 
-// @spec NC-GYM-CARD-RULES-WIRE-087, NC-GYM-CARD-RULES-WIRE-088, NC-GYM-CARD-RULES-WIRE-089, NC-GYM-CARD-RULES-WIRE-090, NC-GYM-CARD-RULES-WIRE-091, NC-GYM-CARD-RULES-WIRE-097
+// @spec NC-GYM-CARD-RULES-WIRE-088, NC-GYM-CARD-RULES-WIRE-089, NC-GYM-CARD-RULES-WIRE-090, NC-GYM-CARD-RULES-WIRE-091, NC-GYM-CARD-RULES-WIRE-097
 #[test]
-#[ignore = "needs lane wire"]
 fn the_dead_letters_hold_each_rejected_record_with_reason_11_and_index_0_and_no_accepted_one() {
     let w = World::small();
     let (stream, _, dead) = hand_made(&w);
@@ -185,7 +183,6 @@ fn the_dead_letters_hold_each_rejected_record_with_reason_11_and_index_0_and_no_
 
 // @spec NC-GYM-CARD-RULES-WIRE-086, NC-GYM-CARD-RULES-AUTH-048
 #[test]
-#[ignore = "needs lane wire"]
 fn the_table_after_the_stream_holds_the_accepted_legs_and_no_trace_of_the_rejected_ones() {
     let w = World::small();
     let (stream, _, _) = hand_made(&w);
@@ -214,7 +211,6 @@ fn the_table_after_the_stream_holds_the_accepted_legs_and_no_trace_of_the_reject
 
 // @spec NC-GYM-CARD-RULES-WIRE-100, NC-GYM-CARD-RULES-WIRE-092, NC-GYM-CARD-RULES-WIRE-094
 #[test]
-#[ignore = "needs lane wire"]
 fn the_approved_known_answer_record_reaches_egress_with_the_known_status_and_crc() {
     let w = World::slice();
     let input = from_hex(
@@ -258,7 +254,6 @@ fn mixed(w: &World, seed: u64, count: usize) -> Vec<WireRecord> {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-032
 #[test]
-#[ignore = "needs lane wire"]
 fn ownership_verification_reports_nothing_over_any_stream_in_any_partition() {
     let w = World::small();
     for (i, partition) in [&[3][..], &[2, 1], &[1, 2], &[1, 1, 1]].into_iter().enumerate() {
@@ -273,7 +268,6 @@ fn ownership_verification_reports_nothing_over_any_stream_in_any_partition() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-024, NC-GYM-CARD-RULES-WIRE-096
 #[test]
-#[ignore = "needs lane wire"]
 fn no_approval_slot_is_named_by_two_egress_records_over_a_stream_with_repeats_and_windows() {
     // Fifty accounts, so that many of them have a request approved before a high number ends their window.
     let w = World::new(50, 21_184, 60, 40, 3, 2);

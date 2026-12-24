@@ -18,7 +18,6 @@ fn mid_window() -> Auth {
 
 // @spec NC-GYM-CARD-RULES-AUTH-001, NC-GYM-CARD-RULES-AUTH-002, NC-GYM-CARD-RULES-AUTH-003, NC-GYM-CARD-RULES-AUTH-007
 #[test]
-#[ignore = "needs lane wire"]
 fn an_opening_sets_status_cycle_day_and_limit_and_is_not_emitted() {
     for (limit, day) in [(1, 1), (50_000, 15), (99_999_999, 28)] {
         let mut rig = Rig::small();
@@ -30,7 +29,6 @@ fn an_opening_sets_status_cycle_day_and_limit_and_is_not_emitted() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-004
 #[test]
-#[ignore = "needs lane wire"]
 fn an_opening_adds_the_limit_to_the_open_to_buy_the_account_already_has() {
     for (before, limit, after) in [(0, 50_000, 50_000), (-40_000, 50_000, 10_000), (-50_000, 50_000, 0), (-60_000, 50_000, -10_000)] {
         let mut rig = Rig::with_auth(A, Auth { open_to_buy: before, ..Auth::default() });
@@ -41,7 +39,6 @@ fn an_opening_adds_the_limit_to_the_open_to_buy_the_account_already_has() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-005
 #[test]
-#[ignore = "needs lane wire"]
 fn an_opening_leaves_the_window_the_log_and_the_holds_as_they_are() {
     let before = Auth { window_base: 3, window_next: 6, decision_log: 0x343, holds_window: 9, open_to_buy: -40_000, ..Auth::default() };
     let mut rig = Rig::with_auth(A, before);
@@ -51,7 +48,6 @@ fn an_opening_leaves_the_window_the_log_and_the_holds_as_they_are() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-006, NC-GYM-CARD-RULES-AUTH-007
 #[test]
-#[ignore = "needs lane wire"]
 fn a_repeated_opening_changes_nothing_whatever_its_limit_and_cycle_day() {
     for (limit, day) in [(50_000, 15), (1, 1), (99_999_999, 28)] {
         let mut rig = Rig::with_auth(A, mid_window());
@@ -64,7 +60,6 @@ fn a_repeated_opening_changes_nothing_whatever_its_limit_and_cycle_day() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-008, NC-GYM-CARD-RULES-AUTH-009
 #[test]
-#[ignore = "needs lane wire"]
 fn a_request_number_below_window_base_changes_nothing_and_is_not_emitted() {
     for n in [0, 1, 8, 9] {
         let mut rig = Rig::with_auth(A, mid_window());
@@ -75,7 +70,6 @@ fn a_request_number_below_window_base_changes_nothing_and_is_not_emitted() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-010, NC-GYM-CARD-RULES-AUTH-011, NC-GYM-CARD-RULES-AUTH-012
 #[test]
-#[ignore = "needs lane wire"]
 fn a_request_beyond_the_sixteen_log_entries_only_moves_window_next_and_is_not_emitted() {
     // Request 25 is the last with an entry, 26 the first without.
     for (n, next_before, next_after) in [(26, 14, 27), (27, 14, 28), (39, 14, 40), (26, 27, 27), (26, 40, 40), (39, u16::MAX, u16::MAX)] {
@@ -91,7 +85,6 @@ fn a_request_beyond_the_sixteen_log_entries_only_moves_window_next_and_is_not_em
 
 // @spec NC-GYM-CARD-RULES-AUTH-013, NC-GYM-CARD-RULES-AUTH-014
 #[test]
-#[ignore = "needs lane wire"]
 fn a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again() {
     for entry in 1..=15u64 {
         for i in [0, 7, 15] {
@@ -116,7 +109,6 @@ fn one_leg_per_code() -> [(u64, Auth, i64, u16); 4] {
 
 // @spec NC-GYM-CARD-RULES-AUTH-015, NC-GYM-CARD-RULES-AUTH-016, NC-GYM-CARD-RULES-WIRE-107
 #[test]
-#[ignore = "needs lane wire"]
 fn the_response_code_goes_into_the_request_s_own_log_entry_and_into_no_other() {
     for (code, before, amount, issuer) in one_leg_per_code() {
         for i in 0..16u32 {
@@ -132,7 +124,6 @@ fn the_response_code_goes_into_the_request_s_own_log_entry_and_into_no_other() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-017
 #[test]
-#[ignore = "needs lane wire"]
 fn a_decided_request_moves_window_next_to_the_greater_of_its_value_and_n_plus_1_whatever_the_code() {
     for (code, before, amount, issuer) in one_leg_per_code() {
         for (n, next_before, next_after) in [(12, 10, 13), (12, 12, 13), (12, 13, 13), (12, 14, 14), (25, 14, 26), (12, u16::MAX, u16::MAX), (12, 0, 13)] {
@@ -146,7 +137,6 @@ fn a_decided_request_moves_window_next_to_the_greater_of_its_value_and_n_plus_1_
 
 // @spec NC-GYM-CARD-RULES-AUTH-018, NC-GYM-CARD-RULES-AUTH-019, NC-GYM-CARD-RULES-AUTH-020, NC-GYM-CARD-RULES-AUTH-021
 #[test]
-#[ignore = "needs lane wire"]
 fn an_approval_adds_its_amount_to_the_holds_and_is_emitted_and_a_decline_does_neither() {
     for (code, before, amount, issuer) in one_leg_per_code() {
         let mut rig = Rig::with_auth(A, before);
@@ -159,7 +149,6 @@ fn an_approval_adds_its_amount_to_the_holds_and_is_emitted_and_a_decline_does_ne
 
 // @spec NC-GYM-CARD-RULES-AUTH-022
 #[test]
-#[ignore = "needs lane wire"]
 fn no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit() {
     // Late, decided, repeated, decided, beyond the log.
     for n in [9, 12, 13, 25, 26] {
@@ -175,7 +164,6 @@ fn no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-023
 #[test]
-#[ignore = "needs lane wire"]
 fn an_account_that_is_not_open_logs_requests_by_the_same_table() {
     let closed = Auth { status: 0, cycle_day: 0, credit_limit: 0, open_to_buy: 0, holds_window: 0, ..mid_window() };
     for (n, expected) in [
@@ -193,7 +181,6 @@ fn an_account_that_is_not_open_logs_requests_by_the_same_table() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-024
 #[test]
-#[ignore = "needs lane wire"]
 fn an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window() {
     let mut rig = Rig::with_auth(A, Auth::open(50_000));
     let r = rig.world.leg(AUTH_DECIDE, A, 0, 100);
@@ -216,7 +203,6 @@ fn code_for(before: Auth, amount: i64, issuer: u16) -> u64 {
 
 // @spec NC-GYM-CARD-RULES-AUTH-025
 #[test]
-#[ignore = "needs lane wire"]
 fn a_wrong_issuer_gives_code_4_also_on_a_closed_account_and_above_what_is_left() {
     let open = mid_window();
     for issuer in [0, 1, 2, 4, 258, 259, u16::MAX] {
@@ -229,7 +215,6 @@ fn a_wrong_issuer_gives_code_4_also_on_a_closed_account_and_above_what_is_left()
 
 // @spec NC-GYM-CARD-RULES-AUTH-026
 #[test]
-#[ignore = "needs lane wire"]
 fn a_closed_account_gives_code_3_also_above_what_is_left() {
     let closed = Auth { status: 0, ..mid_window() };
     for (open_to_buy, amount) in [(50_000, 1), (50_000, 99_999_999), (0, 1), (-40_000, 1)] {
@@ -239,7 +224,6 @@ fn a_closed_account_gives_code_3_also_above_what_is_left() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-027, NC-GYM-CARD-RULES-AUTH-028, NC-GYM-CARD-RULES-AUTH-029
 #[test]
-#[ignore = "needs lane wire"]
 fn an_amount_is_approved_up_to_and_including_what_is_left_and_declined_with_code_2_above() {
     for (open_to_buy, holds_window, amount, code) in [
         (50_000, 0, 50_000, 1),
@@ -268,7 +252,6 @@ fn an_amount_is_approved_up_to_and_including_what_is_left_and_declined_with_code
 
 // @spec NC-GYM-CARD-RULES-AUTH-029
 #[test]
-#[ignore = "needs lane wire"]
 fn a_negative_open_to_buy_declines_every_amount() {
     for open_to_buy in [-1, -2, -99_999_999, -(1 << 32), -(1 << 32) + 1, -(1 << 43), i64::MIN / 2] {
         for holds_window in [0, 1, 1_599_999_984] {
@@ -281,7 +264,6 @@ fn a_negative_open_to_buy_declines_every_amount() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-030
 #[test]
-#[ignore = "needs lane wire"]
 fn an_approval_holds_the_whole_amount_and_a_decline_holds_no_part_of_it() {
     // 100 are left. 100 are held whole; 150 are not held in part.
     for (amount, holds, fate) in [(100, 50_000, Fate::Emitted), (150, 49_900, Fate::Dropped)] {
@@ -293,7 +275,6 @@ fn an_approval_holds_the_whole_amount_and_a_decline_holds_no_part_of_it() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-031, NC-GYM-CARD-RULES-WIRE-109
 #[test]
-#[ignore = "needs lane wire"]
 fn no_decision_leaves_a_log_entry_other_than_0_to_4() {
     let mut rng = SplitMix64::new(31);
     let mut seen = [0u32; 5];
@@ -317,7 +298,6 @@ fn no_decision_leaves_a_log_entry_other_than_0_to_4() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-032
 #[test]
-#[ignore = "needs lane wire"]
 fn the_order_of_the_two_legs_of_a_request_changes_neither_the_answer_nor_the_slots() {
     for (code, before, amount, issuer) in one_leg_per_code() {
         let run = |record_first: bool| {
@@ -352,7 +332,6 @@ fn record_leg(w: &World, amount: i64) -> nanocrick::WireRecord {
 
 // @spec NC-GYM-CARD-RULES-AUTH-033, NC-GYM-CARD-RULES-AUTH-034, NC-GYM-CARD-RULES-AUTH-035, NC-GYM-CARD-RULES-AUTH-037, NC-GYM-CARD-RULES-AUTH-038, NC-GYM-CARD-RULES-AUTH-040
 #[test]
-#[ignore = "needs lane wire"]
 fn a_first_record_leg_writes_its_fields_whatever_the_state_the_response_and_the_clearing_bit() {
     let mut rig = Rig::small();
     let slot = rig.world.approval(A, 7);
@@ -377,7 +356,6 @@ fn a_first_record_leg_writes_its_fields_whatever_the_state_the_response_and_the_
 
 // @spec NC-GYM-CARD-RULES-AUTH-036, NC-GYM-CARD-RULES-AUTH-044, NC-GYM-CARD-RULES-WIRE-016
 #[test]
-#[ignore = "needs lane wire"]
 fn the_stored_second_counts_whole_seconds_from_open_ns_and_is_truncated() {
     let w = World::small();
     // 61 days, the day before the range included, are 5,270,400 seconds.
@@ -402,7 +380,6 @@ fn the_stored_second_counts_whole_seconds_from_open_ns_and_is_truncated() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-039, NC-GYM-CARD-RULES-AUTH-040
 #[test]
-#[ignore = "needs lane wire"]
 fn a_second_record_leg_changes_nothing_whatever_it_carries() {
     let mut rig = Rig::small();
     let w = rig.world;
@@ -427,7 +404,6 @@ fn a_second_record_leg_changes_nothing_whatever_it_carries() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-041
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_leg_with_another_issuer_is_applied_as_if_the_issuer_matched() {
     let w = World::small();
     let run = |issuer: u16| {
@@ -446,7 +422,6 @@ fn a_record_leg_with_another_issuer_is_applied_as_if_the_issuer_matched() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-042, NC-GYM-CARD-RULES-AUTH-043, NC-GYM-CARD-RULES-AUTH-045, NC-GYM-CARD-RULES-AUTH-047
 #[test]
-#[ignore = "needs lane wire"]
 fn a_first_clearing_writes_its_fields_whatever_the_state_the_response_and_the_record_bit() {
     let mut rig = Rig::small();
     let w = rig.world;
@@ -469,7 +444,6 @@ fn a_first_clearing_writes_its_fields_whatever_the_state_the_response_and_the_re
 
 // @spec NC-GYM-CARD-RULES-AUTH-046, NC-GYM-CARD-RULES-AUTH-047
 #[test]
-#[ignore = "needs lane wire"]
 fn a_second_presentment_changes_nothing_whatever_its_amount() {
     let mut rig = Rig::small();
     let w = rig.world;
@@ -490,7 +464,6 @@ fn a_second_presentment_changes_nothing_whatever_its_amount() {
 
 // @spec NC-GYM-CARD-RULES-AUTH-048, NC-GYM-CARD-RULES-WIRE-112, NC-GYM-CARD-RULES-WIRE-113, NC-GYM-CARD-RULES-WIRE-114
 #[test]
-#[ignore = "needs lane wire"]
 fn an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind() {
     // Bit b: byte b may change. ACCOUNT_OPEN 0, 1, 8 to 15, 24 to 27; AUTH_DECIDE 4, 5, 16 to 23, 28 to 31;
     // AUTH_RECORD 0, 2 to 15; CLEARING 0, 16 to 23.
@@ -536,7 +509,6 @@ fn an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-115
 #[test]
-#[ignore = "needs lane wire"]
 fn the_request_number_comes_from_the_approval_slot_id_for_every_request_of_every_account() {
     let mut rig = Rig::small();
     let w = rig.world;
@@ -553,7 +525,6 @@ fn the_request_number_comes_from_the_approval_slot_id_for_every_request_of_every
 
 // @spec NC-GYM-CARD-RULES-WIRE-017, NC-GYM-CARD-RULES-WIRE-018
 #[test]
-#[ignore = "needs lane wire"]
 fn neither_sequence_id_nor_timestamp_changes_what_a_decision_leg_or_an_opening_does() {
     let w = World::small();
     for r in [w.leg(AUTH_DECIDE, A, 12, 49_300), w.leg(AUTH_DECIDE, A, 12, 49_301), w.opening(1, 50_000, 15)] {

@@ -12,7 +12,6 @@ fn routed(w: &World, a: u32, issuer: u16) -> WireRecord {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-010, NC-GYM-CARD-RULES-WIRE-032
 #[test]
-#[ignore = "needs lane wire"]
 fn a_decision_leg_with_the_account_s_issuer_gets_route_result_1() {
     let w = World::small();
     let mut b = Bench::network(&w);
@@ -32,7 +31,6 @@ fn a_decision_leg_with_the_account_s_issuer_gets_route_result_1() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-011
 #[test]
-#[ignore = "needs lane wire"]
 fn a_decision_leg_with_any_other_issuer_gets_route_result_2() {
     let w = World::small();
     let mut b = Bench::network(&w);
@@ -45,7 +43,6 @@ fn a_decision_leg_with_any_other_issuer_gets_route_result_2() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-010, NC-GYM-CARD-ENGINE-OPS-011
 #[test]
-#[ignore = "needs lane wire"]
 fn the_route_result_replaces_whatever_the_scratch_byte_held() {
     let w = World::small();
     let mut b = Bench::network(&w);
@@ -60,7 +57,6 @@ fn the_route_result_replaces_whatever_the_scratch_byte_held() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-012
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_that_is_no_decision_leg_keeps_its_scratch_byte_whatever_its_category() {
     let w = World::small();
     let mut b = Bench::network(&w);
@@ -79,7 +75,6 @@ fn a_record_that_is_no_decision_leg_keeps_its_scratch_byte_whatever_its_category
 
 // @spec NC-GYM-CARD-ENGINE-OPS-013, NC-GYM-CARD-ENGINE-OPS-014
 #[test]
-#[ignore = "needs lane wire"]
 fn card_network_passes_every_record_and_changes_no_slot_byte() {
     let w = World::small();
     let mut b = Bench::network(&w);
@@ -95,7 +90,6 @@ fn card_network_passes_every_record_and_changes_no_slot_byte() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-015
 #[test]
-#[ignore = "needs lane wire"]
 fn the_route_result_does_not_depend_on_the_slot() {
     let w = World::small();
     let mut b = Bench::network(&w);

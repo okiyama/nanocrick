@@ -57,7 +57,6 @@ fn decided(slot: &[u8; 64], n: u32, x: i64, route: u8) -> ([u8; 64], Verdict, Op
 
 // @spec NC-GYM-CARD-ENGINE-OPS-016
 #[test]
-#[ignore = "needs lane wire"]
 fn an_opening_writes_status_cycle_day_limit_and_open_to_buy_of_a_closed_account_and_nothing_else() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -84,7 +83,6 @@ fn an_opening_writes_status_cycle_day_limit_and_open_to_buy_of_a_closed_account_
 
 // @spec NC-GYM-CARD-ENGINE-OPS-017, NC-GYM-CARD-ENGINE-OPS-022, NC-GYM-CARD-ENGINE-OPS-023
 #[test]
-#[ignore = "needs lane wire"]
 fn a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -120,7 +118,6 @@ fn a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any
 
 // @spec NC-GYM-CARD-ENGINE-OPS-018
 #[test]
-#[ignore = "needs lane wire"]
 fn the_routing_test_passes_on_scratch_value_1_and_fails_on_every_other() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -134,7 +131,6 @@ fn the_routing_test_passes_on_scratch_value_1_and_fails_on_every_other() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-019
 #[test]
-#[ignore = "needs lane wire"]
 fn card_issuer_ignores_the_issuer_field_of_a_decision_leg() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -153,7 +149,6 @@ fn card_issuer_ignores_the_issuer_field_of_a_decision_leg() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-020
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_leg_writes_its_five_fields_once_for_any_slot() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -185,7 +180,6 @@ fn a_record_leg_writes_its_five_fields_once_for_any_slot() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-021
 #[test]
-#[ignore = "needs lane wire"]
 fn a_clearing_writes_its_three_fields_once_for_any_slot() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -213,7 +207,6 @@ fn a_clearing_writes_its_three_fields_once_for_any_slot() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-024
 #[test]
-#[ignore = "needs lane wire"]
 fn openings_record_legs_and_clearings_are_dropped_whether_or_not_they_change_the_slot() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -237,7 +230,6 @@ fn openings_record_legs_and_clearings_are_dropped_whether_or_not_they_change_the
 
 // @spec NC-GYM-CARD-ENGINE-OPS-035, NC-GYM-CARD-ENGINE-OPS-036
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_of_no_known_kind_is_dropped_and_changes_nothing() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -256,7 +248,6 @@ fn a_record_of_no_known_kind_is_dropped_and_changes_nothing() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-025, NC-GYM-CARD-ENGINE-OPS-026, NC-GYM-CARD-RULES-WIRE-113
 #[test]
-#[ignore = "needs lane wire"]
 fn slot_bytes_32_to_63_neither_matter_nor_change() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -279,7 +270,6 @@ fn slot_bytes_32_to_63_neither_matter_nor_change() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-030, NC-GYM-CARD-RULES-WIRE-021
 #[test]
-#[ignore = "needs lane wire"]
 fn sums_wrap_at_the_width_of_the_field_they_are_stored_in() {
     let w = World::small();
     let mut b = Bench::issuer(&w);
@@ -298,7 +288,6 @@ fn sums_wrap_at_the_width_of_the_field_they_are_stored_in() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-WIRE-117
 #[test]
-#[ignore = "needs lane wire"]
 fn the_window_of_the_decision_log_is_not_cut_off_where_window_base_plus_16_passes_65_535() {
     let w = World::deep();
     let mut b = Bench::issuer(&w);
@@ -317,11 +306,9 @@ fn the_window_of_the_decision_log_is_not_cut_off_where_window_base_plus_16_passe
     }
 }
 
-/// Assumes the reading of `OPS-037`: the difference is exact, also where 64 bits cannot hold it.
-/// `AUTH-029` says "as signed 64-bit integers"; the two differ only within 2^32 of `i64::MIN`.
+/// The difference is exact, also where 64 bits cannot hold it (within 2^32 of `i64::MIN`).
 // @spec NC-GYM-CARD-ENGINE-OPS-037, NC-GYM-CARD-RULES-AUTH-029
 #[test]
-#[ignore = "needs lane wire"]
 fn what_is_left_is_an_exact_difference_even_next_to_the_least_open_to_buy() {
     let w = World::small();
     let mut b = Bench::issuer(&w);

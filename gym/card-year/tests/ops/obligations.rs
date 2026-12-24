@@ -22,7 +22,6 @@ fn records(w: &World, seed: u64, count: usize) -> Vec<(WireRecord, [u8; 64])> {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-027
 #[test]
-#[ignore = "needs lane wire"]
 fn no_operator_depends_on_the_epoch() {
     let w = World::small();
     for (mut bench, name) in Bench::all(&w).into_iter().zip(NAMES) {
@@ -37,7 +36,6 @@ fn no_operator_depends_on_the_epoch() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-034
 #[test]
-#[ignore = "needs lane wire"]
 fn an_operator_that_has_handled_records_answers_as_a_new_one() {
     let w = World::small();
     let inputs = records(&w, 34, 3_000);
@@ -54,7 +52,6 @@ fn an_operator_that_has_handled_records_answers_as_a_new_one() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-028
 #[test]
-#[ignore = "needs lane wire"]
 fn no_operator_changes_a_record_byte_except_the_route_result() {
     let w = World::small();
     for (k, mut bench) in Bench::all(&w).into_iter().enumerate() {
@@ -69,7 +66,6 @@ fn no_operator_changes_a_record_byte_except_the_route_result() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-033
 #[test]
-#[ignore = "needs lane wire"]
 fn no_operator_panics_on_any_record_and_any_slot() {
     // The worlds differ in where naive id arithmetic overflows. The slot is made up, so the table's size does not matter.
     for (seed, w) in [(1, World::small()), (2, World::deep()), (3, World::wide()), (4, World::new(1, 1, 1, 1, 1, 1))] {
@@ -89,7 +85,6 @@ fn no_operator_panics_on_any_record_and_any_slot() {
 
 // @spec NC-GYM-CARD-ENGINE-OPS-033
 #[test]
-#[ignore = "needs lane wire"]
 fn no_operator_panics_when_every_field_of_a_leg_is_at_an_extreme() {
     let w = World::wide();
     let ids = [0, 1, w.auth(65_535), w.approval(0, 0), w.approval(65_535, 65_531), u32::MAX];
