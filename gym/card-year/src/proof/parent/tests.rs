@@ -689,7 +689,6 @@ fn a_kill_run_over_a_stream_without_a_barrier_or_with_no_kill_is_a_usage_error_b
 
 // @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117
 #[test]
-#[ignore = "needs lane proof-core"]
 fn a_life_has_60_seconds_at_scale_fast_and_the_conformance_limit_from_the_command() {
     assert_eq!(rundir::life_time_limit(Some(Scale::Fast)).unwrap(), Duration::from_secs(60));
     assert_eq!(rundir::life_time_limit(None).unwrap(), nc_conformance::cell::time_limit().unwrap());
@@ -697,7 +696,6 @@ fn a_life_has_60_seconds_at_scale_fast_and_the_conformance_limit_from_the_comman
 
 // @spec NC-GYM-CARD-PROOF-448, NC-GYM-CARD-PROOF-449
 #[test]
-#[ignore = "needs lane proof-core"]
 fn a_kill_run_is_named_by_seed_and_count_or_by_the_hash_of_its_plans() {
     let dir = Path::new("d");
     assert_eq!(rundir::seeded_kill_dir(dir, u64::MAX, 25), dir.join("kill-18446744073709551615-25"));
@@ -709,7 +707,6 @@ fn a_kill_run_is_named_by_seed_and_count_or_by_the_hash_of_its_plans() {
 
 // @spec NC-GYM-CARD-PROOF-107
 #[test]
-#[ignore = "needs lane proof-core"]
 fn a_run_directory_over_a_stream_shares_the_ingress_and_owns_its_manifest() {
     use std::os::unix::fs::MetadataExt;
     let from = toy::run_dir("link-from");

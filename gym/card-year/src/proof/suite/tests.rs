@@ -159,7 +159,6 @@ fn an_empty_report_never_passes_and_a_single_case_is_spared_the_floors_and_nothi
 
 // @spec NC-GYM-CARD-PROOF-143
 #[test]
-#[ignore = "needs lane proof-core"]
 fn every_conditional_assertion_of_the_table_has_a_floor_of_at_least_1_and_the_kill_checks_are_in_it() {
     for f in FLOORS {
         assert!(f.floors.iter().all(|&n| n >= 1), "{} {}", f.suite.name(), f.assertion);
