@@ -52,7 +52,7 @@ Slot 0 is the WORLD slot (`rules-design.md` §2.4). Only settlement writes it.
 | `card.issuer` | drops `category_code` 5 and writes nothing | the same |
 | Settlement | neither writes a version 2 field nor lets one influence what it writes | credits payments, makes the due tests, fills the version 2 fields of a statement (§4) |
 
-At `R = 1` a run is therefore the run of a program that knows version 1 alone: the same images, sinks and export. The lines that hold this are, with the prefix `NC-GYM-CARD-ENGINE-`: `OPS-001` to `OPS-005`, `OPS-014`, `OPS-038`, `OPS-040` and `OPS-042` to `OPS-044` for the operators, `TICK-001`, `TICK-010` and `TICK-019` for settlement, and `RUN-005` and `RUN-143` for the constants. `RUN_TAG` is a hash of the manifest and stands in every tagged image, so the manifest of a version 1 stream has to keep its bytes as well, which is the world leaf's to hold.
+At `R = 1` a run is therefore the run of a program that knows version 1 alone: the same images, sinks and export. Two groups of lines hold this; the ids have the prefix `NC-GYM-CARD-ENGINE-`. Lines that name no version bind a version 1 run as they bind any other: `OPS-001` to `OPS-037` for the declarations and the kinds 1 to 4, `TICK-001` to `TICK-009` and `TICK-011` to `TICK-017` for settlement, and the `RUN` lines on assembly and constants. Lines that keep version 2 out are `OPS-038`, `OPS-040`, `OPS-042` and `OPS-043` for `category_code` 5, `TICK-010` and `TICK-019` for the version 2 fields, and `RUN-143`, which gives the run its version. The proof leaf compares the printed output of the fixture `golden` with a committed file (`NC-GYM-CARD-PROOF-638`). `RUN_TAG` is a hash of the manifest and stands in every tagged image, so the manifest of a version 1 stream has to keep its bytes as well, which is the world leaf's to hold.
 
 ## 3. Operators
 
@@ -76,7 +76,7 @@ The checks need no division: the block of account `a = account_slot − 1` start
 
 On `AUTH_DECIDE` it compares `issuer` with the account's issuer and writes the result to `op_scratch[1]`: 1 when they agree, 2 when they do not. On every other record, also one of no known kind, it writes nothing. It always returns `PASS`.
 
-At `R = 2` it also takes payments in. On a `PAYMENT` it does what `rules-design.md` §5.6 prescribes to `payments_window` and `payment_next` of the addressed LEDGER slot, which fill its eight bytes. Whether a payment is taken depends on these bytes and the record alone, so it reads nothing outside its mask; in a debug build a field accessor that did would panic (`NC-CORE-RT-038`). The sum of a window can exceed `2^32`, which 43 payments of the greatest amount do, so it is formed in at least the 48 bits of the field and in nothing narrower. `payments_window` wraps modulo `2^48` and `payment_next` modulo `2^16`. The second can happen only on a direct call with payment number 65,535, which `card.edge` rejects.
+At `R = 2` it also takes payments in. On a `PAYMENT` it does what `rules-design.md` §5.6 prescribes to `payments_window` and `payment_next` of the addressed LEDGER slot, which fill its eight bytes. Whether a payment is taken depends on these bytes and the record alone, so it reads nothing outside its mask; in a debug build a field accessor that did would panic (`NC-CORE-RT-038`). The sum of a window can exceed `2^32`, which 43 payments of the greatest amount do, so it is formed in at least the 48 bits of the field and in nothing narrower. `payments_window` wraps modulo `2^48` and `payment_next` modulo `2^16`. The second can happen only on a direct call with payment number 65,535, which `card.edge` rejects. The chain delivers only a `PAYMENT` that has passed every application check. For a direct call with another one it is specified only that the operator does not panic and writes nothing outside its mask, not what it writes inside.
 
 It writes no slot byte on any other record, and none at all at `R = 1`, also when it is called directly with `category_code` 5. On AUTH and APPROVAL its bytes are held for stand-in counters, which can arrive without changing any operator's ownership.
 
@@ -162,7 +162,7 @@ Sums and differences that the handler stores wrap at the width of their field, a
 
 An account whose `cycles_closed` equals `C` and whose cycle day closes breaks no bound: its close is skipped (`NC-GYM-CARD-RULES-STMT-010`).
 
-Payments add no bound. The due test needs `statement(a, cycles_closed − 1)`, which exists when `cycles_closed` lies in `1 ..= C`; the second bound gives the upper end, and at 0 there is no test. The minimum payment is computed in 64 bits and is at most `MAX_AMOUNT`, so it fits its field for every balance.
+Payments add no bound. The due test needs `statement(a, cycles_closed − 1)`, which exists when `cycles_closed` lies in `1 ..= C`; the second bound gives the upper end, and at 0 there is no test. The test compares the whole `i64` of `cycle_payments` with the minimum; cut to 32 bits, credits of `2^32` cents would read as 0 and mark the account. The minimum payment is computed in 64 bits and is at most `MAX_AMOUNT`, so it fits its field for every balance.
 
 A broken bound must stop the run, not write into the next account's slots. At an effective TICK the handler checks both for every account before it writes a byte, slot 0 included, so a panic leaves the table as the TICK found it. The engine then ends the run with `NC-E-INVARIANT`, exit 70, and commits nothing (`NC-CORE-RT-028`).
 
@@ -337,19 +337,83 @@ pub fn start<W: Wrappers>(
 | `check_inputs` | Steps 2 to 6 of §5.4, in that order, without the lock. It returns the manifest it has parsed |
 | `start` | Runs a run directory: lock, start checks, the caller's wrappers, `assemble`, sinks, the run, the end checks |
 
-**The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a `Manifest` holds none, and `assemble` checks no range. The rules version is the exception: the reader accepts any number there, and `run_constants` refuses one this program has no rules for.
+**The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a parsed `Manifest` holds none. The rules version is the exception: the reader accepts any number there, and `run_constants` refuses one this program has no rules for. `assemble` checks no parameter itself. It calls `run_constants` first and returns its refusal, before it calls the tick function and before the pipeline builder looks at the options, so an unknown rules version is reported ahead of a bad partition. `check_images` does the same before it looks for an image file.
 
 **How `R` travels.** `R` is the manifest's line `rules_version`. It takes the path of the other parameters, and no function has an argument for it:
 
 | Item | Carries `R` as |
 |---|---|
-| `world::Manifest` | `rules_version: u32` |
+| `world::Manifest` | `fn rules_version(&self) -> u32`, the version of its `params.rules` |
 | `wire::RunParams` | `rules_version: u32`, a field beside the other parameters |
 | `wire::RunConstants` | `fn rules_version(&self) -> u32`; `RunConstants::new` refuses a value other than 1 and 2, naming the parameter `R` |
 | `ops::chain(&RunConstants)`; `CardEdge::new`, `CardNetwork::new`, `CardIssuer::new` and `Settlement::new`, each of which takes a `RunConstants` | part of the constants |
 | `assemble`, `check_images` | part of the `Manifest`; `Options` has no such field |
 
-There is no constant that names one rules version as the program's. Whether `category_code` 5 is a record kind can be answered only with `R`, never from the code alone.
+A `Manifest` with rules version 2 always carries its payment settings, and one with another version never does: the type `world::Rules` has no value for any other combination, and every `Manifest` has a text (`../world/world-design.md` §11, `NC-GYM-CARD-WORLD-303`). This leaf relies on both, since `RUN_TAG` is a hash of that text. Two manifests of one stream under the two versions therefore differ in the line `rules_version` and in the lines version 2 adds, never in the first alone. A `Manifest` of a version without rules, which `run_constants` refuses, is one whose `params.rules` is `Rules::of(3)`, for example.
+
+**What module `wire` provides for two versions.** `ops`, `settle`, `run`, `world` and `proof` share these items. What the module holds beside them does not depend on the version.
+
+```rust
+// consts
+pub const RULES_VERSIONS: RangeInclusive<u32> = 1..=2;
+pub const MAX_PAYMENT_NUMBER: u16 = 65_534;
+pub const MINIMUM_PAYMENT_FLOOR: i64 = 2_500;  // cents
+pub const MINIMUM_PAYMENT_DIVISOR: i64 = 100;  // 1% of the balance
+pub const ACCOUNT_IS_PAST_DUE: u8 = 1;         // LEDGER.past_due
+pub mod statement_flags { pub const PAST_DUE: u8 = 1 << 0; }
+
+// plan
+pub struct RunParams { /* the other parameters */ pub rules_version: u32 }
+impl RunConstants {
+    pub fn rules_version(&self) -> u32;
+}
+
+// record
+pub enum RecordKind { AccountOpen = 1, AuthDecide = 2, AuthRecord = 3, Clearing = 4, Payment = 5 }
+impl RecordKind {
+    /// The kinds of a rules version in code order: five for 2, the first four for any other number.
+    pub const fn all(rules_version: u32) -> &'static [RecordKind];
+    /// `None` for a code that names no kind at this version.
+    pub fn from_code(category_code: u16, rules_version: u32) -> Option<RecordKind>;
+}
+pub fn classify(record: &WireRecord, rules_version: u32) -> RecordClass;
+pub fn describe(record: &WireRecord, rules_version: u32) -> String;
+/// The sealed `PAYMENT` record.
+pub fn payment(
+    sequence_id: u64,
+    timestamp_ns: u64,
+    ledger_slot: u32,
+    account_slot: u32,
+    payment_number: u16,
+    amount: i64,
+) -> WireRecord;
+
+// layout
+pub trait SlotRead { /* the other widths */ fn load_u48(&self, offset: usize) -> u64; }
+pub trait SlotWrite: SlotRead { /* the other widths */ fn store_u48(&mut self, offset: usize, value: u64); }
+/// `account_slot: u32` at 0, `payment_number: u16` at 4, with a reader and a writer `set_…` for each.
+pub struct PaymentPayload<S>(pub S);
+impl<S: SlotRead> LedgerSlot<S> {
+    pub fn payments_window(&self) -> u64; // below 2^48
+    pub fn payment_next(&self) -> u16;
+    pub fn cycle_payments(&self) -> i64;
+    pub fn past_due(&self) -> u8;
+}
+impl<S: SlotRead> StatementSlot<S> {
+    pub fn flags(&self) -> u8;
+    pub fn minimum_due(&self) -> u32;
+    pub fn payments(&self) -> i64;
+}
+pub fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field];
+pub fn reserved(kind: SlotKind, rules_version: u32) -> &'static [Range<usize>];
+pub fn field(kind: SlotKind, name: &str, rules_version: u32) -> Option<&'static Field>;
+pub fn byte_name(kind: SlotKind, offset: usize, rules_version: u32) -> Option<ByteName>;
+```
+
+- **Kinds.** Code 5 gives `Some(RecordKind::Payment)` for version 2 and `None` for any other number. `Payment` is addressed to `SlotKind::Ledger` and its name is `PAYMENT`.
+- **The 48-bit field.** Its Rust type is `u64`, and its `Field::width` is 6. `set_payments_window(value: u64)` stores the low 48 bits of `value` in bytes `32..38` and leaves `payment_next` in bytes `38..40` as it is, whoever calls it. `load_u48` and `store_u48` touch the six bytes from `offset` and no other, so they need no more of a `SlotRef`'s mask than the field.
+- **Views.** Each reader of `LedgerSlot` and `StatementSlot` above has a writer `set_…` with an argument of the same type. The views carry all fields at both versions. Which bytes a version reserves is answered by `fields`, `reserved`, `field` and `byte_name`: for any version but 2 LEDGER `28..64` and STATEMENT `41..64` are reserved and the version 2 fields are not listed.
+- **Parameters.** `RunConstants::new` returns the first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `RUN_TAG`, `slot_count`. `RunParams::slice` has rules version 1.
 
 **Which one to call.** `start` is the only way a run directory is run. Simulated runs, attacks on the bare engine and tests call `assemble` with seams of their own, and `check_images` and `create_sinks` first when they want the same protection. Every pipeline is built by `assemble`, so what is attacked is what runs. A command that needs the manifest, or needs to know that a stream can run, without running it calls `check_inputs`; one that has only options calls `Options::validate`.
 
@@ -501,6 +565,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Run constants** | Taken by `assemble` from the parsed manifest, held by operators and handler | Passed by the caller beside the manifest; stored in the WORLD slot by a first record | Constants from a second source could differ from the manifest's while the tag still matched. An operator cannot read the WORLD slot, so it needs them at construction anyway. |
 | **How the rules version reaches the parts** | A run constant read from the manifest | An option of the caller; a separate assembly for each version | An option could differ from the manifest while the tag still matched. With separate assemblies, what is attacked at one version would not be what runs at the other. |
 | **A rules version that is neither 1 nor 2, given to `assemble`** | Refused with `CARD-E-MANIFEST` | Built, like a manifest with other faults that `start` would refuse; run as the nearest version | The other faults leave a pipeline whose behaviour is defined. Here there are no rules to run by. |
+| **Decoding a record kind** | From the code and the rules version | From the code alone, with each caller testing the version for code 5; an enumeration for each version | A caller that forgets the test would take payments in a version 1 run, and the compiler would not notice. Two enumerations would double every `match`. |
 | **Parameters out of range** | A manifest that holds them is refused with 65 | Exit 64, as for a caller's value | The caller passes no parameter. What is wrong is a file. |
 | **Functions** | `assemble` builds and checks no file; `start` checks and runs; `check_inputs`, `check_images`, `create_sinks` and `lock_dir` stand alone | One function that builds and checks | A simulated run has no run directory, and an attack on the bare engine must be able to leave the guards out. Both still use the one place where a pipeline is built. |
 | **Input checks for other callers** | `check_inputs`, the function `start` itself uses, returning the manifest | Each command reading and testing the manifest and the stream by itself; `start` accepting a manifest that was checked before | Two versions of the checks could differ in code name or order. A manifest handed to `start` would be a second source of the run constants. Given up: a command that calls both reads the ingress twice. |

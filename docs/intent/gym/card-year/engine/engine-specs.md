@@ -34,6 +34,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-039** — Where `R` is 2, when `card.network` receives a `PAYMENT` that passes every application check of `rules-design.md` §3.4, it shall change the addressed LEDGER slot exactly as `rules-design.md` §5.6 prescribes.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-041** — Where `R` is 2, the slot bytes `card.network` writes for a `PAYMENT` shall be the same for any content of bytes `0..32` and `40..64` of the addressed slot.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-045** — Where `R` is 2, when `card.network` receives 43 `PAYMENT` records of 99,999,999 cents with ascending `payment_number` for one LEDGER slot that was all zero, `LEDGER.payments_window` shall be 4,299,999,957, a sum above `2^32`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-047** — Where `R` is 2, when `card.network` is called directly with a `PAYMENT` that fails an application check of `rules-design.md` §3.4, it shall return without a panic and with bytes `0..32` and `40..64` of the addressed slot unchanged.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-015** — The value `card.network` writes to `op_scratch[1]` shall be the same for any content of the addressed slot.
 
 ## Operators: `card.issuer`
@@ -66,6 +67,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-033** — `card.edge`, `card.network` and `card.issuer` shall not panic for any slot content and any data record that passes the host checks (`rules-design.md` §3.3), also when the operator is called directly and not behind `card.edge`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-031** — `card.edge`, `card.network` and `card.issuer` shall allocate no heap memory while handling a record.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-032** — While ownership verification is on, a card-year pipeline run over any sequence of records shall report no ownership violation.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-048** — Where `R` is 2, when a CHECKPOINT commits after a `PAYMENT` that was taken, with no TICK between the two, the savepoint image shall hold `payments_window` and `payment_next` of the addressed LEDGER slot as `rules-design.md` §5.6 leaves them.
 
 ## Settlement: effect of a TICK
 
@@ -76,6 +78,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-TICK-005** — At an effective TICK, `Settlement` shall confirm and post every approval whose slot bytes make it due under `rules-design.md` §6.3, also when no record of the running process has addressed that approval.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-020** — Where `R` is 2, at an effective TICK, `Settlement` shall credit the `LEDGER.payments_window` of every account as `rules-design.md` §6.5 prescribes, also when no record of the running process has addressed that LEDGER slot.
 - [ ] **NC-GYM-CARD-ENGINE-TICK-021** — Where `R` is 2, when `LEDGER.payments_window` of an account is 4,299,999,957 (above `2^32`) at an effective TICK, `Settlement` shall credit the account with that whole amount.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-022** — Where `R` is 2, when a table that no stream produces makes one closed day `d` both the `due_day` of an open account's last statement and, by `dom(d) = cycle_day`, the day of its next cycle close, with `cycles_closed` 1, `C` at least 2, `minimum_due` 2,500 on that statement, and `cycle_payments`, `payments_window` and `past_due` 0, `Settlement` shall, at an effective TICK that closes day `d` alone, set `flags` of the new statement to 1 (`PAST_DUE`), because the due test of a day comes before its cycle close.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-023** — Where `R` is 2, when an effective TICK closes the `due_day` of an account's last statement, `minimum_due` of that statement is 2,500, `cycle_payments` is 4,294,967,296 (`2^32`) and `past_due` is 0, `Settlement` shall leave `past_due` at 0.
 
 ## Settlement: determinism
 
@@ -101,10 +105,11 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 - [ ] **NC-GYM-CARD-ENGINE-RUN-143** — `assemble` shall give the operators and `Settlement` as `R` the value of the line `rules_version` of the `Manifest` it is given.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-144** — When the rules version in `ingress.manifest` is 1 or 2 and no start check fails, `start` shall run the stream with that version as `R`.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-146** — If `run_constants` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one in the rules version alone, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [ ] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-149** — If `run_constants` is given a `Manifest` with a run parameter or a derived `slot_count` that `rules-design.md` §2 does not accept, then it shall return `CARD-E-MANIFEST` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version` and the lines that rules version 2 adds (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.
 
 ## Assembly: `assemble`
 
@@ -120,15 +125,15 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-RUN-009** — Where `Topology::batch_size` or `Topology::ring_capacity` is `None`, the pipeline built by `assemble` shall use the engine's default for that value.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-010** — Where `Topology` gives a batch size, a ring capacity or an ownership verification setting, the pipeline built by `assemble` shall use the given value.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-099** — `Topology::default()` shall leave ownership verification off.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-011** — If `assemble` is given a partition that does not split three operators into stages of at least one, then it shall return the engine's `NC-E-PARTITION` (exit code 78).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-011** — If `assemble` is given a `Manifest` that `run_constants` accepts and a partition that does not split three operators into stages of at least one, then it shall return the engine's `NC-E-PARTITION` (exit code 78).
 - [ ] **NC-GYM-CARD-ENGINE-RUN-012** — The pipeline built by `assemble` shall read ingress, write egress and dead letters, and perform every savepoint file operation only through the `Source`, the two `Sink`s and the `Storage` given to `assemble`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-013** — The pipeline built by `assemble` shall use the savepoint base path given to `assemble`.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-014** — Where `Options::stop_at_epoch` is given, the pipeline built by `assemble` shall stop as the engine defines for that value.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-016** — `assemble` shall call the tick function it is given exactly once, with `Settlement`, and register the handler the function returns.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-016** — When `run_constants` accepts the `Manifest` given to `assemble`, `assemble` shall call the tick function it is given exactly once, with `Settlement`, and register the handler the function returns.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-100** — If the tick function given to `assemble` returns an error, then `assemble` shall return that error unchanged.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-017** — Where the caller of `start` passes `NoWrappers`, the pipeline shall run on the `FileSource`, the `FileSink`s, the `FsStorage` and the `Settlement` that `start` made, without a wrapper between them and what `start` itself adds.
 - [ ] **NC-GYM-CARD-ENGINE-RUN-018** — `assemble` shall not itself open, create or lock any file.
-- [ ] **NC-GYM-CARD-ENGINE-RUN-019** — When `assemble` is given a `Manifest` with rules version 1 or 2 for a stream or a savepoint image that `start` would refuse, it shall still return a pipeline, provided the engine's builder accepts the configuration.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-019** — When `assemble` is given a `Manifest` that `run_constants` accepts, for a stream or a savepoint image that `start` would refuse, it shall still return a pipeline, provided the engine's builder accepts the configuration.
 
 ## Start: the lock
 
