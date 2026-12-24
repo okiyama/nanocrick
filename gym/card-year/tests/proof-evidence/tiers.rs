@@ -112,7 +112,7 @@ pub fn rust_files(dir: &Path, found: &mut Vec<PathBuf>) {
 // A suite whose test is still ignored is not run by `cargo test`, so it does not count.
 // @spec NC-GYM-CARD-PROOF-412
 #[test]
-#[ignore = "needs lanes proof-kill, proof-barriers, proof-sim, proof-attacks, and the ignored suite tests of proof-matrix, proof-check and proof-compare"]
+#[ignore = "waits for lanes proof-barriers, proof-sim and proof-attacks (suites barriers, sim, power, engine), and for the ignored suite test of proof-matrix"]
 fn cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();
@@ -148,7 +148,7 @@ fn the_pool_runs_cases_on_more_than_one_thread_where_there_is_more_than_one_core
 // `mutants` is exempt: it applies one mutant at a time.
 // @spec NC-GYM-CARD-PROOF-413
 #[test]
-#[ignore = "needs lanes proof-kill, proof-barriers, proof-sim, proof-attacks, and a change in proof-compare, whose suite runs its cases in a loop"]
+#[ignore = "waits for lanes proof-barriers, proof-sim and proof-attacks, and for the suites oracle and determinism to use the pool"]
 fn each_suite_of_the_fast_tier_gives_its_cases_to_the_pool() {
     let proof = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
     let calls = |module: &str| read(&proof.join(format!("{module}.rs"))).lines().any(|l| !l.trim_start().starts_with("//") && l.contains("run_cases("));
@@ -193,7 +193,7 @@ fn one_case_runs_alone_and_the_cases_left_out_do_not_fail_it() {
 // Against a binary that does nothing, no round of N11(b) can come out right.
 // @spec NC-GYM-CARD-PROOF-525
 #[test]
-#[ignore = "needs lanes proof-kill, proof-attacks"]
+#[ignore = "waits for lane proof-attacks: the suite engine is not written"]
 fn a_failed_round_of_two_processes_started_at_once_is_marked_not_replayable() {
     let dir = scratch("tier-rounds");
     executable(&dir.join("card-year"), "exit 0\n");

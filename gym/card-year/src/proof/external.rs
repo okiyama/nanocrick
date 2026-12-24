@@ -423,7 +423,7 @@ pub fn run_all(
 // @spec NC-GYM-CARD-PROOF-368
 pub fn report(scale: Scale, results: &[RunResult], floors: bool) -> SuiteReport {
     let mut report = SuiteReport::new(Suite::External, scale);
-    // TODO: `report.single_case = !floors;` once the field of lane proof-kill is merged.
+    report.single_case = !floors;
     report.notes.push(format!("{LABEL}: the delays are seeded, where the kills land is not"));
     for run in results {
         *(if run.failures.is_empty() { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;

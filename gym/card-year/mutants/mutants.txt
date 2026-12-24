@@ -247,3 +247,93 @@ replace
 |    let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));
 |    if i128::from(rec.primary_value) > left {
 |        return response::DECLINED_NOT_OPEN;
+
+# The handler counts the windows in its own memory and writes that number into the slot. An uninterrupted run
+# is right; after a kill the count starts again.
+mutant M-SETTLE-MEMORY
+covers settlement-with-a-memory
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-kill the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+find
+|pub struct Settlement {
+|    constants: RunConstants,
+|}
+|
+|impl Settlement {
+|    /// The handler for a run (§4.2, §5.1).
+|    pub fn new(constants: RunConstants) -> Settlement {
+|        Settlement { constants }
+|    }
+|}
+|
+|impl TickHandler for Settlement {
+|    /// Panics on the two bounds of §4.3, before it writes a byte, and on nothing else (TICK-011, TICK-012,
+|    /// TICK-014, TICK-015). `tick_id` is not used (TICK-006).
+|    // @spec NC-GYM-CARD-ENGINE-TICK-001, NC-GYM-CARD-ENGINE-TICK-002, NC-GYM-CARD-ENGINE-TICK-003, NC-GYM-CARD-ENGINE-TICK-004, NC-GYM-CARD-ENGINE-TICK-006, NC-GYM-CARD-ENGINE-TICK-007, NC-GYM-CARD-ENGINE-TICK-008, NC-GYM-CARD-ENGINE-TICK-009, NC-GYM-CARD-ENGINE-TICK-010, NC-GYM-CARD-ENGINE-TICK-013, NC-GYM-CARD-ENGINE-TICK-014, NC-GYM-CARD-ENGINE-TICK-015, NC-GYM-CARD-ENGINE-TICK-016, NC-GYM-CARD-ENGINE-TICK-017
+|    // @spec NC-GYM-CARD-RULES-SETTLE-001, NC-GYM-CARD-RULES-SETTLE-002, NC-GYM-CARD-RULES-SETTLE-003, NC-GYM-CARD-RULES-SETTLE-004, NC-GYM-CARD-RULES-SETTLE-005, NC-GYM-CARD-RULES-SETTLE-006
+|    fn on_tick(&mut self, _tick_id: u64, timestamp_ns: u64, state: &StateTable) {
+|        let step = Step { k: &self.constants, table: state, now: timestamp_ns };
+|        let mut world = step.world();
+|        let last = world.last_settle_ns();
+|        if (step.k.start_ns()..=step.k.end_ns()).contains(&timestamp_ns) && timestamp_ns > last {
+|            step.settle(last);
+replace
+|pub struct Settlement {
+|    constants: RunConstants,
+|    windows_settled: u32,
+|}
+|
+|impl Settlement {
+|    /// The handler for a run (§4.2, §5.1).
+|    pub fn new(constants: RunConstants) -> Settlement {
+|        Settlement { constants, windows_settled: 0 }
+|    }
+|}
+|
+|impl TickHandler for Settlement {
+|    /// Panics on the two bounds of §4.3, before it writes a byte, and on nothing else (TICK-011, TICK-012,
+|    /// TICK-014, TICK-015). `tick_id` is not used (TICK-006).
+|    // @spec NC-GYM-CARD-ENGINE-TICK-001, NC-GYM-CARD-ENGINE-TICK-002, NC-GYM-CARD-ENGINE-TICK-003, NC-GYM-CARD-ENGINE-TICK-004, NC-GYM-CARD-ENGINE-TICK-006, NC-GYM-CARD-ENGINE-TICK-007, NC-GYM-CARD-ENGINE-TICK-008, NC-GYM-CARD-ENGINE-TICK-009, NC-GYM-CARD-ENGINE-TICK-010, NC-GYM-CARD-ENGINE-TICK-013, NC-GYM-CARD-ENGINE-TICK-014, NC-GYM-CARD-ENGINE-TICK-015, NC-GYM-CARD-ENGINE-TICK-016, NC-GYM-CARD-ENGINE-TICK-017
+|    // @spec NC-GYM-CARD-RULES-SETTLE-001, NC-GYM-CARD-RULES-SETTLE-002, NC-GYM-CARD-RULES-SETTLE-003, NC-GYM-CARD-RULES-SETTLE-004, NC-GYM-CARD-RULES-SETTLE-005, NC-GYM-CARD-RULES-SETTLE-006
+|    fn on_tick(&mut self, _tick_id: u64, timestamp_ns: u64, state: &StateTable) {
+|        let step = Step { k: &self.constants, table: state, now: timestamp_ns };
+|        let mut world = step.world();
+|        let last = world.last_settle_ns();
+|        if (step.k.start_ns()..=step.k.end_ns()).contains(&timestamp_ns) && timestamp_ns > last {
+|            step.settle(last);
+|            self.windows_settled = self.windows_settled.wrapping_add(1);
+|            world.set_windows_settled(self.windows_settled);
+
+# The probe forgets the kill it was told to make.
+mutant M-PROBE-NEVER-KILLS
+covers harness-probe-never-kills
+file gym/card-year/src/proof/probe.rs
+test nc-gym-card proof-kill the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached
+find
+|    pub(crate) fn with_records(dir: &Path, options: ProbeOptions, records: Box<dyn Records>) -> Probe {
+replace
+|    pub(crate) fn with_records(dir: &Path, options: ProbeOptions, records: Box<dyn Records>) -> Probe {
+|        let options = ProbeOptions { kill: None, ..options };
+
+# The parent does not check where the life after a kill resumed.
+mutant M-PARENT-NO-RESUME-CHECK
+covers harness-parent-skips-resume-check
+file gym/card-year/src/proof/parent.rs
+test nc-gym-card lib proof::parent::tests::the_next_life_must_resume_at_the_survivor_and_first_commit_the_epoch_after_it
+find
+|    if line.is_some() || first_closed.is_some() {
+replace
+|    if false {
+
+# Each life starts without the savepoint, so it replays from record 0 and its digest is right all the same.
+mutant M-RESTART-DELETES
+covers harness-restart-deletes-savepoint
+file gym/card-year/src/proof/parent.rs
+test nc-gym-card lib proof::parent::tests::a_sound_pipeline_survives_a_kill_of_every_class_and_every_check_was_really_made
+find
+|        self.subject.append_tail(&self.killed, &plan.tail)?;
+replace
+|        self.subject.append_tail(&self.killed, &plan.tail)?;
+|        for image in [files::IMAGE_A, files::IMAGE_B] {
+|            let _ = std::fs::remove_file(self.killed.join(image));
+|        }
