@@ -143,8 +143,8 @@ impl Operator for CardIssuer {
             Some(RecordKind::AuthDecide) => self.decide(rec, slot),
             Some(RecordKind::AuthRecord) => self.record(rec, slot),
             Some(RecordKind::Clearing) => self.clear(rec, slot),
-            Some(RecordKind::Payment) => todo!("rules version 2: take a PAYMENT"),
-            None => DROP,
+            // `Payment` until version 2 takes it here, as version 1 treats a code without a kind.
+            Some(RecordKind::Payment) | None => DROP,
         }
     }
 }

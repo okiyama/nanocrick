@@ -46,7 +46,7 @@ impl CardEdge {
                 && opening.reserved_is_zero();
         }
         if kind == RecordKind::Payment {
-            todo!("rules version 2: the application checks of a PAYMENT");
+            return false; // Until version 2 has its checks here, as version 1 judges a code without a kind.
         }
         let leg = LegPayload(&rec.payload);
         // Only accounts `0 ..= A - 1` have a block; the arithmetic alone would give `account_slot` 0 or `A + 1` one too.

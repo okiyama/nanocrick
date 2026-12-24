@@ -109,13 +109,14 @@ const CORE_CALLS: [&str; 15] = [
     "ApprovalSlot", "LegPayload", "AccountOpenPayload",
 ];
 /// Functions of `wire` an operator may call, with the file whose text is scanned for them.
-const WIRE_CALLS: [(&str, &str); 9] = [
+const WIRE_CALLS: [(&str, &str); 10] = [
     ("src/wire/plan.rs", "open_ns"),
     ("src/wire/plan.rs", "end_ns"),
     ("src/wire/plan.rs", "account_of_auth"),
     ("src/wire/plan.rs", "request_in_block"),
     ("src/wire/plan.rs", "issuer_of"),
     ("src/wire/plan.rs", "stored_second"),
+    ("src/wire/plan.rs", "rules_version"),
     ("src/wire/record.rs", "from_code"),
     ("src/wire/record.rs", "code"),
     ("src/wire/record.rs", "addressed_to"),
