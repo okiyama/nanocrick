@@ -58,9 +58,9 @@ Each suite is a library function that takes a scale (`fast`, `release`, `long`; 
 
 - **Planned and landed**, per kind of fault. A fault that did not land, for example a kill that came after the process had finished, is counted apart and never as passed.
 - **Evaluated**, per assertion: the number of cases in which the assertion was really compared. An assertion with a condition, such as "the first epoch the next life commits, if it commits any", counts only the cases in which the condition held.
-- **A floor for each assertion.** An assertion without a condition has the number of cases as its floor. One with a condition has a floor in the table of scale constants (§15), at least 1 at every scale, and the suite must contain cases that meet the condition. A suite with an assertion below its floor fails, whatever else passed.
+- **A floor for each assertion.** An assertion without a condition has as its floor the number of times the suite has to make it: for most that is the number of cases, but some are made once for a stream (`cell-count` of `matrix`, and `ingress-equal` for each stream with committed goldens), once for a barrier (`invariants`) or once for the whole suite (the unmutated copy of `mutants`). One with a condition has a floor in the table of scale constants (§15), at least 1 at every scale, and the suite must contain cases that meet the condition. A suite with an assertion below its floor fails, whatever else passed.
 - A planned fault that did not land fails the suite. Only the kills of §5.7 and the simultaneous starts of N11(b) (§10) may be tried again in its place.
-- A larger scale runs every case of the smaller ones and adds to them.
+- A larger scale covers every stream and every topology of the smaller ones and adds to them. A case id of a smaller scale need not exist at a larger one: the cells of `matrix` that leave batch size and ring capacity to the engine have ids of their own at `fast`, and the full product holds the same topologies under explicit values.
 - A case that ends with an error is a failed case. The suite reports it with the error and runs its other cases, so one bad case does not hide what the others would have found.
 - Lives that resumed above record 0 are counted apart from those that started at record 0.
 
@@ -321,7 +321,7 @@ Each label is padded to 11 characters. Names are those of the rules leaf in the 
 - **`minimums`.** *Due* is the sum of the minimum payments of all cut statements. *Missed* counts the marks on statements and those still on a ledger. A mark moves from the ledger to the next statement, so each missed minimum counts once.
 - **`rules`** is absent from the text of version 1, whose first lines are `identity` and `stream`. `report summary` prints the lines from `responses` to `world`, so the two payment lines and not `rules`.
 
-The lines from `responses` to `world` are read from the export, not from counters of the run. Two runs of one stream print the same text except for the lines `start`, `checked`, `skipped` and `kept`.
+The lines from `responses` to `world` are read from the export, not from counters of the run. Two runs of one stream with the same topology print the same text except for the lines `start`, `checked`, `skipped` and `kept`.
 
 **What an equal digest shows:** the two runs wrote the same egress and dead letters, and ended with the same bytes in every slot and the same cursors. The WORLD slot carries the run tag, so runs of two manifests have different digests even when nothing else differs.
 
@@ -340,7 +340,7 @@ The lines from `responses` to `world` are read from the export, not from counter
 3. compares the digest with the reference's, and requires the same `E` distinct epochs with the same offsets and `state_root` in both `epochs.tsv` files. This compares the state at every barrier, not only at the end;
 4. prints the kill list, then the lines of §4 for the finishing life, and writes both to the kill run's `digest.txt`.
 
-The parent holds the barrier list. Children are started by `nc_conformance::cell::run_limited`, each in its own process group and killed at a time limit: `nc_conformance::cell::time_limit()` for the command, 60 s at `fast` scale. A timeout is a failure.
+The parent holds the barrier list. Children are started by `nc_conformance::cell::run_limited`, each in its own process group and killed at a time limit: `nc_conformance::cell::time_limit()` for the command, which is 900 s unless `NC_CONFORMANCE_TIMEOUT_S` gives another number, and 60 s for the lives that `kills` and `barriers` start at `fast` scale. A `card-year run` that `matrix` or `determinism` starts has the limit of the command at every scale. A timeout is a failure.
 
 ### 5.2 The probe
 
@@ -549,7 +549,7 @@ The lives start from copies of run directories that `card-year life --stop-at-ep
 
 The probe can only kill at a seam. This suite kills the process group from outside, so kills also land inside operators, settlement and hashing. It makes two runs over each of its streams with 10 planned kills each. The delay from the start of a life is drawn between 0 and the measured duration of an uninterrupted run. The delays are seeded; where they land is not. The output labels the suite **not replayable**.
 
-- A kill that arrives after the life ended did not land. That life has finished the stream, so nothing would be left for the next one: the suite empties the run directory except for the stream and goes on with another draw. Kills that landed before stay counted. A run fails after ten times its planned number of draws.
+- A kill that arrives after the life ended with exit status 0 did not land. That life has finished the stream, so nothing would be left for the next one: the suite empties the run directory except for the stream and goes on with another draw. Kills that landed before stay counted. A life that ended in any other way before its kill fails the run. A run also fails after ten times its planned number of draws.
 - There is no planned instant and no predicted survivor. The parent reads the survivor from the images after each kill and applies checks 3, 4 and 5 of §5.5 to it.
 - At least one kill per run must land after the first commit. After the planned kills one more life must reach END_OF_STREAM with the reference digest.
 - On a failure the run directory is kept, and the break is worked down to a plan that replays, or recorded as not reduced.
@@ -1220,6 +1220,13 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Mutant of the mark that moves to the next statement** | Both halves in one mutant: not set on the statement, not cleared on the ledger | One half alone | The defect meant is a cut that forgets the mark. One half alone is another defect, a mark that is doubled or lost. |
 | **Goldens for version-2 streams** | None | Goldens for `payments` and `hostile-payments` | They would guard only a change made alike in both programs, which the cases of §9.3 cover for the payment rules, and would be rewritten with each change of the generator. |
 | **`year` under kills** | One schedule of 100 kills at the scale `long`, with only the last barrier compared | 300 kills as over `slice`; every barrier | Each restart reads the whole table of a year. The barriers between are covered by the smaller streams. |
+| **Suites without the pool** | `external` and `mutants` | `external` alone | Every mutant is built in the one shared copy of the workspace, so two at a time would overwrite each other. |
+| **Life of `external` that ended before its kill** | Another draw only after exit status 0; any other end fails the run and keeps its directory | Another draw after any end | A life that failed by itself is a finding, and another draw would delete its traces. |
+| **What a larger scale keeps of a smaller one** | Every stream and every topology | Every case id | The full product of `matrix` holds the topologies of the default cells under explicit values, so running them again under their old ids would add nothing. |
+| **60 seconds for a life at `fast`** | Only lives that `kills` and `barriers` start | Every process a suite starts, those of `matrix` and `determinism` included | Those two suites start whole runs of `card-year run`, which keep the limit of the command at every scale. |
+| **Floors of `cell-count` and `ingress-equal` in `matrix`** | The number of streams, for `ingress-equal` of those with committed goldens | The number of cases | Both are evaluated once for a stream and not once for a cell, so a floor of all cases could never be reached. |
+| **Lines in which a resumed run may differ** | `start`, `checked`, `skipped` and `kept` | The same without `skipped` | A resumed run checks only the epochs of its own process, so the number of epochs at which an invariant was evaluated can differ too. |
+| **Internal names kept out of the usage text** | `life`, `timed-life` and `--pause-at` | `life` and `--pause-at` alone | `timed-life` is started only by `measure` and is no more meant for a user than `life`. |
 
 ## 16. Open questions and requests to other segments
 

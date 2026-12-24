@@ -60,7 +60,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-536** — If an image that `card-year report`, `card-year check` or `card-year compare` reads has a slot count or a profile other than the one derived from the manifest, then the command shall exit 65 with the code name `CARD-E-IMAGE-FOREIGN`.
 - [ ] **NC-GYM-CARD-PROOF-537** — If the `run_tag` in the WORLD slot of an image that `card-year report`, `card-year check` or `card-year compare` reads is neither 0 nor the `RUN_TAG` of the manifest, then the command shall exit 65 with the code name `CARD-E-IMAGE-FOREIGN`.
 - [ ] **NC-GYM-CARD-PROOF-538** — When the `run_tag` in the WORLD slot of an image that `card-year report`, `card-year check` or `card-year compare` reads is 0, the command shall accept the image and print that it carries no run tag.
-- [ ] **NC-GYM-CARD-PROOF-013** — The usage text of `card-year` shall not mention the internal command `life` or the internal flag `--pause-at`.
+- [ ] **NC-GYM-CARD-PROOF-013** — The usage text of `card-year` shall mention neither the internal commands `life` and `timed-life` nor the internal flag `--pause-at`.
 - [ ] **NC-GYM-CARD-PROOF-014** — If a check of a `card-year` command fails and no error ended the command, then the command shall exit 1.
 - [ ] **NC-GYM-CARD-PROOF-015** — If no error ended a `card-year` command and none of its checks failed, but it could not carry out something it was asked to do, then it shall exit 2.
 - [ ] **NC-GYM-CARD-PROOF-016** — When `start`, `lock_dir`, `check_inputs` or `Options::validate` returns an error to a `card-year` command, the command shall print the error's code name and message as the last line of stderr.
@@ -117,7 +117,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-584** — Where the rules version of the manifest is 2, when `card-year run` completes, it shall print on the line `minimums` the sum of `STATEMENT.minimum_due` over the cut statements, as due, and the number of statements with `PAST_DUE` set plus the number of LEDGER slots with `past_due` 1, as missed.
 - [ ] **NC-GYM-CARD-PROOF-585** — The digest of a run of rules version 2 shall be computed as for rules version 1, with the same 29 bytes of ASCII at its start.
 - [ ] **NC-GYM-CARD-PROOF-044** — If the CRC field of a dead letter does not match its bytes, then no `card-year` command shall report that as a failure.
-- [ ] **NC-GYM-CARD-PROOF-045** — When a resumed run and an uninterrupted run of one stream complete, their stdout shall differ in no line but `start`, `checked` and `kept`.
+- [ ] **NC-GYM-CARD-PROOF-045** — When a resumed run and an uninterrupted run of one stream with the same topology complete, their stdout shall differ in no line but `start`, `checked`, `skipped` and `kept`.
 
 ### What `run` checks
 
@@ -241,7 +241,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-452** — When a kill did not land or a check after a kill failed, the kill-run parent shall start no further life.
 - [ ] **NC-GYM-CARD-PROOF-115** — If a life of a kill run exceeds its time limit, then the kill-run parent shall kill the life's process group and report a failure.
 - [ ] **NC-GYM-CARD-PROOF-116** — The time limit of a life started by `card-year run` shall be that of `nc_conformance::cell::time_limit()`.
-- [ ] **NC-GYM-CARD-PROOF-117** — Where a suite runs at scale `fast`, the time limit of each life shall be 60 seconds.
+- [ ] **NC-GYM-CARD-PROOF-117** — Where `card-year attack kills` or `card-year attack barriers` runs at scale `fast`, the time limit of each life that the suite starts shall be 60 seconds.
 
 ### Plans and replay
 
@@ -287,12 +287,12 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-138** — When a suite of `card-year attack` ends, it shall print for each kind of fault the number planned and the number landed.
 - [ ] **NC-GYM-CARD-PROOF-139** — If a planned fault did not land, then a suite of `card-year attack` shall count it apart from the passed cases.
 - [ ] **NC-GYM-CARD-PROOF-456** — If a planned fault did not land and no other case was run in its place, then a suite of `card-year attack` shall fail.
-- [ ] **NC-GYM-CARD-PROOF-457** — When a suite of `card-year attack` runs at a larger scale, it shall run every case it runs at the smaller ones.
+- [ ] **NC-GYM-CARD-PROOF-457** — When a suite of `card-year attack` runs at a larger scale, it shall cover every stream and every topology that it covers at a smaller one.
 - [ ] **NC-GYM-CARD-PROOF-140** — When a suite of `card-year attack` ends, it shall print for each of its assertions the number of cases in which the assertion was evaluated.
 - [ ] **NC-GYM-CARD-PROOF-141** — If the condition of a conditional assertion did not hold in a case, then a suite of `card-year attack` shall not count that case as evaluated for that assertion.
 - [ ] **NC-GYM-CARD-PROOF-142** — If an assertion of a suite of `card-year attack` was evaluated in fewer cases than its floor in the table of scale constants, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-143** — The table of scale constants shall give every assertion that has a condition a floor of at least 1 at every scale.
-- [ ] **NC-GYM-CARD-PROOF-458** — The floor of an assertion without a condition shall be the number of cases the suite ran.
+- [ ] **NC-GYM-CARD-PROOF-458** — The floor of an assertion without a condition shall be the number of times the suite has to make that assertion at its scale.
 - [ ] **NC-GYM-CARD-PROOF-144** — When a suite of `card-year attack` that restarts runs ends, it shall print the number of lives that resumed above record 0 apart from the number that started at record 0.
 
 ### Suite `kills`
@@ -743,7 +743,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 - [ ] **NC-GYM-CARD-PROOF-359** — `card-year attack external` shall make, at every scale, two runs over each of `hostile` and `dense` with 10 planned kills each.
 - [ ] **NC-GYM-CARD-PROOF-360** — When `card-year attack external` runs, it shall send `SIGKILL` to the life's process group from another process after a seeded delay from the life's start, at least 0 and below the measured duration of the uninterrupted run.
-- [ ] **NC-GYM-CARD-PROOF-361** — If a kill of `card-year attack external` finds the life already ended, then the suite shall not count it as landed, remove every file of the run directory but the ingress and its manifest, and draw another.
+- [ ] **NC-GYM-CARD-PROOF-361** — If a kill of `card-year attack external` finds that the life has already ended with exit status 0, then the suite shall not count the kill as landed, remove every file of the run directory but the ingress and its manifest, and draw another.
 - [ ] **NC-GYM-CARD-PROOF-362** — If a run of `card-year attack external` has drawn ten times its planned number of kills without landing the planned number, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-363** — When a life after a kill of `card-year attack external` completes its restore, the suite shall require the resume point to be the ingress offset of the newest valid image read after the kill, or 0 when no image existed.
 - [ ] **NC-GYM-CARD-PROOF-364** — When a kill of `card-year attack external` has landed with a survivor of at least 1, the suite shall require the surviving header's three record offsets and `state_root` to equal the reference run's line for that epoch.
@@ -847,7 +847,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-411** — Where `--scale` is not given, `card-year attack` shall run at scale `release`.
 - [ ] **NC-GYM-CARD-PROOF-412** — When `cargo test -p nc-gym-card -p nc-gym-card-oracle` runs, it shall run the suites `kills`, `barriers`, `sim`, `power`, `matrix`, `invariants`, `oracle`, `determinism` and `engine` at scale `fast`.
 - [ ] **NC-GYM-CARD-PROOF-667** — When `cargo test --release -p nc-gym-card scale_release -- --ignored` runs, it shall run every test that a line of the world leaf assigns to the scale `release`.
-- [ ] **NC-GYM-CARD-PROOF-413** — When a suite of `card-year attack` other than `external` runs on a machine with more than one available core, it shall run its cases on more than one thread.
+- [ ] **NC-GYM-CARD-PROOF-413** — When a suite of `card-year attack` other than `external` and `mutants` runs on a machine with more than one available core, it shall run its cases on more than one thread.
 - [ ] **NC-GYM-CARD-PROOF-414** — The suite `external` shall run one life at a time.
 - [ ] **NC-GYM-CARD-PROOF-415** — If a case of a suite fails or the suite itself fails, then `card-year attack` shall exit 1.
 - [ ] **NC-GYM-CARD-PROOF-741** — If a case of a suite ends with an error, then the suite shall count it as failed and run its other cases.
