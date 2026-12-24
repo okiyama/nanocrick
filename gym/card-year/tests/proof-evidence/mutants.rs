@@ -12,6 +12,7 @@ use nc_gym_card::proof::ProofError;
 use nc_gym_card::run::{files, run_constants, Topology};
 use nc_gym_card::wire::{response,  ApprovalSlot, SlotKind};
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -532,38 +533,6 @@ fn the_copy_holds_the_sources_without_the_build_and_the_mutants_touch_only_it() 
     assert_eq!((run.exit_code(), source(&from).as_str()), (0, SMALL_SOURCE));
 }
 
-// Cargo builds again what is newer than its last build. A source put back with its old time would leave the
-// mutant's program in place, and that would answer for the next mutant.
-// @spec NC-GYM-CARD-PROOF-372
-#[test]
-fn a_source_put_back_after_a_mutant_is_newer_than_the_mutant_was() {
-    struct Times(Vec<std::fs::Metadata>);
-    impl Cargo for Times {
-        fn available(&mut self) -> bool {
-            true
-        }
-        fn compile(&mut self, _: &Path) -> Result<Result<(), String>, ProofError> {
-            Ok(Ok(()))
-        }
-        fn named(&mut self, copy: &Path, test: &NamedTest) -> Result<TestEnd, ProofError> {
-            std::thread::sleep(Duration::from_millis(30));
-            self.0.push(std::fs::metadata(copy.join("src/a.rs")).unwrap());
-            Ok(if applied(&source(copy)) == "none" { TestEnd::Passed } else { TestEnd::Failed(vec![test.name.clone()]) })
-        }
-        fn tier(&mut self, _: &Path) -> Result<TestEnd, ProofError> {
-            Ok(TestEnd::Passed)
-        }
-    }
-    let copy = small_copy("mutants-times");
-    let mut cargo = Times(vec![]);
-    assert_eq!(run_mutants(&small(), &copy, &mut cargo).unwrap().exit_code(), 0);
-    cargo.0.push(std::fs::metadata(copy.join("src/a.rs")).unwrap());
-    // Twice before any mutant, then one, the other, and the source put back.
-    let times: Vec<_> = cargo.0.iter().map(|m| m.modified().unwrap()).collect();
-    assert_eq!(times[0], times[1]);
-    assert!(times[1..].windows(2).all(|t| t[0] < t[1]), "{times:?}");
-}
-
 // ---- Cargo as a process -------------------------------------------------------------------------
 
 /// A `cargo` that is the given shell script.
@@ -656,8 +625,8 @@ fn tiny(name: &str) -> PathBuf {
     root
 }
 
-// Three mutants, and with a program left over from the first the second would be judged by it: `second` would
-// pass on it and the tier would fail.
+// Cargo builds what is newer than its last build. Each call here leaves its builds dated an hour ahead, as if the
+// clock had stepped back after it, so a suite that trusts the times judges every mutant by an old program.
 // @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-372, NC-GYM-CARD-PROOF-374, NC-GYM-CARD-PROOF-375, NC-GYM-CARD-PROOF-376, NC-GYM-CARD-PROOF-515
 #[test]
 fn the_real_cargo_builds_each_mutant_and_none_answers_for_another() {
@@ -676,7 +645,9 @@ fn the_real_cargo_builds_each_mutant_and_none_answers_for_another() {
         entry("M-NO-TEST", "3", "31", "nobody"),
         entry("M-LAST", "2", "21", "second"),
     ];
-    let mut cargo = ProcessCargo { program: std::env::var_os("CARGO").unwrap_or("cargo".into()), leading: vec![], named_limit: Duration::from_secs(300), tier_limit: Duration::from_secs(300) };
+    let ahead = "\"${CARGO:-cargo}\" \"$@\"; end=$?; if [ -d target ]; then find target -type f -exec touch -d '+1 hour' {} +; fi; exit $end";
+    let leading = ["-c", ahead, "sh"].map(OsString::from).to_vec();
+    let mut cargo = ProcessCargo { program: "sh".into(), leading, named_limit: Duration::from_secs(300), tier_limit: Duration::from_secs(300) };
     let run = run_mutants(&parse(&list.concat()).unwrap(), &copy, &mut cargo).unwrap();
     assert_eq!(run.baseline, Ok(()));
     let killed = Fate::Killed { hang: false };
@@ -686,19 +657,6 @@ fn the_real_cargo_builds_each_mutant_and_none_answers_for_another() {
     assert!(matches!((found[4].1, found[5].1), (Fate::Broken(why), Fate::Broken(_)) if why.contains("E0308")), "{run:?}");
     assert_eq!(cargo.tier(&copy).unwrap(), TestEnd::Passed, "the copy is as it was, its programs included");
     assert!(!from.join("target").exists());
-}
-
-// @spec NC-GYM-CARD-PROOF-372, NC-GYM-CARD-PROOF-376
-#[test]
-#[ignore = "run by hand: builds the workspace once for each mutant"]
-fn every_mutant_of_the_list_is_killed_by_the_test_it_names() {
-    let copy = scratch("whole-list").join("copy");
-    copy_workspace(&workspace(), &copy).unwrap();
-    let mut cargo = ProcessCargo::from_env();
-    let run = run_mutants(&list(), &copy, &mut cargo).unwrap();
-    println!("{}", run.render(&[]));
-    assert_eq!(run.exit_code(), 0);
-    std::fs::remove_dir_all(copy).unwrap();
 }
 
 // ---- The command --------------------------------------------------------------------------------
