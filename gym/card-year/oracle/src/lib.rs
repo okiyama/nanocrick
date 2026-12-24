@@ -46,39 +46,121 @@ pub struct Outcome {
     pub checkpoint: bool,
 }
 
+mod legs;
+mod plan;
+mod record;
+#[cfg(test)]
+mod state_tests;
+
+use plan::Plan;
+use record::Verdict;
+
 /// The rules applied to one stream, record by record. How it stores its state is its own affair.
 pub struct Model {
-    _private: (),
+    params: Params,
+    plan: Plan,
+    /// `slot_count × 64` bytes, slot `s` at `64 × s`.
+    table: Vec<u8>,
+    /// `sequence_id` of the last accepted CHECKPOINT, 0 before the first.
+    last_checkpoint: u64,
+    /// An END_OF_STREAM has been accepted.
+    ended: bool,
 }
 
 impl Model {
     /// The state before the first record. Refuses parameters that `rules-design.md` §2 does not accept,
-    /// with a message that names the parameter (PROOF-206, PROOF-207).
+    /// with a message that names the parameter (PROOF-206, PROOF-207). A table this machine cannot
+    /// allocate is an error as well.
+    // @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-207
+    // @spec NC-GYM-CARD-RULES-WIRE-009, NC-GYM-CARD-RULES-WIRE-101
     pub fn new(params: &Params) -> Result<Model, String> {
-        let _ = params;
-        todo!()
+        let plan = Plan::derive(params)?;
+        // At most (2^32 - 1) × 64, far below 2^64.
+        let table = zeroed(plan.slot_count * 64)?;
+        Ok(Model {
+            params: *params,
+            plan,
+            table,
+            last_checkpoint: 0,
+            ended: false,
+        })
     }
 
     /// Takes the next record of the stream, control records included. After an accepted END_OF_STREAM it
     /// changes nothing and returns an outcome with nothing set (PROOF-208 to PROOF-212).
+    // @spec NC-GYM-CARD-PROOF-208, NC-GYM-CARD-PROOF-209, NC-GYM-CARD-PROOF-210, NC-GYM-CARD-PROOF-211
+    // @spec NC-GYM-CARD-PROOF-212, NC-GYM-CARD-PROOF-467, NC-GYM-CARD-PROOF-215
+    // @spec NC-GYM-CARD-RULES-WIRE-012, NC-GYM-CARD-RULES-WIRE-056, NC-GYM-CARD-RULES-WIRE-057
+    // @spec NC-GYM-CARD-RULES-WIRE-058, NC-GYM-CARD-RULES-WIRE-060, NC-GYM-CARD-RULES-WIRE-061
+    // @spec NC-GYM-CARD-RULES-WIRE-062, NC-GYM-CARD-RULES-WIRE-063, NC-GYM-CARD-RULES-WIRE-064
+    // @spec NC-GYM-CARD-RULES-WIRE-086, NC-GYM-CARD-RULES-WIRE-087, NC-GYM-CARD-RULES-WIRE-088
+    // @spec NC-GYM-CARD-RULES-WIRE-091, NC-GYM-CARD-RULES-WIRE-095, NC-GYM-CARD-RULES-WIRE-096
+    // @spec NC-GYM-CARD-RULES-WIRE-097, NC-GYM-CARD-RULES-WIRE-114
     pub fn push(&mut self, record: &[u8; 128]) -> Outcome {
-        let _ = record;
-        todo!()
+        let nothing = Outcome::default();
+        if self.ended {
+            return nothing;
+        }
+        match self.judge(record) {
+            Verdict::Rejected(letter) => Outcome {
+                dead_letter: Some(letter),
+                ..nothing
+            },
+            Verdict::Tick { timestamp_ns } => {
+                settle::apply_tick(&mut self.table, &self.params, timestamp_ns);
+                nothing
+            }
+            Verdict::Checkpoint { epoch } => {
+                self.last_checkpoint = epoch;
+                Outcome {
+                    checkpoint: true,
+                    ..nothing
+                }
+            }
+            Verdict::EndOfStream => {
+                self.ended = true;
+                nothing
+            }
+            Verdict::Leg(leg) => Outcome {
+                egress: legs::apply(&mut self.table, &self.plan, &leg),
+                ..nothing
+            },
+        }
+    }
+
+    /// The verdict of the checks of `rules-design.md` §3.3 and §3.4 on `record`; changes nothing.
+    fn judge(&self, record: &[u8; 128]) -> Verdict {
+        record::judge(record, &self.plan, self.last_checkpoint)
     }
 
     /// `slot_count` (`rules-design.md` §2.4).
+    // @spec NC-GYM-CARD-PROOF-468
     pub fn slot_count(&self) -> u64 {
-        todo!()
+        self.plan.slot_count
     }
 
     /// `slot_count × 64` bytes, as of the last push; may be costly (PROOF-213).
+    // @spec NC-GYM-CARD-PROOF-213, NC-GYM-CARD-RULES-WIRE-123
     pub fn slots(&self) -> Vec<u8> {
-        todo!()
+        self.table.clone()
     }
 }
 
+/// `bytes` zero bytes, or an error when they cannot be allocated.
+fn zeroed(bytes: u64) -> Result<Vec<u8>, String> {
+    let refused = || format!("A and N ask for a table of {bytes} bytes, which cannot be allocated");
+    let length = usize::try_from(bytes).map_err(|_| refused())?;
+    let mut table = Vec::new();
+    table.try_reserve_exact(length).map_err(|_| refused())?;
+    table.resize(length, 0);
+    Ok(table)
+}
+
 /// The CRC the rules define for a record (`rules-design.md` §3.1; PROOF-214).
+// @spec NC-GYM-CARD-PROOF-214, NC-GYM-CARD-RULES-WIRE-034, NC-GYM-CARD-RULES-WIRE-094
+// @spec NC-GYM-CARD-RULES-WIRE-099, NC-GYM-CARD-RULES-WIRE-100
 pub fn record_crc(record: &[u8; 128]) -> u32 {
-    let _ = record;
-    todo!()
+    let mut covered = *record;
+    covered[40..44].fill(0);
+    record::crc32(&covered)
 }

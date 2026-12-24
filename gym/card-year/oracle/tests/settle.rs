@@ -135,7 +135,6 @@ fn run(records: &[[u8; 128]]) -> Vec<u8> {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-051, NC-GYM-CARD-RULES-SETTLE-052, NC-GYM-CARD-RULES-SETTLE-053, NC-GYM-CARD-RULES-SETTLE-054, NC-GYM-CARD-RULES-SETTLE-055, NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-STMT-033, NC-GYM-CARD-RULES-STMT-034
 #[test]
-#[ignore = "needs lane oracle-intake"]
 fn the_worked_example_leaves_the_stated_table_at_every_stated_point() {
     let mut model = Model::new(&PARAMS).unwrap();
     let mut egress = Vec::new();
@@ -208,7 +207,6 @@ fn the_worked_example_leaves_the_stated_table_at_every_stated_point() {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-010, NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-035
 #[test]
-#[ignore = "needs lane oracle-intake"]
 fn position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled() {
     // The account is opened "on 9 January" and its clearing is stamped "on 30 January", both in the
     // window that ends at midnight of 6 January and closes the 1st to the 5th. Cycle day 3.
@@ -241,7 +239,6 @@ fn position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_
 
 // @spec NC-GYM-CARD-RULES-WIRE-017
 #[test]
-#[ignore = "needs lane oracle-intake"]
 fn the_timestamp_of_a_leg_changes_only_the_second_stored_for_it() {
     let stream = |record_at: u64, clearing_at: u64| {
         run(&[
@@ -266,7 +263,6 @@ fn the_timestamp_of_a_leg_changes_only_the_second_stored_for_it() {
 
 // @spec NC-GYM-CARD-RULES-WIRE-019
 #[test]
-#[ignore = "needs lane oracle-intake"]
 fn the_sequence_number_of_a_tick_changes_nothing() {
     let stream = |sequence_id: u64| {
         run(&[
