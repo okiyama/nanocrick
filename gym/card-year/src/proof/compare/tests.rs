@@ -161,7 +161,6 @@ fn an_epoch_that_was_not_committed_is_named_also_when_a_later_epoch_or_a_sink_di
 
 // @spec NC-GYM-CARD-PROOF-561
 #[test]
-#[ignore = "finding: compare does not name a requested epoch without an epoch line when an earlier epoch differs"]
 fn an_epoch_that_was_not_committed_is_named_also_when_an_earlier_epoch_differs() {
     for epochs in [All, Ids(vec![1, 3, 7])] {
         let mut run = FakeRun::of(&stream());
