@@ -1,9 +1,9 @@
 // lane: world-gen
 //! Unit tests of the adapter between the generator and the oracle.
 
-use super::super::{ActivityClass, Category, LimitBand, Rules, WorldParams};
-use super::{ModelAnswer, OracleModel, ReferenceModel};
-use expected::{auth, end_ms, leg_payload, record, small, DAY_MS, MS_NS};
+use super::super::{ActivityClass, Behaviour, Category, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
+use super::{ModelAnswer, OracleModel, ReferenceModel, StatementAsked};
+use expected::{auth, end_ms, leg_payload, payments, record, small, DAY_MS, JAN_1, MS_NS};
 
 #[path = "gen_expected.rs"]
 mod expected;
@@ -34,4 +34,28 @@ fn parameters_the_oracle_refuses_are_a_disagreement_inside_the_program() {
     for p in [WorldParams { accounts: 0, ..small() }, WorldParams { issuers: 65_536, ..small() }] {
         assert_eq!(OracleModel::new(&p).err().map(|e| e.exit), Some(70));
     }
+}
+
+// @spec NC-GYM-CARD-WORLD-052
+#[test]
+fn the_generators_oracle_gives_the_last_statement_of_an_account_of_a_version_two_world() {
+    // The account of `rules-design.md` §10.1: cycle day 1, a purchase of 30,000 cents on 1 January, cleared that day.
+    let p = WorldParams { accounts: 2, ..payments() };
+    let mut oracle = OracleModel::new(&p).unwrap();
+    let at = |day: u32, hour: u64| (u64::from(day) * DAY_MS + hour * 3_600_000) * MS_NS;
+    let tell = |oracle: &mut OracleModel, r: [u8; 128]| assert!(!oracle.push(&r).dead_lettered);
+    let payload = leg_payload(auth(0), 1 + 2 * (2 + 3), 1, 5411, 1);
+    tell(&mut oracle, record(1, at(JAN_1, 0) - 1, auth(0), 1, 1, 0xA0, 50_000, &[1]));
+    tell(&mut oracle, record(1, at(JAN_1, 0), 0, 0, 0xFC, 0, 0, &[]));
+    tell(&mut oracle, record(2, at(JAN_1, 9), auth(0), 2, 1, 0xA0, 30_000, &payload));
+    tell(&mut oracle, record(2, at(JAN_1, 9), 1 + 2 * (2 + 3), 3, 1, 0xA0, 30_000, &payload));
+    tell(&mut oracle, record(3, at(JAN_1, 10), 1 + 2 * (2 + 3), 4, 1, 0xA0, 30_000, &payload));
+    assert_eq!(oracle.last_statement(0), None, "no cycle has closed");
+    tell(&mut oracle, record(2, at(JAN_1 + 1, 0), 0, 0, 0xFC, 0, 0, &[]));
+    let first = StatementAsked { closing_day: JAN_1, due_day: JAN_1 + 23, new_balance: 30_000, minimum_due: 2_500 };
+    assert_eq!(oracle.last_statement(0), Some(first));
+    assert_eq!(oracle.last_statement(1), None, "an account that never opened");
+    // One step to the end of 1 February: the last statement is the second.
+    tell(&mut oracle, record(33, at(JAN_1 + 32, 0), 0, 0, 0xFC, 0, 0, &[]));
+    assert_eq!(oracle.last_statement(0), Some(StatementAsked { closing_day: JAN_1 + 31, due_day: JAN_1 + 54, ..first }));
 }

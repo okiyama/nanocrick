@@ -5,7 +5,7 @@ use super::draw::{Concern, Draws};
 use super::files::{inspect_target, write_manifest, Files, OsFiles, StreamWriter, Target};
 use super::population::{account, merchant, Account, Merchant};
 use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, DAY_MS};
-use super::{Derivation, Kind, Manifest, OracleModel, RecordCounts, ReferenceModel, Rules, WorldCounts, WorldError, WorldParams};
+use super::{Derivation, Kind, Manifest, OracleModel, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams};
 use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, tick, to_bytes};
 use crate::wire::{Leg, RunConstants, RunParams};
 use nanocrick::WireRecord;
@@ -81,9 +81,6 @@ fn missing_directories(dir: &Path) -> Vec<PathBuf> {
 
 /// Steps 1 to 3 of §5.4 for accepted parameters and a directory without a manifest.
 fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files: &mut dyn Files) -> Result<Manifest, WorldError> {
-    if let Rules::V2(_) = params.rules {
-        todo!("rules version 2: payments in the stream and their counts");
-    }
     // The tag influences no record; the real one needs the finished manifest.
     let run = RunParams {
         accounts: params.accounts,
@@ -96,24 +93,9 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
     };
     let ids = RunConstants::new(&run).map_err(|e| WorldError::new(70, format!("the rules refuse accepted parameters: {e}")))?;
     let mut writer = StreamWriter::create(&mut *files, dir)?;
-    let mut records = RecordCounts::default();
-    let told = play(params, &mut |event| {
-        let (first, second) = encode(&ids, event);
-        let mut answer = |record: &WireRecord| -> Result<bool, WorldError> {
-            let answer = model.push(to_bytes(record));
-            if answer.dead_lettered {
-                return Err(WorldError::new(70, format!("the reference model dead-letters the record at position {}", records.total)));
-            }
-            writer.push(record)?;
-            records.add(classify(record, ids.rules_version()));
-            Ok(answer.egress)
-        };
-        let egress = answer(&first)?;
-        if let Some(second) = &second {
-            answer(second)?;
-        }
-        Ok(egress)
-    });
+    let mut scribe = Scribe { ids: &ids, model, writer: &mut writer, records: RecordCounts::default() };
+    let told = play(params, &mut scribe);
+    let records = scribe.records;
     let world = match told {
         Ok(world) => world,
         Err(e) => {
@@ -135,6 +117,42 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
     };
     write_manifest(files, dir, &manifest)?;
     Ok(manifest)
+}
+
+/// Encodes the world: every record goes to the reference model and then to the file (§4.5).
+// @spec NC-GYM-CARD-WORLD-051, NC-GYM-CARD-WORLD-053, NC-GYM-CARD-WORLD-054
+struct Scribe<'a, 'f> {
+    ids: &'a RunConstants,
+    model: &'a mut dyn ReferenceModel,
+    writer: &'a mut StreamWriter<'f>,
+    records: RecordCounts,
+}
+
+impl Scribe<'_, '_> {
+    /// Whether the model puts the record in egress.
+    fn push(&mut self, record: &WireRecord) -> Result<bool, WorldError> {
+        let answer = self.model.push(to_bytes(record));
+        if answer.dead_lettered {
+            return Err(WorldError::new(70, format!("the reference model dead-letters the record at position {}", self.records.total)));
+        }
+        self.writer.push(record)?;
+        self.records.add(classify(record, self.ids.rules_version()));
+        Ok(answer.egress)
+    }
+}
+
+impl Listener for Scribe<'_, '_> {
+    fn tell(&mut self, event: &Event) -> Result<bool, WorldError> {
+        let (first, second) = encode(self.ids, event);
+        let egress = self.push(&first)?;
+        if let Some(second) = &second {
+            self.push(second)?;
+        }
+        Ok(egress)
+    }
+    fn statement(&mut self, account: u32) -> Option<StatementAsked> {
+        self.model.last_statement(account)
+    }
 }
 
 /// The sealed records of an event: one, or the two legs of a request (§4.4, §5.3).
@@ -163,6 +181,7 @@ fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>)
             (leg.auth_decide(), Some(leg.auth_record()))
         }
         Event::Clearing { message, at_ns, number, mcc, attempt } => (leg(*message, *at_ns, *number, *mcc, attempt).clearing(), None),
+        Event::Payment { .. } => todo!("rules version 2: encode a payment"),
         Event::End { at_ns } => (end_of_stream(*at_ns), None),
     }
 }
@@ -180,16 +199,28 @@ pub(crate) enum Event {
     Request { message: u64, number: u32, mcc: u16, attempt: Attempt },
     /// The clearing of that request.
     Clearing { message: u64, at_ns: u64, number: u32, mcc: u16, attempt: Attempt },
+    /// A payment, payment `number` of its account.
+    Payment { message: u64, at_ns: u64, account: u32, number: u16, amount: i64 },
     /// The END_OF_STREAM.
     End { at_ns: u64 },
 }
 
-/// The place of a waiting message among those of its instant (§5.1): the ranks 3 and 4, then the keys of
+/// Who hears the world and speaks for the reference model (§4.5).
+pub(crate) trait Listener {
+    /// Takes the next event. For a request the answer is whether the model put its `AUTH_DECIDE` leg in
+    /// egress; the answer to any other event is not looked at.
+    fn tell(&mut self, event: &Event) -> Result<bool, WorldError>;
+    /// The statement the account cut last, as of the last event. Asked at rules version 2 only.
+    fn statement(&mut self, account: u32) -> Option<StatementAsked>;
+}
+
+/// The place of a waiting message among those of its instant (§5.1): the ranks 3 to 5, then the keys of
 /// the rank. Approval slot ids ascend by account and then by request number.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Place {
     Request { account: u32, key_day: u32, candidate: u32 },
     Clearing { account: u32, number: u32 },
+    Payment { account: u32, closing_day: u32, second: bool },
 }
 
 /// A message that waits for its time. Time and place are unique, so the attempt never decides the order.
@@ -214,9 +245,8 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) -> 
     day.wrapping_mul(DAY_MS).wrapping_add(u64::from(merchant.submission_s).wrapping_mul(1000))
 }
 
-/// Tells the world in stream order (§4.4, §5). `tell` answers a request with whether the reference model
-/// put its `AUTH_DECIDE` leg in egress; its answer to any other event is not looked at. The first error of
-/// `tell` ends the call. `params` must be accepted ones.
+/// Tells the listener the world in stream order (§4.4, §5). The first error of the listener ends the call.
+/// `params` must be accepted ones.
 ///
 /// It holds the accounts, the merchants and the messages that wait: one key day of attempts, the bursts
 /// that run past it and the clearings to come.
@@ -224,7 +254,10 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) -> 
 // @spec NC-GYM-CARD-WORLD-057, NC-GYM-CARD-WORLD-062, NC-GYM-CARD-WORLD-063, NC-GYM-CARD-WORLD-064, NC-GYM-CARD-WORLD-065
 // @spec NC-GYM-CARD-WORLD-066, NC-GYM-CARD-WORLD-067, NC-GYM-CARD-WORLD-068, NC-GYM-CARD-WORLD-069, NC-GYM-CARD-WORLD-070
 // @spec NC-GYM-CARD-WORLD-071, NC-GYM-CARD-WORLD-072, NC-GYM-CARD-WORLD-073
-pub(crate) fn play(params: &WorldParams, tell: &mut dyn FnMut(&Event) -> Result<bool, WorldError>) -> Result<WorldCounts, WorldError> {
+pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<WorldCounts, WorldError> {
+    if let Rules::V2(_) = params.rules {
+        todo!("rules version 2: the payments of the world");
+    }
     let accounts: Vec<Account> = (0..params.accounts).map(|a| account(params, a)).collect();
     let merchants: Vec<Merchant> = (0..params.merchants).map(|m| merchant(params, m)).collect();
     let period_ms = u64::from(params.settlement_period_s).wrapping_mul(1000);
@@ -235,7 +268,7 @@ pub(crate) fn play(params: &WorldParams, tell: &mut dyn FnMut(&Event) -> Result<
     let opened_ns = start.wrapping_sub(period_ms).wrapping_mul(MS_NS);
     for (a, holder) in (0..params.accounts).zip(&accounts) {
         message += 1;
-        tell(&Event::Open { message, at_ns: opened_ns, account: a, holder: *holder })?;
+        listener.tell(&Event::Open { message, at_ns: opened_ns, account: a, holder: *holder })?;
     }
 
     let mut next_number = vec![0u32; accounts.len()];
@@ -244,10 +277,10 @@ pub(crate) fn play(params: &WorldParams, tell: &mut dyn FnMut(&Event) -> Result<
     loop {
         let at_ns = boundary.wrapping_mul(MS_NS);
         number += 1;
-        tell(&Event::Tick { number, at_ns })?;
+        listener.tell(&Event::Tick { number, at_ns })?;
         if boundary % DAY_MS == 0 {
             epoch += 1;
-            tell(&Event::Checkpoint { epoch, at_ns })?;
+            listener.tell(&Event::Checkpoint { epoch, at_ns })?;
             if boundary < end {
                 // No attempt is timed before its key day, so this day's are needed only now.
                 let key_day = (boundary / DAY_MS) as u32;
@@ -260,7 +293,7 @@ pub(crate) fn play(params: &WorldParams, tell: &mut dyn FnMut(&Event) -> Result<
             }
         }
         if boundary >= end {
-            tell(&Event::End { at_ns })?;
+            listener.tell(&Event::End { at_ns })?;
             return Ok(counts);
         }
         boundary = boundary.wrapping_add(period_ms);
@@ -274,7 +307,7 @@ pub(crate) fn play(params: &WorldParams, tell: &mut dyn FnMut(&Event) -> Result<
                     let n = next_number[account as usize];
                     next_number[account as usize] = n.wrapping_add(1);
                     counts.requests += 1;
-                    if !tell(&Event::Request { message, number: n, mcc: shop.mcc, attempt })? {
+                    if !listener.tell(&Event::Request { message, number: n, mcc: shop.mcc, attempt })? {
                         counts.requests_expected_declined += 1;
                         continue;
                     }
@@ -288,8 +321,9 @@ pub(crate) fn play(params: &WorldParams, tell: &mut dyn FnMut(&Event) -> Result<
                 }
                 Place::Clearing { number, .. } => {
                     counts.clearings += 1;
-                    tell(&Event::Clearing { message, at_ns: at_ms.wrapping_mul(MS_NS), number, mcc: shop.mcc, attempt })?;
+                    listener.tell(&Event::Clearing { message, at_ns: at_ms.wrapping_mul(MS_NS), number, mcc: shop.mcc, attempt })?;
                 }
+                Place::Payment { .. } => todo!("rules version 2: tell a payment"),
             }
         }
     }
