@@ -2,6 +2,16 @@
 //! The parameters of the world (`world-design.md` §2, §11).
 
 use super::WorldError;
+use crate::wire::{format_date, months_touched, parse_date, APPROVALS_RANGE, DAYS_RANGE, DAY_S, ISSUERS_RANGE, MAX_AMOUNT, MAX_CYCLE_DAY, MAX_SLOT_COUNT};
+use std::fmt::Display;
+use std::ops::RangeInclusive;
+
+/// 2000-01-01, the first accepted day (§2.1).
+const FIRST_DAY: u32 = 10_957;
+/// 2099-12-31, the last accepted day (§2.1).
+const LAST_DAY: u32 = 47_481;
+/// Accepted weights (§2.2).
+const WEIGHTS: RangeInclusive<u32> = 1..=1_000_000;
 
 /// One row of `limit_bands` (§2.2).
 #[derive(Clone, Debug, PartialEq)]
@@ -91,45 +101,316 @@ pub struct WorldParams {
 
 impl WorldParams {
     /// The defaults of §2.1 and §2.2 (WORLD-001).
+    // @spec NC-GYM-CARD-WORLD-001
     pub fn slice() -> Self {
-        todo!()
+        let band = |weight, low, high| LimitBand { weight, low, high };
+        let class = |weight, rate| ActivityClass { weight, rate };
+        let category = |code, weight, low, high| Category { code, weight, low, high };
+        WorldParams {
+            seed: u64::from_be_bytes(*b"CARDYEAR"),
+            accounts: 1_000,
+            start_date: 21_184, // 2028-01-01
+            end_date: 21_214,   // 2028-01-31
+            settlement_period_s: 3_600,
+            approvals_per_account: 256,
+            issuers: 4,
+            merchants: 500,
+            limit_bands: vec![band(40, 50_000, 150_000), band(40, 160_000, 800_000), band(20, 810_000, 2_500_000)],
+            limit_step: 10_000,
+            cycle_day_min: 1,
+            cycle_day_max: 28,
+            activity_classes: vec![class(60, 300), class(30, 1_200), class(10, 4_000)],
+            candidates_per_day: 24,
+            hour_weights: vec![1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3],
+            burst_permille: 5,
+            burst_size_min: 2,
+            burst_size_max: 20,
+            burst_gap_max_s: 90,
+            categories: vec![
+                category(5411, 30, 500, 20_000),
+                category(5812, 22, 800, 12_000),
+                category(5541, 12, 1_500, 9_000),
+                category(5999, 12, 500, 25_000),
+                category(4111, 10, 200, 1_000),
+                category(4899, 8, 500, 6_000),
+                category(5732, 4, 2_000, 150_000),
+                category(4511, 2, 8_000, 120_000),
+            ],
+            submission_step_s: 900,
+            clearing_lag_weights: vec![55, 30, 10, 3, 2],
+            prompt_permille: 20,
+            prompt_max_s: 600,
+        }
     }
     /// The full year 2028 (§2.1; WORLD-002).
+    // @spec NC-GYM-CARD-WORLD-002
     pub fn year() -> Self {
-        todo!()
+        // 2028-12-31
+        WorldParams { end_date: 21_549, approvals_per_account: 2_048, ..WorldParams::slice() }
     }
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name or a malformed value (WORLD-201).
+    // @spec NC-GYM-CARD-WORLD-012, NC-GYM-CARD-WORLD-201
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), WorldError> {
-        let _ = (name, value);
-        todo!()
+        let read = match name {
+            "seed" => put(&mut self.seed, hex_u64(value)),
+            "accounts" => put(&mut self.accounts, decimal(value)),
+            "start_date" => put(&mut self.start_date, parse_date(value)),
+            "end_date" => put(&mut self.end_date, parse_date(value)),
+            "settlement_period_s" => put(&mut self.settlement_period_s, decimal(value)),
+            "approvals_per_account" => put(&mut self.approvals_per_account, decimal(value)),
+            "issuers" => put(&mut self.issuers, decimal(value)),
+            "merchants" => put(&mut self.merchants, decimal(value)),
+            "limit_bands" => put(
+                &mut self.limit_bands,
+                table(value, |[weight, low, high]| Some(LimitBand { weight: decimal(weight)?, low: decimal(low)?, high: decimal(high)? })),
+            ),
+            "limit_step" => put(&mut self.limit_step, decimal(value)),
+            "cycle_day_min" => put(&mut self.cycle_day_min, decimal(value)),
+            "cycle_day_max" => put(&mut self.cycle_day_max, decimal(value)),
+            "activity_classes" => {
+                put(&mut self.activity_classes, table(value, |[weight, rate]| Some(ActivityClass { weight: decimal(weight)?, rate: decimal(rate)? })))
+            }
+            "candidates_per_day" => put(&mut self.candidates_per_day, decimal(value)),
+            "hour_weights" => put(&mut self.hour_weights, table(value, |[weight]| decimal(weight))),
+            "burst_permille" => put(&mut self.burst_permille, decimal(value)),
+            "burst_size_min" => put(&mut self.burst_size_min, decimal(value)),
+            "burst_size_max" => put(&mut self.burst_size_max, decimal(value)),
+            "burst_gap_max_s" => put(&mut self.burst_gap_max_s, decimal(value)),
+            "categories" => put(
+                &mut self.categories,
+                table(value, |[code, weight, low, high]| {
+                    Some(Category { code: decimal(code)?, weight: decimal(weight)?, low: decimal(low)?, high: decimal(high)? })
+                }),
+            ),
+            "submission_step_s" => put(&mut self.submission_step_s, decimal(value)),
+            "clearing_lag_weights" => put(&mut self.clearing_lag_weights, table(value, |[weight]| decimal(weight))),
+            "prompt_permille" => put(&mut self.prompt_permille, decimal(value)),
+            "prompt_max_s" => put(&mut self.prompt_max_s, decimal(value)),
+            _ => return Err(usage(format!("unknown parameter {name:?}"))),
+        };
+        read.ok_or_else(|| usage(format!("{name}: {value:?} is not in the text form of this parameter")))
     }
     /// The refusals of §2.3 that need no draw. 64 (WORLD-004 to WORLD-008, WORLD-198).
+    ///
+    /// Every parameter's own range comes first, in the order of the parameter lines; then the rules that join
+    /// two parameters; `slot_count` last.
+    // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198
     pub fn validate(&self) -> Result<(), WorldError> {
-        todo!()
+        within("accounts", self.accounts, 1..=u32::MAX)?;
+        if !(FIRST_DAY..=LAST_DAY).contains(&self.start_date) {
+            return Err(usage(format!("start_date = {} is outside 2000-01-01 to 2099-12-31", format_date(self.start_date))));
+        }
+        if self.end_date > LAST_DAY {
+            return Err(usage(format!("end_date = {} is after 2099-12-31", format_date(self.end_date))));
+        }
+        divides_the_day("settlement_period_s", self.settlement_period_s, 60)?;
+        within("approvals_per_account", self.approvals_per_account, APPROVALS_RANGE)?;
+        within("issuers", self.issuers, ISSUERS_RANGE)?;
+        within("merchants", self.merchants, 1..=1_048_576)?;
+        within("limit_bands: number of rows", self.limit_bands.len(), 1..=16)?;
+        for (i, band) in self.limit_bands.iter().enumerate() {
+            within(format_args!("limit_bands: weight of row {}", i + 1), band.weight, WEIGHTS)?;
+            amounts("limit_bands", i, band.low, band.high)?;
+        }
+        within("limit_step", self.limit_step, 1..=MAX_AMOUNT)?;
+        within("cycle_day_min", self.cycle_day_min, 1..=MAX_CYCLE_DAY)?;
+        within("cycle_day_max", self.cycle_day_max, 1..=MAX_CYCLE_DAY)?;
+        within("activity_classes: number of rows", self.activity_classes.len(), 1..=16)?;
+        for (i, class) in self.activity_classes.iter().enumerate() {
+            within(format_args!("activity_classes: weight of row {}", i + 1), class.weight, WEIGHTS)?;
+        }
+        within("candidates_per_day", self.candidates_per_day, 1..=1_440)?;
+        weights("hour_weights", &self.hour_weights, 24..=24)?;
+        within("burst_permille", self.burst_permille, 0..=1_000)?;
+        within("burst_size_min", self.burst_size_min, 1..=1_000)?;
+        within("burst_size_max", self.burst_size_max, 1..=1_000)?;
+        within("burst_gap_max_s", self.burst_gap_max_s, 1..=DAY_S)?;
+        within("categories: number of rows", self.categories.len(), 1..=64)?;
+        for (i, category) in self.categories.iter().enumerate() {
+            within(format_args!("categories: code of row {}", i + 1), category.code, 1..=9_999)?;
+            if self.categories[..i].iter().any(|earlier| earlier.code == category.code) {
+                return Err(usage(format!("categories: code {} stands in two rows", category.code)));
+            }
+            within(format_args!("categories: weight of row {}", i + 1), category.weight, WEIGHTS)?;
+            amounts("categories", i, category.low, category.high)?;
+        }
+        divides_the_day("submission_step_s", self.submission_step_s, 1)?;
+        weights("clearing_lag_weights", &self.clearing_lag_weights, 1..=31)?;
+        within("prompt_permille", self.prompt_permille, 0..=1_000)?;
+        within("prompt_max_s", self.prompt_max_s, 1..=DAY_S)?;
+
+        if self.end_date < self.start_date {
+            return Err(usage(format!("end_date = {} is before start_date = {}", format_date(self.end_date), format_date(self.start_date))));
+        }
+        if !DAYS_RANGE.contains(&self.days()) {
+            return Err(usage(format!("end_date = {} makes a range of {} days, more than {}", format_date(self.end_date), self.days(), DAYS_RANGE.end())));
+        }
+        ordered("cycle_day_min", self.cycle_day_min, "cycle_day_max", self.cycle_day_max)?;
+        // `candidates_per_day` and the burst sizes are within their ranges here, so nothing below can overflow.
+        for (i, class) in self.activity_classes.iter().enumerate() {
+            within(format_args!("activity_classes: rate of row {}", i + 1), class.rate, 0..=1_000 * self.candidates_per_day)?;
+        }
+        ordered("burst_size_min", self.burst_size_min, "burst_size_max", self.burst_size_max)?;
+        if (self.burst_size_max - 1) * self.burst_gap_max_s > DAY_S {
+            return Err(usage(format!(
+                "burst_gap_max_s = {} lets a burst of burst_size_max = {} requests last longer than a day",
+                self.burst_gap_max_s, self.burst_size_max
+            )));
+        }
+        if self.slot_count() > MAX_SLOT_COUNT {
+            return Err(usage(format!(
+                "slot_count = {} is above {MAX_SLOT_COUNT}: accounts = {} and approvals_per_account = {} need too many slots",
+                self.slot_count(),
+                self.accounts,
+                self.approvals_per_account
+            )));
+        }
+        Ok(())
     }
     /// Refuses `approvals_per_account` when `largest`, the most attempts any account has inside the range,
     /// exceeds it. 64; the message names `largest` when that value would be accepted, and otherwise says that
     /// no accepted value suffices (§4.4; WORLD-009 to WORLD-011). For the pre-pass of `generate`.
+    // @spec NC-GYM-CARD-WORLD-009, NC-GYM-CARD-WORLD-010, NC-GYM-CARD-WORLD-011
     pub(crate) fn check_approvals(&self, largest: u64) -> Result<(), WorldError> {
-        let _ = largest;
-        todo!()
+        if largest <= u64::from(self.approvals_per_account) {
+            return Ok(());
+        }
+        let suffices = u32::try_from(largest)
+            .is_ok_and(|n| APPROVALS_RANGE.contains(&n) && WorldParams { approvals_per_account: n, ..self.clone() }.slot_count() <= MAX_SLOT_COUNT);
+        let advice = if suffices { format!("the smallest sufficient value is {largest}") } else { "no accepted value suffices".to_owned() };
+        Err(usage(format!("approvals_per_account = {} is too small for the busiest account; {advice}", self.approvals_per_account)))
     }
     /// The parameter lines of §6.1, each with its LF (WORLD-219).
+    // @spec NC-GYM-CARD-WORLD-219
     pub fn lines(&self) -> String {
-        todo!()
+        self.fields().iter().map(|(name, value)| format!("{name} = {value}\n")).collect()
     }
-    /// `D`; `DAYS`.
+    /// Name and text form of every parameter, in the order of the parameter lines (§6.1).
+    // @spec NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-093, NC-GYM-CARD-WORLD-095, NC-GYM-CARD-WORLD-096
+    pub(super) fn fields(&self) -> [(&'static str, String); 24] {
+        [
+            ("seed", format!("{:016x}", self.seed)),
+            ("accounts", self.accounts.to_string()),
+            ("start_date", format_date(self.start_date)),
+            ("end_date", format_date(self.end_date)),
+            ("settlement_period_s", self.settlement_period_s.to_string()),
+            ("approvals_per_account", self.approvals_per_account.to_string()),
+            ("issuers", self.issuers.to_string()),
+            ("merchants", self.merchants.to_string()),
+            ("limit_bands", joined(&self.limit_bands, |b| format!("{}:{}:{}", b.weight, b.low, b.high))),
+            ("limit_step", self.limit_step.to_string()),
+            ("cycle_day_min", self.cycle_day_min.to_string()),
+            ("cycle_day_max", self.cycle_day_max.to_string()),
+            ("activity_classes", joined(&self.activity_classes, |c| format!("{}:{}", c.weight, c.rate))),
+            ("candidates_per_day", self.candidates_per_day.to_string()),
+            ("hour_weights", joined(&self.hour_weights, u32::to_string)),
+            ("burst_permille", self.burst_permille.to_string()),
+            ("burst_size_min", self.burst_size_min.to_string()),
+            ("burst_size_max", self.burst_size_max.to_string()),
+            ("burst_gap_max_s", self.burst_gap_max_s.to_string()),
+            ("categories", joined(&self.categories, |c| format!("{}:{}:{}:{}", c.code, c.weight, c.low, c.high))),
+            ("submission_step_s", self.submission_step_s.to_string()),
+            ("clearing_lag_weights", joined(&self.clearing_lag_weights, u32::to_string)),
+            ("prompt_permille", self.prompt_permille.to_string()),
+            ("prompt_max_s", self.prompt_max_s.to_string()),
+        ]
+    }
+    /// `D`; `DAYS`. 0 when the range ends before it starts, which [`WorldParams::validate`] refuses.
     pub fn days(&self) -> u32 {
-        todo!()
+        self.end_date.checked_sub(self.start_date).map_or(0, |d| d.saturating_add(1))
     }
     /// `C` (WORLD-099).
+    // @spec NC-GYM-CARD-WORLD-099
     pub fn statements_per_account(&self) -> u32 {
-        todo!()
+        months_touched(self.start_date, self.days())
     }
     /// `slot_count`, without overflow for any accepted parameters (§5.2; WORLD-008, WORLD-100).
+    // @spec NC-GYM-CARD-WORLD-008, NC-GYM-CARD-WORLD-100
     pub fn slot_count(&self) -> u64 {
-        todo!()
+        // The sum of three values below 2^32 fits; the product can overflow only far outside the accepted values.
+        let per_account = 2 + u64::from(self.statements_per_account()) + u64::from(self.approvals_per_account);
+        u64::from(self.accounts).saturating_mul(per_account).saturating_add(1)
     }
+}
+
+fn usage(message: String) -> WorldError {
+    WorldError::new(64, message)
+}
+
+fn within<T: PartialOrd + Display>(what: impl Display, value: T, accepted: RangeInclusive<T>) -> Result<(), WorldError> {
+    if accepted.contains(&value) {
+        return Ok(());
+    }
+    Err(usage(format!("{what} = {value} is outside {} to {}", accepted.start(), accepted.end())))
+}
+
+fn divides_the_day(name: &str, seconds: u32, least: u32) -> Result<(), WorldError> {
+    within(name, seconds, least..=DAY_S)?;
+    if DAY_S % seconds != 0 {
+        return Err(usage(format!("{name} = {seconds} does not divide {DAY_S}")));
+    }
+    Ok(())
+}
+
+fn ordered(min_name: &str, min: impl Into<u32>, max_name: &str, max: impl Into<u32>) -> Result<(), WorldError> {
+    let (min, max) = (min.into(), max.into());
+    if min > max {
+        return Err(usage(format!("{min_name} = {min} is above {max_name} = {max}")));
+    }
+    Ok(())
+}
+
+fn weights(name: &str, weights: &[u32], entries: RangeInclusive<usize>) -> Result<(), WorldError> {
+    within(format_args!("{name}: number of entries"), weights.len(), entries)?;
+    weights.iter().enumerate().try_for_each(|(i, weight)| within(format_args!("{name}: entry {}", i + 1), *weight, WEIGHTS))
+}
+
+/// `1 <= low <= high <= MAX_AMOUNT` of row `i`, from 0.
+fn amounts(name: &str, i: usize, low: i64, high: i64) -> Result<(), WorldError> {
+    if 1 <= low && low <= high && high <= MAX_AMOUNT {
+        return Ok(());
+    }
+    Err(usage(format!("{name}: row {} breaks 1 <= low = {low} <= high = {high} <= {MAX_AMOUNT}", i + 1)))
+}
+
+fn joined<T>(rows: &[T], text: impl Fn(&T) -> String) -> String {
+    rows.iter().map(text).collect::<Vec<_>>().join(",")
+}
+
+/// Stores a value that could be read; `None` when it could not.
+fn put<T>(field: &mut T, value: Option<T>) -> Option<()> {
+    *field = value?;
+    Some(())
+}
+
+/// An integer in the one form of §6.1: digits only, no leading zero.
+pub(super) fn decimal<T: TryFrom<u64>>(text: &str) -> Option<T> {
+    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) || (text.len() > 1 && text.starts_with('0')) {
+        return None;
+    }
+    T::try_from(text.parse().ok()?).ok()
+}
+
+/// The value of one lowercase hexadecimal digit.
+pub(super) fn hex_digit(digit: u8) -> Option<u8> {
+    match digit {
+        b'0'..=b'9' => Some(digit - b'0'),
+        b'a'..=b'f' => Some(digit - b'a' + 10),
+        _ => None,
+    }
+}
+
+/// A seed in the one form of §6.1: 16 lowercase hexadecimal digits.
+pub(super) fn hex_u64(text: &str) -> Option<u64> {
+    if text.len() != 16 {
+        return None;
+    }
+    text.bytes().try_fold(0, |value, digit| Some(value << 4 | u64::from(hex_digit(digit)?)))
+}
+
+/// The rows of a table, each of exactly `N` columns; an empty text is a row without a value.
+fn table<const N: usize, T>(text: &str, row: impl Fn([&str; N]) -> Option<T>) -> Option<Vec<T>> {
+    text.split(',').map(|r| row(r.split(':').collect::<Vec<_>>().try_into().ok()?)).collect()
 }
 
 #[cfg(test)]
