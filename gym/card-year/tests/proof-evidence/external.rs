@@ -405,6 +405,23 @@ fn a_run_that_an_error_ended_is_a_failed_case_whose_directory_is_kept_and_the_ot
     assert!(report.render().contains("an image cannot be read") && !report.render().contains("--case"), "{}", report.render());
 }
 
+// @spec NC-GYM-CARD-PROOF-821
+#[test]
+fn a_run_that_panics_is_a_failed_case_with_the_message_whose_directory_is_kept_and_the_other_runs_are_made() {
+    let scratch = scratch("external-panic");
+    let results = run_all(&cases(Scale::Fast), &scratch, &mut |case, dir| {
+        write(&dir.join("evidence"), "kept");
+        assert_ne!(case.id(), "hostile-2", "an offset out of range");
+        Ok(drive(case, &reference(), &mut Script::new(&[Commits(1), BeforeRestore], Fault::None)))
+    });
+    let of_panic = results[1].failures.join("; ");
+    assert!(of_panic.contains("panicked") && of_panic.contains("an offset out of range"), "{of_panic}");
+    assert!(scratch.join("hostile-2/evidence").exists());
+    let report = report(Scale::Fast, &results, true);
+    assert!(!report.passed());
+    assert_eq!((report.cases_passed, report.cases_failed), (3, 1), "{}", report.render());
+}
+
 // The kills that landed before the error are on record.
 // @spec NC-GYM-CARD-PROOF-741
 #[test]

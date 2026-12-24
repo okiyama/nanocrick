@@ -180,6 +180,8 @@ enum Fault {
     TearsShowNothing,
     /// This method of the target returns an error at its call with this number, from 0.
     Errs(&'static str, usize),
+    /// The same, and it panics.
+    Panics(&'static str, usize),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -197,7 +199,7 @@ struct Model {
     log: Mutex<Vec<Event>>,
     /// Kills asked for, by class.
     kills: Mutex<BTreeMap<KillClass, usize>>,
-    /// Calls of the method that `Errs` names.
+    /// Calls of the method that `Errs` or `Panics` names.
     asked: Mutex<usize>,
     /// Whether `Fails` or `Skips` has struck.
     struck: Mutex<bool>,
@@ -214,13 +216,17 @@ impl Model {
         self.log.lock().unwrap().clone()
     }
     fn errs(&self, method: &str) -> Result<(), ProofError> {
-        if !matches!(self.fault, Fault::Errs(m, _) if m == method) {
+        if !matches!(self.fault, Fault::Errs(m, _) | Fault::Panics(m, _) if m == method) {
             return Ok(());
         }
-        let mut asked = self.asked.lock().unwrap();
-        *asked += 1;
+        let asked = {
+            let mut asked = self.asked.lock().unwrap();
+            *asked += 1;
+            *asked
+        };
         match self.fault {
-            Fault::Errs(_, n) if n + 1 == *asked => Err(ProofError::new(74, format!("planted error of {method}"))),
+            Fault::Errs(_, n) if n + 1 == asked => Err(ProofError::new(74, format!("planted error of {method}"))),
+            Fault::Panics(_, n) if n + 1 == asked => panic!("planted panic of {method}"),
             _ => Ok(()),
         }
     }
@@ -1028,6 +1034,20 @@ fn a_case_that_ends_in_an_error_keeps_its_place_fails_the_suite_by_name_and_leav
     }
     // Without a prepared directory there is no suite.
     assert_eq!(drive(&Model::new(Fault::Errs("prepare", 2)), Scale::Fast, None).unwrap_err().exit, 74);
+}
+
+// @spec NC-GYM-CARD-PROOF-821
+#[test]
+fn a_case_that_panics_fails_the_suite_by_name_with_the_message_and_every_other_case_is_run() {
+    for method in ["kill", "finish", "compare"] {
+        let run = drive(&Model::new(Fault::Panics(method, 150)), Scale::Fast, None).unwrap();
+        let bad: Vec<_> = run.results.iter().filter(|r| r.error.is_some()).collect();
+        let [bad] = bad.as_slice() else { panic!("{method}: {} cases ended with an error", bad.len()) };
+        let message = format!("panicked: planted panic of {method}");
+        assert!(bad.error.as_ref().unwrap().contains(&message), "{method}: {:?}", bad.error);
+        assert_eq!(run.planned.len(), run.results.len());
+        assert!(judge(&run).iter().any(|f| f.contains(&bad.case.id()) && f.contains(&message)), "{method}");
+    }
 }
 
 /// In how many cases each check has to be made.
