@@ -98,6 +98,19 @@ The default `fs` feature (file sources and sinks, the A/B savepoint store, the t
 
 `nc-rust` (package `nc-cli`, `cargo install --git https://github.com/okiyama/nanocrick nc-cli`) is the command-line host: `nc-rust run` executes the reference fraud chain, and `nc-rust savepoint verify|inspect|export` checks and exports savepoint files.
 
+## Showpiece: the card year
+
+`gym/card-year` runs synthetic US credit card accounts through the payment path in one process on nanocrick: authorization, the issuer's decision, clearing and monthly statements, from a seeded stream that can be replayed. It exists to be attacked, with seeded kills, simulated storage faults, hostile streams and an independent oracle that shares no code with the engine. There are no real banks, networks or data in it.
+
+The first command runs January 2028 for 1,000 accounts and prints a digest of all output and final state. The second kills the same run 25 times on a seeded schedule, resumes it each time, and prints the same digest:
+
+```sh
+cargo run --release -p nc-gym-card --bin card-year -- run --dir target/card-year/demo
+cargo run --release -p nc-gym-card --bin card-year -- run --kill-seed 7 --dir target/card-year/demo
+```
+
+[`gym/card-year/README.md`](gym/card-year/README.md) explains the output, the attack suites and what was not attacked; `gym/card-year/BREAKS.md` lists every break found.
+
 ## Layout
 
 One Cargo workspace (the root `Cargo.toml`):
