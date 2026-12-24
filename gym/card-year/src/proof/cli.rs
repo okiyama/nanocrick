@@ -417,6 +417,11 @@ fn attack(mut rest: Reader) -> Result<Command, ProofError> {
     if case.is_some() && suites.len() != 1 {
         return Err(ProofError::usage("attack: --case runs one case of one suite"));
     }
+    // A row of the results stands for a whole suite with its floors.
+    // @spec NC-GYM-CARD-PROOF-820
+    if case.is_some() && record.is_some() {
+        return Err(ProofError::usage("attack: --record enters a whole suite, so it excludes --case"));
+    }
     Ok(Command::Attack(AttackArgs { suites, scale: scale.unwrap_or(Scale::Release), record: record.is_some(), case }))
 }
 

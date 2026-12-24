@@ -263,6 +263,18 @@ fn an_attack_on_no_suite_or_with_flags_that_contradict_each_other_is_a_usage_err
     }
 }
 
+// A row in `RESULTS.md` stands for a whole suite.
+// @spec NC-GYM-CARD-PROOF-820
+#[test]
+fn an_attack_on_one_case_is_not_recorded() {
+    let lines = ["attack matrix --case short:3,1 --record", "attack matrix --record --scale fast --case short:3,1", "attack external --case kill-1 --record"];
+    for line in lines {
+        let e = cli::parse(&split(line)).unwrap_err();
+        assert!(e.exit == 64 && e.message.contains("--record") && e.message.contains("--case"), "`{line}`: {e}");
+    }
+    refused_before_anything_exists("record-one-case", &lines);
+}
+
 // @spec NC-GYM-CARD-PROOF-064
 #[test]
 fn fresh_together_with_a_seeded_kill_run_is_refused_in_either_order() {

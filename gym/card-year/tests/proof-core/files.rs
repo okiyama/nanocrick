@@ -551,6 +551,34 @@ fn cases_of_a_suite_come_back_in_order_and_a_panic_reaches_the_caller() {
     assert!(message.downcast_ref::<String>().is_some_and(|m| m.contains("case two")));
 }
 
+// @spec NC-GYM-CARD-PROOF-821
+#[test]
+fn a_case_that_panics_is_an_error_with_its_message_and_the_other_cases_keep_their_results() {
+    use nc_gym_card::proof::pool::{guarded, run_cases};
+    use nc_gym_card::proof::ProofError;
+    let run = |n: u64| {
+        guarded(|| match n {
+            2 => panic!("case {n} fell over"),
+            3 => panic!("a plain text"),
+            4 => std::panic::panic_any(7u8),
+            5 => Err(ProofError::new(65, "an error of its own")),
+            _ => Ok(n * n),
+        })
+        .map_err(|e| (e.exit, e.message))
+    };
+    let ended = run_cases((1..=6).collect(), run);
+    let error = |exit, message: &str| Err((exit, message.to_owned()));
+    let want = [
+        Ok(1),
+        error(70, "panicked: case 2 fell over"),
+        error(70, "panicked: a plain text"),
+        error(70, "panicked, and gave no message"),
+        error(65, "an error of its own"),
+        Ok(36),
+    ];
+    assert_eq!(ended, want);
+}
+
 #[test]
 fn hexadecimal_text_is_lowercase_and_reads_back() {
     use nc_gym_card::proof::common::{hex, unhex};

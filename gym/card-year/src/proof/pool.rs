@@ -1,11 +1,23 @@
 // lane: proof-core
 //! The thread pool a suite runs its cases on (`proof-design.md` §15).
 
+use super::ProofError;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::{Mutex, PoisonError};
 
+/// Runs one case of a suite. A panic in it is an error like any other, with the panic's message as its reason, so the
+/// suite counts the case as failed and goes on. What a suite does outside its cases is not wrapped: a panic there
+/// still ends the program.
+// @spec NC-GYM-CARD-PROOF-821
+pub fn guarded<T>(case: impl FnOnce() -> Result<T, ProofError>) -> Result<T, ProofError> {
+    catch_unwind(AssertUnwindSafe(case)).unwrap_or_else(|panic| {
+        let text = panic.downcast_ref::<String>().map(String::as_str).or_else(|| panic.downcast_ref::<&str>().copied());
+        Err(ProofError::new(70, text.map_or_else(|| "panicked, and gave no message".to_owned(), |text| format!("panicked: {text}"))))
+    })
+}
+
 /// Runs every case, one thread per available core, and returns the results in the order of the cases.
-/// A panic in a case is resumed on the caller after the others have ended.
+/// A panic that no [`guarded`] caught is resumed on the caller after the others have ended.
 pub fn run_cases<C, R, F>(cases: Vec<C>, run: F) -> Vec<R>
 where
     C: Send,
