@@ -105,14 +105,27 @@ fn a_run_given_a_stop_epoch_is_not_asked_for_the_rest_of_the_stream_or_a_last_co
 fn each_expected_value_that_is_not_met_fails_its_own_check_in_a_full_run_and_in_a_stopped_one() {
     let cases = [
         (Expected { last_epoch: Some(6), ..ALL }, only(EndCheck::LastEpoch, Number(6), Number(5))),
-        (Expected { egress_records: Some(7), ..ALL }, only(EndCheck::EgressRecords, Number(7), Number(11))),
-        (Expected { dead_letters: Some(2), ..ALL }, only(EndCheck::DeadLetters, Number(2), Number(4))),
+        (Expected { last_epoch: Some(4), ..ALL }, only(EndCheck::LastEpoch, Number(4), Number(5))),
+        (Expected { egress_records: Some(10), ..ALL }, only(EndCheck::EgressRecords, Number(10), Number(11))),
+        (Expected { egress_records: Some(12), ..ALL }, only(EndCheck::EgressRecords, Number(12), Number(11))),
+        (Expected { dead_letters: Some(3), ..ALL }, only(EndCheck::DeadLetters, Number(3), Number(4))),
+        (Expected { dead_letters: Some(5), ..ALL }, only(EndCheck::DeadLetters, Number(5), Number(4))),
         (Expected { dead_letters: Some(0), ..NONE }, only(EndCheck::DeadLetters, Number(0), Number(4))),
     ];
     for (expected, want) in cases {
         assert_eq!(judge(&Options::default(), &expected, &report(), &RESUME, &FACTS), want);
         let stopped = RunReport { stop: StopReason::StopAtEpoch(5), ..report() };
         assert_eq!(judge(&stop_at(5), &expected, &stopped, &RESUME, &FACTS), want);
+    }
+}
+
+/// A CHECKPOINT may name any later epoch; the engine then reports success and commits nothing more.
+// @spec NC-GYM-CARD-ENGINE-RUN-086, NC-GYM-CARD-ENGINE-RUN-091
+#[test]
+fn a_last_epoch_forged_far_ahead_of_the_expected_one_fails_the_last_epoch_check() {
+    for forged in [1 << 63, u64::MAX, 6] {
+        let r = RunReport { last_epoch: forged, ..report() };
+        assert_eq!(judge(&Options::default(), &ALL, &r, &RESUME, &FACTS), only(EndCheck::LastEpoch, Number(5), Number(forged)));
     }
 }
 
@@ -163,7 +176,7 @@ fn write_sinks(dir: &Path, egress: usize, dead: usize) {
 fn the_facts_come_from_the_plain_files_and_the_image_with_the_greater_epoch_counts() {
     let dir = scratch("facts");
     write_sinks(&dir, 11, 4);
-    for (a, b) in [((7, 70), (8, 99)), ((8, 99), (7, 70))] {
+    for (a, b) in [((7, 70), (8, 99)), ((8, 99), (7, 70)), ((7, 70), (1 << 63, 99)), ((u64::MAX, 99), (7, 70))] {
         std::fs::write(dir.join("sp.a"), image_bytes(a.0, a.1)).unwrap();
         std::fs::write(dir.join("sp.b"), image_bytes(b.0, b.1)).unwrap();
         assert_eq!(read_end_facts(&dir, &Options::default(), &ALL, 100).unwrap(), FACTS);
@@ -207,11 +220,31 @@ fn a_file_the_end_checks_cannot_read_is_an_io_error() {
     }
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-085, NC-GYM-CARD-ENGINE-RUN-089
+/// Each case leaves out or spoils exactly the files that none of its checks needs.
+// @spec NC-GYM-CARD-ENGINE-RUN-085, NC-GYM-CARD-ENGINE-RUN-089, NC-GYM-CARD-ENGINE-RUN-132
 #[test]
 fn files_that_no_check_of_the_run_needs_are_not_read() {
-    let dir = scratch("unneeded");
-    std::fs::create_dir(dir.join("sp.a")).unwrap();
-    let facts = read_end_facts(&dir, &stop_at(1), &NONE, 100).unwrap();
-    assert_eq!(judge(&stop_at(1), &NONE, &RunReport { stop: StopReason::StopAtEpoch(1), ..report() }, &RESUME, &facts), Verdict::Pass);
+    let spoiled_images = |name: &str| {
+        let dir = scratch(name);
+        std::fs::create_dir(dir.join("sp.a")).unwrap();
+        std::fs::create_dir(dir.join("sp.b")).unwrap();
+        dir
+    };
+    let facts = |dir: &Path, options: &Options, expected: Expected| read_end_facts(dir, options, &expected, 100).unwrap();
+
+    let dir = spoiled_images("unneeded-all");
+    facts(&dir, &stop_at(1), NONE);
+    facts(&dir, &stop_at(1), Expected { last_epoch: Some(1), ..NONE });
+
+    let dir = spoiled_images("unneeded-dlq");
+    std::fs::write(dir.join("egress.bin"), [1; 384]).unwrap();
+    assert_eq!(facts(&dir, &stop_at(1), Expected { egress_records: Some(3), ..NONE }).egress_records, 3);
+
+    let dir = spoiled_images("unneeded-egress");
+    std::fs::write(dir.join("dlq.bin"), [1; 256]).unwrap();
+    assert_eq!(facts(&dir, &stop_at(1), Expected { dead_letters: Some(2), ..NONE }).dead_letters, 2);
+
+    let dir = scratch("unneeded-sinks");
+    std::fs::write(dir.join("sp.b"), image_bytes(4, 99)).unwrap();
+    assert_eq!(facts(&dir, &Options::default(), NONE).last_commit, Some(99));
 }

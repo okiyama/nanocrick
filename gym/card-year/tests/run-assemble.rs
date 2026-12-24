@@ -148,7 +148,7 @@ fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
 
 /// No requirement line: the doc comment of `run_constants` promises it.
 #[test]
-#[ignore = "needs lanes world-params, run-start"]
+#[ignore = "needs lane world-params"]
 fn parameters_the_rules_refuse_give_the_manifest_error() {
     let mut m = manifest();
     m.params.accounts = 0;
@@ -371,7 +371,7 @@ fn check(world: &SimWorld, base: &Path) -> Result<Images, (&'static str, i32, St
 
 // @spec NC-GYM-CARD-ENGINE-RUN-048, NC-GYM-CARD-ENGINE-RUN-049, NC-GYM-CARD-ENGINE-RUN-108, NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055, NC-GYM-CARD-ENGINE-RUN-056
 #[test]
-#[ignore = "needs lanes world-params, run-start"]
+#[ignore = "needs lane world-params"]
 fn check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_leaf() {
     let tag = run_tag(&manifest());
     let barrier = shortest_stream()[1].timestamp_ns;
@@ -457,7 +457,7 @@ where
 
 // @spec NC-GYM-CARD-ENGINE-RUN-017
 #[test]
-#[ignore = "needs lanes world-params, ops, settle, run-start"]
+#[ignore = "needs lanes world-params, ops, settle"]
 fn without_wrappers_the_run_uses_the_plain_files_and_settlement_itself() {
     wraps_nothing(&NoWrappers);
     let (dir, m) = run_dir("no-wrappers");
@@ -470,7 +470,7 @@ fn without_wrappers_the_run_uses_the_plain_files_and_settlement_itself() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-063
 #[test]
-#[ignore = "needs lanes world-params, run-start"]
+#[ignore = "needs lane world-params"]
 fn start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream() {
     for name in ["sp.a", "sp.b"] {
         let (dir, m) = run_dir(&format!("foreign-{name}"));
@@ -489,7 +489,7 @@ fn start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-112
 #[test]
-#[ignore = "needs lanes world-params, run-start"]
+#[ignore = "needs lane world-params"]
 fn start_refuses_a_valid_image_without_both_sinks() {
     for (i, present) in [&[][..], &["egress.bin"], &["dlq.bin"]].into_iter().enumerate() {
         let (dir, m) = run_dir(&format!("missing-sink-{i}"));

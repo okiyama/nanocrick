@@ -651,7 +651,7 @@ fn a_lock_held_by_another_process_refuses_lock_dir_and_start_until_that_process_
 
 // @spec NC-GYM-CARD-ENGINE-RUN-028
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_start_killed_while_it_runs_leaves_a_directory_the_next_start_can_lock_and_run() {
     let dir = good_dir("start-killed");
     let mut child = holder("start", &dir);
@@ -670,7 +670,7 @@ fn a_refused_start_prints_nothing() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-093
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_run_prints_nothing_even_when_its_verdict_is_a_failure() {
     assert_eq!(printed_between_marks("quiet-run", &good_dir("quiet-run")), ["", ""]);
 }
@@ -826,6 +826,20 @@ fn an_input_that_exists_and_cannot_be_opened_as_a_file_is_an_io_error() {
     }
 }
 
+/// Opening a directory succeeds on Linux; it counts as a failure to open all the same.
+// @spec NC-GYM-CARD-ENGINE-RUN-106, NC-GYM-CARD-ENGINE-RUN-044, NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn an_input_that_is_a_directory_is_reported_at_the_opening_and_so_before_the_manifest_is_judged() {
+    let dir = scratch("directory-before-content");
+    write(&dir, "ingress.manifest", b"no manifest at all");
+    std::fs::create_dir(dir.join("ingress.bin")).unwrap();
+    assert!(refused_by_both(&dir, &Options::default(), "NC-E-IO", 74).detail.contains("ingress.bin"));
+    // The manifest is opened first: a directory in its place wins over a stream that is missing.
+    let dir = scratch("directory-before-missing");
+    std::fs::create_dir(dir.join("ingress.manifest")).unwrap();
+    assert!(refused_by_both(&dir, &Options::default(), "NC-E-IO", 74).detail.contains("ingress.manifest"));
+}
+
 /// `check_inputs` makes no directory test of its own before the options.
 // @spec NC-GYM-CARD-ENGINE-RUN-138
 #[test]
@@ -965,7 +979,7 @@ fn a_stream_that_does_not_end_in_checkpoint_and_end_of_stream_is_refused() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-063
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_savepoint_committed_before_the_first_tick_is_refused_as_untagged() {
     let dir = scratch("untagged");
     let mut stream = vec![control(status::CHECKPOINT, 1, 1)];
@@ -977,7 +991,7 @@ fn a_savepoint_committed_before_the_first_tick_is_refused_as_untagged() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-044
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn an_image_or_a_sink_that_cannot_be_looked_at_is_an_io_error() {
     for file in ["sp.b", "egress.bin", "dlq.bin"] {
         let dir = stopped_dir("unreadable", 1);
@@ -989,7 +1003,7 @@ fn an_image_or_a_sink_that_cannot_be_looked_at_is_an_io_error() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-045
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_bad_end_of_the_stream_is_reported_before_a_foreign_image() {
     let dir = stopped_dir("end-before-image", 1);
     write_records(&dir, &good_stream()[..8]);
@@ -998,7 +1012,7 @@ fn a_bad_end_of_the_stream_is_reported_before_a_foreign_image() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-045
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_foreign_image_is_reported_before_a_missing_egress_file() {
     let dir = stopped_dir("image-before-sink", 1);
     edit_manifest(&dir, "seed = 0000000000000007\n", "seed = 0000000000000008\n");
@@ -1006,9 +1020,20 @@ fn a_foreign_image_is_reported_before_a_missing_egress_file() {
     refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-045
+// @spec NC-GYM-CARD-ENGINE-RUN-112, NC-GYM-CARD-ENGINE-RUN-046, NC-GYM-CARD-ENGINE-RUN-047
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
+fn a_start_refused_for_one_missing_sink_leaves_the_directory_as_it_was() {
+    for sink in ["egress.bin", "dlq.bin"] {
+        let dir = stopped_dir("one-sink-missing", 2);
+        remove(&dir, sink);
+        assert!(refused(&dir, &Options::default(), "CARD-E-SINK-MISSING", 65).detail.contains(sink));
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-112
+#[test]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_missing_egress_file_is_reported_before_a_missing_dead_letter_file() {
     let dir = stopped_dir("egress-before-dlq", 1);
     remove(&dir, "egress.bin");
@@ -1035,7 +1060,7 @@ fn a_start_refused_before_the_manifest_is_read_changes_no_file_and_creates_only_
 
 // @spec NC-GYM-CARD-ENGINE-RUN-046, NC-GYM-CARD-ENGINE-RUN-047, NC-GYM-CARD-ENGINE-RUN-120
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_start_refused_after_the_manifest_is_read_changes_no_file_and_calls_no_wrapper() {
     let dir = stopped_dir("late-refusal-changes-nothing", 2);
     write(&dir, "sp.a.tmp", b"stale");
@@ -1184,7 +1209,7 @@ fn on_the_real_file_system_create_sinks_adds_the_missing_file_and_nothing_else()
 /// `tick` is called inside `assemble`; the sinks appear after it and before the engine touches a seam.
 // @spec NC-GYM-CARD-ENGINE-RUN-121, NC-GYM-CARD-ENGINE-RUN-117
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn the_wrappers_are_called_once_each_in_order_and_the_sinks_are_created_after_them_and_before_the_restore() {
     let dir = good_dir("wrapper-order");
     let watched = dir.clone();
@@ -1199,7 +1224,7 @@ fn the_wrappers_are_called_once_each_in_order_and_the_sinks_are_created_after_th
 
 // @spec NC-GYM-CARD-ENGINE-RUN-122, NC-GYM-CARD-ENGINE-RUN-123, NC-GYM-CARD-ENGINE-RUN-119
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn an_error_of_a_wrapper_comes_back_unchanged_with_no_sink_created_and_no_engine_run() {
     let order = ["source", "egress", "dlq", "storage", "tick"];
     for (i, method) in order.into_iter().enumerate() {
@@ -1216,7 +1241,7 @@ fn an_error_of_a_wrapper_comes_back_unchanged_with_no_sink_created_and_no_engine
 /// The last wrapper method takes the directory away, so the sinks cannot be created.
 // @spec NC-GYM-CARD-ENGINE-RUN-118
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn when_the_sinks_cannot_be_created_the_engine_does_not_run() {
     let dir = good_dir("sinks-fail");
     let doomed = dir.clone();
@@ -1232,7 +1257,7 @@ fn when_the_sinks_cannot_be_created_the_engine_does_not_run() {
 /// The same pipeline run by hand gives each wrapped seam the same calls, so `start` adds none and withholds none.
 // @spec NC-GYM-CARD-ENGINE-RUN-069, NC-GYM-CARD-ENGINE-RUN-070, NC-GYM-CARD-ENGINE-RUN-129, NC-GYM-CARD-ENGINE-RUN-068, NC-GYM-CARD-ENGINE-RUN-079
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn the_wrapped_seams_get_the_calls_the_bare_engine_makes_and_the_report_is_the_engines() {
     let batch_of_two = topology(None, Some(2), Some(2)); // one stage, so the calls come in a fixed order
     for (options, resumed) in [(Options::default(), false), (batch_of_two.clone(), false), (batch_of_two, true), (stop_at(2), true)] {
@@ -1270,7 +1295,7 @@ fn outputs(dir: &Path) -> [Vec<u8>; 3] {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-064, NC-GYM-CARD-ENGINE-RUN-065, NC-GYM-CARD-ENGINE-RUN-076, NC-GYM-CARD-ENGINE-RUN-131, NC-GYM-CARD-ENGINE-RUN-026
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_fresh_run_passes_every_check_and_writes_the_files_of_the_run_directory() {
     let dir = good_dir("fresh");
     let outcome = start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap();
@@ -1286,7 +1311,7 @@ fn a_fresh_run_passes_every_check_and_writes_the_files_of_the_run_directory() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-025, NC-GYM-CARD-ENGINE-RUN-026, NC-GYM-CARD-ENGINE-RUN-027, NC-GYM-CARD-ENGINE-RUN-105
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn the_lock_is_held_at_every_call_of_a_wrapper_and_the_engine_and_free_afterwards() {
     let dir = good_dir("held-throughout");
     let watched = dir.clone();
@@ -1299,7 +1324,7 @@ fn the_lock_is_held_at_every_call_of_a_wrapper_and_the_engine_and_free_afterward
 
 // @spec NC-GYM-CARD-ENGINE-RUN-071, NC-GYM-CARD-ENGINE-RUN-124
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_run() {
     let clean = good_dir("fresh-clean");
     run(&clean, &Options::default());
@@ -1315,7 +1340,7 @@ fn without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_
 
 // @spec NC-GYM-CARD-ENGINE-RUN-072, NC-GYM-CARD-ENGINE-RUN-075, NC-GYM-CARD-ENGINE-RUN-077, NC-GYM-CARD-ENGINE-RUN-078
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_stopped_run_resumes_after_its_barrier_in_any_other_topology_and_ends_as_an_uninterrupted_one() {
     let clean = good_dir("resume-clean");
     run(&clean, &Options::default());
@@ -1334,7 +1359,7 @@ fn a_stopped_run_resumes_after_its_barrier_in_any_other_topology_and_ends_as_an_
 /// Everything is committed; only END_OF_STREAM is left to read.
 // @spec NC-GYM-CARD-ENGINE-RUN-075, NC-GYM-CARD-ENGINE-RUN-131
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_finished_run_started_again_resumes_at_its_last_record_and_passes() {
     let dir = good_dir("again");
     run(&dir, &Options::default());
@@ -1361,7 +1386,7 @@ fn engine_refuses(dir: &Path, options: &Options, code: &str, exit_code: i32) {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-073, NC-GYM-CARD-ENGINE-RUN-125, NC-GYM-CARD-ENGINE-RUN-096
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn images_of_which_none_is_valid_are_the_engines_to_refuse_and_the_sinks_keep_their_bytes() {
     let dir = stopped_dir("invalid-images", 2);
     let sinks = || ["egress.bin", "dlq.bin"].map(|f| std::fs::read(dir.join(f)).unwrap());
@@ -1375,7 +1400,7 @@ fn images_of_which_none_is_valid_are_the_engines_to_refuse_and_the_sinks_keep_th
 
 // @spec NC-GYM-CARD-ENGINE-RUN-074, NC-GYM-CARD-ENGINE-RUN-096
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn two_valid_images_of_one_epoch_are_the_engines_to_refuse() {
     let dir = stopped_dir("twin-images", 1);
     std::fs::copy(dir.join("sp.a"), dir.join("sp.b")).unwrap();
@@ -1384,7 +1409,7 @@ fn two_valid_images_of_one_epoch_are_the_engines_to_refuse() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-096
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_sink_that_is_too_short_is_the_engines_to_refuse() {
     let dir = stopped_dir("short-sink", 2);
     write(&dir, "egress.bin", b"");
@@ -1393,7 +1418,7 @@ fn a_sink_that_is_too_short_is_the_engines_to_refuse() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-127
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_stop_epoch_not_above_the_restored_one_is_the_engines_to_refuse() {
     for epoch in [1, 2] {
         engine_refuses(&stopped_dir("stop-too-low", 2), &stop_at(epoch), "NC-E-USAGE", 64);
@@ -1402,13 +1427,26 @@ fn a_stop_epoch_not_above_the_restored_one_is_the_engines_to_refuse() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-126
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_panic_of_settlement_ends_the_run_with_the_engines_invariant_error_and_commits_nothing_more() {
     let dir = good_dir("settlement-panics");
     let mut noted = Noted { corrupt_tick: Some(2), ..Noted::new() };
     assert_code(&start(&dir, &Options::default(), &NONE, &mut noted).unwrap_err(), "NC-E-INVARIANT", 70);
     assert_eq!(savepoint::verify(&dir.join("sp.a")).unwrap().epoch_id, 1);
     assert!(!dir.join("sp.b").exists());
+    drop(lock_dir(&dir).expect("released"));
+}
+
+/// The panic comes from the caller's code, inside `start` and outside the engine.
+// @spec NC-GYM-CARD-ENGINE-RUN-026
+#[test]
+#[ignore = "needs lane world-params"]
+fn a_panic_that_unwinds_through_start_releases_the_lock() {
+    let dir = good_dir("panic-through-start");
+    let mut noted = Noted::probed(|entry| assert_ne!(entry, "make egress", "the wrapper panics"));
+    let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| start(&dir, &Options::default(), &NONE, &mut noted).map(|_| ())));
+    assert!(unwound.is_err());
+    drop(lock_dir(&dir).expect("released by the drop"));
 }
 
 // ---------------------------------------------------------------- the verdict of whole runs
@@ -1419,7 +1457,7 @@ fn failed(check: EndCheck, required: u64, found: u64) -> FailedCheck {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-043, NC-GYM-CARD-ENGINE-RUN-082, NC-GYM-CARD-ENGINE-RUN-092
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_last_checkpoint_the_host_rejects_is_run_and_fails_the_last_commit_check() {
     let dir = scratch("rejected-checkpoint");
     let mut stream = good_stream();
@@ -1430,9 +1468,30 @@ fn a_last_checkpoint_the_host_rejects_is_run_and_fails_the_last_commit_check() {
     assert_eq!(outcome.report.records_dlq, 2);
 }
 
+/// The second CHECKPOINT names an epoch far ahead: it commits, every later one is dead-lettered, and the engine
+/// still returns success.
+// @spec NC-GYM-CARD-ENGINE-RUN-082, NC-GYM-CARD-ENGINE-RUN-086, NC-GYM-CARD-ENGINE-RUN-092
+#[test]
+#[ignore = "needs lanes world-params, ops and settle"]
+fn a_forged_epoch_far_ahead_does_not_pass_on_the_first_run_or_when_started_again() {
+    let mut stream = good_stream();
+    stream[8] = control(status::CHECKPOINT, 1 << 63, START_NS + HOUR_NS);
+    let last_commit = failed(EndCheck::LastCommit, 13, 9);
+    let last_epoch = failed(EndCheck::LastEpoch, 3, 1 << 63);
+    for (expected, want) in [(NONE, vec![last_commit]), (Expected { last_epoch: Some(3), ..NONE }, vec![last_commit, last_epoch])] {
+        let dir = scratch("forged-epoch");
+        write_records(&dir, &stream);
+        for resumed in [false, true] {
+            let outcome = start(&dir, &Options::default(), &expected, &mut NoWrappers).unwrap();
+            assert_eq!((outcome.verdict, outcome.resume.resumed), (Verdict::Fail(want.clone()), resumed));
+        }
+        assert_eq!(records(&dir, "dlq.bin").iter().map(|r| r.dlq_reason).collect::<Vec<_>>(), [1, 9]);
+    }
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-083, NC-GYM-CARD-ENGINE-RUN-092
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_run_whose_only_checkpoint_is_rejected_ends_with_no_image_as_the_value_found() {
     let dir = scratch("no-image");
     write_records(&dir, &[control(status::TICK, 1, START_NS), control(status::CHECKPOINT, 0, START_NS), control(status::END_OF_STREAM, 0, START_NS)]);
@@ -1442,7 +1501,7 @@ fn a_run_whose_only_checkpoint_is_rejected_ends_with_no_image_as_the_value_found
 
 // @spec NC-GYM-CARD-ENGINE-RUN-081, NC-GYM-CARD-ENGINE-RUN-090, NC-GYM-CARD-ENGINE-RUN-130
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn an_end_of_stream_in_the_middle_leaves_records_unread_and_fails_both_checks_that_show_it() {
     let dir = scratch("early-end");
     let mut stream = good_stream();
@@ -1456,7 +1515,7 @@ fn an_end_of_stream_in_the_middle_leaves_records_unread_and_fails_both_checks_th
 /// The sinks tell their caller they are empty. The end checks look at the files.
 // @spec NC-GYM-CARD-ENGINE-RUN-133, NC-GYM-CARD-ENGINE-RUN-086, NC-GYM-CARD-ENGINE-RUN-087, NC-GYM-CARD-ENGINE-RUN-088
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn expected_values_are_compared_with_the_plain_files_and_not_with_what_a_wrapper_says() {
     let lying = || Noted { lying_sinks: true, ..Noted::new() };
     let dir = good_dir("lying-sinks");
@@ -1469,7 +1528,7 @@ fn expected_values_are_compared_with_the_plain_files_and_not_with_what_a_wrapper
 
 // @spec NC-GYM-CARD-ENGINE-RUN-084, NC-GYM-CARD-ENGINE-RUN-085
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_run_with_a_stop_epoch_passes_at_that_epoch_and_fails_when_the_stream_ends_before_it() {
     let dir = good_dir("stop-epoch");
     let outcome = run(&dir, &stop_at(2));
@@ -1481,7 +1540,7 @@ fn a_run_with_a_stop_epoch_passes_at_that_epoch_and_fails_when_the_stream_ends_b
 /// The last call the engine makes on a seam is followed by the end checks; here the egress file is gone by then.
 // @spec NC-GYM-CARD-ENGINE-RUN-132
 #[test]
-#[ignore = "needs lanes world-params, run-assemble, ops and settle"]
+#[ignore = "needs lanes world-params, ops and settle"]
 fn a_sink_that_vanishes_during_the_run_is_an_io_error_and_no_outcome() {
     let dir = good_dir("sink-vanishes");
     let watched = dir.clone();
@@ -1491,4 +1550,5 @@ fn a_sink_that_vanishes_during_the_run_is_an_io_error_and_no_outcome() {
         }
     });
     assert_code(&start(&dir, &Options::default(), &ALL, &mut noted).unwrap_err(), "NC-E-IO", 74);
+    drop(lock_dir(&dir).expect("released"));
 }
