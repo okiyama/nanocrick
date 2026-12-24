@@ -220,6 +220,12 @@ pub fn choose(dir: &Path, wanted: &Wanted<'_>) -> Result<Choice, ProofError> {
         if let Some(e) = foreign {
             return Err(e);
         }
+        if let Some(manifest) = wanted.manifest {
+            let constants = run_constants(manifest)?;
+            for (_, whole) in &valid {
+                belongs(&whole.header, &whole.bytes[SLOTS_AT..][..64], &constants)?;
+            }
+        }
         if let [(a, first), (b, second)] = &valid[..] {
             if first.header.epoch_id == second.header.epoch_id {
                 return refuse("NC-E-INVARIANT", format!("{} and {} both hold epoch {}", a.display(), b.display(), first.header.epoch_id));
@@ -238,9 +244,6 @@ pub fn choose(dir: &Path, wanted: &Wanted<'_>) -> Result<Choice, ProofError> {
                 false => refuse("NC-E-SAVEPOINT-INVALID", format!("{}: no savepoint image is valid{named}", dir.display())),
             };
         };
-        if let Some(manifest) = wanted.manifest {
-            belongs(&whole.header, &whole.bytes[SLOTS_AT..][..64], &run_constants(manifest)?)?;
-        }
         // With `--epoch` the evidence is not read, and that case has returned.
         let (epochs, unfinished) = evidence.unwrap_or_else(|| Ok(Default::default()))?;
         let standing = stands(&whole.header, &epochs, unfinished, wanted).map_err(|why| ProofError::refusal(code::NOT_LAST, format!("{}: {why}{named}", path.display())))?;

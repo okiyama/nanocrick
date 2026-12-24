@@ -121,7 +121,7 @@ impl Epochs {
             match parse_line(line) {
                 Some(Line::Life(life)) => read.lives.push(life),
                 Some(Line::Epoch(epoch)) => read.epochs.push(*epoch),
-                None => return Err(refuse(format!("line {number} is neither a life nor an epoch"))),
+                None => return Err(refuse(format!("line {number} is neither a life nor an epoch that agrees with its header"))),
             }
         }
         Ok(read)
@@ -142,21 +142,28 @@ enum Line {
     Epoch(Box<EpochLine>),
 }
 
-/// One complete line after the first, without its LF.
+/// One complete line after the first, without its LF; `None` when it is malformed, an `epoch` line that disagrees with its
+/// own header included.
+// @spec NC-GYM-CARD-PROOF-023, NC-GYM-CARD-PROOF-1022
 fn parse_line(line: &str) -> Option<Line> {
     let fields: Vec<&str> = line.split('\t').collect();
     match fields[..] {
         ["life", life, epoch_id, ingress] => Some(Line::Life(LifeLine { life: decimal(life)?, epoch_id: decimal(epoch_id)?, ingress: decimal(ingress)? })),
-        ["epoch", mark, life, epoch_id, ingress, egress, dlq, state_root, header] => Some(Line::Epoch(Box::new(EpochLine {
-            mark: [Mark::Closed, Mark::Restored].into_iter().find(|m| m.name() == mark)?,
-            life: decimal(life)?,
-            epoch_id: decimal(epoch_id)?,
-            ingress: decimal(ingress)?,
-            egress: decimal(egress)?,
-            dlq: decimal(dlq)?,
-            state_root: unhex(state_root)?.try_into().ok()?,
-            header: unhex(header)?.try_into().ok()?,
-        }))),
+        ["epoch", mark, life, epoch_id, ingress, egress, dlq, state_root, header] => {
+            let line = EpochLine {
+                mark: [Mark::Closed, Mark::Restored].into_iter().find(|m| m.name() == mark)?,
+                life: decimal(life)?,
+                epoch_id: decimal(epoch_id)?,
+                ingress: decimal(ingress)?,
+                egress: decimal(egress)?,
+                dlq: decimal(dlq)?,
+                state_root: unhex(state_root)?.try_into().ok()?,
+                header: unhex(header)?.try_into().ok()?,
+            };
+            // Every value but the mark and the life stands in the header as well.
+            let of_header = EpochLine::from_header(line.mark, line.life, &bytemuck::pod_read_unaligned(&line.header));
+            (line == of_header).then(|| Line::Epoch(Box::new(line)))
+        }
         _ => None,
     }
 }
