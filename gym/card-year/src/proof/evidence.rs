@@ -420,11 +420,34 @@ pub fn workspace_tests(root: &Path) -> Result<BTreeSet<String>, ProofError> {
     Ok(found)
 }
 
-/// The ids listed under *Surviving mutants* (§11.2, §12.1): the first word of each list item.
-// @spec NC-GYM-CARD-PROOF-409
+/// The mutants listed under *Surviving mutants* (§11.2, §12.1): each list item that begins with an id `M-…`, plain, in
+/// bold or as code, unless the word after the id and its requirements in parentheses is `killed`. An item runs to the
+/// next one or to an empty line.
+// @spec NC-GYM-CARD-PROOF-409, NC-GYM-CARD-PROOF-838
 pub fn surviving_mutants(breaks: &Path) -> Result<Vec<String>, ProofError> {
     let text = read_text(breaks)?;
     let Some(at) = section(&text, "## Surviving mutants") else { return Ok(Vec::new()) };
-    let id = |line: &str| line.strip_prefix("- ")?.split_whitespace().next().map(|w| w.trim_matches(['`', ':']).to_owned());
-    Ok(text[at].lines().filter_map(id).collect())
+    let mut items: Vec<String> = Vec::new();
+    let mut open = false;
+    for line in text[at].lines() {
+        if let Some(item) = line.strip_prefix("- ") {
+            items.push(item.to_owned());
+            open = true;
+        } else if line.trim().is_empty() {
+            open = false;
+        } else if let (true, Some(item)) = (open, items.last_mut()) {
+            item.push(' ');
+            item.push_str(line.trim());
+        }
+    }
+    let survivor = |item: &String| {
+        let item = item.trim_start_matches(['*', '`']);
+        let end = item.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).unwrap_or(item.len());
+        let (id, rest) = item.split_at(end);
+        let rest = rest.trim_start_matches(['*', '`', ':', ' ']);
+        let state = rest.strip_prefix('(').and_then(|r| r.split_once(')')).map_or(rest, |(_, after)| after);
+        let killed = state.trim_start_matches(['*', ':', ' ']).split(|c: char| !c.is_ascii_alphanumeric()).next() == Some("killed");
+        (id.starts_with("M-") && !killed).then(|| id.to_owned())
+    };
+    Ok(items.iter().filter_map(survivor).collect())
 }
