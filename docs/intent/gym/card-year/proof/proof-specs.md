@@ -387,14 +387,23 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-560** — When `card-year compare` checks an epoch, it shall exit 1 unless the egress and DLQ offsets in every `epoch` line of that epoch equal the oracle's counts of egress records and dead letters at that barrier, and the ingress offset equals the position of the barrier record plus one.
 - [ ] **NC-GYM-CARD-PROOF-220** — Where `--epochs` is not given, `card-year compare` shall check the last entry of the barrier list.
 - [ ] **NC-GYM-CARD-PROOF-221** — Where `--epochs all` is given, `card-year compare` shall check every entry of the barrier list in ascending order.
-- [ ] **NC-GYM-CARD-PROOF-222** — When `card-year compare` needs an image that was not kept, it shall run the pipeline again over the same stream in a scratch directory to make the image.
+- [ ] **NC-GYM-CARD-PROOF-222** — When `card-year compare` needs the image of an epoch that has no file in `images/` and no valid image in `sp.a` or `sp.b`, it shall run the pipeline again over the same stream in the scratch directory `compare.tmp/` of the run directory to make the image.
+- [ ] **NC-GYM-CARD-PROOF-730** — While `card-year compare` runs, `compare.tmp/` shall hold at most two savepoint images at any time, whatever the number of epochs compared.
+- [ ] **NC-GYM-CARD-PROOF-731** — When `card-year compare` runs the pipeline again, it shall take from that run only the images of epochs that have no file in `images/` and no valid image in `sp.a` or `sp.b`.
+- [ ] **NC-GYM-CARD-PROOF-732** — If the run directory holds no valid image of the greatest epoch id in `epochs.tsv`, neither in `images/` nor in `sp.a` or `sp.b`, then `card-year compare` shall print a line that names that epoch and exit 1 after its comparison, also when the comparison finds no difference.
+- [ ] **NC-GYM-CARD-PROOF-733** — When `card-year compare` starts on a run directory that holds a `compare.tmp/`, it shall remove it before it compares.
+- [ ] **NC-GYM-CARD-PROOF-734** — When `card-year compare` ends without being killed, the run directory shall hold no `compare.tmp/`.
 - [ ] **NC-GYM-CARD-PROOF-475** — When `card-year compare` looks for the image of an epoch, it shall take the file in `images/` before `sp.a` and `sp.b`.
 - [ ] **NC-GYM-CARD-PROOF-476** — If a file in `images/` for a requested epoch is not a valid image or has another epoch id in its header, then `card-year compare` shall exit 1 and name the file.
 - [ ] **NC-GYM-CARD-PROOF-223** — If the `state_root` of an image that `card-year compare` checked differs from any `epoch` line of the compared run for that epoch in `epochs.tsv`, then `card-year compare` shall exit 1.
+- [ ] **NC-GYM-CARD-PROOF-735** — If the first 128 bytes of an image that `card-year compare` checked differ from the `header` field of any `epoch` line of the compared run for that epoch, then `card-year compare` shall exit 1 and name the epoch and the first differing header field.
+- [ ] **NC-GYM-CARD-PROOF-739** — If an ingress, egress or dead-letter offset in the header of an image that `card-year compare` checked differs from the oracle's count at that barrier, then `card-year compare` shall exit 1 and name the epoch, the offset and both values.
+- [ ] **NC-GYM-CARD-PROOF-736** — If the `barrier_timestamp_ns` in the header of an image that `card-year compare` checked differs from the `timestamp_ns` of that epoch's CHECKPOINT record, then `card-year compare` shall exit 1 and name the epoch and both values.
 - [ ] **NC-GYM-CARD-PROOF-564** — If two `epoch` lines of the compared run for one epoch id differ in any field but the life number and the mark `closed` or `restored`, then `card-year compare` shall exit 1.
 - [ ] **NC-GYM-CARD-PROOF-224** — When `card-year compare` finds a difference, it shall exit 1, also when a requested epoch was not committed.
 - [ ] **NC-GYM-CARD-PROOF-563** — Where `--epochs` is not given or is `last` or `all`, if the barrier list of the compared run is empty, then `card-year compare` shall exit 2.
 - [ ] **NC-GYM-CARD-PROOF-225** — When `card-year compare` has found a difference, it shall check no later epoch.
+- [ ] **NC-GYM-CARD-PROOF-737** — `card-year compare` shall list an epoch as compared only if it compared the slots of that epoch's image with the oracle's.
 - [ ] **NC-GYM-CARD-PROOF-226** — When `card-year compare` finds a difference in a slot, it shall print the epoch, the id and kind of the differing slot with the lowest id, the first differing field with its byte range, and both values.
 - [ ] **NC-GYM-CARD-PROOF-565** — When the first differing byte of the slot that `card-year compare` reports is a reserved byte, the report shall name that byte alone in place of a field.
 - [ ] **NC-GYM-CARD-PROOF-227** — When `card-year compare` finds a difference in a slot, it shall print the number of slots that differ at that epoch.
@@ -409,6 +418,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-234** — Where the scale is `release`, `card-year attack oracle` shall compare the last barrier of the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-235** — Where the scale is `long`, `card-year attack oracle` shall compare every barrier of the world parameter set `slice`.
 - [ ] **NC-GYM-CARD-PROOF-236** — Where the scale is `long`, `card-year attack oracle` shall compare every barrier of ten further streams made with the parameters of `golden` and other seeds.
+- [ ] **NC-GYM-CARD-PROOF-738** — If a case of `card-year attack oracle` ends with an error, then the suite shall count it as a failed case, with the error in its report, and run the other cases.
 
 ### Determinism
 
