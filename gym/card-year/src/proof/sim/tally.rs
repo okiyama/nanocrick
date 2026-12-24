@@ -131,5 +131,6 @@ pub fn report(suite: Suite, scale: Scale, results: &[CaseResult], failures: Vec<
         failures: of_cases.chain(failures).collect(),
         notes: results.iter().flat_map(|r| r.notes.iter().cloned()).collect(),
         unavailable: None,
+        single_case: false,
     }
 }
