@@ -819,15 +819,15 @@ fn a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns()
 
 /// A table as a stream without late fees can leave it, and the time of a step that closes 1 to 20
 /// days. With `all_paid`, every minimum that falls due is met. Also returns how many accounts have a
-/// due day in the step.
-fn random_table(mix: &mut SplitMix64, all_paid: bool) -> (Table, u64, u32) {
+/// due day in the step, and for each account whether it misses a minimum there.
+fn random_table(mix: &mut SplitMix64, all_paid: bool) -> (Table, u64, u32, Vec<bool>) {
     let start = 15_000 + mix.below(30_000);
     let accounts = 1 + mix.below(4) as u32;
     let mut t = version_3(accounts, 3, start, 120 + mix.below(300) as u32);
     let last = start + 40 + mix.below(50);
     let today = last + 1 + mix.below(20);
     t.set(0, LAST_SETTLE_NS, (last * DAY + mix.below(DAY)).into());
-    let mut tested = 0;
+    let (mut tested, mut missing) = (0, Vec::new());
     for a in 0..u64::from(accounts) {
         let falls_due = !mix.one_in(4);
         // Due in a closed day or soon after. No due day of the month is above 28.
@@ -866,6 +866,7 @@ fn random_table(mix: &mut SplitMix64, all_paid: bool) -> (Table, u64, u32) {
             2 | 4 | 5 => minimum,
             _ => minimum + i128::from(mix.below(1_000_000)),
         };
+        missing.push(due_day < today && paid < minimum);
         let before = i128::from(mix.next()).rem_euclid(paid + 1);
         let ledger = t.ledger(a);
         t.add(ledger, POSTED_BALANCE, -before);
@@ -877,7 +878,7 @@ fn random_table(mix: &mut SplitMix64, all_paid: bool) -> (Table, u64, u32) {
             t.clearing(a, n, i128::from(1 + mix.below(90_000)));
         }
     }
-    (t, today * DAY + mix.below(2) * HOUR, tested)
+    (t, today * DAY + mix.below(2) * HOUR, tested, missing)
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-145, NC-GYM-CARD-RULES-WIRE-146, NC-GYM-CARD-RULES-SETTLE-070, NC-GYM-CARD-RULES-SETTLE-071
@@ -886,7 +887,7 @@ fn on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_wi
     let mix = &mut SplitMix64(0x6A6F);
     let (mut met, mut missed) = (0, 0);
     for round in 0..4_000 {
-        let (before, s, tested) = random_table(mix, round % 2 == 0);
+        let (before, s, tested, missing) = random_table(mix, round % 2 == 0);
         let amounts = [1 + mix.below(9_000) as u32, 1 + mix.below(9_000) as u32];
         let mut two = as_run(&before, 2, amounts);
         let mut free = as_run(&before, 3, [0, 0]);
@@ -905,7 +906,13 @@ fn on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_wi
         for a in accounts {
             let last = before.get(before.ledger(a), CYCLES_CLOSED) as u64 - 1;
             let minimum = before.get(before.statement(a, last), MINIMUM_DUE);
-            let fee = if marked(&two, a) {
+            // Known from how the table was made, not from a run of the code under test.
+            let missed_it = missing[a as usize];
+            for (version, t) in [(2, &two), (3, &three)] {
+                let label = format!("round {round}, account {a}, version {version}");
+                assert_eq!(marked(t, a), missed_it, "{label}");
+            }
+            let fee = if missed_it {
                 marks += 1;
                 minimum.min(amounts[0].into())
             } else {
@@ -922,6 +929,7 @@ fn on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_wi
         }
     }
     // Settlements with a due test that held, and with one that failed and brought a fee.
+    println!("WIRE-145 and 146, tables: 4,000 settlements, {met} met, {missed} charged a fee");
     assert!(met >= 1_000, "{met} settlements met their minimums");
     assert!(missed >= 1_000, "{missed} settlements charged a fee");
 }

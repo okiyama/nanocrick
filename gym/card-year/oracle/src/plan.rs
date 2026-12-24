@@ -9,7 +9,7 @@ const SECOND_NS: u64 = 1_000_000_000;
 /// What the rules derive from an accepted parameter set, and the version they follow. Slot ids are `u64`, so that none wraps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Plan {
-    /// `R = 2`: the run knows the `PAYMENT` record.
+    /// `R >= 2`: the run knows the `PAYMENT` record.
     pub(crate) payments: bool,
     /// `A`.
     accounts: u64,
@@ -35,10 +35,11 @@ impl Plan {
     // @spec NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006
     // @spec NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010
     // @spec NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-PROOF-597
+    // @spec NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144
     pub(crate) fn derive(params: &Params) -> Result<Plan, String> {
-        if !(1..=2).contains(&params.rules_version) {
+        if !(1..=3).contains(&params.rules_version) {
             return Err(format!(
-                "rules_version is {}, neither 1 nor 2",
+                "rules_version is {}, none of 1, 2 and 3",
                 params.rules_version
             ));
         }
@@ -57,6 +58,18 @@ impl Plan {
         if params.run_tag == 0 {
             return Err("RUN_TAG is 0".to_string());
         }
+        // At versions 1 and 2 the two amounts are no parameters of the run.
+        if params.rules_version >= 3 {
+            let amounts = [
+                ("LATE_FEE_FIRST", params.late_fee_first),
+                ("LATE_FEE_REPEAT", params.late_fee_repeat),
+            ];
+            for (name, value) in amounts {
+                if value > 65_535 {
+                    return Err(format!("{name} is {value}, outside 0 ..= 65535"));
+                }
+            }
+        }
 
         let accounts = u64::from(params.accounts);
         let approvals = u64::from(params.approvals);
@@ -73,7 +86,7 @@ impl Plan {
             ));
         }
         Ok(Plan {
-            payments: params.rules_version == 2,
+            payments: params.rules_version >= 2,
             accounts,
             approvals,
             issuers: u64::from(params.issuers),

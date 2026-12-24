@@ -15,6 +15,8 @@ const DAY_NS: u64 = 86_400 * NS_PER_SECOND;
 const MAX_AMOUNT: i64 = 99_999_999;
 /// The least minimum payment on a balance that is not smaller, in cents.
 const MINIMUM_FLOOR: i64 = 2_500;
+/// Cycles before the current one in which a late fee makes the next one a repeat.
+const REPEAT_CYCLES: u64 = 6;
 
 /// Entries of the decision log.
 const LOG_ENTRIES: u64 = 16;
@@ -47,6 +49,7 @@ mod ledger {
     pub const PAYMENTS_WINDOW: usize = 32; // u48, version 2
     pub const CYCLE_PAYMENTS: usize = 48; // i64, version 2
     pub const PAST_DUE: usize = 56; // u8, version 2
+    pub const CYCLE_LATE_FEE: usize = 58; // u16, version 3
 }
 mod statement {
     pub const PREVIOUS_BALANCE: usize = 0; // i64
@@ -59,6 +62,7 @@ mod statement {
     pub const CYCLE_INDEX: usize = 38; // u16
     pub const STATUS: usize = 40; // u8
     pub const FLAGS: usize = 41; // u8, version 2
+    pub const LATE_FEE: usize = 42; // u16, version 3
     pub const MINIMUM_DUE: usize = 44; // u32, version 2
     pub const PAYMENTS: usize = 48; // i64, version 2
 }
@@ -277,8 +281,8 @@ fn credit_payments(t: &mut Table, ledger: u64) {
     t.clear_u48(ledger, ledger::PAYMENTS_WINDOW);
 }
 
-/// Takes the closed days one after the other: in version 2 the day's due test, then a cycle close when
-/// the day is the cycle day of an open account (`rules-design.md` §6.4). An account that has cut all
+/// Takes the closed days one after the other: in version 2 the day's due test, in version 3 with the
+/// late fee it brings, then a cycle close when the day is the cycle day of an open account (`rules-design.md` §6.4). An account that has cut all
 /// its `C` statements closes no further cycle.
 // @spec NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-006, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-010
 fn close_days(t: &mut Table, plan: &Plan, a: u64, closed_days: &[ClosedDay], cut_day: u64) {
@@ -297,7 +301,8 @@ fn close_days(t: &mut Table, plan: &Plan, a: u64, closed_days: &[ClosedDay], cut
 }
 
 /// Marks the account when `day` is the due day of its last statement and the payments credited since
-/// that was cut do not reach its minimum (`rules-design.md` §6.5; version 2).
+/// that was cut do not reach its minimum (`rules-design.md` §6.5; version 2). In version 3 a missed
+/// minimum also costs a late fee.
 // @spec NC-GYM-CARD-RULES-STMT-045, NC-GYM-CARD-RULES-STMT-046, NC-GYM-CARD-RULES-STMT-047, NC-GYM-CARD-RULES-STMT-048, NC-GYM-CARD-RULES-STMT-049, NC-GYM-CARD-RULES-STMT-050, NC-GYM-CARD-RULES-STMT-051, NC-GYM-CARD-RULES-STMT-052, NC-GYM-CARD-RULES-WIRE-140
 fn test_due_day(t: &mut Table, plan: &Plan, a: u64, day: u64) {
     let ledger = plan.ledger(a);
@@ -310,12 +315,38 @@ fn test_due_day(t: &mut Table, plan: &Plan, a: u64, day: u64) {
         && t.i64(ledger, ledger::CYCLE_PAYMENTS) < minimum_due
     {
         t.set_u8(ledger, ledger::PAST_DUE, 1);
+        if let Some(amounts) = plan.late_fees {
+            charge_late_fee(t, plan, a, u64::from(cycles_closed), amounts);
+        }
     }
+}
+
+/// Charges account `a` for missing the minimum of its last statement, that of cycle `current - 1`
+/// (`rules-design.md` §6.6; version 3). The repeat amount applies when one of the statements of the
+/// six cycles before the current one shows a late fee; the account's first statement is that of cycle
+/// 0. The whole minimum that was missed is the upper limit.
+// @spec NC-GYM-CARD-RULES-SETTLE-069, NC-GYM-CARD-RULES-SETTLE-070, NC-GYM-CARD-RULES-SETTLE-071, NC-GYM-CARD-RULES-SETTLE-072, NC-GYM-CARD-RULES-SETTLE-073, NC-GYM-CARD-RULES-SETTLE-074, NC-GYM-CARD-RULES-SETTLE-075, NC-GYM-CARD-RULES-SETTLE-076, NC-GYM-CARD-RULES-SETTLE-091
+// @spec NC-GYM-CARD-RULES-STMT-062, NC-GYM-CARD-RULES-WIRE-145, NC-GYM-CARD-RULES-WIRE-146, NC-GYM-CARD-RULES-WIRE-147
+fn charge_late_fee(t: &mut Table, plan: &Plan, a: u64, current: u64, amounts: LateFees) {
+    let repeated = (current.saturating_sub(REPEAT_CYCLES)..current)
+        .any(|c| t.u16(plan.statement(a, c), statement::LATE_FEE) != 0);
+    let amount = if repeated {
+        amounts.repeat
+    } else {
+        amounts.first
+    };
+    let missed = t.u32(plan.statement(a, current - 1), statement::MINIMUM_DUE);
+    // An accepted amount is at most 65,535, so the lesser of the two fits.
+    let late_fee = amount.min(missed) as u16;
+    let ledger = plan.ledger(a);
+    t.set_u16(ledger, ledger::CYCLE_LATE_FEE, late_fee);
+    t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(late_fee));
 }
 
 /// Cuts the account's next statement and starts its next cycle (`rules-design.md` §6.4).
 // @spec NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-011, NC-GYM-CARD-RULES-STMT-012, NC-GYM-CARD-RULES-STMT-013, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-015, NC-GYM-CARD-RULES-STMT-016, NC-GYM-CARD-RULES-STMT-017, NC-GYM-CARD-RULES-STMT-018, NC-GYM-CARD-RULES-STMT-019, NC-GYM-CARD-RULES-STMT-020, NC-GYM-CARD-RULES-STMT-021, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-024, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-026, NC-GYM-CARD-RULES-STMT-027, NC-GYM-CARD-RULES-STMT-028, NC-GYM-CARD-RULES-STMT-035
 // @spec NC-GYM-CARD-RULES-STMT-036, NC-GYM-CARD-RULES-STMT-037, NC-GYM-CARD-RULES-STMT-040, NC-GYM-CARD-RULES-STMT-041, NC-GYM-CARD-RULES-STMT-042, NC-GYM-CARD-RULES-STMT-043, NC-GYM-CARD-RULES-STMT-044, NC-GYM-CARD-RULES-WIRE-139
+// @spec NC-GYM-CARD-RULES-STMT-057, NC-GYM-CARD-RULES-STMT-058, NC-GYM-CARD-RULES-STMT-061
 fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day: u64, cut_day: u64) {
     let ledger = plan.ledger(a);
     let c = t.u16(ledger, ledger::CYCLES_CLOSED);
@@ -347,24 +378,36 @@ fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day: 
     t.set_u16(ledger, ledger::CYCLE_PURCHASE_COUNT, 0);
     t.add_u16(ledger, ledger::CYCLES_CLOSED, 1);
 
+    // The late fee of the cycle that closes, already part of the balance.
+    let mut late_fee = 0;
+    if plan.late_fees.is_some() {
+        late_fee = t.u16(ledger, ledger::CYCLE_LATE_FEE);
+        t.set_u16(slot, statement::LATE_FEE, late_fee);
+        t.set_u16(ledger, ledger::CYCLE_LATE_FEE, 0);
+    }
     if plan.version_2 {
         let payments = t.i64(ledger, ledger::CYCLE_PAYMENTS);
         let past_due = t.u8(ledger, ledger::PAST_DUE) == 1;
         t.set_i64(slot, statement::PAYMENTS, payments);
-        t.set_u32(slot, statement::MINIMUM_DUE, minimum_due(new_balance));
+        t.set_u32(
+            slot,
+            statement::MINIMUM_DUE,
+            minimum_due(new_balance, late_fee),
+        );
         t.set_u8(slot, statement::FLAGS, if past_due { PAST_DUE } else { 0 });
         t.set_i64(ledger, ledger::CYCLE_PAYMENTS, 0);
         t.set_u8(ledger, ledger::PAST_DUE, 0);
     }
 }
 
-/// The minimum payment for a statement's new balance (`rules-design.md` §6.5; version 2).
-// @spec NC-GYM-CARD-RULES-STMT-038, NC-GYM-CARD-RULES-STMT-039
-fn minimum_due(balance: i64) -> u32 {
+/// The minimum payment for a statement's new balance and late fee (`rules-design.md` §6.5; version 2,
+/// where the late fee is 0, and version 3).
+// @spec NC-GYM-CARD-RULES-STMT-038, NC-GYM-CARD-RULES-STMT-039, NC-GYM-CARD-RULES-STMT-059, NC-GYM-CARD-RULES-STMT-060
+fn minimum_due(balance: i64, late_fee: u16) -> u32 {
     if balance <= 0 {
         return 0;
     }
-    let asked = (balance / 100).max(MINIMUM_FLOOR);
+    let asked = (balance / 100 + i64::from(late_fee)).max(MINIMUM_FLOOR);
     asked.min(balance).min(MAX_AMOUNT) as u32
 }
 
@@ -432,8 +475,19 @@ struct Plan {
     approvals: u64,
     /// `C`, the number of calendar months with a day in the range.
     cycles: u64,
-    /// The run follows rules version 2: payments, minimum payment, due test.
+    /// The run follows rules version 2 or a later one: payments, minimum payment, due test.
     version_2: bool,
+    /// The two amounts where the run follows version 3, the late fee; `None` below it.
+    late_fees: Option<LateFees>,
+}
+
+/// The run parameters of the late fee, in cents, each at most 65,535.
+#[derive(Clone, Copy)]
+struct LateFees {
+    /// `LATE_FEE_FIRST`.
+    first: u32,
+    /// `LATE_FEE_REPEAT`.
+    repeat: u32,
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-025, NC-GYM-CARD-RULES-WIRE-026, NC-GYM-CARD-RULES-WIRE-027, NC-GYM-CARD-RULES-WIRE-028, NC-GYM-CARD-RULES-WIRE-029, NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-031
@@ -445,7 +499,11 @@ impl Plan {
             accounts: u64::from(params.accounts),
             approvals: u64::from(params.approvals),
             cycles: civil(last_day).month - civil(first_day).month + 1,
-            version_2: params.rules_version == 2,
+            version_2: params.rules_version >= 2,
+            late_fees: (params.rules_version >= 3).then_some(LateFees {
+                first: params.late_fee_first,
+                repeat: params.late_fee_repeat,
+            }),
         }
     }
 

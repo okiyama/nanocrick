@@ -988,6 +988,10 @@ fn at_version_3_an_amount_above_65_535_is_refused_by_name() {
             let repeat = params(&SMALL, 3, [other, amount]);
             assert_eq!(named_in_refusal(repeat), ["LATE_FEE_REPEAT"], "{amount}");
         }
+        // Both wrong: refused for a late fee amount, whichever is named.
+        let names = named_in_refusal(params(&SMALL, 3, [amount, amount]));
+        assert!(!names.is_empty(), "{amount}");
+        assert!(names.iter().all(|name| name.starts_with("LATE_FEE_")));
     }
 }
 
@@ -1256,6 +1260,7 @@ fn with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_y
         });
     }
     // Every TICK of these streams is effective. In this many of them the run with fees charged one.
+    println!("WIRE-146: {settlements} settlements, {charged} charged a fee in the run with fees");
     assert!(settlements >= 1_000, "{settlements} settlements");
     assert!(charged >= 200, "{charged} settlements charged a fee");
 }
@@ -1263,7 +1268,7 @@ fn with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_y
 // @spec NC-GYM-CARD-RULES-WIRE-145
 #[test]
 fn while_every_minimum_is_met_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years() {
-    let (mut settlements, mut charged) = (0, 0);
+    let (mut settlements, mut met, mut charged) = (0, 0, 0);
     for (seed, range) in YEARS.into_iter().enumerate() {
         let world = year(28, range);
         let mut two = model(&world, 2, FEES);
@@ -1271,7 +1276,15 @@ fn while_every_minimum_is_met_version_3_gives_the_bytes_of_version_2_on_pseudo_r
         // The same stream without its payments, to show that there was something to miss.
         let mut unpaid = model(&world, 3, FEES);
         let mut fees = 0;
+        let mut today = world.start_day;
         random_year(&world, 100 + seed as u64, true, |record| {
+            // The statements that stand before the record, of which a TICK tests those that fall due.
+            let asked: Vec<LastStatement> = if record[22] == TICK {
+                let last = (0..world.accounts).filter_map(|a| three.last_statement(a));
+                last.filter(|last| last.minimum_due > 0).collect()
+            } else {
+                vec![]
+            };
             assert_eq!(two.push(record), three.push(record));
             if record[20] != 5 {
                 unpaid.push(record);
@@ -1284,6 +1297,10 @@ fn while_every_minimum_is_met_version_3_gives_the_bytes_of_version_2_on_pseudo_r
                 }
                 let now = fees_in(&world, &unpaid.slots());
                 settlements += 1;
+                let since = today;
+                today = (u64_at(&slot(&table, 0), 8) / DAY_NS) as u32;
+                let due = |last: &LastStatement| (since..today).contains(&last.due_day);
+                met += u32::from(asked.iter().any(due));
                 charged += u32::from(now > fees);
                 fees = now;
             }
@@ -1294,7 +1311,11 @@ fn while_every_minimum_is_met_version_3_gives_the_bytes_of_version_2_on_pseudo_r
             assert_eq!(slot(&table, world.statement(0, k))[41], 0);
         }
     }
+    println!(
+        "WIRE-145: {settlements} settlements, {met} met a minimum, {charged} charged if unpaid"
+    );
     assert!(settlements >= 1_000, "{settlements} settlements");
+    assert!(met >= 200, "{met} settlements with a minimum that was met");
     assert!(charged >= 200, "{charged} settlements charged a fee");
 }
 
