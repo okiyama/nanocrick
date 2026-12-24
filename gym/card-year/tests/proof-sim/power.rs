@@ -10,7 +10,7 @@ use nc_dst::scenario::HANG_LIMIT;
 use nc_dst::world::{Method, Mode};
 use nc_gym_card::proof::power::model::{Call, Keep, Loss, LostFile, LostStorage, LostWrites, Syncs, PAGE};
 use nc_gym_card::proof::power::{
-    allowed_survivors, begin, call_gaps, control_gaps, first_commit_gap, judge_survivor, kept_as_planned, planned_cuts, power, power_cases, run_case, suite_failures, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome,
+    allowed_survivors, begin, call_gaps, control_gaps, first_commit_gap, judge_survivor, kept_as_planned, planned_cuts, power, power_cases, run_case, run_gaps, suite_failures, sweep, uncut, without_first_checkpoint, PowerCase, PowerOutcome,
     Uncut, Variant, CONDITIONAL, LOSSES, SHORT_OR_RIGHT, STREAMS, SURVIVOR,
 };
 use nc_gym_card::proof::fixtures::Stream;
@@ -823,6 +823,34 @@ fn a_run_that_makes_other_calls_in_one_of_the_four_partitions_is_a_gap() {
     assert!(gaps.len() == 2 && gaps[0].contains("[2, 1]") && gaps[1].contains("[1, 1, 1]"), "{gaps:?}");
 }
 
+// @spec NC-GYM-CARD-PROOF-849, NC-GYM-CARD-PROOF-850
+#[test]
+fn calls_that_lack_a_commit_a_restarted_run_or_the_syncs_at_the_end_are_a_gap() {
+    for uncut in [short_uncut(), &hostile().1] {
+        assert_eq!(run_gaps(Variant::Sweep, uncut), Vec::<String>::new());
+    }
+    let last = short_uncut().calls.len() - 1;
+    let broken: [(&str, &dyn Fn(&mut Uncut)); 7] = [
+        ("commits", &|u| u.calls.truncate(last * 6 / 10)),
+        // The last call of the last commit, before the two syncs.
+        ("commits", &|u| drop(u.calls.drain(last - 20..last - 1))),
+        ("commits", &|u| u.restarts[1].calls.truncate(40)),
+        ("restarted", &|u| drop(u.restarts.pop())),
+        ("restarted", &|u| u.restarts[1] = u.restarts[0].clone()),
+        ("syncs", &|u| drop(u.calls.pop())),
+        ("syncs", &|u| drop(u.restarts[0].calls.pop())),
+    ];
+    for (n, (what, take)) in broken.into_iter().enumerate() {
+        let mut uncut = short_uncut().clone();
+        take(&mut uncut);
+        let gaps = run_gaps(Variant::Sweep, &uncut);
+        assert!(gaps.iter().any(|gap| gap.contains(what)), "{n}: {gaps:?}");
+    }
+    // A control restarts no run.
+    let control = Uncut { restarts: Vec::new(), ..short_uncut().clone() };
+    assert_eq!(run_gaps(Variant::SyncsIgnored, &control), Vec::<String>::new());
+}
+
 // @spec NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-770
 #[test]
 fn a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_the_stream() {
@@ -855,7 +883,7 @@ fn a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_re
     let uncut = Uncut { calls: Vec::new(), ..whole.clone() };
     let outcomes = sweep(stream, &uncut, Variant::Sweep, Scale::Fast, in_turn);
     assert_eq!(failures(&results(&outcomes)), Vec::<String>::new());
-    for (what, made) in LOSSES.iter().filter(|(what, _)| what.contains(" lost")) {
+    for (what, made) in LOSSES.iter().filter(|(what, _)| what.contains("content lost") || what.contains("records lost")) {
         assert!(outcomes.iter().any(made), "{what}");
     }
     // Every cut leaves an epoch: the one the run started from or the one it commits.

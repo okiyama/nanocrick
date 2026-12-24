@@ -287,6 +287,17 @@ pub fn baseline_gaps(baseline: &Baseline) -> Vec<String> {
     lacking.into_iter().filter(|(lacks, _)| *lacks).map(|(_, what)| format!("the run without faults lacks {what}")).collect()
 }
 
+/// Why the cases planned from the log of the run without faults would not cover it: a commit of an epoch is missing
+/// or incomplete.
+// @spec NC-GYM-CARD-PROOF-851
+pub fn commit_gap(baseline: &Baseline) -> Option<String> {
+    let epochs = baseline.timeline.epochs.len() as u64;
+    let closed = predicted_survivor(&baseline.log, Some(baseline.restore_ops), None, 0, &baseline.timeline).map_err(|e| e.to_string());
+    // The survivor is there from the header on; the commit ends with a sync.
+    let ended = baseline.log.last().is_some_and(|o| matches!(o.method, Method::SyncData | Method::SyncDir));
+    (closed != Ok(epochs) || !ended).then(|| format!("the log of the run without faults shows commits up to epoch {closed:?} and {} with a sync, required complete commits up to {epochs}", if ended { "ends" } else { "does not end" }))
+}
+
 /// Whether an operation writes the header page of an image, which installs an epoch in place.
 fn writes_header_in_place(op: &OpEntry) -> bool {
     op.method == Method::WriteAt && op.offset == 0 && !is_tmp(&op.path)

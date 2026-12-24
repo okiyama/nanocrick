@@ -38,7 +38,8 @@ pub const SURVIVOR: &str = "survivor-allowed";
 /// Every restart of the first control refused or finished with the right outputs (PROOF-356).
 pub const SHORT_OR_RIGHT: &str = "control-short-or-right";
 
-/// `attack power` (PROOF-342 to PROOF-358, PROOF-509 to PROOF-514, PROOF-770, PROOF-772, PROOF-775, PROOF-776).
+/// `attack power` (PROOF-342 to PROOF-358, PROOF-509 to PROOF-514, PROOF-770, PROOF-772, PROOF-775, PROOF-776,
+/// PROOF-845, PROOF-846, PROOF-849, PROOF-850).
 pub fn power(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;
     let wanted = |id: &str| context.case.as_ref().is_none_or(|case| case == id);
@@ -48,7 +49,7 @@ pub fn power(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
         let cases = uncut.cases(&stream.name, variant, scale).into_iter().filter(|c| wanted(&c.id)).collect();
         outcomes.extend(on_pool(cases, &|case| run_case(stream, &uncut, &case, HANG_LIMIT)));
         plan.extend(planned_cuts(&stream.name, variant, &uncut, scale));
-        gaps.extend(uncut.gaps.iter().map(|gap| format!("{}, {}: {gap}", stream.name, variant.fault())));
+        gaps.extend(uncut.gaps.iter().chain(&run_gaps(variant, &uncut)).map(|gap| format!("{}, {}: {gap}", stream.name, variant.fault())));
         Ok(uncut)
     };
     for name in STREAMS {
@@ -316,6 +317,30 @@ fn whole(stream: &SweepStream, variant: Variant, start: &dyn Fn() -> LostWrites,
     }
     let calls: Vec<Vec<Call>> = made.iter().map(LostWrites::calls).collect();
     Ok((made.swap_remove(0), calls[0].clone(), call_gaps(&calls)))
+}
+
+/// What the uncut runs of a variant lack for a plan made from their calls to mean anything: the commit of an epoch, a
+/// restarted run of the sweep, the syncs at the end of the stream.
+// @spec NC-GYM-CARD-PROOF-849, NC-GYM-CARD-PROOF-850
+pub fn run_gaps(variant: Variant, uncut: &Uncut) -> Vec<String> {
+    let mut gaps = Vec::new();
+    let epochs = uncut.baseline.timeline.epochs.len() as u64;
+    let starts: Vec<u64> = uncut.restarts.iter().map(|r| r.from).collect();
+    // Written out, and not taken from the function that chose them.
+    let required = [1, epochs.div_ceil(2)];
+    if variant == Variant::Sweep && starts != required {
+        gaps.push(format!("the restarted runs start from the epochs {starts:?}, required {required:?}"));
+    }
+    for (from, calls) in [(0, &uncut.calls)].into_iter().chain(uncut.restarts.iter().map(|r| (r.from, &r.calls))) {
+        let commits = *allowed_survivors(calls, calls.len() as u64).end();
+        if from + commits != epochs {
+            gaps.push(format!("the calls of the run from epoch {from} hold {commits} complete commits, required those of the epochs up to {epochs}"));
+        }
+        if !calls.ends_with(&[Call::SinkSync(EGRESS.into()), Call::SinkSync(DLQ.into())]) {
+            gaps.push(format!("the calls of the run from epoch {from} do not end with the syncs of egress and DLQ"));
+        }
+    }
+    gaps
 }
 
 /// Where a run without a cut makes other calls in one of [`PARTITIONS`] than in the first; `made` are its calls in

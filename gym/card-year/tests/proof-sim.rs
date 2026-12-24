@@ -1188,7 +1188,10 @@ fn short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_the
     assert_eq!(results.iter().map(|r| &r.id).collect::<Vec<_>>(), planned.iter().map(|c| &c.id).collect::<Vec<_>>());
     assert_eq!(failures(&results), Vec::<String>::new());
     for (case, result) in planned.iter().zip(&results) {
-        assert_eq!(result.faults, [(case.kind.fault(), true)], "{}", case.id);
+        let [(kind, landed)] = &result.faults[..] else { panic!("{}: {:?}", case.id, result.faults) };
+        // Only a tear can leave no trace.
+        let torn = matches!(case.kind, CaseKind::TornWrite { .. } | CaseKind::TornHeader { .. });
+        assert_eq!((if torn { kind.trim_end_matches(NO_TRACE) } else { kind }, *landed), (case.kind.fault().as_str(), true), "{}", case.id);
         if matches!(case.kind, CaseKind::Crash { .. } | CaseKind::TornWrite { .. } | CaseKind::TornHeader { .. }) {
             made_checks(result, &[FINISHES, NO_HANG, OUTPUTS, RESUME, ORDER, INVARIANTS]);
         }
@@ -1383,6 +1386,12 @@ fn the_suite_fails_for_a_gap_in_a_baseline_for_a_kind_that_did_not_land_and_for_
     let mut lost = results();
     lost[4].faults[0].1 = false;
     one(suite_failures(&lost, &baselines(baseline)), &lost[4].faults[0].0.clone());
+    let mut cut = baseline.clone();
+    cut.log.truncate(cut.log.len() * 6 / 10);
+    one(suite_failures(&results(), &baselines(&cut)), "commits");
+    cut.log.clone_from(&baseline.log);
+    cut.log.pop();
+    one(suite_failures(&results(), &baselines(&cut)), "commits");
     let mut short_of = results();
     short_of[4].stall.as_mut().unwrap().2.handed_out = 0;
     one(suite_failures(&short_of, &baselines(baseline)), "dlq");

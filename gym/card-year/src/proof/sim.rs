@@ -35,7 +35,7 @@ use nc_dst::case::{append_garbage, Region};
 use nc_dst::scenario::{image_paths, outputs, Outputs, HANG_LIMIT};
 use nc_dst::world::{Fault, FaultPlan, Method, OpEntry, Trigger};
 use nc_dst::SimWorld;
-use runner::{baseline_gaps, limited, offset_of, predicted_survivor, restart_partition, run, Baseline, Ending, RunSetup, SimRun, SweepStream, PARTITIONS};
+use runner::{baseline_gaps, commit_gap, limited, offset_of, predicted_survivor, restart_partition, run, Baseline, Ending, RunSetup, SimRun, SweepStream, PARTITIONS};
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
@@ -58,7 +58,8 @@ pub(super) fn load(context: &SuiteContext, name: &str) -> Result<SweepStream, Pr
     SweepStream::new(name, stream.manifest, stream.records)
 }
 
-/// `attack sim` (PROOF-269 to PROOF-300, PROOF-486 to PROOF-494, PROOF-771, PROOF-773, PROOF-774).
+/// `attack sim` (PROOF-269 to PROOF-300, PROOF-486 to PROOF-494, PROOF-771, PROOF-773, PROOF-774,
+/// PROOF-847, PROOF-848, PROOF-851).
 pub fn sim(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;
     let wanted = |id: &str| context.case.as_ref().is_none_or(|case| case == id);
@@ -105,14 +106,14 @@ pub(super) fn one_case(suite: Suite, scale: Scale, results: &[CaseResult], case:
 /// Why the suite fails apart from its cases: a run without faults that cannot be compared with, a kind of fault
 /// that did not land as planned, a list of cases that is not the one the runs without faults fix, stalls during which
 /// the source did not get far enough.
-// @spec NC-GYM-CARD-PROOF-489, NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-299, NC-GYM-CARD-PROOF-771, NC-GYM-CARD-PROOF-773, NC-GYM-CARD-PROOF-848
+// @spec NC-GYM-CARD-PROOF-489, NC-GYM-CARD-PROOF-298, NC-GYM-CARD-PROOF-299, NC-GYM-CARD-PROOF-771, NC-GYM-CARD-PROOF-773, NC-GYM-CARD-PROOF-848, NC-GYM-CARD-PROOF-851
 pub fn suite_failures(results: &[CaseResult], baselines: &[(String, Baseline)], plan: &Plan) -> Vec<String> {
     let mut failures = Vec::new();
     if baselines.is_empty() {
         failures.push("no stream was run without faults".to_owned());
     }
     for (stream, baseline) in baselines {
-        failures.extend(baseline_gaps(baseline).into_iter().map(|gap| format!("{stream}: {gap}")));
+        failures.extend(baseline_gaps(baseline).into_iter().chain(commit_gap(baseline)).map(|gap| format!("{stream}: {gap}")));
     }
     failures.extend(landed_gaps(results, &required_faults()));
     // Every case plans one fault.
