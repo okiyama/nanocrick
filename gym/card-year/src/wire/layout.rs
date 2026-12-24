@@ -14,6 +14,7 @@
 //! pattern. The one panic is the engine's own: in debug builds a `SlotRef` refuses bytes outside the
 //! operator's mask, so an operator calls only accessors of fields it owns.
 
+use crate::wire::consts::LOG_ENTRIES;
 use crate::wire::plan::SlotKind;
 use core::ops::Range;
 use nanocrick::SlotRef;
@@ -43,63 +44,121 @@ pub trait SlotWrite: SlotRead {
     fn store_u64(&mut self, offset: usize, value: u64);
 }
 
-macro_rules! impl_read {
+/// The accessors for a type that borrows 64 bytes. With a constant offset the bounds check folds away.
+macro_rules! impl_read_bytes {
     ($t:ty) => {
         impl SlotRead for $t {
             #[inline(always)]
             fn load_u8(&self, offset: usize) -> u8 {
-                let _ = offset;
-                todo!()
+                self[offset]
             }
             #[inline(always)]
             fn load_u16(&self, offset: usize) -> u16 {
-                let _ = offset;
-                todo!()
+                u16::from_le_bytes(take(self, offset))
             }
             #[inline(always)]
             fn load_u32(&self, offset: usize) -> u32 {
-                let _ = offset;
-                todo!()
+                u32::from_le_bytes(take(self, offset))
             }
             #[inline(always)]
             fn load_u64(&self, offset: usize) -> u64 {
-                let _ = offset;
-                todo!()
+                u64::from_le_bytes(take(self, offset))
             }
         }
     };
 }
-macro_rules! impl_write {
-    ($t:ty) => {
-        impl SlotWrite for $t {
+impl_read_bytes!(&[u8; 64]);
+impl_read_bytes!(&mut [u8; 64]);
+
+#[inline(always)]
+fn take<const W: usize>(bytes: &[u8; 64], offset: usize) -> [u8; W] {
+    let mut out = [0u8; W];
+    out.copy_from_slice(&bytes[offset..offset + W]);
+    out
+}
+
+impl SlotWrite for &mut [u8; 64] {
+    #[inline(always)]
+    fn store_u8(&mut self, offset: usize, value: u8) {
+        self[offset] = value;
+    }
+    #[inline(always)]
+    fn store_u16(&mut self, offset: usize, value: u16) {
+        self[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+    }
+    #[inline(always)]
+    fn store_u32(&mut self, offset: usize, value: u32) {
+        self[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    #[inline(always)]
+    fn store_u64(&mut self, offset: usize, value: u64) {
+        self[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+    }
+}
+
+impl SlotRead for SlotRef<'_> {
+    #[inline(always)]
+    fn load_u8(&self, offset: usize) -> u8 {
+        self.get_u8(offset)
+    }
+    #[inline(always)]
+    fn load_u16(&self, offset: usize) -> u16 {
+        self.get_u16(offset)
+    }
+    #[inline(always)]
+    fn load_u32(&self, offset: usize) -> u32 {
+        self.get_u32(offset)
+    }
+    #[inline(always)]
+    fn load_u64(&self, offset: usize) -> u64 {
+        self.get_u64(offset)
+    }
+}
+
+impl SlotWrite for SlotRef<'_> {
+    #[inline(always)]
+    fn store_u8(&mut self, offset: usize, value: u8) {
+        self.set_u8(offset, value)
+    }
+    #[inline(always)]
+    fn store_u16(&mut self, offset: usize, value: u16) {
+        self.set_u16(offset, value)
+    }
+    #[inline(always)]
+    fn store_u32(&mut self, offset: usize, value: u32) {
+        self.set_u32(offset, value)
+    }
+    #[inline(always)]
+    fn store_u64(&mut self, offset: usize, value: u64) {
+        self.set_u64(offset, value)
+    }
+}
+
+/// The types a field can have, each with its load and store.
+trait FieldType: Copy {
+    fn load<S: SlotRead>(slot: &S, offset: usize) -> Self;
+    fn store<S: SlotWrite>(slot: &mut S, offset: usize, value: Self);
+}
+
+macro_rules! field_type {
+    ($t:ty, $load:ident, $store:ident, $raw:ty) => {
+        impl FieldType for $t {
             #[inline(always)]
-            fn store_u8(&mut self, offset: usize, value: u8) {
-                let _ = (offset, value);
-                todo!()
+            fn load<S: SlotRead>(slot: &S, offset: usize) -> $t {
+                slot.$load(offset) as $t
             }
             #[inline(always)]
-            fn store_u16(&mut self, offset: usize, value: u16) {
-                let _ = (offset, value);
-                todo!()
-            }
-            #[inline(always)]
-            fn store_u32(&mut self, offset: usize, value: u32) {
-                let _ = (offset, value);
-                todo!()
-            }
-            #[inline(always)]
-            fn store_u64(&mut self, offset: usize, value: u64) {
-                let _ = (offset, value);
-                todo!()
+            fn store<S: SlotWrite>(slot: &mut S, offset: usize, value: $t) {
+                slot.$store(offset, value as $raw)
             }
         }
     };
 }
-impl_read!(&[u8; 64]);
-impl_read!(&mut [u8; 64]);
-impl_read!(SlotRef<'_>);
-impl_write!(&mut [u8; 64]);
-impl_write!(SlotRef<'_>);
+field_type!(u8, load_u8, store_u8, u8);
+field_type!(u16, load_u16, store_u16, u16);
+field_type!(u32, load_u32, store_u32, u32);
+field_type!(u64, load_u64, store_u64, u64);
+field_type!(i64, load_u64, store_u64, u64);
 
 /// One field of a layout, for code that names fields at run time (the comparison's report, the invariant
 /// checker's violations, tests that damage one field).
@@ -122,13 +181,17 @@ impl Field {
     }
     /// The field's value in a slot or payload.
     pub fn read(&self, bytes: &[u8; 64]) -> i128 {
-        let _ = bytes;
-        todo!()
+        let raw = bytes[self.range()].iter().rev().fold(0u64, |v, &b| v << 8 | u64::from(b));
+        if self.signed {
+            let unused = 64 - 8 * self.width as u32;
+            i128::from((raw << unused) as i64 >> unused)
+        } else {
+            i128::from(raw)
+        }
     }
     /// Writes `value`, cut to the field's width.
     pub fn write(&self, bytes: &mut [u8; 64], value: i128) {
-        let _ = (bytes, value);
-        todo!()
+        bytes[self.range()].copy_from_slice(&value.to_le_bytes()[..self.width]);
     }
 }
 
@@ -193,13 +256,13 @@ macro_rules! view {
                 $(#[$fmeta])*
                 #[inline(always)]
                 pub fn $get(&self) -> $t {
-                    todo!()
+                    <$t as FieldType>::load(&self.0, $offset)
                 }
             )*
             /// Whether every reserved byte is zero. Reads bytes no operator owns, so not for a `SlotRef` in an operator.
             #[inline]
             pub fn reserved_is_zero(&self) -> bool {
-                todo!()
+                $reserved.iter().all(|r| r.clone().all(|b| self.0.load_u8(b) == 0))
             }
         }
 
@@ -208,8 +271,7 @@ macro_rules! view {
                 #[doc = concat!("Writes `", stringify!($get), "`.")]
                 #[inline(always)]
                 pub fn $set(&mut self, value: $t) {
-                    let _ = value;
-                    todo!()
+                    <$t as FieldType>::store(&mut self.0, $offset, value)
                 }
             )*
         }
@@ -224,6 +286,7 @@ macro_rules! view {
     };
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-102
 view! {
     /// WORLD, slot 0 (§4.2; WIRE-102). All fields are settlement's.
     WorldSlot, WORLD_FIELDS, WORLD_RESERVED {
@@ -243,6 +306,7 @@ view! {
     reserved { 32..64 }
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-103
 view! {
     /// AUTH, an account's real-time side (§4.3; WIRE-103). Intake owns `0..32`.
     AuthSlot, AUTH_FIELDS, AUTH_RESERVED {
@@ -266,6 +330,7 @@ view! {
     reserved { 6..8, 32..64 }
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-104
 view! {
     /// LEDGER, an account's books (§4.4; WIRE-104). All fields are settlement's.
     LedgerSlot, LEDGER_FIELDS, LEDGER_RESERVED {
@@ -283,6 +348,7 @@ view! {
     reserved { 28..64 }
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-105
 view! {
     /// STATEMENT, one statement of one account (§4.5; WIRE-105). Written once, by settlement.
     StatementSlot, STATEMENT_FIELDS, STATEMENT_RESERVED {
@@ -308,6 +374,7 @@ view! {
     reserved { 41..64 }
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-106
 view! {
     /// APPROVAL, one authorization request (§4.6; WIRE-106). Intake owns `0..32`, settlement `48..64`.
     ApprovalSlot, APPROVAL_FIELDS, APPROVAL_RESERVED {
@@ -341,6 +408,7 @@ view! {
     reserved { 1..2, 24..48, 51..52 }
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-039
 view! {
     /// The payload of `ACCOUNT_OPEN` (§3.2; WIRE-039, WIRE-076), over `WireRecord::payload`.
     AccountOpenPayload, ACCOUNT_OPEN_FIELDS, ACCOUNT_OPEN_RESERVED {
@@ -350,6 +418,7 @@ view! {
     reserved { 1..64 }
 }
 
+// @spec NC-GYM-CARD-RULES-WIRE-040
 view! {
     /// The payload of `AUTH_DECIDE`, `AUTH_RECORD` and `CLEARING` (§3.2; WIRE-040, WIRE-082), over `WireRecord::payload`.
     LegPayload, LEG_FIELDS, LEG_RESERVED {
@@ -391,27 +460,36 @@ pub const fn reserved(kind: SlotKind) -> &'static [Range<usize>] {
 
 /// The field of a slot kind by the rules' name, `None` when the kind has no such field.
 pub fn field(kind: SlotKind, name: &str) -> Option<&'static Field> {
-    let _ = (kind, name);
-    todo!()
+    fields(kind).iter().find(|f| f.name == name)
 }
 
 /// What byte `offset` of a slot of this kind belongs to (`proof-design.md` §9.2), `None` from 64 on. With
 /// `RunConstants::locate` it names a field from a slot id and a byte offset.
 pub fn byte_name(kind: SlotKind, offset: usize) -> Option<ByteName> {
-    let _ = (kind, offset);
-    todo!()
+    if let Some(f) = fields(kind).iter().find(|f| f.range().contains(&offset)) {
+        return Some(ByteName::Field(f));
+    }
+    reserved(kind).iter().find(|r| r.contains(&offset)).map(|r| ByteName::Reserved(r.clone()))
 }
 
 /// Entry `i` of a decision log (§4.3; WIRE-107): 0 or a response code. An `i` of 16 or more reads 0.
+// @spec NC-GYM-CARD-RULES-WIRE-107, NC-GYM-CARD-RULES-WIRE-109
 #[inline]
 pub fn log_entry(log: u64, i: u32) -> u8 {
-    let _ = (log, i);
-    todo!()
+    if i < LOG_ENTRIES {
+        (log >> (4 * i)) as u8 & 0xF
+    } else {
+        0
+    }
 }
 
 /// The decision log with entry `i` set to the low 4 bits of `code` (§4.3; WIRE-107). An `i` of 16 or more changes nothing.
+// @spec NC-GYM-CARD-RULES-WIRE-107, NC-GYM-CARD-RULES-WIRE-109
 #[inline]
 pub fn with_log_entry(log: u64, i: u32, code: u8) -> u64 {
-    let _ = (log, i, code);
-    todo!()
+    if i < LOG_ENTRIES {
+        log & !(0xF << (4 * i)) | u64::from(code & 0xF) << (4 * i)
+    } else {
+        log
+    }
 }
