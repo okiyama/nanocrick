@@ -218,8 +218,8 @@ fn books(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     f.require(next >= base, Invariant::WindowOrder, auth_id, "window_next", format_args!("at least {base}"), next);
 }
 
-/// The statements of one account: V3 to V6. A `cycles_closed` above `C` names statements that do not exist; it
-/// breaks V3 at the LEDGER slot, and V4, whose `L` would be one of them, is not judged.
+/// The statements of one account: V3 to V6. A `cycles_closed` above `C` breaks V3 alone, at the LEDGER slot; V3, V4
+/// and V6 are judged over the statements below both, and no slot beyond them is read.
 ///
 /// Known limit of V6: it asks for a fitting due day, not for the earliest one (INV-006 against §6.4), so a due
 /// date one month late passes every invariant and only the comparison with the oracle finds it.
@@ -252,10 +252,8 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
         let expected = format_args!("a day {due_dom} of a month, not before day {earliest}");
         f.require(i32::from(dom(due)) == due_dom && u64::from(due) >= earliest, v6, id, "due_day", expected, due);
     }
-    if closed <= c.statements() {
-        let expected = last + i128::from(ledger.cycle_purchases());
-        f.equal(Invariant::V(4), ledger_id, "posted_balance", expected, ledger.posted_balance().into());
-    }
+    let expected = last + i128::from(ledger.cycle_purchases());
+    f.equal(Invariant::V(4), ledger_id, "posted_balance", expected, ledger.posted_balance().into());
     for cycle in closed..c.statements() {
         let id = c.statement(account, cycle);
         let bytes = slot(input.slots, id);
