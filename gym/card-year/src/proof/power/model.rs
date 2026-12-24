@@ -8,6 +8,7 @@ use nc_datagen::SplitMix64;
 use nc_dst::world::{Method, Mode};
 use std::collections::BTreeMap;
 use std::io::{self, ErrorKind};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -54,6 +55,8 @@ pub enum Call {
 pub struct Loss {
     /// The files whose content is not what the running program saw, by the names it saw.
     pub content: Vec<PathBuf>,
+    /// The sinks that lack a record which a push of the running program wrote, by the same names.
+    pub pushed: Vec<PathBuf>,
     /// The directory is not as the running program saw it.
     pub names: bool,
     /// Some file's content is not what was durable: an unsynced effect on it was kept.
@@ -117,11 +120,17 @@ struct Content {
     seen: Vec<u8>,
     durable: Vec<u8>,
     pending: Vec<Effect>,
+    /// The bytes that pushes wrote, synced or not.
+    pushed: Vec<Range<usize>>,
 }
 
 impl Content {
     fn durable(bytes: Vec<u8>) -> Content {
-        Content { seen: bytes.clone(), durable: bytes, pending: Vec::new() }
+        Content { seen: bytes.clone(), durable: bytes, ..Content::default() }
+    }
+    /// Whether a file with the bytes `left` lacks a record that a push wrote and that this one holds.
+    fn lacks_pushed(&self, left: &[u8]) -> bool {
+        self.pushed.iter().filter_map(|range| Some((range, self.seen.get(range.clone())?))).any(|(range, bytes)| left.get(range.clone()) != Some(bytes))
     }
     fn issue(&mut self, effect: Effect) {
         effect.apply(&mut self.seen);
@@ -280,6 +289,7 @@ impl LostWrites {
         let pairs = || state.files.iter().zip(&left.files).enumerate();
         Loss {
             content: pairs().filter(|(_, (was, is))| was.seen != is.seen).map(|(file, _)| name(file)).collect(),
+            pushed: pairs().filter(|(_, (was, is))| was.lacks_pushed(&is.seen)).map(|(file, _)| name(file)).collect(),
             names: state.names != left.names,
             content_kept: pairs().any(|(_, (was, is))| was.durable != is.seen),
             names_kept: state.durable_names != left.names,
@@ -443,7 +453,9 @@ impl Sink for LostSink {
         }
         self.with_file(Call::SinkPush, |state, file| {
             let end = state.files[file].seen.len() as u64;
-            state.files[file].write(end, bytemuck::cast_slice(recs));
+            let bytes: &[u8] = bytemuck::cast_slice(recs);
+            state.files[file].write(end, bytes);
+            state.files[file].pushed.push(end as usize..end as usize + bytes.len());
         })
     }
     fn sync(&mut self) -> Result<u64, NcError> {

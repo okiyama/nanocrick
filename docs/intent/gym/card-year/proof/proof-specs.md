@@ -626,7 +626,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-358** — If the number of power cuts that landed in `card-year attack power` is 0 or differs from the number planned, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-772** — If the number of different cases that `card-year attack power` ran over a stream differs, for the uninterrupted run or for one of the restarted ones, from the number of calls of that run without a cut times the number of cases for each cut, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-775** — `card-year attack power` shall count a cut that is to lose every unsynced effect as landed only if it left what was durable, and one that is to keep every one only if it left what the run saw.
-- [ ] **NC-GYM-CARD-PROOF-776** — `card-year attack power` shall print, and fail if it is 0, the number of cuts of its sweep that lost file content with nothing kept, that lost names with nothing kept, that lost some content and kept some, that lost some names and kept some, that lost egress content, and that lost DLQ content, each told from the files the cut left.
+- [ ] **NC-GYM-CARD-PROOF-776** — `card-year attack power` shall print, and fail if it is 0, the number of cuts of its sweep that lost file content with nothing kept, that lost names with nothing kept, that lost some content and kept some, that lost some names and kept some, that lost an egress record that a `push` of the cut run wrote, and that lost a DLQ record that one wrote, each told from the files the cut left.
 - [ ] **NC-GYM-CARD-PROOF-514** — `card-year attack power` shall print the cases of its two controls apart from those of the sweep.
 
 ### Kills from outside

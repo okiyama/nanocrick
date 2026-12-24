@@ -92,8 +92,8 @@ pub const LOSSES: [LossKind; 6] = [
     ("nothing kept, names lost", |o| o.keep == Keep::Nothing && o.loss.names),
     ("mixed, content lost and content kept", |o| matches!(o.keep, Keep::Seeded(_)) && !o.loss.content.is_empty() && o.loss.content_kept),
     ("mixed, names lost and names kept", |o| matches!(o.keep, Keep::Seeded(_)) && o.loss.names && o.loss.names_kept),
-    ("egress content lost", |o| o.loss.content.iter().any(|path| path == Path::new(EGRESS))),
-    ("DLQ content lost", |o| o.loss.content.iter().any(|path| path == Path::new(DLQ))),
+    ("egress records lost", |o| o.loss.pushed.iter().any(|path| path == Path::new(EGRESS))),
+    ("DLQ records lost", |o| o.loss.pushed.iter().any(|path| path == Path::new(DLQ))),
 ];
 
 /// How many cuts of the sweep made a kind of loss.

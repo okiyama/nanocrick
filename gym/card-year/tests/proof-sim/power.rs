@@ -688,7 +688,7 @@ fn the_suite_fails_for_cuts_that_did_not_land_a_control_that_shows_nothing_and_a
     let outcome = |id: &str, variant: Variant, keep| PowerOutcome {
         variant,
         keep,
-        loss: Loss { content: vec![EGRESS.into(), DLQ.into()], names: true, content_kept: true, names_kept: true },
+        loss: Loss { content: vec![EGRESS.into(), DLQ.into()], pushed: vec![EGRESS.into(), DLQ.into()], names: true, content_kept: true, names_kept: true },
         result: CaseResult { id: id.to_owned(), faults: vec![(variant.fault().to_owned(), true)], ..CaseResult::default() },
         sink_short: variant == Variant::NamesNotSynced,
         broke: variant == Variant::SyncsIgnored,
@@ -721,11 +721,12 @@ fn the_suite_fails_for_cuts_that_did_not_land_a_control_that_shows_nothing_and_a
     harmless[2].broke = false;
     one(suite_failures(&harmless, &timeline), "syncs");
     // A kind of loss that no cut of the sweep made; a control that made it does not count.
-    let without: [(&str, fn(&mut Loss)); 4] = [
+    let without: [(&str, fn(&mut Loss)); 5] = [
         ("nothing kept, names lost", |l| l.names = false),
         ("mixed, names lost and names kept", |l| l.names_kept = false),
         ("mixed, content lost and content kept", |l| l.content_kept = false),
-        ("DLQ content lost", |l| l.content.truncate(1)),
+        ("DLQ records lost", |l| l.pushed.truncate(1)),
+        ("egress records lost", |l| drop(l.pushed.remove(0))),
     ];
     for (what, take) in without {
         let mut idle = all();
@@ -747,6 +748,30 @@ fn what_a_cut_took_and_spared_is_read_off_the_files_and_names_it_left() {
     let loss = |keep| files.loss(&files.after_cut(keep));
     assert_eq!(loss(Keep::Nothing), Loss { content: vec![path("x")], names: true, ..Loss::default() });
     assert_eq!(loss(Keep::Everything), Loss { content_kept: true, names_kept: true, ..Loss::default() });
+}
+
+// @spec NC-GYM-CARD-PROOF-776
+#[test]
+fn a_sink_has_lost_a_record_only_if_one_that_a_push_wrote_is_missing() {
+    let files = LostWrites::new(Syncs::Honest);
+    let (mut storage, mut sink) = (files.storage(), files.sink(Path::new(DLQ)));
+    sink.push(&[WireRecord::zeroed()]).unwrap();
+    sink.sync().unwrap();
+    storage.sync_dir(Path::new("/sim")).unwrap();
+    files.append_durable(Path::new(DLQ), &[7; 200]);
+    let loss = |keep| files.loss(&files.after_cut(keep));
+    // The cut undoes the cutting of the tail, and no record is lost with it.
+    sink.truncate(1).unwrap();
+    assert_eq!(loss(Keep::Nothing), Loss { content: vec![DLQ.into()], ..Loss::default() });
+    // The tail lies where the record was.
+    sink.push(&[WireRecord::zeroed()]).unwrap();
+    assert_eq!(loss(Keep::Nothing), Loss { content: vec![DLQ.into()], pushed: vec![DLQ.into()], ..Loss::default() });
+    assert_eq!(loss(Keep::Everything), Loss { content_kept: true, ..Loss::default() });
+    sink.sync().unwrap();
+    assert_eq!(loss(Keep::Nothing), Loss::default());
+    // Of two sinks only the one whose record is missing.
+    files.sink(Path::new(EGRESS)).push(&[WireRecord::zeroed()]).unwrap();
+    assert_eq!(loss(Keep::Nothing).pushed, [PathBuf::from(EGRESS)]);
 }
 
 // @spec NC-GYM-CARD-PROOF-775
@@ -830,7 +855,7 @@ fn a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_re
     let uncut = Uncut { calls: Vec::new(), ..whole.clone() };
     let outcomes = sweep(stream, &uncut, Variant::Sweep, Scale::Fast, in_turn);
     assert_eq!(failures(&results(&outcomes)), Vec::<String>::new());
-    for (what, made) in LOSSES.iter().filter(|(what, _)| what.contains("content lost")) {
+    for (what, made) in LOSSES.iter().filter(|(what, _)| what.contains(" lost")) {
         assert!(outcomes.iter().any(made), "{what}");
     }
     // Every cut leaves an epoch: the one the run started from or the one it commits.
