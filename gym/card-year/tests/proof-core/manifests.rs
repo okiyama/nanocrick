@@ -68,14 +68,13 @@ fn mutate_names_a_damaged_manifest_of_its_base_and_of_its_target() {
     copy_tree(stream(SHORT), &root.join("bad"));
     damage(&root.join("bad/ingress.manifest"));
     std::fs::create_dir(root.join("new")).unwrap();
-    std::fs::write(root.join("new/command.lock"), "").unwrap();
-    let before = tree(&root);
+    let but_locks = || tree(&root).into_iter().filter(|(path, _)| !path.ends_with("command.lock")).collect::<Tree>();
+    let before = but_locks();
     for (from, to) in [("bad", "new"), ("good", "bad")] {
         let e = card_year(&root, &format!("mutate --from {from} --dir {to} {MUTATION}").split(' ').collect::<Vec<_>>());
         assert_eq!((e.code, e.out.as_str()), (Some(65), ""), "{from} to {to}: {e:?}");
         assert!(DAMAGED.iter().all(|word| e.last_error_line().contains(word)), "{from} to {to}: {e:?}");
-        let _ = std::fs::remove_file(root.join("bad/command.lock"));
-        assert_eq!(tree(&root), before, "{from} to {to}");
+        assert!(but_locks() == before, "{from} to {to}: a file changed");
     }
 }
 

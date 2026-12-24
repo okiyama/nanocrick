@@ -407,7 +407,7 @@ fn check_text_against_files(which: usize) {
     let hash = |b: &[u8]| hex(&sha256(b));
     let want = format!(
         "identity   {}\nstream     {} records, {barriers} epochs, {ticks} ticks\nstart      fresh\n{}egress     {} records  {}\ndlq        {} records  {} {reasons}\nexport     epoch {}, {} bytes  {}\ndigest     {}\n",
-        hash(&read(dir.join("ingress.manifest"))),
+        hex(&stream_identity(&read(dir.join("ingress.manifest")))),
         ingress.len() / 128,
         state_lines(&export, &m.params, m.statements_per_account as usize),
         egress.len() / 128,
