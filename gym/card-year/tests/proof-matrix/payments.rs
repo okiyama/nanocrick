@@ -4,7 +4,7 @@
 
 use super::*;
 use nanocrick::{SavepointHeader, WireRecord};
-use nc_abi::bytemuck::Zeroable;
+use nc_abi::{bytemuck::Zeroable, status};
 use nc_gym_card::proof::fixtures::{hostile_payments_kinds, payments_over};
 use nc_gym_card::wire::{dom, parse_date, statement_flags, LedgerSlot, PaymentPayload, RunConstants, RunParams, SlotId, DAY_NS};
 use nc_gym_card::world::{Behaviour, PayerClass, PaymentParams};
@@ -27,7 +27,7 @@ fn payments_set() -> WorldParams {
     WorldParams { rules: Rules::V2(payments), accounts: 32, end_date: 21_249, approvals_per_account: 192, ..slice() }
 }
 
-fn over_payments(name: &str) -> Fixture {
+pub(super) fn over_payments(name: &str) -> Fixture {
     let f = payments_over(&payments_set(), name).unwrap_or_else(|| panic!("no fixture {name}"));
     assert_eq!(f.name, name);
     f
@@ -99,7 +99,6 @@ fn both_streams_of_version_two_are_in_the_list_of_names() {
 
 // @spec NC-GYM-CARD-PROOF-624, NC-GYM-CARD-PROOF-625, NC-GYM-CARD-PROOF-626
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_fixtures_of_version_two_are_built_over_the_set_payments_of_the_world_leaf() {
     let set = WorldParams::payments();
     assert_eq!((set.rules.version(), set.validate()), (2, Ok(())));
@@ -111,7 +110,7 @@ fn the_fixtures_of_version_two_are_built_over_the_set_payments_of_the_world_leaf
 
 // ---- The suites ---------------------------------------------------------------------------------
 
-const OF_VERSION_TWO: [&str; 2] = ["payments", "hostile-payments"];
+pub(super) const OF_VERSION_TWO: [&str; 2] = ["payments", "hostile-payments"];
 
 /// The streams of version 2 among `streams`, sorted.
 fn of_version_two(streams: &[&'static str]) -> Vec<&'static str> {
@@ -150,24 +149,30 @@ fn determinism_runs_payments_at_every_scale() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619
+/// Runs one case of the matrix, which has to pass.
+fn assert_case_of_the_matrix(scale: Scale, id: &str, assertion: &str) {
+    let context = SuiteContext { case: Some(id.to_owned()), ..context(&format!("{assertion}-{}", scale.name()), scale) };
+    assert_one_case(&matrix::matrix(&context).unwrap(), assertion);
+}
+
+// @spec NC-GYM-CARD-PROOF-618
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate wire ops settle run"]
-fn a_cell_and_a_process_over_each_stream_of_version_two_agree_with_a_separate_run() {
-    // The first two at `fast`; the third is a cell of the full matrix alone.
-    for (scale, id, assertion) in [
-        (Scale::Fast, "hostile-payments:2,1/b1/r1/v1", "cells-equal"),
-        (Scale::Fast, "hostile-payments:process/1,1,1", "processes-equal"),
-        (Scale::Release, "payments:1,2/b7/r2/v1", "cells-equal"),
-    ] {
-        let context = SuiteContext { case: Some(id.to_owned()), ..context("payments-cell", scale) };
-        assert_one_case(&matrix::matrix(&context).unwrap(), assertion);
-    }
+#[ignore = "needs lane world-mutate"]
+fn a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run() {
+    assert_case_of_the_matrix(Scale::Fast, "hostile-payments:2,1/b1/r1/v1", "cells-equal");
+    assert_case_of_the_matrix(Scale::Fast, "hostile-payments:process/1,1,1", "processes-equal");
+}
+
+// The cell belongs to the full matrix alone.
+// @spec NC-GYM-CARD-PROOF-619
+#[test]
+fn a_cell_and_a_process_over_payments_agree_with_a_separate_run_from_release_on() {
+    assert_case_of_the_matrix(Scale::Release, "payments:1,2/b7/r2/v1", "cells-equal");
+    assert_case_of_the_matrix(Scale::Release, "payments:process/1,1,1", "processes-equal");
 }
 
 // @spec NC-GYM-CARD-PROOF-617
 #[test]
-#[ignore = "needs lanes world-params world-gen wire ops settle run"]
 fn two_processes_over_payments_agree() {
     assert_one_case(&determinism::determinism(&one_case("payments-runs", "runs-agree:payments")).unwrap(), "runs-agree");
 }
@@ -249,7 +254,7 @@ fn statements<'a>(constants: &RunConstants, image: &'a Image, account: u32) -> V
 
 /// The account a record pays, `None` for a record that is no PAYMENT to a ledger.
 fn paid(constants: &RunConstants, record: &WireRecord) -> Option<u32> {
-    if record.status_flag != 0 || record.category_code != RecordKind::Payment.code() {
+    if record.status_flag != status::NORMAL || record.category_code != RecordKind::Payment.code() {
         return None;
     }
     match constants.locate(record.domain_id) {
@@ -359,8 +364,9 @@ fn holds_an_overtaken_payment(constants: &RunConstants, records: &[WireRecord], 
 struct Scene {
     /// Day of the cut, due day, minimum, new balance and flags.
     statements: Vec<(u32, u32, u32, i64, u8)>,
-    /// For each barrier: the day whose 00:00 was the last step, the statements cut by then, posted balance and credits.
-    barriers: Vec<(u32, usize, i64, i64)>,
+    /// For each barrier: the day whose 00:00 was the last step, the statements cut by then, posted balance, credits and
+    /// `past_due`.
+    barriers: Vec<(u32, usize, i64, i64, u8)>,
     /// `past_due` in the export.
     past_due: u8,
     /// Account and the step that credits the payment, in half days since 1970.
@@ -377,7 +383,7 @@ fn small() -> RunConstants {
 }
 
 fn payment_to(ledger: u32, number: u16) -> WireRecord {
-    let mut r = WireRecord { category_code: RecordKind::Payment.code(), domain_id: ledger, ..WireRecord::zeroed() };
+    let mut r = WireRecord { status_flag: status::NORMAL, category_code: RecordKind::Payment.code(), domain_id: ledger, ..WireRecord::zeroed() };
     PaymentPayload(&mut r.payload).set_payment_number(number);
     r
 }
@@ -407,7 +413,7 @@ impl Scene {
 
     fn situations(&self) -> BTreeSet<Situation> {
         let constants = small();
-        let barriers: Vec<Image> = self.barriers.iter().map(|&(step, cut, posted, credits)| self.image(step, cut, posted, credits, 0)).collect();
+        let barriers: Vec<Image> = self.barriers.iter().map(|&(step, cut, posted, credits, mark)| self.image(step, cut, posted, credits, mark)).collect();
         let export = self.image(NEXT + 1, self.statements.len(), 0, 0, self.past_due);
         let mut records = Vec::new();
         for half in 2 * (CUT - 1)..2 * (NEXT + 3) {
@@ -426,7 +432,7 @@ fn two_statements(minimum: u32, balance: i64) -> Scene {
 // @spec NC-GYM-CARD-PROOF-629
 #[test]
 fn the_floor_reads_what_a_due_test_found_and_skips_statements_that_ask_for_nothing() {
-    let found = |minimum, step, credits| Scene { barriers: vec![(step, 1, 0, credits)], ..two_statements(minimum, 9_000) }.situations();
+    let found = |minimum, step, credits| Scene { barriers: vec![(step, 1, 0, credits, 0)], ..two_statements(minimum, 9_000) }.situations();
     let closed = DUE + 1;
     assert_eq!(found(2_500, closed, 2_500), BTreeSet::from([DueTestFindsTheMinimum]));
     assert_eq!(found(2_500, closed, 2_499), BTreeSet::from([DueTestFindsLess]));
@@ -437,6 +443,12 @@ fn the_floor_reads_what_a_due_test_found_and_skips_statements_that_ask_for_nothi
     for another_day in [DUE, closed + 1] {
         assert_eq!(found(2_500, another_day, 0), BTreeSet::new(), "no due test on {another_day}");
     }
+    // With two statements cut only the second is tested.
+    let second_due = NEXT + 22;
+    let statements = vec![(CUT, DUE, 2_500, 9_000, 0), (NEXT, second_due, 2_500, 9_000, 0)];
+    let found = |step| Scene { statements: statements.clone(), barriers: vec![(step, 2, 0, 0, 0)], ..Scene::default() }.situations();
+    assert_eq!(found(second_due + 1), BTreeSet::from([DueTestFindsNothing]));
+    assert_eq!(found(closed), BTreeSet::new());
 }
 
 // @spec NC-GYM-CARD-PROOF-663
@@ -469,18 +481,35 @@ fn the_floor_places_a_payment_by_the_step_that_credits_it_and_only_beside_a_stat
     for step in [due_close - 1, due_close + 2, cut - 1, cut + 2, 2 * CUT, 2 * CUT + 1] {
         assert_eq!(found(2_500, &[(0, step)]), BTreeSet::new(), "{step}");
     }
+    // The statement before the cut decides, not the one that is cut.
+    let mut second_asks = two_statements(0, 9_000);
+    second_asks.statements[1].2 = 2_500;
+    for step in [cut, cut + 1] {
+        assert_eq!(Scene { payments: vec![(0, step)], ..second_asks.clone() }.situations(), BTreeSet::new(), "{step}");
+    }
     assert_eq!(found(2_500, &[(0, 2 * DUE), (0, 2 * DUE)]), BTreeSet::from([TwoPaymentsInOneWindow]));
     assert_eq!(found(2_500, &[(0, 2 * DUE), (1, 2 * DUE)]), BTreeSet::new());
     assert_eq!(found(2_500, &[(0, 2 * DUE), (0, 2 * DUE - 1)]), BTreeSet::new());
+}
+
+// @spec NC-GYM-CARD-PROOF-630, NC-GYM-CARD-PROOF-636
+#[test]
+fn a_payment_is_seen_only_with_the_status_of_a_data_record_as_the_wire_module_writes_it() {
+    let constants = small();
+    let ledger = constants.ledger(1);
+    let written = record::payment(7, midnight(CUT), ledger, constants.auth(1), 3, 100);
+    assert_eq!((paid(&constants, &written), paid(&constants, &payment_to(ledger, 3))), (Some(1), Some(1)));
+    assert_eq!(paid(&constants, &WireRecord { status_flag: 0, ..written }), None);
 }
 
 // @spec NC-GYM-CARD-PROOF-633, NC-GYM-CARD-PROOF-634
 #[test]
 fn the_floor_sees_a_credit_balance_at_any_barrier_and_both_places_of_the_mark_at_the_end() {
     let scene = two_statements(2_500, 9_000);
-    let balance = |posted| Scene { barriers: vec![(CUT + 2, 1, posted, 0), (CUT + 3, 1, 5, 0)], ..scene.clone() }.situations();
+    let balance = |posted| Scene { barriers: vec![(CUT + 2, 1, posted, 0, 0), (CUT + 3, 1, 5, 0, 0)], ..scene.clone() }.situations();
     assert_eq!((balance(-1), balance(0)), (BTreeSet::from([CreditBalance]), BTreeSet::new()));
     assert_eq!(Scene { past_due: 1, ..scene.clone() }.situations(), BTreeSet::from([MarkOnTheLedger]));
+    assert_eq!(Scene { barriers: vec![(DUE + 2, 1, 0, 0, 1)], ..scene.clone() }.situations(), BTreeSet::new(), "a mark that is gone at the end");
     let mut marked = scene;
     marked.statements[1].4 = statement_flags::PAST_DUE;
     assert_eq!(marked.situations(), BTreeSet::from([MarkOnAStatement]));
@@ -529,7 +558,6 @@ fn assert_in_payments(wanted: &[Situation]) {
 
 // @spec NC-GYM-CARD-PROOF-627
 #[test]
-#[ignore = "needs lanes world-params world-gen wire ops settle"]
 fn payments_holds_a_record_of_every_kind_of_version_two() {
     let (s, ..) = payments_run();
     let controls = [RecordClass::Tick, RecordClass::Checkpoint, RecordClass::EndOfStream];
@@ -540,7 +568,6 @@ fn payments_holds_a_record_of_every_kind_of_version_two() {
 
 // @spec NC-GYM-CARD-PROOF-628
 #[test]
-#[ignore = "needs lanes world-params world-gen wire ops settle"]
 fn payments_covers_the_leap_day_and_ends_after_a_third_cycle_close() {
     let (s, _, export) = payments_run();
     let constants = run_constants(&s.manifest).unwrap();
@@ -554,28 +581,24 @@ fn payments_covers_the_leap_day_and_ends_after_a_third_cycle_close() {
 
 // @spec NC-GYM-CARD-PROOF-629
 #[test]
-#[ignore = "needs lanes world-params world-gen wire ops settle"]
 fn payments_has_due_tests_that_find_the_minimum_less_and_nothing() {
     assert_in_payments(&[DueTestFindsTheMinimum, DueTestFindsLess, DueTestFindsNothing]);
 }
 
 // @spec NC-GYM-CARD-PROOF-663
 #[test]
-#[ignore = "needs lanes world-params world-gen wire ops settle"]
 fn payments_has_a_minimum_that_is_a_percentage_and_one_that_is_the_whole_balance() {
     assert_in_payments(&[MinimumIsAPercentage, MinimumIsTheWholeBalance]);
 }
 
 // @spec NC-GYM-CARD-PROOF-630, NC-GYM-CARD-PROOF-631
 #[test]
-#[ignore = "needs lanes world-params world-gen wire ops settle"]
 fn payments_has_payments_on_both_sides_of_a_due_day_and_of_a_cut() {
     assert_in_payments(&[CreditedByTheCloseOfTheDueDay, CreditedByTheStepAfterThat, CreditedByTheNextCut, CreditedByTheStepAfterThatCut]);
 }
 
 // @spec NC-GYM-CARD-PROOF-632, NC-GYM-CARD-PROOF-633, NC-GYM-CARD-PROOF-634
 #[test]
-#[ignore = "needs lanes world-params world-gen wire ops settle"]
 fn payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_places() {
     assert_in_payments(&[TwoPaymentsInOneWindow, CreditBalance, MarkOnAStatement, MarkOnTheLedger]);
 }
@@ -583,7 +606,7 @@ fn payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_p
 // The oracle says which records are accepted; that the pipeline agrees with it is another suite's claim.
 // @spec NC-GYM-CARD-PROOF-635, NC-GYM-CARD-PROOF-636
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate wire ops settle"]
+#[ignore = "needs lane world-mutate"]
 fn hostile_payments_has_a_dead_lettered_payment_and_an_overtaken_one() {
     let s = stream("floor", "hostile-payments");
     let dlq = run(&s, false).dlq;

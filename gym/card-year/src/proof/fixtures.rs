@@ -10,10 +10,11 @@ use nanocrick::WireRecord;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-/// The streams of §3 that have a name of their own. `hostile-<kind>` is one name per mutation kind.
-pub const NAMES: [&str; 7] = ["golden", "hostile", "short", "hostile-short", "dense", "dense-hostile", "slice"];
+/// The streams of §3 that have a name of their own. `hostile-<kind>` and
+/// `hostile-payments-<kind>` are one name per mutation kind.
+pub const NAMES: [&str; 9] = ["golden", "hostile", "short", "hostile-short", "dense", "dense-hostile", "slice", "payments", "hostile-payments"];
 
-/// One fixture (§3; PROOF-247 to PROOF-256).
+/// One fixture (§3; PROOF-247 to PROOF-256, PROOF-624 to PROOF-626).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fixture {
     /// Its name.
@@ -27,12 +28,16 @@ pub struct Fixture {
 /// The directory of a mutated fixture's base, inside the fixture's own (§2.1).
 pub const BASE_DIR: &str = "base";
 
-/// The fixture of a name, `hostile-<kind>` included; `None` for an unknown name.
+/// The fixture of a name, `hostile-<kind>` and `hostile-payments-<kind>` included; `None` for an unknown name.
 pub fn fixture(name: &str) -> Option<Fixture> {
-    fixture_over(&WorldParams::slice(), name)
+    match payments_kinds(name) {
+        Some(_) => payments_over(&WorldParams::payments(), name),
+        None => fixture_over(&WorldParams::slice(), name),
+    }
 }
 
-/// As [`fixture`], with the given parameter set in the place of `WorldParams::slice()`.
+/// The fixture of a rules version 1 name over the given set in the place of `WorldParams::slice()`; `None` for any other
+/// name.
 // @spec NC-GYM-CARD-PROOF-247, NC-GYM-CARD-PROOF-248, NC-GYM-CARD-PROOF-249, NC-GYM-CARD-PROOF-250, NC-GYM-CARD-PROOF-251, NC-GYM-CARD-PROOF-252, NC-GYM-CARD-PROOF-253
 pub fn fixture_over(slice: &WorldParams, name: &str) -> Option<Fixture> {
     let slice = slice.clone();
@@ -75,15 +80,36 @@ pub fn fixture_over(slice: &WorldParams, name: &str) -> Option<Fixture> {
     Some(Fixture { name: name.to_owned(), params, mutations })
 }
 
+/// The kinds and counts of a rules version 2 name, empty for a well-formed stream; `None` for any other name.
+fn payments_kinds(name: &str) -> Option<Vec<(String, u32)>> {
+    match name {
+        "payments" => Some(vec![]),
+        "hostile-payments" => Some(mutation_kinds(2).iter().map(|k| (k.to_string(), 1)).collect()),
+        _ => {
+            let kind = name.strip_prefix("hostile-payments-")?;
+            kinds_of_two_alone().any(|k| k == kind).then(|| vec![(kind.to_owned(), 3)])
+        }
+    }
+}
+
+/// The mutation kinds of rules version 2 that version 1 does not have, in table order.
+fn kinds_of_two_alone() -> impl Iterator<Item = &'static str> {
+    mutation_kinds(2).iter().copied().filter(|k| !mutation_kinds(1).contains(k))
+}
+
 /// The fixture of a rules version 2 name over the given set in the place of `WorldParams::payments()`; `None` for any
 /// other name.
+// @spec NC-GYM-CARD-PROOF-624, NC-GYM-CARD-PROOF-625, NC-GYM-CARD-PROOF-626
 pub fn payments_over(payments: &WorldParams, name: &str) -> Option<Fixture> {
-    todo!("rules version 2: the fixture {name} over {payments:?}")
+    let kinds = payments_kinds(name)?;
+    let mutations = (!kinds.is_empty()).then_some(MutationRequest { seed: 1, kinds });
+    Some(Fixture { name: name.to_owned(), params: payments.clone(), mutations })
 }
 
 /// The names `hostile-payments-<kind>`, one for each kind that exists only for rules version 2, in table order.
+// @spec NC-GYM-CARD-PROOF-626
 pub fn hostile_payments_kinds() -> Vec<String> {
-    todo!("rules version 2: the names hostile-payments-<kind>")
+    kinds_of_two_alone().map(|k| format!("hostile-payments-{k}")).collect()
 }
 
 /// The names `hostile-<kind>`, in table order of the kinds.

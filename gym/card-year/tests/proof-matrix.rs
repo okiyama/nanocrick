@@ -124,12 +124,12 @@ fn a_stream_with_one_cell_too_few_or_too_many_fails_the_suite() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172
+// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619
 #[test]
 fn each_scale_of_the_matrix_adds_streams_to_the_one_before() {
-    assert_eq!(matrix::streams(Scale::Fast), ["golden", "hostile", "dense"]);
-    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile"]);
-    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "slice"]);
+    assert_eq!(matrix::streams(Scale::Fast), ["golden", "hostile", "dense", "hostile-payments"]);
+    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments"]);
+    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments", "slice"]);
 }
 
 fn outputs(n: u8) -> Golden {
@@ -169,9 +169,9 @@ fn assert_clean(report: &SuiteReport, assertion: &str, evaluated: u64) {
 fn the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary() {
     let report = matrix::matrix(&context("suite", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_clean(&report, "cells-equal", 3 * 20);
-    assert_clean(&report, "cell-count", 3);
-    assert_clean(&report, "processes-equal", 3 * process_partitions().len() as u64);
+    assert_clean(&report, "cells-equal", 4 * 20);
+    assert_clean(&report, "cell-count", 4);
+    assert_clean(&report, "processes-equal", 4 * process_partitions().len() as u64);
 }
 
 // @spec NC-GYM-CARD-PROOF-173
@@ -296,7 +296,7 @@ fn a_name_that_is_no_fixture_has_none() {
 // @spec NC-GYM-CARD-PROOF-247, NC-GYM-CARD-PROOF-248, NC-GYM-CARD-PROOF-249
 #[test]
 fn the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted() {
-    for name in NAMES.iter().map(|n| n.to_string()).chain(hostile_kinds()) {
+    for name in NAMES.iter().filter(|n| !payments::OF_VERSION_TWO.contains(n)).map(|n| n.to_string()).chain(hostile_kinds()) {
         let f = fixture(&name).unwrap();
         assert_eq!(Some(&f), fixture_over(&WorldParams::slice(), &name).as_ref());
         assert_eq!(f.params.validate(), Ok(()), "{name}");
@@ -714,12 +714,12 @@ fn two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count() {
     assert!(same_kill_list(b"", b"").is_err());
 }
 
-// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
+// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617
 #[test]
 fn each_scale_of_determinism_adds_a_stream_to_the_one_before() {
-    assert_eq!(determinism::streams(Scale::Fast), ["short", "hostile-short"]);
-    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "golden"]);
-    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "golden", "slice"]);
+    assert_eq!(determinism::streams(Scale::Fast), ["short", "hostile-short", "payments"]);
+    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden"]);
+    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "slice"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
@@ -728,7 +728,11 @@ fn every_stream_a_suite_names_is_a_fixture() {
     for scale in SCALES {
         for name in determinism::streams(scale).into_iter().chain(matrix::streams(scale)) {
             assert!(NAMES.contains(&name), "{name}");
-            named(name);
+            if payments::OF_VERSION_TWO.contains(&name) {
+                payments::over_payments(name);
+            } else {
+                named(name);
+            }
         }
     }
 }
@@ -755,7 +759,7 @@ fn determinism_passes_at_the_fast_scale() {
     assert!(report.passed(), "{}", report.render());
     assert_clean(&report, "stream-repeats", 1);
     assert_clean(&report, "seeds-differ", 1);
-    assert_clean(&report, "runs-agree", 2);
+    assert_clean(&report, "runs-agree", 3);
     assert_clean(&report, "kill-lists-agree", 1);
 }
 
@@ -816,7 +820,7 @@ fn a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run() {
     let context = context("determinism-error", Scale::Fast);
     std::fs::write(context.scratch.join("repeat-1"), b"in the way").unwrap();
     let report = determinism::determinism(&context).unwrap();
-    assert_eq!((report.cases_passed, report.cases_failed), (4, 1), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (5, 1), "{}", report.render());
     assert!(!report.passed());
     let [failure] = &failures_of(&report, "stream-repeats")[..] else { panic!("{}", report.render()) };
     assert_eq!(report.failures.len(), 1);
@@ -835,7 +839,7 @@ fn a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others
     std::fs::write(context.scratch.join("matrix-hostile"), b"in the way").unwrap();
     let report = matrix::matrix(&context).unwrap();
     let per_stream = cells(Scale::Fast).len() + process_partitions().len();
-    assert_eq!(report.cases_passed + report.cases_failed, 3 * per_stream as u64, "{}", report.render());
+    assert_eq!(report.cases_passed + report.cases_failed, 4 * per_stream as u64, "{}", report.render());
     assert!(!report.passed());
     let names = cells(Scale::Fast).iter().map(Cell::name).chain(["3", "2,1", "1,1,1"].map(|p| format!("process/{p}"))).collect::<Vec<_>>();
     for name in &names {
