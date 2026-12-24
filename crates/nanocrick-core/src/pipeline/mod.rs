@@ -1,6 +1,6 @@
 //! Operator chain execution (runtime-design §2–6).
 use crate::savepoint::{Committer, Expect, FsStorage, Restored, Storage, Store};
-use crate::state::StateTable;
+use crate::state::{DirtyBitmap, StateTable};
 use crate::NcError;
 use nc_abi::{OpCtx, WireRecord};
 use std::cell::Cell;
@@ -368,6 +368,117 @@ where
     }
 }
 
+/// A tick handler that writes the table through a [`MarkingTable`] (runtime-design §4 TICK, *Two
+/// kinds of handler*). It is called as a [`TickHandler`] is and owes the same determinism.
+pub trait MarkingTickHandler: Send + 'static {
+    /// Handles one TICK: `tick_id` is the TICK record's `sequence_id`, `timestamp_ns` its timestamp.
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, table: &MarkingTable<'_>);
+}
+
+impl<F> MarkingTickHandler for F
+where
+    F: FnMut(u64, u64, &MarkingTable<'_>) + Send + 'static,
+{
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, table: &MarkingTable<'_>) {
+        self(tick_id, timestamp_ns, table)
+    }
+}
+
+/// The state table as a [`MarkingTickHandler`] sees it.
+// Declarations only: nothing is marked, and the table shows through `Deref`.
+pub struct MarkingTable<'a> {
+    table: &'a StateTable,
+}
+
+impl std::ops::Deref for MarkingTable<'_> {
+    type Target = StateTable;
+    fn deref(&self) -> &StateTable {
+        self.table
+    }
+}
+
+impl<'a> MarkingTable<'a> {
+    /// A view of `table` whose marks go to `pages`.
+    pub fn new(table: &'a StateTable, _pages: &'a mut DirtyBitmap) -> MarkingTable<'a> {
+        MarkingTable { table }
+    }
+    /// The number of logical slots.
+    pub fn slot_count(&self) -> u64 {
+        self.table.slot_count()
+    }
+    /// Copies out one slot's 64 bytes.
+    pub fn read_slot(&self, domain_id: u32) -> [u8; 64] {
+        self.table.read_slot(domain_id)
+    }
+    /// The slot, for writing.
+    pub fn slot(&self, domain_id: u32) -> SlotRef<'_> {
+        self.table.slot(domain_id)
+    }
+    /// Writes one slot's 64 bytes.
+    pub fn write_slot(&self, domain_id: u32, bytes: &[u8; 64]) {
+        self.table.write_slot(domain_id, bytes)
+    }
+    /// Replaces the whole table.
+    pub fn load(&self, slots: &[u8]) {
+        self.table.load(slots)
+    }
+}
+
+/// What must not build in a marking handler, each beside the same function that does.
+///
+/// ```
+/// # use nc_core::pipeline::MarkingTable;
+/// fn f(table: &MarkingTable<'_>) { table.write_slot(0, &[0; 64]) }
+/// ```
+/// ```compile_fail
+/// # use nc_core::{pipeline::MarkingTable, state::StateTable};
+/// fn f(table: &MarkingTable<'_>) { StateTable::write_slot(table, 0, &[0; 64]) }
+/// ```
+/// ```compile_fail
+/// # use nc_core::pipeline::MarkingTable;
+/// fn f(table: &MarkingTable<'_>) { table.as_bytes(); }
+/// ```
+/// ```compile_fail
+/// # use nc_core::pipeline::MarkingTable;
+/// fn f(table: &MarkingTable<'_>) { table.mark_all_dirty() }
+/// ```
+/// ```
+/// # use nc_core::pipeline::MarkingTable;
+/// fn f(table: &MarkingTable<'_>) { let _ = (table.slot(0).get_u64(0), table.slot(0).account().tx_count()); }
+/// ```
+/// ```compile_fail
+/// # use nc_core::pipeline::MarkingTable;
+/// fn f(table: &MarkingTable<'_>) { let _: &nc_core::state::StateTable = &table.slot(0); }
+/// ```
+/// ```compile_fail
+/// # use nc_core::pipeline::MarkingTable;
+/// fn f(table: &MarkingTable<'_>) { let _: &nc_core::state::StateTable = &table.slot(0).account(); }
+/// ```
+///
+/// A view stays on the thread that made it; a slot taken from it need not.
+///
+/// ```
+/// # use nc_core::pipeline::SlotRef;
+/// fn send(_: impl Send) {}
+/// fn f(slot: SlotRef<'_>) { send(slot) }
+/// ```
+/// ```compile_fail
+/// # use nc_core::pipeline::MarkingTable;
+/// fn send(_: impl Send) {}
+/// fn f(table: &MarkingTable<'_>) { send(table) }
+/// ```
+// @spec NC-CORE-RT-093, NC-CORE-RT-099
+#[cfg(doctest)]
+pub struct MarkingTableProbes;
+
+/// The tick handler of a pipeline, of either kind.
+enum Tick {
+    /// A `TickHandler`: the whole table is dirty after each call.
+    Whole(Box<dyn TickHandler>),
+    /// A `MarkingTickHandler`: its view marks the pages.
+    Marking(Box<dyn MarkingTickHandler>),
+}
+
 /// A source of ingress records, with an optional sidecar: an append-only file the source writes
 /// while it produces records (such as an ingress adapter's coat-check slab), cut back with the
 /// sinks at a restore (runtime-design §5). A source without a sidecar keeps the two defaulted
@@ -483,7 +594,7 @@ pub struct Pipeline {
     dlq: Box<dyn Sink>,
     ops: Vec<Box<dyn Operator>>,
     infos: Vec<OpInfo>,
-    tick: Option<Box<dyn TickHandler>>,
+    tick: Option<Tick>,
 }
 
 impl Pipeline {
@@ -514,7 +625,7 @@ pub struct PipelineBuilder {
     ring_capacity: usize,
     stop_at_epoch: Option<u64>,
     verify_ownership: bool,
-    tick: Option<Box<dyn TickHandler>>,
+    tick: Option<Tick>,
 }
 
 impl Default for PipelineBuilder {
@@ -622,7 +733,12 @@ impl PipelineBuilder {
     }
     /// Registers the tick handler: every valid TICK then drains the stages and calls it.
     pub fn tick_handler(mut self, h: impl TickHandler) -> Self {
-        self.tick = Some(Box::new(h));
+        self.tick = Some(Tick::Whole(Box::new(h)));
+        self
+    }
+    /// Registers a tick handler that marks the pages it writes.
+    pub fn marking_tick_handler(mut self, h: impl MarkingTickHandler) -> Self {
+        self.tick = Some(Tick::Marking(Box::new(h)));
         self
     }
     /// Usage checks (64), the last of them the layout and profile id ranges, then build-time

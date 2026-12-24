@@ -15,7 +15,7 @@ const SLOTS: u64 = if cfg!(miri) { 64 } else { 500 };
 const POSITIONS: usize = if cfg!(miri) { 254 } else { 1500 };
 
 fn spec(seed: u64) -> StreamSpec {
-    StreamSpec { seed, positions: POSITIONS, slot_count: SLOTS, zipf: false, barrier_gap: 50, poison_per_mille: 20 }
+    StreamSpec { seed, positions: POSITIONS, slot_count: SLOTS, zipf: false, barrier_gap: 50, poison_per_mille: 20, tick_per_mille: 10 }
 }
 
 // @spec NC-DST-SIM-UB-001

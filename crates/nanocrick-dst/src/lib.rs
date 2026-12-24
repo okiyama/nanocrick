@@ -10,6 +10,7 @@
 
 pub mod case;
 pub mod io;
+pub mod marking;
 pub mod oracle;
 pub mod scenario;
 pub mod seeds;

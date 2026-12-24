@@ -6,6 +6,7 @@ use nc_core::pipeline::{FileSink, FileSource, Operator, Pipeline, Sink, Source};
 use nc_core::savepoint::{OpenMode, Storage};
 use nc_datagen::SplitMix64;
 use nc_dst::case::{self, case_strategy, run_case, run_strategy, CaseResult, FaultDraw, FlipRow, Region};
+use nc_dst::marking::{self, marking_strategy, Handler, MarkingCase, Slots, Step, StepKind};
 use nc_dst::scenario::{self, baseline, log_shape, order_violations, outputs, run_once, run_violations, Chain, Outcome, Partition, RunCfg, Scenario, BASELINE, HANG_LIMIT};
 use nc_dst::seeds::{case_runner, case_seeds, SimEnv};
 use nc_dst::stream::{self, StreamSpec};
@@ -579,7 +580,7 @@ fn engine(recs: &[WireRecord], slot_count: u64, name: &str) -> (Vec<WireRecord>,
 fn the_oracle_agrees_with_the_engine_on_the_golden_fixtures_and_generated_streams() {
     let mut streams = vec![("g1", nc_datagen::g1(), 3000), ("g3", nc_datagen::g3(), 3000)];
     for (i, seed) in case_seeds(11, 4).into_iter().enumerate() {
-        let spec = StreamSpec { seed, positions: 2000, slot_count: [40, 700, 3000, 1][i], zipf: i % 2 == 1, barrier_gap: 200, poison_per_mille: 20 };
+        let spec = StreamSpec { seed, positions: 2000, slot_count: [40, 700, 3000, 1][i], zipf: i % 2 == 1, barrier_gap: 200, poison_per_mille: 20, tick_per_mille: 10 };
         streams.push(("gen", stream::generate(&spec), spec.slot_count));
     }
     for (k, (name, recs, n)) in streams.into_iter().enumerate() {
@@ -605,7 +606,7 @@ fn the_oracle_agrees_with_the_engine_on_the_golden_fixtures_and_generated_stream
 // @spec NC-DST-SIM-ORACLE-006, NC-DST-SIM-ORACLE-007
 #[test]
 fn generated_streams_carry_every_record_kind_at_the_stated_rates() {
-    let spec = StreamSpec { seed: 3, positions: 200_000, slot_count: 1000, zipf: false, barrier_gap: 200, poison_per_mille: 20 };
+    let spec = StreamSpec { seed: 3, positions: 200_000, slot_count: 1000, zipf: false, barrier_gap: 200, poison_per_mille: 20, tick_per_mille: 10 };
     let recs = stream::generate(&spec);
     let data: Vec<&WireRecord> = recs.iter().filter(|r| !nc_core::validate::is_control(r.status_flag)).collect();
     let rate = |f: &dyn Fn(&WireRecord) -> bool| data.iter().filter(|r| f(r)).count() as f64 / data.len() as f64;
@@ -760,7 +761,7 @@ fn the_export_is_the_valid_image_with_the_greatest_epoch() {
 #[test]
 fn every_partition_batch_and_ring_issues_the_baselines_operations_and_drains_at_barriers_and_ticks() {
     assert_eq!(BASELINE, RunCfg { partition: Partition::P3, batch: 4096, ring: 1024, verify: false, tick: false });
-    let spec = StreamSpec { seed: 8, positions: 1500, slot_count: 700, zipf: false, barrier_gap: 50, poison_per_mille: 20 };
+    let spec = StreamSpec { seed: 8, positions: 1500, slot_count: 700, zipf: false, barrier_gap: 50, poison_per_mille: 20, tick_per_mille: 10 };
     let scen = Scenario::new(stream::generate(&spec), 700, fraud());
     assert!(!scen.ticks.is_empty());
     let (bw, base) = baseline(&scen, Some(HANG_LIMIT)).unwrap();
@@ -990,4 +991,189 @@ fn a_flipped_slab_bit_sends_its_alert_to_unclaimed_with_blob_crc_mismatch() {
     let unclaimed = String::from_utf8(unclaimed).unwrap();
     assert_eq!((stats.unclaimed, stats.alerts_out), (1, egress.len() as u64 - 1), "{unclaimed}");
     assert_eq!(unclaimed, format!("{{\"egress_index\":0,\"reason\":\"blob_crc_mismatch\",\"sequence_id\":{},\"domain_id\":{}}}\n", egress[0].sequence_id, egress[0].domain_id));
+}
+
+// ----------------------------------------------------------------------------- marking handlers
+
+/// `NC_SIM_CASES` marking cases (sim-design §7.4) from `NC_SIM_SEED`.
+// @spec NC-DST-SIM-FAULT-005, NC-DST-SIM-ORACLE-014, NC-DST-SIM-ORACLE-015, NC-DST-SIM-ORACLE-016, NC-DST-SIM-ORACLE-019, NC-DST-SIM-ORACLE-021
+#[test]
+fn marking_suite_commits_what_the_whole_table_mark_commits() {
+    let env = env();
+    let chain = fraud();
+    let reaches = std::sync::Mutex::new(Vec::new());
+    let report = suite::run_suite_of(env, marking_strategy(), &|c| {
+        let (r, reach) = marking::run_marking_case(c, &chain, Some(HANG_LIMIT));
+        reaches.lock().unwrap().push(reach);
+        r
+    });
+    assert_eq!(report.ran, env.cases);
+    let lines = report.failure_lines("marking_suite_commits_what_the_whole_table_mark_commits");
+    assert!(report.failed.is_empty(), "{} of {} marking cases failed:\n{}", report.failed.len(), report.ran, lines.join("\n"));
+    let reaches = reaches.into_inner().unwrap();
+    println!("nc-dst: marking: {}; {} cases with a partial commit after a TICK", report.results_line(suite::platform()), reaches.iter().filter(|r| r.partial > 0).count());
+    let missed = marking::missed_floors(report.ran, &reaches);
+    assert!(missed.is_empty(), "{missed:?}");
+}
+
+fn draw_marking(seed: u64) -> MarkingCase {
+    marking_strategy().new_tree(&mut case_runner(seed)).unwrap().current()
+}
+
+// @spec NC-DST-SIM-ORACLE-014
+#[test]
+fn a_marking_case_is_a_function_of_its_seed_at_the_stated_rates() {
+    let n = 2000;
+    let cases: Vec<MarkingCase> = case_seeds(3, n).into_iter().map(draw_marking).collect();
+    assert_eq!(cases[1], draw_marking(case_seeds(3, 2)[1]));
+    let share = |f: &dyn Fn(&MarkingCase) -> bool| cases.iter().filter(|c| f(c)).count() as f64 / n as f64;
+    assert!((0.10..0.15).contains(&share(&|c| c.stream.slot_count <= 64)));
+    assert!((0.58..0.67).contains(&share(&|c| c.stream.slot_count > 1024)));
+    assert!(cases.iter().all(|c| (1..=6000).contains(&c.stream.slot_count) && c.stream.positions <= 1200));
+    assert!(cases.iter().all(|c| [20, 50].contains(&c.stream.barrier_gap) && (1..=3).contains(&c.faults.len()) && c.runs.iter().all(|r| !r.tick)));
+    let recs = stream::generate(&StreamSpec { seed: 3, positions: 100_000, slot_count: 1000, zipf: false, barrier_gap: 50, poison_per_mille: 20, tick_per_mille: 50 });
+    let ticks = recs.iter().filter(|r| r.status_flag == status::TICK).count();
+    assert!((4_500..5_500).contains(&ticks), "{ticks} TICKs in 100,000 positions");
+}
+
+/// A table of `slots` slots holding distinct bytes.
+fn some_table(slots: u64) -> nc_core::state::StateTable {
+    let t = nc_core::state::StateTable::new(slots);
+    (0..slots as u32).for_each(|d| t.write_slot(d, &[d as u8 ^ 0x5A; 64]));
+    t
+}
+
+// @spec NC-DST-SIM-ORACLE-017
+#[test]
+fn a_marking_cases_handler_is_a_function_of_seed_tick_and_table() {
+    let run = |seed: u64, first: u8| {
+        let t = some_table(300);
+        t.write_slot(0, &[first; 64]);
+        let done: Vec<Vec<Step>> = (1..=200).map(|tick| marking::steps(seed, tick, &t)).collect();
+        (done, t.as_bytes().to_vec())
+    };
+    let a = run(9, 1);
+    assert_eq!(a, run(9, 1));
+    assert_ne!(a.0, run(10, 1).0);
+    assert_ne!(a.1, run(9, 2).1);
+    let n = |f: &dyn Fn(&Vec<Step>) -> bool| a.0.iter().filter(|s| f(s)).count();
+    assert!((30..70).contains(&n(&|s| s.is_empty())), "about a quarter of the TICKs do no step");
+    assert!((4..25).contains(&n(&|s| s.iter().any(|s| s.kind == StepKind::Load))), "about one in sixteen loads");
+    assert!(a.0.iter().all(|s| s.len() <= 9 && s.iter().all(|s| s.changed == StepKind::WRITES.contains(&s.kind))));
+}
+
+/// Six epochs over ten pages: before CHECKPOINT `e` stand a record on page 0 and TICK `e`.
+fn six_epochs() -> Scenario {
+    let rec = |status_flag: u8, sequence_id: u64| {
+        let mut r: WireRecord = bytemuck::Zeroable::zeroed();
+        r.status_flag = status_flag;
+        r.sequence_id = sequence_id;
+        r.timestamp_ns = 1_700_000_000_000_000_000 + sequence_id;
+        r
+    };
+    let mut v = Vec::new();
+    for e in 1..=6 {
+        v.push(WireRecord { layout_id: layout::FRAUD_AUTH, category_code: 5411, primary_value: 100, domain_id: e as u32, ..rec(status::NORMAL, e) });
+        v.push(rec(status::TICK, e));
+        v.push(rec(status::CHECKPOINT, e));
+    }
+    v.push(rec(status::END_OF_STREAM, 0));
+    Scenario::new(v, 640, fraud())
+}
+
+/// At TICK 3 (or after a restart at every TICK) writes slot 300, on page 4, which nothing else
+/// marks: through `write_slot`, or by a pointer taken from slot 0 when `unmarked` says so.
+fn page_4(unmarked: fn(usize) -> bool) -> Handler {
+    Arc::new(move |started, tick, table: &dyn Slots| {
+        if tick < 3 {
+            return Vec::new();
+        }
+        let bytes = [tick as u8; 64];
+        if unmarked(started) {
+            // SAFETY: slot 300 lies in the same allocation as slot 0 (640 slots), and no other
+            // thread touches the table while the handler runs.
+            unsafe { table.slot(0).as_ptr().cast::<[u8; 64]>().add(300).write(bytes) };
+        } else {
+            table.write_slot(300, &bytes);
+        }
+        Vec::new()
+    })
+}
+
+// @spec NC-DST-SIM-ORACLE-018
+#[test]
+fn a_write_without_a_mark_is_reported_at_the_commit_that_lacks_it() {
+    let scen = six_epochs();
+    let sound = marking::compare_kinds(&scen, BASELINE, &page_4(|_| false), Some(HANG_LIMIT));
+    assert_eq!(sound.reference.obs.images.len(), 6);
+    assert_eq!(sound.failures, Vec::<String>::new());
+    let bad = marking::compare_kinds(&scen, BASELINE, &page_4(|_| true), Some(HANG_LIMIT)).failures;
+    assert!(bad.iter().any(|f| f.starts_with("image of epoch 3 in /sim/sp.a differs")), "{bad:?}");
+    assert!(!bad.iter().any(|f| f.contains("epoch 1 ") || f.contains("epoch 2 ")), "{bad:?}");
+}
+
+// @spec NC-DST-SIM-ORACLE-020
+#[test]
+fn a_write_without_a_mark_after_a_restart_is_reported_under_faults_only() {
+    let scen = six_epochs();
+    let crash = || vec![(Trigger::Point(Point::Synced, 3), Fault::Crash)];
+    let faulted = |h: &Handler| {
+        let free = marking::compare_kinds(&scen, BASELINE, h, Some(HANG_LIMIT));
+        assert_eq!(free.failures, Vec::<String>::new());
+        let r = marking::compare_faulted(&scen, crash(), &[BASELINE], h, &free, 1, Some(HANG_LIMIT));
+        assert_eq!(r.counters.crashes, 1);
+        r.failures
+    };
+    assert_eq!(faulted(&page_4(|_| false)), Vec::<String>::new());
+    // Epoch 4 rewrites the file of unknown content whole; epoch 5 is the restored file's.
+    let bad = faulted(&page_4(|started| started > 0));
+    assert!(bad.iter().any(|f| f.starts_with("run 1: image of epoch 5 in /sim/sp.a differs")), "{bad:?}");
+}
+
+// @spec NC-DST-SIM-ORACLE-019
+#[test]
+fn the_floors_hold_for_a_whole_suite_and_not_for_one_case() {
+    let full = marking::Reach { done: StepKind::ALL.into(), idle_tick: true, partial: 1, alone: StepKind::WRITES.into() };
+    let blind = marking::Reach::default();
+    let suite = |sound: usize| (0..64).map(|i| if i < sound { full.clone() } else { blind.clone() }).collect::<Vec<_>>();
+    assert_eq!(marking::missed_floors(64, &suite(16)), Vec::<String>::new());
+    assert_eq!(marking::missed_floors(64, &suite(15)).len(), 1, "partial commits in fewer than a quarter");
+    assert_eq!(marking::missed_floors(64, &suite(0)).len(), 6 + 1 + 1 + 4);
+    assert_eq!(marking::missed_floors(1, &[blind]), Vec::<String>::new());
+    // The reach is read off a real run: page 4 is written by a step that nothing else covers.
+    let scen = six_epochs();
+    let h: Handler = Arc::new(|_, tick, table: &dyn Slots| {
+        table.write_slot(300, &[tick as u8; 64]);
+        vec![Step { kind: StepKind::Write, slot: 300, changed: true }]
+    });
+    let free = marking::compare_kinds(&scen, BASELINE, &h, Some(HANG_LIMIT));
+    let r = marking::reach(&scen, &free.marking, &free.ticks);
+    assert_eq!((r.partial, r.alone, r.idle_tick), (4, [StepKind::Write].into(), false));
+    let r = marking::reach(&scen, &free.reference, &free.ticks);
+    assert_eq!(r.partial, 0, "the reference run leaves out no page");
+}
+
+// @spec NC-DST-SIM-ORACLE-021
+#[test]
+fn the_checks_of_every_run_apply_to_a_marking_run() {
+    let scen = six_epochs();
+    let (r, _) = marking::run_kind(&SimWorld::new(), &scen, BASELINE, &page_4(|_| false), marking::Kind::Marking, 0, Some(HANG_LIMIT));
+    assert_eq!(marking::run_failures(&r, &scen), Vec::<String>::new());
+    assert_eq!((r.obs.tick_calls.len(), r.obs.header_writes.len()), (6, 6), "the observations the drain checks read");
+    let cfg = RunCfg { batch: 1, ..BASELINE };
+    let broken = |f: &dyn Fn(&mut scenario::RunResult)| {
+        let (mut r, _) = marking::run_kind(&SimWorld::new(), &scen, cfg, &page_4(|_| false), marking::Kind::Marking, 0, Some(HANG_LIMIT));
+        f(&mut r);
+        marking::run_failures(&r, &scen)
+    };
+    assert_eq!(broken(&|_| ()), Vec::<String>::new());
+    assert_eq!(broken(&|r| r.obs.tick_calls[0].0 += 2).len(), 1, "RUN-011");
+    assert_eq!(broken(&|r| r.obs.header_writes[2].t += 2).len(), 1, "RUN-010");
+    assert_eq!(broken(&|r| r.outcome = Outcome::Hang).len(), 1, "RUN-008");
+    assert!(!broken(&|r| r.obs.log.retain(|o| o.method != Method::SyncData)).is_empty(), "STOR-011, STOR-012");
+    // RUN-006, RUN-012: a failed marking case is shrunk and reported with its reproduction line.
+    let report = suite::run_suite_of(SimEnv { seed: 5, cases: 6 }, marking_strategy(), &|c: &MarkingCase| CaseResult { failures: if c.stream.positions > 300 { vec!["x".into()] } else { vec![] }, ..Default::default() });
+    assert!(report.ran == 6 && !report.failed.is_empty() && report.failed.iter().all(|f| f.case.stream.positions > 300));
+    let lines = report.failure_lines("marking_suite").join("\n");
+    assert!(lines.contains("shrunk case: marking case:") && lines.contains("NC_SIM_CASES=1 cargo test -p nanocrick-dst --test sim marking_suite"), "{lines}");
 }

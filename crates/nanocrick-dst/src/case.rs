@@ -129,7 +129,7 @@ pub fn run_strategy() -> impl Strategy<Value = RunCfg> {
 pub fn case_strategy() -> impl Strategy<Value = Case> {
     let slots = prop_oneof![1u64..=64, 65u64..=1024, 1025u64..=3000];
     let stream = (any::<u64>(), 0usize..=2000, slots, any::<bool>(), prop::sample::select(vec![50u64, 200, 1000]))
-        .prop_map(|(seed, positions, slot_count, zipf, barrier_gap)| StreamSpec { seed, positions, slot_count, zipf, barrier_gap, poison_per_mille: 20 });
+        .prop_map(|(seed, positions, slot_count, zipf, barrier_gap)| StreamSpec { seed, positions, slot_count, zipf, barrier_gap, poison_per_mille: 20, tick_per_mille: 10 });
     let fault = (any::<bool>(), any::<bool>(), any::<u64>(), any::<u64>()).prop_map(|(torn, at_point, pick, byte_pick)| FaultDraw { torn, at_point, pick, byte_pick });
     let flip = prop::option::weighted(
         0.25,
@@ -500,7 +500,7 @@ pub fn restore_flip(scen: &Scenario, want: &Outputs, row: FlipRow, region: Regio
 /// A slow-sink stream (sim-design §5.2): the case stream generator with at least one poison
 /// record in every eight data positions.
 pub fn slow_sink_stream(seed: u64) -> StreamSpec {
-    StreamSpec { seed, positions: 1500, slot_count: 500, zipf: false, barrier_gap: 200, poison_per_mille: 160 }
+    StreamSpec { seed, positions: 1500, slot_count: 500, zipf: false, barrier_gap: 200, poison_per_mille: 160, tick_per_mille: 10 }
 }
 
 /// One slow-sink case: `stalls` on the run under `cfg`; the run must return `Ok` and match the

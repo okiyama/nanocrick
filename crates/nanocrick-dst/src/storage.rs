@@ -1,6 +1,6 @@
 //! `SimStorage` (sim-design §4.1): the `Storage` seam of the savepoint store over files held in
 //! memory by a `SimWorld`, with the operation log and the storage faults of the fault plan.
-use crate::world::{sim_crash, Fault, HeaderWrite, Method, Mode, OpEntry, SimWorld, Trigger, WorldState};
+use crate::world::{sim_crash, Fault, HeaderWrite, Image, Method, Mode, OpEntry, Point, SimWorld, Trigger, WorldState};
 use nc_abi::{bytemuck, SavepointHeader};
 use nc_core::savepoint::{OpenMode, Storage};
 use std::io::{Error, ErrorKind, Result};
@@ -104,6 +104,19 @@ fn finish<T>(w: &mut WorldState, d: &Decision, v: Result<T>) -> Result<T> {
     }
 }
 
+/// Where operation `index` is the last of a commit, keeps the file the commit left.
+fn keep_image(w: &mut WorldState, index: u64) {
+    let last = matches!(w.run.points.last(), Some((Point::Synced | Point::DirSynced, _, i)) if *i == index);
+    if !(w.keep_images && last) {
+        return;
+    }
+    let Some(h) = w.run.header_writes.last() else { return };
+    let (epoch, path) = (h.epoch_id, if h.path.extension().is_some_and(|e| e == "tmp") { h.path.with_extension("") } else { h.path.clone() });
+    if let Some(bytes) = w.files.get(&path).cloned() {
+        w.run.images.push(Image { epoch, path, index, bytes });
+    }
+}
+
 impl SimStorage {
     fn bytes<'a>(w: &'a mut WorldState, f: &SimFile) -> Result<&'a mut Vec<u8>> {
         w.files.inodes.get_mut(&f.inode).ok_or_else(|| not_found(&f.path))
@@ -199,7 +212,8 @@ impl Storage for SimStorage {
     fn sync_data(&mut self, f: &mut SimFile) -> Result<()> {
         let t = self.world.clock();
         let mut w = self.world.lock();
-        let (_, d) = begin(&mut w, t, Method::SyncData, &f.path, 0, 0, None)?;
+        let (index, d) = begin(&mut w, t, Method::SyncData, &f.path, 0, 0, None)?;
+        keep_image(&mut w, index);
         finish(&mut w, &d, Ok(()))
     }
 
@@ -227,7 +241,8 @@ impl Storage for SimStorage {
     fn sync_dir(&mut self, dir: &Path) -> Result<()> {
         let t = self.world.clock();
         let mut w = self.world.lock();
-        let (_, d) = begin(&mut w, t, Method::SyncDir, dir, 0, 0, None)?;
+        let (index, d) = begin(&mut w, t, Method::SyncDir, dir, 0, 0, None)?;
+        keep_image(&mut w, index);
         finish(&mut w, &d, Ok(()))
     }
 

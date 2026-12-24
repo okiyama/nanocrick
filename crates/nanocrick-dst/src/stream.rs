@@ -18,6 +18,8 @@ pub struct StreamSpec {
     pub barrier_gap: u64,
     /// Out of every 1000 data positions, how many are poison (`0xEE`); the property cases use 20.
     pub poison_per_mille: u64,
+    /// Out of every 1000 positions that hold no CHECKPOINT, how many are TICKs; the property cases use 10.
+    pub tick_per_mille: u64,
 }
 
 const BASE_TS: u64 = 1_700_000_000_000_000_000;
@@ -53,7 +55,7 @@ fn per_mille(x: u64, pm: u64) -> bool {
 /// 1% out of range, 1% amounts above 500,000 and 1% negative, 2% travel geo values, 1% late by
 /// 120 s and 0.5% zero timestamps, poison records at `poison_per_mille`, 0.5% an invalid status, a
 /// corrupted CRC or a wrong layout id, CRC present with probability ½; CHECKPOINTs at a mean gap
-/// of `barrier_gap` with increasing epochs (2% regressed), 1% valid TICKs with distinct ids; and a
+/// of `barrier_gap` with increasing epochs (2% regressed), valid TICKs with distinct ids at `tick_per_mille`; and a
 /// final valid CHECKPOINT and END_OF_STREAM.
 // @spec NC-DST-SIM-ORACLE-006, NC-DST-SIM-ORACLE-007
 pub fn generate(spec: &StreamSpec) -> Vec<WireRecord> {
@@ -85,7 +87,7 @@ pub fn generate(spec: &StreamSpec) -> Vec<WireRecord> {
             out.push(control(status::CHECKPOINT, seq, ts, crc));
             continue;
         }
-        if per_mille(c >> 16, 10) {
+        if per_mille(c >> 16, spec.tick_per_mille) {
             tick_id += 1;
             out.push(control(status::TICK, tick_id, ts, crc));
             continue;

@@ -1,5 +1,5 @@
 //! Stage threads, SPSC stage rings, barriers and the terminal stage (runtime-design §2–4).
-use super::{current_record, set_current_record, violation_of, Config, OpInfo, OpenStore, Operator, RunReport, Sink, Source, StopReason, TickHandler, Verdict, DROP, EMIT, PASS, REJECT};
+use super::{current_record, set_current_record, violation_of, Config, MarkingTable, OpInfo, OpenStore, Operator, RunReport, Sink, Source, StopReason, Tick, Verdict, DROP, EMIT, PASS, REJECT};
 use crate::forms::{dlq_record, egress_record};
 use crate::restore::{check_ingress, prepare_sinks};
 use crate::savepoint::{CommitHeader, Committer, Expect};
@@ -434,7 +434,7 @@ struct Terminal<'s> {
     stop_at: Option<u64>,
     ack: Option<SyncSender<Ack>>,
     halted: &'s AtomicBool,
-    tick: Option<Box<dyn TickHandler>>,
+    tick: Option<Tick>,
 }
 
 impl Terminal<'_> {
@@ -531,12 +531,18 @@ impl Terminal<'_> {
                     if let Some(h) = self.tick.as_mut() {
                         let state = self.state;
                         let (t, ts) = (e.rec.sequence_id, e.rec.timestamp_ns);
-                        if catch_unwind(AssertUnwindSafe(|| h.on_tick(t, ts, state))).is_err() {
+                        let ticked = catch_unwind(AssertUnwindSafe(|| match h {
+                            Tick::Whole(h) => h.on_tick(t, ts, state),
+                            Tick::Marking(h) => h.on_tick(t, ts, &MarkingTable::new(state, own)),
+                        }));
+                        if ticked.is_err() {
                             let err = NcError::new("NC-E-INVARIANT", format!("tick handler panicked on tick {t}"));
                             return Err(StageErr::Fault(err, Some(e.index)));
                         }
-                        // The handler's writes bypass every private dirty bitmap.
-                        state.mark_all_dirty();
+                        if matches!(self.tick, Some(Tick::Whole(_))) {
+                            // The handler's writes bypass every private dirty bitmap.
+                            state.mark_all_dirty();
+                        }
                     }
                     if let Some(a) = &self.ack {
                         a.send(Ack::Ticked).map_err(|_| StageErr::Aborted)?;
@@ -682,7 +688,7 @@ pub(super) fn run(
     mut dlq: Box<dyn Sink>,
     ops: Vec<Box<dyn Operator>>,
     infos: Vec<OpInfo>,
-    tick: Option<Box<dyn TickHandler>>,
+    tick: Option<Tick>,
 ) -> Result<RunReport, NcError> {
     let state = StateTable::new(cfg.slot_count);
     let restore = phases::start(Phase::Restore);

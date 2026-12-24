@@ -5,7 +5,7 @@ use crate::storage::SimStorage;
 use crate::stream::{predicted_epochs, tick_indices};
 use crate::world::{Method, OpEntry, RunObs, SimWorld, SinkKind};
 use nc_abi::{bytemuck, layout, profile, SavepointHeader, WireRecord};
-use nc_core::pipeline::{Operator, Pipeline, RunReport};
+use nc_core::pipeline::{Operator, Pipeline, PipelineBuilder, RunReport};
 use nc_core::savepoint::validate_bytes;
 use nc_core::NcError;
 use std::collections::HashMap;
@@ -132,8 +132,11 @@ pub fn export(world: &SimWorld) -> Option<(Vec<u8>, SavepointHeader)> {
         .max_by_key(|(_, h)| h.epoch_id)
 }
 
-/// The pipeline of `cfg` over `world` and `scen`.
-pub fn pipeline(world: &SimWorld, scen: &Scenario, cfg: RunCfg, stop_at: Option<u64>) -> Result<Pipeline, NcError> {
+/// Registers a tick handler on a run's builder.
+pub type AddHandler<'a> = &'a dyn Fn(PipelineBuilder) -> PipelineBuilder;
+
+/// The pipeline of `cfg` over `world` and `scen`, with `add` applied to its builder last.
+pub fn pipeline(world: &SimWorld, scen: &Scenario, cfg: RunCfg, stop_at: Option<u64>, add: AddHandler) -> Result<Pipeline, NcError> {
     let ops = (scen.chain)();
     let sizes = match cfg.partition {
         Partition::P3 => vec![ops.len()],
@@ -163,7 +166,7 @@ pub fn pipeline(world: &SimWorld, scen: &Scenario, cfg: RunCfg, stop_at: Option<
     if let Some(e) = stop_at {
         b = b.stop_at_epoch(e);
     }
-    b.build()
+    add(b).build()
 }
 
 /// Runs one pipeline over `world`: predicts the epochs it commits, starts the run's operation
@@ -171,10 +174,16 @@ pub fn pipeline(world: &SimWorld, scen: &Scenario, cfg: RunCfg, stop_at: Option<
 /// on the calling thread), and returns what happened.
 // @spec NC-DST-SIM-RUN-008
 pub fn run_once(world: &SimWorld, scen: &Scenario, cfg: RunCfg, stop_at: Option<u64>, limit: Option<Duration>) -> RunResult {
+    run_with(world, scen, cfg, stop_at, limit, &|b| b)
+}
+
+/// [`run_once`] with `add` applied to the pipeline's builder.
+// @spec NC-DST-SIM-RUN-008
+pub fn run_with(world: &SimWorld, scen: &Scenario, cfg: RunCfg, stop_at: Option<u64>, limit: Option<Duration>, add: AddHandler) -> RunResult {
     let (start, restored_epoch) = export(world).map_or((0, 0), |(_, h)| (h.ingress_record_offset, h.epoch_id));
     let epochs = predicted_epochs(&scen.stream, scen.slot_count, start, restored_epoch, stop_at);
     world.begin_run(epochs.clone(), scen.slot_count);
-    let outcome = match pipeline(world, scen, cfg, stop_at) {
+    let outcome = match pipeline(world, scen, cfg, stop_at, add) {
         Err(e) => Outcome::Returned(Err(e)),
         Ok(p) => match limit {
             None => match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| p.run())) {

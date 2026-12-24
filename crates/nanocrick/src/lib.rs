@@ -112,8 +112,8 @@ pub use nc_core::state::{DirtyBitmap, StateTable};
 
 #[cfg(feature = "fs")]
 pub use nc_core::pipeline::{
-    AccountRef, Algebra, FileSink, FileSource, OpInfo, Operator, Pipeline, PipelineBuilder, RunReport, Sink, SlotRef,
-    Source, StopReason, TickHandler, Verdict, DROP, EMIT, PASS, REJECT,
+    AccountRef, Algebra, FileSink, FileSource, MarkingTable, MarkingTickHandler, OpInfo, Operator, Pipeline,
+    PipelineBuilder, RunReport, Sink, SlotRef, Source, StopReason, TickHandler, Verdict, DROP, EMIT, PASS, REJECT,
 };
 
 /// The crate README's code blocks, compiled as doctests (its quickstart is `no_run`: it reads
@@ -128,7 +128,7 @@ pub mod prelude {
 
     #[cfg(feature = "fs")]
     pub use crate::{
-        Algebra, FileSink, FileSource, OpInfo, Operator, Pipeline, RunReport, Sink, SlotRef, Source, StopReason,
-        TickHandler, Verdict, DROP, EMIT, PASS, REJECT,
+        Algebra, FileSink, FileSource, MarkingTable, MarkingTickHandler, OpInfo, Operator, Pipeline, RunReport,
+        Sink, SlotRef, Source, StopReason, TickHandler, Verdict, DROP, EMIT, PASS, REJECT,
     };
 }

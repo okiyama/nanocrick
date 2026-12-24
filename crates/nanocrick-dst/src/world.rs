@@ -240,6 +240,19 @@ pub struct HeaderWrite {
     pub header: [u8; 128],
 }
 
+/// A savepoint file as a commit left it (sim-design §7.4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Image {
+    /// The epoch in the header the commit wrote.
+    pub epoch: u64,
+    /// `B.a` or `B.b`.
+    pub path: PathBuf,
+    /// The log index of the commit's last operation.
+    pub index: u64,
+    /// The whole file.
+    pub bytes: Vec<u8>,
+}
+
 /// What the harness observed in one run.
 #[derive(Clone, Debug, Default)]
 pub struct RunObs {
@@ -259,6 +272,8 @@ pub struct RunObs {
     pub points: Vec<(Point, u64, u64)>,
     /// Operations issued before the run's first `seek` (restore's operations).
     pub restore_ops: Option<u64>,
+    /// The file each commit left, where the world keeps images.
+    pub images: Vec<Image>,
 }
 
 /// The files: paths name inodes, so an open handle follows its file across `rename` and
@@ -318,6 +333,8 @@ pub struct WorldState {
     pub tracker: CommitTracker,
     /// The case's counters.
     pub counters: Counters,
+    /// Keep the file of every commit in `RunObs::images`.
+    pub keep_images: bool,
 }
 
 struct Shared {

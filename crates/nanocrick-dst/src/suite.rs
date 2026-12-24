@@ -10,35 +10,47 @@ use std::time::{Duration, Instant};
 /// Shrink steps per failed case (each step runs the case once).
 pub const SHRINK_STEPS: usize = 64;
 
+/// A case a suite runs: one line describes it in a report.
+pub trait SuiteCase: Clone + std::fmt::Debug {
+    /// One line describing the case.
+    fn summary(&self) -> String;
+}
+
+impl SuiteCase for Case {
+    fn summary(&self) -> String {
+        Case::summary(self)
+    }
+}
+
 /// A failed case as reported.
 #[derive(Clone, Debug)]
-pub struct Failure {
+pub struct Failure<C = Case> {
     /// The case index.
     pub index: u64,
     /// The case seed.
     pub seed: u64,
     /// The shrunk case.
-    pub case: Case,
+    pub case: C,
     /// The shrunk case's violations.
     pub failures: Vec<String>,
 }
 
 /// The outcome of a suite.
 #[derive(Clone, Debug)]
-pub struct Report {
+pub struct Report<C = Case> {
     /// The suite's seed and case count.
     pub env: SimEnv,
     /// Cases run (every case runs).
     pub ran: u64,
     /// Failed cases, shrunk.
-    pub failed: Vec<Failure>,
+    pub failed: Vec<Failure<C>>,
     /// Faults and detections over every case.
     pub counters: Counters,
     /// Wall time of the suite.
     pub wall: Duration,
 }
 
-impl Report {
+impl<C: SuiteCase> Report<C> {
     /// The report lines of every failed case (sim-design §3.1): `nc-dst: case <i> failed: seed
     /// <seed> (<hex>)`, the shrunk case's summary and violations, and the reproduction line.
     // @spec NC-DST-SIM-RUN-006
@@ -84,8 +96,13 @@ pub fn platform() -> &'static str {
 /// case is shrunk (its value tree's `simplify` / `complicate`, at most [`SHRINK_STEPS`] runs).
 // @spec NC-DST-SIM-RUN-004, NC-DST-SIM-RUN-005, NC-DST-SIM-RUN-012
 pub fn run_suite(env: SimEnv, run: &dyn Fn(&Case) -> CaseResult) -> Report {
+    run_suite_of(env, case_strategy(), run)
+}
+
+/// [`run_suite`] over the cases of `strategy`.
+// @spec NC-DST-SIM-RUN-004, NC-DST-SIM-RUN-005, NC-DST-SIM-RUN-012, NC-DST-SIM-ORACLE-014
+pub fn run_suite_of<C: SuiteCase>(env: SimEnv, strategy: impl Strategy<Value = C>, run: &dyn Fn(&C) -> CaseResult) -> Report<C> {
     let t0 = Instant::now();
-    let strategy = case_strategy();
     let mut counters = Counters::default();
     let mut failed_trees = Vec::new();
     let mut ran = 0;

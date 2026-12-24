@@ -179,7 +179,7 @@ fn a_tick_drains_every_stage_then_runs_the_handler_once_on_the_terminal_stage() 
     }
 }
 
-// @spec NC-CORE-RT-027, NC-CORE-STATE-006
+// @spec NC-CORE-RT-027, NC-CORE-RT-085, NC-CORE-STATE-006
 #[test]
 fn handler_writes_reach_in_place_commits_and_survive_a_restore() {
     let recs = ingress();
