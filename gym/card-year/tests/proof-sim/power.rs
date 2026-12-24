@@ -700,7 +700,6 @@ fn attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_
 
 // @spec NC-GYM-CARD-PROOF-514
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_report_of_attack_power_passes_and_prints_the_cuts_of_its_controls_apart() {
     let report = power(&context("power-suite-printed", Scale::Fast)).unwrap();
     let text = report.render();

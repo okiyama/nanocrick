@@ -1189,7 +1189,6 @@ fn attack_sim_runs_one_case_alone_by_its_id_and_knows_no_other() {
 
 // @spec NC-GYM-CARD-PROOF-297
 #[test]
-#[ignore = "needs lane proof-kill"]
 fn the_report_of_attack_sim_passes_and_prints_how_each_stall_ended() {
     let report = sim(&context("suite-printed", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());

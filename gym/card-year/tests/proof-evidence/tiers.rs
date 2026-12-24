@@ -193,7 +193,6 @@ fn one_case_runs_alone_and_the_cases_left_out_do_not_fail_it() {
 // Against a binary that does nothing, no round of N11(b) can come out right.
 // @spec NC-GYM-CARD-PROOF-525
 #[test]
-#[ignore = "waits for lane proof-attacks: the suite engine is not written"]
 fn a_failed_round_of_two_processes_started_at_once_is_marked_not_replayable() {
     let dir = scratch("tier-rounds");
     executable(&dir.join("card-year"), "exit 0\n");
