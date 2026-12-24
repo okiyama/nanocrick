@@ -403,7 +403,8 @@ pub trait Source: Send {
 pub trait Sink: Send {
     /// Appends `recs`.
     fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError>;
-    /// Makes the pushed records durable and returns the sink's record count.
+    /// Makes the pushed records durable and returns the sink's record count. `Ok(n)` is a promise the
+    /// committer builds on: the savepoint written next counts these `n` records. An error ends the run.
     fn sync(&mut self) -> Result<u64, NcError>;
     /// Cuts the sink to its first `record_count` records.
     fn truncate(&mut self, record_count: u64) -> Result<(), NcError>;

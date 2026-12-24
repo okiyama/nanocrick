@@ -496,13 +496,14 @@ fn a_directory_that_cannot_be_opened_fails_the_opening_call(subject: Subject) ->
     };
     for first in ["truncate", "push", "sync"] {
         let mut sink = subject.open(&path).map_err(|e| e.detail)?;
-        for call in [first, "push", "sync"] {
+        for (i, call) in [first, "push", "sync"].into_iter().enumerate() {
             let done = match call {
                 "truncate" => sink.truncate(0),
                 "push" => sink.push(&[data(1, 0)]),
                 _ => sink.sync().map(drop),
             };
-            let named = (call == first).then_some(dir.0.as_path());
+            // Only the opening call has to name the directory; a failed `sync` has closed the sink.
+            let named = (i == 0).then_some(dir.0.as_path());
             io_error(&format!("{call} of a lazy sink whose first call was {first}"), done, named)?;
         }
         same("the length", std::fs::metadata(&path).map_or(0, |m| m.len()), 0)?;

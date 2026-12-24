@@ -457,7 +457,8 @@ impl Terminal<'_> {
         Ok(())
     }
     /// Flushes and syncs both sinks before a commit or a stop; after a halt the stage stops here
-    /// instead, with no sync and no commit.
+    /// instead, with no sync and no commit. The first error of a push or a sync ends the run.
+    // @spec NC-CORE-RT-113, NC-CORE-RT-118
     fn flush_sync(&mut self) -> Result<(u64, u64), StageErr> {
         if self.halted.load(Ordering::SeqCst) {
             return Err(StageErr::Aborted);

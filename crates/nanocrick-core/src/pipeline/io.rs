@@ -81,12 +81,23 @@ impl Source for FileSource {
     }
 }
 
-/// Appends whole records; `sync` is `fdatasync`; `truncate(n)` sets the length to `n * 128`.
+/// Appends whole records; `truncate(n)` sets the length to `n * 128`.
+///
+/// `sync` is `fdatasync`, and the first one also makes the file's name durable: it then calls `fsync`
+/// on the directory that holds the file. The directory is found and opened together with the file
+/// (symbolic links resolved), so it must allow opening for reading. Directories above it, and links
+/// to the file, are the caller's to sync. A `sync` that fails closes the sink for good: every later
+/// `push`, `sync` and `truncate` is `NC-E-IO`, because after a failed sync the kernel may answer the
+/// next one with success although records are lost.
 pub struct FileSink {
     /// `None` only for a sink made by `open_lazy` that has not been used yet.
     file: Option<File>,
     path: PathBuf,
     records: u64,
+    /// The resolved directory of `file`, open until it is synced.
+    unsynced_dir: Option<(PathBuf, File)>,
+    /// A `sync` has failed.
+    closed: bool,
 }
 
 fn check_parent(path: &Path) -> Result<(), NcError> {
@@ -97,7 +108,8 @@ fn check_parent(path: &Path) -> Result<(), NcError> {
 }
 
 impl FileSink {
-    /// Opens (creating if missing, never truncating) the sink file.
+    /// Opens (creating if missing, never truncating) the sink file, and the directory that holds it
+    /// (`NC-E-IO` when that cannot be opened for reading).
     // @spec NC-CORE-STATE-044
     pub fn open(path: &Path) -> Result<FileSink, NcError> {
         let mut sink = FileSink::open_lazy(path)?;
@@ -108,29 +120,53 @@ impl FileSink {
     /// Like `open`, but creates nothing yet: the file is created (never truncated) by the first
     /// `push`, `sync` or `truncate`, and until then it counts as holding 0 records. The CLI opens
     /// its sinks this way, so a run that fails a check before the restore leaves no new sink file
-    /// behind (NC-CORE-RT-043). The parent directory is checked here (`NC-E-IO`).
+    /// behind (NC-CORE-RT-043). Only the existence of the parent directory is checked here (`NC-E-IO`).
     // @spec NC-CORE-STATE-044
     pub fn open_lazy(path: &Path) -> Result<FileSink, NcError> {
         check_parent(path)?;
-        Ok(FileSink { file: None, path: path.to_path_buf(), records: 0 })
+        Ok(FileSink { file: None, path: path.to_path_buf(), records: 0, unsynced_dir: None, closed: false })
     }
 
-    /// The sink file, opened (creating it if missing) on first use.
+    /// The sink file, opened (creating it if missing) on first use together with its directory.
+    // @spec NC-CORE-RT-114, NC-CORE-RT-117
     fn file(&mut self) -> Result<&mut File, NcError> {
         let file = match self.file.take() {
             Some(file) => file,
             None => {
                 let file = OpenOptions::new().read(true).append(true).create(true).open(&self.path).map_err(|e| NcError::io(self.path.display(), e))?;
-                self.records = file.metadata().map_err(|e| NcError::io(self.path.display(), e))?.len() / REC;
+                let records = file.metadata().map_err(|e| NcError::io(self.path.display(), e))?.len() / REC;
+                let resolved = std::fs::canonicalize(&self.path).map_err(|e| NcError::io(self.path.display(), e))?;
+                let dir = resolved.parent().unwrap_or(&resolved).to_path_buf();
+                let opened = File::open(&dir).map_err(|e| NcError::io(dir.display(), e))?;
+                self.unsynced_dir = Some((dir, opened));
+                self.records = records;
                 file
             }
         };
         Ok(self.file.insert(file))
     }
+
+    /// `NC-E-IO` once a `sync` has failed.
+    fn check_not_closed(&self) -> Result<(), NcError> {
+        if self.closed {
+            return Err(NcError::new("NC-E-IO", format!("{}: closed by an earlier failed sync", self.path.display())));
+        }
+        Ok(())
+    }
+
+    /// `fdatasync` of the file, then `fsync` of its directory unless that has been done.
+    fn sync_file_and_name(&mut self) -> Result<u64, NcError> {
+        self.file()?.sync_data().map_err(|e| NcError::io(self.path.display(), e))?;
+        if let Some((dir, opened)) = self.unsynced_dir.take() {
+            opened.sync_all().map_err(|e| NcError::io(dir.display(), e))?;
+        }
+        Ok(self.records)
+    }
 }
 
 impl Sink for FileSink {
     fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
+        self.check_not_closed()?;
         if recs.is_empty() {
             return Ok(());
         }
@@ -143,11 +179,15 @@ impl Sink for FileSink {
         self.records += recs.len() as u64;
         Ok(())
     }
+    // @spec NC-CORE-RT-110, NC-CORE-RT-111, NC-CORE-RT-112, NC-CORE-RT-115, NC-CORE-RT-116
     fn sync(&mut self) -> Result<u64, NcError> {
-        self.file()?.sync_data().map_err(|e| NcError::io(self.path.display(), e))?;
-        Ok(self.records)
+        self.check_not_closed()?;
+        let synced = self.sync_file_and_name();
+        self.closed = synced.is_err();
+        synced
     }
     fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
+        self.check_not_closed()?;
         self.file()?.set_len(record_count * REC).map_err(|e| NcError::io(self.path.display(), e))?;
         self.records = record_count;
         Ok(())
