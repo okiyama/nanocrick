@@ -8,6 +8,8 @@ use crate::proof::image::Image;
 use crate::proof::Suite;
 use crate::wire::{fields, reserved, SlotKind};
 use std::collections::BTreeSet;
+use std::sync::{Condvar, Mutex};
+use std::time::Duration;
 
 fn compare(run: &mut FakeRun, epochs: EpochSelection) -> Comparison {
     compare_core(&mut FakeModel::new(), &Plan, run, &epochs).expect("a comparison")
@@ -865,9 +867,8 @@ fn case_ids_are_unique_so_that_one_case_can_be_run_again() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-231
+// @spec NC-GYM-CARD-PROOF-231, NC-GYM-CARD-PROOF-458
 #[test]
-#[ignore = "waits for lane proof-compare: the judged assertion needs its own floor (PROOF-458)"]
 fn a_case_that_differs_or_compared_nothing_fails_the_suite() {
     let case = OracleCase { id: "short".into(), fixture: "short".into(), seed: None, epochs: All };
     let good = Comparison { compared: vec![1], not_committed: vec![], sinks_whole: Some(true), ..Comparison::default() };
@@ -884,4 +885,118 @@ fn a_case_that_differs_or_compared_nothing_fails_the_suite() {
         assert!(report.notes.iter().any(|n| n.starts_with(&count)), "{:?}", report.notes);
         assert_eq!(report.passed(), passes);
     }
+}
+
+/// A context that reaches no file and starts no process: these tests run their cases themselves.
+fn context(case: Option<&str>) -> SuiteContext {
+    SuiteContext { scale: Scale::Fast, binary: "none".into(), scratch: "none".into(), case: case.map(str::to_owned) }
+}
+
+fn case(id: &str) -> OracleCase {
+    OracleCase { id: id.into(), fixture: id.into(), seed: None, epochs: All }
+}
+
+fn agrees() -> (Comparison, String) {
+    (Comparison { compared: vec![1], sinks_whole: Some(true), ..Comparison::default() }, "agrees".into())
+}
+
+fn differs(id: &str) -> (Comparison, String) {
+    (Comparison { difference: Some(Difference::StateRoot { epoch_id: 1 }), ..agrees().0 }, format!("report of {id}"))
+}
+
+// @spec NC-GYM-CARD-PROOF-458
+#[test]
+fn the_floor_of_the_judged_assertion_is_the_number_of_cases_the_suite_ran() {
+    for n in 1..4u64 {
+        let report = oracle_with(&context(None), (0..n).map(|i| case(&format!("c{i}"))).collect(), &|_| Ok(agrees())).unwrap();
+        assert_eq!(report.assertions.values().map(|a| (a.evaluated, a.floor)).collect::<Vec<_>>(), [(n, n)]);
+        assert!(report.passed(), "{}", report.render());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-524
+#[test]
+fn a_suite_that_ran_no_case_does_not_pass() {
+    let mut report = oracle_with(&context(None), vec![], &|_| Ok(agrees())).unwrap();
+    assert!(!report.passed());
+    // Nor as a single case, to which no floor applies.
+    report.single_case = true;
+    assert!(!report.passed());
+}
+
+// @spec NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+#[test]
+fn a_suite_that_judged_fewer_cases_than_it_ran_does_not_pass_and_still_reports_the_others() {
+    let run = |c: &OracleCase| if c.id == "b" { Err(ProofError::new(74, "a disk is full")) } else { Ok(agrees()) };
+    let report = oracle_with(&context(None), ["a", "b", "c"].map(case).into(), &run).expect("a report of the other cases");
+    assert!(!report.passed());
+    assert_eq!((report.cases_passed, report.cases_failed), (2, 1));
+    let counts = report.assertions.values().next().unwrap();
+    assert_eq!((counts.evaluated, counts.floor), (2, 3), "a case without a comparison is not evaluated");
+    let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
+    assert!(failure.contains("a disk is full") && failure.contains("card-year attack oracle --scale fast --case b"), "{failure}");
+}
+
+// Each of two cases waits until the other has begun, which one thread alone never sees.
+// @spec NC-GYM-CARD-PROOF-413
+#[test]
+fn the_suite_runs_its_cases_on_more_than_one_thread() {
+    if std::thread::available_parallelism().map_or(1, usize::from) < 2 {
+        return;
+    }
+    let (begun, changed) = (Mutex::new(0), Condvar::new());
+    let report = oracle_with(&context(None), ["a", "b"].map(case).into(), &|c| {
+        let mut count = begun.lock().unwrap();
+        *count += 1;
+        changed.notify_all();
+        let (count, _) = changed.wait_timeout_while(count, Duration::from_secs(20), |n| *n < 2).unwrap();
+        Ok(if *count == 2 { agrees() } else { differs(&c.id) })
+    });
+    assert_eq!(report.unwrap().cases_passed, 2);
+}
+
+// Each case ends only after the one behind it has, so the cases end in the reverse of their order.
+// @spec NC-GYM-CARD-PROOF-413
+#[test]
+fn the_report_has_the_order_of_the_cases_whatever_order_they_end_in() {
+    if std::thread::available_parallelism().map_or(1, usize::from) < 3 {
+        return;
+    }
+    let (ended, changed) = (Mutex::new(vec![]), Condvar::new());
+    let ids = ["a", "b", "c"];
+    let report = oracle_with(&context(None), ids.map(case).into(), &|c| {
+        let behind = ids.len() - 1 - ids.iter().position(|id| *id == c.id).unwrap();
+        let guard = ended.lock().unwrap();
+        let (mut guard, _) = changed.wait_timeout_while(guard, Duration::from_secs(20), |e: &mut Vec<String>| e.len() < behind).unwrap();
+        guard.push(c.id.clone());
+        changed.notify_all();
+        Ok(differs(&c.id))
+    })
+    .unwrap();
+    assert_eq!(*ended.lock().unwrap(), ["c", "b", "a"]);
+    let notes = ids.iter().flat_map(|id| [format!("{id}: 1 epochs compared"), format!("report of {id}")]).collect::<Vec<_>>();
+    assert_eq!(report.notes, notes);
+    assert_eq!(report.failures.len(), 3);
+    assert!(report.failures.iter().zip(ids).all(|(f, id)| f.starts_with(&format!("case {id}:"))), "{:?}", report.failures);
+}
+
+// @spec NC-GYM-CARD-PROOF-524
+#[test]
+fn a_named_case_runs_alone_without_floors_and_an_unknown_one_is_a_usage_error() {
+    let ran = Mutex::new(vec![]);
+    let run = |c: &OracleCase| {
+        ran.lock().unwrap().push(c.id.clone());
+        Ok(if c.id == "b" { agrees() } else { differs(&c.id) })
+    };
+    let all = || Vec::from(["a", "b", "c"].map(case));
+    let report = oracle_with(&context(Some("b")), all(), &run).unwrap();
+    assert!(report.single_case && report.passed(), "{}", report.render());
+    assert_eq!(*ran.lock().unwrap(), ["b"]);
+    let report = oracle_with(&context(Some("a")), all(), &run).unwrap();
+    assert!(report.single_case && !report.passed());
+
+    ran.lock().unwrap().clear();
+    let e = oracle_with(&context(Some("d")), all(), &run).unwrap_err();
+    assert!(e.exit == 64 && e.message.contains('d'), "{e}");
+    assert!(ran.lock().unwrap().is_empty());
 }
