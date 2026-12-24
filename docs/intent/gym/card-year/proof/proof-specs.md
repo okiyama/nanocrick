@@ -225,7 +225,12 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-447** — If a topology flag is given together with `--kill-seed` or `--kill-at`, then `card-year run` shall exit 64.
 - [x] **NC-GYM-CARD-PROOF-571** — If `--keep-images` or `--pause-at` is given together with `--kill-seed` or `--kill-at`, then `card-year run` shall exit 64.
 - [x] **NC-GYM-CARD-PROOF-105** — When a kill run starts, it shall run the stream once uninterrupted, in a child process, with the default topology and in the directory `reference/`, before the first kill.
-- [x] **NC-GYM-CARD-PROOF-106** — When a kill run finds an existing directory of the name it is about to use, it shall remove that directory before it starts.
+- [ ] **NC-GYM-CARD-PROOF-106** — When a kill run finds an existing directory of the name it is about to use, it shall remove that directory before it starts, while it holds the lock on every file `life.lock`, `lock` and `command.lock` in the run directories in it.
+- [ ] **NC-GYM-CARD-PROOF-965** — If a file `life.lock`, `lock` or `command.lock` in a run directory inside the directory that a kill run is about to remove is still locked by another process after 60 seconds of waiting, then `card-year run` shall exit 75 with the code name `CARD-E-LOCKED`, name that run directory and leave every file as it was.
+- [ ] **NC-GYM-CARD-PROOF-966** — When the kill-run parent or `card-year attack barriers` starts a life, the file `life.lock` in the life's run directory shall be locked from before the life's process exists until that process has ended, also when the process that started it ends first.
+- [ ] **NC-GYM-CARD-PROOF-967** — When the process that started a life of a kill run or of `card-year attack barriers` ends, in whatever way, while the life runs, the life shall end itself with `SIGKILL`.
+- [ ] **NC-GYM-CARD-PROOF-968** — Where the environment variable `CARD_YEAR_PARENT` is not `stdin`, `card-year life` shall run on when its standard input is closed.
+- [ ] **NC-GYM-CARD-PROOF-969** — When the parent of a kill run was killed with `SIGKILL` while a life ran and the same command is started again, the command shall exit 0 and print the digest of an uninterrupted run.
 - [x] **NC-GYM-CARD-PROOF-448** — The directory of a seeded kill run shall be `kill-<K>-<M>/` in the run directory, with `K` the seed and `M` the number of kills in decimal.
 - [x] **NC-GYM-CARD-PROOF-449** — The directory of a kill run with explicit plans shall be `kill-at-<h>/` in the run directory, with `<h>` the first 16 lowercase hexadecimal digits of the SHA-256 of its plans, each followed by an LF.
 - [x] **NC-GYM-CARD-PROOF-107** — When a kill run prepares `reference/` and `killed/`, each shall hold the stream's ingress as a hard link and a copy of its manifest.
@@ -239,9 +244,11 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-113** — When a kill run exits 0, it shall keep `kills.txt`, `digest.txt` and every `life-<j>.tsv` and remove `reference/` and `killed/`.
 - [x] **NC-GYM-CARD-PROOF-114** — When a kill run exits with another code than 0, it shall keep `reference/` and `killed/`.
 - [x] **NC-GYM-CARD-PROOF-452** — When a kill did not land or a check after a kill failed, the kill-run parent shall start no further life.
-- [x] **NC-GYM-CARD-PROOF-115** — If a life of a kill run exceeds its time limit, then the kill-run parent shall kill the life's process group and report a failure.
-- [x] **NC-GYM-CARD-PROOF-116** — The time limit of a life started by `card-year run` shall be that of `nc_conformance::cell::time_limit()`.
-- [x] **NC-GYM-CARD-PROOF-117** — Where `card-year attack kills` or `card-year attack barriers` runs at scale `fast`, the time limit of each life that the suite starts shall be 60 seconds.
+- [ ] **NC-GYM-CARD-PROOF-115** — If no file in the run directory of a life that a kill run or `card-year attack barriers` started appears, goes away or changes its size, modification time or inode for the length of the life's quiet limit, then the process that started the life shall kill the life's process group and report a failure.
+- [ ] **NC-GYM-CARD-PROOF-970** — While files in the run directory of a life of a kill run or of `card-year attack barriers` go on changing, with no pause as long as the quiet limit, the process that started the life shall not stop it, however long it has run.
+- [ ] **NC-GYM-CARD-PROOF-971** — When a life was stopped at its quiet limit, the failure reported shall name the limit in seconds and the run directory, and say that no file there changed for that long.
+- [ ] **NC-GYM-CARD-PROOF-116** — The quiet limit of a life started by `card-year run`, or by `card-year attack kills` or `card-year attack barriers` at scale `release` or `long`, shall be that of `nc_conformance::cell::time_limit()`, except in the schedule over `year` of `card-year attack kills`.
+- [ ] **NC-GYM-CARD-PROOF-117** — Where `card-year attack kills` or `card-year attack barriers` runs at scale `fast`, the quiet limit of each life that the suite starts shall be 300 seconds.
 
 ### Plans and replay
 
@@ -316,7 +323,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-724** — When `card-year attack kills` has run a case over a stream of rules version 2, it shall print, for the streams of that version alone, the number of kills drawn and landed as each class, the number landed inside each commit kind, as `after` for `commit` and for `restore`, and as `dlq` above a committed DLQ offset of 0, and the number of lives killed with survivor 0.
 - [x] **NC-GYM-CARD-PROOF-725** — At every scale, `card-year attack kills` shall make over the stream of payment case P2 one kill run with an explicit plan whose first life is killed right after the commit of epoch 25, and compare the sinks and the last barrier of the killed run with the oracle before the outputs of that run are removed.
 - [x] **NC-GYM-CARD-PROOF-664** — When `card-year attack kills` runs the schedule over the world parameter set `year`, it shall run no other case at the same time.
-- [x] **NC-GYM-CARD-PROOF-665** — When `card-year attack kills` runs the schedule over the world parameter set `year`, the time limit of each life shall be 3,600 seconds.
+- [ ] **NC-GYM-CARD-PROOF-665** — When `card-year attack kills` runs the schedule over the world parameter set `year`, the quiet limit of each life shall be 3,600 seconds.
 - [x] **NC-GYM-CARD-PROOF-701** — `card-year attack kills` shall give no two of its seeded schedules, over the same stream or over two, the same seed.
 
 ### Exhaustive barrier kills
@@ -833,6 +840,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-400** — Where `--world` is absent or `slice`, when `card-year measure --results FILE` completes, it shall have replaced the section *Measurements* of `FILE` and left every other byte unchanged.
 - [x] **NC-GYM-CARD-PROOF-673** — Where `--world year` is given, when `card-year measure --results FILE` completes, it shall have replaced the section *Measurements, year* of `FILE` and left every other byte unchanged.
 - [x] **NC-GYM-CARD-PROOF-521** — If the file given by `--results`, or `RESULTS.md` for `--record`, is missing or lacks the section to be written, then the command shall create it.
+- [ ] **NC-GYM-CARD-PROOF-972** — While `card-year measure --results FILE` or `card-year attack --record` reads and replaces its results file, and while the latter works out the revision, it shall hold an exclusive lock on the directory that contains the file.
+- [ ] **NC-GYM-CARD-PROOF-973** — If the directory that contains a results file is locked by another process, then `card-year measure --results FILE` and `card-year attack --record` shall wait for the lock, and after 60 seconds exit 75 with the code name `CARD-E-LOCKED`, name the directory and leave the file as it was.
+- [ ] **NC-GYM-CARD-PROOF-974** — When several `card-year` commands write to one results file at the same time, the file shall afterwards hold the row or the section of each one that exited 0.
 - [x] **NC-GYM-CARD-PROOF-401** — Where `--record` is given, when a suite of `card-year attack` ends, it shall append one table row to the section *Attack runs* of `gym/card-year/RESULTS.md`, with the columns of `proof-design.md` §12.2.
 - [x] **NC-GYM-CARD-PROOF-522** — Where `--record` is given, `card-year attack` shall record the number of assertion evaluations, summed over the suite's assertions, in the column for evaluated.
 - [x] **NC-GYM-CARD-PROOF-523** — Where `--record` is given for a suite that plans no fault, `card-year attack` shall write `-` in the columns for planned and landed.
@@ -863,6 +873,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-821** — If a case of any suite of `card-year attack` panics, then the suite shall count it as failed, name the panic's message as the reason and run its other cases.
 - [x] **NC-GYM-CARD-PROOF-748** — While `card-year attack` runs a suite, it shall hold an exclusive lock on the file `target/tmp/attack-<suite>.lock` under the current directory, from before it empties the suite's scratch directory `target/tmp/attack-<suite>/` until the suite has ended.
 - [x] **NC-GYM-CARD-PROOF-749** — If the lock file of a suite is locked by another process, then `card-year attack` shall run no case of that suite, leave its scratch directory unchanged, name the lock file on stderr and count the suite as not done, which exits 2 when nothing else failed.
+- [ ] **NC-GYM-CARD-PROOF-975** — If a file `life.lock`, `lock` or `command.lock` in a run directory inside the scratch directory of a suite is still locked by another process after 60 seconds of waiting, then `card-year attack` shall run no case of that suite, leave the scratch directory unchanged, name that run directory on stderr and count the suite as not done, which exits 2 when nothing else failed.
+- [ ] **NC-GYM-CARD-PROOF-976** — If the id given by `--case` names no case of the suite at the scale, then `card-year attack` shall exit 64 and leave the content of `target/tmp/attack-<suite>/` as it was before the command.
+- [ ] **NC-GYM-CARD-PROOF-977** — If a command with `--case` that the suite accepted was killed, and the next command of that suite with `--case` is refused with exit 64, then `target/tmp/attack-<suite>/` shall hold what it held before the killed command.
 - [x] **NC-GYM-CARD-PROOF-416** — When a case of a suite fails, `card-year attack` shall print a command that runs that case alone, except for the suite `external`.
 - [x] **NC-GYM-CARD-PROOF-524** — Where `--case ID` is given, `card-year attack` shall run only the case with that id and apply no floor and no landed count of other cases.
 - [x] **NC-GYM-CARD-PROOF-525** — When a round of two processes started at once fails, the command that `card-year attack engine` prints shall be marked `not replayable`.
