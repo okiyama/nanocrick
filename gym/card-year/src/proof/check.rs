@@ -363,7 +363,7 @@ impl DueTest {
             (true, true) => "1",
             (false, true) => "0 or 1",
             (false, false) => "0",
-            (true, false) => "no value, as the minimum is 0 and the credits are below it",
+            (true, false) => "no value: the credits miss the minimum, and the table does not allow a mark",
         };
         let holds = match mark {
             0 => !must,
