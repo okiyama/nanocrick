@@ -16,10 +16,15 @@ const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 /// Epoch ids of `short`: gaps, so that an id is not mistaken for a position.
 const SHORT: [u64; 9] = [1, 2, 3, 14, 15, 16, 27, 28, 29];
 const OTHER: [u64; 4] = [5, 6, 7, 9];
+/// Its third epoch is the first with dead letters before it and in it.
+const DEAD: [u64; 5] = [1, 3, 4, 5, 8];
+/// Bytes of an image of the model: its header page, five pages of slots and a page of trailer.
+const IMAGE: u64 = 28672;
 
 fn ids(stream: &str) -> &'static [u64] {
     match stream {
         "short" => &SHORT,
+        "hostile-short" => &DEAD,
         "golden" | "hostile" => &OTHER,
         _ => panic!("the suite has no business with {stream}"),
     }
@@ -163,6 +168,16 @@ enum Fault {
     LongerRestore,
     /// The header of a commit in place never reaches the disk, though its call returns.
     LosesHeader,
+    /// The first life of a chain leaves no `life` line.
+    NoLifeLine,
+    /// The commits leave out the `sync` of the DLQ. Nothing on disk shows it after a kill.
+    NoDlqSync,
+    /// A rewrite leaves the last page of its slots out.
+    ShortWrite,
+    /// Nobody reads the file after a torn write.
+    TearNotRead,
+    /// The files are read after torn writes, and every one holds what the whole write leaves.
+    TearsShowNothing,
     /// This method of the target returns an error at its call with this number, from 0.
     Errs(&'static str, usize),
 }
@@ -255,7 +270,7 @@ impl Model {
             epoch_id,
             ordinal,
             call: call.into(),
-            file: "sp.a".into(),
+            file: if call == "sync" { ["egress.bin", "dlq.bin"][ordinal as usize % 2] } else { "sp.a" }.into(),
             write,
             calls,
         };
@@ -269,7 +284,7 @@ impl Model {
                 _ => seen.evidence = Some(evidence(Phase::After, epoch_id, calls, "pull", None, Some(calls))),
             }
         }
-        seen.resumed = Some(LifeLine { life, epoch_id: id(start), ingress: 10 * start });
+        seen.resumed = Some(LifeLine { life, epoch_id: id(start), ingress: 10 * start }).filter(|_| self.fault != Fault::NoLifeLine || life > 1);
         if seen.evidence.is_some() {
             return (true, seen);
         }
@@ -290,7 +305,17 @@ impl Model {
             };
             let aim = kill.filter(|k| k.class == KillClass::Commit && k.epoch_id == id(g));
             let mut temporary = false;
-            for (n, &(call, length)) in commit.iter().enumerate() {
+            let mut calls: Vec<(&str, u64)> = commit.to_vec();
+            if self.fault == Fault::NoDlqSync {
+                calls.remove(1);
+            }
+            if self.fault == Fault::ShortWrite && !cached[file] && disk.files[file].is_some() {
+                calls[7].1 -= 4096;
+            }
+            let mut end = 4096;
+            for (n, &(call, length)) in calls.iter().enumerate() {
+                let offset = if call == "header" { 0 } else { end };
+                end += if call == "header" { 0 } else { length };
                 let here = aim.is_some_and(|k| k.index == KillIndex::At(n as u64));
                 let torn = aim.filter(|_| here).and_then(|k| match k.cut {
                     Cut::Whole => None,
@@ -306,7 +331,7 @@ impl Model {
                     "set_len" => disk.files[file] = Some(Image { header: [0; 128], body: 0 }),
                     // The write after `start_writeback` is the trailer, the last piece of the body.
                     "write_at" => {
-                        let whole = torn.is_none() && commit[n - 1].0 == "start_writeback";
+                        let whole = torn.is_none() && calls[n - 1].0 == "start_writeback";
                         disk.files[file] = Some(Image { body: if whole { g } else { 0 }, ..old.unwrap() });
                     }
                     "header" if self.fault != Fault::LosesHeader => {
@@ -319,15 +344,17 @@ impl Model {
                 }
                 if here {
                     let call = if self.fault == Fault::NamesRename && cached[file] && call == "sync_header" { "rename" } else { call };
-                    let write = (length > 0).then(|| (if call == "header" { 0 } else { 4096 }, length, torn.unwrap_or(length)));
+                    let write = (length > 0).then(|| (offset, length, torn.unwrap_or(length)));
                     seen.evidence = Some(evidence(Phase::Commit, id(g), n as u64, call, write, None));
+                    // A header cut behind its 128 bytes is as good as whole.
+                    seen.tear_shows = torn.filter(|_| self.fault != Fault::TearNotRead).map(|b| self.fault != Fault::TearsShowNothing && (call != "header" || b < 128));
                     return (true, seen);
                 }
             }
             cached[file] = true;
             seen.first_closed.get_or_insert_with(|| EpochLine { life, ..lines[g as usize - 1].clone() });
             if aim.is_some() {
-                let calls = commit.len() as u64;
+                let calls = calls.len() as u64;
                 seen.evidence = Some(evidence(Phase::After, id(g), calls, "pull", None, Some(calls)));
                 return (true, seen);
             }
@@ -348,7 +375,7 @@ impl Target for Model {
         out
     }
     fn facts(&self, stream: &'static str) -> Result<Facts, ProofError> {
-        Ok(Facts { timeline: timeline(stream), first_statement: (stream == "short").then_some(6) })
+        Ok(Facts { timeline: timeline(stream), first_statement: (stream == "short").then_some(6), image_bytes: IMAGE })
     }
     fn prepare(&self, stream: &'static str, from: u64) -> Result<(), ProofError> {
         self.errs("prepare")?;
@@ -457,7 +484,7 @@ fn attacked(scale: Scale, stream: &str, epochs: u64, statement: Option<u64>) -> 
 // @spec NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-157
 #[test]
 fn at_scale_fast_the_first_three_epochs_the_first_with_a_statement_and_the_last_are_attacked() {
-    assert_eq!(streams(Scale::Fast), ["short"]);
+    assert_eq!(streams(Scale::Fast), ["short", "hostile-short"]);
     assert_eq!(attacked(Scale::Fast, "short", 9, Some(6)), [(1, 0), (2, 1), (3, 1), (3, 2), (6, 4), (6, 5), (9, 7), (9, 8)]);
     // It is the epoch the stream has, not the number 6; and one that is there twice is attacked once.
     assert_eq!(attacked(Scale::Fast, "short", 5, Some(4)), [(1, 0), (2, 1), (3, 1), (3, 2), (4, 2), (4, 3), (5, 3), (5, 4)]);
@@ -467,17 +494,118 @@ fn at_scale_fast_the_first_three_epochs_the_first_with_a_statement_and_the_last_
 // @spec NC-GYM-CARD-PROOF-161, NC-GYM-CARD-PROOF-162, NC-GYM-CARD-PROOF-157
 #[test]
 fn above_scale_fast_every_epoch_is_attacked_and_every_one_above_2_from_both_epochs_before_it() {
-    assert_eq!(streams(Scale::Release), ["short"]);
-    assert_eq!(streams(Scale::Long).iter().copied().collect::<BTreeSet<_>>(), BTreeSet::from(["golden", "hostile", "short"]));
+    assert_eq!(streams(Scale::Release), ["short", "hostile-short"]);
+    assert_eq!(streams(Scale::Long).iter().copied().collect::<BTreeSet<_>>(), BTreeSet::from(["golden", "hostile", "hostile-short", "short"]));
     let all = |epochs: u64| {
         let mut want = vec![(1, 0), (2, 1)];
         want.extend((3..=epochs).flat_map(|g| [(g, g - 2), (g, g - 1)]));
         want
     };
     assert_eq!(attacked(Scale::Release, "short", 9, Some(6)), all(9));
-    for stream in streams(Scale::Long) {
+    for stream in ["short", "golden", "hostile"] {
         assert_eq!(attacked(Scale::Long, stream, 31, Some(30)), all(31), "{stream}");
     }
+}
+
+// @spec NC-GYM-CARD-PROOF-780, NC-GYM-CARD-PROOF-157
+#[test]
+fn at_every_scale_one_epoch_with_dead_letters_before_it_and_in_it_is_attacked() {
+    // Dead letters after each epoch, and the position of the epoch to attack.
+    for (dlq, want) in [
+        (vec![1, 8, 12, 15], Some(3)),
+        (vec![0, 8, 12, 15], Some(4)),
+        (vec![1, 8, 8, 9], Some(4)),
+        (vec![0, 0, 0, 0], None),
+        (vec![2, 2, 2, 2], None),
+        (vec![1, 2], None),
+    ] {
+        let mut timeline = timeline("short");
+        timeline.epochs.truncate(dlq.len());
+        for (line, &dlq) in timeline.epochs.iter_mut().zip(&dlq) {
+            line.dlq = dlq;
+        }
+        let facts = Facts { timeline, first_statement: Some(1), image_bytes: IMAGE };
+        assert_eq!(facts.named("hostile-short"), want, "{dlq:?}");
+    }
+    for scale in SCALES {
+        assert_eq!(attacked(scale, "hostile-short", 5, Some(3)), [(3, 1), (3, 2)]);
+        let made: BTreeSet<Attack> = chains(&ran(Fault::None, scale).0).iter().filter(|c| c.0 == "hostile-short").map(|c| c.1).collect();
+        assert_eq!(made, BTreeSet::from([Attack { epoch: 3, from: 1 }, Attack { epoch: 3, from: 2 }]), "{scale:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-781
+#[test]
+fn an_attack_the_scale_asks_for_and_the_plan_lost_fails_the_suite_and_so_does_a_lost_stream() {
+    for scale in SCALES {
+        let (sound, _) = ran(Fault::None, scale);
+        let attacks: BTreeSet<_> = chains(&sound).iter().map(|c| (c.0, c.1)).collect();
+        for (stream, a) in attacks {
+            let id = |g: u64| if g == 0 { 0 } else { ids(stream)[g as usize - 1] };
+            let gone = |case: &Case| matches!(case, Case::Chain { stream: s, epoch, from, .. } if (*s, *epoch, *from) == (stream, id(a.epoch), id(a.from)));
+            let mut run = sound.clone();
+            run.planned.retain(|c| !gone(c));
+            run.results.retain(|r| !gone(&r.case));
+            let name = format!("{stream}-epoch{}-from{}: the scale asks for this attack", id(a.epoch), id(a.from));
+            assert!(judge(&run).iter().any(|f| f.starts_with(&name)), "{scale:?} {name}");
+            assert!(!report(&run).passed());
+        }
+        for stream in streams(scale) {
+            let mut run = sound.clone();
+            run.facts.remove(stream);
+            run.planned.retain(|c| c.stream() != *stream);
+            run.results.retain(|r| r.case.stream() != *stream);
+            assert!(judge(&run).iter().any(|f| f.starts_with(&format!("{stream}: the scale asks"))), "{scale:?} {stream}");
+        }
+    }
+    // What a larger scale attacks is too much for a smaller one.
+    let run = Run { scale: Scale::Fast, ..ran(Fault::None, Scale::Release).0 };
+    assert!(judge(&run).iter().any(|f| f.contains("does not ask for it")));
+}
+
+// @spec NC-GYM-CARD-PROOF-782, NC-GYM-CARD-PROOF-783
+#[test]
+fn a_commit_that_leaves_out_the_sync_of_the_dlq_or_a_page_of_its_image_fails_the_suite_although_every_check_holds() {
+    for (fault, why) in [(Fault::NoDlqSync, "sync dlq.bin"), (Fault::ShortWrite, "do not cover")] {
+        let (run, failures) = ran(fault, Scale::Fast);
+        assert_eq!(failed_checks(&run), BTreeSet::new(), "{fault:?}");
+        assert!(failures.iter().any(|f| f.contains(why)), "{fault:?}: {failures:?}");
+        assert!(!report(&run).passed());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-784, NC-GYM-CARD-PROOF-785, NC-GYM-CARD-PROOF-786
+#[test]
+fn a_torn_write_whose_file_nobody_read_and_a_write_no_tear_of_which_shows_fail_the_suite() {
+    let (_, failures) = ran(Fault::TearNotRead, Scale::Fast);
+    assert!(failures.iter().any(|f| f.contains("nobody looked at the file")), "{failures:?}");
+    let (_, failures) = ran(Fault::TearsShowNothing, Scale::Fast);
+    assert!(failures.iter().any(|f| f.contains("no tear of commit call 7 left other bytes")), "{failures:?}");
+    // The cuts of a header at 128, 2048 and 4095 bytes leave what the whole write leaves, and are counted apart.
+    let (run, _) = ran(Fault::None, Scale::Fast);
+    let torn = run.planned.iter().filter(|c| matches!(c, Case::Chain { cut: Some(_), .. })).count();
+    let attacks = chains(&run).iter().map(|c| (c.0, c.1)).collect::<BTreeSet<_>>().len();
+    let want = format!("{} of {torn} left other bytes", torn - 3 * attacks);
+    assert!(report(&run).notes.iter().any(|n| n.contains(&want)), "{want}: {:?}", report(&run).notes);
+}
+
+// @spec NC-GYM-CARD-PROOF-787
+#[test]
+fn a_pair_of_the_full_product_that_was_not_run_fails_the_suite_at_scale_long() {
+    let (sound, _) = ran(Fault::None, Scale::Long);
+    let is = |r: &CaseResult| matches!(r.case, Case::Chain { stream: "short", epoch: 3, from: 2, call: 9, cut: None, .. }) && r.kills[1].evidence.ordinal == 11;
+    let mut run = sound.clone();
+    run.results.retain(|r| !is(r));
+    assert_eq!(run.results.len() + 1, sound.results.len());
+    run.planned = run.results.iter().map(|r| r.case.clone()).collect();
+    assert_eq!(judge(&run), ["short-from2: commit call 9 was never paired with restore call 11"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-462
+#[test]
+fn a_life_that_died_after_its_restore_and_left_no_life_line_fails_its_case() {
+    let (run, failures) = ran(Fault::NoLifeLine, Scale::Fast);
+    assert!(failed_checks(&run).contains(RESUMED_AT), "{failures:?}");
 }
 
 // @spec NC-GYM-CARD-PROOF-160
@@ -554,6 +682,7 @@ fn an_id_names_its_case_and_is_read_back_only_when_it_says_everything() {
         (chain(Some(0), Some(0)), "short-epoch14-from3-call9-cut0-restore0"),
         (chain(None, Some(16)), "short-epoch14-from3-call9-whole-restore16"),
         (Case::Restore { stream: "hostile", from: 0 }, "hostile-from0-restore"),
+        (Case::Restore { stream: "hostile-short", from: 3 }, "hostile-short-from3-restore"),
     ] {
         assert_eq!(case.id(), id);
         assert_eq!(Case::parse(id), Some(case));
@@ -573,7 +702,7 @@ fn every_call_of_the_attacked_commit_is_killed_once_and_the_count_ends_with_the_
     assert_eq!(failures, Vec::<String>::new());
     let chains = chains(&run);
     for a in attacks(Scale::Fast, "short", 9, Some(6)) {
-        let whole: Vec<_> = chains.iter().filter(|c| c.1 == a && c.3.is_none()).collect();
+        let whole: Vec<_> = chains.iter().filter(|c| (c.0, c.1) == ("short", a) && c.3.is_none()).collect();
         let mut inside: Vec<(u64, &str)> = Vec::new();
         for (_, _, call, _, _, result) in &whole {
             let seen = &result.kills[0].evidence;
@@ -597,7 +726,8 @@ fn every_write_the_evidence_shows_is_torn_at_every_cut_and_nothing_else_is_torn(
         let (run, failures) = ran(Fault::None, scale);
         assert_eq!(failures, Vec::<String>::new());
         let chains = chains(&run);
-        let everywhere = |stream: &'static str| attacks(scale, stream, ids(stream).len() as u64, Some(6)).into_iter().map(move |a| (stream, a));
+        let named = |stream| if stream == "hostile-short" { 3 } else { 6 };
+        let everywhere = |stream: &'static str| attacks(scale, stream, ids(stream).len() as u64, Some(named(stream))).into_iter().map(move |a| (stream, a));
         for (stream, a) in streams(scale).iter().copied().flat_map(everywhere) {
             let mine = || chains.iter().filter(move |c| (c.0, c.1) == (stream, a));
             let whole: BTreeSet<u64> = mine().filter(|c| c.3.is_none()).map(|c| c.2).collect();
@@ -647,7 +777,7 @@ fn each_chain_is_a_copy_a_kill_in_the_commit_a_kill_in_the_restore_and_a_life_th
         let mine: Vec<_> = by_dir.values().filter(|e| e.len() > 1).filter(is_mine).collect();
         assert_eq!(mine.len(), 1, "{}", r.case.id());
         let survivor = r.kills[0].survivor.unwrap();
-        let restored = if survivor == 0 { 0 } else { SHORT[survivor as usize - 1] };
+        let restored = if survivor == 0 { 0 } else { ids(stream)[survivor as usize - 1] };
         let second = Kill { class: KillClass::Restore, epoch_id: restored, index: KillIndex::At(restore.unwrap()), cut: Cut::Whole };
         let dir = match &mine[0][0] {
             Event::Copied(_, _, d) => d.clone(),
@@ -730,7 +860,7 @@ fn restore_calls_covered_with_two_valid_images_are_printed_apart_from_those_with
 #[test]
 fn a_commit_call_never_killed_or_a_tear_never_made_fails_the_suite_although_nobody_planned_it() {
     let (sound, _) = ran(Fault::None, Scale::Fast);
-    let is = |case: &Case, at: u64, torn: Option<u64>| matches!(case, Case::Chain { epoch: 3, from: 1, call, cut, .. } if *call == at && *cut == torn);
+    let is = |case: &Case, at: u64, torn: Option<u64>| matches!(case, Case::Chain { stream: "short", epoch: 3, from: 1, call, cut, .. } if *call == at && *cut == torn);
     // Call 9 whole, the kill past the end, and one byte of the header.
     for (call, cut) in [(9, None), (12, None), (10, Some(1))] {
         let mut run = sound.clone();
@@ -807,8 +937,9 @@ fn a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id_and_none
 // ---------------------------------------------------------------- what is counted
 
 /// Cases at scale fast over the model: 3 that measure a restore, 2 creations of 12 + 6 + 20, 3 epochs attacked as a
-/// rewrite (14 + 9 + 20) and from the cache, two of them with 13 + 12 + 20 and the sixth with 22 + 39 + 20.
-const CASES: usize = 3 + 2 * 38 + 3 * 43 + 2 * 45 + 81;
+/// rewrite (14 + 9 + 20) and from the cache, two of them with 13 + 12 + 20 and the sixth with 22 + 39 + 20;
+/// and one epoch of `hostile-short` in both ways.
+const CASES: usize = 3 + 2 * 38 + 4 * 43 + 3 * 45 + 81;
 const KILLS: u64 = 3 + 2 * (CASES as u64 - 3);
 
 fn landed(run: &Run) -> u64 {
@@ -880,6 +1011,17 @@ fn a_case_that_ends_in_an_error_keeps_its_place_fails_the_suite_by_name_and_leav
     assert_eq!(drive(&Model::new(Fault::Errs("prepare", 2)), Scale::Fast, None).unwrap_err().exit, 74);
 }
 
+/// In how many cases each check has to be made.
+fn cases_owed(run: &Run) -> BTreeMap<&'static str, u64> {
+    let mut cases = BTreeMap::new();
+    for r in &run.results {
+        for name in owed(&Run { results: vec![r.clone()], ..run.clone() }).into_iter().filter(|&(_, n)| n > 0).map(|(name, _)| name) {
+            *cases.entry(name).or_insert(0) += 1;
+        }
+    }
+    cases
+}
+
 /// How often each check has to be made: by the survivors of the kills, worked out from the model's tables.
 fn owed(run: &Run) -> BTreeMap<&'static str, u64> {
     let mut owed = BTreeMap::new();
@@ -899,7 +1041,7 @@ fn owed(run: &Run) -> BTreeMap<&'static str, u64> {
         for name in [FINISHED, RESUMED_AT, DIGEST, EPOCHS] {
             add(name, 1);
         }
-        add(FIRST_EPOCH, u64::from(r.kills.last().unwrap().survivor.unwrap() < 9));
+        add(FIRST_EPOCH, u64::from(r.kills.last().unwrap().survivor.unwrap() < ids(r.case.stream()).len() as u64));
     }
     owed
 }
@@ -998,8 +1140,8 @@ fn a_recovery_from_record_0_and_a_header_that_never_reached_the_disk_are_caught(
 fn evidence_of_a_call_the_commit_cannot_make_is_a_failed_check_and_the_kill_is_counted_neither_as_landed_nor_as_not_landed() {
     let (run, failures) = ran(Fault::NamesRename, Scale::Fast);
     let odd: Vec<_> = run.results.iter().filter(|r| r.kills.first().is_some_and(|k| k.survivor.is_none())).collect();
-    // One commit from the cache for each of the epochs 3, 6 and 9.
-    assert_eq!(odd.len(), 3);
+    // One commit from the cache for each of the epochs 3, 6 and 9 of `short` and the one of `hostile-short`.
+    assert_eq!(odd.len(), 4);
     for r in odd {
         assert_eq!(r.kills.len(), 1, "no life after it");
         assert!(r.checks.iter().all(|c| c.assertion != LANDED));
@@ -1010,8 +1152,8 @@ fn evidence_of_a_call_the_commit_cannot_make_is_a_failed_check_and_the_kill_is_c
     // The kills never tried after them are planned and did not land; they themselves are in neither number.
     let faults = report(&run).faults;
     assert_eq!(faults["commit"].planned, faults["commit"].landed);
-    assert_eq!(faults["restore"].planned, faults["restore"].landed + 3);
-    assert!(report(&run).notes.iter().any(|n| n.contains("3 kills") && n.contains("neither")));
+    assert_eq!(faults["restore"].planned, faults["restore"].landed + 4);
+    assert!(report(&run).notes.iter().any(|n| n.contains("4 kills") && n.contains("neither")));
 }
 
 // ---------------------------------------------------------------- one case, and the report
@@ -1039,9 +1181,9 @@ fn one_case_is_run_alone_and_nothing_is_asked_of_the_others() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-463, NC-GYM-CARD-PROOF-462
+// @spec NC-GYM-CARD-PROOF-463, NC-GYM-CARD-PROOF-462, NC-GYM-CARD-PROOF-140, NC-GYM-CARD-PROOF-458
 #[test]
-fn the_report_counts_planned_and_landed_kills_and_every_check_against_the_number_owed() {
+fn the_report_counts_planned_and_landed_kills_and_the_cases_in_which_each_check_was_made() {
     let (run, _) = ran(Fault::None, Scale::Fast);
     let good = report(&run);
     assert_eq!((good.suite, good.scale), (Suite::Barriers, Scale::Fast));
@@ -1050,9 +1192,12 @@ fn the_report_counts_planned_and_landed_kills_and_every_check_against_the_number
     assert_eq!(good.faults.values().map(|f| f.planned).sum::<u64>(), KILLS);
     assert_eq!(good.faults.values().map(|f| f.landed).sum::<u64>(), KILLS);
     assert_eq!(good.faults["restore"], FaultCount { planned: CASES as u64, landed: CASES as u64 });
-    for (name, count) in owed(&run) {
+    for (name, count) in cases_owed(&run) {
         let c = good.assertions[name];
         assert_eq!((c.evaluated, c.failed, c.floor), (count, 0, count), "{name}");
+    }
+    for name in [LANDED, SURVIVOR, FINISHED, DIGEST, EPOCHS] {
+        assert_eq!(good.assertions[name].floor, CASES as u64, "{name}");
     }
     let resumed = run.results.iter().flat_map(|r| &r.resumed);
     assert_eq!(good.lives_resumed, resumed.clone().filter(|&&at| at > 0).count() as u64);
@@ -1069,7 +1214,8 @@ fn the_report_of_a_run_with_any_failure_shows_it_in_its_counts_and_prints_the_co
     for name in ALL.into_iter().filter(|n| ![LANDED, FINISHED].contains(n)) {
         let skipped = report(&ran(Fault::Skips(name), Scale::Fast).0);
         let count = skipped.assertions[name];
-        assert_eq!((count.evaluated + 1, count.failed), (count.floor, 0), "{name} left out");
+        // A case that makes a check after each of two kills is still one in which it was made.
+        assert!(count.failed == 0 && count.evaluated <= count.floor, "{name} left out");
         assert!(skipped.cases_failed == 1 && !skipped.failures.is_empty());
         let (run, _) = ran(Fault::Fails(name), Scale::Release);
         let failed = report(&run);
@@ -1086,7 +1232,7 @@ fn the_report_of_a_run_with_any_failure_shows_it_in_its_counts_and_prints_the_co
 fn a_sound_run_passes_as_a_report_and_one_with_any_failure_does_not() {
     let (sound, _) = ran(Fault::None, Scale::Fast);
     assert!(report(&sound).passed(), "{}", report(&sound).render());
-    let faults = [Fault::NotLanded(KillClass::Restore, 300), Fault::ShorterRestore, Fault::NamesRename, Fault::Errs("compare", 9)];
+    let faults = [Fault::NotLanded(KillClass::Restore, 300), Fault::ShorterRestore, Fault::NamesRename, Fault::Errs("compare", 9), Fault::NoLifeLine];
     let named = ALL.into_iter().filter(|n| ![LANDED, FINISHED].contains(n)).flat_map(|n| [Fault::Skips(n), Fault::Fails(n)]);
     for fault in faults.into_iter().chain(named) {
         assert!(!report(&ran(fault, Scale::Fast).0).passed(), "{fault:?}");

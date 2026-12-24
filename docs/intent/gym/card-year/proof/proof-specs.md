@@ -335,6 +335,14 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-162** — Where the scale is `long`, `card-year attack barriers` shall attack every epoch of `golden` and `hostile`.
 - [ ] **NC-GYM-CARD-PROOF-163** — Where the scale is `long`, `card-year attack barriers` shall run every pair of a commit call and a restore call for one epoch committed in place.
 - [ ] **NC-GYM-CARD-PROOF-164** — When a run of `card-year attack barriers` finishes, the suite shall fail unless its digest and the offsets and `state_root` of its epoch lines equal those of an uninterrupted run.
+- [ ] **NC-GYM-CARD-PROOF-780** — At every scale, `card-year attack barriers` shall attack the first epoch of `hostile-short`, from the third in its barrier list on, that has dead letters in its own interval and committed dead letters two epochs before it.
+- [ ] **NC-GYM-CARD-PROOF-781** — If the epochs that `card-year attack barriers` attacked and the epochs its killed lives started from are not exactly those that the lines above ask for of the epochs of an uninterrupted run, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-782** — If the calls killed in a commit that `card-year attack barriers` attacked are not, by name, order and synced sink, those of the table in `proof-design.md` §5.3 for the kind of that commit, consecutive `write_at` calls counted as one, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-783** — If the writes killed whole in a creation commit or a rewrite after a restart do not cover every byte of an image file of the uninterrupted run exactly once, then `card-year attack barriers` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-784** — If the file that a killed write of `card-year attack barriers` went to does not hold, over the range of that write, the uninterrupted run's bytes up to the planned cut and the bytes from before the write after it, then the suite shall count the kill as not landed.
+- [ ] **NC-GYM-CARD-PROOF-785** — When `card-year attack barriers` ends, it shall print how many of its torn writes left other bytes in the file than the whole write leaves.
+- [ ] **NC-GYM-CARD-PROOF-786** — If none of the tears of a write that `card-year attack barriers` attacked left other bytes in the file than the whole write leaves, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-787** — Where the scale is `long`, if a pair of a commit call and a restore call that NC-GYM-CARD-PROOF-163 asks for was not run, then `card-year attack barriers` shall fail.
 
 ## 3. Topology, invariants, oracle, determinism
 
