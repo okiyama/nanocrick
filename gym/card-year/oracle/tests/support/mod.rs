@@ -14,6 +14,7 @@ pub const OPEN: u16 = 1;
 pub const DECIDE: u16 = 2;
 pub const RECORD: u16 = 3;
 pub const CLEARING: u16 = 4;
+pub const PAYMENT: u16 = 5;
 
 pub const TICK: u8 = 0xFC;
 pub const END: u8 = 0xFE;
@@ -53,6 +54,13 @@ pub const EXAMPLE: World = World {
     statements: 1,
     approvals: 4,
     issuers: 4,
+};
+
+/// The worked example of a payment, `rules-design.md` §10.2.
+pub const PAYMENT_EXAMPLE: World = World {
+    days: 60,
+    statements: 2,
+    ..EXAMPLE
 };
 
 /// The parameters of the known-answer record, `rules-design.md` §3.6.
@@ -188,6 +196,19 @@ pub fn leg(world: &World, kind: u16, a: u32, n: u32, amount: i64) -> Record {
     leg_at(world, kind, a, n, amount, world.at(34_200))
 }
 
+/// A well-addressed `PAYMENT` of rules version 2.
+pub fn payment_at(world: &World, a: u32, number: u16, amount: i64, timestamp_ns: u64) -> Record {
+    let mut record = data(PAYMENT, world.ledger(a), amount, timestamp_ns);
+    put(&mut record, 64, &world.auth(a).to_le_bytes());
+    put(&mut record, 68, &number.to_le_bytes());
+    sealed(record)
+}
+
+/// The same, stamped 34,200 seconds (09:30) into the range.
+pub fn payment(world: &World, a: u32, number: u16, amount: i64) -> Record {
+    payment_at(world, a, number, amount, world.at(34_200))
+}
+
 pub fn control(status: u8, sequence_id: u64, timestamp_ns: u64) -> Record {
     let mut record = [0; 128];
     put(&mut record, 0, &sequence_id.to_le_bytes());
@@ -199,14 +220,29 @@ pub fn control(status: u8, sequence_id: u64, timestamp_ns: u64) -> Record {
 
 /// The known-answer record of `rules-design.md` §3.6, from its printed bytes.
 pub fn known_answer() -> Record {
-    let mut record = [0; 128];
-    let rows: [u128; 5] = [
+    printed([
         0xf00300000000000000f0191813a56619,
         0x2a000000020001a03930000000000000,
         0x000000000000000068c01b9801000000,
         0x00000000000000000000000000000000,
         0x2a000000c03400004d00000023150200,
-    ];
+    ])
+}
+
+/// The known-answer payment of the same section, for `PAYMENT_EXAMPLE`.
+pub fn known_payment() -> Record {
+    printed([
+        0x09000000000000000090b0dce3d16d19,
+        0x03000000050001a01027000000000000,
+        0x0000000000000000efcdb29701000000,
+        0x00000000000000000000000000000000,
+        0x01000000000000000000000000000000,
+    ])
+}
+
+/// The record whose first 80 bytes are printed as `rows` and whose others are zero.
+fn printed(rows: [u128; 5]) -> Record {
+    let mut record = [0; 128];
     for (row, bytes) in rows.iter().enumerate() {
         put(&mut record, row * 16, &bytes.to_be_bytes());
     }
@@ -299,6 +335,37 @@ impl ApprovalSlot {
         fill(&mut slot, 52, &self.hold.to_le_bytes());
         fill(&mut slot, 56, &self.posted.to_le_bytes());
         fill(&mut slot, 60, &self.settled_s.to_le_bytes());
+        slot
+    }
+}
+
+/// A LEDGER slot, `rules-design.md` §4.4. `bytes` leaves every reserved byte zero.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LedgerSlot {
+    pub posted_balance: i64,
+    pub confirmed_holds: i64,
+    pub cycle_purchases: i64,
+    pub cycles_closed: u16,
+    pub cycle_purchase_count: u16,
+    /// Stored in six bytes.
+    pub payments_window: u64,
+    pub payment_next: u16,
+    pub cycle_payments: i64,
+    pub past_due: u8,
+}
+
+impl LedgerSlot {
+    pub fn bytes(&self) -> [u8; 64] {
+        let mut slot = [0; 64];
+        fill(&mut slot, 0, &self.posted_balance.to_le_bytes());
+        fill(&mut slot, 8, &self.confirmed_holds.to_le_bytes());
+        fill(&mut slot, 16, &self.cycle_purchases.to_le_bytes());
+        fill(&mut slot, 24, &self.cycles_closed.to_le_bytes());
+        fill(&mut slot, 26, &self.cycle_purchase_count.to_le_bytes());
+        fill(&mut slot, 32, &self.payments_window.to_le_bytes()[..6]);
+        fill(&mut slot, 38, &self.payment_next.to_le_bytes());
+        fill(&mut slot, 48, &self.cycle_payments.to_le_bytes());
+        slot[56] = self.past_due;
         slot
     }
 }
