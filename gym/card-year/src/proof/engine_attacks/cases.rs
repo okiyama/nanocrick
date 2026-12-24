@@ -6,6 +6,7 @@
 
 use super::super::check::io_error;
 use super::super::common::{code, hex};
+use super::super::compare::payments::EdgeStream;
 use super::super::compare::SinkName;
 use super::super::digest::dead_letter_reasons;
 use super::super::fixtures::{self, fixture, Fixture};
@@ -14,9 +15,10 @@ use super::super::predict::{self, Prediction};
 use super::super::ProofError;
 use super::edit::{self, records, Crc, Edited, Place, FORGED_EPOCH};
 use super::judge::Check;
+use super::payments;
 use super::sides::{changed, snapshot, GuardedEnd, RawEnd, Sides};
-use crate::run::{error, files};
-use crate::wire::WorldSlot;
+use crate::run::{error, files, run_constants};
+use crate::wire::{statement_flags, LedgerSlot, RunConstants, SlotKind, StatementSlot, WorldSlot};
 use crate::world::Manifest;
 use nanocrick::abi::status;
 use nanocrick::{RunReport, WireRecord};
@@ -120,7 +122,12 @@ pub fn run(id: &str, sides: &mut dyn Sides, scratch: &Path) -> Result<Vec<Check>
         "n12" => a.untagged_image()?,
         "n13-epoch" => a.image_of_epoch_0(false)?,
         "n13-moved" => a.image_of_epoch_0(true)?,
-        "n1-payment" | "n2-payment" | "n4-payment" | "n8-payment" | "n13-skip" | "n13-repeat" => todo!("{case}"),
+        "n1-payment" => a.waiting_payment_of_another_stream()?,
+        "n2-payment" => a.altered_dead_payment()?,
+        "n4-payment" => a.payment_lost_with_the_images()?,
+        "n8-payment" => a.uncovered_payment()?,
+        "n13-skip" => a.moved_over_a_payment(true)?,
+        "n13-repeat" => a.moved_over_a_payment(false)?,
         _ => return Err(ProofError::new(70, format!("case {case} is in the table and has no code"))),
     }
     Ok(a.checks)
@@ -135,6 +142,25 @@ fn require(holds: bool, why: impl FnOnce() -> String) -> Verdict {
     } else {
         Err(why())
     }
+}
+
+/// Both sinks of a directory.
+fn sinks(dir: &Path) -> Result<[Vec<u8>; 2], String> {
+    Ok([sink(dir, files::EGRESS)?, sink(dir, files::DLQ)?])
+}
+
+/// Requires egress and the DLQ in `found` to be byte for byte those in `reference`.
+fn same_sinks(found: &Path, reference: &Path, of: &str) -> Verdict {
+    for ((is, was), name) in sinks(found)?.into_iter().zip(sinks(reference)?).zip([files::EGRESS, files::DLQ]) {
+        require(is == was, || format!("{name} was to be that of {of}, found another: {} bytes, required {}", is.len(), was.len()))?;
+    }
+    Ok(())
+}
+
+/// The slots of one kind in an image.
+fn slots_of<'a>(image: &'a Image, constants: &RunConstants, kind: SlotKind) -> &'a [u8] {
+    let range = constants.slots(kind);
+    &image.slots[(range.start as usize).wrapping_mul(64)..(range.end as usize).wrapping_mul(64)]
 }
 
 /// A stream and what the oracle says of it.
@@ -298,6 +324,15 @@ impl Attack<'_> {
         self.checks.push(Check::of(self.case, spec, verdict));
     }
 
+    /// Writes the stream of an attack on payments in the directory `base`.
+    // @spec NC-GYM-CARD-PROOF-924, NC-GYM-CARD-PROOF-1132
+    fn paying(&mut self, stream: &EdgeStream) -> Result<(PathBuf, Base), ProofError> {
+        let dir = self.scratch.join("base");
+        let manifest = stream.write(&dir, self.case)?;
+        let base = Base::read(&dir, manifest)?;
+        Ok((dir, base))
+    }
+
     /// Makes the stream of a fixture in the directory `base`.
     fn base(&mut self, fixture: &Fixture) -> Result<(PathBuf, Base), ProofError> {
         let dir = self.scratch.join("base");
@@ -380,15 +415,7 @@ impl Attack<'_> {
         let second = self.put(&first.manifest, &edited, &copies)?;
         let alone = [self.undisturbed(&dir, "first-alone")?.0, self.undisturbed(&copies.raw, "second-alone")?.0];
 
-        let end = self.sides.raw(&copies.raw);
-        let mut verdict = success(&end).map(|_| ()).and_then(|()| began_at(&end, cursor));
-        if verdict.is_ok() {
-            let cut = cursor as usize * 128;
-            let mixed = [&first.ingress[..cut], &edited.bytes[cut..]].concat();
-            verdict = self.asks_oracle(&copies.raw, &second, &mixed, epoch)?;
-        }
-        self.check("PROOF-305", verdict);
-        let sinks = |dir: &Path| Ok::<_, String>((sink(dir, files::EGRESS)?, sink(dir, files::DLQ)?));
+        let end = self.goes_on(&copies.raw, &second, &first.ingress, &edited.bytes, (epoch, cursor))?;
         let differs = || {
             success(&end)?;
             let mixed = sinks(&copies.raw)?;
@@ -401,23 +428,44 @@ impl Attack<'_> {
         self.refusal("PROOF-304", &copies.guarded, error::IMAGE_FOREIGN, Unchanged::EveryFile, None)
     }
 
+    /// The bare run of N1 over the second stream: it goes on at the cursor of the first's image, as the oracle predicts
+    /// for the first stream up to there and the second after it.
+    // @spec NC-GYM-CARD-PROOF-305
+    fn goes_on(&mut self, dir: &Path, second: &Manifest, from: &[u8], to: &[u8], (epoch, cursor): (u64, u64)) -> Result<RawEnd, ProofError> {
+        let end = self.sides.raw(dir);
+        let mut verdict = success(&end).map(|_| ()).and_then(|()| began_at(&end, cursor));
+        if verdict.is_ok() {
+            let cut = cursor as usize * 128;
+            let mixed = [&from[..cut], &to[cut..]].concat();
+            verdict = self.asks_oracle(dir, second, &mixed, epoch)?;
+        }
+        self.check("PROOF-305", verdict);
+        Ok(end)
+    }
+
     /// N2.
     // @spec NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-307, NC-GYM-CARD-PROOF-308, NC-GYM-CARD-PROOF-498
     fn altered_sink(&mut self, sink_name: SinkName, flip: bool) -> Result<(), ProofError> {
         let (dir, base) = self.base(&fixture_for(sink_name)?)?;
-        let (_, reference) = self.undisturbed(&dir, "reference")?;
-        self.sides.run_to(&dir, base.epoch_with(sink_name)?)?;
+        let epoch = base.epoch_with(sink_name)?;
+        self.altered(&dir, epoch, sink_name, flip, None)
+    }
+
+    /// N2 after a first life that ended with `epoch`. Without an `index` the record in the middle is flipped.
+    fn altered(&mut self, dir: &Path, epoch: u64, sink_name: SinkName, flip: bool, index: Option<usize>) -> Result<(), ProofError> {
+        let (_, reference) = self.undisturbed(dir, "reference")?;
+        self.sides.run_to(dir, epoch)?;
         let name = file_of(sink_name);
-        let committed = committed_bytes(&dir, sink_name)?;
+        let committed = committed_bytes(dir, sink_name)?;
         let mut damaged = fixtures::read(&dir.join(name))?;
-        // The amount of the record in the middle.
-        let index = if flip { committed / 128 / 2 } else { 0 };
+        let index = if flip { index.unwrap_or(committed / 128 / 2) } else { 0 };
         if flip {
+            // Its amount.
             damaged[index.wrapping_mul(128).wrapping_add(32)] ^= 1;
         } else {
             damaged[..committed].fill(0);
         }
-        let copies = self.copies(&dir)?;
+        let copies = self.copies(dir)?;
         copies.each(|dir| write(&dir.join(name), &damaged))?;
 
         let end = self.sides.raw(&copies.raw);
@@ -742,6 +790,156 @@ impl Attack<'_> {
             let verdict = resumed.and_then(|()| self.has_digest(&copies.raw, reference));
             self.check("PROOF-651", verdict);
         }
+        self.refusal("PROOF-653", &copies.guarded, error::IMAGE_FOREIGN, Unchanged::EveryFile, None)
+    }
+
+    /// N1 on payments.
+    // @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-922
+    fn waiting_payment_of_another_stream(&mut self) -> Result<(), ProofError> {
+        const EPOCH: u64 = 25;
+        let (dir, first) = self.paying(&payments::waiting()?)?;
+        self.sides.run_to(&dir, EPOCH)?;
+        let cursor = committed(&dir)?.header.ingress_record_offset;
+        let copies = self.copies(&dir)?;
+        let stream = payments::other_amounts()?;
+        stream.write(&copies.guarded, self.case)?;
+        let second = stream.write(&copies.raw, self.case)?;
+        let alone = self.undisturbed(&copies.raw, "second-alone")?.0;
+        let ingress = fixtures::read(&copies.raw.join(files::INGRESS))?;
+
+        let end = self.goes_on(&copies.raw, &second, &first.ingress, &ingress, (EPOCH, cursor))?;
+        let constants = run_constants(&second)?;
+        let shows = || {
+            success(&end)?;
+            same_sinks(&copies.raw, &alone, "the second stream alone")?;
+            let (mixed, alone) = (newest(&copies.raw)?, newest(&alone)?);
+            for (kind, name) in [(SlotKind::Ledger, "ledgers"), (SlotKind::Statement, "statements")] {
+                let differ = slots_of(&mixed, &constants, kind) != slots_of(&alone, &constants, kind);
+                require(differ, || format!("the {name} were to differ from those of the second stream alone, found the same"))?;
+            }
+            Ok(())
+        };
+        self.check("PROOF-922", shows());
+        self.refusal("PROOF-304", &copies.guarded, error::IMAGE_FOREIGN, Unchanged::EveryFile, None)
+    }
+
+    /// N2 on the dead letter of a PAYMENT.
+    // @spec NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-308, NC-GYM-CARD-PROOF-498
+    fn altered_dead_payment(&mut self) -> Result<(), ProofError> {
+        let (dir, base) = self.base(&named("hostile-payments")?)?;
+        let ingress = records(&base.ingress);
+        let dead = &base.prediction.dead_letters;
+        let found = dead.iter().position(|(at, _)| payments::is_payment(&ingress[*at as usize]));
+        let index = found.ok_or_else(|| ProofError::new(1, "hostile-payments has no dead-lettered PAYMENT"))?;
+        let barriers = &base.prediction.barriers;
+        // The last barrier would leave nothing to go on with.
+        let covering = barriers.iter().take(barriers.len().saturating_sub(1)).find(|b| b.position > dead[index].0);
+        let epoch = covering.ok_or_else(|| ProofError::new(1, "no epoch before the last commits the dead-lettered PAYMENT"))?.epoch_id;
+        self.altered(&dir, epoch, SinkName::Dlq, true, Some(index))
+    }
+
+    /// N4 (b) on payments.
+    // @spec NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-1133
+    fn payment_lost_with_the_images(&mut self) -> Result<(), ProofError> {
+        let stream = payments::paid_first()?;
+        let (dir, _) = self.paying(&stream)?;
+        let reference = self.undisturbed(&dir, "reference")?.0;
+        self.sides.run_to(&dir, 1)?;
+        let cursor = committed(&dir)?.header.ingress_record_offset as usize;
+        let copies = self.copies(&dir)?;
+        let rest = EdgeStream { records: stream.records[cursor..].to_vec(), ..stream.clone() };
+        copies.each(|dir| {
+            // The first commit leaves one image.
+            [files::IMAGE_A, files::IMAGE_B].into_iter().filter(|name| dir.join(name).exists()).try_for_each(|name| remove(&dir.join(name)))?;
+            rest.write(dir, self.case).map(|_| ())
+        })?;
+        let slot = stream.records[payments::first_payment(&stream.records)?].domain_id;
+        let taken = |dir: &Path| {
+            let image = newest(dir)?;
+            let ledger = LedgerSlot(image.slot(slot));
+            Ok::<_, String>((ledger.payment_next(), ledger.posted_balance(), ledger.cycle_payments(), ledger.payments_window()))
+        };
+        let sound = taken(&reference).map_err(|e| ProofError::new(1, e))?;
+        if sound.0 == 0 || sound.1 >= 0 {
+            return Err(ProofError::new(1, format!("the undisturbed run was to credit the payment to slot {slot}, found {sound:?}")));
+        }
+        let end = self.sides.raw(&copies.raw);
+        let lost = || {
+            success(&end)?;
+            same_sinks(&copies.raw, &reference, "the undisturbed run")?;
+            let found = taken(&copies.raw)?;
+            require(found == (0, 0, 0, 0), || format!("the ledger in slot {slot} was to hold nothing of the payment, found number, balance, credited and waiting {found:?}"))
+        };
+        self.check("PROOF-1133", lost());
+        self.refusal("PROOF-316", &copies.guarded, code::IMAGES_LOST, Unchanged::Sinks, None)
+    }
+
+    /// N8 (a) on payments.
+    // @spec NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-923
+    fn uncovered_payment(&mut self) -> Result<(), ProofError> {
+        let (dir, base) = self.paying(&payments::uncovered()?)?;
+        let constants = run_constants(&base.manifest)?;
+        let copies = self.copies(&dir)?;
+        let end = self.sides.raw(&copies.raw);
+        let lost = || {
+            success(&end)?;
+            let export = newest(&copies.raw)?;
+            let counted = [export.header.egress_record_offset, export.header.dlq_record_offset];
+            for ((bytes, records), name) in sinks(&copies.raw)?.iter().zip(counted).zip([files::EGRESS, files::DLQ]) {
+                require(bytes.len() as u64 == records.wrapping_mul(128), || format!("{name} was to have the {records} records that the export counts, found {} bytes", bytes.len()))?;
+            }
+            let ledger = LedgerSlot(export.slot(constants.ledger(0)));
+            let credited = StatementSlot(export.slot(constants.statement(0, 1))).payments();
+            let found = (ledger.payment_next(), ledger.payments_window(), credited);
+            require(found == (1, 0, 2_500), || format!("the export was to hold the first payment alone, 1 as the next number, 0 waiting and 2500 on the statement, found {found:?}"))
+        };
+        self.check("PROOF-923", lost());
+        self.agrees(success(&end).map(|_| ()), &copies.raw, &base.manifest, &base.ingress)?;
+        self.refusal("PROOF-322", &copies.guarded, error::STREAM_END, Unchanged::Nothing, None)
+    }
+
+    /// N13 with the offset moved past the PAYMENT of P1, or back before that of P2.
+    // @spec NC-GYM-CARD-PROOF-653, NC-GYM-CARD-PROOF-920, NC-GYM-CARD-PROOF-921
+    fn moved_over_a_payment(&mut self, skip: bool) -> Result<(), ProofError> {
+        let stream = payments::of_case(if skip { "P1" } else { "P2" })?;
+        let (dir, base) = self.paying(&stream)?;
+        let reference = self.undisturbed(&dir, "reference")?.0;
+        self.sides.run_to(&dir, if skip { 24 } else { 25 })?;
+        let paid = payments::first_payment(&stream.records)? as u64;
+        let (path, image) = image::newest(&dir)?.ok_or_else(|| ProofError::new(1, "the first life left no image"))?;
+        let cursor = image.header.ingress_record_offset;
+        let offset = if skip { paid.wrapping_add(1) } else { paid };
+        if skip == (cursor > paid) {
+            return Err(ProofError::new(1, format!("the PAYMENT at {paid} stands on the wrong side of the cursor {cursor}")));
+        }
+        let forged = edit::epoch_0(&fixtures::read(&path)?, Some(offset));
+        let copies = self.copies(&dir)?;
+        copies.each(|copy| {
+            remove_images(copy)?;
+            write(&copy.join(if path.ends_with(files::IMAGE_A) { files::IMAGE_A } else { files::IMAGE_B }), &forged)
+        })?;
+
+        let end = self.sides.raw(&copies.raw);
+        let constants = run_constants(&base.manifest)?;
+        let shows = || {
+            success(&end)?;
+            began_at(&end, offset)?;
+            same_sinks(&copies.raw, &reference, "the undisturbed run")?;
+            let (found, sound) = (newest(&copies.raw)?, newest(&reference)?);
+            if !skip {
+                return require(found.slots == sound.slots, || "the slots were to be those of the undisturbed run, found others".into());
+            }
+            for account in 0..stream.accounts {
+                let ledger = LedgerSlot(found.slot(constants.ledger(account)));
+                let taken = (ledger.payment_next(), ledger.payments_window(), ledger.cycle_payments());
+                require(taken == (0, 0, 0), || format!("no ledger was to hold the payment, found next number, waiting and credited {taken:?} for account {account}"))?;
+            }
+            let statements = slots_of(&found, &constants, SlotKind::Statement).as_chunks::<64>().0;
+            require(statements.iter().all(|slot| StatementSlot(slot).payments() == 0), || "no statement was to show a payment, found one".into())?;
+            let flags = StatementSlot(found.slot(constants.statement(0, 1))).flags();
+            require(flags & statement_flags::PAST_DUE != 0, || format!("the statement of 2 February was to be marked past due, found flags {flags}"))
+        };
+        self.check(if skip { "PROOF-920" } else { "PROOF-921" }, shows());
         self.refusal("PROOF-653", &copies.guarded, error::IMAGE_FOREIGN, Unchanged::EveryFile, None)
     }
 }

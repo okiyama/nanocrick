@@ -125,8 +125,8 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Power, assertion: "outputs-equal", floors: [2030, 4060, 26796] },
     Floor { suite: Suite::Power, assertion: "invariants", floors: [2030, 4060, 26796] },
     Floor { suite: Suite::Power, assertion: "control-short-or-right", floors: [423, 775, 4723] },
-    // Those of `external::CONDITIONAL`, from the one full pass its lane made.
-    Floor { suite: Suite::External, assertion: "resumed at the survivor", floors: [4, 4, 4] },
-    Floor { suite: Suite::External, assertion: "the surviving header equals the reference", floors: [4, 4, 4] },
-    Floor { suite: Suite::External, assertion: "the first epoch committed follows the survivor", floors: [1, 1, 1] },
+    // Those of `external::CONDITIONAL`: the sums over both rules versions of what each run with planned kills has to reach.
+    Floor { suite: Suite::External, assertion: "resumed at the survivor", floors: [30, 30, 30] },
+    Floor { suite: Suite::External, assertion: "the surviving header equals the reference", floors: [50, 50, 50] },
+    Floor { suite: Suite::External, assertion: "the first epoch committed follows the survivor", floors: [24, 24, 24] },
 ];

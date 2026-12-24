@@ -1840,7 +1840,7 @@ fn an_offset_moved_back_before_a_payment_changes_nothing_in_the_bare_engine_and_
 // @spec NC-GYM-CARD-PROOF-922, NC-GYM-CARD-PROOF-924
 #[test]
 fn the_streams_of_n1_payment_are_p2_with_one_more_payment_and_differ_in_the_two_amounts_alone() {
-    let (first, second) = (payments::waiting(), payments::other_amounts());
+    let (first, second) = (payments::waiting().unwrap(), payments::other_amounts().unwrap());
     let p2 = paying("P2");
     let (was, is) = (payments_in(&p2.records), payments_in(&first.records));
     assert_eq!(is.iter().map(|p| (p.1, p.2, p.3)).collect::<Vec<_>>(), [(3, 0, 2_500), (3, 1, 1_000)]);
@@ -1864,7 +1864,7 @@ fn the_streams_of_n1_payment_are_p2_with_one_more_payment_and_differ_in_the_two_
 // @spec NC-GYM-CARD-PROOF-924, NC-GYM-CARD-PROOF-1133
 #[test]
 fn the_stream_of_n4_payment_has_the_records_of_p13_and_a_payment_alone_before_its_first_checkpoint() {
-    let (stream, p13) = (payments::paid_first(), paying("P13"));
+    let (stream, p13) = (payments::paid_first().unwrap(), paying("P13"));
     let sorted = |stream: &EdgeStream| {
         let mut all: Vec<[u8; 128]> = stream.records.iter().map(|r| *to_bytes(r)).collect();
         all.sort_unstable();
@@ -1880,7 +1880,7 @@ fn the_stream_of_n4_payment_has_the_records_of_p13_and_a_payment_alone_before_it
 // @spec NC-GYM-CARD-PROOF-923, NC-GYM-CARD-PROOF-924
 #[test]
 fn the_stream_of_n8_payment_is_p1_with_a_payment_that_no_checkpoint_follows() {
-    let (stream, p1) = (payments::uncovered(), paying("P1"));
+    let (stream, p1) = (payments::uncovered().unwrap(), paying("P1"));
     let paid = payments_in(&stream.records);
     assert_eq!(paid.iter().map(|p| (p.1, p.2, p.3)).collect::<Vec<_>>(), [(3, 0, 2_500), (3, 1, 2_500)]);
     let checkpoints = |records: &[WireRecord]| positions(records, status::CHECKPOINT);
@@ -1916,8 +1916,14 @@ fn prepared_on_payments(id: &str, before: &Snapshot, found: &Snapshot) {
     let ingress = records(&found[files::INGRESS]);
     if id != "n2-payment" {
         assert!(matches!(manifest.derivation, Derivation::Edited { .. }), "{id}");
+        let text = String::from_utf8(found[files::MANIFEST].clone()).unwrap();
+        // SHA-256 of no bytes.
+        assert!(text.contains("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"), "{id}: the base is the empty stream: {text}");
         let kinds = &manifest.records;
-        assert_eq!(kinds.payment, payments_in(&ingress).len() as u64, "{id}: the counts are those of the file");
+        let with = |flag| positions(&ingress, flag).len() as u64;
+        let counted = (kinds.total, kinds.payment, kinds.tick, kinds.checkpoint, kinds.end_of_stream);
+        let wanted = (ingress.len() as u64, payments_in(&ingress).len() as u64, with(status::TICK), with(status::CHECKPOINT), with(status::END_OF_STREAM));
+        assert_eq!(counted, wanted, "{id}: the counts are those of the file");
     }
     let images = |files: &Snapshot| {
         let mut all: Vec<(u64, String)> = [files::IMAGE_A, files::IMAGE_B].iter().filter_map(|n| Some((validate_bytes(files.get(*n)?).unwrap().epoch_id, n.to_string()))).collect();
@@ -1926,8 +1932,8 @@ fn prepared_on_payments(id: &str, before: &Snapshot, found: &Snapshot) {
     };
     match id {
         "n1-payment" => {
-            is_in(before, &payments::waiting());
-            is_in(found, &payments::other_amounts());
+            is_in(before, &payments::waiting().unwrap());
+            is_in(found, &payments::other_amounts().unwrap());
             assert_eq!(images(before).last().unwrap().0, 25);
             assert_eq!(changed(before, found), [files::INGRESS, files::MANIFEST]);
         }
@@ -1940,13 +1946,13 @@ fn prepared_on_payments(id: &str, before: &Snapshot, found: &Snapshot) {
             assert!(is_payment(&records(good)[at / 128]));
         }
         "n4-payment" => {
-            is_in(before, &payments::paid_first());
+            is_in(before, &payments::paid_first().unwrap());
             assert_eq!(images(before).last().unwrap().0, 1);
             assert!(images(found).is_empty());
             assert!(found[files::INGRESS] == before[files::INGRESS][offsets(before).0 as usize * 128..]);
         }
         "n8-payment" => {
-            is_in(found, &payments::uncovered());
+            is_in(found, &payments::uncovered().unwrap());
             assert!(images(found).is_empty(), "the run is made whole");
         }
         "n13-skip" | "n13-repeat" => {
@@ -1996,11 +2002,11 @@ fn a_bare_run_on_payments_that_is_wrong_in_one_fact_fails_the_line_that_names_it
         end
     };
     let second_stream: Change = |dir, end| {
-        take_images(&undisturbed("second-alone", &payments::other_amounts()), dir);
+        take_images(&undisturbed("second-alone", &payments::other_amounts().unwrap()), dir);
         end
     };
     let payment_kept: Change = |dir, end| {
-        take_images(&undisturbed("paid-first", &payments::paid_first()), dir);
+        take_images(&undisturbed("paid-first", &payments::paid_first().unwrap()), dir);
         end
     };
     let credited: Change = |dir, end| {
@@ -2028,6 +2034,21 @@ fn a_bare_run_on_payments_that_is_wrong_in_one_fact_fails_the_line_that_names_it
         end
     };
     let resumed_elsewhere: Change = |_, end| RawEnd { first_record: end.first_record.map(|r| r + 1), ..end };
+    // The slot WORLD, whose run tag alone tells two streams apart, stays the run's own.
+    let books_of_the_second: Change = |dir, end| {
+        let second = newest(&undisturbed("second-books", &payments::other_amounts().unwrap()));
+        for slot in LEDGER_0..=SECOND_STATEMENT + 2 {
+            in_images(dir, slot, |own| *own = *second.slot(slot as u32));
+        }
+        end
+    };
+    let dead_letter_more: Change = |dir, end| {
+        let path = dir.join(files::DLQ);
+        let mut dlq = std::fs::read(&path).unwrap();
+        dlq.extend_from_slice(&[7; 128]);
+        std::fs::write(path, dlq).unwrap();
+        end
+    };
     let changes = [
         ("n1-payment", "PROOF-922", second_stream),
         ("n1-payment", "PROOF-922", egress_less),
@@ -2041,6 +2062,13 @@ fn a_bare_run_on_payments_that_is_wrong_in_one_fact_fails_the_line_that_names_it
         ("n13-skip", "PROOF-920", egress_less),
         ("n13-repeat", "PROOF-921", credited_twice),
         ("n13-repeat", "PROOF-921", resumed_elsewhere),
+        ("n13-repeat", "PROOF-921", egress_less),
+        ("n1-payment", "PROOF-922", books_of_the_second),
+        ("n1-payment", "PROOF-922", dead_letter_more),
+        ("n4-payment", "PROOF-1133", dead_letter_more),
+        ("n8-payment", "PROOF-923", dead_letter_more),
+        ("n13-skip", "PROOF-920", dead_letter_more),
+        ("n13-repeat", "PROOF-921", dead_letter_more),
     ];
     for (id, spec, change) in changes {
         let checks = fails("one-fact-of-payments", id, &[spec], &mut Tampered { after_raw: Some(Box::new(change)), ..Tampered::default() });
@@ -2056,9 +2084,9 @@ fn undisturbed_runs_credit_each_payment_that_the_attacks_lose_or_exchange() {
     let p1 = undisturbed("facts-p1", &paying("P1"));
     let (statement, ledger) = (read(&p1, SECOND_STATEMENT), read(&p1, LEDGER_0));
     assert_eq!((StatementSlot(&statement).payments(), StatementSlot(&statement).flags(), LedgerSlot(&ledger).payment_next()), (2_500, 0, 1));
-    let second = undisturbed("facts-second", &payments::other_amounts());
+    let second = undisturbed("facts-second", &payments::other_amounts().unwrap());
     assert_eq!(StatementSlot(&read(&second, SECOND_STATEMENT)).payments(), 1_500);
-    let first = undisturbed("facts-paid-first", &payments::paid_first());
+    let first = undisturbed("facts-paid-first", &payments::paid_first().unwrap());
     assert_eq!(LedgerSlot(&read(&first, LEDGER_1)).posted_balance(), -1_000);
 }
 

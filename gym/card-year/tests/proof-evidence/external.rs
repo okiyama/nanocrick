@@ -76,6 +76,8 @@ enum Fault {
     Unreadable,
     /// No life commits when the kill waits for a commit.
     NeverCommits,
+    /// Every life dies before its restore ends when the kill waits for a commit.
+    DiesWaiting,
     /// A life that finished before its kill has left no line of its restore.
     LateWithoutLifeLine,
     /// A restore cut short has emptied the older image file.
@@ -168,6 +170,9 @@ impl Lives for Script {
         self.waits += 1;
         if self.fault == Fault::NeverCommits {
             self.life(0);
+            return Ok(Ending::Killed);
+        }
+        if self.fault == Fault::DiesWaiting {
             return Ok(Ending::Killed);
         }
         // A life from the last epoch has nothing left to commit.
@@ -569,6 +574,23 @@ fn lives_of_which_none_commits_after_a_kill_fail_the_run_by_name_after_100_draws
     assert!(result.failures.iter().any(|f| f.contains("payments-1") && f.contains(OFTEN_ENOUGH) && f.contains(NEXT_EPOCH)), "{:?}", result.failures);
 }
 
+// Over a stream of few epochs no first epoch is asked for, so resume points alone can be short.
+// @spec NC-GYM-CARD-PROOF-1129, NC-GYM-CARD-PROOF-1130, NC-GYM-CARD-PROOF-1134
+#[test]
+fn a_run_over_few_epochs_that_is_short_of_resume_points_alone_waits_for_them_and_fails_by_name_without_them() {
+    let mut steps = vec![Commits(1)];
+    steps.extend([BeforeRestore; 9]);
+    let (result, script) = run(&steps, Fault::None);
+    assert_eq!(result.failures, Vec::<String>::new());
+    // The three and the finishing life.
+    assert_eq!((script.waits, count(&result, RESUME_POINT)), (3, (4, 0)));
+
+    let (result, script) = run(&steps, Fault::DiesWaiting);
+    assert_eq!((result.drawn, script.waits, script.finished), (100, 90, 0));
+    assert_eq!(failed(&result), BTreeSet::from([OFTEN_ENOUGH]));
+    assert!(result.failures.iter().any(|f| f.contains("dense-1") && f.contains(RESUME_POINT)), "{:?}", result.failures);
+}
+
 /// The runs with planned kills that count towards a check of a rules version, by index.
 fn counting(results: &[RunResult], check: &str, version: u32) -> Vec<usize> {
     let all = cases(Scale::Fast);
@@ -615,6 +637,7 @@ fn one_check_below_the_floor_of_a_rules_version_fails_the_suite_however_many_the
         for elsewhere in [&other_version as &dyn Fn(&ExternalCase) -> bool, &restores, &dense, &|_| true] {
             let below = judged(floor - 1, elsewhere);
             assert!(!below.passed(), "{name}: {}", below.render());
+            assert!(below.render().contains(&name), "{}", below.render());
             let count = &below.assertions[&name];
             assert_eq!((count.evaluated, count.floor), (floor - 1, floor), "{name}");
         }
@@ -877,7 +900,7 @@ fn a_waiting_kill_comes_after_the_first_commit_of_its_own_life_and_tells_how_a_l
         EpochsWriter::open(&dir).unwrap().epoch(line).unwrap();
         super::read(&dir.join("epochs.tsv")).lines().nth(1).unwrap().to_owned()
     };
-    let script = format!("printf '%s\\n' '{}' >> $dir/epochs.tsv\nsleep 1\nprintf '%s\\n' '{}' >> $dir/epochs.tsv\nsleep 60\n", text(&old[1]), text(&line(Mark::Closed, 2, 2)));
+    let script = format!("printf 'life\\t2\\t2\\t200\\n' >> $dir/epochs.tsv\nprintf '%s\\n' '{}' >> $dir/epochs.tsv\nsleep 1\nprintf '%s\\n' '{}' >> $dir/epochs.tsv\nsleep 60\n", text(&old[1]), text(&line(Mark::Closed, 2, 2)));
     let mut lives = scripted_life("external-wait", &script);
     let mut writer = EpochsWriter::open(&lives.dir).unwrap();
     writer.life(&LifeLine { life: 1, epoch_id: 0, ingress: 0 }).unwrap();

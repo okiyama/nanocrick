@@ -6,6 +6,7 @@
 //! run is the wall time `nc_conformance::cell::run_limited` returns, and a delay is slept, not measured.
 
 use super::attack_cmd::ended_by;
+use super::compare::payments::calendar;
 use super::epochs::{EpochLine, Epochs, Mark};
 use super::pool::guarded;
 use super::suite::AssertionCount;
@@ -17,11 +18,15 @@ use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
 /// The streams, the same at every scale (PROOF-359).
-pub const STREAMS: [&str; 2] = ["hostile", "dense"];
+pub const STREAMS: [&str; 5] = ["hostile", "dense", "payments", "hostile-payments", CALENDAR];
+/// The stream that is no fixture: payment case after payment case, one cycle day each (`proof-design.md` §9.3).
+const CALENDAR: &str = "calendar";
+/// The stream with fewer epochs than a run has planned kills. It counts towards no floor of first epochs.
+const SHORT_STREAM: &str = "dense";
 /// The run number of `<stream>-restore`, the run that cuts a restore short (PROOF-915).
 pub const RESTORE_RUN: u32 = 0;
 /// Runs over each stream (PROOF-359).
@@ -57,8 +62,11 @@ pub const OFTEN_ENOUGH: &str = "the run made each check often enough";
 pub const FEW_EPOCHS: usize = 10;
 
 /// The rules version of a stream of the suite.
-pub fn rules_version(_stream: &str) -> u32 {
-    todo!()
+pub fn rules_version(stream: &str) -> u32 {
+    if stream == CALENDAR {
+        return calendar::calendar().rules_version;
+    }
+    fixtures::fixture(stream).map_or(0, |fixture| fixture.params.rules.version())
 }
 
 /// The name under which the report counts a check over the streams of one rules version.
@@ -66,32 +74,41 @@ pub fn of_version(check: &str, rules_version: u32) -> String {
     format!("{check}, rules version {rules_version}")
 }
 
-/// The assertions with a condition, each with the floors it needs in [`super::scale::FLOORS`]. Every run has
-/// a finishing life, which restores, and a kill past the first commit, so none can be below one per run.
-pub const CONDITIONAL: [(&str, [u64; 3]); 3] = [(RESUME_POINT, [4; 3]), (SURVIVOR_HEADER, [4; 3]), (NEXT_EPOCH, [1; 3])];
+/// How often a run with planned kills has to evaluate each conditional assertion (PROOF-1129): a quarter, half and a
+/// quarter of its planned kills, rounded up.
+const PER_RUN: [(&str, u64); 3] = [(RESUME_POINT, 3), (SURVIVOR_HEADER, 5), (NEXT_EPOCH, 3)];
+
+/// The assertions with a condition, each with the floors it needs in [`super::scale::FLOORS`]: the sums over both
+/// rules versions, 10 runs with planned kills and, for the first epochs, the 8 of them that are not over `dense`.
+pub const CONDITIONAL: [(&str, [u64; 3]); 3] = [(RESUME_POINT, [30; 3]), (SURVIVOR_HEADER, [50; 3]), (NEXT_EPOCH, [24; 3])];
 
 /// One run of the suite.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExternalCase {
-    /// The fixture.
+    /// One of [`STREAMS`].
     pub stream: &'static str,
-    /// The run over it, from 1.
+    /// The run over it, from 1, or [`RESTORE_RUN`].
     pub run: u32,
     /// The seed of its delays.
     pub seed: u64,
 }
 
 impl ExternalCase {
-    /// `<stream>-<run>`, the id `--case` takes.
+    /// `<stream>-<run>` or `<stream>-restore`, the id `--case` takes.
     pub fn id(&self) -> String {
+        if self.run == RESTORE_RUN {
+            return format!("{}-restore", self.stream);
+        }
         format!("{}-{}", self.stream, self.run)
     }
 }
 
-/// The runs of the suite, the same at every scale.
-// @spec NC-GYM-CARD-PROOF-359
+/// The runs of the suite, the same at every scale: those with planned kills, then those that cut a restore short.
+// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-915
 pub fn cases(_scale: Scale) -> Vec<ExternalCase> {
-    STREAMS.iter().flat_map(|&stream| (1..=RUNS_PER_STREAM).map(move |run| (stream, run))).zip(1..).map(|((stream, run), seed)| ExternalCase { stream, run, seed }).collect()
+    let planned = STREAMS.iter().flat_map(|&stream| (1..=RUNS_PER_STREAM).map(move |run| (stream, run)));
+    let restores = STREAMS.iter().map(|&stream| (stream, RESTORE_RUN));
+    planned.chain(restores).zip(1..).map(|((stream, run), seed)| ExternalCase { stream, run, seed }).collect()
 }
 
 /// The seeded delays of a run, each below the length of the uninterrupted run (PROOF-360).
@@ -105,12 +122,18 @@ impl Delays {
     pub fn new(seed: u64, uninterrupted: Duration) -> Delays {
         Delays { rng: SplitMix64::new(seed), window_ns: u64::try_from(uninterrupted.as_nanos()).unwrap_or(u64::MAX).max(1) }
     }
+    /// The next delay below the length halved this many times (PROOF-1131).
+    // @spec NC-GYM-CARD-PROOF-1131
+    fn below(&mut self, halvings: u32) -> Duration {
+        let bound = self.window_ns.checked_shr(halvings).unwrap_or(0).max(1);
+        Duration::from_nanos(self.rng.next() % bound)
+    }
 }
 
 impl Iterator for Delays {
     type Item = Duration;
     fn next(&mut self) -> Option<Duration> {
-        Some(Duration::from_nanos(self.rng.next() % self.window_ns))
+        Some(self.below(0))
     }
 }
 
@@ -181,11 +204,15 @@ pub trait Lives {
 pub struct RunResult {
     /// The case id.
     pub id: String,
-    /// Kills planned.
+    /// The stream.
+    pub stream: &'static str,
+    /// Whether the stream has more than [`FEW_EPOCHS`] epochs.
+    pub many_epochs: bool,
+    /// Kills planned, 0 for a run that cuts a restore short.
     pub planned: u32,
     /// Kills drawn, those that came too late included.
     pub drawn: u32,
-    /// Kills that landed.
+    /// Kills that landed, the waiting ones aside.
     pub landed: u32,
     /// Evaluations and failures by assertion; the floors are the suite's.
     pub assertions: BTreeMap<&'static str, AssertionCount>,
@@ -204,12 +231,36 @@ pub struct RunResult {
 
 impl RunResult {
     /// The conditional assertions that were evaluated less often than what happened calls for, one line each.
+    // @spec NC-GYM-CARD-PROOF-918, NC-GYM-CARD-PROOF-1125, NC-GYM-CARD-PROOF-1126
     pub fn skipped(&self) -> Vec<String> {
-        todo!()
+        let fewer = self.due.iter().filter(|(check, due)| self.evaluated(check) < **due);
+        fewer.map(|(check, due)| format!("{}: {check}: skipped, evaluated {} of {due} times", self.id, self.evaluated(check))).collect()
+    }
+    fn evaluated(&self, check: &str) -> u64 {
+        self.assertions.get(check).map_or(0, |count| count.evaluated)
+    }
+    /// The numbers of [`PER_RUN`] that the run has not reached, one text each.
+    fn short(&self) -> Vec<String> {
+        let asked = PER_RUN.iter().filter(|(check, _)| *check != NEXT_EPOCH || self.many_epochs);
+        let short = asked.filter(|(check, least)| self.evaluated(check) < *least);
+        short.map(|(check, least)| format!("{check}: {} of {least}", self.evaluated(check))).collect()
+    }
+    /// Notes which checks a life after a landed kill calls for, from how it ended and the lines it added to
+    /// `epochs.tsv`: its resume point unless a kill came before the end of its restore, and its first epoch if it
+    /// committed one.
+    // @spec NC-GYM-CARD-PROOF-918, NC-GYM-CARD-PROOF-1126
+    fn note_life(&mut self, before: &Epochs, after: &Epochs, killed: bool) {
+        if !killed || after.lives.len() > before.lives.len() {
+            *self.due.entry(RESUME_POINT).or_default() += 1;
+        }
+        if closed(after) > closed(before) {
+            *self.due.entry(NEXT_EPOCH).or_default() += 1;
+        }
     }
     /// A run of which nothing has been done yet.
     fn of(case: &ExternalCase) -> RunResult {
-        RunResult { id: case.id(), planned: PLANNED_KILLS, ..RunResult::default() }
+        let planned = if case.run == RESTORE_RUN { 0 } else { PLANNED_KILLS };
+        RunResult { id: case.id(), stream: case.stream, planned, ..RunResult::default() }
     }
     /// Enters one evaluation of an assertion and, when it failed, what was found. Returns `holds`.
     fn assert(&mut self, assertion: &'static str, holds: bool, detail: impl FnOnce() -> String) -> bool {
@@ -263,6 +314,11 @@ impl RunResult {
     }
 }
 
+/// Commits recorded in `epochs.tsv`.
+fn closed(epochs: &Epochs) -> usize {
+    epochs.epochs.iter().filter(|line| line.mark == Mark::Closed).count()
+}
+
 /// What a surviving header has to share with the reference's line.
 fn offsets_and_root(line: &EpochLine) -> (u64, u64, u64, [u8; 32]) {
     (line.ingress, line.egress, line.dlq, line.state_root)
@@ -277,61 +333,161 @@ fn next_epoch(reference: &Epochs, epoch_id: u64) -> Option<u64> {
     ids.next()
 }
 
-/// Makes one run: kills until the planned number has landed, then one life to the end. The first failed check, or
-/// an error, ends the run, so that the directory stays as the failure left it. An error is a failure of the run,
-/// which keeps what it had counted.
-// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-361, NC-GYM-CARD-PROOF-362, NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-367, NC-GYM-CARD-PROOF-741
+/// Makes one run: kills until the planned number has landed and each check was made often enough, or until one has cut
+/// a restore short, then one life to the end. The first failed check, or an error, ends the run, so that the directory
+/// stays as the failure left it. An error is a failure of the run, which keeps what it had counted.
+// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-361, NC-GYM-CARD-PROOF-362, NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-367, NC-GYM-CARD-PROOF-741, NC-GYM-CARD-PROOF-915, NC-GYM-CARD-PROOF-916, NC-GYM-CARD-PROOF-1129, NC-GYM-CARD-PROOF-1130
 pub fn drive(case: &ExternalCase, reference: &Reference, lives: &mut dyn Lives) -> RunResult {
     let mut run = RunResult::of(case);
-    if let Err(e) = kill_and_finish(&mut run, case.seed, reference, lives) {
-        run.fail(ended_by(&e));
+    run.many_epochs = reference.epochs.epochs.len() > FEW_EPOCHS;
+    let mut driver = Driver { run, reference, lives, survivor: None, past_first_commit: false, cut: false };
+    if let Err(e) = driver.kill_and_finish(case) {
+        driver.run.fail(ended_by(&e));
+    }
+    let mut run = driver.run;
+    if run.failures.is_empty() {
+        run.failures = run.skipped();
     }
     run
 }
 
-fn kill_and_finish(run: &mut RunResult, seed: u64, reference: &Reference, lives: &mut dyn Lives) -> Result<(), ProofError> {
-    let mut delays = Delays::new(seed, reference.wall);
-    let mut survivor = None;
-    let mut past_first_commit = false;
-    while run.landed < run.planned && run.drawn < run.planned * DRAWS_PER_KILL {
-        let before = lives.epochs()?.lives.len();
-        run.drawn += 1;
-        let ending = lives.kill_after(delays.next().unwrap_or_default())?;
-        if let Ending::Failed(why) = &ending {
-            run.fail(format!("the life ended by itself before its kill: {why}"));
-            return Ok(());
-        }
-        run.judge_life(&lives.epochs()?, before, survivor, &reference.epochs);
-        if run.failures.is_empty() && ending == Ending::Killed {
-            run.landed += 1;
-            let found = run.judge_disk(lives.on_disk()?, &reference.epochs);
-            past_first_commit |= found.0 != 0;
-            survivor = Some(found);
-        }
-        if !run.failures.is_empty() {
-            return Ok(());
-        }
-        if ending == Ending::Finished {
-            lives.clear()?;
-            survivor = None;
-        }
-    }
-    let (landed, planned, drawn) = (run.landed, run.planned, run.drawn);
-    let mut sound = run.assert(KILLS_LANDED, landed == planned, || format!("{landed} of {planned} after {drawn} draws"));
-    if sound {
-        sound = run.assert(PAST_FIRST_COMMIT, past_first_commit, || "no kill left an image".into());
-    }
-    if !sound {
-        return Ok(());
+/// When a kill comes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KillAt {
+    /// This long after the start of the life.
+    Delay(Duration),
+    /// When the life has recorded a commit.
+    FirstCommit,
+}
+
+/// A run in the making.
+struct Driver<'a> {
+    run: RunResult,
+    reference: &'a Reference,
+    lives: &'a mut dyn Lives,
+    /// Epoch id and ingress offset on disk after the kill before, 0 and 0 without an image; `None` when the next life
+    /// follows no kill.
+    survivor: Option<(u64, u64)>,
+    past_first_commit: bool,
+    /// A kill has cut a restore short.
+    cut: bool,
+}
+
+impl Driver<'_> {
+    fn kill_and_finish(&mut self, case: &ExternalCase) -> Result<(), ProofError> {
+        let mut delays = Delays::new(case.seed, self.reference.wall);
+        let sound = if case.run == RESTORE_RUN { self.cut_a_restore(&mut delays)? } else { self.planned_kills(&mut delays)? };
+        if sound { self.finish() } else { Ok(()) }
     }
 
-    let before = lives.epochs()?.lives.len();
-    let end = lives.finish()?;
-    if !run.judge_life(&lives.epochs()?, before, survivor, &reference.epochs) {
-        run.fail("the last life left no line of its restore in epochs.tsv".into());
+    /// Whether the run may draw another kill.
+    fn may_draw(&self) -> bool {
+        self.run.drawn < PLANNED_KILLS * DRAWS_PER_KILL
     }
-    run.assert(FINISHED, end.as_ref() == Ok(&reference.digest), || format!("required the digest {}, found {end:?}", reference.digest));
-    Ok(())
+
+    /// The kills of a run with planned kills. Returns whether every check held.
+    fn planned_kills(&mut self, delays: &mut Delays) -> Result<bool, ProofError> {
+        while self.run.landed < self.run.planned && self.may_draw() {
+            if !self.kill(KillAt::Delay(delays.below(0)))? {
+                return Ok(false);
+            }
+        }
+        let (landed, planned, drawn) = (self.run.landed, self.run.planned, self.run.drawn);
+        if !self.run.assert(KILLS_LANDED, landed == planned, || format!("{landed} of {planned} after {drawn} draws")) {
+            return Ok(false);
+        }
+        while !self.run.short().is_empty() && self.may_draw() {
+            if !self.kill(KillAt::FirstCommit)? {
+                return Ok(false);
+            }
+        }
+        // Without an image the numbers cannot be reached, so this check alone names that defect.
+        if !self.run.assert(PAST_FIRST_COMMIT, self.past_first_commit, || "no kill left an image".into()) {
+            return Ok(false);
+        }
+        let (short, drawn) = (self.run.short(), self.run.drawn);
+        Ok(self.run.assert(OFTEN_ENOUGH, short.is_empty(), || format!("{} after {drawn} draws", short.join(", "))))
+    }
+
+    /// The kills of a run that cuts a restore short: each draw against a life with an image halves the bound of the next.
+    fn cut_a_restore(&mut self, delays: &mut Delays) -> Result<bool, ProofError> {
+        let mut halvings = 0;
+        while !self.cut && self.may_draw() {
+            let restores = self.has_image();
+            let delay = delays.below(if restores { halvings } else { 0 });
+            halvings += u32::from(restores);
+            if !self.kill(KillAt::Delay(delay))? {
+                return Ok(false);
+            }
+        }
+        let (cut, drawn) = (self.cut, self.run.drawn);
+        Ok(self.run.assert(CUT_RESTORE, cut, || format!("none of {drawn} draws ended a life with an image before its restore was complete")))
+    }
+
+    /// Whether the next life starts with a valid image.
+    fn has_image(&self) -> bool {
+        self.survivor.is_some_and(|(epoch_id, _)| epoch_id != 0)
+    }
+
+    /// One life and its kill. Returns whether every check held.
+    // @spec NC-GYM-CARD-PROOF-361, NC-GYM-CARD-PROOF-917
+    fn kill(&mut self, at: KillAt) -> Result<bool, ProofError> {
+        let before = self.lives.epochs()?;
+        let images = if self.run.planned == 0 && self.has_image() { Some(self.lives.image_files()?) } else { None };
+        self.run.drawn += 1;
+        let ending = match at {
+            KillAt::Delay(delay) => self.lives.kill_after(delay)?,
+            KillAt::FirstCommit => self.lives.kill_after_first_commit()?,
+        };
+        if let Ending::Failed(why) = &ending {
+            self.run.fail(format!("the life ended by itself before its kill: {why}"));
+            return Ok(false);
+        }
+        let killed = ending == Ending::Killed;
+        let after = self.lives.epochs()?;
+        if self.survivor.is_some() {
+            self.run.note_life(&before, &after, killed);
+        }
+        let restored = self.run.judge_life(&after, before.lives.len(), self.survivor, &self.reference.epochs);
+        if !self.run.failures.is_empty() {
+            return Ok(false);
+        }
+        if !killed {
+            self.lives.clear()?;
+            self.survivor = None;
+            return Ok(true);
+        }
+        *(if at == KillAt::FirstCommit { &mut self.run.waited } else { &mut self.run.landed }) += 1;
+        if let (Some(images), false) = (images, restored) {
+            self.cut = true;
+            let found = self.lives.image_files()?;
+            let lengths = |files: &[Option<Vec<u8>>; 2]| files.each_ref().map(|file| file.as_ref().map(Vec::len));
+            self.run.assert(IMAGES_KEPT, found == images, || format!("the bytes changed, their lengths were {:?} and are {:?}", lengths(&images), lengths(&found)));
+        }
+        let disk = self.lives.on_disk()?;
+        if matches!(disk, OnDisk::Image { .. }) {
+            *self.run.due.entry(SURVIVOR_HEADER).or_default() += 1;
+        }
+        let found = self.run.judge_disk(disk, &self.reference.epochs);
+        self.past_first_commit |= found.0 != 0;
+        self.survivor = Some(found);
+        Ok(self.run.failures.is_empty())
+    }
+
+    /// The life after the last kill.
+    // @spec NC-GYM-CARD-PROOF-367
+    fn finish(&mut self) -> Result<(), ProofError> {
+        let before = self.lives.epochs()?;
+        let end = self.lives.finish()?;
+        let after = self.lives.epochs()?;
+        self.run.note_life(&before, &after, false);
+        if !self.run.judge_life(&after, before.lives.len(), self.survivor, &self.reference.epochs) {
+            self.run.fail("the last life left no line of its restore in epochs.tsv".into());
+        }
+        let digest = &self.reference.digest;
+        self.run.assert(FINISHED, end.as_ref() == Ok(digest), || format!("required the digest {digest}, found {end:?}"));
+        Ok(())
+    }
 }
 
 /// Starts `command` in a process group of its own, kills the group after `delay` and waits for the child.
@@ -339,13 +495,19 @@ fn kill_and_finish(run: &mut RunResult, seed: u64, reference: &Reference, lives:
 /// signal is sent, so its group number cannot belong to another process by then.
 // @spec NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-361
 pub fn kill_life(command: &mut Command, delay: Duration) -> Result<Ending, ProofError> {
-    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
-    let program = command.get_program().to_string_lossy().into_owned();
-    let failed = |e: std::io::Error| ProofError::new(74, format!("{program}: {e}"));
-    let child = spawn_in_group(command).map_err(failed)?;
+    let child = start_life(command)?;
     std::thread::sleep(delay);
     kill_group(child.id());
-    let end = child.wait_with_output().map_err(failed)?;
+    ending_of(child)
+}
+
+fn start_life(command: &mut Command) -> Result<Child, ProofError> {
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    spawn_in_group(command).map_err(|e| ProofError::new(74, format!("{}: {e}", command.get_program().to_string_lossy())))
+}
+
+fn ending_of(child: Child) -> Result<Ending, ProofError> {
+    let end = child.wait_with_output().map_err(|e| ProofError::new(74, format!("waiting for a life: {e}")))?;
     Ok(match (end.status.signal(), end.status.code()) {
         (Some(9), _) => Ending::Killed,
         (_, Some(0)) => Ending::Finished,
@@ -434,11 +596,47 @@ impl Lives for Processes {
         let there: Vec<&str> = [files::IMAGE_A, files::IMAGE_B].into_iter().filter(|name| self.dir.join(name).exists()).collect();
         Ok(if there.is_empty() { OnDisk::Nothing } else { OnDisk::Invalid(there.join(", ")) })
     }
+    // @spec NC-GYM-CARD-PROOF-1129
     fn kill_after_first_commit(&mut self) -> Result<Ending, ProofError> {
-        todo!()
+        const PAUSE: Duration = Duration::from_millis(1);
+        let limit = time_limit().map_err(ProofError::usage)?;
+        let before = closed(&self.epochs()?);
+        let mut child = start_life(&mut self.command())?;
+        let mut waited = Duration::ZERO;
+        // A life that `try_wait` has not collected keeps its group number, so the signal cannot reach another process.
+        while child.try_wait().map_err(|e| io_error(&self.binary, &e))?.is_none() {
+            let committed = match self.epochs() {
+                Ok(epochs) => closed(&epochs) > before,
+                Err(e) => {
+                    kill_group(child.id());
+                    ending_of(child)?;
+                    return Err(e);
+                }
+            };
+            if committed {
+                kill_group(child.id());
+                break;
+            }
+            if waited >= limit {
+                kill_group(child.id());
+                ending_of(child)?;
+                return Ok(Ending::Failed(format!("it neither committed nor ended within {} s", limit.as_secs())));
+            }
+            std::thread::sleep(PAUSE);
+            waited = waited.saturating_add(PAUSE);
+        }
+        ending_of(child)
     }
     fn image_files(&mut self) -> Result<[Option<Vec<u8>>; 2], ProofError> {
-        todo!()
+        let read = |name| {
+            let path = self.dir.join(name);
+            match std::fs::read(&path) {
+                Ok(bytes) => Ok(Some(bytes)),
+                Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+                Err(e) => Err(io_error(&path, &e)),
+            }
+        };
+        Ok([read(files::IMAGE_A)?, read(files::IMAGE_B)?])
     }
     fn epochs(&mut self) -> Result<Epochs, ProofError> {
         Epochs::read(&self.dir)
@@ -486,7 +684,9 @@ pub fn report(scale: Scale, results: &[RunResult], floors: bool) -> SuiteReport 
     report.single_case = !floors;
     report.notes.push(format!("{LABEL}: the delays are seeded, where the kills land is not"));
     for run in results {
-        *(if run.failures.is_empty() { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;
+        // A run says so itself; this holds the suite to it for every result it is given.
+        let skipped = if run.failures.is_empty() { run.skipped() } else { Vec::new() };
+        *(if run.failures.is_empty() && skipped.is_empty() { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;
         for n in 0..run.planned {
             report.fault("kill from outside", n < run.landed);
         }
@@ -497,27 +697,61 @@ pub fn report(scale: Scale, results: &[RunResult], floors: bool) -> SuiteReport 
         }
         report.lives_resumed += run.lives_resumed;
         report.lives_fresh += run.lives_fresh;
-        report.failures.extend(run.failures.iter().cloned());
-        let late = run.drawn.saturating_sub(run.landed);
-        report.notes.push(format!("{}: {} of {} planned kills landed, {late} further draws did not", run.id, run.landed, run.planned));
+        report.failures.extend(run.failures.iter().cloned().chain(skipped));
+        let late = run.drawn.saturating_sub(run.landed).saturating_sub(run.waited);
+        report.notes.push(if run.planned == 0 {
+            format!("{}: {} kills landed on the way to one that cut a restore short, {late} further draws did not", run.id, run.landed)
+        } else {
+            format!("{}: {} of {} planned kills landed, {} waiting kills landed, {late} further draws did not", run.id, run.landed, run.planned, run.waited)
+        });
     }
     if floors {
-        for once in [KILLS_LANDED, PAST_FIRST_COMMIT, FINISHED] {
-            report.floor(once, (results.len() as u64).max(1));
+        let restores = results.iter().filter(|run| run.planned == 0).count();
+        let planned = results.len().wrapping_sub(restores);
+        for (runs, checks) in [(planned, &[KILLS_LANDED, PAST_FIRST_COMMIT, OFTEN_ENOUGH][..]), (restores, &[CUT_RESTORE, IMAGES_KEPT]), (results.len(), &[FINISHED])] {
+            for check in checks {
+                report.floor(check, (runs as u64).max(1));
+            }
         }
+        version_floors(&mut report, results);
     }
     report
 }
 
-/// The uninterrupted run over the stream of a fixture, made in `scratch`; the stream stays in the first
+/// Enters the checks of each rules version, those of the runs with planned kills alone, with their floors (PROOF-919,
+/// PROOF-1127, PROOF-1128).
+// @spec NC-GYM-CARD-PROOF-919, NC-GYM-CARD-PROOF-1127, NC-GYM-CARD-PROOF-1128
+fn version_floors(report: &mut SuiteReport, results: &[RunResult]) {
+    for (check, per_run) in PER_RUN {
+        let counts = |stream: &str| check != NEXT_EPOCH || stream != SHORT_STREAM;
+        for version in [1, 2] {
+            let name = of_version(check, version);
+            // From the plan and not from the results: a run that is missing leaves its number missing.
+            let streams = STREAMS.iter().filter(|stream| rules_version(stream) == version && counts(stream)).count() as u64;
+            report.floor(&name, streams * u64::from(RUNS_PER_STREAM) * per_run);
+            let own = results.iter().filter(|run| run.planned > 0 && rules_version(run.stream) == version && counts(run.stream));
+            for count in own.filter_map(|run| run.assertions.get(check)) {
+                let sum = report.assertions.entry(name.clone()).or_default();
+                sum.evaluated += count.evaluated;
+                sum.failed += count.failed;
+            }
+        }
+    }
+}
+
+/// The uninterrupted run over a stream of the suite, made in `scratch`; the stream stays in the first
 /// directory returned.
 fn reference_run(context: &SuiteContext, stream: &str) -> Result<(PathBuf, Reference), ProofError> {
     let (source, dir) = (context.scratch.join(format!("stream-{stream}")), context.scratch.join(format!("reference-{stream}")));
     remove_directory(&source)?;
     remove_directory(&dir)?;
     std::fs::create_dir_all(&source).map_err(|e| io_error(&source, &e))?;
-    let fixture = fixtures::fixture(stream).ok_or_else(|| ProofError::usage(format!("no fixture {stream}")))?;
-    fixtures::make(&fixture, &source)?;
+    if stream == CALENDAR {
+        calendar::calendar().write(&source, CALENDAR)?;
+    } else {
+        let fixture = fixtures::fixture(stream).ok_or_else(|| ProofError::usage(format!("no fixture {stream}")))?;
+        fixtures::make(&fixture, &source)?;
+    }
     rundir::link_stream(&source, &dir)?;
     let lives = Processes { binary: context.binary.clone(), dir: dir.clone() };
     let (digest, wall) = lives.uninterrupted()?.map_err(|why| ProofError::new(1, format!("the uninterrupted run over {stream} failed: {why}")))?;
