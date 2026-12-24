@@ -85,7 +85,7 @@ fn a_percentile_of_no_samples_is_an_error_and_not_a_number() {
 fn a_spread_is_the_median_the_minimum_and_the_maximum_and_needs_three_runs() {
     assert_eq!(Spread::of(&[30, 10, 20]).unwrap(), Spread { median: 20, min: 10, max: 30, runs: 3 });
     assert_eq!(Spread::of(&[9, 1, 1, 9, 2]).unwrap(), Spread { median: 2, min: 1, max: 9, runs: 5 });
-    // FORK: the design does not say what the median of an even number of runs is; the lower middle value is taken.
+    // Of an even number of runs the lower middle value is the median.
     assert_eq!(Spread::of(&[40, 10, 30, 20]).unwrap(), Spread { median: 20, min: 10, max: 40, runs: 4 });
     for few in [&[][..], &[1], &[1, 2]] {
         assert!(Spread::of(few).is_err(), "{few:?}");
@@ -221,7 +221,7 @@ fn the_kill_of_the_recovery_measurement_is_at_the_checkpoint_that_ends_the_middl
         records.push(record::end_of_stream(0));
         records
     };
-    // FORK: of an even number of epochs the lower of the two in the middle is taken.
+    // Of an even number of epochs the lower of the two in the middle is taken.
     for (epochs, plan) in [(9, "source:5:14:-"), (32, "source:16:47:-"), (1, "source:1:2:-")] {
         let kill = recovery_kill(&stream(epochs)).unwrap();
         assert_eq!(kill.to_string(), format!("{plan}@3/b4096/r1024/v0+0,0,0x0000000000000000"));
