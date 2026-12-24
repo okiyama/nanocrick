@@ -129,7 +129,10 @@ fn a_case_over_year_runs_when_every_other_has_ended_and_beside_none_and_the_othe
     all.extend((22..=40).map(|seed| case("hostile-payments", seed)));
     all.push(case("year", 41));
     let (running, most, ended) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
-    let ran = run_in_turn(all.clone(), |c| {
+    let ran = std::sync::Mutex::new(Vec::new());
+    let mut report = SuiteReport::new(Suite::Kills, Scale::Long);
+    // The loop of the suite itself, with this in the place of the kill run.
+    let runs = run_all(&mut report, all.clone(), |c| {
         let beside = running.fetch_add(1, SeqCst);
         if c.stream == "year" {
             assert_eq!(beside, 0, "{} began beside another case", c.id());
@@ -143,8 +146,11 @@ fn a_case_over_year_runs_when_every_other_has_ended_and_beside_none_and_the_othe
         }
         running.fetch_sub(1, SeqCst);
         ended.fetch_add(1, SeqCst);
-        c
+        ran.lock().unwrap().push(*c);
+        if c.stream == "short" { Err(ProofError::new(74, "no run")) } else { Ok(run(complete())) }
     });
+    assert_eq!((runs.len(), report.cases_passed + report.cases_failed), (all.len() - 20, all.len() as u64), "each is counted");
+    let ran = ran.into_inner().unwrap();
     assert_eq!(ran.iter().collect::<BTreeSet<_>>(), all.iter().collect(), "every case ran");
     assert_eq!(ran.len(), all.len(), "and ran once");
     if std::thread::available_parallelism().is_ok_and(|n| n.get() > 1) {
@@ -218,8 +224,11 @@ fn a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single
         assert!(passes(&year, single, vec![(assertion::KILLED_ORACLE, 1, 0)]));
         assert!(!passes(&year, single, vec![(assertion::KILLED_ORACLE, 1, 1)]));
         assert!(passes("short-seed-15", single, vec![]), "no seeded schedule over another stream owes that comparison");
-        assert!(!passes("P2-uncredited", single, vec![]));
-        assert!(passes("P2-uncredited", single, vec![(assertion::KILLED_ORACLE, 1, 0)]));
+        let (compared, aimed) = ((assertion::KILLED_ORACLE, 1, 0), (assertion::AT_REST, 1, 0));
+        assert!(passes("P2-uncredited", single, vec![compared, aimed]));
+        for missing in [vec![], vec![compared], vec![aimed], vec![compared, (assertion::AT_REST, 1, 1)]] {
+            assert!(!passes("P2-uncredited", single, missing));
+        }
     }
 }
 
@@ -339,10 +348,34 @@ fn at_every_scale_a_kill_is_aimed_right_after_the_commit_of_an_image_that_holds_
     let kill = plans[0].kill.unwrap();
     assert_eq!((kill.class, kill.epoch_id, kill.index, kill.cut), (KillClass::Commit, 25, KillIndex::After, Cut::Whole));
     assert!(plans[1..].iter().all(|p| p.kill.is_none()), "nothing else is killed");
+    assert_eq!((plans[0].topology.batch, plans[0].topology.ring), (1, 1), "nothing is pulled ahead of the barrier");
     // At that barrier the payment has arrived, and the next settlement step credits it.
     let case = super::super::compare::payments::payment_cases().into_iter().find(|c| c.id == "P2").unwrap();
     let stated = |epoch, field| case.stated.iter().find(|s| (s.epoch_id, s.field) == (epoch, field)).map(|s| s.value);
     assert_eq!((stated(25, "payments_window"), stated(25, "cycle_payments"), stated(26, "cycle_payments")), (Some(2_500), Some(0), Some(2_500)));
+}
+
+// @spec NC-GYM-CARD-PROOF-725
+#[test]
+fn a_kill_is_right_after_the_commit_only_when_it_landed_on_the_next_pull_and_not_at_the_settlement_step() {
+    let at = |phase, epoch_id, call: &str| {
+        let (mut record, _) = life("Commit:25:after:-", None, phase, Some(CommitKind::Cached), 25, 1);
+        let seen = record.evidence.as_mut().unwrap();
+        (seen.epoch_id, seen.call) = (epoch_id, call.into());
+        let mut killed = KillRun { assertions: vec![], ..run(vec![(record, 1), finishing()]) };
+        killed_at_rest(&mut killed);
+        let failed = !killed.end.failed.is_empty();
+        assert_eq!(killed.assertions, [(assertion::AT_REST, 1, u64::from(failed))]);
+        !failed
+    };
+    assert!(at(Phase::After, 25, "pull"));
+    assert!(!at(Phase::After, 25, "on_tick"), "that step has credited the payment in memory");
+    assert!(!at(Phase::After, 26, "pull"));
+    assert!(!at(Phase::Commit, 25, "pull"));
+    // A kill that never landed is a failure already, and is not judged.
+    let mut none = KillRun { assertions: vec![], ..run(vec![finishing()]) };
+    killed_at_rest(&mut none);
+    assert_eq!((none.assertions.len(), none.end), (0, CommandEnd::default()));
 }
 
 // @spec NC-GYM-CARD-PROOF-724

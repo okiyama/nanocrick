@@ -123,7 +123,8 @@ pub(crate) fn survivor_0_plans(first: &Barrier) -> Option<Vec<Plan>> {
 pub(crate) fn uncredited_plans() -> Vec<Plan> {
     vec![Plan {
         kill: Some(Kill { class: KillClass::Commit, epoch_id: STOPPED_AT, index: KillIndex::After, cut: Cut::Whole }),
-        topology: PlanTopology { partition: vec![2, 1], ..PlanTopology::default() },
+        // Records are pulled one at a time, so the pull after the CHECKPOINT is the first thing after the commit.
+        topology: PlanTopology { partition: vec![2, 1], batch: 1, ring: 1, ..PlanTopology::default() },
         tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
     }]
 }
@@ -218,8 +219,11 @@ pub(crate) fn tally(report: &mut SuiteReport, id: &str, run: &KillRun) {
     let kills = u64::from(run.planned);
     let mut owed = vec![(assertion::LANDED, kills), (assertion::SURVIVOR, kills), (assertion::FINISHED, 1), (assertion::DIGEST, 1), (assertion::EPOCHS, 1)];
     // The year and the aimed case are compared through their killed runs (PROOF-623, PROOF-725).
-    let aimed = KillCase { stream: UNCREDITED, schedule: Schedule::Uncredited };
-    if id == aimed.id() || id.strip_prefix(YEAR).is_some_and(|rest| rest.starts_with('-')) {
+    let aimed = id == KillCase { stream: UNCREDITED, schedule: Schedule::Uncredited }.id();
+    if aimed {
+        owed.push((assertion::AT_REST, 1));
+    }
+    if aimed || id.strip_prefix(YEAR).is_some_and(|rest| rest.starts_with('-')) {
         owed.push((assertion::KILLED_ORACLE, 1));
     }
     for (name, wanted) in owed {
@@ -307,6 +311,32 @@ pub(crate) fn note_version_2(report: &mut SuiteReport, runs: &[(&'static str, Ki
     report.notes.extend(lines.map(|line| format!("rules version 2: {line}")));
 }
 
+/// Enters whether the kill of [`uncredited_plans`] landed on the pull that follows the commit. Any later the life has
+/// taken records, and at the return of the next TICK it has credited the payment in memory.
+// @spec NC-GYM-CARD-PROOF-725
+fn killed_at_rest(run: &mut KillRun) {
+    let Some((_, seen)) = run.lives.first().and_then(landed) else { return };
+    let failure = (seen.phase != Phase::After || seen.epoch_id != STOPPED_AT || seen.call != "pull")
+        .then(|| format!("{}: phase {:?}, epoch {}, call {}", assertion::AT_REST, seen.phase, seen.epoch_id, seen.call));
+    run.assertions.push((assertion::AT_REST, 1, u64::from(failure.is_some())));
+    run.end.failed.extend(failure);
+}
+
+/// Runs the cases and enters each in the report. The runs that ended come back with their streams.
+fn run_all(report: &mut SuiteReport, cases: Vec<KillCase>, run: impl Fn(&KillCase) -> Result<KillRun, ProofError> + Sync) -> Vec<(&'static str, KillRun)> {
+    let mut runs = Vec::new();
+    for (id, stream, result) in run_in_turn(cases, |case| (case.id(), case.stream, run(&case))) {
+        match result {
+            Ok(run) => {
+                tally(report, &id, &run);
+                runs.push((stream, run));
+            }
+            Err(e) => finished(report, &id, vec![e.to_string()]),
+        }
+    }
+    runs
+}
+
 /// `attack kills` (PROOF-145 to PROOF-152, PROOF-459 to PROOF-461, PROOF-700).
 // @spec NC-GYM-CARD-PROOF-700
 pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
@@ -325,16 +355,7 @@ pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     }
     // One such run over each stream (PROOF-700).
     report.count(assertion::ORACLE).floor = cases.iter().filter(|c| c.schedule == Schedule::Survivor0).count() as u64;
-    let mut runs = Vec::new();
-    for (id, stream, result) in run_in_turn(cases, |case| (case.id(), case.stream, one(&case, &dir, context))) {
-        match result {
-            Ok(run) => {
-                tally(&mut report, &id, &run);
-                runs.push((stream, run));
-            }
-            Err(e) => finished(&mut report, &id, vec![e.to_string()]),
-        }
-    }
+    let runs = run_all(&mut report, cases, |case| one(case, &dir, context));
     judge(&mut report, runs.iter().map(|(_, run)| run));
     note_version_2(&mut report, &runs);
     Ok(report)
@@ -354,6 +375,9 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
     let spec = KillRunSpec { dir: dir.join(case.id()), binary: context.binary.clone(), kill, check_invariants: false, scale: Some(context.scale), stream };
     let demands = demands(case);
     let mut run = kill_run_with(&spec, demands)?;
+    if case.schedule == Schedule::Uncredited {
+        killed_at_rest(&mut run);
+    }
     if demands.keep_killed {
         let killed = spec.dir.join(rundir::KILLED);
         // An error is a failure of the case, and what the kills showed is still reported.
