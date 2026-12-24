@@ -2,6 +2,7 @@
 //! What a case found, and the counts of a sweep (`proof-design.md` §1.3, §6.5). A case names the checks it has
 //! to make before it runs; one it did not make fails it.
 
+use super::cases::NO_TRACE;
 use super::judge::NO_HANG;
 use super::runner::{caught, StallPlan, StallSeen};
 use crate::proof::suite::{AssertionCount, FaultCount};
@@ -116,6 +117,18 @@ pub fn landed_gaps(results: &[CaseResult], kinds: &[String]) -> Vec<String> {
         (landed == 0 || landed != planned).then(|| format!("{kind}: {planned} planned, {landed} landed; required as many as planned and at least one"))
     };
     kinds.iter().filter_map(gap).collect()
+}
+
+/// Each kind of tear of which too few show in the file: fewer than an eighth of the writes or a third of the headers.
+// @spec NC-GYM-CARD-PROOF-848
+pub fn trace_gaps(results: &[CaseResult]) -> Vec<String> {
+    let counts = fault_counts(results);
+    let landed = |kind: &str| counts.get(kind).map_or(0, |count| count.landed);
+    let gap = |(kind, share): (&str, u64)| {
+        let (shown, hidden) = (landed(kind), landed(&format!("{kind}{NO_TRACE}")));
+        (shown == 0 || shown * share < shown + hidden).then(|| format!("{kind}: {shown} show in the file and {hidden} left no trace; required one in {share} to show"))
+    };
+    [("torn write", 8), ("torn header", 3)].into_iter().filter_map(gap).collect()
 }
 
 /// Planned and landed faults by kind.

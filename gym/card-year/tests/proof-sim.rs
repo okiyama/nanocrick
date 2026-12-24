@@ -18,11 +18,11 @@ use nc_gym_card::proof::digest::sha256;
 use nc_gym_card::proof::fixtures::{fixture, Stream};
 use nc_gym_card::proof::rundir::lock_file;
 use nc_gym_card::proof::sim::cases::{
-    self, fault_cases, fault_group, fault_streams, flip, middle, places, planned_faults, planned_stalls, remove_older, required_faults, stall_cases, stall_streams, Case, CaseKind, FlipRow, Flipped, Reference, STALL_LENGTHS,
+    self, fault_cases, fault_group, fault_streams, flip, middle, places, planned_faults, planned_stalls, remove_older, required_faults, stall_cases, stall_streams, Case, CaseKind, FlipRow, Flipped, Reference, NO_TRACE, STALL_LENGTHS,
 };
 use nc_gym_card::proof::sim::judge::{self, *};
 use nc_gym_card::proof::sim::runner::{self, baseline_gaps, offset_of, predicted_survivor, restart_partition, Baseline, Ending, RunSetup, StallPlan, StallSeen, StallSink, SweepStream, PARTITIONS};
-use nc_gym_card::proof::sim::tally::{landed_gaps, or_ended, plan_gaps, report, CaseResult, Check, Plan};
+use nc_gym_card::proof::sim::tally::{landed_gaps, or_ended, plan_gaps, report, trace_gaps, CaseResult, Check, Plan};
 use nc_gym_card::proof::sim::{flip_landed, run_case, run_directory_case, sim, suite_failures, sweep_faults, sweep_stalls, CONDITIONAL};
 use nc_gym_card::proof::{Scale, Suite, SuiteContext, SuiteReport};
 use nc_gym_card::world::{generate, Derivation, Kind, Manifest};
@@ -999,7 +999,7 @@ fn as_run(cases: &[Case]) -> Vec<CaseResult> {
 }
 
 fn group(result: &CaseResult) -> String {
-    fault_group("short", &result.faults[0].0)
+    fault_group("short", result.faults[0].0.trim_end_matches(NO_TRACE))
 }
 
 // @spec NC-GYM-CARD-PROOF-771
@@ -1089,6 +1089,48 @@ fn a_write_that_was_made_whole_or_not_at_all_is_not_torn() {
     assert!(!torn(&whole) && !torn(&before) && !torn(&[1, 1, 1, 1, 7, 7, 1, 1, 1, 1, 1, 1]) && !torn(&[]));
     // Beyond the end, the file ends with the bytes that were written.
     assert!(is_torn(&[1; 2], &[1, 1, 0, 0, 7, 7], &[1, 1, 0, 0, 7], 4, 1));
+}
+
+// @spec NC-GYM-CARD-PROOF-774, NC-GYM-CARD-PROOF-847
+#[test]
+fn a_tear_shows_only_in_a_file_that_is_neither_the_whole_one_nor_the_one_before() {
+    let (before, whole) = ([1, 1, 1, 1], [1, 7, 1, 1]);
+    let tear = |found: &[u8], at| tear(&before, &whole, found, 0, at);
+    // After one byte nothing has changed yet, after two everything has.
+    assert_eq!((tear(&before, 1), tear(&whole, 2), tear(&whole, 3)), (Tear::NoTrace, Tear::NoTrace, Tear::NoTrace));
+    assert_eq!((tear(&whole, 1), tear(&before, 2)), (Tear::Not, Tear::Not));
+    let whole = [7, 7, 1, 1];
+    assert_eq!(judge::tear(&before, &whole, &[7, 1, 1, 1], 0, 1), Tear::Shown);
+}
+
+// @spec NC-GYM-CARD-PROOF-847
+#[test]
+fn a_tear_without_a_trace_is_judged_and_counted_apart_and_still_fills_the_plan() {
+    let tears: Vec<Case> = planned(Scale::Fast).into_iter().filter(|c| matches!(c.kind, CaseKind::TornHeader { .. })).collect();
+    // A header torn after 0 bytes was not written, and one torn after 4,095 is whole, since its page ends with zeros.
+    for (at, kind) in [(0, format!("torn header{NO_TRACE}")), (4095, format!("torn header{NO_TRACE}")), (64, "torn header".to_owned())] {
+        let of = |c: &&Case| matches!(c.kind, CaseKind::TornHeader { at: cut, .. } if cut == at);
+        let case = tears.iter().rfind(of).unwrap();
+        let result = run_case(short(), short_reference(), case, HANG_LIMIT);
+        assert_eq!(result.failures(), Vec::<String>::new());
+        assert_eq!(result.faults, [(kind, true)], "{}", result.id);
+        made_checks(&result, &[FINISHES, OUTPUTS, RESUME, ORDER, INVARIANTS, NO_HANG]);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-848
+#[test]
+fn a_suite_fails_when_fewer_than_an_eighth_of_the_torn_writes_or_a_third_of_the_torn_headers_show() {
+    let made = |shown: usize, hidden: usize| -> Vec<CaseResult> {
+        let hidden_kind = |kind: &str| format!("{kind}{NO_TRACE}");
+        let of = |kind: &str| [vec![landed(kind, true); shown], vec![landed(&hidden_kind(kind), true); hidden]].concat();
+        [of("torn write"), of("torn header")].concat()
+    };
+    let short_of = |shown, hidden| trace_gaps(&made(shown, hidden)).iter().map(|gap| gap.split(':').next().unwrap().to_owned()).collect::<Vec<_>>();
+    assert_eq!(short_of(1, 2), Vec::<String>::new());
+    assert_eq!(short_of(4, 0), Vec::<String>::new());
+    assert_eq!((short_of(1, 3), short_of(1, 7)), (vec!["torn header".to_owned()], vec!["torn header".to_owned()]));
+    assert_eq!((short_of(1, 8), short_of(0, 0)), (vec!["torn write".to_owned(), "torn header".to_owned()], vec!["torn write".to_owned(), "torn header".to_owned()]));
 }
 
 // @spec NC-GYM-CARD-PROOF-741
