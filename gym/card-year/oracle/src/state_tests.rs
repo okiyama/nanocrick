@@ -654,3 +654,117 @@ fn a_late_record_or_clearing_leg_is_taken_once_in_every_state_and_leaves_the_set
         }
     }
 }
+
+// ---- rules version 2 ------------------------------------------------------------------------
+
+/// Pushes a payment of account 1 to a version 2 model whose LEDGER slot 5 holds `before`.
+fn pay(before: LedgerSlot, number: u16, amount: i64, after: LedgerSlot, name: &str) {
+    let mut model = Model::new(&Params {
+        rules_version: 2,
+        ..params(&SMALL)
+    })
+    .expect("accepted parameters");
+    model.table.fill(0xA5);
+    model.table[5 * 64..6 * 64].copy_from_slice(&before.bytes());
+    let record = payment(&SMALL, 1, number, amount);
+    assert_eq!(model.push(&record), DROPPED, "{name}");
+    assert_holds(&model, 5, after.bytes(), name);
+}
+
+// @spec NC-GYM-CARD-RULES-AUTH-048, NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050
+// @spec NC-GYM-CARD-RULES-AUTH-051, NC-GYM-CARD-RULES-AUTH-054, NC-GYM-CARD-RULES-WIRE-104
+#[test]
+fn a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left() {
+    let owing = LedgerSlot {
+        posted_balance: 0x0000_0102_0304_0506,
+        confirmed_holds: 0x0000_0112_1314_1516,
+        cycle_purchases: 0x0000_0122_2324_2526,
+        cycles_closed: 2,
+        cycle_purchase_count: 0x3132,
+        payments_window: 0,
+        payment_next: 100,
+        cycle_payments: 0x0000_0142_4344_4546,
+        past_due: 0,
+    };
+    let sides = [
+        ("owing", owing),
+        (
+            "past due",
+            LedgerSlot {
+                past_due: 1,
+                ..owing
+            },
+        ),
+        (
+            "in credit",
+            LedgerSlot {
+                posted_balance: -7,
+                ..owing
+            },
+        ),
+        (
+            "no statement yet",
+            LedgerSlot {
+                cycles_closed: 0,
+                ..owing
+            },
+        ),
+        (
+            "a window already begun",
+            LedgerSlot {
+                payments_window: 0xFFFF_FFFF,
+                ..owing
+            },
+        ),
+    ];
+    for (name, before) in sides {
+        pay(before, 0, 900, before, name);
+        pay(before, 99, 900, before, name);
+        for number in [100, 101, 65_534] {
+            let after = LedgerSlot {
+                payments_window: before.payments_window + 900,
+                payment_next: number + 1,
+                ..before
+            };
+            pay(before, number, 900, after, name);
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-021, NC-GYM-CARD-RULES-WIRE-138
+#[test]
+fn a_window_sum_that_wraps_its_six_bytes_does_not_reach_the_payment_number() {
+    // Out of reach of any stream; the line on wrapping covers it all the same.
+    let before = LedgerSlot {
+        payments_window: (1 << 48) - 1,
+        payment_next: 8,
+        ..LedgerSlot::default()
+    };
+    let after = LedgerSlot {
+        payments_window: 899,
+        payment_next: 9,
+        ..before
+    };
+    pay(before, 8, 900, after, "2^48 - 1 and 900 cents");
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-008
+#[test]
+fn the_plan_of_a_table_does_not_depend_on_the_rules_version() {
+    let largest = Params {
+        accounts: 464_773,
+        start_day: 21_184,
+        days: 31,
+        approvals: 9_238,
+        issuers: 4,
+        rules_version: 2,
+        run_tag: 1,
+    };
+    let plan = Plan::derive(&largest).expect("within the bound");
+    assert_eq!((plan.statements, plan.slot_count), (1, 4_294_967_294));
+    let refused = Params {
+        rules_version: 3,
+        ..largest
+    };
+    assert!(Plan::derive(&refused).is_err());
+}

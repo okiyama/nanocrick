@@ -6,9 +6,11 @@ use crate::Params;
 pub(crate) const DAY_NS: u64 = 86_400_000_000_000;
 const SECOND_NS: u64 = 1_000_000_000;
 
-/// What the rules derive from an accepted parameter set. Slot ids are `u64`, so that none wraps.
+/// What the rules derive from an accepted parameter set, and the version they follow. Slot ids are `u64`, so that none wraps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Plan {
+    /// `R = 2`: the run knows the `PAYMENT` record.
+    pub(crate) payments: bool,
     /// `A`.
     accounts: u64,
     /// `N`.
@@ -26,13 +28,20 @@ pub(crate) struct Plan {
 }
 
 impl Plan {
-    /// Checks the parameters in the order the rules list them and derives the plan. Allocates no table,
-    /// so that the largest accepted parameter sets can be judged on any machine.
+    /// Checks the rules version, then the other parameters in the order the rules list them, and derives
+    /// the plan. Allocates no table, so that the largest accepted parameter sets can be judged on any
+    /// machine.
     // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003
     // @spec NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006
     // @spec NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010
-    // @spec NC-GYM-CARD-RULES-WIRE-030
+    // @spec NC-GYM-CARD-RULES-WIRE-030, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-PROOF-597
     pub(crate) fn derive(params: &Params) -> Result<Plan, String> {
+        if !(1..=2).contains(&params.rules_version) {
+            return Err(format!(
+                "rules_version is {}, neither 1 nor 2",
+                params.rules_version
+            ));
+        }
         let ranges = [
             ("A", params.accounts, u32::MAX),
             ("START_DAY", params.start_day, 60_000),
@@ -44,9 +53,6 @@ impl Plan {
             if value < 1 || value > largest {
                 return Err(format!("{name} is {value}, outside 1 ..= {largest}"));
             }
-        }
-        if params.rules_version != 1 {
-            todo!()
         }
         if params.run_tag == 0 {
             return Err("RUN_TAG is 0".to_string());
@@ -67,6 +73,7 @@ impl Plan {
             ));
         }
         Ok(Plan {
+            payments: params.rules_version == 2,
             accounts,
             approvals,
             issuers: u64::from(params.issuers),
@@ -82,6 +89,15 @@ impl Plan {
     pub(crate) fn account_of_auth(&self, slot: u32) -> Option<u64> {
         let slot = u64::from(slot);
         (1..=self.accounts).contains(&slot).then(|| slot - 1)
+    }
+
+    /// The account whose LEDGER slot `slot` is.
+    // @spec NC-GYM-CARD-RULES-WIRE-027
+    pub(crate) fn account_of_ledger(&self, slot: u32) -> Option<u64> {
+        let slot = u64::from(slot);
+        (1 + self.accounts..=2 * self.accounts)
+            .contains(&slot)
+            .then(|| slot - 1 - self.accounts)
     }
 
     /// The account and request number whose APPROVAL slot `slot` is.

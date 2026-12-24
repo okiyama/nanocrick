@@ -8,6 +8,9 @@ use crate::{record_crc, DeadLetter};
 
 const MAX_AMOUNT: i64 = 99_999_999;
 
+/// The largest `payment_number`; its successor still fits `LEDGER.payment_next`.
+const MAX_PAYMENT_NUMBER: u16 = 65_534;
+
 /// What the host checks and the application checks say of one record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Verdict {
@@ -110,6 +113,10 @@ impl Fields<'_> {
     fn approval_slot(&self) -> u32 {
         unsigned(self.0, 68, 4) as u32
     }
+    // @spec NC-GYM-CARD-RULES-WIRE-128
+    fn payment_number(&self) -> u16 {
+        unsigned(self.0, 68, 2) as u16
+    }
     fn merchant(&self) -> u32 {
         unsigned(self.0, 72, 4) as u32
     }
@@ -203,6 +210,9 @@ pub(crate) fn judge(record: &[u8; 128], plan: &Plan, last_checkpoint: u64) -> Ve
 // @spec NC-GYM-CARD-RULES-WIRE-078, NC-GYM-CARD-RULES-WIRE-079, NC-GYM-CARD-RULES-WIRE-080
 // @spec NC-GYM-CARD-RULES-WIRE-081, NC-GYM-CARD-RULES-WIRE-082, NC-GYM-CARD-RULES-WIRE-083
 // @spec NC-GYM-CARD-RULES-WIRE-084, NC-GYM-CARD-RULES-WIRE-085, NC-GYM-CARD-RULES-WIRE-020
+// @spec NC-GYM-CARD-RULES-WIRE-127, NC-GYM-CARD-RULES-WIRE-129, NC-GYM-CARD-RULES-WIRE-130
+// @spec NC-GYM-CARD-RULES-WIRE-131, NC-GYM-CARD-RULES-WIRE-132, NC-GYM-CARD-RULES-WIRE-133
+// @spec NC-GYM-CARD-RULES-WIRE-134
 fn well_addressed(fields: &Fields, plan: &Plan) -> Option<Leg> {
     let timestamp_ns = fields.timestamp_ns();
     let amount = fields.primary_value();
@@ -226,6 +236,20 @@ fn well_addressed(fields: &Fields, plan: &Plan) -> Option<Leg> {
             slot,
             amount,
             kind: Kind::Open { cycle_day },
+        });
+    }
+
+    if category == 5 {
+        // At version 1 this is an unknown kind.
+        let paid = plan.account_of_ledger(slot).filter(|_| plan.payments)?;
+        let number = fields.payment_number();
+        let good = plan.account_of_auth(fields.account_slot()) == Some(paid)
+            && number <= MAX_PAYMENT_NUMBER
+            && all_zero(&fields.payload()[6..]);
+        return good.then_some(Leg {
+            slot,
+            amount,
+            kind: Kind::Payment { number },
         });
     }
 

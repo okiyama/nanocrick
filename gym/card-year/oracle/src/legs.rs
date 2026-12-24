@@ -31,6 +31,10 @@ pub(crate) enum Kind {
     Clearing {
         second: u32,
     },
+    /// Version 2.
+    Payment {
+        number: u16,
+    },
 }
 
 const APPROVED: u64 = 1;
@@ -40,7 +44,7 @@ const DECLINED_NO_ROUTE: u64 = 4;
 
 const LOG_ENTRIES: u64 = 16;
 
-/// One slot of the table. Offsets are those of `rules-design.md` §4.3 and §4.6.
+/// One slot of the table. Offsets are those of `rules-design.md` §4.3, §4.4 and §4.6.
 struct Slot<'a>(&'a mut [u8]);
 
 impl Slot<'_> {
@@ -57,7 +61,7 @@ impl Slot<'_> {
 /// Applies `leg` to its slot and says whether the record is emitted.
 // @spec NC-GYM-CARD-RULES-WIRE-112, NC-GYM-CARD-RULES-WIRE-113, NC-GYM-CARD-RULES-AUTH-048
 // @spec NC-GYM-CARD-RULES-AUTH-007, NC-GYM-CARD-RULES-AUTH-040, NC-GYM-CARD-RULES-AUTH-047
-// @spec NC-GYM-CARD-RULES-WIRE-017, NC-GYM-CARD-RULES-WIRE-018
+// @spec NC-GYM-CARD-RULES-WIRE-017, NC-GYM-CARD-RULES-WIRE-018, NC-GYM-CARD-RULES-AUTH-052
 pub(crate) fn apply(table: &mut [u8], plan: &Plan, leg: &Leg) -> bool {
     let start = leg.slot as usize * 64;
     let mut slot = Slot(&mut table[start..start + 64]);
@@ -84,6 +88,10 @@ pub(crate) fn apply(table: &mut [u8], plan: &Plan, leg: &Leg) -> bool {
         }
         Kind::Clearing { second } => {
             clearing(&mut slot, leg.amount, second);
+            false
+        }
+        Kind::Payment { number } => {
+            payment(&mut slot, leg.amount, number);
             false
         }
     }
@@ -186,4 +194,22 @@ fn clearing(slot: &mut Slot, amount: u32, second: u32) {
     slot.0[0] |= 0b10;
     slot.write(16, amount.to_le_bytes());
     slot.write(20, second.to_le_bytes());
+}
+
+/// `PAYMENT` (§5.6), version 2.
+// @spec NC-GYM-CARD-RULES-AUTH-049, NC-GYM-CARD-RULES-AUTH-050, NC-GYM-CARD-RULES-AUTH-051
+// @spec NC-GYM-CARD-RULES-AUTH-053, NC-GYM-CARD-RULES-AUTH-054
+// @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-126, NC-GYM-CARD-RULES-WIRE-138
+fn payment(slot: &mut Slot, amount: u32, number: u16) {
+    if number < u16::from_le_bytes(slot.read(38)) {
+        return;
+    }
+    // A six-byte integer: read and written without the two bytes above it, so a sum wraps at 2^48.
+    let mut window = [0; 8];
+    window[..6].copy_from_slice(&slot.read::<6>(32));
+    let sum = u64::from_le_bytes(window).wrapping_add(u64::from(amount));
+    let [a, b, c, d, e, f, _, _] = sum.to_le_bytes();
+    slot.write(32, [a, b, c, d, e, f]);
+    // `number` is at most 65,534, so its successor fits the field.
+    slot.write(38, number.wrapping_add(1).to_le_bytes());
 }
