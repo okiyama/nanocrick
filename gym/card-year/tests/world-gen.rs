@@ -656,10 +656,6 @@ const PAYMENTS_STREAM: &[(u32, &str, &str)] = &[(
     "34eb642fac1465e372dfe195800d81707992c998ff10033d795ea827d8f4d6eb",
 )];
 
-/// `ingress_sha256` of the set `payments` with every mutation kind of rules version 2 once under mutation seed 1,
-/// by generator version. The digest of a version is entered here when `mutate` first makes the stream.
-const MUTATED_PAYMENTS_STREAM: &[(u32, &str)] = &[];
-
 // @spec NC-GYM-CARD-WORLD-247
 #[test]
 fn the_set_payments_has_the_digest_and_the_identity_held_for_this_generator_version() {
@@ -678,18 +674,6 @@ fn the_set_payments_has_the_digest_and_the_identity_held_for_this_generator_vers
     println!("ingress_sha256 = {}, identity = {}", got.0, got.1);
     let held = PAYMENTS_STREAM.iter().find(|(version, ..)| *version == GENERATOR_VERSION).expect("values are held for the current GENERATOR_VERSION");
     assert_eq!((got.0.as_str(), got.1.as_str()), (held.1, held.2), "raise GENERATOR_VERSION when the bytes change");
-}
-
-// @spec NC-GYM-CARD-WORLD-248
-#[test]
-#[ignore = "needs lane world-mutate; then enter its digest"]
-fn the_set_payments_with_every_mutation_once_has_the_digest_held_for_this_generator_version() {
-    let (base, dir) = (fresh("payments-base"), fresh("payments-mutated"));
-    generate(&WorldParams::payments(), &base).unwrap();
-    let request = MutationRequest { seed: 1, kinds: mutation_kinds(2).iter().map(|kind| ((*kind).to_owned(), 1)).collect() };
-    let digest = hex(&mutate(&base, &dir, &request).unwrap().ingress_sha256);
-    println!("ingress_sha256 = {digest}");
-    assert_eq!(digest, held(MUTATED_PAYMENTS_STREAM), "raise GENERATOR_VERSION when the bytes change");
 }
 
 // @spec NC-GYM-CARD-WORLD-310
