@@ -1,0 +1,240 @@
+---
+parent: gym
+prefix: NC-GYM-CARD
+---
+
+# card-year — A Seeded Year of Card Payments (`NC-GYM-CARD`)
+
+Parent: `docs/intent/gym/hld-gym.md`
+Depends on: `NC-CORE-ABI`, `NC-CORE-STATE`, `NC-CORE-RT`, `NC-DST-SIM`, `NC-DST-CONF`
+Children: `rules/` (`NC-GYM-CARD-RULES`), `engine/` (`NC-GYM-CARD-ENGINE`), `world/` (`NC-GYM-CARD-WORLD`), `proof/` (`NC-GYM-CARD-PROOF`)
+Targets: `gym/card-year/`
+
+This node is a sub-HLD. It holds what its four leaves share and owns no EARS.
+
+## 1. Purpose
+
+nanocrick claims that state indexed by entity, committed to two verified images, survives `kill -9`, storage faults and a change of topology without losing or altering a byte. Its reference workload is three counters per account. The card year puts the claim under a workload in which an error costs money: a year of US credit card accounts, from the authorization request to the monthly statement, in one process and replayable from a seed.
+
+It is written for engineers who want to know whether the engine can carry a real application. They should be able to run the year with one command, run it again under a seeded kill schedule with another, get the same digest from both, and read what was attacked, what broke and what nobody has attacked yet.
+
+When goals compete, resilience comes before performance, and performance before breadth. The thinnest complete path is built and attacked before anything is widened, and every later area lands together with its attack.
+
+**What it is not**
+
+- It is not a payment product, and nothing in it is certified or conformant to a network's or a standard's requirements.
+- It holds no real data. Accounts, merchants and purchases come from a seeded generator. No real bank, network or brand is a party to the simulation; real names appear only as titles of cited sources.
+- It does not model key management, real EMV cryptography, PINs, currency conversion, interchange, debit, instalments or transfers between banks.
+- It has no wall clock, no network connection and no user interface.
+
+## 2. Architecture
+
+```mermaid
+flowchart LR
+    P["parameters, seed"] --> W["world<br/>generator"]
+    O["oracle<br/>rules, no engine code"] -. "model in the loop" .-> W
+    W --> F["ingress.bin<br/>manifest"]
+    F --> I["intake<br/>edge, network, issuer operators"]
+    I <--> T[("slot table")]
+    S["settlement<br/>at each TICK"] <--> T
+    I --> E["egress: approved legs<br/>dead letters: malformed legs"]
+    T --> X["savepoint, export"]
+    E --> D["digest"]
+    X --> D
+    F --> O
+    O --> C["compare<br/>every byte"]
+    E --> C
+    X --> C
+```
+
+1. **Legs.** A record reaches one 64-byte slot. A payment message is therefore split into *legs*, one record for each slot it concerns.
+2. **Intake.** A chain of three operators handles each leg as it is read. The edge rejects malformed legs, the network checks routing, and the issuer records the leg. For an authorization the issuer takes the credit decision there and then, from fields in the account's slot.
+3. **Settlement.** TICK records in the stream mark settlement steps, one per virtual hour by default. At each step the engine has drained, and one handler does all work that joins slots: it confirms approvals, releases holds, posts clearings, closes cycles and cuts statements. Between two steps lies a *window*.
+4. **Provisional and authoritative figures.** During a window the account's slot carries provisional figures so that the next decision is right. Settlement replaces them with figures derived from the approvals.
+5. **A static stream.** The generator writes the whole ingress file before the run. Clearings follow approvals, so it runs a model of the rules in its loop. The engine's run is then a function of one file.
+6. **An independent oracle.** A second program is written from the rules leaf alone, shares no code with the engine side, and predicts egress, dead letters and every slot at every barrier.
+7. **Outputs.** Egress holds the approved authorization legs and the dead letters hold malformed records, both in stream order. Every other result is state: the response and fate of each request, each account's books, each statement. The **digest** is one SHA-256 over egress, dead letters and savepoint export. Two runs with the same digest produced the same bytes in all three.
+
+**The command is stricter than the rules.** The rules define an outcome for every stream, and the bare pipeline runs every stream. `card-year run` refuses two things the pipeline would accept: a stream that does not end with a CHECKPOINT and END_OF_STREAM, and a savepoint image committed before the first accepted TICK. In the first case the export would not cover the egress, and in the second nothing shows that the image belongs to the stream. Both refusals change no outcome the rules define; they decline to produce a result that could mislead. Attacks run such streams through the bare pipeline.
+
+Why the work is divided this way, and what else was possible, is in `decisions/intake-and-settlement.md`. Its costs: a hold is released and a clearing posted up to one window after the clearing arrives; an authorization takes two records; an account can receive at most 16 decisions per window; and a commit after a TICK writes the whole table.
+
+## 3. Leaves
+
+| Leaf | Prefix | Owns | Does not own |
+|---|---|---|---|
+| `rules/rules-design.md` | `NC-GYM-CARD-RULES` | What is computed: time, money, ids, record and slot bytes, intake, settlement, statements, invariants. With them the behaviour of the oracle | How it is executed; the oracle's interface |
+| `engine/engine-design.md` | `NC-GYM-CARD-ENGINE` | How it runs on nanocrick: operators and their bytes, the tick handler, assembly, binding a run to its stream, start and resume, the files of a run directory that the pipeline uses | Any payment rule; which results a run is expected to have |
+| `world/world-design.md` | `NC-GYM-CARD-WORLD` | The generator, its parameters, the manifest, well-formed and adversarial streams | The outcome of a stream |
+| `proof/proof-design.md` | `NC-GYM-CARD-PROOF` | The `card-year` commands, the digest, the interface of the oracle, kill schedule, fault sweeps, topology matrix, comparison, `BREAKS.md`, `RESULTS.md` | The invariants it evaluates |
+
+Where a sibling and the rules leaf disagree about a byte or an outcome, the rules leaf holds.
+
+| Package | Path | Contents |
+|---|---|---|
+| `nc-gym-card`, binary `card-year` | `gym/card-year/` | modules `wire`, `ops`, `settle`, `world`, `run`, `proof` |
+| `nc-gym-card-oracle` | `gym/card-year/oracle/` | the independent model. It depends on no nanocrick crate and on nothing in `nc-gym-card` |
+
+Neither package is published. The oracle's interface is stated completely in `proof/proof-design.md` §9; the generator and the comparison both use it. The oracle is written from the rules leaf by someone who does not read the engine side; that separation is what makes agreement evidence.
+
+## 4. Ids
+
+| | Id |
+|---|---|
+| Application layout | `0xA0` |
+| Application profile | `0x8020` |
+
+The library registers no application ids. In this repository `0x80`/`0x8000`, `0x90`/`0x8010` and `0x91`/`0x8011` are taken by other programs, and an id is never reused.
+
+One table holds every entity. For `A` accounts, `C` statements and `N` approvals per account:
+
+| Slots | Kind | One per | Written |
+|---|---|---|---|
+| `0` | WORLD | run | at settlement |
+| `1 .. A` | AUTH | account: limit, open-to-buy, provisional figures of the window | at intake and settlement |
+| next `A` | LEDGER | account: posted balance, confirmed holds, current cycle | at settlement |
+| next `A × C` | STATEMENT | account and cycle | at settlement, once |
+| next `A × N` | APPROVAL | authorization request | at intake and settlement |
+
+`rules/rules-design.md` §2.4 and §4 give the formulas and the bytes. The slot count is fixed for the life of a run, so the plan covers the whole range from the first record.
+
+## 5. The Path, Hop by Hop
+
+*Built*: specified for the first slice. *Simplified*: present in the slice under a house rule. *Absent*: not in the slice; the area that brings it is named (§6).
+
+| Hop | State | In the slice |
+|---|---|---|
+| Card or wallet | absent (tokens) | an account is its number |
+| Terminal or online checkout | absent (front of the path) | a purchase is an event of the generator |
+| Merchant | simplified | a number and a category, carried through |
+| Acquirer | absent (clearing positions) | the stream enters as if from one acquirer |
+| Network: routing | simplified | an issuer number, checked against the account's issuer |
+| Network: stand-in | absent (stand-in) | the issuer always answers |
+| Issuer: decision | built | open account, correct route, amount within open-to-buy |
+| Life of the approval | simplified | open, cleared or declined; no reversal, partial clearing or expiry |
+| Clearing | built | one final presentment per approval, posted at the next settlement step |
+| Settlement between parties | absent (clearing positions) | — |
+| Posting and holds | built | per account, at each settlement step |
+| Statement | simplified | balances, purchases, closing and due dates; no payments, interest, fees or minimum payment |
+| Disputes | absent (disputes) | irregular clearings are posted and flagged |
+
+## 6. Landing Order
+
+An area is done when its rules, its events in the generator, its invariants, its part of the oracle and its attack have landed together. A break found by an attack is recorded with its seed before it is fixed.
+
+| # | Area | Adds | Attack that lands with it |
+|---|---|---|---|
+| 1 | The slice | One month, 1,000 accounts: opening, authorization, clearing, statement | Seeded and exhaustive kills; storage faults; every topology; invariants at every barrier; the oracle; hostile streams |
+| 2 | Stand-in | The network answers when the issuer is late, within limits, and advises the issuer | Issuer silent for windows around the timer; an answer just before, on and after the deadline; advices lost, repeated and reordered; limits exhausted within a window |
+| 3 | Life of an approval | Reversal, clearing in parts, expiry | Every message late, repeated and out of order; clearing after expiry; two final clearings; reversal after clearing or above the hold |
+| 4 | The account | Payments, interest, minimum payment, late fee under Regulation Z | Interest against exact rational arithmetic; payments on both sides of the cut-off; every cycle day; month ends |
+| 5 | Full year and scale | 2028 with 29 February; more accounts | A year under hundreds of kills; growth until memory or time runs out |
+| 6 | A rule added mid-year | An operator that claims the slack bytes of a running year | Savepoint of the old chain resumed under the new; compared with a year run under the new chain throughout |
+| 7 | Disputes | Billing-error claims and chargebacks | Deadlines across month and year ends; disputes of unknown or already disputed items |
+| 8 | Tokens and virtual card numbers | Card numbers, tokens, controls | Tokens outside their domain or expired; bad check digits; a mapping created just before a kill |
+| 9 | Front of the path | How the card was read, checkout, acquirers | Malformed and contradictory entry data |
+
+Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 9. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
+
+An area that has not landed is described in no result as working.
+
+## 7. Words
+
+Each word is defined once, in the document that owns it, and used in that sense by all leaves.
+
+| Word | Owner |
+|---|---|
+| message, leg, intake, window, settlement step, effective TICK, approval, hold, open-to-buy, decision log | `rules/rules-design.md` §1.1 |
+| barrier, clean barrier | `rules/rules-design.md` §7 |
+| well-formed stream | `rules/rules-design.md` §9; the checked properties in `world/world-design.md` |
+| manifest, seed, mutation, stream identity | `world/world-design.md` |
+| run tag, run directory, resume point, untagged image, verdict | `engine/engine-design.md` §5 |
+| digest, life (of a process), survivor, break, and the oracle's interface | `proof/proof-design.md` |
+
+## 8. Source Registry
+
+What a payment system must do comes from published documents, in tier order. A question no source settles becomes a *house rule*: a named value labelled as the card year's own (`rules/rules-design.md` §11).
+
+**Grades.** *Opened and verified*: the text was read at the publisher and compared with the use made of it. *Reported, not opened*: known from a catalogue listing or a secondary report; cited for structure and names only, never for wording or field paths. A figure from such a source may be mentioned only with the word "reported" at the figure, and is never the basis of a behaviour. The default settlement period, for example, is the card year's own house rule.
+
+Third-party documents are not copied into the repository.
+
+### 8.1 Sources
+
+| Tier | Title | Version | Link | Grade | Used by |
+|---|---|---|---|---|---|
+| 0 | ISO 20022, Acquirer to Issuer Card Messages (ATICA) | cain.001 to cain.006 V05; others V03 to V05 | https://www.iso20022.org/iso-20022-message-definitions | reported, not opened | names of messages |
+| 0 | ISO 18245, Retail financial services, Merchant category codes | edition not checked | https://www.iso.org (catalogue) | reported, not opened | the generator's merchant categories; the codes are carried and decide nothing |
+| 1 | EMV Payment Tokenisation Specification, Technical Framework (EMVCo) | 2.4 | https://www.emvco.com/specifications/ | reported, not opened | area 8 |
+| 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/specifications/ | reported, not opened | area 9 |
+| 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/specifications/ | reported, not opened | area 9 |
+| 1 | Payment Request API (W3C) | Candidate Recommendation Draft | https://www.w3.org/TR/payment-request/ | reported, not opened | area 9 |
+| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | reported, not opened | areas 2 and 3; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 4 and 7 |
+| 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150 | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 4 |
+
+Retrieval date of tier 3: 2026-12-23. Tiers 0 to 2: not retrieved, SHA-256 not obtained.
+
+### 8.2 Regulation Z files
+
+SHA-256 of the XML served by the eCFR for the issue of 2026-12-22.
+
+| Part | SHA-256 |
+|---|---|
+| 1026.2 | `1c945d2eb7e2d7a9306a39a3aee99e639714d0be3ae91ac22090988ea0581b7e` |
+| 1026.5 | `da398b52e53583015c39664fcc6b47b4064a60491b6ac70cb7c6782a8c8837f1` |
+| 1026.7 | `cec7f74c90ce867e73a90981ce0a6f6718d7516fafbe1ec6058dccb68e7bce8d` |
+| 1026.8 | `b1cb8db808fe3d7841d32057a00ba43f597a59de43d215b22413fad825766f2e` |
+| 1026.10 | `8ba7cc0be0e33268a3f56d6781d0bdb81ff85f0f1f1e8ca04c3760b5aa9f5d8d` |
+| 1026.11 | `a761d7fa10991b1fd081f08f1890294f33268f2ab5538b2b598eeb2c355e7731` |
+| 1026.12 | `c4b8895e2e492f97884b0ae344be89e437715fc16f521b5ef6f56e5264d38f67` |
+| 1026.13 | `9f1b70e91cc67739e1bc86196ee187d5d77448c1bd9a47b7e589fa66711c3d3b` |
+| 1026.52 | `fd25248828f3a706348274f1143cfaaca9df15d895d4047fa8305ab344cbd8ee` |
+| 1026.53 | `b726fd015bd3d2a9fe5db7bc362d08c777e5a37e4e276f7aaae9d32e17a13a82` |
+| 1026.54 | `66b5a4d51013859eaa62e74fdacdb7fb713889f20e2facc9adc7d2f069f87f74` |
+| 1026.55 | `0b755fb50680625e0e0bfbe5462e74f4eafbca7f1fa12420042523e64ff3d0b6` |
+| Appendix M1 | `adcbde9e4dda34ada285560195c1fb46a5161c3bd639acbeb967e621a08ce7b6` |
+| Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
+
+The text of 1026.52(b) in this issue still carries the late-fee amounts of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1). The account area must choose its fee amounts with that in mind.
+
+## 9. Tensions with the Project's Tenets and Goals
+
+Three choices strain the project design (`docs/high-level-design.md`). Each is taken knowingly.
+
+| Choice | Tenet or goal it strains | What the card year does about it |
+|---|---|---|
+| Every commit after a handled TICK writes and hashes the whole table | *Bounded memory and atomic crash safety over in-place convenience*, which leans toward incremental Merkle commits | Accepts it and measures it in `gym/card-year/RESULTS.md`. Marking only the pages a handler wrote is a request to `NC-CORE-RT` (`engine/engine-design.md` §8). |
+| One approval slot is allocated in advance for every request an account may make | The same tenet, for bounded memory | State is bounded by the run parameters and never grows during a run. It does grow with the plan: accounts times approvals per account, whether used or not. A directory of block sizes can replace the uniform block (`rules/rules-design.md` §16). |
+| The attack suite has a long tier that runs for more than minutes | *Proof on a laptop*: every reliability claim is a `cargo test` that runs in minutes | The fast tier runs under `cargo test`, attacks every claim the card year makes at reduced scale, and is the proof the goal asks for. The release and long tiers are additional evidence, on the same laptop (`proof/proof-design.md` §15). |
+
+## 10. Decisions & Alternatives
+
+| Decision | Chosen | Rejected | Why |
+|---|---|---|---|
+| **Where work that joins entities happens** | Operators at intake, a tick handler at settlement (`decisions/intake-and-settlement.md`) | One slot per account; a closed loop; a chain of pipelines; all rules in the handler; changes to the engine | Keeps the per-record decision and a single savepoint, on the engine as it is. |
+| **What a run reads** | A file complete before the run | A live generator that reacts to the engine | The run is a function of bytes that can be hashed, kept and replayed. |
+| **What a run's result is** | Approved legs, dead letters and the savepoint export, joined in one digest | A report format of its own | The three files are what the engine already guarantees byte for byte. Statements and decisions are readable renderings of the export. |
+| **Rules apart from engine** | Two leaves, and an oracle written from the rules leaf | One leaf with the oracle as a test helper | An oracle that shares code or an author's assumptions with the engine side repeats its mistakes. |
+| **One table for all entities** | Slot kinds by id range, one profile | A pipeline per entity kind | A pipeline has one table. Several pipelines would have several savepoints and no common commit. |
+| **What the command accepts** | Less than the rules define: it refuses a stream with an uncovered end and an untagged image | Running every stream the rules define | A digest is worth something only when export and egress describe the same point of one stream. The rules stay total, so the oracle and the attacks still cover the refused cases. |
+| **Who owns the oracle's interface** | The proof leaf; its behaviour is the rules leaf's | The rules leaf for both | The comparison and the generator are the interface's users, and neither the rules nor their author needs to know it. |
+| **When acquirers arrive** | With the first area that needs a second party | With stand-in | Stand-in is between network and issuer. An acquirer there would be a label without a rule. |
+| **Order of areas** | Each area with its attack, stand-in first | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
+| **Use of sources that could not be opened** | Cited for names and structure, graded as not opened; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
+
+## 11. Open Questions & Future Decisions
+
+**Requests to the engine.** The needs the card year meets in `crates/` are listed in `engine/engine-design.md` §8, those of the attack suite in `proof/proof-design.md`. In short: a savepoint bound to its ingress, a lock on the savepoint, mandatory CRCs, a bound on epoch jumps, a digest of the committed sinks, dirty marking by written page after a tick, record emission, tracked access to a second slot, and reason codes chosen by the application. The owning `NC-CORE` leaves decide them; the card year works without them.
+
+**Later decisions**
+
+1. Whether the approval blocks keep one size at full-year scale (`rules/rules-design.md` §16).
+2. When the account area lands, whether interest needs slots beyond LEDGER.
+3. Whether clearing positions need more than the WORLD slot when there are several acquirers.
+
+## 12. References
+
+- `docs/high-level-design.md` §5; `docs/intent/gym/hld-gym.md`
+- `docs/intent/core/abi/abi-design.md`, `docs/intent/core/state/state-design.md`, `docs/intent/core/runtime/runtime-design.md`
+- `docs/intent/dst/sim/sim-design.md`, `docs/intent/dst/conformance/conformance-design.md`

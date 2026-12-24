@@ -13,7 +13,7 @@ Stream processors built for clusters (Apache Flink, Kafka Streams, Spark Structu
 
 ## Approach
 
-`nanocrick` is a Rust workspace of five namespaces. `crates/` holds the library and its tools; `gym/` and `zoo/` depend on `crates/` alone.
+`nanocrick` is a Rust workspace of five namespaces. `crates/` holds the library and its tools; `zoo/` depends on `crates/` alone, and `gym/` on `crates/` and `conformance/`.
 
 ### 1. Cache-line native streaming (`NC-CORE`)
 
@@ -33,7 +33,7 @@ Users do not have nanocrick files; they have Parquet, JSONL and JSON streams. A 
 
 ### 5. Proving grounds (`NC-GYM`) and the showcase (`NC-ZOO`)
 
-`gym/` measures the crate in isolation: single-core throughput of the reference fraud chain and the cost of a topological upgrade (restore a one-stage savepoint into a three-stage pipeline). `zoo/` is the visual centerpiece, two exhibits on the crate's public API. `zoo/ants`, the colony war: two ant colonies of 200,000 agents simulated as 64-byte slots with fixed-point millimetre physics, rendered from those slots by `wgpu` instanced storage buffers in one draw call, scrubbed backward and forward through a ring of 64 barrier snapshots, and hot-swapped mid-battle from a one-stage to a three-stage rule pipeline that claims slack bytes, resuming from the same savepoint. `zoo/petri`, the dish: a grid of one cell per pixel of the display, each cell a 64-byte slot drawn straight from the slot bytes, advanced one tick per display refresh. At most one unit of matter enters per tick, at the bottom-left corner, as a creature that crawls, breeds and dies into remains, so the picture takes hours to fill, and the savepoint is the picture: a committed savepoint renders to a PNG without the process.
+`gym/fraud-velocity` measures the crate in isolation: single-core throughput of the reference fraud chain and the cost of a topological upgrade (restore a one-stage savepoint into a three-stage pipeline). `gym/card-year` is the end-to-end proving ground: a seeded, replayable year of synthetic US credit card accounts taken through the whole payment path (card or wallet, terminal or checkout, acquirer, network with stand-in processing, issuer decision, the life of an approval, clearing, disputes, the statement, tokens and virtual card numbers) in one process. It shows engineers whether the first two public ideas hold under a workload with real rules and an attack for each claim it makes: messages are 128-byte records decided in place on 64-byte slots, and accounts, approvals and statements are entities whose savepoints must survive kills, storage faults and changes of topology. It does not exercise the third, zero-ETL ingress, because its generator writes `WireRecord`s directly. `zoo/` is the visual centerpiece, two exhibits on the crate's public API. `zoo/ants`, the colony war: two ant colonies of 200,000 agents simulated as 64-byte slots with fixed-point millimetre physics, rendered from those slots by `wgpu` instanced storage buffers in one draw call, scrubbed backward and forward through a ring of 64 barrier snapshots, and hot-swapped mid-battle from a one-stage to a three-stage rule pipeline that claims slack bytes, resuming from the same savepoint. `zoo/petri`, the dish: a grid of one cell per pixel of the display, each cell a 64-byte slot drawn straight from the slot bytes, advanced one tick per display refresh. At most one unit of matter enters per tick, at the bottom-left corner, as a creature that crawls, breeds and dies into remains, so the picture takes hours to fill, and the savepoint is the picture: a committed savepoint renders to a PNG without the process.
 
 ### Milestones
 
@@ -45,6 +45,7 @@ Users do not have nanocrick files; they have Parquet, JSONL and JSON streams. A 
 | **P4 Gym** | `gym/fraud-velocity`: Rust-only matrix, topological-upgrade benchmark, `RESULTS.md`; `gym/lob-matcher` | fraud harness and topological-upgrade benchmark implemented; LOB `[D]` |
 | **P5 Zoo** | `zoo/ants`: simulation on the crate, `wgpu` renderer, DVR scrubber, `[H]` hot-swap | implemented and measured headless; the windowed run on the RTX 3080 is a gap (three window-only specs) |
 | **P6 Petri** | `zoo/petri`: the dish on the crate, one cell per pixel, delta-fed `wgpu` renderer, PNG of a committed savepoint | implemented and measured headless; the windowed run on the RTX 3080 is a gap (window-only specs) |
+| **P7 Card year** | `gym/card-year`: payment rules, seeded generator, operator chain and settlement tick on the crate, independent oracle, seeded kill schedule and simulator sweeps, `BREAKS.md`, `RESULTS.md` | gap; one month of authorization, clearing and statements comes first and is attacked before any other payment area is added |
 
 ## Distribution
 
@@ -108,6 +109,7 @@ flowchart TD
     subgraph GYM["gym/ (NC-GYM sub-HLD)"]
         FRAUD["fraud-velocity (NC-GYM-FRAUD)<br/>single-core throughput, topological upgrade, RESULTS.md"]
         LOB["lob-matcher (NC-GYM-LOB) [D]"]
+        CARD["card-year (NC-GYM-CARD sub-HLD)<br/>a seeded year of card payments, end to end<br/>intake operators + settlement tick<br/>independent oracle, seeded kill schedule"]
     end
     subgraph ZOO["zoo/ (NC-ZOO sub-HLD)"]
         ANTS["ants (NC-ZOO-ANTS)<br/>200,000 ants in 64B slots<br/>wgpu SSBO instanced draw<br/>DVR ring of 64 snapshots, [H] hot-swap"]
@@ -116,6 +118,7 @@ flowchart TD
     CORE --> INGRESS
     CORE --> DST
     CORE --> GYM
+    DST --> GYM
     CORE --> ZOO
     INGRESS --> DST
 ```
@@ -142,7 +145,8 @@ flowchart TD
 - **Crash safety (`conformance/runner/` and `crates/nanocrick-dst/`)**: `kill -9` at random mid-epoch and mid-commit points, and simulated torn headers and bit flips, always restore the last committed epoch and produce byte-identical final outputs; every injected bit flip is detected.
 - **Differential oracle (`crates/nanocrick-dst/`)**: 1,000 or more seeded runs with random events, poison pills, barriers, kills and topology switches match the `HashMap` oracle's state and alerts exactly.
 - **Zero-ETL round trip (`crates/nanocrick-ingress/`)**: a JSONL or Parquet file ingested through a mapping, run through the fraud chain and emitted through the claim-ticket egress reproduces each alerted original payload byte for byte.
-- **Measured, not promised (`gym/fraud-velocity/RESULTS.md`, `zoo/ants/RESULTS.md`, `zoo/petri/RESULTS.md`)**: throughput, topological-upgrade time, frame rate and hot-swap resume time are recorded with the platform declared; EARS carries none of these numbers.
+- **Card year under attack (`gym/card-year/`)**: the digest (SHA-256 over egress, dead letters and savepoint export) of a run under a seeded kill schedule equals the digest of the uninterrupted run, and the independent oracle predicts the same egress, dead letters and slots.
+- **Measured, not promised (`gym/fraud-velocity/RESULTS.md`, `gym/card-year/RESULTS.md`, `zoo/ants/RESULTS.md`, `zoo/petri/RESULTS.md`)**: throughput, topological-upgrade time, frame rate and hot-swap resume time are recorded with the platform declared; EARS carries none of these numbers.
 
 ## References
 
@@ -151,6 +155,6 @@ flowchart TD
   - `docs/intent/core/core-design.md` (`NC-CORE` sub-HLD) over `abi/`, `state/`, `runtime/`
   - `docs/intent/ingress/ingress-design.md` and `ingress-specs.md` (`NC-INGRESS`)
   - `docs/intent/dst/dst-design.md` (`NC-DST` sub-HLD) over `sim/` and `conformance/`
-  - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) over `fraud-velocity/` and `lob-matcher/`
+  - `docs/intent/gym/hld-gym.md` (`NC-GYM` sub-HLD) over `fraud-velocity/`, `lob-matcher/` and `card-year/` (`card-year-design.md`, `NC-GYM-CARD` sub-HLD)
   - `docs/intent/zoo/zoo-design.md` (`NC-ZOO` sub-HLD) over `ants/` (`ants-design.md`, `ants-specs.md`, `NC-ZOO-ANTS`) and `petri/` (`petri-design.md`, `petri-specs.md`, `NC-ZOO-PETRI`)
 - Project decisions: `docs/decisions/embeddable-rust-pivot.md`, `docs/decisions/repository-split.md`, `docs/decisions/rust-first-release.md` (superseded by the pivot for the runtimes it kept); `docs/decisions/positioning.md` (what the crate adds for a team that already runs Flink, the landscape, and where it is weaker)

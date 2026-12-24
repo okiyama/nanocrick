@@ -11,6 +11,8 @@ members = [
     "conformance/runner",
     "conformance/layout",
     "gym/fraud-velocity",
+    "gym/card-year",
+    "gym/card-year/oracle",
     "zoo/ants",
     "zoo/petri",
 ]

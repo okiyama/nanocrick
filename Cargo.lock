@@ -1131,6 +1131,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "nc-gym-card"
+version = "0.1.0"
+dependencies = [
+ "nanocrick",
+ "nanocrick-abi",
+ "nanocrick-core",
+ "nanocrick-datagen",
+ "nanocrick-dst",
+ "nc-conformance",
+ "nc-gym-card-oracle",
+ "sha2",
+]
+
+[[package]]
+name = "nc-gym-card-oracle"
+version = "0.1.0"
+
+[[package]]
 name = "nc-gym-fraud"
 version = "0.1.0"
 dependencies = [

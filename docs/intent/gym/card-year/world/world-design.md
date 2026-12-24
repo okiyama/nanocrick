@@ -1,0 +1,624 @@
+---
+parent: card-year
+prefix: NC-GYM-CARD-WORLD
+---
+
+# world — The Seeded Card World (`NC-GYM-CARD-WORLD`)
+
+Parent: `docs/intent/gym/card-year/card-year-design.md`
+Depends on: `NC-GYM-CARD-RULES` (record kinds, fields, id plan, bounds), `NC-CORE-ABI` (envelope, control records, CRC), `NC-DST-CONF` (SplitMix64)
+Specs: `world-specs.md`
+Targets: `gym/card-year/src/world/` (module `world` of package `nc-gym-card`)
+
+## 1. Context and Design Philosophy
+
+The card year runs over one ingress file. This leaf is the program that writes that file and the manifest that identifies it: who the accounts are, what they buy, when merchants clear, and where the TICK and CHECKPOINT records fall. It has four functions:
+
+| Function | Input | Output |
+|---|---|---|
+| `generate` | parameters (§2) | a well-formed stream and its manifest |
+| `check` | a stream and its manifest | the list of well-formed properties (§7) the stream breaks, empty for a well-formed one |
+| `mutate` | a well-formed stream, its manifest, a list of mutations and a mutation seed (§8) | an adversarial stream and its manifest |
+| `manifest_for_edited` | a base stream's manifest, a stream a caller derived from the base, a label, a choice of counts (§8.4) | the derived stream's manifest |
+
+Their signatures and types are in §11. Four principles shape them:
+
+- **The stream is a pure function of the parameters.** The same parameters give the same bytes on every machine, so a seed is a complete bug report.
+- **Any stream is a valid input to the path.** The rules leaf (`../rules/rules-design.md`) defines the outcome of every stream, well formed or not. Section 7 lists what this generator guarantees, so that a harness knows what a clean stream exercises; no rule leans on it.
+- **The generator's expectation shapes realism only.** To decide whether a merchant clears a purchase, the generator asks a reference model whether the purchase was approved. That answer decides which records exist. One number of it leaves this leaf: the count of expected approvals in a well-formed manifest, with the one use §6.3 allows.
+- **This leaf owns no byte.** Record kinds, leg fields, slot kinds, the id plan and the amount bound belong to the rules leaf. This document names them and defines none.
+
+All data is synthetic. Every number in the parameter tables is the card year's own configuration value, not a statistic about real cardholders, and no real bank, network, merchant or brand appears. The slice carries no card number: an account is its index. Where a later area adds card numbers, they begin with 9.
+
+**The slice.** The first scope is January 2028 with authorizations and one full clearing per approval. Everything in §2 to §9 describes it. Section 10 lists what later areas add.
+
+**Exit codes.** Every function fails with an exit code and a message: 64 for a request that is wrong in itself or cannot be met, 65 for a stream or manifest that is not what it must be, 66 for an input that does not exist, 70 for a disagreement inside the program, 74 for a file operation that failed.
+
+### 1.1 Terms
+
+Message, leg and window are used as in `rules-design.md` §1.1, and the record kinds `ACCOUNT_OPEN`, `AUTH_DECIDE`, `AUTH_RECORD` and `CLEARING` and their fields as in §3 there.
+
+| Term | Meaning |
+|---|---|
+| Request | An authorization request: one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg |
+| Range | The `D` days from `start_date` to `end_date`. `start` is 00:00 UTC of the first day (the rules' `START_NS`), `end` 00:00 UTC of the day after the last (`END_NS`) |
+| Settlement period `P` | The spacing of TICK records, in seconds |
+| Control record | A record whose `status_flag` is `0xFC` (TICK), `0xFF` (CHECKPOINT) or `0xFE` (END_OF_STREAM) |
+| Data record | Every other record, whatever its `status_flag` |
+| Position | The index of a record in its file, counted from 0 |
+| Boundary | An instant `start + k·P` for `k = 0 … D·86400/P`. In a well-formed stream the window between two consecutive boundaries `B` and `B + P` holds the messages stamped in `[B, B + P)` |
+| Opening window | The records before the first TICK |
+| Attempt | A purchase the world makes, before it is numbered. Every attempt inside the range becomes a request |
+| Request number `n` | The number of a request among its account's requests of the whole run: 0, 1, 2, … in stream order |
+| Key day | The UTC day an attempt is generated for. For a burst it is the day the burst starts, for all its requests |
+| Timestamp day | The UTC day that contains a request's own timestamp. It differs from the key day only for burst requests that run past midnight |
+
+## 2. Parameters
+
+`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. A stream's bytes also depend on the program: the generator's version (§3.4) and the rules version stand for it.
+
+### 2.1 Scope and scale
+
+| Name | Default (slice) | Accepted values | Meaning |
+|---|---|---|---|
+| `seed` | `0x4341524459454152` (ASCII `CARDYEAR`) | any `u64` | Root of every draw |
+| `accounts` (`A`) | 1000 | `1 …`, bounded by the id plan (§5.2) | Number of accounts |
+| `start_date` | `2028-01-01` | `2000-01-01 … 2099-12-31` | First UTC day |
+| `end_date` | `2028-01-31` | `start_date … 2099-12-31`, giving at most 3,660 days | Last UTC day, inclusive |
+| `settlement_period_s` (`P`) | 3600 | `60 … 86400`, dividing 86400 | Spacing of TICKs |
+| `approvals_per_account` (`N`) | 256 | `1 … 65,535`, and at least the largest number of requests of any account (§4.4) | Approval slots per account |
+| `issuers` (`I`) | 4 | `1 … 65,535` | Number of issuers; account `a` belongs to issuer `1 + (a mod I)` |
+| `merchants` (`M`) | 500 | `1 … 1,048,576` | Number of merchants |
+
+`accounts`, the dates, `approvals_per_account` and `issuers` are the rules leaf's run parameters `A`, `START_DAY`, `DAYS`, `N` and `I`.
+
+Two named parameter sets exist: `slice`, the defaults, and `year`, which differs in `end_date = 2028-12-31` and `approvals_per_account = 2048`. The year has 366 days and contains 29 February. Both values of `N` are the card year's own, chosen to hold the busiest account of the default behaviour.
+
+A date is proleptic Gregorian and converts to days since 1970-01-01 by integer arithmetic. A day has 86,400 seconds; there are no time zones and no leap seconds.
+
+### 2.2 Behaviour
+
+A *weight table* has rows with a positive weight; `weighted` (§3.1) chooses a row in proportion to it. Every weight lies in `1 … 1,000,000`. Money is in cents.
+
+| Name | Default | Accepted values | Meaning |
+|---|---|---|---|
+| `limit_bands` | (weight, low, high): (40, 50,000, 150,000), (40, 160,000, 800,000), (20, 810,000, 2,500,000) | 1 to 16 rows, `1 <= low <= high <= MAX_AMOUNT` | Credit limit bands |
+| `limit_step` | 10,000 | `1 … MAX_AMOUNT` | Limits are the band's low end plus a multiple of this |
+| `cycle_day_min`, `cycle_day_max` | 1, 28 | `1 <= min <= max <= 28` | Range of the cycle day |
+| `activity_classes` | (weight, rate): (60, 300), (30, 1,200), (10, 4,000) | 1 to 16 rows, rate `0 … 1000·Q` | Ordinary purchases per 1,000 account-days |
+| `candidates_per_day` (`Q`) | 24 | `1 … 1,440` | Purchase candidates per account and day |
+| `hour_weights` | 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3 | exactly 24 weights | Weight of each UTC hour, 0 to 23 |
+| `burst_permille` | 5 | `0 … 1000` | Account-days per 1,000 on which a burst starts |
+| `burst_size_min`, `burst_size_max` | 2, 20 | `1 <= min <= max <= 1000` | Requests in a burst |
+| `burst_gap_max_s` | 90 | `1 … 86400`, with `(burst_size_max − 1) · burst_gap_max_s <= 86400` | Largest spacing in a burst. The second bound keeps a burst within its key day and the next |
+| `categories` | §4.2, (code, weight, low, high) | 1 to 64 rows, distinct codes in `1 … 9999`, `1 <= low <= high <= MAX_AMOUNT` | Merchant category table |
+| `submission_step_s` | 900 | `1 … 86400`, dividing 86400 | Merchants submit clearing on a multiple of this second of the day |
+| `clearing_lag_weights` | 55, 30, 10, 3, 2 | 1 to 31 weights | Entry `i`, from 1, is the weight of clearing `i` days after the purchase |
+| `prompt_permille` | 20 | `0 … 1000` | Purchases per 1,000 cleared within minutes instead |
+| `prompt_max_s` | 600 | `1 … 86400` | Longest prompt delay |
+
+`MAX_AMOUNT` is the rules leaf's amount bound (`rules-design.md` §2.3). Credit limit and activity class are drawn independently, so some low-limit accounts spend fast and are declined for insufficient credit.
+
+### 2.3 Refused parameters
+
+A value outside the accepted ones is a usage error (exit 64) that names the parameter. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. Both are found from the parameters alone, before anything is read from disk. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
+
+## 3. Determinism
+
+### 3.1 Keyed random streams
+
+The generator is SplitMix64 as `nanocrick-datagen` implements it (`nc_datagen::SplitMix64`, `nc_datagen::splitmix64_once`; `conformance-design.md` §4.1). `splitmix64_once(x)` is the first `next()` of `SplitMix64::new(x)`; `splitmix64_once(0)` is `0xE220A8397B1DCDAF`. There is no single sequence of draws. Every decision has its own short stream, keyed by what is being decided:
+
+```
+key(concern, x1, …, xn):
+    k = splitmix64_once(seed)
+    for v in [concern, x1, …, xn]:  k = splitmix64_once(k XOR v)
+    return SplitMix64::new(k)
+```
+
+Every key component is an unsigned integer extended to `u64`. Each step is a bijection of `k XOR v`, so within one concern two keys that differ in one component start from different states. Collisions between concerns are possible and harmless.
+
+| Concern | Number | Key | Draws, in order |
+|---|---|---|---|
+| `LIMIT` | 1 | account | `weighted(limit_bands)`; `below((high − low) / limit_step + 1)` |
+| `CYCLE` | 2 | account | `below(cycle_day_max − cycle_day_min + 1)` |
+| `CLASS` | 3 | account | `weighted(activity_classes)` |
+| `MERCHANT` | 4 | merchant | `weighted(categories)`; `below(86400 / submission_step_s)` |
+| `PURCHASE` | 5 | account, key day, candidate | `below(1000·Q)`, compared with the class rate; `weighted(hour_weights)`; `below(3,600,000)` |
+| `BASKET` | 6 | account, key day, candidate | `below(M)`; `below(w)`; `below(w)`, with `w` the width of the category's amount range (§4.3). A burst request makes the first draw too and discards it |
+| `BURST` | 7 | account, key day | `chance(burst_permille)`; `below(burst_size_max − burst_size_min + 1)`; `weighted(hour_weights)`; `below(3,600,000)`; `below(M)`; then `below(burst_gap_max_s)` for each request after the first |
+| `CLEARING` | 8 | account, key day, candidate | `chance(prompt_permille)`; then `below(prompt_max_s)` when prompt, else `weighted(clearing_lag_weights)` |
+| `MUTATION` | 9 | mutation kind number, application number | §8.2; the root is `mutation_seed` in place of `seed` |
+
+A key day is a UTC day number since 1970-01-01, not an offset from `start_date`. A concern number is never reused. A feature that needs a new decision takes a new concern. A feature that needs one more draw for an existing decision appends it to that decision's list, except in `BURST`, whose list ends in a variable number of gaps: a new burst decision takes a new concern.
+
+Three sampling rules cover every draw, and each consumes exactly one `next()`:
+
+- `below(n) = next() mod n`; `below(1)` is 0 and still consumes a draw.
+- `weighted(table)` is the smallest row index whose cumulative weight exceeds `below(sum of weights)`.
+- `chance(p)`, an event of permille `p`, happens when `below(1000) < p`.
+
+The modulo bias is irrelevant to a stream whose distributions are configuration values.
+
+### 3.2 What stays put when something changes
+
+Keyed streams give relations a harness can test. They are stated for attempts: an attempt's account, time, merchant and amount.
+
+- **More accounts.** Raising `accounts` leaves every attempt of the existing accounts unchanged.
+- **Longer range.** Moving `end_date` later leaves every attempt before the old end unchanged.
+- **One account at a time.** An account's attempts depend on `seed`, its own index, the dates, `merchants` and the behaviour parameters, never on another account.
+- **Settlement period, `N` and `I`.** Changing one of them changes no attempt.
+
+An account's request numbers depend on that account alone, so they share the first three relations. Message numbers and slot ids do not: they change with the number of messages and with the id plan. Which attempts are approved, and so which are cleared, can change with `P`, because the rules bound the decisions per window and apply effects at settlement steps.
+
+### 3.3 Forbidden inputs
+
+The `world` module reads no wall clock, uses no floating-point type, uses no hash map or hash set, and starts no thread. Events wait in a binary heap ordered by the total key of §5.1, whose keys are unique, so insertion order cannot show. Integers are written little-endian through the rules leaf's codecs.
+
+### 3.4 Generator version
+
+`GENERATOR_VERSION` is an integer in the source, raised whenever the same parameters produce different bytes. It is 1. The approvals of the reference model decide which clearings exist (§4.5), so a change to its approval decision raises it as well, and so does a change to the bytes `mutate` makes of the same base and request.
+
+Three digests, committed with the version they belong to, hold this in place. A test makes each stream again, so a change of bytes without a change of version fails:
+
+- the default world, whose whole manifest is in §6.1;
+- the *reference stream*: the default world with `accounts = 24`, `end_date = 2028-01-08`, `settlement_period_s = 14400`, `approvals_per_account = 64`, `burst_permille = 100`, `cycle_day_min = 5` and `cycle_day_max = 7`. It has 1,358 records and the `ingress_sha256` `261be2910735187a25c606f6fa6af9a86f285d1e1de82ffbf363475b746cc147`;
+- the reference stream with every mutation kind applied once under mutation seed 1.
+
+## 4. The World
+
+### 4.1 Accounts
+
+Account `a` (`0 … A−1`) has a credit limit, a cycle day and an activity class. All accounts are open before the range starts and stay open.
+
+- `limit = low + limit_step · below((high − low) / limit_step + 1)` for the drawn band.
+- `cycle_day = cycle_day_min + below(cycle_day_max − cycle_day_min + 1)`.
+
+State starts as zeroed slots, so the stream itself carries the accounts in: one opening message per account, with the credit limit and the cycle day. An opening is one `ACCOUNT_OPEN` leg addressed to the account's AUTH slot. All openings are stamped `start − P`, which the rules accept because `P` is at most a day, and stand in account order before the first TICK. The TICK at `start` closes the opening window, so every account is open before the first purchase.
+
+### 4.2 Merchants
+
+Merchant `m` (`0 … M−1`) has a category and a clearing submission time, `submission_step_s · below(86400 / submission_step_s)` seconds after midnight UTC. Category codes are four-digit merchant category numbers; the table is the card year's own.
+
+| Code | Kind of merchant | Weight | Low (cents) | High (cents) |
+|---|---|---|---|---|
+| 5411 | grocery | 30 | 500 | 20,000 |
+| 5812 | restaurant | 22 | 800 | 12,000 |
+| 5541 | service station | 12 | 1,500 | 9,000 |
+| 5999 | other retail | 12 | 500 | 25,000 |
+| 4111 | local transport | 10 | 200 | 1,000 |
+| 4899 | subscription | 8 | 500 | 6,000 |
+| 5732 | electronics | 4 | 2,000 | 150,000 |
+| 4511 | air travel | 2 | 8,000 | 120,000 |
+
+### 4.3 Purchases
+
+For each account and key day there are two sources of attempts:
+
+1. **Ordinary purchases.** Candidate `j` in `0 … Q−1` happens when its first `PURCHASE` draw is less than the class rate. Its time is 00:00 UTC of the key day, plus the drawn hour, plus the drawn milliseconds within it. Its merchant is the first `BASKET` draw.
+2. **A burst.** When the first `BURST` draw says so, the account also makes `burst_size_min + below(…)` purchases in quick succession at the one merchant drawn there. The first is at the drawn hour and millisecond of the key day, each later one `1 + below(burst_gap_max_s)` seconds after the one before. They are candidates `Q, Q+1, …` of the key day. They take their amounts from their own `BASKET` streams, whose merchant draw is made and ignored, and may run past midnight.
+
+The amount is `low + min(below(w), below(w))`, with `w = high − low + 1` for the merchant's category: two draws, the smaller kept, so small purchases are commoner than large ones.
+
+Times have millisecond resolution; a record's `timestamp_ns` is the time in milliseconds times 1,000,000. An attempt at or after `end` does not exist.
+
+Bursts are there to fill an account's decision log. Their default maximum is above the rules leaf's 16 decisions per account and window, so full and overflowing logs both occur in ordinary streams.
+
+### 4.4 From attempt to legs
+
+**The pre-pass.** The attempts are a function of the parameters alone, so `generate` first counts each account's attempts inside the range, before it creates or changes any file. When an account has more than `approvals_per_account`, the parameters are refused (exit 64), and the message names the largest count, which is the smallest value that suffices for all accounts. When that value is above 65,535, or would raise `slot_count` above its limit, the message says that no accepted value suffices.
+
+Attempts are then taken in stream order (§5.1). For each one:
+
+1. **Request.** The attempt becomes a request with the account's next request number `n` and the next message number. Its legs are `AUTH_DECIDE`, addressed to `auth(a)`, then `AUTH_RECORD`, addressed to `approval(a, n)`. They stand next to each other with one timestamp, one amount and one payload: `account_slot = auth(a)`, `approval_slot = approval(a, n)`, `merchant`, `mcc` = the merchant's category code, `issuer = 1 + (a mod I)`. No request is held back: the seventeenth request of an account in one window is written like any other, and the rules answer it `UNLOGGED`.
+2. **Expectation.** The request is *expected approved* when the reference model (§4.5) puts its `AUTH_DECIDE` leg in egress.
+3. **Clearing.** An expected approval gets one clearing: a `CLEARING` leg addressed to `approval(a, n)`, with the request's amount and payload. Its time is
+   - for a prompt clearing, the request's time plus `1 + below(prompt_max_s)` seconds;
+   - otherwise 00:00 UTC of the request's timestamp day, plus the drawn lag in days, plus the merchant's submission time.
+
+   A clearing that would fall at or after `end` is not written, and the manifest's `clearings_beyond_range` rises by one. Those approvals end the stream open.
+
+A request that is not expected approved gets no clearing.
+
+Prompt clearings often arrive in the same window as their request, before settlement has confirmed the approval. Submission times fall on quarter hours, so many clearings are stamped exactly on a boundary, and clearings of one merchant and day share one timestamp. All three are deliberate.
+
+### 4.5 The reference model in the loop
+
+The generator asks a *reference model* one question per record: does it go to egress, and is it dead-lettered? The model is a trait of this module with one method, which takes the 128 bytes of a record (§11). The work is done by `generate_with`, which is given a model as a trait object. `generate` is a thin call of it with the independent oracle, package `nc-gym-card-oracle`, behind a small adapter.
+
+The seam lets a test hand in a model that dead-letters a record, which no correct pair of generator and oracle ever does. It also lets the generator be built and tested without the oracle.
+
+The oracle implements the rules leaf and depends on no nanocrick crate; its interface belongs to the proof leaf (`../proof/proof-design.md` §9.1). `RUN_TAG` is derived from the finished manifest and influences no outcome (`rules-design.md` §2.1), so `generate` builds the oracle with tag 1. An oracle that refuses parameters this leaf accepts is a disagreement inside the program (exit 70).
+
+The generator pushes every record it writes, control records included, in stream order and as final bytes, and reads nothing else from the model.
+
+- If the model dead-letters any record of a well-formed stream, `generate_with`, and `generate` with it, fails with exit 70, names the record's position and leaves no manifest. The generator encodes with the engine side's codecs and the model decodes with its own, so this also catches a disagreement about the layout.
+- An error in the model can make the world less realistic. It cannot hide an engine error, because the comparison of engine and oracle runs over the finished file and takes nothing from the generator's model.
+- The generator's cost includes the model's settlement step at every TICK.
+
+## 5. The Stream
+
+### 5.1 Total order
+
+Records are ordered by virtual time. At equal times the order is fixed by rank, then by the numbers shown:
+
+| Rank | Record | Order within the rank |
+|---|---|---|
+| 0 | TICK | one per boundary |
+| 1 | CHECKPOINT | at most one per boundary |
+| 2 | Account opening | account |
+| 3 | Request | account, key day, candidate |
+| 4 | Clearing | approval slot id |
+| last | END_OF_STREAM | one |
+
+The key of rank 3 uses the key day, so it is unique: two bursts of one account that overlap across midnight have different key days. A message stamped exactly on a boundary follows that boundary's TICK and belongs to the window the boundary opens. A later record kind takes a new rank between clearing and END_OF_STREAM.
+
+Every message has a *message number*, `1, 2, 3, …` in stream order, carried in `sequence_id` by all its legs.
+
+### 5.2 Slot plan
+
+The rules leaf owns the id plan (`rules-design.md` §2.4), and the parameters alone determine it:
+
+```
+slot_count = 1 + A · (2 + C + N)
+```
+
+`C`, the statement slots per account, is the number of calendar months the range touches: 1 for the slice, 12 for the year. A cycle closes at the end of its cycle day, at the TICK of the following 00:00 UTC, so an account closes at most one cycle per calendar month and the last TICK, at `end`, closes the last day of the range. Parameters whose `slot_count` exceeds `2^32 − 1` are refused (§2.3).
+
+### 5.3 Control records
+
+Let `K = 86400 / P`, the TICKs per day.
+
+- **TICK.** One at every boundary, stamped with it: `D·K + 1` in all. The TICK at `start + k·P` has `sequence_id = k + 1`. The first closes the opening window; the last, at `end`, closes the last window.
+- **CHECKPOINT.** One directly after the TICK of every boundary at 00:00 UTC, with the same timestamp and `sequence_id` `1, 2, …, D + 1`. Epoch 1 commits the opened accounts, and epoch `d + 1` the state at the end of day `d`.
+- **END_OF_STREAM.** The last record, stamped `end`, with `sequence_id` zero. The stream ends TICK, CHECKPOINT, END_OF_STREAM, so nothing follows the final savepoint.
+
+Control records obey the ABI's zero rule (`abi-design.md` §4). Every record, control records included, has `CRC_PRESENT` set and a valid `record_crc32`, computed last.
+
+### 5.4 Files and durability
+
+A stream is two files in a run directory (`../engine/engine-design.md` §5.3): `ingress.bin`, the records with no header or trailer, and `ingress.manifest`. `generate` and `mutate` make them in the same way:
+
+1. Create the directory if it is missing.
+2. Write the records to `ingress.bin.tmp`, sync it, rename it to `ingress.bin`, sync the directory.
+3. Write the manifest to `ingress.manifest.tmp`, sync it, rename it to `ingress.manifest`, sync the directory.
+
+So a manifest on disk means its stream is complete and durable. The temporary names are fixed, and a leftover from a killed process is overwritten. When a step fails, the function removes the temporary file it was writing and fails with exit 74; the directory then holds no manifest, and an `ingress.bin` in it belongs to nothing.
+
+The module makes every file operation of these steps through one internal seam, so a test can record their order and let any one of them fail.
+
+**Existing content.** Neither function overwrites a finished stream. What they do depends on what the target directory holds:
+
+| `ingress.manifest` in the directory | `generate` and `mutate` |
+|---|---|
+| none, or no directory | write both files, replacing whatever a failed or killed call left |
+| does not parse | refuse, exit 65 |
+| not the requested one | refuse, exit 64, and name the directory |
+| the requested one, but `ingress.bin` is missing or differs from it in length or SHA-256 | refuse, exit 65 |
+| the requested one, and `ingress.bin` matches it | do nothing and succeed |
+
+The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters and this program's generator and rules versions. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. The other lines are not compared: they follow from these, and `check` finds a manifest whose counts are wrong.
+
+**Order of refusals.** The first check that fails decides exit code and message:
+
+1. The request itself, from its values alone and with nothing read from disk: parameters, kinds, counts, label (64).
+2. For `mutate` and `manifest_for_edited`, the base (§8.1, §8.4).
+3. The target directory, by the table above.
+4. What needs the whole world or the whole base: the pre-pass (§4.4), or the choice of targets (§8.2) (64).
+
+No file or directory is created, changed or removed before every check has passed.
+
+**Inputs.** A base or input file that a function must read and that does not exist is exit 66; one that exists and cannot be read is 74. A manifest that stands in the target directory without its `ingress.bin` is not a missing input but a damaged stream, hence the 65 in the table.
+
+Generated streams are never committed to the repository.
+
+## 6. The Manifest
+
+The manifest is ASCII text, one `name = value` per line. It holds no time of creation, path or host, so equal parameters give byte-identical manifests.
+
+### 6.1 Grammar
+
+The stream identity is a hash of this text, so the text has one form only:
+
+- Every line is the name, one space, `=`, one space, the value, and one LF. The last line ends in LF too. There are no blank lines, comments, tabs or trailing spaces.
+- The lines are exactly those of the example, in that order. A mutated or edited manifest then continues with the lines of §6.2.
+- An integer is decimal, without sign, leading zeros or separators.
+- `seed` and `mutation_seed` are exactly 16 lowercase hexadecimal digits without a prefix; a SHA-256 is exactly 64.
+- A date is `YYYY-MM-DD`.
+- A table is its rows joined by `,`, and a row its columns joined by `:`, without spaces. The columns are, in order: weight, low, high for `limit_bands`; weight, rate for `activity_classes`; code, weight, low, high for `categories`.
+
+`format` is 1 and changes with this grammar. A reader refuses with exit 65:
+
+- a text that does not come out byte for byte when the values parsed from it are written again;
+- any `format` but 1, and any `kind` or `base_kind` that §6.2 does not name;
+- a parameter outside its accepted values, or a `slot_count` limit exceeded by the parameters (§2.3);
+- `mutation` and `applied` lines that no request could have produced: an unknown kind, a count of 0, kinds out of table order or repeated, or applications that do not match the counts; and an `edit` label outside the grammar of §8.4.
+
+So no function that takes a parsed manifest ever meets a settlement period of zero. The reader does not judge versions, counts or the stream: a program that needs its own version compares it, and `check` looks at the rest.
+
+The lines from `seed` to `prompt_max_s` are the *parameter lines*. The proof leaf hashes them to name a directory before its stream exists.
+
+The manifest of the default world, for generator version 1 and rules version 1. `generate` reproduces it byte for byte:
+
+```
+format = 1
+kind = well-formed
+generator_version = 1
+rules_version = 1
+seed = 4341524459454152
+accounts = 1000
+start_date = 2028-01-01
+end_date = 2028-01-31
+settlement_period_s = 3600
+approvals_per_account = 256
+issuers = 4
+merchants = 500
+limit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000
+limit_step = 10000
+cycle_day_min = 1
+cycle_day_max = 28
+activity_classes = 60:300,30:1200,10:4000
+candidates_per_day = 24
+hour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3
+burst_permille = 5
+burst_size_min = 2
+burst_size_max = 20
+burst_gap_max_s = 90
+categories = 5411:30:500:20000,5812:22:800:12000,5541:12:1500:9000,5999:12:500:25000,4111:10:200:1000,4899:8:500:6000,5732:4:2000:150000,4511:2:8000:120000
+submission_step_s = 900
+clearing_lag_weights = 55,30,10,3,2
+prompt_permille = 20
+prompt_max_s = 600
+statements_per_account = 1
+slot_count = 259001
+records_total = 81955
+records_account_open = 1000
+records_auth_decide = 30131
+records_auth_record = 30131
+records_clearing = 19915
+records_tick = 745
+records_checkpoint = 32
+records_end_of_stream = 1
+records_other = 0
+requests = 30131
+requests_expected_approved = 20734
+requests_expected_declined = 9397
+clearings = 19915
+clearings_beyond_range = 819
+ingress_bytes = 10490240
+ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2
+```
+
+`statements_per_account` is `C`. The `records_…` lines count records, by kind; `records_other` is 0 except in edited streams (§8.4). `requests` and `clearings` count messages. A request is expected approved or expected declined, never both.
+
+### 6.2 Derived streams
+
+`kind` is `well-formed`, `mutated` or `edited`. The parameters, versions and slot plan of a derived stream are those of its base. Its further lines, after `ingress_sha256`, are:
+
+| Kind | Lines, in order |
+|---|---|
+| `mutated` | `base_ingress_sha256`; `mutation_seed`; one `mutation = KIND:COUNT` per requested kind, in the order of the table in §8.3; one `applied = KIND:I:POSITION` per application, in the same order and then by application number `I` |
+| `edited` | `base_ingress_sha256`; `base_kind`, which is `well-formed` or `mutated`; `edit = LABEL` |
+
+`base_ingress_sha256` is the `ingress_sha256` of the base manifest handed in. The edited manifest of a mutated base carries none of that base's own further lines.
+
+`POSITION` is the position in the base stream of the target's first leg, or of the target itself when the kind targets a single record.
+
+`ingress_bytes` and `ingress_sha256` always describe the derived file. The `records_…` counts of a mutated stream do too: a record is counted under the kind it had in the base, and an inserted record under the kind of the record it copies or the leg it is; damage to a record does not change its kind for this purpose. So a corrupted CHECKPOINT still counts as one. The `records_…` counts of an edited stream are chosen by the caller (§8.4). In every derived stream the five counts from `requests` to `clearings_beyond_range` stay those of the base: they describe the world, not the damage.
+
+### 6.3 Stream identity
+
+The **stream identity** is the SHA-256 of the manifest file. It covers the parameters and, through `ingress_sha256`, every byte of the ingress. How a run and its savepoint are bound to it is the engine leaf's (`../engine/engine-design.md` §5.2).
+
+The counts from `requests` to `clearings_beyond_range` describe the world as the generator expected it, and help a reader judge what a stream exercises. As the expected result of a run they have exactly one use: `card-year run` passes the `requests_expected_approved` of a `well-formed` manifest to the engine leaf's check at the end of a run (`../engine/engine-design.md` §5.5) as the expected number of egress records. The number is the reference model's prediction from the time of generation, and the stream identity binds it. For `mutated` and `edited` streams these counts promise nothing about a run.
+
+## 7. Well-Formed Streams
+
+Every stream from `generate` has these properties. `check` verifies them from the file and the manifest alone: it calls neither the generator nor the reference model. It accepts any file and any manifest that parses, whatever its `kind`. It reports every broken property, each with the first record position that breaks it where there is one.
+
+| Id | Property |
+|---|---|
+| W1 | The file's length is `ingress_bytes = 128 · records_total`, its SHA-256 is `ingress_sha256`, and the number of records of each kind is the manifest's |
+| W2 | Every record has `CRC_PRESENT` set and a valid CRC |
+| W3 | Every data record has status `0x01`, layout `0xA0`, a record kind the rules define, `secondary_value` zero, and zero in every payload byte the rules list as zero for its kind. Every control record has the zero fields of `rules-design.md` §3.1. In every record the DLQ fields, the reserved flags and the scratch bytes are zero |
+| W4 | Timestamps never decrease from one record to the next |
+| W5 | There is exactly one TICK per boundary; the one at `start + k·P` is stamped with it and has `sequence_id = k + 1`. Every data record before the TICK of boundary `B` is stamped before `B`; every one after it is stamped at or after `B` |
+| W6 | Every TICK at 00:00 UTC is directly followed by a CHECKPOINT with the same timestamp. There is no other CHECKPOINT, and their `sequence_id`s run `1 … D + 1` |
+| W7 | The file ends TICK, CHECKPOINT, END_OF_STREAM. The END_OF_STREAM is stamped `end`, has `sequence_id` zero, and is the only one |
+| W8 | Before the first TICK there is exactly one `ACCOUNT_OPEN` per account, in account order, stamped `start − P`, and nothing else. None follows |
+| W9 | A message is a maximal run of consecutive data records with one `sequence_id`. Each message holds exactly the legs of one kind of message, each once, in the rules leaf's order. Its legs agree in timestamp, amount and payload |
+| W10 | Message numbers run `1, 2, 3, …` in stream order. Each account's requests have the request numbers `0, 1, 2, …` in stream order |
+| W11 | Every leg's `domain_id` is the slot `rules-design.md` §3.2 names for its kind. `account_slot` and `approval_slot` name the same account, and `issuer` is that account's issuer |
+| W12 | Every `primary_value` lies in `1 … MAX_AMOUNT` |
+| W13 | Every opening's credit limit is one the `limit_bands` and `limit_step` can give, and its cycle day lies in the parameters' range. Every `merchant` is below `merchants`, and its `mcc` is in the category table and the same throughout the file |
+| W14 | Every clearing names a request that stands earlier with a smaller timestamp, has that request's amount and payload, and is the only clearing of that request |
+| W15 | Records at equal timestamps follow the ranks of §5.1. Within a rank, openings follow account order, requests account and then request number, clearings approval slot id |
+| W16 | `statements_per_account` and `slot_count` are those the parameters give, `requests` is the number of requests in the file and the sum of the two expectations, and `clearings` is the number of clearings in the file |
+
+W14 does not say that the cleared request was approved. That is a statement about the rules, which only the oracle can check.
+
+## 8. Adversarial Streams
+
+`mutate` takes a well-formed stream and breaks it in named ways. The result is a new file with its own manifest and its own identity; the base is untouched. The parameters and the slot plan stay those of the base, and no record is renumbered beyond what a mutation says.
+
+### 8.1 Request and refusals
+
+The request is a list of `KIND:COUNT` with a count of at least 1, and a mutation seed. The order of the list does not matter. `mutate` refuses, before it writes anything:
+
+- with exit 64: an unknown kind, a count of 0, a kind listed twice, an empty list, or a target directory that already holds an `ingress.manifest`, which includes the base's own;
+- with exit 65: a base whose manifest is not `well-formed` or whose stream does not match its manifest;
+- with exit 64: a request with more applications than there are eligible targets (§8.2). An attack that did not happen must not look like one that passed.
+
+It writes its two files in the order and with the durability of §5.4.
+
+### 8.2 Choosing targets and applying edits
+
+Kinds are taken in table order, whatever the order of the request, and the applications of a kind are numbered from 0. All targets are chosen on the base stream before anything is changed.
+
+- **Touched.** An edit *touches* the messages it moves, copies, changes or names, and the control records it changes or copies. A message is touched as a whole. A TICK or CHECKPOINT that only marks the place of an insertion is not touched.
+- **Eligible.** The table gives each kind's targets. A target is eligible only while nothing its edit would touch has been touched by an earlier application, of any kind. No two applications therefore touch the same message or control record.
+- **Draws.** Application `i` of kind `k` uses the stream `key(MUTATION, k, i)` over `mutation_seed`. Its first draw, `below(E)`, picks from the `E` targets eligible at that moment, in stream order. The kind's own draws follow, in the order the table gives.
+- **Places.** "The next TICK" is the first TICK after the target in the base; there always is one. Records inserted at one place stand in the order of application: table order, then application number.
+- **CRC.** Every changed or inserted record gets a valid CRC again, except in kinds 8 to 11, so that the damage reaches the check it is aimed at.
+
+### 8.3 Mutation kinds
+
+"Any message" includes openings. A *leg draw* is `below(number of legs of the message)`, made also for a message of one leg. "Offers" lists values; the draw is an index into the list, from 0.
+
+| No. | Kind | Targets | Edit | Draws after the target | Breaks |
+|---|---|---|---|---|---|
+| 1 | `duplicate_leg` | any message | The drawn leg is written a second time directly after itself | leg | W9 |
+| 2 | `duplicate_message` | requests, clearings | A copy of all legs is inserted directly after the next TICK | none | W4, W10 |
+| 3 | `drop_leg` | requests | The drawn leg is removed | leg | W9 |
+| 4 | `swap_legs` | requests | The two legs change places | none | W9 |
+| 5 | `swap_messages` | requests and clearings whose account's next request or clearing has a later timestamp | The two messages change places in the file, contents unchanged. Touches both | none | W4 |
+| 6 | `split_by_tick` | for each window that has a request, its last request, whatever clearings follow it | The `AUTH_RECORD` leg moves to directly after the next TICK, before any CHECKPOINT there | none | W9 |
+| 7 | `split_by_checkpoint` | as 6, for windows that end at 00:00 UTC, except the last window of the range | The `AUTH_RECORD` leg moves to directly after the CHECKPOINT that follows the next TICK, so a savepoint is committed between the legs | none | W9 |
+| 8 | `corrupt_record` | each data record; touches its message | One bit flips and the CRC stays | bit | W2 |
+| 9 | `corrupt_tick` | each TICK but the first | as 8 | bit | W2 |
+| 10 | `corrupt_checkpoint` | each CHECKPOINT but the last | as 8 | bit | W2 |
+| 11 | `clear_crc_flag` | each data record; touches its message | `record_flags` and `record_crc32` become zero | none | W2 |
+| 12 | `amount_out_of_range` | requests, clearings | `primary_value` of every leg becomes the drawn value | `below(5)`; offers 0, −1, `MAX_AMOUNT + 1`, the largest `i64`, the smallest `i64` | W12 |
+| 13 | `unknown_kind` | any message | `category_code` of the drawn leg becomes the drawn value | leg; `below(3)`; offers 0, 5 (one above the highest kind the rules define), 65,535 | W3 |
+| 14 | `wrong_slot_kind` | any message | `domain_id` of the drawn leg becomes a slot of another kind | leg; `v = below(slot_count − z)`, with `z` the number of slots of the leg's right kind and `f` the first of them; the new id is `v` when `v < f`, else `v + z` | W11 |
+| 15 | `slot_out_of_plan` | any message | `domain_id` of the drawn leg becomes the drawn value | leg; `below(2)`; offers `slot_count`, the largest `u32` | W11 |
+| 16 | `wrong_account` | requests, when `A >= 2` | `domain_id` of the `AUTH_DECIDE` leg becomes `auth(a')`; the payload stays | *other account* (below) | W11 |
+| 17 | `request_number_repeated` | requests with `n >= 1` | The request takes the number `n − 1` of the account's previous request. Touches both | none | W10 |
+| 18 | `request_number_beyond_log` | requests with `n + 31 < N` | The request takes the number `n + 16 + v` | `v = below(16)` | W10 |
+| 19 | `request_number_foreign` | requests, when `A >= 2` | The request takes the slot `approval(a', n)` of another account, while `account_slot` stays | *other account* | W11 |
+| 20 | `orphan_clearing` | requests that no clearing in the base names, except those of the last window | A `CLEARING` leg is inserted directly after the next TICK, stamped with that TICK's timestamp, with the request's `sequence_id`, amount and payload, addressed to its `approval_slot` | none | W10 |
+| 21 | `early_clearing` | clearings | The clearing moves to directly before the request it names. Touches both | none | W4 |
+| 22 | `bad_timestamp` | requests, clearings | `timestamp_ns` of every leg becomes the drawn value | `below(4)`; offers 0, `OPEN_NS − 1`, `END_NS`, the largest `u64` | W5 |
+| 23 | `status_alert` | each data record; touches its message | `status_flag` becomes `0x02` | none | W3 |
+| 24 | `status_poison` | as 23 | `status_flag` becomes `0xEE` | none | W3 |
+| 25 | `status_unknown` | as 23 | `status_flag` becomes the drawn value | `below(3)`; offers `0x00`, `0x7F`, `0xFD` | W3 |
+| 26 | `reserved_nonzero` | as 23 | One reserved field becomes non-zero | `below(4)`; offers `record_flags = 0x03`, `dlq_op_index = 1`, `dlq_reason = 1`, scratch byte `below(16)` `= 1` (a second draw, made only for this offer) | W3 |
+| 27 | `layout_unknown` | as 23 | `layout_id` becomes the drawn value | `below(4)`; offers `0x00`, `0x06`, `0x7F`, `0xA1` | W3 |
+| 28 | `layout_catalogue` | as 23 | `layout_id` becomes `1 + v`, a layout of the engine's catalogue | `v = below(5)` | W3 |
+| 29 | `checkpoint_repeated` | each CHECKPOINT but the last; touches it | A copy of it is inserted directly after the next TICK | none | W4, W6 |
+| 30 | `control_nonzero` | each TICK but the first and each CHECKPOINT but the last | One data field becomes non-zero | `below(6)`; offers `domain_id = 1`, `category_code = 1`, `primary_value = 1`, `secondary_value = 1`, `layout_id = 0xA0`, payload byte 0 `= 1` | W3 |
+| 31 | `wrong_issuer` | requests | `issuer` of both legs becomes the drawn value | `below(2)`; offers 0, `(issuer mod 65,535) + 1` | W11 |
+| 32 | `clearing_above_approval` | clearings with `amount + 100 <= MAX_AMOUNT` | The clearing's amount rises by `1 + v` | `v = below(100)` | W14 |
+| 33 | `drop_opening` | openings | The leg is removed | none | W8 |
+
+- **Bits (8 to 10).** Bit `m` of a record is bit `m mod 8`, from the least significant, of byte `m / 8`. The draw is `v = below(1023)`, and the bit is `v` when `v < 352`, else `v + 1`. Bit 352 is `CRC_PRESENT`; flipping it would switch off the check that kinds 8 to 10 aim at, and kind 11 covers it.
+- **Other account (16, 19).** `v = below(A − 1)`; `a' = v` when `v < a`, else `v + 1`.
+- **New request number (17 to 19).** `approval_slot` changes in both legs, and `domain_id` of the `AUTH_RECORD` leg with it. A clearing that names the original request is left as it is.
+- **Beyond the log (18).** In the base an account's `window_base` never exceeds `n`, so the new number lies at least 16 entries beyond it. The bound of 31 keeps the damage to the account's later requests local.
+- **The first TICK (9, 30).** No kind damages, moves or removes the first TICK, and none puts a CHECKPOINT before it. The run's tag enters the state at the first accepted TICK, so an image committed earlier carries none, and the engine leaf refuses to resume from it. Every stream of `mutate` can therefore be killed and resumed at any point.
+- **The last CHECKPOINT (10, 29, 30).** It stays intact, so the final state of every mutated stream is committed.
+- **Dead-letter reasons.** Reason 11 of `rules-design.md` §3.4 is reached by many kinds. Each reason of §3.3 there has a kind that reaches it whatever the draws: 23 to 25 at the status, 26 at the reserved fields, 27 and 28 at the layout, 29 at the epoch order, 30 at the control fields, 8 to 10 at the CRC and 15 at the slot range. Separate kinds, not one kind with a drawn value, make a stream with every kind reach every reason.
+- **Orphans (20).** The last window is excluded because its TICK is stamped `END_NS`, which the rules reject on a data record.
+
+The "Breaks" column names properties the mutation always breaks; `check` on a mutated stream must report them, which proves the mutation took effect. It may report others. The table does not say what the path does with such a stream. The rules leaf decides that, and the oracle predicts it.
+
+**Wrong stream on resume.** A mutated stream is also the attack on manifest binding. A stream from another seed over the same `A`, dates, `P`, `N` and `I` has the same `slot_count`. Its first CHECKPOINT stands at the same position too, after the openings and one TICK, but the later ones nearly always stand elsewhere, and restore then refuses the stream by itself. A mutation that neither adds, removes nor moves a record, such as `amount_out_of_range` applied before the committed CHECKPOINT, keeps `slot_count` and every CHECKPOINT position and epoch. Only the run's tag (§6.3) then tells the two streams apart.
+
+### 8.4 Edited streams
+
+A harness sometimes needs a stream that no mutation kind produces, for example one cut after a CHECKPOINT or one with a raised epoch number. It writes that stream itself and calls `manifest_for_edited` with the base's manifest, the finished file, a label of 1 to 64 characters from `a … z`, `0 … 9` and `-`, and a choice of counts.
+
+- The base is `well-formed` or `mutated`. An `edited` base is refused with exit 65, a label outside the grammar with exit 64.
+- The function writes `ingress.manifest` beside the file, durably as in §5.4, with `kind = edited` (§6.2). It replaces a manifest that is already there and does not change the stream.
+- `ingress_bytes` and `ingress_sha256` are the file's.
+- With the choice `base`, every `records_…` line keeps the base's value. The manifest then still promises what the base held, and a harness can see that the edit took something away.
+- With the choice `file`, the `records_…` lines count the file as it stands, without checking any CRC. A record is a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise one of the four data kinds by its `category_code`, otherwise `records_other`. `records_total` counts complete records; the bytes of an incomplete last record count in `ingress_bytes` only.
+
+The function promises nothing about the stream beyond these lines, and `check` reports what it breaks.
+
+## 9. Scale
+
+Symbols: `A` accounts, `N` approvals per account, `D` days, `K = 86400 / P`, `C` months touched, `H` requests, `X` clearings.
+
+```
+records     = A + 2·H + X + (D·K + 1) + (D + 1) + 1
+file bytes  = 128 · records
+slot_count  = 1 + A · (2 + C + N)
+state bytes = 64 · slot_count
+```
+
+Before the cut at the end of the range, the expected number of requests is
+
+```
+E[H] ≈ A · D · (r / 1000 + b / 1000 · s)
+```
+
+with `r` the weighted mean class rate, `b` = `burst_permille` and `s` the mean burst size. `X <= H` always.
+
+| Knob | Records and file | Slots and state | Settlement steps |
+|---|---|---|---|
+| `accounts` | linear | linear | none |
+| Days in the range | linear | `A` slots per month touched, and the larger `N` that more requests per account need | linear |
+| Class rates, bursts | linear in requests | none, as long as `N` suffices | none |
+| `approvals_per_account` | none | `A` slots for each | none |
+| `settlement_period_s` halved | adds `D·K` TICKs, `K` the old value, apart from the effect on approvals (§3.2) | none | doubles |
+| `merchants` | no direct effect; it changes which purchases are made | none | none |
+
+One value of `N` serves every account, so the busiest account sets the size of the table.
+
+The generator holds the accounts, the merchants, one key day of attempts, the burst requests that run past it, the clearings still to come and the reference model. It streams records to disk and never holds the whole stream.
+
+## 10. Later Areas
+
+Each area adds its events under new concern numbers and ranks, its parameters, its well-formed properties and its mutation kinds, together. New mutation kinds take the numbers after the last one. An area whose parameters switch it off leaves the draws of every other area unchanged.
+
+| Area | The world adds | Mutation kinds to add |
+|---|---|---|
+| Stand-in | Issuer answer latency on each request, silent periods per issuer | Answers on, just before and just after the deadline; advice dropped, repeated, reordered |
+| Life of an approval | Reversals, clearing in parts, clearing above or below the approved amount, approvals never cleared | Second final clearing, clearing after expiry, reversal after clearing, reversal above the hold |
+| The account | Payments by cardholder type (pays in full, the minimum, a part, late, stops), decided from the model's statement slots | Payment of one minor unit, payment on either side of the cut-off, repeated payment |
+| Full year | Seasonal and day-of-week weights, accounts opened during the range including its last day | Messages before their account's opening |
+| Disputes | Disputes and their outcomes | Dispute of an unknown or already disputed item |
+| Clearing positions, or the front of the path, whichever comes first | Acquirers, with each merchant bound to one | A merchant presented by another acquirer |
+| Tokens and virtual card numbers | Card numbers beginning with 9 with a mod-10 check digit, tokens, virtual numbers with controls | Bad check digit, unknown range, token outside its domain, expired token |
+
+## 11. Decisions & Alternatives
+
+| Decision | Chosen | Rejected | Why |
+|---|---|---|---|
+| **When the stream is made** | The whole file before the run, with a model in the generator's loop | A live source that reacts to the engine's state | The run is then a pure function of one file that can be hashed, kept and replayed. A live source would add a second exactly-once surface outside the engine. |
+| **Model in the loop** | The independent oracle, through record bytes | A second small model inside the generator; clearing a random share of requests | A second model is a third reading of the rules to maintain. A random share would clear declined purchases in every stream, which belongs in a named mutation. |
+| **Splitting the PRNG** | One stream per decision, keyed by concern and entity | One sequence for the whole run; one sequence per account | With one sequence, any added draw reshuffles everything after it, and a failing seed stops reproducing its failure when the generator grows. Per-account sequences still shift within the account. |
+| **PRNG source** | `nc_datagen::SplitMix64` | A new implementation; the `rand` crate | The repository specifies and tests it. The `zoo/` copies use a different multiplier. |
+| **Day key** | Absolute UTC day number | Offset from `start_date` | A January stream and a full-year stream then share January's attempts. |
+| **How accounts enter** | Opening messages in a window before `start`, closed by a TICK and a CHECKPOINT | Openings stamped `start` inside the first window; a preloaded savepoint | Accounts are settled as open before the first purchase, whether the rules apply an opening at intake or at settlement. A preloaded savepoint would be state the stream does not explain. |
+| **Day of a burst request** | Two terms: the key day for draws and order, the timestamp day for the clearing time | The key day for both; the timestamp day for both | With the key day, a request after midnight with a lag of one day could be cleared before it was made. With the timestamp day, two overlapping bursts of one account could give two requests one order key. |
+| **Requests beyond the decision log** | Written like any other | Suppressed and counted; moved to the next window | The rules give them an answer, `UNLOGGED`, and a clean stream should reach it. Moving them could cascade through several windows. |
+| **`N` too small for an account** | A pre-pass counts, and the parameters are refused with the value that suffices | Dropping the surplus; choosing `N` automatically | Dropping would change the world silently. An automatic `N` would make `slot_count` depend on the seed, so two seeds of one world would differ in shape. |
+| **Default `N`** | 256 for the slice, 2,048 for the year | The exact maximum of the default seed | Room for other seeds of the same scale. The cost is unused slots. |
+| **Bursts** | A separate source of up to 20 rapid requests | Relying on the class rates; a maximum of 16 | At the class rates the decision log would never fill. A maximum of 16 would fill it and hardly ever overflow it. |
+| **Messages on a boundary** | After the boundary's TICK, in the window it opens | Before the TICK, in the window it closes | The windows of a well-formed stream are then half-open in time, and a harness can tell a message's window from its timestamp. |
+| **Clearing amount in the slice** | The approved amount | Random differences | Differences need rules for partial and excess clearing, which arrive with their own attack. |
+| **Clearings after the end** | Not written, counted; the approvals stay open | Extending the range until all have cleared | The range stays exactly the days asked for, and open approvals at the end of a stream are a case worth having. |
+| **Prompt and same-instant clearings** | Generated on purpose | A minimum delay of one settlement period | Clearing before confirmation, and timestamps on a boundary, are where ordering mistakes show. |
+| **END_OF_STREAM timestamp** | The end of the range | Zero, as in the golden fixtures | The ABI leaves the field free, and timestamps then never decrease anywhere in the file. |
+| **CRC** | On every record, control records included | Data records only | Without a CRC, a damaged CHECKPOINT can commit a wrong epoch, after which later CHECKPOINTs are dead-lettered. |
+| **Manifest format** | Ordered `name = value` text | JSON; a binary header in the ingress | Readable, canonical under a short grammar, and parsed without a dependency. The ingress stays a plain array of records. |
+| **Stream identity** | SHA-256 of the manifest | SHA-256 of the ingress alone | It also binds parameters the bytes do not reveal, such as `N` and `I`. |
+| **Mutations** | Applied to a finished well-formed file, recorded one by one | A generator mode that misbehaves at random | The base run and the attacked run differ by known edits, so a failure points at one of them. |
+| **What makes a target eligible** | Nothing its edit would touch has been touched, partners and control records included; the draw is over the targets eligible at that moment | Testing the target alone; drawing over all targets and stepping to the next free one | Testing the target alone lets two edits meet in one message, or two equal bit flips undo each other. Stepping favours the targets after used ones and needs a wrap-around rule. |
+| **Target of `split_by_tick`** | The window's last request, whatever clearings follow it | The window's last message, only when it is a request | Every window with a request offers a target, also when clearings end it. |
+| **Counts of a mutated stream** | Record counts describe the new file, by the kind each record had in the base; world counts stay the base's | All counts of the base; counts by what each record now looks like | The first would contradict the file's length. The second would make a count depend on which bit was flipped, and the number of CHECKPOINTs that should commit could not be read from the manifest. |
+| **Streams edited by a harness** | A third manifest kind, written by this leaf | Manifests written by the harness; a mutation kind for each edit | One writer keeps the grammar in one place. The label records what was done, and `kind` keeps such a stream from passing as well formed. |
+| **Record counts of an edited stream** | The caller chooses: the base's, or those of the file | One rule for all edits | A cut stream must describe itself. A stream with a forged or missing CHECKPOINT must keep the base's promise, or its loss could not be seen in the manifest. |
+| **Records of no known kind in an edited stream** | Their own count, `records_other` | Refusing the file | A stream cut from a mutated one holds such records. |
+| **An existing stream in the directory** | Kept when it is the requested one, otherwise refused | Generating it again | The directory may hold a run in progress. Its savepoint would lose its stream, and a damaged ingress would be replaced without a word. |
+| **One kind per dead-letter reason** | Separate kinds for status, reserved fields, layout, epoch order and control fields | One kind that draws the field to damage | A small fixture with every kind applied twice must reach every reason, whatever the draws. |
+| **Jump of `request_number_beyond_log`** | 16 to 31 numbers | Any number up to `N − 1` | The rules decide every number below a jump for good, so a long jump would silence the account for the rest of the stream. |
+| **Mutation shortfall** | An error | Applying as many as fit | An attack that silently shrank to nothing would read as a pass. |
+| **Currency and time** | One currency in integer minor units; UTC only | Several currencies; cardholder time zones | Neither changes what the path must survive, and both would widen every rule. |
+| **Cycle days** | 1 to 28 | 1 to 31 with a month-end rule | Every month then has every cycle day, and the rules accept no other. |
+| **Credit limits** | Three weighted bands from $500 to $25,000 | One uniform range | A uniform draw makes low limits rare, and declines for insufficient credit with them. |
+
+## 12. Open Questions & Future Decisions
+
+1. **Cost of the model at scale.** The oracle is deliberately naive. If its settlement step visits every approval slot at every TICK, generating a stream costs `A · N · D · K` slot visits. Whether it keeps a list of open approvals instead is decided when the full year is built.
+2. **Skewed account activity.** The three activity classes give mild skew. A steeper distribution for performance work would be a new class table or a new concern. Every account has the same `N`, so steep skew also makes the table sparse.
+
+## 13. References
+
+- `../rules/rules-design.md`: §2 parameters, money and id plan; §3 records; §5 intake; §9 the well-formed properties the rules leaf expects
+- `../engine/engine-design.md` §5.2 to §5.4: run tag, run directory and resume
+- `../proof/proof-design.md`: the commands that generate, attack and compare; §9 the reference model's interface
+- `docs/intent/core/abi/abi-design.md` §3 to §5: envelope, control records and validation order
+- `docs/intent/dst/conformance/conformance-design.md` §4.1: SplitMix64

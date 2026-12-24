@@ -1,0 +1,26 @@
+[package]
+name = "nc-gym-card"
+description = "The card year: a seeded year of synthetic US credit card accounts on nanocrick, with its attack suite (card-year-design)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "nc_gym_card"
+path = "src/lib.rs"
+
+[[bin]]
+name = "card-year"
+path = "src/main.rs"
+
+[dependencies]
+nanocrick = { path = "../../crates/nanocrick" }
+nc-abi = { package = "nanocrick-abi", path = "../../crates/nanocrick-abi" }
+nc-core = { package = "nanocrick-core", path = "../../crates/nanocrick-core" }
+nc-datagen = { package = "nanocrick-datagen", path = "../../crates/nanocrick-datagen" }
+nc-dst = { package = "nanocrick-dst", path = "../../crates/nanocrick-dst" }
+nc-conformance = { path = "../../conformance/runner" }
+# The independent model (rules-design): the generator's model in the loop and the comparison's oracle.
+nc-gym-card-oracle = { path = "oracle" }
+sha2.workspace = true

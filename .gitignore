@@ -4,3 +4,9 @@ benchmark_artifacts/
 target/
 _build/
 
+
+# Third-party documents of the card year (specifications, rulebooks, regulation files). Never committed;
+# docs/intent/gym/card-year/card-year-design.md records title, version, link and SHA-256.
+gym/card-year/third-party/
+# Run directories of the card year.
+gym/card-year/runs/
