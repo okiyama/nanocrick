@@ -85,7 +85,7 @@ fn a_floor_is_half_of_the_measured_number_and_at_least_1() {
         let measured = MEASURED[v][s.min(1)][p];
         assert!(measured > 0, "version {}, {:?}, {}: nothing was measured", v + 1, SCALES[s], PLACES[p].1);
         assert_eq!(floor(v as u32 + 1, p, SCALES[s]), (measured / 2).max(1));
-        assert!(measured >= MEASURED[v][0][p], "a larger scale runs every case of the smaller one");
+        assert!(s == 0 || measured > MEASURED[v][0][p], "`release` runs every case of `fast` and more schedules");
     }
 }
 

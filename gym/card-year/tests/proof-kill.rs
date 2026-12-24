@@ -5,7 +5,7 @@
 use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
 use nanocrick::StateTable;
 use nc_gym_card::proof::scale::FLOORS;
-use nc_gym_card::proof::{kills, Scale, Suite, SuiteContext};
+use nc_gym_card::proof::{kills, Scale, Suite, SuiteContext, SuiteReport};
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -133,6 +133,29 @@ fn a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes() 
     }
 }
 
+/// What landed at each rules version and place is counted, printed and held to a floor that is half of it.
+fn check_floors(report: &SuiteReport) {
+    for (version, place) in [1, 2].into_iter().flat_map(|v| ["commit", "restore", "source", "egress", "dlq", "tick"].map(|p| (v, p))) {
+        let start = format!("rules version {version}, phase {place}: ");
+        let line = report.notes.iter().find_map(|n| n.strip_prefix(&start)).unwrap_or_else(|| panic!("no line {start}"));
+        let (landed, floor) = line.split_once(" landed, floor ").unwrap();
+        let (landed, floor): (u64, u64) = (landed.parse().unwrap(), floor.parse().unwrap());
+        assert_eq!(floor, (landed / 2).max(1), "{start}{line}");
+        let check = &report.assertions[&format!("rules version {version}: enough kills landed in the phase {place}")];
+        assert_eq!((check.evaluated, check.failed), (1, 0));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-900, NC-GYM-CARD-PROOF-901, NC-GYM-CARD-PROOF-903
+#[test]
+#[ignore = "runs the suite kills at scale release"]
+fn scale_release_the_suite_kills_passes_and_each_floor_is_half_of_the_kills_that_landed() {
+    let context = SuiteContext { scale: Scale::Release, binary: EXE.into(), scratch: scratch("suite-release"), case: None };
+    let report = kills::kills(&context).unwrap();
+    assert!(report.passed(), "{}", report.render());
+    check_floors(&report);
+}
+
 // @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-459, NC-GYM-CARD-PROOF-460, NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-900, NC-GYM-CARD-PROOF-901, NC-GYM-CARD-PROOF-903, NC-GYM-CARD-PROOF-912, NC-GYM-CARD-RULES-INV-028
 #[test]
 fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached() {
@@ -145,16 +168,7 @@ fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivo
     assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1 + 1) + 3 * 2 + 1);
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
     assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2 + 18) + (3 * 2 + 62 + 62 + 61 + 1));
-    // What landed at each rules version and place is counted, printed and held to a floor that is half of it.
-    for (version, place) in [1, 2].into_iter().flat_map(|v| ["commit", "restore", "source", "egress", "dlq", "tick"].map(|p| (v, p))) {
-        let start = format!("rules version {version}, phase {place}: ");
-        let line = report.notes.iter().find_map(|n| n.strip_prefix(&start)).unwrap_or_else(|| panic!("no line {start}"));
-        let (landed, floor) = line.split_once(" landed, floor ").unwrap();
-        let (landed, floor): (u64, u64) = (landed.parse().unwrap(), floor.parse().unwrap());
-        assert_eq!(floor, (landed / 2).max(1), "{start}{line}");
-        let check = &report.assertions[&format!("rules version {version}: enough kills landed in the phase {place}")];
-        assert_eq!((check.evaluated, check.failed), (1, 0));
-    }
+    check_floors(&report);
     let compared = "reference compared with the oracle over: P1, P2, P21, hostile-payments, hostile-short, short";
     assert!(report.notes.iter().any(|n| n == compared), "{}", report.render());
     // The floors are half of what the suite evaluates, and follow it when cases are added.
