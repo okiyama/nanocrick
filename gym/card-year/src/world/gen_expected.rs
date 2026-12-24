@@ -5,7 +5,7 @@
 //! and `tests/world-gen.rs` both include this file; the includer names `WorldParams` and its rows.
 #![allow(dead_code)]
 
-use super::{ActivityClass, Category, LimitBand, Rules, WorldParams};
+use super::{ActivityClass, Behaviour, Category, LimitBand, PayerClass, PaymentParams, Rules, WorldParams};
 use nc_datagen::{splitmix64_once, SplitMix64};
 
 pub const DAY_MS: u64 = 86_400_000;
@@ -18,7 +18,12 @@ pub const CHECKPOINT: u8 = 1;
 pub const OPEN: u8 = 2;
 pub const REQUEST: u8 = 3;
 pub const CLEARING: u8 = 4;
-pub const END: u8 = 5;
+pub const PAYMENT: u8 = 5;
+pub const END: u8 = 6;
+
+/// The behaviours of §2.4, in the order of its table.
+pub const BEHAVIOURS: [Behaviour; 7] =
+    [Behaviour::Full, Behaviour::Minimum, Behaviour::Part, Behaviour::Short, Behaviour::Late, Behaviour::Stop, Behaviour::Over];
 
 /// The set `slice`, typed from the tables of §2.1, §2.2 and §4.2.
 pub fn slice() -> WorldParams {
@@ -60,6 +65,42 @@ pub fn slice() -> WorldParams {
         clearing_lag_weights: vec![55, 30, 10, 3, 2],
         prompt_permille: 20,
         prompt_max_s: 600,
+    }
+}
+
+/// The payment settings of §2.4 at their defaults, but every behaviour of `behaviours` with weight 1.
+pub fn settings(behaviours: &[Behaviour]) -> PaymentParams {
+    PaymentParams {
+        payer_classes: behaviours.iter().map(|b| PayerClass { behaviour: *b, weight: 1 }).collect(),
+        payment_lead_weights: vec![30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        payment_late_max_days: 10,
+        payment_stop_max: 6,
+        payment_over_max: 20_000,
+        payment_split_permille: 100,
+        payment_edge_permille: 100,
+    }
+}
+
+/// The set `payments`, typed from §2.4.
+pub fn payments() -> WorldParams {
+    let settings = PaymentParams {
+        payment_stop_max: 2,
+        payment_over_max: 50_000,
+        payment_split_permille: 300,
+        payment_edge_permille: 400,
+        ..settings(&BEHAVIOURS)
+    };
+    WorldParams {
+        rules: Rules::V2(settings),
+        accounts: 32,
+        end_date: JAN_1 + 65,
+        settlement_period_s: 14_400,
+        approvals_per_account: 192,
+        cycle_day_min: 5,
+        cycle_day_max: 8,
+        activity_classes: [300, 600, 1_200].map(|rate| ActivityClass { weight: 1, rate }).to_vec(),
+        burst_permille: 10,
+        ..slice()
     }
 }
 
@@ -208,6 +249,98 @@ pub fn clearing(p: &WorldParams, x: &Purchase) -> (bool, u64) {
     (false, (x.time_ms / DAY_MS + lag) * DAY_MS + u64::from(merchant(p, x.merchant).3) * 1000)
 }
 
+/// What a statement says (§4.5): closing day, due day, balance and minimum payment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bill {
+    pub closing: u32,
+    pub due: u32,
+    pub balance: i64,
+    pub minimum: u32,
+}
+
+/// Every day from 2000-01-01 to `last` that is the `dom`-th of its month, by walking the calendar.
+pub fn days_of_month(dom: u32, last: u32) -> Vec<u32> {
+    let (mut first, mut y, mut m) = (10_957u32, 2000u32, 0usize);
+    let mut out = Vec::new();
+    while first + dom - 1 <= last {
+        out.push(first + dom - 1);
+        let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+        first += [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m];
+        (y, m) = if m == 11 { (y + 1, 0) } else { (y, m + 1) };
+    }
+    out
+}
+
+/// The closing days of an account in the range, each with the next one by the calendar, which can lie beyond it.
+pub fn closings(p: &WorldParams, a: u32) -> Vec<(u32, u32)> {
+    let all = days_of_month(u32::from(account(p, a).1), p.end_date + 31);
+    all.windows(2).map(|w| (w[0], w[1])).filter(|(day, _)| (p.start_date..=p.end_date).contains(day)).collect()
+}
+
+/// Behaviour of an account and the number of statements it pays if it is one that stops (§3.1, §2.4).
+pub fn payer(p: &WorldParams, a: u32) -> (Behaviour, u64) {
+    let Rules::V2(set) = &p.rules else { panic!("a world with payments") };
+    let mut s = stream(p.seed, &[10, u64::from(a)]);
+    let class = row(&set.payer_classes.iter().map(|c| c.weight).collect::<Vec<_>>(), s.next());
+    (set.payer_classes[class].behaviour, s.next() % (u64::from(set.payment_stop_max) + 1))
+}
+
+/// Time in milliseconds and amount of each payment for a statement, also beyond the range (§4.6). `nth`
+/// statements of the account precede it; `next` is the account's next closing day.
+pub fn paid(p: &WorldParams, a: u32, nth: u64, next: u32, bill: &Bill) -> Vec<(u64, i64)> {
+    let Rules::V2(set) = &p.rules else { panic!("a world with payments") };
+    let (behaviour, pays) = payer(p, a);
+    let mut s = stream(p.seed, &[11, u64::from(a), u64::from(bill.closing)]);
+    let balance = i128::from(bill.balance);
+    if balance <= 0 {
+        return Vec::new();
+    }
+    let wanted = match behaviour {
+        Behaviour::Full | Behaviour::Late => balance,
+        Behaviour::Minimum => i128::from(bill.minimum),
+        Behaviour::Part => 1 + i128::from(s.next()) % balance,
+        Behaviour::Short => i128::from(bill.minimum) - 1,
+        Behaviour::Stop => if nth < pays { balance } else { 0 },
+        Behaviour::Over => balance + 1 + i128::from(s.next()) % i128::from(set.payment_over_max),
+    };
+    let amount = wanted.min(99_999_999) as i64;
+    if amount == 0 {
+        return Vec::new();
+    }
+    let day = if behaviour == Behaviour::Late {
+        u64::from(bill.due) + 1 + s.next() % u64::from(set.payment_late_max_days)
+    } else {
+        u64::from(bill.due) - row(&set.payment_lead_weights, s.next()) as u64
+    };
+    let at_ms = if s.next() % 1000 < u64::from(set.payment_edge_permille) {
+        let after = |day: u32| (u64::from(day) + 1) * DAY_MS;
+        [after(bill.due) - 1, after(bill.due), after(next) - 1, after(next)][(s.next() % 4) as usize]
+    } else {
+        let hour = row(&p.hour_weights, s.next()) as u64;
+        day * DAY_MS + hour * 3_600_000 + s.next() % 3_600_000
+    };
+    if s.next() % 1000 < u64::from(set.payment_split_permille) && amount >= 2 {
+        vec![(at_ms, amount / 2), (at_ms, amount - amount / 2)]
+    } else {
+        vec![(at_ms, amount)]
+    }
+}
+
+/// Payments of `p` that are written after a payment for a later statement of their account.
+pub fn overtaken(p: &WorldParams, bill: &dyn Fn(u32, u32) -> Bill) -> usize {
+    let mut found = 0;
+    for a in 0..p.accounts {
+        let mut latest = 0;
+        for (nth, (closing, next)) in closings(p, a).into_iter().enumerate() {
+            let times = paid(p, a, nth as u64, next, &bill(a, closing));
+            let written: Vec<u64> = times.into_iter().map(|(at_ms, _)| at_ms).filter(|t| *t < end_ms(p)).collect();
+            found += usize::from(written.iter().any(|t| *t < latest));
+            latest = written.into_iter().fold(latest, u64::max);
+        }
+    }
+    found
+}
+
 /// One event of the stream, flat: a control record, or a message with all its legs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Want {
@@ -215,7 +348,7 @@ pub struct Want {
     pub at_ns: u64,
     /// `sequence_id`: tick number, epoch, message number or 0.
     pub sequence: u64,
-    /// The account and request number of a message; 0 where there is none.
+    /// The account of a message and its request or payment number; 0 where there is none.
     pub account: u32,
     pub number: u32,
     /// Credit limit or amount.
@@ -230,6 +363,13 @@ pub const NOTHING: Want = Want { rank: END, at_ns: 0, sequence: 0, account: 0, n
 /// The whole stream when the model approves the requests `approve(account, number)` (§5), and the number
 /// of approved requests whose clearing falls beyond the range.
 pub fn events(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool) -> (Vec<Want>, u64) {
+    let (all, [clearings, _]) = events_with(p, approve, &|_, _| panic!("a version 1 world asks for no statement"));
+    (all, clearings)
+}
+
+/// As [`events`], for a world of either version whose model gives `bill(account, closing day)` for each
+/// closing day. The second value counts the clearings and the payments beyond the range.
+pub fn events_with(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool, bill: &dyn Fn(u32, u32) -> Bill) -> (Vec<Want>, [u64; 2]) {
     let start_ns = u64::from(p.start_date) * DAY_MS * MS_NS;
     let period_ns = u64::from(p.settlement_period_s) * 1_000_000_000;
     let mut all: Vec<(Want, u64)> = Vec::new(); // with the place among requests of one time
@@ -270,16 +410,36 @@ pub fn events(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool) -> (Vec<Want>
             }
         }
     }
+    let mut payments_beyond = 0;
+    if let Rules::V2(_) = p.rules {
+        for a in 0..p.accounts {
+            for (nth, (closing, next)) in closings(p, a).into_iter().enumerate() {
+                for (half, (at_ms, value)) in paid(p, a, nth as u64, next, &bill(a, closing)).into_iter().enumerate() {
+                    if at_ms < end_ms(p) {
+                        let place = u64::from(a) << 32 | u64::from(closing) << 1 | half as u64;
+                        all.push((Want { rank: PAYMENT, at_ns: at_ms * MS_NS, account: a, value, ..NOTHING }, place));
+                    } else {
+                        payments_beyond += 1;
+                    }
+                }
+            }
+        }
+    }
     all.push((Want { rank: END, at_ns: end_ms(p) * MS_NS, ..NOTHING }, 0));
     all.sort_by_key(|(w, place)| (w.at_ns, w.rank, *place));
     let mut message = 0;
+    let mut next_payment = vec![0; p.accounts as usize];
     for (w, _) in &mut all {
-        if (OPEN..=CLEARING).contains(&w.rank) {
+        if (OPEN..=PAYMENT).contains(&w.rank) {
             message += 1;
             w.sequence = message;
         }
+        if w.rank == PAYMENT {
+            w.number = next_payment[w.account as usize];
+            next_payment[w.account as usize] += 1;
+        }
     }
-    (all.into_iter().map(|(w, _)| w).collect(), beyond)
+    (all.into_iter().map(|(w, _)| w).collect(), [beyond, payments_beyond])
 }
 
 /// Calendar months the range touches (§5.2), by walking the days since 2000-01-01.
@@ -306,6 +466,11 @@ pub fn months(p: &WorldParams) -> u32 {
 /// `auth(a)` (`rules-design.md` §2.4).
 pub fn auth(a: u32) -> u32 {
     1 + a
+}
+
+/// `ledger(a)` (`rules-design.md` §2.4).
+pub fn ledger(p: &WorldParams, a: u32) -> u32 {
+    1 + p.accounts + a
 }
 
 /// `approval(a, n)` (`rules-design.md` §2.4).
@@ -353,6 +518,11 @@ pub fn leg_payload(account_slot: u32, approval_slot: u32, merchant: u32, mcc: u1
     b
 }
 
+/// The 6 payload bytes a payment uses (`rules-design.md` §3.2).
+pub fn payment_payload(account_slot: u32, number: u16) -> Vec<u8> {
+    [&account_slot.to_le_bytes()[..], &number.to_le_bytes()[..]].concat()
+}
+
 /// The records of the stream (§5).
 pub fn records(p: &WorldParams, events: &[Want]) -> Vec<[u8; 128]> {
     let mut out = Vec::new();
@@ -367,8 +537,9 @@ pub fn records(p: &WorldParams, events: &[Want]) -> Vec<[u8; 128]> {
                 leg(3, h, &payload);
             }
             CLEARING => leg(4, h, &payload),
+            PAYMENT => leg(5, ledger(p, w.account), &payment_payload(auth(w.account), w.number as u16)),
             rank => {
-                let status = [0xFC, 0xFF, 0, 0, 0, 0xFE][rank as usize];
+                let status = [0xFC, 0xFF, 0, 0, 0, 0, 0xFE][rank as usize];
                 out.push(record(w.sequence, w.at_ns, 0, 0, status, 0, 0, &[]));
             }
         }

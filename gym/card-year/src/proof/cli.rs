@@ -2,8 +2,8 @@
 //! Argument parsing by hand, and dispatch (`proof-design.md` §2).
 
 use super::args::{
-    AttackArgs, CheckArgs, Command, CompareArgs, EpochSelection, GenerateArgs, ImageSource, KillChoice, MeasureArgs, MutateArgs, ReportArgs, ReportKind,
-    RunArgs, WorldChoice,
+    AttackArgs, CheckArgs, Command, CompareArgs, EpochSelection, GenerateArgs, ImageSource, KillChoice, MeasureArgs, MeasuredWorld, MutateArgs, ReportArgs,
+    ReportKind, RunArgs, WorldChoice,
 };
 use super::common::{decimal, print, unhex};
 use super::plan::Plan;
@@ -27,7 +27,7 @@ usage:
   card-year compare DIR [--epochs last|all|LIST]
   card-year attack SUITE ... [--scale fast|release|long] [--record] [--case ID]
   card-year attack matrix --write-golden
-  card-year measure --results FILE [--lock FILE] [--max-load L] [--wait S] [--runs R]
+  card-year measure --results FILE [--world slice|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]
 
   DIR       a run directory; generate and run default to target/card-year/<name>-<digits>
   WORLD     --world slice|year, any parameter below, or --fixture NAME; default slice
@@ -403,10 +403,15 @@ fn attack(mut rest: Reader) -> Result<Command, ProofError> {
 }
 
 fn measure(mut rest: Reader) -> Result<Command, ProofError> {
-    let (mut results, mut lock, mut max_load_hundredths, mut wait_s, mut runs) = (None, None, None, None, None);
+    let (mut results, mut world, mut lock, mut max_load_hundredths, mut wait_s, mut runs) = (None, None, None, None, None, None);
     while let Some(flag) = rest.next() {
         match flag {
             "--results" => once(&mut results, flag, rest.value(flag)?.into())?,
+            "--world" => {
+                let name = rest.value(flag)?;
+                let known = [MeasuredWorld::Slice, MeasuredWorld::Year].into_iter().find(|w| w.name() == name);
+                once(&mut world, flag, known.ok_or_else(|| ProofError::usage(format!("{flag}: {name:?} is not slice or year")))?)?;
+            }
             "--lock" => once(&mut lock, flag, rest.value(flag)?.into())?,
             "--max-load" => {
                 let text = rest.value(flag)?;
@@ -418,7 +423,7 @@ fn measure(mut rest: Reader) -> Result<Command, ProofError> {
             _ => return unexpected("measure", flag),
         }
     }
-    Ok(Command::Measure(MeasureArgs { results: required(results, "measure: --results")?, lock, max_load_hundredths, wait_s, runs }))
+    Ok(Command::Measure(MeasureArgs { results: required(results, "measure: --results")?, world, lock, max_load_hundredths, wait_s, runs }))
 }
 
 /// A decimal number with at most two decimals, times 100.

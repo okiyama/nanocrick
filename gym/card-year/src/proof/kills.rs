@@ -4,7 +4,7 @@
 use super::args::KillChoice;
 use super::fixtures::{fixture, make};
 use super::life::{Evidence, Phase};
-use super::parent::{assertion, barrier_list, kill_run, KillRun, KillRunSpec, LifeRecord};
+use super::parent::{assertion, barrier_list, kill_run, kill_run_against_oracle, KillRun, KillRunSpec, LifeRecord};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::pool::run_cases;
 use super::predict::Barrier;
@@ -50,26 +50,29 @@ impl KillCase {
     }
 }
 
-/// The seed of the first schedule of a stream; the others count up from it. Of all starts from 1 on, this is the first
-/// from which three seeds over the two streams of scale `fast` reach every sum that [`judge`] demands four times or more
-/// (`proof-design.md` §5.5, *Counted by the suite*). Seeds 1 to 3 pass as well, but none of their kills lands past the
-/// end of a restore.
-const FIRST_SEED: u64 = 15;
+/// The streams, each with the seed of its first schedule; its others count up from it. A plan depends on the seed and
+/// little on the stream, so each stream has a range of its own, as long as the scale `long` needs. The first two are chosen so
+/// that the scale `fast` reaches every sum that [`judge`] demands four times or more (`proof-design.md` §5.5, *Counted
+/// by the suite*): seeds 1 to 3 over `short` land no kill past the end of a restore, and 115 to 117 over
+/// `hostile-short` only three `dlq` kills.
+// @spec NC-GYM-CARD-PROOF-701
+const FIRST_SEEDS: [(&str, u64); 5] = [("short", 15), ("hostile-short", 116), ("golden", 216), ("hostile", 316), ("slice", 416)];
 
 /// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461).
-// @spec NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-151, NC-GYM-CARD-PROOF-152, NC-GYM-CARD-PROOF-457, NC-GYM-CARD-PROOF-461
+// @spec NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-151, NC-GYM-CARD-PROOF-152, NC-GYM-CARD-PROOF-457, NC-GYM-CARD-PROOF-461, NC-GYM-CARD-PROOF-701
 pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
     let numbers = constants(scale);
-    let streams: &[&str] = if scale == Scale::Fast { &["short", "hostile-short"] } else { &["short", "hostile-short", "golden", "hostile"] };
+    let [short, hostile_short, golden, hostile, (slice, slice_seed)] = FIRST_SEEDS;
+    let all = [short, hostile_short, golden, hostile];
     let mut cases = Vec::new();
-    for &stream in streams {
+    for &(stream, first) in if scale == Scale::Fast { &all[..2] } else { &all[..] } {
         cases.push(KillCase { stream, schedule: Schedule::Survivor0 });
         let kills = numbers.kills_per_run;
-        cases.extend((FIRST_SEED..).take(numbers.kill_seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
+        cases.extend((first..).take(numbers.kill_seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
     }
     if numbers.slice_kills > 0 {
-        let schedules = [Schedule::Survivor0, Schedule::Seeded { seed: FIRST_SEED, kills: numbers.slice_kills }];
-        cases.extend(schedules.map(|schedule| KillCase { stream: "slice", schedule }));
+        let schedules = [Schedule::Survivor0, Schedule::Seeded { seed: slice_seed, kills: numbers.slice_kills }];
+        cases.extend(schedules.map(|schedule| KillCase { stream: slice, schedule }));
     }
     cases
 }
@@ -180,7 +183,8 @@ pub(crate) fn judge(report: &mut SuiteReport, runs: &[KillRun]) {
     }
 }
 
-/// `attack kills` (PROOF-145 to PROOF-152, PROOF-459 to PROOF-461).
+/// `attack kills` (PROOF-145 to PROOF-152, PROOF-459 to PROOF-461, PROOF-700).
+// @spec NC-GYM-CARD-PROOF-700
 pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let mut report = SuiteReport::new(Suite::Kills, context.scale);
     let mut cases = cases(context.scale);
@@ -196,6 +200,8 @@ pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
         let fixture = fixture(name).ok_or_else(|| ProofError::new(70, format!("no fixture is named {name}")))?;
         make(&fixture, &dir.join("streams").join(name))?;
     }
+    // One such run over each stream (PROOF-700).
+    report.count(assertion::ORACLE).floor = cases.iter().filter(|c| c.schedule == Schedule::Survivor0).count() as u64;
     let mut runs = Vec::new();
     for (id, result) in run_cases(cases, |case| (case.id(), one(&case, &dir, context))) {
         match result {
@@ -221,5 +227,8 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
         }
     };
     let spec = KillRunSpec { dir: dir.join(case.id()), binary: context.binary.clone(), kill, check_invariants: false, scale: Some(context.scale), stream };
-    kill_run(&spec)
+    match case.schedule {
+        Schedule::Seeded { .. } => kill_run(&spec),
+        Schedule::Survivor0 => kill_run_against_oracle(&spec),
+    }
 }

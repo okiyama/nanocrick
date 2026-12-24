@@ -8,9 +8,9 @@ use super::common::{code, hex, print};
 use super::digest::{self, SummaryInput};
 use super::epochs::{EpochLine, Epochs};
 use super::predict::{self, Barrier, Prediction};
-use super::probe::{Probe, ProbeOptions};
+use super::probe::{evaluated_less, Probe, ProbeOptions};
 use super::rundir::{self, DirOps, OsDir};
-use super::{generate_cmd, image, parent, CommandEnd, ProofError};
+use super::{generate_cmd, image, parent, schedule, CommandEnd, ProofError};
 use crate::run::error::IMAGE_UNTAGGED;
 use crate::run::{check_inputs, files, lock_dir, start, EndValue, Expected, Options, Outcome, ResumePoint, Verdict};
 use crate::wire::record;
@@ -31,6 +31,7 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
     // The whole request, before a directory or a lock file exists.
     let options = Options { topology: args.topology.clone(), stop_at_epoch: None };
     options.validate()?;
+    args.kill.as_ref().map_or(Ok(()), schedule::check)?;
     generate_cmd::validate(&args.world)?;
     let given = args.dir.clone().map_or_else(|| generate_cmd::default_dir(&args.world), Ok)?;
     let error = |e: std::io::Error| NcError::io(given.display(), e);
@@ -197,7 +198,7 @@ fn run_stream(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOp
         unavailable.push(format!("{want} images were asked for and {have} are kept; an earlier run committed the other epochs"));
     }
     Ok(Finished {
-        summary: newest.map(|_| SummaryInput { barriers: all, resume: outcome.resume, checked, kept }),
+        summary: newest.map(|_| SummaryInput { barriers: all, resume: outcome.resume, checked, skipped: evaluated_less(&observed.checks), kept }),
         outcome,
         committed: observed.committed,
         checked: observed.checked,
