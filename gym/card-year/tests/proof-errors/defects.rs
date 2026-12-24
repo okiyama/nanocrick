@@ -191,6 +191,8 @@ fn the_engine_passes_the_cases_that_the_defective_programs_fail() {
         case(Kind::DlqSync, Fault::Io, After::WorksAgain, dead_letters_pending),
         case(Kind::WriteAt, Fault::Full, After::WorksAgain, both_images),
         case(Kind::Rename, Fault::Late, After::WorksAgain, |_| true),
+        // Before the first image: the next run starts at record 0.
+        case(Kind::Rename, Fault::Io, After::WorksAgain, |before| before.iter().all(|c| c.kind != Kind::Rename)),
     ] {
         for (first, next) in [(&Engine as &dyn Subject, &Engine as &dyn Subject), (&CAREFUL, &CAREFUL)] {
             let outcome = judged(&case, first, next);
@@ -315,6 +317,16 @@ fn counted_records_are_looked_for_in_the_durable_bytes_of_both_sinks_and_the_ima
     };
     assert_eq!(judged(&files), (2, vec![]));
     assert_eq!(judged(&Files::new()), (0, vec![]));
+    // An image whose header counts another number than the run without errors.
+    for (egress, dlq) in [(1, 0), (0, 1)] {
+        let mut baseline = made.reference.baseline.clone();
+        let epoch = made.reference.runs[2].from as usize - 1;
+        baseline.timeline.epochs[epoch].egress -= egress;
+        baseline.timeline.epochs[epoch].dlq -= dlq;
+        let mut result = CaseResult::new("c", &[]);
+        judge_counted(&files, &baseline, &mut result);
+        assert_eq!(failed(&result), [COUNTED]);
+    }
     for path in [EGRESS, DLQ] {
         // Seen as before and no longer durable: cut to nothing, synced, written again.
         let other = files.next_process();

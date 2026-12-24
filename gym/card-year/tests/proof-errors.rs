@@ -17,7 +17,7 @@ use nanocrick::WireRecord;
 use nc_abi::bytemuck;
 use nc_dst::scenario::HANG_LIMIT;
 use nc_gym_card::proof::errors::cases::{reference, stream_fixture, Reference};
-use nc_gym_card::proof::errors::judge::ASSERTIONS;
+use nc_gym_card::proof::errors::judge::{ASSERTIONS, LIMIT_FAILS, ORACLE};
 use nc_gym_card::proof::errors::{errors, Engine};
 use nc_gym_card::proof::fixtures::make;
 use nc_gym_card::proof::sim::runner::SweepStream;
@@ -96,8 +96,11 @@ fn the_report_prints_both_splits_the_cases_with_an_image_and_what_shows_b_072() 
         }
     }
     assert!(text.lines().any(|l| l.contains("cases left a valid image")), "{text}");
-    for way in ["failed-sync", "kill"] {
+    for way in ["failed-sync", "kill", "failed-directory-sync"] {
         assert!(text.contains(&format!("hostile-short:unsynced-image:{way}: shows B-072 of BREAKS.md")), "{text}");
+    }
+    for stream in ["hostile-short", "hostile-short-v2"] {
+        assert!(text.lines().any(|l| l.contains(&format!("{stream}: ")) && l.contains(" cases")), "no count of the cases of {stream}: {text}");
     }
 }
 
@@ -109,6 +112,19 @@ fn one_case_can_be_run_by_its_id_and_an_unknown_one_is_a_usage_error() {
     assert!(report.passed() && report.single_case && report.cases_passed == 1, "{}", report.render());
     let error = errors(&with("hostile-short:no-such-case")).unwrap_err();
     assert_eq!(error.exit, 64, "{error}");
+}
+
+// A suite over one stream alone would know none of these cases.
+// @spec NC-GYM-CARD-PROOF-935, NC-GYM-CARD-PROOF-948, NC-GYM-CARD-PROOF-951
+#[test]
+fn the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2() {
+    for case in ["hostile-short-v2:oracle", "hostile-short-v2:limit:image", "hostile-short-v2:limit:egress"] {
+        let report = errors(&SuiteContext { case: Some(case.to_owned()), ..context("version-2", Scale::Fast) }).unwrap();
+        assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+    }
+    // One for each stream: the loop of the whole suite is over both.
+    let assertions = &fast_report().assertions;
+    assert_eq!((assertions[ORACLE].evaluated, assertions[LIMIT_FAILS].evaluated), (2, 4));
 }
 
 // @spec NC-GYM-CARD-PROOF-936
@@ -149,11 +165,11 @@ fn the_design_names_a_defective_subject_for_every_assertion() {
 
 // @spec NC-GYM-CARD-PROOF-407
 #[test]
-fn breaks_md_names_both_cases_of_b_072_in_its_entry() {
+fn breaks_md_names_every_case_of_b_072_in_its_entry() {
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("BREAKS.md")).unwrap();
     let entry = text.split("\n## ").find(|e| e.starts_with("B-072 ")).expect("the entry B-072");
     assert!(entry.contains("\n- Class: engine\n") && entry.contains("\n- Status: open"), "{entry}");
-    for way in ["failed-sync", "kill"] {
+    for way in ["failed-sync", "kill", "failed-directory-sync"] {
         assert!(entry.contains(&format!("hostile-short:unsynced-image:{way}`")), "{way}: {entry}");
     }
     assert!(entry.contains("shows B-072 of BREAKS.md"), "{entry}");

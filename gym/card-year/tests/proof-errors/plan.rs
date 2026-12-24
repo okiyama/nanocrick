@@ -13,6 +13,7 @@ use nc_gym_card::proof::sim::tally::{CaseResult, Plan};
 use nc_gym_card::proof::Scale;
 use nc_gym_card::world::{mutation_kinds, PaymentParams, Rules, WorldParams};
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 // @spec NC-GYM-CARD-PROOF-935, NC-GYM-CARD-PROOF-936
 #[test]
@@ -68,6 +69,9 @@ fn a_stream_without_a_payment_or_without_a_dead_letter_fails_the_suite() {
     without.baseline.outputs.dlq.clear();
     let failures = suite_failures(&[], &[("hostile-short".to_owned(), without)], &[0], &Plan::new());
     assert!(failures.iter().any(|f| f.contains("hostile-short") && f.contains("dead letter")), "{failures:?}");
+    let of_version_2 = |payments| suite_failures(&[], &[("hostile-short-v2".to_owned(), made.reference.clone())], &[payments], &Plan::new());
+    assert!(of_version_2(0).iter().any(|f| f.contains("hostile-short-v2") && f.contains("payment")), "{:?}", of_version_2(0));
+    assert_eq!(of_version_2(1), Vec::<String>::new());
 }
 
 // @spec NC-GYM-CARD-PROOF-1113
@@ -224,12 +228,22 @@ fn a_list_one_case_short_an_error_that_did_not_land_and_a_count_of_none_each_fai
     assert!(gaps.iter().any(|g| g.contains("rename io, several stages")), "{gaps:?}");
 }
 
+/// The suite fails for these gaps of a reference as well.
+fn in_the_suite(reference: Reference, gaps: &[String]) {
+    let failures = suite_failures(&[], &[("hostile-short".to_owned(), reference)], &[0], &Plan::new());
+    assert!(!gaps.is_empty() && gaps.iter().all(|gap| failures.iter().any(|f| f.contains(gap))), "{gaps:?}: {failures:?}");
+}
+
 // @spec NC-GYM-CARD-PROOF-1114, NC-GYM-CARD-PROOF-1110
 #[test]
 fn a_restarted_run_without_a_tail_in_one_of_the_sinks_fails_the_suite() {
     let reference = &made().reference;
     assert_eq!(run_gaps(reference), Vec::<String>::new());
     for run in [1, 2] {
+        // The last record of the tail is a part of one.
+        for sink in [EGRESS, DLQ] {
+            assert_ne!(reference.runs[run].left.read(Path::new(sink)).unwrap().len() % 128, 0);
+        }
         let epoch = &reference.baseline.timeline.epochs[reference.runs[run].from as usize - 1];
         for (sink, counted) in [(EGRESS, epoch.egress), (DLQ, epoch.dlq)] {
             let mut without = reference.clone();
@@ -240,6 +254,7 @@ fn a_restarted_run_without_a_tail_in_one_of_the_sinks_fails_the_suite() {
             cut.sync().unwrap();
             let gaps = run_gaps(&without);
             assert!(gaps.len() == 1 && gaps[0].contains(sink), "{gaps:?}");
+            in_the_suite(without, &gaps);
         }
     }
 }
@@ -251,7 +266,9 @@ fn calls_that_differ_between_partitions_lack_a_commit_or_lack_the_closing_syncs_
     let spoil = |change: &dyn Fn(&mut Vec<Vec<CallMade>>)| {
         let mut other = reference.clone();
         change(&mut other.runs[2].calls);
-        run_gaps(&other)
+        let gaps = run_gaps(&other);
+        in_the_suite(other, &gaps);
+        gaps
     };
     let in_each = |change: &dyn Fn(&mut Vec<CallMade>)| spoil(&|calls| calls.iter_mut().for_each(change));
     let gaps = spoil(&|calls| drop(calls[2].remove(0)));

@@ -176,7 +176,7 @@ fn storage_that_works_again_does_and_storage_that_keeps_failing_fails_every_chan
         assert!(storage.exists(Path::new(IMAGE)).unwrap());
         let mut f = storage.open(Path::new(IMAGE), OpenMode::ReadWrite).unwrap();
         storage.read_at(&mut f, 0, &mut [0; 8]).unwrap();
-        assert_eq!(files.egress().len_records().unwrap(), 3);
+        assert_eq!(files.egress().len_records().unwrap(), if full { 3 } else { 2 });
         for error in [storage.write_at(&mut f, 0, &[7; 8]), storage.set_len(&mut f, 1), storage.sync_data(&mut f), storage.remove(Path::new(IMAGE)), storage.sync_dir(Path::new(DIR))] {
             let error = error.unwrap_err();
             assert_eq!(error.kind() == ErrorKind::StorageFull, full, "{error}");

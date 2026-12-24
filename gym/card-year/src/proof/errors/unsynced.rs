@@ -14,12 +14,14 @@ pub enum Way {
     FailedSync,
     /// It is killed after the header write of that commit.
     Kill,
+    /// The directory sync of its second creation fails without effect.
+    FailedDirectorySync,
 }
 
 impl Way {
-    /// Both.
-    pub const ALL: [Way; 2] = [Way::FailedSync, Way::Kill];
-    /// `<stream>:unsynced-image:failed-sync` or `<stream>:unsynced-image:kill`.
+    /// Every one.
+    pub const ALL: [Way; 3] = [Way::FailedSync, Way::Kill, Way::FailedDirectorySync];
+    /// `<stream>:unsynced-image:<way>`.
     pub fn id(self, _stream: &str) -> String {
         todo!()
     }
@@ -36,12 +38,8 @@ pub struct Programs<'a> {
     pub restart: &'a dyn Subject,
 }
 
-/// Runs one way into the break and every cut after it.
+/// Runs one way into the break and every cut after it. The one note of the result is the line that says whether the case
+/// shows B-072 (PROOF-1119).
 pub fn run_unsynced(_stream: &SweepStream, _reference: &Reference, _way: Way, _programs: Programs<'_>, _limit: Duration) -> CaseResult {
-    todo!()
-}
-
-/// The line of a case: `<id>: shows B-072 of BREAKS.md`, or `does not show` when it failed (PROOF-1119).
-pub fn shows(_result: &CaseResult) -> String {
     todo!()
 }
