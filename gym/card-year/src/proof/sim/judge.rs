@@ -59,9 +59,10 @@ pub fn check_final(stream: &SweepStream, files: [Option<Vec<u8>>; 2], egress: &[
         well_formed: stream.manifest.kind() == Kind::WellFormed,
         header: &newest.header,
         slots: &newest.slots,
-        clean: barrier.and_then(|at| stream.barriers.get(&at)).copied(),
+        clean: barrier.and_then(|at| stream.notes.barriers.get(&at)).map(|b| b.clean),
         egress: Some(egress),
         previous: images.last().map(|image| &image.slots[..]),
+        payments: Some(&stream.notes.payments),
     }))
 }
 

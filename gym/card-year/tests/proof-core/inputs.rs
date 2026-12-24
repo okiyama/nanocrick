@@ -8,10 +8,10 @@ use nc_gym_card::run::run_constants;
 use nc_gym_card::world::{Derivation, Manifest};
 use std::path::PathBuf;
 
-const AT: At = At { epoch: 4, ingress: 40, egress: 8, dlq: 1 };
+pub const AT: At = At { epoch: 4, ingress: 40, egress: 8, dlq: 1 };
 
 /// 3 accounts, 2 statements and 4 approvals each: STATEMENT(a, c) = 7 + 2a + c, APPROVAL(a, n) = 13 + 4a + n.
-fn world() -> Manifest {
+pub fn world() -> Manifest {
     manifest(small_params(40), 41, Derivation::None, &[0; 5_120])
 }
 
@@ -20,7 +20,7 @@ fn tag_of(m: &Manifest) -> u64 {
 }
 
 /// The slots of `world()` with this run tag. Offsets are those of `rules-design.md` §4, written out.
-fn slots(tag: u64) -> Vec<(u32, [u8; 64])> {
+pub fn slots(tag: u64) -> Vec<(u32, [u8; 64])> {
     let mut v = Vec::new();
     let mut set = |id: u32, fields: &[(usize, &[u8])]| {
         let mut s = [0; 64];
@@ -44,7 +44,7 @@ fn slots(tag: u64) -> Vec<(u32, [u8; 64])> {
     v
 }
 
-const LINES: &str = "responses  NONE:1 APPROVED:3 DECLINED_FUNDS:1 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:1
+pub const LINES: &str = "responses  NONE:1 APPROVED:3 DECLINED_FUNDS:1 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:1
 states     PENDING:1 OPEN:1 CLEARED:3 DECLINED:1
 flags      NO_APPROVAL:1 OVER_CLEARED:1
 statements 3 cut
@@ -86,7 +86,7 @@ fn an_image_belongs_to_a_manifest_by_its_slot_count_its_profile_and_its_run_tag(
 }
 
 /// `i.img`, an image with this tag, and `m`, its manifest, in a new directory.
-fn beside(name: &str, run_tag: impl Fn(u64) -> u64, slot_count: u64) -> PathBuf {
+pub fn beside(name: &str, run_tag: impl Fn(u64) -> u64, slot_count: u64) -> PathBuf {
     let dir = scratch(name);
     let m = world();
     std::fs::write(dir.join("m"), m.to_bytes()).unwrap();

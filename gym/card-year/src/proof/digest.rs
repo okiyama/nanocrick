@@ -6,7 +6,10 @@ use super::common::hex;
 use super::image::Image;
 use super::{rundir, ProofError};
 use crate::run::{files, run_constants, ResumePoint};
-use crate::wire::{flags, response, state, ApprovalSlot, LedgerSlot, RunConstants, SlotKind, StatementSlot, WorldSlot, STATEMENT_IS_CUT};
+use crate::wire::{
+    flags, response, state, statement_flags, ApprovalSlot, LedgerSlot, RunConstants, SlotKind, StatementSlot, WorldSlot, ACCOUNT_IS_PAST_DUE,
+    STATEMENT_IS_CUT,
+};
 use crate::world::Manifest;
 use nanocrick::abi::{bytemuck, status};
 use nanocrick::{NcError, WireRecord};
@@ -48,10 +51,52 @@ pub struct StateCounts {
     pub posted: i64,
     /// Sum of confirmed holds, cents.
     pub held: i64,
+    /// The lines `payments` and `minimums`; `None` at rules version 1, which has neither.
+    pub payments: Option<PaymentCounts>,
     /// `WORLD.recon_breaks`.
     pub recon_breaks: u32,
     /// `WORLD.ticks_ignored`.
     pub ticks_ignored: u32,
+}
+
+/// The counts of the lines `payments` and `minimums`, which only rules version 2 has (§4; PROOF-583, PROOF-584).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PaymentCounts {
+    /// Payments on all cut statements and those of the open cycles, cents.
+    pub credited: i64,
+    /// Payments that wait for the next settlement step, cents.
+    pub waiting: u64,
+    /// Sum of the minimum payments of all cut statements, cents.
+    pub due: u64,
+    /// Past-due marks on cut statements and on ledgers.
+    pub missed: u64,
+}
+
+impl PaymentCounts {
+    /// Sums over the cut statements and the ledgers. A STATEMENT slot that was never cut is no statement.
+    // @spec NC-GYM-CARD-PROOF-583, NC-GYM-CARD-PROOF-584
+    fn of(image: &Image, constants: &RunConstants) -> PaymentCounts {
+        let mut counts = PaymentCounts::default();
+        for slot in slots_of(image, constants, SlotKind::Statement) {
+            let statement = StatementSlot(slot);
+            if statement.status() == STATEMENT_IS_CUT {
+                counts.credited = counts.credited.wrapping_add(statement.payments());
+                counts.due = counts.due.wrapping_add(u64::from(statement.minimum_due()));
+                if statement.flags() & statement_flags::PAST_DUE != 0 {
+                    add_one(&mut counts.missed);
+                }
+            }
+        }
+        for slot in slots_of(image, constants, SlotKind::Ledger) {
+            let ledger = LedgerSlot(slot);
+            counts.credited = counts.credited.wrapping_add(ledger.cycle_payments());
+            counts.waiting = counts.waiting.wrapping_add(ledger.payments_window());
+            if ledger.past_due() == ACCOUNT_IS_PAST_DUE {
+                add_one(&mut counts.missed);
+            }
+        }
+        counts
+    }
 }
 
 impl StateCounts {
@@ -85,6 +130,7 @@ impl StateCounts {
             counts.posted = counts.posted.wrapping_add(ledger.posted_balance());
             counts.held = counts.held.wrapping_add(ledger.confirmed_holds());
         }
+        counts.payments = (constants.rules_version() == 2).then(|| PaymentCounts::of(image, constants));
         let world = WorldSlot(image.slot(0));
         (counts.recon_breaks, counts.ticks_ignored) = (world.recon_breaks(), world.ticks_ignored());
         counts.responses = named(&responses, &RESPONSES, response::name);
@@ -93,14 +139,18 @@ impl StateCounts {
         counts
     }
     /// The lines as §4 prints them, each with its LF; also the text of `report summary` (PROOF-012).
-    // @spec NC-GYM-CARD-PROOF-012, NC-GYM-CARD-PROOF-042
+    // @spec NC-GYM-CARD-PROOF-012, NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-581
     pub fn render(&self) -> String {
+        let payments = self.payments.as_ref().map_or_else(String::new, |p| {
+            line("payments", format_args!("{} credited, {} waiting", p.credited, p.waiting)) + &line("minimums", format_args!("{} due, {} missed", p.due, p.missed))
+        });
         [
             line("responses", pairs(&self.responses)),
             line("states", pairs(&self.states)),
             line("flags", pairs(&self.flags)),
             line("statements", format_args!("{} cut", self.statements)),
             line("balances", format_args!("{} posted, {} held", self.posted, self.held)),
+            payments,
             line("world", format_args!("recon_breaks:{} ticks_ignored:{}", self.recon_breaks, self.ticks_ignored)),
         ]
         .concat()
@@ -168,12 +218,14 @@ pub fn summary(dir: &Path, input: &SummaryInput) -> Result<String, ProofError> {
         std::fs::read(&path).map_err(|e| io_error(&path, &e))
     };
     let manifest_text = read(files::MANIFEST)?;
-    let constants = run_constants(&Manifest::parse(&manifest_text)?)?;
+    let manifest = Manifest::parse(&manifest_text)?;
+    let constants = run_constants(&manifest)?;
     let (records, ticks) = count_records(&read(files::INGRESS)?);
     let (egress, dlq, export) = (read(files::EGRESS)?, read(files::DLQ)?, read(rundir::EXPORT)?);
     let image = Image::from_bytes(&export).map_err(|why| NcError::new("NC-E-SAVEPOINT-INVALID", format!("{}: {why}", dir.join(rundir::EXPORT).display())))?;
     let summary = Summary {
         identity: sha256(&manifest_text),
+        rules_version: manifest.rules_version(),
         records,
         barriers: input.barriers,
         ticks,
@@ -233,6 +285,8 @@ pub fn dead_letter_reasons(dlq: &[u8]) -> Vec<(u16, u64)> {
 pub struct Summary {
     /// The stream identity.
     pub identity: [u8; 32],
+    /// The rules version of the manifest; the text names it only when it is 2.
+    pub rules_version: u32,
     /// Complete records of the ingress.
     pub records: u64,
     /// Length of the barrier list.
@@ -268,6 +322,7 @@ pub struct Summary {
 impl Summary {
     /// The text of §4, each line with its LF, `digest` last (PROOF-037 to PROOF-042, PROOF-427, PROOF-428).
     // @spec NC-GYM-CARD-PROOF-037, NC-GYM-CARD-PROOF-038, NC-GYM-CARD-PROOF-039, NC-GYM-CARD-PROOF-040, NC-GYM-CARD-PROOF-427, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-702
+    // @spec NC-GYM-CARD-PROOF-581, NC-GYM-CARD-PROOF-582
     pub fn render(&self) -> String {
         let start = match self.resume {
             ResumePoint { resumed: true, epoch, first_record } => format!("resumed from epoch {epoch} at record {first_record}"),
@@ -275,6 +330,7 @@ impl Summary {
         };
         let mut text = [
             line("identity", hex(&self.identity)),
+            if self.rules_version == 2 { line("rules", 2) } else { String::new() },
             line("stream", format_args!("{} records, {} epochs, {} ticks", self.records, self.barriers, self.ticks)),
             line("start", start),
             self.counts.render(),

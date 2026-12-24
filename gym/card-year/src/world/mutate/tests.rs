@@ -9,6 +9,8 @@ use nc_datagen::{splitmix64_once, SplitMix64};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+pub mod payments;
+
 /// The keyed stream of `world-design.md` §3.1, concern 9, written out.
 struct Draws(SplitMix64);
 
@@ -79,7 +81,8 @@ impl Expected<'_> {
                 (_, 1) => &mut c.account_open,
                 (_, 2) => &mut c.auth_decide,
                 (_, 3) => &mut c.auth_record,
-                _ => &mut c.clearing,
+                (_, 4) => &mut c.clearing,
+                _ => &mut c.payment,
             } += 1;
         }
         c
@@ -218,13 +221,17 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
         }
         13 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
-            let v = [0, 5, 65_535][d.below(3) as usize];
+            let above = if x.of.manifest.rules_version() == 2 { 6 } else { 5 };
+            let v = [0, above, 65_535][d.below(3) as usize];
             x.change(leg, |r| r.category_code = v);
         }
         14 => {
             let leg = t + d.below(x.legs(t) as u64) as usize;
-            let auth = x.base[leg].category_code <= 2;
-            let (first, number) = if auth { (1, 3) } else { (u64::from(first_approval), 102) };
+            let (first, number) = match x.base[leg].category_code {
+                1 | 2 => (1, 3),
+                5 => (4, 3),
+                _ => (u64::from(first_approval), 102),
+            };
             let v = d.below(u64::from(slot_count) - number);
             let slot = if v < first { v } else { v + number };
             x.change(leg, |r| r.domain_id = slot as u32);
@@ -317,7 +324,7 @@ fn edit(k: usize, x: &mut Expected, t: usize, d: &mut Draws) {
             x.change(t, |r| r.primary_value += more);
         }
         33 => x.places[t].clear(),
-        _ => unreachable!(),
+        _ => payments::edit(k, x, t, d),
     }
 }
 

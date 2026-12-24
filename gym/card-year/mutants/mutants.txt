@@ -337,3 +337,24 @@ replace
 |        for image in [files::IMAGE_A, files::IMAGE_B] {
 |            let _ = std::fs::remove_file(self.killed.join(image));
 |        }
+
+# The sweep over crashes, tears and flips plans no case.
+mutant M-SWEEP-NO-FAULT
+covers harness-sweep-plans-no-fault
+file gym/card-year/src/proof/sim.rs
+test nc-gym-card proof-sim attack_sim_finds_nothing_at_scale_fast_and_reports_every_kind_as_landed
+find
+|        let cases = fault_cases(name, &reference, scale).into_iter().filter(|c| wanted(&c.id)).collect();
+replace
+|        let cases = fault_cases(name, &reference, scale).into_iter().filter(|c| wanted(&c.id) && false).collect();
+
+# A sync of an image or a sink makes nothing durable, as if the engine made none. A kill keeps every write
+# that was made, so only a power cut can tell.
+mutant M-STORAGE-NO-SYNC
+covers storage-syncs-ignored
+file gym/card-year/src/proof/power/model.rs
+test nc-gym-card proof-sim power::attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart
+find
+|        if self.syncs == Syncs::Honest {
+replace
+|        if false && self.syncs == Syncs::Honest {

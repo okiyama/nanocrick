@@ -2,7 +2,7 @@
 //! The digest, `epochs.tsv`, images, locks and removals, on files made by hand: what needs no other lane.
 use crate::support::*;
 use nanocrick::savepoint;
-use nc_gym_card::proof::digest::{dead_letter_reasons, digest, SinkSummary, StateCounts, Summary, VERSION_LINE};
+use nc_gym_card::proof::digest::{dead_letter_reasons, digest, PaymentCounts, SinkSummary, StateCounts, Summary, VERSION_LINE};
 use nc_gym_card::proof::epochs::{EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
 use nc_gym_card::proof::image::{check_ingress, export_bytes, newest, Image};
 use nc_gym_card::proof::rundir::{self, DirOps};
@@ -31,6 +31,7 @@ fn the_digest_of_three_byte_strings_is_the_known_one() {
 fn example() -> Summary {
     Summary {
         identity: [0x1a; 32],
+        rules_version: 1,
         records: 1_403,
         barriers: 9,
         ticks: 49,
@@ -42,6 +43,7 @@ fn example() -> Summary {
             statements: 6,
             posted: -120,
             held: 4_500,
+            payments: None,
             recon_breaks: 7,
             ticks_ignored: 8,
         },
@@ -60,7 +62,7 @@ fn example() -> Summary {
 
 // Every line in full, so a wrong label, order, separator, name or number fails.
 // @spec NC-GYM-CARD-PROOF-037, NC-GYM-CARD-PROOF-038, NC-GYM-CARD-PROOF-039, NC-GYM-CARD-PROOF-040, NC-GYM-CARD-PROOF-041
-// @spec NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-427, NC-GYM-CARD-PROOF-428, NC-GYM-CARD-PROOF-702
+// @spec NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-427, NC-GYM-CARD-PROOF-428, NC-GYM-CARD-PROOF-581, NC-GYM-CARD-PROOF-702
 #[test]
 fn the_text_of_a_run_has_the_lines_of_the_design_in_their_order_and_form() {
     let id = |byte: &str| byte.repeat(32);
@@ -97,6 +99,21 @@ fn the_text_of_a_run_has_the_lines_of_the_design_in_their_order_and_form() {
     assert_eq!(skipped.render(), format!("{head}start      fresh\n{middle}{sinks}{extra}{last}"));
     let incomplete = Summary { checked: Some(4), ..example() };
     assert!(incomplete.render().contains("\nchecked    4 of 9 epochs incomplete, exit 2\ndigest"), "{}", incomplete.render());
+}
+
+// The text of version 1 with three lines more, each at its place.
+// @spec NC-GYM-CARD-PROOF-582, NC-GYM-CARD-PROOF-583, NC-GYM-CARD-PROOF-584
+#[test]
+fn the_text_of_a_run_of_rules_version_2_has_three_lines_more_at_their_places() {
+    let payments = PaymentCounts { credited: -700, waiting: 4_294_967_301, due: 8_000_000_000, missed: 3 };
+    let two = Summary { rules_version: 2, counts: StateCounts { payments: Some(payments), ..example().counts }, ..example() };
+    let one = example().render();
+    let mut want: Vec<&str> = one.lines().collect();
+    let at = |lines: &[&str], label: &str| lines.iter().position(|l| l.split(' ').next() == Some(label)).unwrap();
+    want.insert(at(&want, "identity") + 1, "rules      2");
+    let world = at(&want, "world");
+    want.splice(world..world, ["payments   -700 credited, 4294967301 waiting", "minimums   8000000000 due, 3 missed"]);
+    assert_eq!(two.render(), want.join("\n") + "\n");
 }
 
 // @spec NC-GYM-CARD-PROOF-041, NC-GYM-CARD-PROOF-044
