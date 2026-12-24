@@ -4,7 +4,7 @@
 
 use nc_gym_card::proof::barriers::{assertion, barriers, CardYear, Check, Images, Seen, Target};
 use nc_gym_card::proof::epochs::{Epochs, LifeLine};
-use nc_gym_card::proof::plan::{Plan, PlanTopology, Tail};
+use nc_gym_card::proof::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use nc_gym_card::proof::{Scale, SuiteContext};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -23,6 +23,7 @@ fn context(name: &str, case: Option<&str>) -> SuiteContext {
 }
 
 // @spec NC-GYM-CARD-PROOF-153, NC-GYM-CARD-PROOF-154, NC-GYM-CARD-PROOF-156, NC-GYM-CARD-PROOF-157, NC-GYM-CARD-PROOF-158, NC-GYM-CARD-PROOF-159, NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-164, NC-GYM-CARD-PROOF-462, NC-GYM-CARD-PROOF-463
+// @spec NC-GYM-CARD-PROOF-780, NC-GYM-CARD-PROOF-781, NC-GYM-CARD-PROOF-782, NC-GYM-CARD-PROOF-783, NC-GYM-CARD-PROOF-784, NC-GYM-CARD-PROOF-785, NC-GYM-CARD-PROOF-786
 #[test]
 fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
     let report = barriers(&context("suite", None)).unwrap();
@@ -35,9 +36,11 @@ fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
     // In `short` every interval dirties every page, so the three kinds make 11, 13 and 11 calls and write 3, 4 and 4
     // times, the header included. Whole kills with the one past the end, torn body writes, torn headers; two kills for each.
     let (creation, rewrite, cached) = (12 + 6 + 20, 14 + 9 + 20, 12 + 9 + 20);
-    assert!(landed >= 2 * (2 * creation + 3 * (rewrite + cached)) + 3, "{landed}\n{text}");
+    assert!(landed >= 2 * (2 * creation + 4 * (rewrite + cached)) + 3, "{landed}\n{text}");
     // The epochs of `short` that the scale asks for; its first statements are in epoch 6.
     assert!(report.notes.iter().any(|n| n.contains("short") && n.contains("1, 2, 3, 6, 9")), "{:?}", report.notes);
+    // The first with dead letters before it and in it.
+    assert!(report.notes.iter().any(|n| n == "hostile-short: epochs 4"), "{:?}", report.notes);
     assert!(report.lives_fresh > 0 && report.lives_resumed > report.lives_fresh);
 }
 
@@ -100,7 +103,7 @@ fn each_check_of_the_card_year_fails_under_its_own_name_on_a_directory_that_dese
 
     let line = |epoch_id, ingress| Some(LifeLine { life: 1, epoch_id, ingress });
     let next = |resumed, first: usize| {
-        let seen = Seen { resumed, first_closed: Some(facts.timeline.epochs[first - 1].clone()), evidence: None };
+        let seen = Seen { resumed, first_closed: Some(facts.timeline.epochs[first - 1].clone()), ..Seen::default() };
         failed(&year.check_next_life("short", 2, &seen))
     };
     let right = facts.timeline.epochs[1].ingress;
@@ -128,4 +131,40 @@ fn each_check_of_the_card_year_fails_under_its_own_name_on_a_directory_that_dese
     std::fs::write(&epochs, short).unwrap();
     assert_eq!(Epochs::read(&whole).unwrap().epochs.len(), 8);
     assert_eq!(failed(&compared()), [assertion::EPOCHS]);
+}
+
+// @spec NC-GYM-CARD-PROOF-784
+#[test]
+fn a_torn_write_is_judged_by_the_bytes_in_the_file_and_not_by_what_the_probe_says() {
+    let year = CardYear::new(&context("tears", None)).unwrap();
+    year.facts("short").unwrap();
+    let kill = |from: u64, call: u64, cut: u64, epoch_id: u64, name: &str| {
+        year.prepare("short", from).unwrap();
+        let dir = year.copy("short", from, name).unwrap();
+        let kill = Kill { class: KillClass::Commit, epoch_id, index: KillIndex::At(call), cut: Cut::Bytes(cut) };
+        let plan = Plan { kill: Some(kill), topology: PlanTopology::default(), tail: Tail::default() };
+        year.kill("short", &dir, 1, &plan, from).unwrap()
+    };
+    // The header of a creation, of a rewrite and of a commit from the cache: cut inside its 128 bytes and behind them.
+    for (from, epoch, header) in [(1, 2, 7), (2, 3, 11), (1, 3, 9)] {
+        for (cut, shows) in [(8, true), (2048, false)] {
+            let (landed, seen) = kill(from, header, cut, epoch, &format!("header-{from}-{epoch}-{cut}"));
+            assert_eq!((landed.failure, seen.tear_shows), (None, Some(shows)), "{from} {epoch} {cut}");
+        }
+    }
+    // The same life, judged against an uninterrupted run whose image has other bytes before the cut, and one whose
+    // image has behind the cut what a rewrite leaves there: zeros.
+    let image = Path::new(env!("CARGO_TARGET_TMPDIR")).join("proof-barriers-tears/barriers/short/reference/images/epoch-3.img");
+    let sound = std::fs::read(&image).unwrap();
+    let mut other = sound.clone();
+    other[3] ^= 1;
+    std::fs::write(&image, other).unwrap();
+    let (landed, seen) = kill(2, 11, 8, 3, "other");
+    assert!(landed.failure.is_some_and(|why| why.contains("neither the old nor the new")));
+    assert_eq!(seen.tear_shows, None);
+    let mut zeros = sound.clone();
+    zeros[8..4096].fill(0);
+    std::fs::write(&image, zeros).unwrap();
+    let (landed, seen) = kill(2, 11, 8, 3, "zeros");
+    assert_eq!((landed.failure, seen.tear_shows), (None, Some(false)));
 }

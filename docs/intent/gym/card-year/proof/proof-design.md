@@ -236,7 +236,7 @@ Tests assert what the attacks need: `golden` and `short` each have a `slot_count
 | Suite | `fast` | `release` adds | `long` adds |
 |---|---|---|---|
 | `kills` | `short`, `hostile-short`: 3 seeds each with 25 kills, and the fixed plans of §5.5 | 20 seeds, and `golden` and `hostile` as well | 100 seeds; `slice` under 300 kills |
-| `barriers` | `short`: epochs 1, 2, 3, the first with a statement, the last; headers torn at every eighth byte | every epoch of `short`; headers torn at every byte | every epoch of `golden` and `hostile`; the full product of §5.6 |
+| `barriers` | `short`: epochs 1, 2, 3, the first with a statement, the last; one epoch of `hostile-short` (§5.6); headers torn at every eighth byte | every epoch of `short`; headers torn at every byte | every epoch of `golden` and `hostile`; the full product of §5.6 |
 | `sim` faults | `short`; headers torn at every eighth byte | `hostile-short`; headers at every byte; crashes in restarted runs | `golden`, `hostile` |
 | `sim` stalls | `dense-hostile` in the partitions `3`, `2,1`, `1,1,1` | the partition `1,2` | `hostile` |
 | `power` | `short`, 3 mixed cases per cut | 8 mixed cases | `hostile-short`; 64 mixed cases |
@@ -491,8 +491,13 @@ Survivor 0 does not depend on the seeds. At every scale the suite also makes one
 
 For each target epoch `g`, the suite kills at **every** call of the commit of `g`, counting up until the kill lists as `after`. The evidence of these kills gives the length of each `write_at`. The suite then tears each one at 1 byte, half its length rounded down and one byte short, and each header write at a series of bytes from 0 to 128 (§3). The number planned is fixed at that point, and the suite fails unless as many landed.
 
+- **Dead letters.** `short` has none, so over it every comparison of the DLQ is one of empty with empty. At every scale the suite therefore also attacks one epoch of `hostile-short`, with every call, tear and restore call as for `short`: the first `g > 2` with dead letters in its own interval and with committed ones at `g-2`. Whichever epoch the killed life starts from, the DLQ then holds records that a restart must keep and records that it must cut.
+
 - **Commit kinds.** The first commit after a restart rewrites its target in full, because the store has no leaf cache for it; from the second on, a commit writes in place from the cache. Each `g > 2` is therefore attacked twice, in a life started from epoch `g-1` and in one started from `g-2`. Epochs 1 and 2 are the creation commits.
 - **Second kill.** Each recovery is itself killed once during its restore, at a call that rotates through all restore calls, and the third life must finish. The `long` scale runs the full product of commit calls and restore calls for one epoch committed in place.
+- **What was attacked.** A plan that lost an epoch or a call would lose its checks with it. The suite therefore works out the attacks a second time, from the epochs of the uninterrupted run, and fails when those made differ. It holds the calls killed in each commit against the table of §5.3, both sink `sync`s by file. The writes of a creation or a rewrite must add up to one whole image. A `sync` that the engine leaves out changes nothing that a kill can show, because the page cache survives; here it shows as a call that is missing.
+- **What a tear left.** That a write was torn is read from the file and not taken from the probe. After a kill at a write, its range must hold the bytes of the uninterrupted run's image up to the cut, and after it what stood there before: zeros in a creation or a rewrite, the image of `g-2` in a commit from the cache. Anything else is a kill that did not land. Some cuts leave the same bytes as the whole write, such as one behind the 128 bytes of a header. They are made and counted apart, and at least one tear of every write must show.
+- **Counting.** The report gives for each check the number of cases in which it was made (§1.3). A case has two kills and owes some checks after each, and it fails when it made one of them less often than it owes.
 
 The lives start from copies of run directories that `card-year life --stop-at-epoch` left, or of one without a savepoint for epoch 1. The probe is in place in such a life, so the directory has an `epochs.tsv` with every epoch it holds, and the next life finds the restored epoch already recorded as `closed`. It is given no expected values, because the end of the whole stream is not its end. The five checks of §5.5 apply to each kill, and the comparison with the reference to each finished run.
 
@@ -849,6 +854,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R13 | Tokens and virtual card numbers keep their mappings | The rules define none yet |
 | R14 | It holds as accounts and transactions grow until memory or time runs out | No scale run is defined |
 | — | Survives a real power loss | Only the model of §6.4 is attacked. It says nothing about a drive that acknowledges a sync it did not make, about a real file system's order of directory changes, or about a torn page together with lost writes |
+| — | `attack barriers` passes at the scale `long` | Unproven: it has not been run at that scale. It plans about eight times the cases of `release`, most of them over streams whose lives take longer, and waits for a machine that is free for it. Every kill over `golden` and `hostile` and the full product of §5.6 are therefore unproven. The floors of `long` are those of `release`; what a shorter list of epochs or pairs would lose fails the suite by the counts of §5.6 and not by a floor |
 | — | A sink that reports a full disk, a short write or a failed sync | No suite injects errors that a sink returns while the process lives on |
 | — | The first life of a case of `attack engine` is sound in every respect | Not judged. Of a first life that is told to stop at an epoch the suite checks only that its newest image has that epoch. A pass therefore shows what the engine and `run` do with the directory that life left; that the directory was right shows only where the case goes on to compare digests or the oracle's answer, and not where it ends in a refusal |
 | — | More than two processes on one directory, or two that run different streams | N11 starts two on one stream |
@@ -868,7 +874,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | X6 | Outputs are empty, or lack the interesting cases | The coverage floor and `hostile` streams in every suite that touches the DLQ; `dense` where size matters (§3) |
 | X7 | The engine is compared only with itself | Committed goldens, an oracle without shared code, invariants (§7 to §9) |
 | X8 | Records after the last CHECKPOINT are in egress but not in the export | `start` refuses such a stream, and `run` checks the export's cursors (§2.2) |
-| X9 | Planned faults did not land | Landed counts per kind are compared with the plan and must not be zero (§1.3) |
+| X9 | Planned faults did not land | Landed counts per kind are compared with the plan and must not be zero (§1.3); in `attack barriers` the file is read after each killed write (§5.6) |
 | X10 | The garbage tail always has one shape | Seeded lengths and content, partial records included (§5.3) |
 | X11 | A check is made only under a condition that never holds, and reports no failure | Evaluated counts per assertion with a floor (§1.3) |
 | X12 | Most planned kills come after the process has finished | Not landed is counted apart; in §5 it fails the run, in §5.7 the kill is drawn again up to a bound |

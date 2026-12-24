@@ -18,7 +18,7 @@ use super::pool::run_cases;
 use super::predict::Barrier;
 use super::rundir::{image_path, life_path, life_time_limit, link_stream};
 use super::scale::constants;
-use super::schedule::{predicted_survivor, Timeline};
+use super::schedule::{commit_kind, predicted_survivor, CommitKind, Timeline, CLOSING_SYNC};
 use super::suite::{AssertionCount, FaultCount};
 use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{files, run_constants};
@@ -54,6 +54,25 @@ pub struct Facts {
     pub timeline: Timeline,
     /// The first epoch whose image holds a statement.
     pub first_statement: Option<u64>,
+    /// The length of an image file.
+    pub image_bytes: u64,
+}
+
+impl Facts {
+    /// Dead letters committed up to a position.
+    fn dead_letters(&self, position: u64) -> u64 {
+        position.checked_sub(1).and_then(|i| self.timeline.epochs.get(i as usize)).map_or(0, |e| e.dlq)
+    }
+    /// The first epoch above 2 whose attack meets dead letters: some are committed in both epochs the killed life
+    /// starts from, and some lie in the interval that the kill leaves uncommitted (PROOF-780).
+    fn with_dead_letters(&self) -> Option<u64> {
+        let on_disk = |&g: &u64| self.dead_letters(g - 2) > 0 && self.dead_letters(g) > self.dead_letters(g - 1);
+        (3..=self.timeline.epochs.len() as u64).find(on_disk)
+    }
+    /// The epoch that the lines name by what is in it: PROOF-160 for `short`, PROOF-780 for `hostile-short`.
+    fn named(&self, stream: &str) -> Option<u64> {
+        if stream == HOSTILE_SHORT { self.with_dead_letters() } else { self.first_statement }
+    }
 }
 
 /// What a life left behind.
@@ -65,6 +84,9 @@ pub struct Seen {
     pub resumed: Option<LifeLine>,
     /// The first `epoch` line it marked `closed` itself.
     pub first_closed: Option<EpochLine>,
+    /// For a torn write whose file was read and holds what the tear leaves: whether that differs from what the whole
+    /// write leaves. It does not where the bytes cut off were on disk before.
+    pub tear_shows: Option<bool>,
 }
 
 /// The savepoint files of a run directory.
@@ -105,18 +127,20 @@ pub trait Target: Sync {
 
 /// The stream whose epochs the scale `fast` names and over which the full product is run.
 const SHORT: &str = "short";
+/// The stream with dead letters, of which one epoch is attacked at every scale (PROOF-780).
+const HOSTILE_SHORT: &str = "hostile-short";
 /// Every stream of the suite.
-const STREAMS: [&str; 3] = [SHORT, "golden", "hostile"];
+const STREAMS: [&str; 4] = [SHORT, HOSTILE_SHORT, "golden", "hostile"];
 /// The epoch of `short` for the full product, a position: the first one committed in place (PROOF-163).
 const PRODUCT_EPOCH: u64 = 3;
 /// The name evidence gives a header write (PROOF-546).
 const HEADER: &str = "header";
 
-/// The streams of a scale (PROOF-160 to PROOF-162).
-// @spec NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-161, NC-GYM-CARD-PROOF-162
+/// The streams of a scale (PROOF-160 to PROOF-162, PROOF-780).
+// @spec NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-161, NC-GYM-CARD-PROOF-162, NC-GYM-CARD-PROOF-780
 pub(crate) fn streams(scale: Scale) -> &'static [&'static str] {
     match scale {
-        Scale::Fast | Scale::Release => &STREAMS[..1],
+        Scale::Fast | Scale::Release => &STREAMS[..2],
         Scale::Long => &STREAMS,
     }
 }
@@ -130,11 +154,12 @@ pub(crate) struct Attack {
     pub from: u64,
 }
 
-/// The attacks on one stream at a scale (PROOF-157, PROOF-160 to PROOF-162).
-// @spec NC-GYM-CARD-PROOF-157, NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-161, NC-GYM-CARD-PROOF-162
-pub(crate) fn attacks(scale: Scale, stream: &str, epochs: u64, first_statement: Option<u64>) -> Vec<Attack> {
+/// The attacks on one stream at a scale (PROOF-157, PROOF-160 to PROOF-162, PROOF-780). `named`: [`Facts::named`].
+// @spec NC-GYM-CARD-PROOF-157, NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-161, NC-GYM-CARD-PROOF-162, NC-GYM-CARD-PROOF-780
+pub(crate) fn attacks(scale: Scale, stream: &str, epochs: u64, named: Option<u64>) -> Vec<Attack> {
     let targets: BTreeSet<u64> = match scale {
-        Scale::Fast if stream == SHORT => [1, 2, 3, epochs].into_iter().chain(first_statement).filter(|&g| (1..=epochs).contains(&g)).collect(),
+        _ if stream == HOSTILE_SHORT => named.into_iter().collect(),
+        Scale::Fast if stream == SHORT => [1, 2, 3, epochs].into_iter().chain(named).filter(|&g| (1..=epochs).contains(&g)).collect(),
         Scale::Fast => BTreeSet::new(),
         Scale::Release | Scale::Long => (1..=epochs).collect(),
     };
@@ -201,10 +226,13 @@ impl Case {
     }
     /// Reads an id whose restore call is settled; `None` for any other text.
     pub(crate) fn parse(id: &str) -> Option<Case> {
-        let parts: Vec<&str> = id.split('-').collect();
-        let stream = STREAMS.into_iter().find(|s| *s == parts[0])?;
+        STREAMS.into_iter().find_map(|stream| Case::parse_of(stream, id))
+    }
+    /// Reads an id of a case over `stream`. One stream's name may begin another's.
+    fn parse_of(stream: &'static str, id: &str) -> Option<Case> {
+        let parts: Vec<&str> = id.strip_prefix(stream)?.strip_prefix('-')?.split('-').collect();
         let number = |part: &str, name: &str| part.strip_prefix(name)?.parse::<u64>().ok();
-        let case = match parts[1..] {
+        let case = match parts[..] {
             [from, "restore"] => Case::Restore { stream, from: number(from, "from")? },
             [epoch, from, call, cut, restore] => Case::Chain {
                 stream,
@@ -263,6 +291,8 @@ pub(crate) struct Landed {
     pub survivor: Option<u64>,
     /// For a kill in a restore, the savepoint files the restore found.
     pub images: Option<Images>,
+    /// [`Seen::tear_shows`].
+    pub tear_shows: Option<bool>,
 }
 
 /// What a case came to.
@@ -331,12 +361,18 @@ pub(crate) struct Run {
     pub planned: Vec<Case>,
     /// The results.
     pub results: Vec<CaseResult>,
-    /// The number of epochs of each stream.
-    pub epochs: BTreeMap<&'static str, u64>,
+    /// What the uninterrupted run of each stream says.
+    pub facts: BTreeMap<&'static str, Facts>,
     /// Calls of a restore that finds two images, from the evidence.
     pub restore_calls: Option<u64>,
     /// `--case`: one case was run, and nothing is asked of the others.
     pub single_case: bool,
+}
+
+impl Run {
+    fn epochs(&self, stream: &str) -> u64 {
+        self.facts[stream].timeline.epochs.len() as u64
+    }
 }
 
 /// Calls of a restore by the number of image files it finds, as far as they are known.
@@ -349,6 +385,14 @@ const FIRST_LIFE: u64 = 1;
 /// A plan of this suite: the default topology and no tail, so the case id alone names the kill.
 fn plan(kill: Option<Kill>) -> Plan {
     Plan { kill, topology: PlanTopology::default(), tail: Tail::default() }
+}
+
+/// The position of an epoch id in a barrier list, 0 for 0.
+fn position(timeline: &Timeline, id: u64) -> Option<u64> {
+    match id {
+        0 => Some(0),
+        _ => timeline.epochs.iter().position(|e| e.epoch_id == id).map(|i| i as u64 + 1),
+    }
 }
 
 /// The target with what is known of its streams.
@@ -367,10 +411,7 @@ impl<T: Target> Attacker<'_, T> {
     }
     /// The position of an epoch id, 0 for 0.
     fn position(&self, stream: &str, id: u64) -> Option<u64> {
-        match id {
-            0 => Some(0),
-            _ => self.timeline(stream).epochs.iter().position(|e| e.epoch_id == id).map(|i| i as u64 + 1),
-        }
+        position(self.timeline(stream), id)
     }
 
     /// One life with a kill, and the checks after it. The survivor when all of them held. `after_kill`: the life
@@ -394,15 +435,21 @@ impl<T: Target> Attacker<'_, T> {
             Ok(survivor) => survivor,
             Err(e) => {
                 result.checks.push(Check { assertion: SURVIVOR, failure: Some(e.message) });
-                result.kills.push(Landed { evidence, survivor: None, images });
+                result.kills.push(Landed { evidence, survivor: None, images, tear_shows: seen.tear_shows });
                 return Ok(None);
             }
         };
+        let past_restore = evidence.phase != Phase::Restore;
         result.checks.push(landed);
-        result.kills.push(Landed { evidence, survivor: Some(survivor), images });
+        result.kills.push(Landed { evidence, survivor: Some(survivor), images, tear_shows: seen.tear_shows });
         result.resumed.extend(seen.resumed.map(|l| l.ingress));
         if after_kill {
             result.checks.extend(self.target.check_next_life(stream, before, &seen));
+        }
+        // A life without a `life` line is passed over by `check_next_life`, and only one that died in its restore may be.
+        if past_restore && seen.resumed.is_none() {
+            let why = "the life died after its restore, and epochs.tsv has no line of it".into();
+            result.checks.push(Check { assertion: RESUMED_AT, failure: Some(why) });
         }
         result.checks.extend(self.target.check_disk(stream, dir, survivor)?);
         Ok(result.unbroken().then_some(survivor))
@@ -502,11 +549,13 @@ pub(crate) fn drive<T: Target>(target: &T, scale: Scale, case: Option<&str>) -> 
     if short.first_statement.is_none() || short.timeline.epochs.len() < 3 {
         return Err(ProofError::new(1, "the stream `short` lacks an epoch to attack: it needs three epochs and one with a statement"));
     }
-    let epochs: BTreeMap<_, _> = facts.iter().map(|(&s, f)| (s, f.timeline.epochs.len() as u64)).collect();
+    if facts.get(HOSTILE_SHORT).is_some_and(|f| f.with_dead_letters().is_none()) {
+        return Err(ProofError::new(1, "the stream `hostile-short` lacks an epoch to attack: none has dead letters before it and in it"));
+    }
     let attacker = Attacker { target, facts };
     let plan: Vec<(&'static str, Attack)> = streams
         .iter()
-        .flat_map(|&s| attacks(scale, s, epochs[s], attacker.facts[s].first_statement).into_iter().map(move |a| (s, a)))
+        .flat_map(|&s| attacks(scale, s, attacker.timeline(s).epochs.len() as u64, attacker.facts[s].named(s)).into_iter().map(move |a| (s, a)))
         .collect();
 
     let bases: BTreeSet<(&'static str, u64)> = plan.iter().map(|&(s, a)| (s, a.from)).collect();
@@ -534,7 +583,7 @@ pub(crate) fn drive<T: Target>(target: &T, scale: Scale, case: Option<&str>) -> 
     planned.extend(cases.iter().cloned());
     results.extend(whole);
     results.extend(target.run_all(cases, |c| attacker.run(c, &calls)));
-    Ok(Run { scale, planned, results, epochs, restore_calls: calls[2], single_case: false })
+    Ok(Run { scale, planned, results, facts: attacker.facts, restore_calls: calls[2], single_case: false })
 }
 
 /// The cases that pair the commit call of a whole kill of `short` at `epoch` with every restore call but the one the
@@ -561,9 +610,8 @@ fn single<T: Target>(target: &T, scale: Scale, id: &str) -> Result<Run, ProofErr
         attacker.position(stream, epoch).filter(|&g| g > 0 && starts(g).contains(&from)).ok_or_else(unknown)?;
     }
     target.prepare(stream, case.from())?;
-    let epochs = BTreeMap::from([(stream, attacker.timeline(stream).epochs.len() as u64)]);
     let results = vec![attacker.run(case.clone(), &[None; 3])];
-    Ok(Run { scale, planned: vec![case], results, epochs, restore_calls: None, single_case: true })
+    Ok(Run { scale, planned: vec![case], results, facts: attacker.facts, restore_calls: None, single_case: true })
 }
 
 /// Everything that makes the run a failure, each naming its case: a kill planned and not landed, a check that failed,
@@ -574,11 +622,105 @@ pub(crate) fn judge(run: &Run) -> Vec<String> {
     for result in &run.results {
         let id = result.case.id();
         let again = format!("card-year attack barriers --scale {} --case {id}", run.scale.name());
-        failures.extend(faults_of(result, run.epochs[result.case.stream()]).into_iter().map(|what| format!("{id}: {what}; alone: {again}")));
+        failures.extend(faults_of(result, run.epochs(result.case.stream())).into_iter().map(|what| format!("{id}: {what}; alone: {again}")));
     }
     if !run.single_case {
+        failures.extend(attacks_missed(run));
         failures.extend(commit_calls_missed(run));
+        failures.extend(pairs_missed(run));
         failures.extend(restore_calls_missed(run));
+    }
+    failures
+}
+
+/// Whether the lines ask for an attack on the epoch at position `g`. Written from PROOF-160 to PROOF-162 and PROOF-780
+/// for the epochs of the uninterrupted run, and apart from [`attacks`], so that a plan that lost an epoch is noticed.
+fn demanded(scale: Scale, stream: &str, g: u64, facts: &Facts) -> bool {
+    match stream {
+        SHORT => scale > Scale::Fast || g <= 3 || Some(g) == facts.first_statement || g == facts.timeline.epochs.len() as u64,
+        HOSTILE_SHORT => Some(g) == facts.with_dead_letters(),
+        _ => scale == Scale::Long,
+    }
+}
+
+/// The attacks that the scale asks for and that were not made, and those made that it does not ask for.
+// @spec NC-GYM-CARD-PROOF-781
+fn attacks_missed(run: &Run) -> Vec<String> {
+    let mut due = BTreeSet::new();
+    let mut failures = Vec::new();
+    for stream in STREAMS {
+        let Some(facts) = run.facts.get(stream) else {
+            if run.scale == Scale::Long || [SHORT, HOSTILE_SHORT].contains(&stream) {
+                failures.push(format!("{stream}: the scale asks for this stream, and it was not attacked"));
+            }
+            continue;
+        };
+        let ids: Vec<u64> = [0].into_iter().chain(facts.timeline.epochs.iter().map(|e| e.epoch_id)).collect();
+        for g in (1..ids.len()).filter(|&g| demanded(run.scale, stream, g as u64, facts)) {
+            due.insert((stream, ids[g], ids[g - 1]));
+            if g > 2 {
+                due.insert((stream, ids[g], ids[g - 2]));
+            }
+        }
+    }
+    let made: BTreeSet<_> = run.results.iter().filter_map(|r| if let Case::Chain { stream, epoch, from, .. } = r.case { Some((stream, epoch, from)) } else { None }).collect();
+    let name = |(stream, epoch, from): &(&str, u64, u64)| format!("{stream}-epoch{epoch}-from{from}");
+    failures.extend(due.difference(&made).map(|a| format!("{}: the scale asks for this attack, and it was not made", name(a))));
+    failures.extend(made.difference(&due).map(|a| format!("{}: this attack was made, and the scale does not ask for it", name(a))));
+    failures
+}
+
+/// What is wrong with the calls of one commit, as the evidence of its whole kills names them, by ordinal: they have to
+/// be those of the table in §5.3 for its kind, and the writes of a full image have to cover it. A call that the engine
+/// leaves out, such as the `sync` of the DLQ, changes no byte that outlives a kill, so only its absence here shows it.
+// @spec NC-GYM-CARD-PROOF-782, NC-GYM-CARD-PROOF-783
+fn misshapen(kind: CommitKind, calls: &BTreeMap<u64, &Evidence>, image_bytes: u64) -> Vec<String> {
+    let mut want = vec!["sync egress.bin", "sync dlq.bin", "exists", "open"];
+    want.extend(match kind {
+        CommitKind::Creation => &["set_len", "write_at", HEADER, "sync_data", "rename", "sync_dir"][..],
+        CommitKind::Rewrite => &["set_len", "set_len", "write_at", "start_writeback", "write_at", "sync_data", HEADER, CLOSING_SYNC],
+        CommitKind::Cached => &["write_at", "start_writeback", "write_at", "sync_data", HEADER, CLOSING_SYNC],
+    });
+    let mut found: Vec<String> = calls.values().map(|e| if e.call == "sync" { format!("sync {}", e.file) } else { e.call.clone() }).collect();
+    // How many writes the slots and the trailer take depends on the dirty pages.
+    found.dedup_by(|a, b| a == b && a == "write_at");
+    let mut failures = Vec::new();
+    if found != want {
+        failures.push(format!("a {kind:?} commit makes the calls {want:?}, and those killed were {found:?}"));
+    }
+    if kind != CommitKind::Cached {
+        let mut writes: Vec<(u64, u64)> = calls.values().filter_map(|e| e.write).map(|(offset, length, _)| (offset, length)).collect();
+        writes.sort_unstable();
+        let end = writes.iter().try_fold(0, |end, &(offset, length)| (offset == end).then_some(offset + length));
+        if end != Some(image_bytes) {
+            failures.push(format!("the writes killed, (offset, length) {writes:?}, do not cover the {image_bytes} bytes of an image once"));
+        }
+    }
+    failures
+}
+
+/// The pairs of PROOF-163 that no case ran, at the scale that asks for them.
+// @spec NC-GYM-CARD-PROOF-787
+fn pairs_missed(run: &Run) -> Vec<String> {
+    let (Scale::Long, Some(facts), Some(restore_calls)) = (run.scale, run.facts.get(SHORT), run.restore_calls) else { return Vec::new() };
+    let id = |g: u64| facts.timeline.epochs.get(g as usize - 1).map_or(0, |e| e.epoch_id);
+    let mut failures = Vec::new();
+    for start in [id(PRODUCT_EPOCH - 2), id(PRODUCT_EPOCH - 1)] {
+        let mine = |r: &&CaseResult| matches!(r.case, Case::Chain { stream: SHORT, epoch, from, cut: None, .. } if (epoch, from) == (id(PRODUCT_EPOCH), start));
+        let mut hit: BTreeMap<u64, BTreeSet<u64>> = BTreeMap::new();
+        for result in run.results.iter().filter(mine) {
+            if let [first, second] = &result.kills[..] {
+                if first.evidence.phase == Phase::Commit {
+                    hit.entry(first.evidence.ordinal).or_default().insert(second.evidence.ordinal);
+                }
+            }
+        }
+        if hit.is_empty() {
+            failures.push(format!("short-from{start}: no pair of a commit call and a restore call was run"));
+        }
+        for (call, restores) in hit {
+            failures.extend((0..restore_calls).filter(|r| !restores.contains(r)).map(|r| format!("short-from{start}: commit call {call} was never paired with restore call {r}")));
+        }
     }
     failures
 }
@@ -608,6 +750,10 @@ fn faults_of(result: &CaseResult, epochs: u64) -> Vec<String> {
     let (landed, planned) = (result.landed(), result.case.kills());
     if landed != planned && result.not_judged() == 0 {
         faults.push(format!("{landed} of {planned} kills landed, the others did not land"));
+    }
+    // @spec NC-GYM-CARD-PROOF-784
+    if matches!(result.case, Case::Chain { cut: Some(_), .. }) && result.kills.first().is_some_and(|k| k.evidence.phase == Phase::Commit && k.tear_shows.is_none()) {
+        faults.push("nobody looked at the file that the torn write left".into());
     }
     // @spec NC-GYM-CARD-PROOF-158
     for kill in result.kills.iter().filter(|k| k.images.is_some()) {
@@ -646,9 +792,19 @@ fn commit_calls_missed(run: &Run) -> Vec<String> {
             failures.push(format!("{name}: no kill past the end of the commit, so the number of its calls is not known"));
             continue;
         };
-        let hit: BTreeSet<u64> = first(false).filter(|e| e.phase == Phase::Commit).map(|e| e.ordinal).collect();
-        failures.extend((0..calls).filter(|n| !hit.contains(n)).map(|n| format!("{name}: commit call {n} of {calls} was never killed")));
+        let hit: BTreeMap<u64, &Evidence> = first(false).filter(|e| e.phase == Phase::Commit).map(|e| (e.ordinal, e)).collect();
+        let facts = &run.facts[stream];
+        if let (Some(g), Some(before)) = (position(&facts.timeline, epoch), position(&facts.timeline, from)) {
+            failures.extend(misshapen(commit_kind(before, g), &hit, facts.image_bytes).into_iter().map(|why| format!("{name}: {why}")));
+        }
+        failures.extend((0..calls).filter(|n| !hit.contains_key(n)).map(|n| format!("{name}: commit call {n} of {calls} was never killed")));
         let torn: BTreeSet<(u64, u64)> = first(true).filter_map(|e| Some((e.ordinal, e.write?.2))).collect();
+        let mut shown: BTreeMap<u64, bool> = BTreeMap::new();
+        for kill in results.iter().filter(|r| matches!(r.case, Case::Chain { cut: Some(_), .. })).filter_map(|r| r.kills.first()) {
+            *shown.entry(kill.evidence.ordinal).or_default() |= kill.tear_shows == Some(true);
+        }
+        // @spec NC-GYM-CARD-PROOF-786
+        failures.extend(shown.iter().filter(|(_, &shows)| !shows).map(|(n, _)| format!("{name}: no tear of commit call {n} left other bytes than the whole write")));
         for result in &results {
             for case in tears(result, run.scale) {
                 if matches!(case, Case::Chain { call, cut: Some(cut), .. } if !torn.contains(&(call, cut))) {
@@ -684,9 +840,12 @@ fn fault_kinds(case: &Case) -> &'static [&'static str] {
     }
 }
 
-/// The report of a run: counts per kind of fault, checks with the number owed as their floor, lives, and every line
-/// of [`judge`].
-// @spec NC-GYM-CARD-PROOF-463
+/// The checks that every case makes, whose floor is the number of cases.
+const IN_EVERY_CASE: [&str; 5] = [LANDED, SURVIVOR, FINISHED, DIGEST, EPOCHS];
+
+/// The report of a run: counts per kind of fault, the cases in which each check was made, lives, and every line of
+/// [`judge`], which also holds each case to the number of times it owes a check.
+// @spec NC-GYM-CARD-PROOF-463, NC-GYM-CARD-PROOF-140, NC-GYM-CARD-PROOF-458
 pub(crate) fn report(run: &Run) -> SuiteReport {
     let mut faults: BTreeMap<String, FaultCount> = BTreeMap::new();
     // From the plan, so that a case without a result is planned all the same.
@@ -696,7 +855,7 @@ pub(crate) fn report(run: &Run) -> SuiteReport {
     let mut assertions: BTreeMap<String, AssertionCount> = BTreeMap::new();
     let mut failed = 0;
     for result in &run.results {
-        let epochs = run.epochs[result.case.stream()];
+        let epochs = run.epochs(result.case.stream());
         for (kill, kind) in result.kills.iter().zip(fault_kinds(&result.case)) {
             let count = faults.entry(kind.to_string()).or_default();
             match kill.survivor {
@@ -704,13 +863,14 @@ pub(crate) fn report(run: &Run) -> SuiteReport {
                 None => count.planned = count.planned.saturating_sub(1),
             }
         }
-        for check in &result.checks {
-            let count = assertions.entry(check.assertion.into()).or_default();
+        for name in result.made().into_keys() {
+            let count = assertions.entry(name.into()).or_default();
             count.evaluated += 1;
-            count.failed += u64::from(check.failure.is_some());
+            count.failed += u64::from(result.checks.iter().any(|c| c.assertion == name && c.failure.is_some()));
         }
-        for (name, due) in result.owed(epochs) {
-            assertions.entry(name.into()).or_default().floor += due;
+        let owed = result.owed(epochs).into_keys().filter(|name| !IN_EVERY_CASE.contains(name));
+        for name in owed.chain(IN_EVERY_CASE) {
+            assertions.entry(name.into()).or_default().floor += 1;
         }
         failed += u64::from(!faults_of(result, epochs).is_empty());
     }
@@ -745,6 +905,10 @@ fn notes(run: &Run) -> Vec<String> {
         let (sound, damaged) = (covered(run, |v| v == 2).len(), covered(run, |v| v == 1).len());
         notes.push(format!("restore calls killed: {sound} of {calls} with two valid images, {damaged} of {calls} with one of them damaged"));
     }
+    let torn = || run.results.iter().filter(|r| matches!(r.case, Case::Chain { cut: Some(_), .. })).filter_map(|r| r.kills.first()?.tear_shows);
+    let (shown, looked_at) = (torn().filter(|&shows| shows).count(), torn().count());
+    // @spec NC-GYM-CARD-PROOF-785
+    notes.push(format!("torn writes: {shown} of {looked_at} left other bytes in the file than the whole write leaves"));
     match run.results.iter().map(CaseResult::not_judged).sum::<u64>() {
         0 => {}
         n => notes.push(format!("{n} kills named a call their commit cannot make and count neither as landed nor as not landed")),
@@ -850,9 +1014,39 @@ impl CardYear {
         let lines = Epochs::read(dir)?;
         Ok(Seen {
             evidence,
+            tear_shows: None,
             resumed: lines.lives.iter().find(|l| l.life == life).copied(),
             first_closed: lines.epochs.into_iter().find(|e| (e.mark, e.life) == (Mark::Closed, life)),
         })
+    }
+    /// Whether the file that a killed write went to holds what the evidence says: the bytes written, as the
+    /// uninterrupted run's image has them, and from there on what stood in the file before the commit. `Ok(true)` when
+    /// a whole write would have left other bytes; `Err` is why the write was not cut there.
+    // @spec NC-GYM-CARD-PROOF-784
+    fn write_left(&self, stream: &str, dir: &Path, kill: &Kill, before: u64, evidence: &Evidence) -> Result<Result<bool, String>, ProofError> {
+        let Some((offset, length, written)) = evidence.write else { return Ok(Ok(false)) };
+        let read = |path: PathBuf| -> Result<Vec<u8>, ProofError> {
+            let bytes = std::fs::read(&path).map_err(|e| io(&path, e))?;
+            let part = bytes.get(offset as usize..(offset + length) as usize);
+            part.map(<[u8]>::to_vec).ok_or_else(|| ProofError::new(1, format!("{}: has no bytes {offset} to {}", path.display(), offset + length)))
+        };
+        let barriers = &self.reference(stream).barriers;
+        let target = barriers.iter().position(|b| b.epoch_id == kill.epoch_id).map_or(0, |i| i as u64 + 1);
+        let whole = read(image_path(&self.at(stream, "reference"), kill.epoch_id))?;
+        // A creation and a rewrite begin with a file of zeros; only a commit from the cache writes over an older image.
+        let old = match commit_kind(before, target) {
+            CommitKind::Cached => read(self.base(stream, barriers[before as usize - 1].epoch_id).join(&evidence.file))?,
+            _ => vec![0; length as usize],
+        };
+        let found = read(dir.join(&evidence.file))?;
+        let cut = written as usize;
+        // FORK: a cut that leaves what the whole write leaves, as behind the 128 bytes of a header, lands: PROOF-154 to
+        // PROOF-156 ask for it. The other reading, that it tore nothing and did not land, would strike those cuts.
+        if found[..cut] == whole[..cut] && found[cut..] == old[cut..] {
+            return Ok(Ok(whole[cut..] != old[cut..]));
+        }
+        let what = if found == whole { "all of its bytes are there" } else { "the file holds neither the old nor the new bytes" };
+        Ok(Err(format!("the write of {length} bytes at {offset} of {} was to end after {written}, and {what}", evidence.file)))
     }
     fn digest_of(dir: &Path) -> Result<[u8; 32], ProofError> {
         let Some((_, image)) = newest(dir)? else { return Err(ProofError::new(65, format!("{}: no valid image", dir.display()))) };
@@ -901,7 +1095,9 @@ impl Target for CardYear {
         let (ticks, records) = accepted_ticks(&source.join(files::INGRESS))?;
         let reference = Reference { barriers, digest: CardYear::digest_of(&dir)?, epochs };
         self.references.lock().unwrap_or_else(PoisonError::into_inner).insert(stream, Arc::new(reference));
-        Ok(Facts { timeline: Timeline { epochs: lines, ticks, records }, first_statement })
+        let image = self.at(stream, "reference").join(files::IMAGE_A);
+        let image_bytes = std::fs::metadata(&image).map_err(|e| io(&image, e))?.len();
+        Ok(Facts { timeline: Timeline { epochs: lines, ticks, records }, first_statement, image_bytes })
     }
     fn prepare(&self, stream: &'static str, from: u64) -> Result<(), ProofError> {
         let dir = self.base(stream, from);
@@ -931,8 +1127,14 @@ impl Target for CardYear {
             Err(e) => (None, Some(e.message)),
         };
         let landed = check_landed(&kill, ended, evidence.as_ref(), before, &self.reference(stream).barriers);
-        let failure = landed.err().map(|why| format!("{}; plan {plan}; {ending}", unreadable.unwrap_or(why)));
-        Ok((Check { assertion: LANDED, failure }, CardYear::seen(dir, life, evidence)?))
+        // The probe's word that it cut a write is no proof that the file was cut.
+        let looked = match (&landed, &evidence) {
+            (Ok(()), Some(evidence)) if kill.class == KillClass::Commit => self.write_left(stream, dir, &kill, before, evidence)?,
+            _ => Ok(false),
+        };
+        let tear_shows = looked.as_ref().ok().copied().filter(|_| landed.is_ok() && matches!(kill.cut, Cut::Bytes(_)));
+        let failure = landed.and(looked).err().map(|why| format!("{}; plan {plan}; {ending}", unreadable.unwrap_or(why)));
+        Ok((Check { assertion: LANDED, failure }, Seen { tear_shows, ..CardYear::seen(dir, life, evidence)? }))
     }
     fn finish(&self, _: &'static str, dir: &Path, life: u64, plan: &Plan) -> Result<(Check, Seen), ProofError> {
         let (ended, ending) = self.run(&life_args(dir, Some(life), plan))?;
@@ -971,7 +1173,7 @@ impl Target for CardYear {
     }
 }
 
-/// `attack barriers` (PROOF-153 to PROOF-164, PROOF-462 to PROOF-464).
+/// `attack barriers` (PROOF-153 to PROOF-164, PROOF-462 to PROOF-464, PROOF-780 to PROOF-787).
 pub fn barriers(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     Ok(report(&drive(&CardYear::new(context)?, context.scale, context.case.as_deref())?))
 }

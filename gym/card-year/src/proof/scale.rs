@@ -77,14 +77,15 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [61, 812, 4207] },
     Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [21, 404, 2052] },
     Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [3, 40, 200] },
-    // `barriers`: half of what `attack barriers` evaluated at `cdd96b4` over real processes: at `fast` 588, 588,
-    // 71, 331 and 319 (the same in two runs), at `release` 4590, 4590, 293, 2443 and 2431. `long` has not run
-    // against real processes; the floor of `release` bounds it from below until it has.
-    Floor { suite: Suite::Barriers, assertion: "survivor's ingress offset", floors: [294, 2295, 2295] },
-    Floor { suite: Suite::Barriers, assertion: "survivor's header equals the reference", floors: [294, 2295, 2295] },
-    Floor { suite: Suite::Barriers, assertion: "no image for survivor 0", floors: [35, 146, 146] },
-    Floor { suite: Suite::Barriers, assertion: "resumed at the survivor's offset", floors: [165, 1221, 1221] },
-    Floor { suite: Suite::Barriers, assertion: "first epoch after the survivor", floors: [159, 1215, 1215] },
+    // `barriers`: half of the cases in which `attack barriers` made each check over real processes: at `fast` 379, 379,
+    // 36, 415 and 403 of 415, at `release` 2602, 2602, 147, 2749 and 2737 of 2749. A lost epoch, call or tear fails the
+    // suite by exact counts (PROOF-781 to PROOF-787) and not here. `long` has not run (`proof-design.md` §13.2); the
+    // floor of `release` bounds it from below until it has.
+    Floor { suite: Suite::Barriers, assertion: "survivor's ingress offset", floors: [189, 1301, 1301] },
+    Floor { suite: Suite::Barriers, assertion: "survivor's header equals the reference", floors: [189, 1301, 1301] },
+    Floor { suite: Suite::Barriers, assertion: "no image for survivor 0", floors: [18, 73, 73] },
+    Floor { suite: Suite::Barriers, assertion: "resumed at the survivor's offset", floors: [207, 1374, 1374] },
+    Floor { suite: Suite::Barriers, assertion: "first epoch after the survivor", floors: [201, 1368, 1368] },
     // `sim` and `power`: half of what the suites evaluated at `41e47d7` at each scale (the counts follow from the
     // case lists: `sim` 12/96/768 refused and sinks unchanged, 24/192/1536 flips rejected, 253/1297/4115 resume
     // offsets, 307/1369/4259 restarts, outputs and invariants, 319/1465/5027 commit orders, 4 command exits;
