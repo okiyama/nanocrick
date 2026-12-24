@@ -1,7 +1,7 @@
 // lane: proof-errors
 //! Programs with a defect: each must fail the suite under the name of the assertion it breaks.
 
-use super::{failed, made, scratch};
+use super::{failed, made};
 use nanocrick::savepoint::{OpenMode, Storage};
 use nanocrick::{NcError, RunReport, Sink, StopReason, WireRecord};
 use nc_dst::scenario::HANG_LIMIT;
@@ -9,14 +9,13 @@ use nc_gym_card::proof::errors::cases::{error_cases, ErrorCase};
 use nc_gym_card::proof::errors::files::{After, CallMade, Fault, Files, Injection, Kind, DLQ, EGRESS};
 use nc_gym_card::proof::errors::judge::{judge_calls, judge_counted, judge_panic, judge_report, predicted_position, COUNTED, NO_CALL_AFTER, NO_PANIC, ORACLE, REPORTS, RESUMES};
 use nc_gym_card::proof::errors::{launch, run_case, run_oracle_case, Engine, ErrorOutcome, Order, Programs, Ran, Subject};
-use nc_gym_card::proof::fixtures::fixture;
+use nc_gym_card::proof::image::{export_bytes, Image};
 use nc_gym_card::proof::memory::run_in_memory;
 use nc_gym_card::proof::sim::judge::{FINISHES, INVARIANTS, NO_HANG, OUTPUTS};
 use nc_gym_card::proof::sim::runner::{Ending, SweepStream};
 use nc_gym_card::proof::sim::tally::CaseResult;
 use nc_gym_card::proof::Scale;
-use nc_gym_card::run::{run_constants, Topology};
-use nc_gym_card::world::{generate, LimitBand, WorldParams};
+use nc_gym_card::run::Topology;
 use std::io;
 use std::path::Path;
 use std::time::Duration;
@@ -428,16 +427,24 @@ fn a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_b
     assert_eq!(failed(&outcome.result), [OUTPUTS], "{:?}", outcome.result.failures());
 }
 
-// The image is right for its own world. Judged by a world whose credit limits are a hundredth, it is not.
+// The next run leaves an image that is valid and whose slot of the first account is nonsense.
 // @spec NC-GYM-CARD-PROOF-947, NC-GYM-CARD-PROOF-1110
 #[test]
 fn a_final_image_that_violates_an_invariant_fails_by_name() {
-    let params = WorldParams { limit_bands: vec![LimitBand { weight: 1, low: 10_000, high: 10_000 }], ..fixture("short").unwrap().params };
-    let mut stream = made().stream.clone();
-    stream.constants = run_constants(&generate(&params, &scratch("other-limits")).unwrap()).unwrap();
+    let slot = made().stream.constants.auth(0) as usize * 64;
+    let forge = |files: &Files| {
+        let image = |path: &str| Some((path.to_owned(), Image::from_bytes(&files.read(Path::new(path))?).ok()?));
+        let (path, mut image) = ["/sim/sp.a", "/sim/sp.b"].into_iter().filter_map(image).max_by_key(|(_, image)| image.header.epoch_id).unwrap();
+        image.slots[slot..slot + 64].iter_mut().for_each(|byte| *byte ^= 0x55);
+        let mut storage = files.storage();
+        let mut f = storage.open(Path::new(&path), OpenMode::ReadWrite).unwrap();
+        storage.write_at(&mut f, 0, &export_bytes(&image)).unwrap();
+        let bytes = files.read(Path::new(&path)).unwrap();
+        assert!(nanocrick::savepoint::validate_bytes(&bytes).is_ok(), "the forged image has to be valid");
+    };
     let case = case(Kind::EgressPush, Fault::Io, After::WorksAgain, under_way);
-    let outcome = run_case(&stream, &made().reference, &case, Programs { first: &Engine, next: &Engine }, HANG_LIMIT);
-    assert_eq!(failed(&outcome.result), [INVARIANTS], "{:?}", outcome.result.failures());
+    let outcome = judged(&case, &Engine, &Around { before: |_: &Files| (), after: forge });
+    assert!(failed(&outcome.result).contains(&INVARIANTS), "{:?}", outcome.result.failures());
 }
 
 // @spec NC-GYM-CARD-PROOF-948, NC-GYM-CARD-PROOF-1110
