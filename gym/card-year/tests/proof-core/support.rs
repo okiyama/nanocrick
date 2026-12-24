@@ -120,18 +120,34 @@ pub fn copy_tree(from: &Path, to: &Path) {
     }
 }
 
+/// A lock file held by the test. It unlocks when dropped: a child process that another test of this binary is starting
+/// holds a copy of every open handle until it runs its own program, so closing the handle alone can leave the file
+/// locked for a moment (B-016).
+pub struct Held(File);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.0.unlock().unwrap();
+    }
+}
+
 /// Opens (and creates) a lock file and locks it, as another process would.
-pub fn hold(path: &Path) -> File {
+pub fn hold(path: &Path) -> Held {
     let f = File::options().create(true).truncate(false).write(true).open(path).unwrap();
     f.try_lock().unwrap();
-    f
+    Held(f)
 }
 
 /// Whether someone else holds the lock on this file. A missing file is held by nobody.
 pub fn is_held(path: &Path) -> bool {
-    match File::options().write(true).open(path) {
-        Ok(f) => matches!(f.try_lock(), Err(std::fs::TryLockError::WouldBlock)),
-        Err(_) => false,
+    let Ok(f) = File::options().write(true).open(path) else { return false };
+    match f.try_lock() {
+        // Unlocked as in [`Held`], so that the look itself keeps out no command that follows.
+        Ok(()) => {
+            f.unlock().unwrap();
+            false
+        }
+        Err(e) => matches!(e, std::fs::TryLockError::WouldBlock),
     }
 }
 
