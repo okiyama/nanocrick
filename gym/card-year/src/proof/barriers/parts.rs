@@ -376,8 +376,8 @@ fn groups(runs: &[Run]) -> Vec<(String, Group)> {
         }
         for result in &run.results {
             let seen = |life: usize| result.partitions.get(life).and_then(|p| partition(p.as_deref()?));
-            for ((kill, kind), life) in result.kills.iter().zip(kinds(&result.case)).zip(0..).filter(|((k, _), _)| k.survivor.is_some()) {
-                let _ = kill;
+            let kills = result.kills.iter().zip(kinds(&result.case)).zip(0..);
+            for (kind, life) in kills.filter(|((kill, _), _)| kill.survivor.is_some()).map(|((_, kind), life)| (kind, life)) {
                 for group in [Some(version(&result.case)), seen(life)].into_iter().flatten() {
                     groups[group].landed[kind] += 1;
                 }
@@ -438,14 +438,15 @@ pub(crate) fn whole(runs: &[Run]) -> SuiteReport {
 }
 
 /// The least number of cases whose kills all landed, for `rules version <n>` and `partition <sizes>`; `None` for any
-/// other group. `long` runs every case of `release`, which bounds it from below.
+/// other group. Half of the cases that the suite counted over real processes at `fast` and at `release`. `long` runs
+/// every case of `release`, which bounds it from below.
 // @spec NC-GYM-CARD-PROOF-899
 pub(crate) fn floor(group: &str, scale: Scale) -> Option<u64> {
     let (fast, release) = match group {
-        "rules version 1" => (200, 1300),
-        "rules version 2" => (200, 400),
-        "partition 3" => (350, 1500),
-        "partition 2,1" | "partition 1,2" | "partition 1,1,1" => (75, 200),
+        "rules version 1" => (318, 1752),
+        "rules version 2" => (350, 866),
+        "partition 3" => (425, 1874),
+        "partition 2,1" | "partition 1,2" | "partition 1,1,1" => (81, 248),
         _ => return None,
     };
     Some(if scale == Scale::Fast { fast } else { release })

@@ -50,7 +50,8 @@ fn without(runs: &[Run], part: usize, gone: impl Fn(&CaseResult) -> bool) -> Vec
     assert!(!lost.is_empty(), "nothing to take out of part {part}");
     run.results.retain(|r| !gone(r));
     for case in lost {
-        let at = run.planned.iter().position(|c| *c == case || *c == case.with_restore(None)).unwrap();
+        let find = |key: Case| run.planned.iter().position(|c| *c == key);
+        let at = find(case.clone()).or_else(|| find(case.with_restore(None))).unwrap();
         run.planned.remove(at);
     }
     runs
@@ -300,10 +301,8 @@ fn a_restore_call_over_an_uncredited_payment_that_was_not_killed_fails_the_suite
     let sound = parts(Fault::None, Scale::Fast);
     for (stream, epoch) in [("P2", 4), ("P21", 3)] {
         for call in [0, 8, 16] {
-            let is = |r: &CaseResult| {
-                let after = r.kills[0].evidence.phase == Phase::After && r.case.from() == epoch - 1;
-                r.case.stream() == stream && after && r.kills[1].evidence.ordinal == call
-            };
+            // Every kill at this call over the image, also those that a torn write left there.
+            let is = |r: &CaseResult| r.case.stream() == stream && r.kills[0].survivor == Some(epoch) && r.kills[1].evidence.ordinal == call;
             let failed = failures(&without(&sound, 1, is));
             assert!(names(&failed, &[RESTORED, stream, &format!("restore call {call}")]), "{failed:?}");
         }

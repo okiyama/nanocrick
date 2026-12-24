@@ -572,15 +572,15 @@ For each target epoch `g`, the suite kills at **every** call of the commit of `g
 - **Case ids.** The id of a case in another partition than `3` ends with the partition, as in `P2-epoch25-from23-call4-whole-restore9-partition2,1`.
 - **What is compared here.** The reference is a run of the same binary, so a defect that the uninterrupted run shares passes. `attack oracle` holds the uninterrupted runs of these five streams to the oracle at every barrier (§9).
 
-Each assertion that these attacks rest on has a subject that lacks what it asks for. A test hands it to the suite, which has to fail and name the assertion:
+Each assertion that these attacks rest on has a subject that lacks what it asks for. A test hands it to the suite, which has to fail with a message that identifies the assertion. The defects of the first row are planted in the newest image before the last life starts, as that recovery would have loaded it:
 
 | Assertion | Defective subject |
 |---|---|
 | The digest and the epoch lines of the finished run equal the reference's | A recovery that loads every LEDGER slot with zeros in `payments_window`, `payment_next`, `cycle_payments` and `past_due`; for an uncredited payment also one that credits it as it loads the image and leaves it to be credited again |
 | Every attack that the scale asks for was made | A plan without one of the attacks over a version-2 stream; without one of those in another partition |
 | Every stream has the situations that the scale asks for | A stream whose images lack one |
-| Some recovery started from the attacked image | A run without the cases whose last kill left that image, for a situation in the partition `3` and in another |
-| Every restore call was killed over an uncredited payment | A run without one of these cases |
+| Some recovery started from the attacked image | A run whose last lives all name the offset of the epoch before, whatever survivor was predicted, for a situation in the partition `3` and in another |
+| Every restore call was killed over an uncredited payment | A run without the kills at one of these calls; without any of them over one stream |
 | Every write was torn as its partition asks | A run without the header cut at 64 bytes in another partition |
 | Each life ran in the partition of its case | A life that runs in the partition `3` whatever it is told; one that names no topology |
 | Each rules version and each partition reaches its floor | A run whose plan and results both lack most cases of the group |

@@ -11,7 +11,8 @@ use nc_gym_card::proof::image::{export_bytes, newest};
 use nc_gym_card::proof::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use nc_gym_card::proof::{ProofError, Scale, SuiteContext};
 use nc_gym_card::run::constants::run_constants;
-use nc_gym_card::run::files;
+use nc_gym_card::proof::life::topology_line;
+use nc_gym_card::run::{files, start, Expected, NoWrappers, Options};
 use nc_gym_card::world::Manifest;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -60,7 +61,7 @@ fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
     for name in [PARTITION, LOADED, RESTORED] {
         assert!(report.assertions[name].evaluated > 0, "{name}");
     }
-    for epochs in ["P2: epochs 25", "P21: epochs 12", "payments: epochs 66", "hostile-payments: epochs 58"] {
+    for epochs in ["P2: epochs 25", "P21: epochs 12", "payments: epochs 66", "hostile-payments: epochs 58", "calendar: epochs "] {
         assert!(report.notes.iter().any(|n| n.starts_with(epochs)), "{epochs}: {:?}", report.notes);
     }
 }
@@ -361,4 +362,67 @@ fn a_life_with_a_number_names_the_topology_it_passes_on_even_when_it_is_killed_i
         }
     }
     assert_eq!(life("2,1", "finish", false), (Some(0), vec![]));
+}
+
+// @spec NC-GYM-CARD-PROOF-1109
+#[test]
+fn the_topology_line_of_the_options_is_the_topology_that_start_gives_the_engine() {
+    let p2 = payment_cases().into_iter().find(|case| case.id == "P2").unwrap();
+    for partition in [vec![3], vec![2, 1], vec![1, 2], vec![1, 1, 1]] {
+        let dir = scratch(&format!("given-{}", partition.len() * 10 + partition[0] as usize));
+        p2.stream.write(&dir, "p2").unwrap();
+        let told = PlanTopology { partition, batch: 512, ring: 64, verify: true };
+        let options = Options { topology: told.to_topology(), stop_at_epoch: Some(2) };
+        let given = start(&dir, &options, &Expected::default(), &mut NoWrappers).unwrap().topology;
+        assert_eq!(topology_line(&options), topology_line(&Options { topology: given, stop_at_epoch: None }));
+        assert_eq!(topology_line(&options), format!("topology {}/b512/r64/v1", told.partition.iter().map(u64::to_string).collect::<Vec<_>>().join(",")));
+    }
+}
+
+/// A stand-in for the binary: a shell script that changes the arguments and then becomes the card year.
+fn stand_in(name: &str, script: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let path = scratch(&format!("stand-in-{name}")).join("card-year");
+    std::fs::write(&path, format!("#!/bin/bash\n{}\n", script.replace("EXE", EXE))).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    path
+}
+
+// @spec NC-GYM-CARD-PROOF-1108, NC-GYM-CARD-PROOF-1106
+#[test]
+fn a_card_year_that_runs_every_life_in_one_stage_or_names_no_topology_fails_the_case_by_name() {
+    let case = "P2-epoch25-from24-call5-whole-restore3-partition2,1";
+    let run = |name: &str, script: &str| {
+        let binary = stand_in(name, script);
+        attack(&CardYear::new(&SuiteContext { binary, ..context(&format!("stood-{name}"), Some(case)) }).unwrap(), Scale::Fast, Some(case)).unwrap()
+    };
+    let sound = run("sound", r#"exec "EXE" "$@""#);
+    assert!(sound.passed(), "{}", sound.render());
+    for (name, script) in [
+        ("one-stage", r#"exec "EXE" "${@/@2,1\//@3/}""#),
+        ("silent", r#"exec "EXE" "$@" 2> >(grep -v '^topology ' >&2)"#),
+    ] {
+        let report = run(name, script);
+        assert!(!report.passed() && report.failures.iter().any(|f| f.contains(case) && f.contains(PARTITION)), "{name}: {}", report.render());
+        // The outputs are right, so nothing else would have shown it.
+        assert_eq!(report.failures.len(), 1, "{name}: {}", report.render());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1109
+#[test]
+fn a_life_that_stops_early_and_a_raw_one_name_their_topology_too() {
+    let p2 = payment_cases().into_iter().find(|case| case.id == "P2").unwrap();
+    for (n, more) in [&["--stop-at-epoch", "2"][..], &["--raw"]].into_iter().enumerate() {
+        let dir = scratch(&format!("short-life-{n}"));
+        p2.stream.write(&dir, "p2").unwrap();
+        // `--raw` is `assemble` alone, which makes no sinks.
+        for sink in [files::EGRESS, files::DLQ] {
+            std::fs::write(dir.join(sink), []).unwrap();
+        }
+        let plan = "finish@1,2/b512/r64/v0+0,0,0x0000000000000000";
+        let ended = Command::new(EXE).arg("life").arg(&dir).args(["--plan", plan, "--life", "1"]).args(more).output().unwrap();
+        let said = String::from_utf8(ended.stderr).unwrap();
+        assert_eq!((ended.status.code(), said.lines().filter(|l| *l == "topology 1,2/b512/r64/v0").count()), (Some(0), 1), "{more:?}: {said}");
+    }
 }
