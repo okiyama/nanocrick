@@ -372,6 +372,14 @@ fn a_life_has_tails_below_512_bytes_that_are_one_stream_split_between_egress_and
             assert_eq!(q, stream[egress..egress + dlq], "{egress}, {dlq}");
         }
     }
+
+    // The longest tails, from another seed: bytes 480 to 487 of the stream end egress, 488 to 495 begin the DLQ tail and 991 to 998 end it.
+    let (e, q) = tail_bytes(&Tail { egress: 488, dlq: 511, fill_seed: 0xABCD });
+    assert_eq!((e.len(), q.len()), (488, 511));
+    assert_eq!(e[..8], [0x6c, 0x3c, 0xa0, 0x6d, 0xb4, 0x74, 0x40, 0x7f]);
+    assert_eq!(e[480..], [0x10, 0x16, 0x32, 0xef, 0x16, 0x45, 0xd8, 0x67]);
+    assert_eq!(q[..8], [0xe8, 0x75, 0xc5, 0xc1, 0xba, 0x6f, 0x6d, 0x3b]);
+    assert_eq!(q[503..], [0x9e, 0xd3, 0x4c, 0x17, 0x10, 0xc3, 0x28, 0x64]);
 }
 
 // @spec NC-GYM-CARD-PROOF-446
@@ -427,6 +435,11 @@ fn is_write(call: &str) -> bool {
     call == "write_at" || call == "header"
 }
 
+/// Every cut within the 128 meaningful bytes of a header write, and cuts in the zeros after them.
+fn header_cuts() -> impl Iterator<Item = u64> {
+    (0..=128).chain([129, PAGE / 2, PAGE - 1])
+}
+
 /// The calls of a commit that writes every page, from the table of §5.3, and the ordinal of the installing one.
 fn commit_calls(kind: CommitKind) -> (&'static [&'static str], usize) {
     match kind {
@@ -479,6 +492,7 @@ fn a_commit_kill_leaves_the_new_epoch_from_the_installing_call_on_and_the_one_be
 // @spec NC-GYM-CARD-PROOF-444
 #[test]
 fn the_survivor_of_a_commit_kill_follows_the_name_of_the_call_and_not_its_number() {
+    assert_eq!(CLOSING_SYNC, "sync_header");
     // Scattered dirty pages make more writes, so the header of a cached commit can be call 40 or call 6.
     for n in [6, 9, 15, 40] {
         assert_eq!(after_commit(5, 1, &write(70, n, "header", PAGE, PAGE)), 5, "header at {n}");
@@ -509,7 +523,7 @@ fn evidence_that_names_no_call_of_the_planned_commit_is_an_error() {
 #[test]
 fn a_torn_write_of_a_creation_commit_leaves_the_epoch_before_even_with_all_128_header_bytes() {
     for (g, before) in [(1, 0), (2, 0), (2, 1)] {
-        for cut in 0..=128 {
+        for cut in header_cuts() {
             assert_eq!(after_commit(g, before, &write(id(g), 7, "header", PAGE, cut)), g - 1, "epoch {g}, header cut at {cut}");
         }
         for cut in [0, 1, PAGE / 2, PAGE - 1] {
@@ -532,12 +546,12 @@ fn a_torn_slot_or_trailer_write_in_place_leaves_the_epoch_before() {
 #[test]
 fn a_torn_header_from_the_cache_installs_the_epoch_when_the_old_header_two_epochs_back_ends_alike() {
     // Epoch 4 over the header of epoch 2: bytes 126 and 127 are the same in both, byte 125 is not.
-    for cut in 0..=128 {
+    for cut in header_cuts() {
         let expected = if cut >= 126 { 4 } else { 3 };
         assert_eq!(after_commit(4, 2, &write(50, 9, "header", PAGE, cut)), expected, "epoch 4, cut at {cut}");
     }
     // Epoch 5 over the header of epoch 3, whose last byte differs.
-    for cut in 0..=128 {
+    for cut in header_cuts() {
         let expected = if cut >= 128 { 5 } else { 4 };
         assert_eq!(after_commit(5, 1, &write(70, 9, "header", PAGE, cut)), expected, "epoch 5, cut at {cut}");
     }
@@ -547,12 +561,12 @@ fn a_torn_header_from_the_cache_installs_the_epoch_when_the_old_header_two_epoch
 #[test]
 fn a_torn_header_of_a_rewrite_installs_the_epoch_when_the_bytes_not_written_are_zeros() {
     // Bytes of epoch 4's header: 126 is 0x7E, 127 is 0. The file was cut before, so the header of epoch 2 is gone.
-    for cut in 0..=128 {
+    for cut in header_cuts() {
         let expected = if cut >= 127 { 4 } else { 3 };
         assert_eq!(after_commit(4, 3, &write(50, 11, "header", PAGE, cut)), expected, "epoch 4, cut at {cut}");
     }
     // Epoch 3's last byte is 0x33.
-    for cut in 0..=128 {
+    for cut in header_cuts() {
         let expected = if cut >= 128 { 3 } else { 2 };
         assert_eq!(after_commit(3, 2, &write(30, 11, "header", PAGE, cut)), expected, "epoch 3, cut at {cut}");
     }
@@ -562,9 +576,12 @@ fn a_torn_header_of_a_rewrite_installs_the_epoch_when_the_bytes_not_written_are_
 #[test]
 fn a_restore_kill_leaves_the_epoch_being_restored() {
     for before in 0..=5 {
-        for (phase, ordinal, call) in [(Phase::Restore, 0, "remove"), (Phase::Restore, 16, "restore_sidecar"), (Phase::After, 19, "pull")] {
+        // Until its restore ends, a life has restored nothing and its evidence says epoch 0.
+        for (phase, epoch_id, ordinal, call) in
+            [(Phase::Restore, 0, 0, "remove"), (Phase::Restore, 0, 16, "restore_sidecar"), (Phase::After, id(before), 19, "pull")]
+        {
             let k = kill(KillClass::Restore, id(before), ordinal, Cut::Whole);
-            assert_eq!(predicted_survivor(&k, &evidence(phase, id(before), ordinal, call), before, &timeline()), Ok(before), "{call} after {before}");
+            assert_eq!(predicted_survivor(&k, &evidence(phase, epoch_id, ordinal, call), before, &timeline()), Ok(before), "{call} after {before}");
         }
     }
 }
@@ -640,7 +657,11 @@ fn a_plan_is_read_into_the_values_it_names() {
     let after = parsed("restore:16:after:-@3/b1/r1/v0+0,0,0x0000000000000000").kill.unwrap();
     assert_eq!(after, Kill { class: KillClass::Restore, epoch_id: 16, index: KillIndex::After, cut: Cut::Whole });
     for (name, class) in ["commit", "restore", "source", "egress", "dlq", "tick"].into_iter().zip(CLASSES) {
-        assert_eq!(parsed(&format!("{name}:1:2:3@3/b1/r1/v0+0,0,0x0000000000000000")).kill, Some(kill(class, 1, 2, Cut::Bytes(3))));
+        let (text, cut) = match class {
+            KillClass::Commit | KillClass::Egress | KillClass::Dlq => ("3", Cut::Bytes(3)),
+            KillClass::Restore | KillClass::Source | KillClass::Tick => ("-", Cut::Whole),
+        };
+        assert_eq!(parsed(&format!("{name}:1:2:{text}@3/b1/r1/v0+0,0,0x0000000000000000")).kill, Some(kill(class, 1, 2, cut)));
     }
     let t = PlanTopology { partition: vec![1, 2], batch: 64, ring: 4, verify: true }.to_topology();
     assert_eq!((t.partition, t.batch_size, t.ring_capacity, t.verify_ownership), (Some(vec![1, 2]), Some(64), Some(4), true));
@@ -648,7 +669,7 @@ fn a_plan_is_read_into_the_values_it_names() {
 
 // @spec NC-GYM-CARD-PROOF-119
 #[test]
-fn a_text_outside_the_grammar_is_a_usage_error() {
+fn a_text_outside_the_grammar_or_a_field_that_does_not_fit_its_class_is_a_usage_error() {
     let rest = "@3/b1/r1/v0+0,0,0x0000000000000000";
     let kills = [
         "",
@@ -692,6 +713,18 @@ fn a_text_outside_the_grammar_is_a_usage_error() {
         "egress:1:2:~3",
         "dlq:1:2:~3",
         "tick:1:2:~3",
+        // Fields that do not fit the row of their class.
+        "restore:1:2:3",
+        "source:1:2:3",
+        "tick:1:2:3",
+        "egress:1:2:-",
+        "dlq:1:2:-",
+        "egress:1:2:128",
+        "dlq:1:2:500",
+        "commit:1:after:5",
+        "commit:1:after:~5",
+        "restore:1:after:5",
+        "commit:1:2:18446744073709551616",
         " finish",
         "finish ",
         "commit:1: 2:-",
@@ -735,6 +768,11 @@ fn a_text_outside_the_grammar_is_a_usage_error() {
         "@3/b1/r1/v2+0,0,0x0000000000000000",
         "@3/b1/r1/v01+0,0,0x0000000000000000",
         "@3/b1/r1/v0/+0,0,0x0000000000000000",
+        "@18446744073709551616/b1/r1/v0+0,0,0x0000000000000000",
+        "@3/b18446744073709551616/r1/v0+0,0,0x0000000000000000",
+        "@3/b1/r18446744073709551616/v0+0,0,0x0000000000000000",
+        "@3/b1/r1/v0+18446744073709551616,0,0x0000000000000000",
+        "@3/b1/r1/v0+0,18446744073709551616,0x0000000000000000",
         "@3/b1/r1/v0@3/b1/r1/v0+0,0,0x0000000000000000",
         "@3/b1/r1/v0+0,0,0x0000000000000000+0,0,0x0000000000000000",
     ];
@@ -754,7 +792,8 @@ fn explicit_plans_that_do_not_end_in_finish_get_a_finishing_life_with_defaults_a
     let end = parsed("finish@1,2/b64/r4/v0+0,77,0x03d1b2c4e5f60718");
     let added = parsed("finish@3/b4096/r1024/v0+0,0,0x0000000000000000");
     assert_eq!(with_finish(vec![a.clone()]), vec![a.clone(), added.clone()]);
-    assert_eq!(with_finish(vec![a.clone(), a.clone()]), vec![a.clone(), a.clone(), added]);
+    assert_eq!(with_finish(vec![a.clone(), a.clone()]), vec![a.clone(), a.clone(), added.clone()]);
+    assert_eq!(with_finish(Vec::new()), vec![added]);
     assert_eq!(with_finish(vec![a.clone(), end.clone()]), vec![a, end], "a given finish stays as it is");
 }
 
@@ -824,7 +863,7 @@ fn the_kill_list_shows_a_drawn_cut_as_the_bytes_written_or_a_dash() {
         ("commit:50:9:~257", write(50, 9, "header", PAGE, 128), "commit:50:9:128"),
         ("commit:50:9:~256", write(50, 9, "header", PAGE, PAGE), "commit:50:9:-"),
         ("commit:50:2:~115", evidence(Phase::Commit, 50, 2, "exists"), "commit:50:2:-"),
-        ("egress:50:6:44", evidence(Phase::Egress, 30, 6, "push"), "egress:50:6:44"),
+        ("egress:50:6:44", Evidence { write: Some((768, 128, 44)), ..evidence(Phase::Egress, 30, 6, "push") }, "egress:50:6:44"),
     ];
     for (planned, e, printed) in cases {
         assert_eq!(resolved(&parsed(&format!("{planned}{rest}")), Some(&e)).to_string(), format!("{printed}{rest}"));
@@ -840,6 +879,7 @@ fn the_kill_list_shows_an_index_past_the_last_call_as_after() {
     for (planned, epoch_id, calls, printed) in [
         ("commit:50:15:~115", 50, 11, "commit:50:after:-"),
         ("commit:50:11:-", 50, 11, "commit:50:after:-"),
+        ("commit:50:15:57", 50, 11, "commit:50:after:-"),
         ("restore:20:19:-", 20, 17, "restore:20:after:-"),
         ("restore:20:after:-", 20, 17, "restore:20:after:-"),
     ] {
@@ -874,7 +914,8 @@ fn model_evidence(k: &Kill, before: u64, t: &Timeline) -> Evidence {
         _ => {
             let KillIndex::At(n) = k.index else { panic!("{k:?}") };
             let end_of_stream = k.class == KillClass::Source && n == t.records - 1;
-            return evidence(phase, if end_of_stream { k.epoch_id } else { id_of(g - 1) }, n, "record call");
+            let write = if let Cut::Bytes(cut) = k.cut { Some((n * 128, 128, cut)) } else { None };
+            return Evidence { write, ..evidence(phase, if end_of_stream { k.epoch_id } else { id_of(g - 1) }, n, "record call") };
         }
     };
     let n = match k.index {
@@ -883,7 +924,8 @@ fn model_evidence(k: &Kill, before: u64, t: &Timeline) -> Evidence {
     };
     let call = calls[n as usize];
     if !is_write(call) {
-        return evidence(phase, k.epoch_id, n, call);
+        // Nothing has been restored in this life until its restore ends.
+        return evidence(phase, if k.class == KillClass::Restore { 0 } else { k.epoch_id }, n, call);
     }
     let written = match k.cut {
         Cut::Whole => PAGE,
@@ -1042,13 +1084,17 @@ fn a_seeded_run_lands_where_planned_prints_one_list_twice_and_replays_from_it() 
     let seeded = || KillChoice::Seeded { seed: 1, kills: 25 };
     let (first, dir) = real_run("seeded", seeded());
     assert_eq!(first.end.failed, Vec::<String>::new());
-    for l in first.lives.iter().filter(|l| l.evidence.is_some()) {
+    for (j, l) in first.lives.iter().enumerate().filter(|(_, l)| l.evidence.is_some()) {
         let (k, e) = (l.plan.kill.unwrap(), l.evidence.as_ref().unwrap());
         if let KillIndex::At(n) = k.index {
             assert_eq!(e.ordinal, n, "{}", l.plan);
         }
-        if let Cut::Bytes(cut) = k.cut {
-            assert_eq!(e.write.unwrap().2, cut, "{}", l.plan);
+        // The listed cut of a commit kill may come from the evidence, so the bytes are compared with the draw itself.
+        let d3 = draws(1, j as u64)[3];
+        match (k.class, e.phase, e.write) {
+            (KillClass::Commit, Phase::Commit, Some((_, length, written))) => assert_eq!(written, drawn_cut(d3, &e.call, length).unwrap_or(length), "{}", l.plan),
+            (KillClass::Egress | KillClass::Dlq, _, write) => assert_eq!(write.unwrap().2, d3 % 128, "{}", l.plan),
+            _ => {}
         }
     }
     let list = kill_list(&first.lives);
