@@ -16,6 +16,10 @@ use nc_gym_card::wire::{self, fields, legs, response, state, Field, Leg, RunCons
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 
+/// Rules version 2.
+#[path = "settle/payments.rs"]
+mod payments;
+
 const HOUR: u64 = 3_600 * SECOND_NS;
 /// 2028-01-01.
 const JAN_1: u32 = 21_184;
@@ -50,8 +54,9 @@ fn date(year: u32, month: u32, day: u32) -> u32 {
 /// One changed field: slot, field name, new value.
 type Change = (u32, &'static str, i128);
 
+/// By the field tables of rules version 2, which begin with the fields of version 1.
 fn field_of(kind: SlotKind, name: &str) -> &'static Field {
-    fields(kind, 1).iter().find(|f| f.name == name).unwrap_or_else(|| panic!("{} has no field {name}", kind.name()))
+    fields(kind, 2).iter().find(|f| f.name == name).unwrap_or_else(|| panic!("{} has no field {name}", kind.name()))
 }
 
 fn read(slot: &[u8], f: &Field) -> i128 {
@@ -203,7 +208,7 @@ impl Run {
                 continue;
             }
             let kind = self.kind(slot as u32);
-            let named = fields(kind, 1).iter().filter(|f| g[f.range()] != w[f.range()]);
+            let named = fields(kind, 2).iter().filter(|f| g[f.range()] != w[f.range()]);
             lines.extend(named.map(|f| format!("slot {slot} {}.{}: {}, expected {}", kind.name(), f.name, read(g, f), read(w, f))));
             let bytes: Vec<_> = (0..64).filter(|&i| g[i] != w[i]).collect();
             lines.push(format!("slot {slot} {}: bytes {bytes:?} differ", kind.name()));
