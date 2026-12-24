@@ -113,6 +113,9 @@ pub const ASSERTIONS: &[Assertion] = &[
     raw("PROOF-339", 1, "the bare engine resumes from an untagged image"),
     guarded("PROOF-340", 1, "an untagged image is refused with CARD-E-IMAGE-UNTAGGED, which names --fresh"),
     guarded("PROOF-341", 1, "run --fresh gives what the oracle predicts"),
+    shows("B-012", "PROOF-651", 1, "the bare engine resumes from an image of epoch 0 to the right outputs"),
+    shows("B-012", "PROOF-652", 1, "with a moved offset too, and the approval jumped over is not in egress"),
+    guarded("PROOF-653", 2, "an image of epoch 0 is refused with CARD-E-IMAGE-FOREIGN"),
 ];
 
 fn assertion(spec: &str) -> Option<&'static Assertion> {

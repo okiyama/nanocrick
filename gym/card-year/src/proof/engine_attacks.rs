@@ -1,5 +1,5 @@
 // lane: proof-attacks
-//! Attacks N1 to N12, which need no payment rule (`proof-design.md` §10).
+//! Attacks N1 to N13, which need no payment rule (`proof-design.md` §10).
 //!
 //! Each attack is made twice: raw, against the pipeline `assemble` builds, and guarded, against
 //! `card-year run`. The two have verdicts of their own. A raw half fails when the engine no longer shows
@@ -26,7 +26,7 @@ use judge::CaseEnd;
 use pair::Pairing;
 use sides::CardYear;
 
-/// `attack engine` (PROOF-301 to PROOF-341, PROOF-495 to PROOF-508).
+/// `attack engine` (PROOF-301 to PROOF-341, PROOF-495 to PROOF-508, PROOF-651 to PROOF-653).
 // @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302, NC-GYM-CARD-PROOF-303, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-507, NC-GYM-CARD-PROOF-753
 pub fn engine(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let only = context.case.as_deref();
