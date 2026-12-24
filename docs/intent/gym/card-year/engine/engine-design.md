@@ -70,7 +70,14 @@ A mask holds for every slot of the table, whatever the slot's kind, so the masks
 
 Applies the application checks that `rules-design.md` §3.4 lists for the run's `R` and nothing else. It returns `REJECT` when one fails and `PASS` otherwise. It reads the record and the run constants, never a slot, and writes nothing. That satisfies the rule that a rejection precedes every write (`NC-CORE-ABI-053`), and it means the later operators see only well addressed legs.
 
-The checks need no division: the block of account `a = account_slot − 1` starts at `approval(a, 0)`, and the leg is well addressed when `approval_slot` lies in the `N` slots from there. A `PAYMENT` is well addressed when its `account_slot` is an AUTH slot and `account_slot + A = domain_id`. The sum is exact, in a width that holds it for any `u32`. The difference `domain_id − A` is not used, since it underflows for a slot below `A`.
+The checks need no division: the block of account `a = account_slot − 1` starts at `approval(a, 0)`, and the leg is well addressed when `approval_slot` lies in the `N` slots from there.
+
+The address of a `PAYMENT` takes two conditions, in the places the rules give them:
+
+1. `domain_id` is a LEDGER slot, `1 + A ..= 2A` (test 4 of `rules-design.md` §3.4);
+2. `account_slot + A = domain_id`, computed exactly (test 9 there), in a width that holds the sum for any `u32`. The difference `domain_id − A` is not used, since it underflows for a slot below `A`.
+
+They are two tests in the code as well, and `card.edge` has no third one on `account_slot` alone: together the two already make it the AUTH slot of the same account. A third would hide a missing first, because it rejects whatever the first is there to reject. Each failure is a `REJECT` at index 0, so the dead letter has reason 11 and `dlq_op_index = 0`, as for every other test of §3.4.
 
 ### 3.2 `card.network`
 
