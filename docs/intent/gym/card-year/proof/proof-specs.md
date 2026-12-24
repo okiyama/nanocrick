@@ -675,6 +675,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-670** — When `card-year measure` reports the clock, it shall give as its step the smallest non-zero difference between two successive readings made during the command.
 - [ ] **NC-GYM-CARD-PROOF-671** — Where `--world year` is given, `card-year measure` shall measure P1 to P5 over the world parameter set `year`.
 - [ ] **NC-GYM-CARD-PROOF-672** — Where `--world year` is given, `card-year measure` shall accept one run or more, give the median, the minimum and the maximum over the runs, and state the number of runs beside each number.
+- [ ] **NC-GYM-CARD-PROOF-675** — When `card-year measure` writes the table of the answer latency at the default batch size, it shall write above it from which event to which the latency runs, that an answer waits for every settlement call and commit ahead of it in its pull, that the figure is a property of the batch size in a replay and not a cardholder's wait, and that the figure at batch size 1 is that of the decision itself.
 
 ### Evidence files
 
