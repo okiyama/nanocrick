@@ -730,8 +730,13 @@ impl PaymentModel for Damaged {
 
 /// The records of `golden` with its parameters.
 fn golden() -> EdgeStream {
-    let dir = scratch("golden");
-    let stream = fixtures::Stream::load("golden", &dir).unwrap();
+    fixture("golden")
+}
+
+/// The records of a fixture of version 1 with its parameters.
+fn fixture(name: &str) -> EdgeStream {
+    let dir = scratch(name);
+    let stream = fixtures::Stream::load(name, &dir).unwrap();
     let p = &stream.manifest.params;
     EdgeStream {
         accounts: p.accounts,
@@ -777,6 +782,68 @@ fn a_model_that_differs_between_the_versions_in_an_outcome_or_another_field_is_f
     }
     for byte in [LEDGER * 64 + 56, STATEMENT_0 * 64 + 41, STATEMENT_0 * 64 + 44, STATEMENT_0 * 64 + 47] {
         assert_eq!(run(|_, _| {}, Some(byte)), None, "byte {byte}");
+    }
+}
+
+/// What the pipeline makes of a stream under the run tag 1, which no manifest can give to both versions: its chain and
+/// its settlement over files in memory, stopped once at each barrier for the table and run once whole for the sinks.
+fn pipeline_with_tag_1(stream: &EdgeStream) -> Outputs {
+    use nc_dst::scenario::{bytes_of, export, BASE};
+    use nc_dst::{SimSink, SimSource, SimStorage, SimWorld, SinkKind};
+    let constants = stream.constants(1).unwrap();
+    let run = |stop_at: Option<u64>| {
+        let world = SimWorld::new();
+        let source = SimSource::new(&world, stream.records.clone().into());
+        let (source, settlement) = crate::settle::Settlement::with_source(constants, source);
+        let mut builder = nanocrick::Pipeline::builder()
+            .layout(crate::wire::LAYOUT_ID)
+            .profile(crate::wire::PROFILE_ID)
+            .slot_count(constants.slot_count())
+            .operators(crate::ops::chain(&constants))
+            .tick_handler(settlement)
+            .source(source)
+            .sink(SimSink::new(&world, SinkKind::Egress))
+            .dlq(SimSink::new(&world, SinkKind::Dlq))
+            .storage(SimStorage::new(&world))
+            .savepoint(BASE);
+        if let Some(epoch) = stop_at {
+            builder = builder.stop_at_epoch(epoch);
+        }
+        builder.build().unwrap().run().unwrap();
+        world
+    };
+    let mut outputs = Outputs::default();
+    for barrier in stream.records.iter().filter(|r| r.status_flag == CHECKPOINT) {
+        let image = Image::from_bytes(&export(&run(Some(barrier.sequence_id))).unwrap().0).unwrap();
+        // A hostile stream has a CHECKPOINT that commits nothing; the run then stops at the next one that does.
+        assert!(image.header.epoch_id >= barrier.sequence_id);
+        outputs.tables.insert(image.header.epoch_id, image.slots);
+    }
+    let world = run(None);
+    let whole = world.lock();
+    (outputs.egress, outputs.dlq) = (bytes_of(&whole.egress), bytes_of(&whole.dlq));
+    outputs
+}
+
+// @spec NC-GYM-CARD-RULES-WIRE-125
+#[test]
+fn the_pipeline_runs_a_stream_without_payments_alike_under_both_versions_with_the_same_run_tag() {
+    // `short` ends before a due day, so of the three fields only the minimum can differ in it; P0 has both marks.
+    let streams = [("short", fixture("short"), 1), ("hostile-short", fixture("hostile-short"), 1), ("P0", case("P0").stream, 3)];
+    for (name, stream, fields_that_differ) in streams {
+        assert!(stream.records.iter().all(|r| is_control(r) || r.category_code != 5), "{name} has a payment");
+        let constants = stream.constants(1).unwrap();
+        let (one, two) = (pipeline_with_tag_1(&stream.at_version(1)), pipeline_with_tag_1(&stream.at_version(2)));
+        assert!(one.tables.len() > 1 && !one.egress.is_empty(), "{name}");
+        assert_eq!(one.dlq.is_empty(), name != "hostile-short", "{name}");
+        let but = [(SlotKind::Statement, "flags"), (SlotKind::Statement, "minimum_due"), (SlotKind::Ledger, "past_due")];
+        assert_eq!(difference_but_for(&constants, &one, &two, 0, &but), None, "{name}");
+        // Without leave for one of them the runs differ, so these are two runs and not one.
+        let needed = (0..3).filter(|&i| {
+            let others: Vec<_> = but.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, field)| *field).collect();
+            difference_but_for(&constants, &one, &two, 0, &others).is_some()
+        });
+        assert_eq!(needed.count(), fields_that_differ, "{name}");
     }
 }
 
