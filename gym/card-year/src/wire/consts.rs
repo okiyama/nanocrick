@@ -110,9 +110,11 @@ pub const ACCOUNT_IS_OPEN: u8 = 1;
 /// `STATEMENT.status` of a cut statement; 0 is "not cut" (§4.5, HR-21).
 pub const STATEMENT_IS_CUT: u8 = 1;
 /// `LEDGER.past_due` of an account whose last statement failed its due test; 0 otherwise (§4.4; WIRE-140). Version 2.
+// @spec NC-GYM-CARD-RULES-WIRE-140
 pub const ACCOUNT_IS_PAST_DUE: u8 = 1;
 
 /// Bits of `STATEMENT.flags` (§4.5; WIRE-139). Version 2.
+// @spec NC-GYM-CARD-RULES-WIRE-139
 pub mod statement_flags {
     /// The statement before this one failed its due test.
     pub const PAST_DUE: u8 = 1 << 0;
