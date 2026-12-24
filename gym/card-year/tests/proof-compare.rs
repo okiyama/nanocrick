@@ -125,7 +125,11 @@ fn a_finished_run_of_a_clean_and_of_a_hostile_stream_agrees_with_the_oracle_at_e
         let dir = finished(&format!("agrees-{fixture}"), fixture);
         let e = compare_epochs(&dir, "all");
         assert_eq!(e.code, 0, "{}", e.text);
-        assert!(e.text.contains("epochs compared: "), "{}", e.text);
+        // Every barrier the run committed, each once: `epochs.tsv` of an uninterrupted run has one line for each.
+        let lines = std::fs::read_to_string(dir.join("epochs.tsv")).unwrap();
+        let ids: Vec<&str> = lines.lines().filter(|l| l.starts_with("epoch")).map(|l| l.split('\t').nth(3).unwrap()).collect();
+        assert!(if fixture == "short" { ids.len() == 9 } else { !ids.is_empty() }, "{lines}");
+        assert!(e.text.contains(&format!("epochs compared: {}   ({})", ids.len(), ids.join(", "))), "{}", e.text);
     }
 }
 
@@ -176,9 +180,16 @@ fn the_kept_image_is_taken_before_the_savepoint_pair() {
     alter_slot(&kept(&dir, 9), 1, 63);
     let e = compare_epochs(&dir, "9");
     assert!(e.code == 1 && e.text.contains("slot 1, AUTH, account 0"), "{}", e.text);
-    // Without it the pair, which holds the true image, is.
+    // Without it the pair is: a change in the pair's image of the epoch shows, which one made again would not have.
     std::fs::remove_file(kept(&dir, 9)).unwrap();
     assert_eq!(compare_epochs(&dir, "9").code, 0);
+    for name in ["sp.a", "sp.b"] {
+        if header(&std::fs::read(dir.join(name)).unwrap()).epoch_id == 9 {
+            alter_slot(&dir.join(name), 2, 63);
+        }
+    }
+    let e = compare_epochs(&dir, "9");
+    assert!(e.code == 1 && e.text.contains("slot 2, AUTH, account 1"), "{}", e.text);
 }
 
 // @spec NC-GYM-CARD-PROOF-476
@@ -222,7 +233,7 @@ fn an_epoch_without_an_epoch_line_ends_with_2_and_is_named() {
 
 // ---- the inputs, refused through `run::check_inputs` ----
 
-// @spec NC-GYM-CARD-PROOF-533, NC-GYM-CARD-PROOF-535
+// @spec NC-GYM-CARD-PROOF-533
 #[test]
 #[ignore = "needs lane run-start, and every lane that makes a run"]
 fn an_ingress_that_is_not_the_manifests_is_refused_before_anything_else_is_read() {
@@ -318,4 +329,6 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier() {
     let report = compare::oracle(&SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch, case: None }).unwrap();
     assert!(report.passed(), "{}", report.render());
     assert_eq!((report.cases_passed, report.cases_failed), (5, 0));
+    // Every barrier, not only the last: `short` has 9.
+    assert!(report.notes.iter().any(|n| n.starts_with("short: 9 epochs compared")), "{:?}", report.notes);
 }

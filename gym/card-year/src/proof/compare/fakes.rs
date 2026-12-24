@@ -10,6 +10,7 @@ use crate::proof::ProofError;
 use crate::wire::SlotId;
 use nanocrick::SavepointHeader;
 use nc_gym_card_oracle::{DeadLetter, Outcome};
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::io::Read;
 
@@ -24,6 +25,9 @@ pub const APPROVED: u16 = 2;
 pub const RECORDED: u16 = 3;
 pub const CLEARED: u16 = 4;
 pub const MALFORMED: u16 = 99;
+
+/// A TICK above this time is accepted and not effective, as one after the end of the range is by the rules.
+pub const LATEST: u64 = 1_000_000;
 
 /// The plan `A = 2`, `C = 1`, `N = 4`: 15 slots.
 pub struct Plan;
@@ -80,11 +84,13 @@ pub struct FakeModel {
     ended: bool,
     /// Records given to `push`.
     pub pushed: u64,
+    /// Calls of `slots`, which may be costly.
+    pub tables: Cell<u64>,
 }
 
 impl FakeModel {
     pub fn new() -> FakeModel {
-        FakeModel { slots: vec![0; SLOTS as usize * 64], last_epoch: 0, ended: false, pushed: 0 }
+        FakeModel { slots: vec![0; SLOTS as usize * 64], last_epoch: 0, ended: false, pushed: 0, tables: Cell::new(0) }
     }
     fn add(&mut self, slot: u32, offset: usize, width: usize, value: i64) {
         let at = slot as usize * 64 + offset;
@@ -112,9 +118,10 @@ impl PaymentModel for FakeModel {
         let slot = u32::from_le_bytes(record[16..20].try_into().unwrap());
         let amount = u64_at(record, 24) as i64;
         match record[22] {
+            TICK | CHECKPOINT | END if slot != 0 => out.dead_letter = dead(10, 0xFF),
             TICK => {
                 let time = u64_at(record, 8);
-                if time > u64_at(&self.slots, 8) {
+                if time > u64_at(&self.slots, 8) && time <= LATEST {
                     self.slots[8..16].copy_from_slice(&time.to_le_bytes());
                 } else {
                     self.add(0, 24, 4, 1);
@@ -143,6 +150,7 @@ impl PaymentModel for FakeModel {
         SLOTS as u64
     }
     fn slots(&self) -> Vec<u8> {
+        self.tables.set(self.tables.get() + 1);
         self.slots.clone()
     }
     fn record_crc(&self, record: &[u8; 128]) -> u32 {
@@ -200,6 +208,7 @@ impl FakeRun {
                 let mut header: SavepointHeader = nc_abi::bytemuck::Zeroable::zeroed();
                 header.epoch_id = epoch_id;
                 header.slot_count = SLOTS as u64;
+                header.profile_id = crate::wire::PROFILE_ID;
                 header.state_root = state_root;
                 run.images.insert(epoch_id, Ok(Image { header, slots: model.slots() }));
                 run.epochs.epochs.push(EpochLine {
@@ -220,6 +229,10 @@ impl FakeRun {
     pub fn slot(&mut self, epoch_id: u64, slot: u32) -> &mut [u8] {
         let image = self.images.get_mut(&epoch_id).unwrap().as_mut().ok().unwrap();
         &mut image.slots[slot as usize * 64..][..64]
+    }
+    /// The first line of an epoch.
+    pub fn line(&mut self, epoch_id: u64) -> &mut EpochLine {
+        self.epochs.epochs.iter_mut().find(|e| e.epoch_id == epoch_id).unwrap()
     }
     /// As if the run had ended before this epoch was committed; the sinks keep what follows.
     pub fn uncommit(&mut self, epoch_id: u64) {

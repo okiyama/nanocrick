@@ -13,7 +13,7 @@ fn file(name: &str, bytes: &[u8]) -> PathBuf {
     path
 }
 
-// @spec NC-GYM-CARD-PROOF-052, NC-GYM-CARD-PROOF-053
+// @spec NC-GYM-CARD-PROOF-217
 #[test]
 fn a_prediction_lists_barriers_egress_dead_letters_and_ticks_by_ingress_position() {
     let path = file("whole.bin", &stream().concat());
@@ -45,7 +45,7 @@ fn a_prediction_takes_the_complete_records_only() {
     assert_eq!((p.records, model.pushed, p.barriers.len()), (19, 19, 3));
 }
 
-// @spec NC-GYM-CARD-PROOF-052
+// @spec NC-GYM-CARD-PROOF-217
 #[test]
 fn a_record_after_the_end_of_the_stream_is_no_barrier_and_no_tick() {
     let stream = [tick(5), checkpoint(1), end(), tick(9), checkpoint(2)];
@@ -54,7 +54,7 @@ fn a_record_after_the_end_of_the_stream_is_no_barrier_and_no_tick() {
     assert_eq!(p.barriers, [Barrier { position: 1, epoch_id: 1 }]);
 }
 
-// @spec NC-GYM-CARD-PROOF-053
+// @spec NC-GYM-CARD-PROOF-217
 #[test]
 fn an_ingress_that_cannot_be_read_is_an_error_and_not_an_empty_prediction() {
     let path = file("gone.bin", &[]).with_file_name("no-such.bin");
