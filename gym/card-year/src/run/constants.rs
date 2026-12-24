@@ -25,7 +25,7 @@ pub fn run_tag(manifest: &Manifest) -> u64 {
 /// `slot_count` and `RUN_TAG` (§5.1; RUN-002, RUN-003, RUN-098). They come from the parameters; the manifest's lines
 /// `statements_per_account` and `slot_count` are not read. Fails with `CARD-E-MANIFEST` for parameters the
 /// rules refuse, which no manifest returned by the world leaf's reader holds.
-// @spec NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098
+// @spec NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-143, NC-GYM-CARD-ENGINE-RUN-146, NC-GYM-CARD-ENGINE-RUN-149
 pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
     let world = &manifest.params;
     let params = RunParams {
