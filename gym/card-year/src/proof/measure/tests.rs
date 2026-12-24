@@ -1,5 +1,5 @@
 // lane: proof-measure
-use super::bench::{command_line, run, Bench, Sample, StreamFacts, Timed};
+use super::bench::{command_line, run, Bench, Clocks, Sample, StreamFacts, Timed};
 use super::gate::{parse_loadavg, Gate, Machine};
 use super::native::{finished, printed_digest, stream_named, TimedLifeArgs};
 use super::platform::{children_ticks, cpu_model, file_system, is_wsl2, memory_kb, revision, Platform};
@@ -11,7 +11,7 @@ use super::{stream_of, today};
 use crate::proof::args::{MeasureArgs, MeasuredWorld};
 use crate::proof::fixtures::{fixture, make};
 use crate::run::files::INGRESS;
-use crate::proof::probe::Timing;
+use crate::proof::probe::{monotonic_adjusted_ns, monotonic_raw_ns, Timing};
 use crate::proof::{CommandEnd, ProofError};
 use crate::wire::{record, Leg, DAY_NS};
 use crate::world::WorldParams;
@@ -412,6 +412,47 @@ fn durations_come_from_the_raw_clock_of_the_probe_and_the_calendar_clock_is_read
     assert!(native.contains("monotonic_raw_ns()"), "the real runs read no clock of the probe");
 }
 
+// @spec NC-GYM-CARD-PROOF-755
+#[test]
+fn the_seconds_on_both_clocks_and_their_ratio_stand_below_the_clock_for_the_whole_measurement() {
+    let line = |text: &str| {
+        let lines: Vec<&str> = text.lines().collect();
+        let at = lines.iter().position(|l| l.starts_with("- **Clocks compared**")).unwrap_or_else(|| panic!("no such line:\n{text}"));
+        assert!(lines[at - 1].starts_with("- **Clock**"), "{text}");
+        lines[at].to_owned()
+    };
+    let shown = line(&render(&report()));
+    for words in ["274.000 s passed on `CLOCK_MONOTONIC_RAW`", "301.345 s on `CLOCK_MONOTONIC`", "ratio 1.0998", "durations and rates of this section are by the raw clock"] {
+        assert!(shown.contains(words), "{words:?}: {shown}");
+    }
+    // A statement and no check: any ratio is written, rounded to the nearest, also one below 1.
+    for (adjusted_ns, ratio) in [(137_000_000_000, "ratio 0.5000"), (273_990_000_000, "ratio 1.0000"), (2_740_000_000_000, "ratio 10.0000")] {
+        let mut other = report();
+        other.passed.adjusted_ns = adjusted_ns;
+        assert!(line(&render(&other)).contains(ratio), "{ratio}: {}", line(&render(&other)));
+    }
+    // Over the untimed run and all fifteen timed ones, between two readings.
+    let dir = scratch("run-clocks");
+    let mut bench = Scripted::new(&dir, &[10]);
+    bench.run(&args(&dir)).unwrap();
+    let shown = line(bench.written.as_ref().unwrap());
+    assert!(shown.contains("160.000 s passed") && shown.contains("176.000 s on") && shown.contains("ratio 1.1000"), "{shown}");
+    assert_eq!(bench.clocks_read, 2);
+}
+
+// @spec NC-GYM-CARD-PROOF-755
+#[test]
+fn the_two_clocks_are_two_and_neither_goes_back() {
+    let read = || (monotonic_raw_ns(), monotonic_adjusted_ns());
+    let (first, mut last) = (read(), read());
+    for _ in 0..10_000 {
+        let now = read();
+        assert!(now.0 >= last.0 && now.1 >= last.1, "{now:?} after {last:?}");
+        last = now;
+    }
+    assert!(last.0 > first.0 && last.1 > first.1);
+}
+
 // @spec NC-GYM-CARD-PROOF-388
 #[test]
 fn the_raw_clock_never_runs_backwards_and_moves() {
@@ -615,12 +656,13 @@ struct Scripted {
     written: Option<String>,
     kinds: BTreeMap<Timed, u64>,
     rules_version: u32,
+    clocks_read: u32,
 }
 
 impl Scripted {
     fn new(dir: &Path, loads: &[u32]) -> Scripted {
         let machine = Script::new(loads);
-        Scripted { machine, lock: dir.join("lock"), events: vec![], wrong: None, fails: None, timed: 0, written: None, kinds: BTreeMap::new(), rules_version: 1 }
+        Scripted { machine, lock: dir.join("lock"), events: vec![], wrong: None, fails: None, timed: 0, written: None, kinds: BTreeMap::new(), rules_version: 1, clocks_read: 0 }
     }
     fn run(&mut self, args: &MeasureArgs) -> Result<CommandEnd, ProofError> {
         run(args, self, &mut Vec::new())
@@ -668,6 +710,12 @@ impl Bench for Scripted {
     }
     fn clock_step_ns(&mut self) -> Result<u64, ProofError> {
         Ok(7_919)
+    }
+    /// Each timed run and the untimed one take 10 s on the raw clock and 11 s on the other; the clocks start apart.
+    fn clocks(&mut self) -> Clocks {
+        let runs = self.events.iter().filter(|e| e.starts_with("timed") || *e == "untimed").count() as u64;
+        self.clocks_read += 1;
+        Clocks { raw_ns: 5_000_000_000 + runs * 10_000_000_000, adjusted_ns: 900_000_000_000 + runs * 11_000_000_000 }
     }
     fn platform(&mut self) -> Result<Platform, ProofError> {
         Ok(platform())
@@ -849,6 +897,7 @@ fn report() -> Report {
     Report {
         platform: platform(),
         clock_step_ns: 137,
+        passed: Clocks { raw_ns: 274_000_000_000, adjusted_ns: 301_345_200_000 },
         command: "card-year measure --results R.md --runs 3".into(),
         stream: "slice".into(),
         authorizations: 1_000,
@@ -1184,12 +1233,14 @@ fn the_platform_of_this_machine_can_be_read_for_a_relative_and_for_a_linked_dire
     assert_eq!(file_system(mounts, Path::new("/a b/c")).as_deref(), Some("xfs"));
 }
 
-// Whatever the function is called, the constant it hands to the kernel is what counts.
-// @spec NC-GYM-CARD-PROOF-388
+// The number a function hands to the kernel is what counts.
+// @spec NC-GYM-CARD-PROOF-388, NC-GYM-CARD-PROOF-755
 #[test]
-fn the_probe_asks_the_kernel_for_clock_4_which_is_the_raw_one() {
+fn the_probe_asks_the_kernel_for_clock_4_which_is_the_raw_one_and_for_clock_1_which_is_adjusted() {
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof/probe.rs")).unwrap();
-    let code: Vec<&str> = text.lines().filter(|l| !l.trim_start().starts_with("//")).collect();
-    assert!(code.iter().any(|l| l.contains("CLOCK_MONOTONIC_RAW") && l.contains("= 4;")), "no constant");
-    assert!(code.iter().any(|l| l.contains("clock_gettime(CLOCK_MONOTONIC_RAW")), "no call with it");
+    for (function, clock, number) in [("monotonic_raw_ns", "CLOCK_MONOTONIC_RAW", 4), ("monotonic_adjusted_ns", "CLOCK_MONOTONIC", 1)] {
+        assert!(text.contains(&format!("\nconst {clock}: i32 = {number};\n")), "no constant {clock}");
+        assert!(text.contains(&format!("\npub fn {function}() -> u64 {{\n    clock_ns({clock})\n}}\n")), "{function} reads another clock");
+    }
+    assert!(text.contains("clock_gettime(clock, &mut time)"));
 }

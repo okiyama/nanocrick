@@ -54,6 +54,15 @@ pub struct StreamFacts {
     pub rules_version: u32,
 }
 
+/// Readings of the two clocks, or what passed between two of them, in nanoseconds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Clocks {
+    /// `CLOCK_MONOTONIC_RAW`, by which everything is timed.
+    pub raw_ns: u64,
+    /// `CLOCK_MONOTONIC`, whose rate the kernel adjusts.
+    pub adjusted_ns: u64,
+}
+
 /// What makes the runs. The command uses real ones; the tests a script.
 pub trait Bench: Machine {
     /// Makes the stream, or finds it. Nothing is timed.
@@ -64,6 +73,8 @@ pub trait Bench: Machine {
     fn timed(&mut self, kind: Timed) -> Result<Sample, ProofError>;
     /// The step of the clock the runs are timed with, measured now, in nanoseconds (PROOF-670).
     fn clock_step_ns(&mut self) -> Result<u64, ProofError>;
+    /// Both clocks, read now (PROOF-755).
+    fn clocks(&mut self) -> Clocks;
     /// The platform lines.
     fn platform(&mut self) -> Result<Platform, ProofError>;
     /// Writes the section into `--results`.
@@ -72,7 +83,7 @@ pub trait Bench: Machine {
 
 /// The whole command over a bench: usage, lock, the untimed run, the timed runs, the section (PROOF-383 to PROOF-387,
 /// PROOF-520). Any end but a pass leaves `--results` alone.
-// @spec NC-GYM-CARD-PROOF-383, NC-GYM-CARD-PROOF-384, NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-386, NC-GYM-CARD-PROOF-387, NC-GYM-CARD-PROOF-519, NC-GYM-CARD-PROOF-520
+// @spec NC-GYM-CARD-PROOF-383, NC-GYM-CARD-PROOF-384, NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-386, NC-GYM-CARD-PROOF-387, NC-GYM-CARD-PROOF-519, NC-GYM-CARD-PROOF-520, NC-GYM-CARD-PROOF-755
 pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     let lock = args.lock.as_deref().unwrap_or(Path::new(DEFAULT_LOCK));
     let runs = check_request(args, lock)?;
@@ -82,6 +93,7 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
         Err(busy) => return Ok(unavailable(busy)),
     };
     let printed = |e: std::io::Error| ProofError::new(74, format!("standard output: {e}"));
+    let before = bench.clocks();
     let stream = bench.stream()?;
     let platform = bench.platform()?;
     let clock_step_ns = bench.clock_step_ns()?;
@@ -105,6 +117,7 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
             writeln!(out, "timed run {round} of {runs}: {kind:?}").map_err(printed)?;
         }
     }
+    let after = bench.clocks();
     let mut numbers = BTreeMap::new();
     for (key, ..) in TABLES.iter().flat_map(|t| t.rows) {
         let spread = Spread::over(values.get(key).map_or(&[], Vec::as_slice), least_runs(args))?;
@@ -115,6 +128,10 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
     }
     let report = Report {
         clock_step_ns,
+        passed: Clocks {
+            raw_ns: after.raw_ns.saturating_sub(before.raw_ns),
+            adjusted_ns: after.adjusted_ns.saturating_sub(before.adjusted_ns),
+        },
         platform,
         command: command_line(args),
         stream: stream.name,

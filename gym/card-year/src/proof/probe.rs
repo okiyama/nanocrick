@@ -1070,8 +1070,23 @@ impl<T: TickHandler> TickHandler for ProbeTick<T> {
     }
 }
 
+/// The numbers of the two clocks in Linux's `time.h`.
+const CLOCK_MONOTONIC: i32 = 1;
+const CLOCK_MONOTONIC_RAW: i32 = 4;
+
 /// `CLOCK_MONOTONIC_RAW` in nanoseconds; used by the probe's timings and by `measure` only (§12.3).
 pub fn monotonic_raw_ns() -> u64 {
+    clock_ns(CLOCK_MONOTONIC_RAW)
+}
+
+/// `CLOCK_MONOTONIC` in nanoseconds, whose rate the kernel adjusts; `measure` sets it beside the raw clock and times
+/// nothing with it (§12.3).
+pub fn monotonic_adjusted_ns() -> u64 {
+    clock_ns(CLOCK_MONOTONIC)
+}
+
+/// A clock of `clock_gettime(2)`, by its number, in nanoseconds.
+fn clock_ns(clock: i32) -> u64 {
     #[repr(C)]
     struct Timespec {
         seconds: i64,
@@ -1080,10 +1095,9 @@ pub fn monotonic_raw_ns() -> u64 {
     extern "C" {
         fn clock_gettime(clock: i32, time: *mut Timespec) -> i32;
     }
-    const CLOCK_MONOTONIC_RAW: i32 = 4;
     let mut time = Timespec { seconds: 0, nanoseconds: 0 };
     // SAFETY: the pointer is to a live value with the layout of the C `struct timespec` on 64-bit Linux.
-    let failed = unsafe { clock_gettime(CLOCK_MONOTONIC_RAW, &mut time) };
-    assert_eq!(failed, 0, "Linux has had this clock since 2.6.28");
+    let failed = unsafe { clock_gettime(clock, &mut time) };
+    assert_eq!(failed, 0, "Linux has had both clocks since 2.6.28");
     (time.seconds as u64).wrapping_mul(1_000_000_000).wrapping_add(time.nanoseconds as u64)
 }
