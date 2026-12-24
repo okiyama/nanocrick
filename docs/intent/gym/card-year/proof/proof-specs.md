@@ -37,6 +37,11 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-010** — When `card-year report statements --account A` is run on an image, it shall print one line that begins with `statement` for each cut statement of account `A` in that image.
 - [ ] **NC-GYM-CARD-PROOF-011** — When `card-year report decisions --account A` is run on an image, it shall print, for each approval slot of account `A` that has a non-zero byte, one line that begins with `request` and gives the request's response code and state.
 - [ ] **NC-GYM-CARD-PROOF-012** — When `card-year report summary` is run on an image, it shall print the same summary counts that `card-year run` prints for that image.
+- [ ] **NC-GYM-CARD-PROOF-742** — If `sp.a` or `sp.b` of the run directory given to `card-year report` exists and is not a valid savepoint image, then `card-year report` shall print to stdout one line for each such file that names the file.
+- [ ] **NC-GYM-CARD-PROOF-743** — If the image that `card-year report DIR` reports is of an earlier epoch than the greatest epoch id in the `epoch` lines of `epochs.tsv`, then `card-year report` shall print its report, name both epoch ids and exit 1.
+- [ ] **NC-GYM-CARD-PROOF-744** — When `card-year report DIR` prints a report under the condition of PROOF-742 or of PROOF-743, it shall print to stdout the epoch id of the image reported.
+- [ ] **NC-GYM-CARD-PROOF-745** — If the condition of PROOF-742 holds for one savepoint file and that of PROOF-743 does not hold, then `card-year report DIR` shall report the other file's image and exit 0.
+- [ ] **NC-GYM-CARD-PROOF-746** — When neither the condition of PROOF-742 nor that of PROOF-743 holds, `card-year report DIR` shall print the same text that `card-year report IMAGE --manifest FILE` prints for the newest image of the directory and its manifest.
 - [ ] **NC-GYM-CARD-PROOF-533** — Where `card-year compare`, `card-year check` or `card-year report` is given a run directory, it shall call `check_inputs` with default options before it reads an image, a sink or `epochs.tsv`, and end with the error if `check_inputs` returns one.
 - [ ] **NC-GYM-CARD-PROOF-534** — If the run directory given to `card-year compare`, `card-year check` or `card-year report` does not exist, then the command shall exit 66 with the code name `NC-E-INPUT-MISSING` without creating it.
 - [ ] **NC-GYM-CARD-PROOF-535** — If the length or the SHA-256 of an ingress file differs from the manifest it is checked against, then the function of `src/proof/` that checks an ingress file against a manifest shall return an error with the code name `CARD-E-INGRESS-MISMATCH` and the exit code 65.
@@ -55,6 +60,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 ### Run directory
 
 - [ ] **NC-GYM-CARD-PROOF-017** — While `card-year generate`, `card-year mutate`, `card-year run`, `card-year compare` or `card-year export` works on a run directory, it shall hold an exclusive lock on the file `command.lock` in that directory.
+- [ ] **NC-GYM-CARD-PROOF-740** — If a symbolic link in the path given to `card-year run` is turned to another directory after the command has resolved the path, which it does once and before it takes `command.lock`, then `card-year run` shall lock, read and change only files of the directory the path led to when it was resolved.
 - [ ] **NC-GYM-CARD-PROOF-539** — `card-year mutate` shall take no lock in the directory given by `--from`.
 - [ ] **NC-GYM-CARD-PROOF-018** — A process of `card-year life` shall take no lock on `command.lock`.
 - [ ] **NC-GYM-CARD-PROOF-019** — While `card-year run` calls `start`, no handle of the calling process outside `start` shall hold a lock on the file `lock` of the run directory.
@@ -112,6 +118,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-056** — If `card-year run` refuses because both savepoint images are missing, then its message shall name restoring the images and `card-year run --fresh` as the two ways to go on.
 - [ ] **NC-GYM-CARD-PROOF-057** — If `start` returns the error `CARD-E-IMAGE-UNTAGGED`, then the message of `card-year run` shall name `card-year run --fresh`.
 - [ ] **NC-GYM-CARD-PROOF-058** — Where `--fresh` is given, `card-year run` shall remove `sp.a`, `sp.b`, their temporary files, `egress.bin`, `dlq.bin`, `images/`, `export.bin`, `digest.txt` and `epochs.tsv` before it runs.
+- [ ] **NC-GYM-CARD-PROOF-747** — Where `--fresh` is given, `card-year run` shall remove the directory `compare.tmp/` of the run directory before it runs.
 - [ ] **NC-GYM-CARD-PROOF-429** — Where `--fresh` is given, `card-year run` shall remove no file unless `lock_dir` and `check_inputs` both succeeded for the run directory, all its flags agree with the manifest that `check_inputs` returned, and every epoch id in the `LIST` of `--keep-images` is in the barrier list.
 - [ ] **NC-GYM-CARD-PROOF-572** — Where `--fresh` is given, if the run directory holds neither a manifest nor a result of an earlier run, then `card-year run` shall generate the stream its flags name and run it.
 - [ ] **NC-GYM-CARD-PROOF-541** — Where `--fresh` is given, `card-year run` shall call `lock_dir` before it calls `check_inputs`.
@@ -683,6 +690,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-413** — When a suite of `card-year attack` other than `external` runs on a machine with more than one available core, it shall run its cases on more than one thread.
 - [ ] **NC-GYM-CARD-PROOF-414** — The suite `external` shall run one life at a time.
 - [ ] **NC-GYM-CARD-PROOF-415** — If a case of a suite fails or the suite itself fails, then `card-year attack` shall exit 1.
+- [ ] **NC-GYM-CARD-PROOF-741** — If a case of a suite ends with an error, then the suite shall count it as failed and run its other cases.
+- [ ] **NC-GYM-CARD-PROOF-748** — While `card-year attack` runs a suite, it shall hold an exclusive lock on the file `target/tmp/attack-<suite>.lock` under the current directory, from before it empties the suite's scratch directory `target/tmp/attack-<suite>/` until the suite has ended.
+- [ ] **NC-GYM-CARD-PROOF-749** — If the lock file of a suite is locked by another process, then `card-year attack` shall run no case of that suite, leave its scratch directory unchanged, name the lock file on stderr and count the suite as not done, which exits 2 when nothing else failed.
 - [ ] **NC-GYM-CARD-PROOF-416** — When a case of a suite fails, `card-year attack` shall print a command that runs that case alone, except for the suite `external`.
 - [ ] **NC-GYM-CARD-PROOF-524** — Where `--case ID` is given, `card-year attack` shall run only the case with that id and apply no floor and no landed count of other cases.
 - [ ] **NC-GYM-CARD-PROOF-525** — When a round of two processes started at once fails, the command that `card-year attack engine` prints shall be marked `not replayable`.

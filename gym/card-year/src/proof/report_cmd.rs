@@ -4,26 +4,45 @@
 use super::args::{ImageSource, ReportArgs, ReportKind};
 use super::common::print;
 use super::digest::{StateCounts, FLAGS};
-use super::image::{check_belongs, newest, Image, RunTag, UNTAGGED};
+use super::epochs::Epochs;
+use super::image::{check_belongs, damaged, newest, Image, RunTag, UNTAGGED};
 use super::{CommandEnd, ProofError};
-use crate::run::{check_inputs, files, run_constants, Options};
+use super::rundir::EPOCHS;
+use crate::run::{check_inputs, run_constants, Options};
 use crate::wire::{format_date, response, state, ApprovalSlot, RunConstants, StatementSlot, STATEMENT_IS_CUT};
 use crate::world::Manifest;
 use nanocrick::NcError;
 use std::io::Write;
 use std::path::Path;
 
-/// The image to render and its manifest.
-fn read(source: &ImageSource) -> Result<(Image, Manifest), ProofError> {
+/// The image to render and its manifest. Of a run directory it prints the damaged savepoint files and, when the image
+/// may not be the last state committed, which one it is; an image older than the last commit is a failed check
+/// (§2, *A damaged savepoint file under `report`*).
+// @spec NC-GYM-CARD-PROOF-742, NC-GYM-CARD-PROOF-743, NC-GYM-CARD-PROOF-744, NC-GYM-CARD-PROOF-745, NC-GYM-CARD-PROOF-746
+fn read(source: &ImageSource, out: &mut dyn Write, end: &mut CommandEnd) -> Result<(Image, Manifest), ProofError> {
     let refuse = |code, path: &Path, why: &str| Err(NcError::new(code, format!("{}: {why}", path.display())).into());
     match source {
         ImageSource::Dir(dir) => {
             let manifest = check_inputs(dir, &Options::default())?;
-            match newest(dir)? {
-                Some((_, image)) => Ok((image, manifest)),
-                None if [files::IMAGE_A, files::IMAGE_B].iter().any(|name| dir.join(name).exists()) => refuse("NC-E-SAVEPOINT-INVALID", dir, "no savepoint image is valid"),
-                None => refuse("NC-E-INPUT-MISSING", dir, "no savepoint image"),
+            let damaged = damaged(dir)?;
+            for (path, why) in &damaged {
+                print(out, &format!("damaged file {}: {why}\n", path.display()))?;
             }
+            let Some((path, image)) = newest(dir)? else {
+                return match damaged.is_empty() {
+                    false => refuse("NC-E-SAVEPOINT-INVALID", dir, "no savepoint image is valid"),
+                    true => refuse("NC-E-INPUT-MISSING", dir, "no savepoint image"),
+                };
+            };
+            let epoch = image.header.epoch_id;
+            let committed = Epochs::read(dir)?.epochs.iter().map(|line| line.epoch_id).max().filter(|&last| last > epoch);
+            if let Some(last) = committed {
+                end.failed.push(format!("image reported: required epoch {last}, the last that {EPOCHS} records, found epoch {epoch}"));
+            }
+            if committed.is_some() || !damaged.is_empty() {
+                print(out, &format!("reported is epoch {epoch}, from {}\n", path.display()))?;
+            }
+            Ok((image, manifest))
         }
         ImageSource::Image { image: path, manifest } => {
             let manifest = Manifest::read(manifest)?;
@@ -39,7 +58,8 @@ fn read(source: &ImageSource) -> Result<(Image, Manifest), ProofError> {
 /// Renders statements, decisions or the summary counts of an image (PROOF-010 to PROOF-012).
 // @spec NC-GYM-CARD-PROOF-010, NC-GYM-CARD-PROOF-011, NC-GYM-CARD-PROOF-012, NC-GYM-CARD-PROOF-533, NC-GYM-CARD-PROOF-534, NC-GYM-CARD-PROOF-536, NC-GYM-CARD-PROOF-537, NC-GYM-CARD-PROOF-538
 pub fn report(args: &ReportArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
-    let (image, manifest) = read(&args.source)?;
+    let mut end = CommandEnd::default();
+    let (image, manifest) = read(&args.source, out, &mut end)?;
     let tag = check_belongs(&image, &manifest)?;
     let constants = run_constants(&manifest)?;
     let accounts = match args.account {
@@ -57,7 +77,7 @@ pub fn report(args: &ReportArgs, out: &mut dyn Write) -> Result<CommandEnd, Proo
         ReportKind::Summary => text += &StateCounts::of(&image, &constants).render(),
     }
     print(out, &text)?;
-    Ok(CommandEnd::default())
+    Ok(end)
 }
 
 /// A line for each cut statement of the account. Amounts are cents.

@@ -288,7 +288,7 @@ fn export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invali
 fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name() {
     let cwd = scratch("export-into-itself");
     let dir = cwd.join("run");
-    for d in ["sub", "images", "base", "kill-1-2/killed"] {
+    for d in ["sub", "images", "compare.tmp", "base", "kill-1-2/killed"] {
         std::fs::create_dir_all(dir.join(d)).unwrap();
     }
     for f in ["egress.bin", "epochs.tsv", "digest.txt", "ingress.bin", "ingress.manifest", "images/epoch-4.img", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a"] {
@@ -299,7 +299,7 @@ fn export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_na
     let before = tree_but_locks(&dir);
     let own = [
         "ingress.bin", "ingress.manifest", "sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "epochs.tsv", "digest.txt", "lock", "command.lock",
-        "images/epoch-4.img", "images/new.img", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a", "sub/../egress.bin",
+        "images/epoch-4.img", "images/new.img", "compare.tmp/sp.a", "base/ingress.bin", "kill-1-2/kills.txt", "kill-1-2/killed/sp.a", "sub/../egress.bin",
     ];
     for out in own {
         for by in ["run", "link", "./run/../run"] {
@@ -385,13 +385,15 @@ fn the_files_of_a_run_directory_have_the_names_of_the_design() {
 /// Results of an earlier run, and what `--fresh` keeps.
 fn used_directory(name: &str) -> PathBuf {
     let dir = scratch(name);
-    for d in ["images", "base", "kill-7-25/killed", "kill-at-0123456789abcdef"] {
+    for d in ["images", "compare.tmp/images", "base", "kill-7-25/killed", "kill-at-0123456789abcdef"] {
         std::fs::create_dir_all(dir.join(d)).unwrap();
     }
-    for f in REMOVED.iter().chain(KEPT).filter(|f| **f != "images") {
+    for f in REMOVED.iter().chain(KEPT).filter(|f| !["images", "compare.tmp"].contains(f)) {
         std::fs::write(dir.join(f), f.as_bytes()).unwrap();
     }
-    std::fs::write(dir.join("images/epoch-1.img"), b"image").unwrap();
+    for f in ["images/epoch-1.img", "compare.tmp/sp.a", "compare.tmp/images/epoch-1.img"] {
+        std::fs::write(dir.join(f), b"image").unwrap();
+    }
     dir
 }
 /// A tree without the results.
@@ -399,7 +401,7 @@ fn without_results(mut t: Tree) -> Tree {
     t.retain(|path, _| !REMOVED.iter().any(|r| path.starts_with(r)));
     t
 }
-const REMOVED: &[&str] = &["sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "images", "export.bin", "digest.txt", "epochs.tsv"];
+const REMOVED: &[&str] = &["sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "images", "export.bin", "digest.txt", "compare.tmp", "epochs.tsv"];
 const KEPT: &[&str] = &[
     "ingress.bin",
     "ingress.manifest",
@@ -415,7 +417,7 @@ const KEPT: &[&str] = &[
     "notes.txt",
 ];
 
-// @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059
+// @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059, NC-GYM-CARD-PROOF-747
 #[test]
 fn starting_over_removes_every_result_and_keeps_the_stream_its_base_and_past_kill_runs() {
     let dir = used_directory("remove");

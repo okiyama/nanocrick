@@ -9,7 +9,7 @@ use super::suite::{Suite, SuiteContext, SuiteReport};
 use super::{CommandEnd, ProofError};
 use nanocrick::NcError;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Runs one suite: the one place that maps a [`Suite`] to its function.
 pub fn run_suite(suite: Suite, context: &SuiteContext) -> Result<SuiteReport, ProofError> {
@@ -35,7 +35,7 @@ pub(super) fn ended_by(error: &ProofError) -> String {
 
 /// Enters a case that ended with an error. It is a failed case like any other: the suite goes on with the next one,
 /// and the command exits 1. Only an error before the first case ends the suite with its own exit code.
-// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416, NC-GYM-CARD-PROOF-741
 pub(super) fn failed_case(report: &mut SuiteReport, id: &str, error: &ProofError) {
     report.cases_failed += 1;
     let command = format!("card-year attack {} --scale {} --case {id}", report.suite.name(), report.scale.name());
@@ -82,11 +82,24 @@ pub fn attack_with(args: &AttackArgs, out: &mut dyn Write, runner: &mut dyn FnMu
 }
 
 /// Runs one suite in an empty scratch directory: a run directory an earlier one left would be found and resumed.
+/// The lock keeps a second command of the same suite from emptying the directory meanwhile. Its file lies beside the
+/// directory, where the emptying does not reach it.
+// @spec NC-GYM-CARD-PROOF-748, NC-GYM-CARD-PROOF-749
 fn one_suite(suite: Suite, args: &AttackArgs) -> SuiteEnd {
     let error = |what: &Path, e: std::io::Error| ProofError::from(NcError::io(what.display(), e));
+    let tmp = Path::new("target/tmp");
+    let lock_path = tmp.join(format!("attack-{}.lock", suite.name()));
+    let _lock = match std::fs::create_dir_all(tmp).and_then(|()| rundir::lock_file(&lock_path)) {
+        Ok(Some(lock)) => lock,
+        Ok(None) => {
+            let why = format!("suite {}: {} is locked, so another command runs this suite here", suite.name(), lock_path.display());
+            return SuiteEnd { report: None, end: Ok(CommandEnd { unavailable: vec![why], ..CommandEnd::default() }) };
+        }
+        Err(e) => return SuiteEnd { report: None, end: Err(error(&lock_path, e)) },
+    };
     let run = || {
         let binary = std::env::current_exe().map_err(|e| error(Path::new("the running program"), e))?;
-        let scratch = PathBuf::from(format!("target/tmp/attack-{}", suite.name()));
+        let scratch = tmp.join(format!("attack-{}", suite.name()));
         rundir::OsDir.remove(&scratch).and_then(|()| std::fs::create_dir_all(&scratch)).map_err(|e| error(&scratch, e))?;
         run_suite(suite, &SuiteContext { scale: args.scale, binary, scratch, case: args.case.clone() })
     };
