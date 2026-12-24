@@ -34,6 +34,16 @@ pub fn check_images<St: Storage>(
     manifest: &Manifest,
     ingress: &mut dyn Source,
 ) -> Result<Images, NcError> {
+    read_images(storage, base, manifest, ingress).map(|(images, _)| images)
+}
+
+/// [`check_images`] with the headers of the valid images.
+pub(super) fn read_images<St: Storage>(
+    storage: &mut St,
+    base: &Path,
+    manifest: &Manifest,
+    ingress: &mut dyn Source,
+) -> Result<(Images, Vec<SavepointHeader>), NcError> {
     let constants = run_constants(manifest)?;
     let run = RunKey { slot_count: constants.slot_count(), run_tag: constants.run_tag() };
     judge_pair(storage, base, run, ingress).map_err(|r| match r {
@@ -73,7 +83,7 @@ struct ValidImage {
 
 /// [`check_images`] for a run already reduced to its key. Both files are read before either is judged, so a
 /// failed read decides whatever the other image holds.
-fn judge_pair<St: Storage>(storage: &mut St, base: &Path, run: RunKey, ingress: &mut dyn Source) -> Result<Images, Refusal> {
+fn judge_pair<St: Storage>(storage: &mut St, base: &Path, run: RunKey, ingress: &mut dyn Source) -> Result<(Images, Vec<SavepointHeader>), Refusal> {
     let mut exists = false;
     let mut valid = Vec::with_capacity(2);
     for suffix in [".a", ".b"] {
@@ -93,11 +103,12 @@ fn judge_pair<St: Storage>(storage: &mut St, base: &Path, run: RunKey, ingress: 
     for image in &valid {
         judge(image, run, ingress)?;
     }
-    Ok(match (exists, valid.is_empty()) {
+    let images = match (exists, valid.is_empty()) {
         (false, _) => Images::Absent,
         (true, true) => Images::Invalid,
         (true, false) => Images::Valid,
-    })
+    };
+    Ok((images, valid.iter().map(|image| image.header).collect()))
 }
 
 /// The whole file, `None` when there is none.

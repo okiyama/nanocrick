@@ -12,6 +12,7 @@ pub mod error;
 pub mod files;
 pub mod images;
 pub mod inputs;
+pub(crate) mod kind;
 pub mod lock;
 pub mod options;
 pub mod outcome;
