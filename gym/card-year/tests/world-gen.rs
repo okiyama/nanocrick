@@ -425,6 +425,27 @@ fn every_field_and_payload_byte_the_rules_list_as_zero_is_zero() {
 
 // ---- payments
 
+/// What a new oracle says of a finished file: the approved requests by account and number, and every statement by
+/// account and closing day.
+fn replayed(p: &WorldParams, file: &[Rec]) -> (BTreeSet<(u32, u32)>, BTreeMap<(u32, u32), Bill>) {
+    let mut oracle = OracleModel::new(p).unwrap();
+    let (mut approved, mut bills) = (BTreeSet::new(), BTreeMap::new());
+    for (i, r) in file.iter().enumerate() {
+        let answer = oracle.push(&r.0);
+        assert!(!answer.dead_lettered, "record {i}");
+        if answer.egress {
+            let account = r.domain() - 1;
+            approved.insert((account, r.int(68, 4) as u32 - approval(p, account, 0)));
+        }
+        if r.kind().0 == TICK && r.at_ns() % 86_400_000_000_000 == 0 {
+            for (a, s) in (0..p.accounts).filter_map(|a| oracle.last_statement(a).map(|s| (a, s))) {
+                bills.insert((a, s.closing_day), Bill { closing: s.closing_day, due: s.due_day, balance: s.new_balance, minimum: s.minimum_due });
+            }
+        }
+    }
+    (approved, bills)
+}
+
 /// A small version 2 world: the set `payments` with 9 accounts.
 fn paying() -> WorldParams {
     WorldParams { accounts: 9, ..payments() }
@@ -450,7 +471,6 @@ fn a_version_one_stream_holds_no_payment_and_its_model_is_asked_for_no_statement
 
 // @spec NC-GYM-CARD-WORLD-253, NC-GYM-CARD-WORLD-270, NC-GYM-CARD-WORLD-271, NC-GYM-CARD-WORLD-277
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_version_two_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick() {
     let p = paying();
     let dir = fresh("version-two");
@@ -478,7 +498,6 @@ fn a_version_two_file_is_the_expected_stream_byte_for_byte_and_its_statements_ar
 
 // @spec NC-GYM-CARD-WORLD-254, NC-GYM-CARD-WORLD-255
 #[test]
-#[ignore = "needs lane world-params"]
 fn a_statement_the_generator_cannot_believe_ends_the_call_with_70_and_leaves_what_stood_there() {
     // No statement shows a balance, so no payment is written before the call ends.
     let p = paying();
@@ -631,8 +650,11 @@ fn the_reference_stream_with_every_mutation_once_has_the_digest_held_for_this_ge
 }
 
 /// `ingress_sha256` and stream identity of the set `payments`, by generator version (`world-design.md` §3.4).
-/// The values of a version are entered here when `generate` first makes the stream.
-const PAYMENTS_STREAM: &[(u32, &str, &str)] = &[];
+const PAYMENTS_STREAM: &[(u32, &str, &str)] = &[(
+    1,
+    "0732c50641e1b074e8ab4a6c7483427a39263881f728d51714d027cf109348fe",
+    "34eb642fac1465e372dfe195800d81707992c998ff10033d795ea827d8f4d6eb",
+)];
 
 /// `ingress_sha256` of the set `payments` with every mutation kind of rules version 2 once under mutation seed 1,
 /// by generator version. The digest of a version is entered here when `mutate` first makes the stream.
@@ -640,9 +662,18 @@ const MUTATED_PAYMENTS_STREAM: &[(u32, &str)] = &[];
 
 // @spec NC-GYM-CARD-WORLD-247
 #[test]
-#[ignore = "needs lane world-params; then enter its values"]
 fn the_set_payments_has_the_digest_and_the_identity_held_for_this_generator_version() {
-    let manifest = generate(&WorldParams::payments(), &fresh("payments")).unwrap();
+    let (p, dir) = (payments(), fresh("payments"));
+    assert_eq!(p, WorldParams::payments());
+    let manifest = generate(&p, &dir).unwrap();
+    // The values pin bytes; that these are the right ones is shown by the second telling under the oracle's answers.
+    let file = read(&dir);
+    let (approved, bills) = replayed(&p, &file);
+    let (events, beyond) = events_with(&p, &|a, n| approved.contains(&(a, n)), &|a, closing| bills[&(a, closing)]);
+    assert!(file.iter().map(|r| r.0).eq(records(&p, &events)), "the file is not the expected stream");
+    let world = &manifest.world;
+    assert_eq!((world.requests_expected_approved, [world.clearings_beyond_range, world.payments_beyond_range]), (approved.len() as u64, beyond));
+    assert_eq!(check(&dir.join("ingress.bin"), &manifest), Ok(Vec::new()));
     let got = (hex(&manifest.ingress_sha256), hex(&manifest.identity()));
     println!("ingress_sha256 = {}, identity = {}", got.0, got.1);
     let held = PAYMENTS_STREAM.iter().find(|(version, ..)| *version == GENERATOR_VERSION).expect("values are held for the current GENERATOR_VERSION");
@@ -651,7 +682,7 @@ fn the_set_payments_has_the_digest_and_the_identity_held_for_this_generator_vers
 
 // @spec NC-GYM-CARD-WORLD-248
 #[test]
-#[ignore = "needs lanes world-params and world-mutate; then enter its digest"]
+#[ignore = "needs lane world-mutate; then enter its digest"]
 fn the_set_payments_with_every_mutation_once_has_the_digest_held_for_this_generator_version() {
     let (base, dir) = (fresh("payments-base"), fresh("payments-mutated"));
     generate(&WorldParams::payments(), &base).unwrap();
@@ -663,7 +694,6 @@ fn the_set_payments_with_every_mutation_once_has_the_digest_held_for_this_genera
 
 // @spec NC-GYM-CARD-WORLD-310
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_variant_whose_late_payments_are_overtaken_is_a_well_formed_stream() {
     let Rules::V2(set) = payments().rules else { unreachable!() };
     let set = PaymentParams { payer_classes: vec![PayerClass { behaviour: Behaviour::Late, weight: 1 }], payment_late_max_days: 31, ..set };
@@ -671,16 +701,6 @@ fn the_variant_whose_late_payments_are_overtaken_is_a_well_formed_stream() {
     let p = WorldParams { accounts: 128, rules: Rules::V2(set), ..payments() };
     let manifest = generate(&p, &dir).unwrap();
     assert_eq!(check(&dir.join("ingress.bin"), &manifest), Ok(Vec::new()));
-    // The statements once more, from the finished file.
-    let mut oracle = OracleModel::new(&p).unwrap();
-    let mut bills = BTreeMap::new();
-    for r in read(&dir) {
-        oracle.push(&r.0);
-        if r.kind().0 == TICK && r.at_ns() % 86_400_000_000_000 == 0 {
-            for (a, s) in (0..128).filter_map(|a| oracle.last_statement(a).map(|s| (a, s))) {
-                bills.insert((a, s.closing_day), Bill { closing: s.closing_day, due: s.due_day, balance: s.new_balance, minimum: s.minimum_due });
-            }
-        }
-    }
+    let (_, bills) = replayed(&p, &read(&dir));
     assert!(overtaken(&p, &|a, closing| bills[&(a, closing)]) > 0, "a payment stands behind one for a later statement");
 }
