@@ -446,7 +446,7 @@ pub fn byte_name(kind: SlotKind, offset: usize, rules_version: u32) -> Option<By
 
 ### 5.2 Binding a run to its stream
 
-Restore compares `slot_count` and `profile_id`. It checks that the record before the resume offset is the CHECKPOINT of the image's epoch, unless that epoch is 0, that the ingress reaches the offset, and that each sink holds at least its committed number of records. Another stream with the same barriers passes. The card year closes the gap in three links:
+Restore compares `slot_count` and `profile_id`. It checks that the record before the resume offset is the CHECKPOINT of the image's epoch, that this epoch is not 0, that the ingress reaches the offset, and that each sink holds at least its committed number of records. Another stream with the same barriers passes. The card year closes the gap in three links:
 
 1. **Stream to manifest.** The manifest holds the length and SHA-256 of the ingress file and every run parameter (`../world/world-design.md` §6).
 2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the SHA-256 of the manifest file, read as a little-endian `u64`; the value 0 is replaced by 1. A manifest has one text form, so a parsed manifest determines the bytes that are hashed. The rules version is one of its lines, so two runs of one stream under different versions have different tags, and neither resumes from an image that the other has tagged.
@@ -508,7 +508,7 @@ A file operation that fails at any step for another reason than those in the tab
 
 A failure of 1, 2 or 3, or a tag other than `RUN_TAG` and 0, is `CARD-E-IMAGE-FOREIGN`; the tag 0 is `CARD-E-IMAGE-UNTAGGED`. A source reports the end of the ingress by yielding no record or by answering `seek` or `pull` with `NC-E-INPUT-TRUNCATED`. Both mean that the barrier record does not exist, so the image is foreign. Any other failure of the source gives `NC-E-IO`. The record of `sp.b` is read only when `sp.a` has passed, so a source that would fail there does not hide an error of `sp.a`.
 
-**An image of epoch 0 is foreign.** The host commits only a CHECKPOINT whose `sequence_id` is above the last epoch, which is 0 at the beginning, so the first commit of any run is epoch 1 or later and no run of this program writes epoch 0. The image can still be valid in the engine's sense. Restore would then skip its test of the barrier record and resume at whatever offset the header names, and the resume point would say that nothing was resumed.
+**An image of epoch 0 is foreign.** The host commits only a CHECKPOINT whose `sequence_id` is above the last epoch, which is 0 at the beginning, so the first commit of any run is epoch 1 or later and no run of this program writes epoch 0. The image can still be a valid file. Restore refuses it as well when it selects it, with `NC-E-INPUT-MISMATCH` (`NC-CORE-STATE-097`). Step 7 refuses it first, also beside a newer image that restore would select, and with the code name of a foreign image.
 
 The memory for an image file is reserved before the file is read. A file larger than the memory that can be had, a damaged length for example, ends the check with `NC-E-IO` and not the process.
 
@@ -624,7 +624,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Binding tag** | 8 bytes in the WORLD slot | The manifest hash in a file beside the savepoint; the full 32-byte hash in the slot | A file beside the savepoint can be paired with the wrong images. Eight bytes are ample against accident, and forgery is not a threat here. |
 | **Hashing the ingress at every start** | Yes | Only at the first start; trusting its length | A changed ingress is exactly what restore does not notice. The cost is one sequential read, counted in the measured recovery time. |
 | **Untagged image** | Refused; the message names the recovery | Accepted on the other checks; verified by replaying the ingress prefix and comparing the state root; discarded automatically | Accepting it allows a stream to continue on another's accounts and be relabelled as its own. The replay is the strongest check and needs a second pipeline inside the start path; it is the candidate if streams that commit before their first TICK come to matter. Discarding deletes files on a guess. |
-| **Image of epoch 0** | Foreign | Untagged; left to the engine; a code name of its own | No run of this program commits epoch 0, so its origin is not in doubt: it is not this run. The engine resumes from it without looking at the barrier record. |
+| **Image of epoch 0** | Foreign | Untagged; left to the engine; a code name of its own | No run of this program commits epoch 0, so its origin is not in doubt: it is not this run. The engine refuses only the image it selects, and the code name of its error is shared with other causes. |
 | **One image unreadable, the other foreign** | The failed read decides | The foreign image decides; the first file in order decides | Both files are read before either is judged, so the answer does not depend on which file is which. |
 | **A sink file missing beside a valid image** | Refused | Created empty, leaving the refusal to the engine's length check | The engine refuses only when the image counts at least one record in it, and by then the new file hides that one was lost. |
 | **When a sink exists** | When a file is found after following symbolic links | Asking the storage's `exists`, which does not follow links | A dangling link would count as a sink. `start` would go on, and the sink would be created empty behind the link. |
@@ -655,7 +655,6 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | 7 | `NC-CORE-STATE` | An exclusive lock on the savepoint base, or a documented statement that the caller must provide one | The lock of §5.4 |
 | 8 | `NC-CORE-ABI` | A bound on how far a CHECKPOINT's epoch id may jump ahead, or a report that it did | The end checks expose it (§5.5) |
 | 9 | `NC-CORE-STATE` | A digest of the committed egress and dead letters per epoch, in the savepoint header, compared at restore | Damage to committed sinks is found by verifying a finished run (§5.2) |
-| 10 | `NC-CORE-STATE` | Restore refuses an image of epoch 0, or tests its barrier record like that of any other | Step 7 refuses it (§5.4) |
 
 ### Deferred
 

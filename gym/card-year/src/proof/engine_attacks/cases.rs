@@ -706,35 +706,20 @@ impl Attack<'_> {
     // @spec NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-652, NC-GYM-CARD-PROOF-653
     fn image_of_epoch_0(&mut self, moved: bool) -> Result<(), ProofError> {
         let (dir, base) = self.base(&named("short")?)?;
-        let (reference_dir, reference) = self.undisturbed(&dir, "reference")?;
         let (epoch, offset) = base.epoch_before_a_jump()?;
         self.sides.run_to(&dir, epoch)?;
-        let (path, image) = image::newest(&dir)?.ok_or_else(|| ProofError::new(1, "the first life left no image"))?;
+        let (path, _) = image::newest(&dir)?.ok_or_else(|| ProofError::new(1, "the first life left no image"))?;
         let forged = edit::epoch_0(&fixtures::read(&path)?, moved.then_some(offset));
-        let begins = if moved { offset } else { image.header.ingress_record_offset };
         let copies = self.copies(&dir)?;
         copies.each(|copy| {
             remove_images(copy)?;
             write(&copy.join(if path.ends_with(files::IMAGE_A) { files::IMAGE_A } else { files::IMAGE_B }), &forged)
         })?;
-
+        let before = snapshot(&copies.raw)?;
         let end = self.sides.raw(&copies.raw);
-        let resumed = success(&end).map(|_| ()).and_then(|()| began_at(&end, begins));
-        if moved {
-            let jumped = records(&base.ingress)[offset.wrapping_sub(1) as usize];
-            let held = |dir: &Path| Ok::<_, String>(records(&sink(dir, files::EGRESS)?).iter().filter(|r| same_record(r, &jumped)).count());
-            let sound = held(&reference_dir).map_err(|e| ProofError::new(1, e))?;
-            if sound != 1 {
-                return Err(ProofError::new(1, format!("the egress of the undisturbed run was to hold the record before {offset} once, found it {sound} times")));
-            }
-            let lacks = resumed.and_then(|()| held(&copies.raw)).and_then(|found| {
-                require(found == 0, || format!("egress was to lack the approval the offset jumps over, found it {found} times"))
-            });
-            self.check("PROOF-652", lacks);
-        } else {
-            let verdict = resumed.and_then(|()| self.has_digest(&copies.raw, reference));
-            self.check("PROOF-651", verdict);
-        }
+        let changes = changed(&before, &snapshot(&copies.raw)?);
+        let refused = fails_with(&end, "NC-E-INPUT-MISMATCH").and_then(|()| Unchanged::EveryFile.verdict(&changes));
+        self.check(if moved { "PROOF-652" } else { "PROOF-651" }, refused);
         self.refusal("PROOF-653", &copies.guarded, error::IMAGE_FOREIGN, Unchanged::EveryFile, None)
     }
 }

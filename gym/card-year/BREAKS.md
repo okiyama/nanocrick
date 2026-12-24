@@ -297,16 +297,15 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-012 An image whose header says epoch 0 resumes at any record, with no barrier check
 
 - Class: engine
-- Status: mitigated (`start` refuses a valid image with epoch 0, `CARD-E-IMAGE-FOREIGN`, exit 65,
-  NC-GYM-CARD-ENGINE-RUN-155)
+- Status: fixed (restore refuses an image of epoch 0, NC-CORE-STATE-097; `start` refuses it before that,
+  `CARD-E-IMAGE-FOREIGN`, exit 65, NC-GYM-CARD-ENGINE-RUN-155)
 - Claim: R2, and the tie of a resume to its stream (B-002)
 - Found by: zero-context inspection of the start-up guards, revision `980cbd5`; the engine's code read by the
   coordinator afterwards
-- Reproduce:
-  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n13-epoch`
-  prints `n13-epoch raw: ok, 1 of 1 checks held, shows B-012 of BREAKS.md`
-  `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n13-moved`
-  prints `n13-moved raw: ok, 1 of 1 checks held, shows B-012 of BREAKS.md`
+- Reproduce: on an engine before the fix, revision `96926b4`, with the attack suite of that revision: the cases
+  `n13-epoch` and `n13-moved` of `card-year attack engine`, run one at a time, printed
+  `n13-epoch raw: ok, 1 of 1 checks held, shows B-012 of BREAKS.md` and
+  `n13-moved raw: ok, 1 of 1 checks held, shows B-012 of BREAKS.md`. With the fix both cases require the refusal.
   What the cases do (engine attack N13): stop a run of 1,358 records after epoch 6 (offset 803), delete the
   older image, set `epoch_id` of the other to 0 and recompute the header CRC, with the state untouched, run
   the bare engine again. `n13-epoch` changes nothing else: the engine resumes at record 803 and ends with the
@@ -319,14 +318,18 @@ that command and a line it printed; where none does, the reproduction says so.
   returned a passing verdict at all 13 offsets, at 11 of them with output other than the reference; with the
   epoch left at 1 the same forgery is refused with `NC-E-INPUT-MISMATCH` at the 12 wrong offsets. The outcome
   also said `resumed: false` for a restored image.
-- Root cause: `check_ingress` (`crates/nanocrick-core/src/restore.rs`) verifies that the record before the
-  cursor is the CHECKPOINT of the image's epoch only when `epoch_id > 0`, and does not require offset 0 for
+- Root cause: `check_ingress` (`crates/nanocrick-core/src/restore.rs`) verified that the record before the
+  cursor is the CHECKPOINT of the image's epoch only when `epoch_id > 0`, and did not require offset 0 for
   epoch 0. No run of the engine writes an image with epoch 0 and a later offset. The card year's `judge`
   compared the barrier's time only. The engine's host rejects a CHECKPOINT whose `sequence_id` is not above
   the last committed epoch (`validate.rs`), which is why no run writes one.
-- Fix: none in the engine tonight; engine-design.md §8 asks the engine to refuse epoch 0 with a later offset.
-  In the card year `b98cb7b`: `judge` calls a valid image with epoch 0 foreign.
-- Guard: `gym/card-year/tests/run-start.rs`: `an_image_whose_epoch_is_zero_is_refused_as_foreign_at_every_offset`.
+- Fix: `check_ingress` returns `NC-E-INPUT-MISMATCH` for a header of epoch 0 before it reads the ingress
+  (NC-CORE-STATE-097 and 098; `docs/intent/core/state/decisions/epoch-zero-restore.md`). In the card year
+  `b98cb7b`: `judge` calls a valid image with epoch 0 foreign.
+- Guard: `crates/nanocrick-core/tests/sidecar.rs`:
+  `a_run_refuses_every_image_of_epoch_0_before_it_touches_a_sink_or_the_sidecar`;
+  `crates/nanocrick-core/tests/restore.rs`:
+  `check_ingress_refuses_every_header_of_epoch_0_without_reading_the_source`; `gym/card-year/tests/run-start.rs`: `an_image_whose_epoch_is_zero_is_refused_as_foreign_at_every_offset`.
 
 ## B-013 A program that exchanges the stream or the images while `start` checks them gets past the checks
 

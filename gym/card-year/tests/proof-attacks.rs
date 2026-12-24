@@ -446,13 +446,13 @@ fn n12_an_untagged_image_is_resumed_by_the_bare_engine_refused_by_start_and_run_
 
 // @spec NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-653
 #[test]
-fn n13_an_image_of_epoch_0_is_resumed_by_the_bare_engine_to_the_right_outputs_and_refused_by_start() {
+fn n13_an_image_of_epoch_0_is_refused_by_the_bare_engine_and_by_start() {
     holds("n13-epoch", &["PROOF-651", "PROOF-653"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-652, NC-GYM-CARD-PROOF-653
 #[test]
-fn n13_an_image_of_epoch_0_with_a_moved_offset_is_resumed_by_the_bare_engine_and_refused_by_start() {
+fn n13_an_image_of_epoch_0_with_a_moved_offset_is_refused_by_the_bare_engine_and_by_start() {
     holds("n13-moved", &["PROOF-652", "PROOF-653"]);
 }
 
@@ -485,21 +485,23 @@ fn the_moved_offset_of_n13_stands_after_the_next_approval_and_passes_over_declin
 }
 
 // Read from the files the raw half left, not from the verdict of the case.
-// @spec NC-GYM-CARD-PROOF-652
+// @spec NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-652
 #[test]
-fn n13_the_approval_a_moved_offset_jumps_over_is_in_the_egress_of_a_sound_run_and_not_in_that_of_the_raw_one() {
-    let mut sides = StandIn::default();
-    attack("n13-files", "n13-moved", &mut sides);
-    let (cursor, committed, _) = offsets(&sides.committed.borrow());
-    let (base, manifest, _) = short();
-    let jumped = records(base)[next_approved(cursor) as usize];
-    let raw = std::fs::read(Path::new(env!("CARGO_TARGET_TMPDIR")).join("proof-attacks-n13-files-n13-moved/raw").join(files::EGRESS)).unwrap();
-    let sound = undisturbed_egress("n13-sound", manifest, base);
-    // Egress holds the record it approves with another status and CRC.
-    let copies = |egress: &[u8]| records(egress).iter().filter(|r| (r.sequence_id, r.timestamp_ns, r.domain_id) == (jumped.sequence_id, jumped.timestamp_ns, jumped.domain_id)).count();
-    assert_eq!((copies(&sound), copies(&raw)), (1, 0));
-    let committed = committed as usize * 128;
-    assert!(committed > 0 && raw.len() > committed && raw[..committed] == sound[..committed], "the committed part stays and the run goes on after it");
+fn n13_the_raw_run_leaves_the_sinks_and_the_image_as_it_found_them() {
+    for id in ["n13-epoch", "n13-moved"] {
+        let mut sides = StandIn::default();
+        attack("n13-files", id, &mut sides);
+        let found = &sides.entered.iter().find(|e| e.raw).expect("the raw run").files;
+        let raw = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("proof-attacks-n13-files-{id}/raw"));
+        let mut images = 0;
+        for name in [files::EGRESS, files::DLQ, files::IMAGE_A, files::IMAGE_B] {
+            let left = std::fs::read(raw.join(name)).ok();
+            assert!(left.as_ref() == found.get(name), "{id}: {name}");
+            images += usize::from(left.is_some_and(|bytes| validate_bytes(&bytes).is_ok_and(|h| h.epoch_id == 0)));
+        }
+        assert_eq!(images, 1, "{id}: the image of epoch 0");
+        assert!(!found[files::EGRESS].is_empty(), "{id}: nothing in egress to lose");
+    }
 }
 
 // ---- Each assertion can fail --------------------------------------------------------------------
@@ -543,7 +545,6 @@ fn entry(id: &str) -> Option<&'static str> {
         "n9-amount" | "n9-tick" => Some("B-007"),
         "n10" => Some("B-008"),
         "n12" => Some("B-009"),
-        "n13-epoch" | "n13-moved" => Some("B-012"),
         _ => None,
     }
 }
@@ -724,7 +725,7 @@ fn a_digest_that_does_not_show_the_damage_fails_the_guarded_half_of_n2() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-503, NC-GYM-CARD-PROOF-504, NC-GYM-CARD-PROOF-651
+// @spec NC-GYM-CARD-PROOF-315, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-503, NC-GYM-CARD-PROOF-504
 #[test]
 fn outputs_that_are_not_those_of_the_undisturbed_run_fail_the_assertions_that_require_them() {
     for (id, specs) in [
@@ -733,7 +734,6 @@ fn outputs_that_are_not_those_of_the_undisturbed_run_fail_the_assertions_that_re
         ("n5-newer", &["PROOF-318", "PROOF-501"]),
         ("n9-amount", &["PROOF-503"]),
         ("n9-tick", &["PROOF-504"]),
-        ("n13-epoch", &["PROOF-651"]),
     ] {
         let mut n = 0u8;
         let every_digest_another = move |_: &Path, _| {
@@ -924,6 +924,16 @@ fn a_raw_run_that_is_wrong_in_the_one_fact_a_line_names_fails_that_line() {
         std::fs::write(dir.join(files::EGRESS), []).unwrap();
         end
     };
+    // An engine that takes the image of epoch 0, one that refuses it for another reason, one that touches a file.
+    let accepted: Change = |_, end| {
+        let report = RunReport { records_in: 1, records_out: 0, records_dlq: 0, records_dropped: 0, records_control: 1, epochs_committed: 0, last_epoch: 0, stop: StopReason::EndOfStream };
+        RawEnd { result: Ok(report), ..end }
+    };
+    let short_sink: Change = |_, end| RawEnd { result: Err(NcError::new("NC-E-SINK-SHORT", "another refusal")), ..end };
+    let images_gone: Change = |dir, end| {
+        [files::IMAGE_A, files::IMAGE_B].map(|name| std::fs::remove_file(dir.join(name)).ok());
+        end
+    };
     let changes = [
         ("n3-middle-stale", "PROOF-309", no_dead_letters),
         ("n3-middle-stale", "PROOF-309", other_reason),
@@ -953,18 +963,18 @@ fn a_raw_run_that_is_wrong_in_the_one_fact_a_line_names_fails_that_line() {
         ("n9-tick", "PROOF-327", two_ticks_ignored),
         ("n10", "PROOF-328", one_record_more),
         ("n12", "PROOF-339", resumed_elsewhere),
-        ("n13-epoch", "PROOF-651", resumed_elsewhere),
-        ("n13-epoch", "PROOF-651", started_over),
-        ("n13-epoch", "PROOF-651", other_error),
-        ("n13-moved", "PROOF-652", resumed_elsewhere),
-        ("n13-moved", "PROOF-652", started_over),
-        ("n13-moved", "PROOF-652", other_error),
-        ("n13-moved", "PROOF-652", whole_egress),
+        ("n13-epoch", "PROOF-651", accepted),
+        ("n13-epoch", "PROOF-651", short_sink),
+        ("n13-epoch", "PROOF-651", sinks_cut),
+        ("n13-epoch", "PROOF-651", images_gone),
+        ("n13-moved", "PROOF-652", accepted),
+        ("n13-moved", "PROOF-652", short_sink),
+        ("n13-moved", "PROOF-652", sinks_cut),
+        ("n13-moved", "PROOF-652", images_gone),
     ];
     for (id, spec, change) in changes {
         let checks = fails("one-fact", id, &[spec], &mut Tampered { after_raw: Some(Box::new(change)), ..Tampered::default() });
         assert!(spec != "PROOF-310" || stale(&checks, "B-004"), "{checks:?}");
-        assert!(!id.starts_with("n13") || stale(&checks, "B-012"), "{checks:?}");
     }
 }
 
@@ -1791,8 +1801,6 @@ fn the_table_names_every_assertion_of_both_halves_with_its_floor_and_the_break_i
         ("B-007", "PROOF-327"),
         ("B-008", "PROOF-328"),
         ("B-009", "PROOF-339"),
-        ("B-012", "PROOF-651"),
-        ("B-012", "PROOF-652"),
     ];
     assert_eq!(breaks, BTreeSet::from(shown));
     assert!(ASSERTIONS.iter().all(|a| a.reproduces.is_none() || a.side == Side::Raw), "a break is shown by the bare engine");
@@ -1808,7 +1816,7 @@ fn the_suite_has_32_cases_and_n13_added_two_at_their_end() {
 
 // @spec NC-GYM-CARD-PROOF-407
 #[test]
-fn breaks_md_names_engine_attack_n13_and_its_commands_in_the_entry_for_an_image_of_epoch_0() {
+fn breaks_md_names_engine_attack_n13_and_its_cases_in_the_entry_for_an_image_of_epoch_0() {
     assert!(ENGINE_BREAKS.contains(&("an image of epoch 0 resumed", "engine attack N13")), "{ENGINE_BREAKS:?}");
     let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("BREAKS.md")).unwrap();
     let entry = text.split("\n## ").find(|e| e.starts_with("B-012 ")).expect("the entry B-012");
@@ -1818,7 +1826,7 @@ fn breaks_md_names_engine_attack_n13_and_its_commands_in_the_entry_for_an_image_
     assert!(words.contains("engine attack N13"), "{reproduce}");
     assert!(!words.contains("no repository command") && !words.contains("none yet"), "{reproduce}");
     for id in ["n13-epoch", "n13-moved"] {
-        assert!(words.contains(&format!("card-year -- attack engine --case {id}`")), "{id}: {entry}");
+        assert!(words.contains(&format!("`{id}`")), "{id}: {entry}");
     }
 }
 
