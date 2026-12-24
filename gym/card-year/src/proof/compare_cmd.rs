@@ -19,3 +19,13 @@ pub fn compare(args: &CompareArgs, out: &mut dyn Write) -> Result<CommandEnd, Pr
     let _ = (args, out);
     todo!()
 }
+
+/// What a comparison means for the exit code: a difference is a failed check, an epoch the run did not commit
+/// or a comparison of nothing is something that could not be done (§2; PROOF-224, PROOF-471).
+pub fn command_end(comparison: &Comparison) -> CommandEnd {
+    let _ = comparison;
+    todo!()
+}
+
+#[cfg(test)]
+mod tests;

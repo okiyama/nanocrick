@@ -1,10 +1,11 @@
 // lane: proof-compare
 //! The comparison of a run with the oracle and its report (`proof-design.md` §9.2).
 
+use super::args::EpochSelection;
 use super::epochs::Epochs;
 use super::image::Image;
 use super::predict::PaymentModel;
-use super::{ProofError, SuiteContext, SuiteReport};
+use super::{ProofError, Scale, SuiteContext, SuiteReport};
 use crate::wire::{RunConstants, SlotId};
 use std::io::Read;
 
@@ -108,8 +109,29 @@ impl Comparison {
     }
     /// The report of §9.2, with the records it names decoded from the subject's ingress.
     pub fn render(&self, subject: &dyn Subject) -> Result<String, ProofError> {
-        let _ = subject;
+        self.render_with(subject, &|bytes| crate::wire::record::describe(&crate::wire::record::from_bytes(bytes)))
+    }
+    /// [`Comparison::render`] with the function that decodes a record as one line of text.
+    pub fn render_with(&self, subject: &dyn Subject, describe: &dyn Fn(&[u8; 128]) -> String) -> Result<String, ProofError> {
+        let _ = (subject, describe);
         todo!()
+    }
+}
+
+/// What the comparison asks the id plan. [`RunConstants`] answers it in every run.
+pub trait SlotPlan {
+    /// As `RunConstants::slot_count`.
+    fn slot_count(&self) -> u64;
+    /// As `RunConstants::locate`.
+    fn locate(&self, slot: u32) -> Option<SlotId>;
+}
+
+impl SlotPlan for RunConstants {
+    fn slot_count(&self) -> u64 {
+        RunConstants::slot_count(self)
+    }
+    fn locate(&self, slot: u32) -> Option<SlotId> {
+        RunConstants::locate(self, slot)
     }
 }
 
@@ -119,9 +141,44 @@ pub fn compare_with(
     model: &mut dyn PaymentModel,
     constants: &RunConstants,
     subject: &mut dyn Subject,
-    epochs: &super::args::EpochSelection,
+    epochs: &EpochSelection,
 ) -> Result<Comparison, ProofError> {
-    let _ = (model, constants, subject, epochs);
+    compare_core(model, constants, subject, epochs)
+}
+
+/// [`compare_with`] over any id plan.
+pub fn compare_core(
+    model: &mut dyn PaymentModel,
+    plan: &dyn SlotPlan,
+    subject: &mut dyn Subject,
+    epochs: &EpochSelection,
+) -> Result<Comparison, ProofError> {
+    let _ = (model, plan, subject, epochs);
+    todo!()
+}
+
+/// One comparison of `attack oracle` (§3, last table).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OracleCase {
+    /// The case id of `--case`.
+    pub id: String,
+    /// The fixture whose parameters and mutations make the stream.
+    pub fixture: String,
+    /// A seed in place of the fixture's.
+    pub seed: Option<u64>,
+    /// The epochs compared.
+    pub epochs: EpochSelection,
+}
+
+/// The cases of `attack oracle` at a scale. `hostile_kinds` is `fixtures::hostile_kinds()`.
+pub fn cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
+    let _ = (scale, hostile_kinds);
+    todo!()
+}
+
+/// Enters the result of one case in the suite's report. A comparison that compared nothing fails its case.
+pub fn judge(report: &mut SuiteReport, case: &OracleCase, comparison: &Comparison) {
+    let _ = (report, case, comparison);
     todo!()
 }
 
@@ -130,3 +187,8 @@ pub fn oracle(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let _ = context;
     todo!()
 }
+
+#[cfg(test)]
+pub(crate) mod fakes;
+#[cfg(test)]
+mod tests;

@@ -15,6 +15,11 @@ pub trait PaymentModel {
     fn slot_count(&self) -> u64;
     /// As `Model::slots`.
     fn slots(&self) -> Vec<u8>;
+    /// As `record_crc`: the CRC of the records of the expected sinks (PROOF-217). A fake has its own, which
+    /// shows whose function the comparison uses.
+    fn record_crc(&self, record: &[u8; 128]) -> u32 {
+        nc_gym_card_oracle::record_crc(record)
+    }
 }
 
 impl PaymentModel for nc_gym_card_oracle::Model {
@@ -64,3 +69,6 @@ pub fn predict(model: &mut dyn PaymentModel, ingress: &Path) -> Result<Predictio
     let _ = (model, ingress);
     todo!()
 }
+
+#[cfg(test)]
+mod tests;
