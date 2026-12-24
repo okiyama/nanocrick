@@ -117,6 +117,10 @@ fn the_target_of_a_mutated_fixture_is_judged_before_its_base_is_made() {
         let _ = std::fs::remove_dir_all(dir.join("base"));
         dir
     };
+    // The requested stream passes, and gets its base again.
+    let dir = without_base("target-good", HOSTILE);
+    assert_eq!(on_dir(&dir, line).code, Some(0));
+    assert!(tree_but_locks(&dir) == tree_but_locks(stream(HOSTILE)));
     let dir = without_base("target-damaged", HOSTILE);
     damage(&dir.join("ingress.manifest"));
     refuses(&dir, line, &DAMAGED);

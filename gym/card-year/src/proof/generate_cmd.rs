@@ -14,6 +14,8 @@ use std::path::{Path, PathBuf};
 
 /// The parent of the default directories, below the current directory (§2).
 const DEFAULT_PARENT: &str = "target/card-year";
+/// The error number of Linux for a chain of links that does not end; the standard library has no stable name for it.
+const ELOOP: i32 = 40;
 
 pub(super) fn fixture(name: &str) -> Result<Fixture, ProofError> {
     fixtures::fixture(name).ok_or_else(|| ProofError::usage(format!("no fixture is named {name:?}")))
@@ -60,12 +62,15 @@ pub(super) fn open_dir(dir: &Path) -> Result<rundir::CommandLock, ProofError> {
 }
 
 /// The first result of a run in a directory that has no manifest, by the names `run --fresh` removes; `None` where
-/// there is a manifest or no result. A link to nothing is no manifest, and it is a result (`world-design.md` §5.4).
+/// there is a manifest or no result. A manifest is a regular file or a link to one; a result is any entry (`world-design.md` §5.4).
 fn result_without_manifest(dir: &Path) -> Result<Option<&'static str>, ProofError> {
-    match std::fs::metadata(dir.join(files::MANIFEST)) {
-        Err(e) if e.kind() == ErrorKind::NotFound => {}
+    let leads_to_no_file = match std::fs::metadata(dir.join(files::MANIFEST)) {
+        Ok(entry) => !entry.is_file(),
+        Err(e) => matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) || e.raw_os_error() == Some(ELOOP),
+    };
+    if !leads_to_no_file {
         // Whatever is there is for the reader to judge.
-        _ => return Ok(None),
+        return Ok(None);
     }
     for name in rundir::RESULTS {
         let path = dir.join(name);

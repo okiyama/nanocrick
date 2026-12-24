@@ -5,7 +5,7 @@ use super::digest::{digest, sha256};
 use super::ProofError;
 use crate::run::files::{INGRESS, MANIFEST};
 use crate::wire::record;
-use crate::world::{files::inspect_target, generate, mutate, mutation_kinds, Derivation, Manifest, MutationRequest, WorldParams, GENERATOR_VERSION};
+use crate::world::{files::inspect_target, generate, generate::stream_sha256, mutate, mutation_kinds, Derivation, Manifest, MutationRequest, WorldParams, GENERATOR_VERSION};
 use nanocrick::WireRecord;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -127,13 +127,20 @@ pub fn make(fixture: &Fixture, dir: &Path) -> Result<Manifest, ProofError> {
         None => Ok(generate(&fixture.params, dir)?),
         Some(request) => {
             let lines = request.lines()?;
-            // `mutate` judges the target again, then with the hash of the base, which follows from what is compared here.
-            inspect_target(dir, &|found| {
+            let base = dir.join(BASE_DIR);
+            let agrees = |found: &Manifest| {
                 found.generator_version == GENERATOR_VERSION
                     && found.params == fixture.params
                     && matches!(&found.derivation, Derivation::Mutated { request, .. } if request.lines().as_ref() == Ok(&lines))
+            };
+            // The hash of the base may cost a whole generation, so it is asked for only where a manifest needs it.
+            let of_base = match Manifest::read(&dir.join(MANIFEST)) {
+                Ok(found) if agrees(&found) => Some(stream_sha256(&fixture.params, &base)?),
+                _ => None,
+            };
+            inspect_target(dir, &|found| {
+                agrees(found) && matches!(&found.derivation, Derivation::Mutated { base_ingress_sha256, .. } if Some(*base_ingress_sha256) == of_base)
             })?;
-            let base = dir.join(BASE_DIR);
             generate(&fixture.params, &base)?;
             Ok(mutate(&base, dir, request)?)
         }
