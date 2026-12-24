@@ -76,7 +76,6 @@ fn statement(table: &[u8], id: u32) -> Statement {
 // @spec NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-105, NC-GYM-CARD-RULES-AUTH-051
 // @spec NC-GYM-CARD-PROOF-598
 #[test]
-#[ignore = "needs lane oracle-settle"]
 fn the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows() {
     let world = &PAYMENT_EXAMPLE;
     let hour = 3_600;
@@ -228,7 +227,6 @@ fn unpaid_stream() -> Vec<Record> {
 
 // @spec NC-GYM-CARD-RULES-WIRE-125, NC-GYM-CARD-RULES-WIRE-139, NC-GYM-CARD-RULES-WIRE-140
 #[test]
-#[ignore = "needs lane oracle-settle"]
 fn without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark() {
     let (mut one, mut two) = (model(&SMALL, 1), model(&SMALL, 2));
     let mut seen = Vec::new();
@@ -333,7 +331,6 @@ fn at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_th
 // @spec NC-GYM-CARD-RULES-WIRE-114, NC-GYM-CARD-RULES-WIRE-104, NC-GYM-CARD-RULES-WIRE-105
 // @spec NC-GYM-CARD-RULES-WIRE-139, NC-GYM-CARD-RULES-WIRE-140
 #[test]
-#[ignore = "needs lane oracle-settle"]
 fn at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes() {
     let mut model = model(&SMALL, 2);
     let mut before = model.slots();
@@ -373,7 +370,6 @@ fn at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payme
 
 // @spec NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-126
 #[test]
-#[ignore = "needs lane oracle-settle"]
 fn every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_there_is() {
     let mut model = model(&SMALL, 2);
     for number in 0..=65_534 {
@@ -401,7 +397,6 @@ fn every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_ther
 
 // @spec NC-GYM-CARD-PROOF-598, NC-GYM-CARD-PROOF-599, NC-GYM-CARD-PROOF-600
 #[test]
-#[ignore = "needs lane oracle-settle"]
 fn the_last_statement_is_that_of_the_account_asked_for_and_none_without_one() {
     for (rules_version, minimum) in [(1, 0), (2, 3_000)] {
         let mut model = model(&SMALL, rules_version);
@@ -444,7 +439,6 @@ fn the_last_statement_is_that_of_the_account_asked_for_and_none_without_one() {
 
 // @spec NC-GYM-CARD-PROOF-598
 #[test]
-#[ignore = "needs lane oracle-settle"]
 fn the_last_statement_of_an_account_in_credit_shows_a_negative_balance_and_asks_for_nothing() {
     let mut model = model(&SMALL, 2);
     assert_eq!(model.push(&open(&SMALL, 0, 1_000, 1)), NOTHING);
@@ -463,7 +457,6 @@ fn the_last_statement_of_an_account_in_credit_shows_a_negative_balance_and_asks_
 
 // @spec NC-GYM-CARD-PROOF-601
 #[test]
-#[ignore = "needs lane oracle-settle"]
 fn asking_for_the_last_statement_changes_no_slot_and_no_later_outcome() {
     let (mut asked, mut silent) = (model(&SMALL, 2), model(&SMALL, 2));
     for record in paid_stream() {

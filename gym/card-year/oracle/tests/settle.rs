@@ -330,7 +330,6 @@ const STATEMENT_2: [(usize, usize); 12] = [
 
 // @spec NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-SETTLE-067, NC-GYM-CARD-RULES-SETTLE-068, NC-GYM-CARD-RULES-STMT-053, NC-GYM-CARD-RULES-STMT-054, NC-GYM-CARD-RULES-STMT-055, NC-GYM-CARD-RULES-STMT-056, NC-GYM-CARD-PROOF-598
 #[test]
-#[ignore = "needs lane oracle-intake"]
 fn the_payment_example_leaves_the_stated_table_at_every_stated_point() {
     let mut model = Model::new(&PARAMS_2).unwrap();
     assert_eq!(model.slot_count(), 17);
@@ -407,7 +406,6 @@ fn the_payment_example_leaves_the_stated_table_at_every_stated_point() {
 
 // @spec NC-GYM-CARD-RULES-STMT-051, NC-GYM-CARD-RULES-STMT-048
 #[test]
-#[ignore = "needs lane oracle-intake"]
 fn a_payment_directly_after_the_step_of_the_due_day_changes_the_mark_and_no_decision() {
     // The payment is stamped after the due day in both streams: its position decides.
     let run = |in_time: bool, last_day: u64| {
@@ -454,7 +452,6 @@ fn a_payment_directly_after_the_step_of_the_due_day_changes_the_mark_and_no_deci
 
 // @spec NC-GYM-CARD-RULES-STMT-042, NC-GYM-CARD-RULES-STMT-043
 #[test]
-#[ignore = "needs lane oracle-intake"]
 fn a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window() {
     let mut model = Model::new(&PARAMS_2).unwrap();
     for record in [
