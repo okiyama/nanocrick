@@ -28,27 +28,72 @@ pub fn run_suite(suite: Suite, context: &SuiteContext) -> Result<SuiteReport, Pr
     }
 }
 
+/// How one suite ended.
+#[derive(Debug)]
+pub struct SuiteEnd {
+    /// The text of its report; `None` when an error left it without one.
+    pub report: Option<String>,
+    /// What failed and what could not be done, or the error that ended it.
+    pub end: Result<CommandEnd, ProofError>,
+}
+
 /// `card-year attack SUITE…`.
 pub fn attack(args: &AttackArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
-    let error = |what: &Path, e: std::io::Error| ProofError::from(NcError::io(what.display(), e));
-    let binary = std::env::current_exe().map_err(|e| error(Path::new("the running program"), e))?;
-    let mut end = CommandEnd::default();
+    attack_with(args, out, &mut |suite| one_suite(suite, args))
+}
+
+/// Runs every suite in order with `runner`, whatever became of the ones before, and prints a report for each. The
+/// command passes only when all of them passed. If suites ended with an error, the command ends with the first of
+/// these errors; what other suites found is then in the printed reports.
+// @spec NC-GYM-CARD-PROOF-410
+pub fn attack_with(args: &AttackArgs, out: &mut dyn Write, runner: &mut dyn FnMut(Suite) -> SuiteEnd) -> Result<CommandEnd, ProofError> {
+    let mut all = CommandEnd::default();
+    let mut first_error = None;
     for &suite in &args.suites {
-        // Empty for each suite: a run directory an earlier one left would be found and resumed.
-        let scratch = PathBuf::from(format!("target/tmp/attack-{}", suite.name()));
-        rundir::OsDir.remove(&scratch).and_then(|()| std::fs::create_dir_all(&scratch)).map_err(|e| error(&scratch, e))?;
-        let context = SuiteContext { scale: args.scale, binary: binary.clone(), scratch, case: args.case.clone() };
-        let report = run_suite(suite, &context)?;
-        print(out, &report.render())?;
-        match &report.unavailable {
-            // A suite that could not run misses its floors; that is no failure (§2).
-            Some(why) if report.failures.is_empty() => end.unavailable.push(format!("suite {}: {why}", suite.name())),
-            _ if report.passed() => {}
-            _ => end.failed.push(format!("suite {}: required to pass, found {} failed cases", suite.name(), report.cases_failed)),
-        }
-        if args.record {
-            super::evidence::record_attack(Path::new(super::evidence::RESULTS), &report)?;
+        let SuiteEnd { report, end } = runner(suite);
+        print(out, &report.unwrap_or_default())?;
+        match end {
+            Ok(end) => {
+                all.failed.extend(end.failed);
+                all.unavailable.extend(end.unavailable);
+            }
+            Err(mut e) => {
+                e.message = format!("suite {}: {}", suite.name(), e.message);
+                print(out, &format!("ended by an error: {}\n", super::cli::error_line(&e)))?;
+                first_error.get_or_insert(e);
+            }
         }
     }
-    Ok(end)
+    first_error.map_or(Ok(all), Err)
+}
+
+/// Runs one suite in an empty scratch directory: a run directory an earlier one left would be found and resumed.
+fn one_suite(suite: Suite, args: &AttackArgs) -> SuiteEnd {
+    let error = |what: &Path, e: std::io::Error| ProofError::from(NcError::io(what.display(), e));
+    let run = || {
+        let binary = std::env::current_exe().map_err(|e| error(Path::new("the running program"), e))?;
+        let scratch = PathBuf::from(format!("target/tmp/attack-{}", suite.name()));
+        rundir::OsDir.remove(&scratch).and_then(|()| std::fs::create_dir_all(&scratch)).map_err(|e| error(&scratch, e))?;
+        run_suite(suite, &SuiteContext { scale: args.scale, binary, scratch, case: args.case.clone() })
+    };
+    match run() {
+        Ok(report) => {
+            let recorded = if args.record { super::evidence::record_attack(Path::new(super::evidence::RESULTS), &report) } else { Ok(()) };
+            SuiteEnd { report: Some(report.render()), end: recorded.map(|()| judge(&report)) }
+        }
+        Err(e) => SuiteEnd { report: None, end: Err(e) },
+    }
+}
+
+/// What a report means for the exit code (§2).
+fn judge(report: &SuiteReport) -> CommandEnd {
+    let name = report.suite.name();
+    let mut end = CommandEnd::default();
+    match &report.unavailable {
+        // A suite that could not run misses its floors; that is no failure.
+        Some(why) if report.failures.is_empty() => end.unavailable.push(format!("suite {name}: {why}")),
+        _ if report.passed() => {}
+        _ => end.failed.push(format!("suite {name}: required to pass, found {} failed cases", report.cases_failed)),
+    }
+    end
 }

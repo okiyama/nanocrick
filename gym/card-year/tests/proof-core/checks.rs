@@ -2,12 +2,13 @@
 //! What `run` refuses, expects and checks, and how a command ends, as functions of values made by hand.
 use crate::support::*;
 use nanocrick::{NcError, RunReport, StopReason};
-use nc_gym_card::proof::args::{EpochSelection, WorldChoice};
+use nc_gym_card::proof::args::{AttackArgs, EpochSelection, WorldChoice};
+use nc_gym_card::proof::attack_cmd::{attack_with, SuiteEnd};
 use nc_gym_card::proof::common::code;
 use nc_gym_card::proof::epochs::{EpochLine, Epochs, Mark};
 use nc_gym_card::proof::predict::{Barrier, Prediction};
 use nc_gym_card::proof::run_cmd::{self, Findings};
-use nc_gym_card::proof::{cli, rundir, CommandEnd, ProofError};
+use nc_gym_card::proof::{cli, rundir, CommandEnd, ProofError, Scale, Suite};
 use nc_gym_card::run::{error, EndCheck, EndValue, Expected, FailedCheck, ResumePoint, Verdict};
 use nc_gym_card::world::{Derivation, Kind, Manifest, MutationRequest, WorldError};
 use nc_gym_card_oracle::DeadLetter;
@@ -500,4 +501,69 @@ fn the_source_of_run_calls_start_and_no_source_of_the_lane_builds_a_pipeline_of_
     }
     let run = &own.iter().find(|(path, _)| *path == root.join("run_cmd.rs")).unwrap().1;
     assert!(run.contains(" start(") || run.contains("::start("), "run_cmd.rs calls `start`");
+}
+
+// ---- attack over several suites ----
+
+/// Runs suites with a runner that ends each as told and prints `report <suite>`. Returns the suites run in order,
+/// the text printed, and how the command ended.
+fn attack_ending(suites: &[Suite], mut ends: Vec<Result<CommandEnd, ProofError>>) -> (Vec<Suite>, String, Result<CommandEnd, ProofError>) {
+    let args = AttackArgs { suites: suites.to_vec(), scale: Scale::Fast, record: false, case: None };
+    let (mut ran, mut out) = (Vec::new(), Vec::new());
+    let end = attack_with(&args, &mut out, &mut |suite| {
+        ran.push(suite);
+        let end = ends.remove(0);
+        SuiteEnd { report: end.is_ok().then(|| format!("report {}\n", suite.name())), end }
+    });
+    (ran, String::from_utf8(out).unwrap(), end)
+}
+
+const THREE: [Suite; 3] = [Suite::Sim, Suite::Kills, Suite::Matrix];
+
+fn failed(what: &str) -> CommandEnd {
+    CommandEnd { failed: vec![what.into()], unavailable: vec![] }
+}
+
+fn not_done(what: &str) -> CommandEnd {
+    CommandEnd { failed: vec![], unavailable: vec![what.into()] }
+}
+
+// @spec NC-GYM-CARD-PROOF-410
+#[test]
+fn every_suite_asked_for_runs_in_order_also_after_one_that_did_not_pass() {
+    let pass = CommandEnd::default;
+    for (second, exit) in [(pass(), 0), (failed("kills"), 1), (not_done("kills"), 2)] {
+        let (ran, out, end) = attack_ending(&THREE, vec![Ok(pass()), Ok(second.clone()), Ok(pass())]);
+        assert_eq!(ran, THREE, "{second:?}");
+        assert_eq!(out, "report sim\nreport kills\nreport matrix\n", "{second:?}");
+        assert_eq!(end.as_ref().map(CommandEnd::exit_code), Ok(exit));
+        assert_eq!(end, Ok(second));
+    }
+    // The ends of all suites count, not that of the last or the first.
+    let (_, _, end) = attack_ending(&THREE, vec![Ok(failed("sim")), Ok(not_done("kills")), Ok(failed("matrix"))]);
+    assert_eq!(end, Ok(CommandEnd { failed: vec!["sim".into(), "matrix".into()], unavailable: vec!["kills".into()] }));
+    // `all`: each of its suites once, whatever the others do.
+    let all = Suite::ALL_IN_PROCESS;
+    let (ran, out, end) = attack_ending(&all, all.iter().map(|s| Ok(failed(s.name()))).collect());
+    assert_eq!((&ran[..], out.lines().count()), (&all[..], all.len()));
+    assert_eq!(end.unwrap().failed, all.map(Suite::name).map(String::from));
+}
+
+// @spec NC-GYM-CARD-PROOF-410, NC-GYM-CARD-PROOF-016, NC-GYM-CARD-PROOF-419
+#[test]
+fn a_suite_that_ends_with_an_error_is_named_and_the_suites_after_it_still_run() {
+    let error = |message: &str| ProofError { exit: 74, code: Some("NC-E-IO"), message: message.into() };
+    let (ran, out, end) = attack_ending(&THREE, vec![Ok(CommandEnd::default()), Err(error("disk full")), Ok(CommandEnd::default())]);
+    assert_eq!(ran, THREE);
+    let lines: Vec<&str> = out.lines().collect();
+    assert_eq!((lines.len(), lines[0], lines[2]), (3, "report sim", "report matrix"), "{out}");
+    assert!(["kills", "NC-E-IO", "disk full"].iter().all(|part| lines[1].contains(part)), "{out}");
+    let e = end.unwrap_err();
+    assert_eq!((e.exit, e.code), (74, Some("NC-E-IO")));
+    assert!(e.message.contains("kills") && e.message.contains("disk full"), "{e}");
+    // The first error is the one that ends the command, also after a failed check, and no later one replaces it.
+    let last = ProofError { exit: 65, code: Some("CARD-E-IMAGE-FOREIGN"), message: "other".into() };
+    let (ran, out, end) = attack_ending(&THREE, vec![Ok(failed("sim")), Err(error("disk full")), Err(last)]);
+    assert_eq!((ran.len(), out.lines().count()), (3, 3), "{out}");
+    assert_eq!(end.unwrap_err().exit, 74);
 }
