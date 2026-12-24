@@ -58,6 +58,17 @@ The first release: the reference implementation packaged as a library.
   Feature references such as `nc-core/fs` keep working because they name the dependency key.
 - The repository-internal packages (`nc-cli`, `nc-layout`, `nc-conformance`, `nc-gym-fraud`) are
   marked `publish = false`. `nc-cli` (the `nc-rust` binary) is installed from the repository.
+- **`FileSink::sync` (`nanocrick-core`; behaviour, no signature).** The first `sync` of a file sink
+  also calls `fsync` on the directory that holds the file, so the file's name survives a loss of
+  power together with the records a savepoint counts. The sink opens that directory with its file.
+  No output byte, savepoint byte or ABI byte changes. What a consumer must check:
+  - the directory of each file sink must allow opening for reading and `fsync`: a run whose egress
+    or DLQ lies in a directory of mode `0300` now fails with `NC-E-IO` (74) when the sink opens its
+    file, and one on a file system that refuses `fsync` of a directory fails at the first `sync`;
+  - after a failed `sync` the sink refuses every later `push`, `sync` and `truncate` with `NC-E-IO`,
+    so a program that retried a `sync` opens a new sink and cuts it to its last committed count;
+  - directories above the sink's, and symbolic links to it, that a program has just created are its
+    own to sync.
 - **Commit I/O (`nanocrick-core`).** An in-place commit writes each run of consecutive dirty slot
   pages, and each run of touched trailer pages, with one `pwrite`, and truncates a target before a
   full rewrite only when its content is unknown (no leaf cache). The bytes written, their order
