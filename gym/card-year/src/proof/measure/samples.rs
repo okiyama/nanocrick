@@ -248,12 +248,15 @@ pub fn did_all_the_work(epochs_tsv: &str, epochs: u64) -> Result<(), ProofError>
     Err(broken(format!("not a run of the whole stream: lives {lives:?}, {closed} of {epochs} epochs closed")))
 }
 
+/// The engine's default batch size, which the section states.
+const DEFAULT_BATCH: u64 = 4_096;
+
 /// An error unless the pulls show the batch size the numbers are filed under (PROOF-391).
-// @spec NC-GYM-CARD-PROOF-391
+// @spec NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-675
 pub fn check_batches(timings: &[Timing], batch_of_one: bool) -> Result<(), ProofError> {
     let largest = timings.iter().filter_map(|t| if let Timing::Pulled { records, .. } = t { Some(*records) } else { None }).max();
     match (largest, batch_of_one) {
-        (Some(1), true) | (Some(2..), false) => Ok(()),
+        (Some(1), true) | (Some(2..=DEFAULT_BATCH), false) => Ok(()),
         _ => Err(broken(format!("the largest pull of a run {} was {largest:?} records", if batch_of_one { "at batch size 1" } else { "at the default batch size" }))),
     }
 }
