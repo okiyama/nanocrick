@@ -292,7 +292,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-141** — If the condition of a conditional assertion did not hold in a case, then a suite of `card-year attack` shall not count that case as evaluated for that assertion.
 - [ ] **NC-GYM-CARD-PROOF-142** — If an assertion of a suite of `card-year attack` was evaluated in fewer cases than its floor in the table of scale constants, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-143** — The table of scale constants shall give every assertion that has a condition a floor of at least 1 at every scale.
-- [ ] **NC-GYM-CARD-PROOF-458** — The floor of an assertion without a condition shall be the number of cases the suite ran, except in `matrix` for `cell-count`, whose floor is the number of streams, and for `ingress-equal`, whose floor is the number of streams with committed goldens.
+- [ ] **NC-GYM-CARD-PROOF-458** — The floor of an assertion without a condition shall be the number of times the suite has to make that assertion at its scale.
 - [ ] **NC-GYM-CARD-PROOF-144** — When a suite of `card-year attack` that restarts runs ends, it shall print the number of lives that resumed above record 0 apart from the number that started at record 0.
 
 ### Suite `kills`
