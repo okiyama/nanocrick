@@ -74,14 +74,14 @@ The first commit first writes X's header page with the bytes it was read with, s
 
 ### E. A target of unknown content is written through its temporary file
 
-The commit writes the new image to `Y.tmp`, syncs it, renames it over Y and syncs the directory: the creation commit that already makes `B.a` and `B.b`. The rule is not "the first commit after a restore" but "every commit whose target's content the store does not know". The first commit after a restore always is one. So are the first commit to each image after a migrating restore and the commit after a failed one.
+The commit writes the new image to `Y.tmp`, syncs it, renames it over Y and syncs the directory: the creation commit that already makes `B.a` and `B.b`. The rule covers every commit whose target's content the store does not know, and a commit that completes makes the content known. The first commit after a restore always is one. So are the first commit to each image after a migrating restore and the commit after a failed one.
 
 - **G1**: met. Y stays whole until the new image is on the device. The directory sync also covers X's name.
 - **G2**: met.
 - **C1**: strong.
 - **C2**: strong. Without the rule there are three shapes, the third being a target of unknown content that is cut to 0 bytes and rewritten in place. With it there are two.
 - **C3**: strong. Such a commit writes every page in either form. It makes one `fdatasync` and one directory sync where the rewrite in place made two `fdatasync` calls.
-- **C4**: weak. For the length of the commit there are three images on disk instead of two.
+- **C4**: weak. For the length of the commit there are three images on disk instead of two. A commit that fails leaves its partial `Y.tmp` until the next run starts, on a disk that may be full.
 - **C5**: strong. No format, option or signature carries it.
 
 Limiting E to the first commit after a restore would keep the rewrite in place for the two other cases, where it is safe. It would save them the space and keep the third shape of commit in the code for them alone.
@@ -97,7 +97,7 @@ Limiting E to the first commit after a restore would keep the rewrite in place f
 - **The third commit** writes the first commit's image in place and falls back on X, whose second `fdatasync` has returned success. From here on every commit is of this kind.
 - **A first commit that fails** leaves the store without knowledge of its target, so another commit of the same store is a creation commit again.
 
-In general, the store writes an image in place only after one of its own commits to the other image has succeeded (`NC-CORE-STATE-137`).
+In general, the store writes an image in place only when its last commit was to the other image and succeeded (`NC-CORE-STATE-137`).
 
 ## What an interruption of the new sequence leaves
 
@@ -106,7 +106,7 @@ X is the restored image, Y the other, N the new one.
 | Interrupted | Next start after a kill | Next start after a power cut |
 |---|---|---|
 | Before the `rename` | X and Y as they were. `Y.tmp` is deleted and X is restored | X if it reached the device, else Y, else a fresh start when X was epoch 1 and there is no Y. `Y.tmp` may be there in any state and is deleted |
-| After the `rename`, before the directory sync | N is restored | Y's name leads to the old Y or to N, both whole. The newest valid image is restored |
+| After the `rename`, before the directory sync | N is restored | Y's name leads to N, which is whole, or to what it led to before. The newest valid image is restored, X if N's name is gone |
 | After the directory sync | N is restored | N is restored |
 
 A `Y.tmp` that is left over is never read. The next run deletes it before it looks at the images (`NC-CORE-STATE-030`); until then it occupies up to one image of space.
@@ -119,10 +119,12 @@ A `Y.tmp` that is left over is never read. The next run deletes it before it loo
 - **Hosts without a file system.** The `wasm32` build has no `Store`. An implementation of `Storage` in memory sees operations it already has to support, but `rename` onto an existing file becomes a regular case.
 - **`nc-rust`**: the disk space above. **`conformance/`**: nothing. Golden digests are of exports, the traced and fault-injected runs start fresh, and the harness sets no fault point in a restarted run.
 - **`gym/fraud-velocity`**: nothing. Its upgrade benchmark measures up to the first operator call.
-- **`gym/card-year`**: its kill schedule knows three kinds of commit, and the one it calls *rewrite* gets the calls, the installing call and the torn-write outcome of a creation. The tables of `proof-design.md` §5.3 and §5.6, `schedule.rs`, `barriers.rs` and their tests follow. A case that shows the loss of both images has nothing left to show.
+- **`gym/card-year`**: its kill schedule calls the first commit of a restarted life a *rewrite* and expects a commit in place with two `set_len`. Under this decision that commit has the calls, the installing call and the torn-write outcome of a creation. `proof-design.md` §5.2 to §5.6, the lines `NC-GYM-CARD-PROOF-147` and `783`, `schedule.rs`, `barriers.rs` and their tests must agree with it in the same merge, or `attack kills` and `attack barriers` fail. A case that requires the loss of both images fails too.
 - **`zoo/ants`, `zoo/petri`**: the disk space above when they resume.
-- **`murmuration`, `quantum-bio`**: nothing until they move their pin; then the disk space above. Neither reads the field `CommitStats::truncated`, which has no meaning left and goes.
+- **`murmuration`, `quantum-bio`**: the disk space above, from the revision they pin onwards. `CommitStats` has no field `truncated`, and neither of them reads one.
 
-## Limit
+## Limits
 
-A directory sync that failed is taken to be covered by a later one that succeeds. Journaling file systems stop accepting changes when they cannot write the journal, so a later success does not occur without the earlier change. On a file system that reports the failure once, forgets the change and goes on, X's name could still be missing, and a commit in place to an image without a name on the device protects nothing. Closing that would take a second whole image per restart.
+**A directory sync that failed is assumed to be covered by a later one that succeeds.** Journaling file systems stop accepting changes when they cannot write the journal, so there a later success does not occur without the earlier change. On a file system that reports the failure once, forgets the change and goes on, X's name stays missing on the device. The first commit is safe. The second writes X in place, returns success, and is lost at a power cut. The third overwrites the only image with a name; a power cut during it leaves an older image, or none when X never had a name on the device, and then the next start fails with `NC-E-SAVEPOINT-INVALID`. Closing this would take a second whole image per restart: the store would have to treat the restored image as unknown too.
+
+**The sinks are not covered.** This decision is about the two images; whether the names of the egress and DLQ files survive a power cut is a question of the runtime's sinks and of a decision of its own.

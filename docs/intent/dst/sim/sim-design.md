@@ -84,9 +84,9 @@ The harness checks the order of every commit in every run from the log, the in-p
 
 - **Creation commit** (a `rename(X.tmp, X)`): at least one `write_at` to `X.tmp` precedes the rename; a `sync_data` of `X.tmp` follows the last such write and precedes the rename; a `sync_dir` of `X`'s parent follows the rename and precedes the next `write_at` to any savepoint file.
 - **In-place commit** (a `write_at` of 4096 bytes at offset `0` to an existing `B.a` or `B.b`, the header write): a `sync_data` of that file follows every other `write_at` and `set_len` of the commit and precedes the header write, and a `sync_data` of that file follows the header write before the next commit's first write.
-- **Which image may be written in place.** A `write_at` or `set_len` on `B.a` or `B.b` comes only after a completed commit to the other one earlier in the same run (`NC-CORE-STATE-137`). The first commit of a run that restored is therefore a creation commit. The check needs no lossy storage: it reads from the order of operations that the image a power cut would fall back on was made durable by this run.
+- **Which image may be written in place.** A `write_at` or `set_len` on `B.a` or `B.b` comes only when the last commit before it in the same run was to the other one and completed (`NC-CORE-STATE-137`). The first commit of a run that restored is therefore a creation commit, and the in-place points of §4.4 do not occur in it: a plan that aims one there does not fire. The check needs no lossy storage: it reads from the order of operations that the image a power cut would fall back on was made durable by this run.
 
-Each check is shown able to fail by a log that breaks it: tests hand `order_violations` a hand-written log per rule.
+The checks are shown able to fail by hand-written logs that break them.
 
 ### 4.4 Commits, epochs and named points
 
