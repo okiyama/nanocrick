@@ -45,6 +45,13 @@ Design: `runtime-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]`
 - [x] **NC-CORE-RT-074** — Where a `Source` overrides the default `sidecar_offset`, the source shall return no record after a `CHECKPOINT` (`0xFF`) record within the same `pull`.
 - [x] **NC-CORE-RT-075** — After a savepoint is selected at restore, the runtime shall run, in this order, the ingress check (`NC-CORE-STATE-036`), the egress and DLQ truncation (`NC-CORE-STATE-037`), the `Source::restore_sidecar` call (`NC-CORE-RT-066`) and the `--stop-at-epoch E <= restored epoch` usage check (`NC-CORE-RT-004`, `NC-CORE-RT-043`).
 
+## Sink Durability
+
+- [ ] **NC-CORE-RT-110** — When `FileSink::sync` is called, the file sink shall issue `fdatasync` on its file, whether or not records were pushed since the previous `sync`, and return its record count only after that call has succeeded.
+- [ ] **NC-CORE-RT-111** — When the `fdatasync` of a `FileSink::sync` has succeeded and no directory `fsync` of that sink has succeeded before, the file sink shall, before `sync` returns, issue `fsync` on the directory that holds the opened file (symbolic links in the sink's path resolved), whether the sink created the file or found it; once one has succeeded, no later `sync` of that sink shall issue a directory `fsync`.
+- [ ] **NC-CORE-RT-112** — If the `fdatasync` or the directory `fsync` of a `FileSink::sync` fails, then that `sync` shall return `NC-E-IO` (exit code 74).
+- [ ] **NC-CORE-RT-113** — If `Sink::sync` of the egress or the DLQ sink returns an error at a CHECKPOINT, then `Pipeline::run` shall return that error without performing any savepoint file operation for that barrier.
+
 ## Topology Independence
 
 - [x] **NC-CORE-RT-070** — When a pipeline restores a savepoint committed by a pipeline with the same operator chain, slot count and profile under a different partition, batch size or ring capacity, the final egress, DLQ and `savepoint export` files of the restored run shall be byte-identical to those of an uninterrupted run under the committing configuration (partition, batch size, ring capacity) over the same input.
