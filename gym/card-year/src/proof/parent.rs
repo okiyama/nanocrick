@@ -102,6 +102,27 @@ pub(crate) fn kill_run_against_oracle(spec: &KillRunSpec) -> Result<KillRun, Pro
     drive(spec, &mut CardYear { asks_oracle: true, ..CardYear::new(spec) })
 }
 
+/// What a case of the suite `kills` asks of its kill run beside the [`KillRunSpec`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Demands {
+    /// Hold `reference/` against the oracle before the first life (PROOF-700).
+    pub oracle: bool,
+    /// The time limit of each life, in the place of that of the scale (PROOF-665).
+    pub life_limit: Option<Duration>,
+    /// Leave `killed/` of a passed run to the caller (PROOF-623).
+    pub keep_killed: bool,
+}
+
+/// [`kill_run`] with demands.
+pub(crate) fn kill_run_with(_spec: &KillRunSpec, _demands: Demands) -> Result<KillRun, ProofError> {
+    todo!()
+}
+
+/// Whether the last epoch and both sinks of a finished run directory are what the oracle expects, as the check `name`.
+pub(crate) fn equals_oracle(_name: &'static str, _dir: &Path) -> Result<Checked, ProofError> {
+    todo!()
+}
+
 // @spec NC-GYM-CARD-PROOF-112, NC-GYM-CARD-PROOF-448, NC-GYM-CARD-PROOF-449
 /// `card-year run --kill-seed` and `--kill-at` on a directory whose stream exists and whose `command.lock`
 /// the caller holds; prints and writes the kill run's `digest.txt` (§5.1).
@@ -170,6 +191,8 @@ pub mod assertion {
     pub const EPOCHS: &str = "epochs equal the reference";
     /// The reference agrees with the oracle, in the runs that ask (PROOF-700).
     pub const ORACLE: &str = "reference equals the oracle";
+    /// The killed run agrees with the oracle, for the schedule over `year` (PROOF-623).
+    pub const KILLED_ORACLE: &str = "killed run equals the oracle";
 
     /// Those that have a condition, and so need a row in `scale::FLOORS` (PROOF-143).
     pub const CONDITIONAL: [&str; 6] = [SURVIVOR_INGRESS, SURVIVOR_HEADER, NO_IMAGE, RESUMED_AT, FIRST_EPOCH, RESUMED_ABOVE_0];
@@ -435,6 +458,10 @@ pub(crate) trait Subject {
     /// Whether the finished `reference/` equals what the oracle expects; `None` when this run does not ask (PROOF-700).
     fn against_oracle(&mut self, _reference: &Path) -> Result<Option<Checked>, ProofError> {
         Ok(None)
+    }
+    /// Whether `killed/` of a passed run stays for the caller (PROOF-623).
+    fn keeps_killed(&self) -> bool {
+        false
     }
     /// The kill list: `schedule::kill_list`.
     fn kill_list(&self, lives: &[LifeRecord]) -> String;
@@ -759,6 +786,13 @@ struct CardYear {
 impl CardYear {
     fn new(spec: &KillRunSpec) -> CardYear {
         CardYear { stream: spec.stream.clone(), binary: spec.binary.clone(), scale: spec.scale, barriers: 0, asks_oracle: false }
+    }
+}
+
+impl CardYear {
+    /// The subject of [`kill_run_with`].
+    fn with(_spec: &KillRunSpec, _demands: Demands) -> CardYear {
+        todo!()
     }
 }
 

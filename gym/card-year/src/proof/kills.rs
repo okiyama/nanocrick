@@ -2,9 +2,9 @@
 //! The suite `kills`: seeded kill schedules and the fixed plans (`proof-design.md` §3, §5.5).
 
 use super::args::KillChoice;
-use super::fixtures::{fixture, make};
+use super::fixtures::{fixture, make, Fixture};
 use super::life::{Evidence, Phase};
-use super::parent::{assertion, barrier_list, kill_run, kill_run_against_oracle, KillRun, KillRunSpec, LifeRecord};
+use super::parent::{assertion, barrier_list, kill_run, kill_run_against_oracle, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::pool::run_cases;
 use super::predict::Barrier;
@@ -91,6 +91,28 @@ pub(crate) fn survivor_0_plans(first: &Barrier) -> Option<Vec<Plan>> {
     };
     // Calls 0 and 1 of a commit are the syncs of the two sinks.
     Some(vec![plan(KillClass::Source, first.position / 2, vec![3]), plan(KillClass::Commit, 2, vec![1, 1, 1])])
+}
+
+/// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture (PROOF-622).
+pub(crate) fn stream_of(_name: &str) -> Option<Fixture> {
+    todo!()
+}
+
+/// What a case asks of its kill run (PROOF-623, PROOF-665, PROOF-700).
+pub(crate) fn demands(_case: &KillCase) -> Demands {
+    todo!()
+}
+
+/// Runs the cases on the pool, and those for which `alone` holds one after another when all others have ended
+/// (PROOF-664). The results come in no particular order.
+pub(crate) fn run_in_turn<R: Send>(_cases: Vec<KillCase>, _alone: impl Fn(&KillCase) -> bool, _run: impl Fn(KillCase) -> R + Sync) -> Vec<R> {
+    todo!()
+}
+
+/// Holds the kept `killed/` of a run that finished against the oracle, enters the check and removes the directory when
+/// the run still passes (PROOF-623).
+pub(crate) fn compare_and_remove(_run: &mut KillRun, _killed: &Path, _compare: impl FnOnce(&Path) -> Result<Checked, ProofError>) -> Result<(), ProofError> {
+    todo!()
 }
 
 /// The kill of a life and its evidence, when it landed.
