@@ -5,13 +5,17 @@
 use nc_gym_card::wire::{RecordClass, RecordKind};
 use nc_gym_card::world::{
     check, generate, generate_with, manifest_for_edited, mutate, ActivityClass, Applied, Category, Derivation, Kind, LimitBand, Manifest, ModelAnswer,
-    MutationRequest, OracleModel, RecordCountChoice, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams,
+    MutationRequest, OracleModel, PaymentParams, RecordCountChoice, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams,
 };
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+/// Rules version 2: the payment settings, the sets that have them, and their manifest.
+#[path = "world-params/pay.rs"]
+mod pay;
 
 /// The manifest of the default world, as `world-design.md` §6.1 prints it.
 const SLICE_MANIFEST: &str = "\
@@ -290,6 +294,7 @@ fn class(record: &[u8; 128]) -> RecordClass {
         (_, 2) => RecordClass::Data(RecordKind::AuthDecide),
         (_, 3) => RecordClass::Data(RecordKind::AuthRecord),
         (_, 4) => RecordClass::Data(RecordKind::Clearing),
+        (_, 5) => RecordClass::Data(RecordKind::Payment),
         _ => RecordClass::Other,
     }
 }
@@ -310,9 +315,19 @@ fn the_set_slice_has_every_default_of_the_two_parameter_tables() {
 
 // @spec NC-GYM-CARD-WORLD-002
 #[test]
-fn the_set_year_is_the_slice_with_a_later_end_and_more_approvals() {
-    // 2028 is a leap year: its last day is 365 days after its first.
-    assert_eq!(WorldParams::year(), WorldParams { end_date: 21_184 + 365, approvals_per_account: 2_048, ..slice_literal() });
+fn the_set_year_is_the_slice_with_a_later_end_more_approvals_payments_and_a_population_of_its_own() {
+    let band = |weight, low, high| LimitBand { weight, low, high };
+    let class = |weight, rate| ActivityClass { weight, rate };
+    let expected = WorldParams {
+        rules: Rules::V2(PaymentParams { payer_classes: pay::payers([65, 6, 10, 2, 10, 3, 4]), ..pay::defaults() }),
+        // 2028 is a leap year: its last day is 365 days after its first.
+        end_date: 21_184 + 365,
+        approvals_per_account: 2_048,
+        limit_bands: vec![band(20, 300_000, 800_000), band(40, 810_000, 2_000_000), band(40, 2_010_000, 4_000_000)],
+        activity_classes: vec![class(60, 300), class(30, 900), class(10, 2_000)],
+        ..slice_literal()
+    };
+    assert_eq!(WorldParams::year(), expected);
 }
 
 type Change = fn(&mut WorldParams);
