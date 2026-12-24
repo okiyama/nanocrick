@@ -109,6 +109,43 @@ pub fn rust_files(dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
+/// The functions at the top level of a source text that are no tests: name and body.
+fn helpers_of(source: &str) -> Vec<(String, String)> {
+    let tests: Vec<String> = tests_of(source).into_iter().map(|(name, _, _)| name).collect();
+    let code: String = source.lines().filter(|l| !l.trim_start().starts_with("//")).map(|l| format!("\n{l}")).collect();
+    let functions = code.split("\nfn ").skip(1).filter_map(|rest| {
+        let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+        Some((name, rest.split("\n}").next()?.to_owned()))
+    });
+    functions.filter(|(name, _)| !tests.contains(name)).collect()
+}
+
+/// Whether a text calls the function `name`, and not one whose name only ends like it.
+fn calls(text: &str, name: &str) -> bool {
+    text.match_indices(&format!("{name}(")).any(|(at, _)| !text[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == '.'))
+}
+
+/// The suites of the fast tier that no running test of these sources requires to pass at the scale `fast`. The test
+/// says `.passed()` itself. The call of the suite and the scale stand in its body, or in a function of its file that it
+/// calls and that is no test, one level deep; the scale may also stand in the function `context` that either calls.
+fn suites_nobody_requires(sources: &[String]) -> Vec<&'static str> {
+    let mut bodies: Vec<String> = Vec::new();
+    for source in sources {
+        let helpers = helpers_of(source);
+        let context = helpers.iter().find(|(name, _)| name == "context").map_or("", |(_, body)| body);
+        for (_, _, test) in tests_of(source).into_iter().filter(|(_, ignored, body)| !ignored && body.contains(".passed()")) {
+            let called = helpers.iter().filter(|(name, _)| calls(&test, name)).map(|(_, body)| body.as_str());
+            let mut body: String = [test.as_str()].into_iter().chain(called).collect::<Vec<_>>().join("\n");
+            if calls(&body, "context") {
+                body.push_str(context);
+            }
+            bodies.push(body);
+        }
+    }
+    let required = |suite: &str| bodies.iter().any(|b| b.contains(&format!("{suite}(&")) && b.contains("Scale::Fast"));
+    FAST_TIER.iter().map(|(_, suite)| *suite).filter(|suite| !required(suite)).collect()
+}
+
 // A suite whose test is still ignored is not run by `cargo test`, so it does not count.
 // @spec NC-GYM-CARD-PROOF-412
 #[test]
@@ -117,19 +154,31 @@ fn cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast() {
     let mut files = Vec::new();
     rust_files(&package.join("src"), &mut files);
     rust_files(&package.join("tests"), &mut files);
-    // A test names the scale itself or takes it from the function `context` of its file.
-    let mut bodies: Vec<String> = Vec::new();
-    for source in files.iter().map(|f| read(f)) {
-        let context = source.split_once("\nfn context(").and_then(|(_, rest)| rest.split("\n}").next()).unwrap_or_default();
-        let running = tests_of(&source).into_iter().filter(|(_, ignored, _)| !ignored);
-        bodies.extend(running.map(|(_, _, body)| if body.contains("&context(") { format!("{body}{context}") } else { body }));
+    let sources: Vec<String> = files.iter().map(|f| read(f)).collect();
+    assert_eq!(suites_nobody_requires(&sources), Vec::<&str>::new(), "no test that runs requires these suites to pass, at Scale::Fast");
+}
+
+// @spec NC-GYM-CARD-PROOF-412
+#[test]
+fn a_suite_required_only_by_an_ignored_test_or_two_calls_away_is_reported_as_not_run() {
+    let missing = |source: &str| suites_nobody_requires(&[source.to_owned()]).contains(&"sim");
+    let report = "\nfn fast_report() -> &'static SuiteReport {\n    REPORT.get_or_init(|| sim(&context(\"suite\", Scale::Fast)).unwrap())\n}\n";
+    let test = "\n#[test]\nfn it_passes() {\n    let report = fast_report();\n    assert!(report.passed());\n}\n";
+    assert!(!missing(&format!("{report}{test}")));
+    // The scale from `context`, which the helper calls.
+    let context = "\nfn context(name: &str) -> SuiteContext {\n    SuiteContext { scale: Scale::Fast }\n}\n";
+    assert!(!missing(&format!("{context}{}{test}", report.replace(", Scale::Fast", ""))));
+    for (what, source) in [
+        ("ignored", format!("{report}{}", test.replace("#[test]", "#[test]\n#[ignore = \"slow\"]"))),
+        ("not required to pass", format!("{report}{}", test.replace("assert!(report.passed())", "drop(report)"))),
+        ("another scale", format!("{}{test}", report.replace("Fast", "Release"))),
+        ("not called", format!("{report}{}", test.replace("fast_report", "other"))),
+        ("a name that ends alike", format!("{report}{}", test.replace("fast_report", "not_fast_report"))),
+        ("two calls away", format!("{report}\nfn middle() -> &'static SuiteReport {{\n    fast_report()\n}}\n{}", test.replace("fast_report", "middle"))),
+        ("in another test", format!("{}{test}", report.replace("\nfn", "\n#[test]\nfn"))),
+    ] {
+        assert!(missing(&source), "{what}");
     }
-    let missing: Vec<&str> = FAST_TIER
-        .iter()
-        .filter(|(_, suite)| !bodies.iter().any(|b| b.contains(&format!("{suite}(&")) && b.contains("Scale::Fast") && b.contains(".passed()")))
-        .map(|(_, suite)| *suite)
-        .collect();
-    assert_eq!(missing, Vec::<&str>::new(), "no test that runs requires these suites to pass, at Scale::Fast");
 }
 
 // Each of two cases waits until the other has begun, which one thread alone can never see.
