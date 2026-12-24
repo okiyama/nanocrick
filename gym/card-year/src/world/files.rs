@@ -116,3 +116,6 @@ pub(crate) fn write_manifest(files: &mut dyn Files, dir: &Path, manifest: &Manif
     let _ = (files, dir, manifest);
     todo!()
 }
+
+#[cfg(test)]
+mod tests;

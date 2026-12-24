@@ -107,6 +107,13 @@ impl WorldParams {
     pub fn validate(&self) -> Result<(), WorldError> {
         todo!()
     }
+    /// Refuses `approvals_per_account` when `largest`, the most attempts any account has inside the range,
+    /// exceeds it. 64; the message names `largest` when that value would be accepted, and otherwise says that
+    /// no accepted value suffices (§4.4; WORLD-009 to WORLD-011). For the pre-pass of `generate`.
+    pub(crate) fn check_approvals(&self, largest: u64) -> Result<(), WorldError> {
+        let _ = largest;
+        todo!()
+    }
     /// The parameter lines of §6.1, each with its LF (WORLD-219).
     pub fn lines(&self) -> String {
         todo!()
@@ -124,3 +131,6 @@ impl WorldParams {
         todo!()
     }
 }
+
+#[cfg(test)]
+mod tests;
