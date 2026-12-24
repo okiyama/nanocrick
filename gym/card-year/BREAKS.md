@@ -1483,17 +1483,26 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-072 A kill or a failed sync just before the end of a commit, then a loss of power in the next run, leaves no valid savepoint
 
 - Class: engine
-- Status: open (a repair is proposed on the branch `cc/m-prop-first-commit`)
+- Status: open (a repair is proposed on the branch `cc/m-prop-first-commit`). `attack errors` requires the loss in
+  three cases, each judged alone; a repair turns its case red
 - Claim: R2, as far as a loss of power is meant; every claim about `kill -9` alone holds
-- Found by: two readers of the engine independently, revision `96926b4`
-- Reproduce: no command of `card-year` cuts the power twice; shown with the engine's `Store` over a file system in memory
-  that forgets what was not synced: commit four epochs, end the process after the header write of the fifth commit and
-  before its closing sync, start again, and cut the power in the sixth commit after its slots are synced
+- Found by: two readers of the engine independently, revision `96926b4`; the third case by the inspector of
+  `attack errors` and by the proposal for the engine, independently
+- Reproduce: three cases, on files in memory that forget at a power cut what was not synced; no machine lost its power
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:failed-sync`
+  prints `hostile-short:unsynced-image:failed-sync: shows B-072 of BREAKS.md`. The closing `sync_data` of the first commit
+  in place, that of the third epoch, fails and the run ends with `NC-E-IO`, exit 74. A second run on storage that works
+  resumes from the third epoch, and the power is cut after each of its calls
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:kill`
+  has a kill after that header write in place of the failed sync
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:failed-directory-sync`
+  lets the directory sync of the second creation, that of the second epoch, fail
 - What happened: expected, the fifth or an earlier epoch survives. Observed, `NC-E-SAVEPOINT-INVALID`: neither image is
   valid, and every record since the beginning has to be replayed
 - Root cause: a restart validates the newest image from the page cache and trusts it, whether or not it ever reached the
   disk. Its first commit then overwrites the older image in place, the only one that is known to be on the disk. When the
-  closing sync failed, a later sync does not help: the kernel counts the pages of a failed `fsync` as clean
+  closing sync failed, a later sync does not help: the kernel counts the pages of a failed `fsync` as clean.
+  An image whose name was never synced is trusted as well, and a commit in place never syncs the directory
 - Fix: none yet
 - Guard: none yet
 
