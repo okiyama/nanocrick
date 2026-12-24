@@ -253,9 +253,9 @@ pub fn guard_images(dir: &Path) -> Result<(), ProofError> {
     }
 }
 
-/// Whether the flags ask for the stream of the manifest: parameters, kind and mutation lines. Otherwise
+/// Whether the flags ask for the stream of the manifest: rules version, parameters, kind and mutation lines. Otherwise
 /// `CARD-E-STREAM-DIFFERS` (§2.2, step 1; PROOF-047, PROOF-048).
-// @spec NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-048
+// @spec NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-048, NC-GYM-CARD-PROOF-646
 pub fn check_choice(world: &WorldChoice, manifest: &Manifest) -> Result<(), ProofError> {
     let (params, mutations) = match world {
         WorldChoice::Unspecified => return Ok(()),
@@ -265,7 +265,9 @@ pub fn check_choice(world: &WorldChoice, manifest: &Manifest) -> Result<(), Proo
             (fixture.params, fixture.mutations)
         }
     };
-    let differ = if params != manifest.params {
+    let differ = if params.rules.version() != manifest.rules_version() {
+        "rules versions"
+    } else if params != manifest.params {
         "parameters"
     } else {
         match (&mutations, &manifest.derivation) {

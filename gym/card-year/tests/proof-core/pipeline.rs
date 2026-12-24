@@ -19,12 +19,12 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 use std::time::Duration;
 
-const SHORT: usize = 0;
-const HOSTILE: usize = 1;
+pub const SHORT: usize = 0;
+pub const HOSTILE: usize = 1;
 const NAMES: [&str; 2] = ["short", "hostile-short"];
 
 /// A directory with the stream alone.
-fn stream(which: usize) -> &'static Path {
+pub fn stream(which: usize) -> &'static Path {
     static MADE: [OnceLock<PathBuf>; 2] = [const { OnceLock::new() }; 2];
     MADE[which].get_or_init(|| {
         let dir = scratch(&format!("shared-{}", NAMES[which]));
@@ -35,7 +35,7 @@ fn stream(which: usize) -> &'static Path {
 }
 
 /// A directory after one uninterrupted `run`, and how that ended.
-fn finished(which: usize) -> &'static (PathBuf, Ended) {
+pub fn finished(which: usize) -> &'static (PathBuf, Ended) {
     static MADE: [OnceLock<(PathBuf, Ended)>; 2] = [const { OnceLock::new() }; 2];
     MADE[which].get_or_init(|| {
         let dir = copy(stream(which), &format!("shared-run-{}", NAMES[which]));
@@ -51,11 +51,11 @@ fn copy(from: &Path, name: &str) -> PathBuf {
     to
 }
 
-fn read(path: impl AsRef<Path>) -> Vec<u8> {
+pub fn read(path: impl AsRef<Path>) -> Vec<u8> {
     std::fs::read(path.as_ref()).unwrap_or_else(|e| panic!("{}: {e}", path.as_ref().display()))
 }
 
-fn text(path: impl AsRef<Path>) -> String {
+pub fn text(path: impl AsRef<Path>) -> String {
     String::from_utf8(read(path)).unwrap()
 }
 
@@ -734,7 +734,7 @@ fn check_agreeing_flags(which: usize) {
 }
 
 /// Changes a directory, given its path.
-type Prepare = fn(&Path);
+pub type Prepare = fn(&Path);
 
 fn lose(dir: &Path, files: &[&str]) {
     files.iter().for_each(|f| std::fs::remove_file(dir.join(f)).unwrap());
@@ -798,9 +798,9 @@ fn a_mutated_stream_is_refused_for_flags_that_ask_for_its_base_or_for_other_muta
 }
 
 /// Which stream, what is done to its finished directory, the command, its exit code and what its last line names.
-type Refusal<'a> = (usize, Prepare, &'a str, i32, &'a [&'a str]);
+pub type Refusal<'a> = (usize, Prepare, &'a str, i32, &'a [&'a str]);
 
-fn refused_rows(name: &str, rows: &[Refusal]) {
+pub fn refused_rows(name: &str, rows: &[Refusal]) {
     for (i, &(which, prepare, line, exit, parts)) in rows.iter().enumerate() {
         let dir = copy(&finished(which).0, name);
         prepare(&dir);

@@ -4,7 +4,7 @@
 //! `NC-GYM-CARD-PROOF-…`.
 //!
 //! `args`, `files` and `checks` need the lane's own files only, `inputs` the sibling leaves but no run, and
-//! `pipeline` runs the binary over whole streams.
+//! `pipeline` runs the binary over whole streams. `versions` holds what rules version 2 adds.
 
 #[path = "proof-core/args.rs"]
 mod args;
@@ -18,3 +18,5 @@ mod inputs;
 mod pipeline;
 #[path = "proof-core/support.rs"]
 mod support;
+#[path = "proof-core/versions.rs"]
+mod versions;
