@@ -769,7 +769,7 @@ fn the_plan_of_a_table_does_not_depend_on_the_rules_version() {
     let plan = Plan::derive(&largest).expect("within the bound");
     assert_eq!((plan.statements, plan.slot_count), (1, 4_294_967_294));
     let refused = Params {
-        rules_version: 3,
+        rules_version: 4,
         ..largest
     };
     assert!(Plan::derive(&refused).is_err());
