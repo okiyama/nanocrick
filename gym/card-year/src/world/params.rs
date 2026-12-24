@@ -331,7 +331,7 @@ impl WorldParams {
     ///
     /// Every parameter's own range comes first, in the order of the parameter lines; then the rules that join
     /// two parameters; `slot_count` last.
-    // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198
+    // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198, NC-GYM-CARD-WORLD-235
     pub fn validate(&self) -> Result<(), WorldError> {
         if let Rules::Unknown(_) = self.rules {
             return Err(usage(format!("rules_version = {} is neither 1 nor 2", self.rules.version())));

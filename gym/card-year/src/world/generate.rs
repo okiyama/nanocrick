@@ -47,7 +47,7 @@ pub fn generate_with(params: &WorldParams, dir: &Path, model: &mut dyn Reference
 
 /// [`generate_with`] over the given file operations (§5.4). The checks stand in the order of §5.4, and
 /// nothing is written before the last of them has passed.
-// @spec NC-GYM-CARD-WORLD-003, NC-GYM-CARD-WORLD-055, NC-GYM-CARD-WORLD-080
+// @spec NC-GYM-CARD-WORLD-003, NC-GYM-CARD-WORLD-055, NC-GYM-CARD-WORLD-080, NC-GYM-CARD-WORLD-237
 pub(crate) fn generate_with_files(
     params: &WorldParams,
     dir: &Path,
