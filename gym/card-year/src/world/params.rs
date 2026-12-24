@@ -194,7 +194,7 @@ impl WorldParams {
     ///
     /// Every parameter's own range comes first, in the order of the parameter lines; then the rules that join
     /// two parameters; `slot_count` last.
-    // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198
+    // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198, NC-GYM-CARD-WORLD-235
     pub fn validate(&self) -> Result<(), WorldError> {
         within("accounts", self.accounts, 1..=u32::MAX)?;
         if !(FIRST_DAY..=LAST_DAY).contains(&self.start_date) {

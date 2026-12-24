@@ -135,6 +135,7 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 - [ ] **NC-GYM-CARD-WORLD-210** — If a manifest or stream file that `world::generate`, `world::mutate`, `world::check`, `world::manifest_for_edited` or `Manifest::read` has to read exists and cannot be read, then that function shall fail with exit code 74.
 - [ ] **NC-GYM-CARD-WORLD-211** — If the stream file given to `world::check`, the `ingress.bin` to be described by `world::manifest_for_edited`, the file given to `Manifest::read`, or the base `ingress.manifest` or base `ingress.bin` of `world::mutate` does not exist, then that function shall fail with exit code 66.
 - [ ] **NC-GYM-CARD-WORLD-212** — While the target directory of `world::generate` holds a manifest with the requested kind, parameters and versions and an `ingress.bin` of that manifest's length and SHA-256, `world::generate` shall succeed without comparing the manifest's counts and slot plan.
+- [ ] **NC-GYM-CARD-WORLD-320** — When `world::mutate` reads its base `ingress.bin` or `world::manifest_for_edited` the edited `ingress.bin`, that function shall read the file through one open and take the length, the SHA-256, the records it edits and the records it counts from the bytes of that one reading.
 
 ## Manifest
 
