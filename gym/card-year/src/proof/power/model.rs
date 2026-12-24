@@ -43,6 +43,23 @@ pub enum Call {
     Storage(Method, PathBuf),
     /// A `sync` of the sink with this path.
     SinkSync(PathBuf),
+    /// A `push` of at least one record to it.
+    SinkPush(PathBuf),
+    /// A `truncate` of it.
+    SinkTruncate(PathBuf),
+}
+
+/// What a power cut took and what it spared of the effects no sync had covered, read off the files and names left.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Loss {
+    /// The files whose content is not what the running program saw, by the names it saw.
+    pub content: Vec<PathBuf>,
+    /// The directory is not as the running program saw it.
+    pub names: bool,
+    /// Some file's content is not what was durable: an unsynced effect on it was kept.
+    pub content_kept: bool,
+    /// The directory is not what was durable.
+    pub names_kept: bool,
 }
 
 /// An effect on the content of a file.
@@ -149,7 +166,7 @@ fn not_found(path: &Path) -> io::Error {
 
 impl State {
     /// Makes a counted call: it takes effect, then the power fails if this is the call to cut after.
-    // @spec NC-GYM-CARD-PROOF-349
+    // @spec NC-GYM-CARD-PROOF-349, NC-GYM-CARD-PROOF-770
     fn call<T>(&mut self, call: Call, effect: impl FnOnce(&mut State) -> io::Result<T>) -> io::Result<T> {
         if self.cut {
             return Err(power_cut());
@@ -254,6 +271,27 @@ impl LostWrites {
             }
         }
         LostWrites::with(state.syncs, files, names)
+    }
+    /// What the cut that left `left` of this file system took and spared.
+    // @spec NC-GYM-CARD-PROOF-776
+    pub fn loss(&self, left: &LostWrites) -> Loss {
+        let (state, left) = (self.lock(), left.lock());
+        let name = |file: usize| state.names.iter().find(|(_, &f)| f == file).map_or_else(|| PathBuf::from("a file without a name"), |(path, _)| path.clone());
+        let pairs = || state.files.iter().zip(&left.files).enumerate();
+        Loss {
+            content: pairs().filter(|(_, (was, is))| was.seen != is.seen).map(|(file, _)| name(file)).collect(),
+            names: state.names != left.names,
+            content_kept: pairs().any(|(_, (was, is))| was.durable != is.seen),
+            names_kept: state.durable_names != left.names,
+        }
+    }
+    /// Appends bytes that are durable at once to the file at `path`: what an earlier life left there.
+    pub fn append_durable(&self, path: &Path, bytes: &[u8]) {
+        let mut state = self.lock();
+        let Some(&file) = state.names.get(path) else { return };
+        let content = &mut state.files[file];
+        content.seen.extend_from_slice(bytes);
+        content.durable.extend_from_slice(bytes);
     }
     /// Whether a cut now could lose anything.
     pub fn at_stake(&self) -> bool {
@@ -387,22 +425,13 @@ pub struct LostSink {
 const RECORD: u64 = 128;
 
 impl LostSink {
-    /// Works on the open file; only a sync is counted as a call.
-    fn with_file<T>(&mut self, sync: bool, effect: impl FnOnce(&mut State, usize) -> T) -> Result<T, NcError> {
-        let mut state = self.files.lock();
+    /// Makes a counted call on the file, which it opens first when it is not open.
+    fn with_file<T>(&mut self, call: fn(PathBuf) -> Call, effect: impl FnOnce(&mut State, usize) -> T) -> Result<T, NcError> {
         let (path, open) = (&self.path, &mut self.open);
-        let mut work = |state: &mut State| *open.get_or_insert_with(|| state.open_or_create(path));
-        let done = if sync {
-            state.call(Call::SinkSync(path.clone()), |state| {
-                let file = work(state);
-                Ok(effect(state, file))
-            })
-        } else if state.cut {
-            Err(power_cut())
-        } else {
-            let file = work(&mut state);
-            Ok(effect(&mut state, file))
-        };
+        let done = self.files.lock().call(call(path.clone()), |state| {
+            let file = *open.get_or_insert_with(|| state.open_or_create(path));
+            Ok(effect(state, file))
+        });
         done.map_err(|e| NcError::io(self.path.display(), e))
     }
 }
@@ -412,19 +441,19 @@ impl Sink for LostSink {
         if recs.is_empty() {
             return Ok(());
         }
-        self.with_file(false, |state, file| {
+        self.with_file(Call::SinkPush, |state, file| {
             let end = state.files[file].seen.len() as u64;
             state.files[file].write(end, bytemuck::cast_slice(recs));
         })
     }
     fn sync(&mut self) -> Result<u64, NcError> {
-        self.with_file(true, |state, file| {
+        self.with_file(Call::SinkSync, |state, file| {
             state.sync_file(file);
             state.files[file].seen.len() as u64 / RECORD
         })
     }
     fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
-        self.with_file(false, |state, file| state.files[file].issue(Effect::SetLen(record_count * RECORD)))
+        self.with_file(Call::SinkTruncate, |state, file| state.files[file].issue(Effect::SetLen(record_count * RECORD)))
     }
     fn len_records(&self) -> Result<u64, NcError> {
         let state = self.files.lock();

@@ -3,6 +3,7 @@
 //! plans every case of the smaller ones under the same id.
 
 use super::runner::{baseline, baseline_gaps, is_tmp, run, Baseline, Ending, RunSetup, StallPlan, SweepStream, PARTITIONS};
+use super::tally::Plan;
 use crate::proof::{scale, ProofError, Scale};
 use nanocrick::StopReason;
 use nc_datagen::splitmix64_once;
@@ -25,6 +26,9 @@ pub fn fault_streams(scale: Scale) -> Vec<&'static str> {
     streams
 }
 
+/// The lengths of the stalls, in ingress records (PROOF-295).
+pub const STALL_LENGTHS: [u64; 3] = [1, 64, 100_000];
+
 /// The streams of the stalls, each with its partitions (PROOF-278 to PROOF-280).
 // @spec NC-GYM-CARD-PROOF-278, NC-GYM-CARD-PROOF-279, NC-GYM-CARD-PROOF-280
 pub fn stall_streams(scale: Scale) -> Vec<(&'static str, Vec<&'static [usize]>)> {
@@ -46,7 +50,7 @@ pub enum FlipRow {
     Newer,
     /// Each of two valid images.
     Both,
-    /// The only valid image.
+    /// The only valid image, the older one being gone.
     Only,
 }
 
@@ -62,13 +66,9 @@ impl FlipRow {
             FlipRow::Only => "only",
         }
     }
-    /// The position in the barrier list after which the flip is made, of `epochs` (PROOF-491).
-    // @spec NC-GYM-CARD-PROOF-491
-    pub fn stop(self, epochs: u64) -> u64 {
-        match self {
-            FlipRow::Only => 1,
-            _ => epochs.div_ceil(2),
-        }
+    /// How many images it names.
+    pub fn images(self) -> usize {
+        1 + usize::from(self == FlipRow::Both)
     }
     /// The position the restart has to resume from after a stop at `stop`; `None` when it has to refuse
     /// (PROOF-288 to PROOF-290).
@@ -79,6 +79,22 @@ impl FlipRow {
             FlipRow::Both | FlipRow::Only => None,
         }
     }
+}
+
+/// The position of the middle epoch of `epochs`: every flip is made after it (PROOF-491), and one of the restarted
+/// runs begins there (PROOF-283, PROOF-349).
+// @spec NC-GYM-CARD-PROOF-491
+pub fn middle(epochs: u64) -> u64 {
+    epochs.div_ceil(2)
+}
+
+/// Removes the older of two images, so that one valid image is left whose epoch counts records in the sinks. After
+/// the first commit one is left as well, but on a well-formed stream both sinks are still empty then.
+// @spec NC-GYM-CARD-PROOF-491
+pub fn remove_older(world: &SimWorld) -> Option<PathBuf> {
+    let valid = valid_images(world);
+    let (path, _) = valid.iter().min_by_key(|(_, header)| header.epoch_id).filter(|_| valid.len() == 2)?;
+    world.lock().files.paths.remove(path).map(|_| path.clone())
 }
 
 /// What a case does to a run.
@@ -145,13 +161,12 @@ pub fn reference(stream: &SweepStream, limit: Duration) -> Result<Reference, Pro
     if !gaps.is_empty() {
         return Err(ProofError::new(1, format!("{}: {}", stream.name, gaps.join("; "))));
     }
-    let middle = FlipRow::Newer.stop(baseline.timeline.epochs.len() as u64);
-    let restarts = [1, middle].into_iter().map(|from| Ok((from, first_commit_ends(stream, &baseline, from, limit)?))).collect::<Result<_, ProofError>>()?;
+    let restarts = [1, middle(baseline.timeline.epochs.len() as u64)].into_iter().map(|from| Ok((from, first_commit_ends(stream, &baseline, from, limit)?))).collect::<Result<_, ProofError>>()?;
     Ok(Reference { baseline, restarts })
 }
 
 /// The epoch id of a position in the barrier list.
-pub(super) fn epoch_id(baseline: &Baseline, position: u64) -> u64 {
+pub(in crate::proof) fn epoch_id(baseline: &Baseline, position: u64) -> u64 {
     baseline.timeline.epochs[position as usize - 1].epoch_id
 }
 
@@ -187,16 +202,12 @@ pub fn fault_cases(stream: &str, reference: &Reference, scale: Scale) -> Vec<Cas
         let op = write.index;
         kinds.extend([1, write.length / 2, write.length - 1].map(|at| (format!("tear:{op}:{at}"), CaseKind::TornWrite { op, at })));
     }
-    let step = u64::from(scale::constants(scale).header_tear_step);
+    let step = scale::constants(scale).header_tear_step;
     for op in attacked_headers(log) {
         let lengths = (0..=128).step_by(step as usize).chain([4095]);
         kinds.extend(lengths.map(|at| (format!("tear-header:{op}:{at}"), CaseKind::TornHeader { op, at })));
     }
-    let picks = match scale {
-        Scale::Fast => 1,
-        Scale::Release => 4,
-        Scale::Long => 16,
-    };
+    let picks = picks(scale);
     for row in FlipRow::ALL {
         for region in Region::ALL {
             kinds.extend((0..picks).map(|pick| (format!("flip:{}:{}:{pick}", row.name(), region_name(region)), CaseKind::Flip { row, region, pick })));
@@ -204,6 +215,56 @@ pub fn fault_cases(stream: &str, reference: &Reference, scale: Scale) -> Vec<Cas
     }
     kinds.into_iter().map(|(id, kind)| Case { id: format!("{stream}:{id}"), kind }).collect()
 }
+
+/// The seeded bits of a region and row (PROOF-490).
+fn picks(scale: Scale) -> u64 {
+    match scale {
+        Scale::Fast => 1,
+        Scale::Release => 4,
+        Scale::Long => 16,
+    }
+}
+
+/// The kind under which a flip in a run directory is counted.
+pub fn directory_fault(row: FlipRow) -> String {
+    format!("flip in a run directory {}", row.name())
+}
+
+/// The group of a case in [`planned_faults`]: its stream and its kind of fault.
+pub fn fault_group(stream: &str, kind: &str) -> String {
+    format!("{stream}: {kind}")
+}
+
+/// How many faults of each kind the run without faults of a stream fixes. It is computed from the log and the scale
+/// and not from the list of cases, so that a list cut short is noticed.
+// @spec NC-GYM-CARD-PROOF-771, NC-GYM-CARD-PROOF-773
+pub fn planned_faults(stream: &str, reference: &Reference, scale: Scale) -> Plan {
+    let log = &reference.baseline.log;
+    let mut crashes = log.len() as u64;
+    if scale >= Scale::Release {
+        crashes += reference.restarts.iter().map(|(_, ops)| ops).sum::<u64>();
+    }
+    let writes = log.iter().filter(|o| o.method == Method::WriteAt).count() as u64;
+    // Three headers, each at the lengths from 0 to 128 and at 4,095.
+    let lengths = 128 / u64::from(scale::constants(scale).header_tear_step) + 2;
+    let mut plan = vec![("crash".to_owned(), crashes), ("torn write".to_owned(), 3 * writes), ("torn header".to_owned(), 3 * lengths)];
+    for row in FlipRow::ALL {
+        plan.extend(Region::ALL.map(|region| (CaseKind::Flip { row, region, pick: 0 }.fault(), picks(scale))));
+        if stream == DIRECTORY_STREAM {
+            plan.push((directory_fault(row), 1));
+        }
+    }
+    plan.into_iter().map(|(kind, count)| (fault_group(stream, &kind), count)).collect()
+}
+
+/// The stalls of a stream in a number of partitions: three lengths at three records of each sink.
+// @spec NC-GYM-CARD-PROOF-771
+pub fn planned_stalls(stream: &str, partitions: usize) -> Plan {
+    ["stall egress", "stall dlq"].map(|kind| (fault_group(stream, kind), 9 * partitions as u64)).into()
+}
+
+/// The stream whose flips are made in a run directory too.
+pub const DIRECTORY_STREAM: &str = "short";
 
 /// The header writes that are torn at a series of lengths: that of the second creation, whose survivor is an
 /// epoch and not record 0, and those of the first two commits in place, one to each file (PROOF-285).
@@ -231,7 +292,7 @@ pub fn stall_cases(stream: &str, baseline: &Baseline, partition: &'static [usize
     let partition_name = partition.iter().map(usize::to_string).collect::<Vec<_>>().join("-");
     let mut cases = Vec::new();
     for (sink, bytes) in [(SinkKind::Egress, &baseline.outputs.egress), (SinkKind::Dlq, &baseline.outputs.dlq)] {
-        for length in [1, 64, 100_000] {
+        for length in STALL_LENGTHS {
             for (place, record) in ["first", "middle", "last"].into_iter().zip(places(bytes.len() as u64 / 128)) {
                 let id = format!("{stream}:stall:{partition_name}:{}:{length}:{place}", sink_name(sink));
                 cases.push(Case { id, kind: CaseKind::Stall { partition, stall: StallPlan { sink, record, length } } });

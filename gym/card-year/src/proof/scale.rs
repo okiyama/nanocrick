@@ -105,10 +105,12 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Barriers, assertion: "no image for survivor 0", floors: [18, 73, 73] },
     Floor { suite: Suite::Barriers, assertion: "resumed at the survivor's offset", floors: [207, 1374, 1374] },
     Floor { suite: Suite::Barriers, assertion: "first epoch after the survivor", floors: [201, 1368, 1368] },
-    // `sim` and `power`: half of what the suites evaluated at `41e47d7` at each scale (the counts follow from the
-    // case lists: `sim` 12/96/768 refused and sinks unchanged, 24/192/1536 flips rejected, 253/1297/4115 resume
-    // offsets, 307/1369/4259 restarts, outputs and invariants, 319/1465/5027 commit orders, 4 command exits;
-    // `power` 560/1120/14058 survivors, restarts, outputs and invariants, 564/1034/6298 controls).
+    // `sim`: half of what the suite evaluated at each scale (the counts follow from the case lists: 12/96/768 refused
+    // and sinks unchanged, 24/192/1536 flips rejected, 253/1297/4115 resume offsets, 307/1369/4259 restarts, outputs
+    // and invariants, 319/1465/5027 commit orders, 4 command exits).
+    // `power`: half of what the suite evaluated at `fast` and `release`: 2520 and 5040 survivors, restarts, outputs and
+    // invariants, 846 and 1551 controls. `long` has not run with these cases; its counts, 33264 and 9447, are computed
+    // from the same calls and its 64 mixed cases for each cut.
     Floor { suite: Suite::Sim, assertion: "refused", floors: [6, 48, 384] },
     Floor { suite: Suite::Sim, assertion: "sinks-unchanged", floors: [6, 48, 384] },
     Floor { suite: Suite::Sim, assertion: "flip-rejected", floors: [12, 96, 768] },
@@ -118,11 +120,11 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Sim, assertion: "invariants", floors: [153, 684, 2129] },
     Floor { suite: Suite::Sim, assertion: "commit-order", floors: [159, 732, 2513] },
     Floor { suite: Suite::Sim, assertion: "command-exit", floors: [2, 2, 2] },
-    Floor { suite: Suite::Power, assertion: "survivor-allowed", floors: [280, 560, 7029] },
-    Floor { suite: Suite::Power, assertion: "restart-finishes", floors: [280, 560, 7029] },
-    Floor { suite: Suite::Power, assertion: "outputs-equal", floors: [280, 560, 7029] },
-    Floor { suite: Suite::Power, assertion: "invariants", floors: [280, 560, 7029] },
-    Floor { suite: Suite::Power, assertion: "control-short-or-right", floors: [282, 517, 3149] },
+    Floor { suite: Suite::Power, assertion: "survivor-allowed", floors: [1260, 2520, 16632] },
+    Floor { suite: Suite::Power, assertion: "restart-finishes", floors: [1260, 2520, 16632] },
+    Floor { suite: Suite::Power, assertion: "outputs-equal", floors: [1260, 2520, 16632] },
+    Floor { suite: Suite::Power, assertion: "invariants", floors: [1260, 2520, 16632] },
+    Floor { suite: Suite::Power, assertion: "control-short-or-right", floors: [423, 775, 4723] },
     // Those of `external::CONDITIONAL`, from the one full pass its lane made.
     Floor { suite: Suite::External, assertion: "resumed at the survivor", floors: [4, 4, 4] },
     Floor { suite: Suite::External, assertion: "the surviving header equals the reference", floors: [4, 4, 4] },

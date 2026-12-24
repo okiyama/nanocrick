@@ -3,11 +3,10 @@
 //! to make before it runs; one it did not make fails it.
 
 use super::judge::NO_HANG;
-use super::runner::StallSeen;
+use super::runner::{caught, StallPlan, StallSeen};
 use crate::proof::suite::{AssertionCount, FaultCount};
 use crate::proof::{Scale, Suite, SuiteReport};
-use nc_dst::SinkKind;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// One assertion as a case evaluated it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,8 +36,10 @@ pub struct CaseResult {
     pub resumed: u64,
     /// Restarts that started at record 0.
     pub fresh: u64,
-    /// The stall it made: the sink, the partition and what was seen.
-    pub stall: Option<(SinkKind, &'static [usize], StallSeen)>,
+    /// The stall it made: the plan, the partition and what was seen.
+    pub stall: Option<(StallPlan, &'static [usize], StallSeen)>,
+    /// Why it ended before it was judged.
+    pub error: Option<String>,
     /// Lines to print whatever the verdict.
     pub notes: Vec<String>,
 }
@@ -47,6 +48,10 @@ impl CaseResult {
     /// A case that has run nothing yet.
     pub fn new(id: impl Into<String>, required: &[&'static str]) -> CaseResult {
         CaseResult { id: id.into(), required: required.to_vec(), ..CaseResult::default() }
+    }
+    /// A case that ended with an error or a panic; its planned fault of the kind `kind` counts as not landed.
+    pub fn ended(id: &str, kind: String, why: String) -> CaseResult {
+        CaseResult { id: id.to_owned(), faults: vec![(kind, false)], error: Some(why), ..CaseResult::default() }
     }
     /// Notes one evaluation. A second one under the same name keeps the first failure.
     pub fn check(&mut self, name: &'static str, holds: bool, detail: impl FnOnce() -> String) {
@@ -69,12 +74,37 @@ impl CaseResult {
         let broken = self.checks.iter().filter(|c| !c.holds).map(|c| format!("{}: {}", c.name, c.detail));
         let missing = self.required.iter().filter(|name| !made(name)).map(|name| format!("{name}: not evaluated"));
         let lost = self.faults.iter().filter(|(_, landed)| !landed).map(|(kind, _)| format!("{kind}: planned and did not land"));
-        broken.chain(missing).chain(lost).map(|why| format!("{}: {why}", self.id)).collect()
+        let error = self.error.iter().map(|why| format!("ended with an error: {why}"));
+        error.chain(broken).chain(missing).chain(lost).map(|why| format!("{}: {why}", self.id)).collect()
     }
     /// Whether nothing speaks against the case.
     pub fn passed(&self) -> bool {
         self.failures().is_empty()
     }
+}
+
+/// Runs a case; one that panics becomes what `ended` makes of the panic's text, so that the others still count.
+// @spec NC-GYM-CARD-PROOF-741
+pub fn or_ended<R>(run: impl FnOnce() -> R, ended: impl FnOnce(String) -> R) -> R {
+    caught(run).unwrap_or_else(|panic| ended(format!("panicked: {panic}")))
+}
+
+/// How many cases a plan holds of each group: a stream and a kind of fault, or the part of an id its cases share.
+pub type Plan = BTreeMap<String, u64>;
+
+/// Each group of cases of which fewer or more were run, under ids of their own, than the run without faults asks for.
+/// `group` names the group of a case.
+// @spec NC-GYM-CARD-PROOF-771, NC-GYM-CARD-PROOF-772, NC-GYM-CARD-PROOF-773
+pub fn plan_gaps(results: &[CaseResult], plan: &Plan, group: impl Fn(&CaseResult) -> String) -> Vec<String> {
+    let mut ran: BTreeMap<String, BTreeSet<&str>> = plan.keys().map(|name| (name.clone(), BTreeSet::new())).collect();
+    for result in results {
+        ran.entry(group(result)).or_default().insert(&result.id);
+    }
+    let gap = |(name, ids): (&String, &BTreeSet<&str>)| {
+        let (required, found) = (plan.get(name).copied().unwrap_or(0), ids.len() as u64);
+        (required != found || found == 0).then(|| format!("{name}: required {required} cases by the run without faults, found {found}"))
+    };
+    ran.iter().filter_map(gap).collect()
 }
 
 /// Each of `kinds` of which no fault landed, or fewer or more than were planned (PROOF-299, PROOF-358).
