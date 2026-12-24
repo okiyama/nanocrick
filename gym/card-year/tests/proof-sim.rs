@@ -18,12 +18,12 @@ use nc_gym_card::proof::digest::sha256;
 use nc_gym_card::proof::fixtures::{fixture, Stream};
 use nc_gym_card::proof::rundir::lock_file;
 use nc_gym_card::proof::sim::cases::{
-    self, fault_cases, fault_group, fault_streams, flip, middle, places, planned_faults, planned_stalls, remove_older, required_faults, stall_cases, stall_streams, Case, CaseKind, FlipRow, Reference, STALL_LENGTHS,
+    self, fault_cases, fault_group, fault_streams, flip, middle, places, planned_faults, planned_stalls, remove_older, required_faults, stall_cases, stall_streams, Case, CaseKind, FlipRow, Flipped, Reference, STALL_LENGTHS,
 };
 use nc_gym_card::proof::sim::judge::{self, *};
 use nc_gym_card::proof::sim::runner::{self, baseline_gaps, offset_of, predicted_survivor, restart_partition, Baseline, Ending, RunSetup, StallPlan, StallSeen, StallSink, SweepStream, PARTITIONS};
 use nc_gym_card::proof::sim::tally::{landed_gaps, or_ended, plan_gaps, report, CaseResult, Check, Plan};
-use nc_gym_card::proof::sim::{run_case, run_directory_case, sim, suite_failures, sweep_faults, sweep_stalls, CONDITIONAL};
+use nc_gym_card::proof::sim::{flip_landed, run_case, run_directory_case, sim, suite_failures, sweep_faults, sweep_stalls, CONDITIONAL};
 use nc_gym_card::proof::{Scale, Suite, SuiteContext, SuiteReport};
 use nc_gym_card::world::{generate, Derivation, Kind, Manifest};
 use std::collections::{BTreeMap, BTreeSet};
@@ -1045,6 +1045,31 @@ fn a_suite_without_one_of_the_four_flips_in_a_run_directory_fails() {
         three.remove(n);
         assert_eq!(plan_gaps(&three, &plan, group).len(), 1);
     }
+}
+
+// @spec NC-GYM-CARD-PROOF-773
+#[test]
+fn a_flip_in_a_run_directory_has_landed_only_if_the_files_there_are_damaged() {
+    let dir = scratch("flipped-files");
+    let image = &short_reference().baseline.outputs.export;
+    let damaged = {
+        let mut bytes = image.clone();
+        bytes[5000] ^= 1;
+        bytes
+    };
+    let put = |a: &[u8], b: &[u8]| ["sp.a", "sp.b"].into_iter().zip([a, b]).for_each(|(name, bytes)| std::fs::write(dir.join(name), bytes).unwrap());
+    let flipped = |names: &[&str]| names.iter().map(|name| Flipped { path: Path::new("/sim").join(name), epoch_id: 1 }).collect::<Vec<_>>();
+    let (one, two) = (flipped(&["sp.a"]), flipped(&["sp.a", "sp.b"]));
+    put(image, image);
+    assert!(!flip_landed(&dir, FlipRow::Older, &one) && !flip_landed(&dir, FlipRow::Both, &two));
+    put(&damaged, image);
+    assert!(flip_landed(&dir, FlipRow::Older, &one) && !flip_landed(&dir, FlipRow::Both, &two));
+    // The other file than the one named, too few images, and none at all.
+    assert!(!flip_landed(&dir, FlipRow::Newer, &flipped(&["sp.b"])) && !flip_landed(&dir, FlipRow::Both, &one) && !flip_landed(&dir, FlipRow::Only, &[]));
+    put(&damaged, &damaged);
+    assert!(flip_landed(&dir, FlipRow::Both, &two));
+    std::fs::remove_file(dir.join("sp.a")).unwrap();
+    assert!(!flip_landed(&dir, FlipRow::Only, &one));
 }
 
 // @spec NC-GYM-CARD-PROOF-774

@@ -534,7 +534,7 @@ A restart that restores the newer image shows nothing about a flip in the older 
 
 A single flipped bit never reaches the comparison of the Merkle root: the CRC of the header, or the hash of a leaf, stops it first. An engine that did not compare the root would pass this sweep. The engine's own tests cover that comparison.
 
-Finishing with other bytes, or restoring the flipped image, is silent corruption and fails the sweep. Refusal is the correct outcome when no valid image is left. Kills and bit flips are therefore never mixed in the command that promises the same digest. One flip per table row also runs through `card-year run` on real files: exit 0 with the same digest in the first two rows, exit 65 in the others. The run before the flip is bounded by the time limit like every other.
+Finishing with other bytes, or restoring the flipped image, is silent corruption and fails the sweep. Refusal is the correct outcome when no valid image is left. Kills and bit flips are therefore never mixed in the command that promises the same digest. One flip per table row also runs through `card-year run` on real files: exit 0 with the same digest in the first two rows, exit 65 in the others. In the first two rows a command over untouched images would do the same, so the flip counts only when the file read back from the directory fails validation. The run before the flip is bounded by the time limit like every other.
 
 ### 6.3 Stalled sinks
 

@@ -26,6 +26,7 @@ use judge::{
     check_final, is_torn, judge_command, judge_finish, judge_flipped, judge_order, judge_ending, judge_refusal, judge_resume, stall_note, stall_reach_gaps, CommandSeen, Observed, COMMAND, FINISHES, FLIP_REJECTED, INVARIANTS,
     NO_HANG, ORDER, OUTPUTS, REFUSED, RESUME, SINKS_KEPT,
 };
+use nanocrick::savepoint::validate_bytes;
 use nanocrick::StopReason;
 use nc_abi::bytemuck;
 use nc_conformance::cell::run_limited;
@@ -364,7 +365,6 @@ fn flip_in_directory(context: &SuiteContext, stream: &SweepStream, reference: &R
     }
     let removed = if row == FlipRow::Only { remove_older(&world) } else { None };
     let flipped = flip(&world, row, Region::Slots, 0, stream.constants.slot_count());
-    result.fault(directory_fault(row), flipped.len() == row.images());
     for (path, name) in pair {
         if removed.as_ref() == Some(&path) {
             std::fs::remove_file(dir.join(name)).map_err(|e| io_error(&dir.join(name), &e))?;
@@ -373,6 +373,7 @@ fn flip_in_directory(context: &SuiteContext, stream: &SweepStream, reference: &R
             write(name, &world.file(&path).unwrap_or_default())?;
         }
     }
+    result.fault(directory_fault(row), flip_landed(&dir, row, &flipped));
 
     let mut command = Command::new(&context.binary);
     command.arg("run").arg("--dir").arg(&dir).args(["--partition", "2,1"]);
@@ -386,6 +387,13 @@ fn flip_in_directory(context: &SuiteContext, stream: &SweepStream, reference: &R
         }
     }
     Ok(result)
+}
+
+/// Whether the files in a run directory show the flips of a row: as many images as it names, each there and rejected.
+// @spec NC-GYM-CARD-PROOF-773
+pub fn flip_landed(dir: &Path, row: FlipRow, flipped: &[Flipped]) -> bool {
+    let rejected = |flip: &Flipped| flip.path.file_name().and_then(|name| std::fs::read(dir.join(name)).ok()).is_some_and(|bytes| validate_bytes(&bytes).is_err());
+    flipped.len() == row.images() && flipped.iter().all(rejected)
 }
 
 /// The digest in the last line of `digest.txt`.
