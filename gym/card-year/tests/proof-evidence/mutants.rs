@@ -6,11 +6,16 @@ use super::tiers::{rust_files, tests_of};
 use super::{executable, read, scratch, workspace, write, Small, ONE_PASSED, SMALL_LIST, SMALL_SOURCE};
 use nc_gym_card::proof::check::{check_image, stream_notes, CheckInput, Invariant};
 use nc_gym_card::proof::fixtures::Stream;
-use nc_gym_card::proof::memory::run_in_memory;
+use nc_gym_card::proof::digest::sha256;
+use nc_gym_card::proof::memory::{run_in_memory, MemoryRun};
 use nc_gym_card::proof::mutants::*;
 use nc_gym_card::proof::ProofError;
 use nc_gym_card::run::{files, run_constants, Topology};
-use nc_gym_card::wire::{response,  ApprovalSlot, SlotKind};
+use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, payment, tick, to_bytes};
+use nc_gym_card::wire::{response, statement_flags, ApprovalSlot, LedgerSlot, Leg, RunConstants, SlotKind, StatementSlot, DAY_NS};
+use nc_gym_card::world::{
+    manifest_for_edited, Derivation, Manifest, RecordCountChoice, RecordCounts, Rules, WorldCounts, WorldParams, GENERATOR_VERSION,
+};
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -70,13 +75,22 @@ fn the_list_covers_each_operator_each_settlement_section_each_check_of_run_and_t
     assert_eq!(uncovered(&list()), Vec::<String>::new());
 }
 
+// @spec NC-GYM-CARD-PROOF-378
+#[test]
+fn the_operators_and_the_sections_5_6_and_6_1_to_6_5_of_the_rules_are_required_and_each_has_an_entry() {
+    for word in ["card.edge", "card.network", "card.issuer", "rules-5.6", "rules-6.1", "rules-6.2", "rules-6.3", "rules-6.4", "rules-6.5"] {
+        assert!(REQUIRED.contains(&word), "{word} is not required");
+        assert!(!covering(word).is_empty(), "{word} has no entry");
+    }
+}
+
 /// The file each word is about; a sweep that plans no fault may be any of them.
 fn place(word: &str) -> &'static [&'static str] {
     match word {
         "card.edge" => &["gym/card-year/src/ops/edge.rs"],
-        "card.network" => &["gym/card-year/src/ops/network.rs"],
+        "card.network" | "rules-5.6" => &["gym/card-year/src/ops/network.rs"],
         "card.issuer" | "swapped-decline-codes" => &["gym/card-year/src/ops/issuer.rs"],
-        "rules-6.1" | "rules-6.2" | "rules-6.3" | "rules-6.4" | "settlement-with-a-memory" => &["gym/card-year/src/settle/settlement.rs"],
+        "rules-6.1" | "rules-6.2" | "rules-6.3" | "rules-6.4" | "rules-6.5" | "settlement-with-a-memory" => &["gym/card-year/src/settle/settlement.rs"],
         "digest" => &["gym/card-year/src/proof/digest.rs"],
         "harness-probe-never-kills" => &["gym/card-year/src/proof/probe.rs"],
         "harness-parent-skips-resume-check" | "harness-restart-deletes-savepoint" => &["gym/card-year/src/proof/parent.rs"],
@@ -138,6 +152,10 @@ fn every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exist
         for test in [Some(&m.test), m.silent.as_ref()].into_iter().flatten() {
             assert_eq!(test.package, "nc-gym-card", "{}", m.id);
             let name = test.name.rsplit("::").next().unwrap();
+            if PAYMENT_MUTANTS.iter().any(|(_, _, case, _)| killer(case) == *test) {
+                // Judged by `every_payment_case_the_list_names_is_a_test_that_runs`.
+                continue;
+            }
             let found: Vec<bool> = target_sources(&test.target).iter().flat_map(|s| tests_of(s)).filter(|(n, _, _)| n == name).map(|(_, ignored, _)| ignored).collect();
             assert_eq!(found, [false], "{}: {} {} is no single test that runs", m.id, test.target, test.name);
         }
@@ -200,6 +218,240 @@ fn the_invariants_hold_over_a_stream_with_both_decline_codes() {
     let last = &run.images.last().expect("an image").1;
     let codes: BTreeSet<u8> = constants.slots(SlotKind::Approval).map(|id| ApprovalSlot(last.slot(id as u32)).response()).collect();
     assert!(codes.contains(&response::DECLINED_FUNDS) && codes.contains(&response::DECLINED_NOT_OPEN), "{codes:?}");
+}
+
+// ---- The payment mutants ------------------------------------------------------------------------
+
+const EDGE: &str = "gym/card-year/src/ops/edge.rs";
+const NETWORK: &str = "gym/card-year/src/ops/network.rs";
+const SETTLEMENT: &str = "gym/card-year/src/settle/settlement.rs";
+
+/// The table of `proof-design.md` §11.2 in its order: the id of the entry, the file it changes, the case that has
+/// to catch it as `attack oracle --case` names it, and a word of the source that the change is about.
+const PAYMENT_MUTANTS: [(&str, &str, &str, &str); 24] = [
+    ("M-PAY-AT-VERSION-1", EDGE, "P1-at-version-1", "from_code"),
+    ("M-PAY-NEXT-KEPT", NETWORK, "P10", "set_payment_next"),
+    ("M-PAY-ANY-NUMBER", NETWORK, "P11", "payment_next()"),
+    ("M-PAY-WINDOW-KEPT", SETTLEMENT, "P10", "set_payments_window"),
+    ("M-PAY-WINDOW-32-BITS", NETWORK, "P14", "set_payments_window"),
+    ("M-PAY-CREDIT-AFTER-CLOSE", SETTLEMENT, "P6", "credit_payments"),
+    ("M-PAY-BALANCE-KEPT", SETTLEMENT, "P9", "set_posted_balance"),
+    ("M-PAY-DUE-BEFORE-CREDIT", SETTLEMENT, "P1", "test_due_day"),
+    ("M-PAY-EQUAL-IS-MISSED", SETTLEMENT, "P1", "minimum_due()"),
+    ("M-PAY-MINIMUM-CENT-HIGH", SETTLEMENT, "P1", "MAX_AMOUNT"),
+    ("M-PAY-MINIMUM-CENT-LOW", SETTLEMENT, "P3", "MAX_AMOUNT"),
+    ("M-PAY-NEVER-MARKED", SETTLEMENT, "P0", "set_past_due"),
+    ("M-PAY-LATE-CLEARS-MARK", SETTLEMENT, "P2", "set_past_due"),
+    ("M-PAY-MARK-NOT-MOVED", SETTLEMENT, "P0", "PAST_DUE"),
+    ("M-PAY-CYCLE-KEPT", SETTLEMENT, "P6", "set_cycle_payments"),
+    ("M-PAY-CREDIT-BALANCE-CUT", SETTLEMENT, "P9", "set_posted_balance"),
+    ("M-PAY-NEGATIVE-MINIMUM", SETTLEMENT, "P9", "balance"),
+    ("M-PAY-DUE-DAY-LATE", SETTLEMENT, "P0", "due_day()"),
+    ("M-PAY-NO-PERCENTAGE", SETTLEMENT, "P15", "MINIMUM_PAYMENT_DIVISOR"),
+    ("M-PAY-MINIMUM-NOT-CAPPED", SETTLEMENT, "P17", "min(balance)"),
+    ("M-PAY-ANY-SLOT-KIND", EDGE, "P1-statement-slot", "SlotKind::Ledger"),
+    ("M-PAY-ANY-ACCOUNT-SLOT", EDGE, "P1-account-slot-2", "account_slot()"),
+    ("M-PAY-ANY-NUMBER-65535", EDGE, "P1-number-65535", "MAX_PAYMENT_NUMBER"),
+    ("M-PAY-ANY-PAYLOAD", EDGE, "P1-byte-70", "reserved_is_zero()"),
+];
+
+/// The test of a case of `proof-design.md` §9.3, which runs it through the program a user runs.
+fn killer(case: &str) -> NamedTest {
+    let name = match case {
+        "P1-at-version-1" => "p1_at_rules_version_1_has_its_payment_rejected".to_owned(),
+        _ => match case.strip_prefix("P1-") {
+            Some(change) => format!("p1_with_a_rejected_payment_{}", change.replace('-', "_")),
+            None => format!("payment_case_{}_holds_of_the_program_a_user_runs", case.to_lowercase()),
+        },
+    };
+    NamedTest { package: "nc-gym-card".into(), target: "proof-compare".into(), name }
+}
+
+// @spec NC-GYM-CARD-PROOF-640
+#[test]
+fn the_list_holds_each_payment_mutant_of_the_design_with_the_case_named_there_as_its_test() {
+    let list = list();
+    let wrong: Vec<String> = PAYMENT_MUTANTS
+        .iter()
+        .filter_map(|&(id, file, case, about)| {
+            let Some(m) = list.iter().find(|m| m.id == id) else {
+                return Some(format!("{id}: missing"));
+            };
+            let changes = m.find.contains(about) || m.replace.contains(about);
+            (m.file != file || m.test != killer(case) || !changes).then(|| format!("{id}: {m:?}"))
+        })
+        .collect();
+    assert_eq!(wrong, Vec::<String>::new());
+    let of_payments = list.iter().filter(|m| m.id.starts_with("M-PAY-")).count();
+    assert_eq!(of_payments, PAYMENT_MUTANTS.len(), "an entry M-PAY-… that the table does not have");
+}
+
+/// Two entries that plant the same defect would be one mutant counted twice.
+// @spec NC-GYM-CARD-PROOF-640
+#[test]
+fn no_two_entries_of_the_list_make_the_same_change() {
+    let list = list();
+    let changes: BTreeSet<_> = list.iter().map(|m| (&m.file, &m.find, &m.replace)).collect();
+    assert_eq!(changes.len(), list.len());
+}
+
+/// The cases that a source lists as `<test>: "<case>";`, one to a line, with whether an attribute before it ignores it.
+fn edge_cases(source: &str) -> Vec<(String, String, bool)> {
+    let (mut found, mut ignored) = (Vec::new(), false);
+    for line in source.lines().map(str::trim).filter(|l| !l.starts_with("//")) {
+        if line.starts_with("#[") {
+            ignored |= line.starts_with("#[ignore");
+            continue;
+        }
+        if let Some((test, case)) = line.strip_suffix("\";").and_then(|l| l.split_once(": \"")) {
+            found.push((test.to_owned(), case.to_owned(), ignored));
+        }
+        ignored = false;
+    }
+    found
+}
+
+// @spec NC-GYM-CARD-PROOF-640
+#[test]
+fn a_case_that_is_ignored_or_commented_out_is_told_from_one_that_runs() {
+    let source = "edge_cases! {\n    one: \"P1\";\n    #[ignore = \"x\"]\n    two: \"P2\";\n    // three: \"P3\";\n    four: \"P4\";\n}\n";
+    let row = |test: &str, case: &str, ignored| (test.to_owned(), case.to_owned(), ignored);
+    assert_eq!(edge_cases(source), [row("one", "P1", false), row("two", "P2", true), row("four", "P4", false)]);
+}
+
+// TODO(lane proof-compare): the ignore goes when its payment cases are merged.
+// @spec NC-GYM-CARD-PROOF-640
+#[test]
+#[ignore = "needs lane proof-compare (the payment cases P0 to P21 and the rejected cases)"]
+fn every_payment_case_the_list_names_is_a_test_that_runs() {
+    let found: Vec<_> = target_sources("proof-compare").iter().flat_map(|s| edge_cases(s)).collect();
+    for (id, _, case, _) in PAYMENT_MUTANTS {
+        let test = killer(case).name;
+        let of_it: Vec<_> = found.iter().filter(|(name, _, _)| *name == test).collect();
+        assert_eq!(of_it, [&(test.clone(), case.to_owned(), false)], "{id}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-641
+#[test]
+fn the_payment_credited_after_the_cut_is_listed_with_the_silence_of_the_checker() {
+    let list = list();
+    let entry = list.iter().find(|m| m.id == "M-PAY-CREDIT-AFTER-CLOSE").expect("the entry");
+    let silent = entry.silent.as_ref().expect("the test of the checker's silence");
+    assert_eq!((silent.package.as_str(), silent.target.as_str()), ("nc-gym-card", "proof-evidence"));
+    assert_eq!(silent.name, "mutants::the_invariants_hold_over_the_payment_case_p6");
+}
+
+/// The payment case P6 of `proof-design.md` §9.3: the worked example of `rules-design.md` §10.2 with one payment of
+/// 2,500 cents in the window that ends with the TICK of 2 February 00:00, day 32 of the run.
+fn p6(name: &str) -> (RunConstants, Vec<u8>, MemoryRun) {
+    const HOUR: u64 = DAY_NS / 24;
+    const CUT: u64 = 32 * 24;
+    let start = 21_184 * DAY_NS;
+    let leg = |amount, approval_slot, minutes: u64| Leg {
+        sequence_id: 1,
+        timestamp_ns: start + minutes * HOUR / 60,
+        amount,
+        account_slot: 1,
+        approval_slot,
+        merchant: 9,
+        mcc: 5_411,
+        issuer: 1,
+    };
+    let mut records = vec![account_open(1, start - HOUR, 1, 50_000, 1)];
+    for hour in 0..=60 * 24 {
+        let at = start + hour * HOUR;
+        match hour {
+            10 => {
+                let (first, second) = (leg(30_000, 9, 570), leg(25_000, 10, 580));
+                records.extend([first.auth_decide(), first.auth_record(), second.auth_decide(), second.auth_record()]);
+            }
+            16 => records.push(leg(30_000, 9, 915).clearing()),
+            CUT => records.push(payment(2, at - HOUR / 2, 3, 1, 0, 2_500)),
+            _ => {}
+        }
+        records.push(tick(hour, at));
+        if hour % 24 == 0 {
+            records.push(checkpoint(hour / 24 + 1, at));
+        }
+    }
+    records.push(end_of_stream(start + 60 * DAY_NS));
+    let ingress: Vec<u8> = records.iter().flat_map(to_bytes).copied().collect();
+    let dir = scratch(name);
+    std::fs::write(dir.join(files::INGRESS), &ingress).unwrap();
+    let params = WorldParams {
+        rules: Rules::of(2),
+        accounts: 2,
+        start_date: 21_184,
+        end_date: 21_184 + 59,
+        settlement_period_s: 3_600,
+        approvals_per_account: 4,
+        issuers: 4,
+        ..WorldParams::slice()
+    };
+    let base = Manifest {
+        generator_version: GENERATOR_VERSION,
+        statements_per_account: params.statements_per_account(),
+        slot_count: params.slot_count(),
+        params,
+        records: RecordCounts::default(),
+        world: WorldCounts::default(),
+        ingress_bytes: 0,
+        ingress_sha256: sha256(&[]),
+        derivation: Derivation::None,
+    };
+    let manifest = manifest_for_edited(&base, &dir, "p6", RecordCountChoice::File).unwrap();
+    let run = run_in_memory(&manifest, records.into(), &Topology::default(), true).unwrap();
+    (run_constants(&manifest).unwrap(), ingress, run)
+}
+
+// Run by the suite on the mutant that credits a payment after the cycle close of its step (the line `silent` of its
+// entry), where it has to pass as it does here. So it asks where the payment went only for what holds on both.
+// @spec NC-GYM-CARD-PROOF-641
+#[test]
+fn the_invariants_hold_over_the_payment_case_p6() {
+    let (constants, ingress, run) = p6("p6-silent");
+    let notes = stream_notes(&mut ingress.as_slice(), &constants).unwrap();
+    assert_eq!((run.images.len(), notes.payments.len()), (61, 1));
+    let (mut evaluated, mut previous) = (BTreeSet::new(), None);
+    for (epoch, image) in &run.images {
+        let report = check_image(&CheckInput {
+            constants: &constants,
+            well_formed: false,
+            header: &image.header,
+            slots: &image.slots,
+            clean: notes.barriers.get(&(image.header.ingress_record_offset - 1)).map(|b| b.clean),
+            egress: Some(&run.egress),
+            previous,
+            payments: Some(&notes.payments),
+        });
+        assert_eq!(report.violations, [], "epoch {epoch}");
+        if *epoch == 33 {
+            // The barrier behind the step where the mutant differs has to be judged by all of them.
+            for n in 1..=23 {
+                assert!(report.evaluated.contains(&Invariant::V(n)), "V{n} was not evaluated at the cut");
+            }
+            let credited = StatementSlot(image.slot(6)).payments() + LedgerSlot(image.slot(3)).cycle_payments();
+            assert_eq!(credited, 2_500);
+        }
+        evaluated.extend(report.evaluated);
+        previous = Some(&image.slots[..]);
+    }
+    for n in 1..=23 {
+        assert!(evaluated.contains(&Invariant::V(n)), "V{n} was never evaluated");
+    }
+}
+
+// The stream above is P6 indeed: the pipeline as it is leaves what the table of the design states.
+// @spec NC-GYM-CARD-PROOF-641
+#[test]
+fn the_payment_case_p6_of_the_silent_test_has_the_values_the_design_states() {
+    let (_, _, run) = p6("p6-values");
+    let image = &run.images.iter().find(|(epoch, _)| *epoch == 33).expect("the barrier of 2 February").1;
+    let (statement, ledger) = (StatementSlot(image.slot(6)), LedgerSlot(image.slot(3)));
+    assert_eq!((statement.payments(), statement.new_balance(), statement.flags()), (2_500, 27_500, statement_flags::PAST_DUE));
+    assert_eq!(ledger.cycle_payments(), 0);
+    assert_eq!((run.egress.len(), run.dlq.len()), (128, 0));
 }
 
 // ---- The runner, over a scripted Cargo ----------------------------------------------------------
@@ -446,7 +698,7 @@ fn without_cargo_no_mutant_is_tried_and_the_exit_code_is_2() {
     assert_eq!((run.exit_code(), run.fates.len(), cargo.calls.len()), (2, 0, 0));
 }
 
-// @spec NC-GYM-CARD-PROOF-382
+// @spec NC-GYM-CARD-PROOF-382, NC-GYM-CARD-PROOF-641
 #[test]
 fn the_silence_of_the_checker_over_a_blind_spot_has_to_be_shown_by_a_test_that_ran() {
     let mut list = small();
