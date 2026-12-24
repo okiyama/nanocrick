@@ -286,12 +286,12 @@ struct Expected {
 }
 
 /// A stream and what its cases have to equal.
-fn prepare(name: &'static str, context: &SuiteContext) -> Result<(Stream, Expected), ProofError> {
+fn prepare(name: &'static str, fixtures: &Path, context: &SuiteContext) -> Result<(Stream, Expected), ProofError> {
     let stream = Stream::load(name, &empty_dir(&context.scratch, &format!("matrix-{name}"))?)?;
     let separate = in_memory(&stream, &Topology { partition: Some(vec![3]), ..Topology::default() })?;
     let outputs = match expectation(name) {
         Expectation::SeparateRun => separate.outputs,
-        Expectation::Committed => Golden::read(name)?,
+        Expectation::Committed => Golden::read_from(&fixtures.join(name))?,
     };
     Ok((stream, Expected { outputs, epochs: separate.epochs }))
 }
@@ -300,6 +300,12 @@ fn prepare(name: &'static str, context: &SuiteContext) -> Result<(Stream, Expect
 /// `cells-equal`, `processes-equal`, `topology-witnessed`, `epochs-equal` and `cell-count`.
 // @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166, NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-524, NC-GYM-CARD-PROOF-812, NC-GYM-CARD-PROOF-813
 pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
+    matrix_against(&Golden::root(), context)
+}
+
+/// [`matrix`] with the committed goldens read below `fixtures`.
+// @spec NC-GYM-CARD-PROOF-860
+pub fn matrix_against(fixtures: &Path, context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let scale = context.scale;
     let mut report = SuiteReport::new(Suite::Matrix, scale);
     report.single_case = context.case.is_some();
@@ -312,7 +318,7 @@ pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
             continue;
         }
         planned = (planned.0 + cells.len() as u64, planned.1 + processes.len() as u64);
-        let (stream, expected) = match prepare(name, context) {
+        let (stream, expected) = match prepare(name, fixtures, context) {
             Ok(prepared) => prepared,
             // What the cases of a stream share belongs to each of them.
             Err(e) => {

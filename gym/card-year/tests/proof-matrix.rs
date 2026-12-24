@@ -749,6 +749,40 @@ fn the_matrix_without_write_golden_leaves_the_committed_goldens_alone() {
     assert_eq!(read(), before);
 }
 
+/// The committed goldens in a directory of the test, without one file of `hostile`.
+fn goldens_without(test: &str, missing: &str) -> PathBuf {
+    let dir = scratch(test);
+    for name in ["golden", "hostile"] {
+        std::fs::create_dir_all(dir.join(name)).unwrap();
+        for file in GOLDEN_FILES.iter().filter(|f| (name, **f) != ("hostile", missing)) {
+            std::fs::copy(committed(name).join(file), dir.join(name).join(file)).unwrap();
+        }
+    }
+    dir
+}
+
+// @spec NC-GYM-CARD-PROOF-860
+#[test]
+fn a_missing_golden_fails_every_case_of_its_stream_and_no_other() {
+    let report = matrix::matrix_against(&goldens_without("no-digest", "digest"), &context("no-digest-suite", Scale::Fast)).unwrap();
+    let per_stream = (cells(Scale::Fast).len() + process_partitions().len()) as u64;
+    assert_eq!((report.cases_passed, report.cases_failed), (3 * per_stream, per_stream), "{}", report.render());
+    assert!(!report.passed());
+    let named = report.failures.iter().filter(|f| f.starts_with("hostile:") && f.contains("hostile/digest")).count();
+    assert_eq!(named as u64, per_stream, "{}", report.render());
+}
+
+// @spec NC-GYM-CARD-PROOF-860
+#[test]
+fn whichever_file_of_a_golden_is_missing_a_case_of_its_stream_fails_and_names_it() {
+    for file in GOLDEN_FILES {
+        let context = one_case("one-missing-suite", "hostile:3/b-/r-/v0");
+        let report = matrix::matrix_against(&goldens_without("one-missing", file), &context).unwrap();
+        assert_eq!((report.cases_passed, report.cases_failed, report.passed()), (0, 1, false), "{file}: {}", report.render());
+        assert!(report.failures[0].contains(&format!("hostile/{file}")), "{}", report.render());
+    }
+}
+
 // The goldens are written by one function, which only `write_agreed` in the matrix calls.
 // @spec NC-GYM-CARD-PROOF-268
 #[test]
@@ -871,15 +905,39 @@ fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
     assert_eq!(different_ingress(&first, &generated("seed-other", &other)), Ok(()));
 }
 
-// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-RULES-INV-025
+// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-RULES-INV-025, NC-GYM-CARD-PROOF-861
 #[test]
 fn determinism_passes_at_the_fast_scale() {
     let report = determinism::determinism(&context("determinism", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());
     assert_clean(&report, "stream-repeats", 1);
     assert_clean(&report, "seeds-differ", 1);
-    assert_clean(&report, "runs-agree", 3);
+    assert_clean(&report, "runs-agree", 4);
     assert_clean(&report, "kill-lists-agree", 1);
+}
+
+/// `card-year` with another digest in every process whose pipeline has three stages.
+fn unsteady_in_three_stages(dir: &Path) -> PathBuf {
+    let script = format!(
+        "#!/bin/sh\nout=$('{}' \"$@\") || exit\ncase \"$*\" in *'--partition 1,1,1'*) printf 'digest %064x\\n' $$ ;; *) printf '%s\\n' \"$out\" ;; esac\n",
+        env!("CARGO_BIN_EXE_card-year")
+    );
+    // Written by a process of its own, so that no other test's child holds it open for writing when it is started.
+    let path = dir.join("unsteady");
+    let written = std::process::Command::new("sh").args(["-c", "printf %s \"$1\" > \"$0\" && chmod +x \"$0\""]).arg(&path).arg(script).status().unwrap();
+    assert!(written.success());
+    path
+}
+
+// @spec NC-GYM-CARD-PROOF-861
+#[test]
+fn a_run_of_three_stages_that_differs_from_process_to_process_fails_its_own_case_and_no_other() {
+    let mut context = context("determinism-stages", Scale::Fast);
+    context.binary = unsteady_in_three_stages(&context.scratch);
+    let report = determinism::determinism(&context).unwrap();
+    assert_eq!((report.cases_passed, report.cases_failed), (6, 1), "{}", report.render());
+    let [failure] = &failures_of(&report, "runs-agree:hostile-short:1,1,1")[..] else { panic!("{}", report.render()) };
+    assert!(failure.contains("the digests differ"), "{failure}");
 }
 
 // ---- One case -----------------------------------------------------------------------------------
@@ -915,12 +973,12 @@ fn the_matrix_runs_the_one_case_named_and_refuses_an_id_that_names_none() {
 // @spec NC-GYM-CARD-PROOF-524
 #[test]
 fn determinism_runs_the_one_case_named_and_refuses_an_id_that_names_none() {
-    for (id, assertion) in [("seeds-differ", "seeds-differ"), ("runs-agree:short", "runs-agree")] {
+    for (id, assertion) in [("seeds-differ", "seeds-differ"), ("runs-agree:short", "runs-agree"), ("runs-agree:hostile-short:1,1,1", "runs-agree")] {
         let report = determinism::determinism(&one_case("one-determinism", id)).unwrap();
         assert_one_case(&report, assertion);
         assert_eq!(report.assertions.len(), 1, "{id}");
     }
-    for id in ["runs-agree", "runs-agree:golden", "seeds", ""] {
+    for id in ["runs-agree", "runs-agree:golden", "runs-agree:short:1,1,1", "seeds", ""] {
         assert_eq!(determinism::determinism(&one_case("no-determinism", id)).unwrap_err().exit, 64, "{id:?}");
     }
 }
@@ -939,7 +997,7 @@ fn a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run() {
     let context = context("determinism-error", Scale::Fast);
     std::fs::write(context.scratch.join("repeat-1"), b"in the way").unwrap();
     let report = determinism::determinism(&context).unwrap();
-    assert_eq!((report.cases_passed, report.cases_failed), (5, 1), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (6, 1), "{}", report.render());
     assert!(!report.passed());
     let [failure] = &failures_of(&report, "stream-repeats")[..] else { panic!("{}", report.render()) };
     assert_eq!(report.failures.len(), 1);
