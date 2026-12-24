@@ -551,8 +551,13 @@ impl Machine for Script {
 
 /// Whether another handle finds the lock taken.
 fn is_locked(path: &Path) -> bool {
-    match File::options().write(true).open(path).unwrap().try_lock() {
-        Ok(()) => false,
+    let file = File::options().write(true).open(path).unwrap();
+    match file.try_lock() {
+        // Unlocked and not only closed: a process that another test is starting holds a copy of the handle for a moment.
+        Ok(()) => {
+            file.unlock().unwrap();
+            false
+        }
         Err(TryLockError::WouldBlock) => true,
         Err(TryLockError::Error(e)) => panic!("{e}"),
     }
