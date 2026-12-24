@@ -742,7 +742,7 @@ fn v14_to_v16_are_skipped_by_name_unless_the_barrier_is_known_to_be_clean() {
     }
 }
 
-// @spec NC-GYM-CARD-RULES-INV-017, NC-GYM-CARD-PROOF-201, NC-GYM-CARD-PROOF-184
+// @spec NC-GYM-CARD-RULES-INV-017, NC-GYM-CARD-PROOF-201, NC-GYM-CARD-PROOF-184, NC-GYM-CARD-PROOF-559
 #[test]
 fn v17_reports_each_approval_whose_egress_records_are_not_exactly_one() {
     let t = irregular();

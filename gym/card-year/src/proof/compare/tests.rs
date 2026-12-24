@@ -84,7 +84,7 @@ fn an_epoch_id_that_is_no_barrier_is_a_usage_error_even_when_another_epoch_diffe
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-471
+// @spec NC-GYM-CARD-PROOF-471, NC-GYM-CARD-PROOF-562
 #[test]
 fn an_epoch_the_run_did_not_commit_is_named_and_the_others_are_still_compared() {
     let mut run = FakeRun::of(&stream());
@@ -109,7 +109,7 @@ fn an_epoch_the_run_did_not_commit_is_named_and_the_others_are_still_compared() 
     assert!(!c.passed());
 }
 
-// @spec NC-GYM-CARD-PROOF-471, NC-GYM-CARD-PROOF-474, NC-GYM-CARD-PROOF-224
+// @spec NC-GYM-CARD-PROOF-471, NC-GYM-CARD-PROOF-474, NC-GYM-CARD-PROOF-224, NC-GYM-CARD-PROOF-562
 #[test]
 fn a_damaged_sink_is_found_although_a_requested_epoch_was_not_committed() {
     for (name, _) in POSITIONS {
@@ -137,6 +137,39 @@ fn a_run_that_committed_nothing_has_every_barrier_named_and_does_not_pass() {
         assert_eq!((c.compared.len(), &c.difference), (0, &None));
         let end = command_end(&c);
         assert!(end.failed.is_empty() && !end.unavailable.is_empty() && !c.passed());
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-561
+#[test]
+fn an_epoch_that_was_not_committed_is_named_also_when_a_later_epoch_or_a_sink_differs() {
+    for in_sink in [false, true] {
+        for epochs in [All, Ids(vec![1, 3, 7])] {
+            let mut run = FakeRun::of(&stream());
+            run.uncommit(3);
+            if in_sink {
+                run.egress[50] ^= 1;
+            } else {
+                run.slot(7, 2)[8] ^= 1;
+            }
+            let c = compare(&mut run, epochs);
+            assert!(c.difference.is_some());
+            assert!(text(&c, &run).lines().any(|l| l.contains("epoch 3") && l.contains("not committed")), "{}", text(&c, &run));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-561
+#[test]
+#[ignore = "finding: compare does not name a requested epoch without an epoch line when an earlier epoch differs"]
+fn an_epoch_that_was_not_committed_is_named_also_when_an_earlier_epoch_differs() {
+    for epochs in [All, Ids(vec![1, 3, 7])] {
+        let mut run = FakeRun::of(&stream());
+        run.uncommit(7);
+        run.slot(3, 2)[8] ^= 1;
+        let c = compare(&mut run, epochs);
+        assert_eq!(slot_of(&c), (3, 2));
+        assert!(text(&c, &run).lines().any(|l| l.contains("epoch 7") && l.contains("not committed")), "{}", text(&c, &run));
     }
 }
 
@@ -204,7 +237,7 @@ fn both_values_of_the_first_differing_field_are_read_with_the_sign_and_width_of_
     assert_eq!((field, bytes, engine, oracle), ("request_amount", (4, 8), u32::MAX as i128, 100));
 }
 
-// @spec NC-GYM-CARD-PROOF-226
+// @spec NC-GYM-CARD-PROOF-226, NC-GYM-CARD-PROOF-565
 #[test]
 fn a_reserved_byte_before_a_differing_field_is_the_one_reported_and_only_the_first() {
     for later in [7, 8] {
@@ -230,7 +263,7 @@ fn every_slot_that_differs_at_the_epoch_is_counted_and_the_lowest_is_reported() 
     assert!(text(&c, &run).contains("slots differing at this epoch: 3   (3, 9, 14)"), "{}", text(&c, &run));
 }
 
-// @spec NC-GYM-CARD-PROOF-228
+// @spec NC-GYM-CARD-PROOF-228, NC-GYM-CARD-PROOF-566
 #[test]
 fn the_last_eight_records_addressed_to_the_slot_before_the_checkpoint_are_named_in_ingress_order() {
     let mut stream = vec![];
@@ -250,7 +283,7 @@ fn the_last_eight_records_addressed_to_the_slot_before_the_checkpoint_are_named_
     assert_eq!(addressed, &[8, 10, 12, 14, 16, 18, 20, 22]);
 }
 
-// @spec NC-GYM-CARD-PROOF-228
+// @spec NC-GYM-CARD-PROOF-228, NC-GYM-CARD-PROOF-566
 #[test]
 fn control_records_are_not_addressed_to_slot_0_although_their_domain_id_is_0() {
     let mut run = FakeRun::of(&stream());
@@ -260,7 +293,7 @@ fn control_records_are_not_addressed_to_slot_0_although_their_domain_id_is_0() {
     assert_eq!((*slot, *field, addressed.as_slice()), (0, "recon_breaks", &[][..]));
 }
 
-// @spec NC-GYM-CARD-PROOF-228
+// @spec NC-GYM-CARD-PROOF-228, NC-GYM-CARD-PROOF-566
 #[test]
 fn a_dead_lettered_control_record_counts_for_the_slot_its_domain_id_names() {
     let mut astray = tick(5);
@@ -455,7 +488,7 @@ fn an_offset_in_the_header_that_is_not_the_oracles_is_a_difference_although_imag
 
 // ---- the epoch lines ----
 
-// @spec NC-GYM-CARD-PROOF-474
+// @spec NC-GYM-CARD-PROOF-474, NC-GYM-CARD-PROOF-560
 #[test]
 fn every_offset_of_the_line_of_a_compared_barrier_is_the_oracles_count_there() {
     // The run is complete and its files are right; only the line is wrong, by one either way.
@@ -506,7 +539,7 @@ fn a_stopped_run_that_lost_a_record_and_counted_accordingly_does_not_pass() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-223
+// @spec NC-GYM-CARD-PROOF-223, NC-GYM-CARD-PROOF-564, NC-GYM-CARD-PROOF-560
 #[test]
 fn two_lines_of_one_epoch_that_differ_are_a_difference_whichever_comes_first_and_whichever_epoch_is_asked_for() {
     let changes: [fn(&mut EpochLine); 5] =
@@ -527,7 +560,7 @@ fn two_lines_of_one_epoch_that_differ_are_a_difference_whichever_comes_first_and
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-474, NC-GYM-CARD-PROOF-219
+// @spec NC-GYM-CARD-PROOF-474, NC-GYM-CARD-PROOF-219, NC-GYM-CARD-PROOF-564
 #[test]
 fn a_repeated_line_that_agrees_changes_nothing_and_the_greatest_epoch_id_counts_not_the_last_line() {
     for stopped in [false, true] {
@@ -733,7 +766,7 @@ fn a_partial_record_at_the_end_is_not_given_to_the_oracle_and_its_length_is_prin
 
 // ---- nothing compared is not a pass ----
 
-// @spec NC-GYM-CARD-PROOF-219
+// @spec NC-GYM-CARD-PROOF-219, NC-GYM-CARD-PROOF-563
 #[test]
 fn a_comparison_that_had_nothing_to_compare_does_not_pass() {
     assert!(!Comparison::default().passed());
