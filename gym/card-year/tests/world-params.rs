@@ -672,7 +672,6 @@ fn a_derived_manifest_continues_with_its_further_lines_and_is_read_back() {
 
 // @spec NC-GYM-CARD-WORLD-220
 #[test]
-#[ignore = "needs lane world-gen"]
 fn a_mutation_requests_lines_are_those_of_the_mutated_manifest_whatever_the_order_of_the_request() {
     let expected = "mutation_seed = 00000000000000ff\nmutation = drop_leg:2\nmutation = corrupt_tick:1\n";
     assert!(MUTATED_LINES.contains(expected));
@@ -1038,7 +1037,6 @@ fn a_manifest_file_is_read_to_the_values_it_holds() {
 
 // @spec NC-GYM-CARD-WORLD-076, NC-GYM-CARD-WORLD-077, NC-GYM-CARD-WORLD-078
 #[test]
-#[ignore = "needs lane world-gen"]
 fn generate_creates_the_directory_and_puts_exactly_the_stream_and_its_manifest_into_it() {
     let dir = scratch("files").join("a/b");
     let m = make(&small(), &dir).unwrap();
@@ -1051,7 +1049,6 @@ fn generate_creates_the_directory_and_puts_exactly_the_stream_and_its_manifest_i
 
 // @spec NC-GYM-CARD-WORLD-099, NC-GYM-CARD-WORLD-100, NC-GYM-CARD-WORLD-101, NC-GYM-CARD-WORLD-102, NC-GYM-CARD-WORLD-103, NC-GYM-CARD-WORLD-104
 #[test]
-#[ignore = "needs lane world-gen"]
 fn a_generated_manifest_counts_the_records_of_its_file_and_the_answers_of_its_model() {
     let dir = scratch("counts");
     let mut model = TwoOfThree::default();
@@ -1094,7 +1091,6 @@ fn child_that_generates_the_small_world() {
 
 // @spec NC-GYM-CARD-WORLD-003, NC-GYM-CARD-WORLD-098
 #[test]
-#[ignore = "needs lane world-gen"]
 fn equal_parameters_give_equal_files_in_every_process_directory_and_environment() {
     let root = scratch("same");
     let own = root.join("own");
@@ -1121,7 +1117,6 @@ fn equal_parameters_give_equal_files_in_every_process_directory_and_environment(
 
 // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-006, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-009, NC-GYM-CARD-WORLD-198, NC-GYM-CARD-WORLD-209
 #[test]
-#[ignore = "needs lane world-gen"]
 fn generate_refuses_parameters_with_exit_64_and_leaves_the_target_as_it_was() {
     let root = scratch("refused");
     let present = root.join("present");
@@ -1149,7 +1144,6 @@ fn generate_refuses_parameters_with_exit_64_and_leaves_the_target_as_it_was() {
 
 // @spec NC-GYM-CARD-WORLD-009, NC-GYM-CARD-WORLD-010, NC-GYM-CARD-WORLD-011
 #[test]
-#[ignore = "needs lane world-gen"]
 fn generate_names_the_smallest_sufficient_approvals_or_says_that_none_suffices() {
     let root = scratch("approvals");
     let message = refused(make(&WorldParams { approvals_per_account: 1, ..small() }, &root.join("a")), 64, "1 of 14");
@@ -1170,7 +1164,6 @@ fn write_target(dir: &Path, manifest: &[u8], stream: &[u8]) {
 
 // @spec NC-GYM-CARD-WORLD-199, NC-GYM-CARD-WORLD-200
 #[test]
-#[ignore = "needs lane world-gen"]
 fn parameters_are_refused_before_the_target_and_the_target_before_too_few_approvals() {
     let dir = scratch("order").join("t");
     write_target(&dir, b"no manifest", b"");
@@ -1187,7 +1180,6 @@ fn parameters_are_refused_before_the_target_and_the_target_before_too_few_approv
 
 // @spec NC-GYM-CARD-WORLD-083, NC-GYM-CARD-WORLD-208
 #[test]
-#[ignore = "needs lane world-gen"]
 fn generate_replaces_what_a_killed_call_left() {
     let root = scratch("left");
     make(&small(), &root.join("fresh")).unwrap();
@@ -1203,7 +1195,6 @@ fn generate_replaces_what_a_killed_call_left() {
 
 // @spec NC-GYM-CARD-WORLD-080, NC-GYM-CARD-WORLD-082, NC-GYM-CARD-WORLD-208
 #[test]
-#[ignore = "needs lane world-gen"]
 fn generate_that_cannot_create_or_rename_is_exit_74_and_leaves_no_manifest_and_no_temporary_file() {
     let root = scratch("io");
     std::fs::write(root.join("file"), b"").unwrap();
@@ -1217,7 +1208,6 @@ fn generate_that_cannot_create_or_rename_is_exit_74_and_leaves_no_manifest_and_n
 
 // @spec NC-GYM-CARD-WORLD-088, NC-GYM-CARD-WORLD-089, NC-GYM-CARD-WORLD-212
 #[test]
-#[ignore = "needs lane world-gen"]
 fn generate_again_succeeds_and_changes_nothing_even_when_the_manifests_counts_are_wrong() {
     let dir = scratch("again");
     let first = make(&small(), &dir).unwrap();
@@ -1239,7 +1229,6 @@ fn generate_again_succeeds_and_changes_nothing_even_when_the_manifests_counts_ar
 
 // @spec NC-GYM-CARD-WORLD-084, NC-GYM-CARD-WORLD-085, NC-GYM-CARD-WORLD-086, NC-GYM-CARD-WORLD-087, NC-GYM-CARD-WORLD-089, NC-GYM-CARD-WORLD-210
 #[test]
-#[ignore = "needs lane world-gen"]
 fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file() {
     let root = scratch("targets");
     let own = make(&small(), &root.join("own")).unwrap();
@@ -1284,7 +1273,6 @@ fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_ch
 
 // @spec NC-GYM-CARD-WORLD-213
 #[test]
-#[ignore = "needs lanes world-gen, oracle-intake, oracle-settle"]
 fn generating_the_slice_writes_the_printed_manifest() {
     let dir = scratch("slice");
     generate(&WorldParams::slice(), &dir).unwrap();
@@ -1293,7 +1281,6 @@ fn generating_the_slice_writes_the_printed_manifest() {
 
 // @spec NC-GYM-CARD-WORLD-222
 #[test]
-#[ignore = "needs lanes world-gen, oracle-intake, oracle-settle"]
 fn the_expected_approvals_are_the_egress_records_the_oracle_gives_for_the_finished_file() {
     let dir = scratch("egress");
     // Low limits, so that some requests are declined.
@@ -1370,7 +1357,6 @@ fn a_base_file_of_mutate_is_exit_66_when_missing_and_74_when_unreadable() {
 
 // @spec NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211
 #[test]
-#[ignore = "needs lane world-check"]
 fn a_stream_given_to_check_is_exit_66_when_missing_and_74_when_unreadable() {
     let dir = scratch("check");
     refused(check(&dir.join("missing"), &slice_manifest()), 66, "missing");

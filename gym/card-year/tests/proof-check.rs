@@ -1,1 +1,337 @@
 // lane: proof-check
+//! `card-year check`, `run --check-invariants` and the suite `invariants` on real runs (`proof-design.md` §8).
+//! The invariants themselves are tested on hand-built tables in `src/proof/check/tests.rs`.
+
+use nanocrick::abi::SavepointHeader;
+use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
+use nanocrick::StateTable;
+use nc_gym_card::proof::check::invariants;
+use nc_gym_card::proof::{Scale, SuiteContext};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+const EXE: &str = env!("CARGO_BIN_EXE_card-year");
+/// Epochs of the fixture `short` (`proof-design.md` §3).
+const EPOCHS: u64 = 9;
+const PROFILE: u16 = 0x8020;
+
+fn scratch(name: &str) -> PathBuf {
+    let d = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("proof-check-{name}"));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn card(args: &[&str]) -> Output {
+    Command::new(EXE).args(args).output().unwrap()
+}
+
+fn text(o: &Output) -> String {
+    format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+#[track_caller]
+fn ends(o: &Output, code: i32) {
+    assert_eq!(o.status.code(), Some(code), "{}", text(o));
+}
+
+/// The last line of stderr holds the code name.
+#[track_caller]
+fn refuses(o: &Output, code: i32, name: &str) {
+    ends(o, code);
+    let err = String::from_utf8_lossy(&o.stderr);
+    assert!(err.lines().last().unwrap_or("").contains(name), "{err}");
+}
+
+fn s(p: &Path) -> &str {
+    p.to_str().unwrap()
+}
+
+/// A finished run of `short` with every image kept.
+fn finished(name: &str) -> PathBuf {
+    let d = scratch(name).join("run");
+    ends(&card(&["run", "--fixture", "short", "--dir", s(&d), "--keep-images", "all"]), 0);
+    d
+}
+
+fn read(path: &Path) -> (SavepointHeader, Vec<u8>) {
+    let file = std::fs::read(path).unwrap();
+    let h = validate_bytes(&file).unwrap();
+    let end = 4096 + h.slot_count as usize * 64;
+    (h, file[4096..end].to_vec())
+}
+
+/// Writes a valid image of these slots under the cursors of `h`: header CRC and Merkle tree are made anew.
+fn write(path: &Path, h: &SavepointHeader, profile: u16, slots: &[u8]) {
+    let table = StateTable::new(slots.len() as u64 / 64);
+    table.load(slots);
+    let commit = CommitHeader {
+        epoch_id: h.epoch_id,
+        ingress_record_offset: h.ingress_record_offset,
+        egress_record_offset: h.egress_record_offset,
+        dlq_record_offset: h.dlq_record_offset,
+        barrier_timestamp_ns: h.barrier_timestamp_ns,
+        slab_write_offset: h.slab_write_offset,
+    };
+    std::fs::write(path, image(&table, profile, &commit)).unwrap();
+}
+
+fn kept(d: &Path, epoch: u64) -> PathBuf {
+    d.join(format!("images/epoch-{epoch}.img"))
+}
+
+/// The savepoint file that holds the newest epoch.
+fn newest(d: &Path) -> PathBuf {
+    ["sp.a", "sp.b"].map(|f| d.join(f)).into_iter().filter(|p| p.exists()).max_by_key(|p| read(p).0.epoch_id).unwrap()
+}
+
+/// `check IMAGE --manifest FILE`.
+fn check_image(d: &Path, image: &Path, more: &[&str]) -> Output {
+    let manifest = d.join("ingress.manifest");
+    card(&[&["check", s(image), "--manifest", s(&manifest)], more].concat())
+}
+
+// @spec NC-GYM-CARD-PROOF-534
+#[test]
+#[ignore = "needs lanes proof-core, run-start"]
+fn a_run_directory_that_does_not_exist_is_refused_and_not_created() {
+    let d = scratch("missing").join("run");
+    refuses(&card(&["check", s(&d)]), 66, "NC-E-INPUT-MISSING");
+    assert!(!d.exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-533
+#[test]
+#[ignore = "needs lanes proof-core, run-start and a pipeline that runs"]
+fn an_ingress_that_is_not_the_manifests_is_refused_before_images_sinks_and_evidence_are_read() {
+    let d = finished("ingress");
+    let path = d.join("ingress.bin");
+    let mut bytes = std::fs::read(&path).unwrap();
+    bytes[200] ^= 1;
+    std::fs::write(&path, bytes).unwrap();
+    // Each of these would end the command in another way if it were read first.
+    for file in ["sp.a", "sp.b", "epochs.tsv"] {
+        std::fs::write(d.join(file), b"garbage\n").unwrap();
+    }
+    std::fs::remove_file(d.join("egress.bin")).unwrap();
+    refuses(&card(&["check", s(&d)]), 65, "CARD-E-INGRESS-MISMATCH");
+}
+
+// @spec NC-GYM-CARD-PROOF-536
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn an_image_of_another_size_or_profile_is_refused_as_the_checked_and_as_the_previous_one() {
+    let d = finished("foreign");
+    let good = kept(&d, EPOCHS);
+    let (h, slots) = read(&kept(&d, 1));
+    let bad = d.join("bad.img");
+    for (profile, slots) in [(PROFILE, &slots[..slots.len() - 64]), (PROFILE + 1, &slots[..])] {
+        write(&bad, &h, profile, slots);
+        refuses(&check_image(&d, &bad, &[]), 65, "CARD-E-IMAGE-FOREIGN");
+        refuses(&check_image(&d, &good, &["--previous", s(&bad)]), 65, "CARD-E-IMAGE-FOREIGN");
+    }
+    // The newest image of the directory itself.
+    let newest = newest(&d);
+    let (h, slots) = read(&newest);
+    write(&newest, &h, PROFILE + 1, &slots);
+    refuses(&card(&["check", s(&d)]), 65, "CARD-E-IMAGE-FOREIGN");
+}
+
+// @spec NC-GYM-CARD-PROOF-537, NC-GYM-CARD-PROOF-538
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn an_image_with_a_foreign_run_tag_is_refused_and_one_without_a_tag_is_accepted_aloud() {
+    let d = finished("tag");
+    let (h, mut slots) = read(&kept(&d, EPOCHS));
+    let image = d.join("tag.img");
+    slots[0] ^= 1;
+    write(&image, &h, PROFILE, &slots);
+    refuses(&check_image(&d, &image, &[]), 65, "CARD-E-IMAGE-FOREIGN");
+    slots[..8].fill(0);
+    write(&image, &h, PROFILE, &slots);
+    let o = check_image(&d, &image, &[]);
+    ends(&o, 0);
+    assert!(text(&o).contains("no run tag"), "{}", text(&o));
+}
+
+// @spec NC-GYM-CARD-PROOF-466, NC-GYM-CARD-PROOF-180, NC-GYM-CARD-PROOF-184, NC-GYM-CARD-PROOF-185
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn a_finished_run_passes_with_every_barrier_clean_and_no_numbered_invariant_skipped() {
+    let d = finished("pass");
+    let o = card(&["check", s(&d)]);
+    ends(&o, 0);
+    let out = text(&o);
+    assert!(out.lines().any(|l| l.contains("clean") && l.contains(&format!("{EPOCHS}"))), "{out}");
+    assert!(!out.lines().any(|l| l.contains("skipped") && l.contains('V')), "{out}");
+}
+
+// @spec NC-GYM-CARD-PROOF-182, NC-GYM-CARD-PROOF-189, NC-GYM-CARD-PROOF-466
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn an_image_file_passes_as_it_is_and_fails_with_one_changed_field() {
+    let d = finished("image");
+    let good = kept(&d, EPOCHS);
+    ends(&check_image(&d, &good, &[]), 0);
+    let (h, mut slots) = read(&good);
+    slots[20] ^= 1; // WORLD.days_closed
+    let bad = d.join("bad.img");
+    write(&bad, &h, PROFILE, &slots);
+    let o = check_image(&d, &bad, &[]);
+    ends(&o, 1);
+    assert!(text(&o).contains("V12") && text(&o).contains("days_closed"), "{}", text(&o));
+}
+
+// @spec NC-GYM-CARD-PROOF-465, NC-GYM-CARD-PROOF-183
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn previous_must_be_of_an_earlier_epoch() {
+    let d = finished("previous");
+    let checked = kept(&d, 5);
+    ends(&check_image(&d, &checked, &["--previous", s(&kept(&d, 4))]), 0);
+    for epoch in [5, 6] {
+        ends(&check_image(&d, &checked, &["--previous", s(&kept(&d, epoch))]), 64);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-203
+#[test]
+#[ignore = "needs lanes proof-core, proof-compare and a pipeline that runs"]
+fn a_wrong_decline_code_is_silent_in_check_and_reported_by_compare() {
+    let d = finished("decline");
+    let newest = newest(&d);
+    let (h, mut slots) = read(&newest);
+    // An APPROVAL slot is DECLINED (state 3 at byte 48) for funds (response 2 at byte 49); AUTH, LEDGER and
+    // STATEMENT slots have reserved zeros there.
+    let slot = (0..slots.len() / 64).find(|i| slots[i * 64 + 48..i * 64 + 50] == [3, 2]).expect("short holds a decline for funds");
+    slots[slot * 64 + 49] = 3;
+    write(&newest, &h, PROFILE, &slots);
+    write(&kept(&d, h.epoch_id), &h, PROFILE, &slots);
+    ends(&card(&["check", s(&d)]), 0);
+    let o = card(&["compare", s(&d)]);
+    ends(&o, 1);
+    assert!(text(&o).contains(&format!("{slot}")), "{}", text(&o));
+}
+
+fn checked_line(o: &Output) -> String {
+    let out = String::from_utf8_lossy(&o.stdout).into_owned();
+    out.lines().rfind(|l| l.starts_with("checked")).unwrap_or_else(|| panic!("{}", text(o))).to_owned()
+}
+
+// @spec NC-GYM-CARD-PROOF-190, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195
+#[test]
+#[ignore = "needs lanes proof-core, proof-kill and a pipeline that runs"]
+fn run_checks_every_epoch_it_commits_and_says_so_when_it_committed_none() {
+    let d = scratch("run").join("run");
+    let args = ["run", "--fixture", "short", "--dir", s(&d), "--check-invariants"];
+    let first = card(&args);
+    ends(&first, 0);
+    let line = checked_line(&first);
+    assert!(line.contains("9 of 9 epochs") && !line.contains("incomplete"), "{line}");
+    let again = card(&args);
+    ends(&again, 2);
+    let line = checked_line(&again);
+    assert!(line.contains("0 of 9 epochs") && line.contains("incomplete, exit 2"), "{line}");
+}
+
+/// A directory as a kill leaves it between installing epoch 3 and writing its line, with `recon_breaks` = 1 in
+/// the image. Settlement only ever adds to that count, so epoch 3 and every later one violates.
+// @spec NC-GYM-CARD-PROOF-191, NC-GYM-CARD-PROOF-192, NC-GYM-CARD-PROOF-193
+#[test]
+#[ignore = "needs lanes proof-core, proof-kill and a pipeline that runs"]
+fn run_checks_a_restored_epoch_without_a_line_goes_on_after_a_violation_and_names_the_first() {
+    let from = finished("restored");
+    let d = from.with_file_name("resumed");
+    std::fs::create_dir(&d).unwrap();
+    for file in ["ingress.bin", "ingress.manifest"] {
+        std::fs::copy(from.join(file), d.join(file)).unwrap();
+    }
+    let (h, mut slots) = read(&kept(&from, 3));
+    slots[28] = 1;
+    write(&d.join("sp.a"), &h, PROFILE, &slots);
+    for (file, records) in [("egress.bin", h.egress_record_offset), ("dlq.bin", h.dlq_record_offset)] {
+        let bytes = std::fs::read(from.join(file)).unwrap();
+        std::fs::write(d.join(file), &bytes[..records as usize * 128]).unwrap();
+    }
+    let o = card(&["run", "--dir", s(&d), "--check-invariants"]);
+    ends(&o, 1);
+    let all = text(&o);
+    let first = all.lines().find(|l| l.contains("recon_breaks") && !l.starts_with("world")).unwrap_or_else(|| panic!("{all}"));
+    assert!(first.contains("epoch 3"), "{first}");
+    // Epochs 3 to 9: the restored one was checked, and the run reached the end of the stream.
+    assert!(checked_line(&o).contains("7 of 9 epochs"), "{}", text(&o));
+    assert_eq!(read(&newest(&d)).0.epoch_id, EPOCHS);
+}
+
+// @spec NC-GYM-CARD-PROOF-196
+#[test]
+#[ignore = "needs lanes proof-core, proof-schedule, proof-kill and a pipeline that runs"]
+fn a_kill_run_counts_the_epochs_checked_by_all_its_lives_together() {
+    let d = scratch("killed").join("run");
+    let o = card(&["run", "--fixture", "short", "--dir", s(&d), "--check-invariants", "--kill-seed", "1", "--kills", "5"]);
+    ends(&o, 0);
+    assert!(checked_line(&o).contains("9 of 9 epochs"), "{}", text(&o));
+}
+
+/// Every invariant at every barrier of real runs: `golden` and `hostile` whole, `hostile-short` under kills.
+// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
+#[test]
+#[ignore = "needs every lane of the pipeline, proof-core, proof-kill and proof-matrix"]
+fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
+    let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
+    let report = invariants(&context).unwrap();
+    assert!(report.passed(), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (3, 0));
+    assert!(report.lives_resumed > 0, "the kill run never resumed");
+    // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
+    // each day of January, all clean.
+    let count = |stream: &str, name: &str| report.assertions.get(&format!("{stream}: {name}")).map_or(0, |a| a.evaluated);
+    let everywhere: Vec<String> = (1..=13).chain([17]).map(|n| format!("V{n}")).chain(["INV-029".into()]).collect();
+    let when_clean = ["V14", "V15", "V16"];
+    let when_well_formed = ["recon_breaks", "ticks_ignored", "approval_flags"];
+    for name in everywhere.iter().map(String::as_str).chain(when_clean).chain(when_well_formed) {
+        assert_eq!(count("golden", name), 32, "{name}");
+    }
+    assert_eq!(count("golden", "V18"), 31);
+    // `hostile` gains and loses a few CHECKPOINTs.
+    let barriers = count("hostile", "V1");
+    assert!(barriers >= 28, "{barriers}");
+    for name in &everywhere {
+        assert_eq!(count("hostile", name), barriers, "{name}");
+    }
+    for name in when_clean {
+        assert!(count("hostile", name) > 0, "{name}");
+    }
+    assert_eq!(count("hostile", "V18"), barriers - 1);
+    assert!(when_well_formed.iter().all(|name| count("hostile", name) == 0));
+    // The lives of the kill run check their own images.
+    assert!(count("hostile-short-killed", "epoch checked") >= 7);
+}
+
+// @spec NC-GYM-CARD-PROOF-184, NC-GYM-CARD-PROOF-189
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn a_run_directory_whose_egress_lost_or_exchanged_a_record_breaks_v17() {
+    let d = finished("egress");
+    let path = d.join("egress.bin");
+    let whole = std::fs::read(&path).unwrap();
+    let mut twice = whole.clone();
+    twice.copy_within(..128, 128);
+    for bytes in [&whole[..whole.len() - 128], &twice[..]] {
+        std::fs::write(&path, bytes).unwrap();
+        let o = card(&["check", s(&d)]);
+        ends(&o, 1);
+        assert!(text(&o).contains("V17"), "{}", text(&o));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-185
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn without_kept_images_v18_is_evaluated_against_the_other_savepoint_file() {
+    let d = scratch("pair").join("run");
+    ends(&card(&["run", "--fixture", "short", "--dir", s(&d)]), 0);
+    let o = card(&["check", s(&d)]);
+    ends(&o, 0);
+    assert!(!text(&o).lines().any(|l| l.contains("skipped")), "{}", text(&o));
+}

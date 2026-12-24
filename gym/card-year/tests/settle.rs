@@ -1637,7 +1637,6 @@ fn example_stream() -> Vec<WireRecord> {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-SETTLE-051, NC-GYM-CARD-RULES-SETTLE-052, NC-GYM-CARD-RULES-SETTLE-053, NC-GYM-CARD-RULES-SETTLE-054, NC-GYM-CARD-RULES-SETTLE-055, NC-GYM-CARD-RULES-STMT-033, NC-GYM-CARD-RULES-STMT-034
 #[test]
-#[ignore = "needs lane ops"]
 fn the_worked_example_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step() {
     let (r, stream) = (Run::example(), example_stream());
     let (steps, egress) = run_stream(&r, stream.clone(), vec![1, 2]);

@@ -1,0 +1,386 @@
+// lane: world-gen
+//! Test support: the world a second time, written from `world-design.md` §3 to §5 and `rules-design.md`
+//! §2.4 and §3 alone, in the plainest form: everything is held in memory and sorted at the end. It calls
+//! nothing of the generator, of `wire` or of another module of this crate. The unit tests of `generate.rs`
+//! and `tests/world-gen.rs` both include this file; the includer names `WorldParams` and its rows.
+#![allow(dead_code)]
+
+use super::{ActivityClass, Category, LimitBand, WorldParams};
+use nc_datagen::{splitmix64_once, SplitMix64};
+
+pub const DAY_MS: u64 = 86_400_000;
+pub const MS_NS: u64 = 1_000_000;
+/// 2028-01-01.
+pub const JAN_1: u32 = 21_184;
+
+pub const TICK: u8 = 0;
+pub const CHECKPOINT: u8 = 1;
+pub const OPEN: u8 = 2;
+pub const REQUEST: u8 = 3;
+pub const CLEARING: u8 = 4;
+pub const END: u8 = 5;
+
+/// The set `slice`, typed from the tables of §2.1, §2.2 and §4.2.
+pub fn slice() -> WorldParams {
+    let band = |weight, low, high| LimitBand { weight, low, high };
+    let class = |weight, rate| ActivityClass { weight, rate };
+    let category = |code, weight, low, high| Category { code, weight, low, high };
+    WorldParams {
+        seed: 0x4341_5244_5945_4152,
+        accounts: 1000,
+        start_date: JAN_1,
+        end_date: JAN_1 + 30,
+        settlement_period_s: 3600,
+        approvals_per_account: 256,
+        issuers: 4,
+        merchants: 500,
+        limit_bands: vec![band(40, 50_000, 150_000), band(40, 160_000, 800_000), band(20, 810_000, 2_500_000)],
+        limit_step: 10_000,
+        cycle_day_min: 1,
+        cycle_day_max: 28,
+        activity_classes: vec![class(60, 300), class(30, 1_200), class(10, 4_000)],
+        candidates_per_day: 24,
+        hour_weights: vec![1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3],
+        burst_permille: 5,
+        burst_size_min: 2,
+        burst_size_max: 20,
+        burst_gap_max_s: 90,
+        categories: vec![
+            category(5411, 30, 500, 20_000),
+            category(5812, 22, 800, 12_000),
+            category(5541, 12, 1_500, 9_000),
+            category(5999, 12, 500, 25_000),
+            category(4111, 10, 200, 1_000),
+            category(4899, 8, 500, 6_000),
+            category(5732, 4, 2_000, 150_000),
+            category(4511, 2, 8_000, 120_000),
+        ],
+        submission_step_s: 900,
+        clearing_lag_weights: vec![55, 30, 10, 3, 2],
+        prompt_permille: 20,
+        prompt_max_s: 600,
+    }
+}
+
+/// A small busy world: 7 accounts, 6 days, bursts on two days of five, both kinds of clearing common.
+pub fn small() -> WorldParams {
+    WorldParams {
+        accounts: 7,
+        end_date: JAN_1 + 5,
+        settlement_period_s: 21_600,
+        approvals_per_account: 300,
+        merchants: 40,
+        burst_permille: 400,
+        prompt_permille: 300,
+        ..slice()
+    }
+}
+
+/// Hour weights that put (nearly) every purchase into the given hours.
+pub fn hours(chosen: &[usize]) -> Vec<u32> {
+    (0..24).map(|h| if chosen.contains(&h) { 1_000_000 } else { 1 }).collect()
+}
+
+/// `key(concern, x1, …, xn)` of §3.1; `parts` begins with the concern number.
+pub fn stream(seed: u64, parts: &[u64]) -> SplitMix64 {
+    let mut k = splitmix64_once(seed);
+    for v in parts {
+        k = splitmix64_once(k ^ v);
+    }
+    SplitMix64::new(k)
+}
+
+/// `weighted` of §3.1 on one raw draw.
+pub fn row(weights: &[u32], raw: u64) -> usize {
+    let x = raw % weights.iter().map(|w| u64::from(*w)).sum::<u64>();
+    (0..weights.len()).find(|i| weights[..=*i].iter().map(|w| u64::from(*w)).sum::<u64>() > x).unwrap()
+}
+
+/// Limit, cycle day and rate of an account (§4.1).
+pub fn account(p: &WorldParams, a: u32) -> (i64, u8, u32) {
+    let mut s = stream(p.seed, &[1, u64::from(a)]);
+    let band = &p.limit_bands[row(&p.limit_bands.iter().map(|b| b.weight).collect::<Vec<_>>(), s.next())];
+    let steps = (band.high - band.low) / p.limit_step + 1;
+    let limit = band.low + p.limit_step * (s.next() % steps as u64) as i64;
+    let cycle_day = u64::from(p.cycle_day_min) + stream(p.seed, &[2, u64::from(a)]).next() % u64::from(p.cycle_day_max - p.cycle_day_min + 1);
+    let weights: Vec<u32> = p.activity_classes.iter().map(|c| c.weight).collect();
+    let rate = p.activity_classes[row(&weights, stream(p.seed, &[3, u64::from(a)]).next())].rate;
+    (limit, cycle_day as u8, rate)
+}
+
+/// Category code, amount range and submission second of a merchant (§4.2).
+pub fn merchant(p: &WorldParams, m: u32) -> (u16, i64, i64, u32) {
+    let mut s = stream(p.seed, &[4, u64::from(m)]);
+    let c = &p.categories[row(&p.categories.iter().map(|c| c.weight).collect::<Vec<_>>(), s.next())];
+    let submission = u64::from(p.submission_step_s) * (s.next() % u64::from(86_400 / p.submission_step_s));
+    (c.code, c.low, c.high, submission as u32)
+}
+
+/// A purchase attempt (§4.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Purchase {
+    pub time_ms: u64,
+    pub account: u32,
+    pub key_day: u32,
+    pub candidate: u32,
+    pub merchant: u32,
+    pub amount: i64,
+}
+
+/// 00:00 UTC of the day after `end_date`, in milliseconds.
+pub fn end_ms(p: &WorldParams) -> u64 {
+    (u64::from(p.end_date) + 1) * DAY_MS
+}
+
+/// Start of a burst, when the key has one: its times in milliseconds and its merchant (§4.3).
+pub fn burst(p: &WorldParams, a: u32, day: u32) -> Option<(Vec<u64>, u32)> {
+    let mut s = stream(p.seed, &[7, u64::from(a), u64::from(day)]);
+    if s.next() % 1000 >= u64::from(p.burst_permille) {
+        return None;
+    }
+    let size = u64::from(p.burst_size_min) + s.next() % u64::from(p.burst_size_max - p.burst_size_min + 1);
+    let hour = row(&p.hour_weights, s.next()) as u64;
+    let mut t = u64::from(day) * DAY_MS + hour * 3_600_000 + s.next() % 3_600_000;
+    let m = (s.next() % u64::from(p.merchants)) as u32;
+    let mut times = vec![t];
+    for _ in 1..size {
+        t += (1 + s.next() % u64::from(p.burst_gap_max_s)) * 1000;
+        times.push(t);
+    }
+    Some((times, m))
+}
+
+/// Every attempt of one account and key day, those at or after the end of the range included.
+pub fn drawn(p: &WorldParams, a: u32, day: u32) -> Vec<Purchase> {
+    let mut out = Vec::new();
+    let mut add = |candidate: u32, time_ms: u64, of_burst: Option<u32>| {
+        let mut s = stream(p.seed, &[6, u64::from(a), u64::from(day), u64::from(candidate)]);
+        let first = (s.next() % u64::from(p.merchants)) as u32;
+        let m = of_burst.unwrap_or(first);
+        let (_, low, high, _) = merchant(p, m);
+        let w = (high - low + 1) as u64;
+        let (x, y) = (s.next() % w, s.next() % w);
+        out.push(Purchase { time_ms, account: a, key_day: day, candidate, merchant: m, amount: low + x.min(y) as i64 });
+    };
+    let rate = account(p, a).2;
+    for j in 0..p.candidates_per_day {
+        let mut s = stream(p.seed, &[5, u64::from(a), u64::from(day), u64::from(j)]);
+        if s.next() % (1000 * u64::from(p.candidates_per_day)) < u64::from(rate) {
+            let hour = row(&p.hour_weights, s.next()) as u64;
+            add(j, u64::from(day) * DAY_MS + hour * 3_600_000 + s.next() % 3_600_000, None);
+        }
+    }
+    if let Some((times, m)) = burst(p, a, day) {
+        for (i, t) in times.iter().enumerate() {
+            add(p.candidates_per_day + i as u32, *t, Some(m));
+        }
+    }
+    out
+}
+
+/// The attempts inside the range in stream order, each with its request number (§4.4, §5.1).
+pub fn requests(p: &WorldParams) -> Vec<(Purchase, u32)> {
+    let mut all = Vec::new();
+    for a in 0..p.accounts {
+        for day in p.start_date..=p.end_date {
+            all.extend(drawn(p, a, day).into_iter().filter(|x| x.time_ms < end_ms(p)));
+        }
+    }
+    all.sort_by_key(|x| (x.time_ms, x.account, x.key_day, x.candidate));
+    let mut next = vec![0u32; p.accounts as usize];
+    all.into_iter()
+        .map(|x| {
+            let n = next[x.account as usize];
+            next[x.account as usize] += 1;
+            (x, n)
+        })
+        .collect()
+}
+
+/// Whether the clearing of an attempt is prompt, and its time in milliseconds, also beyond the range (§4.4).
+pub fn clearing(p: &WorldParams, x: &Purchase) -> (bool, u64) {
+    let mut s = stream(p.seed, &[8, u64::from(x.account), u64::from(x.key_day), u64::from(x.candidate)]);
+    if s.next() % 1000 < u64::from(p.prompt_permille) {
+        return (true, x.time_ms + (1 + s.next() % u64::from(p.prompt_max_s)) * 1000);
+    }
+    let lag = 1 + row(&p.clearing_lag_weights, s.next()) as u64;
+    (false, (x.time_ms / DAY_MS + lag) * DAY_MS + u64::from(merchant(p, x.merchant).3) * 1000)
+}
+
+/// One event of the stream, flat: a control record, or a message with all its legs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Want {
+    pub rank: u8,
+    pub at_ns: u64,
+    /// `sequence_id`: tick number, epoch, message number or 0.
+    pub sequence: u64,
+    /// The account and request number of a message; 0 where there is none.
+    pub account: u32,
+    pub number: u32,
+    /// Credit limit or amount.
+    pub value: i64,
+    pub cycle_day: u8,
+    pub merchant: u32,
+    pub mcc: u16,
+}
+
+pub const NOTHING: Want = Want { rank: END, at_ns: 0, sequence: 0, account: 0, number: 0, value: 0, cycle_day: 0, merchant: 0, mcc: 0 };
+
+/// The whole stream when the model approves the requests `approve(account, number)` (§5), and the number
+/// of approved requests whose clearing falls beyond the range.
+pub fn events(p: &WorldParams, approve: &dyn Fn(u32, u32) -> bool) -> (Vec<Want>, u64) {
+    let start_ns = u64::from(p.start_date) * DAY_MS * MS_NS;
+    let period_ns = u64::from(p.settlement_period_s) * 1_000_000_000;
+    let mut all: Vec<(Want, u64)> = Vec::new(); // with the place among requests of one time
+    let ticks = u64::from(p.end_date - p.start_date + 1) * 86_400 / u64::from(p.settlement_period_s);
+    let mut epoch = 0;
+    for k in 0..=ticks {
+        let at_ns = start_ns + k * period_ns;
+        all.push((Want { rank: TICK, at_ns, sequence: k + 1, ..NOTHING }, 0));
+        if at_ns % (DAY_MS * MS_NS) == 0 {
+            epoch += 1;
+            all.push((Want { rank: CHECKPOINT, at_ns, sequence: epoch, ..NOTHING }, 0));
+        }
+    }
+    for a in 0..p.accounts {
+        let (limit, cycle_day, _) = account(p, a);
+        all.push((Want { rank: OPEN, at_ns: start_ns - period_ns, account: a, value: limit, cycle_day, ..NOTHING }, u64::from(a)));
+    }
+    let mut beyond = 0;
+    for (i, (x, n)) in requests(p).iter().enumerate() {
+        let mcc = merchant(p, x.merchant).0;
+        let request = Want {
+            rank: REQUEST,
+            at_ns: x.time_ms * MS_NS,
+            account: x.account,
+            number: *n,
+            value: x.amount,
+            merchant: x.merchant,
+            mcc,
+            ..NOTHING
+        };
+        all.push((request, i as u64));
+        if approve(x.account, *n) {
+            let (_, at_ms) = clearing(p, x);
+            if at_ms < end_ms(p) {
+                all.push((Want { rank: CLEARING, at_ns: at_ms * MS_NS, ..request }, u64::from(x.account) << 32 | u64::from(*n)));
+            } else {
+                beyond += 1;
+            }
+        }
+    }
+    all.push((Want { rank: END, at_ns: end_ms(p) * MS_NS, ..NOTHING }, 0));
+    all.sort_by_key(|(w, place)| (w.at_ns, w.rank, *place));
+    let mut message = 0;
+    for (w, _) in &mut all {
+        if (OPEN..=CLEARING).contains(&w.rank) {
+            message += 1;
+            w.sequence = message;
+        }
+    }
+    (all.into_iter().map(|(w, _)| w).collect(), beyond)
+}
+
+/// Calendar months the range touches (§5.2), by walking the days since 2000-01-01.
+pub fn months(p: &WorldParams) -> u32 {
+    let (mut day, mut y, mut m, mut d) = (10_957u32, 2000u32, 1usize, 1u32);
+    let mut touched = 0;
+    while day <= p.end_date {
+        if day >= p.start_date && (day == p.start_date || d == 1) {
+            touched += 1;
+        }
+        let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+        let length = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+        (day, d) = (day + 1, d + 1);
+        if d > length {
+            (d, m) = (1, m + 1);
+        }
+        if m > 12 {
+            (m, y) = (1, y + 1);
+        }
+    }
+    touched
+}
+
+/// `auth(a)` (`rules-design.md` §2.4).
+pub fn auth(a: u32) -> u32 {
+    1 + a
+}
+
+/// `approval(a, n)` (`rules-design.md` §2.4).
+pub fn approval(p: &WorldParams, a: u32, n: u32) -> u32 {
+    1 + 2 * p.accounts + p.accounts * months(p) + a * p.approvals_per_account + n
+}
+
+/// CRC-32/ISO-HDLC over the record with bytes 40 to 43 taken as zero (`rules-design.md` §3.1), bit by bit.
+pub fn crc(record: &[u8; 128]) -> u32 {
+    let mut c = u32::MAX;
+    for (i, b) in record.iter().enumerate() {
+        c ^= if (40..44).contains(&i) { 0 } else { u32::from(*b) };
+        for _ in 0..8 {
+            c = if c & 1 == 1 { c >> 1 ^ 0xEDB8_8320 } else { c >> 1 };
+        }
+    }
+    !c
+}
+
+/// A record from the envelope table of `rules-design.md` §3.1, with its CRC.
+pub fn record(sequence: u64, at_ns: u64, domain: u32, kind: u16, status: u8, layout: u8, value: i64, payload: &[u8]) -> [u8; 128] {
+    let mut r = [0u8; 128];
+    r[0..8].copy_from_slice(&sequence.to_le_bytes());
+    r[8..16].copy_from_slice(&at_ns.to_le_bytes());
+    r[16..20].copy_from_slice(&domain.to_le_bytes());
+    r[20..22].copy_from_slice(&kind.to_le_bytes());
+    r[22] = status;
+    r[23] = layout;
+    r[24..32].copy_from_slice(&value.to_le_bytes());
+    r[44] = 1;
+    r[64..64 + payload.len()].copy_from_slice(payload);
+    let c = crc(&r);
+    r[40..44].copy_from_slice(&c.to_le_bytes());
+    r
+}
+
+/// The 16 payload bytes the payment legs use (`rules-design.md` §3.2).
+pub fn leg_payload(account_slot: u32, approval_slot: u32, merchant: u32, mcc: u16, issuer: u16) -> Vec<u8> {
+    let mut b = Vec::new();
+    b.extend(account_slot.to_le_bytes());
+    b.extend(approval_slot.to_le_bytes());
+    b.extend(merchant.to_le_bytes());
+    b.extend(mcc.to_le_bytes());
+    b.extend(issuer.to_le_bytes());
+    b
+}
+
+/// The records of the stream (§5).
+pub fn records(p: &WorldParams, events: &[Want]) -> Vec<[u8; 128]> {
+    let mut out = Vec::new();
+    for w in events {
+        let (h, issuer) = (approval(p, w.account, w.number), (1 + w.account % p.issuers) as u16);
+        let payload = leg_payload(auth(w.account), h, w.merchant, w.mcc, issuer);
+        let mut leg = |kind: u16, domain: u32, payload: &[u8]| out.push(record(w.sequence, w.at_ns, domain, kind, 0x01, 0xA0, w.value, payload));
+        match w.rank {
+            OPEN => leg(1, auth(w.account), &[w.cycle_day]),
+            REQUEST => {
+                leg(2, auth(w.account), &payload);
+                leg(3, h, &payload);
+            }
+            CLEARING => leg(4, h, &payload),
+            rank => {
+                let status = [0xFC, 0xFF, 0, 0, 0, 0xFE][rank as usize];
+                out.push(record(w.sequence, w.at_ns, 0, 0, status, 0, 0, &[]));
+            }
+        }
+    }
+    out
+}
+
+/// An approval pattern without a rhythm: about two requests in three.
+pub fn mixed(account: u32, number: u32) -> bool {
+    splitmix64_once(u64::from(account) << 32 | u64::from(number)) % 3 != 0
+}
+
+/// The first seed from 0 on that `wanted` accepts. Tests use it to find a world that holds a rare case.
+pub fn seed_where(p: &WorldParams, wanted: &dyn Fn(&WorldParams) -> bool) -> WorldParams {
+    (0..100_000).map(|seed| WorldParams { seed, ..p.clone() }).find(|p| wanted(p)).expect("no seed below 100,000 gives the case")
+}
