@@ -106,6 +106,8 @@ fn reason(report: &SuiteReport) -> String {
 
 /// The heading of the measurements.
 const MEASUREMENTS: &str = "## Measurements";
+/// The heading of the measurements over the year.
+const YEAR_MEASUREMENTS: &str = "## Measurements, year";
 /// The heading of the attack runs.
 const ATTACK_RUNS: &str = "## Attack runs";
 
@@ -220,11 +222,26 @@ pub fn revision(dir: &Path, results: &Path) -> Result<String, ProofError> {
 /// text below the heading `## Measurements`, which this function writes itself.
 // @spec NC-GYM-CARD-PROOF-400, NC-GYM-CARD-PROOF-521
 pub fn write_measurements(results: &Path, body: &str) -> Result<(), ProofError> {
+    write_section(results, MEASUREMENTS, &[YEAR_MEASUREMENTS, ATTACK_RUNS], body)
+}
+
+/// As [`write_measurements`], for the section *Measurements, year* (§12.2; `measure --world year`).
+// @spec NC-GYM-CARD-PROOF-673, NC-GYM-CARD-PROOF-521
+pub fn write_year_measurements(results: &Path, body: &str) -> Result<(), ProofError> {
+    write_section(results, YEAR_MEASUREMENTS, &[ATTACK_RUNS], body)
+}
+
+/// Rewrites the section `heading`. A new one goes before the first of the sections `before` that the file holds, or to
+/// the end.
+fn write_section(results: &Path, heading: &str, before: &[&str], body: &str) -> Result<(), ProofError> {
     let text = read_results(results)?;
-    // A new section goes before the attack runs, or to the end.
-    let at = section(&text, MEASUREMENTS).or_else(|| section(&text, ATTACK_RUNS).map(|runs| runs.start..runs.start)).unwrap_or(text.len()..text.len());
+    let next = || before.iter().filter_map(|other| section(&text, other)).map(|other| other.start).min();
+    let at = section(&text, heading).unwrap_or_else(|| {
+        let start = next().unwrap_or(text.len());
+        start..start
+    });
     let (before, after) = (&text[..at.start], &text[at.end..]);
-    let mut new = format!("{MEASUREMENTS}\n\n{body}");
+    let mut new = format!("{heading}\n\n{body}");
     if !new.ends_with('\n') {
         new.push('\n');
     }
@@ -233,13 +250,6 @@ pub fn write_measurements(results: &Path, body: &str) -> Result<(), ProofError> 
     }
     let lead = if at.is_empty() { gap(before) } else { "" };
     replace_file(results, &format!("{before}{lead}{new}{after}"))
-}
-
-/// As [`write_measurements`], for the section *Measurements, year* (§12.2; `measure --world year`).
-// @spec NC-GYM-CARD-PROOF-673, NC-GYM-CARD-PROOF-521
-pub fn write_year_measurements(results: &Path, body: &str) -> Result<(), ProofError> {
-    let _ = (results, body);
-    Ok(())
 }
 
 /// One entry of `BREAKS.md`.

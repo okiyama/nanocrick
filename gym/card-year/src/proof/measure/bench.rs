@@ -6,7 +6,7 @@ use super::platform::{resolved, Platform};
 use super::samples::Values;
 use super::section::{render, Report, TABLES};
 use super::stats::{Spread, MIN_RUNS};
-use crate::proof::args::MeasureArgs;
+use crate::proof::args::{MeasureArgs, MeasuredWorld};
 use crate::proof::{CommandEnd, ProofError};
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -82,6 +82,7 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
     let printed = |e: std::io::Error| ProofError::new(74, format!("standard output: {e}"));
     let stream = bench.stream()?;
     let platform = bench.platform()?;
+    let clock_step_ns = bench.clock_step_ns()?;
     let digest = bench.untimed()?;
     let mut values: BTreeMap<&'static str, Vec<u64>> = BTreeMap::new();
     for round in 1..=runs {
@@ -104,14 +105,14 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
     }
     let mut numbers = BTreeMap::new();
     for (key, ..) in TABLES.iter().flat_map(|t| t.rows) {
-        let spread = Spread::of(values.get(key).map_or(&[], Vec::as_slice))?;
+        let spread = Spread::over(values.get(key).map_or(&[], Vec::as_slice), least_runs(args))?;
         if spread.runs != runs {
             return Err(ProofError::new(70, format!("{key} was measured in {} of {runs} runs", spread.runs)));
         }
         numbers.insert(*key, spread);
     }
     let report = Report {
-        clock_step_ns: 0,
+        clock_step_ns,
         platform,
         command: command_line(args),
         stream: stream.name,
@@ -129,12 +130,21 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
     Ok(CommandEnd::default())
 }
 
+/// The fewest runs `--runs` may ask for: a run over the year takes minutes, so one is accepted there.
+// @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-672
+fn least_runs(args: &MeasureArgs) -> u32 {
+    match args.world {
+        None | Some(MeasuredWorld::Slice) => MIN_RUNS,
+        Some(MeasuredWorld::Year) => 1,
+    }
+}
+
 /// The refusals made before anything is touched: too few runs, no directory for the results, a lock file that is the
 /// results file.
 fn check_request(args: &MeasureArgs, lock: &Path) -> Result<u32, ProofError> {
-    let runs = args.runs.unwrap_or(MIN_RUNS);
-    if runs < MIN_RUNS {
-        return Err(ProofError::usage(format!("--runs {runs}: a number needs at least {MIN_RUNS} runs")));
+    let (runs, least) = (args.runs.unwrap_or(MIN_RUNS), least_runs(args));
+    if runs < least {
+        return Err(ProofError::usage(format!("--runs {runs}: a number needs at least {least} runs")));
     }
     let results = resolved(&args.results).map_err(|e| ProofError::new(66, format!("{}: {e}", args.results.display())))?;
     // A lock file whose directory does not exist yet is no existing file.
@@ -157,6 +167,7 @@ pub fn command_line(args: &MeasureArgs) -> String {
             line += &format!(" --{name} {value}");
         }
     };
+    flag("world", args.world.map(|w| w.name().to_owned()));
     flag("lock", args.lock.as_ref().map(|p| p.display().to_string()));
     flag("max-load", args.max_load_hundredths.map(hundredths));
     flag("wait", args.wait_s.map(|s| s.to_string()));

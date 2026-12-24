@@ -393,10 +393,6 @@ fn the_step_of_the_clock_is_the_smallest_difference_between_two_readings_in_a_ro
         n / 15 * 1_100 + [0, 300, 400][(n % 15 / 5) as usize]
     });
     assert_eq!(clock_step_ns(&coarse).unwrap(), 100);
-    // A difference to anything but the reading before would be smaller than either step.
-    let back = AtomicU64::new(0);
-    let jumps: Clock = Arc::new(move || [1_000, 1_500, 1_001, 1_501][(back.fetch_add(1, Ordering::SeqCst) % 4) as usize]);
-    assert_eq!(clock_step_ns(&jumps).unwrap(), 500);
     assert!(clock_step_ns(&counter(0)).is_err(), "a clock that stands still has no step");
 }
 

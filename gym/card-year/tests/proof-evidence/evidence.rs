@@ -200,10 +200,12 @@ fn the_measurements_of_the_slice_and_of_the_year_are_two_sections_and_writing_on
     // Whichever is written first, the slice stands before the year and both before the attack runs.
     let writes: [&dyn Fn(); 2] = [&|| write_measurements(&file, "of slice\n").unwrap(), &|| write_year_measurements(&file, "of year\n").unwrap()];
     let mut texts = Vec::new();
-    for order in [[0, 1], [1, 0]] {
+    for order in [[0_usize, 1], [1, 0]] {
         for start in ["# Results\n".to_owned(), format!("# Results\n\n{runs}")] {
             write(&file, &start);
-            order.map(|i: usize| writes[i]());
+            for i in order {
+                writes[i]();
+            }
             let text = read(&file);
             let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("no {what:?}: {text}"));
             assert!(at("## Measurements\n\nof slice\n") < at("## Measurements, year\n\nof year\n"), "{text}");
@@ -299,7 +301,7 @@ fn rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md() {
     assert!(lines[0].contains("cargo ") && lines[0].contains("--release") && lines[0].contains("nc-gym-card"), "{log}");
     assert!(!log.contains("nc-gym-card-0a") && log.contains("nanocrick-0c"), "at the build cargo knew:\n{log}");
     assert!(stale.iter().all(|p| !p.exists()) && kept.exists());
-    let measure = lines.iter().find(|l| l.contains("measure")).unwrap_or_else(|| panic!("no measuring:\n{log}"));
+    let measure = lines.iter().find(|l| l.contains(" measure ")).unwrap_or_else(|| panic!("no measuring:\n{log}"));
     assert!(measure.starts_with(&format!("{} :: ", workspace().display())) && measure.contains(&format!("--results {RESULTS}")), "{log}");
     assert_eq!(std::fs::read(workspace().join(RESULTS)).ok(), before, "the scripts of this test write nothing");
 }

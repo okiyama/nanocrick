@@ -149,6 +149,10 @@ pub fn clock_cost_ps(clock: &Clock) -> u64 {
 /// error for a clock that never advanced (PROOF-670).
 // @spec NC-GYM-CARD-PROOF-670
 pub fn clock_step_ns(clock: &Clock) -> Result<u64, ProofError> {
-    let _ = clock;
-    Ok(0)
+    let mut last = clock();
+    let steps = (0..READINGS).map(|_| {
+        let now = clock();
+        now.abs_diff(std::mem::replace(&mut last, now))
+    });
+    steps.filter(|step| *step > 0).min().ok_or_else(|| ProofError::new(70, format!("the clock did not advance over {READINGS} readings")))
 }
