@@ -68,7 +68,7 @@ The rule meets two ways in which a suite can fool itself: many kills that never 
 
 ## 2. Commands
 
-Arguments are parsed by hand. An unknown flag, a missing value or a contradictory combination is a usage error, reported before any file is touched.
+Arguments are parsed by hand. An unknown flag, a missing value, a contradictory combination or an option that the command would not use is a usage error, reported before any file is touched.
 
 A command validates its whole request before it creates a directory or a lock file: the flags, the world parameters of `generate` and `run` with `WorldParams::validate`, the mutation request of `mutate` with `MutationRequest::lines`, the topology of `run` with `Options::validate` of the engine leaf, and the plans or the number of kills of a kill run with the limits of §5.4. A request that is refused there leaves nothing behind. Some refusals need more than the request, for example an `approvals_per_account` that turns out too small for the drawn purchases. They come after `command.lock` is taken, so a directory that did not exist before may then remain, with an empty `command.lock` in it and nothing else.
 
@@ -81,9 +81,9 @@ A command validates its whole request before it creates a directory or a lock fi
 | `card-year run --fresh …` | The same, after removing the results of earlier runs of the directory (§2.3) |
 | `card-year run … --kill-seed K [--kills M]` | Runs the stream once uninterrupted and once under the seeded kill schedule; prints the kill list, the same summary and the same digest |
 | `card-year run … --kill-at PLAN …` | The same with explicit plans, one per life in order, to replay a break |
-| `card-year export DIR [--out FILE]` | `savepoint export` of the newest valid image, to `DIR/export.bin` by default. Exit 66 without an image file, 65 when none is valid, 64 when `FILE` is one of the run directory's own files other than `export.bin` (§2.1) |
-| `card-year report statements\|decisions\|summary (DIR\|IMAGE --manifest FILE) [--account A]` | Renders statements, authorization decisions or the summary counts of an image as text. Each statement is one line that begins with `statement` (below), each decision one that begins with `request`. The requests of an image are its approval slots with a non-zero byte |
-| `card-year check (DIR\|IMAGE --manifest FILE) [--previous IMAGE]` | Evaluates the invariants (§8) |
+| `card-year export DIR [--epoch ID] [--out FILE]` | `savepoint export` of the last state the run recorded, or of the epoch asked for (*The last recorded state*, below), to `DIR/export.bin` by default. Exit 66 without an image file, 65 when none is valid or the last recorded state cannot be shown, 64 when `FILE` is a directory or a file of a run directory (§2.1) |
+| `card-year report statements\|decisions\|summary (DIR\|IMAGE --manifest FILE) [--account A]` | Renders statements, authorization decisions or the summary counts of an image as text. Each statement is one line that begins with `statement` (below), each decision one that begins with `request`. The requests of an image are its approval slots with a non-zero byte. `summary` counts the whole table, so `--account` beside it is a usage error that names the option |
+| `card-year check (DIR [--epoch ID]\|IMAGE --manifest FILE) [--previous IMAGE]` | Evaluates the invariants (§8) on the last state the run recorded, on the epoch asked for, or on one image |
 | `card-year compare DIR [--epochs last\|all\|LIST]` | Compares a run with the oracle (§9). `LIST` is epoch ids separated by commas; default `last` |
 | `card-year attack SUITE… [--scale fast\|release\|long] [--record] [--case ID]` | Runs attack suites: `kills`, `barriers`, `sim`, `power`, `matrix`, `invariants`, `oracle`, `determinism`, `engine`, `external`, `mutants`, or `all` (every suite but `external` and `mutants`). The default scale is `release`. `--case` runs one case of one suite, without floors, as the command printed for a failed case does |
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
@@ -118,12 +118,28 @@ The refusals of `run` itself have code names in the style of the engine leaf, so
 | `CARD-E-EVIDENCE` | 65 | `epochs.tsv` has a complete line that is malformed: a first line other than `format 1`, or a later one not of the form of §2.1 |
 | `CARD-E-IMAGES-LOST` | 65 | An `epoch` line exists and no savepoint image |
 
+`export` and `check` have one of their own, `CARD-E-NOT-LAST` (65): the newest valid image is not shown to be the last state the run recorded (below). They end with `CARD-E-EVIDENCE` too where they read `epochs.tsv`.
+
 **Commands that read a run without running it.** `report`, `check` and `compare` must not describe one run by the parameters of another.
 
 - Given a run directory, each calls `check_inputs` of the engine leaf with default options before it reads anything else there, and ends with its error if it returns one. A directory that does not exist is `NC-E-INPUT-MISSING` (66) and is not created.
 - The manifest reader accepts a rules version other than 1 and 2 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows for version 2 only. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
 - Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
+
+**The last recorded state.** Without `--epoch`, `export` and `check` speak of the last state the run recorded, and an older state must never pass for it. The newest valid image of `sp.a` and `sp.b` is that state when all of this holds:
+
+- `epochs.tsv` has an `epoch` line, and the greatest epoch id of its `epoch` lines is the image's.
+- The first 128 bytes of the image's header, which hold its epoch, cursors and `state_root`, are the header in every `epoch` line of that epoch. The file of another run fails here.
+- `epochs.tsv` does not end in an unfinished line that begins like an `epoch` line, with `e`. Such a line was being written for a commit that had closed, so the lines before it do not name the last one.
+
+When one of them fails, `export` refuses with `CARD-E-NOT-LAST` and leaves every file as it was, an earlier `export.bin` included; what `check` does is in §8. The message gives the image's epoch, what `epochs.tsv` records and each savepoint file that is not valid. A process killed between the installation of an image and the end of its `epoch` line leaves such a directory; the message names `run`, which goes on from that image and records it.
+
+`--epoch ID` asks for one epoch by name: the valid image of that epoch in `sp.a` or `sp.b`, else `images/epoch-<ID>.img`. `epochs.tsv` is not read then, and the output names the epoch. An epoch that no file holds is `NC-E-INPUT-MISSING` (66); a kept file that is no valid image of the epoch in its name is `NC-E-SAVEPOINT-INVALID` (65). `--epoch` beside `--manifest` is a usage error.
+
+**How `export` writes.** It validates the image it read and writes those bytes to a temporary file in the target's directory. The temporary file is made with "must not exist" under a name of its own, `card-year-export-<process id>-<n>.tmp` with the first `n` from 0 that is free, so no file that exists is opened, cut or replaced, and two exports never share one. It is synced, read back and validated, and renamed onto the target; then the directory is synced. A command that ends with an error removes its temporary file. One that is killed leaves it, and nothing reads it. Of several exports to one file, the last rename decides, and the file is whole.
+
+**Reading an image.** A file's length says nothing until its header is checked: a sparse file can claim more than the machine has. Every command of this leaf that reads a savepoint file, a kept image or an export first reads the 4,096 bytes of the header page and checks them. The header's `slot_count` gives the length the file must have. A file of any other length is not a valid image, and is refused before memory is taken for it. The memory for the rest is asked for in a way that can be refused, and a refusal is `NC-E-IO` (74), as in the engine leaf's image check. The engine reads the pair by itself when `run` restores and exports.
 
 **A damaged savepoint file under `report`.** `report DIR` reports the newest valid image, and a reader must be able to tell when that is not the last state the run committed.
 
@@ -144,7 +160,7 @@ statement account <a> cycle <c> closed <date> due <date> previous <cents> purcha
 
 For a version-2 stream the same line continues with `, payments <cents>, minimum due <cents>` and, when the statement carries the mark, ` PAST_DUE`. That mark says that the account missed the minimum of the statement *before* this one (`../rules/rules-design.md` §6.5).
 
-**A version-1 stream prints what version 1 defines.** Every line, column and invariant name that belongs to payments appears only where the manifest says version 2. The text of a version-1 run is therefore the same from any program that follows these rules, whether or not it also knows version 2, and `digest.txt` files stay comparable. The golden test holds four texts to this byte by byte: those of `run`, `report statements`, `check` and `compare` over `golden` (§3). For the others, only the form is required (§13.2).
+**A version-1 stream prints what version 1 defines.** Every line, column and invariant name that belongs to payments appears only where the manifest says version 2. The text of a version-1 run is therefore the same from any program that follows these rules, whether or not it also knows version 2, and `digest.txt` files stay comparable. The golden test holds four texts to this byte by byte: those of `run`, `report statements`, `check`, up to its last line, and `compare` over `golden` (§3). For the others, only the form is required (§13.2).
 
 ### 2.1 The run directory
 
@@ -154,7 +170,7 @@ The engine leaf defines `ingress.bin`, `ingress.manifest`, `sp.a`, `sp.b`, `egre
 |---|---|
 | `epochs.tsv` | What was committed, line by line (below) |
 | `images/epoch-<epoch id>.img` | Copies of committed images, with `--keep-images` |
-| `export.bin`, `digest.txt` | The export of the newest valid image, and the text printed to stdout. Both are written also when a check failed |
+| `export.bin`, `digest.txt` | The export that `run` or `export` wrote (§2), and the text `run` printed to stdout. `run` writes both also when a check failed |
 | `command.lock` | Empty; locked while a command works on the directory |
 | `base/` | For a mutated fixture: the base stream and its manifest, from which `generate` or `run` made the directory's own stream. It is kept |
 | `compare.tmp/` | Scratch of `compare`: a second run over the same stream, from which it takes the images the directory lacks (§9.2). `compare` removes it at its end; one that a killed `compare` left is removed by the next `compare` or by `run --fresh` |
@@ -179,7 +195,8 @@ epoch  closed|restored <life> <epoch id> <ingress offset> <egress offset> <DLQ o
 - The probe opens its files when `start` applies the wrappers, so under `lock`.
 - An `epochs.tsv` with another first line or any other malformed complete line is refused with 65, except under `--fresh`. A last line without a newline is what a kill during an append leaves; it is cut off before the next append. A file that is empty after that is begun anew.
 - A line that cannot be appended, or an image that cannot be copied, ends the process at once with 74 (§5.2). Evidence that silently stops would read as a pass.
-- `export DIR --out FILE` refuses with 64, and writes nothing, when `FILE` is any file, or lies in any directory, that this section or `../engine/engine-design.md` §5.3 names for a run directory. The one exception is `export.bin`, the export's own file. Any other name in the run directory is written as asked.
+- `export DIR --out FILE` refuses with 64, and leaves nothing behind, not even a lock file, when `FILE` is any file, or lies in any directory, that this section or `../engine/engine-design.md` §5.3 names for a run directory. That holds for `DIR` and for every directory above `FILE` that holds an `ingress.manifest`, since each of those is a run directory. The one exception is `export.bin` of `DIR` itself, the export's own file; that of another run is refused, because it would then describe the wrong run. Any other name in a run directory is written as asked.
+- A target of `export` that is a directory, the default `export.bin` included, is refused in the same way with 64.
 - An image is copied under a temporary name and renamed, so a file in `images/` is complete.
 - In a directory without a kill run, the life number is the count of `life` lines before it.
 - An existing directory of the same kill run is removed and made again, so a parent that was itself killed leaves nothing to clean up. A kill run that exits 0 removes `reference/` and `killed/` and keeps the evidence files; any other keeps everything.
@@ -259,7 +276,7 @@ When a fixture misses the floor its parameters or its seed change, never the flo
 
 **Goldens.** `gym/card-year/fixtures/golden/` and `fixtures/hostile/` commit `ingress.sha256`, `egress.sha256`, `dlq.sha256`, `export.sha256` and `digest`, in lowercase hexadecimal. The outputs are not committed. A separate ingress digest tells a changed generator from a changed pipeline. Goldens are rewritten only by `card-year attack matrix --write-golden`, which does not compare with the old ones and refuses unless all cells of the matrix at the scale it runs at (§7) agree with each other and the oracle agrees at every barrier of the new output (§9). A cell or an oracle that ends with an error counts as a refusal. All files are written and synced beside the old ones before the first is renamed, and a rename that fails puts the old ones back; a loss of power between two renames can still leave both kinds, which the next golden test reports. A golden file that is missing fails every case of the matrix over its fixture: nothing the suite ran itself takes its place. The commit that changes them names the rule or generator change that caused it.
 
-**Texts of version 1.** `fixtures/golden/` also commits `stdout.txt`, `statements.txt`, `check.txt` and `compare.txt`: what a fresh `run` of `golden` prints to stdout, and after it `report statements`, `check` and `compare --epochs all` over its directory. They come from a program that knows rules version 1 alone, of the revision that the file `texts-from.txt` beside them names. A text made by a program that knows both versions would prove only that the program agrees with itself. No command writes these files, `--write-golden` included. A commit that changes one gives the reason.
+**Texts of version 1.** `fixtures/golden/` also commits `stdout.txt`, `statements.txt`, `check.txt` and `compare.txt`: what a fresh `run` of `golden` prints to stdout, and after it `report statements`, `check` and `compare --epochs all` over its directory. The output of `check` is its text followed by the line `judged` (§8), which the program of that text does not print; the other three are equal to theirs. They come from a program that knows rules version 1 alone, of the revision that the file `texts-from.txt` beside them names. A text made by a program that knows both versions would prove only that the program agrees with itself. No command writes these files, `--write-golden` included. A commit that changes one gives the reason.
 
 Version-2 streams have neither goldens nor texts. The oracle judges them at every barrier, and the payment cases of §9.3 carry their expected values in the text of this document.
 
@@ -673,14 +690,22 @@ The checker reports how many barriers it took as clean and how many it skipped, 
 
 An invariant that could not be evaluated is named as skipped in the output, never counted as passed. For an image outside a run directory `card-year check` evaluates V1 to V13 and `INV-029`, for a version-2 image V19 and V20 as well, and V18, for a version-2 image V23 as well, when `--previous` gives it a second image, which must be of an earlier epoch (else 64). Skipped invariants do not change its exit code: it was asked for what the image allows.
 
-**Which image a run directory is judged by.** `card-year check DIR` judges the newest valid savepoint image, once. A clean judgement of an old state must not pass for one of the final state, so the command says what it passed over:
+**Which image a run directory is judged by.** `card-year check DIR` judges the newest valid savepoint image, or with `--epoch ID` the image of that epoch (§2), once. A clean judgement of an old state must not pass for one of the final state, so without `--epoch` the command judges the last state the run recorded, and says so when it cannot:
 
 - Every savepoint file that is present and not a valid image is named on stdout, one line each, with the reason.
 - When `epochs.tsv` records a later epoch than the image's, the state the run last committed is not the one judged. The judgement is printed, and the command exits 1. An `epochs.tsv` that cannot be read as §2.1 defines it ends the command with its error.
+- When the image is not shown to be the last recorded state for any other reason of §2 (no `epoch` line, a line with another header, an image later than every line, an unfinished `epoch` line), nothing says which state it is. The command prints no judgement and refuses with `CARD-E-NOT-LAST`.
+- `egress.bin` and `dlq.bin` must each be a file that holds at least the records the image counts, in complete records of 128 bytes. One that holds fewer is a failed check that names the file and both numbers; one that does not exist is `NC-E-INPUT-MISSING` (66), also where the image counts no record, and one that is no regular file `NC-E-IO` (74). More records are no failure, because a killed run leaves them. Of the contents `check` reads only what V17 needs.
 - A torn file whose commit `epochs.tsv` does not record is what a kill inside a commit leaves. It is named, and the exit code is that of the judgement.
 - The image's cursor and epoch id must name one barrier of the directory's ingress. Otherwise nothing ties the image to the stream, V14 to V16 cannot be placed, and the command exits 1. An image given with `--manifest` has no ingress beside it, and this is not checked.
 
-The line `evaluated` names the checks made on that one image; V18 is among them when there was an earlier image to compare with. The line `barriers` counts the clean barriers of the ingress, not images judged.
+The line `evaluated` names the checks made on that one image; V18 is among them when there was an earlier image to compare with. The line `barriers` counts the clean barriers of the ingress, not images judged. The last line says what the result is about, and that it is not about the outputs:
+
+```
+judged     the state at epoch <epoch id>, <which>; the contents of egress.bin and dlq.bin are for compare to judge
+```
+
+`<which>` is `the last that epochs.tsv records`; `not the last that epochs.tsv records`, when the command exits 1 for that reason; `as asked`, with `--epoch`; or `one image alone`, with `--manifest`.
 
 **What the invariants cannot see.** No invariant ties a decline code to its cause. A stored response changed from `DECLINED_FUNDS` to `DECLINED_NOT_OPEN` passes V1 to V18, and only the comparison with the oracle finds it. A test makes that change and requires both: silence from the checker and a report from `compare`. §13.2 lists the other defects of this kind.
 
@@ -1029,6 +1054,8 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | Id | Claim | State |
 |---|---|---|
 | — | Damage to committed egress or dead letters is noticed at resume | **False**, shown by N2. The engine compares lengths only, and nothing here guards the resume. The digest and `compare` show the damage; `run` alone exits 0 |
+| — | `export`, `check` and `report` are right over every damaged run directory | No suite damages a directory and then gives it to these commands. Tests of the commands hold the damages that §2 and §8 name, one at a time |
+| — | `export` and `check` notice when the last commit is gone together with its record | **False**. With the newest image and every line of its epoch removed from `epochs.tsv`, the directory looks like that of a run stopped one epoch earlier. `run` recomputes the epoch; `compare` reports it as not committed |
 | — | The invariants notice a wrong reason for a decline | **False**, shown by the test of §8. Only the comparison with the oracle does, so an error shared by both programs' reading would pass |
 | — | The invariants notice a due date that is one cycle late | **False**. They accept any fitting due day, not only the earliest (`NC-GYM-CARD-RULES-INV-006`). Only the comparison with the oracle finds it |
 | — | The invariants notice a statement cut a day late | **False**. V6 asks only that the cut comes after the closing day. The comparison with the oracle finds it |
@@ -1145,6 +1172,11 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Unfinished stream files without a manifest** | Replaced by the world the flags name, the default world included | Refusing until the user names a world | The manifest is written last, so without it nothing finished is lost. A refusal would need a rule for guessing which world was meant. |
 | **Base of a mutated fixture** | Generated into `base/` of the target and kept | The default directory of the base fixture; a scratch directory removed afterwards | Two commands on different directories would meet in a shared base, at its lock or in its files. Kept, the base shows what was mutated and need not be made twice. |
 | **What `mutate` locks** | Its target | Base and target | It changes nothing in the base, and a base changed meanwhile fails its hash. |
+| **Which state `export` and `check` take** | The newest valid image, if `epochs.tsv` records it last with the same header; else a refusal, or for `check` of an older image a judgement that exits 1 | The newest valid image with a warning; the image of the last recorded epoch when a later one exists | A script reads the exit code and the file, not a warning. An export that replaces a right one with an older state cannot be told from a right one afterwards. |
+| **Image installed, line not yet written** | `export` and `check` refuse, and name `run` and `--epoch` | Taking such an image when the other savepoint file is the last epoch recorded | A kill leaves this state only between two calls, and the next `run` ends it. The same picture results from an `epochs.tsv` that lost its last lines. |
+| **An older state on request** | `--epoch ID` | A flag that means "the older of the two files" | The user names what is wanted and the output repeats it. Which file is the older one depends on restarts and damage. |
+| **Temporary name of an export** | Its own name, made with "must not exist" | `FILE.tmp`; the engine's `savepoint::export`, which uses that name | `FILE.tmp` can be a file of the user, a link to the stream, or the temporary file of another export. |
+| **`--out` into another run directory** | Refused by name, that run's `export.bin` included | Taking that directory's `command.lock` and writing | The file would belong to neither run. |
 | **Image without a run tag in `report`, `check` and `compare`** | Accepted, with a line that says so | Refused, as `start` does | Nothing is continued from it here, so no stream can be mixed with another, and the first barriers of some streams could not be examined otherwise. |
 | **Evidence the probe cannot write** | The process exits with 74 inside the seam call | An error returned through the seam; a flag read when the run has ended | An error would pass for one of the engine's files and be handled by the engine. A flag lets the run commit epochs that nobody recorded. |
 | **Starting over** | An explicit `--fresh`, which removes results and evidence and keeps the stream and past kill runs | Telling the user which files to delete; starting over when the guard fires | A list of files is easy to get half right, and half right is what the guard refuses. Doing it unasked would delete complete outputs. |
