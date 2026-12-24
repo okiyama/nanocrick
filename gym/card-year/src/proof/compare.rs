@@ -122,6 +122,20 @@ pub enum Difference {
         /// The record's.
         record: u64,
     },
+    /// Only one of the two runs of a world set committed the epoch.
+    OneRun {
+        /// The epoch id.
+        epoch_id: u64,
+        /// The run that committed it.
+        committed_by: worlds::Which,
+    },
+    /// Nothing differs, but the comparison did not have the savepoints its world set has.
+    Savepoints {
+        /// Whose slots were compared.
+        compared: u64,
+        /// Those of the set.
+        required: u64,
+    },
     /// A sink differs, a missing or an extra record included.
     Sink {
         /// Which.
@@ -247,6 +261,8 @@ impl Difference {
             Difference::Timestamp { epoch_id, engine, record } => {
                 format!("epoch {epoch_id}, barrier_timestamp_ns of the image's header: required {record}, found {engine}")
             }
+            Difference::OneRun { epoch_id, committed_by } => format!("epoch {epoch_id}: committed by the {} of the two runs alone", committed_by.name()),
+            Difference::Savepoints { compared, required } => format!("compared {compared} savepoints, required {required}"),
             Difference::Sink { sink, index, position, .. } => match position {
                 Some(position) => format!("{}, record {index}, from ingress record {position}: not what the oracle expects", sink.words()),
                 None => format!("{}, record {index}: the oracle expects no further record", sink.words()),
@@ -871,7 +887,9 @@ impl Subject for InMemory {
     }
 }
 
+pub(crate) mod handover;
 pub mod payments;
+pub(crate) mod worlds;
 #[cfg(test)]
 pub(crate) mod fakes;
 #[cfg(test)]

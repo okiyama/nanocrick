@@ -470,6 +470,31 @@ fn attack_oracle_runs_the_one_case_it_is_told_and_refuses_an_unknown_one() {
     assert!(e.code == 64 && e.text.contains("no-such-case"), "{}: {}", e.code, e.text);
 }
 
+/// Runs one case of `attack oracle` at a scale; its report.
+fn case_at(scale: Scale, id: &str) -> nc_gym_card::proof::SuiteReport {
+    let scratch = scratch(&format!("{}-{id}", scale.name()));
+    std::fs::create_dir_all(&scratch).unwrap();
+    compare::oracle(&SuiteContext { scale, binary: EXE.into(), scratch, case: Some(id.into()) }).expect("a case of the suite")
+}
+
+// @spec NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-932, NC-GYM-CARD-PROOF-933
+#[test]
+#[ignore = "takes long in a debug build; run with --release"]
+fn scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints() {
+    let report = case_at(Scale::Release, "slice-seed-9001");
+    assert!(report.passed(), "{}", report.render());
+    assert!(report.notes.iter().any(|n| n == "slice-seed-9001: 32 epochs compared"), "{:?}", report.notes);
+}
+
+// @spec NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-932, NC-GYM-CARD-PROOF-933
+#[test]
+#[ignore = "takes long; run with --release"]
+fn scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints() {
+    let report = case_at(Scale::Long, "year");
+    assert!(report.passed(), "{}", report.render());
+    assert!(report.notes.iter().any(|n| n == "year: 367 epochs compared"), "{:?}", report.notes);
+}
+
 // ---- payments at their edges, through the program a user runs ----
 
 /// Runs one case of `attack oracle` over the binary and returns its report.

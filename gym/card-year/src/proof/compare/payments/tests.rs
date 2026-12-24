@@ -1088,6 +1088,33 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-933
+#[test]
+fn every_case_prints_how_many_savepoints_it_compared() {
+    let report = attacked("counts", None, &SOUND);
+    for id in case_ids() {
+        let line = report.notes.iter().find_map(|n| n.strip_prefix(&format!("{id}: "))?.strip_suffix(" epochs compared")).unwrap_or_else(|| panic!("{id}: {:?}", report.notes));
+        assert!(line.parse::<u64>().unwrap() > 0, "{id}: {line}");
+        // 61 days and the start; a case of two runs that each meet the oracle has the savepoints of both.
+        let required = match id.as_str() {
+            "P0-versions" | "P1-and-P2" => Some(122),
+            "calendar" | "golden-versions" => None,
+            _ => Some(61),
+        };
+        assert!(required.is_none_or(|n| line == n.to_string()), "{id}: {line}");
+    }
+    // Of a comparison that ended early, what it reached.
+    let early = Twin {
+        pipeline: |_, ran| {
+            ran.comparison.compared.truncate(7);
+            ran.comparison.difference = Some(crate::proof::compare::Difference::StateRoot { epoch_id: 7 });
+        },
+        ..SOUND
+    };
+    let report = attacked("counts-early", Some("P0"), &early);
+    assert!(!report.passed() && report.notes.iter().any(|n| n == "P0: 7 epochs compared"), "{}", report.render());
+}
+
 /// The failures of one case under a damaged program. Each names the case and the command that runs it alone.
 fn failures(id: &str, programs: &Twin) -> Vec<String> {
     // Tests run at once, so each run gets a directory of its own.
