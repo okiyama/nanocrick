@@ -326,6 +326,7 @@ pub struct Begun { /* the path, the directory's identity, the manifest */ }
 impl Begun {
     pub fn note(dir: &Path, manifest: &Manifest) -> Result<Begun, NcError>;
     pub fn check(&self, options: &Options, written: &Written) -> Result<(), NcError>;
+    pub fn check_dir(&self) -> Result<(), NcError>;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -378,7 +379,7 @@ pub fn start<W: Wrappers>(
 | `Options::validate` | Step 2 of §5.4 on the options alone. It needs no directory |
 | `check_inputs` | Steps 2 to 6 of §5.4, in that order, without the lock. It returns the manifest it has parsed |
 | `start` | Runs a run directory: lock, start checks, the caller's wrappers, `assemble`, sinks, the run, the end checks |
-| `Begun::note`, `Begun::check` | Note a run directory before `start`, and compare it afterwards with what was noted and with what the engine wrote (§5.5) |
+| `Begun::note`, `Begun::check`, `Begun::check_dir` | Note a run directory before `start`, and compare it afterwards with what was noted and with what the engine wrote (§5.5) |
 
 **The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a parsed `Manifest` holds none. The rules version is the exception: the reader accepts any number there, and `run_constants` refuses one this program has no rules for. `assemble` checks no parameter itself. It calls `run_constants` first and returns its refusal, before it calls the tick function and before the pipeline builder looks at the options, so an unknown rules version is reported ahead of a bad partition. `check_images` does the same before it looks for an image file.
 
@@ -515,7 +516,7 @@ A file operation that fails at any step for another reason than those in the tab
 - A file that a run only reads, `ingress.manifest` and `ingress.bin`, must be a regular file once symbolic links are followed. It may have more names than one: the kill runs and `compare` of the proof leaf share the ingress by a hard link.
 - A file that a run writes, `lock` and the six of step 7, must itself be a regular file, not a symbolic link, dangling or not, and must have no second name. Such a file is called *plain*.
 
-Anything else is refused with `CARD-E-FILE-KIND`, and the message names the file and what is wrong with it. A directory at such a path, and a path that cannot be looked at, such as a link that leads back to itself, is a failed file operation and gives `NC-E-IO`. A file that is replaced between this check and its opening is not caught.
+Anything else is refused with `CARD-E-FILE-KIND`, and the message names the file and what is wrong with it. A symbolic link at the name of a written file is refused whatever it leads to: a file, a directory, nothing or itself. A directory at one of these names, and a path that cannot be looked at, is a failed file operation and gives `NC-E-IO`; so does a link at the name of an input that leads back to itself, because there links are followed. A file that is replaced between this check and its opening is not caught.
 
 **One directory from beginning to end.** The path a caller gives may lead through symbolic links, and a link can be turned to another directory at any time. `start` therefore resolves the path once, before it takes the lock, and reaches every file through the resolved path: the lock, the inputs, the images, the sinks and the files of the end checks. A link turned later changes nothing for this run. A path that cannot be resolved because nothing stands there gives the error of step 1.
 
@@ -544,7 +545,7 @@ Judging both images leaves nothing unjudged for the engine to fall back on. An i
 
 **An untagged image is refused.** `run_tag` is 0 in an image committed before settlement handled any TICK. Nothing in it shows which stream it came from: another stream, even one with other parameters and the same `slot_count`, could be continued on it, and the next TICK would label the mixture as this run's. The message says that the directory must be started over from the first record. The error has a code name of its own, so that a command can recognise it and say how. The consequence is that a stream that commits before its first TICK cannot be resumed while such an image exists, even beside a newer one that carries the tag. No well-formed stream does this.
 
-**The restore (step 9).** The engine refuses some directories by itself, but only when it runs. By then the caller's wrappers have been called, which may open files of their own, missing sinks have been created, and the engine may have cut one sink before it fails at the other. `start` therefore makes these refusals before all that, in the engine's order and with the code name, exit code and message the bare engine gives for the same directory:
+**The restore (step 9).** The engine refuses some directories by itself, but only when it runs. By then the caller's wrappers have been called, which may open files of their own, missing sinks have been created, and the engine may have cut one sink before it fails at the other. `start` therefore makes these refusals before all that, with the code name, exit code and message the bare engine gives for the same directory. The order is that of the table; it is the engine's but for a sink that cannot be opened, which the engine finds only after it has compared both lengths:
 
 | Refusal | Code name |
 |---|---|
@@ -587,12 +588,12 @@ The end checks read the plain files, never the caller's wrapped seams, and only 
 
 **Files changed under a run.** The lock does not keep out a program that does not take it, and such a program can change a file while the run is alive. A command that states a result calls `Begun::note` before `start` and `Begun::check` when it has read the files for the last time. The check requires, in this order:
 
-1. the path of the run directory leads to the directory it led to at the beginning (`CARD-E-CHANGED`);
+1. the path of the run directory leads to the directory it led to at the beginning, not to another or to none (`CARD-E-CHANGED`);
 2. `check_inputs` still succeeds, so `ingress.bin` has the length and SHA-256 its manifest states; otherwise its error, for the ingress `CARD-E-INGRESS-MISMATCH`;
 3. the manifest is the one the run began with (`CARD-E-CHANGED`);
-4. `egress.bin` and `dlq.bin` are each exactly `128` times as many bytes long as `Outcome::written` counts, a partial record included (`CARD-E-CHANGED`).
+4. `egress.bin` and `dlq.bin` exist and are each exactly `128` times as many bytes long as `Outcome::written` counts, a partial record included (`CARD-E-CHANGED`).
 
-It is an error and not an entry in the verdict: it says nothing about the run, only that the files are no longer what the run read and wrote. It costs one more sequential read of the ingress. It promises nothing about a writer that acts after it, one that puts back what it changed, or one that changes bytes of a sink and keeps its length; the last is N2 of `../proof/proof-design.md` §10.
+It is an error and not an entry in the verdict: it says nothing about the run, only that the files are no longer what the run read and wrote. The savepoint images are not looked at here; a command that reads one compares it with the last commit of its run (`../proof/proof-design.md` §2.2, step 5). `Begun::check_dir` is the first comparison alone, for a caller that wants to write into the directory after a refusal. The check costs one more sequential read of the ingress. It promises nothing about a writer that acts after it, one that puts back what it changed, or one that changes bytes of a sink and keeps its length; the last is N2 of `../proof/proof-design.md` §10.
 
 **An epoch number that jumps ahead.** The host accepts a CHECKPOINT with any `sequence_id` above the last one, provided its CRC is valid or absent. After a jump, to 2^63 for example, every later CHECKPOINT is dead-lettered with reason 9 (`rules-design.md` §3.3) and nothing is committed again, while the engine returns success. The outputs stay right; what is lost is durability for the rest of the stream, on every restart. This leaf does not prevent it. `LastCommit` fails when a CHECKPOINT follows the jump, and the expected last epoch exposes the jump in every case.
 
@@ -613,7 +614,7 @@ Every function of §5.1 reports errors as the engine's `NcError`, which carries 
 | `CARD-E-IMAGE-UNTAGGED` | 65 | A valid savepoint image does not show which run it belongs to |
 | `CARD-E-SINK-MISSING` | 65 | A sink file is gone whose records a valid image counts |
 | `CARD-E-FILE-KIND` | 65 | A file of the run directory is no regular file, or one that a run writes is a symbolic link or has a second name |
-| `CARD-E-CHANGED` | 65 | The run directory, its manifest, its images or the length of a sink is no longer what the run found or wrote |
+| `CARD-E-CHANGED` | 65 | The run directory, its manifest or the length of a sink is no longer what the run found or wrote, or the engine resumed from an image the start checks had not read |
 
 The refusals of step 9 have the engine's names. An error of the engine itself is returned as it is, for example `NC-E-INVARIANT` (70) or `NC-E-PARTITION` (78). The last can come only from a direct call of `assemble`, which leaves the options to the pipeline builder; `start` has refused them with `NC-E-USAGE` before. An error of a caller's wrapper is returned as it is too.
 
@@ -683,7 +684,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **A sink file missing beside a valid image** | Refused | Created empty, leaving the refusal to the length check | That check refuses only when the image counts at least one record in it, and by then the new file hides that one was lost. |
 | **A file that a run writes is a link or has a second name** | Refused before it is opened | Following the link, for sinks kept on another disk; replacing the name by a new file | What is written there would land in a file the run does not own, and with the ingress behind the name the stream is lost. Replacing the name would unlink something the user placed there on purpose. |
 | **An input with several names** | Accepted | Refused like an output | A run does not write it, and the kill runs and `compare` share one ingress by hard links. |
-| **A directory where a file should be** | `NC-E-IO`, like any failed opening | `CARD-E-FILE-KIND` | The system itself refuses it with a message that says what it is. The new name is for what the system would open. |
+| **A directory where a file should be** | `NC-E-IO`, like any failed opening | `CARD-E-FILE-KIND` | The system itself refuses it with a message that says what it is. `CARD-E-FILE-KIND` is for what the system would open. |
 | **Refusals the engine makes in its restore** | Made by `start` as well, before the wrappers | Left to the engine; a wrapper that opens its files later | The engine speaks only after files were created and one sink may have been cut. The tests hold name, exit code and message to those of the bare engine. Given up: the images' refusals stand in two places. |
 | **Files changed under a run** | A comparison at the command's end, an error with exit 65 | A failed end check with exit 1; hashing the sinks as they are written; no check | Exit 1 says that the run is wrong, and it still prints a digest. A hash of the sinks would need the engine to pass every byte through it, and shows no more about a writer that acts later. |
 | **What a sink's length is compared with** | The engine's count | The offsets in the newest image | Records after a last CHECKPOINT that the host rejected are in the sink and in no image, and the verdict reports that case. |
