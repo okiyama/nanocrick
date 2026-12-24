@@ -253,7 +253,6 @@ impl Run {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-001, NC-GYM-CARD-RULES-SETTLE-006, NC-GYM-CARD-RULES-SETTLE-007, NC-GYM-CARD-RULES-SETTLE-008, NC-GYM-CARD-RULES-STMT-003
 #[test]
-#[ignore = "needs lane wire"]
 fn the_first_tick_at_start_ns_writes_four_world_fields_and_closes_no_day() {
     let r = Run::example();
     r.set(WORLD, "ticks_ignored", 5);
@@ -282,7 +281,6 @@ fn busy() -> Run {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-002, NC-GYM-CARD-RULES-SETTLE-004, NC-GYM-CARD-RULES-SETTLE-005, NC-GYM-CARD-ENGINE-TICK-002, NC-GYM-CARD-ENGINE-TICK-003
 #[test]
-#[ignore = "needs lane wire"]
 fn a_tick_outside_the_range_or_not_after_the_last_effective_one_changes_only_the_tag_and_the_ignored_count() {
     let last = at(JAN_1 + 3, 7);
     for ts in [0, 1, at(JAN_1, 0) - 1, at(JAN_1, 0), last - 1, last, at(JAN_1 + 31, 0) + 1, u64::MAX] {
@@ -300,7 +298,6 @@ fn a_tick_outside_the_range_or_not_after_the_last_effective_one_changes_only_the
 
 // @spec NC-GYM-CARD-RULES-SETTLE-002
 #[test]
-#[ignore = "needs lane wire"]
 fn both_ends_of_the_range_are_effective_and_the_last_timestamp_is_compared_unsigned() {
     let r = Run::example();
     r.settles(at(JAN_1, 0), &[]);
@@ -314,7 +311,6 @@ fn both_ends_of_the_range_are_effective_and_the_last_timestamp_is_compared_unsig
 
 // @spec NC-GYM-CARD-RULES-SETTLE-003
 #[test]
-#[ignore = "needs lane wire"]
 fn two_ticks_one_nanosecond_apart_are_both_effective_and_so_is_one_after_weeks() {
     let r = Run::example();
     r.settles(at(JAN_1, 5), &[]);
@@ -325,7 +321,6 @@ fn two_ticks_one_nanosecond_apart_are_both_effective_and_so_is_one_after_weeks()
 
 // @spec NC-GYM-CARD-ENGINE-TICK-004
 #[test]
-#[ignore = "needs lane wire"]
 fn a_foreign_run_tag_is_overwritten_and_changes_nothing_else_about_the_tick() {
     for ts in [at(JAN_1 + 1, 0), at(JAN_1, 0) - 1] {
         let (own, foreign) = (busy(), busy());
@@ -340,7 +335,6 @@ fn a_foreign_run_tag_is_overwritten_and_changes_nothing_else_about_the_tick() {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-010
 #[test]
-#[ignore = "needs lane wire"]
 fn an_ignored_tick_leaves_the_window_open_and_the_next_effective_one_settles_it_whatever_the_records_times() {
     let r = Run::example();
     r.open(0, 50_000, 20);
@@ -380,7 +374,6 @@ fn an_ignored_tick_leaves_the_window_open_and_the_next_effective_one_settles_it_
 
 // @spec NC-GYM-CARD-RULES-SETTLE-012, NC-GYM-CARD-RULES-SETTLE-013, NC-GYM-CARD-RULES-SETTLE-019, NC-GYM-CARD-RULES-SETTLE-020, NC-GYM-CARD-RULES-SETTLE-021, NC-GYM-CARD-RULES-SETTLE-022
 #[test]
-#[ignore = "needs lane wire"]
 fn the_window_close_copies_each_log_entry_and_writes_unlogged_for_an_empty_one() {
     let r = Run::new(2, JAN_1, 31, 24);
     r.open(1, 1_000, 28);
@@ -402,7 +395,6 @@ fn the_window_close_copies_each_log_entry_and_writes_unlogged_for_an_empty_one()
 
 // @spec NC-GYM-CARD-RULES-SETTLE-014
 #[test]
-#[ignore = "needs lane wire"]
 fn requests_from_the_seventeenth_of_a_window_on_are_unlogged() {
     let r = Run::new(1, JAN_1, 31, 40);
     let a = r.auth(0);
@@ -414,7 +406,6 @@ fn requests_from_the_seventeenth_of_a_window_on_are_unlogged() {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-015
 #[test]
-#[ignore = "needs lane wire"]
 fn the_response_is_written_whatever_the_legs_and_the_state_of_the_approval() {
     let r = Run::new(1, JAN_1, 31, 8);
     let a = r.auth(0);
@@ -435,7 +426,6 @@ fn the_response_is_written_whatever_the_legs_and_the_state_of_the_approval() {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-016
 #[test]
-#[ignore = "needs lane wire"]
 fn responses_below_window_base_and_from_window_next_on_stay() {
     let r = Run::new(2, JAN_1, 31, 6);
     let a = r.auth(0);
@@ -453,7 +443,6 @@ fn responses_below_window_base_and_from_window_next_on_stay() {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-017
 #[test]
-#[ignore = "needs lane wire"]
 fn an_account_whose_provisional_holds_differ_from_its_approved_records_counts_one_break() {
     // (amount decided, amount recorded or none) of the approved requests of one window.
     let windows: [&[(u32, Option<u32>)]; 5] = [
@@ -485,7 +474,6 @@ fn an_account_whose_provisional_holds_differ_from_its_approved_records_counts_on
 
 // @spec NC-GYM-CARD-RULES-SETTLE-018
 #[test]
-#[ignore = "needs lane wire"]
 fn equal_sums_count_no_break_also_when_single_requests_disagree_or_were_declined() {
     let r = Run::example();
     r.decide(0, 0, response::APPROVED, 100);
@@ -504,7 +492,6 @@ fn equal_sums_count_no_break_also_when_single_requests_disagree_or_were_declined
 
 // @spec NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-ENGINE-TICK-017
 #[test]
-#[ignore = "needs lane wire"]
 fn the_sum_compared_with_the_provisional_holds_does_not_wrap_at_32_bits() {
     let r = Run::example();
     for n in 0..2 {
@@ -515,9 +502,44 @@ fn the_sum_compared_with_the_provisional_holds_does_not_wrap_at_32_bits() {
     assert_eq!(r.get(WORLD, "recon_breaks"), 1, "2^32 is not 0");
 }
 
+// @spec NC-GYM-CARD-RULES-SETTLE-017, NC-GYM-CARD-RULES-SETTLE-018
+#[test]
+fn the_sum_covers_all_sixteen_log_entries_but_no_request_beyond_the_accounts_block() {
+    // N = 4 and a window of request 2 alone, with entries for requests 2 and 3. No stream leaves this.
+    for (provisional, breaks) in [(700, 0), (500, 1)] {
+        let r = Run::example();
+        let (a, l, s) = (r.auth(0), r.ledger(0), r.approval(0, 2));
+        r.set_all(&[(a, "window_base", 2), (a, "window_next", 3), (a, "decision_log", 0x11), (a, "holds_window", provisional)]);
+        r.record(0, 2, 500);
+        r.record(0, 3, 200);
+        let mut changes = vec![
+            (a, "window_base", 3),
+            (a, "decision_log", 0),
+            (a, "holds_window", 0),
+            (a, "open_to_buy", -500),
+            (l, "confirmed_holds", 500),
+            (s, "response", 1),
+            (s, "state", 1),
+            (s, "hold", 500),
+            (s, "settled_s", 90_000),
+        ];
+        if breaks > 0 {
+            changes.push((WORLD, "recon_breaks", breaks));
+        }
+        // Entries 2 to 15 name requests 4 to 17, beyond the block: account 1's slots lie there.
+        let before = r.bytes();
+        r.settles(at(JAN_1, 1), &changes);
+        r.load(&before);
+        r.set(a, "decision_log", 0x1111_1111_1111_1111u64);
+        for n in 0..4 {
+            r.record(1, n, 40);
+        }
+        r.settles(at(JAN_1, 1), &changes);
+    }
+}
+
 // @spec NC-GYM-CARD-ENGINE-TICK-017
 #[test]
-#[ignore = "needs lane wire"]
 fn a_window_that_starts_at_request_65530_reads_its_entries_and_no_request_below_it() {
     let r = Run::new(1, JAN_1, 31, 65_535);
     let a = r.auth(0);
@@ -534,7 +556,6 @@ fn a_window_that_starts_at_request_65530_reads_its_entries_and_no_request_below_
 
 // @spec NC-GYM-CARD-RULES-SETTLE-023, NC-GYM-CARD-RULES-SETTLE-024, NC-GYM-CARD-RULES-SETTLE-025, NC-GYM-CARD-RULES-SETTLE-047
 #[test]
-#[ignore = "needs lane wire"]
 fn an_approved_request_with_its_record_opens_and_holds_the_recorded_amount() {
     let r = Run::example();
     r.open(1, 50_000, 9);
@@ -565,9 +586,9 @@ fn an_approved_request_with_its_record_opens_and_holds_the_recorded_amount() {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-026, NC-GYM-CARD-RULES-SETTLE-027, NC-GYM-CARD-RULES-SETTLE-047
 #[test]
-#[ignore = "needs lane wire"]
 fn every_other_code_declines_without_a_hold() {
-    for code in [2, 3, 4, 15] {
+    // The codes 5 to 14 are reserved and decline like the ones the rules give.
+    for code in 2..=15 {
         let r = Run::example();
         r.open(0, 50_000, 9);
         r.set(r.ledger(0), "confirmed_holds", 40);
@@ -580,7 +601,6 @@ fn every_other_code_declines_without_a_hold() {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-028, NC-GYM-CARD-RULES-SETTLE-029, NC-GYM-CARD-RULES-SETTLE-048, NC-GYM-CARD-RULES-SETTLE-058
 #[test]
-#[ignore = "needs lane wire"]
 fn a_request_without_its_record_or_without_a_response_stays_pending_and_its_ledger_is_untouched() {
     for code in [1, 2, 3, 4, 15] {
         let r = Run::example();
@@ -600,7 +620,6 @@ fn a_request_without_its_record_or_without_a_response_stays_pending_and_its_ledg
 
 // @spec NC-GYM-CARD-RULES-SETTLE-030
 #[test]
-#[ignore = "needs lane wire"]
 fn a_record_that_arrives_windows_after_its_approval_creates_the_full_hold_whatever_the_open_to_buy() {
     let r = Run::example();
     r.open(0, 100, 9);
@@ -616,7 +635,6 @@ fn a_record_that_arrives_windows_after_its_approval_creates_the_full_hold_whatev
 
 // @spec NC-GYM-CARD-RULES-SETTLE-030, NC-GYM-CARD-RULES-SETTLE-056
 #[test]
-#[ignore = "needs lane wire"]
 fn a_late_record_and_its_clearing_in_one_window_confirm_first_and_then_clear_without_a_flag() {
     let r = Run::example();
     r.open(0, 50_000, 9);
@@ -640,7 +658,6 @@ fn a_late_record_and_its_clearing_in_one_window_confirm_first_and_then_clear_wit
 
 // @spec NC-GYM-CARD-RULES-SETTLE-031, NC-GYM-CARD-RULES-SETTLE-046, NC-GYM-CARD-RULES-SETTLE-048
 #[test]
-#[ignore = "needs lane wire"]
 fn an_approval_cleared_before_its_decision_and_record_keeps_state_flag_and_posting_when_they_arrive() {
     let r = Run::example();
     r.open(0, 50_000, 9);
@@ -671,7 +688,6 @@ fn an_approval_cleared_before_its_decision_and_record_keeps_state_flag_and_posti
 
 // @spec NC-GYM-CARD-RULES-SETTLE-032, NC-GYM-CARD-RULES-SETTLE-033, NC-GYM-CARD-RULES-SETTLE-034, NC-GYM-CARD-RULES-SETTLE-035, NC-GYM-CARD-RULES-SETTLE-036, NC-GYM-CARD-RULES-SETTLE-037, NC-GYM-CARD-RULES-SETTLE-038, NC-GYM-CARD-RULES-SETTLE-039, NC-GYM-CARD-RULES-SETTLE-040, NC-GYM-CARD-RULES-SETTLE-047, NC-GYM-CARD-RULES-SETTLE-056
 #[test]
-#[ignore = "needs lane wire"]
 fn a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold() {
     for (k, flag) in [(1, 0), (29_999, 0), (30_000, 0), (30_001, 2), (99_999_999, 2)] {
         let r = Run::example();
@@ -702,7 +718,6 @@ fn a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold(
 
 // @spec NC-GYM-CARD-RULES-SETTLE-032, NC-GYM-CARD-RULES-SETTLE-041, NC-GYM-CARD-RULES-SETTLE-042, NC-GYM-CARD-RULES-SETTLE-045
 #[test]
-#[ignore = "needs lane wire"]
 fn a_clearing_of_a_pending_approval_clears_it_with_no_approval_alone() {
     // The response when the record is missing, or a record without any response.
     for (code, recorded) in [(0, false), (1, false), (2, false), (15, false), (0, true)] {
@@ -737,7 +752,6 @@ fn a_clearing_of_a_pending_approval_clears_it_with_no_approval_alone() {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-032, NC-GYM-CARD-RULES-SETTLE-043, NC-GYM-CARD-RULES-SETTLE-044, NC-GYM-CARD-RULES-SETTLE-045
 #[test]
-#[ignore = "needs lane wire"]
 fn a_clearing_of_a_declined_approval_is_posted_and_flagged_and_the_approval_stays_declined() {
     // Declined by an earlier step, or by the confirm rule of the step that posts.
     for earlier in [true, false] {
@@ -771,7 +785,6 @@ fn a_clearing_of_a_declined_approval_is_posted_and_flagged_and_the_approval_stay
 
 // @spec NC-GYM-CARD-RULES-SETTLE-009, NC-GYM-CARD-RULES-SETTLE-056, NC-GYM-CARD-ENGINE-TICK-001
 #[test]
-#[ignore = "needs lane wire"]
 fn one_midnight_step_closes_the_window_confirms_posts_cuts_the_statement_and_then_derives_the_open_to_buy() {
     let r = Run::example();
     r.set(WORLD, "last_settle_ns", at(JAN_1, 23));
@@ -820,7 +833,6 @@ fn one_midnight_step_closes_the_window_confirms_posts_cuts_the_statement_and_the
 
 // @spec NC-GYM-CARD-RULES-SETTLE-033, NC-GYM-CARD-RULES-SETTLE-034, NC-GYM-CARD-RULES-SETTLE-035, NC-GYM-CARD-RULES-SETTLE-050
 #[test]
-#[ignore = "needs lane wire"]
 fn a_clearing_for_an_account_that_is_not_open_is_posted_and_makes_its_open_to_buy_negative() {
     let r = Run::example();
     r.clear(1, 0, 700);
@@ -842,7 +854,6 @@ fn a_clearing_for_an_account_that_is_not_open_is_posted_and_makes_its_open_to_bu
 
 // @spec NC-GYM-CARD-RULES-SETTLE-046, NC-GYM-CARD-RULES-SETTLE-048, NC-GYM-CARD-RULES-SETTLE-058
 #[test]
-#[ignore = "needs lane wire"]
 fn a_posted_approval_is_never_posted_again_and_an_open_one_waits_without_a_write() {
     let r = Run::example();
     r.open(0, 50_000, 9);
@@ -861,7 +872,6 @@ fn a_posted_approval_is_never_posted_again_and_an_open_one_waits_without_a_write
 
 // @spec NC-GYM-CARD-RULES-SETTLE-047
 #[test]
-#[ignore = "needs lane wire"]
 fn the_settled_second_counts_from_the_day_before_the_range_and_is_truncated() {
     for (ts, second) in [
         (at(JAN_1, 0), 86_400),
@@ -881,7 +891,6 @@ fn the_settled_second_counts_from_the_day_before_the_range_and_is_truncated() {
 
 // @spec NC-GYM-CARD-ENGINE-TICK-005, NC-GYM-CARD-RULES-SETTLE-025, NC-GYM-CARD-RULES-SETTLE-033
 #[test]
-#[ignore = "needs lane wire"]
 fn every_due_approval_of_a_loaded_table_is_settled_into_the_books_of_its_own_account() {
     let source = Run::new(5, JAN_1, 31, 7);
     for a in 0..5 {
@@ -910,7 +919,6 @@ fn every_due_approval_of_a_loaded_table_is_settled_into_the_books_of_its_own_acc
 
 // @spec NC-GYM-CARD-RULES-SETTLE-050
 #[test]
-#[ignore = "needs lane wire"]
 fn the_open_to_buy_of_every_account_is_derived_from_limit_balance_and_holds_and_not_from_its_old_value() {
     let r = Run::new(3, JAN_1, 31, 2);
     for (a, status, limit, posted, holds) in [(0, 1, 50_000, 20_000, 12_000), (1, 1, 100, 90, 11), (2, 0, 0, -5, 0)] {
@@ -941,7 +949,6 @@ fn one_account_per_cycle_day(start_day: u32, days: u32) -> Run {
 
 // @spec NC-GYM-CARD-RULES-STMT-001, NC-GYM-CARD-RULES-STMT-002, NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-007
 #[test]
-#[ignore = "needs lane wire"]
 fn a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day() {
     let midnight = at(JAN_1 + 5, 0);
     // Last effective TICK (0: none), this one, and the January days that close.
@@ -974,7 +981,6 @@ fn a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day() {
 
 // @spec NC-GYM-CARD-RULES-STMT-004, NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-025, NC-GYM-CARD-RULES-STMT-026, NC-GYM-CARD-RULES-STMT-035
 #[test]
-#[ignore = "needs lane wire"]
 fn one_step_that_closes_three_cycles_cuts_them_in_order_with_all_its_postings_on_the_first() {
     let r = Run::new(2, JAN_1, 366, 3);
     r.open(1, 50_000, 10);
@@ -1015,7 +1021,6 @@ fn one_step_that_closes_three_cycles_cuts_them_in_order_with_all_its_postings_on
 
 // @spec NC-GYM-CARD-RULES-STMT-006
 #[test]
-#[ignore = "needs lane wire"]
 fn an_account_that_is_not_open_closes_no_cycle() {
     let r = Run::example();
     r.set(r.auth(0), "cycle_day", 5);
@@ -1025,7 +1030,6 @@ fn an_account_that_is_not_open_closes_no_cycle() {
 
 // @spec NC-GYM-CARD-RULES-STMT-008
 #[test]
-#[ignore = "needs lane wire"]
 fn an_account_opened_in_a_window_that_closes_several_days_closes_its_cycle_also_on_a_day_before_its_opening() {
     let r = Run::new(1, JAN_1, 60, 1);
     r.settles(at(JAN_1, 0), &[]);
@@ -1043,7 +1047,6 @@ fn an_account_opened_in_a_window_that_closes_several_days_closes_its_cycle_also_
 
 // @spec NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-012, NC-GYM-CARD-RULES-STMT-013, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-015, NC-GYM-CARD-RULES-STMT-017, NC-GYM-CARD-RULES-STMT-018, NC-GYM-CARD-RULES-STMT-019, NC-GYM-CARD-RULES-STMT-020, NC-GYM-CARD-RULES-STMT-021, NC-GYM-CARD-RULES-STMT-022, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-024
 #[test]
-#[ignore = "needs lane wire"]
 fn a_later_statement_copies_the_ledger_and_takes_its_previous_balance_from_the_statement_before() {
     let r = Run::new(3, JAN_1, 366, 1);
     r.set(WORLD, "last_settle_ns", at(date(2028, 5, 17), 23));
@@ -1083,7 +1086,6 @@ fn a_later_statement_copies_the_ledger_and_takes_its_previous_balance_from_the_s
 
 // @spec NC-GYM-CARD-RULES-STMT-011, NC-GYM-CARD-RULES-STMT-016
 #[test]
-#[ignore = "needs lane wire"]
 fn a_first_statement_is_cut_with_zero_balances_and_a_previous_balance_of_zero() {
     let r = Run::example();
     r.open(1, 50_000, 28);
@@ -1109,7 +1111,6 @@ fn a_first_statement_is_cut_with_zero_balances_and_a_previous_balance_of_zero() 
 
 // @spec NC-GYM-CARD-RULES-STMT-027, NC-GYM-CARD-RULES-STMT-028
 #[test]
-#[ignore = "needs lane wire"]
 fn each_statement_carries_the_postings_since_the_one_before_and_later_ones_stay_on_the_ledger() {
     let r = Run::new(2, JAN_1, 60, 8);
     r.open(0, 50_000, 3);
@@ -1143,7 +1144,6 @@ fn each_statement_carries_the_postings_since_the_one_before_and_later_ones_stay_
 
 // @spec NC-GYM-CARD-RULES-STMT-031
 #[test]
-#[ignore = "needs lane wire"]
 fn the_due_day_is_the_first_fixed_day_of_the_month_at_least_21_days_after_the_cut() {
     // Cycle day, day of the step that cuts, due date. Every closing day lies in the month of the cut.
     let cases = [
@@ -1182,7 +1182,6 @@ fn the_due_day_is_the_first_fixed_day_of_the_month_at_least_21_days_after_the_cu
 
 // @spec NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-009, NC-GYM-CARD-RULES-STMT-014, NC-GYM-CARD-RULES-STMT-023, NC-GYM-CARD-RULES-STMT-031, NC-GYM-CARD-RULES-STMT-032
 #[test]
-#[ignore = "needs lane wire"]
 fn over_the_leap_year_2028_every_cycle_day_closes_once_a_month_with_its_due_day() {
     let r = one_account_per_cycle_day(JAN_1, 366);
     for day in JAN_1..=JAN_1 + 366 {
@@ -1210,7 +1209,6 @@ fn over_the_leap_year_2028_every_cycle_day_closes_once_a_month_with_its_due_day(
 
 // @spec NC-GYM-CARD-ENGINE-TICK-006
 #[test]
-#[ignore = "needs lane wire"]
 fn the_tick_id_changes_no_byte() {
     for ts in [at(JAN_1 + 1, 0), at(JAN_1, 0) - 1] {
         let tables = [0, 1, 7, u64::MAX].map(|id| {
@@ -1225,7 +1223,6 @@ fn the_tick_id_changes_no_byte() {
 
 // @spec NC-GYM-CARD-ENGINE-TICK-007
 #[test]
-#[ignore = "needs lane wire"]
 fn a_handler_that_has_settled_other_tables_leaves_what_a_new_one_leaves() {
     let mut used = Settlement::new(busy().constants);
     for ts in [at(JAN_1, 0), at(JAN_1 + 9, 3), at(JAN_1 + 9, 3), at(JAN_1 + 31, 0), at(JAN_1 + 32, 0)] {
@@ -1241,37 +1238,56 @@ fn a_handler_that_has_settled_other_tables_leaves_what_a_new_one_leaves() {
     }
 }
 
-/// The source of the handler without its line comments.
-fn handler_source() -> String {
-    include_str!("../src/settle/settlement.rs").lines().map(|l| l.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n")
+/// The words of every source file of the module `settle`, line comments left out, and the text they are from.
+fn handler_source() -> (Vec<String>, String) {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/settle");
+    let mut text = String::new();
+    for entry in std::fs::read_dir(dir).expect("the module's directory") {
+        let path = entry.expect("a directory entry").path();
+        assert_eq!(path.extension().and_then(|e| e.to_str()), Some("rs"), "{} is scanned too", path.display());
+        for line in std::fs::read_to_string(&path).expect("a source file").lines() {
+            text.push_str(line.split("//").next().unwrap_or(""));
+            text.push('\n');
+        }
+    }
+    assert!(text.contains("impl TickHandler for Settlement"), "the scan reads the handler");
+    let words = text.split(|c: char| !c.is_alphanumeric() && c != '_').map(str::to_string).collect();
+    (words, text)
+}
+
+fn assert_names_none_of(forbidden: &[&str]) {
+    let (words, _) = handler_source();
+    for word in forbidden {
+        assert!(!words.iter().any(|w| w == word), "the module names `{word}`");
+    }
 }
 
 // @spec NC-GYM-CARD-ENGINE-TICK-008, NC-GYM-CARD-ENGINE-TICK-009
 #[test]
 fn the_source_of_the_handler_names_no_clock_and_no_io() {
-    let source = handler_source();
-    assert!(source.contains("impl TickHandler for Settlement"), "the scan reads the handler");
-    for word in ["time", "clock", "fs", "net", "io", "process", "env", "print", "println", "eprint", "eprintln", "dbg", "File", "FileSink", "FileSource"] {
-        let named = source.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == word);
-        assert!(!named, "the handler names `{word}`");
-    }
+    assert_names_none_of(&["time", "clock", "cadence", "MonotonicClock", "thread", "fs", "net", "io", "process", "env", "os"]);
+    assert_names_none_of(&["print", "println", "eprint", "eprintln", "dbg", "File", "FileSink", "FileSource", "savepoint"]);
 }
 
-/// Part of TICK-013. The design tests it with a counting allocator, which needs `unsafe` that this file may not hold.
+/// Part of TICK-013: words that allocate, in every file of the module. It does not see an allocation inside a
+/// function of another module; only a counting allocator would.
 // @spec NC-GYM-CARD-ENGINE-TICK-013
 #[test]
 fn the_source_of_the_handler_names_nothing_that_allocates() {
-    let source = handler_source();
-    assert!(source.contains("impl TickHandler for Settlement"), "the scan reads the handler");
-    for word in ["Vec", "vec", "Box", "Rc", "Arc", "String", "format", "collect", "to_vec", "to_owned", "to_string", "BTreeMap", "BTreeSet", "VecDeque"] {
-        let named = source.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == word);
-        assert!(!named, "the handler names `{word}`");
-    }
+    assert_names_none_of(&["Vec", "vec", "Box", "Rc", "Arc", "String", "Cow", "PathBuf", "VecDeque", "BinaryHeap", "LinkedList", "BTreeMap", "BTreeSet"]);
+    assert_names_none_of(&["format", "collect", "to_vec", "to_owned", "to_string", "clone", "concat", "join", "repeat", "sort", "into", "describe", "format_date"]);
+    let (_, text) = handler_source();
+    assert!(!text.contains("StateTable::new"), "the handler makes no second table");
+}
+
+// @spec NC-GYM-CARD-ENGINE-TICK-011, NC-GYM-CARD-ENGINE-TICK-012
+#[test]
+fn the_handler_asserts_nothing_in_debug_builds_only() {
+    assert_names_none_of(&["debug_assert", "debug_assert_eq", "debug_assert_ne", "debug_assertions"]);
 }
 
 // @spec NC-GYM-CARD-ENGINE-TICK-016
 #[test]
-#[ignore = "needs lane wire"]
 fn every_stored_sum_wraps_at_the_width_of_its_field() {
     let r = Run::example();
     let (max, min) = (i64::MAX as i128, i64::MIN as i128);
@@ -1336,7 +1352,6 @@ fn every_stored_sum_wraps_at_the_width_of_its_field() {
 
 // @spec NC-GYM-CARD-ENGINE-TICK-011, NC-GYM-CARD-ENGINE-TICK-014
 #[test]
-#[ignore = "needs lane wire"]
 fn a_window_that_is_not_within_the_accounts_block_panics_before_any_byte_changes() {
     // Base and next of the last account, with N = 4. The accounts before it have work.
     for (base, next) in [(1, 0), (4, 3), (0, 5), (5, 5), (65_535, 65_535), (65_535, 0), (0, 65_535)] {
@@ -1353,7 +1368,6 @@ fn a_window_that_is_not_within_the_accounts_block_panics_before_any_byte_changes
 
 // @spec NC-GYM-CARD-ENGINE-TICK-012, NC-GYM-CARD-ENGINE-TICK-014, NC-GYM-CARD-RULES-STMT-010
 #[test]
-#[ignore = "needs lane wire"]
 fn a_cycle_close_beyond_the_last_statement_slot_panics_before_any_byte_changes() {
     // Two months: C = 2. Statements cut before, day of the step, whether it must panic.
     let (jan_10, feb_10) = (date(2028, 1, 11), date(2028, 2, 11));
@@ -1375,11 +1389,9 @@ fn a_cycle_close_beyond_the_last_statement_slot_panics_before_any_byte_changes()
     r.tick(at(feb_10, 0));
 }
 
-/// Fork: `engine-design.md` §4.3 checks only accounts that close a cycle at the step; the requirement line
-/// covers any account whose `cycles_closed` already exceeds `C`. This is the requirement line.
+/// The bound is one on every account, not only on those that close a cycle at the step.
 // @spec NC-GYM-CARD-ENGINE-TICK-012
 #[test]
-#[ignore = "needs lane wire"]
 fn more_statements_than_slots_panics_also_when_the_step_closes_no_cycle() {
     let r = Run::example();
     r.set(r.ledger(1), "cycles_closed", 1);
@@ -1425,7 +1437,6 @@ fn random_table(rng: &mut SplitMix64) -> Run {
 
 // @spec NC-GYM-CARD-ENGINE-TICK-010, NC-GYM-CARD-ENGINE-TICK-014, NC-GYM-CARD-ENGINE-TICK-015, NC-GYM-CARD-RULES-SETTLE-049, NC-GYM-CARD-RULES-SETTLE-057
 #[test]
-#[ignore = "needs lane wire"]
 fn on_random_tables_the_handler_panics_on_its_two_bounds_alone_and_writes_only_the_bytes_the_rules_name() {
     let mut rng = SplitMix64::new(0x5E77_1E00);
     let end = JAN_1 + 60;
@@ -1488,7 +1499,6 @@ fn on_random_tables_the_handler_panics_on_its_two_bounds_alone_and_writes_only_t
 
 // @spec NC-GYM-CARD-RULES-SETTLE-051, NC-GYM-CARD-RULES-SETTLE-053, NC-GYM-CARD-RULES-SETTLE-055, NC-GYM-CARD-RULES-STMT-033, NC-GYM-CARD-RULES-STMT-034, NC-GYM-CARD-ENGINE-TICK-001
 #[test]
-#[ignore = "needs lane wire"]
 fn the_worked_example_settles_hour_by_hour_on_a_table_filled_as_intake_fills_it() {
     let r = Run::example();
     assert_eq!([r.auth(0), r.ledger(0), r.statement(0, 0), r.approval(0, 0), r.approval(1, 0)], [1, 3, 5, 7, 11]);
@@ -1627,7 +1637,7 @@ fn example_stream() -> Vec<WireRecord> {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-SETTLE-051, NC-GYM-CARD-RULES-SETTLE-052, NC-GYM-CARD-RULES-SETTLE-053, NC-GYM-CARD-RULES-SETTLE-054, NC-GYM-CARD-RULES-SETTLE-055, NC-GYM-CARD-RULES-STMT-033, NC-GYM-CARD-RULES-STMT-034
 #[test]
-#[ignore = "needs lanes wire and ops"]
+#[ignore = "needs lane ops"]
 fn the_worked_example_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step() {
     let (r, stream) = (Run::example(), example_stream());
     let (steps, egress) = run_stream(&r, stream.clone(), vec![1, 2]);
