@@ -3,6 +3,7 @@
 //! `CRC_PRESENT` are the engine's and are used from `nc_abi::{status, dlq, NC_RECFLAG_CRC_PRESENT}`.
 
 /// The rules version (§1, HR-24; WIRE-013).
+// @spec NC-GYM-CARD-RULES-WIRE-013
 pub const RULES_VERSION: u32 = 1;
 /// Application layout of every data record (`card-year-design.md` §4, HR-20; WIRE-049 to WIRE-051).
 pub const LAYOUT_ID: u8 = 0xA0;
@@ -34,6 +35,7 @@ pub const ISSUERS_RANGE: core::ops::RangeInclusive<u32> = 1..=65_535;
 pub const MAX_SLOT_COUNT: u64 = u32::MAX as u64;
 
 /// Response codes, in `APPROVAL.response` and in decision log entries (§5.3; WIRE-109). 0 is "no code".
+// @spec NC-GYM-CARD-RULES-WIRE-109
 pub mod response {
     /// No code yet.
     pub const NONE: u8 = 0;
@@ -63,6 +65,7 @@ pub mod response {
 }
 
 /// Values of `APPROVAL.state` (§4.6; WIRE-108).
+// @spec NC-GYM-CARD-RULES-WIRE-108
 pub mod state {
     /// No outcome yet.
     pub const PENDING: u8 = 0;
@@ -86,6 +89,7 @@ pub mod state {
 }
 
 /// Bits of `APPROVAL.legs` (§4.6; WIRE-110).
+// @spec NC-GYM-CARD-RULES-WIRE-110
 pub mod legs {
     /// An accepted `AUTH_RECORD` was received.
     pub const AUTH_RECORD: u8 = 1 << 0;
@@ -94,6 +98,7 @@ pub mod legs {
 }
 
 /// Bits of `APPROVAL.flags` (§4.6; WIRE-111).
+// @spec NC-GYM-CARD-RULES-WIRE-111
 pub mod flags {
     /// Posted without a confirmed approval.
     pub const NO_APPROVAL: u8 = 1 << 0;
