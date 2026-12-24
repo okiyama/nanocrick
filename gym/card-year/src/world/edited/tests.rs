@@ -237,3 +237,41 @@ fn a_missing_or_unreadable_stream_keeps_the_older_manifest() {
     assert_eq!(exit(), 74);
     assert_eq!(snapshot(&dir), before);
 }
+
+// @spec NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-192, NC-GYM-CARD-WORLD-194
+#[test]
+fn file_counts_of_a_version_2_base_take_code_5_for_a_payment_and_6_for_no_kind() {
+    let base = paid();
+    // Of the 23 records before the cut: payments 13, 16, 17 and 22. Without resealing, a CLEARING becomes a
+    // payment, a payment a record of no kind, and a payment with a bad status stays one.
+    let mut records = base.records[..23].to_vec();
+    records[10].category_code = 5;
+    records[13].category_code = 6;
+    records[16].status_flag = 0xEE;
+    let found = describe(&base.manifest, "damage", RecordCountChoice::File, &file_bytes(&records)).expect("described");
+    let expected = RecordCounts {
+        total: 23,
+        account_open: 3,
+        auth_decide: 3,
+        auth_record: 3,
+        clearing: 1,
+        payment: 4,
+        tick: 5,
+        checkpoint: 3,
+        end_of_stream: 0,
+        other: 1,
+    };
+    assert_eq!(found.records, expected);
+}
+
+// @spec NC-GYM-CARD-WORLD-190, NC-GYM-CARD-WORLD-194
+#[test]
+fn an_edited_manifest_of_a_version_2_base_copies_both_payment_counts_of_the_world() {
+    let base = paid();
+    let stream = cut(&base);
+    for from in [base.manifest.clone(), mutated(&base.manifest)] {
+        let found = describe(&from, "cut-20", RecordCountChoice::Base, &stream).expect("described");
+        assert_eq!((found.world.payments, found.world.payments_beyond_range), (9, 2));
+        assert_eq!((found.world, found.records, found.params), (from.world, from.records, from.params));
+    }
+}
