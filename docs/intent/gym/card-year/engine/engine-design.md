@@ -143,7 +143,7 @@ The handler therefore visits the approvals of each account's window and the appr
 
 The queue holds 65,536 slots, sixteen times the engine's default batch, and so does the handler's copy of it. Both are allocated once, when the pipeline is assembled. A stream without TICKs fills the queue and costs one scan at its next TICK. A batch size that lets one pull bring more slots than that turns the steps of such pulls into scans.
 
-**The check on the index.** In a build with debug assertions, a step that does not scan looks at every approval as well, before its first write, and panics with the slot and the TICK's timestamp when one is due that it was not going to visit. Every test that runs a pipeline in such a build compares the index with the scan at every TICK. A release build relies on the index alone; there a missed approval would show as a violation of `NC-GYM-CARD-RULES-INV-016` at the next clean barrier and as a difference from the oracle.
+**The check on the index.** In a build with debug assertions, a step that does not scan looks at every approval twice as well, and panics with the slot and the TICK's timestamp when it finds a miss. Before its first write it checks that every due approval lies in a window or was noted. At the end of the step it checks that none is due any more, so that a noted slot that was not visited stops the run in the step that missed it. The one thing a visit can leave due, a posted clearing of 0 cents, is exempt. Every test that runs a pipeline in such a build compares the index with the scan at every TICK. A release build relies on the index alone; there a missed approval would show as a violation of `NC-GYM-CARD-RULES-INV-016` at the next clean barrier and as a difference from the oracle.
 
 ### 4.2 Determinism and continuity
 
@@ -183,7 +183,7 @@ Sums and differences that the handler stores wrap at the width of their field, a
 - `window_base <= window_next <= N` for every account;
 - `cycles_closed <= C` for every account, open or not, and whether or not its cycle day closes in this step.
 
-In a build with debug assertions the check on the index (§4.1) can panic too, also before the first write.
+In a build with debug assertions the two checks on the index (§4.1) can panic too, the first before the first write, the second at the end of the step. The second leaves a table that is wrongly settled; the engine commits nothing of it.
 
 An account whose `cycles_closed` equals `C` and whose cycle day closes breaks no bound: its close is skipped (`NC-GYM-CARD-RULES-STMT-010`).
 
@@ -670,7 +670,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | `SETTLE` | §4.1: which approvals a step visits |
 | `RUN` | §2, §5: interface, binding, lock, start and resume, end of run, errors |
 
-Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested by a scan of the source as well, not by measurement: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module; a counting allocator would, and it needs unsafe code, which the package holds in one file only (`NC-GYM-CARD-PROOF-245`). `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers of the queue, which lies outside the module that the scan for `Settlement` reads.
+Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested by a scan of the source as well, not by measurement: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module; a counting allocator would, and it needs unsafe code, which the package holds in one file only (`NC-GYM-CARD-PROOF-245`). The scans for `Settlement` also read the file of the queue of §4.1, whose construction allocates; the tests name these allocations as exceptions, and `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers themselves.
 
 ## 10. References
 

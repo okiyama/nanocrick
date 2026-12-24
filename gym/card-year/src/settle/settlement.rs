@@ -156,7 +156,27 @@ impl<'a> Step<'a> {
         world.set_windows_settled(world.windows_settled().wrapping_add(1));
         world.set_days_closed(world.days_closed().wrapping_add(closed.end - closed.start));
         world.set_recon_breaks(world.recon_breaks().wrapping_add(breaks));
+        if COMPARED_WITH_THE_SCAN && listed.is_some() {
+            self.assert_none_left_due();
+        }
         settled
+    }
+
+    /// The second check on the index (§4.1): no visit that was needed is missing. A visit leaves an approval due only
+    /// when it posted a clearing of 0 cents.
+    // @spec NC-GYM-CARD-ENGINE-SETTLE-076
+    fn assert_none_left_due(&self) {
+        for account in 0..self.k.accounts() {
+            for n in 0..self.k.approvals() {
+                let approval = self.approval(account, n);
+                assert!(
+                    !confirms(&approval) && (!posts(&approval) || approval.clearing_amount() == 0),
+                    "approval slot {} is still due after the visits of the TICK of timestamp {}",
+                    self.k.approval(account, n),
+                    self.now
+                );
+            }
+        }
     }
 
     /// The request numbers of the account's window.
@@ -165,7 +185,7 @@ impl<'a> Step<'a> {
         u32::from(auth.window_base())..u32::from(auth.window_next())
     }
 
-    /// The check on the index (§4.1): every approval that a full scan finds due lies in its account's window or is
+    /// The first check on the index (§4.1): every approval that a full scan finds due lies in its account's window or is
     /// listed. Before the first write.
     // @spec NC-GYM-CARD-ENGINE-SETTLE-076
     fn assert_listed(&self, listed: &[u32]) {
@@ -327,9 +347,15 @@ impl<'a> Step<'a> {
 
 /// Whether the confirm rule or the post rule would apply to the approval as it stands (§4.1).
 fn is_due(approval: &ApprovalSlot<SlotRef<'_>>) -> bool {
-    let received = approval.legs();
-    let confirms = approval.state() == state::PENDING && received & legs::AUTH_RECORD != 0 && approval.response() != response::NONE;
-    confirms || received & legs::CLEARING != 0 && approval.posted() == 0
+    confirms(approval) || posts(approval)
+}
+
+fn confirms(approval: &ApprovalSlot<SlotRef<'_>>) -> bool {
+    approval.state() == state::PENDING && approval.legs() & legs::AUTH_RECORD != 0 && approval.response() != response::NONE
+}
+
+fn posts(approval: &ApprovalSlot<SlotRef<'_>>) -> bool {
+    approval.legs() & legs::CLEARING != 0 && approval.posted() == 0
 }
 
 /// The confirm rule (§6.3). Returns whether it applied.
@@ -415,3 +441,7 @@ fn due_day(cut_day: u32, cycle_day: u8) -> u32 {
     }
     day
 }
+
+#[cfg(test)]
+#[path = "tests.rs"]
+mod tests;
