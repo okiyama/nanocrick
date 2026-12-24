@@ -80,7 +80,7 @@ pub fn generate(args: &GenerateArgs, out: &mut dyn Write) -> Result<CommandEnd, 
 }
 
 /// Whether two paths name one directory: by their text, whether or not it exists, or once links are resolved.
-fn same_directory(a: &Path, b: &Path) -> bool {
+pub(super) fn same_directory(a: &Path, b: &Path) -> bool {
     a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
 }
 

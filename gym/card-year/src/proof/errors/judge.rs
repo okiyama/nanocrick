@@ -20,6 +20,8 @@ pub const NO_CALL_AFTER: &str = "no-call-after";
 pub const COUNTED: &str = "counted-output-synced";
 /// The next run resumed from the predicted epoch (PROOF-946).
 pub const RESUMES: &str = "resumes-from-predicted";
+/// What the next run finished with survives a power cut (PROOF-947).
+pub const DURABLE: &str = "outputs-durable";
 /// The run without errors agrees with the oracle (PROOF-948).
 pub const ORACLE: &str = "oracle-agrees";
 /// The command failed at the file size limit as it has to (PROOF-951, PROOF-1112).
@@ -32,7 +34,7 @@ pub const ADAPTER: &str = "adapter-passes-on";
 pub const LOSES: &str = "loses-both-images";
 
 /// Every assertion of the suite.
-pub const ASSERTIONS: [&str; 14] = [NO_HANG, REPORTS, NO_PANIC, NO_CALL_AFTER, COUNTED, RESUMES, FINISHES, OUTPUTS, INVARIANTS, ORACLE, LIMIT_FAILS, LIMIT_RECOVERS, ADAPTER, LOSES];
+pub const ASSERTIONS: [&str; 15] = [NO_HANG, REPORTS, NO_PANIC, NO_CALL_AFTER, COUNTED, RESUMES, FINISHES, OUTPUTS, DURABLE, INVARIANTS, ORACLE, LIMIT_FAILS, LIMIT_RECOVERS, ADAPTER, LOSES];
 
 /// Enters [`REPORTS`]. `injected` is the text the files returned, `None` when they returned none.
 // @spec NC-GYM-CARD-PROOF-942
@@ -91,6 +93,17 @@ pub fn judge_counted(files: &Files, baseline: &Baseline, result: &mut CaseResult
     }
     result.check(COUNTED, wrong.is_empty(), || wrong.join("; "));
     images
+}
+
+/// Enters [`DURABLE`] for the files of a run that reached the end of the stream.
+// @spec NC-GYM-CARD-PROOF-947
+pub fn judge_durable(files: &Files, baseline: &Baseline, result: &mut CaseResult) {
+    let left = files.after_power_cut();
+    let mut lost: Vec<&str> = [(EGRESS, &baseline.outputs.egress), (DLQ, &baseline.outputs.dlq)].into_iter().filter(|(sink, whole)| left.read(Path::new(sink)).as_ref() != Some(*whole)).map(|(sink, _)| sink).collect();
+    if !image_paths().iter().filter_map(|path| left.read(path)).any(|bytes| validate_bytes(&bytes).is_ok()) {
+        lost.push("every valid image");
+    }
+    result.check(DURABLE, lost.is_empty(), || format!("a power cut at the end of the next run loses {}", lost.join(" and ")));
 }
 
 /// The position in the barrier list the next run has to resume from when call `failed` of a run from `from` met `fault`

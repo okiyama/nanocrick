@@ -7,7 +7,7 @@ use nanocrick::{NcError, RunReport, Sink, StopReason, WireRecord};
 use nc_dst::scenario::HANG_LIMIT;
 use nc_gym_card::proof::errors::cases::{error_cases, ErrorCase};
 use nc_gym_card::proof::errors::files::{After, CallMade, Fault, Files, Injection, Kind, DLQ, EGRESS};
-use nc_gym_card::proof::errors::judge::{judge_calls, judge_counted, judge_panic, judge_report, predicted_position, COUNTED, NO_CALL_AFTER, NO_PANIC, ORACLE, REPORTS, RESUMES};
+use nc_gym_card::proof::errors::judge::{judge_calls, judge_counted, judge_panic, judge_report, predicted_position, COUNTED, DURABLE, NO_CALL_AFTER, NO_PANIC, ORACLE, REPORTS, RESUMES};
 use nc_gym_card::proof::errors::{launch, run_case, run_oracle_case, Engine, ErrorOutcome, Order, Programs, Ran, Subject};
 use nc_gym_card::proof::image::{export_bytes, Image};
 use nc_gym_card::proof::memory::run_in_memory;
@@ -425,6 +425,46 @@ fn a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_b
     };
     let outcome = judged(&case, &Engine, &Around { before: |_: &Files| (), after: flip });
     assert_eq!(failed(&outcome.result), [OUTPUTS], "{:?}", outcome.result.failures());
+}
+
+// A program sees the right bytes; the disk does not have them.
+// @spec NC-GYM-CARD-PROOF-947, NC-GYM-CARD-PROOF-1110
+#[test]
+fn a_next_run_that_leaves_a_sink_unsynced_fails_by_name_and_by_nothing_else() {
+    let case = case(Kind::EgressPush, Fault::Io, After::WorksAgain, under_way);
+    for path in [EGRESS, DLQ] {
+        let rewrite = |files: &Files| {
+            let bytes = files.read(Path::new(path)).unwrap();
+            let mut storage = files.storage();
+            let mut f = storage.open(Path::new(path), OpenMode::ReadWrite).unwrap();
+            storage.set_len(&mut f, 0).unwrap();
+            storage.sync_data(&mut f).unwrap();
+            storage.write_at(&mut f, 0, &bytes).unwrap();
+        };
+        let outcome = judged(&case, &Engine, &Around { before: |_: &Files| (), after: rewrite });
+        assert_eq!(failed(&outcome.result), [DURABLE], "{:?}", outcome.result.failures());
+    }
+}
+
+// The names of the sinks are lost to every later sync of the directory, so the next run has to give them anew.
+// @spec NC-GYM-CARD-PROOF-947, NC-GYM-CARD-ENGINE-RUN-193
+#[test]
+fn after_a_failed_directory_sync_of_the_first_start_the_next_run_leaves_sinks_that_a_power_cut_does_not_take() {
+    for fault in [Fault::Io, Fault::Full, Fault::Late] {
+        for after in [After::WorksAgain, After::KeepsFailing] {
+            let case = case(Kind::SyncDir, fault, after, |before| before.iter().all(|c| c.kind != Kind::EgressPush));
+            let outcome = judged(&case, &Engine, &Engine);
+            assert!(outcome.result.passed(), "{:?}", outcome.result.failures());
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-937
+#[test]
+fn a_case_of_a_run_that_the_reference_does_not_have_fails() {
+    let case = ErrorCase { from: 99, ..case(Kind::EgressPush, Fault::Io, After::WorksAgain, under_way) };
+    let failures = judged(&case, &Engine, &Engine).result.failures();
+    assert!(failures.iter().any(|f| f.contains("position 99")), "{failures:?}");
 }
 
 // The next run leaves an image that is valid and whose slot of the first account is nonsense.

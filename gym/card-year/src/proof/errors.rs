@@ -23,7 +23,7 @@ use super::{check::io_error, predict, ProofError, Suite, SuiteContext, SuiteRepo
 use crate::run::{assemble, check_images, create_sinks, files as run_files, Options, Seams, Topology};
 use cases::{error_cases, planned_splits, run_gaps, split_gaps, splits_of, stream_fixture, stream_gaps, streams, ErrorCase, Reference};
 use files::{Files, Injection, DIR, DLQ, EGRESS};
-use judge::{judge_calls, judge_counted, judge_panic, judge_report, predicted_position, COUNTED, NO_CALL_AFTER, NO_PANIC, ORACLE, REPORTS, RESUMES};
+use judge::{judge_calls, judge_counted, judge_durable, judge_panic, judge_report, predicted_position, COUNTED, DURABLE, NO_CALL_AFTER, NO_PANIC, ORACLE, REPORTS, RESUMES};
 use nanocrick::savepoint::{validate_bytes, FsStorage, Storage};
 use nanocrick::{FileSink, Sink, WireRecord};
 use nc_abi::bytemuck;
@@ -119,8 +119,12 @@ pub fn run_case(stream: &SweepStream, reference: &Reference, case: &ErrorCase, p
 }
 
 fn judged_case(stream: &SweepStream, reference: &Reference, case: &ErrorCase, programs: Programs<'_>, limit: Duration) -> ErrorOutcome {
-    let mut result = CaseResult::new(case.id.as_str(), &[NO_HANG, REPORTS, NO_PANIC, NO_CALL_AFTER, COUNTED, RESUMES, FINISHES, OUTPUTS, INVARIANTS]);
-    let files = reference.runs.iter().find(|r| r.from == case.from).map_or_else(Files::new, |r| r.left.next_process());
+    let mut result = CaseResult::new(case.id.as_str(), &[NO_HANG, REPORTS, NO_PANIC, NO_CALL_AFTER, COUNTED, RESUMES, FINISHES, OUTPUTS, DURABLE, INVARIANTS]);
+    let Some(run) = reference.runs.iter().find(|r| r.from == case.from) else {
+        result.error = Some(format!("no run without errors starts from position {}", case.from));
+        return ErrorOutcome { result, images: 0 };
+    };
+    let files = run.left.next_process();
     files.inject(Some(Injection { call: case.call, fault: case.fault, after: case.after }));
     let first = programs.first.run(&files, stream, &Order { partition: case.partition, stop_at: None, limit });
     let injected = files.returned();
@@ -148,6 +152,9 @@ fn judged_case(stream: &SweepStream, reference: &Reference, case: &ErrorCase, pr
     let position = predicted_position(&calls, case.call, case.fault, case.from);
     let offset = offset_of(&reference.baseline.timeline, position);
     result.check(RESUMES, offset.is_some() && next.last_seek == offset, || format!("required the source at record {offset:?}, that of position {position}, found it at {:?}", next.last_seek));
+    if cases::finished(&next) {
+        judge_durable(&next_files, &reference.baseline, &mut result);
+    }
     let outputs = outputs(&next_files);
     let checked = check_final(stream, image_paths().map(|path| next_files.read(&path)), &outputs.egress);
     judge_finish(&reference.baseline.outputs, &Observed { ending: next.ending, last_seek: next.last_seek, outputs, checked }, &mut result);

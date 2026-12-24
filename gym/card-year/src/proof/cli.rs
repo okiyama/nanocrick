@@ -7,8 +7,9 @@ use super::args::{
 };
 use super::common::{decimal, print, unhex};
 use super::plan::Plan;
-use super::{CommandEnd, ProofError, Scale, Suite};
-use crate::run::Topology;
+use super::{generate_cmd, schedule, CommandEnd, ProofError, Scale, Suite};
+use crate::limits::{check_limits, check_standard_output};
+use crate::run::{Options, Topology};
 use crate::world::{MutationRequest, WorldParams, PAYMENT_SETTINGS};
 use std::io::Write;
 use std::path::PathBuf;
@@ -167,7 +168,7 @@ impl WorldFlags {
             if self.world.is_some() || self.rules_version.is_some() || !self.parameters.is_empty() {
                 return Err(ProofError::usage("--fixture names a whole stream; it excludes --world, --rules-version and the world parameters"));
             }
-            super::generate_cmd::fixture(&name)?;
+            generate_cmd::fixture(&name)?;
             return Ok(WorldChoice::Fixture(name));
         }
         if self.world.is_none() && self.rules_version.is_none() && self.parameters.is_empty() {
@@ -460,16 +461,59 @@ fn hundredths(text: &str) -> Option<u32> {
     decimal::<u32>(whole)?.checked_mul(100)?.checked_add(decimals)
 }
 
+/// The usage errors of `generate`, `mutate` and `run` that are found before a directory or a lock file exists. The
+/// commands find them again, since suites call these without a command line; here they come before the look at
+/// standard output (§2).
+// @spec NC-GYM-CARD-PROOF-1027
+fn check_request(command: &Command) -> Result<(), ProofError> {
+    match command {
+        Command::Generate(args) => generate_cmd::validate(&args.world),
+        Command::Mutate(args) => {
+            args.request.lines()?;
+            if generate_cmd::same_directory(&args.from, &args.dir) {
+                return Err(ProofError::usage(format!("--from and --dir name one directory, {}", args.dir.display())));
+            }
+            Ok(())
+        }
+        Command::Run(args) => {
+            Options { topology: args.topology.clone(), stop_at_epoch: None }.validate()?;
+            args.kill.as_ref().map_or(Ok(()), schedule::check)?;
+            generate_cmd::validate(&args.world)
+        }
+        _ => Ok(()),
+    }
+}
+
+/// `check_limits` for the stream `run` is about to generate. A seeded kill run draws its plans from the stream, so
+/// only the topology of its reference run is known here (§2.2, step 1).
+// @spec NC-GYM-CARD-PROOF-1030
+pub(super) fn check_before_generating(args: &RunArgs) -> Result<(), ProofError> {
+    let slots = match &args.world {
+        WorldChoice::Unspecified => WorldParams::slice().slot_count(),
+        WorldChoice::Params { params, .. } => params.slot_count(),
+        WorldChoice::Fixture(name) => generate_cmd::fixture(name)?.params.slot_count(),
+    };
+    let topology = match &args.kill {
+        // Backwards, since of equal ones the last is taken.
+        Some(KillChoice::Plans(plans)) => plans.iter().rev().max_by_key(|plan| plan.topology.partition.len()).map(|plan| plan.topology.to_topology()),
+        _ => None,
+    };
+    Ok(check_limits(slots, topology.as_ref().unwrap_or(&args.topology))?)
+}
+
 /// Runs the command and prints what §2 says: the command's text to stdout, failed checks and the error, code
 /// name and message last, to stderr. Returns the exit code (§2; PROOF-014 to PROOF-016, PROOF-419 to PROOF-421).
 // @spec NC-GYM-CARD-PROOF-014, NC-GYM-CARD-PROOF-015, NC-GYM-CARD-PROOF-016, NC-GYM-CARD-PROOF-054, NC-GYM-CARD-PROOF-419, NC-GYM-CARD-PROOF-420, NC-GYM-CARD-PROOF-421, NC-GYM-CARD-PROOF-485
 pub fn dispatch(command: Command) -> i32 {
+    if let Err(e) = check_request(&command).and_then(|()| Ok(check_standard_output()?)) {
+        return refuse(&e);
+    }
     let out = &mut std::io::stdout();
     let ended = match command {
         Command::Help => print(out, &usage()).map(|()| CommandEnd::default()),
-        Command::Generate(args) => super::generate_cmd::generate(&args, out),
-        Command::Mutate(args) => super::generate_cmd::mutate(&args, out),
-        Command::CheckStream { dir } => super::generate_cmd::check_stream(&dir, out),
+        Command::Generate(args) => generate_cmd::generate(&args, out),
+        Command::Mutate(args) => generate_cmd::mutate(&args, out),
+        Command::CheckStream { dir } => generate_cmd::check_stream(&dir, out),
         Command::Run(args) => super::run_cmd::run(&args, out),
         Command::Export { dir, out: to } => super::export_cmd::export(&dir, to.as_deref(), out),
         Command::Report(args) => super::report_cmd::report(&args, out),

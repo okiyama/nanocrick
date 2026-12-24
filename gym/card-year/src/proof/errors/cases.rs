@@ -11,7 +11,7 @@ use crate::proof::{ProofError, Scale};
 use crate::world::{mutation_kinds, MutationRequest, PaymentParams, Rules, WorldParams};
 use nanocrick::StopReason;
 use nc_datagen::{splitmix64_once, SplitMix64};
-use nc_dst::scenario::differing;
+use nc_dst::scenario::{differing, image_paths};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
@@ -148,9 +148,9 @@ pub fn run_gaps(reference: &Reference) -> Vec<String> {
     gaps
 }
 
-/// Whether a call puts the image of an epoch in place: the header write of a commit in place, or a rename.
+/// Whether a call puts the image of an epoch in place: the header write of a commit in place, or a rename onto an image.
 pub(super) fn installs(call: &CallMade) -> bool {
-    call.kind == Kind::Rename || writes_header(call)
+    call.kind == Kind::Rename && image_paths().contains(&call.path) || writes_header(call)
 }
 
 /// Whether a call writes the header of an image in place.

@@ -256,7 +256,7 @@ that command and a line it printed; where none does, the reproduction says so.
 - Reproduce: no case of `card-year attack engine` shows this; a control of the suite `power` does, on a
   model of lost writes:
   `cargo run --release -p nc-gym-card --bin card-year -- attack power --scale fast`
-  prints `power cut, control: names not synced: 564 cases, 282 of them with an unsynced effect at stake, 1 refused with NC-E-SINK-SHORT, 1 broke a requirement`
+  prints `power cut, control: names not synced: 846 cases, 564 of them with an unsynced effect at stake, 2 refused with NC-E-SINK-SHORT, 2 broke a requirement`
   What the control does: it leaves out the preparation (creating both sinks and syncing their directory),
   cuts the power after each storage call of a stream without its first CHECKPOINT, and restarts.
 - What happened: expected, a restart after any cut resumes. Observed in the model (unsynced sectors, lengths
@@ -439,8 +439,8 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-018 The scan that forbids allocation in an operator does not see a call with explicit type arguments
 
 - Class: harness
-- Status: open (the operators themselves are clean: 0 allocations in 6,000,000 records, by the inspector's counting
-  allocator, which is not in the repository)
+- Status: mitigated (the scan still misses the call; the allocation it hides is caught by counting. A read of the
+  environment that does not allocate stays unseen)
 - Claim: none of R1 to R10; NC-GYM-CARD-ENGINE-OPS-031 (no operator allocates per record)
 - Found by: zero-context inspection of the operators, revision `980cbd5`, with a planted defect
 - Reproduce: no command: shown by a plant. Put `let _ = std::env::var_os::<&str>("HOME");` at the top of
@@ -450,9 +450,12 @@ that command and a line it printed; where none does, the reproduction says so.
   read the environment, for every record unseen.
 - Root cause: `called()` in `gym/card-year/tests/ops/declarations.rs` takes the word directly before `(`. In
   `f::<T>(` that is `>`, which gives an empty name, and empty names are dropped.
-- Fix: none. The settlement handler is held by a word scan too (NC-GYM-CARD-ENGINE-TICK-013), which does not look
-  into the functions it calls; there too an inspector's counting allocator saw 0 allocations.
-- Guard: none.
+- Fix: none in the scan. `ffd7c8b` counts allocations instead (`proof-design.md` §11.4): a test binary with a counting
+  global allocator runs seven streams in one stage and in three, with verification on and off, and finds 0 allocations
+  in every call of the operators and of the settlement handler. The defect of this entry, planted, fails all 28 cases.
+- Guard: `gym/card-year/tests/alloc.rs`:
+  `no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on`; in a release build
+  `scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case`.
 
 ## B-019 The oracle refuses a table for being too large and names the wrong parameters
 
@@ -801,8 +804,12 @@ that command and a line it printed; where none does, the reproduction says so.
 - Status: open (for `clearings_beyond_range`, which no command compares with anything; the design now says so)
 - Claim: none of R1 to R10; the reach of `card-year check-stream`
 - Found by: zero-context inspection of the world part, revision `84745a5`, with planted counts
-- Reproduce: no command: shown by the inspector on the stream `short`: `requests_expected_approved` lowered by 1 with
-  `requests_expected_declined` raised by 1, and separately `clearings_beyond_range` raised by 1.
+- Reproduce: from the repository root, with a directory `D` that does not exist yet:
+  `cargo run --release -p nc-gym-card --bin card-year -- generate --fixture short --dir D`, then
+  `sed -i 's/^clearings_beyond_range = 60$/clearings_beyond_range = 61/' D/ingress.manifest`, then
+  `cargo run --release -p nc-gym-card --bin card-year -- check-stream --dir D`, which says `well formed` and exits 0.
+  The inspector showed it on `short`, with this count and with `requests_expected_approved` lowered by 1 while
+  `requests_expected_declined` was raised by 1.
 - What happened: expected, by world-design.md §5.4, the checker names the wrong count. Observed, `well formed`, exit 0,
   both times. `card-year run` finds the wrong split by its number of egress records; nothing finds the other.
 - Root cause: the requirement (NC-GYM-CARD-WORLD-129) was narrower than the design's sentence.
@@ -904,7 +911,7 @@ that command and a line it printed; where none does, the reproduction says so.
   is missing in the first commit after a restart; in `power` it fails 66 cases at `fast`. The later commits of a
   restarted run are B-070.
 - Guard: `gym/card-year/tests/proof-sim/power.rs`:
-  `a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_its_first_commit`,
+  `a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_the_stream`,
   `a_stream_with_dead_letters_survives_a_power_cut_in_two_restarted_runs_with_records_of_both_sinks_at_stake`.
 
 ## B-043 A fault suite whose list of cases was cut short still passed
@@ -1593,44 +1600,43 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: none yet
 - Guard: none yet
 
-## B-080 With standard output closed, every command says nothing and exits 0
-
-- Class: harness
-- Status: open
-- Claim: none that is false; an answer that nobody could read counts as success
-- Found by: a person attacking from outside, revision `96926b4`
-- Reproduce: `card-year run --fixture short --dir d >&-; echo $?`, and `card-year check d 1</dev/null; echo $?`: 0 both times
-- What happened: expected, 74, as with `> /dev/full`
-- Root cause: the standard library treats a write to a descriptor that is not open for writing as done
-- Fix: none yet
-- Guard: none yet
-
-## B-081 The engine panics when the system refuses a thread
-
-- Class: engine
-- Status: open
-- Claim: the sentence "it never panics"
-- Found by: two people attacking from outside, revision `96926b4`
-- Reproduce: `(ulimit -u 1; exec card-year run --fixture short --dir d)`: exit 101, `failed to spawn thread: ... WouldBlock`
-- What happened: expected, a named code. The directory recovers: the next run without the limit gives the reference digest
-- Root cause: the pipeline starts its stage threads with the call of the standard library that panics on an error
-- Fix: none yet
-- Guard: none yet
-
-## B-082 Too little memory ends a command with an abort and no named code
-
+## B-080 A command whose standard output could not be written exited 0 and told nobody
 - Class: card year
-- Status: open
-- Claim: the sentence "a refusal has a name"
-- Found by: three people attacking from outside, revision `96926b4`
-- Reproduce: `(ulimit -v 8000; exec card-year run --fixture short --dir d)`: exit 134; and in a finished run
-  `truncate -s 2T d/sp.a; card-year export d`: exit 134, `memory allocation of 2199023255552 bytes failed` (B-020 in another
-  command)
-- What happened: expected, a refusal that says how much memory is missing. The directories recover
-- Root cause: a failed allocation aborts the process; neither the size of a table nor the length of an image is asked for in a
-  way that can be refused
-- Fix: none yet
-- Guard: none yet
+- Status: mitigated (fixed for a standard output that is open and refuses writes; open for one that was closed)
+- Claim: exit code 0 means that the command did what it was asked
+- Found by: red team rt04, break 2 (R22)
+- Reproduce: `card-year run --fixture short --dir D 1</dev/null; echo $?` and `card-year run --fixture short --dir D >&-; echo $?`
+- What happened: expected 74, as with `/dev/full`; observed 0 with nothing on stdout or stderr. The same for every command.
+- Root cause: Rust's standard output reports success when the descriptor refuses a write as not open for writing (EBADF). For a closed descriptor, Rust's runtime opens `/dev/null` for reading and writing in its place before `main`.
+- Fix: before it works, every command writes zero bytes through a duplicate of standard output and ends with 74 when that is refused (`src/limits.rs`; proof design §2, *Standard output that cannot be written*). A closed standard output cannot be told from a `/dev/null` that the caller passed, as Python's `subprocess.DEVNULL` does, without code that runs before the runtime. It counts as discarded output, exit 0, and is listed as False in §13.2.
+- Guard: `every_command_whose_standard_output_cannot_be_written_ends_with_74_and_touches_no_file` (`tests/limits.rs`). `a_command_whose_output_is_discarded_or_was_closed_ends_as_if_it_were_read` holds what stays.
+
+## B-081 A run that could get no thread panicked with exit code 101
+- Class: engine
+- Status: mitigated
+- Claim: a run that cannot go on ends with a code name and a documented exit code
+- Found by: red team rt04, break 3, and rt05, break 1 (R23)
+- Reproduce: `(ulimit -u 1; card-year run --fixture short --dir D); echo $?`; without other processes of the user taking part: `(export RUST_MIN_STACK=1000000000; ulimit -v 2500000; card-year run --fixture short --dir D --partition 1,1,1); echo $?`
+- What happened: expected a named refusal; observed `thread 'main' panicked at .../std/src/thread/scoped.rs: failed to spawn thread`, exit 101. The next run without the limit gave the reference digest.
+- Root cause: `crates/nanocrick-core/src/pipeline/exec.rs` starts its stage threads with `Scope::spawn`, which panics when the system refuses a thread (engine finding below).
+- Fix: before a stream is generated, before `--fresh` removes anything and before a pipeline is built, `check_limits` starts as many threads as the run has stages, all alive at once and with the engine's stack size, and refuses with `CARD-E-THREADS`, exit 74 (engine design §5.4). A thread refused between that check and the engine's own start still panics (§13.2).
+- Guard: `a_run_that_cannot_have_all_its_threads_at_once_is_refused_and_one_that_can_runs`, `a_fresh_start_whose_memory_or_threads_cannot_be_had_removes_nothing` (`tests/limits.rs`)
+
+### Engine finding for B-081
+`run_pipeline` calls `s.spawn` for each stage inside `std::thread::scope`. A refusal (EAGAIN) panics in the calling thread instead of returning an `NcError`. Any program that embeds the engine is affected. Shortest reproduction: the second command above. A remedy in the engine: `std::thread::Builder::spawn_scoped`, as `savepoint.rs` already does for its hashing threads, and an `NcError` once the stages already started have been halted.
+
+## B-082 A run without enough memory aborted with SIGABRT
+- Class: card year
+- Status: mitigated
+- Claim: a run that cannot go on ends with a code name and a documented exit code
+- Found by: red team rt05, break 2, and rt09, break 1 (R24)
+- Reproduce: `(ulimit -v 400000; card-year run --fixture short --dir D --batch 1048576); echo $?`
+- What happened: expected a named refusal; observed `memory allocation of ... bytes failed`, exit 134. Nothing was lost: the next run without the limit gave the reference digest.
+- Root cause: Rust aborts the process when an allocation fails, and nothing asked for the memory in a way that can be refused.
+- Fix: at the same three places `check_limits` reserves a lower bound of what the run allocates with `Vec::try_reserve_exact`, gives it back, and refuses with `CARD-E-MEMORY`, exit 74, and the number of bytes. The bound is never above what a completing run allocates (held by a test over four settings). A run with more than the bound and less than its need still aborts (§13.2), also after `--fresh` has removed the old results. The first form of the check made some runs abort that had completed without it: it freed one block below 32 MiB, after which glibc keeps later large blocks on the heap (16 accounts, 4,095 approvals, one stage, `ulimit -v` 49000 and 50000: 134 instead of 0). The check reserves small blocks there, and in that world the exit codes equal those of the program without the check at every limit tried from 48000 to 53000 KiB, with one stage and with three.
+- Guard: `a_run_whose_memory_cannot_be_had_is_refused_with_the_bytes_it_needs_and_runs_once_the_limit_is_gone`, `the_sum_is_never_above_what_a_completed_run_has_allocated`, `the_check_does_not_change_how_the_allocator_gives_back_later_blocks`, `a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks` (`tests/limits.rs`)
+- Still open: an image file larger than memory still aborts `export`, `check` and `report` in the same way
+  (`truncate -s 2T D/sp.a; card-year export D`).
 
 ## B-083 One changed digit in a manifest gives another digest, and no command notices
 

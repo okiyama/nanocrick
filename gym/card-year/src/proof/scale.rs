@@ -135,6 +135,7 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Errors, assertion: "resumes-from-predicted", floors: [1291, 5028, 20112] },
     Floor { suite: Suite::Errors, assertion: "restart-finishes", floors: [1291, 5028, 20112] },
     Floor { suite: Suite::Errors, assertion: "outputs-equal", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "outputs-durable", floors: [1291, 5028, 20112] },
     Floor { suite: Suite::Errors, assertion: "invariants", floors: [1291, 5028, 20112] },
     Floor { suite: Suite::Errors, assertion: "oracle-agrees", floors: [2, 4, 4] },
     Floor { suite: Suite::Errors, assertion: "limit-fails", floors: [4, 4, 4] },
