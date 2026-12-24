@@ -79,3 +79,42 @@ fn the_model_has_the_parameters_and_the_run_tag_of_the_manifest() {
     }
     assert_eq!(PaymentModel::slots(&model)[..8], crate::run::run_tag(&manifest).to_le_bytes());
 }
+
+// @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-216
+#[test]
+fn the_oracle_is_given_every_parameter_the_rules_version_among_them() {
+    for rules_version in [1, 2] {
+        let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9 };
+        assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9 });
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-211
+#[test]
+fn a_prediction_enters_an_accepted_payment_nowhere_and_a_rejected_one_as_a_dead_letter() {
+    let case = crate::proof::compare::payments::payment_cases().into_iter().find(|c| c.id == "P1").unwrap();
+    let bytes: Vec<u8> = case.stream.records.iter().flat_map(crate::wire::record::to_bytes).copied().collect();
+    let path = file("payment.bin", &bytes);
+    let paid = case.stream.records.iter().position(|r| r.category_code == 5).unwrap() as u64;
+    let at_version = |rules_version| {
+        let mut model = nc_gym_card_oracle::Model::new(&Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 4, rules_version, run_tag: 1 }).unwrap();
+        predict(&mut model, &path).unwrap()
+    };
+    let (one, two) = (at_version(1), at_version(2));
+    assert_eq!(two.dead_letters, []);
+    assert_eq!(one.dead_letters, [(paid, DeadLetter { reason: 11, op_index: 0 })]);
+    assert_eq!((one.egress.len(), &one.egress, &one.barriers, &one.ticks), (1, &two.egress, &two.barriers, &two.ticks));
+}
+
+// @spec NC-GYM-CARD-PROOF-216
+#[test]
+fn the_model_of_a_manifest_of_version_2_takes_payments() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-model-2");
+    let _ = std::fs::remove_dir_all(&dir);
+    let case = crate::proof::compare::payments::payment_cases().into_iter().find(|c| c.id == "P1").unwrap();
+    let manifest = case.stream.write(&dir, "p1").unwrap();
+    let mut model = model(&manifest).unwrap();
+    let p = predict(&mut model, &dir.join(crate::run::files::INGRESS)).unwrap();
+    assert_eq!(p.dead_letters, []);
+    assert_eq!(PaymentModel::slots(&model)[..8], crate::run::run_tag(&manifest).to_le_bytes());
+}
