@@ -572,7 +572,16 @@ The checker reports how many barriers it took as clean and how many it skipped, 
 
 An invariant that could not be evaluated is named as skipped in the output, never counted as passed. For an image outside a run directory `card-year check` evaluates V1 to V13 and `INV-029`, and V18 when `--previous` gives it a second image, which must be of an earlier epoch (else 64). Skipped invariants do not change its exit code: it was asked for what the image allows.
 
-**What the invariants cannot see.** No invariant ties a decline code to its cause. A stored response changed from `DECLINED_FUNDS` to `DECLINED_NOT_OPEN` passes V1 to V18, and only the comparison with the oracle finds it. A test makes that change and requires both: silence from the checker and a report from `compare`.
+**Which image a run directory is judged by.** `card-year check DIR` judges the newest valid savepoint image, once. A clean judgement of an old state must not pass for one of the final state, so the command says what it passed over:
+
+- Every savepoint file that is present and not a valid image is named on stdout, one line each, with the reason.
+- When `epochs.tsv` records a later epoch than the image's, the state the run last committed is not the one judged. The judgement is printed, and the command exits 1. An `epochs.tsv` that cannot be read as §2.1 defines it ends the command with its error.
+- A torn file whose commit `epochs.tsv` does not record is what a kill inside a commit leaves. It is named, and the exit code is that of the judgement.
+- The image's cursor and epoch id must name one barrier of the directory's ingress. Otherwise nothing ties the image to the stream, V14 to V16 cannot be placed, and the command exits 1. An image given with `--manifest` has no ingress beside it, and this is not checked.
+
+The line `evaluated` names the checks made on that one image; V18 is among them when there was an earlier image to compare with. The line `barriers` counts the clean barriers of the ingress, not images judged.
+
+**What the invariants cannot see.** No invariant ties a decline code to its cause. A stored response changed from `DECLINED_FUNDS` to `DECLINED_NOT_OPEN` passes V1 to V18, and only the comparison with the oracle finds it. A test makes that change and requires both: silence from the checker and a report from `compare`. §13.2 lists the other defects of this kind.
 
 - `card-year run --check-invariants` checks each image when its commit closes, reading it back from disk, so what is checked is what was committed and not the live table. A violation is recorded, the run continues, and `run` exits 1 at its end with the first violating epoch. The line `checked` gives how many of the `E` epochs were checked. When that is fewer than `E`, as over a directory whose run was resumed or already finished, `run` exits 2 and the line says so. In a kill run the epochs checked by all lives count together: each life reports the epochs whose invariants it checked on standard error, in lines the parent parses.
 - `card-year check` does the same for a run directory, or for an exported or kept image.
@@ -783,6 +792,15 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | Damage to committed egress or dead letters is noticed at resume | **False**, shown by N2. The engine compares lengths only, and nothing here guards the resume. The digest and `compare` show the damage; `run` alone exits 0 |
 | — | The invariants notice a wrong reason for a decline | **False**, shown by the test of §8. Only the comparison with the oracle does, so an error shared by both programs' reading would pass |
 | — | The invariants notice a due date that is one cycle late | **False**. They accept any fitting due day, not only the earliest (`NC-GYM-CARD-RULES-INV-006`). Only the comparison with the oracle finds it |
+| — | The invariants notice a statement cut a day late | **False**. V6 asks only that the cut comes after the closing day. The comparison with the oracle finds it |
+| — | The invariants notice a credit limit exceeded | **False**. No invariant bounds an approval by the limit. A clearing above its approval sets a flag that a well-formed stream may not have, so an excess can show there, but on a short stream it stays silent. The comparison with the oracle finds it, and so does the number of egress records `run` expects of a well-formed stream |
+| — | The invariants notice a wrong count of purchases, on the statement or in the open cycle | **False**. They sum amounts and count nothing; V18 notices only a change to a statement already cut. The comparison with the oracle finds it |
+| — | The invariants notice a wrong merchant, category or time (`merchant`, `mcc`, `request_s`, `clearing_s`, `settled_s`) on an approval | **False**. No invariant reads these fields. The comparison with the oracle finds them |
+| — | The invariants notice a wrong `AUTH.status`, `WORLD.windows_settled`, or a time of the last settlement wrong within its day | **False**. No invariant reads the first two, and V12 reads only the day of the third. The comparison with the oracle finds them |
+| — | The invariants notice codes the rules do not define: an undefined response code on a declined approval, an undefined bit of `legs` or, in a stream that is not well formed, of `flags`, or an undefined `state` where there is no earlier image | **False**. They test the defined values and bits only. The comparison with the oracle finds them |
+| — | The invariants notice every wrong amount or leg bit of an approval | **False**. `request_amount` is read only while the approval is open or marked `OVER_CLEARED`, `clearing_amount` only once it is posted, and the `AUTH_RECORD` bit of a cleared approval never. The comparison with the oracle finds them |
+| — | The invariants judge the anomaly marks of a stream that is not well formed | **False**. There a missing `OVER_CLEARED`, a wrong `NO_APPROVAL` on a cleared approval, and a wrong `ticks_ignored` or `recon_breaks` pass. The comparison with the oracle finds them |
+| — | The invariants notice a run tag of 0 in a state that settlement has written | **False**. `check` prints that the image carries no run tag and accepts it. The comparison with the oracle finds it |
 | — | A commit that writes only the pages that changed is correct | Every interval contains a handled TICK, after which the engine marks the whole table dirty, so every commit here writes every page. The engine's own tests cover partial commits |
 | R3, in part | Parties run as several pipelines give the same output as one | The design is one pipeline; there is no second form to compare |
 | R4 | A savepoint survives an operator added mid-year on slack bytes | The rules define no such operator yet |
