@@ -2,26 +2,124 @@
 //! `card-year run` without a kill (`proof-design.md` §2.2, §2.3). With `--kill-seed` or `--kill-at`, step 1
 //! is done here and `parent::kill_run` does the rest.
 
-use super::args::RunArgs;
-use super::epochs::EpochLine;
-use super::predict::Prediction;
-use super::probe::ProbeOptions;
-use super::{CommandEnd, ProofError};
-use crate::run::{Expected, Options, Outcome};
-use crate::world::Manifest;
-use std::io::Write;
+use super::args::{EpochSelection, RunArgs, WorldChoice};
+use super::check::io_error;
+use super::common::{code, hex, print};
+use super::digest::{self, SummaryInput};
+use super::epochs::{EpochLine, Epochs};
+use super::predict::{self, Barrier, Prediction};
+use super::probe::{Probe, ProbeOptions};
+use super::rundir::{self, DirOps, OsDir};
+use super::{generate_cmd, image, parent, CommandEnd, ProofError};
+use crate::run::error::IMAGE_UNTAGGED;
+use crate::run::{check_inputs, files, lock_dir, start, EndValue, Expected, Options, Outcome, ResumePoint, Verdict};
+use crate::wire::record;
+use crate::world::{Derivation, Kind, Manifest};
+use nanocrick::abi::status;
+use nanocrick::{savepoint, NcError, RunReport, StopReason};
+use std::io::{BufReader, ErrorKind, Read, Write};
 use std::path::Path;
 
 /// `card-year run` in every form (§2, §2.2; PROOF-046 to PROOF-070).
+// @spec NC-GYM-CARD-PROOF-002, NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005, NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-019, NC-GYM-CARD-PROOF-020, NC-GYM-CARD-PROOF-046, NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-529, NC-GYM-CARD-PROOF-530, NC-GYM-CARD-PROOF-540, NC-GYM-CARD-PROOF-572
 pub fn run(args: &RunArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
-    let _ = (args, out);
-    todo!()
+    // The whole request, before a directory or a lock file exists.
+    let options = Options { topology: args.topology.clone(), stop_at_epoch: None };
+    options.validate()?;
+    generate_cmd::validate(&args.world)?;
+    let dir = &args.dir.clone().map_or_else(|| generate_cmd::default_dir(&args.world), Ok)?;
+    let _lock = generate_cmd::open_dir(dir)?;
+
+    if !exists(&dir.join(files::MANIFEST))? {
+        guard_stream(dir)?;
+        generate_cmd::materialize(&args.world, dir)?;
+    }
+    let manifest = if args.fresh {
+        start_over(dir, &options, &args.world, args.keep_images.as_ref(), &mut OsDir)?
+    } else {
+        let manifest = check_inputs(dir, &options)?;
+        check_choice(&args.world, &manifest)?;
+        manifest
+    };
+    if args.kill.is_some() {
+        return parent::command(args, dir, out);
+    }
+    let probe = ProbeOptions {
+        pause_at: args.pause_at,
+        keep_images: args.keep_images.clone(),
+        check_invariants: args.check_invariants,
+        ..ProbeOptions::default()
+    };
+    let finished = run_stream(dir, &manifest, &options, probe)?;
+    write_results(dir, finished, out)
+}
+
+/// Whether a directory entry of this name exists, a dangling link included.
+fn exists(path: &Path) -> Result<bool, ProofError> {
+    match std::fs::symlink_metadata(path) {
+        Ok(_) => Ok(true),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(io_error(path, &e)),
+    }
+}
+
+/// Step 5 of §2.2: `export.bin`, the printed text and `digest.txt`, also when a check failed. Without a valid
+/// image it writes nothing; [`run_directory`] has counted that as a failed check.
+// @spec NC-GYM-CARD-PROOF-034, NC-GYM-CARD-PROOF-035, NC-GYM-CARD-PROOF-426
+pub fn write_results(dir: &Path, finished: Finished, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
+    if let Some(input) = finished.summary {
+        savepoint::export(&dir.join(files::SAVEPOINT_BASE), &dir.join(rundir::EXPORT))?;
+        let text = digest::summary(dir, &input)?;
+        let path = dir.join(rundir::DIGEST);
+        std::fs::write(&path, &text).map_err(|e| NcError::io(path.display(), e))?;
+        print(out, &text)?;
+    }
+    Ok(finished.end)
 }
 
 /// What `start` is told to expect (§2.2, step 3; PROOF-050 to PROOF-053). `prediction` is needed unless the stream is well formed.
+// @spec NC-GYM-CARD-PROOF-050, NC-GYM-CARD-PROOF-051, NC-GYM-CARD-PROOF-052, NC-GYM-CARD-PROOF-053
 pub fn expected(manifest: &Manifest, prediction: Option<&Prediction>) -> Result<Expected, ProofError> {
-    let _ = (manifest, prediction);
-    todo!()
+    if manifest.derivation == Derivation::None {
+        return Ok(Expected {
+            last_epoch: Some(manifest.records.checkpoint),
+            egress_records: Some(manifest.world.requests_expected_approved),
+            dead_letters: Some(0),
+        });
+    }
+    let prediction = prediction.ok_or_else(|| ProofError::new(70, "a stream that is not well formed is run without the oracle's prediction"))?;
+    Ok(Expected {
+        // Without an accepted CHECKPOINT there is no epoch id to expect; the run then fails for its missing image.
+        last_epoch: promised_barriers(manifest).or(prediction.barriers.last().map(|b| b.epoch_id)),
+        egress_records: Some(prediction.egress.len() as u64),
+        dead_letters: Some(prediction.dead_letters.len() as u64),
+    })
+}
+
+/// The barrier list (§1.1), and for a stream that is not well formed the oracle's prediction it comes from. In a
+/// well-formed stream it is every CHECKPOINT.
+fn barriers(dir: &Path, manifest: &Manifest) -> Result<(Vec<Barrier>, Option<Prediction>), ProofError> {
+    let path = dir.join(files::INGRESS);
+    if manifest.derivation != Derivation::None {
+        let prediction = predict::predict(&mut predict::model(manifest)?, &path)?;
+        return Ok((prediction.barriers.clone(), Some(prediction)));
+    }
+    let error = |e: std::io::Error| io_error(&path, &e);
+    let mut ingress = BufReader::with_capacity(1 << 16, std::fs::File::open(&path).map_err(error)?);
+    let mut list = Vec::new();
+    let mut bytes = [0; 128];
+    for position in 0.. {
+        match ingress.read_exact(&mut bytes) {
+            Ok(()) => {}
+            Err(e) if e.kind() == ErrorKind::UnexpectedEof => break,
+            Err(e) => return Err(error(e)),
+        }
+        let record = record::from_bytes(&bytes);
+        if record.status_flag == status::CHECKPOINT {
+            list.push(Barrier { position, epoch_id: record.sequence_id });
+        }
+    }
+    Ok((list, None))
 }
 
 /// A run directory after `start` returned an outcome.
@@ -35,11 +133,294 @@ pub struct Finished {
     pub checked: Vec<u64>,
     /// Every failed check of §2.2, steps 3 and 4, and every violated invariant.
     pub end: CommandEnd,
+    /// What the text of §4 needs beside the files; `None` when no image is valid.
+    pub summary: Option<SummaryInput>,
 }
 
 /// Steps 2 to 4 of §2.2 on a directory that holds its stream: the guard, `start` with the probe, the checks.
 /// `card-year run` and `card-year life` share it. It takes no `command.lock` and prints nothing (PROOF-018, PROOF-049).
 pub fn run_directory(dir: &Path, options: &Options, probe: ProbeOptions) -> Result<Finished, ProofError> {
-    let _ = (dir, options, probe);
-    todo!()
+    let manifest = check_inputs(dir, options)?;
+    run_stream(dir, &manifest, options, probe)
+}
+
+/// [`run_directory`] with the manifest that `check_inputs` returned.
+// @spec NC-GYM-CARD-PROOF-015, NC-GYM-CARD-PROOF-049, NC-GYM-CARD-PROOF-054, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-425, NC-GYM-CARD-PROOF-426
+fn run_stream(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOptions) -> Result<Finished, ProofError> {
+    guard_images(dir)?;
+    let (barriers, prediction) = barriers(dir, manifest)?;
+    let selected = probe.keep_images.as_ref().map(|selection| select_images(selection, &barriers)).transpose()?;
+    // A run told to stop early meets none of the numbers of the whole stream (PROOF-544).
+    let expected = if options.stop_at_epoch.is_some() { Expected::default() } else { expected(manifest, prediction.as_ref())? };
+    let check_invariants = probe.check_invariants;
+
+    let mut probe = Probe::new(dir, manifest, probe)?;
+    let outcome = start(dir, options, &expected, &mut probe).map_err(explain)?;
+    let observed = probe.observed();
+
+    let newest = image::newest(dir)?;
+    let mut failed = verdict_failures(&outcome.verdict);
+    failed.extend(check_findings(&Findings {
+        barriers: &barriers,
+        promised: promised_barriers(manifest),
+        resume: outcome.resume,
+        report: &outcome.report,
+        committed: &observed.committed,
+        export: newest.as_ref().map(|(_, image)| (image.header.egress_record_offset, image.header.dlq_record_offset)),
+        sinks: (sink_records(&dir.join(files::EGRESS))?, sink_records(&dir.join(files::DLQ))?),
+        epochs: &Epochs::read(dir)?,
+    }));
+    if newest.is_none() {
+        failed.push("savepoint image after the run: required a valid one, found none; there is no digest".into());
+    }
+    // In the order of the epochs, so the first line names the first violating one.
+    failed.extend(observed.violations.iter().map(ToString::to_string));
+
+    let mut unavailable = Vec::new();
+    let all = barriers.len() as u64;
+    let checked = check_invariants.then_some(observed.checked.len() as u64);
+    if let Some(n) = checked.filter(|n| *n < all) {
+        unavailable.push(format!("invariants were asked for at {all} epochs and checked at {n}; an earlier run committed the others"));
+    }
+    let kept = selected.map(|ids| (kept_images(dir, &ids), ids.len() as u64));
+    if let Some((have, want)) = kept.filter(|(have, want)| have < want) {
+        unavailable.push(format!("{want} images were asked for and {have} are kept; an earlier run committed the other epochs"));
+    }
+    Ok(Finished {
+        summary: newest.map(|_| SummaryInput { barriers: all, resume: outcome.resume, checked, kept }),
+        outcome,
+        committed: observed.committed,
+        checked: observed.checked,
+        end: CommandEnd { failed, unavailable },
+    })
+}
+
+/// Complete records of a sink file.
+fn sink_records(path: &Path) -> Result<u64, ProofError> {
+    Ok(std::fs::metadata(path).map_err(|e| io_error(path, &e))?.len() / 128)
+}
+
+/// Refuses a directory without a manifest that holds a savepoint image or an `epoch` line, with
+/// `CARD-E-STREAM-LOST` (§2.2, step 1; PROOF-484). A directory with a manifest passes.
+// @spec NC-GYM-CARD-PROOF-484
+pub fn guard_stream(dir: &Path) -> Result<(), ProofError> {
+    if exists(&dir.join(files::MANIFEST))? {
+        return Ok(());
+    }
+    let left = if has_images(dir)? {
+        "a savepoint image"
+    } else if !Epochs::read(dir)?.epochs.is_empty() {
+        "an epoch line in epochs.tsv"
+    } else {
+        return Ok(());
+    };
+    let why = format!("{}: it holds {left} and no {}, so the stream of that run is lost; a new stream belongs in another directory", dir.display(), files::MANIFEST);
+    Err(ProofError::refusal(code::STREAM_LOST, why))
+}
+
+/// Whether a file of the savepoint pair exists, valid or not.
+fn has_images(dir: &Path) -> Result<bool, ProofError> {
+    Ok(exists(&dir.join(files::IMAGE_A))? || exists(&dir.join(files::IMAGE_B))?)
+}
+
+/// The guard of §2.2, step 2: refuses an `epochs.tsv` that does not begin with `format 1`, with
+/// `CARD-E-EVIDENCE`, and one with an `epoch` line beside no savepoint image, with `CARD-E-IMAGES-LOST`
+/// (PROOF-023, PROOF-055, PROOF-056). Changes nothing.
+// @spec NC-GYM-CARD-PROOF-023, NC-GYM-CARD-PROOF-055, NC-GYM-CARD-PROOF-056, NC-GYM-CARD-PROOF-065
+pub fn guard_images(dir: &Path) -> Result<(), ProofError> {
+    let epochs = Epochs::read(dir)?;
+    match epochs.epochs.last() {
+        Some(last) if !has_images(dir)? => Err(ProofError::refusal(
+            code::IMAGES_LOST,
+            format!(
+                "{}: epochs.tsv records epoch {} as committed, and neither sp.a nor sp.b exists; put the images back, or start over with `card-year run --fresh`",
+                dir.display(),
+                last.epoch_id
+            ),
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Whether the flags ask for the stream of the manifest: parameters, kind and mutation lines. Otherwise
+/// `CARD-E-STREAM-DIFFERS` (§2.2, step 1; PROOF-047, PROOF-048).
+// @spec NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-048
+pub fn check_choice(world: &WorldChoice, manifest: &Manifest) -> Result<(), ProofError> {
+    let (params, mutations) = match world {
+        WorldChoice::Unspecified => return Ok(()),
+        WorldChoice::Params { params, .. } => (params.clone(), None),
+        WorldChoice::Fixture(name) => {
+            let fixture = generate_cmd::fixture(name)?;
+            (fixture.params, fixture.mutations)
+        }
+    };
+    let differ = if params != manifest.params {
+        "parameters"
+    } else {
+        match (&mutations, &manifest.derivation) {
+            (None, Derivation::None) => return Ok(()),
+            (Some(asked), Derivation::Mutated { request, .. }) if asked.lines()? == request.lines()? => return Ok(()),
+            (Some(_), Derivation::Mutated { .. }) => "mutations",
+            _ => "kinds",
+        }
+    };
+    Err(ProofError::refusal(code::STREAM_DIFFERS, format!("the flags ask for another stream than the one in the directory: their {differ} differ")))
+}
+
+/// `--fresh` up to the call of `start`: `lock_dir`, `check_inputs`, [`check_choice`], the epochs to keep, the
+/// removals and the sync under the `DirLock`, which is dropped on return (§2.3; PROOF-058 to PROOF-060, PROOF-422,
+/// PROOF-429 to PROOF-431, PROOF-541).
+// @spec NC-GYM-CARD-PROOF-019, NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-061, NC-GYM-CARD-PROOF-062, NC-GYM-CARD-PROOF-422, NC-GYM-CARD-PROOF-429, NC-GYM-CARD-PROOF-430, NC-GYM-CARD-PROOF-431, NC-GYM-CARD-PROOF-541
+pub fn start_over(dir: &Path, options: &Options, world: &WorldChoice, keep: Option<&EpochSelection>, ops: &mut dyn DirOps) -> Result<Manifest, ProofError> {
+    let _lock = lock_dir(dir)?;
+    let manifest = check_inputs(dir, options)?;
+    check_choice(world, &manifest)?;
+    if let Some(selection) = keep {
+        select_images(selection, &barriers(dir, &manifest)?.0)?;
+    }
+    rundir::remove_results_with(dir, ops)?;
+    Ok(manifest)
+}
+
+/// The number of barriers a manifest promises: its `records_checkpoint` for a well-formed stream and for one
+/// edited with the counts of a well-formed base, else `None` (§2.2; PROOF-051, PROOF-052, PROOF-067).
+pub fn promised_barriers(manifest: &Manifest) -> Option<u64> {
+    let checkpoint = manifest.records.checkpoint;
+    let kept_by_the_edit = manifest.base_kind() == Some(Kind::WellFormed) && checkpoint == u64::from(manifest.params.days()).wrapping_add(1);
+    (manifest.derivation == Derivation::None || kept_by_the_edit).then_some(checkpoint)
+}
+
+/// An error of `start` as `run` reports it: unchanged, but for `CARD-E-IMAGE-UNTAGGED`, whose message also names
+/// `card-year run --fresh` (§2.3; PROOF-057).
+// @spec NC-GYM-CARD-PROOF-057
+pub fn explain(error: NcError) -> ProofError {
+    let mut error = ProofError::from(error);
+    if error.code == Some(IMAGE_UNTAGGED) {
+        error.message += "; `card-year run --fresh` removes the results of the directory and starts over";
+    }
+    error
+}
+
+/// The failed end checks of a verdict, one text each with the value required and the value found (PROOF-054, PROOF-421).
+// The names of the checks are read by the attacks on the engine; they are the variants of `EndCheck`.
+// @spec NC-GYM-CARD-PROOF-054
+pub fn verdict_failures(verdict: &Verdict) -> Vec<String> {
+    let Verdict::Fail(failed) = verdict else { return Vec::new() };
+    let value = |v: EndValue| match v {
+        EndValue::Number(n) => n.to_string(),
+        EndValue::Stop(reason) => format!("{reason:?}"),
+        EndValue::NoImage => "no image".to_owned(),
+    };
+    failed.iter().map(|f| format!("{:?}: required {}, found {}", f.check, value(f.required), value(f.found))).collect()
+}
+
+/// The epoch ids `--keep-images` selects, ascending; 64 for one that is not in the barrier list (PROOF-030, PROOF-031, PROOF-422).
+// @spec NC-GYM-CARD-PROOF-030, NC-GYM-CARD-PROOF-031, NC-GYM-CARD-PROOF-422
+pub fn select_images(selection: &EpochSelection, barriers: &[Barrier]) -> Result<Vec<u64>, ProofError> {
+    let all: std::collections::BTreeSet<u64> = barriers.iter().map(|b| b.epoch_id).collect();
+    let selected = match selection {
+        EpochSelection::All => all,
+        EpochSelection::Last => all.last().copied().into_iter().collect(),
+        EpochSelection::Ids(ids) => {
+            if let Some(unknown) = ids.iter().find(|id| !all.contains(id)) {
+                return Err(ProofError::usage(format!("--keep-images: {unknown} is no epoch of the stream")));
+            }
+            ids.iter().copied().collect()
+        }
+    };
+    Ok(selected.into_iter().collect())
+}
+
+/// How many of the selected epochs have a file in `images/` (PROOF-424, PROOF-425).
+// @spec NC-GYM-CARD-PROOF-424
+pub fn kept_images(dir: &Path, selected: &[u64]) -> u64 {
+    selected.iter().filter(|&&id| rundir::image_path(dir, id).is_file()).count() as u64
+}
+
+/// What the checks of §2.2, step 4, compare.
+#[derive(Clone, Debug)]
+pub struct Findings<'a> {
+    /// The barrier list.
+    pub barriers: &'a [Barrier],
+    /// [`promised_barriers`] of the manifest.
+    pub promised: Option<u64>,
+    /// Where the run began.
+    pub resume: ResumePoint,
+    /// The engine's report.
+    pub report: &'a RunReport,
+    /// The epochs the probe saw committed, in order.
+    pub committed: &'a [EpochLine],
+    /// Egress and DLQ record offsets of the export header; `None` when no image is valid.
+    pub export: Option<(u64, u64)>,
+    /// Records in the egress and DLQ files.
+    pub sinks: (u64, u64),
+    /// `epochs.tsv` after the run.
+    pub epochs: &'a Epochs,
+}
+
+/// The checks of §2.2, step 4: one text for each that failed (PROOF-066 to PROOF-070).
+// @spec NC-GYM-CARD-PROOF-066, NC-GYM-CARD-PROOF-067, NC-GYM-CARD-PROOF-068, NC-GYM-CARD-PROOF-069, NC-GYM-CARD-PROOF-070
+pub fn check_findings(findings: &Findings) -> Vec<String> {
+    let mut failed = Vec::new();
+    failed.extend(wrong_commits(findings));
+    let found = findings.barriers.len() as u64;
+    if let Some(promised) = findings.promised.filter(|n| *n != found) {
+        failed.push(format!("barrier list: required {promised} entries by the manifest, found {found}"));
+    }
+    let r = findings.report;
+    let fates = [r.records_out, r.records_dlq, r.records_dropped, r.records_control].into_iter().fold(0u64, u64::wrapping_add);
+    if r.records_in != fates {
+        failed.push(format!("records_in: required {fates}, the sum of records_out, records_dlq, records_dropped and records_control, found {}", r.records_in));
+    }
+    if let Some((egress, dlq)) = findings.export {
+        for (sink, required, found) in [(files::EGRESS, egress, findings.sinks.0), (files::DLQ, dlq, findings.sinks.1)] {
+            if required != found {
+                failed.push(format!("records in {sink}: required {required} by the export's header, found {found}"));
+            }
+        }
+    }
+    failed.extend(disagreeing_lines(findings.epochs));
+    failed
+}
+
+/// The first place at which the epochs committed are not the barriers after the resume point, up to the epoch
+/// the run was told to stop at.
+fn wrong_commits(findings: &Findings) -> Option<String> {
+    let first = findings.resume.first_record;
+    let last = match findings.report.stop {
+        StopReason::StopAtEpoch(epoch) => epoch,
+        _ => u64::MAX,
+    };
+    let required: Vec<u64> = findings.barriers.iter().filter(|b| b.position >= first && b.epoch_id <= last).map(|b| b.epoch_id).collect();
+    let found: Vec<u64> = findings.committed.iter().map(|line| line.epoch_id).collect();
+    let at = (0..required.len().max(found.len())).find(|&i| required.get(i) != found.get(i))?;
+    let name = |epoch: Option<&u64>| epoch.map_or("none".to_owned(), |id| format!("epoch {id}"));
+    Some(format!(
+        "epochs committed after record {first}: required {} in all, found {}; at number {}: required {}, found {}",
+        required.len(),
+        found.len(),
+        at.wrapping_add(1),
+        name(required.get(at)),
+        name(found.get(at))
+    ))
+}
+
+/// A text for every `epoch` line that differs from the first line of its epoch in more than the mark and the life.
+fn disagreeing_lines(epochs: &Epochs) -> Vec<String> {
+    let mut first = std::collections::BTreeMap::new();
+    let mut failed = Vec::new();
+    for line in &epochs.epochs {
+        let known: &EpochLine = first.entry(line.epoch_id).or_insert(line);
+        if known.same_epoch_state(line) {
+            continue;
+        }
+        let numbers = [("ingress offset", known.ingress, line.ingress), ("egress offset", known.egress, line.egress), ("DLQ offset", known.dlq, line.dlq)];
+        let (field, required, found) = match numbers.into_iter().find(|(_, a, b)| a != b) {
+            Some((field, a, b)) => (field, a.to_string(), b.to_string()),
+            None if known.state_root != line.state_root => ("state_root", hex(&known.state_root), hex(&line.state_root)),
+            None => ("header", hex(&known.header), hex(&line.header)),
+        };
+        failed.push(format!("epochs.tsv, epoch {} of life {}: {field} required {required} as in life {}, found {found}", line.epoch_id, line.life, known.life));
+    }
+    failed
 }

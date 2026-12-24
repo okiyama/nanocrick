@@ -4,7 +4,7 @@
 use super::args::{CompareArgs, EpochSelection};
 use super::compare::{compare_with, Comparison, Subject};
 use super::epochs::Epochs;
-use super::image::Image;
+use super::image::{self, Image, RunTag};
 use super::predict::{self, read_error};
 use super::probe::ProbeOptions;
 use super::run_cmd::run_directory;
@@ -95,10 +95,7 @@ impl RunDir {
 /// The line to print about an image that carries no run tag. An image of another run is refused with
 /// `CARD-E-IMAGE-FOREIGN` (PROOF-536 to PROOF-538).
 fn run_tag_note(image: &Image, manifest: &Manifest) -> Result<Option<&'static str>, ProofError> {
-    // TODO: `Ok((image::check_belongs(image, manifest)? == RunTag::Absent).then_some(image::UNTAGGED))`, once
-    // the lane proof-core is merged.
-    let _ = (image, manifest);
-    todo!("image::check_belongs of the lane proof-core")
+    Ok((image::check_belongs(image, manifest)? == RunTag::Absent).then_some(image::UNTAGGED))
 }
 
 fn read_file(path: &Path) -> Result<Vec<u8>, ProofError> {

@@ -25,8 +25,7 @@ impl Scale {
     }
     /// The scale of a name.
     pub fn from_name(name: &str) -> Option<Scale> {
-        let _ = name;
-        todo!()
+        [Scale::Fast, Scale::Release, Scale::Long].into_iter().find(|scale| scale.name() == name)
     }
 }
 
@@ -67,4 +66,17 @@ pub struct Floor {
 }
 
 /// Every conditional assertion of every suite. An assertion a suite reports as conditional must have a row.
-pub const FLOORS: &[Floor] = &[];
+pub const FLOORS: &[Floor] = &[
+    // Those of `parent::assertion::CONDITIONAL`. Every floor is the least there can be until a full run has shown
+    // how often each condition holds.
+    at_least_once(Suite::Kills, "survivor's ingress offset"),
+    at_least_once(Suite::Kills, "survivor's header equals the reference"),
+    at_least_once(Suite::Kills, "no image for survivor 0"),
+    at_least_once(Suite::Kills, "resumed at the survivor's offset"),
+    at_least_once(Suite::Kills, "first epoch after the survivor"),
+    at_least_once(Suite::Kills, "a life resumed above record 0"),
+];
+
+const fn at_least_once(suite: Suite, assertion: &'static str) -> Floor {
+    Floor { suite, assertion, floors: [1, 1, 1] }
+}
