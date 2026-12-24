@@ -42,12 +42,13 @@ The design states that `FileSink` makes bytes durable and not names, and that a 
 
 ### B. `FileSink` syncs its directory with its first `sync`; a test of the engine watches the system calls
 
-The first successful `sync` of a file sink is `fdatasync` of the file and then `fsync` of the directory that holds it. Later ones are `fdatasync` alone. A test binary of `nanocrick-core` defines `fsync` and `fdatasync` itself, notes the file of each call and makes the real call, so it sees the calls of `FileSink` and `FsStorage` on Linux without a tracer.
+The sink opens the directory that holds its file when it opens the file. Its first `sync` is `fdatasync` of the file and then `fsync` of that directory; later ones are `fdatasync` alone. A sink whose `sync` failed refuses every later `push` and `sync`, since a retry can report success for records that are lost. A test binary of `nanocrick-core` defines `fsync` and `fdatasync` itself, notes call and file, can refuse a chosen call and makes the others, so it sees what `FileSink` and `FsStorage` ask of the kernel on Linux without a tracer.
 
 - **C1**: strong. **C2**: strong; one directory sync per sink and run, none per record or commit.
-- **C3**: strong. A private field and one branch; no public item changes.
+- **C3**: strong. Private fields and two branches; no signature changes.
 - **C4**: strong. Every caller of `FileSink` has it, one that runs its own loop over the sinks and the `Store` included.
-- A sink's directory must allow opening for reading and `fsync`, as the savepoint's directory already must. A run whose sinks lie in a directory that refuses either fails with `NC-E-IO` at its first `sync`.
+- **What is covered.** The entry of the sink's file in its own directory. Not covered: a directory above it that was just created (`mkdir out`), and a symbolic link to the file that was just created. Both are entries of other directories, and a host that creates them syncs them.
+- **What stops working.** A sink's directory must allow opening for reading and `fsync`, as the savepoint's directory already must. A run whose egress or dead letters lie in a directory of mode `0300`, or on a file system that refuses `fsync` of a directory, succeeds without this option and fails with `NC-E-IO` under it, naming the directory: in the first case when the sink opens its file, before any record is processed, in the second at the first CHECKPOINT or the end of input.
 
 ### C. `FileSink` writes through the `Storage` seam
 
@@ -71,26 +72,32 @@ The savepoint promises counts and durability. A host that needs more verifies it
 - **What it costs.** Per commit, a CRC over the bytes appended since the last one; a CRC-32 can be continued from its stored value, so nothing else is carried. Per restore, one read of both committed outputs from the first byte, which grows with the run, while the rest of restore is bounded by the size of the state.
 - **What it needs beyond the header.** A defaulted `Sink` method that returns the digest of the first `n` records, or nothing for a sink that cannot read back; a header with no digest for such a sink; an error code for the mismatch; and a choice between checking at every restore and only on request.
 - **What a CRC-32 shows.** Accidental damage. It does not bind the outputs as the SHA-256 root binds the slots.
-- **Callers.** `nc-rust`, `conformance/` and both downstream repositories meet a changed header: images that carry digests fail on an older reader with `NC-E-SAVEPOINT-INVALID`, and a consumer moves its pin before it reads one. Golden export digests change wherever digests are on.
+- **Callers.** `nc-rust`, `conformance/` and both downstream repositories meet a changed header: images that carry digests are invalid to an older reader. It fails with `NC-E-SAVEPOINT-INVALID` when both images carry digests; when the other image carries none, it selects that one and resumes from the older epoch without a word. Golden export digests change wherever digests are on.
 
 ### F. A digest file beside each file sink
 
 `FileSink`, or a second sink type around it, appends one entry per `sync` (record count, running digest) to a file beside the output and checks the committed prefix in `truncate`. This is the host's sink of option D, shipped with the engine.
 
 - No byte of the ABI and no trait method changes, and a sink that is not a file is unaffected. SHA-256 is possible, since the entry has no size limit: each entry can hash the entry before it and the bytes between the two counts.
-- The cost at restore is that of option E. There is one more file per sink to sync before each commit, to cut at restore and to move together with the output.
+- Checking everything costs a restore what option E costs. Since each entry covers the bytes between two counts, a restore can also check the last entries only, at a cost that does not grow with the run; that finds a damaged tail and misses older damage. There is one more file per sink to sync before each commit, to cut at restore and to move together with the output.
 
 ## Decision
 
 **B for durability and D for integrity.**
 
-B closes questions 1 and 2 where the file is known, costs one directory sync per sink and run, and is taken back by deleting a branch. The first `sync` is the right moment because it precedes the first header that counts a record of the sink, and because `sync` is where the committer is promised durability. The directory is synced whether or not this sink created the file: a file found at open may have been created by a process that was killed before any sync, and its name is then no more durable than that of a file just created.
+B closes questions 1 and 2 where the file is known, costs one directory sync per sink and run, and can be taken back without touching a format or a caller. The first `sync` is the right moment because it precedes the first header that counts a record of the sink, and because `sync` is where the committer is promised durability. The directory is synced whether or not this sink created the file: a file found at open may have been created by a process that was killed before any sync, and its name is then no more durable than that of a file just created.
 
-D leaves question 3 open and says so in the design. Options E and F, which close it in the engine, read the whole committed output at restore, and E also spends the last reserved bytes of the header. Whether a restore should cost that is a choice of product, not a repair. If the answer is yes, F comes before E: it needs no change of the ABI, applies only to the pipelines that ask for it, and can later move into the header.
+D leaves question 3 open and says so in the design. Options E and F, which close it in the engine, read the whole committed output at restore to find all damage, and E also spends the last reserved bytes of the header. Whether a restore should cost that is a choice of product, not a repair. If the answer is yes, F comes before E: it needs no change of the ABI, applies only to the pipelines that ask for it, and can later move into the header.
+
+## Known gap: the sidecars of the ingress adapters
+
+A savepoint also counts the bytes of `slab.bin` (`slab_write_offset`). The adapters of `nanocrick-ingress` create the slab, the interner file and the reject file and `fdatasync` them before every CHECKPOINT, but never sync their directory, so these files have the gap of question 2. A sidecar that is missing or short at restore is refused (`NC-E-INPUT-MISMATCH`), so the outcome is again a refusal and not a wrong output. This is read from the code; no test shows it. The files belong to `NC-INGRESS`, and this decision does not close the gap.
 
 ## Consequences
 
-- **`nc-rust`, `conformance/`, `gym/fraud-velocity`, `zoo/ants`, `zoo/petri`, the quickstart**: one more `fsync` per sink and run. No output byte or export of a run that succeeds changes.
-- **`gym/card-year`**: its own preparation of the sinks stays valid and becomes a second line of defence. Its test of the system calls lists the whole sequence of syncs and gains the two directory syncs of each run.
+- **Output bytes are unchanged.** For every caller the egress, the dead letters, the savepoint files and the exports of a run that succeeds are byte for byte what they are without the directory sync (`NC-CORE-RT-119`).
+- **`nc-rust`, `conformance/`, `gym/fraud-velocity`, `zoo/ants`, `zoo/petri`, the quickstart**: one more `fsync` per sink and run, and the requirement on the sink's directory above.
+- **`gym/card-year`**: its own preparation of the sinks stays valid and becomes a second line of defence. Its test of the system calls lists the whole sequence of syncs and gains the two directory syncs of each run. Two statements of its designs that a file sink never syncs its directory have to be reworded, and `NC-GYM-CARD-PROOF-833` can then be met by the engine alone; only the exact sequence still shows the card year's own directory sync.
 - **`murmuration`**: its native run does not use `Pipeline`; it syncs two `FileSink`s itself and then commits through `Store`. When it moves its pin it gains the directory syncs without a change of its code. Its `wasm32` module has no `FileSink`. **`quantum-bio`** uses no sink and changes nothing.
+- **`BarrierInjector`** over a `FileSink`: the first `sync` of the ingress log also makes the log's name durable, and after a failed `sync` it accepts no more records.
 - **A sink that is not a file** defines for itself what `sync` makes durable. With a sink that keeps records only in memory, a savepoint outlives the records it counts, and a restart in another process ends in `NC-E-SINK-SHORT` as soon as the count is not zero.

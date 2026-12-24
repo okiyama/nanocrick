@@ -47,10 +47,16 @@ Design: `runtime-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]`
 
 ## Sink Durability
 
-- [ ] **NC-CORE-RT-110** — When `FileSink::sync` is called, the file sink shall issue `fdatasync` on its file, whether or not records were pushed since the previous `sync`, and return its record count only after that call has succeeded.
-- [ ] **NC-CORE-RT-111** — When the `fdatasync` of a `FileSink::sync` has succeeded and no directory `fsync` of that sink has succeeded before, the file sink shall, before `sync` returns, issue `fsync` on the directory that holds the opened file (symbolic links in the sink's path resolved), whether the sink created the file or found it; once one has succeeded, no later `sync` of that sink shall issue a directory `fsync`.
-- [ ] **NC-CORE-RT-112** — If the `fdatasync` or the directory `fsync` of a `FileSink::sync` fails, then that `sync` shall return `NC-E-IO` (exit code 74).
-- [ ] **NC-CORE-RT-113** — If `Sink::sync` of the egress or the DLQ sink returns an error at a CHECKPOINT, then `Pipeline::run` shall return that error without performing any savepoint file operation for that barrier.
+- [ ] **NC-CORE-RT-110** — When `FileSink::sync` is called and no earlier `sync` of that sink has failed, the file sink shall issue `fdatasync` on its file, whether or not records were pushed since the previous `sync`, and return its record count only after that call has succeeded.
+- [ ] **NC-CORE-RT-111** — When the `fdatasync` of the first `sync` of a file sink has succeeded, the file sink shall issue `fsync` on the directory of `NC-CORE-RT-114` before that `sync` returns, whether the sink created its file or found it.
+- [ ] **NC-CORE-RT-112** — If the `fdatasync` or the directory `fsync` of a `FileSink::sync` fails, then that `sync` shall return `NC-E-IO` (exit code 74) with a detail that names the file or the directory the failed call was made on.
+- [ ] **NC-CORE-RT-113** — If a `push` or a `sync` of the egress sink or of the DLQ sink returns an error while the terminal stage handles a CHECKPOINT, then `Pipeline::run` shall return that error and perform no savepoint file operation for that barrier.
+- [ ] **NC-CORE-RT-114** — The directory a file sink syncs shall be the one that holds the opened file, with every symbolic link of the sink's path resolved at the moment the sink opens the file, whatever the working directory or the links are later.
+- [ ] **NC-CORE-RT-115** — When a directory `fsync` of a file sink has succeeded, no later `sync` of that sink shall issue a directory `fsync`.
+- [ ] **NC-CORE-RT-116** — If a `sync` of a file sink has failed, then every later `push` and `sync` of that sink shall return `NC-E-IO` (exit code 74) without writing to the file and without issuing `fdatasync` or `fsync`.
+- [ ] **NC-CORE-RT-117** — If a file sink cannot open the directory of `NC-CORE-RT-114` for reading, then the call that opens the file (`FileSink::open`, or the first `push`, `sync` or `truncate` after `FileSink::open_lazy`) shall return `NC-E-IO` (exit code 74) with a detail that names the directory.
+- [ ] **NC-CORE-RT-118** — If a `push` or a `sync` of the egress sink or of the DLQ sink returns an error when the terminal stage drains at `END_OF_STREAM` or at the end of input, then `Pipeline::run` shall return that error.
+- [ ] **NC-CORE-RT-119** — A pipeline run over `FileSink`s shall leave the same bytes in the egress, DLQ and savepoint files as the same run over file sinks that issue no directory `fsync`.
 
 ## Topology Independence
 
