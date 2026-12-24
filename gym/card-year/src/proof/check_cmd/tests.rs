@@ -2,7 +2,7 @@
 //! What `check` prints and how it ends, on hand-built tables and without a file.
 
 use super::*;
-use crate::proof::check::tests::{appr, irregular, ledger, worked_example, Hand};
+use crate::proof::check::tests::{appr, irregular, worked_example, Hand};
 
 /// An image with its header, of the given epoch, whose CHECKPOINT is record 9.
 fn image(t: &Hand, epoch_id: u64) -> (SavepointHeader, Vec<u8>) {
@@ -17,8 +17,8 @@ fn bytes(image: &(SavepointHeader, Vec<u8>)) -> Bytes<'_> {
 }
 
 /// An image outside a run directory.
-fn outside<'a>(t: &Hand, image: &'a (SavepointHeader, Vec<u8>)) -> Subject<'a> {
-    Subject { shape: t.shape, well_formed: false, image: bytes(image), barriers: None, egress: None, previous: None, others: Vec::new() }
+fn outside<'a>(t: &'a Hand, image: &'a (SavepointHeader, Vec<u8>)) -> Subject<'a> {
+    Subject { constants: &t.constants, well_formed: false, image: bytes(image), barriers: None, egress: None, previous: None, others: Vec::new() }
 }
 
 fn run(subject: &Subject<'_>) -> (CommandEnd, String) {
@@ -29,7 +29,7 @@ fn run(subject: &Subject<'_>) -> (CommandEnd, String) {
 
 /// Whether one line of the output says that this invariant was skipped.
 fn says_skipped(out: &str, name: &str) -> bool {
-    out.lines().any(|l| l.contains("skipped") && l.split(|c: char| !c.is_ascii_alphanumeric() && c != '-').any(|w| w == name))
+    out.lines().any(|l| l.contains("skipped") && l.split(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_').any(|w| w == name))
 }
 
 // @spec NC-GYM-CARD-PROOF-182, NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-466
@@ -39,7 +39,7 @@ fn an_image_outside_a_run_directory_passes_with_v14_to_v17_named_as_skipped() {
     let (end, out) = run(&outside(&t, &image(&t, 34)));
     // Neither a failure nor "unavailable", which would be exit 2.
     assert_eq!(end, CommandEnd::default());
-    for name in ["V14", "V15", "V16", "V17", "V18"] {
+    for name in ["V14", "V15", "V16", "V17", "V18", "recon_breaks", "ticks_ignored", "approval_flags"] {
         assert!(says_skipped(&out, name), "{name}\n{out}");
     }
     for name in ["V1", "V13", "INV-029"] {
@@ -51,12 +51,15 @@ fn an_image_outside_a_run_directory_passes_with_v14_to_v17_named_as_skipped() {
 #[test]
 fn a_violation_is_a_failed_check_that_names_everything_needed_to_find_it() {
     let t = irregular();
-    let l = t.ledger(0);
-    let bad = t.with(l, ledger::POSTED, 37_501);
+    // Slot 12 is the open approval; no other number of the line is 12.
+    let slot = t.approval(0, 3);
+    assert_eq!(slot, 12);
+    let bad = t.with(slot, appr::HOLD, 3_999);
     let (end, _) = run(&outside(&bad, &image(&bad, 34)));
-    let line = end.failed.iter().find(|f| f.contains("V2")).unwrap_or_else(|| panic!("{:?}", end.failed));
-    for part in ["34", &format!("{l}"), "posted_balance", "37500", "37501"] {
-        assert!(line.contains(part), "{part} in {line}");
+    let line = end.failed.iter().find(|f| f.contains("V8")).unwrap_or_else(|| panic!("{:?}", end.failed));
+    let words: Vec<&str> = line.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').collect();
+    for word in ["V8", "34", "12", "hold", "4000", "3999"] {
+        assert!(words.contains(&word), "{word} in {line}");
     }
 }
 

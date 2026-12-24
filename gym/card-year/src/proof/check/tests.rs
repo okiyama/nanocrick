@@ -4,8 +4,8 @@
 //! A violation names the slot and the field on the left of the spec's formula.
 
 use super::*;
-use crate::proof::Scale;
-use nanocrick::abi::{bytemuck, record_crc32, status};
+use crate::wire::RunParams;
+use nanocrick::abi::{bytemuck, record_crc32};
 use nanocrick::WireRecord;
 
 /// Offset and width.
@@ -68,30 +68,32 @@ pub(crate) const DAY: u64 = 86_400_000_000_000;
 /// 2028-01-01.
 pub(crate) const JAN_1: u32 = 21_184;
 
-/// A table, the approvals its egress names, and its shape.
+/// A table, the approvals its egress names, and its run constants.
 #[derive(Clone)]
 pub(crate) struct Hand {
-    pub shape: Shape,
+    pub constants: RunConstants,
     pub slots: Vec<u8>,
     pub egress: Vec<u32>,
 }
 
 impl Hand {
-    fn new(shape: Shape) -> Hand {
-        let n = 1 + shape.accounts * (2 + shape.statements + shape.approvals);
-        Hand { shape, slots: vec![0; n as usize * 64], egress: Vec::new() }
+    fn new(accounts: u32, days: u32, approvals: u32) -> Hand {
+        let params = RunParams { accounts, start_day: JAN_1, days, approvals, issuers: 4, run_tag: 7 };
+        let constants = RunConstants::new(&params).unwrap();
+        let n = 1 + accounts * (2 + constants.statements() + approvals);
+        Hand { constants, slots: vec![0; n as usize * 64], egress: Vec::new() }
     }
     pub fn auth(&self, a: u32) -> u32 {
         1 + a
     }
     pub fn ledger(&self, a: u32) -> u32 {
-        1 + self.shape.accounts + a
+        1 + self.constants.accounts() + a
     }
     pub fn statement(&self, a: u32, c: u32) -> u32 {
-        1 + 2 * self.shape.accounts + a * self.shape.statements + c
+        1 + 2 * self.constants.accounts() + a * self.constants.statements() + c
     }
     pub fn approval(&self, a: u32, n: u32) -> u32 {
-        1 + self.shape.accounts * (2 + self.shape.statements) + a * self.shape.approvals + n
+        1 + self.constants.accounts() * (2 + self.constants.statements()) + a * self.constants.approvals() + n
     }
     pub fn put(&mut self, slot: u32, f: F, value: i64) {
         let at = slot as usize * 64 + f.0;
@@ -118,8 +120,8 @@ impl Hand {
         self.egress.iter().flat_map(|&id| egress_record(id)).collect()
     }
     fn check(&self, clean: Option<bool>, well_formed: bool, previous: Option<&Hand>) -> CheckReport {
-        check_table(&Table {
-            shape: self.shape,
+        check_image(&CheckInput {
+            constants: &self.constants,
             well_formed,
             header: &self.header(),
             slots: &self.slots,
@@ -144,7 +146,7 @@ fn egress_record(approval_slot: u32) -> Vec<u8> {
 /// every state, both flags, an unlogged request, a clearing without a request, two chained statements and an
 /// uncut one.
 pub(crate) fn irregular() -> Hand {
-    let mut t = Hand::new(Shape { accounts: 2, start_day: JAN_1, days: 60, statements: 2, approvals: 8 });
+    let mut t = Hand::new(2, 60, 8);
     let now = JAN_1 + 33;
     t.set(
         0,
@@ -214,7 +216,7 @@ fn approval(t: &mut Hand, slot: u32, r: [i64; 8]) {
 
 /// The worked example of `rules-design.md` §10 at CHECKPOINT 2, with account 1 never opened.
 pub(crate) fn worked_example() -> Hand {
-    let mut t = Hand::new(Shape { accounts: 2, start_day: JAN_1, days: 31, statements: 1, approvals: 4 });
+    let mut t = Hand::new(2, 31, 4);
     t.set(
         0,
         &[
@@ -278,10 +280,10 @@ fn holds_until_changed(t: &Hand, invariant: Invariant, changes: &[(u32, F, i64, 
 
 // @spec NC-GYM-CARD-PROOF-174, NC-GYM-CARD-RULES-INV-021
 #[test]
-fn one_table_and_its_shape_are_enough_for_v1_to_v13_whether_or_not_the_stream_is_well_formed() {
+fn one_table_and_the_run_parameters_are_enough_for_v1_to_v13_whether_or_not_the_stream_is_well_formed() {
     for (t, well_formed) in [(irregular(), false), (mid_window(), false), (worked_example(), true)] {
-        let report = check_table(&Table {
-            shape: t.shape,
+        let report = check_image(&CheckInput {
+            constants: &t.constants,
             well_formed,
             header: &t.header(),
             slots: &t.slots,
@@ -294,14 +296,19 @@ fn one_table_and_its_shape_are_enough_for_v1_to_v13_whether_or_not_the_stream_is
             assert!(report.evaluated.contains(&v(n)), "V{n}");
         }
         let skipped: Vec<Invariant> = report.skipped.iter().map(|s| s.0).collect();
-        assert_eq!(skipped, [v(14), v(15), v(16), v(17), v(18)]);
+        let mut expected = vec![v(14), v(15), v(16), v(17), v(18)];
+        if !well_formed {
+            expected.extend([Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags]);
+        }
+        assert_eq!(skipped, expected);
         assert!(report.evaluated.iter().all(|i| !skipped.contains(i)));
     }
 }
 
+// @spec NC-GYM-CARD-RULES-INV-012
 #[test]
 fn the_table_of_a_run_that_has_applied_nothing_breaks_no_invariant() {
-    let t = Hand::new(irregular().shape);
+    let t = Hand::new(2, 60, 8);
     assert_eq!(t.check(Some(true), true, None).violations, []);
 }
 
@@ -409,6 +416,15 @@ fn v5_reports_any_byte_of_a_statement_that_is_not_cut_yet() {
     );
 }
 
+// @spec NC-GYM-CARD-RULES-INV-005
+#[test]
+fn v5_reaches_every_uncut_statement_and_not_only_the_next_one() {
+    let mut t = Hand::new(2, 60, 8);
+    let s = t.statement(0, 1);
+    t.put(s, F(50, 1), 1);
+    assert_eq!(found(&t.check(None, false, None), v(5)), [(s, "reserved")]);
+}
+
 // @spec NC-GYM-CARD-RULES-INV-006, NC-GYM-CARD-PROOF-201
 #[test]
 fn v6_reports_a_statement_with_a_wrong_closing_or_due_day() {
@@ -429,6 +445,8 @@ fn v6_reports_a_statement_with_a_wrong_closing_or_due_day() {
     );
     // Exactly 21 days are enough: cut on 3 January, due on the 24th.
     assert_eq!(found(&t.with(s, stmt::CUT, 21_186).check(Some(true), false, None), v(6)), []);
+    // INV-006 asks for a fitting due day, not for the earliest: a month late is for the oracle to find.
+    assert_eq!(found(&t.with(s, stmt::DUE, 21_238).check(Some(true), false, None), v(6)), []);
 }
 
 /// Both sides of the rule for `e`: `cycle_day + 23` up to 5, `cycle_day - 5` from 6 on.
@@ -484,6 +502,11 @@ fn v8_reports_a_hold_that_does_not_belong_to_an_open_approved_and_recorded_reque
             (declined, appr::HOLD, 25_000, declined, "hold"),
         ],
     );
+    // A hold of 0 is no hold, also where the request amount is 0.
+    let mut t = t;
+    let six = t.approval(0, 6);
+    approval(&mut t, six, [1, 0, 0, 1, 1, 0, 0, 0]);
+    assert_eq!(found(&t.check(None, false, None), v(8)), [(six, "hold")]);
 }
 
 // @spec NC-GYM-CARD-RULES-INV-009, NC-GYM-CARD-PROOF-201
@@ -738,8 +761,8 @@ fn v17_reads_the_egress_file_only_up_to_the_images_offset() {
     let check = |offset: u64| {
         let mut header = t.header();
         header.egress_record_offset = offset;
-        check_table(&Table {
-            shape: t.shape,
+        check_image(&CheckInput {
+            constants: &t.constants,
             well_formed: false,
             header: &header,
             slots: &t.slots,
@@ -750,6 +773,52 @@ fn v17_reads_the_egress_file_only_up_to_the_images_offset() {
     };
     assert_eq!(check(4).violations, []);
     assert_eq!(found(&check(5), v(17)), [(t.approval(0, 0), "approval_slot")]);
+}
+
+/// Approved, the AUTH_RECORD missing at the end of the window; and approved after the clearing was posted.
+// @spec NC-GYM-CARD-RULES-INV-017
+#[test]
+fn v17_counts_an_approved_request_whatever_its_state() {
+    for (row, posted) in [([0, 0, 0, 0, 1, 0, 0, 0], 0), ([2, 0, 500, 2, 1, 1, 0, 500], 500)] {
+        let mut t = irregular();
+        let five = t.approval(0, 5);
+        approval(&mut t, five, row);
+        t.put(3, ledger::POSTED, 37_500 + posted);
+        t.put(3, ledger::PURCHASES, 1_500 + posted);
+        t.put(1, auth::OTB, 8_500 - posted);
+        assert_eq!(t.check(Some(true), false, None).violations.iter().map(|x| (x.slot, x.invariant)).collect::<Vec<_>>(), [(five, v(17))]);
+        t.egress.push(five);
+        assert_eq!(t.check(Some(true), false, None).violations, []);
+    }
+}
+
+/// Request `window_base + i` from `N` on has no approval. Its id by the formula is the next account's first
+/// approval, which has an egress record of its own here and must not hide the entry.
+// @spec NC-GYM-CARD-RULES-INV-017
+#[test]
+fn v17_reports_an_approved_log_entry_past_the_last_request_at_the_auth_slot() {
+    let t = irregular();
+    // Entry 2 of account 0 is request 8 = N.
+    let past = t.with(1, auth::LOG, 0x100);
+    assert_eq!(found(&past.check(None, false, None), v(17)), [(1, "decision_log")]);
+    assert_eq!(found(&t.with(1, auth::LOG, 0x200).check(None, false, None), v(17)), [], "a declined entry");
+    // The last account has no next one.
+    assert_eq!(found(&t.with(2, auth::LOG, 1 << 60).check(None, false, None), v(17)), [(2, "decision_log")]);
+}
+
+// @spec NC-GYM-CARD-PROOF-184, NC-GYM-CARD-RULES-INV-017
+#[test]
+fn v17_reports_an_egress_file_that_ends_before_the_images_offset() {
+    let t = irregular();
+    let header = t.header();
+    let whole = t.egress_bytes();
+    let check = |egress: &[u8]| {
+        let input = CheckInput { constants: &t.constants, well_formed: false, header: &header, slots: &t.slots, clean: None, egress: Some(egress), previous: None };
+        found(&check_image(&input), v(17))
+    };
+    assert_eq!(check(&whole), []);
+    // Cut inside the last record, which is that of the open approval.
+    assert_eq!(check(&whole[..whole.len() - 1]), [(0, "egress_record_offset"), (t.approval(0, 3), "approval_slot")]);
 }
 
 /// The table of [`irregular`] at an earlier barrier: the postings of the second cycle and later still to come.
@@ -843,6 +912,7 @@ fn a_well_formed_stream_allows_no_recon_break_no_ignored_tick_and_no_flag() {
             let other = changed.check(Some(true), false, None);
             assert_eq!(found(&other, invariant), []);
             assert!(!other.evaluated.contains(&invariant));
+            assert!(other.skipped.iter().any(|s| s.0 == invariant));
         }
     }
 }
@@ -883,6 +953,11 @@ fn a_table_of_arbitrary_bytes_is_reported_and_never_panics() {
         bad.slots.fill(fill);
         assert!(!bad.check(Some(true), true, Some(&t)).violations.is_empty());
         t.check(Some(true), true, Some(&bad));
+        // With a possible count of statements their extreme days and balances are computed with.
+        for a in 0..2 {
+            bad.put(bad.ledger(a), ledger::CLOSED, 1);
+        }
+        assert!(!bad.check(Some(true), true, Some(&t)).violations.is_empty());
     }
 }
 
@@ -892,8 +967,8 @@ fn a_table_of_arbitrary_bytes_is_reported_and_never_panics() {
 fn the_checker_names_neither_the_oracle_nor_the_pipelines_own_rules() {
     for source in [include_str!("../check.rs"), include_str!("../check_cmd.rs")] {
         for line in source.lines().filter(|l| !l.trim_start().starts_with("//")) {
-            for word in ["nc_gym_card_oracle", "OracleModel", "ReferenceModel", "crate::ops", "crate::settle", "predict"] {
-                assert!(!line.contains(word), "{line}");
+            for word in line.split(|c: char| !c.is_ascii_alphanumeric() && c != '_') {
+                assert!(!["nc_gym_card_oracle", "OracleModel", "ReferenceModel", "ops", "settle", "predict"].contains(&word), "{line}");
             }
         }
     }
@@ -929,7 +1004,7 @@ fn stale(mut r: WireRecord) -> WireRecord {
 }
 fn barriers(records: &[WireRecord]) -> Vec<(u64, bool)> {
     let bytes: Vec<u8> = records.iter().flat_map(|r| bytemuck::bytes_of(r).to_vec()).collect();
-    clean_barriers_between(&mut &bytes[..], START, END).unwrap().into_iter().collect()
+    clean_barriers(&mut &bytes[..], &Hand::new(2, 31, 4).constants).unwrap().into_iter().collect()
 }
 
 // @spec NC-GYM-CARD-PROOF-177, NC-GYM-CARD-RULES-INV-019
@@ -1005,7 +1080,6 @@ fn every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short() {
 
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-200
 #[test]
-#[ignore = "needs lane proof-matrix"]
 fn the_larger_scales_add_dense_every_mutation_kind_and_the_slice() {
     let (fast, release, long) = (cases(Scale::Fast), cases(Scale::Release), cases(Scale::Long));
     assert!(release.starts_with(&fast));
@@ -1016,30 +1090,4 @@ fn the_larger_scales_add_dense_every_mutation_kind_and_the_slice() {
     assert!(!release.contains(&case("slice", false)));
     assert!(long.starts_with(&release));
     assert!(long.contains(&case("slice", false)));
-}
-
-/// The public door over the run constants gives what the shape gives.
-// @spec NC-GYM-CARD-PROOF-174
-#[test]
-#[ignore = "needs lane wire"]
-fn check_image_and_clean_barriers_take_the_shape_from_the_run_constants() {
-    use crate::wire::RunParams;
-    let t = irregular();
-    let params = RunParams { accounts: 2, start_day: JAN_1, days: 60, approvals: 8, issuers: 4, run_tag: 7 };
-    let constants = RunConstants::new(&params).unwrap();
-    let bad = t.with(0, world::DAYS_CLOSED, 32);
-    for table in [&t, &bad] {
-        let report = check_image(&CheckInput {
-            constants: &constants,
-            well_formed: false,
-            header: &table.header(),
-            slots: &table.slots,
-            clean: Some(true),
-            egress: Some(&table.egress_bytes()),
-            previous: None,
-        });
-        assert_eq!(report, table.check(Some(true), false, None));
-    }
-    let bytes: Vec<u8> = [data(), tick(START + 60 * DAY), checkpoint(1)].iter().flat_map(|r| bytemuck::bytes_of(r).to_vec()).collect();
-    assert_eq!(clean_barriers(&mut &bytes[..], &constants).unwrap(), BTreeMap::from([(2, true)]));
 }

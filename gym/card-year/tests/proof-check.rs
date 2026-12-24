@@ -215,7 +215,7 @@ fn a_wrong_decline_code_is_silent_in_check_and_reported_by_compare() {
 
 fn checked_line(o: &Output) -> String {
     let out = String::from_utf8_lossy(&o.stdout).into_owned();
-    out.lines().find(|l| l.starts_with("checked")).unwrap_or_else(|| panic!("{}", text(o))).to_owned()
+    out.lines().rfind(|l| l.starts_with("checked")).unwrap_or_else(|| panic!("{}", text(o))).to_owned()
 }
 
 // @spec NC-GYM-CARD-PROOF-190, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195
@@ -255,7 +255,9 @@ fn run_checks_a_restored_epoch_without_a_line_goes_on_after_a_violation_and_name
     }
     let o = card(&["run", "--dir", s(&d), "--check-invariants"]);
     ends(&o, 1);
-    assert!(text(&o).contains("recon_breaks") && text(&o).contains("epoch 3"), "{}", text(&o));
+    let all = text(&o);
+    let first = all.lines().find(|l| l.contains("recon_breaks") && !l.starts_with("world")).unwrap_or_else(|| panic!("{all}"));
+    assert!(first.contains("epoch 3"), "{first}");
     // Epochs 3 to 9: the restored one was checked, and the run reached the end of the stream.
     assert!(checked_line(&o).contains("7 of 9 epochs"), "{}", text(&o));
     assert_eq!(read(&newest(&d)).0.epoch_id, EPOCHS);
@@ -281,9 +283,55 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     assert!(report.passed(), "{}", report.render());
     assert_eq!((report.cases_passed, report.cases_failed), (3, 0));
     assert!(report.lives_resumed > 0, "the kill run never resumed");
-    // V1 to V13 have no condition: golden alone has a CHECKPOINT at the start and one per day of its month.
-    for n in 1..=13 {
-        let count = report.assertions.get(&format!("V{n}")).unwrap_or_else(|| panic!("V{n} never evaluated"));
-        assert!(count.evaluated >= 32, "V{n}: {}", count.evaluated);
+    // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
+    // each day of January, all clean.
+    let count = |stream: &str, name: &str| report.assertions.get(&format!("{stream}: {name}")).map_or(0, |a| a.evaluated);
+    let everywhere: Vec<String> = (1..=13).chain([17]).map(|n| format!("V{n}")).chain(["INV-029".into()]).collect();
+    let when_clean = ["V14", "V15", "V16"];
+    let when_well_formed = ["recon_breaks", "ticks_ignored", "approval_flags"];
+    for name in everywhere.iter().map(String::as_str).chain(when_clean).chain(when_well_formed) {
+        assert_eq!(count("golden", name), 32, "{name}");
     }
+    assert_eq!(count("golden", "V18"), 31);
+    // `hostile` gains and loses a few CHECKPOINTs.
+    let barriers = count("hostile", "V1");
+    assert!(barriers >= 28, "{barriers}");
+    for name in &everywhere {
+        assert_eq!(count("hostile", name), barriers, "{name}");
+    }
+    for name in when_clean {
+        assert!(count("hostile", name) > 0, "{name}");
+    }
+    assert_eq!(count("hostile", "V18"), barriers - 1);
+    assert!(when_well_formed.iter().all(|name| count("hostile", name) == 0));
+    // The lives of the kill run check their own images.
+    assert!(count("hostile-short-killed", "epoch checked") >= 7);
+}
+
+// @spec NC-GYM-CARD-PROOF-184, NC-GYM-CARD-PROOF-189
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn a_run_directory_whose_egress_lost_or_exchanged_a_record_breaks_v17() {
+    let d = finished("egress");
+    let path = d.join("egress.bin");
+    let whole = std::fs::read(&path).unwrap();
+    let mut twice = whole.clone();
+    twice.copy_within(..128, 128);
+    for bytes in [&whole[..whole.len() - 128], &twice[..]] {
+        std::fs::write(&path, bytes).unwrap();
+        let o = card(&["check", s(&d)]);
+        ends(&o, 1);
+        assert!(text(&o).contains("V17"), "{}", text(&o));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-185
+#[test]
+#[ignore = "needs lane proof-core and a pipeline that runs"]
+fn without_kept_images_v18_is_evaluated_against_the_other_savepoint_file() {
+    let d = scratch("pair").join("run");
+    ends(&card(&["run", "--fixture", "short", "--dir", s(&d)]), 0);
+    let o = card(&["check", s(&d)]);
+    ends(&o, 0);
+    assert!(!text(&o).lines().any(|l| l.contains("skipped")), "{}", text(&o));
 }
