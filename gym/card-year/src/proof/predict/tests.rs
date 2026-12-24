@@ -64,7 +64,6 @@ fn an_ingress_that_cannot_be_read_is_an_error_and_not_an_empty_prediction() {
 
 // @spec NC-GYM-CARD-PROOF-216
 #[test]
-#[ignore = "needs lanes oracle-intake, oracle-settle, proof-matrix, run-assemble, world-gen, world-params"]
 fn the_model_has_the_parameters_and_the_run_tag_of_the_manifest() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-model");
     let _ = std::fs::remove_dir_all(&dir);
