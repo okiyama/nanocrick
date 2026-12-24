@@ -109,7 +109,7 @@ cargo run --release -p nc-gym-card --bin card-year -- attack all --scale fast
 
 The command prints one block per suite, beginning with a line such as `suite kills, scale fast: passed`, with the number of cases and how often each check was evaluated. All nine suites passed in the run made for this README.
 
-`--scale release`, the default, adds seeds, commits, hostile streams and the full topology matrix. `--scale long` adds hundreds of kills over the January stream, more fault cases and more seeds; `external` and `mutants` are named separately. Neither larger scale was run for this README. The fast suites also run under `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
+`--scale release`, the default, adds seeds, commits, hostile streams and the full topology matrix. `--scale long` adds hundreds of kills over the January stream, more fault cases and more seeds; `external` and `mutants` are named separately. Neither larger scale was run for this README; the section *Attack runs* of [`RESULTS.md`](RESULTS.md) lists every recorded run with its scale, its revision and its outcome. The fast suites also run under `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
 
 ## Where the evidence is
 
@@ -129,7 +129,7 @@ The full list is in [proof design §13.2](../../docs/intent/gym/card-year/proof/
 - **Other machines.** The reference machine is one WSL2 machine; native Linux and other allocators are not covered.
 - **Rules that do not exist yet:** stand-in, reversals, partial clearing, expiry, interest, fees, disputes, tokens.
 - **The invariants alone miss many errors**, such as a wrong decline reason or an exceeded credit limit. Only the oracle finds those, and a misreading of the rules shared by both programs would pass.
-- **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 describe defects that `sim`, `power` and `barriers` let through, each with its status.
+- **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 and B-069 to B-071 describe defects that `sim`, `power` and `barriers` let through, each with its status, and the design lists the limits that remain.
 
 ## Sources and house rules
 

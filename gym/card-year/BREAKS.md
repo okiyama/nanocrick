@@ -1401,7 +1401,7 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-069 `attack power` cuts the power only in a pipeline of one stage
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: R2, as far as `attack power` is its evidence for more than one stage
 - Found by: zero-context inspection of the second version of `attack sim` and `attack power`, revision `625261e`, with
   planted defects
@@ -1412,13 +1412,17 @@ that command and a line it printed; where none does, the reproduction says so.
   unmodified engine was then cut in the partition `2,1`: all 4,161 cases passed, so no such defect is known.
 - Root cause: every run whose power is cut uses the first partition of the list, `3`, which is one stage. Other
   partitions occur only in the restart after a cut and in the run that prepares a restarted one.
-- Fix: none yet. With the cut runs in `2,1` the two plants fail 552 and 3,204 cases.
-- Guard: none in the suite.
+- Fix: `34d6661`: the run whose power is cut after its call number `k` is made in the partition with number `k mod 4`
+  of `3`, `2,1`, `1,1,1` and `1,2`, and the suite fails when an uncut run makes other calls in one of the four than in
+  another (NC-GYM-CARD-PROOF-845 and 846). At `fast` the two plants now fail 1,080 and 2,088 cases.
+- Guard: `gym/card-year/tests/proof-sim/power.rs`:
+  `short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects`,
+  `a_run_that_makes_other_calls_in_one_of_the_four_partitions_is_a_gap`.
 
 ## B-070 `attack power` cuts no commit of a restarted run after the first
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: R2, as far as `attack power` is its evidence
 - Found by: zero-context inspection of the second version of `attack sim` and `attack power`, revision `625261e`, with
   planted defects
@@ -1430,13 +1434,17 @@ that command and a line it printed; where none does, the reproduction says so.
   cases passed, so no such defect is known.
 - Root cause: NC-GYM-CARD-PROOF-349 asks for cuts up to the second commit of a restarted run, on the assumption that
   such a run then does what a first run does.
-- Fix: none yet. With the restarted runs cut to their end the plant fails 461 cases.
-- Guard: none.
+- Fix: `a5811f5`: a restarted run is cut after every call to the end of its stream (NC-GYM-CARD-PROOF-349), and
+  `daecc2c`: the suite fails when the calls of an uncut run lack a complete commit for an epoch or the sweep lacks a
+  restarted run (PROOF-849). At `fast` the plant now fails 461 cases.
+- Guard: `gym/card-year/tests/proof-sim/power.rs`:
+  `a_restarted_run_is_cut_from_the_start_over_the_restore_and_the_cutting_of_both_tails_to_the_end_of_the_stream`,
+  `calls_that_lack_a_commit_a_restarted_run_or_the_syncs_at_the_end_are_a_gap`.
 
 ## B-071 Three counts of `attack sim` and `attack power` could be met by a fault without effect
 
 - Class: harness
-- Status: open
+- Status: fixed
 - Claim: every claim the suites `sim` and `power` are used for
 - Found by: zero-context inspection of the second version of `attack sim` and `attack power`, revision `625261e`, with
   planted defects
@@ -1451,8 +1459,19 @@ that command and a line it printed; where none does, the reproduction says so.
 - Root cause: a sink counts as having lost content also when a cut only undid the cutting of its tail; a flip counts
   as landed before anything is written to the directory; a tear counts when the bytes match, also where old and new
   bytes are equal.
-- Fix: none yet.
-- Guard: none.
+- Fix: `16c15ee`: a sink has lost content only when a record that a `push` of the cut run wrote is missing
+  (NC-GYM-CARD-PROOF-776); with the model that makes every dead letter durable the count is 0 and the suite fails.
+  `55ffe70`: a flip counts from the image file as read back from the directory, which the engine's validation has to
+  reject (PROOF-773); the plant fails 2 cases. `716324e`: a tear counts only in a file that differs from the whole
+  write and from the file before it; one without a trace is judged and counted apart, and the suite fails when fewer
+  than an eighth of the torn writes or a third of the torn headers show (PROOF-774, 847 and 848). Two limits stay, and
+  `proof-design.md` §13.2 states them: a model of power loss that is too kind in one respect passes the suite and is
+  caught only by the model's own tests, and a stall counts by what it reports about itself.
+- Guard: `gym/card-year/tests/proof-sim.rs`: `a_flip_in_a_run_directory_has_landed_only_if_the_files_there_are_damaged`,
+  `a_tear_shows_only_in_a_file_that_is_neither_the_whole_one_nor_the_one_before`,
+  `a_tear_without_a_trace_is_judged_and_counted_apart_and_still_fills_the_plan`,
+  `a_suite_fails_when_fewer_than_an_eighth_of_the_torn_writes_or_a_third_of_the_torn_headers_show`;
+  `gym/card-year/tests/proof-sim/power.rs`: `a_sink_has_lost_a_record_only_if_one_that_a_push_wrote_is_missing`.
 
 ## Surviving mutants
 
@@ -1478,6 +1497,6 @@ and that survived are not among them:
 - **A call with type arguments in an operator**: open, B-018.
 - **Defects of the engine and the injectors that the fault suites passed**: B-041 to B-044, closed since; a file sink
   that syncs nothing, B-063, is caught by a test of its own.
-- **Defects of the harness that its own tests passed**: B-053, B-054, B-058, B-059, B-066 and
-  B-067; open, B-069 to B-071.
+- **Defects of the harness that its own tests passed**: B-053, B-054, B-058, B-059, B-066, B-067 and B-069 to
+  B-071, closed since.
 - **A wrong prediction for the `rename`** in `attack kills`: open there, caught by `attack barriers`, B-033.
