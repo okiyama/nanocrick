@@ -5,6 +5,10 @@
 //! or refused with `EIO` when a test asked for that. Notes are filed by path, and every test works in a directory of its
 //! own, so the tests may run side by side.
 //!
+//! Only syncs through these two functions are seen, not a system call made another way (`syscall`, `syncfs`, `io_uring`):
+//! a call that a test requires would then be missing, but one that a test forbids would pass unseen. Renames are not
+//! seen either; the storage tests and the conformance trace hold the order of a creation commit around its rename.
+//!
 //! The checks of a file sink run over `FileSink` and over sinks with a planted defect (`Plant`), each of which has to
 //! fail the check that is meant for it.
 #![cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))]
@@ -12,7 +16,7 @@ mod common;
 use common::storage::{MemStorage, Recording};
 use common::*;
 use nc_core::nc_abi::{bytemuck, layout, profile, status, OpCtx, WireRecord, NC_ABI_VERSION};
-use nc_core::pipeline::{Algebra, FileSink, FileSource, OpInfo, Operator, Pipeline, PipelineBuilder, Sink, SlotRef, StopReason, Verdict, EMIT, PASS};
+use nc_core::pipeline::{Algebra, FileSink, FileSource, OpInfo, Operator, Pipeline, PipelineBuilder, RunReport, Sink, SlotRef, StopReason, Verdict, EMIT, PASS};
 use nc_core::savepoint::validate_bytes;
 use nc_core::NcError;
 use std::ffi::{c_int, c_long};
@@ -20,7 +24,7 @@ use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, Once};
+use std::sync::{Mutex, Once};
 
 // ---------------------------------------------------------------- the calls
 
@@ -40,6 +44,8 @@ enum Call {
 struct Note {
     call: Call,
     file: PathBuf,
+    /// The length of the file at the call.
+    len: u64,
     refused: bool,
 }
 
@@ -62,7 +68,8 @@ fn noted(call: Call, fd: c_int) -> c_int {
         let hit = refuse.iter().position(|(c, f)| (*c, f) == (call, &file));
         hit.map(|i| refuse.remove(i)).is_some()
     };
-    NOTES.lock().unwrap().push(Note { call, file, refused });
+    let len = std::fs::metadata(format!("/proc/self/fd/{fd}")).map_or(0, |m| m.len());
+    NOTES.lock().unwrap().push(Note { call, file, len, refused });
     if refused {
         // SAFETY: the C library's pointer to this thread's `errno`, always valid.
         unsafe { *__errno_location() = EIO };
@@ -84,16 +91,21 @@ pub extern "C" fn fdatasync(fd: c_int) -> c_int {
     noted(Call::Fdatasync, fd)
 }
 
-/// The calls on `root` and below it since the last time, as `fdatasync o/s.bin` or `refused fsync o`.
-fn calls(root: &Path) -> Vec<String> {
+/// The notes of `root` and below it since the last time.
+fn notes(root: &Path) -> Vec<Note> {
     let mut notes = NOTES.lock().unwrap();
     let (here, others) = std::mem::take(&mut *notes).into_iter().partition(|n| n.file.starts_with(root));
     *notes = others;
+    here
+}
+
+/// The calls among `notes(root)`, as `fdatasync o/s.bin` or `refused fsync o`.
+fn calls(root: &Path) -> Vec<String> {
     let text = |n: Note| {
         let call = if n.call == Call::Fsync { "fsync" } else { "fdatasync" };
         format!("{}{call} {}", if n.refused { "refused " } else { "" }, n.file.strip_prefix(root).unwrap().display())
     };
-    Vec::<Note>::into_iter(here).map(text).collect()
+    notes(root).into_iter().map(text).collect()
 }
 
 fn refuse_once(call: Call, file: &Path) {
@@ -132,20 +144,29 @@ enum Plant {
     NoDataSync,
     NoDataSyncWhenNothingWasPushed,
     FsyncInPlaceOfFdatasync,
+    /// Keeps the records in memory and writes them after the `fdatasync`.
+    WritesAfterFdatasync,
     NoDirectorySync,
     DirectorySyncOnlyWhenCreated,
     DirectoryBeforeFile,
     DirectorySyncEveryTime,
     DirectoryErrorSwallowed,
     ErrorNamesNothing,
+    FileErrorNamesTheResolvedPath,
     DirectoryOfTheLink,
     DirectoryResolvedAtSync,
     /// The directory counts as synced before the attempt, so the `sync` after a refused one skips it and succeeds.
     DoneMarkTooEarly,
     TriesAgainAfterAFailure,
+    /// Closed by a failure of the first `sync` and not by one of a later `sync`.
+    RefusesOnlyAfterTheFirstSync,
     PushesAfterAFailure,
+    EmptyPushAfterAFailure,
+    TruncatesAfterAFailure,
     UnreadableDirectoryIgnored,
     UnreadableDirectoryReportedAtSync,
+    FirstSyncCountsOneLess,
+    SyncAppendsARecord,
 }
 
 struct Planted {
@@ -158,6 +179,8 @@ struct Planted {
     unsynced: Option<std::io::Result<File>>,
     records: u64,
     pushed: bool,
+    buffer: Vec<u8>,
+    syncs: u64,
     failed: bool,
 }
 
@@ -172,7 +195,7 @@ impl Planted {
             Err(_) if plant == Plant::UnreadableDirectoryIgnored => None,
             opened => Some(opened),
         };
-        Ok(Planted { plant, path: path.to_path_buf(), file, created, directory, unsynced, records, pushed: false, failed: false })
+        Ok(Planted { plant, path: path.to_path_buf(), file, created, directory, unsynced, records, pushed: false, buffer: Vec::new(), syncs: 0, failed: false })
     }
     fn error(&self, what: &Path, e: std::io::Error) -> NcError {
         if self.plant == Plant::ErrorNamesNothing {
@@ -188,7 +211,12 @@ impl Planted {
             _ => self.file.sync_data(),
         };
         self.pushed = false;
-        done.map_err(|e| self.error(&self.path, e))
+        self.file.write_all(&std::mem::take(&mut self.buffer)).unwrap();
+        if self.plant == Plant::SyncAppendsARecord {
+            self.file.write_all(&[0; 128]).unwrap();
+        }
+        let resolved = self.directory.join("s.bin");
+        done.map_err(|e| self.error(if self.plant == Plant::FileErrorNamesTheResolvedPath { &resolved } else { &self.path }, e))
     }
     fn sync_directory(&mut self) -> Result<(), NcError> {
         if self.plant == Plant::NoDirectorySync || (self.plant == Plant::DirectorySyncOnlyWhenCreated && !self.created) {
@@ -223,10 +251,15 @@ impl Planted {
 
 impl Sink for Planted {
     fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
-        if self.failed && self.plant != Plant::PushesAfterAFailure {
+        let accepted = self.plant == Plant::PushesAfterAFailure || (recs.is_empty() && self.plant == Plant::EmptyPushAfterAFailure);
+        if self.failed && !accepted {
             return Err(self.refused());
         }
-        self.file.write_all(bytemuck::cast_slice(recs)).map_err(|e| NcError::io(self.path.display(), e))?;
+        if self.plant == Plant::WritesAfterFdatasync {
+            self.buffer.extend_from_slice(bytemuck::cast_slice(recs));
+        } else {
+            self.file.write_all(bytemuck::cast_slice(recs)).map_err(|e| NcError::io(self.path.display(), e))?;
+        }
         self.records += recs.len() as u64;
         self.pushed |= !recs.is_empty();
         Ok(())
@@ -235,6 +268,7 @@ impl Sink for Planted {
         if self.failed {
             return Err(self.refused());
         }
+        self.syncs += 1;
         let done = if self.plant == Plant::DirectoryBeforeFile {
             self.sync_directory().and_then(|()| self.sync_file())
         } else {
@@ -244,12 +278,17 @@ impl Sink for Planted {
             }
             file.and_then(|()| self.sync_directory())
         };
-        if done.is_err() && !matches!(self.plant, Plant::TriesAgainAfterAFailure | Plant::DoneMarkTooEarly) {
+        let forgets = matches!(self.plant, Plant::TriesAgainAfterAFailure | Plant::DoneMarkTooEarly) || (self.plant == Plant::RefusesOnlyAfterTheFirstSync && self.syncs > 1);
+        if done.is_err() && !forgets {
             self.failed = true;
         }
-        done.map(|()| self.records)
+        let less = self.plant == Plant::FirstSyncCountsOneLess && self.syncs == 1;
+        done.map(|()| self.records - less as u64)
     }
     fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
+        if self.failed && self.plant != Plant::TruncatesAfterAFailure {
+            return Err(self.refused());
+        }
         self.records = record_count;
         self.file.set_len(record_count * 128).map_err(|e| NcError::io(self.path.display(), e))
     }
@@ -304,8 +343,8 @@ fn every_sync_is_one_fdatasync_of_the_file(subject: Subject) -> Checked {
         let recs: Vec<WireRecord> = (0..push).map(|i| data(i + 1, 0)).collect();
         sink.push(&recs).unwrap();
         same("the count", sink.sync().map_err(|e| e.detail), Ok(count))?;
-        let on_file: Vec<String> = calls(&root).into_iter().filter(|c| c.ends_with("o/s.bin")).collect();
-        same(&format!("the calls on the file after a push of {push}"), on_file, vec!["fdatasync o/s.bin".to_owned()])?;
+        let on_file: Vec<(Call, u64)> = notes(&root).into_iter().filter(|n| n.file.ends_with("o/s.bin")).map(|n| (n.call, n.len)).collect();
+        same(&format!("the calls on the file, and its length, after a push of {push}"), on_file, vec![(Call::Fdatasync, count * 128)])?;
     }
     Ok(())
 }
@@ -350,7 +389,12 @@ fn a_link_is_followed_when_the_file_is_opened(subject: Subject) -> Checked {
     std::fs::remove_file(r.join("link/s.bin")).unwrap();
     symlink(r.join("other/s.bin"), r.join("link/s.bin")).unwrap();
     sink.sync().map_err(|e| e.detail)?;
-    same("the directory synced for a linked sink", on_directories(&r), vec!["fsync target".to_owned()])
+    same("the directory synced for a linked sink", on_directories(&r), vec!["fsync target".to_owned()])?;
+    // A link in the middle of the path.
+    symlink(r.join("target"), r.join("middle")).unwrap();
+    let mut sink = subject.open(&r.join("middle/s.bin")).unwrap();
+    sink.sync().map_err(|e| e.detail)?;
+    same("the directory synced behind a linked directory", on_directories(&r), vec!["fsync target".to_owned()])
 }
 
 /// The working directory belongs to the whole process.
@@ -375,35 +419,49 @@ fn a_relative_path_is_resolved_when_the_file_is_opened(subject: Subject) -> Chec
     same("the directory synced for a relative path", on_directories(&r), vec!["fsync first".to_owned()])
 }
 
-/// The call refused and the file it is on, relative to the root.
-const REFUSED: [(Call, &str); 2] = [(Call::Fdatasync, "o/s.bin"), (Call::Fsync, "o")];
+/// How many syncs succeed first, then the call refused and the file it is on, relative to the root.
+const REFUSED: [(u64, Call, &str); 3] = [(0, Call::Fdatasync, "o/s.bin"), (0, Call::Fsync, "o"), (1, Call::Fdatasync, "o/s.bin")];
+
+/// A sink at `path` with `good + 1` records of which `good` are synced, one sync each; the next sync meets the refusal.
+fn before_a_refusal(subject: Subject, path: &Path, good: u64) -> Result<Box<dyn Sink>, String> {
+    let mut sink = subject.open(path).unwrap();
+    for i in 0..good {
+        sink.push(&[data(i + 1, 0)]).unwrap();
+        sink.sync().map_err(|e| e.detail)?;
+    }
+    sink.push(&[data(good + 1, 0)]).unwrap();
+    Ok(sink)
+}
 
 fn a_refused_call_fails_the_sync_and_is_named(subject: Subject) -> Checked {
-    for (call, file) in REFUSED {
-        let root = root("refused", &["o"]);
-        let mut sink = subject.open(&root.join("o/s.bin")).unwrap();
-        sink.push(&[data(1, 0)]).unwrap();
+    for (good, call, file) in REFUSED {
+        let root = root("refused", &["o", "link"]);
+        // The file is named by the path the sink was given, the directory as it was resolved.
+        symlink(root.join("o/s.bin"), root.join("link/s.bin")).unwrap();
+        let mut sink = before_a_refusal(subject, &root.join("link/s.bin"), good)?;
         refuse_once(call, &root.join(file));
-        io_error(&format!("the sync with a refused {call:?}"), sink.sync(), Some(&root.join(file)))?;
+        let named = root.join(if call == Call::Fdatasync { "link/s.bin" } else { "o" });
+        io_error(&format!("sync {} with a refused {call:?}", good + 1), sink.sync(), Some(&named))?;
     }
     Ok(())
 }
 
 fn after_a_failed_sync_the_sink_refuses(subject: Subject) -> Checked {
-    for (call, file) in REFUSED {
+    for (good, call, file) in REFUSED {
         let root = root("refuses", &["o"]);
         let path = root.join("o/s.bin");
-        let mut sink = subject.open(&path).unwrap();
-        sink.push(&[data(1, 0)]).unwrap();
+        let mut sink = before_a_refusal(subject, &path, good)?;
         refuse_once(call, &root.join(file));
-        let what = |s: &str| format!("{s} after a refused {call:?}");
+        let what = |s: &str| format!("{s} after a refused {call:?} of sync {}", good + 1);
         io_error(&what("the sync"), sink.sync(), None)?;
         calls(&root);
         // The kernel would answer the next call with success.
-        io_error(&what("the second sync"), sink.sync(), None)?;
-        io_error(&what("a push"), sink.push(&[data(2, 0)]), None)?;
-        io_error(&what("the third sync"), sink.sync(), None)?;
-        same(&what("the length"), std::fs::metadata(&path).unwrap().len(), 128)?;
+        io_error(&what("the next sync"), sink.sync(), None)?;
+        io_error(&what("a push"), sink.push(&[data(9, 0)]), None)?;
+        io_error(&what("a push of nothing"), sink.push(&[]), None)?;
+        io_error(&what("a truncate"), sink.truncate(0), None)?;
+        io_error(&what("the last sync"), sink.sync(), None)?;
+        same(&what("the length"), std::fs::metadata(&path).unwrap().len(), 128 * (good + 1))?;
         same(&what("the calls"), calls(&root), vec![])?;
     }
     Ok(())
@@ -428,12 +486,28 @@ impl Drop for Unreadable {
 fn a_directory_that_cannot_be_opened_fails_the_opening_call(subject: Subject) -> Checked {
     let root = root("unreadable", &["o"]);
     let Some(dir) = Unreadable::new(root.join("o")) else {
-        eprintln!("unavailable: this user may read every directory, so an unreadable one is not checked");
+        // Not `eprintln!`, which the test runner hides when the test passes.
+        writeln!(std::io::stderr(), "unavailable: this user may read every directory, so NC-CORE-RT-117 is not checked").unwrap();
         return if matches!(subject, Subject::Planted(p) if p != Plant::None) { Err("not checked".into()) } else { Ok(()) };
     };
-    // `truncate` is the first call of a restore on a sink opened lazily.
-    let opened = subject.open(&dir.0.join("s.bin")).and_then(|mut sink| sink.truncate(0));
-    io_error("opening a file in an unreadable directory", opened, Some(&dir.0))
+    let path = dir.0.join("s.bin");
+    let Subject::OpenLazy = subject else {
+        return io_error("opening a file in an unreadable directory", subject.open(&path), Some(&dir.0));
+    };
+    for first in ["truncate", "push", "sync"] {
+        let mut sink = subject.open(&path).map_err(|e| e.detail)?;
+        for call in [first, "push", "sync"] {
+            let done = match call {
+                "truncate" => sink.truncate(0),
+                "push" => sink.push(&[data(1, 0)]),
+                _ => sink.sync().map(drop),
+            };
+            let named = (call == first).then_some(dir.0.as_path());
+            io_error(&format!("{call} of a lazy sink whose first call was {first}"), done, named)?;
+        }
+        same("the length", std::fs::metadata(&path).map_or(0, |m| m.len()), 0)?;
+    }
+    same("the calls", calls(&root), vec![])
 }
 
 fn holds(check: Check) {
@@ -472,6 +546,24 @@ fn the_directory_synced_does_not_follow_a_change_of_the_working_directory() {
     holds(a_relative_path_is_resolved_when_the_file_is_opened);
 }
 
+/// `open_lazy` opens nothing: a working directory changed before the first use moves the file and its directory alike.
+// @spec NC-CORE-RT-114
+#[test]
+fn a_lazy_sink_opens_its_file_and_its_directory_at_its_first_use() {
+    let r = root("lazy", &["first", "second"]);
+    {
+        let _lock = WORKING_DIRECTORY.lock().unwrap_or_else(|e| e.into_inner());
+        let before = std::env::current_dir().unwrap();
+        std::env::set_current_dir(r.join("first")).unwrap();
+        let mut sink = FileSink::open_lazy(Path::new("s.bin")).unwrap();
+        std::env::set_current_dir(r.join("second")).unwrap();
+        let used = sink.push(&[data(1, 0)]).and_then(|()| sink.sync());
+        std::env::set_current_dir(before).unwrap();
+        used.unwrap();
+    }
+    assert_eq!(calls(&r), ["fdatasync second/s.bin", "fsync second"]);
+}
+
 // @spec NC-CORE-RT-112
 #[test]
 fn a_sync_the_kernel_refuses_fails_and_names_the_file_or_the_directory() {
@@ -495,13 +587,23 @@ fn a_file_sink_in_a_directory_it_cannot_open_fails_when_it_opens_its_file() {
 #[test]
 fn every_planted_defect_fails_the_check_meant_for_it() {
     let table: [(Check, &[Plant]); 8] = [
-        (every_sync_is_one_fdatasync_of_the_file, &[Plant::NoDataSync, Plant::NoDataSyncWhenNothingWasPushed, Plant::FsyncInPlaceOfFdatasync]),
+        (every_sync_is_one_fdatasync_of_the_file, &[Plant::NoDataSync, Plant::NoDataSyncWhenNothingWasPushed, Plant::FsyncInPlaceOfFdatasync, Plant::WritesAfterFdatasync]),
         (the_first_sync_syncs_the_file_and_then_its_directory, &[Plant::NoDirectorySync, Plant::DirectorySyncOnlyWhenCreated, Plant::DirectoryBeforeFile]),
         (the_directory_is_synced_once, &[Plant::DirectorySyncEveryTime]),
         (a_link_is_followed_when_the_file_is_opened, &[Plant::DirectoryOfTheLink, Plant::DirectoryResolvedAtSync]),
         (a_relative_path_is_resolved_when_the_file_is_opened, &[Plant::DirectoryResolvedAtSync]),
-        (a_refused_call_fails_the_sync_and_is_named, &[Plant::DirectoryErrorSwallowed, Plant::ErrorNamesNothing]),
-        (after_a_failed_sync_the_sink_refuses, &[Plant::DoneMarkTooEarly, Plant::TriesAgainAfterAFailure, Plant::PushesAfterAFailure]),
+        (a_refused_call_fails_the_sync_and_is_named, &[Plant::DirectoryErrorSwallowed, Plant::ErrorNamesNothing, Plant::FileErrorNamesTheResolvedPath]),
+        (
+            after_a_failed_sync_the_sink_refuses,
+            &[
+                Plant::DoneMarkTooEarly,
+                Plant::TriesAgainAfterAFailure,
+                Plant::RefusesOnlyAfterTheFirstSync,
+                Plant::PushesAfterAFailure,
+                Plant::EmptyPushAfterAFailure,
+                Plant::TruncatesAfterAFailure,
+            ],
+        ),
         (a_directory_that_cannot_be_opened_fails_the_opening_call, &[Plant::UnreadableDirectoryIgnored, Plant::UnreadableDirectoryReportedAtSync]),
     ];
     for (check, plants) in table {
@@ -636,6 +738,10 @@ fn the_directory_sync_changes_no_byte_of_any_output() {
         for subject in [Subject::Open, Subject::OpenLazy] {
             assert!(outputs(subject) == want, "{partition:?}, {subject:?}");
         }
+        // The comparison sees a wrong count and a changed file.
+        for plant in [Plant::FirstSyncCountsOneLess, Plant::SyncAppendsARecord] {
+            assert!(outputs(Subject::Planted(plant)) != want, "{partition:?}, {plant:?}");
+        }
     }
 }
 
@@ -647,14 +753,12 @@ enum Fails {
     Sync(u64),
 }
 
-/// A sink in memory that fails once and notes how many storage operations had been made by then.
+/// A sink in memory that fails once: a sink that tried again would succeed.
 struct FailingSink {
     name: &'static str,
     fails: Option<Fails>,
     records: u64,
     syncs: u64,
-    storage: Arc<Mutex<common::storage::Control>>,
-    operations: Arc<Mutex<Option<usize>>>,
 }
 impl FailingSink {
     fn fail(&mut self, now: Fails) -> Result<(), NcError> {
@@ -662,7 +766,6 @@ impl FailingSink {
             return Ok(());
         }
         self.fails = None;
-        *self.operations.lock().unwrap() = Some(self.storage.lock().unwrap().log.len());
         Err(NcError::new("NC-E-IO", format!("{} refuses {now:?}", self.name)))
     }
 }
@@ -688,22 +791,36 @@ impl Sink for FailingSink {
     }
 }
 
-/// Runs `recs` with one sink failing as told. The error the run returned, the epochs it had committed by its report,
-/// the greatest epoch in the storage, and the storage operations made after the failure.
-fn run_with_a_failing_sink(recs: &[WireRecord], partition: &[usize], in_egress: bool, fails: Fails) -> (String, u64, u64, usize) {
+/// Runs the ingress bytes `input`, with a sink failing as told: in egress or not, and when. What the run returned, the
+/// greatest epoch in the storage, and the number of storage operations of the whole run.
+fn run_in_memory(input: &[u8], partition: &[usize], fails: Option<(bool, Fails)>) -> (Result<RunReport, NcError>, u64, usize) {
     let r = root("failing", &[]);
-    write_records(&r.join("in.bin"), recs);
+    std::fs::write(r.join("in.bin"), input).unwrap();
     let memory = MemStorage::default();
     let (storage, control) = Recording::new(memory.clone());
-    let operations = Arc::new(Mutex::new(None));
-    let sink = |name: &'static str, fails: Option<Fails>| Box::new(FailingSink { name, fails, records: 0, syncs: 0, storage: control.clone(), operations: operations.clone() });
-    let (egress, dlq) = (sink("egress", in_egress.then_some(fails)), sink("dlq", (!in_egress).then_some(fails)));
-    let e = run_over(&r.join("in.bin"), &r.join("sp"), partition, egress, dlq).storage(storage).build().unwrap().run().expect_err("a sink failed");
-    assert_eq!((e.code, e.exit_code), ("NC-E-IO", 74), "{e:?}");
+    let sink = |name: &'static str, egress: bool| {
+        let fails = fails.filter(|f| f.0 == egress).map(|f| f.1);
+        Box::new(FailingSink { name, fails, records: 0, syncs: 0 })
+    };
+    let ran = run_over(&r.join("in.bin"), &r.join("sp"), partition, sink("egress", true), sink("dlq", false)).storage(storage).build().unwrap().run();
     let committed = memory.files.lock().unwrap().values().filter_map(|f| validate_bytes(f).ok()).map(|h| h.epoch_id).max().unwrap_or(0);
-    let at_failure = operations.lock().unwrap().expect("the sink was asked to fail");
-    let after = control.lock().unwrap().log.len() - at_failure;
-    (e.detail, e.report.expect("the run had started").epochs_committed, committed, after)
+    let operations = control.lock().unwrap().log.len();
+    (ran, committed, operations)
+}
+
+/// The run over `input` returns the sink's error, has committed `epochs` epochs, and has made the storage operations
+/// of a run that ends after them and no other.
+fn ends_with_the_error_of_the_sink(input: &[u8], partition: &[usize], (in_egress, fails): (bool, Fails), epochs: u64) {
+    let what = format!("{partition:?}, in egress: {in_egress}, {fails:?}");
+    let until: Vec<WireRecord> = stream().into_iter().take(3 * epochs as usize).collect();
+    let (clean, committed, operations) = run_in_memory(bytemuck::cast_slice(&until), partition, None);
+    assert_eq!((clean.unwrap().epochs_committed, committed), (epochs, epochs), "{what}");
+    let (ran, committed, all) = run_in_memory(input, partition, Some((in_egress, fails)));
+    let e = ran.expect_err("a sink failed");
+    let name = if in_egress { "egress" } else { "dlq" };
+    assert_eq!((e.code, e.exit_code, e.detail.as_str()), ("NC-E-IO", 74, format!("{name} refuses {fails:?}").as_str()), "{what}");
+    assert_eq!((e.report.expect("the run had started").epochs_committed, committed), (epochs, epochs), "{what}");
+    assert_eq!(all, operations, "{what}: storage operations of the whole run");
 }
 
 /// At the first, second and fourth barrier: both creation commits and one in place.
@@ -713,33 +830,24 @@ fn a_push_or_sync_that_fails_at_a_checkpoint_ends_the_run_before_any_savepoint_o
     let recs: Vec<WireRecord> = stream().into_iter().chain([eos()]).collect();
     for partition in PARTITIONS {
         for epoch in [1, 2, 4] {
-            for (in_egress, name, fails) in [
-                (true, "egress", Fails::Push(10 * epoch)),
-                (true, "egress", Fails::Sync(epoch)),
-                (false, "dlq", Fails::Push(10 * epoch + 1)),
-                (false, "dlq", Fails::Sync(epoch)),
-            ] {
-                let got = run_with_a_failing_sink(&recs, partition, in_egress, fails);
-                assert_eq!(got, (format!("{name} refuses {fails:?}"), epoch - 1, epoch - 1, 0), "{partition:?}, epoch {epoch}, {name}, {fails:?}");
+            for fails in [(true, Fails::Push(10 * epoch)), (true, Fails::Sync(epoch)), (false, Fails::Push(10 * epoch + 1)), (false, Fails::Sync(epoch))] {
+                ends_with_the_error_of_the_sink(bytemuck::cast_slice(&recs), partition, fails, epoch - 1);
             }
         }
     }
 }
 
+/// With `END_OF_STREAM`, at a clean end of input, and with a partial record at the end, which alone would be
+/// `NC-E-INPUT-TRUNCATED`.
 // @spec NC-CORE-RT-118
 #[test]
 fn a_push_or_sync_that_fails_at_the_end_of_the_stream_is_the_error_of_the_run() {
-    for end in [Some(eos()), None] {
-        let recs: Vec<WireRecord> = stream().into_iter().chain(end).collect();
+    for end in [bytemuck::bytes_of(&eos()), &[], &[1; 50]] {
+        let recs = stream();
+        let input = [bytemuck::cast_slice(&recs), end].concat();
         for partition in PARTITIONS {
-            for (in_egress, name, fails) in [
-                (true, "egress", Fails::Push(90)),
-                (true, "egress", Fails::Sync(EPOCHS + 1)),
-                (false, "dlq", Fails::Push(91)),
-                (false, "dlq", Fails::Sync(EPOCHS + 1)),
-            ] {
-                let got = run_with_a_failing_sink(&recs, partition, in_egress, fails);
-                assert_eq!(got, (format!("{name} refuses {fails:?}"), EPOCHS, EPOCHS, 0), "{partition:?}, END_OF_STREAM: {}, {name}, {fails:?}", end.is_some());
+            for fails in [(true, Fails::Push(90)), (true, Fails::Sync(EPOCHS + 1)), (false, Fails::Push(91)), (false, Fails::Sync(EPOCHS + 1))] {
+                ends_with_the_error_of_the_sink(&input, partition, fails, EPOCHS);
             }
         }
     }
