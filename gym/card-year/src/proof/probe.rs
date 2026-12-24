@@ -6,11 +6,12 @@
 use super::args::EpochSelection;
 use super::check::{check_image, kept_epochs, stream_notes_of, CheckInput, CheckReport, StreamNotes, Violation};
 use super::epochs::{EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
-use super::image::Image;
+use super::image::{check_belongs, Image};
 use super::life::{Evidence, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex};
 use super::schedule::{drawn_cut, CLOSING_SYNC};
 use super::{rundir, ProofError};
+use crate::run::error::IMAGE_FOREIGN;
 use crate::run::{files, run_constants, Wrappers};
 use crate::settle::Settlement;
 use crate::wire::RunConstants;
@@ -263,9 +264,16 @@ fn cannot(what: impl std::fmt::Display) -> ! {
     std::process::exit(74)
 }
 
-/// Unwraps what the records return.
+/// Unwraps what the records return. An earlier image of another run is refused with its own code, not as evidence
+/// that cannot be written.
 fn recorded<T>(result: Result<T, ProofError>) -> T {
-    result.unwrap_or_else(|e| cannot(e.message))
+    result.unwrap_or_else(|e| {
+        if e.code == Some(IMAGE_FOREIGN) {
+            let _ = writeln!(std::io::stderr(), "{IMAGE_FOREIGN}: {}", e.message);
+            std::process::exit(e.exit);
+        }
+        cannot(e.message)
+    })
 }
 
 /// Sends `SIGKILL` to this process.
@@ -591,6 +599,7 @@ pub(crate) fn copy_image(from: &Path, to: &Path) -> std::io::Result<()> {
 /// The records of a run directory: `epochs.tsv`, `images/`, and the invariant checker.
 struct RunRecords {
     dir: PathBuf,
+    manifest: Manifest,
     constants: RunConstants,
     well_formed: bool,
     writer: Option<EpochsWriter>,
@@ -618,9 +627,9 @@ fn image_of(path: &Path, epoch_id: u64) -> Result<Image, ProofError> {
 
 /// Epoch and slots of the latest image before `epoch_id` that a run directory holds, in `images/` or in the savepoint
 /// pair. A savepoint file may be torn by a kill, and is then none; a kept image is never torn (PROOF-423), so a damaged
-/// one is an error.
-// @spec NC-GYM-CARD-PROOF-185
-fn latest_before(dir: &Path, epoch_id: u64) -> Result<Option<(u64, Vec<u8>)>, ProofError> {
+/// one is an error, and so is one of another run.
+// @spec NC-GYM-CARD-PROOF-185, NC-GYM-CARD-PROOF-754
+fn latest_before(dir: &Path, manifest: &Manifest, epoch_id: u64) -> Result<Option<(u64, Vec<u8>)>, ProofError> {
     let mut latest: Option<Image> = None;
     for file in [files::IMAGE_A, files::IMAGE_B] {
         if let Some(Ok(image)) = Image::read(&dir.join(file))? {
@@ -633,6 +642,9 @@ fn latest_before(dir: &Path, epoch_id: u64) -> Result<Option<(u64, Vec<u8>)>, Pr
     let in_pair = latest.as_ref().map_or(0, |l| l.header.epoch_id);
     if let Some(kept) = kept_epochs(dir)?.into_iter().rfind(|&e| in_pair < e && e < epoch_id) {
         latest = Some(image_of(&rundir::image_path(dir, kept), kept)?);
+    }
+    if let Some(image) = &latest {
+        check_belongs(image, manifest)?;
     }
     Ok(latest.map(|image| (image.header.epoch_id, image.slots)))
 }
@@ -674,7 +686,7 @@ impl Records for RunRecords {
     fn check(&mut self, image: &Path, header: &SavepointHeader) -> Result<CheckReport, ProofError> {
         let read = image_of(image, header.epoch_id)?;
         if self.previous.is_none() {
-            self.previous = latest_before(&self.dir, header.epoch_id)?;
+            self.previous = latest_before(&self.dir, &self.manifest, header.epoch_id)?;
         }
         if self.notes.is_none() {
             self.notes = Some(stream_notes_of(&self.dir, &self.constants)?);
@@ -708,6 +720,7 @@ impl Probe {
     pub fn new(dir: &Path, manifest: &Manifest, options: ProbeOptions) -> Result<Probe, ProofError> {
         let records = RunRecords {
             dir: dir.to_path_buf(),
+            manifest: manifest.clone(),
             constants: run_constants(manifest)?,
             well_formed: manifest.kind() == Kind::WellFormed,
             writer: None,

@@ -254,6 +254,51 @@ fn run_checks_a_restored_epoch_without_a_line_goes_on_after_a_violation_and_name
     assert_eq!(read(&newest(&d)).0.epoch_id, EPOCHS);
 }
 
+/// A directory as a kill leaves it between installing epoch 3 and writing its line, whose savepoint pair holds no
+/// earlier image, so that the first check takes the one in `images/`.
+// @spec NC-GYM-CARD-PROOF-754
+#[test]
+fn run_with_check_invariants_refuses_an_earlier_image_of_another_run_and_judges_nothing_by_it() {
+    let from = finished("foreign-earlier");
+    let (h, slots) = read(&kept(&from, 3));
+    let (h2, slots2) = read(&kept(&from, 2));
+    let mut other_tag = slots2.clone();
+    other_tag[0] ^= 1;
+    let mut no_tag = slots2.clone();
+    no_tag[..8].fill(0);
+    let cases: [(&str, u16, &[u8], bool); 6] = [
+        ("own", PROFILE, &slots2, true),
+        ("untagged", PROFILE, &no_tag, true),
+        ("one-slot", PROFILE, &slots2[..64], false),
+        ("one-less", PROFILE, &slots2[..slots2.len() - 64], false),
+        ("profile", PROFILE + 1, &slots2, false),
+        ("tag", PROFILE, &other_tag, false),
+    ];
+    for (name, profile, earlier, accepted) in cases {
+        let d = from.with_file_name(name);
+        std::fs::create_dir_all(d.join("images")).unwrap();
+        for file in ["ingress.bin", "ingress.manifest"] {
+            std::fs::copy(from.join(file), d.join(file)).unwrap();
+        }
+        write(&d.join("sp.a"), &h, PROFILE, &slots);
+        write(&kept(&d, 2), &h2, profile, earlier);
+        for (file, records) in [("egress.bin", h.egress_record_offset), ("dlq.bin", h.dlq_record_offset)] {
+            let bytes = std::fs::read(from.join(file)).unwrap();
+            std::fs::write(d.join(file), &bytes[..records as usize * 128]).unwrap();
+        }
+        let o = card(&["run", "--dir", s(&d), "--check-invariants"]);
+        let all = text(&o);
+        if accepted {
+            // Epochs 3 to 9 of 9 were checked, V18 at each of them.
+            ends(&o, 2);
+            assert!(checked_line(&o).contains("7 of 9 epochs") && !all.contains("V18"), "{name}: {all}");
+        } else {
+            assert!(!all.contains("panicked"), "{name}: {all}");
+            refuses(&o, 65, "CARD-E-IMAGE-FOREIGN");
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-196
 #[test]
 fn a_kill_run_counts_the_epochs_checked_by_all_its_lives_together() {

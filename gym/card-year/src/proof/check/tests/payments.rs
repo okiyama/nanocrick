@@ -419,6 +419,28 @@ fn v20_judges_the_mark_on_the_ledger_exactly_after_the_due_day_and_by_what_the_t
     assert_eq!(v20(&t.with(t.ledger(0), ledger2::PAST_DUE, 1)), [(t.ledger(0), "past_due")]);
 }
 
+/// Where a damaged table contradicts itself no mark is right, and the reason given has to be the true one.
+// @spec NC-GYM-CARD-PROOF-187, NC-GYM-CARD-RULES-INV-031
+#[test]
+fn v20_says_that_no_mark_fits_when_the_table_contradicts_itself_and_names_no_cause_that_is_not_there() {
+    let t = marked();
+    let (l, s) = (t.ledger(1), t.statement(1, 0));
+    // The last step ended the due day, and the count of closed days denies it; the minimum is 2,000.
+    let denied = t.with(0, world::DAYS_CLOSED, 45);
+    // Nothing was due, and less than nothing was paid.
+    let mut nothing = t.with(s, stmt2::MINIMUM, 0);
+    nothing.put(l, ledger2::PAYMENTS, -1);
+    for t in [denied, nothing] {
+        for mark in [0, 1] {
+            let report = t.with(l, ledger2::PAST_DUE, mark).check(None, false, None);
+            let v20: Vec<&Violation> = report.violations.iter().filter(|x| x.invariant == v(20)).collect();
+            assert_eq!(v20.len(), 1, "{v20:?}");
+            assert_eq!((v20[0].slot, v20[0].field, v20[0].found.as_str()), (l, "past_due", mark.to_string().as_str()));
+            assert_eq!(v20[0].expected, "no value: the credits miss the minimum, and the table does not allow a mark");
+        }
+    }
+}
+
 /// The end of the greatest due day a slot can hold lies far beyond a `u64` of nanoseconds.
 // @spec NC-GYM-CARD-RULES-INV-031
 #[test]
