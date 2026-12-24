@@ -45,7 +45,7 @@ pub fn finished(which: usize) -> &'static (PathBuf, Ended) {
     })
 }
 
-pub fn copy(from: &Path, name: &str) -> PathBuf {
+fn copy(from: &Path, name: &str) -> PathBuf {
     let to = scratch(name);
     copy_tree(from, &to);
     to
@@ -72,7 +72,7 @@ fn checkpoints(dir: &Path) -> Vec<(u64, u64)> {
 }
 
 /// The lines of `epochs.tsv` of one kind, split into fields.
-pub fn tsv(dir: &Path, kind: &str) -> Vec<Vec<String>> {
+fn tsv(dir: &Path, kind: &str) -> Vec<Vec<String>> {
     let all = text(dir.join("epochs.tsv"));
     all.lines().filter(|l| l.split('\t').next() == Some(kind)).map(|l| l.split('\t').map(str::to_owned).collect()).collect()
 }
@@ -338,7 +338,7 @@ fn a_life_runs_while_another_process_holds_the_command_lock() {
 // ---- what a run prints and leaves ----
 
 /// The lines `responses` to `world`, computed here from the bytes of an export by the tables of `rules-design.md`.
-pub fn state_lines(export: &[u8], p: &WorldParams, c: usize) -> String {
+fn state_lines(export: &[u8], p: &WorldParams, c: usize) -> String {
     let (a, n) = (p.accounts as usize, p.approvals_per_account as usize);
     let slot = |i: usize| &export[4_096 + 64 * i..4_096 + 64 * (i + 1)];
     let long = |i: usize, at: usize| i64::from_le_bytes(slot(i)[at..at + 8].try_into().unwrap());

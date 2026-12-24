@@ -384,7 +384,7 @@ fn flags_whose_values_other_leaves_read_are_read_into_their_fields() {
     assert_parses("generate --fixture hostile-short", generate(WorldChoice::Fixture("hostile-short".into())));
     // Every parameter line of the manifest is a flag: each line of `year`, given as flags over `slice`, makes `year`.
     let flags: String = WorldParams::year().lines().lines().map(|l| l.split_once(" = ").unwrap()).map(|(n, v)| format!(" --{} {v}", n.replace('_', "-"))).collect();
-    assert_parses(&format!("generate{flags}"), generate(choice("slice", &WorldParams::year())));
+    assert_parses(&format!("generate{flags} --rules-version 2"), generate(choice("slice", &WorldParams::year())));
 
     let texts = ["commit:17:9:57@2,1/b7/r2/v1+311,45,0x9f3c61d2a7b80e14", "finish@1,2/b64/r4/v0+0,77,0x03d1b2c4e5f60718"];
     let plans = texts.iter().map(|t| Plan::parse(t).unwrap()).collect();

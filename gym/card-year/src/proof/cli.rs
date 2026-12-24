@@ -9,7 +9,7 @@ use super::common::{decimal, print, unhex};
 use super::plan::Plan;
 use super::{CommandEnd, ProofError, Scale, Suite};
 use crate::run::Topology;
-use crate::world::{MutationRequest, WorldParams};
+use crate::world::{MutationRequest, WorldParams, PAYMENT_SETTINGS};
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -30,7 +30,8 @@ usage:
   card-year measure --results FILE [--world slice|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]
 
   DIR       a run directory; generate and run default to target/card-year/<name>-<digits>
-  WORLD     --world slice|year, any parameter below, or --fixture NAME; default slice
+  WORLD     --world slice|year|payments, --rules-version 1|2 and any parameter below, or --fixture NAME;
+            default slice, at the rules version of the set
   TOPOLOGY  --partition A,B,...  --batch N  --ring N  --verify-ownership
   LIST      epoch ids separated by commas
   SEED      16 lowercase hexadecimal digits without a prefix, as a manifest writes them
@@ -40,7 +41,8 @@ usage:
 
   --fresh   removes the results of earlier runs of the directory, once every check has passed
 
-world parameters, each with a value as a manifest writes it (--seed takes a SEED):
+world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last seven are
+payment settings and need rules version 2:
 ";
 
 /// The usage text. It names neither `life`, `timed-life` nor `--pause-at` (PROOF-013).
@@ -49,11 +51,12 @@ pub fn usage() -> String {
     USAGE.to_owned() + &parameters().map(|(_, flag)| format!("  {flag}\n")).collect::<String>()
 }
 
-/// Every world parameter: its name in a manifest and its flag, in the order of the manifest's lines.
+/// Every world parameter, those of rules version 2 included: its name in a manifest and its flag, in the order of the
+/// manifest's lines.
 fn parameters() -> impl Iterator<Item = (String, String)> {
     let lines = WorldParams::slice().lines();
     let names: Vec<String> = lines.lines().filter_map(|line| Some(line.split_once(" = ")?.0.to_owned())).collect();
-    names.into_iter().map(|name| (name.clone(), format!("--{}", name.replace('_', "-"))))
+    names.into_iter().chain(PAYMENT_SETTINGS.map(str::to_owned)).map(|name| (name.clone(), format!("--{}", name.replace('_', "-"))))
 }
 
 /// The arguments after the command's name, read from left to right.
@@ -128,6 +131,7 @@ fn positional(command: &str, argument: &str, path: &mut Option<PathBuf>) -> Resu
 struct WorldFlags {
     world: Option<String>,
     fixture: Option<String>,
+    rules_version: Option<u32>,
     parameters: Vec<(String, String)>,
 }
 
@@ -137,6 +141,14 @@ impl WorldFlags {
         match flag {
             "--world" => once(&mut self.world, flag, rest.value(flag)?.to_owned())?,
             "--fixture" => once(&mut self.fixture, flag, rest.value(flag)?.to_owned())?,
+            "--rules-version" => {
+                let version = match rest.value(flag)? {
+                    "1" => 1,
+                    "2" => 2,
+                    other => return Err(ProofError::usage(format!("{flag}: {other:?} is neither 1 nor 2"))),
+                };
+                once(&mut self.rules_version, flag, version)?;
+            }
             _ => {
                 let Some((name, _)) = parameters().find(|(_, known)| known == flag) else { return Ok(false) };
                 if self.parameters.iter().any(|(given, _)| *given == name) {
@@ -147,24 +159,30 @@ impl WorldFlags {
         }
         Ok(true)
     }
-    /// The choice. The named set is the start wherever it stands on the line.
+    /// The choice. The named set is the start and the rules version comes next, wherever they stand on the line: only
+    /// version 2 has payment settings, so one at version 1 is refused here (PROOF-648, PROOF-654).
+    // @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576, NC-GYM-CARD-PROOF-577, NC-GYM-CARD-PROOF-647, NC-GYM-CARD-PROOF-648, NC-GYM-CARD-PROOF-654
     fn choice(self) -> Result<WorldChoice, ProofError> {
         if let Some(name) = self.fixture {
-            if self.world.is_some() || !self.parameters.is_empty() {
-                return Err(ProofError::usage("--fixture names a whole stream; it excludes --world and the world parameters"));
+            if self.world.is_some() || self.rules_version.is_some() || !self.parameters.is_empty() {
+                return Err(ProofError::usage("--fixture names a whole stream; it excludes --world, --rules-version and the world parameters"));
             }
             super::generate_cmd::fixture(&name)?;
             return Ok(WorldChoice::Fixture(name));
         }
-        if self.world.is_none() && self.parameters.is_empty() {
+        if self.world.is_none() && self.rules_version.is_none() && self.parameters.is_empty() {
             return Ok(WorldChoice::Unspecified);
         }
         let name = self.world.unwrap_or_else(|| "slice".to_owned());
         let mut params = match &*name {
             "slice" => WorldParams::slice(),
             "year" => WorldParams::year(),
-            _ => return Err(ProofError::usage(format!("--world: {name:?} is neither slice nor year"))),
+            "payments" => WorldParams::payments(),
+            _ => return Err(ProofError::usage(format!("--world: {name:?} is not slice, year or payments"))),
         };
+        if let Some(version) = self.rules_version {
+            params.set_rules_version(version)?;
+        }
         for (parameter, value) in &self.parameters {
             params.set(parameter, value)?;
         }

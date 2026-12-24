@@ -1,6 +1,6 @@
 // lane: proof-core
 //! What rules version 2 adds to the commands (`proof-design.md` §2, §4), and that version 1 shows none of it. A test
-//! that needs the version-2 code of a sibling lane is ignored under that lane's name.
+//! that needs work of a sibling lane is ignored under that lane's name.
 use crate::args::{refused_before_anything_exists, split};
 use crate::inputs::{beside, slots, AT, LINES};
 use crate::pipeline::{finished, read, refused_rows, stream, text, Prepare, HOSTILE, SHORT};
@@ -83,7 +83,6 @@ fn rules_version_1_names_the_stream_that_the_set_slice_has_without_the_flag() {
 
 // @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576
 #[test]
-#[ignore = "needs lanes world-params, world-gen, wire"]
 fn generate_and_run_make_a_stream_of_the_version_asked_for_or_else_of_the_set() {
     let parent = scratch("version-2-stream");
     for (i, (line, version)) in [
@@ -143,7 +142,6 @@ fn the_flag_rules_version_alone_names_the_set_slice_and_its_place_on_the_line_do
 
 // @spec NC-GYM-CARD-PROOF-576, NC-GYM-CARD-PROOF-648
 #[test]
-#[ignore = "needs lane world-params"]
 fn payment_settings_are_read_under_version_2_wherever_the_version_stands() {
     let mut want = WorldParams::slice();
     want.set_rules_version(2).unwrap();
@@ -165,7 +163,7 @@ fn payment_settings_are_read_under_version_2_wherever_the_version_stands() {
     assert_eq!(params("generate --world payments --rules-version 1"), ("payments".to_owned(), one));
 }
 
-// @spec NC-GYM-CARD-PROOF-654
+// @spec NC-GYM-CARD-PROOF-654, NC-GYM-CARD-PROOF-648
 #[test]
 fn a_payment_flag_at_version_1_is_refused_as_such_before_anything_exists() {
     for flag in PAYMENT_FLAGS {
@@ -179,8 +177,27 @@ fn a_payment_flag_at_version_1_is_refused_as_such_before_anything_exists() {
             }
         }
     }
+    // The version is lowered before the setting is read, so the setting is refused and not dropped.
+    for command in ["generate", "run"] {
+        for line in ["--world payments --payment-stop-max 3 --rules-version 1", "--rules-version 1 --payment-stop-max 3 --world payments"] {
+            let (exit, message) = choice(&format!("{command} {line}")).unwrap_err();
+            assert!(exit == 64 && message.replace('_', "-").contains("payment-stop-max"), "{command} {line}: {exit} {message}");
+        }
+    }
     let lines = ["generate --payment-stop-max 3 --dir d", "run --payment-stop-max 3 --dir d", "generate --payer-classes full:1", "run --rules-version 1 --payer-classes full:1"];
     refused_before_anything_exists("payment-flag", &lines);
+}
+
+// @spec NC-GYM-CARD-PROOF-654
+#[test]
+fn a_payment_flag_given_twice_or_without_a_value_is_a_usage_error() {
+    for flag in PAYMENT_FLAGS {
+        let name = flag.split(' ').next().unwrap();
+        for (line, why) in [(format!("{flag} {flag}"), "twice"), (name.to_owned(), "needs a value")] {
+            let (exit, message) = choice(&format!("generate --rules-version 2 {line}")).unwrap_err();
+            assert!(exit == 64 && message.contains(name) && message.contains(why), "{line}: {exit} {message}");
+        }
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576
@@ -197,7 +214,6 @@ fn the_usage_text_names_the_version_flag_the_three_sets_and_every_payment_flag()
 
 // @spec NC-GYM-CARD-PROOF-004
 #[test]
-#[ignore = "needs lane world-params"]
 fn the_default_directory_name_of_version_2_hashes_the_version_line_too() {
     let mut slice = WorldParams::slice();
     slice.set_rules_version(2).unwrap();
@@ -258,7 +274,6 @@ fn run_with_a_rules_version_refuses_a_directory_that_holds_another_stream() {
 
 // @spec NC-GYM-CARD-PROOF-646, NC-GYM-CARD-PROOF-048
 #[test]
-#[ignore = "needs lane world-params"]
 fn run_with_rules_version_2_refuses_a_directory_that_holds_a_stream_of_version_1() {
     let nothing: Prepare = |_| ();
     refused_rows("refused-version-2", &[
@@ -392,10 +407,9 @@ fn the_counts_of_version_1_have_no_payment_lines_whatever_their_bytes_hold() {
     assert_eq!((counts.payments.clone(), counts.render().as_str()), (None, LINES));
 }
 
-// FORK: a mark on a statement slot that is not cut is not counted, as such a slot is no statement.
+// A statement is a slot that has been cut; what another slot holds counts nowhere. A ledger is past due at 1 only.
 // @spec NC-GYM-CARD-PROOF-583, NC-GYM-CARD-PROOF-584
 #[test]
-#[ignore = "needs lane wire"]
 fn the_payment_counts_of_version_2_are_sums_over_cut_statements_and_ledgers() {
     let window = 1u64 << 47;
     let image = image_with(&[
@@ -405,6 +419,7 @@ fn the_payment_counts_of_version_2_are_sums_over_cut_statements_and_ledgers() {
         (4, 48, &10i64.to_le_bytes()),
         (6, 48, &200i64.to_le_bytes()),
         (5, 56, &[1]),
+        (6, 56, &[2]),
         (9, 48, &5_000_000_000i64.to_le_bytes()),
         (9, 44, &u32::MAX.to_le_bytes()),
         (10, 44, &u32::MAX.to_le_bytes()),
@@ -422,10 +437,10 @@ fn the_payment_counts_of_version_2_are_sums_over_cut_statements_and_ledgers() {
 }
 
 // Everything is computed again from the files, by code of this test.
+// @spec NC-GYM-CARD-PROOF-047, NC-GYM-CARD-PROOF-048, NC-GYM-CARD-PROOF-646
 // @spec NC-GYM-CARD-PROOF-579, NC-GYM-CARD-PROOF-580, NC-GYM-CARD-PROOF-582, NC-GYM-CARD-PROOF-583
 // @spec NC-GYM-CARD-PROOF-584, NC-GYM-CARD-PROOF-585
 #[test]
-#[ignore = "needs lanes world-params, world-gen, wire, ops, settle, run"]
 fn a_finished_run_of_version_2_prints_what_its_files_say_and_the_digest_of_version_1() {
     let dir = scratch("version-2-run");
     let e = on_dir(&dir, "run --world payments --dir {}");
@@ -468,13 +483,25 @@ fn a_finished_run_of_version_2_prints_what_its_files_say_and_the_digest_of_versi
         let mark = if s[41] & 1 == 1 { " PAST_DUE" } else { "" };
         assert!(line.ends_with(&format!(", payments {}, minimum due {}{mark}", number(s, 48, 8), number(s, 44, 4))), "{line}");
     }
+
+    // The directory's own stream is run without a flag that names one, and refused for the other version.
+    let start = |t: &str| t.lines().filter(|l| !l.starts_with("start ")).map(str::to_owned).collect::<Vec<_>>();
+    let again = on_dir(&dir, "run --dir {}");
+    assert_eq!((again.code, start(&again.out)), (Some(0), start(&e.out)), "{again:?}");
+    let before = tree_but_locks(&dir);
+    for line in ["run --dir {} --rules-version 1", "run --dir {} --world payments --rules-version 1"] {
+        let refused = on_dir(&dir, line);
+        assert_eq!((refused.code, refused.out.as_str()), (Some(65), ""), "{line}: {refused:?}");
+        assert!(refused.last_error_line().contains("CARD-E-STREAM-DIFFERS"), "{line}: {refused:?}");
+        assert_eq!(tree_but_locks(&dir), before, "{line}");
+    }
 }
 
 // ---- lines that bind files of other lanes ----
 
 // @spec NC-GYM-CARD-PROOF-407
 #[test]
-#[ignore = "needs lane proof-suites"]
+#[ignore = "needs the lane of the engine attacks"]
 fn the_breaks_that_must_be_recorded_include_an_image_of_epoch_0_resumed() {
     assert!(evidence::ENGINE_BREAKS.iter().any(|(what, _)| *what == "an image of epoch 0 resumed"));
     let breaks = text(Path::new(env!("CARGO_MANIFEST_DIR")).join("BREAKS.md"));
@@ -497,7 +524,6 @@ fn sources(dir: &Path, into: &mut Vec<String>) {
 // must have both.
 // @spec NC-GYM-CARD-PROOF-667
 #[test]
-#[ignore = "needs lanes world-params, world-gen"]
 fn every_line_of_the_world_leaf_at_scale_release_has_an_ignored_test_that_the_release_filter_finds() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let specs = text(root.join("../../docs/intent/gym/card-year/world/world-specs.md"));
@@ -512,8 +538,8 @@ fn every_line_of_the_world_leaf_at_scale_release_has_an_ignored_test_that_the_re
         for source in &all {
             let lines: Vec<&str> = source.lines().map(str::trim).collect();
             for (at, _) in lines.iter().enumerate().filter(|(_, l)| l.starts_with("// @spec ") && l.split([' ', ',']).any(|word| word == id)) {
-                // From the annotation to the function it stands on. One on an implementation has no `#[test]`.
-                let head: Vec<&str> = lines[at..].iter().copied().take_while(|l| !l.contains("fn ")).collect();
+                // From the annotation to the function it stands on; an empty line ends an item that is none. One on an implementation has no `#[test]`.
+                let head: Vec<&str> = lines[at..].iter().copied().take_while(|l| !l.is_empty() && !l.contains("fn ")).collect();
                 if head.contains(&"#[test]") {
                     let name = lines[at + head.len()];
                     assert!(name.contains("scale_release") && head.iter().any(|l| l.starts_with("#[ignore")), "{id}: {name}");
