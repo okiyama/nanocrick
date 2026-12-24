@@ -1235,6 +1235,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Floor of an assertion without a condition** | The number of times the suite has to make it: the cases for most, the streams for `cell-count` and `ingress-equal` of `matrix` (for the latter those with committed goldens), the barriers for `invariants`, one for the unmutated copy of `mutants` | The number of cases for every assertion | An assertion that is made once for a stream, a barrier or a suite could never reach a floor of all cases, and one made several times for a case would be allowed to be skipped. |
 | **Lines in which a resumed run may differ** | `start`, `checked`, `skipped` and `kept` | The same without `skipped` | A resumed run checks only the epochs of its own process, so the number of epochs at which an invariant was evaluated can differ too. |
 | **Internal names kept out of the usage text** | `life`, `timed-life` and `--pause-at` | `life` and `--pause-at` alone | `timed-life` is started only by `measure` and is no more meant for a user than `life`. |
+| **A panic while a suite prepares a stream** | It belongs to no case: the command ends with exit status 101 and no report (§13.2) | The cases of that stream fail, as they do after an error at the same place | A case is what has a result, and a panic counts as a failed case only inside one. Turning a panic of the preparation into failed cases takes a guard around every preparation and a test for each. |
 
 ## 16. Open questions and requests to other segments
 

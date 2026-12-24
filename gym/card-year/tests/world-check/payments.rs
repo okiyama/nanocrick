@@ -152,7 +152,6 @@ fn the_clean_hand_written_stream_with_payments_breaks_no_property() {
 
 // @spec NC-GYM-CARD-WORLD-106
 #[test]
-#[ignore = "needs lane world-gen"]
 fn a_generated_stream_with_payments_breaks_no_property() {
     let dir = scratch("generated-payments");
     let _ = std::fs::remove_dir_all(&dir);
