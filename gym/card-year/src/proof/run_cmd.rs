@@ -12,7 +12,7 @@ use super::probe::ProbeOptions;
 use super::rundir::{self, DirOps, OsDir};
 use super::{generate_cmd, image, parent, CommandEnd, ProofError};
 use crate::run::error::IMAGE_UNTAGGED;
-use crate::run::{check_inputs, files, lock_dir, start, EndCheck, EndValue, Expected, Options, Outcome, ResumePoint, Verdict};
+use crate::run::{check_inputs, files, lock_dir, start, EndValue, Expected, Options, Outcome, ResumePoint, Verdict};
 use crate::wire::record;
 use crate::world::{Derivation, Kind, Manifest};
 use nanocrick::abi::status;
