@@ -78,6 +78,8 @@ enum Fault {
     NeverCommits,
     /// Every life dies before its restore ends when the kill waits for a commit.
     DiesWaiting,
+    /// Every life has finished the stream when the kill that waits for a commit comes.
+    FinishesWaiting,
     /// A life that finished before its kill has left no line of its restore.
     LateWithoutLifeLine,
     /// A restore cut short has emptied the older image file.
@@ -174,6 +176,10 @@ impl Lives for Script {
         }
         if self.fault == Fault::DiesWaiting {
             return Ok(Ending::Killed);
+        }
+        if self.fault == Fault::FinishesWaiting {
+            self.life(self.length);
+            return Ok(Ending::Finished);
         }
         // A life from the last epoch has nothing left to commit.
         let ending = if self.committed == self.length { Ending::Finished } else { Ending::Killed };
@@ -642,6 +648,24 @@ fn one_check_below_the_floor_of_a_rules_version_fails_the_suite_however_many_the
             assert_eq!((count.evaluated, count.floor), (floor - 1, floor), "{name}");
         }
     }
+}
+
+// The waiting life goes on from the last epoch, gives the third resume point and finishes. The directory is emptied, and
+// a finishing life there would follow no kill.
+// @spec NC-GYM-CARD-PROOF-367, NC-GYM-CARD-PROOF-918, NC-GYM-CARD-PROOF-1126, NC-GYM-CARD-PROOF-1129, NC-GYM-CARD-PROOF-1130
+#[test]
+fn a_run_whose_last_number_came_from_a_life_that_finished_goes_on_until_a_kill_lands_and_then_finishes() {
+    let mut steps = vec![Commits(6), Commits(0), Commits(0)];
+    steps.extend([BeforeRestore; 7]);
+    let (result, script) = run(&steps, Fault::None);
+    assert_eq!(result.failures, Vec::<String>::new());
+    assert_eq!((script.waits, script.clears, result.waited, script.finished), (2, 1, 1, 1));
+    assert_eq!((count(&result, RESUME_POINT), count(&result, NEXT_EPOCH)), ((4, 0), (1, 0)), "the finishing life resumed");
+
+    let (result, script) = run(&steps, Fault::FinishesWaiting);
+    assert_eq!((result.drawn, script.waits, script.finished), (100, 90, 0));
+    assert_eq!(failed(&result), BTreeSet::from([OFTEN_ENOUGH]));
+    assert!(result.failures.iter().any(|f| f.contains("dense-1") && f.contains("no kill landed after")), "{:?}", result.failures);
 }
 
 // The same runs are made at every scale, so the numbers are the same.
