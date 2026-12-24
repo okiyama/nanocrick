@@ -210,13 +210,13 @@ fn one_case_runs_alone_and_the_cases_left_out_do_not_fail_it() {
 // Against a binary that does nothing, no round of N11(b) can come out right.
 // @spec NC-GYM-CARD-PROOF-525
 #[test]
-#[ignore = "waits for lane proof-evidence: the filter also takes the suite's line 'no round of two processes started at once was made', which is no failed round"]
 fn a_failed_round_of_two_processes_started_at_once_is_marked_not_replayable() {
     let dir = scratch("tier-rounds");
     executable(&dir.join("card-year"), "exit 0\n");
     let context = SuiteContext { scale: Scale::Fast, binary: dir.join("card-year"), scratch: dir, case: None };
     let report = engine_attacks::engine(&context).unwrap();
-    let rounds: Vec<&String> = report.failures.iter().filter(|f| f.contains("at once") && f.contains("card-year attack engine")).collect();
+    // `no round … was made` tells of rounds that did not take place, and none of those failed.
+    let rounds: Vec<&String> = report.failures.iter().filter(|f| f.contains("at once") && !f.contains("no round of two processes")).collect();
     assert!(!rounds.is_empty(), "{}", report.render());
     assert!(rounds.iter().all(|f| f.contains("not replayable")), "{rounds:?}");
 }
