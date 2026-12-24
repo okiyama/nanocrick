@@ -7,7 +7,7 @@ use super::fixtures::{fixture, make, Fixture};
 use super::life::{Evidence, Phase};
 use super::parent::{assertion, barrier_list, equals_oracle, kill_run_with, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
-use super::pool::run_cases;
+use super::pool::{guarded, run_cases};
 use super::predict::Barrier;
 use super::scale::constants;
 use super::schedule::CommitKind;
@@ -325,7 +325,7 @@ fn killed_at_rest(run: &mut KillRun) {
 /// Runs the cases and enters each in the report. The runs that ended come back with their streams.
 fn run_all(report: &mut SuiteReport, cases: Vec<KillCase>, run: impl Fn(&KillCase) -> Result<KillRun, ProofError> + Sync) -> Vec<(&'static str, KillRun)> {
     let mut runs = Vec::new();
-    for (id, stream, result) in run_in_turn(cases, |case| (case.id(), case.stream, run(&case))) {
+    for (id, stream, result) in run_in_turn(cases, |case| (case.id(), case.stream, guarded(|| run(&case)))) {
         match result {
             Ok(run) => {
                 tally(report, &id, &run);

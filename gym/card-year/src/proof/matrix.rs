@@ -188,7 +188,7 @@ fn on_threads<C: Send>(cases: Vec<C>, run: &(dyn Fn(C) -> Ran<C> + Sync)) -> Vec
 
 /// Runs each cell under its own topology.
 fn run_cells(cells: Vec<Cell>, pool: Pool<Cell>, run: &(dyn Fn(&Topology) -> Result<Observed, ProofError> + Sync)) -> Vec<Ran<Cell>> {
-    pool(cells, &|cell| (cell, run(&cell.topology())))
+    pool(cells, &|cell| (cell, pool::guarded(|| run(&cell.topology()))))
 }
 
 /// Why the outputs of a case are not the expected ones, `None` when they are.
@@ -335,7 +335,7 @@ pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
             let wrong = wrong_cell_count(name, scale, ran.len());
             report.assert("cell-count", wrong.is_none(), || wrong.unwrap_or_default());
         }
-        let ran = on_threads(processes, &|partition| (partition, as_process(&stream, partition, context)));
+        let ran = on_threads(processes, &|partition| (partition, pool::guarded(|| as_process(&stream, partition, context))));
         enter(&mut report, "processes-equal", name, &expected, &ran, process_name, process_topology);
     }
     match &context.case {
@@ -550,6 +550,22 @@ mod tests {
     fn a_cell_that_ends_with_an_error_fails_with_the_text_of_the_error() {
         let failure = case_failure(&golden(1), &Err(ProofError::new(70, "the handler panicked"))).unwrap();
         assert!(failure.contains("the handler panicked"), "{failure}");
+    }
+
+    // @spec NC-GYM-CARD-PROOF-821
+    #[test]
+    fn a_cell_that_panics_is_a_failed_case_with_the_message_and_the_other_cells_are_judged() {
+        let cells = cells(Scale::Fast);
+        let bad = cells[1];
+        let ran = run_cells(cells.clone(), on_threads, &|topology| {
+            assert_ne!(shape(topology), shape(&bad.topology()), "an offset out of range");
+            Ok(observed(1, topology))
+        });
+        let mut report = SuiteReport::new(Suite::Matrix, Scale::Fast);
+        enter(&mut report, "cells-equal", "dense", &Expected { outputs: golden(1), epochs: epochs(1) }, &ran, Cell::name, Cell::topology);
+        assert_eq!((report.cases_passed, report.cases_failed), (cells.len() as u64 - 1, 1));
+        let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
+        assert!(failure.starts_with(&format!("dense:{}: ", bad.name())) && failure.contains("panicked") && failure.contains("an offset out of range"), "{failure}");
     }
 
     // @spec NC-GYM-CARD-PROOF-165

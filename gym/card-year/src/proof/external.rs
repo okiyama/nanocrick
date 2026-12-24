@@ -7,6 +7,7 @@
 
 use super::attack_cmd::ended_by;
 use super::epochs::{EpochLine, Epochs, Mark};
+use super::pool::guarded;
 use super::suite::AssertionCount;
 use super::{fixtures, image, rundir, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::files;
@@ -422,7 +423,7 @@ pub fn run_all(
         let dir = scratch.join(case.id());
         let mut result = RunResult::of(case);
         let made = remove_directory(&dir).and_then(|()| {
-            result = run(case, &dir)?;
+            result = guarded(|| run(case, &dir))?;
             if result.failures.is_empty() { remove_directory(&dir) } else { Ok(()) }
         });
         if let Err(e) = made {

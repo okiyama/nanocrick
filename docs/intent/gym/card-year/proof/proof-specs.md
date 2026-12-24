@@ -851,7 +851,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-414** — The suite `external` shall run one life at a time.
 - [ ] **NC-GYM-CARD-PROOF-415** — If a case of a suite fails or the suite itself fails, then `card-year attack` shall exit 1.
 - [ ] **NC-GYM-CARD-PROOF-741** — If a case of a suite ends with an error, then the suite shall count it as failed and run its other cases.
-- [ ] **NC-GYM-CARD-PROOF-821** — If a case of a suite panics, then the suite shall count it as failed, name the panic's message as the reason and run its other cases.
+- [ ] **NC-GYM-CARD-PROOF-821** — If a case of any suite of `card-year attack` panics, then the suite shall count it as failed, name the panic's message as the reason and run its other cases.
 - [ ] **NC-GYM-CARD-PROOF-748** — While `card-year attack` runs a suite, it shall hold an exclusive lock on the file `target/tmp/attack-<suite>.lock` under the current directory, from before it empties the suite's scratch directory `target/tmp/attack-<suite>/` until the suite has ended.
 - [ ] **NC-GYM-CARD-PROOF-749** — If the lock file of a suite is locked by another process, then `card-year attack` shall run no case of that suite, leave its scratch directory unchanged, name the lock file on stderr and count the suite as not done, which exits 2 when nothing else failed.
 - [ ] **NC-GYM-CARD-PROOF-416** — When a case of a suite fails, `card-year attack` shall print a command that runs that case alone, except for the suite `external`.

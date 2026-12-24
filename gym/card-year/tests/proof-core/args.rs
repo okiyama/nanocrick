@@ -441,7 +441,10 @@ fn the_usage_text_names_every_command_and_neither_life_nor_pause_at() {
     let refused = card_year(&cwd, &["run", "--bogus"]);
     for text in [&usage, &refused.err] {
         let words: Vec<&str> = text.split(|c: char| !c.is_ascii_alphanumeric() && c != '-').collect();
-        assert!(!words.contains(&"life") && !words.contains(&"--pause-at"), "{text}");
+        // Whole words: `timed-life` is one of its own and not a mention of `life`.
+        for internal in ["life", "timed-life", "--pause-at"] {
+            assert!(!words.contains(&internal), "{internal} is named in:\n{text}");
+        }
     }
     for command in ["generate", "mutate", "check-stream", "run", "export", "report", "check", "compare", "attack", "measure"] {
         assert!(usage.contains(&format!("card-year {command}")), "{command} is missing from:\n{usage}");

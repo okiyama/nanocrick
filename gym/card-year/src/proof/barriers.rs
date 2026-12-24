@@ -14,7 +14,7 @@ use super::image::{export_bytes, newest, Image};
 use super::life::{Evidence, LifeArgs, Phase};
 use super::parent::{accepted_ticks, barrier_list, check_disk, check_epochs, check_landed, check_next_life, run_life, Checked, Ended};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
-use super::pool::run_cases;
+use super::pool::{guarded, run_cases};
 use super::predict::Barrier;
 use super::rundir::{image_path, life_path, life_time_limit, link_stream};
 use super::scale::constants;
@@ -505,7 +505,7 @@ impl<T: Target> Attacker<'_, T> {
     /// Runs a case. An error ends the case and not the suite, and is part of its result.
     fn run(&self, case: Case, calls: &RestoreCalls) -> CaseResult {
         let mut result = CaseResult::new(case);
-        if let Err(e) = self.lives(&mut result, calls) {
+        if let Err(e) = guarded(|| self.lives(&mut result, calls)) {
             result.error = Some(e.to_string());
         }
         result

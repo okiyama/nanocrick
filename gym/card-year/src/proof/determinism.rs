@@ -219,7 +219,7 @@ pub fn determinism(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
             report.floor(&assertion(id), cases as u64);
         }
     }
-    for (id, ended) in pool::run_cases(ids.iter().collect(), |id: &String| (id, case(id, context))) {
+    for (id, ended) in pool::run_cases(ids.iter().collect(), |id: &String| (id, pool::guarded(|| case(id, context)))) {
         let result = match ended {
             Ok(result) => result,
             Err(e) => {
