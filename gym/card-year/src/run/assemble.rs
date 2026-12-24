@@ -1,8 +1,10 @@
 // lane: run-assemble
 //! `assemble`, the one place where a card-year pipeline is built (`engine-design.md` §2, §5.1).
 
-use super::Options;
+use super::{run_constants, Options};
+use crate::ops::chain;
 use crate::settle::Settlement;
+use crate::wire::{LAYOUT_ID, PROFILE_ID};
 use crate::world::Manifest;
 use nanocrick::savepoint::Storage;
 use nanocrick::{NcError, Operator, Pipeline, Sink, Source, TickHandler};
@@ -23,6 +25,7 @@ pub struct Seams<S, E, D, St> {
 /// Builds the pipeline of §2 and returns it. Opens no file, checks no file and takes no lock (§5.1;
 /// RUN-001 to RUN-019, RUN-098 to RUN-100). `base` is the savepoint base path. `wrap_tick` is called once
 /// with the run's `Settlement`; a caller without a wrapper passes `Ok`.
+// @spec NC-GYM-CARD-ENGINE-RUN-001, NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-004, NC-GYM-CARD-ENGINE-RUN-011, NC-GYM-CARD-ENGINE-RUN-012, NC-GYM-CARD-ENGINE-RUN-013, NC-GYM-CARD-ENGINE-RUN-016, NC-GYM-CARD-ENGINE-RUN-018, NC-GYM-CARD-ENGINE-RUN-019, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-100
 pub fn assemble<S, E, D, St, T, F>(
     manifest: &Manifest,
     options: &Options,
@@ -38,14 +41,14 @@ where
     T: TickHandler,
     F: FnOnce(Settlement) -> Result<T, NcError>,
 {
-    let _ = (manifest, options, base, wrap_tick);
-    let Seams { source: _, egress: _, dlq: _, storage: _ } = seams;
-    todo!()
+    let constants = run_constants(manifest)?;
+    let tick = wrap_tick(Settlement::new(constants))?;
+    build_with(constants.slot_count(), chain(&constants), options, base, seams, tick)
 }
 
 /// The builder calls of §2 for a chain and a handler that are already made. [`assemble`] is the one caller
 /// outside tests, which hand in a chain of their own.
-#[allow(dead_code)] // called by `assemble` once that is implemented
+// @spec NC-GYM-CARD-ENGINE-RUN-007, NC-GYM-CARD-ENGINE-RUN-008, NC-GYM-CARD-ENGINE-RUN-009, NC-GYM-CARD-ENGINE-RUN-010, NC-GYM-CARD-ENGINE-RUN-014
 fn build_with<S, E, D, St, T>(
     slot_count: u64,
     operators: Vec<Box<dyn Operator>>,
@@ -61,9 +64,33 @@ where
     St: Storage + Send + 'static,
     T: TickHandler,
 {
-    let _ = (slot_count, operators, options, base, tick);
-    let Seams { source: _, egress: _, dlq: _, storage: _ } = seams;
-    todo!()
+    let topology = &options.topology;
+    let mut builder = Pipeline::builder()
+        .layout(LAYOUT_ID)
+        .profile(PROFILE_ID)
+        .slot_count(slot_count)
+        .operators(operators)
+        .verify_ownership(topology.verify_ownership)
+        .tick_handler(tick)
+        .source(seams.source)
+        .sink(seams.egress)
+        .dlq(seams.dlq)
+        .storage(seams.storage)
+        .savepoint(base);
+    // A value not given is left to the engine, so its default is written down nowhere here.
+    if let Some(sizes) = &topology.partition {
+        builder = builder.partition(sizes);
+    }
+    if let Some(records) = topology.batch_size {
+        builder = builder.batch_size(records);
+    }
+    if let Some(records) = topology.ring_capacity {
+        builder = builder.ring_capacity(records);
+    }
+    if let Some(epoch) = options.stop_at_epoch {
+        builder = builder.stop_at_epoch(epoch);
+    }
+    builder.build()
 }
 
 #[cfg(test)]

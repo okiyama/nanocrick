@@ -20,7 +20,8 @@ const TAG: u64 = 0x0807_0605_0403_0201;
 const RUN: RunKey = RunKey { slot_count: 13, run_tag: TAG };
 
 /// What an image says. The ingress of these tests holds six records, record `i` at time `1000 × (i + 1)`,
-/// so an image at offset `k` belongs to it when its barrier time is `1000 × k`.
+/// so an image at offset `k` belongs to it when its barrier time is `1000 × k`. Record 2, the barrier record
+/// of [`OLDER`], is no CHECKPOINT: the check compares its time alone and leaves the rest to the engine.
 #[derive(Clone, Copy)]
 struct Image {
     slot_count: u64,
@@ -84,6 +85,8 @@ impl Storage for Disk {
         self.inner.open(path, mode)
     }
     fn exists(&mut self, path: &Path) -> io::Result<bool> {
+        // An implementation may ask first or open at once; either way the file cannot be reached.
+        self.trip(Broken::Open, path)?;
         self.inner.exists(path)
     }
     fn len(&mut self, f: &mut SimFile) -> io::Result<u64> {
@@ -125,13 +128,14 @@ enum Fault {
 struct Tape {
     inner: SimSource,
     at: u64,
-    pulled: Vec<u64>,
+    /// Position and buffer length of every pull.
+    pulled: Vec<(u64, usize)>,
     fault: Option<Fault>,
 }
 
 impl Source for Tape {
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
-        self.pulled.push(self.at);
+        self.pulled.push((self.at, buf.len()));
         match self.fault {
             Some(Fault::Pull(at, code)) if at == self.at => Err(NcError::new(code, "refused by the test")),
             _ => {
@@ -169,7 +173,7 @@ struct Case {
     broken: Option<(Broken, &'static str)>,
     fault: Option<Fault>,
     message: String,
-    pulled: Vec<u64>,
+    pulled: Vec<(u64, usize)>,
 }
 
 impl Case {
@@ -201,7 +205,7 @@ impl Case {
         let records: Vec<WireRecord> = (0..6)
             .map(|i| {
                 let mut r = WireRecord::zeroed();
-                r.status_flag = status::CHECKPOINT;
+                r.status_flag = if i == 2 { status::TICK } else { status::CHECKPOINT };
                 r.sequence_id = i + 1;
                 r.timestamp_ns = 1_000 * (i + 1);
                 r
@@ -271,13 +275,12 @@ fn files_of_which_none_is_valid_are_invalid_whatever_run_they_name() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-108, NC-GYM-CARD-ENGINE-RUN-060
 #[test]
-#[ignore = "needs lane wire"]
 fn images_that_belong_to_the_run_are_valid_alone_as_a_pair_and_beside_a_spoiled_one() {
     assert_eq!(alone(OLDER, None), Found::Valid);
     assert_eq!(alone(NEWER, None), Found::Valid);
     let mut pair = Case::images(NEWER, OLDER);
     assert_eq!(pair.check(), Found::Valid);
-    assert_eq!(pair.pulled, [5, 2], "the barrier record of each image, sp.a first, and no other");
+    assert_eq!(pair.pulled, [(5, 1), (2, 1)], "the barrier record of each image, sp.a first, and no other");
     let foreign = Image { tag: TAG + 1, ..NEWER };
     for bytes in spoiled(foreign) {
         assert_eq!(Case::new(Some(OLDER.bytes()), Some(bytes.clone())).check(), Found::Valid);
@@ -304,7 +307,10 @@ fn an_image_with_another_profile_is_foreign() {
 // @spec NC-GYM-CARD-ENGINE-RUN-052
 #[test]
 fn an_image_at_offset_zero_is_foreign_and_so_is_one_past_the_end_of_the_ingress() {
-    assert_eq!(alone(Image { offset: 0, barrier: 0, ..OLDER }, None), Found::Foreign);
+    // The times of no record, and of record 0, which must not be taken for the one before the offset.
+    for barrier in [0, 1_000] {
+        assert_eq!(alone(Image { offset: 0, barrier, ..OLDER }, None), Found::Foreign, "{barrier}");
+    }
     for offset in [7, 8, u64::MAX] {
         assert_eq!(alone(Image { offset, barrier: 0, ..OLDER }, None), Found::Foreign, "{offset}");
     }
@@ -329,7 +335,6 @@ fn an_image_whose_barrier_time_is_not_that_of_the_record_before_its_offset_is_fo
 
 // @spec NC-GYM-CARD-ENGINE-RUN-054
 #[test]
-#[ignore = "needs lane wire"]
 fn an_image_with_the_tag_of_another_run_is_foreign() {
     for tag in [1, TAG + 1, TAG.swap_bytes(), u64::from(TAG as u32), u64::MAX] {
         assert_eq!(alone(Image { tag, ..OLDER }, None), Found::Foreign, "{tag:#x}");
@@ -338,7 +343,6 @@ fn an_image_with_the_tag_of_another_run_is_foreign() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-055, NC-GYM-CARD-ENGINE-RUN-056
 #[test]
-#[ignore = "needs lane wire"]
 fn an_image_without_a_tag_is_untagged_and_the_message_says_to_start_over_from_the_first_record() {
     let untagged = Image { tag: 0, ..OLDER };
     assert_eq!(alone(untagged, None), Found::Untagged);
@@ -351,7 +355,6 @@ fn an_image_without_a_tag_is_untagged_and_the_message_says_to_start_over_from_th
 
 // @spec NC-GYM-CARD-ENGINE-RUN-057
 #[test]
-#[ignore = "needs lane wire"]
 fn the_older_of_two_valid_images_is_judged_like_the_newer() {
     let failures = [
         (Image { slot_count: 14, ..OLDER }, Found::Foreign),
@@ -367,9 +370,36 @@ fn the_older_of_two_valid_images_is_judged_like_the_newer() {
     }
 }
 
+// @spec NC-GYM-CARD-ENGINE-RUN-050, NC-GYM-CARD-ENGINE-RUN-051, NC-GYM-CARD-ENGINE-RUN-052, NC-GYM-CARD-ENGINE-RUN-053, NC-GYM-CARD-ENGINE-RUN-054, NC-GYM-CARD-ENGINE-RUN-055
+#[test]
+fn a_valid_image_beside_a_damaged_file_is_judged_like_one_that_stands_alone() {
+    let failures = [
+        (Image { slot_count: 14, ..OLDER }, Found::Foreign),
+        (Image { profile: 0x8021, ..OLDER }, Found::Foreign),
+        (Image { offset: 0, barrier: 1_000, ..OLDER }, Found::Foreign),
+        (Image { barrier: 3_001, ..OLDER }, Found::Foreign),
+        (Image { tag: 9, ..OLDER }, Found::Foreign),
+        (Image { tag: 0, ..OLDER }, Found::Untagged),
+    ];
+    for (i, (image, want)) in failures.into_iter().enumerate() {
+        for (way, damaged) in spoiled(NEWER).into_iter().enumerate() {
+            assert_eq!(Case::new(Some(image.bytes()), Some(damaged.clone())).check(), want, "failure {i} in sp.a, way {way}");
+            assert_eq!(Case::new(Some(damaged), Some(image.bytes())).check(), want, "failure {i} in sp.b, way {way}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-108, NC-GYM-CARD-ENGINE-RUN-054
+#[test]
+fn two_images_of_one_epoch_are_each_judged_and_left_to_the_engine_when_both_belong_to_the_run() {
+    let foreign = Image { tag: TAG + 1, ..OLDER };
+    assert_eq!(Case::images(OLDER, OLDER).check(), Found::Valid);
+    assert_eq!(Case::images(foreign, OLDER).check(), Found::Foreign);
+    assert_eq!(Case::images(OLDER, foreign).check(), Found::Foreign);
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-109
 #[test]
-#[ignore = "needs lane wire"]
 fn when_both_images_fail_the_error_is_that_of_the_first_file_whichever_is_newer() {
     let (untagged, foreign) = (Image { tag: 0, ..OLDER }, Image { slot_count: 14, ..NEWER });
     assert_eq!(Case::images(untagged, foreign).check(), Found::Untagged);
@@ -384,6 +414,8 @@ fn the_first_file_is_judged_completely_before_the_second() {
     let fault = Fault::Pull(5, "NC-E-IO");
     assert_eq!(Case::images(foreign, NEWER).faulting(fault).check(), Found::Foreign);
     assert_eq!(Case::images(NEWER, foreign).faulting(fault).check(), Found::Io);
+    // Also when it is the last check that the first file fails.
+    assert_eq!(Case::images(Image { tag: 0, ..OLDER }, NEWER).faulting(fault).check(), Found::Untagged);
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-110
@@ -427,7 +459,6 @@ fn each_image_file_is_read_exactly_once_and_nothing_is_changed() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-058, NC-GYM-CARD-ENGINE-RUN-061
 #[test]
-#[ignore = "needs lane wire"]
 fn each_image_file_of_a_pair_that_passes_is_read_exactly_once_and_nothing_is_changed() {
     read_once_and_unchanged(&mut Case::images(OLDER, NEWER), Found::Valid, 0);
 }
