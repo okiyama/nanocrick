@@ -12,7 +12,7 @@ use super::probe::{evaluated_less, Probe, ProbeOptions};
 use super::rundir::{self, DirOps, OsDir};
 use super::{generate_cmd, image, parent, schedule, CommandEnd, ProofError};
 use entries::{judge_kinds, judge_kinds_of_a_life, Opens};
-use vouch::{exported, vouch};
+use vouch::{exported, start_failed, vouch};
 use crate::run::error::IMAGE_UNTAGGED;
 use crate::run::{check_inputs, files, kind, lock_dir, start, Begun, EndValue, Expected, Options, Outcome, ResumePoint, Topology, Verdict};
 use crate::wire::record;
@@ -73,7 +73,7 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
         ..ProbeOptions::default()
     };
     let begun = Begun::note(dir, &manifest)?;
-    let finished = run_stream(dir, &manifest, &options, probe)?;
+    let finished = run_stream(dir, &manifest, &begun, &options, probe)?;
     write_results(dir, &begun, &options, finished, out, ops)
 }
 
@@ -195,7 +195,7 @@ pub fn run_directory(dir: &Path, options: &Options, probe: ProbeOptions) -> Resu
     judge_kinds_of_a_life(dir, probe.keep_images.is_some() || probe.check_invariants)?;
     let manifest = check_inputs(dir, options)?;
     let begun = Begun::note(dir, &manifest)?;
-    let finished = run_stream(dir, &manifest, options, probe)?;
+    let finished = run_stream(dir, &manifest, &begun, options, probe)?;
     vouch(dir, &begun, options, &finished, || Ok(image::newest(dir)?.map(|(_, image)| image.header)))?;
     Ok(finished)
 }
@@ -203,7 +203,7 @@ pub fn run_directory(dir: &Path, options: &Options, probe: ProbeOptions) -> Resu
 /// Steps 2 to 4 of §2.2 with the manifest that `check_inputs` returned: the guard, `start` with the probe, the checks.
 /// `card-year run` and [`run_directory`] share it.
 // @spec NC-GYM-CARD-PROOF-015, NC-GYM-CARD-PROOF-049, NC-GYM-CARD-PROOF-054, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-425, NC-GYM-CARD-PROOF-426
-fn run_stream(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOptions) -> Result<Finished, ProofError> {
+fn run_stream(dir: &Path, manifest: &Manifest, begun: &Begun, options: &Options, probe: ProbeOptions) -> Result<Finished, ProofError> {
     guard_images(dir)?;
     let (barriers, prediction) = barriers(dir, manifest)?;
     let selected = probe.keep_images.as_ref().map(|selection| select_images(selection, &barriers)).transpose()?;
@@ -212,7 +212,7 @@ fn run_stream(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOp
     let check_invariants = probe.check_invariants;
 
     let mut probe = Probe::new(dir, manifest, probe)?;
-    let outcome = start(dir, options, &expected, &mut probe).map_err(explain)?;
+    let outcome = start(dir, options, &expected, &mut probe).map_err(|e| start_failed(dir, begun, e))?;
     let observed = probe.observed();
 
     let newest = image::newest(dir)?;

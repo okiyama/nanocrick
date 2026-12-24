@@ -11,9 +11,10 @@ use super::life::{Evidence, LifeArgs, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::predict::{model, predict, Barrier};
 use super::probe::{evaluated_less, Checks, Host, CHECKED, SKIPPED, VIOLATED};
+use super::run_cmd::entries::refuse_foreign_kill_run;
 use super::schedule::{self, commit_kind, drawn_cut, tail_bytes, CommitKind, Timeline};
 use super::{image, rundir, CommandEnd, ProofError, Scale};
-use crate::run::{files, ResumePoint};
+use crate::run::{files, kind, ResumePoint};
 use crate::world::Manifest;
 use nanocrick::{savepoint, SavepointHeader};
 use nc_abi::{bytemuck, status};
@@ -472,7 +473,7 @@ pub(crate) trait Subject {
 }
 
 /// [`kill_run`] on any subject.
-// @spec NC-GYM-CARD-PROOF-102, NC-GYM-CARD-PROOF-103, NC-GYM-CARD-PROOF-104, NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-107, NC-GYM-CARD-PROOF-113, NC-GYM-CARD-PROOF-114, NC-GYM-CARD-PROOF-450, NC-GYM-CARD-PROOF-451, NC-GYM-CARD-PROOF-454
+// @spec NC-GYM-CARD-PROOF-102, NC-GYM-CARD-PROOF-103, NC-GYM-CARD-PROOF-104, NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-107, NC-GYM-CARD-PROOF-113, NC-GYM-CARD-PROOF-114, NC-GYM-CARD-PROOF-450, NC-GYM-CARD-PROOF-451, NC-GYM-CARD-PROOF-454, NC-GYM-CARD-PROOF-998
 pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<KillRun, ProofError> {
     schedule::check(&spec.kill)?;
     let facts = subject.stream()?;
@@ -489,7 +490,9 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
     };
     let limit = subject.time_limit()?;
     let failed = |e: std::io::Error| ProofError::new(74, format!("{}: {e}", spec.dir.display()));
-    if spec.dir.exists() {
+    // A dangling link counts as well.
+    if kind::entry(&spec.dir)?.is_some() {
+        refuse_foreign_kill_run(&spec.dir)?;
         std::fs::remove_dir_all(&spec.dir).map_err(failed)?;
     }
     std::fs::create_dir_all(&spec.dir).map_err(failed)?;

@@ -3,7 +3,7 @@
 
 use super::super::common::{code, decimal};
 use super::super::fixtures::BASE_DIR;
-use super::super::rundir::{self, COMMAND_LOCK, COMPARE_SCRATCH, EPOCHS, IMAGES, RESULT_FILES};
+use super::super::rundir::{self, COMMAND_LOCK, COMPARE_SCRATCH, DIGEST, EPOCHS, IMAGES, KILLED, KILLS, REFERENCE, RESULT_FILES};
 use super::super::ProofError;
 use crate::run::{files, kind};
 use nanocrick::NcError;
@@ -102,13 +102,19 @@ pub(crate) fn refuse_foreign(dir: &Path) -> Result<(), ProofError> {
     for name in RESULT_FILES {
         require_file(&dir.join(name))?;
     }
-    let scratch = dir.join(COMPARE_SCRATCH);
     require_images(&dir.join(IMAGES))?;
-    if !require_directory(&scratch)? {
+    refuse_foreign_run(&dir.join(COMPARE_SCRATCH))
+}
+
+/// Refuses a `compare.tmp/`, or a run directory inside that of a kill run, which holds what no run directory has
+/// (§2.3; PROOF-983, PROOF-997, PROOF-998). Nothing and a link pass. Changes nothing.
+// @spec NC-GYM-CARD-PROOF-983, NC-GYM-CARD-PROOF-997
+pub(crate) fn refuse_foreign_run(run: &Path) -> Result<(), ProofError> {
+    if !require_directory(run)? {
         return Ok(());
     }
-    for name in names(&scratch)? {
-        let path = scratch.join(&name);
+    for name in names(run)? {
+        let path = run.join(&name);
         let file = [files::INGRESS, files::MANIFEST, files::LOCK, COMMAND_LOCK].contains(&&*name) || RESULT_FILES.contains(&&*name);
         match file {
             true => require_file(&path)?,
@@ -119,8 +125,34 @@ pub(crate) fn refuse_foreign(dir: &Path) -> Result<(), ProofError> {
     Ok(())
 }
 
+/// The same for the directory of a kill run, which the next one of its name removes (§5.1; PROOF-998). It is called when
+/// the caller holds whatever locks it takes there.
+// @spec NC-GYM-CARD-PROOF-998
+pub(crate) fn refuse_foreign_kill_run(dir: &Path) -> Result<(), ProofError> {
+    if !require_directory(dir)? {
+        return Ok(());
+    }
+    for name in names(dir)? {
+        let path = dir.join(&name);
+        if [REFERENCE, KILLED].contains(&&*name) {
+            refuse_foreign_run(&path)?;
+        } else if [KILLS, DIGEST].contains(&&*name) || is_life_file(&name) {
+            require_file(&path)?;
+        } else {
+            return Err(foreign(&path));
+        }
+    }
+    Ok(())
+}
+
+/// Whether a name is `life-<j>.tsv`. A number has one spelling.
+fn is_life_file(name: &str) -> bool {
+    let life = name.strip_prefix("life-").and_then(|name| name.strip_suffix(".tsv"));
+    life.is_some_and(|j| decimal::<u64>(j).is_some_and(|n| n.to_string() == j))
+}
+
 fn foreign(path: &Path) -> ProofError {
-    ProofError::refusal(code::FOREIGN_FILE, format!("{}: no command of card-year makes this, and --fresh would remove it; nothing was removed", path.display()))
+    ProofError::refusal(code::FOREIGN_FILE, format!("{}: no command of card-year makes this, and the command would remove it; nothing was removed", path.display()))
 }
 
 /// Nothing, a regular file or a link, which is removed as such.

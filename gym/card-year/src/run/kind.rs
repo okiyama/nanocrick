@@ -54,7 +54,7 @@ pub(crate) fn unlinked(path: &Path) -> Result<Option<Metadata>, NcError> {
 // @spec NC-GYM-CARD-ENGINE-RUN-157, NC-GYM-CARD-ENGINE-RUN-160
 pub(crate) fn plain(path: &Path) -> Result<(), NcError> {
     match unlinked(path)?.map(|found| found.nlink()) {
-        Some(names) if names > 1 => Err(other(path, &format!("the file has {names} names, and writing it would change them all"))),
+        Some(names) if names > 1 => Err(other(path, &format!("the file has {names} names, and writing it would change them all; a copy of it in its place has one (cp f f.copy, then mv f.copy f)"))),
         _ => Ok(()),
     }
 }

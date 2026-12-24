@@ -32,6 +32,16 @@ fn identity(path: &Path) -> Result<Option<(u64, u64)>, NcError> {
     }
 }
 
+/// Refuses the file of a sink that has not exactly the bytes of `records` records.
+pub(super) fn judge_length(path: &Path, records: u64) -> Result<(), NcError> {
+    let required = u128::from(records).wrapping_mul(u128::from(RECORD_BYTES));
+    match kind::entry(path)?.map(|found| found.len()) {
+        Some(found) if u128::from(found) == required => Ok(()),
+        Some(found) => Err(changed(path, &format!("the run wrote {required} bytes, and the file has {found}"))),
+        None => Err(changed(path, &format!("the run wrote {required} bytes, and the file is gone"))),
+    }
+}
+
 impl Begun {
     /// Notes the directory and the manifest that `check_inputs` returned for it.
     // @spec NC-GYM-CARD-ENGINE-RUN-172
@@ -49,13 +59,7 @@ impl Begun {
             return Err(changed(&self.path.join(files::MANIFEST), "it is not the manifest the run began with"));
         }
         for (sink, records) in [(files::EGRESS, written.egress), (files::DLQ, written.dead_letters)] {
-            let path = self.path.join(sink);
-            let required = u128::from(records).wrapping_mul(u128::from(RECORD_BYTES));
-            match kind::entry(&path)?.map(|found| found.len()) {
-                Some(found) if u128::from(found) == required => {}
-                Some(found) => return Err(changed(&path, &format!("the run wrote {required} bytes, and the file has {found}"))),
-                None => return Err(changed(&path, &format!("the run wrote {required} bytes, and the file is gone"))),
-            }
+            judge_length(&self.path.join(sink), records)?;
         }
         Ok(())
     }

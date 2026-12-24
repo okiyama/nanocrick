@@ -6,6 +6,7 @@ use super::compare::{compare_with, lost, Comparison, Subject};
 use super::epochs::Epochs;
 use super::image::{self, Image, RunTag};
 use super::predict::{self, read_error};
+use super::run_cmd::entries::refuse_foreign_run;
 use super::run_cmd::explain;
 use super::rundir::{image_path, link_stream, lock_command, DirOps, OsDir};
 use super::{CommandEnd, ProofError};
@@ -215,8 +216,10 @@ impl Subject for RunDir {
 /// The name of the scratch directory, inside the run directory so that the ingress can be a hard link.
 const AGAIN: &str = "compare.tmp";
 
-/// Removes the scratch directory with all it holds; none is no error.
+/// Removes the scratch directory with all it holds; none is no error. Refuses one with something in it that no run makes.
+// @spec NC-GYM-CARD-PROOF-997
 fn remove_scratch(dir: &Path) -> Result<(), ProofError> {
+    refuse_foreign_run(dir)?;
     OsDir.remove(dir).map_err(|e| ProofError::new(74, format!("{}: {e}", dir.display())))
 }
 

@@ -7,8 +7,8 @@ use super::super::image::Image;
 use super::super::{rundir, ProofError};
 use super::Finished;
 use crate::run::error::{refusal, CHANGED};
-use crate::run::{Begun, Options};
-use nanocrick::SavepointHeader;
+use crate::run::{kind, Begun, Options};
+use nanocrick::{NcError, SavepointHeader};
 use std::path::Path;
 
 /// Compares the directory with what the run found and wrote there, then the state its result is made of, which `state`
@@ -24,6 +24,14 @@ pub(super) fn vouch(
 ) -> Result<(), ProofError> {
     let compared = begun.check(options, &finished.outcome.written).map_err(ProofError::from);
     compared.and_then(|()| same_state(dir, finished.last_commit.as_ref(), state()?)).map_err(|e| marked(dir, begun, e))
+}
+
+/// The error of a `start` that found a change itself marks the directory in the same way (PROOF-993).
+// @spec NC-GYM-CARD-PROOF-993
+pub(super) fn start_failed(dir: &Path, begun: &Begun, e: NcError) -> ProofError {
+    let found = e.code == CHANGED;
+    let e = super::explain(e);
+    if found { marked(dir, begun, e) } else { e }
 }
 
 /// `found` is the header of the state the result is made of, `None` when the run has no valid image and so no result.
@@ -48,12 +56,14 @@ pub(super) fn exported(dir: &Path) -> Result<Option<SavepointHeader>, ProofError
 }
 
 /// Appends the line `changed` to `epochs.tsv`, unless the error says only that a file could not be read or the
-/// directory is not the one the run began in; the error then says so.
+/// directory is not the one the run began in. Where the line cannot be written, or something else stands at the name of
+/// the file, the error says so.
 fn marked(dir: &Path, begun: &Begun, mut e: ProofError) -> ProofError {
     if e.exit == 74 || begun.check_dir().is_err() {
         return e;
     }
-    e.message += match EpochsWriter::open(dir).and_then(|mut epochs| epochs.changed()) {
+    let plain = kind::plain(&dir.join(rundir::EPOCHS)).map_err(ProofError::from);
+    e.message += match plain.and_then(|()| EpochsWriter::open(dir)).and_then(|mut epochs| epochs.changed()) {
         Ok(()) => "; the results in this directory are not to be trusted, and `card-year run --fresh` starts over",
         Err(_) => "; the results in this directory are not to be trusted, and epochs.tsv could not be marked; start over with `card-year run --fresh`",
     };
