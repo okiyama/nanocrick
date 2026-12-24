@@ -2,7 +2,7 @@
 //! `card-year check` (`proof-design.md` §2, §8).
 
 use super::args::{CheckArgs, ImageSource};
-use super::check::{barriers, check_image, io_error, kept_epochs, transitions, Barrier, CheckInput, Invariant};
+use super::check::{check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, PaymentNote};
 use super::image::{check_belongs, newest, Image, RunTag, UNTAGGED};
 use super::epochs::Epochs;
 use super::rundir::EPOCHS;
@@ -28,6 +28,8 @@ pub(crate) struct Subject<'a> {
     pub image: Bytes<'a>,
     /// The barriers of the ingress, each clean or not; `None` outside a run directory.
     pub barriers: Option<&'a BTreeMap<u64, Barrier>>,
+    /// The accepted PAYMENTs of the ingress; `None` outside a run directory.
+    pub payments: Option<&'a [PaymentNote]>,
     /// The egress file; `None` outside a run directory.
     pub egress: Option<&'a [u8]>,
     /// The image given by `--previous`.
@@ -57,6 +59,7 @@ pub(crate) fn judge(subject: &Subject<'_>, out: &mut dyn Write) -> Result<Comman
         clean: own.flatten().map(|barrier| barrier.clean),
         egress: subject.egress,
         previous: subject.previous.or(latest).map(|(_, slots)| slots),
+        payments: subject.payments,
     };
     let mut report = check_image(&input);
     // The named image and the latest of the directory are both compared.
@@ -124,6 +127,7 @@ pub fn check(args: &CheckArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofE
                 well_formed: manifest.kind() == Kind::WellFormed,
                 image: bytes(&checked),
                 barriers: None,
+                payments: None,
                 egress: None,
                 previous: previous.as_ref().map(bytes),
                 others: Vec::new(),
@@ -189,15 +193,15 @@ fn check_dir(dir: &Path, previous: Option<&Path>, out: &mut dyn Write) -> Result
         }
     }
 
-    let path = dir.join(files::INGRESS);
-    let barriers = barriers(&mut std::fs::File::open(&path).map_err(|e| io_error(&path, &e))?, &constants)?;
+    let notes = stream_notes_of(dir, &constants)?;
     let path = dir.join(files::EGRESS);
     let egress = std::fs::read(&path).map_err(|e| io_error(&path, &e))?;
     let subject = Subject {
         constants: &constants,
         well_formed: manifest.kind() == Kind::WellFormed,
         image: bytes(&checked),
-        barriers: Some(&barriers),
+        barriers: Some(&notes.barriers),
+        payments: Some(&notes.payments),
         egress: Some(&egress),
         previous: previous.as_ref().map(bytes),
         others: others.iter().map(bytes).collect(),

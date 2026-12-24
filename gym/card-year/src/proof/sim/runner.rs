@@ -1,7 +1,7 @@
 // lane: proof-sim
 //! One run of the assembled pipeline over a `SimWorld` (`proof-design.md` §6).
 
-use crate::proof::check::clean_barriers;
+use crate::proof::check::{stream_notes, StreamNotes};
 use crate::proof::epochs::{EpochLine, Mark};
 use crate::proof::life::{Evidence, Phase};
 use crate::proof::plan::{Cut, Kill, KillClass, KillIndex};
@@ -16,7 +16,6 @@ use nc_dst::io::stall;
 use nc_dst::scenario::{outputs, Outputs, BASE, HANG_LIMIT};
 use nc_dst::world::{Method, OpEntry, RunObs, StallEnd};
 use nc_dst::{SimSink, SimSource, SimStorage, SimWorld, SinkKind};
-use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 use std::sync::{mpsc, Arc, Mutex, PoisonError};
@@ -43,16 +42,16 @@ pub struct SweepStream {
     pub constants: RunConstants,
     /// Its records.
     pub records: Arc<[WireRecord]>,
-    /// Its accepted CHECKPOINTs by position, each clean or not.
-    pub barriers: Arc<BTreeMap<u64, bool>>,
+    /// Its barriers and its accepted payments.
+    pub notes: Arc<StreamNotes>,
 }
 
 impl SweepStream {
     /// The stream of a manifest and its records.
     pub fn new(name: &str, manifest: Manifest, records: Arc<[WireRecord]>) -> Result<SweepStream, ProofError> {
         let constants = run_constants(&manifest)?;
-        let barriers = Arc::new(clean_barriers(&mut bytemuck::cast_slice::<WireRecord, u8>(&records), &constants)?);
-        Ok(SweepStream { name: name.to_owned(), manifest, constants, records, barriers })
+        let notes = Arc::new(stream_notes(&mut bytemuck::cast_slice::<WireRecord, u8>(&records), &constants)?);
+        Ok(SweepStream { name: name.to_owned(), manifest, constants, records, notes })
     }
 }
 
