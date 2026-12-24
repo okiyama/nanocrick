@@ -4,6 +4,7 @@
 
 use nc_gym_card::world::{
     check, generate, manifest_for_edited, mutate, mutation_kinds, MutationRequest, RecordCountChoice, WorldParams,
+    GENERATOR_VERSION,
 };
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -74,6 +75,77 @@ fn the_mutated_reference_stream_breaks_every_property_a_kind_is_aimed_at() {
     named.sort_unstable();
     named.dedup();
     assert!(named.iter().all(|w| broken.contains(w)), "{broken:?} without one of {named:?}");
+}
+
+/// The column "Breaks" of `world-design.md` §8.3 for the kinds 34 to 45.
+const PAYMENT_BREAKS: [&[u8]; 12] = [
+    &[4, 10, 17], &[17], &[17], &[17], &[12], &[11], &[5], &[4, 5], &[4, 5, 8, 18], &[8, 18], &[4, 5, 18], &[9],
+];
+
+/// `ingress_sha256` of the parameter set `payments` with every kind of rules version 2 once under mutation
+/// seed 1, by generator version. The digest of a version is entered here once
+/// `the_mutated_payments_break_every_property_a_kind_is_aimed_at` passes on that stream.
+const MUTATED_PAYMENTS: &[(u32, &str)] = &[(1, "1d2d9f158079c623b01fa3522500b70df68682a2169f7a0ec61f604780d76d66")];
+
+// @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-289
+#[test]
+fn each_kind_alone_breaks_on_the_generated_payments_what_the_design_names() {
+    let root = fresh("each-kind-of-version-2");
+    let base = root.join("base");
+    let manifest = generate(&WorldParams::payments(), &base).expect("the payments");
+    assert_eq!(check(&base.join("ingress.bin"), &manifest), Ok(Vec::new()), "the base is well formed");
+    let breaks = [&BREAKS[..], &PAYMENT_BREAKS[..]].concat();
+    assert_eq!(mutation_kinds(2).len(), breaks.len());
+    for (kind, named) in mutation_kinds(2).iter().zip(breaks) {
+        for seed in 1..=4 {
+            let broken = broken_by(&base, &root.join("mutated"), seed, &[kind]);
+            std::fs::remove_dir_all(root.join("mutated")).expect("this test's stream");
+            assert!(named.iter().all(|w| broken.contains(w)), "{kind}, seed {seed}: {broken:?} without {named:?}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-151, NC-GYM-CARD-WORLD-232, NC-GYM-CARD-WORLD-248
+#[test]
+fn the_mutated_payments_break_every_property_a_kind_is_aimed_at() {
+    let root = fresh("all-kinds-of-version-2");
+    let base = root.join("base");
+    generate(&WorldParams::payments(), &base).expect("the payments");
+    let broken = broken_by(&base, &root.join("mutated"), 1, mutation_kinds(2));
+    let named = [&BREAKS[..], &PAYMENT_BREAKS[..]].concat().concat();
+    assert!(named.iter().all(|w| broken.contains(w)), "{broken:?} without one of {named:?}");
+
+    let p = WorldParams::payments();
+    let mut model = nc_gym_card_oracle::Model::new(&nc_gym_card_oracle::Params {
+        accounts: p.accounts,
+        start_day: p.start_date,
+        days: p.end_date - p.start_date + 1,
+        approvals: p.approvals_per_account,
+        issuers: p.issuers,
+        rules_version: 2,
+        run_tag: 1,
+    })
+    .expect("accepted parameters");
+    let stream = std::fs::read(root.join("mutated/ingress.bin")).expect("the mutated stream");
+    let mut reasons: Vec<u16> =
+        stream.as_chunks::<128>().0.iter().filter_map(|r| model.push(r).dead_letter.map(|d| d.reason)).collect();
+    reasons.sort_unstable();
+    reasons.dedup();
+    assert_eq!(reasons, (1..=11).collect::<Vec<u16>>());
+}
+
+// @spec NC-GYM-CARD-WORLD-248
+#[test]
+fn the_payments_with_every_mutation_of_version_2_once_have_the_digest_held_for_this_generator_version() {
+    let root = fresh("payments-digest");
+    generate(&WorldParams::payments(), &root.join("base")).expect("the payments");
+    let kinds = mutation_kinds(2).iter().map(|k| (k.to_string(), 1)).collect();
+    let mutated = mutate(&root.join("base"), &root.join("mutated"), &MutationRequest { seed: 1, kinds }).expect("mutate");
+    let digest: String = mutated.ingress_sha256.iter().map(|b| format!("{b:02x}")).collect();
+    println!("ingress_sha256 = {digest}");
+    let held = MUTATED_PAYMENTS.iter().find(|(version, _)| *version == GENERATOR_VERSION);
+    let held = held.expect("a digest is held for the current GENERATOR_VERSION").1;
+    assert_eq!(digest, held, "raise GENERATOR_VERSION when the bytes change");
 }
 
 /// Makes `path` a stream that is replaced while it is read: who opens it first reads `first` to its end, and by
