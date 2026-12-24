@@ -42,7 +42,7 @@ The design states that `FileSink` makes bytes durable and not names, and that a 
 
 ### B. `FileSink` syncs its directory with its first `sync`; a test of the engine watches the system calls
 
-The sink opens the directory that holds its file when it opens the file. Its first `sync` is `fdatasync` of the file and then `fsync` of that directory; later ones are `fdatasync` alone. A sink whose `sync` failed refuses every later `push` and `sync`, since a retry can report success for records that are lost. A test binary of `nanocrick-core` defines `fsync` and `fdatasync` itself, notes call and file, can refuse a chosen call and makes the others, so it sees what `FileSink` and `FsStorage` ask of the kernel on Linux without a tracer.
+The sink opens the directory that holds its file when it opens the file. Its first `sync` is `fdatasync` of the file and then `fsync` of that directory; later ones are `fdatasync` alone. A sink whose `sync` failed refuses every later `push`, `sync` and `truncate`, since a retry can report success for records that are lost. A test binary of `nanocrick-core` defines `fsync` and `fdatasync` itself, notes call and file, can refuse a chosen call and makes the others, so it sees what `FileSink` and `FsStorage` ask of the kernel on Linux without a tracer.
 
 - **C1**: strong. **C2**: strong; one directory sync per sink and run, none per record or commit.
 - **C3**: strong. Private fields and two branches; no signature changes.
