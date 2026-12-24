@@ -18,6 +18,9 @@ use nc_gym_card::world::{mutation_kinds, ActivityClass, Category, Derivation, Ki
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+#[path = "proof-matrix/payments.rs"]
+mod payments;
+
 const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 
 /// An empty directory of this test.

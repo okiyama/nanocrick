@@ -75,6 +75,17 @@ pub fn fixture_over(slice: &WorldParams, name: &str) -> Option<Fixture> {
     Some(Fixture { name: name.to_owned(), params, mutations })
 }
 
+/// The fixture of a rules version 2 name over the given set in the place of `WorldParams::payments()`; `None` for any
+/// other name.
+pub fn payments_over(payments: &WorldParams, name: &str) -> Option<Fixture> {
+    todo!("rules version 2: the fixture {name} over {payments:?}")
+}
+
+/// The names `hostile-payments-<kind>`, one for each kind that exists only for rules version 2, in table order.
+pub fn hostile_payments_kinds() -> Vec<String> {
+    todo!("rules version 2: the names hostile-payments-<kind>")
+}
+
 /// The names `hostile-<kind>`, in table order of the kinds.
 // @spec NC-GYM-CARD-PROOF-252
 pub fn hostile_kinds() -> Vec<String> {
