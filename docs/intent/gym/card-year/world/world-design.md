@@ -312,7 +312,7 @@ The behaviour of the account (§2.4) and the statement decide whether there is a
 
 The instants 0 and 1 stand on the two sides of the due day's cut-off, 2 and 3 on the two sides of the next statement's. The first millisecond of a day is the timestamp of a TICK, and a payment stamped there follows that TICK and its CHECKPOINT (§5.1). The rules take the day of receipt from the window a payment stands in, and in a well-formed stream the timestamp names the same day.
 
-Each payment is one `PAYMENT` leg addressed to `ledger(a)`, with `account_slot = auth(a)` and the account's next payment number. Numbers are given in stream order, not in the order in which payments are decided, so a late payment that is overtaken by the next statement's payment has the higher number. A range of 3,660 days touches at most 121 calendar months and a statement brings at most two payments, so an account has at most 242 and the numbers stay far below the rules' bound of 65,534. A payment at or after `end` is not written, and the manifest's `payments_beyond_range` rises by one for each.
+Each payment is one `PAYMENT` leg addressed to `ledger(a)`, with `account_slot = auth(a)` and the account's next payment number. Numbers are given in stream order, not in the order in which payments are decided, so a late payment that is overtaken by the next statement's payment has the higher number. A range of 3,660 days holds at most 121 closing days of one account and a statement brings at most two payments, so an account has at most 242 and the numbers stay far below the rules' bound of 65,534: `generate` never makes a payment that the rules reject for its number. A payment at or after `end` is not written, and the manifest's `payments_beyond_range` rises by one for each.
 
 What the cardholder decides rests on the statement alone. Purchases and payments after the closing day change nothing about it, so an account that pays late can pay a balance twice over and end in credit.
 
@@ -385,7 +385,7 @@ The *requested* manifest is, for `generate`, one of kind `well-formed` with the 
 1. The request itself, from its values alone and with nothing read from disk: parameters, kinds, counts, label (64).
 2. For `generate`, the oracle's acceptance of the parameters (70, §4.5). For `mutate` and `manifest_for_edited`, the base (§8.1, §8.4).
 3. The target directory, by the table above.
-4. What needs the whole world or the whole base: the pre-pass (§4.4), or the choice of targets (§8.2) (64).
+4. What needs the whole world or the whole base: the pre-pass (§4.4) (64), or the structure of the base (65) and then the choice of targets (64) (§8.1, §8.2).
 
 No file or directory is created, changed or removed before every check has passed.
 
@@ -418,7 +418,9 @@ The stream identity is a hash of this text, so the text has one form only:
 - a line of the version 2 additions when `rules_version` is not 2, and the lack of one when it is;
 - `mutation` and `applied` lines that no request could have produced: an unknown kind, a kind that the manifest's rules version does not have (§8.3), a count of 0, kinds out of table order or repeated, or applications that do not match the counts; and an `edit` label outside the grammar of §8.4.
 
-So no function that takes a parsed manifest ever meets a settlement period of zero. The reader does not judge versions, counts or the stream: a manifest with `rules_version = 3` and the lines of version 1 parses, whoever needs a version it can follow compares it, and `check` looks at the rest.
+The text is canonical for the values that come from `parse`, `read`, `generate`, `mutate` and `manifest_for_edited`. The fields of a `Manifest` are public, so a value can also be built by hand, and a line break in its name of a mutation kind or in its label gives a text that a reader can take for another manifest. No command builds such a value.
+
+No function that takes a parsed manifest ever meets a settlement period of zero. The reader does not judge versions, counts or the stream: a manifest with `rules_version = 3` and the lines of version 1 parses, whoever needs a version it can follow compares it, and `check` looks at the rest.
 
 The lines from `seed` to `prompt_max_s`, and in a version 2 manifest on to `payment_edge_permille`, are the *parameter lines*. The proof leaf hashes them to name a directory before its stream exists.
 
@@ -548,7 +550,7 @@ W14 does not say that the cleared request was approved, and no property says tha
 - **W10.** A request is a message, in the sense of W9, whose first leg is an `AUTH_DECIDE` or `AUTH_RECORD`. Its account is the one its first leg's `account_slot` names, and its `approval_slot` must be `approval(a, m)`, with `m` the number of that account's requests before it. An `m` at or beyond `N` has no approval slot and breaks W10, whatever `approval_slot` holds. A request whose `account_slot` is no AUTH slot is left to W11.
 - **W14.** The request a clearing names is the nearest earlier request, in the sense of W10, whose first leg has the clearing's `approval_slot`. A request whose own message holds the `CLEARING` leg counts as earlier; that message breaks W9 in any case.
 - **W15.** Each record is compared with the one directly before it when their timestamps are equal. A data record of no known kind is passed over as if it were absent, so its neighbours are compared with each other. Records with equal keys are in order. The two legs of a request therefore share a place; which comes first is W9's business. An `ACCOUNT_OPEN` is ordered by its `domain_id` as a number, whatever slot that names. A payment is ordered by its `account_slot` and then its `payment_number`, both as numbers.
-- **W17 and W18.** The account of a `PAYMENT` leg is the one its `account_slot` names; a leg whose `account_slot` is no AUTH slot is left to W11. For W17 every such leg counts, whatever message it stands in. For W18 the opening is the account's first `ACCOUNT_OPEN` by `domain_id`, and the cycle day is the one it carries. The TICK that ends the closing day is found by its number, as for W5. A cycle day outside 1 to 28 is left to W13, and then only the place after the opening counts.
+- **W17 and W18.** The account of a `PAYMENT` leg is the one its `account_slot` names; a leg whose `account_slot` is no AUTH slot is left to W11. For W17 every such leg counts, whatever message it stands in. W17 judges the order alone and not the rules' bound on the number: the 65,536th payment of an account carries 65,535 and keeps W17, and the rules dead-letter it. No stream of `generate` comes near it (§4.6). For W18 the opening is the account's first `ACCOUNT_OPEN` by `domain_id`, and the cycle day is the one it carries. The TICK that ends the closing day is found by its number, as for W5. A cycle day outside 1 to 28 is left to W13: no closing day follows from it, so W18 is not reported for a payment that stands after the opening.
 
 **Positions.** The position reported with a property is the smallest `i` for which the records `0 … i` cannot be the beginning of any file that has this property. A record that breaks the property by itself is reported at its own position. A missing record is reported at the index at which it was expected, and that is the number of complete records when the file ends too early. W1 and W16 are statements about the whole and have no position.
 
@@ -556,10 +558,11 @@ W14 does not say that the cleared request was approved, and no property says tha
 
 `check` finds a stream that breaks a property. It does not find every stream that `generate` would not write.
 
-**Manifest lines.** `check` verifies `ingress_bytes`, `ingress_sha256`, every `records_…` line (W1), `statements_per_account`, `slot_count`, `requests`, `clearings` and the sum of `requests_expected_approved` and `requests_expected_declined` (W16). It does not verify:
+**Manifest lines.** `check` verifies `ingress_bytes`, `ingress_sha256`, every `records_…` line (W1), `statements_per_account`, `slot_count`, `requests`, `clearings`, the sum of `requests_expected_approved` and `requests_expected_declined` and, in a version 2 manifest, `payments` (W16). It does not verify:
 
 - **How that sum is split.** Which requests are approved is a statement about the rules. For a `well-formed` manifest, `card-year run` compares `requests_expected_approved` with the number of egress records (the end check `EgressRecords`, `../engine/engine-design.md` §5.5), which finds a wrong split with the right sum.
 - **`clearings_beyond_range`.** No command compares it with anything. In every manifest `generate` writes, `requests_expected_approved = clearings + clearings_beyond_range`, because each approved request is either cleared inside the range or counted there. W16 does not include this relation.
+- **`payments_beyond_range`**, a line of version 2. No command compares it with anything, and no other line of the manifest gives it: a payment that is not written leaves no trace in the stream.
 - **`seed`, `generator_version` and `rules_version`.** A manifest that names another seed or version than the one that made the stream is well formed.
 
 **Streams.** With a manifest that has the length, hash and counts of the changed file, these changes break no property:
@@ -581,7 +584,8 @@ The request is a list of kinds, each with a count of at least 1, and a mutation 
 1. with exit 64, a request with an unknown kind, a count of 0, a kind listed twice, or no kind at all;
 2. a base whose manifest does not exist (66), cannot be read (74), does not parse, is not `well-formed`, has another generator version than this program, or has a rules version other than 1 and 2 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
 3. a target directory, by the table of §5.4. The base's own directory is one that holds another manifest;
-4. with exit 64, a request with more applications than there are eligible targets (§8.2). An attack that did not happen must not look like one that passed.
+4. with exit 65, a base whose records lack the structure that the targets and places rely on, although length and SHA-256 match: its manifest vouches for its bytes, not for their meaning. In a version 2 base this includes a `PAYMENT` whose `account_slot` names no account, or an account that no `ACCOUNT_OPEN` before it has opened;
+5. with exit 64, a request with more applications than there are eligible targets (§8.2). An attack that did not happen must not look like one that passed.
 
 A target directory that already holds the requested mutated stream is left alone, and the call succeeds. Files are written as §5.4 says.
 
@@ -902,7 +906,7 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 - `rules_version` is not a parameter line, so `set` does not know it. A caller that takes settings by name calls `set_rules_version` before it sets a payment setting.
 - The rules version of a manifest is that of `params.rules` and is held nowhere else. A `Manifest` of version 2 without payment settings, or of another version with them, cannot be built. A caller who asks for one meets a refusal earlier: `set` with 64 for a payment setting at any version but 2, and the reader with 65 for such a text.
 - `Rules::Unknown` is what the reader gives for a version it does not know. The reader applies the refusals of §2.3 without the first, that of the rules version. `validate` refuses such a version, and so does whoever runs such a manifest.
-- `to_bytes` has a text for every `Manifest` value and never panics. It writes the version 2 additions of §6.1 exactly when the rules version is 2. At any other version it leaves out the payment counts, whatever they hold.
+- `to_bytes` has a text for every `Manifest` value and never panics; §6.1 says for which values the text is canonical. It writes the version 2 additions of §6.1 exactly when the rules version is 2. At any other version it leaves out the payment counts, whatever they hold.
 
 ## 12. Decisions & Alternatives
 
@@ -970,6 +974,9 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **Two payments at one instant** | A share of the payments is split in halves | Payments of one account always apart | It makes two numbers arrive in one window, which the rules allow and a sum per window has to survive. |
 | **Population of the year** | Its own limits, spending rates and payer mix, chosen for 90 to 97 of 100 requests approved, with declines for funds in every month. `slice` keeps its values | The rates and limits of `slice` | With those, spending outruns the limits whatever the payer mix, and 49 of 100 requests of the year are approved. The price is that the year's January is not the slice's. |
 | **Payment beside a statement in `check`** | Order and place only (W17, W18) | The amount compared with the statement | `check` calls no model. The oracle comparison judges amounts. |
+| **Bound on the payment number in `check`** | Not judged; W17 is about order | A property that no number exceeds 65,534 | The bound is a rule about acceptance, and the oracle shows the dead letter. `generate` cannot reach it, so the property would hold for every stream it writes. |
+| **A base with a payment of no opened account** | Refused by `mutate`, exit 65 | Mutating it, with such a payment as a target or passed over | The payment kinds are defined by the account's opening and its other payments. A stream already broken would hide what the mutation broke. |
+| **Values for which `to_bytes` is canonical** | Those that come from a function of this module | Every value that can be built, by private fields or by a refusal in `to_bytes` | Tests and harnesses build values field by field, and `to_bytes` has no error to return. No command writes a value built by hand, and the reader refuses any text its own values do not give. |
 | **Mutation kinds for payments** | Kinds of their own, numbered after the others | Widening the kinds that name requests and clearings | Widening keeps one kind from promising a payment, and a small stream with every kind once could then lack a damaged payment. |
 | **`unknown_kind` at version 2** | Offers 6 in place of 5 | Offering 5 at both versions | 5 is a defined kind at version 2, so the record would be damaged in another way than the name says. |
 | **How the flood is numbered** | The copies share the payment's message number | New message numbers for all later messages; a message number for each copy | The mutation renumbers nothing else, and the damage is one message that is too long. |
