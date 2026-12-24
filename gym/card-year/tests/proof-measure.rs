@@ -48,10 +48,25 @@ fn fewer_than_three_runs_exit_64_and_make_no_file() {
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
 }
 
+// @spec NC-GYM-CARD-PROOF-395
+#[test]
+fn the_recovering_process_is_a_command_of_the_binary_that_the_usage_text_does_not_name() {
+    let run = |args: &[&str]| Command::new(EXE).args(args).output().unwrap();
+    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+    let refused = run(&["timed-life", "--dir", "nowhere"]);
+    assert_eq!(refused.status.code(), Some(64));
+    assert!(text(&refused.stderr).contains("--split-at"), "{}", text(&refused.stderr));
+    let dir = scratch("timed-life");
+    let (missing, report) = (dir.join("missing"), dir.join("report"));
+    let ended = run(&["timed-life", "--dir", missing.to_str().unwrap(), "--split-at", "3", "--report", report.to_str().unwrap()]);
+    assert_eq!(ended.status.code(), Some(66), "{}", text(&ended.stderr));
+    assert!(!missing.exists() && !report.exists());
+    assert!(!text(&run(&["help"]).stdout).contains("timed-life"));
+}
+
 // The real runs: processes, files, the probe's instants, a kill and a recovery, each with the digest of the untimed run.
 // @spec NC-GYM-CARD-PROOF-383, NC-GYM-CARD-PROOF-384, NC-GYM-CARD-PROOF-389, NC-GYM-CARD-PROOF-390, NC-GYM-CARD-PROOF-391, NC-GYM-CARD-PROOF-392, NC-GYM-CARD-PROOF-393, NC-GYM-CARD-PROOF-394, NC-GYM-CARD-PROOF-395, NC-GYM-CARD-PROOF-396
 #[test]
-#[ignore = "waits for lane proof-measure: the dispatcher does not call timed-life yet"]
 fn every_measurement_is_made_over_a_small_stream_and_written_with_its_conditions() {
     let dir = scratch("real");
     let args = MeasureArgs {
