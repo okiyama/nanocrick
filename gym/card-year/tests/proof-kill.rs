@@ -2,7 +2,10 @@
 //! Kill runs of the card year itself, through the `card-year` binary and `start` (`proof-design.md` §5).
 //! The checks alone, and kill runs of a toy pipeline, are in `src/proof/{probe,life,parent,suite,kills}/tests.rs`.
 
-use std::os::unix::fs::MetadataExt;
+use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
+use nanocrick::StateTable;
+use nc_gym_card::proof::{kills, Scale, SuiteContext};
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -132,7 +135,6 @@ fn a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes() 
 // @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-459, NC-GYM-CARD-PROOF-460
 #[test]
 fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached() {
-    use nc_gym_card::proof::{kills, Scale, SuiteContext};
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
     let report = kills::kills(&context).unwrap();
     println!("{}", report.render());
@@ -140,4 +142,173 @@ fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivo
     assert_eq!(report.cases_passed, 2 * (3 + 1));
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
     assert_eq!(landed, 2 * (3 * 25 + 2));
+}
+
+// ---------------------------------------------------------------- the invariants of a run
+
+/// The line of a run's text with this label, without it.
+fn line<'a>(out: &'a str, label: &str) -> Option<&'a str> {
+    out.lines().find_map(|l| l.strip_prefix(label).filter(|rest| rest.starts_with(' '))).map(str::trim)
+}
+
+/// Barriers of the stream of a finished run directory, clean and not, as `card-year check` counts them.
+fn clean_barriers(at: &Path) -> (u64, u64) {
+    let o = card_year(at, &["check", "d"]);
+    let out = stdout(&o);
+    let n: Vec<u64> = line(&out, "barriers").unwrap_or_else(|| panic!("{}", text(&o))).split(' ').filter_map(|w| w.parse().ok()).collect();
+    (n[0], n[1])
+}
+
+// @spec NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-558, NC-GYM-CARD-PROOF-702, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-196, NC-GYM-CARD-PROOF-554
+#[test]
+fn a_checked_run_names_every_invariant_it_evaluated_at_fewer_epochs_than_it_checked_and_a_kill_run_over_all_its_lives() {
+    let at = stream("skipped", "hostile-short");
+    let o = card_year(&at, &["run", "--dir", "d", "--check-invariants"]);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+    let out = stdout(&o);
+    let (clean, unclean) = clean_barriers(&at);
+    let epochs = clean + unclean;
+    assert_eq!(line(&out, "checked"), Some(&*format!("{epochs} of {epochs} epochs")));
+    // V14 to V16 need a clean barrier, V18 an earlier image, the last three a well-formed stream.
+    let mut want = Vec::new();
+    if unclean > 0 {
+        want.extend(["V14", "V15", "V16"].map(|v| format!("{v} (evaluated at {clean})")));
+    }
+    want.push(format!("V18 (evaluated at {})", epochs - 1));
+    want.extend(["approval_flags", "recon_breaks", "ticks_ignored"].map(|i| format!("{i} (evaluated at 0)")));
+    let skipped = line(&out, "skipped");
+    assert_eq!(skipped, Some(&*want.join(", ")));
+    let labels: Vec<&str> = out.lines().filter_map(|l| l.split(' ').next()).collect();
+    assert_eq!(labels[labels.len() - 3..], ["checked", "skipped", "digest"]);
+
+    let killed = card_year(&at, &["run", "--dir", "d", "--check-invariants", "--kill-seed", "3", "--kills", "8"]);
+    assert_eq!(killed.status.code(), Some(0), "{}", text(&killed));
+    assert_eq!(line(&stdout(&killed), "checked"), line(&out, "checked"));
+    assert_eq!(line(&stdout(&killed), "skipped"), skipped, "every life has the image before its first epoch");
+    // Nothing was checked, so nothing was checked at fewer epochs than that.
+    let again = card_year(&at, &["run", "--dir", "d", "--check-invariants"]);
+    assert_eq!((again.status.code(), line(&stdout(&again), "skipped")), (Some(2), None), "{}", text(&again));
+    let unasked = card_year(&at, &["run", "--dir", "d"]);
+    assert_eq!(line(&stdout(&unasked), "skipped"), None);
+
+    let at = stream("skipped-well-formed", "short");
+    let o = card_year(&at, &["run", "--dir", "d", "--check-invariants"]);
+    assert_eq!((line(&stdout(&o), "checked"), line(&stdout(&o), "skipped")), (Some("9 of 9 epochs"), Some("V18 (evaluated at 8)")));
+}
+
+/// The first slot of a statement of account 0 that `short` never cuts: WORLD, 48 approvals and four statements lie before.
+const STATEMENT: usize = 53;
+
+/// Marks that statement as cut in an image and seals the image again. No later image has it, which breaks V18.
+fn plant_a_cut_statement(image_file: &Path) {
+    let bytes = std::fs::read(image_file).unwrap();
+    let h = validate_bytes(&bytes).unwrap();
+    let mut slots = bytes[4096..4096 + h.slot_count as usize * 64].to_vec();
+    slots[STATEMENT * 64 + 40] = 1;
+    slots[STATEMENT * 64..STATEMENT * 64 + 8].copy_from_slice(&777u64.to_le_bytes());
+    let table = StateTable::new(h.slot_count);
+    table.load(&slots);
+    let commit = CommitHeader {
+        epoch_id: h.epoch_id,
+        ingress_record_offset: h.ingress_record_offset,
+        egress_record_offset: h.egress_record_offset,
+        dlq_record_offset: h.dlq_record_offset,
+        barrier_timestamp_ns: h.barrier_timestamp_ns,
+        slab_write_offset: h.slab_write_offset,
+    };
+    std::fs::write(image_file, image(&table, h.profile_id, &commit)).unwrap();
+}
+
+/// The epoch of an image file.
+fn epoch_of(image_file: &Path) -> Option<u64> {
+    validate_bytes(&std::fs::read(image_file).ok()?).ok().map(|h| h.epoch_id)
+}
+
+fn transitions_found(o: &Output) -> Vec<String> {
+    text(o).lines().filter(|l| l.contains("V18") && l.contains(&format!("slot {STATEMENT}"))).map(str::to_owned).collect()
+}
+
+// @spec NC-GYM-CARD-PROOF-185, NC-GYM-CARD-PROOF-190
+#[test]
+fn the_first_commit_of_a_life_is_judged_against_the_image_the_life_resumed_from() {
+    for planted in [true, false] {
+        let at = stream(&format!("resumed-{planted}"), "short");
+        let o = card_year(&at, &["life", "d", "--plan", "finish@3/b64/r16/v0+0,0,0x0000000000000000", "--stop-at-epoch", "5"]);
+        assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+        let restored = ["sp.a", "sp.b"].map(|f| at.join("d").join(f)).into_iter().find(|p| epoch_of(p) == Some(5)).unwrap();
+        if planted {
+            plant_a_cut_statement(&restored);
+        }
+        let o = card_year(&at, &["run", "--dir", "d", "--check-invariants"]);
+        // 2: four of nine epochs were checked, and nothing failed.
+        assert_eq!(o.status.code(), Some(if planted { 1 } else { 2 }), "{}", text(&o));
+        let found = transitions_found(&o);
+        assert_eq!(found.is_empty(), !planted, "{}", text(&o));
+        assert!(found.iter().all(|l| l.contains("epoch 6")), "{found:?}");
+        assert_eq!(line(&stdout(&o), "skipped"), None, "V18 was evaluated at all four:\n{}", text(&o));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-185, NC-GYM-CARD-PROOF-191
+#[test]
+fn an_epoch_checked_at_a_restore_is_judged_against_the_latest_earlier_image_kept_when_the_other_savepoint_file_is_gone() {
+    let from = stream("kept", "short");
+    let o = card_year(&from, &["run", "--dir", "d", "--keep-images", "all"]);
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+    let from = from.join("d");
+    // As a kill leaves the directory between installing epoch 5 and writing its line, with one image file.
+    for (name, images, planted) in [("latest", vec![2, 3], 3), ("not-the-latest", vec![2, 3], 2), ("none", vec![], 0)] {
+        let at = scratch(&format!("kept-{name}"));
+        let d = at.join("d");
+        std::fs::create_dir_all(d.join("images")).unwrap();
+        for file in ["ingress.bin", "ingress.manifest", "egress.bin", "dlq.bin"] {
+            std::fs::copy(from.join(file), d.join(file)).unwrap();
+        }
+        let kept = |dir: &Path, epoch: u64| dir.join(format!("images/epoch-{epoch}.img"));
+        std::fs::copy(kept(&from, 5), d.join("sp.a")).unwrap();
+        for epoch in images {
+            std::fs::copy(kept(&from, epoch), kept(&d, epoch)).unwrap();
+        }
+        if planted > 0 {
+            plant_a_cut_statement(&kept(&d, planted));
+        }
+        let o = card_year(&at, &["run", "--dir", "d", "--check-invariants"]);
+        let found = transitions_found(&o);
+        assert_eq!(!found.is_empty(), planted == 3, "{name}: {}", text(&o));
+        assert!(found.iter().all(|l| l.contains("epoch 5")), "{found:?}");
+        let skipped = (planted == 0).then_some("V18 (evaluated at 4)");
+        assert_eq!((line(&stdout(&o), "checked"), line(&stdout(&o), "skipped")), (Some("5 of 9 epochs incomplete, exit 2"), skipped), "{name}");
+    }
+}
+
+// ---------------------------------------------------------------- the reference against the oracle
+
+/// A `card-year` that runs the real one and then, when a life has finished, does `damage` in the life's directory.
+/// It dies of the signal its child died of.
+fn defective(at: &Path, damage: &str) -> PathBuf {
+    let path = at.join("defective");
+    let script = format!("#!/bin/sh\n'{EXE}' \"$@\"\ncode=$?\n[ $code -gt 128 ] && kill -$((code - 128)) $$\nif [ $code = 0 ]; then\ncd \"$2\"\n{damage}\nfi\nexit $code\n");
+    std::fs::write(&path, script).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    path
+}
+
+// @spec NC-GYM-CARD-PROOF-700
+#[test]
+fn a_binary_that_corrupts_the_sinks_of_reference_and_killed_run_alike_fails_the_suite_kills() {
+    let run = |name: &str, damage: &str| {
+        let at = scratch(name);
+        let binary = defective(&at, damage);
+        kills::kills(&SuiteContext { scale: Scale::Fast, binary, scratch: at, case: Some("hostile-short-survivor-0".into()) }).unwrap()
+    };
+    let sound = run("alike-sound", ":");
+    assert!(sound.passed(), "{}", sound.render());
+    let compared = |r: &nc_gym_card::proof::SuiteReport| (r.assertions["reference equals the oracle"].evaluated, r.assertions["reference equals the oracle"].failed);
+    assert_eq!(compared(&sound), (1, 0));
+    for (sink, named) in [("egress.bin", "egress"), ("dlq.bin", "dead letter")] {
+        // Every byte 1 becomes a 2, in each of the two directories.
+        let report = run(&format!("alike-{sink}"), &format!("LC_ALL=C tr '\\001' '\\002' < {sink} > changed && mv changed {sink}"));
+        assert_eq!(compared(&report), (1, 1), "{sink}: {}", report.render());
+        assert!(!report.passed() && report.failures.iter().any(|f| f.contains("oracle") && f.contains(named)), "{}", report.render());
+    }
 }

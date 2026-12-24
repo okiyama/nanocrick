@@ -52,6 +52,7 @@ fn example() -> Summary {
         export_bytes: 110_592,
         export_sha256: [0x4d; 32],
         checked: None,
+        skipped: Vec::new(),
         kept: None,
         digest: [0x5e; 32],
     }
@@ -59,7 +60,7 @@ fn example() -> Summary {
 
 // Every line in full, so a wrong label, order, separator, name or number fails.
 // @spec NC-GYM-CARD-PROOF-037, NC-GYM-CARD-PROOF-038, NC-GYM-CARD-PROOF-039, NC-GYM-CARD-PROOF-040, NC-GYM-CARD-PROOF-041
-// @spec NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-427, NC-GYM-CARD-PROOF-428
+// @spec NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-427, NC-GYM-CARD-PROOF-428, NC-GYM-CARD-PROOF-702
 #[test]
 fn the_text_of_a_run_has_the_lines_of_the_design_in_their_order_and_form() {
     let id = |byte: &str| byte.repeat(32);
@@ -91,6 +92,9 @@ fn the_text_of_a_run_has_the_lines_of_the_design_in_their_order_and_form() {
     let asked = Summary { checked: Some(9), kept: Some((2, 3)), ..example() };
     let extra = "checked    9 of 9 epochs\nkept       2 of 3 images\n";
     assert_eq!(asked.render(), format!("{head}start      fresh\n{middle}{sinks}{extra}{last}"));
+    let skipped = Summary { skipped: vec![("V14".into(), 3), ("V18".into(), 0)], ..asked };
+    let extra = extra.replace("kept ", "skipped    V14 (evaluated at 3), V18 (evaluated at 0)\nkept ");
+    assert_eq!(skipped.render(), format!("{head}start      fresh\n{middle}{sinks}{extra}{last}"));
     let incomplete = Summary { checked: Some(4), ..example() };
     assert!(incomplete.render().contains("\nchecked    4 of 9 epochs incomplete, exit 2\ndigest"), "{}", incomplete.render());
 }

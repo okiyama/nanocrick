@@ -4,7 +4,7 @@
 //! may hold `unsafe` code, for the foreign calls `kill` and `clock_gettime`.
 
 use super::args::EpochSelection;
-use super::check::{check_image, clean_barriers_of, CheckInput, Violation};
+use super::check::{check_image, clean_barriers_of, kept_epochs, CheckInput, CheckReport, Violation};
 use super::epochs::{EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
 use super::image::Image;
 use super::life::{Evidence, Phase};
@@ -87,6 +87,17 @@ pub enum Timing {
     },
 }
 
+/// The epochs whose invariants were checked, each with the names of the invariants that were skipped there.
+pub type Checks = BTreeMap<u64, BTreeSet<String>>;
+
+/// The invariants evaluated at fewer epochs than were checked, by name, each with the number of epochs at which it was
+/// evaluated (§4, §8).
+// @spec NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-558, NC-GYM-CARD-PROOF-702
+pub(crate) fn evaluated_less(checks: &Checks) -> Vec<(String, u64)> {
+    let names: BTreeSet<&String> = checks.values().flatten().collect();
+    names.into_iter().map(|name| (name.clone(), checks.values().filter(|skipped| !skipped.contains(name)).count() as u64)).collect()
+}
+
 /// What the probe saw in a life that ended by itself.
 #[derive(Clone, Debug, Default)]
 pub struct Observed {
@@ -94,6 +105,8 @@ pub struct Observed {
     pub committed: Vec<EpochLine>,
     /// Epoch ids whose invariants were checked.
     pub checked: Vec<u64>,
+    /// The same epochs with the invariants skipped at each.
+    pub checks: Checks,
     /// Violations found, in order (PROOF-192, PROOF-193).
     pub violations: Vec<Violation>,
     /// Instants, with [`ProbeOptions::timed`].
@@ -117,7 +130,7 @@ pub(crate) trait Records: Send {
     /// Keeps a copy of the image file `image` (PROOF-030 to PROOF-032).
     fn keep(&mut self, image: &Path, epoch_id: u64) -> Result<(), ProofError>;
     /// Checks the invariants of the image file `image`.
-    fn check(&mut self, image: &Path, header: &SavepointHeader) -> Result<Vec<Violation>, ProofError>;
+    fn check(&mut self, image: &Path, header: &SavepointHeader) -> Result<CheckReport, ProofError>;
 }
 
 /// One seam call as the probe placed it, for the tests that hold the tables of §5.3 against the engine.
@@ -140,6 +153,8 @@ pub(crate) struct SeenCall {
 pub(super) const CHECKED: &str = "checked epoch ";
 /// The start of a stderr line with a violation that such a life found.
 pub(super) const VIOLATED: &str = "violated epoch ";
+/// Begins a line that names the invariants a numbered life skipped at an epoch it checked: `<id>: <name>, …`.
+pub(super) const SKIPPED: &str = "skipped epoch ";
 
 /// Judges control records as the host does, in ingress order.
 #[derive(Default)]
@@ -474,19 +489,26 @@ impl Shared {
         if !self.options.check_invariants {
             return;
         }
-        let violations = recorded(self.records.check(image, header));
+        let CheckReport { violations, skipped, .. } = recorded(self.records.check(image, header));
+        let skipped: BTreeSet<String> = skipped.iter().map(|(invariant, _)| invariant.name()).collect();
         // A numbered life is one of a kill run. It may die before it can report anything at its end.
         if self.options.life.is_some() {
             let mut text = String::new();
             for v in &violations {
                 text += &format!("{VIOLATED}{}: {v}\n", header.epoch_id);
             }
+            if !skipped.is_empty() {
+                let names: Vec<&str> = skipped.iter().map(String::as_str).collect();
+                text += &format!("{SKIPPED}{}: {}\n", header.epoch_id, names.join(", "));
+            }
+            // Last, so that a life that reports an epoch as checked has said what it skipped there.
             text += &format!("{CHECKED}{}\n", header.epoch_id);
             if let Err(e) = std::io::stderr().write_all(text.as_bytes()) {
                 cannot(format!("stderr: {e}"));
             }
         }
         self.observed.checked.push(header.epoch_id);
+        self.observed.checks.insert(header.epoch_id, skipped);
         self.observed.violations.extend(violations);
     }
 
@@ -576,8 +598,43 @@ struct RunRecords {
     known: BTreeSet<u64>,
     /// The barriers of the ingress by position, each clean or not; read at the first check.
     barriers: Option<BTreeMap<u64, bool>>,
-    /// Epoch and slots of the last image checked.
+    /// Epoch and slots of the last image checked, or before the first check of the latest earlier one on disk.
     previous: Option<(u64, Vec<u8>)>,
+}
+
+fn unreadable(path: &Path, why: impl std::fmt::Display) -> ProofError {
+    ProofError::new(74, format!("{}: {why}", path.display()))
+}
+
+/// The image of this epoch in this file.
+fn image_of(path: &Path, epoch_id: u64) -> Result<Image, ProofError> {
+    match Image::read(path)? {
+        Some(Ok(image)) if image.header.epoch_id == epoch_id => Ok(image),
+        Some(Ok(image)) => Err(unreadable(path, format_args!("holds epoch {}, not {epoch_id}", image.header.epoch_id))),
+        Some(Err(why)) => Err(unreadable(path, why)),
+        None => Err(unreadable(path, "no such file")),
+    }
+}
+
+/// Epoch and slots of the latest image before `epoch_id` that a run directory holds, in `images/` or in the savepoint
+/// pair. A savepoint file may be torn by a kill, and is then none; a kept image is never torn (PROOF-423), so a damaged
+/// one is an error.
+// @spec NC-GYM-CARD-PROOF-185
+fn latest_before(dir: &Path, epoch_id: u64) -> Result<Option<(u64, Vec<u8>)>, ProofError> {
+    let mut latest: Option<Image> = None;
+    for file in [files::IMAGE_A, files::IMAGE_B] {
+        if let Some(Ok(image)) = Image::read(&dir.join(file))? {
+            let epoch = image.header.epoch_id;
+            if epoch < epoch_id && latest.as_ref().is_none_or(|l| l.header.epoch_id < epoch) {
+                latest = Some(image);
+            }
+        }
+    }
+    let in_pair = latest.as_ref().map_or(0, |l| l.header.epoch_id);
+    if let Some(kept) = kept_epochs(dir)?.into_iter().rfind(|&e| in_pair < e && e < epoch_id) {
+        latest = Some(image_of(&rundir::image_path(dir, kept), kept)?);
+    }
+    Ok(latest.map(|image| (image.header.epoch_id, image.slots)))
 }
 
 impl RunRecords {
@@ -613,19 +670,17 @@ impl Records for RunRecords {
             .and_then(|()| copy_image(image, &to))
             .map_err(|e| ProofError::new(74, format!("{}: {e}", to.display())))
     }
-    fn check(&mut self, image: &Path, header: &SavepointHeader) -> Result<Vec<Violation>, ProofError> {
-        let unreadable = |path: &Path, why: String| ProofError::new(74, format!("{}: {why}", path.display()));
-        let read = match Image::read(image)? {
-            Some(Ok(read)) if read.header.epoch_id == header.epoch_id => read,
-            Some(Ok(read)) => return Err(unreadable(image, format!("holds epoch {}, not {}", read.header.epoch_id, header.epoch_id))),
-            Some(Err(why)) => return Err(unreadable(image, why)),
-            None => return Err(unreadable(image, "no such file".into())),
-        };
+    // @spec NC-GYM-CARD-PROOF-185
+    fn check(&mut self, image: &Path, header: &SavepointHeader) -> Result<CheckReport, ProofError> {
+        let read = image_of(image, header.epoch_id)?;
+        if self.previous.is_none() {
+            self.previous = latest_before(&self.dir, header.epoch_id)?;
+        }
         if self.barriers.is_none() {
             self.barriers = Some(clean_barriers_of(&self.dir, &self.constants)?);
         }
         let path = self.dir.join(files::EGRESS);
-        let egress = std::fs::read(&path).map_err(|e| unreadable(&path, e.to_string()))?;
+        let egress = std::fs::read(&path).map_err(|e| unreadable(&path, &e))?;
         let position = read.header.ingress_record_offset.wrapping_sub(1);
         let report = check_image(&CheckInput {
             constants: &self.constants,
@@ -637,7 +692,7 @@ impl Records for RunRecords {
             previous: self.previous.as_ref().filter(|(epoch, _)| *epoch < header.epoch_id).map(|(_, slots)| &slots[..]),
         });
         self.previous = Some((header.epoch_id, read.slots));
-        Ok(report.violations)
+        Ok(report)
     }
 }
 

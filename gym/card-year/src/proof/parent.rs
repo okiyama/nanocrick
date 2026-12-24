@@ -2,13 +2,15 @@
 //! The parent of a kill run: launches lives, checks every kill, compares with the reference
 //! (`proof-design.md` §5.1, §5.5).
 
-use super::args::{KillChoice, RunArgs};
+use super::args::{EpochSelection, KillChoice, RunArgs};
+use super::compare::Difference;
+use super::compare_cmd::compare_dir;
 use super::digest::{digest, summary, SummaryInput};
 use super::epochs::{EpochLine, Epochs, LifeLine, Mark};
 use super::life::{Evidence, LifeArgs, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::predict::{model, predict, Barrier};
-use super::probe::{Host, CHECKED, VIOLATED};
+use super::probe::{evaluated_less, Checks, Host, CHECKED, SKIPPED, VIOLATED};
 use super::schedule::{self, commit_kind, drawn_cut, tail_bytes, CommitKind, Timeline};
 use super::{image, rundir, CommandEnd, ProofError, Scale};
 use crate::run::{files, ResumePoint};
@@ -95,6 +97,11 @@ pub fn kill_run(spec: &KillRunSpec) -> Result<KillRun, ProofError> {
     drive(spec, &mut CardYear::new(spec))
 }
 
+/// [`kill_run`], with `reference/` held against the oracle before the first life (§5.5; PROOF-700).
+pub(crate) fn kill_run_against_oracle(spec: &KillRunSpec) -> Result<KillRun, ProofError> {
+    drive(spec, &mut CardYear { asks_oracle: true, ..CardYear::new(spec) })
+}
+
 // @spec NC-GYM-CARD-PROOF-112, NC-GYM-CARD-PROOF-448, NC-GYM-CARD-PROOF-449
 /// `card-year run --kill-seed` and `--kill-at` on a directory whose stream exists and whose `command.lock`
 /// the caller holds; prints and writes the kill run's `digest.txt` (§5.1).
@@ -161,6 +168,8 @@ pub mod assertion {
     pub const DIGEST: &str = "digest equals the reference";
     /// The `epoch` lines agree (PROOF-111).
     pub const EPOCHS: &str = "epochs equal the reference";
+    /// The reference agrees with the oracle, in the runs that ask (PROOF-700).
+    pub const ORACLE: &str = "reference equals the oracle";
 
     /// Those that have a condition, and so need a row in `scale::FLOORS` (PROOF-143).
     pub const CONDITIONAL: [&str; 6] = [SURVIVOR_INGRESS, SURVIVOR_HEADER, NO_IMAGE, RESUMED_AT, FIRST_EPOCH, RESUMED_ABOVE_0];
@@ -423,11 +432,15 @@ pub(crate) trait Subject {
     fn with_finish(&self, plans: Vec<Plan>) -> Vec<Plan>;
     /// A plan as it turned out: `schedule::resolved`.
     fn resolved(&self, plan: &Plan, evidence: Option<&Evidence>) -> Plan;
+    /// Whether the finished `reference/` equals what the oracle expects; `None` when this run does not ask (PROOF-700).
+    fn against_oracle(&mut self, _reference: &Path) -> Result<Option<Checked>, ProofError> {
+        Ok(None)
+    }
     /// The kill list: `schedule::kill_list`.
     fn kill_list(&self, lives: &[LifeRecord]) -> String;
     /// Digest and text of a run directory whose last life has ended. `resume` is where that life started, `checked` the
-    /// number of epochs whose invariants the lives checked, when they were told to.
-    fn result(&mut self, dir: &Path, resume: &LifeLine, checked: Option<u64>) -> Result<RunResult, ProofError>;
+    /// epochs whose invariants the lives checked, when they were told to.
+    fn result(&mut self, dir: &Path, resume: &LifeLine, checked: Option<&Checks>) -> Result<RunResult, ProofError>;
 }
 
 /// [`kill_run`] on any subject.
@@ -465,7 +478,7 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
         limit,
         killed,
         barriers: facts.barriers,
-        checked: BTreeSet::new(),
+        checked: Checks::new(),
         stopped: false,
         run: KillRun {
             lives: Vec::new(),
@@ -495,7 +508,7 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
         }
     }
     let Parent { subject, checked, mut run, .. } = parent;
-    run.checked = checked.into_iter().collect();
+    run.checked = checked.into_keys().collect();
     let list = subject.kill_list(&run.lives);
     std::fs::write(spec.dir.join(rundir::KILLS), &list).map_err(failed)?;
     std::fs::write(spec.dir.join(rundir::DIGEST), format!("{list}{}", run.summary)).map_err(failed)?;
@@ -515,8 +528,8 @@ struct Parent<'a> {
     /// The directory that is killed.
     killed: PathBuf,
     barriers: Vec<Barrier>,
-    /// Epoch ids whose invariants the lives reported as checked.
-    checked: BTreeSet<u64>,
+    /// The epochs whose invariants the lives reported as checked, each with the invariants that all of them skipped there.
+    checked: Checks,
     /// A kill did not land or a check failed: no further life (PROOF-452).
     stopped: bool,
     run: KillRun,
@@ -534,6 +547,23 @@ fn ending(ended: Ended, stderr: &str) -> String {
     let said: Vec<&str> = stderr.lines().rev().take(5).collect();
     let said: Vec<&str> = said.into_iter().rev().collect();
     if said.is_empty() { ended.to_string() } else { format!("{ended}: {}", said.join(" | ")) }
+}
+
+/// Adds what a life said on stderr of the epochs it checked. An invariant that one life evaluated at an epoch is
+/// evaluated there, whatever another skipped.
+// @spec NC-GYM-CARD-PROOF-196, NC-GYM-CARD-PROOF-554
+fn add_checks(all: &mut Checks, stderr: &str) {
+    let mut skipped = Checks::new();
+    for line in stderr.lines() {
+        if let Some(id) = line.strip_prefix(CHECKED).and_then(|id| id.parse().ok()) {
+            let here = skipped.remove(&id).unwrap_or_default();
+            all.entry(id).and_modify(|before| before.retain(|name| here.contains(name))).or_insert(here);
+        } else if let Some((id, names)) = line.strip_prefix(SKIPPED).and_then(|l| l.split_once(": ")) {
+            if let Ok(id) = id.parse() {
+                skipped.insert(id, names.split(", ").map(str::to_owned).collect());
+            }
+        }
+    }
 }
 
 impl Parent<'_> {
@@ -580,6 +610,13 @@ impl Parent<'_> {
             return Ok(None);
         };
         let digest = self.subject.result(dir, &line, None)?.digest;
+        if let Some(Checked { assertion, failure }) = self.subject.against_oracle(dir)? {
+            self.run.assertions.push((assertion, 1, u64::from(failure.is_some())));
+            if let Some(why) = failure {
+                self.run.end.failed.push(format!("{assertion}: {why}"));
+                return Ok(None);
+            }
+        }
         Ok(Some((digest, epochs)))
     }
 
@@ -610,13 +647,8 @@ impl Parent<'_> {
             raw: false,
         };
         let (ended, stderr) = run_life(&mut self.subject.command(&life), self.limit)?;
-        for line in stderr.lines() {
-            if let Some(id) = line.strip_prefix(CHECKED).and_then(|id| id.parse().ok()) {
-                self.checked.insert(id);
-            } else if line.starts_with(VIOLATED) {
-                self.run.end.failed.push(format!("life {j}: {line}"));
-            }
-        }
+        add_checks(&mut self.checked, &stderr);
+        self.run.end.failed.extend(stderr.lines().filter(|line| line.starts_with(VIOLATED)).map(|line| format!("life {j}: {line}")));
         let epochs = self.subject.epochs(&self.killed)?;
         let line = epochs.lives.iter().find(|l| l.life == j).copied();
         if j > 0 {
@@ -627,7 +659,7 @@ impl Parent<'_> {
     }
 
     /// Runs a life with a kill planned, and checks it. Returns the predicted survivor.
-    // @spec NC-GYM-CARD-PROOF-125, NC-GYM-CARD-PROOF-129, NC-GYM-CARD-PROOF-452, NC-GYM-CARD-PROOF-551, NC-GYM-CARD-PROOF-552
+    // @spec NC-GYM-CARD-PROOF-125, NC-GYM-CARD-PROOF-129, NC-GYM-CARD-PROOF-452, NC-GYM-CARD-PROOF-551, NC-GYM-CARD-PROOF-552, NC-GYM-CARD-PROOF-703
     fn kill(&mut self, j: u64, plan: Plan, drawn: Option<KillClass>, before: u64, timeline: &Timeline, reference: &Epochs) -> Result<u64, ProofError> {
         let Some(kill) = plan.kill else { return Err(ProofError::new(70, format!("life {j} has no kill in its plan"))) };
         let path = self.spec.dir.join(format!("life-{j}.tsv"));
@@ -658,6 +690,11 @@ impl Parent<'_> {
                     self.enter(j, vec![Checked { assertion: assertion::SURVIVOR, failure: Some(format!("no survivor can be predicted: {why}")) }]);
                 }
             },
+        }
+        // Dying outside its restore, it had finished it (PROOF-703). A failure above may already say so.
+        if landed && !self.stopped && ran.line.is_none() && seen.as_ref().is_some_and(|seen| seen.phase != Phase::Restore) {
+            let why = "the life died after its restore, and epochs.tsv has no line of it".to_owned();
+            self.enter(j, vec![Checked { assertion: assertion::RESUMED_AT, failure: Some(why) }]);
         }
         self.record(&plan, drawn, seen.filter(|_| landed), before, survivor, ran.line, timeline);
         Ok(survivor)
@@ -695,8 +732,9 @@ impl Parent<'_> {
         self.enter(j, check_resumed(&self.run.lives).into_iter().collect());
         let Some(resume) = finished else { return Ok(()) };
         let epochs = self.barriers.len() as u64;
-        let checked = self.barriers.iter().filter(|b| self.checked.contains(&b.epoch_id)).count() as u64;
-        let result = self.subject.result(&self.killed, &resume, self.spec.check_invariants.then_some(checked))?;
+        let checks: Checks = self.checked.iter().filter(|(id, _)| position_of(&self.barriers, **id).is_some()).map(|(id, s)| (*id, s.clone())).collect();
+        let checked = checks.len() as u64;
+        let result = self.subject.result(&self.killed, &resume, self.spec.check_invariants.then_some(&checks))?;
         self.run.summary = result.text;
         self.enter(j, vec![Checked::new(assertion::DIGEST, result.digest == digest, || {
             format!("the digest must be the reference's {digest:02x?}, found {:02x?}", result.digest)
@@ -717,11 +755,13 @@ struct CardYear {
     scale: Option<Scale>,
     /// `E`, known once the stream was read.
     barriers: u64,
+    /// Compare `reference/` with the oracle.
+    asks_oracle: bool,
 }
 
 impl CardYear {
     fn new(spec: &KillRunSpec) -> CardYear {
-        CardYear { stream: spec.stream.clone(), binary: spec.binary.clone(), scale: spec.scale, barriers: 0 }
+        CardYear { stream: spec.stream.clone(), binary: spec.binary.clone(), scale: spec.scale, barriers: 0, asks_oracle: false }
     }
 }
 
@@ -772,19 +812,33 @@ impl Subject for CardYear {
     fn resolved(&self, plan: &Plan, evidence: Option<&Evidence>) -> Plan {
         schedule::resolved(plan, evidence)
     }
+    // @spec NC-GYM-CARD-PROOF-700
+    fn against_oracle(&mut self, reference: &Path) -> Result<Option<Checked>, ProofError> {
+        if !self.asks_oracle {
+            return Ok(None);
+        }
+        let comparison = compare_dir(reference, &EpochSelection::Last)?;
+        Ok(Some(Checked::new(assertion::ORACLE, comparison.passed(), || {
+            comparison.difference.as_ref().map_or_else(|| "the last epoch and both sinks were not compared in full".into(), Difference::summary)
+        })))
+    }
     fn kill_list(&self, lives: &[LifeRecord]) -> String {
         schedule::kill_list(lives)
     }
-    fn result(&mut self, dir: &Path, resume: &LifeLine, checked: Option<u64>) -> Result<RunResult, ProofError> {
+    fn result(&mut self, dir: &Path, resume: &LifeLine, checked: Option<&Checks>) -> Result<RunResult, ProofError> {
         let Some((_, newest)) = image::newest(dir)? else { return Err(ProofError::new(65, format!("{}: no valid image", dir.display()))) };
         let export = image::export_bytes(&newest);
         let failed = |file: &str, e: std::io::Error| ProofError::new(74, format!("{}: {e}", dir.join(file).display()));
         std::fs::write(dir.join(rundir::EXPORT), &export).map_err(|e| failed(rundir::EXPORT, e))?;
         let read = |file: &str| std::fs::read(dir.join(file)).map_err(|e| failed(file, e));
         let resume = ResumePoint { resumed: resume.epoch_id > 0, epoch: resume.epoch_id, first_record: resume.ingress };
-        Ok(RunResult {
-            digest: digest(&read(files::EGRESS)?, &read(files::DLQ)?, &export),
-            text: summary(dir, &SummaryInput { barriers: self.barriers, resume, checked, kept: None })?,
-        })
+        let input = SummaryInput {
+            barriers: self.barriers,
+            resume,
+            checked: checked.map(|checks| checks.len() as u64),
+            skipped: checked.map_or_else(Vec::new, evaluated_less),
+            kept: None,
+        };
+        Ok(RunResult { digest: digest(&read(files::EGRESS)?, &read(files::DLQ)?, &export), text: summary(dir, &input)? })
     }
 }

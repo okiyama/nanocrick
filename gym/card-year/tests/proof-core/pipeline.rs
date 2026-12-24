@@ -439,7 +439,7 @@ fn check_text_against_files(which: usize) {
 fn the_counts_follow_the_export_and_nothing_else() {
     let dir = copy(stream(SHORT), "counts");
     assert_eq!(on_dir(&dir, "run --dir {} --keep-images 5").code, Some(0));
-    let input = SummaryInput { barriers: 9, resume: ResumePoint { resumed: false, epoch: 0, first_record: 0 }, checked: None, kept: None };
+    let input = SummaryInput { barriers: 9, resume: ResumePoint { resumed: false, epoch: 0, first_record: 0 }, checked: None, skipped: vec![], kept: None };
     let last = digest::summary(&dir, &input).unwrap();
     assert_eq!(last, text(finished(SHORT).0.join("digest.txt")));
     let fifth = read(dir.join("images/epoch-5.img"));

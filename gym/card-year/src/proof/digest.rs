@@ -154,6 +154,8 @@ pub struct SummaryInput {
     pub resume: ResumePoint,
     /// Epochs checked, with `--check-invariants`.
     pub checked: Option<u64>,
+    /// The invariants evaluated at fewer epochs than that, each with the number of epochs at which it was.
+    pub skipped: Vec<(String, u64)>,
     /// Images kept and images selected, with `--keep-images`.
     pub kept: Option<(u64, u64)>,
 }
@@ -184,6 +186,7 @@ pub fn summary(dir: &Path, input: &SummaryInput) -> Result<String, ProofError> {
         export_bytes: export.len() as u64,
         export_sha256: sha256(&export),
         checked: input.checked,
+        skipped: input.skipped.clone(),
         kept: input.kept,
         digest: digest(&egress, &dlq, &export),
     };
@@ -254,6 +257,8 @@ pub struct Summary {
     pub export_sha256: [u8; 32],
     /// Epochs checked, with `--check-invariants`.
     pub checked: Option<u64>,
+    /// The invariants evaluated at fewer epochs than that, each with the number of epochs at which it was.
+    pub skipped: Vec<(String, u64)>,
     /// Images kept and images selected, with `--keep-images`.
     pub kept: Option<(u64, u64)>,
     /// The digest.
@@ -262,7 +267,7 @@ pub struct Summary {
 
 impl Summary {
     /// The text of §4, each line with its LF, `digest` last (PROOF-037 to PROOF-042, PROOF-427, PROOF-428).
-    // @spec NC-GYM-CARD-PROOF-037, NC-GYM-CARD-PROOF-038, NC-GYM-CARD-PROOF-039, NC-GYM-CARD-PROOF-040, NC-GYM-CARD-PROOF-427, NC-GYM-CARD-PROOF-194
+    // @spec NC-GYM-CARD-PROOF-037, NC-GYM-CARD-PROOF-038, NC-GYM-CARD-PROOF-039, NC-GYM-CARD-PROOF-040, NC-GYM-CARD-PROOF-427, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-702
     pub fn render(&self) -> String {
         let start = match self.resume {
             ResumePoint { resumed: true, epoch, first_record } => format!("resumed from epoch {epoch} at record {first_record}"),
@@ -281,6 +286,10 @@ impl Summary {
         if let Some(checked) = self.checked {
             let incomplete = if checked < self.barriers { " incomplete, exit 2" } else { "" };
             text += &line("checked", format_args!("{checked} of {} epochs{incomplete}", self.barriers));
+        }
+        if !self.skipped.is_empty() {
+            let each: Vec<String> = self.skipped.iter().map(|(invariant, epochs)| format!("{invariant} (evaluated at {epochs})")).collect();
+            text += &line("skipped", each.join(", "));
         }
         if let Some((kept, selected)) = self.kept {
             text += &line("kept", format_args!("{kept} of {selected} images"));
