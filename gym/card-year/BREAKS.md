@@ -155,9 +155,9 @@ that command and a line it printed; where none does, the reproduction says so.
 - Found by: reconnaissance probe `e5`, seed 7, engine `58b6b62`
 - Reproduce:
   `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n4-whole`
-  prints `n4-whole raw: ok, 1 of 1 checks held`
+  prints `n4-whole raw: ok, 1 of 1 checks held, shows B-006 of BREAKS.md`
   `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n4-trimmed`
-  prints `n4-trimmed raw: ok, 1 of 1 checks held`
+  prints `n4-trimmed raw: ok, 1 of 1 checks held, shows B-006 of BREAKS.md`
   What the cases do: stop a run after epoch 5 (offset 604, 222 egress records committed), delete both image
   files, run the bare engine again. `n4-whole` replays from record 0 and ends with the right output.
   `n4-trimmed` first cuts the 604 committed records off the front of the ingress as well: the run succeeds
@@ -183,7 +183,7 @@ that command and a line it printed; where none does, the reproduction says so.
 - Found by: reconnaissance probe `e4`, seed 7, engine `58b6b62`
 - Reproduce:
   `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n9-amount`
-  prints `n9-amount raw: ok, 2 of 2 checks held`
+  prints `n9-amount raw: ok, 2 of 2 checks held, shows B-007 of BREAKS.md`
   What the case does: clear bit 0 of `record_flags` and the CRC of an authorization leg, lower its amount by
   1, run. The host accepts the leg, which is the break; the operator `card.edge` then dead-letters it with
   reason 11, where a CRC failure would be reason 4. `n9-tick` does the same to a TICK whose time is moved
@@ -211,7 +211,7 @@ that command and a line it printed; where none does, the reproduction says so.
 - Found by: reconnaissance probe `e9-eos`, seed 7, engine `58b6b62`
 - Reproduce:
   `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n10`
-  prints `n10 raw: ok, 2 of 2 checks held`
+  prints `n10 raw: ok, 2 of 2 checks held, shows B-008 of BREAKS.md`
   What the case does: insert an END_OF_STREAM directly after the fifth CHECKPOINT (at record 604 of 1,359),
   run; the bare engine succeeds and reads nothing after it. The probe: at record 500 of 1,002.
 - What happened: expected, the whole stream is processed or the run fails. Observed, exit 0 after 501 records;
@@ -232,7 +232,7 @@ that command and a line it printed; where none does, the reproduction says so.
 - Found by: review of the guard against B-002 while the engine leaf was designed; no probe was run for it
 - Reproduce:
   `cargo run --release -p nc-gym-card --bin card-year -- attack engine --case n12`
-  prints `n12 raw: ok, 1 of 1 checks held`
+  prints `n12 raw: ok, 1 of 1 checks held, shows B-009 of BREAKS.md`
   What the case does: in a stream whose first CHECKPOINT stands directly before its first TICK, stop after
   that commit (offset 25) and start again; the bare engine resumes from the untagged image and runs to the
   end, on the same stream. This is engine attack N12.

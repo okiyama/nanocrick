@@ -1,6 +1,7 @@
 // lane: proof-attacks
 //! The assertions of the engine attacks, and the proof that each was evaluated (`proof-design.md` §1.3, §10).
 
+use super::super::evidence::breaks;
 use super::super::{Scale, Suite, SuiteReport};
 use super::cases::CASES;
 use super::pair::{Pairing, Rounds};
@@ -82,9 +83,9 @@ pub const ASSERTIONS: &[Assertion] = &[
     raw("PROOF-499", 1, "a stale forged last CHECKPOINT leaves the epoch before it as the last"),
     raw("PROOF-500", 2, "an accepted forged last CHECKPOINT leaves 2^63 as the last epoch"),
     guarded("PROOF-314", 1, "lost images are refused with CARD-E-IMAGES-LOST"),
-    raw("PROOF-315", 1, "without images the bare engine starts over to the right outputs"),
+    shows("B-006", "PROOF-315", 1, "without images the bare engine starts over to the right outputs"),
     guarded("PROOF-316", 1, "lost images over a shortened ingress are refused with CARD-E-IMAGES-LOST"),
-    raw("PROOF-317", 1, "without images and the consumed ingress the committed egress is gone"),
+    shows("B-006", "PROOF-317", 1, "without images and the consumed ingress the committed egress is gone"),
     guarded("PROOF-318", 2, "one remaining image is resumed to the right outputs"),
     raw("PROOF-501", 2, "the bare engine resumes from the remaining image to the right outputs"),
     guarded("PROOF-319", 1, "a stream with another N is refused with CARD-E-IMAGE-FOREIGN"),
@@ -95,11 +96,11 @@ pub const ASSERTIONS: &[Assertion] = &[
     raw("PROOF-323", 1, "without the final CHECKPOINT egress runs ahead of the export"),
     guarded("PROOF-324", 1, "a cut ingress is refused with CARD-E-STREAM-END"),
     raw("PROOF-325", 1, "the bare engine ends a cut ingress with NC-E-INPUT-TRUNCATED"),
-    raw("PROOF-326", 1, "a leg without its CRC is dead-lettered with reason 11"),
+    shows("B-007", "PROOF-326", 1, "a leg without its CRC is dead-lettered with reason 11"),
     guarded("PROOF-503", 1, "the leg without its CRC gives the outputs of the bare run"),
-    raw("PROOF-327", 1, "a TICK that goes back is ignored and counted"),
+    shows("B-007", "PROOF-327", 1, "a TICK that goes back is ignored and counted"),
     guarded("PROOF-504", 1, "the TICK that goes back gives the outputs of the bare run"),
-    raw("PROOF-328", 1, "an END_OF_STREAM in the middle ends the bare run with success"),
+    shows("B-008", "PROOF-328", 1, "an END_OF_STREAM in the middle ends the bare run with success"),
     guarded("PROOF-329", 1, "an END_OF_STREAM in the middle fails the check RecordsRead"),
     raw("PROOF-330", 11, "the oracle agrees on every slot at every barrier and on both sinks"),
     shows("B-001", "PROOF-331", 1, "two bare processes leave egress with records twice and others missing"),
@@ -110,7 +111,7 @@ pub const ASSERTIONS: &[Assertion] = &[
     guarded("PROOF-751", 1, "the paused life finishes with the reference digest"),
     guarded("PROOF-335", 40, "of two processes started at once the one not refused exits 0"),
     guarded("PROOF-336", 40, "the run after a round has the reference digest"),
-    raw("PROOF-339", 1, "the bare engine resumes from an untagged image"),
+    shows("B-009", "PROOF-339", 1, "the bare engine resumes from an untagged image"),
     guarded("PROOF-340", 1, "an untagged image is refused with CARD-E-IMAGE-UNTAGGED, which names --fresh"),
     guarded("PROOF-341", 1, "run --fresh gives what the oracle predicts"),
     shows("B-012", "PROOF-651", 1, "the bare engine resumes from an image of epoch 0 to the right outputs"),
@@ -161,7 +162,8 @@ fn missing_of(id: &str, checks: &[Check]) -> Vec<String> {
 }
 
 /// The verdict of each half of each case, one line per half that was evaluated: case id, `raw` or `guarded`,
-/// `ok` or `FAILED`, the counts, and the entry of `BREAKS.md` it reproduces.
+/// `ok` or `FAILED`, the counts, and the entry of `BREAKS.md` it shows, or does not show when it failed.
+// @spec NC-GYM-CARD-PROOF-827
 pub fn halves(checks: &[Check]) -> Vec<String> {
     let mut lines = Vec::new();
     for case in CASES {
@@ -173,11 +175,43 @@ pub fn halves(checks: &[Check]) -> Vec<String> {
             }
             let held = half.iter().filter(|c| c.holds).count();
             let verdict = if held == half.len() { "ok" } else { "FAILED" };
-            let entry = half.iter().find_map(|c| assertion(c.assertion)?.reproduces).map_or(String::new(), |entry| format!(", shows {entry} of BREAKS.md"));
+            let shows = if held == half.len() { "shows" } else { "does not show" };
+            let entry = half.iter().find_map(|c| assertion(c.assertion)?.reproduces).map_or(String::new(), |entry| format!(", {shows} {entry} of BREAKS.md"));
             lines.push(format!("{} {}: {verdict}, {held} of {} checks held{entry}", case.id, side.name(), half.len()));
         }
     }
     lines
+}
+
+/// What the `Reproduce` fields of `BREAKS.md` cite wrongly: a case that this suite does not have or that does not
+/// show the entry it stands in, and a printed `shows B-nnn` that names no entry or another one.
+// @spec NC-GYM-CARD-PROOF-825, NC-GYM-CARD-PROOF-826
+pub fn dangling(text: &str) -> Vec<String> {
+    let entries = breaks(text);
+    let mut wrong = Vec::new();
+    for entry in &entries {
+        let words: Vec<&str> = entry.fields.get("Reproduce").map_or("", String::as_str).split_whitespace().map(|w| w.trim_matches(['`', ',', ';', '.', '(', ')'])).collect();
+        let mut suite = Suite::Engine.name();
+        for pair in words.windows(2) {
+            match pair[0] {
+                "attack" => suite = pair[1],
+                // The other suites have cases of their own.
+                "--case" if suite == Suite::Engine.name() => match CASES.iter().find(|case| case.id == pair[1]) {
+                    None => wrong.push(format!("{}: `attack engine` has no case {}", entry.id, pair[1])),
+                    Some(case) if !case.assertions.iter().any(|(spec, _)| assertion(spec).and_then(|a| a.reproduces) == Some(entry.id.as_str())) => {
+                        wrong.push(format!("{}: the case {} does not show this entry", entry.id, case.id));
+                    }
+                    Some(_) => {}
+                },
+                "shows" if pair[1].starts_with("B-") && pair[1] != entry.id => {
+                    let what = if entries.iter().any(|e| e.id == pair[1]) { "another entry" } else { "no entry" };
+                    wrong.push(format!("{}: `shows {}` names {what}", entry.id, pair[1]));
+                }
+                _ => {}
+            }
+        }
+    }
+    wrong
 }
 
 /// The suite's report. `only` is `--case`: then no other case is missed.

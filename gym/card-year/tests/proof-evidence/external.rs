@@ -65,6 +65,8 @@ enum Fault {
     OtherDigest,
     /// The last life leaves no trace of a restore.
     NoLifeLine,
+    /// The images cannot be read after the third kill.
+    Unreadable,
 }
 
 struct Script {
@@ -115,6 +117,9 @@ impl Lives for Script {
         })
     }
     fn on_disk(&mut self) -> Result<OnDisk, ProofError> {
+        if self.fault == Fault::Unreadable && self.next == 3 {
+            return Err(ProofError::new(65, "epochs.tsv: line 7 is malformed"));
+        }
         if self.fault == Fault::InvalidImages {
             return Ok(OnDisk::Invalid("sp.a: a wrong root".into()));
         }
@@ -154,7 +159,7 @@ fn case() -> ExternalCase {
 
 fn run(steps: &[Step], fault: Fault) -> (RunResult, Script) {
     let mut script = Script::new(steps, fault);
-    let result = drive(&case(), &reference(), &mut script).unwrap();
+    let result = drive(&case(), &reference(), &mut script);
     (result, script)
 }
 
@@ -305,7 +310,7 @@ fn a_surviving_header_that_differs_in_any_of_its_four_fields_fails_the_run() {
 fn a_survivor_that_the_reference_never_committed_fails_the_run() {
     let mut reference = reference();
     reference.epochs.epochs.remove(0);
-    let result = drive(&case(), &reference, &mut Script::new(&[Commits(1)], Fault::None)).unwrap();
+    let result = drive(&case(), &reference, &mut Script::new(&[Commits(1)], Fault::None));
     assert!(failed(&result).contains(SURVIVOR_HEADER), "{:?}", result.assertions);
 }
 
@@ -361,9 +366,8 @@ fn the_directory_of_a_failed_run_is_kept_and_that_of_a_passed_one_is_not() {
         write(&dir.join("evidence"), "kept");
         dirs.insert(case.id(), dir.to_owned());
         let fault = if case.id() == "hostile-2" { Fault::OtherDigest } else { Fault::None };
-        drive(case, &reference(), &mut Script::new(&[Commits(1), BeforeRestore], fault))
-    })
-    .unwrap();
+        Ok(drive(case, &reference(), &mut Script::new(&[Commits(1), BeforeRestore], fault)))
+    });
     assert_eq!(results.len(), 4, "a failed run does not end the suite");
     for (id, dir) in &dirs {
         assert!(dir.starts_with(&scratch));
@@ -373,18 +377,84 @@ fn the_directory_of_a_failed_run_is_kept_and_that_of_a_passed_one_is_not() {
     assert!(results[1].failures.iter().any(|f| f.contains(&kept)), "a failure names the kept directory: {:?}", results[1].failures);
 }
 
-// @spec NC-GYM-CARD-PROOF-369
+// @spec NC-GYM-CARD-PROOF-369, NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-741
 #[test]
-fn the_directory_of_a_run_that_an_error_ended_is_kept() {
+fn a_run_that_an_error_ended_is_a_failed_case_whose_directory_is_kept_and_the_other_runs_are_made() {
     let scratch = scratch("external-error");
-    let mut kept = PathBuf::new();
-    let error = run_all(&cases(Scale::Fast), &scratch, &mut |_, dir| {
+    let mut made = Vec::new();
+    let results = run_all(&cases(Scale::Fast), &scratch, &mut |case, dir| {
         write(&dir.join("evidence"), "kept");
-        kept = dir.to_owned();
-        Err(ProofError::new(74, "an image cannot be read"))
+        made.push(case.id());
+        if case.id() == "hostile-2" {
+            return Err(ProofError::new(74, "an image cannot be read"));
+        }
+        Ok(drive(case, &reference(), &mut Script::new(&[Commits(1), BeforeRestore], Fault::None)))
     });
-    assert_eq!(error.unwrap_err().exit, 74);
-    assert!(kept.join("evidence").exists());
+    assert_eq!(made, ["hostile-1", "hostile-2", "dense-1", "dense-2"]);
+    let kept = scratch.join("hostile-2");
+    let of_error = results[1].failures.join("; ");
+    for words in ["exit 74", "an image cannot be read", &kept.display().to_string()] {
+        assert!(of_error.contains(words), "{words}: {of_error}");
+    }
+    for id in &made {
+        assert_eq!(scratch.join(id).join("evidence").exists(), id == "hostile-2", "{id}");
+    }
+    let report = report(Scale::Fast, &results, true);
+    assert!(!report.passed());
+    assert_eq!((report.cases_passed, report.cases_failed), (3, 1), "{}", report.render());
+    assert!(report.render().contains("an image cannot be read") && !report.render().contains("--case"), "{}", report.render());
+}
+
+// The kills that landed before the error are on record.
+// @spec NC-GYM-CARD-PROOF-741
+#[test]
+fn a_run_whose_evidence_cannot_be_read_after_its_third_kill_fails_with_the_error_and_the_three_kills() {
+    let mut script = Script::new(&[Commits(1)], Fault::Unreadable);
+    let result = drive(&case(), &reference(), &mut script);
+    assert_eq!((result.planned, result.landed, result.drawn, script.finished), (10, 3, 3, 0));
+    assert!(result.failures.len() == 1 && result.failures[0].contains("exit 65") && result.failures[0].contains("line 7 is malformed"), "{:?}", result.failures);
+}
+
+// `false` makes no run, so there is nothing to compare the runs over either stream with.
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-741
+#[test]
+fn without_the_uninterrupted_run_of_a_stream_each_run_over_it_is_a_failed_case_and_the_suite_reports() {
+    let report = external::external(&SuiteContext { binary: "/bin/false".into(), ..context("external-false", None) }).unwrap();
+    assert!(!report.passed());
+    assert_eq!((report.cases_passed, report.cases_failed), (0, 4), "{}", report.render());
+    for case in cases(Scale::Fast) {
+        let of_case: Vec<&String> = report.failures.iter().filter(|f| f.starts_with(&case.id())).collect();
+        assert!(of_case.iter().any(|f| f.contains(&format!("the uninterrupted run over {} failed", case.stream))), "{of_case:?}");
+    }
+}
+
+fn processes(name: &str, binary: &str) -> Processes {
+    Processes { binary: binary.into(), dir: scratch(name) }
+}
+
+// @spec NC-GYM-CARD-PROOF-363
+#[test]
+fn two_damaged_images_on_disk_are_told_from_no_image() {
+    let mut lives = processes("external-damaged", "/bin/false");
+    assert_eq!(lives.on_disk().unwrap(), OnDisk::Nothing);
+    write(&lives.dir.join(files::IMAGE_A), "no image");
+    write(&lives.dir.join(files::IMAGE_B), "");
+    let OnDisk::Invalid(why) = lives.on_disk().unwrap() else { panic!("{:?}", lives.on_disk()) };
+    assert!(why.contains(files::IMAGE_A) && why.contains(files::IMAGE_B), "{why}");
+}
+
+// An earlier life left a digest, so only the exit code says that this one did not finish.
+// @spec NC-GYM-CARD-PROOF-367
+#[test]
+fn a_last_life_that_exits_1_did_not_finish_whatever_digest_is_on_disk() {
+    let digest = format!("digest {}\n", "ab".repeat(32));
+    let mut lives = processes("external-exit-1", "/bin/false");
+    write(&lives.dir.join("digest.txt"), &digest);
+    let why = lives.finish().unwrap().unwrap_err();
+    assert!(why.contains("exit status: 1"), "{why}");
+    let mut lives = processes("external-exit-0", "/bin/true");
+    write(&lives.dir.join("digest.txt"), &digest);
+    assert_eq!(lives.finish().unwrap(), Ok("ab".repeat(32)));
 }
 
 /// Lives that notice when two of them, or two runs, overlap.
@@ -430,9 +500,8 @@ fn the_runs_and_their_lives_follow_one_another_on_one_thread() {
     run_all(&cases(Scale::Long), &scratch("external-order"), &mut |case, _| {
         assert_eq!(std::thread::current().id(), caller);
         order.push(case.id());
-        drive(case, &reference(), &mut Alone { script: Script::new(&[Commits(1), BeforeRestore], Fault::None), alive: &alive })
-    })
-    .unwrap();
+        Ok(drive(case, &reference(), &mut Alone { script: Script::new(&[Commits(1), BeforeRestore], Fault::None), alive: &alive }))
+    });
     assert_eq!(order, ["hostile-1", "hostile-2", "dense-1", "dense-2"]);
 }
 
@@ -488,7 +557,7 @@ fn context(name: &str, case: Option<&str>) -> SuiteContext {
 
 fn right_runs() -> Vec<RunResult> {
     let steps = [Commits(1), BeforeRestore];
-    cases(Scale::Fast).iter().map(|c| drive(c, &reference(), &mut Script::new(&steps, Fault::None)).unwrap()).collect()
+    cases(Scale::Fast).iter().map(|c| drive(c, &reference(), &mut Script::new(&steps, Fault::None))).collect()
 }
 
 // @spec NC-GYM-CARD-PROOF-368

@@ -688,6 +688,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-507** — `card-year attack engine` shall land 20 rounds with two `card-year run` processes and 20 with two lives.
 - [ ] **NC-GYM-CARD-PROOF-508** — If `card-year attack engine` has started ten times the planned rounds of two processes without landing the planned number, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-753** — If a case of `card-year attack engine` ends with an error, then the suite shall count it as a failed case, run the other cases, and make the command exit 1.
+- [ ] **NC-GYM-CARD-PROOF-827** — When a half of a case of `card-year attack engine` holds an assertion that reproduces an entry of `BREAKS.md`, the line of that half shall say `shows B-nnn` if every check of the half held and `does not show B-nnn` otherwise.
 - [ ] **NC-GYM-CARD-PROOF-338** — When `card-year attack engine` prints the result of two processes started at once, it shall contain the words `not replayable`.
 - [ ] **NC-GYM-CARD-PROOF-339** — When a stream whose first CHECKPOINT was moved to directly before its first TICK is resumed from the image of that commit, `card-year attack engine` shall require the raw run to resume from it.
 - [ ] **NC-GYM-CARD-PROOF-340** — When a stream whose first CHECKPOINT was moved to directly before its first TICK is resumed from the image of that commit, `card-year attack engine` shall require `card-year run` to exit 65 with `CARD-E-IMAGE-UNTAGGED` and every file unchanged.
@@ -815,6 +816,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-406** — Each class in `BREAKS.md` shall be one of `card year`, `engine`, `rules text`, `oracle` and `harness`.
 - [ ] **NC-GYM-CARD-PROOF-407** — `BREAKS.md` shall hold an entry of class `engine` for each of: a wrong stream accepted on restore, altered committed sinks, a CHECKPOINT with a forged epoch, both images deleted, a cleared CRC flag, an END_OF_STREAM in the middle, two processes on one directory, an untagged image resumed, an image of epoch 0 resumed, and a sink's name lost in the lost-write model.
 - [ ] **NC-GYM-CARD-PROOF-408** — The entry of `BREAKS.md` for altered committed sinks shall have the status `open`.
+- [ ] **NC-GYM-CARD-PROOF-825** — Each case of `card-year attack engine` that a `Reproduce` field of `BREAKS.md` names with `--case` shall exist and hold an assertion that reproduces the entry it stands in.
+- [ ] **NC-GYM-CARD-PROOF-826** — Where a `Reproduce` field of `BREAKS.md` quotes `shows B-nnn`, `B-nnn` shall be the entry it stands in.
 - [ ] **NC-GYM-CARD-PROOF-409** — When `card-year attack mutants` lists a mutant as survived that the section *Surviving mutants* of `BREAKS.md` does not name, it shall say so in its output.
 
 ### Tiers
