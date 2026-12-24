@@ -753,6 +753,13 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-382** — When `card-year attack mutants` runs the mutant that exchanges two decline codes, it shall fail unless the invariant checker evaluated V1 to V18 on a stream that holds both codes and reported no violation.
 - [ ] **NC-GYM-CARD-PROOF-640** — The list `mutants.txt` shall hold each payment mutant of the table in `proof-design.md` §11.2, with the payment case or stream named there as the test expected to fail.
 - [ ] **NC-GYM-CARD-PROOF-641** — When `card-year attack mutants` runs the mutant that credits a payment after the cycle close of its step, it shall fail unless the invariant checker evaluated V1 to V23 on the payment case P6 of `proof-design.md` §9.3 and reported no violation.
+- [ ] **NC-GYM-CARD-PROOF-835** — When `card-year attack mutants` ends, it shall count a mutant as passed only if it lists the mutant as killed and the test of the checker's silence, where the entry names one, passed on it, and shall exit 1 when a mutant it was asked for did not pass.
+- [ ] **NC-GYM-CARD-PROOF-836** — If trying a mutant ends with an error or a panic, then `card-year attack mutants` shall list the mutant as broken with that error as the reason and go on with the next mutant.
+- [ ] **NC-GYM-CARD-PROOF-837** — When `card-year attack mutants` ends, with a report or with an error, it shall have removed its scratch copy of the workspace.
+- [ ] **NC-GYM-CARD-PROOF-838** — When `card-year attack mutants` reads the section *Surviving mutants* of `BREAKS.md`, it shall take a list item as a listed survivor exactly when the item begins with an id `M-…`, plain, in bold or as code, and the word after the id and its requirement ids is not `killed`.
+- [ ] **NC-GYM-CARD-PROOF-839** — If the workspace lies in no Git repository, then `card-year attack mutants` shall say so and exit 2 before it copies a file.
+- [ ] **NC-GYM-CARD-PROOF-840** — If the unmutated copy fails its tests, then `card-year attack mutants` shall print, for each failed test that panicked, the place and the first line of the message of its first panic.
+- [ ] **NC-GYM-CARD-PROOF-841** — If the scratch copy cannot be put back after a mutant, then `card-year attack mutants` shall list every mutant not yet tried as broken.
 
 ### Measurements
 

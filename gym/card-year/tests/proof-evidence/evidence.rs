@@ -3,6 +3,7 @@
 
 use super::{commit, read, scratch, shell, workspace, write, Small, ONE_PASSED};
 use nc_gym_card::proof::evidence::*;
+use nc_gym_card::proof::mutants::{parse, LIST};
 use nc_gym_card::proof::suite::{AssertionCount, FaultCount};
 use nc_gym_card::proof::{Scale, Suite, SuiteReport};
 use nc_gym_card::wire::parse_date;
@@ -245,7 +246,8 @@ fn a_revision_is_twelve_digits_with_a_plus_for_a_changed_tree() {
     write(&dir.join("new"), "not added");
     assert_eq!(revision(&dir, Path::new(RESULTS)).unwrap(), format!("{}+", &head[..12]));
     std::fs::remove_file(dir.join("new")).unwrap();
-    write(&dir.join("a"), "2");
+    // Of another size: Git may take a file of the same size for unchanged when the clock has stepped back.
+    write(&dir.join("a"), "22");
     assert_eq!(revision(&dir, Path::new(RESULTS)).unwrap(), format!("{}+", &head[..12]));
 }
 
@@ -446,6 +448,45 @@ fn the_ids_under_surviving_mutants_are_read_from_their_section_alone() {
     assert_eq!(surviving_mutants(&file).unwrap(), ["M-ONE", "M-TWO"]);
     write(&file, "## Surviving mutants\n\nNone recorded: the mutant suite has not been run.\n");
     assert_eq!(surviving_mutants(&file).unwrap(), Vec::<String>::new());
-    // The committed file can be read.
-    surviving_mutants(&workspace().join(BREAKS)).unwrap();
+}
+
+/// The section as it stood in `BREAKS.md` when 28 mutants were listed and all of them killed.
+const NO_SURVIVOR: &str = r#"## Surviving mutants
+
+None of the suite's mutants survives. The lane's run of `card-year attack mutants` (release build, 1,241 s on a busy
+machine) killed 28 of 28.
+
+- **M-RUN-NO-IMAGE** (NC-GYM-CARD-PROOF-426): killed since `3e12d23`. It survived the first run of the suite at
+  `2c4b5dd`, 21 of 22 killed: with the "no valid image" check of `gym/card-year/src/proof/run_cmd.rs` disabled, every
+  test of the fast tier passed. Its named test,
+  `a_run_after_which_no_image_exists_prints_no_digest_and_exits_1` in `gym/card-year/tests/proof-core/pipeline.rs`, used
+  a stream that also failed its barrier count, so its exit 1 did not prove this check. The test now uses a stream on
+  which the count is right and requires the exact failed checks. Run alone afterwards, the mutant was killed.
+
+The suite holds only the mutants listed in `gym/card-year/mutants/mutants.txt`. Defects that inspectors planted by hand
+and that survived are not among them:
+
+- **Order of refusals in `gym/card-year/src/world/params.rs`** (NC-GYM-CARD-WORLD-235), planted at `84745a5`: two swaps
+  passed all 266 world tests that were run. The code was right, the line had no test. Closed by `f72e913`:
+  `of_two_broken_rules_the_first_in_the_order_of_the_design_decides_the_refusal` in
+  `gym/card-year/tests/world-params.rs`.
+- **A call with type arguments in an operator**: open, B-018.
+- **Defects of the engine and the injectors that the fault suites passed**: open, B-041 to B-044.
+- **A wrong prediction for the `rename`** in `attack kills`: open there, caught by `attack barriers`, B-033.
+"#;
+
+// @spec NC-GYM-CARD-PROOF-409, NC-GYM-CARD-PROOF-838
+#[test]
+fn a_mutant_in_bold_is_a_listed_survivor_unless_its_item_says_that_it_was_killed() {
+    let file = scratch("surviving-bold").join("BREAKS.md");
+    write(&file, NO_SURVIVOR);
+    assert_eq!(surviving_mutants(&file).unwrap(), Vec::<String>::new());
+    let alive = NO_SURVIVOR.replacen("killed since `3e12d23`. It survived", "no test notices it; other mutants were killed. It survived", 1);
+    let more = "- **M-ONE**: killed\n  since yesterday.\n- **M-TWO** (NC-GYM-CARD-PROOF-426,\n  NC-GYM-CARD-PROOF-427):\n  killed since today.\n- `M-THREE`\n- M-FOUR: survives.\n";
+    write(&file, &format!("{alive}{more}"));
+    assert_eq!(surviving_mutants(&file).unwrap(), ["M-RUN-NO-IMAGE", "M-THREE", "M-FOUR"]);
+    // The committed file names only ids of the list.
+    let known: Vec<String> = parse(&read(&workspace().join(LIST))).unwrap().into_iter().map(|m| m.id).collect();
+    let listed = surviving_mutants(&workspace().join(BREAKS)).unwrap();
+    assert!(listed.iter().all(|id| known.contains(id)), "{listed:?}");
 }

@@ -834,6 +834,66 @@ fn the_copy_holds_the_sources_without_the_build_and_the_mutants_touch_only_it() 
     assert_eq!((run.exit_code(), source(&from).as_str()), (0, SMALL_SOURCE));
 }
 
+/// A scripted Cargo that meets something on the first mutant instead of compiling it.
+struct Upset {
+    cargo: Scripted,
+    by: fn(&Path) -> Result<(), ProofError>,
+}
+
+impl Cargo for Upset {
+    fn available(&mut self) -> bool {
+        true
+    }
+    fn compile(&mut self, copy: &Path) -> Result<Result<(), String>, ProofError> {
+        if applied(&source(copy)) == "ONE" {
+            (self.by)(copy)?;
+        }
+        self.cargo.compile(copy)
+    }
+    fn named(&mut self, copy: &Path, test: &NamedTest) -> Result<TestEnd, ProofError> {
+        self.cargo.named(copy, test)
+    }
+    fn tier(&mut self, copy: &Path) -> Result<TestEnd, ProofError> {
+        self.cargo.tier(copy)
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-741, NC-GYM-CARD-PROOF-821, NC-GYM-CARD-PROOF-836
+#[test]
+fn an_error_or_a_panic_on_one_mutant_makes_it_broken_and_the_next_one_is_tried() {
+    let upsets: [fn(&Path) -> Result<(), ProofError>; 2] = [|_| Err(ProofError::new(74, "no space left")), |_| panic!("no space left")];
+    for by in upsets {
+        let copy = small_copy("mutants-error");
+        let mut list = small();
+        list[0].silent = Some(NamedTest { name: "quiet".into(), ..list[0].test.clone() });
+        let run = run_mutants(&list, &copy, &mut Upset { cargo: guarded(), by }).unwrap();
+        assert!(matches!(&run.fates[0].1, Fate::Broken(why) if why.contains("no space left")), "{run:?}");
+        assert_eq!((&run.fates[1].1, run.exit_code()), (&Fate::Killed { hang: false }, 1));
+        assert!(run.silent[0].1.is_err(), "nothing was shown of the silence: {run:?}");
+        assert_eq!(source(&copy), SMALL_SOURCE);
+        assert!(!copy.join(MARKER).exists());
+    }
+}
+
+// The next mutant would be judged together with the one that stayed in the source.
+// @spec NC-GYM-CARD-PROOF-841
+#[test]
+fn no_mutant_is_tried_on_a_copy_that_could_not_be_put_back() {
+    let copy = small_copy("mutants-stuck");
+    let by: fn(&Path) -> Result<(), ProofError> = |copy| {
+        // A directory in the place of the source: it can be neither read nor written.
+        std::fs::remove_file(copy.join("src/a.rs")).unwrap();
+        std::fs::create_dir(copy.join("src/a.rs")).unwrap();
+        Err(ProofError::new(74, "the first reason"))
+    };
+    let mut cargo = Upset { cargo: guarded(), by };
+    let run = run_mutants(&small(), &copy, &mut cargo).unwrap();
+    assert!(matches!(&run.fates[0].1, Fate::Broken(why) if why.contains("the first reason")), "{run:?}");
+    assert!(matches!(&run.fates[1].1, Fate::Broken(why) if why.contains("M-ONE")), "{run:?}");
+    assert_eq!((run.fates.len(), run.exit_code()), (2, 1));
+    assert!(!cargo.cargo.calls.iter().any(|c| c.ends_with("on TWO")), "{:?}", cargo.cargo.calls);
+}
+
 // ---- Cargo as a process -------------------------------------------------------------------------
 
 /// A `cargo` that is the given shell script.
@@ -841,7 +901,7 @@ fn cargo(name: &str, script: &str) -> (ProcessCargo, PathBuf) {
     let dir = scratch(name);
     executable(&dir.join("cargo"), script);
     let program = dir.join("cargo").into_os_string();
-    (ProcessCargo { program, leading: vec![], named_limit: Duration::from_secs(30), tier_limit: Duration::from_secs(30) }, dir)
+    (ProcessCargo { program, leading: vec![], named_limit: Duration::from_secs(30), tier_limit: Duration::from_secs(30), reasons: vec![] }, dir)
 }
 
 fn guards_one() -> NamedTest {
@@ -907,7 +967,7 @@ fn a_copy_that_does_not_compile_is_reported_with_the_first_error() {
 fn a_cargo_that_cannot_be_started_is_not_available() {
     assert!(cargo("cargo-there", "exit 0\n").0.available());
     let missing = scratch("cargo-missing").join("cargo").into_os_string();
-    assert!(!ProcessCargo { program: missing, leading: vec![], named_limit: Duration::ZERO, tier_limit: Duration::ZERO }.available());
+    assert!(!ProcessCargo { program: missing, leading: vec![], named_limit: Duration::ZERO, tier_limit: Duration::ZERO, reasons: vec![] }.available());
 }
 
 /// A workspace of the two packages without a dependency. `one`, `two` and `three` have a test each.
@@ -948,7 +1008,7 @@ fn the_real_cargo_builds_each_mutant_and_none_answers_for_another() {
     ];
     let ahead = "\"${CARGO:-cargo}\" \"$@\"; end=$?; if [ -d target ]; then find target -type f -exec touch -d '+1 hour' {} +; fi; exit $end";
     let leading = ["-c", ahead, "sh"].map(OsString::from).to_vec();
-    let mut cargo = ProcessCargo { program: "sh".into(), leading, named_limit: Duration::from_secs(300), tier_limit: Duration::from_secs(300) };
+    let mut cargo = ProcessCargo { program: "sh".into(), leading, named_limit: Duration::from_secs(300), tier_limit: Duration::from_secs(300), reasons: vec![] };
     let run = run_mutants(&parse(&list.concat()).unwrap(), &copy, &mut cargo).unwrap();
     assert_eq!(run.baseline, Ok(()));
     let killed = Fate::Killed { hang: false };
@@ -977,14 +1037,14 @@ fn attack_mutants_exits_0_1_or_2_and_leaves_the_workspace_as_it_was() {
     let out = guarded.card_year(&["attack", "mutants"]);
     assert_eq!(out.status.code(), Some(0), "{}", text(&out));
     assert_eq!(read(&guarded.root.join("src/a.rs")), SMALL_SOURCE);
-    // The copy is gone; that of a suite with a survivor stays, to look into.
+    // The copy is gone, whatever became of the mutants.
     let copy = |small: &Small| small.root.join("target/tmp/attack-mutants/copy/Cargo.toml").exists();
     assert!(!copy(&guarded));
 
     let blind = Small::new("command-blind", ONE_PASSED);
     let out = blind.card_year(&["attack", "mutants"]);
     assert_eq!(out.status.code(), Some(1), "{}", text(&out));
-    assert!(copy(&blind));
+    assert!(!copy(&blind));
     let unlisted: Vec<String> = text(&out).lines().filter(|l| l.contains("BREAKS.md")).map(str::to_owned).collect();
     assert!(unlisted.iter().any(|l| l.contains("M-ONE")) && !unlisted.iter().any(|l| l.contains("M-TWO")), "{}", text(&out));
 
@@ -997,4 +1057,128 @@ fn attack_mutants_exits_0_1_or_2_and_leaves_the_workspace_as_it_was() {
     std::fs::remove_file(none.bin.join("cargo")).unwrap();
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(["attack", "mutants"]).current_dir(&none.root).env("PATH", &none.bin).env_remove("CARGO").output().unwrap();
     assert_eq!(out.status.code(), Some(2), "{}", text(&out));
+}
+
+fn text(out: &std::process::Output) -> String {
+    String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr)
+}
+
+/// What the scripted `cargo` does when its call contains `call` and the copy holds `source`: the test `failed` fails.
+fn fails(call: &str, source: &str, failed: &str) -> String {
+    format!("case \"$*\" in *{call}*) grep -q '{source}' src/a.rs && {{ echo 'test {failed} ... FAILED'; echo 'test result: FAILED. 0 passed; 1 failed;'; exit 101; }};; esac\n")
+}
+
+fn has_copy(small: &Small) -> bool {
+    small.root.join("target/tmp/attack-mutants/copy").exists()
+}
+
+// The verdict of the command itself: a mutant counts as passed only when its own test killed it and, where the
+// entry names one, the test of the checker's silence passed.
+// @spec NC-GYM-CARD-PROOF-376, NC-GYM-CARD-PROOF-382, NC-GYM-CARD-PROOF-515, NC-GYM-CARD-PROOF-641, NC-GYM-CARD-PROOF-835, NC-GYM-CARD-PROOF-837
+#[test]
+fn attack_mutants_fails_on_a_broken_a_killed_elsewhere_and_a_not_silent_mutant() {
+    let two = fails("guards_two", "two = 3", "guards_two");
+    let one = fails("guards_one", "one = 2", "guards_one");
+    let quiet = SMALL_LIST.replacen("find\n", "silent nc-gym-card proof-evidence quiet\nfind\n", 1);
+    let cases = [
+        ("broken", SMALL_LIST.replacen("|let one = 1;", "|let one = 9;", 1), format!("{one}{two}{ONE_PASSED}"), "M-ONE broken"),
+        ("elsewhere", SMALL_LIST.to_owned(), format!("{}{two}{ONE_PASSED}", fails("no-fail-fast", "one = 2", "another")), "M-ONE killed elsewhere, by another"),
+        ("not-silent", quiet.clone(), format!("{}{one}{two}{ONE_PASSED}", fails("quiet", "one = 2", "quiet")), "M-ONE silence over the blind spot not shown"),
+    ];
+    for (what, list, script, said) in cases {
+        let small = Small::new(&format!("command-{what}"), &script);
+        write(&small.root.join(LIST), &list);
+        let out = small.card_year(&["attack", "mutants"]);
+        let text = text(&out);
+        assert!(text.contains(said) && text.contains("cases: 1 passed, 1 failed"), "{what}: {text}");
+        assert_eq!(out.status.code(), Some(1), "{what}: {text}");
+        assert!(!has_copy(&small), "{what}");
+        // No floor applies to a single case, and the verdict on it is the same.
+        for (id, code) in [("M-ONE", 1), ("M-TWO", 0)] {
+            let out = small.card_year(&["attack", "mutants", "--case", id]);
+            assert_eq!(out.status.code(), Some(code), "{what}, {id}: {}", self::text(&out));
+        }
+    }
+    let silent = Small::new("command-silent", &format!("{one}{two}{ONE_PASSED}"));
+    write(&silent.root.join(LIST), &quiet);
+    let out = silent.card_year(&["attack", "mutants"]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out));
+}
+
+// @spec NC-GYM-CARD-PROOF-836, NC-GYM-CARD-PROOF-837
+#[test]
+fn attack_mutants_reports_every_mutant_and_removes_the_copy_when_cargo_can_no_longer_be_started() {
+    // The script removes itself: when it compiles the first mutant, or when it compiles the unmutated copy.
+    for (what, when, code) in [("mutant", "one = 2", 1), ("baseline", "one = 1", 74)] {
+        let small = Small::new(&format!("command-gone-{what}"), &format!("case \"$*\" in *no-run*) grep -q '{when}' src/a.rs && rm \"$0\";; esac\n{ONE_PASSED}"));
+        let cargo = small.bin.join("cargo");
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(["attack", "mutants"]).current_dir(&small.root).env("CARGO", cargo).output().unwrap();
+        assert_eq!(out.status.code(), Some(code), "{what}: {}", text(&out));
+        assert!(!has_copy(&small), "{what}");
+        if what == "mutant" {
+            assert!(["M-ONE broken: ended with an error", "M-TWO broken: ended with an error"].iter().all(|said| text(&out).contains(said)), "{}", text(&out));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-839
+#[test]
+fn attack_mutants_outside_a_git_repository_says_so_before_it_copies_or_builds_anything() {
+    let small = Small::new("command-no-repository", &both_guarded());
+    std::fs::remove_dir_all(small.root.join(".git")).unwrap();
+    let path = format!("{}:{}", small.bin.display(), std::env::var("PATH").unwrap());
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_card-year"))
+        .args(["attack", "mutants"])
+        .current_dir(&small.root)
+        .env("PATH", path)
+        .env_remove("CARGO")
+        // Or Git would find the repository this test was built from.
+        .env("GIT_CEILING_DIRECTORIES", small.root.parent().unwrap())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2), "{}", text(&out));
+    assert!(text(&out).contains("Git repository"), "{}", text(&out));
+    assert!(!small.log().contains("test") && !has_copy(&small), "{}", small.log());
+}
+
+// @spec NC-GYM-CARD-PROOF-840
+#[test]
+fn a_failed_baseline_is_reported_with_the_first_panic_line_of_each_failed_test() {
+    let output = "running 3 tests
+test a::first ... FAILED
+test a::second ... FAILED
+test a::third ... FAILED
+
+failures:
+
+---- a::first stdout ----
+some output
+
+thread 'a::first' (12) panicked at src/a.rs:3:5:
+assertion failed: one
+  left: 1
+note: run with RUST_BACKTRACE=1
+
+thread 'a::first' (12) panicked at src/b.rs:9:9:
+a later one
+
+---- a::second stdout ----
+Error: \"no repository\"
+
+failures:
+    a::first
+    a::second
+    a::third
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out
+";
+    let small = Small::new("command-panics", "cat \"$(dirname \"$0\")/output\"; case \"$*\" in *no-run*) exit 0;; esac; exit 101\n");
+    write(&small.bin.join("output"), output);
+    let out = small.card_year(&["attack", "mutants"]);
+    let text = text(&out);
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    for said in ["a::first (panicked at src/a.rs:3:5: assertion failed: one)", "a::second (Error: \"no repository\")", "a::third"] {
+        assert!(text.contains(said), "{said}: {text}");
+    }
+    assert!(!text.contains("a later one") && !text.contains("some output"), "{text}");
 }

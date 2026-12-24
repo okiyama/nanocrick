@@ -4,8 +4,10 @@
 //! A mutant is a replacement of source text, applied to a scratch copy of the workspace. Nothing in the
 //! package can switch one on, so the normal build holds no mutant and pays nothing for them.
 
+use super::attack_cmd::ended_by;
 use super::external::remove_directory;
-use super::{evidence, ProofError, Suite, SuiteContext, SuiteReport};
+use super::pool::guarded;
+use super::{evidence, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use nc_conformance::cell::{one_line, run_limited};
 use std::collections::BTreeSet;
 use std::ffi::OsString;
@@ -216,6 +218,10 @@ pub trait Cargo {
     fn named(&mut self, copy: &Path, test: &NamedTest) -> Result<TestEnd, ProofError>;
     /// Runs `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
     fn tier(&mut self, copy: &Path) -> Result<TestEnd, ProofError>;
+    /// Of the tests that failed in the last call: the name, and the first line that says why.
+    fn reasons(&self) -> &[(String, String)] {
+        &[]
+    }
 }
 
 /// Cargo as a process.
@@ -229,6 +235,8 @@ pub struct ProcessCargo {
     pub named_limit: Duration,
     /// The time limit of the fast tier.
     pub tier_limit: Duration,
+    /// What [`Cargo::reasons`] returns.
+    pub reasons: Vec<(String, String)>,
 }
 
 /// The packages of the fast tier.
@@ -242,6 +250,7 @@ impl ProcessCargo {
             leading: Vec::new(),
             named_limit: Duration::from_secs(600),
             tier_limit: Duration::from_secs(1_800),
+            reasons: Vec::new(),
         }
     }
     /// Cargo in the copy, building into the copy's own `target`: in a directory shared with the workspace, a
@@ -253,9 +262,14 @@ impl ProcessCargo {
         Ok(command)
     }
     /// Runs tests under a limit. `None` when the limit ended them, else the exit status and the output.
-    fn run(&self, copy: &Path, args: &[&str], limit: Duration) -> Result<Option<(bool, String, String)>, ProofError> {
+    fn run(&mut self, copy: &Path, args: &[&str], limit: Duration) -> Result<Option<(bool, String, String)>, ProofError> {
+        self.reasons.clear();
         match run_limited(&mut self.command(copy, args)?, Some(limit)) {
-            Ok(end) => Ok(Some((end.status.success(), String::from_utf8_lossy(&end.stdout).into_owned(), end.stderr))),
+            Ok(end) => {
+                let stdout = String::from_utf8_lossy(&end.stdout).into_owned();
+                self.reasons = reasons_in(&stdout);
+                Ok(Some((end.status.success(), stdout, end.stderr)))
+            }
             Err(why) if why.starts_with("timeout") => Ok(None),
             Err(why) => Err(ProofError::new(74, why)),
         }
@@ -282,6 +296,25 @@ fn test_end(success: bool, stdout: &str, named: bool) -> TestEnd {
     TestEnd::Failed(failed.into_iter().map(str::to_owned).collect())
 }
 
+/// For each test whose output `cargo test` repeats because it failed: its first panic with the first line of the
+/// message, or the first line of its output when it returned an error instead.
+// @spec NC-GYM-CARD-PROOF-840
+fn reasons_in(stdout: &str) -> Vec<(String, String)> {
+    let header = |line: &str| Some(line.strip_prefix("---- ")?.strip_suffix(" stdout ----")?.to_owned());
+    let lines: Vec<&str> = stdout.lines().collect();
+    let mut reasons = Vec::new();
+    for (at, name) in lines.iter().enumerate().filter_map(|(at, line)| Some((at + 1, header(line)?))) {
+        let own: Vec<&str> = lines[at..].iter().take_while(|line| header(line).is_none() && **line != "failures:").copied().collect();
+        let panic = own.iter().enumerate().find_map(|(n, line)| {
+            let (_, place) = line.strip_prefix("thread '")?.split_once(" panicked at ")?;
+            Some(format!("panicked at {place} {}", own.get(n + 1).unwrap_or(&"")).trim_end().to_owned())
+        });
+        let first = || own.iter().find(|line| !line.trim().is_empty()).map(|line| (*line).to_owned());
+        reasons.extend(panic.or_else(first).map(|why| (name, one_line(&why))));
+    }
+    reasons
+}
+
 impl Cargo for ProcessCargo {
     // @spec NC-GYM-CARD-PROOF-377
     fn available(&mut self) -> bool {
@@ -304,6 +337,9 @@ impl Cargo for ProcessCargo {
     fn tier(&mut self, copy: &Path) -> Result<TestEnd, ProofError> {
         let end = self.run(copy, &[&TIER[..], &["--no-fail-fast"]].concat(), self.tier_limit)?;
         Ok(end.map_or(TestEnd::TimedOut, |(success, stdout, _)| test_end(success, &stdout, false)))
+    }
+    fn reasons(&self) -> &[(String, String)] {
+        &self.reasons
     }
 }
 
@@ -339,17 +375,47 @@ pub struct MutantRun {
 }
 
 impl MutantRun {
-    /// 2 without Cargo; 1 when the unmutated copy failed, a mutant is not killed by its test or was not tried,
-    /// or a `silent` test did not pass; else 0. A run over no mutant is no pass.
-    // @spec NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-375, NC-GYM-CARD-PROOF-376, NC-GYM-CARD-PROOF-377, NC-GYM-CARD-PROOF-382, NC-GYM-CARD-PROOF-515
-    pub fn exit_code(&self) -> i32 {
+    /// The report of the suite, and with it the verdict of the command: whether each mutant asked for was tried and
+    /// killed by its own test, with its `silent` test passed, after the unmutated copy had passed. A run over no
+    /// mutant is no pass. `listed` is that of [`MutantRun::render`].
+    // @spec NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-375, NC-GYM-CARD-PROOF-376, NC-GYM-CARD-PROOF-377, NC-GYM-CARD-PROOF-382, NC-GYM-CARD-PROOF-515, NC-GYM-CARD-PROOF-641, NC-GYM-CARD-PROOF-835
+    pub fn report(&self, scale: Scale, single_case: bool, listed: &[String]) -> SuiteReport {
+        let mut report = SuiteReport::new(Suite::Mutants, scale);
+        report.single_case = single_case;
         if !self.cargo {
-            return 2;
+            report.unavailable = Some("cargo cannot be started".into());
+            return report;
         }
-        let tried = !self.planned.is_empty() && self.planned.iter().eq(self.fates.iter().map(|(id, _)| id));
-        let killed = self.fates.iter().all(|(_, fate)| matches!(fate, Fate::Killed { .. }));
-        let silent = self.silent.iter().all(|(_, end)| end.is_ok());
-        i32::from(!(self.baseline.is_ok() && tried && killed && silent))
+        report.notes.extend(self.render(listed).lines().map(str::to_owned));
+        let unmutated = self.baseline.as_ref().err();
+        report.assert(UNMUTATED, unmutated.is_none(), || format!("the unmutated copy fails: {}", unmutated.map_or("", String::as_str)));
+        report.floor(UNMUTATED, 1);
+        for (id, fate) in &self.fates {
+            let silent = self.silent.iter().find(|(of, _)| of == id).map(|(_, end)| end);
+            let killed = matches!(fate, Fate::Killed { .. });
+            let again = format!("again: card-year attack mutants --scale {} --case {id}", scale.name());
+            report.assert(KILLED, killed, || format!("case {id}: {fate:?}; {again}"));
+            if let Some(end) = silent {
+                report.assert(SILENT, end.is_ok(), || format!("case {id}: {end:?}; {again}"));
+            }
+            *(if killed && silent.is_none_or(Result::is_ok) { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;
+        }
+        if unmutated.is_none() {
+            report.floor(KILLED, self.planned.len() as u64);
+            if !self.silent.is_empty() {
+                report.floor(SILENT, self.silent.len() as u64);
+            }
+        }
+        report
+    }
+    /// The exit code of the command after this run, from [`MutantRun::report`].
+    pub fn exit_code(&self) -> i32 {
+        let report = self.report(Scale::Fast, false, &[]);
+        if report.unavailable.is_some() {
+            2
+        } else {
+            i32::from(!report.passed())
+        }
     }
     /// The list to print. `listed` are the ids under *Surviving mutants* of `BREAKS.md` (PROOF-409).
     // @spec NC-GYM-CARD-PROOF-372, NC-GYM-CARD-PROOF-373, NC-GYM-CARD-PROOF-375, NC-GYM-CARD-PROOF-376, NC-GYM-CARD-PROOF-409, NC-GYM-CARD-PROOF-515
@@ -393,14 +459,27 @@ fn not_passed(what: &str, end: &TestEnd) -> Option<String> {
     }
 }
 
+/// The end of a call with the reason beside the name of each failed test that gave one.
+fn explained(end: TestEnd, reasons: &[(String, String)]) -> TestEnd {
+    let with = |test: String| match reasons.iter().find(|(name, _)| *name == test) {
+        Some((_, why)) => format!("{test} ({why})"),
+        None => test,
+    };
+    match end {
+        TestEnd::Failed(tests) => TestEnd::Failed(tests.into_iter().map(with).collect()),
+        end => end,
+    }
+}
+
 /// Whether the unmutated copy compiles, passes the fast tier, and passes each named test under the limit it will
 /// have with its mutant. A named test that does not run is left to its entry.
-// @spec NC-GYM-CARD-PROOF-371
+// @spec NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-840
 fn baseline(list: &[Mutant], copy: &Path, cargo: &mut dyn Cargo) -> Result<Result<(), String>, ProofError> {
     if let Err(why) = cargo.compile(copy)? {
         return Ok(Err(format!("it does not compile: {why}")));
     }
-    if let Some(why) = not_passed("the fast tier", &cargo.tier(copy)?) {
+    let end = cargo.tier(copy)?;
+    if let Some(why) = not_passed("the fast tier", &explained(end, cargo.reasons())) {
         return Ok(Err(why));
     }
     let tests: BTreeSet<&NamedTest> = list.iter().flat_map(|m| [Some(&m.test), m.silent.as_ref()]).flatten().collect();
@@ -409,7 +488,7 @@ fn baseline(list: &[Mutant], copy: &Path, cargo: &mut dyn Cargo) -> Result<Resul
         if end == TestEnd::NothingRan {
             continue;
         }
-        if let Some(why) = not_passed(&test.name, &end) {
+        if let Some(why) = not_passed(&test.name, &explained(end, cargo.reasons())) {
             return Ok(Err(why));
         }
     }
@@ -460,37 +539,55 @@ fn forget_builds(copy: &Path) -> Result<(), ProofError> {
 /// What trying a mutant gave: its fate, and how its `silent` test ended if it has one.
 type Trial = (Fate, Option<Result<(), String>>);
 
-/// Applies a mutant, judges it and puts the source back, also when judging ended with an error.
-fn try_mutant(m: &Mutant, copy: &Path, cargo: &mut dyn Cargo) -> Result<Trial, ProofError> {
-    let broken = |why: String| Ok((Fate::Broken(why), m.silent.as_ref().map(|_| Err("the mutant was not applied".to_owned()))));
+/// The trial of a mutant that could not be judged.
+fn untried(m: &Mutant, why: String) -> Trial {
+    let silent = m.silent.as_ref().map(|_| Err(format!("the mutant is broken: {why}")));
+    (Fate::Broken(why), silent)
+}
+
+/// Applies a mutant, judges it and puts the source back, also when judging ended with an error or a panic: then the
+/// mutant is broken, with that as its reason. `Err` only when the copy could not be put back.
+// @spec NC-GYM-CARD-PROOF-741, NC-GYM-CARD-PROOF-821, NC-GYM-CARD-PROOF-836
+fn try_mutant(m: &Mutant, copy: &Path, cargo: &mut dyn Cargo) -> Result<Trial, (Trial, String)> {
     let (path, marker) = (copy.join(&m.file), copy.join(MARKER));
     let source = match std::fs::read_to_string(&path) {
         Ok(source) => source,
-        Err(e) => return broken(format!("{}: {e}", m.file)),
+        Err(e) => return Ok(untried(m, format!("{}: {e}", m.file))),
     };
     let found = source.matches(&m.find).count();
     if found != 1 {
-        return broken(format!("its fragment occurs {found} times in {}", m.file));
+        return Ok(untried(m, format!("its fragment occurs {found} times in {}", m.file)));
     }
     let write = |path: &Path, text: &str| std::fs::write(path, text).map_err(|e| io_error(path, &e));
-    write(&marker, &m.id)?;
-    write(&path, &source.replacen(&m.find, &m.replace, 1))?;
-    forget_builds(copy)?;
-    let judged = judge(m, copy, cargo).and_then(|fate| {
+    let judged = guarded(|| {
+        write(&marker, &m.id)?;
+        write(&path, &source.replacen(&m.find, &m.replace, 1))?;
+        forget_builds(copy)?;
+        let fate = judge(m, copy, cargo)?;
         let silent = match &m.silent {
             Some(test) => Some(not_passed(&test.name, &cargo.named(copy, test)?).map_or(Ok(()), Err)),
             None => None,
         };
         Ok((fate, silent))
     });
-    write(&path, &source)?;
-    forget_builds(copy)?;
-    std::fs::remove_file(&marker).map_err(|e| io_error(&marker, &e))?;
-    judged
+    let trial = judged.unwrap_or_else(|e| untried(m, ended_by(&e)));
+    let put_back = || {
+        write(&path, &source)?;
+        forget_builds(copy)?;
+        match std::fs::remove_file(&marker) {
+            Err(e) if e.kind() != ErrorKind::NotFound => Err(io_error(&marker, &e)),
+            _ => Ok(()),
+        }
+    };
+    match put_back() {
+        Ok(()) => Ok(trial),
+        Err(e) => Err((trial, format!("the copy could not be put back after {}: {e}", m.id))),
+    }
 }
 
-/// Tries each mutant on the copy, one at a time, and leaves the copy unmutated.
-// @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-516
+/// Tries each mutant on the copy, one at a time, and leaves the copy unmutated. Once a copy could not be put back,
+/// no further mutant is tried on it: it would be judged together with the one left there.
+// @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-516, NC-GYM-CARD-PROOF-841
 pub fn run_mutants(list: &[Mutant], copy: &Path, cargo: &mut dyn Cargo) -> Result<MutantRun, ProofError> {
     let mut run = MutantRun { cargo: cargo.available(), baseline: Ok(()), planned: list.iter().map(|m| m.id.clone()).collect(), fates: vec![], silent: vec![] };
     if !run.cargo {
@@ -500,12 +597,25 @@ pub fn run_mutants(list: &[Mutant], copy: &Path, cargo: &mut dyn Cargo) -> Resul
     if run.baseline.is_err() {
         return Ok(run);
     }
+    let mut spoiled: Option<String> = None;
     for m in list {
-        let (fate, silent) = try_mutant(m, copy, cargo)?;
+        let (fate, silent) = match &spoiled {
+            Some(why) => untried(m, why.clone()),
+            None => try_mutant(m, copy, cargo).unwrap_or_else(|(trial, why)| {
+                spoiled = Some(why);
+                trial
+            }),
+        };
         run.fates.push((m.id.clone(), fate));
         run.silent.extend(silent.map(|end| (m.id.clone(), end)));
     }
     Ok(run)
+}
+
+/// Whether `dir` lies in a Git repository.
+fn in_a_repository(dir: &Path) -> bool {
+    let asked = Command::new("git").arg("-C").arg(dir).args(["rev-parse", "--show-toplevel"]).stdin(Stdio::null()).output();
+    asked.is_ok_and(|out| out.status.success())
 }
 
 /// The assertion over the unmutated copy; its floor is 1.
@@ -516,8 +626,9 @@ const KILLED: &str = "the mutant is killed by the test it names";
 const SILENT: &str = "the checker stays silent over a known blind spot";
 
 /// The suite over the workspace at `workspace`: the list, the copy below `context.scratch`, the mutants, the
-/// report. The copy is removed unless a mutant survived.
-// @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-377, NC-GYM-CARD-PROOF-382, NC-GYM-CARD-PROOF-409, NC-GYM-CARD-PROOF-524
+/// report. The copy is removed however the suite ends. Tests of the fast tier ask Git for the repository they are in,
+/// and the copy has none of its own, so without one around the workspace the suite says so and copies nothing.
+// @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-377, NC-GYM-CARD-PROOF-409, NC-GYM-CARD-PROOF-524, NC-GYM-CARD-PROOF-837, NC-GYM-CARD-PROOF-839
 pub fn mutants_of(workspace: &Path, context: &SuiteContext, cargo: &mut dyn Cargo) -> Result<SuiteReport, ProofError> {
     let path = workspace.join(LIST);
     let mut list = parse(&std::fs::read_to_string(&path).map_err(|e| ProofError::new(66, format!("{}: {e}", path.display())))?)?;
@@ -527,46 +638,32 @@ pub fn mutants_of(workspace: &Path, context: &SuiteContext, cargo: &mut dyn Carg
             return Err(ProofError::usage(format!("the suite mutants has no case {id}")));
         }
     }
-    let mut report = SuiteReport::new(Suite::Mutants, context.scale);
-    report.single_case = context.case.is_some();
+    let unavailable = |why: &str| {
+        let mut report = SuiteReport::new(Suite::Mutants, context.scale);
+        report.unavailable = Some(why.into());
+        Ok(report)
+    };
     if !cargo.available() {
-        report.unavailable = Some("cargo cannot be started".into());
-        return Ok(report);
+        return unavailable("cargo cannot be started");
+    }
+    if !in_a_repository(workspace) {
+        return unavailable("the workspace lies in no Git repository, and tests of the fast tier need one");
     }
     let listed = evidence::surviving_mutants(&workspace.join(evidence::BREAKS))?;
     let copy = context.scratch.join("copy");
-    copy_workspace(workspace, &copy)?;
-    let run = run_mutants(&list, &copy, cargo)?;
-
-    report.notes.extend(run.render(&listed).lines().map(str::to_owned));
-    let unmutated = run.baseline.as_ref().err();
-    report.assert(UNMUTATED, unmutated.is_none(), || format!("the unmutated copy fails: {}", unmutated.map_or("", String::as_str)));
-    report.floor(UNMUTATED, 1);
-    for (id, fate) in &run.fates {
-        let silent = run.silent.iter().find(|(of, _)| of == id).map(|(_, end)| end);
-        let killed = matches!(fate, Fate::Killed { .. });
-        let again = format!("again: card-year attack mutants --scale {} --case {id}", context.scale.name());
-        report.assert(KILLED, killed, || format!("case {id}: {fate:?}; {again}"));
-        if let Some(end) = silent {
-            report.assert(SILENT, end.is_ok(), || format!("case {id}: {end:?}; {again}"));
-        }
-        *(if killed && silent.is_none_or(Result::is_ok) { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;
-    }
-    if unmutated.is_none() {
-        report.floor(KILLED, list.len() as u64);
-        let silent = list.iter().filter(|m| m.silent.is_some()).count() as u64;
-        if silent > 0 {
-            report.floor(SILENT, silent);
-        }
-    }
-    if !run.fates.iter().any(|(_, fate)| *fate == Fate::Survived) {
-        remove_directory(&copy)?;
+    let run = guarded(|| {
+        copy_workspace(workspace, &copy)?;
+        run_mutants(&list, &copy, cargo)
+    });
+    let removed = remove_directory(&copy);
+    let mut report = run?.report(context.scale, context.case.is_some(), &listed);
+    if let Err(e) = removed {
+        report.failures.push(format!("the scratch copy could not be removed: {e}"));
     }
     Ok(report)
 }
 
-/// `attack mutants` over the workspace in the current directory (PROOF-370 to PROOF-382, PROOF-515, PROOF-516).
-// @spec NC-GYM-CARD-PROOF-370
+/// The suite over the workspace the command stands in.
 pub fn mutants(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     mutants_of(Path::new("."), context, &mut ProcessCargo::from_env())
 }
