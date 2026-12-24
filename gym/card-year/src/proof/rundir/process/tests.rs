@@ -115,3 +115,20 @@ fn no_suite_starts_a_process_except_through_the_functions_that_hand_on_the_lock(
     }
     assert!(wrong.is_empty(), "{wrong:?}");
 }
+
+// @spec NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-965
+#[test]
+fn a_lock_file_that_was_made_again_during_the_wait_is_waited_for_as_well() {
+    let root = scratch("made-again");
+    let path = root.join("command.lock");
+    let first = lock_file(&path).unwrap().unwrap();
+    std::thread::scope(|scope| {
+        let waiting = scope.spawn(|| lock_below(&root, &mut Waiting::new(Duration::from_secs(2))).map(|held| held.len()));
+        std::thread::sleep(Duration::from_millis(300));
+        std::fs::remove_file(&path).unwrap();
+        let _second = lock_file(&path).unwrap().unwrap();
+        drop(first);
+        let ended = waiting.join().unwrap();
+        assert_eq!(ended.map_err(|e| e.exit), Err(75), "another holder has the file that is there");
+    });
+}

@@ -771,3 +771,19 @@ fn a_suite_that_cannot_get_at_the_results_file_prints_its_report_and_exits_75() 
     assert_eq!(std::fs::read_to_string(results.join("RESULTS.md")).unwrap(), "# Results\n");
     assert_eq!(std::fs::read_dir(&results).unwrap().count(), 1);
 }
+
+// @spec NC-GYM-CARD-PROOF-976
+#[test]
+fn a_variable_that_cannot_be_read_refuses_the_command_before_the_evidence_is_touched() {
+    let (cwd, tmp) = attack_directory("bad-variable");
+    put(&tmp, "attack-determinism/case/egress.bin", "evidence");
+    let before = tree(&tmp.join("attack-determinism"));
+    for variable in ["NC_CONFORMANCE_TIMEOUT_S", "CARD_YEAR_WAIT_S"] {
+        let case = ["attack", "determinism", "--scale", "fast", "--case", "runs-agree:short"];
+        for args in [&case[..], &case[..4]] {
+            let e = finish(Command::new(EXE).args(args).current_dir(&cwd).env(variable, "abc"));
+            assert_eq!((e.code, tree(&tmp.join("attack-determinism")) == before), (Some(64), true), "{variable} {args:?}: {e:?}");
+            assert!(e.err.contains(variable), "{e:?}");
+        }
+    }
+}
