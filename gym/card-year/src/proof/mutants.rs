@@ -22,18 +22,20 @@ pub const LIST: &str = "gym/card-year/mutants/mutants.txt";
 /// mutant and no mutant could survive.
 pub const MARKER: &str = "MUTANT";
 
-/// What the list has to cover, by the word an entry gives in a line `covers`: the operators, the settlement
-/// sections of the rules and the checks of `run` (PROOF-378), the harness (PROOF-379), and the two blind
-/// spots (PROOF-380, PROOF-381); and the digest.
+/// What the list has to cover, by the word an entry gives in a line `covers`: the operators, the
+/// sections of the rules on payments and settlement and the checks of `run` (PROOF-378), the harness (PROOF-379),
+/// and the two blind spots (PROOF-380, PROOF-381); and the digest.
 /// The checks of `run` are its refusals and expected values as well as those made once `start` has returned.
-pub const REQUIRED: [&str; 28] = [
+pub const REQUIRED: [&str; 30] = [
     "card.edge",
     "card.network",
     "card.issuer",
+    "rules-5.6",
     "rules-6.1",
     "rules-6.2",
     "rules-6.3",
     "rules-6.4",
+    "rules-6.5",
     "run-stream-differs",
     "run-stream-lost",
     "run-images-lost",
