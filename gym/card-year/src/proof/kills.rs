@@ -4,15 +4,17 @@
 use super::args::KillChoice;
 use super::fixtures::{fixture, make, Fixture};
 use super::life::{Evidence, Phase};
-use super::parent::{assertion, barrier_list, kill_run, kill_run_against_oracle, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
+use super::parent::{assertion, barrier_list, equals_oracle, kill_run_with, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::pool::run_cases;
 use super::predict::Barrier;
 use super::scale::constants;
 use super::schedule::CommitKind;
-use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use super::{rundir, CommandEnd, ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use crate::world::WorldParams;
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::time::Duration;
 
 #[cfg(test)]
 mod tests;
@@ -55,24 +57,39 @@ impl KillCase {
 /// that the scale `fast` reaches every sum that [`judge`] demands four times or more (`proof-design.md` §5.5, *Counted
 /// by the suite*): seeds 1 to 3 over `short` land no kill past the end of a restore, and 115 to 117 over
 /// `hostile-short` only three `dlq` kills.
+/// The last three are the streams of rules version 2.
 // @spec NC-GYM-CARD-PROOF-701
-const FIRST_SEEDS: [(&str, u64); 5] = [("short", 15), ("hostile-short", 116), ("golden", 216), ("hostile", 316), ("slice", 416)];
+const FIRST_SEEDS: [(&str, u64); 8] =
+    [("short", 15), ("hostile-short", 116), ("golden", 216), ("hostile", 316), ("slice", 416), ("payments", 516), ("hostile-payments", 616), (YEAR, 716)];
 
-/// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461).
+/// The world parameter set that runs once, under one schedule and alone on the machine, and is compared with the oracle
+/// through its killed run (PROOF-622, PROOF-623, PROOF-664).
+const YEAR: &str = "year";
+
+/// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622).
 // @spec NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-151, NC-GYM-CARD-PROOF-152, NC-GYM-CARD-PROOF-457, NC-GYM-CARD-PROOF-461, NC-GYM-CARD-PROOF-701
+// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622
 pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
-    let numbers = constants(scale);
-    let [short, hostile_short, golden, hostile, (slice, slice_seed)] = FIRST_SEEDS;
-    let all = [short, hostile_short, golden, hostile];
+    let n = constants(scale);
+    let [short, hostile_short, golden, hostile, slice, payments, hostile_payments, year] = FIRST_SEEDS;
+    let larger = if scale == Scale::Fast { 0 } else { n.kill_seeds };
+    let table = [
+        (short, n.kill_seeds, n.kills_per_run),
+        (hostile_short, n.kill_seeds, n.kills_per_run),
+        (golden, larger, n.kills_per_run),
+        (hostile, larger, n.kills_per_run),
+        (slice, u32::from(n.slice_kills > 0), n.slice_kills),
+        (payments, n.payments_kill_seeds, n.kills_per_run),
+        (hostile_payments, n.hostile_payments_kill_seeds, n.kills_per_run),
+        (year, u32::from(n.year_kills > 0), n.year_kills),
+    ];
     let mut cases = Vec::new();
-    for &(stream, first) in if scale == Scale::Fast { &all[..2] } else { &all[..] } {
-        cases.push(KillCase { stream, schedule: Schedule::Survivor0 });
-        let kills = numbers.kills_per_run;
-        cases.extend((first..).take(numbers.kill_seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
-    }
-    if numbers.slice_kills > 0 {
-        let schedules = [Schedule::Survivor0, Schedule::Seeded { seed: slice_seed, kills: numbers.slice_kills }];
-        cases.extend(schedules.map(|schedule| KillCase { stream: slice, schedule }));
+    for ((stream, first), seeds, kills) in table {
+        // `year` runs under its schedule alone.
+        if seeds > 0 && stream != YEAR {
+            cases.push(KillCase { stream, schedule: Schedule::Survivor0 });
+        }
+        cases.extend((first..).take(seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
     }
     cases
 }
@@ -93,26 +110,47 @@ pub(crate) fn survivor_0_plans(first: &Barrier) -> Option<Vec<Plan>> {
     Some(vec![plan(KillClass::Source, first.position / 2, vec![3]), plan(KillClass::Commit, 2, vec![1, 1, 1])])
 }
 
-/// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture (PROOF-622).
-pub(crate) fn stream_of(_name: &str) -> Option<Fixture> {
-    todo!()
+/// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture.
+// @spec NC-GYM-CARD-PROOF-622
+pub(crate) fn stream_of(name: &str) -> Option<Fixture> {
+    match name {
+        YEAR => Some(Fixture { name: name.to_owned(), params: WorldParams::year(), mutations: None }),
+        _ => fixture(name),
+    }
 }
 
-/// What a case asks of its kill run (PROOF-623, PROOF-665, PROOF-700).
-pub(crate) fn demands(_case: &KillCase) -> Demands {
-    todo!()
+/// What a case asks of its kill run.
+// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-700
+pub(crate) fn demands(case: &KillCase) -> Demands {
+    let year = case.stream == YEAR;
+    Demands { oracle: case.schedule == Schedule::Survivor0, life_limit: year.then_some(Duration::from_secs(3_600)), keep_killed: year }
 }
 
-/// Runs the cases on the pool, and those for which `alone` holds one after another when all others have ended
-/// (PROOF-664). The results come in no particular order.
-pub(crate) fn run_in_turn<R: Send>(_cases: Vec<KillCase>, _alone: impl Fn(&KillCase) -> bool, _run: impl Fn(KillCase) -> R + Sync) -> Vec<R> {
-    todo!()
+/// Runs the cases on the pool, and those over `year` one after another when all others have ended. The results come in
+/// no particular order.
+// @spec NC-GYM-CARD-PROOF-664
+pub(crate) fn run_in_turn<R: Send>(cases: Vec<KillCase>, run: impl Fn(KillCase) -> R + Sync) -> Vec<R> {
+    let (alone, others): (Vec<_>, Vec<_>) = cases.into_iter().partition(|case| case.stream == YEAR);
+    let mut results = run_cases(others, &run);
+    results.extend(alone.into_iter().map(run));
+    results
 }
 
-/// Holds the kept `killed/` of a run that finished against the oracle, enters the check and removes the directory when
-/// the run still passes (PROOF-623).
-pub(crate) fn compare_and_remove(_run: &mut KillRun, _killed: &Path, _compare: impl FnOnce(&Path) -> Result<Checked, ProofError>) -> Result<(), ProofError> {
-    todo!()
+/// Holds the kept `killed/` of a run that finished against the oracle, enters the check, and removes the directory when
+/// the run still passes. A run that finished and failed another check is compared as well.
+// @spec NC-GYM-CARD-PROOF-623
+pub(crate) fn compare_and_remove(run: &mut KillRun, killed: &Path, compare: impl FnOnce(&Path) -> Result<Checked, ProofError>) -> Result<(), ProofError> {
+    // Only a finishing life leaves a summary.
+    if run.summary.is_empty() {
+        return Ok(());
+    }
+    let Checked { assertion, failure } = compare(killed)?;
+    run.assertions.push((assertion, 1, u64::from(failure.is_some())));
+    run.end.failed.extend(failure.map(|why| format!("{assertion}: {why}")));
+    if run.end == CommandEnd::default() {
+        std::fs::remove_dir_all(killed).map_err(|e| ProofError::new(74, format!("{}: {e}", killed.display())))?;
+    }
+    Ok(())
 }
 
 /// The kill of a life and its evidence, when it landed.
@@ -145,9 +183,10 @@ pub(crate) fn tally(report: &mut SuiteReport, id: &str, run: &KillRun) {
     }
     let mut failures: Vec<String> = run.end.failed.iter().chain(&run.end.unavailable).cloned().collect();
     let kills = u64::from(run.planned);
-    for (name, wanted) in
-        [(assertion::LANDED, kills), (assertion::SURVIVOR, kills), (assertion::FINISHED, 1), (assertion::DIGEST, 1), (assertion::EPOCHS, 1)]
-    {
+    let mut owed = vec![(assertion::LANDED, kills), (assertion::SURVIVOR, kills), (assertion::FINISHED, 1), (assertion::DIGEST, 1), (assertion::EPOCHS, 1)];
+    // The year is the one stream that is compared through its killed run (PROOF-623).
+    owed.extend(id.strip_prefix(YEAR).filter(|rest| rest.starts_with('-')).map(|_| (assertion::KILLED_ORACLE, 1)));
+    for (name, wanted) in owed {
         report.count(name).floor += wanted;
         let made = run.assertions.iter().find(|a| a.0 == name).map_or(0, |a| a.1);
         // After a failure the checks that would have followed are missing for a known reason.
@@ -169,33 +208,46 @@ fn finished(report: &mut SuiteReport, id: &str, failures: Vec<String>) {
     report.failures.extend(failures.into_iter().map(|f| format!("{id}: {f}; again with `{command}`")));
 }
 
-/// The checks over all runs of the suite: every class, commit kind, `after`, survivor 0 and a DLQ kill above
-/// offset 0 were reached (PROOF-146 to PROOF-149, PROOF-460), and the lines that show them (PROOF-145).
-// @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-460
-pub(crate) fn judge(report: &mut SuiteReport, runs: &[KillRun]) {
+/// Where the kills of some runs landed: a line with the kills drawn and landed for each class, and the number of times
+/// each thing was reached that the suite has to reach.
+struct Reached {
+    classes: Vec<String>,
+    sums: Vec<(String, u64)>,
+}
+
+fn reached<'a>(runs: impl IntoIterator<Item = &'a KillRun>) -> Reached {
     use KillClass::{Commit, Dlq, Egress, Restore, Source, Tick};
-    let all = || runs.iter().flat_map(|r| r.lives.iter().zip(&r.committed_dlq));
+    let all: Vec<(&LifeRecord, u64)> = runs.into_iter().flat_map(|r| r.lives.iter().zip(r.committed_dlq.iter().copied())).collect();
     let count = |of: &dyn Fn(&LifeRecord, &Kill, &Evidence, u64) -> bool| {
-        all().filter(|&(life, &dlq)| landed(life).is_some_and(|(kill, seen)| of(life, kill, seen, dlq))).count() as u64
+        all.iter().filter(|(life, dlq)| landed(life).is_some_and(|(kill, seen)| of(life, kill, seen, *dlq))).count() as u64
     };
-    let mut reached: Vec<(String, u64)> = Vec::new();
+    let (mut classes, mut sums) = (Vec::new(), Vec::new());
     for class in [Commit, Restore, Source, Egress, Dlq, Tick] {
-        let drawn = all().filter(|(life, _)| life.plan.kill.is_some() && life.drawn == Some(class)).count();
+        let drawn = all.iter().filter(|(life, _)| life.plan.kill.is_some() && life.drawn == Some(class)).count();
         let landed = count(&|_, kill, _, _| kill.class == class);
-        report.notes.push(format!("{} drawn {drawn}, landed {landed}", class.name()));
-        reached.push((format!("a kill landed as {}", class.name()), landed));
+        classes.push(format!("{} drawn {drawn}, landed {landed}", class.name()));
+        sums.push((format!("a kill landed as {}", class.name()), landed));
     }
     for (kind, name) in [(CommitKind::Creation, "creation"), (CommitKind::Rewrite, "rewrite"), (CommitKind::Cached, "cached")] {
         let inside = count(&|life, _, seen, _| seen.phase == Phase::Commit && life.commit_kind == Some(kind));
-        reached.push((format!("a kill landed inside a {name} commit"), inside));
+        sums.push((format!("a kill landed inside a {name} commit"), inside));
     }
     for class in [Commit, Restore] {
         let after = count(&|_, kill, seen, _| kill.class == class && seen.phase == Phase::After);
-        reached.push((format!("a {} kill landed as after", class.name()), after));
+        sums.push((format!("a {} kill landed as after", class.name()), after));
     }
-    reached.push(("a life was killed with survivor 0".into(), count(&|life, _, _, _| life.survivor == 0)));
-    reached.push(("a dlq kill landed above a committed DLQ offset of 0".into(), count(&|_, kill, _, dlq| kill.class == Dlq && dlq > 0)));
-    for (what, times) in reached {
+    sums.push(("a life was killed with survivor 0".into(), count(&|life, _, _, _| life.survivor == 0)));
+    sums.push(("a dlq kill landed above a committed DLQ offset of 0".into(), count(&|_, kill, _, dlq| kill.class == Dlq && dlq > 0)));
+    Reached { classes, sums }
+}
+
+/// The checks over all runs of the suite: every class, commit kind, `after`, survivor 0 and a DLQ kill above
+/// offset 0 were reached (PROOF-146 to PROOF-149, PROOF-460), and the lines that show them (PROOF-145).
+// @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-460
+pub(crate) fn judge<'a>(report: &mut SuiteReport, runs: impl IntoIterator<Item = &'a KillRun>) {
+    let Reached { classes, sums } = reached(runs);
+    report.notes.extend(classes);
+    for (what, times) in sums {
         report.notes.push(format!("{what}: {times}"));
         // One case alone cannot reach them all (PROOF-524).
         if !report.single_case {
@@ -203,6 +255,20 @@ pub(crate) fn judge(report: &mut SuiteReport, runs: &[KillRun]) {
             report.assert(&what, times > 0, || format!("over all runs: {what} 0 times"));
         }
     }
+}
+
+/// Notes where the kills over the streams of rules version 2 alone landed. The sums of [`judge`] are over all streams,
+/// and those of version 1 reach them by themselves.
+// @spec NC-GYM-CARD-PROOF-724
+pub(crate) fn note_version_2(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
+    let of_2 = |stream: &str| stream_of(stream).is_some_and(|s| s.params.rules.version() == 2);
+    let runs: Vec<&KillRun> = runs.iter().filter(|(stream, _)| of_2(stream)).map(|(_, run)| run).collect();
+    if runs.is_empty() {
+        return;
+    }
+    let Reached { classes, sums } = reached(runs);
+    let lines = classes.into_iter().chain(sums.into_iter().map(|(what, times)| format!("{what}: {times}")));
+    report.notes.extend(lines.map(|line| format!("rules version 2: {line}")));
 }
 
 /// `attack kills` (PROOF-145 to PROOF-152, PROOF-459 to PROOF-461, PROOF-700).
@@ -219,22 +285,23 @@ pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     }
     let dir = context.scratch.join("kills");
     for name in cases.iter().map(|c| c.stream).collect::<BTreeSet<_>>() {
-        let fixture = fixture(name).ok_or_else(|| ProofError::new(70, format!("no fixture is named {name}")))?;
+        let fixture = stream_of(name).ok_or_else(|| ProofError::new(70, format!("no stream is named {name}")))?;
         make(&fixture, &dir.join("streams").join(name))?;
     }
     // One such run over each stream (PROOF-700).
     report.count(assertion::ORACLE).floor = cases.iter().filter(|c| c.schedule == Schedule::Survivor0).count() as u64;
     let mut runs = Vec::new();
-    for (id, result) in run_cases(cases, |case| (case.id(), one(&case, &dir, context))) {
+    for (id, stream, result) in run_in_turn(cases, |case| (case.id(), case.stream, one(&case, &dir, context))) {
         match result {
             Ok(run) => {
                 tally(&mut report, &id, &run);
-                runs.push(run);
+                runs.push((stream, run));
             }
             Err(e) => finished(&mut report, &id, vec![e.to_string()]),
         }
     }
-    judge(&mut report, &runs);
+    judge(&mut report, runs.iter().map(|(_, run)| run));
+    note_version_2(&mut report, &runs);
     Ok(report)
 }
 
@@ -249,8 +316,14 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
         }
     };
     let spec = KillRunSpec { dir: dir.join(case.id()), binary: context.binary.clone(), kill, check_invariants: false, scale: Some(context.scale), stream };
-    match case.schedule {
-        Schedule::Seeded { .. } => kill_run(&spec),
-        Schedule::Survivor0 => kill_run_against_oracle(&spec),
+    let demands = demands(case);
+    let mut run = kill_run_with(&spec, demands)?;
+    if demands.keep_killed {
+        let killed = spec.dir.join(rundir::KILLED);
+        // An error is a failure of the case, and what the kills showed is still reported.
+        if let Err(e) = compare_and_remove(&mut run, &killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)) {
+            run.end.failed.push(e.to_string());
+        }
     }
+    Ok(run)
 }

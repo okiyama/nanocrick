@@ -38,6 +38,12 @@ pub struct ScaleConstants {
     pub kills_per_run: u32,
     /// Kills of the one schedule over `slice`, 0 for none (PROOF-152).
     pub slice_kills: u32,
+    /// Seeded schedules over `payments` (PROOF-621).
+    pub payments_kill_seeds: u32,
+    /// Seeded schedules over `hostile-payments` (PROOF-620, PROOF-621).
+    pub hostile_payments_kill_seeds: u32,
+    /// Kills of the one schedule over `year`, 0 for none (PROOF-622).
+    pub year_kills: u32,
     /// Step between the lengths at which a header write is torn (§3; PROOF-155, PROOF-156).
     pub header_tear_step: u32,
     /// Subsets of unsynced writes per power cut (§3).
@@ -46,11 +52,22 @@ pub struct ScaleConstants {
 
 /// The constants of a scale.
 pub const fn constants(scale: Scale) -> ScaleConstants {
-    let c = ScaleConstants { kill_seeds: 3, kills_per_run: 25, slice_kills: 0, header_tear_step: 8, power_subsets: 3 };
+    let fast = ScaleConstants {
+        kill_seeds: 3,
+        kills_per_run: 25,
+        slice_kills: 0,
+        payments_kill_seeds: 0,
+        hostile_payments_kill_seeds: 1,
+        year_kills: 0,
+        header_tear_step: 8,
+        power_subsets: 3,
+    };
+    let release =
+        ScaleConstants { kill_seeds: 20, payments_kill_seeds: 5, hostile_payments_kill_seeds: 5, header_tear_step: 1, power_subsets: 8, ..fast };
     match scale {
-        Scale::Fast => c,
-        Scale::Release => ScaleConstants { kill_seeds: 20, header_tear_step: 1, power_subsets: 8, ..c },
-        Scale::Long => ScaleConstants { kill_seeds: 100, slice_kills: 300, header_tear_step: 1, power_subsets: 64, ..c },
+        Scale::Fast => fast,
+        Scale::Release => release,
+        Scale::Long => ScaleConstants { kill_seeds: 100, slice_kills: 300, year_kills: 100, power_subsets: 64, ..release },
     }
 }
 

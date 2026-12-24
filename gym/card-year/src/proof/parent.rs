@@ -97,11 +97,6 @@ pub fn kill_run(spec: &KillRunSpec) -> Result<KillRun, ProofError> {
     drive(spec, &mut CardYear::new(spec))
 }
 
-/// [`kill_run`], with `reference/` held against the oracle before the first life (§5.5; PROOF-700).
-pub(crate) fn kill_run_against_oracle(spec: &KillRunSpec) -> Result<KillRun, ProofError> {
-    drive(spec, &mut CardYear { asks_oracle: true, ..CardYear::new(spec) })
-}
-
 /// What a case of the suite `kills` asks of its kill run beside the [`KillRunSpec`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Demands {
@@ -114,13 +109,17 @@ pub(crate) struct Demands {
 }
 
 /// [`kill_run`] with demands.
-pub(crate) fn kill_run_with(_spec: &KillRunSpec, _demands: Demands) -> Result<KillRun, ProofError> {
-    todo!()
+pub(crate) fn kill_run_with(spec: &KillRunSpec, demands: Demands) -> Result<KillRun, ProofError> {
+    drive(spec, &mut CardYear::with(spec, demands))
 }
 
 /// Whether the last epoch and both sinks of a finished run directory are what the oracle expects, as the check `name`.
-pub(crate) fn equals_oracle(_name: &'static str, _dir: &Path) -> Result<Checked, ProofError> {
-    todo!()
+// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-700
+pub(crate) fn equals_oracle(name: &'static str, dir: &Path) -> Result<Checked, ProofError> {
+    let comparison = compare_dir(dir, &EpochSelection::Last)?;
+    Ok(Checked::new(name, comparison.passed(), || {
+        comparison.difference.as_ref().map_or_else(|| "the last epoch and both sinks were not compared in full".into(), Difference::summary)
+    }))
 }
 
 // @spec NC-GYM-CARD-PROOF-112, NC-GYM-CARD-PROOF-448, NC-GYM-CARD-PROOF-449
@@ -537,8 +536,9 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
     std::fs::write(spec.dir.join(rundir::KILLS), &list).map_err(failed)?;
     std::fs::write(spec.dir.join(rundir::DIGEST), format!("{list}{}", run.summary)).map_err(failed)?;
     if run.end == CommandEnd::default() {
-        for name in [rundir::REFERENCE, rundir::KILLED] {
-            std::fs::remove_dir_all(spec.dir.join(name)).map_err(failed)?;
+        std::fs::remove_dir_all(&reference).map_err(failed)?;
+        if !subject.keeps_killed() {
+            std::fs::remove_dir_all(spec.dir.join(rundir::KILLED)).map_err(failed)?;
         }
     }
     Ok(run)
@@ -779,20 +779,18 @@ struct CardYear {
     scale: Option<Scale>,
     /// `E`, known once the stream was read.
     barriers: u64,
-    /// Compare `reference/` with the oracle.
-    asks_oracle: bool,
+    /// What the suite `kills` asks beside.
+    demands: Demands,
 }
 
 impl CardYear {
+    /// The subject of [`kill_run`].
     fn new(spec: &KillRunSpec) -> CardYear {
-        CardYear { stream: spec.stream.clone(), binary: spec.binary.clone(), scale: spec.scale, barriers: 0, asks_oracle: false }
+        CardYear::with(spec, Demands::default())
     }
-}
-
-impl CardYear {
     /// The subject of [`kill_run_with`].
-    fn with(_spec: &KillRunSpec, _demands: Demands) -> CardYear {
-        todo!()
+    fn with(spec: &KillRunSpec, demands: Demands) -> CardYear {
+        CardYear { stream: spec.stream.clone(), binary: spec.binary.clone(), scale: spec.scale, barriers: 0, demands }
     }
 }
 
@@ -809,9 +807,12 @@ impl Subject for CardYear {
         let (ticks, records) = accepted_ticks(&self.stream.join(files::INGRESS))?;
         Ok(StreamFacts { barriers, ticks, records })
     }
-    // @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117
+    // @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117, NC-GYM-CARD-PROOF-665
     fn time_limit(&self) -> Result<Duration, ProofError> {
-        rundir::life_time_limit(self.scale)
+        self.demands.life_limit.map_or_else(|| rundir::life_time_limit(self.scale), Ok)
+    }
+    fn keeps_killed(&self) -> bool {
+        self.demands.keep_killed
     }
     fn prepare(&mut self, dir: &Path) -> Result<(), ProofError> {
         std::fs::create_dir_all(dir).map_err(|e| ProofError::new(74, format!("{}: {e}", dir.display())))?;
@@ -845,13 +846,10 @@ impl Subject for CardYear {
     }
     // @spec NC-GYM-CARD-PROOF-700
     fn against_oracle(&mut self, reference: &Path) -> Result<Option<Checked>, ProofError> {
-        if !self.asks_oracle {
+        if !self.demands.oracle {
             return Ok(None);
         }
-        let comparison = compare_dir(reference, &EpochSelection::Last)?;
-        Ok(Some(Checked::new(assertion::ORACLE, comparison.passed(), || {
-            comparison.difference.as_ref().map_or_else(|| "the last epoch and both sinks were not compared in full".into(), Difference::summary)
-        })))
+        equals_oracle(assertion::ORACLE, reference).map(Some)
     }
     fn kill_list(&self, lives: &[LifeRecord]) -> String {
         schedule::kill_list(lives)

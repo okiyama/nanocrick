@@ -747,7 +747,7 @@ fn a_passed_run_that_is_asked_to_leaves_its_killed_directory_whole_and_removes_t
     assert_eq!(toy::newest(&killed).map(|h| h.epoch_id), Some(IDS[5]));
 }
 
-// @spec NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-116
+// @spec NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-116
 #[test]
 fn a_life_limit_that_a_case_demands_takes_the_place_of_that_of_the_scale() {
     let spec = |scale| KillRunSpec {
@@ -763,6 +763,10 @@ fn a_life_limit_that_a_case_demands_takes_the_place_of_that_of_the_scale() {
         let limit = |demands| CardYear::with(&spec(scale), demands).time_limit().unwrap();
         assert_eq!(limit(hour), Duration::from_secs(3_600));
         assert_eq!(limit(Demands::default()), rundir::life_time_limit(Some(scale)).unwrap());
+    }
+    for asked in [Demands::default(), Demands { oracle: true, ..hour }, Demands { keep_killed: true, ..hour }] {
+        let subject = CardYear::with(&spec(Scale::Long), asked);
+        assert_eq!((subject.keeps_killed(), subject.demands), (asked.keep_killed, asked));
     }
 }
 

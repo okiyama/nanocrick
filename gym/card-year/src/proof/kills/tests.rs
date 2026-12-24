@@ -2,9 +2,8 @@
 //! What the suite `kills` runs and what it demands of the sum of its runs, on hand-made runs.
 
 use super::super::life::{Evidence, Phase};
-use super::super::parent::{assertion, LifeRecord};
+use super::super::parent::{assertion, equals_oracle, kill_run_with, LifeRecord};
 use super::super::plan::{Cut, KillClass, KillIndex, PlanTopology, Tail};
-use super::super::parent::equals_oracle;
 use super::super::probe::toy::{self, parse_kill};
 use super::super::schedule::CommitKind;
 use super::super::suite::{FaultCount, Suite};
@@ -127,7 +126,7 @@ fn a_case_over_year_runs_when_every_other_has_ended_and_beside_none_and_the_othe
     all.extend((22..=40).map(|seed| case("hostile-payments", seed)));
     all.push(case("year", 41));
     let (running, most, ended) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
-    let ran = run_in_turn(all.clone(), |c| c.stream == "year", |c| {
+    let ran = run_in_turn(all.clone(), |c| {
         let beside = running.fetch_add(1, SeqCst);
         if c.stream == "year" {
             assert_eq!(beside, 0, "{} began beside another case", c.id());
@@ -201,19 +200,22 @@ fn the_kept_run_is_compared_while_its_outputs_are_there_and_removed_only_when_it
 
 // @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-142
 #[test]
-fn a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case() {
-    let passes = |id: &str, assertions: Vec<(&'static str, u64, u64)>| {
+fn a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite() {
+    let passes = |id: &str, single_case: bool, assertions: Vec<(&'static str, u64, u64)>| {
         let mut run = sound();
         run.assertions.extend(assertions);
-        let mut report = SuiteReport { single_case: true, ..SuiteReport::new(Suite::Kills, Scale::Long) };
+        let mut report = SuiteReport { single_case, ..SuiteReport::new(Suite::Kills, Scale::Long) };
         tally(&mut report, id, &run);
         report.passed_with(&[])
     };
     let year = cases(Scale::Long).into_iter().find(|c| c.stream == "year").expect("a schedule over year").id();
-    assert!(!passes(&year, vec![]));
-    assert!(passes(&year, vec![(assertion::KILLED_ORACLE, 1, 0)]));
-    assert!(!passes(&year, vec![(assertion::KILLED_ORACLE, 1, 1)]));
-    assert!(passes("short-seed-15", vec![]), "no other schedule owes that comparison");
+    assert_eq!(year, "year-seed-716", "the id the command for the year names");
+    for single in [true, false] {
+        assert!(!passes(&year, single, vec![]));
+        assert!(passes(&year, single, vec![(assertion::KILLED_ORACLE, 1, 0)]));
+        assert!(!passes(&year, single, vec![(assertion::KILLED_ORACLE, 1, 1)]));
+        assert!(passes("short-seed-15", single, vec![]), "no other schedule owes that comparison");
+    }
 }
 
 /// Flips a bit of a slot in the newest image of a directory and seals the image again.
@@ -235,31 +237,125 @@ fn change_the_last_barrier(dir: &Path) {
     std::fs::write(path, nanocrick::savepoint::image(&table, h.profile_id, &commit)).unwrap();
 }
 
-/// The comparison that the schedule over `year` ends with, over the small set of the same rules version.
-// @spec NC-GYM-CARD-PROOF-623
-#[test]
-fn a_run_of_rules_version_2_equals_the_oracle_until_a_sink_or_its_last_barrier_is_changed() {
-    let dir = toy::scratch("oracle-payments").join("run");
-    crate::world::generate(&WorldParams::payments(), &dir).unwrap();
-    super::super::run_cmd::run_directory(&dir, &Default::default(), Default::default()).unwrap();
-    let equal = || equals_oracle(assertion::KILLED_ORACLE, &dir).unwrap();
+/// Changes each sink that holds records at its first and last byte, by one record more and by one less, and then a slot
+/// of the last barrier. The comparison must name each place, which only the oracle knows to be wrong.
+fn every_change_is_found(dir: &Path, sinks: &[(&str, &str)]) {
+    let equal = || equals_oracle(assertion::KILLED_ORACLE, dir).unwrap();
     assert_eq!(equal(), Checked { assertion: assertion::KILLED_ORACLE, failure: None });
-    let undamaged = |file: &str| std::fs::read(dir.join(file)).unwrap();
-    for sink in ["egress.bin", "dlq.bin"] {
-        let whole = undamaged(sink);
-        // The first record changed, or one record too many.
-        let mut changed = whole.clone();
-        match changed.first_mut() {
-            Some(byte) => *byte ^= 1,
-            None => changed.extend([7; 128]),
+    for &(sink, named) in sinks {
+        let whole = std::fs::read(dir.join(sink)).unwrap();
+        let records = whole.len() / 128;
+        assert!(records > 1, "{sink} has records to change");
+        let mut first = whole.clone();
+        first[0] ^= 1;
+        let mut last = whole.clone();
+        *last.last_mut().unwrap() ^= 1;
+        let longer = [&whole[..], &whole[whole.len() - 128..]].concat();
+        let shorter = whole[..whole.len() - 128].to_vec();
+        for (what, bytes, at) in [("first byte", first, 0), ("last byte", last, records - 1), ("one more", longer, records), ("one less", shorter, records - 1)] {
+            std::fs::write(dir.join(sink), bytes).unwrap();
+            let failure = equal().failure.unwrap_or_else(|| panic!("{sink}, {what}: not found"));
+            let place = format!("{named}, record {at}");
+            let rest = failure.strip_prefix(&place).unwrap_or_else(|| panic!("{sink}, {what}: expected {place}, found {failure}"));
+            assert!(!rest.starts_with(|c: char| c.is_ascii_digit()), "{sink}, {what}: {failure}");
         }
-        std::fs::write(dir.join(sink), changed).unwrap();
-        assert!(equal().failure.is_some(), "{sink}");
         std::fs::write(dir.join(sink), whole).unwrap();
     }
     assert_eq!(equal().failure, None);
-    change_the_last_barrier(&dir);
-    assert!(equal().failure.is_some(), "the last barrier");
+    change_the_last_barrier(dir);
+    let failure = equal().failure.expect("the last barrier is compared");
+    assert!(failure.contains("slot 1,"), "{failure}");
+}
+
+/// The comparison that the schedule over `year` ends with, over the small streams of the same rules version.
+// @spec NC-GYM-CARD-PROOF-623
+#[test]
+fn a_run_of_rules_version_2_equals_the_oracle_until_a_sink_or_its_last_barrier_is_changed() {
+    for (stream, sinks) in [("payments", &[("egress.bin", "egress")][..]), ("hostile-payments", &[("egress.bin", "egress"), ("dlq.bin", "dead letters")])] {
+        let dir = toy::scratch(&format!("oracle-{stream}")).join("run");
+        make(&fixture(stream).unwrap(), &dir).unwrap();
+        super::super::run_cmd::run_directory(&dir, &Default::default(), Default::default()).unwrap();
+        every_change_is_found(&dir, sinks);
+    }
+}
+
+/// Not a test: with `NC_LIFE_OF_A_TEST` set, this test binary is one `card-year life`.
+#[test]
+fn the_process_of_a_life_of_the_card_year() {
+    let Ok(args) = std::env::var("NC_LIFE_OF_A_TEST") else { return };
+    let args: Vec<String> = args.split_whitespace().skip(1).map(str::to_owned).collect();
+    std::process::exit(super::super::life::life(&super::super::life::LifeArgs::parse(&args).unwrap()));
+}
+
+/// The end of the schedule over `year`, rehearsed over `payments`: a directory that many lives wrote.
+// @spec NC-GYM-CARD-PROOF-623
+#[test]
+fn a_killed_run_of_many_lives_is_kept_and_equals_the_oracle_and_is_removed_after_the_comparison() {
+    use std::os::unix::fs::PermissionsExt;
+    let at = toy::scratch("rehearsal");
+    make(&fixture("payments").unwrap(), &at.join("stream")).unwrap();
+    let binary = at.join("card-year");
+    let test = "proof::kills::tests::the_process_of_a_life_of_the_card_year";
+    let own = std::env::current_exe().unwrap();
+    std::fs::write(&binary, format!("#!/bin/sh\nNC_LIFE_OF_A_TEST=\"$*\" exec '{}' --exact {test} --nocapture\n", own.display())).unwrap();
+    std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let year = cases(Scale::Long).into_iter().find(|c| c.stream == "year").expect("a schedule over year");
+    let run = |name: &str| {
+        let spec = KillRunSpec {
+            stream: at.join("stream"),
+            dir: at.join(name),
+            binary: binary.clone(),
+            kill: KillChoice::Seeded { seed: 716, kills: 8 },
+            check_invariants: false,
+            scale: Some(Scale::Long),
+        };
+        (kill_run_with(&spec, demands(&year)).unwrap(), spec.dir.join("killed"))
+    };
+    let (mut passed, killed) = run("kept");
+    assert_eq!(passed.end, CommandEnd::default(), "{:?}", passed.end);
+    assert!(passed.lives.len() == 9 && passed.lives.iter().filter(|l| l.resumed_at > 0).count() > 1, "{}", passed.kill_list());
+    compare_and_remove(&mut passed, &killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)).unwrap();
+    assert_eq!(passed.end, CommandEnd::default(), "{:?}", passed.end);
+    assert_eq!(passed.assertions.iter().find(|a| a.0 == assertion::KILLED_ORACLE), Some(&(assertion::KILLED_ORACLE, 1, 0)));
+    assert!(!killed.exists());
+
+    let (_, killed) = run("changed");
+    every_change_is_found(&killed, &[("egress.bin", "egress")]);
+}
+
+// @spec NC-GYM-CARD-PROOF-724
+#[test]
+fn where_the_kills_over_streams_of_rules_version_2_landed_is_told_apart_from_the_sums_over_all() {
+    let notes = |runs: &[(&'static str, KillRun)]| {
+        let mut report = SuiteReport::new(Suite::Kills, Scale::Fast);
+        note_version_2(&mut report, runs);
+        assert!(report.failures.is_empty() && report.assertions.is_empty(), "a reader is told; nothing is demanded");
+        report.notes
+    };
+    let mut few = complete();
+    few.truncate(2);
+    let runs = [("short", run(complete())), ("payments", run(few)), ("hostile-payments", run(complete().split_off(8)))];
+    let told = notes(&runs);
+    assert!(told.iter().all(|n| n.starts_with("rules version 2: ")), "{told:?}");
+    // Lives 0 and 1 of `complete`, and 8 to 11 of it; the last is the finishing one.
+    let mut want: Vec<String> = [("commit", 2, 2), ("restore", 0, 0), ("source", 0, 1), ("egress", 0, 0), ("dlq", 1, 1), ("tick", 1, 1)]
+        .map(|(class, drawn, landed)| format!("rules version 2: {class} drawn {drawn}, landed {landed}"))
+        .to_vec();
+    for (what, times) in [
+        ("a kill landed inside a creation commit", 1),
+        ("a kill landed inside a rewrite commit", 1),
+        ("a kill landed inside a cached commit", 0),
+        ("a commit kill landed as after", 0),
+        ("a restore kill landed as after", 0),
+        ("a life was killed with survivor 0", 0),
+        ("a dlq kill landed above a committed DLQ offset of 0", 1),
+    ] {
+        want.push(format!("rules version 2: {what}: {times}"));
+    }
+    for line in want {
+        assert!(told.contains(&line), "{line}: {told:?}");
+    }
+    assert_eq!(notes(&[("short", run(complete())), ("hostile", run(complete()))]), Vec::<String>::new());
 }
 
 // @spec NC-GYM-CARD-PROOF-701
