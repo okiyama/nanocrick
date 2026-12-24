@@ -43,7 +43,7 @@ usage:
 world parameters, each with a value as a manifest writes it (--seed takes a SEED):
 ";
 
-/// The usage text. It names neither `life` nor `--pause-at` (PROOF-013).
+/// The usage text. It names neither `life`, `timed-life` nor `--pause-at` (PROOF-013).
 // @spec NC-GYM-CARD-PROOF-013
 pub fn usage() -> String {
     USAGE.to_owned() + &parameters().map(|(_, flag)| format!("  {flag}\n")).collect::<String>()
@@ -201,6 +201,7 @@ pub fn parse(args: &[String]) -> Result<Command, ProofError> {
         "attack" => attack(rest),
         "measure" => measure(rest),
         "life" => Ok(Command::Life(super::life::LifeArgs::parse(after)?)),
+        "timed-life" => Ok(Command::TimedLife(super::measure::native::TimedLifeArgs::parse(after)?)),
         _ => Err(ProofError::usage(format!("{command:?} is no command; card-year help lists them"))),
     }
 }
@@ -451,6 +452,7 @@ pub fn dispatch(command: Command) -> i32 {
         Command::WriteGolden => super::matrix::write_golden(Scale::Release, out),
         Command::Measure(args) => super::measure::measure(&args, out),
         Command::Life(args) => return super::life::life(&args),
+        Command::TimedLife(args) => return super::measure::native::timed_life(&args),
     };
     match ended {
         Ok(end) => {

@@ -44,6 +44,8 @@ pub enum Command {
     Measure(MeasureArgs),
     /// `life`, internal (PROOF-013).
     Life(super::life::LifeArgs),
+    /// `timed-life`, internal: the recovering process of `measure` (§12.3).
+    TimedLife(super::measure::native::TimedLifeArgs),
     /// `help`, `--help` or no argument: the usage text.
     Help,
 }
