@@ -282,6 +282,29 @@ fn export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invali
     assert!(tree(&cwd).is_empty(), "export creates no run directory");
 }
 
+// A file of the run directory named by mistake would be overwritten by the export.
+// @spec NC-GYM-CARD-PROOF-009
+#[test]
+fn export_refuses_a_target_in_the_run_directory_itself_and_writes_nothing() {
+    let cwd = scratch("export-into-itself");
+    let dir = cwd.join("run");
+    std::fs::create_dir_all(dir.join("sub")).unwrap();
+    for (f, bytes) in [("sp.a", plain_image(4)), ("egress.bin", b"egress".to_vec()), ("epochs.tsv", b"format 1\n".to_vec())] {
+        std::fs::write(dir.join(f), bytes).unwrap();
+    }
+    std::os::unix::fs::symlink("run", cwd.join("link")).unwrap();
+    let before = tree_but_locks(&dir);
+    for out in ["run/egress.bin", "run/epochs.tsv", "run/new.img", "run/sub/../egress.bin", "link/egress.bin"] {
+        let e = card_year(&cwd, &["export", "run", "--out", out]);
+        assert_eq!(e.code, Some(64), "{out}: {e:?}");
+        assert_eq!(tree_but_locks(&dir), before, "{out}");
+    }
+    // The same from inside the directory, where the target has no directory part.
+    assert_eq!(card_year(&dir, &["export", ".", "--out", "egress.bin"]).code, Some(64));
+    assert_eq!(tree_but_locks(&dir), before);
+    assert_eq!(card_year(&cwd, &["export", "run", "--out", "beside.img"]).code, Some(0));
+}
+
 // ---- locks ----
 
 /// A directory with an image, and the FIFO that `savepoint export` writes through in place of its temporary file.
@@ -357,6 +380,11 @@ fn used_directory(name: &str) -> PathBuf {
     std::fs::write(dir.join("images/epoch-1.img"), b"image").unwrap();
     dir
 }
+/// A tree without the results.
+fn without_results(mut t: Tree) -> Tree {
+    t.retain(|path, _| !REMOVED.iter().any(|r| path.starts_with(r)));
+    t
+}
 const REMOVED: &[&str] = &["sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "images", "export.bin", "digest.txt", "epochs.tsv"];
 const KEPT: &[&str] = &[
     "ingress.bin",
@@ -366,22 +394,36 @@ const KEPT: &[&str] = &[
     "kill-7-25/kills.txt",
     "kill-7-25/killed/sp.a",
     "kill-at-0123456789abcdef/digest.txt",
+    // Locks are never removed, and what the program does not know is not its own.
+    "lock",
+    "command.lock",
+    "life-0.tsv",
+    "notes.txt",
 ];
 
 // @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059
 #[test]
 fn starting_over_removes_every_result_and_keeps_the_stream_its_base_and_past_kill_runs() {
     let dir = used_directory("remove");
+    let want = without_results(tree(&dir));
+    assert!(KEPT.iter().all(|f| want.contains_key(Path::new(f))));
     rundir::remove_results(&dir).unwrap();
-    let left = tree(&dir);
-    for f in REMOVED {
-        assert!(!left.contains_key(Path::new(f)), "{f} is still there");
-    }
-    for f in KEPT {
-        assert_eq!(left.get(Path::new(f)), Some(&Some(f.as_bytes().to_vec())), "{f}");
-    }
+    assert_eq!(tree(&dir), want);
     rundir::remove_results(&dir).unwrap();
-    assert_eq!(tree(&dir), left, "a directory without results is left as it is");
+    assert_eq!(tree(&dir), want, "a directory without results is left as it is");
+}
+
+// @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059
+#[test]
+fn a_link_in_the_place_of_the_images_is_removed_and_what_it_names_is_not() {
+    let dir = used_directory("remove-link");
+    let outside = scratch("remove-link-outside");
+    std::fs::write(outside.join("epoch-1.img"), b"of someone else").unwrap();
+    std::fs::remove_dir_all(dir.join("images")).unwrap();
+    std::os::unix::fs::symlink(&outside, dir.join("images")).unwrap();
+    rundir::remove_results(&dir).unwrap();
+    assert!(!dir.join("images").is_symlink());
+    assert_eq!(std::fs::read(outside.join("epoch-1.img")).unwrap(), b"of someone else");
 }
 
 /// Records the operations and carries none out.

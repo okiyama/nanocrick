@@ -58,7 +58,7 @@ const REFUSED: &[&str] = &[
     "generate --bogus",
     "generate --fresh",
     "generate --dir d stray",
-    "mutate --from a --dir b --mutation drop_leg:1 --mutation-seed 1 --world slice",
+    "mutate --from a --dir b --mutation drop_leg:1 --mutation-seed 0000000000000001 --world slice",
     "check-stream d --dir e",
     "check-stream d e",
     "run --out f",
@@ -77,9 +77,9 @@ const REFUSED: &[&str] = &[
     "generate --world",
     "generate --fixture",
     "generate --dir --fixture short",
-    "mutate --dir b --mutation drop_leg:1 --mutation-seed 1",
-    "mutate --from a --mutation drop_leg:1 --mutation-seed 1",
-    "mutate --from a --dir b --mutation-seed 1",
+    "mutate --dir b --mutation drop_leg:1 --mutation-seed 0000000000000001",
+    "mutate --from a --mutation drop_leg:1 --mutation-seed 0000000000000001",
+    "mutate --from a --dir b --mutation-seed 0000000000000001",
     "mutate --from a --dir b --mutation drop_leg:1",
     "check-stream",
     "run --batch",
@@ -101,12 +101,18 @@ const REFUSED: &[&str] = &[
     "measure --results",
     // values that are no value of their flag
     "generate --world month",
-    "mutate --from a --dir b --mutation drop_leg --mutation-seed 1",
-    "mutate --from a --dir b --mutation drop_leg: --mutation-seed 1",
-    "mutate --from a --dir b --mutation :1 --mutation-seed 1",
-    "mutate --from a --dir b --mutation drop_leg:x --mutation-seed 1",
-    "mutate --from a --dir b --mutation drop_leg:4294967296 --mutation-seed 1",
+    "mutate --from a --dir b --mutation drop_leg --mutation-seed 0000000000000001",
+    "mutate --from a --dir b --mutation drop_leg: --mutation-seed 0000000000000001",
+    "mutate --from a --dir b --mutation :1 --mutation-seed 0000000000000001",
+    "mutate --from a --dir b --mutation drop_leg:x --mutation-seed 0000000000000001",
+    "mutate --from a --dir b --mutation drop_leg:4294967296 --mutation-seed 0000000000000001",
     "mutate --from a --dir b --mutation drop_leg:1 --mutation-seed x",
+    // A seed is written as the manifest writes it: 16 lowercase hexadecimal digits without a prefix.
+    "mutate --from a --dir b --mutation drop_leg:1 --mutation-seed 7",
+    "mutate --from a --dir b --mutation drop_leg:1 --mutation-seed 00000000000000001",
+    "mutate --from a --dir b --mutation drop_leg:1 --mutation-seed 000000000000000A",
+    "mutate --from a --dir b --mutation drop_leg:1 --mutation-seed 0x00000000000001",
+    "mutate --from a --dir b --mutation drop_leg:1 --mutation-seed +000000000000001",
     "run --batch x",
     "run --batch -1",
     "run --batch +1",
@@ -178,7 +184,6 @@ fn a_usage_error_of_the_binary_exits_64_and_creates_or_changes_no_file() {
 
 // @spec NC-GYM-CARD-PROOF-001
 #[test]
-#[ignore = "needs lanes world-params, proof-schedule, proof-kill"]
 fn a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed() {
     let plan = "finish@3/b64/r4/v0+0,0,0x0000000000000001";
     for line in [
@@ -192,6 +197,19 @@ fn a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed() {
         "run --fixture hostile-nonesuch",
         "run --kill-at finish",
         "run --kill-at commit:1:after:~4@3/b1/r1/v2+0,0,0x0000000000000001",
+    ] {
+        assert_usage_error(line);
+    }
+    for with in ["--kill-seed 1", "--fresh", "--batch 7", "--ring 4", "--partition 3", "--verify-ownership", "--kills 2", "--keep-images all"] {
+        assert_usage_error(&format!("run --kill-at {plan} {with}"));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-001
+#[test]
+#[ignore = "needs lane proof-kill"]
+fn an_attack_on_no_suite_or_with_flags_that_contradict_each_other_is_a_usage_error() {
+    for line in [
         "attack nonesuch",
         "attack kills --scale tiny",
         "attack kills matrix --case 3",
@@ -199,11 +217,10 @@ fn a_value_another_leaf_reads_is_a_usage_error_when_it_is_malformed() {
         "attack kills --write-golden",
         "attack matrix kills --write-golden",
         "attack matrix --write-golden --record",
+        "attack matrix --write-golden --scale fast",
+        "attack matrix --write-golden --case 3",
     ] {
         assert_usage_error(line);
-    }
-    for with in ["--kill-seed 1", "--fresh", "--batch 7", "--ring 4", "--partition 3", "--verify-ownership", "--kills 2", "--keep-images all"] {
-        assert_usage_error(&format!("run --kill-at {plan} {with}"));
     }
 }
 
@@ -220,7 +237,6 @@ fn fresh_together_with_a_seeded_kill_run_is_refused_in_either_order() {
 
 // @spec NC-GYM-CARD-PROOF-064
 #[test]
-#[ignore = "needs lane proof-schedule"]
 fn fresh_together_with_explicit_kill_plans_is_refused() {
     let plan = "finish@3/b64/r4/v0+0,0,0x0000000000000001";
     assert_usage_error(&format!("run --fresh --kill-at {plan}"));
@@ -237,9 +253,9 @@ fn every_command_and_flag_is_read_into_its_field() {
     let generate = |world, dir| Command::Generate(GenerateArgs { world, dir });
     assert_parses("generate", generate(WorldChoice::Unspecified, None));
     assert_parses("generate --dir d", generate(WorldChoice::Unspecified, Some(p("d"))));
-    let request = MutationRequest { seed: 7, kinds: vec![("drop_leg".into(), 2), ("corrupt_tick".into(), 1)] };
+    let request = MutationRequest { seed: 0x1f, kinds: vec![("drop_leg".into(), 2), ("corrupt_tick".into(), 1)] };
     assert_parses(
-        "mutate --mutation-seed 7 --mutation drop_leg:2 --dir b --mutation corrupt_tick:1 --from a",
+        "mutate --mutation-seed 000000000000001f --mutation drop_leg:2 --dir b --mutation corrupt_tick:1 --from a",
         Command::Mutate(MutateArgs { from: p("a"), dir: p("b"), request }),
     );
     assert_parses("check-stream d", Command::CheckStream { dir: p("d") });
@@ -307,16 +323,18 @@ fn every_command_and_flag_is_read_into_its_field() {
 
 // @spec NC-GYM-CARD-PROOF-001
 #[test]
-#[ignore = "needs lanes world-params, proof-schedule, proof-kill, proof-matrix"]
 fn flags_whose_values_other_leaves_read_are_read_into_their_fields() {
     let mut params = WorldParams::slice();
     params.accounts = 24;
     params.settlement_period_s = 7_200;
+    let mut seeded = WorldParams::slice();
+    seeded.seed = 0x1f;
     let choice = |name: &str, params: &WorldParams| WorldChoice::Params { name: name.into(), params: params.clone() };
     let generate = |world| Command::Generate(GenerateArgs { world, dir: None });
     assert_parses("generate --world slice", generate(choice("slice", &WorldParams::slice())));
     assert_parses("generate --world year", generate(choice("year", &WorldParams::year())));
     assert_parses("generate --accounts 24 --settlement-period-s 7200", generate(choice("slice", &params)));
+    assert_parses("generate --seed 000000000000001f", generate(choice("slice", &seeded)));
     let mut year = WorldParams::year();
     year.accounts = 24;
     // The set is the start, wherever it stands on the line.
@@ -330,6 +348,12 @@ fn flags_whose_values_other_leaves_read_are_read_into_their_fields() {
     let plans = texts.iter().map(|t| Plan::parse(t).unwrap()).collect();
     assert_parses(&format!("run --kill-at {} --kill-at {}", texts[0], texts[1]), Command::Run(RunArgs { kill: Some(KillChoice::Plans(plans)), ..plain_run() }));
 
+}
+
+// @spec NC-GYM-CARD-PROOF-001
+#[test]
+#[ignore = "needs lane proof-kill"]
+fn the_flags_of_attack_and_life_are_read_into_their_fields() {
     let attack = |suites: &[Suite], scale, record, case: Option<&str>| {
         Command::Attack(AttackArgs { suites: suites.to_vec(), scale, record, case: case.map(str::to_owned) })
     };
@@ -342,7 +366,7 @@ fn flags_whose_values_other_leaves_read_are_read_into_their_fields() {
     let life = LifeArgs {
         dir: p("d"),
         life: Some(3),
-        plan: Plan::parse(texts[0]).unwrap(),
+        plan: Plan::parse("commit:17:9:57@2,1/b7/r2/v1+311,45,0x9f3c61d2a7b80e14").unwrap(),
         evidence: Some(p("life-3.tsv")),
         pause_at: None,
         stop_at_epoch: None,
@@ -372,6 +396,7 @@ fn the_usage_text_names_every_command_and_neither_life_nor_pause_at() {
     for flag in ["--fresh", "--keep-images", "--check-invariants", "--kill-seed", "--kill-at", "--fixture", "--world", "--mutation-seed", "--write-golden"] {
         assert!(usage.contains(flag), "{flag} is missing from:\n{usage}");
     }
+    assert!(usage.contains("16 lowercase hexadecimal digits"), "how a seed is written:\n{usage}");
 }
 
 /// Runs each line in an empty directory and requires 64 with nothing left behind, `d` being the directory named.
@@ -386,7 +411,6 @@ fn refused_before_anything_exists(name: &str, lines: &[&str]) {
 
 // @spec NC-GYM-CARD-PROOF-526
 #[test]
-#[ignore = "needs lane world-params"]
 fn refused_world_parameters_leave_no_directory_and_no_lock_file() {
     refused_before_anything_exists(
         "world-refused",
@@ -396,9 +420,8 @@ fn refused_world_parameters_leave_no_directory_and_no_lock_file() {
 
 // @spec NC-GYM-CARD-PROOF-527
 #[test]
-#[ignore = "needs lane world-gen"]
 fn a_refused_mutation_request_leaves_no_directory_and_no_lock_file() {
-    let line = |mutation: &str| format!("mutate --from a --dir d --mutation-seed 1 {mutation}");
+    let line = |mutation: &str| format!("mutate --from a --dir d --mutation-seed 0000000000000001 {mutation}");
     let lines = [line("--mutation nonesuch:1"), line("--mutation drop_leg:0"), line("--mutation drop_leg:1 --mutation drop_leg:2")];
     refused_before_anything_exists("mutation-refused", &lines.each_ref().map(String::as_str));
 }
@@ -413,7 +436,7 @@ fn a_mutation_of_a_directory_into_itself_is_refused_before_a_lock_is_taken() {
     let absolute = cwd.join("a").to_str().unwrap().to_owned();
     let before = tree(&cwd.join("a"));
     for (from, dir) in [("a", "a"), ("a", "a/"), ("a", "./a"), ("a", "a/sub/.."), ("a", "link"), ("link", "a"), ("a", &absolute), ("absent", "absent")] {
-        let e = card_year(&cwd, &["mutate", "--from", from, "--dir", dir, "--mutation", "drop_leg:1", "--mutation-seed", "1"]);
+        let e = card_year(&cwd, &["mutate", "--from", from, "--dir", dir, "--mutation", "drop_leg:1", "--mutation-seed", "0000000000000001"]);
         assert_eq!(e.code, Some(64), "{from} into {dir}: {e:?}");
         assert_eq!(tree(&cwd.join("a")), before, "{from} into {dir} touched the base");
         assert!(!cwd.join("absent").exists());
@@ -422,31 +445,41 @@ fn a_mutation_of_a_directory_into_itself_is_refused_before_a_lock_is_taken() {
 
 // @spec NC-GYM-CARD-PROOF-530
 #[test]
-#[ignore = "needs lane run-start"]
 fn refused_options_leave_no_directory_no_stream_and_no_lock_file() {
     refused_before_anything_exists("options-refused", &["run --batch 0 --dir d", "run --ring 3", "run --partition 2,2 --dir d", "run --fresh --batch 0 --dir d"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-529
 #[test]
-#[ignore = "needs lanes wire, world-params, world-gen, world-mutate, oracle-*, proof-matrix"]
 fn a_request_refused_by_the_world_itself_leaves_at_most_an_empty_command_lock() {
-    let cwd = scratch("world-too-small");
+    // One approval slot per account cannot hold a month of purchases, which only the pre-pass finds.
+    let line = |command: &str| (format!("{command} --accounts 24 --approvals-per-account 1 --dir d"), 64);
+    refused_by_the_world("world-too-small", &[line("generate"), line("run"), line("run --fresh")]);
+}
+
+/// Runs each line beside `base/`, the stream `short`, and requires the exit code and no trace but a lock file.
+fn refused_by_the_world(name: &str, lines: &[(String, i32)]) {
+    let cwd = scratch(name);
     assert_eq!(card_year(&cwd, &["generate", "--fixture", "short", "--dir", "base"]).code, Some(0));
-    for (line, exit) in [
-        // One approval slot per account cannot hold a month of purchases, which only the pre-pass finds.
-        ("generate --accounts 24 --approvals-per-account 1 --dir d", 64),
-        ("run --accounts 24 --approvals-per-account 1 --dir d", 64),
-        // There are 24 openings, and no base at all.
-        ("mutate --from base --dir d --mutation drop_opening:25 --mutation-seed 1", 64),
-        ("mutate --from absent --dir d --mutation drop_opening:1 --mutation-seed 1", 66),
-    ] {
+    for (line, exit) in lines {
         let _ = std::fs::remove_dir_all(cwd.join("d"));
         let e = card_year(&cwd, &split(line));
-        assert_eq!(e.code, Some(exit), "`{line}`: {e:?}");
+        assert_eq!(e.code, Some(*exit), "`{line}`: {e:?}");
         assert_left_empty(&cwd.join("d"), line);
         assert!(!cwd.join("absent").exists());
     }
+}
+
+// @spec NC-GYM-CARD-PROOF-529
+#[test]
+#[ignore = "needs lane world-mutate"]
+fn a_mutation_refused_by_the_world_itself_leaves_at_most_an_empty_command_lock() {
+    let lines = [
+        // There are 24 openings, and no base at all.
+        ("mutate --from base --dir d --mutation drop_opening:25 --mutation-seed 0000000000000001".to_owned(), 64),
+        ("mutate --from absent --dir d --mutation drop_opening:1 --mutation-seed 0000000000000001".to_owned(), 66),
+    ];
+    refused_by_the_world("mutation-too-large", &lines);
 }
 
 /// The parameter lines of the set `slice`, from `world-design.md` §6.1.
@@ -478,7 +511,6 @@ prompt_max_s = 600
 
 // @spec NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005
 #[test]
-#[ignore = "needs lanes world-params, world-gen"]
 fn the_default_directory_name_hashes_the_parameter_version_and_mutation_lines() {
     use nc_gym_card::proof::rundir::default_name;
     let slice = WorldParams::slice();
@@ -496,19 +528,10 @@ fn the_default_directory_name_hashes_the_parameter_version_and_mutation_lines() 
 
 // @spec NC-GYM-CARD-PROOF-004, NC-GYM-CARD-PROOF-005
 #[test]
-#[ignore = "needs lanes wire, world-*, oracle-*, ops, settle, run-*, proof-kill, proof-matrix, proof-compare"]
 fn generate_and_run_without_dir_name_one_directory_under_the_current_one() {
-    use nc_gym_card::proof::{fixtures::fixture, rundir::default_name};
+    use nc_gym_card::proof::rundir::default_name;
     let cwd = scratch("default-dir");
-    for name in ["short", "hostile-short"] {
-        let f = fixture(name).unwrap();
-        let dir = cwd.join("target/card-year").join(default_name(name, &f.params, f.mutations.as_ref()).unwrap());
-        assert_eq!(card_year(&cwd, &["generate", "--fixture", name]).code, Some(0));
-        assert!(dir.join("ingress.manifest").is_file(), "{}", dir.display());
-        assert_eq!(card_year(&cwd, &["run", "--fixture", name]).code, Some(0));
-        assert!(dir.join("digest.txt").is_file(), "`run` works in the directory `generate` made");
-    }
-    assert_eq!(std::fs::read_dir(cwd.join("target/card-year")).unwrap().count(), 2);
+    default_directory_of(&cwd, "short");
     // Parameter flags without a set start from `slice` and are named after it.
     let e = card_year(&cwd, &["generate", "--accounts", "3", "--end-date", "2028-01-02"]);
     assert_eq!(e.code, Some(0), "{e:?}");
@@ -516,4 +539,23 @@ fn generate_and_run_without_dir_name_one_directory_under_the_current_one() {
     params.set("accounts", "3").unwrap();
     params.set("end_date", "2028-01-02").unwrap();
     assert!(cwd.join("target/card-year").join(default_name("slice", &params, None).unwrap()).join("ingress.manifest").is_file());
+}
+
+/// `generate` and then `run` with this fixture and without `--dir`: one directory, of the name of the rule.
+fn default_directory_of(cwd: &std::path::Path, name: &str) {
+    use nc_gym_card::proof::{fixtures::fixture, rundir::default_name};
+    let f = fixture(name).unwrap();
+    let dir = cwd.join("target/card-year").join(default_name(name, &f.params, f.mutations.as_ref()).unwrap());
+    assert_eq!(card_year(cwd, &["generate", "--fixture", name]).code, Some(0));
+    assert!(dir.join("ingress.manifest").is_file(), "{}", dir.display());
+    assert_eq!(card_year(cwd, &["run", "--fixture", name]).code, Some(0));
+    assert!(dir.join("digest.txt").is_file(), "`run` works in the directory `generate` made");
+    assert_eq!(std::fs::read_dir(cwd.join("target/card-year")).unwrap().count(), 1);
+}
+
+// @spec NC-GYM-CARD-PROOF-005
+#[test]
+#[ignore = "needs lane world-mutate"]
+fn generate_and_run_of_a_mutated_fixture_without_dir_name_one_directory() {
+    default_directory_of(&scratch("default-dir-mutated"), "hostile-short");
 }

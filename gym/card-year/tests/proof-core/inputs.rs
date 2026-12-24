@@ -52,10 +52,9 @@ balances   1650 posted, 320 held
 world      recon_breaks:7 ticks_ignored:8
 ";
 
-// FORK: approvals are counted when their slot holds anything, so the unused slots do not appear as NONE and PENDING.
+// The approval slots that count are those with a non-zero byte, so the unused ones do not appear as NONE and PENDING.
 // @spec NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-043
 #[test]
-#[ignore = "needs lanes wire, world-params, run-assemble"]
 fn the_counts_of_the_text_are_read_from_the_slots_of_an_image() {
     let m = world();
     let image = Image::from_bytes(&image_bytes(25, PROFILE, AT, &slots(1))).unwrap();
@@ -64,7 +63,6 @@ fn the_counts_of_the_text_are_read_from_the_slots_of_an_image() {
 
 // @spec NC-GYM-CARD-PROOF-536, NC-GYM-CARD-PROOF-537, NC-GYM-CARD-PROOF-538
 #[test]
-#[ignore = "needs lanes wire, world-params, run-assemble"]
 fn an_image_belongs_to_a_manifest_by_its_slot_count_its_profile_and_its_run_tag() {
     let m = world();
     let tag = tag_of(&m);
@@ -98,7 +96,6 @@ fn beside(name: &str, run_tag: impl Fn(u64) -> u64, slot_count: u64) -> PathBuf 
 
 // @spec NC-GYM-CARD-PROOF-536, NC-GYM-CARD-PROOF-537, NC-GYM-CARD-PROOF-538
 #[test]
-#[ignore = "needs lanes wire, world-params, run-assemble, proof-check"]
 fn report_and_check_refuse_a_foreign_image_and_say_when_one_carries_no_tag() {
     let commands = [&["report", "statements"][..], &["report", "decisions"], &["report", "summary"], &["check"]];
     for command in commands {
@@ -130,7 +127,6 @@ fn entries<'a>(e: &'a Ended, word: &str) -> Vec<&'a str> {
 
 // @spec NC-GYM-CARD-PROOF-010, NC-GYM-CARD-PROOF-011, NC-GYM-CARD-PROOF-012
 #[test]
-#[ignore = "needs lanes wire, world-params, run-assemble"]
 fn reports_print_an_entry_per_cut_statement_and_per_recorded_request_of_the_account_asked_for() {
     let dir = beside("report", |t| t, 25);
     let report = |kind: &str, account: &[&str]| {
@@ -164,7 +160,6 @@ fn reports_print_an_entry_per_cut_statement_and_per_recorded_request_of_the_acco
 
 // @spec NC-GYM-CARD-PROOF-534
 #[test]
-#[ignore = "needs lanes run-start, proof-check, proof-compare"]
 fn a_run_directory_that_does_not_exist_is_a_missing_input_and_is_not_created() {
     let cwd = scratch("absent");
     for command in [&["report", "statements"][..], &["report", "decisions"], &["report", "summary"], &["check"], &["compare"]] {

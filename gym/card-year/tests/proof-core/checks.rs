@@ -211,6 +211,31 @@ fn flags_must_ask_for_the_parameters_and_the_kind_of_the_manifest_or_for_nothing
     }
 }
 
+// The mutation lines, not only the parameters and the kind.
+// @spec NC-GYM-CARD-PROOF-048, NC-GYM-CARD-PROOF-485
+#[test]
+fn a_fixture_names_a_mutated_stream_only_by_the_same_seed_kinds_and_counts() {
+    let f = nc_gym_card::proof::fixtures::fixture("hostile-short").unwrap();
+    let request = f.mutations.clone().unwrap();
+    let check = |request: MutationRequest| {
+        let derivation = Derivation::Mutated { base_ingress_sha256: [1; 32], request, applied: vec![] };
+        let m = manifest(f.params.clone(), 9, derivation, &[0; 1_280]);
+        run_cmd::check_choice(&WorldChoice::Fixture("hostile-short".into()), &m).map_err(|e| (e.exit, e.code))
+    };
+    assert_eq!(check(request.clone()), Ok(()));
+    let mut reordered = request.clone();
+    reordered.kinds.reverse();
+    assert_eq!(check(reordered), Ok(()), "the lines are in table order whatever the order of the request");
+    let differs = Err((65, Some("CARD-E-STREAM-DIFFERS")));
+    assert_eq!(check(MutationRequest { seed: 2, ..request.clone() }), differs, "another seed");
+    let mut more = request.clone();
+    more.kinds[3].1 += 1;
+    assert_eq!(check(more), differs, "another count");
+    let mut fewer = request;
+    fewer.kinds.pop();
+    assert_eq!(check(fewer), differs, "one kind missing");
+}
+
 // ---- what `start` is told to expect ----
 
 fn prediction(barriers: &[(u64, u64)], egress: u64, dead: u64) -> Prediction {
@@ -243,7 +268,6 @@ fn a_well_formed_stream_expects_the_manifests_numbers_and_a_mutated_one_the_orac
 // The range has 8 days, so a well-formed stream over it has 9 CHECKPOINTs.
 // @spec NC-GYM-CARD-PROOF-051, NC-GYM-CARD-PROOF-052, NC-GYM-CARD-PROOF-053, NC-GYM-CARD-PROOF-067
 #[test]
-#[ignore = "needs lane world-params"]
 fn an_edited_stream_keeps_the_promise_of_a_well_formed_base_only_while_its_count_is_one() {
     let oracle = prediction(&[(10, 1), (20, 3), (30, 7)], 5, 2);
     for (checkpoints, derivation, last, promised) in [
@@ -448,15 +472,33 @@ fn two_lines_of_one_epoch_must_agree_in_every_field_but_the_mark_and_the_life() 
     }
 }
 
-// The source, since a pipeline built beside `start` could behave the same on every directory a test has.
+// The sources, since a pipeline built beside `start` could behave the same on every directory a test has.
 // @spec NC-GYM-CARD-PROOF-049
 #[test]
-fn the_source_of_run_calls_start_and_builds_no_pipeline_of_its_own() {
-    let source = include_str!("../../src/proof/run_cmd.rs");
-    let code: String = source.lines().map(|l| l.split("//").next().unwrap()).collect::<Vec<_>>().join("\n");
-    let words: Vec<&str> = code.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').collect();
-    for word in ["assemble", "Pipeline", "PipelineBuilder", "create_sinks"] {
-        assert!(!words.contains(&word), "run_cmd.rs names {word}");
+fn the_source_of_run_calls_start_and_no_source_of_the_lane_builds_a_pipeline_of_its_own() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
+    let mut own = Vec::new();
+    let mut directories = vec![root.clone()];
+    while let Some(d) = directories.pop() {
+        for entry in std::fs::read_dir(d).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                directories.push(path);
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).unwrap();
+            if source.starts_with("// lane: proof-core\n") {
+                own.push((path, source.lines().map(|l| l.split("//").next().unwrap()).collect::<Vec<_>>().join("\n")));
+            }
+        }
     }
-    assert!(words.contains(&"start"), "run_cmd.rs calls `start`");
+    assert!(own.len() >= 14, "{} files", own.len());
+    for (path, code) in &own {
+        let words: Vec<&str> = code.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').collect();
+        for word in ["assemble", "Pipeline", "PipelineBuilder", "create_sinks"] {
+            assert!(!words.contains(&word), "{} names {word}", path.display());
+        }
+    }
+    let run = &own.iter().find(|(path, _)| *path == root.join("run_cmd.rs")).unwrap().1;
+    assert!(run.contains(" start(") || run.contains("::start("), "run_cmd.rs calls `start`");
 }

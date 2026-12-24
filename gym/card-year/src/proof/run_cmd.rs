@@ -68,10 +68,11 @@ pub fn check_choice(world: &WorldChoice, manifest: &Manifest) -> Result<(), Proo
     todo!()
 }
 
-/// `--fresh` up to the call of `start`: `lock_dir`, `check_inputs`, [`check_choice`], the removals and the sync
-/// under the `DirLock`, which is dropped on return (§2.3; PROOF-058 to PROOF-060, PROOF-429 to PROOF-431, PROOF-541).
-pub fn start_over(dir: &Path, options: &Options, world: &WorldChoice, ops: &mut dyn DirOps) -> Result<Manifest, ProofError> {
-    let _ = (dir, options, world, ops);
+/// `--fresh` up to the call of `start`: `lock_dir`, `check_inputs`, [`check_choice`], the epochs to keep, the
+/// removals and the sync under the `DirLock`, which is dropped on return (§2.3; PROOF-058 to PROOF-060, PROOF-422,
+/// PROOF-429 to PROOF-431, PROOF-541).
+pub fn start_over(dir: &Path, options: &Options, world: &WorldChoice, keep: Option<&EpochSelection>, ops: &mut dyn DirOps) -> Result<Manifest, ProofError> {
+    let _ = (dir, options, world, keep, ops);
     todo!()
 }
 
