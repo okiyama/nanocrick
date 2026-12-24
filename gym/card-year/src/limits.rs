@@ -4,6 +4,7 @@
 
 use crate::run::Topology;
 use nanocrick::NcError;
+use std::collections::TryReserveError;
 use std::fs::File;
 use std::io::Write;
 use std::os::fd::AsFd;
@@ -21,6 +22,11 @@ const DEFAULT_BATCH: usize = 4_096;
 const DEFAULT_RING: usize = 1_024;
 /// A page of a savepoint image, which begins with one of header.
 const PAGE: u128 = 4_096;
+
+/// glibc maps blocks from 128 KiB up on their own. When one of at most 32 MiB is freed, it takes later blocks up to that
+/// size from the heap instead, which costs a run under a tight limit address space. So the check frees none between.
+const REMEMBERED: usize = 32 << 20;
+const SMALL: usize = 128 << 10;
 
 /// The number of stages, 1 without a partition.
 fn stages(topology: &Topology) -> usize {
@@ -45,18 +51,30 @@ pub fn needed_bytes(slot_count: u64, topology: &Topology) -> u128 {
 pub fn check_limits(slot_count: u64, topology: &Topology) -> Result<(), NcError> {
     let needed = needed_bytes(slot_count, topology);
     // Reserved and never written to, so it takes no memory from the machine.
-    let mut memory: Vec<u8> = Vec::new();
-    let refused = match usize::try_from(needed) {
-        Ok(bytes) => memory.try_reserve_exact(bytes).err().map(|e| e.to_string()),
-        Err(_) => Some("more than an address can count".to_owned()),
+    let reserved = match usize::try_from(needed) {
+        Ok(bytes) => reserve(bytes).map_err(|e| e.to_string()),
+        Err(_) => Err("more than an address can count".to_owned()),
     };
-    if let Some(why) = refused {
-        return Err(refusal(MEMORY, format!("the run needs at least {needed} bytes of memory, which cannot be reserved: {why}")));
-    }
+    let mut memory = reserved.map_err(|why| refusal(MEMORY, format!("the run needs at least {needed} bytes of memory, which cannot be reserved: {why}")))?;
     // An allocation nobody reads may be left out by the compiler.
     std::hint::black_box(&mut memory);
     let threads = stages(topology);
     start_and_join(threads).map_err(|e| refusal(THREADS, format!("the run needs {threads} thread{} at once, and one cannot be started: {e}", if threads == 1 { "" } else { "s" })))
+}
+
+/// Reserves `bytes` in one block, or in small ones where the block would have at most [`REMEMBERED`] bytes.
+fn reserve(bytes: usize) -> Result<Vec<Vec<u8>>, TryReserveError> {
+    let block = if bytes > REMEMBERED { bytes } else { SMALL };
+    let mut blocks = Vec::new();
+    blocks.try_reserve_exact(bytes.div_ceil(block))?;
+    let mut left = bytes;
+    while left > 0 {
+        let mut next = Vec::new();
+        next.try_reserve_exact(left.min(block))?;
+        left = left.saturating_sub(block);
+        blocks.push(next);
+    }
+    Ok(blocks)
 }
 
 /// Starts `count` threads, none of which ends before the last has been started or refused, and joins them.
