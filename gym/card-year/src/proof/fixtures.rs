@@ -25,12 +25,19 @@ pub fn fixture(name: &str) -> Option<Fixture> {
     todo!()
 }
 
+/// As [`fixture`], with the given parameter set in the place of `WorldParams::slice()`.
+pub fn fixture_over(slice: &WorldParams, name: &str) -> Option<Fixture> {
+    let _ = (slice, name);
+    todo!()
+}
+
 /// The names `hostile-<kind>`, in table order of the kinds.
 pub fn hostile_kinds() -> Vec<String> {
     todo!()
 }
 
-/// Makes the stream of a fixture in `dir`, by way of its base in a directory beside it, or finds it there.
+/// Makes the stream of a fixture in `dir`, or finds it there. The base of a mutated one is made in `dir/base` and
+/// kept (PROOF-531). Nothing outside `dir` is written and no lock is taken: the caller holds `command.lock` (PROOF-532).
 pub fn make(fixture: &Fixture, dir: &Path) -> Result<Manifest, ProofError> {
     let _ = (fixture, dir);
     todo!()
@@ -57,9 +64,19 @@ impl Golden {
         let _ = name;
         todo!()
     }
-    /// Reads the five files.
+    /// Reads the five files of a committed fixture.
     pub fn read(name: &str) -> Result<Golden, ProofError> {
         let _ = name;
+        todo!()
+    }
+    /// Reads the five files of `dir`. 66 for a missing file, 65 for one that is not 64 lowercase hexadecimal digits and an LF.
+    pub fn read_from(dir: &Path) -> Result<Golden, ProofError> {
+        let _ = dir;
+        todo!()
+    }
+    /// Writes the five files into `dir`, which is made if it is missing (PROOF-265).
+    pub fn write_golden_files(&self, dir: &Path) -> Result<(), ProofError> {
+        let _ = dir;
         todo!()
     }
 }
