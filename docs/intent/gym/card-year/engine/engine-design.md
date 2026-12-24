@@ -163,6 +163,11 @@ pub struct Options {
     pub stop_at_epoch: Option<u64>,
 }
 
+impl Options {
+    /// Step 2 of §5.4 alone: the ranges of the options. Touches nothing.
+    pub fn validate(&self) -> Result<(), NcError>;
+}
+
 pub struct Seams<S, E, D, St> {
     pub source: S,
     pub egress: E,
@@ -211,6 +216,10 @@ pub fn create_sinks<St: Storage>(storage: &mut St, dir: &Path) -> Result<(), NcE
 pub struct DirLock { /* private: the open file `lock` */ }
 
 pub fn lock_dir(dir: &Path) -> Result<DirLock, NcError>;
+
+/// Steps 2 to 6 of §5.4: the options, the two input files, the manifest and the stream.
+/// Takes no lock, creates and changes nothing, starts nothing. Returns the parsed manifest.
+pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError>;
 
 /// The caller's wrappers around the file seams and the handler.
 pub trait Wrappers {
@@ -291,11 +300,13 @@ pub fn start<W: Wrappers>(
 | `check_images` | The image check of §5.4, step 7 |
 | `create_sinks` | Creates `egress.bin` and `dlq.bin` in `dir` where they are missing, then syncs `dir`. It leaves an existing file as it is |
 | `lock_dir` | Step 1 of §5.4: the directory test and the lock |
+| `Options::validate` | Step 2 of §5.4 on the options alone. It needs no directory |
+| `check_inputs` | Steps 2 to 6 of §5.4, in that order, without the lock. It returns the manifest it has parsed |
 | `start` | Runs a run directory: lock, start checks, the caller's wrappers, `assemble`, sinks, the run, the end checks |
 
 **The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a `Manifest` holds none, and `assemble` checks no range.
 
-**Which one to call.** `start` is the only way a run directory is run. Simulated runs, attacks on the bare engine and tests call `assemble` with seams of their own, and `check_images` and `create_sinks` first when they want the same protection. Every pipeline is built by `assemble`, so what is attacked is what runs.
+**Which one to call.** `start` is the only way a run directory is run. Simulated runs, attacks on the bare engine and tests call `assemble` with seams of their own, and `check_images` and `create_sinks` first when they want the same protection. Every pipeline is built by `assemble`, so what is attacked is what runs. A command that needs the manifest, or needs to know that a stream can run, without running it calls `check_inputs`; one that has only options calls `Options::validate`.
 
 **Wrappers.** `Storage` has an associated file type and the pipeline builder takes its seams by value, so the wrappers are a trait with one associated type per seam. A caller implements it on whatever state its wrappers share; `NoWrappers` is for a caller that needs none. `start` calls each method once, `source`, `egress`, `dlq`, `storage` and `tick` in this order, after every start check has passed and before the engine runs. The `FileSink`s it hands over have not yet opened their files. `tick` is called inside `assemble`, which receives a function from `Settlement` to a `TickHandler`; a caller of `assemble` without a wrapper passes `Ok`. A caller can therefore observe settlement and has no way to hand over a finished handler in its place. When a method fails, `start` returns its error as it is, the engine does not run and no sink file is created.
 
@@ -343,6 +354,8 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | 8 | When at least one image is valid, `egress.bin` and `dlq.bin` exist | `CARD-E-SINK-MISSING` |
 
 A file operation that fails at any step for another reason than those in the table ends the start with `NC-E-IO`.
+
+**The input checks (steps 2 to 6).** `start` makes step 2 with `Options::validate` and steps 2 to 6 with `check_inputs`, so a command that calls either gets the code name, the exit code and the order of `start`. `check_inputs` does not depend on the lock: it only reads, and it answers also while a run holds the directory. A caller that acts on the answer, by removing files for example, takes the lock first with `lock_dir`. Called without step 1, `check_inputs` meets a path that does not exist or is no directory at step 3, after the options, and gives it the same error as step 1. `start` repeats the checks whatever its caller has checked before.
 
 **The lock.** The engine takes none. Two processes on one directory each append to the sinks and count only their own records, and the damage can outlast both. `lock_dir` opens `lock`, creating it if missing, and calls `std::fs::File::try_lock`, which on Linux is an exclusive, non-blocking `flock`. Such a lock belongs to the open handle: while a `DirLock` exists, every other attempt fails, from another process or from this one. `start` holds its `DirLock` until it returns. The kernel releases the lock when the process dies, so a kill leaves nothing to clean up. Nothing is written to the file, and it is never removed. Code that changes a run directory without running it takes the lock through the same function and drops it before it calls `start`.
 
@@ -437,7 +450,8 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Work finding** | A scan of all accounts and approval blocks | An index from the start | The scan is short, evidently right, and the reference an index is tested against. |
 | **Run constants** | Taken by `assemble` from the parsed manifest, held by operators and handler | Passed by the caller beside the manifest; stored in the WORLD slot by a first record | Constants from a second source could differ from the manifest's while the tag still matched. An operator cannot read the WORLD slot, so it needs them at construction anyway. |
 | **Parameters out of range** | A manifest that holds them is refused with 65 | Exit 64, as for a caller's value | The caller passes no parameter. What is wrong is a file. |
-| **Functions** | `assemble` builds and checks no file; `start` checks and runs; `check_images`, `create_sinks` and `lock_dir` stand alone | One function that builds and checks | A simulated run has no run directory, and an attack on the bare engine must be able to leave the guards out. Both still use the one place where a pipeline is built. |
+| **Functions** | `assemble` builds and checks no file; `start` checks and runs; `check_inputs`, `check_images`, `create_sinks` and `lock_dir` stand alone | One function that builds and checks | A simulated run has no run directory, and an attack on the bare engine must be able to leave the guards out. Both still use the one place where a pipeline is built. |
+| **Input checks for other callers** | `check_inputs`, the function `start` itself uses, returning the manifest | Each command reading and testing the manifest and the stream by itself; `start` accepting a manifest that was checked before | Two versions of the checks could differ in code name or order. A manifest handed to `start` would be a second source of the run constants. Given up: a command that calls both reads the ingress twice. |
 | **What `start` returns** | The outcome of a finished run | A pipeline for the caller to run and judge | The lock, the resume point and the end checks then cannot be forgotten. |
 | **Shape of the wrappers** | A trait with one associated type per seam | Boxed trait objects; one generic function per seam | The engine implements its seam traits for no box, and `Storage` has an associated type. Separate closures would each need a share of the caller's state. |
 | **Tick wrapper** | A function from `Settlement` to a handler, applied inside `assemble` | A finished handler passed by the caller | A finished handler could leave settlement out without anyone noticing. |
