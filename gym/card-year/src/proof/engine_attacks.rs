@@ -19,7 +19,7 @@ pub mod judge;
 pub mod pair;
 pub mod sides;
 
-use super::pool::run_cases;
+use super::pool::{guarded, run_cases};
 use super::{ProofError, SuiteContext, SuiteReport};
 use cases::{Case, CASES};
 use judge::CaseEnd;
@@ -42,10 +42,10 @@ pub fn engine(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     Ok(judge::report(context.scale, &ends, only))
 }
 
-/// Runs one case in a directory of its own. An error ends the case, not the suite.
+/// Runs one case in a directory of its own. An error or a panic ends the case, not the suite.
 fn run_case(case: &Case, context: &SuiteContext) -> CaseEnd {
     let mut end = CaseEnd { case: case.id, checks: Vec::new(), rounds: None, error: None };
-    if let Err(e) = make_case(case, context, &mut end) {
+    if let Err(e) = guarded(|| make_case(case, context, &mut end)) {
         end.error = Some(e.to_string());
     }
     end

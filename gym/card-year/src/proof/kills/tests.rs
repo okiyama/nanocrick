@@ -592,6 +592,25 @@ fn sound() -> KillRun {
     r
 }
 
+// One of the two runs on the pool, the other alone after it.
+// @spec NC-GYM-CARD-PROOF-821
+#[test]
+fn a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_run() {
+    let case = |stream, seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills: 1 } };
+    let all = vec![case("short", 1), case("short", 2), case("short", 3), case("year", 4), case("year", 5)];
+    let mut report = SuiteReport::new(Suite::Kills, Scale::Long);
+    let runs = run_all(&mut report, all, |c| {
+        assert!(c.id() != "short-seed-2" && c.id() != "year-seed-4", "an offset out of range");
+        Ok(sound())
+    });
+    assert_eq!(runs.iter().map(|(stream, _)| *stream).collect::<Vec<_>>(), ["short", "short", "year"]);
+    for id in ["short-seed-2", "year-seed-4"] {
+        let named = |f: &&String| f.starts_with(&format!("{id}: ")) && f.contains("panicked") && f.contains("an offset out of range");
+        assert_eq!(report.failures.iter().filter(named).count(), 1, "{id}: {:?}", report.failures);
+    }
+    assert!(!report.passed());
+}
+
 // @spec NC-GYM-CARD-PROOF-142, NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-524
 #[test]
 fn a_run_in_which_a_check_was_never_made_does_not_pass_in_the_suite_or_as_a_single_case() {
