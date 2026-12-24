@@ -92,3 +92,6 @@ Design: `sim-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` def
 - [x] **NC-DST-SIM-UB-004** — The `ub` test target shall run a `1,1,1` pipeline over `SimStorage`, `SimSource` and `SimSink` with ring capacity `1` and with ring capacity `2`.
 - [x] **NC-DST-SIM-UB-005** — While compiled under `cfg(miri)`, the `ub` test target shall use at most 64 slots and 256 records per pipeline.
 - [x] **NC-DST-SIM-UB-006** — `cargo +nightly miri test -p nanocrick-dst --test ub` shall pass with no undefined-behaviour or data-race report.
+- [ ] **NC-DST-SIM-UB-087** — The `ub` test target shall, on one thread, call `load`, `write_slot`, `read_slot`, `copy_to`, `slot`, `slots_mut` and `as_bytes` of one `StateTable`, with a write between every two uses of `as_bytes` and no slice in use across a write.
+- [ ] **NC-DST-SIM-UB-088** — The `ub` test target shall run a `1,1,1` pipeline whose tick handler calls `StateTable::copy_to`, `write_slot` and `load`, on a stream in which records, TICKs and CHECKPOINTs alternate.
+- [ ] **NC-DST-SIM-UB-089** — `MIRIFLAGS=-Zmiri-tree-borrows cargo +nightly miri test -p nanocrick-dst --test ub` shall pass with no undefined-behaviour or data-race report.

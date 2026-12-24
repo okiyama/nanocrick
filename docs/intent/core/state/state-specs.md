@@ -12,6 +12,15 @@ Design: `state-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` d
 - [x] **NC-CORE-STATE-049** — `StateTable::slots_mut` shall return a mutable slice of exactly `slot_count` canonical 64-byte slots (never the zero tail), and `StateTable::load` shall copy a `slot_count × 64`-byte slot region into the table and zero the tail.
 - [x] **NC-CORE-STATE-006** — When `StateTable::mark_all_dirty()` has been called since the previous savepoint commit, the next commit shall set bits `0 .. page_count - 1` in `D` (bits `>= page_count` zero) before folding `D` into `DA` and `DB`, so that commit and the next commit to the other file write and rehash every slot page.
 
+### What the Table's Types Promise
+
+- [ ] **NC-CORE-STATE-157** — A program that calls `StateTable::as_bytes` outside `unsafe` code shall fail to build.
+- [ ] **NC-CORE-STATE-158** — `StateTable::copy_to(out)`, for an `out` of `slot_count × 64` bytes, shall fill `out` with the bytes of the logical slots in slot order and leave the table unchanged.
+- [ ] **NC-CORE-STATE-159** — If `StateTable::copy_to(out)` is called with an `out` whose length is not `slot_count × 64` bytes, then it shall panic.
+- [ ] **NC-CORE-STATE-160** — `StateTable` shall be `Send` and shall not be `Sync`, so that a program in which two threads share a `&StateTable` fails to build.
+- [ ] **NC-CORE-STATE-161** — If `StateTable::new` is called with a `slot_count` greater than `2^32`, then it shall panic, in every build, before it allocates the table.
+- [ ] **NC-CORE-STATE-162** — For each program that `NC-CORE-STATE-157`, `NC-CORE-STATE-160` or `NC-CORE-RT-121` requires to fail to build, the test suite shall also build a program that differs from it only in the refused expression, so that a refusal for another reason fails the suite.
+
 ## Savepoint File Format & Merkle Integrity
 
 - [x] **NC-CORE-STATE-010** — Each savepoint file (`B.a` or `B.b`) shall have total byte length `4096 + align4096(slot_count * 64) + align4096(chunk_count * 32)`, where `chunk_count = ceil(slot_count * 64 / 65536)`, with the 128-byte `SavepointHeader` at offset `0`, the slot region at offset `4096`, and the Merkle leaf trailer at offset `4096 + align4096(slot_count * 64)`.

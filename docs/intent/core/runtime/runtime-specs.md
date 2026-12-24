@@ -64,6 +64,9 @@ Design: `runtime-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]`
 - [x] **NC-CORE-RT-039** — `SlotRef::store(&view)` shall write exactly the bytes of `view` inside the ref's owned mask into the slot and leave every other slot byte unchanged; in debug builds it shall panic if a byte of `view` outside the owned mask is non-zero.
 - [x] **NC-CORE-RT-046** — `SlotRef::update(f)`, for `f: FnOnce(&mut T) -> R`, shall `load` a `T`, call `f` on it, `store` it and return `f`'s result; `load`, `store` and `update` shall accept any `T: bytemuck::Pod` of exactly 64 bytes, of any alignment, and a `T` of another size shall fail to build.
 - [x] **NC-CORE-RT-033** — After warm-up (each stage's first sub-batch), the processing of each data record shall perform zero heap allocations (`Characteristic C2`); the commit at a CHECKPOINT and the handling of a TICK are outside this requirement.
+- [ ] **NC-CORE-RT-120** — In debug builds, an `AccountRef` getter that reads a slot byte outside the owned mask of the `SlotRef` it was made from shall panic.
+- [ ] **NC-CORE-RT-121** — `SlotRef` and `AccountRef` shall be neither `Send` nor `Sync`, so that a program that hands one to another thread fails to build.
+- [ ] **NC-CORE-RT-122** — `SlotRef::with_owned(mask)` shall return a ref whose owned mask is the bitwise AND of `mask` and the owned mask of the ref it is called on.
 
 ## CLI & Reporting Contract
 

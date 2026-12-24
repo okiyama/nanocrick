@@ -202,7 +202,11 @@ After the last run of a case:
 
 - `bytemuck` casts of `WireRecord`, `StateSlot` and `SavepointHeader` to and from byte arrays, aligned and through `pod_read_unaligned`;
 - a single-stage pipeline over `SimStorage`, `SimSource` and `SimSink` whose test operator uses every `SlotRef` accessor (`load`, `store`, `update`, the typed getters and setters at odd offsets, `as_ptr`);
-- a `1,1,1` pipeline with ring capacities `1` and `2`, so three stage threads park and unpark on full and empty rings under miri's scheduler and data-race detector.
+- a `1,1,1` pipeline with ring capacities `1` and `2`, so three stage threads park and unpark on full and empty rings under miri's scheduler and data-race detector;
+- a `StateTable` on one thread, filled, written, read and copied through each of its public methods, with slices from `as_bytes` taken between the writes;
+- a `1,1,1` pipeline with a tick handler that copies the table out, writes slots and loads a copy back, and with CHECKPOINTs after its TICKs, so that whole-table access by the handler and the committer alternates with the writes of three stage threads.
+
+The target must pass under both of miri's aliasing models, Stacked Borrows (the default) and Tree Borrows (`MIRIFLAGS=-Zmiri-tree-borrows`), because a program may break the rules of one and keep those of the other. Programs that the types refuse are not here: they do not compile, and the tests of `nanocrick-core` show that (state LLD §2).
 
 The target calls the pipelines directly, without the case runner and its wall-time hang check (§3.1). Under `cfg(miri)` it uses at most 64 slots and 256 records, so Merkle hashing stays on the calling thread (state LLD §5, *Hashing threads*) and the interpreter finishes. The target needs no cargo feature: `cfg(miri)` is set by miri itself. Where the nightly `miri` component is not installed, the target is reported unavailable; it still runs as an ordinary test under `cargo test`.
 
