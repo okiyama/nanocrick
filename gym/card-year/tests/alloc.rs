@@ -3,20 +3,63 @@
 //! allocates nothing while it handles a TICK. The global allocator of this binary counts, on the thread that asks and
 //! only inside a measured call. The harness is here too, because no product code may carry such an allocator.
 
-use nc_abi::status;
+use nanocrick::forms::dlq_record;
+use nanocrick::{NcError, OpCtx, OpInfo, Operator, Pipeline, SlotRef, StateTable, TickHandler, Verdict, WireRecord, PASS};
+use nc_abi::{dlq, status};
+use nc_dst::scenario::{bytes_of, export, BASE};
+use nc_dst::{SimSink, SimSource, SimStorage, SimWorld, SinkKind};
+use nc_gym_card::ops::chain;
 use nc_gym_card::proof::compare::payments::calendar::calendar;
-use nc_gym_card::proof::fixtures;
-use nc_gym_card::wire::record;
+use nc_gym_card::proof::digest::sha256;
+use nc_gym_card::proof::fixtures::{self, Golden};
+use nc_gym_card::proof::image::{export_bytes, Image};
+use nc_gym_card::proof::memory::run_in_memory;
+use nc_gym_card::proof::pool;
+use nc_gym_card::proof::ProofError;
+use nc_gym_card::run::{run_constants, Topology};
+use nc_gym_card::settle::Settlement;
+use nc_gym_card::wire::{record, AuthSlot, RunConstants, WorldSlot, LAYOUT_ID, PROFILE_ID};
 use nc_gym_card::world::Manifest;
-use nanocrick::WireRecord;
 use std::alloc::{GlobalAlloc, Layout, System};
+use std::cell::Cell;
+use std::hint::black_box;
+use std::panic::catch_unwind;
 use std::path::Path;
-use std::sync::{Arc, LazyLock};
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
+use std::thread::ThreadId;
 
 struct Counting;
 
+thread_local! {
+    /// Whether requests of this thread are counted.
+    static COUNTS: Cell<bool> = const { Cell::new(false) };
+    /// How many were.
+    static MADE: Cell<u64> = const { Cell::new(0) };
+}
+
 /// Notes a request of this thread if counting is switched on here.
-fn count() {}
+fn count() {
+    if COUNTS.get() {
+        MADE.set(MADE.get() + 1);
+    }
+}
+
+/// Does the work with counting on, on this thread, and returns how many requests it made. A panic switches counting off too.
+fn counted<R>(work: impl FnOnce() -> R) -> (R, u64) {
+    struct Off;
+    impl Drop for Off {
+        fn drop(&mut self) {
+            COUNTS.set(false);
+        }
+    }
+    let before = MADE.get();
+    COUNTS.set(true);
+    let off = Off;
+    let result = work();
+    drop(off);
+    (result, MADE.get() - before)
+}
 
 // SAFETY: every call goes to the system allocator with the caller's own arguments, whose contract is the same.
 unsafe impl GlobalAlloc for Counting {
@@ -157,7 +200,8 @@ type Case = (usize, Shape);
 struct Report {
     /// The cases that were run, with or without a finding.
     ran: Vec<Case>,
-    /// One line per finding: the case, or `run of cases`; what is wrong; and the numbers, if any.
+    /// What each case measured, in one line, for the reader of the output; one that panicked has none.
+    measured: Vec<(Case, String)>,
     findings: Vec<Finding>,
 }
 
@@ -171,11 +215,536 @@ struct Finding {
     detail: String,
 }
 
-/// Runs the cases over the streams, or over what `defect` puts in the place of a part.
-// @spec NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-956, NC-GYM-CARD-PROOF-963, NC-GYM-CARD-PROOF-964
-fn run_cases(_streams: &[Stream], _cases: &[Case], _defect: Defect) -> Report {
-    let _ = (OPERATORS, HANDLER);
-    todo!("the harness")
+/// What the counter showed in the check of a run of cases (PROOF-963).
+struct Seen {
+    allocation: u64,
+    zeroed: u64,
+    resize: u64,
+    while_off: u64,
+    other_thread: u64,
+}
+
+/// Makes one request of this kind. `block` is what a change of size changes; it holds memory already.
+fn request(kind: Request, block: &mut Vec<u8>) {
+    match kind {
+        Request::New => drop(black_box(Box::new(1u8))),
+        Request::Zeroed => {
+            let layout = Layout::new::<[u8; 64]>();
+            // SAFETY: the size is not zero, and the block goes back once, with the layout it was made with.
+            unsafe {
+                let memory = black_box(std::alloc::alloc_zeroed(layout));
+                assert!(!memory.is_null());
+                std::alloc::dealloc(memory, layout);
+            }
+        }
+        Request::Resize => {
+            assert!(block.capacity() > 0, "a first reservation is an allocation and no change of size");
+            block.reserve_exact(block.capacity() + 1);
+            black_box(block);
+        }
+    }
+}
+
+/// Makes each kind of request with counting on, all of them with counting off, and one on another thread.
+fn observe() -> Seen {
+    let mut block = Vec::with_capacity(1);
+    let mut on = |kind| counted(|| request(kind, &mut block)).1;
+    let (allocation, zeroed, resize) = (on(Request::New), on(Request::Zeroed), on(Request::Resize));
+    let before = MADE.get();
+    for kind in [Request::New, Request::Zeroed, Request::Resize] {
+        request(kind, &mut block);
+    }
+    let while_off = MADE.get() - before;
+    // 0: wait. 1: allocate. 2: done.
+    let turn = AtomicU8::new(0);
+    let wait_for = |value| {
+        while turn.load(Ordering::SeqCst) != value {
+            std::thread::yield_now();
+        }
+    };
+    let other_thread = std::thread::scope(|threads| {
+        threads.spawn(|| {
+            wait_for(1);
+            request(Request::New, &mut Vec::new());
+            turn.store(2, Ordering::SeqCst);
+        });
+        counted(|| {
+            turn.store(1, Ordering::SeqCst);
+            wait_for(2);
+        })
+        .1
+    });
+    Seen { allocation, zeroed, resize, while_off, other_thread }
+}
+
+/// What is wrong with a counter that showed this.
+fn counter_faults(seen: &Seen) -> Vec<Finding> {
+    [
+        (seen.allocation, 1, "the counter misses an allocation"),
+        (seen.zeroed, 1, "the counter misses a zeroed allocation"),
+        (seen.resize, 1, "the counter misses a change of size"),
+        (seen.while_off, 0, "the counter counts while it is off"),
+        (seen.other_thread, 0, "the counter counts another thread"),
+    ]
+    .into_iter()
+    .filter(|(found, expected, _)| found != expected)
+    .map(|(found, expected, what)| Finding { case: None, what: what.to_owned(), detail: format!("expected {expected}, counted {found}") })
+    .collect()
+}
+
+/// What the measured calls of one operator came to.
+#[derive(Default)]
+struct OperatorLog {
+    calls: u64,
+    handled: u64,
+    /// The most records in one call.
+    longest: usize,
+    allocations: u64,
+    /// The number, from 0, of the first record handled in the first call that allocated.
+    first: Option<u64>,
+    threads: Vec<ThreadId>,
+}
+
+/// Switches counting on for each call of an operator.
+struct MeasuredOperator {
+    inner: Box<dyn Operator>,
+    /// The verdicts at the start of the call.
+    incoming: Vec<Verdict>,
+    /// D14.
+    counts_lengths: bool,
+    log: Arc<Mutex<OperatorLog>>,
+}
+
+impl Operator for MeasuredOperator {
+    fn info(&self) -> OpInfo {
+        self.inner.info()
+    }
+    /// The engine calls `apply_batch` alone.
+    fn apply(&mut self, _: &OpCtx, _: &mut WireRecord, _: SlotRef<'_>) -> Verdict {
+        unreachable!("a call of `apply` would not be measured")
+    }
+    fn apply_batch(&mut self, ctx: &OpCtx, recs: &mut [WireRecord], state: &StateTable, verdicts: &mut [Verdict]) -> usize {
+        self.incoming.clear();
+        self.incoming.extend_from_slice(verdicts);
+        let (m, made) = counted(|| self.inner.apply_batch(ctx, recs, state, verdicts));
+        let handled = self.incoming.iter().take(m).filter(|v| ctx.op_index == 0 || **v == PASS).count();
+        let mut log = self.log.lock().unwrap();
+        if made > 0 && log.first.is_none() {
+            log.first = Some(log.handled);
+        }
+        log.calls += 1;
+        log.handled += if self.counts_lengths { recs.len() } else { handled } as u64;
+        log.longest = log.longest.max(recs.len());
+        log.allocations += made;
+        let thread = std::thread::current().id();
+        if !log.threads.contains(&thread) {
+            log.threads.push(thread);
+        }
+        m
+    }
+}
+
+/// A handler that says how many approvals its last step visited.
+trait Handler: TickHandler {
+    fn visited(&self) -> u64;
+}
+
+impl Handler for Settlement {
+    fn visited(&self) -> u64 {
+        Settlement::visited(self)
+    }
+}
+
+/// What the measured calls of the handler came to.
+#[derive(Default)]
+struct HandlerLog {
+    calls: u64,
+    allocations: u64,
+    /// The id of the first TICK whose call allocated.
+    first: Option<u64>,
+    ways: Vec<Way>,
+}
+
+/// Switches counting on for each call of the handler.
+struct MeasuredHandler {
+    inner: Box<dyn Handler>,
+    constants: RunConstants,
+    log: Arc<Mutex<HandlerLog>>,
+}
+
+/// How many approvals the accounts' windows hold.
+fn in_windows(constants: &RunConstants, state: &StateTable) -> u64 {
+    let window = |account| {
+        let auth = AuthSlot(state.slot(constants.auth(account)));
+        u64::from(auth.window_next()) - u64::from(auth.window_base())
+    };
+    (0..constants.accounts()).map(window).sum()
+}
+
+fn all_approvals(constants: &RunConstants) -> u64 {
+    u64::from(constants.accounts()) * u64::from(constants.approvals())
+}
+
+impl TickHandler for MeasuredHandler {
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable) {
+        let ignored = || WorldSlot(state.slot(0)).ticks_ignored();
+        let (windows, ignored_before) = (in_windows(&self.constants, state), ignored());
+        let ((), made) = counted(|| self.inner.on_tick(tick_id, timestamp_ns, state));
+        let visited = self.inner.visited();
+        let way = if ignored() != ignored_before {
+            let inside = (self.constants.start_ns()..=self.constants.end_ns()).contains(&timestamp_ns);
+            Some(if inside { Way::IgnoredRepeat } else { Way::IgnoredOutside })
+        } else if visited == all_approvals(&self.constants) {
+            Some(Way::Everything)
+        } else {
+            (visited > windows).then_some(Way::Noted)
+        };
+        let mut log = self.log.lock().unwrap();
+        if made > 0 && log.first.is_none() {
+            log.first = Some(tick_id);
+        }
+        log.calls += 1;
+        log.allocations += made;
+        log.ways.extend(way);
+    }
+}
+
+/// An operator that allocates at one or two of the records it handles, by their number or by the record itself.
+struct Allocating {
+    inner: Box<dyn Operator>,
+    kind: Request,
+    at: u64,
+    times: u64,
+    again: Option<u64>,
+    record: Option<WireRecord>,
+    handled: u64,
+    block: Vec<u8>,
+}
+
+impl Operator for Allocating {
+    fn info(&self) -> OpInfo {
+        self.inner.info()
+    }
+    fn apply(&mut self, ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
+        self.handled += 1;
+        let at_record = self.record.as_ref().is_some_and(|r| record::to_bytes(r) == record::to_bytes(rec));
+        let times = if self.handled == self.at { self.times } else { u64::from(at_record || self.again == Some(self.handled)) };
+        for _ in 0..times {
+            request(self.kind, &mut self.block);
+        }
+        self.inner.apply(ctx, rec, slot)
+    }
+}
+
+/// An operator that returns a verdict nobody defines at one of the records it handles.
+struct Undefined {
+    inner: Box<dyn Operator>,
+    at: u64,
+    handled: u64,
+}
+
+impl Operator for Undefined {
+    fn info(&self) -> OpInfo {
+        self.inner.info()
+    }
+    fn apply(&mut self, ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
+        self.handled += 1;
+        let verdict = self.inner.apply(ctx, rec, slot);
+        if self.handled == self.at { 9 } else { verdict }
+    }
+}
+
+/// `Settlement` with one of the defects of a handler.
+struct DefectiveHandler {
+    inner: Settlement,
+    constants: RunConstants,
+    defect: Defect,
+    ticks: u64,
+    /// The approvals of the windows at the start of the last call.
+    windows: u64,
+}
+
+impl TickHandler for DefectiveHandler {
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable) {
+        self.ticks += 1;
+        self.windows = in_windows(&self.constants, state);
+        if self.defect == (Defect::HandlerAllocates { at: self.ticks }) {
+            request(Request::New, &mut Vec::new());
+        }
+        self.inner.on_tick(tick_id, timestamp_ns, state);
+    }
+}
+
+impl Handler for DefectiveHandler {
+    fn visited(&self) -> u64 {
+        let (visited, everything) = (self.inner.visited(), all_approvals(&self.constants));
+        match self.defect {
+            Defect::ReportsOneFewer if visited == everything => visited - 1,
+            Defect::ReportsWindows if visited != everything => self.windows,
+            _ => visited,
+        }
+    }
+}
+
+/// The operator of the card year at this index, with the defect if it is that operator's.
+fn with_defect(inner: Box<dyn Operator>, index: usize, stream: &Stream, defect: Defect) -> Box<dyn Operator> {
+    let planted = |inner, kind, at, times, again, record| {
+        Box::new(Allocating { inner, kind, at, times, again, record, handled: 0, block: Vec::with_capacity(1) }) as Box<dyn Operator>
+    };
+    match defect {
+        Defect::OperatorAllocates { index: here, kind, at, times, again } if here == index => planted(inner, kind, at, times, again, None),
+        Defect::OperatorAllocatesAtPosition { index: here, position } if here == index => {
+            planted(inner, Request::New, 0, 0, None, Some(stream.records[position]))
+        }
+        Defect::UndefinedVerdict { at, allocates } if index == 2 => {
+            let inner = if allocates { planted(inner, Request::New, 1, 1, None, None) } else { inner };
+            Box::new(Undefined { inner, at, handled: 0 })
+        }
+        _ => inner,
+    }
+}
+
+/// What reached the operators and the handler, by the ingress and the dead letters.
+#[derive(Default)]
+struct Reached {
+    /// The ingress positions of the records that the host let through to `card.edge`.
+    first: Vec<usize>,
+    /// Those that `card.edge` let through to the other two.
+    others: Vec<usize>,
+    ticks: u64,
+}
+
+impl Reached {
+    /// The dead letters stand in ingress order, each with its record's bytes but for the operator index and the reason.
+    fn of(ingress: &[WireRecord], dead: &[u8]) -> Reached {
+        let mut dead = dead.as_chunks::<128>().0.iter().map(record::from_bytes).peekable();
+        let mut reached = Reached::default();
+        for (position, rec) in ingress.iter().enumerate() {
+            let rejected = |d: &WireRecord| record::to_bytes(&dlq_record(rec, d.dlq_op_index, d.dlq_reason)) == record::to_bytes(d);
+            let letter = dead.next_if(rejected);
+            match (rec.status_flag, letter) {
+                (status::TICK, None) => reached.ticks += 1,
+                (status::TICK | status::CHECKPOINT, _) => {}
+                (status::END_OF_STREAM, None) => break,
+                (_, None) => {
+                    reached.first.push(position);
+                    reached.others.push(position);
+                }
+                (_, Some(d)) if d.dlq_reason == dlq::OPERATOR_REJECT => reached.first.push(position),
+                _ => {}
+            }
+        }
+        reached
+    }
+    fn of_operator(&self, index: usize) -> &[usize] {
+        if index == 0 { &self.first } else { &self.others }
+    }
+}
+
+/// The logs of a case.
+#[derive(Default)]
+struct Logs {
+    operators: [Arc<Mutex<OperatorLog>>; 3],
+    handler: Arc<Mutex<HandlerLog>>,
+}
+
+/// The builder calls of `engine-design.md` §2 around the measured operators and the measured handler. Batch size and ring
+/// capacity are not set, so they are the engine's defaults.
+fn pipeline(stream: &Stream, shape: Shape, defect: Defect, world: &SimWorld, logs: &Logs) -> Result<Pipeline, NcError> {
+    let constants = run_constants(&stream.manifest)?;
+    let (source, settlement) = Settlement::with_source(constants, SimSource::new(world, stream.records.clone()));
+    let settlement = if defect == Defect::AlwaysScans { Settlement::new(constants) } else { settlement };
+    let handler: Box<dyn Handler> = match defect {
+        Defect::HandlerAllocates { .. } | Defect::ReportsOneFewer | Defect::ReportsWindows => {
+            Box::new(DefectiveHandler { inner: settlement, constants, defect, ticks: 0, windows: 0 })
+        }
+        _ => Box::new(settlement),
+    };
+    let mut operators: Vec<Box<dyn Operator>> = vec![];
+    for (index, operator) in chain(&constants).into_iter().enumerate() {
+        let inner = with_defect(operator, index, stream, defect);
+        operators.push(if defect == Defect::BareNetwork && index == 1 {
+            inner
+        } else {
+            Box::new(MeasuredOperator { inner, incoming: vec![], counts_lengths: defect == Defect::CountsLengths, log: logs.operators[index].clone() })
+        });
+    }
+    let built = if let Defect::Built(other) = defect { other } else { shape };
+    let builder = Pipeline::builder()
+        .layout(LAYOUT_ID)
+        .profile(PROFILE_ID)
+        .slot_count(constants.slot_count())
+        .operators(operators)
+        .verify_ownership(built.verify)
+        .partition(built.partition)
+        .source(source)
+        .sink(SimSink::new(world, SinkKind::Egress))
+        .dlq(SimSink::new(world, SinkKind::Dlq))
+        .storage(SimStorage::new(world))
+        .savepoint(BASE);
+    if defect == Defect::BareHandler {
+        let mut handler = handler;
+        builder.tick_handler(move |tick: u64, timestamp: u64, state: &StateTable| handler.on_tick(tick, timestamp, state)).build()
+    } else {
+        builder.tick_handler(MeasuredHandler { inner: handler, constants, log: logs.handler.clone() }).build()
+    }
+}
+
+/// Runs one case and judges it. The second value says in one line what was measured.
+// @spec NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-1040, NC-GYM-CARD-PROOF-1041, NC-GYM-CARD-PROOF-1042, NC-GYM-CARD-PROOF-1044
+fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(String, String)>, String), ProofError> {
+    let topology = Topology { partition: Some(shape.partition.to_vec()), verify_ownership: shape.verify, ..Topology::default() };
+    let reference = run_in_memory(&stream.manifest, stream.records.clone(), &topology, false)?;
+    let reached = Reached::of(&stream.records, &reference.dlq);
+    let (world, logs) = (SimWorld::new(), Logs::default());
+    let ended = pipeline(stream, shape, defect, &world, &logs)?.run();
+
+    let mut findings: Vec<(String, String)> = vec![];
+    let allocations = |n: u64| format!("{n} allocation{}", if n == 1 { "" } else { "s" });
+    let operators = logs.operators.each_ref().map(|log| log.lock().unwrap());
+    let handler = logs.handler.lock().unwrap();
+    for (index, log) in operators.iter().enumerate() {
+        if let Some(first) = log.first {
+            let position = reached.of_operator(index).get(first as usize).map_or("unknown".to_owned(), |p| p.to_string());
+            findings.push((format!("{} made {}, the first at ingress position {position}", OPERATORS[index], allocations(log.allocations)), String::new()));
+        }
+    }
+    if let Some(first) = handler.first {
+        findings.push((format!("{HANDLER} made {}, the first at TICK {first}", allocations(handler.allocations)), String::new()));
+    }
+    let each = |f: &dyn Fn(&OperatorLog) -> u64| operators.each_ref().map(|log| f(log));
+    let measured = format!(
+        "calls {:?} records {:?} longest call {:?} allocations {:?}; TICKs {} allocations {}; threads {}",
+        each(&|l| l.calls),
+        each(&|l| l.handled),
+        each(&|l| l.longest as u64),
+        each(&|l| l.allocations),
+        handler.calls,
+        handler.allocations,
+        thread_count(&operators)
+    );
+    if let Err(error) = ended {
+        findings.push(("ended with an error".to_owned(), error.to_string()));
+        return Ok((findings, measured));
+    }
+
+    let (mut egress, mut dead) = {
+        let files = world.lock();
+        (bytes_of(&files.egress), bytes_of(&files.dlq))
+    };
+    let newest = export(&world).map(|(bytes, _)| Image::from_bytes(&bytes));
+    let mut exported = match newest {
+        Some(Ok(image)) => export_bytes(&image),
+        _ => vec![],
+    };
+    if let Defect::Doctored(output) = defect {
+        let bytes = match output {
+            Output::Egress => &mut egress,
+            Output::DeadLetters => &mut dead,
+            Output::Export => &mut exported,
+        };
+        bytes[0] ^= 1;
+    }
+    let mut differs = |what: &str, same: bool| {
+        if !same {
+            findings.push((what.to_owned(), String::new()));
+        }
+    };
+    differs("egress differs", egress == reference.egress);
+    differs("dead letters differ", dead == reference.dlq);
+    differs("export differs", exported == reference.export);
+    if ["golden", "hostile"].contains(&stream.name) {
+        let golden = Golden::read(stream.name)?;
+        differs("egress differs from the golden", sha256(&egress) == golden.egress);
+        differs("dead letters differ from the golden", sha256(&dead) == golden.dlq);
+        differs("export differs from the golden", sha256(&exported) == golden.export);
+    }
+
+    for (index, log) in operators.iter().enumerate() {
+        let expected = reached.of_operator(index).len() as u64;
+        if log.handled != expected {
+            findings.push((format!("records handled by {}", OPERATORS[index]), format!("expected {expected}, found {}", log.handled)));
+        }
+    }
+    if handler.calls != reached.ticks {
+        findings.push((format!("TICKs handled by {HANDLER}"), format!("expected {}, found {}", reached.ticks, handler.calls)));
+    }
+    let (threads, stages) = (thread_count(&operators), shape.partition.len());
+    if threads != stages {
+        findings.push(("threads".to_owned(), format!("expected {stages}, found {threads}")));
+    }
+    // An operator without a measured call has its finding already.
+    for (index, log) in operators.iter().enumerate().filter(|(_, log)| log.calls > 0) {
+        if shape.verify && log.longest > 1 {
+            findings.push((format!("more than one record in a call of {}", OPERATORS[index]), format!("{} records", log.longest)));
+        }
+        if !shape.verify && log.longest <= 1 {
+            findings.push((format!("never more than one record in a call of {}", OPERATORS[index]), format!("{} calls", log.calls)));
+        }
+    }
+    for way in stream.required {
+        if !handler.ways.contains(way) {
+            findings.push((format!("no TICK dealt with as {way:?}"), format!("{} TICKs", handler.calls)));
+        }
+    }
+    Ok((findings, measured))
+}
+
+/// On how many threads the operators ran.
+fn thread_count(operators: &[MutexGuard<'_, OperatorLog>; 3]) -> usize {
+    let mut threads: Vec<ThreadId> = vec![];
+    for thread in operators.iter().flat_map(|log| &log.threads) {
+        if !threads.contains(thread) {
+            threads.push(*thread);
+        }
+    }
+    threads.len()
+}
+
+/// Checks the counter, then runs the cases over the streams, or over what `defect` puts in the place of a part.
+// @spec NC-GYM-CARD-PROOF-956, NC-GYM-CARD-PROOF-963, NC-GYM-CARD-PROOF-964
+fn run_cases(streams: &[Stream], cases: &[Case], defect: Defect) -> Report {
+    let mut seen = observe();
+    if let Defect::Counter(fault) = defect {
+        match fault {
+            CounterFault::MissesAllocation => seen.allocation = 0,
+            CounterFault::MissesZeroed => seen.zeroed = 0,
+            CounterFault::MissesResize => seen.resize = 0,
+            CounterFault::CountsWhileOff => seen.while_off = 1,
+            CounterFault::CountsOtherThreads => seen.other_thread = 1,
+        }
+    }
+    let mut report = Report { findings: counter_faults(&seen), ..Report::default() };
+    if !report.findings.is_empty() {
+        return report;
+    }
+    let planned = if defect == Defect::LeavesOutTheLast { &cases[..cases.len() - 1] } else { cases };
+    let run = |(number, (stream, shape)): (usize, Case)| {
+        let ran = catch_unwind(|| {
+            assert!(defect != Defect::PanicsInTheFirst || number > 0, "planted");
+            run_case(&streams[stream], shape, defect)
+        });
+        ((stream, shape), ran)
+    };
+    for (case, ran) in pool::run_cases(planned.iter().copied().enumerate().collect(), run) {
+        let findings = match ran {
+            Ok(Ok((findings, measured))) => {
+                report.measured.push((case, measured));
+                findings
+            }
+            Ok(Err(error)) => vec![("ended with an error".to_owned(), error.to_string())],
+            Err(panic) => {
+                let text = panic.downcast_ref::<String>().cloned().or_else(|| panic.downcast_ref::<&str>().map(|s| s.to_string()));
+                vec![("panicked".to_owned(), text.unwrap_or_default())]
+            }
+        };
+        report.ran.push(case);
+        report.findings.extend(findings.into_iter().map(|(what, detail)| Finding { case: Some(case), what, detail }));
+    }
+    for case in cases.iter().filter(|case| !report.ran.contains(case)) {
+        report.findings.push(Finding { case: Some(*case), what: "was not run".to_owned(), detail: String::new() });
+    }
+    report
 }
 
 /// The seven streams of §11.4, made once for all tests.
@@ -223,6 +792,9 @@ fn nothing_allocates() {
     assert_eq!(cases.len(), 28);
     let report = run_cases(streams, &cases, Defect::None);
     let name = |f: &Finding| f.case.map_or("run of cases".to_owned(), |(s, shape)| format!("{} {shape:?}", streams[s].name));
+    for ((stream, shape), measured) in &report.measured {
+        println!("{} {shape:?}: {measured}", streams[*stream].name);
+    }
     let lines: Vec<String> = report.findings.iter().map(|f| format!("{}: {} ({})", name(f), f.what, f.detail)).collect();
     assert!(lines.is_empty(), "\n{}", lines.join("\n"));
     assert_eq!(report.ran, cases);

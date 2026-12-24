@@ -19,7 +19,7 @@ pub struct Forbidden {
 pub struct Exempt {
     /// The clock identifiers: `measure`.
     pub clocks: bool,
-    /// `unsafe`: `probe`, and the test that stands in for the C library's sync calls.
+    /// `unsafe`: `probe`, and the tests that stand in for the C library's sync calls and for the global allocator.
     pub unsafe_code: bool,
     /// Everything: the scanner.
     pub all: bool,
@@ -321,7 +321,7 @@ pub fn scan(source: &str, exempt: Exempt) -> Vec<Forbidden> {
     Lexer::tokens(source).into_iter().filter(forbidden).map(|t| Forbidden { line: t.line, what: t.text }).collect()
 }
 
-/// The list of exemptions, by path: three files, every other path has none (§11.1).
+/// The list of exemptions, by path; every other path has none (§11.1).
 // @spec NC-GYM-CARD-PROOF-243, NC-GYM-CARD-PROOF-244, NC-GYM-CARD-PROOF-245
 pub fn exemption(path: &str) -> Exempt {
     let none = Exempt::default();
@@ -329,7 +329,9 @@ pub fn exemption(path: &str) -> Exempt {
         // It writes the date into `RESULTS.md`.
         "src/proof/measure.rs" => Exempt { clocks: true, ..none },
         // It declares the foreign calls `kill` and `clock_gettime`.
-        "src/proof/probe.rs" | "tests/sync-calls.rs" => Exempt { unsafe_code: true, ..none },
+        "src/proof/probe.rs" => Exempt { unsafe_code: true, ..none },
+        // One defines two functions of the C library, the other a global allocator.
+        "tests/sync-calls.rs" | "tests/alloc.rs" => Exempt { unsafe_code: true, ..none },
         // It spells what it forbids.
         "src/proof/scan.rs" => Exempt { all: true, ..none },
         _ => none,
@@ -500,7 +502,7 @@ pub fn check(sample: &str, files: &[SourceFile]) -> Result<(), String> {
     for file in files {
         for Forbidden { line, what } in scan(&file.text, exemption(&file.path)) {
             let rule = match what.as_str() {
-                "unsafe" => "only src/proof/probe.rs and tests/sync-calls.rs may hold it",
+                "unsafe" => "only src/proof/probe.rs, tests/sync-calls.rs and tests/alloc.rs may hold it",
                 w if IDENTIFIERS[..CLOCKS].contains(&w) => "no clock outside src/proof/measure.rs",
                 w if IDENTIFIERS[CLOCKS..CLOCKS + 3].contains(&w) => "no hash maps; use BTreeMap or BTreeSet",
                 _ => "no floating point",
