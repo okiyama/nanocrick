@@ -45,7 +45,7 @@ Users do not have nanocrick files; they have Parquet, JSONL and JSON streams. A 
 | **P4 Gym** | `gym/fraud-velocity`: Rust-only matrix, topological-upgrade benchmark, `RESULTS.md`; `gym/lob-matcher` | fraud harness and topological-upgrade benchmark implemented; LOB `[D]` |
 | **P5 Zoo** | `zoo/ants`: simulation on the crate, `wgpu` renderer, DVR scrubber, `[H]` hot-swap | implemented and measured headless; the windowed run on the RTX 3080 is a gap (three window-only specs) |
 | **P6 Petri** | `zoo/petri`: the dish on the crate, one cell per pixel, delta-fed `wgpu` renderer, PNG of a committed savepoint | implemented and measured headless; the windowed run on the RTX 3080 is a gap (window-only specs) |
-| **P7 Card year** | `gym/card-year`: payment rules, seeded generator, operator chain and settlement tick on the crate, independent oracle, seeded kill schedule and simulator sweeps, `BREAKS.md`, `RESULTS.md` | gap; one month of authorization, clearing and statements comes first and is attacked before any other payment area is added |
+| **P7 Card year** | `gym/card-year`: payment rules, seeded generator, operator chain and settlement tick on the crate, independent oracle, seeded kill schedule and simulator sweeps, `BREAKS.md`, `RESULTS.md` | areas 1 and 2 of its landing order implemented and attacked: one month of authorization, clearing and statements, then payments with a minimum payment; of area 3 the year 2028 runs for 1,000 accounts and is attacked under one schedule of 100 kills, growth in accounts is a gap; areas 4 to 10 (stand-in, the life of an approval, interest and fees, a rule added mid-year, disputes, tokens, the front of the path) are gaps |
 
 ## Distribution
 

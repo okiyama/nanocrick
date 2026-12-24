@@ -17,7 +17,7 @@ Fault injection is divided by what it proves. Generic fault properties of the en
 |---|---|---|---|---|
 | Fraud Velocity Benchmark | `gym/fraud-velocity/` (package `nc-gym-fraud`, binary `fraud-bench`) | `NC-GYM-FRAUD` | Rust-only matrix, topological-upgrade benchmark and `RESULTS.md` implemented | `NC_LAYOUT_FRAUD_AUTH` (1), `NC_PROFILE_ACCOUNT` (1) (`[D]` `NC_PROFILE_ACCOUNT_WINDOWED` 3) |
 | LOB Matcher | `gym/lob-matcher/` | `NC-GYM-LOB` | `[D]` design only | `NC_LAYOUT_LOB_ORDER` (2), an order-slab profile to be defined |
-| Card Year | `gym/card-year/` (package `nc-gym-card`, binary `card-year`), `gym/card-year/oracle/` (package `nc-gym-card-oracle`, no dependency on any nanocrick crate) | `NC-GYM-CARD` | gap (HLD P7 Card year) | application layout `0xA0`, application profile `0x8020` |
+| Card Year | `gym/card-year/` (package `nc-gym-card`, binary `card-year`), `gym/card-year/oracle/` (package `nc-gym-card-oracle`, no dependency on any nanocrick crate) | `NC-GYM-CARD` | areas 1 and 2 of its landing order and the year 2028 for 1,000 accounts implemented and attacked; growth in accounts and areas 4 to 10 are gaps (HLD P7 Card year) | application layout `0xA0`, application profile `0x8020` |
 
 ## 2. Children
 
