@@ -877,6 +877,114 @@ fn report_check_and_compare_refuse_the_image_of_another_run_in_a_run_directory()
     }
 }
 
+/// The savepoint file of a finished run with the greater epoch id, and the other one.
+fn newer_and_older(dir: &Path) -> [&'static str; 2] {
+    let epoch = |f: &str| savepoint::validate_bytes(&read(dir.join(f))).unwrap().epoch_id;
+    if epoch("sp.a") > epoch("sp.b") { ["sp.a", "sp.b"] } else { ["sp.b", "sp.a"] }
+}
+
+/// Every report over a directory.
+const REPORTS: [&str; 3] = ["summary", "statements", "decisions"];
+
+/// What a report prints for one image of the directory, given as an image.
+fn report_of(dir: &Path, kind: &str, image: &str) -> String {
+    let e = on_dir(dir, &format!("report {kind} {{}}/{image} --manifest {{}}/ingress.manifest"));
+    assert_eq!(e.code, Some(0), "{e:?}");
+    e.out
+}
+
+/// The lines a report over the directory prints before the report of `image`.
+fn lines_before<'a>(e: &'a Ended, report: &str) -> Vec<&'a str> {
+    e.out.strip_suffix(report).unwrap_or_else(|| panic!("not the report of that image: {e:?}")).lines().collect()
+}
+
+// @spec NC-GYM-CARD-PROOF-742, NC-GYM-CARD-PROOF-743, NC-GYM-CARD-PROOF-744
+#[test]
+fn a_report_of_an_older_epoch_than_the_last_committed_names_both_and_fails() {
+    let run = &finished(SHORT).0;
+    let [newer, older] = newer_and_older(run);
+    let damages: [(&str, Prepare); 4] = [
+        ("emptied", |f| std::fs::write(f, b"").unwrap()),
+        ("cut", |f| std::fs::write(f, &read(f)[..5_000]).unwrap()),
+        ("a slot byte changed", |f| flip(f.to_path_buf(), 4_096 + 70)),
+        ("removed", |f| std::fs::remove_file(f).unwrap()),
+    ];
+    for (name, damage) in damages {
+        let dir = copy(run, "report-older");
+        damage(&dir.join(newer));
+        for kind in REPORTS {
+            let e = on_dir(&dir, &format!("report {kind} {{}}"));
+            assert_eq!(e.code, Some(1), "{name}: {e:?}");
+            let failed = e.failed();
+            assert!(failed.len() == 1 && failed[0].contains("required epoch 9") && failed[0].contains("found epoch 8"), "{name}: {e:?}");
+            let report = report_of(&dir, kind, older);
+            let lines = lines_before(&e, &report);
+            let (epoch, invalid) = lines.split_last().unwrap();
+            assert!(epoch.contains("epoch 8") && epoch.contains(older), "{name}: {e:?}");
+            match name {
+                "removed" => assert!(invalid.is_empty(), "{e:?}"),
+                _ => assert!(invalid.len() == 1 && invalid[0].contains(dir.join(newer).to_str().unwrap()), "{name}: {e:?}"),
+            }
+        }
+    }
+}
+
+// What a kill during a commit leaves: the file torn, and no line of its epoch.
+// @spec NC-GYM-CARD-PROOF-742, NC-GYM-CARD-PROOF-744, NC-GYM-CARD-PROOF-745
+#[test]
+fn a_report_beside_a_torn_file_of_an_epoch_that_was_not_committed_names_the_file_and_passes() {
+    let run = &finished(SHORT).0;
+    let [newer, older] = newer_and_older(run);
+    // Torn is the file of epoch 9, before or after its line was written, or that of epoch 8, about to be replaced.
+    for (name, torn, whole, epoch, line_9) in [("epoch 9 without a line", newer, older, "epoch 8", false), ("the older file", older, newer, "epoch 9", true)] {
+        let dir = copy(run, "report-torn");
+        flip(dir.join(torn), 4_096 + 70);
+        if !line_9 {
+            let all = text(dir.join("epochs.tsv"));
+            let kept: String = all.split_inclusive('\n').filter(|l| !(l.starts_with("epoch\t") && l.split('\t').nth(3) == Some("9"))).collect();
+            assert_ne!(kept, all);
+            std::fs::write(dir.join("epochs.tsv"), kept).unwrap();
+        }
+        for kind in REPORTS {
+            let e = on_dir(&dir, &format!("report {kind} {{}}"));
+            assert_eq!((e.code, e.failed().len()), (Some(0), 0), "{name}: {e:?}");
+            let report = report_of(&dir, kind, whole);
+            let lines = lines_before(&e, &report);
+            assert_eq!(lines.len(), 2, "{name}: {e:?}");
+            assert!(lines[0].contains(dir.join(torn).to_str().unwrap()), "{name}: {e:?}");
+            assert!(lines[1].contains(epoch) && lines[1].contains(whole), "{name}: {e:?}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-742
+#[test]
+fn a_report_without_a_valid_image_names_every_damaged_file_and_is_refused() {
+    let dir = copy(&finished(SHORT).0, "report-none");
+    for f in ["sp.a", "sp.b"] {
+        flip(dir.join(f), 4_096 + 70);
+    }
+    let e = on_dir(&dir, "report summary {}");
+    assert_eq!(e.code, Some(65), "{e:?}");
+    assert!(e.last_error_line().contains("NC-E-SAVEPOINT-INVALID"), "{e:?}");
+    let lines: Vec<&str> = e.out.lines().collect();
+    assert!(lines.len() == 2 && lines[0].contains("sp.a") && lines[1].contains("sp.b"), "{e:?}");
+}
+
+// @spec NC-GYM-CARD-PROOF-746
+#[test]
+fn a_report_of_a_sound_run_holds_nothing_but_the_report_of_its_newest_image() {
+    let dir = copy(&finished(SHORT).0, "report-sound");
+    let [newer, older] = newer_and_older(&dir);
+    for files in ["both", "the newer alone"] {
+        for kind in REPORTS {
+            let e = on_dir(&dir, &format!("report {kind} {{}}"));
+            assert_eq!((e.code, &e.out, &e.err[..]), (Some(0), &report_of(&dir, kind, newer), ""), "{files}");
+        }
+        let _ = std::fs::remove_file(dir.join(older));
+    }
+}
+
 // The pipeline's own lock: a run beside another one that holds it.
 // @spec NC-GYM-CARD-PROOF-019, NC-GYM-CARD-PROOF-419
 #[test]
@@ -1010,7 +1118,7 @@ fn linked(name: &str) -> [PathBuf; 3] {
 }
 
 // The directory is the one the path led to when the command began; a link turned later leads it nowhere else.
-// @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-058
+// @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-740
 #[test]
 fn a_link_turned_before_the_removals_of_a_fresh_run_costs_no_other_directory_a_file() {
     let [asked, other, link] = linked("fresh-turned");
@@ -1029,7 +1137,7 @@ fn a_link_turned_before_the_removals_of_a_fresh_run_costs_no_other_directory_a_f
     assert_eq!(text(asked.join("digest.txt")), finished(SHORT).1.out, "the run was made where it was asked for");
 }
 
-// @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-034
+// @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-034, NC-GYM-CARD-PROOF-740
 #[test]
 fn a_link_turned_during_a_run_leads_its_results_nowhere_else() {
     let [asked, other, link] = linked("run-turned");
@@ -1055,6 +1163,29 @@ fn the_pipelines_lock_is_held_during_every_removal_and_released_before_start() {
     assert!(!ops.held.is_empty() && ops.held.iter().all(|h| *h), "{:?}", ops.held);
     assert!(!is_held(&dir.join("lock")));
     assert!(!dir.join("epochs.tsv").exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-747
+#[test]
+fn a_fresh_run_removes_the_scratch_directory_of_a_comparison_that_was_killed() {
+    let dir = copy(&finished(SHORT).0, "fresh-compare");
+    let left = dir.join("compare.tmp");
+    // A comparison that ends before the kill removes the directory itself; then the kill is tried again.
+    for _ in 0..50 {
+        let mut child = Command::new(EXE).args(["compare", dir.to_str().unwrap(), "--epochs", "all"]).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+        while !left.exists() && child.try_wait().unwrap().is_none() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        child.kill().unwrap();
+        child.wait().unwrap();
+        if left.exists() {
+            break;
+        }
+    }
+    assert!(left.exists(), "no kill landed while the comparison ran the pipeline again");
+    let e = on_dir(&dir, "run --fresh --dir {}");
+    assert_eq!((e.code, &e.out), (Some(0), &finished(SHORT).1.out), "{e:?}");
+    assert!(!left.exists());
 }
 
 // @spec NC-GYM-CARD-PROOF-062, NC-GYM-CARD-PROOF-429, NC-GYM-CARD-PROOF-541

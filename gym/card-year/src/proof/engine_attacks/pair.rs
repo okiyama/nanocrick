@@ -106,7 +106,7 @@ impl Rounds {
 }
 
 /// Makes rounds until the planned number has landed or [`TRIES`] times as many were started (PROOF-337, PROOF-507, PROOF-508).
-// @spec NC-GYM-CARD-PROOF-335, NC-GYM-CARD-PROOF-336, NC-GYM-CARD-PROOF-337, NC-GYM-CARD-PROOF-507, NC-GYM-CARD-PROOF-508
+// @spec NC-GYM-CARD-PROOF-335, NC-GYM-CARD-PROOF-336, NC-GYM-CARD-PROOF-337, NC-GYM-CARD-PROOF-507, NC-GYM-CARD-PROOF-508, NC-GYM-CARD-PROOF-750
 pub fn rounds(case: &'static str, pairing: Pairing, planned: u64, round: &mut dyn FnMut(u64) -> Result<Round, ProofError>) -> Result<Rounds, ProofError> {
     let mut r = Rounds { pairing, planned, started: 0, landed: 0, wrong: 0, broken: Vec::new(), checks: Vec::new() };
     let most = if pairing == Pairing::Raw { planned } else { planned.saturating_mul(TRIES) };
@@ -169,7 +169,7 @@ fn reference(binary: &Path, scratch: &Path) -> Result<(PathBuf, Base, [u8; 32]),
 }
 
 /// N11 (b): rounds of real processes of `binary`, number `n` in the directory `round-<n>` of `scratch`.
-// @spec NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-507
+// @spec NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-507, NC-GYM-CARD-PROOF-752
 pub fn together(case: &'static str, pairing: Pairing, binary: &Path, scratch: &Path) -> Result<Rounds, ProofError> {
     let (stream, _, reference) = reference(binary, scratch)?;
     let limit = rundir::life_time_limit(None)?;
@@ -208,6 +208,9 @@ fn some_run_worked(dir: &Path, pairing: Pairing) -> Result<bool, ProofError> {
         return Ok(!Epochs::read(dir)?.lives.is_empty());
     }
     let (from, to) = (dir.join(rundir::EPOCHS), dir.join(EVIDENCE_OF_PAIR));
+    if !from.exists() {
+        return Ok(false);
+    }
     std::fs::rename(&from, &to).map_err(|e| ProofError::new(74, format!("{}: {e}", from.display())))?;
     Ok(fixtures::read(&to)?.len() > FORMAT_LINE.len().wrapping_add(1))
 }
@@ -280,10 +283,6 @@ pub fn overlap(case: &'static str, pairing: Pairing, binary: &Path, scratch: &Pa
         Ok((second, changed(&before, &snapshot(&dir)?)))
     })?;
     let digest = if first.status.success() { digest_of(&dir).map_err(|e| e.to_string()) } else { Err(format!("{}: {}", first.status, first.stderr)) };
-    if let (Pairing::Lives, Err(why)) = (pairing, &digest) {
-        // No line judges the outputs of the first life, but one that failed is no life that held the lock to its end.
-        return Err(ProofError::new(1, format!("the first life: {why}")));
-    }
     Ok(judge_refused(case, pairing, &Refused { exit: second.status.code(), stderr: second.stderr, changed: changes, first: digest, reference }))
 }
 
@@ -351,10 +350,13 @@ pub struct Refused {
     pub reference: [u8; 32],
 }
 
-/// PROOF-332 and PROOF-333 on two runs, PROOF-334 on two lives. The 75 has to come from the lock where the two meet.
-// @spec NC-GYM-CARD-PROOF-332, NC-GYM-CARD-PROOF-333, NC-GYM-CARD-PROOF-334
+/// PROOF-332 and PROOF-333 on two runs, PROOF-334 and PROOF-751 on two lives. The 75 has to come from the lock where the two meet.
+// @spec NC-GYM-CARD-PROOF-332, NC-GYM-CARD-PROOF-333, NC-GYM-CARD-PROOF-334, NC-GYM-CARD-PROOF-751
 pub fn judge_refused(case: &'static str, pairing: Pairing, refused: &Refused) -> Vec<Check> {
-    let (spec, lock) = if pairing == Pairing::Runs { ("PROOF-332", rundir::COMMAND_LOCK) } else { ("PROOF-334", files::LOCK) };
+    let (spec, first, lock) = match pairing {
+        Pairing::Runs => ("PROOF-332", "PROOF-333", rundir::COMMAND_LOCK),
+        _ => ("PROOF-334", "PROOF-751", files::LOCK),
+    };
     // Both messages name the lock file after its directory, so `/lock:` is not in `/command.lock:`.
     let of_lock = refused.stderr.contains(error::LOCKED) && refused.stderr.contains(&format!("/{lock}: "));
     let verdict = if refused.exit == Some(75) && of_lock && refused.changed.is_empty() {
@@ -362,16 +364,12 @@ pub fn judge_refused(case: &'static str, pairing: Pairing, refused: &Refused) ->
     } else {
         Err(format!("the second was to exit 75 at the file {lock} with every file unchanged, found exit {:?}, changes in {:?}, and {:?}", refused.exit, refused.changed, refused.stderr))
     };
-    let mut checks = vec![Check::of(case, spec, verdict)];
-    if pairing == Pairing::Runs {
-        let verdict = match &refused.first {
-            Ok(digest) if *digest == refused.reference => Ok(()),
-            Ok(digest) => Err(format!("the first run was to have the digest {}, found {}", hex(&refused.reference), hex(digest))),
-            Err(why) => Err(format!("the first run was to finish: {why}")),
-        };
-        checks.push(Check::of(case, "PROOF-333", verdict));
-    }
-    checks
+    let finished = match &refused.first {
+        Ok(digest) if *digest == refused.reference => Ok(()),
+        Ok(digest) => Err(format!("the first process was to have the digest {}, found {}", hex(&refused.reference), hex(digest))),
+        Err(why) => Err(format!("the first process was to finish: {why}")),
+    };
+    vec![Check::of(case, spec, verdict), Check::of(case, first, finished)]
 }
 
 /// Whether the second process of the raw overlap died where it was to: by `SIGKILL`, as its evidence says after the

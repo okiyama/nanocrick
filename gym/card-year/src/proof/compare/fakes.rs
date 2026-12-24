@@ -70,7 +70,7 @@ pub fn tick(time: u64) -> [u8; 128] {
     record(TICK, 0, time)
 }
 pub fn checkpoint(epoch: u64) -> [u8; 128] {
-    record(CHECKPOINT, epoch, 0)
+    record(CHECKPOINT, epoch, epoch * 10)
 }
 pub fn end() -> [u8; 128] {
     record(END, 0, 0)
@@ -213,6 +213,10 @@ impl FakeRun {
                 header.slot_count = SLOTS as u64;
                 header.profile_id = crate::wire::PROFILE_ID;
                 header.state_root = state_root;
+                header.ingress_record_offset = i as u64 + 1;
+                header.egress_record_offset = run.egress.len() as u64 / 128;
+                header.dlq_record_offset = run.dlq.len() as u64 / 128;
+                header.barrier_timestamp_ns = u64_at(record, 8);
                 run.images.insert(epoch_id, Ok(Image { header, slots: model.slots() }));
                 run.epochs.epochs.push(EpochLine {
                     mark: Mark::Closed,
@@ -222,7 +226,7 @@ impl FakeRun {
                     egress: run.egress.len() as u64 / 128,
                     dlq: run.dlq.len() as u64 / 128,
                     state_root,
-                    header: [0; 128],
+                    header: nc_abi::bytemuck::cast(header),
                 });
             }
         }

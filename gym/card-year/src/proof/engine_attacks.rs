@@ -27,7 +27,7 @@ use pair::Pairing;
 use sides::CardYear;
 
 /// `attack engine` (PROOF-301 to PROOF-341, PROOF-495 to PROOF-508).
-// @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302, NC-GYM-CARD-PROOF-303, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-507
+// @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302, NC-GYM-CARD-PROOF-303, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-507, NC-GYM-CARD-PROOF-753
 pub fn engine(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let only = context.case.as_deref();
     let wanted: Vec<&Case> = CASES.iter().filter(|c| only.is_none_or(|id| id == c.id)).collect();

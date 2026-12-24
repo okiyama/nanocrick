@@ -1429,7 +1429,7 @@ fn wrong_outputs_fail_a_round_whether_it_landed_or_not() {
 }
 
 // Not landed is one thing only: both ran to their end one after the other.
-// @spec NC-GYM-CARD-PROOF-337
+// @spec NC-GYM-CARD-PROOF-337, NC-GYM-CARD-PROOF-750
 #[test]
 fn any_exit_other_than_0_and_75_fails_the_pairing_whatever_the_other_process_did() {
     for exits in [[Some(70), Some(0)], [Some(0), Some(1)], [None, Some(0)], [Some(74), Some(75)]] {
@@ -1525,10 +1525,10 @@ fn refused(pairing: Pairing) -> Refused {
     Refused { exit: Some(75), stderr: stderr.into(), changed: vec![], first: Ok([7; 32]), reference: [7; 32] }
 }
 
-// @spec NC-GYM-CARD-PROOF-332, NC-GYM-CARD-PROOF-333, NC-GYM-CARD-PROOF-334
+// @spec NC-GYM-CARD-PROOF-332, NC-GYM-CARD-PROOF-333, NC-GYM-CARD-PROOF-334, NC-GYM-CARD-PROOF-751
 #[test]
 fn a_guarded_overlap_requires_75_from_the_lock_of_its_pairing_no_changed_file_and_the_reference_digest() {
-    for (case, pairing, second) in [("n11-overlap-runs", Pairing::Runs, "PROOF-332"), ("n11-overlap-lives", Pairing::Lives, "PROOF-334")] {
+    for (case, pairing, second, finishes) in [("n11-overlap-runs", Pairing::Runs, "PROOF-332", "PROOF-333"), ("n11-overlap-lives", Pairing::Lives, "PROOF-334", "PROOF-751")] {
         let failed = |r: &Refused| judge_refused(case, pairing, r).into_iter().filter(|c| !c.holds).map(|c| c.assertion).collect::<Vec<_>>();
         assert_eq!(failed(&refused(pairing)), Vec::<&str>::new());
         let other = if pairing == Pairing::Runs { Pairing::Lives } else { Pairing::Runs };
@@ -1542,9 +1542,7 @@ fn a_guarded_overlap_requires_75_from_the_lock_of_its_pairing_no_changed_file_an
             assert_eq!(failed(&wrong), [second], "{wrong:?}");
         }
         for first in [Ok([8; 32]), Err("exit 74".to_owned())] {
-            let failed = failed(&Refused { first, ..refused(pairing) });
-            // Only the line about two runs asks for the outputs of the first.
-            assert_eq!(failed.contains(&"PROOF-333"), pairing == Pairing::Runs);
+            assert_eq!(failed(&Refused { first, ..refused(pairing) }), [finishes]);
         }
     }
 }
@@ -1572,11 +1570,11 @@ fn n11_a_second_run_beside_a_paused_one_exits_75_changes_nothing_and_the_first_f
     assert!(checks.iter().all(|c| c.holds), "{checks:?}");
 }
 
-// @spec NC-GYM-CARD-PROOF-334
+// @spec NC-GYM-CARD-PROOF-334, NC-GYM-CARD-PROOF-751
 #[test]
 fn n11_a_second_life_beside_a_paused_one_is_refused_by_the_lock_of_start() {
     let checks = pair::overlap("n11-overlap-lives", Pairing::Lives, Path::new(EXE), &scratch("overlap-lives")).unwrap();
-    assert_eq!(count(&checks), BTreeMap::from([("PROOF-334", 1)]));
+    assert_eq!(count(&checks), BTreeMap::from([("PROOF-334", 1), ("PROOF-751", 1)]));
     assert!(checks.iter().all(|c| c.holds), "{checks:?}");
 }
 
@@ -1621,7 +1619,7 @@ fn n11_twenty_raw_rounds_are_made_and_counted() {
 const PAIRS: [(&str, Side, &[(&str, u64)]); 6] = [
     ("n11-overlap-raw", Side::Raw, &[("PROOF-331", 1), ("PROOF-505", 2)]),
     ("n11-overlap-runs", Side::Guarded, &[("PROOF-332", 1), ("PROOF-333", 1)]),
-    ("n11-overlap-lives", Side::Guarded, &[("PROOF-334", 1)]),
+    ("n11-overlap-lives", Side::Guarded, &[("PROOF-334", 1), ("PROOF-751", 1)]),
     ("n11-together-raw", Side::Raw, &[]),
     ("n11-together-runs", Side::Guarded, &[("PROOF-335", 20), ("PROOF-336", 20)]),
     ("n11-together-lives", Side::Guarded, &[("PROOF-335", 20), ("PROOF-336", 20)]),
@@ -1670,7 +1668,7 @@ fn the_table_names_every_assertion_of_both_halves_with_its_floor_and_the_break_i
         *wanted.entry((spec, side)).or_default() += n;
     }
     let table: BTreeMap<_, _> = ASSERTIONS.iter().map(|a| ((a.spec, a.side), a.evaluations)).collect();
-    assert_eq!((table.len(), ASSERTIONS.len()), (45, 45));
+    assert_eq!((table.len(), ASSERTIONS.len()), (46, 46));
     assert_eq!(table, wanted);
     let breaks: BTreeSet<_> = ASSERTIONS.iter().filter_map(|a| Some((a.reproduces?, a.spec))).collect();
     assert!(breaks.is_superset(&BTreeSet::from([("B-001", "PROOF-331"), ("B-002", "PROOF-305"), ("B-003", "PROOF-498"), ("B-004", "PROOF-310")])));
@@ -1762,8 +1760,14 @@ fn the_report_fails_for_a_skipped_assertion_a_failed_check_an_error_or_rounds_th
             }
         }
     }
-    // One case alone misses no other.
-    assert!(report(Scale::Fast, &all[..1], Some("n1")).passed());
+    assert!(!good.single_case);
+    // One case alone misses no other and has no floor, but is still held to its own assertions.
+    let one = report(Scale::Fast, &all[..1], Some("n1"));
+    assert!(one.single_case && one.passed(), "{}", one.render());
+    assert!(one.assertions.values().all(|a| a.floor == 0), "{:?}", one.assertions);
+    let mut skipped = all[0].clone();
+    skipped.checks.pop();
+    assert!(!report(Scale::Fast, &[skipped], Some("n1")).passed(), "the case skipped an assertion");
 }
 
 fn context(name: &str, case: Option<&str>) -> SuiteContext {
@@ -1798,6 +1802,31 @@ fn one_case_runs_alone_and_an_unknown_one_is_a_usage_error() {
     assert_eq!(report.assertions.keys().map(String::as_str).collect::<Vec<_>>(), ["PROOF-304", "PROOF-305", "PROOF-497"]);
     let e = nc_gym_card::proof::engine_attacks::engine(&context("no-case", Some("n13"))).unwrap_err();
     assert_eq!(e.exit, 64);
+}
+
+// A process that never ran is no round, whatever its exit: `false` exits 1 and leaves nothing.
+// @spec NC-GYM-CARD-PROOF-752
+#[test]
+fn a_round_in_which_neither_process_wrote_a_life_line_is_an_error_and_not_a_count() {
+    for (id, pairing) in [("n11-together-raw", Pairing::Raw), ("n11-together-lives", Pairing::Lives)] {
+        let e = pair::together(id, pairing, Path::new("/bin/false"), &scratch(&format!("nobody-{id}"))).unwrap_err();
+        assert!(e.message.contains("neither ran") && e.message.contains("not replayable"), "{e}");
+    }
+}
+
+// A time limit that is no number is an error of every case that starts a process, and of no other.
+// @spec NC-GYM-CARD-PROOF-753
+#[test]
+fn cases_that_end_with_an_error_are_failed_cases_the_others_still_run_and_the_command_exits_1() {
+    let mut command = Command::new(EXE);
+    command.args(["attack", "engine", "--scale", "fast"]).env("NC_CONFORMANCE_TIMEOUT_S", "soon");
+    let o = command.current_dir(scratch("errors")).output().unwrap();
+    let text = String::from_utf8_lossy(&o.stdout);
+    assert_eq!(o.status.code(), Some(1), "{text}{}", String::from_utf8_lossy(&o.stderr));
+    assert!(text.contains(&format!("cases: {} passed, {} failed", CASES.len() - PAIRS.len(), PAIRS.len())), "{text}");
+    for (id, ..) in PAIRS {
+        assert!(text.contains(&format!("{id}: ended by an error")), "{id}: {text}");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-338, NC-GYM-CARD-PROOF-506

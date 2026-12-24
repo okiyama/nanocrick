@@ -377,6 +377,82 @@ fn an_image_of_another_epoch_is_a_difference() {
     assert!(matches!(c.difference, Some(Difference::BadImage { epoch_id: 3, .. })), "{c:?}");
 }
 
+// @spec NC-GYM-CARD-PROOF-737
+#[test]
+fn an_epoch_whose_image_could_not_be_read_is_not_listed_as_compared() {
+    let mut run = FakeRun::of(&stream());
+    run.images.insert(3, Err("images/epoch-3.img: Magic".into()));
+    let c = compare(&mut run, All);
+    assert_eq!(c.compared, [1]);
+    assert!(text(&c, &run).contains("epochs compared: 1   (1)\n"), "{}", text(&c, &run));
+    let mut run = FakeRun::of(&stream());
+    run.images.insert(7, Err("sp.a".into()));
+    let c = compare(&mut run, Last);
+    assert_eq!(c.compared, [0u64; 0]);
+    assert!(!command_end(&c).failed.is_empty());
+}
+
+// ---- the header ----
+
+// @spec NC-GYM-CARD-PROOF-735
+#[test]
+fn a_header_that_is_not_the_one_of_the_epoch_line_is_a_difference_that_names_the_field() {
+    let changes: [(&str, (usize, usize), fn(&mut nanocrick::SavepointHeader)); 6] = [
+        ("ingress_record_offset", (40, 48), |h| h.ingress_record_offset += 1),
+        ("egress_record_offset", (48, 56), |h| h.egress_record_offset += 1),
+        ("dlq_record_offset", (56, 64), |h| h.dlq_record_offset += 1),
+        ("barrier_timestamp_ns", (96, 104), |h| h.barrier_timestamp_ns = 0),
+        ("slab_write_offset", (104, 112), |h| h.slab_write_offset = 5),
+        ("header_crc32", (124, 128), |h| h.header_crc32 ^= 1 << 31),
+    ];
+    for (field, bytes, change) in changes {
+        let mut run = FakeRun::of(&stream());
+        change(&mut run.images.get_mut(&3).unwrap().as_mut().ok().unwrap().header);
+        let c = compare(&mut run, All);
+        assert_eq!(c.difference, Some(Difference::Header { epoch_id: 3, field, bytes }));
+        assert!(!c.passed() && text(&c, &run).contains(field));
+    }
+    // Every byte of the line's field counts, and a line that names no header at all is no evidence.
+    for byte in 0..128 {
+        let mut run = FakeRun::of(&stream());
+        run.line(7).header[byte] ^= 1;
+        let c = compare(&mut run, Last);
+        assert!(matches!(c.difference, Some(Difference::Header { epoch_id: 7, bytes, .. }) if (bytes.0..bytes.1).contains(&byte)), "byte {byte}: {c:?}");
+    }
+    let mut run = FakeRun::of(&stream());
+    run.line(1).header = [0; 128];
+    assert!(matches!(compare(&mut run, All).difference, Some(Difference::Header { epoch_id: 1, .. })));
+}
+
+// @spec NC-GYM-CARD-PROOF-736
+#[test]
+fn a_barrier_timestamp_that_is_not_the_checkpoints_is_a_difference_although_image_and_line_agree() {
+    let mut run = FakeRun::of(&stream());
+    let header = &mut run.images.get_mut(&3).unwrap().as_mut().ok().unwrap().header;
+    header.barrier_timestamp_ns = 31;
+    let line = nc_abi::bytemuck::cast(*header);
+    run.line(3).header = line;
+    let c = compare(&mut run, All);
+    assert_eq!(c.difference, Some(Difference::Timestamp { epoch_id: 3, engine: 31, record: 30 }));
+    assert!(text(&c, &run).contains("required 30, found 31"));
+}
+
+// @spec NC-GYM-CARD-PROOF-739
+#[test]
+fn an_offset_in_the_header_that_is_not_the_oracles_is_a_difference_although_image_and_line_agree() {
+    let changes: [fn(&mut nanocrick::SavepointHeader); 3] =
+        [|h| h.ingress_record_offset += 1, |h| h.egress_record_offset += 1, |h| h.dlq_record_offset += 1];
+    for change in changes {
+        let mut run = FakeRun::of(&stream());
+        let header = &mut run.images.get_mut(&3).unwrap().as_mut().ok().unwrap().header;
+        change(header);
+        let line = nc_abi::bytemuck::cast(*header);
+        run.line(3).header = line;
+        let c = compare(&mut run, All);
+        assert!(matches!(c.difference, Some(Difference::Offset { epoch_id: 3, .. })), "{c:?}");
+    }
+}
+
 // ---- the epoch lines ----
 
 // @spec NC-GYM-CARD-PROOF-474
@@ -683,6 +759,7 @@ fn a_pass_needs_an_epoch_the_sinks_no_epoch_missing_and_no_difference() {
     assert!(!Comparison { compared: vec![], ..good.clone() }.passed());
     assert!(!Comparison { sinks_whole: None, ..good.clone() }.passed());
     assert!(!Comparison { not_committed: vec![2], ..good.clone() }.passed());
+    assert!(!Comparison { lost: Some(1), ..good.clone() }.passed());
     assert!(!Comparison { difference: Some(Difference::StateRoot { epoch_id: 1 }), ..good }.passed());
 }
 
@@ -924,7 +1001,7 @@ fn a_suite_that_ran_no_case_does_not_pass() {
     assert!(!report.passed());
 }
 
-// @spec NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+// @spec NC-GYM-CARD-PROOF-738, NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
 #[test]
 fn a_suite_that_judged_fewer_cases_than_it_ran_does_not_pass_and_still_reports_the_others() {
     let run = |c: &OracleCase| if c.id == "b" { Err(ProofError::new(74, "a disk is full")) } else { Ok(agrees()) };

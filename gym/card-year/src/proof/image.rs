@@ -67,6 +67,18 @@ pub fn newest(dir: &Path) -> Result<Option<(PathBuf, Image)>, ProofError> {
     Ok(found)
 }
 
+/// The files of the savepoint pair of `dir` that exist and are no valid image, each with the reason. [`newest`]
+/// passes over them without a word.
+pub fn damaged(dir: &Path) -> Result<Vec<(PathBuf, String)>, ProofError> {
+    let mut found = Vec::new();
+    for path in [files::IMAGE_A, files::IMAGE_B].map(|name| dir.join(name)) {
+        if let Some(Err(why)) = Image::read(&path)? {
+            found.push((path, why));
+        }
+    }
+    Ok(found)
+}
+
 /// `savepoint export` of an image as bytes: what [`super::digest::digest`] takes (§4).
 pub fn export_bytes(image: &Image) -> Vec<u8> {
     let h = &image.header;

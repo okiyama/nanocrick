@@ -13,7 +13,7 @@ use crate::run::{error::IMAGE_FOREIGN, files, run_constants, Topology};
 use crate::wire::record::{describe, from_bytes};
 use crate::wire::{byte_name, ByteName, RunConstants, SlotId, PROFILE_ID};
 use nanocrick::abi::status;
-use nanocrick::WireRecord;
+use nanocrick::{SavepointHeader, WireRecord};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 use std::io::Read;
@@ -103,6 +103,24 @@ pub enum Difference {
         /// The oracle's; for `ingress`, the position of the barrier plus one.
         oracle: u64,
     },
+    /// The header of the image is not the one in the run's `epoch` line.
+    Header {
+        /// The epoch id.
+        epoch_id: u64,
+        /// The first header field that differs.
+        field: &'static str,
+        /// Its first byte in the header and the byte after its last.
+        bytes: (usize, usize),
+    },
+    /// The barrier timestamp in the header is not that of the CHECKPOINT record.
+    Timestamp {
+        /// The epoch id.
+        epoch_id: u64,
+        /// The image's.
+        engine: u64,
+        /// The record's.
+        record: u64,
+    },
     /// A sink differs, a missing or an extra record included.
     Sink {
         /// Which.
@@ -131,14 +149,23 @@ pub struct Comparison {
     pub trailing_bytes: u64,
     /// The first difference.
     pub difference: Option<Difference>,
+    /// The last epoch the run committed, when its directory holds no valid image of it (PROOF-732).
+    pub lost: Option<u64>,
     /// Lines to print about what was compared, such as an image without a run tag (PROOF-538).
     pub notes: Vec<String>,
 }
 
 impl Comparison {
+    /// Lists an epoch as compared, unless its image could not be read: then none of its slots were.
+    // @spec NC-GYM-CARD-PROOF-737
+    fn enter(&mut self, epoch_id: u64) {
+        if !matches!(self.difference, Some(Difference::BadImage { .. })) {
+            self.compared.push(epoch_id);
+        }
+    }
     /// At least one epoch and the sinks were compared, nothing requested was missing, and nothing differed.
     pub fn passed(&self) -> bool {
-        !self.compared.is_empty() && self.sinks_whole.is_some() && self.not_committed.is_empty() && self.difference.is_none()
+        !self.compared.is_empty() && self.sinks_whole.is_some() && self.not_committed.is_empty() && self.difference.is_none() && self.lost.is_none()
     }
     /// The report of §9.2, with the records it names decoded from the subject's ingress at the stream's rules version.
     pub fn render(&self, subject: &dyn Subject, rules_version: u32) -> Result<String, ProofError> {
@@ -159,11 +186,18 @@ impl Comparison {
             (None, Some(false)) => lines.push("egress and dead letters are equal up to the last committed epoch".into()),
             (None, None) => lines.push("egress and dead letters were not compared".into()),
         }
+        lines.extend(self.lost.map(lost));
         Ok(lines.iter().fold(String::new(), |mut text, l| {
             let _ = writeln!(text, "{l}");
             text
         }))
     }
+}
+
+/// What is said about a run whose directory holds no valid image of its last epoch.
+// @spec NC-GYM-CARD-PROOF-732
+pub(super) fn lost(epoch_id: u64) -> String {
+    format!("the run directory holds no valid image of epoch {epoch_id}, the last the run committed: its final state is lost")
 }
 
 /// Numbers separated by commas, at most `most` of them.
@@ -205,6 +239,12 @@ impl Difference {
             }
             Difference::Offset { epoch_id, offset, engine, oracle } => {
                 format!("epoch {epoch_id}, {offset} offset of the epoch line: required {oracle}, found {engine}")
+            }
+            Difference::Header { epoch_id, field, bytes } => {
+                format!("epoch {epoch_id}: {field}, bytes {}..{} of the image's header, is not the one in the run's epoch line", bytes.0, bytes.1)
+            }
+            Difference::Timestamp { epoch_id, engine, record } => {
+                format!("epoch {epoch_id}, barrier_timestamp_ns of the image's header: required {record}, found {engine}")
             }
             Difference::Sink { sink, index, position, .. } => match position {
                 Some(position) => format!("{}, record {index}, from ingress record {position}: not what the oracle expects", sink.words()),
@@ -348,8 +388,8 @@ pub fn compare_core(
         } else if *epochs == EpochSelection::Last {
             held = Some((at, model.slots()));
         } else {
-            c.compared.push(id);
             c.difference = epoch_difference(plan, subject, &ingress, &expected.prediction, &lines, &at, &model.slots())?;
+            c.enter(id);
         }
     }
     match epochs {
@@ -362,8 +402,8 @@ pub fn compare_core(
             let last = expected.counts.last().map(|at| at.barrier.epoch_id);
             match (last, held) {
                 (Some(id), Some((at, table))) if at.barrier.epoch_id == id => {
-                    c.compared.push(id);
                     c.difference = epoch_difference(plan, subject, &ingress, &expected.prediction, &lines, &at, &table)?;
+                    c.enter(id);
                 }
                 (Some(id), _) if lines.get(id).is_empty() => c.not_committed.push(id),
                 // The last barrier is committed and a greater epoch, too: `Lines::difference` reports that one.
@@ -574,8 +614,49 @@ fn epoch_difference(
     if header.state_root != line.state_root {
         return Ok(Some(Difference::StateRoot { epoch_id }));
     }
-    Ok(at.difference(line))
+    Ok(at.difference(line).or_else(|| header_difference(header, line, at, ingress)))
 }
+
+/// Compares the header of an image with the run's line, the oracle's counts and the CHECKPOINT record.
+// @spec NC-GYM-CARD-PROOF-735, NC-GYM-CARD-PROOF-736, NC-GYM-CARD-PROOF-739
+fn header_difference(header: &SavepointHeader, line: &EpochLine, at: &Counts, ingress: &[u8]) -> Option<Difference> {
+    let Barrier { position, epoch_id } = at.barrier;
+    let found: [u8; 128] = nc_abi::bytemuck::cast(*header);
+    if let Some(byte) = found.iter().zip(&line.header).position(|(a, b)| a != b) {
+        let next = HEADER_FIELDS.partition_point(|(_, start)| *start <= byte);
+        let (field, start) = HEADER_FIELDS[next - 1];
+        let end = HEADER_FIELDS.get(next).map_or(128, |f| f.1);
+        return Some(Difference::Header { epoch_id, field, bytes: (start, end) });
+    }
+    if let Some(difference) = at.difference(&EpochLine::from_header(line.mark, line.life, header)) {
+        return Some(difference);
+    }
+    let record = record_at(ingress, position).expect("the barrier is a record of the ingress");
+    let record = u64::from_le_bytes(record[8..16].try_into().expect("8 bytes"));
+    let engine = header.barrier_timestamp_ns;
+    (engine != record).then_some(Difference::Timestamp { epoch_id, engine, record })
+}
+
+/// The fields of the savepoint header and their first bytes.
+const HEADER_FIELDS: [(&str, usize); 17] = [
+    ("magic", 0),
+    ("layout_version", 8),
+    ("header_size", 10),
+    ("slot_size", 12),
+    ("profile_id", 14),
+    ("chunk_size", 16),
+    ("chunk_count", 20),
+    ("slot_count", 24),
+    ("epoch_id", 32),
+    ("ingress_record_offset", 40),
+    ("egress_record_offset", 48),
+    ("dlq_record_offset", 56),
+    ("state_root", 64),
+    ("barrier_timestamp_ns", 96),
+    ("slab_write_offset", 104),
+    ("reserved", 112),
+    ("header_crc32", 124),
+];
 
 /// Positions of the last eight records before `position` whose `domain_id` names the slot. A control record
 /// with the `domain_id` 0 every control record has is addressed to no slot.
@@ -673,7 +754,7 @@ type Compared = Result<(Comparison, String), ProofError>;
 
 /// [`oracle`] over any cases and any way to run one. A case that ends with an error is a failed case, and the
 /// others are still reported.
-// @spec NC-GYM-CARD-PROOF-413, NC-GYM-CARD-PROOF-416, NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-524
+// @spec NC-GYM-CARD-PROOF-413, NC-GYM-CARD-PROOF-416, NC-GYM-CARD-PROOF-458, NC-GYM-CARD-PROOF-524, NC-GYM-CARD-PROOF-738
 fn oracle_with(context: &SuiteContext, mut cases: Vec<OracleCase>, run: &(dyn Fn(&OracleCase) -> Compared + Sync)) -> Result<SuiteReport, ProofError> {
     if let Some(id) = &context.case {
         cases.retain(|c| c.id == *id);

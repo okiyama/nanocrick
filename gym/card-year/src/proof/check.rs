@@ -418,11 +418,25 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
     f.violations
 }
 
-/// For each accepted CHECKPOINT record of an ingress, by its position: whether the barrier is clean, decided by
+/// An accepted CHECKPOINT of an ingress.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Barrier {
+    /// Its `sequence_id`.
+    pub epoch_id: u64,
+    /// Whether it is clean.
+    pub clean: bool,
+}
+
+/// [`barriers`] without the epoch ids.
+pub fn clean_barriers(ingress: &mut dyn Read, constants: &RunConstants) -> Result<BTreeMap<u64, bool>, ProofError> {
+    Ok(barriers(ingress, constants)?.into_iter().map(|(position, barrier)| (position, barrier.clean)).collect())
+}
+
+/// For each accepted CHECKPOINT record of an ingress, by its position: its epoch id, and whether the barrier is clean, decided by
 /// structure alone (§8, *Clean barriers*; PROOF-177, PROOF-178). An image's CHECKPOINT is at
 /// `ingress_record_offset − 1`. Bytes after the last complete record are no record.
 // @spec NC-GYM-CARD-PROOF-177, NC-GYM-CARD-PROOF-178
-pub fn clean_barriers(ingress: &mut dyn Read, constants: &RunConstants) -> Result<BTreeMap<u64, bool>, ProofError> {
+pub(crate) fn barriers(ingress: &mut dyn Read, constants: &RunConstants) -> Result<BTreeMap<u64, Barrier>, ProofError> {
     let mut ingress = BufReader::with_capacity(1 << 16, ingress);
     let mut host = ValidationCtx { layout_id: LAYOUT_ID, slot_count: constants.slot_count(), last_committed_epoch: 0 };
     let mut barriers = BTreeMap::new();
@@ -452,7 +466,7 @@ pub fn clean_barriers(ingress: &mut dyn Read, constants: &RunConstants) -> Resul
             }
             status::CHECKPOINT => {
                 host.last_committed_epoch = record.sequence_id;
-                barriers.insert(position, clean);
+                barriers.insert(position, Barrier { epoch_id: record.sequence_id, clean });
             }
             status::END_OF_STREAM => break,
             _ => {}

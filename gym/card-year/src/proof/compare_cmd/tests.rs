@@ -72,3 +72,88 @@ fn every_parameter_reaches_the_oracle_under_its_own_name() {
     let expected = nc_gym_card_oracle::Params { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 3, rules_version: 1, run_tag: 77 };
     assert_eq!(crate::proof::predict::oracle_params(&params), expected);
 }
+
+// @spec NC-GYM-CARD-PROOF-732
+#[test]
+fn a_lost_final_state_is_a_failed_check_although_nothing_differs() {
+    let end = command_end(&Comparison { lost: Some(3), ..good() });
+    assert!(end.failed.len() == 1 && end.failed[0].contains("epoch 3"), "{end:?}");
+}
+
+/// The files of the scratch directory that hold an image or part of one.
+fn images_in(scratch: &Path) -> Vec<PathBuf> {
+    let mut found = vec![];
+    for entry in std::fs::read_dir(scratch).into_iter().flatten() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            found.extend(images_in(&path));
+        } else if path.file_name().unwrap().to_str().unwrap().starts_with("sp.") || path.extension().is_some_and(|e| e == "img") {
+            found.push(path);
+        }
+    }
+    found
+}
+
+/// Looks into the scratch directory each time an image has been handed over.
+struct Watched {
+    run: RunDir,
+    most: usize,
+    served: Vec<u64>,
+}
+
+impl Subject for Watched {
+    fn ingress(&self) -> Result<Box<dyn Read + '_>, ProofError> {
+        self.run.ingress()
+    }
+    fn epochs(&self) -> &Epochs {
+        self.run.epochs()
+    }
+    fn image(&mut self, epoch_id: u64) -> Result<Result<Image, String>, ProofError> {
+        let image = self.run.image(epoch_id)?;
+        self.most = self.most.max(images_in(&self.run.dir.join(AGAIN)).len());
+        self.served.push(epoch_id);
+        Ok(image)
+    }
+    fn egress(&self) -> Result<Vec<u8>, ProofError> {
+        self.run.egress()
+    }
+    fn dlq(&self) -> Result<Vec<u8>, ProofError> {
+        self.run.dlq()
+    }
+}
+
+// `golden` has 32 barriers, and no image of 30 of them is in the directory.
+// @spec NC-GYM-CARD-PROOF-222, NC-GYM-CARD-PROOF-730, NC-GYM-CARD-PROOF-734
+#[test]
+fn a_run_made_again_for_many_epochs_holds_at_most_two_images_at_any_time() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-bound");
+    let _ = std::fs::remove_dir_all(&dir);
+    let manifest = crate::proof::fixtures::make(&crate::proof::fixtures::fixture("golden").unwrap(), &dir).unwrap();
+    crate::proof::run_cmd::run_directory(&dir, &Options::default(), Default::default()).unwrap();
+    let (mut model, constants) = (predict::model(&manifest).unwrap(), run_constants(&manifest).unwrap());
+    let mut subject = Watched { run: RunDir::open(&dir, manifest, &EpochSelection::All).unwrap(), most: 0, served: vec![] };
+    let c = compare_with(&mut model, &constants, &mut subject, &EpochSelection::All).unwrap();
+    assert!(c.passed(), "{c:?}");
+    assert_eq!(subject.served, (1..=32).collect::<Vec<u64>>());
+    assert!((1..=2).contains(&subject.most), "{} images at once", subject.most);
+    drop(subject);
+    assert!(!dir.join(AGAIN).exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-731
+#[test]
+fn only_requested_epochs_without_an_image_in_the_directory_are_wanted_of_a_run_made_again() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-missing");
+    let _ = std::fs::remove_dir_all(&dir);
+    let manifest = crate::proof::fixtures::make(&crate::proof::fixtures::fixture("short").unwrap(), &dir).unwrap();
+    crate::proof::run_cmd::run_directory(&dir, &Options::default(), Default::default()).unwrap();
+    std::fs::create_dir_all(dir.join("images")).unwrap();
+    std::fs::copy(dir.join(files::IMAGE_A), image_path(&dir, 4)).unwrap();
+    let missing = |selection: EpochSelection, first| {
+        RunDir::open(&dir, manifest.clone(), &selection).unwrap().missing(first).unwrap().into_iter().collect::<Vec<u64>>()
+    };
+    // The pair holds the epochs 8 and 9.
+    assert_eq!(missing(EpochSelection::All, 1), [1, 2, 3, 5, 6, 7]);
+    assert_eq!(missing(EpochSelection::Ids(vec![2, 4, 7, 9]), 3), [7]);
+    assert_eq!(missing(EpochSelection::Last, 3), [3]);
+}
