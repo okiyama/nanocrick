@@ -24,7 +24,6 @@ fn context(name: &str, case: Option<&str>) -> SuiteContext {
 
 // @spec NC-GYM-CARD-PROOF-153, NC-GYM-CARD-PROOF-154, NC-GYM-CARD-PROOF-156, NC-GYM-CARD-PROOF-157, NC-GYM-CARD-PROOF-158, NC-GYM-CARD-PROOF-159, NC-GYM-CARD-PROOF-160, NC-GYM-CARD-PROOF-164, NC-GYM-CARD-PROOF-462, NC-GYM-CARD-PROOF-463
 #[test]
-#[ignore = "needs lanes proof-core and proof-kill"]
 fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
     let report = barriers(&context("suite", None)).unwrap();
     let text = report.render();
@@ -44,7 +43,6 @@ fn the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed() {
 
 // @spec NC-GYM-CARD-PROOF-464
 #[test]
-#[ignore = "needs lanes proof-core and proof-kill"]
 fn the_killed_lives_start_from_what_a_life_that_stopped_at_the_epoch_left() {
     let context = context("prepared", Some("short-epoch3-from1-call4-whole-restore5"));
     let report = barriers(&context).unwrap();
@@ -58,7 +56,6 @@ fn the_killed_lives_start_from_what_a_life_that_stopped_at_the_epoch_left() {
 
 // @spec NC-GYM-CARD-PROOF-462
 #[test]
-#[ignore = "needs lanes proof-core and proof-kill"]
 fn a_case_runs_from_the_command_line_and_an_unknown_one_is_a_usage_error() {
     let at = scratch("command");
     let attack = |case: &str| {
@@ -77,7 +74,6 @@ fn failed(checks: &[Check]) -> Vec<&'static str> {
 
 // @spec NC-GYM-CARD-PROOF-462, NC-GYM-CARD-PROOF-164, NC-GYM-CARD-PROOF-160
 #[test]
-#[ignore = "needs lanes proof-core and proof-kill"]
 fn each_check_of_the_card_year_fails_under_its_own_name_on_a_directory_that_deserves_it() {
     let year = CardYear::new(&context("checks", None)).unwrap();
     let facts = year.facts("short").unwrap();

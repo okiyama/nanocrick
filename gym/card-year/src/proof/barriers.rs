@@ -6,34 +6,30 @@
 //! commit makes and how long its writes are; only then are the torn writes planned. Everything the suite asks of the
 //! pipeline goes through [`Target`], so that the plan, the counts and the verdict are tested without a process.
 
-use super::epochs::{EpochLine, LifeLine};
+use super::args::EpochSelection;
+use super::digest::{digest, StateCounts};
+use super::epochs::{EpochLine, Epochs, LifeLine, Mark};
+use super::fixtures::{fixture, make};
+use super::image::{export_bytes, newest, Image};
 use super::life::{Evidence, LifeArgs, Phase};
+use super::parent::{accepted_ticks, barrier_list, check_disk, check_epochs, check_landed, check_next_life, run_life, Checked, Ended};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
+use super::pool::run_cases;
+use super::predict::Barrier;
+use super::rundir::{image_path, life_path, life_time_limit, link_stream};
 use super::scale::constants;
 use super::schedule::{predicted_survivor, Timeline};
 use super::suite::{AssertionCount, FaultCount};
 use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
-use crate::run::files;
+use crate::run::{files, run_constants};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 
 #[cfg(test)]
 mod tests;
 
-/// Names of the checks. The same as `parent::assertion` of the lane proof-kill, and replaced by it once that is merged.
-#[allow(missing_docs)]
-pub mod assertion {
-    pub const LANDED: &str = "kill landed";
-    pub const SURVIVOR: &str = "survivor as predicted";
-    pub const SURVIVOR_INGRESS: &str = "survivor's ingress offset";
-    pub const SURVIVOR_HEADER: &str = "survivor's header equals the reference";
-    pub const NO_IMAGE: &str = "no image for survivor 0";
-    pub const RESUMED_AT: &str = "resumed at the survivor's offset";
-    pub const FIRST_EPOCH: &str = "first epoch after the survivor";
-    pub const FINISHED: &str = "finishing life passed";
-    pub const DIGEST: &str = "digest equals the reference";
-    pub const EPOCHS: &str = "epochs equal the reference";
-}
+pub use super::parent::assertion;
 use assertion::*;
 
 /// One evaluated check. A check whose condition did not hold is in no list of these.
@@ -43,6 +39,12 @@ pub struct Check {
     pub assertion: &'static str,
     /// `None` when it held.
     pub failure: Option<String>,
+}
+
+impl From<Checked> for Check {
+    fn from(c: Checked) -> Check {
+        Check { assertion: c.assertion, failure: c.failure }
+    }
 }
 
 /// What the suite has to know of a stream. Epochs are positions in the barrier list.
@@ -725,6 +727,7 @@ pub(crate) fn report(run: &Run) -> SuiteReport {
         failures: judge(run),
         notes: notes(run),
         unavailable: None,
+        single_case: run.single_case,
     }
 }
 
@@ -749,20 +752,25 @@ fn notes(run: &Run) -> Vec<String> {
     notes
 }
 
-/// The life that leaves a run directory at the epoch `epoch_id` (PROOF-464).
-// @spec NC-GYM-CARD-PROOF-464
-pub(crate) fn stopping_life(dir: &Path, epoch_id: u64) -> LifeArgs {
+/// A life of this suite: nothing but its directory, its number and its plan.
+fn life_args(dir: &Path, life: Option<u64>, plan: &Plan) -> LifeArgs {
     LifeArgs {
         dir: dir.into(),
-        life: None,
-        plan: plan(None),
+        life,
+        plan: plan.clone(),
         evidence: None,
         pause_at: None,
-        stop_at_epoch: Some(epoch_id),
+        stop_at_epoch: None,
         check_invariants: false,
         keep_images: None,
         raw: false,
     }
+}
+
+/// The life that leaves a run directory at the epoch `epoch_id` (PROOF-464).
+// @spec NC-GYM-CARD-PROOF-464
+pub(crate) fn stopping_life(dir: &Path, epoch_id: u64) -> LifeArgs {
+    LifeArgs { stop_at_epoch: Some(epoch_id), ..life_args(dir, None, &plan(None)) }
 }
 
 /// Copies a run directory: the ingress as a hard link, since no life writes it, and every other file as a copy. What
@@ -788,59 +796,182 @@ pub(crate) fn copy_run(from: &Path, to: &Path) -> Result<(), ProofError> {
     copy().map_err(|e| ProofError::new(74, format!("copy of {} to {}: {e}", from.display(), to.display())))
 }
 
+/// What the uninterrupted run of a stream left.
+struct Reference {
+    barriers: Vec<Barrier>,
+    epochs: Epochs,
+    digest: [u8; 32],
+}
+
 /// The card year as the target: lives are processes of the binary, and the checks are those of `parent`.
-// TODO: needs the lanes proof-kill (`check_landed`, `check_disk`, `check_next_life`, `check_epochs`, `run_life`) and
-// proof-core (`life_time_limit`, `link_stream`, `image`, `pool`, the binary) merged.
+///
+/// Below `barriers/<stream>/` in the scratch directory: `stream/`, `reference/`, `from-<epoch id>/` for each prepared
+/// directory, and `cases/<case>/` with the run directory `run/` and the evidence files of the case.
 pub struct CardYear {
-    context: SuiteContext,
+    binary: PathBuf,
+    scale: Scale,
+    root: PathBuf,
+    references: Mutex<BTreeMap<&'static str, Arc<Reference>>>,
 }
 
 impl CardYear {
-    /// Over the binary and the scratch directory of `context`; everything it makes is below `barriers/` there.
+    /// Over the binary and the scratch directory of `context`.
     pub fn new(context: &SuiteContext) -> Result<CardYear, ProofError> {
-        Ok(CardYear { context: context.clone() })
+        let root = context.scratch.join("barriers");
+        remove(&root)?;
+        Ok(CardYear { binary: context.binary.clone(), scale: context.scale, root, references: Mutex::default() })
+    }
+    fn at(&self, stream: &str, name: &str) -> PathBuf {
+        self.root.join(stream).join(name)
+    }
+    fn base(&self, stream: &str, from: u64) -> PathBuf {
+        self.at(stream, &format!("from-{from}"))
+    }
+    /// The uninterrupted run that [`Target::facts`] made.
+    fn reference(&self, stream: &str) -> Arc<Reference> {
+        let known = self.references.lock().unwrap_or_else(PoisonError::into_inner);
+        known.get(stream).expect("the facts of a stream are asked for before anything else about it").clone()
+    }
+    /// Runs a life in its own process and returns how it ended, with the last lines of its stderr.
+    fn run(&self, life: &LifeArgs) -> Result<(Ended, String), ProofError> {
+        let (ended, stderr) = run_life(&mut life.command(&self.binary), life_time_limit(Some(self.scale))?)?;
+        let said: Vec<&str> = stderr.lines().collect();
+        Ok((ended, format!("the life {ended}: {}", said[said.len().saturating_sub(5)..].join(" | "))))
+    }
+    /// Runs a life that has to end by itself with exit 0.
+    fn must_finish(&self, life: &LifeArgs) -> Result<(), ProofError> {
+        match self.run(life)? {
+            (Ended::Exit(0), _) => Ok(()),
+            (_, ending) => Err(ProofError::new(1, format!("{}: {ending}", life.dir.display()))),
+        }
+    }
+    /// The lines that life `life` itself wrote.
+    fn seen(dir: &Path, life: u64, evidence: Option<Evidence>) -> Result<Seen, ProofError> {
+        let lines = Epochs::read(dir)?;
+        Ok(Seen {
+            evidence,
+            resumed: lines.lives.iter().find(|l| l.life == life).copied(),
+            first_closed: lines.epochs.into_iter().find(|e| (e.mark, e.life) == (Mark::Closed, life)),
+        })
+    }
+    fn digest_of(dir: &Path) -> Result<[u8; 32], ProofError> {
+        let Some((_, image)) = newest(dir)? else { return Err(ProofError::new(65, format!("{}: no valid image", dir.display()))) };
+        let read = |file: &str| std::fs::read(dir.join(file)).map_err(|e| io(&dir.join(file), e));
+        Ok(digest(&read(files::EGRESS)?, &read(files::DLQ)?, &export_bytes(&image)))
+    }
+}
+
+fn io(path: &Path, e: std::io::Error) -> ProofError {
+    ProofError::new(74, format!("{}: {e}", path.display()))
+}
+
+/// Removes a directory that may be missing.
+fn remove(dir: &Path) -> Result<(), ProofError> {
+    match std::fs::remove_dir_all(dir) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io(dir, e)),
+        _ => Ok(()),
     }
 }
 
 impl Target for CardYear {
     fn run_all<J: Send, R: Send>(&self, jobs: Vec<J>, run: impl Fn(J) -> R + Sync) -> Vec<R> {
-        super::pool::run_cases(jobs, run)
+        run_cases(jobs, run)
     }
-    fn facts(&self, _: &'static str) -> Result<Facts, ProofError> {
-        let _ = &self.context;
-        todo!("needs lanes proof-core and proof-kill")
+    fn facts(&self, stream: &'static str) -> Result<Facts, ProofError> {
+        let (source, dir) = (self.at(stream, "stream"), self.at(stream, "reference"));
+        let fixture = fixture(stream).ok_or_else(|| ProofError::new(70, format!("no fixture is named {stream}")))?;
+        let manifest = make(&fixture, &source)?;
+        link_stream(&source, &dir)?;
+        self.must_finish(&LifeArgs { keep_images: Some(EpochSelection::All), ..life_args(&dir, None, &plan(None)) })?;
+        let barriers = barrier_list(&source)?;
+        let epochs = Epochs::read(&dir)?;
+        let line = |b: &Barrier| epochs.epoch(b.epoch_id).cloned().ok_or_else(|| ProofError::new(1, format!("the reference has no line for epoch {}", b.epoch_id)));
+        let lines = barriers.iter().map(line).collect::<Result<Vec<_>, _>>()?;
+        let constants = run_constants(&manifest)?;
+        let mut first_statement = None;
+        for (g, barrier) in (1..).zip(&barriers) {
+            let path = image_path(&dir, barrier.epoch_id);
+            let image = Image::read(&path)?.unwrap_or_else(|| Err("it does not exist".into()));
+            let image = image.map_err(|why| ProofError::new(1, format!("{}: {why}", path.display())))?;
+            if StateCounts::of(&image, &constants).statements > 0 {
+                first_statement = Some(g);
+                break;
+            }
+        }
+        let (ticks, records) = accepted_ticks(&source.join(files::INGRESS))?;
+        let reference = Reference { barriers, digest: CardYear::digest_of(&dir)?, epochs };
+        self.references.lock().unwrap_or_else(PoisonError::into_inner).insert(stream, Arc::new(reference));
+        Ok(Facts { timeline: Timeline { epochs: lines, ticks, records }, first_statement })
     }
-    fn prepare(&self, _: &'static str, _: u64) -> Result<(), ProofError> {
-        todo!("needs lanes proof-core and proof-kill")
+    fn prepare(&self, stream: &'static str, from: u64) -> Result<(), ProofError> {
+        let dir = self.base(stream, from);
+        remove(&dir)?;
+        link_stream(&self.at(stream, "stream"), &dir)?;
+        if from == 0 {
+            return Ok(());
+        }
+        self.must_finish(&stopping_life(&dir, from))?;
+        let found = newest(&dir)?.map_or(0, |(_, image)| image.header.epoch_id);
+        if found != from {
+            return Err(ProofError::new(1, format!("{}: a life told to stop at epoch {from} left epoch {found}", dir.display())));
+        }
+        Ok(())
     }
-    fn copy(&self, _: &'static str, _: u64, _: &str) -> Result<PathBuf, ProofError> {
-        todo!("needs lanes proof-core and proof-kill")
+    fn copy(&self, stream: &'static str, from: u64, case: &str) -> Result<PathBuf, ProofError> {
+        let dir = self.at(stream, "cases").join(case).join("run");
+        copy_run(&self.base(stream, from), &dir)?;
+        Ok(dir)
     }
-    fn kill(&self, _: &'static str, _: &Path, _: u64, _: &Plan, _: u64) -> Result<(Check, Seen), ProofError> {
-        todo!("needs lanes proof-core and proof-kill")
+    fn kill(&self, stream: &'static str, dir: &Path, life: u64, plan: &Plan, before: u64) -> Result<(Check, Seen), ProofError> {
+        let kill = plan.kill.ok_or_else(|| ProofError::new(70, "a life to be killed has no kill in its plan"))?;
+        let path = life_path(dir.parent().unwrap_or(dir), life);
+        let (ended, ending) = self.run(&LifeArgs { evidence: Some(path.clone()), ..life_args(dir, Some(life), plan) })?;
+        let (evidence, unreadable) = match Evidence::read(&path) {
+            Ok(evidence) => (evidence, None),
+            Err(e) => (None, Some(e.message)),
+        };
+        let landed = check_landed(&kill, ended, evidence.as_ref(), before, &self.reference(stream).barriers);
+        let failure = landed.err().map(|why| format!("{}; plan {plan}; {ending}", unreadable.unwrap_or(why)));
+        Ok((Check { assertion: LANDED, failure }, CardYear::seen(dir, life, evidence)?))
     }
-    fn finish(&self, _: &'static str, _: &Path, _: u64, _: &Plan) -> Result<(Check, Seen), ProofError> {
-        todo!("needs lanes proof-core and proof-kill")
+    fn finish(&self, _: &'static str, dir: &Path, life: u64, plan: &Plan) -> Result<(Check, Seen), ProofError> {
+        let (ended, ending) = self.run(&life_args(dir, Some(life), plan))?;
+        let failure = (ended != Ended::Exit(0)).then_some(ending);
+        Ok((Check { assertion: FINISHED, failure }, CardYear::seen(dir, life, None)?))
     }
-    fn images(&self, _: &Path) -> Result<Images, ProofError> {
-        todo!("needs lanes proof-core and proof-kill")
+    fn images(&self, dir: &Path) -> Result<Images, ProofError> {
+        let mut images = Images { files: 0, valid: 0 };
+        for file in [files::IMAGE_A, files::IMAGE_B] {
+            let found = Image::read(&dir.join(file))?;
+            images.files += u64::from(found.is_some());
+            images.valid += u64::from(found.is_some_and(|image| image.is_ok()));
+        }
+        Ok(images)
     }
-    fn check_disk(&self, _: &'static str, _: &Path, _: u64) -> Result<Vec<Check>, ProofError> {
-        todo!("needs lanes proof-core and proof-kill")
+    fn check_disk(&self, stream: &'static str, dir: &Path, survivor: u64) -> Result<Vec<Check>, ProofError> {
+        let reference = self.reference(stream);
+        let header = newest(dir)?.map(|(_, image)| image.header);
+        let checks = check_disk(header.as_ref(), self.images(dir)?.files > 0, survivor, &reference.barriers, &reference.epochs);
+        Ok(checks.into_iter().map(Check::from).collect())
     }
-    fn check_next_life(&self, _: &'static str, _: u64, _: &Seen) -> Vec<Check> {
-        todo!("needs lanes proof-core and proof-kill")
+    fn check_next_life(&self, stream: &'static str, survivor: u64, seen: &Seen) -> Vec<Check> {
+        let checks = check_next_life(survivor, &self.reference(stream).barriers, seen.resumed.as_ref(), seen.first_closed.as_ref());
+        checks.into_iter().map(Check::from).collect()
     }
-    fn compare(&self, _: &'static str, _: &Path) -> Result<Vec<Check>, ProofError> {
-        todo!("needs lanes proof-core and proof-kill")
+    fn compare(&self, stream: &'static str, dir: &Path) -> Result<Vec<Check>, ProofError> {
+        let reference = self.reference(stream);
+        let found = CardYear::digest_of(dir)?;
+        let failure = (found != reference.digest).then(|| format!("the digest must be {:02x?}, found {found:02x?}", reference.digest));
+        let epochs = check_epochs(&reference.epochs, &Epochs::read(dir)?, &reference.barriers);
+        Ok(vec![Check { assertion: DIGEST, failure }, epochs.into()])
     }
-    fn discard(&self, _: &Path) {
-        todo!("needs lanes proof-core and proof-kill")
+    fn discard(&self, dir: &Path) {
+        // A directory that stays behind costs space and proves nothing, so a failure here is no failure of the case.
+        let _ = remove(dir.parent().unwrap_or(dir));
     }
 }
 
 /// `attack barriers` (PROOF-153 to PROOF-164, PROOF-462 to PROOF-464).
 pub fn barriers(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
-    // TODO: set the report's `single_case` once lane proof-kill has added the field.
     Ok(report(&drive(&CardYear::new(context)?, context.scale, context.case.as_deref())?))
 }
