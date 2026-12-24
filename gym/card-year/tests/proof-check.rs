@@ -322,6 +322,135 @@ fn without_kept_images_v18_is_evaluated_against_the_other_savepoint_file() {
     assert!(!text(&o).lines().any(|l| l.contains("skipped")), "{}", text(&o));
 }
 
+/// A finished run of `short` that kept no images.
+fn bare(name: &str) -> PathBuf {
+    let d = scratch(name).join("run");
+    ends(&card(&["run", "--fixture", "short", "--dir", s(&d)]), 0);
+    d
+}
+
+/// The savepoint file damaged in every way that leaves it present, each with its name.
+fn damaged(file: &[u8]) -> Vec<(&'static str, Vec<u8>)> {
+    let changed = |at: usize| {
+        let mut f = file.to_vec();
+        f[at] ^= 1;
+        f
+    };
+    let mut longer = file.to_vec();
+    longer.push(0);
+    let h = validate_bytes(file).unwrap();
+    let leaves = 4096 + (h.slot_count as usize * 64).next_multiple_of(4096);
+    vec![
+        ("empty", Vec::new()),
+        ("cut", file[..file.len() - 1].to_vec()),
+        ("cut in the header", file[..100].to_vec()),
+        ("lengthened", longer),
+        ("header CRC", changed(124)),
+        ("root", changed(64)),
+        ("leaf", changed(leaves)),
+        ("slot byte", changed(4096 + 64)),
+    ]
+}
+
+fn stdout(o: &Output) -> String {
+    String::from_utf8_lossy(&o.stdout).into_owned()
+}
+
+/// The lines of stdout that name this savepoint file as invalid.
+fn names_invalid(o: &Output, file: &Path) -> usize {
+    stdout(o).lines().filter(|l| l.starts_with("invalid") && l.contains(s(file)) && l.contains("not a valid savepoint image")).count()
+}
+
+// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721
+#[test]
+fn a_damaged_newest_savepoint_of_a_finished_run_is_named_and_the_older_one_is_no_pass() {
+    let d = bare("damaged");
+    let sound = card(&["check", s(&d)]);
+    ends(&sound, 0);
+    let all = (1..=18).map(|n| format!("V{n}")).collect::<Vec<_>>().join(", ");
+    let expected = format!("epoch      9\nevaluated  {all}, INV-029, recon_breaks, ticks_ignored, approval_flags\nbarriers   9 clean, 0 not\nviolations 0\n");
+    assert_eq!(stdout(&sound), expected, "a sound run says nothing more");
+    let newest = newest(&d);
+    let file = std::fs::read(&newest).unwrap();
+    for (what, bytes) in damaged(&file) {
+        std::fs::write(&newest, bytes).unwrap();
+        let o = card(&["check", s(&d)]);
+        ends(&o, 1);
+        assert_eq!(names_invalid(&o, &newest), 1, "{what}: {}", text(&o));
+        // The older image is judged all the same.
+        assert!(stdout(&o).contains("epoch      8\n") && stdout(&o).contains("violations 0\n"), "{what}: {}", text(&o));
+        let err = String::from_utf8_lossy(&o.stderr).into_owned();
+        assert!(err.lines().any(|l| l.contains("epochs.tsv") && l.contains("epoch 9") && l.contains("epoch 8")), "{what}: {err}");
+    }
+    // A file that is gone is not named, and the older epoch is still no pass.
+    std::fs::remove_file(&newest).unwrap();
+    let o = card(&["check", s(&d)]);
+    ends(&o, 1);
+    assert_eq!(names_invalid(&o, &newest), 0);
+}
+
+// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-722
+#[test]
+fn a_savepoint_torn_by_a_commit_that_was_never_recorded_is_named_and_changes_no_exit_code() {
+    let d = bare("torn");
+    let newest = newest(&d);
+    std::fs::write(&newest, &std::fs::read(&newest).unwrap()[..5000]).unwrap();
+    let path = d.join("epochs.tsv");
+    let lines = std::fs::read_to_string(&path).unwrap();
+    let recorded: String = lines.split_inclusive('\n').filter(|l| !(l.starts_with("epoch\t") && l.split('\t').nth(3) == Some("9"))).collect();
+    assert!(recorded.len() < lines.len());
+    std::fs::write(&path, recorded).unwrap();
+    let o = card(&["check", s(&d)]);
+    ends(&o, 0);
+    assert_eq!(names_invalid(&o, &newest), 1, "{}", text(&o));
+    assert!(stdout(&o).contains("epoch      8\n"), "{}", text(&o));
+    // A violation is still one.
+    let older = d.join(if newest.ends_with("sp.a") { "sp.b" } else { "sp.a" });
+    let (h, mut slots) = read(&older);
+    slots[20] ^= 1; // WORLD.days_closed
+    write(&older, &h, PROFILE, &slots);
+    ends(&card(&["check", s(&d)]), 1);
+    // The older file damaged as well: both are named, and there is nothing to judge.
+    std::fs::write(&older, b"").unwrap();
+    let o = card(&["check", s(&d)]);
+    refuses(&o, 65, "NC-E-SAVEPOINT-INVALID");
+    assert_eq!((names_invalid(&o, &newest), names_invalid(&o, &older)), (1, 1), "{}", text(&o));
+}
+
+/// The older file damaged and the newest whole: the final state is judged.
+// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-722
+#[test]
+fn a_damaged_older_savepoint_is_named_and_the_newest_is_judged() {
+    let d = bare("older");
+    let newest = newest(&d);
+    let older = d.join(if newest.ends_with("sp.a") { "sp.b" } else { "sp.a" });
+    std::fs::write(&older, b"").unwrap();
+    let o = card(&["check", s(&d)]);
+    ends(&o, 0);
+    assert_eq!(names_invalid(&o, &older), 1, "{}", text(&o));
+    assert!(stdout(&o).contains("epoch      9\n"), "{}", text(&o));
+}
+
+// @spec NC-GYM-CARD-PROOF-723
+#[test]
+fn an_image_whose_cursor_or_epoch_names_no_barrier_fails_in_its_directory_and_not_alone() {
+    let d = bare("cursor");
+    let newest = newest(&d);
+    let (good, slots) = read(&newest);
+    let (mut off, mut epoch) = (good, good);
+    off.ingress_record_offset += 1;
+    epoch.epoch_id = u64::MAX;
+    for h in [off, epoch] {
+        write(&newest, &h, PROFILE, &slots);
+        let o = card(&["check", s(&d)]);
+        ends(&o, 1);
+        let err = String::from_utf8_lossy(&o.stderr).into_owned();
+        let (offset, id) = (format!("offset {}", h.ingress_record_offset), format!("epoch {}", h.epoch_id));
+        assert!(err.lines().any(|l| l.contains("barrier") && l.contains(&offset) && l.contains(&id)), "{err}");
+        ends(&check_image(&d, &newest, &[]), 0);
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-524
 #[test]
 fn the_suite_invariants_runs_the_one_case_named_and_refuses_an_id_that_names_none() {

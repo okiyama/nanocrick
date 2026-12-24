@@ -223,6 +223,133 @@ fn an_epoch_without_an_epoch_line_ends_with_2_and_is_named() {
     assert!(e.code == 2 && e.text.contains("epoch 9"), "{}: {}", e.code, e.text);
 }
 
+/// Bytes of the savepoint images, whole or in part, below a directory that may vanish meanwhile.
+fn image_bytes(dir: &Path) -> u64 {
+    let Ok(entries) = std::fs::read_dir(dir) else { return 0 };
+    let size = |e: std::fs::DirEntry| {
+        let name = e.file_name().into_string().unwrap();
+        match e.metadata() {
+            Ok(m) if m.is_dir() => image_bytes(&e.path()),
+            Ok(m) if name.starts_with("sp.") || name.ends_with(".img") => m.len(),
+            _ => 0,
+        }
+    };
+    entries.flatten().map(size).sum()
+}
+
+// The size is read all the while from outside, between two hand-overs too.
+// @spec NC-GYM-CARD-PROOF-730
+#[test]
+fn the_scratch_directory_never_holds_more_bytes_of_images_than_two_have() {
+    let dir = finished("bound", "golden");
+    let one = std::fs::metadata(dir.join("sp.a")).unwrap().len();
+    std::fs::remove_dir_all(dir.join("images")).unwrap();
+    let mut child = Command::new(EXE).args(["compare", dir.to_str().unwrap(), "--epochs", "all"]).stdout(std::process::Stdio::piped()).spawn().unwrap();
+    let mut most = 0;
+    while child.try_wait().unwrap().is_none() {
+        most = most.max(image_bytes(&dir.join("compare.tmp")));
+    }
+    let o = child.wait_with_output().unwrap();
+    let text = String::from_utf8_lossy(&o.stdout);
+    assert!(o.status.success() && text.contains("epochs compared: 32 "), "{text}");
+    assert!(most >= one && most <= 2 * one, "{most} bytes, an image has {one}");
+}
+
+// @spec NC-GYM-CARD-PROOF-731
+#[test]
+fn only_the_epochs_without_an_image_are_taken_from_the_second_run() {
+    let dir = finished("some-missing", "short");
+    for epoch in [2, 5] {
+        std::fs::remove_file(kept(&dir, epoch)).unwrap();
+    }
+    let e = compare_epochs(&dir, "all");
+    assert!(e.code == 0 && e.text.contains("epochs compared: 9 "), "{}", e.text);
+    // The second run would have the right image of epoch 6.
+    alter_slot(&kept(&dir, 6), 1, 63);
+    let e = compare_epochs(&dir, "all");
+    assert!(e.code == 1 && e.text.contains("slot 1, AUTH, account 0") && e.text.contains("epoch 6 (record "), "{}", e.text);
+}
+
+/// The file of the pair that holds an epoch.
+fn pair_file(dir: &Path, epoch: u64) -> PathBuf {
+    let holds = |p: &PathBuf| header(&std::fs::read(p).unwrap()).epoch_id == epoch;
+    ["sp.a", "sp.b"].map(|n| dir.join(n)).into_iter().find(holds).unwrap()
+}
+
+// @spec NC-GYM-CARD-PROOF-732
+#[test]
+fn a_run_whose_final_state_is_lost_does_not_pass_although_every_image_can_be_made_again() {
+    for (name, epochs, compared) in [("torn", "all", "9 "), ("gone", "last", "1   (9)"), ("newer-torn", "3", "1   (3)")] {
+        let dir = finished(&format!("lost-{name}"), "short");
+        std::fs::remove_dir_all(dir.join("images")).unwrap();
+        match name {
+            "torn" => ["sp.a", "sp.b"].iter().for_each(|n| flip(&dir.join(n), 5000)),
+            "gone" => ["sp.a", "sp.b"].iter().for_each(|n| std::fs::remove_file(dir.join(n)).unwrap()),
+            _ => flip(&pair_file(&dir, 9), 5000),
+        }
+        let o = Command::new(EXE).args(["compare", dir.to_str().unwrap(), "--epochs", epochs]).output().unwrap();
+        let text = String::from_utf8_lossy(&o.stdout);
+        assert_eq!(o.status.code(), Some(1), "{name}: {text}");
+        assert!(text.contains(&format!("epochs compared: {compared}")), "{name}: {text}");
+        assert!(text.lines().any(|l| l.contains("no valid image of epoch 9")), "{name}: {text}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-732
+#[test]
+fn a_run_that_still_holds_its_final_state_somewhere_is_printed_as_a_sound_one() {
+    let dir = finished("held", "short");
+    let sound = compare_epochs(&dir, "all");
+    let expected = "epochs compared: 9   (1, 2, 3, 4, 5, 6, 7, 8, 9)\negress and dead letters are equal over their whole length\n";
+    assert_eq!((sound.code, sound.text.as_str()), (0, expected));
+    // The older file of the pair is torn: the newer holds epoch 9.
+    flip(&pair_file(&dir, 8), 5000);
+    std::fs::remove_file(kept(&dir, 9)).unwrap();
+    assert_eq!(compare_epochs(&dir, "all").text, expected);
+    // Only the kept image holds it.
+    std::fs::copy(pair_file(&dir, 9), kept(&dir, 9)).unwrap();
+    flip(&pair_file(&dir, 9), 5000);
+    let e = compare_epochs(&dir, "all");
+    assert_eq!((e.code, e.text.as_str()), (0, expected));
+}
+
+// @spec NC-GYM-CARD-PROOF-735
+#[test]
+fn a_header_changed_in_a_resealed_image_or_in_epochs_tsv_is_reported_by_epoch_and_field() {
+    let dir = finished("header", "short");
+    alter(&kept(&dir, 4), |file| file[96..104].fill(0));
+    let e = compare_epochs(&dir, "all");
+    assert!(e.code == 1 && e.text.contains("epoch 4: barrier_timestamp_ns"), "{}", e.text);
+
+    let dir = finished("header-line", "short");
+    let path = dir.join("epochs.tsv");
+    let zeroed = |l: &str| match l.rsplit_once('\t') {
+        Some((rest, _)) if l.starts_with("epoch") => format!("{rest}\t{}\n", "0".repeat(256)),
+        _ => format!("{l}\n"),
+    };
+    let lines: String = std::fs::read_to_string(&path).unwrap().lines().map(zeroed).collect();
+    std::fs::write(&path, lines).unwrap();
+    let e = compare_epochs(&dir, "all");
+    assert!(e.code == 1 && e.text.contains("epoch 1: magic"), "{}: {}", e.code, e.text);
+}
+
+// @spec NC-GYM-CARD-PROOF-733, NC-GYM-CARD-PROOF-734
+#[test]
+fn the_scratch_directory_a_killed_comparison_left_is_removed_also_when_none_is_needed() {
+    let dir = finished("leftover", "short");
+    for images in [true, false] {
+        if !images {
+            std::fs::remove_dir_all(dir.join("images")).unwrap();
+        }
+        std::fs::create_dir_all(dir.join("compare.tmp/images")).unwrap();
+        std::fs::write(dir.join("compare.tmp/images/epoch-1.img"), [7; 5000]).unwrap();
+        std::fs::write(dir.join("compare.tmp/sp.a"), [7; 5000]).unwrap();
+        let e = compare_epochs(&dir, "all");
+        assert_eq!(e.code, 0, "{}", e.text);
+        assert!(!dir.join("compare.tmp").exists());
+    }
+}
+
 // ---- the inputs, refused through `run::check_inputs` ----
 
 // @spec NC-GYM-CARD-PROOF-533
