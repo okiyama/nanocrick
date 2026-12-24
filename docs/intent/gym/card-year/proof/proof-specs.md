@@ -343,6 +343,10 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-785** — When `card-year attack barriers` ends, it shall print how many of its torn writes left other bytes in the file than the whole write leaves.
 - [ ] **NC-GYM-CARD-PROOF-786** — If none of the tears of a write that `card-year attack barriers` attacked left other bytes in the file than the whole write leaves, then the suite shall fail.
 - [ ] **NC-GYM-CARD-PROOF-787** — Where the scale is `long`, if a pair of a commit call and a restore call that NC-GYM-CARD-PROOF-163 asks for was not run, then `card-year attack barriers` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-830** — If a tear that NC-GYM-CARD-PROOF-154, 155 or 156 asks for, of a write that the kills of an attacked commit show, was not made, then `card-year attack barriers` shall fail.
+- [ ] **NC-GYM-CARD-PROOF-831** — When `start` commits an epoch over real files, its process shall have made, since the commit before, one successful `fdatasync` or `fsync` system call on the egress file and then one on the DLQ file, both before the last one on the image file of that epoch.
+- [ ] **NC-GYM-CARD-PROOF-832** — When a commit of `start` over real files creates an image file, its process shall make a successful `fsync` system call on the run directory after the last one on that image file.
+- [ ] **NC-GYM-CARD-PROOF-833** — When `start` begins over real files, its process shall make a successful `fsync` system call on the run directory before the first commit.
 
 ## 3. Topology, invariants, oracle, determinism
 
@@ -528,7 +532,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-479** — If the source scan test did not read `src/main.rs`, every file of `src/proof/`, `src/world/` and the pipeline modules of `nc-gym-card`, and `src/lib.rs` of `nc-gym-card-oracle`, then it shall fail.
 - [ ] **NC-GYM-CARD-PROOF-556** — If the source scan test did not read the file that a `mod` declaration in a file it read names, then it shall fail.
 - [ ] **NC-GYM-CARD-PROOF-557** — When a `mod` declaration has an attribute `#[path = "…"]`, the source scan test shall take as the file it names that path resolved against the directory of the declaring file, `..` included.
-- [ ] **NC-GYM-CARD-PROOF-245** — If a `.rs` file of `nc-gym-card` other than `src/proof/probe.rs`, or a `.rs` file of `nc-gym-card-oracle`, contains the token `unsafe` outside comments and strings, in an attribute such as `#[unsafe(no_mangle)]` included, then the source scan test shall fail.
+- [ ] **NC-GYM-CARD-PROOF-245** — If a `.rs` file of `nc-gym-card` other than `src/proof/probe.rs` and `tests/sync-calls.rs`, or a `.rs` file of `nc-gym-card-oracle`, contains the token `unsafe` outside comments and strings, in an attribute such as `#[unsafe(no_mangle)]` included, then the source scan test shall fail.
 - [ ] **NC-GYM-CARD-PROOF-246** — When the source scan test runs, it shall first require that every forbidden identifier, a floating-point literal and an `unsafe` block are found in a planted sample.
 
 ## 4. Fixtures and coverage floor
