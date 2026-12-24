@@ -2,6 +2,7 @@
 //! From seed to plan, and from plan and evidence to the predicted survivor (`proof-design.md` §5.3). Pure:
 //! nothing here starts a process or reads a file.
 
+use super::args::KillChoice;
 use super::epochs::EpochLine;
 use super::life::{Evidence, Phase};
 use super::parent::LifeRecord;
@@ -206,6 +207,7 @@ pub fn kill_list(lives: &[LifeRecord]) -> String {
 }
 
 /// What a kill list line says of a life after its number (§5.4).
+// @spec NC-GYM-CARD-PROOF-548
 fn comment(life: &LifeRecord) -> String {
     let Some(kill) = &life.plan.kill else { return "finish".into() };
     let mut parts = vec![life.drawn.map_or("given".into(), |class| format!("drew {}", class.name()))];
@@ -217,6 +219,29 @@ fn comment(life: &LifeRecord) -> String {
     }
     parts.push(format!("survivor {}", life.survivor));
     parts.join(", ")
+}
+
+/// The most kills of a kill run, seeded or explicit (§5.4, *Limits*).
+pub const MAX_KILLS: u32 = 10_000;
+
+/// Whether a kill run can be asked for as `kill` says; a usage error when not. Looks at the request alone.
+// @spec NC-GYM-CARD-PROOF-103, NC-GYM-CARD-PROOF-712, NC-GYM-CARD-PROOF-713, NC-GYM-CARD-PROOF-714
+pub fn check(kill: &KillChoice) -> Result<(), ProofError> {
+    let kills = match kill {
+        KillChoice::Seeded { kills: 0, .. } => return Err(ProofError::usage("a kill run needs at least one kill")),
+        KillChoice::Seeded { kills, .. } => *kills as usize,
+        KillChoice::Plans(plans) => {
+            let Some((_, before)) = plans.split_last() else { return Err(ProofError::usage("a kill run needs at least one plan")) };
+            if before.iter().any(|p| p.kill.is_none()) {
+                return Err(ProofError::usage("only the last plan of a kill run may be `finish`"));
+            }
+            plans.iter().filter(|p| p.kill.is_some()).count()
+        }
+    };
+    if kills > MAX_KILLS as usize {
+        return Err(ProofError::usage(format!("a kill run has at most {MAX_KILLS} kills, not {kills}")));
+    }
+    Ok(())
 }
 
 /// Explicit plans, with a finishing life after them when the last is not `finish` (§5.4; PROOF-124).

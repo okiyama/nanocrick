@@ -9,7 +9,10 @@
 
 use super::{Manifest, RecordCounts, WorldError, WorldParams};
 use crate::wire::record::{classify, from_bytes, is_sealed};
-use crate::wire::{AccountOpenPayload, Leg, LegPayload, RecordClass, RecordKind, RunConstants, RunParams, DAY_NS, DAY_S, LAYOUT_ID, MAX_AMOUNT, SECOND_NS};
+use crate::wire::{
+    dom, AccountOpenPayload, Leg, LegPayload, PaymentPayload, RecordClass, RecordKind, RunConstants, RunParams, DAY_NS, DAY_S, LAYOUT_ID, MAX_AMOUNT,
+    MAX_CYCLE_DAY, SECOND_NS,
+};
 use nanocrick::WireRecord;
 use nc_abi::{status, NC_RECFLAG_CRC_PRESENT};
 use sha2::{Digest, Sha256};
@@ -18,17 +21,17 @@ use std::fs::File;
 use std::io::{BufReader, ErrorKind, Read};
 use std::path::Path;
 
-/// A well-formed property by its number in §7, 1 to 16, and the position of §7.1.
+/// A well-formed property by its number in §7, 1 to 18, and the position of §7.1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Broken {
-    /// 1 to 16 for W1 to W16.
+    /// 1 to 18 for W1 to W18.
     pub property: u8,
     /// `None` for W1 and W16 (WORLD-110, WORLD-224).
     pub position: Option<u64>,
 }
 
 /// Every property the stream file `ingress` breaks, in ascending order; empty means well formed.
-/// 66, 74 (§7; WORLD-106 to WORLD-129, WORLD-223 to WORLD-225).
+/// 66, 74 (§7; WORLD-106 to WORLD-129, WORLD-223 to WORLD-225, WORLD-281 to WORLD-286, WORLD-312).
 ///
 /// A manifest the reader would refuse, which only a caller that builds one by hand can have, is 65 when
 /// its parameters give no slot plan or no boundaries.
@@ -101,13 +104,13 @@ struct Checker<'a> {
     /// `k` of the last boundary.
     last_boundary: u64,
     /// Entry `p - 1` is property `p`.
-    broken: [Option<Broken>; 16],
+    broken: [Option<Broken>; 18],
 
     counts: RecordCounts,
     /// The two records before this one, latest first.
     before: [Option<(WireRecord, RecordClass)>; 2],
     /// The timestamp and place of the last record that is not of an unknown kind (W15).
-    last_place: Option<(u64, (u8, u32))>,
+    last_place: Option<(u64, (u8, u32, u16))>,
     message: Option<Message>,
     messages: u64,
     /// Requests so far, by account (W10).
@@ -116,6 +119,13 @@ struct Checker<'a> {
     requests: BTreeMap<u32, Request>,
     /// The first `mcc` of each merchant (W13).
     mccs: BTreeMap<u32, u16>,
+    /// Entry `e` is the number of TICKs up to the one that ends the first closing day of cycle day `e` in the
+    /// range, `None` where the range has no such day (W18).
+    ticks_to_close: [Option<u64>; MAX_CYCLE_DAY as usize + 1],
+    /// The cycle day of each account's first opening (W18).
+    cycle_days: BTreeMap<u32, u8>,
+    /// Payments so far, by account (W17).
+    payments_of: BTreeMap<u32, u64>,
 }
 
 impl<'a> Checker<'a> {
@@ -138,12 +148,19 @@ impl<'a> Checker<'a> {
             return Err(refuse("settlement_period_s".into()));
         }
         let period_ns = u64::from(period) * SECOND_NS;
+        // Every day of the month from 1 to 28 that the range has at all is among its first 31 days.
+        let mut ticks_to_close = [None; MAX_CYCLE_DAY as usize + 1];
+        for d in 0..plan.params().days.min(31) {
+            if let Some(ticks) = ticks_to_close.get_mut(usize::from(dom(params.start_date + d))) {
+                ticks.get_or_insert(u64::from(d + 1) * u64::from(DAY_S / period) + 1);
+            }
+        }
         Ok(Checker {
             params,
             period_ns,
             last_boundary: (plan.end_ns() - plan.start_ns()) / period_ns,
             plan,
-            broken: [None; 16],
+            broken: [None; 18],
             counts: RecordCounts::default(),
             before: [None, None],
             last_place: None,
@@ -152,6 +169,9 @@ impl<'a> Checker<'a> {
             requests_of: BTreeMap::new(),
             requests: BTreeMap::new(),
             mccs: BTreeMap::new(),
+            ticks_to_close,
+            cycle_days: BTreeMap::new(),
+            payments_of: BTreeMap::new(),
         })
     }
 
@@ -181,9 +201,19 @@ impl<'a> Checker<'a> {
         self.messages(r, class, i);
         if let RecordClass::Data(kind) = class {
             self.expect(self.is_addressed_right(r, kind), 11, i);
-            self.world_values(r, kind, i);
-            if kind == RecordKind::Clearing {
-                self.clearing(r, i);
+            match kind {
+                RecordKind::AccountOpen => {
+                    self.credit_terms(r, i);
+                    if let Some(account) = self.plan.account_of_auth(r.domain_id) {
+                        self.cycle_days.entry(account).or_insert(AccountOpenPayload(&r.payload).cycle_day());
+                    }
+                }
+                RecordKind::AuthDecide | RecordKind::AuthRecord => self.sale(r, i),
+                RecordKind::Clearing => {
+                    self.sale(r, i);
+                    self.clearing(r, i);
+                }
+                RecordKind::Payment => self.payment(r, i),
             }
         }
         if is_data(class) {
@@ -207,7 +237,7 @@ impl<'a> Checker<'a> {
             RecordClass::Data(RecordKind::AuthDecide) => &mut c.auth_decide,
             RecordClass::Data(RecordKind::AuthRecord) => &mut c.auth_record,
             RecordClass::Data(RecordKind::Clearing) => &mut c.clearing,
-            RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: count a PAYMENT"),
+            RecordClass::Data(RecordKind::Payment) => &mut c.payment,
             RecordClass::Other => &mut c.other,
         } += 1;
     }
@@ -319,10 +349,14 @@ impl<'a> Checker<'a> {
     }
 
     /// W11, for one leg.
-    // @spec NC-GYM-CARD-WORLD-123, NC-GYM-CARD-WORLD-225
+    // @spec NC-GYM-CARD-WORLD-123, NC-GYM-CARD-WORLD-225, NC-GYM-CARD-WORLD-281
     fn is_addressed_right(&self, r: &WireRecord, kind: RecordKind) -> bool {
         if kind == RecordKind::AccountOpen {
             return self.plan.account_of_auth(r.domain_id).is_some();
+        }
+        if kind == RecordKind::Payment {
+            let account = self.plan.account_of_auth(PaymentPayload(&r.payload).account_slot());
+            return account.is_some_and(|a| r.domain_id == self.plan.ledger(a));
         }
         let leg = Leg::read(r);
         let slot = if kind == RecordKind::AuthDecide { leg.account_slot } else { leg.approval_slot };
@@ -333,28 +367,31 @@ impl<'a> Checker<'a> {
                 .is_some_and(|a| self.plan.request_in_block(a, leg.approval_slot).is_some() && leg.issuer == self.plan.issuer_of(a))
     }
 
-    /// W13, for one leg.
-    // @spec NC-GYM-CARD-WORLD-125, NC-GYM-CARD-WORLD-126, NC-GYM-CARD-WORLD-225
-    fn world_values(&mut self, r: &WireRecord, kind: RecordKind, i: u64) {
+    /// W13, for one `ACCOUNT_OPEN` leg.
+    // @spec NC-GYM-CARD-WORLD-125, NC-GYM-CARD-WORLD-225
+    fn credit_terms(&mut self, r: &WireRecord, i: u64) {
         let p = self.params;
-        let holds = if kind == RecordKind::AccountOpen {
-            let limit = r.primary_value;
-            let given = |low: i64, high: i64| (low..=high).contains(&limit) && limit.wrapping_sub(low).checked_rem(p.limit_step) == Some(0);
-            p.limit_bands.iter().any(|b| given(b.low, b.high))
-                && (p.cycle_day_min..=p.cycle_day_max).contains(&AccountOpenPayload(&r.payload).cycle_day())
-        } else {
-            let leg = Leg::read(r);
-            leg.merchant < p.merchants
-                && p.categories.iter().any(|c| c.code == leg.mcc)
-                && *self.mccs.entry(leg.merchant).or_insert(leg.mcc) == leg.mcc
-        };
+        let limit = r.primary_value;
+        let given = |low: i64, high: i64| (low..=high).contains(&limit) && limit.wrapping_sub(low).checked_rem(p.limit_step) == Some(0);
+        let holds = p.limit_bands.iter().any(|b| given(b.low, b.high))
+            && (p.cycle_day_min..=p.cycle_day_max).contains(&AccountOpenPayload(&r.payload).cycle_day());
+        self.expect(holds, 13, i);
+    }
+
+    /// W13, for one leg of a request or a clearing.
+    // @spec NC-GYM-CARD-WORLD-126, NC-GYM-CARD-WORLD-225
+    fn sale(&mut self, r: &WireRecord, i: u64) {
+        let (p, leg) = (self.params, Leg::read(r));
+        let holds = leg.merchant < p.merchants
+            && p.categories.iter().any(|c| c.code == leg.mcc)
+            && *self.mccs.entry(leg.merchant).or_insert(leg.mcc) == leg.mcc;
         self.expect(holds, 13, i);
     }
 
     /// W14, for one `CLEARING` leg.
     // @spec NC-GYM-CARD-WORLD-127, NC-GYM-CARD-WORLD-225
     fn clearing(&mut self, r: &WireRecord, i: u64) {
-        // FORK: a request whose own message holds this leg counts as earlier (W9 is broken either way).
+        // A request whose own message holds this leg counts as earlier (§7.1).
         let holds = self.requests.get_mut(&Leg::read(r).approval_slot).is_some_and(|q| {
             let first = !std::mem::replace(&mut q.cleared, true);
             first && q.timestamp_ns < r.timestamp_ns && q.amount == r.primary_value && q.payload == r.payload
@@ -362,18 +399,41 @@ impl<'a> Checker<'a> {
         self.expect(holds, 14, i);
     }
 
+    /// W17 and W18, for one `PAYMENT` leg, a kind that only rules version 2 has. A leg whose `account_slot` is
+    /// no AUTH slot is left to W11.
+    // @spec NC-GYM-CARD-WORLD-283, NC-GYM-CARD-WORLD-284, NC-GYM-CARD-WORLD-285, NC-GYM-CARD-WORLD-286
+    fn payment(&mut self, r: &WireRecord, i: u64) {
+        let payload = PaymentPayload(&r.payload);
+        let Some(account) = self.plan.account_of_auth(payload.account_slot()) else { return };
+        let made = self.payments_of.entry(account).or_insert(0);
+        let expected = *made;
+        *made += 1;
+        self.expect(u64::from(payload.payment_number()) == expected, 17, i);
+
+        let holds = match self.cycle_days.get(&account) {
+            None => false,
+            // A cycle day no month is sure to have is W13's business: only the place after the opening counts.
+            Some(day) if !(1..=MAX_CYCLE_DAY).contains(day) => true,
+            Some(&day) => self.ticks_to_close[usize::from(day)].is_some_and(|ticks| self.counts.tick >= ticks),
+        };
+        self.expect(holds, 18, i);
+    }
+
     /// W15. A record of no known kind is skipped as if absent.
     // @spec NC-GYM-CARD-WORLD-128
     fn order(&mut self, r: &WireRecord, class: RecordClass, i: u64) {
         let approval_slot = || LegPayload(&r.payload).approval_slot();
         let place = match class {
-            RecordClass::Tick => (0, 0),
-            RecordClass::Checkpoint => (1, 0),
-            RecordClass::Data(RecordKind::AccountOpen) => (2, r.domain_id),
-            RecordClass::Data(RecordKind::AuthDecide | RecordKind::AuthRecord) => (3, approval_slot()),
-            RecordClass::Data(RecordKind::Clearing) => (4, approval_slot()),
-            RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: the place of a PAYMENT"),
-            RecordClass::EndOfStream => (5, 0),
+            RecordClass::Tick => (0, 0, 0),
+            RecordClass::Checkpoint => (1, 0, 0),
+            RecordClass::Data(RecordKind::AccountOpen) => (2, r.domain_id, 0),
+            RecordClass::Data(RecordKind::AuthDecide | RecordKind::AuthRecord) => (3, approval_slot(), 0),
+            RecordClass::Data(RecordKind::Clearing) => (4, approval_slot(), 0),
+            RecordClass::Data(RecordKind::Payment) => {
+                let payload = PaymentPayload(&r.payload);
+                (5, payload.account_slot(), payload.payment_number())
+            }
+            RecordClass::EndOfStream => (6, 0, 0),
             RecordClass::Other => return,
         };
         let holds = self.last_place.is_none_or(|(t, before)| t != r.timestamp_ns || before <= place);
@@ -405,14 +465,16 @@ impl<'a> Checker<'a> {
     }
 
     /// W16.
-    // @spec NC-GYM-CARD-WORLD-129, NC-GYM-CARD-WORLD-224
+    // @spec NC-GYM-CARD-WORLD-129, NC-GYM-CARD-WORLD-224, NC-GYM-CARD-WORLD-282
     fn derived_lines_follow(&self, manifest: &Manifest) -> bool {
+        // FORK: `requests_expected_approved = clearings + clearings_beyond_range`, true of every well-formed stream as it is first written, is not judged (§7.2).
         let world = &manifest.world;
         manifest.statements_per_account == self.plan.statements()
             && manifest.slot_count == self.plan.slot_count()
             && world.requests == self.counts.auth_decide
             && world.requests_expected_approved.checked_add(world.requests_expected_declined) == Some(world.requests)
             && world.clearings == self.counts.clearing
+            && (self.plan.rules_version() != 2 || world.payments == self.counts.payment)
     }
 }
 
@@ -429,7 +491,7 @@ fn fields_are_right(r: &WireRecord, class: RecordClass) -> bool {
     unused_are_zero
         && match class {
             RecordClass::Data(RecordKind::AccountOpen) => is_normal && AccountOpenPayload(&r.payload).reserved_is_zero(),
-            RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: the fields of a PAYMENT"),
+            RecordClass::Data(RecordKind::Payment) => is_normal && PaymentPayload(&r.payload).reserved_is_zero(),
             RecordClass::Data(_) => is_normal && LegPayload(&r.payload).reserved_is_zero(),
             RecordClass::Other => false,
             RecordClass::Tick | RecordClass::Checkpoint | RecordClass::EndOfStream => {

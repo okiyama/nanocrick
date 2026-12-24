@@ -4,8 +4,8 @@
 //! `SETTLE` and `STMT` ids below are facets of `NC-GYM-CARD-RULES`.
 
 use crate::wire::{
-    day_of, dom, flags, legs, log_entry, response, state, ApprovalSlot, AuthSlot, LedgerSlot, RunConstants, StatementSlot, WorldSlot,
-    ACCOUNT_IS_OPEN, LOG_ENTRIES, STATEMENT_IS_CUT,
+    day_of, dom, flags, legs, log_entry, response, state, statement_flags, ApprovalSlot, AuthSlot, LedgerSlot, RunConstants, StatementSlot,
+    WorldSlot, ACCOUNT_IS_OPEN, ACCOUNT_IS_PAST_DUE, LOG_ENTRIES, MAX_AMOUNT, MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, STATEMENT_IS_CUT,
 };
 use nanocrick::{SlotRef, StateTable, TickHandler};
 
@@ -13,7 +13,7 @@ use nanocrick::{SlotRef, StateTable, TickHandler};
 const MIN_DAYS_TO_PAY: u32 = 21;
 
 /// Performs `rules-design.md` §6 at every accepted TICK. It holds the run constants and no variable, so
-/// its writes are a function of the TICK's timestamp and the table (§4.2; TICK-001 to TICK-016; facets
+/// its writes are a function of the TICK's timestamp and the table (§4.2; TICK-001 to TICK-023; facets
 /// `SETTLE` and `STMT` of the rules leaf).
 #[derive(Clone, Debug)]
 pub struct Settlement {
@@ -30,7 +30,7 @@ impl Settlement {
 impl TickHandler for Settlement {
     /// Panics on the two bounds of §4.3, before it writes a byte, and on nothing else (TICK-011, TICK-012,
     /// TICK-014, TICK-015). `tick_id` is not used (TICK-006).
-    // @spec NC-GYM-CARD-ENGINE-TICK-001, NC-GYM-CARD-ENGINE-TICK-002, NC-GYM-CARD-ENGINE-TICK-003, NC-GYM-CARD-ENGINE-TICK-004, NC-GYM-CARD-ENGINE-TICK-006, NC-GYM-CARD-ENGINE-TICK-007, NC-GYM-CARD-ENGINE-TICK-008, NC-GYM-CARD-ENGINE-TICK-009, NC-GYM-CARD-ENGINE-TICK-010, NC-GYM-CARD-ENGINE-TICK-013, NC-GYM-CARD-ENGINE-TICK-014, NC-GYM-CARD-ENGINE-TICK-015, NC-GYM-CARD-ENGINE-TICK-016, NC-GYM-CARD-ENGINE-TICK-017
+    // @spec NC-GYM-CARD-ENGINE-TICK-001, NC-GYM-CARD-ENGINE-TICK-002, NC-GYM-CARD-ENGINE-TICK-003, NC-GYM-CARD-ENGINE-TICK-004, NC-GYM-CARD-ENGINE-TICK-006, NC-GYM-CARD-ENGINE-TICK-007, NC-GYM-CARD-ENGINE-TICK-008, NC-GYM-CARD-ENGINE-TICK-009, NC-GYM-CARD-ENGINE-TICK-010, NC-GYM-CARD-ENGINE-TICK-013, NC-GYM-CARD-ENGINE-TICK-014, NC-GYM-CARD-ENGINE-TICK-015, NC-GYM-CARD-ENGINE-TICK-016, NC-GYM-CARD-ENGINE-TICK-017, NC-GYM-CARD-ENGINE-TICK-018, NC-GYM-CARD-ENGINE-TICK-019
     // @spec NC-GYM-CARD-RULES-SETTLE-001, NC-GYM-CARD-RULES-SETTLE-002, NC-GYM-CARD-RULES-SETTLE-003, NC-GYM-CARD-RULES-SETTLE-004, NC-GYM-CARD-RULES-SETTLE-005, NC-GYM-CARD-RULES-SETTLE-006
     fn on_tick(&mut self, _tick_id: u64, timestamp_ns: u64, state: &StateTable) {
         let step = Step { k: &self.constants, table: state, now: timestamp_ns };
@@ -70,6 +70,11 @@ impl<'a> Step<'a> {
         ApprovalSlot(self.table.slot(self.k.approval(account, request)))
     }
 
+    /// Whether the run follows rules version 2. Where it does not, no field of version 2 is read or written.
+    fn has_payments(&self) -> bool {
+        self.k.rules_version() == 2
+    }
+
     /// The settlement step of an effective TICK in the order of `rules-design.md` §6.1; `last` is
     /// `WORLD.last_settle_ns` before it.
     // @spec NC-GYM-CARD-RULES-SETTLE-007, NC-GYM-CARD-RULES-SETTLE-008, NC-GYM-CARD-RULES-SETTLE-009, NC-GYM-CARD-RULES-SETTLE-010, NC-GYM-CARD-RULES-SETTLE-011, NC-GYM-CARD-RULES-SETTLE-057
@@ -83,8 +88,14 @@ impl<'a> Step<'a> {
         for account in 0..self.k.accounts() {
             breaks = breaks.wrapping_add(u32::from(self.close_window(account)));
             self.settle_approvals(account);
+            if self.has_payments() {
+                self.credit_payments(account);
+            }
         }
         for day in closed.start..closed.end {
+            if self.has_payments() {
+                self.test_due_day(day);
+            }
             self.close_day(day);
         }
         for account in 0..self.k.accounts() {
@@ -163,6 +174,36 @@ impl<'a> Step<'a> {
         }
     }
 
+    /// The credit of the payments taken in the window (§6.5), whatever the account's status and balance.
+    // @spec NC-GYM-CARD-ENGINE-TICK-020, NC-GYM-CARD-ENGINE-TICK-021, NC-GYM-CARD-RULES-SETTLE-060, NC-GYM-CARD-RULES-SETTLE-061, NC-GYM-CARD-RULES-SETTLE-062, NC-GYM-CARD-RULES-SETTLE-063, NC-GYM-CARD-RULES-SETTLE-064, NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-WIRE-023, NC-GYM-CARD-RULES-WIRE-126
+    fn credit_payments(&self, account: u32) {
+        let mut ledger = self.ledger(account);
+        // Below 2^48, so the cast keeps the value.
+        let paid = ledger.payments_window() as i64;
+        if paid == 0 {
+            return;
+        }
+        ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));
+        ledger.set_cycle_payments(ledger.cycle_payments().wrapping_add(paid));
+        ledger.set_payments_window(0);
+    }
+
+    /// The due tests of one closed day (§6.5): marks each account whose last statement is due on it and whose
+    /// credits since are below the minimum payment. Before the day's cycle closes, which copy and clear the mark.
+    // @spec NC-GYM-CARD-ENGINE-TICK-022, NC-GYM-CARD-ENGINE-TICK-023, NC-GYM-CARD-RULES-STMT-045, NC-GYM-CARD-RULES-STMT-046, NC-GYM-CARD-RULES-STMT-047, NC-GYM-CARD-RULES-STMT-048, NC-GYM-CARD-RULES-STMT-049, NC-GYM-CARD-RULES-STMT-050, NC-GYM-CARD-RULES-STMT-051, NC-GYM-CARD-RULES-STMT-052
+    fn test_due_day(&self, day: u32) {
+        for account in 0..self.k.accounts() {
+            let mut ledger = self.ledger(account);
+            let Some(last) = u32::from(ledger.cycles_closed()).checked_sub(1) else {
+                continue;
+            };
+            let statement = self.statement(account, last);
+            if statement.due_day() == day && ledger.cycle_payments() < i64::from(statement.minimum_due()) {
+                ledger.set_past_due(ACCOUNT_IS_PAST_DUE);
+            }
+        }
+    }
+
     /// The cycle closes of one closed day (§6.4). An account that has all its `C` statements closes no cycle.
     // @spec NC-GYM-CARD-RULES-STMT-010, NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-006, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-011
     fn close_day(&self, day: u32) {
@@ -192,6 +233,9 @@ impl<'a> Step<'a> {
         statement.set_purchase_count(ledger.cycle_purchase_count());
         statement.set_cycle_index(c);
         statement.set_status(STATEMENT_IS_CUT);
+        if self.has_payments() {
+            close_payments(&mut statement, &mut ledger);
+        }
         ledger.set_cycle_purchases(0);
         ledger.set_cycle_purchase_count(0);
         ledger.set_cycles_closed(c.wrapping_add(1));
@@ -253,6 +297,27 @@ fn post(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRe
     ledger.set_cycle_purchases(ledger.cycle_purchases().wrapping_add(i64::from(amount)));
     ledger.set_cycle_purchase_count(ledger.cycle_purchase_count().wrapping_add(1));
     true
+}
+
+/// What version 2 adds to a cycle close (§6.4), after the statement has its new balance.
+// @spec NC-GYM-CARD-RULES-STMT-036, NC-GYM-CARD-RULES-STMT-037, NC-GYM-CARD-RULES-STMT-040, NC-GYM-CARD-RULES-STMT-041, NC-GYM-CARD-RULES-STMT-042, NC-GYM-CARD-RULES-STMT-043, NC-GYM-CARD-RULES-STMT-044
+fn close_payments(statement: &mut StatementSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRef<'_>>) {
+    statement.set_payments(ledger.cycle_payments());
+    statement.set_minimum_due(minimum_payment(statement.new_balance()));
+    statement.set_flags(if ledger.past_due() == ACCOUNT_IS_PAST_DUE { statement_flags::PAST_DUE } else { 0 });
+    ledger.set_cycle_payments(0);
+    ledger.set_past_due(0);
+}
+
+/// The minimum payment for a statement's new balance (§6.5): the greater of the floor and 1%, but never above
+/// the balance or the greatest amount of one payment, and 0 when nothing is owed.
+// @spec NC-GYM-CARD-RULES-STMT-038, NC-GYM-CARD-RULES-STMT-039
+fn minimum_payment(balance: i64) -> u32 {
+    if balance <= 0 {
+        return 0;
+    }
+    // At most `MAX_AMOUNT`, so the cast keeps the value.
+    (balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR).min(balance).min(MAX_AMOUNT) as u32
 }
 
 /// The first day at least 21 days after the cut that falls on the account's due day of the month (§6.4).

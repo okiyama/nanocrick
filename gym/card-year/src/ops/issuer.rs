@@ -16,7 +16,7 @@ pub const OWNED_SLOT_BYTES: u64 = 0x0000_0000_FFFF_FFFF;
 /// Scratch bytes the operator owns (§3; OPS-005).
 pub const OWNED_SCRATCH_BYTES: u32 = 0;
 
-/// Performs every slot write of intake and takes the credit decision (§3.3; OPS-016 to OPS-026, OPS-035, OPS-036; facet `AUTH` of the rules leaf).
+/// Performs every slot write of intake on AUTH and APPROVAL and takes the credit decision (§3.3; OPS-016 to OPS-026, OPS-035, OPS-036, OPS-042, OPS-043; facet `AUTH` of the rules leaf).
 #[derive(Clone, Debug)]
 pub struct CardIssuer {
     constants: RunConstants,
@@ -136,14 +136,14 @@ impl Operator for CardIssuer {
             algebra: Algebra::default(),
         }
     }
-    // @spec NC-GYM-CARD-ENGINE-OPS-024, NC-GYM-CARD-ENGINE-OPS-025, NC-GYM-CARD-ENGINE-OPS-026, NC-GYM-CARD-ENGINE-OPS-027, NC-GYM-CARD-ENGINE-OPS-028, NC-GYM-CARD-ENGINE-OPS-029, NC-GYM-CARD-ENGINE-OPS-030, NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-OPS-033, NC-GYM-CARD-ENGINE-OPS-034, NC-GYM-CARD-ENGINE-OPS-035, NC-GYM-CARD-ENGINE-OPS-036, NC-GYM-CARD-RULES-AUTH-048
+    // @spec NC-GYM-CARD-ENGINE-OPS-024, NC-GYM-CARD-ENGINE-OPS-025, NC-GYM-CARD-ENGINE-OPS-026, NC-GYM-CARD-ENGINE-OPS-027, NC-GYM-CARD-ENGINE-OPS-028, NC-GYM-CARD-ENGINE-OPS-029, NC-GYM-CARD-ENGINE-OPS-030, NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-OPS-033, NC-GYM-CARD-ENGINE-OPS-034, NC-GYM-CARD-ENGINE-OPS-035, NC-GYM-CARD-ENGINE-OPS-036, NC-GYM-CARD-ENGINE-OPS-042, NC-GYM-CARD-ENGINE-OPS-043, NC-GYM-CARD-ENGINE-OPS-044, NC-GYM-CARD-RULES-AUTH-048, NC-GYM-CARD-RULES-AUTH-052, NC-GYM-CARD-RULES-WIRE-114
     fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
         match RecordKind::from_code(rec.category_code, self.constants.rules_version()) {
             Some(RecordKind::AccountOpen) => self.open(rec, slot),
             Some(RecordKind::AuthDecide) => self.decide(rec, slot),
             Some(RecordKind::AuthRecord) => self.record(rec, slot),
             Some(RecordKind::Clearing) => self.clear(rec, slot),
-            // `Payment` until version 2 takes it here, as version 1 treats a code without a kind.
+            // A payment has had its whole effect in `card.network`.
             Some(RecordKind::Payment) | None => DROP,
         }
     }

@@ -71,6 +71,7 @@ fn every_measurement_is_made_over_a_small_stream_and_written_with_its_conditions
     let dir = scratch("real");
     let args = MeasureArgs {
         results: dir.join("RESULTS.md"),
+        world: None,
         lock: Some(dir.join("measure.lock")),
         // The test judges no speed, so any load will do.
         max_load_hundredths: Some(u32::MAX),

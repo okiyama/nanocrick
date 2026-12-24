@@ -166,7 +166,7 @@ pub struct RunConstants {
 impl RunConstants {
     /// Checks the parameters and derives the constants (§2.1, §2.4; WIRE-001 to WIRE-010, WIRE-030).
     /// The first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `RUN_TAG`, `slot_count` is returned.
-    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010
+    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-124
     pub fn new(params: &RunParams) -> Result<RunConstants, ParamError> {
         let p = *params;
         let refuse = |name, message| Err(ParamError { name, message });
@@ -229,6 +229,7 @@ impl RunConstants {
         self.params.approvals
     }
     /// `R`, the rules version the run follows.
+    // @spec NC-GYM-CARD-RULES-WIRE-013
     #[inline]
     pub const fn rules_version(&self) -> u32 {
         self.params.rules_version

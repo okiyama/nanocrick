@@ -3,7 +3,7 @@
 
 use crate::proof::ProofError;
 
-/// The least number of timed runs behind a reported number (PROOF-385).
+/// The least number of timed runs behind a number reported over `slice`, and the number made without `--runs` (PROOF-385).
 pub const MIN_RUNS: u32 = 3;
 
 /// The sample of rank `n·p` rounded up in ascending order, `p` in thousandths; the samples come in any order.
@@ -36,8 +36,13 @@ impl Spread {
     /// Over one value per run. An error for fewer than [`MIN_RUNS`].
     // @spec NC-GYM-CARD-PROOF-385, NC-GYM-CARD-PROOF-519
     pub fn of(values: &[u64]) -> Result<Spread, ProofError> {
-        if values.len() < MIN_RUNS as usize {
-            return Err(ProofError::new(70, format!("a number needs at least {MIN_RUNS} runs, not {}", values.len())));
+        Spread::over(values, MIN_RUNS)
+    }
+    /// Over one value per run. An error for fewer than `least`, and for none.
+    // @spec NC-GYM-CARD-PROOF-519, NC-GYM-CARD-PROOF-672
+    pub fn over(values: &[u64], least: u32) -> Result<Spread, ProofError> {
+        if values.len() < least as usize {
+            return Err(ProofError::new(70, format!("a number needs at least {least} runs, not {}", values.len())));
         }
         Ok(Spread { median: percentile(values, 500)?, min: percentile(values, 0)?, max: percentile(values, 1_000)?, runs: values.len() as u32 })
     }
