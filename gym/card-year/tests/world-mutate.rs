@@ -2,7 +2,10 @@
 //! `mutate` on a generated stream, judged by the stream checker. The reference stream is the one whose mutated
 //! digest `tests/world-gen.rs` holds. The tests of every edit's exact bytes stand beside the module.
 
-use nc_gym_card::world::{check, generate, mutate, MutationRequest, WorldParams, MUTATION_KINDS};
+use nc_gym_card::world::{
+    check, generate, manifest_for_edited, mutate, MutationRequest, RecordCountChoice, WorldParams, MUTATION_KINDS,
+};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// The column "Breaks" of `world-design.md` §8.3, by kind number.
@@ -71,4 +74,59 @@ fn the_mutated_reference_stream_breaks_every_property_a_kind_is_aimed_at() {
     named.sort_unstable();
     named.dedup();
     assert!(named.iter().all(|w| broken.contains(w)), "{broken:?} without one of {named:?}");
+}
+
+/// Makes `path` a stream that is replaced while it is read: who opens it first reads `first` to its end, and by
+/// then the name stands for a file that holds `second`. The first is a pipe, so its reader has it open before
+/// the exchange, and it does not see the end of the bytes before the exchange is done.
+fn replaced_while_read(path: &Path, first: &[u8], second: &[u8]) {
+    std::fs::remove_file(path).expect("the stream that stood there");
+    let made = std::process::Command::new("mkfifo").arg(path).status().expect("mkfifo");
+    assert!(made.success(), "mkfifo {}", path.display());
+    let next = path.with_extension("next");
+    std::fs::write(&next, second).expect("the second stream");
+    let (path, first) = (path.to_path_buf(), first.to_vec());
+    std::thread::spawn(move || {
+        // Opening a pipe for writing waits for its reader.
+        let mut pipe = std::fs::OpenOptions::new().write(true).open(&path).expect("the pipe");
+        std::fs::rename(&next, &path).expect("the exchange");
+        pipe.write_all(&first).expect("the reader takes every byte");
+    });
+}
+
+/// The reference stream in `root/base`, its bytes, and those of a stream of the same length that differs in every record.
+fn two_streams(root: &Path) -> (PathBuf, Vec<u8>, Vec<u8>) {
+    let base = root.join("base");
+    generate_reference(&base);
+    let first = std::fs::read(base.join("ingress.bin")).expect("the base stream");
+    // Another `domain_id`: `mutate` finds messages by their payload, so it would edit this stream as readily.
+    let second = first.chunks(128).flat_map(|r| [&r[..16], &[7; 4], &r[20..]].concat()).collect();
+    (base, first, second)
+}
+
+// @spec NC-GYM-CARD-WORLD-320
+#[test]
+fn a_base_stream_replaced_after_mutate_opened_it_changes_nothing_in_what_mutate_writes() {
+    let root = fresh("replaced-base");
+    let (base, first, second) = two_streams(&root);
+    let request = MutationRequest { seed: 3, kinds: vec![("swap_legs".to_string(), 2), ("control_nonzero".to_string(), 1)] };
+    let expected = mutate(&base, &root.join("expected"), &request).expect("mutate");
+    replaced_while_read(&base.join("ingress.bin"), &first, &second);
+    let found = mutate(&base, &root.join("found"), &request).expect("the bytes that were read match the manifest");
+    let stream = |dir: &str| std::fs::read(root.join(dir).join("ingress.bin")).expect("a mutated stream");
+    assert!(stream("found") == stream("expected"), "the mutated bytes are not those that were hashed");
+    assert_eq!(found, expected);
+}
+
+// @spec NC-GYM-CARD-WORLD-320
+#[test]
+fn an_edited_stream_replaced_after_it_was_opened_is_described_by_the_bytes_that_were_read() {
+    let root = fresh("replaced-edited");
+    let (dir, first, _) = two_streams(&root);
+    let base = nc_gym_card::world::Manifest::read(&dir.join("ingress.manifest")).expect("the base manifest");
+    let expected = manifest_for_edited(&base, &dir, "same", RecordCountChoice::File).expect("described");
+    replaced_while_read(&dir.join("ingress.bin"), &first, &first[..3 * 128]);
+    let found = manifest_for_edited(&base, &dir, "same", RecordCountChoice::File).expect("described");
+    assert_eq!(found.records, expected.records, "the counts are not those of the bytes that were hashed");
+    assert_eq!(found, expected);
 }

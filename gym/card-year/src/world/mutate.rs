@@ -2,7 +2,7 @@
 //! `mutate` and its kinds (`world-design.md` §8, §11). The request type is in `request.rs`.
 
 use super::draw::{Concern, Draws};
-use super::files::{file_facts, inspect_target, write_manifest, FileFacts, Files, OsFiles, StreamWriter, Target};
+use super::files::{inspect_target, read_stream, write_manifest, FileFacts, Files, OsFiles, StreamWriter, Target};
 use super::{
     Applied, Derivation, Kind, Manifest, MutationRequest, RecordCounts, WorldError, WorldParams, GENERATOR_VERSION,
     MUTATION_KINDS,
@@ -11,8 +11,6 @@ use crate::run::files::{INGRESS, MANIFEST};
 use crate::wire::record::from_bytes;
 use crate::wire::RULES_VERSION;
 use nanocrick::WireRecord;
-use std::fs::File;
-use std::io::{BufReader, Read};
 use std::path::Path;
 
 mod edit;
@@ -130,12 +128,12 @@ pub(crate) fn mutate_with(
     request: &MutationRequest,
 ) -> Result<Manifest, WorldError> {
     let request = request.canonical()?;
-    let base = read_base_manifest(base_dir)?;
+    let (base, stream) = read_base(base_dir)?;
     match inspect_target(dir, &|found| is_requested(&base, &request, found))? {
         Target::Done(found) => return Ok(found),
         Target::Write => {}
     }
-    let mutated = mutate_records(&read_records(&base_dir.join(INGRESS))?, &base.params, &request)?;
+    let mutated = mutate_records(&stream, &base.params, &request)?;
 
     let mut out = StreamWriter::create(files, dir)?;
     for record in &mutated.records {
@@ -150,9 +148,9 @@ pub(crate) fn mutate_with(
     Ok(manifest)
 }
 
-/// The manifest of a base that §8.1, step 2 accepts.
-// @spec NC-GYM-CARD-WORLD-132
-fn read_base_manifest(base_dir: &Path) -> Result<Manifest, WorldError> {
+/// The manifest of a base that §8.1, step 2 accepts, and the records whose length and hash it was accepted for.
+// @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-320
+fn read_base(base_dir: &Path) -> Result<(Manifest, Vec<WireRecord>), WorldError> {
     let refuse = |why: &str| Err(WorldError::new(65, format!("the base {} {why}", base_dir.display())));
     let base = Manifest::read(&base_dir.join(MANIFEST))?;
     if base.kind() != Kind::WellFormed {
@@ -161,25 +159,12 @@ fn read_base_manifest(base_dir: &Path) -> Result<Manifest, WorldError> {
     if (base.generator_version, base.rules_version) != (GENERATOR_VERSION, RULES_VERSION) {
         return refuse("has another generator or rules version than this program");
     }
-    let facts = file_facts(&base_dir.join(INGRESS))?;
+    let (bytes, facts) = read_stream(&base_dir.join(INGRESS))?;
     if (facts.bytes, facts.sha256) != (base.ingress_bytes, base.ingress_sha256) {
         return refuse("has a stream that differs from its manifest in length or SHA-256");
     }
-    Ok(base)
-}
-
-fn read_records(path: &Path) -> Result<Vec<WireRecord>, WorldError> {
-    let failed = |e: std::io::Error| WorldError::new(74, format!("cannot read {}: {e}", path.display()));
-    let file = File::open(path).map_err(failed)?;
-    let count = file.metadata().map_err(failed)?.len() / 128;
-    let mut file = BufReader::new(file);
-    let mut records = Vec::with_capacity(count as usize);
-    let mut bytes = [0; 128];
-    for _ in 0..count {
-        file.read_exact(&mut bytes).map_err(failed)?;
-        records.push(from_bytes(&bytes));
-    }
-    Ok(records)
+    let records = bytes.as_chunks::<128>().0.iter().map(from_bytes).collect();
+    Ok((base, records))
 }
 
 /// What the applications of a request make of a base stream, before anything is written.

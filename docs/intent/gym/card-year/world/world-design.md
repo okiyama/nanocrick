@@ -283,7 +283,7 @@ A stream is two files in a run directory (`../engine/engine-design.md` §5.3): `
 2. Write the records to `ingress.bin.tmp`, sync it, rename it to `ingress.bin`, sync the directory.
 3. Write the manifest to `ingress.manifest.tmp`, sync it, rename it to `ingress.manifest`, sync the directory.
 
-So a manifest on disk means its stream is complete and durable. The temporary names are fixed, and a leftover from a killed process is overwritten. When a step fails, the function removes the temporary file it was writing, and the manifest if that already has its name, and fails with exit 74. The directory then holds no manifest, and an `ingress.bin` in it belongs to nothing.
+So a manifest on disk means its stream is complete and durable. The syncs cover the run directory and what it holds, not the entry of the run directory in its parent, nor any parent that step 1 creates. After a power loss a new run directory can therefore be absent although the call succeeded. The temporary names are fixed, and a leftover from a killed process is overwritten. When a step fails, the function removes the temporary file it was writing, and the manifest if that already has its name, and fails with exit 74. The directory then holds no manifest, and an `ingress.bin` in it belongs to nothing.
 
 The module makes every file operation of these steps through one internal seam, so a test can record their order and let any one of them fail.
 
@@ -297,7 +297,7 @@ The module makes every file operation of these steps through one internal seam, 
 | the requested one, but `ingress.bin` is missing or differs from it in length or SHA-256 | refuse, exit 65 |
 | the requested one, and `ingress.bin` matches it | do nothing and succeed |
 
-The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters and this program's generator and rules versions. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. The other lines are not compared: they follow from these, and `check` finds a manifest whose counts are wrong.
+The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters and this program's generator and rules versions. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. The other lines are not compared: they follow from these. §7.2 says which of them `check` verifies.
 
 **Order of refusals.** The first check that fails decides exit code and message:
 
@@ -309,6 +309,8 @@ The *requested* manifest is, for `generate`, one of kind `well-formed` with the 
 No file or directory is created, changed or removed before every check has passed.
 
 **Inputs.** A base or input file that a function must read and that does not exist is exit 66; one that exists and cannot be read is 74. A manifest that stands in the target directory without its `ingress.bin` is not a missing input but a damaged stream, hence the 65 in the table.
+
+`mutate` reads the base stream, and `manifest_for_edited` the edited one, once and whole into memory. The length and hash they compare or write, the records they edit and the records they count are all of those bytes, so a file replaced during the call cannot give a manifest that describes one stream and records that come from another.
 
 Generated streams are never committed to the repository.
 
@@ -450,6 +452,24 @@ W14 does not say that the cleared request was approved. That is a statement abou
 - **W15.** Each record is compared with the one directly before it when their timestamps are equal. A data record whose `category_code` is outside 1 to 4 is passed over as if it were absent, so its neighbours are compared with each other. Records with equal keys are in order. The two legs of a request therefore share a place; which comes first is W9's business. An `ACCOUNT_OPEN` is ordered by its `domain_id` as a number, whatever slot that names.
 
 **Positions.** The position reported with a property is the smallest `i` for which the records `0 … i` cannot be the beginning of any file that has this property. A record that breaks the property by itself is reported at its own position. A missing record is reported at the index at which it was expected, and that is the number of complete records when the file ends too early. W1 and W16 are statements about the whole and have no position.
+
+### 7.2 What `check` does not see
+
+`check` finds a stream that breaks a property. It does not find every stream that `generate` would not write.
+
+**Manifest lines.** `check` verifies `ingress_bytes`, `ingress_sha256`, every `records_…` line (W1), `statements_per_account`, `slot_count`, `requests`, `clearings` and the sum of `requests_expected_approved` and `requests_expected_declined` (W16). It does not verify:
+
+- **How that sum is split.** Which requests are approved is a statement about the rules. For a `well-formed` manifest, `card-year run` compares `requests_expected_approved` with the number of egress records (the end check `EgressRecords`, `../engine/engine-design.md` §5.5), which finds a wrong split with the right sum.
+- **`clearings_beyond_range`.** No command compares it with anything. In every manifest `generate` writes, `requests_expected_approved = clearings + clearings_beyond_range`, because each approved request is either cleared inside the range or counted there. W16 does not include this relation.
+- **`seed`, `generator_version` and `rules_version`.** A manifest that names another seed or version than the one that made the stream is well formed.
+
+**Streams.** With a manifest that has the length, hash and counts of the changed file, these changes break no property:
+
+- a clearing stamped at another time that leaves the order of the records, its window and its place after its request as they were;
+- a clearing left out, with the later messages renumbered;
+- another amount within `1 … MAX_AMOUNT` in all legs of one purchase, its clearing included.
+
+Against such a change stands `ingress_sha256`: under the original manifest the changed file breaks W1. `generate` does not run `check` on what it writes. That its bytes are the right ones is held by the digests of §3.4.
 
 ## 8. Adversarial Streams
 
