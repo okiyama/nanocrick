@@ -184,6 +184,10 @@ impl Bench {
     }
 
     fn build(&self, options: &Options, records: Vec<WireRecord>, hold_until: u64) -> Result<Pipeline, NcError> {
+        self.witnessed(options, records, hold_until).map(|(pipeline, _)| pipeline)
+    }
+
+    fn witnessed(&self, options: &Options, records: Vec<WireRecord>, hold_until: u64) -> Result<(Pipeline, Topology), NcError> {
         let ticks = self.ticks.clone();
         let handler = move |tick: u64, timestamp_ns: u64, _: &StateTable| ticks.lock().unwrap().push((tick, timestamp_ns));
         build_with(SLOTS, chain(&self.seen, hold_until), options, Path::new(BASE), self.seams(records), handler)
@@ -250,6 +254,25 @@ fn the_pipeline_has_the_layout_and_the_profile_of_the_card_year() {
         let bytes = bench.world.file(&path).unwrap();
         let header: SavepointHeader = bytemuck::pod_read_unaligned(&bytes[..128]);
         assert_eq!((header.profile_id, header.slot_count), (0x8020, SLOTS), "{}", path.display());
+    }
+}
+
+// That the builder obeys each value is what the tests around this one show.
+// @spec NC-GYM-CARD-PROOF-810
+#[test]
+fn the_witnessed_topology_is_what_the_builder_was_given_and_leaves_the_engines_defaults_open() {
+    let whole = Topology { partition: Some(vec![2, 1]), batch_size: Some(7), ring_capacity: Some(2), verify_ownership: true };
+    let default = Topology::default;
+    for asked in [
+        whole.clone(),
+        default(),
+        Topology { partition: whole.partition.clone(), ..default() },
+        Topology { batch_size: Some(7), ..default() },
+        Topology { ring_capacity: Some(2), ..default() },
+        Topology { verify_ownership: true, ..default() },
+    ] {
+        let (_, witnessed) = Bench::new().witnessed(&topology(asked.clone()), stream(), 0).unwrap();
+        assert_eq!(witnessed, asked);
     }
 }
 

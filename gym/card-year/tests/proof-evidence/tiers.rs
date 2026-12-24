@@ -168,7 +168,6 @@ fn each_suite_of_the_fast_tier_but_determinism_gives_its_cases_to_the_pool() {
 
 // @spec NC-GYM-CARD-PROOF-413
 #[test]
-#[ignore = "waits for lane proof-matrix: the suite determinism runs its cases in a loop"]
 fn every_suite_of_the_fast_tier_gives_its_cases_to_the_pool() {
     assert_eq!(suites_without_the_pool(), Vec::<&str>::new());
 }

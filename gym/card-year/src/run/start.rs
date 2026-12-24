@@ -5,7 +5,7 @@ use super::error::{refusal, SINK_MISSING};
 use super::files::{self, RECORD_BYTES};
 use super::lock::resolve;
 use super::outcome::{judge, read_end_facts};
-use super::{assemble, check_images, check_inputs, create_sinks, lock_dir};
+use super::{assemble_witnessed, check_images, check_inputs, create_sinks, lock_dir};
 use super::{Expected, Images, Options, Outcome, Seams, Wrappers};
 use nanocrick::savepoint::FsStorage;
 use nanocrick::{FileSink, FileSource, NcError};
@@ -45,7 +45,7 @@ pub fn start<W: Wrappers>(
         dlq: wrappers.dlq(FileSink::open_lazy(&dir.join(files::DLQ))?)?,
         storage: wrappers.storage(FsStorage)?,
     };
-    let pipeline = assemble(&manifest, options, &base, seams, |settlement| wrappers.tick(settlement))?;
+    let (pipeline, topology) = assemble_witnessed(&manifest, options, &base, seams, |settlement| wrappers.tick(settlement))?;
     // The names of the sinks are durable before a savepoint can count their records.
     create_sinks(&mut FsStorage, dir)?;
     let report = pipeline.run()?;
@@ -53,7 +53,7 @@ pub fn start<W: Wrappers>(
     let resume = observation.resume_point();
     let facts = read_end_facts(dir, options, expected, manifest.ingress_bytes / RECORD_BYTES)?;
     let verdict = judge(options, expected, &report, &resume, &facts);
-    Ok(Outcome { report, resume, verdict })
+    Ok(Outcome { report, topology, resume, verdict })
 }
 
 /// Step 8: with a valid image, both sinks must exist (RUN-112).

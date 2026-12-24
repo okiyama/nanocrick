@@ -5,7 +5,7 @@ use super::attack_cmd::failed_case;
 use super::epochs::Epochs;
 use super::fixtures::{fixture, hash_of_hex, make, read, Fixture, Stream};
 use super::rundir::{link_stream, seeded_kill_dir, KILLS};
-use super::{scale, ProofError, Scale, Suite, SuiteContext, SuiteReport};
+use super::{pool, scale, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::files::{INGRESS, MANIFEST};
 use crate::world::{generate, WorldParams};
 use nc_conformance::cell::{one_line, run_limited, time_limit};
@@ -74,7 +74,13 @@ pub fn same_run(first: &ProcessRun, second: &ProcessRun) -> Result<(), String> {
     if first.digest != second.digest {
         return Err("the digests differ".to_owned());
     }
-    let (a, b) = (&first.epochs.epochs, &second.epochs.epochs);
+    same_epochs(&first.epochs, &second.epochs)
+}
+
+/// Whether two runs left the same `epoch` lines apart from the life, at least one.
+// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-813
+pub(super) fn same_epochs(first: &Epochs, second: &Epochs) -> Result<(), String> {
+    let (a, b) = (&first.epochs, &second.epochs);
     if a.is_empty() || a.len() != b.len() {
         return Err(format!("{} and {} epoch lines; both need the same number, at least 1", a.len(), b.len()));
     }
@@ -101,15 +107,21 @@ pub fn same_kill_list(first: &[u8], second: &[u8]) -> Result<(), String> {
 /// Runs `card-year run --dir DIR` with further arguments and returns the digest it printed last. An exit
 /// code other than 0 and a missing digest line are errors.
 pub(super) fn run_command(binary: &Path, dir: &Path, further: &[String]) -> Result<[u8; 32], String> {
+    run_and_read(binary, dir, further).map(|(digest, _)| digest)
+}
+
+/// [`run_command`] with everything the command printed to stdout.
+pub(super) fn run_and_read(binary: &Path, dir: &Path, further: &[String]) -> Result<([u8; 32], String), String> {
     let mut command = Command::new(binary);
     command.arg("run").arg("--dir").arg(dir).args(further);
     let finished = run_limited(&mut command, Some(time_limit()?))?;
     if finished.status.code() != Some(0) {
         return Err(format!("{:?} ended with {}: {}", command, finished.status, one_line(&finished.stderr)));
     }
-    let stdout = String::from_utf8_lossy(&finished.stdout);
+    let stdout = String::from_utf8_lossy(&finished.stdout).into_owned();
     let digest = stdout.lines().last().and_then(|line| line.strip_prefix("digest")).and_then(|hex| hash_of_hex(hex.trim_start().as_bytes()));
-    digest.ok_or_else(|| format!("{command:?} printed no digest as its last line"))
+    let digest = digest.ok_or_else(|| format!("{command:?} printed no digest as its last line"))?;
+    Ok((digest, stdout))
 }
 
 /// An empty directory below the suite's scratch.
@@ -188,7 +200,7 @@ fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofErr
 
 /// `attack determinism` (PROOF-237 to PROOF-241, PROOF-478). Its assertions are `stream-repeats`,
 /// `seeds-differ`, `runs-agree` and `kill-lists-agree`. The source scan is a test of [`super::scan`].
-// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-PROOF-524
+// @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-413, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-PROOF-524
 pub fn determinism(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let mut report = SuiteReport::new(Suite::Determinism, context.scale);
     report.single_case = context.case.is_some();
@@ -207,8 +219,8 @@ pub fn determinism(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
             report.floor(&assertion(id), cases as u64);
         }
     }
-    for id in &ids {
-        let result = match case(id, context) {
+    for (id, ended) in pool::run_cases(ids.iter().collect(), |id: &String| (id, case(id, context))) {
+        let result = match ended {
             Ok(result) => result,
             Err(e) => {
                 failed_case(&mut report, id, &e);

@@ -17,7 +17,7 @@ pub mod outcome;
 pub mod sinks;
 pub mod start;
 
-pub use assemble::{assemble, Seams};
+pub use assemble::{assemble, assemble_witnessed, Seams};
 pub use constants::{run_constants, run_tag, tag_of_identity};
 pub use images::{check_images, Images};
 pub use inputs::check_inputs;

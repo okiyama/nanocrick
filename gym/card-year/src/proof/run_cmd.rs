@@ -12,7 +12,7 @@ use super::probe::{evaluated_less, Probe, ProbeOptions};
 use super::rundir::{self, DirOps, OsDir};
 use super::{generate_cmd, image, parent, schedule, CommandEnd, ProofError};
 use crate::run::error::IMAGE_UNTAGGED;
-use crate::run::{check_inputs, files, lock_dir, start, EndValue, Expected, Options, Outcome, ResumePoint, Verdict};
+use crate::run::{check_inputs, files, lock_dir, start, EndValue, Expected, Options, Outcome, ResumePoint, Topology, Verdict};
 use crate::wire::record;
 use crate::world::{Derivation, Kind, Manifest};
 use nanocrick::abi::status;
@@ -74,6 +74,18 @@ fn exists(path: &Path) -> Result<bool, ProofError> {
     }
 }
 
+/// The line that names a topology other than the engine's default one, `-` for each value left to the engine.
+// @spec NC-GYM-CARD-PROOF-811
+pub fn topology_line(topology: &Topology) -> Option<String> {
+    if *topology == Topology::default() {
+        return None;
+    }
+    let value = |v: Option<usize>| v.map_or("-".to_owned(), |v| v.to_string());
+    let partition = topology.partition.as_ref().map_or("-".to_owned(), |sizes| sizes.iter().map(usize::to_string).collect::<Vec<_>>().join(","));
+    let verified = if topology.verify_ownership { "on" } else { "off" };
+    Some(format!("topology   partition {partition}, batch {}, ring {}, ownership verification {verified}\n", value(topology.batch_size), value(topology.ring_capacity)))
+}
+
 /// Step 5 of §2.2: `export.bin`, the printed text and `digest.txt`, also when a check failed. Without a valid
 /// image it writes nothing; [`run_directory`] has counted that as a failed check.
 // @spec NC-GYM-CARD-PROOF-034, NC-GYM-CARD-PROOF-035, NC-GYM-CARD-PROOF-426
@@ -83,7 +95,7 @@ pub fn write_results(dir: &Path, finished: Finished, out: &mut dyn Write) -> Res
         let text = digest::summary(dir, &input)?;
         let path = dir.join(rundir::DIGEST);
         std::fs::write(&path, &text).map_err(|e| NcError::io(path.display(), e))?;
-        print(out, &text)?;
+        print(out, &(topology_line(&finished.outcome.topology).unwrap_or_default() + &text))?;
     }
     Ok(finished.end)
 }
