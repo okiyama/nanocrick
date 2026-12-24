@@ -104,12 +104,12 @@ const ALLOCATES: [&str; 25] = [
 ];
 
 /// What an operator may call besides its own functions: the language and core, and accessors of `SlotRef` views.
-const CORE_CALLS: [&str; 15] = [
+const CORE_CALLS: [&str; 17] = [
     "derive", "Some", "and_then", "contains", "default", "from", "is_some", "is_some_and", "max", "wrapping_add", "wrapping_sub", "AuthSlot",
-    "ApprovalSlot", "LegPayload", "AccountOpenPayload",
+    "ApprovalSlot", "LedgerSlot", "LegPayload", "AccountOpenPayload", "PaymentPayload",
 ];
 /// Functions of `wire` an operator may call, with the file whose text is scanned for them.
-const WIRE_CALLS: [(&str, &str); 10] = [
+const WIRE_CALLS: [(&str, &str); 12] = [
     ("src/wire/plan.rs", "open_ns"),
     ("src/wire/plan.rs", "end_ns"),
     ("src/wire/plan.rs", "account_of_auth"),
@@ -117,6 +117,8 @@ const WIRE_CALLS: [(&str, &str); 10] = [
     ("src/wire/plan.rs", "issuer_of"),
     ("src/wire/plan.rs", "stored_second"),
     ("src/wire/plan.rs", "rules_version"),
+    ("src/wire/plan.rs", "accounts"),
+    ("src/wire/plan.rs", "slots"),
     ("src/wire/record.rs", "from_code"),
     ("src/wire/record.rs", "code"),
     ("src/wire/record.rs", "addressed_to"),
