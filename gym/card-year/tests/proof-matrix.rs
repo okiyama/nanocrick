@@ -331,7 +331,6 @@ fn cut_statements(image: &Image, manifest: &Manifest) -> usize {
 
 // @spec NC-GYM-CARD-PROOF-531, NC-GYM-CARD-PROOF-532
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate proof-core"]
 fn a_mutated_fixture_keeps_its_base_inside_its_own_directory_and_writes_nowhere_else() {
     let around = scratch("base");
     let dir = around.join("run");
@@ -352,7 +351,6 @@ fn a_mutated_fixture_keeps_its_base_inside_its_own_directory_and_writes_nowhere_
 
 // @spec NC-GYM-CARD-PROOF-531
 #[test]
-#[ignore = "needs lanes world-params world-gen proof-core"]
 fn a_well_formed_fixture_has_no_base() {
     let s = stream("no-base", "short");
     assert_eq!(entries(&s.dir), BTreeSet::from([files::INGRESS.to_owned(), files::MANIFEST.to_owned()]));
@@ -360,7 +358,6 @@ fn a_well_formed_fixture_has_no_base() {
 
 // @spec NC-GYM-CARD-PROOF-531, NC-GYM-CARD-PROOF-532
 #[test]
-#[ignore = "needs lanes world-params world-gen world-mutate proof-core"]
 fn the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_it() {
     let around = scratch("base-command");
     let dir = around.join("run");
@@ -373,7 +370,6 @@ fn the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_i
 
 // @spec NC-GYM-CARD-PROOF-255
 #[test]
-#[ignore = "needs lanes world-params world-gen proof-core"]
 fn dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring() {
     let s = stream("window", "dense");
     let ticks: Vec<usize> = s.records.iter().enumerate().filter(|(_, r)| record::classify(r) == RecordClass::Tick).map(|(i, _)| i).collect();
@@ -383,7 +379,6 @@ fn dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring() {
 
 // @spec NC-GYM-CARD-PROOF-256
 #[test]
-#[ignore = "needs lanes ops settle world-params world-gen proof-core"]
 fn the_first_statements_of_short_are_cut_in_epoch_six() {
     let s = stream("first-statement", "short");
     let images = run(&s, true).images;
@@ -394,7 +389,6 @@ fn the_first_statements_of_short_are_cut_in_epoch_six() {
 
 // @spec NC-GYM-CARD-PROOF-257
 #[test]
-#[ignore = "needs lanes world-params world-gen proof-core"]
 fn golden_and_short_hold_a_record_of_every_kind() {
     for name in ["golden", "short"] {
         let s = stream("kinds", name);
@@ -415,7 +409,6 @@ fn approvals(export: &Image, manifest: &Manifest) -> (BTreeSet<u8>, BTreeSet<u8>
 
 // @spec NC-GYM-CARD-PROOF-258, NC-GYM-CARD-PROOF-259, NC-GYM-CARD-PROOF-260
 #[test]
-#[ignore = "needs lanes ops settle world-params world-gen proof-core"]
 fn golden_and_short_reach_the_coverage_floor_of_a_well_formed_stream() {
     for name in ["golden", "short"] {
         let s = stream("floor", name);
@@ -433,7 +426,6 @@ fn golden_and_short_reach_the_coverage_floor_of_a_well_formed_stream() {
 
 // @spec NC-GYM-CARD-PROOF-261, NC-GYM-CARD-PROOF-262, NC-GYM-CARD-PROOF-263, NC-GYM-CARD-PROOF-264
 #[test]
-#[ignore = "needs lanes ops settle world-params world-gen world-mutate proof-core"]
 fn hostile_and_hostile_short_reach_the_coverage_floor_of_a_mutated_stream() {
     for name in ["hostile", "hostile-short"] {
         let s = stream("hostile-floor", name);
@@ -613,7 +605,6 @@ impl PaymentModel for Liar {
 
 // @spec NC-GYM-CARD-PROOF-267
 #[test]
-#[ignore = "needs lanes world-params world-gen ops settle proof-core proof-compare oracle-intake oracle-settle"]
 fn a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_every_barrier() {
     let s = stream("candidate", "short");
     let checkpoints: Vec<usize> = s.records.iter().enumerate().filter(|(_, r)| record::classify(r) == RecordClass::Checkpoint).map(|(i, _)| i).collect();

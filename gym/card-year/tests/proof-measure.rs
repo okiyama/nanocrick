@@ -24,7 +24,7 @@ fn scratch(name: &str) -> PathBuf {
 
 // @spec NC-GYM-CARD-PROOF-520
 #[test]
-#[ignore = "needs lane proof-core"]
+#[ignore = "needs lane proof-kill"]
 fn a_measurement_that_cannot_have_the_lock_exits_2_and_leaves_the_results_as_they_were() {
     let dir = scratch("locked");
     let (results, lock) = (dir.join("RESULTS.md"), dir.join("measure.lock"));
@@ -42,7 +42,6 @@ fn a_measurement_that_cannot_have_the_lock_exits_2_and_leaves_the_results_as_the
 
 // @spec NC-GYM-CARD-PROOF-385
 #[test]
-#[ignore = "needs lane proof-core"]
 fn fewer_than_three_runs_exit_64_and_make_no_file() {
     let dir = scratch("few");
     let o = Command::new(EXE).args(["measure", "--results", "RESULTS.md", "--runs", "2"]).current_dir(&dir).output().unwrap();
