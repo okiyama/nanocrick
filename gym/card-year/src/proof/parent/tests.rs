@@ -666,10 +666,11 @@ fn a_life_past_its_time_limit_is_killed_with_its_children_and_fails_the_run() {
 // @spec NC-GYM-CARD-PROOF-115, NC-GYM-CARD-PROOF-127
 #[test]
 fn the_end_of_a_life_is_told_apart_by_signal_exit_code_and_time_limit() {
+    let dir = toy::run_dir("ends");
     let sh = |script: &str, limit: u64| {
         let mut c = Command::new("sh");
         c.args(["-c", script]);
-        run_life(&mut c, Duration::from_secs(limit)).unwrap()
+        run_life(&mut c, &dir, Duration::from_secs(limit)).unwrap()
     };
     assert_eq!(sh("echo why >&2; exit 74", 30), (Ended::Exit(74), "why\n".to_string()));
     assert_eq!(sh("kill -9 $$", 30).0, Ended::Signal(9));
@@ -772,8 +773,8 @@ fn a_life_limit_that_a_case_demands_takes_the_place_of_that_of_the_scale() {
 
 // @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117
 #[test]
-fn a_life_has_60_seconds_at_scale_fast_and_the_conformance_limit_from_the_command() {
-    assert_eq!(rundir::life_time_limit(Some(Scale::Fast)).unwrap(), Duration::from_secs(60));
+fn a_life_has_300_seconds_of_quiet_at_scale_fast_and_the_conformance_limit_from_the_command() {
+    assert_eq!(rundir::life_time_limit(Some(Scale::Fast)).unwrap(), Duration::from_secs(300));
     assert_eq!(rundir::life_time_limit(None).unwrap(), nc_conformance::cell::time_limit().unwrap());
 }
 

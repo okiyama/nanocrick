@@ -10,6 +10,7 @@ use super::epochs::{EpochLine, Epochs, LifeLine, Mark};
 use super::life::{Evidence, LifeArgs, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::predict::{model, predict, Barrier};
+use super::rundir::process::run_life;
 use super::probe::{evaluated_less, Checks, Host, CHECKED, SKIPPED, VIOLATED};
 use super::schedule::{self, commit_kind, drawn_cut, tail_bytes, CommitKind, Timeline};
 use super::{image, rundir, CommandEnd, ProofError, Scale};
@@ -17,10 +18,8 @@ use crate::run::{files, ResumePoint};
 use crate::world::Manifest;
 use nanocrick::{savepoint, SavepointHeader};
 use nc_abi::{bytemuck, status};
-use nc_conformance::cell::run_limited;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
-use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -233,19 +232,6 @@ impl std::fmt::Display for Ended {
             Ended::Exit(n) => write!(f, "exited with {n}"),
             Ended::TimedOut => write!(f, "ran past its time limit and was killed"),
         }
-    }
-}
-
-/// Runs a life in its own process group and returns how it ended, with its stderr (PROOF-115).
-// @spec NC-GYM-CARD-PROOF-115
-pub(crate) fn run_life(command: &mut Command, limit: Duration) -> Result<(Ended, String), ProofError> {
-    match run_limited(command, Some(limit)) {
-        Ok(finished) => {
-            let ended = finished.status.signal().map(Ended::Signal).or(finished.status.code().map(Ended::Exit));
-            Ok((ended.ok_or_else(|| ProofError::new(74, "a life ended with neither a signal nor an exit code"))?, finished.stderr))
-        }
-        Err(why) if why.starts_with("timeout") => Ok((Ended::TimedOut, String::new())),
-        Err(why) => Err(ProofError::new(74, why)),
     }
 }
 
@@ -624,7 +610,7 @@ impl Parent<'_> {
             keep_images: None,
             raw: false,
         };
-        let (ended, stderr) = run_life(&mut self.subject.command(&life), self.limit)?;
+        let (ended, stderr) = run_life(&mut self.subject.command(&life), &life.dir, self.limit)?;
         if ended != Ended::Exit(0) {
             self.run.end.failed.push(format!("the reference run {}", ending(ended, &stderr)));
             return Ok(None);
@@ -672,7 +658,7 @@ impl Parent<'_> {
             keep_images: None,
             raw: false,
         };
-        let (ended, stderr) = run_life(&mut self.subject.command(&life), self.limit)?;
+        let (ended, stderr) = run_life(&mut self.subject.command(&life), &life.dir, self.limit)?;
         add_checks(&mut self.checked, &stderr);
         self.run.end.failed.extend(stderr.lines().filter(|line| line.starts_with(VIOLATED)).map(|line| format!("life {j}: {line}")));
         let epochs = self.subject.epochs(&self.killed)?;

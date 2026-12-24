@@ -661,6 +661,8 @@ struct Scripted {
     wrong: Option<usize>,
     /// The timed run, from 0, that ends with an error.
     fails: Option<usize>,
+    /// Another writer never lets go of the results file.
+    kept_out: bool,
     timed: usize,
     written: Option<String>,
     kinds: BTreeMap<Timed, u64>,
@@ -671,7 +673,7 @@ struct Scripted {
 impl Scripted {
     fn new(dir: &Path, loads: &[u32]) -> Scripted {
         let machine = Script::new(loads);
-        Scripted { machine, lock: dir.join("lock"), events: vec![], wrong: None, fails: None, timed: 0, written: None, kinds: BTreeMap::new(), rules_version: 1, clocks_read: 0 }
+        Scripted { machine, lock: dir.join("lock"), events: vec![], wrong: None, fails: None, kept_out: false, timed: 0, written: None, kinds: BTreeMap::new(), rules_version: 1, clocks_read: 0 }
     }
     fn run(&mut self, args: &MeasureArgs) -> Result<CommandEnd, ProofError> {
         run(args, self, &mut Vec::new())
@@ -732,6 +734,9 @@ impl Bench for Scripted {
     fn write(&mut self, section: &str) -> Result<(), ProofError> {
         self.events.push("write".into());
         assert!(self.written.replace(section.to_owned()).is_none(), "written twice");
+        if self.kept_out {
+            return Err(ProofError::refusal(crate::proof::common::code::LOCKED, "the results are in use"));
+        }
         Ok(())
     }
 }
@@ -753,6 +758,18 @@ fn the_untimed_run_comes_first_then_three_runs_of_each_kind_under_the_lock_then_
     assert_eq!(runs.iter().filter(|e| **e == "untimed" || **e == "write").count(), 2);
     assert_eq!(bench.kinds, KINDS.into_iter().map(|k| (k, 3)).collect());
     assert!(!is_locked(&dir.join("lock")), "the lock outlives the command");
+}
+
+// @spec NC-GYM-CARD-PROOF-973
+#[test]
+fn a_section_that_cannot_be_written_is_printed_before_the_command_ends_with_the_error() {
+    let dir = scratch("run-kept-out");
+    let mut bench = Scripted::new(&dir, &[10]);
+    bench.kept_out = true;
+    let mut out = Vec::new();
+    assert_eq!(run(&args(&dir), &mut bench, &mut out).unwrap_err().exit, 75);
+    let section = bench.written.unwrap();
+    assert!(section.len() > 100 && String::from_utf8(out).unwrap().contains(&section));
 }
 
 // @spec NC-GYM-CARD-PROOF-386

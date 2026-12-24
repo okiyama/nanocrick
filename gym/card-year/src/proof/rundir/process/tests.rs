@@ -1,0 +1,117 @@
+// lane: fix-life
+//! Watching a life and waiting for locks, on shell scripts and hand-made directories.
+
+use super::super::super::common::code;
+use super::super::{lock_file, LIFE_LOCK};
+use super::*;
+use std::path::PathBuf;
+
+fn scratch(name: &str) -> PathBuf {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp").join(format!("process-{name}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn life(dir: &Path, script: &str, limit: u64) -> (Ended, String) {
+    let mut command = Command::new("sh");
+    command.args(["-c", script]).current_dir(dir);
+    run_life(&mut command, dir, Duration::from_secs(limit)).unwrap()
+}
+
+// @spec NC-GYM-CARD-PROOF-970, NC-GYM-CARD-PROOF-978
+#[test]
+fn a_life_that_runs_far_past_its_limit_is_left_alone_while_a_file_below_its_directory_changes() {
+    let dir = scratch("slow");
+    std::fs::create_dir(dir.join("images")).unwrap();
+    let grows = "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo x >> images/f; sleep 1; done; exit 3";
+    assert_eq!(life(&dir, grows, 6), (Ended::Exit(3), String::new()));
+}
+
+// @spec NC-GYM-CARD-PROOF-115, NC-GYM-CARD-PROOF-971
+#[test]
+fn a_life_that_stands_still_is_killed_and_the_message_names_the_limit_and_the_directory() {
+    let dir = scratch("still");
+    let (ended, said) = life(&dir, "echo at work >&2; while :; do sleep 1; done", 2);
+    assert_eq!(ended, Ended::TimedOut);
+    assert!(said.contains("at work") && said.contains("no file") && said.contains("2 s") && said.contains(dir.to_str().unwrap()), "{said:?}");
+}
+
+// @spec NC-GYM-CARD-PROOF-966
+#[test]
+fn the_lock_of_a_life_is_held_while_it_runs_and_free_once_it_was_waited_for() {
+    let dir = scratch("life-lock");
+    let held = || lock_file(&dir.join(LIFE_LOCK)).unwrap().is_none();
+    std::thread::scope(|scope| {
+        // The child takes no lock itself and does not look at its input.
+        let running = scope.spawn(|| life(&dir, "echo > begun; while [ ! -e go ]; do sleep 0.05; done", 60));
+        while !dir.join("begun").exists() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let during = held();
+        std::fs::write(dir.join("go"), "").unwrap();
+        assert_eq!(running.join().unwrap().0, Ended::Exit(0));
+        assert!(during, "nobody held life.lock");
+    });
+    assert!(!held());
+}
+
+// @spec NC-GYM-CARD-PROOF-966, NC-GYM-CARD-PROOF-967
+#[test]
+fn a_life_whose_parent_lets_go_without_waiting_keeps_its_lock_and_sees_the_end_of_its_input() {
+    let dir = scratch("let-go");
+    let mut command = Command::new("sh");
+    command.args(["-c", "cat; echo > input-ended; while [ ! -e go ]; do sleep 0.05; done"]).current_dir(&dir);
+    drop(start_life(&mut command, &dir).unwrap());
+    drop(command);
+    while !dir.join("input-ended").exists() {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let held = lock_file(&dir.join(LIFE_LOCK)).unwrap().is_none();
+    std::fs::write(dir.join("go"), "").unwrap();
+    assert!(held, "the lock went with the parent's handle");
+}
+
+// @spec NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-965
+#[test]
+fn every_lock_file_at_any_depth_is_waited_for_and_then_held() {
+    for name in [LIFE_LOCK, "lock", "command.lock"] {
+        let root = scratch(&format!("below-{name}"));
+        let dir = root.join("killed/kill-7-25/killed");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(root.join("command.lock"), "").unwrap();
+        let worker = lock_file(&dir.join(name)).unwrap().unwrap();
+        let refused = lock_below(&root, &mut Waiting::new(Duration::from_millis(200))).map(|held| held.len());
+        let Err(e) = refused else { panic!("{name}: took {refused:?}") };
+        assert_eq!((e.exit, e.code), (75, Some(code::LOCKED)));
+        assert!(e.message.contains(dir.to_str().unwrap()), "{e}");
+        assert!(lock_file(&root.join("command.lock")).unwrap().is_some(), "a refusal lets go of what it took");
+        std::thread::scope(|scope| {
+            let waiting = scope.spawn(|| lock_below(&root, &mut Waiting::new(Duration::from_secs(60))).unwrap());
+            std::thread::sleep(Duration::from_millis(100));
+            drop(worker);
+            let held = waiting.join().unwrap();
+            assert_eq!(held.len(), 2);
+            assert!(lock_file(&dir.join(name)).unwrap().is_none(), "{name} is held until the caller lets go");
+        });
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-979
+#[test]
+fn no_suite_starts_a_process_except_through_the_functions_that_hand_on_the_lock() {
+    let proof = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
+    let suites = ["barriers.rs", "check.rs", "compare/payments.rs", "determinism.rs", "engine_attacks/pair.rs", "external.rs", "mutants.rs", "sim.rs"];
+    let mut wrong = Vec::new();
+    for file in suites {
+        let text = std::fs::read_to_string(proof.join(file)).unwrap();
+        let own = text.lines().any(|line| line.starts_with("use nc_conformance") && line.contains("run_limited"));
+        // Git and `cargo --version` end by themselves and work in no directory of the suite.
+        let null = text.lines().any(|line| line.contains("Stdio::null()") && line.contains("stdin") && !line.contains("rev-parse") && !line.contains("--version"));
+        let unset = text.lines().any(|line| line.contains("command.output()") && !line.contains("stdin("));
+        if own || null || unset {
+            wrong.push(file);
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}

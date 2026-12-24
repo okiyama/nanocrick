@@ -12,10 +12,11 @@ use super::epochs::{EpochLine, Epochs, LifeLine, Mark};
 use super::fixtures::{fixture, make};
 use super::image::{export_bytes, newest, Image};
 use super::life::{Evidence, LifeArgs, Phase};
-use super::parent::{accepted_ticks, barrier_list, check_disk, check_epochs, check_landed, check_next_life, run_life, Checked, Ended};
+use super::parent::{accepted_ticks, barrier_list, check_disk, check_epochs, check_landed, check_next_life, Checked, Ended};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::pool::{guarded, run_cases};
 use super::predict::Barrier;
+use super::rundir::process::run_life;
 use super::rundir::{image_path, life_path, life_time_limit, link_stream};
 use super::scale::constants;
 use super::schedule::{commit_kind, predicted_survivor, CommitKind, Timeline, CLOSING_SYNC};
@@ -1007,7 +1008,7 @@ impl CardYear {
     }
     /// Runs a life in its own process and returns how it ended, with the last lines of its stderr.
     fn run(&self, life: &LifeArgs) -> Result<(Ended, String), ProofError> {
-        let (ended, stderr) = run_life(&mut life.command(&self.binary), life_time_limit(Some(self.scale))?)?;
+        let (ended, stderr) = run_life(&mut life.command(&self.binary), &life.dir, life_time_limit(Some(self.scale))?)?;
         let said: Vec<&str> = stderr.lines().collect();
         Ok((ended, format!("the life {ended}: {}", said[said.len().saturating_sub(5)..].join(" | "))))
     }

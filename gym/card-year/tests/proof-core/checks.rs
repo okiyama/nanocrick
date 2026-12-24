@@ -12,6 +12,8 @@ use nc_gym_card::proof::{cli, rundir, CommandEnd, ProofError, Scale, Suite};
 use nc_gym_card::run::{error, EndCheck, EndValue, Expected, FailedCheck, ResumePoint, Verdict};
 use nc_gym_card::world::{Derivation, Kind, Manifest, MutationRequest, WorldError};
 use nc_gym_card_oracle::DeadLetter;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 // ---- how a command ends ----
 
@@ -608,4 +610,158 @@ fn a_second_attack_in_the_same_directory_leaves_the_first_to_finish() {
     let status = first.wait().unwrap();
     assert_eq!((second.code, status.code()), (Some(2), Some(0)), "{second:?}");
     assert!(!is_held(&cwd.join("target/tmp/attack-determinism.lock")), "released at the end");
+}
+
+/// `attack determinism` for one case, waiting at most `wait` seconds for others.
+fn replay(cwd: &Path, id: &str, wait: &str) -> Ended {
+    finish(Command::new(EXE).args(["attack", "determinism", "--scale", "fast", "--case", id]).current_dir(cwd).env("CARD_YEAR_WAIT_S", wait))
+}
+
+/// A directory with `target/tmp/` in it, and that one.
+fn attack_directory(name: &str) -> (PathBuf, PathBuf) {
+    let cwd = scratch(name);
+    let tmp = cwd.join("target/tmp");
+    std::fs::create_dir_all(&tmp).unwrap();
+    (cwd, tmp)
+}
+
+/// Puts a file with this text below `target/tmp/`.
+fn put(tmp: &Path, path: &str, text: &str) {
+    let path = tmp.join(path);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+/// The directories in `target/tmp/`.
+fn directories(tmp: &Path) -> Vec<String> {
+    let found = std::fs::read_dir(tmp).unwrap().map(|e| e.unwrap()).filter(|e| e.path().is_dir());
+    let mut names: Vec<String> = found.map(|e| e.file_name().into_string().unwrap()).collect();
+    names.sort();
+    names
+}
+
+// @spec NC-GYM-CARD-PROOF-976
+#[test]
+fn a_mistyped_case_removes_nothing_of_any_suite() {
+    for suite in Suite::ALL_IN_PROCESS.into_iter().chain([Suite::External]).map(Suite::name) {
+        let (cwd, tmp) = attack_directory(&format!("typo-{suite}"));
+        let mistyped = || card_year(&cwd, &["attack", suite, "--scale", "fast", "--case", "nope"]);
+        let e = mistyped();
+        assert_eq!(e.code, Some(64), "{suite}: {e:?}");
+        assert!(directories(&tmp).is_empty(), "{suite} left {:?}", directories(&tmp));
+        put(&tmp, &format!("attack-{suite}/case/egress.bin"), "evidence");
+        let before = tree(&tmp.join(format!("attack-{suite}")));
+        let e = mistyped();
+        assert_eq!(e.code, Some(64), "{suite}: {e:?}");
+        assert_eq!(tree(&tmp.join(format!("attack-{suite}"))), before, "{suite}");
+        assert_eq!(directories(&tmp), [format!("attack-{suite}")]);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-976, NC-GYM-CARD-PROOF-977
+#[test]
+fn whatever_moment_a_replay_was_killed_at_the_older_or_the_newer_evidence_is_whole_after_a_refusal() {
+    let only = |tmp: &Path, text: &str| {
+        assert_eq!(directories(tmp), ["attack-determinism"]);
+        assert_eq!(tree(&tmp.join("attack-determinism")).into_values().flatten().collect::<Vec<_>>(), [text.as_bytes().to_vec()]);
+    };
+    // Killed while the case ran.
+    let (cwd, tmp) = attack_directory("killed-replay");
+    put(&tmp, "attack-determinism.before/case/sp.a", "older");
+    put(&tmp, "attack-determinism/case/sp.a", "half");
+    assert_eq!(replay(&cwd, "nope", "60").code, Some(64));
+    only(&tmp, "older");
+    // Killed after the case ended, while the older evidence was being removed.
+    let (cwd, tmp) = attack_directory("killed-removal");
+    put(&tmp, "attack-determinism.rubbish/case/sp.a", "half removed");
+    put(&tmp, "attack-determinism/case/sp.a", "newer");
+    assert_eq!(replay(&cwd, "nope", "60").code, Some(64));
+    only(&tmp, "newer");
+    // A case that runs takes the place of all of it.
+    put(&tmp, "attack-determinism.before/case/sp.a", "older");
+    put(&tmp, "attack-determinism.rubbish/case/sp.a", "half removed");
+    assert_eq!(replay(&cwd, "stream-repeats", "60").code, Some(0));
+    assert_eq!(directories(&tmp), ["attack-determinism"]);
+    assert!(!tmp.join("attack-determinism/case").exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-975
+#[test]
+fn a_suite_whose_scratch_directory_something_still_works_in_is_not_run_and_nothing_is_touched() {
+    for held in ["attack-determinism.processes.lock", "attack-determinism/a/killed/life.lock", "attack-determinism/a/lock", "attack-determinism/a/b/c/command.lock"] {
+        let (cwd, tmp) = attack_directory("in-use");
+        put(&tmp, "attack-determinism/a/sp.a", "of a process");
+        put(&tmp, held, "");
+        let before = tree(&tmp.join("attack-determinism"));
+        let lock = hold(&tmp.join(held));
+        for id in ["stream-repeats", "nope"] {
+            let e = replay(&cwd, id, "1");
+            assert_eq!((e.code, &e.out[..]), (Some(2), ""), "{held}: {e:?}");
+            assert!(e.err.contains("not done: ") && e.err.contains(held), "{held}: {e:?}");
+            assert_eq!(tree(&tmp.join("attack-determinism")), before, "{held}");
+        }
+        drop(lock);
+        let e = replay(&cwd, "stream-repeats", "1");
+        assert_eq!(e.code, Some(0), "{held}: {e:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-975, NC-GYM-CARD-PROOF-979
+#[test]
+fn a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_gone() {
+    let (cwd, tmp) = attack_directory("outlived");
+    let mut command = Command::new(EXE);
+    command.args(["attack", "determinism", "--scale", "fast", "--case", "runs-agree:short"]).current_dir(&cwd);
+    let mut attack = command.stdout(std::process::Stdio::null()).spawn().unwrap();
+    let lock = tmp.join("attack-determinism.processes.lock");
+    // The children of the command, by the parent's id in their `stat`.
+    let parent = attack.id().to_string();
+    let child = || {
+        let ids = std::fs::read_dir("/proc").unwrap().filter_map(|e| e.unwrap().file_name().to_str()?.parse::<u32>().ok());
+        ids.into_iter().find(|pid| {
+            let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+            stat.rsplit_once(") ").and_then(|(_, rest)| rest.split(' ').nth(1)) == Some(&parent)
+        })
+    };
+    // A process may be gone by then.
+    let signal = |pid: u32, name: &str| drop(Command::new("kill").args(["-s", name, &pid.to_string()]).output().unwrap());
+    let stopped = |pid: u32| std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|s| s.contains(") T "));
+    let child = loop {
+        let Some(pid) = child() else {
+            assert!(attack.try_wait().unwrap().is_none(), "the suite ended before a process of it was caught");
+            continue;
+        };
+        signal(pid, "STOP");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        let runs = std::fs::read(format!("/proc/{pid}/cmdline")).is_ok_and(|line| line.split(|b| *b == 0).any(|word| word == b"run"));
+        if stopped(pid) && runs {
+            break pid;
+        }
+        signal(pid, "CONT");
+    };
+    let input = std::fs::read_link(format!("/proc/{child}/fd/0")).unwrap();
+    attack.kill().unwrap();
+    attack.wait().unwrap();
+    let kept_out = replay(&cwd, "stream-repeats", "1");
+    signal(child, "KILL");
+    assert_eq!(input, lock.canonicalize().unwrap_or_default());
+    assert_eq!(kept_out.code, Some(2), "{kept_out:?}");
+    let e = replay(&cwd, "stream-repeats", "60");
+    assert_eq!(e.code, Some(0), "{e:?}");
+}
+
+// @spec NC-GYM-CARD-PROOF-972, NC-GYM-CARD-PROOF-973
+#[test]
+fn a_suite_that_cannot_get_at_the_results_file_prints_its_report_and_exits_75() {
+    let (cwd, _) = attack_directory("results-held");
+    let results = cwd.join("gym/card-year");
+    std::fs::create_dir_all(&results).unwrap();
+    std::fs::write(results.join("RESULTS.md"), "# Results\n").unwrap();
+    let directory = std::fs::File::open(&results).unwrap();
+    directory.try_lock().unwrap();
+    let e = finish(Command::new(EXE).args(["attack", "determinism", "--scale", "fast", "--record"]).current_dir(&cwd).env("CARD_YEAR_WAIT_S", "1"));
+    assert_eq!(e.code, Some(75), "{e:?}");
+    assert!(e.out.contains("suite determinism, scale fast: ") && e.err.contains("CARD-E-LOCKED") && e.err.contains("gym/card-year"), "{e:?}");
+    assert_eq!(std::fs::read_to_string(results.join("RESULTS.md")).unwrap(), "# Results\n");
+    assert_eq!(std::fs::read_dir(&results).unwrap().count(), 1);
 }

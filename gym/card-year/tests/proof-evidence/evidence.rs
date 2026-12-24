@@ -490,3 +490,24 @@ fn a_mutant_in_bold_is_a_listed_survivor_unless_its_item_says_that_it_was_killed
     let listed = surviving_mutants(&workspace().join(BREAKS)).unwrap();
     assert!(listed.iter().all(|id| known.contains(id)), "{listed:?}");
 }
+
+// @spec NC-GYM-CARD-PROOF-972, NC-GYM-CARD-PROOF-974
+#[test]
+fn rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards() {
+    let dir = scratch("writers");
+    let file = dir.join("RESULTS.md");
+    std::fs::write(&file, "# Results\n").unwrap();
+    let row = |writer: usize, n: usize| format!("| row {writer}-{n} | {} |", if writer == 0 { "FAIL: 1 cases failed" } else { "pass" });
+    std::thread::scope(|scope| {
+        for writer in 0..3 {
+            let (file, row) = (&file, &row);
+            scope.spawn(move || (0..25).for_each(|n| append_row(file, &row(writer, n)).unwrap()));
+        }
+        scope.spawn(|| (0..25).for_each(|n| write_measurements(&file, &format!("numbers {n}\n")).unwrap()));
+        scope.spawn(|| (0..25).for_each(|n| write_year_measurements(&file, &format!("year {n}\n")).unwrap()));
+    });
+    let text = std::fs::read_to_string(&file).unwrap();
+    let lost: Vec<String> = (0..3).flat_map(|w| (0..25).map(move |n| (w, n))).map(|(w, n)| row(w, n)).filter(|row| !text.contains(row.as_str())).collect();
+    assert!(lost.is_empty(), "lost {lost:?}");
+    assert!(text.contains("## Measurements\n\nnumbers 24\n") && text.contains("## Measurements, year\n\nyear 24\n"), "{text}");
+}

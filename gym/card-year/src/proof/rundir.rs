@@ -13,6 +13,8 @@ use std::fs::{File, TryLockError};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+pub mod process;
+
 /// What was committed (§2.1).
 pub const EPOCHS: &str = "epochs.tsv";
 /// Kept images.
@@ -23,6 +25,8 @@ pub const EXPORT: &str = "export.bin";
 pub const DIGEST: &str = "digest.txt";
 /// The lock of a command.
 pub const COMMAND_LOCK: &str = "command.lock";
+/// The lock of a life, which the life inherits from the process that starts it (§5.1).
+pub const LIFE_LOCK: &str = "life.lock";
 /// The scratch directory in which `compare` runs the pipeline again.
 pub const COMPARE_SCRATCH: &str = "compare.tmp";
 /// Of a kill run: the uninterrupted run.
