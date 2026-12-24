@@ -1,1 +1,1516 @@
 // lane: run-start
+//! `lock_dir`, `create_sinks`, `Options::validate`, `check_inputs` and `start` on run directories made by
+//! hand (`engine-design.md` §5). What needs no file system is tested beside the code in `src/run/`.
+use nanocrick::abi::{bytemuck, record_crc32, status, NC_RECFLAG_CRC_PRESENT};
+use nanocrick::savepoint::{self, FsStorage, OpenMode, Storage};
+use nanocrick::{FileSink, FileSource, NcError, RunReport, Sink, Source, StateTable, StopReason, TickHandler, WireRecord};
+use nc_gym_card::run::error::refusal;
+use nc_gym_card::run::{
+    assemble, check_inputs, create_sinks, lock_dir, start, EndCheck, EndValue, Expected, FailedCheck, NoWrappers, Options, Outcome,
+    ResumePoint, Seams, Topology, Verdict, Wrappers,
+};
+use nc_gym_card::settle::Settlement;
+use nc_gym_card::world::Manifest;
+use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex};
+
+// ---------------------------------------------------------------- directories
+
+fn scratch(name: &str) -> PathBuf {
+    let d = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("run-start-{name}"));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+/// Every entry of a directory with its bytes; `None` for what is no regular file.
+fn snapshot(dir: &Path) -> BTreeMap<String, Option<Vec<u8>>> {
+    let entries = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap());
+    entries.map(|e| (e.file_name().into_string().unwrap(), if e.file_type().unwrap().is_file() { Some(std::fs::read(e.path()).unwrap()) } else { None })).collect()
+}
+
+/// A copy beside `from`, which is a scratch directory of one test.
+fn copy_dir(from: &Path) -> PathBuf {
+    let to = scratch(&format!("copy-of-{}", name_of(from)));
+    for (file, bytes) in snapshot(from) {
+        std::fs::write(to.join(file), bytes.unwrap()).unwrap();
+    }
+    to
+}
+
+fn write(dir: &Path, file: &str, bytes: &[u8]) {
+    std::fs::write(dir.join(file), bytes).unwrap();
+}
+
+fn remove(dir: &Path, file: &str) {
+    std::fs::remove_file(dir.join(file)).unwrap();
+}
+
+fn records(dir: &Path, file: &str) -> Vec<WireRecord> {
+    let bytes = std::fs::read(dir.join(file)).unwrap();
+    assert_eq!(bytes.len() % 128, 0);
+    bytes.chunks_exact(128).map(bytemuck::pod_read_unaligned).collect()
+}
+
+fn assert_code(e: &NcError, code: &str, exit_code: i32) {
+    assert_eq!((e.code, e.exit_code), (code, exit_code), "{e}");
+}
+
+// ---------------------------------------------------------------- a small stream, byte for byte by hand
+
+const DAY_NS: u64 = 86_400_000_000_000;
+const HOUR_NS: u64 = DAY_NS / 24;
+/// 2028-01-01, the first day of the range.
+const START_NS: u64 = 21_184 * DAY_NS;
+/// Two accounts, one statement and four approvals each: WORLD, 2 AUTH, 2 LEDGER, 2 STATEMENT, 8 APPROVAL.
+const SLOTS: u64 = 15;
+const FIRST_APPROVAL: u32 = 7;
+
+fn control(status_flag: u8, sequence_id: u64, timestamp_ns: u64) -> WireRecord {
+    let mut r = <WireRecord as bytemuck::Zeroable>::zeroed();
+    r.status_flag = status_flag;
+    r.sequence_id = sequence_id;
+    r.timestamp_ns = timestamp_ns;
+    sealed(r)
+}
+
+fn sealed(mut r: WireRecord) -> WireRecord {
+    r.record_flags = NC_RECFLAG_CRC_PRESENT;
+    r.record_crc32 = record_crc32(&r);
+    r
+}
+
+fn data(kind: u16, sequence_id: u64, timestamp_ns: u64, slot: u32, cents: i64) -> WireRecord {
+    let mut r = control(status::NORMAL, sequence_id, timestamp_ns);
+    r.layout_id = 0xA0;
+    r.category_code = kind;
+    r.domain_id = slot;
+    r.primary_value = cents;
+    r
+}
+
+fn open_account(account: u32) -> WireRecord {
+    let mut r = data(1, u64::from(account), START_NS - DAY_NS, 1 + account, 100_000);
+    r.set_payload_u8(0, 28);
+    sealed(r)
+}
+
+/// The two legs of request 0 of an account; the first is approved.
+fn request(account: u32, timestamp_ns: u64) -> [WireRecord; 2] {
+    let approval = FIRST_APPROVAL + account * 4;
+    [(2, 1 + account), (3, approval)].map(|(kind, slot)| {
+        let mut r = data(kind, 100 + u64::from(account), timestamp_ns, slot, 1_000);
+        r.set_payload_u32(0, 1 + account);
+        r.set_payload_u32(4, approval);
+        r.set_payload_u32(8, 77);
+        r.set_payload_u16(12, 5_411);
+        r.set_payload_u16(14, 1 + account as u16);
+        sealed(r)
+    })
+}
+
+/// Fourteen records: three epochs, two approvals (one in epoch 2, one in epoch 3) and one dead letter in epoch 2.
+fn good_stream() -> Vec<WireRecord> {
+    let mut s = vec![open_account(0), open_account(1), control(status::TICK, 1, START_NS), control(status::CHECKPOINT, 1, START_NS)];
+    s.extend(request(0, START_NS + 1_000_000_000));
+    s.push(control(status::POISON, 5, START_NS + 2_000_000_000));
+    s.extend([control(status::TICK, 2, START_NS + HOUR_NS), control(status::CHECKPOINT, 2, START_NS + HOUR_NS)]);
+    s.extend(request(1, START_NS + HOUR_NS + 1_000_000_000));
+    s.extend([control(status::TICK, 3, START_NS + 2 * HOUR_NS), control(status::CHECKPOINT, 3, START_NS + 2 * HOUR_NS)]);
+    s.push(control(status::END_OF_STREAM, 0, START_NS + 2 * HOUR_NS));
+    s
+}
+
+const RECORDS: u64 = 14;
+const OFFSETS: [u64; 3] = [4, 9, 13];
+const ALL: Expected = Expected { last_epoch: Some(3), egress_records: Some(2), dead_letters: Some(1) };
+const NONE: Expected = Expected { last_epoch: None, egress_records: None, dead_letters: None };
+
+/// The manifest text of `world-design.md` §6.1 for these stream bytes.
+fn manifest_text(stream: &[u8]) -> String {
+    let sha: String = Sha256::digest(stream).iter().map(|b| format!("{b:02x}")).collect();
+    format!(
+        "format = 1\nkind = well-formed\ngenerator_version = 1\nrules_version = 1\nseed = 0000000000000007\naccounts = 2\n\
+         start_date = 2028-01-01\nend_date = 2028-01-31\nsettlement_period_s = 3600\napprovals_per_account = 4\nissuers = 4\n\
+         merchants = 500\nlimit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000\nlimit_step = 10000\ncycle_day_min = 1\n\
+         cycle_day_max = 28\nactivity_classes = 60:300,30:1200,10:4000\ncandidates_per_day = 24\n\
+         hour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3\nburst_permille = 5\nburst_size_min = 2\n\
+         burst_size_max = 20\nburst_gap_max_s = 90\ncategories = 5411:30:500:20000,5812:22:800:12000\nsubmission_step_s = 900\n\
+         clearing_lag_weights = 55,30,10,3,2\nprompt_permille = 20\nprompt_max_s = 600\nstatements_per_account = 1\nslot_count = {SLOTS}\n\
+         records_total = 14\nrecords_account_open = 2\nrecords_auth_decide = 2\nrecords_auth_record = 2\nrecords_clearing = 0\n\
+         records_tick = 3\nrecords_checkpoint = 3\nrecords_end_of_stream = 1\nrecords_other = 1\nrequests = 2\n\
+         requests_expected_approved = 2\nrequests_expected_declined = 0\nclearings = 0\nclearings_beyond_range = 0\n\
+         ingress_bytes = {}\ningress_sha256 = {sha}\n",
+        stream.len()
+    )
+}
+
+fn write_stream(dir: &Path, stream: &[u8]) {
+    write(dir, "ingress.bin", stream);
+    write(dir, "ingress.manifest", manifest_text(stream).as_bytes());
+}
+
+fn write_records(dir: &Path, stream: &[WireRecord]) {
+    write_stream(dir, bytemuck::cast_slice(stream));
+}
+
+fn good_dir(name: &str) -> PathBuf {
+    let dir = scratch(name);
+    write_records(&dir, &good_stream());
+    dir
+}
+
+/// Replaces one line of the manifest and leaves the stream alone.
+fn edit_manifest(dir: &Path, from: &str, to: &str) {
+    let text = std::fs::read_to_string(dir.join("ingress.manifest")).unwrap();
+    assert_eq!(text.matches(from).count(), 1, "{from}");
+    write(dir, "ingress.manifest", text.replace(from, to).as_bytes());
+}
+
+fn stop_at(epoch: u64) -> Options {
+    Options { stop_at_epoch: Some(epoch), ..Options::default() }
+}
+
+fn topology(partition: Option<&[usize]>, batch_size: Option<usize>, ring_capacity: Option<usize>) -> Options {
+    let topology = Topology { partition: partition.map(<[usize]>::to_vec), batch_size, ring_capacity, verify_ownership: false };
+    Options { topology, stop_at_epoch: None }
+}
+
+/// A directory whose run was stopped after `epoch`.
+fn stopped_dir(name: &str, epoch: u64) -> PathBuf {
+    let dir = good_dir(name);
+    let outcome = start(&dir, &stop_at(epoch), &NONE, &mut NoWrappers).unwrap();
+    assert_eq!(outcome.verdict, Verdict::Pass);
+    dir
+}
+
+// ---------------------------------------------------------------- wrappers that note every call
+
+type Probe = Arc<dyn Fn(&str) + Send + Sync>;
+
+/// Where the wrappers note what reaches them, each entry beginning with the seam's name; `probe` sees every entry
+/// as it is made.
+#[derive(Clone)]
+struct Log {
+    entries: Arc<Mutex<Vec<String>>>,
+    probe: Probe,
+}
+
+impl Log {
+    fn note(&self, entry: String) {
+        self.entries.lock().unwrap().push(entry.clone());
+        (self.probe)(&entry);
+    }
+}
+
+struct Noted {
+    log: Log,
+    fail_at: Option<&'static str>,
+    /// `len_records` of the sinks says 0.
+    lying_sinks: bool,
+    /// Breaks a bound of settlement before its nth call.
+    corrupt_tick: Option<u32>,
+}
+
+impl Noted {
+    fn new() -> Noted {
+        Noted::probed(|_| ())
+    }
+    fn probed(probe: impl Fn(&str) + Send + Sync + 'static) -> Noted {
+        Noted { log: Log { entries: Arc::default(), probe: Arc::new(probe) }, fail_at: None, lying_sinks: false, corrupt_tick: None }
+    }
+    fn entries(&self) -> Vec<String> {
+        self.log.entries.lock().unwrap().clone()
+    }
+    fn of(&self, seam: &str) -> Vec<String> {
+        self.entries().into_iter().filter(|e| e.split(' ').next() == Some(seam)).collect()
+    }
+    fn make(&self, method: &'static str) -> Result<Log, NcError> {
+        self.log.note(format!("make {method}"));
+        if self.fail_at == Some(method) {
+            return Err(own_error());
+        }
+        Ok(self.log.clone())
+    }
+}
+
+/// An error no function of this leaf or the engine makes.
+fn own_error() -> NcError {
+    NcError { exit_code: 99, op_index: Some(3), ..NcError::new("TEST-E-WRAPPER", "the wrapper's own words") }
+}
+
+struct NotedSource(FileSource, Log);
+struct NotedSink(FileSink, Log, &'static str, bool);
+struct NotedStorage(FsStorage, Log);
+struct NotedTick {
+    inner: Settlement,
+    log: Log,
+    corrupt: Option<u32>,
+    calls: u32,
+}
+
+impl Source for NotedSource {
+    fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
+        self.1.note(format!("source pull {}", buf.len()));
+        self.0.pull(buf)
+    }
+    fn seek(&mut self, record_index: u64) -> Result<(), NcError> {
+        self.1.note(format!("source seek {record_index}"));
+        self.0.seek(record_index)
+    }
+    fn len_records(&self) -> Option<u64> {
+        self.1.note("source len_records".into());
+        self.0.len_records()
+    }
+    fn sidecar_offset(&self) -> u64 {
+        self.1.note("source sidecar_offset".into());
+        self.0.sidecar_offset()
+    }
+    fn restore_sidecar(&mut self, committed: u64) -> Result<(), NcError> {
+        self.1.note(format!("source restore_sidecar {committed}"));
+        self.0.restore_sidecar(committed)
+    }
+}
+
+impl Sink for NotedSink {
+    fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
+        self.1.note(format!("{} push {}", self.2, recs.len()));
+        self.0.push(recs)
+    }
+    fn sync(&mut self) -> Result<u64, NcError> {
+        self.1.note(format!("{} sync", self.2));
+        self.0.sync()
+    }
+    fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {
+        self.1.note(format!("{} truncate {record_count}", self.2));
+        self.0.truncate(record_count)
+    }
+    fn len_records(&self) -> Result<u64, NcError> {
+        self.1.note(format!("{} len_records", self.2));
+        if self.3 {
+            return Ok(0);
+        }
+        self.0.len_records()
+    }
+}
+
+fn name_of(path: &Path) -> String {
+    path.file_name().unwrap().to_string_lossy().into_owned()
+}
+
+impl Storage for NotedStorage {
+    type File = File;
+    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<File> {
+        self.1.note(format!("storage open {} {mode:?}", name_of(path)));
+        self.0.open(path, mode)
+    }
+    fn exists(&mut self, path: &Path) -> std::io::Result<bool> {
+        self.1.note(format!("storage exists {}", name_of(path)));
+        self.0.exists(path)
+    }
+    fn len(&mut self, f: &mut File) -> std::io::Result<u64> {
+        self.1.note("storage len".into());
+        self.0.len(f)
+    }
+    fn set_len(&mut self, f: &mut File, len: u64) -> std::io::Result<()> {
+        self.1.note(format!("storage set_len {len}"));
+        self.0.set_len(f, len)
+    }
+    fn write_at(&mut self, f: &mut File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
+        self.1.note(format!("storage write_at {offset} {}", buf.len()));
+        self.0.write_at(f, offset, buf)
+    }
+    fn read_at(&mut self, f: &mut File, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
+        self.1.note(format!("storage read_at {offset} {}", buf.len()));
+        self.0.read_at(f, offset, buf)
+    }
+    fn sync_data(&mut self, f: &mut File) -> std::io::Result<()> {
+        self.1.note("storage sync_data".into());
+        self.0.sync_data(f)
+    }
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
+        self.1.note(format!("storage rename {} {}", name_of(from), name_of(to)));
+        self.0.rename(from, to)
+    }
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
+        self.1.note("storage sync_dir".into());
+        self.0.sync_dir(dir)
+    }
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        self.1.note(format!("storage remove {}", name_of(path)));
+        self.0.remove(path)
+    }
+}
+
+impl TickHandler for NotedTick {
+    fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable) {
+        self.log.note(format!("tick {tick_id}"));
+        self.calls += 1;
+        if self.corrupt == Some(self.calls) {
+            // AUTH.window_base of account 0 above its window_next.
+            let mut auth = state.read_slot(1);
+            auth[2..4].copy_from_slice(&9u16.to_le_bytes());
+            state.write_slot(1, &auth);
+        }
+        self.inner.on_tick(tick_id, timestamp_ns, state);
+    }
+}
+
+impl Wrappers for Noted {
+    type Source = NotedSource;
+    type Egress = NotedSink;
+    type Dlq = NotedSink;
+    type Storage = NotedStorage;
+    type Tick = NotedTick;
+    fn source(&mut self, inner: FileSource) -> Result<NotedSource, NcError> {
+        Ok(NotedSource(inner, self.make("source")?))
+    }
+    fn egress(&mut self, inner: FileSink) -> Result<NotedSink, NcError> {
+        Ok(NotedSink(inner, self.make("egress")?, "egress", self.lying_sinks))
+    }
+    fn dlq(&mut self, inner: FileSink) -> Result<NotedSink, NcError> {
+        Ok(NotedSink(inner, self.make("dlq")?, "dlq", self.lying_sinks))
+    }
+    fn storage(&mut self, inner: FsStorage) -> Result<NotedStorage, NcError> {
+        Ok(NotedStorage(inner, self.make("storage")?))
+    }
+    fn tick(&mut self, inner: Settlement) -> Result<NotedTick, NcError> {
+        Ok(NotedTick { inner, log: self.make("tick")?, corrupt: self.corrupt_tick, calls: 0 })
+    }
+}
+
+/// The same pipeline without `start` around it.
+fn run_bare(dir: &Path, options: &Options, noted: &mut Noted) -> Result<RunReport, NcError> {
+    let manifest = Manifest::read(&dir.join("ingress.manifest")).unwrap();
+    let seams = Seams {
+        source: noted.source(FileSource::open(&dir.join("ingress.bin"))?)?,
+        egress: noted.egress(FileSink::open_lazy(&dir.join("egress.bin"))?)?,
+        dlq: noted.dlq(FileSink::open_lazy(&dir.join("dlq.bin"))?)?,
+        storage: noted.storage(FsStorage)?,
+    };
+    assemble(&manifest, options, &dir.join("sp"), seams, |settlement| noted.tick(settlement))?.run()
+}
+
+// ---------------------------------------------------------------- refusals
+
+/// `start` must refuse. It has then called no wrapper, changed no file and added none but an empty `lock`.
+fn refused(dir: &Path, options: &Options, code: &str, exit_code: i32) -> NcError {
+    let before = snapshot(dir);
+    let mut noted = Noted::new();
+    let e = start(dir, options, &NONE, &mut noted).expect_err("start must refuse");
+    assert_code(&e, code, exit_code);
+    assert_eq!(noted.entries(), Vec::<String>::new(), "a refused start calls no wrapper");
+    let mut after = snapshot(dir);
+    if !before.contains_key("lock") {
+        assert_eq!(after.remove("lock"), Some(Some(Vec::new())), "the lock was taken first");
+    }
+    assert_eq!(after, before);
+    drop(lock_dir(dir).expect("a refused start has released the lock"));
+    e
+}
+
+/// A refusal of steps 2 to 6: `check_inputs` and `start` must give the same error, and `check_inputs` must leave
+/// not even a `lock`.
+fn refused_by_both(dir: &Path, options: &Options, code: &str, exit_code: i32) -> NcError {
+    let before = snapshot(dir);
+    let checked = check_inputs(dir, options).expect_err("check_inputs must refuse");
+    assert_eq!(snapshot(dir), before, "check_inputs only reads");
+    let started = refused(dir, options, code, exit_code);
+    assert_eq!((checked.code, checked.exit_code, &checked.detail), (started.code, started.exit_code, &started.detail));
+    started
+}
+
+// ---------------------------------------------------------------- errors
+
+/// The table of `engine-design.md` §5.6.
+#[test]
+fn every_code_name_of_this_leaf_has_the_exit_code_of_the_table() {
+    let table = [
+        ("CARD-E-LOCKED", 75),
+        ("CARD-E-MANIFEST", 65),
+        ("CARD-E-INGRESS-MISMATCH", 65),
+        ("CARD-E-STREAM-END", 65),
+        ("CARD-E-IMAGE-FOREIGN", 65),
+        ("CARD-E-IMAGE-UNTAGGED", 65),
+        ("CARD-E-SINK-MISSING", 65),
+    ];
+    for (code, exit_code) in table {
+        let e = refusal(code, "why");
+        assert_code(&e, code, exit_code);
+        assert_eq!(e.detail, "why");
+        assert!(e.op_index.is_none() && e.sequence_id.is_none() && e.report.is_none() && !e.after_restore);
+    }
+}
+
+// ---------------------------------------------------------------- the lock
+
+// @spec NC-GYM-CARD-ENGINE-RUN-020
+#[test]
+fn a_run_directory_that_does_not_exist_is_missing_input_and_is_not_created() {
+    let parent = scratch("no-dir");
+    let dir = parent.join("absent");
+    let mut noted = Noted::new();
+    assert_code(&start(&dir, &Options::default(), &NONE, &mut noted).unwrap_err(), "NC-E-INPUT-MISSING", 66);
+    assert_code(&lock_dir(&dir).unwrap_err(), "NC-E-INPUT-MISSING", 66);
+    assert!(snapshot(&parent).is_empty() && noted.entries().is_empty());
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-101
+#[test]
+fn a_run_directory_that_is_a_file_or_lies_below_one_is_missing_input() {
+    let parent = scratch("dir-is-file");
+    write(&parent, "file", b"not a directory");
+    let before = snapshot(&parent);
+    for path in [parent.join("file"), parent.join("file/below")] {
+        assert_code(&start(&path, &Options::default(), &NONE, &mut Noted::new()).unwrap_err(), "NC-E-INPUT-MISSING", 66);
+        assert_code(&lock_dir(&path).unwrap_err(), "NC-E-INPUT-MISSING", 66);
+    }
+    assert_eq!(snapshot(&parent), before);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-022, NC-GYM-CARD-ENGINE-RUN-105
+#[test]
+fn locking_a_directory_creates_an_empty_lock_file_and_nothing_else() {
+    let dir = scratch("lock-created");
+    let lock = lock_dir(&dir).unwrap();
+    let want = BTreeMap::from([("lock".to_owned(), Some(Vec::new()))]);
+    assert_eq!(snapshot(&dir), want);
+    drop(lock);
+    assert_eq!(snapshot(&dir), want);
+}
+
+/// Seen from outside: a plain `try_lock` on the file and `lock_dir` keep each other out.
+// @spec NC-GYM-CARD-ENGINE-RUN-102
+#[test]
+fn the_lock_is_the_one_file_try_lock_takes_on_the_file_lock() {
+    let dir = scratch("lock-kind");
+    let held = lock_dir(&dir).unwrap();
+    let other = File::open(dir.join("lock")).unwrap();
+    assert!(matches!(other.try_lock(), Err(std::fs::TryLockError::WouldBlock)));
+    assert!(matches!(other.try_lock_shared(), Err(std::fs::TryLockError::WouldBlock)), "the lock is exclusive");
+    drop(held);
+    other.try_lock().unwrap();
+    assert_code(&lock_dir(&dir).unwrap_err(), "CARD-E-LOCKED", 75);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-103, NC-GYM-CARD-ENGINE-RUN-104
+#[test]
+fn a_second_lock_in_the_same_process_is_refused_until_the_first_is_dropped() {
+    let dir = scratch("lock-twice");
+    let first = lock_dir(&dir).unwrap();
+    for _ in 0..2 {
+        assert_code(&lock_dir(&dir).unwrap_err(), "CARD-E-LOCKED", 75);
+    }
+    let elsewhere = lock_dir(&scratch("lock-twice-other")).expect("another directory has a lock of its own");
+    drop(first);
+    drop(lock_dir(&dir).unwrap());
+    drop(lock_dir(&dir).unwrap());
+    drop(elsewhere);
+}
+
+/// The directory holds nothing a run needs and the options are wrong, so any other check made first would show.
+// @spec NC-GYM-CARD-ENGINE-RUN-023, NC-GYM-CARD-ENGINE-RUN-021, NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn start_on_a_locked_directory_is_refused_for_the_lock_before_any_other_check() {
+    let dir = scratch("start-locked");
+    let held = lock_dir(&dir).unwrap();
+    let before = snapshot(&dir);
+    for options in [Options::default(), topology(Some(&[9]), Some(0), Some(3))] {
+        let mut noted = Noted::new();
+        assert_code(&start(&dir, &options, &NONE, &mut noted).unwrap_err(), "CARD-E-LOCKED", 75);
+        assert!(noted.entries().is_empty());
+    }
+    assert_eq!(snapshot(&dir), before);
+    drop(held);
+    assert_code(&start(&dir, &Options::default(), &NONE, &mut Noted::new()).unwrap_err(), "NC-E-INPUT-MISSING", 66);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-024
+#[test]
+fn a_lock_file_that_cannot_be_opened_is_an_io_error() {
+    let dir = scratch("lock-is-dir");
+    std::fs::create_dir(dir.join("lock")).unwrap();
+    assert_code(&lock_dir(&dir).unwrap_err(), "NC-E-IO", 74);
+    assert_code(&start(&dir, &Options::default(), &NONE, &mut Noted::new()).unwrap_err(), "NC-E-IO", 74);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-027, NC-GYM-CARD-ENGINE-RUN-105
+#[test]
+fn a_lock_file_that_holds_bytes_keeps_them_and_stays() {
+    let dir = scratch("lock-bytes");
+    write(&dir, "lock", b"left by someone");
+    let before = snapshot(&dir);
+    drop(lock_dir(&dir).unwrap());
+    assert_eq!(snapshot(&dir), before);
+    refused(&dir, &Options::default(), "NC-E-INPUT-MISSING", 66);
+    assert_eq!(snapshot(&dir), before);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-026
+#[test]
+fn start_releases_the_lock_when_it_refuses() {
+    let dir = scratch("released-on-error");
+    for options in [Options::default(), stop_at(0)] {
+        start(&dir, &options, &NONE, &mut NoWrappers).unwrap_err();
+        drop(lock_dir(&dir).unwrap());
+    }
+}
+
+// ---------------------------------------------------------------- another process
+
+const ROLE: &str = "CARD_RUN_START_ROLE";
+const DIR: &str = "CARD_RUN_START_DIR";
+
+/// This test program again, running only the test below in the given role.
+fn helper(role: &str, dir: &Path) -> Command {
+    let mut c = Command::new(std::env::current_exe().unwrap());
+    c.args(["--exact", "the_other_process_of_the_tests_that_need_one", "--include-ignored", "--nocapture", "--test-threads=1"]);
+    c.env(ROLE, role).env(DIR, dir).stdin(Stdio::piped()).stdout(Stdio::piped());
+    c
+}
+
+/// Starts a helper that takes the lock and waits until it is killed.
+fn holder(role: &str, dir: &Path) -> Child {
+    let mut child = helper(role, dir).spawn().unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    assert!(lines.any(|l| l.unwrap().contains("HOLDING")), "the helper ended without taking the lock");
+    child
+}
+
+fn hold_until_killed() {
+    println!("HOLDING");
+    std::io::stdout().flush().unwrap();
+    let _ = std::io::stdin().read(&mut [0]);
+}
+
+/// What `f` prints stands between two marks, on both streams.
+fn between_marks(f: impl FnOnce()) {
+    println!("<<<");
+    eprintln!("<<<");
+    f();
+    println!(">>>");
+    eprintln!(">>>");
+}
+
+fn printed_between_marks(role: &str, dir: &Path) -> [String; 2] {
+    let o = helper(role, dir).stdin(Stdio::null()).stderr(Stdio::piped()).output().unwrap();
+    assert!(o.status.success(), "{o:?}");
+    [o.stdout, o.stderr].map(|bytes| {
+        let text = String::from_utf8(bytes).unwrap();
+        text.split_once("<<<\n").unwrap().1.split_once(">>>\n").unwrap().0.to_owned()
+    })
+}
+
+#[test]
+#[ignore = "helper process of other tests; does nothing by itself"]
+fn the_other_process_of_the_tests_that_need_one() {
+    let (Ok(role), Some(dir)) = (std::env::var(ROLE), std::env::var_os(DIR)) else { return };
+    let dir = PathBuf::from(dir);
+    match role.as_str() {
+        "lock" => {
+            let _lock = lock_dir(&dir).unwrap();
+            hold_until_killed();
+        }
+        "start" => {
+            let mut noted = Noted::probed(|entry| {
+                if entry.starts_with("source pull") {
+                    hold_until_killed();
+                }
+            });
+            let _ = start(&dir, &Options::default(), &NONE, &mut noted);
+        }
+        "quiet-refusal" => between_marks(|| {
+            start(&dir, &Options::default(), &NONE, &mut NoWrappers).unwrap_err();
+        }),
+        "quiet-run" => between_marks(|| {
+            start(&dir, &Options::default(), &Expected { last_epoch: Some(77), ..NONE }, &mut NoWrappers).unwrap();
+        }),
+        other => panic!("{other}"),
+    }
+}
+
+/// `Child::kill` is SIGKILL.
+// @spec NC-GYM-CARD-ENGINE-RUN-103, NC-GYM-CARD-ENGINE-RUN-023
+#[test]
+fn a_lock_held_by_another_process_refuses_lock_dir_and_start_until_that_process_dies() {
+    let dir = scratch("lock-other-process");
+    let mut child = holder("lock", &dir);
+    let locked = [lock_dir(&dir).unwrap_err(), start(&dir, &Options::default(), &NONE, &mut Noted::new()).unwrap_err()];
+    child.kill().unwrap();
+    child.wait().unwrap();
+    for e in locked {
+        assert_code(&e, "CARD-E-LOCKED", 75);
+    }
+    drop(lock_dir(&dir).expect("the kernel released the lock with the process"));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-028
+#[test]
+fn a_start_killed_while_it_runs_leaves_a_directory_the_next_start_can_lock_and_run() {
+    let dir = good_dir("start-killed");
+    let mut child = holder("start", &dir);
+    let while_running = start(&dir, &Options::default(), &NONE, &mut Noted::new()).unwrap_err();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert_code(&while_running, "CARD-E-LOCKED", 75);
+    assert_eq!(start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap().verdict, Verdict::Pass);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-093
+#[test]
+fn a_refused_start_prints_nothing() {
+    assert_eq!(printed_between_marks("quiet-refusal", &scratch("quiet-refusal")), ["", ""]);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-093
+#[test]
+fn a_run_prints_nothing_even_when_its_verdict_is_a_failure() {
+    assert_eq!(printed_between_marks("quiet-run", &good_dir("quiet-run")), ["", ""]);
+}
+
+// ---------------------------------------------------------------- options
+
+/// All four options share a code name and an exit code; the message names the option.
+/// `dir` is a scratch name of the calling test alone, since tests run side by side.
+fn option_refused(dir: &str, options: &Options, names: &str) {
+    let e = options.validate().unwrap_err();
+    assert_code(&e, "NC-E-USAGE", 64);
+    for option in ["partition", "batch_size", "ring_capacity", "stop_at_epoch"] {
+        assert_eq!(e.detail.contains(option), option == names, "{options:?}: {e}");
+    }
+    let dir = scratch(dir);
+    assert_eq!(refused_by_both(&dir, options, "NC-E-USAGE", 64).detail, e.detail);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-029, NC-GYM-CARD-ENGINE-RUN-134, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_partition_that_does_not_split_three_operators_into_nonempty_stages_is_refused() {
+    let bad: [&[usize]; 9] = [&[], &[0], &[2], &[4], &[1, 1], &[0, 3], &[1, 0, 2], &[1, 1, 1, 1], &[usize::MAX, 4]];
+    for partition in bad {
+        option_refused("options-partition", &topology(Some(partition), None, None), "partition");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-030, NC-GYM-CARD-ENGINE-RUN-134, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_batch_size_outside_its_range_is_refused() {
+    for batch_size in [0, (1 << 20) + 1, usize::MAX] {
+        option_refused("options-batch", &topology(None, Some(batch_size), None), "batch_size");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-031, NC-GYM-CARD-ENGINE-RUN-134, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_ring_capacity_that_is_no_power_of_two_in_its_range_is_refused() {
+    for ring_capacity in [0, 3, 1_000, (1 << 20) - 1, 1 << 21, usize::MAX] {
+        option_refused("options-ring", &topology(None, None, Some(ring_capacity)), "ring_capacity");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-032, NC-GYM-CARD-ENGINE-RUN-134, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_stop_epoch_of_zero_is_refused() {
+    option_refused("options-stop", &stop_at(0), "stop_at_epoch");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-134
+#[test]
+fn options_in_range_are_accepted_up_to_their_bounds() {
+    Options::default().validate().unwrap();
+    for partition in [&[3][..], &[2, 1], &[1, 2], &[1, 1, 1]] {
+        topology(Some(partition), None, None).validate().unwrap();
+    }
+    for size in [1, 2, 4_096, 1 << 20] {
+        topology(None, Some(size), Some(size)).validate().unwrap();
+    }
+    topology(None, Some(7), None).validate().unwrap();
+    for epoch in [1, u64::MAX] {
+        stop_at(epoch).validate().unwrap();
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-134
+#[test]
+fn a_bad_partition_is_reported_before_a_bad_batch_size() {
+    option_refused("options-partition-first", &topology(Some(&[2]), Some(0), None), "partition");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-134
+#[test]
+fn a_bad_batch_size_is_reported_before_a_bad_ring_capacity() {
+    option_refused("options-batch-first", &topology(None, Some(0), Some(3)), "batch_size");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-134
+#[test]
+fn a_bad_ring_capacity_is_reported_before_a_stop_epoch_of_zero() {
+    option_refused("options-ring-first", &Options { stop_at_epoch: Some(0), ..topology(None, None, Some(3)) }, "ring_capacity");
+}
+
+/// The directory is empty, so the manifest is missing too.
+// @spec NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_stop_epoch_of_zero_is_reported_before_a_missing_manifest() {
+    refused_by_both(&scratch("stop-before-manifest"), &stop_at(0), "NC-E-USAGE", 64);
+}
+
+/// `validate` is given no path; the scan holds its body to the values of the options.
+// @spec NC-GYM-CARD-ENGINE-RUN-135
+#[test]
+fn validating_options_touches_no_file() {
+    Options::default().validate().unwrap();
+    let source = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/run/options.rs")).unwrap();
+    let body = source.split_once("pub fn validate(&self)").unwrap().1.split_once("\n    }\n").unwrap().0;
+    for word in ["fs::", "File", "Path", "open(", "Storage"] {
+        assert!(!body.contains(word), "{word}");
+    }
+}
+
+// ---------------------------------------------------------------- opening the two input files
+
+// @spec NC-GYM-CARD-ENGINE-RUN-033, NC-GYM-CARD-ENGINE-RUN-136, NC-GYM-CARD-ENGINE-RUN-140, NC-GYM-CARD-RULES-WIRE-116
+#[test]
+fn a_directory_without_a_manifest_is_missing_input_and_no_other_run_tag_takes_its_place() {
+    let dir = good_dir("no-manifest");
+    write(&dir, "egress.bin", &[7; 256]);
+    remove(&dir, "ingress.manifest");
+    let e = refused_by_both(&dir, &Options::default(), "NC-E-INPUT-MISSING", 66);
+    assert!(e.detail.contains("ingress.manifest"), "{e}");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-034, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_directory_without_a_stream_is_missing_input() {
+    let dir = good_dir("no-ingress");
+    remove(&dir, "ingress.bin");
+    let e = refused_by_both(&dir, &Options::default(), "NC-E-INPUT-MISSING", 66);
+    assert!(e.detail.contains("ingress.bin"), "{e}");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_missing_manifest_is_reported_before_a_missing_stream() {
+    let e = refused_by_both(&scratch("neither-input"), &Options::default(), "NC-E-INPUT-MISSING", 66);
+    assert!(e.detail.contains("ingress.manifest") && !e.detail.contains("ingress.bin"), "{e}");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-106, NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_missing_stream_is_reported_before_a_manifest_that_would_be_refused() {
+    let dir = scratch("missing-before-content");
+    for text in [&b"no manifest at all"[..], b"", &[0xFF, 0xFE]] {
+        write(&dir, "ingress.manifest", text);
+        let e = refused_by_both(&dir, &Options::default(), "NC-E-INPUT-MISSING", 66);
+        assert!(e.detail.contains("ingress.bin"), "{e}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-044, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn an_input_that_exists_and_cannot_be_opened_as_a_file_is_an_io_error() {
+    for file in ["ingress.manifest", "ingress.bin"] {
+        let dir = good_dir("input-is-a-loop");
+        remove(&dir, file);
+        std::os::unix::fs::symlink(file, dir.join(file)).unwrap();
+        assert!(refused_by_both(&dir, &Options::default(), "NC-E-IO", 74).detail.contains(file));
+        remove(&dir, file);
+        std::fs::create_dir(dir.join(file)).unwrap();
+        assert!(refused_by_both(&dir, &Options::default(), "NC-E-IO", 74).detail.contains(file));
+    }
+}
+
+/// Opening a directory succeeds on Linux; it counts as a failure to open all the same.
+// @spec NC-GYM-CARD-ENGINE-RUN-106, NC-GYM-CARD-ENGINE-RUN-044, NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn an_input_that_is_a_directory_is_reported_at_the_opening_and_so_before_the_manifest_is_judged() {
+    let dir = scratch("directory-before-content");
+    write(&dir, "ingress.manifest", b"no manifest at all");
+    std::fs::create_dir(dir.join("ingress.bin")).unwrap();
+    assert!(refused_by_both(&dir, &Options::default(), "NC-E-IO", 74).detail.contains("ingress.bin"));
+    // The manifest is opened first: a directory in its place wins over a stream that is missing.
+    let dir = scratch("directory-before-missing");
+    std::fs::create_dir(dir.join("ingress.manifest")).unwrap();
+    assert!(refused_by_both(&dir, &Options::default(), "NC-E-IO", 74).detail.contains("ingress.manifest"));
+}
+
+/// `check_inputs` makes no directory test of its own before the options.
+// @spec NC-GYM-CARD-ENGINE-RUN-138
+#[test]
+fn check_inputs_on_a_path_that_is_no_directory_is_missing_input_after_the_options() {
+    let parent = scratch("check-no-dir");
+    write(&parent, "file", b"not a directory");
+    let before = snapshot(&parent);
+    for path in [parent.join("absent"), parent.join("file"), parent.join("file/below")] {
+        assert_code(&check_inputs(&path, &Options::default()).unwrap_err(), "NC-E-INPUT-MISSING", 66);
+        assert_code(&check_inputs(&path, &stop_at(0)).unwrap_err(), "NC-E-USAGE", 64);
+    }
+    assert_eq!(snapshot(&parent), before);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-139
+#[test]
+fn check_inputs_gives_the_same_refusal_while_the_directory_is_locked() {
+    let dir = scratch("check-locked");
+    let free = check_inputs(&dir, &Options::default()).unwrap_err();
+    let _held = lock_dir(&dir).unwrap();
+    let locked = check_inputs(&dir, &Options::default()).unwrap_err();
+    assert_code(&locked, "NC-E-INPUT-MISSING", 66);
+    assert_eq!(locked.detail, free.detail);
+}
+
+// ---------------------------------------------------------------- manifest and stream, through the reader
+
+// @spec NC-GYM-CARD-ENGINE-RUN-137, NC-GYM-CARD-ENGINE-RUN-139, NC-GYM-CARD-ENGINE-RUN-140
+#[test]
+fn check_inputs_returns_the_parsed_manifest_and_leaves_the_directory_alone_locked_or_not() {
+    let dir = good_dir("check-good");
+    let before = snapshot(&dir);
+    let manifest = check_inputs(&dir, &Options::default()).unwrap();
+    assert_eq!(snapshot(&dir), before, "not even a lock");
+    assert_eq!(manifest, Manifest::parse(&before["ingress.manifest"].clone().unwrap()).unwrap());
+    let _held = lock_dir(&dir).unwrap();
+    assert_eq!(check_inputs(&dir, &topology(Some(&[1, 2]), Some(1), Some(1))).unwrap(), manifest);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-035, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_manifest_outside_the_grammar_is_refused_with_this_leafs_code_name() {
+    let dir = good_dir("manifest-grammar");
+    let text = std::fs::read(dir.join("ingress.manifest")).unwrap();
+    for bad in [&b""[..], b"no manifest at all", &[0xFF, 0xFE], &text[..text.len() - 1], &[&text[..], b"\n"].concat()] {
+        write(&dir, "ingress.manifest", bad);
+        refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    }
+}
+
+/// The directory holds outputs and an image of an earlier run; `refused` compares every byte.
+// @spec NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-136, NC-GYM-CARD-RULES-WIRE-009
+#[test]
+fn a_run_refused_for_a_parameter_applies_no_record_and_changes_no_output_and_no_table() {
+    let (accounts, approvals) = ("accounts = 2\n", "approvals_per_account = 4\n");
+    let edits: [&[(&str, &str)]; 9] = [
+        &[(accounts, "accounts = 0\n")],
+        &[("start_date = 2028-01-01\n", "start_date = 1970-01-01\n")],
+        &[("end_date = 2028-01-31\n", "end_date = 2027-12-31\n")],
+        &[("end_date = 2028-01-31\n", "end_date = 2099-12-31\n")],
+        &[(approvals, "approvals_per_account = 0\n")],
+        &[(approvals, "approvals_per_account = 65536\n")],
+        &[("issuers = 4\n", "issuers = 0\n")],
+        &[("issuers = 4\n", "issuers = 65536\n")],
+        &[(accounts, "accounts = 4294967295\n"), (approvals, "approvals_per_account = 65535\n")],
+    ];
+    for edit in edits {
+        let dir = good_dir("bad-parameter");
+        for file in ["egress.bin", "dlq.bin", "sp.a", "sp.b"] {
+            write(&dir, file, format!("the bytes of {file}").as_bytes());
+        }
+        for (from, to) in edit {
+            edit_manifest(&dir, &format!("\n{from}"), &format!("\n{to}"));
+        }
+        refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-036, NC-GYM-CARD-ENGINE-RUN-038, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused() {
+    let edits = [
+        ("rules_version = 1\n", "rules_version = 2\n"),
+        ("statements_per_account = 1\n", "statements_per_account = 2\n"),
+        ("slot_count = 15\n", "slot_count = 16\n"),
+    ];
+    for (from, to) in edits {
+        let dir = good_dir("manifest-content");
+        edit_manifest(&dir, from, to);
+        refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_bad_manifest_is_reported_before_a_stream_of_the_wrong_length() {
+    let dir = good_dir("manifest-before-length");
+    edit_manifest(&dir, "format = 1\n", "format = 2\n");
+    write(&dir, "ingress.bin", b"short");
+    refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-039, NC-GYM-CARD-ENGINE-RUN-040, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_stream_that_is_not_the_manifests_is_refused() {
+    let dir = good_dir("other-stream");
+    let bytes = std::fs::read(dir.join("ingress.bin")).unwrap();
+    let mut flipped = bytes.clone();
+    flipped[700] ^= 1;
+    for other in [&bytes[..bytes.len() - 128], &flipped] {
+        write(&dir, "ingress.bin", other);
+        refused_by_both(&dir, &Options::default(), "CARD-E-INGRESS-MISMATCH", 65);
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-041, NC-GYM-CARD-ENGINE-RUN-042, NC-GYM-CARD-ENGINE-RUN-107, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_stream_that_does_not_end_in_checkpoint_and_end_of_stream_is_refused() {
+    let good: Vec<u8> = bytemuck::cast_slice(&good_stream()).to_vec();
+    let last = good.len() - 128;
+    for stream in [&good[..last], &good[..last - 128], &good[last..], &[][..], &[&good[..], &[0; 5]].concat()] {
+        let dir = scratch("stream-end");
+        write_stream(&dir, stream);
+        refused_by_both(&dir, &Options::default(), "CARD-E-STREAM-END", 65);
+    }
+}
+
+// ---------------------------------------------------------------- images and sinks at a start
+// Foreign images, missing sinks and a run without wrappers (RUN-063, RUN-112, RUN-017) are in `run-assemble.rs`.
+
+// @spec NC-GYM-CARD-ENGINE-RUN-063
+#[test]
+fn a_savepoint_committed_before_the_first_tick_is_refused_as_untagged() {
+    let dir = scratch("untagged");
+    let mut stream = vec![control(status::CHECKPOINT, 1, 1)];
+    stream.extend(good_stream().into_iter().map(|r| if r.status_flag == status::CHECKPOINT { control(status::CHECKPOINT, r.sequence_id + 1, r.timestamp_ns) } else { r }));
+    write_records(&dir, &stream);
+    start(&dir, &stop_at(1), &NONE, &mut NoWrappers).unwrap();
+    refused(&dir, &Options::default(), "CARD-E-IMAGE-UNTAGGED", 65);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-044
+#[test]
+fn an_image_or_a_sink_that_cannot_be_looked_at_is_an_io_error() {
+    for file in ["sp.b", "egress.bin", "dlq.bin"] {
+        let dir = stopped_dir("unreadable", 1);
+        let _ = std::fs::remove_file(dir.join(file));
+        std::os::unix::fs::symlink(file, dir.join(file)).unwrap();
+        refused(&dir, &Options::default(), "NC-E-IO", 74);
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_bad_end_of_the_stream_is_reported_before_a_foreign_image() {
+    let dir = stopped_dir("end-before-image", 1);
+    write_records(&dir, &good_stream()[..8]);
+    refused(&dir, &Options::default(), "CARD-E-STREAM-END", 65);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_foreign_image_is_reported_before_a_missing_egress_file() {
+    let dir = stopped_dir("image-before-sink", 1);
+    edit_manifest(&dir, "seed = 0000000000000007\n", "seed = 0000000000000008\n");
+    remove(&dir, "egress.bin");
+    refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-112, NC-GYM-CARD-ENGINE-RUN-046, NC-GYM-CARD-ENGINE-RUN-047
+#[test]
+fn a_start_refused_for_one_missing_sink_leaves_the_directory_as_it_was() {
+    for sink in ["egress.bin", "dlq.bin"] {
+        let dir = stopped_dir("one-sink-missing", 2);
+        remove(&dir, sink);
+        assert!(refused(&dir, &Options::default(), "CARD-E-SINK-MISSING", 65).detail.contains(sink));
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-112
+#[test]
+fn a_missing_egress_file_is_reported_before_a_missing_dead_letter_file() {
+    let dir = stopped_dir("egress-before-dlq", 1);
+    remove(&dir, "egress.bin");
+    remove(&dir, "dlq.bin");
+    let e = refused(&dir, &Options::default(), "CARD-E-SINK-MISSING", 65);
+    assert!(e.detail.contains("egress.bin") && !e.detail.contains("dlq.bin"), "{e}");
+}
+
+/// Each kind of refusal once, on a directory that holds the files of an earlier run and some that are no run's.
+/// `refused` compares every byte.
+// @spec NC-GYM-CARD-ENGINE-RUN-046, NC-GYM-CARD-ENGINE-RUN-047, NC-GYM-CARD-ENGINE-RUN-120
+#[test]
+fn a_start_refused_before_the_manifest_is_read_changes_no_file_and_creates_only_the_lock() {
+    let dir = good_dir("refusal-changes-nothing");
+    for file in ["sp.a", "sp.b", "sp.a.tmp", "egress.bin", "dlq.bin", "notes.txt"] {
+        write(&dir, file, format!("the bytes of {file}").as_bytes());
+    }
+    refused(&dir, &stop_at(0), "NC-E-USAGE", 64);
+    remove(&dir, "ingress.bin");
+    refused(&dir, &Options::default(), "NC-E-INPUT-MISSING", 66);
+    remove(&dir, "ingress.manifest");
+    refused(&dir, &Options::default(), "NC-E-INPUT-MISSING", 66);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-046, NC-GYM-CARD-ENGINE-RUN-047, NC-GYM-CARD-ENGINE-RUN-120
+#[test]
+fn a_start_refused_after_the_manifest_is_read_changes_no_file_and_calls_no_wrapper() {
+    let dir = stopped_dir("late-refusal-changes-nothing", 2);
+    write(&dir, "sp.a.tmp", b"stale");
+    write(&dir, "notes.txt", b"mine");
+    edit_manifest(&dir, "seed = 0000000000000007\n", "seed = 0000000000000008\n");
+    refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+    edit_manifest(&dir, "rules_version = 1\n", "rules_version = 9\n");
+    refused(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+}
+
+// ---------------------------------------------------------------- create_sinks
+
+/// A file system in memory that notes every operation and can fail one of them.
+#[derive(Default)]
+struct ModelStorage {
+    files: BTreeMap<PathBuf, Vec<u8>>,
+    log: Vec<String>,
+    fail_at: Option<usize>,
+}
+
+impl ModelStorage {
+    fn step(&mut self, entry: String) -> std::io::Result<()> {
+        self.log.push(entry);
+        if self.fail_at == Some(self.log.len() - 1) {
+            return Err(std::io::Error::other("the modelled disk refuses"));
+        }
+        Ok(())
+    }
+}
+
+impl Storage for ModelStorage {
+    type File = PathBuf;
+    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<PathBuf> {
+        self.step(format!("open {} {mode:?}", path.display()))?;
+        match mode {
+            OpenMode::CreateTruncate => {
+                self.files.insert(path.to_path_buf(), Vec::new());
+            }
+            _ if !self.files.contains_key(path) => return Err(std::io::ErrorKind::NotFound.into()),
+            _ => {}
+        }
+        Ok(path.to_path_buf())
+    }
+    fn exists(&mut self, path: &Path) -> std::io::Result<bool> {
+        self.step(format!("exists {}", path.display()))?;
+        Ok(self.files.contains_key(path))
+    }
+    fn len(&mut self, f: &mut PathBuf) -> std::io::Result<u64> {
+        self.step(format!("len {}", f.display()))?;
+        Ok(self.files[f].len() as u64)
+    }
+    fn set_len(&mut self, f: &mut PathBuf, len: u64) -> std::io::Result<()> {
+        self.step(format!("set_len {} {len}", f.display()))?;
+        self.files.get_mut(f).unwrap().resize(len as usize, 0);
+        Ok(())
+    }
+    fn write_at(&mut self, f: &mut PathBuf, offset: u64, _buf: &[u8]) -> std::io::Result<()> {
+        self.step(format!("write_at {} {offset}", f.display()))?;
+        panic!("create_sinks has nothing to write")
+    }
+    fn read_at(&mut self, f: &mut PathBuf, offset: u64, _buf: &mut [u8]) -> std::io::Result<()> {
+        self.step(format!("read_at {} {offset}", f.display()))?;
+        panic!("create_sinks has nothing to read")
+    }
+    fn sync_data(&mut self, f: &mut PathBuf) -> std::io::Result<()> {
+        self.step(format!("sync_data {}", f.display()))
+    }
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
+        self.step(format!("rename {} {}", from.display(), to.display()))?;
+        panic!("create_sinks renames nothing")
+    }
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
+        self.step(format!("sync_dir {}", dir.display()))
+    }
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        self.step(format!("remove {}", path.display()))?;
+        panic!("create_sinks removes nothing")
+    }
+}
+
+/// A directory of the model; it does not exist on disk.
+const MODEL_DIR: &str = "/modelled/run";
+
+fn model(present: &[&str]) -> ModelStorage {
+    let files = present.iter().map(|f| (Path::new(MODEL_DIR).join(f), format!("bytes of {f}").into_bytes())).collect();
+    ModelStorage { files, ..ModelStorage::default() }
+}
+
+const PRESENT: [&[&str]; 4] = [&[], &["egress.bin"], &["dlq.bin"], &["egress.bin", "dlq.bin"]];
+
+// @spec NC-GYM-CARD-ENGINE-RUN-066, NC-GYM-CARD-ENGINE-RUN-113, NC-GYM-CARD-ENGINE-RUN-114
+#[test]
+fn missing_sinks_are_created_empty_and_existing_ones_keep_their_bytes_all_through_the_storage() {
+    for present in PRESENT {
+        let mut storage = model(present);
+        create_sinks(&mut storage, Path::new(MODEL_DIR)).unwrap();
+        let mut want = model(present).files;
+        for sink in ["egress.bin", "dlq.bin"] {
+            want.entry(Path::new(MODEL_DIR).join(sink)).or_default();
+        }
+        assert_eq!(storage.files, want, "present before: {present:?}");
+    }
+    assert!(!Path::new(MODEL_DIR).exists());
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-067
+#[test]
+fn the_directory_is_synced_exactly_once_and_after_both_sinks_exist() {
+    for present in PRESENT {
+        let mut storage = model(present);
+        create_sinks(&mut storage, Path::new(MODEL_DIR)).unwrap();
+        let syncs: Vec<usize> = (0..storage.log.len()).filter(|i| storage.log[*i].starts_with("sync_dir")).collect();
+        assert_eq!(syncs, [storage.log.len() - 1], "{:?}", storage.log);
+        assert_eq!(storage.log.last().unwrap(), &format!("sync_dir {MODEL_DIR}"));
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-115, NC-GYM-CARD-ENGINE-RUN-116
+#[test]
+fn whichever_file_operation_fails_the_error_is_io_and_a_sink_already_created_stays() {
+    for present in PRESENT {
+        let mut clean = model(present);
+        create_sinks(&mut clean, Path::new(MODEL_DIR)).unwrap();
+        for fail_at in 0..clean.log.len() {
+            let mut storage = ModelStorage { fail_at: Some(fail_at), ..model(present) };
+            let e = create_sinks(&mut storage, Path::new(MODEL_DIR)).unwrap_err();
+            assert_code(&e, "NC-E-IO", 74);
+            assert_eq!(storage.log, clean.log[..=fail_at], "nothing is done after the failure");
+            let opened = clean.log[..fail_at].iter().filter(|l| l.contains("CreateTruncate")).count();
+            assert_eq!(storage.files.len(), present.len() + opened, "{:?}", storage.log);
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-066, NC-GYM-CARD-ENGINE-RUN-113
+#[test]
+fn on_the_real_file_system_create_sinks_adds_the_missing_file_and_nothing_else() {
+    let dir = scratch("sinks-on-disk");
+    write(&dir, "dlq.bin", b"kept");
+    create_sinks(&mut FsStorage, &dir).unwrap();
+    assert_eq!(snapshot(&dir), BTreeMap::from([("dlq.bin".to_owned(), Some(b"kept".to_vec())), ("egress.bin".to_owned(), Some(Vec::new()))]));
+}
+
+// ---------------------------------------------------------------- wrappers
+
+/// `tick` is called inside `assemble`; the sinks appear after it and before the engine touches a seam.
+// @spec NC-GYM-CARD-ENGINE-RUN-121, NC-GYM-CARD-ENGINE-RUN-117
+#[test]
+fn the_wrappers_are_called_once_each_in_order_and_the_sinks_are_created_after_them_and_before_the_restore() {
+    let dir = good_dir("wrapper-order");
+    let watched = dir.clone();
+    let mut noted = Noted::probed(move |entry| {
+        let exist = ["egress.bin", "dlq.bin"].map(|sink| watched.join(sink).exists());
+        assert_eq!(exist, [!entry.starts_with("make"); 2], "{entry}");
+    });
+    start(&dir, &Options::default(), &ALL, &mut noted).unwrap();
+    assert_eq!(noted.of("make"), ["make source", "make egress", "make dlq", "make storage", "make tick"]);
+    assert_eq!(noted.entries()[..5], noted.of("make"), "before any call of the engine");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-122, NC-GYM-CARD-ENGINE-RUN-123, NC-GYM-CARD-ENGINE-RUN-119
+#[test]
+fn an_error_of_a_wrapper_comes_back_unchanged_with_no_sink_created_and_no_engine_run() {
+    let order = ["source", "egress", "dlq", "storage", "tick"];
+    for (i, method) in order.into_iter().enumerate() {
+        let dir = good_dir("wrapper-error");
+        let mut noted = Noted { fail_at: Some(method), ..Noted::new() };
+        let e = start(&dir, &Options::default(), &NONE, &mut noted).unwrap_err();
+        assert_eq!(format!("{e:?}"), format!("{:?}", own_error()));
+        assert_eq!(noted.entries().len(), i + 1, "nothing after the failure: {:?}", noted.entries());
+        assert_eq!(snapshot(&dir).into_keys().collect::<Vec<_>>(), ["ingress.bin", "ingress.manifest", "lock"]);
+        drop(lock_dir(&dir).unwrap());
+    }
+}
+
+/// The last wrapper method takes the directory away, so the sinks cannot be created.
+// @spec NC-GYM-CARD-ENGINE-RUN-118
+#[test]
+fn when_the_sinks_cannot_be_created_the_engine_does_not_run() {
+    let dir = good_dir("sinks-fail");
+    let doomed = dir.clone();
+    let mut noted = Noted::probed(move |entry| {
+        if entry == "make tick" {
+            std::fs::remove_dir_all(&doomed).unwrap();
+        }
+    });
+    assert_code(&start(&dir, &Options::default(), &NONE, &mut noted).unwrap_err(), "NC-E-IO", 74);
+    assert_eq!(noted.entries(), noted.of("make"), "no seam was called");
+}
+
+/// The same pipeline run by hand gives each wrapped seam the same calls, so `start` adds none and withholds none.
+// @spec NC-GYM-CARD-ENGINE-RUN-069, NC-GYM-CARD-ENGINE-RUN-070, NC-GYM-CARD-ENGINE-RUN-129, NC-GYM-CARD-ENGINE-RUN-068, NC-GYM-CARD-ENGINE-RUN-079
+#[test]
+fn the_wrapped_seams_get_the_calls_the_bare_engine_makes_and_the_report_is_the_engines() {
+    let batch_of_two = topology(None, Some(2), Some(2)); // one stage, so the calls come in a fixed order
+    for (options, resumed) in [(Options::default(), false), (batch_of_two.clone(), false), (batch_of_two, true), (stop_at(2), true)] {
+        let ours = if resumed { stopped_dir("same-calls", 1) } else { good_dir("same-calls") };
+        let bare = copy_dir(&ours);
+        for sink in ["egress.bin", "dlq.bin"] {
+            File::options().append(true).create(true).open(bare.join(sink)).unwrap();
+        }
+        let (mut by_start, mut by_hand) = (Noted::new(), Noted::new());
+        let outcome = start(&ours, &options, &ALL, &mut by_start).unwrap();
+        let report = run_bare(&bare, &options, &mut by_hand).unwrap();
+        for seam in ["source", "egress", "dlq", "storage", "tick"] {
+            assert_eq!(by_start.of(seam), by_hand.of(seam), "{options:?}");
+            assert!(!by_start.of(seam).is_empty(), "{seam}");
+        }
+        let pull = format!("source pull {}", options.topology.batch_size.unwrap_or(4_096));
+        assert!(by_start.of("source").contains(&pull), "the caller's options reach the engine");
+        assert_eq!(format!("{:?}", outcome.report), format!("{report:?}"));
+    }
+}
+
+// ---------------------------------------------------------------- running
+
+fn run(dir: &Path, options: &Options) -> Outcome {
+    start(dir, options, &NONE, &mut NoWrappers).unwrap()
+}
+
+fn outputs(dir: &Path) -> [Vec<u8>; 3] {
+    let export = dir.join("export.out");
+    savepoint::export(&dir.join("sp"), &export).unwrap();
+    let out = ["egress.bin", "dlq.bin", "export.out"].map(|f| std::fs::read(dir.join(f)).unwrap());
+    std::fs::remove_file(export).unwrap();
+    out
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-064, NC-GYM-CARD-ENGINE-RUN-065, NC-GYM-CARD-ENGINE-RUN-076, NC-GYM-CARD-ENGINE-RUN-131, NC-GYM-CARD-ENGINE-RUN-026
+#[test]
+fn a_fresh_run_passes_every_check_and_writes_the_files_of_the_run_directory() {
+    let dir = good_dir("fresh");
+    let outcome = start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap();
+    assert_eq!(outcome.verdict, Verdict::Pass);
+    assert_eq!(outcome.resume, ResumePoint { resumed: false, epoch: 0, first_record: 0 });
+    assert_eq!((outcome.report.records_in, outcome.report.stop), (RECORDS, StopReason::EndOfStream));
+    let names: Vec<String> = snapshot(&dir).into_keys().collect();
+    assert_eq!(names, ["dlq.bin", "egress.bin", "ingress.bin", "ingress.manifest", "lock", "sp.a", "sp.b"]);
+    assert_eq!(records(&dir, "egress.bin").iter().map(|r| r.sequence_id).collect::<Vec<_>>(), [100, 101]);
+    assert_eq!(records(&dir, "dlq.bin").iter().map(|r| r.dlq_reason).collect::<Vec<_>>(), [1]);
+    drop(lock_dir(&dir).unwrap());
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-025, NC-GYM-CARD-ENGINE-RUN-026, NC-GYM-CARD-ENGINE-RUN-027, NC-GYM-CARD-ENGINE-RUN-105
+#[test]
+fn the_lock_is_held_at_every_call_of_a_wrapper_and_the_engine_and_free_afterwards() {
+    let dir = good_dir("held-throughout");
+    let watched = dir.clone();
+    let mut noted = Noted::probed(move |entry| assert_eq!(lock_dir(&watched).map(|_| ()).unwrap_err().code, "CARD-E-LOCKED", "{entry}"));
+    start(&dir, &Options::default(), &ALL, &mut noted).unwrap();
+    assert!(!noted.of("storage").is_empty());
+    drop(lock_dir(&dir).unwrap());
+    assert_eq!(snapshot(&dir)["lock"], Some(Vec::new()));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-071, NC-GYM-CARD-ENGINE-RUN-124
+#[test]
+fn without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_run() {
+    let clean = good_dir("fresh-clean");
+    run(&clean, &Options::default());
+    let dir = good_dir("fresh-littered");
+    for file in ["egress.bin", "dlq.bin", "epochs.txt", "sp", "sp.c", "digest"] {
+        write(&dir, file, &[7; 1_280]);
+    }
+    let outcome = start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap();
+    assert_eq!((outcome.verdict, outcome.resume.first_record, outcome.report.records_in), (Verdict::Pass, 0, RECORDS));
+    assert_eq!(outputs(&dir), outputs(&clean));
+    assert_eq!(std::fs::read(dir.join("epochs.txt")).unwrap(), [7; 1_280]);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-072, NC-GYM-CARD-ENGINE-RUN-075, NC-GYM-CARD-ENGINE-RUN-077, NC-GYM-CARD-ENGINE-RUN-078
+#[test]
+fn a_stopped_run_resumes_after_its_barrier_in_any_other_topology_and_ends_as_an_uninterrupted_one() {
+    let clean = good_dir("resume-clean");
+    run(&clean, &Options::default());
+    for epoch in [1, 2] {
+        for options in [topology(Some(&[1, 1, 1]), Some(1), Some(1)), topology(Some(&[2, 1]), Some(3), Some(8)), topology(Some(&[1, 2]), None, None)] {
+            let dir = stopped_dir("resume", epoch);
+            let outcome = start(&dir, &options, &ALL, &mut NoWrappers).unwrap();
+            let first_record = OFFSETS[epoch as usize - 1];
+            assert_eq!(outcome.resume, ResumePoint { resumed: true, epoch, first_record });
+            assert_eq!((outcome.verdict, outcome.report.records_in), (Verdict::Pass, RECORDS - first_record));
+            assert_eq!(outputs(&dir), outputs(&clean));
+        }
+    }
+}
+
+/// Everything is committed; only END_OF_STREAM is left to read.
+// @spec NC-GYM-CARD-ENGINE-RUN-075, NC-GYM-CARD-ENGINE-RUN-131
+#[test]
+fn a_finished_run_started_again_resumes_at_its_last_record_and_passes() {
+    let dir = good_dir("again");
+    run(&dir, &Options::default());
+    let before = outputs(&dir);
+    let outcome = start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap();
+    assert_eq!(outcome.resume, ResumePoint { resumed: true, epoch: 3, first_record: 13 });
+    assert_eq!((outcome.verdict, outcome.report.records_in, outcome.report.epochs_committed), (Verdict::Pass, 1, 0));
+    assert_eq!(outputs(&dir), before);
+}
+
+// ---------------------------------------------------------------- refusals of the engine
+
+/// The error of the bare engine on the same files; `start` must return the same one.
+fn engine_refuses(dir: &Path, options: &Options, code: &str, exit_code: i32) {
+    let bare = copy_dir(dir);
+    let want = run_bare(&bare, options, &mut Noted::new()).unwrap_err();
+    let e = start(dir, options, &NONE, &mut NoWrappers).unwrap_err();
+    assert_code(&e, code, exit_code);
+    let bare_detail = want.detail.replace(bare.to_str().unwrap(), dir.to_str().unwrap());
+    assert_eq!((e.code, e.exit_code, &e.detail, e.after_restore), (want.code, want.exit_code, &bare_detail, want.after_restore));
+    assert_eq!(format!("{:?}", e.report), format!("{:?}", want.report));
+    drop(lock_dir(dir).unwrap());
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-073, NC-GYM-CARD-ENGINE-RUN-125, NC-GYM-CARD-ENGINE-RUN-096
+#[test]
+fn images_of_which_none_is_valid_are_the_engines_to_refuse_and_the_sinks_keep_their_bytes() {
+    let dir = stopped_dir("invalid-images", 2);
+    let sinks = || ["egress.bin", "dlq.bin"].map(|f| std::fs::read(dir.join(f)).unwrap());
+    let before = sinks();
+    write(&dir, "sp.a", b"torn");
+    write(&dir, "sp.b", b"");
+    engine_refuses(&dir, &Options::default(), "NC-E-SAVEPOINT-INVALID", 65);
+    assert_eq!(sinks(), before);
+    assert!(!before[0].is_empty() && !before[1].is_empty());
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-074, NC-GYM-CARD-ENGINE-RUN-096
+#[test]
+fn two_valid_images_of_one_epoch_are_the_engines_to_refuse() {
+    let dir = stopped_dir("twin-images", 1);
+    std::fs::copy(dir.join("sp.a"), dir.join("sp.b")).unwrap();
+    engine_refuses(&dir, &Options::default(), "NC-E-INVARIANT", 70);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-096
+#[test]
+fn a_sink_that_is_too_short_is_the_engines_to_refuse() {
+    let dir = stopped_dir("short-sink", 2);
+    write(&dir, "egress.bin", b"");
+    engine_refuses(&dir, &Options::default(), "NC-E-SINK-SHORT", 65);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-127
+#[test]
+fn a_stop_epoch_not_above_the_restored_one_is_the_engines_to_refuse() {
+    for epoch in [1, 2] {
+        engine_refuses(&stopped_dir("stop-too-low", 2), &stop_at(epoch), "NC-E-USAGE", 64);
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-126
+#[test]
+fn a_panic_of_settlement_ends_the_run_with_the_engines_invariant_error_and_commits_nothing_more() {
+    let dir = good_dir("settlement-panics");
+    let mut noted = Noted { corrupt_tick: Some(2), ..Noted::new() };
+    assert_code(&start(&dir, &Options::default(), &NONE, &mut noted).unwrap_err(), "NC-E-INVARIANT", 70);
+    assert_eq!(savepoint::verify(&dir.join("sp.a")).unwrap().epoch_id, 1);
+    assert!(!dir.join("sp.b").exists());
+    drop(lock_dir(&dir).expect("released"));
+}
+
+/// The panic comes from the caller's code, inside `start` and outside the engine.
+// @spec NC-GYM-CARD-ENGINE-RUN-026
+#[test]
+fn a_panic_that_unwinds_through_start_releases_the_lock() {
+    let dir = good_dir("panic-through-start");
+    let mut noted = Noted::probed(|entry| assert_ne!(entry, "make egress", "the wrapper panics"));
+    let unwound = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| start(&dir, &Options::default(), &NONE, &mut noted).map(|_| ())));
+    assert!(unwound.is_err());
+    drop(lock_dir(&dir).expect("released by the drop"));
+}
+
+// ---------------------------------------------------------------- the verdict of whole runs
+
+fn failed(check: EndCheck, required: u64, found: u64) -> FailedCheck {
+    FailedCheck { check, required: EndValue::Number(required), found: EndValue::Number(found) }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-043, NC-GYM-CARD-ENGINE-RUN-082, NC-GYM-CARD-ENGINE-RUN-092
+#[test]
+fn a_last_checkpoint_the_host_rejects_is_run_and_fails_the_last_commit_check() {
+    let dir = scratch("rejected-checkpoint");
+    let mut stream = good_stream();
+    stream[12] = control(status::CHECKPOINT, 2, START_NS + 2 * HOUR_NS); // epoch 2 again
+    write_records(&dir, &stream);
+    let outcome = run(&dir, &Options::default());
+    assert_eq!(outcome.verdict, Verdict::Fail(vec![failed(EndCheck::LastCommit, 13, 9)]));
+    assert_eq!(outcome.report.records_dlq, 2);
+}
+
+/// The second CHECKPOINT names an epoch far ahead: it commits, every later one is dead-lettered, and the engine
+/// still returns success.
+// @spec NC-GYM-CARD-ENGINE-RUN-082, NC-GYM-CARD-ENGINE-RUN-086, NC-GYM-CARD-ENGINE-RUN-092
+#[test]
+fn a_forged_epoch_far_ahead_does_not_pass_on_the_first_run_or_when_started_again() {
+    let mut stream = good_stream();
+    stream[8] = control(status::CHECKPOINT, 1 << 63, START_NS + HOUR_NS);
+    let last_commit = failed(EndCheck::LastCommit, 13, 9);
+    let last_epoch = failed(EndCheck::LastEpoch, 3, 1 << 63);
+    for (expected, want) in [(NONE, vec![last_commit]), (Expected { last_epoch: Some(3), ..NONE }, vec![last_commit, last_epoch])] {
+        let dir = scratch("forged-epoch");
+        write_records(&dir, &stream);
+        for resumed in [false, true] {
+            let outcome = start(&dir, &Options::default(), &expected, &mut NoWrappers).unwrap();
+            assert_eq!((outcome.verdict, outcome.resume.resumed), (Verdict::Fail(want.clone()), resumed));
+        }
+        assert_eq!(records(&dir, "dlq.bin").iter().map(|r| r.dlq_reason).collect::<Vec<_>>(), [1, 9]);
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-083, NC-GYM-CARD-ENGINE-RUN-092
+#[test]
+fn a_run_whose_only_checkpoint_is_rejected_ends_with_no_image_as_the_value_found() {
+    let dir = scratch("no-image");
+    write_records(&dir, &[control(status::TICK, 1, START_NS), control(status::CHECKPOINT, 0, START_NS), control(status::END_OF_STREAM, 0, START_NS)]);
+    let want = FailedCheck { check: EndCheck::LastCommit, required: EndValue::Number(2), found: EndValue::NoImage };
+    assert_eq!(run(&dir, &Options::default()).verdict, Verdict::Fail(vec![want]));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-081, NC-GYM-CARD-ENGINE-RUN-090, NC-GYM-CARD-ENGINE-RUN-130
+#[test]
+fn an_end_of_stream_in_the_middle_leaves_records_unread_and_fails_both_checks_that_show_it() {
+    let dir = scratch("early-end");
+    let mut stream = good_stream();
+    stream.insert(9, control(status::END_OF_STREAM, 0, START_NS + HOUR_NS));
+    write_records(&dir, &stream);
+    let want = Verdict::Fail(vec![failed(EndCheck::RecordsRead, 15, 10), failed(EndCheck::LastCommit, 14, 9)]);
+    assert_eq!(run(&dir, &Options::default()).verdict, want);
+    assert_eq!(run(&dir, &Options::default()).verdict, want, "a resumed run counts from its first record");
+}
+
+/// The sinks tell their caller they are empty. The end checks look at the files.
+// @spec NC-GYM-CARD-ENGINE-RUN-133, NC-GYM-CARD-ENGINE-RUN-086, NC-GYM-CARD-ENGINE-RUN-087, NC-GYM-CARD-ENGINE-RUN-088
+#[test]
+fn expected_values_are_compared_with_the_plain_files_and_not_with_what_a_wrapper_says() {
+    let lying = || Noted { lying_sinks: true, ..Noted::new() };
+    let dir = good_dir("lying-sinks");
+    assert_eq!(start(&dir, &Options::default(), &ALL, &mut lying()).unwrap().verdict, Verdict::Pass);
+    let dir = good_dir("lying-sinks");
+    let wrong = Expected { last_epoch: Some(4), egress_records: Some(0), dead_letters: Some(0) };
+    let want = vec![failed(EndCheck::LastEpoch, 4, 3), failed(EndCheck::EgressRecords, 0, 2), failed(EndCheck::DeadLetters, 0, 1)];
+    assert_eq!(start(&dir, &Options::default(), &wrong, &mut lying()).unwrap().verdict, Verdict::Fail(want));
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-084, NC-GYM-CARD-ENGINE-RUN-085
+#[test]
+fn a_run_with_a_stop_epoch_passes_at_that_epoch_and_fails_when_the_stream_ends_before_it() {
+    let dir = good_dir("stop-epoch");
+    let outcome = run(&dir, &stop_at(2));
+    assert_eq!((outcome.verdict, outcome.report.stop), (Verdict::Pass, StopReason::StopAtEpoch(2)));
+    let want = FailedCheck { check: EndCheck::Stop, required: EndValue::Stop(StopReason::StopAtEpoch(9)), found: EndValue::Stop(StopReason::EndOfStream) };
+    assert_eq!(run(&dir, &stop_at(9)).verdict, Verdict::Fail(vec![want]));
+}
+
+/// The last call the engine makes on a seam is followed by the end checks; here the egress file is gone by then.
+// @spec NC-GYM-CARD-ENGINE-RUN-132
+#[test]
+fn a_sink_that_vanishes_during_the_run_is_an_io_error_and_no_outcome() {
+    let dir = good_dir("sink-vanishes");
+    let watched = dir.clone();
+    let mut noted = Noted::probed(move |entry| {
+        if entry == "tick 3" {
+            std::fs::remove_file(watched.join("egress.bin")).unwrap();
+        }
+    });
+    assert_code(&start(&dir, &Options::default(), &ALL, &mut noted).unwrap_err(), "NC-E-IO", 74);
+    drop(lock_dir(&dir).expect("released"));
+}
