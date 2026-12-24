@@ -21,6 +21,6 @@ pub const SINK_MISSING: &str = "CARD-E-SINK-MISSING";
 
 /// An `NcError` with a code name of this leaf and the exit code §5.6 gives it.
 pub fn refusal(code: &'static str, detail: impl Into<String>) -> NcError {
-    let _ = (code, detail.into());
-    todo!()
+    let exit_code = if code == LOCKED { 75 } else { 65 };
+    NcError { exit_code, ..NcError::new(code, detail) }
 }
