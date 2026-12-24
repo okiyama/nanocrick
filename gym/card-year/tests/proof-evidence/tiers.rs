@@ -112,19 +112,24 @@ pub fn rust_files(dir: &Path, found: &mut Vec<PathBuf>) {
 // A suite whose test is still ignored is not run by `cargo test`, so it does not count.
 // @spec NC-GYM-CARD-PROOF-412
 #[test]
-#[ignore = "waits for lanes proof-barriers, proof-sim and proof-attacks (suites barriers, sim, power, engine), and for the ignored suite test of proof-matrix"]
 fn cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast() {
     let package = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();
     rust_files(&package.join("src"), &mut files);
     rust_files(&package.join("tests"), &mut files);
-    let bodies: Vec<String> = files.iter().flat_map(|f| tests_of(&read(f))).filter(|(_, ignored, _)| !ignored).map(|(_, _, body)| body).collect();
+    // A test names the scale itself or takes it from the function `context` of its file.
+    let mut bodies: Vec<String> = Vec::new();
+    for source in files.iter().map(|f| read(f)) {
+        let context = source.split_once("\nfn context(").and_then(|(_, rest)| rest.split("\n}").next()).unwrap_or_default();
+        let running = tests_of(&source).into_iter().filter(|(_, ignored, _)| !ignored);
+        bodies.extend(running.map(|(_, _, body)| if body.contains("&context(") { format!("{body}{context}") } else { body }));
+    }
     let missing: Vec<&str> = FAST_TIER
         .iter()
         .filter(|(_, suite)| !bodies.iter().any(|b| b.contains(&format!("{suite}(&")) && b.contains("Scale::Fast") && b.contains(".passed()")))
         .map(|(_, suite)| *suite)
         .collect();
-    assert_eq!(missing, Vec::<&str>::new(), "no test that runs requires these suites to pass, with Scale::Fast in its body");
+    assert_eq!(missing, Vec::<&str>::new(), "no test that runs requires these suites to pass, at Scale::Fast");
 }
 
 // Each of two cases waits until the other has begun, which one thread alone can never see.
@@ -145,15 +150,27 @@ fn the_pool_runs_cases_on_more_than_one_thread_where_there_is_more_than_one_core
     assert_eq!(met, [2, 2]);
 }
 
+/// The suites of the fast tier whose source never hands cases to the pool, directly or through `sim::on_pool`.
+fn suites_without_the_pool() -> Vec<&'static str> {
+    let proof = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
+    let pooled = |line: &str| !line.trim_start().starts_with("//") && !line.contains("fn ") && ["run_cases(", "on_pool("].iter().any(|call| line.contains(call));
+    let loops = |module: &str| !read(&proof.join(format!("{module}.rs"))).lines().any(pooled);
+    FAST_TIER.iter().filter(|(module, _)| loops(module)).map(|(_, suite)| *suite).collect()
+}
+
 // `mutants` is exempt: it applies one mutant at a time.
 // @spec NC-GYM-CARD-PROOF-413
 #[test]
-#[ignore = "waits for lanes proof-barriers, proof-sim and proof-attacks, and for the suites oracle and determinism to use the pool"]
-fn each_suite_of_the_fast_tier_gives_its_cases_to_the_pool() {
-    let proof = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof");
-    let calls = |module: &str| read(&proof.join(format!("{module}.rs"))).lines().any(|l| !l.trim_start().starts_with("//") && l.contains("run_cases("));
-    let loops: Vec<&str> = FAST_TIER.iter().filter(|(module, _)| !calls(module)).map(|(_, suite)| *suite).collect();
+fn each_suite_of_the_fast_tier_but_determinism_gives_its_cases_to_the_pool() {
+    let loops: Vec<&str> = suites_without_the_pool().into_iter().filter(|suite| *suite != "determinism").collect();
     assert_eq!(loops, Vec::<&str>::new());
+}
+
+// @spec NC-GYM-CARD-PROOF-413
+#[test]
+#[ignore = "waits for lane proof-matrix: the suite determinism runs its cases in a loop"]
+fn every_suite_of_the_fast_tier_gives_its_cases_to_the_pool() {
+    assert_eq!(suites_without_the_pool(), Vec::<&str>::new());
 }
 
 // Every mutant survives a `cargo` that always passes. The failing suite is the cheapest there is.
@@ -198,7 +215,7 @@ fn a_failed_round_of_two_processes_started_at_once_is_marked_not_replayable() {
     executable(&dir.join("card-year"), "exit 0\n");
     let context = SuiteContext { scale: Scale::Fast, binary: dir.join("card-year"), scratch: dir, case: None };
     let report = engine_attacks::engine(&context).unwrap();
-    let rounds: Vec<&String> = report.failures.iter().filter(|f| f.contains("at once")).collect();
+    let rounds: Vec<&String> = report.failures.iter().filter(|f| f.contains("at once") && f.contains("card-year attack engine")).collect();
     assert!(!rounds.is_empty(), "{}", report.render());
     assert!(rounds.iter().all(|f| f.contains("not replayable")), "{rounds:?}");
 }
