@@ -2,10 +2,10 @@
 use super::bench::{command_line, run, Bench, Clocks, Sample, StreamFacts, Timed};
 use super::gate::{parse_loadavg, Gate, Machine};
 use super::native::{finished, printed_digest, stream_named, TimedLifeArgs};
-use super::platform::{children_ticks, cpu_model, file_system, is_wsl2, memory_kb, revision, Platform};
+use super::platform::{carried_revision, children_ticks, cpu_model, file_system, is_wsl2, memory_kb, revision, Platform};
 use super::samples::*;
 use super::seams::{clock_cost_ps, clock_step_ns, run_without_files, Clock, Pull, TimedSource};
-use super::section::{render, Report, Unit, TABLES};
+use super::section::{render, revision_line, Report, Unit, TABLES};
 use super::stats::{per_second, percentile, thousandths, Spread};
 use super::{stream_of, today};
 use crate::proof::args::{MeasureArgs, MeasuredWorld};
@@ -551,8 +551,13 @@ impl Machine for Script {
 
 /// Whether another handle finds the lock taken.
 fn is_locked(path: &Path) -> bool {
-    match File::options().write(true).open(path).unwrap().try_lock() {
-        Ok(()) => false,
+    let file = File::options().write(true).open(path).unwrap();
+    match file.try_lock() {
+        // Unlocked and not only closed: a process that another test is starting holds a copy of the handle for a moment.
+        Ok(()) => {
+            file.unlock().unwrap();
+            false
+        }
         Err(TryLockError::WouldBlock) => true,
         Err(TryLockError::Error(e)) => panic!("{e}"),
     }
@@ -583,20 +588,21 @@ fn a_load_that_stays_above_the_bound_is_waited_for_as_long_as_told_and_no_longer
     }
 }
 
-// The highest load seen counts what was read while waiting and after a run, not only at the start of one.
-// @spec NC-GYM-CARD-PROOF-398
+// A busy wait before a quiet run is no busy run.
+// @spec NC-GYM-CARD-PROOF-796
 #[test]
-fn the_highest_load_seen_includes_the_waits_and_the_ends_of_the_runs() {
+fn the_highest_loads_of_the_waits_and_of_the_ends_of_the_runs_are_kept_apart() {
     let dir = scratch("gate-highest");
-    let mut machine = Script::new(&[120, 80, 60, 310, 50]);
+    let mut machine = Script::new(&[120, 80, 60, 310, 50, 90]);
     let mut gate = Gate::lock(&dir.join("lock"), 100, 600, &mut machine).unwrap().unwrap();
     gate.wait_until_quiet(&mut machine).unwrap().unwrap();
-    assert_eq!(gate.highest_load(), 120);
+    assert_eq!((gate.highest_waiting(), gate.highest_after_runs()), (120, 0));
     gate.observe(&mut machine).unwrap();
-    assert_eq!(gate.highest_load(), 120);
+    assert_eq!((gate.highest_waiting(), gate.highest_after_runs()), (120, 60));
     gate.observe(&mut machine).unwrap();
     gate.observe(&mut machine).unwrap();
-    assert_eq!(gate.highest_load(), 310);
+    gate.wait_until_quiet(&mut machine).unwrap().unwrap();
+    assert_eq!((gate.highest_waiting(), gate.highest_after_runs()), (120, 310));
 }
 
 // @spec NC-GYM-CARD-PROOF-387, NC-GYM-CARD-PROOF-520
@@ -638,7 +644,10 @@ fn platform() -> Platform {
         cpu: "Some CPU".into(),
         memory_kb: 27_707_256,
         file_system: "ext4".into(),
-        revision: "0123456789ab+".into(),
+        cores: 16,
+        program_revision: Some("0123456789ab+".into()),
+        tree_revision: "0123456789ab+".into(),
+        compiler: Some("rustc 1.0.0-test".into()),
         debug: true,
     }
 }
@@ -905,14 +914,15 @@ fn report() -> Report {
         rules_version: 1,
         lock: "some/measure.lock".into(),
         max_load: 100,
-        highest_load: 97,
+        highest_after_runs: 97,
+        highest_waiting: 88,
         digest: DIGEST,
         numbers,
     }
 }
 
 // Requirement lines 398 and 399 are shared with lane proof-evidence, which writes the file; the text is made here.
-// @spec NC-GYM-CARD-PROOF-398
+// @spec NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-796, NC-GYM-CARD-PROOF-797, NC-GYM-CARD-PROOF-798, NC-GYM-CARD-PROOF-799
 #[test]
 fn the_section_declares_the_platform_and_the_conditions_of_the_runs() {
     let text = render(&report());
@@ -933,7 +943,12 @@ fn the_section_declares_the_platform_and_the_conditions_of_the_runs() {
         ("CPU time", "10 ms"),
         ("Lock", "some/measure.lock"),
         ("Load bound", "1.00"),
-        ("Highest load seen", "0.97"),
+        ("CPU", "16 logical cores"),
+        ("Compiler", "rustc 1.0.0-test"),
+        ("Highest load seen", "0.97 at the ends of timed runs"),
+        ("Highest load seen", "0.88 while waiting"),
+        ("Default topology", "partition 3"),
+        ("Default topology", "batch 4096"),
         ("Stream", "slice"),
         ("Stream", "1000 authorizations"),
         ("Stream", "4000 records"),
@@ -947,6 +962,12 @@ fn the_section_declares_the_platform_and_the_conditions_of_the_runs() {
     let text = render(&other);
     let line = |label: &str| text.lines().find(|l| l.starts_with(&format!("- **{label}**"))).unwrap();
     assert!(line("Platform").contains("WSL2") && !line("Platform").contains("native"));
+    let wsl2 = line("WSL2");
+    assert!(wsl2.contains("memory is the virtual machine's") && wsl2.contains("load average does not see the Windows host"), "{wsl2}");
+    assert!(!render(&report()).contains("**WSL2**"), "said of native Linux");
+    other.platform.compiler = None;
+    assert!(render(&other).contains("- **Compiler**: not compiled into the program measured"));
+    assert_eq!(render(&report()).matches("- **Default topology**").count(), 1);
     assert!(line("Build").contains("release") && !line("Build").contains("debug"));
 }
 
@@ -997,13 +1018,12 @@ fn the_stream_of_the_year_is_the_world_set_year_at_rules_version_2_and_that_of_t
 fn the_answer_latency_at_the_default_batch_stands_under_what_it_is_and_what_it_is_not() {
     let text = render(&report());
     let said = [
-        "from the return of the pull that delivered the approved leg to the return of the push that wrote its answer",
         "up to 4096 records",
         "at each TICK and CHECKPOINT",
-        "waits for every settlement call and commit ahead of it in its pull",
+        "waits for every settlement call and commit ahead of it in its pull, and for the settlement call of the TICK that follows it",
         "property of the batch size in a replay",
         "not what a cardholder would wait",
-        "the decision itself is the figure at batch 1",
+        "The decision itself is the table \"decision latency without files\"",
     ];
     for part in text.split("\n### ").skip(1) {
         let above = part.split("\n|").next().unwrap();
@@ -1013,6 +1033,92 @@ fn the_answer_latency_at_the_default_batch_stands_under_what_it_is_and_what_it_i
         }
     }
     assert!(text.contains("### P2: answer latency with files, default batch\n"));
+}
+
+// @spec NC-GYM-CARD-PROOF-793, NC-GYM-CARD-PROOF-794
+#[test]
+fn every_table_says_from_which_event_to_which_and_the_latencies_at_batch_1_that_they_are_service_times() {
+    let text = render(&report());
+    let above = |heading: &str| {
+        let part = text.split("\n### ").find(|part| part.starts_with(&format!("{heading}\n"))).unwrap_or_else(|| panic!("no {heading}"));
+        part.split("\n|").next().unwrap().to_owned()
+    };
+    let answer = "from the return of the pull that delivered the approved leg to the return of the push that wrote its answer";
+    let events: [(&str, &[&str]); 7] = [
+        ("P1: throughput", &["from before the process is started to after its exit"]),
+        ("P2: decision latency without files", &["from the return of the pull that delivered the AUTH_DECIDE leg to the call of the next pull"]),
+        ("P2: answer latency with files, batch 1", &[answer]),
+        ("P2: answer latency with files, default batch", &[answer]),
+        ("P3: commit pause and settlement pause", &["from the call of the egress sync that opens it to the return of the sync that closes it", "from the call of the settlement step to its return"]),
+        ("P4: recovery time", &["from before the process is started to the call of its first pull after the restore", "to the call of the pull that starts at the record of the kill"]),
+        ("P5: compute per 1,000 authorizations", &["between a reading before the process is started and one after its exit"]),
+    ];
+    assert_eq!(events.len(), TABLES.len());
+    for (heading, said) in events {
+        let above = above(heading);
+        for words in said {
+            assert!(above.contains(words), "{words:?} is missing above {heading}:\n{above}");
+        }
+        let service = ["service times", "a replay offers no record while a commit or a settlement call runs", "a request arriving then would also wait for it (P3)"];
+        let one = heading == "P2: decision latency without files" || heading.ends_with("batch 1");
+        assert!(service.iter().all(|words| above.contains(words) == one), "{heading}:\n{above}");
+        for words in ["approvals only", "durable only with the next commit"] {
+            assert_eq!(above.contains(words), heading.starts_with("P2: answer"), "{words:?}, {heading}:\n{above}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-790
+#[test]
+fn the_median_of_an_even_number_of_runs_is_the_lower_middle_value_and_the_section_says_so() {
+    assert_eq!(Spread::over(&[7, 3], 1).unwrap().median, 3);
+    assert_eq!(Spread::of(&[9, 1, 4, 6]).unwrap().median, 4);
+    assert!(render(&report()).contains("the median of an even number of runs is the lower of the two middle values"));
+}
+
+// @spec NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-792
+#[test]
+fn the_revision_is_that_of_the_program_and_a_working_tree_at_another_commit_is_named_beside_it() {
+    let of = |program: Option<&str>, tree: &str| revision_line(&Platform { program_revision: program.map(str::to_owned), tree_revision: tree.into(), ..platform() });
+    let (built, other) = ("0123456789ab", "ba9876543210+");
+    // One commit: that of the program alone, whatever has changed in the tree since.
+    for tree in ["0123456789ab", "0123456789ab+"] {
+        assert_eq!(of(Some(built), tree), "`0123456789ab`, compiled into the program measured");
+    }
+    let changed = of(Some("0123456789ab+"), "0123456789ab");
+    assert!(changed.starts_with("`0123456789ab+`, compiled into the program measured") && changed.contains("changes that no commit holds"), "{changed}");
+    let apart = of(Some(built), other);
+    assert!(apart.starts_with("`0123456789ab`, compiled into the program measured"), "{apart}");
+    assert!(apart.contains("NOT the working tree") && apart.contains("`ba9876543210+`"), "{apart}");
+    let none = of(None, other);
+    assert!(none.starts_with("not compiled into the program measured") && none.contains("may be built from other sources") && none.contains("`ba9876543210+`"), "{none}");
+}
+
+// @spec NC-GYM-CARD-PROOF-398
+#[test]
+fn a_text_compiled_in_as_the_revision_is_believed_only_in_the_form_of_one() {
+    assert_eq!(carried_revision(Some("0123456789ab")).as_deref(), Some("0123456789ab"));
+    assert_eq!(carried_revision(Some("0123456789ab+")).as_deref(), Some("0123456789ab+"));
+    for not in ["", "+", "0123456789a", "0123456789abc", "0123456789ab++", "0123456789xy", "0123456789AB"] {
+        assert_eq!(carried_revision(Some(not)), None, "{not:?}");
+    }
+    assert_eq!(carried_revision(None), None);
+}
+
+// Another call could time a run by a clock the section does not name.
+// @spec NC-GYM-CARD-PROOF-795
+#[test]
+fn the_kernel_is_asked_for_a_clock_at_one_place_and_the_adjusted_one_is_read_at_one() {
+    let source = |file: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/proof").join(file)).unwrap();
+    let count = |file: &str, what: &str| source(file).lines().filter(|l| !l.trim_start().starts_with("//")).map(|l| l.matches(what).count()).sum::<usize>();
+    assert_eq!(count("probe.rs", "fn clock_gettime("), 1);
+    assert_eq!(count("probe.rs", "clock_gettime"), 2, "a declaration and a call");
+    // `clock_ns` is called by the two named clocks alone.
+    assert_eq!(count("probe.rs", "clock_ns("), 3);
+    let files = ["bench", "gate", "native", "platform", "samples", "seams", "section", "stats"];
+    let reads: Vec<(&str, usize)> = files.into_iter().map(|f| (f, count(&format!("measure/{f}.rs"), "monotonic_adjusted_ns()"))).filter(|(_, n)| *n > 0).collect();
+    assert_eq!(reads, [("native", 1)]);
+    assert!(source("measure/native.rs").contains("Clocks { raw_ns: monotonic_raw_ns(), adjusted_ns: monotonic_adjusted_ns() }"));
 }
 
 // @spec NC-GYM-CARD-PROOF-675
@@ -1103,7 +1209,8 @@ fn the_conditions_written_are_those_of_the_runs() {
         ("Clock", "7919 ns"),
         ("Lock", &lock),
         ("Load bound", "4.00"),
-        ("Highest load seen", "7.77"),
+        ("Highest load seen", "7.77 at the ends of timed runs"),
+        ("Highest load seen", "3.90 while waiting"),
         ("Stream", "1000 authorizations"),
         ("Stream", "4000 records"),
         ("Digest", &"ab".repeat(32)),
@@ -1223,7 +1330,11 @@ fn the_platform_of_this_machine_can_be_read_for_a_relative_and_for_a_linked_dire
     let platform = Platform::read(&dir, &dir.join("RESULTS.md")).unwrap();
     assert!(!platform.kernel.is_empty() && !platform.kernel.ends_with('\n') && !platform.cpu.is_empty() && platform.memory_kb > 0);
     assert_eq!(platform.debug, cfg!(debug_assertions));
-    assert_eq!(platform.revision.trim_end_matches('+').len(), 12);
+    assert_eq!(platform.tree_revision.trim_end_matches('+').len(), 12);
+    let cores = std::fs::read_to_string("/proc/cpuinfo").unwrap().lines().filter(|l| l.starts_with("processor")).count();
+    assert_eq!(platform.cores as usize, cores);
+    assert_eq!(platform.program_revision, carried_revision(option_env!("CARD_YEAR_REVISION")));
+    assert_eq!(platform.compiler.as_deref(), option_env!("CARD_YEAR_COMPILER"));
     std::os::unix::fs::symlink(&dir, dir.join("link")).unwrap();
     assert_eq!(Platform::read(&dir.join("link"), &dir.join("RESULTS.md")).unwrap(), platform);
     // Unit tests run in the package's directory.

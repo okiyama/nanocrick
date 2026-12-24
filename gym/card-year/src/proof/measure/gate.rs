@@ -43,7 +43,9 @@ pub struct Gate {
     lock: File,
     max_load: u32,
     wait_s: u64,
-    highest: u32,
+    /// Highest loads, in hundredths: before a run was let start, and at the end of one.
+    highest_waiting: u32,
+    highest_after_runs: u32,
 }
 
 impl Gate {
@@ -62,7 +64,7 @@ impl Gate {
             Err(TryLockError::Error(e)) => Err(failed(e)),
         })?;
         Ok(match taken {
-            Some(()) => Ok(Gate { lock: file, max_load, wait_s, highest: 0 }),
+            Some(()) => Ok(Gate { lock: file, max_load, wait_s, highest_waiting: 0, highest_after_runs: 0 }),
             None => Err(TooBusy(format!("{}: the lock was held elsewhere for {wait_s} s", path.display()))),
         })
     }
@@ -73,7 +75,7 @@ impl Gate {
         let mut last = 0;
         let quiet = wait_for(wait_s, machine, |machine| {
             last = machine.load()?;
-            self.highest = self.highest.max(last);
+            self.highest_waiting = self.highest_waiting.max(last);
             Ok((last <= max_load).then_some(()))
         })?;
         Ok(quiet.ok_or_else(|| {
@@ -82,12 +84,18 @@ impl Gate {
     }
     /// Reads the load after a timed run, so that a machine that grew busy during the run shows in the report.
     pub fn observe(&mut self, machine: &mut dyn Machine) -> Result<(), ProofError> {
-        self.highest = self.highest.max(machine.load()?);
+        self.highest_after_runs = self.highest_after_runs.max(machine.load()?);
         Ok(())
     }
-    /// The highest load read so far, waits included, in hundredths.
-    pub fn highest_load(&self) -> u32 {
-        self.highest
+    /// The highest load read at the end of a timed run, in hundredths.
+    // @spec NC-GYM-CARD-PROOF-796
+    pub fn highest_after_runs(&self) -> u32 {
+        self.highest_after_runs
+    }
+    /// The highest load read before a timed run was let start, in hundredths.
+    // @spec NC-GYM-CARD-PROOF-796
+    pub fn highest_waiting(&self) -> u32 {
+        self.highest_waiting
     }
 }
 

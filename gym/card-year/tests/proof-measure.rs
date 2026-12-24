@@ -109,6 +109,9 @@ fn every_measurement_is_made_over_a_small_stream_and_written_with_its_conditions
         }
     }
     assert!(!text.contains("Rules version"), "{text}");
+    // A program built by `cargo test` carries no revision unless the build was given one.
+    let revision = text.lines().find(|l| l.starts_with("- **Revision**")).unwrap();
+    assert_eq!(revision.contains("not compiled into the program measured"), option_env!("CARD_YEAR_REVISION").is_none(), "{revision}");
     assert!(cpu > 0, "the CPU time was never read");
     assert!(text.contains(if cfg!(debug_assertions) { "debug build" } else { "release build" }));
 }

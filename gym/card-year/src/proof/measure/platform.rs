@@ -18,15 +18,21 @@ pub struct Platform {
     pub memory_kb: u64,
     /// File system of the run directory.
     pub file_system: String,
-    /// 12 digits of the commit, with `+` for a changed working tree.
-    pub revision: String,
+    /// The logical cores.
+    pub cores: u32,
+    /// The revision of the sources this program was built from, as `rerun.sh` had it compiled in; `None` without.
+    pub program_revision: Option<String>,
+    /// That of the working tree now: 12 digits of the commit, with `+` for a change.
+    pub tree_revision: String,
+    /// The compiler's version, compiled in likewise.
+    pub compiler: Option<String>,
     /// Whether this is a debug build.
     pub debug: bool,
 }
 
 impl Platform {
     /// Reads it for runs below `dir`, an existing directory, and for the file `results` that will be written.
-    // @spec NC-GYM-CARD-PROOF-398
+    // @spec NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-797
     pub fn read(dir: &Path, results: &Path) -> Result<Platform, ProofError> {
         let text = |path: &str| std::fs::read_to_string(path).map_err(|e| ProofError::new(74, format!("{path}: {e}")));
         let absent = |what: &str| ProofError::new(74, format!("the {what} cannot be determined"));
@@ -43,7 +49,10 @@ impl Platform {
             cpu: cpu_model(&text("/proc/cpuinfo")?).ok_or_else(|| absent("CPU"))?,
             memory_kb: memory_kb(&text("/proc/meminfo")?).ok_or_else(|| absent("memory"))?,
             file_system: file_system(&text("/proc/mounts")?, &dir).ok_or_else(|| absent("file system"))?,
-            revision: revision(&git(&["rev-parse", "HEAD"])?, &status, results).ok_or_else(|| absent("source revision"))?,
+            cores: cores(&text("/proc/cpuinfo")?),
+            program_revision: carried_revision(option_env!("CARD_YEAR_REVISION")),
+            compiler: option_env!("CARD_YEAR_COMPILER").map(str::to_owned),
+            tree_revision: revision(&git(&["rev-parse", "HEAD"])?, &status, results).ok_or_else(|| absent("source revision"))?,
             debug: cfg!(debug_assertions),
         })
     }
@@ -58,6 +67,11 @@ pub fn is_wsl2(release: &str) -> bool {
 pub fn cpu_model(cpuinfo: &str) -> Option<String> {
     let line = cpuinfo.lines().find(|l| l.starts_with("model name"))?;
     Some(line.split_once(':')?.1.trim().to_owned())
+}
+
+/// The logical cores of `/proc/cpuinfo`.
+pub fn cores(cpuinfo: &str) -> u32 {
+    cpuinfo.lines().filter(|l| l.starts_with("processor")).count() as u32
 }
 
 /// `MemTotal` of `/proc/meminfo`, in kB.
@@ -115,4 +129,12 @@ pub fn resolved(path: &Path) -> std::io::Result<PathBuf> {
     }
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     Ok(dir.canonicalize()?.join(path.file_name().unwrap_or_default()))
+}
+
+/// A revision that was compiled in, when it has the form of one: 12 lowercase hexadecimal digits and perhaps `+`.
+// @spec NC-GYM-CARD-PROOF-398
+pub fn carried_revision(text: Option<&str>) -> Option<String> {
+    let digits = text?.strip_suffix('+').or(text)?;
+    let lower_hex = |b: u8| b.is_ascii_digit() || (b'a'..=b'f').contains(&b);
+    (digits.len() == 12 && digits.bytes().all(lower_hex)).then(|| text.map(str::to_owned))?
 }

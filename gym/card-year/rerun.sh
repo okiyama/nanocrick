@@ -5,11 +5,20 @@
 # --world year, which regenerates the section "Measurements, year" instead, --runs 5 or --max-load 2.
 #
 # Cargo decides by file times whether a build is current. On a machine whose wall clock steps backwards (WSL2 does)
-# it then keeps the output of older sources, and the numbers would be those of another program than the revision
-# beside them names. So what cargo knows of the card year's packages is removed first, and they are built anew.
+# it then keeps the output of older sources, the engine's as much as the card year's. So all that cargo knows of the
+# release profile is removed first, and everything is built anew.
+#
+# The program carries the revision and the compiler it was built with, and `measure` prints them: the commit, with +
+# when anything in the working tree but the results file has a change.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$here/../.."
-rm -rf "${CARGO_TARGET_DIR:-target}"/*/.fingerprint/nc-gym-card-*
+results=gym/card-year/RESULTS.md
+head=$(git rev-parse HEAD)
+changes=$(git status --porcelain --untracked-files=all -- ":/" ":(top,exclude,literal)$results")
+CARD_YEAR_REVISION=${head:0:12}${changes:++}
+CARD_YEAR_COMPILER=$("${RUSTC:-rustc}" -V)
+export CARD_YEAR_REVISION CARD_YEAR_COMPILER
+rm -rf "${CARGO_TARGET_DIR:-target}/release/.fingerprint"
 cargo build --release -p nc-gym-card
-exec "${CARGO_TARGET_DIR:-target}/release/card-year" measure --results gym/card-year/RESULTS.md "$@"
+exec "${CARGO_TARGET_DIR:-target}/release/card-year" measure --results "$results" "$@"
