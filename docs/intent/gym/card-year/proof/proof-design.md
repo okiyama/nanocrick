@@ -20,7 +20,7 @@ Principles:
 2. **An attack must be seen to land, and its check to run.** Every suite counts what it planned, what landed and how often each assertion was evaluated (§1.3). A fault that did not land is not evidence.
 3. **Every failure reduces to a command.** A fixture and a plan reproduce it on another machine. The two attacks without that property, the kills from outside (§5.7) and the two processes started at once (N11(b) in §10), say so in their output.
 4. **Equal is not the same as right.** Comparing the engine with itself shows independence from kills and topology. Correctness comes from the independent oracle (§9) and the invariants (§8).
-5. **The engine is unmodified.** Attacks enter through the public `Source`, `Sink`, `Storage` and `TickHandler` seams, and every pipeline is built by `assemble` (`../engine/engine-design.md` §5.1), so what is attacked is what runs.
+5. **The engine is unmodified.** Attacks enter through the public `Source`, `Sink`, `Storage` and `TickHandler` seams, and every pipeline is built by `assemble` (`../engine/engine-design.md` §5.1), so what is attacked is what runs. The one exception is the allocation test (§11.4). It has to wrap the operators, which `assemble` gives to nobody, so it makes the builder calls itself; every case is held to the outputs of the same run through `assemble`.
 
 ### 1.1 Words
 
@@ -368,7 +368,7 @@ The evidence file has one line per field, name and value separated by a tab. It 
 | `offset`, `length`, `written` | For a write: byte offset, bytes asked for, bytes written; otherwise `-` |
 | `calls` | For `after`: how many calls the finished commit or restore made |
 
-The signal is sent through one `unsafe` foreign call to `kill`; `unsafe` code is allowed in the module `probe` and in one test file (§11.3). A `Sink` takes whole records only, so the probe writes the leading bytes of a torn sink record through an append handle of its own on the same file.
+The signal is sent through one `unsafe` foreign call to `kill`; `unsafe` code is allowed in the module `probe` and in two test files (§11.3, §11.4). A `Sink` takes whole records only, so the probe writes the leading bytes of a torn sink record through an append handle of its own on the same file.
 
 **Pulls.** The probe shortens a pull that would cross a planned position so that it ends there; the next pull then starts at it. It never returns a pull of 0 records of its own making, because the engine takes that as the end of the input, and never an error of its own.
 
@@ -898,7 +898,7 @@ Each behaviour of the engine that this table shows to be unsafe on its own (N1 t
 - The generator run twice with one seed gives the same ingress and manifest; two seeds give different ingress.
 - Two runs of one stream in separate processes and directories give the same digest and the same epoch lines apart from the life. These runs have the default topology, one stage. `hostile-short` also runs twice with the partition `1,1,1`, where three threads could order their work differently from process to process.
 - One kill schedule run twice gives the same kill list.
-- **Source scan.** A test reads every `.rs` file of `nc-gym-card` and `nc-gym-card-oracle` and rejects the identifiers `SystemTime`, `Instant`, `UNIX_EPOCH`, `HashMap`, `HashSet`, `RandomState`, `f32` and `f64`, and floating-point literals. An identifier counts wherever it stands except in a line comment, so also in a string and in a block comment. A floating-point literal and the token `unsafe` count only in code, that is outside comments and strings; an attribute such as `#[unsafe(no_mangle)]` is code. A list in `src/proof/scan.rs` exempts whole files, each with a reason: `src/proof/measure.rs`, which reads the date for the rows of *Attack runs* in `RESULTS.md` (§12.2), from the clock identifiers only; and the scanner's own source file, which has to spell the identifiers, from all. The test first scans a planted sample and requires each identifier, a floating-point literal and an `unsafe` block to be found. It also fails unless it has read the files of both packages it is meant to cover, so that a moved directory cannot leave it scanning nothing, and every file that a `mod` declaration in a file it read names. For a declaration with `#[path = "…"]` that is the path resolved against the directory of the declaring file, `..` included. A second scan rejects `unsafe` in both packages outside two files of `nc-gym-card`: `src/proof/probe.rs`, which holds the foreign calls `kill` (§5.2) and `clock_gettime` (§12.3), and `tests/sync-calls.rs` (§11.3).
+- **Source scan.** A test reads every `.rs` file of `nc-gym-card` and `nc-gym-card-oracle` and rejects the identifiers `SystemTime`, `Instant`, `UNIX_EPOCH`, `HashMap`, `HashSet`, `RandomState`, `f32` and `f64`, and floating-point literals. An identifier counts wherever it stands except in a line comment, so also in a string and in a block comment. A floating-point literal and the token `unsafe` count only in code, that is outside comments and strings; an attribute such as `#[unsafe(no_mangle)]` is code. A list in `src/proof/scan.rs` exempts whole files, each with a reason: `src/proof/measure.rs`, which reads the date for the rows of *Attack runs* in `RESULTS.md` (§12.2), from the clock identifiers only; and the scanner's own source file, which has to spell the identifiers, from all. The test first scans a planted sample and requires each identifier, a floating-point literal and an `unsafe` block to be found. It also fails unless it has read the files of both packages it is meant to cover, so that a moved directory cannot leave it scanning nothing, and every file that a `mod` declaration in a file it read names. For a declaration with `#[path = "…"]` that is the path resolved against the directory of the declaring file, `..` included. A second scan rejects `unsafe` in both packages outside three files of `nc-gym-card`: `src/proof/probe.rs`, which holds the foreign calls `kill` (§5.2) and `clock_gettime` (§12.3); `tests/sync-calls.rs`, which defines two functions of the C library (§11.3); and `tests/alloc.rs`, because Rust lets a global allocator be written only as an `unsafe impl` (§11.4).
 
 ### 11.2 Mutants (`attack mutants`)
 
@@ -947,6 +947,64 @@ A survivor is a gap in the suite. Whoever finds it lists it in `BREAKS.md` under
 The suites see a `sync` at the seam and not what the file adapter behind it does (§5.6, §13.2). The test binary `tests/sync-calls.rs` sees the system calls. It defines `fdatasync` and `fsync` as functions of its own, to which the linker resolves the standard library's references; each makes the real system call and notes the file behind the descriptor. The binary first syncs a file of its own and requires both calls to be noted, so a toolchain that links differently fails the test instead of passing or blaming the engine.
 
 Its one test runs `hostile-short` through `start` without a probe, in two lives, so that creations, rewrites after a restart and commits from the cache all occur. It requires the whole sequence of syncs: the run directory once the sinks are in it, then for each epoch egress, the DLQ and the image, and the directory again after each creation. The binary holds one test because the notes are of the whole process. It is compiled on Linux for x86-64 and AArch64 only, whose system call numbers it names.
+
+### 11.4 Allocations inside the operators and the handler
+
+The engine leaf requires that no operator allocates while it handles a record (`NC-GYM-CARD-ENGINE-OPS-031`) and that `Settlement` allocates nothing while it handles a TICK (`NC-GYM-CARD-ENGINE-TICK-013`). Its own tests look for words in the source text, and a text scan misses every way to allocate that it has no word for. The test binary `tests/alloc.rs`, called the *allocation test* here and in `proof-specs.md`, counts instead.
+
+**The counter.** The binary's global allocator passes every request to the system allocator. A request for new memory, zeroed or not, or for a change of size is counted when it comes from a thread on which counting is switched on. Switch and count belong to the thread, so neither the engine's work on other threads nor a test running beside this one is counted. A release of memory is not counted. Every run of cases, in either build, begins with a check of the counter: it must see an allocation, a zeroed allocation and a change of size made with counting on, and none made with counting off or on another thread. If it does not, no case is run and the run of cases fails.
+
+**What is measured.** Each operator of `ops::chain` and the `Settlement` of `Settlement::with_source` stands in a wrapper that switches counting on for exactly one call of `apply_batch` or `on_tick`, and off again when the call returns or panics. The wrapper hands the whole batch on, so the engine's default `apply_batch` runs as in any run, inside the measured call. Every such call has to count zero, the first one included. The engine's own requirement (`NC-CORE-RT-033`) exempts a warm-up, in which its buffers grow; the operators have no buffer, and the two of the handler get their full size when the pipeline is assembled (`../engine/engine-design.md` §4.1), so nothing here needs one.
+
+**What a failure says.** The stream, the topology, the operator or the handler, the number of allocations it made in the whole case, and where the first was made: for an operator the ingress position of the first record it handled in that call, for the handler the id of the TICK. With verification on a call has one record, and the position is that of the record itself.
+
+**The cases.** Each stream of the table runs from its first record to its last, in memory, in the partitions `3` and `1,1,1`, with ownership verification on and off, at the engine's default batch size and ring capacity: 28 cases. `short`, `golden` and `hostile` have rules version 1, `payments`, `hostile-payments` and `calendar` (§9.3) version 2. No fixture has an ignored TICK, which takes a branch of its own in the handler. The rules know two kinds, a timestamp outside the run and one not after the last effective TICK, and both must occur. `ignored-ticks` is therefore made by the test: the records of `short`, with a TICK of timestamp 0 before the first record and its tenth TICK given twice.
+
+| Stream | A step that visits every approval | A step that visits noted approvals | A TICK ignored for a timestamp outside the run | A TICK ignored as not after the last effective one |
+|---|---|---|---|---|
+| `short`, `golden`, `hostile`, `payments`, `hostile-payments` | required | required | — | — |
+| `ignored-ticks` | required | required | required | required |
+| `calendar` | required | — | — | — |
+
+The columns are the ways in which the handler deals with a TICK (`../engine/engine-design.md` §4.1), and a case fails when one that is required for its stream did not occur. A step *visits noted approvals* when it visits more than those of the accounts' windows and fewer than all, so a handler that always scans, or whose queue is always empty, does not pass for the real one. `calendar` cannot have such a step: it has one approval an account and fits into one pull, so every step finds every approval noted.
+
+A case that ends with an error or a panic is a failed case, reported with the reason, and the others run all the same. When the engine ends it with an error, the allocations of the calls that returned before the error are reported as well; the case is held to nothing else, because the other checks need a whole run. The gate runs the cases in a debug build, where the handler's two checks on its index run inside the measured call. The scale `release` runs them in a release build, which has other code after inlining and no such checks. The same test then first runs every defective subject below, since a counter that works in one build can be blind in the other.
+
+**What makes a count of zero mean something.** Each case is held to more than its count:
+
+- Egress, dead letters and export equal those of a run of the same stream through `assemble` in the same topology, so what was measured is the card year's pipeline. Over `golden` and `hostile` they equal the committed goldens as well, so the run they are compared with is not the test's own copy.
+- Each operator handled, inside measured calls, exactly the records that reached it, and the handler exactly the valid TICKs. The expected numbers come from the ingress and the dead letters: `card.edge` gets every data record but those the host rejected, the other two get those without the ones `card.edge` rejected, and the handler gets the TICKs that are not among the dead letters. The length of a batch is not the number handled. After a rejection the engine hands the rest of the batch over again, and in one stage a rejected record stays in the batch that later operators skip through. A call has handled the first `m` records, where `m` is what it returned, less those that came to `card.network` or `card.issuer` with a verdict other than `PASS`.
+- The topology is the one the case names. The three operators ran on one thread or on three. With verification on, no operator had a call with more than one record; with it off, each operator had one.
+
+**Shown able to fail.** The harness runs each defective subject below and requires exactly the findings in the last column, no more and no fewer. Where no stream is named it is `short`.
+
+| Id | Defective subject | Findings |
+|---|---|---|
+| D1, D2, D3 | `card.edge`, `card.network` or `card.issuer` allocates once, at the first record it handles; in both partitions, verification on. D1 asks for new memory, D2 for zeroed memory, D3 for a change of size | one allocation, of that operator, at that record |
+| D4 | The handler allocates once, at its first TICK; in both partitions | one allocation, of the handler, at that TICK |
+| D5, D6, D7 | As D1 to D3, at the hundredth record the operator handles | as there |
+| D8 | As D4, at the tenth TICK | as there |
+| D9 | One byte of egress is changed after the run | egress differs |
+| D10 | One byte of the dead letters is changed after the run, over `hostile` | the dead letters differ from the run through `assemble`, and from the golden |
+| D11 | One byte of the export is changed after the run | the export differs |
+| D12 | `card.network` runs without its wrapper | records of `card.network` |
+| D13 | The handler runs without its wrapper | TICKs of the handler, and both ways required of `short` |
+| D14 | The wrapper counts the length of the batch as handled, over `hostile` in the partition `3` without verification | records of each of the three operators |
+| D15, D16 | The partition is `3` where the case names `1,1,1`, and the reverse | threads |
+| D17 | Verification is off where the case names it on | a call with more than one record, for each operator |
+| D18 | Verification is on where the case names it off | no call with more than one record, for each operator |
+| D19 | A handler made by `Settlement::new` | no step visited noted approvals |
+| D20 | A handler that reports a full scan as one visit fewer | no step visited every approval |
+| D21 | The records of `short` under the name `ignored-ticks` | no ignored TICK of either kind |
+| D22 | A run of cases that leaves one out | that case was not run |
+| D23 to D27 | A counter that misses an allocation, a zeroed allocation or a change of size, that counts while it is off, or that counts another thread. The fault is put into what the counter shows; the check is the one every run makes | the counter, and no case was run |
+| D28 | `card.issuer` returns an undefined verdict | the case ended with the engine's error |
+| D29 | The making of a pipeline panics in the first of two cases | the first case panicked; the second ran |
+| D30 | `card.edge` allocates twice at the first record it handles and once at the hundredth; verification on | three allocations, of `card.edge`, at the first record |
+| D31 | `card.network` allocates once, over `hostile` with verification on, at a record behind one that `card.edge` rejected | one allocation, of `card.network`, at the ingress position of that record |
+| D32 | As D5, in one stage without verification | one allocation, of `card.edge`, at the first record of the call |
+| D33 | A handler that reports a step below a full scan as having visited the approvals of the windows alone | no step visited noted approvals |
+| D34 | `card.issuer` allocates at the first record it handles and returns an undefined verdict at the hundredth | one allocation, of `card.issuer`, at the first record; the case ended with the engine's error |
 
 ## 12. Evidence files and measurements
 
@@ -1023,6 +1081,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R9 | One seed gives one output | §11.1 |
 | R10 | A malformed record of the kinds the mutations produce reaches the dead letters with the right reason, in order, without a crash | §9 over `hostile`, N3, N9 |
 | R11 | Year rollover, 29 February, and more than one statement per account | `calendar` in §9.3 and `payments` in §3 at every scale; `year` under kills, and against the oracle at its last barrier, at the scale `long` only |
+| — | `card.edge`, `card.network` and `card.issuer` allocate no heap memory while they handle a record, nor `Settlement` while it handles a TICK, from the first call on | §11.4, over seven streams of both rules versions, ignored TICKs among them, in one stage and in three, with ownership verification on and off. The gate counts in a debug build, the scale `release` in a release build |
 
 ### 13.2 Not attacked, or known to be false
 
@@ -1063,6 +1122,10 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | Every text of a version-1 run to the byte | Four texts over `golden` are (§3). `report decisions`, `generate`, `mutate` and `check-stream`, a kill list, and the text of a resumed run or of a hostile stream have a required form only |
 | — | The section *Measurements* names everything its numbers depend on | It gives no date, generator version or profile overrides (`RUSTFLAGS`, `CARGO_PROFILE_RELEASE_*`), and it calls a WSL2 kernel whose release name lacks "WSL2" native Linux |
 | — | No write to `RESULTS.md` is ever lost | The new text is synced and renamed into place, but the directory is not synced and the file is not locked, so a power cut may bring back the old text, and a row that `attack --record` appends in the moment between `measure`'s reading and writing is lost |
+| — | The operators that `assemble` hands to the engine are the ones the allocation test measures | An allocation leaves no trace in egress, dead letters or export, so an operator wrapped inside `assemble` that allocates for each record passes. That `assemble` hands over `chain` and `Settlement` as they are is read, not tested |
+| — | Every branch of the operators and the handler is measured for allocations | The streams never reach: in `card.edge`, a leg whose `account_slot` names no account and a payment whose `domain_id` is no LEDGER slot; in `card.issuer`, `ACCOUNT_OPEN` for an open account and a leg that names no request; in the handler, a step that closes more than one day, an account that already has all its statements, and an approval still due after a step |
+| — | The operators and the handler allocate nothing in every situation | §11.4 counts over seven streams that run from record 0. It has no resumed run, none of the partitions `1,2` and `2,1`, no batch or ring other than the default, and no queue of noted approvals that overflows. That the handler forgets the approvals noted in an earlier pull is measured only in streams longer than one batch, and nothing requires that one of them is. The build that users run is counted at the scale `release` alone. The test sees only what goes through Rust's global allocator, not memory taken from the C library or the kernel directly. An allocation made on a thread that an operator starts is not counted, but starting the thread is |
+| — | Noting the addressed approvals allocates nothing (`NC-GYM-CARD-ENGINE-SETTLE-079`), on the side of the source | Not measured. §11.4 counts inside `on_tick`, where the handler takes the noted slots, and not inside `pull`, where they are noted. A test of the engine leaf looks at the buffers |
 | R9, in part | The same output on native Linux and under another allocator | The reference machine is one WSL2 machine, and the suites use the default allocator |
 | R10, in part | Arbitrary bytes at the ingress | The mutations are a fixed list of kinds; there is no fuzzer |
 | R11, in part | Years other than December 2027 to December 2028; a range of several years | No stream of the suite lies outside it |
@@ -1107,13 +1170,14 @@ A row leaves this table in the change that adds its attack. No other document or
 | X10 | The garbage tail always has one shape | Seeded lengths and content, partial records included (§5.3) |
 | X11 | A check is made only under a condition that never holds, and reports no failure | Evaluated counts per assertion with a floor (§1.3) |
 | X12 | Most planned kills come after the process has finished | Not landed is counted apart; in §5 it fails the run, in §5.7 the kill is drawn again up to a bound |
+| X13 | No allocation is counted because the counter is blind, an operator ran outside it, or something other than the card year's pipeline ran | The counter's check at the start of every run of cases, the defective subjects, record and TICK counts, and outputs equal to those of `assemble` (§11.4) |
 
 ## 15. Tiers
 
 | Tier | Runs | Build | Time limit on the reference machine |
 |---|---|---|---|
-| Fast | `cargo test -p nc-gym-card -p nc-gym-card-oracle`, the gate line of `AGENTS.md`: every suite but `external` and `mutants` at scale `fast`, and the self-tests of §8, §9 and §11.1 | debug | 5 minutes |
-| Release | `cargo run --release -p nc-gym-card -- attack all`, then the world leaf's tests of scale `release`: `cargo test --release -p nc-gym-card scale_release -- --ignored` | release | 15 minutes |
+| Fast | `cargo test -p nc-gym-card -p nc-gym-card-oracle`, the gate line of `AGENTS.md`: every suite but `external` and `mutants` at scale `fast`, the self-tests of §8, §9 and §11.1, and the test binaries of §11.3 and §11.4 | debug | 5 minutes |
+| Release | `cargo run --release -p nc-gym-card -- attack all`, then the world leaf's tests of scale `release` and the cases of §11.4: `cargo test --release -p nc-gym-card scale_release -- --ignored` | release | 15 minutes |
 | Long | `cargo run --release -p nc-gym-card -- attack all external --scale long`, then `attack mutants` | release | 2 hours |
 
 - **Each suite runs its cases on a pool of threads**, one per available core, because Cargo runs test binaries one after another. A case has its own directory or its own in-memory world, so cases share nothing. Kills from outside run one at a time, since their landing depends on load. Mutants are tried one after another in their one copy, and the schedule over `year` and the cases of N11 run alone.
@@ -1130,6 +1194,15 @@ A row leaves this table in the change that adds its attack. No other document or
 |---|---|---|---|
 | **How a seeded kill is delivered** | The process kills itself with `SIGKILL` at a planned call of a public seam | Kills from outside after a seeded delay; the `fault-inject` points of `nanocrick-core` | A delay is seeded but its landing depends on the machine, so nobody can replay it. The named points need a special build and cover only the savepoint commit. A wrapper reaches every storage, source, sink and tick call in the normal binary. |
 | **How the real sync calls are seen** | A test binary that defines `fdatasync` and `fsync` itself (§11.3), with `unsafe` in that one test file | A cargo feature that compiles an interposer into the library | A feature that is off by default is not in the merge gate, and one that is on would put the interposer into the product. |
+| **How allocations are seen** | A test binary with a counting global allocator (§11.4), and `unsafe` in that one test file | Repairing the text scan of the engine leaf alone; a suite of `card-year attack` | A scan knows only the ways to allocate that somebody listed, and does not look into functions of the standard library. A suite would put the counting allocator into the product, and every measurement of §12.3 would run on it. |
+| **Where allocations are counted** | Inside each call, on the calling thread | On every stage thread from its first operator call on, as the engine's own test does | The threads also run the engine, whose buffers grow at first and which may allocate at a commit. A count over the thread needs a warm-up, and the first calls would go unmeasured. |
+| **Pipeline of the allocation test** | The builder calls made a second time in the test, held to the outputs of `assemble` | A parameter of `assemble` that wraps operators | A seam for operators in `assemble` would let any caller change the rules. Equal outputs show that the copy computes the same; a wrapper in `assemble` that only allocates leaves no trace in them (§13.2). |
+| **When the counter is checked** | At the start of every run of cases, in either build | A test of its own | `--ignored` would pass over such a test at the scale `release`, where the optimiser may remove an allocation and the counter would be trusted unseen. |
+| **Number of allocations in a finding** | The operator's or the handler's total over the case | Those of the first call that allocated | The total tells an allocation per record from a single one. |
+| **Where a finding places the first allocation** | Ingress position, or the TICK's id | The ordinal of the call | The same record is in another call at another partition or with verification. A position is found again in the stream. |
+| **Reference run of an allocation case** | `assemble` in the case's own topology | One run per stream in the default topology | That the output does not depend on the topology is what §7 attacks. Here the question is only whether the test built the same pipeline. |
+| **What a defective subject of §11.4 must give** | Exactly the findings of its row | At least those | A subject that also upsets something else would not show which assertion caught it. |
+| **Releases of memory in the allocation test** | Not counted | Counted like requests | The requirements speak of allocating. An operator that releases what it allocated has been counted already. |
 | **Kill coordinates** | Class, epoch and index within that epoch, all known when the call starts | One global operation index; recognising a commit by the calls that follow its first `sync` | A restarted life has a different operation sequence from the first, so a global index could fall past its end. A kill at the first call of a commit cannot wait for the second. |
 | **Index past the end of a commit or restore** | Lands on the next seam call | Knowing the engine's exact call counts; redrawing | Hard-coded counts would break with any engine change, and a redraw would make the schedule depend on them. |
 | **What a plan holds** | Resolved values, with the topology and the tails of the life; the kill list prints plans | The raw draws, with class, epoch, index and tear only | A resolved plan replays one break without the schedule around it, and still means the same when the drawing rules change. Topology and tail can be the cause of a break. |

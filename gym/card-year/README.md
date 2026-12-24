@@ -60,7 +60,7 @@ request account 7 number 5 APPROVED OPEN requested 2370 held 2370 posted 0
 …
 ```
 
-**5. Run the whole year.** The same two commands with `--world year` run all 366 days of 2028 for the same accounts, with payments ([rules version 2](#rules-version-2-payments)), first uninterrupted and then under the 25 kills. Both end in the digest that [`RESULTS.md`](RESULTS.md) states for the year, beside the time a run takes on the reference machine.
+**5. Run the whole year.** The same two commands with `--world year` run all 366 days of 2028 for the same accounts, with payments ([rules version 2](#rules-version-2-payments)), first uninterrupted and then under the 25 kills. Both end in the digest that [`RESULTS.md`](RESULTS.md) states for the year, beside the time that a run over an existing stream takes on the reference machine. These commands take longer and print nothing until they end: the first also generates the stream, and the second lets the oracle walk through the whole year before its first kill.
 
 ```sh
 cargo run --release -p nc-gym-card --bin card-year -- run --world year --dir target/card-year/year
@@ -111,7 +111,7 @@ cargo run --release -p nc-gym-card --bin card-year -- attack all --scale fast
 
 The command prints one block per suite, beginning with a line such as `suite kills, scale fast: passed`, with the number of cases and how often each check was evaluated. All nine suites passed in the run made for this README.
 
-`--scale release`, the default, adds seeds, commits, hostile streams and the full topology matrix. `--scale long` adds hundreds of kills over the January stream, more fault cases and more seeds; `external` and `mutants` are named separately. Neither larger scale was run for this README; the section *Attack runs* of [`RESULTS.md`](RESULTS.md) lists every recorded run with its scale, its revision and its outcome. The fast suites also run under `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
+`--scale release`, the default, adds seeds, commits, hostile streams and the full topology matrix. `--scale long` adds hundreds of kills over the January stream, more fault cases and more seeds; `external` and `mutants` are named separately. Neither larger scale was run for this README; the section *Attack runs* of [`RESULTS.md`](RESULTS.md) lists the recorded runs of the nine suites in `all` with their scale, revision and outcome. `external` and `mutants` have no row there. [`rerun.sh`](rerun.sh) makes the tables of that file again. The fast suites also run under `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
 
 ## Where the evidence is
 
