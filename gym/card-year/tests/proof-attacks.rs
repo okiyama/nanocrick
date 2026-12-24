@@ -1991,13 +1991,16 @@ fn a_round_in_which_neither_process_wrote_a_life_line_is_an_error_and_not_a_coun
     }
 }
 
-// A time limit that is no number is an error of every case that starts a process, and of no other.
+// The command runs from a program file that is already removed, so it cannot start itself: an error of every case that
+// starts a process, and of no other.
 // @spec NC-GYM-CARD-PROOF-753
 #[test]
 fn cases_that_end_with_an_error_are_failed_cases_the_others_still_run_and_the_command_exits_1() {
-    let mut command = Command::new(EXE);
-    command.args(["attack", "engine", "--scale", "fast"]).env("NC_CONFORMANCE_TIMEOUT_S", "soon");
-    let o = command.current_dir(scratch("errors")).output().unwrap();
+    let dir = scratch("errors");
+    std::fs::copy(EXE, dir.join("removed")).unwrap();
+    let mut command = Command::new("sh");
+    command.args(["-ec", "exec 9< removed; rm removed; exec /proc/self/fd/9 attack engine --scale fast"]);
+    let o = command.current_dir(&dir).output().unwrap();
     let text = String::from_utf8_lossy(&o.stdout);
     assert_eq!(o.status.code(), Some(1), "{text}{}", String::from_utf8_lossy(&o.stderr));
     assert!(text.contains(&format!("cases: {} passed, {} failed", CASES.len() - PAIRS.len(), PAIRS.len())), "{text}");
