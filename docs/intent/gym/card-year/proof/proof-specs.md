@@ -105,7 +105,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-037** — When `card-year run` completes, the last line it prints to stdout shall be `digest` followed by the digest as 64 lowercase hexadecimal digits.
 - [x] **NC-GYM-CARD-PROOF-427** — When `card-year run` completes, the lines it prints to stdout shall have the labels, the order and the form given in `proof-design.md` §4, where `incomplete, exit 2` is printed, without the square brackets, only when fewer than `E` epochs were checked.
 - [x] **NC-GYM-CARD-PROOF-428** — When `card-year run` completes, it shall print the number of records, of barrier list entries and of TICK records of the stream on the line `stream`.
-- [x] **NC-GYM-CARD-PROOF-038** — When `card-year run` completes, it shall print the stream identity, which is the SHA-256 of the manifest file.
+- [ ] **NC-GYM-CARD-PROOF-038** — When `card-year run` completes, it shall print the stream identity, which is the SHA-256 of all bytes of the manifest file before its last line.
 - [x] **NC-GYM-CARD-PROOF-039** — When `card-year run` completes a run that began without a savepoint, it shall print `start` with the word `fresh`.
 - [x] **NC-GYM-CARD-PROOF-040** — When `card-year run` completes a run that began from a savepoint, it shall print on the `start` line the epoch and the ingress record offset it resumed from.
 - [x] **NC-GYM-CARD-PROOF-041** — When `card-year run` completes, it shall print the record count and SHA-256 of egress and of the DLQ, the DLQ count broken down by reason, with the reasons 1 to 11 always and any other reason found, and the epoch id, length in bytes and SHA-256 of the export.
@@ -457,7 +457,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 ### Comparison with the oracle
 
-- [x] **NC-GYM-CARD-PROOF-216** — When `card-year compare` runs, it shall take the model's parameters, the rules version among them, from the manifest and the run tag from the manifest's SHA-256.
+- [ ] **NC-GYM-CARD-PROOF-216** — When `card-year compare` runs, it shall take the model's parameters, the rules version among them, from the manifest and the run tag from the stream identity.
 - [x] **NC-GYM-CARD-PROOF-217** — When `card-year compare` runs, it shall build the expected egress and DLQ files from the complete records of the ingress and the oracle's outcomes, using the oracle's CRC function.
 - [x] **NC-GYM-CARD-PROOF-469** — When the length of the ingress is not a multiple of 128, the comparison with the oracle, called by a suite on a raw run, shall push only the complete records into the oracle.
 - [x] **NC-GYM-CARD-PROOF-470** — When the length of the ingress is not a multiple of 128, the comparison with the oracle, called by a suite on a raw run, shall print the number of bytes after the last complete record.

@@ -30,7 +30,7 @@ Principles:
 - **Interval `g`**: ingress positions `B(g-1)+1 ..= B(g)`. Interval `E+1` is what follows the last barrier, the END_OF_STREAM record.
 - **Life**: one process that runs the pipeline over a run directory.
 - **Survivor** of a kill: the epoch of the newest valid image, 0 when there is none. §5.3 predicts it; the disk is only compared with the prediction.
-- **Stream identity**: the SHA-256 of the manifest file (`../world/world-design.md`).
+- **Stream identity**: the SHA-256 of the manifest file without its last line, which states it (`../world/world-design.md` §6.3).
 - **Version-1 stream, version-2 stream**: a stream whose manifest gives that rules version, the run parameter `R` of `../rules/rules-design.md` §2.1. Only a version-2 stream can hold accepted payments, and only its statements have a minimum payment.
 
 ### 1.2 Modules
@@ -74,7 +74,7 @@ A command validates its whole request before it creates a directory or a lock fi
 
 | Command | Does |
 |---|---|
-| `card-year generate [WORLD] [--dir DIR]` | Writes the stream and its manifest, for a mutated fixture by way of its base in `base/` (§2.1). It never overwrites a finished stream (`../world/world-design.md` §5.4) |
+| `card-year generate [WORLD] [--dir DIR]` | Writes the stream and its manifest, for a mutated fixture by way of its base in `base/` (§2.1). It never overwrites a finished stream and writes none beside the results of a run (`../world/world-design.md` §5.4) |
 | `card-year mutate --from DIR --dir DIR --mutation KIND:COUNT … --mutation-seed S` | Writes a mutated stream and its manifest (world leaf) |
 | `card-year check-stream DIR` | Lists the well-formed properties the stream breaks (world leaf) |
 | `card-year run [WORLD] [--dir DIR] [TOPOLOGY] [--check-invariants] [--keep-images all\|LIST]` | Runs or resumes the stream of the directory, exports, prints the summary and the digest |
@@ -108,13 +108,13 @@ A command validates its whole request before it creates a directory or a lock fi
 | 2 | Nothing failed, but something asked for could not be done: `cargo` missing for the `mutants` suite, or no Git repository around the workspace, invariants or kept images asked for on epochs that an earlier run committed, an epoch to compare that the run never committed, a comparison of the last or of all epochs of a run without a barrier, a suite whose scratch directory another `attack` works in, a measurement that never got its lock or a load at or below its bound (§12.3) |
 | 0 | None of these |
 
-The refusals of `run` itself have code names in the style of the engine leaf, so that a user and a test can tell which check refused:
+The refusals of `run` itself, and one of `generate` and `mutate`, have code names in the style of the engine leaf, so that a user and a test can tell which check refused:
 
 | Code name | Exit code | Refusal |
 |---|---|---|
 | `CARD-E-LOCKED` | 75 | `command.lock` is held |
 | `CARD-E-STREAM-DIFFERS` | 65 | The flags ask for another stream than the manifest's |
-| `CARD-E-STREAM-LOST` | 65 | A savepoint image or an `epoch` line exists and no manifest |
+| `CARD-E-STREAM-LOST` | 65 | `run`: a savepoint image or an `epoch` line exists and no manifest. `generate` and `mutate`: any result of a run exists and no manifest (`../world/world-design.md` §5.4) |
 | `CARD-E-EVIDENCE` | 65 | `epochs.tsv` has a complete line that is malformed: a first line other than `format 1`, or a later one not of the form of §2.1 |
 | `CARD-E-IMAGES-LOST` | 65 | An `epoch` line exists and no savepoint image |
 
@@ -1072,6 +1072,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | Survives a real power loss | Only the model of §6.4 is attacked. It says nothing about a drive that acknowledges a sync it did not make, about a real file system's order of directory changes, or about a torn page together with lost writes |
 | — | `attack barriers` passes at the scale `long` | Unproven: it has not been run at that scale. It plans about eight times the cases of `release`, most of them over streams whose lives take longer. Every kill over `golden` and `hostile` and the full product of §5.6 are therefore unproven. The floors of `long` are those of `release`; what a shorter list of epochs or pairs would lose fails the suite by the counts of §5.6 and not by a floor |
 | — | A `sync` of the real file adapters, `FileSink` and `FsStorage`, reaches the disk | No kill shows it. `attack kills` and `attack barriers` see that the call was made at the seam, and what the kernel holds survives a kill whether or not it was synced; `attack sim` and `attack power` put simulated files in the place of the adapters. An adapter whose `sync` does nothing passes all four. `tests/sync-calls.rs` (§11.3) shows that the system calls are made, on the right files and in the right order; what a drive does with them is not attacked |
+| — | A manifest damaged on disk is refused by every command | No suite damages a manifest: each runs over manifests the program wrote. Tests of the world leaf invert every bit of one (`NC-GYM-CARD-WORLD-325`) and hold the refusal of the commands that call its reader without a start check (`NC-GYM-CARD-WORLD-327`) |
 | — | A second power cut in a life that recovers from a first one | `power` cuts restarted runs, but each restarts from a stopped run whose files are whole, with a tail in the sinks. No case cuts twice, so none recovers from a half-written image and is cut again |
 | — | The suite `power` alone shows that the model of §6.4 forgets what a disk may forget | A model in which a sync of one file makes every file durable, or in which image writes, started writeback or a truncation are durable at once, passes the suite, some of them even with an engine that never syncs the DLQ or skips the sync before the rename. Tests of the model catch each of these; the suite's own counts catch only a model that makes every cut of one kind harmless |
 | — | A stall of a sink in `sim` is one that held records back | The suite takes the number of records handed out during a stall from the stall itself and counts only the best stall for each sink and length. Whether records are handed out during a stall depends on scheduling, so most stalls of a run can pass without having held anything |
