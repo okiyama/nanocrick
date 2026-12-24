@@ -4,7 +4,7 @@
 use super::targets::{Index, Target};
 use super::MutationKind;
 use crate::wire::record::{classify, from_bytes, reseal, to_bytes};
-use crate::wire::{Leg, LegPayload, RecordClass, RecordKind, LAYOUT_ID, MAX_AMOUNT};
+use crate::wire::{Leg, LegPayload, PaymentPayload, RecordClass, RecordKind, LAYOUT_ID, MAX_AMOUNT};
 use crate::world::draw::Draws;
 use crate::world::RecordCounts;
 use nanocrick::WireRecord;
@@ -13,6 +13,8 @@ use std::collections::BTreeMap;
 
 /// `CRC_PRESENT` as a bit of the record: bit 0 of byte 44.
 const CRC_PRESENT_BIT: usize = 352;
+/// The copies of `payment_flood`: this many of the greatest amount do not fit in 32 bits.
+pub(super) const FLOOD: u16 = 43;
 
 /// A record of the mutated stream, with the class it is counted under (§6.2).
 type Placed = (RecordClass, WireRecord);
@@ -77,6 +79,15 @@ impl<'a> Edits<'a> {
         });
     }
 
+    fn set_payment_number(&mut self, at: usize, number: u16) {
+        self.change(at, |r| PaymentPayload(&mut r.payload).set_payment_number(number));
+    }
+    /// Moves the record at `at`, contents unchanged, to directly before the base record at `to`.
+    fn move_before(&mut self, to: usize, at: usize) {
+        self.insert_before(to, vec![self.base(at)]);
+        self.place(at, Vec::new());
+    }
+
     /// Applies one kind to a target nothing has touched yet. `draws` has made its first draw.
     pub(super) fn apply(&mut self, kind: MutationKind, target: Target, draws: &mut Draws) {
         use MutationKind as K;
@@ -85,12 +96,14 @@ impl<'a> Edits<'a> {
         let at = target.position;
         let leg = Leg::read(&index.base[at]);
         let drawn_leg = |draws: &mut Draws| at + draws.below(index.legs(at) as u64) as usize;
-        // Used for requests only, whose `account_slot` the index has checked.
+        // Used for requests and payments only, whose payloads both begin with the `account_slot` that the index
+        // has checked.
         let account = leg.account_slot.wrapping_sub(1);
         let other_account = |draws: &mut Draws| {
             let v = draws.below(u64::from(plan.accounts()).wrapping_sub(1)) as u32;
             if v < account { v } else { v.wrapping_add(1) }
         };
+        let payment_number = |at: usize| PaymentPayload(&index.base[at].payload).payment_number();
         match kind {
             // @spec NC-GYM-CARD-WORLD-152
             K::DuplicateLeg => {
@@ -142,15 +155,16 @@ impl<'a> Edits<'a> {
                 r.record_flags = 0;
                 r.record_crc32 = 0;
             }),
-            // @spec NC-GYM-CARD-WORLD-163
-            K::AmountOutOfRange => {
+            // @spec NC-GYM-CARD-WORLD-163, NC-GYM-CARD-WORLD-294
+            K::AmountOutOfRange | K::PaymentAmountOutOfRange => {
                 let amount = offer(draws, [0, -1, MAX_AMOUNT + 1, i64::MAX, i64::MIN]);
                 self.change_all(at, |r| r.primary_value = amount);
             }
             // @spec NC-GYM-CARD-WORLD-164
             K::UnknownKind => {
                 let at = drawn_leg(draws);
-                let code = offer(draws, [0, 5, u16::MAX]);
+                let above = if plan.rules_version() == 2 { 6 } else { 5 };
+                let code = offer(draws, [0, above, u16::MAX]);
                 self.change(at, |r| r.category_code = code);
             }
             // @spec NC-GYM-CARD-WORLD-165
@@ -195,11 +209,10 @@ impl<'a> Edits<'a> {
             }
             // @spec NC-GYM-CARD-WORLD-172
             K::EarlyClearing => {
-                self.insert_before(target.partner.unwrap_or(at), vec![self.base(at)]);
-                self.place(at, Vec::new());
+                self.move_before(target.partner.unwrap_or(at), at);
             }
-            // @spec NC-GYM-CARD-WORLD-173
-            K::BadTimestamp => {
+            // @spec NC-GYM-CARD-WORLD-173, NC-GYM-CARD-WORLD-296
+            K::BadTimestamp | K::PaymentBadTimestamp => {
                 let time = offer(draws, [0, plan.open_ns().wrapping_sub(1), plan.end_ns(), u64::MAX]);
                 self.change_all(at, |r| r.timestamp_ns = time);
             }
@@ -258,18 +271,46 @@ impl<'a> Edits<'a> {
             }
             // @spec NC-GYM-CARD-WORLD-184
             K::DropOpening => self.place(at, Vec::new()),
-            K::PaymentRepeated
-            | K::PaymentNumbersExchanged
-            | K::PaymentNumberAhead
-            | K::PaymentNumberUnusable
-            | K::PaymentAmountOutOfRange
-            | K::PaymentWrongAccount
-            | K::PaymentBadTimestamp
-            | K::PaymentAfterTick
-            | K::PaymentBeforeOpening
-            | K::PaymentWithoutOpening
-            | K::PaymentBeforeStatement
-            | K::PaymentFlood => todo!("rules version 2: the edit of {}", kind.name()),
+            // @spec NC-GYM-CARD-WORLD-290
+            K::PaymentRepeated => self.insert_before(index.next_tick(at) + 1, vec![self.base(at)]),
+            // @spec NC-GYM-CARD-WORLD-291
+            K::PaymentNumbersExchanged => {
+                let next = target.partner.unwrap_or(at);
+                self.set_payment_number(at, payment_number(next));
+                self.set_payment_number(next, payment_number(at));
+            }
+            // @spec NC-GYM-CARD-WORLD-292
+            K::PaymentNumberAhead => {
+                let ahead = 1 + draws.below(16) as u16;
+                self.set_payment_number(at, payment_number(at).wrapping_add(ahead));
+            }
+            // @spec NC-GYM-CARD-WORLD-293
+            K::PaymentNumberUnusable => self.set_payment_number(at, u16::MAX),
+            // @spec NC-GYM-CARD-WORLD-295
+            K::PaymentWrongAccount => {
+                let slot = plan.ledger(other_account(draws));
+                self.change(at, |r| r.domain_id = slot);
+            }
+            // @spec NC-GYM-CARD-WORLD-297
+            K::PaymentAfterTick => self.move_before(index.next_tick(at) + 1, at),
+            // @spec NC-GYM-CARD-WORLD-298
+            K::PaymentBeforeOpening => self.move_before(target.partner.unwrap_or(at), at),
+            // @spec NC-GYM-CARD-WORLD-299
+            K::PaymentWithoutOpening => self.place(target.partner.unwrap_or(at), Vec::new()),
+            // @spec NC-GYM-CARD-WORLD-300
+            K::PaymentBeforeStatement => self.move_before(index.first_checkpoint() + 1, at),
+            // @spec NC-GYM-CARD-WORLD-301
+            K::PaymentFlood => {
+                let (class, payment) = self.base(at);
+                let copy = |i: u16| {
+                    let mut r = payment;
+                    r.primary_value = MAX_AMOUNT;
+                    PaymentPayload(&mut r.payload).set_payment_number(payment_number(at).wrapping_add(i));
+                    reseal(&mut r);
+                    (class, r)
+                };
+                self.insert_before(at + 1, (1..=FLOOD).map(copy).collect());
+            }
         }
     }
 

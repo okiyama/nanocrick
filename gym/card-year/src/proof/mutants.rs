@@ -26,7 +26,7 @@ pub const MARKER: &str = "MUTANT";
 /// sections of the rules and the checks of `run` (PROOF-378), the harness (PROOF-379), and the two blind
 /// spots (PROOF-380, PROOF-381); and the digest.
 /// The checks of `run` are its refusals and expected values as well as those made once `start` has returned.
-pub const REQUIRED: [&str; 27] = [
+pub const REQUIRED: [&str; 28] = [
     "card.edge",
     "card.network",
     "card.issuer",
@@ -51,6 +51,7 @@ pub const REQUIRED: [&str; 27] = [
     "harness-comparison-always-equal",
     "harness-restart-deletes-savepoint",
     "harness-sweep-plans-no-fault",
+    "storage-syncs-ignored",
     "settlement-with-a-memory",
     "swapped-decline-codes",
     "digest",

@@ -765,7 +765,6 @@ impl ReferenceModel for SameStatement {
 
 // @spec NC-GYM-CARD-WORLD-275, NC-GYM-CARD-WORLD-276, NC-GYM-CARD-WORLD-277
 #[test]
-#[ignore = "needs lane world-gen (payments in the stream)"]
 fn a_generated_version_2_manifest_counts_the_payments_written_and_those_beyond_the_range() {
     let dir = scratch("payment-counts");
     // Every account closes on 5 January, 5 February and 5 March and pays each statement in two halves on its due

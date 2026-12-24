@@ -4,7 +4,8 @@
 
 use crate::world::files::{Files, OsFiles, OutFile};
 use crate::world::{
-    ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, Rules, WorldCounts, WorldParams,
+    ActivityClass, Behaviour, Category, Derivation, LimitBand, Manifest, PayerClass, PaymentParams, RecordCounts, Rules,
+    WorldCounts, WorldParams,
 };
 use nanocrick::WireRecord;
 use nc_abi::{bytemuck, record_crc32};
@@ -83,16 +84,35 @@ pub struct Builder {
     ticks: u64,
     checkpoints: u64,
     next_request: Vec<u32>,
+    next_payment: Vec<u16>,
+}
+
+/// Rules version 2 with payment settings written out; `mutate` reads none of them.
+pub fn version_2() -> Rules {
+    Rules::V2(PaymentParams {
+        payer_classes: vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }],
+        payment_lead_weights: vec![2, 1],
+        payment_late_max_days: 10,
+        payment_stop_max: 6,
+        payment_over_max: 20_000,
+        payment_split_permille: 100,
+        payment_edge_permille: 100,
+    })
 }
 
 impl Builder {
     /// Opens the accounts and writes the first TICK and CHECKPOINT. The range is its first day, its number
     /// of days and the number of months these touch, which is that of an account's statement slots.
     pub fn new(accounts: u32, range: (u32, u32, u32), period_h: u64, approvals: u32) -> Builder {
+        Builder::at(Rules::V1, accounts, range, period_h, approvals)
+    }
+
+    /// As [`Builder::new`], at this rules version.
+    pub fn at(rules: Rules, accounts: u32, range: (u32, u32, u32), period_h: u64, approvals: u32) -> Builder {
         let (start_day, days, statements) = range;
         let start = u64::from(start_day) * 24 * HOUR;
         let params = WorldParams {
-            rules: Rules::V1,
+            rules,
             seed: 7,
             accounts,
             start_date: start_day,
@@ -131,6 +151,7 @@ impl Builder {
             ticks: 0,
             checkpoints: 0,
             next_request: vec![0; accounts as usize],
+            next_payment: vec![0; accounts as usize],
         };
         for a in 0..accounts {
             b.messages += 1;
@@ -196,6 +217,21 @@ impl Builder {
         self.records.push(sealed(r));
     }
 
+    /// Account `a`'s next payment: category 5, addressed to `ledger(a)`, with `auth(a)` and the number as payload.
+    pub fn payment(&mut self, a: u32, at: u64, amount: i64) {
+        let m = self.next_payment[a as usize];
+        self.next_payment[a as usize] += 1;
+        self.messages += 1;
+        let mut r = blank(self.messages, self.start + at, 0x01);
+        r.domain_id = 1 + self.params.accounts + a;
+        r.category_code = 5;
+        r.layout_id = 0xA0;
+        r.primary_value = amount;
+        put_u32(&mut r, 0, 1 + a);
+        put_u16(&mut r, 4, m);
+        self.records.push(sealed(r));
+    }
+
     pub fn finish(mut self, targets: Targets) -> Base {
         let end = self.start + (self.ticks - 1) * self.period_h * HOUR;
         self.records.push(sealed(blank(0, end, 0xFE)));
@@ -208,7 +244,8 @@ impl Builder {
                 (_, 1) => &mut c.account_open,
                 (_, 2) => &mut c.auth_decide,
                 (_, 3) => &mut c.auth_record,
-                _ => &mut c.clearing,
+                (_, 4) => &mut c.clearing,
+                _ => &mut c.payment,
             } += 1;
         }
         let world = WorldCounts {
@@ -217,8 +254,8 @@ impl Builder {
             requests_expected_declined: 1,
             clearings: c.clearing,
             clearings_beyond_range: 3,
-            payments: 0,
-            payments_beyond_range: 0,
+            payments: c.payment,
+            payments_beyond_range: if self.params.rules == Rules::V1 { 0 } else { 2 },
         };
         let bytes = file_bytes(&self.records);
         let p = &self.params;
@@ -321,11 +358,87 @@ pub fn month_end() -> Base {
     b.finish(super::tests::targets_of_month_end)
 }
 
+/// A stream of rules version 2: `A = 3`, four days from 2028-01-05, `P` = 12 h, `N = 34`, so `slot_count = 112`,
+/// `auth(a) = 1 + a`, `ledger(a) = 4 + a` and `approval(a, n) = 10 + 34a + n`. The accounts close on the first,
+/// second and third day. Hours count from the start:
+///
+/// ```text
+///  0.. 2  openings                       21 CHECKPOINT 3
+///  3 TICK 0 h    4 CHECKPOINT 1          22     payment a1 m0 49 h
+///  5, 6  request a0 n0  1 h              23     payment a0 m3 50 h
+///  7, 8  request a1 n0  2 h              24,25  request a0 n1 51 h
+///  9 TICK 12 h                           26 TICK 60 h
+/// 10     clearing a0 n0 13 h             27,28  request a1 n1 61 h
+/// 11 TICK 24 h  12 CHECKPOINT 2          29     payment a1 m1 62 h
+/// 13     payment a0 m0 24 h              30 TICK 72 h  31 CHECKPOINT 4
+/// 14,15  request a2 n0 25 h              32     payment a2 m0 73 h
+/// 16     payment a0 m1 26 h              33     clearing a0 n1 74 h
+/// 17     payment a0 m2 26 h              34 TICK 84 h
+/// 18 TICK 36 h                           35     payment a1 m2 85 h
+/// 19     clearing a1 n0 37 h             36,37  request a2 n1 86 h
+/// 20 TICK 48 h                           38     payment a0 m4 87 h
+///                                        39 TICK 96 h  40 CHECKPOINT 5  41 END_OF_STREAM
+/// ```
+pub fn paid() -> Base {
+    let mut b = Builder::at(version_2(), 3, (NEW_YEAR + 4, 4, 1), 12, 34);
+    b.request(0, HOUR, 1_000);
+    b.request(1, 2 * HOUR, 2_000);
+    b.tick();
+    b.clearing(0, 0, 13 * HOUR);
+    b.tick();
+    b.payment(0, 24 * HOUR, 300);
+    b.request(2, 25 * HOUR, 3_000);
+    b.payment(0, 26 * HOUR, 400);
+    b.payment(0, 26 * HOUR, 401);
+    b.tick();
+    b.clearing(1, 0, 37 * HOUR);
+    b.tick();
+    b.payment(1, 49 * HOUR, 500);
+    b.payment(0, 50 * HOUR, 600);
+    b.request(0, 51 * HOUR, 4_000);
+    b.tick();
+    b.request(1, 61 * HOUR, 5_000);
+    b.payment(1, 62 * HOUR, 700);
+    b.tick();
+    b.payment(2, 73 * HOUR, 99_999_999);
+    b.clearing(0, 1, 74 * HOUR);
+    b.tick();
+    b.payment(1, 85 * HOUR, 800);
+    b.request(2, 86 * HOUR, 6_000);
+    b.payment(0, 87 * HOUR, 900);
+    b.tick();
+    b.finish(super::tests::payments::targets_of_paid)
+}
+
+/// The stream [`paid`] with payment numbers on both sides of the bounds of kinds 36 and 45.
+pub fn paid_with_high_numbers() -> Base {
+    let mut base = paid();
+    let numbers = [
+        (13, 65_490), (16, 65_491), (17, 65_492), (22, 65_519), (23, 65_517), (29, 65_534), (32, 7), (35, 0), (38, 65_518),
+    ];
+    for (at, m) in numbers {
+        put_u16(&mut base.records[at], 4, m);
+        base.records[at] = sealed(base.records[at]);
+    }
+    base.targets = super::tests::payments::targets_of_paid_with_high_numbers;
+    base
+}
+
 /// Many targets of every kind: ten days of four windows; in each window every account makes one request,
 /// and every second request is cleared in the next window.
 pub fn wide(accounts: u32) -> Base {
+    wide_from(Builder::new(accounts, (NEW_YEAR, 10, 1), 6, 64), accounts, |_, _| false)
+}
+
+/// As [`wide`], at rules version 2 and from 5 January, the closing day of account 0: from the end of its
+/// closing day on, every account pays once in each window.
+pub fn wide_paid(accounts: u32) -> Base {
+    let b = Builder::at(version_2(), accounts, (NEW_YEAR + 4, 10, 1), 6, 64);
+    wide_from(b, accounts, |w, a| w >= 4 * (a + 1))
+}
+
+fn wide_from(mut b: Builder, accounts: u32, pays: fn(u32, u32) -> bool) -> Base {
     const MINUTE: u64 = HOUR / 60;
-    let mut b = Builder::new(accounts, (NEW_YEAR, 10, 1), 6, 64);
     for w in 0..40u32 {
         let open = u64::from(w) * 6 * HOUR;
         for a in (0..accounts).filter(|a| w > 0 && (w - 1 + a) % 2 == 0) {
@@ -333,6 +446,9 @@ pub fn wide(accounts: u32) -> Base {
         }
         for a in 0..accounts {
             b.request(a, open + HOUR + MINUTE * u64::from(a), 1_000 + i64::from(100 * w + a));
+        }
+        for a in (0..accounts).filter(|&a| pays(w, a)) {
+            b.payment(a, open + 3 * HOUR + MINUTE * u64::from(a), 2_500 + i64::from(w));
         }
         b.tick();
     }

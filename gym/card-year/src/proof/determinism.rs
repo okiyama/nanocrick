@@ -30,10 +30,10 @@ pub struct ProcessRun {
     pub epochs: Epochs,
 }
 
-/// The streams run in two processes at a scale (PROOF-239 to PROOF-241).
-// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
+/// The streams run in two processes at a scale (PROOF-239 to PROOF-241, PROOF-617).
+// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617
 pub fn streams(scale: Scale) -> Vec<&'static str> {
-    let mut streams = vec!["short", "hostile-short"];
+    let mut streams = vec!["short", "hostile-short", "payments"];
     if scale >= Scale::Release {
         streams.push("golden");
     }

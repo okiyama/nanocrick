@@ -4,7 +4,7 @@
 //! may hold `unsafe` code, for the foreign calls `kill` and `clock_gettime`.
 
 use super::args::EpochSelection;
-use super::check::{check_image, clean_barriers_of, kept_epochs, CheckInput, CheckReport, Violation};
+use super::check::{check_image, kept_epochs, stream_notes_of, CheckInput, CheckReport, StreamNotes, Violation};
 use super::epochs::{EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
 use super::image::Image;
 use super::life::{Evidence, Phase};
@@ -596,8 +596,8 @@ struct RunRecords {
     writer: Option<EpochsWriter>,
     /// The epoch ids that have a line.
     known: BTreeSet<u64>,
-    /// The barriers of the ingress by position, each clean or not; read at the first check.
-    barriers: Option<BTreeMap<u64, bool>>,
+    /// The barriers and the accepted payments of the ingress; read at the first check.
+    notes: Option<StreamNotes>,
     /// Epoch and slots of the last image checked, or before the first check of the latest earlier one on disk.
     previous: Option<(u64, Vec<u8>)>,
 }
@@ -676,8 +676,8 @@ impl Records for RunRecords {
         if self.previous.is_none() {
             self.previous = latest_before(&self.dir, header.epoch_id)?;
         }
-        if self.barriers.is_none() {
-            self.barriers = Some(clean_barriers_of(&self.dir, &self.constants)?);
+        if self.notes.is_none() {
+            self.notes = Some(stream_notes_of(&self.dir, &self.constants)?);
         }
         let path = self.dir.join(files::EGRESS);
         let egress = std::fs::read(&path).map_err(|e| unreadable(&path, &e))?;
@@ -687,9 +687,10 @@ impl Records for RunRecords {
             well_formed: self.well_formed,
             header: &read.header,
             slots: &read.slots,
-            clean: self.barriers.as_ref().and_then(|b| b.get(&position).copied()),
+            clean: self.notes.as_ref().and_then(|n| n.barriers.get(&position)).map(|b| b.clean),
             egress: Some(&egress),
             previous: self.previous.as_ref().filter(|(epoch, _)| *epoch < header.epoch_id).map(|(_, slots)| &slots[..]),
+            payments: self.notes.as_ref().map(|n| &n.payments[..]),
         });
         self.previous = Some((header.epoch_id, read.slots));
         Ok(report)
@@ -711,7 +712,7 @@ impl Probe {
             well_formed: manifest.kind() == Kind::WellFormed,
             writer: None,
             known: BTreeSet::new(),
-            barriers: None,
+            notes: None,
             previous: None,
         };
         Ok(Probe::with_records(dir, options, Box::new(records)))

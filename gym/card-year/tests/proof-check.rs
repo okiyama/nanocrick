@@ -7,6 +7,7 @@ use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
 use nanocrick::StateTable;
 use nc_gym_card::proof::check::invariants;
 use nc_gym_card::proof::{Scale, SuiteContext};
+use nc_gym_card::world::{generate, WorldParams};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -269,7 +270,8 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
     let report = invariants(&context).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (3, 0));
+    // Three of rules version 1, and `payments` and `hostile-payments`.
+    assert_eq!((report.cases_passed, report.cases_failed), (5, 0));
     assert!(report.lives_resumed > 0, "the kill run never resumed");
     // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
     // each day of January, all clean.
@@ -475,7 +477,7 @@ fn a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_r
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("case-error"), case: None };
     std::fs::write(context.scratch.join("golden"), b"in the way").unwrap();
     let report = invariants(&context).unwrap();
-    assert_eq!((report.cases_passed, report.cases_failed), (2, 1), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (4, 1), "{}", report.render());
     assert!(!report.passed());
     let [failure] = &report.failures[..] else { panic!("{}", report.render()) };
     assert!(failure.starts_with("golden: "), "{failure}");
@@ -483,4 +485,137 @@ fn a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_r
         assert!(failure.contains(part), "{failure}");
     }
     assert!(report.assertions.contains_key("hostile: V1") && report.lives_resumed > 0, "the cases after it ran");
+}
+
+/// The newest image of a run of `golden` with byte 32 of the LEDGER slot of account 0 set to 1, resealed.
+fn golden_with_a_payment_byte(name: &str) -> (PathBuf, u32) {
+    let d = scratch(name).join("run");
+    ends(&card(&["run", "--fixture", "golden", "--dir", s(&d)]), 0);
+    let newest = newest(&d);
+    let (h, mut slots) = read(&newest);
+    // `golden` has 24 accounts: 1 + A.
+    let ledger = 25;
+    slots[ledger * 64 + 32] = 1;
+    write(&newest, &h, PROFILE, &slots);
+    (d, ledger as u32)
+}
+
+// @spec NC-GYM-CARD-PROOF-658, NC-GYM-CARD-PROOF-657, NC-GYM-CARD-PROOF-592
+#[test]
+fn check_names_a_payment_byte_of_a_version_1_run_as_a_reserved_one_and_reports_it_once() {
+    let (d, ledger) = golden_with_a_payment_byte("reserved-check");
+    let o = card(&["check", s(&d)]);
+    ends(&o, 1);
+    let err = String::from_utf8_lossy(&o.stderr).into_owned();
+    let failed: Vec<&str> = err.lines().filter(|l| l.starts_with("failed: ")).collect();
+    assert_eq!(failed, [format!("failed: V13: epoch 32, slot {ledger}, field reserved: expected 0, found 0x01 at byte 32")]);
+    assert!((19..=23).all(|n| !text(&o).contains(&format!("V{n}"))), "{}", text(&o));
+}
+
+// @spec NC-GYM-CARD-PROOF-659, NC-GYM-CARD-PROOF-657
+#[test]
+fn compare_names_a_payment_byte_of_a_version_1_run_as_a_reserved_one() {
+    let (d, ledger) = golden_with_a_payment_byte("reserved-compare");
+    let o = card(&["compare", s(&d)]);
+    ends(&o, 1);
+    let out = stdout(&o);
+    let lines: Vec<&str> = out.lines().skip_while(|l| !l.starts_with("epoch 32 ")).collect();
+    assert!(lines.len() > 3 && lines[0].contains(&format!("slot {ledger}, LEDGER, account 0")), "{out}");
+    assert_eq!(lines[1..4], ["field      reserved   bytes 32..33", "engine     1", "oracle     0"], "{out}");
+}
+
+/// A finished run of the world `payments`, rules version 2, with every image kept.
+fn payments_run(name: &str) -> PathBuf {
+    let d = scratch(name).join("run");
+    std::fs::create_dir(&d).unwrap();
+    generate(&WorldParams::payments(), &d).unwrap();
+    let o = card(&["run", "--dir", s(&d), "--keep-images", "all", "--check-invariants"]);
+    ends(&o, 0);
+    // Every invariant was evaluated at some epoch, and V22 at each of them.
+    assert!(!names_in(&stdout(&o), "skipped").contains(&"V22".to_owned()), "{}", text(&o));
+    d
+}
+
+/// The LEDGER slot of an account that has paid.
+fn ledger_of_a_payer(d: &Path, slots: &[u8]) -> usize {
+    let manifest = std::fs::read_to_string(d.join("ingress.manifest")).unwrap();
+    let accounts: usize = manifest.lines().find_map(|l| l.strip_prefix("accounts = ")).unwrap().parse().unwrap();
+    (1 + accounts..1 + 2 * accounts).find(|i| slots[i * 64 + 38..i * 64 + 40] != [0, 0]).expect("somebody paid")
+}
+
+/// A directory as a kill leaves it between installing epoch 60 and writing its line, with a `payment_next` in the
+/// image that no payment of the ingress gives.
+// @spec NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-191, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-RULES-INV-033
+#[test]
+fn run_with_check_invariants_evaluates_v22_on_the_images_of_a_version_2_run() {
+    let from = payments_run("payments-restored");
+    let d = from.with_file_name("resumed");
+    std::fs::create_dir(&d).unwrap();
+    for file in ["ingress.bin", "ingress.manifest"] {
+        std::fs::copy(from.join(file), d.join(file)).unwrap();
+    }
+    let (h, mut slots) = read(&kept(&from, 60));
+    let ledger = ledger_of_a_payer(&from, &slots);
+    slots[ledger * 64 + 39] ^= 0x40;
+    write(&d.join("sp.a"), &h, PROFILE, &slots);
+    for (file, records) in [("egress.bin", h.egress_record_offset), ("dlq.bin", h.dlq_record_offset)] {
+        let bytes = std::fs::read(from.join(file)).unwrap();
+        std::fs::write(d.join(file), &bytes[..records as usize * 128]).unwrap();
+    }
+    let o = card(&["run", "--dir", s(&d), "--check-invariants"]);
+    ends(&o, 1);
+    let all = text(&o);
+    assert!(all.contains(&format!("V22: epoch 60, slot {ledger}, field payment_next: expected ")), "{all}");
+    assert!(!names_in(&stdout(&o), "skipped").contains(&"V22".to_owned()), "{all}");
+}
+
+/// The words of the lines that begin with this one.
+fn names_in(out: &str, line: &str) -> Vec<String> {
+    let words = |l: &str| l.split([',', ':', ' ']).map(str::to_owned).collect::<Vec<_>>();
+    out.lines().filter_map(|l| l.strip_prefix(line)).flat_map(words).collect()
+}
+
+// @spec NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-591, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-188
+#[test]
+fn check_judges_a_version_2_run_by_v19_to_v23_and_an_image_alone_by_v19_and_v20() {
+    let d = payments_run("payments");
+    let o = card(&["check", s(&d)]);
+    ends(&o, 0);
+    let evaluated = names_in(&stdout(&o), "evaluated");
+    assert!((1..=23).all(|n| evaluated.contains(&format!("V{n}"))), "{}", text(&o));
+    let newest = newest(&d);
+    let o = check_image(&d, &newest, &[]);
+    ends(&o, 0);
+    let (evaluated, skipped) = (names_in(&stdout(&o), "evaluated"), names_in(&stdout(&o), "skipped"));
+    for n in 19..=23 {
+        let name = format!("V{n}");
+        assert_eq!((evaluated.contains(&name), skipped.contains(&name)), (n <= 20, n > 20), "{name}: {}", text(&o));
+    }
+    // A payment number that no payment of the ingress has.
+    let (h, mut slots) = read(&newest);
+    let ledger = ledger_of_a_payer(&d, &slots);
+    slots[ledger * 64 + 39] ^= 0x40;
+    write(&newest, &h, PROFILE, &slots);
+    let o = card(&["check", s(&d)]);
+    ends(&o, 1);
+    assert!(text(&o).contains("V22") && text(&o).contains("payment_next"), "{}", text(&o));
+}
+
+// @spec NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644
+#[test]
+fn the_suite_invariants_evaluates_v19_to_v23_over_the_payment_fixtures() {
+    for id in ["payments", "hostile-payments"] {
+        let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch(&format!("suite-{id}")), case: Some(id.to_owned()) };
+        let report = invariants(&context).unwrap();
+        assert!(report.passed(), "{}", report.render());
+        let count = |name: &str| report.assertions.get(&format!("{id}: {name}")).map_or(0, |a| a.evaluated);
+        let barriers = count("V1");
+        assert!(barriers > 30, "{barriers}");
+        for name in ["V13", "V19", "V20", "V22"] {
+            assert_eq!(count(name), barriers, "{id}: {name}");
+        }
+        assert_eq!((count("V18"), count("V23")), (barriers - 1, barriers - 1), "{id}");
+        assert_eq!(count("V21"), count("V14"), "{id}");
+        assert!(count("V21") > 0, "{id}");
+    }
 }

@@ -9,7 +9,7 @@ use super::image::{check_belongs, damaged, newest, Image, RunTag, UNTAGGED};
 use super::{CommandEnd, ProofError};
 use super::rundir::EPOCHS;
 use crate::run::{check_inputs, run_constants, Options};
-use crate::wire::{format_date, response, state, ApprovalSlot, RunConstants, StatementSlot, STATEMENT_IS_CUT};
+use crate::wire::{format_date, response, state, statement_flags, ApprovalSlot, RunConstants, StatementSlot, STATEMENT_IS_CUT};
 use crate::world::Manifest;
 use nanocrick::NcError;
 use std::io::Write;
@@ -19,6 +19,7 @@ use std::path::Path;
 /// may not be the last state committed, which one it is; an image older than the last commit is a failed check
 /// (§2, *A damaged savepoint file under `report`*).
 // @spec NC-GYM-CARD-PROOF-742, NC-GYM-CARD-PROOF-743, NC-GYM-CARD-PROOF-744, NC-GYM-CARD-PROOF-745, NC-GYM-CARD-PROOF-746
+// @spec NC-GYM-CARD-PROOF-666
 fn read(source: &ImageSource, out: &mut dyn Write, end: &mut CommandEnd) -> Result<(Image, Manifest), ProofError> {
     let refuse = |code, path: &Path, why: &str| Err(NcError::new(code, format!("{}: {why}", path.display())).into());
     match source {
@@ -46,6 +47,8 @@ fn read(source: &ImageSource, out: &mut dyn Write, end: &mut CommandEnd) -> Resu
         }
         ImageSource::Image { image: path, manifest } => {
             let manifest = Manifest::read(manifest)?;
+            // Parameters no run follows, an unknown rules version among them, are refused before the image is read.
+            run_constants(&manifest)?;
             match Image::read(path)? {
                 Some(Ok(image)) => Ok((image, manifest)),
                 Some(Err(why)) => refuse("NC-E-SAVEPOINT-INVALID", path, &why),
@@ -80,13 +83,15 @@ pub fn report(args: &ReportArgs, out: &mut dyn Write) -> Result<CommandEnd, Proo
     Ok(end)
 }
 
-/// A line for each cut statement of the account. Amounts are cents.
-fn statements(image: &Image, constants: &RunConstants, account: u32, text: &mut String) {
+/// A line for each cut statement of the account. Amounts are cents. Only rules version 2 prints payments, the minimum
+/// payment and the past-due mark.
+// @spec NC-GYM-CARD-PROOF-578, NC-GYM-CARD-PROOF-579, NC-GYM-CARD-PROOF-580
+pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &mut String) {
     for cycle in 0..constants.statements() {
         let s = StatementSlot(image.slot(constants.statement(account, cycle)));
         if s.status() == STATEMENT_IS_CUT {
             *text += &format!(
-                "statement account {account} cycle {} closed {} due {} previous {} purchases {} in {} postings, new balance {}\n",
+                "statement account {account} cycle {} closed {} due {} previous {} purchases {} in {} postings, new balance {}",
                 s.cycle_index(),
                 format_date(s.closing_day()),
                 format_date(s.due_day()),
@@ -95,6 +100,11 @@ fn statements(image: &Image, constants: &RunConstants, account: u32, text: &mut 
                 s.purchase_count(),
                 s.new_balance()
             );
+            if constants.rules_version() == 2 {
+                let mark = if s.flags() & statement_flags::PAST_DUE != 0 { " PAST_DUE" } else { "" };
+                *text += &format!(", payments {}, minimum due {}{mark}", s.payments(), s.minimum_due());
+            }
+            text.push('\n');
         }
     }
 }

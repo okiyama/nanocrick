@@ -991,24 +991,99 @@ fn a_run_refused_for_a_parameter_applies_no_record_and_changes_no_output_and_no_
 #[test]
 fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused() {
     let edits = [
-        ("rules_version = 1\n", "rules_version = 2\n"),
+        ("rules_version = 1\n", "rules_version = 0\n"),
+        ("rules_version = 1\n", "rules_version = 3\n"),
         ("statements_per_account = 1\n", "statements_per_account = 2\n"),
         ("slot_count = 15\n", "slot_count = 16\n"),
     ];
     for (from, to) in edits {
         let dir = good_dir("manifest-content");
         edit_manifest(&dir, from, to);
-        refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+        let e = refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+        // The reader accepts each of these texts, so it is this leaf that names the line.
+        assert!(e.detail.contains(from.split(" = ").next().unwrap()), "{e}");
     }
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-045
+/// Three epochs without a TICK after the first; account 1 pays 700 cents in the third.
+fn stream_with_a_payment() -> Vec<WireRecord> {
+    let mut payment = data(5, 200, START_NS + 1, 4, 700);
+    payment.set_payload_u32(0, 2);
+    payment.set_payload_u16(4, 6);
+    vec![
+        open_account(0),
+        open_account(1),
+        control(status::TICK, 1, START_NS),
+        control(status::CHECKPOINT, 1, START_NS),
+        control(status::CHECKPOINT, 2, START_NS),
+        sealed(payment),
+        control(status::CHECKPOINT, 3, START_NS + 2),
+        control(status::END_OF_STREAM, 0, START_NS + 3),
+    ]
+}
+
+/// Turns the version 1 manifest of a directory into that of the same stream under version 2.
+fn to_version_2(dir: &Path) {
+    let settings = "payer_classes = full:1\npayment_lead_weights = 1\npayment_late_max_days = 10\npayment_stop_max = 6\n\
+                    payment_over_max = 20000\npayment_split_permille = 100\npayment_edge_permille = 100\n";
+    for (from, to) in [
+        ("rules_version = 1\n", "rules_version = 2\n".to_string()),
+        ("prompt_max_s = 600\n", format!("prompt_max_s = 600\n{settings}")),
+        ("records_clearing = 0\n", "records_clearing = 0\nrecords_payment = 1\n".to_string()),
+        ("clearings_beyond_range = 0\n", "clearings_beyond_range = 0\npayments = 1\npayments_beyond_range = 0\n".to_string()),
+    ] {
+        edit_manifest(dir, from, &to);
+    }
+}
+
+/// Runs `dir` to its end; returns the number of dead letters and bytes `32..40` of account 1's LEDGER slot in the
+/// image of epoch 3, after checking that slot 0 there carries the tag of the manifest's text.
+fn dead_letters_and_payment_bytes(dir: &Path) -> (u64, [u8; 8]) {
+    let outcome = start(dir, &Options::default(), &NONE, &mut NoWrappers).unwrap();
+    assert_eq!(outcome.verdict, Verdict::Pass);
+    let images = ["sp.a", "sp.b"].map(|f| std::fs::read(dir.join(f)).unwrap());
+    let newest = images.iter().find(|i| i[32..40] == 3u64.to_le_bytes()).expect("an image of epoch 3");
+    let identity = Sha256::digest(std::fs::read(dir.join("ingress.manifest")).unwrap());
+    assert_eq!(newest[4_096..4_104], identity[..8]);
+    let ledger = 4_096 + 64 * 4;
+    (outcome.report.records_dlq, newest[ledger + 32..ledger + 40].try_into().unwrap())
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-144
+#[test]
+fn a_manifest_of_rules_version_1_runs_its_stream_under_version_1() {
+    let dir = scratch("runs-version-1");
+    write_records(&dir, &stream_with_a_payment());
+    assert_eq!(dead_letters_and_payment_bytes(&dir), (1, [0; 8]), "a record of kind 5 is a dead letter");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-144
+#[test]
+fn a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2() {
+    let dir = scratch("runs-version-2");
+    write_records(&dir, &stream_with_a_payment());
+    to_version_2(&dir);
+    assert_eq!(dead_letters_and_payment_bytes(&dir), (0, (700 | 7u64 << 48).to_le_bytes()), "the payment is taken");
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-147
+#[test]
+fn a_stopped_run_is_not_resumed_under_the_other_rules_version() {
+    let dir = stopped_dir("other-version", 2);
+    to_version_2(&dir);
+    refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-036
 #[test]
 fn a_bad_manifest_is_reported_before_a_stream_of_the_wrong_length() {
-    let dir = good_dir("manifest-before-length");
-    edit_manifest(&dir, "format = 1\n", "format = 2\n");
-    write(&dir, "ingress.bin", b"short");
-    refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    // The reader refuses the first; the second passes the reader and is refused by the check of its lines.
+    for (from, to) in [("format = 1\n", "format = 2\n"), ("rules_version = 1\n", "rules_version = 3\n")] {
+        let dir = good_dir("manifest-before-length");
+        edit_manifest(&dir, from, to);
+        write(&dir, "ingress.bin", b"short");
+        refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    }
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-039, NC-GYM-CARD-ENGINE-RUN-040, NC-GYM-CARD-ENGINE-RUN-136
