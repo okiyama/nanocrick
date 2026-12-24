@@ -639,7 +639,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [ ] **NC-GYM-CARD-PROOF-396** — When `card-year measure` runs P5, it shall report user and system CPU time per 1,000 authorizations.
 - [ ] **NC-GYM-CARD-PROOF-397** — Where the rules define stand-in, `card-year measure` shall report as P6 the latency of stand-in decisions beside that of issuer decisions.
 - [ ] **NC-GYM-CARD-PROOF-670** — When `card-year measure` reports the clock, it shall give as its step the smallest non-zero difference between two successive readings made during the command.
-- [ ] **NC-GYM-CARD-PROOF-671** — Where `--world year` is given, `card-year measure` shall measure over the world parameter set `year` each of P1 to P5 that `proof-design.md` §12.3 does not leave out for it.
+- [ ] **NC-GYM-CARD-PROOF-671** — Where `--world year` is given, `card-year measure` shall measure P1 to P5 over the world parameter set `year`.
 - [ ] **NC-GYM-CARD-PROOF-672** — Where `--world year` is given, `card-year measure` shall accept one run or more, give the median, the minimum and the maximum over the runs, and state the number of runs beside each number.
 
 ### Evidence files
