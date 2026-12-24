@@ -107,7 +107,7 @@ fn no_suite_starts_a_process_except_through_the_functions_that_hand_on_the_lock(
         let text = std::fs::read_to_string(proof.join(file)).unwrap();
         let own = text.lines().any(|line| line.starts_with("use nc_conformance") && line.contains("run_limited"));
         // Git and `cargo --version` end by themselves and work in no directory of the suite.
-        let null = text.lines().any(|line| line.contains("Stdio::null()") && line.contains("stdin") && !line.contains("rev-parse") && !line.contains("--version"));
+        let null = text.lines().any(|line| line.contains("stdin(Stdio::null())") && !line.contains("rev-parse") && !line.contains("--version"));
         let unset = text.lines().any(|line| line.contains("command.output()") && !line.contains("stdin("));
         if own || null || unset {
             wrong.push(file);

@@ -3,13 +3,14 @@
 //! (`proof-design.md` §1.3, §2, §12.2).
 
 use super::args::AttackArgs;
-use super::common::print;
+use super::common::{code, print};
+use super::rundir::process::{hold_for_suite, wait_below, SuiteProcesses, Waiting};
 use super::rundir::{self, DirOps};
 use super::suite::{Suite, SuiteContext, SuiteReport};
 use super::{CommandEnd, ProofError};
 use nanocrick::NcError;
-use std::io::Write;
-use std::path::Path;
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
 
 /// Runs one suite: the one place that maps a [`Suite`] to its function.
 pub fn run_suite(suite: Suite, context: &SuiteContext) -> Result<SuiteReport, ProofError> {
@@ -81,27 +82,101 @@ pub fn attack_with(args: &AttackArgs, out: &mut dyn Write, runner: &mut dyn FnMu
     first_error.map_or(Ok(all), Err)
 }
 
+/// The scratch directory of a suite and the two names beside it (§2).
+struct Scratch {
+    /// Where the suite works.
+    dir: PathBuf,
+    /// Older evidence, set aside for a command with `--case`.
+    before: PathBuf,
+    /// What is only left to be removed. A name of its own, so that a half-removed directory is never taken for evidence.
+    rubbish: PathBuf,
+}
+
+/// Renames a directory; `false` when there is none.
+fn rename(from: &Path, to: &Path) -> Result<bool, ProofError> {
+    match std::fs::rename(from, to) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(io_error(from, e)),
+    }
+}
+
+impl Scratch {
+    fn of(tmp: &Path, suite: Suite) -> Scratch {
+        let named = |after: &str| tmp.join(format!("attack-{}{after}", suite.name()));
+        Scratch { dir: named(""), before: named(".before"), rubbish: named(".rubbish") }
+    }
+    /// Removes a directory by way of the third name, so that it is gone from its own in one step.
+    fn discard(&self, dir: &Path) -> Result<(), ProofError> {
+        let clear = || rundir::OsDir.remove(&self.rubbish).map_err(|e| io_error(&self.rubbish, e));
+        clear()?;
+        if rename(dir, &self.rubbish)? {
+            clear()?;
+        }
+        Ok(())
+    }
+    /// An empty directory for the suite. With `keep`, what was there is set aside; what an earlier command set aside
+    /// and never came back to is older and stays instead.
+    // @spec NC-GYM-CARD-PROOF-977
+    fn prepare(&self, keep: bool) -> Result<(), ProofError> {
+        if !keep {
+            self.discard(&self.before)?;
+        }
+        if keep && !self.before.exists() {
+            rename(&self.dir, &self.before)?;
+        }
+        self.discard(&self.dir)?;
+        std::fs::create_dir_all(&self.dir).map_err(|e| io_error(&self.dir, e))
+    }
+    /// Keeps the new evidence when a case has run, and else brings the older one back.
+    // @spec NC-GYM-CARD-PROOF-976
+    fn settle(&self, a_case_ran: bool) -> Result<(), ProofError> {
+        if a_case_ran {
+            return self.discard(&self.before);
+        }
+        self.discard(&self.dir)?;
+        rename(&self.before, &self.dir).map(drop)
+    }
+}
+
+fn io_error(what: &Path, e: std::io::Error) -> ProofError {
+    NcError::io(what.display(), e).into()
+}
+
 /// Runs one suite in an empty scratch directory: a run directory an earlier one left would be found and resumed.
 /// The lock keeps a second command of the same suite from emptying the directory meanwhile. Its file lies beside the
-/// directory, where the emptying does not reach it.
-// @spec NC-GYM-CARD-PROOF-748, NC-GYM-CARD-PROOF-749
+/// directory, where the emptying does not reach it. A second one shows that a process of an earlier command is left.
+// @spec NC-GYM-CARD-PROOF-748, NC-GYM-CARD-PROOF-749, NC-GYM-CARD-PROOF-975, NC-GYM-CARD-PROOF-976, NC-GYM-CARD-PROOF-979
 fn one_suite(suite: Suite, args: &AttackArgs) -> SuiteEnd {
-    let error = |what: &Path, e: std::io::Error| ProofError::from(NcError::io(what.display(), e));
+    let not_done = |why: String| SuiteEnd { report: None, end: Ok(CommandEnd { unavailable: vec![format!("suite {}: {why}", suite.name())], ..CommandEnd::default() }) };
     let tmp = Path::new("target/tmp");
     let lock_path = tmp.join(format!("attack-{}.lock", suite.name()));
     let _lock = match std::fs::create_dir_all(tmp).and_then(|()| rundir::lock_file(&lock_path)) {
         Ok(Some(lock)) => lock,
-        Ok(None) => {
-            let why = format!("suite {}: {} is locked, so another command runs this suite here", suite.name(), lock_path.display());
-            return SuiteEnd { report: None, end: Ok(CommandEnd { unavailable: vec![why], ..CommandEnd::default() }) };
-        }
-        Err(e) => return SuiteEnd { report: None, end: Err(error(&lock_path, e)) },
+        Ok(None) => return not_done(format!("{} is locked, so another command runs this suite here", lock_path.display())),
+        Err(e) => return SuiteEnd { report: None, end: Err(io_error(&lock_path, e)) },
+    };
+    let scratch = Scratch::of(tmp, suite);
+    let alone = || -> Result<SuiteProcesses, ProofError> {
+        let mut waiting = Waiting::of_command()?;
+        let processes = hold_for_suite(&tmp.join(format!("attack-{}.processes.lock", suite.name())), &mut waiting)?;
+        [&scratch.dir, &scratch.before].into_iter().try_for_each(|dir| wait_below(dir, &mut waiting))?;
+        Ok(processes)
+    };
+    let _processes = match alone() {
+        Ok(processes) => processes,
+        Err(e) if e.code == Some(code::LOCKED) => return not_done(e.message),
+        Err(e) => return SuiteEnd { report: None, end: Err(e) },
     };
     let run = || {
-        let binary = std::env::current_exe().map_err(|e| error(Path::new("the running program"), e))?;
-        let scratch = tmp.join(format!("attack-{}", suite.name()));
-        rundir::OsDir.remove(&scratch).and_then(|()| std::fs::create_dir_all(&scratch)).map_err(|e| error(&scratch, e))?;
-        run_suite(suite, &SuiteContext { scale: args.scale, binary, scratch, case: args.case.clone() })
+        let binary = std::env::current_exe().map_err(|e| io_error(Path::new("the running program"), e))?;
+        scratch.prepare(args.case.is_some())?;
+        let ended = run_suite(suite, &SuiteContext { scale: args.scale, binary, scratch: scratch.dir.clone(), case: args.case.clone() });
+        if args.case.is_some() {
+            // An error ends a suite only before its first case.
+            scratch.settle(ended.as_ref().is_ok_and(|report| report.cases_passed + report.cases_failed > 0))?;
+        }
+        ended
     };
     match run() {
         Ok(report) => {

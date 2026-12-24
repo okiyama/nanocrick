@@ -10,7 +10,7 @@ use super::epochs::{EpochLine, Epochs, LifeLine, Mark};
 use super::life::{Evidence, LifeArgs, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::predict::{model, predict, Barrier};
-use super::rundir::process::run_life;
+use super::rundir::process::{lock_below, run_life, Waiting};
 use super::probe::{evaluated_less, Checks, Host, CHECKED, SKIPPED, VIOLATED};
 use super::schedule::{self, commit_kind, drawn_cut, tail_bytes, CommitKind, Timeline};
 use super::{image, rundir, CommandEnd, ProofError, Scale};
@@ -40,7 +40,7 @@ pub struct KillRunSpec {
     pub kill: KillChoice,
     /// Check the invariants in every life (PROOF-196).
     pub check_invariants: bool,
-    /// The scale, which sets the time limit of a life; `None` for the command (§5.1).
+    /// The scale, which sets the quiet limit of a life; `None` for the command (§5.1).
     pub scale: Option<Scale>,
 }
 
@@ -101,7 +101,7 @@ pub fn kill_run(spec: &KillRunSpec) -> Result<KillRun, ProofError> {
 pub(crate) struct Demands {
     /// Hold `reference/` against the oracle before the first life (PROOF-700).
     pub oracle: bool,
-    /// The time limit of each life, in the place of that of the scale (PROOF-665).
+    /// The quiet limit of each life, in the place of that of the scale (PROOF-665).
     pub life_limit: Option<Duration>,
     /// Leave `killed/` of a passed run to the caller (PROOF-623).
     pub keep_killed: bool,
@@ -221,7 +221,7 @@ pub(crate) enum Ended {
     Signal(i32),
     /// With this exit code.
     Exit(i32),
-    /// It was killed at its time limit.
+    /// It was killed at its quiet limit.
     TimedOut,
 }
 
@@ -230,7 +230,7 @@ impl std::fmt::Display for Ended {
         match self {
             Ended::Signal(n) => write!(f, "died of signal {n}"),
             Ended::Exit(n) => write!(f, "exited with {n}"),
-            Ended::TimedOut => write!(f, "ran past its time limit and was killed"),
+            Ended::TimedOut => write!(f, "stood still and was killed at its time limit"),
         }
     }
 }
@@ -421,7 +421,7 @@ pub(crate) struct RunResult {
 pub(crate) trait Subject {
     /// The stream, read before anything is run.
     fn stream(&mut self) -> Result<StreamFacts, ProofError>;
-    /// The time limit of a life.
+    /// The quiet limit of a life.
     fn time_limit(&self) -> Result<Duration, ProofError>;
     /// Makes the run directory `dir` over the stream (PROOF-107).
     fn prepare(&mut self, dir: &Path) -> Result<(), ProofError>;
@@ -458,7 +458,7 @@ pub(crate) trait Subject {
 }
 
 /// [`kill_run`] on any subject.
-// @spec NC-GYM-CARD-PROOF-102, NC-GYM-CARD-PROOF-103, NC-GYM-CARD-PROOF-104, NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-107, NC-GYM-CARD-PROOF-113, NC-GYM-CARD-PROOF-114, NC-GYM-CARD-PROOF-450, NC-GYM-CARD-PROOF-451, NC-GYM-CARD-PROOF-454
+// @spec NC-GYM-CARD-PROOF-102, NC-GYM-CARD-PROOF-103, NC-GYM-CARD-PROOF-104, NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-107, NC-GYM-CARD-PROOF-113, NC-GYM-CARD-PROOF-114, NC-GYM-CARD-PROOF-450, NC-GYM-CARD-PROOF-451, NC-GYM-CARD-PROOF-454, NC-GYM-CARD-PROOF-965, NC-GYM-CARD-PROOF-969
 pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<KillRun, ProofError> {
     schedule::check(&spec.kill)?;
     let facts = subject.stream()?;
@@ -476,6 +476,8 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
     let limit = subject.time_limit()?;
     let failed = |e: std::io::Error| ProofError::new(74, format!("{}: {e}", spec.dir.display()));
     if spec.dir.exists() {
+        // Held until the directory is gone: a process an earlier parent left behind may still work in it.
+        let _held = lock_below(&spec.dir, &mut Waiting::of_command()?)?;
         std::fs::remove_dir_all(&spec.dir).map_err(failed)?;
     }
     std::fs::create_dir_all(&spec.dir).map_err(failed)?;

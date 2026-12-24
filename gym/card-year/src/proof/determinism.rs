@@ -8,7 +8,8 @@ use super::rundir::{link_stream, seeded_kill_dir, KILLS};
 use super::{pool, scale, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::files::{INGRESS, MANIFEST};
 use crate::world::{generate, WorldParams};
-use nc_conformance::cell::{one_line, run_limited, time_limit};
+use super::rundir::process::run_limited;
+use nc_conformance::cell::{one_line, time_limit};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

@@ -29,7 +29,7 @@ use judge::{
 use nanocrick::savepoint::validate_bytes;
 use nanocrick::StopReason;
 use nc_abi::bytemuck;
-use nc_conformance::cell::run_limited;
+use super::rundir::process::run_limited;
 use nc_datagen::{splitmix64_once, SplitMix64};
 use nc_dst::case::{append_garbage, Region};
 use nc_dst::scenario::{image_paths, outputs, Outputs, HANG_LIMIT};

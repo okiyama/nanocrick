@@ -277,7 +277,7 @@ fn recorded<T>(result: Result<T, ProofError>) -> T {
 }
 
 /// Sends `SIGKILL` to this process.
-fn kill_this_process() -> ! {
+pub(super) fn kill_this_process() -> ! {
     extern "C" {
         fn kill(pid: i32, signal: i32) -> i32;
     }

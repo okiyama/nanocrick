@@ -12,6 +12,7 @@ use nc_gym_card::proof::{cli, rundir, CommandEnd, ProofError, Scale, Suite};
 use nc_gym_card::run::{error, EndCheck, EndValue, Expected, FailedCheck, ResumePoint, Verdict};
 use nc_gym_card::world::{Derivation, Kind, Manifest, MutationRequest, WorldError};
 use nc_gym_card_oracle::DeadLetter;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -740,10 +741,15 @@ fn a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_go
         signal(pid, "CONT");
     };
     let input = std::fs::read_link(format!("/proc/{child}/fd/0")).unwrap();
+    // When the parent of a stopped process dies, the kernel wakes the process and hangs it up, unless its group has a
+    // member whose parent is still there. This child is one.
+    let mut companion = Command::new("sleep").arg("600").process_group(child as i32).spawn().unwrap();
     attack.kill().unwrap();
     attack.wait().unwrap();
     let kept_out = replay(&cwd, "stream-repeats", "1");
     signal(child, "KILL");
+    companion.kill().unwrap();
+    companion.wait().unwrap();
     assert_eq!(input, lock.canonicalize().unwrap_or_default());
     assert_eq!(kept_out.code, Some(2), "{kept_out:?}");
     let e = replay(&cwd, "stream-repeats", "60");

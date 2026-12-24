@@ -4,7 +4,8 @@
 
 use super::args::EpochSelection;
 use super::plan::{Plan, PlanTopology};
-use super::probe::{Probe, ProbeOptions};
+use super::probe::{kill_this_process, Probe, ProbeOptions};
+use super::rundir::process::end_with_the_parent;
 use super::{run_cmd, CommandEnd, ProofError};
 use crate::run::{assemble, files, start, Expected, Options, Seams, Verdict, Wrappers};
 use crate::world::Manifest;
@@ -118,7 +119,7 @@ fn selection_text(selection: &EpochSelection) -> String {
 
 /// `card-year life`: carries the plan out. Takes no `command.lock`; returns the exit code (PROOF-018).
 pub fn life(args: &LifeArgs) -> i32 {
-    match carry_out(args, &mut CardYear) {
+    match end_with_the_parent(kill_this_process).and_then(|()| carry_out(args, &mut CardYear)) {
         Ok(end) => {
             for failed in &end.failed {
                 eprintln!("{failed}");

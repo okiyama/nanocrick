@@ -383,8 +383,15 @@ fn signal(pid: u32, name: &str) {
     drop(Command::new("kill").args(["-s", name, &pid.to_string()]).output().unwrap());
 }
 
+/// Joins the process group `of`. When the parent of a stopped process dies, the kernel wakes the process and hangs it
+/// up, unless its group has a member whose parent is still there; this child is one.
+fn companion(of: u32) -> std::process::Child {
+    use std::os::unix::process::CommandExt;
+    Command::new("sleep").arg("600").process_group(of as i32).spawn().unwrap()
+}
+
 /// Starts a kill run in `at` over `d/` and stops a life of it in the subdirectory `whose`. Then the parent is killed.
-fn orphan(at: &Path, whose: &str) -> u32 {
+fn orphan(at: &Path, whose: &str) -> (u32, std::process::Child) {
     let kill_dir = at.join("d/kill-7-25");
     let mut parent = Command::new(EXE).args(["run", "--dir", "d", "--kill-seed", "7"]).current_dir(at).stdout(std::process::Stdio::null()).spawn().unwrap();
     let dir = at.canonicalize().unwrap().join("d/kill-7-25").join(whose);
@@ -403,9 +410,11 @@ fn orphan(at: &Path, whose: &str) -> u32 {
             break life;
         }
     };
+    let companion = companion(life);
     parent.kill().unwrap();
     parent.wait().unwrap();
-    life
+    assert_eq!(state(life), Some('T'), "the life left over is there and stands still");
+    (life, companion)
 }
 
 // @spec NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-965, NC-GYM-CARD-PROOF-966, NC-GYM-CARD-PROOF-967, NC-GYM-CARD-PROOF-969
@@ -416,7 +425,7 @@ fn a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_give
     let plain = card_year(&at, &["run", "--dir", "d"]);
     let again = |wait: &str| Command::new(EXE).args(["run", "--dir", "d", "--kill-seed", "7"]).current_dir(&at).env("CARD_YEAR_WAIT_S", wait).output().unwrap();
     for whose in ["reference", "killed"] {
-        let life = orphan(&at, whose);
+        let (life, mut companion) = orphan(&at, whose);
         let dir = at.join("d/kill-7-25");
         let before = listing(&dir.join(whose));
         let refused = again("1");
@@ -432,6 +441,8 @@ fn a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_give
             std::thread::sleep(std::time::Duration::from_millis(10));
         }
         assert!(matches!(state(life), None | Some('Z')), "the life went on without its parent");
+        companion.kill().unwrap();
+        companion.wait().unwrap();
         let repeated = again("60");
         assert_eq!(repeated.status.code(), Some(0), "{}", text(&repeated));
         assert_eq!(digest(&repeated), digest(&plain));

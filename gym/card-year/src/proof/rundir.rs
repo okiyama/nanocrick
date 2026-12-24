@@ -83,7 +83,7 @@ pub fn default_name(name: &str, params: &WorldParams, mutations: Option<&Mutatio
 /// The lock on `command.lock`, or on another file that serves the same purpose; dropping it releases the lock.
 #[derive(Debug)]
 pub struct CommandLock {
-    file: File,
+    pub(super) file: File,
 }
 
 impl Drop for CommandLock {
@@ -185,10 +185,12 @@ pub fn link_stream(from: &Path, to: &Path) -> Result<(), ProofError> {
     Ok(())
 }
 
-/// The time limit of one life (§5.1; PROOF-117).
+/// The quiet limit of one life, and the limit on the whole duration of other processes, for which `scale` is `None`
+/// (§5.1, §15; PROOF-116, PROOF-117).
+// @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117
 pub fn life_time_limit(scale: Option<Scale>) -> Result<std::time::Duration, ProofError> {
     match scale {
-        Some(Scale::Fast) => Ok(std::time::Duration::from_secs(60)),
+        Some(Scale::Fast) => Ok(std::time::Duration::from_secs(300)),
         _ => nc_conformance::cell::time_limit().map_err(ProofError::usage),
     }
 }

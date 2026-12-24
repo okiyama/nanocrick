@@ -146,7 +146,12 @@ pub fn run(args: &MeasureArgs, bench: &mut dyn Bench, out: &mut dyn Write) -> Re
         numbers,
     };
     drop(gate);
-    bench.write(&render(&report))?;
+    let section = render(&report);
+    if let Err(e) = bench.write(&section) {
+        // Hours of work may be in it.
+        writeln!(out, "{section}").map_err(printed)?;
+        return Err(e);
+    }
     writeln!(out, "written to {}", args.results.display()).map_err(printed)?;
     Ok(CommandEnd::default())
 }

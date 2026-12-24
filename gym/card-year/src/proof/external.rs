@@ -11,7 +11,8 @@ use super::pool::guarded;
 use super::suite::AssertionCount;
 use super::{fixtures, image, rundir, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::files;
-use nc_conformance::cell::{kill_group, one_line, run_limited, spawn_in_group, time_limit};
+use super::rundir::process::{input, run_limited};
+use nc_conformance::cell::{kill_group, one_line, spawn_in_group, time_limit};
 use nc_datagen::SplitMix64;
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
@@ -304,7 +305,7 @@ fn kill_and_finish(run: &mut RunResult, seed: u64, reference: &Reference, lives:
 /// signal is sent, so its group number cannot belong to another process by then.
 // @spec NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-361
 pub fn kill_life(command: &mut Command, delay: Duration) -> Result<Ending, ProofError> {
-    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    command.stdin(input()).stdout(Stdio::null()).stderr(Stdio::piped());
     let program = command.get_program().to_string_lossy().into_owned();
     let failed = |e: std::io::Error| ProofError::new(74, format!("{program}: {e}"));
     let child = spawn_in_group(command).map_err(failed)?;
