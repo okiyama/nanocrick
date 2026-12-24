@@ -8,6 +8,9 @@ use crate::wire::RunParams;
 use nanocrick::abi::{bytemuck, record_crc32};
 use nanocrick::WireRecord;
 
+/// Rules version 2.
+pub(crate) mod payments;
+
 /// Offset and width.
 #[derive(Clone, Copy)]
 pub(crate) struct F(pub usize, pub usize);
@@ -993,7 +996,7 @@ fn a_table_of_arbitrary_bytes_is_reported_and_never_panics() {
 }
 
 /// The checker is the second line of evidence, so its files name neither the oracle nor the code they judge.
-// @spec NC-GYM-CARD-PROOF-179
+// @spec NC-GYM-CARD-PROOF-179, NC-GYM-CARD-PROOF-660
 #[test]
 fn the_checker_names_neither_the_oracle_nor_the_pipelines_own_rules() {
     for source in [include_str!("../check.rs"), include_str!("../check_cmd.rs")] {
@@ -1106,7 +1109,9 @@ fn case(fixture: &str, killed: bool) -> Case {
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
 #[test]
 fn every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short() {
-    assert_eq!(cases(Scale::Fast), [case("golden", false), case("hostile", false), case("hostile-short", true)]);
+    let cases = cases(Scale::Fast);
+    let of_version_1: Vec<_> = cases.iter().filter(|c| !c.fixture.contains("payments")).cloned().collect();
+    assert_eq!(of_version_1, [case("golden", false), case("hostile", false), case("hostile-short", true)]);
 }
 
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-200

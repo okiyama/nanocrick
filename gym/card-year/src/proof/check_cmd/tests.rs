@@ -2,6 +2,7 @@
 //! What `check` prints and how it ends, on hand-built tables and without a file.
 
 use super::*;
+use crate::proof::check::tests::payments::{ledger2, notes, paying};
 use crate::proof::check::tests::{appr, irregular, worked_example, Hand};
 
 /// An image with its header, of the given epoch, whose CHECKPOINT is record 9.
@@ -18,7 +19,7 @@ fn bytes(image: &(SavepointHeader, Vec<u8>)) -> Bytes<'_> {
 
 /// An image outside a run directory.
 fn outside<'a>(t: &'a Hand, image: &'a (SavepointHeader, Vec<u8>)) -> Subject<'a> {
-    Subject { constants: &t.constants, well_formed: false, image: bytes(image), barriers: None, egress: None, previous: None, others: Vec::new() }
+    Subject { constants: &t.constants, well_formed: false, image: bytes(image), barriers: None, payments: None, egress: None, previous: None, others: Vec::new() }
 }
 
 fn run(subject: &Subject<'_>) -> (CommandEnd, String) {
@@ -203,5 +204,86 @@ fn an_unclean_barrier_anywhere_in_a_well_formed_stream_is_a_failure() {
         let (end, _) = in_directory(&t, true, &unclean);
         assert!(end.failed.iter().any(|f| f.contains("clean")), "{:?}", end.failed);
         assert_eq!(in_directory(&t, false, &unclean).0, CommandEnd::default());
+    }
+}
+
+// Rules version 2.
+
+/// Whether the line `evaluated` names this invariant.
+fn says_evaluated(out: &str, name: &str) -> bool {
+    out.lines().any(|l| l.strip_prefix("evaluated").is_some_and(|l| l.split(", ").any(|w| w.trim() == name)))
+}
+
+// @spec NC-GYM-CARD-PROOF-591, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-466
+#[test]
+fn a_version_2_image_outside_a_run_directory_is_judged_by_v19_and_v20_with_v21_to_v23_named_as_skipped() {
+    let t = paying();
+    let (checked, earlier) = (image(&t, 34), image(&t, 33));
+    let (end, out) = run(&outside(&t, &checked));
+    assert_eq!(end, CommandEnd::default());
+    for name in ["V19", "V20"] {
+        assert!(says_evaluated(&out, name) && !says_skipped(&out, name), "{name}\n{out}");
+    }
+    for name in ["V14", "V15", "V16", "V17", "V18", "V21", "V22", "V23"] {
+        assert!(says_skipped(&out, name) && !says_evaluated(&out, name), "{name}\n{out}");
+    }
+    // A second image brings V18 and V23 and nothing else.
+    let (end, out) = run(&Subject { previous: Some(bytes(&earlier)), ..outside(&t, &checked) });
+    assert_eq!(end, CommandEnd::default());
+    assert!(says_evaluated(&out, "V18") && says_evaluated(&out, "V23"), "{out}");
+    assert!(says_skipped(&out, "V21") && says_skipped(&out, "V22"), "{out}");
+}
+
+// @spec NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-588, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-189
+#[test]
+fn in_a_version_2_run_directory_v22_is_judged_at_every_barrier_and_v21_at_a_clean_one() {
+    let t = paying();
+    // Records 0 to 8, before the image's CHECKPOINT at record 9.
+    let notes = notes(0);
+    let judged = |t: &Hand, clean: bool| {
+        let (checked, egress) = (image(t, 34), t.egress_bytes());
+        let barriers = BTreeMap::from([(9, Barrier { epoch_id: 34, clean })]);
+        run(&Subject { barriers: Some(&barriers), payments: Some(&notes), egress: Some(&egress), ..outside(t, &checked) })
+    };
+    for clean in [true, false] {
+        let (end, out) = judged(&t, clean);
+        assert_eq!(end, CommandEnd::default(), "clean: {clean}");
+        assert!(says_evaluated(&out, "V22"), "{out}");
+        assert_eq!((says_evaluated(&out, "V21"), says_skipped(&out, "V21")), (clean, !clean), "{out}");
+        let (end, _) = judged(&t.with(t.ledger(0), ledger2::NEXT, 9), clean);
+        assert_eq!(end.failed.len(), 1, "{:?}", end.failed);
+        assert!(end.failed[0].contains("V22") && end.failed[0].contains("payment_next"), "{:?}", end.failed);
+    }
+}
+
+/// The named image and the latest of the directory are both compared, by V23 as by V18.
+// @spec NC-GYM-CARD-PROOF-644, NC-GYM-CARD-PROOF-183, NC-GYM-CARD-PROOF-185
+#[test]
+fn v23_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names() {
+    let now = paying();
+    let marked = now.with(now.ledger(0), ledger2::PAST_DUE, 1);
+    let (checked, old_marked, old, late_marked, late) = (image(&now, 34), image(&marked, 1), image(&now, 1), image(&marked, 33), image(&now, 33));
+    for (named, latest, count) in [(&old_marked, &late, 1), (&old, &late_marked, 1), (&old_marked, &late_marked, 1), (&old, &late, 0)] {
+        let (end, _) = run(&Subject { previous: Some(bytes(named)), others: vec![bytes(latest)], ..outside(&now, &checked) });
+        assert_eq!(end.failed.iter().filter(|f| f.contains("V23")).count(), count, "{:?}", end.failed);
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-592, NC-GYM-CARD-RULES-INV-035
+#[test]
+fn a_version_1_check_names_none_of_v19_to_v23_whatever_it_is_given() {
+    let t = irregular();
+    let (checked, earlier, egress) = (image(&t, 34), image(&t, 33), t.egress_bytes());
+    let notes = notes(0);
+    for clean in [true, false] {
+        let barriers = BTreeMap::from([(9, Barrier { epoch_id: 34, clean })]);
+        let whole = Subject { barriers: Some(&barriers), payments: Some(&notes), egress: Some(&egress), previous: Some(bytes(&earlier)), ..outside(&t, &checked) };
+        for subject in [outside(&t, &checked), whole] {
+            let (end, out) = run(&subject);
+            assert_eq!(end, CommandEnd::default());
+            for n in 19..=23 {
+                assert!(!out.contains(&format!("V{n}")), "{out}");
+            }
+        }
     }
 }

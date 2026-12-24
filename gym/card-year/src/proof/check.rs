@@ -104,6 +104,44 @@ pub struct CheckReport {
     pub skipped: Vec<(Invariant, &'static str)>,
 }
 
+/// An accepted PAYMENT of an ingress, as V22 needs it (§8, *Payments the stream holds*).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PaymentNote {
+    /// Its position in the ingress.
+    pub position: u64,
+    /// The account it is addressed to.
+    pub account: u32,
+    /// `payment_number`.
+    pub number: u16,
+    /// `primary_value`, cents.
+    pub amount: i64,
+    /// Whether its number is above that of every accepted PAYMENT of the account before it.
+    pub taken: bool,
+}
+
+/// What the checker notes in one pass over an ingress.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StreamNotes {
+    /// The barriers, as [`clean_barriers`] gives them.
+    pub barriers: BTreeMap<u64, bool>,
+    /// The accepted PAYMENTs in stream order; none at rules version 1.
+    pub payments: Vec<PaymentNote>,
+}
+
+/// Reads an ingress once and notes its barriers and its accepted PAYMENTs (§8; PROOF-589, PROOF-590).
+pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<StreamNotes, ProofError> {
+    let _ = (ingress, constants);
+    todo!("rules version 2: note the accepted payments")
+}
+
+/// [`check_image`] for an image of a run directory: `payments` are those of its whole ingress, for V22. With `None`
+/// V22 is skipped.
+pub fn check_stored(input: &CheckInput<'_>, payments: Option<&[PaymentNote]>) -> CheckReport {
+    // Rules version 2 is still to come.
+    let _ = payments;
+    check_image(input)
+}
+
 /// The 64 bytes of a slot.
 fn slot(slots: &[u8], id: u32) -> &[u8; 64] {
     let at = id as usize * 64;
