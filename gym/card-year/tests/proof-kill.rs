@@ -132,16 +132,58 @@ fn a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes() 
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-459, NC-GYM-CARD-PROOF-460, NC-GYM-CARD-RULES-INV-028
+// @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-459, NC-GYM-CARD-PROOF-460, NC-GYM-CARD-PROOF-620, NC-GYM-CARD-RULES-INV-028
 #[test]
 fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached() {
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
     let report = kills::kills(&context).unwrap();
     println!("{}", report.render());
     assert!(report.passed(), "{}", report.render());
-    assert_eq!(report.cases_passed, 2 * (3 + 1));
+    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2 two runs of explicit plans.
+    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2);
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
-    assert_eq!(landed, 2 * (3 * 25 + 2));
+    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1));
+}
+
+// @spec NC-GYM-CARD-PROOF-725
+#[test]
+fn a_run_killed_right_after_the_commit_of_an_uncredited_payment_resumes_from_that_image_and_equals_the_oracle() {
+    let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("uncredited"), case: Some("P2-uncredited".into()) };
+    let report = kills::kills(&context).unwrap();
+    assert!(report.passed(), "{}", report.render());
+    assert_eq!((report.faults["commit"].landed, report.lives_fresh, report.lives_resumed), (1, 1, 1));
+    let compared = &report.assertions["killed run equals the oracle"];
+    assert_eq!((compared.evaluated, compared.failed), (1, 0));
+}
+
+// @spec NC-GYM-CARD-PROOF-621
+#[test]
+fn a_case_over_each_stream_of_rules_version_2_passes_alone_with_all_its_kills_landed() {
+    for (stream, first_seed) in [("payments", 516), ("hostile-payments", 616)] {
+        for (case, kills) in [(format!("{stream}-survivor-0"), 2), (format!("{stream}-seed-{first_seed}"), 25)] {
+            let at = scratch(&format!("version-2-{case}"));
+            let context = SuiteContext { scale: Scale::Release, binary: EXE.into(), scratch: at, case: Some(case.clone()) };
+            let report = kills::kills(&context).unwrap();
+            assert!(report.passed(), "{}", report.render());
+            let landed: u64 = report.faults.values().map(|f| f.landed).sum();
+            assert_eq!(landed, kills, "{case}");
+        }
+    }
+}
+
+/// The harness alone at rules version 2: no fixture and no suite.
+// @spec NC-GYM-CARD-PROOF-094, NC-GYM-CARD-PROOF-108, NC-GYM-CARD-PROOF-110, NC-GYM-CARD-PROOF-111
+#[test]
+fn a_seeded_kill_run_over_the_set_payments_ends_with_the_digest_of_a_plain_run() {
+    let at = scratch("set-payments");
+    nc_gym_card::world::generate(&nc_gym_card::world::WorldParams::payments(), &at.join("d")).unwrap();
+    let killed = card_year(&at, &["run", "--dir", "d", "--kill-seed", "7"]);
+    assert_eq!(killed.status.code(), Some(0), "{}", text(&killed));
+    let out = stdout(&killed);
+    assert_eq!(out.lines().filter(|l| l.starts_with("--kill-at ")).count(), 26, "{out}");
+    let plain = card_year(&at, &["run", "--dir", "d"]);
+    assert_eq!(plain.status.code(), Some(0), "{}", text(&plain));
+    assert_eq!(stdout(&plain).lines().last(), out.lines().last());
 }
 
 // ---------------------------------------------------------------- the invariants of a run

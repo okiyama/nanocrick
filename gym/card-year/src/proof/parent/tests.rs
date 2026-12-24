@@ -288,6 +288,8 @@ struct Toy {
     predicted: Vec<u64>,
     facts: StreamFacts,
     limit: Duration,
+    /// Asks for `killed/` to stay.
+    keeps: bool,
     /// Directory name, life number and plan of each process asked for.
     lives: Vec<(String, Option<u64>, Plan)>,
     /// Whether each was told to check the invariants.
@@ -306,6 +308,7 @@ impl Toy {
             predicted: predicted.to_vec(),
             facts: StreamFacts { barriers: toy::barriers(), ticks: toy::ticks(), records: 151 },
             limit: Duration::from_secs(60),
+            keeps: false,
             lives: Vec::new(),
             checking: Vec::new(),
             ends: Vec::new(),
@@ -348,6 +351,9 @@ impl Subject for Toy {
     }
     fn time_limit(&self) -> Result<Duration, ProofError> {
         Ok(self.limit)
+    }
+    fn keeps_killed(&self) -> bool {
+        self.keeps
     }
     fn prepare(&mut self, dir: &Path) -> Result<(), ProofError> {
         self.prepared.push(name(dir));
@@ -724,6 +730,44 @@ fn a_kill_run_over_a_stream_without_a_barrier_or_with_no_kill_is_a_usage_error_b
     assert_eq!(toy.drive(KillChoice::Seeded { seed: 1, kills: 1 }).unwrap_err().exit, 64);
     assert_eq!(toy.drive(KillChoice::Plans(vec![plan("Source:1:0:-")])).unwrap_err().exit, 64);
     assert!(toy.lives.is_empty() && !toy.dir().exists());
+}
+
+// @spec NC-GYM-CARD-PROOF-623
+#[test]
+fn a_passed_run_that_is_asked_to_leaves_its_killed_directory_whole_and_removes_the_reference() {
+    let mut toy = Toy::new("keeps", &[2]);
+    toy.keeps = true;
+    let run = toy.plans(&["Source:3:60:-"]);
+    assert_eq!(run.end, CommandEnd::default());
+    let killed = toy.dir().join(rundir::KILLED);
+    assert!(!toy.dir().join(rundir::REFERENCE).exists());
+    for file in [files::INGRESS, files::EGRESS, files::DLQ, files::IMAGE_A, files::IMAGE_B] {
+        assert!(killed.join(file).exists(), "{file}");
+    }
+    assert_eq!(toy::newest(&killed).map(|h| h.epoch_id), Some(IDS[5]));
+}
+
+// @spec NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-116
+#[test]
+fn a_life_limit_that_a_case_demands_takes_the_place_of_that_of_the_scale() {
+    let spec = |scale| KillRunSpec {
+        stream: PathBuf::new(),
+        dir: PathBuf::new(),
+        binary: PathBuf::new(),
+        kill: KillChoice::Seeded { seed: 1, kills: 1 },
+        check_invariants: false,
+        scale: Some(scale),
+    };
+    let hour = Demands { life_limit: Some(Duration::from_secs(3_600)), ..Demands::default() };
+    for scale in [Scale::Fast, Scale::Long] {
+        let limit = |demands| CardYear::with(&spec(scale), demands).time_limit().unwrap();
+        assert_eq!(limit(hour), Duration::from_secs(3_600));
+        assert_eq!(limit(Demands::default()), rundir::life_time_limit(Some(scale)).unwrap());
+    }
+    for asked in [Demands::default(), Demands { oracle: true, ..hour }, Demands { keep_killed: true, ..hour }] {
+        let subject = CardYear::with(&spec(Scale::Long), asked);
+        assert_eq!((subject.keeps_killed(), subject.demands), (asked.keep_killed, asked));
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117
