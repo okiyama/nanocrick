@@ -69,6 +69,16 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-420** — When `start` returned an outcome whose verdict is a pass, no check of the command failed, no error ended it and it did everything it was asked to do, `card-year run` shall exit 0.
 - [x] **NC-GYM-CARD-PROOF-421** — If the verdict that `start` returns lists a failed end check and no error ends the command, then `card-year run` shall exit 1.
 
+- [ ] **NC-GYM-CARD-PROOF-1025** — If the system refuses a write of zero bytes to the standard output of a `card-year` command whose command line is accepted, as it does when standard output is open for reading only, then the command shall exit 74 with a line on stderr that holds the code name `NC-E-IO` and the words `standard output`.
+- [ ] **NC-GYM-CARD-PROOF-1026** — If the system refuses a write of zero bytes to the standard output of a `card-year` command, then the command shall create, change and remove no file.
+- [ ] **NC-GYM-CARD-PROOF-1027** — If a `card-year` command line is refused as a usage error, then the command shall exit 64 also when its standard output cannot be written.
+- [ ] **NC-GYM-CARD-PROOF-1028** — If the standard output of `card-year run` is a pipe whose reader has gone, then `card-year run` shall write `digest.txt` in the run directory and exit 74.
+- [ ] **NC-GYM-CARD-PROOF-1029** — When the standard output of a `card-year` command is `/dev/null`, open for writing or for reading and writing, the command shall exit with the code it has when its output is read.
+- [ ] **NC-GYM-CARD-PROOF-1030** — When `card-year run` is about to generate a stream, it shall first call `check_limits` of the engine leaf with the slot count of the world parameters it generates from and the topology its flags give, and end with the error if `check_limits` returns one.
+- [ ] **NC-GYM-CARD-PROOF-1031** — If `check_limits` refuses before `card-year run` generates a stream, then the run directory shall hold no file that it did not hold before, other than an empty `command.lock`.
+- [ ] **NC-GYM-CARD-PROOF-1032** — When `card-year run` has ended with `CARD-E-MEMORY` or `CARD-E-THREADS`, the same command without the limit that caused it shall exit 0 and print the digest of a run that was never limited.
+- [ ] **NC-GYM-CARD-PROOF-1033** — When `card-year run` was ended by the signal SIGXFSZ after it had committed an epoch, the same command without the file-size limit shall exit 0 and print the digest of a run that was never limited.
+
 ### Run directory
 
 - [x] **NC-GYM-CARD-PROOF-017** — While `card-year generate`, `card-year mutate`, `card-year run`, `card-year compare` or `card-year export` works on a run directory, it shall hold an exclusive lock on the file `command.lock` in that directory.

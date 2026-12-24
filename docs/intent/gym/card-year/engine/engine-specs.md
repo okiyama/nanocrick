@@ -2,7 +2,7 @@
 
 Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` deferred.
 
-`assemble`, `check_images`, `check_inputs`, `create_sinks`, `lock_dir`, `start`, `Options::validate`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 8 in `engine-design.md` §5.4. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
+`assemble`, `check_images`, `check_inputs`, `check_limits`, `create_sinks`, `lock_dir`, `start`, `Options::validate`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 10 in `engine-design.md` §5.4. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
 
 `run_constants` is an item of `engine-design.md` §5.1 too. `R` is the rules version the run follows (`rules-design.md` §1), 1 or 2; a line that names no value of `R` holds for both. `PAYMENT` is the record kind with `category_code` 5 in a run with `R` = 2; in a run with `R` = 1 that code names no record kind.
 
@@ -193,7 +193,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-107** — If `ingress.bin` matches its manifest and holds fewer than two records, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-043** — When the last two records of `ingress.bin` have the `status_flag` values CHECKPOINT and END_OF_STREAM but the host would reject the CHECKPOINT, `start` shall run the stream.
 - [x] **NC-GYM-CARD-ENGINE-RUN-044** — If a file operation during the start checks fails for a reason that no other start check names, then `start` shall refuse with `NC-E-IO` (exit code 74); a directory at the path of `ingress.manifest` or `ingress.bin` is such a failure.
-- [x] **NC-GYM-CARD-ENGINE-RUN-045** — If several start checks would fail, then `start` shall return the error of the first in this order: run directory, lock, partition, batch size, ring capacity, `stop_at_epoch`, opening `ingress.manifest`, opening `ingress.bin`, manifest content, length of `ingress.bin`, its SHA-256, end of the stream, savepoint images, `egress.bin`, `dlq.bin`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-045** — If several start checks would fail, then `start` shall return the error of the first in this order: run directory, lock, partition, batch size, ring capacity, `stop_at_epoch`, opening `ingress.manifest`, opening `ingress.bin`, manifest content, length of `ingress.bin`, its SHA-256, end of the stream, savepoint images, `egress.bin`, `dlq.bin`, memory, threads.
 - [x] **NC-GYM-CARD-ENGINE-RUN-046** — When `start` refuses at a start check, every file that existed in the run directory shall have the bytes it had before the call.
 - [x] **NC-GYM-CARD-ENGINE-RUN-047** — When `start` refuses at a start check, it shall have created no file in the run directory other than `lock`.
 - [x] **NC-GYM-CARD-ENGINE-RUN-134** — `Options::validate` shall return, for any options, the error that `start` would return from its checks of partition, batch size, ring capacity and `stop_at_epoch`, in the order of `NC-GYM-CARD-ENGINE-RUN-045`, and otherwise success.
@@ -230,6 +230,18 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-111** — If `seek` or `pull` of the given `Source` fails with an error other than `NC-E-INPUT-TRUNCATED` while `check_images` reads the barrier record of an image, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
 - [x] **NC-GYM-CARD-ENGINE-RUN-063** — When every start check up to the end of the stream has passed, `start` shall apply `check_images` to the images `sp.a` and `sp.b` of the run directory.
 - [x] **NC-GYM-CARD-ENGINE-RUN-112** — If at least one savepoint image in the run directory is valid and step 8 of `start` finds no file at `egress.bin` or at `dlq.bin` after following symbolic links (a dangling link is a missing sink), then `start` shall refuse with `CARD-E-SINK-MISSING` (exit code 65).
+
+## Start: memory and threads
+
+- [ ] **NC-GYM-CARD-ENGINE-RUN-177** — If the number of bytes that `engine-design.md` §5.4, *Memory and threads*, gives for a slot count and a `Topology` cannot be reserved, then `check_limits` shall refuse with `CARD-E-MEMORY` (exit code 74).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-178** — The message of a `CARD-E-MEMORY` refusal shall state in decimal the number of bytes that could not be reserved.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-179** — If the number of bytes that `engine-design.md` §5.4, *Memory and threads*, gives for a slot count and a `Topology` is 2^63 or more, then `check_limits` shall refuse with `CARD-E-MEMORY` (exit code 74) and not panic.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-180** — If the system refuses to start one of as many threads as the `Topology` has stages, 1 where it gives no partition, while the threads started before it are alive, then `check_limits` shall refuse with `CARD-E-THREADS` (exit code 74).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-181** — The message of a `CARD-E-THREADS` refusal shall state in decimal the number of threads the run needs.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-182** — `check_limits` shall start its threads while the memory it has reserved is still reserved.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-183** — When `check_limits` returns, with success or with an error, every thread it started shall have ended.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-184** — When `check_limits` returns, with success or with an error, the memory it reserved shall be released.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-185** — When every other start check has passed, `start` shall call `check_limits` with the slot count derived from the manifest's parameters and the `Topology` of its options, and return its error if it returns one.
 
 ## Start: running
 
