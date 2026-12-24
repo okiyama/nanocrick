@@ -7,14 +7,16 @@ pub struct WorldError {
     /// 64 a request that is wrong or cannot be met, 65 a stream or manifest that is not what it must be,
     /// 66 an input that does not exist, 70 a disagreement inside the program, 74 a failed file operation.
     pub exit: i32,
+    /// `CARD-E-MANIFEST` when the manifest reader refused, else `None`.
+    pub code: Option<&'static str>,
     /// What went wrong, naming the parameter, position or directory the requirement asks for.
     pub message: String,
 }
 
 impl WorldError {
-    /// An error with this exit code and message.
+    /// An error with this exit code and message, without a code name.
     pub fn new(exit: i32, message: impl Into<String>) -> WorldError {
-        WorldError { exit, message: message.into() }
+        WorldError { exit, code: None, message: message.into() }
     }
 }
 

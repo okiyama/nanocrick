@@ -17,7 +17,9 @@ use std::process::Command;
 #[path = "world-params/pay.rs"]
 mod pay;
 
-/// The manifest of the default world, as `world-design.md` §6.1 prints it.
+/// The manifest of the default world, as `world-design.md` §6.1 prints it, without its last line. The texts of this
+/// file are changed in this form and get the line `identity` that belongs to them afterwards, by [`stated`], so that
+/// a refusal is one of the grammar and not of the hash.
 const SLICE_MANIFEST: &str = "\
 format = 1
 kind = well-formed
@@ -108,6 +110,24 @@ fn refused<T: std::fmt::Debug>(result: Result<T, WorldError>, exit: i32, what: &
 fn names(message: &str, word: &str) -> bool {
     message.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).any(|w| w == word)
 }
+
+/// A manifest's text from the lines before `identity`: with that line, whatever the others say.
+fn stated(lines: &str) -> String {
+    let hex: String = sha256(lines.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
+    format!("{lines}identity = {hex}\n")
+}
+
+/// The lines before `identity` of a manifest that states its hash.
+#[track_caller]
+fn unstated(manifest: Vec<u8>) -> String {
+    let text = String::from_utf8(manifest).unwrap();
+    let lines = &text[..text.rfind("identity = ").expect("a line identity")];
+    assert_eq!(text, stated(lines));
+    lines.to_owned()
+}
+
+/// What the reader's message says when the line `identity` is missing or wrong, and never otherwise.
+const DAMAGED: &str = "generate the stream again into another directory";
 
 /// The value of a line of a manifest's text.
 fn line<'a>(text: &'a str, name: &str) -> &'a str {
@@ -630,8 +650,7 @@ fn the_parameter_lines_are_those_of_the_printed_manifest() {
 // @spec NC-GYM-CARD-WORLD-090, NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-214
 #[test]
 fn the_default_worlds_manifest_is_written_as_the_design_prints_it() {
-    let bytes = slice_manifest().to_bytes();
-    assert_eq!(String::from_utf8(bytes).unwrap(), SLICE_MANIFEST);
+    assert_eq!(unstated(slice_manifest().to_bytes()), SLICE_MANIFEST);
 }
 
 // @spec NC-GYM-CARD-WORLD-090
@@ -685,8 +704,8 @@ fn a_table_is_its_rows_joined_by_commas_and_a_row_its_columns_joined_by_colons()
 #[test]
 fn a_derived_manifest_continues_with_its_further_lines_and_is_read_back() {
     for (manifest, text) in [(mutated_manifest(), mutated_text(MUTATED_LINES)), (edited_manifest(), edited_text(EDITED_LINES))] {
-        assert_eq!(String::from_utf8(manifest.to_bytes()).unwrap(), text);
-        assert_eq!(Manifest::parse(text.as_bytes()).unwrap(), manifest);
+        assert_eq!(unstated(manifest.to_bytes()), text);
+        assert_eq!(Manifest::parse(stated(&text).as_bytes()).unwrap(), manifest);
         assert_eq!(manifest.identity(), sha256(text.as_bytes()));
     }
 }
@@ -750,19 +769,21 @@ fn a_record_is_counted_in_its_own_line_and_in_the_total() {
 
 // @spec NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-105, NC-GYM-CARD-WORLD-221
 #[test]
-fn the_printed_manifest_is_read_written_again_to_the_same_bytes_and_identified_by_their_hash() {
-    let m = Manifest::parse(SLICE_MANIFEST.as_bytes()).unwrap();
+fn the_printed_manifest_is_read_written_again_to_the_same_bytes_and_identified_by_the_hash_of_the_lines_before_the_last() {
+    let m = Manifest::parse(stated(SLICE_MANIFEST).as_bytes()).unwrap();
     assert_eq!(m, slice_manifest());
-    assert_eq!(m.to_bytes(), SLICE_MANIFEST.as_bytes());
+    assert_eq!(m.to_bytes(), stated(SLICE_MANIFEST).as_bytes());
     assert_eq!(m.identity(), sha256(SLICE_MANIFEST.as_bytes()));
 }
 
-/// Asserts that the reader accepts `base` and refuses every changed text with exit 65.
+/// Asserts that the reader accepts `base` and refuses every changed text with exit 65, each with the line `identity`
+/// that belongs to it, and for another reason than that line.
 fn all_refused(base: &str, changed: impl IntoIterator<Item = (String, String)>) {
-    Manifest::parse(base.as_bytes()).expect("the unchanged text is accepted");
+    Manifest::parse(stated(base).as_bytes()).expect("the unchanged text is accepted");
     for (what, text) in changed {
         assert_ne!(text, base, "{what} changes nothing");
-        refused(Manifest::parse(text.as_bytes()), 65, &what);
+        let message = refused(Manifest::parse(stated(&text).as_bytes()), 65, &what);
+        assert!(!message.contains(DAMAGED), "{what}: {message}");
     }
 }
 
@@ -796,7 +817,6 @@ fn a_manifest_with_any_other_white_space_or_line_ending_is_exit_65() {
     let s = SLICE_MANIFEST;
     let one = |from: &str, to: &str| s.replacen(from, to, 1);
     let changed = vec![
-        ("no final line feed", s.strip_suffix('\n').unwrap().to_owned()),
         ("CR LF everywhere", s.replace('\n', "\r\n")),
         ("CR LF once", one("accounts = 1000\n", "accounts = 1000\r\n")),
         ("a trailing space", one("accounts = 1000\n", "accounts = 1000 \n")),
@@ -813,7 +833,7 @@ fn a_manifest_with_any_other_white_space_or_line_ending_is_exit_65() {
         ("an unknown line", one("issuers", "colour = 3\nissuers")),
         ("an unknown line at the end", format!("{s}colour = 3\n")),
         ("a byte order mark", format!("\u{feff}{s}")),
-        ("a NUL at the end", format!("{s}\0")),
+        ("a NUL at the end", format!("{s}\0\n")),
         ("a digit of another script", one("accounts = 1000", "accounts = 100\u{0660}")),
         ("an upper-case name", one("accounts", "Accounts")),
         ("the text twice", format!("{s}{s}")),
@@ -823,7 +843,10 @@ fn a_manifest_with_any_other_white_space_or_line_ending_is_exit_65() {
     all_refused(s, changed.into_iter().map(|(what, text)| (what.to_owned(), text)));
     let mut not_utf8 = s.as_bytes().to_vec();
     not_utf8[60] = 0xff;
-    refused(Manifest::parse(&not_utf8), 65, "a byte that is no text");
+    let hex: String = sha256(&not_utf8).iter().map(|b| format!("{b:02x}")).collect();
+    not_utf8.extend(format!("identity = {hex}\n").bytes());
+    let message = refused(Manifest::parse(&not_utf8), 65, "a byte that is no text");
+    assert!(!message.contains(DAMAGED), "{message}");
 }
 
 // @spec NC-GYM-CARD-WORLD-097
@@ -877,6 +900,7 @@ fn a_manifest_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canon
                 texts.extend(others.iter().map(|o| format!("{before}{o}{rest}")));
             }
             for text in texts {
+                let text = stated(&text);
                 match Manifest::parse(text.as_bytes()) {
                     Ok(m) => {
                         assert!(m.to_bytes() == text.as_bytes(), "accepted, but not canonical: byte {at} of\n{text}");
@@ -943,7 +967,7 @@ fn a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_ex
     let edited = edited_text(EDITED_LINES);
     all_refused(&edited, ["edited", "", "broken", "Mutated"].map(|k| (format!("base_kind {k:?}"), with(&edited, "base_kind", k))));
     all_refused(&edited, [("mutated lines".to_owned(), edited_text(MUTATED_LINES))]);
-    let well_formed_base = Manifest::parse(with(&edited, "base_kind", "well-formed").as_bytes()).unwrap();
+    let well_formed_base = Manifest::parse(stated(&with(&edited, "base_kind", "well-formed")).as_bytes()).unwrap();
     assert_eq!(well_formed_base.base_kind(), Some(Kind::WellFormed));
 }
 
@@ -954,7 +978,7 @@ fn a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65() {
     let writable = REFUSED.iter().map(|(names, change)| (names, changed(*change))).filter(|(_, p)| {
         p.limit_step >= 0 && p.limit_bands.iter().all(|b| b.low >= 0) && p.start_date < 100_000 && p.end_date < 100_000
     });
-    let texts: Vec<_> = writable.map(|(names, params)| (format!("{names:?}"), String::from_utf8(Manifest { params, ..slice_manifest() }.to_bytes()).unwrap())).collect();
+    let texts: Vec<_> = writable.map(|(names, params)| (format!("{names:?}"), unstated(Manifest { params, ..slice_manifest() }.to_bytes()))).collect();
     assert_eq!(texts.len(), REFUSED.len() - 4);
     all_refused(SLICE_MANIFEST, texts);
     let too_many_slots = with(&with(SLICE_MANIFEST, "accounts", "65537"), "approvals_per_account", "65532");
@@ -1007,7 +1031,7 @@ fn a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65() {
     let labels = ["", "Cut", "cut_after", "cut after", "cut.", "caf\u{e9}", " cut", &"a".repeat(65)].map(str::to_owned);
     all_refused(&base, labels.map(|l| (format!("label {l:?}"), with(&base, "edit", &l))));
     for label in ["-", "0", "z", &"a-9".repeat(21), &"a".repeat(64)] {
-        Manifest::parse(with(&base, "edit", label).as_bytes()).unwrap_or_else(|e| panic!("{label}: {e:?}"));
+        Manifest::parse(stated(&with(&base, "edit", label)).as_bytes()).unwrap_or_else(|e| panic!("{label}: {e:?}"));
     }
 }
 
@@ -1028,7 +1052,7 @@ fn a_manifest_whose_versions_counts_or_slot_plan_do_not_add_up_is_read_as_it_sta
         ("requests_expected_approved", "18446744073709551615"),
         ("ingress_bytes", "1"),
     ] {
-        let text = with(SLICE_MANIFEST, name, value);
+        let text = stated(&with(SLICE_MANIFEST, name, value));
         let m = Manifest::parse(text.as_bytes()).unwrap_or_else(|e| panic!("{name} = {value}: {e:?}"));
         assert_eq!(m.to_bytes(), text.as_bytes(), "{name}");
     }
@@ -1046,11 +1070,152 @@ fn reading_a_manifest_file_is_exit_66_when_missing_74_when_unreadable_and_65_whe
     refused(Manifest::read(&dir.join("binary")), 65, "binary");
 }
 
+/// One manifest of each kind at each rules version, with no two fields of one value where a mix-up would show.
+fn one_of_each() -> Vec<(String, Manifest)> {
+    let mut all = Vec::new();
+    for (version, base) in [(1, slice_manifest()), (2, pay::manifest_2())] {
+        for derivation in [Derivation::None, mutated_manifest().derivation, edited_manifest().derivation] {
+            let m = Manifest { derivation, ..base.clone() };
+            all.push((format!("{:?} at version {version}", m.kind()), m));
+        }
+    }
+    all
+}
+
+// @spec NC-GYM-CARD-WORLD-321
+#[test]
+fn every_manifest_ends_with_the_hash_of_the_lines_before_and_the_default_worlds_is_the_one_computed_elsewhere() {
+    for (what, m) in one_of_each() {
+        let text = String::from_utf8(m.to_bytes()).unwrap();
+        let last = text.lines().last().unwrap();
+        let hex: String = m.identity().iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(last, format!("identity = {hex}"), "{what}");
+        assert_eq!(text, stated(&text[..text.len() - last.len() - 1]), "{what}");
+        assert_eq!(text.matches("identity = ").count(), 1, "{what}");
+    }
+    let text = String::from_utf8(slice_manifest().to_bytes()).unwrap();
+    assert_eq!(line(&text, "identity"), "a2da5c64d2e904dbdb296c92de9fc20db6baf87cac294cb31644be7e5d8a37fb");
+}
+
+// @spec NC-GYM-CARD-WORLD-322
+#[test]
+fn a_text_that_does_not_end_with_a_line_identity_is_exit_65_and_the_message_says_what_to_do() {
+    let good = stated(SLICE_MANIFEST);
+    let hash = line(&good, "identity");
+    let last = |line: &str| format!("{SLICE_MANIFEST}{line}");
+    for (what, text) in [
+        ("no such line", SLICE_MANIFEST.to_owned()),
+        ("nothing", String::new()),
+        ("a line feed", "\n".to_owned()),
+        ("no last line feed", good.strip_suffix('\n').unwrap().to_owned()),
+        ("a blank line after it", format!("{good}\n")),
+        ("a byte after it", format!("{good}x")),
+        ("a line after it", format!("{good}colour = 3\n")),
+        ("CR LF line ends", good.replace('\n', "\r\n")),
+        ("a CR before its line feed", last(&format!("identity = {hash}\r\n"))),
+        ("a digit fewer", last(&format!("identity = {}\n", &hash[1..]))),
+        ("a digit more", last(&format!("identity = 0{hash}\n"))),
+        ("upper-case digits", last(&format!("identity = {}\n", hash.to_uppercase()))),
+        ("a character that is no digit", last(&format!("identity = g{}\n", &hash[1..]))),
+        ("no spaces", last(&format!("identity={hash}\n"))),
+        ("another name", last(&format!("identitY = {hash}\n"))),
+        ("a name of more letters", last(&format!("base_identity = {hash}\n"))),
+        ("its line broken", last(&format!("identity\n = {hash}\n"))),
+    ] {
+        let message = refused(Manifest::parse(text.as_bytes()), 65, what);
+        assert!(message.contains(DAMAGED), "{what}: {message}");
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-323
+#[test]
+fn a_manifest_with_another_hash_than_that_of_its_lines_is_exit_65_and_the_message_says_what_to_do() {
+    for (what, m) in one_of_each() {
+        let good = String::from_utf8(m.to_bytes()).unwrap();
+        // Each is a manifest in its own right but for the hash.
+        for (name, value) in [("clearings_beyond_range", "61"), ("seed", "0000000000000001"), ("generator_version", "2"), ("requests", "7"), ("identity", &"0".repeat(64))] {
+            let message = refused(Manifest::parse(with(&good, name, value).as_bytes()), 65, &format!("{what}, {name}"));
+            assert!(message.contains(DAMAGED), "{what}, {name}: {message}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-324
+#[test]
+fn of_a_wrong_hash_and_another_fault_the_message_is_about_the_hash() {
+    let good = stated(SLICE_MANIFEST);
+    let missing = refused(Manifest::parse(SLICE_MANIFEST.as_bytes()), 65, "no hash");
+    let wrong = refused(Manifest::parse(with(&good, "seed", "0000000000000001").as_bytes()), 65, "a wrong hash");
+    assert_ne!(missing, wrong);
+    for (from, to) in [("format = 1", "format = 2"), ("kind = well-formed", "kind = broken"), ("accounts = 1000", "accounts = 0"), ("issuers", "colour"), ("accounts = 1000", "accounts = 100\u{0660}")] {
+        for (text, message) in [(SLICE_MANIFEST, &missing), (&good, &wrong)] {
+            let text = text.replacen(from, to, 1);
+            assert_eq!(&refused(Manifest::parse(text.as_bytes()), 65, to), message, "{to}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-325
+#[test]
+fn a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65() {
+    std::thread::scope(|s| {
+        for (what, m) in one_of_each() {
+            s.spawn(move || {
+                let mut bytes = m.to_bytes();
+                assert_eq!(Manifest::parse(&bytes).as_ref(), Ok(&m), "{what}");
+                for at in 0..bytes.len() {
+                    for bit in 0..8 {
+                        bytes[at] ^= 1 << bit;
+                        refused(Manifest::parse(&bytes), 65, &format!("{what}: bit {bit} of byte {at}"));
+                        bytes[at] ^= 1 << bit;
+                    }
+                }
+            });
+        }
+    });
+}
+
+// @spec NC-GYM-CARD-WORLD-326, NC-GYM-CARD-WORLD-338
+#[test]
+fn a_refusal_of_the_reader_has_a_code_name_and_no_other_error_has_one() {
+    let dir = scratch("code-names");
+    let good = stated(SLICE_MANIFEST);
+    for (what, text) in [
+        ("no hash", SLICE_MANIFEST.to_owned()),
+        ("a wrong hash", with(&good, "seed", "0000000000000001")),
+        ("a wrong line", stated(&with(SLICE_MANIFEST, "accounts", "0"))),
+        ("a second line identity", stated(&good)),
+    ] {
+        assert_eq!(Manifest::parse(text.as_bytes()).unwrap_err().code, Some("CARD-E-MANIFEST"), "{what}");
+        std::fs::write(dir.join("m"), text).unwrap();
+        assert_eq!(Manifest::read(&dir.join("m")).unwrap_err().code, Some("CARD-E-MANIFEST"), "{what}, from a file");
+    }
+    make(&small(), &dir.join("base")).unwrap();
+    mutate(&dir.join("base"), &dir.join("mutated"), &one_tick()).unwrap();
+    let errors = [
+        (66, Manifest::read(&dir.join("missing")).unwrap_err()),
+        (74, Manifest::read(&dir).unwrap_err()),
+        (64, make(&WorldParams { accounts: 0, ..small() }, &dir.join("new")).unwrap_err()),
+        (64, make(&WorldParams { seed: 1, ..small() }, &dir.join("base")).unwrap_err()),
+        // A base that is a sound manifest of the wrong kind is no damaged manifest.
+        (65, mutate(&dir.join("mutated"), &dir.join("new"), &one_tick()).unwrap_err()),
+    ];
+    for (exit, e) in errors {
+        assert_eq!((e.exit, e.code), (exit, None), "{e:?}");
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-339
+#[test]
+fn a_second_line_identity_is_refused_although_the_last_one_is_right() {
+    all_refused(SLICE_MANIFEST, [("a second line identity".to_owned(), stated(SLICE_MANIFEST))]);
+}
+
 // @spec NC-GYM-CARD-WORLD-221
 #[test]
 fn a_manifest_file_is_read_to_the_values_it_holds() {
     let dir = scratch("read-good");
-    std::fs::write(dir.join("m"), SLICE_MANIFEST).unwrap();
+    std::fs::write(dir.join("m"), stated(SLICE_MANIFEST)).unwrap();
     assert_eq!(Manifest::read(&dir.join("m")).unwrap(), slice_manifest());
 }
 
@@ -1194,7 +1359,7 @@ fn parameters_are_refused_before_the_target_and_the_target_before_too_few_approv
     assert_eq!(exit(&WorldParams { accounts: 65_537, approvals_per_account: 65_532, ..small() }).exit, 64);
     let too_few = WorldParams { approvals_per_account: 1, ..small() };
     assert_eq!(exit(&too_few).exit, 65);
-    write_target(&dir, SLICE_MANIFEST.as_bytes(), b"");
+    write_target(&dir, stated(SLICE_MANIFEST).as_bytes(), b"");
     let e = exit(&too_few);
     assert_eq!(e.exit, 64);
     assert!(e.message.contains(dir.to_str().unwrap()), "the target decides the message: {e:?}");
@@ -1361,7 +1526,7 @@ fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_ch
 fn generating_the_slice_writes_the_printed_manifest() {
     let dir = scratch("slice");
     generate(&WorldParams::slice(), &dir).unwrap();
-    assert_eq!(std::fs::read_to_string(dir.join("ingress.manifest")).unwrap(), SLICE_MANIFEST);
+    assert_eq!(unstated(std::fs::read(dir.join("ingress.manifest")).unwrap()), SLICE_MANIFEST);
 }
 
 // @spec NC-GYM-CARD-WORLD-222
@@ -1432,7 +1597,7 @@ fn a_base_file_of_mutate_is_exit_66_when_missing_and_74_when_unreadable() {
     std::fs::create_dir(base.join("ingress.manifest")).unwrap();
     exit(74, "an unreadable base manifest");
     std::fs::remove_dir(base.join("ingress.manifest")).unwrap();
-    std::fs::write(base.join("ingress.manifest"), SLICE_MANIFEST).unwrap();
+    std::fs::write(base.join("ingress.manifest"), stated(SLICE_MANIFEST)).unwrap();
     exit(66, "no base stream");
     std::fs::create_dir(base.join("ingress.bin")).unwrap();
     exit(74, "an unreadable base stream");
