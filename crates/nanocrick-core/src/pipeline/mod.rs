@@ -101,6 +101,8 @@ impl<'a> SlotRef<'a> {
     /// Raw pointer to the slot for Tier-1 C operators (`nc_state_slot_t*`, NC-CORE-RT-042).
     /// Callers write through it only the bytes their operator owns.
     pub fn as_ptr(self) -> *mut nc_abi::StateSlot {
+        // Writes through the pointer are invisible, so handing it out counts as a change.
+        self.table.note_access(self.domain_id);
         self.table.byte_ptr(self.domain_id, 0) as *mut nc_abi::StateSlot
     }
     /// The slot viewed through the profile-1 (ACCOUNT) fields.
@@ -122,6 +124,7 @@ impl<'a> SlotRef<'a> {
             off + 8,
             self.owned
         );
+        self.table.note_write(self.domain_id, off, &v.to_le_bytes());
         let p = self.table.byte_ptr(self.domain_id, off) as *mut u64;
         // SAFETY: as in `read_u64`; a raw-pointer store, never through `&mut StateSlot`.
         unsafe { p.write(v.to_le()) }
@@ -136,6 +139,7 @@ impl<'a> SlotRef<'a> {
             "write of slot byte {off} outside the operator's owned mask {:#018x}",
             self.owned
         );
+        self.table.note_write(self.domain_id, off, &[v]);
         // SAFETY: in-bounds byte owned by the calling operator; a raw-pointer store.
         unsafe { self.table.byte_ptr(self.domain_id, off).write(v) }
     }
@@ -177,6 +181,7 @@ impl<'a> SlotRef<'a> {
     /// Writes `N` bytes at `offset` through a raw pointer, never through `&mut StateSlot`.
     fn write_field<const N: usize>(&self, offset: usize, bytes: [u8; N]) {
         self.field_mask::<N>(offset, "write");
+        self.table.note_write(self.domain_id, offset, &bytes);
         // SAFETY: as in `read_field`: in-bounds bytes of this slot that only this operator writes.
         unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), self.table.byte_ptr(self.domain_id, offset), N) };
     }
@@ -206,6 +211,7 @@ impl<'a> SlotRef<'a> {
         let base = self.table.byte_ptr(self.domain_id, 0);
         for (i, &b) in bytes.iter().enumerate() {
             if self.owned >> i & 1 == 1 {
+                self.table.note_write(self.domain_id, i, &[b]);
                 // SAFETY: byte `i < 64` of this slot, owned by this ref; a raw-pointer store.
                 unsafe { base.add(i).write(b) };
             } else {

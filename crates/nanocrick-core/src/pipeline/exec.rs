@@ -564,14 +564,15 @@ impl Terminal<'_> {
                         let state = self.state;
                         let (t, ts) = (e.rec.sequence_id, e.rec.timestamp_ns);
                         let t0 = std::time::Instant::now();
+                        state.track_writes();
                         if catch_unwind(AssertUnwindSafe(|| h.on_tick(t, ts, state))).is_err() {
                             let err = NcError::new("NC-E-INVARIANT", format!("tick handler panicked on tick {t}"));
                             return Err(StageErr::Fault(err, Some(e.index)));
                         }
                         spike::add(&spike::TICK, t0);
                         spike::TICKS.fetch_add(1, Ordering::Relaxed);
-                        // The handler's writes bypass every private dirty bitmap.
-                        state.mark_all_dirty();
+                        // The pages the handler changed join this stage's private dirty bitmap.
+                        state.take_tracked(own);
                     }
                     if let Some(a) = &self.ack {
                         a.send(Ack::Ticked).map_err(|_| StageErr::Aborted)?;

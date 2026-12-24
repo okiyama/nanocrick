@@ -1,7 +1,7 @@
 //! Live state table and dirty tracking (state-design §2–3).
 use nc_abi::{bytemuck::Zeroable, StateSlot};
 use std::cell::UnsafeCell;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 const PAGE: usize = 4096;
 const SLOTS_PER_PAGE: u64 = 64;
@@ -17,6 +17,10 @@ pub struct StateTable {
     slot_count: u64,
     /// A whole-table dirty request (`mark_all_dirty`) not yet consumed by a barrier commit.
     all_dirty: AtomicBool,
+    /// A tick handler is running: the write accessors mark the pages whose bytes they change.
+    tick_tracking: AtomicBool,
+    /// Those pages, one bit each as in `DirtyBitmap`.
+    tick_pages: Box<[AtomicU64]>,
 }
 
 // SAFETY: all shared mutation goes through raw pointers into `UnsafeCell`s. Stage threads
@@ -31,7 +35,8 @@ impl StateTable {
     pub fn new(slot_count: u64) -> StateTable {
         let n = page_count(slot_count) * SLOTS_PER_PAGE;
         let slots = (0..n).map(|_| UnsafeCell::new(StateSlot::zeroed())).collect();
-        StateTable { slots, slot_count, all_dirty: AtomicBool::new(false) }
+        let tick_pages = (0..page_count(slot_count).div_ceil(64)).map(|_| AtomicU64::new(0)).collect();
+        StateTable { slots, slot_count, all_dirty: AtomicBool::new(false), tick_tracking: AtomicBool::new(false), tick_pages }
     }
     /// The number of logical slots.
     pub fn slot_count(&self) -> u64 {
@@ -51,6 +56,38 @@ impl StateTable {
         // the lifetime is tied to `&self`, and no stage writes while this is read.
         unsafe { std::slice::from_raw_parts(self.base(), self.len_bytes()) }
     }
+    /// Starts recording the pages the write accessors change (before a tick handler).
+    #[cfg_attr(not(feature = "fs"), allow(dead_code))]
+    pub(crate) fn track_writes(&self) {
+        self.tick_tracking.store(true, Ordering::Relaxed);
+    }
+    /// Stops recording and moves the recorded pages into `into`.
+    #[cfg_attr(not(feature = "fs"), allow(dead_code))]
+    pub(crate) fn take_tracked(&self, into: &mut DirtyBitmap) {
+        self.tick_tracking.store(false, Ordering::Relaxed);
+        for (w, t) in into.words.iter_mut().zip(self.tick_pages.iter()) {
+            *w |= t.swap(0, Ordering::Relaxed);
+        }
+    }
+    /// Marks the page of `domain_id` if writes are being recorded.
+    #[inline]
+    pub(crate) fn note_access(&self, domain_id: u32) {
+        if self.tick_tracking.load(Ordering::Relaxed) {
+            self.tick_pages[(domain_id >> 12) as usize].fetch_or(1 << (domain_id >> 6 & 63), Ordering::Relaxed);
+        }
+    }
+    /// As `note_access`, but only if `new` differs from the bytes at `offset`. Called before the write.
+    #[inline]
+    pub(crate) fn note_write(&self, domain_id: u32, offset: usize, new: &[u8]) {
+        if self.tick_tracking.load(Ordering::Relaxed) {
+            debug_assert!(offset + new.len() <= 64);
+            // SAFETY: in-bounds bytes of one slot, which the caller is about to write and so holds exclusively.
+            let old = unsafe { std::slice::from_raw_parts(self.byte_ptr(domain_id, offset), new.len()) };
+            if old != new {
+                self.note_access(domain_id);
+            }
+        }
+    }
     /// Pointer to byte `offset` of slot `domain_id`.
     pub(crate) fn byte_ptr(&self, domain_id: u32, offset: usize) -> *mut u8 {
         assert!((domain_id as u64) < self.slot_count && offset < 64, "slot {domain_id} out of range");
@@ -68,6 +105,7 @@ impl StateTable {
     }
     /// Writes one slot's 64 bytes (test and restore helper).
     pub fn write_slot(&self, domain_id: u32, bytes: &[u8; 64]) {
+        self.note_write(domain_id, 0, bytes);
         let p = self.byte_ptr(domain_id, 0);
         // SAFETY: `p` addresses 64 in-bounds bytes of this slot; the caller holds the slot
         // exclusively (no stage is running an operator on it).
@@ -91,6 +129,9 @@ impl StateTable {
     // @spec NC-CORE-STATE-049
     pub fn load(&self, slots: &[u8]) {
         assert_eq!(slots.len() as u64, self.slot_count * 64);
+        if self.tick_tracking.load(Ordering::Relaxed) {
+            self.mark_all_dirty();
+        }
         // SAFETY: both ranges are in bounds and disjoint; called before any stage starts.
         unsafe {
             std::ptr::copy_nonoverlapping(slots.as_ptr(), self.base(), slots.len());
