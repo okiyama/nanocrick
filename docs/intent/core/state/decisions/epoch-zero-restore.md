@@ -2,7 +2,7 @@
 node: state
 ---
 
-# Decision: An image of epoch 0 restores only at the beginning of the stream
+# Decision: No run resumes from an image of epoch 0
 
 ## Context
 
@@ -29,7 +29,7 @@ This decision answers the first. *What the other three need* states why they are
 
 **Weighted criteria**
 
-- **C1, cost to take back**: major. A check can be relaxed in one release. A byte written into images stays in them.
+- **C1, cost to take back**: major. A refusal can be relaxed later and breaks nobody. An acceptance is a promise, and tightening it breaks the host that relied on it. A byte written into images stays in them.
 - **C2, callers keep working**: major. `nc-rust`, `conformance/`, `gym/fraud-velocity`, `gym/card-year`, `zoo/ants`, `zoo/petri` and the two repositories that pin this one (`murmuration`, `quantum-bio`) see no change in a correct run.
 - **C3, prepared state stays possible**: moderate. A host may start a stream from state it computed elsewhere.
 - **C4, a rule a reader can predict**: moderate. It follows from what epoch 0 means.
@@ -58,37 +58,43 @@ The condition `epoch_id > 0` is dropped: the record before the offset must be a 
 
 ### C. Every image of epoch 0 is refused
 
-- **G1: passes.**
-- **C1: strong.** One condition.
-- **C2: strong.** No caller restores an image of epoch 0.
-- **C3: weak.** A host with prepared state must give it an epoch above 0, and then needs a CHECKPOINT of that epoch at the head of its ingress.
-- **C4: strong.** "No run commits epoch 0, so no run resumes from it."
+Restore fails with `NC-E-INPUT-MISMATCH` before it reads the ingress or touches a sink, whatever the image's offsets are.
 
-### D. An image of epoch 0 is accepted only with nothing consumed and nothing written
+- **G1: passes.** No such image resumes.
+- **C1: strong.** One condition, no byte of the ABI, no public item; accepting some of these images later breaks nobody.
+- **C2: strong.** No caller restores an image of epoch 0. `nc-rust`, `conformance/`, `gym/fraud-velocity` and the two zoo exhibits restore only what a run committed. `gym/card-year` refuses epoch 0 before the engine sees it. `murmuration` calls `check_ingress` with images it commits at accepted CHECKPOINTs, so from epoch 1 on. `quantum-bio` writes archives of epoch 1 and later and restores none into a run. `savepoint verify`, `inspect`, `export` and `validate_bytes` accept the same files as without the rule.
+- **C3: partial.** An image of epoch 0 no longer carries prepared state. Another way remains (*Selection*).
+- **C4: strong.** No run commits epoch 0, so no run resumes from it.
 
-Epoch 0 means that no barrier has been committed. The ingress, egress and DLQ offsets of such an image must therefore all be 0. Any other value fails with `NC-E-INPUT-MISMATCH` before a sink is touched. With all three at 0 the run loads the image's slots and reads the ingress from its first record.
+### D. An image of epoch 0 is accepted when its ingress, egress and DLQ offsets are all 0
+
+Epoch 0 then means that nothing was consumed and nothing written. The run loads the image's slots and reads the ingress from record 0. A host starts a stream from prepared state with one call to `savepoint::image` and an ingress it need not change.
 
 - **G1: passes.** The only accepted place is record 0, where nothing is skipped.
-- **C1: strong.** One condition, no byte of the ABI, no public item.
-- **C2: strong.** No caller restores an image of epoch 0. `murmuration` calls `check_ingress` with images it commits at accepted CHECKPOINTs, so from epoch 1 on. `quantum-bio` writes archives with all offsets 0 and epochs from 1, and never restores one into a run. `savepoint verify`, `inspect` and `export` and `validate_bytes` accept the same files as without the rule.
-- **C3: strong.** Prepared state restores, as it does without the rule.
-- **C4: strong.** The offsets say what the epoch says.
+- **C1: weak.** It promises a way to start from prepared state that cannot be withdrawn without breaking its users.
+- **C2: strong.** As C.
+- **C3: strong.** Prepared state restores directly.
+- **C4: partial.** The offsets agree with the epoch, but nothing in the image tells prepared state from the image of a later epoch whose epoch and offsets were set to 0. That one is accepted too: its slots already hold the records, the run applies them a second time, and it ends with success.
 
 ## Selection
 
-**D.** A and B leave a way to skip records. C and D both close it. C also takes away prepared state, which works without any rule and harms nothing, and restoring that ability later would be a new promise, while D becomes C by dropping its one exception. The decision turns on the tenet *Bounded memory and atomic crash safety over in-place convenience*: a run that cannot say what it resumes from stops.
+**C.** A and B leave a way to skip records. D closes that and leaves a way to apply records twice, for a use that no caller has. C closes both, and it is the choice that can be relaxed later. No tenet of the project decides this; the gate and the cost of taking it back do.
+
+**What it takes from a host.** A host that computed its first state elsewhere cannot hand it to a run as an image of epoch 0. It can do this instead: give the image an epoch `E` of 1 or more, `ingress_record_offset = 1` and egress and DLQ offsets of 0, and put a CHECKPOINT with `sequence_id = E` at the head of the ingress. Restore then finds the barrier it asks for, and the run starts at record 1 on the prepared slots. The epochs of the later CHECKPOINTs must be above `E`. This needs control of the head of the ingress, which a host reading a stream it does not write lacks.
+
+**Where the rule lives.** In `restore::check_ingress`, which `Pipeline::run` calls and which a host with a loop of its own calls as well, so both are protected.
 
 **The error.** `NC-E-INPUT-MISMATCH` (exit 65) is what restore reports for the mirror case, an epoch above 0 with offset 0. The file itself is valid, so `NC-E-SAVEPOINT-INVALID`, which `savepoint verify` would have to share, does not fit.
 
-**What it does not do.** It is no defence against forgery: a header altered to an epoch above 0 whose CHECKPOINT stands before the named record is accepted. It also does not look at `slab_write_offset` or `barrier_timestamp_ns`: a prepared state may hold tickets into a slab that already exists, and the time has no effect on a run.
+**What it does not do.** It is no defence against forgery. A header altered to an epoch above 0 whose CHECKPOINT stands before the record it names is accepted, and so are altered slots under a recomputed Merkle root.
 
-**What it obliges.** `gym/card-year` refuses every image of epoch 0 before the engine sees it and keeps doing so. Its engine attack N13 requires the bare engine to resume from such an image; it must require the refusal instead.
+**What it obliges.** `gym/card-year` attacks the bare engine with images of epoch 0 (attack N13) and requires it to resume from them. That attack, its requirement lines and the texts that describe the engine's behaviour must state the refusal.
 
 ## What the other three need
 
 **Another ingress with the same barriers.** Two steps are possible.
 
-- *Compare `barrier_timestamp_ns` with the barrier record's `timestamp_ns`.* Both are in hand at restore, so this costs one comparison and no byte. It catches an ingress whose barriers carry other times. It does not catch an edited copy that keeps them, nor barriers without a time (`0`). A host that commits through `Store` with a time other than its barrier's and restores through `check_ingress` would be refused; no known host does.
+- *Compare `barrier_timestamp_ns` with the barrier record's `timestamp_ns`.* Both are in hand at restore, so this costs one comparison, no byte, and a change of `NC-CORE-STATE-036`. It catches an ingress whose barriers carry other times. It does not catch an ingress that keeps the times: an edited copy with other amounts (engine attack N1 of `gym/card-year`), two generated streams whose barrier times follow from the record index alone, or barriers without a time (`0`). It says nothing about epoch 0. A host that commits through `Store` with a time other than its barrier's and restores through `check_ingress` would be refused; no known host does.
 - *A stream identity in the header.* The host gives the pipeline a 64-bit identity, such as a digest of a manifest or of a topic and partition. Every commit writes it and restore compares it. It fits the 12 reserved header bytes, with 0 for "none", so images of hosts that give none keep their bytes. It is a change of the ABI: the copybook, `nanocrick_abi.h`, the `Pod` struct and the layout cross-check change together, `CommitHeader` gains a field that every host building one must set, and a build without the field refuses an image that carries an identity, because it requires those bytes to be zero. The two pinned repositories meet this when they move their pin.
 
 A digest of the consumed records that the engine keeps by itself is not a third way: checking it means reading the whole consumed prefix at every restore, which a live source may not be able to give.

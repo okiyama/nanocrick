@@ -43,7 +43,7 @@ Design: `runtime-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]`
 - [x] **NC-CORE-RT-068** — If `Source::restore_sidecar` returns an error, then `Pipeline::run` shall return that error without processing any record and without committing a savepoint.
 - [x] **NC-CORE-RT-069** — The `Source` trait shall provide `sidecar_offset(&self) -> u64` with a default body returning `0` and `restore_sidecar(&mut self, committed: u64) -> Result<(), NcError>` with a default body returning `Ok(())`, so that a source implementing only `pull`, `seek` and `len_records` compiles unchanged.
 - [x] **NC-CORE-RT-074** — Where a `Source` overrides the default `sidecar_offset`, the source shall return no record after a `CHECKPOINT` (`0xFF`) record within the same `pull`.
-- [x] **NC-CORE-RT-075** — After a savepoint is selected at restore, the runtime shall run, in this order, the ingress check (`NC-CORE-STATE-036`), the egress and DLQ truncation (`NC-CORE-STATE-037`), the `Source::restore_sidecar` call (`NC-CORE-RT-066`) and the `--stop-at-epoch E <= restored epoch` usage check (`NC-CORE-RT-004`, `NC-CORE-RT-043`).
+- [x] **NC-CORE-RT-075** — After a savepoint is selected at restore, the runtime shall run, in this order, the ingress check (`NC-CORE-STATE-036`, `NC-CORE-STATE-097`), the egress and DLQ truncation (`NC-CORE-STATE-037`), the `Source::restore_sidecar` call (`NC-CORE-RT-066`) and the `--stop-at-epoch E <= restored epoch` usage check (`NC-CORE-RT-004`, `NC-CORE-RT-043`).
 
 ## Topology Independence
 
