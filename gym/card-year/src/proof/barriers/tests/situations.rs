@@ -56,6 +56,7 @@ fn found(before: &[Vec<Field>], after: &[Vec<Field>]) -> Vec<Situation> {
 fn an_uncredited_payment_is_one_that_waits_in_the_window_of_any_account() {
     assert_eq!(found(&[], &[vec![waiting(1, 1)]]), [UncreditedPayment]);
     assert_eq!(found(&[], &[vec![waiting(0, 1 << 47)]]), [UncreditedPayment]);
+    assert_eq!(found(&[], &[vec![waiting(0, (1 << 48) - 1)]]), [UncreditedPayment]);
     // The number of the next payment stands in the same eight bytes and is no payment.
     assert_eq!(found(&[], &[vec![payment_next(0, 7)]]), []);
     // The image before does not matter, and it may be missing: the first epoch has none.
@@ -105,6 +106,8 @@ fn a_percentage_minimum_is_one_above_2500_on_a_statement_cut_since_the_image_bef
 fn into_credit_is_a_balance_that_falls_below_0_since_the_image_before() {
     assert_eq!(found(&[vec![posted(1, 5)]], &[vec![posted(1, -1)]]), [IntoCredit]);
     assert_eq!(found(&[], &[vec![posted(0, -1)]]), [IntoCredit]);
+    assert_eq!(found(&[vec![posted(0, i64::MAX)]], &[vec![posted(0, i64::MIN)]]), [IntoCredit]);
+    assert_eq!(found(&[vec![posted(0, i64::MIN)]], &[vec![posted(0, i64::MAX)]]), []);
     assert_eq!(found(&[vec![posted(0, 5)]], &[vec![posted(0, 0)]]), []);
     assert_eq!(found(&[vec![posted(0, -5)]], &[vec![posted(0, -9)]]), []);
 }

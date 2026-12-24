@@ -1,7 +1,7 @@
 // lane: proof-barriers
 //! The parts over rules version 2 and in every partition, over the model of the savepoint pair.
 
-use super::super::parts::{attack, floor, run_parts, whole, Part, ALL_LANDED, LOADED, PARTITION, PARTITIONS, RESTORED};
+use super::super::parts::{attack, floor, run_parts, topology_of, whole, Part, ALL_LANDED, LOADED, PARTITION, PARTITIONS, RESTORED};
 use super::*;
 
 /// The groups that have a floor.
@@ -274,19 +274,22 @@ fn a_run_in_which_no_recovery_started_from_the_attacked_image_fails_the_suite_in
             if !attacked(run).contains_key(stream) {
                 continue;
             }
-            // The results stay and only say that the image before was restored, so no count of cases shows it.
+            // The results stay, and only the last life says that it resumed from the epoch before. What was predicted
+            // does not count, and the difference fails each case.
             let mut runs = sound.clone();
-            let mut changed = 0;
+            let mut changed = Vec::new();
             for r in runs[index(run.part)].results.iter_mut().filter(|r| r.case.stream() == stream) {
-                let last = r.kills.last_mut().unwrap();
-                if last.survivor == Some(epoch) {
-                    last.survivor = Some(epoch - 1);
-                    changed += 1;
+                if r.finished_from == Some(10 * epoch) {
+                    r.finished_from = Some(10 * (epoch - 1));
+                    changed.push(run.part.id(&r.case));
                 }
             }
-            assert!(changed > 0);
+            assert!(!changed.is_empty());
             let failed = failures(&runs);
-            assert!(names(&failed, &[LOADED, stream, situation]), "{stream} {:?}: {failed:?}", run.part);
+            let partition = run.part.id(&runs[index(run.part)].results[0].case);
+            let partition = partition.split_once("-partition").map_or("", |(_, sizes)| sizes);
+            assert!(names(&failed, &[LOADED, stream, situation, partition]), "{stream} {:?}: {failed:?}", run.part);
+            assert!(changed.iter().all(|id| names(&failed, &[id, RESUMED_AT])), "{stream} {:?}: {failed:?}", run.part);
         }
     }
 }
@@ -304,6 +307,9 @@ fn a_restore_call_over_an_uncredited_payment_that_was_not_killed_fails_the_suite
             let failed = failures(&without(&sound, 1, is));
             assert!(names(&failed, &[RESTORED, stream, &format!("restore call {call}")]), "{failed:?}");
         }
+        let all = |r: &CaseResult| r.case.stream() == stream && r.kills[0].survivor == Some(epoch);
+        let failed = failures(&without(&sound, 1, all));
+        assert_eq!(failed.iter().filter(|f| f.contains(RESTORED) && f.contains(stream)).count(), 17, "{failed:?}");
     }
 }
 
@@ -414,26 +420,25 @@ fn each_rules_version_and_each_partition_has_a_floor_and_a_run_below_it_fails_by
     for name in GROUPS {
         let count = good.assertions[&format!("{ALL_LANDED}, {name}")];
         assert_eq!((count.evaluated, count.floor), (kinds(&sound, group(name)).0, floor(name, Scale::Fast).unwrap()), "{name}");
-        // Plan and results lose the same cases, all but one below the floor, and then exactly the floor stays.
+        assert!(4 * count.floor >= count.evaluated, "{name}: a floor of {} for {} cases", count.floor, count.evaluated);
+        // Plan and results lose the same cases of the group: one less than the floor stays, and then exactly the floor.
         for (stay, passes) in [(count.floor - 1, false), (count.floor, true)] {
             let mut runs = sound.clone();
             let mut left = stay;
             for run in &mut runs {
-                let belongs: Vec<bool> = run.results.iter().map(|r| group(name)(run, r)).collect();
-                let mut belongs = belongs.into_iter();
-                run.results.retain(|_| {
-                    let keep = !belongs.next().unwrap() || left > 0;
-                    keep.then(|| left = left.saturating_sub(1));
-                    keep
-                });
+                let mut keep = Vec::new();
+                for result in &run.results {
+                    let belongs = group(name)(run, result);
+                    keep.push(!belongs || left > 0);
+                    left -= u64::from(belongs && left > 0);
+                }
+                let mut keep = keep.into_iter();
+                run.results.retain(|_| keep.next().unwrap());
                 run.planned = run.results.iter().map(|r| r.case.clone()).collect();
             }
-            // Cases of other groups used up part of what may stay; count again.
-            let found = kinds(&runs, group(name)).0;
-            if found == stay {
-                let below = whole(&runs).failures.iter().any(|f| f.contains(&format!("{ALL_LANDED}, {name}")));
-                assert_eq!(below, !passes, "{name}: {found} cases");
-            }
+            assert_eq!(kinds(&runs, group(name)).0, stay, "{name}");
+            let below = whole(&runs).failures.iter().any(|f| f.contains(&format!("{ALL_LANDED}, {name}")));
+            assert_eq!(below, !passes, "{name}: {stay} cases");
         }
     }
 }
@@ -496,4 +501,26 @@ fn a_case_of_another_part_that_panics_is_a_failed_case_and_every_other_one_is_ru
     let bad: Vec<String> = runs.iter().flat_map(|run| run.results.iter().filter(|r| r.error.is_some()).map(|r| run.part.id(&r.case))).collect();
     assert_eq!(bad.len(), 1);
     assert!(names(&failures(&runs), &[&bad[0], "planted panic of finish"]));
+}
+
+// @spec NC-GYM-CARD-PROOF-1108
+#[test]
+fn the_topology_of_a_life_is_read_from_its_standard_error_and_only_from_one_whole_line() {
+    let named = |partition: &[u64]| Some(PlanTopology { partition: partition.to_vec(), batch: 512, ring: 64, verify: true });
+    assert_eq!(topology_of("checked epoch 1\ntopology 2,1/b512/r64/v1\nNC-E-X: more\n"), named(&[2, 1]));
+    assert_eq!(topology_of("topology 1,2/b512/r64/v1"), named(&[1, 2]));
+    for text in [
+        "",
+        "checked epoch 1",
+        "a topology 2,1/b512/r64/v1",
+        "topology",
+        "topology ",
+        "topology 2,1",
+        "topology 2,1/b512/r64",
+        "topology -/b-/r-/v0",
+        "topology 2,1/b512/r64/v1 ",
+        "topology 2,1/b512/r64/v1\ntopology 3/b512/r64/v1",
+    ] {
+        assert_eq!(topology_of(text), None, "{text:?}");
+    }
 }

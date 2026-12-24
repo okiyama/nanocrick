@@ -183,12 +183,29 @@ pub(crate) fn carry_out(args: &LifeArgs, runner: &mut dyn Runner) -> Result<Comm
 struct CardYear;
 
 impl CardYear {
+    /// The options that a life passes to `start`. A life with a number names their topology on standard error, where
+    /// the line outlasts a kill.
+    // @spec NC-GYM-CARD-PROOF-1109
+    fn options(topology: &PlanTopology, stop_at_epoch: Option<u64>, life: Option<u64>) -> Options {
+        let options = Options { topology: topology.to_topology(), stop_at_epoch };
+        life.map(|_| eprintln!("{}", topology_line(&options)));
+        options
+    }
     /// The manifest, the options and the probe of a life.
     fn prepare(dir: &Path, topology: &PlanTopology, stop_at_epoch: Option<u64>, probe: ProbeOptions) -> Result<(Manifest, Options, Probe), ProofError> {
         let manifest = Manifest::read(&dir.join(files::MANIFEST))?;
+        let options = CardYear::options(topology, stop_at_epoch, probe.life);
         let probe = Probe::new(dir, &manifest, probe)?;
-        Ok((manifest, Options { topology: topology.to_topology(), stop_at_epoch }, probe))
+        Ok((manifest, options, probe))
     }
+}
+
+/// `topology ` and the `TOPOLOGY` of §5.4, from the options themselves; `-` for a value left to the engine.
+pub fn topology_line(options: &Options) -> String {
+    let crate::run::Topology { partition, batch_size, ring_capacity, verify_ownership } = &options.topology;
+    let number = |n: &Option<usize>| n.map_or("-".into(), |n| n.to_string());
+    let sizes = partition.as_ref().map_or("-".into(), |p| p.iter().map(usize::to_string).collect::<Vec<_>>().join(","));
+    format!("topology {sizes}/b{}/r{}/v{}", number(batch_size), number(ring_capacity), u8::from(*verify_ownership))
 }
 
 /// The violations a probe saw, as failed checks.
@@ -198,7 +215,7 @@ fn violated(probe: &Probe) -> CommandEnd {
 
 impl Runner for CardYear {
     fn run_directory(&mut self, dir: &Path, topology: &PlanTopology, probe: ProbeOptions) -> Result<CommandEnd, ProofError> {
-        let options = Options { topology: topology.to_topology(), stop_at_epoch: None };
+        let options = CardYear::options(topology, None, probe.life);
         Ok(run_cmd::run_directory(dir, &options, probe)?.end)
     }
     fn start(
