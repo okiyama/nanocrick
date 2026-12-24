@@ -2,6 +2,7 @@
 //! The topology matrix (`proof-design.md` §7).
 
 use super::args::EpochSelection;
+use super::attack_cmd::{ended_by, failed_case};
 use super::compare::compare_with;
 use super::determinism::{empty_dir, run_command};
 use super::fixtures::{read, Golden, Stream};
@@ -176,7 +177,7 @@ fn run_cells(cells: Vec<Cell>, pool: Pool<Cell>, run: &(dyn Fn(&Topology) -> Res
 /// Why a case fails, `None` when its outputs are the expected ones.
 fn case_failure(expected: &Golden, ran: &Result<Golden, ProofError>) -> Option<String> {
     match ran {
-        Err(e) => Some(e.to_string()),
+        Err(e) => Some(ended_by(e)),
         Ok(found) => {
             let differing = differing_outputs(expected, found);
             (!differing.is_empty()).then(|| format!("differs from the expected outputs in: {}", differing.join(", ")))
@@ -220,6 +221,16 @@ fn process_name(partition: &&'static [usize]) -> String {
     format!("process/{}", sizes(partition))
 }
 
+/// A stream and what its cells have to equal.
+fn prepare(name: &'static str, context: &SuiteContext) -> Result<(Stream, Golden), ProofError> {
+    let stream = Stream::load(name, &empty_dir(&context.scratch, &format!("matrix-{name}"))?)?;
+    let expected = match expectation(name) {
+        Expectation::SeparateRun => in_memory(&stream, &Topology { partition: Some(vec![3]), ..Topology::default() })?,
+        Expectation::Committed => Golden::read(name)?,
+    };
+    Ok((stream, expected))
+}
+
 /// `attack matrix` (PROOF-165 to PROOF-173). Its assertions are `ingress-equal`, `cells-equal`,
 /// `processes-equal` and `cell-count`.
 // @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166, NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-524
@@ -236,20 +247,23 @@ pub fn matrix(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
             continue;
         }
         planned = (planned.0 + cells.len() as u64, planned.1 + processes.len() as u64);
-        let stream = Stream::load(name, &empty_dir(&context.scratch, &format!("matrix-{name}"))?)?;
-        let expected = match expectation(name) {
-            Expectation::SeparateRun => in_memory(&stream, &Topology { partition: Some(vec![3]), ..Topology::default() })?,
-            Expectation::Committed => {
-                let golden = Golden::read(name)?;
-                let changed = changed_ingress(&golden, &stream.ingress_sha256);
-                let failed = changed.is_some();
-                report.assert("ingress-equal", !failed, || format!("{name}: {}", changed.unwrap_or_default()));
-                if failed {
-                    continue;
-                }
-                golden
+        let (stream, expected) = match prepare(name, context) {
+            Ok(prepared) => prepared,
+            // What the cases of a stream share belongs to each of them.
+            Err(e) => {
+                let names = cells.iter().map(Cell::name).chain(processes.iter().map(process_name));
+                names.for_each(|case| failed_case(&mut report, &format!("{name}:{case}"), &e));
+                continue;
             }
         };
+        if expectation(name) == Expectation::Committed {
+            let changed = changed_ingress(&expected, &stream.ingress_sha256);
+            let failed = changed.is_some();
+            report.assert("ingress-equal", !failed, || format!("{name}: {}", changed.unwrap_or_default()));
+            if failed {
+                continue;
+            }
+        }
         let ran = run_cells(cells, on_threads, &|topology| in_memory(&stream, topology));
         enter(&mut report, "cells-equal", name, &expected, &ran, Cell::name);
         if context.case.is_none() {

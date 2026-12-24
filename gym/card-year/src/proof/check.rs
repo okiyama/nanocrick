@@ -2,6 +2,7 @@
 //! The invariant checker (`proof-design.md` §8; `rules-design.md` §7). It judges bytes and calls no function
 //! of the oracle, of `ops` or of `settle` (PROOF-179).
 
+use super::attack_cmd::failed_case;
 use super::image::Image;
 use super::{pool, rundir, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{files, run_constants};
@@ -514,8 +515,11 @@ pub fn invariants(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     }
     let mut report = SuiteReport::new(Suite::Invariants, context.scale);
     report.single_case = context.case.is_some();
-    for part in pool::run_cases(cases, |case| run_case(context, &case)) {
-        report.merge(part?);
+    for (id, part) in pool::run_cases(cases, |case| (case.id(), run_case(context, &case))) {
+        match part {
+            Ok(part) => report.merge(part),
+            Err(e) => failed_case(&mut report, &id, &e),
+        }
     }
     Ok(report)
 }

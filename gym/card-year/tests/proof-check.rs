@@ -338,3 +338,20 @@ fn the_suite_invariants_runs_the_one_case_named_and_refuses_an_id_that_names_non
         assert_eq!(run(id).unwrap_err().exit, 64, "{id:?}");
     }
 }
+
+// A file where the case wants its run directory stops that case and no other.
+// @spec NC-GYM-CARD-PROOF-415, NC-GYM-CARD-PROOF-416
+#[test]
+fn a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run() {
+    let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("case-error"), case: None };
+    std::fs::write(context.scratch.join("golden"), b"in the way").unwrap();
+    let report = invariants(&context).unwrap();
+    assert_eq!((report.cases_passed, report.cases_failed), (2, 1), "{}", report.render());
+    assert!(!report.passed());
+    let [failure] = &report.failures[..] else { panic!("{}", report.render()) };
+    assert!(failure.starts_with("golden: "), "{failure}");
+    for part in ["exit 74", "NC-E-IO", "card-year attack invariants --scale fast --case golden"] {
+        assert!(failure.contains(part), "{failure}");
+    }
+    assert!(report.assertions.contains_key("hostile: V1") && report.lives_resumed > 0, "the cases after it ran");
+}

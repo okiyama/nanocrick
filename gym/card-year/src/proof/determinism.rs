@@ -1,6 +1,7 @@
 // lane: proof-matrix
 //! The suite `determinism` (`proof-design.md` §11.1).
 
+use super::attack_cmd::failed_case;
 use super::epochs::Epochs;
 use super::fixtures::{fixture, hash_of_hex, make, read, Fixture, Stream};
 use super::rundir::{link_stream, seeded_kill_dir, KILLS};
@@ -207,7 +208,13 @@ pub fn determinism(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
         }
     }
     for id in &ids {
-        let result = case(id, context)?;
+        let result = match case(id, context) {
+            Ok(result) => result,
+            Err(e) => {
+                failed_case(&mut report, id, &e);
+                continue;
+            }
+        };
         if result.is_ok() {
             report.cases_passed += 1;
         } else {
