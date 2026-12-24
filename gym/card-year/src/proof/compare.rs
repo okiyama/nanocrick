@@ -6,7 +6,7 @@ use super::epochs::{EpochLine, Epochs};
 use super::fixtures;
 use super::image::Image;
 use super::memory::{run_in_memory, MemoryRun};
-use super::pool::run_cases;
+use super::pool::{guarded, run_cases};
 use super::predict::{self, read_error, Barrier, PaymentModel, Prediction, STATUS};
 use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{error::IMAGE_FOREIGN, files, run_constants, Topology};
@@ -809,7 +809,7 @@ fn oracle_with(context: &SuiteContext, mut cases: Vec<OracleCase>, run: &(dyn Fn
     report.single_case = context.case.is_some();
     let ran = cases.len() as u64;
     // The pool gives the results back in the order of the cases, so the report does not depend on the threads.
-    for (case, result) in run_cases(cases, |case| (case.clone(), run(&case))) {
+    for (case, result) in run_cases(cases, |case| (case.clone(), guarded(|| run(&case)))) {
         match result {
             Ok((comparison, text)) => {
                 judge(&mut report, &case, &comparison);

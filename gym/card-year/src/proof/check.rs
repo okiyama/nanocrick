@@ -736,7 +736,7 @@ pub fn invariants(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     }
     let mut report = SuiteReport::new(Suite::Invariants, context.scale);
     report.single_case = context.case.is_some();
-    for (id, part) in pool::run_cases(cases, |case| (case.id(), run_case(context, &case))) {
+    for (id, part) in pool::run_cases(cases, |case| (case.id(), pool::guarded(|| run_case(context, &case)))) {
         match part {
             Ok(part) => report.merge(part),
             Err(e) => failed_case(&mut report, &id, &e),

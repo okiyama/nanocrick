@@ -9,7 +9,7 @@ use crate::proof::compare_cmd::compare_dir;
 use crate::proof::determinism::empty_dir;
 use crate::proof::epochs::Epochs;
 use crate::proof::image::{self, Image};
-use crate::proof::pool::run_cases;
+use crate::proof::pool::{guarded, run_cases};
 use crate::proof::rundir::{image_path, life_time_limit};
 use crate::proof::{fixtures, predict, ProofError, Suite, SuiteContext, SuiteReport};
 use crate::run::files;
@@ -891,7 +891,7 @@ pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteRe
     report.single_case = context.case.is_some();
     for (case, judged, violated) in run_cases(cases, |case| {
         let mut violated = vec![];
-        let judged = case.judge(context, programs, &mut violated);
+        let judged = guarded(|| case.judge(context, programs, &mut violated));
         (case, judged, violated)
     }) {
         // What the case owes counts also when it ends with an error, so an assertion it never reached stays below its floor.

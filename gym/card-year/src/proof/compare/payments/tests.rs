@@ -1263,3 +1263,32 @@ fn a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run() {
     let count = &report.assertions[assertion::PIPELINE];
     assert_eq!((count.evaluated, count.floor), (21, 22));
 }
+
+/// Programs of which one panics over one stream.
+struct Panicking;
+
+impl Programs for Panicking {
+    fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
+        assert_ne!(name, "P5", "an offset out of range");
+        SOUND.pipeline(name, stream)
+    }
+    fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError> {
+        SOUND.stopped(name, stream, epoch_id)
+    }
+    fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
+        SOUND.oracle(stream)
+    }
+    fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
+        SOUND.model(stream)
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-821
+#[test]
+fn a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run() {
+    let report = attacked("panic", None, &Panicking);
+    assert!(!report.passed());
+    assert_eq!((report.cases_passed, report.cases_failed), (40, 1));
+    let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
+    assert!(failure.contains("case P5") && failure.contains("panicked") && failure.contains("an offset out of range"), "{failure}");
+}

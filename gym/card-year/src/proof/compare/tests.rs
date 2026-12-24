@@ -1191,6 +1191,17 @@ fn a_suite_that_judged_fewer_cases_than_it_ran_does_not_pass_and_still_reports_t
     assert!(failure.contains("a disk is full") && failure.contains("card-year attack oracle --scale fast --case b"), "{failure}");
 }
 
+// @spec NC-GYM-CARD-PROOF-821
+#[test]
+fn a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_are_reported() {
+    let run = |c: &OracleCase| if c.id == "b" { panic!("an offset out of range") } else { Ok(agrees()) };
+    let report = oracle_with(&context(None), ["a", "b", "c"].map(case).into(), &run).expect("a report of the other cases");
+    assert!(!report.passed());
+    assert_eq!((report.cases_passed, report.cases_failed), (2, 1));
+    let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
+    assert!(failure.contains("panicked: an offset out of range") && failure.contains("--case b"), "{failure}");
+}
+
 // Each of two cases waits until the other has begun, which one thread alone never sees.
 // @spec NC-GYM-CARD-PROOF-413
 #[test]
