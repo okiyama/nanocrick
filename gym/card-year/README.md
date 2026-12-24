@@ -60,7 +60,14 @@ request account 7 number 5 APPROVED OPEN requested 2370 held 2370 posted 0
 …
 ```
 
-`card-year` without arguments prints the full usage. `run --world year` runs all 366 days of 2028 for the same number of accounts. It was not run for this README.
+**5. Run the whole year.** The same two commands with `--world year` run all 366 days of 2028 for the same accounts, with payments ([rules version 2](#rules-version-2-payments)), first uninterrupted and then under the 25 kills. Both end in the digest that [`RESULTS.md`](RESULTS.md) states for the year, beside the time a run takes on the reference machine.
+
+```sh
+cargo run --release -p nc-gym-card --bin card-year -- run --world year --dir target/card-year/year
+cargo run --release -p nc-gym-card --bin card-year -- run --world year --kill-seed 7 --dir target/card-year/year
+```
+
+`card-year` without arguments prints the full usage.
 
 ## What the digest is
 
