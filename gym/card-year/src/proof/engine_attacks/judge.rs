@@ -107,6 +107,7 @@ pub const ASSERTIONS: &[Assertion] = &[
     guarded("PROOF-332", 1, "a second run beside a paused one exits 75 and changes nothing"),
     guarded("PROOF-333", 1, "the paused run finishes with the reference digest"),
     guarded("PROOF-334", 1, "a second life is refused by the lock of start and changes nothing"),
+    guarded("PROOF-751", 1, "the paused life finishes with the reference digest"),
     guarded("PROOF-335", 40, "of two processes started at once the one not refused exits 0"),
     guarded("PROOF-336", 40, "the run after a round has the reference digest"),
     raw("PROOF-339", 1, "the bare engine resumes from an untagged image"),
@@ -177,7 +178,7 @@ pub fn halves(checks: &[Check]) -> Vec<String> {
 }
 
 /// The suite's report. `only` is `--case`: then no other case is missed.
-// @spec NC-GYM-CARD-PROOF-338, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-508
+// @spec NC-GYM-CARD-PROOF-338, NC-GYM-CARD-PROOF-506, NC-GYM-CARD-PROOF-508, NC-GYM-CARD-PROOF-524, NC-GYM-CARD-PROOF-750, NC-GYM-CARD-PROOF-753
 pub fn report(scale: Scale, ends: &[CaseEnd], only: Option<&str>) -> SuiteReport {
     let mut report = SuiteReport::new(Suite::Engine, scale);
     let mut floors: BTreeMap<&str, u64> = BTreeMap::new();
@@ -206,11 +207,12 @@ pub fn report(scale: Scale, ends: &[CaseEnd], only: Option<&str>) -> SuiteReport
         }
         report.failures.extend(wrong);
     }
-    for (spec, n) in floors {
-        report.floor(spec, n);
+    report.single_case = only.is_some();
+    if only.is_none() {
+        for (spec, n) in floors {
+            report.floor(spec, n);
+        }
     }
-    // TODO: `report.single_case = only.is_some()`, once lane proof-kill has merged the field. Until then a single
-    // case is held to its own numbers, which it reaches in any run that is not to fail.
     let checks: Vec<Check> = ends.iter().flat_map(|end| end.checks.iter().cloned()).collect();
     report.notes.extend(halves(&checks));
     report
