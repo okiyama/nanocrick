@@ -12,7 +12,7 @@ use nc_gym_card::proof::args::WorldChoice;
 use nc_gym_card::proof::compare::SinkName;
 use nc_gym_card::proof::engine_attacks::cases::{self, CASES};
 use nc_gym_card::proof::engine_attacks::edit::{self, Crc, Edited, Place, FORGED_EPOCH};
-use nc_gym_card::proof::engine_attacks::judge::{halves, missing, report, CaseEnd, Check, Side, ASSERTIONS};
+use nc_gym_card::proof::engine_attacks::judge::{dangling, halves, missing, report, CaseEnd, Check, Side, ASSERTIONS};
 use nc_gym_card::proof::engine_attacks::pair::{self, judge_raw, judge_refused, killed_later, right, rounds, Overlap, Pairing, Refused, Round, Rounds};
 use nc_gym_card::proof::engine_attacks::sides::{changed, life_args, raw_run, run_args, snapshot, CardYear, GuardedEnd, RawEnd, Sides, Snapshot};
 use nc_gym_card::proof::evidence::ENGINE_BREAKS;
@@ -539,6 +539,10 @@ fn entry(id: &str) -> Option<&'static str> {
         "n1" => Some("B-002"),
         "n2-flip-egress" | "n2-flip-dlq" | "n2-zero-egress" | "n2-zero-dlq" => Some("B-003"),
         "n3-middle-resealed" | "n3-middle-cleared" => Some("B-004"),
+        "n4-whole" | "n4-trimmed" => Some("B-006"),
+        "n9-amount" | "n9-tick" => Some("B-007"),
+        "n10" => Some("B-008"),
+        "n12" => Some("B-009"),
         "n13-epoch" | "n13-moved" => Some("B-012"),
         _ => None,
     }
@@ -1775,7 +1779,22 @@ fn the_table_names_every_assertion_of_both_halves_with_its_floor_and_the_break_i
     assert_eq!((table.len(), ASSERTIONS.len()), (49, 49));
     assert_eq!(table, wanted);
     let breaks: BTreeSet<_> = ASSERTIONS.iter().filter_map(|a| Some((a.reproduces?, a.spec))).collect();
-    assert!(breaks.is_superset(&BTreeSet::from([("B-001", "PROOF-331"), ("B-002", "PROOF-305"), ("B-003", "PROOF-498"), ("B-004", "PROOF-310"), ("B-012", "PROOF-651"), ("B-012", "PROOF-652")])));
+    let shown = [
+        ("B-001", "PROOF-331"),
+        ("B-002", "PROOF-305"),
+        ("B-002", "PROOF-497"),
+        ("B-003", "PROOF-498"),
+        ("B-004", "PROOF-310"),
+        ("B-006", "PROOF-315"),
+        ("B-006", "PROOF-317"),
+        ("B-007", "PROOF-326"),
+        ("B-007", "PROOF-327"),
+        ("B-008", "PROOF-328"),
+        ("B-009", "PROOF-339"),
+        ("B-012", "PROOF-651"),
+        ("B-012", "PROOF-652"),
+    ];
+    assert_eq!(breaks, BTreeSet::from(shown));
     assert!(ASSERTIONS.iter().all(|a| a.reproduces.is_none() || a.side == Side::Raw), "a break is shown by the bare engine");
 }
 
@@ -1836,14 +1855,44 @@ fn an_assertion_that_a_case_skipped_once_is_named_with_the_case_and_its_two_coun
     assert_eq!(missing(&[]).len(), floors().len());
 }
 
-// @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302
+// @spec NC-GYM-CARD-PROOF-825, NC-GYM-CARD-PROOF-826
+#[test]
+fn every_case_and_every_entry_that_breaks_md_cites_exists_and_the_case_shows_the_entry_it_stands_in() {
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("BREAKS.md")).unwrap();
+    assert_eq!(dangling(&text), Vec::<String>::new());
+    let edits = [
+        ("--case n1`", "--case no-such-case`", "no-such-case"),
+        ("shows B-002", "shows B-777", "B-777"),
+        // Both exist, and the case shows another entry.
+        ("--case n10`", "--case n12`", "n12"),
+        ("--case n12`", "--case n2-zero-dlq`", "n2-zero-dlq"),
+        // A case that shows none.
+        ("--case n4-whole`", "--case n6`", "n6"),
+    ];
+    for (from, to, named) in edits {
+        assert_eq!(text.matches(from).count(), 1, "{from}");
+        let found = dangling(&text.replace(from, to));
+        assert!(found.len() == 1 && found[0].contains(named), "{to}: {found:?}");
+    }
+    // The line that a command prints names its own entry, on one line or wrapped.
+    for shows in ["shows B-003", "shows\n  B-003"] {
+        let found = dangling(&text.replace("shows B-002", shows));
+        assert!(found.len() == 1 && found[0].contains("B-002") && found[0].contains("B-003"), "{found:?}");
+    }
+    // Another suite has cases of its own.
+    assert_eq!(dangling(&text.replace("engine --case n1`", "sim --case short:1`")), Vec::<String>::new());
+}
+
+// @spec NC-GYM-CARD-PROOF-301, NC-GYM-CARD-PROOF-302, NC-GYM-CARD-PROOF-827
 #[test]
 fn the_halves_of_a_case_have_verdicts_of_their_own() {
     let check = |assertion, holds| Check { case: "n1", assertion, holds, detail: String::new() };
     let lines = halves(&[check("PROOF-304", true), check("PROOF-305", false), check("PROOF-497", true)]);
     assert_eq!(lines.len(), 2, "{lines:?}");
     let line = |side: &str| lines.iter().find(|l| l.contains("n1") && l.contains(side)).unwrap_or_else(|| panic!("no {side}: {lines:?}"));
-    assert!(line("raw").contains("FAILED") && line("raw").contains("B-002"), "{lines:?}");
+    assert!(line("raw").contains("FAILED") && line("raw").contains("does not show B-002") && !line("raw").contains("shows"), "{lines:?}");
+    let held = halves(&[check("PROOF-305", true), check("PROOF-497", true)]);
+    assert!(held.len() == 1 && held[0].contains("ok") && held[0].contains("shows B-002"), "{held:?}");
     assert!(line("guarded").contains("ok") && !line("guarded").contains("FAILED"), "{lines:?}");
 }
 

@@ -5,6 +5,7 @@
 //! implementation over real `card-year run` processes. No clock is read here: the length of an uninterrupted
 //! run is the wall time `nc_conformance::cell::run_limited` returns, and a delay is slept, not measured.
 
+use super::attack_cmd::ended_by;
 use super::epochs::{EpochLine, Epochs, Mark};
 use super::suite::AssertionCount;
 use super::{fixtures, image, rundir, ProofError, Scale, Suite, SuiteContext, SuiteReport};
@@ -170,6 +171,10 @@ pub struct RunResult {
 }
 
 impl RunResult {
+    /// A run of which nothing has been done yet.
+    fn of(case: &ExternalCase) -> RunResult {
+        RunResult { id: case.id(), planned: PLANNED_KILLS, ..RunResult::default() }
+    }
     /// Enters one evaluation of an assertion and, when it failed, what was found. Returns `holds`.
     fn assert(&mut self, assertion: &'static str, holds: bool, detail: impl FnOnce() -> String) -> bool {
         let count = self.assertions.entry(assertion).or_default();
@@ -236,12 +241,20 @@ fn next_epoch(reference: &Epochs, epoch_id: u64) -> Option<u64> {
     ids.next()
 }
 
-/// Makes one run: kills until the planned number has landed, then one life to the end. The first failed check
-/// ends the run, so that the directory stays as the failure left it.
-// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-361, NC-GYM-CARD-PROOF-362, NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-367
-pub fn drive(case: &ExternalCase, reference: &Reference, lives: &mut dyn Lives) -> Result<RunResult, ProofError> {
-    let mut run = RunResult { id: case.id(), planned: PLANNED_KILLS, ..RunResult::default() };
-    let mut delays = Delays::new(case.seed, reference.wall);
+/// Makes one run: kills until the planned number has landed, then one life to the end. The first failed check, or
+/// an error, ends the run, so that the directory stays as the failure left it. An error is a failure of the run,
+/// which keeps what it had counted.
+// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-361, NC-GYM-CARD-PROOF-362, NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-367, NC-GYM-CARD-PROOF-741
+pub fn drive(case: &ExternalCase, reference: &Reference, lives: &mut dyn Lives) -> RunResult {
+    let mut run = RunResult::of(case);
+    if let Err(e) = kill_and_finish(&mut run, case.seed, reference, lives) {
+        run.fail(ended_by(&e));
+    }
+    run
+}
+
+fn kill_and_finish(run: &mut RunResult, seed: u64, reference: &Reference, lives: &mut dyn Lives) -> Result<(), ProofError> {
+    let mut delays = Delays::new(seed, reference.wall);
     let mut survivor = None;
     let mut past_first_commit = false;
     while run.landed < run.planned && run.drawn < run.planned * DRAWS_PER_KILL {
@@ -250,7 +263,7 @@ pub fn drive(case: &ExternalCase, reference: &Reference, lives: &mut dyn Lives) 
         let ending = lives.kill_after(delays.next().unwrap_or_default())?;
         if let Ending::Failed(why) = &ending {
             run.fail(format!("the life ended by itself before its kill: {why}"));
-            return Ok(run);
+            return Ok(());
         }
         run.judge_life(&lives.epochs()?, before, survivor, &reference.epochs);
         if run.failures.is_empty() && ending == Ending::Killed {
@@ -260,7 +273,7 @@ pub fn drive(case: &ExternalCase, reference: &Reference, lives: &mut dyn Lives) 
             survivor = Some(found);
         }
         if !run.failures.is_empty() {
-            return Ok(run);
+            return Ok(());
         }
         if ending == Ending::Finished {
             lives.clear()?;
@@ -273,7 +286,7 @@ pub fn drive(case: &ExternalCase, reference: &Reference, lives: &mut dyn Lives) 
         sound = run.assert(PAST_FIRST_COMMIT, past_first_commit, || "no kill left an image".into());
     }
     if !sound {
-        return Ok(run);
+        return Ok(());
     }
 
     let before = lives.epochs()?.lives.len();
@@ -282,7 +295,7 @@ pub fn drive(case: &ExternalCase, reference: &Reference, lives: &mut dyn Lives) 
         run.fail("the last life left no line of its restore in epochs.tsv".into());
     }
     run.assert(FINISHED, end.as_ref() == Ok(&reference.digest), || format!("required the digest {}, found {end:?}", reference.digest));
-    Ok(run)
+    Ok(())
 }
 
 /// Starts `command` in a process group of its own, kills the group after `delay` and waits for the child.
@@ -397,26 +410,31 @@ impl Lives for Processes {
 }
 
 /// Makes the runs one after another. The run directory of a run that failed is kept, that of any other
-/// removed (PROOF-369, PROOF-414). `run` makes the run of a case in the given directory.
-// @spec NC-GYM-CARD-PROOF-369, NC-GYM-CARD-PROOF-414
+/// removed (PROOF-369, PROOF-414). `run` makes the run of a case in the given directory; when it cannot, that is a
+/// failed run and the next one is made (PROOF-741).
+// @spec NC-GYM-CARD-PROOF-369, NC-GYM-CARD-PROOF-414, NC-GYM-CARD-PROOF-741
 pub fn run_all(
     cases: &[ExternalCase],
     scratch: &Path,
     run: &mut dyn FnMut(&ExternalCase, &Path) -> Result<RunResult, ProofError>,
-) -> Result<Vec<RunResult>, ProofError> {
-    let mut results = Vec::new();
-    for case in cases {
+) -> Vec<RunResult> {
+    let mut one = |case: &ExternalCase| {
         let dir = scratch.join(case.id());
-        remove_directory(&dir)?;
-        let mut result = run(case, &dir)?;
-        if result.failures.is_empty() {
-            remove_directory(&dir)?;
-        } else {
-            result.failures.push(format!("{}: {LABEL}; its run directory is kept: {}", case.id(), dir.display()));
+        let mut result = RunResult::of(case);
+        let made = remove_directory(&dir).and_then(|()| {
+            result = run(case, &dir)?;
+            if result.failures.is_empty() { remove_directory(&dir) } else { Ok(()) }
+        });
+        if let Err(e) = made {
+            result.fail(ended_by(&e));
         }
-        results.push(result);
-    }
-    Ok(results)
+        if !result.failures.is_empty() {
+            let kept = if dir.exists() { format!("its run directory is kept: {}", dir.display()) } else { "it has no run directory".into() };
+            result.failures.push(format!("{}: {LABEL}; {kept}", case.id()));
+        }
+        result
+    };
+    cases.iter().map(&mut one).collect()
 }
 
 /// The suite's report over its runs; `floors` is false for a single `--case`.
@@ -467,7 +485,7 @@ fn reference_run(context: &SuiteContext, stream: &str) -> Result<(PathBuf, Refer
 }
 
 /// `attack external` (PROOF-359 to PROOF-369).
-// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-524
+// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-524, NC-GYM-CARD-PROOF-741
 pub fn external(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let mut cases = cases(context.scale);
     if let Some(id) = &context.case {
@@ -479,13 +497,14 @@ pub fn external(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     let mut references = BTreeMap::new();
     for case in &cases {
         if !references.contains_key(case.stream) {
-            references.insert(case.stream, reference_run(context, case.stream)?);
+            // Without one, every run over the stream is a failed case.
+            references.insert(case.stream, reference_run(context, case.stream));
         }
     }
     let results = run_all(&cases, &context.scratch, &mut |case, dir| {
-        let (source, reference) = &references[case.stream];
+        let (source, reference) = references[case.stream].as_ref().map_err(ProofError::clone)?;
         rundir::link_stream(source, dir)?;
-        drive(case, reference, &mut Processes { binary: context.binary.clone(), dir: dir.to_owned() })
-    })?;
+        Ok(drive(case, reference, &mut Processes { binary: context.binary.clone(), dir: dir.to_owned() }))
+    });
     Ok(report(context.scale, &results, context.case.is_none()))
 }
