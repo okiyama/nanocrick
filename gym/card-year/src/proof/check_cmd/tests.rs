@@ -124,7 +124,9 @@ fn v18_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names
 /// A run directory: the egress and the barriers of the ingress are known.
 fn in_directory(t: &Hand, well_formed: bool, barriers: &[(u64, bool)]) -> (CommandEnd, String) {
     let (checked, egress) = (image(t, 34), t.egress_bytes());
-    let barriers: BTreeMap<u64, bool> = barriers.iter().copied().collect();
+    // The image's own barrier is record 9, epoch 34.
+    let barrier = |&(position, clean): &(u64, bool)| (position, Barrier { epoch_id: if position == 9 { 34 } else { position }, clean });
+    let barriers = barriers.iter().map(barrier).collect();
     run(&Subject { well_formed, barriers: Some(&barriers), egress: Some(&egress), ..outside(t, &checked) })
 }
 
@@ -150,6 +152,46 @@ fn in_a_run_directory_v17_is_evaluated_and_v14_to_v16_as_the_images_own_barrier_
     t.egress.pop();
     let (end, _) = in_directory(&t, false, &[(9, true)]);
     assert!(end.failed.iter().any(|f| f.contains("V17")), "{:?}", end.failed);
+}
+
+/// V14 to V16 are not evaluated for such an image, so without the failed check its exit code would be 0.
+// @spec NC-GYM-CARD-PROOF-723
+#[test]
+fn an_image_that_names_no_barrier_of_the_ingress_fails_in_a_run_directory_and_not_outside_one() {
+    let t = irregular();
+    let egress = t.egress_bytes();
+    let checked = image(&t, 34);
+    let barrier = |epoch_id| Barrier { epoch_id, clean: true };
+    // The right barrier; no barrier at record 9; one of another epoch there, though 34 stands elsewhere.
+    for (barriers, fails) in [
+        (BTreeMap::from([(9, barrier(34))]), false),
+        (BTreeMap::from([(8, barrier(34))]), true),
+        (BTreeMap::from([(8, barrier(34)), (9, barrier(35))]), true),
+        (BTreeMap::new(), true),
+    ] {
+        let (end, out) = run(&Subject { barriers: Some(&barriers), egress: Some(&egress), ..outside(&t, &checked) });
+        assert_eq!(end.failed.len(), usize::from(fails), "{barriers:?}: {:?}", end.failed);
+        assert!(!fails || end.failed[0].contains("offset 10") && end.failed[0].contains("epoch 34"), "{:?}", end.failed);
+        assert!(out.contains("violations 0"), "{out}");
+    }
+    assert_eq!(run(&outside(&t, &checked)).0, CommandEnd::default());
+}
+
+/// Both comparisons of V18 may find the same violation.
+// @spec NC-GYM-CARD-PROOF-183, NC-GYM-CARD-PROOF-185
+#[test]
+fn a_violation_against_both_earlier_images_is_reported_once_and_one_against_either_is_not_lost() {
+    let (earlier, now) = reopened();
+    // Against this one, slot 9 went back as well.
+    let worse = earlier.with(now.approval(0, 0), appr::STATE, 3);
+    let (checked, named, latest) = (image(&now, 34), image(&earlier, 1), image(&worse, 33));
+    for (named, latest) in [(&named, &latest), (&latest, &named)] {
+        let mut named = named.clone();
+        let mut latest = latest.clone();
+        (named.0.epoch_id, latest.0.epoch_id) = (1, 33);
+        let (end, _) = run(&Subject { previous: Some(bytes(&named)), others: vec![bytes(&latest)], ..outside(&now, &checked) });
+        assert_eq!(end.failed.len(), 2, "{:?}", end.failed);
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-181
