@@ -1,9 +1,12 @@
 // lane: proof-kill
 //! What every suite takes and reports (`proof-design.md` §1.2, §1.3).
 
-use super::scale::Scale;
+use super::scale::{Floor, Scale};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+
+#[cfg(test)]
+mod tests;
 
 /// The suites of `card-year attack` (§2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -128,6 +131,8 @@ pub struct SuiteReport {
     pub notes: Vec<String>,
     /// Why the suite could not run, for example `cargo` missing: exit 2 when nothing failed (§2).
     pub unavailable: Option<String>,
+    /// One case was run by `--case`, so no floor applies (§2).
+    pub single_case: bool,
 }
 
 impl SuiteReport {
@@ -159,6 +164,11 @@ impl SuiteReport {
     /// Whether nothing failed, every planned fault landed and every assertion reached its floor, the floors
     /// of [`super::scale::FLOORS`] included (PROOF-142, PROOF-456).
     pub fn passed(&self) -> bool {
+        todo!()
+    }
+    /// [`SuiteReport::passed`] with another table of floors.
+    pub(crate) fn passed_with(&self, floors: &[Floor]) -> bool {
+        let _ = floors;
         todo!()
     }
     /// The text to print (PROOF-138, PROOF-140, PROOF-144).

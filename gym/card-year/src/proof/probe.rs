@@ -5,17 +5,23 @@
 
 use super::args::EpochSelection;
 use super::check::Violation;
-use super::epochs::EpochLine;
+use super::epochs::{EpochLine, LifeLine, Mark};
+use super::life::Phase;
 use super::plan::Kill;
 use super::ProofError;
 use crate::run::Wrappers;
 use crate::settle::Settlement;
 use crate::world::Manifest;
 use nanocrick::savepoint::{FsStorage, OpenMode, Storage};
-use nanocrick::{FileSink, FileSource, NcError, Sink, Source, StateTable, TickHandler, WireRecord};
+use nanocrick::{FileSink, FileSource, NcError, SavepointHeader, Sink, Source, StateTable, TickHandler, WireRecord};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+pub(crate) mod toy;
 
 /// What the probe does besides forwarding (§5.2; PROOF-071 to PROOF-081).
 #[derive(Clone, Debug, Default)]
@@ -85,10 +91,52 @@ pub struct Observed {
     pub timings: Vec<Timing>,
 }
 
+/// Where the probe keeps its evidence, apart from the evidence file of a kill. A run directory's is
+/// `epochs.tsv` with `images/` and the invariant checker; the seam lets a test keep its own or refuse a write.
+/// An error of any method but `open` ends the process with 74 (PROOF-029, PROOF-033).
+pub(crate) trait Records: Send {
+    /// Opens the files, when the first wrapper is applied. Returns the number of `life` lines there (PROOF-028).
+    fn open(&mut self) -> Result<u64, ProofError>;
+    /// A restore ended (PROOF-024).
+    fn life(&mut self, line: &LifeLine) -> Result<(), ProofError>;
+    /// Whether an `epoch` line exists for this epoch id.
+    fn has_epoch(&self, epoch_id: u64) -> bool;
+    /// A commit closed, or a restore ended at an epoch without a line (PROOF-025, PROOF-026).
+    fn epoch(&mut self, mark: Mark, life: u64, header: &SavepointHeader) -> Result<(), ProofError>;
+    /// Whether a kept image exists for this epoch id.
+    fn has_image(&self, epoch_id: u64) -> bool;
+    /// Keeps a copy of the image file `image` (PROOF-030 to PROOF-032).
+    fn keep(&mut self, image: &Path, epoch_id: u64) -> Result<(), ProofError>;
+    /// Checks the invariants of the image file `image`.
+    fn check(&mut self, image: &Path, header: &SavepointHeader) -> Result<Vec<Violation>, ProofError>;
+}
+
+/// One seam call as the probe placed it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct SeenCall {
+    /// `Restore` up to and including `restore_sidecar`, `Commit` within a commit, else the seam's own phase.
+    pub phase: Phase,
+    /// As the field `epoch` of the evidence file.
+    pub epoch_id: u64,
+    /// The number of the call in its restore or commit; 0 in every other phase.
+    pub ordinal: u64,
+    /// The method's name; `header` for a `write_at` at offset 0, and `sync_header` for the `sync_data` after the
+    /// header write of a commit in place.
+    pub call: &'static str,
+    /// The file's name, `-` when the call has none.
+    pub file: String,
+}
+
 /// State shared by all wrappers of one life.
-#[derive(Debug, Default)]
+#[derive(Default)]
 struct Shared {
     observed: Observed,
+}
+
+/// Copies an image file under a temporary name beside `to` and renames it to `to` (PROOF-423).
+pub(crate) fn copy_image(from: &Path, to: &Path) -> std::io::Result<()> {
+    let _ = (from, to);
+    todo!()
 }
 
 /// The probe of one life. `start` applies it as [`Wrappers`]; `card-year life --raw` applies the same methods
@@ -101,6 +149,44 @@ impl Probe {
     /// A probe for the run in `dir`. Opens no file before `start` applies the first wrapper, so under `lock` (§2.1).
     pub fn new(dir: &Path, manifest: &Manifest, options: ProbeOptions) -> Result<Probe, ProofError> {
         let _ = (dir, manifest, options);
+        todo!()
+    }
+    /// A probe that keeps its evidence in `records`; the kill's evidence file and `paused` stay plain files.
+    pub(crate) fn with_records(dir: &Path, options: ProbeOptions, records: Box<dyn Records>) -> Probe {
+        let _ = (dir, options, records);
+        todo!()
+    }
+    /// Remembers every call from here on, for [`Probe::calls`].
+    pub(crate) fn trace_calls(&mut self) {
+        todo!()
+    }
+    /// The calls seen since [`Probe::trace_calls`], in order.
+    pub(crate) fn calls(&self) -> Vec<SeenCall> {
+        todo!()
+    }
+    /// Wraps an ingress and opens the records.
+    pub(crate) fn wrap_source<S: Source>(&mut self, inner: S) -> Result<ProbeSource<S>, NcError> {
+        let _ = inner;
+        todo!()
+    }
+    /// Wraps the sink that appends to the file `egress.bin` of the run directory.
+    pub(crate) fn wrap_egress<K: Sink>(&mut self, inner: K) -> ProbeSink<K> {
+        let _ = inner;
+        todo!()
+    }
+    /// Wraps the sink that appends to the file `dlq.bin` of the run directory.
+    pub(crate) fn wrap_dlq<K: Sink>(&mut self, inner: K) -> ProbeSink<K> {
+        let _ = inner;
+        todo!()
+    }
+    /// Wraps the savepoint store's file operations.
+    pub(crate) fn wrap_storage<St: Storage>(&mut self, inner: St) -> ProbeStorage<St> {
+        let _ = inner;
+        todo!()
+    }
+    /// Wraps a tick handler.
+    pub(crate) fn wrap_tick<T: TickHandler>(&mut self, inner: T) -> ProbeTick<T> {
+        let _ = inner;
         todo!()
     }
     /// What was observed so far; called after `start` returned.
@@ -139,12 +225,12 @@ impl Wrappers for Probe {
 }
 
 /// The wrapped ingress.
-pub struct ProbeSource {
-    inner: FileSource,
+pub struct ProbeSource<S = FileSource> {
+    inner: S,
     shared: Arc<Mutex<Shared>>,
 }
 
-impl Source for ProbeSource {
+impl<S: Source> Source for ProbeSource<S> {
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
         let _ = (buf, &mut self.inner, &self.shared);
         todo!()
@@ -166,12 +252,12 @@ impl Source for ProbeSource {
 }
 
 /// A wrapped sink, egress or DLQ.
-pub struct ProbeSink {
-    inner: FileSink,
+pub struct ProbeSink<K = FileSink> {
+    inner: K,
     shared: Arc<Mutex<Shared>>,
 }
 
-impl Sink for ProbeSink {
+impl<K: Sink> Sink for ProbeSink<K> {
     fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
         let _ = (recs, &mut self.inner, &self.shared);
         todo!()
@@ -189,22 +275,22 @@ impl Sink for ProbeSink {
 }
 
 /// The wrapped file system.
-pub struct ProbeStorage {
-    inner: FsStorage,
+pub struct ProbeStorage<St = FsStorage> {
+    inner: St,
     shared: Arc<Mutex<Shared>>,
 }
 
 /// An open savepoint file, with its path.
-pub struct ProbeFile {
+pub struct ProbeFile<F = File> {
     /// The file.
-    pub inner: File,
+    pub inner: F,
     /// Its path.
     pub path: PathBuf,
 }
 
-impl Storage for ProbeStorage {
-    type File = ProbeFile;
-    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<ProbeFile> {
+impl<St: Storage> Storage for ProbeStorage<St> {
+    type File = ProbeFile<St::File>;
+    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<Self::File> {
         let _ = (path, mode, &mut self.inner, &self.shared);
         todo!()
     }
@@ -212,27 +298,27 @@ impl Storage for ProbeStorage {
         let _ = path;
         todo!()
     }
-    fn len(&mut self, f: &mut ProbeFile) -> std::io::Result<u64> {
+    fn len(&mut self, f: &mut Self::File) -> std::io::Result<u64> {
         let _ = f;
         todo!()
     }
-    fn set_len(&mut self, f: &mut ProbeFile, len: u64) -> std::io::Result<()> {
+    fn set_len(&mut self, f: &mut Self::File, len: u64) -> std::io::Result<()> {
         let _ = (f, len);
         todo!()
     }
-    fn write_at(&mut self, f: &mut ProbeFile, offset: u64, buf: &[u8]) -> std::io::Result<()> {
+    fn write_at(&mut self, f: &mut Self::File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
         let _ = (f, offset, buf);
         todo!()
     }
-    fn read_at(&mut self, f: &mut ProbeFile, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
+    fn read_at(&mut self, f: &mut Self::File, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
         let _ = (f, offset, buf);
         todo!()
     }
-    fn sync_data(&mut self, f: &mut ProbeFile) -> std::io::Result<()> {
+    fn sync_data(&mut self, f: &mut Self::File) -> std::io::Result<()> {
         let _ = f;
         todo!()
     }
-    fn start_writeback(&mut self, f: &mut ProbeFile) -> std::io::Result<()> {
+    fn start_writeback(&mut self, f: &mut Self::File) -> std::io::Result<()> {
         let _ = f;
         todo!()
     }
@@ -251,12 +337,12 @@ impl Storage for ProbeStorage {
 }
 
 /// The wrapped settlement handler.
-pub struct ProbeTick {
-    inner: Settlement,
+pub struct ProbeTick<T = Settlement> {
+    inner: T,
     shared: Arc<Mutex<Shared>>,
 }
 
-impl TickHandler for ProbeTick {
+impl<T: TickHandler> TickHandler for ProbeTick<T> {
     fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, state: &StateTable) {
         let _ = (tick_id, timestamp_ns, state, &mut self.inner, &self.shared);
         todo!()

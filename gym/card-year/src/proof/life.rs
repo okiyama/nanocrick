@@ -3,10 +3,15 @@
 //! evidence file of a kill (`proof-design.md` §2, §5.2).
 
 use super::args::EpochSelection;
-use super::plan::Plan;
-use super::ProofError;
+use super::plan::{Plan, PlanTopology};
+use super::probe::ProbeOptions;
+use super::{CommandEnd, ProofError};
+use crate::run::Expected;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+#[cfg(test)]
+mod tests;
 
 /// What a life is told, as arguments of `card-year life`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -51,6 +56,29 @@ impl LifeArgs {
 /// `card-year life`: carries the plan out. Takes no `command.lock`; returns the exit code (PROOF-018).
 pub fn life(args: &LifeArgs) -> i32 {
     let _ = args;
+    todo!()
+}
+
+/// The three ways a life runs its directory; a seam, so that what a life passes on can be tested alone.
+pub(crate) trait Runner {
+    /// Through `run_cmd::run_directory`.
+    fn run_directory(&mut self, dir: &Path, topology: &PlanTopology, probe: ProbeOptions) -> Result<CommandEnd, ProofError>;
+    /// Through `start` with the probe as wrappers.
+    fn start(
+        &mut self,
+        dir: &Path,
+        topology: &PlanTopology,
+        stop_at_epoch: Option<u64>,
+        expected: &Expected,
+        probe: ProbeOptions,
+    ) -> Result<CommandEnd, ProofError>;
+    /// Through `assemble` with the probe and nothing else.
+    fn raw(&mut self, dir: &Path, topology: &PlanTopology, stop_at_epoch: Option<u64>, probe: ProbeOptions) -> Result<CommandEnd, ProofError>;
+}
+
+/// Chooses how the life runs and with which probe (§2; PROOF-543, PROOF-544).
+pub(crate) fn carry_out(args: &LifeArgs, runner: &mut dyn Runner) -> Result<CommandEnd, ProofError> {
+    let _ = (args, runner);
     todo!()
 }
 
