@@ -1,7 +1,7 @@
 # Where the card year stands at the shutdown, 24 December 2026, about 12:25 CST
 
 `cc/card-year` = `71529fc`, pushed. All 25 test targets of the card year passed on it (proof-sim once failed under load
-and passed on the rerun: B-090). `main` (ext4) = `18e4c5e`, not pushed. The full gate of AGENTS.md has not run since then.
+and passed on the rerun: B-090). `main` = `18e4c5e`, pushed on 24 December. The full gate of AGENTS.md has not run since then.
 
 Landed today: B-072 to B-090 recorded; alloc; fix-limits (B-080 to B-082); fix-manifest (B-083, B-084).
 
