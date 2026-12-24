@@ -21,7 +21,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [ ] **NC-GYM-CARD-ENGINE-OPS-008** — `card.edge` shall leave every byte of the record and of the addressed slot unchanged, whichever verdict it returns.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-009** — The verdict of `card.edge` on a record shall be the same for any content of the addressed slot.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-038** — Where `R` is 1, if a data record has `category_code` 5, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-046** — Where `R` is 2, if the exact sum of `account_slot` and `A` differs from `domain_id` on a `PAYMENT`, then `card.edge` shall return `REJECT`, also when `domain_id` is less than `A` and when the sum exceeds `2^32 − 1`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-049** — Where `R` is 2, if the `domain_id` of a `PAYMENT` is not a LEDGER slot (`1 + A ..= 2A`), then `card.edge` shall return `REJECT`, also when `account_slot + A = domain_id` holds.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-046** — Where `R` is 2, if `account_slot + A = domain_id`, evaluated on exact integers, does not hold for a `PAYMENT`, then `card.edge` shall return `REJECT`, also when `domain_id` is less than `A` and when the sum exceeds `2^32 − 1`.
 
 ## Operators: `card.network`
 
