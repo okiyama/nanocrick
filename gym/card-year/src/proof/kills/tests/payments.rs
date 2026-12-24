@@ -574,15 +574,32 @@ fn a_finished_aimed_run_passes_and_goes_and_with_any_damage_to_its_outputs_or_li
         assert!(!report.passed_with(&[]) && stays, "{}", report.render());
         assert!(report.failures.iter().any(|f| f.contains(VALUES) && f.contains("49")), "{}", report.render());
     }
-    // A finishing life whose verdict was a failure is compared all the same: it leaves no text.
-    let mut run = KillRun { summary: String::new(), ..finished.run.clone() };
-    run.end.failed.push("life 62, finishing life passed: exited with 1".into());
-    let (report, stays) = finished.judged_run("failed-verdict", run, statement("payments", 5_000));
+    // Another check failed, and the finishing life exited with 0: compared all the same.
+    let at_the_end = [STATEMENT, EVERY_BARRIER, assertion::KILLED_ORACLE];
+    let mut run = finished.run.clone();
+    run.end.failed.push("life 62, digest equals the reference: another digest".into());
+    let (report, stays) = finished.judged_run("failed-check", run, statement("payments", 5_000));
     assert!(stays);
-    for name in [STATEMENT, EVERY_BARRIER, assertion::KILLED_ORACLE] {
+    for name in at_the_end {
         assert_eq!(report.assertions.get(name).map(|a| a.evaluated), Some(1), "{name}: {}", report.render());
     }
-    assert!(report.failures.iter().any(|f| f.contains(STATEMENT)), "{}", report.render());
+    assert!(report.failures.iter().any(|f| f.contains(STATEMENT) && f.contains("payments")), "{}", report.render());
+    // The end was not reached: another exit code, which leaves no text, though the last barrier has its line; and
+    // exit code 0 without that line. Nothing is compared, and the case fails by the names of the checks not made.
+    let mut other_exit = KillRun { summary: String::new(), ..finished.run.clone() };
+    other_exit.end.failed.push("life 62, finishing life passed: exited with 1".into());
+    let no_line = |dir: &Path| {
+        let last = image::newest(dir).unwrap().unwrap().1.header.epoch_id;
+        edit_epochs(dir, last, |_| vec![]);
+    };
+    let not_reached = [finished.judged_run("other-exit", other_exit, |_| ()), finished.judged("no-last-line", no_line)];
+    for (report, stays) in not_reached {
+        assert!(!report.passed_with(&[]) && stays, "{}", report.render());
+        for name in at_the_end {
+            assert_eq!(report.assertions.get(name).map_or(0, |a| a.evaluated), 0, "{name}: {}", report.render());
+            assert!(report.failures.iter().any(|f| f.contains(name)), "{name}: {}", report.render());
+        }
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-910
