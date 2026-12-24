@@ -670,7 +670,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | `SETTLE` | §4.1: which approvals a step visits |
 | `RUN` | §2, §5: interface, binding, lock, start and resume, end of run, errors |
 
-Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation are tested with a counting allocator. `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers of the queue, which lies outside the module that the scan for `Settlement` reads.
+Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested by a scan of the source as well, not by measurement: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module; a counting allocator would, and it needs unsafe code, which the package holds in one file only (`NC-GYM-CARD-PROOF-245`). `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers of the queue, which lies outside the module that the scan for `Settlement` reads.
 
 ## 10. References
 

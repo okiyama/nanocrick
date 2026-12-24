@@ -953,11 +953,11 @@ One entry per break, newest last, never deleted:
 - **Attack runs**, a table to which `card-year attack … --record` appends one row per suite, `all` included. `measure` keeps this section as it finds it, with either world.
 
 ```
-| Date (UTC) | Revision | Build | Command | Planned | Landed | Evaluated | Passed | Failed |
-| <YYYY-MM-DD> | <12 hex digits>[+] | debug \| release | `card-year attack <suite> --scale <scale>` | <n> \| - | <n> \| - | <n> | <n> | <n> |
+| Date (UTC) | Revision | Build | Command | Planned | Landed | Evaluated | Passed | Failed | Result |
+| <YYYY-MM-DD> | <12 hex digits>[+] | debug \| release | `card-year attack <suite> --scale <scale>` | <n> \| - | <n> \| - | <n> | <n> | <n> | pass \| FAIL: <reason> |
 ```
 
-The revision in this table is the first 12 digits of the commit, with `+` for a changed working tree, and the command the one that runs this suite alone. Planned and landed count faults, `-` for a suite without any; passed and failed count cases; evaluated is the number of assertion evaluations, summed over the suite's assertions. Both commands write `gym/card-year/RESULTS.md` when run from the workspace root, and create the file or the section when it is missing.
+The revision in this table is the first 12 digits of the commit, with `+` for a changed working tree, and the command the one that runs this suite alone. Planned and landed count faults, `-` for a suite without any; passed and failed count cases; evaluated is the number of assertion evaluations, summed over the suite's assertions; the result is `pass`, or `FAIL:` with the suite's reason in one line of at most 100 characters. Both commands write `gym/card-year/RESULTS.md` when run from the workspace root, and create the file or the section when it is missing.
 
 `gym/card-year/rerun.sh` builds in release mode and regenerates the measurements with one command; its arguments go to `measure`, so `rerun.sh --world year` regenerates those over the year. Before it builds, it removes all of cargo's fingerprints of the release profile, `release/.fingerprint` in the target directory: cargo compares file times, and on a machine whose wall clock steps backwards it can take the output of older sources, the engine's as much as the card year's, for current. Everything is then built anew.
 
@@ -1060,7 +1060,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | X2 | A planned kill never happened, or a class always turned into another | Planned and landed counts must be equal; signal 9 and the evidence file are required for each; landed kills are summed per actual class (§5.5) |
 | X3 | "Survives a crash" is read as "survives power loss" | Claims say `kill -9`; lost unsynced writes are attacked in a model and named as such (§6.4, §13.2) |
 | X4 | Only a first run is ever killed, never a recovery | Up to `M` kills per run, a `restore` class, and a second kill in every exhaustive case (§5.3, §5.6) |
-| X5 | Kills land only inside a commit, at a few epochs, in one topology | Six classes over every seam, every commit call, a drawn topology per life (§5.3, §5.6) |
+| X5 | Kills land only inside a commit, at a few epochs, in one topology | Six classes over every seam and a drawn topology per life in the seeded schedule (§5.3); every commit call in the exhaustive kills, which run in the default topology (§5.6) |
 | X6 | Outputs are empty, or lack the interesting cases | The coverage floor, for payments the cases of §9.3, and `hostile` streams in every suite that touches the DLQ; `dense` where size matters (§3) |
 | X7 | The engine is compared only with itself | Committed goldens, an oracle without shared code, invariants (§7 to §9) |
 | X8 | Records after the last CHECKPOINT are in egress but not in the export | `start` refuses such a stream, and `run` checks the export's cursors (§2.2) |
