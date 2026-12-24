@@ -4,7 +4,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 
 `assemble`, `check_images`, `check_inputs`, `create_sinks`, `lock_dir`, `start`, `Options::validate`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 8 in `engine-design.md` §5.4. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
 
-`run_constants` is an item of `engine-design.md` §5.1 too. `R` is the rules version the run follows (`rules-design.md` §1), 1 or 2; a line that names no value of `R` holds for both. `PAYMENT` is the record kind with `category_code` 5 in a run with `R` = 2; in a run with `R` = 1 that code names no record kind.
+`run_constants` is an item of `engine-design.md` §5.1 too. `R` is the rules version the run follows (`rules-design.md` §1), 1, 2 or 3; a line that names no value of `R` holds for all three. A line that names several values of `R` is `[x]` only when it holds at every one of them. `PAYMENT` is the record kind with `category_code` 5 in a run with `R` 2 or higher; in a run with `R` = 1 that code names no record kind. `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` are the run parameters of `rules-design.md` §2.1, which a run with `R` = 3 takes from the lines `late_fee_first` and `late_fee_repeat` of its manifest. `cycles_closed`, `past_due` and `cycle_late_fee` are fields of LEDGER; `late_fee`, `minimum_due` and `due_day` are fields of STATEMENT.
 
 ## Operators: declarations
 
@@ -21,8 +21,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-OPS-008** — `card.edge` shall leave every byte of the record and of the addressed slot unchanged, whichever verdict it returns.
 - [x] **NC-GYM-CARD-ENGINE-OPS-009** — The verdict of `card.edge` on a record shall be the same for any content of the addressed slot.
 - [x] **NC-GYM-CARD-ENGINE-OPS-038** — Where `R` is 1, if a data record has `category_code` 5, then `card.edge` shall return `REJECT`, whatever the rest of the record holds.
-- [x] **NC-GYM-CARD-ENGINE-OPS-049** — Where `R` is 2, if the `domain_id` of a `PAYMENT` is not a LEDGER slot (`1 + A ..= 2A`), then `card.edge` shall return `REJECT`, also when `account_slot + A = domain_id` holds.
-- [x] **NC-GYM-CARD-ENGINE-OPS-046** — Where `R` is 2, if `account_slot + A = domain_id`, evaluated on exact integers, does not hold for a `PAYMENT`, then `card.edge` shall return `REJECT`, also when `domain_id` is less than `A` and when the sum exceeds `2^32 − 1`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-049** — Where `R` is 2 or higher, if the `domain_id` of a `PAYMENT` is not a LEDGER slot (`1 + A ..= 2A`), then `card.edge` shall return `REJECT`, also when `account_slot + A = domain_id` holds.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-046** — Where `R` is 2 or higher, if `account_slot + A = domain_id`, evaluated on exact integers, does not hold for a `PAYMENT`, then `card.edge` shall return `REJECT`, also when `domain_id` is less than `A` and when the sum exceeds `2^32 − 1`.
 
 ## Operators: `card.network`
 
@@ -32,10 +32,10 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-OPS-013** — `card.network` shall return `PASS` for every record it receives.
 - [x] **NC-GYM-CARD-ENGINE-OPS-014** — When a data record has a `category_code` other than 5, `card.network` shall leave every byte of the addressed slot unchanged.
 - [x] **NC-GYM-CARD-ENGINE-OPS-040** — Where `R` is 1, when a data record has `category_code` 5, `card.network` shall leave every byte of the addressed slot unchanged, also when the operator is called directly and not behind `card.edge`.
-- [x] **NC-GYM-CARD-ENGINE-OPS-039** — Where `R` is 2, when `card.network` receives a `PAYMENT` that passes every application check of `rules-design.md` §3.4, it shall change the addressed LEDGER slot exactly as `rules-design.md` §5.6 prescribes.
-- [x] **NC-GYM-CARD-ENGINE-OPS-041** — Where `R` is 2, the slot bytes `card.network` writes for a `PAYMENT` shall be the same for any content of bytes `0..32` and `40..64` of the addressed slot.
-- [x] **NC-GYM-CARD-ENGINE-OPS-045** — Where `R` is 2, when `card.network` receives 43 `PAYMENT` records of 99,999,999 cents with ascending `payment_number` for one LEDGER slot that was all zero, `LEDGER.payments_window` shall be 4,299,999,957, a sum above `2^32`.
-- [x] **NC-GYM-CARD-ENGINE-OPS-047** — Where `R` is 2, when `card.network` is called directly with a `PAYMENT` that fails an application check of `rules-design.md` §3.4, it shall return without a panic and with bytes `0..32` and `40..64` of the addressed slot unchanged.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-039** — Where `R` is 2 or higher, when `card.network` receives a `PAYMENT` that passes every application check of `rules-design.md` §3.4, it shall change the addressed LEDGER slot exactly as `rules-design.md` §5.6 prescribes.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-041** — Where `R` is 2 or higher, the slot bytes `card.network` writes for a `PAYMENT` shall be the same for any content of bytes `0..32` and `40..64` of the addressed slot.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-045** — Where `R` is 2 or higher, when `card.network` receives 43 `PAYMENT` records of 99,999,999 cents with ascending `payment_number` for one LEDGER slot that was all zero, `LEDGER.payments_window` shall be 4,299,999,957, a sum above `2^32`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-047** — Where `R` is 2 or higher, when `card.network` is called directly with a `PAYMENT` that fails an application check of `rules-design.md` §3.4, it shall return without a panic and with bytes `0..32` and `40..64` of the addressed slot unchanged.
 - [x] **NC-GYM-CARD-ENGINE-OPS-015** — The value `card.network` writes to `op_scratch[1]` shall be the same for any content of the addressed slot.
 
 ## Operators: `card.issuer`
@@ -51,8 +51,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-OPS-024** — `card.issuer` shall return `DROP` for every `ACCOUNT_OPEN`, `AUTH_RECORD` and `CLEARING` leg, whether or not the leg changed its slot.
 - [x] **NC-GYM-CARD-ENGINE-OPS-035** — When `card.issuer` receives a data record whose `category_code` names no record kind, it shall return `DROP`.
 - [x] **NC-GYM-CARD-ENGINE-OPS-036** — When `card.issuer` receives a data record whose `category_code` names no record kind, it shall leave every byte of the addressed slot unchanged.
-- [x] **NC-GYM-CARD-ENGINE-OPS-042** — When `card.issuer` receives a data record with `category_code` 5, it shall return `DROP`, at `R` = 1 and at `R` = 2.
-- [x] **NC-GYM-CARD-ENGINE-OPS-043** — When `card.issuer` receives a data record with `category_code` 5, it shall leave every byte of the addressed slot unchanged, at `R` = 1 and at `R` = 2.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-042** — When `card.issuer` receives a data record with `category_code` 5, it shall return `DROP`, at every `R`.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-043** — When `card.issuer` receives a data record with `category_code` 5, it shall leave every byte of the addressed slot unchanged, at every `R`.
 - [x] **NC-GYM-CARD-ENGINE-OPS-025** — The slot bytes `card.issuer` writes and the verdict it returns shall be the same for any content of bytes `32..64` of the addressed slot.
 - [x] **NC-GYM-CARD-ENGINE-OPS-026** — `card.issuer` shall leave bytes `32..64` of the addressed slot unchanged.
 
@@ -61,26 +61,27 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-OPS-027** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a record shall be the same for any value of `OpCtx.epoch_id`.
 - [x] **NC-GYM-CARD-ENGINE-OPS-034** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a record shall be the same whichever records the operator instance has handled before.
 - [x] **NC-GYM-CARD-ENGINE-OPS-028** — `card.edge`, `card.network` and `card.issuer` shall leave every byte of a record unchanged, except that `card.network` may write `op_scratch[1]`.
-- [x] **NC-GYM-CARD-ENGINE-OPS-044** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a data record whose `category_code` is not 5 shall be the same at `R` = 1 and at `R` = 2, given equal other run constants and equal slot content.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-044** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for a data record whose `category_code` is not 5 shall be the same at `R` = 1, at `R` = 2 and at `R` = 3, given equal other run constants and equal slot content.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-050** — The verdict and the writes of `card.edge`, `card.network` and `card.issuer` for any data record, a `PAYMENT` included, shall be the same at `R` = 2 and at `R` = 3, whatever the two late fee amounts are, given equal other run constants and equal slot content.
 - [x] **NC-GYM-CARD-ENGINE-OPS-029** — `card.edge`, `card.network` and `card.issuer` shall not override the default `apply_batch` of the engine's `Operator` trait.
 - [x] **NC-GYM-CARD-ENGINE-OPS-030** — `card.edge`, `card.network` and `card.issuer` shall compute every sum, difference and product that they store in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), which is 48 bits for `LEDGER.payments_window`, in debug and release builds alike.
 - [x] **NC-GYM-CARD-ENGINE-OPS-037** — `card.edge`, `card.network` and `card.issuer` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that no bound of a condition wraps.
 - [x] **NC-GYM-CARD-ENGINE-OPS-033** — `card.edge`, `card.network` and `card.issuer` shall not panic for any slot content and any data record that passes the host checks (`rules-design.md` §3.3), also when the operator is called directly and not behind `card.edge`.
 - [x] **NC-GYM-CARD-ENGINE-OPS-031** — `card.edge`, `card.network` and `card.issuer` shall allocate no heap memory while handling a record.
 - [x] **NC-GYM-CARD-ENGINE-OPS-032** — While ownership verification is on, a card-year pipeline run over any sequence of records shall report no ownership violation.
-- [x] **NC-GYM-CARD-ENGINE-OPS-048** — Where `R` is 2, when a CHECKPOINT commits after a `PAYMENT` that was taken, with no TICK between the two, the savepoint image shall hold `payments_window` and `payment_next` of the addressed LEDGER slot as `rules-design.md` §5.6 leaves them.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-048** — Where `R` is 2 or higher, when a CHECKPOINT commits after a `PAYMENT` that was taken, with no TICK between the two, the savepoint image shall hold `payments_window` and `payment_next` of the addressed LEDGER slot as `rules-design.md` §5.6 leaves them.
 
 ## Settlement: effect of a TICK
 
-- [x] **NC-GYM-CARD-ENGINE-TICK-001** — When the runtime calls `Settlement` with a TICK that is effective (`rules-design.md` §6.1), `Settlement` shall leave the slot table exactly as `rules-design.md` §6.1 to §6.5 prescribe for the TICK's `timestamp_ns` and the run constants, `R` among them.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-001** — When the runtime calls `Settlement` with a TICK that is effective (`rules-design.md` §6.1), `Settlement` shall leave the slot table exactly as `rules-design.md` §6.1 to §6.6 prescribe for the TICK's `timestamp_ns` and the run constants, `R` and, where `R` is 3, the two late fee amounts among them.
 - [x] **NC-GYM-CARD-ENGINE-TICK-002** — When the runtime calls `Settlement` with a TICK that is not effective (`rules-design.md` §6.1), `Settlement` shall change slot 0 as that section prescribes for an ignored TICK.
 - [x] **NC-GYM-CARD-ENGINE-TICK-003** — When the runtime calls `Settlement` with a TICK that is not effective (`rules-design.md` §6.1), `Settlement` shall leave every slot other than slot 0 unchanged.
 - [x] **NC-GYM-CARD-ENGINE-TICK-004** — If the WORLD slot holds a non-zero `run_tag` other than the run's `RUN_TAG` when a TICK is handled, then `Settlement` shall overwrite it with `RUN_TAG` and handle the TICK as if it had held `RUN_TAG`.
 - [x] **NC-GYM-CARD-ENGINE-TICK-005** — At an effective TICK, `Settlement` shall confirm and post every approval whose slot bytes make it due under `rules-design.md` §6.3, also when no record of the running process has addressed that approval; for a `Settlement` made by `assemble`, where since its last effective TICK only the operators, on records of its source, have changed the table.
-- [x] **NC-GYM-CARD-ENGINE-TICK-020** — Where `R` is 2, at an effective TICK, `Settlement` shall credit the `LEDGER.payments_window` of every account as `rules-design.md` §6.5 prescribes, also when no record of the running process has addressed that LEDGER slot.
-- [x] **NC-GYM-CARD-ENGINE-TICK-021** — Where `R` is 2, when `LEDGER.payments_window` of an account is 4,299,999,957 (above `2^32`) at an effective TICK, `Settlement` shall credit the account with that whole amount.
-- [x] **NC-GYM-CARD-ENGINE-TICK-022** — Where `R` is 2, when a table that no stream produces makes one closed day `d` both the `due_day` of an open account's last statement and, by `dom(d) = cycle_day`, the day of its next cycle close, with `cycles_closed` 1, `C` at least 2, `minimum_due` 2,500 on that statement, and `cycle_payments`, `payments_window` and `past_due` 0, `Settlement` shall, at an effective TICK that closes day `d` alone, set `flags` of the new statement to 1 (`PAST_DUE`), because the due test of a day comes before its cycle close.
-- [x] **NC-GYM-CARD-ENGINE-TICK-023** — Where `R` is 2, when an effective TICK closes the `due_day` of an account's last statement, `minimum_due` of that statement is 2,500, `cycle_payments` is 4,294,967,296 (`2^32`) and `past_due` is 0, `Settlement` shall leave `past_due` at 0.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-020** — Where `R` is 2 or higher, at an effective TICK, `Settlement` shall credit the `LEDGER.payments_window` of every account as `rules-design.md` §6.5 prescribes, also when no record of the running process has addressed that LEDGER slot.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-021** — Where `R` is 2 or higher, when `LEDGER.payments_window` of an account is 4,299,999,957 (above `2^32`) at an effective TICK, `Settlement` shall credit the account with that whole amount.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-022** — Where `R` is 2 or higher, when a table that no stream produces makes one closed day `d` both the `due_day` of an open account's last statement and, by `dom(d) = cycle_day`, the day of its next cycle close, with `cycles_closed` 1, `C` at least 2, `minimum_due` 2,500 on that statement, and `cycle_payments`, `payments_window` and `past_due` 0, `Settlement` shall, at an effective TICK that closes day `d` alone, set `flags` of the new statement to 1 (`PAST_DUE`), because the due test of a day comes before its cycle close.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-023** — Where `R` is 2 or higher, when an effective TICK closes the `due_day` of an account's last statement, `minimum_due` of that statement is 2,500, `cycle_payments` is 4,294,967,296 (`2^32`) and `past_due` is 0, `Settlement` shall leave `past_due` at 0.
 
 ## Settlement: determinism
 
@@ -94,10 +95,14 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-TICK-010** — Where `R` is 1, `Settlement` shall change no byte outside bytes `0..32` of the WORLD slot, bytes `2..4`, `8..24` and `28..32` of AUTH slots, bytes `0..28` of LEDGER slots, bytes `0..41` of STATEMENT slots, and bytes `48..51` and `52..64` of APPROVAL slots.
 - [x] **NC-GYM-CARD-ENGINE-TICK-018** — Where `R` is 2, `Settlement` shall change no byte outside bytes `0..32` of the WORLD slot, bytes `2..4`, `8..24` and `28..32` of AUTH slots, bytes `0..28`, `32..38` and `48..57` of LEDGER slots, bytes `0..42` and `44..56` of STATEMENT slots, and bytes `48..51` and `52..64` of APPROVAL slots.
 - [x] **NC-GYM-CARD-ENGINE-TICK-019** — Where `R` is 1, the bytes `Settlement` writes at a TICK shall be the same for any content of bytes `28..64` of LEDGER slots and bytes `41..64` of STATEMENT slots.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-024** — Where `R` is 3, `Settlement` shall change no byte outside bytes `0..32` of the WORLD slot, bytes `2..4`, `8..24` and `28..32` of AUTH slots, bytes `0..28`, `32..38`, `48..57` and `58..60` of LEDGER slots, bytes `0..56` of STATEMENT slots, and bytes `48..51` and `52..64` of APPROVAL slots.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-025** — Where `R` is 2, the bytes `Settlement` writes at a TICK shall be the same for any content of bytes `58..60` of LEDGER slots and bytes `42..44` of STATEMENT slots.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-026** — Where `R` is 3, when a table that no stream produces makes one closed day `d` both the `due_day` of an open account's last statement and, by `dom(d) = cycle_day`, the day of its next cycle close, with `cycles_closed` 1, `C` at least 2, `minimum_due` 2,500 and `late_fee` 0 on that statement, `cycle_payments`, `payments_window`, `past_due` and `cycle_late_fee` 0, and `LATE_FEE_FIRST` 2,000, `Settlement` shall, at an effective TICK that closes day `d` alone, set `late_fee` of the new statement to 2,000, because the late fee of a day comes before its cycle close.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-027** — Where `R` is 3, when a due test fails for an account whose last statement has a `minimum_due` of 4,294,967,295 and `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` are 65,535, `Settlement` shall set `cycle_late_fee` of the account to 65,535 without a panic.
 - [x] **NC-GYM-CARD-ENGINE-TICK-011** — If any account's AUTH slot does not satisfy `window_base <= window_next <= N` at an effective TICK, then `Settlement` shall panic, in debug and release builds alike.
 - [x] **NC-GYM-CARD-ENGINE-TICK-012** — If, at an effective TICK, `cycles_closed` of any account exceeds `C`, then `Settlement` shall panic before it writes any byte, in debug and release builds alike.
 - [x] **NC-GYM-CARD-ENGINE-TICK-014** — When `Settlement` panics on a TICK, every byte of the slot table shall be as it was before the call, except on the second check of `NC-GYM-CARD-ENGINE-SETTLE-076`.
-- [x] **NC-GYM-CARD-ENGINE-TICK-015** — `Settlement` shall not panic for any content of the slot table and any TICK, at `R` = 1 and at `R` = 2, except on the bounds of `NC-GYM-CARD-ENGINE-TICK-011` and `NC-GYM-CARD-ENGINE-TICK-012` and, in a build with debug assertions, on the two checks of `NC-GYM-CARD-ENGINE-SETTLE-076`.
+- [ ] **NC-GYM-CARD-ENGINE-TICK-015** — `Settlement` shall not panic for any content of the slot table and any TICK, at every `R`, except on the bounds of `NC-GYM-CARD-ENGINE-TICK-011` and `NC-GYM-CARD-ENGINE-TICK-012` and, in a build with debug assertions, on the two checks of `NC-GYM-CARD-ENGINE-SETTLE-076`.
 - [x] **NC-GYM-CARD-ENGINE-TICK-016** — `Settlement` shall compute every sum and difference that it stores in a slot field with two's complement wrapping at the width of that field (`NC-GYM-CARD-RULES-WIRE-021`), in debug and release builds alike.
 - [x] **NC-GYM-CARD-ENGINE-TICK-017** — `Settlement` shall evaluate every comparison and range condition on exact integers, in a width in which no operand or bound can overflow (`NC-GYM-CARD-RULES-WIRE-117`), so that `window_base + 16` with `AUTH.window_base` (`u16` at byte 2) = 65,530 is 65,546 and selects no request number below it.
 - [x] **NC-GYM-CARD-ENGINE-TICK-013** — `Settlement` shall allocate no heap memory while handling a TICK that does not end in a panic.
@@ -117,15 +122,32 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-SETTLE-078** — The source that `assemble` puts around the caller's shall return the records, counts, errors and sidecar offsets of the caller's source unchanged, and pass on every `seek` and `restore_sidecar`.
 - [x] **NC-GYM-CARD-ENGINE-SETTLE-079** — Noting slots and finding the approvals to visit shall allocate no heap memory after `assemble` has returned.
 
+## Settlement: what a late fee reads
+
+A due test *fails* when it sets `past_due` (`rules-design.md` §6.5). `v` is the account's `cycles_closed` at that moment.
+
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-080** — Where `R` is 3, when a due test of an account fails, the late fee that `Settlement` charges shall be the same for any content of the `late_fee` fields of the account's statements with a cycle index below `v − 6`.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-081** — Where `R` is 3, when a due test of an account fails, the late fee that `Settlement` charges shall be the same for any content of the statements of other accounts.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-082** — Where `R` is 3, when a due test of an account fails, the late fee that `Settlement` charges shall be the same for any content of the account's statements with a cycle index of `v` or above, which are not yet cut.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-083** — Where `R` is 3, when a due test of an account passes in a step that closes no cycle of it, the bytes that `Settlement` writes into the account's LEDGER and AUTH slots shall be the same for any content of the account's statements but the last one.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-084** — Where `R` is 3, when a due test of an account fails, `Settlement` shall charge the late fee of `rules-design.md` §6.6 also when no record of the running process has addressed a slot of that account.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-085** — Where `R` is 3, when a run is resumed from a savepoint image committed between a late fee and a later failed due test of the same account, `Settlement` shall charge for the later one the late fee that an uninterrupted run charges.
+- [ ] **NC-GYM-CARD-ENGINE-SETTLE-086** — Where `R` is 3, an effective TICK shall make `Settlement` visit exactly the approvals that it visits at `R` = 2, given the same ingress records.
+
 ## The rules version of a run
 
 - [x] **NC-GYM-CARD-ENGINE-RUN-143** — `assemble` shall give the operators and `Settlement` as `R` the value of the line `rules_version` of the `Manifest` it is given.
-- [x] **NC-GYM-CARD-ENGINE-RUN-144** — When the rules version in `ingress.manifest` is 1 or 2 and no start check fails, `start` shall run the stream with that version as `R`.
-- [x] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.
-- [x] **NC-GYM-CARD-ENGINE-RUN-146** — If `run_constants` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65).
-- [x] **NC-GYM-CARD-ENGINE-RUN-149** — If `run_constants` is given a `Manifest` with a run parameter or a derived `slot_count` that `rules-design.md` §2 does not accept, then it shall return `CARD-E-MANIFEST` (exit code 65).
-- [x] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version` and the lines that rules version 2 adds (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
-- [x] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-144** — When the rules version in `ingress.manifest` is 1, 2 or 3 and no start check fails, `start` shall run the stream with that version as `R`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is none of 1, 2 and 3, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-146** — If `run_constants` is given a `Manifest` whose rules version is none of 1, 2 and 3, then it shall return `CARD-E-MANIFEST` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-149** — If `run_constants` is given a `Manifest` with a run parameter or a derived `slot_count` that `rules-design.md` §2 does not accept, then it shall return `CARD-E-MANIFEST` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version` and the lines that the higher of the two versions adds (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is none of 1, 2 and 3, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-200** — Where `R` is 3, `assemble` shall give `Settlement` as `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` the values of the lines `late_fee_first` and `late_fee_repeat` of the `Manifest` it is given.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-201** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose rules version 3 manifest differs from the given one only in the line `late_fee_first` or `late_fee_repeat`, then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-202** — If `RunConstants::new` is given parameters with `R` = 3 and a `late_fee_first` or `late_fee_repeat` above 65,535, then it shall refuse them, naming the parameter `LATE_FEE_FIRST` or `LATE_FEE_REPEAT`; the refusal of `R` and of every parameter before it in the order of `engine-design.md` §5.1 comes first, that of `LATE_FEE_FIRST` before that of `LATE_FEE_REPEAT`, and both before those of `RUN_TAG` and `slot_count`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-203** — Where `R` is 1 or 2, `RunConstants::new` shall accept parameters with any values of `late_fee_first` and `late_fee_repeat`, those above 65,535 included, when it would accept them with 0 in both.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-204** — Where `R` is 1 or 2, `RunConstants::late_fees` shall return `None`, whatever values the parameters hold.
 
 ## Assembly: `assemble`
 
@@ -133,7 +155,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-002** — `assemble` shall set the pipeline's `slot_count` to the value `rules-design.md` §2.4 derives from the parameters of the parsed manifest it is given.
 - [x] **NC-GYM-CARD-ENGINE-RUN-003** — `assemble` shall give operators and `Settlement` the values of `A`, `START_DAY`, `DAYS`, `N`, `I` and `RUN_TAG` of the `Manifest` it is given.
 - [x] **NC-GYM-CARD-ENGINE-RUN-098** — `assemble` shall give `Settlement` as `C` the number of calendar months the manifest's dates touch (`rules-design.md` §2.1), whatever the manifest's line `statements_per_account` says.
-- [x] **NC-GYM-CARD-ENGINE-RUN-004** — No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` or `RUN_TAG`.
+- [ ] **NC-GYM-CARD-ENGINE-RUN-004** — No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `C` or `RUN_TAG`.
 - [x] **NC-GYM-CARD-ENGINE-RUN-005** — `RUN_TAG` shall be the first 8 bytes of the SHA-256 of the manifest file's bytes, read as a little-endian `u64`, when that value is not 0.
 - [x] **NC-GYM-CARD-ENGINE-RUN-006** — If the first 8 bytes of the SHA-256 of the manifest file's bytes are all zero, then `RUN_TAG` shall be 1.
 - [x] **NC-GYM-CARD-ENGINE-RUN-007** — `assemble` shall accept each of the partitions `3`, `2,1`, `1,2` and `1,1,1`.
@@ -183,8 +205,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-034** — If `ingress.bin` does not exist in the run directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
 - [x] **NC-GYM-CARD-ENGINE-RUN-106** — `start` shall open `ingress.manifest` and then `ingress.bin` before it judges the content of either, so that a failure to open one of them, a directory at its path included, takes precedence over a manifest it would refuse.
 - [x] **NC-GYM-CARD-ENGINE-RUN-035** — If the manifest reader of module `world` refuses the bytes of `ingress.manifest` as not following the grammar of `world-design.md` §6, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
-- [x] **NC-GYM-CARD-ENGINE-RUN-036** — If the rules version in `ingress.manifest` is neither 1 nor 2, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
-- [x] **NC-GYM-CARD-ENGINE-RUN-037** — If a run parameter in `ingress.manifest` is outside the values `rules-design.md` §2 accepts, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-036** — If the rules version in `ingress.manifest` is none of 1, 2 and 3, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [ ] **NC-GYM-CARD-ENGINE-RUN-037** — If a run parameter in `ingress.manifest` is outside the values `rules-design.md` §2 accepts, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-038** — If the line `slot_count` or `statements_per_account` of `ingress.manifest` differs from the value `rules-design.md` §2.4 and §2.1 derive from the parameters in the same file, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-039** — If the length of `ingress.bin` differs from the length in `ingress.manifest`, then `start` shall refuse with `CARD-E-INGRESS-MISMATCH` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-040** — If the SHA-256 of `ingress.bin` differs from the one in `ingress.manifest`, then `start` shall refuse with `CARD-E-INGRESS-MISMATCH` (exit code 65).
