@@ -10,7 +10,6 @@ mod expected;
 
 // @spec NC-GYM-CARD-WORLD-052
 #[test]
-#[ignore = "needs lanes oracle-intake, oracle-settle"]
 fn the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one() {
     let p = WorldParams { end_date: small().start_date + 35, issuers: 3, ..small() }; // two months: C = 2
     let mut oracle = OracleModel::new(&p).unwrap();
@@ -31,7 +30,6 @@ fn the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one() {
 
 // @spec NC-GYM-CARD-WORLD-207
 #[test]
-#[ignore = "needs lane oracle-intake"]
 fn parameters_the_oracle_refuses_are_a_disagreement_inside_the_program() {
     for p in [WorldParams { accounts: 0, ..small() }, WorldParams { issuers: 65_536, ..small() }] {
         assert_eq!(OracleModel::new(&p).err().map(|e| e.exit), Some(70));

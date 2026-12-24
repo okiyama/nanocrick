@@ -1,10 +1,10 @@
 // lane: world-gen
 //! `generate` (`world-design.md` §4, §5, §11).
 
+use super::draw::{Concern, Draws};
 use super::files::{inspect_target, write_manifest, Files, OsFiles, StreamWriter, Target};
 use super::population::{account, merchant, Account, Merchant};
 use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, DAY_MS};
-use super::draw::{Concern, Draws};
 use super::{Derivation, Kind, Manifest, OracleModel, RecordCounts, ReferenceModel, WorldCounts, WorldError, WorldParams};
 use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, tick, to_bytes};
 use crate::wire::{Leg, RunConstants, RunParams, RULES_VERSION};

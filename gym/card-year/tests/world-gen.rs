@@ -412,7 +412,6 @@ fn every_field_and_payload_byte_the_rules_list_as_zero_is_zero() {
 
 // @spec NC-GYM-CARD-WORLD-052
 #[test]
-#[ignore = "needs lanes oracle-intake, oracle-settle"]
 fn generate_is_generate_with_and_a_new_oracle_each_time() {
     let p = small();
     let by_hand = fresh("oracle-by-hand");
@@ -477,7 +476,6 @@ ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b
 
 // @spec NC-GYM-CARD-WORLD-213
 #[test]
-#[ignore = "needs lanes oracle-intake, oracle-settle"]
 fn the_default_world_has_the_manifest_the_design_prints() {
     let dir = fresh("default-world");
     generate(&WorldParams::slice(), &dir).unwrap();
@@ -515,7 +513,6 @@ fn reference() -> WorldParams {
 
 // @spec NC-GYM-CARD-WORLD-023
 #[test]
-#[ignore = "needs lanes oracle-intake, oracle-settle"]
 fn the_reference_stream_has_the_digest_held_for_this_generator_version() {
     let manifest = generate(&reference(), &fresh("reference")).unwrap();
     assert_eq!(manifest.records.total, 1_358);
@@ -524,7 +521,7 @@ fn the_reference_stream_has_the_digest_held_for_this_generator_version() {
 
 // @spec NC-GYM-CARD-WORLD-206
 #[test]
-#[ignore = "needs lanes oracle-intake, oracle-settle, world-mutate; then enter its digest"]
+#[ignore = "needs lane world-mutate; then enter its digest"]
 fn the_reference_stream_with_every_mutation_once_has_the_digest_held_for_this_generator_version() {
     let (base, dir) = (fresh("reference-base"), fresh("reference-mutated"));
     generate(&reference(), &base).unwrap();

@@ -246,7 +246,6 @@ const W16: Finding = (16, None);
 
 // @spec NC-GYM-CARD-WORLD-106
 #[test]
-#[ignore = "needs lanes oracle-intake, oracle-settle"]
 fn a_generated_stream_breaks_no_property_for_several_seeds_periods_and_date_ranges() {
     for (i, (seed, period, start, end)) in
         [(1, 3_600, "2028-01-01", "2028-01-04"), (2, 86_400, "2028-02-27", "2028-03-02"), (3, 43_200, "2028-12-31", "2028-12-31")].iter().enumerate()

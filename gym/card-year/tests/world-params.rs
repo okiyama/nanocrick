@@ -1273,7 +1273,6 @@ fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_ch
 
 // @spec NC-GYM-CARD-WORLD-213
 #[test]
-#[ignore = "needs lanes world-gen, oracle-intake, oracle-settle"]
 fn generating_the_slice_writes_the_printed_manifest() {
     let dir = scratch("slice");
     generate(&WorldParams::slice(), &dir).unwrap();
@@ -1282,7 +1281,6 @@ fn generating_the_slice_writes_the_printed_manifest() {
 
 // @spec NC-GYM-CARD-WORLD-222
 #[test]
-#[ignore = "needs lanes world-gen, oracle-intake, oracle-settle"]
 fn the_expected_approvals_are_the_egress_records_the_oracle_gives_for_the_finished_file() {
     let dir = scratch("egress");
     // Low limits, so that some requests are declined.
