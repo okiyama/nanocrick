@@ -1,6 +1,7 @@
 // lane: proof-check
 //! `card-year check` (`proof-design.md` §2, §8).
 
+use super::report_cmd::manifest_file;
 use super::args::{CheckArgs, ImageSource};
 use super::check::{check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, PaymentNote};
 use super::image::{check_belongs, newest, Image, RunTag, UNTAGGED};
@@ -117,7 +118,7 @@ pub fn check(args: &CheckArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofE
     match &args.source {
         ImageSource::Dir(dir) => check_dir(dir, args.previous.as_deref(), out),
         ImageSource::Image { image, manifest } => {
-            let manifest = Manifest::read(manifest)?;
+            let manifest = manifest_file(manifest)?;
             let constants = run_constants(&manifest)?;
             let checked = named(image)?;
             accept(&checked, &manifest, image, out)?;
