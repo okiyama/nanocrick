@@ -650,8 +650,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 - [x] **NC-GYM-CARD-PROOF-301** — `card-year attack engine` shall make its raw runs with `assemble` alone, without `start`, `check_images` or a check of `card-year run`, and those that need a process of their own with `card-year life --raw`.
 - [x] **NC-GYM-CARD-PROOF-302** — `card-year attack engine` shall make its guarded runs with `card-year run`.
-- [x] **NC-GYM-CARD-PROOF-303** — `card-year attack engine` shall take `short` as the base of its attacks, and `hostile-short` for those that damage the DLQ.
-- [x] **NC-GYM-CARD-PROOF-495** — `card-year attack engine` shall write the manifest of every altered stream with `manifest_for_edited` and the record counts of the base.
+- [ ] **NC-GYM-CARD-PROOF-303** — `card-year attack engine` shall take `short` as the base of its attacks on a table of rules version 1, and `hostile-short` for those of them that damage the DLQ.
+- [ ] **NC-GYM-CARD-PROOF-924** — `card-year attack engine` shall take the streams of payment cases P1 and P2 as the base of its attacks on a table of rules version 2, and `hostile-payments` for the one that damages a dead-lettered PAYMENT in the DLQ.
+- [ ] **NC-GYM-CARD-PROOF-495** — `card-year attack engine` shall write the manifest of every altered stream of a fixture with `manifest_for_edited` and the record counts of the base.
 - [x] **NC-GYM-CARD-PROOF-496** — When `card-year attack engine` requires `card-year run` to refuse with exit 65, it shall also require the code name of the refusal.
 - [x] **NC-GYM-CARD-PROOF-304** — When a savepoint is resumed over an edited stream that differs from the first only in amounts, on both sides of the cursor, `card-year attack engine` shall require `card-year run` to exit 65 with `CARD-E-IMAGE-FOREIGN` and every file unchanged.
 - [x] **NC-GYM-CARD-PROOF-305** — When a savepoint is resumed in a raw run over an edited stream that differs from the first only in amounts, on both sides of the cursor, `card-year attack engine` shall require success with the slots, egress and DLQ that the oracle, given the second manifest's run tag, predicts for the first stream's records before the cursor followed by the second's from the cursor on.
@@ -711,6 +712,10 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-651** — When the only image of a run directory is a committed one whose `epoch_id` was changed to 0 and whose header CRC was recomputed, `card-year attack engine` shall require the raw run to resume from it and to end with the reference's egress, DLQ and slots.
 - [x] **NC-GYM-CARD-PROOF-652** — When the only image of a run directory is a committed one whose `epoch_id` was changed to 0, whose `ingress_record_offset` was moved to directly after the next approved `AUTH_DECIDE` and whose header CRC was recomputed, `card-year attack engine` shall require the raw run to return success without that record in egress.
 - [x] **NC-GYM-CARD-PROOF-653** — When the only image of a run directory has `epoch_id` 0 and a valid header CRC, with its ingress offset moved or not, `card-year attack engine` shall require `card-year run` to exit 65 with `CARD-E-IMAGE-FOREIGN` and every file unchanged.
+- [ ] **NC-GYM-CARD-PROOF-920** — When the only image of a run directory over a version-2 stream has `epoch_id` 0, a valid header CRC and an `ingress_record_offset` moved to directly after the next PAYMENT, `card-year attack engine` shall require the raw run to return success with both sinks of an undisturbed run, that payment on no statement and in no ledger, and the account's next statement marked past due.
+- [ ] **NC-GYM-CARD-PROOF-921** — When the only image of a run directory over a version-2 stream has `epoch_id` 0, a valid header CRC and an `ingress_record_offset` moved back to directly before a PAYMENT that the image already holds, `card-year attack engine` shall require the raw run to resume at that offset and to end with the egress, DLQ and slots of an undisturbed run.
+- [ ] **NC-GYM-CARD-PROOF-922** — When an image that holds an uncredited payment is resumed in a raw run over an edited stream that differs from the first only in the amounts of payments, `card-year attack engine` shall require both sinks to equal those of the edited stream alone and the ledgers and statements to differ from those of the edited stream alone.
+- [ ] **NC-GYM-CARD-PROOF-923** — When the final CHECKPOINT is removed from a version-2 stream whose only data record after its last remaining CHECKPOINT is a PAYMENT, `card-year attack engine` shall require the raw run to return success with an export that lacks the payment and counts exactly the records in egress and in the DLQ.
 
 ## 6. Lost writes, external kills, mutants, measurements, evidence, tiers
 
@@ -750,7 +755,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 
 ### Kills from outside
 
-- [x] **NC-GYM-CARD-PROOF-359** — `card-year attack external` shall make, at every scale, two runs over each of `hostile` and `dense` with 10 planned kills each.
+- [ ] **NC-GYM-CARD-PROOF-359** — `card-year attack external` shall make, at every scale, two runs over each of `hostile`, `dense`, `payments`, `hostile-payments` and the stream `calendar` of `card-year attack oracle`, with 10 planned kills each.
 - [x] **NC-GYM-CARD-PROOF-360** — When `card-year attack external` runs, it shall send `SIGKILL` to the life's process group from another process after a seeded delay from the life's start, at least 0 and below the measured duration of the uninterrupted run.
 - [x] **NC-GYM-CARD-PROOF-361** — If a kill of `card-year attack external` finds that the life has already ended with exit status 0, then the suite shall not count the kill as landed, remove every file of the run directory but the ingress and its manifest, and draw another.
 - [x] **NC-GYM-CARD-PROOF-362** — If a run of `card-year attack external` has drawn ten times its planned number of kills without landing the planned number, then the suite shall fail.
@@ -761,6 +766,11 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-367** — When the planned kills of a run of `card-year attack external` have landed, the suite shall require one further life to reach END_OF_STREAM with the digest of the uninterrupted run.
 - [x] **NC-GYM-CARD-PROOF-368** — When `card-year attack external` prints its result, it shall contain the words `not replayable`.
 - [x] **NC-GYM-CARD-PROOF-369** — If a run of `card-year attack external` fails, then the suite shall keep its run directory.
+- [ ] **NC-GYM-CARD-PROOF-915** — `card-year attack external` shall make, at every scale, one further run over each of its streams that goes on killing lives until a kill has ended one that started with a valid image on disk before that life recorded the end of its restore in `epochs.tsv`.
+- [ ] **NC-GYM-CARD-PROOF-916** — If a further run of `card-year attack external` has drawn 100 kills without one that ended a life that started with a valid image on disk before that life recorded the end of its restore, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-917** — When a kill of `card-year attack external` has ended a life that started with a valid image on disk before that life recorded the end of its restore, the suite shall require the newest valid image to be of the same epoch as before that life.
+- [ ] **NC-GYM-CARD-PROOF-918** — If a run of `card-year attack external` compared fewer resume points than its landed kills less the lives that the next kill ended before they recorded the end of their restore, fewer surviving headers than kills that left a valid image, or fewer first epochs than lives after a landed kill that committed one, then the suite shall fail.
+- [ ] **NC-GYM-CARD-PROOF-919** — If `card-year attack external` compared, over its streams of one rules version, fewer resume points than a quarter of the kills planned for its two runs of 10 kills over each of these streams, fewer surviving headers than half of these kills, or fewer first epochs than a quarter of those planned over streams with more than 10 epochs, then the suite shall fail.
 
 ### Mutants
 

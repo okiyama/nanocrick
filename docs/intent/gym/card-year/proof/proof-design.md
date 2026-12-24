@@ -48,7 +48,7 @@ Principles:
 | `matrix`, `determinism` | Topology matrix (§7); repeated runs (§11.1) |
 | `check` | Evaluation of the invariants over images (§8) |
 | `compare` | Comparison with the oracle, disagreement report (§9) |
-| `engine_attacks` | Attacks that need no payment rule (§10) |
+| `engine_attacks` | Attacks on the bare engine and on `card-year run`, with and without payments (§10) |
 | `mutants` | Mutation runner (§11.2) |
 | `measure` | Measurements P1 to P6 (§12.3) |
 
@@ -276,8 +276,8 @@ Version-2 streams have neither goldens nor texts. The oracle judges them at ever
 | `invariants` | `golden`, `hostile`, `payments`, `hostile-payments`; one killed run of `hostile-short` | each `hostile-<kind>` and `hostile-payments-<kind>`, `dense` | `slice` |
 | `oracle` | `short`, `hostile-short`, `golden`, `hostile`, `dense`, `payments`, `hostile-payments`, every barrier; the payment cases and `calendar` (§9.3); `golden` and P0 at both rules versions | each `hostile-<kind>` and `hostile-payments-<kind>`, `dense-hostile`; `slice`, last barrier | `slice`, every barrier; ten more seeds each of `golden` and `payments` |
 | `determinism` | `short`, `hostile-short`, `payments`; `hostile-short` in the partition `1,1,1` as well | `golden` | `slice` |
-| `engine` | `short`, `hostile-short` for the DLQ halves, the same at every scale | — | — |
-| `external` | `hostile`, `dense`, the same at every scale; not part of `all` | — | — |
+| `engine` | `short`, `hostile-short` for the DLQ halves; for the attacks on payments the streams of payment cases P1 and P2 (§9.3) and `hostile-payments`; the same at every scale | — | — |
+| `external` | `hostile`, `dense`, `payments`, `hostile-payments`, `calendar` (§9.3), the same at every scale; not part of `all` | — | — |
 | `mutants` | — | — | the workspace |
 
 ## 4. The digest
@@ -547,12 +547,29 @@ The lives start from copies of run directories that `card-year life --stop-at-ep
 
 ### 5.7 Kills from outside (`attack external`)
 
-The probe can only kill at a seam. This suite kills the process group from outside, so kills also land inside operators, settlement and hashing. It makes two runs over each of its streams with 10 planned kills each. The delay from the start of a life is drawn between 0 and the measured duration of an uninterrupted run. The delays are seeded; where they land is not. The output labels the suite **not replayable**.
+The probe can only kill at a seam. This suite kills the process group from outside, so kills also land inside operators, settlement and hashing. Its streams are `hostile` and `dense` of rules version 1 and `payments`, `hostile-payments` and `calendar` (§9.3) of version 2. It makes two runs over each with 10 planned kills each. The delay from the start of a life is drawn between 0 and the measured duration of an uninterrupted run. The delays are seeded; where they land is not. The output labels the suite **not replayable**.
 
 - A kill that arrives after the life ended with exit status 0 did not land. That life has finished the stream, so nothing would be left for the next one: the suite empties the run directory except for the stream and goes on with another draw. Kills that landed before stay counted. A life that ended in any other way before its kill fails the run. A run also fails after ten times its planned number of draws.
 - There is no planned instant and no predicted survivor. The parent reads the survivor from the images after each kill and applies checks 3, 4 and 5 of §5.5 to it.
 - At least one kill per run must land after the first commit. After the planned kills one more life must reach END_OF_STREAM with the reference digest.
 - On a failure the run directory is kept, and the break is worked down to a plan that replays, or recorded as not reduced.
+
+**The run that cuts a restore short.** A delay drawn over a whole run seldom falls into the restore of a restarted life, and the slower the disk, the more seldom, because commits then fill the run. Over each stream the suite therefore makes one more run, `<stream>-restore`, which plans a single thing: a kill that *cuts a restore short*. That is a kill that ends a life which started with a valid image on disk, before the life wrote the `life` line with which the probe marks the end of its restore. The run draws its delays as the others do until a kill leaves an image. From then on, each draw against a life that starts from an image has half the bound of the one before, so the kills move towards the start of the life until one comes early enough. A life that finishes first empties the directory, and the next draws have the whole bound again until there is an image; the halving then goes on where it was. The run fails after 100 draws. The survivor after such a kill has to be the one before it, because a life that has not finished its restore has committed nothing; without this check a restore that destroyed the newest image would look like an older survivor. The finishing life then resumes at that survivor and ends with the reference digest. All other checks hold in this run as in the others.
+
+The parent sees only that the `life` line is missing. It cannot tell the engine's restore from what a life does before it, the start of the process and the checks of `start`, which read the ingress and both images. Kills inside the restore by construction are those of the class `restore` (§5.3) and the second kills of §5.6.
+
+**Floors.** The three checks taken from §5.5 have a condition, and how often it holds depends on where the kills land. Two rules bound the counts, both for each rules version by itself, so that many checks over one version cannot stand in for few over the other.
+
+1. *Nothing is skipped.* Every landed kill is followed by exactly one life. The run counts what happened apart from what it checked, and each check has to have been made as often as that count says: the resume point once for each landed kill, less the lives that the next kill ended before their restore was complete; the surviving header once for each kill that left a valid image; the first epoch once for each life after a landed kill that committed one. A single check left out fails the suite.
+2. *Enough happened.* The first rule is also met by a suite in which hardly any condition ever held. So each check has a constant floor, a share of the planned kills:
+
+| Check | Share | Version 1 | Version 2 | Why this share |
+|---|---|---|---|---|
+| Resume point | a quarter of the planned kills | 10 of 40 | 15 of 60 | The next life may be killed before its restore is complete. In a short run over a fast disk that part of a life is large |
+| Surviving header | half of the planned kills | 20 of 40 | 30 of 60 | It is missing only for kills before the first commit, at the start of a run or after a directory was emptied |
+| First epoch after the survivor | a quarter of the kills planned over streams with more than 10 epochs | 5 of 20 | 15 of 60 | The life must also live to its first commit. `dense` has four epochs, so many of its lives start from the last or die within its one large window, and it is not counted on |
+
+The kills of the runs `<stream>-restore` are not planned ones, except for the one that cuts the restore short, and add nothing to these shares. The checks made in them do count. The numbers are the same at every scale, because the suite makes the same runs at every scale; only the build and so the speed differ, and no floor rests on either. Checks without a condition have their number of runs as the floor: the planned kills landed and one of them after the first commit, once for each run with planned kills; a restore cut short and its survivor unchanged, once for each run `<stream>-restore`; the reference digest, once for each run of either kind.
 
 ## 6. Simulator sweeps (`attack sim`, `attack power`)
 
@@ -860,7 +877,7 @@ A cycle day of 1 to 5 has its due day in the month of the cut, and all four lie 
 
 **Both rules versions.** A stream without payments must run alike under both, but for the minimum and the marks (`NC-GYM-CARD-RULES-WIRE-125`). The suite runs the same record bytes under a manifest of each version, for `golden` and for P0, through the pipeline and through the oracle. P0 is there because it is certain to be marked past due at version 2. The pipeline takes the version from the manifest and the run tag from the manifest's hash, so there the two tables differ in `WORLD.run_tag` as well. The oracle is given one tag for both. For the same reason every comparison of two different streams in this section leaves the tag out.
 
-## 10. Engine attacks that need no payment rule (`attack engine`)
+## 10. Engine attacks (`attack engine`)
 
 Each attack runs twice. **Raw** calls `assemble` alone, without the engine leaf's start checks and without this leaf's guard, and records what the engine does. **Guarded** is `card-year run`, which goes through `start`. A raw run that has to be a process of its own is `card-year life --raw`. The raw expectation is asserted too, so a later engine fix turns the test red and the entry in `BREAKS.md` is revisited.
 
@@ -890,6 +907,36 @@ An altered stream here is an edit whose manifest the world leaf writes with the 
 `SIGKILL` of a pipeline with a tick handler on an application profile is what every kill of §5 is, with the `tick` class aimed at the handler itself. The directory entries of the sinks are attacked in the model of §6.4.
 
 Each behaviour of the engine that this table shows to be unsafe on its own (N1 to N4, N9 to N13, and the sinks' names of §6.4) has an entry in `BREAKS.md` with the class `engine`, its command and its seed, and a request in §16 or in `../engine/engine-design.md` §8. This leaf does not change `crates/`.
+
+### 10.1 The attacks on a table with payments
+
+A commit, a restore and the start checks do not look at what a slot means, so most rows above show on a version-2 table what they show on a version-1 table. A row is made again only where payments change what can be seen. They change three things. An accepted payment is in neither sink, so an error in it shows in the table alone. A payment waits in the ledger from its intake to the next settlement step, so an image can hold money that is not yet credited. And a payment carries a number, so one that is read twice can be told from a second one.
+
+The streams are those of payment cases P1 and P2 (§9.3), whose right values are worked out by hand, and `hostile-payments` for the DLQ. In P1 the payment of 2,500 stands directly before the TICK of 25 January 00:00, in P2 directly after it and before its CHECKPOINT. `card-year attack engine` writes the streams of P1 and P2, also in an altered form, as `attack oracle` does: as edits of an empty stream, with the counts of the file.
+
+| Case | Attack | Raw engine | Guarded: required outcome |
+|---|---|---|---|
+| `n1-payment` | P2 with a further payment of 1,000, number 1, in the window that ends 26 January 12:00. The second stream has other amounts in both, 1,000 and 500. Resume the first's image of epoch 25, in which the payment of 2,500 is waiting, over the second | Success, with what the oracle predicts for the first stream up to the cursor continued by the second: 2,500 credited, which the second stream does not hold. Both sinks are byte for byte those of the second stream alone. In N1 the sinks give the mixture away; here only the table does | As N1 |
+| `n2-payment` | Flip a bit in the amount of a dead-lettered PAYMENT in the committed part of the DLQ of `hostile-payments` | Success; the damage stays. The dead letter is the only trace of a refused payment, since neither egress nor a slot shows it | As N2: exit 0, another digest, and `compare` names the record |
+| `n8-payment` | P1 with a further payment, number 1, in the last window of the range, and without the final CHECKPOINT | Success. Both sinks have exactly the lengths that the export counts, and the export lacks the payment. In N8(a) egress runs ahead of the export; here nothing the run leaves shows that a record was lost | As N8(a) |
+| `n13-skip` | P1. As N13(b), with the image of epoch 24 and the offset directly after the PAYMENT | Resumes there and returns success. Both sinks are those of the undisturbed run. The payment is on no statement, and the statement of 2 February is marked past due. The jump also leaves out TICKs of 24 January, but not the one of 25 January 00:00, which makes the due test | As N13 |
+| `n13-repeat` | P2. As N13, with the image of epoch 25 and the offset moved back to directly before the PAYMENT, which that image already holds | Resumes there and returns success with the outputs of the undisturbed run: the number of the payment is below `payment_next`, so it has no effect the second time, and the CHECKPOINT read again commits epoch 25 again | As N13 |
+
+`n13-repeat` goes back over the payment and the CHECKPOINT and over nothing else. Going back over a TICK would show in `ticks_ignored`, and that is no question of payments.
+
+Not made again, because the case would repeat itself:
+
+- **N3**: the engine decides on a forged epoch from the CHECKPOINT and its header alone; no slot is read.
+- **N4**: without images the engine starts from an empty table, whatever the lost one held.
+- **N5**: the image that remains is restored whole. An image with a waiting payment is resumed by `P2-uncredited` (§5.5) and by the stopped runs of §9.3.
+- **N6**: the refusal compares the size of the table and its profile before a slot is read.
+- **N7**: the engine compares the length of a sink and reads no record of it.
+- **N8(b)**: the refusal rests on the length of the ingress. That the complete records before the cut are applied is the same for each kind.
+- **N9**: a PAYMENT without its CRC is one of the rejected cases of §9.3, held to the oracle and to `card-year run`. A TICK that goes back is ignored before settlement looks at a ledger.
+- **N10**: what follows the inserted record is not read, so its kind has no effect.
+- **N11**: the locks know no table, and two bare processes damage the sinks, in which no accepted payment stands.
+- **N12**: the refusal rests on the run tag in the WORLD slot, which only the first TICK writes, whatever intake has put into a ledger before it.
+- **N2 on egress, and N2 with zeros**: egress holds no payment, and zeros take away every record alike.
 
 ## 11. Attacks on the suite itself
 
@@ -1013,13 +1060,14 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 
 | Id | Claim | Attacks |
 |---|---|---|
-| R1 | A run killed with `kill -9` at any point and resumed gives byte-identical egress, dead letters and export, which holds every statement and decision | §5 (seeded, exhaustive, external), §6.1 |
+| R1 | A run killed with `kill -9` at any point and resumed gives byte-identical egress, dead letters and export, which holds every statement and decision | §5 (seeded, exhaustive, and from outside over streams of both rules versions), §6.1 |
 | R1, in part | Two processes cannot run one directory at once | N11 |
 | R2 | Under faults in the savepoint pair, a run resumes from the newest valid image, refuses when none is valid, and never continues from a damaged one | §6.1, §6.2, §6.4, N4, N5, N13 |
 | R3 | Output does not depend on stage partition, batch size or ring capacity, up to windows larger than the largest batch and ring of §7 | §7, §6.3, and a new topology for every life in §5 |
 | R5 | Money is conserved, per account, at every barrier, payments included | §8, §9 |
 | R7 | Every approval ends in at most one final state and never leaves it, for the message kinds the rules define | V18 in §8, §9 over `hostile` |
-| R8, in part | A payment is credited exactly once, by the step that ends its window; each statement asks for the minimum of the rules leaf; an account is marked past due exactly when the credits have not reached that minimum by the step that closes the due day | §9 over `payments` and `hostile-payments`; the cases and `calendar` of §9.3, for every cycle day and each branch of the minimum but its upper bound; V19 to V23 in §8; kills over both streams in §5 |
+| R8, in part | A payment is credited exactly once, by the step that ends its window; each statement asks for the minimum of the rules leaf; an account is marked past due exactly when the credits have not reached that minimum by the step that closes the due day | §9 over `payments` and `hostile-payments`; the cases and `calendar` of §9.3, for every cycle day and each branch of the minimum but its upper bound; V19 to V23 in §8; kills over both streams in §5, from outside also over `calendar` (§5.7) |
+| R8, in part | `card-year run` refuses an image that would lose, repeat or import a payment: one whose offset was moved past or back before a PAYMENT with its epoch set to 0, and one with a waiting payment from a run of a stream with other amounts | `n13-skip`, `n13-repeat` and `n1-payment` in §10.1 |
 | R9 | One seed gives one output | §11.1 |
 | R10 | A malformed record of the kinds the mutations produce reaches the dead letters with the right reason, in order, without a crash | §9 over `hostile`, N3, N9 |
 | R11 | Year rollover, 29 February, and more than one statement per account | `calendar` in §9.3 and `payments` in §3 at every scale; `year` under kills, and against the oracle at its last barrier, at the scale `long` only |
@@ -1052,7 +1100,9 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | A returned, reversed or disputed payment | The rules define none |
 | — | The upper bound of the minimum, 99,999,999 cents | No stream reaches a balance near 10,000,000,000 cents. The tests of the rules leaf's value table call the two settlement functions directly |
 | — | More than 65,535 payments of one account | The rules end the numbers there; P12 shows the last one. Nothing tests what an operator should do next |
-| — | Payment fields under storage faults, lost writes, the engine attacks and kills from outside | The suites `barriers`, `sim`, `power`, `engine` (N13 included) and `external` run no stream of rules version 2. A commit does not look at what a slot means, but these suites do not show it for these fields. Version 2 is attacked by the seeded kills, the oracle at every barrier, the payment cases and the invariants |
+| — | Payment fields under storage faults and lost writes | The suites `barriers`, `sim` and `power` run no stream of rules version 2. A commit does not look at what a slot means, but these suites do not show it for these fields. Version 2 is attacked by the seeded kills, the kills from outside, the engine attacks of §10.1, the oracle at every barrier, the payment cases and the invariants |
+| — | A kill from outside lands while a payment is waiting, or inside the engine's own restore | Not known. The parent sees the images and `epochs.tsv` and not the instant within an interval or a start. `attack external` shows that kills over streams with payments are survived, and that one kill for each stream came before the end of a restore; which part of that life it met is open (§5.7) |
+| — | The attacks N3 to N7 and N9 to N12 on a table with payments | Not made. §10.1 gives the reason for each. The reasons rest on reading the engine, not on a run |
 | — | Kills over streams of rules version 2 reach every class, commit kind and special instant | Not required. The floors of §5.5 hold over all streams together. The engine's commit does not know what the bytes mean, so a kill inside it is the same attack at both versions. The report shows the counts of version 2, and a reader has to look at them |
 | — | Every suite says which invariants it skipped | **False**. `card-year check` and `run --check-invariants` name them (`NC-GYM-CARD-PROOF-188`, `NC-GYM-CARD-PROOF-702`). The judge of `sim` and `power` requires only that the checker evaluated something on the final image, and the suite `invariants` is held by a floor for each invariant and stream. With `--case` those floors do not apply, so such a run can skip an invariant in silence |
 | — | The checker shares no rule with the pipeline or the oracle | Shown by a scan for words only: a test looks in `check.rs` and `check_cmd.rs` for the names of the modules `ops`, `settle` and `predict` and of the oracle. A rule reached through another module, or copied, passes it. The slot layouts and the constants of the minimum payment come from the module `wire`, which the pipeline uses too |
@@ -1106,6 +1156,8 @@ A row leaves this table in the change that adds its attack. No other document or
 | X10 | The garbage tail always has one shape | Seeded lengths and content, partial records included (§5.3) |
 | X11 | A check is made only under a condition that never holds, and reports no failure | Evaluated counts per assertion with a floor (§1.3) |
 | X12 | Most planned kills come after the process has finished | Not landed is counted apart; in §5 it fails the run, in §5.7 the kill is drawn again up to a bound |
+| X13 | The kills from outside all meet lives that are past their restore, or hardly any life gets that far | One run for each stream of §5.7 goes on until a kill has cut a restore short; the checks of the resumed lives are counted against the kills that landed and have floors for each rules version (§5.7) |
+| X14 | A check of `attack engine` looks at the sinks, in which a payment never stands | The payment cases of §10.1 read the ledger and the statement from the export and hold them to the values of §9.3 or to the oracle |
 
 ## 15. Tiers
 
@@ -1121,7 +1173,7 @@ A row leaves this table in the change that adds its attack. No other document or
 - The fast tier is the merge gate. The release and long tiers run before a line is recorded in `RESULTS.md`.
 - The tests of the suites are in the files `gym/card-year/tests/proof-*.rs`, each for one suite or a few related ones, and beside the modules in `src/proof/`. Those that need a process start the binary through `CARGO_BIN_EXE_card-year`. Scratch is under `CARGO_TARGET_TMPDIR`.
 - No verdict depends on speed. Clocks bound hangs, and time kills only in the `external` suite.
-- The numbers of kill schedules and of kills in each, the step between torn header lengths, the number of mixed power cuts and the floors of conditional assertions are in the tables of `src/proof/scale.rs`. The streams, the epochs and the bit flips of a scale stand in the module of the suite.
+- The numbers of kill schedules and of kills in each, the step between torn header lengths, the number of mixed power cuts and the floors of conditional assertions are in the tables of `src/proof/scale.rs`. For `external` that table holds the sum over both rules versions; the floor of each version is computed in `src/proof/external.rs` from the planned kills (§5.7). The streams, the epochs and the bit flips of a scale stand in the module of the suite.
 
 ## Decisions & Alternatives
 
@@ -1230,6 +1282,11 @@ A row leaves this table in the change that adds its attack. No other document or
 | **`year` under kills** | One schedule of 100 kills at the scale `long`, with only the last barrier compared | 300 kills as over `slice`; every barrier | Each restart reads the whole table of a year. The barriers between are covered by the smaller streams. |
 | **Suites without the pool** | `external` and `mutants` | `external` alone | Every mutant is built in the one shared copy of the workspace, so two at a time would overwrite each other. |
 | **Life of `external` that ended before its kill** | Another draw only after exit status 0; any other end fails the run and keeps its directory | Another draw after any end | A life that failed by itself is a finding, and another draw would delete its traces. |
+| **Floors of `external`** | An exact count from what happened in each run, and beside it a constant share of the planned kills for each rules version | Constants alone, such as half of what one pass gave; one floor for both versions | Where kills land depends on the machine. A constant high enough to notice one lost check would fail a sound suite on another disk, and a low one notices nothing. The exact count notices one lost check on every machine, and the share notices that hardly anything happened. |
+| **A kill from outside that cuts a restore short** | A run of its own for each stream, whose delays halve until a kill has come early enough | Waiting for one among the planned kills; delays drawn within the measured length of a restore | On a slow disk a restore is so small a part of a run that sound suites would often miss it. Its length changes with the load, so a measured one may already be wrong at the next life. |
+| **What counts as cutting a restore short** | Every kill before the `life` line of a life that started with an image | Only a kill inside the engine's restore, seen by stopping the process and reading its open files | `start` reads the same files directly before the engine does, so open files do not tell the two apart. The seeded and the exhaustive kills hit each restore call by construction. |
+| **Streams of the engine attacks on payments** | The payment cases P1 and P2, and `hostile-payments` for the DLQ | `payments`; `calendar` | In a drawn world a lost payment changes what an account may still spend, so later decisions and egress can change with it. The cases show the worse situation, in which only the table is wrong, and their right values are stated by hand. The larger streams are killed from outside instead. |
+| **Engine attacks repeated on a version-2 table** | Only where payments change what can be seen, with a sentence for each other row (§10.1) | Every row over a version-2 stream | A repeated case costs runs and suggests evidence that it does not add. |
 | **What a larger scale keeps of a smaller one** | Every stream and every topology | Every case id | The full product of `matrix` holds the topologies of the default cells under explicit values, so running them again under their old ids would add nothing. |
 | **60 seconds for a life at `fast`** | Only lives that `kills` and `barriers` start | Every process a suite starts, those of `matrix` and `determinism` included | Those two suites start whole runs of `card-year run`, which keep the limit of the command at every scale. |
 | **Floor of an assertion without a condition** | The number of times the suite has to make it: the cases for most, the streams for `cell-count` and `ingress-equal` of `matrix` (for the latter those with committed goldens), the barriers for `invariants`, one for the unmutated copy of `mutants` | The number of cases for every assertion | An assertion that is made once for a stream, a barrier or a suite could never reach a floor of all cases, and one made several times for a case would be allowed to be skipped. |
