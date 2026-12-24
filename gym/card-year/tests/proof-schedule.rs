@@ -2,6 +2,7 @@
 //! From seed to plan, the plan grammar, the kill list and the predicted survivor (`proof-design.md` §5.3, §5.4).
 //!
 //! Known answers were computed apart from the crate, by hand or by a short script that follows the text of §5.3.
+use nc_conformance::cell::run_limited;
 use nc_gym_card::proof::args::KillChoice;
 use nc_gym_card::proof::epochs::{EpochLine, Mark};
 use nc_gym_card::proof::fixtures;
@@ -14,6 +15,7 @@ use nc_gym_card::proof::schedule::{
 use nc_gym_card::proof::Scale;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::Duration;
 
 const CLASSES: [KillClass; 6] = [KillClass::Commit, KillClass::Restore, KillClass::Source, KillClass::Egress, KillClass::Dlq, KillClass::Tick];
 
@@ -1112,8 +1114,11 @@ fn a_kill_run_that_cannot_be_asked_for_exits_64_and_leaves_nothing_behind() {
     std::fs::create_dir_all(&at).unwrap();
     for request in requests {
         let shown = request.iter().take(4).cloned().collect::<Vec<_>>().join(" ");
-        let out = Command::new(env!("CARGO_BIN_EXE_card-year")).current_dir(&at).args(["run", "--fixture", "short", "--dir", "d"]).args(request).output().unwrap();
-        assert_eq!(out.status.code(), Some(64), "{shown}: {}", String::from_utf8_lossy(&out.stderr));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_card-year"));
+        command.current_dir(&at).args(["run", "--fixture", "short", "--dir", "d"]).args(request);
+        // A command that carries such a request out would take hours.
+        let out = run_limited(&mut command, Some(Duration::from_secs(60))).unwrap_or_else(|e| panic!("{shown}: {e}"));
+        assert_eq!(out.status.code(), Some(64), "{shown}: {}", out.stderr);
         assert_eq!(std::fs::read_dir(&at).unwrap().count(), 0, "{shown}");
     }
 }
