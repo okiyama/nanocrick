@@ -952,7 +952,6 @@ fn the_bytes_of_the_payment_fields_are_reserved_at_version_1_and_named_at_versio
 
 // @spec NC-GYM-CARD-PROOF-226, NC-GYM-CARD-PROOF-657
 #[test]
-#[ignore = "needs lane wire (reading a field of six bytes)"]
 fn the_six_bytes_of_the_open_window_are_one_field_at_version_2() {
     for byte in [32, 37] {
         assert_eq!(named(4, byte), [("reserved", (byte, byte + 1)), ("payments_window", (32, 38))]);
@@ -974,7 +973,6 @@ fn a_payment_counts_for_the_ledger_slot_its_domain_id_names() {
 
 // @spec NC-GYM-CARD-PROOF-228
 #[test]
-#[ignore = "needs lane wire (the text of a PAYMENT)"]
 fn the_report_names_a_payment_at_version_2_and_an_unknown_code_at_version_1() {
     let mut run = FakeRun::of(&[data(PAYMENT, 3, 5), checkpoint(1)]);
     run.slot(1, 3)[56] = 1;
@@ -1065,7 +1063,7 @@ fn the_long_scale_adds_ten_streams_with_the_parameters_of_payments_and_ten_diffe
 
 // @spec NC-GYM-CARD-PROOF-606
 #[test]
-#[ignore = "needs lanes proof-fixtures and world-params (the fixture payments)"]
+#[ignore = "needs lane proof-fixtures (the fixture payments)"]
 fn none_of_the_ten_seeds_is_the_seed_of_payments() {
     let seed = fixtures::fixture("payments").unwrap().params.seed;
     assert!(payment_fixture_cases(Scale::Long, &[]).iter().all(|c| c.seed != Some(seed)));

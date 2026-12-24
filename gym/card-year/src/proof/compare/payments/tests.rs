@@ -196,6 +196,13 @@ fn p7_a_payment_in_the_window_after_the_cut_belongs_to_the_next_cycle() {
 #[test]
 fn p8_a_step_that_closes_two_days_at_once_counts_what_it_credits_for_the_first() {
     holds("P8", 1, &[(26, LEDGER, "past_due", 0)]);
+    // The twin of P8, which pays one cent less: P8 alone also passes when such a step makes no due test at all.
+    let mut twin = case("P8").stream;
+    let paid = twin.records.iter_mut().find(|r| r.category_code == 5).unwrap();
+    paid.primary_value = 2_499;
+    crate::wire::record::reseal(paid);
+    let outputs = oracle(&twin);
+    assert_eq!((value(&outputs, 25, LEDGER, "past_due"), value(&outputs, 26, LEDGER, "past_due")), (0, 1), "the twin of P8 with 2,499");
 }
 
 // @spec NC-GYM-CARD-PROOF-608
@@ -410,31 +417,42 @@ fn windows(id: &str) -> Vec<usize> {
 // @spec NC-GYM-CARD-PROOF-607
 #[test]
 fn the_payments_the_table_puts_into_one_window_stand_in_one() {
-    for id in ["P11", "P12", "P14", "P20"] {
+    for id in ["P9", "P11", "P12", "P13", "P14", "P19", "P20"] {
         let windows = windows(id);
-        assert!(windows.len() > 1 && windows.iter().all(|w| *w == windows[0]), "{id}: {windows:?}");
+        assert!(!windows.is_empty() && windows.iter().all(|w| *w == windows[0]), "{id}: {windows:?}");
         // One TICK an hour from 1 January on: the windows of 10 January follow the TICKs 217 to 240.
         assert!((217..=240).contains(&windows[0]), "{id}: {windows:?}");
     }
     let p10 = windows("P10");
+    assert!((217..=240).contains(&p10[0]), "{p10:?}");
     assert_eq!((p10[1], p10[2]), (p10[0], p10[0] + 24));
     let records = case("P10").stream.records;
     let paid: Vec<_> = records.iter().filter(|r| r.category_code == 5).map(to_bytes).collect();
     assert!(paid.windows(2).all(|two| two[0] == two[1]), "the same record");
 }
 
-/// The data records other than payments: time, category, slot, amount, approval slot.
-fn purchases(stream: &EdgeStream) -> Vec<(u64, u16, u32, i64)> {
-    stream.records.iter().filter(|r| !is_control(r) && r.category_code != 5).map(|r| (r.timestamp_ns, r.category_code, r.domain_id, r.primary_value)).collect()
+/// A record that is no payment: time, category, slot, amount, the payload bytes 0 to 7 and 14 to 15, and the time of
+/// the TICK behind it.
+type Purchase = (u64, u16, u32, i64, [u8; 8], [u8; 2], u64);
+
+fn purchases(stream: &EdgeStream) -> Vec<Purchase> {
+    let (mut found, records) = (vec![], &stream.records);
+    for (i, r) in records.iter().enumerate().filter(|(_, r)| !is_control(r) && r.category_code != 5) {
+        let tick = records[i..].iter().find(|r| r.status_flag == TICK).unwrap().timestamp_ns;
+        found.push((r.timestamp_ns, r.category_code, r.domain_id, r.primary_value, r.payload[..8].try_into().unwrap(), [r.payload[14], r.payload[15]], tick));
+    }
+    found
 }
 
 // @spec NC-GYM-CARD-PROOF-607
 #[test]
 fn every_case_is_the_stream_of_the_worked_example_but_for_what_the_table_names() {
-    let opened = |limit| ((FIRST - 1) * DAY + 23 * HOUR, 1, 1, limit);
-    let first = |amount| [(at(1, 9, 30), 2, 1, amount), (at(1, 9, 30), 3, 9, amount)];
-    let second = [(at(1, 9, 40), 2, 1, 25_000), (at(1, 9, 40), 3, 10, 25_000)];
-    let cleared = |amount| (at(1, 15, 15), 4, 9, amount);
+    // Cycle day 1; account slot 1 and issuer 1 on every leg.
+    let opened = |limit| ((FIRST - 1) * DAY + 23 * HOUR, 1, 1, limit, [1, 0, 0, 0, 0, 0, 0, 0], [0, 0], at(1, 0, 0));
+    let leg = |time, kind, slot, amount, approval, tick| (time, kind, slot, amount, [1, 0, 0, 0, approval, 0, 0, 0], [1, 0], tick);
+    let first = |amount| [leg(at(1, 9, 30), 2, 1, amount, 9, at(1, 10, 0)), leg(at(1, 9, 30), 3, 9, amount, 9, at(1, 10, 0))];
+    let second = [leg(at(1, 9, 40), 2, 1, 25_000, 10, at(1, 10, 0)), leg(at(1, 9, 40), 3, 10, 25_000, 10, at(1, 10, 0))];
+    let cleared = |amount| leg(at(1, 15, 15), 4, 9, amount, 9, at(1, 16, 0));
     for case in payment_cases() {
         let stream = &case.stream;
         let mut required = vec![];
@@ -455,7 +473,7 @@ fn every_case_is_the_stream_of_the_worked_example_but_for_what_the_table_names()
                 required.extend(second);
                 required.push(cleared(30_000));
                 if id == "P19" {
-                    required.extend([(at(11, 9, 30), 2, 1, 55_000), (at(11, 9, 30), 3, 11, 55_000)]);
+                    required.extend([(2, 1), (3, 11)].map(|(kind, slot)| leg(at(11, 9, 30), kind, slot, 55_000, 11, at(11, 10, 0))));
                 }
             }
         }
@@ -683,15 +701,15 @@ fn from_26_january_on_p1_and_p2_differ_in_the_mark_alone() {
 
 // ---- both rules versions ----
 
-/// A model that damages what another answers.
-struct Damaged<'a> {
+/// A model that damages what another answers: outcomes by position, and one byte of every table.
+struct Damaged {
     model: Model,
     seen: u64,
-    outcome: &'a dyn Fn(u64, &mut Outcome),
-    slots: &'a dyn Fn(&mut Vec<u8>),
+    outcome: fn(u64, &mut Outcome),
+    byte: Option<usize>,
 }
 
-impl PaymentModel for Damaged<'_> {
+impl PaymentModel for Damaged {
     fn push(&mut self, record: &[u8; 128]) -> Outcome {
         let mut outcome = self.model.push(record);
         (self.outcome)(self.seen, &mut outcome);
@@ -703,15 +721,16 @@ impl PaymentModel for Damaged<'_> {
     }
     fn slots(&self) -> Vec<u8> {
         let mut slots = self.model.slots();
-        (self.slots)(&mut slots);
+        if let Some(byte) = self.byte {
+            slots[byte] ^= 1;
+        }
         slots
     }
 }
 
 /// The records of `golden` with its parameters.
 fn golden() -> EdgeStream {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-payments-golden");
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = scratch("golden");
     let stream = fixtures::Stream::load("golden", &dir).unwrap();
     let p = &stream.manifest.params;
     EdgeStream {
@@ -745,19 +764,19 @@ fn two_models_of_the_oracle_run_golden_and_p0_alike_under_both_versions_but_for_
 fn a_model_that_differs_between_the_versions_in_an_outcome_or_another_field_is_found() {
     let stream = case("P0").stream;
     let constants = stream.constants(1).unwrap();
-    let run = |outcome: &dyn Fn(u64, &mut Outcome), slots: &dyn Fn(&mut Vec<u8>)| {
-        let mut two = Damaged { model: model(&stream.at_version(2)), seen: 0, outcome, slots };
+    let run = |outcome: fn(u64, &mut Outcome), byte: Option<u32>| {
+        let mut two = Damaged { model: model(&stream.at_version(2)), seen: 0, outcome, byte: byte.map(|b| b as usize) };
         version_difference(&constants, &stream.records, &mut model(&stream.at_version(1)), &mut two)
     };
-    assert_eq!(run(&|_, _| {}, &|_| {}), None);
-    assert!(run(&|i, o| o.egress ^= i == 40, &|_| {}).is_some_and(|w| w.contains("record 40")));
-    assert!(run(&|i, o| o.checkpoint &= i < 500, &|_| {}).is_some(), "a barrier that one of them does not accept");
+    assert_eq!(run(|_, _| {}, None), None);
+    assert!(run(|i, o| o.egress ^= i == 40, None).is_some_and(|w| w.contains("record 40")));
+    assert!(run(|i, o| o.checkpoint &= i < 500, None).is_some(), "a barrier that one of them does not accept");
     // LEDGER cycle_payments, and a byte beside each field that may differ.
     for byte in [LEDGER * 64 + 48, LEDGER * 64 + 57, STATEMENT_0 * 64 + 40, STATEMENT_0 * 64 + 42, STATEMENT_0 * 64 + 48, 0] {
-        assert!(run(&|_, _| {}, &|slots| slots[byte as usize] ^= 1).is_some(), "byte {byte}");
+        assert!(run(|_, _| {}, Some(byte)).is_some(), "byte {byte}");
     }
     for byte in [LEDGER * 64 + 56, STATEMENT_0 * 64 + 41, STATEMENT_0 * 64 + 44, STATEMENT_0 * 64 + 47] {
-        assert_eq!(run(&|_, _| {}, &|slots| slots[byte as usize] ^= 1), None, "byte {byte}");
+        assert_eq!(run(|_, _| {}, Some(byte)), None, "byte {byte}");
     }
 }
 
@@ -921,7 +940,6 @@ fn a_stream_is_written_with_a_manifest_of_kind_edited_that_the_start_checks_acce
 
 // @spec NC-GYM-CARD-PROOF-607
 #[test]
-#[ignore = "needs lanes world-params (the payment settings and the manifest text of version 2) and wire (code 5 is a PAYMENT)"]
 fn a_stream_with_payments_is_written_with_a_manifest_of_rules_version_2() {
     written("version-2", &case("P1").stream);
 }
@@ -933,9 +951,11 @@ struct Twin {
     pipeline: fn(&str, &mut Ran),
     stopped: fn(&str, &mut Outputs),
     oracle: fn(&EdgeStream, &mut Outputs),
+    /// A byte of every table that a model of rules version 2 gets wrong.
+    model: Option<usize>,
 }
 
-const SOUND: Twin = Twin { pipeline: |_, _| {}, stopped: |_, _| {}, oracle: |_, _| {} };
+const SOUND: Twin = Twin { pipeline: |_, _| {}, stopped: |_, _| {}, oracle: |_, _| {}, model: None };
 
 impl Programs for Twin {
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
@@ -957,6 +977,9 @@ impl Programs for Twin {
         let mut outputs = oracle(stream);
         (self.oracle)(stream, &mut outputs);
         Ok(outputs)
+    }
+    fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
+        Ok(Box::new(Damaged { model: model(stream), seen: 0, outcome: |_, _| {}, byte: self.model.filter(|_| stream.rules_version == 2) }))
     }
 }
 
@@ -1000,7 +1023,10 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
 
 /// The failures of one case under a damaged program. Each names the case and the command that runs it alone.
 fn failures(id: &str, programs: &Twin) -> Vec<String> {
-    let report = attacked(&format!("one-{id}"), Some(id), programs);
+    // Tests run at once, so each run gets a directory of its own.
+    static RUNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let run = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let report = attacked(&format!("one-{id}-{run}"), Some(id), programs);
     assert!(!report.passed(), "{id}: {}", report.render());
     assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{id}");
     let again = format!("card-year attack oracle --scale fast --case {id}");
@@ -1032,7 +1058,7 @@ fn a_run_that_differs_from_the_oracle_fails_its_payment_case_its_rejected_case_a
         assert_eq!(failures(id, &differs), [super::super::AGREES], "{id}");
     }
     // A run compared at fewer barriers than its stream has.
-    let fewer = Twin { pipeline: |_, ran| drop(ran.comparison.compared.pop()), ..SOUND };
+    let fewer = Twin { pipeline: |_, ran| { ran.comparison.compared.pop(); }, ..SOUND };
     assert_eq!(failures("P9", &fewer), [super::super::AGREES]);
 }
 
@@ -1054,6 +1080,16 @@ fn a_stopped_run_that_ends_otherwise_fails_its_case() {
 fn a_violated_invariant_fails_a_payment_case() {
     let violated = Twin { pipeline: |_, ran| ran.violations.push("V19: epoch 25".into()), ..SOUND };
     assert_eq!(failures("P2", &violated), [assertion::INVARIANTS]);
+}
+
+#[test]
+fn a_violated_invariant_in_a_run_of_any_other_case_fails_that_case_too() {
+    let violated = Twin { pipeline: |_, ran| ran.violations.push("V19: epoch 25".into()), ..SOUND };
+    for id in ["P1-byte-127", "calendar", "P0-versions", "P1-and-P2"] {
+        let report = attacked(&format!("violated-{id}"), Some(id), &violated);
+        assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{id}");
+        assert!(!report.passed() && report.failures.iter().any(|f| f.contains("V19: epoch 25")), "{id}: {:?}", report.failures);
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610
@@ -1090,18 +1126,26 @@ fn a_pipeline_that_runs_a_stream_without_payments_otherwise_at_version_2_fails_t
     assert_eq!(failures("golden-versions", &egress), [assertion::VERSIONS]);
 }
 
+// @spec NC-GYM-CARD-PROOF-649
+#[test]
+fn a_model_of_the_oracle_that_runs_a_stream_otherwise_at_version_2_fails_the_same_cases() {
+    for id in ["golden-versions", "P0-versions"] {
+        // AUTH open_to_buy.
+        assert_eq!(failures(id, &Twin { model: Some(64 + 8), ..SOUND }), [assertion::VERSIONS], "{id}");
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-650
 #[test]
 fn a_mark_that_influences_anything_else_fails_the_case_of_the_two_sides() {
-    let influenced = Twin {
-        pipeline: |name, ran| {
-            if name == "P1-and-P2-P2" {
-                ran.outputs.tables.get_mut(&50).unwrap()[STATEMENT_1 as usize * 64 + 44] ^= 1;
-            }
-        },
-        ..SOUND
-    };
-    assert_eq!(failures("P1-and-P2", &influenced), [assertion::SIDES]);
+    fn influence(o: &mut Outputs) {
+        o.tables.get_mut(&26).unwrap()[STATEMENT_0 as usize * 64 + 44] ^= 1;
+    }
+    let pipeline = Twin { pipeline: |name, ran| if name == "P1-and-P2-P2" { influence(&mut ran.outputs) }, ..SOUND };
+    assert_eq!(failures("P1-and-P2", &pipeline), [assertion::SIDES]);
+    // P2 alone has a mark at the barrier of the 25th.
+    let oracle = Twin { oracle: |_, o| if value(o, 25, LEDGER, "past_due") == 1 { influence(o) }, ..SOUND };
+    assert_eq!(failures("P1-and-P2", &oracle), [assertion::SIDES]);
 }
 
 /// Programs that cannot run one stream.
@@ -1119,6 +1163,9 @@ impl Programs for Failing {
     }
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
         SOUND.oracle(stream)
+    }
+    fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
+        SOUND.model(stream)
     }
 }
 

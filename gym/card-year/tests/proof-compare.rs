@@ -4,6 +4,7 @@
 
 use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
 use nanocrick::{SavepointHeader, StateTable};
+use nc_gym_card::proof::compare::payments::{payment_cases, CardYear, EdgeStream, Programs};
 use nc_gym_card::proof::{compare, Scale, SuiteContext};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -443,7 +444,10 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier() {
     std::fs::create_dir_all(&scratch).unwrap();
     let report = compare::oracle(&SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch, case: None }).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (5, 0));
+    assert_eq!((report.cases_passed, report.cases_failed), (48, 0));
+    for name in ["short", "hostile-short", "golden", "hostile", "dense"] {
+        assert!(report.notes.iter().any(|n| n.starts_with(&format!("{name}: "))), "{name}: {:?}", report.notes);
+    }
     // Every barrier, not only the last: `short` has 9.
     assert!(report.notes.iter().any(|n| n.starts_with("short: 9 epochs compared")), "{:?}", report.notes);
 }
@@ -496,103 +500,218 @@ macro_rules! edge_cases {
 
 // @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-662
 edge_cases! {
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
     payment_case_p0_holds_of_the_program_a_user_runs: "P0";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p1_holds_of_the_program_a_user_runs: "P1";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p2_holds_of_the_program_a_user_runs: "P2";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p3_holds_of_the_program_a_user_runs: "P3";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p4_holds_of_the_program_a_user_runs: "P4";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p5_holds_of_the_program_a_user_runs: "P5";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p6_holds_of_the_program_a_user_runs: "P6";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p7_holds_of_the_program_a_user_runs: "P7";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p8_holds_of_the_program_a_user_runs: "P8";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p9_holds_of_the_program_a_user_runs: "P9";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p10_holds_of_the_program_a_user_runs: "P10";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p11_holds_of_the_program_a_user_runs: "P11";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p12_holds_of_the_program_a_user_runs: "P12";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p13_holds_of_the_program_a_user_runs: "P13";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p14_holds_of_the_program_a_user_runs: "P14";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p15_holds_of_the_program_a_user_runs: "P15";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p16_holds_of_the_program_a_user_runs: "P16";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p17_holds_of_the_program_a_user_runs: "P17";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p18_holds_of_the_program_a_user_runs: "P18";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p19_holds_of_the_program_a_user_runs: "P19";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p20_holds_of_the_program_a_user_runs: "P20";
-    #[ignore = "needs lanes world-params, wire, ops, settle, run and proof-check"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     payment_case_p21_holds_of_the_program_a_user_runs: "P21";
 }
 
 // @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610
 edge_cases! {
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_number_65535: "P1-number-65535";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_account_slot_2: "P1-account-slot-2";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_domain_1: "P1-domain-1";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_statement_slot: "P1-statement-slot";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_auth_slot: "P1-auth-slot";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_byte_70: "P1-byte-70";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_byte_127: "P1-byte-127";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_amount_0: "P1-amount-0";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_amount_minus_1: "P1-amount-minus-1";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_amount_100000000: "P1-amount-100000000";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_secondary_1: "P1-secondary-1";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_before_the_opening_day: "P1-before-the-opening-day";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_at_the_end: "P1-at-the-end";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     p1_with_a_rejected_payment_without_crc: "P1-without-crc";
-    // Rules version 1 waits for no other lane.
     p1_at_rules_version_1_has_its_payment_rejected: "P1-at-version-1";
 }
 
 // @spec NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650
 edge_cases! {
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     the_calendar_is_run_and_marked_right: "calendar";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
     golden_runs_alike_under_both_rules_versions: "golden-versions";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
     p0_runs_alike_under_both_rules_versions: "P0-versions";
-    #[ignore = "needs lanes world-params, wire, ops, settle and run"]
+    #[ignore = "needs lane proof-check (invariants V2 to V4 count payments)"]
     the_two_sides_of_the_tick_differ_in_the_mark_alone: "P1-and-P2";
 }
 
 // @spec NC-GYM-CARD-PROOF-603
 #[test]
-#[ignore = "needs lanes proof-fixtures, world-params, world-gen, world-mutate, wire, ops, settle and run"]
+#[ignore = "needs lanes proof-fixtures and world-mutate"]
 fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_payments() {
     for id in ["payments", "hostile-payments"] {
         edge_case_passes(id);
     }
+}
+
+// @spec NC-GYM-CARD-PROOF-604
+#[test]
+#[ignore = "needs lanes proof-fixtures and world-mutate"]
+fn the_release_scale_runs_the_streams_of_the_mutation_kinds_of_version_2() {
+    let scratch = scratch("edge-release");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let case = Some("hostile-payments-payment_flood".into());
+    let report = compare::oracle(&SuiteContext { scale: Scale::Release, binary: EXE.into(), scratch, case }).expect("a case of the suite");
+    assert!(report.passed(), "{}", report.render());
+}
+
+/// A program that writes its arguments to a log, does `before` and is then the real one; `after` follows a `run`.
+fn logging(dir: &Path, before: &str, after: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::create_dir_all(dir).unwrap();
+    let (script, log) = (dir.join("card-year.sh"), dir.join("log.txt"));
+    let text = format!("#!/bin/bash\n{before}\n'{EXE}' \"$@\"\ncode=$?\n{after}\necho \"$code $*\" >> '{}'\nexit $code\n", log.display());
+    std::fs::write(&script, text).unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    script
+}
+
+/// Exit code and arguments of each command the program was asked for.
+fn logged(dir: &Path) -> Vec<Vec<String>> {
+    let text = std::fs::read_to_string(dir.join("log.txt")).unwrap_or_default();
+    text.lines().map(|l| l.split(' ').map(str::to_owned).collect()).collect()
+}
+
+fn payment_case(id: &str) -> EdgeStream {
+    payment_cases().into_iter().find(|c| c.id == id).unwrap().stream
+}
+
+// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-662
+#[test]
+fn a_case_runs_the_commands_a_user_runs_and_the_life_that_stops_at_the_due_test() {
+    let has = |line: &[String], word: &str| line.iter().any(|w| w == word);
+    for version in [1, 2] {
+        let (dir, p0) = (scratch(&format!("commands-{version}")), payment_case("P0").at_version(version));
+        let program = CardYear { binary: logging(&dir, "", ""), scratch: dir.join("runs") };
+        let ran = program.pipeline("P0", &p0).unwrap();
+        assert_eq!((ran.outputs.tables.len(), ran.outputs.egress.len(), ran.violations.len()), (61, 128, 0));
+        assert!(ran.comparison.passed());
+        let log = logged(&dir);
+        assert!(log.len() == 1 && log[0][..2] == ["0", "run"], "{log:?}");
+        assert!(has(&log[0], "--check-invariants") && has(&log[0], "--keep-images"), "{log:?}");
+
+        std::fs::remove_file(dir.join("log.txt")).unwrap();
+        let stopped = program.stopped("P0", &p0, 25).unwrap();
+        let log = logged(&dir);
+        assert!(log.len() == 2 && log[0][..2] == ["0", "life"] && log[1][..2] == ["0", "run"], "{log:?}");
+        assert!(log[0].windows(2).any(|two| two == ["--stop-at-epoch", "25"]) && !has(&log[0], "--raw"), "{log:?}");
+        assert!(!has(&log[1], "--fresh"), "{log:?}");
+        assert_eq!(stopped.tables.into_iter().collect::<Vec<_>>(), [ran.outputs.tables.into_iter().next_back().unwrap()]);
+        assert_eq!((stopped.egress, stopped.dlq), (ran.outputs.egress, ran.outputs.dlq));
+    }
+    let none = CardYear { binary: "no-such-binary".into(), scratch: scratch("commands-none") };
+    let p0 = payment_case("P0").at_version(1);
+    assert!(none.pipeline("P0", &p0).is_err() && none.stopped("P0", &p0, 25).is_err());
+}
+
+// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-611
+#[test]
+fn a_command_that_fails_is_an_error_of_the_case_and_never_a_result() {
+    let p0 = payment_case("P0").at_version(1);
+    for code in [1, 2, 70] {
+        let dir = scratch(&format!("commands-failing-{code}"));
+        let program = CardYear { binary: logging(&dir, "", &format!("code={code}")), scratch: dir.join("runs") };
+        assert!(program.pipeline("P0", &p0).is_err() && program.stopped("P0", &p0, 25).is_err(), "exit {code}");
+    }
+}
+
+/// Runs a payment case from a savepoint of epoch 25 in which one field of the LEDGER slot was changed.
+fn from_a_wrong_table(name: &str, version: u32, byte: usize) -> Vec<String> {
+    let (dir, stream) = (scratch(name), payment_case("P0").at_version(version));
+    let prepared = dir.join("prepared");
+    // The same label gives the same manifest and so the same run tag.
+    stream.write(&prepared, "p0").unwrap();
+    let life = ["life", prepared.to_str().unwrap(), "--plan", "finish@3/b64/r4/v0+0,0,0x0000000000000000", "--stop-at-epoch", "25"];
+    let e = card_year(&life);
+    assert_eq!(e.code, 0, "{}", e.text);
+    alter(&pair_file(&prepared, 25), |file| file[4096 + 3 * 64 + byte] ^= 4);
+    let copy = format!("[ \"$1\" = run ] && cp '{0}'/sp.* '{0}'/*.bin '{0}'/epochs.tsv \"$3\"", prepared.display());
+    let program = CardYear { binary: logging(&dir, &copy, ""), scratch: dir.join("runs") };
+    let ran = program.pipeline("P0", &stream).unwrap();
+    assert!(!ran.comparison.passed(), "the oracle's table is another");
+    ran.violations
+}
+
+// @spec NC-GYM-CARD-PROOF-662
+#[test]
+fn what_the_invariant_checker_reports_of_a_wrong_table_reaches_the_case() {
+    // LEDGER posted_balance, which the statement and the approvals contradict.
+    let violations = from_a_wrong_table("wrong-table-1", 1, 0);
+    assert!(violations.iter().any(|v| v.starts_with('V') && v.contains("epoch 26")), "{violations:?}");
+}
+
+// @spec NC-GYM-CARD-PROOF-662
+#[test]
+#[ignore = "needs lane proof-check (V19 to V23 and the payment sums of V2 to V4)"]
+fn what_the_invariant_checker_reports_of_a_wrong_payment_field_reaches_the_case() {
+    // LEDGER cycle_payments, for which no payment stands in the stream.
+    let violations = from_a_wrong_table("wrong-table-2", 2, 48);
+    assert!(violations.iter().any(|v| v.starts_with('V') && v.contains("epoch 26")), "{violations:?}");
+}
+
+// @spec NC-GYM-CARD-PROOF-608
+#[test]
+fn the_twin_of_p8_with_one_cent_less_is_marked_by_the_program_a_user_runs() {
+    let mut twin = payment_case("P8");
+    let paid = twin.records.iter_mut().find(|r| r.category_code == 5).unwrap();
+    paid.primary_value = 2_499;
+    nc_gym_card::wire::record::reseal(paid);
+    let dir = scratch("p8-twin");
+    let ran = CardYear { binary: EXE.into(), scratch: dir }.pipeline("P8-twin", &twin).unwrap();
+    let past_due = |epoch: u64| ran.outputs.tables[&epoch][3 * 64 + 56];
+    assert_eq!((past_due(25), past_due(26)), (0, 1));
+    assert!(ran.comparison.passed(), "{:?}", ran.comparison);
 }

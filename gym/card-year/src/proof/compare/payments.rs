@@ -2,13 +2,28 @@
 //! Payments at their edges (`proof-design.md` §9.3): streams written by hand, each with the values that must hold.
 //! The pipeline and the oracle are each held to these values by themselves, and to each other.
 
-use super::{Comparison, PaymentModel};
-use crate::proof::{ProofError, SuiteContext, SuiteReport};
-use crate::wire::{RunConstants, SlotKind};
-use crate::world::Manifest;
+use super::{dead_letter_form, egress_form, failure, first_difference, list, Comparison, PaymentModel, AGREES};
+use crate::proof::args::EpochSelection;
+use crate::proof::barriers::stopping_life;
+use crate::proof::compare_cmd::compare_dir;
+use crate::proof::determinism::empty_dir;
+use crate::proof::epochs::Epochs;
+use crate::proof::image::{self, Image};
+use crate::proof::pool::run_cases;
+use crate::proof::rundir::{image_path, life_time_limit};
+use crate::proof::{fixtures, predict, ProofError, Suite, SuiteContext, SuiteReport};
+use crate::run::files;
+use crate::wire::record::{account_open, checkpoint, end_of_stream, payment, reseal, tick, to_bytes};
+use crate::wire::{self, byte_name, response, ByteName, Leg, PaymentPayload, RunConstants, RunParams, SlotKind, DAY_NS, SECOND_NS};
+use crate::world::{manifest_for_edited, Derivation, Manifest, RecordCountChoice, RecordCounts, Rules, WorldCounts, WorldParams, GENERATOR_VERSION};
+use nanocrick::abi::status;
 use nanocrick::WireRecord;
-use std::collections::BTreeMap;
+use nc_conformance::cell::{one_line, run_limited};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 pub mod calendar;
 #[cfg(test)]
@@ -42,11 +57,39 @@ impl EdgeStream {
     }
     /// The run constants with this run tag.
     pub fn constants(&self, run_tag: u64) -> Result<RunConstants, ProofError> {
-        todo!("the constants of the parameters with the run tag {run_tag}")
+        let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, .. } = *self;
+        RunConstants::new(&RunParams { accounts, start_day, days, approvals, issuers, rules_version, run_tag })
+            .map_err(|e| ProofError::new(1, format!("the parameters of a stream of the attack: {e:?}")))
     }
     /// Writes the stream into `dir` and has the world leaf write its manifest, of kind `edited` with the counts of the file.
     pub fn write(&self, dir: &Path, label: &str) -> Result<Manifest, ProofError> {
-        todo!("write {label} to {}", dir.display())
+        let failed = |e: std::io::Error| ProofError::new(74, format!("{}: {e}", dir.display()));
+        std::fs::create_dir_all(dir).map_err(failed)?;
+        let bytes: Vec<u8> = self.records.iter().flat_map(to_bytes).copied().collect();
+        std::fs::write(dir.join(files::INGRESS), bytes).map_err(failed)?;
+        let params = WorldParams {
+            rules: Rules::of(self.rules_version),
+            accounts: self.accounts,
+            start_date: self.start_day,
+            end_date: self.start_day + self.days - 1,
+            settlement_period_s: self.period_s,
+            approvals_per_account: self.approvals,
+            issuers: self.issuers,
+            ..WorldParams::slice()
+        };
+        // No generator made the stream, so it is an edit of the empty one with these parameters.
+        let base = Manifest {
+            generator_version: GENERATOR_VERSION,
+            statements_per_account: params.statements_per_account(),
+            slot_count: params.slot_count(),
+            params,
+            records: RecordCounts::default(),
+            world: WorldCounts::default(),
+            ingress_bytes: 0,
+            ingress_sha256: Sha256::digest([]).into(),
+            derivation: Derivation::None,
+        };
+        Ok(manifest_for_edited(&base, dir, label, RecordCountChoice::File)?)
     }
 }
 
@@ -77,8 +120,244 @@ pub struct PaymentCase {
 }
 
 /// The payment cases in the order of the table.
+// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608
 pub fn payment_cases() -> Vec<PaymentCase> {
-    todo!("P0 to P21")
+    let due = || Place::Tick(at(25, 0, 0));
+    let due_stamp = at(24, 23, 30);
+    let cut = at(33, 0, 0);
+    let tenth = |number, amount| Paid::to_account_0(at(10, 9, 30), Place::Tick(at(10, 10, 0)), number, amount);
+    let in_due_window = |amount| vec![Paid::to_account_0(due_stamp, due(), 0, amount)];
+    let one = |stamp, place, amount| vec![Paid::to_account_0(stamp, place, 0, amount)];
+    let case = |id, bought: Bought, paid: Vec<Paid>, stated: &[(u64, u32, &'static str, i64)]| PaymentCase {
+        id,
+        stream: example(&bought, &paid),
+        stated: stated.iter().map(|&(epoch_id, slot, field, value)| Stated { epoch_id, slot, field, value }).collect(),
+        egress: if bought.beyond_the_limit { 2 } else { 1 },
+    };
+    let usual = Bought::default;
+    let single = |limit, amount| Bought { limit, amount, second: false, ..Bought::default() };
+    let without = |ticks| Bought { without_ticks: Some(ticks), ..Bought::default() };
+    let unmarked = [(25, LEDGER, "past_due", 0), (25, LEDGER, "cycle_payments", 2_500), (33, STATEMENT_1, "flags", 0)];
+    vec![
+        case("P0", usual(), vec![], &[
+            (25, LEDGER, "past_due", 1),
+            (33, STATEMENT_1, "flags", 1),
+            (33, STATEMENT_1, "minimum_due", 2_500),
+            (33, LEDGER, "past_due", 0),
+        ]),
+        case("P1", usual(), in_due_window(2_500), &unmarked),
+        case("P2", usual(), one(due_stamp, Place::Checkpoint(at(25, 0, 0)), 2_500), &[
+            (25, LEDGER, "past_due", 1),
+            (25, LEDGER, "payments_window", 2_500),
+            (25, LEDGER, "payment_next", 1),
+            (25, LEDGER, "cycle_payments", 0),
+            (26, LEDGER, "past_due", 1),
+            (26, LEDGER, "cycle_payments", 2_500),
+            (33, STATEMENT_1, "payments", 2_500),
+            (33, STATEMENT_1, "new_balance", 27_500),
+            (33, STATEMENT_1, "flags", 1),
+        ]),
+        case("P3", usual(), in_due_window(2_499), &[(25, LEDGER, "past_due", 1)]),
+        case(
+            "P4",
+            usual(),
+            vec![Paid::to_account_0(at(24, 11, 30), Place::Tick(at(24, 12, 0)), 0, 1_250), Paid::to_account_0(due_stamp, due(), 1, 1_250)],
+            &[(25, LEDGER, "past_due", 0)],
+        ),
+        case("P5", usual(), one(at(25, 0, 30), due(), 2_500), &unmarked),
+        case("P6", usual(), one(at(32, 23, 30), Place::Tick(cut), 2_500), &[
+            (33, STATEMENT_1, "payments", 2_500),
+            (33, STATEMENT_1, "new_balance", 27_500),
+            (33, STATEMENT_1, "flags", 1),
+            (33, LEDGER, "cycle_payments", 0),
+        ]),
+        case("P7", usual(), one(at(33, 0, 30), Place::Tick(at(33, 1, 0)), 2_500), &[
+            (33, STATEMENT_1, "payments", 0),
+            (33, STATEMENT_1, "new_balance", 30_000),
+            (33, STATEMENT_1, "flags", 1),
+            (34, LEDGER, "cycle_payments", 2_500),
+        ]),
+        case("P8", without(at(25, 0, 0)..=at(25, 23, 0)), one(at(25, 12, 0), Place::Tick(at(26, 0, 0)), 2_500), &[(26, LEDGER, "past_due", 0)]),
+        case("P9", usual(), vec![tenth(0, 40_000)], &[
+            (11, LEDGER, "posted_balance", -10_000),
+            (11, AUTH, "open_to_buy", 60_000),
+            (33, STATEMENT_1, "new_balance", -10_000),
+            (33, STATEMENT_1, "minimum_due", 0),
+            (56, LEDGER, "past_due", 0),
+        ]),
+        case("P10", usual(), vec![tenth(0, 2_500), tenth(0, 2_500), Paid { place: Place::Tick(at(11, 10, 0)), ..tenth(0, 2_500) }], &[
+            (12, LEDGER, "cycle_payments", 2_500),
+            (12, LEDGER, "payment_next", 1),
+        ]),
+        case("P11", usual(), vec![tenth(5, 2_500), tenth(3, 1_000), tenth(4, 1_000)], &[
+            (11, LEDGER, "cycle_payments", 2_500),
+            (11, LEDGER, "payment_next", 6),
+        ]),
+        case("P12", usual(), vec![tenth(65_534, 2_500), tenth(65_534, 1_000)], &[
+            (11, LEDGER, "cycle_payments", 2_500),
+            (11, LEDGER, "payment_next", 65_535),
+        ]),
+        case("P13", usual(), vec![Paid { slot: LEDGER + 1, account_slot: AUTH + 1, ..tenth(0, 1_000) }], &[
+            (11, LEDGER + 1, "posted_balance", -1_000),
+            (11, LEDGER + 1, "cycle_payments", 1_000),
+        ]),
+        case("P14", usual(), (0..43).map(|n| tenth(n, 99_999_999)).collect(), &[
+            (11, LEDGER, "cycle_payments", 4_299_999_957),
+            (11, LEDGER, "posted_balance", -4_299_969_957),
+            (11, LEDGER, "payment_next", 43),
+        ]),
+        case("P15", single(500_000, 250_100), in_due_window(2_501), &[
+            (2, STATEMENT_0, "new_balance", 250_100),
+            (2, STATEMENT_0, "minimum_due", 2_501),
+            (25, LEDGER, "past_due", 0),
+        ]),
+        case("P16", single(500_000, 250_100), in_due_window(2_500), &[(25, LEDGER, "past_due", 1)]),
+        case("P17", single(50_000, 1_000), in_due_window(1_000), &[
+            (2, STATEMENT_0, "new_balance", 1_000),
+            (2, STATEMENT_0, "minimum_due", 1_000),
+            (25, LEDGER, "past_due", 0),
+        ]),
+        case("P18", single(50_000, 1_000), in_due_window(999), &[(25, LEDGER, "past_due", 1)]),
+        case("P19", Bought { beyond_the_limit: true, ..usual() }, vec![tenth(0, 40_000)], &[
+            (12, 11, "response", i64::from(response::APPROVED)),
+            (12, AUTH, "open_to_buy", 5_000),
+        ]),
+        case(
+            "P20",
+            usual(),
+            vec![Paid { stamp: START_NS - DAY_NS, ..tenth(0, 1) }, Paid { stamp: START_NS + u64::from(DAYS) * DAY_NS - 1, ..tenth(1, 1) }],
+            &[(11, LEDGER, "cycle_payments", 2), (11, LEDGER, "payment_next", 2)],
+        ),
+        case("P21", without(at(10, 1, 0)..=at(12, 0, 0)), one(at(11, 12, 0), Place::Checkpoint(at(12, 0, 0)), 2_500), &[
+            (12, LEDGER, "payments_window", 2_500),
+            (12, LEDGER, "payment_next", 1),
+            (12, LEDGER, "cycle_payments", 0),
+            (13, LEDGER, "cycle_payments", 2_500),
+        ]),
+    ]
+}
+
+/// A record with its place in the stream: directly before the TICK or the CHECKPOINT of an instant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Place {
+    Tick(u64),
+    Checkpoint(u64),
+}
+
+/// The records in their places among the TICKs, one each `period_s`, and the CHECKPOINTs, one at each 00:00, over the
+/// whole range. The TICKs of `without_ticks` are left out. END_OF_STREAM ends the stream.
+fn woven(start_day: u32, days: u32, period_s: u32, without_ticks: Option<&RangeInclusive<u64>>, placed: &[(Place, WireRecord)]) -> Vec<WireRecord> {
+    let start = u64::from(start_day) * DAY_NS;
+    let end = start + u64::from(days) * DAY_NS;
+    let before = |place| placed.iter().filter(move |(p, _)| *p == place).map(|(_, record)| *record);
+    let mut records = vec![];
+    for (i, ns) in (start..=end).step_by((u64::from(period_s) * SECOND_NS) as usize).enumerate() {
+        records.extend(before(Place::Tick(ns)));
+        if without_ticks.is_none_or(|range| !range.contains(&ns)) {
+            records.push(tick(i as u64 + 1, ns));
+        }
+        if ns % DAY_NS == 0 {
+            records.extend(before(Place::Checkpoint(ns)));
+            records.push(checkpoint((ns - start) / DAY_NS + 1, ns));
+        }
+    }
+    records.push(end_of_stream(end));
+    records
+}
+
+/// The worked example of `rules-design.md` §10.2: 60 days from 2028-01-01, two accounts, four approvals each.
+const START_DAY: u32 = 21_184;
+const START_NS: u64 = START_DAY as u64 * DAY_NS;
+const DAYS: u32 = 60;
+const AUTH: u32 = 1;
+const LEDGER: u32 = 3;
+const STATEMENT_0: u32 = 5;
+const STATEMENT_1: u32 = 6;
+const FIRST_APPROVAL: u32 = 9;
+
+/// An instant of the example. 1 January is day 1, 1 February day 32.
+const fn at(day: u64, hour: u64, minute: u64) -> u64 {
+    START_NS + (day - 1) * DAY_NS + (hour * 60 + minute) * 60 * SECOND_NS
+}
+
+/// What a case changes in the example apart from its payments.
+struct Bought {
+    limit: i64,
+    /// The first request and its clearing.
+    amount: i64,
+    /// The second request, which is declined.
+    second: bool,
+    /// The request of P19 on 11 January.
+    beyond_the_limit: bool,
+    without_ticks: Option<RangeInclusive<u64>>,
+}
+
+impl Default for Bought {
+    fn default() -> Bought {
+        Bought { limit: 50_000, amount: 30_000, second: true, beyond_the_limit: false, without_ticks: None }
+    }
+}
+
+/// A payment and its place.
+#[derive(Clone, Copy)]
+struct Paid {
+    stamp: u64,
+    place: Place,
+    slot: u32,
+    account_slot: u32,
+    number: u16,
+    amount: i64,
+}
+
+impl Paid {
+    fn to_account_0(stamp: u64, place: Place, number: u16, amount: i64) -> Paid {
+        Paid { stamp, place, slot: LEDGER, account_slot: AUTH, number, amount }
+    }
+    fn record(&self) -> WireRecord {
+        // §10.2 leaves message numbers open and no rule reads them. One for all makes a repeated payment the same record.
+        payment(9, self.stamp, self.slot, self.account_slot, self.number, self.amount)
+    }
+}
+
+/// The stream of the example with these purchases and payments.
+fn example(bought: &Bought, paid: &[Paid]) -> EdgeStream {
+    let leg = |sequence_id, timestamp_ns, approval_slot, amount| Leg {
+        sequence_id,
+        timestamp_ns,
+        amount,
+        account_slot: AUTH,
+        approval_slot,
+        merchant: 77,
+        mcc: 5411,
+        issuer: 1,
+    };
+    let request = |leg: Leg, tick| [(Place::Tick(tick), leg.auth_decide()), (Place::Tick(tick), leg.auth_record())];
+    let first = leg(2, at(1, 9, 30), FIRST_APPROVAL, bought.amount);
+    let mut placed = vec![(Place::Tick(START_NS), account_open(1, START_NS - 3_600 * SECOND_NS, AUTH, bought.limit, 1))];
+    placed.extend(request(first, at(1, 10, 0)));
+    if bought.second {
+        placed.extend(request(leg(3, at(1, 9, 40), FIRST_APPROVAL + 1, 25_000), at(1, 10, 0)));
+    }
+    placed.push((Place::Tick(at(1, 16, 0)), Leg { sequence_id: 4, timestamp_ns: at(1, 15, 15), ..first }.clearing()));
+    if bought.beyond_the_limit {
+        placed.extend(request(leg(5, at(11, 9, 30), FIRST_APPROVAL + 2, 55_000), at(11, 10, 0)));
+    }
+    placed.extend(paid.iter().map(|p| (p.place, p.record())));
+    EdgeStream {
+        accounts: 2,
+        start_day: START_DAY,
+        days: DAYS,
+        approvals: 4,
+        issuers: 4,
+        rules_version: 2,
+        period_s: 3_600,
+        records: woven(START_DAY, DAYS, 3_600, bought.without_ticks.as_ref(), &placed),
+    }
+}
+
+/// The stream of a payment case.
+fn stream_of(id: &str) -> EdgeStream {
+    payment_cases().into_iter().find(|c| c.id == id).expect("a payment case").stream
 }
 
 /// A case with one record that must be rejected.
@@ -93,8 +372,52 @@ pub struct RejectedCase {
 }
 
 /// The rejected cases in the order of the list, and then P1 at rules version 1.
+// @spec NC-GYM-CARD-PROOF-607
 pub fn rejected_cases() -> Vec<RejectedCase> {
-    todo!("one record added to P1")
+    let (p0, p1) = (stream_of("P0"), stream_of("P1"));
+    let added = payment(10, at(10, 9, 30), LEDGER, AUTH, 1, 2_500);
+    let window = p1.records.iter().position(|r| (r.status_flag, r.timestamp_ns) == (status::TICK, at(10, 10, 0))).expect("an hourly TICK");
+    let case = |id, change: &dyn Fn(&mut WireRecord)| {
+        let mut record = added;
+        change(&mut record);
+        let mut stream = p1.clone();
+        stream.records.insert(window, record);
+        RejectedCase { id, stream, without: p1.clone() }
+    };
+    // Every changed record but the last gets the CRC of its new bytes.
+    let sealed = |id, change: fn(&mut WireRecord)| {
+        case(id, &|record| {
+            change(record);
+            reseal(record);
+        })
+    };
+    vec![
+        sealed("P1-number-65535", |r| PaymentPayload(&mut r.payload).set_payment_number(65_535)),
+        sealed("P1-account-slot-2", |r| PaymentPayload(&mut r.payload).set_account_slot(2)),
+        sealed("P1-domain-1", |r| r.domain_id = 1),
+        sealed("P1-statement-slot", |r| {
+            r.domain_id = 5;
+            PaymentPayload(&mut r.payload).set_account_slot(3);
+        }),
+        sealed("P1-auth-slot", |r| {
+            r.domain_id = 2;
+            PaymentPayload(&mut r.payload).set_account_slot(0);
+        }),
+        // The payload begins at record byte 64.
+        sealed("P1-byte-70", |r| r.payload[70 - 64] = 1),
+        sealed("P1-byte-127", |r| r.payload[127 - 64] = 1),
+        sealed("P1-amount-0", |r| r.primary_value = 0),
+        sealed("P1-amount-minus-1", |r| r.primary_value = -1),
+        sealed("P1-amount-100000000", |r| r.primary_value = 100_000_000),
+        sealed("P1-secondary-1", |r| r.secondary_value = 1),
+        sealed("P1-before-the-opening-day", |r| r.timestamp_ns = START_NS - DAY_NS - 1),
+        sealed("P1-at-the-end", |r| r.timestamp_ns = START_NS + u64::from(DAYS) * DAY_NS),
+        case("P1-without-crc", &|r| {
+            r.record_flags = 0;
+            r.record_crc32 = 0;
+        }),
+        RejectedCase { id: "P1-at-version-1", stream: p1.at_version(1), without: p0.at_version(1) },
+    ]
 }
 
 /// What one program made of a stream.
@@ -110,32 +433,138 @@ pub struct Outputs {
 
 /// What a model makes of a stream.
 pub fn outputs_of(model: &mut dyn PaymentModel, records: &[WireRecord]) -> Outputs {
-    let _ = (model.slot_count(), records);
-    todo!("push the records and take a table at each barrier")
+    let mut outputs = Outputs::default();
+    for record in records {
+        let bytes = to_bytes(record);
+        let outcome = model.push(bytes);
+        if outcome.egress {
+            outputs.egress.extend(egress_form(model, bytes));
+        }
+        if let Some(dead) = outcome.dead_letter {
+            outputs.dlq.extend(dead_letter_form(bytes, dead));
+        }
+        if outcome.checkpoint {
+            outputs.tables.insert(record.sequence_id, model.slots());
+        }
+    }
+    outputs
 }
 
 /// Where the outputs of one program are not what the case states, one line each; `program` begins the line.
+// @spec NC-GYM-CARD-PROOF-608
 pub fn stated_failures(case: &PaymentCase, program: &str, outputs: &Outputs) -> Vec<String> {
-    todo!("{program}: judge {} over {} barriers", case.id, outputs.tables.len())
+    let mut failures = vec![];
+    let version = case.stream.rules_version;
+    let constants = case.stream.constants(1).expect("the parameters of the worked example");
+    for &Stated { epoch_id, slot, field, value } in &case.stated {
+        let place = format!("{program}: epoch {epoch_id}, slot {slot}, {field}: required {value}");
+        let found = outputs.tables.get(&epoch_id).and_then(|table| slot_of(table, slot));
+        let kind = constants.locate(slot).expect("a slot of the example").kind();
+        let field = wire::field(kind, field, version).expect("a field of the slot");
+        match found {
+            Some(bytes) if field.read(bytes) == i128::from(value) => {}
+            Some(bytes) => failures.push(format!("{place}, found {}", field.read(bytes))),
+            None => failures.push(format!("{place}, found no table of this barrier")),
+        }
+    }
+    for (name, required, sink) in [("egress", case.egress, &outputs.egress), ("dead letters", 0, &outputs.dlq)] {
+        if sink.len() as u64 != required * 128 {
+            failures.push(format!("{program}: {name}: required {required} records, found {} bytes", sink.len()));
+        }
+    }
+    failures
+}
+
+fn slot_of(table: &[u8], slot: u32) -> Option<&[u8; 64]> {
+    table.as_chunks::<64>().0.get(slot as usize)
 }
 
 /// Where the outputs of one program are not those of a stream with one rejected record: one dead letter with
 /// reason 11 and operator index 0, and else the egress and the slots of the stream without it.
+// @spec NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610
 pub fn rejected_failures(program: &str, constants: &RunConstants, outputs: &Outputs, without: &Outputs) -> Vec<String> {
-    todo!("{program}: judge {} slots, {} and {} dead letters", constants.slot_count(), outputs.dlq.len(), without.dlq.len())
+    let mut failures = vec![];
+    match outputs.dlq.as_chunks::<128>() {
+        ([letter], []) if letter[45] == 0 && letter[46..48] == 11u16.to_le_bytes() => {}
+        ([letter], []) => {
+            let reason = u16::from_le_bytes([letter[46], letter[47]]);
+            failures.push(format!("{program}: the dead letter: required reason 11 of operator 0, found reason {reason} of operator {}", letter[45]));
+        }
+        _ => failures.push(format!("{program}: dead letters: required one record, found {} bytes", outputs.dlq.len())),
+    }
+    // The dead letter is judged above; what else the runs left must be equal.
+    let [a, b] = [outputs, without].map(|o| Outputs { dlq: vec![], ..o.clone() });
+    let difference = difference_but_for(constants, &a, &b, 0, &[RUN_TAG]);
+    failures.extend(difference.map(|d| format!("{program}: against the stream without the rejected record: {d}")));
+    failures
 }
+
+/// The tag comes from the manifest, so two streams have two.
+const RUN_TAG: (SlotKind, &str) = (SlotKind::World, "run_tag");
+
+/// What the rules version changes in a run without payments.
+const MINIMUM_AND_MARKS: [(SlotKind, &str); 3] = [(SlotKind::Statement, "flags"), (SlotKind::Statement, "minimum_due"), (SlotKind::Ledger, "past_due")];
 
 /// The first difference between the outputs of two runs from the barrier `from` on, the sinks included. The
 /// named fields may differ.
+// @spec NC-GYM-CARD-PROOF-610, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-650
 pub fn difference_but_for(constants: &RunConstants, a: &Outputs, b: &Outputs, from: u64, but: &[(SlotKind, &str)]) -> Option<String> {
-    todo!("compare {} with {} barriers of {} slots from {from} on, but for {but:?}", a.tables.len(), b.tables.len(), constants.slot_count())
+    let epochs: BTreeSet<u64> = a.tables.keys().chain(b.tables.keys()).copied().filter(|epoch| *epoch >= from).collect();
+    for epoch in epochs {
+        let (Some(a), Some(b)) = (a.tables.get(&epoch), b.tables.get(&epoch)) else {
+            return Some(format!("epoch {epoch}: only one of the two has this barrier"));
+        };
+        if let Some(difference) = table_difference(constants, a, b, but) {
+            return Some(format!("epoch {epoch}, {difference}"));
+        }
+    }
+    for (name, a, b) in [("egress", &a.egress, &b.egress), ("dead letters", &a.dlq, &b.dlq)] {
+        if a != b {
+            let byte = first_difference(a, b).unwrap_or(a.len().min(b.len()));
+            return Some(format!("{name}: {} and {} bytes, the first difference in record {}", a.len(), b.len(), byte / 128));
+        }
+    }
+    None
+}
+
+/// The first byte outside the named fields in which two tables differ, by slot and field.
+fn table_difference(constants: &RunConstants, a: &[u8], b: &[u8], but: &[(SlotKind, &str)]) -> Option<String> {
+    let size = constants.slot_count() as usize * 64;
+    if (a.len(), b.len()) != (size, size) {
+        return Some(format!("tables of {} and {} bytes, not of {size}", a.len(), b.len()));
+    }
+    let slots = a.as_chunks::<64>().0.iter().zip(b.as_chunks::<64>().0);
+    for (slot, (a, b)) in slots.enumerate().filter(|(_, (a, b))| a != b) {
+        let kind = constants.locate(slot as u32).expect("a slot of the table").kind();
+        // The fields of version 2 are where they are, whichever version the runs have.
+        let may_differ = |byte: usize| but.iter().any(|(k, name)| *k == kind && wire::field(kind, name, 2).expect("a field of the slot").range().contains(&byte));
+        if let Some(byte) = (0..64).find(|&byte| a[byte] != b[byte] && !may_differ(byte)) {
+            let name = match byte_name(kind, byte, 2) {
+                Some(ByteName::Field(field)) => field.name,
+                _ => "reserved",
+            };
+            return Some(format!("slot {slot}, {}, byte {byte} ({name}): {} and {}", kind.name(), a[byte], b[byte]));
+        }
+    }
+    None
 }
 
 /// The first difference in outcome or slots between two models of rules versions 1 and 2 over the same records,
 /// which hold no payment, but for the minimum and the marks.
+// @spec NC-GYM-CARD-PROOF-649
 pub fn version_difference(constants: &RunConstants, records: &[WireRecord], one: &mut dyn PaymentModel, two: &mut dyn PaymentModel) -> Option<String> {
-    let _ = (records, one.slot_count(), two.slot_count());
-    todo!("push {} records' slots", constants.slot_count())
+    for (i, record) in records.iter().enumerate() {
+        let (a, b) = (one.push(to_bytes(record)), two.push(to_bytes(record)));
+        if a != b {
+            return Some(format!("record {i}: {a:?} at rules version 1 and {b:?} at 2"));
+        }
+        if a.checkpoint {
+            if let Some(difference) = table_difference(constants, &one.slots(), &two.slots(), &MINIMUM_AND_MARKS) {
+                return Some(format!("epoch {}, {difference}", record.sequence_id));
+            }
+        }
+    }
+    None
 }
 
 /// What the pipeline made of a stream.
@@ -160,6 +589,8 @@ pub trait Programs: Sync {
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError>;
     /// The oracle, with the run tag 1.
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError>;
+    /// A fresh model of the oracle for the stream, with the run tag 1.
+    fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError>;
 }
 
 /// The program a user runs, and the oracle.
@@ -170,15 +601,89 @@ pub struct CardYear {
     pub scratch: PathBuf,
 }
 
-impl Programs for CardYear {
-    fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
-        todo!("{name}: {} records through {} in {}", stream.records.len(), self.binary.display(), self.scratch.display())
+impl CardYear {
+    /// The stream in an empty directory of its own. The run tag follows from the label, so it is the name of the run
+    /// and never the directory: a stopped run then has the tag of the uninterrupted one.
+    fn prepared(&self, dir: &str, name: &str, stream: &EdgeStream) -> Result<PathBuf, ProofError> {
+        let dir = empty_dir(&self.scratch, &format!("edge-{dir}"))?;
+        stream.write(&dir, &name.to_ascii_lowercase())?;
+        Ok(dir)
     }
+    /// Starts a command and waits for it; its exit code and stderr.
+    fn command(&self, command: &mut Command) -> Result<(Option<i32>, String), ProofError> {
+        let finished = run_limited(command, Some(life_time_limit(None)?)).map_err(|why| ProofError::new(74, format!("{command:?}: {why}")))?;
+        Ok((finished.status.code(), finished.stderr))
+    }
+    /// `card-year run` over the directory.
+    fn run(&self, dir: &Path, further: &[&str]) -> Result<(Option<i32>, String), ProofError> {
+        self.command(Command::new(&self.binary).arg("run").arg("--dir").arg(dir).args(further))
+    }
+}
+
+/// The error of a command that did not end as it has to.
+fn ended_wrong(what: &str, dir: &Path, (code, stderr): &(Option<i32>, String)) -> ProofError {
+    ProofError::new(1, format!("{what} of {} ended with {code:?}: {}", dir.display(), one_line(stderr)))
+}
+
+/// The violation in a line of stderr. `card-year` writes `failed: ` before every failed check, and a violated
+/// invariant is `V`, its number and the place.
+fn violation(line: &str) -> Option<&str> {
+    let text = line.strip_prefix("failed: ")?;
+    let (number, _) = text.strip_prefix('V')?.split_once(':')?;
+    (!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then_some(text)
+}
+
+/// The sinks of a run directory, without tables.
+fn sinks_of(dir: &Path) -> Result<Outputs, ProofError> {
+    let read = |name| fixtures::read(&dir.join(name));
+    Ok(Outputs { tables: BTreeMap::new(), egress: read(files::EGRESS)?, dlq: read(files::DLQ)? })
+}
+
+impl Programs for CardYear {
+    // @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-662
+    fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
+        let dir = self.prepared(name, name, stream)?;
+        let ended = self.run(&dir, &["--check-invariants", "--keep-images", "all"])?;
+        let violations: Vec<String> = ended.1.lines().filter_map(violation).map(str::to_owned).collect();
+        // A violated invariant is a finding of the case; any other failure is no run.
+        let failed = ended.1.lines().filter(|line| line.starts_with("failed: ")).count();
+        if ended.0 != Some(0) && (ended.0 != Some(1) || violations.is_empty() || violations.len() != failed) {
+            return Err(ended_wrong("card-year run", &dir, &ended));
+        }
+        let mut outputs = sinks_of(&dir)?;
+        for line in Epochs::read(&dir)?.epochs {
+            if let Some(Ok(image)) = Image::read(&image_path(&dir, line.epoch_id))? {
+                outputs.tables.insert(line.epoch_id, image.slots);
+            }
+        }
+        Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations })
+    }
+    // @spec NC-GYM-CARD-PROOF-611
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError> {
-        todo!("{name}: {} records, stopped at {epoch_id}", stream.records.len())
+        let dir = self.prepared(&format!("{name}-stopped"), name, stream)?;
+        let ended = self.command(&mut stopping_life(&dir, epoch_id).command(&self.binary))?;
+        if ended.0 != Some(0) {
+            return Err(ended_wrong("card-year life --stop-at-epoch", &dir, &ended));
+        }
+        let held = image::newest(&dir)?.map(|(_, image)| image.header.epoch_id);
+        if held != Some(epoch_id) {
+            return Err(ProofError::new(1, format!("{}: the stopping life was to end at epoch {epoch_id}, it left {held:?}", dir.display())));
+        }
+        let ended = self.run(&dir, &[])?;
+        if ended.0 != Some(0) {
+            return Err(ended_wrong("card-year run after the stopping life", &dir, &ended));
+        }
+        let mut outputs = sinks_of(&dir)?;
+        outputs.tables.extend(image::newest(&dir)?.map(|(_, image)| (image.header.epoch_id, image.slots)));
+        Ok(outputs)
     }
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
-        todo!("{} records through the oracle", stream.records.len())
+        Ok(outputs_of(&mut *self.model(stream)?, &stream.records))
+    }
+    fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
+        let params = predict::oracle_params(stream.constants(1)?.params());
+        let model = nc_gym_card_oracle::Model::new(&params).map_err(|e| ProofError::new(1, format!("the oracle refuses the parameters: {e}")))?;
+        Ok(Box::new(model))
     }
 }
 
@@ -205,13 +710,188 @@ pub mod assertion {
     pub const SIDES: &str = "the side of the TICK a payment stands on changes nothing but the mark";
 }
 
-/// The ids of all cases of this module, in the order they are reported.
-pub fn case_ids() -> Vec<String> {
-    todo!("the payment cases, the rejected ones, calendar, golden-versions, P0-versions and P1-and-P2")
+/// A case of this module.
+enum EdgeCase {
+    Payment(PaymentCase),
+    Rejected(RejectedCase),
+    Calendar,
+    /// The records of `golden` or of P0 at both rules versions.
+    Versions(&'static str),
+    /// P1 against P2.
+    Sides,
 }
 
+const GOLDEN_VERSIONS: &str = "golden-versions";
+const P0_VERSIONS: &str = "P0-versions";
+
+impl EdgeCase {
+    /// Every case, in the order they are reported.
+    fn all() -> Vec<EdgeCase> {
+        let payments = payment_cases().into_iter().map(EdgeCase::Payment);
+        let further = [EdgeCase::Calendar, EdgeCase::Versions(GOLDEN_VERSIONS), EdgeCase::Versions(P0_VERSIONS), EdgeCase::Sides];
+        payments.chain(rejected_cases().into_iter().map(EdgeCase::Rejected)).chain(further).collect()
+    }
+    fn id(&self) -> &'static str {
+        match self {
+            EdgeCase::Payment(case) => case.id,
+            EdgeCase::Rejected(case) => case.id,
+            EdgeCase::Calendar => "calendar",
+            EdgeCase::Versions(id) => id,
+            EdgeCase::Sides => "P1-and-P2",
+        }
+    }
+    /// The assertions the case has to reach: its share of their floors.
+    fn owed(&self) -> &'static [&'static str] {
+        match self {
+            EdgeCase::Payment(_) => &[AGREES, assertion::PIPELINE, assertion::ORACLE, assertion::STOPPED, assertion::INVARIANTS],
+            EdgeCase::Rejected(_) => &[AGREES, assertion::REJECTED],
+            EdgeCase::Calendar => &[AGREES, assertion::MARKS],
+            EdgeCase::Versions(_) => &[assertion::VERSIONS],
+            EdgeCase::Sides => &[assertion::SIDES],
+        }
+    }
+    /// Runs the case: for each assertion of [`EdgeCase::owed`], in that order, what is wrong. Only a payment case has
+    /// an assertion over the invariants; what is violated in a run of another case goes to `violated`.
+    fn judge(&self, context: &SuiteContext, programs: &dyn Programs, violated: &mut Vec<String>) -> Result<Vec<Vec<String>>, ProofError> {
+        let id = self.id();
+        let mut pipeline = |name: &str, stream: &EdgeStream| -> Result<Ran, ProofError> {
+            let mut ran = programs.pipeline(name, stream)?;
+            violated.append(&mut ran.violations);
+            Ok(ran)
+        };
+        Ok(match self {
+            EdgeCase::Payment(case) => {
+                let ran = programs.pipeline(id, &case.stream)?;
+                let oracle = programs.oracle(&case.stream)?;
+                let stopped = programs.stopped(id, &case.stream, STOPPED_AT)?;
+                let last = ran.outputs.tables.last_key_value().map(|(epoch, table)| (*epoch, table.clone()));
+                let whole = Outputs { tables: last.into_iter().collect(), ..ran.outputs.clone() };
+                let resumed = difference_but_for(&case.stream.constants(1)?, &stopped, &whole, 0, &[]);
+                vec![
+                    disagreement(&ran, &oracle),
+                    stated_failures(case, "pipeline", &ran.outputs),
+                    stated_failures(case, "oracle", &oracle),
+                    resumed.map(|d| format!("the stopped run against the uninterrupted one: {d}")).into_iter().collect(),
+                    ran.violations,
+                ]
+            }
+            EdgeCase::Rejected(case) => {
+                let constants = case.stream.constants(1)?;
+                let ran = pipeline(id, &case.stream)?;
+                let without = pipeline(&format!("{id}-without"), &case.without)?;
+                let (oracle, oracle_without) = (programs.oracle(&case.stream)?, programs.oracle(&case.without)?);
+                let mut rejected = rejected_failures("pipeline", &constants, &ran.outputs, &without.outputs);
+                rejected.extend(rejected_failures("oracle", &constants, &oracle, &oracle_without));
+                vec![disagreement(&ran, &oracle), rejected]
+            }
+            EdgeCase::Calendar => {
+                let stream = calendar::calendar();
+                let (ran, oracle) = (pipeline(id, &stream)?, programs.oracle(&stream)?);
+                let mut marks = calendar::mark_failures("pipeline", &ran.outputs);
+                marks.extend(calendar::mark_failures("oracle", &oracle));
+                vec![disagreement(&ran, &oracle), marks]
+            }
+            EdgeCase::Versions(_) => {
+                let stream = if id == GOLDEN_VERSIONS { golden(&context.scratch)? } else { stream_of("P0") };
+                let [one, two] = [1, 2].map(|version| stream.at_version(version));
+                let constants = one.constants(1)?;
+                let a = pipeline(&format!("{id}-1"), &one)?.outputs;
+                let b = pipeline(&format!("{id}-2"), &two)?.outputs;
+                let but: Vec<_> = MINIMUM_AND_MARKS.into_iter().chain([RUN_TAG]).collect();
+                let engine = difference_but_for(&constants, &a, &b, 0, &but).map(|d| format!("pipeline: {d}"));
+                let oracle = version_difference(&constants, &stream.records, &mut *programs.model(&one)?, &mut *programs.model(&two)?);
+                vec![engine.into_iter().chain(oracle.map(|d| format!("oracle: {d}"))).collect()]
+            }
+            EdgeCase::Sides => {
+                let (one, two) = (stream_of("P1"), stream_of("P2"));
+                let constants = one.constants(1)?;
+                let but = [RUN_TAG, (SlotKind::Ledger, "past_due"), (SlotKind::Statement, "flags")];
+                let judge = |program: &str, a: &Outputs, b: &Outputs| {
+                    difference_but_for(&constants, a, b, STOPPED_AT + 1, &but).map(|d| format!("{program}: P1 against P2: {d}"))
+                };
+                let (a, b) = (pipeline("P1-and-P2-P1", &one)?.outputs, pipeline("P1-and-P2-P2", &two)?.outputs);
+                let engine = judge("pipeline", &a, &b);
+                vec![engine.into_iter().chain(judge("oracle", &programs.oracle(&one)?, &programs.oracle(&two)?)).collect()]
+            }
+        })
+    }
+}
+
+/// Why the comparison of a run with the oracle does not pass at every barrier the oracle has.
+fn disagreement(ran: &Ran, oracle: &Outputs) -> Vec<String> {
+    let barriers: Vec<u64> = oracle.tables.keys().copied().collect();
+    let c = &ran.comparison;
+    if let Some(difference) = &c.difference {
+        vec![difference.summary()]
+    } else if !c.passed() || c.compared != barriers || c.sinks_whole != Some(true) {
+        vec![format!("required {} barriers and both sinks whole, compared {} barriers, sinks {:?}", barriers.len(), c.compared.len(), c.sinks_whole)]
+    } else {
+        vec![]
+    }
+}
+
+/// The records and parameters of `golden`.
+fn golden(scratch: &Path) -> Result<EdgeStream, ProofError> {
+    let stream = fixtures::Stream::load("golden", &empty_dir(scratch, "edge-golden")?)?;
+    let p = &stream.manifest.params;
+    Ok(EdgeStream {
+        accounts: p.accounts,
+        start_day: p.start_date,
+        days: p.days(),
+        approvals: p.approvals_per_account,
+        issuers: p.issuers,
+        rules_version: stream.manifest.rules_version(),
+        period_s: p.settlement_period_s,
+        records: stream.records.to_vec(),
+    })
+}
+
+/// The ids of all cases of this module, in the order they are reported.
+pub fn case_ids() -> Vec<String> {
+    EdgeCase::all().iter().map(|case| case.id().to_owned()).collect()
+}
+
+/// How many findings the failure of a case prints. A table that is wrong once is wrong at each later barrier.
+const FINDINGS_PRINTED: usize = 8;
+
 /// Runs the cases, or the one `context` names, and reports them.
+// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650, NC-GYM-CARD-PROOF-662
 pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteReport, ProofError> {
-    let _ = programs;
-    todo!("run the cases at the scale {}", context.scale.name())
+    let mut cases = EdgeCase::all();
+    if let Some(id) = &context.case {
+        cases.retain(|case| case.id() == id);
+        if cases.is_empty() {
+            return Err(ProofError::usage(format!("the payment cases have none with the id {id}")));
+        }
+    }
+    let mut report = SuiteReport::new(Suite::Oracle, context.scale);
+    report.single_case = context.case.is_some();
+    for (case, judged, violated) in run_cases(cases, |case| {
+        let mut violated = vec![];
+        let judged = case.judge(context, programs, &mut violated);
+        (case, judged, violated)
+    }) {
+        // What the case owes counts also when it ends with an error, so an assertion it never reached stays below its floor.
+        for name in case.owed() {
+            report.count(name).floor += 1;
+        }
+        let why = |what: &str| failure(context.scale, case.id(), what);
+        if !violated.is_empty() {
+            report.failures.push(why(&format!("violated invariants: {}", list(&violated, FINDINGS_PRINTED))));
+        }
+        let failed = !violated.is_empty() | match judged {
+            Ok(judged) => {
+                for (name, wrong) in case.owed().iter().zip(&judged) {
+                    report.assert(name, wrong.is_empty(), || why(&list(wrong, FINDINGS_PRINTED)));
+                }
+                judged.iter().any(|wrong| !wrong.is_empty())
+            }
+            Err(e) => {
+                report.failures.push(why(&e.to_string()));
+                true
+            }
+        };
+        *(if failed { &mut report.cases_failed } else { &mut report.cases_passed }) += 1;
+    }
+    Ok(report)
 }

@@ -108,7 +108,6 @@ fn a_prediction_enters_an_accepted_payment_nowhere_and_a_rejected_one_as_a_dead_
 
 // @spec NC-GYM-CARD-PROOF-216
 #[test]
-#[ignore = "needs lanes world-params (the payment settings and the manifest text of version 2) and wire (code 5 is a PAYMENT)"]
 fn the_model_of_a_manifest_of_version_2_takes_payments() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-model-2");
     let _ = std::fs::remove_dir_all(&dir);
