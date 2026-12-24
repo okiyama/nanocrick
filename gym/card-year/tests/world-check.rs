@@ -30,6 +30,7 @@ use nc_gym_card::world::{
 };
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 const TICK: u8 = 0xFC;
 const END: u8 = 0xFE;
@@ -213,10 +214,14 @@ fn scratch(name: &str) -> PathBuf {
     dir.join(name)
 }
 
+/// Every call has a file of its own: the tests run side by side.
 fn check_bytes(name: &str, bytes: &[u8], manifest: &Manifest) -> Vec<Finding> {
-    let path = scratch(name);
+    static CALL: AtomicU64 = AtomicU64::new(0);
+    let path = scratch(&format!("{name}-{}", CALL.fetch_add(1, Relaxed)));
     std::fs::write(&path, bytes).unwrap();
-    world::check(&path, manifest).unwrap().iter().map(|b| (b.property, b.position)).collect()
+    let found = world::check(&path, manifest);
+    std::fs::remove_file(&path).unwrap();
+    found.unwrap().iter().map(|b| (b.property, b.position)).collect()
 }
 
 /// What `check` finds in `records` under a manifest that describes them truthfully.
@@ -263,7 +268,6 @@ fn a_generated_stream_breaks_no_property_for_several_seeds_periods_and_date_rang
 // The hand-written stream every other test damages has to be clean itself.
 // @spec NC-GYM-CARD-WORLD-106
 #[test]
-#[ignore = "needs lane wire"]
 fn the_clean_hand_written_stream_breaks_no_property() {
     assert_eq!(findings("clean", &clean()), vec![]);
 }
@@ -372,7 +376,6 @@ fn a_manifest_at_the_limits_of_the_reader_is_judged_without_a_panic() {
 
 // @spec NC-GYM-CARD-WORLD-108
 #[test]
-#[ignore = "needs lane wire"]
 fn a_stream_is_judged_alike_under_a_manifest_of_every_kind() {
     let mutated = Derivation::Mutated {
         base_ingress_sha256: [7; 32],
@@ -388,7 +391,6 @@ fn a_stream_is_judged_alike_under_a_manifest_of_every_kind() {
 
 // @spec NC-GYM-CARD-WORLD-109
 #[test]
-#[ignore = "needs lane wire"]
 fn a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen() {
     let records = {
         let mut r = edited(|r| {
@@ -417,7 +419,6 @@ fn a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen() {
 // Cutting the clean stream after n records damages nothing that is left: what is missing is reported at n.
 // @spec NC-GYM-CARD-WORLD-110
 #[test]
-#[ignore = "needs lane wire"]
 fn a_stream_cut_after_any_record_is_reported_at_the_number_of_its_complete_records() {
     let all = clean();
     for n in 0..all.len() {
@@ -441,7 +442,6 @@ fn a_stream_cut_after_any_record_is_reported_at_the_number_of_its_complete_recor
 
 // @spec NC-GYM-CARD-WORLD-110
 #[test]
-#[ignore = "needs lane wire"]
 fn of_several_records_that_break_one_property_the_first_is_reported() {
     let r = edited(|r| {
         for i in [15, 16, 17, 18] {
@@ -456,7 +456,6 @@ fn of_several_records_that_break_one_property_the_first_is_reported() {
 
 // @spec NC-GYM-CARD-WORLD-224
 #[test]
-#[ignore = "needs lane wire"]
 fn w1_and_w16_carry_no_position() {
     let found = findings_with("no-position", |m| {
         m.records.total += 1;
@@ -469,7 +468,6 @@ fn w1_and_w16_carry_no_position() {
 
 // @spec NC-GYM-CARD-WORLD-111
 #[test]
-#[ignore = "needs lane wire"]
 fn w1_is_reported_for_a_length_a_hash_or_any_record_count_that_is_not_the_manifests() {
     let edits: [(&str, fn(&mut Manifest)); 12] = [
         ("sha256", |m| m.ingress_sha256[31] ^= 1),
@@ -492,7 +490,6 @@ fn w1_is_reported_for_a_length_a_hash_or_any_record_count_that_is_not_the_manife
 
 // @spec NC-GYM-CARD-WORLD-111, NC-GYM-CARD-WORLD-108
 #[test]
-#[ignore = "needs lane wire"]
 fn an_incomplete_last_record_breaks_w1_alone_even_when_the_manifest_has_its_length_and_hash() {
     let records = clean();
     for extra in [1, 50, 127] {
@@ -504,7 +501,6 @@ fn an_incomplete_last_record_breaks_w1_alone_even_when_the_manifest_has_its_leng
 
 // @spec NC-GYM-CARD-WORLD-223
 #[test]
-#[ignore = "needs lane wire"]
 fn records_are_counted_by_status_then_by_category_whatever_their_crc() {
     let mut r = edited(|r| {
         r[3].category_code = 2; // still a TICK
@@ -537,7 +533,6 @@ fn records_are_counted_by_status_then_by_category_whatever_their_crc() {
 
 // @spec NC-GYM-CARD-WORLD-112
 #[test]
-#[ignore = "needs lane wire"]
 fn w2_is_reported_for_a_wrong_crc_and_for_a_missing_crc_flag_on_data_and_control_records() {
     for i in [0, 3, 4, 7, 21, 24] {
         let mut r = clean();
@@ -555,7 +550,6 @@ fn w2_is_reported_for_a_wrong_crc_and_for_a_missing_crc_flag_on_data_and_control
 
 // @spec NC-GYM-CARD-WORLD-113
 #[test]
-#[ignore = "needs lane wire"]
 fn w3_is_reported_for_a_status_a_layout_or_a_secondary_value_no_data_record_has() {
     for status in [0x00, 0x02, 0x7F, 0xEE, 0xFD] {
         assert_eq!(findings("w3", &edited(|r| r[5].status_flag = status)), vec![at(3, 5)], "status {status:#04x}");
@@ -568,7 +562,6 @@ fn w3_is_reported_for_a_status_a_layout_or_a_secondary_value_no_data_record_has(
 
 // @spec NC-GYM-CARD-WORLD-113
 #[test]
-#[ignore = "needs lane wire"]
 fn w3_is_reported_for_a_category_no_rule_defines() {
     for category in [0, 5, 65_535] {
         let r = edited(|r| r[21].category_code = category);
@@ -578,7 +571,6 @@ fn w3_is_reported_for_a_category_no_rule_defines() {
 
 // @spec NC-GYM-CARD-WORLD-113
 #[test]
-#[ignore = "needs lane wire"]
 fn w3_is_reported_for_a_payload_byte_the_rules_list_as_zero_for_the_records_kind() {
     for byte in [1, 14, 63] {
         assert_eq!(findings("w3", &edited(|r| r[1].payload[byte] = 1)), vec![at(3, 1)], "ACCOUNT_OPEN byte {byte}");
@@ -596,7 +588,6 @@ fn w3_is_reported_for_a_payload_byte_the_rules_list_as_zero_for_the_records_kind
 
 // @spec NC-GYM-CARD-WORLD-114
 #[test]
-#[ignore = "needs lane wire"]
 fn w3_is_reported_for_a_non_zero_field_of_a_control_record() {
     let edits: [(&str, fn(&mut WireRecord)); 7] = [
         ("domain_id", |r| r.domain_id = 1),
@@ -616,7 +607,6 @@ fn w3_is_reported_for_a_non_zero_field_of_a_control_record() {
 
 // @spec NC-GYM-CARD-WORLD-114
 #[test]
-#[ignore = "needs lane wire"]
 fn w3_is_reported_for_a_non_zero_dead_letter_field_reserved_flag_or_scratch_byte_of_any_record() {
     let edits: [(&str, fn(&mut WireRecord)); 7] = [
         ("dlq_op_index", |r| r.dlq_op_index = 1),
@@ -638,7 +628,6 @@ fn w3_is_reported_for_a_non_zero_dead_letter_field_reserved_flag_or_scratch_byte
 
 // @spec NC-GYM-CARD-WORLD-115
 #[test]
-#[ignore = "needs lane wire"]
 fn w4_is_reported_at_the_record_stamped_before_the_one_in_front_of_it() {
     let r = edited(|r| (r[7].timestamp_ns, r[8].timestamp_ns) = (S + 100 * SEC - 1, S + 100 * SEC - 1));
     assert_eq!(findings("w4", &r), vec![at(4, 7)]);
@@ -646,7 +635,6 @@ fn w4_is_reported_at_the_record_stamped_before_the_one_in_front_of_it() {
 
 // @spec NC-GYM-CARD-WORLD-116
 #[test]
-#[ignore = "needs lane wire"]
 fn w5_is_reported_for_a_tick_with_a_wrong_stamp_or_number() {
     assert_eq!(findings("w5", &edited(|r| r[9].timestamp_ns += 1)), vec![at(5, 9)]);
     assert_eq!(findings("w5", &edited(|r| r[9].sequence_id = 3)), vec![at(5, 9)]);
@@ -655,9 +643,8 @@ fn w5_is_reported_for_a_tick_with_a_wrong_stamp_or_number() {
 
 // @spec NC-GYM-CARD-WORLD-116
 #[test]
-#[ignore = "needs lane wire"]
 fn w5_is_reported_where_a_tick_is_missing_and_at_one_too_many() {
-    let missing = edited(|r| drop(r.remove(9)));
+    let missing = edited(|r| { r.remove(9); });
     assert_eq!(findings("w5", &missing), vec![at(5, 9)]);
     let extra = edited(|r| r.insert(11, record::tick(3, S + HALF_DAY + 15 * SEC)));
     assert_eq!(findings("w5", &extra), vec![at(5, 11)]);
@@ -665,7 +652,6 @@ fn w5_is_reported_where_a_tick_is_missing_and_at_one_too_many() {
 
 // @spec NC-GYM-CARD-WORLD-117
 #[test]
-#[ignore = "needs lane wire"]
 fn w5_is_reported_for_a_data_record_outside_the_window_it_stands_in() {
     let boundary = S + DAY_NS + HALF_DAY;
     let stamp = |t: u64| move |r: &mut Vec<WireRecord>| (r[17].timestamp_ns, r[18].timestamp_ns) = (t, t);
@@ -679,9 +665,8 @@ fn w5_is_reported_for_a_data_record_outside_the_window_it_stands_in() {
 
 // @spec NC-GYM-CARD-WORLD-118
 #[test]
-#[ignore = "needs lane wire"]
 fn w6_is_reported_where_the_checkpoint_after_a_midnight_tick_is_missing_or_misstamped() {
-    assert_eq!(findings("w6", &edited(|r| drop(r.remove(14)))), vec![at(6, 14)]);
+    assert_eq!(findings("w6", &edited(|r| { r.remove(14); })), vec![at(6, 14)]);
     assert_eq!(findings("w6", &edited(|r| r[14].timestamp_ns += 1)), vec![at(6, 14)]);
     // A TICK owes a CHECKPOINT by its stamp, whichever boundary it stands for.
     let r = edited(|r| r[9].timestamp_ns = S + DAY_NS);
@@ -690,7 +675,6 @@ fn w6_is_reported_where_the_checkpoint_after_a_midnight_tick_is_missing_or_misst
 
 // @spec NC-GYM-CARD-WORLD-118
 #[test]
-#[ignore = "needs lane wire"]
 fn w6_is_reported_for_a_checkpoint_elsewhere_and_for_a_wrong_epoch() {
     let r = edited(|r| r.insert(10, record::checkpoint(2, S + HALF_DAY)));
     assert_eq!(findings("w6", &r), vec![at(6, 10)], "after a TICK at noon");
@@ -702,19 +686,17 @@ fn w6_is_reported_for_a_checkpoint_elsewhere_and_for_a_wrong_epoch() {
 
 // @spec NC-GYM-CARD-WORLD-119
 #[test]
-#[ignore = "needs lane wire"]
 fn w7_is_reported_for_an_end_that_is_misstamped_numbered_missing_or_repeated() {
     assert_eq!(findings("w7", &edited(|r| r[24].timestamp_ns += 1)), vec![at(7, 24)]);
     assert_eq!(findings("w7", &edited(|r| r[24].sequence_id = 6)), vec![at(7, 24)]);
-    assert_eq!(findings("w7", &edited(|r| drop(r.pop()))), vec![at(7, 24)]);
+    assert_eq!(findings("w7", &edited(|r| { r.pop(); })), vec![at(7, 24)]);
     assert_eq!(findings("w7", &edited(|r| r.push(record::end_of_stream(S + 2 * DAY_NS)))), vec![at(7, 25)]);
 }
 
 // @spec NC-GYM-CARD-WORLD-119, NC-GYM-CARD-WORLD-110
 #[test]
-#[ignore = "needs lane wire"]
 fn w7_is_reported_for_an_end_not_preceded_by_tick_and_checkpoint_and_for_a_record_after_the_end() {
-    let r = edited(|r| drop(r.remove(23)));
+    let r = edited(|r| { r.remove(23); });
     assert_eq!(findings("w7", &r), vec![at(6, 23), at(7, 23)], "TICK, END_OF_STREAM");
     let r = edited(|r| r.swap(22, 23));
     assert_eq!(findings("w7", &r), vec![at(6, 22), at(7, 24), at(15, 23)], "CHECKPOINT, TICK, END_OF_STREAM");
@@ -727,7 +709,6 @@ fn w7_is_reported_for_an_end_not_preceded_by_tick_and_checkpoint_and_for_a_recor
 
 // @spec NC-GYM-CARD-WORLD-120
 #[test]
-#[ignore = "needs lane wire"]
 fn w8_is_reported_for_openings_missing_misstamped_or_out_of_account_order() {
     let r = edited(|r| {
         r.remove(2);
@@ -742,7 +723,6 @@ fn w8_is_reported_for_openings_missing_misstamped_or_out_of_account_order() {
 
 // @spec NC-GYM-CARD-WORLD-120
 #[test]
-#[ignore = "needs lane wire"]
 fn w8_is_reported_for_one_record_too_many_before_the_first_tick_and_for_an_opening_after_it() {
     let insert = |i: usize, t: u64| {
         edited(|r| {
@@ -760,10 +740,9 @@ fn w8_is_reported_for_one_record_too_many_before_the_first_tick_and_for_an_openi
 
 // @spec NC-GYM-CARD-WORLD-121
 #[test]
-#[ignore = "needs lane wire"]
 fn w9_is_reported_for_a_leg_that_is_missing_repeated_or_out_of_order() {
-    assert_eq!(findings("w9", &edited(|r| drop(r.remove(8)))), vec![at(9, 8)], "no AUTH_RECORD");
-    assert_eq!(findings("w9", &edited(|r| drop(r.remove(7)))), vec![at(9, 7)], "no AUTH_DECIDE");
+    assert_eq!(findings("w9", &edited(|r| { r.remove(8); })), vec![at(9, 8)], "no AUTH_RECORD");
+    assert_eq!(findings("w9", &edited(|r| { r.remove(7); })), vec![at(9, 7)], "no AUTH_DECIDE");
     assert_eq!(findings("w9", &edited(|r| r.swap(7, 8))), vec![at(9, 7)], "legs exchanged");
     assert_eq!(findings("w9", &edited(|r| r.insert(8, r[7]))), vec![at(9, 8)], "AUTH_DECIDE twice");
     assert_eq!(findings("w9", &edited(|r| r.insert(9, r[8]))), vec![at(9, 9)], "AUTH_RECORD twice");
@@ -772,7 +751,17 @@ fn w9_is_reported_for_a_leg_that_is_missing_repeated_or_out_of_order() {
 
 // @spec NC-GYM-CARD-WORLD-121
 #[test]
-#[ignore = "needs lane wire"]
+fn w9_is_reported_for_two_openings_in_one_message_and_for_a_request_cut_short_by_the_next_message() {
+    let openings = edited(|r| {
+        r[1].sequence_id = 1;
+        renumber(r);
+    });
+    assert_eq!(findings("w9", &openings), vec![at(9, 1)]);
+    assert_eq!(findings("w9", &edited(|r| { r.remove(16); })), vec![at(9, 16)], "another request follows the AUTH_DECIDE");
+}
+
+// @spec NC-GYM-CARD-WORLD-121
+#[test]
 fn w9_is_reported_for_legs_that_differ_in_time_amount_or_payload() {
     assert_eq!(findings("w9", &edited(|r| r[8].timestamp_ns += 1)), vec![at(9, 8)]);
     assert_eq!(findings("w9", &edited(|r| r[8].primary_value += 1)), vec![at(9, 8)]);
@@ -781,7 +770,6 @@ fn w9_is_reported_for_legs_that_differ_in_time_amount_or_payload() {
 
 // @spec NC-GYM-CARD-WORLD-121
 #[test]
-#[ignore = "needs lane wire"]
 fn w9_is_reported_at_the_control_record_that_splits_a_message() {
     let r = edited(|r| r.swap(8, 9));
     // The second half is a message of its own, with a number and a request number already used.
@@ -790,7 +778,6 @@ fn w9_is_reported_at_the_control_record_that_splits_a_message() {
 
 // @spec NC-GYM-CARD-WORLD-122
 #[test]
-#[ignore = "needs lane wire"]
 fn w10_is_reported_for_a_message_number_that_does_not_follow() {
     assert_eq!(findings("w10", &edited(|r| r[0].sequence_id = 0)), vec![at(10, 0)]);
     assert_eq!(findings("w10", &edited(|r| r[10].sequence_id = 5)), vec![at(10, 10)], "a TICK stands between it and message 5");
@@ -805,7 +792,6 @@ fn readdress(r: &mut [WireRecord], i: usize, approval_slot: u32) {
 
 // @spec NC-GYM-CARD-WORLD-122
 #[test]
-#[ignore = "needs lane wire"]
 fn w10_is_reported_for_a_request_number_skipped_or_repeated() {
     assert_eq!(findings("w10", &edited(|r| readdress(r, 15, approval(0, 3)))), vec![at(10, 15)]);
     // The clearing of a0 n1 now finds the repeated request first, whose amount is another.
@@ -814,17 +800,25 @@ fn w10_is_reported_for_a_request_number_skipped_or_repeated() {
 
 // @spec NC-GYM-CARD-WORLD-122
 #[test]
-#[ignore = "needs lane wire"]
 fn w10_leaves_a_request_whose_account_slot_is_no_auth_slot_to_w11() {
     let r = edited(|r| patch_legs(r, &[17, 18], |p| p.set_account_slot(4)));
     assert_eq!(findings("w10", &r), vec![at(11, 17)]);
+}
+
+// @spec NC-GYM-CARD-WORLD-122
+#[test]
+fn w10_judges_the_request_number_of_a_request_that_has_only_its_auth_record() {
+    let r = edited(|r| {
+        readdress(r, 15, approval(0, 3));
+        r.remove(15);
+    });
+    assert_eq!(findings("w10", &r), vec![at(9, 15), at(10, 15)]);
 }
 
 // The fifth request of an account with four approval slots has no slot. `approval(0, 4)` is, by the
 // formula alone, the first slot of account 1.
 // @spec NC-GYM-CARD-WORLD-122
 #[test]
-#[ignore = "needs lane wire"]
 fn w10_is_reported_for_a_request_beyond_the_accounts_approval_slots_whatever_slot_it_names() {
     let r = edited(|r| {
         let fourth = request(leg(1_000, DAY_NS + 6 * SEC, 0, 3, 100, 0));
@@ -840,7 +834,6 @@ fn w10_is_reported_for_a_request_beyond_the_accounts_approval_slots_whatever_slo
 
 // @spec NC-GYM-CARD-WORLD-123
 #[test]
-#[ignore = "needs lane wire"]
 fn w11_is_reported_for_a_domain_id_that_is_not_the_slot_of_the_records_kind() {
     for slot in [0, auth(0), 6, approval(2, 0), 22, u32::MAX] {
         assert_eq!(findings("w11", &edited(|r| r[17].domain_id = slot)), vec![at(11, 17)], "AUTH_DECIDE at slot {slot}");
@@ -856,7 +849,6 @@ fn w11_is_reported_for_a_domain_id_that_is_not_the_slot_of_the_records_kind() {
 
 // @spec NC-GYM-CARD-WORLD-123
 #[test]
-#[ignore = "needs lane wire"]
 fn w11_is_reported_for_slots_of_two_accounts_and_for_another_accounts_issuer() {
     // Slot 5 is the ledger of the right account: still no `account_slot`.
     for slot in [auth(0), 5, 0, 22] {
@@ -871,7 +863,6 @@ fn w11_is_reported_for_slots_of_two_accounts_and_for_another_accounts_issuer() {
 
 // @spec NC-GYM-CARD-WORLD-124
 #[test]
-#[ignore = "needs lane wire"]
 fn w12_is_reported_for_an_amount_outside_one_to_max_amount() {
     let amounts = |v: i64| edited(|r| (r[17].primary_value, r[18].primary_value) = (v, v));
     for v in [1, MAX_AMOUNT] {
@@ -887,7 +878,6 @@ fn w12_is_reported_for_an_amount_outside_one_to_max_amount() {
 
 // @spec NC-GYM-CARD-WORLD-125
 #[test]
-#[ignore = "needs lane wire"]
 fn w13_is_reported_for_a_credit_limit_no_band_gives_and_a_cycle_day_out_of_range() {
     for limit in [50_000, 60_000, 150_000, 160_000, 800_000] {
         assert_eq!(findings("w13", &edited(|r| r[1].primary_value = limit)), vec![], "limit {limit}");
@@ -906,7 +896,6 @@ fn w13_is_reported_for_a_credit_limit_no_band_gives_and_a_cycle_day_out_of_range
 
 // @spec NC-GYM-CARD-WORLD-126
 #[test]
-#[ignore = "needs lane wire"]
 fn w13_is_reported_for_an_unknown_merchant_an_unknown_mcc_and_a_merchant_with_two_mccs() {
     let sale = |merchant: u32, mcc: u16| {
         edited(|r| {
@@ -925,6 +914,17 @@ fn w13_is_reported_for_an_unknown_merchant_an_unknown_mcc_and_a_merchant_with_tw
     assert_eq!(findings("w13", &clearing), vec![at(13, 21), at(14, 21)]);
 }
 
+// @spec NC-GYM-CARD-WORLD-123, NC-GYM-CARD-WORLD-124, NC-GYM-CARD-WORLD-126
+#[test]
+fn w11_w12_and_w13_judge_the_auth_record_leg_by_itself() {
+    // Each edit also makes the leg differ from its AUTH_DECIDE.
+    let issuer = edited(|r| patch_legs(r, &[18], |p| p.set_issuer(2)));
+    assert_eq!(findings("auth-record", &issuer), vec![at(9, 18), at(11, 18)]);
+    assert_eq!(findings("auth-record", &edited(|r| r[18].primary_value = 0)), vec![at(9, 18), at(12, 18)]);
+    let merchant = edited(|r| patch_legs(r, &[18], |p| p.set_merchant(3)));
+    assert_eq!(findings("auth-record", &merchant), vec![at(9, 18), at(13, 18)]);
+}
+
 // ---- W14 to W16 ----
 
 /// The clean stream with one more clearing at position `i`, messages numbered again.
@@ -937,7 +937,6 @@ fn with_clearing(i: usize, l: Leg) -> Vec<WireRecord> {
 
 // @spec NC-GYM-CARD-WORLD-127
 #[test]
-#[ignore = "needs lane wire"]
 fn w14_is_reported_for_a_clearing_without_an_earlier_request_or_not_after_it_in_time() {
     let never_made = edited(|r| {
         patch_legs(r, &[21], |p| p.set_approval_slot(approval(1, 1)));
@@ -954,7 +953,6 @@ fn w14_is_reported_for_a_clearing_without_an_earlier_request_or_not_after_it_in_
 
 // @spec NC-GYM-CARD-WORLD-127
 #[test]
-#[ignore = "needs lane wire"]
 fn w14_is_reported_for_another_amount_another_payload_and_a_second_clearing() {
     assert_eq!(findings("w14", &edited(|r| r[21].primary_value += 1)), vec![at(14, 21)]);
     let other_merchant = edited(|r| {
@@ -970,7 +968,6 @@ fn w14_is_reported_for_another_amount_another_payload_and_a_second_clearing() {
 
 // @spec NC-GYM-CARD-WORLD-128
 #[test]
-#[ignore = "needs lane wire"]
 fn w15_is_reported_for_records_of_one_timestamp_out_of_rank_or_out_of_order_within_a_rank() {
     let requests = edited(|r| {
         r[15..19].rotate_left(2);
@@ -986,6 +983,23 @@ fn w15_is_reported_for_records_of_one_timestamp_out_of_rank_or_out_of_order_with
     assert_eq!(findings("w15", &clearing_before_request), vec![at(15, 11)]);
     let openings = edited(|r| (r[1].domain_id, r[2].domain_id) = (auth(2), auth(1)));
     assert_eq!(findings("w15", &openings), vec![at(8, 1), at(15, 2)]);
+    let no_account = edited(|r| r[2].domain_id = 0);
+    assert_eq!(findings("w15", &no_account), vec![at(8, 2), at(11, 2), at(15, 2)], "an opening is placed by its domain_id as a number");
+    let end_first = edited(|r| r.insert(10, record::end_of_stream(r[10].timestamp_ns)));
+    assert_eq!(findings("w15", &end_first), vec![at(7, 10), at(15, 11)], "END_OF_STREAM before a clearing");
+}
+
+// @spec NC-GYM-CARD-WORLD-127
+#[test]
+fn w14_counts_the_clearings_of_a_request_and_not_those_of_its_slot() {
+    // a0 n0 is requested and cleared, then its number is used again and that request is cleared too.
+    let r = edited(|r| {
+        let again = request(leg(1_000, HALF_DAY + 12 * SEC, 0, 0, 1_000, 0));
+        r.splice(11..11, again);
+        r.insert(13, leg(1_001, HALF_DAY + 13 * SEC, 0, 0, 1_000, 0).clearing());
+        renumber(r);
+    });
+    assert_eq!(findings("w14", &r), vec![at(10, 11)]);
 }
 
 /// A data record of no known kind made from `r`.
@@ -996,20 +1010,18 @@ fn unknown(mut r: WireRecord, message: u64) -> WireRecord {
 
 // @spec NC-GYM-CARD-WORLD-128
 #[test]
-#[ignore = "needs lane wire"]
 fn w15_passes_over_a_data_record_of_no_known_kind() {
-    // The clearings stand in the wrong order, and neither directly after the other.
+    // The clearings stand in the wrong order; they are compared across the record between them.
     let r = edited(|r| {
         r.swap(20, 21);
         r.insert(21, unknown(r[20], 1_000));
         renumber(r);
     });
-    assert_eq!(findings("w15", &r), vec![at(3, 21), at(9, 21)]);
+    assert_eq!(findings("w15", &r), vec![at(3, 21), at(9, 21), at(15, 22)]);
 }
 
 // @spec NC-GYM-CARD-WORLD-129
 #[test]
-#[ignore = "needs lane wire"]
 fn w16_is_reported_for_every_derived_line_that_does_not_follow_from_parameters_and_stream() {
     let edits: [(&str, fn(&mut Manifest)); 7] = [
         ("statements_per_account", |m| m.statements_per_account = 2),
@@ -1029,7 +1041,6 @@ fn w16_is_reported_for_every_derived_line_that_does_not_follow_from_parameters_a
 
 // @spec NC-GYM-CARD-WORLD-225
 #[test]
-#[ignore = "needs lane wire"]
 fn w11_w13_and_w14_pass_over_a_data_record_of_no_known_kind() {
     let wild = edited(|r| {
         r[21].category_code = 9;
