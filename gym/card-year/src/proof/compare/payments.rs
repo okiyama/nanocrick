@@ -652,9 +652,11 @@ impl Programs for CardYear {
         }
         let mut outputs = sinks_of(&dir)?;
         for line in Epochs::read(&dir)?.epochs {
-            if let Some(Ok(image)) = Image::read(&image_path(&dir, line.epoch_id))? {
-                outputs.tables.insert(line.epoch_id, image.slots);
-            }
+            // The run was told to keep every image, so one that is not there or not valid is no smaller result.
+            let path = image_path(&dir, line.epoch_id);
+            let lost = |why: &str| ProofError::new(1, format!("the image of epoch {}, {}: {why}", line.epoch_id, path.display()));
+            let image = Image::read(&path)?.ok_or_else(|| lost("no such file"))?.map_err(|why| lost(&why))?;
+            outputs.tables.insert(line.epoch_id, image.slots);
         }
         Ok(Ran { outputs, comparison: compare_dir(&dir, &EpochSelection::All)?, violations })
     }
@@ -674,6 +676,14 @@ impl Programs for CardYear {
         let ended = self.run(&dir, &[])?;
         if ended.0 != Some(0) {
             return Err(ended_wrong("card-year run after the stopping life", &dir, &ended));
+        }
+        // A run that starts over ends with the same sinks and slots. Where the last life began is in `epochs.tsv`.
+        let barrier = stream.records.iter().position(|r| (r.status_flag, r.sequence_id) == (status::CHECKPOINT, epoch_id));
+        let required = barrier.map(|position| (epoch_id, position as u64 + 1));
+        let began = Epochs::read(&dir)?.lives.last().map(|life| (life.epoch_id, life.ingress));
+        if began.is_none() || began != required {
+            let what = format!("the second run was to begin at epoch {epoch_id}, (epoch, record) {required:?}, and began at {began:?}");
+            return Err(ProofError::new(1, format!("{}: {what}", dir.display())));
         }
         let mut outputs = sinks_of(&dir)?;
         outputs.tables.extend(image::newest(&dir)?.map(|(_, image)| (image.header.epoch_id, image.slots)));
@@ -748,8 +758,8 @@ impl EdgeCase {
             EdgeCase::Payment(_) => &[AGREES, assertion::PIPELINE, assertion::ORACLE, assertion::STOPPED, assertion::INVARIANTS],
             EdgeCase::Rejected(_) => &[AGREES, assertion::REJECTED],
             EdgeCase::Calendar => &[AGREES, assertion::MARKS],
-            EdgeCase::Versions(_) => &[assertion::VERSIONS],
-            EdgeCase::Sides => &[assertion::SIDES],
+            EdgeCase::Versions(_) => &[AGREES, assertion::VERSIONS],
+            EdgeCase::Sides => &[AGREES, assertion::SIDES],
         }
     }
     /// Runs the case: for each assertion of [`EdgeCase::owed`], in that order, what is wrong. Only a payment case has
@@ -797,12 +807,12 @@ impl EdgeCase {
                 let stream = if id == GOLDEN_VERSIONS { golden(&context.scratch)? } else { stream_of("P0") };
                 let [one, two] = [1, 2].map(|version| stream.at_version(version));
                 let constants = one.constants(1)?;
-                let a = pipeline(&format!("{id}-1"), &one)?.outputs;
-                let b = pipeline(&format!("{id}-2"), &two)?.outputs;
+                let (a, b) = (pipeline(&format!("{id}-1"), &one)?, pipeline(&format!("{id}-2"), &two)?);
+                let agree = disagreements(&a, &programs.oracle(&one)?, &b, &programs.oracle(&two)?);
                 let but: Vec<_> = MINIMUM_AND_MARKS.into_iter().chain([RUN_TAG]).collect();
-                let engine = difference_but_for(&constants, &a, &b, 0, &but).map(|d| format!("pipeline: {d}"));
+                let engine = difference_but_for(&constants, &a.outputs, &b.outputs, 0, &but).map(|d| format!("pipeline: {d}"));
                 let oracle = version_difference(&constants, &stream.records, &mut *programs.model(&one)?, &mut *programs.model(&two)?);
-                vec![engine.into_iter().chain(oracle.map(|d| format!("oracle: {d}"))).collect()]
+                vec![agree, engine.into_iter().chain(oracle.map(|d| format!("oracle: {d}"))).collect()]
             }
             EdgeCase::Sides => {
                 let (one, two) = (stream_of("P1"), stream_of("P2"));
@@ -811,15 +821,17 @@ impl EdgeCase {
                 let judge = |program: &str, a: &Outputs, b: &Outputs| {
                     difference_but_for(&constants, a, b, STOPPED_AT + 1, &but).map(|d| format!("{program}: P1 against P2: {d}"))
                 };
-                let (a, b) = (pipeline("P1-and-P2-P1", &one)?.outputs, pipeline("P1-and-P2-P2", &two)?.outputs);
-                let engine = judge("pipeline", &a, &b);
-                vec![engine.into_iter().chain(judge("oracle", &programs.oracle(&one)?, &programs.oracle(&two)?)).collect()]
+                let (a, b) = (pipeline("P1-and-P2-P1", &one)?, pipeline("P1-and-P2-P2", &two)?);
+                let (oracle_a, oracle_b) = (programs.oracle(&one)?, programs.oracle(&two)?);
+                let engine = judge("pipeline", &a.outputs, &b.outputs);
+                vec![disagreements(&a, &oracle_a, &b, &oracle_b), engine.into_iter().chain(judge("oracle", &oracle_a, &oracle_b)).collect()]
             }
         })
     }
 }
 
-/// Why the comparison of a run with the oracle does not pass at every barrier the oracle has.
+/// Why the comparison of a run with the oracle does not pass at every barrier the oracle has, or the case does not
+/// hold the run's table of each of them.
 fn disagreement(ran: &Ran, oracle: &Outputs) -> Vec<String> {
     let barriers: Vec<u64> = oracle.tables.keys().copied().collect();
     let c = &ran.comparison;
@@ -827,9 +839,18 @@ fn disagreement(ran: &Ran, oracle: &Outputs) -> Vec<String> {
         vec![difference.summary()]
     } else if !c.passed() || c.compared != barriers || c.sinks_whole != Some(true) {
         vec![format!("required {} barriers and both sinks whole, compared {} barriers, sinks {:?}", barriers.len(), c.compared.len(), c.sinks_whole)]
+    } else if !ran.outputs.tables.keys().eq(&barriers) {
+        vec![format!("required the tables of {} barriers, found {}", barriers.len(), ran.outputs.tables.len())]
     } else {
         vec![]
     }
+}
+
+/// [`disagreement`] of the two runs of a case that compares them with each other: alone, that comparison also passes
+/// when both lack the same.
+fn disagreements(a: &Ran, oracle_a: &Outputs, b: &Ran, oracle_b: &Outputs) -> Vec<String> {
+    let of = |which: &'static str, ran, oracle| disagreement(ran, oracle).into_iter().map(move |d| format!("{which} run: {d}"));
+    of("first", a, oracle_a).chain(of("second", b, oracle_b)).collect()
 }
 
 /// The records and parameters of `golden`.
