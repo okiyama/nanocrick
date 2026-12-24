@@ -51,7 +51,7 @@ fn date(year: u32, month: u32, day: u32) -> u32 {
 type Change = (u32, &'static str, i128);
 
 fn field_of(kind: SlotKind, name: &str) -> &'static Field {
-    fields(kind).iter().find(|f| f.name == name).unwrap_or_else(|| panic!("{} has no field {name}", kind.name()))
+    fields(kind, 1).iter().find(|f| f.name == name).unwrap_or_else(|| panic!("{} has no field {name}", kind.name()))
 }
 
 fn read(slot: &[u8], f: &Field) -> i128 {
@@ -82,7 +82,7 @@ struct Run {
 
 impl Run {
     fn new(accounts: u32, start_day: u32, days: u32, approvals: u32) -> Run {
-        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, run_tag: TAG };
+        let params = RunParams { accounts, start_day, days, approvals, issuers: 4, rules_version: 1, run_tag: TAG };
         let mut months: Vec<_> = (start_day..start_day + days).map(|d| (calendar(d).0, calendar(d).1)).collect();
         months.dedup();
         let statements = months.len() as u32;
@@ -203,7 +203,7 @@ impl Run {
                 continue;
             }
             let kind = self.kind(slot as u32);
-            let named = fields(kind).iter().filter(|f| g[f.range()] != w[f.range()]);
+            let named = fields(kind, 1).iter().filter(|f| g[f.range()] != w[f.range()]);
             lines.extend(named.map(|f| format!("slot {slot} {}.{}: {}, expected {}", kind.name(), f.name, read(g, f), read(w, f))));
             let bytes: Vec<_> = (0..64).filter(|&i| g[i] != w[i]).collect();
             lines.push(format!("slot {slot} {}: bytes {bytes:?} differ", kind.name()));

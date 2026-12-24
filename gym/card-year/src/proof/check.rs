@@ -9,7 +9,7 @@ use crate::wire::{
     dom, fields, flags, legs, log_entry, record, reserved, response, state, ApprovalSlot, AuthSlot, LedgerSlot, RunConstants, SlotKind,
     StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, LOG_ENTRIES, STATEMENT_IS_CUT,
 };
-use crate::world::{Kind, Manifest, MUTATION_KINDS};
+use crate::world::{mutation_kinds, Kind, Manifest};
 use nanocrick::abi::status;
 use nanocrick::validate::{is_control, validate, ValidationCtx};
 use nanocrick::{NcError, SavepointHeader};
@@ -257,10 +257,10 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     for cycle in closed..c.statements() {
         let id = c.statement(account, cycle);
         let bytes = slot(input.slots, id);
-        for field in fields(SlotKind::Statement) {
+        for field in fields(SlotKind::Statement, c.rules_version()) {
             f.equal(Invariant::V(5), id, field.name, 0, field.read(bytes));
         }
-        reserved_is_zero(Invariant::V(5), SlotKind::Statement, id, bytes, f);
+        reserved_is_zero(Invariant::V(5), SlotKind::Statement, c.rules_version(), id, bytes, f);
     }
 }
 
@@ -331,14 +331,14 @@ fn reserved_bytes(input: &CheckInput<'_>, f: &mut Finder) {
     for kind in SlotKind::ALL {
         for id in input.constants.slots(kind) {
             let id = id as u32;
-            reserved_is_zero(Invariant::V(13), kind, id, slot(input.slots, id), f);
+            reserved_is_zero(Invariant::V(13), kind, input.constants.rules_version(), id, slot(input.slots, id), f);
         }
     }
 }
 
-/// Notes the first reserved byte of a slot that is not zero.
-fn reserved_is_zero(invariant: Invariant, kind: SlotKind, id: u32, bytes: &[u8; 64], f: &mut Finder) {
-    if let Some(at) = reserved(kind).iter().flat_map(Clone::clone).find(|&at| bytes[at] != 0) {
+/// Notes the first byte of a slot that is reserved at this rules version and not zero.
+fn reserved_is_zero(invariant: Invariant, kind: SlotKind, rules_version: u32, id: u32, bytes: &[u8; 64], f: &mut Finder) {
+    if let Some(at) = reserved(kind, rules_version).iter().flat_map(Clone::clone).find(|&at| bytes[at] != 0) {
         f.require(false, invariant, id, "reserved", 0, format_args!("{:#04x} at byte {at}", bytes[at]));
     }
 }
@@ -388,6 +388,7 @@ fn egress_records(input: &CheckInput<'_>, egress: &[u8], f: &mut Finder) {
 // @spec NC-GYM-CARD-RULES-INV-018
 pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {
     let v18 = Invariant::V(18);
+    let rules_version = input.constants.rules_version();
     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };
     for id in input.constants.slots(SlotKind::Statement) {
         let id = id as u32;
@@ -395,10 +396,10 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
         if StatementSlot(before).status() != STATEMENT_IS_CUT || before == now {
             continue;
         }
-        for field in fields(SlotKind::Statement) {
+        for field in fields(SlotKind::Statement, rules_version) {
             f.equal(v18, id, field.name, field.read(before), field.read(now));
         }
-        if let Some(at) = reserved(SlotKind::Statement).iter().flat_map(Clone::clone).find(|&at| before[at] != now[at]) {
+        if let Some(at) = reserved(SlotKind::Statement, rules_version).iter().flat_map(Clone::clone).find(|&at| before[at] != now[at]) {
             f.require(false, v18, id, "reserved", format_args!("{:#04x} at byte {at}", before[at]), format_args!("{:#04x}", now[at]));
         }
     }
@@ -489,7 +490,7 @@ pub(crate) fn cases(scale: Scale) -> Vec<Case> {
     let whole = |fixture: &str| Case { fixture: fixture.into(), killed: false };
     let mut cases = vec![whole("golden"), whole("hostile"), Case { fixture: "hostile-short".into(), killed: true }];
     if scale >= Scale::Release {
-        cases.extend(MUTATION_KINDS.iter().map(|kind| whole(&format!("hostile-{kind}"))));
+        cases.extend(mutation_kinds(1).iter().map(|kind| whole(&format!("hostile-{kind}"))));
         cases.push(whole("dense"));
     }
     if scale >= Scale::Long {

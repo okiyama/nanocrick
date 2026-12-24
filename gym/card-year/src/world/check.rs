@@ -128,6 +128,8 @@ impl<'a> Checker<'a> {
             days: days.ok_or_else(|| refuse("end_date".into()))?,
             approvals: params.approvals_per_account,
             issuers: params.issuers,
+            // A version this program does not know is judged by the kinds and the slot plan of version 1.
+            rules_version: if params.rules.version() == 2 { 2 } else { 1 }, // @spec NC-GYM-CARD-WORLD-312
             run_tag: 1, // no id and no time depends on it
         })
         .map_err(|e| refuse(e.message))?;
@@ -168,7 +170,7 @@ impl<'a> Checker<'a> {
     /// Judges the next complete record.
     fn record(&mut self, r: &WireRecord) {
         let i = self.counts.total;
-        let class = classify(r);
+        let class = classify(r, self.plan.rules_version());
         self.expect(is_sealed(r), 2, i); // @spec NC-GYM-CARD-WORLD-112
         self.expect(fields_are_right(r, class), 3, i);
         self.expect(self.before[0].is_none_or(|(b, _)| b.timestamp_ns <= r.timestamp_ns), 4, i); // @spec NC-GYM-CARD-WORLD-115
@@ -205,6 +207,7 @@ impl<'a> Checker<'a> {
             RecordClass::Data(RecordKind::AuthDecide) => &mut c.auth_decide,
             RecordClass::Data(RecordKind::AuthRecord) => &mut c.auth_record,
             RecordClass::Data(RecordKind::Clearing) => &mut c.clearing,
+            RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: count a PAYMENT"),
             RecordClass::Other => &mut c.other,
         } += 1;
     }
@@ -369,6 +372,7 @@ impl<'a> Checker<'a> {
             RecordClass::Data(RecordKind::AccountOpen) => (2, r.domain_id),
             RecordClass::Data(RecordKind::AuthDecide | RecordKind::AuthRecord) => (3, approval_slot()),
             RecordClass::Data(RecordKind::Clearing) => (4, approval_slot()),
+            RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: the place of a PAYMENT"),
             RecordClass::EndOfStream => (5, 0),
             RecordClass::Other => return,
         };
@@ -425,6 +429,7 @@ fn fields_are_right(r: &WireRecord, class: RecordClass) -> bool {
     unused_are_zero
         && match class {
             RecordClass::Data(RecordKind::AccountOpen) => is_normal && AccountOpenPayload(&r.payload).reserved_is_zero(),
+            RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: the fields of a PAYMENT"),
             RecordClass::Data(_) => is_normal && LegPayload(&r.payload).reserved_is_zero(),
             RecordClass::Other => false,
             RecordClass::Tick | RecordClass::Checkpoint | RecordClass::EndOfStream => {

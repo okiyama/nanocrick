@@ -14,7 +14,7 @@ use nc_gym_card::proof::rundir::COMMAND_LOCK;
 use nc_gym_card::proof::{digest, generate_cmd, Scale, SuiteContext, SuiteReport};
 use nc_gym_card::run::{files, run_constants, Topology};
 use nc_gym_card::wire::{self, record, ApprovalSlot, RecordClass, RecordKind, SlotKind, StatementSlot, WorldSlot};
-use nc_gym_card::world::{ActivityClass, Category, Derivation, Kind, LimitBand, Manifest, WorldParams, MUTATION_KINDS};
+use nc_gym_card::world::{mutation_kinds, ActivityClass, Category, Derivation, Kind, LimitBand, Manifest, Rules, WorldParams};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -183,6 +183,7 @@ fn the_partitions_that_run_as_processes_are_one_two_and_three_stages() {
 /// scalars are the set's, its four tables are shortened.
 fn slice() -> WorldParams {
     WorldParams {
+        rules: Rules::V1,
         seed: 0x4341_5244_5945_4152,
         accounts: 1000,
         start_date: 21_184,
@@ -248,12 +249,12 @@ fn golden_short_and_dense_are_the_slice_with_exactly_their_own_parameters_change
 fn request_of(f: &Fixture) -> (u64, Vec<(String, u32)>) {
     let request = f.mutations.as_ref().unwrap_or_else(|| panic!("{} is not mutated", f.name));
     let mut kinds = request.kinds.clone();
-    kinds.sort_by_key(|(k, _)| MUTATION_KINDS.iter().position(|m| m == k));
+    kinds.sort_by_key(|(k, _)| mutation_kinds(1).iter().position(|m| m == k));
     (request.seed, kinds)
 }
 
 fn every_kind(count: u32) -> Vec<(String, u32)> {
-    MUTATION_KINDS.iter().map(|k| (k.to_string(), count)).collect()
+    mutation_kinds(1).iter().map(|k| (k.to_string(), count)).collect()
 }
 
 // @spec NC-GYM-CARD-PROOF-250, NC-GYM-CARD-PROOF-251
@@ -267,9 +268,9 @@ fn hostile_and_hostile_short_apply_every_mutation_kind_in_one_request_under_seed
 // @spec NC-GYM-CARD-PROOF-252
 #[test]
 fn every_mutation_kind_has_a_fixture_of_its_own_with_three_applications_over_golden() {
-    let names: Vec<String> = MUTATION_KINDS.iter().map(|k| format!("hostile-{k}")).collect();
+    let names: Vec<String> = mutation_kinds(1).iter().map(|k| format!("hostile-{k}")).collect();
     assert_eq!(hostile_kinds(), names);
-    for (name, kind) in names.iter().zip(MUTATION_KINDS) {
+    for (name, kind) in names.iter().zip(mutation_kinds(1).iter().copied()) {
         let f = named(name);
         assert_eq!((&f.params, request_of(&f)), (&golden_params(), (1, vec![(kind.to_owned(), 3)])), "{name}");
     }
@@ -371,7 +372,7 @@ fn the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_i
 #[test]
 fn dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring() {
     let s = stream("window", "dense");
-    let ticks: Vec<usize> = s.records.iter().enumerate().filter(|(_, r)| record::classify(r) == RecordClass::Tick).map(|(i, _)| i).collect();
+    let ticks: Vec<usize> = s.records.iter().enumerate().filter(|(_, r)| record::classify(r, 1) == RecordClass::Tick).map(|(i, _)| i).collect();
     let largest = ticks.windows(2).map(|w| w[1] - w[0] - 1).max().unwrap();
     assert!(largest > 4096, "{largest}");
 }
@@ -391,10 +392,10 @@ fn the_first_statements_of_short_are_cut_in_epoch_six() {
 fn golden_and_short_hold_a_record_of_every_kind() {
     for name in ["golden", "short"] {
         let s = stream("kinds", name);
-        let mut wanted: Vec<RecordClass> = RecordKind::ALL.iter().map(|k| RecordClass::Data(*k)).collect();
+        let mut wanted: Vec<RecordClass> = RecordKind::all(1).iter().map(|k| RecordClass::Data(*k)).collect();
         wanted.extend([RecordClass::Tick, RecordClass::Checkpoint, RecordClass::EndOfStream]);
         for class in wanted {
-            assert!(s.records.iter().any(|r| record::classify(r) == class), "{name} has no {class:?}");
+            assert!(s.records.iter().any(|r| record::classify(r, 1) == class), "{name} has no {class:?}");
         }
     }
 }
@@ -480,11 +481,11 @@ fn the_goldens_are_kept_in_the_fixtures_directory_of_the_package() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-265
+// @spec NC-GYM-CARD-PROOF-265, NC-GYM-CARD-PROOF-637
 #[test]
 fn the_goldens_of_golden_and_hostile_are_committed() {
-    for name in ["golden", "hostile"] {
-        assert_eq!(entries(&committed(name)), GOLDEN_FILES.iter().map(|f| f.to_string()).collect(), "{name}");
+    for (name, texts) in [("golden", &["stdout.txt", "statements.txt", "check.txt", "compare.txt", "texts-from.txt"][..]), ("hostile", &[])] {
+        assert_eq!(entries(&committed(name)), GOLDEN_FILES.iter().chain(texts).map(|f| f.to_string()).collect(), "{name}");
         Golden::read(name).unwrap();
     }
     assert_ne!(Golden::read("golden").unwrap(), Golden::read("hostile").unwrap());
@@ -604,7 +605,7 @@ impl PaymentModel for Liar {
 #[test]
 fn a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_every_barrier() {
     let s = stream("candidate", "short");
-    let checkpoints: Vec<usize> = s.records.iter().enumerate().filter(|(_, r)| record::classify(r) == RecordClass::Checkpoint).map(|(i, _)| i).collect();
+    let checkpoints: Vec<usize> = s.records.iter().enumerate().filter(|(_, r)| record::classify(r, 1) == RecordClass::Checkpoint).map(|(i, _)| i).collect();
     // An honest model; one that lies at the last barrier only; one that lies from the first on.
     for (lies_from, agrees) in [(usize::MAX, true), (checkpoints[checkpoints.len() - 1] + 1, false), (0, false)] {
         let mut model = Liar { model: predict::model(&s.manifest).unwrap(), pushed: 0, lies_from };
@@ -753,4 +754,31 @@ fn determinism_passes_at_the_fast_scale() {
     assert_clean(&report, "seeds-differ", 1);
     assert_clean(&report, "runs-agree", 2);
     assert_clean(&report, "kill-lists-agree", 1);
+}
+
+// ---- The texts of version 1 -----------------------------------------------------------------------
+
+/// The golden test of the four texts that a program which knows rules version 1 alone printed.
+// @spec NC-GYM-CARD-PROOF-637, NC-GYM-CARD-PROOF-638
+#[test]
+fn a_run_of_golden_and_the_reports_over_it_print_the_committed_texts() {
+    let dir = scratch("golden-texts").join("run");
+    let dir = dir.to_str().unwrap();
+    let commands: [(&str, &[&str]); 4] = [
+        ("stdout.txt", &["run", "--fixture", "golden", "--dir", dir]),
+        ("statements.txt", &["report", "statements", dir]),
+        ("check.txt", &["check", dir]),
+        ("compare.txt", &["compare", "--epochs", "all", dir]),
+    ];
+    for (file, args) in commands {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_card-year")).args(args).output().unwrap();
+        assert!(output.status.success(), "{args:?}: {}", String::from_utf8_lossy(&output.stderr));
+        let wanted = std::fs::read(committed("golden").join(file)).unwrap();
+        assert!(!wanted.is_empty(), "{file} is empty");
+        // As text where a difference shows; the bytes decide.
+        assert_eq!(String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&wanted), "{file}");
+        assert_eq!(output.stdout, wanted, "{file}");
+    }
+    let revision = std::fs::read_to_string(committed("golden").join("texts-from.txt")).unwrap();
+    assert!(revision.strip_suffix('\n').is_some_and(|r| r.len() == 40 && r.bytes().all(|b| b.is_ascii_hexdigit())), "{revision:?}");
 }

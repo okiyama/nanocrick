@@ -150,7 +150,6 @@ fn write_stream(files: &mut dyn Files, records: &[WireRecord]) -> Result<FileFac
 fn manifest() -> Manifest {
     Manifest {
         generator_version: 1,
-        rules_version: 1,
         params: WorldParams::slice(),
         statements_per_account: 1,
         slot_count: 259_001,

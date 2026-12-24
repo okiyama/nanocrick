@@ -26,7 +26,7 @@ use nanocrick::WireRecord;
 use nc_datagen::SplitMix64;
 use nc_gym_card::wire::{self, record, AccountOpenPayload, Leg, LegPayload, DAY_NS, MAX_AMOUNT, SECOND_NS};
 use nc_gym_card::world::{
-    self, ActivityClass, Applied, Category, Derivation, Kind, LimitBand, Manifest, MutationRequest, RecordCounts, WorldCounts, WorldParams,
+    self, ActivityClass, Applied, Category, Derivation, Kind, LimitBand, Manifest, MutationRequest, RecordCounts, Rules, WorldCounts, WorldParams,
 };
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -59,6 +59,7 @@ fn approval(a: u32, n: u32) -> u32 {
 
 fn params() -> WorldParams {
     WorldParams {
+        rules: Rules::V1,
         seed: 1,
         accounts: 3,
         start_date: START_DAY,
@@ -173,7 +174,6 @@ fn file_bytes(records: &[WireRecord]) -> Vec<u8> {
 fn manifest(bytes: &[u8], records: RecordCounts) -> Manifest {
     Manifest {
         generator_version: 1,
-        rules_version: 1,
         params: params(),
         statements_per_account: 1,
         slot_count: 22,
@@ -183,6 +183,8 @@ fn manifest(bytes: &[u8], records: RecordCounts) -> Manifest {
             requests_expected_declined: 0,
             clearings: records.clearing,
             clearings_beyond_range: 0,
+            payments: 0,
+            payments_beyond_range: 0,
         },
         records,
         ingress_bytes: bytes.len() as u64,
@@ -201,6 +203,7 @@ fn counts(records: &[WireRecord]) -> RecordCounts {
         auth_decide: data(2),
         auth_record: data(3),
         clearing: data(4),
+        payment: 0,
         tick: of(&|r| r.status_flag == TICK),
         checkpoint: of(&|r| r.status_flag == CHECKPOINT),
         end_of_stream: of(&|r| r.status_flag == END),
@@ -348,6 +351,7 @@ fn a_manifest_at_the_limits_of_the_reader_is_judged_without_a_panic() {
         auth_decide: max,
         auth_record: max,
         clearing: max,
+        payment: 0,
         tick: max,
         checkpoint: max,
         end_of_stream: max,
@@ -514,6 +518,7 @@ fn records_are_counted_by_status_then_by_category_whatever_their_crc() {
         auth_decide: 5,
         auth_record: 5,
         clearing: 2,
+        payment: 0,
         tick: 5,
         checkpoint: 3,
         end_of_stream: 1,

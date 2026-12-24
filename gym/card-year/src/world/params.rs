@@ -46,9 +46,126 @@ pub struct Category {
     pub high: i64,
 }
 
-/// The parameters of §2, in the order of the parameter lines.
+/// What an account's cardholder does with a statement (§2.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Behaviour {
+    /// Pays the balance by the due day.
+    Full,
+    /// Pays the minimum payment by the due day.
+    Minimum,
+    /// Pays 1 cent up to the balance by the due day.
+    Part,
+    /// Pays one cent less than the minimum payment by the due day.
+    Short,
+    /// Pays the balance after the due day.
+    Late,
+    /// Pays the balance of the first statements, then nothing.
+    Stop,
+    /// Pays more than the balance by the due day.
+    Over,
+}
+
+/// One row of `payer_classes` (§2.4).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PayerClass {
+    /// What the accounts of the class do.
+    pub behaviour: Behaviour,
+    /// Weight of the row.
+    pub weight: u32,
+}
+
+/// The payment settings of §2.4, in the order of their lines.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PaymentParams {
+    /// How the accounts pay.
+    pub payer_classes: Vec<PayerClass>,
+    /// Weight of paying `i` days before the due day, `i` from 0.
+    pub payment_lead_weights: Vec<u32>,
+    /// Most days after the due day on which a late payer pays.
+    pub payment_late_max_days: u32,
+    /// Most statements an account pays before it stops.
+    pub payment_stop_max: u32,
+    /// Most cents paid beyond the balance.
+    pub payment_over_max: i64,
+    /// Payments per 1,000 made as two at one instant.
+    pub payment_split_permille: u32,
+    /// Payments per 1,000 moved to the edge of a cut-off.
+    pub payment_edge_permille: u32,
+}
+
+impl Default for PaymentParams {
+    /// The defaults of §2.4.
+    fn default() -> Self {
+        todo!("rules version 2: the defaults of the payment settings")
+    }
+}
+
+impl PaymentParams {
+    /// Sets one payment setting from its text form; `None` when the text is malformed.
+    fn set(&mut self, name: &str, value: &str) -> Option<()> {
+        todo!("rules version 2: set {name} to {value:?}")
+    }
+    /// The refusals of §2.4. 64.
+    fn validate(&self) -> Result<(), WorldError> {
+        todo!("rules version 2: the accepted values of the payment settings")
+    }
+    /// Name and text form of every payment setting, in the order of [`PAYMENT_SETTINGS`].
+    fn fields(&self) -> Vec<(&'static str, String)> {
+        todo!("rules version 2: the lines of the payment settings")
+    }
+}
+
+/// The names of the payment settings, in the order of their lines (§2.4, §6.1).
+pub(super) const PAYMENT_SETTINGS: [&str; 7] = [
+    "payer_classes",
+    "payment_lead_weights",
+    "payment_late_max_days",
+    "payment_stop_max",
+    "payment_over_max",
+    "payment_split_permille",
+    "payment_edge_permille",
+];
+
+/// The rules version with what belongs to it. Version 2 always carries its payment settings, and no other
+/// version can (§11; WORLD-303).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Rules {
+    /// Version 1.
+    V1,
+    /// Version 2.
+    V2(PaymentParams),
+    /// Any other number, as a manifest can name it.
+    Unknown(UnknownRules),
+}
+
+/// A rules version that is neither 1 nor 2. Only [`Rules::of`] makes one.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnknownRules(u32);
+
+impl Rules {
+    /// `V1` for 1, `V2` with the default settings for 2, `Unknown` for any other number (WORLD-304).
+    pub fn of(version: u32) -> Rules {
+        match version {
+            1 => Rules::V1,
+            2 => Rules::V2(PaymentParams::default()),
+            other => Rules::Unknown(UnknownRules(other)),
+        }
+    }
+    /// The number.
+    pub fn version(&self) -> u32 {
+        match self {
+            Rules::V1 => 1,
+            Rules::V2(_) => 2,
+            Rules::Unknown(UnknownRules(other)) => *other,
+        }
+    }
+}
+
+/// The rules version with what belongs to it, and the parameters of §2 in the order of the parameter lines.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldParams {
+    /// `R`.
+    pub rules: Rules,
     /// Root of every draw.
     pub seed: u64,
     /// `A`.
@@ -107,6 +224,7 @@ impl WorldParams {
         let class = |weight, rate| ActivityClass { weight, rate };
         let category = |code, weight, low, high| Category { code, weight, low, high };
         WorldParams {
+            rules: Rules::V1,
             seed: u64::from_be_bytes(*b"CARDYEAR"),
             accounts: 1_000,
             start_date: 21_184, // 2028-01-01
@@ -148,7 +266,22 @@ impl WorldParams {
         // 2028-12-31
         WorldParams { end_date: 21_549, approvals_per_account: 2_048, ..WorldParams::slice() }
     }
-    /// Sets one parameter from its manifest name and text form. 64 for an unknown name or a malformed value (WORLD-201).
+    /// The small world of rules version 2 (§2.4).
+    pub fn payments() -> Self {
+        todo!("rules version 2: the parameter set payments")
+    }
+    /// 2 adds the default payment settings where there are none, 1 removes them. 64 for any other value (§2.4, §11).
+    pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
+        match (version, &self.rules) {
+            (1, _) => self.rules = Rules::V1,
+            (2, Rules::V2(_)) => {}
+            (2, _) => self.rules = Rules::of(2),
+            _ => return Err(usage(format!("rules_version = {version} is neither 1 nor 2"))),
+        }
+        Ok(())
+    }
+    /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed value, or a
+    /// payment setting while the rules version is not 2 (WORLD-201).
     // @spec NC-GYM-CARD-WORLD-012, NC-GYM-CARD-WORLD-201
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), WorldError> {
         let read = match name {
@@ -186,6 +319,10 @@ impl WorldParams {
             "clearing_lag_weights" => put(&mut self.clearing_lag_weights, table(value, |[weight]| decimal(weight))),
             "prompt_permille" => put(&mut self.prompt_permille, decimal(value)),
             "prompt_max_s" => put(&mut self.prompt_max_s, decimal(value)),
+            _ if PAYMENT_SETTINGS.contains(&name) => match &mut self.rules {
+                Rules::V2(payments) => payments.set(name, value),
+                _ => return Err(usage(format!("{name} is a setting of rules version 2, and these are parameters of version {}", self.rules.version()))),
+            },
             _ => return Err(usage(format!("unknown parameter {name:?}"))),
         };
         read.ok_or_else(|| usage(format!("{name}: {value:?} is not in the text form of this parameter")))
@@ -196,6 +333,13 @@ impl WorldParams {
     /// two parameters; `slot_count` last.
     // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198
     pub fn validate(&self) -> Result<(), WorldError> {
+        if let Rules::Unknown(_) = self.rules {
+            return Err(usage(format!("rules_version = {} is neither 1 nor 2", self.rules.version())));
+        }
+        self.validate_settings()
+    }
+    /// [`WorldParams::validate`] without the refusal of a rules version other than 1 and 2, for the reader of a manifest.
+    pub(super) fn validate_settings(&self) -> Result<(), WorldError> {
         within("accounts", self.accounts, 1..=u32::MAX)?;
         if !(FIRST_DAY..=LAST_DAY).contains(&self.start_date) {
             return Err(usage(format!("start_date = {} is outside 2000-01-01 to 2099-12-31", format_date(self.start_date))));
@@ -238,6 +382,9 @@ impl WorldParams {
         weights("clearing_lag_weights", &self.clearing_lag_weights, 1..=31)?;
         within("prompt_permille", self.prompt_permille, 0..=1_000)?;
         within("prompt_max_s", self.prompt_max_s, 1..=DAY_S)?;
+        if let Rules::V2(payments) = &self.rules {
+            payments.validate()?;
+        }
 
         if self.end_date < self.start_date {
             return Err(usage(format!("end_date = {} is before start_date = {}", format_date(self.end_date), format_date(self.start_date))));
@@ -287,8 +434,8 @@ impl WorldParams {
     }
     /// Name and text form of every parameter, in the order of the parameter lines (§6.1).
     // @spec NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-093, NC-GYM-CARD-WORLD-095, NC-GYM-CARD-WORLD-096
-    pub(super) fn fields(&self) -> [(&'static str, String); 24] {
-        [
+    pub(super) fn fields(&self) -> Vec<(&'static str, String)> {
+        let mut fields = vec![
             ("seed", format!("{:016x}", self.seed)),
             ("accounts", self.accounts.to_string()),
             ("start_date", format_date(self.start_date)),
@@ -313,7 +460,11 @@ impl WorldParams {
             ("clearing_lag_weights", joined(&self.clearing_lag_weights, u32::to_string)),
             ("prompt_permille", self.prompt_permille.to_string()),
             ("prompt_max_s", self.prompt_max_s.to_string()),
-        ]
+        ];
+        if let Rules::V2(payments) = &self.rules {
+            fields.extend(payments.fields());
+        }
+        fields
     }
     /// `D`; `DAYS`. 0 when the range ends before it starts, which [`WorldParams::validate`] refuses.
     pub fn days(&self) -> u32 {

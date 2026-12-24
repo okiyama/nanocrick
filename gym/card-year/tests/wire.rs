@@ -11,10 +11,10 @@ use nc_gym_card::wire::{self, record, *};
 
 // ---------------------------------------------------------------- helpers
 
-const SLICE: RunParams = RunParams { accounts: 1_000, start_day: 21_184, days: 31, approvals: 256, issuers: 4, run_tag: 9 };
+const SLICE: RunParams = RunParams { accounts: 1_000, start_day: 21_184, days: 31, approvals: 256, issuers: 4, rules_version: 1, run_tag: 9 };
 
 /// A plan small enough to write down: A = 3, C = 2 (31 January and 1 February 2028), N = 4, 25 slots.
-const SMALL: RunParams = RunParams { accounts: 3, start_day: 21_214, days: 2, approvals: 4, issuers: 2, run_tag: 1 };
+const SMALL: RunParams = RunParams { accounts: 3, start_day: 21_214, days: 2, approvals: 4, issuers: 2, rules_version: 1, run_tag: 1 };
 
 fn constants(p: RunParams) -> RunConstants {
     RunConstants::new(&p).unwrap_or_else(|e| panic!("{p:?} refused: {e}"))
@@ -215,7 +215,7 @@ fn every_combination_of_accepted_ends_is_accepted() {
             for approvals in [1, 65_535] {
                 for issuers in [1, 65_535] {
                     for run_tag in [1, u64::MAX] {
-                        let p = RunParams { accounts: 1, start_day, days, approvals, issuers, run_tag };
+                        let p = RunParams { accounts: 1, start_day, days, approvals, issuers, rules_version: 1, run_tag };
                         assert_eq!(*constants(p).params(), p);
                     }
                 }
@@ -226,7 +226,7 @@ fn every_combination_of_accepted_ends_is_accepted() {
 
 #[test]
 fn of_several_refused_parameters_the_first_in_the_rules_order_is_named() {
-    let mut p = RunParams { accounts: 0, start_day: 0, days: 0, approvals: 0, issuers: 0, run_tag: 0 };
+    let mut p = RunParams { accounts: 0, start_day: 0, days: 0, approvals: 0, issuers: 0, rules_version: 1, run_tag: 0 };
     assert_eq!(refused_name(p), "A");
     p.accounts = u32::MAX;
     assert_eq!(refused_name(p), "START_DAY");
@@ -322,7 +322,7 @@ fn the_run_tag_changes_no_constant_but_itself() {
 // @spec NC-GYM-CARD-RULES-WIRE-013
 #[test]
 fn the_rules_version_is_1() {
-    assert_eq!(RULES_VERSION, 1);
+    assert_eq!(RunParams::slice(1).rules_version, 1);
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-014, NC-GYM-CARD-RULES-WIRE-016
@@ -513,7 +513,7 @@ fn the_ranges_of_the_five_kinds_cover_the_table_without_gap_or_overlap() {
 }
 
 /// `slot_count = 2^32 − 2`, two below the first refused value: 2 + C + N = 9,241.
-const LARGEST: RunParams = RunParams { accounts: 464_773, start_day: 21_184, days: 31, approvals: 9_238, issuers: 65_535, run_tag: 1 };
+const LARGEST: RunParams = RunParams { accounts: 464_773, start_day: 21_184, days: 31, approvals: 9_238, issuers: 65_535, rules_version: 1, run_tag: 1 };
 
 // @spec NC-GYM-CARD-RULES-WIRE-029, NC-GYM-CARD-RULES-WIRE-031
 #[test]
@@ -850,7 +850,7 @@ fn every_built_record_passes_the_engines_host_checks() {
         record::checkpoint(1, ts),
         record::end_of_stream(ts),
     ] {
-        assert_eq!(nc_core::validate::validate(&r, &ctx), Ok(()), "{}", record::describe(&r));
+        assert_eq!(nc_core::validate::validate(&r, &ctx), Ok(()), "{}", record::describe(&r, 1));
     }
 }
 
@@ -865,9 +865,9 @@ fn the_four_kinds_have_their_codes_and_every_other_code_is_none() {
             4 => Some(RecordKind::Clearing),
             _ => None,
         };
-        assert_eq!(RecordKind::from_code(code), want, "{code}");
+        assert_eq!(RecordKind::from_code(code, 1), want, "{code}");
     }
-    let table = RecordKind::ALL.map(|k| (k.code(), k.name(), k.addressed_to()));
+    let table: Vec<_> = RecordKind::all(1).iter().map(|k| (k.code(), k.name(), k.addressed_to())).collect();
     assert_eq!(
         table,
         [
@@ -895,22 +895,22 @@ fn a_record_is_classed_by_its_status_then_by_its_code_whatever_its_crc() {
                 (_, 4) => RecordClass::Data(RecordKind::Clearing),
                 _ => RecordClass::Other,
             };
-            assert_eq!(record::classify(&r), want, "status {status:#04x}, code {code}");
+            assert_eq!(record::classify(&r, 1), want, "status {status:#04x}, code {code}");
         }
     }
 }
 
 #[test]
 fn a_description_is_one_line_and_names_kind_and_amount_of_any_record() {
-    let line = record::describe(&KNOWN.auth_record());
+    let line = record::describe(&KNOWN.auth_record(), 1);
     assert!(line.starts_with("AUTH_RECORD "), "{line}");
     assert!(line.contains("12345 cents") && line.contains("1008") && line.contains("13504"), "{line}");
     for (r, name) in [(record::tick(1, 2), "TICK"), (record::checkpoint(1, 2), "CHECKPOINT"), (record::end_of_stream(2), "END_OF_STREAM")] {
-        assert!(record::describe(&r).starts_with(name));
+        assert!(record::describe(&r, 1).starts_with(name));
     }
     let mut g = SplitMix64::new(4);
     for _ in 0..1_000 {
-        let line = record::describe(&record::from_bytes(&random_bytes(&mut g)));
+        let line = record::describe(&record::from_bytes(&random_bytes(&mut g)), 1);
         assert!(!line.is_empty() && !line.contains('\n'));
     }
 }
@@ -1092,20 +1092,20 @@ fn the_two_payloads_are_laid_out_as_the_rules_say() {
 #[test]
 fn a_byte_of_a_slot_is_named_by_its_field_or_as_reserved() {
     for kind in SlotKind::ALL {
-        let table: Vec<Row> = fields(kind).iter().map(|f| (f.name, f.offset, f.width, f.signed)).collect();
+        let table: Vec<Row> = fields(kind, 1).iter().map(|f| (f.name, f.offset, f.width, f.signed)).collect();
         assert_eq!(table, rows(kind), "{kind:?}");
         for byte in 0..64 {
-            match (byte_name(kind, byte), row_of(rows(kind), byte)) {
+            match (byte_name(kind, byte, 1), row_of(rows(kind), byte)) {
                 (Some(ByteName::Field(f)), Some(r)) => assert_eq!((f.name, f.range()), (r.0, r.1..r.1 + r.2)),
                 (Some(ByteName::Reserved(r)), None) => {
-                    assert!(r.contains(&byte) && reserved(kind).contains(&r));
+                    assert!(r.contains(&byte) && reserved(kind, 1).contains(&r));
                     assert!(r.clone().all(|b| row_of(rows(kind), b).is_none()));
                 }
                 (got, want) => panic!("{kind:?} byte {byte}: {got:?}, expected {want:?}"),
             }
         }
-        assert_eq!(byte_name(kind, 64), None);
-        assert_eq!(byte_name(kind, usize::MAX), None);
+        assert_eq!(byte_name(kind, 64, 1), None);
+        assert_eq!(byte_name(kind, usize::MAX, 1), None);
     }
 }
 
@@ -1114,7 +1114,7 @@ fn a_byte_of_a_slot_is_named_by_its_field_or_as_reserved() {
 fn a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width() {
     for kind in SlotKind::ALL {
         for &(name, at, width, signed) in rows(kind) {
-            let f = field(kind, name).unwrap_or_else(|| panic!("{kind:?} has no {name}"));
+            let f = field(kind, name, 1).unwrap_or_else(|| panic!("{kind:?} has no {name}"));
             assert_eq!((f.name, f.offset, f.width, f.signed), (name, at, width, signed));
             let ones = [0xFFu8; 64];
             let all = (1i128 << (8 * width)) - 1;
@@ -1126,10 +1126,10 @@ fn a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width() {
             f.write(&mut b, -2);
             assert_eq!(f.read(&b), if signed { -2 } else { all - 1 }, "{name}");
         }
-        assert_eq!(field(kind, "no_such_field"), None);
-        assert_eq!(field(kind, ""), None);
+        assert_eq!(field(kind, "no_such_field", 1), None);
+        assert_eq!(field(kind, "", 1), None);
     }
-    assert_eq!(field(SlotKind::World, "hold"), None);
+    assert_eq!(field(SlotKind::World, "hold", 1), None);
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-107, NC-GYM-CARD-RULES-WIRE-109

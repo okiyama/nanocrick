@@ -4,7 +4,7 @@ use nanocrick::abi::bytemuck;
 use nanocrick::savepoint::{self, CommitHeader};
 use nanocrick::{StateTable, WireRecord};
 use nc_gym_card::proof::epochs::{EpochLine, Mark};
-use nc_gym_card::world::{ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, WorldCounts, WorldParams};
+use nc_gym_card::world::{ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, Rules, WorldCounts, WorldParams};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
@@ -238,6 +238,7 @@ pub fn epoch_text(mark: &str, life: u64, epoch: u64) -> String {
 /// WORLD 0, AUTH from 1, LEDGER from 4, STATEMENT from 7, APPROVAL after the statements.
 pub fn small_params(days: u32) -> WorldParams {
     WorldParams {
+        rules: Rules::V1,
         seed: 9,
         accounts: 3,
         start_date: 21_184,
@@ -271,12 +272,11 @@ pub fn manifest(params: WorldParams, checkpoints: u64, derivation: Derivation, i
     let statements_per_account = if params.end_date - params.start_date < 31 { 1 } else { 2 };
     Manifest {
         generator_version: 1,
-        rules_version: 1,
         slot_count: 1 + u64::from(params.accounts) * u64::from(2 + statements_per_account + params.approvals_per_account),
         statements_per_account,
         params,
         records: RecordCounts { total: ingress.len() as u64 / 128, checkpoint: checkpoints, ..RecordCounts::default() },
-        world: WorldCounts { requests: 20, requests_expected_approved: 17, requests_expected_declined: 3, clearings: 11, clearings_beyond_range: 1 },
+        world: WorldCounts { requests: 20, requests_expected_approved: 17, requests_expected_declined: 3, clearings: 11, clearings_beyond_range: 1, payments: 0, payments_beyond_range: 0 },
         ingress_bytes: ingress.len() as u64,
         ingress_sha256: sha256(ingress),
         derivation,

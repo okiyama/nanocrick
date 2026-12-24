@@ -6,7 +6,7 @@ use super::stats::{per_second, percentile};
 use crate::proof::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use crate::proof::probe::Timing;
 use crate::proof::ProofError;
-use crate::wire::record::classify;
+use crate::wire::record;
 use crate::wire::{day_of, dom, AccountOpenPayload, Leg, RecordClass, RecordKind};
 use nanocrick::WireRecord;
 use std::collections::BTreeMap;
@@ -19,6 +19,12 @@ pub const TICKS_PER_SECOND: u64 = 100;
 
 fn broken(why: impl Into<String>) -> ProofError {
     ProofError::new(70, why)
+}
+
+/// The class of a record at rules version 1. The control records and the kinds looked for here have the same class
+/// at every version; a `PAYMENT` is `Other`.
+fn classify(record: &WireRecord) -> RecordClass {
+    record::classify(record, 1)
 }
 
 fn is_decision(record: &WireRecord) -> bool {

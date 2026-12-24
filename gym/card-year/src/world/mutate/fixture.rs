@@ -4,7 +4,7 @@
 
 use crate::world::files::{Files, OsFiles, OutFile};
 use crate::world::{
-    ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, WorldCounts, WorldParams,
+    ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, Rules, WorldCounts, WorldParams,
 };
 use nanocrick::WireRecord;
 use nc_abi::{bytemuck, record_crc32};
@@ -92,6 +92,7 @@ impl Builder {
         let (start_day, days, statements) = range;
         let start = u64::from(start_day) * 24 * HOUR;
         let params = WorldParams {
+            rules: Rules::V1,
             seed: 7,
             accounts,
             start_date: start_day,
@@ -216,13 +217,14 @@ impl Builder {
             requests_expected_declined: 1,
             clearings: c.clearing,
             clearings_beyond_range: 3,
+            payments: 0,
+            payments_beyond_range: 0,
         };
         let bytes = file_bytes(&self.records);
         let p = &self.params;
         let slot_count = 1 + u64::from(p.accounts) * u64::from(2 + self.statements + p.approvals_per_account);
         let manifest = Manifest {
             generator_version: 1,
-            rules_version: 1,
             params: self.params.clone(),
             statements_per_account: self.statements,
             slot_count,

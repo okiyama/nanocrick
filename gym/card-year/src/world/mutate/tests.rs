@@ -4,7 +4,7 @@
 
 use super::fixture::*;
 use super::*;
-use crate::world::{check, Derivation};
+use crate::world::{check, mutation_kinds, Derivation, Rules};
 use nc_datagen::{splitmix64_once, SplitMix64};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -782,7 +782,7 @@ fn all_kinds_together_on_one_base_touch_no_message_twice() {
     for seed in 0..100 {
         let found = apply(&base, &request(seed, &all_kinds()));
         let kinds: Vec<&str> = found.applied.iter().map(|a| a.kind.as_str()).collect();
-        assert_eq!(kinds, MUTATION_KINDS, "one application each, in table order");
+        assert_eq!(kinds, mutation_kinds(1), "one application each, in table order");
         let mut touched = BTreeSet::new();
         for a in &found.applied {
             for message in touches(&base.records, &a.kind, a.position as usize) {
@@ -954,7 +954,7 @@ fn a_manifest_is_the_requested_one_by_kind_base_versions_parameters_seed_kinds_a
         requested(&m)
     };
     assert!(!change(&|m| m.generator_version = 2));
-    assert!(!change(&|m| m.rules_version = 2));
+    assert!(!change(&|m| m.params.rules = Rules::of(3)));
     assert!(!change(&|m| m.params.prompt_max_s += 1));
     let derived = |edit: &dyn Fn(&mut [u8; 32], &mut MutationRequest)| {
         change(&|m| match &mut m.derivation {
@@ -1132,7 +1132,7 @@ fn a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_wi
     };
     let bases = [
         ("generator", bytes.clone(), with(&|m| m.generator_version = 2)),
-        ("rules", bytes.clone(), with(&|m| m.rules_version = 2)),
+        ("rules", bytes.clone(), with(&|m| m.params.rules = Rules::of(3))),
         ("edited", bytes.clone(), with(&|m| m.derivation = edited.clone())),
         ("flipped", flipped, base.manifest.clone()),
         ("cut", bytes[..bytes.len() - 128].to_vec(), base.manifest.clone()),
@@ -1226,6 +1226,7 @@ fn a_stream_with_every_kind_applied_holds_a_dead_letter_of_each_reason_from_1_to
             days: p.end_date - p.start_date + 1,
             approvals: p.approvals_per_account,
             issuers: p.issuers,
+            rules_version: 1,
             run_tag: 1,
         })
         .expect("accepted parameters");

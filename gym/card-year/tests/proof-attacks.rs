@@ -1000,7 +1000,7 @@ fn the_records_of_n9_lose_flag_and_crc_and_differ_in_the_amount_or_the_timestamp
         (before[edited.at as usize], r)
     };
     let (a, b) = one(&edit::amount_without_crc(base));
-    assert!([Some(RecordKind::AuthDecide), Some(RecordKind::AuthRecord)].contains(&RecordKind::from_code(a.category_code)));
+    assert!([Some(RecordKind::AuthDecide), Some(RecordKind::AuthRecord)].contains(&RecordKind::from_code(a.category_code, 1)));
     assert!(a.status_flag == status::NORMAL && a.primary_value != b.primary_value && b.primary_value > 0);
     assert_eq!(but_for(&a, &b, |r, like| r.primary_value = like.primary_value), *to_bytes(&b));
 

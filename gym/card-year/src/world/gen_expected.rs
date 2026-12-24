@@ -5,7 +5,7 @@
 //! and `tests/world-gen.rs` both include this file; the includer names `WorldParams` and its rows.
 #![allow(dead_code)]
 
-use super::{ActivityClass, Category, LimitBand, WorldParams};
+use super::{ActivityClass, Category, LimitBand, Rules, WorldParams};
 use nc_datagen::{splitmix64_once, SplitMix64};
 
 pub const DAY_MS: u64 = 86_400_000;
@@ -26,6 +26,7 @@ pub fn slice() -> WorldParams {
     let class = |weight, rate| ActivityClass { weight, rate };
     let category = |code, weight, low, high| Category { code, weight, low, high };
     WorldParams {
+        rules: Rules::V1,
         seed: 0x4341_5244_5945_4152,
         accounts: 1000,
         start_date: JAN_1,

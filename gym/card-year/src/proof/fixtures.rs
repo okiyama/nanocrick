@@ -5,7 +5,7 @@ use super::digest::{digest, sha256};
 use super::ProofError;
 use crate::run::files::{INGRESS, MANIFEST};
 use crate::wire::record;
-use crate::world::{generate, mutate, Manifest, MutationRequest, WorldParams, MUTATION_KINDS};
+use crate::world::{generate, mutate, mutation_kinds, Manifest, MutationRequest, WorldParams};
 use nanocrick::WireRecord;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -57,7 +57,7 @@ pub fn fixture_over(slice: &WorldParams, name: &str) -> Option<Fixture> {
         burst_permille: 1_000,
         ..slice
     };
-    let every_kind = |count| MUTATION_KINDS.iter().map(|k| (k.to_string(), count)).collect();
+    let every_kind = |count| mutation_kinds(1).iter().map(|k| (k.to_string(), count)).collect();
     let (params, kinds): (WorldParams, Vec<(String, u32)>) = match name {
         "slice" => (slice, vec![]),
         "golden" => (golden(slice), vec![]),
@@ -67,7 +67,7 @@ pub fn fixture_over(slice: &WorldParams, name: &str) -> Option<Fixture> {
         "hostile-short" => (short(slice), every_kind(1)),
         "dense-hostile" => (dense(slice), vec![("corrupt_record".to_owned(), 200)]),
         _ => {
-            let kind = name.strip_prefix("hostile-").filter(|k| MUTATION_KINDS.contains(k))?;
+            let kind = name.strip_prefix("hostile-").filter(|k| mutation_kinds(1).contains(k))?;
             (golden(slice), vec![(kind.to_owned(), 3)])
         }
     };
@@ -78,7 +78,7 @@ pub fn fixture_over(slice: &WorldParams, name: &str) -> Option<Fixture> {
 /// The names `hostile-<kind>`, in table order of the kinds.
 // @spec NC-GYM-CARD-PROOF-252
 pub fn hostile_kinds() -> Vec<String> {
-    MUTATION_KINDS.iter().map(|k| format!("hostile-{k}")).collect()
+    mutation_kinds(1).iter().map(|k| format!("hostile-{k}")).collect()
 }
 
 /// Makes the stream of a fixture in `dir`, or finds it there. The base of a mutated one is made in `dir/base` and

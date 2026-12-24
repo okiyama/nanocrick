@@ -2,9 +2,8 @@
 //! Constants of the rules leaf (`rules-design.md` §2 to §5, §11). Status flags, dead-letter reasons and
 //! `CRC_PRESENT` are the engine's and are used from `nc_abi::{status, dlq, NC_RECFLAG_CRC_PRESENT}`.
 
-/// The rules version (§1, HR-24; WIRE-013).
-// @spec NC-GYM-CARD-RULES-WIRE-013
-pub const RULES_VERSION: u32 = 1;
+/// The rules versions a run can follow: the accepted values of the run parameter `R` (§1, §2.1; WIRE-008, WIRE-124).
+pub const RULES_VERSIONS: core::ops::RangeInclusive<u32> = 1..=2;
 /// Application layout of every data record (`card-year-design.md` §4, HR-20; WIRE-049 to WIRE-051).
 pub const LAYOUT_ID: u8 = 0xA0;
 /// Application profile of the slot table (`card-year-design.md` §4).
@@ -110,3 +109,18 @@ pub mod flags {
 pub const ACCOUNT_IS_OPEN: u8 = 1;
 /// `STATEMENT.status` of a cut statement; 0 is "not cut" (§4.5, HR-21).
 pub const STATEMENT_IS_CUT: u8 = 1;
+/// `LEDGER.past_due` of an account whose last statement failed its due test; 0 otherwise (§4.4; WIRE-140). Version 2.
+pub const ACCOUNT_IS_PAST_DUE: u8 = 1;
+
+/// Bits of `STATEMENT.flags` (§4.5; WIRE-139). Version 2.
+pub mod statement_flags {
+    /// The statement before this one failed its due test.
+    pub const PAST_DUE: u8 = 1 << 0;
+}
+
+/// Greatest `payment_number` of an accepted `PAYMENT` (§3.2; WIRE-132). Version 2.
+pub const MAX_PAYMENT_NUMBER: u16 = 65_534;
+/// Least minimum payment of a balance that is not below it, in cents. Version 2.
+pub const MINIMUM_PAYMENT_FLOOR: i64 = 2_500;
+/// The minimum payment is the balance divided by this, 1% of it, where that is above the floor. Version 2.
+pub const MINIMUM_PAYMENT_DIVISOR: i64 = 100;

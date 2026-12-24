@@ -4,8 +4,9 @@
 
 use super::WorldError;
 
-/// The kinds of §8.3 by name, in table order: kind number `k` is entry `k - 1`.
-pub const MUTATION_KINDS: [&str; 33] = [
+/// The kinds of §8.3 by name, in table order: kind number `k` is entry `k - 1`. The first 33 are those of
+/// rules version 1.
+pub const MUTATION_KINDS: [&str; 45] = [
     "duplicate_leg",
     "duplicate_message",
     "drop_leg",
@@ -39,7 +40,28 @@ pub const MUTATION_KINDS: [&str; 33] = [
     "wrong_issuer",
     "clearing_above_approval",
     "drop_opening",
+    "payment_repeated",
+    "payment_numbers_exchanged",
+    "payment_number_ahead",
+    "payment_number_unusable",
+    "payment_amount_out_of_range",
+    "payment_wrong_account",
+    "payment_bad_timestamp",
+    "payment_after_tick",
+    "payment_before_opening",
+    "payment_without_opening",
+    "payment_before_statement",
+    "payment_flood",
 ];
+
+/// The kinds a stream of this rules version has: the first 33 for 1, all for 2, none for another value.
+pub fn mutation_kinds(rules_version: u32) -> &'static [&'static str] {
+    match rules_version {
+        1 => &MUTATION_KINDS[..33],
+        2 => &MUTATION_KINDS,
+        _ => &[],
+    }
+}
 
 /// A mutation seed and the kinds to apply, each with its count (§8.1).
 #[derive(Clone, Debug, PartialEq)]

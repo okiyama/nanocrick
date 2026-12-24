@@ -5,7 +5,7 @@
 use nc_gym_card::wire::{RecordClass, RecordKind};
 use nc_gym_card::world::{
     check, generate, generate_with, manifest_for_edited, mutate, ActivityClass, Applied, Category, Derivation, Kind, LimitBand, Manifest, ModelAnswer,
-    MutationRequest, OracleModel, RecordCountChoice, RecordCounts, ReferenceModel, WorldCounts, WorldError, WorldParams,
+    MutationRequest, OracleModel, RecordCountChoice, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams,
 };
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -122,6 +122,7 @@ fn slice_literal() -> WorldParams {
     let class = |weight, rate| ActivityClass { weight, rate };
     let category = |code, weight, low, high| Category { code, weight, low, high };
     WorldParams {
+        rules: Rules::V1,
         seed: 0x4341_5244_5945_4152,
         accounts: 1_000,
         start_date: 21_184,
@@ -162,7 +163,6 @@ fn slice_literal() -> WorldParams {
 fn slice_manifest() -> Manifest {
     Manifest {
         generator_version: 1,
-        rules_version: 1,
         params: slice_literal(),
         statements_per_account: 1,
         slot_count: 259_001,
@@ -172,6 +172,7 @@ fn slice_manifest() -> Manifest {
             auth_decide: 30_131,
             auth_record: 30_131,
             clearing: 19_915,
+            payment: 0,
             tick: 745,
             checkpoint: 32,
             end_of_stream: 1,
@@ -183,6 +184,8 @@ fn slice_manifest() -> Manifest {
             requests_expected_declined: 9_397,
             clearings: 19_915,
             clearings_beyond_range: 819,
+            payments: 0,
+            payments_beyond_range: 0,
         },
         ingress_bytes: 10_490_240,
         ingress_sha256: unhex("d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2"),
@@ -259,6 +262,9 @@ struct TwoOfThree {
 }
 
 impl ReferenceModel for TwoOfThree {
+    fn last_statement(&self, _account: u32) -> Option<StatementAsked> {
+        None
+    }
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer {
         let mut egress = false;
         if class(record) == RecordClass::Data(RecordKind::AuthDecide) {
@@ -715,13 +721,13 @@ fn statements_per_account_counts_the_months_touched_and_the_slot_count_follows()
 fn a_record_is_counted_in_its_own_line_and_in_the_total() {
     let mut counts = RecordCounts::default();
     let mut classes = vec![(RecordClass::Tick, 1), (RecordClass::Checkpoint, 2), (RecordClass::EndOfStream, 3), (RecordClass::Other, 4)];
-    classes.extend(RecordKind::ALL.iter().zip(5..).map(|(kind, n)| (RecordClass::Data(*kind), n)));
+    classes.extend(RecordKind::all(1).iter().zip(5..).map(|(kind, n)| (RecordClass::Data(*kind), n)));
     for (class, times) in classes {
         for _ in 0..times {
             counts.add(class);
         }
     }
-    let expected = RecordCounts { total: 36, tick: 1, checkpoint: 2, end_of_stream: 3, other: 4, account_open: 5, auth_decide: 6, auth_record: 7, clearing: 8 };
+    let expected = RecordCounts { total: 36, tick: 1, checkpoint: 2, end_of_stream: 3, other: 4, account_open: 5, auth_decide: 6, auth_record: 7, clearing: 8, payment: 0 };
     assert_eq!(counts, expected);
 }
 
@@ -1062,6 +1068,7 @@ fn a_generated_manifest_counts_the_records_of_its_file_and_the_answers_of_its_mo
         auth_decide: data(RecordKind::AuthDecide),
         auth_record: data(RecordKind::AuthRecord),
         clearing: data(RecordKind::Clearing),
+        payment: 0,
         tick: count(RecordClass::Tick),
         checkpoint: count(RecordClass::Checkpoint),
         end_of_stream: 1,
@@ -1076,7 +1083,7 @@ fn a_generated_manifest_counts_the_records_of_its_file_and_the_answers_of_its_mo
     let bytes = std::fs::read(dir.join("ingress.bin")).unwrap();
     assert_eq!((m.ingress_bytes, m.ingress_sha256), (bytes.len() as u64, sha256(&bytes)));
     assert_eq!((m.statements_per_account, m.slot_count), (1, 1 + 3 * (2 + 1 + 14)));
-    assert_eq!((m.kind(), m.generator_version, m.rules_version), (Kind::WellFormed, 1, 1));
+    assert_eq!((m.kind(), m.generator_version, m.rules_version()), (Kind::WellFormed, 1, 1));
 }
 
 /// Not a test of its own: [`equal_parameters_give_equal_files_in_every_process_directory_and_environment`] runs it
@@ -1248,7 +1255,7 @@ fn generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_ch
         ("another seed", Manifest { params: WorldParams { seed: 1, ..small() }, ..own.clone() }),
         ("another weight", Manifest { params: WorldParams { clearing_lag_weights: vec![1], ..small() }, ..own.clone() }),
         ("another generator version", Manifest { generator_version: 2, ..own.clone() }),
-        ("another rules version", Manifest { rules_version: 2, ..own.clone() }),
+        ("another rules version", Manifest { params: WorldParams { rules: Rules::of(3), ..small() }, ..own.clone() }),
         ("another kind", Manifest { derivation: edited, ..own.clone() }),
     ] {
         write_target(&dir, &other.to_bytes(), &stream);

@@ -172,10 +172,10 @@ fn a_change_of_any_one_byte_of_any_slot_kind_is_reported_at_its_slot_and_field()
             assert_eq!((epoch_id, position, found, id, slots), (3, 11, slot, expected_id, vec![slot]), "byte {byte}");
             assert_ne!(engine, oracle, "slot {slot} byte {byte}");
             let kind: SlotKind = expected_id.kind();
-            match fields(kind).iter().find(|f| f.range().contains(&byte)) {
+            match fields(kind, 1).iter().find(|f| f.range().contains(&byte)) {
                 Some(f) => assert_eq!((field, bytes), (f.name, (f.offset, f.offset + f.width))),
                 None => {
-                    assert!(reserved(kind).iter().any(|r| r.contains(&byte)));
+                    assert!(reserved(kind, 1).iter().any(|r| r.contains(&byte)));
                     assert_eq!((field, bytes), ("reserved", (byte, byte + 1)));
                     assert_eq!((engine, oracle), (0x10, 0));
                 }
@@ -785,13 +785,13 @@ fn the_report_decodes_records_with_the_describer_of_the_wire_module() {
     let mut run = FakeRun::of(&stream());
     run.slot(3, 7)[52] = 1;
     let c = compare(&mut run, All);
-    assert!(c.render(&run).unwrap().contains("AUTH_RECORD"));
+    assert!(c.render(&run, 1).unwrap().contains("AUTH_RECORD"));
 }
 
 // @spec NC-GYM-CARD-PROOF-226
 #[test]
 fn the_run_constants_locate_slots_as_the_plan_of_these_tests_does() {
-    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 1, run_tag: 1 };
+    let params = crate::wire::RunParams { accounts: 2, start_day: 21_184, days: 31, approvals: 4, issuers: 1, rules_version: 1, run_tag: 1 };
     let constants = RunConstants::new(&params).unwrap();
     assert_eq!(SlotPlan::slot_count(&constants), Plan.slot_count());
     for slot in 0..SLOTS + 2 {

@@ -140,9 +140,9 @@ impl Comparison {
     pub fn passed(&self) -> bool {
         !self.compared.is_empty() && self.sinks_whole.is_some() && self.not_committed.is_empty() && self.difference.is_none()
     }
-    /// The report of §9.2, with the records it names decoded from the subject's ingress.
-    pub fn render(&self, subject: &dyn Subject) -> Result<String, ProofError> {
-        self.render_with(subject, &|bytes| describe(&from_bytes(bytes)))
+    /// The report of §9.2, with the records it names decoded from the subject's ingress at the stream's rules version.
+    pub fn render(&self, subject: &dyn Subject, rules_version: u32) -> Result<String, ProofError> {
+        self.render_with(subject, &|bytes| describe(&from_bytes(bytes), rules_version))
     }
     /// [`Comparison::render`] with the function that decodes a record as one line of text.
     // @spec NC-GYM-CARD-PROOF-226, NC-GYM-CARD-PROOF-227, NC-GYM-CARD-PROOF-228, NC-GYM-CARD-PROOF-229, NC-GYM-CARD-PROOF-470, NC-GYM-CARD-PROOF-471
@@ -275,6 +275,8 @@ fn record_at(ingress: &[u8], position: u64) -> Option<&[u8; 128]> {
 pub trait SlotPlan {
     /// As `RunConstants::slot_count`.
     fn slot_count(&self) -> u64;
+    /// As `RunConstants::rules_version`: it says which bytes of a slot are fields.
+    fn rules_version(&self) -> u32;
     /// As `RunConstants::locate`.
     fn locate(&self, slot: u32) -> Option<SlotId>;
 }
@@ -282,6 +284,9 @@ pub trait SlotPlan {
 impl SlotPlan for RunConstants {
     fn slot_count(&self) -> u64 {
         RunConstants::slot_count(self)
+    }
+    fn rules_version(&self) -> u32 {
+        RunConstants::rules_version(self)
     }
     fn locate(&self, slot: u32) -> Option<SlotId> {
         RunConstants::locate(self, slot)
@@ -544,7 +549,7 @@ fn epoch_difference(
         let oracle: &[u8; 64] = table[range].try_into().expect("64 bytes");
         let id = plan.locate(slot).ok_or_else(|| ProofError::new(1, format!("the id plan does not know slot {slot}")))?;
         let byte = first_difference(engine, oracle).expect("the slot differs");
-        let (field, bytes, engine, oracle) = match byte_name(id.kind(), byte) {
+        let (field, bytes, engine, oracle) = match byte_name(id.kind(), byte, plan.rules_version()) {
             Some(ByteName::Field(f)) => (f.name, (f.offset, f.offset + f.width), f.read(engine), f.read(oracle)),
             _ => ("reserved", (byte, byte + 1), engine[byte] as i128, oracle[byte] as i128),
         };
@@ -713,7 +718,7 @@ fn run_case(context: &SuiteContext, case: &OracleCase) -> Result<(Comparison, St
     let run = run_in_memory(&manifest, records, &Topology::default(), true)?;
     let mut subject = InMemory { ingress, run };
     let comparison = compare_with(&mut predict::model(&manifest)?, &run_constants(&manifest)?, &mut subject, &case.epochs)?;
-    let text = comparison.render(&subject)?;
+    let text = comparison.render(&subject, manifest.rules_version())?;
     Ok((comparison, text))
 }
 

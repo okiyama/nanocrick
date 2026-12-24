@@ -1,7 +1,6 @@
 // lane: run-start
 use super::*;
-use crate::wire::RULES_VERSION;
-use crate::world::{ActivityClass, Category, Derivation, LimitBand, RecordCounts, WorldCounts, WorldParams};
+use crate::world::{ActivityClass, Category, Derivation, LimitBand, RecordCounts, Rules, WorldCounts, WorldParams};
 use nanocrick::abi::status;
 use sha2::{Digest, Sha256};
 use std::io::{Cursor, SeekFrom};
@@ -10,8 +9,8 @@ use std::io::{Cursor, SeekFrom};
 fn manifest(stream: &[u8]) -> Manifest {
     Manifest {
         generator_version: 1,
-        rules_version: RULES_VERSION,
         params: WorldParams {
+            rules: Rules::V1,
             seed: 7,
             accounts: 2,
             start_date: 21_184,
@@ -198,8 +197,9 @@ fn a_stream_that_cannot_be_read_is_an_io_error() {
 // @spec NC-GYM-CARD-ENGINE-RUN-036
 #[test]
 fn a_manifest_of_another_rules_version_is_refused() {
-    for rules_version in [0, RULES_VERSION + 1] {
-        let m = Manifest { rules_version, ..manifest(&[]) };
+    for rules_version in [0, 3] {
+        let mut m = manifest(&[]);
+        m.params.rules = Rules::of(rules_version);
         let e = check_lines(&m, 1, 15).unwrap_err();
         assert_eq!((e.code, e.exit_code), ("CARD-E-MANIFEST", 65), "{e}");
     }

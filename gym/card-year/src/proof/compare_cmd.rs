@@ -44,7 +44,7 @@ pub fn compare(args: &CompareArgs, out: &mut dyn Write) -> Result<CommandEnd, Pr
     }
     let _lock = lock_command(&args.dir)?;
     let (comparison, subject) = compare_run(&args.dir, &args.epochs)?;
-    let text = comparison.render(&subject)?;
+    let text = comparison.render(&subject, subject.manifest.rules_version())?;
     out.write_all(text.as_bytes()).map_err(|e| ProofError::new(74, format!("the report cannot be written: {e}")))?;
     Ok(command_end(&comparison))
 }

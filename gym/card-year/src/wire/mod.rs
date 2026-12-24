@@ -22,7 +22,7 @@ pub use consts::*;
 pub use date::{civil, day_of, dom, epoch_day, format_date, months_touched, parse_date, Date};
 pub use layout::{
     byte_name, field, fields, log_entry, reserved, with_log_entry, AccountOpenPayload, ApprovalSlot, AuthSlot, ByteName, Field, LedgerSlot, LegPayload,
-    SlotRead, SlotWrite, StatementSlot, WorldSlot,
+    PaymentPayload, SlotRead, SlotWrite, StatementSlot, WorldSlot,
 };
 pub use plan::{slot_count_of, ParamError, RunConstants, RunParams, SlotId, SlotKind};
 pub use record::{Leg, RecordClass, RecordKind};

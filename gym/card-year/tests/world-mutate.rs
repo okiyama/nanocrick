@@ -2,7 +2,7 @@
 //! `mutate` on a generated stream, judged by the stream checker. The reference stream is the one whose mutated
 //! digest `tests/world-gen.rs` holds. The tests of every edit's exact bytes stand beside the module.
 
-use nc_gym_card::world::{check, generate, mutate, MutationRequest, WorldParams, MUTATION_KINDS};
+use nc_gym_card::world::{check, generate, mutate, mutation_kinds, MutationRequest, WorldParams};
 use std::path::{Path, PathBuf};
 
 /// The column "Breaks" of `world-design.md` §8.3, by kind number.
@@ -50,7 +50,7 @@ fn each_kind_alone_breaks_on_a_generated_stream_what_the_design_names() {
     let root = fresh("each-kind");
     let base = root.join("base");
     generate_reference(&base);
-    for (kind, named) in MUTATION_KINDS.iter().zip(BREAKS) {
+    for (kind, named) in mutation_kinds(1).iter().zip(BREAKS) {
         for seed in 1..=8 {
             let broken = broken_by(&base, &root.join(format!("{kind}-{seed}")), seed, &[kind]);
             println!("{kind} {seed}: {broken:?}");
@@ -65,7 +65,7 @@ fn the_mutated_reference_stream_breaks_every_property_a_kind_is_aimed_at() {
     let root = fresh("all-kinds");
     let base = root.join("base");
     generate_reference(&base);
-    let broken = broken_by(&base, &root.join("mutated"), 1, &MUTATION_KINDS);
+    let broken = broken_by(&base, &root.join("mutated"), 1, mutation_kinds(1));
     println!("all kinds: {broken:?}");
     let mut named = BREAKS.concat();
     named.sort_unstable();

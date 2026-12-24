@@ -65,7 +65,7 @@ pub(crate) fn describe_edited(
     let base_kind = base_kind_of(base, label)?;
     let records = match counts {
         RecordCountChoice::Base => base.records.clone(),
-        RecordCountChoice::File => count_records(stream).map_err(|e| unreadable("the edited stream", &e))?,
+        RecordCountChoice::File => count_records(stream, base.rules_version()).map_err(|e| unreadable("the edited stream", &e))?,
     };
     Ok(Manifest {
         records,
@@ -94,7 +94,7 @@ fn base_kind_of(base: &Manifest, label: &str) -> Result<Kind, WorldError> {
 
 /// Counts the complete records of a stream; the bytes of an incomplete last one are not a record.
 // @spec NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-192
-fn count_records(stream: &mut dyn Read) -> io::Result<RecordCounts> {
+fn count_records(stream: &mut dyn Read, rules_version: u32) -> io::Result<RecordCounts> {
     let mut stream = BufReader::new(stream);
     let mut counts = RecordCounts::default();
     let mut record = [0; 128];
@@ -107,7 +107,7 @@ fn count_records(stream: &mut dyn Read) -> io::Result<RecordCounts> {
             Err(e) => return Err(e),
         }
         if filled == record.len() {
-            counts.add(classify(&from_bytes(&record)));
+            counts.add(classify(&from_bytes(&record), rules_version));
             filled = 0;
         }
     }

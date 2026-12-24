@@ -36,7 +36,7 @@ impl CardEdge {
         {
             return false;
         }
-        let Some(kind) = RecordKind::from_code(rec.category_code) else {
+        let Some(kind) = RecordKind::from_code(rec.category_code, c.rules_version()) else {
             return false;
         };
         if kind == RecordKind::AccountOpen {
@@ -44,6 +44,9 @@ impl CardEdge {
             return c.account_of_auth(rec.domain_id).is_some()
                 && (1..=MAX_CYCLE_DAY).contains(&opening.cycle_day())
                 && opening.reserved_is_zero();
+        }
+        if kind == RecordKind::Payment {
+            todo!("rules version 2: the application checks of a PAYMENT");
         }
         let leg = LegPayload(&rec.payload);
         // Only accounts `0 ..= A - 1` have a block; the arithmetic alone would give `account_slot` 0 or `A + 1` one too.

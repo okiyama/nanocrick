@@ -72,6 +72,7 @@ impl<'a> Index<'a> {
             days: params.days(),
             approvals: params.approvals_per_account,
             issuers: params.issuers,
+            rules_version: params.rules.version(),
             run_tag: 1,
         })
         .map_err(|e| WorldError::new(65, format!("the base's parameters are not accepted: {e}")))?;
@@ -92,7 +93,7 @@ impl<'a> Index<'a> {
         let base = self.base;
         let mut at = 0;
         while at < base.len() {
-            match classify(&base[at]) {
+            match classify(&base[at], self.plan.rules_version()) {
                 RecordClass::Tick => self.ticks.push(at),
                 RecordClass::Checkpoint if !self.ticks.is_empty() => self.checkpoints.push(at),
                 RecordClass::EndOfStream if at + 1 == base.len() => {}
@@ -112,7 +113,7 @@ impl<'a> Index<'a> {
         // after every CHECKPOINT but the last.
         let n = base.len();
         let ends = n >= 3
-            && classify(&base[n - 1]) == RecordClass::EndOfStream
+            && classify(&base[n - 1], self.plan.rules_version()) == RecordClass::EndOfStream
             && self.checkpoints.last() == Some(&(n - 2))
             && self.ticks.last() == Some(&(n - 3));
         if ends { Ok(()) } else { Err(n) }
@@ -125,11 +126,12 @@ impl<'a> Index<'a> {
             RecordKind::AuthRecord => return None,
             RecordKind::AuthDecide => {
                 let second = self.base.get(first + 1)?;
-                if classify(second) != RecordClass::Data(RecordKind::AuthRecord) || Leg::read(second) != leg {
+                if classify(second, self.plan.rules_version()) != RecordClass::Data(RecordKind::AuthRecord) || Leg::read(second) != leg {
                     return None;
                 }
             }
             RecordKind::Clearing => {}
+            RecordKind::Payment => todo!("rules version 2: a payment in the base"),
         }
         let account = self.plan.account_of_auth(leg.account_slot)?;
         let request = self.plan.request_in_block(account, leg.approval_slot)?;
@@ -138,7 +140,7 @@ impl<'a> Index<'a> {
 
     /// Number of legs of the message whose first leg stands at `first`.
     pub(super) fn legs(&self, first: usize) -> usize {
-        if classify(&self.base[first]) == RecordClass::Data(RecordKind::AuthDecide) { 2 } else { 1 }
+        if classify(&self.base[first], self.plan.rules_version()) == RecordClass::Data(RecordKind::AuthDecide) { 2 } else { 1 }
     }
     /// The next TICK of the base after `at`, which is not in the last three records.
     pub(super) fn next_tick(&self, at: usize) -> usize {
@@ -218,6 +220,24 @@ impl<'a> Index<'a> {
                 messages(&|m| m.is(Clearing) && self.base[m.first].primary_value <= MAX_AMOUNT - 100)
             }
             K::DropOpening => messages(&|m| m.is(AccountOpen)),
+            // No other version has a payment to aim at (§8.3).
+            K::PaymentRepeated
+            | K::PaymentNumbersExchanged
+            | K::PaymentNumberAhead
+            | K::PaymentNumberUnusable
+            | K::PaymentAmountOutOfRange
+            | K::PaymentWrongAccount
+            | K::PaymentBadTimestamp
+            | K::PaymentAfterTick
+            | K::PaymentBeforeOpening
+            | K::PaymentWithoutOpening
+            | K::PaymentBeforeStatement
+            | K::PaymentFlood => {
+                if self.plan.rules_version() == 2 {
+                    todo!("rules version 2: the targets of {}", kind.name());
+                }
+                Vec::new()
+            }
         }
     }
 

@@ -83,6 +83,7 @@ fn file_counts_take_every_complete_record_by_status_then_by_category_whatever_it
         auth_decide: 3,
         auth_record: 3,
         clearing: 2,
+        payment: 0,
         tick: 4,
         checkpoint: 2,
         end_of_stream: 1,

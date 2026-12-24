@@ -33,7 +33,7 @@ impl<'a> Edits<'a> {
 
     fn base(&self, at: usize) -> Placed {
         let record = self.index.base[at];
-        (classify(&record), record)
+        (classify(&record, self.index.plan.rules_version()), record)
     }
     fn message(&self, first: usize) -> Vec<Placed> {
         (first..first + self.index.legs(first)).map(|at| self.base(at)).collect()
@@ -156,7 +156,7 @@ impl<'a> Edits<'a> {
             // @spec NC-GYM-CARD-WORLD-165
             K::WrongSlotKind => {
                 let at = drawn_leg(draws);
-                let right = match RecordKind::from_code(index.base[at].category_code) {
+                let right = match RecordKind::from_code(index.base[at].category_code, plan.rules_version()) {
                     Some(kind) => plan.slots(kind.addressed_to()),
                     None => 0..0,
                 };
@@ -258,6 +258,18 @@ impl<'a> Edits<'a> {
             }
             // @spec NC-GYM-CARD-WORLD-184
             K::DropOpening => self.place(at, Vec::new()),
+            K::PaymentRepeated
+            | K::PaymentNumbersExchanged
+            | K::PaymentNumberAhead
+            | K::PaymentNumberUnusable
+            | K::PaymentAmountOutOfRange
+            | K::PaymentWrongAccount
+            | K::PaymentBadTimestamp
+            | K::PaymentAfterTick
+            | K::PaymentBeforeOpening
+            | K::PaymentWithoutOpening
+            | K::PaymentBeforeStatement
+            | K::PaymentFlood => todo!("rules version 2: the edit of {}", kind.name()),
         }
     }
 

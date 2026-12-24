@@ -5,7 +5,7 @@ use super::error::{refusal, INGRESS_MISMATCH, MANIFEST, STREAM_END};
 use super::files::{self, RECORD_BYTES};
 use super::lock::require_dir;
 use super::Options;
-use crate::wire::RULES_VERSION;
+use crate::wire::RULES_VERSIONS;
 use crate::world::Manifest;
 use nanocrick::abi::status::{CHECKPOINT, END_OF_STREAM};
 use nanocrick::NcError;
@@ -58,8 +58,9 @@ fn open_input(path: &Path) -> Result<File, NcError> {
 // @spec NC-GYM-CARD-ENGINE-RUN-036, NC-GYM-CARD-ENGINE-RUN-038
 fn check_lines(manifest: &Manifest, statements: u32, slot_count: u64) -> Result<(), NcError> {
     let refuse = |why: String| Err(refusal(MANIFEST, format!("{}: {why}", files::MANIFEST)));
-    if manifest.rules_version != RULES_VERSION {
-        return refuse(format!("rules_version is {}, this program follows {RULES_VERSION}", manifest.rules_version));
+    let rules_version = manifest.rules_version();
+    if !RULES_VERSIONS.contains(&rules_version) {
+        return refuse(format!("rules_version is {rules_version}, this program follows {} to {}", RULES_VERSIONS.start(), RULES_VERSIONS.end()));
     }
     if manifest.statements_per_account != statements {
         return refuse(format!("statements_per_account is {}, its parameters give {statements}", manifest.statements_per_account));

@@ -6,7 +6,7 @@ use super::super::draw::{Concern, Draws};
 use super::super::population::{account, merchant};
 use super::super::files::{Files, OutFile};
 use super::super::purchases::largest_count;
-use super::super::{ActivityClass, Category, LimitBand, ModelAnswer, ReferenceModel, WorldCounts, WorldError, WorldParams};
+use super::super::{ActivityClass, Category, LimitBand, ModelAnswer, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams};
 use super::{generate_through, generate_with_files, play, Event, GENERATOR_VERSION};
 use expected::*;
 use nc_datagen::splitmix64_once;
@@ -664,6 +664,8 @@ fn an_approved_request_is_cleared_once_with_its_own_contents_unless_its_clearing
     assert_eq!(
         counts,
         WorldCounts {
+            payments: 0,
+            payments_beyond_range: 0,
             requests,
             requests_expected_approved: inside + beyond,
             requests_expected_declined: declined,
@@ -1057,6 +1059,9 @@ impl OutFile for RecordedFile {
 struct ApprovesAll;
 
 impl ReferenceModel for ApprovesAll {
+    fn last_statement(&self, _account: u32) -> Option<StatementAsked> {
+        None
+    }
     fn push(&mut self, _: &[u8; 128]) -> ModelAnswer {
         ModelAnswer { egress: true, dead_lettered: false }
     }

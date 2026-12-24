@@ -1,7 +1,7 @@
 // lane: world-gen
 //! Unit tests of the adapter between the generator and the oracle.
 
-use super::super::{ActivityClass, Category, LimitBand, WorldParams};
+use super::super::{ActivityClass, Category, LimitBand, Rules, WorldParams};
 use super::{ModelAnswer, OracleModel, ReferenceModel};
 use expected::{auth, end_ms, leg_payload, record, small, DAY_MS, MS_NS};
 

@@ -6,8 +6,8 @@
 
 use expected::*;
 use nc_gym_card::world::{
-    check, generate, generate_with, mutate, ActivityClass, Category, LimitBand, Manifest, ModelAnswer, MutationRequest, OracleModel, ReferenceModel,
-    WorldCounts, WorldParams, GENERATOR_VERSION, MUTATION_KINDS,
+    check, generate, generate_with, mutate, mutation_kinds, ActivityClass, Category, LimitBand, Manifest, ModelAnswer, MutationRequest, OracleModel, ReferenceModel,
+    Rules, StatementAsked, WorldCounts, WorldParams, GENERATOR_VERSION,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -87,6 +87,9 @@ impl<'a> Stub<'a> {
 }
 
 impl ReferenceModel for Stub<'_> {
+    fn last_statement(&self, _account: u32) -> Option<StatementAsked> {
+        None
+    }
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer {
         let r = Rec(*record);
         let dead_lettered = self.dead.contains(&self.asked.len());
@@ -309,6 +312,8 @@ fn the_manifest_counts_the_records_of_the_file_and_the_models_answers() {
         requests_expected_declined: c.auth_decide - approved,
         clearings: approved - beyond,
         clearings_beyond_range: beyond,
+        payments: 0,
+        payments_beyond_range: 0,
     };
     assert_eq!(manifest.world, want);
 }
@@ -524,7 +529,7 @@ fn the_reference_stream_has_the_digest_held_for_this_generator_version() {
 fn the_reference_stream_with_every_mutation_once_has_the_digest_held_for_this_generator_version() {
     let (base, dir) = (fresh("reference-base"), fresh("reference-mutated"));
     generate(&reference(), &base).unwrap();
-    let request = MutationRequest { seed: 1, kinds: MUTATION_KINDS.iter().map(|kind| ((*kind).to_owned(), 1)).collect() };
+    let request = MutationRequest { seed: 1, kinds: mutation_kinds(1).iter().map(|kind| ((*kind).to_owned(), 1)).collect() };
     let digest = hex(&mutate(&base, &dir, &request).unwrap().ingress_sha256);
     println!("ingress_sha256 = {digest}");
     assert_eq!(digest, held(MUTATED_REFERENCE_STREAM), "raise GENERATOR_VERSION when the bytes change");

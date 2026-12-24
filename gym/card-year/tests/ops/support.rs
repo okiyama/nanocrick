@@ -46,7 +46,7 @@ pub struct World {
 
 impl World {
     pub fn new(a: u32, start_day: u32, days: u32, n: u32, i: u32, c: u32) -> World {
-        let params = RunParams { accounts: a, start_day, days, approvals: n, issuers: i, run_tag: 0xCA4D };
+        let params = RunParams { accounts: a, start_day, days, approvals: n, issuers: i, rules_version: 1, run_tag: 0xCA4D };
         let constants = RunConstants::new(&params).expect("the parameters are in range");
         World { a, c, n, i, start_day, days, constants }
     }

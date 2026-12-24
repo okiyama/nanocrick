@@ -10,7 +10,7 @@ use nc_gym_card::run::{assemble, check_images, run_constants, run_tag, start, Ex
 use nc_gym_card::settle::Settlement;
 use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, tick};
 use nc_gym_card::wire::{Leg, RunConstants, RunParams, DAY_NS};
-use nc_gym_card::world::{ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, WorldCounts, WorldParams};
+use nc_gym_card::world::{ActivityClass, Category, Derivation, LimitBand, Manifest, RecordCounts, Rules, WorldCounts, WorldParams};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
@@ -26,8 +26,8 @@ const BASE: &str = "/run-assemble/no-such-directory/sp";
 fn manifest() -> Manifest {
     Manifest {
         generator_version: 1,
-        rules_version: 1,
         params: WorldParams {
+            rules: Rules::V1,
             seed: 7,
             accounts: 3,
             start_date: START_DAY,
@@ -134,7 +134,7 @@ fn the_run_tag_of_a_manifest_comes_from_the_hash_of_its_file() {
 fn the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines() {
     let mut m = manifest();
     let c = run_constants(&m).unwrap();
-    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, run_tag: run_tag(&m) };
+    let want = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, run_tag: run_tag(&m) };
     assert_eq!(*c.params(), want);
     assert_eq!((c.statements(), c.slot_count()), (1, 16));
     // 2028-01-31 to 2028-03-01: 31 days that touch three months.
@@ -259,7 +259,7 @@ fn the_operators_and_settlement_work_under_the_constants_of_the_manifest() {
 #[test]
 fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants() {
     let m = manifest();
-    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, run_tag: run_tag(&m) };
+    let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, rules_version: 1, run_tag: run_tag(&m) };
     let want = Settlement::new(RunConstants::new(&days).unwrap());
     let (calls, ticks) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let (counted, seen) = (calls.clone(), ticks.clone());
@@ -323,9 +323,8 @@ fn assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory() 
 #[test]
 fn what_start_would_refuse_is_still_assembled() {
     // The manifest already has wrong derived lines, and describes a stream of no bytes.
-    let mut other_rules = manifest();
-    other_rules.rules_version = 99;
-    for m in [manifest(), other_rules] {
+    // A rules version that is neither 1 nor 2 is refused, so it is not among them (RUN-019).
+    for m in [manifest()] {
         // A stream without an end, no stream, and a stream beside an image of another run and one that is not valid.
         for records in [shortest_stream()[..1].to_vec(), Vec::new(), shortest_stream()] {
             let world = SimWorld::new();

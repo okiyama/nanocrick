@@ -23,21 +23,30 @@ pub enum RecordKind {
     AuthRecord = 3,
     /// The one final presentment.
     Clearing = 4,
+    /// Money a cardholder pays; a kind of rules version 2 only.
+    Payment = 5,
 }
 
 impl RecordKind {
-    /// The kinds in code order.
-    pub const ALL: [RecordKind; 4] = [RecordKind::AccountOpen, RecordKind::AuthDecide, RecordKind::AuthRecord, RecordKind::Clearing];
+    /// The kinds of a rules version in code order: five for 2, the first four for any other number.
+    pub const fn all(rules_version: u32) -> &'static [RecordKind] {
+        if rules_version == 2 {
+            &[RecordKind::AccountOpen, RecordKind::AuthDecide, RecordKind::AuthRecord, RecordKind::Clearing, RecordKind::Payment]
+        } else {
+            &[RecordKind::AccountOpen, RecordKind::AuthDecide, RecordKind::AuthRecord, RecordKind::Clearing]
+        }
+    }
 
-    /// The kind of a `category_code`, `None` for a code the rules do not define (WIRE-070).
+    /// The kind of a `category_code`, `None` for a code that names no kind at this version (WIRE-070, WIRE-129).
     // @spec NC-GYM-CARD-RULES-WIRE-035, NC-GYM-CARD-RULES-WIRE-036, NC-GYM-CARD-RULES-WIRE-037, NC-GYM-CARD-RULES-WIRE-038
     #[inline]
-    pub fn from_code(category_code: u16) -> Option<RecordKind> {
+    pub fn from_code(category_code: u16, rules_version: u32) -> Option<RecordKind> {
         match category_code {
             1 => Some(RecordKind::AccountOpen),
             2 => Some(RecordKind::AuthDecide),
             3 => Some(RecordKind::AuthRecord),
             4 => Some(RecordKind::Clearing),
+            5 if rules_version == 2 => todo!("rules version 2: code 5 is a PAYMENT"),
             _ => None,
         }
     }
@@ -52,6 +61,7 @@ impl RecordKind {
         match self {
             RecordKind::AccountOpen | RecordKind::AuthDecide => SlotKind::Auth,
             RecordKind::AuthRecord | RecordKind::Clearing => SlotKind::Approval,
+            RecordKind::Payment => SlotKind::Ledger,
         }
     }
     /// The kind as the rules write it, for example `AUTH_DECIDE`.
@@ -61,6 +71,7 @@ impl RecordKind {
             RecordKind::AuthDecide => "AUTH_DECIDE",
             RecordKind::AuthRecord => "AUTH_RECORD",
             RecordKind::Clearing => "CLEARING",
+            RecordKind::Payment => "PAYMENT",
         }
     }
 }
@@ -76,21 +87,21 @@ pub enum RecordClass {
     Checkpoint,
     /// `status_flag = 0xFE`.
     EndOfStream,
-    /// Any other status, with a `category_code` the rules define.
+    /// Any other status, with a `category_code` that names a kind at the rules version asked for.
     Data(RecordKind),
     /// Any other status and any other `category_code`.
     Other,
 }
 
-/// The class of a record.
+/// The class of a record at a rules version.
 // @spec NC-GYM-CARD-WORLD-191, NC-GYM-CARD-WORLD-223
 #[inline]
-pub fn classify(record: &WireRecord) -> RecordClass {
+pub fn classify(record: &WireRecord, rules_version: u32) -> RecordClass {
     match record.status_flag {
         status::TICK => RecordClass::Tick,
         status::CHECKPOINT => RecordClass::Checkpoint,
         status::END_OF_STREAM => RecordClass::EndOfStream,
-        _ => RecordKind::from_code(record.category_code).map_or(RecordClass::Other, RecordClass::Data),
+        _ => RecordKind::from_code(record.category_code, rules_version).map_or(RecordClass::Other, RecordClass::Data),
     }
 }
 
@@ -191,6 +202,13 @@ pub fn account_open(sequence_id: u64, timestamp_ns: u64, account_slot: u32, cred
     r
 }
 
+/// The sealed `PAYMENT` record, addressed to `ledger_slot` (§3.2; WIRE-127, WIRE-128). `account_slot` is `auth(a)`
+/// of the account that is paid, `amount` in cents.
+pub fn payment(sequence_id: u64, timestamp_ns: u64, ledger_slot: u32, account_slot: u32, payment_number: u16, amount: i64) -> WireRecord {
+    let _ = (sequence_id, timestamp_ns, ledger_slot, account_slot, payment_number, amount);
+    todo!("rules version 2: build a PAYMENT")
+}
+
 /// The sealed TICK record number `tick` (§3.1).
 pub fn tick(tick: u64, timestamp_ns: u64) -> WireRecord {
     control(status::TICK, tick, timestamp_ns)
@@ -242,11 +260,11 @@ pub fn from_bytes(bytes: &[u8; 128]) -> WireRecord {
 }
 
 /// One line of text for reports: kind, ids, amount and time of any record, damaged ones included
-/// (`proof-design.md` §9.2).
-pub fn describe(record: &WireRecord) -> String {
+/// (`proof-design.md` §9.2). A code without a kind at the rules version is an `UNKNOWN` one.
+pub fn describe(record: &WireRecord, rules_version: u32) -> String {
     let (seq, ts) = (record.sequence_id, record.timestamp_ns);
     let seal = if is_sealed(record) { "" } else { ", not sealed" };
-    match classify(record) {
+    match classify(record, rules_version) {
         RecordClass::Tick => format!("TICK {seq} at {ts} ns{seal}"),
         RecordClass::Checkpoint => format!("CHECKPOINT {seq} at {ts} ns{seal}"),
         RecordClass::EndOfStream => format!("END_OF_STREAM {seq} at {ts} ns{seal}"),
@@ -258,6 +276,7 @@ pub fn describe(record: &WireRecord) -> String {
             AccountOpenPayload(&record.payload).cycle_day(),
             record.status_flag,
         ),
+        RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: describe a PAYMENT"),
         RecordClass::Data(kind) => {
             let leg = Leg::read(record);
             format!(

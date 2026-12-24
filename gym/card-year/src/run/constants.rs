@@ -21,8 +21,8 @@ pub fn run_tag(manifest: &Manifest) -> u64 {
     tag_of_identity(&manifest.identity())
 }
 
-/// The run constants of a manifest, the one source of `A`, `START_DAY`, `DAYS`, `N`, `I`, `C`, `slot_count`
-/// and `RUN_TAG` (§5.1; RUN-002, RUN-003, RUN-098). They come from the parameters; the manifest's lines
+/// The run constants of a manifest, the one source of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C`,
+/// `slot_count` and `RUN_TAG` (§5.1; RUN-002, RUN-003, RUN-098). They come from the parameters; the manifest's lines
 /// `statements_per_account` and `slot_count` are not read. Fails with `CARD-E-MANIFEST` for parameters the
 /// rules refuse, which no manifest returned by the world leaf's reader holds.
 // @spec NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098
@@ -34,6 +34,7 @@ pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
         days: world.days(),
         approvals: world.approvals_per_account,
         issuers: world.issuers,
+        rules_version: manifest.rules_version(),
         run_tag: run_tag(manifest),
     };
     RunConstants::new(&params).map_err(|e| refusal(MANIFEST, e.message))

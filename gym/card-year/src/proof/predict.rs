@@ -55,6 +55,7 @@ pub(super) fn oracle_params(params: &RunParams) -> Params {
         days: params.days,
         approvals: params.approvals,
         issuers: params.issuers,
+        rules_version: params.rules_version,
         run_tag: params.run_tag,
     }
 }

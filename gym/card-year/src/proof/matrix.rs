@@ -296,7 +296,7 @@ pub fn candidate(name: &'static str, stream: &Stream, scale: Scale, model: &mut 
     let mut subject = MemorySubject { ingress: stream.records.clone(), run };
     let comparison = compare_with(model, &run_constants(&stream.manifest)?, &mut subject, &EpochSelection::All)?;
     let disagreement = if !comparison.passed() {
-        Some(comparison.render(&subject)?)
+        Some(comparison.render(&subject, stream.manifest.rules_version())?)
     } else if outputs.iter().any(|(_, o)| *o != compared) {
         Some("the run the oracle was compared with does not give the outputs of the cells".to_owned())
     } else {

@@ -37,6 +37,9 @@ impl SlotPlan for Plan {
     fn slot_count(&self) -> u64 {
         SLOTS as u64
     }
+    fn rules_version(&self) -> u32 {
+        1
+    }
     fn locate(&self, slot: u32) -> Option<SlotId> {
         Some(match slot {
             0 => SlotId::World,

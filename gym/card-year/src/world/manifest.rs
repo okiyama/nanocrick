@@ -1,8 +1,8 @@
 // lane: world-params
 //! The manifest: its one text form, its reader and the stream identity (`world-design.md` §6, §11).
 
-use super::params::{decimal, hex_digit, hex_u64};
-use super::{MutationRequest, WorldError, WorldParams, MUTATION_KINDS};
+use super::params::{decimal, hex_digit, hex_u64, PAYMENT_SETTINGS};
+use super::{mutation_kinds, MutationRequest, Rules, WorldError, WorldParams};
 use crate::wire::{RecordClass, RecordKind};
 use sha2::{Digest, Sha256};
 use std::fmt::Write;
@@ -45,6 +45,8 @@ pub struct RecordCounts {
     pub auth_record: u64,
     /// `records_clearing`.
     pub clearing: u64,
+    /// `records_payment`: a line at rules version 2 only, 0 at version 1.
+    pub payment: u64,
     /// `records_tick`.
     pub tick: u64,
     /// `records_checkpoint`.
@@ -67,6 +69,7 @@ impl RecordCounts {
             RecordClass::Data(RecordKind::AuthDecide) => &mut self.auth_decide,
             RecordClass::Data(RecordKind::AuthRecord) => &mut self.auth_record,
             RecordClass::Data(RecordKind::Clearing) => &mut self.clearing,
+            RecordClass::Data(RecordKind::Payment) => todo!("rules version 2: count a PAYMENT"),
             RecordClass::Other => &mut self.other,
         };
         *line = line.wrapping_add(1);
@@ -74,7 +77,7 @@ impl RecordCounts {
     }
 }
 
-/// The lines from `requests` to `clearings_beyond_range` (§6.1, §6.3; WORLD-102, WORLD-103).
+/// The lines from `requests` to the one before `ingress_bytes` (§6.1, §6.3; WORLD-102, WORLD-103).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct WorldCounts {
     /// `requests`.
@@ -87,6 +90,10 @@ pub struct WorldCounts {
     pub clearings: u64,
     /// `clearings_beyond_range`.
     pub clearings_beyond_range: u64,
+    /// `payments`: a line at rules version 2 only, 0 at version 1.
+    pub payments: u64,
+    /// `payments_beyond_range`: a line at rules version 2 only, 0 at version 1.
+    pub payments_beyond_range: u64,
 }
 
 /// One `applied` line (§6.2; WORLD-148).
@@ -130,9 +137,7 @@ pub enum Derivation {
 pub struct Manifest {
     /// The generator's version.
     pub generator_version: u32,
-    /// The rules version.
-    pub rules_version: u32,
-    /// The parameters.
+    /// The rules version and the parameters.
     pub params: WorldParams,
     /// The line as read; the parameters give the value that counts.
     pub statements_per_account: u32,
@@ -161,16 +166,20 @@ impl Manifest {
         lines.read("format", |v| (v == "1").then_some(()))?;
         let kind = lines.read("kind", |v| [Kind::WellFormed, Kind::Mutated, Kind::Edited].into_iter().find(|k| k.name() == v))?;
         let generator_version = lines.read("generator_version", decimal)?;
-        let rules_version = lines.read("rules_version", decimal)?;
+        let rules_version: u32 = lines.read("rules_version", decimal)?;
         let mut params = WorldParams::slice();
         for (name, _) in WorldParams::slice().fields() {
             let value = lines.value(name)?;
             params.set(name, value).map_err(|e| refusal(e.message))?;
         }
-        params.validate().map_err(|e| refusal(e.message))?;
+        if rules_version == 2 {
+            let first = lines.value(PAYMENT_SETTINGS[0])?;
+            todo!("rules version 2: read the payment settings from {first:?} on");
+        }
+        params.rules = Rules::of(rules_version);
+        params.validate_settings().map_err(|e| refusal(e.message))?;
         let manifest = Manifest {
             generator_version,
-            rules_version,
             params,
             statements_per_account: lines.read("statements_per_account", decimal)?,
             slot_count: lines.read("slot_count", decimal)?,
@@ -180,6 +189,7 @@ impl Manifest {
                 auth_decide: lines.read("records_auth_decide", decimal)?,
                 auth_record: lines.read("records_auth_record", decimal)?,
                 clearing: lines.read("records_clearing", decimal)?,
+                payment: 0,
                 tick: lines.read("records_tick", decimal)?,
                 checkpoint: lines.read("records_checkpoint", decimal)?,
                 end_of_stream: lines.read("records_end_of_stream", decimal)?,
@@ -191,12 +201,14 @@ impl Manifest {
                 requests_expected_declined: lines.read("requests_expected_declined", decimal)?,
                 clearings: lines.read("clearings", decimal)?,
                 clearings_beyond_range: lines.read("clearings_beyond_range", decimal)?,
+                payments: 0,
+                payments_beyond_range: 0,
             },
             ingress_bytes: lines.read("ingress_bytes", decimal)?,
             ingress_sha256: lines.read("ingress_sha256", sha256_of_hex)?,
             derivation: match kind {
                 Kind::WellFormed => Derivation::None,
-                Kind::Mutated => lines.mutated()?,
+                Kind::Mutated => lines.mutated(rules_version)?,
                 Kind::Edited => Derivation::Edited {
                     base_ingress_sha256: lines.read("base_ingress_sha256", sha256_of_hex)?,
                     base_kind: lines.read("base_kind", |v| [Kind::WellFormed, Kind::Mutated].into_iter().find(|k| k.name() == v))?,
@@ -222,12 +234,15 @@ impl Manifest {
     /// The canonical text (§6.1; WORLD-090 to WORLD-096).
     // @spec NC-GYM-CARD-WORLD-090, NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-094, NC-GYM-CARD-WORLD-214
     pub fn to_bytes(&self) -> Vec<u8> {
+        if let Rules::V2(_) = self.params.rules {
+            todo!("rules version 2: the text of a manifest with its ten further lines");
+        }
         let mut text = String::new();
         let mut line = |name: &str, value: &dyn std::fmt::Display| writeln!(text, "{name} = {value}").expect("a String takes every write");
         line("format", &1);
         line("kind", &self.kind().name());
         line("generator_version", &self.generator_version);
-        line("rules_version", &self.rules_version);
+        line("rules_version", &self.rules_version());
         for (name, value) in self.params.fields() {
             line(name, &value);
         }
@@ -273,6 +288,10 @@ impl Manifest {
     // @spec NC-GYM-CARD-WORLD-105, NC-GYM-CARD-WORLD-221
     pub fn identity(&self) -> [u8; 32] {
         Sha256::digest(self.to_bytes()).into()
+    }
+    /// The rules version: that of the parameters (§11).
+    pub fn rules_version(&self) -> u32 {
+        self.params.rules.version()
     }
     /// The kind, from the derivation.
     pub fn kind(&self) -> Kind {
@@ -338,11 +357,11 @@ impl<'a> Lines<'a> {
     }
     /// The further lines of a mutated stream: kinds in table order, each once and with a count of at least 1,
     /// then exactly the applications these counts ask for (§6.2).
-    fn mutated(&mut self) -> Result<Derivation, WorldError> {
+    fn mutated(&mut self, rules_version: u32) -> Result<Derivation, WorldError> {
         let base_ingress_sha256 = self.read("base_ingress_sha256", sha256_of_hex)?;
         let seed = self.read("mutation_seed", hex_u64)?;
         let mut kinds: Vec<(String, u32)> = Vec::new();
-        let mut later_kinds = MUTATION_KINDS.iter();
+        let mut later_kinds = mutation_kinds(rules_version).iter();
         while kinds.is_empty() || self.rest.clone().next().is_some_and(|l| l.starts_with("mutation = ")) {
             kinds.push(self.read("mutation", |v| {
                 let (kind, count) = v.split_once(':')?;

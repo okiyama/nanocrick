@@ -28,6 +28,8 @@ pub trait SlotRead {
     fn load_u16(&self, offset: usize) -> u16;
     /// The `u32` at `offset`.
     fn load_u32(&self, offset: usize) -> u32;
+    /// The 48-bit integer in the six bytes from `offset`, below `2^48`. Touches no other byte.
+    fn load_u48(&self, offset: usize) -> u64;
     /// The `u64` at `offset`; an `i64` field is this value cast.
     fn load_u64(&self, offset: usize) -> u64;
 }
@@ -40,6 +42,8 @@ pub trait SlotWrite: SlotRead {
     fn store_u16(&mut self, offset: usize, value: u16);
     /// Writes the `u32` at `offset`.
     fn store_u32(&mut self, offset: usize, value: u32);
+    /// Writes the low 48 bits of `value` into the six bytes from `offset`. Touches no other byte.
+    fn store_u48(&mut self, offset: usize, value: u64);
     /// Writes the `u64` at `offset`.
     fn store_u64(&mut self, offset: usize, value: u64);
 }
@@ -59,6 +63,10 @@ macro_rules! impl_read_bytes {
             #[inline(always)]
             fn load_u32(&self, offset: usize) -> u32 {
                 u32::from_le_bytes(take(self, offset))
+            }
+            #[inline(always)]
+            fn load_u48(&self, offset: usize) -> u64 {
+                todo!("rules version 2: read six bytes from {offset}")
             }
             #[inline(always)]
             fn load_u64(&self, offset: usize) -> u64 {
@@ -91,6 +99,10 @@ impl SlotWrite for &mut [u8; 64] {
         self[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
     }
     #[inline(always)]
+    fn store_u48(&mut self, offset: usize, value: u64) {
+        todo!("rules version 2: write {value} into six bytes from {offset}")
+    }
+    #[inline(always)]
     fn store_u64(&mut self, offset: usize, value: u64) {
         self[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
     }
@@ -110,6 +122,10 @@ impl SlotRead for SlotRef<'_> {
         self.get_u32(offset)
     }
     #[inline(always)]
+    fn load_u48(&self, offset: usize) -> u64 {
+        todo!("rules version 2: read six bytes from {offset}")
+    }
+    #[inline(always)]
     fn load_u64(&self, offset: usize) -> u64 {
         self.get_u64(offset)
     }
@@ -127,6 +143,10 @@ impl SlotWrite for SlotRef<'_> {
     #[inline(always)]
     fn store_u32(&mut self, offset: usize, value: u32) {
         self.set_u32(offset, value)
+    }
+    #[inline(always)]
+    fn store_u48(&mut self, offset: usize, value: u64) {
+        todo!("rules version 2: write {value} into six bytes from {offset}")
     }
     #[inline(always)]
     fn store_u64(&mut self, offset: usize, value: u64) {
@@ -160,6 +180,20 @@ field_type!(u32, load_u32, store_u32, u32);
 field_type!(u64, load_u64, store_u64, u64);
 field_type!(i64, load_u64, store_u64, u64);
 
+/// Load, store and width of a field: those of its Rust type, or of a 48-bit integer held in a `u64`.
+macro_rules! field_load {
+    ($slot:expr, $offset:expr, $t:ident) => { <$t as FieldType>::load($slot, $offset) };
+    ($slot:expr, $offset:expr, $t:ident u48) => { SlotRead::load_u48($slot, $offset) };
+}
+macro_rules! field_store {
+    ($slot:expr, $offset:expr, $value:expr, $t:ident) => { <$t as FieldType>::store($slot, $offset, $value) };
+    ($slot:expr, $offset:expr, $value:expr, $t:ident u48) => { SlotWrite::store_u48($slot, $offset, $value) };
+}
+macro_rules! field_width {
+    ($t:ident) => { core::mem::size_of::<$t>() };
+    ($t:ident u48) => { 6 };
+}
+
 /// One field of a layout, for code that names fields at run time (the comparison's report, the invariant
 /// checker's violations, tests that damage one field).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -168,7 +202,7 @@ pub struct Field {
     pub name: &'static str,
     /// Its first byte.
     pub offset: usize,
-    /// Its width in bytes: 1, 2, 4 or 8.
+    /// Its width in bytes: 1, 2, 4, 6 or 8.
     pub width: usize,
     /// Whether it is an `i64`; every other field is unsigned.
     pub signed: bool,
@@ -243,9 +277,10 @@ macro_rules! view {
     (
         $(#[$meta:meta])*
         $view:ident, $fields:ident, $reserved:ident {
-            $( $(#[$fmeta:meta])* $get:ident / $set:ident: $t:ident @ $offset:literal, )*
+            $( $(#[$fmeta:meta])* $get:ident / $set:ident: $t:ident $(as $wide:ident)? @ $offset:literal, )*
         }
         reserved { $( $lo:literal .. $hi:literal ),* $(,)? }
+        $( version_1 $fields_1:ident, $reserved_1:ident { first $count:literal fields, reserved $lo_1:literal .. $hi_1:literal } )?
     ) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug)]
@@ -256,13 +291,16 @@ macro_rules! view {
                 $(#[$fmeta])*
                 #[inline(always)]
                 pub fn $get(&self) -> $t {
-                    <$t as FieldType>::load(&self.0, $offset)
+                    field_load!(&self.0, $offset, $t $($wide)?)
                 }
             )*
-            /// Whether every reserved byte is zero. Reads bytes no operator owns, so not for a `SlotRef` in an operator.
+            /// Whether every reserved byte is zero. Where the rules versions differ, in LEDGER and STATEMENT, it goes
+            /// by the ranges of version 1; those of version 2 are in [`reserved`]. Reads bytes no operator owns, so not
+            /// for a `SlotRef` in an operator.
             #[inline]
             pub fn reserved_is_zero(&self) -> bool {
-                $reserved.iter().all(|r| r.clone().all(|b| self.0.load_u8(b) == 0))
+                let [.., ranges] = [$reserved $(, $reserved_1)?];
+                ranges.iter().all(|r| r.clone().all(|b| self.0.load_u8(b) == 0))
             }
         }
 
@@ -271,18 +309,25 @@ macro_rules! view {
                 #[doc = concat!("Writes `", stringify!($get), "`.")]
                 #[inline(always)]
                 pub fn $set(&mut self, value: $t) {
-                    <$t as FieldType>::store(&mut self.0, $offset, value)
+                    field_store!(&mut self.0, $offset, value, $t $($wide)?)
                 }
             )*
         }
 
         #[doc = concat!("The fields of [`", stringify!($view), "`] in offset order.")]
         pub const $fields: &[Field] = &[
-            $( Field { name: stringify!($get), offset: $offset, width: core::mem::size_of::<$t>(), signed: <$t>::MIN != 0 }, )*
+            $( Field { name: stringify!($get), offset: $offset, width: field_width!($t $($wide)?), signed: <$t>::MIN != 0 }, )*
         ];
         #[doc = concat!("The reserved ranges of [`", stringify!($view), "`]: every byte that is no field.")]
         pub const $reserved: &[Range<usize>] = &[ $( $lo..$hi ),* ];
         const _: () = assert!(covers_64($fields, $reserved));
+        $(
+            #[doc = concat!("The fields of [`", stringify!($view), "`] at rules version 1: the first of [`", stringify!($fields), "`].")]
+            pub const $fields_1: &[Field] = $fields.split_at($count).0;
+            #[doc = concat!("The reserved ranges of [`", stringify!($view), "`] at rules version 1.")]
+            pub const $reserved_1: &[Range<usize>] = &[$lo_1..$hi_1];
+            const _: () = assert!(covers_64($fields_1, $reserved_1));
+        )?
     };
 }
 
@@ -332,7 +377,7 @@ view! {
 
 // @spec NC-GYM-CARD-RULES-WIRE-104
 view! {
-    /// LEDGER, an account's books (§4.4; WIRE-104). All fields are settlement's.
+    /// LEDGER, an account's books (§4.4; WIRE-104). Settlement's, except that intake owns `32..40`.
     LedgerSlot, LEDGER_FIELDS, LEDGER_RESERVED {
         /// What the account owes.
         posted_balance / set_posted_balance: i64 @ 0,
@@ -344,8 +389,18 @@ view! {
         cycles_closed / set_cycles_closed: u16 @ 24,
         /// Number of postings in `cycle_purchases`.
         cycle_purchase_count / set_cycle_purchase_count: u16 @ 26,
+        /// Version 2: sum of the payments taken in this window, below `2^48`. Bytes `32..38`; writing it leaves
+        /// `payment_next` alone.
+        payments_window / set_payments_window: u64 as u48 @ 32,
+        /// Version 2: one more than the highest payment number taken; 0 before the first. Intake's.
+        payment_next / set_payment_next: u16 @ 38,
+        /// Version 2: payments credited since the last cycle close.
+        cycle_payments / set_cycle_payments: i64 @ 48,
+        /// Version 2: 1 when the last statement failed its due test ([`crate::wire::ACCOUNT_IS_PAST_DUE`]).
+        past_due / set_past_due: u8 @ 56,
     }
-    reserved { 28..64 }
+    reserved { 28..32, 40..48, 57..64 }
+    version_1 LEDGER_FIELDS_1, LEDGER_RESERVED_1 { first 5 fields, reserved 28..64 }
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-105
@@ -370,8 +425,15 @@ view! {
         cycle_index / set_cycle_index: u16 @ 38,
         /// 1 once cut ([`crate::wire::STATEMENT_IS_CUT`]).
         status / set_status: u8 @ 40,
+        /// Version 2: bits of [`crate::wire::statement_flags`].
+        flags / set_flags: u8 @ 41,
+        /// Version 2: the least amount to be credited after the cut and by `due_day`, cents.
+        minimum_due / set_minimum_due: u32 @ 44,
+        /// Version 2: payments credited in the cycle.
+        payments / set_payments: i64 @ 48,
     }
-    reserved { 41..64 }
+    reserved { 42..44, 56..64 }
+    version_1 STATEMENT_FIELDS_1, STATEMENT_RESERVED_1 { first 9 fields, reserved 41..64 }
 }
 
 // @spec NC-GYM-CARD-RULES-WIRE-106
@@ -436,40 +498,56 @@ view! {
     reserved { 16..64 }
 }
 
-/// The fields of a slot kind, in offset order.
-pub const fn fields(kind: SlotKind) -> &'static [Field] {
+// @spec NC-GYM-CARD-RULES-WIRE-128
+view! {
+    /// The payload of `PAYMENT`, a kind of rules version 2 (§3.2; WIRE-128, WIRE-133), over `WireRecord::payload`.
+    PaymentPayload, PAYMENT_FIELDS, PAYMENT_RESERVED {
+        /// `auth(a)` of the account that is paid.
+        account_slot / set_account_slot: u32 @ 0,
+        /// Tells the account's payments apart, 0 to [`crate::wire::MAX_PAYMENT_NUMBER`].
+        payment_number / set_payment_number: u16 @ 4,
+    }
+    reserved { 6..64 }
+}
+
+/// The fields of a slot kind at a rules version, in offset order. Any version but 2 has those of version 1.
+pub const fn fields(kind: SlotKind, rules_version: u32) -> &'static [Field] {
     match kind {
         SlotKind::World => WORLD_FIELDS,
         SlotKind::Auth => AUTH_FIELDS,
-        SlotKind::Ledger => LEDGER_FIELDS,
-        SlotKind::Statement => STATEMENT_FIELDS,
+        SlotKind::Ledger if rules_version == 2 => LEDGER_FIELDS,
+        SlotKind::Ledger => LEDGER_FIELDS_1,
+        SlotKind::Statement if rules_version == 2 => STATEMENT_FIELDS,
+        SlotKind::Statement => STATEMENT_FIELDS_1,
         SlotKind::Approval => APPROVAL_FIELDS,
     }
 }
 
-/// The reserved ranges of a slot kind (§4; `NC-GYM-CARD-RULES-INV-013`).
-pub const fn reserved(kind: SlotKind) -> &'static [Range<usize>] {
+/// The reserved ranges of a slot kind at a rules version. Any version but 2 has those of version 1 (§4; `NC-GYM-CARD-RULES-INV-013`).
+pub const fn reserved(kind: SlotKind, rules_version: u32) -> &'static [Range<usize>] {
     match kind {
         SlotKind::World => WORLD_RESERVED,
         SlotKind::Auth => AUTH_RESERVED,
-        SlotKind::Ledger => LEDGER_RESERVED,
-        SlotKind::Statement => STATEMENT_RESERVED,
+        SlotKind::Ledger if rules_version == 2 => LEDGER_RESERVED,
+        SlotKind::Ledger => LEDGER_RESERVED_1,
+        SlotKind::Statement if rules_version == 2 => STATEMENT_RESERVED,
+        SlotKind::Statement => STATEMENT_RESERVED_1,
         SlotKind::Approval => APPROVAL_RESERVED,
     }
 }
 
-/// The field of a slot kind by the rules' name, `None` when the kind has no such field.
-pub fn field(kind: SlotKind, name: &str) -> Option<&'static Field> {
-    fields(kind).iter().find(|f| f.name == name)
+/// The field of a slot kind by the rules' name, `None` when the kind has no such field at this version.
+pub fn field(kind: SlotKind, name: &str, rules_version: u32) -> Option<&'static Field> {
+    fields(kind, rules_version).iter().find(|f| f.name == name)
 }
 
-/// What byte `offset` of a slot of this kind belongs to (`proof-design.md` §9.2), `None` from 64 on. With
+/// What byte `offset` of a slot of this kind belongs to at a rules version (`proof-design.md` §9.2), `None` from 64 on. With
 /// `RunConstants::locate` it names a field from a slot id and a byte offset.
-pub fn byte_name(kind: SlotKind, offset: usize) -> Option<ByteName> {
-    if let Some(f) = fields(kind).iter().find(|f| f.range().contains(&offset)) {
+pub fn byte_name(kind: SlotKind, offset: usize, rules_version: u32) -> Option<ByteName> {
+    if let Some(f) = fields(kind, rules_version).iter().find(|f| f.range().contains(&offset)) {
         return Some(ByteName::Field(f));
     }
-    reserved(kind).iter().find(|r| r.contains(&offset)).map(|r| ByteName::Reserved(r.clone()))
+    reserved(kind, rules_version).iter().find(|r| r.contains(&offset)).map(|r| ByteName::Reserved(r.clone()))
 }
 
 /// Entry `i` of a decision log (§4.3; WIRE-107): 0 or a response code. An `i` of 16 or more reads 0.

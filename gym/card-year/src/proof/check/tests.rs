@@ -78,7 +78,7 @@ pub(crate) struct Hand {
 
 impl Hand {
     fn new(accounts: u32, days: u32, approvals: u32) -> Hand {
-        let params = RunParams { accounts, start_day: JAN_1, days, approvals, issuers: 4, run_tag: 7 };
+        let params = RunParams { accounts, start_day: JAN_1, days, approvals, issuers: 4, rules_version: 1, run_tag: 7 };
         let constants = RunConstants::new(&params).unwrap();
         let n = 1 + accounts * (2 + constants.statements() + approvals);
         Hand { constants, slots: vec![0; n as usize * 64], egress: Vec::new() }
@@ -1115,7 +1115,7 @@ fn the_larger_scales_add_dense_every_mutation_kind_and_the_slice() {
     let (fast, release, long) = (cases(Scale::Fast), cases(Scale::Release), cases(Scale::Long));
     assert!(release.starts_with(&fast));
     assert!(release.contains(&case("dense", false)));
-    for kind in crate::world::MUTATION_KINDS {
+    for kind in crate::world::mutation_kinds(1) {
         assert!(release.contains(&case(&format!("hostile-{kind}"), false)), "{kind}");
     }
     assert!(!release.contains(&case("slice", false)));

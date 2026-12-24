@@ -5,9 +5,9 @@ use super::draw::{Concern, Draws};
 use super::files::{inspect_target, write_manifest, Files, OsFiles, StreamWriter, Target};
 use super::population::{account, merchant, Account, Merchant};
 use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, DAY_MS};
-use super::{Derivation, Kind, Manifest, OracleModel, RecordCounts, ReferenceModel, WorldCounts, WorldError, WorldParams};
+use super::{Derivation, Kind, Manifest, OracleModel, RecordCounts, ReferenceModel, Rules, WorldCounts, WorldError, WorldParams};
 use crate::wire::record::{account_open, checkpoint, classify, end_of_stream, tick, to_bytes};
-use crate::wire::{Leg, RunConstants, RunParams, RULES_VERSION};
+use crate::wire::{Leg, RunConstants, RunParams};
 use nanocrick::WireRecord;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -58,7 +58,6 @@ pub(crate) fn generate_with_files(
     let requested = |found: &Manifest| {
         found.kind() == Kind::WellFormed
             && found.generator_version == GENERATOR_VERSION
-            && found.rules_version == RULES_VERSION
             && found.params == *params
     };
     if let Target::Done(manifest) = inspect_target(dir, &requested)? {
@@ -82,6 +81,9 @@ fn missing_directories(dir: &Path) -> Vec<PathBuf> {
 
 /// Steps 1 to 3 of §5.4 for accepted parameters and a directory without a manifest.
 fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files: &mut dyn Files) -> Result<Manifest, WorldError> {
+    if let Rules::V2(_) = params.rules {
+        todo!("rules version 2: payments in the stream and their counts");
+    }
     // The tag influences no record; the real one needs the finished manifest.
     let run = RunParams {
         accounts: params.accounts,
@@ -89,6 +91,7 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
         days: params.days(),
         approvals: params.approvals_per_account,
         issuers: params.issuers,
+        rules_version: params.rules.version(),
         run_tag: 1,
     };
     let ids = RunConstants::new(&run).map_err(|e| WorldError::new(70, format!("the rules refuse accepted parameters: {e}")))?;
@@ -102,7 +105,7 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
                 return Err(WorldError::new(70, format!("the reference model dead-letters the record at position {}", records.total)));
             }
             writer.push(record)?;
-            records.add(classify(record));
+            records.add(classify(record, ids.rules_version()));
             Ok(answer.egress)
         };
         let egress = answer(&first)?;
@@ -121,7 +124,6 @@ fn write(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel, files
     let facts = writer.finish()?;
     let manifest = Manifest {
         generator_version: GENERATOR_VERSION,
-        rules_version: RULES_VERSION,
         params: params.clone(),
         statements_per_account: params.statements_per_account(),
         slot_count: params.slot_count(),

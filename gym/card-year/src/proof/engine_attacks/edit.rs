@@ -78,9 +78,10 @@ fn clear_crc(record: &mut WireRecord) {
     record.record_crc32 = 0;
 }
 
+// The codes of the two authorization legs name the same kinds at every rules version.
 fn is_authorization(record: &WireRecord) -> bool {
     record.status_flag == status::NORMAL
-        && matches!(RecordKind::from_code(record.category_code), Some(RecordKind::AuthDecide | RecordKind::AuthRecord))
+        && matches!(RecordKind::from_code(record.category_code, 1), Some(RecordKind::AuthDecide | RecordKind::AuthRecord))
 }
 
 /// N1: other amounts in one approved request before `cursor` and in one from there on, CRCs resealed.

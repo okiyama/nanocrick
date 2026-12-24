@@ -138,11 +138,12 @@ impl Operator for CardIssuer {
     }
     // @spec NC-GYM-CARD-ENGINE-OPS-024, NC-GYM-CARD-ENGINE-OPS-025, NC-GYM-CARD-ENGINE-OPS-026, NC-GYM-CARD-ENGINE-OPS-027, NC-GYM-CARD-ENGINE-OPS-028, NC-GYM-CARD-ENGINE-OPS-029, NC-GYM-CARD-ENGINE-OPS-030, NC-GYM-CARD-ENGINE-OPS-031, NC-GYM-CARD-ENGINE-OPS-033, NC-GYM-CARD-ENGINE-OPS-034, NC-GYM-CARD-ENGINE-OPS-035, NC-GYM-CARD-ENGINE-OPS-036, NC-GYM-CARD-RULES-AUTH-048
     fn apply(&mut self, _ctx: &OpCtx, rec: &mut WireRecord, slot: SlotRef<'_>) -> Verdict {
-        match RecordKind::from_code(rec.category_code) {
+        match RecordKind::from_code(rec.category_code, self.constants.rules_version()) {
             Some(RecordKind::AccountOpen) => self.open(rec, slot),
             Some(RecordKind::AuthDecide) => self.decide(rec, slot),
             Some(RecordKind::AuthRecord) => self.record(rec, slot),
             Some(RecordKind::Clearing) => self.clear(rec, slot),
+            Some(RecordKind::Payment) => todo!("rules version 2: take a PAYMENT"),
             None => DROP,
         }
     }

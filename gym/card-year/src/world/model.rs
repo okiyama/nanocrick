@@ -7,6 +7,21 @@ use super::{WorldError, WorldParams};
 pub trait ReferenceModel {
     /// Takes the next record of the stream, control records included.
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer;
+    /// The statement the account cut last, as of the last push; `None` without one. Asked at rules version 2 only.
+    fn last_statement(&self, account: u32) -> Option<StatementAsked>;
+}
+
+/// What a statement asks of the cardholder (§4.5, §4.6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StatementAsked {
+    /// The last day of the cycle, an epoch day.
+    pub closing_day: u32,
+    /// The day by which payment is due, an epoch day.
+    pub due_day: u32,
+    /// The balance, cents; negative when the account is in credit.
+    pub new_balance: i64,
+    /// The minimum payment, cents.
+    pub minimum_due: u32,
 }
 
 /// A model's answer for one record (§4.5).
@@ -34,6 +49,7 @@ impl OracleModel {
             days: params.days(),
             approvals: params.approvals_per_account,
             issuers: params.issuers,
+            rules_version: params.rules.version(),
             run_tag: 1,
         };
         let model = nc_gym_card_oracle::Model::new(&run)
@@ -46,6 +62,9 @@ impl ReferenceModel for OracleModel {
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer {
         let outcome = self.model.push(record);
         ModelAnswer { egress: outcome.egress, dead_lettered: outcome.dead_letter.is_some() }
+    }
+    fn last_statement(&self, account: u32) -> Option<StatementAsked> {
+        todo!("rules version 2: ask the oracle for the last statement of account {account}")
     }
 }
 
