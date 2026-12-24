@@ -71,7 +71,7 @@ pub const CASES: &[Case] = &[
     case("n10", "N10", &[("PROOF-328", 1), ("PROOF-330", 1), ("PROOF-329", 1)]),
     pair("n11-overlap-raw", &[("PROOF-331", 1), ("PROOF-505", 2)]),
     pair("n11-overlap-runs", &[("PROOF-332", 1), ("PROOF-333", 1)]),
-    pair("n11-overlap-lives", &[("PROOF-334", 1)]),
+    pair("n11-overlap-lives", &[("PROOF-334", 1), ("PROOF-751", 1)]),
     pair("n11-together-raw", &[]),
     pair("n11-together-runs", &[("PROOF-335", 20), ("PROOF-336", 20)]),
     pair("n11-together-lives", &[("PROOF-335", 20), ("PROOF-336", 20)]),
