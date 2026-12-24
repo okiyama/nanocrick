@@ -78,6 +78,14 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [61, 812, 4207] },
     Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [21, 404, 2052] },
     Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [3, 40, 200] },
+    // `barriers`: half of what `attack barriers` evaluated at `cdd96b4` over real processes: at `fast` 588, 588,
+    // 71, 331 and 319 (the same in two runs), at `release` 4590, 4590, 293, 2443 and 2431. `long` has not run
+    // against real processes; the floor of `release` bounds it from below until it has.
+    Floor { suite: Suite::Barriers, assertion: "survivor's ingress offset", floors: [294, 2295, 2295] },
+    Floor { suite: Suite::Barriers, assertion: "survivor's header equals the reference", floors: [294, 2295, 2295] },
+    Floor { suite: Suite::Barriers, assertion: "no image for survivor 0", floors: [35, 146, 146] },
+    Floor { suite: Suite::Barriers, assertion: "resumed at the survivor's offset", floors: [165, 1221, 1221] },
+    Floor { suite: Suite::Barriers, assertion: "first epoch after the survivor", floors: [159, 1215, 1215] },
     // Those of `external::CONDITIONAL`, from the one full pass its lane made.
     Floor { suite: Suite::External, assertion: "resumed at the survivor", floors: [4, 4, 4] },
     Floor { suite: Suite::External, assertion: "the surviving header equals the reference", floors: [4, 4, 4] },

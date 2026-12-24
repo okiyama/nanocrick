@@ -1097,7 +1097,6 @@ fn a_sound_run_passes_as_a_report_and_one_with_any_failure_does_not() {
 
 // @spec NC-GYM-CARD-PROOF-462
 #[test]
-#[ignore = "needs the rows of this suite in scale::FLOORS"]
 fn every_check_with_a_condition_has_a_row_for_this_suite_in_the_table_of_floors() {
     for name in [SURVIVOR_INGRESS, SURVIVOR_HEADER, NO_IMAGE, RESUMED_AT, FIRST_EPOCH] {
         let row = super::super::scale::FLOORS.iter().find(|f| f.suite == Suite::Barriers && f.assertion == name);
