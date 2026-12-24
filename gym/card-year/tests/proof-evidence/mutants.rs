@@ -6,6 +6,7 @@ use super::tiers::{rust_files, tests_of};
 use super::{executable, read, scratch, workspace, write, Small, ONE_PASSED, SMALL_LIST, SMALL_SOURCE};
 use nc_gym_card::proof::check::{check_image, stream_notes, CheckInput, Invariant};
 use nc_gym_card::proof::fixtures::Stream;
+use nc_gym_card::proof::compare::payments::payment_cases;
 use nc_gym_card::proof::digest::sha256;
 use nc_gym_card::proof::memory::{run_in_memory, MemoryRun};
 use nc_gym_card::proof::mutants::*;
@@ -152,7 +153,7 @@ fn every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exist
         for test in [Some(&m.test), m.silent.as_ref()].into_iter().flatten() {
             assert_eq!(test.package, "nc-gym-card", "{}", m.id);
             let name = test.name.rsplit("::").next().unwrap();
-            if PAYMENT_MUTANTS.iter().any(|(_, _, case, _)| killer(case) == *test) {
+            if PAYMENT_MUTANTS.iter().any(|row| killer(row.case) == *test) {
                 // Judged by `every_payment_case_the_list_names_is_a_test_that_runs`.
                 continue;
             }
@@ -226,33 +227,98 @@ const EDGE: &str = "gym/card-year/src/ops/edge.rs";
 const NETWORK: &str = "gym/card-year/src/ops/network.rs";
 const SETTLEMENT: &str = "gym/card-year/src/settle/settlement.rs";
 
-/// The table of `proof-design.md` §11.2 in its order: the id of the entry, the file it changes, the case that has
-/// to catch it as `attack oracle --case` names it, and a word of the source that the change is about.
-const PAYMENT_MUTANTS: [(&str, &str, &str, &str); 24] = [
-    ("M-PAY-AT-VERSION-1", EDGE, "P1-at-version-1", "from_code"),
-    ("M-PAY-NEXT-KEPT", NETWORK, "P10", "set_payment_next"),
-    ("M-PAY-ANY-NUMBER", NETWORK, "P11", "payment_next()"),
-    ("M-PAY-WINDOW-KEPT", SETTLEMENT, "P10", "set_payments_window"),
-    ("M-PAY-WINDOW-32-BITS", NETWORK, "P14", "set_payments_window"),
-    ("M-PAY-CREDIT-AFTER-CLOSE", SETTLEMENT, "P6", "credit_payments"),
-    ("M-PAY-BALANCE-KEPT", SETTLEMENT, "P9", "set_posted_balance"),
-    ("M-PAY-DUE-BEFORE-CREDIT", SETTLEMENT, "P1", "test_due_day"),
-    ("M-PAY-EQUAL-IS-MISSED", SETTLEMENT, "P1", "minimum_due()"),
-    ("M-PAY-MINIMUM-CENT-HIGH", SETTLEMENT, "P1", "MAX_AMOUNT"),
-    ("M-PAY-MINIMUM-CENT-LOW", SETTLEMENT, "P3", "MAX_AMOUNT"),
-    ("M-PAY-NEVER-MARKED", SETTLEMENT, "P0", "set_past_due"),
-    ("M-PAY-LATE-CLEARS-MARK", SETTLEMENT, "P2", "set_past_due"),
-    ("M-PAY-MARK-NOT-MOVED", SETTLEMENT, "P0", "PAST_DUE"),
-    ("M-PAY-CYCLE-KEPT", SETTLEMENT, "P6", "set_cycle_payments"),
-    ("M-PAY-CREDIT-BALANCE-CUT", SETTLEMENT, "P9", "set_posted_balance"),
-    ("M-PAY-NEGATIVE-MINIMUM", SETTLEMENT, "P9", "balance"),
-    ("M-PAY-DUE-DAY-LATE", SETTLEMENT, "P0", "due_day()"),
-    ("M-PAY-NO-PERCENTAGE", SETTLEMENT, "P15", "MINIMUM_PAYMENT_DIVISOR"),
-    ("M-PAY-MINIMUM-NOT-CAPPED", SETTLEMENT, "P17", "min(balance)"),
-    ("M-PAY-ANY-SLOT-KIND", EDGE, "P1-statement-slot", "SlotKind::Ledger"),
-    ("M-PAY-ANY-ACCOUNT-SLOT", EDGE, "P1-account-slot-2", "account_slot()"),
-    ("M-PAY-ANY-NUMBER-65535", EDGE, "P1-number-65535", "MAX_PAYMENT_NUMBER"),
-    ("M-PAY-ANY-PAYLOAD", EDGE, "P1-byte-70", "reserved_is_zero()"),
+/// A row of the table of payment mutants in `proof-design.md` §11.2.
+struct Row {
+    /// The id of the entry.
+    id: &'static str,
+    /// The operator or the section of the rules in which the defect is planted.
+    covers: &'static str,
+    file: &'static str,
+    /// The case that has to catch it, as `attack oracle --case` names it.
+    case: &'static str,
+    /// Texts the fragment holds.
+    find: &'static [&'static str],
+    /// A text the replacement holds, and one it does not: together the defect of this row and not another one that
+    /// the same case would catch.
+    with: &'static str,
+    without: &'static str,
+}
+
+/// The table in its order.
+#[rustfmt::skip]
+const PAYMENT_MUTANTS: [Row; 24] = [
+    Row { id: "M-PAY-AT-VERSION-1", covers: "card.edge", file: EDGE, case: "P1-at-version-1",
+        find: &["RecordKind::from_code", "rules_version()"],
+        with: "RecordKind::from_code(rec.category_code, 2)", without: "rules_version()" },
+    Row { id: "M-PAY-NEXT-KEPT", covers: "rules-5.6", file: NETWORK, case: "P10",
+        find: &["ledger.set_payment_next(number.wrapping_add(1));"],
+        with: "", without: "set_payment_next" },
+    Row { id: "M-PAY-ANY-NUMBER", covers: "rules-5.6", file: NETWORK, case: "P11",
+        find: &["number >= ledger.payment_next()"],
+        with: "", without: "payment_next()" },
+    Row { id: "M-PAY-WINDOW-KEPT", covers: "rules-6.5", file: SETTLEMENT, case: "P10",
+        find: &["ledger.set_payments_window(0);"],
+        with: "", without: "set_payments_window" },
+    Row { id: "M-PAY-WINDOW-32-BITS", covers: "rules-5.6", file: NETWORK, case: "P14",
+        find: &["ledger.set_payments_window("],
+        with: "(ledger.payments_window() as u32).wrapping_add(rec.primary_value as u32)", without: "as u64" },
+    Row { id: "M-PAY-CREDIT-AFTER-CLOSE", covers: "rules-6.1", file: SETTLEMENT, case: "P6",
+        find: &["self.credit_payments(account);", "self.close_day(day);"],
+        with: "self.credit_payments(account);\n            }\n            self.derive_open_to_buy(account);", without: "self.credit_payments(account);\n            }\n        }\n        for day" },
+    Row { id: "M-PAY-BALANCE-KEPT", covers: "rules-6.5", file: SETTLEMENT, case: "P9",
+        find: &["ledger.set_posted_balance(", ".wrapping_sub(paid)"],
+        with: "", without: "set_posted_balance" },
+    Row { id: "M-PAY-DUE-BEFORE-CREDIT", covers: "rules-6.1", file: SETTLEMENT, case: "P1",
+        find: &["self.credit_payments(account);", "self.test_due_day(day);"],
+        with: "self.test_due_day(day);\n            }\n            for account in 0..self.k.accounts() {\n                self.credit_payments(account);", without: "self.close_day" },
+    Row { id: "M-PAY-EQUAL-IS-MISSED", covers: "rules-6.5", file: SETTLEMENT, case: "P1",
+        find: &["ledger.cycle_payments() < i64::from(statement.minimum_due())"],
+        with: "ledger.cycle_payments() <= i64::from(statement.minimum_due())", without: "cycle_payments() < " },
+    Row { id: "M-PAY-MINIMUM-CENT-HIGH", covers: "rules-6.5", file: SETTLEMENT, case: "P1",
+        find: &[".min(MAX_AMOUNT) as u32"],
+        with: ".min(MAX_AMOUNT) as u32 + 1", without: "- 1" },
+    Row { id: "M-PAY-MINIMUM-CENT-LOW", covers: "rules-6.5", file: SETTLEMENT, case: "P3",
+        find: &[".min(MAX_AMOUNT) as u32"],
+        with: ".min(MAX_AMOUNT) as u32 - 1", without: "+ 1" },
+    Row { id: "M-PAY-NEVER-MARKED", covers: "rules-6.5", file: SETTLEMENT, case: "P0",
+        find: &["ledger.set_past_due(ACCOUNT_IS_PAST_DUE);"],
+        with: "", without: "ACCOUNT_IS_PAST_DUE" },
+    Row { id: "M-PAY-LATE-CLEARS-MARK", covers: "rules-6.5", file: SETTLEMENT, case: "P2",
+        find: &["ledger.set_payments_window(0);"],
+        with: "ledger.set_payments_window(0);\n        ledger.set_past_due(0);", without: "ACCOUNT_IS_PAST_DUE" },
+    Row { id: "M-PAY-MARK-NOT-MOVED", covers: "rules-6.4", file: SETTLEMENT, case: "P0",
+        find: &["statement.set_flags(", "ledger.set_past_due(0);"],
+        with: "ledger.set_cycle_payments(0);", without: "past_due" },
+    Row { id: "M-PAY-CYCLE-KEPT", covers: "rules-6.4", file: SETTLEMENT, case: "P6",
+        find: &["ledger.set_cycle_payments(0);"],
+        with: "", without: "set_cycle_payments" },
+    Row { id: "M-PAY-CREDIT-BALANCE-CUT", covers: "rules-6.5", file: SETTLEMENT, case: "P9",
+        find: &["ledger.set_posted_balance(", ".wrapping_sub(paid)"],
+        with: ".wrapping_sub(paid).max(0)", without: ".min(" },
+    Row { id: "M-PAY-NEGATIVE-MINIMUM", covers: "rules-6.5", file: SETTLEMENT, case: "P9",
+        find: &["if balance <= 0 {"],
+        with: "if balance == 0 {", without: "<=" },
+    Row { id: "M-PAY-DUE-DAY-LATE", covers: "rules-6.5", file: SETTLEMENT, case: "P0",
+        find: &["statement.due_day() == day"],
+        with: "statement.due_day() + 1 == day", without: "due_day() == day" },
+    Row { id: "M-PAY-NO-PERCENTAGE", covers: "rules-6.5", file: SETTLEMENT, case: "P15",
+        find: &["(balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR)"],
+        with: "MINIMUM_PAYMENT_FLOOR", without: "MINIMUM_PAYMENT_DIVISOR" },
+    Row { id: "M-PAY-MINIMUM-NOT-CAPPED", covers: "rules-6.5", file: SETTLEMENT, case: "P17",
+        find: &[".min(balance)"],
+        with: "", without: "min(balance)" },
+    Row { id: "M-PAY-ANY-SLOT-KIND", covers: "card.edge", file: EDGE, case: "P1-statement-slot",
+        find: &["slots(SlotKind::Ledger).contains(&domain)"],
+        with: "", without: "SlotKind::Ledger" },
+    Row { id: "M-PAY-ANY-ACCOUNT-SLOT", covers: "card.edge", file: EDGE, case: "P1-account-slot-2",
+        find: &["payment.account_slot()", "!= domain"],
+        with: "", without: "account_slot()" },
+    Row { id: "M-PAY-ANY-NUMBER-65535", covers: "card.edge", file: EDGE, case: "P1-number-65535",
+        find: &["payment.payment_number() <= MAX_PAYMENT_NUMBER", "payment.reserved_is_zero()"],
+        with: "payment.reserved_is_zero()", without: "payment_number()" },
+    Row { id: "M-PAY-ANY-PAYLOAD", covers: "card.edge", file: EDGE, case: "P1-byte-70",
+        find: &["payment.payment_number() <= MAX_PAYMENT_NUMBER", "payment.reserved_is_zero()"],
+        with: "payment.payment_number() <= MAX_PAYMENT_NUMBER", without: "reserved_is_zero()" },
 ];
 
 /// The test of a case of `proof-design.md` §9.3, which runs it through the program a user runs.
@@ -273,12 +339,13 @@ fn the_list_holds_each_payment_mutant_of_the_design_with_the_case_named_there_as
     let list = list();
     let wrong: Vec<String> = PAYMENT_MUTANTS
         .iter()
-        .filter_map(|&(id, file, case, about)| {
-            let Some(m) = list.iter().find(|m| m.id == id) else {
-                return Some(format!("{id}: missing"));
+        .filter_map(|row| {
+            let Some(m) = list.iter().find(|m| m.id == row.id) else {
+                return Some(format!("{}: missing", row.id));
             };
-            let changes = m.find.contains(about) || m.replace.contains(about);
-            (m.file != file || m.test != killer(case) || !changes).then(|| format!("{id}: {m:?}"))
+            let named = m.covers == row.covers && m.file == row.file && m.test == killer(row.case);
+            let planted = m.replace.contains(row.with) && !m.replace.contains(row.without);
+            (!named || !planted || !row.find.iter().all(|text| m.find.contains(text))).then(|| format!("{}: {m:?}", row.id))
         })
         .collect();
     assert_eq!(wrong, Vec::<String>::new());
@@ -319,13 +386,11 @@ fn a_case_that_is_ignored_or_commented_out_is_told_from_one_that_runs() {
     assert_eq!(edge_cases(source), [row("one", "P1", false), row("two", "P2", true), row("four", "P4", false)]);
 }
 
-// TODO(lane proof-compare): the ignore goes when its payment cases are merged.
 // @spec NC-GYM-CARD-PROOF-640
 #[test]
-#[ignore = "needs lane proof-compare (the payment cases P0 to P21 and the rejected cases)"]
 fn every_payment_case_the_list_names_is_a_test_that_runs() {
     let found: Vec<_> = target_sources("proof-compare").iter().flat_map(|s| edge_cases(s)).collect();
-    for (id, _, case, _) in PAYMENT_MUTANTS {
+    for Row { id, case, .. } in PAYMENT_MUTANTS {
         let test = killer(case).name;
         let of_it: Vec<_> = found.iter().filter(|(name, _, _)| *name == test).collect();
         assert_eq!(of_it, [&(test.clone(), case.to_owned(), false)], "{id}");
@@ -348,13 +413,14 @@ fn p6(name: &str) -> (RunConstants, Vec<u8>, MemoryRun) {
     const HOUR: u64 = DAY_NS / 24;
     const CUT: u64 = 32 * 24;
     let start = 21_184 * DAY_NS;
-    let leg = |amount, approval_slot, minutes: u64| Leg {
-        sequence_id: 1,
+    // Message numbers and the merchant are read by no rule; they are those of `proof::compare::payments`.
+    let leg = |sequence_id, amount, approval_slot, minutes: u64| Leg {
+        sequence_id,
         timestamp_ns: start + minutes * HOUR / 60,
         amount,
         account_slot: 1,
         approval_slot,
-        merchant: 9,
+        merchant: 77,
         mcc: 5_411,
         issuer: 1,
     };
@@ -363,14 +429,14 @@ fn p6(name: &str) -> (RunConstants, Vec<u8>, MemoryRun) {
         let at = start + hour * HOUR;
         match hour {
             10 => {
-                let (first, second) = (leg(30_000, 9, 570), leg(25_000, 10, 580));
+                let (first, second) = (leg(2, 30_000, 9, 570), leg(3, 25_000, 10, 580));
                 records.extend([first.auth_decide(), first.auth_record(), second.auth_decide(), second.auth_record()]);
             }
-            16 => records.push(leg(30_000, 9, 915).clearing()),
-            CUT => records.push(payment(2, at - HOUR / 2, 3, 1, 0, 2_500)),
+            16 => records.push(leg(4, 30_000, 9, 915).clearing()),
+            CUT => records.push(payment(9, at - HOUR / 2, 3, 1, 0, 2_500)),
             _ => {}
         }
-        records.push(tick(hour, at));
+        records.push(tick(hour + 1, at));
         if hour % 24 == 0 {
             records.push(checkpoint(hour / 24 + 1, at));
         }
@@ -413,7 +479,7 @@ fn the_invariants_hold_over_the_payment_case_p6() {
     let (constants, ingress, run) = p6("p6-silent");
     let notes = stream_notes(&mut ingress.as_slice(), &constants).unwrap();
     assert_eq!((run.images.len(), notes.payments.len()), (61, 1));
-    let (mut evaluated, mut previous) = (BTreeSet::new(), None);
+    let mut previous = None;
     for (epoch, image) in &run.images {
         let report = check_image(&CheckInput {
             constants: &constants,
@@ -426,19 +492,17 @@ fn the_invariants_hold_over_the_payment_case_p6() {
             payments: Some(&notes.payments),
         });
         assert_eq!(report.violations, [], "epoch {epoch}");
-        if *epoch == 33 {
-            // The barrier behind the step where the mutant differs has to be judged by all of them.
+        if *epoch >= 33 {
+            // From the cut on the tables of the mutant differ, so each barrier has to be judged by all of them.
             for n in 1..=23 {
-                assert!(report.evaluated.contains(&Invariant::V(n)), "V{n} was not evaluated at the cut");
+                assert!(report.evaluated.contains(&Invariant::V(n)), "V{n} was not evaluated at epoch {epoch}");
             }
+        }
+        if *epoch == 33 {
             let credited = StatementSlot(image.slot(6)).payments() + LedgerSlot(image.slot(3)).cycle_payments();
             assert_eq!(credited, 2_500);
         }
-        evaluated.extend(report.evaluated);
         previous = Some(&image.slots[..]);
-    }
-    for n in 1..=23 {
-        assert!(evaluated.contains(&Invariant::V(n)), "V{n} was never evaluated");
     }
 }
 
@@ -446,12 +510,29 @@ fn the_invariants_hold_over_the_payment_case_p6() {
 // @spec NC-GYM-CARD-PROOF-641
 #[test]
 fn the_payment_case_p6_of_the_silent_test_has_the_values_the_design_states() {
-    let (_, _, run) = p6("p6-values");
+    let (_, ingress, run) = p6("p6-values");
+    let case = payment_cases().into_iter().find(|case| case.id == "P6").expect("the case");
+    assert!(case.stream.records.iter().flat_map(to_bytes).eq(&ingress), "another stream than that of `attack oracle --case P6`");
     let image = &run.images.iter().find(|(epoch, _)| *epoch == 33).expect("the barrier of 2 February").1;
     let (statement, ledger) = (StatementSlot(image.slot(6)), LedgerSlot(image.slot(3)));
     assert_eq!((statement.payments(), statement.new_balance(), statement.flags()), (2_500, 27_500, statement_flags::PAST_DUE));
     assert_eq!(ledger.cycle_payments(), 0);
     assert_eq!((run.egress.len(), run.dlq.len()), (128, 0));
+}
+
+/// The part of `attack mutants` that rules version 2 touched, over the same baseline: for a night with little time.
+// @spec NC-GYM-CARD-PROOF-640, NC-GYM-CARD-PROOF-641
+#[test]
+#[ignore = "run by hand: a part of `attack mutants`, which is in no fast tier"]
+fn the_payment_mutants_and_the_two_with_a_repaired_fragment_are_killed() {
+    let part = |m: &Mutant| PAYMENT_MUTANTS.iter().any(|row| row.id == m.id) || ["M-SETTLE-MEMORY", "M-RUN-STREAM-DIFFERS"].contains(&m.id.as_str());
+    let list: Vec<Mutant> = list().into_iter().filter(part).collect();
+    assert_eq!(list.len(), PAYMENT_MUTANTS.len() + 2);
+    let copy = scratch("mutants-part").join("copy");
+    copy_workspace(&workspace(), &copy).unwrap();
+    let run = run_mutants(&list, &copy, &mut ProcessCargo::from_env()).unwrap();
+    println!("{}", run.render(&[]));
+    assert_eq!(run.exit_code(), 0, "{}", run.render(&[]));
 }
 
 // ---- The runner, over a scripted Cargo ----------------------------------------------------------

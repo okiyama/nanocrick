@@ -358,3 +358,283 @@ find
 |        if self.syncs == Syncs::Honest {
 replace
 |        if false && self.syncs == Syncs::Honest {
+
+# A payment is taken at rules version 1.
+mutant M-PAY-AT-VERSION-1
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare p1_at_rules_version_1_has_its_payment_rejected
+find
+|RecordKind::from_code(rec.category_code, c.rules_version())
+replace
+|RecordKind::from_code(rec.category_code, 2)
+
+# The next number is not advanced, so a repeat is credited twice.
+mutant M-PAY-NEXT-KEPT
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare payment_case_p10_holds_of_the_program_a_user_runs
+find
+|        ledger.set_payment_next(number.wrapping_add(1));
+replace
+
+# A payment is taken whatever its number.
+mutant M-PAY-ANY-NUMBER
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare payment_case_p11_holds_of_the_program_a_user_runs
+find
+|    if number >= ledger.payment_next() {
+replace
+|    if true {
+
+# The payments of the window stay after the credit and are credited again.
+mutant M-PAY-WINDOW-KEPT
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p10_holds_of_the_program_a_user_runs
+find
+|        ledger.set_payments_window(0);
+replace
+
+# The payments of a window are summed in 32 bits.
+mutant M-PAY-WINDOW-32-BITS
+covers rules-5.6
+file gym/card-year/src/ops/network.rs
+test nc-gym-card proof-compare payment_case_p14_holds_of_the_program_a_user_runs
+find
+|ledger.set_payments_window(ledger.payments_window().wrapping_add(rec.primary_value as u64));
+replace
+|ledger.set_payments_window(u64::from((ledger.payments_window() as u32).wrapping_add(rec.primary_value as u32)));
+
+# Payments are credited after the cycle closes of the step. No invariant sees it.
+mutant M-PAY-CREDIT-AFTER-CLOSE
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p6_holds_of_the_program_a_user_runs
+silent nc-gym-card proof-evidence mutants::the_invariants_hold_over_the_payment_case_p6
+find
+|            if self.has_payments() {
+|                self.credit_payments(account);
+|            }
+|        }
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|            self.close_day(day);
+|        }
+|        for account in 0..self.k.accounts() {
+|            self.derive_open_to_buy(account);
+replace
+|        }
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|            self.close_day(day);
+|        }
+|        for account in 0..self.k.accounts() {
+|            if self.has_payments() {
+|                self.credit_payments(account);
+|            }
+|            self.derive_open_to_buy(account);
+
+# The credit reaches the payments of the cycle and not the balance.
+mutant M-PAY-BALANCE-KEPT
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p9_holds_of_the_program_a_user_runs
+find
+|        ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));
+replace
+
+# The due tests run before the credit.
+mutant M-PAY-DUE-BEFORE-CREDIT
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p1_holds_of_the_program_a_user_runs
+find
+|            if self.has_payments() {
+|                self.credit_payments(account);
+|            }
+|        }
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+replace
+|        }
+|        if self.has_payments() {
+|            for day in closed.start..closed.end {
+|                self.test_due_day(day);
+|            }
+|            for account in 0..self.k.accounts() {
+|                self.credit_payments(account);
+|            }
+|        }
+|        for day in closed.start..closed.end {
+
+# Who pays exactly the minimum has missed it.
+mutant M-PAY-EQUAL-IS-MISSED
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p1_holds_of_the_program_a_user_runs
+find
+|ledger.cycle_payments() < i64::from(statement.minimum_due())
+replace
+|ledger.cycle_payments() <= i64::from(statement.minimum_due())
+
+# The minimum is one cent too high.
+mutant M-PAY-MINIMUM-CENT-HIGH
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p1_holds_of_the_program_a_user_runs
+find
+|.min(MAX_AMOUNT) as u32
+replace
+|.min(MAX_AMOUNT) as u32 + 1
+
+# The minimum is one cent too low.
+mutant M-PAY-MINIMUM-CENT-LOW
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p3_holds_of_the_program_a_user_runs
+find
+|.min(MAX_AMOUNT) as u32
+replace
+|.min(MAX_AMOUNT) as u32 - 1
+
+# No account is ever marked past due.
+mutant M-PAY-NEVER-MARKED
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p0_holds_of_the_program_a_user_runs
+find
+|                ledger.set_past_due(ACCOUNT_IS_PAST_DUE);
+replace
+
+# A payment after the due day clears the mark.
+mutant M-PAY-LATE-CLEARS-MARK
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p2_holds_of_the_program_a_user_runs
+find
+|        ledger.set_payments_window(0);
+replace
+|        ledger.set_payments_window(0);
+|        ledger.set_past_due(0);
+
+# The mark is neither copied to the next statement nor cleared.
+mutant M-PAY-MARK-NOT-MOVED
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p0_holds_of_the_program_a_user_runs
+find
+|    statement.set_flags(if ledger.past_due() == ACCOUNT_IS_PAST_DUE { statement_flags::PAST_DUE } else { 0 });
+|    ledger.set_cycle_payments(0);
+|    ledger.set_past_due(0);
+replace
+|    ledger.set_cycle_payments(0);
+
+# The payments of the cycle are not cleared at the cut.
+mutant M-PAY-CYCLE-KEPT
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p6_holds_of_the_program_a_user_runs
+find
+|    ledger.set_cycle_payments(0);
+replace
+
+# A credit balance is cut off at 0.
+mutant M-PAY-CREDIT-BALANCE-CUT
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p9_holds_of_the_program_a_user_runs
+find
+|ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));
+replace
+|ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid).max(0));
+
+# A negative balance asks for a minimum payment.
+mutant M-PAY-NEGATIVE-MINIMUM
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p9_holds_of_the_program_a_user_runs
+find
+|    if balance <= 0 {
+replace
+|    if balance == 0 {
+
+# The due day is tested one day late.
+mutant M-PAY-DUE-DAY-LATE
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p0_holds_of_the_program_a_user_runs
+find
+|statement.due_day() == day
+replace
+|statement.due_day() + 1 == day
+
+# The minimum is the floor or the balance, without the 1%.
+mutant M-PAY-NO-PERCENTAGE
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p15_holds_of_the_program_a_user_runs
+find
+|(balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR)
+replace
+|MINIMUM_PAYMENT_FLOOR
+
+# The minimum may exceed the balance.
+mutant M-PAY-MINIMUM-NOT-CAPPED
+covers rules-6.5
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare payment_case_p17_holds_of_the_program_a_user_runs
+find
+|.min(balance)
+replace
+|
+
+# A payment may be addressed to a slot that is no ledger.
+mutant M-PAY-ANY-SLOT-KIND
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare p1_with_a_rejected_payment_statement_slot
+find
+|        if !self.constants.slots(SlotKind::Ledger).contains(&domain) {
+|            return false;
+|        }
+replace
+
+# A payment may name the AUTH slot of another account than its ledger.
+mutant M-PAY-ANY-ACCOUNT-SLOT
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare p1_with_a_rejected_payment_account_slot_2
+find
+|        // In 64 bits, where the sum is exact for any two `u32`.
+|        if u64::from(payment.account_slot()).wrapping_add(u64::from(self.constants.accounts())) != domain {
+|            return false;
+|        }
+replace
+
+# The payment number 65,535 is accepted.
+mutant M-PAY-ANY-NUMBER-65535
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare p1_with_a_rejected_payment_number_65535
+find
+|payment.payment_number() <= MAX_PAYMENT_NUMBER && payment.reserved_is_zero()
+replace
+|payment.reserved_is_zero()
+
+# The unused bytes of a payment may hold anything.
+mutant M-PAY-ANY-PAYLOAD
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare p1_with_a_rejected_payment_byte_70
+find
+|payment.payment_number() <= MAX_PAYMENT_NUMBER && payment.reserved_is_zero()
+replace
+|payment.payment_number() <= MAX_PAYMENT_NUMBER
