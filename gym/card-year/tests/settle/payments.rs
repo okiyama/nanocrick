@@ -993,7 +993,6 @@ fn assert_holds(r: &Run, table: &[u8], want: &[Change]) {
 
 // @spec NC-GYM-CARD-RULES-SETTLE-065, NC-GYM-CARD-RULES-SETTLE-067, NC-GYM-CARD-RULES-SETTLE-068, NC-GYM-CARD-RULES-STMT-053, NC-GYM-CARD-RULES-STMT-054, NC-GYM-CARD-RULES-STMT-055, NC-GYM-CARD-RULES-STMT-056
 #[test]
-#[ignore = "needs lane ops"]
 fn the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_values_of_the_rules_at_each_step() {
     let r = Run::paying(2);
     let paid = hour_of(21_207, 19);
@@ -1026,7 +1025,6 @@ fn the_worked_example_with_a_payment_as_a_stream_through_the_engine_holds_the_va
 
 // @spec NC-GYM-CARD-RULES-STMT-051
 #[test]
-#[ignore = "needs lane ops"]
 fn a_payment_on_either_side_of_the_due_step_leaves_equal_egress_and_from_the_next_step_on_equal_slots_but_the_mark() {
     let r = Run::paying(2);
     let due_step = hour_of(21_208, 0);
