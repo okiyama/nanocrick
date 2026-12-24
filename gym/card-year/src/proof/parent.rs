@@ -50,8 +50,6 @@ pub struct LifeRecord {
     pub survivor: u64,
     /// The record the life resumed at; 0 also when it died in its restore.
     pub resumed_at: u64,
-    /// The DLQ offset committed when the life was killed, from the reference's line for the survivor (PROOF-149).
-    pub committed_dlq: u64,
 }
 
 /// What a kill run found (§5.5).
@@ -59,12 +57,18 @@ pub struct LifeRecord {
 pub struct KillRun {
     /// The lives, the finishing one last.
     pub lives: Vec<LifeRecord>,
+    /// For each life, the DLQ offset committed when it was killed, from the reference's line for the last epoch its
+    /// evidence knows (PROOF-149).
+    pub committed_dlq: Vec<u64>,
     /// Kills planned; those that landed are the lives with evidence.
     pub planned: u32,
     /// The text of the finishing life, empty when the run did not finish.
     pub summary: String,
     /// Assertion name, evaluations and failures of every check of §5.5.
     pub assertions: Vec<(&'static str, u64, u64)>,
+    /// Epoch ids whose invariants some life in `killed/` checked, ascending and each once (PROOF-196).
+    // FORK: the design does not say how a life that was killed tells what it checked; here by a line on its stderr.
+    pub checked: Vec<u64>,
     /// Failed checks and what could not be done.
     pub end: CommandEnd,
 }

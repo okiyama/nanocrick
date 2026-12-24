@@ -1,6 +1,7 @@
 // lane: proof-kill
 //! The probe against fakes, and around the toy pipeline on the real engine and the real file system.
 
+use super::super::schedule::CLOSING_SYNC;
 use super::super::common::ProofError;
 use super::super::epochs::{LifeLine, Mark};
 use super::super::life::{Evidence, Phase};
@@ -261,7 +262,7 @@ fn a_kill_at_a_call_of_any_class_dies_by_sigkill_after_the_call_and_leaves_evide
         ("Commit:1:9:-", evidence(Commit, 1, 9, "rename", "sp.a", None)),
         ("Commit:3:8:-", evidence(Commit, 3, 8, "sync_data", "sp.a", None)),
         ("Commit:3:9:-", evidence(Commit, 3, 9, "header", "sp.a", Some((0, 4096, 4096)))),
-        ("Commit:3:10:-", evidence(Commit, 3, 10, "sync_header", "sp.a", None)),
+        ("Commit:3:10:-", evidence(Commit, 3, 10, CLOSING_SYNC, "sp.a", None)),
     ];
     for (i, (kill, want)) in cases.into_iter().enumerate() {
         for partition in [vec![3], vec![1, 1, 1]] {
@@ -345,7 +346,6 @@ fn the_evidence_holds_what_happened_where_the_plan_says_something_else() {
 
 // @spec NC-GYM-CARD-PROOF-433, NC-GYM-CARD-PROOF-076
 #[test]
-#[ignore = "needs lane proof-schedule"]
 fn a_drawn_cut_is_resolved_against_the_write_it_meets_and_the_evidence_holds_the_bytes() {
     let dir = run_dir("observed-drawn");
     let got = killed(&ToyLife::new(&dir).kill(parse_kill("Commit:1:5:~2001")));
@@ -631,8 +631,8 @@ fn the_calls_of_a_creation_a_rewrite_and_a_cached_commit_are_those_of_the_commit
     let second = run(&ToyLife::new(&dir));
     let creation = ["sync", "sync", "exists", "open", "set_len", "write_at", "write_at", "header", "sync_data", "rename", "sync_dir"];
     let rewrite =
-        ["sync", "sync", "exists", "open", "set_len", "set_len", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "header", "sync_header"];
-    let cached = ["sync", "sync", "exists", "open", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "header", "sync_header"];
+        ["sync", "sync", "exists", "open", "set_len", "set_len", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "header", CLOSING_SYNC];
+    let cached = ["sync", "sync", "exists", "open", "write_at", "write_at", "start_writeback", "write_at", "sync_data", "header", CLOSING_SYNC];
     assert_eq!(names(&first.calls, Phase::Commit, 1), creation);
     assert_eq!(names(&first.calls, Phase::Commit, 2), creation);
     assert_eq!(names(&first.calls, Phase::Commit, 3), cached);
@@ -642,7 +642,7 @@ fn the_calls_of_a_creation_a_rewrite_and_a_cached_commit_are_those_of_the_commit
     assert_eq!(files[..3], ["egress.bin", "dlq.bin", "sp.a"]);
     // What the probe saw is what reached the file system.
     let below: Vec<&str> = first.log.iter().filter(|l| !l.starts_with("line")).map(String::as_str).collect();
-    let seen: Vec<&str> = first.calls.iter().filter(|c| c.file.starts_with("sp.") || c.call == "sync_dir").map(|c| if c.call == "sync_header" { "sync_data" } else { c.call }).collect();
+    let seen: Vec<&str> = first.calls.iter().filter(|c| c.file.starts_with("sp.") || c.call == "sync_dir").map(|c| if c.call == CLOSING_SYNC { "sync_data" } else { c.call }).collect();
     assert_eq!(seen, below);
 }
 

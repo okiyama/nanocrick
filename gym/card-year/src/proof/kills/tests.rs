@@ -69,8 +69,8 @@ fn a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id() {
 }
 
 /// A life killed by `kill`, drawn as class `drawn`, with this evidence phase.
-fn life(kill: &str, drawn: KillClass, phase: Phase, commit_kind: Option<CommitKind>, survivor: u64, committed_dlq: u64) -> LifeRecord {
-    LifeRecord {
+fn life(kill: &str, drawn: KillClass, phase: Phase, commit_kind: Option<CommitKind>, survivor: u64, committed_dlq: u64) -> (LifeRecord, u64) {
+    let record = LifeRecord {
         plan: Plan {
             kill: Some(parse_kill(kill)),
             topology: PlanTopology { partition: vec![3], batch: 1, ring: 1, verify: false },
@@ -81,13 +81,13 @@ fn life(kill: &str, drawn: KillClass, phase: Phase, commit_kind: Option<CommitKi
         evidence: Some(Evidence { phase, epoch_id: 1, ordinal: 1, call: "x".into(), file: "-".into(), write: None, calls: None }),
         survivor,
         resumed_at: if survivor > 1 { 25 } else { 0 },
-        committed_dlq,
-    }
+    };
+    (record, committed_dlq)
 }
 
 /// Lives that between them reach everything the suite demands. Only the two plain `source` kills and the plain
 /// kills of a class whose `after` is there too share a demand.
-fn complete() -> Vec<LifeRecord> {
+fn complete() -> Vec<(LifeRecord, u64)> {
     use KillClass::*;
     vec![
         life("Commit:1:2:-", Commit, Phase::Commit, Some(CommitKind::Creation), 1, 0),
@@ -103,9 +103,10 @@ fn complete() -> Vec<LifeRecord> {
     ]
 }
 
-fn run(lives: Vec<LifeRecord>) -> KillRun {
+fn run(lives: Vec<(LifeRecord, u64)>) -> KillRun {
+    let (lives, committed_dlq): (Vec<_>, Vec<_>) = lives.into_iter().unzip();
     let planned = lives.len() as u32;
-    KillRun { lives, planned, summary: String::new(), assertions: vec![], end: CommandEnd::default() }
+    KillRun { lives, committed_dlq, planned, summary: String::new(), assertions: vec![], checked: vec![], end: CommandEnd::default() }
 }
 
 fn judged(runs: &[KillRun]) -> SuiteReport {
@@ -126,20 +127,20 @@ fn the_suite_fails_when_a_class_a_commit_kind_an_after_a_dlq_kill_or_survivor_0_
     // Without the only life of its sort the suite fails; only the second `source` kill (6) can be spared.
     for missing in 0..complete().len() {
         let mut lives = complete();
-        let gone = lives.remove(missing);
+        let gone = lives.remove(missing).0;
         let report = judged(&[run(lives)]);
         assert_eq!(report.failures.is_empty(), missing == 6, "without {:?} {:?}: {:?}", gone.plan.kill, gone.commit_kind, report.failures);
     }
     // A kill past the end of a commit is not inside one: `after` alone does not reach the kind.
     let mut lives = complete();
-    lives[2].commit_kind = Some(CommitKind::Rewrite);
+    lives[2].0.commit_kind = Some(CommitKind::Rewrite);
     assert!(!judged(&[run(lives)]).failures.is_empty());
     // A DLQ kill while the committed offset is 0 does not do, and a kill without evidence did not land.
     let mut lives = complete();
-    lives[8].committed_dlq = 0;
+    lives[8].1 = 0;
     assert!(!judged(&[run(lives)]).failures.is_empty());
     let mut lives = complete();
-    lives[9].evidence = None;
+    lives[9].0.evidence = None;
     assert!(!judged(&[run(lives)]).failures.is_empty());
 }
 
@@ -162,7 +163,7 @@ fn the_kills_drawn_and_the_kills_landed_as_each_class_are_printed_side_by_side()
 fn a_run_adds_its_planned_and_landed_kills_its_checks_and_its_lives_to_the_report() {
     let mut lives = complete();
     lives.truncate(3);
-    lives[2].evidence = None;
+    lives[2].0.evidence = None;
     let mut bad = run(lives);
     bad.assertions = vec![(assertion::LANDED, 3, 1), (assertion::RESUMED_AT, 2, 0)];
     bad.end.failed.push("life 2 exited 0".into());

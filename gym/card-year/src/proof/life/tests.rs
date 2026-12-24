@@ -95,7 +95,6 @@ fn a_life_runs_the_whole_directory_unless_it_is_raw_or_stops_at_an_epoch() {
 
 // @spec NC-GYM-CARD-PROOF-543
 #[test]
-#[ignore = "needs lane proof-schedule"]
 fn the_arguments_of_a_life_are_read_back_as_they_were_written() {
     let kill = Kill { class: KillClass::Commit, epoch_id: 17, index: KillIndex::At(9), cut: Cut::Drawn(115) };
     let full = LifeArgs {

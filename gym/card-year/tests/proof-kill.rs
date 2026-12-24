@@ -43,7 +43,7 @@ fn listing(dir: &Path) -> Vec<String> {
 
 // @spec NC-GYM-CARD-PROOF-102, NC-GYM-CARD-PROOF-105, NC-GYM-CARD-PROOF-108, NC-GYM-CARD-PROOF-110, NC-GYM-CARD-PROOF-111, NC-GYM-CARD-PROOF-112, NC-GYM-CARD-PROOF-113, NC-GYM-CARD-PROOF-448, NC-GYM-CARD-PROOF-450, NC-GYM-CARD-PROOF-451, NC-GYM-CARD-PROOF-094
 #[test]
-#[ignore = "needs every lane of ops, settle, run, world, proof-core, proof-schedule and proof-compare"]
+#[ignore = "needs every lane of ops, settle, run, world, proof-core and proof-compare"]
 fn a_seeded_kill_run_without_a_count_kills_25_times_and_ends_with_the_digest_of_a_plain_run() {
     for fixture in ["short", "hostile-short"] {
         let at = stream(&format!("seeded-{fixture}"), fixture);
@@ -69,7 +69,7 @@ fn a_seeded_kill_run_without_a_count_kills_25_times_and_ends_with_the_digest_of_
 
 // @spec NC-GYM-CARD-PROOF-125, NC-GYM-CARD-PROOF-129, NC-GYM-CARD-PROOF-114, NC-GYM-CARD-PROOF-107, NC-GYM-CARD-PROOF-449, NC-GYM-CARD-PROOF-452, NC-GYM-CARD-PROOF-106
 #[test]
-#[ignore = "needs every lane of ops, settle, run, world, proof-core, proof-schedule and proof-compare"]
+#[ignore = "needs every lane of ops, settle, run, world, proof-core and proof-compare"]
 fn a_plan_that_cannot_land_exits_1_and_keeps_two_run_directories_over_one_ingress() {
     let at = stream("not-landed", "short");
     // Epoch 9999 is in no stream of eight days.
@@ -114,7 +114,7 @@ fn no_kills_or_a_topology_flag_with_a_kill_flag_is_a_usage_error() {
 
 // @spec NC-GYM-CARD-PROOF-543, NC-GYM-CARD-PROOF-544
 #[test]
-#[ignore = "needs every lane of ops, settle, run, world, proof-core, proof-schedule and proof-compare"]
+#[ignore = "needs every lane of ops, settle, run, world, proof-core and proof-compare"]
 fn a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes() {
     // No expected value fits a run that ends early, least of all over a mutated stream; exit 0 shows that none was given.
     for fixture in ["short", "hostile-short"] {
@@ -133,7 +133,7 @@ fn a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes() 
 
 // @spec NC-GYM-CARD-PROOF-145, NC-GYM-CARD-PROOF-146, NC-GYM-CARD-PROOF-147, NC-GYM-CARD-PROOF-148, NC-GYM-CARD-PROOF-149, NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-459, NC-GYM-CARD-PROOF-460
 #[test]
-#[ignore = "needs every lane of ops, settle, run, world, proof-core, proof-schedule, proof-matrix and proof-compare"]
+#[ignore = "needs every lane of ops, settle, run, world, proof-core, proof-matrix and proof-compare"]
 fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached() {
     use nc_gym_card::proof::{kills, Scale, SuiteContext};
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };

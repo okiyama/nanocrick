@@ -95,7 +95,6 @@ fn a_kill_has_landed_only_when_phase_epoch_ordinal_and_bytes_are_those_the_plan_
 
 // @spec NC-GYM-CARD-PROOF-128
 #[test]
-#[ignore = "needs lane proof-schedule"]
 fn a_drawn_cut_has_landed_only_with_the_bytes_the_parent_works_out_itself_from_the_length_in_the_evidence() {
     use Phase::Commit;
     let header = |n| Some((0, 4096, n));
@@ -200,7 +199,7 @@ fn the_next_life_must_resume_at_the_survivor_and_first_commit_the_epoch_after_it
 }
 
 fn life(survivor: u64, resumed_at: u64) -> LifeRecord {
-    LifeRecord { plan: finish(), drawn: None, commit_kind: None, evidence: None, survivor, resumed_at, committed_dlq: 0 }
+    LifeRecord { plan: finish(), drawn: None, commit_kind: None, evidence: None, survivor, resumed_at }
 }
 
 // @spec NC-GYM-CARD-PROOF-137, NC-GYM-CARD-PROOF-141
@@ -431,7 +430,7 @@ fn a_sound_pipeline_survives_a_kill_of_every_class_and_every_check_was_really_ma
     // `survivor` is an epoch id: that of the third epoch is 3, of the fourth 14, of the fifth 15.
     assert_eq!(run.lives.iter().map(|l| l.survivor).take(6).collect::<Vec<_>>(), [0, 0, 3, 3, 14, 15]);
     assert_eq!(run.lives.iter().map(|l| l.resumed_at).collect::<Vec<_>>(), [0, 0, 0, 0, 75, 100, 125]);
-    assert_eq!(run.lives[4].committed_dlq, 6, "the DLQ count of the fourth epoch");
+    assert_eq!(run.committed_dlq[4], 6, "the DLQ count of the fourth epoch");
     assert!(run.lives[..6].iter().all(|l| l.evidence.is_some()) && run.lives[6].evidence.is_none());
     use assertion::*;
     for (name, count) in [
@@ -545,11 +544,13 @@ fn a_tick_that_host_validation_rejects_is_not_among_the_targets_of_a_tick_kill()
 
 // @spec NC-GYM-CARD-PROOF-196
 #[test]
-fn a_violation_found_by_a_life_that_was_killed_afterwards_is_not_lost() {
+fn the_epochs_checked_by_all_lives_count_together_and_a_violation_found_before_a_kill_is_not_lost() {
     let mut toy = Toy::new("violates", &[2]);
     toy.fault = Fault::Violates;
     let run = toy.plans(&["Source:3:60:-"]);
     assert_eq!(evaluated(&run, assertion::LANDED), (1, 0));
+    // The killed life checked 1 and 2, the finishing one the rest.
+    assert_eq!(run.checked, IDS);
     assert!(run.end.failed.iter().any(|f| f.contains("epoch 2")), "{:?}", run.end.failed);
 }
 
@@ -657,7 +658,7 @@ fn a_life_has_60_seconds_at_scale_fast_and_the_conformance_limit_from_the_comman
 
 // @spec NC-GYM-CARD-PROOF-448, NC-GYM-CARD-PROOF-449
 #[test]
-#[ignore = "needs lanes proof-core and proof-schedule"]
+#[ignore = "needs lane proof-core"]
 fn a_kill_run_is_named_by_seed_and_count_or_by_the_hash_of_its_plans() {
     let dir = Path::new("d");
     assert_eq!(rundir::seeded_kill_dir(dir, u64::MAX, 25), dir.join("kill-18446744073709551615-25"));
