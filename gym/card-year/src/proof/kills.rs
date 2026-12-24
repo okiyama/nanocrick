@@ -4,17 +4,21 @@
 use super::args::KillChoice;
 use super::compare::payments::{payment_cases, STOPPED_AT};
 use super::fixtures::{fixture, make, Fixture};
+use super::epochs::Epochs;
+use super::image;
 use super::life::{Evidence, Phase};
-use super::parent::{assertion, barrier_list, equals_oracle, kill_run_with, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
+use super::parent::{assertion, barrier_list, equals_oracle, kill_run_looking, kill_run_with, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::pool::{guarded, run_cases};
-use super::predict::{Barrier, Prediction};
+use super::predict::{model, predict, Barrier, Prediction};
 use super::scale::constants;
 use super::schedule::CommitKind;
 use super::{rundir, CommandEnd, ProofError, Scale, Suite, SuiteContext, SuiteReport};
-use crate::world::WorldParams;
-use std::collections::BTreeSet;
+use crate::run::files;
+use crate::world::{Manifest, WorldParams};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 pub(crate) mod aimed;
@@ -22,6 +26,8 @@ pub(crate) mod floors;
 pub(crate) mod roots;
 #[cfg(test)]
 mod tests;
+
+use floors::Landings;
 
 /// Which kills a case makes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -82,9 +88,12 @@ const YEAR: &str = "year";
 /// The payment case whose image of epoch [`STOPPED_AT`] holds a payment that is not credited (`proof-design.md` §9.3).
 const UNCREDITED: &str = "P2";
 
+/// The payment cases that are killed: a payment in time, one after the cut-off, and one before a barrier without a TICK.
+const PAYMENT_CASES: [&str; 3] = ["P1", UNCREDITED, "P21"];
+
 /// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622, PROOF-725).
 // @spec NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-151, NC-GYM-CARD-PROOF-152, NC-GYM-CARD-PROOF-457, NC-GYM-CARD-PROOF-461, NC-GYM-CARD-PROOF-701
-// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622, NC-GYM-CARD-PROOF-725
+// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622, NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-904, NC-GYM-CARD-PROOF-905, NC-GYM-CARD-PROOF-1103
 pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
     let n = constants(scale);
     let [short, hostile_short, golden, hostile, slice, payments, hostile_payments, year] = FIRST_SEEDS;
@@ -107,7 +116,9 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
         }
         cases.extend((first..).take(seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
     }
-    cases.extend([Schedule::Survivor0, Schedule::Uncredited].map(|schedule| KillCase { stream: UNCREDITED, schedule }));
+    cases.push(KillCase { stream: hostile_payments.0, schedule: Schedule::DeadLetters });
+    cases.extend(PAYMENT_CASES.into_iter().flat_map(|stream| [Schedule::Survivor0, Schedule::Aimed].map(|schedule| KillCase { stream, schedule })));
+    cases.push(KillCase { stream: UNCREDITED, schedule: Schedule::Uncredited });
     cases
 }
 
@@ -138,25 +149,128 @@ pub(crate) fn uncredited_plans() -> Vec<Plan> {
     }]
 }
 
-/// The explicit plans that kill in the last dead letter of each interval that has one.
-pub(crate) fn dead_letter_plans(_stream: &Prediction) -> Vec<Plan> {
-    todo!()
+/// Kills as explicit plans: the partitions of §5.3 in turn, the defaults for the rest, and garbage before each life.
+fn in_turn(kills: impl IntoIterator<Item = Kill>) -> Vec<Plan> {
+    let partitions = [vec![3], vec![2, 1], vec![1, 2], vec![1, 1, 1]];
+    let plan = |(kill, partition)| Plan {
+        kill: Some(kill),
+        topology: PlanTopology { partition, ..PlanTopology::default() },
+        tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
+    };
+    kills.into_iter().zip(partitions.into_iter().cycle()).map(plan).collect()
 }
 
-/// The checks that a case owes beside those of [`tally`], each with the number of times it is made.
-pub(crate) fn owes(_case: &KillCase) -> Vec<(&'static str, u64)> {
-    todo!()
+/// The explicit plans that kill in the last dead letter of each interval that has one.
+// @spec NC-GYM-CARD-PROOF-904
+pub(crate) fn dead_letter_plans(stream: &Prediction) -> Vec<Plan> {
+    let mut before = 0;
+    let mut kills = Vec::new();
+    for barrier in &stream.barriers {
+        let written = stream.dead_letters.partition_point(|(position, _)| *position < barrier.position) as u64;
+        if written > before {
+            kills.push(Kill { class: KillClass::Dlq, epoch_id: barrier.epoch_id, index: KillIndex::At(written - 1), cut: Cut::Bytes(64) });
+        }
+        before = written;
+    }
+    in_turn(kills)
+}
+
+/// The checks that a case owes beside those that every kill run makes, each with the number of times it is made.
+pub(crate) fn owes(case: &KillCase) -> Vec<(&'static str, u64)> {
+    match case.schedule {
+        Schedule::Survivor0 => vec![(assertion::ORACLE, 1)],
+        Schedule::Seeded { .. } if case.stream == YEAR => vec![(assertion::ORACLE, 1), (roots::EVERY_BARRIER, 1), (assertion::KILLED_ORACLE, 1)],
+        Schedule::Uncredited => vec![(assertion::AT_REST, 1), (assertion::KILLED_ORACLE, 1)],
+        Schedule::Aimed => vec![
+            (aimed::VALUES, aimed::LOOKS),
+            (aimed::ALL_LANDED, 1),
+            (aimed::STATEMENT, 1),
+            (roots::EVERY_BARRIER, 1),
+            (assertion::KILLED_ORACLE, 1),
+        ],
+        Schedule::Seeded { .. } | Schedule::DeadLetters => vec![],
+    }
 }
 
 /// Makes the checks on a kill run that has ended: those a finished `killed/` is held to, and whether every check the
 /// case owes was made. Removes `killed/` when all of them passed.
-pub(crate) fn hold(_case: &KillCase, _run: &mut KillRun, _killed: &Path) {
-    todo!()
+// @spec NC-GYM-CARD-PROOF-908, NC-GYM-CARD-PROOF-909, NC-GYM-CARD-PROOF-910, NC-GYM-CARD-PROOF-913, NC-GYM-CARD-PROOF-1101, NC-GYM-CARD-PROOF-1104
+pub(crate) fn hold(case: &KillCase, run: &mut KillRun, killed: &Path) {
+    // A run that a failed check or a kill that did not land cut short says so, and owes nothing further.
+    if run.lives.last().is_none_or(|life| life.plan.kill.is_some()) {
+        return;
+    }
+    let owed = owes(case);
+    let at_the_end = |name: &str| owed.iter().any(|(owed, _)| *owed == name);
+    let aimed = aimed::AIMED.iter().find(|aimed| case.schedule == Schedule::Aimed && aimed.stream == case.stream);
+    if let Some(aimed) = aimed {
+        let landed = aimed::all_landed(aimed, run);
+        enter(run, Ok(landed));
+    }
+    let reached = at_the_end(assertion::KILLED_ORACLE) && reached_the_end(run, killed);
+    if reached {
+        if let Some(aimed) = aimed {
+            enter(run, last_image(killed).map(|image| aimed::statement_held(aimed, &image)));
+        }
+        if at_the_end(roots::EVERY_BARRIER) {
+            enter(run, roots::every_barrier(killed));
+        }
+    }
+    for (name, wanted) in owed {
+        // The comparison comes last, because it removes the outputs of a run that passed.
+        let made = run.assertions.iter().find(|a| a.0 == name).map_or(0, |a| a.1);
+        if made < wanted && !(reached && name == assertion::KILLED_ORACLE) {
+            run.end.failed.push(format!("{name}: checked {made} times, not {wanted}"));
+        }
+    }
+    if reached {
+        // An error is a failure of the case, and what the kills showed is still reported.
+        if let Err(e) = compare_and_remove(run, killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)) {
+            run.end.failed.push(format!("{}: {e}", assertion::KILLED_ORACLE));
+        }
+    }
+}
+
+/// Enters a check made once in a run, or why it could not be made.
+fn enter(run: &mut KillRun, checked: Result<Checked, ProofError>) {
+    match checked {
+        Ok(Checked { assertion, failure }) => {
+            run.assertions.push((assertion, 1, u64::from(failure.is_some())));
+            run.end.failed.extend(failure.map(|why| format!("{assertion}: {why}")));
+        }
+        Err(e) => run.end.failed.push(e.to_string()),
+    }
+}
+
+/// Whether the finishing life exited with 0, which alone leaves a summary, and the last barrier has its `epoch` line.
+fn reached_the_end(run: &mut KillRun, killed: &Path) -> bool {
+    if run.summary.is_empty() {
+        return false;
+    }
+    let line = || Ok::<_, ProofError>(barrier_list(killed)?.last().zip(Some(Epochs::read(killed)?)).is_some_and(|(last, lines)| lines.epoch(last.epoch_id).is_some()));
+    line().unwrap_or_else(|e| {
+        run.end.failed.push(e.to_string());
+        false
+    })
+}
+
+/// The newest valid image of a directory.
+fn last_image(dir: &Path) -> Result<image::Image, ProofError> {
+    image::newest(dir)?.map(|(_, image)| image).ok_or_else(|| ProofError::new(65, format!("{}: no valid image", dir.display())))
 }
 
 /// Names the streams whose reference was compared with the oracle.
-pub(crate) fn note_references(_report: &mut SuiteReport, _runs: &[(&'static str, KillRun)]) {
-    todo!()
+// @spec NC-GYM-CARD-PROOF-912
+pub(crate) fn note_references(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
+    let compared = |run: &KillRun| run.assertions.iter().any(|a| a.0 == assertion::ORACLE && a.1 > 0);
+    let streams: BTreeSet<&str> = runs.iter().filter(|(_, run)| compared(run)).map(|(stream, _)| *stream).collect();
+    let names = if streams.is_empty() { "none".to_owned() } else { streams.into_iter().collect::<Vec<_>>().join(", ") };
+    report.notes.push(format!("reference compared with the oracle over: {names}"));
+}
+
+/// The rules version of a stream; the payment cases are written for version 2.
+fn version_of(stream: &str) -> Option<u32> {
+    if PAYMENT_CASES.contains(&stream) { Some(2) } else { stream_of(stream).map(|s| s.params.rules.version()) }
 }
 
 /// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture.
@@ -170,7 +284,7 @@ pub(crate) fn stream_of(name: &str) -> Option<Fixture> {
 
 /// Writes the stream of a name into `dir`.
 fn make_stream(name: &str, dir: &Path) -> Result<(), ProofError> {
-    if name == UNCREDITED {
+    if PAYMENT_CASES.contains(&name) {
         let case = payment_cases().into_iter().find(|c| c.id == name).ok_or_else(|| ProofError::new(70, format!("no payment case is named {name}")))?;
         return case.stream.write(dir, &name.to_ascii_lowercase()).map(|_| ());
     }
@@ -184,9 +298,9 @@ fn make_stream(name: &str, dir: &Path) -> Result<(), ProofError> {
 pub(crate) fn demands(case: &KillCase) -> Demands {
     let year = case.stream == YEAR;
     Demands {
-        oracle: case.schedule == Schedule::Survivor0,
+        oracle: year || case.schedule == Schedule::Survivor0,
         life_limit: year.then_some(Duration::from_secs(3_600)),
-        keep_killed: year || case.schedule == Schedule::Uncredited,
+        keep_killed: year || matches!(case.schedule, Schedule::Uncredited | Schedule::Aimed),
     }
 }
 
@@ -331,8 +445,7 @@ pub(crate) fn judge<'a>(report: &mut SuiteReport, runs: impl IntoIterator<Item =
 /// and those of version 1 reach them by themselves.
 // @spec NC-GYM-CARD-PROOF-724
 pub(crate) fn note_version_2(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
-    let of_2 = |stream: &str| stream == UNCREDITED || stream_of(stream).is_some_and(|s| s.params.rules.version() == 2);
-    let runs: Vec<&KillRun> = runs.iter().filter(|(stream, _)| of_2(stream)).map(|(_, run)| run).collect();
+    let runs: Vec<&KillRun> = runs.iter().filter(|(stream, _)| version_of(stream) == Some(2)).map(|(_, run)| run).collect();
     if runs.is_empty() {
         return;
     }
@@ -383,9 +496,21 @@ pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     for name in cases.iter().map(|c| c.stream).collect::<BTreeSet<_>>() {
         make_stream(name, &dir.join("streams").join(name))?;
     }
-    // One such run over each stream (PROOF-700).
-    report.count(assertion::ORACLE).floor = cases.iter().filter(|c| c.schedule == Schedule::Survivor0).count() as u64;
-    let runs = run_all(&mut report, cases, |case| one(case, &dir, context));
+    let mut floors = BTreeMap::new();
+    for (name, times) in cases.iter().flat_map(owes) {
+        *floors.entry(name).or_insert(0) += times;
+    }
+    let landings = Mutex::new(Landings::default());
+    let runs = run_all(&mut report, cases, |case| {
+        let run = one(case, &dir, context)?;
+        landings.lock().unwrap_or_else(PoisonError::into_inner).add(case, &run);
+        Ok(run)
+    });
+    for (name, times) in floors {
+        report.floor(name, times);
+    }
+    floors::judge(&mut report, &landings.into_inner().unwrap_or_else(PoisonError::into_inner));
+    note_references(&mut report, &runs);
     judge(&mut report, runs.iter().map(|(_, run)| run));
     note_version_2(&mut report, &runs);
     Ok(report)
@@ -397,24 +522,39 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
     let kill = match case.schedule {
         Schedule::Seeded { seed, kills } => KillChoice::Seeded { seed, kills },
         Schedule::Uncredited => KillChoice::Plans(uncredited_plans()),
-        Schedule::DeadLetters | Schedule::Aimed => todo!(),
+        Schedule::DeadLetters => KillChoice::Plans(dead_letter_plans(&predicted(&stream)?)),
+        Schedule::Aimed => {
+            let aimed = aimed::AIMED.iter().find(|aimed| aimed.stream == case.stream);
+            let aimed = aimed.ok_or_else(|| ProofError::new(70, format!("no kills are aimed at {}", case.stream)))?;
+            KillChoice::Plans(aimed::plans(aimed, &predicted(&stream)?))
+        }
         Schedule::Survivor0 => {
             let plans = barrier_list(&stream)?.first().and_then(survivor_0_plans);
             KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "no record lies before the first CHECKPOINT"))?)
         }
     };
     let spec = KillRunSpec { dir: dir.join(case.id()), binary: context.binary.clone(), kill, check_invariants: false, scale: Some(context.scale), stream };
-    let demands = demands(case);
-    let mut run = kill_run_with(&spec, demands)?;
+    let mut run = kill_run_of(case, &spec)?;
     if case.schedule == Schedule::Uncredited {
         killed_at_rest(&mut run);
     }
-    if demands.keep_killed {
-        let killed = spec.dir.join(rundir::KILLED);
-        // An error is a failure of the case, and what the kills showed is still reported.
-        if let Err(e) = compare_and_remove(&mut run, &killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)) {
-            run.end.failed.push(e.to_string());
-        }
-    }
+    hold(case, &mut run, &spec.dir.join(rundir::KILLED));
     Ok(run)
+}
+
+/// What the oracle predicts for a stream directory.
+fn predicted(stream: &Path) -> Result<Prediction, ProofError> {
+    predict(&mut model(&Manifest::read(&stream.join(files::MANIFEST))?)?, &stream.join(files::INGRESS))
+}
+
+/// The kill run of a case, with the look at the payment after every kill where kills are aimed at one.
+// @spec NC-GYM-CARD-PROOF-907
+pub(crate) fn kill_run_of(case: &KillCase, spec: &KillRunSpec) -> Result<KillRun, ProofError> {
+    let aimed = aimed::AIMED.into_iter().find(|aimed| case.schedule == Schedule::Aimed && aimed.stream == case.stream);
+    let Some(aimed) = aimed else { return kill_run_with(spec, demands(case)) };
+    let look = move |dir: &Path| match image::newest(dir) {
+        Ok(newest) => newest.and_then(|(_, image)| aimed::values_held(&aimed, &image)).into_iter().collect(),
+        Err(e) => vec![Checked { assertion: aimed::VALUES, failure: Some(e.to_string()) }],
+    };
+    kill_run_looking(spec, demands(case), Box::new(look))
 }

@@ -113,6 +113,14 @@ pub(crate) fn kill_run_with(spec: &KillRunSpec, demands: Demands) -> Result<Kill
     drive(spec, &mut CardYear::with(spec, demands))
 }
 
+/// A check of the directory that a kill left, made after each of them. It returns nothing where it has nothing to say.
+pub(crate) type Look = Box<dyn FnMut(&Path) -> Vec<Checked>>;
+
+/// [`kill_run_with`], and a look at `killed/` after every kill.
+pub(crate) fn kill_run_looking(spec: &KillRunSpec, demands: Demands, look: Look) -> Result<KillRun, ProofError> {
+    drive(spec, &mut CardYear { look: Some(look), ..CardYear::with(spec, demands) })
+}
+
 /// Whether the last epoch and both sinks of a finished run directory are what the oracle expects, as the check `name`.
 // @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-700
 pub(crate) fn equals_oracle(name: &'static str, dir: &Path) -> Result<Checked, ProofError> {
@@ -460,6 +468,10 @@ pub(crate) trait Subject {
     fn against_oracle(&mut self, _reference: &Path) -> Result<Option<Checked>, ProofError> {
         Ok(None)
     }
+    /// Further checks of `dir` after a kill. It is asked after every kill, also when another check of it failed (PROOF-907).
+    fn after_kill(&mut self, _dir: &Path) -> Vec<Checked> {
+        Vec::new()
+    }
     /// Whether `killed/` of a passed run stays for the caller (PROOF-623).
     fn keeps_killed(&self) -> bool {
         false
@@ -722,6 +734,8 @@ impl Parent<'_> {
             let why = "the life died after its restore, and epochs.tsv has no line of it".to_owned();
             self.enter(j, vec![Checked { assertion: assertion::RESUMED_AT, failure: Some(why) }]);
         }
+        let further = self.subject.after_kill(&self.killed);
+        self.enter(j, further);
         self.record(&plan, drawn, seen.filter(|_| landed), before, survivor, ran.line, timeline);
         Ok(survivor)
     }
@@ -783,6 +797,8 @@ struct CardYear {
     barriers: u64,
     /// What the suite `kills` asks beside.
     demands: Demands,
+    /// Made after every kill.
+    look: Option<Look>,
 }
 
 impl CardYear {
@@ -792,7 +808,7 @@ impl CardYear {
     }
     /// The subject of [`kill_run_with`].
     fn with(spec: &KillRunSpec, demands: Demands) -> CardYear {
-        CardYear { stream: spec.stream.clone(), binary: spec.binary.clone(), scale: spec.scale, barriers: 0, demands }
+        CardYear { stream: spec.stream.clone(), binary: spec.binary.clone(), scale: spec.scale, barriers: 0, demands, look: None }
     }
 }
 
@@ -812,6 +828,9 @@ impl Subject for CardYear {
     // @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117, NC-GYM-CARD-PROOF-665
     fn time_limit(&self) -> Result<Duration, ProofError> {
         self.demands.life_limit.map_or_else(|| rundir::life_time_limit(self.scale), Ok)
+    }
+    fn after_kill(&mut self, dir: &Path) -> Vec<Checked> {
+        self.look.as_mut().map_or_else(Vec::new, |look| look(dir))
     }
     fn keeps_killed(&self) -> bool {
         self.demands.keep_killed
