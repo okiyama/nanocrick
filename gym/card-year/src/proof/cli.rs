@@ -36,8 +36,8 @@ usage:
   LIST      epoch ids separated by commas
   SEED      16 lowercase hexadecimal digits without a prefix, as a manifest writes them
   K, M      decimal numbers; M is 25 when it is not given
-  SUITE     kills, barriers, sim, power, matrix, invariants, oracle, determinism, engine, external,
-            mutants, or all, which is every suite but external and mutants
+  SUITE     kills, barriers, sim, power, errors, matrix, invariants, oracle, determinism, engine,
+            external, mutants, or all, which is every suite but external and mutants
 
   --fresh   removes the results of earlier runs of the directory, once every check has passed
 

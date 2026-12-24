@@ -19,6 +19,8 @@ pub enum Suite {
     Sim,
     /// §6.4.
     Power,
+    /// §6.6.
+    Errors,
     /// §7.
     Matrix,
     /// §8.
@@ -37,11 +39,12 @@ pub enum Suite {
 
 impl Suite {
     /// What `all` stands for: every suite but `external` and `mutants` (§2).
-    pub const ALL_IN_PROCESS: [Suite; 9] = [
+    pub const ALL_IN_PROCESS: [Suite; 10] = [
         Suite::Kills,
         Suite::Barriers,
         Suite::Sim,
         Suite::Power,
+        Suite::Errors,
         Suite::Matrix,
         Suite::Invariants,
         Suite::Oracle,
@@ -56,6 +59,7 @@ impl Suite {
             Suite::Barriers => "barriers",
             Suite::Sim => "sim",
             Suite::Power => "power",
+            Suite::Errors => "errors",
             Suite::Matrix => "matrix",
             Suite::Invariants => "invariants",
             Suite::Oracle => "oracle",
