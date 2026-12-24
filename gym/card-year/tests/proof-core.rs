@@ -10,6 +10,8 @@
 mod args;
 #[path = "proof-core/checks.rs"]
 mod checks;
+#[path = "proof-core/directory.rs"]
+mod directory;
 #[path = "proof-core/files.rs"]
 mod files;
 #[path = "proof-core/inputs.rs"]

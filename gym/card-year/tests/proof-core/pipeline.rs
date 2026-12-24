@@ -45,7 +45,7 @@ pub fn finished(which: usize) -> &'static (PathBuf, Ended) {
     })
 }
 
-fn copy(from: &Path, name: &str) -> PathBuf {
+pub fn copy(from: &Path, name: &str) -> PathBuf {
     let to = scratch(name);
     copy_tree(from, &to);
     to
@@ -59,7 +59,7 @@ pub fn text(path: impl AsRef<Path>) -> String {
     String::from_utf8(read(path)).unwrap()
 }
 
-fn flip(path: PathBuf, at: usize) {
+pub fn flip(path: PathBuf, at: usize) {
     let mut b = read(&path);
     b[at] ^= 1;
     std::fs::write(path, b).unwrap();
@@ -72,13 +72,13 @@ fn checkpoints(dir: &Path) -> Vec<(u64, u64)> {
 }
 
 /// The lines of `epochs.tsv` of one kind, split into fields.
-fn tsv(dir: &Path, kind: &str) -> Vec<Vec<String>> {
+pub fn tsv(dir: &Path, kind: &str) -> Vec<Vec<String>> {
     let all = text(dir.join("epochs.tsv"));
     all.lines().filter(|l| l.split('\t').next() == Some(kind)).map(|l| l.split('\t').map(str::to_owned).collect()).collect()
 }
 
 /// A run stopped in the pull that starts at `position`.
-fn paused(dir: &Path, position: u64) -> std::process::Child {
+pub fn paused(dir: &Path, position: u64) -> std::process::Child {
     let mut child = Command::new(EXE)
         .args(["run", "--dir", dir.to_str().unwrap(), "--pause-at", &position.to_string()])
         .stdin(Stdio::null())
@@ -259,20 +259,31 @@ fn check_stream_accepts_a_generated_stream_and_names_the_properties_a_changed_on
 // @spec NC-GYM-CARD-PROOF-017, NC-GYM-CARD-PROOF-531
 #[test]
 fn every_command_that_works_on_a_directory_holds_its_command_lock_meanwhile() {
-    for (name, line, fifo, reads) in [
-        ("generate", "generate --fixture short --dir {}", "ingress.bin.tmp", false),
-        ("generate a base", "generate --fixture hostile-short --dir {}", "base/ingress.bin.tmp", false),
-        ("run a base", "run --fixture hostile-short --dir {}", "base/ingress.bin.tmp", false),
-        ("compare", "compare {}", "ingress.manifest", true),
+    for (name, line, fifo) in [
+        ("generate", "generate --fixture short --dir {}", "ingress.bin.tmp"),
+        ("generate a base", "generate --fixture hostile-short --dir {}", "base/ingress.bin.tmp"),
     ] {
         let dir = scratch("lock-held");
-        if name == "compare" {
-            copy_tree(&finished(SHORT).0, &dir);
-            std::fs::remove_file(dir.join(fifo)).unwrap();
-        }
         std::fs::create_dir_all(dir.join("base")).unwrap();
         mkfifo(&dir.join(fifo));
-        holds_its_lock(name, &dir, line, fifo, reads);
+        holds_its_lock(name, &dir, line, fifo, false);
+    }
+    // These two judge the kind of a file before they open it, so they are stopped by a signal.
+    for (name, line, seen) in [("run a base", "run --fixture hostile-short --dir {}", "base"), ("compare", "compare {} --epochs all", "compare.tmp")] {
+        let dir = scratch("lock-held-stopped");
+        let mut stopped = Stopped::at_sight(
+            || {
+                if name == "compare" { copy_tree(&finished(SHORT).0, &dir) } else { copy_tree(&scratch("lock-held-empty"), &dir) }
+                let mut command = Command::new(EXE);
+                command.args(line.split(' ').map(|a| a.replace("{}", dir.to_str().unwrap())));
+                command
+            },
+            &dir.join(seen),
+        );
+        assert!(is_held(&dir.join("command.lock")), "{name}");
+        assert!(!dir.join("base/command.lock").exists(), "{name}: `base/` has no lock of its own");
+        stopped.kill().unwrap();
+        stopped.wait().unwrap();
     }
     let dir = copy(stream(SHORT), "lock-held-run");
     let mut child = paused(&dir, 100);
@@ -612,8 +623,11 @@ fn an_epoch_to_keep_that_is_no_barrier_ends_the_run_before_the_engine_starts() {
 #[test]
 fn a_run_that_cannot_copy_an_image_ends_with_74_at_once() {
     let dir = copy(stream(SHORT), "copy-fails");
-    std::fs::write(dir.join("images"), b"a file where the directory belongs").unwrap();
+    std::fs::create_dir(dir.join("images")).unwrap();
+    let writable = |yes: bool| std::fs::set_permissions(dir.join("images"), std::os::unix::fs::PermissionsExt::from_mode(if yes { 0o755 } else { 0o555 })).unwrap();
+    writable(false);
     let e = on_dir(&dir, "run --dir {} --keep-images 3");
+    writable(true);
     assert_eq!(e.code, Some(74), "{e:?}");
     assert!(e.last_error_line().contains("NC-E-IO"), "{e:?}");
     assert_eq!(e.out, "");
@@ -736,7 +750,7 @@ fn check_agreeing_flags(which: usize) {
 /// Changes a directory, given its path.
 pub type Prepare = fn(&Path);
 
-fn lose(dir: &Path, files: &[&str]) {
+pub fn lose(dir: &Path, files: &[&str]) {
     files.iter().for_each(|f| std::fs::remove_file(dir.join(f)).unwrap());
 }
 
@@ -1091,7 +1105,7 @@ impl DirOps for Turning {
 }
 
 /// The exit code of a child, `None` for one that does not end by itself and is stopped.
-fn ended(child: &mut std::process::Child) -> Option<i32> {
+pub fn ended(child: &mut std::process::Child) -> Option<i32> {
     for _ in 0..6_000 {
         if let Some(status) = child.try_wait().unwrap() {
             return status.code();

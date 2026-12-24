@@ -119,12 +119,25 @@ pub fn remove_results(dir: &Path) -> Result<(), ProofError> {
     remove_results_with(dir, &mut OsDir)
 }
 
-/// The file operations of [`remove_results`], so that a test can record their order.
+/// The file operations of `run` outside the engine, so that a test can record their order.
 pub trait DirOps {
     /// Removes a file, or a directory with all it holds. A path that does not exist is no error.
     fn remove(&mut self, path: &Path) -> std::io::Result<()>;
     /// Makes the entries of a directory durable.
     fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()>;
+    /// Writes a whole file, over what stands there.
+    fn write(&mut self, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+        std::fs::write(path, bytes)
+    }
+    /// Puts a file in the place of another.
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+    /// Called when the pipeline has ended and before the export is made. Does nothing; a test changes a file here.
+    fn stream_run(&mut self, _dir: &Path) {}
+    /// Called when the files of a digest have been read for the last time and before they are compared with what the
+    /// run wrote. Does nothing; a test changes a file here.
+    fn results_read(&mut self, _dir: &Path) {}
 }
 
 /// [`DirOps`] over the file system.

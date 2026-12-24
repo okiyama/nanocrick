@@ -6,8 +6,8 @@ use nanocrick::savepoint::{self, FsStorage, OpenMode, Storage};
 use nanocrick::{FileSink, FileSource, NcError, RunReport, Sink, Source, StateTable, StopReason, TickHandler, WireRecord};
 use nc_gym_card::run::error::refusal;
 use nc_gym_card::run::{
-    assemble, check_inputs, create_sinks, lock_dir, start, EndCheck, EndValue, Expected, FailedCheck, NoWrappers, Options, Outcome,
-    ResumePoint, Seams, Topology, Verdict, Wrappers,
+    assemble, check_inputs, create_sinks, lock_dir, start, Begun, EndCheck, EndValue, Expected, FailedCheck, NoWrappers, Options, Outcome,
+    ResumePoint, Seams, Topology, Verdict, Wrappers, Written,
 };
 use nc_gym_card::settle::Settlement;
 use nc_gym_card::world::Manifest;
@@ -440,6 +440,8 @@ fn every_code_name_of_this_leaf_has_the_exit_code_of_the_table() {
         ("CARD-E-IMAGE-FOREIGN", 65),
         ("CARD-E-IMAGE-UNTAGGED", 65),
         ("CARD-E-SINK-MISSING", 65),
+        ("CARD-E-FILE-KIND", 65),
+        ("CARD-E-CHANGED", 65),
     ];
     for (code, exit_code) in table {
         let e = refusal(code, "why");
@@ -1128,10 +1130,10 @@ fn a_savepoint_committed_before_the_first_tick_is_refused_as_untagged() {
 // @spec NC-GYM-CARD-ENGINE-RUN-044
 #[test]
 fn an_image_or_a_sink_that_cannot_be_looked_at_is_an_io_error() {
-    for file in ["sp.b", "egress.bin", "dlq.bin"] {
+    for file in WRITTEN {
         let dir = stopped_dir("unreadable", 1);
         let _ = std::fs::remove_file(dir.join(file));
-        std::os::unix::fs::symlink(file, dir.join(file)).unwrap();
+        std::fs::create_dir(dir.join(file)).unwrap();
         refused(&dir, &Options::default(), "NC-E-IO", 74);
     }
 }
@@ -1549,27 +1551,38 @@ fn a_link_turned_after_the_start_checks_does_not_lead_the_run_into_another_direc
     }));
 }
 
-/// The manifest is a pipe, so opening it for writing waits until `start` opens it, which it does after it has
-/// taken the lock.
+/// The link is turned when the file `lock` has appeared, which is after the path was resolved, and at the latest before
+/// the first wrapper goes on. The starts are repeated until one was still at its checks when the link was turned.
 // @spec NC-GYM-CARD-ENGINE-RUN-154
 #[test]
 fn a_link_turned_during_the_start_checks_does_not_lead_the_run_into_another_directory() {
-    let dirs = TwoDirs::new("turned-early");
-    let pipe = dirs.first.join("ingress.manifest");
-    let text = std::fs::read(&pipe).unwrap();
-    std::fs::remove_file(&pipe).unwrap();
-    assert!(Command::new("mkfifo").arg(&pipe).status().unwrap().success());
-    let (turn, end) = (dirs.turn(), pipe.clone());
-    let writer = std::thread::spawn(move || {
-        let mut open = File::options().write(true).open(end).unwrap();
-        turn();
-        open.write_all(&text).unwrap();
-    });
-    let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| dirs.run(&mut Noted::new())));
-    // Lets the writer go on if `start` has never opened the pipe.
-    let _reader = File::options().read(true).write(true).open(&pipe).unwrap();
-    writer.join().unwrap();
-    ended.unwrap();
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    for _ in 0..1_000 {
+        let dirs = TwoDirs::new("turned-early");
+        let (turn, lock) = (dirs.turn(), dirs.first.join("lock"));
+        let (turned, early) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)));
+        let (done, seen, note) = (turned.clone(), turned, early.clone());
+        let writer = std::thread::spawn(move || {
+            while !lock.exists() {
+                std::thread::yield_now();
+            }
+            turn();
+            done.store(true, SeqCst);
+        });
+        dirs.run(&mut Noted::probed(move |entry| {
+            if entry == "make source" {
+                note.store(seen.load(SeqCst), SeqCst);
+                while !seen.load(SeqCst) {
+                    std::thread::yield_now();
+                }
+            }
+        }));
+        writer.join().unwrap();
+        if early.load(SeqCst) {
+            return;
+        }
+    }
+    panic!("the link was never turned during the start checks");
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-071, NC-GYM-CARD-ENGINE-RUN-124
@@ -1931,4 +1944,345 @@ fn what_the_first_k_records_put_into_egress_and_dead_letters_does_not_depend_on_
         let want: Vec<[usize; 2]> = (0..=good.len()).map(|k| [usize::from(k > 4) + usize::from(k > 9), usize::from(k > 6)]).collect();
         assert_eq!(lengths, want);
     }
+}
+
+// ---------------------------------------------------------------- the kinds of the files
+
+/// The files of the engine leaf that a run writes, `lock` aside.
+const WRITTEN: [&str; 6] = ["sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin"];
+
+/// Gives up on what waits for ever: a FIFO opened by its name waits for its other end.
+fn in_time<T: Send + 'static>(what: &str, f: impl FnOnce() -> T + Send + 'static) -> T {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || tx.send(f()));
+    rx.recv_timeout(std::time::Duration::from_secs(60)).unwrap_or_else(|e| panic!("{what}: {e}"))
+}
+
+/// Puts something that is no plain file at `file`. A name it leads to is `elsewhere` or the ingress.
+fn put_other_kind(dir: &Path, file: &str, kind: &str) {
+    let _ = std::fs::remove_file(dir.join(file));
+    let link = |to: &str| std::os::unix::fs::symlink(to, dir.join(file)).unwrap();
+    match kind {
+        "fifo" => assert!(Command::new("mkfifo").arg(dir.join(file)).status().unwrap().success()),
+        "link to the ingress" => link("ingress.bin"),
+        "link to a directory" => link("."),
+        "dangling link" => link("elsewhere"),
+        "link to itself" => link(file),
+        "second name of the ingress" => std::fs::hard_link(dir.join("ingress.bin"), dir.join(file)).unwrap(),
+        _ => unreachable!(),
+    }
+}
+
+const OTHER_KINDS: [&str; 6] = ["fifo", "link to the ingress", "link to a directory", "dangling link", "link to itself", "second name of the ingress"];
+
+// @spec NC-GYM-CARD-ENGINE-RUN-157
+#[test]
+fn a_lock_file_that_is_no_plain_file_is_refused_and_nothing_is_created_behind_it() {
+    for kind in OTHER_KINDS {
+        let dir = good_dir("lock-kind");
+        put_other_kind(&dir, "lock", kind);
+        let before = snapshot(&dir);
+        let at = dir.clone();
+        let e = in_time(kind, move || lock_dir(&at).map(|_| ()).expect_err("refused"));
+        assert_code(&e, "CARD-E-FILE-KIND", 65);
+        assert!(e.detail.contains("lock"), "{kind}: {e}");
+        assert_eq!(snapshot(&dir), before, "{kind}");
+        assert!(File::open(dir.join("ingress.bin")).unwrap().try_lock().is_ok(), "{kind}: the ingress is locked");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-158
+#[test]
+fn an_input_that_is_no_regular_file_is_refused_without_being_opened() {
+    for file in ["ingress.manifest", "ingress.bin"] {
+        for device in [false, true] {
+            let dir = good_dir("input-kind");
+            remove(&dir, file);
+            if device {
+                std::os::unix::fs::symlink("/dev/null", dir.join(file)).unwrap();
+            } else {
+                put_other_kind(&dir, file, "fifo");
+            }
+            let e = in_time(file, move || refused_by_both(&dir, &Options::default(), "CARD-E-FILE-KIND", 65));
+            assert!(e.detail.contains(file), "{e}");
+        }
+    }
+}
+
+// The kill runs and `compare` share an ingress in this way.
+// @spec NC-GYM-CARD-ENGINE-RUN-159
+#[test]
+fn an_input_with_a_second_name_or_behind_a_link_runs_with_the_same_outputs() {
+    let clean = good_dir("input-names-clean");
+    run(&clean, &Options::default());
+    for file in ["ingress.manifest", "ingress.bin"] {
+        let named = good_dir("input-names");
+        std::fs::hard_link(named.join(file), named.join("second")).unwrap();
+        let linked = good_dir("input-linked");
+        std::fs::rename(linked.join(file), linked.join("elsewhere")).unwrap();
+        std::os::unix::fs::symlink("elsewhere", linked.join(file)).unwrap();
+        for dir in [named, linked] {
+            check_inputs(&dir, &Options::default()).unwrap();
+            assert_eq!(start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap().verdict, Verdict::Pass);
+            assert_eq!(outputs(&dir), outputs(&clean));
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-160
+#[test]
+fn a_file_a_run_writes_that_is_no_plain_file_is_refused_before_a_wrapper_is_called() {
+    for file in WRITTEN {
+        for kind in OTHER_KINDS {
+            let dir = stopped_dir("written-kind", 2);
+            put_other_kind(&dir, file, kind);
+            let e = in_time(kind, move || refused(&dir, &Options::default(), "CARD-E-FILE-KIND", 65));
+            assert!(e.detail.contains(file), "{file}, {kind}: {e}");
+        }
+    }
+}
+
+// ---------------------------------------------------------------- the restore's refusals, made at the start
+
+/// Makes one of the directories the engine's restore refuses, with the options it refuses them under.
+fn unrestorable(case: &str) -> (PathBuf, Options, &'static str, i32) {
+    let dir = stopped_dir("unrestorable", 2);
+    match case {
+        "no valid image and no sink" => {
+            write(&dir, "sp.a", b"torn");
+            write(&dir, "sp.b", b"");
+            remove(&dir, "egress.bin");
+            remove(&dir, "dlq.bin");
+            (dir, Options::default(), "NC-E-SAVEPOINT-INVALID", 65)
+        }
+        "one epoch twice" => {
+            std::fs::copy(dir.join("sp.a"), dir.join("sp.b")).unwrap();
+            (dir, Options::default(), "NC-E-INVARIANT", 70)
+        }
+        "no barrier before the offset" => {
+            let stream = good_stream();
+            forge(&dir.join("sp.b"), |h| {
+                h.ingress_record_offset = 6;
+                h.barrier_timestamp_ns = stream[5].timestamp_ns;
+            });
+            (dir, Options::default(), "NC-E-INPUT-MISMATCH", 65)
+        }
+        "short egress" => {
+            write(&dir, "egress.bin", &[0; 127]);
+            (dir, Options::default(), "NC-E-SINK-SHORT", 65)
+        }
+        // The engine has cut nothing yet when it finds this, but both sinks hold a tail it would cut.
+        "short dead letters" => {
+            let egress = std::fs::read(dir.join("egress.bin")).unwrap();
+            write(&dir, "egress.bin", &[&egress[..], &[7; 300]].concat());
+            write(&dir, "dlq.bin", b"");
+            (dir, Options::default(), "NC-E-SINK-SHORT", 65)
+        }
+        "stop epoch reached" => {
+            let egress = std::fs::read(dir.join("egress.bin")).unwrap();
+            write(&dir, "egress.bin", &[&egress[..], &[7; 300]].concat());
+            (dir, stop_at(2), "NC-E-USAGE", 64)
+        }
+        _ => unreachable!(),
+    }
+}
+
+// The engine runs over the same directory after `start`, so that the messages name the same paths.
+// @spec NC-GYM-CARD-ENGINE-RUN-073, NC-GYM-CARD-ENGINE-RUN-074, NC-GYM-CARD-ENGINE-RUN-127, NC-GYM-CARD-ENGINE-RUN-162
+// @spec NC-GYM-CARD-ENGINE-RUN-163, NC-GYM-CARD-ENGINE-RUN-164, NC-GYM-CARD-ENGINE-RUN-173
+#[test]
+fn what_the_restore_would_refuse_is_refused_before_a_wrapper_is_called_or_a_sink_is_created_or_cut() {
+    for case in ["no valid image and no sink", "one epoch twice", "no barrier before the offset", "short egress", "short dead letters", "stop epoch reached"] {
+        let (dir, options, code, exit_code) = unrestorable(case);
+        let e = refused(&dir, &options, code, exit_code);
+        let bare = run_bare(&dir, &options, &mut Noted::new()).expect_err(case);
+        assert_eq!((e.code, e.exit_code, &e.detail), (bare.code, bare.exit_code, &bare.detail), "{case}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-161, NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn a_sink_that_cannot_be_written_is_refused_before_a_wrapper_is_called_and_before_a_short_one() {
+    for (file, short) in [("egress.bin", None), ("dlq.bin", None), ("egress.bin", Some("dlq.bin"))] {
+        let dir = stopped_dir("read-only-sink", 2);
+        if let Some(short) = short {
+            write(&dir, short, b"");
+        }
+        let mut read_only = std::fs::metadata(dir.join(file)).unwrap().permissions();
+        read_only.set_readonly(true);
+        std::fs::set_permissions(dir.join(file), read_only).unwrap();
+        let e = refused(&dir, &Options::default(), "NC-E-IO", 74);
+        assert!(e.detail.contains(file), "{e}");
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-045
+#[test]
+fn of_two_refusals_the_kind_of_a_file_comes_before_the_images_and_a_missing_sink_before_the_restore() {
+    // A stream that is refused, beside a dead-letter file of another kind.
+    let dir = stopped_dir("order-stream", 2);
+    put_other_kind(&dir, "dlq.bin", "dangling link");
+    write(&dir, "ingress.bin", b"short");
+    refused(&dir, &Options::default(), "CARD-E-INGRESS-MISMATCH", 65);
+    // An image of another run beside one.
+    let dir = stopped_dir("order-image", 2);
+    put_other_kind(&dir, "dlq.bin", "dangling link");
+    forge(&dir.join("sp.b"), |h| h.epoch_id = 0);
+    refused(&dir, &Options::default(), "CARD-E-FILE-KIND", 65);
+    remove(&dir, "dlq.bin");
+    refused(&dir, &Options::default(), "CARD-E-IMAGE-FOREIGN", 65);
+    // One epoch twice beside a missing sink, a short sink beside a stop epoch already reached.
+    let dir = stopped_dir("order-sink", 2);
+    std::fs::copy(dir.join("sp.a"), dir.join("sp.b")).unwrap();
+    remove(&dir, "dlq.bin");
+    refused(&dir, &Options::default(), "CARD-E-SINK-MISSING", 65);
+    let dir = stopped_dir("order-stop", 2);
+    write(&dir, "dlq.bin", b"");
+    refused(&dir, &stop_at(1), "NC-E-SINK-SHORT", 65);
+}
+
+// ---------------------------------------------------------------- what the engine wrote, and files changed under a run
+
+/// The good stream with a second dead letter, in its third epoch.
+fn letters_on_both_sides() -> Vec<WireRecord> {
+    let mut s = good_stream();
+    s.insert(9, control(status::POISON, 6, START_NS + HOUR_NS));
+    s
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-165
+#[test]
+fn the_outcome_counts_what_was_committed_before_the_resume_point_and_what_this_run_wrote() {
+    let dir = scratch("written");
+    write_records(&dir, &letters_on_both_sides());
+    let first = start(&dir, &stop_at(2), &NONE, &mut NoWrappers).unwrap();
+    assert_eq!(first.written, Written { egress: 1, dead_letters: 1 });
+    // A tail that the restore cuts is no record the engine counts.
+    let egress = std::fs::read(dir.join("egress.bin")).unwrap();
+    write(&dir, "egress.bin", &[&egress[..], &[7; 300]].concat());
+    let second = run(&dir, &Options::default());
+    assert_eq!(second.written, Written { egress: 2, dead_letters: 2 });
+    let again = run(&dir, &Options::default());
+    assert_eq!(again.written, second.written);
+    assert_eq!(["egress.bin", "dlq.bin"].map(|f| records(&dir, f).len()), [2, 2]);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-166
+#[test]
+fn images_exchanged_after_the_start_checks_end_the_start_with_an_error_and_no_outcome() {
+    let later = good_dir("exchanged-later");
+    run(&later, &Options::default());
+    let dir = stopped_dir("exchanged", 1);
+    let (from, to) = (later.clone(), dir.clone());
+    let mut noted = Noted::probed(move |entry| {
+        if entry == "make source" {
+            for file in ["sp.a", "sp.b", "egress.bin", "dlq.bin"] {
+                std::fs::copy(from.join(file), to.join(file)).unwrap();
+            }
+        }
+    });
+    let e = start(&dir, &Options::default(), &NONE, &mut noted).expect_err("the engine resumed from an image that was never checked");
+    assert_code(&e, "CARD-E-CHANGED", 65);
+}
+
+/// A finished run, what was noted before it, and what it wrote.
+fn begun(name: &str) -> (PathBuf, Begun, Written) {
+    let dir = good_dir(name);
+    let begun = Begun::note(&dir, &check_inputs(&dir, &Options::default()).unwrap()).unwrap();
+    let written = run(&dir, &Options::default()).written;
+    (dir, begun, written)
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-171, NC-GYM-CARD-ENGINE-RUN-172
+#[test]
+fn a_directory_that_nothing_else_touched_passes_and_the_comparison_leaves_it_as_it_was() {
+    let (dir, begun, written) = begun("untouched");
+    assert_eq!(written, Written { egress: 2, dead_letters: 1 });
+    let before = snapshot(&dir);
+    begun.check(&Options::default(), &written).unwrap();
+    begun.check_dir().unwrap();
+    assert_eq!(snapshot(&dir), before);
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-167, NC-GYM-CARD-ENGINE-RUN-172
+#[test]
+fn a_directory_that_was_moved_away_is_a_change_whether_or_not_another_took_its_place() {
+    for replaced in [false, true] {
+        let (dir, begun, written) = begun("moved");
+        let away = scratch("moved-away");
+        std::fs::remove_dir_all(&away).unwrap();
+        std::fs::rename(&dir, &away).unwrap();
+        if replaced {
+            copy_dir(&away);
+            std::fs::rename(dir.with_file_name("run-start-copy-of-run-start-moved-away"), &dir).unwrap();
+        }
+        assert_code(&begun.check(&Options::default(), &written).unwrap_err(), "CARD-E-CHANGED", 65);
+        assert_code(&begun.check_dir().unwrap_err(), "CARD-E-CHANGED", 65);
+        assert_eq!(dir.exists(), replaced);
+        // The same directory at its path again is no change.
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::rename(&away, &dir).unwrap();
+        begun.check(&Options::default(), &written).unwrap();
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-168, NC-GYM-CARD-ENGINE-RUN-169, NC-GYM-CARD-ENGINE-RUN-170, NC-GYM-CARD-ENGINE-RUN-172
+#[test]
+fn every_change_that_is_still_there_is_found_and_named() {
+    type Change = fn(&Path);
+    let cases: [(&str, Change, &str, i32, &str); 9] = [
+        ("ingress byte", |d| flip_byte(d, "ingress.bin", 200), "CARD-E-INGRESS-MISMATCH", 65, "ingress.bin"),
+        ("ingress gone", |d| remove(d, "ingress.bin"), "NC-E-INPUT-MISSING", 66, "ingress.bin"),
+        ("another manifest", |d| edit_manifest(d, "issuers = 4", "issuers = 5"), "CARD-E-CHANGED", 65, "ingress.manifest"),
+        ("egress longer by less than a record", |d| grow_file(d, "egress.bin", 10), "CARD-E-CHANGED", 65, "egress.bin"),
+        ("egress longer by a record", |d| grow_file(d, "egress.bin", 128), "CARD-E-CHANGED", 65, "egress.bin"),
+        ("egress shorter", |d| write(d, "egress.bin", b""), "CARD-E-CHANGED", 65, "egress.bin"),
+        ("egress gone", |d| remove(d, "egress.bin"), "CARD-E-CHANGED", 65, "egress.bin"),
+        ("dead letters longer", |d| grow_file(d, "dlq.bin", 1), "CARD-E-CHANGED", 65, "dlq.bin"),
+        ("dead letters gone", |d| remove(d, "dlq.bin"), "CARD-E-CHANGED", 65, "dlq.bin"),
+    ];
+    for (name, change, code, exit_code, names) in cases {
+        let (dir, begun, written) = begun("changed");
+        change(&dir);
+        let before = snapshot(&dir);
+        let e = begun.check(&Options::default(), &written).expect_err(name);
+        assert_code(&e, code, exit_code);
+        assert!(e.detail.contains(names), "{name}: {e}");
+        assert_eq!(snapshot(&dir), before, "{name}");
+    }
+    let (dir, begun, written) = begun("changed-lengths");
+    grow_file(&dir, "egress.bin", 10);
+    let e = begun.check(&Options::default(), &written).unwrap_err();
+    assert!(e.detail.contains("256") && e.detail.contains("266"), "both lengths: {e}");
+}
+
+fn flip_byte(dir: &Path, file: &str, at: usize) {
+    let mut bytes = std::fs::read(dir.join(file)).unwrap();
+    bytes[at] ^= 1;
+    write(dir, file, &bytes);
+}
+
+fn grow_file(dir: &Path, file: &str, by: usize) {
+    let bytes = std::fs::read(dir.join(file)).unwrap();
+    write(dir, file, &[&bytes[..], &vec![7; by]].concat());
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-174
+#[test]
+fn of_several_changes_the_first_of_directory_inputs_manifest_egress_and_dead_letters_is_named() {
+    let (dir, begun, written) = begun("changes");
+    let names = |e: NcError| (e.code, ["ingress.bin", "ingress.manifest", "egress.bin", "dlq.bin"].into_iter().find(|f| e.detail.contains(f)));
+    let check = || begun.check(&Options::default(), &written).map_err(names);
+    grow_file(&dir, "dlq.bin", 1);
+    assert_eq!(check(), Err(("CARD-E-CHANGED", Some("dlq.bin"))));
+    grow_file(&dir, "egress.bin", 1);
+    assert_eq!(check(), Err(("CARD-E-CHANGED", Some("egress.bin"))));
+    edit_manifest(&dir, "issuers = 4", "issuers = 5");
+    assert_eq!(check(), Err(("CARD-E-CHANGED", Some("ingress.manifest"))));
+    flip_byte(&dir, "ingress.bin", 200);
+    assert_eq!(check(), Err(("CARD-E-INGRESS-MISMATCH", Some("ingress.bin"))));
+    let away = scratch("changes-away");
+    std::fs::remove_dir_all(&away).unwrap();
+    std::fs::rename(&dir, &away).unwrap();
+    assert_eq!(check().unwrap_err().0, "CARD-E-CHANGED");
 }

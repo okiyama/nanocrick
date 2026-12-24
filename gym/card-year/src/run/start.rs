@@ -53,7 +53,7 @@ pub fn start<W: Wrappers>(
     let resume = observation.resume_point();
     let facts = read_end_facts(dir, options, expected, manifest.ingress_bytes / RECORD_BYTES)?;
     let verdict = judge(options, expected, &report, &resume, &facts);
-    Ok(Outcome { report, topology, resume, verdict })
+    Ok(Outcome { report, topology, resume, written: super::Written::default(), verdict })
 }
 
 /// Step 8: with a valid image, both sinks must exist (RUN-112).

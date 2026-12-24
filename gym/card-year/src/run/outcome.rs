@@ -20,8 +20,20 @@ pub struct Outcome {
     pub topology: Topology,
     /// Where the run began, as the engine used it.
     pub resume: ResumePoint,
+    /// What the sinks hold by the engine's count.
+    pub written: Written,
     /// The end checks.
     pub verdict: Verdict,
+}
+
+/// The records each sink holds by the engine's count: those committed at the resume point and those of this run
+/// (§5.5; RUN-165).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Written {
+    /// Records in `egress.bin`.
+    pub egress: u64,
+    /// Records in `dlq.bin`.
+    pub dead_letters: u64,
 }
 
 /// The epoch a run starts from and the first record it processes; all zero and `false` for a fresh start

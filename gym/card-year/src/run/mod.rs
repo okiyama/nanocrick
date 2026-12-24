@@ -6,6 +6,7 @@
 //! Short ids in this module: `RUN-001` is `NC-GYM-CARD-ENGINE-RUN-001`.
 
 pub mod assemble;
+pub mod begun;
 pub mod constants;
 pub mod error;
 pub mod files;
@@ -18,11 +19,12 @@ pub mod sinks;
 pub mod start;
 
 pub use assemble::{assemble, assemble_witnessed, Seams};
+pub use begun::Begun;
 pub use constants::{run_constants, run_tag, tag_of_identity};
 pub use images::{check_images, Images};
 pub use inputs::check_inputs;
 pub use lock::{lock_dir, DirLock};
 pub use options::{Expected, NoWrappers, Options, Topology, Wrappers};
-pub use outcome::{EndCheck, EndValue, FailedCheck, Outcome, ResumePoint, Verdict};
+pub use outcome::{EndCheck, EndValue, FailedCheck, Outcome, ResumePoint, Verdict, Written};
 pub use sinks::create_sinks;
 pub use start::start;

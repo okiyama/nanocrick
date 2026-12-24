@@ -45,6 +45,8 @@ pub mod code {
     pub const EVIDENCE: &str = "CARD-E-EVIDENCE";
     /// An `epoch` line exists and no savepoint image; exit 65.
     pub const IMAGES_LOST: &str = "CARD-E-IMAGES-LOST";
+    /// `--fresh` would have to remove something no command of this program makes; exit 65.
+    pub const FOREIGN_FILE: &str = "CARD-E-FOREIGN-FILE";
 }
 
 impl std::fmt::Display for ProofError {

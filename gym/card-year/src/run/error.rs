@@ -19,6 +19,11 @@ pub const IMAGE_UNTAGGED: &str = "CARD-E-IMAGE-UNTAGGED";
 /// A sink file is gone whose records a valid image counts; exit 65.
 pub const SINK_MISSING: &str = "CARD-E-SINK-MISSING";
 
+/// A file is no regular file, or one a run writes is a symbolic link or has a second name; exit 65.
+pub const FILE_KIND: &str = "CARD-E-FILE-KIND";
+/// Something changed the files of the directory under a run; exit 65.
+pub const CHANGED: &str = "CARD-E-CHANGED";
+
 /// An `NcError` with a code name of this leaf and the exit code §5.6 gives it.
 pub fn refusal(code: &'static str, detail: impl Into<String>) -> NcError {
     let exit_code = if code == LOCKED { 75 } else { 65 };
