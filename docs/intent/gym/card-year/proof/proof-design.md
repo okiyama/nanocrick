@@ -18,7 +18,7 @@ Principles:
 
 1. **A claim holds only as far as an attack reached.** §13 lists the claims, the attacks on each, and the claims no attack reaches.
 2. **An attack must be seen to land, and its check to run.** Every suite counts what it planned, what landed and how often each assertion was evaluated (§1.3). A fault that did not land is not evidence.
-3. **Every failure reduces to a command.** A fixture and a plan reproduce it on another machine. The one attack without that property (§5.7) says so in its output.
+3. **Every failure reduces to a command.** A fixture and a plan reproduce it on another machine. The two attacks without that property, the kills from outside (§5.7) and the two processes started at once (N11(b) in §10), say so in their output.
 4. **Equal is not the same as right.** Comparing the engine with itself shows independence from kills and topology. Correctness comes from the independent oracle (§9) and the invariants (§8).
 5. **The engine is unmodified.** Attacks enter through the public `Source`, `Sink`, `Storage` and `TickHandler` seams, and every pipeline is built by `assemble` (`../engine/engine-design.md` §5.1), so what is attacked is what runs.
 
@@ -39,11 +39,13 @@ Principles:
 |---|---|
 | `probe` | Wrappers over the four seams that record commits, copy images and carry out one planned kill (§5.2) |
 | `digest` | The digest and the run summary (§4) |
-| `schedule` | Kill schedule derivation, and the parent that launches and checks lives (§5) |
+| `plan`, `schedule` | The text form of a plan; the derivation of a plan from the seed, and the predicted survivor (§5.3, §5.4) |
+| `life`, `parent` | One process of a kill run; the parent that launches and checks the lives (§5.1, §5.5) |
+| `kills`, `barriers` | The seeded and the exhaustive suite of kills (§5.5, §5.6) |
 | `external` | Kills from outside the process (§5.7) |
 | `sim` | Pipeline runner over `SimWorld`; storage fault, bit flip and stall sweeps (§6) |
 | `power` | In-memory file system that forgets unsynced writes (§6.4) |
-| `matrix` | Topology matrix (§7) |
+| `matrix`, `determinism` | Topology matrix (§7); repeated runs (§11.1) |
 | `check` | Evaluation of the invariants over images (§8) |
 | `compare` | Comparison with the oracle, disagreement report (§9) |
 | `engine_attacks` | Attacks that need no payment rule (§10) |
@@ -57,7 +59,7 @@ Each suite is a library function that takes a scale (`fast`, `release`, `long`; 
 - **Planned and landed**, per kind of fault. A fault that did not land, for example a kill that came after the process had finished, is counted apart and never as passed.
 - **Evaluated**, per assertion: the number of cases in which the assertion was really compared. An assertion with a condition, such as "the first epoch the next life commits, if it commits any", counts only the cases in which the condition held.
 - **A floor for each assertion.** An assertion without a condition has the number of cases as its floor. One with a condition has a floor in the table of scale constants (§15), at least 1 at every scale, and the suite must contain cases that meet the condition. A suite with an assertion below its floor fails, whatever else passed.
-- A planned fault that did not land fails the suite. Only the suite of §5.7 may draw another in its place.
+- A planned fault that did not land fails the suite. Only the kills of §5.7 and the simultaneous starts of N11(b) (§10) may be tried again in its place.
 - A larger scale runs every case of the smaller ones and adds to them.
 - A case that ends with an error is a failed case. The suite reports it with the error and runs its other cases, so one bad case does not hide what the others would have found.
 - Lives that resumed above record 0 are counted apart from those that started at record 0.
@@ -94,7 +96,7 @@ A command validates its whole request before it creates a directory or a lock fi
 - `DIR` defaults to `target/card-year/<name>-<16 hex>` under the current directory. `<name>` is the fixture name, else the name of the parameter set the flags start from. The digits are the first 16 of a SHA-256 over text: the parameter lines of the manifest (`WorldParams::lines`, `../world/world-design.md` §11), the line `generator_version = <n>`, at rules version 2 only the line `rules_version = 2`, and for a mutated fixture the lines of its mutation request (`MutationRequest::lines`), each with its LF. All of it is known before the stream exists, so a second `run` finds and resumes the first, and `generate` and `run` name the same directory.
 - `run` on a directory that holds a manifest needs no `WORLD`. The default `slice` applies only where there is none.
 - `PLAN` is defined in §5.4.
-- `card-year life`, which the parent of §5 and the attacks of §10 use to start one process, is internal, as is the flag `--pause-at` (§5.2). Both are absent from the usage text. `card-year life --raw` runs `assemble` with the probe and nothing else, for the attacks of §10 that need an unguarded process. `card-year life --stop-at-epoch ID` runs through `start` with the probe, passes the epoch id as `stop_at_epoch` and no expected values, and so leaves a sound run directory that ends at that epoch, `epochs.tsv` included (§5.6).
+- `card-year life`, which the parent of §5 and the attacks of §10 use to start one process, is internal, as are the flag `--pause-at` (§5.2) and `card-year timed-life`, the recovering process that `measure` times for P4 (§12.3). The usage text names none of them. `card-year life --raw` runs `assemble` with the probe and nothing else, for the attacks of §10 that need an unguarded process. `card-year life --stop-at-epoch ID` runs through `start` with the probe, passes the epoch id as `stop_at_epoch` and no expected values, and so leaves a sound run directory that ends at that epoch, `epochs.tsv` included (§5.6).
 - `--kill-seed` and `--kill-at` exclude the `TOPOLOGY` flags, since each plan carries its own, and `--fresh`, `--keep-images` and `--pause-at`. Any of these together is a usage error.
 
 **Exit codes.** The first row that applies decides.
@@ -103,7 +105,7 @@ A command validates its whole request before it creates a directory or a lock fi
 |---|---|
 | that of the error | An error ended the command: of `start` or another function of the engine leaf (`../engine/engine-design.md` §5.6), of the world leaf (`../world/world-design.md` §11), or a usage error (64). For an error of `start`, `lock_dir`, `check_inputs` or `Options::validate`, the last line of stderr has its code name and message |
 | 1 | A check failed: an end check in the verdict of `start`, a check of this leaf, or a kill that did not land |
-| 2 | Nothing failed, but something asked for could not be done: `cargo` missing for the `mutants` suite, or no Git repository around the workspace, invariants or kept images asked for on epochs that an earlier run committed, an epoch to compare that the run never committed, a comparison of the last or of all epochs of a run without a barrier, a suite whose scratch directory another `attack` works in |
+| 2 | Nothing failed, but something asked for could not be done: `cargo` missing for the `mutants` suite, or no Git repository around the workspace, invariants or kept images asked for on epochs that an earlier run committed, an epoch to compare that the run never committed, a comparison of the last or of all epochs of a run without a barrier, a suite whose scratch directory another `attack` works in, a measurement that never got its lock or a load at or below its bound (§12.3) |
 | 0 | None of these |
 
 The refusals of `run` itself have code names in the style of the engine leaf, so that a user and a test can tell which check refused:
@@ -154,9 +156,8 @@ The engine leaf defines `ingress.bin`, `ingress.manifest`, `sp.a`, `sp.b`, `egre
 | `images/epoch-<epoch id>.img` | Copies of committed images, with `--keep-images` |
 | `export.bin`, `digest.txt` | The export of the newest valid image, and the text printed to stdout. Both are written also when a check failed |
 | `command.lock` | Empty; locked while a command works on the directory |
-| `compare.tmp/` | While `compare` runs the pipeline again: the scratch directory of that run (§9). `compare` removes it at its end; one that was killed leaves it |
 | `base/` | For a mutated fixture: the base stream and its manifest, from which `generate` or `run` made the directory's own stream. It is kept |
-| `compare.tmp/` | Scratch of `compare`: a second run over the same stream, whose images it compares (§9.2). It exists only while `compare` works; one that a killed `compare` left is removed by the next |
+| `compare.tmp/` | Scratch of `compare`: a second run over the same stream, from which it takes the images the directory lacks (§9.2). `compare` removes it at its end; one that a killed `compare` left is removed by the next `compare` or by `run --fresh` |
 | `kill-<K>-<M>/`, `kill-at-<16 hex>/` | A kill run: `reference/` and `killed/`, each a run directory whose ingress is a hard link and whose manifest is a copy; `kills.txt`, the kill list; `life-<j>.tsv`, what life `j` observed; `digest.txt`. The digits are the first 16 of the SHA-256 of the plans, each followed by an LF |
 
 **`epochs.tsv`** has the first line `format 1`. Every other line has fields separated by one tab:
@@ -790,7 +791,7 @@ The generator asks the oracle which purchases to clear and which minimum a cardh
 
 **The comparison is attacked too.** A test changes one byte in each of a slot, an egress record and a DLQ record of a finished run, and requires `compare` to report exactly that place. The slot is changed in a kept image whose hashes are then recomputed; otherwise the image would be refused as invalid before any slot is looked at.
 
-**What the suite `oracle` does not show.** Its runs write to sinks and storage in memory, so it says that the operators, settlement and the engine compute what the rules say, and nothing about the files a run leaves: a file sink that damaged every record would pass it. That the files hold those results is the claim of `card-year compare DIR`, which reads the sinks and images of a run from disk, and of the suite `matrix`, whose three cells through the binary run over real files and are held to the committed goldens (§7). A case that ends with an error is a failed case: the suite reports it, runs the others and does not pass.
+**What the suite `oracle` does not show.** Its runs write to sinks and storage in memory, so it says that the operators, settlement and the engine compute what the rules say, and nothing about the files a run leaves: a file sink that damaged every record would pass it. That the files hold those results is the claim of `card-year compare DIR`, which reads the sinks and images of a run from disk, and of the suite `matrix`, whose processes run the binary over real files and are held to the same expected outputs as its cells (§7). A case that ends with an error is a failed case: the suite reports it, runs the others and does not pass.
 
 ### 9.3 Payments at their edges
 
@@ -897,7 +898,7 @@ Each behaviour of the engine that this table shows to be unsafe on its own (N1 t
 - The generator run twice with one seed gives the same ingress and manifest; two seeds give different ingress.
 - Two runs of one stream in separate processes and directories give the same digest and the same epoch lines apart from the life.
 - One kill schedule run twice gives the same kill list.
-- **Source scan.** A test reads every `.rs` file of `nc-gym-card` and `nc-gym-card-oracle` and rejects the identifiers `SystemTime`, `Instant`, `UNIX_EPOCH`, `HashMap`, `HashSet`, `RandomState`, `f32` and `f64`, and floating-point literals. An identifier counts wherever it stands except in a line comment, so also in a string and in a block comment. A floating-point literal and the token `unsafe` count only in code, that is outside comments and strings; an attribute such as `#[unsafe(no_mangle)]` is code. A list in the test exempts whole files, each with a reason: `measure`, which writes the date into `RESULTS.md`, from the clock identifiers only; and the scanner's own source file, which has to spell the identifiers, from all. The test first scans a planted sample and requires each identifier, a floating-point literal and an `unsafe` block to be found. It also fails unless it has read the files of both packages it is meant to cover, so that a moved directory cannot leave it scanning nothing, and every file that a `mod` declaration in a file it read names. For a declaration with `#[path = "…"]` that is the path resolved against the directory of the declaring file, `..` included. A second scan rejects `unsafe` in both packages outside two files of `nc-gym-card`: `src/proof/probe.rs`, which holds the foreign calls `kill` (§5.2) and `clock_gettime` (§12.3), and `tests/sync-calls.rs` (§11.3).
+- **Source scan.** A test reads every `.rs` file of `nc-gym-card` and `nc-gym-card-oracle` and rejects the identifiers `SystemTime`, `Instant`, `UNIX_EPOCH`, `HashMap`, `HashSet`, `RandomState`, `f32` and `f64`, and floating-point literals. An identifier counts wherever it stands except in a line comment, so also in a string and in a block comment. A floating-point literal and the token `unsafe` count only in code, that is outside comments and strings; an attribute such as `#[unsafe(no_mangle)]` is code. A list in `src/proof/scan.rs` exempts whole files, each with a reason: `src/proof/measure.rs`, which reads the date for the rows of *Attack runs* in `RESULTS.md` (§12.2), from the clock identifiers only; and the scanner's own source file, which has to spell the identifiers, from all. The test first scans a planted sample and requires each identifier, a floating-point literal and an `unsafe` block to be found. It also fails unless it has read the files of both packages it is meant to cover, so that a moved directory cannot leave it scanning nothing, and every file that a `mod` declaration in a file it read names. For a declaration with `#[path = "…"]` that is the path resolved against the directory of the declaring file, `..` included. A second scan rejects `unsafe` in both packages outside two files of `nc-gym-card`: `src/proof/probe.rs`, which holds the foreign calls `kill` (§5.2) and `clock_gettime` (§12.3), and `tests/sync-calls.rs` (§11.3).
 
 ### 11.2 Mutants (`attack mutants`)
 
@@ -974,7 +975,7 @@ One entry per break, newest last, never deleted:
 
 ### 12.2 `RESULTS.md`
 
-- **Measurements**, rewritten as a whole by `card-year measure --results`: the platform (WSL2 or native Linux with the kernel release, CPU with its logical cores, memory, file system of the run directory, revision and compiler of the program measured, build profile), the clock with its step, the lock and load bound with the highest load at the ends of timed runs and, apart from it, that while waiting for one to start, the stream with its counts, only for a version-2 stream the line `- **Rules version**: 2` below it, and the digest; then one table per measurement, with the command that produced it above each and the events its numbers run between. On WSL2 a line says that the memory is the virtual machine's and that the load average does not see the Windows host.
+- **Measurements**, rewritten as a whole by `card-year measure --results`: the platform (WSL2 or native Linux with the kernel release, CPU with its logical cores, memory, file system of the run directory, revision and compiler of the program measured, build profile), the default topology, the clock with its step, the lock and load bound with the highest load at the ends of timed runs and, apart from it, that while waiting for one to start, the stream with its counts, only for a version-2 stream the line `- **Rules version**: 2` below it, and the digest; then one table per measurement, with the command that produced it above each and the events its numbers run between. On WSL2 a line says that the memory is the virtual machine's and that the load average does not see the Windows host.
 - **Measurements, year**, the same section over the parameter set `year`, rewritten as a whole by `card-year measure --results --world year`. Each of the two commands rewrites its own section and keeps the other as it finds it, so one evidence file holds both, each with the platform, load and revision of its own runs.
 - **Attack runs**, a table to which `card-year attack … --record` appends one row per suite, `all` included. `measure` keeps this section as it finds it, with either world.
 
@@ -1039,7 +1040,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | The invariants notice every wrong amount or leg bit of an approval | **False**. `request_amount` is read only while the approval is open or marked `OVER_CLEARED`, `clearing_amount` only once it is posted, and the `AUTH_RECORD` bit of a cleared approval never. The comparison with the oracle finds them |
 | — | The invariants judge the anomaly marks of a stream that is not well formed | **False**. There a missing `OVER_CLEARED`, a wrong `NO_APPROVAL` on a cleared approval, and a wrong `ticks_ignored` or `recon_breaks` pass. The comparison with the oracle finds them |
 | — | The invariants notice a run tag of 0 in a state that settlement has written | **False**. `check` prints that the image carries no run tag and accepts it. The comparison with the oracle finds it |
-| — | A commit that writes only the pages that changed is correct | Every interval contains a handled TICK, after which the engine marks the whole table dirty, so every commit writes every page. The one exception is P21 of §9.3, whose table is a single page. The engine's own tests cover partial commits |
+| — | A commit that writes only the pages that changed is correct | Not attacked. A handled TICK makes the engine mark the whole table dirty, and every interval contains one, so every commit writes every page. There are two exceptions: the first interval of N12 (§10), whose commit creates its file and writes it whole, and an interval of P21 (§9.3), whose table is a single page. The engine's own tests cover partial commits |
 | R3, in part | Parties run as several pipelines give the same output as one | The design is one pipeline; there is no second form to compare |
 | R4 | A savepoint survives an operator added mid-year on slack bytes | The rules define no such operator yet |
 | R5, in part | Settlement positions across the network sum to zero | The rules define no network settlement yet |
@@ -1058,7 +1059,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | The checker shares no rule with the pipeline or the oracle | Shown by a scan for words only: a test looks in `check.rs` and `check_cmd.rs` for the names of the modules `ops`, `settle` and `predict` and of the oracle. A rule reached through another module, or copied, passes it. The slot layouts and the constants of the minimum payment come from the module `wire`, which the pipeline uses too |
 | — | A kill inside the commit of an image that holds an uncredited payment, or in the restore from one | The case `P2-uncredited` (§5.5) kills directly after such a commit. No kill is aimed at a call of the commit itself or of the restore that follows, nor at the image of P21 |
 | — | Two cycles closed by one step while payments arrive, and a statement never tested because the next was cut first | No case states values for them. A fixture reaches them only by chance |
-| — | The year between its barriers | Only the last barrier is compared, and no invariant is evaluated on it |
+| — | The state of `year` is right at every barrier | Only the last barrier is compared with the oracle, and no invariant is evaluated at any barrier of `year` |
 | — | An image of a version-1 run resumed under version 2 | Refused by the run tag. Only a test of the engine leaf shows it (`NC-GYM-CARD-ENGINE-RUN-147`) |
 | — | Every text of a version-1 run to the byte | Four texts over `golden` are (§3). `report decisions`, `generate`, `mutate` and `check-stream`, a kill list, and the text of a resumed run or of a hostile stream have a required form only |
 | — | The section *Measurements* names everything its numbers depend on | It gives no date, generator version or profile overrides (`RUSTFLAGS`, `CARGO_PROFILE_RELEASE_*`), and it calls a WSL2 kernel whose release name lacks "WSL2" native Linux |
@@ -1070,12 +1071,12 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R13 | Tokens and virtual card numbers keep their mappings | The rules define none yet |
 | R14 | It holds as accounts and transactions grow until memory or time runs out | No scale run is defined |
 | — | Survives a real power loss | Only the model of §6.4 is attacked. It says nothing about a drive that acknowledges a sync it did not make, about a real file system's order of directory changes, or about a torn page together with lost writes |
-| — | `attack barriers` passes at the scale `long` | Unproven: it has not been run at that scale. It plans about eight times the cases of `release`, most of them over streams whose lives take longer, and waits for a machine that is free for it. Every kill over `golden` and `hostile` and the full product of §5.6 are therefore unproven. The floors of `long` are those of `release`; what a shorter list of epochs or pairs would lose fails the suite by the counts of §5.6 and not by a floor |
+| — | `attack barriers` passes at the scale `long` | Unproven: it has not been run at that scale. It plans about eight times the cases of `release`, most of them over streams whose lives take longer. Every kill over `golden` and `hostile` and the full product of §5.6 are therefore unproven. The floors of `long` are those of `release`; what a shorter list of epochs or pairs would lose fails the suite by the counts of §5.6 and not by a floor |
 | — | A `sync` of the real file adapters, `FileSink` and `FsStorage`, reaches the disk | No kill shows it. `attack kills` and `attack barriers` see that the call was made at the seam, and what the kernel holds survives a kill whether or not it was synced; `attack sim` and `attack power` put simulated files in the place of the adapters. An adapter whose `sync` does nothing passes all four. `tests/sync-calls.rs` (§11.3) shows that the system calls are made, on the right files and in the right order; what a drive does with them is not attacked |
 | — | A second power cut in a life that recovers from a first one | `power` cuts restarted runs, but each restarts from a stopped run whose files are whole, with a tail in the sinks. No case cuts twice, so none recovers from a half-written image and is cut again |
 | — | A sink or a savepoint file that reports a full disk, a short write or a failed sync | No suite injects errors that a sink or the storage returns while the process lives on |
 | — | The first life of a case of `attack engine` is sound in every respect | Not judged. Of a first life that is told to stop at an epoch the suite checks only that its newest image has that epoch. A pass therefore shows what the engine and `run` do with the directory that life left; that the directory was right shows only where the case goes on to compare digests or the oracle's answer, and not where it ends in a refusal |
-| — | The list of mutants holds every defect an inspector planted by hand | **False**. Two are not in it: a restart that sets `LEDGER.payments_window` to 0, and a settlement index that forgets the approvals it has noted at a TICK that is not effective |
+| — | Every known defect that a suite should catch has a mutant | **False**. Two have none: a restart that sets `LEDGER.payments_window` to 0, and a settlement index that forgets the approvals it has noted at a TICK that is not effective |
 | — | A revision with no `+` names a tree without a change | It holds for a change of a file's size, a new file and a removed one. An edit that keeps the size, made within seconds of Git's last look at the file, can be missed on a machine whose clock steps back, because Git compares sizes and times first |
 | — | More than two processes on one directory, or two that run different streams | N11 starts two on one stream |
 | — | The start checks hold when another program changes the run directory while `start` holds its lock | **False** (`BREAKS.md`, B-013, open). The lock keeps out only programs that take it. A program that exchanges the stream or the images between the checks and the run gets past them, and no suite does this. The claims hold for a directory that nothing else changes |
@@ -1109,13 +1110,13 @@ A row leaves this table in the change that adds its attack. No other document or
 | Release | `cargo run --release -p nc-gym-card -- attack all`, then the world leaf's tests of scale `release`: `cargo test --release -p nc-gym-card scale_release -- --ignored` | release | 15 minutes |
 | Long | `cargo run --release -p nc-gym-card -- attack all external --scale long`, then `attack mutants` | release | 2 hours |
 
-- **Each suite runs its cases on a pool of threads**, one per available core, because Cargo runs test binaries one after another. A case has its own directory or its own in-memory world, so cases share nothing. Kills from outside run one at a time, since their landing depends on load.
+- **Each suite runs its cases on a pool of threads**, one per available core, because Cargo runs test binaries one after another. A case has its own directory or its own in-memory world, so cases share nothing. Kills from outside run one at a time, since their landing depends on load. Mutants are tried one after another in their one copy, and the schedule over `year` and the cases of N11 run alone.
 - The limits are budgets for the suite's size, not measurements and not requirements with a test. A tier that exceeds its limit is reduced in scale or work moves to the next tier; no suite is dropped, and the coverage counts of §5.5 and §6.5 still have to be met.
 - A test that belongs to the scale `release` and to no suite, such as those on the world set `year`, is marked `ignore` and has `scale_release` in its name. So the fast tier passes over it and the release tier selects it, without the tests that are ignored for another reason.
 - The fast tier is the merge gate. The release and long tiers run before a line is recorded in `RESULTS.md`.
-- Tests are in `gym/card-year/tests/`, one file per suite, and start the binary through `CARGO_BIN_EXE_card-year`. Scratch is under `CARGO_TARGET_TMPDIR`.
+- The tests of the suites are in the files `gym/card-year/tests/proof-*.rs`, each for one suite or a few related ones, and beside the modules in `src/proof/`. Those that need a process start the binary through `CARGO_BIN_EXE_card-year`. Scratch is under `CARGO_TARGET_TMPDIR`.
 - No verdict depends on speed. Clocks bound hangs, and time kills only in the `external` suite.
-- The scale constants (seeds, kills per run, epochs, flips per region, subsets, floors) are in one table in `src/proof/`, so what a tier covers can be read in one place.
+- The numbers of kill schedules and of kills in each, the step between torn header lengths, the number of mixed power cuts and the floors of conditional assertions are in the tables of `src/proof/scale.rs`. The streams, the epochs and the bit flips of a scale stand in the module of the suite.
 
 ## Decisions & Alternatives
 
@@ -1198,7 +1199,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | **A mutant another test kills** | Listed as killed elsewhere, exit 1 | Counted as killed | The entry says which test guards the rule, and that is what turned out wrong. |
 | **Order of stall settings** | The full product of sink, length and record | One record per length | 18 runs per partition are cheap in memory. |
 | **Latency instants** | Read at the source and sink seams | Timing each operator by itself | It would add a call and a clock read around every operator. With one stage and a batch of one, the next pull marks the end of the record's work. |
-| **Text of a version-1 run** | Lines and columns about payments appear at version 2 only | Printing them everywhere with zeros; a new form of the text for both versions | A version-1 text keeps its bytes, so old and new runs can be compared with `diff`. Zeros would suggest that payments were possible. |
+| **Text of a version-1 run** | Lines and columns about payments appear at version 2 only | Printing them everywhere with zeros; a new form of the text for both versions | A version-1 text keeps its bytes, so runs of a program that knows version 2 and of one that does not can be compared with `diff`. Zeros would suggest that payments were possible. |
 | **V19 to V23 at rules version 1** | Not named at all | Reported as evaluated, or as skipped | V13 requires the payment fields to be 0. "Skipped" would announce a gap that does not exist and change the text of version 1. |
 | **Text of the digest's first line at version 2** | The same as at version 1 | `digest 2` | The digest is computed in the same way. The rules version is in the manifest, whose hash is the run tag in the export. |
 | **Rules version in the name of the default directory** | Its own line in the hashed text, at version 2 only | No line; a line at both versions | The payment settings among the parameter lines tell the versions apart as well, but only as long as version 2 has settings of its own. A line for version 1 would rename every existing directory. |
