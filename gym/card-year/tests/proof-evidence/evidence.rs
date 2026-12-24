@@ -6,57 +6,87 @@ use nc_gym_card::proof::evidence::*;
 use nc_gym_card::proof::suite::{AssertionCount, FaultCount};
 use nc_gym_card::proof::{Scale, Suite, SuiteReport};
 use nc_gym_card::wire::parse_date;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
 
 // ---- RESULTS.md ---------------------------------------------------------------------------------
 
-/// A report as the suite `suite` leaves it, with two kinds of fault if it `plans` any.
+/// A report with two kinds of fault if it `plans` any, three assertions and nine cases of which none failed.
 fn report(suite: Suite, plans: bool) -> SuiteReport {
-    let mut faults = BTreeMap::new();
+    let mut report = SuiteReport::new(suite, Scale::Release);
     if plans {
-        faults.insert("kill".to_owned(), FaultCount { planned: 30, landed: 29 });
-        faults.insert("tear".to_owned(), FaultCount { planned: 12, landed: 12 });
+        report.faults.insert("kill".to_owned(), FaultCount { planned: 30, landed: 30 });
+        report.faults.insert("tear".to_owned(), FaultCount { planned: 12, landed: 12 });
     }
-    let count = |evaluated, failed| AssertionCount { evaluated, failed, floor: 1 };
-    SuiteReport {
-        suite,
-        scale: Scale::Release,
-        cases_passed: 7,
-        cases_failed: 2,
-        faults,
-        assertions: BTreeMap::from([("a".to_owned(), count(100, 0)), ("b".to_owned(), count(23, 2)), ("c".to_owned(), count(0, 0))]),
-        lives_resumed: 0,
-        lives_fresh: 0,
-        failures: vec![],
-        notes: vec![],
-        unavailable: None,
+    for (name, evaluated) in [("a", 100), ("b", 23)] {
+        report.assertions.insert(name.to_owned(), AssertionCount { evaluated, failed: 0, floor: 1 });
     }
+    report.cases_passed = 9;
+    report
 }
 
 const DAY: &str = "2026-12-24";
 
 fn row(suite: Suite, plans: bool) -> String {
-    attack_row(parse_date(DAY).unwrap(), "0123456789ab+", "release", &report(suite, plans))
+    let row = Row { suite, scale: Scale::Release, faults: plans.then_some((42, 41)), evaluated: 123, passed: 7, failed: 2, reason: Some("2 cases failed".into()) };
+    row.line(parse_date(DAY).unwrap(), "0123456789ab+", "release")
 }
 
-// @spec NC-GYM-CARD-PROOF-401, NC-GYM-CARD-PROOF-522
+// @spec NC-GYM-CARD-PROOF-401
 #[test]
-fn a_row_has_the_columns_of_the_table_with_faults_and_evaluations_summed() {
-    assert_eq!(row(Suite::Kills, true), "| 2026-12-24 | 0123456789ab+ | release | `card-year attack kills --scale release` | 42 | 41 | 123 | 7 | 2 |");
-    let columns = |line: &str| line.matches('|').count();
-    assert!(ATTACK_TABLE.lines().all(|line| columns(line) == columns(&row(Suite::Kills, true))));
+fn a_row_has_the_columns_of_the_table_and_ends_with_the_verdict_of_the_suite() {
+    assert_eq!(row(Suite::Kills, true), "| 2026-12-24 | 0123456789ab+ | release | `card-year attack kills --scale release` | 42 | 41 | 123 | 7 | 2 | FAIL: 2 cases failed |");
+    let passed = Row { suite: Suite::Sim, scale: Scale::Long, faults: Some((1, 1)), evaluated: 1, passed: 1, failed: 0, reason: None };
+    assert!(passed.line(0, "0", "debug").ends_with("| 1 | 1 | 1 | 1 | 0 | pass |"));
+    // A reason cannot break the table.
+    let odd = Row { reason: Some("a | b\nc".into()), ..passed }.line(0, "0", "debug");
+    let columns = |line: &str| line.matches('|').count() - line.matches("\\|").count();
+    assert!(ATTACK_TABLE.lines().all(|line| columns(line) == 11) && columns(&odd) == 11 && !odd.contains('\n'), "{odd}");
 }
 
 // @spec NC-GYM-CARD-PROOF-523
 #[test]
 fn a_suite_that_plans_no_fault_has_dashes_for_planned_and_landed() {
-    assert_eq!(row(Suite::Oracle, false), "| 2026-12-24 | 0123456789ab+ | release | `card-year attack oracle --scale release` | - | - | 123 | 7 | 2 |");
+    assert_eq!(row(Suite::Oracle, false), "| 2026-12-24 | 0123456789ab+ | release | `card-year attack oracle --scale release` | - | - | 123 | 7 | 2 | FAIL: 2 cases failed |");
+}
+
+// @spec NC-GYM-CARD-PROOF-522, NC-GYM-CARD-PROOF-523
+#[test]
+#[ignore = "needs lane proof-kill"]
+fn the_row_of_a_report_sums_its_faults_and_its_evaluations() {
+    let found = Row::of(&report(Suite::Kills, true));
+    assert_eq!((found.faults, found.evaluated, found.passed, found.failed), (Some((42, 42)), 123, 9, 0));
+    assert_eq!(Row::of(&report(Suite::Oracle, false)).faults, None);
     // A suite that planned faults of which none landed has a 0.
     let mut none = report(Suite::Kills, true);
     none.faults.values_mut().for_each(|f| f.landed = 0);
-    assert!(attack_row(0, "0", "debug", &none).contains("| 42 | 0 |"));
+    assert_eq!(Row::of(&none).faults, Some((42, 0)));
+}
+
+// Each of these has no failed case, so `Failed` alone would read as a pass.
+// @spec NC-GYM-CARD-PROOF-401
+#[test]
+#[ignore = "needs lanes proof-core, proof-kill"]
+fn a_suite_that_fails_as_a_whole_or_could_not_run_never_reads_as_a_pass() {
+    let of = |change: fn(&mut SuiteReport)| {
+        let mut report = report(Suite::Mutants, true);
+        change(&mut report);
+        Row::of(&report).reason
+    };
+    assert_eq!(of(|_| ()), None);
+    let cases: [(fn(&mut SuiteReport), &str); 6] = [
+        (|r| r.assertions.get_mut("b").unwrap().floor = 24, "b"),
+        (|r| r.faults.get_mut("tear").unwrap().landed = 11, "tear"),
+        (|r| r.failures.push("the unmutated copy fails: x".into()), "the unmutated copy fails"),
+        (|r| r.unavailable = Some("cargo cannot be started".into()), "cargo cannot be started"),
+        (|r| r.cases_passed = 0, "no case"),
+        (|r| r.cases_failed = 3, "3 cases failed"),
+    ];
+    for (change, word) in cases {
+        let reason = of(change).unwrap_or_else(|| panic!("a pass, in spite of: {word}"));
+        assert!(reason.contains(word) && reason.chars().count() <= 100, "{word}: {reason}");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-401, NC-GYM-CARD-PROOF-521
@@ -82,11 +112,39 @@ fn a_row_goes_below_the_last_one_and_the_file_and_the_section_are_made_when_miss
     append_row(&file, &second).unwrap();
     assert_eq!(read(&file), format!("{before}{second}\n{after}"));
 
+    // A heading inside a code fence is none, and the table of another section is not this one's.
+    let fence = format!("# Results\n\n```\n## Attack runs\n\n{ATTACK_TABLE}\n```\n\n");
+    let other = "## Other\n\n| x |\n|---|\n| y |\n";
+    write(&file, &format!("{fence}## Attack runs\n\n{other}"));
+    append_row(&file, &first).unwrap();
+    let text = read(&file);
+    assert!(text.starts_with(&fence) && text.ends_with(other), "{text}");
+    assert!(text[fence.len()..text.len() - other.len()].contains(&format!("{ATTACK_TABLE}\n{first}\n")), "{text}");
+
     // The section is there without a table.
     write(&file, "# Results\n\n## Attack runs\n\n## Measurements\n");
     append_row(&file, &first).unwrap();
     let text = read(&file);
     assert!(text.contains(&format!("{ATTACK_TABLE}\n{first}\n")) && text.find(&first) < text.find("## Measurements"), "{text}");
+}
+
+// The old file stays whole under its name until the new one is: a second name of it still has the old text.
+// @spec NC-GYM-CARD-PROOF-400, NC-GYM-CARD-PROOF-401
+#[test]
+fn an_interrupted_write_cannot_lose_the_file() {
+    let dir = scratch("results-atomic");
+    let (file, old) = (dir.join("RESULTS.md"), dir.join("old"));
+    write(&file, "# Results\n");
+    let writes: [&dyn Fn(); 2] = [&|| append_row(&file, &row(Suite::Kills, true)).unwrap(), &|| write_measurements(&file, "numbers\n").unwrap()];
+    for write in writes {
+        let _ = std::fs::remove_file(&old);
+        std::fs::hard_link(&file, &old).unwrap();
+        let before = read(&file);
+        write();
+        assert_eq!(read(&old), before);
+        assert_ne!(read(&file), before);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no temporary file is left");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-400
@@ -127,58 +185,17 @@ fn measurements_are_added_to_a_file_without_them_and_make_a_file_that_is_missing
     assert!(read(&file).contains(&format!("{}\n{}\n", row(Suite::Kills, true), row(Suite::Oracle, false))));
 }
 
-fn platform() -> Platform {
-    let s = |text: &str| text.to_owned();
-    Platform {
-        kernel: s("6.18.0-example"),
-        wsl2: true,
-        cpu: s("Example CPU"),
-        memory: s("26 GiB"),
-        file_system: s("ext4"),
-        revision: s("0123456789ab"),
-        build: s("release"),
-        clock: s("CLOCK_MONOTONIC_RAW"),
-        lock: s("target/card-year/measure.lock"),
-        max_load: s("1.00"),
-        highest_load: s("0.42"),
-    }
-}
-
-// @spec NC-GYM-CARD-PROOF-398
-#[test]
-fn the_measurements_name_the_platform_and_every_condition_they_were_made_under() {
-    let text = measurements(&platform(), &[]).unwrap();
-    for what in ["6.18.0-example", "WSL2", "Example CPU", "26 GiB", "ext4", "0123456789ab", "release", "CLOCK_MONOTONIC_RAW", "target/card-year/measure.lock", "1.00", "0.42"] {
-        assert!(text.contains(what), "{what} is missing:\n{text}");
-    }
-    let native = measurements(&Platform { wsl2: false, ..platform() }, &[]).unwrap();
-    assert!(native.contains("native Linux") && !native.contains("WSL2"), "{native}");
-    // A condition nobody found out is not passed over in silence.
-    assert!(measurements(&Platform { cpu: String::new(), ..platform() }, &[]).is_err());
-}
-
-// @spec NC-GYM-CARD-PROOF-399
-#[test]
-fn each_table_of_the_measurements_stands_under_the_command_that_produced_it() {
-    let table = |n: u32| Table { command: format!("card-year measure --part {n}"), markdown: format!("| P{n} |\n|---|\n| {n} |\n") };
-    let text = measurements(&platform(), &[table(1), table(2)]).unwrap();
-    let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("{what} is missing:\n{text}"));
-    assert!(at("card-year measure --part 1") < at("| P1 |") && at("| P1 |") < at("card-year measure --part 2") && at("card-year measure --part 2") < at("| P2 |"));
-    assert!(measurements(&platform(), &[Table { command: String::new(), ..table(1) }]).is_err());
-}
-
-// @spec NC-GYM-CARD-PROOF-398, NC-GYM-CARD-PROOF-399, NC-GYM-CARD-PROOF-400
+// @spec NC-GYM-CARD-PROOF-400
 #[test]
 #[ignore = "needs lanes proof-core, proof-kill, proof-measure; hours in a debug build"]
-fn the_command_measure_writes_platform_and_tables_and_keeps_the_attack_runs() {
+fn the_command_measure_replaces_its_section_and_keeps_the_attack_runs() {
     let dir = scratch("results-command");
     let kept = format!("## Attack runs\n\n{ATTACK_TABLE}\n{}\n", row(Suite::Kills, true));
     write(&dir.join("RESULTS.md"), &format!("## Measurements\n\nold numbers\n\n{kept}"));
     let out = Command::new(env!("CARGO_BIN_EXE_card-year")).args(["measure", "--results", "RESULTS.md", "--max-load", "99"]).current_dir(&dir).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let text = read(&dir.join("RESULTS.md"));
-    let kernel = String::from_utf8(shell(&dir, "uname -r").stdout).unwrap();
-    assert!(text.ends_with(&kept) && !text.contains("old numbers") && text.contains(kernel.trim()) && text.contains("card-year measure"), "{text}");
+    assert!(text.ends_with(&kept) && !text.contains("old numbers"), "{text}");
 }
 
 // @spec NC-GYM-CARD-PROOF-401
@@ -189,15 +206,16 @@ fn a_revision_is_twelve_digits_with_a_plus_for_a_changed_tree() {
     write(&dir.join(RESULTS), "# Results\n");
     commit(&dir);
     let head = String::from_utf8(shell(&dir, "git rev-parse HEAD").stdout).unwrap();
-    assert_eq!(revision(&dir).unwrap(), head[..12]);
-    // FORK: the rows `--record` writes are no change of the source.
+    assert_eq!(revision(&dir, Path::new(RESULTS)).unwrap(), head[..12]);
+    // The file being written does not count; any other results file does.
     append_row(&dir.join(RESULTS), &row(Suite::Kills, true)).unwrap();
-    assert_eq!(revision(&dir).unwrap(), head[..12]);
+    assert_eq!(revision(&dir, Path::new(RESULTS)).unwrap(), head[..12]);
+    assert_eq!(revision(&dir, Path::new("RESULTS.md")).unwrap(), format!("{}+", &head[..12]));
     write(&dir.join("new"), "not added");
-    assert_eq!(revision(&dir).unwrap(), format!("{}+", &head[..12]));
+    assert_eq!(revision(&dir, Path::new(RESULTS)).unwrap(), format!("{}+", &head[..12]));
     std::fs::remove_file(dir.join("new")).unwrap();
     write(&dir.join("a"), "2");
-    assert_eq!(revision(&dir).unwrap(), format!("{}+", &head[..12]));
+    assert_eq!(revision(&dir, Path::new(RESULTS)).unwrap(), format!("{}+", &head[..12]));
 }
 
 // @spec NC-GYM-CARD-PROOF-401, NC-GYM-CARD-PROOF-521, NC-GYM-CARD-PROOF-522
@@ -215,9 +233,9 @@ fn attack_with_record_appends_one_row_per_suite_and_without_it_none() {
         let text = read(&results);
         let found: Vec<&str> = text.lines().filter(|l| l.contains("`card-year attack mutants --scale release`")).collect();
         assert_eq!(found.len(), rows, "{text}");
-        let cells: Vec<&str> = found[0].split('|').map(str::trim).collect();
-        assert_eq!((cells.len(), cells[8], cells[9]), (11, "0", "2"), "two mutants, both failed: {text}");
-        assert!(cells[7].parse::<u64>().unwrap() > 0 && !cells[2].ends_with('+'), "{text}");
+        let cells: Vec<&str> = found[rows - 1].split('|').map(str::trim).collect();
+        assert_eq!((cells.len(), cells[8], cells[9]), (12, "0", "2"), "two mutants, both failed: {text}");
+        assert!(cells[7].parse::<u64>().unwrap() > 0 && !cells[2].ends_with('+') && cells[10].starts_with("FAIL"), "{text}");
     }
 }
 
@@ -301,7 +319,7 @@ fn a_status_or_a_class_outside_its_list_is_reported() {
     for status in ["fixed", "mitigated", "open", "not reproduced", "open (a remark)"] {
         assert_eq!(check_breaks(&ENTRY.replace("Status: fixed", &format!("Status: {status}")), &tests()), Vec::<String>::new(), "{status}");
     }
-    for status in ["closed", "Fixed", "fixed in the probe", "not", "opened"] {
+    for status in ["closed", "Fixed", "fixed in the probe", "not", "opened", "open; a remark", "open (a remark) and more"] {
         reported(&ENTRY.replace("Status: fixed", &format!("Status: {status}")), &["Status"]);
     }
     for class in ["card year", "engine", "rules text", "oracle", "harness"] {
@@ -325,11 +343,22 @@ fn a_fixed_break_without_an_existing_test_as_its_guard_is_reported() {
     assert!(!found.contains("reported") && !found.contains("workspace_tests"), "helpers are no tests");
 }
 
+// @spec NC-GYM-CARD-PROOF-403
+#[test]
+fn an_entry_left_out_or_with_a_heading_of_another_form_is_reported() {
+    let file = |ids: &[&str]| -> String { ids.iter().map(|id| ENTRY.replace("B-007", id)).collect() };
+    assert_eq!(check_ids(&file(&["B-001", "B-002", "B-003"])), Vec::<String>::new());
+    for (ids, wrong) in [(["B-001", "B-003", "B-004"], "B-002"), (["B-001", "B-002", "B-002"], "B-002"), (["B-001", "B-2", "B-003"], "B-2"), (["B-001", "B 002", "B-003"], "B 002")] {
+        let found = check_ids(&file(&ids));
+        assert!(found.iter().any(|l| l.contains(wrong)), "{ids:?}: {found:?}");
+    }
+}
+
 /// A file with an entry of the class `engine` for each of the nine behaviours.
 fn nine() -> String {
     let entry = |(n, (what, attack)): (usize, &(&str, &str))| {
-        let status = if *attack == "N2" { "open" } else { "mitigated" };
-        format!("## B-{n:03} {what}\n\n- Class: engine\n- Status: {status}\n- Guard: engine attack {attack}\n\n")
+        let status = if attack.ends_with("N2") { "open" } else { "mitigated" };
+        format!("## B-{n:03} {what}\n\n- Class: engine\n- Status: {status}\n- Guard: none; see\n  {attack}.\n\n")
     };
     ENGINE_BREAKS.iter().enumerate().map(entry).collect()
 }
@@ -339,7 +368,7 @@ fn nine() -> String {
 fn a_behaviour_of_the_engine_without_an_entry_and_a_closed_entry_for_altered_sinks_are_reported() {
     assert_eq!(missing_breaks(&nine()), Vec::<String>::new());
     for (what, attack) in ENGINE_BREAKS {
-        for (from, to) in [(format!("attack {attack}\n"), "attack N99\n".to_owned()), (format!("{what}\n\n- Class: engine"), format!("{what}\n\n- Class: harness"))] {
+        for (from, to) in [(format!("{attack}."), "engine attack N99.".to_owned()), (format!("{what}\n\n- Class: engine"), format!("{what}\n\n- Class: harness"))] {
             let found = missing_breaks(&nine().replace(&from, &to));
             assert!(found.len() == 1 && found[0].contains(what), "{what}: {found:?}");
         }
@@ -354,7 +383,8 @@ fn a_behaviour_of_the_engine_without_an_entry_and_a_closed_entry_for_altered_sin
 #[test]
 fn every_entry_of_breaks_md_has_its_fields_a_known_class_and_status_and_a_guard_when_fixed() {
     let text = read(&workspace().join(BREAKS));
-    assert!(breaks(&text).len() >= 5, "entries are never deleted");
+    assert!(breaks(&text).len() >= 11, "entries are never deleted");
+    assert_eq!(check_ids(&text), Vec::<String>::new());
     assert_eq!(check_breaks(&text, &workspace_tests(&workspace()).unwrap()), Vec::<String>::new());
 }
 

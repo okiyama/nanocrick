@@ -9,7 +9,7 @@ use nc_gym_card::proof::{external, ProofError, Scale, Suite, SuiteContext};
 use nc_gym_card::run::files;
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
@@ -197,6 +197,8 @@ fn the_delays_of_a_seed_repeat_and_lie_below_the_length_of_the_uninterrupted_run
     // They cover the run: some fall into each tenth of it.
     let tenths: BTreeSet<u128> = delays.iter().map(|d| d.as_nanos() * 10 / wall.as_nanos()).collect();
     assert_eq!(tenths, (0..10).collect());
+    // A run too short to be measured is killed at once, and nothing divides by its length.
+    assert_eq!(Delays::new(7, Duration::ZERO).next(), Some(Duration::ZERO));
     // The run uses them, in order, and none for the last life.
     let (_, script) = run(&[Commits(1), TooLate], Fault::None);
     assert_eq!(script.delays, Delays::new(case().seed, reference().wall).take(script.delays.len()).collect::<Vec<_>>());
@@ -371,6 +373,20 @@ fn the_directory_of_a_failed_run_is_kept_and_that_of_a_passed_one_is_not() {
     assert!(results[1].failures.iter().any(|f| f.contains(&kept)), "a failure names the kept directory: {:?}", results[1].failures);
 }
 
+// @spec NC-GYM-CARD-PROOF-369
+#[test]
+fn the_directory_of_a_run_that_an_error_ended_is_kept() {
+    let scratch = scratch("external-error");
+    let mut kept = PathBuf::new();
+    let error = run_all(&cases(Scale::Fast), &scratch, &mut |_, dir| {
+        write(&dir.join("evidence"), "kept");
+        kept = dir.to_owned();
+        Err(ProofError::new(74, "an image cannot be read"))
+    });
+    assert_eq!(error.unwrap_err().exit, 74);
+    assert!(kept.join("evidence").exists());
+}
+
 /// Lives that notice when two of them, or two runs, overlap.
 struct Alone<'a> {
     script: Script,
@@ -422,34 +438,32 @@ fn the_runs_and_their_lives_follow_one_another_on_one_thread() {
 
 // ---- Real processes -----------------------------------------------------------------------------
 
-/// Waits until `path` exists, at most ten seconds.
-fn appears(path: &Path) -> bool {
-    (0..1_000).any(|_| path.exists() || {
-        std::thread::sleep(Duration::from_millis(10));
-        false
-    })
-}
-
-// The child starts a child of its own, which writes a file if it is still alive after the kill.
+// The child starts a child of its own and notes its number.
 // @spec NC-GYM-CARD-PROOF-360
 #[test]
 fn a_kill_from_outside_ends_the_whole_process_group_of_a_life_with_signal_9() {
     let dir = scratch("external-group");
     let mut life = Command::new("sh");
-    life.arg("-c").arg("(sleep 3; echo alive > grandchild) & echo up > started; sleep 60").current_dir(&dir);
-    assert_eq!(kill_life(&mut life, Duration::from_millis(1_000)).unwrap(), Ending::Killed);
-    assert!(appears(&dir.join("started")), "the life never ran");
-    std::thread::sleep(Duration::from_millis(3_500));
-    assert!(!dir.join("grandchild").exists(), "a process of the group outlived the kill");
+    life.arg("-c").arg("sleep 60 & echo $! > pid; wait").current_dir(&dir);
+    assert_eq!(kill_life(&mut life, Duration::from_secs(3)).unwrap(), Ending::Killed);
+    let pid = super::read(&dir.join("pid"));
+    // It is gone, or dead and not yet collected by its new parent.
+    let gone = || std::fs::read_to_string(format!("/proc/{}/stat", pid.trim())).map_or(true, |stat| stat.contains(") Z "));
+    assert!((0..1_000).any(|_| gone() || {
+        std::thread::sleep(Duration::from_millis(10));
+        false
+    }), "process {pid} of the group outlived the kill");
 }
 
 // @spec NC-GYM-CARD-PROOF-361
 #[test]
 fn a_life_that_ended_before_its_kill_is_told_from_one_that_was_killed() {
-    let end = |script: &str| kill_life(Command::new("sh").arg("-c").arg(script), Duration::from_millis(1_500)).unwrap();
+    let end = |script: &str| kill_life(Command::new("sh").arg("-c").arg(script), Duration::from_secs(3)).unwrap();
     assert_eq!(end("exit 0"), Ending::Finished);
     let Ending::Failed(why) = end("echo lost >&2; exit 65") else { panic!("exit 65 is a failure") };
     assert!(why.contains("65") && why.contains("lost"), "{why}");
+    // Dead of a signal, but not of the kill.
+    assert!(matches!(end("kill -SEGV $$"), Ending::Failed(_)));
 }
 
 // @spec NC-GYM-CARD-PROOF-361
@@ -525,6 +539,20 @@ fn the_suite_fails_when_any_of_its_assertions_was_never_evaluated() {
     assert!(!report(Scale::Fast, &[], true).passed(), "no run at all");
 }
 
+// A failed check need not be a failed assertion, and with one case alone no floor would notice.
+// @spec NC-GYM-CARD-PROOF-362, NC-GYM-CARD-PROOF-524
+#[test]
+#[ignore = "needs lanes proof-core, proof-kill"]
+fn a_failure_of_a_run_fails_the_suite_with_floors_and_without() {
+    for floors in [true, false] {
+        assert!(report(Scale::Fast, &right_runs(), floors).passed());
+        let mut results = right_runs();
+        results[1].failures.push("the last life left no line".into());
+        let failed = report(Scale::Fast, &results, floors);
+        assert!(!failed.passed() && failed.cases_failed == 1 && failed.render().contains("the last life left no line"), "{}", failed.render());
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-363, NC-GYM-CARD-PROOF-364, NC-GYM-CARD-PROOF-365
 #[test]
 #[ignore = "needs lane proof-core: rows of external::CONDITIONAL in scale::FLOORS"]
@@ -535,7 +563,7 @@ fn the_table_of_floors_has_a_row_for_each_conditional_assertion_of_the_suite() {
 
 // @spec NC-GYM-CARD-PROOF-524
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, world-mutate"]
+#[ignore = "needs lanes proof-core, proof-kill"]
 fn one_case_alone_runs_alone_and_an_unknown_case_is_a_usage_error() {
     let report = external::external(&context("external-case", Some("dense-2"))).unwrap();
     assert_eq!((report.cases_passed, report.cases_failed), (1, 0), "{}", report.render());
@@ -544,7 +572,7 @@ fn one_case_alone_runs_alone_and_an_unknown_case_is_a_usage_error() {
 
 // @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-363, NC-GYM-CARD-PROOF-364, NC-GYM-CARD-PROOF-365, NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-367
 #[test]
-#[ignore = "needs lanes proof-core, proof-kill, world-mutate; run by hand, since the suite is in no fast tier"]
+#[ignore = "needs lanes proof-core, proof-kill; run by hand, since the suite is in no fast tier"]
 fn the_suite_passes_over_real_processes() {
     let report = external::external(&context("external-suite", None)).unwrap();
     assert!(report.passed(), "{}", report.render());

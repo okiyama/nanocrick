@@ -20,7 +20,7 @@ pub const MARKER: &str = "MUTANT";
 /// What the list has to cover, by the word an entry gives in a line `covers`: the operators, the settlement
 /// sections of the rules and the checks of `run` (PROOF-378), the harness (PROOF-379), and the two blind
 /// spots (PROOF-380, PROOF-381); and the digest.
-// FORK: "each check of `card-year run` in §2.2" is read as its refusals and expected values as well as the five of step 4.
+/// The checks of `run` are its refusals and expected values as well as those made once `start` has returned.
 pub const REQUIRED: [&str; 27] = [
     "card.edge",
     "card.network",
@@ -67,8 +67,8 @@ pub struct NamedTest {
 pub struct Mutant {
     /// The id, `M-…`.
     pub id: String,
-    /// What it covers: words of [`REQUIRED`].
-    pub covers: Vec<String>,
+    /// What it covers: one word of [`REQUIRED`]. An entry stands for one thing, so that each has a mutant of its own.
+    pub covers: String,
     /// The file, from the workspace root.
     pub file: String,
     /// The test expected to fail.
@@ -85,7 +85,7 @@ pub struct Mutant {
 ///
 /// ```text
 /// mutant M-<name>
-/// covers <word> …
+/// covers <word>
 /// file <path>
 /// test <package> <target> <name>
 /// silent <package> <target> <name>        optional
@@ -108,7 +108,8 @@ pub fn uncovered(list: &[Mutant]) -> Vec<String> {
     todo!()
 }
 
-/// Copies the workspace without `.git` and `target`; an earlier copy is removed first, its `target` kept.
+/// Copies the workspace without `.git` and `target`. An earlier copy is removed first with everything it built:
+/// a program left in its `target` could hold the last run's mutant.
 pub fn copy_workspace(from: &Path, to: &Path) -> Result<(), ProofError> {
     let _ = (from, to);
     todo!()
@@ -119,11 +120,11 @@ pub fn copy_workspace(from: &Path, to: &Path) -> Result<(), ProofError> {
 pub enum TestEnd {
     /// At least one test ran and none failed.
     Passed,
-    /// The tests that failed.
+    /// The tests that failed; none when a test had started and its process died.
     Failed(Vec<String>),
     /// The time limit ended it.
     TimedOut,
-    /// No test ran: none has that name, or it is ignored.
+    /// No test ran: none has that name, it is ignored, or Cargo ended before it started one.
     NothingRan,
 }
 
@@ -150,6 +151,13 @@ pub struct ProcessCargo {
     pub named_limit: Duration,
     /// The time limit of the fast tier.
     pub tier_limit: Duration,
+}
+
+impl ProcessCargo {
+    /// The Cargo of the environment, with the limits of the suite.
+    pub fn from_env() -> ProcessCargo {
+        todo!()
+    }
 }
 
 impl Cargo for ProcessCargo {
