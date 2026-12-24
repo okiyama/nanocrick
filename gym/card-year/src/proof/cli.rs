@@ -23,6 +23,12 @@ pub fn dispatch(command: Command) -> i32 {
     todo!()
 }
 
+/// The line that ends stderr when an error ended a command: code name and message on one line (§2; PROOF-016, PROOF-485).
+pub fn error_line(error: &ProofError) -> String {
+    let _ = error;
+    todo!()
+}
+
 /// All of `src/main.rs`: parse, dispatch, exit code.
 pub fn main() -> i32 {
     todo!()

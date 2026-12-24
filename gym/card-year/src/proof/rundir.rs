@@ -77,6 +77,35 @@ pub fn remove_results(dir: &Path) -> Result<(), ProofError> {
     todo!()
 }
 
+/// The file operations of [`remove_results`], so that a test can record their order.
+pub trait DirOps {
+    /// Removes a file, or a directory with all it holds. A path that does not exist is no error.
+    fn remove(&mut self, path: &Path) -> std::io::Result<()>;
+    /// Makes the entries of a directory durable.
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()>;
+}
+
+/// [`DirOps`] over the file system.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OsDir;
+
+impl DirOps for OsDir {
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        let _ = path;
+        todo!()
+    }
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
+        let _ = dir;
+        todo!()
+    }
+}
+
+/// [`remove_results`] through the given operations.
+pub fn remove_results_with(dir: &Path, ops: &mut dyn DirOps) -> Result<(), ProofError> {
+    let _ = (dir, ops);
+    todo!()
+}
+
 /// A run directory over the same stream: the ingress as a hard link, the manifest as a copy (§2.1).
 pub fn link_stream(from: &Path, to: &Path) -> Result<(), ProofError> {
     let _ = (from, to);
