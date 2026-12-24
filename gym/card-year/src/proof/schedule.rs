@@ -4,6 +4,7 @@
 
 use super::epochs::EpochLine;
 use super::life::Evidence;
+use super::parent::LifeRecord;
 use super::plan::{Kill, KillClass, Plan};
 use super::ProofError;
 
@@ -31,6 +32,12 @@ pub fn plan(seed: u64, kills: u32, life: u64, survivor: u64, timeline: &Timeline
     todo!()
 }
 
+/// [`plan`] from given draws: `kills_left` counts the life being planned, and 0 gives the finishing life.
+pub fn plan_from_draws(draws: &[u64; 11], kills_left: u64, survivor: u64, timeline: &Timeline) -> (Plan, KillClass) {
+    let _ = (draws, kills_left, survivor, timeline);
+    todo!()
+}
+
 /// The three ways an epoch is committed (§5.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CommitKind {
@@ -45,6 +52,36 @@ pub enum CommitKind {
 /// How the commit of `target` is made in a life that started from `survivor`, both positions in the barrier list (§5.3).
 pub fn commit_kind(survivor: u64, target: u64) -> CommitKind {
     let _ = (survivor, target);
+    todo!()
+}
+
+/// The name an evidence file gives the `sync_data` after the header write of a commit in place, the call that closes the commit.
+// FORK: the design gives both `sync_data` calls of a commit in place one name, and they have different survivors.
+pub const CLOSING_SYNC: &str = "sync_header";
+
+/// Bytes that a write named `call` of `length` bytes puts into the file under the drawn cut `d3`; `None` when the
+/// write is whole (§5.3, *The cut*; PROOF-096, PROOF-097). The probe and the parent both resolve a cut here.
+pub fn drawn_cut(d3: u64, call: &str, length: u64) -> Option<u64> {
+    let _ = (d3, call, length);
+    todo!()
+}
+
+/// The plan as the kill list prints it: a drawn cut in bytes, and `after` for an index past the last call (§5.4;
+/// PROOF-122, PROOF-483).
+pub fn resolved(plan: &Plan, evidence: Option<&Evidence>) -> Plan {
+    let _ = (plan, evidence);
+    todo!()
+}
+
+/// The kill list: one line for each life in order, each with its LF (§5.4; PROOF-118, PROOF-120, PROOF-121, PROOF-453).
+pub fn kill_list(lives: &[LifeRecord]) -> String {
+    let _ = lives;
+    todo!()
+}
+
+/// Explicit plans, with a finishing life after them when the last is not `finish` (§5.4; PROOF-124).
+pub fn with_finish(plans: Vec<Plan>) -> Vec<Plan> {
+    let _ = plans;
     todo!()
 }
 
