@@ -11,6 +11,7 @@ use super::predict::{self, read_error, Barrier, PaymentModel, Prediction, STATUS
 use super::{ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{error::IMAGE_FOREIGN, files, run_constants, Topology};
 use crate::wire::record::{describe, from_bytes};
+use crate::world::mutation_kinds;
 use crate::wire::{byte_name, ByteName, RunConstants, SlotId, PROFILE_ID};
 use nanocrick::abi::status;
 use nanocrick::{SavepointHeader, WireRecord};
@@ -465,23 +466,33 @@ struct Expected {
     dlq: Vec<u8>,
 }
 
+/// A passed record as egress holds it: an alert with a new CRC.
+fn egress_form(model: &dyn PaymentModel, record: &[u8; 128]) -> [u8; 128] {
+    let mut out = *record;
+    out[STATUS] = status::ALERT;
+    let crc = model.record_crc(&out);
+    out[40..44].copy_from_slice(&crc.to_le_bytes());
+    out
+}
+
+/// A rejected record as the dead letters hold it.
+fn dead_letter_form(record: &[u8; 128], dead: nc_gym_card_oracle::DeadLetter) -> [u8; 128] {
+    let mut out = *record;
+    out[45] = dead.op_index;
+    out[46..48].copy_from_slice(&dead.reason.to_le_bytes());
+    out
+}
+
 impl Expected {
     /// Takes the next record; whether it is a barrier. The output forms are those of `rules-design.md` §3.5.
     // @spec NC-GYM-CARD-PROOF-217, NC-GYM-CARD-PROOF-469
     fn push(&mut self, model: &mut dyn PaymentModel, ended: &mut bool, record: &[u8; 128]) -> bool {
         let outcome = self.prediction.push(model, ended, record);
         if outcome.egress {
-            let mut out = *record;
-            out[STATUS] = status::ALERT;
-            let crc = model.record_crc(&out);
-            out[40..44].copy_from_slice(&crc.to_le_bytes());
-            self.egress.extend_from_slice(&out);
+            self.egress.extend_from_slice(&egress_form(model, record));
         }
         if let Some(dead) = outcome.dead_letter {
-            let mut out = *record;
-            out[45] = dead.op_index;
-            out[46..48].copy_from_slice(&dead.reason.to_le_bytes());
-            self.dlq.extend_from_slice(&out);
+            self.dlq.extend_from_slice(&dead_letter_form(record, dead));
         }
         if outcome.checkpoint {
             let barrier = *self.prediction.barriers.last().expect("the barrier just entered");
@@ -717,6 +728,25 @@ pub fn cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
     cases
 }
 
+/// The cases over the fixtures of rules version 2 at a scale. `hostile_kinds` is [`hostile_payment_kinds`].
+pub fn payment_fixture_cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
+    let case = |id: String, fixture: &str, seed| OracleCase { id, fixture: fixture.to_owned(), seed, epochs: EpochSelection::All };
+    let mut cases: Vec<OracleCase> = ["payments", "hostile-payments"].map(|name| case(name.to_owned(), name, None)).into();
+    if scale != Scale::Fast {
+        cases.extend(hostile_kinds.iter().map(|name| case(name.clone(), name, None)));
+    }
+    if scale == Scale::Long {
+        cases.extend(FURTHER_SEEDS.map(|seed| case(format!("payments-seed-{seed}"), "payments", Some(seed))));
+    }
+    cases
+}
+
+/// The fixtures `hostile-payments-<kind>`: one for each mutation kind that only rules version 2 has.
+pub fn hostile_payment_kinds() -> Vec<String> {
+    let before = mutation_kinds(1);
+    mutation_kinds(2).iter().filter(|kind| !before.contains(kind)).map(|kind| format!("hostile-payments-{kind}")).collect()
+}
+
 /// The seeds of the ten further streams of the long scale (PROOF-236).
 const FURTHER_SEEDS: [u64; 10] = [9_001, 9_002, 9_003, 9_004, 9_005, 9_006, 9_007, 9_008, 9_009, 9_010];
 
@@ -724,8 +754,8 @@ const FURTHER_SEEDS: [u64; 10] = [9_001, 9_002, 9_003, 9_004, 9_005, 9_006, 9_00
 const AGREES: &str = "engine and oracle agree at every requested barrier and in both sinks";
 
 /// A failure of a case, with the command that runs it alone.
-fn failure(scale: Scale, case: &OracleCase, what: &str) -> String {
-    format!("case {}: {what}; again: card-year attack oracle --scale {} --case {}", case.id, scale.name(), case.id)
+fn failure(scale: Scale, id: &str, what: &str) -> String {
+    format!("case {}: {what}; again: card-year attack oracle --scale {} --case {}", id, scale.name(), id)
 }
 
 /// Enters the result of one case in the suite's report and raises the floor of the assertion by that case. A
@@ -742,14 +772,24 @@ pub fn judge(report: &mut SuiteReport, case: &OracleCase, comparison: &Compariso
             None if !comparison.not_committed.is_empty() => format!("not committed: epochs {}", list(&comparison.not_committed, usize::MAX)),
             None => "nothing was compared".into(),
         };
-        failure(scale, case, &what)
+        failure(scale, &case.id, &what)
     });
 }
 
 /// `attack oracle` (PROOF-231 to PROOF-236).
 // @spec NC-GYM-CARD-PROOF-231, NC-GYM-CARD-PROOF-232, NC-GYM-CARD-PROOF-233, NC-GYM-CARD-PROOF-234, NC-GYM-CARD-PROOF-235, NC-GYM-CARD-PROOF-236
 pub fn oracle(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
-    oracle_with(context, cases(context.scale, &fixtures::hostile_kinds()), &|case| run_case(context, case))
+    let edges = |context| payments::attack(context, &payments::CardYear { binary: context.binary.clone(), scratch: context.scratch.clone() });
+    if context.case.as_ref().is_some_and(|id| payments::case_ids().contains(id)) {
+        return edges(context);
+    }
+    let mut cases = cases(context.scale, &fixtures::hostile_kinds());
+    cases.extend(payment_fixture_cases(context.scale, &hostile_payment_kinds()));
+    let mut report = oracle_with(context, cases, &|case| run_case(context, case))?;
+    if context.case.is_none() {
+        report.merge(edges(context)?);
+    }
+    Ok(report)
 }
 
 /// What a case gives: its comparison and the text of it.
@@ -779,7 +819,7 @@ fn oracle_with(context: &SuiteContext, mut cases: Vec<OracleCase>, run: &(dyn Fn
             }
             Err(e) => {
                 report.cases_failed += 1;
-                report.failures.push(failure(report.scale, &case, &e.to_string()));
+                report.failures.push(failure(report.scale, &case.id, &e.to_string()));
             }
         }
     }
@@ -831,6 +871,7 @@ impl Subject for InMemory {
     }
 }
 
+pub mod payments;
 #[cfg(test)]
 pub(crate) mod fakes;
 #[cfg(test)]

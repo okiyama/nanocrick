@@ -603,10 +603,9 @@ fn check_judges_a_version_2_run_by_v19_to_v23_and_an_image_alone_by_v19_and_v20(
 
 // @spec NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-644
 #[test]
-#[ignore = "needs lanes world-mutate and proof-fixtures (the fixtures payments and hostile-payments)"]
 fn the_suite_invariants_evaluates_v19_to_v23_over_the_payment_fixtures() {
     for id in ["payments", "hostile-payments"] {
-        let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch(id), case: Some(id.to_owned()) };
+        let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch(&format!("suite-{id}")), case: Some(id.to_owned()) };
         let report = invariants(&context).unwrap();
         assert!(report.passed(), "{}", report.render());
         let count = |name: &str| report.assertions.get(&format!("{id}: {name}")).map_or(0, |a| a.evaluated);
