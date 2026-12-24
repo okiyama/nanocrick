@@ -1,27 +1,44 @@
 // lane: run-assemble
 //! From a parsed manifest to the run tag and the run constants (`engine-design.md` §5.1, §5.2).
 
-use crate::wire::RunConstants;
+use super::error::{refusal, MANIFEST};
+use crate::wire::{RunConstants, RunParams};
 use crate::world::Manifest;
 use nanocrick::NcError;
 
 /// `RUN_TAG` of a stream identity: its first 8 bytes as a little-endian `u64`, 0 replaced by 1 (§5.2; RUN-005, RUN-006).
+// @spec NC-GYM-CARD-ENGINE-RUN-005, NC-GYM-CARD-ENGINE-RUN-006
 pub fn tag_of_identity(identity: &[u8; 32]) -> u64 {
-    let _ = identity;
-    todo!()
+    let [a, b, c, d, e, f, g, h, ..] = *identity;
+    match u64::from_le_bytes([a, b, c, d, e, f, g, h]) {
+        0 => 1,
+        tag => tag,
+    }
 }
 
 /// `RUN_TAG` of a manifest: [`tag_of_identity`] of `Manifest::identity` (§5.2; RUN-005).
 pub fn run_tag(manifest: &Manifest) -> u64 {
-    let _ = manifest;
-    todo!()
+    tag_of_identity(&manifest.identity())
 }
 
 /// The run constants of a manifest, the one source of `A`, `START_DAY`, `DAYS`, `N`, `I`, `C`, `slot_count`
 /// and `RUN_TAG` (§5.1; RUN-002, RUN-003, RUN-098). They come from the parameters; the manifest's lines
 /// `statements_per_account` and `slot_count` are not read. Fails with `CARD-E-MANIFEST` for parameters the
 /// rules refuse, which no manifest returned by the world leaf's reader holds.
+// @spec NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098
 pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
-    let _ = manifest;
-    todo!()
+    let world = &manifest.params;
+    let params = RunParams {
+        accounts: world.accounts,
+        start_day: world.start_date,
+        days: world.days(),
+        approvals: world.approvals_per_account,
+        issuers: world.issuers,
+        run_tag: run_tag(manifest),
+    };
+    RunConstants::new(&params).map_err(|e| refusal(MANIFEST, e.message))
 }
+
+#[cfg(test)]
+#[path = "constants_tests.rs"]
+mod tests;

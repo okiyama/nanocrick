@@ -27,6 +27,13 @@ pub struct Options {
     pub stop_at_epoch: Option<u64>,
 }
 
+impl Options {
+    /// Step 2 of §5.4 alone: the ranges of the options. Touches nothing.
+    pub fn validate(&self) -> Result<(), NcError> {
+        todo!()
+    }
+}
+
 /// The caller's wrappers around the file seams and the handler (§5.1; RUN-069, RUN-070, RUN-120 to RUN-123).
 /// `start` calls each method once, in the order `source`, `egress`, `dlq`, `storage`, `tick`.
 pub trait Wrappers {
