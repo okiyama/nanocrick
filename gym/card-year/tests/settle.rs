@@ -1246,52 +1246,91 @@ fn a_handler_that_has_settled_other_tables_leaves_what_a_new_one_leaves() {
     }
 }
 
-/// The words of every source file of the module `settle`, line comments left out, and the text they are from.
-fn handler_source() -> (Vec<String>, String) {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/settle");
+/// A source file without its line comments.
+fn code_of(path: &std::path::Path) -> String {
+    let source = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    source.lines().map(|line| line.split("//").next().unwrap_or("").to_string() + "\n").collect()
+}
+
+/// The code of the module `settle`, its unit tests left out, and of the file of the noted slots.
+fn handler_source() -> [String; 2] {
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut text = String::new();
-    for entry in std::fs::read_dir(dir).expect("the module's directory") {
+    for entry in std::fs::read_dir(src.join("settle")).expect("the module's directory") {
         let path = entry.expect("a directory entry").path();
         assert_eq!(path.extension().and_then(|e| e.to_str()), Some("rs"), "{} is scanned too", path.display());
-        for line in std::fs::read_to_string(&path).expect("a source file").lines() {
-            text.push_str(line.split("//").next().unwrap_or(""));
-            text.push('\n');
+        if !path.ends_with("tests.rs") {
+            text += &code_of(&path);
         }
     }
     assert!(text.contains("impl TickHandler for Settlement"), "the scan reads the handler");
-    let words = text.split(|c: char| !c.is_alphanumeric() && c != '_').map(str::to_string).collect();
-    (words, text)
+    assert!(text.contains("#[cfg(test)]\n#[path = \"tests.rs\"]\nmod tests;"), "the file left out is in no build but that of the tests");
+    let noted = code_of(&src.join("run/assemble/addressed.rs"));
+    assert!(noted.contains("impl Visits") && noted.contains("for Noting<S>"), "the scan reads both sides of the queue");
+    [text, noted]
 }
 
-fn assert_names_none_of(forbidden: &[&str]) {
-    let (words, _) = handler_source();
-    for word in forbidden {
-        assert!(!words.iter().any(|w| w == word), "the module names `{word}`");
+fn assert_names_none_of(texts: &[String], forbidden: &[&str]) {
+    for word in texts.iter().flat_map(|t| t.split(|c: char| !c.is_alphanumeric() && c != '_')) {
+        assert!(!forbidden.contains(&word), "the source names `{word}`");
     }
 }
 
 // @spec NC-GYM-CARD-ENGINE-TICK-008, NC-GYM-CARD-ENGINE-TICK-009
 #[test]
 fn the_source_of_the_handler_names_no_clock_and_no_io() {
-    assert_names_none_of(&["time", "clock", "cadence", "MonotonicClock", "thread", "fs", "net", "io", "process", "env", "os"]);
-    assert_names_none_of(&["print", "println", "eprint", "eprintln", "dbg", "File", "FileSink", "FileSource", "savepoint"]);
+    let texts = handler_source();
+    assert_names_none_of(&texts, &["time", "clock", "cadence", "MonotonicClock", "thread", "fs", "net", "io", "process", "env", "os"]);
+    assert_names_none_of(&texts, &["print", "println", "eprint", "eprintln", "dbg", "File", "FileSink", "FileSource", "savepoint"]);
 }
 
-/// Part of TICK-013: words that allocate, in every file of the module. It does not see an allocation inside a
-/// function of another module; only a counting allocator would.
-// @spec NC-GYM-CARD-ENGINE-TICK-013
+/// Part of TICK-013 and SETTLE-079: words that allocate, in every file of the module and in that of the noted slots.
+/// The latter makes two buffers and the queue they share, once; these places are named here, and so are those that name
+/// a type and allocate nothing. The scan does not see an allocation inside a function of another module, nor a buffer
+/// that grows; the buffers have a test of their own beside them.
+// @spec NC-GYM-CARD-ENGINE-TICK-013, NC-GYM-CARD-ENGINE-SETTLE-079
 #[test]
-fn the_source_of_the_handler_names_nothing_that_allocates() {
-    assert_names_none_of(&["Vec", "vec", "Box", "Rc", "Arc", "String", "Cow", "PathBuf", "VecDeque", "BinaryHeap", "LinkedList", "BTreeMap", "BTreeSet"]);
-    assert_names_none_of(&["format", "collect", "to_vec", "to_owned", "to_string", "clone", "concat", "join", "repeat", "sort", "into", "describe", "format_date"]);
-    let (_, text) = handler_source();
-    assert!(!text.contains("StateTable::new"), "the handler makes no second table");
+fn the_source_of_the_handler_names_nothing_that_allocates_but_the_two_buffers_and_their_queue() {
+    let [handler, mut noted] = handler_source();
+    for (allowed, times) in [
+        // The allocations, all in `note`.
+        ("let slots = Vec::with_capacity(CAPACITY);", 1),
+        ("listed: Vec::with_capacity(CAPACITY),", 1),
+        ("let queue = Arc::new(Mutex::new(Queue {", 1),
+        // A second handle to the queue, and a list without memory.
+        ("queue: queue.clone()", 1),
+        ("listed: Vec::new(),", 1),
+        // Types.
+        ("Arc<Mutex<Queue>>", 2),
+        ("Vec<u32>", 3),
+        ("use std::sync::{Arc,", 1),
+    ] {
+        assert_eq!(noted.matches(allowed).count(), times, "`{allowed}`");
+        noted = noted.replace(allowed, "");
+    }
+    assert!(!handler.contains("StateTable::new"), "the handler makes no second table");
+    let texts = [handler, noted];
+    assert_names_none_of(&texts, &["Vec", "vec", "Box", "Rc", "Arc", "String", "Cow", "PathBuf", "VecDeque", "BinaryHeap", "LinkedList", "BTreeMap", "BTreeSet"]);
+    assert_names_none_of(&texts, &["format", "collect", "to_vec", "to_owned", "to_string", "clone", "concat", "join", "repeat", "sort", "into", "describe", "format_date"]);
 }
 
-// @spec NC-GYM-CARD-ENGINE-TICK-011, NC-GYM-CARD-ENGINE-TICK-012
+/// The bounds stand before the first check of a debug build and under no condition; one constant switches the two checks
+/// on the index, and nothing else depends on the build.
+// @spec NC-GYM-CARD-ENGINE-TICK-011, NC-GYM-CARD-ENGINE-TICK-012, NC-GYM-CARD-ENGINE-SETTLE-076
 #[test]
-fn the_handler_asserts_nothing_in_debug_builds_only() {
-    assert_names_none_of(&["debug_assert", "debug_assert_eq", "debug_assert_ne", "debug_assertions"]);
+fn the_handler_asserts_its_bounds_in_every_build_and_only_the_two_checks_on_the_index_in_debug_builds() {
+    let texts = handler_source();
+    assert_names_none_of(&texts, &["debug_assert", "debug_assert_eq", "debug_assert_ne"]);
+    let [handler, noted] = texts;
+    assert_eq!(handler.matches("debug_assertions").count(), 0);
+    assert_eq!(noted.matches("debug_assertions").count(), 1);
+    assert!(noted.contains("pub const COMPARED_WITH_THE_SCAN: bool = cfg!(debug_assertions);"));
+    // The import and the two uses.
+    assert_eq!(handler.matches("COMPARED_WITH_THE_SCAN").count(), 3);
+    let first = "        self.assert_bounds();\n        if let (true, Some(listed)) = (COMPARED_WITH_THE_SCAN, listed) {\n            self.assert_listed(listed);\n        }\n";
+    let second = "        if COMPARED_WITH_THE_SCAN && listed.is_some() {\n            self.assert_none_left_due();\n        }\n        settled\n    }";
+    assert!(handler.contains(first), "the bounds and the check before the first write");
+    assert!(handler.contains(second), "the check after the visits, at the end of the step");
 }
 
 // @spec NC-GYM-CARD-ENGINE-TICK-016

@@ -99,7 +99,11 @@ fn a_step_visits_the_windows_and_the_addressed_approvals_each_once_and_no_others
     // Requests 0 to 2 of account 1 are the window; the record of request 1 lies in it. The clearing of account 2 is
     // offered twice and lies outside every window, as does the last approval of the table.
     let of = |a, n| leg(&p.r, a, n, 700);
+    // The clearing of account 0 is refused by the host. It is noted like any other and changes nothing.
+    let mut refused = of(0, 7).clearing();
+    refused.record_crc32 ^= 1;
     let records = vec![
+        refused,
         of(1, 0).auth_decide(),
         of(1, 1).auth_record(),
         of(2, 40).clearing(),
@@ -116,12 +120,12 @@ fn a_step_visits_the_windows_and_the_addressed_approvals_each_once_and_no_others
         r.decide(1, 2, response::DECLINED_FUNDS, 700);
         r.record(2, 49, 700);
     });
-    assert_eq!(p.tick(at(JAN_1, 3)), 5);
+    assert_eq!(p.tick(at(JAN_1, 3)), 6);
     assert_eq!(p.r.get(p.r.approval(2, 40), "state"), state::CLEARED.into());
-    // The pull may hold legs that stand after the TICK, so its three slots are read again until a later pull.
-    assert_eq!(p.tick(at(JAN_1, 4)), 3);
+    // The pull may hold legs that stand after the TICK, so its four slots are read again until a later pull.
+    assert_eq!(p.tick(at(JAN_1, 4)), 4);
     p.pull(vec![]);
-    assert_eq!(p.tick(at(JAN_1, 5)), 3);
+    assert_eq!(p.tick(at(JAN_1, 5)), 4);
     assert_eq!(p.tick(at(JAN_1, 6)), 0);
 }
 
@@ -473,7 +477,7 @@ fn run_with(r: &Run, sim: &SimWorld, records: &[WireRecord], epochs: Vec<u64>, n
 const SHAPES: [(&[usize], usize, usize); 7] =
     [(&[3], 4_096, 1_024), (&[3], 1, 1), (&[2, 1], 7, 1), (&[2, 1], 4_096, 1_024), (&[1, 1, 1], 1, 1), (&[1, 1, 1], 7, 1_024), (&[1, 1, 1], 4_096, 1)];
 
-// @spec NC-GYM-CARD-ENGINE-SETTLE-071, NC-GYM-CARD-ENGINE-SETTLE-077
+// @spec NC-GYM-CARD-ENGINE-SETTLE-071, NC-GYM-CARD-ENGINE-SETTLE-077, NC-GYM-CARD-ENGINE-TICK-005, NC-GYM-CARD-ENGINE-TICK-007
 #[test]
 fn over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan() {
     for version in [1, 2] {
