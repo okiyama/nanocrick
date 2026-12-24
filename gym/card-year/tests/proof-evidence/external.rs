@@ -2,7 +2,7 @@
 //! `attack external`: the rules of a run over lives that a table scripts, then real processes.
 
 use super::{scratch, write};
-use nc_gym_card::proof::epochs::{EpochLine, Epochs, LifeLine, Mark};
+use nc_gym_card::proof::epochs::{EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
 use nc_gym_card::proof::external::*;
 use nc_gym_card::proof::scale::FLOORS;
 use nc_gym_card::proof::{external, ProofError, Scale, Suite, SuiteContext};
@@ -16,7 +16,9 @@ use std::time::Duration;
 const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 
 /// The barrier list of the scripted stream; a mutated stream has gaps in its epoch ids.
-const IDS: [u64; 6] = [1, 2, 4, 7, 8, 9];
+const IDS: [u64; 12] = [1, 2, 4, 7, 8, 9, 11, 12, 14, 15, 17, 18];
+/// How many of them a stream like `dense` has.
+const FEW: usize = 6;
 
 fn line(mark: Mark, life: u64, nth: usize) -> EpochLine {
     let n = nth as u64 + 1;
@@ -24,9 +26,14 @@ fn line(mark: Mark, life: u64, nth: usize) -> EpochLine {
 }
 
 fn reference() -> Reference {
+    reference_of(FEW)
+}
+
+/// The uninterrupted run over a stream with this many epochs.
+fn reference_of(length: usize) -> Reference {
     let epochs = Epochs {
         lives: vec![LifeLine { life: 0, epoch_id: 0, ingress: 0 }],
-        epochs: (0..IDS.len()).map(|n| line(Mark::Closed, 0, n)).collect(),
+        epochs: (0..length).map(|n| line(Mark::Closed, 0, n)).collect(),
     };
     Reference { epochs, digest: "ab".repeat(32), wall: Duration::from_millis(80) }
 }
@@ -67,14 +74,28 @@ enum Fault {
     NoLifeLine,
     /// The images cannot be read after the third kill.
     Unreadable,
+    /// No life commits when the kill waits for a commit.
+    NeverCommits,
+    /// A life that finished before its kill has left no line of its restore.
+    LateWithoutLifeLine,
+    /// A restore cut short has emptied the older image file.
+    EmptiesTheOlder,
+    /// A restore cut short has removed the newest image.
+    RemovesTheNewest,
 }
 
 struct Script {
     steps: Vec<Step>,
     next: usize,
     fault: Fault,
+    /// Epochs of the stream.
+    length: usize,
     /// Epochs on disk.
     committed: usize,
+    /// The older image file is empty.
+    emptied: bool,
+    /// Waiting kills asked for.
+    waits: usize,
     epochs: Epochs,
     delays: Vec<Duration>,
     clears: usize,
@@ -84,14 +105,18 @@ struct Script {
 impl Script {
     /// Repeats its steps for as long as it is asked.
     fn new(steps: &[Step], fault: Fault) -> Script {
-        Script { steps: steps.to_vec(), next: 0, fault, committed: 0, epochs: Epochs::default(), delays: vec![], clears: 0, finished: 0 }
+        Script { steps: steps.to_vec(), next: 0, fault, length: FEW, committed: 0, emptied: false, waits: 0, epochs: Epochs::default(), delays: vec![], clears: 0, finished: 0 }
+    }
+    /// The lives over a stream with this many epochs.
+    fn over(self, length: usize) -> Script {
+        Script { length, ..self }
     }
     fn life(&mut self, commits: usize) {
         let life = self.epochs.lives.len() as u64;
         let from = if self.fault == Fault::Replays { 0 } else { self.committed };
         let (epoch_id, ingress) = if from == 0 { (0, 0) } else { (IDS[from - 1], 100 * from as u64) };
         self.epochs.lives.push(LifeLine { life, epoch_id, ingress });
-        let to = (from + commits).min(IDS.len());
+        let to = (from + commits).min(self.length);
         let skipped = usize::from(self.fault == Fault::SkipsAnEpoch && from > 0);
         self.epochs.epochs.extend((from + skipped..to).map(|n| line(Mark::Closed, life, n)));
         self.committed = to.max(self.committed);
@@ -104,13 +129,20 @@ impl Lives for Script {
         let step = self.steps[self.next % self.steps.len()];
         self.next += 1;
         Ok(match step {
-            BeforeRestore => Ending::Killed,
+            BeforeRestore => {
+                self.emptied |= self.fault == Fault::EmptiesTheOlder;
+                if self.fault == Fault::RemovesTheNewest {
+                    self.committed = self.committed.saturating_sub(1);
+                }
+                Ending::Killed
+            }
             Commits(n) => {
                 self.life(n);
                 Ending::Killed
             }
+            TooLate if self.fault == Fault::LateWithoutLifeLine => Ending::Finished,
             TooLate => {
-                self.life(IDS.len());
+                self.life(self.length);
                 Ending::Finished
             }
             Fails => Ending::Failed("exit 65".into()),
@@ -132,6 +164,25 @@ impl Lives for Script {
         state_root[31] ^= off(3) as u8;
         Ok(OnDisk::Image { epoch_id: l.epoch_id, ingress: l.ingress + off(0), egress: l.egress + off(1), dlq: l.dlq + off(2), state_root })
     }
+    fn kill_after_first_commit(&mut self) -> Result<Ending, ProofError> {
+        self.waits += 1;
+        if self.fault == Fault::NeverCommits {
+            self.life(0);
+            return Ok(Ending::Killed);
+        }
+        // A life from the last epoch has nothing left to commit.
+        let ending = if self.committed == self.length { Ending::Finished } else { Ending::Killed };
+        self.life(1);
+        Ok(ending)
+    }
+    /// The epoch `n` is in the file `n % 2`.
+    fn image_files(&mut self) -> Result<[Option<Vec<u8>>; 2], ProofError> {
+        let mut found = [None, None];
+        for n in self.committed.saturating_sub(1).max(1)..=self.committed {
+            found[n % 2] = Some(if self.emptied && n < self.committed { vec![] } else { vec![n as u8; 8] });
+        }
+        Ok(found)
+    }
     fn epochs(&mut self) -> Result<Epochs, ProofError> {
         Ok(self.epochs.clone())
     }
@@ -143,7 +194,7 @@ impl Lives for Script {
     fn finish(&mut self) -> Result<Result<String, String>, ProofError> {
         self.finished += 1;
         if self.fault != Fault::NoLifeLine {
-            self.life(IDS.len());
+            self.life(self.length);
         }
         Ok(match self.fault {
             Fault::NeverEnds => Err("exit 1".into()),
@@ -175,15 +226,20 @@ fn failed(result: &RunResult) -> BTreeSet<&'static str> {
 
 // ---- The plan of the suite ----------------------------------------------------------------------
 
-// @spec NC-GYM-CARD-PROOF-359
+/// The runs of the suite, in order.
+const ALL: [&str; 15] = [
+    "hostile-1", "hostile-2", "dense-1", "dense-2", "payments-1", "payments-2", "hostile-payments-1", "hostile-payments-2", "calendar-1", "calendar-2",
+    "hostile-restore", "dense-restore", "payments-restore", "hostile-payments-restore", "calendar-restore",
+];
+
+// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-915
 #[test]
-fn every_scale_makes_two_runs_of_ten_kills_over_hostile_and_over_dense() {
+fn every_scale_makes_two_runs_of_ten_kills_and_one_that_cuts_a_restore_over_each_of_five_streams() {
     for scale in SCALES {
         let all = cases(scale);
-        let runs: Vec<(&str, u32)> = all.iter().map(|c| (c.stream, c.run)).collect();
-        assert_eq!(runs, [("hostile", 1), ("hostile", 2), ("dense", 1), ("dense", 2)]);
-        assert_eq!(all.iter().map(|c| c.seed).collect::<BTreeSet<_>>().len(), 4, "a run that repeats another's delays adds nothing");
-        assert_eq!(all.iter().map(ExternalCase::id).collect::<Vec<_>>(), ["hostile-1", "hostile-2", "dense-1", "dense-2"]);
+        assert_eq!(all.iter().map(ExternalCase::id).collect::<Vec<_>>(), ALL);
+        assert_eq!(all.iter().map(|c| c.seed).collect::<BTreeSet<_>>().len(), 15, "a run that repeats another's delays adds nothing");
+        assert!(all.iter().all(|c| (c.run == RESTORE_RUN) == c.id().ends_with("-restore")));
     }
     let (result, script) = run(&[Commits(1), BeforeRestore], Fault::None);
     assert_eq!((result.planned, result.landed, result.drawn), (10, 10, 10));
@@ -324,7 +380,7 @@ fn a_life_whose_first_epoch_is_not_the_one_after_the_survivor_fails_the_run() {
 // @spec NC-GYM-CARD-PROOF-366
 #[test]
 fn a_run_whose_kills_all_landed_before_the_first_commit_fails() {
-    let (result, _) = run(&[Commits(0), BeforeRestore], Fault::None);
+    let (result, _) = run(&[Commits(0), BeforeRestore], Fault::NeverCommits);
     assert_eq!((result.landed, failed(&result)), (10, BTreeSet::from([PAST_FIRST_COMMIT])));
     assert_eq!(count(&result, SURVIVOR_HEADER), (0, 0), "no survivor, so nothing was compared");
 }
@@ -354,6 +410,236 @@ fn a_run_ends_at_its_first_failed_check() {
     assert_eq!((result.drawn, script.clears, script.finished), (1, 0, 0));
 }
 
+// ---- The run that cuts a restore short ----------------------------------------------------------
+
+fn restore_run(steps: &[Step], fault: Fault) -> (RunResult, Script) {
+    let mut script = Script::new(steps, fault);
+    let result = drive(&ExternalCase { stream: "payments", run: RESTORE_RUN, seed: 7 }, &reference(), &mut script);
+    (result, script)
+}
+
+// A kill before the restore ends counts only when there was an image to restore.
+// @spec NC-GYM-CARD-PROOF-367, NC-GYM-CARD-PROOF-915, NC-GYM-CARD-PROOF-917
+#[test]
+fn a_restore_run_goes_on_until_a_kill_ends_a_life_with_an_image_before_its_restore_does_and_then_finishes() {
+    let steps = [BeforeRestore, Commits(0), Commits(1), Commits(2), TooLate, BeforeRestore, Commits(1), Commits(0), BeforeRestore, Fails];
+    let (result, script) = restore_run(&steps, Fault::None);
+    assert_eq!(result.failures, Vec::<String>::new());
+    assert_eq!((result.drawn, script.next, script.clears, script.finished, script.waits), (9, 9, 1, 1, 0));
+    for once in [CUT_RESTORE, IMAGES_KEPT, FINISHED] {
+        assert_eq!(count(&result, once), (1, 0), "{once}");
+    }
+    for of_planned in [KILLS_LANDED, PAST_FIRST_COMMIT, OFTEN_ENOUGH] {
+        assert_eq!(count(&result, of_planned), (0, 0), "{of_planned}");
+    }
+    assert_eq!(result.planned, 0, "none of its kills is a planned one");
+}
+
+// @spec NC-GYM-CARD-PROOF-1131
+#[test]
+fn each_draw_against_a_life_with_an_image_halves_the_bound_of_the_next_one_and_other_draws_have_the_whole_bound() {
+    let steps = [Commits(0), Commits(1), Commits(0), Commits(1), TooLate, Commits(0), Commits(1), Commits(0), BeforeRestore];
+    let (_, script) = restore_run(&steps, Fault::None);
+    let halvings = [0, 0, 0, 1, 2, 0, 0, 3, 4];
+    let wall = reference().wall;
+    let wanted: Vec<Duration> = halvings.iter().enumerate().map(|(n, h)| Delays::new(7, wall / (1 << h)).nth(n).unwrap()).collect();
+    assert_eq!(script.delays, wanted);
+}
+
+// @spec NC-GYM-CARD-PROOF-916, NC-GYM-CARD-PROOF-1134
+#[test]
+fn lives_that_no_kill_ends_before_their_restore_is_complete_fail_the_restore_run_by_name_after_100_draws() {
+    for steps in [[Commits(1), Commits(0)], [TooLate, BeforeRestore]] {
+        let (result, script) = restore_run(&steps, Fault::None);
+        assert_eq!((result.drawn, failed(&result), script.finished), (100, BTreeSet::from([CUT_RESTORE]), 0));
+        assert!(result.failures.iter().any(|f| f.contains("payments-restore") && f.contains(CUT_RESTORE)), "{:?}", result.failures);
+    }
+    // The hundredth draw may still be the one.
+    let mut steps = vec![Commits(0); 98];
+    steps.insert(0, Commits(1));
+    steps.push(BeforeRestore);
+    let (result, _) = restore_run(&steps, Fault::None);
+    assert_eq!((result.drawn, result.failures), (100, vec![]));
+}
+
+// Every other check passes in both: the survivor is a sound image, and the digest is right.
+// @spec NC-GYM-CARD-PROOF-917, NC-GYM-CARD-PROOF-1134
+#[test]
+fn a_cut_restore_that_changed_either_image_file_fails_the_restore_run_by_name() {
+    for fault in [Fault::EmptiesTheOlder, Fault::RemovesTheNewest] {
+        let (result, _) = restore_run(&[Commits(3), BeforeRestore], fault);
+        assert_eq!(failed(&result), BTreeSet::from([IMAGES_KEPT]), "{fault:?}: {:?}", result.failures);
+        assert!(result.failures.iter().any(|f| f.contains(IMAGES_KEPT)), "{:?}", result.failures);
+    }
+}
+
+// ---- Nothing is skipped, and enough happened ----------------------------------------------------
+
+// @spec NC-GYM-CARD-PROOF-918, NC-GYM-CARD-PROOF-1125, NC-GYM-CARD-PROOF-1126
+#[test]
+fn a_run_notes_how_often_each_check_was_due_from_what_its_lives_did() {
+    let steps = [Commits(0), Commits(0), Commits(1), BeforeRestore, Commits(1), Commits(0), Commits(1), Commits(0), Commits(1), BeforeRestore];
+    let (result, _) = run(&steps, Fault::None);
+    // Ten kills landed and two of the lives after one died before their restore ended.
+    assert_eq!(result.due, BTreeMap::from([(RESUME_POINT, 8), (SURVIVOR_HEADER, 8), (NEXT_EPOCH, 5)]));
+    assert_eq!(result.skipped(), Vec::<String>::new());
+}
+
+// With `--case` no floor applies, and the run fails all the same.
+// @spec NC-GYM-CARD-PROOF-918, NC-GYM-CARD-PROOF-1125, NC-GYM-CARD-PROOF-1126, NC-GYM-CARD-PROOF-1134
+#[test]
+fn a_run_with_one_check_fewer_than_what_happened_calls_for_fails_by_name_alone_too() {
+    for index in [0, 2, 4, 10] {
+        for (check, _) in CONDITIONAL {
+            let mut result = right_runs().remove(index);
+            let evaluated = &mut result.assertions.entry(check).or_default().evaluated;
+            assert!(*evaluated > 0, "{}: {check} never held", result.id);
+            *evaluated -= 1;
+            let skipped = result.skipped();
+            assert!(skipped.len() == 1 && skipped[0].contains(check) && skipped[0].contains("skipped"), "{skipped:?}");
+            let report = report(Scale::Fast, &[result], false);
+            assert!(!report.passed() && report.cases_failed == 1, "{}", report.render());
+            assert!(report.failures.iter().any(|f| f.contains(check) && f.contains("skipped")), "{:?}", report.failures);
+        }
+    }
+}
+
+// The life had finished, so it was past its restore, and nothing said where it had resumed.
+// @spec NC-GYM-CARD-PROOF-918
+#[test]
+fn a_life_that_finished_without_a_line_of_its_restore_fails_the_run_as_a_skipped_check() {
+    let (result, _) = run(&[Commits(2), TooLate], Fault::LateWithoutLifeLine);
+    assert!(result.failures.iter().any(|f| f.contains(RESUME_POINT) && f.contains("skipped")), "{:?}", result.failures);
+}
+
+/// A run with ten planned kills over a stream of twelve epochs.
+fn long_run(steps: &[Step], fault: Fault) -> (RunResult, Script) {
+    let mut script = Script::new(steps, fault).over(IDS.len());
+    let result = drive(&ExternalCase { stream: "payments", run: 1, seed: 7 }, &reference_of(IDS.len()), &mut script);
+    (result, script)
+}
+
+// Ten early kills, as on a fast machine: no image, no first epoch. The waiting kills bring what is missing and no more.
+// @spec NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-1129
+#[test]
+fn a_run_whose_planned_kills_all_came_early_reaches_its_numbers_with_waiting_kills() {
+    let (result, script) = long_run(&[Commits(0)], Fault::None);
+    assert_eq!(result.failures, Vec::<String>::new());
+    // Five waiting kills leave the five images; each of their lives gives a first epoch.
+    assert_eq!((result.landed, result.waited, result.drawn, script.waits), (10, 5, 15, 5));
+    assert_eq!(count(&result, SURVIVOR_HEADER), (5, 0));
+    assert_eq!(count(&result, OFTEN_ENOUGH), (1, 0));
+    // One that already has its numbers makes no waiting kill.
+    let (_, script) = long_run(&[Commits(1)], Fault::None);
+    assert_eq!(script.waits, 0);
+}
+
+// Late kills: the images are there and no life after a kill commits. Only the first epochs are missing.
+// @spec NC-GYM-CARD-PROOF-1129
+#[test]
+fn first_epochs_are_waited_for_over_a_stream_of_more_than_ten_epochs_and_not_over_one_of_fewer() {
+    let mut steps = vec![Commits(1)];
+    steps.extend([Commits(0); 9]);
+    let (result, script) = long_run(&steps, Fault::None);
+    assert_eq!((result.failures.len(), script.waits), (0, 3));
+    let (result, script) = run(&steps, Fault::None);
+    assert_eq!((result.failures.len(), script.waits), (0, 0));
+}
+
+// A life from the last epoch commits nothing: the directory is emptied and the run goes on from the start.
+// @spec NC-GYM-CARD-PROOF-361, NC-GYM-CARD-PROOF-1129
+#[test]
+fn a_waiting_kill_that_finds_the_life_finished_empties_the_directory_and_the_run_goes_on() {
+    let mut steps = vec![Commits(12)];
+    steps.extend([Commits(0); 9]);
+    let (result, script) = long_run(&steps, Fault::None);
+    assert_eq!(result.failures, Vec::<String>::new());
+    // The first finds a finished life. The next life starts afresh and follows no kill, so three more are needed.
+    assert_eq!((script.clears, script.waits, result.waited), (1, 5, 4));
+}
+
+// @spec NC-GYM-CARD-PROOF-1130, NC-GYM-CARD-PROOF-1134
+#[test]
+fn lives_of_which_none_commits_after_a_kill_fail_the_run_by_name_after_100_draws() {
+    let mut steps = vec![Commits(1)];
+    steps.extend([Commits(0); 9]);
+    let (result, script) = long_run(&steps, Fault::NeverCommits);
+    assert_eq!((result.drawn, script.waits, script.finished), (100, 90, 0));
+    assert_eq!(failed(&result), BTreeSet::from([OFTEN_ENOUGH]));
+    assert!(result.failures.iter().any(|f| f.contains("payments-1") && f.contains(OFTEN_ENOUGH) && f.contains(NEXT_EPOCH)), "{:?}", result.failures);
+}
+
+/// The runs with planned kills that count towards a check of a rules version, by index.
+fn counting(results: &[RunResult], check: &str, version: u32) -> Vec<usize> {
+    let all = cases(Scale::Fast);
+    let counts = |c: &ExternalCase| c.run != RESTORE_RUN && rules_version(c.stream) == version && (check != NEXT_EPOCH || c.stream != "dense");
+    (0..results.len()).filter(|i| counts(&all[*i])).collect()
+}
+
+/// Sets how often the runs with these indices evaluated a check, and how often it was due, to `total` altogether.
+fn set_total(results: &mut [RunResult], check: &'static str, indices: &[usize], total: u64) {
+    for (n, i) in indices.iter().enumerate() {
+        let evaluated = if n == 0 { total } else { 0 };
+        results[*i].assertions.entry(check).or_default().evaluated = evaluated;
+        results[*i].due.insert(check, evaluated);
+    }
+}
+
+/// Check, rules version and floor (`proof-design.md` §5.7).
+const VERSION_FLOORS: [(&str, u32, u64); 6] =
+    [(RESUME_POINT, 1, 12), (RESUME_POINT, 2, 18), (SURVIVOR_HEADER, 1, 20), (SURVIVOR_HEADER, 2, 30), (NEXT_EPOCH, 1, 6), (NEXT_EPOCH, 2, 18)];
+
+// @spec NC-GYM-CARD-PROOF-919, NC-GYM-CARD-PROOF-1127, NC-GYM-CARD-PROOF-1128, NC-GYM-CARD-PROOF-1134
+#[test]
+fn one_check_below_the_floor_of_a_rules_version_fails_the_suite_however_many_the_other_runs_made() {
+    assert_eq!(STREAMS.iter().map(|stream| rules_version(stream)).collect::<Vec<_>>(), [1, 1, 2, 2, 2]);
+    for (check, version, floor) in VERSION_FLOORS {
+        let judged = |total: u64, elsewhere: &dyn Fn(&ExternalCase) -> bool| {
+            let mut results = right_runs();
+            let own = counting(&results, check, version);
+            // Many more in the runs that must not stand in.
+            for (i, case) in cases(Scale::Fast).iter().enumerate() {
+                if !own.contains(&i) && elsewhere(case) {
+                    set_total(&mut results, check, &[i], 1_000);
+                }
+            }
+            set_total(&mut results, check, &own, total);
+            report(Scale::Fast, &results, true)
+        };
+        let reached = judged(floor, &|_| true);
+        assert!(reached.passed(), "{}", reached.render());
+        let name = of_version(check, version);
+        let other_version = |c: &ExternalCase| c.run != RESTORE_RUN && rules_version(c.stream) != version;
+        let restores = |c: &ExternalCase| c.run == RESTORE_RUN;
+        let dense = |c: &ExternalCase| c.stream == "dense";
+        for elsewhere in [&other_version as &dyn Fn(&ExternalCase) -> bool, &restores, &dense, &|_| true] {
+            let below = judged(floor - 1, elsewhere);
+            assert!(!below.passed(), "{name}: {}", below.render());
+            let count = &below.assertions[&name];
+            assert_eq!((count.evaluated, count.floor), (floor - 1, floor), "{name}");
+        }
+    }
+}
+
+// The same runs are made at every scale, so the numbers are the same.
+// @spec NC-GYM-CARD-PROOF-919, NC-GYM-CARD-PROOF-1127, NC-GYM-CARD-PROOF-1128
+#[test]
+fn the_table_of_floors_holds_the_sums_over_both_rules_versions_at_every_scale() {
+    let sum = |check| VERSION_FLOORS.iter().filter(|f| f.0 == check).map(|f| f.2).sum::<u64>();
+    let rows: BTreeMap<&str, [u64; 3]> = CONDITIONAL.into();
+    assert_eq!(rows, [RESUME_POINT, SURVIVOR_HEADER, NEXT_EPOCH].map(|check| (check, [sum(check); 3])).into());
+}
+
+// @spec NC-GYM-CARD-PROOF-915, NC-GYM-CARD-PROOF-917, NC-GYM-CARD-PROOF-1129
+#[test]
+fn the_suite_fails_when_a_run_left_out_a_check_that_every_run_of_its_kind_makes() {
+    for (index, once) in [(0, OFTEN_ENOUGH), (9, OFTEN_ENOUGH), (10, CUT_RESTORE), (14, IMAGES_KEPT), (12, FINISHED)] {
+        let mut results = right_runs();
+        assert!(results[index].assertions.remove(once).is_some(), "{}: {once}", results[index].id);
+        assert!(!report(Scale::Fast, &results, true).passed(), "{once}");
+    }
+}
+
 // ---- Several runs -------------------------------------------------------------------------------
 
 // @spec NC-GYM-CARD-PROOF-369
@@ -368,7 +654,7 @@ fn the_directory_of_a_failed_run_is_kept_and_that_of_a_passed_one_is_not() {
         let fault = if case.id() == "hostile-2" { Fault::OtherDigest } else { Fault::None };
         Ok(drive(case, &reference(), &mut Script::new(&[Commits(1), BeforeRestore], fault)))
     });
-    assert_eq!(results.len(), 4, "a failed run does not end the suite");
+    assert_eq!(results.len(), 15, "a failed run does not end the suite");
     for (id, dir) in &dirs {
         assert!(dir.starts_with(&scratch));
         assert_eq!(dir.join("evidence").exists(), id == "hostile-2", "{id}");
@@ -390,7 +676,7 @@ fn a_run_that_an_error_ended_is_a_failed_case_whose_directory_is_kept_and_the_ot
         }
         Ok(drive(case, &reference(), &mut Script::new(&[Commits(1), BeforeRestore], Fault::None)))
     });
-    assert_eq!(made, ["hostile-1", "hostile-2", "dense-1", "dense-2"]);
+    assert_eq!(made, ALL);
     let kept = scratch.join("hostile-2");
     let of_error = results[1].failures.join("; ");
     for words in ["exit 74", "an image cannot be read", &kept.display().to_string()] {
@@ -401,7 +687,7 @@ fn a_run_that_an_error_ended_is_a_failed_case_whose_directory_is_kept_and_the_ot
     }
     let report = report(Scale::Fast, &results, true);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (3, 1), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (14, 1), "{}", report.render());
     assert!(report.render().contains("an image cannot be read") && !report.render().contains("--case"), "{}", report.render());
 }
 
@@ -419,7 +705,7 @@ fn a_run_that_panics_is_a_failed_case_with_the_message_whose_directory_is_kept_a
     assert!(scratch.join("hostile-2/evidence").exists());
     let report = report(Scale::Fast, &results, true);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (3, 1), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (14, 1), "{}", report.render());
 }
 
 // The kills that landed before the error are on record.
@@ -438,7 +724,7 @@ fn a_run_whose_evidence_cannot_be_read_after_its_third_kill_fails_with_the_error
 fn without_the_uninterrupted_run_of_a_stream_each_run_over_it_is_a_failed_case_and_the_suite_reports() {
     let report = external::external(&SuiteContext { binary: "/bin/false".into(), ..context("external-false", None) }).unwrap();
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (0, 4), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (0, 15), "{}", report.render());
     for case in cases(Scale::Fast) {
         let of_case: Vec<&String> = report.failures.iter().filter(|f| f.starts_with(&case.id())).collect();
         assert!(of_case.iter().any(|f| f.contains(&format!("the uninterrupted run over {} failed", case.stream))), "{of_case:?}");
@@ -496,6 +782,12 @@ impl Lives for Alone<'_> {
     fn on_disk(&mut self) -> Result<OnDisk, ProofError> {
         self.alone(|s| s.on_disk())
     }
+    fn kill_after_first_commit(&mut self) -> Result<Ending, ProofError> {
+        self.alone(|s| s.kill_after_first_commit())
+    }
+    fn image_files(&mut self) -> Result<[Option<Vec<u8>>; 2], ProofError> {
+        self.alone(|s| s.image_files())
+    }
     fn epochs(&mut self) -> Result<Epochs, ProofError> {
         self.alone(|s| s.epochs())
     }
@@ -519,7 +811,7 @@ fn the_runs_and_their_lives_follow_one_another_on_one_thread() {
         order.push(case.id());
         Ok(drive(case, &reference(), &mut Alone { script: Script::new(&[Commits(1), BeforeRestore], Fault::None), alive: &alive }))
     });
-    assert_eq!(order, ["hostile-1", "hostile-2", "dense-1", "dense-2"]);
+    assert_eq!(order, ALL);
 }
 
 // ---- Real processes -----------------------------------------------------------------------------
@@ -566,6 +858,49 @@ fn clearing_a_run_directory_leaves_the_ingress_and_its_manifest_and_nothing_else
     assert_eq!(super::read(&dir.join(files::INGRESS)), files::INGRESS);
 }
 
+/// `card-year` replaced by a script that finds its run directory in `$dir`.
+fn scripted_life(name: &str, script: &str) -> Processes {
+    let root = scratch(name);
+    super::executable(&root.join("life"), &format!("dir=$3\n{script}"));
+    let dir = root.join("run");
+    std::fs::create_dir_all(&dir).unwrap();
+    Processes { binary: root.join("life"), dir }
+}
+
+// An older life's commit is there from the start, and so is this life's restore; neither is what the kill waits for.
+// @spec NC-GYM-CARD-PROOF-1129
+#[test]
+fn a_waiting_kill_comes_after_the_first_commit_of_its_own_life_and_tells_how_a_life_ended_that_made_none() {
+    let old = [line(Mark::Closed, 1, 0), line(Mark::Restored, 2, 1)];
+    let text = |line: &EpochLine| {
+        let dir = scratch("external-epoch-line");
+        EpochsWriter::open(&dir).unwrap().epoch(line).unwrap();
+        super::read(&dir.join("epochs.tsv")).lines().nth(1).unwrap().to_owned()
+    };
+    let script = format!("printf '%s\\n' '{}' >> $dir/epochs.tsv\nsleep 1\nprintf '%s\\n' '{}' >> $dir/epochs.tsv\nsleep 60\n", text(&old[1]), text(&line(Mark::Closed, 2, 2)));
+    let mut lives = scripted_life("external-wait", &script);
+    let mut writer = EpochsWriter::open(&lives.dir).unwrap();
+    writer.life(&LifeLine { life: 1, epoch_id: 0, ingress: 0 }).unwrap();
+    writer.epoch(&old[0]).unwrap();
+    assert_eq!(lives.kill_after_first_commit().unwrap(), Ending::Killed);
+    assert_eq!(lives.epochs().unwrap().epochs.len(), 3, "the kill came before the commit or did not come");
+
+    assert_eq!(scripted_life("external-wait-0", "exit 0\n").kill_after_first_commit().unwrap(), Ending::Finished);
+    let Ending::Failed(why) = scripted_life("external-wait-65", "echo lost >&2\nexit 65\n").kill_after_first_commit().unwrap() else { panic!("exit 65 is a failure") };
+    assert!(why.contains("65") && why.contains("lost"), "{why}");
+}
+
+// @spec NC-GYM-CARD-PROOF-917
+#[test]
+fn the_image_files_are_read_as_they_are_valid_or_not_and_a_missing_one_is_told_from_an_empty_one() {
+    let mut lives = processes("external-image-files", "/bin/false");
+    assert_eq!(lives.image_files().unwrap(), [None, None]);
+    write(&lives.dir.join(files::IMAGE_A), "no image");
+    assert_eq!(lives.image_files().unwrap(), [Some(b"no image".to_vec()), None]);
+    write(&lives.dir.join(files::IMAGE_B), "");
+    assert_eq!(lives.image_files().unwrap(), [Some(b"no image".to_vec()), Some(vec![])]);
+}
+
 // ---- The report ---------------------------------------------------------------------------------
 
 fn context(name: &str, case: Option<&str>) -> SuiteContext {
@@ -574,7 +909,8 @@ fn context(name: &str, case: Option<&str>) -> SuiteContext {
 
 fn right_runs() -> Vec<RunResult> {
     let steps = [Commits(1), BeforeRestore];
-    cases(Scale::Fast).iter().map(|c| drive(c, &reference(), &mut Script::new(&steps, Fault::None))).collect()
+    let length = |c: &ExternalCase| if c.stream == "dense" { FEW } else { IDS.len() };
+    cases(Scale::Fast).iter().map(|c| drive(c, &reference_of(length(c)), &mut Script::new(&steps, Fault::None).over(length(c)))).collect()
 }
 
 // @spec NC-GYM-CARD-PROOF-368
@@ -598,7 +934,7 @@ fn the_report_counts_planned_and_landed_kills_and_names_the_draws_that_came_too_
     results[0] = run(&[Commits(1), TooLate], Fault::None).0;
     let report = report(Scale::Fast, &results, true);
     let faults: Vec<(u64, u64)> = report.faults.values().map(|f| (f.planned, f.landed)).collect();
-    assert_eq!((report.suite, faults, report.cases_passed), (Suite::External, vec![(40, 40)], 4));
+    assert_eq!((report.suite, faults, report.cases_passed), (Suite::External, vec![(100, 100)], 15));
     assert!(report.notes.iter().any(|n| n.contains("hostile-1") || n.contains("dense-1")), "{:?}", report.notes);
 }
 
@@ -650,11 +986,23 @@ fn one_case_alone_runs_alone_and_an_unknown_case_is_a_usage_error() {
     assert_eq!(external::external(&context("external-no-case", Some("dense-3"))).unwrap_err().exit, 64);
 }
 
+// `calendar` has no fixture, so the suite writes its stream itself.
+// @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-915, NC-GYM-CARD-PROOF-917, NC-GYM-CARD-PROOF-1129
+#[test]
+fn a_planned_run_and_a_restore_run_over_streams_with_payments_pass_over_real_processes() {
+    for id in ["calendar-1", "payments-restore"] {
+        let report = external::external(&context(&format!("external-{id}"), Some(id))).unwrap();
+        assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+        let once = if id == "calendar-1" { OFTEN_ENOUGH } else { IMAGES_KEPT };
+        assert_eq!(report.assertions[once].evaluated, 1, "{}", report.render());
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-359, NC-GYM-CARD-PROOF-360, NC-GYM-CARD-PROOF-363, NC-GYM-CARD-PROOF-364, NC-GYM-CARD-PROOF-365, NC-GYM-CARD-PROOF-366, NC-GYM-CARD-PROOF-367
 #[test]
 #[ignore = "run by hand: the suite `external` is in no fast tier"]
 fn the_suite_passes_over_real_processes() {
     let report = external::external(&context("external-suite", None)).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_eq!(report.cases_passed, 4);
+    assert_eq!(report.cases_passed, 15);
 }

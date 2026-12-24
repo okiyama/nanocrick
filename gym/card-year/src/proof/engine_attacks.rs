@@ -1,5 +1,5 @@
 // lane: proof-attacks
-//! Attacks N1 to N13, which need no payment rule (`proof-design.md` §10).
+//! Attacks N1 to N13, and those of them that payments change (`proof-design.md` §10).
 //!
 //! Each attack is made twice: raw, against the pipeline `assemble` builds, and guarded, against
 //! `card-year run`. The two have verdicts of their own. A raw half fails when the engine no longer shows
@@ -12,11 +12,13 @@
 //! | [`judge`] | the table of assertions, and the counts of how often each was evaluated |
 //! | [`cases`] | the cases that run in one process |
 //! | [`pair`] | two processes on one directory (N11) |
+//! | [`payments`] | the cases on a table with payments (§10.1) |
 
 pub mod cases;
 pub mod edit;
 pub mod judge;
 pub mod pair;
+pub mod payments;
 pub mod sides;
 
 use super::pool::{guarded, run_cases};

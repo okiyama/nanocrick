@@ -22,6 +22,8 @@ use std::time::Duration;
 
 /// The streams, the same at every scale (PROOF-359).
 pub const STREAMS: [&str; 2] = ["hostile", "dense"];
+/// The run number of `<stream>-restore`, the run that cuts a restore short (PROOF-915).
+pub const RESTORE_RUN: u32 = 0;
 /// Runs over each stream (PROOF-359).
 pub const RUNS_PER_STREAM: u32 = 2;
 /// Kills that must land in a run (PROOF-359).
@@ -43,6 +45,26 @@ pub const NEXT_EPOCH: &str = "the first epoch committed follows the survivor";
 pub const PAST_FIRST_COMMIT: &str = "a kill landed after the first commit";
 /// The life after the last kill reached END_OF_STREAM with the reference digest (PROOF-367); once per run.
 pub const FINISHED: &str = "the last life finished with the reference digest";
+
+/// A kill ended a life with an image before its restore was complete (PROOF-915, PROOF-916); once per restore run.
+pub const CUT_RESTORE: &str = "a kill cut a restore short";
+/// That kill left both image files as they were (PROOF-917); once per restore run.
+pub const IMAGES_KEPT: &str = "the images are as before the cut restore";
+/// The run reached its numbers of checks (PROOF-1129, PROOF-1130); once per run with planned kills.
+pub const OFTEN_ENOUGH: &str = "the run made each check often enough";
+
+/// Epochs that a stream must exceed for its runs to owe a number of first epochs (PROOF-1128, PROOF-1129).
+pub const FEW_EPOCHS: usize = 10;
+
+/// The rules version of a stream of the suite.
+pub fn rules_version(_stream: &str) -> u32 {
+    todo!()
+}
+
+/// The name under which the report counts a check over the streams of one rules version.
+pub fn of_version(check: &str, rules_version: u32) -> String {
+    format!("{check}, rules version {rules_version}")
+}
 
 /// The assertions with a condition, each with the floors it needs in [`super::scale::FLOORS`]. Every run has
 /// a finishing life, which restores, and a kill past the first commit, so none can be below one per run.
@@ -142,6 +164,10 @@ pub trait Lives {
     fn kill_after(&mut self, delay: Duration) -> Result<Ending, ProofError>;
     /// Reads the savepoint pair.
     fn on_disk(&mut self) -> Result<OnDisk, ProofError>;
+    /// Starts a life and kills its process group once the life has recorded a commit; returns when it has ended.
+    fn kill_after_first_commit(&mut self) -> Result<Ending, ProofError>;
+    /// The bytes of the two image files, `None` for one that does not exist.
+    fn image_files(&mut self) -> Result<[Option<Vec<u8>>; 2], ProofError>;
     /// Reads `epochs.tsv`.
     fn epochs(&mut self) -> Result<Epochs, ProofError>;
     /// Removes everything but the ingress and its manifest.
@@ -163,6 +189,11 @@ pub struct RunResult {
     pub landed: u32,
     /// Evaluations and failures by assertion; the floors are the suite's.
     pub assertions: BTreeMap<&'static str, AssertionCount>,
+    /// How often each conditional assertion had to be evaluated, by what the lives did (PROOF-918, PROOF-1125,
+    /// PROOF-1126).
+    pub due: BTreeMap<&'static str, u64>,
+    /// Waiting kills that landed (PROOF-1129).
+    pub waited: u32,
     /// Lives that resumed above record 0.
     pub lives_resumed: u64,
     /// Lives that started at record 0.
@@ -172,6 +203,10 @@ pub struct RunResult {
 }
 
 impl RunResult {
+    /// The conditional assertions that were evaluated less often than what happened calls for, one line each.
+    pub fn skipped(&self) -> Vec<String> {
+        todo!()
+    }
     /// A run of which nothing has been done yet.
     fn of(case: &ExternalCase) -> RunResult {
         RunResult { id: case.id(), planned: PLANNED_KILLS, ..RunResult::default() }
@@ -398,6 +433,12 @@ impl Lives for Processes {
         }
         let there: Vec<&str> = [files::IMAGE_A, files::IMAGE_B].into_iter().filter(|name| self.dir.join(name).exists()).collect();
         Ok(if there.is_empty() { OnDisk::Nothing } else { OnDisk::Invalid(there.join(", ")) })
+    }
+    fn kill_after_first_commit(&mut self) -> Result<Ending, ProofError> {
+        todo!()
+    }
+    fn image_files(&mut self) -> Result<[Option<Vec<u8>>; 2], ProofError> {
+        todo!()
     }
     fn epochs(&mut self) -> Result<Epochs, ProofError> {
         Epochs::read(&self.dir)

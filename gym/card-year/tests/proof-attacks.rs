@@ -9,11 +9,13 @@ use nanocrick::abi::{status, NC_RECFLAG_CRC_PRESENT};
 use nanocrick::savepoint::{self, validate_bytes, CommitHeader, FsStorage, OpenMode, Storage};
 use nanocrick::{FileSink, FileSource, NcError, RunReport, SavepointHeader, StateTable, StopReason, WireRecord};
 use nc_gym_card::proof::args::WorldChoice;
+use nc_gym_card::proof::compare::payments::{payment_cases, EdgeStream};
 use nc_gym_card::proof::compare::SinkName;
 use nc_gym_card::proof::engine_attacks::cases::{self, CASES};
 use nc_gym_card::proof::engine_attacks::edit::{self, Crc, Edited, Place, FORGED_EPOCH};
 use nc_gym_card::proof::engine_attacks::judge::{dangling, halves, missing, report, CaseEnd, Check, Side, ASSERTIONS};
 use nc_gym_card::proof::engine_attacks::pair::{self, judge_raw, judge_refused, killed_later, right, rounds, Overlap, Pairing, Refused, Round, Rounds};
+use nc_gym_card::proof::engine_attacks::payments;
 use nc_gym_card::proof::engine_attacks::sides::{changed, life_args, raw_run, run_args, snapshot, CardYear, GuardedEnd, RawEnd, Sides, Snapshot};
 use nc_gym_card::proof::evidence::ENGINE_BREAKS;
 use nc_gym_card::proof::epochs::{EpochLine, Epochs, EpochsWriter, Mark};
@@ -25,7 +27,7 @@ use nc_gym_card::proof::{rundir, ProofError, Scale, SuiteContext};
 use nc_gym_card::run::{self, files, NoWrappers, Options, Wrappers};
 use nc_gym_card::settle::Settlement;
 use nc_gym_card::wire::record::{checkpoint, end_of_stream, from_bytes, is_sealed, to_bytes};
-use nc_gym_card::wire::RecordKind;
+use nc_gym_card::wire::{self, LedgerSlot, PaymentPayload, RecordKind, StatementSlot, DAY_NS, SECOND_NS};
 use nc_gym_card::world::{generate, Derivation, Manifest};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -505,7 +507,7 @@ fn n13_the_approval_a_moved_offset_jumps_over_is_in_the_egress_of_a_sound_run_an
 // ---- Each assertion can fail --------------------------------------------------------------------
 
 /// Every case in one process with its raw and its guarded assertions.
-const HALVES: [(&str, &[&str], &[&str]); 25] = [
+const HALVES: [(&str, &[&str], &[&str]); 31] = [
     ("n1", &["PROOF-305", "PROOF-497"], &["PROOF-304"]),
     ("n2-flip-egress", &["PROOF-498"], &["PROOF-306", "PROOF-308"]),
     ("n2-flip-dlq", &["PROOF-498"], &["PROOF-306", "PROOF-308"]),
@@ -531,19 +533,27 @@ const HALVES: [(&str, &[&str], &[&str]); 25] = [
     ("n10", &["PROOF-328", "PROOF-330"], &["PROOF-329"]),
     ("n13-epoch", &["PROOF-651"], &["PROOF-653"]),
     ("n13-moved", &["PROOF-652"], &["PROOF-653"]),
+    ("n1-payment", &["PROOF-305", "PROOF-922"], &["PROOF-304"]),
+    ("n2-payment", &["PROOF-498"], &["PROOF-306", "PROOF-308"]),
+    ("n4-payment", &["PROOF-1133"], &["PROOF-316"]),
+    ("n8-payment", &["PROOF-923", "PROOF-330"], &["PROOF-322"]),
+    ("n13-skip", &["PROOF-920"], &["PROOF-653"]),
+    ("n13-repeat", &["PROOF-921"], &["PROOF-653"]),
 ];
+/// Those of [`HALVES`] on a table with payments.
+const ON_PAYMENTS: [&str; 6] = ["n1-payment", "n2-payment", "n4-payment", "n8-payment", "n13-skip", "n13-repeat"];
 
 /// The cases that reproduce an entry of `BREAKS.md`, the N11 ones aside.
 fn entry(id: &str) -> Option<&'static str> {
     match id {
-        "n1" => Some("B-002"),
-        "n2-flip-egress" | "n2-flip-dlq" | "n2-zero-egress" | "n2-zero-dlq" => Some("B-003"),
+        "n1" | "n1-payment" => Some("B-002"),
+        "n2-flip-egress" | "n2-flip-dlq" | "n2-zero-egress" | "n2-zero-dlq" | "n2-payment" => Some("B-003"),
         "n3-middle-resealed" | "n3-middle-cleared" => Some("B-004"),
-        "n4-whole" | "n4-trimmed" => Some("B-006"),
+        "n4-whole" | "n4-trimmed" | "n4-payment" => Some("B-006"),
         "n9-amount" | "n9-tick" => Some("B-007"),
         "n10" => Some("B-008"),
         "n12" => Some("B-009"),
-        "n13-epoch" | "n13-moved" => Some("B-012"),
+        "n13-epoch" | "n13-moved" | "n13-skip" | "n13-repeat" => Some("B-012"),
         _ => None,
     }
 }
@@ -585,7 +595,7 @@ fn when_nothing_guards_the_run_every_assertion_that_requires_a_refusal_or_a_fail
 }
 
 /// Every assertion that requires a refusal with exit 65, its code name and the files that must be unchanged.
-const REFUSALS: [(&str, &str, &str, &[&str]); 11] = [
+const REFUSALS: [(&str, &str, &str, &[&str]); 16] = [
     ("n1", "PROOF-304", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
     ("n4-whole", "PROOF-314", "CARD-E-IMAGES-LOST", SINKS),
     ("n4-trimmed", "PROOF-316", "CARD-E-IMAGES-LOST", SINKS),
@@ -597,6 +607,11 @@ const REFUSALS: [(&str, &str, &str, &[&str]); 11] = [
     ("n12", "PROOF-340", "CARD-E-IMAGE-UNTAGGED", EVERY_FILE),
     ("n13-epoch", "PROOF-653", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
     ("n13-moved", "PROOF-653", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
+    ("n1-payment", "PROOF-304", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
+    ("n4-payment", "PROOF-316", "CARD-E-IMAGES-LOST", SINKS),
+    ("n8-payment", "PROOF-322", "CARD-E-STREAM-END", &[]),
+    ("n13-skip", "PROOF-653", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
+    ("n13-repeat", "PROOF-653", "CARD-E-IMAGE-FOREIGN", EVERY_FILE),
 ];
 const SINKS: &[&str] = &[files::EGRESS, files::DLQ];
 const EVERY_FILE: &[&str] = &[files::EGRESS, files::DLQ, files::INGRESS, files::MANIFEST, "epochs.tsv", files::IMAGE_A, "a-new-file"];
@@ -707,7 +722,7 @@ fn exit_1_for_another_failed_check_than_the_required_one_fails_the_guarded_half(
 #[test]
 fn a_disagreement_with_the_oracle_fails_every_assertion_that_asks_it() {
     let of_330 = HALVES.into_iter().filter(|(_, raw, _)| raw.contains(&"PROOF-330")).map(|(id, ..)| (id, "PROOF-330"));
-    for (id, spec) in of_330.chain([("n1", "PROOF-305"), ("n12", "PROOF-341")]) {
+    for (id, spec) in of_330.chain([("n1", "PROOF-305"), ("n1-payment", "PROOF-305"), ("n12", "PROOF-341")]) {
         let checks = fails("oracle", id, &[spec], &mut Tampered { oracle: Some("egress record 3 differs"), ..Tampered::default() });
         assert!(checks.iter().any(|c| c.assertion == spec && c.detail.contains("egress record 3 differs")), "{checks:?}");
     }
@@ -716,7 +731,7 @@ fn a_disagreement_with_the_oracle_fails_every_assertion_that_asks_it() {
 // @spec NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-307
 #[test]
 fn a_digest_that_does_not_show_the_damage_fails_the_guarded_half_of_n2() {
-    for (id, spec) in [("n2-flip-egress", "PROOF-306"), ("n2-flip-dlq", "PROOF-306"), ("n2-zero-egress", "PROOF-307"), ("n2-zero-dlq", "PROOF-307")] {
+    for (id, spec) in [("n2-flip-egress", "PROOF-306"), ("n2-flip-dlq", "PROOF-306"), ("n2-zero-egress", "PROOF-307"), ("n2-zero-dlq", "PROOF-307"), ("n2-payment", "PROOF-306")] {
         let mut sides = Tampered { digest: Some(Box::new(|_, _| [7; 32])), ..Tampered::default() };
         // The text of the run carries the digest too.
         sides.after_guarded = Some(Box::new(|_, end| GuardedEnd { text: format!("start      fresh\ndigest     {}\n", "07".repeat(32)), ..end }));
@@ -766,7 +781,7 @@ fn a_start_line_that_names_another_resume_point_fails_the_guarded_half_of_n5() {
 // @spec NC-GYM-CARD-PROOF-308
 #[test]
 fn compare_that_names_nothing_or_a_neighbour_of_the_damaged_record_or_the_other_sink_fails_n2() {
-    for id in ["n2-flip-egress", "n2-flip-dlq", "n2-zero-egress", "n2-zero-dlq"] {
+    for id in ["n2-flip-egress", "n2-flip-dlq", "n2-zero-egress", "n2-zero-dlq", "n2-payment"] {
         for wrong in [
             (|_| None) as fn(Option<(SinkName, u64)>) -> Option<(SinkName, u64)>,
             |named| named.map(|(sink, index)| (sink, index + 1)),
@@ -813,7 +828,7 @@ fn n1_fails_when_the_mixed_run_left_the_egress_of_either_stream_alone() {
 // @spec NC-GYM-CARD-PROOF-498
 #[test]
 fn n2_fails_when_the_raw_run_repaired_either_sink() {
-    for (id, sink) in [("n2-flip-egress", files::EGRESS), ("n2-zero-egress", files::EGRESS), ("n2-flip-dlq", files::DLQ), ("n2-zero-dlq", files::DLQ)] {
+    for (id, sink) in [("n2-flip-egress", files::EGRESS), ("n2-zero-egress", files::EGRESS), ("n2-flip-dlq", files::DLQ), ("n2-zero-dlq", files::DLQ), ("n2-payment", files::DLQ)] {
         let mut sides = Tampered::default();
         let committed = sides.inner.committed.clone();
         sides.after_raw = Some(Box::new(move |dir: &Path, end| {
@@ -1120,7 +1135,7 @@ fn the_stream_of_n12_keeps_its_records_and_has_its_first_checkpoint_directly_bef
 // @spec NC-GYM-CARD-PROOF-303
 #[test]
 fn the_attacks_start_from_short_and_those_on_the_dlq_from_hostile_short() {
-    for (id, ..) in HALVES.into_iter().chain([("n12", &[][..], &[][..])]) {
+    for (id, ..) in HALVES.into_iter().filter(|(id, ..)| !ON_PAYMENTS.contains(id)).chain([("n12", &[][..], &[][..])]) {
         let mut sides = StandIn::default();
         attack("base", id, &mut sides);
         let wanted = if id.ends_with("-dlq") { "hostile-short" } else { "short" };
@@ -1274,7 +1289,7 @@ fn prepared(id: &str, before: &Snapshot, found: &Snapshot) {
 // @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-307, NC-GYM-CARD-PROOF-309, NC-GYM-CARD-PROOF-310, NC-GYM-CARD-PROOF-314, NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-318, NC-GYM-CARD-PROOF-319, NC-GYM-CARD-PROOF-321, NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-324, NC-GYM-CARD-PROOF-326, NC-GYM-CARD-PROOF-327, NC-GYM-CARD-PROOF-328, NC-GYM-CARD-PROOF-339, NC-GYM-CARD-PROOF-498, NC-GYM-CARD-PROOF-501, NC-GYM-CARD-PROOF-502, NC-GYM-CARD-PROOF-651, NC-GYM-CARD-PROOF-652, NC-GYM-CARD-PROOF-653
 #[test]
 fn both_halves_of_every_attack_find_the_directory_changed_as_the_attack_says_and_in_nothing_else() {
-    for (id, ..) in HALVES.into_iter().chain([("n12", &[][..], &[][..])]) {
+    for (id, ..) in HALVES.into_iter().filter(|(id, ..)| !ON_PAYMENTS.contains(id)).chain([("n12", &[][..], &[][..])]) {
         let mut sides = StandIn::default();
         attack("prepared", id, &mut sides);
         let committed = sides.committed.borrow();
@@ -1721,6 +1736,332 @@ fn n11_twenty_raw_rounds_are_made_and_counted() {
     }
 }
 
+// ---- On a table with payments -------------------------------------------------------------------
+
+/// Slots of the worked example: the ledger of account 0 and of account 1, and the second statement of account 0.
+const LEDGER_0: usize = 3;
+const LEDGER_1: usize = 4;
+const SECOND_STATEMENT: usize = 6;
+
+/// The stream of a payment case.
+fn paying(id: &str) -> EdgeStream {
+    payment_cases().into_iter().find(|c| c.id == id).unwrap().stream
+}
+
+/// 00:00 of a day of January 2028, and hours after it.
+fn january(day: u64, hour: u64) -> u64 {
+    (21_184 + day - 1) * DAY_NS + hour * 3_600 * SECOND_NS
+}
+
+fn is_payment(record: &WireRecord) -> bool {
+    RecordKind::from_code(record.category_code, 2) == Some(RecordKind::Payment)
+}
+
+/// Position, slot, number and amount of the payments of a stream.
+fn payments_in(records: &[WireRecord]) -> Vec<(usize, u32, u16, i64)> {
+    let of = |(i, r): (usize, &WireRecord)| {
+        let mut payload = r.payload;
+        (i, r.domain_id, PaymentPayload(&mut payload).payment_number(), r.primary_value)
+    };
+    records.iter().enumerate().filter(|(_, r)| is_payment(r)).map(of).collect()
+}
+
+fn position(records: &[WireRecord], status_flag: u8, timestamp_ns: u64) -> usize {
+    records.iter().position(|r| r.status_flag == status_flag && r.timestamp_ns == timestamp_ns).expect("a control record of that instant")
+}
+
+/// The newest image of a directory.
+fn newest(dir: &Path) -> Image {
+    let (file, _) = valid_images(dir).into_iter().max_by_key(|(_, h)| h.epoch_id).expect("a valid image");
+    Image::from_bytes(&file).unwrap()
+}
+
+/// Changes one slot in every image of a directory.
+fn in_images(dir: &Path, slot: usize, change: impl Fn(&mut [u8; 64])) {
+    for name in [files::IMAGE_A, files::IMAGE_B] {
+        let path = dir.join(name);
+        if path.exists() {
+            rewrite(&path, |slots| change((&mut slots[slot * 64..][..64]).try_into().unwrap()));
+        }
+    }
+}
+
+/// An undisturbed bare run over a stream.
+fn undisturbed(name: &str, stream: &EdgeStream) -> PathBuf {
+    let dir = scratch(name);
+    let manifest = stream.write(&dir, "undisturbed").unwrap();
+    raw_run(&dir, &manifest, &Options::default(), &mut NoWrappers).result.unwrap();
+    dir
+}
+
+/// Puts the images of one directory in the place of those of another.
+fn take_images(from: &Path, to: &Path) {
+    for name in [files::IMAGE_A, files::IMAGE_B] {
+        std::fs::copy(from.join(name), to.join(name)).unwrap();
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-304, NC-GYM-CARD-PROOF-305, NC-GYM-CARD-PROOF-922
+#[test]
+fn a_waiting_payment_of_another_stream_is_credited_by_the_bare_engine_and_start_refuses_the_image() {
+    holds("n1-payment", &["PROOF-305", "PROOF-922", "PROOF-304"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-308, NC-GYM-CARD-PROOF-498
+#[test]
+fn a_flipped_bit_in_a_dead_lettered_payment_stays_and_only_the_digest_and_compare_show_it() {
+    holds("n2-payment", &["PROOF-498", "PROOF-306", "PROOF-308"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-316, NC-GYM-CARD-PROOF-1133
+#[test]
+fn a_payment_that_went_with_the_consumed_ingress_is_gone_from_the_table_alone_and_start_refuses() {
+    holds("n4-payment", &["PROOF-1133", "PROOF-316"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-322, NC-GYM-CARD-PROOF-330, NC-GYM-CARD-PROOF-923
+#[test]
+fn a_payment_after_the_last_checkpoint_is_lost_with_sinks_as_long_as_the_export_says_and_start_refuses() {
+    holds("n8-payment", &["PROOF-923", "PROOF-330", "PROOF-322"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-653, NC-GYM-CARD-PROOF-920
+#[test]
+fn an_offset_moved_past_a_payment_loses_it_in_the_bare_engine_and_is_refused_by_start() {
+    holds("n13-skip", &["PROOF-920", "PROOF-653"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-653, NC-GYM-CARD-PROOF-921
+#[test]
+fn an_offset_moved_back_before_a_payment_changes_nothing_in_the_bare_engine_and_is_refused_by_start() {
+    holds("n13-repeat", &["PROOF-921", "PROOF-653"]);
+}
+
+// @spec NC-GYM-CARD-PROOF-922, NC-GYM-CARD-PROOF-924
+#[test]
+fn the_streams_of_n1_payment_are_p2_with_one_more_payment_and_differ_in_the_two_amounts_alone() {
+    let (first, second) = (payments::waiting(), payments::other_amounts());
+    let p2 = paying("P2");
+    let (was, is) = (payments_in(&p2.records), payments_in(&first.records));
+    assert_eq!(is.iter().map(|p| (p.1, p.2, p.3)).collect::<Vec<_>>(), [(3, 0, 2_500), (3, 1, 1_000)]);
+    assert_eq!(is[0], was[0]);
+    let after = first.records[is[1].0..].iter().find(|r| r.status_flag == status::TICK).unwrap();
+    assert_eq!(after.timestamp_ns, january(26, 12));
+    let mut without = first.clone();
+    without.records.remove(is[1].0);
+    assert_eq!(without, p2, "nothing else was added or changed");
+
+    assert_eq!(payments_in(&second.records).iter().map(|p| (p.0, p.3)).collect::<Vec<_>>(), [(is[0].0, 1_000), (is[1].0, 500)]);
+    assert!(second.records.iter().all(is_sealed));
+    let mut back = second;
+    for (i, _, _, amount) in is {
+        back.records[i].primary_value = amount;
+        wire::record::reseal(&mut back.records[i]);
+    }
+    assert_eq!(back, first);
+}
+
+// @spec NC-GYM-CARD-PROOF-924, NC-GYM-CARD-PROOF-1133
+#[test]
+fn the_stream_of_n4_payment_has_the_records_of_p13_and_a_payment_alone_before_its_first_checkpoint() {
+    let (stream, p13) = (payments::paid_first(), paying("P13"));
+    let sorted = |stream: &EdgeStream| {
+        let mut all: Vec<[u8; 128]> = stream.records.iter().map(|r| *to_bytes(r)).collect();
+        all.sort_unstable();
+        all
+    };
+    assert!(sorted(&stream) == sorted(&p13), "the records are only moved");
+    assert_eq!(payments_in(&stream.records), [(0, 4, 0, 1_000)]);
+    let first = positions(&stream.records, status::CHECKPOINT)[0];
+    assert!(stream.records[1..first].iter().all(|r| r.status_flag == status::TICK));
+    assert_eq!(RecordKind::from_code(stream.records[first + 1].category_code, 2), Some(RecordKind::AccountOpen));
+}
+
+// @spec NC-GYM-CARD-PROOF-923, NC-GYM-CARD-PROOF-924
+#[test]
+fn the_stream_of_n8_payment_is_p1_with_a_payment_that_no_checkpoint_follows() {
+    let (stream, p1) = (payments::uncovered(), paying("P1"));
+    let paid = payments_in(&stream.records);
+    assert_eq!(paid.iter().map(|p| (p.1, p.2, p.3)).collect::<Vec<_>>(), [(3, 0, 2_500), (3, 1, 2_500)]);
+    let checkpoints = |records: &[WireRecord]| positions(records, status::CHECKPOINT);
+    assert!(checkpoints(&stream.records).iter().all(|c| *c < paid[1].0));
+    let mut back = stream;
+    back.records.remove(paid[1].0);
+    let last = *checkpoints(&p1.records).last().unwrap();
+    back.records.insert(last, p1.records[last]);
+    assert_eq!(back, p1, "nothing but the last CHECKPOINT and the further payment differs");
+}
+
+// What an attack did is read from the directory that each half finds when it starts.
+// @spec NC-GYM-CARD-PROOF-306, NC-GYM-CARD-PROOF-653, NC-GYM-CARD-PROOF-920, NC-GYM-CARD-PROOF-921, NC-GYM-CARD-PROOF-922, NC-GYM-CARD-PROOF-923, NC-GYM-CARD-PROOF-924, NC-GYM-CARD-PROOF-1132, NC-GYM-CARD-PROOF-1133
+#[test]
+fn both_halves_of_every_attack_on_payments_find_the_directory_that_the_design_describes() {
+    for id in ON_PAYMENTS {
+        let mut sides = StandIn::default();
+        attack("prepared-payments", id, &mut sides);
+        let before = sides.committed.borrow();
+        let asked: Vec<&str> = sides.streams.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(asked, if id == "n2-payment" { vec!["hostile-payments"] } else { vec![] }, "{id}");
+        for raw in [true, false] {
+            let entered = sides.entered.iter().find(|e| e.raw == raw).unwrap_or_else(|| panic!("{id}: raw {raw} never ran"));
+            assert!(!entered.fresh);
+            prepared_on_payments(id, &before, &entered.files);
+        }
+    }
+}
+
+fn prepared_on_payments(id: &str, before: &Snapshot, found: &Snapshot) {
+    let is_in = |files: &Snapshot, stream: &EdgeStream| assert!(files[files::INGRESS] == bytes(&stream.records), "{id}: another stream");
+    let manifest = Manifest::parse(&found[files::MANIFEST]).unwrap();
+    let ingress = records(&found[files::INGRESS]);
+    if id != "n2-payment" {
+        assert!(matches!(manifest.derivation, Derivation::Edited { .. }), "{id}");
+        let kinds = &manifest.records;
+        assert_eq!(kinds.payment, payments_in(&ingress).len() as u64, "{id}: the counts are those of the file");
+    }
+    let images = |files: &Snapshot| {
+        let mut all: Vec<(u64, String)> = [files::IMAGE_A, files::IMAGE_B].iter().filter_map(|n| Some((validate_bytes(files.get(*n)?).unwrap().epoch_id, n.to_string()))).collect();
+        all.sort_unstable();
+        all
+    };
+    match id {
+        "n1-payment" => {
+            is_in(before, &payments::waiting());
+            is_in(found, &payments::other_amounts());
+            assert_eq!(images(before).last().unwrap().0, 25);
+            assert_eq!(changed(before, found), [files::INGRESS, files::MANIFEST]);
+        }
+        "n2-payment" => {
+            assert_eq!(changed(before, found), [files::DLQ]);
+            let (good, bad) = (&before[files::DLQ], &found[files::DLQ]);
+            let flipped: Vec<(usize, u32)> = good.iter().zip(bad).enumerate().filter(|(_, (a, b))| a != b).map(|(i, (a, b))| (i, (a ^ b).count_ones())).collect();
+            let [(at, 1)] = flipped[..] else { panic!("{flipped:?}") };
+            assert!(good.len() == bad.len() && at < offsets(before).2 as usize * 128 && (32..40).contains(&(at % 128)), "byte {at}");
+            assert!(is_payment(&records(good)[at / 128]));
+        }
+        "n4-payment" => {
+            is_in(before, &payments::paid_first());
+            assert_eq!(images(before).last().unwrap().0, 1);
+            assert!(images(found).is_empty());
+            assert!(found[files::INGRESS] == before[files::INGRESS][offsets(before).0 as usize * 128..]);
+        }
+        "n8-payment" => {
+            is_in(found, &payments::uncovered());
+            assert!(images(found).is_empty(), "the run is made whole");
+        }
+        "n13-skip" | "n13-repeat" => {
+            let (stream, epoch, past) = if id == "n13-skip" { (paying("P1"), 24, 1) } else { (paying("P2"), 25, 0) };
+            is_in(found, &stream);
+            let (newest, name) = images(before).pop().unwrap();
+            assert_eq!((newest, images(found).len()), (epoch, 1), "{id}");
+            forged(&before[&name], &found[&name], payments_in(&stream.records)[0].0 as u64 + past);
+        }
+        _ => panic!("{id} is not looked at"),
+    }
+}
+
+// The moved offsets stand where the design says: past the payment that is due with the next TICK, or before one that
+// the image already holds and no TICK has credited.
+// @spec NC-GYM-CARD-PROOF-920, NC-GYM-CARD-PROOF-921
+#[test]
+fn the_payment_of_p1_stands_before_the_tick_of_25_january_and_that_of_p2_between_it_and_its_checkpoint() {
+    let of = |id: &str| {
+        let records = paying(id).records;
+        (payments_in(&records)[0].0, position(&records, status::TICK, january(25, 0)), position(&records, status::CHECKPOINT, january(25, 0)))
+    };
+    let (paid, tick, _) = of("P1");
+    assert_eq!(paid + 1, tick);
+    let (paid, tick, checkpoint) = of("P2");
+    assert_eq!((tick + 1, paid + 1), (paid, checkpoint));
+}
+
+// Each row of `proof-design.md` §14.1 for the bare half of these cases; its rows for the guarded half and for the oracle
+// are in the tests over `HALVES`, `REFUSALS` and `n2-payment` above.
+// @spec NC-GYM-CARD-PROOF-920, NC-GYM-CARD-PROOF-921, NC-GYM-CARD-PROOF-922, NC-GYM-CARD-PROOF-923, NC-GYM-CARD-PROOF-1133, NC-GYM-CARD-PROOF-1134
+#[test]
+fn a_bare_run_on_payments_that_is_wrong_in_one_fact_fails_the_line_that_names_it() {
+    type Change = fn(&Path, RawEnd) -> RawEnd;
+    let egress_less: Change = |dir, end| {
+        let path = dir.join(files::EGRESS);
+        let egress = std::fs::read(&path).unwrap();
+        assert!(egress.len() >= 128);
+        std::fs::write(path, &egress[..egress.len() - 128]).unwrap();
+        end
+    };
+    let egress_more: Change = |dir, end| {
+        let path = dir.join(files::EGRESS);
+        let mut egress = std::fs::read(&path).unwrap();
+        egress.extend_from_within(..128);
+        std::fs::write(path, egress).unwrap();
+        end
+    };
+    let second_stream: Change = |dir, end| {
+        take_images(&undisturbed("second-alone", &payments::other_amounts()), dir);
+        end
+    };
+    let payment_kept: Change = |dir, end| {
+        take_images(&undisturbed("paid-first", &payments::paid_first()), dir);
+        end
+    };
+    let credited: Change = |dir, end| {
+        take_images(&undisturbed("p1", &paying("P1")), dir);
+        end
+    };
+    let not_marked: Change = |dir, end| {
+        in_images(dir, SECOND_STATEMENT, |slot| StatementSlot(slot).set_flags(0));
+        end
+    };
+    let credited_twice: Change = |dir, end| {
+        in_images(dir, SECOND_STATEMENT, |slot| StatementSlot(slot).set_payments(5_000));
+        end
+    };
+    let further_payment: Change = |dir, end| {
+        in_images(dir, LEDGER_0, |slot| {
+            LedgerSlot(&mut *slot).set_payment_next(2);
+            LedgerSlot(slot).set_payments_window(2_500);
+        });
+        end
+    };
+    let no_payment: Change = |dir, end| {
+        in_images(dir, LEDGER_0, |slot| LedgerSlot(slot).set_payment_next(0));
+        in_images(dir, SECOND_STATEMENT, |slot| StatementSlot(slot).set_payments(0));
+        end
+    };
+    let resumed_elsewhere: Change = |_, end| RawEnd { first_record: end.first_record.map(|r| r + 1), ..end };
+    let changes = [
+        ("n1-payment", "PROOF-922", second_stream),
+        ("n1-payment", "PROOF-922", egress_less),
+        ("n4-payment", "PROOF-1133", payment_kept),
+        ("n4-payment", "PROOF-1133", egress_less),
+        ("n8-payment", "PROOF-923", further_payment),
+        ("n8-payment", "PROOF-923", egress_more),
+        ("n8-payment", "PROOF-923", no_payment),
+        ("n13-skip", "PROOF-920", credited),
+        ("n13-skip", "PROOF-920", not_marked),
+        ("n13-skip", "PROOF-920", egress_less),
+        ("n13-repeat", "PROOF-921", credited_twice),
+        ("n13-repeat", "PROOF-921", resumed_elsewhere),
+    ];
+    for (id, spec, change) in changes {
+        let checks = fails("one-fact-of-payments", id, &[spec], &mut Tampered { after_raw: Some(Box::new(change)), ..Tampered::default() });
+        assert!(entry(id).is_none_or(|entry| stale(&checks, entry)), "{checks:?}");
+    }
+}
+
+// What the lines call the undisturbed run and the second stream alone, read here without the suite.
+// @spec NC-GYM-CARD-PROOF-920, NC-GYM-CARD-PROOF-922, NC-GYM-CARD-PROOF-1133
+#[test]
+fn undisturbed_runs_credit_each_payment_that_the_attacks_lose_or_exchange() {
+    let read = |dir: &Path, slot: usize| *newest(dir).slot(slot as u32);
+    let p1 = undisturbed("facts-p1", &paying("P1"));
+    let (statement, ledger) = (read(&p1, SECOND_STATEMENT), read(&p1, LEDGER_0));
+    assert_eq!((StatementSlot(&statement).payments(), StatementSlot(&statement).flags(), LedgerSlot(&ledger).payment_next()), (2_500, 0, 1));
+    let second = undisturbed("facts-second", &payments::other_amounts());
+    assert_eq!(StatementSlot(&read(&second, SECOND_STATEMENT)).payments(), 1_500);
+    let first = undisturbed("facts-paid-first", &payments::paid_first());
+    assert_eq!(LedgerSlot(&read(&first, LEDGER_1)).posted_balance(), -1_000);
+}
+
 // ---- The suite ----------------------------------------------------------------------------------
 
 /// The cases of N11, their half and how often each evaluates its assertions at the least.
@@ -1776,34 +2117,39 @@ fn the_table_names_every_assertion_of_both_halves_with_its_floor_and_the_break_i
         *wanted.entry((spec, side)).or_default() += n;
     }
     let table: BTreeMap<_, _> = ASSERTIONS.iter().map(|a| ((a.spec, a.side), a.evaluations)).collect();
-    assert_eq!((table.len(), ASSERTIONS.len()), (49, 49));
+    assert_eq!((table.len(), ASSERTIONS.len()), (54, 54));
     assert_eq!(table, wanted);
     let breaks: BTreeSet<_> = ASSERTIONS.iter().filter_map(|a| Some((a.reproduces?, a.spec))).collect();
     let shown = [
         ("B-001", "PROOF-331"),
         ("B-002", "PROOF-305"),
         ("B-002", "PROOF-497"),
+        ("B-002", "PROOF-922"),
         ("B-003", "PROOF-498"),
         ("B-004", "PROOF-310"),
         ("B-006", "PROOF-315"),
         ("B-006", "PROOF-317"),
+        ("B-006", "PROOF-1133"),
         ("B-007", "PROOF-326"),
         ("B-007", "PROOF-327"),
         ("B-008", "PROOF-328"),
         ("B-009", "PROOF-339"),
         ("B-012", "PROOF-651"),
         ("B-012", "PROOF-652"),
+        ("B-012", "PROOF-920"),
+        ("B-012", "PROOF-921"),
     ];
     assert_eq!(breaks, BTreeSet::from(shown));
     assert!(ASSERTIONS.iter().all(|a| a.reproduces.is_none() || a.side == Side::Raw), "a break is shown by the bare engine");
 }
 
-// @spec NC-GYM-CARD-PROOF-303
+// @spec NC-GYM-CARD-PROOF-303, NC-GYM-CARD-PROOF-924
 #[test]
-fn the_suite_has_32_cases_and_n13_added_two_at_their_end() {
+fn the_suite_has_38_cases_and_those_on_payments_stand_at_their_end() {
     let ids: Vec<&str> = CASES.iter().map(|c| c.id).collect();
-    assert_eq!(ids.len(), 32);
-    assert_eq!(ids[29..], ["n12", "n13-epoch", "n13-moved"]);
+    assert_eq!(ids.len(), 38);
+    assert_eq!(ids[29..32], ["n12", "n13-epoch", "n13-moved"]);
+    assert_eq!(ids[32..], ON_PAYMENTS);
 }
 
 // @spec NC-GYM-CARD-PROOF-407

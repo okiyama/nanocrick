@@ -78,6 +78,12 @@ pub const CASES: &[Case] = &[
     case("n12", "N12", &[("PROOF-339", 1), ("PROOF-340", 1), ("PROOF-341", 1)]),
     case("n13-epoch", "N13", &[("PROOF-651", 1), ("PROOF-653", 1)]),
     case("n13-moved", "N13", &[("PROOF-652", 1), ("PROOF-653", 1)]),
+    case("n1-payment", "N1", &[("PROOF-305", 1), ("PROOF-922", 1), ("PROOF-304", 1)]),
+    case("n2-payment", "N2", &[("PROOF-498", 1), ("PROOF-306", 1), ("PROOF-308", 1)]),
+    case("n4-payment", "N4", &[("PROOF-1133", 1), ("PROOF-316", 1)]),
+    case("n8-payment", "N8", &[("PROOF-923", 1), ("PROOF-330", 1), ("PROOF-322", 1)]),
+    case("n13-skip", "N13", &[("PROOF-920", 1), ("PROOF-653", 1)]),
+    case("n13-repeat", "N13", &[("PROOF-921", 1), ("PROOF-653", 1)]),
 ];
 
 /// Runs one case without processes of its own, in directories it makes below `scratch`. An error is a case that
@@ -114,6 +120,7 @@ pub fn run(id: &str, sides: &mut dyn Sides, scratch: &Path) -> Result<Vec<Check>
         "n12" => a.untagged_image()?,
         "n13-epoch" => a.image_of_epoch_0(false)?,
         "n13-moved" => a.image_of_epoch_0(true)?,
+        "n1-payment" | "n2-payment" | "n4-payment" | "n8-payment" | "n13-skip" | "n13-repeat" => todo!("{case}"),
         _ => return Err(ProofError::new(70, format!("case {case} is in the table and has no code"))),
     }
     Ok(a.checks)
