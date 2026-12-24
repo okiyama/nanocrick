@@ -57,7 +57,7 @@ pub fn start<W: Wrappers>(
 fn check_sinks(dir: &Path) -> Result<(), NcError> {
     for sink in [files::EGRESS, files::DLQ] {
         let path = dir.join(sink);
-        // FORK: follows links, so a dangling one is missing; `FsStorage::exists` would call it present.
+        // Follows links, so a dangling one is missing; `FsStorage::exists` would call it present.
         if !path.try_exists().map_err(|e| NcError::io(path.display(), e))? {
             return Err(refusal(SINK_MISSING, format!("{}: the file is gone and a savepoint counts its records", path.display())));
         }

@@ -216,7 +216,6 @@ fn run_in(world: &SimWorld, m: &Manifest, records: Vec<WireRecord>) -> RunReport
 
 // @spec NC-GYM-CARD-ENGINE-RUN-001, NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003
 #[test]
-#[ignore = "needs lane ops"]
 fn the_operators_and_settlement_work_under_the_constants_of_the_manifest() {
     let m = manifest();
     let (start_ns, end_ns) = (u64::from(START_DAY) * DAY_NS, u64::from(START_DAY + 2) * DAY_NS);
@@ -258,7 +257,6 @@ fn the_operators_and_settlement_work_under_the_constants_of_the_manifest() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-016
 #[test]
-#[ignore = "needs lane ops"]
 fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants() {
     let m = manifest();
     let days = RunParams { accounts: 3, start_day: START_DAY, days: 2, approvals: 2, issuers: 2, run_tag: run_tag(&m) };
@@ -282,7 +280,6 @@ fn the_tick_function_is_called_once_with_a_settlement_under_the_manifests_consta
 
 // @spec NC-GYM-CARD-ENGINE-RUN-100
 #[test]
-#[ignore = "needs lane ops"]
 fn an_error_of_the_tick_function_is_returned_as_it_is() {
     let wrap = |_: Settlement| -> Result<Settlement, NcError> {
         let mut e = NcError::new("NC-E-USAGE", "the wrapper's own words");
@@ -297,7 +294,6 @@ fn an_error_of_the_tick_function_is_returned_as_it_is() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-011
 #[test]
-#[ignore = "needs lane ops"]
 fn assemble_returns_the_engines_partition_error() {
     let options = Options { topology: Topology { partition: Some(vec![2, 2]), ..Topology::default() }, stop_at_epoch: None };
     let Err(e) = assemble(&manifest(), &options, Path::new(BASE), sim_seams(&SimWorld::new(), Vec::new()), Ok) else {
@@ -308,7 +304,6 @@ fn assemble_returns_the_engines_partition_error() {
 
 // @spec NC-GYM-CARD-ENGINE-RUN-018
 #[test]
-#[ignore = "needs lane ops"]
 fn assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory() {
     let dir = fresh_dir("assembling-touches-nothing");
     std::fs::write(dir.join("ingress.bin"), b"").unwrap();
@@ -326,7 +321,6 @@ fn assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory() 
 
 // @spec NC-GYM-CARD-ENGINE-RUN-019
 #[test]
-#[ignore = "needs lane ops"]
 fn what_start_would_refuse_is_still_assembled() {
     // The manifest already has wrong derived lines, and describes a stream of no bytes.
     let mut other_rules = manifest();
@@ -452,7 +446,6 @@ where
 
 // @spec NC-GYM-CARD-ENGINE-RUN-017
 #[test]
-#[ignore = "needs lane ops"]
 fn without_wrappers_the_run_uses_the_plain_files_and_settlement_itself() {
     wraps_nothing(&NoWrappers);
     let (dir, m) = run_dir("no-wrappers");

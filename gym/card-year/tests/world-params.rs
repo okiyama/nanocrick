@@ -1357,7 +1357,6 @@ fn a_base_file_of_mutate_is_exit_66_when_missing_and_74_when_unreadable() {
 
 // @spec NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211
 #[test]
-#[ignore = "needs lane world-check"]
 fn a_stream_given_to_check_is_exit_66_when_missing_and_74_when_unreadable() {
     let dir = scratch("check");
     refused(check(&dir.join("missing"), &slice_manifest()), 66, "missing");
