@@ -4,8 +4,7 @@
 use super::args::{ImageSource, ReportArgs, ReportKind};
 use super::common::print;
 use super::digest::{StateCounts, FLAGS};
-use super::epochs::Epochs;
-use super::image::{check_belongs, damaged, newest, Image, RunTag, UNTAGGED};
+use super::image::{check_belongs, choose, Choice, Image, RunTag, Standing, Wanted, UNTAGGED};
 use super::{CommandEnd, ProofError};
 use super::rundir::EPOCHS;
 use crate::run::{check_inputs, inputs::unread, run_constants, Options};
@@ -29,29 +28,24 @@ pub(super) fn manifest_file(path: &Path) -> Result<Manifest, ProofError> {
 /// The image to render and its manifest. Of a run directory it prints the damaged savepoint files and, when the image
 /// may not be the last state committed, which one it is; an image older than the last commit is a failed check
 /// (§2, *A damaged savepoint file under `report`*).
-// @spec NC-GYM-CARD-PROOF-742, NC-GYM-CARD-PROOF-743, NC-GYM-CARD-PROOF-744, NC-GYM-CARD-PROOF-745, NC-GYM-CARD-PROOF-746
+// @spec NC-GYM-CARD-PROOF-742, NC-GYM-CARD-PROOF-743, NC-GYM-CARD-PROOF-744, NC-GYM-CARD-PROOF-745, NC-GYM-CARD-PROOF-746, NC-GYM-CARD-PROOF-1011
 // @spec NC-GYM-CARD-PROOF-666
 fn read(source: &ImageSource, out: &mut dyn Write, end: &mut CommandEnd) -> Result<(Image, Manifest), ProofError> {
     let refuse = |code, path: &Path, why: &str| Err(NcError::new(code, format!("{}: {why}", path.display())).into());
     match source {
         ImageSource::Dir(dir) => {
             let manifest = check_inputs(dir, &Options::default())?;
-            let damaged = damaged(dir)?;
+            let wanted = Wanted { epoch: None, manifest: Some(&manifest), older: true, by_name: "`IMAGE --manifest FILE`" };
+            let Choice { damaged, chosen } = choose(dir, &wanted)?;
             for (path, why) in &damaged {
                 print(out, &format!("damaged file {}: {why}\n", path.display()))?;
             }
-            let Some((path, image)) = newest(dir)? else {
-                return match damaged.is_empty() {
-                    false => refuse("NC-E-SAVEPOINT-INVALID", dir, "no savepoint image is valid"),
-                    true => refuse("NC-E-INPUT-MISSING", dir, "no savepoint image"),
-                };
-            };
+            let (path, image, standing) = chosen?.into_image();
             let epoch = image.header.epoch_id;
-            let committed = Epochs::read(dir)?.epochs.iter().map(|line| line.epoch_id).max().filter(|&last| last > epoch);
-            if let Some(last) = committed {
+            if let Standing::Older(last) = standing {
                 end.failed.push(format!("image reported: required epoch {last}, the last that {EPOCHS} records, found epoch {epoch}"));
             }
-            if committed.is_some() || !damaged.is_empty() {
+            if standing != Standing::Last || !damaged.is_empty() {
                 print(out, &format!("reported is epoch {epoch}, from {}\n", path.display()))?;
             }
             Ok((image, manifest))
@@ -60,7 +54,7 @@ fn read(source: &ImageSource, out: &mut dyn Write, end: &mut CommandEnd) -> Resu
             let manifest = manifest_file(manifest)?;
             // Parameters no run follows, an unknown rules version among them, are refused before the image is read.
             run_constants(&manifest)?;
-            match Image::read(path)? {
+            match Image::read_for(path, Some(&manifest))? {
                 Some(Ok(image)) => Ok((image, manifest)),
                 Some(Err(why)) => refuse("NC-E-SAVEPOINT-INVALID", path, &why),
                 None => refuse("NC-E-INPUT-MISSING", path, "no such file"),

@@ -45,6 +45,8 @@ pub mod code {
     pub const EVIDENCE: &str = "CARD-E-EVIDENCE";
     /// An `epoch` line exists and no savepoint image; exit 65.
     pub const IMAGES_LOST: &str = "CARD-E-IMAGES-LOST";
+    /// Of `export`, `check` and `report`: the newest valid image is not shown to be the last recorded state; exit 65.
+    pub const NOT_LAST: &str = "CARD-E-NOT-LAST";
 }
 
 impl std::fmt::Display for ProofError {
