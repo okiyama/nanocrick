@@ -285,35 +285,47 @@ fn the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_o
     }
 }
 
-// After a restart the first commit cuts its target to nothing before it writes, so a torn header stands before zeros.
+// The logs are those of real restarts. From epoch 1 the first commit creates the second image; from epoch 5 it replaces
+// the image of epoch 4 through a temporary file. Either way it installs its epoch with the rename, and a tear of any of
+// its writes leaves the epoch the run started from. The commits after it write in place, over the header two epochs back.
 // @spec NC-GYM-CARD-PROOF-486
 #[test]
 fn the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at() {
     let timeline = &short_reference().baseline.timeline;
-    let op = |index, method, path: &str, offset, length| OpEntry { index, method, path: path.into(), offset, length };
-    let log = [
-        op(0, Method::Remove, "/sim/sp.a.tmp", 0, 0),
-        op(1, Method::Remove, "/sim/sp.b.tmp", 0, 0),
-        op(2, Method::Open(Mode::Read), "/sim/sp.a", 0, 0),
-        op(3, Method::Exists, "/sim/sp.b", 0, 0),
-        op(4, Method::Open(Mode::ReadWrite), "/sim/sp.b", 0, 0),
-        op(5, Method::SetLen, "/sim/sp.b", 0, 0),
-        op(6, Method::SetLen, "/sim/sp.b", 0, 9000),
-        op(7, Method::WriteAt, "/sim/sp.b", 4096, 4096),
-        op(8, Method::StartWriteback, "/sim/sp.b", 0, 0),
-        op(9, Method::SyncData, "/sim/sp.b", 0, 0),
-        op(10, Method::WriteAt, "/sim/sp.b", 0, 4096),
-        op(11, Method::SyncData, "/sim/sp.b", 0, 0),
-    ];
-    let survivor = |end: usize, written| predicted_survivor(&log[..end], (end > 3).then_some(3), written, 5, timeline).unwrap();
-    for end in 1..=10 {
-        assert_eq!(survivor(end, None), 5, "after operation {}", end - 1);
+    for from in [1u64, 5] {
+        let world = SimWorld::new();
+        let setup = RunSetup::new(short(), &[3]);
+        runner::run(&world, &RunSetup { stop_at: Some(timeline.epochs[from as usize - 1].epoch_id), ..setup });
+        let run = runner::run(&world, &setup);
+        assert!(matches!(run.ending, Ending::Returned(_)), "{:?}", run.ending);
+        let (log, restore_ops) = (&run.obs.log, run.obs.restore_ops.unwrap());
+        let survivor = |end: usize, written| predicted_survivor(&log[..end], (end as u64 > restore_ops).then_some(restore_ops), written, from, timeline).unwrap();
+
+        let renames: Vec<usize> = (0..log.len()).filter(|&i| matches!(log[i].method, Method::Rename(_))).collect();
+        let [rename] = renames[..] else { panic!("from epoch {from}: renames at {renames:?}") };
+        for end in 1..=log.len() {
+            assert_eq!(survivor(end, None), from + installed(&log[..end]), "from epoch {from}, after operation {}: {:?}", end - 1, log[end - 1]);
+        }
+        assert_eq!((survivor(rename, None), survivor(rename + 1, None), survivor(log.len(), None)), (from, from + 1, 9));
+
+        let writes: Vec<usize> = (0..rename).filter(|&i| log[i].method == Method::WriteAt).collect();
+        assert!(writes.iter().all(|&i| is_tmp(&log[i].path)) && writes.iter().any(|&i| log[i].offset == 0), "from epoch {from}: {writes:?}");
+        for i in writes {
+            for cut in [0, 1, 127, 128, log[i].length - 1] {
+                assert_eq!(survivor(i + 1, Some(cut)), from, "from epoch {from}, write {i} torn at {cut}");
+            }
+        }
+        let headers: Vec<usize> = (0..log.len()).filter(|&i| is_header_in_place(&log[i])).collect();
+        assert_eq!(headers.len() as u64, 9 - from - 1);
+        for (g, i) in (from + 2..).zip(headers) {
+            let (old, new) = (&timeline.epochs[g as usize - 3].header, &timeline.epochs[g as usize - 1].header);
+            for cut in (0..=128).chain([4095]) {
+                let kept = cut.min(128) as usize;
+                let expected = if old[kept..] == new[kept..] { g } else { g - 1 };
+                assert_eq!(survivor(i + 1, Some(cut)), expected, "from epoch {from}, epoch {g} torn at {cut}");
+            }
+        }
     }
-    assert_eq!((survivor(11, None), survivor(12, None)), (6, 6));
-    let header = &timeline.epochs[5].header;
-    let last = header.iter().rposition(|b| *b != 0).unwrap() as u64;
-    assert_eq!((survivor(11, Some(last)), survivor(11, Some(last + 1))), (5, 6));
-    assert_eq!((survivor(11, Some(0)), survivor(11, Some(4095))), (5, 6));
 }
 
 // @spec NC-GYM-CARD-PROOF-488
