@@ -28,11 +28,18 @@ pub trait Subject {
     fn epochs(&self) -> &Epochs;
     /// The image of a committed epoch, `Err` in the inner result when the file found is no valid image of it (PROOF-475, PROOF-476).
     fn image(&mut self, epoch_id: u64) -> Result<Result<Image, String>, ProofError>;
+    /// Shows the image of a committed epoch to `look`. It exists no longer than that where the subject can see to it.
+    fn with_image(&mut self, epoch_id: u64, look: &mut dyn FnMut(&Image) -> Looked) -> Result<Result<Looked, String>, ProofError> {
+        Ok(self.image(epoch_id)?.map(|image| look(&image)))
+    }
     /// The egress file.
     fn egress(&self) -> Result<Vec<u8>, ProofError>;
     /// The DLQ file.
     fn dlq(&self) -> Result<Vec<u8>, ProofError>;
 }
+
+/// What the comparison of one image found.
+pub type Looked = Result<Option<Difference>, ProofError>;
 
 /// Which of the two outputs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,6 +128,20 @@ pub enum Difference {
         engine: u64,
         /// The record's.
         record: u64,
+    },
+    /// Only one of the two runs of a world set committed the epoch.
+    OneRun {
+        /// The epoch id.
+        epoch_id: u64,
+        /// The run that committed it.
+        committed_by: worlds::Which,
+    },
+    /// Nothing differs, but the comparison did not have the savepoints its world set has.
+    Savepoints {
+        /// Whose slots were compared.
+        compared: u64,
+        /// Those of the set.
+        required: u64,
     },
     /// A sink differs, a missing or an extra record included.
     Sink {
@@ -247,6 +268,8 @@ impl Difference {
             Difference::Timestamp { epoch_id, engine, record } => {
                 format!("epoch {epoch_id}, barrier_timestamp_ns of the image's header: required {record}, found {engine}")
             }
+            Difference::OneRun { epoch_id, committed_by } => format!("epoch {epoch_id}: committed by the {} of the two runs alone", committed_by.name()),
+            Difference::Savepoints { compared, required } => format!("compared {compared} savepoints, required {required}"),
             Difference::Sink { sink, index, position, .. } => match position {
                 Some(position) => format!("{}, record {index}, from ingress record {position}: not what the oracle expects", sink.words()),
                 None => format!("{}, record {index}: the oracle expects no further record", sink.words()),
@@ -572,15 +595,29 @@ fn epoch_difference(
     at: &Counts,
     table: &[u8],
 ) -> Result<Option<Difference>, ProofError> {
-    let Barrier { position, epoch_id } = at.barrier;
+    let epoch_id = at.barrier.epoch_id;
     let size = plan.slot_count() as usize * 64;
     if table.len() != size {
         return Err(ProofError::new(1, format!("the oracle's table has {} bytes instead of {size}", table.len())));
     }
-    let image = match subject.image(epoch_id)? {
-        Ok(image) => image,
-        Err(detail) => return Ok(Some(Difference::BadImage { epoch_id, detail })),
-    };
+    match subject.with_image(epoch_id, &mut |image| image_difference(plan, image, ingress, prediction, lines, at, table))? {
+        Ok(looked) => looked,
+        Err(detail) => Ok(Some(Difference::BadImage { epoch_id, detail })),
+    }
+}
+
+/// Compares the image of an epoch, then the lines of the run. `table` has as many bytes as the plan has slots.
+fn image_difference(
+    plan: &dyn SlotPlan,
+    image: &Image,
+    ingress: &[u8],
+    prediction: &Prediction,
+    lines: &Lines,
+    at: &Counts,
+    table: &[u8],
+) -> Looked {
+    let Barrier { position, epoch_id } = at.barrier;
+    let size = table.len();
     let header = &image.header;
     if header.slot_count != plan.slot_count() || image.slots.len() != size || header.profile_id != PROFILE_ID {
         let message = format!(
@@ -760,6 +797,7 @@ fn failure(scale: Scale, id: &str, what: &str) -> String {
 
 /// Enters the result of one case in the suite's report and raises the floor of the assertion by that case. A
 /// comparison that compared nothing fails its case.
+// @spec NC-GYM-CARD-PROOF-933
 pub fn judge(report: &mut SuiteReport, case: &OracleCase, comparison: &Comparison) {
     let passed = comparison.passed();
     *(if passed { &mut report.cases_passed } else { &mut report.cases_failed }) += 1;
@@ -768,10 +806,14 @@ pub fn judge(report: &mut SuiteReport, case: &OracleCase, comparison: &Compariso
     report.count(AGREES).floor += 1;
     report.assert(AGREES, passed, || {
         let what = match &comparison.difference {
-            Some(d) => d.summary(),
-            None if !comparison.not_committed.is_empty() => format!("not committed: epochs {}", list(&comparison.not_committed, usize::MAX)),
-            None => "nothing was compared".into(),
+            Some(d) => Some(d.summary()),
+            None => None,
         };
+        let missing = (!comparison.not_committed.is_empty()).then(|| format!("not committed: epochs {}", list(&comparison.not_committed, usize::MAX)));
+        // A difference ends the comparison; the number of savepoints is none, and the epochs that lack say why it is short.
+        let missing = missing.filter(|_| matches!(comparison.difference, None | Some(Difference::Savepoints { .. })));
+        let what: Vec<String> = what.into_iter().chain(missing).collect();
+        let what = if what.is_empty() { "nothing was compared".to_owned() } else { what.join("; ") };
         failure(scale, &case.id, &what)
     });
 }
@@ -783,13 +825,19 @@ pub fn oracle(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
     if context.case.as_ref().is_some_and(|id| payments::case_ids().contains(id)) {
         return edges(context);
     }
-    let mut cases = cases(context.scale, &fixtures::hostile_kinds());
-    cases.extend(payment_fixture_cases(context.scale, &hostile_payment_kinds()));
-    let mut report = oracle_with(context, cases, &|case| run_case(context, case))?;
+    let mut report = oracle_with(context, stream_cases(context.scale), &|case| run_case(context, case))?;
     if context.case.is_none() {
         report.merge(edges(context)?);
     }
     Ok(report)
+}
+
+/// Every case over a stream of a fixture or a world set at a scale, in the order they are handed out: the longest first.
+fn stream_cases(scale: Scale) -> Vec<OracleCase> {
+    let mut all = worlds::world_cases(scale);
+    all.extend(cases(scale, &fixtures::hostile_kinds()));
+    all.extend(payment_fixture_cases(scale, &hostile_payment_kinds()));
+    all
 }
 
 /// What a case gives: its comparison and the text of it.
@@ -829,7 +877,17 @@ fn oracle_with(context: &SuiteContext, mut cases: Vec<OracleCase>, run: &(dyn Fn
 }
 
 /// Runs the stream of a case in memory and compares the run; the comparison and its report.
-fn run_case(context: &SuiteContext, case: &OracleCase) -> Result<(Comparison, String), ProofError> {
+fn run_case(context: &SuiteContext, case: &OracleCase) -> Compared {
+    run_case_with(context, case, &worlds::CardYearPipeline)
+}
+
+/// [`run_case`] with the way the pipeline is put together, where the case is one of a world set at every barrier.
+fn run_case_with(context: &SuiteContext, case: &OracleCase, assembly: &dyn worlds::Assembly) -> Compared {
+    if let Some(required) = worlds::required_savepoints(case) {
+        let mut params = worlds::world_params(&case.fixture).ok_or_else(|| ProofError::usage(format!("no world set {}", case.fixture)))?;
+        params.seed = case.seed.unwrap_or(params.seed);
+        return worlds::run_world(&params, &context.scratch.join(format!("oracle-{}", case.id)), required, assembly);
+    }
     let mut fixture = fixtures::fixture(&case.fixture).ok_or_else(|| ProofError::usage(format!("no fixture {}", case.fixture)))?;
     if let Some(seed) = case.seed {
         fixture.params.seed = seed;
@@ -871,7 +929,9 @@ impl Subject for InMemory {
     }
 }
 
+pub(crate) mod handover;
 pub mod payments;
+pub(crate) mod worlds;
 #[cfg(test)]
 pub(crate) mod fakes;
 #[cfg(test)]

@@ -1088,6 +1088,39 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-933, NC-GYM-CARD-PROOF-1047
+#[test]
+fn every_case_prints_how_many_savepoints_it_compared() {
+    let report = attacked("counts", None, &SOUND);
+    for id in case_ids() {
+        let line = report.notes.iter().find_map(|n| n.strip_prefix(&format!("{id}: "))?.strip_suffix(" epochs compared"));
+        let line = line.unwrap_or_else(|| panic!("{id}: {:?}", report.notes));
+        // 60 days and the start. A case of two runs that each meet the oracle names both and no sum; of a rejected case
+        // only the run with the rejected record is held to the oracle.
+        let required = match id.as_str() {
+            "P0-versions" | "P1-and-P2" => "2 x 61".to_owned(),
+            "golden-versions" => "2 x 32".to_owned(),
+            "calendar" => calendar().records.iter().filter(|r| r.status_flag == CHECKPOINT).count().to_string(),
+            _ => "61".to_owned(),
+        };
+        assert_eq!(line, required, "{id}");
+    }
+    // Of a comparison that ended early, what it reached.
+    let early = Twin {
+        pipeline: |_, ran| {
+            ran.comparison.compared.truncate(7);
+            ran.comparison.difference = Some(crate::proof::compare::Difference::StateRoot { epoch_id: 7 });
+        },
+        ..SOUND
+    };
+    let report = attacked("counts-early", Some("P0"), &early);
+    assert!(!report.passed() && report.notes.iter().any(|n| n == "P0: 7 epochs compared"), "{}", report.render());
+    // When only one of two runs ended early.
+    let one = Twin { pipeline: |name, ran| ran.comparison.compared.truncate(if name.ends_with("-2") { 7 } else { 61 }), ..SOUND };
+    let report = attacked("counts-one-early", Some("P0-versions"), &one);
+    assert!(!report.passed() && report.notes.iter().any(|n| n == "P0-versions: 61 and 7 epochs compared"), "{}", report.render());
+}
+
 /// The failures of one case under a damaged program. Each names the case and the command that runs it alone.
 fn failures(id: &str, programs: &Twin) -> Vec<String> {
     // Tests run at once, so each run gets a directory of its own.

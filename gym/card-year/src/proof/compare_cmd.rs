@@ -2,6 +2,7 @@
 //! `card-year compare`, and a run directory as the subject of a comparison (`proof-design.md` §2, §9.2).
 
 use super::args::{CompareArgs, EpochSelection};
+use super::compare::handover::{Closed, Tap};
 use super::compare::{compare_with, lost, Comparison, Subject};
 use super::epochs::Epochs;
 use super::image::{self, Image, RunTag};
@@ -12,7 +13,7 @@ use super::{CommandEnd, ProofError};
 use crate::run::{check_inputs, files, run_constants, start, Expected, Options, Wrappers};
 use crate::settle::Settlement;
 use crate::world::Manifest;
-use nanocrick::savepoint::{FsStorage, OpenMode, Storage};
+use nanocrick::savepoint::FsStorage;
 use nanocrick::{FileSink, FileSource, NcError, SavepointHeader};
 use std::collections::BTreeSet;
 use std::io::{Read, Write};
@@ -241,7 +242,7 @@ impl Again {
         let stop = Arc::new(AtomicBool::new(false));
         let mut again = Again { dir: dir.clone(), images: Some(images), stop: stop.clone(), run: None };
         link_stream(of, &dir)?;
-        let mut taps = Taps(Some(Tap { inner: FsStorage, wanted, images: sender, stop, header: None, renamed: None }));
+        let mut taps = Taps(Some(Tap::new(FsStorage, hand_over(wanted, sender, stop))));
         // Its own end checks are those of `run`. Here only its images count, and they are compared.
         let run = move || start(&dir, &Options::default(), &Expected::default(), &mut taps).map(|_| ()).map_err(explain);
         let run = std::thread::Builder::new().name("compare again".into()).spawn(run);
@@ -279,101 +280,34 @@ impl Drop for Again {
     }
 }
 
-/// The file system under the savepoints of a run made again. It sees a commit close as the probe does
-/// (`proof-design.md` §5.2): at the directory sync after the rename of a new image, or at the `sync_data` after a header written in place.
-struct Tap {
-    inner: FsStorage,
-    wanted: BTreeSet<u64>,
-    images: SyncSender<Image>,
-    stop: Arc<AtomicBool>,
-    /// The file whose header the commit has written.
-    header: Option<PathBuf>,
-    /// Where a new image was renamed to.
-    renamed: Option<PathBuf>,
-}
-
-impl Tap {
-    /// The commit of the image in `path` closed. An error ends the run: no further image is wanted.
-    fn closed(&mut self, path: &Path) -> std::io::Result<()> {
-        self.header = None;
-        if !self.stop.load(Ordering::SeqCst) {
+/// What the run made again does when a commit closes: it hands over the image when it is a wanted one. An error ends
+/// the run: no further image is wanted.
+fn hand_over(mut wanted: BTreeSet<u64>, images: SyncSender<Image>, stop: Arc<AtomicBool>) -> Closed {
+    Box::new(move |path| {
+        if !stop.load(Ordering::SeqCst) {
             let mut head = [0; 128];
-            let mut file = std::fs::File::open(path)?;
-            file.read_exact(&mut head)?;
+            std::fs::File::open(path)?.read_exact(&mut head)?;
             let epoch_id = nc_abi::bytemuck::cast::<_, SavepointHeader>(head).epoch_id;
-            if !self.wanted.remove(&epoch_id) {
+            if !wanted.remove(&epoch_id) {
                 return Ok(());
             }
             let image = Image::from_bytes(&std::fs::read(path)?).map_err(std::io::Error::other)?;
-            if self.images.send(image).is_ok() && !self.wanted.is_empty() {
+            if images.send(image).is_ok() && !wanted.is_empty() {
                 return Ok(());
             }
         }
         Err(std::io::Error::other("no further image is wanted"))
-    }
-}
-
-impl Storage for Tap {
-    type File = (PathBuf, std::fs::File);
-    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<Self::File> {
-        Ok((path.into(), self.inner.open(path, mode)?))
-    }
-    fn exists(&mut self, path: &Path) -> std::io::Result<bool> {
-        self.inner.exists(path)
-    }
-    fn len(&mut self, f: &mut Self::File) -> std::io::Result<u64> {
-        self.inner.len(&mut f.1)
-    }
-    fn set_len(&mut self, f: &mut Self::File, len: u64) -> std::io::Result<()> {
-        self.inner.set_len(&mut f.1, len)
-    }
-    fn write_at(&mut self, f: &mut Self::File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
-        self.inner.write_at(&mut f.1, offset, buf)?;
-        if offset == 0 {
-            self.header = Some(f.0.clone());
-        }
-        Ok(())
-    }
-    fn read_at(&mut self, f: &mut Self::File, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
-        self.inner.read_at(&mut f.1, offset, buf)
-    }
-    fn sync_data(&mut self, f: &mut Self::File) -> std::io::Result<()> {
-        self.inner.sync_data(&mut f.1)?;
-        // A new image has its temporary name here and closes later.
-        let in_place = [files::IMAGE_A, files::IMAGE_B].iter().any(|name| f.0.ends_with(name));
-        if in_place && self.header.as_ref() == Some(&f.0) {
-            self.closed(&f.0)?;
-        }
-        Ok(())
-    }
-    fn start_writeback(&mut self, f: &mut Self::File) -> std::io::Result<()> {
-        self.inner.start_writeback(&mut f.1)
-    }
-    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
-        self.inner.rename(from, to)?;
-        self.renamed = Some(to.into());
-        Ok(())
-    }
-    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
-        self.inner.sync_dir(dir)?;
-        match self.renamed.take() {
-            Some(path) => self.closed(&path),
-            None => Ok(()),
-        }
-    }
-    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
-        self.inner.remove(path)
-    }
+    })
 }
 
 /// The wrappers of a run made again: only its savepoint storage is wrapped. `start` asks for each once.
-struct Taps(Option<Tap>);
+struct Taps(Option<Tap<FsStorage>>);
 
 impl Wrappers for Taps {
     type Source = FileSource;
     type Egress = FileSink;
     type Dlq = FileSink;
-    type Storage = Tap;
+    type Storage = Tap<FsStorage>;
     type Tick = Settlement;
     fn source(&mut self, inner: FileSource) -> Result<FileSource, NcError> {
         Ok(inner)
@@ -384,7 +318,7 @@ impl Wrappers for Taps {
     fn dlq(&mut self, inner: FileSink) -> Result<FileSink, NcError> {
         Ok(inner)
     }
-    fn storage(&mut self, _: FsStorage) -> Result<Tap, NcError> {
+    fn storage(&mut self, _: FsStorage) -> Result<Tap<FsStorage>, NcError> {
         Ok(self.0.take().expect("asked for once"))
     }
     fn tick(&mut self, inner: Settlement) -> Result<Settlement, NcError> {

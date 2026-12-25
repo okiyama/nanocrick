@@ -764,8 +764,9 @@ impl EdgeCase {
     }
     /// Runs the case: for each assertion of [`EdgeCase::owed`], in that order, what is wrong. Only a payment case has
     /// an assertion over the invariants; what is violated in a run of another case goes to `violated`.
-    fn judge(&self, context: &SuiteContext, programs: &dyn Programs, violated: &mut Vec<String>) -> Result<Vec<Vec<String>>, ProofError> {
+    fn judge(&self, context: &SuiteContext, programs: &dyn Programs, violated: &mut Vec<String>, compared: &mut Vec<usize>) -> Result<Vec<Vec<String>>, ProofError> {
         let id = self.id();
+        let mut count = |ran: &Ran| compared.push(ran.comparison.compared.len());
         let mut pipeline = |name: &str, stream: &EdgeStream| -> Result<Ran, ProofError> {
             let mut ran = programs.pipeline(name, stream)?;
             violated.append(&mut ran.violations);
@@ -774,6 +775,7 @@ impl EdgeCase {
         Ok(match self {
             EdgeCase::Payment(case) => {
                 let ran = programs.pipeline(id, &case.stream)?;
+                count(&ran);
                 let oracle = programs.oracle(&case.stream)?;
                 let stopped = programs.stopped(id, &case.stream, STOPPED_AT)?;
                 let last = ran.outputs.tables.last_key_value().map(|(epoch, table)| (*epoch, table.clone()));
@@ -790,6 +792,8 @@ impl EdgeCase {
             EdgeCase::Rejected(case) => {
                 let constants = case.stream.constants(1)?;
                 let ran = pipeline(id, &case.stream)?;
+                // The run without the record is compared with this one and not judged against the oracle.
+                count(&ran);
                 let without = pipeline(&format!("{id}-without"), &case.without)?;
                 let (oracle, oracle_without) = (programs.oracle(&case.stream)?, programs.oracle(&case.without)?);
                 let mut rejected = rejected_failures("pipeline", &constants, &ran.outputs, &without.outputs);
@@ -799,6 +803,7 @@ impl EdgeCase {
             EdgeCase::Calendar => {
                 let stream = calendar::calendar();
                 let (ran, oracle) = (pipeline(id, &stream)?, programs.oracle(&stream)?);
+                count(&ran);
                 let mut marks = calendar::mark_failures("pipeline", &ran.outputs);
                 marks.extend(calendar::mark_failures("oracle", &oracle));
                 vec![disagreement(&ran, &oracle), marks]
@@ -808,6 +813,8 @@ impl EdgeCase {
                 let [one, two] = [1, 2].map(|version| stream.at_version(version));
                 let constants = one.constants(1)?;
                 let (a, b) = (pipeline(&format!("{id}-1"), &one)?, pipeline(&format!("{id}-2"), &two)?);
+                count(&a);
+                count(&b);
                 let agree = disagreements(&a, &programs.oracle(&one)?, &b, &programs.oracle(&two)?);
                 let but: Vec<_> = MINIMUM_AND_MARKS.into_iter().chain([RUN_TAG]).collect();
                 let engine = difference_but_for(&constants, &a.outputs, &b.outputs, 0, &but).map(|d| format!("pipeline: {d}"));
@@ -822,6 +829,8 @@ impl EdgeCase {
                     difference_but_for(&constants, a, b, STOPPED_AT + 1, &but).map(|d| format!("{program}: P1 against P2: {d}"))
                 };
                 let (a, b) = (pipeline("P1-and-P2-P1", &one)?, pipeline("P1-and-P2-P2", &two)?);
+                count(&a);
+                count(&b);
                 let (oracle_a, oracle_b) = (programs.oracle(&one)?, programs.oracle(&two)?);
                 let engine = judge("pipeline", &a.outputs, &b.outputs);
                 vec![disagreements(&a, &oracle_a, &b, &oracle_b), engine.into_iter().chain(judge("oracle", &oracle_a, &oracle_b)).collect()]
@@ -874,6 +883,18 @@ pub fn case_ids() -> Vec<String> {
     EdgeCase::all().iter().map(|case| case.id().to_owned()).collect()
 }
 
+/// The savepoints compared in each run of a case that is held to the oracle, as `61`, or `2 x 61` for two runs alike,
+/// so that no reader takes a sum for the length of a stream. `None` when no run came to its comparison.
+// @spec NC-GYM-CARD-PROOF-933, NC-GYM-CARD-PROOF-1047
+fn counted(runs: &[usize]) -> Option<String> {
+    match runs {
+        [] => None,
+        [one] => Some(one.to_string()),
+        [first, rest @ ..] if rest.iter().all(|n| n == first) => Some(format!("{} x {first}", runs.len())),
+        _ => Some(runs.iter().map(usize::to_string).collect::<Vec<_>>().join(" and ")),
+    }
+}
+
 /// How many findings the failure of a case prints. A table that is wrong once is wrong at each later barrier.
 const FINDINGS_PRINTED: usize = 8;
 
@@ -889,16 +910,19 @@ pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteRe
     }
     let mut report = SuiteReport::new(Suite::Oracle, context.scale);
     report.single_case = context.case.is_some();
-    for (case, judged, violated) in run_cases(cases, |case| {
-        let mut violated = vec![];
-        let judged = guarded(|| case.judge(context, programs, &mut violated));
-        (case, judged, violated)
+    for (case, judged, violated, compared) in run_cases(cases, |case| {
+        let (mut violated, mut compared) = (vec![], vec![]);
+        let judged = guarded(|| case.judge(context, programs, &mut violated, &mut compared));
+        (case, judged, violated, compared)
     }) {
         // What the case owes counts also when it ends with an error, so an assertion it never reached stays below its floor.
         for name in case.owed() {
             report.count(name).floor += 1;
         }
         let why = |what: &str| failure(context.scale, case.id(), what);
+        if let Some(count) = counted(&compared) {
+            report.notes.push(format!("{}: {count} epochs compared", case.id()));
+        }
         if !violated.is_empty() {
             report.failures.push(why(&format!("violated invariants: {}", list(&violated, FINDINGS_PRINTED))));
         }

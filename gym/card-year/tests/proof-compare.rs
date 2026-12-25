@@ -470,6 +470,45 @@ fn attack_oracle_runs_the_one_case_it_is_told_and_refuses_an_unknown_one() {
     assert!(e.code == 64 && e.text.contains("no-such-case"), "{}: {}", e.code, e.text);
 }
 
+/// Runs one case of `attack oracle` at a scale; its report.
+fn case_at(scale: Scale, id: &str) -> nc_gym_card::proof::SuiteReport {
+    let scratch = scratch(&format!("{}-{id}", scale.name()));
+    std::fs::create_dir_all(&scratch).unwrap();
+    compare::oracle(&SuiteContext { scale, binary: EXE.into(), scratch, case: Some(id.into()) }).expect("a case of the suite")
+}
+
+// @spec NC-GYM-CARD-PROOF-927, NC-GYM-CARD-PROOF-932, NC-GYM-CARD-PROOF-933
+#[test]
+#[ignore = "takes long in a debug build; run with --release"]
+fn scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints() {
+    let report = case_at(Scale::Release, "slice-seed-9001");
+    assert!(report.passed(), "{}", report.render());
+    assert!(report.notes.iter().any(|n| n == "slice-seed-9001: 32 epochs compared"), "{:?}", report.notes);
+}
+
+// The 32 images of the month take over 500 MB together. A program that keeps them, those of either run, does not fit.
+// @spec NC-GYM-CARD-PROOF-930
+#[test]
+#[ignore = "takes long in a debug build; run with --release"]
+fn scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space() {
+    let dir = scratch("bounded");
+    std::fs::create_dir_all(&dir).unwrap();
+    let case = ["attack", "oracle", "--scale", "release", "--case", "slice-seed-9001"];
+    let o = Command::new("prlimit").arg("--as=900000000").arg(EXE).args(case).current_dir(&dir).output().unwrap();
+    let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    assert_eq!(o.status.code(), Some(0), "{text}");
+    assert!(text.contains("slice-seed-9001: 32 epochs compared"), "{text}");
+}
+
+// @spec NC-GYM-CARD-PROOF-925, NC-GYM-CARD-PROOF-932, NC-GYM-CARD-PROOF-933
+#[test]
+#[ignore = "takes long; run with --release"]
+fn scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints() {
+    let report = case_at(Scale::Long, "year");
+    assert!(report.passed(), "{}", report.render());
+    assert!(report.notes.iter().any(|n| n == "year: 367 epochs compared"), "{:?}", report.notes);
+}
+
 // ---- payments at their edges, through the program a user runs ----
 
 /// Runs one case of `attack oracle` over the binary and returns its report.
