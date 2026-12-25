@@ -68,10 +68,12 @@ impl Subject {
         let (store, r) = Store::open_with(Adapter::new(m.clone(), self.defect, self.acted.clone()), base(), &expect(N), &state).ok()?;
         Some(((store, state), r.map_or(0, |r| r.header.epoch_id)))
     }
-    /// A life on `disk` that makes `commits` commits or ends at its first error, that of operation
-    /// `fail_at`. Returns the machine and the operation count at the end of each commit made.
-    fn life(&self, disk: &Disk, commits: u64, fail_at: Option<usize>) -> (Lossy, Vec<usize>) {
-        let m = Lossy::on(disk.clone(), fail_at);
+    /// A life on `disk` that makes `commits` commits or ends at its first error, that of the
+    /// operation `fail` names, which is told whether to fail halfway. Returns the machine and the
+    /// operation count at the end of each commit made.
+    fn life(&self, disk: &Disk, commits: u64, fail: Option<(usize, bool)>) -> (Lossy, Vec<usize>) {
+        let m = Lossy::on(disk.clone(), fail.map(|(k, _)| k));
+        m.0.lock().unwrap().fail_halfway = fail.is_some_and(|(_, halfway)| halfway);
         let mut ends = Vec::new();
         if let Some((mut pair, at)) = self.open(&m) {
             for e in at + 1..=at + commits {
@@ -92,25 +94,38 @@ enum Event {
     Cut,
 }
 
+/// How an operation of this name can fail: a `sync_data` with nothing written, and halfway.
+fn failures(op: &str) -> &'static [bool] {
+    if op == "sync_data" { &[false, true] } else { &[false] }
+}
+
+/// The interruptions planned over the operations `ops`: a kill at each, and an error of each kind.
+fn planned(ops: &[&str]) -> usize {
+    ops.iter().map(|op| 1 + failures(op).len()).sum()
+}
+
 /// The disks that `event` at each of the operations `ops` of a life leaves, with the operation's
 /// name. The life makes `commits` commits when nothing interrupts it.
 fn interrupted(s: &Subject, disk: &Disk, commits: u64, ops: std::ops::Range<usize>, event: Event) -> Vec<(String, Disk)> {
     let (clean, _) = s.life(disk, commits, None);
     let clean = clean.0.lock().unwrap();
-    ops.map(|k| {
-        let left = match event {
-            Event::Kill => clean.after[k].clone(),
+    let mut left = Vec::new();
+    for k in ops {
+        let name = clean.ops[k];
+        match event {
+            Event::Kill => left.push((format!("{event:?} at {name} (operation {k})"), clean.after[k].clone())),
             Event::Error => {
-                let (m, _) = s.life(disk, commits, Some(k));
-                let m = m.0.lock().unwrap();
-                assert_eq!(m.ops.len(), k + 1, "{event:?} at operation {k} was not made, or did not end the life");
-                m.disk.clone()
+                for &halfway in failures(name) {
+                    let (m, _) = s.life(disk, commits, Some((k, halfway)));
+                    let m = m.0.lock().unwrap();
+                    assert_eq!(m.ops.len(), k + 1, "{event:?} at operation {k} was not made, or did not end the life");
+                    left.push((format!("{event:?} at {name} (operation {k}, halfway {halfway})"), m.disk.clone()));
+                }
             }
             Event::Cut => unreachable!("a power cut leaves one disk for each thing it keeps"),
-        };
-        (format!("{event:?} at {} (operation {k})", clean.ops[k]), left)
-    })
-    .collect()
+        }
+    }
+    left
 }
 
 /// Judges disks after a loss of power, each distinct one once.
@@ -199,7 +214,9 @@ fn one_event(s: &Subject) -> (Found, u64) {
             }
         }
     }
-    assert_eq!(made, 2 * all.iter().map(|r| r.len() as u64).sum::<u64>(), "a planned case was not made");
+    let (m, _) = s.life(&Disk::default(), 5, None);
+    let ops = m.0.lock().unwrap().ops.clone();
+    assert_eq!(made, planned(&ops[all[0].start..all[4].end]) as u64, "a planned case was not made");
     assert!(j.cuts > made * 7 * 20, "{} power cuts over {made} cases", j.cuts);
     (found, made)
 }
@@ -216,13 +233,13 @@ fn a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_co
 fn a_power_cut_after_two_interruptions_leaves_the_last_completed_commit() {
     let s = Subject::new(Defect::None);
     let (mut found, mut j) = (Found::default(), Judge::default());
-    let (mut planned, mut made) = (0, 0);
+    let (mut due, mut made) = (0, 0);
     for first in [Event::Kill, Event::Error] {
         for ops in first_five(&s) {
             for (what, disk) in interrupted(&s, &Disk::default(), 5, ops, first) {
-                let (_, ends) = s.life(&disk, 1, None);
+                let (m, ends) = s.life(&disk, 1, None);
                 assert_eq!(ends.len(), 1, "{what}: the restarted run did not commit");
-                planned += 2 * ends[0];
+                due += planned(&m.0.lock().unwrap().ops[..ends[0]]);
                 for second in [Event::Kill, Event::Error] {
                     for (then, disk) in interrupted(&s, &disk, 1, 0..ends[0], second) {
                         cuts_of_a_restart(&s, &mut j, &disk, first, &format!("{what}, then {then}"), &mut found);
@@ -232,7 +249,7 @@ fn a_power_cut_after_two_interruptions_leaves_the_last_completed_commit() {
             }
         }
     }
-    assert_eq!(made, planned, "a planned case was not made");
+    assert_eq!(made, due, "a planned case was not made");
     assert!(found.count.is_empty(), "{:?}: {:#?}", found.count, found.example);
 }
 
@@ -263,13 +280,18 @@ fn a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit(
 fn a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store() {
     let s = Subject::new(Defect::None);
     let (mut found, mut j) = (Found::default(), Judge::default());
+    let (clean, _) = s.life(&Disk::default(), 5, None);
+    let clean = clean.0.lock().unwrap().ops.clone();
     for k in first_five(&s)[4].clone() {
-        let m = Lossy::on(Disk::default(), Some(k));
-        let (mut pair, _) = s.open(&m).unwrap();
-        let ok: Vec<bool> = [1, 2, 3, 4, 5, 5, 6, 7].iter().map(|&e| commit(&m, &mut pair, e)).collect();
-        assert_eq!(ok, [true, true, true, true, false, true, true, true], "error at operation {k}");
-        let m = m.0.lock().unwrap();
-        cuts(&mut j, &m.after[k..], Event::Error, &format!("commit 5, error at {}", m.ops[k]), &mut found);
+        for &halfway in failures(clean[k]) {
+            let m = Lossy::on(Disk::default(), Some(k));
+            m.0.lock().unwrap().fail_halfway = halfway;
+            let (mut pair, _) = s.open(&m).unwrap();
+            let ok: Vec<bool> = [1, 2, 3, 4, 5, 5, 6, 7].iter().map(|&e| commit(&m, &mut pair, e)).collect();
+            assert_eq!(ok, [true, true, true, true, false, true, true, true], "error at operation {k}, halfway {halfway}");
+            let m = m.0.lock().unwrap();
+            cuts(&mut j, &m.after[k..], Event::Error, &format!("commit 5, error at {}, halfway {halfway}", m.ops[k]), &mut found);
+        }
     }
     assert!(found.count.is_empty(), "{:?}: {:#?}", found.count, found.example);
 }
@@ -374,6 +396,17 @@ fn after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost() {
     }
     let d = with_file(|s, f| lost(s, f).and_then(|()| s.write_at(f, 0, &page(2))).and_then(|()| s.sync_data(f)));
     assert_eq!(left(&d, Keep::Nothing, "f"), Some([page(2), page(1)].concat()));
+    // One that fails halfway has written the second of two pages; the first is lost all the same.
+    let d = with_file(|s, f| {
+        s.write_at(f, 0, &[page(2), page(3)].concat())?;
+        s.0.lock().unwrap().fail_halfway = true;
+        fail_next(s);
+        assert!(s.sync_data(f).is_err());
+        s.sync_data(f)
+    });
+    for keep in KEEPS {
+        assert_eq!(left(&d, keep, "f"), Some([page(1), page(3)].concat()), "{keep:?}");
+    }
 }
 
 /// A failed directory sync is covered by a later one that succeeds (the assumption of §5.1).

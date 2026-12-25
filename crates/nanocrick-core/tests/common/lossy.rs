@@ -157,6 +157,8 @@ pub struct Machine {
     pub ops: Vec<&'static str>,
     /// The operation of this index returns an error.
     pub fail_at: Option<usize>,
+    /// What a failing `sync_data` wrote before it failed: every second dirty page, or nothing.
+    pub fail_halfway: bool,
     /// The disk after every operation.
     pub after: Vec<Disk>,
 }
@@ -170,19 +172,20 @@ impl Lossy {
     pub fn on(disk: Disk, fail_at: Option<usize>) -> Lossy {
         Lossy(Arc::new(Mutex::new(Machine { disk, fail_at, ..Machine::default() })))
     }
-    /// One operation. `f` is told whether it is the failing one, for the operations that leave a
-    /// trace when they fail; every other one leaves the disk alone.
-    fn op<R>(&self, name: &'static str, f: impl FnOnce(&mut Disk, bool) -> io::Result<R>) -> io::Result<R> {
+    /// One operation. `f` is told whether it is the failing one, and then whether it fails halfway,
+    /// for the operations that leave a trace when they fail; every other one leaves the disk alone.
+    fn op<R>(&self, name: &'static str, f: impl FnOnce(&mut Disk, Option<bool>) -> io::Result<R>) -> io::Result<R> {
         let mut m = self.0.lock().unwrap();
         let failing = m.fail_at == Some(m.ops.len());
+        let halfway = m.fail_halfway;
         m.ops.push(name);
         let r = if failing {
             if name == "sync_data" {
-                let _ = f(&mut m.disk, true);
+                let _ = f(&mut m.disk, Some(halfway));
             }
             Err(io::Error::other("injected"))
         } else {
-            f(&mut m.disk, false)
+            f(&mut m.disk, None)
         };
         let now = m.disk.clone();
         m.after.push(now);
@@ -254,16 +257,18 @@ impl Storage for Lossy {
             Ok(())
         })
     }
-    /// A failed one writes nothing and leaves every page counted as clean.
+    /// A failed one writes nothing, or every second page, and leaves every page counted as clean.
     fn sync_data(&mut self, f: &mut usize) -> io::Result<()> {
         self.op("sync_data", |d, failing| {
             let i = &mut d.inodes[*f];
             let dirty = std::mem::take(&mut i.dirty);
-            if std::mem::take(&mut i.len_dirty) && !failing {
+            if std::mem::take(&mut i.len_dirty) && failing.is_none() {
                 i.device.resize(i.seen.len(), 0);
             }
-            for p in dirty.into_iter().filter(|_| !failing) {
-                i.write_back(p);
+            for (k, p) in dirty.into_iter().enumerate() {
+                if failing.is_none_or(|halfway| halfway && k % 2 == 1) {
+                    i.write_back(p);
+                }
             }
             Ok(())
         })

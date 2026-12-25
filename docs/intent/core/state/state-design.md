@@ -130,7 +130,7 @@ After any sequence of kills, failed operations and losses of power, `Store::open
 
 A test of the state crate runs the `Store` over a storage in memory that implements §5.1: it keeps for each file what programs see, what the device holds, and which pages differ. A kill stops the store after an operation and keeps what programs see. A power cut leaves what the device holds, plus the unsynced pages and names it is told to keep: none, all, or a seeded subset.
 
-**Power-cut cases** (`NC-CORE-STATE-141`). *Every call* means every storage operation, those of `Store::open` included.
+**Power-cut cases** (`NC-CORE-STATE-141`). *Every call* means every storage operation, those of `Store::open` included. An error from a `sync_data` is made twice: once with no page written, once with every second page written.
 
 | Case | First event | Second event | What follows |
 |---|---|---|---|
