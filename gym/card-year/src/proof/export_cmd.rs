@@ -76,11 +76,25 @@ fn leads_to(mut at: PathBuf, file: &Path) -> bool {
     false
 }
 
-/// Whether a name of the run directory `run` is a link that leads to `file`.
+/// Whether an entry of `directory`, at any depth, is a link that leads to `file`. Links are not walked into, so the search ends.
+fn is_linked_from_inside(directory: &Path, file: &Path) -> bool {
+    std::fs::read_dir(directory).into_iter().flatten().flatten().any(|entry| match entry.file_type() {
+        Ok(kind) if kind.is_symlink() => leads_to(entry.path(), file),
+        Ok(kind) => kind.is_dir() && is_linked_from_inside(&entry.path(), file),
+        Err(_) => false,
+    })
+}
+
+/// Whether a name of the run directory `run`, or an entry of one of its directories, is a link that leads to `file`.
 fn is_linked_from(run: &Path, file: &Path) -> bool {
     let kills = std::fs::read_dir(run).into_iter().flatten().flatten().map(|entry| entry.file_name()).filter(|name| is_kill_directory(&name.to_string_lossy()));
-    let names = OWN_FILES.iter().chain(&OWN_DIRECTORIES).map(OsString::from);
-    names.chain(kills).any(|name| leads_to(run.join(name), file))
+    let mut directories = OWN_DIRECTORIES.iter().map(OsString::from).chain(kills).map(|name| run.join(name));
+    OWN_FILES.iter().any(|name| leads_to(run.join(name), file))
+        || directories.any(|at| match at.symlink_metadata() {
+            Ok(found) if found.is_symlink() => leads_to(at, file),
+            Ok(found) => found.is_dir() && is_linked_from_inside(&at, file),
+            Err(_) => false,
+        })
 }
 
 /// Whether the file to write belongs to a run: to `dir`, or to another directory on its path that holds a manifest. `file` has
