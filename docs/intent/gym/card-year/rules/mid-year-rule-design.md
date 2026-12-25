@@ -141,7 +141,7 @@ V26 to V29 do not show a count that is too low: a program that forgets the count
 2. **What follows a barrier depends on the table committed there, the run parameters, the records after it and the last accepted epoch, and on nothing else.** The version is not in the table. The run tag is: a savepoint of a run whose manifest says 3 carries another tag and is refused (§11, question 3).
 3. So the second part of a changed run starts from the table the throughout run has at `E`, and applies the same records under the same rules.
 
-The first point has a price. No byte of a table or of an output shows which version a first part applied, so a "changed run" that never applied version 3 passes every comparison of bytes. That version 3 ran has to be shown in another way (§8.1).
+The first point has a price. No byte of a table or of an output shows which version a first part applied, so a "changed run" that never applied version 3 passes every comparison of bytes. The header of a savepoint does not show it either: it holds the epoch, the offsets, the hash and the time of the barrier (`NCSVPT.cpy`), and neither a rules version nor a program. That version 3 ran is therefore attested, not observed (§8.1, §8.5).
 
 The equality is a fact about the rules. A run that lacks it shows a fault in a program or in the engine, never a peculiarity of the stream. It follows as well that the equality says nothing about whether the limit rule is right: two runs with the same wrong rule are equal. Only a comparison with an independent model shows that.
 
@@ -176,24 +176,28 @@ A difference between the throughout run and the oracle does not refute R4. It re
 
 | Id | Run | Compared with | Must be | Lines |
 |---|---|---|---|---|
-| T0 | The throughout run | the oracle: every barrier and both outputs | equal | `SWITCH-013` |
+| T0 | The throughout run, one life from the first record to the last | the oracle: every barrier and both outputs | equal | `SWITCH-013`, `-044` |
 | T1 | A changed run for each `E` tried | T0: every barrier, both outputs, the digest | equal | `SWITCH-012`, `-025`, `-028`, `-040` |
-| T2 | T1 under a schedule of kills: before `E`; in the commit of `E`; while the second part restores; after the limit is set and before the next cycle close | T0 | equal | `SWITCH-014`, `-021`, `-026` |
+| T2 | T1 under a schedule of kills: before `E`; in the commit of `E`; while the second part restores; after the limit is set and before the next cycle close | T0 | equal | `SWITCH-014`, `-021`, `-026`, `-045`, `-046` |
 | T3 | A run that changes to version 4 and back several times, each time at an offered barrier, and ends with version 4 | T0 | equal | `SWITCH-027` |
 | N1 | The same stream with `R = 3` throughout | T0 | different | `SWITCH-030` |
 | N2 | A changed run, killed at a barrier with a count above 0, whose `cycle_requests` is set to 0 in every image it resumes from | T0 | different | `SWITCH-031` |
 | N3 | A changed run whose table is emptied at `E` | T0 | different | `SWITCH-032` |
-| N4 | A run that changes at a barrier that is not early, assembled without the refusal of §8.3 | T0 | different | `SWITCH-033` |
-| N5 | A run that goes back to version 3 after an accepted `LIMIT_SET`, assembled without that refusal | T0 | different | `SWITCH-034` |
+| N4 | A run that changes at a barrier that is not early, with the refusals of §8.3 switched off | T0 | different | `SWITCH-033` |
+| N5 | A run that goes back to version 3 after an accepted `LIMIT_SET`, with the refusals switched off | T0 | different | `SWITCH-034` |
+
+T0 is one life because a loss at every restart would otherwise be in T0 as well: a program that keeps the count in memory, killed at the same barrier in all its runs, gives equal runs. Only the oracle finds that, so no comparison passes without it.
 
 N1 to N5 show that the comparison can fail. All five are made over every stream. Their difference must be one in a decision: N1, N2, N4 and N5 approve a request that T0 refuses because the limit is used up, and N3 answers "not open" where T0 approves (`SWITCH-035`). Any stream with one accepted `LIMIT_SET` makes N1 and N4 differ by a dead letter, which shows nothing about the limit. An `N` run that does not differ in its place makes the comparison fail: the stream does not contain what the run is there to disturb. The examples W9 to W13 give the first difference for one stream.
 
 **Who ran version 3.** Two things show it, and the bytes compared do not (§7.1).
 
-- Each life leaves a record of the version it applied, the epoch and the table it began with, and the first record it read (`SWITCH-018`). A changed run counts as one only when these records say so (`SWITCH-028`, `-041`). A run that began again at record 0 would give the right digest too.
-- A record can be wrong. The first part of N4 therefore has to dead-letter the first `LIMIT_SET` that version 4 accepts, and every life of the comparison has to be of the same program with the same arguments, apart from the version and from where it begins and ends (`SWITCH-029`). What applies version 3 in N4 applies it in the changed runs.
+- Each life leaves a record of the executable it was started from, the version it applied, the epoch and the table it began with, and the first record it read (`SWITCH-018`). A changed run counts as one only when these records say so (`SWITCH-028`, `-041`). A run that began again at record 0 would give the right digest too.
+- A record can be wrong. The first part of N4 therefore has to dead-letter the first `LIMIT_SET` that version 4 accepts, and every life of the comparison has to be started from the same executable with the same arguments, apart from the version and from where it begins and ends (`SWITCH-029`). The executable is known by the SHA-256 of its file; two builds can bear one name.
 
-**Which `E`.** Over a stream of up to 92 days, every offered barrier. Over a longer one, at least the first, one in July and the last. A comparison without a year in it can pass, and then shows the claim for its own streams; the report says so, and claims the year only for a stream of at least 365 days changed in July (`SWITCH-042`). Its limits are therefore set from August on, or late in July. A barrier that is not clean needs a stream made for it (§8.4).
+N1, N4 and N5 are changes a program refuses (§8.3), so it has one argument that switches the refusals off and does nothing else (`SWITCH-043`). Every life of a comparison gets it, also those that would not be refused. The witness N4 then differs from a changed run in its barrier alone. The refusals themselves are tested apart from the comparison (example W14).
+
+**Which `E`.** Over a stream of up to 92 days, every offered barrier. Over a longer one, at least the first, one in July and the last. A comparison without a year in it can pass, and then shows the claim for its own streams; the report says so, and claims the year only for a stream of at least 365 days changed in July (`SWITCH-050`). Its limits are therefore set from August on, or late in July. A long stream also has to have something to lose where it is changed: an open hold and a late fee of the running cycle at its `E` in July (`SWITCH-048`). A year without a request before the change would otherwise lend its length to the cases of a short stream. A barrier that is not clean needs a stream made for it (§8.4).
 
 ### 8.2 The stream must make it matter
 
@@ -213,6 +217,8 @@ At `E` the claimed bytes are zero in both runs. An equal digest therefore shows 
 
 A comparison that lacks a floor, a kind of kill or a run is *incomplete*, and one in which something is unequal that must be equal, or the reverse, has *failed*. Neither is passed (`SWITCH-036`). The floors may be spread over several streams. The stream `Z` of example W16 has them all.
 
+A kill is what its evidence shows, not what a record calls it. The life writes down its phase and the position it has reached before the signal, the program that started it sees the signal, and the restore that follows says where the run was put back to. A kill that counts made the run read a record again or ended a restore (*cut short*, `SWITCH-046`). An orderly stop at a barrier does neither.
+
 A kill directly after a barrier at which a cycle has just closed shows nothing about the count, which is 0 there. Kills are aimed at barriers with `cycle_requests > 0`.
 
 ### 8.3 The refusal
@@ -220,7 +226,7 @@ A kill directly after a barrier at which a cycle has just closed shows nothing a
 A program that offers changed runs applies to a stream the version its manifest names, or version 3 to a version 4 stream up to a barrier. It refuses in these cases, before it changes a file:
 
 - it is asked for any other version;
-- it is asked for version 3 and one of the following holds:
+- it is asked for version 3 and one of the following holds, of which the first and the third can be switched off for a comparison (`SWITCH-043`):
   - it is given no barrier at which to stop;
   - the barrier named is not an accepted CHECKPOINT of the stream;
   - a record with status byte `0x01` and `category_code` 6 stands before that barrier;
@@ -233,6 +239,28 @@ A life that is given no version applies the manifest's. The test for kind 6 look
 A version 4 stream is well formed when it has the properties of `rules-design.md` §9 and each account has at most one `LIMIT_SET`, after its opening, with a value in `1 ..= 65,535`. In such a stream no request is repeated or overtaken, so code 5 means that the limit was used up.
 
 Two things a comparison needs are in no well-formed stream: a barrier inside a window (`SWITCH-015`), and, over a year with limits set early, a stretch of offered barriers long enough for a late fee that depends on an earlier one (`SWITCH-020`). Whoever builds the comparison makes a second, short stream by hand for them, as example W16 does. The generator of the year need not know it.
+
+### 8.5 What a pass rests on
+
+A comparison compares bytes and reads records. The first kind of doubt can be met by what a line makes it check, the second cannot.
+
+**Excluded by a line:**
+
+| A comparison in which | does not pass, by |
+|---|---|
+| nobody compared with the oracle, or the throughout run was itself restarted | `SWITCH-044`, `SWITCH-013` |
+| another executable of the same name, without version 3, made the changed runs | `SWITCH-029`, by the hash of the file |
+| N1, N4 or N5 had an argument the changed runs lacked | `SWITCH-029` |
+| a life that stopped in order is called killed, or a kill fell elsewhere than the record says | `SWITCH-046`, by the restore after it |
+| bytes and records were put together without starting a program | `SWITCH-047`: such runs were not made |
+| a year stream has no history where it is changed | `SWITCH-048` |
+
+**Outside what a comparison shows:**
+
+- **Forged evidence.** Whoever writes the records, the evidence of the kills, the files and the hashes by hand, and says that the comparison started the lives, can write a report that meets every line. No line about the content of evidence excludes this. The digests in the report (`SWITCH-042`) let a second party repeat the runs. Bytes the program does not produce then show; a true result that was never run does not, until it is repeated.
+- **A program made to deceive.** An executable can apply version 4 where the bytes cannot tell, version 3 in N4, and record 3 in both. It breaks `SWITCH-018`, which asks for the version of the rules applied, and no observation shows it. Only reading the source of the executable does.
+
+A pass thus means: if the records are what the lives left and the program does not lie about its version, the claim holds for the streams, the barriers and the kills of the report. The report says so, and that no change was tried after the first record of kind 6 (`SWITCH-049`).
 
 ## 9. Meeting the Other Areas
 
@@ -264,7 +292,7 @@ No published source the card year has opened prescribes a limit on the number of
 | HR-42 | When the count starts again | at the cycle close |
 | HR-43 | Codes and versions | rules version 4; record kind 6 |
 | HR-44 | Where the rules version of a year may change | the outcome is defined at every early barrier; a program offers the change at the offered ones |
-| HR-45 | When a comparison of changed runs has passed | when version 3 is shown to have run, every run that must be equal is, every run that must differ does so in a decision, and every floor is met |
+| HR-45 | When a comparison of changed runs has passed | when the comparison itself started every run, one executable made them all and is seen to apply version 3, the oracle agrees, every run that must be equal is, every run that must differ does so in a decision, and every floor and every kill is there by its evidence |
 
 ## 11. Provisional Answers
 
@@ -278,8 +306,10 @@ No published source the card year has opened prescribes a limit on the number of
 | 6. May a leg repeated from before the limit use it up? (§4.4) | Yes, each such leg counts once | `LIMIT_SET` carries the first request number to count, or sets `limit_next` from `window_next`. L10, L26 and L27 change, and V30 starts at that number |
 | 7. May a program refuse a change that would have been harmless? (§8.3) | Yes, after any record of kind 6 | `SWITCH-011` judges acceptance, "offered" and "early" become one word, and the program needs the application checks of version 4 before it starts |
 | 8. How strict is "passed"? (§8.1, §8.2) | Every floor, every kind of kill and, for each stream, all five N runs | Fewer runs over a long stream: N1 to N5 only over one short stream. What the long stream then lacks is no longer noticed |
+| 9. What must a long stream have of its own? (§8.1) | An open hold and a late fee of the running cycle at its change in July; without them the comparison does not pass | `SWITCH-048` limits the sentence about the year (`SWITCH-050`) and not the result, or asks for every floor in the long stream |
+| 10. Do the refusals stay on in the runs of a comparison? (§8.1) | No, one argument switches them off in all of them | Only N1, N4 and N5 get the argument, `SWITCH-029` excepts it, and the changed runs are made as a user makes them; N4 then binds them less closely |
 
-Questions 6 to 8 are not in the draft; they arise from this text.
+Questions 6 to 10 are not in the draft; they arise from this text.
 
 ## 12. Decisions & Alternatives
 
@@ -292,10 +322,13 @@ Questions 6 to 8 are not in the draft; they arise from this text.
 | **`cycle_requests` at a close of an account without a limit** | Set to 0 | Left alone | It is 0 already. One rule without a condition. |
 | **Requests refused by the limit** | Not in `cycle_requests` | Counted beyond the limit | The count cannot exceed the limit, which gives V27, and cannot overflow. The refusals can be counted from the approvals. |
 | **Early barrier** | Decided by the first *accepted* `LIMIT_SET` | By the first record of kind 6 | The claim is stated as widely as it is true. A program offers fewer barriers (§8.3), because that is cheaper to test. |
-| **What shows that version 3 ran** | A record made by each life, and a dead letter by the same program in N4 | The record alone; a field in the table that names the version | A record can be wrong without a trace. A field in the table would make the tables of the two runs differ, and something would have to be masked. |
+| **What shows that version 3 ran** | A record made by each life, and a dead letter by the same executable in N4 | The record alone; a field in the table that names the version | A record can be wrong without a trace. A field in the table would make the tables of the two runs differ, and something would have to be masked. |
 | **A case the stream does not contain** | The comparison is incomplete, a result of its own | Passed with a note; failed | "Passed" would claim what was not tested. "Failed" would hide that nothing was found wrong. |
 | **Where the floors must stand** | Anywhere in the comparison | All in each stream | A year cannot have a barrier inside a window and stay well formed. |
 | **A run that goes back to version 3 after a limit** | Outside the rules | A defined outcome | A definition would oblige version 3 to say what it does with bytes it holds to be zero. |
+| **How a kill is shown** | The life's own evidence before the signal, and the position the next restore gives | The word in the record; the bytes cut from the outputs | A word shows nothing. A kill may leave no output to cut, and a test may append a tail of its own. |
+| **Runs brought from elsewhere** | Count as not made | Accepted with their records | A comparison that did not start a life knows of it only what someone wrote. |
+| **Version in the savepoint header** | Not asked for | A field that names the version that committed the table | It would observe what is now attested, but the header is the engine's and knows no rules. An executable that lies in a record could lie there too. |
 | **What a comparison masks** | Nothing | The claimed bytes; the run tag | An early barrier makes every byte comparable. A mask would hide the bytes the area is about. |
 
 ## 13. Open Questions

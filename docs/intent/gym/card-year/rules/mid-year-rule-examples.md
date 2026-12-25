@@ -185,11 +185,11 @@ The decision was taken under version 3 and is settled under version 4. The last 
 
 Request 2 is approved and request 3 gets code 5. Egress holds 3 records. SHA-256 at epoch 61: `cd6650c3bdf1b4c01b66c1d1970a19a4d7de875f8d7f8ed8a85f24437823c769`. A program that refuses every request after a restart until the account's cycle closes fails here and passes W6. One that refuses for good fails W6 too, at request 5.
 
-**W8, a malformed `LIMIT_SET` before `E`.** `Y` with a `LIMIT_SET` of value 0 for account 0 at 20 Jan 09:00. It is dead-lettered with reason 11 and index 0 under either version, so epoch 38 is still early, but it is not offered. The throughout run and the run changed at 38 have equal tables, those of W1, and equal outputs, with one dead letter. The changed run is assembled without the refusal of `SWITCH-011`; a program asked for this change refuses it.
+**W8, a malformed `LIMIT_SET` before `E`.** `Y` with a `LIMIT_SET` of value 0 for account 0 at 20 Jan 09:00. It is dead-lettered with reason 11 and index 0 under either version, so epoch 38 is still early, but it is not offered. The throughout run and the run changed at 38 have equal tables, those of W1, and equal outputs, with one dead letter. The changed run is made with the argument of `SWITCH-043`; a program asked for this change without it refuses.
 
 ### 5.3 Before and after: runs that must differ from W1
 
-They are the runs N1 (W9), N4 (W10), N2 (W11), N5 (W12) and N3 (W13) of `SWITCH-030` to `SWITCH-034`, assembled without the refusals of `SWITCH-009` to `SWITCH-011` or with a planted defect. Their values follow from the lines when each life is read by itself: it applies the lines of its own version to the table it begins with. For W12 this means that version 3 leaves bytes 40 to 47 as they stand (`AUTH-048`, `SETTLE-057`), although no run of version 3 alone has such a table. N2 is a changed run; W11 is made with `R = 4` from the start, which by `SWITCH-003` has the same tables.
+They are the runs N1 (W9), N4 (W10), N2 (W11), N5 (W12) and N3 (W13) of `SWITCH-030` to `SWITCH-034`, made with the argument of `SWITCH-043` or with a planted defect. Their values follow from the lines when each life is read by itself: it applies the lines of its own version to the table it begins with. For W12 this means that version 3 leaves bytes 40 to 47 as they stand (`AUTH-048`, `SETTLE-057`), although no run of version 3 alone has such a table. N2 is a changed run; W11 is made with `R = 4` from the start, which by `SWITCH-003` has the same tables.
 
 | Id | Run | First table that differs | What it holds | Request 4 | Egress records | SHA-256 at epoch 61 |
 |---|---|---|---|---|---|---|
@@ -207,6 +207,7 @@ They are the runs N1 (W9), N4 (W10), N2 (W11), N5 (W12) and N3 (W13) of `SWITCH-
 | Stream | Asked for | Answer |
 |---|---|---|
 | `Y` | up to epoch 39 | refused, `SWITCH-011` |
+| `Y` | up to epoch 39, with the argument of `SWITCH-043` | done; this is the first part of W10 |
 | `Y` | up to epoch 62, which the stream does not have | refused, `SWITCH-010` |
 | `Y` | no barrier | refused, `SWITCH-009` |
 | `Y` followed by a CHECKPOINT 62 after the END_OF_STREAM | up to epoch 62 | refused, `SWITCH-010` |
@@ -265,7 +266,14 @@ Request 6 gets code 5, every other request code 1; egress holds 11 records and t
 |---|---|---|
 | The first parts apply version 4, and their records say so | failed | `SWITCH-028` |
 | The first parts apply version 4, and their records say 3, in N4 too | failed | `SWITCH-029`: no dead letter |
-| The same in the changed runs only, with another program than N4 | failed | `SWITCH-029`: two programs |
+| The same in the changed runs only, from another executable than N4, whether or not it has the same name | failed | `SWITCH-029`: two hashes |
+| Only the changed runs lack the argument of `SWITCH-043` | failed | `SWITCH-029`: other arguments |
+| The throughout run is killed after epoch 54 and resumed, by a correct program or by one that keeps the count in memory | failed | `SWITCH-013`: two lives |
+| The throughout run is not compared with the oracle | incomplete | `SWITCH-044` |
+| A run stops in order at the epochs 3, 5, 53 and 54, and three of its records say killed | failed | `SWITCH-046`: no signal, no evidence, nothing read again |
+| A life killed while it read is recorded as killed in a commit or a restore | failed | `SWITCH-046`: another phase |
+| Records and bytes are written down from the oracle, and no program is started | incomplete | `SWITCH-047` |
+| A second stream of 365 days is added whose first request follows its change in July | incomplete | `SWITCH-048` |
 | The second parts begin again at position 0 with an empty table | failed | `SWITCH-028` |
 | One of N1 to N5 is not made | incomplete | `SWITCH-017` |
 | N2 has no kill | failed | `SWITCH-031` |
@@ -276,3 +284,7 @@ Request 6 gets code 5, every other request code 1; egress holds 11 records and t
 | The change loses the holds, the decision log, `past_due`, the fee of the cycle, or the late fees on statements | failed | `SWITCH-040` |
 | The count is kept in memory, or a restart uses every limit up until the cycle closes | failed | `SWITCH-040`, at the kill after epoch 54 |
 | The count is never reset, requests before the limit count, or the limit holds for all accounts | failed | `SWITCH-013` |
+
+A stream of 365 days beside `Z` passes, and the report claims the year, when account 0 clears 600,000 on 5 June, does not pay, has a request of 50,000 on 7 July that is cleared on 12 July, and gets its limit on 20 July: at the CHECKPOINT of 8 July the hold is open and `cycle_late_fee` is above 0.
+
+Two comparisons pass although they show nothing: one whose records, evidence and hashes are all written by hand to fit, and one of a single executable that applies version 4 at offered barriers, version 3 in N4, and records 3 in both. They are forgeries, which no line about a comparison finds (design §8.5).
