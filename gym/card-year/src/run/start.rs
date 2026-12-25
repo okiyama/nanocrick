@@ -37,6 +37,7 @@ pub fn start<W: Wrappers>(
     if check_images(&mut FsStorage, &base, &manifest, &mut FileSource::open(&ingress)?)? == Images::Valid {
         check_sinks(dir)?;
     }
+    crate::limits::check_limits(manifest.params.slot_count(), &options.topology)?;
 
     let (source, observation) = resume::observe(wrappers.source(FileSource::open(&ingress)?)?);
     let seams = Seams {

@@ -175,7 +175,8 @@ fn the_manifest_is_written_beside_the_stream_and_replaces_an_older_one() {
             hex(sha256(&stream)),
             hex(from.ingress_sha256)
         );
-        assert!(text.contains("\nkind = edited\n") && text.ends_with(&tail), "{text}");
+        let (lines, last) = text.split_at(text.rfind("identity = ").expect("a line identity"));
+        assert!(text.contains("\nkind = edited\n") && lines.ends_with(&tail) && last.lines().count() == 1, "{text}");
         assert_eq!(std::fs::read(dir.join("ingress.bin")).expect("the stream"), stream);
         assert_eq!(std::fs::read_dir(&dir).expect("directory").count(), 2, "no temporary file stays");
     }
