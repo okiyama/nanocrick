@@ -324,6 +324,13 @@ fn the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at() {
                 let expected = if old[kept..] == new[kept..] { g } else { g - 1 };
                 assert_eq!(survivor(i + 1, Some(cut)), expected, "from epoch {from}, epoch {g} torn at {cut}");
             }
+            // The headers of real neighbours differ up to their checksums, so they do not tell whose header stood there.
+            // With one that differs from the new header in its first byte alone, one byte of the write installs it.
+            let mut near = timeline.clone();
+            near.epochs[g as usize - 3].header = *new;
+            near.epochs[g as usize - 3].header[0] ^= 1;
+            let torn = |cut| predicted_survivor(&log[..=i], Some(restore_ops), Some(cut), from, &near).unwrap();
+            assert_eq!((torn(0), torn(1)), (g - 1, g), "from epoch {from}, epoch {g}");
         }
     }
 }
