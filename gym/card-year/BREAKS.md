@@ -1500,37 +1500,77 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: none yet
 - Guard: none yet
 
-## B-073 A kill run whose parent was killed fails when it is started again
+## B-073 A kill run repeated after its parent was killed failed on the life the first one left behind
 
 - Class: harness
-- Status: open
-- Claim: R1, as far as `run --kill-seed` is its evidence (a sound engine is reported as having failed)
-- Found by: three people attacking from outside, revision `96926b4`
-- Reproduce: `card-year run --fixture short --dir d --kill-seed 7 --kills 1`, `kill -9` of that process once
-  `d/kill-7-1/reference/epochs.tsv` exists, then the same command again at once: 5 of 6 tries end with exit 1. Pressing
-  Ctrl-C does the same
-- What happened: expected, the reference digest, or a refusal with the code of a locked directory. Observed, `failed: the
-  reference run exited with 74: NC-E-IO: ... sp.a: No such file or directory`. No try printed a wrong digest with exit 0,
-  and every repeat after the orphan had ended passed
-- Root cause: the parent removes the kill directory and makes it again without asking whether a life still works in it. The
-  life of the killed parent goes on, opens and renames the savepoint files by path, and now meets the files of the new run
-- Fix: none yet
-- Guard: none yet
+- Status: fixed
+- Claim: R1; proof design §2.1, that a parent that was itself killed leaves nothing to clean up
+- Found by: red team rt04-signals, rt06-extkill and rt14-concurrent, by hand; reproduced as R1 of `redteam-verify.sh`
+- Reproduce: `card-year run --fixture short --dir D --kill-seed 7`, end it with `kill -9` or Ctrl-C while a life runs, and
+  start the same command again at once
+- What happened: expected, exit 0 with the digest `f689d401...`, or a refusal with 75. Observed, exit 1 or 74 in 5 of 6
+  tries, with messages that blame the engine, such as `the survivor must be epoch 0, found 9`. No wrong digest came with
+  exit 0.
+- Root cause: each life has a process group of its own and did not notice that its parent was gone. The second parent
+  removed the kill directory without asking whether a process works in it and made it again; the life reaches its files
+  by path and wrote into the new one. Its locks were on the removed files. `attack` emptied its scratch directory in the
+  same way.
+- Fix: `dc5459d`. A life inherits the open, locked file `life.lock` and holds it from its first moment to its end. A kill run
+  takes every `life.lock`, `lock` and `command.lock` below the old directory before it removes it, waits up to 60 seconds,
+  and then refuses with `CARD-E-LOCKED` (75). A life ends itself with `SIGKILL` when the pipe on its standard input
+  closes, which is when its parent is gone. Every other process of a suite inherits one lock file of the suite, for which
+  the next command of that suite waits (NC-GYM-CARD-PROOF-106, 965 to 969, 975, 979). `72373da`: a lock counts only when the
+  locked file is still the one at its path, since the lock on a file that was removed and made again keeps nobody out.
+- Guard: `a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_gives_the_right_digest` in
+  `gym/card-year/tests/proof-kill.rs`; `every_lock_file_at_any_depth_is_waited_for_and_then_held` in
+  `gym/card-year/src/proof/rundir/process/tests.rs`;
+  `a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_gone` in
+  `gym/card-year/tests/proof-core/checks.rs`; all seen to fail before the fix, at `2d67537`.
+  `a_lock_file_that_was_made_again_during_the_wait_is_waited_for_as_well` in the same `tests.rs`, seen to fail at `0908867`.
+  `a_life_that_was_asked_to_watch_its_input_runs_while_it_is_open_and_dies_by_sigkill_once_it_is_closed` in
+  `gym/card-year/tests/proof-kill.rs`, seen to fail with the watching thread taken out.
 
-## B-074 A run whose output or input file is changed while it is alive prints a wrong digest and exits 0
+## B-074 A run whose files something else changes while it is alive prints a digest and exits 0
 
-- Class: card year
-- Status: open
-- Claim: the sentence "a digest names a world"
-- Found by: a person attacking from outside, revision `96926b4`
-- Reproduce: `card-year generate --world slice --accounts 200 --dir d; card-year run --dir d &`, stop the process as soon as
-  `d/egress.bin` has content, append ten bytes to that file, let the process go on: exit 0 and another digest in 4 of 4
-  tries, over a file whose length is no multiple of 128
-- What happened: expected, a refusal. Observed, a digest of a file with a torn record
-- Root cause: the digest is computed from the files at the end, and the check before it compares counts of whole records, so
-  a partial record passes; the ingress is hashed at the start only
-- Fix: none yet
-- Guard: none yet
+- Class: harness
+- Status: fixed for a changed length of a sink and for a changed ingress, manifest, directory or export; not for changed bytes
+  that keep the length of a sink, which nothing finds
+- Claim: a digest that `card-year run` prints with exit 0 is that of the stream in its directory (NC-GYM-CARD-PROOF-988,
+  NC-GYM-CARD-PROOF-989, NC-GYM-CARD-PROOF-992 to NC-GYM-CARD-PROOF-994; NC-GYM-CARD-ENGINE-RUN-165 to
+  NC-GYM-CARD-ENGINE-RUN-172, NC-GYM-CARD-ENGINE-RUN-174 to NC-GYM-CARD-ENGINE-RUN-176).
+- Found by: the red team, 24 December.
+- Reproduce: append ten bytes to `egress.bin` while `card-year run` is stopped by `SIGSTOP`, then let it go on
+  (`redteam-verify.sh`, R31).
+- What happened: the run went on, printed a wrong digest and exited 0. A second run accepted the directory as well.
+  The comparison at the end of a run did not close this: a run that was killed after two more commits never reached it,
+  its images counted the ten bytes, and the next plain run printed a wrong digest and exited 0 (inspection of the fix).
+- Root cause: the end checks counted whole records, so a part of a record passed, and nothing looked at the ingress, the
+  manifest or the directory again after the start checks. A commit counted the records the engine had pushed and never
+  looked at the length of the file.
+- Fix: `9ea28e7`: before it prints, `run` compares the directory, the ingress, the manifest, the exact length of both sinks and the
+  state in `export.bin` with what it found and wrote. A difference ends it with 65 and no digest, and a line `changed`
+  in `epochs.tsv` makes every command that reads that file refuse the directory until `run --fresh`.
+  `e6ccf89`: `start` compares the length of each sink's file with the records the engine put there at every sync,
+  so before every commit and at the end of the stream. A difference ends the run with `CARD-E-CHANGED` before the commit
+  writes a byte, so no image counts the damage, and `run` and `life` leave the mark. Found: every other length of a
+  sink, at the next commit at the latest. `98ba17e` makes the same comparison before every push (B-093). Not found: bytes of a sink changed without changing its length, a change that
+  is put back, and a change made after the last comparison.
+- Guard: `gym/card-year/tests/proof-core/directory.rs`:
+  `no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_the_right_digest`,
+  `a_life_whose_newest_image_is_damaged_after_its_last_commit_ends_with_65`,
+  `a_file_that_cannot_be_read_at_the_end_exits_74_and_leaves_no_mark`,
+  `the_mark_is_written_through_no_link_and_waits_for_no_fifo`,
+  `bytes_appended_to_egress_under_a_living_run_or_life_end_it_with_65`,
+  `a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest`,
+  `a_comparison_made_before_the_files_are_read_would_accept_a_wrong_digest`,
+  `an_export_of_another_state_than_the_last_commit_costs_the_digest`, `changed_files_win_over_a_missing_image`,
+  `a_directory_put_in_the_place_of_the_runs_own_gets_no_mark`; `gym/card-year/tests/run-start.rs`:
+  `a_sink_of_another_length_ends_the_run_at_the_very_next_push_or_sync`,
+  `a_sink_of_another_length_ends_the_run_before_the_next_commit_writes_anything`,
+  `a_sink_that_grows_after_the_last_commit_is_found_at_the_end_of_the_stream`,
+  `every_change_that_is_still_there_is_found_and_named`,
+  `the_outcome_counts_what_was_committed_before_the_resume_point_and_what_this_run_wrote`,
+  `images_exchanged_after_the_start_checks_end_the_start_with_an_error_and_no_outcome`.
 
 ## B-075 `card-year export` quietly exports an older epoch when the newest image is damaged
 
@@ -1562,46 +1602,85 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: none yet
 - Guard: none yet
 
-## B-077 A refused command leaves files behind
+## B-077 A refused command leaves a directory, a lock file, a stream or empty sinks behind
 
-- Class: card year
-- Status: open
-- Claim: the sentence "a refusal changes nothing"
-- Found by: three people attacking from outside, revision `96926b4`
-- Reproduce: `card-year run --fixture short --dir d --keep-images 99` (64, and the whole stream has been generated);
-  `card-year run --world payments --approvals-per-account 1 --dir d` (64, and an empty `command.lock`); a finished run with
-  both images emptied and both sinks removed, `card-year run --dir d` (65, and two empty sinks)
-- What happened: expected, no file
-- Root cause: options are judged after the directory is made or filled, and the sinks are opened before the savepoint pair is
-- Fix: none yet
-- Guard: none yet
+- Class: harness
+- Status: fixed
+- Claim: a refusal changes no file but a lock file, and one that follows from the command line creates nothing
+  (NC-GYM-CARD-PROOF-980, NC-GYM-CARD-PROOF-981, NC-GYM-CARD-PROOF-991, NC-GYM-CARD-ENGINE-RUN-173).
+- Found by: the red team, 24 December.
+- Reproduce: `card-year run --fixture short --keep-images 99 --dir k`; `card-year run --world payments
+  --approvals-per-account 1 --dir c`; `card-year run` on a directory with two empty images and no sinks
+  (`redteam-verify.sh`, R5, R27, R12).
+- What happened: the first left a whole stream, the second a directory with a lock file, the third two empty sinks.
+- Root cause: the epoch ids and the size of the world were judged only by code that ran after the directory was made, and
+  the restore's refusals were left to the engine, which runs after the sinks are created.
+- Fix: `7e71dc5`, `9ea28e7`: `generate` and `run` ask before they make a directory whether the world can be made and has the epochs to keep.
+  `start` makes the restore's refusals itself, with the engine's names and messages, before it calls a wrapper. An
+  unknown epoch of a mutated fixture is still refused beside its complete stream: its ids are known only then.
+- Guard: `gym/card-year/tests/proof-core/directory.rs`:
+  `a_world_that_cannot_be_made_is_refused_before_a_directory_or_a_lock_file_exists`,
+  `a_world_too_large_for_the_oracles_table_exits_70_before_a_directory_exists`,
+  `an_epoch_to_keep_that_the_new_stream_cannot_have_is_refused_before_a_directory_exists`,
+  `usage_errors_come_before_kinds_kinds_before_locks_and_locks_before_what_the_directory_holds`;
+  `gym/card-year/tests/run-start.rs`:
+  `what_the_restore_would_refuse_is_refused_before_a_wrapper_is_called_or_a_sink_is_created_or_cut`,
+  `a_sink_that_cannot_be_written_is_refused_before_a_wrapper_is_called_and_before_a_short_one`.
 
-## B-078 `run --fresh` deletes a directory `images/` that no run made
+## B-078 `run --fresh`, a kill run and `compare` delete files that no command made
 
-- Class: card year
-- Status: open
-- Claim: none
-- Found by: a person attacking from outside, revision `96926b4`
-- Reproduce: `mkdir -p d/images; echo x > d/images/holiday.jpg; card-year run --fixture short --dir d --fresh`
-- What happened: expected, a refusal that names the stranger. Observed, exit 0 and the file is gone
-- Root cause: `--fresh` removes `images/` with everything in it
-- Fix: none yet
-- Guard: none yet
+- Class: harness
+- Status: fixed
+- Claim: a command removes only what this program makes (NC-GYM-CARD-PROOF-983, NC-GYM-CARD-PROOF-984,
+  NC-GYM-CARD-PROOF-995 to NC-GYM-CARD-PROOF-998).
+- Found by: the red team, 24 December, for `--fresh`. The same in a kill run and in `compare` was found later, by the
+  inspection of the fix.
+- Reproduce: `mkdir -p u/images; echo photo > u/images/holiday.jpg; card-year run --fixture short --dir u --fresh`
+  (`redteam-verify.sh`, R7). Later: `kill-1-3/holiday.jpg`, then `card-year run --kill-seed 1 --kills 3`;
+  `compare.tmp/holiday.jpg`, then `card-year compare`.
+- What happened: exit 0, and the directory was deleted with the photo in it, each time.
+- Root cause: `images/`, `compare.tmp/` and the directory of a kill run were removed whole, whatever they held.
+- Fix: `9ea28e7`: `--fresh` looks at everything it would remove first. A name that no command makes, or a directory at the name of a
+  file, is refused with `CARD-E-FOREIGN-FILE`, and nothing is removed. Without a manifest, anything a run could have left
+  is refused with `CARD-E-STREAM-LOST`, with or without `--fresh`. `e6ccf89`: `compare` and a kill run look in the same way
+  at `compare.tmp/` and `kill-<K>-<M>/` or `kill-at-<16 hex>/` before they remove them.
+- Guard: `gym/card-year/tests/proof-core/directory.rs`:
+  `a_fresh_run_refuses_what_no_command_of_this_program_makes_and_removes_nothing`,
+  `a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_nothing`,
+  `a_kill_run_removes_everything_that_an_earlier_one_can_leave_and_a_link_without_what_it_names`,
+  `compare_refuses_a_scratch_directory_with_something_no_command_makes_and_removes_nothing`,
+  `compare_removes_every_file_that_a_killed_comparison_can_leave`,
+  `a_fresh_run_removes_every_file_that_a_killed_command_can_leave`,
+  `a_comparison_killed_early_or_late_never_stands_in_the_way_of_a_fresh_run`,
+  `a_fresh_run_removes_a_link_at_the_name_of_a_result_and_leaves_what_it_names`,
+  `no_stream_is_made_beside_anything_a_run_left`.
 
-## B-079 A run directory may hold things that are not plain files
+## B-079 `run` hangs on a FIFO and writes through links into files that are not its own
 
-- Class: card year
-- Status: open
-- Claim: none; in the contrived cases the stream itself is lost
-- Found by: two people attacking from outside, revision `96926b4`
-- Reproduce: in a finished run `d`: `rm d/epochs.tsv; mkfifo d/epochs.tsv; card-year run --dir d` hangs for ever. In a
-  directory with a stream only: `ln d/ingress.bin d/digest.txt; card-year run --dir d` ends with exit 0 and has overwritten
-  the ingress; with `digest.txt` a symbolic link, the file it points to is overwritten, outside the directory or not
-- What happened: expected, a refusal before anything is opened for writing
-- Root cause: the files are opened by name and never looked at. `digest.txt` is written in place, so a kill can also leave it
-  empty
-- Fix: none yet
-- Guard: none yet
+- Class: harness
+- Status: fixed
+- Claim: a run opens only regular files and writes only files of its own (NC-GYM-CARD-ENGINE-RUN-157 to
+  NC-GYM-CARD-ENGINE-RUN-160, NC-GYM-CARD-PROOF-982, NC-GYM-CARD-PROOF-985 to NC-GYM-CARD-PROOF-987,
+  NC-GYM-CARD-PROOF-990).
+- Found by: the red team, 24 December.
+- Reproduce: a FIFO at `epochs.tsv`; `ln ingress.bin digest.txt`; a symbolic link at `digest.txt` to a file outside; then
+  `card-year run` (`redteam-verify.sh`, R17, R25, R26).
+- What happened: the first run hung, the second destroyed its own ingress and exited 0, the third overwrote the file
+  outside.
+- Root cause: every file was opened by its name without a look at what stood there, and `digest.txt` was written in place.
+- Fix: `7e71dc5`, `9ea28e7`: before a lock is taken, every name that `run` will open is judged: a written file must be regular, no link and
+  without a second name, else `CARD-E-FILE-KIND`. `digest.txt` is written beside itself and renamed. The rule holds for
+  `run` and `life`; a FIFO at a name that `check`, `report` or `compare` reads can still hold those. A file exchanged
+  between the look and the opening is not noticed.
+- Guard: `gym/card-year/tests/proof-core/directory.rs`:
+  `a_file_that_run_writes_must_be_a_plain_file_or_nothing_is_touched`,
+  `without_a_manifest_the_files_of_the_stream_to_be_made_are_judged_as_well`,
+  `the_directory_of_the_kept_images_and_what_run_opens_in_it_are_judged_when_it_will_be_used`,
+  `a_directory_at_the_name_of_a_file_is_an_io_error_before_anything_is_changed`,
+  `the_digest_is_written_beside_its_file_and_then_renamed`; `gym/card-year/tests/run-start.rs`:
+  `a_lock_file_that_is_no_plain_file_is_refused_and_nothing_is_created_behind_it`,
+  `an_input_that_is_no_regular_file_is_refused_without_being_opened`,
+  `a_file_a_run_writes_that_is_no_plain_file_is_refused_before_a_wrapper_is_called`.
 
 ## B-080 A command whose standard output could not be written exited 0 and told nobody
 - Class: card year
@@ -1698,32 +1777,49 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: none yet
 - Guard: none yet
 
-## B-086 `attack kills` fails on a loaded machine because a life may take at most 60 seconds
+## B-086 `attack kills` failed on a loaded machine because a sound life took longer than 60 seconds
 
 - Class: harness
-- Status: open
-- Claim: the sentence "no verdict depends on speed"
-- Found by: a person following the README on a loaded machine, revision `96926b4`; one lane met it too
-- Reproduce: `card-year attack kills --scale fast --case hostile-payments-seed-616` at a load average of 60: `ran past its time
-  limit`. The same case passed at a load of 40
-- What happened: expected, a pass, slowly
-- Root cause: the limit is a fixed time and not a time without progress
-- Fix: none yet
-- Guard: none yet
+- Status: fixed
+- Claim: none of R1 to R14; proof design §15 said that no verdict depends on speed
+- Found by: red team rt13-clone, with `attack all --scale fast` on a machine under load
+- Reproduce: `card-year attack kills --scale fast --case hostile-payments-seed-616` at a load at which a life needs more than
+  60 seconds, for example bound to one core with `taskset -c 15` beside 40 busy loops on that core
+- What happened: expected, a pass. Observed, exit 1 with `the reference run ran past its time limit and was killed`, without the
+  limit. The same command passed at a lower load.
+  After the fix it passes on the starved core with a life of 98 seconds.
+- Root cause: a fixed limit on the whole duration of a life, 60 seconds at `fast`, which measures the machine.
+- Fix: `dc5459d`. A life of `kills` or `barriers` is stopped only when no file of its run directory changed for its quiet limit
+  (300 seconds at `fast`, 900 for the command), counted in looks and not by a clock; the message names the limit and the
+  directory (NC-GYM-CARD-PROOF-115 to 117, 665, 970, 971, 978). The processes of the other suites keep a limit on their
+  whole duration; §13.2 and §15 say so.
+- Guard: `a_life_that_runs_far_past_its_limit_is_left_alone_while_a_file_below_its_directory_changes` and
+  `a_life_that_stands_still_is_killed_and_the_message_names_the_limit_and_the_directory` in
+  `gym/card-year/src/proof/rundir/process/tests.rs`, both seen to fail before the fix, at `2d67537`.
 
-## B-087 Evidence is lost by a typing mistake, and by two suites that record at once
+## B-087 A mistyped `--case` deleted the evidence of the last failure, and suites that ended together lost rows of `RESULTS.md`
 
 - Class: harness
-- Status: open
-- Claim: every number in `RESULTS.md`, as far as a missing row would have told against it
-- Found by: two people attacking from outside, revision `96926b4`
-- Reproduce: `card-year attack sim --scale fast --case nope`: 64, and the kept scratch directory of the last failure is empty;
-  two different suites with `--record` at the same time: rows of one are missing afterwards, both exit 0
-- What happened: expected, a refusal that touches nothing, and every row
-- Root cause: the scratch directory is emptied before the case name is looked up; `RESULTS.md` is read, changed and replaced
-  without a lock
-- Fix: none yet
-- Guard: none yet
+- Status: fixed
+- Claim: none of R1 to R14; that a refused command changes nothing, and that `RESULTS.md` lists every recorded run
+- Found by: red team rt01-cli and rt14-concurrent, by hand; reproduced as R6 and R30 by the coordinator
+- Reproduce: `mkdir -p target/tmp/attack-sim; echo evidence > target/tmp/attack-sim/kept; card-year attack sim --scale fast
+  --case nope; ls target/tmp/attack-sim`. For the rows: two `card-year attack SUITE --record` that end within one `fsync`
+- What happened: expected, a refusal that removes nothing, and a row for each suite. Observed, exit 64 and `kept` gone; and
+  rows missing for suites that exited 0, or exit 74 with `RESULTS.md: No such file or directory`.
+- Root cause: `attack` emptied the scratch directory before the suite looked at the case id. The writers of `RESULTS.md` read
+  the file, wrote one shared temporary name and renamed it, without a lock.
+- Fix: `dc5459d`. With `--case` the older scratch directory is set aside and comes back whenever no case ran. A writer locks the
+  directory of the results file from before it reads, for `--record` also from before it works out the revision, until the
+  new file is in place; it waits up to 60 seconds, then exits 75 and still prints what it could not record
+  (NC-GYM-CARD-PROOF-972 to 974, 976, 977). `72373da`: `NC_CONFORMANCE_TIMEOUT_S` is read before the directory is touched; a
+  mistake in it had counted as a failed case and so removed the older evidence.
+- Guard: `a_mistyped_case_removes_nothing_of_any_suite` and
+  `whatever_moment_a_replay_was_killed_at_the_older_or_the_newer_evidence_is_whole_after_a_refusal` in
+  `gym/card-year/tests/proof-core/checks.rs`;
+  `rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards` in
+  `gym/card-year/tests/proof-evidence/evidence.rs`; all seen to fail before the fix, at `2d67537`.
+  `a_variable_that_cannot_be_read_refuses_the_command_before_the_evidence_is_touched` in `checks.rs`, seen to fail at `0908867`.
 
 ## B-088 Safe Rust reaches undefined behaviour through the engine's state table
 
@@ -1769,6 +1865,63 @@ that command and a line it printed; where none does, the reproduction says so.
   time looks like one that has stopped. The suite then cannot show that the stall held anything back, and says so.
 - Fix: none yet. The failure is one of coverage; it hides no wrong output.
 - Guard: none yet.
+
+## B-091 A test of `attack external` failed on a loaded machine because a child had not ended within 3 seconds
+
+- Class: harness
+- Status: fixed
+- Claim: none of R1 to R14; proof design §15, that no verdict depends on speed
+- Found by: lane fix-life, in one run of `proof-evidence` at a load near 100; 41 runs after it passed
+- Reproduce: in `a_life_that_ended_before_its_kill_is_told_from_one_that_was_killed` as it is at `89d5985`, put `sleep 4;`
+  before a script, for example `sleep 4; exit 0`, and run it
+- What happened: expected, `Finished` or `Failed`. Observed, `Killed`. In the run on the loaded machine it was the script that
+  ends itself with `SIGSEGV`.
+- Root cause: the test gave `kill_life` a fixed delay of 3 seconds and took for granted that a new shell has started and ended by
+  then. When it has not, the kill lands and `Killed` is the true answer: the test was wrong, not the suite. No log of the first
+  failure shows how far the shell had got, so that it failed in this way is inferred from the planted delay.
+- Fix: `72373da`. `kill_after` takes the pause before the kill as a function of the child's number, and `kill_life` passes it the
+  delay. The test's pause ends when `/proc/<id>/stat` shows that the child has ended. The test beside it,
+  `a_kill_from_outside_ends_the_whole_process_group_of_a_life_with_signal_9`, relied on the same 3 seconds and now waits until
+  its script has written the number of its child.
+- Guard: both tests, in `gym/card-year/tests/proof-evidence/external.rs`; they pass with `sleep 4;` planted in every script.
+
+## B-093 A sink cut short under a run that dies before its next commit gives a wrong digest and exit 0
+
+- Class: harness
+- Status: fixed, but for a cut that falls between the comparison and the write of one push, under a run that then dies
+  before its next commit
+- Claim: a digest that `card-year run` prints with exit 0 is that of the stream in its directory (NC-GYM-CARD-PROOF-988,
+  NC-GYM-CARD-ENGINE-RUN-176).
+- Found by: the lane that repaired B-074, 25 December, on its own repair at `34144de`.
+- Reproduce: `PLAN='source:5:780:-@3/b16/r4/v0+0,0,0x0000000000000001' TO=28406 shorten.sh <card-year> <scratch directory>`
+  (a script of the lane, not in the repository). What it does: a life on the stream `short` is held after epoch 5, whose image counts 222 egress
+  records; `egress.bin` is cut to ten bytes less than these; the life goes on and is killed before epoch 6; then
+  `card-year run`.
+- What happened: expected, a refusal. Observed, exit 0 and digest `6cca17cd...`; the right one is `f689d401...`.
+- Root cause: the length was compared at a sync only. The life filled the cut file up again with later records, so at the next
+  start it was long enough for the restore, and its records were shifted.
+- Fix: `98ba17e`: the length is compared before every push as well, so the file stays short, the life ends with
+  `CARD-E-CHANGED`, and a next start that meets no mark refuses with `NC-E-SINK-SHORT`.
+- Guard: `gym/card-year/tests/proof-core/directory.rs`:
+  `a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_its_next_commit`;
+  `gym/card-year/tests/run-start.rs`: `a_sink_of_another_length_ends_the_run_at_the_very_next_push_or_sync`.
+
+## B-094 A unit test of the kill run failed on a loaded machine because a killed process was not yet gone
+
+- Class: harness
+- Status: fixed
+- Claim: none of R1 to R14; that a test fails only for a defect
+- Found by: lane fix-life, in its first full run of the unit tests on 25 December, on two cores shared with other builds
+- Reproduce: no command makes it happen each time: the unit test
+  `a_life_past_its_time_limit_is_killed_with_its_children_and_fails_the_run` as it is at `7207b38`, on a machine with more
+  busy processes than cores
+- What happened: expected, a pass. Observed, `the life's child outlived it`, with the child in state `R` and the exit code 9
+  already entered in its `/proc/<id>/stat`: the kill had reached it.
+- Root cause: `SIGKILL` goes to the whole process group at once, but a process dies only when it next gets the processor. The
+  test read the child's state once, right after the life itself had been waited for. The suite was right and the test wrong.
+- Fix: `905a7bc`. The test looks again for up to 10 seconds. The child sleeps for 600, so one that the kill missed still
+  fails the test.
+- Guard: the test itself, in `gym/card-year/src/proof/parent/tests.rs`
 
 ## Surviving mutants
 
