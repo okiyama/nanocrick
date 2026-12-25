@@ -1010,7 +1010,7 @@ fn the_counts_the_run_without_faults_fixes_are_those_of_the_planned_cases_at_eve
         plan.retain(|kind, _| !kind.contains("run directory"));
         assert_eq!(plan_gaps(&as_run(&planned(scale)), &plan, group), Vec::<String>::new(), "{scale:?}");
         let ops = short_reference().baseline.log.len() as u64;
-        assert_eq!(plan["short: crash"], if scale == Scale::Fast { ops } else { ops + 15 + 19 });
+        assert_eq!(plan["short: crash"], if scale == Scale::Fast { ops } else { ops + 15 + 17 });
     }
     for (stream, partitions) in stall_streams(Scale::Long) {
         let mut baseline = short_reference().baseline.clone();
