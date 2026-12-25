@@ -1,12 +1,12 @@
 // lane: fix-files
-//! The comparison of a sink's file with what the engine put there, at every sync (`engine-design.md` §5.5).
+//! The comparison of a sink's file with what the engine put there, before every push and at every sync (`engine-design.md` §5.5).
 
 use super::super::begun::judge_length;
 use nanocrick::{NcError, Sink, WireRecord};
 use std::path::PathBuf;
 
 /// A sink whose file must be as long as the records it was given. It stands outside the caller's wrapper, so the
-/// wrapper sees no call more.
+/// wrapper sees no call more, and must have written the records when its `push` returns.
 pub(super) struct Compared<K> {
     inner: K,
     path: PathBuf,
@@ -21,7 +21,10 @@ impl<K> Compared<K> {
 }
 
 impl<K: Sink> Sink for Compared<K> {
+    // Before the records are appended: a sink that was cut short is never filled up again.
+    // @spec NC-GYM-CARD-ENGINE-RUN-176
     fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
+        judge_length(&self.path, self.records)?;
         self.inner.push(recs)?;
         self.records = self.records.wrapping_add(recs.len() as u64);
         Ok(())
