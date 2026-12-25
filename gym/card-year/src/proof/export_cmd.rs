@@ -7,10 +7,12 @@ use super::image::{choose, Image, Wanted};
 use super::{rundir, CommandEnd, ProofError};
 use crate::run::files;
 use nanocrick::{savepoint, NcError};
-use std::ffi::OsString;
+use std::collections::{BTreeSet, HashSet};
+use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{ErrorKind, Write};
-use std::path::{Component, Path, PathBuf};
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
 
 /// Every file that the design names for a run directory (§2.1, `../engine/engine-design.md` §5.3) but `export.bin`,
 /// the export's own.
@@ -44,86 +46,172 @@ fn is_kill_directory(name: &str) -> bool {
     }
 }
 
-/// Whether a path below a run directory is one of its own files, or is or lies in one of its directories. A path with `..`
-/// says nothing about where it leads.
-fn is_own(below: &Path) -> bool {
-    if below.components().any(|part| part == Component::ParentDir) {
-        return false;
-    }
-    let first = below.iter().next().unwrap_or_default().to_string_lossy();
-    OWN_DIRECTORIES.contains(&&*first) || is_kill_directory(&first) || OWN_FILES.iter().any(|own| below == Path::new(own))
-}
-
 /// The longest chain of links that is followed, the limit of the operating system.
 const LINKS: u32 = 40;
 
-/// Whether `file` is, or lies in, a place that the link `at` leads to, by way of further links or at the end.
-fn leads_to(mut at: PathBuf, file: &Path) -> bool {
-    for _ in 0..LINKS {
-        let Ok(to) = at.read_link() else { return false };
-        let next = at.parent().unwrap_or(Path::new("/")).join(to);
-        // The place may not exist yet; its directory then does, or `file` could not be written there.
-        let place = match (next.parent().and_then(|p| p.canonicalize().ok()), next.file_name()) {
-            (Some(directory), Some(name)) => Ok(directory.join(name)),
-            _ => next.canonicalize(),
-        };
-        let Ok(place) = place else { return false };
-        if file.starts_with(&place) {
-            return true;
+/// A directory by its device and file number, the same by whatever path it is found.
+type Identity = (u64, u64);
+
+fn identity(directory: &Path) -> std::io::Result<Identity> {
+    directory.metadata().map(|found| (found.dev(), found.ino()))
+}
+
+/// Whether an error says that nothing is there. Any other leaves open what is.
+fn is_absent(e: &std::io::Error) -> bool {
+    matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)
+}
+
+/// Follows `path` from the directory `at`, which has no link in it, as the system does, and calls `pass` with each directory
+/// and the name looked up in it. Returns the place at the end, without a link in it, or `None` when nothing is there.
+fn follow(mut at: PathBuf, path: &Path, pass: &mut dyn FnMut(&Path, &OsStr)) -> Result<Option<PathBuf>, ProofError> {
+    let parts = |path: &Path| path.components().rev().map(|part| part.as_os_str().to_owned()).collect::<Vec<_>>();
+    let mut rest = parts(path);
+    let mut links = 0;
+    while let Some(part) = rest.pop() {
+        if part == "/" {
+            at = PathBuf::from("/");
+        } else if part == ".." {
+            at.pop();
+        } else if part != "." {
+            pass(&at, &part);
+            let next = at.join(&part);
+            let to = match next.symlink_metadata() {
+                Ok(found) if found.is_symlink() => next.read_link().map(Some),
+                Ok(_) => Ok(None),
+                Err(e) => Err(e),
+            };
+            match to {
+                Ok(None) => at = next,
+                Ok(Some(_)) if links == LINKS => return Ok(None),
+                Ok(Some(to)) => {
+                    links += 1;
+                    rest.extend(parts(&to));
+                }
+                Err(e) if is_absent(&e) => return Ok(None),
+                Err(e) => return Err(NcError::io(next.display(), e).into()),
+            }
         }
-        at = place;
     }
-    false
+    Ok(Some(at))
 }
 
-/// Whether an entry of `directory`, at any depth, is a link that leads to `file`. Links are not walked into, so the search ends.
-fn is_linked_from_inside(directory: &Path, file: &Path) -> bool {
-    std::fs::read_dir(directory).into_iter().flatten().flatten().any(|entry| match entry.file_type() {
-        Ok(kind) if kind.is_symlink() => leads_to(entry.path(), file),
-        Ok(kind) => kind.is_dir() && is_linked_from_inside(&entry.path(), file),
-        Err(_) => false,
-    })
+/// The names that run directories reach (§2.1): what an export may not replace.
+#[derive(Default)]
+struct Reached {
+    /// Single names, each with its directory.
+    names: HashSet<(Identity, OsString)>,
+    /// Directories of which every name is reached.
+    whole: HashSet<Identity>,
+    /// Those of `whole` that are still to be listed.
+    to_list: Vec<PathBuf>,
+    /// `DIR`, where the file to write lies in it: a run around it does not reach it by containing it.
+    spared: Option<Identity>,
+    /// The first place that could not be read.
+    unread: Option<ProofError>,
 }
 
-/// Whether a name of the run directory `run`, or an entry of one of its directories, is a link that leads to `file`.
-fn is_linked_from(run: &Path, file: &Path) -> bool {
-    let kills = std::fs::read_dir(run).into_iter().flatten().flatten().map(|entry| entry.file_name()).filter(|name| is_kill_directory(&name.to_string_lossy()));
-    let mut directories = OWN_DIRECTORIES.iter().map(OsString::from).chain(kills).map(|name| run.join(name));
-    OWN_FILES.iter().any(|name| leads_to(run.join(name), file))
-        || directories.any(|at| match at.symlink_metadata() {
-            Ok(found) if found.is_symlink() => leads_to(at, file),
-            Ok(found) => found.is_dir() && is_linked_from_inside(&at, file),
-            Err(_) => false,
+impl Reached {
+    /// The value, or `None` where nothing is there or the place cannot be read; the second is noted.
+    fn noted<T>(&mut self, at: &Path, result: std::io::Result<T>) -> Option<T> {
+        match result {
+            Ok(value) => Some(value),
+            Err(e) => {
+                if !is_absent(&e) {
+                    self.unread.get_or_insert_with(|| NcError::io(at.display(), e).into());
+                }
+                None
+            }
+        }
+    }
+
+    /// Adds every name passed on the way of `path` from `at`, and returns the place at its end.
+    fn add_way(&mut self, at: &Path, path: &Path) -> Option<PathBuf> {
+        let mut passed = Vec::new();
+        let end = follow(at.to_path_buf(), path, &mut |directory, name| passed.push((directory.to_path_buf(), name.to_owned())));
+        for (directory, name) in passed {
+            if let Some(directory) = self.noted(&directory, identity(&directory)) {
+                self.names.insert((directory, name));
+            }
+        }
+        end.unwrap_or_else(|e| {
+            self.unread.get_or_insert(e);
+            None
         })
-}
+    }
 
-/// Whether the file to write belongs to a run: to `dir`, or to another directory on its path that holds a manifest. `file` has
-/// its directory part resolved, `given` is absolute and has not. Of `dir` alone `export.bin` is free, and the directories
-/// that `dir` lies in do not count for a file in `dir`.
-// @spec NC-GYM-CARD-PROOF-063, NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
-fn belongs_to_a_run(file: &Path, given: &Path, dir: &Path) -> bool {
-    // A directory that does not exist holds no file to replace; the command ends at its lock.
-    let dir = dir.canonicalize().ok();
-    for path in [file, given] {
-        for above in path.ancestors().skip(1) {
-            let is_dir = dir.is_some() && above.canonicalize().ok() == dir;
-            if !is_dir && above.join(files::MANIFEST).symlink_metadata().is_err() {
-                continue;
-            }
-            let below = path.strip_prefix(above).unwrap_or(path);
-            if is_own(below) || (!is_dir && below == Path::new(rundir::EXPORT)) || is_linked_from(above, file) {
-                return true;
-            }
-            if is_dir {
-                break;
+    /// Adds a name of `directory`, and all that it leads to or holds.
+    fn add(&mut self, directory: &Path, name: &OsStr) {
+        let Some(end) = self.add_way(directory, Path::new(name)) else { return };
+        if !self.noted(&end, end.symlink_metadata()).is_some_and(|found| found.is_dir()) {
+            return;
+        }
+        let Some(found) = self.noted(&end, identity(&end)) else { return };
+        let is_contained = end == directory.join(name);
+        if !(is_contained && self.spared == Some(found)) && self.whole.insert(found) {
+            self.to_list.push(end);
+        }
+    }
+
+    /// The names in a directory.
+    fn list(&mut self, directory: &Path) -> Vec<OsString> {
+        let names = std::fs::read_dir(directory).and_then(|entries| entries.map(|entry| Ok(entry?.file_name())).collect());
+        self.noted(directory, names).unwrap_or_default()
+    }
+
+    /// Adds what the run directory `run` reaches. `name` is the name to write, which may be that of a kill directory to come.
+    fn add_run(&mut self, run: &Path, name: &OsStr) {
+        for own in OWN_FILES.iter().chain(&OWN_DIRECTORIES) {
+            self.add(run, OsStr::new(own));
+        }
+        for kill in self.list(run).iter().map(OsString::as_os_str).chain([name]).filter(|name| is_kill_directory(&name.to_string_lossy())) {
+            self.add(run, kill);
+        }
+        while let Some(directory) = self.to_list.pop() {
+            for name in self.list(&directory) {
+                self.add(&directory, &name);
             }
         }
     }
-    dir.is_some_and(|dir| is_linked_from(&dir, file))
+}
+
+/// Whether a run directory reaches the name to write: `dir`, or another that the path to it passes. `file` has its directory
+/// part resolved, `given` is absolute and has not. A place that cannot be read is an error, unless the name is reached anyway.
+// @spec NC-GYM-CARD-PROOF-063, NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009, NC-GYM-CARD-PROOF-1140
+fn is_reached(file: &Path, given: &Path, dir: &Path) -> Result<bool, ProofError> {
+    let (Some(parent), Some(name)) = (file.parent(), file.file_name()) else { return Ok(false) };
+    let target = identity(parent).map_err(|e| NcError::io(parent.display(), e))?;
+    let mut reached = Reached::default();
+    let absolute = std::path::absolute(dir).map_err(|e| io_error(dir, &e))?;
+    // A `DIR` that does not exist holds no file to replace; the command ends at its lock.
+    let dir = reached.add_way(Path::new("/"), &absolute);
+    let own = dir.as_ref().and_then(|dir| reached.noted(dir, identity(dir)));
+    // Every directory above one that is passed is passed too, since the way begins at the root.
+    let mut passed = BTreeSet::from([parent.to_path_buf()]);
+    follow(PathBuf::from("/"), given.parent().unwrap_or(given), &mut |directory, _| {
+        passed.insert(directory.to_path_buf());
+    })?;
+    if own.is_some() && parent.ancestors().any(|above| identity(above).ok() == own) {
+        reached.spared = own;
+    }
+    if let Some(dir) = &dir {
+        reached.add_run(dir, name);
+    }
+    for run in passed {
+        let manifest = run.join(files::MANIFEST);
+        let is_other = reached.noted(&run, identity(&run)).is_some_and(|found| Some(found) != own);
+        if is_other && reached.noted(&manifest, manifest.symlink_metadata()).is_some() {
+            reached.add(&run, OsStr::new(rundir::EXPORT));
+            reached.add_run(&run, name);
+        }
+    }
+    if reached.whole.contains(&target) || reached.names.contains(&(target, name.to_owned())) {
+        return Ok(true);
+    }
+    reached.unread.map_or(Ok(false), Err)
 }
 
 /// The path to write, its directory part resolved and its last name not followed. Refused with 64, before anything is
-/// written, are a target that is neither a plain file nor a link, and a file of a run (§2.1).
+/// written, are a target that is neither a plain file nor a link, and a name that a run reaches (§2.1).
 // @spec NC-GYM-CARD-PROOF-1008
 fn target(dir: &Path, to: Option<&Path>) -> Result<PathBuf, ProofError> {
     let given = to.map_or_else(|| dir.join(rundir::EXPORT), Path::to_path_buf);
@@ -139,8 +227,8 @@ fn target(dir: &Path, to: Option<&Path>) -> Result<PathBuf, ProofError> {
         Err(e) => return Err(io_error(&given, &e)),
     }
     let absolute = std::path::absolute(&given).map_err(|e| io_error(&given, &e))?;
-    if to.is_some() && belongs_to_a_run(&path, &absolute, dir) {
-        return Err(ProofError::usage(format!("--out {} names a file of a run directory", given.display())));
+    if to.is_some() && is_reached(&path, &absolute, dir)? {
+        return Err(ProofError::usage(format!("--out {} names a file that a run directory needs", given.display())));
     }
     Ok(path)
 }
