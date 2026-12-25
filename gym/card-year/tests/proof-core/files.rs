@@ -701,6 +701,53 @@ fn a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to() {
     }
 }
 
+// A kept image can be a link into an archive, and so can a file of the base stream or of a run that a kill run kept.
+// @spec NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
+#[test]
+fn a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to() {
+    use std::os::unix::fs::symlink;
+    let four = plain_image(4);
+    let (cwd, dir) = run_with("export-links-inside", &[("sp.a", &four)]);
+    record(&dir, &[&four]);
+    for d in ["run/images", "run/base", "run/kill-7-1/killed/images", "run/sub", "run/inner/images", "archive/whole"] {
+        std::fs::create_dir_all(cwd.join(d)).unwrap();
+    }
+    std::fs::write(dir.join("inner/ingress.manifest"), b"m").unwrap();
+    let kept = ["archive/epoch-1.img", "archive/ingress.bin", "archive/epoch-2.img", "archive/whole/epoch-3.img", "archive/epoch-5.img", "archive/free.img"];
+    for f in kept {
+        std::fs::write(cwd.join(f), b"precious").unwrap();
+    }
+    for (to, link) in [
+        ("../../archive/epoch-1.img", "run/images/epoch-1.img"),
+        ("../../archive/ingress.bin", "run/base/ingress.bin"),
+        ("../../../../archive/epoch-2.img", "run/kill-7-1/killed/images/epoch-2.img"),
+        ("../../archive/whole", "run/images/more"),
+        ("../../../archive/epoch-5.img", "run/inner/images/epoch-5.img"),
+        // A link that leads back up is followed to its end and not into it.
+        ("..", "run/kill-7-1/round"),
+        // `sub/` is no directory of a run, so a link in it protects nothing.
+        ("../../archive/free.img", "run/sub/epoch-1.img"),
+    ] {
+        symlink(to, cwd.join(link)).unwrap();
+    }
+    let refused = |out: &str| {
+        let e = card_year(&cwd, &["export", "run", "--out", out]);
+        assert_eq!(e.code, Some(64), "{out}: {e:?}");
+    };
+    for out in &kept[..4] {
+        refused(out);
+    }
+    refused("archive/whole/new");
+    // A run directory that neither is DIR nor lies on the path is not looked for.
+    for out in ["archive/epoch-5.img", "archive/free.img", "archive/mine.img"] {
+        let e = card_year(&cwd, &["export", "run", "--out", out]);
+        assert_eq!(e.code, Some(0), "{out}: {e:?}");
+    }
+    for f in &kept[..4] {
+        assert_eq!(std::fs::read(cwd.join(f)).unwrap(), b"precious", "{f}");
+    }
+}
+
 fn temporary(n: u32) -> String {
     format!("card-year-export-{}-{n}.tmp", std::process::id())
 }
