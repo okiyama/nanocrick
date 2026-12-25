@@ -6,7 +6,7 @@ prefix: NC-GYM-CARD-PROOF
 # proof — Commands, Digest and Attack Suite (`NC-GYM-CARD-PROOF`)
 
 Parent: `docs/intent/gym/card-year/card-year-design.md`
-Depends on: `NC-GYM-CARD-RULES` (byte layouts, payment rules, invariants V1 to V23), `NC-GYM-CARD-ENGINE` (assembly, binding, start, end and exit codes of a run), `NC-GYM-CARD-WORLD` (generator, manifest, mutations), `NC-CORE-STATE` (storage seam, commit, restore, export), `NC-CORE-RT` (sources, sinks, partitions, ticks), `NC-DST-SIM` (`SimWorld` and its faults), `NC-DST-CONF` (process helpers of `nc_conformance::cell`)
+Depends on: `NC-GYM-CARD-RULES` (byte layouts, payment rules, invariants V1 to V25), `NC-GYM-CARD-ENGINE` (assembly, binding, start, end and exit codes of a run), `NC-GYM-CARD-WORLD` (generator, manifest, mutations), `NC-CORE-STATE` (storage seam, commit, restore, export), `NC-CORE-RT` (sources, sinks, partitions, ticks), `NC-DST-SIM` (`SimWorld` and its faults), `NC-DST-CONF` (process helpers of `nc_conformance::cell`)
 Specs: `proof-specs.md`
 Targets: `gym/card-year/src/main.rs`, `gym/card-year/src/proof/`, `gym/card-year/tests/`, `gym/card-year/oracle/` (interface), `gym/card-year/fixtures/`, `gym/card-year/mutants/`, `gym/card-year/rerun.sh`, `gym/card-year/BREAKS.md`, `gym/card-year/RESULTS.md`
 
@@ -32,6 +32,7 @@ Principles:
 - **Survivor** of a kill: the epoch of the newest valid image, 0 when there is none. §5.3 predicts it; the disk is only compared with the prediction.
 - **Stream identity**: the SHA-256 of the manifest file (`../world/world-design.md`).
 - **Version-1 stream, version-2 stream**: a stream whose manifest gives that rules version, the run parameter `R` of `../rules/rules-design.md` §2.1. Only a version-2 stream can hold accepted payments, and only its statements have a minimum payment.
+- **Version-3 stream**: one whose manifest gives rules version 3, which is version 2 with a late fee. What this document says of a version-2 stream or image holds for one of version 3 as well, except where it speaks of version 2 alone or names a stream.
 
 ### 1.2 Modules
 
@@ -89,11 +90,11 @@ A command validates its whole request before it creates a directory or a lock fi
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
 | `card-year measure --results FILE [--world slice\|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 over `slice`, the default, or over `year` (§12.3) |
 
-- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 has payment settings, and with 1 a flag for one of them is a usage error. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is neither 1 nor 2) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
+- `WORLD` is a named parameter set of the world leaf (`--world NAME`, default `slice`), any of its parameters as flags, or `--fixture NAME` (§3). `--rules-version 1|2|3` chooses the rules version; without it the set does. It takes effect before any other flag, since only version 2 and higher have payment settings and only version 3 has the fee amounts `--late-fee-first` and `--late-fee-repeat`; a flag for a setting that the version lacks is a usage error. With `--rules-version 3` and no fee amount the run has the default amounts of the rules leaf. The version is that which the flags name, also when the directory already holds a stream of another. A fixture fixes its own version, so the flag beside `--fixture` is a usage error too. `--rules-version` counts among the flags that name a stream: alone it names `slice` at that version. When the directory holds another stream than the flags name, `run` refuses with 65 (`CARD-E-STREAM-DIFFERS`, or `CARD-E-MANIFEST` where the manifest's rules version is none of 1, 2 and 3) and `generate` with 64 (`../world/world-design.md` §5.4). Without such a flag `run`, and every command that only reads, takes the version from the manifest.
 - `TOPOLOGY` is `--partition a,b,…`, `--batch N`, `--ring N`, `--verify-ownership`, with the defaults of the engine leaf.
 - The flag of a world parameter is its name in the manifest with hyphens for underscores, such as `--burst-permille`. `--seed` and `--mutation-seed` are written as the manifest writes them, 16 lowercase hexadecimal digits without a prefix; `--kill-seed` and `--kills` are decimal.
 - A flag that takes one value and is given twice is a usage error.
-- `DIR` defaults to `target/card-year/<name>-<16 hex>` under the current directory. `<name>` is the fixture name, else the name of the parameter set the flags start from. The digits are the first 16 of a SHA-256 over text: the parameter lines of the manifest (`WorldParams::lines`, `../world/world-design.md` §11), the line `generator_version = <n>`, at rules version 2 only the line `rules_version = 2`, and for a mutated fixture the lines of its mutation request (`MutationRequest::lines`), each with its LF. All of it is known before the stream exists, so a second `run` finds and resumes the first, and `generate` and `run` name the same directory.
+- `DIR` defaults to `target/card-year/<name>-<16 hex>` under the current directory. `<name>` is the fixture name, else the name of the parameter set the flags start from. The digits are the first 16 of a SHA-256 over text: the parameter lines of the manifest (`WorldParams::lines`, `../world/world-design.md` §11), the line `generator_version = <n>`, at rules version 2 or higher the line `rules_version = <R>`, and for a mutated fixture the lines of its mutation request (`MutationRequest::lines`), each with its LF. All of it is known before the stream exists, so a second `run` finds and resumes the first, and `generate` and `run` name the same directory.
 - `run` on a directory that holds a manifest needs no `WORLD`. The default `slice` applies only where there is none.
 - `PLAN` is defined in §5.4.
 - `card-year life`, which the parent of §5 and the attacks of §10 use to start one process, is internal, as are the flag `--pause-at` (§5.2) and `card-year timed-life`, the recovering process that `measure` times for P4 (§12.3). The usage text names none of them. `card-year life --raw` runs `assemble` with the probe and nothing else, for the attacks of §10 that need an unguarded process. `card-year life --stop-at-epoch ID` runs through `start` with the probe, passes the epoch id as `stop_at_epoch` and no expected values, and so leaves a sound run directory that ends at that epoch, `epochs.tsv` included (§5.6).
@@ -121,7 +122,7 @@ The refusals of `run` itself have code names in the style of the engine leaf, so
 **Commands that read a run without running it.** `report`, `check` and `compare` must not describe one run by the parameters of another.
 
 - Given a run directory, each calls `check_inputs` of the engine leaf with default options before it reads anything else there, and ends with its error if it returns one. A directory that does not exist is `NC-E-INPUT-MISSING` (66) and is not created.
-- The manifest reader accepts a rules version other than 1 and 2 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows for version 2 only. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
+- The manifest reader accepts a rules version other than 1, 2 and 3 (`../world/world-design.md` §6.1), but there are no rules to run or judge such a stream by. `run`, `compare`, `report` and `check` refuse it with the engine leaf's `CARD-E-MANIFEST` (65) before they print anything, whether the manifest lies in a run directory or is given beside an image, and name the version. They do so too when the reader refuses the manifest for another reason first, such as payment lines, which it knows from version 2 on, or the lines of the fee amounts, which it knows for version 3 only. `run` refuses before it compares its flags with the manifest. `generate` and `mutate` refuse it as the world leaf says (`../world/world-design.md` §5.4, §8.1).
 - Given an image and a manifest file, `report` and `check` read no ingress; no command reads an ingress file beside a separate manifest. The function of this leaf that checks an ingress file against a manifest refuses one whose length or SHA-256 is not the manifest's, with `CARD-E-INGRESS-MISMATCH` (65).
 - Every image one of them reads, that of `--previous` included, must have the slot count and profile derived from the manifest and a `WORLD.run_tag` that is the manifest's `RUN_TAG` or 0. Any other is refused with the engine leaf's name for it, `CARD-E-IMAGE-FOREIGN` (65). A tag of 0 is that of an image committed before settlement handled any TICK. It is accepted, and the output says that the image carries no run tag, so that nobody takes the match for proven.
 
@@ -144,7 +145,9 @@ statement account <a> cycle <c> closed <date> due <date> previous <cents> purcha
 
 For a version-2 stream the same line continues with `, payments <cents>, minimum due <cents>` and, when the statement carries the mark, ` PAST_DUE`. That mark says that the account missed the minimum of the statement *before* this one (`../rules/rules-design.md` §6.5).
 
-**A version-1 stream prints what version 1 defines.** Every line, column and invariant name that belongs to payments appears only where the manifest says version 2. The text of a version-1 run is therefore the same from any program that follows these rules, whether or not it also knows version 2, and `digest.txt` files stay comparable. The golden test holds four texts to this byte by byte: those of `run`, `report statements`, `check` and `compare` over `golden` (§3). For the others, only the form is required (§13.2).
+For a version-3 stream `, late fee <cents>, fees this year <cents>` stands between the minimum and the mark. The first is `STATEMENT.late_fee`, the fee of the statement period. The second is the year-to-date total of `../rules/rules-design.md` §6.6: the late fees on the account's statements up to and including this one whose closing day lies in the same calendar year. No slot holds it; the report adds it up from the image it reads.
+
+**A version-1 stream prints what version 1 defines.** Every line, column and invariant name that belongs to payments appears only where the manifest says version 2 or higher, and what belongs to the late fee only where it says version 3. The text of a version-1 run is therefore the same from any program that follows these rules, whether or not it also knows version 2, and `digest.txt` files stay comparable. The golden test holds four texts to this byte by byte: those of `run`, `report statements`, `check` and `compare` over `golden` (§3). Four texts over `payments` hold version 2 in the same way. For the others, only the form is required (§13.2).
 
 ### 2.1 The run directory
 
@@ -196,7 +199,7 @@ epoch  closed|restored <life> <epoch id> <ingress offset> <egress offset> <DLQ o
    | edited, with the counts of a well-formed base | `records_checkpoint` of the manifest | the oracle | the oracle |
    | any other | the oracle: epoch id of the last entry of the barrier list | the oracle | the oracle |
 
-   The table holds for both rules versions. A payment that is accepted is dropped like any other leg without output, so it counts in neither of the last two columns.
+   The table holds for every rules version. A payment that is accepted is dropped like any other leg without output, so it counts in neither of the last two columns.
 
    An `edited` manifest does not say whose counts it carries (`../world/world-design.md` §8.4). `run` takes them for those of a well-formed base when `base_kind` is `well-formed` and `records_checkpoint` is `D + 1`, the number of CHECKPOINTs in every well-formed stream over the `D` days of the manifest's dates. With the counts of a file that lost or gained a CHECKPOINT the number differs, and then it is a count of records and no epoch id. When the file has as many CHECKPOINTs as its base, both choices write the same number.
 
@@ -240,6 +243,8 @@ Every stream comes from the world leaf: from `generate`, from `mutate`, or from 
 | `payments` | The world leaf's set `payments`, its small world of rules version 2. Well formed; at least three statements for some account, 29 February in its range |
 | `hostile-payments` | `payments` with every mutation kind of version 2 (`mutation_kinds(2)`, which includes those of version 1) applied once |
 | `hostile-payments-<kind>` | `payments` with one mutation kind applied three times, for each kind that exists only for version 2, such as `hostile-payments-payment_flood` |
+| `fees` | The world leaf's set `fees`, its small world of rules version 3. Well formed; twelve cycles, late fees of every kind |
+| `hostile-fees` | `fees` with every mutation kind of version 3 (`mutation_kinds(3)`) applied once |
 
 The suites also run the world leaf's set `year`, its full year of rules version 2. It is a world set and no fixture: `--world year` names it, and `--fixture year` is refused with 64 like any unknown name.
 
@@ -261,7 +266,9 @@ When a fixture misses the floor its parameters or its seed change, never the flo
 
 **Texts of version 1.** `fixtures/golden/` also commits `stdout.txt`, `statements.txt`, `check.txt` and `compare.txt`: what a fresh `run` of `golden` prints to stdout, and after it `report statements`, `check` and `compare --epochs all` over its directory. They come from a program that knows rules version 1 alone, of the revision that the file `texts-from.txt` beside them names. A text made by a program that knows both versions would prove only that the program agrees with itself. No command writes these files, `--write-golden` included. A commit that changes one gives the reason.
 
-Version-2 streams have neither goldens nor texts. The oracle judges them at every barrier, and the payment cases of §9.3 carry their expected values in the text of this document.
+**Texts of version 2.** `fixtures/payments/` commits the same four texts for the fixture `payments`, with a `texts-from.txt` of its own. They come from a program that knows the rules versions 1 and 2 alone, so they show that the late fee changes no byte of what a version 2 run prints. The rules above on who writes them hold here too.
+
+Version-2 streams have no goldens. The oracle judges them at every barrier, and the payment cases of §9.3 carry their expected values in the text of this document.
 
 **Which suite runs over which stream.** Each scale adds to the one before it.
 
@@ -280,6 +287,18 @@ Version-2 streams have neither goldens nor texts. The oracle judges them at ever
 | `external` | `hostile`, `dense`, the same at every scale; not part of `all` | — | — |
 | `mutants` | — | — | the workspace |
 
+**Version-3 streams in the suites.** They join where the late fee can go wrong in a way that no stream of version 2 shows:
+
+| Suite | `fast` | `release` adds |
+|---|---|---|
+| `oracle` | `fees`, `hostile-fees`, every barrier; the fee cases, `calendar-fees` and the comparisons of versions 2 and 3 (§9.4) | — |
+| `invariants` | `fees`, `hostile-fees` | — |
+| `kills` | the stream of fee case F0: the fixed plans and `F0-aimed` (§9.4) | — |
+| `matrix` | — | `fees` in full |
+| `determinism` | — | `fees` |
+
+`long` adds nothing. The other suites run no version-3 stream (§13.2). Which fees `fees` has to hold is required by the world leaf, beside the parameters that bring them about; no version-3 stream has goldens or texts.
+
 ## 4. The digest
 
 ```
@@ -289,13 +308,13 @@ digest = SHA-256( "nanocrick card-year digest 1\n"
                   || u64le(len(export)) || export )
 ```
 
-`egress` and `dlq` are the bytes of the two sink files and `export` the bytes `savepoint export` writes for epoch `E`; lengths are in bytes, `u64le` is eight little-endian bytes, and the first line, the same for both rules versions, is 28 characters of ASCII and one LF, 29 bytes. The lengths keep bytes from moving between files unnoticed.
+`egress` and `dlq` are the bytes of the two sink files and `export` the bytes `savepoint export` writes for epoch `E`; lengths are in bytes, `u64le` is eight little-endian bytes, and the first line, the same for every rules version, is 28 characters of ASCII and one LF, 29 bytes. The lengths keep bytes from moving between files unnoticed.
 
 `run` prints to stdout, in this order and with the digest as the last line:
 
 ```
 identity   <64 hex>
-rules      2                                          only at rules version 2
+rules      <R>                                        from rules version 2 on
 stream     <records> records, <E> epochs, <ticks> ticks
 start      fresh | resumed from epoch <epoch id> at record <offset>
 responses  <name>:<count> …
@@ -303,8 +322,9 @@ states     <name>:<count> …
 flags      <name>:<count> …
 statements <count> cut
 balances   <cents> posted, <cents> held
-payments   <cents> credited, <cents> waiting          only at rules version 2
-minimums   <cents> due, <count> missed                only at rules version 2
+payments   <cents> credited, <cents> waiting          from rules version 2 on
+minimums   <cents> due, <count> missed                from rules version 2 on
+fees       <cents> charged, <cents> not on a statement  only at rules version 3
 world      recon_breaks:<count> ticks_ignored:<count>
 egress     <records> records  <sha256>
 dlq        <records> records  <sha256>  <reason>:<count> …
@@ -319,7 +339,8 @@ Each label is padded to 11 characters. Names are those of the rules leaf in the 
 
 - **`payments`.** *Credited* is what settlement has taken off the accounts' balances: the payments on all cut statements and those of the open cycles. *Waiting* is what has arrived since the last settlement step. It is 0 at the end of a well-formed stream.
 - **`minimums`.** *Due* is the sum of the minimum payments of all cut statements. *Missed* counts the marks on statements and those still on a ledger. A mark moves from the ledger to the next statement, so each missed minimum counts once.
-- **`rules`** is absent from the text of version 1, whose first lines are `identity` and `stream`. `report summary` prints the lines from `responses` to `world`, so the two payment lines and not `rules`.
+- **`fees`.** *Charged* is the sum of the late fees on all cut statements and of those the ledgers still hold for the open cycles; *not on a statement* is the second part alone. With this line the posted balances can be accounted for: purchases posted, minus payments credited, plus fees charged.
+- **`rules`** is absent from the text of version 1, whose first lines are `identity` and `stream`. `report summary` prints the lines from `responses` to `world`, so the lines on payments and fees and not `rules`.
 
 The lines from `responses` to `world` are read from the export, not from counters of the run. Two runs of one stream with the same topology print the same text except for the lines `start`, `checked`, `skipped` and `kept`.
 
@@ -642,7 +663,7 @@ The full matrix has 60 cells per stream. The `fast` scale runs, per stream, ever
 
 ## 8. Invariants at every barrier (`attack invariants`)
 
-The rules leaf defines the invariants V1 to V23 and the points at which each holds (`../rules/rules-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
+The rules leaf defines the invariants V1 to V25 and the points at which each holds (`../rules/rules-design.md` §7). `proof::check` evaluates them over the bytes of committed images, using the rules leaf's layouts and the parameters of the manifest, the rules version among them, and returns violations as (invariant, epoch, slot, field, expected, found). Slot and field are those on the left of the invariant's formula; for V17 they are the approval's slot id and `approval_slot`. It also evaluates `NC-GYM-CARD-RULES-INV-029`, which has no V number and is reported as `INV-029`.
 
 | Invariants | Need | Evaluated |
 |---|---|---|
@@ -650,6 +671,7 @@ The rules leaf defines the invariants V1 to V23 and the points at which each hol
 | V19, V20 | one image | at every barrier of any version-2 stream |
 | `INV-029`: `window_next >= window_base` for every account | one image | at every barrier of any stream, clean or not |
 | V14 to V16 | one image, and the ingress | at a clean barrier (below) |
+| V24, V25 | one image | at every barrier of any version-3 stream. They derive each late fee again from the statements. In a stream of version 1 or 2, V13 requires every byte of the fee fields to be 0 |
 | V21 | one image, and the ingress | at a clean barrier of a version-2 stream |
 | V22 | an image and the ingress | at every barrier of a version-2 stream, clean or not, for a run directory |
 | V17 | an image and the egress file | at every barrier of any stream, for a run directory |
@@ -661,7 +683,9 @@ The rules leaf defines the invariants V1 to V23 and the points at which each hol
 
 **Payments the stream holds.** V22 compares the ledger with the payments that arrived. The checker reads the ingress once and notes, for each accepted PAYMENT, its position, account, number and amount, and whether its number is above every earlier one of the account. An image is then compared with the notes up to its ingress offset. A PAYMENT is accepted when it passes the host checks of `../rules/rules-design.md` §3.3 and the application checks of `../rules/rules-design.md` §3.4 and stands before an accepted END_OF_STREAM. For the host checks the checker uses the engine's own validation, as for clean barriers. The application checks it has written out itself and calls nothing of `ops` or `settle`: with the operators' own test, a payment wrongly refused would be missing on both sides. A test takes such a payment out of the table and puts it among the dead letters, and requires V22 to be reported.
 
-**The field a violation names** is the one on the left of the relation as the rules state it: `minimum_due` for V19; `past_due` for V20, or `flags` where the mark is on a statement; `payments_window` for V21; `payment_next` or, for the sum, `payments_window` for V22; `past_due` for V23.
+**The field a violation names** is the one on the left of the relation as the rules state it: `minimum_due` for V19; `past_due` for V20, or `flags` where the mark is on a statement; `payments_window` for V21; `payment_next` or, for the sum, `payments_window` for V22; `past_due` for V23; `late_fee` for V24; `cycle_late_fee` for V25.
+
+**Rules version 2.** Below version 3 the checker names neither V24 nor V25, neither as evaluated nor as skipped, and LEDGER bytes 58 to 59 and STATEMENT bytes 42 to 43 are reserved bytes for `check` and `compare`, for the reasons given next for version 1.
 
 **Rules version 1.** The checker names none of V19 to V23, neither as evaluated nor as skipped. They would say nothing new: V13 requires every byte of the payment fields to be 0. A damaged payment field of a LEDGER slot, or of a cut STATEMENT slot judged without an earlier image, is therefore reported once, as V13, and not a second time by V2 to V4. In a statement that is not cut V5 is reported as well, since it requires such a slot to be all zeros. With an earlier image that already holds the same cut statement, V18 reports the changed byte too, as it does any other. The bytes of these fields are reserved bytes at version 1, for `check` and `compare` alike, and carry no field name. For LEDGER byte 32 set to 1, `check` prints to stderr:
 
@@ -671,7 +695,7 @@ failed: V13: epoch <epoch id>, slot <slot>, field reserved: expected 0, found 0x
 
 The checker reports how many barriers it took as clean and how many it skipped, counted over the accepted CHECKPOINTs of the whole ingress. A CHECKPOINT that host validation rejects is no barrier. In a well-formed stream every barrier must be clean, and one that is not is a failure.
 
-An invariant that could not be evaluated is named as skipped in the output, never counted as passed. For an image outside a run directory `card-year check` evaluates V1 to V13 and `INV-029`, for a version-2 image V19 and V20 as well, and V18, for a version-2 image V23 as well, when `--previous` gives it a second image, which must be of an earlier epoch (else 64). Skipped invariants do not change its exit code: it was asked for what the image allows.
+An invariant that could not be evaluated is named as skipped in the output, never counted as passed. For an image outside a run directory `card-year check` evaluates V1 to V13 and `INV-029`, for a version-2 image V19 and V20 as well, for a version-3 image also V24 and V25, and V18, for a version-2 image V23 as well, when `--previous` gives it a second image, which must be of an earlier epoch (else 64). Skipped invariants do not change its exit code: it was asked for what the image allows.
 
 **Which image a run directory is judged by.** `card-year check DIR` judges the newest valid savepoint image, once. A clean judgement of an old state must not pass for one of the final state, so the command says what it passed over:
 
@@ -709,6 +733,8 @@ pub struct Params {
     pub issuers: u32,       // I
     pub rules_version: u32, // R
     pub run_tag: u64,       // RUN_TAG
+    pub late_fee_first: u32,  // LATE_FEE_FIRST; not read at R <= 2
+    pub late_fee_repeat: u32, // LATE_FEE_REPEAT; not read at R <= 2
 }
 
 pub struct DeadLetter { pub reason: u16, pub op_index: u8 }
@@ -739,12 +765,14 @@ pub fn record_crc(record: &[u8; 128]) -> u32;
 ```
 
 - All items are public, and `Model` is a struct whose fields are private.
-- `new` refuses parameters that `rules-design.md` §2 does not accept, with a message that names the parameter.
+- `new` refuses parameters that `rules-design.md` §2 does not accept, with a message that names the parameter. The two fee amounts are parameters at `R = 3` only. Below that `new` refuses no value of theirs and nothing the model does depends on them.
+- Whoever writes the oracle works from the text of the rules leaf and this section alone: not from the code or the tests of the pipeline, nor from the text of the engine leaf. Two programs written from each other would agree on a shared error.
 - `push` takes every complete record of the stream in order, control records included. `egress` and `dead_letter` never both apply. An accepted control record, a dropped leg or an accepted PAYMENT has neither.
 - After an accepted END_OF_STREAM, `push` changes nothing and returns an outcome with nothing set.
 - `slots` may be costly. It is called at barriers, never per record. How a `Model` stores its state is its own affair; a slot no record has reached reads as zeros.
 - `Params` and `Outcome` hold plain integers and flags, so neither side's types cross the boundary.
 - `last_statement` gives the statement an account cut last, as of the last push, and `None` for an account without one. It changes nothing. A generator that has just pushed a TICK learns from it what the cardholder now owes and by when, and can choose a payment. The comparison never calls it, so an error in it can shape a stream but not hide a difference.
+- At `R = 3` the minimum that `last_statement` gives contains the late fee, as `STATEMENT.minimum_due` does.
 - `last_statement` is asked once per account and cycle, so its cost must not grow with the number of slots.
 - A note, not part of the interface: the package is written in two halves, the judging of records with the effect of a leg, and settlement. They share the parameters and nothing else, and meet where an accepted TICK is applied.
 
@@ -860,6 +888,82 @@ A cycle day of 1 to 5 has its due day in the month of the cut, and all four lie 
 
 **Both rules versions.** A stream without payments must run alike under both, but for the minimum and the marks (`NC-GYM-CARD-RULES-WIRE-125`). The suite runs the same record bytes under a manifest of each version, for `golden` and for P0, through the pipeline and through the oracle. P0 is there because it is certain to be marked past due at version 2. The pipeline takes the version from the manifest and the run tag from the manifest's hash, so there the two tables differ in `WORLD.run_tag` as well. The oracle is given one tag for both. For the same reason every comparison of two different streams in this section leaves the tag out.
 
+### 9.4 Late fees
+
+**Fee cases.** The worked examples F0 to F20 of `../rules/rules-design.md` §10.3 are cases of `attack oracle`, at every scale. That section gives each its records, run parameters and values, and a case adds nothing to it. F1 continues the run of F0, so the two are one stream. Every variant the section describes is a case too: both ranges of F10, F7 without its payment, and F9 with the payment stamped 25 January 00:00:00. That makes 23 streams. With the two of `wide-minimum` and `wide-amount` below the suite has **25 fee streams**, and it fails when it ran another number.
+
+- **Streams.** The attack writes each stream itself, as for the payment cases of §9.3, with a manifest of kind `edited` that states the case's two fee amounts. F12, F13, F17 and F18 have fewer CHECKPOINTs than days, so `run` takes its expected counts from the oracle (§2.2).
+- **Pipeline and oracle.** `card-year run` and the oracle must agree on both sinks and, at every barrier, on every slot. No invariant may be violated at any barrier.
+- **The stated values.** Each program by itself is held to every slot value §10.3 states for the case that stands in an image at a barrier of its stream, the table "The end of each run" and the general sentences at the head of the section included. The attack holds these values as constants, taken from neither program. A mistake that both programs share leaves them equal and shows only here. The barriers are:
+  - for a value stated after a TICK, the first CHECKPOINT after that TICK, unless a later record has changed the value by then;
+  - for a statement, every barrier from the one after its cut to the last, because a cut statement stays as it is;
+  - for the end of the run, the last barrier;
+  - for a general sentence, every barrier it speaks of.
+
+  A value that exists only between two barriers, such as `open_to_buy` while a hold stands, is not judged here: no image has it. The unit tests of settlement hold those (`../engine/engine-design.md` §4).
+- **The year-to-date totals** are in no slot, so no comparison of tables sees them. Where §10.3 states one, the line that `card-year report statements` prints for that statement must show it. For F16, the case with two accounts, it must show 3,000 on S1 of account 0 and 0 on S1 of account 1: a total belongs to one account.
+
+**`wide-minimum` and `wide-amount`.** In the cases above no minimum and no amount needs more than 14 bits, while `late_fee` is a `u16` and `minimum_due` a `u32`. These two cases have the records of F16 without its payment, 60 days, credit limits of 20,000,000, a purchase of 9,997,000 on account 0 and one of 6,553,600 on account 1. `wide-minimum` has the default fee amounts, `wide-amount` has 65,535 for both:
+
+| Case, account | S0: `minimum_due` | Fee of 25 January | S1: `new_balance`, `minimum_due` | Fee of 25 February | `posted_balance` at the end |
+|---|---|---|---|---|---|
+| `wide-minimum`, 0 | 99,970 | 3,000 | 10,000,000, 103,000 | 4,100 | 10,004,100 |
+| `wide-minimum`, 1 | 65,536 | 3,000 | 6,556,600, 68,566 | 4,100 | 6,560,700 |
+| `wide-amount`, 0 | 99,970 | 65,535 | 10,062,535, 166,160 | 65,535 | 10,128,070 |
+| `wide-amount`, 1 | 65,536 | 65,535 | 6,619,135, 131,726 | 65,535 | 6,684,670 |
+
+The low 16 bits of 65,536 are 0, so a program that caps with them charges account 1 nothing. They are fee cases like the others, with their values stated here.
+
+**`calendar-fees`.** The records of `calendar` (§9.3) once more under a manifest of rules version 3 with the default fee amounts. It charges fees on every due day of the month that a cycle day can give, and over a year's end. The records are the same, so the late account still pays 2,500 and the short one 2,499, which from the second statement on is less than the minimum. The marks therefore stay those of `calendar`. An account on time or in parts is charged nothing. A late and a short account are charged the same fees:
+
+| Failed due test of | Minimum missed | Late fee |
+|---|---|---|
+| the first statement | 2,500 | 2,500: the first amount, capped |
+| the second | 1,000 + 2,500 = 3,500 | 3,500: the repeat amount, capped |
+| the third | 1,010 + 3,500 = 4,510 | 4,100 |
+| the fourth, for a cycle day of 1 to 5 only | 1,026 + 4,100 = 5,126 | 4,100, still on the ledger at the end |
+
+**Versions 2 and 3.** Without a missed minimum the two versions agree (`NC-GYM-CARD-RULES-WIRE-145`), and so they do when both fee amounts are 0 (`NC-GYM-CARD-RULES-WIRE-146`). The suite runs the records of F8 at both versions, and those of P0 (§9.3) at version 2 and at version 3 with both amounts 0. Pipeline and oracle each have to give equal tables and sinks, but for `WORLD.run_tag` in the pipeline's, as in §9.3.
+
+**Kills on both sides of a charge: `F0-aimed`.** At every scale `attack kills` makes one run of explicit plans over the stream of F0. Its first fee is charged by the TICK of 25 January 00:00, in interval 25, and its repeat fee by that of 25 February 00:00, in interval 56. Four lives are killed, in this order:
+
+| Kill | Survivor | What the next life must do |
+|---|---|---|
+| right after the commit of epoch 24 | 24 | charge the first fee |
+| when the handler returns from the TICK of 25 January 00:00 | 24 | charge it again: the charge was in memory only |
+| right after the commit of epoch 25 | 25 | not charge it a second time |
+| when the handler returns from the TICK of 25 February 00:00 | 55 | decide the repeat amount from the image, which has the earlier fee on statement 1 |
+
+The stream is one of the streams of `attack kills`, so the run of explicit plans of §5.5 is made over it as well. The report counts the kills over it on lines of their own, marked `rules version 3:`, and not among those of version 2. The checks of §5.5 apply. In addition the sinks and the last barrier of the killed run are compared with the oracle, and its last LEDGER slot 3 must hold `cycle_late_fee` 4,100 and `posted_balance` 611,200. A handler that remembers in its own memory that it has charged an account passes every uninterrupted run. It fails here, and is a mutant of §11.2.
+
+**The checks are attacked too.** Each assertion of this section, and each that a version-3 stream brings to another suite, is given a subject with a defect and has to fail:
+
+| Assertion | Defective subject |
+|---|---|
+| The stated values of a fee case, for the pipeline and for the oracle | each stated value in turn, changed by one in the values read |
+| Equal slots | an image of F0 with another `cycle_late_fee` |
+| The stated year-to-date totals | a printed line with a total one cent higher |
+| V24 and V25 | the images below; for the suite `invariants`, an image of `fees` with one fee changed |
+| The fees of `calendar-fees` | one fee changed by a cent, and a fee on an account that pays on time |
+| Equality of versions 2 and 3 | P0 at version 3 with the default amounts |
+| `F0-aimed` | the mutant that remembers; a last LEDGER slot with only `cycle_late_fee` wrong, and one with only `posted_balance` wrong, which is what that mutant leaves; a killed run with another egress |
+| No invariant violated in a fee case | an image of F0 with a fee one cent higher |
+| `matrix` and `determinism` over `fees` | an output of `fees` with one `late_fee` changed |
+
+A single changed field violates several invariants at once and says little about V24 and V25. So a test also writes into images what a wrong program would have left, with every sum right: `cycle_late_fee` of the account is replaced, and `posted_balance` and `open_to_buy` move by the difference. Each image is judged without an earlier one. The days are those of 2028. The checker must report V25 and nothing else:
+
+| Image | Right | Planted | The wrong rule behind it |
+|---|---|---|---|
+| F4, 25 January | 2,500 | 3,000 | no cap |
+| F2, 25 July | 4,100 | 3,000 | a look back over five cycles |
+| F3, 25 August | 3,000 | 4,100 | a look back over seven |
+| F2, 25 August | 4,100 | 3,000 | only a fee at the first amount counts |
+| F14, 25 February | 0 | 4,100 | a mark counts as a fee |
+| F15, 25 February | 4,100 | 3,000 | a capped fee does not count |
+| F16, account 1, 25 February | 3,000 | 4,100 | the look back reaches the account before |
+
+For V24 the test takes the image of F2 at the barrier of 2 September and gives S8 a `late_fee` of 3,000 in place of 4,100, a `new_balance` of 560,100 and a `minimum_due` of 8,601, and moves `posted_balance` and `open_to_buy` to match. The checker must report V24 and nothing else.
+
 ## 10. Engine attacks that need no payment rule (`attack engine`)
 
 Each attack runs twice. **Raw** calls `assemble` alone, without the engine leaf's start checks and without this leaf's guard, and records what the engine does. **Guarded** is `card-year run`, which goes through `start`. A raw run that has to be a process of its own is `card-year life --raw`. The raw expectation is asserted too, so a later engine fix turns the test red and the entry in `BREAKS.md` is revisited.
@@ -905,7 +1009,7 @@ Each behaviour of the engine that this table shows to be unsafe on its own (N1 t
 `gym/card-year/mutants/mutants.txt` lists mutants, each with an id, a file, an exact source fragment that occurs once in it, its replacement, and the test expected to fail. The runner copies the workspace sources to a scratch directory under `target/tmp`, requires the unmutated copy to pass, then applies one mutant at a time and runs the named test, and the whole fast tier when that test stays green.
 
 - **Killed**: the named test fails, or exceeds its time limit; a hang is listed as such. **Killed elsewhere**: the named test passes and another one fails; the entry's expectation is wrong and has to be corrected. **Survived**: nothing fails. **Broken**: the fragment is missing, occurs more than once, the copy does not compile, or an error or a panic ended the trial. Survived, broken and killed elsewhere all make the suite exit 1, after the remaining mutants have run.
-- Each operator, each of §5.6 and §6.1 to §6.5 of `rules-design.md` and each check of §2.2 has at least one mutant: a comparison turned around, a step left out, a constant changed by one, a missing bound.
+- Each operator, each of §5.6 and §6.1 to §6.6 of `rules-design.md` and each check of §2.2 has at least one mutant: a comparison turned around, a step left out, a constant changed by one, a missing bound.
 - The harness has mutants as well: a probe that never kills, a parent that skips the resume check, a comparison that always reports equality, a restart that deletes the savepoint first, a sweep that plans no fault.
 - Two mutants aim at a known blind spot. **Settlement with a memory**: the handler keeps `windows_settled` in its own memory and writes it to the slot. The engine does not notice, an uninterrupted run is right, and the kill schedule must catch it. **Swapped decline codes**: `card.issuer` writes `DECLINED_FUNDS` for `DECLINED_NOT_OPEN` and the reverse. The comparison with the oracle must catch it. The invariant checker is run on it as well over a stream that holds both codes, and is expected to miss it (§8); the entry says so, and a checker that starts to report it makes the entry wrong and the suite fail.
 
@@ -937,6 +1041,32 @@ The payment rules have these mutants. Each is made in the pipeline, and each nam
 | The check of `account_slot` is left out | the rejected case `account_slot` 2 |
 | The check of the number 65,535 is left out | the rejected case with that number |
 | The check of the payload's zero bytes is left out | the rejected case of byte 70 |
+
+The late fee has these mutants, made in settlement but for the three of the report. "F" names a fee case of §9.4:
+
+| Mutant | Caught by |
+|---|---|
+| The look back covers five cycles | F2 |
+| The look back covers seven cycles | F3 |
+| The look back has no lower bound at statement 0 and reads the account before | F16 |
+| The cap is left out | F4 |
+| The cap is the part of the minimum still unpaid | F6 |
+| The two amounts are exchanged | F0 |
+| The repeat amount is decided from the marks and not from the fees | F14 |
+| Only a fee equal to the first amount makes a repeat | F2 |
+| A capped fee does not count as an earlier fee | F15 |
+| The fee is charged after the cycle closes of its step | F12 |
+| The fee is added to `cycle_purchases` as well | F0 |
+| `cycle_late_fee` is cleared at the end of the step and not at each close | F17 |
+| All due tests of a step are made before its closes | F18 |
+| The fee is left out of the minimum | F0 |
+| A fee is charged at `R = 2` | P0 |
+| The repeat amount is decided from what the handler remembers of its own charges | `F0-aimed` of the suite `kills`. F0 without a kill is run on it as well and is expected to pass |
+| The report counts a fee in the year of the statement's due day | F19 |
+| The report adds up the fees of all years | F11 |
+| The report adds up the fees of all accounts | F16 |
+| The cap is read from the low 16 bits of the minimum | `wide-minimum` |
+| A fee amount is read as a signed 16-bit number | `wide-amount` |
 
 The copy has no `.git`, and tests of the fast tier ask Git for the repository they are in. They find the one around the workspace, so without one the suite says so and stops before it copies anything. When the unmutated copy fails, the suite prints each failed test with the first line of its first panic. The copy is removed however the suite ends; when it cannot be put back after a mutant, the mutants that remain are broken, since the next would be judged together with the last.
 
@@ -1020,6 +1150,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R5 | Money is conserved, per account, at every barrier, payments included | §8, §9 |
 | R7 | Every approval ends in at most one final state and never leaves it, for the message kinds the rules define | V18 in §8, §9 over `hostile` |
 | R8, in part | A payment is credited exactly once, by the step that ends its window; each statement asks for the minimum of the rules leaf; an account is marked past due exactly when the credits have not reached that minimum by the step that closes the due day | §9 over `payments` and `hostile-payments`; the cases and `calendar` of §9.3, for every cycle day and each branch of the minimum but its upper bound; V19 to V23 in §8; kills over both streams in §5 |
+| R8, in part | At rules version 3 each missed minimum costs one late fee, of the first or the repeat amount and never above that minimum, posted by the step that closes the due day and shown on the statement of its cycle with the total of the calendar year | the fee cases and `calendar-fees` of §9.4, `fees` and `hostile-fees` in §9; V24 and V25 in §8; `F0-aimed` in §5 |
 | R9 | One seed gives one output | §11.1 |
 | R10 | A malformed record of the kinds the mutations produce reaches the dead letters with the right reason, in order, without a crash | §9 over `hostile`, N3, N9 |
 | R11 | Year rollover, 29 February, and more than one statement per account | `calendar` in §9.3 and `payments` in §3 at every scale; `year` under kills, and against the oracle at its last barrier, at the scale `long` only |
@@ -1046,7 +1177,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R5, in part | Settlement positions across the network sum to zero | The rules define no network settlement yet |
 | R6 | Stand-in is correct around the issuer's timer | The rules define no stand-in yet |
 | R7, in part | Reversal, expiry and partial clearing | The rules define one final presentment only |
-| R8, in part | The account obeys Regulation Z beyond the statement dates of V6 and the payments of §13.1 | No interest, fee, late fee, refund of a credit balance or minimum-payment warning. The minimum is a house rule, and so is the cut-off at the end of the UTC day |
+| R8, in part | The account obeys Regulation Z beyond the statement dates of V6 and the payments of §13.1 | No interest, fee other than the late fee, refund of a credit balance or minimum-payment warning. The minimum and the amounts of the late fee are house rules, and so is the cut-off at the end of the UTC day |
 | — | The invariants notice a payment that is credited after the cycle close and so lands on the next statement | **False**, shown by the test of §8 and a mutant of §11.2. Only the comparison with the oracle and case P6 find it |
 | — | A payment that arrives after one with a higher number is not lost | **False** by rule: it has no effect and leaves no dead letter. Only a comparison with the stream shows it (V22) |
 | — | A returned, reversed or disputed payment | The rules define none |
@@ -1060,7 +1191,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | Two cycles closed by one step while payments arrive, and a statement never tested because the next was cut first | No case states values for them. A fixture reaches them only by chance |
 | — | The state of `year` is right at every barrier | Only the last barrier is compared with the oracle, and no invariant is evaluated at any barrier of `year` |
 | — | An image of a version-1 run resumed under version 2 | Refused by the run tag. Only a test of the engine leaf shows it (`NC-GYM-CARD-ENGINE-RUN-147`) |
-| — | Every text of a version-1 run to the byte | Four texts over `golden` are (§3). `report decisions`, `generate`, `mutate` and `check-stream`, a kill list, and the text of a resumed run or of a hostile stream have a required form only |
+| — | Every text of a version-1 or version-2 run to the byte | Four texts over `golden` and four over `payments` are (§3). `report decisions`, `generate`, `mutate` and `check-stream`, a kill list, and the text of a resumed run or of a hostile stream have a required form only |
 | — | The section *Measurements* names everything its numbers depend on | It gives no date, generator version or profile overrides (`RUSTFLAGS`, `CARGO_PROFILE_RELEASE_*`), and it calls a WSL2 kernel whose release name lacks "WSL2" native Linux |
 | — | No write to `RESULTS.md` is ever lost | The new text is synced and renamed into place, but the directory is not synced and the file is not locked, so a power cut may bring back the old text, and a row that `attack --record` appends in the moment between `measure`'s reading and writing is lost |
 | R9, in part | The same output on native Linux and under another allocator | The reference machine is one WSL2 machine, and the suites use the default allocator |
@@ -1087,6 +1218,11 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | The start checks hold when another program changes the run directory while `start` holds its lock | **False** (`BREAKS.md`, B-013, open). The lock keeps out only programs that take it. A program that exchanges the stream or the images between the checks and the run gets past them, and no suite does this. The claims hold for a directory that nothing else changes |
 | — | The order of due test and cycle close within one day | No stream shows it, since no due day is a cycle day. The two settlement halves are tested directly on tables that no stream produces |
 | — | Metamorphic relations: reordering unrelated accounts, scaling every amount | The generator keeps existing accounts' purchases when accounts are added, but no suite uses the relation |
+| — | The late fee under storage faults, lost writes, exhaustive kills, the engine attacks and kills from outside | `sim`, `power`, `barriers`, `engine` and `external` run no version-3 stream, and `matrix` and `determinism` run one from the scale `release` on, so none in the merge gate. A commit does not look at what a slot means, but these suites do not show it for the fee fields |
+| — | Seeded kills over a version-3 stream | None. `F0-aimed` and the fixed plans over the stream of F0 are the only kills at version 3, and that stream has one account that is charged |
+| — | Late fees over a full-size year | `fees` is small, and `year` is a version-2 stream |
+| — | The invariants notice a wrong mark together with the fee that belongs to it | **False** where V20 is silent (§8): V24 and V25 take the mark as given. The comparison with the oracle finds it, and F18 states the values for one such case |
+| — | The year-to-date total on every statement line | Attacked only where §10.3 of the rules leaf states a total. No slot holds it, so neither the oracle nor an invariant judges it elsewhere |
 
 A row leaves this table in the change that adds its attack. No other document or summary states one of these claims as holding.
 
@@ -1206,10 +1342,10 @@ A row leaves this table in the change that adds its attack. No other document or
 | **A mutant another test kills** | Listed as killed elsewhere, exit 1 | Counted as killed | The entry says which test guards the rule, and that is what turned out wrong. |
 | **Order of stall settings** | The full product of sink, length and record | One record per length | 18 runs per partition are cheap in memory. |
 | **Latency instants** | Read at the source and sink seams | Timing each operator by itself | It would add a call and a clock read around every operator. With one stage and a batch of one, the next pull marks the end of the record's work. |
-| **Text of a version-1 run** | Lines and columns about payments appear at version 2 only | Printing them everywhere with zeros; a new form of the text for both versions | A version-1 text keeps its bytes, so runs of a program that knows version 2 and of one that does not can be compared with `diff`. Zeros would suggest that payments were possible. |
+| **Text of a version-1 run** | Lines and columns about payments appear from version 2 on, those about the late fee at version 3 only | Printing them everywhere with zeros; a new form of the text for both versions | A version-1 text keeps its bytes, so runs of a program that knows version 2 and of one that does not can be compared with `diff`. Zeros would suggest that payments were possible. |
 | **V19 to V23 at rules version 1** | Not named at all | Reported as evaluated, or as skipped | V13 requires the payment fields to be 0. "Skipped" would announce a gap that does not exist and change the text of version 1. |
 | **Text of the digest's first line at version 2** | The same as at version 1 | `digest 2` | The digest is computed in the same way. The rules version is in the manifest, whose hash is the run tag in the export. |
-| **Rules version in the name of the default directory** | Its own line in the hashed text, at version 2 only | No line; a line at both versions | The payment settings among the parameter lines tell the versions apart as well, but only as long as version 2 has settings of its own. A line for version 1 would rename every existing directory. |
+| **Rules version in the name of the default directory** | Its own line in the hashed text, from version 2 on | No line; a line at both versions | The payment settings among the parameter lines tell the versions apart as well, but only as long as version 2 has settings of its own. A line for version 1 would rename every existing directory. |
 | **What the summary counts as missed** | The marks on statements and ledgers | Statements whose payments stayed below the minimum | A minimum paid too late is missed as well, and only the mark records it. |
 | **What the generator learns about a statement** | `last_statement` of the oracle, a method that reads | Decoding `slots`; a further field of `Outcome` | `slots` copies the whole table for each question. A statement is cut for many accounts by one TICK, and an outcome belongs to one record. |
 | **Acceptance of a PAYMENT in V22** | Written out in the checker | The operators' own test; the oracle's outcome | A shared test would hide a payment wrongly refused, and the checker must stay independent of the oracle. |
@@ -1236,6 +1372,13 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Lines in which a resumed run may differ** | `start`, `checked`, `skipped` and `kept` | The same without `skipped` | A resumed run checks only the epochs of its own process, so the number of epochs at which an invariant was evaluated can differ too. |
 | **Internal names kept out of the usage text** | `life`, `timed-life` and `--pause-at` | `life` and `--pause-at` alone | `timed-life` is started only by `measure` and is no more meant for a user than `life`. |
 | **A panic while a suite prepares a stream** | It belongs to no case: the command ends with exit status 101 and no report (§13.2) | The cases of that stream fail, as they do after an error at the same place | A case is what has a result, and a panic counts as a failed case only inside one. Turning a panic of the preparation into failed cases takes a guard around every preparation and a test for each. |
+| **Expected values of the fee cases** | Those of `../rules/rules-design.md` §10.3, by reference | A table here, as for payments in §9.3 | The rules leaf already states them by hand for each case. A copy would be a second place to correct. |
+| **Texts of version 2** | Committed, from a program without version 3 | None, as long as no version came after it; the wording of single lines in a test | A later version can change a separator or an order without naming a fee, and only the whole text shows it. |
+| **Fixtures of rules version 3** | `fees` and `hostile-fees` | One for each mutation kind; `payments` at version 3 | Version 3 has no mutation kind of its own. `payments` closes three cycles at most, too few for the look back. |
+| **Every due day for the late fee** | The records of `calendar` under a second manifest | A stream of its own whose payers follow the higher minimum | The same records give the same marks, so the fees are the only difference, and they can be worked out by hand. |
+| **Kills at version 3** | One aimed run over a fee case | Seeded schedules over `fees` | The two sides of a charge are what the late fee adds, and a seed meets them only by chance. A kill inside a commit is the same attack at every version. |
+| **`fees` in `matrix` and `determinism`** | From the scale `release` on | At `fast` as well | The late fee adds no operator and no record; it is computed in the settlement handler, which `matrix` runs over `hostile-payments` and `determinism` over `payments` at `fast` already. |
+| **Year-to-date total** | On each line of `report statements` | In the summary of `run`; in a slot | It belongs to one statement. The rules derive it and store it nowhere. |
 
 ## 16. Open questions and requests to other segments
 
