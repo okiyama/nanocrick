@@ -5,10 +5,10 @@ use super::made;
 use nanocrick::savepoint::{OpenMode, Storage};
 use nanocrick::NcError;
 use nc_dst::scenario::HANG_LIMIT;
-use nc_gym_card::proof::errors::files::{After, Fault, Files, Injection, Kind, DIR, DLQ, EGRESS};
-use nc_gym_card::proof::errors::{Engine, Order, Subject};
+use nc_gym_card::proof::errors::files::{After, CallMade, Fault, Files, Injection, Kind, DIR, DLQ, EGRESS};
+use nc_gym_card::proof::errors::{launch, Engine, Order, Ran, Subject};
 use nc_gym_card::proof::rundir::{remove_results_with, DirOps};
-use nc_gym_card::proof::sim::runner::Ending;
+use nc_gym_card::proof::sim::runner::{Ending, SweepStream};
 use nc_gym_card::run::{create_sinks, Images};
 use std::path::Path;
 
@@ -105,40 +105,127 @@ fn sinks_that_are_only_created_when_missing_are_lost_after_one_failed_start_howe
 
 /// The run of a whole stream over `files`.
 fn goes_on(files: &Files, partition: &'static [usize]) -> Ending {
-    Engine.run(files, &made().stream, &Order { partition, stop_at: None, limit: HANG_LIMIT }).ending
+    run_of(&Engine, files, partition)
+}
+
+fn run_of(program: &dyn Subject, files: &Files, partition: &'static [usize]) -> Ending {
+    program.run(files, &made().stream, &Order { partition, stop_at: None, limit: HANG_LIMIT }).ending
+}
+
+/// A power cut after which the next run does not finish with the outputs of an undisturbed one.
+struct Losing {
+    call: u64,
+    /// How the next run ended.
+    ending: Ending,
+    /// What the power cut left.
+    left: Files,
+}
+
+fn finishes(files: &Files) -> Result<(), Ending> {
+    let expected = &made().reference.baseline.outputs;
+    let ending = goes_on(files, &[1, 1, 1]);
+    let same = files.read(Path::new(EGRESS)).as_ref() == Some(&expected.egress) && files.read(Path::new(DLQ)).as_ref() == Some(&expected.dlq);
+    if matches!(ending, Ending::Returned(_)) && same { Ok(()) } else { Err(ending) }
+}
+
+/// Cuts the power after every call of a run of `program` over `files`. Gives the calls of that run and the cuts that lose something.
+fn cuts(program: &dyn Subject, files: &Files) -> (Vec<CallMade>, Vec<Losing>) {
+    let whole = files.next_process();
+    let ending = run_of(program, &whole, &[2, 1]);
+    assert!(matches!(ending, Ending::Returned(_)), "{ending:?}");
+    let calls = whole.calls();
+    assert!(calls.len() > 100, "{}", calls.len());
+    let mut losing = Vec::new();
+    for call in 0..calls.len() as u64 {
+        let cut = files.next_process();
+        cut.kill_after(call);
+        let _ = run_of(program, &cut, &[2, 1]);
+        let left = cut.after_power_cut();
+        if let Err(ending) = finishes(&left.next_process()) {
+            losing.push(Losing { call, ending, left });
+        }
+    }
+    (calls, losing)
 }
 
 /// Requires that a power cut after every call of a run over `files` leaves files that the next run finishes from.
 fn survives_every_cut(files: &Files) {
-    let whole = files.next_process();
-    let ending = goes_on(&whole, &[2, 1]);
-    assert!(matches!(ending, Ending::Returned(_)), "{ending:?}");
-    let expected = &made().reference.baseline.outputs;
-    let calls = whole.calls().len() as u64;
-    let mut wrong = Vec::new();
-    for call in 0..calls {
-        let cut = files.next_process();
-        cut.kill_after(call);
-        let _ = goes_on(&cut, &[2, 1]);
-        let left = cut.after_power_cut();
-        let ending = goes_on(&left, &[1, 1, 1]);
-        let same = left.read(Path::new(EGRESS)).as_ref() == Some(&expected.egress) && left.read(Path::new(DLQ)).as_ref() == Some(&expected.dlq);
-        if !matches!(ending, Ending::Returned(_)) || !same {
-            wrong.push(format!("after call {call}: {ending:?}"));
-        }
-    }
-    assert!(calls > 100 && wrong.is_empty(), "{} of {calls} cuts, first {:?}", wrong.len(), wrong.first());
+    let (calls, losing) = cuts(&Engine, files);
+    assert!(losing.is_empty(), "{} of {} cuts, first after call {}: {:?}", losing.len(), calls.len(), losing[0].call, losing[0].ending);
+}
+
+/// The files after a first start whose directory sync failed without effect.
+fn after_a_failed_directory_sync() -> Files {
+    let files = Files::new();
+    let sync = made().reference.runs[0].calls[0].iter().position(|c| c.kind == Kind::SyncDir).unwrap() as u64;
+    files.inject(Some(Injection { call: sync, fault: Fault::Io, after: After::WorksAgain }));
+    assert!(matches!(goes_on(&files, &[3]), Ending::Failed(e) if e.code == "NC-E-IO"));
+    assert!(files.read(Path::new(EGRESS)).is_some() && files.durable(Path::new(EGRESS)).is_none(), "the premise of these tests");
+    files.next_process()
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-194
 #[test]
 fn a_run_after_a_start_whose_directory_sync_failed_survives_a_power_cut_after_every_call() {
-    let files = Files::new();
-    let sync = made().reference.runs[0].calls[0].iter().position(|c| c.kind == Kind::SyncDir).unwrap() as u64;
-    files.inject(Some(Injection { call: sync, fault: Fault::Io, after: After::WorksAgain }));
-    assert!(matches!(goes_on(&files, &[3]), Ending::Failed(e) if e.code == "NC-E-IO"));
-    assert!(files.read(Path::new(EGRESS)).is_some() && files.durable(Path::new(EGRESS)).is_none(), "the premise of this test");
-    survives_every_cut(&files.next_process());
+    survives_every_cut(&after_a_failed_directory_sync());
+}
+
+/// The engine, but the sinks an earlier start created keep their names.
+struct KeepsNames;
+
+/// Reports the removal of a sink done and leaves it.
+struct Keeping<S>(S);
+
+impl<S: Storage> Storage for Keeping<S> {
+    type File = S::File;
+    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<Self::File> {
+        self.0.open(path, mode)
+    }
+    fn exists(&mut self, path: &Path) -> std::io::Result<bool> {
+        self.0.exists(path)
+    }
+    fn len(&mut self, f: &mut Self::File) -> std::io::Result<u64> {
+        self.0.len(f)
+    }
+    fn set_len(&mut self, f: &mut Self::File, len: u64) -> std::io::Result<()> {
+        self.0.set_len(f, len)
+    }
+    fn write_at(&mut self, f: &mut Self::File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
+        self.0.write_at(f, offset, buf)
+    }
+    fn read_at(&mut self, f: &mut Self::File, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
+        self.0.read_at(f, offset, buf)
+    }
+    fn sync_data(&mut self, f: &mut Self::File) -> std::io::Result<()> {
+        self.0.sync_data(f)
+    }
+    fn start_writeback(&mut self, f: &mut Self::File) -> std::io::Result<()> {
+        self.0.start_writeback(f)
+    }
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
+        self.0.rename(from, to)
+    }
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
+        self.0.sync_dir(dir)
+    }
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        if [EGRESS, DLQ].map(Path::new).contains(&path) { Ok(()) } else { self.0.remove(path) }
+    }
+}
+
+impl Subject for KeepsNames {
+    fn run(&self, files: &Files, stream: &SweepStream, order: &Order) -> Ran {
+        launch(stream, order, Keeping(files.storage()), files.egress(), files.dlq())
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-194
+#[test]
+fn a_run_that_keeps_the_names_of_the_failed_start_loses_its_sinks_to_a_power_cut_after_its_last_call() {
+    let (calls, losing) = cuts(&KeepsNames, &after_a_failed_directory_sync());
+    let last = losing.last().expect("a cut that loses the sinks");
+    assert_eq!(last.call, calls.len() as u64 - 1);
+    assert!([EGRESS, DLQ].iter().all(|sink| last.left.read(Path::new(sink)).is_none()));
 }
 
 /// The removals of `--fresh` on files in memory.
@@ -175,9 +262,18 @@ fn a_run_after_a_fresh_that_synced_the_directory_survives_a_power_cut_after_ever
     survives_every_cut(&fresh(true));
 }
 
-// The claim is false (`proof-design.md` §13.2): the removal of the old images is lost.
+// A known break (`proof-design.md` §13.2): the removal of the old images is lost. A repair turns this test red.
 #[test]
-#[ignore = "a known break"]
-fn known_break_a_run_after_a_fresh_whose_directory_sync_failed_survives_a_power_cut_after_every_call() {
-    survives_every_cut(&fresh(false));
+fn a_fresh_whose_directory_sync_failed_lets_a_power_cut_before_the_second_commit_bring_back_an_old_image() {
+    let (calls, losing) = cuts(&Engine, &fresh(false));
+    // A commit that creates its image renames it and syncs the directory; the second one replaces the last old image.
+    let second = calls.iter().enumerate().filter(|(_, c)| c.kind == Kind::Rename).nth(1).unwrap().0 as u64;
+    assert!(!losing.is_empty());
+    for Losing { call, ending, left } in &losing {
+        assert!(*call <= second, "after call {call}, the second commit is call {second}");
+        assert!(matches!(ending, Ending::Failed(e) if e.code == "NC-E-SINK-SHORT"), "after call {call}: {ending:?}");
+        let again = left.next_process();
+        remove_results_with(Path::new(DIR), &mut Removes(again.clone())).unwrap();
+        assert!(finishes(&again.next_process()).is_ok(), "after call {call}, another --fresh");
+    }
 }
