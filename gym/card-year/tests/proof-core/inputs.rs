@@ -16,7 +16,7 @@ pub fn world() -> Manifest {
 }
 
 fn tag_of(m: &Manifest) -> u64 {
-    u64::from_le_bytes(sha256(&m.to_bytes())[..8].try_into().unwrap())
+    u64::from_le_bytes(stream_identity(&m.to_bytes())[..8].try_into().unwrap())
 }
 
 /// The slots of `world()` with this run tag. Offsets are those of `rules-design.md` §4, written out.

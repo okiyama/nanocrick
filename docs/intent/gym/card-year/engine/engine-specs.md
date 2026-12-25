@@ -124,7 +124,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-145** — If `assemble` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65) without calling the tick function, also when the options hold a partition that the engine would refuse.
 - [x] **NC-GYM-CARD-ENGINE-RUN-146** — If `run_constants` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall return `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-149** — If `run_constants` is given a `Manifest` with a run parameter or a derived `slot_count` that `rules-design.md` §2 does not accept, then it shall return `CARD-E-MANIFEST` (exit code 65).
-- [x] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version` and the lines that rules version 2 adds (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-147** — If a valid savepoint image was committed after settlement handled a TICK in a run of the same `ingress.bin` whose manifest differs from the given one only in the line `rules_version`, the lines that rules version 2 adds and the line `identity` (`world-design.md` §6.1), then `check_images` shall refuse with `CARD-E-IMAGE-FOREIGN` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-148** — If `check_images` is given a `Manifest` whose rules version is neither 1 nor 2, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.
 
 ## Assembly: `assemble`
@@ -134,8 +134,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-003** — `assemble` shall give operators and `Settlement` the values of `A`, `START_DAY`, `DAYS`, `N`, `I` and `RUN_TAG` of the `Manifest` it is given.
 - [x] **NC-GYM-CARD-ENGINE-RUN-098** — `assemble` shall give `Settlement` as `C` the number of calendar months the manifest's dates touch (`rules-design.md` §2.1), whatever the manifest's line `statements_per_account` says.
 - [x] **NC-GYM-CARD-ENGINE-RUN-004** — No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` or `RUN_TAG`.
-- [x] **NC-GYM-CARD-ENGINE-RUN-005** — `RUN_TAG` shall be the first 8 bytes of the SHA-256 of the manifest file's bytes, read as a little-endian `u64`, when that value is not 0.
-- [x] **NC-GYM-CARD-ENGINE-RUN-006** — If the first 8 bytes of the SHA-256 of the manifest file's bytes are all zero, then `RUN_TAG` shall be 1.
+- [x] **NC-GYM-CARD-ENGINE-RUN-005** — `RUN_TAG` shall be the first 8 bytes of the SHA-256 of all bytes of the manifest file before its last line, read as a little-endian `u64`, when that value is not 0.
+- [x] **NC-GYM-CARD-ENGINE-RUN-006** — If the first 8 bytes of the SHA-256 of all bytes of the manifest file before its last line are all zero, then `RUN_TAG` shall be 1.
 - [x] **NC-GYM-CARD-ENGINE-RUN-007** — `assemble` shall accept each of the partitions `3`, `2,1`, `1,2` and `1,1,1`.
 - [x] **NC-GYM-CARD-ENGINE-RUN-008** — Where `Topology::partition` is `None`, the pipeline built by `assemble` shall run in partition `3`.
 - [x] **NC-GYM-CARD-ENGINE-RUN-009** — Where `Topology::batch_size` or `Topology::ring_capacity` is `None`, the pipeline built by `assemble` shall use the engine's default for that value.
@@ -183,6 +183,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-034** — If `ingress.bin` does not exist in the run directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
 - [x] **NC-GYM-CARD-ENGINE-RUN-106** — `start` shall open `ingress.manifest` and then `ingress.bin` before it judges the content of either, so that a failure to open one of them, a directory at its path included, takes precedence over a manifest it would refuse.
 - [x] **NC-GYM-CARD-ENGINE-RUN-035** — If the manifest reader of module `world` refuses the bytes of `ingress.manifest` as not following the grammar of `world-design.md` §6, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-187** — If the last line of `ingress.manifest` is not the line `identity` with the SHA-256 of all bytes before that line, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65), also in a directory in which no run has started.
 - [x] **NC-GYM-CARD-ENGINE-RUN-036** — If the rules version in `ingress.manifest` is neither 1 nor 2, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-037** — If a run parameter in `ingress.manifest` is outside the values `rules-design.md` §2 accepts, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-038** — If the line `slot_count` or `statements_per_account` of `ingress.manifest` differs from the value `rules-design.md` §2.4 and §2.1 derive from the parameters in the same file, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).

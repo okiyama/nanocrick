@@ -16,7 +16,7 @@ use std::io::Write;
 use std::path::Path;
 
 /// The manifest of `--manifest FILE`. One that the reader refuses is refused as in a run directory.
-// @spec NC-GYM-CARD-PROOF-666
+// @spec NC-GYM-CARD-PROOF-666, NC-GYM-CARD-WORLD-336
 pub(super) fn manifest_file(path: &Path) -> Result<Manifest, ProofError> {
     let text = match std::fs::read(path) {
         Ok(text) => text,

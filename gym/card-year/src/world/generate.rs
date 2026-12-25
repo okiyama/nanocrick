@@ -2,7 +2,7 @@
 //! `generate` (`world-design.md` §4, §5, §11).
 
 use super::draw::{Concern, Draws};
-use super::files::{inspect_target, write_manifest, Files, OsFiles, StreamWriter, Target};
+use super::files::{inspect_target, write_manifest, Files, Nowhere, OsFiles, StreamWriter, Target};
 use super::population::{account, merchant, Account, Merchant};
 use super::purchases::{each_attempt, end_ms, largest_count, midnight_ms, Attempt, DAY_MS};
 use super::{Derivation, Kind, Manifest, OracleModel, PaymentParams, RecordCounts, ReferenceModel, Rules, StatementAsked, WorldCounts, WorldError, WorldParams};
@@ -47,6 +47,13 @@ fn generate_through(
 /// As [`generate`], with the given model, which must not have seen a record (§4.5; WORLD-051 to WORLD-063).
 pub fn generate_with(params: &WorldParams, dir: &Path, model: &mut dyn ReferenceModel) -> Result<Manifest, WorldError> {
     generate_with_files(params, dir, model, &mut OsFiles)
+}
+
+/// The SHA-256 of the `ingress.bin` that [`generate`] finds in `dir` or would write there. It refuses what `generate`
+/// refuses and writes nothing (§5.4, *The target of a mutated fixture*).
+pub(crate) fn stream_sha256(params: &WorldParams, dir: &Path) -> Result<[u8; 32], WorldError> {
+    params.validate()?;
+    Ok(generate_with_files(params, dir, &mut OracleModel::new(params)?, &mut Nowhere)?.ingress_sha256)
 }
 
 /// [`generate_with`] over the given file operations (§5.4). The checks stand in the order of §5.4, and

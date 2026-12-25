@@ -174,7 +174,7 @@ pub(crate) fn mutate_with(
 
 /// The manifest of a base that §8.1, step 2 accepts, and the records whose length and hash it was accepted for.
 // @spec NC-GYM-CARD-WORLD-132, NC-GYM-CARD-WORLD-320
-fn read_base(base_dir: &Path) -> Result<(Manifest, Vec<WireRecord>), WorldError> {
+pub(crate) fn read_base(base_dir: &Path) -> Result<(Manifest, Vec<WireRecord>), WorldError> {
     let refuse = |why: &str| Err(WorldError::new(65, format!("the base {} {why}", base_dir.display())));
     let base = Manifest::read(&base_dir.join(MANIFEST))?;
     if base.kind() != Kind::WellFormed {

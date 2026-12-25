@@ -16,7 +16,8 @@ pub fn tag_of_identity(identity: &[u8; 32]) -> u64 {
     }
 }
 
-/// `RUN_TAG` of a manifest: [`tag_of_identity`] of `Manifest::identity` (§5.2; RUN-005).
+/// `RUN_TAG` of a manifest: [`tag_of_identity`] of `Manifest::identity`, the hash of the lines before its last one
+/// (§5.2; RUN-005).
 pub fn run_tag(manifest: &Manifest) -> u64 {
     tag_of_identity(&manifest.identity())
 }
