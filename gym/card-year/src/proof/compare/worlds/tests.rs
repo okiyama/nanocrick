@@ -3,7 +3,7 @@
 //! the table in `proof-design.md` §9.2.
 
 use super::*;
-use crate::proof::compare::{failure, judge, run_case_with, stream_cases, Difference, SinkName};
+use crate::proof::compare::{failure, judge, oracle_with, run_case_with, stream_cases, Difference, SinkName};
 use crate::proof::fixtures::{self, Stream};
 use crate::proof::args::EpochSelection;
 use crate::proof::{predict, Suite, SuiteContext, SuiteReport};
@@ -56,6 +56,8 @@ enum Defect {
     Invalid { epoch_id: u64 },
     /// The CHECKPOINT of this epoch reaches the host damaged, so nothing is committed there.
     NoCommit { epoch_id: u64 },
+    /// The source gives an error instead of a record from this index on.
+    Source { index: u64 },
     /// The pipeline panics when it is put together.
     Panic,
 }
@@ -75,7 +77,7 @@ fn doctored(run: Option<Which>, defect: Defect) -> Doctored {
 impl Assembly for Doctored {
     fn assemble(&self, which: Which, manifest: &Manifest, seams: WorldSeams) -> Result<Pipeline, NcError> {
         let defect = self.run.is_none_or(|run| run == which).then_some(self.defect);
-        let (mut at, mut epoch_id, mut stamped, mut flipped) = (None, None, [None; 3], [None; 2]);
+        let (mut at, mut epoch_id, mut fails, mut stamped, mut flipped) = (None, None, None, [None; 3], [None; 2]);
         match defect {
             Some(Defect::Settlement { at: tick }) => at = Some(tick),
             Some(Defect::Record { sink, index }) => flipped[usize::from(sink == SinkName::Dlq)] = Some(index),
@@ -83,11 +85,12 @@ impl Assembly for Doctored {
             Some(Defect::Offset { epoch_id }) => stamped[1] = Some(epoch_id),
             Some(Defect::Invalid { epoch_id }) => stamped[2] = Some(epoch_id),
             Some(Defect::NoCommit { epoch_id: id }) => epoch_id = Some(id),
+            Some(Defect::Source { index }) => fails = Some(index),
             Some(Defect::Panic) => panic!("the pipeline fell apart"),
             None => {}
         }
         let seams = Seams {
-            source: Damaging { inner: seams.source, epoch_id },
+            source: Damaging { inner: seams.source, epoch_id, fails, pulled: 0 },
             egress: Flipping { inner: seams.egress, index: flipped[0], seen: 0 },
             dlq: Flipping { inner: seams.dlq, index: flipped[1], seen: 0 },
             storage: Stamping { inner: seams.storage, timestamp: stamped[0], offset: stamped[1], invalid: stamped[2] },
@@ -155,11 +158,18 @@ impl<K: Sink> Sink for Flipping<K> {
 struct Damaging<S> {
     inner: S,
     epoch_id: Option<u64>,
+    fails: Option<u64>,
+    pulled: u64,
 }
 
 impl<S: Source> Source for Damaging<S> {
     fn pull(&mut self, buf: &mut [WireRecord]) -> Result<usize, NcError> {
-        let n = self.inner.pull(buf)?;
+        let left = self.fails.map_or(buf.len(), |index| buf.len().min((index - self.pulled) as usize));
+        if left == 0 {
+            return Err(NcError::io("the failing source", std::io::Error::other("no record today")));
+        }
+        let n = self.inner.pull(&mut buf[..left])?;
+        self.pulled += n as u64;
         for record in buf[..n].iter_mut().filter(|r| r.status_flag == status::CHECKPOINT && Some(r.sequence_id) == self.epoch_id) {
             record.record_crc32 ^= 1;
         }
@@ -427,6 +437,26 @@ fn a_run_that_panics_on_its_own_thread_ends_the_case_with_the_message() {
     let stream = stream("panic", "short");
     let e = compare_world(&stream.manifest, &stream.records, 9, &doctored(Some(Which::Second), Defect::Panic)).unwrap_err();
     assert!(e.message.contains("the pipeline fell apart"), "{e}");
+}
+
+// In the middle of the stream, where the other run went on, and after the last commit, where every savepoint was
+// compared. Judged through the suite, so that the text is the one a user reads.
+// @spec NC-GYM-CARD-PROOF-738, NC-GYM-CARD-PROOF-933, NC-GYM-CARD-PROOF-1045
+#[test]
+fn a_run_that_ends_with_an_error_fails_the_case_with_that_error_and_no_number() {
+    let stream = stream("run-error", "short");
+    let last = stream.records.iter().rposition(|r| r.status_flag == status::CHECKPOINT).unwrap();
+    assert!(last + 1 < stream.records.len(), "a record is left for the error after the last commit");
+    let case = OracleCase { id: "short".into(), fixture: "short".into(), seed: None, epochs: EpochSelection::All };
+    for run in [Which::First, Which::Second] {
+        for index in [last as u64 / 2, last as u64 + 1] {
+            let ran = |_: &OracleCase| compare_world(&stream.manifest, &stream.records, 9, &doctored(Some(run), Defect::Source { index }));
+            let report = oracle_with(&context(&format!("run-error-{}-{index}", run.name())), vec![case.clone()], &ran).unwrap();
+            assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{run:?} {index}");
+            let text = format!("{:?} {:?}", report.notes, report.failures);
+            assert!(text.contains("no record today") && !text.contains("epochs compared"), "{run:?} {index}: {text}");
+        }
+    }
 }
 
 // ---- what a case holds ----

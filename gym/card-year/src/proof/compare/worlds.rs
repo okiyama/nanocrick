@@ -347,7 +347,8 @@ impl World {
                     if !self.first_has(id) {
                         break (id, Which::Second);
                     }
-                    // Both committed an epoch that is no barrier. The comparison says so at its end.
+                    // Both committed an epoch that is no barrier. The comparison says so at its end. It is no epoch
+                    // committed a second time: the engine refuses a CHECKPOINT whose id is not above the last one's.
                 }
                 Some(_) => break (epoch_id, Which::First),
                 None => {
