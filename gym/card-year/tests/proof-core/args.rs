@@ -162,7 +162,7 @@ const REFUSED: &[&str] = &[
     "check i --manifest m --manifest n",
 ];
 
-// @spec NC-GYM-CARD-PROOF-001, NC-GYM-CARD-PROOF-567, NC-GYM-CARD-PROOF-570, NC-GYM-CARD-PROOF-571
+// @spec NC-GYM-CARD-PROOF-001, NC-GYM-CARD-PROOF-567, NC-GYM-CARD-PROOF-570, NC-GYM-CARD-PROOF-571, NC-GYM-CARD-PROOF-1017
 #[test]
 fn a_command_line_outside_the_grammar_is_a_usage_error() {
     for line in REFUSED {
