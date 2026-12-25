@@ -286,8 +286,7 @@ fn run_with_rules_version_2_refuses_a_directory_that_holds_a_stream_of_version_1
 
 fn set_version(manifest: PathBuf, version: u32) {
     let known = text(&manifest);
-    let changed = known.replace("\nrules_version = 1\n", &format!("\nrules_version = {version}\n"));
-    assert_ne!(changed, known);
+    let changed = restated(&known, |t| t.replace("\nrules_version = 1\n", &format!("\nrules_version = {version}\n")));
     std::fs::write(manifest, changed).unwrap();
 }
 
@@ -322,9 +321,7 @@ fn every_command_refuses_a_run_directory_of_an_unknown_rules_version() {
 fn relabelled_version_2(version: u32) -> String {
     let two = manifest(WorldParams { rules: version_2(), ..small_params(8) }, 9, Derivation::None, &[0; 1_280]);
     let known = String::from_utf8(two.to_bytes()).unwrap();
-    let changed = known.replace("\nrules_version = 2\n", &format!("\nrules_version = {version}\n"));
-    assert_ne!(changed, known);
-    changed
+    restated(&known, |t| t.replace("\nrules_version = 2\n", &format!("\nrules_version = {version}\n")))
 }
 
 // The reader refuses such a manifest first, for its payment lines; the command still names the version.
