@@ -23,7 +23,7 @@ fn attack(line: &str) -> AttackArgs {
 #[test]
 fn attack_all_stands_for_every_suite_but_external_and_mutants() {
     use Suite::*;
-    let all = [Kills, Barriers, Sim, Power, Matrix, Invariants, Oracle, Determinism, Engine];
+    let all = [Kills, Barriers, Sim, Power, Errors, Matrix, Invariants, Oracle, Determinism, Engine];
     assert_eq!(attack("attack all").suites, all);
     // The long tier names `external` beside it.
     assert_eq!(attack("attack all external --scale long").suites.into_iter().collect::<BTreeSet<_>>(), all.into_iter().chain([External]).collect());
@@ -31,7 +31,7 @@ fn attack_all_stands_for_every_suite_but_external_and_mutants() {
 
 // @spec NC-GYM-CARD-PROOF-410, NC-GYM-CARD-PROOF-415
 #[test]
-fn attack_all_runs_all_nine_suites_and_prints_a_report_of_each_whatever_the_ones_before_did() {
+fn attack_all_runs_all_ten_suites_and_prints_a_report_of_each_whatever_the_ones_before_did() {
     #[derive(Clone, Copy, PartialEq)]
     enum Second {
         Passes,
@@ -86,11 +86,12 @@ pub fn tests_of(source: &str) -> Vec<(String, bool, String)> {
 }
 
 /// The module and the function of each suite of the fast tier.
-const FAST_TIER: [(&str, &str); 9] = [
+const FAST_TIER: [(&str, &str); 10] = [
     ("kills", "kills"),
     ("barriers", "barriers"),
     ("sim", "sim"),
     ("power", "power"),
+    ("errors", "errors"),
     ("matrix", "matrix"),
     ("check", "invariants"),
     ("compare", "oracle"),

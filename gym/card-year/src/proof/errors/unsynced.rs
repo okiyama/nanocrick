@@ -1,0 +1,200 @@
+// lane: proof-errors
+//! B-072: an image that was never synced is trusted at a restart (`proof-design.md` §6.6, *A known break*).
+
+use super::cases::{finished, writes_header, Reference};
+use super::files::{After, CallMade, Fault, Files, Injection, Kind};
+use super::judge::LOSES;
+use super::{outputs, Order, Ran, Subject};
+use crate::proof::sim::judge::{judge_ending, NO_HANG};
+use crate::proof::sim::runner::{offset_of, Ending, SweepStream, PARTITIONS};
+use crate::proof::sim::tally::{or_ended, CaseResult};
+use nanocrick::savepoint::validate_bytes;
+use nc_dst::scenario::{differing, image_paths};
+use std::collections::BTreeSet;
+use std::ops::Range;
+use std::time::Duration;
+
+/// How the first run leaves an image that is complete and not durable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    /// The closing sync of its first commit in place fails without effect.
+    FailedSync,
+    /// It is killed after the header write of that commit.
+    Kill,
+    /// The directory sync of its second creation fails without effect.
+    FailedDirectorySync,
+}
+
+impl Way {
+    /// Every one.
+    pub const ALL: [Way; 3] = [Way::FailedSync, Way::Kill, Way::FailedDirectorySync];
+    /// `<stream>:unsynced-image:<way>`.
+    pub fn id(self, stream: &str) -> String {
+        let way = match self {
+            Way::FailedSync => "failed-sync",
+            Way::Kill => "kill",
+            Way::FailedDirectorySync => "failed-directory-sync",
+        };
+        format!("{stream}:unsynced-image:{way}")
+    }
+    /// The position in the barrier list of the epoch whose image is left.
+    const fn position(self) -> u64 {
+        match self {
+            Way::FailedSync | Way::Kill => 3,
+            Way::FailedDirectorySync => 2,
+        }
+    }
+    /// The commits of the second run, from 0, that overwrite the only durable image.
+    const fn losing_commits(self) -> &'static [usize] {
+        match self {
+            Way::FailedSync | Way::Kill => &[0],
+            Way::FailedDirectorySync => &[0, 2],
+        }
+    }
+    /// Sets the files so that a first run that makes `calls` ends where this way has it. `None` when it makes no such call.
+    fn strike(self, files: &Files, calls: &[CallMade]) -> Option<()> {
+        let header = calls.iter().position(writes_header)?;
+        let (call, sync) = match self {
+            Way::Kill => {
+                files.kill_after(header as u64);
+                return Some(());
+            }
+            Way::FailedSync => (header + 1, Kind::SyncData),
+            Way::FailedDirectorySync => (calls.iter().enumerate().filter(|(_, c)| c.kind == Kind::Rename).nth(1)?.0 + 1, Kind::SyncDir),
+        };
+        files.inject(Some(Injection { call: call as u64, fault: Fault::Io, after: After::WorksAgain }));
+        (calls.get(call)?.kind == sync).then_some(())
+    }
+}
+
+/// The three programs of a case.
+#[derive(Clone, Copy)]
+pub struct Programs<'a> {
+    /// The run that leaves the image.
+    pub first: &'a dyn Subject,
+    /// The run over it, during which the power fails.
+    pub second: &'a dyn Subject,
+    /// The restart after the cut.
+    pub restart: &'a dyn Subject,
+}
+
+/// Runs one way into the break and every cut after it. The one note of the result is the line that says whether the case
+/// shows B-072 (PROOF-1119).
+// @spec NC-GYM-CARD-PROOF-954, NC-GYM-CARD-PROOF-1111, NC-GYM-CARD-PROOF-1118, NC-GYM-CARD-PROOF-1119
+pub fn run_unsynced(stream: &SweepStream, reference: &Reference, way: Way, programs: Programs<'_>, limit: Duration) -> CaseResult {
+    let id = way.id(&stream.name);
+    or_ended(
+        || {
+            let mut result = CaseResult::new(id.as_str(), &[NO_HANG, LOSES]);
+            let verdict = attack(stream, reference, way, programs, limit, &mut result);
+            let line = match &verdict {
+                Verdict::KnownBreak => "shows B-072 of BREAKS.md".to_owned(),
+                Verdict::Repaired => "does not show B-072 of BREAKS.md".to_owned(),
+                Verdict::Other(why) => format!("failed, and not as that entry of BREAKS.md has it: {why}"),
+            };
+            result.check(LOSES, verdict == Verdict::KnownBreak, || line.clone());
+            result.notes.push(format!("{id}: {line}"));
+            result
+        },
+        |why| CaseResult { id: id.clone(), error: Some(why), ..CaseResult::default() },
+    )
+}
+
+/// What a case came to.
+#[derive(Debug, PartialEq, Eq)]
+enum Verdict {
+    /// Exactly the loss of B-072.
+    KnownBreak,
+    /// The second run resumed as it has to and nothing was lost at any cut.
+    Repaired,
+    /// Anything else.
+    Other(String),
+}
+
+/// What the restart after a cut came to.
+#[derive(Debug, PartialEq, Eq)]
+enum AfterCut {
+    /// No valid image, and `NC-E-SAVEPOINT-INVALID`.
+    Lost,
+    /// A valid image, and the outputs of a run without errors.
+    Right,
+    Other(String),
+}
+
+fn attack(stream: &SweepStream, reference: &Reference, way: Way, programs: Programs<'_>, limit: Duration, result: &mut CaseResult) -> Verdict {
+    let mut run = |program: &dyn Subject, files: &Files, partition| -> Ran {
+        let ran = program.run(files, stream, &Order { partition, stop_at: None, limit });
+        judge_ending(&ran.ending, result);
+        ran
+    };
+    let files = Files::new();
+    if way.strike(&files, &reference.runs[0].calls[0]).is_none() {
+        return Verdict::Other("the run without errors does not make the call that is to fail".to_owned());
+    }
+    let first = run(programs.first, &files, PARTITIONS[0]);
+    if !matches!(first.ending, Ending::Failed(_)) {
+        return Verdict::Other(format!("the first run was to end with an error, it ended with {:?}", first.ending));
+    }
+
+    let whole = files.next_process();
+    let second = run(programs.second, &whole, PARTITIONS[1]);
+    let required = offset_of(&reference.baseline.timeline, way.position());
+    if required.is_none() || second.last_seek != required {
+        return Verdict::Other(format!("the second run was to resume at record {required:?}, it did at {:?}", second.last_seek));
+    }
+    let calls = whole.calls();
+    let commits = commits(&calls);
+    let Some(third) = commits.get(2).filter(|_| finished(&second)) else {
+        return Verdict::Other(format!("the second run was to reach the end of the stream over three commits or more, it made {} and ended with {:?}", commits.len(), second.ending));
+    };
+
+    let (mut lost, mut others) = (BTreeSet::new(), Vec::new());
+    for cut in 0..third.end {
+        let files = files.next_process();
+        files.kill_after(cut as u64);
+        run(programs.second, &files, PARTITIONS[1]);
+        let left = files.after_power_cut();
+        let has_image = image_paths().iter().filter_map(|path| left.read(path)).any(|bytes| validate_bytes(&bytes).is_ok());
+        let restart = run(programs.restart, &left, PARTITIONS[2]);
+        match judged(reference, &left, has_image, &restart) {
+            AfterCut::Lost => drop(lost.insert(cut)),
+            AfterCut::Right => {}
+            AfterCut::Other(why) => others.push(format!("after call {cut}, {:?}: {why}", calls[cut].kind)),
+        }
+    }
+    let named = way.losing_commits().iter().flat_map(|&n| losing_calls(&calls, commits[n].clone())).collect::<BTreeSet<_>>();
+    if let Some(first) = others.first() {
+        Verdict::Other(format!("{} cuts led neither to the loss nor to the right outputs, first {first}", others.len()))
+    } else if lost.is_empty() {
+        Verdict::Repaired
+    } else if lost == named && named.len() == 2 * way.losing_commits().len() {
+        Verdict::KnownBreak
+    } else {
+        Verdict::Other(format!("both images are lost after the calls {lost:?}, required exactly {named:?}"))
+    }
+}
+
+/// The storage calls of each commit: those that follow the syncs of both sinks. The syncs at the end have none.
+fn commits(calls: &[CallMade]) -> Vec<Range<usize>> {
+    let syncs = calls.windows(2).enumerate().filter(|(_, pair)| pair[0].kind == Kind::EgressSync && pair[1].kind == Kind::DlqSync);
+    let commit = |at: usize| at..at + calls[at..].iter().take_while(|c| c.kind.is_storage()).count();
+    syncs.map(|(at, _)| commit(at + 2)).filter(|commit| !commit.is_empty()).collect()
+}
+
+/// The first `sync_data` and the header write of a commit in place.
+fn losing_calls(calls: &[CallMade], commit: Range<usize>) -> Vec<usize> {
+    let find = |fits: &dyn Fn(&CallMade) -> bool| commit.clone().find(|&at| fits(&calls[at]));
+    match find(&writes_header) {
+        Some(header) => find(&|c| c.kind == Kind::SyncData).into_iter().chain([header]).collect(),
+        None => Vec::new(),
+    }
+}
+
+fn judged(reference: &Reference, left: &Files, has_image: bool, restart: &Ran) -> AfterCut {
+    let differ = differing(&reference.baseline.outputs, &outputs(left));
+    match &restart.ending {
+        Ending::Failed(e) if !has_image && e.code == "NC-E-SAVEPOINT-INVALID" => AfterCut::Lost,
+        _ if has_image && finished(restart) && differ.is_empty() => AfterCut::Right,
+        ending => AfterCut::Other(format!("a valid image: {has_image}, the restart ended with {ending:?}, outputs that differ: {differ:?}")),
+    }
+}

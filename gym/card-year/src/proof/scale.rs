@@ -125,6 +125,23 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Power, assertion: "outputs-equal", floors: [2030, 4060, 26796] },
     Floor { suite: Suite::Power, assertion: "invariants", floors: [2030, 4060, 26796] },
     Floor { suite: Suite::Power, assertion: "control-short-or-right", floors: [423, 775, 4723] },
+    // `errors`: half of the 2582 and 10056 cases of an injected error at `fast` and `release`; `long` runs each case of
+    // `release` in four partitions. The exact number is held by the two splits (PROOF-949). The small groups have no such
+    // plan, so their floor is their whole number.
+    Floor { suite: Suite::Errors, assertion: "reports-the-error", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "no-panic", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "no-call-after", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "counted-output-synced", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "resumes-from-predicted", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "restart-finishes", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "outputs-equal", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "outputs-durable", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "invariants", floors: [1291, 5028, 20112] },
+    Floor { suite: Suite::Errors, assertion: "oracle-agrees", floors: [2, 4, 4] },
+    Floor { suite: Suite::Errors, assertion: "limit-fails", floors: [4, 4, 4] },
+    Floor { suite: Suite::Errors, assertion: "limit-recovers", floors: [4, 4, 4] },
+    Floor { suite: Suite::Errors, assertion: "adapter-passes-on", floors: [6, 6, 6] },
+    Floor { suite: Suite::Errors, assertion: "loses-both-images", floors: [3, 3, 3] },
     // Those of `external::CONDITIONAL`, from the one full pass its lane made.
     Floor { suite: Suite::External, assertion: "resumed at the survivor", floors: [4, 4, 4] },
     Floor { suite: Suite::External, assertion: "the surviving header equals the reference", floors: [4, 4, 4] },

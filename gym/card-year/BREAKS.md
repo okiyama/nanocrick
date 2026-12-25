@@ -1486,17 +1486,26 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-072 A kill or a failed sync just before the end of a commit, then a loss of power in the next run, leaves no valid savepoint
 
 - Class: engine
-- Status: open (a repair is proposed on the branch `cc/m-prop-first-commit`)
+- Status: open (a repair is proposed on the branch `cc/m-prop-first-commit`). `attack errors` requires the loss in
+  three cases, each judged alone; a repair turns its case red
 - Claim: R2, as far as a loss of power is meant; every claim about `kill -9` alone holds
-- Found by: two readers of the engine independently, revision `96926b4`
-- Reproduce: no command of `card-year` cuts the power twice; shown with the engine's `Store` over a file system in memory
-  that forgets what was not synced: commit four epochs, end the process after the header write of the fifth commit and
-  before its closing sync, start again, and cut the power in the sixth commit after its slots are synced
+- Found by: two readers of the engine independently, revision `96926b4`; the third case by the inspector of
+  `attack errors` and by the proposal for the engine, independently
+- Reproduce: three cases, on files in memory that forget at a power cut what was not synced; no machine lost its power
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:failed-sync`
+  prints `hostile-short:unsynced-image:failed-sync: shows B-072 of BREAKS.md`. The closing `sync_data` of the first commit
+  in place, that of the third epoch, fails and the run ends with `NC-E-IO`, exit 74. A second run on storage that works
+  resumes from the third epoch, and the power is cut after each of its calls
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:kill`
+  has a kill after that header write in place of the failed sync
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:unsynced-image:failed-directory-sync`
+  lets the directory sync of the second creation, that of the second epoch, fail
 - What happened: expected, the fifth or an earlier epoch survives. Observed, `NC-E-SAVEPOINT-INVALID`: neither image is
   valid, and every record since the beginning has to be replayed
 - Root cause: a restart validates the newest image from the page cache and trusts it, whether or not it ever reached the
   disk. Its first commit then overwrites the older image in place, the only one that is known to be on the disk. When the
-  closing sync failed, a later sync does not help: the kernel counts the pages of a failed `fsync` as clean
+  closing sync failed, a later sync does not help: the kernel counts the pages of a failed `fsync` as clean.
+  An image whose name was never synced is trusted as well, and a commit in place never syncs the directory
 - Fix: none yet
 - Guard: none yet
 
@@ -1885,6 +1894,30 @@ that command and a line it printed; where none does, the reproduction says so.
   its script has written the number of its child.
 - Guard: both tests, in `gym/card-year/tests/proof-evidence/external.rs`; they pass with `sleep 4;` planted in every script.
 
+## B-092 After a failed directory sync at the first start, the next run can lose both sinks to a power cut
+
+- Class: card year
+- Status: fixed
+- Claim: R2, as far as a loss of power is meant
+- Found by: inspection of `attack errors`, revision `d96a4bd`
+- Reproduce: before the fix, with the check `outputs-durable` of `602e7b6`:
+  `cargo run --release -p nc-gym-card --bin card-year -- attack errors --case hostile-short:from-0:6:sync-dir:io:works-again:3`
+  On files in memory, in which a failed sync leaves its changes clean for good; not seen on a real file system
+- What happened: expected, a power cut after the next run leaves its outputs. Observed, `outputs-durable: a power cut at the
+  end of the next run loses /sim/egress.bin and /sim/dlq.bin`, while the images that count their records stay; a restart
+  would find its sinks missing. Before `602e7b6` the case passed, because only the first run was judged for durability
+- Root cause: `create_sinks` created both files and its directory sync failed. The next run found the files, changed no name
+  and synced the directory; that sync succeeds and has nothing to write. One more sync at every start does not help, and
+  `start` made it already
+- Fix: `ca94f8f`: where no image file exists `create_sinks` removes both sinks and creates them anew before it syncs the
+  directory (NC-GYM-CARD-ENGINE-RUN-193). Where one exists the sinks are left as they are
+- Guard: `gym/card-year/tests/proof-errors/defects.rs`:
+  `after_a_failed_directory_sync_of_the_first_start_the_next_run_leaves_sinks_that_a_power_cut_does_not_take`;
+  `gym/card-year/tests/run-start.rs`: `without_an_image_file_both_sinks_are_removed_and_created_anew_before_the_directory_is_synced`;
+  both seen to fail without the fix;
+  `gym/card-year/tests/proof-errors/starts.rs` (NC-GYM-CARD-ENGINE-RUN-194), whose defective subject `KeepsNames` loses both
+  sinks as the unrepaired program did
+
 ## B-093 A sink cut short under a run that dies before its next commit gives a wrong digest and exit 0
 
 - Class: harness
@@ -1922,6 +1955,29 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: `905a7bc`. The test looks again for up to 10 seconds. The child sleeps for 600, so one that the kill missed still
   fails the test.
 - Guard: the test itself, in `gym/card-year/src/proof/parent/tests.rs`
+
+## B-095 After a `--fresh` whose directory sync failed, a power cut can bring back an old savepoint beside new, short sinks
+
+- Class: card year
+- Status: open
+- Claim: R2, as far as a loss of power is meant
+- Found by: checking whether the repair of B-092 is complete, revision `eb186eb`
+- Reproduce: `cargo test -p nc-gym-card --test proof-errors -- starts::a_fresh_whose_directory_sync_failed`. The test passes while
+  the break exists and turns red when both images are repaired. On files in memory, in which a failed sync leaves its changes clean for good;
+  not seen on a real file system
+- What happened: expected, a power cut during the next run leaves files that a restart finishes from. Observed, after cuts before the
+  second commit is durable, `NC-E-SINK-SHORT`: an image of the old run is the newest valid one and counts more records than the new
+  sinks hold. No wrong output is written, and another `--fresh` after the power cut finishes with the right outputs.
+  Two more ways lead to the same loss, both shown by an inspector's probes that are not in the repository: the failed
+  `--fresh` is followed by a second one that reports success, and then the run (48 of 166 cuts); a `--fresh` is killed before
+  its sync and the directory sync of the next plain start fails (48 of 168 cuts, and none of 166 without that failure)
+- Root cause: `--fresh` removes the images, its directory sync fails and the command ends. The next run finds no image and starts
+  anew, but its directory sync has no removal left to write, only the new names of the sinks; a second `--fresh` finds nothing
+  to remove, so its sync has nothing to write either. Only the creation of an image under the same name replaces an old one,
+  so the second old image stays on the disk until the second commit
+- Fix: none yet
+- Guard: the same test holds the first way as it is. It asks for at least one losing cut, so a repair of one image alone
+  leaves it green. The other two ways have no test
 
 ## Surviving mutants
 

@@ -231,8 +231,8 @@ pub fn begin(files: &LostWrites, stream: &SweepStream, variant: Variant) -> Resu
         return Ok(());
     }
     let mut storage = files.storage();
-    check_images(&mut storage, Path::new(BASE), &stream.manifest, &mut SimSource::new(&SimWorld::new(), stream.records.clone()))?;
-    create_sinks(&mut storage, Path::new(DIR))
+    let images = check_images(&mut storage, Path::new(BASE), &stream.manifest, &mut SimSource::new(&SimWorld::new(), stream.records.clone()))?;
+    create_sinks(&mut storage, Path::new(DIR), images)
 }
 
 /// Starts or restarts the stream over a model and returns how it ended and where the source was last positioned.

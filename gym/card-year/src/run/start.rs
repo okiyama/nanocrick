@@ -61,7 +61,7 @@ pub fn start<W: Wrappers>(
     };
     let (pipeline, topology) = assemble_witnessed(&manifest, options, &base, seams, |settlement| wrappers.tick(settlement))?;
     // The names of the sinks are durable before a savepoint can count their records.
-    create_sinks(&mut FsStorage, dir)?;
+    create_sinks(&mut FsStorage, dir, images)?;
     let report = pipeline.run()?;
 
     let resume = observation.resume_point();

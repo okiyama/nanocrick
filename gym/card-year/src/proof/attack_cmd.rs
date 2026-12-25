@@ -22,6 +22,7 @@ pub fn run_suite(suite: Suite, context: &SuiteContext) -> Result<SuiteReport, Pr
         Suite::Barriers => super::barriers::barriers(context),
         Suite::Sim => super::sim::sim(context),
         Suite::Power => super::power::power(context),
+        Suite::Errors => super::errors::errors(context),
         Suite::Matrix => super::matrix::matrix(context),
         Suite::Invariants => super::check::invariants(context),
         Suite::Oracle => super::compare::oracle(context),

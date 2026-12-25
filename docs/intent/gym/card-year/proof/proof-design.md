@@ -45,6 +45,7 @@ Principles:
 | `external` | Kills from outside the process (§5.7) |
 | `sim` | Pipeline runner over `SimWorld`; storage fault, bit flip and stall sweeps (§6) |
 | `power` | In-memory file system that forgets unsynced writes (§6.4) |
+| `errors` | Storage and sinks that answer a call with an error while the process lives on (§6.6) |
 | `matrix`, `determinism` | Topology matrix (§7); repeated runs (§11.1) |
 | `check` | Evaluation of the invariants over images (§8) |
 | `compare` | Comparison with the oracle, disagreement report (§9) |
@@ -89,7 +90,7 @@ What can be read only from a stream or from a base cannot be judged so early. Th
 | `card-year report statements\|decisions\|summary (DIR\|IMAGE --manifest FILE) [--account A]` | Renders statements, authorization decisions or the summary counts of an image as text. Each statement is one line that begins with `statement` (below), each decision one that begins with `request`. The requests of an image are its approval slots with a non-zero byte |
 | `card-year check (DIR\|IMAGE --manifest FILE) [--previous IMAGE]` | Evaluates the invariants (§8) |
 | `card-year compare DIR [--epochs last\|all\|LIST]` | Compares a run with the oracle (§9). `LIST` is epoch ids separated by commas; default `last` |
-| `card-year attack SUITE… [--scale fast\|release\|long] [--record] [--case ID]` | Runs attack suites: `kills`, `barriers`, `sim`, `power`, `matrix`, `invariants`, `oracle`, `determinism`, `engine`, `external`, `mutants`, or `all` (every suite but `external` and `mutants`). The default scale is `release`. `--case` runs one case of one suite, without floors, as the command printed for a failed case does |
+| `card-year attack SUITE… [--scale fast\|release\|long] [--record] [--case ID]` | Runs attack suites: `kills`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `oracle`, `determinism`, `engine`, `external`, `mutants`, or `all` (every suite but `external` and `mutants`). The default scale is `release`. `--case` runs one case of one suite, without floors, as the command printed for a failed case does |
 | `card-year attack matrix --write-golden` | Rewrites the committed goldens (§3). Exit 1 when it refuses |
 | `card-year measure --results FILE [--world slice\|year] [--lock FILE] [--max-load L] [--wait S] [--runs R]` | Measures P1 to P6 over `slice`, the default, or over `year` (§12.3) |
 
@@ -319,6 +320,7 @@ Version-2 streams have neither goldens nor texts. The oracle judges them at ever
 | `sim` faults | `short`; headers torn at every eighth byte | `hostile-short`; headers at every byte; crashes in restarted runs | `golden`, `hostile` |
 | `sim` stalls | `dense-hostile` in the partitions `3`, `2,1`, `1,1,1` | the partition `1,2` | `hostile` |
 | `power` | `short`, `hostile-short`; restarted runs of both; 3 mixed cases per cut | 8 mixed cases | 64 mixed cases |
+| `errors` | `hostile-short`, `hostile-short-v2` (§6.6); restarted runs of both; the file size limit, `/dev/full` and the three cases of B-072; after each error the storage either works again or keeps failing, in turn | `short`, `short-v2`; both continuations of each error | every case in all four partitions |
 | `matrix` | `golden`, `hostile`, `dense`, `hostile-payments`, 21 cells each (§7) | `golden`, `hostile`, `dense`, `dense-hostile`, `payments`, `hostile-payments` in full | `slice` |
 | `invariants` | `golden`, `hostile`, `payments`, `hostile-payments`; one killed run of `hostile-short` | each `hostile-<kind>` and `hostile-payments-<kind>`, `dense` | `slice` |
 | `oracle` | `short`, `hostile-short`, `golden`, `hostile`, `dense`, `payments`, `hostile-payments`, every barrier; the payment cases and `calendar` (§9.3); `golden` and P0 at both rules versions | each `hostile-<kind>` and `hostile-payments-<kind>`, `dense-hostile`; `slice`, last barrier; three more seeds each of `slice` and `payments`, every barrier | `slice`, every barrier; ten more seeds each of `golden` and `payments`; `year` and two more seeds of it, every barrier (§9.2) |
@@ -618,11 +620,11 @@ The probe can only kill at a seam. This suite kills the process group from outsi
 - At least one kill per run must land after the first commit. After the planned kills one more life must reach END_OF_STREAM with the reference digest.
 - On a failure the run directory is kept, and the break is worked down to a plan that replays, or recorded as not reduced.
 
-## 6. Simulator sweeps (`attack sim`, `attack power`)
+## 6. Simulator sweeps (`attack sim`, `attack power`, `attack errors`)
 
 The sweeps run the pipeline that `assemble` builds over `SimSource`, `SimSink` and `SimStorage` of `nanocrick-dst`, with `/sim` as the run directory, because `scenario::export` and `case::flip_bit` look for the images at `/sim/sp`. `scenario::run_once` is tied to the reference chain's layout, profile and partitions, so `proof::sim` has its own runner on the public parts: `SimWorld::begin_run`, `stream::predicted_epochs`, `scenario::{export, outputs, order_violations}`, `case::{flip_bit, append_garbage}` and `io::stall`. Every run has the time limit `scenario::HANG_LIMIT`, after which it counts as a hang.
 
-Each sweep starts with a baseline run over a fresh world. The baseline must have a non-empty egress, a valid image, and in its operation log both creation commits and commits in place; otherwise the comparisons below would hold for nothing. After each fault the sweep restarts with another partition, and requires: that the run reaches END_OF_STREAM, unless a refusal is the required outcome; egress, DLQ and export equal to the baseline's; and the invariants of §8 on the final image. `attack sim` also requires the resume offset (`last_seek`) of the predicted survivor and no commit-order violation in the operation log. All this holds for both suites of this section except where one is named.
+Each sweep starts with a baseline run over a fresh world. The baseline must have a non-empty egress, a valid image, and in its operation log both creation commits and commits in place; otherwise the comparisons below would hold for nothing. After each fault the sweep restarts with another partition, and requires: that the run reaches END_OF_STREAM, unless a refusal is the required outcome; egress, DLQ and export equal to the baseline's; and the invariants of §8 on the final image. `attack sim` also requires the resume offset (`last_seek`) of the predicted survivor and no commit-order violation in the operation log. All this holds for `sim` and `power` except where one is named; §6.6 states what `errors` requires.
 
 ### 6.1 Crashes and torn writes
 
@@ -684,6 +686,89 @@ This supports the statement "survives the loss of unsynced writes as modelled". 
 Each sweep prints planned and landed counts for crashes, torn writes, torn headers, flips per region and table row, stalls per sink, and power cuts, with the runs of the two controls apart. It fails when one of these counts is zero, when it differs from the plan, or when a flipped image passes validation.
 
 The plan itself is checked too. The run without faults fixes how many cases there are: one crash for each operation in its log, three tears for each write, so many cuts for each call. Each suite computes these numbers from the log, the calls and the scale, apart from the code that lists the cases. The log and the calls are checked in their turn, since cases planned from a shortened one would agree with it: they must hold the complete commit of every epoch, for a restarted run of every epoch after its start, and the calls must end with the syncs of both sinks that END_OF_STREAM asks for. A suite fails when it ran more or fewer different cases (a tear without a trace is one of the planned tears), or fewer than four flips in a run directory. The floors of the assertions cannot show this, since they are half of the usual count.
+
+### 6.6 Storage that answers with an error (`attack errors`)
+
+A kill ends the process and a power cut ends the machine. A full disk does neither: a call returns an error and the program decides what to do next. `proof::errors` runs the pipeline over files in memory that number every call of the storage seam and of both sinks and make one of them fail. The files follow the rules of §6.4 for what is durable, with one addition, the failed sync below.
+
+**Streams.** `hostile-short` and `hostile-short-v2`, and at the larger scales also `short` and `short-v2`. `short-v2` has the parameters of `short` (§3) at rules version 2, with the default payment settings of the world leaf but for these: `cycle_day_min = 2`, `cycle_day_max = 4`, `payment_split_permille = 500`, and `payment_lead_weights` of 21 times 1 and then 1000000, which puts nearly every payment 21 days before its due day. Without them the eight days hold hardly a payment. `hostile-short-v2` is `short-v2` with every mutation kind of version 2 applied once, under mutation seed 1. Both are made by the suite and are no fixtures: no command knows their names. The suite fails when a version-2 stream holds no accepted payment or a hostile one no dead letter.
+
+**Calls.** Three runs of each stream are attacked, those of §6.4: one from record 0, one restarted from epoch 1 and one from the middle epoch. A restarted run finds in both sinks a tail past the counted records, three records and a part of a fourth, so that a `truncate` has something to cut. Each run begins with what `start` does through the storage, the look at the images and the creation of the sinks, and goes to the end of the stream. A `push` of no record is no call.
+
+| Kinds of call, each counted by itself | Errors |
+|---|---|
+| `exists`, `open-read`, `open-rewrite`, `len`, `read-at`, `start-writeback`; `egress-len`, `dlq-len` | `io` |
+| `open-create`, `set-len`, `rename`, `remove`, `sync-data`, `sync-dir`; `egress-truncate`, `dlq-truncate`, `egress-sync`, `dlq-sync` | `full`, `io`, `late` |
+| `write-at`; `egress-push`, `dlq-push` | `full`, `io`, `late`, `short` |
+
+- **`full`**: a full disk (`StorageFull`), and the call had no effect. **`io`**: an input/output error, and the call had no effect. **`late`**: an input/output error, and the call had its whole effect, as when a rename is done and its journal entry fails.
+- **`short`**: the first half of the bytes, rounded down, is in the file and the call returns the error of a full disk. The seams have no way to return a count: `write_at` and `push` promise all bytes or an error. So this is how a short write shows there. The count itself is seen by the adapters only (below).
+- **The text of an error** holds the number of the call that returned it, so the first error can be told from every later one.
+- **A sync that fails without effect** makes nothing durable, and the effects on that file that were pending count as clean from then on: no later sync, in that run or in another process, makes them durable, and a power cut loses them. What is written afterwards is synced as usual. Linux treats the pages of a failed `fsync` so. It writes whole pages, however, so a later write to the same page would carry the lost bytes along; here it does not, which can show a loss that Linux would not have and hides none. An engine that tries the sync again would be told that all is well.
+
+After the error the storage goes on in one of two ways. It **works again**, or it **keeps failing**: every later call that changes or syncs a file returns an error of the same kind without effect, while reads still work.
+
+**What the run that met the error must do**
+
+1. `reports-the-error`: it ends within the time limit with `NC-E-IO`, exit 74, and the text of the injected error. Success, another code or the text of a later error is a failure.
+2. `no-panic`: neither it nor the next run ends with a panic or with the engine's report of one. The engine reports a panic of an earlier stage before an error of the last stage, which makes the storage calls, so the error does not hide it.
+3. `no-call-after`: it makes no call of the storage seam after the call that was made to fail. So no commit goes on, and none begins.
+4. `counted-output-synced`: for every image that is valid as the program sees the file, the header's counts of egress records and dead letters are those of the run without errors at that epoch, and so many records are in the durable content of each sink, byte for byte those of that run. This looks at the files and not at the calls, so it also finds a lost record that the engine counted. The report prints in how many cases there was an image to look at.
+
+**What the next run must do.** The files are given, as the first program saw them, to a run in another partition on storage that works, under the same time limit. These checks are made:
+
+- `resumes-from-predicted`: it resumes from the epoch predicted from the calls alone. That is the epoch `g` of a commit once its image is in place, and the epoch before until then, where epoch 0 is a start at record 0. The image is in place when the header write of a commit in place, or the rename of a creation, has had its effect: that call succeeded, or it failed with `late`, or it is the header write and failed with `short`, whose half of the page holds the whole header. A failed sync of a sink before the commit means `g - 1`: the epoch is not committed.
+- `restart-finishes`: it reaches END_OF_STREAM.
+- `outputs-equal` and `invariants`: egress, DLQ and export are those of the run without errors, and no invariant is violated on the final image.
+- `outputs-durable`: a power cut at the end that loses every unsynced effect leaves both sinks whole, under their names, and a valid image. So the first run cannot leave a loss behind that the second does not see, such as sinks whose names never reached the disk.
+
+`oracle-agrees`: the run without errors is itself compared with the oracle, on every slot at every barrier and in both sinks, once for each stream, so equal outputs are right ones.
+
+**Partitions and continuations.** The calls of one kind are numbered over the three runs of a stream, from 0. The cases that fail call `n` of its kind run in partition `n mod 4` of `3`, `2,1`, `1,1,1`, `1,2`, at `long` in all four. At `fast` the storage works again when `n + n / 4`, the quotient rounded down, is even and keeps failing when it is odd; the larger scales run both. So even a rename, of which a stream has few, fails in one stage and in several and meets both continuations. The calls come in the same order in every partition, which the suite checks as in §6.4.
+
+**Counting.** The plan is computed from the calls of the runs without errors, apart from the list of cases. The calls must hold the complete commit of every epoch and end with the syncs of both sinks. An error has landed when the files returned it to the run. The suite prints the errors planned and landed for each pair of kind of call and error in two separate splits, one stage against several and works again against keeps failing, each summed over the streams. It fails if a count of either split is 0 or differs from the plan.
+
+**Case ids.** `<stream>:<run>:<call>:<kind>:<error>:<continuation>:<partition>`, where `<run>` is `from-0`, `from-1` or `from-<middle>` and `<call>` the number of the call in that run; `<stream>:oracle`; `<stream>:limit:image` and `<stream>:limit:egress`; `dev-full:<adapter>:<call>`; `hostile-short:unsynced-image:failed-sync`, `hostile-short:unsynced-image:kill` and `hostile-short:unsynced-image:failed-directory-sync`.
+
+**The real adapters.** The files in memory stand in the place of `FileSink` and `FsStorage`. Two smaller groups reach them, at every scale:
+
+- *A file size limit*, over `hostile-short` and `hostile-short-v2`. `card-year run` is started by `sh` with `ulimit -f` and with `SIGXFSZ` ignored. The kernel then writes the part of a buffer that fits, returns that count, and refuses the rest. In `limit:image` the limit is below the size of an image, and the directory holds the finished stream and nothing else. In `limit:egress` a life has stopped at the middle epoch, and the limit lies inside a `push` to egress of the interval after it, at least one record from either end of that push. The pushes are those of the run without errors, and the suite fails when the interval has no push that spans a possible limit. `limit-fails`: the command exits 74 with `NC-E-IO`, names the file, prints no digest and leaves no `digest.txt`, and in `limit:egress` the file `egress.bin` ends exactly at the limit, so the kernel took a part of that push. `limit-recovers`: the same command without the limit exits 0 with the digest of a run without errors.
+- *`/dev/full`.* `FileSink` and `FsStorage` are opened on this device, whose writes fail for want of space and which can be neither synced nor cut. `adapter-passes-on`: the open succeeds, `push` and `write_at` return the error of a full disk, and `sync`, `truncate`, `sync_data` and `set_len` return an error.
+
+**A known break: an unsynced image is trusted (B-072).** A run resumes from the image it finds, whether or not that image is on the disk, and does not make it durable. Its first commit overwrites the other image in place. When that one was the only durable image, a power cut after the first `sync_data` of the commit and before its closing `sync_data` leaves no valid image, and the restart refuses with `NC-E-SAVEPOINT-INVALID`. Three cases lead there, over `hostile-short` at every scale. The first run starts at record 0 in the partition `3`, the second goes on over its files in `2,1`, the restart after the cut runs in `1,1,1`:
+
+| Case | The call that fails, or after which the first run is killed | What is not durable | The second run resumes from |
+|---|---|---|---|
+| `unsynced-image:failed-sync` | The closing `sync_data` of the first commit in place, that of the third epoch, fails with `io`; the storage works again | The header, for good | The third epoch |
+| `unsynced-image:kill` | A kill directly after the header write of the same commit. What was unsynced may still be synced | The header, until a sync | The third epoch |
+| `unsynced-image:failed-directory-sync` | The directory sync of the second creation, that of the second epoch, fails with `io`; the storage works again | The name of the image, for good: a commit in place never syncs the directory | The second epoch |
+
+The power is cut, with every unsynced effect lost, after each call of the second run up to the end of its third commit. A case passes only while exactly this happens: the second run resumes from the epoch of the table; no image is valid and the restart refuses with `NC-E-SAVEPOINT-INVALID` after the first `sync_data` and after the header write of the second run's first commit, and in the case of the directory sync also of its third commit, which overwrites the same image again; after every other call the restart finishes with the outputs of a run without errors. The assertion is `loses-both-images`.
+
+Each case is judged alone and prints one line, so nobody reads its pass as a claim that held. It says `shows B-072` when the case passed. It says `does not show B-072` when the second run resumed from the epoch of the table and the restart finished with the right outputs after every cut: the engine is repaired there, and the case is red until it is changed. Anything else, a loss at another cut or another error, is an ordinary failure with a text of its own.
+
+Syncing the restored image repairs the case of the kill only: after a failed sync the pages count as clean, and a sync of them writes nothing. Making the restored image durable anew, or never overwriting the other image before a newer one and its name are durable, repairs all three. A kill between the rename and the directory sync is no fourth case: `start` syncs the directory when it creates the sinks (engine-design.md §5.4), before the first commit, and the name can still be synced.
+
+**The suite must be able to fail.** Each assertion is handed a subject with a defect, and the suite must fail it under the assertion's name:
+
+| Assertion | Defective subject |
+|---|---|
+| `reports-the-error` | A run that swallows the failed sync of a sink and reports success; one that ignores a failed `push` and stops at the next failing sync |
+| `no-hang` | A run that does not end after the error |
+| `no-panic` | A run that panics on the error, as the first run and as the next |
+| `no-call-after` | A run that ignores a failed `write_at` of an image and goes on with its commit |
+| `counted-output-synced` | A run that commits after a failed `push` to egress; one that commits after a failed sync of the DLQ, or after a second try of it |
+| `resumes-from-predicted` | A next run from which the newest image was taken away; one that starts at record 0 |
+| `restart-finishes` | A next run that ends with an error |
+| `outputs-equal` | A next run that leaves one byte of a dead letter changed |
+| `outputs-durable` | A next run that writes a sink again after its last sync |
+| `invariants` | A final image that violates an invariant |
+| `oracle-agrees` | A run without errors with one egress record changed |
+| `limit-fails` | A command that exits 0 and prints a digest under the limit; one that leaves `egress.bin` short of the limit |
+| `limit-recovers` | A command that prints another digest |
+| `adapter-passes-on` | A sink and a storage whose calls report success |
+| `loses-both-images` | An engine that makes the restored image durable before its first commit, for every case; one that only syncs it, which must turn the kill red and leave the others as they are; one that skips the closing `sync_data` of its first commit, and so loses at more cuts; one that resumes from the older image; a restart that succeeds after one of the losing cuts, or after each; one that refuses after every cut; one that refuses with another code; one that gives wrong outputs after another cut |
+| The counts | A list of cases that is one short; files that never return the error; a stream without a payment or a dead letter; a restarted run without a tail; calls that differ between partitions, lack a commit or lack the closing syncs |
 
 ## 7. Topology matrix (`attack matrix`)
 
@@ -979,7 +1064,7 @@ An altered stream here is an edit whose manifest the world leaf writes with the 
 
 `SIGKILL` of a pipeline with a tick handler on an application profile is what every kill of §5 is, with the `tick` class aimed at the handler itself. The directory entries of the sinks are attacked in the model of §6.4.
 
-Each behaviour of the engine that this table shows to be unsafe on its own (N1 to N4, N9 to N13, and the sinks' names of §6.4) has an entry in `BREAKS.md` with the class `engine`, its command and its seed, and a request in §16 or in `../engine/engine-design.md` §8. This leaf does not change `crates/`.
+Each behaviour of the engine that this table shows to be unsafe on its own (N1 to N4, N9 to N13, the sinks' names of §6.4 and the unsynced image of §6.6) has an entry in `BREAKS.md` with the class `engine`, its command and its seed, and a request in §16 or in `../engine/engine-design.md` §8. This leaf does not change `crates/`.
 
 ## 11. Attacks on the suite itself
 
@@ -1166,6 +1251,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | R1 | A run killed with `kill -9` at any point and resumed gives byte-identical egress, dead letters and export, which holds every statement and decision | §5 (seeded, exhaustive, external), §6.1 |
 | R1, in part | Two processes cannot run one directory at once | N11 |
 | R2 | Under faults in the savepoint pair, a run resumes from the newest valid image, refuses when none is valid, and never continues from a damaged one | §6.1, §6.2, §6.4, N4, N5, N13 |
+| R2, in part | One call of the storage or of a sink that fails with a full disk, an input/output error, a short write or a failed sync ends the run with that error, no later savepoint is committed, and the next run on working storage gives the right output, at both rules versions | §6.6, on files in memory; for `FileSink` and `FsStorage` only a short write under a file size limit and the errors of `/dev/full`. The next run gives the right output, but a power cut during it can lose both images (B-072, §13.2) |
 | R3 | Output does not depend on stage partition, batch size or ring capacity, up to windows larger than the largest batch and ring of §7 | §7, §6.3, and a new topology for every life in §5 |
 | R5 | Money is conserved, per account, at every barrier, payments included | §8, §9 |
 | R7 | Every approval ends in at most one final state and never leaves it, for the message kinds the rules define | V18 in §8, §9 over `hostile` |
@@ -1203,7 +1289,7 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | A returned, reversed or disputed payment | The rules define none |
 | — | The upper bound of the minimum, 99,999,999 cents | No stream reaches a balance near 10,000,000,000 cents. The tests of the rules leaf's value table call the two settlement functions directly |
 | — | More than 65,535 payments of one account | The rules end the numbers there; P12 shows the last one. Nothing tests what an operator should do next |
-| — | Payment fields under storage faults, lost writes, the engine attacks and kills from outside | The suites `barriers`, `sim`, `power`, `engine` (N13 included) and `external` run no stream of rules version 2. A commit does not look at what a slot means, but these suites do not show it for these fields. Version 2 is attacked by the seeded kills, the oracle at every barrier, the payment cases and the invariants |
+| — | Payment fields under storage faults, lost writes, the engine attacks and kills from outside | The suites `barriers`, `sim`, `power`, `engine` (N13 included) and `external` run no stream of rules version 2; `errors` does (§6.6). A commit does not look at what a slot means, but these suites do not show it for these fields. Version 2 is attacked by the seeded kills, the oracle at every barrier, the payment cases and the invariants |
 | — | Kills over streams of rules version 2 reach every class, commit kind and special instant | Not required. The floors of §5.5 hold over all streams together. The engine's commit does not know what the bytes mean, so a kill inside it is the same attack at both versions. The report shows the counts of version 2, and a reader has to look at them |
 | — | Every suite says which invariants it skipped | **False**. `card-year check` and `run --check-invariants` name them (`NC-GYM-CARD-PROOF-188`, `NC-GYM-CARD-PROOF-702`). The judge of `sim` and `power` requires only that the checker evaluated something on the final image, and the suite `invariants` is held by a floor for each invariant and stream. With `--case` those floors do not apply, so such a run can skip an invariant in silence |
 | — | The checker shares no rule with the pipeline or the oracle | Shown by a scan for words only: a test looks in `check.rs` and `check_cmd.rs` for the names of the modules `ops`, `settle` and `predict` and of the oracle. A rule reached through another module, or copied, passes it. The slot layouts and the constants of the minimum payment come from the module `wire`, which the pipeline uses too |
@@ -1237,7 +1323,11 @@ All instants are read at the seams the probe wraps. An untimed run establishes t
 | — | A second power cut in a life that recovers from a first one | `power` cuts restarted runs, but each restarts from a stopped run whose files are whole, with a tail in the sinks. No case cuts twice, so none recovers from a half-written image and is cut again |
 | — | The suite `power` alone shows that the model of §6.4 forgets what a disk may forget | A model in which a sync of one file makes every file durable, or in which image writes, started writeback or a truncation are durable at once, passes the suite, some of them even with an engine that never syncs the DLQ or skips the sync before the rename. Tests of the model catch each of these; the suite's own counts catch only a model that makes every cut of one kind harmless |
 | — | A stall of a sink in `sim` is one that held records back | The suite takes the number of records handed out during a stall from the stall itself and counts only the best stall for each sink and length. Whether records are handed out during a stall depends on scheduling, so most stalls of a run can pass without having held anything |
-| — | A sink or a savepoint file that reports a full disk, a short write or a failed sync | No suite injects errors that a sink or the storage returns while the process lives on |
+| — | A run that resumes from an image whose closing sync failed, or was never made because of a kill, survives a power cut | **False** (`BREAKS.md`, B-072), shown by the three cases `unsynced-image` (§6.6): both images can be lost |
+| — | A storage error is handled wherever the program touches a file | Attacked for the storage seam and the two sinks. Calls of a sink after the failed call are not judged. Not attacked: an ingress that fails to read, the calls `start` makes past the wrappers (its look at the images, the creation of the sinks, the locks, the end checks) when they run on real files, `epochs.tsv` and `images/`, and the export and `digest.txt` |
+| — | `FileSink` and `FsStorage` pass on an `EIO` of a sync of a regular file | Not attacked. `/dev/full` shows that they pass on the error of a sync that cannot be made, and `tests/sync-calls.rs` that the call is made. A failed `sync_file_range` is ignored inside `FsStorage` and `FileSink`, as their source says; no case makes it fail there |
+| — | Two storage errors in one run, or an error in the run that recovers from one | No case has a second error of another kind or a second failed life. Only the creation of the sinks is tested after up to three starts that failed, were killed or lost their power, on files in memory (`NC-GYM-CARD-ENGINE-RUN-194`) |
+| — | A run that follows a `--fresh` whose directory sync failed survives a power cut | **False**, on files in memory (`BREAKS.md`, B-095, open): the removal of the old images may never reach the disk, since a failed sync leaves it counted as written and the next sync holds only the new names of the sinks. A second `--fresh` that reports success does not help: it finds nothing left to remove. The same happens without a failed `--fresh` when one is killed before its sync and the directory sync of the next start then fails. A power cut before the second commit of the new run brings back an old image of a late epoch beside the new, short sinks. The restart refuses with `NC-E-SINK-SHORT`, and only a `--fresh` after the power cut goes on. A test holds the first of these ways and passes while at least one cut loses; the other two have none |
 | — | The first life of a case of `attack engine` is sound in every respect | Not judged. Of a first life that is told to stop at an epoch the suite checks only that its newest image has that epoch. A pass therefore shows what the engine and `run` do with the directory that life left; that the directory was right shows only where the case goes on to compare digests or the oracle's answer, and not where it ends in a refusal |
 | — | Every known defect that a suite should catch has a mutant | **False**. Two have none: a restart that sets `LEDGER.payments_window` to 0, and a settlement index that forgets the approvals it has noted at a TICK that is not effective |
 | — | Whatever panics inside `card-year attack` becomes a failed case | **False** outside the cases. A panic while `matrix` prepares a stream ends the command with exit 101 and no report, and no later suite runs; an error at the same place fails the cases of that stream |
@@ -1282,6 +1372,7 @@ A row leaves this table in the change that adds its attack. No other document or
 | X12 | Most planned kills come after the process has finished | Not landed is counted apart; in §5 it fails the run, in §5.7 the kill is drawn again up to a bound |
 | X13 | No allocation is counted because the counter is blind, an operator ran outside it, or something other than the card year's pipeline ran | The counter's check at the start of every run of cases, the defective subjects, record and TICK counts, and outputs equal to those of `assemble` (§11.4) |
 | X14 | "Every barrier" of a long stream was only some of them, or the images compared came from another run than the outputs | A required number of savepoints written down for each world set; the header of every image must be the one of the run whose outputs are compared (§9.2) |
+| X15 | An injected error never reached the run, or the run ended because of another error | An error lands only when the wrapper returned it; the run must end with that error's text; counts for each pair of call and error, in one stage and in several (§6.6). Runs that swallow a failed sync, or commit after a failed write, are handed to the suite and must fail it by the name of the assertion |
 
 ## 15. Tiers
 
@@ -1355,6 +1446,17 @@ A row leaves this table in the change that adds its attack. No other document or
 | **Large windows** | A fixture of their own, `dense` | Larger default worlds; a claim limited to small windows | Three days with one step a day fill the largest batch and ring at a small fraction of the records a default world would need. |
 | **Where a stall starts** | At the push that carries a chosen record | At the n-th push | The number of pushes varies between topologies, and a push may be empty. |
 | **Lost unsynced writes** | A small model in this leaf, over the public seams | Leaving it out; a lossy mode in `nanocrick-dst` | It is the one class of crash that neither `SIGKILL` nor `SimStorage` can show. `nanocrick-dst` belongs to another segment; the model can move there later. |
+| **Where an error is injected** | At the seams, over files in memory, with two small groups on real files | A FUSE or device-mapper file system; an interposed `libc`; `SimWorld` | The seam reaches every call of both sinks and both images, replays from a number and needs no privileges. The first two need root or `unsafe`. `SimWorld` does not know what was synced, so it could not show a savepoint that counts unsynced records. |
+| **Files in memory of `errors`** | A model of its own | The model of `power` behind a wrapper | A failed sync has to mark effects as clean, and a wrapper cannot reach them. |
+| **What a failed sync leaves** | Pending effects count as clean for good, in every later process too; later writes sync normally | They stay dirty, so that a second sync makes them durable; nothing written to that file is ever durable again | Linux reports the error once and marks the pages clean. The first alternative hides an engine that merely tries again, the second would condemn one that writes the data again. |
+| **Epoch after a failed sync of a sink** | `g - 1` | `g - 1` or `g` | The commit of `g` rests on that sync. An engine that commits `g` nevertheless has counted output that may be lost. |
+| **How a short write appears** | Half of the bytes and then an error at the seam; a real short count from the kernel under `ulimit -f` | A seam call that writes half and reports success | The seams promise all bytes or an error, so a silent half would be a broken adapter and no storage error. |
+| **What the failed run is held to** | No storage call at all after the failed one, and a look at the durable content | Only that no newer image appears | `NC-CORE-STATE-067` forbids further calls within the commit, and a run that ends needs none. The files are looked at as well because the calls alone do not show a record that was lost and counted. |
+| **Kinds of call in `errors`** | Egress and DLQ apart, `open` by its mode | One kind for each method | Every barrier syncs egress and then the DLQ. Numbered together, one of the two would never fail in one stage. |
+| **Counts of landed errors** | Two splits, by stages and by continuation | Their product | A stream has three renames, so at `fast` the product has a count that no plan can fill. |
+| **Outputs in `errors`** | Equal to the run without errors, which the oracle judges once for each stream | The oracle in every case | Equal bytes have the same verdict. |
+| **Version-2 streams of `errors`** | Made by the suite from the parameters of `short` | `payments` and `hostile-payments`; new fixtures | `payments` has many times the epochs, so a sweep of every call would not fit the fast tier. A fixture is a promise to users of the command line, which nobody needs here. |
+| **The unsynced image** | Three cases that require exactly the loss and print `shows B-072`, each judged alone | Cases that require survival and fail until the engine changes; no case | As with the raw runs of §10: a gate that is always red hides the next failure, and the cases turn red when the engine is repaired. |
 | **Simulator runner** | A runner of this leaf on the public parts of `nanocrick-dst` | Generalising `scenario::run_once` | That function belongs to a published crate of another segment. The runner is short. |
 | **`nanocrick-dst` as a normal dependency** | Yes, although it brings `proptest` into the binary | A separate attack binary; tests only | `card-year attack` runs the same suites in a release build with one command. The package is not published. |
 | **Hash maps** | Forbidden in both packages; ordered maps instead | Forbidding only iteration over them | A text scan cannot tell a lookup from an iteration. Ordered maps cost little here. |
@@ -1458,7 +1560,8 @@ Requests that arise from the attack suite. Those of the pipeline itself are in `
 1. **`NC-CORE-STATE`**: distinguish "no savepoint yet" from "savepoint files missing while the sinks hold records" (N4).
 2. **`NC-DST-CONF`**: check the resume offset after each recovery in `nc-conformance crash` (X1), and fail its random loop when fewer kills land before exit than planned (X2). Its named fault points already fail when they do not kill.
 3. **`NC-CORE-STATE`**: sync the directory entry of a file sink before the first commit counts its records (§6.4).
-4. **`NC-DST-SIM`**: accept layout, profile and arbitrary partitions in `scenario::run_once`; offer the model of §6.4 as a mode of `SimStorage`.
+4. **`NC-CORE-STATE`**: do not overwrite an image in place unless the other one, content and name, is known to be durable (B-072, §6.6). Making the first commit after a restore through a temporary file repairs the two cases of the header. For an image whose name was never synced the first commit into each of the two files has to go that way. A sync of the restored image alone repairs the case of a kill only.
+5. **`NC-DST-SIM`**: accept layout, profile and arbitrary partitions in `scenario::run_once`; offer the model of §6.4 as a mode of `SimStorage`.
 
 Open:
 
