@@ -1447,17 +1447,35 @@ fn without_an_image_file_both_sinks_are_removed_and_created_anew_before_the_dire
     }
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-193, NC-GYM-CARD-ENGINE-RUN-117
+// `start` refuses a link in the place of a sink before it gets here, so the link is given to `create_sinks` itself.
+// @spec NC-GYM-CARD-ENGINE-RUN-193
 #[test]
-fn a_start_without_an_image_file_replaces_a_linked_sink_by_a_file_and_leaves_what_it_pointed_to() {
-    let dir = good_dir("sinks-anew");
+fn without_an_image_file_a_linked_sink_is_replaced_by_a_file_and_what_it_pointed_to_stays() {
+    let dir = scratch("sinks-anew-link");
     let elsewhere = scratch("sinks-anew-elsewhere");
     write(&elsewhere, "old.bin", b"kept");
     std::os::unix::fs::symlink(elsewhere.join("old.bin"), dir.join("egress.bin")).unwrap();
+    create_sinks(&mut FsStorage, &dir, Images::Absent).unwrap();
+    assert!(std::fs::symlink_metadata(dir.join("egress.bin")).unwrap().is_file());
+    assert_eq!(std::fs::read(dir.join("egress.bin")).unwrap(), b"");
+    assert_eq!(std::fs::read(elsewhere.join("old.bin")).unwrap(), b"kept");
+}
+
+// A file held open keeps its number, so a new file under the name has another one.
+// @spec NC-GYM-CARD-ENGINE-RUN-193, NC-GYM-CARD-ENGINE-RUN-117
+#[test]
+fn a_start_without_an_image_file_gives_the_sinks_an_earlier_one_left_new_files() {
+    use std::os::unix::fs::MetadataExt;
+    let dir = good_dir("sinks-anew");
+    let left = ["egress.bin", "dlq.bin"].map(|sink| {
+        write(&dir, sink, &[7; 256]);
+        std::fs::File::open(dir.join(sink)).unwrap()
+    });
     let outcome = start(&dir, &Options::default(), &ALL, &mut NoWrappers).unwrap();
     assert_eq!(outcome.verdict, Verdict::Pass);
-    assert!(std::fs::symlink_metadata(dir.join("egress.bin")).unwrap().is_file());
-    assert_eq!(std::fs::read(elsewhere.join("old.bin")).unwrap(), b"kept");
+    for (sink, left) in ["egress.bin", "dlq.bin"].into_iter().zip(&left) {
+        assert_ne!(std::fs::metadata(dir.join(sink)).unwrap().ino(), left.metadata().unwrap().ino(), "{sink}");
+    }
 }
 
 // ---------------------------------------------------------------- wrappers
