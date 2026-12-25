@@ -1,6 +1,6 @@
-# Where the chat session's work stands, 25 December 2026, 16:30 UTC
+# Where the chat session's work stands, 25 December 2026, 17:05 UTC
 
-A session in Julian's Claude chat picked the card year up from the morning session's `HANDOVER.md` (branch `notes/card-year-run`) in a cloud workspace: two cores, native Linux, no connection to Julian's machine. It ran for forty minutes in the night with up to 32 subagents, was stopped, and ran again from 12:05 to 16:30 UTC with about twelve. Everything is on branches named `claude/<lane>` and in this notes branch. Nothing was merged into `cc/card-year` or `main`, and no engine proposal was merged into anything.
+A session in Julian's Claude chat picked the card year up from the morning session's `HANDOVER.md` (branch `notes/card-year-run`) in a cloud workspace: two cores, native Linux, no connection to Julian's machine. It ran for forty minutes in the night with up to 32 subagents, was stopped, and ran again from 12:05 to 17:05 UTC with about twelve. Everything is on branches named `claude/<lane>` and in this notes branch. Nothing was merged into `cc/card-year` or `main`, and no engine proposal was merged into anything.
 
 Reports are under `out/<lane>/`. `RULES.md`, `LANES.md` and `briefs/` are what the agents were given; paths in them are from the cloud workspace (`/home/claude/nc/…`).
 
@@ -10,7 +10,7 @@ Reports are under `out/<lane>/`. `RULES.md`, `LANES.md` and `briefs/` are what t
 |---|---|
 | `cc/card-year` at `71529fc`: January | digest `fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c`, the README's; `check` 0 violations; `compare --epochs all` equal at 32 epochs |
 | `cc/card-year` at `71529fc`: the year | digest `4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c`, the one in `RESULTS.md`; 182 seconds |
-| `claude/card-year-next` at `f37b083`: January, the year, the year under `--kill-seed 7` | see "The integrated branch" below |
+| `claude/card-year-next` at `f37b083`, release build: January, the year, the year under `--kill-seed 7` | the same two digests; `check` 0 violations on January; the year 187 seconds; the year under kills 416 seconds with the digest of the uninterrupted year |
 | The two Python models of each provisional rules text | agree with each other on 150 to 375 random streams and on all 240 saved vectors, per area (stand-in, interest, disputes, approval life, mid-year rule) |
 | The mid-year rule's `judge.py` and the second inspector's three attack scripts | every judge case as wanted; none of the attacks passes any more |
 
@@ -48,13 +48,13 @@ Not in it:
 
 Five provisional rules texts, each built on its decision draft's recommended option. Julian has not ruled on any. Each went through: an author, a zero-context inspector, blind readers where marked, two models written blind from the requirement lines by two different models, and a fold of all findings back into the text. Each branch carries, under `gym/card-year/third-model/<area>/`, the two models, a seeded stream generator and 240 test vectors.
 
-| Area | Branch, head | Lines, examples | Notes |
+| Area | Branch, head | Examples | Notes |
 |---|---|---|---|
-| Stand-in | `claude/sk-stand-in` `73c6fcf` | 98, 53 | Inspector: 0 blocking. Both models matched all 45 first examples before the fold |
-| Interest | `claude/sk-interest` `2893348` | about 70, 53 | 3 blocking closed. One rate per account, so 12 CFR 1026.53 is not exercised |
-| Disputes | `claude/sk-disputes` `e54ee8e` | about 85, 54 | 3 blocking closed, one of them a gap against 12 CFR 1026.13(e)(1) found by the inspector and both models: a fee on a fee survived a fully upheld dispute |
-| Approval life | `claude/sk-approval-life` `2d4b60e` | 128, 65 | 2 blocking closed. Departs from the draft: a posted part does not renew a hold. The source for that, Mastercard rules 2.8 to 2.10, was read only through a summarising reader |
-| Mid-year rule | `claude/sk-mid-year-rule` `5835ebf` | — | Inspected twice and corrected twice. The second inspector built comparisons that passed without showing the claim; those are now rejected. Two forgeries still pass and are named in the design: the savepoint header holds no rules version, so "version 3 ran" is attested and not observed |
+| Stand-in | `claude/sk-stand-in` `73c6fcf` | 53 | Inspector: 0 blocking. Both models matched all 45 first examples before the fold |
+| Interest | `claude/sk-interest` `2893348` | 53 | 3 blocking closed. One rate per account, so 12 CFR 1026.53 is not exercised |
+| Disputes | `claude/sk-disputes` `e54ee8e` | 54 | 3 blocking closed, one of them a gap against 12 CFR 1026.13(e)(1) found by the inspector and both models: a fee on a fee survived a fully upheld dispute |
+| Approval life | `claude/sk-approval-life` `2d4b60e` | 65 | 2 blocking closed. Departs from the draft: a posted part does not renew a hold. The source for that, Mastercard rules 2.8 to 2.10, was read only through a summarising reader |
+| Mid-year rule | `claude/sk-mid-year-rule` `5835ebf` | 40 and more | Inspected twice and corrected twice. The second inspector built comparisons that passed without showing the claim; those are now rejected. Two forgeries still pass and are named in the design: the savepoint header holds no rules version, so "version 3 ran" is attested and not observed |
 
 After each fold, the same agent had edited the text and both models, so the models are not independent on the lines that changed, and no corrected text has had a fresh inspection except the mid-year rule's first correction. The provisional answers and every fork settled without Julian are in each area's design under "Provisional answers" and in `out/sk-<area>/REPORT.md`.
 
