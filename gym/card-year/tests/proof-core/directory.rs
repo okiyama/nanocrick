@@ -771,6 +771,42 @@ fn no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_th
 
 // Paused between the last commit and END_OF_STREAM, a life has every length right at its end, and the newest valid
 // image is that of the epoch before.
+// The life dies between two commits. Without the comparison before a push it would have filled up the sink by then,
+// and the next run would restore the epoch over shifted records.
+// @spec NC-GYM-CARD-ENGINE-RUN-176, NC-GYM-CARD-PROOF-993
+#[test]
+fn a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_its_next_commit() {
+    let dir = copy(stream(SHORT), "cut-then-killed");
+    // Epoch 5 ends at record 604 and epoch 6 at record 803.
+    let evidence = scratch("cut-then-killed-evidence").join("life.tsv");
+    let mut child = Command::new(EXE)
+        .args(["life", dir.to_str().unwrap(), "--plan", "source:5:780:-@3/b16/r4/v0+0,0,0x0000000000000001", "--pause-at", "700"])
+        .args(["--evidence", evidence.to_str().unwrap()])
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    while !dir.join("paused").exists() {
+        assert!(child.try_wait().unwrap().is_none(), "ended before the pause");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    let last = tsv(&dir, "epoch").pop().unwrap();
+    let committed = 128 * last[5].parse::<u64>().unwrap();
+    assert_eq!(last[3], "5");
+    let egress = std::fs::OpenOptions::new().write(true).open(dir.join("egress.bin")).unwrap();
+    assert!(egress.metadata().unwrap().len() > committed && committed > 0);
+    egress.set_len(committed - 10).unwrap();
+    std::fs::write(dir.join("continue"), "").unwrap();
+    assert_eq!(ended(&mut child), Some(65), "the life went on");
+    assert_eq!(egress.metadata().unwrap().len(), committed - 10);
+    assert_eq!(tsv(&dir, "changed").len(), 1);
+    // Without the mark, as if the life had been killed while it wrote it, the sink is still too short.
+    let epochs = text(dir.join("epochs.tsv"));
+    std::fs::write(dir.join("epochs.tsv"), epochs.strip_suffix("changed\n").unwrap()).unwrap();
+    let e = on_dir(&dir, "run --dir {}");
+    assert_eq!((e.code, e.out.as_str()), (Some(65), ""));
+    assert!(e.last_error_line().contains("NC-E-SINK-SHORT"), "{e:?}");
+}
+
 // @spec NC-GYM-CARD-PROOF-989, NC-GYM-CARD-PROOF-993
 #[test]
 fn a_life_whose_newest_image_is_damaged_after_its_last_commit_ends_with_65() {

@@ -1903,6 +1903,41 @@ fn a_sink_of_another_length_ends_the_run_before_the_next_commit_writes_anything(
 }
 
 /// Bytes added after the last commit are met at the sync that ends the stream.
+// @spec NC-GYM-CARD-ENGINE-RUN-176
+#[test]
+fn a_sink_of_another_length_ends_the_run_before_the_next_push_appends_anything() {
+    let options = topology(None, Some(1), None);
+    let mut clean = Noted::new();
+    start(&good_dir("push-clean"), &options, &NONE, &mut clean).unwrap();
+    let clean = clean.entries();
+    let mut judged = std::collections::BTreeMap::new();
+    for sink in ["egress", "dlq"] {
+        for next in (1..clean.len()).filter(|&i| clean[i].starts_with(&format!("{sink} push"))) {
+            // The change is made as the entry before the push is noted.
+            let dir = good_dir("push");
+            let path = dir.join(format!("{sink}.bin"));
+            let seen = Mutex::new(0);
+            let mut noted = Noted::probed(move |_| {
+                let mut seen = seen.lock().unwrap();
+                *seen += 1;
+                if *seen == next {
+                    let mut bytes = std::fs::read(&path).unwrap();
+                    if bytes.pop().is_none() {
+                        bytes.push(7);
+                    }
+                    std::fs::write(&path, bytes).unwrap();
+                }
+            });
+            let e = start(&dir, &options, &NONE, &mut noted).expect_err(&clean[next]);
+            assert_code(&e, "CARD-E-CHANGED", 65);
+            assert!(e.to_string().contains(&format!("{sink}.bin")), "{e}");
+            assert_eq!(noted.entries(), clean[..next], "{sink}: something was called after the change");
+            *judged.entry(sink).or_insert(0) += 1;
+        }
+    }
+    assert!(judged.len() == 2 && judged.values().all(|&n| n > 1), "{judged:?}");
+}
+
 // @spec NC-GYM-CARD-ENGINE-RUN-175
 #[test]
 fn a_sink_that_grows_after_the_last_commit_is_found_at_the_end_of_the_stream() {
