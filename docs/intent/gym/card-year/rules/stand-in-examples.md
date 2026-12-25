@@ -581,6 +581,7 @@ With the other parameters of this file:
 | `STANDIN_DAY_COUNT = 255` | accepted |
 | `STANDIN_DAY_COUNT = 256` | refused |
 | `R = 5` | refused |
+| `A = 100,000`, `N = 65,535`, whose slot ids do not fit 32 bits | refused |
 | `R = 3`, `STANDIN_TIMER_MS = 4,294,967,295`, `STANDIN_DAY_COUNT = 999`, handed over other than by a manifest | accepted; the values are not read |
 
 ### S45. Known bytes
@@ -610,3 +611,139 @@ f103000000000000001848a4e4a56619
 00000000000000000000000000000000
 00000000000000000000000000000000   (twice)
 ```
+
+## The limits' day without a step at midnight
+
+### S46. Two sets of limits in one UTC day
+
+The limits hold between two steps that close a day. The TICK at midnight is missing here, so request 0 uses the counters of 1 January and request 1 those that the step at 01:00 has reset. Two approvals carry times of 2 January, with a limit of one.
+
+Parameters that differ: `STANDIN_DAY_COUNT = 1`.
+
+Only the TICKs listed stand in this stream.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 00:00 | TICK | effective |
+| 1 Jan 23:00 | TICK | effective |
+| 2 Jan 00:10 | request: account 0, request 0, 1,000, `answer_ms` never | **emitted** |
+| 2 Jan 00:11 | request: account 0, request 1, 1,000, `answer_ms` never | dropped |
+| 2 Jan 01:00 | TICK | effective |
+| **2 Jan 01:00** | **state** | AUTH 1: `standin_sum` 0, `standin_count` 0; WORLD 0: `days_closed` 1 |
+| 2 Jan 01:30 | request: account 0, request 2, 1,000, `answer_ms` never | **emitted** |
+| 2 Jan 02:00 | TICK | effective |
+| **2 Jan 02:00** | **state** | APPROVAL 7: `response` 5, `request_s` 173,400; APPROVAL 8: `response` 6; APPROVAL 9: `response` 5, `request_s` 178,200; AUTH 1: `standin_sum` 1,000, `standin_count` 1; egress so far: requests 0, 2 |
+
+### S47. A request behind the TICK that closed its day
+
+Request 1 is stamped in the last second of 1 January and stands after the TICK of 2 January 00:00. It uses the new counters. Two approvals carry times of 1 January, with a limit of one. Such a stream is not well formed.
+
+Parameters that differ: `STANDIN_DAY_COUNT = 1`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 1,000, `answer_ms` never | **emitted** |
+| **2 Jan 00:00** | **state** | AUTH 1: `standin_count` 0, `network_next` 1; APPROVAL 7: `response` 5, `request_s` 120,600 |
+| 1 Jan 23:59:59 | request: account 0, request 1, 1,000, `answer_ms` never | **emitted** |
+| **2 Jan 01:00** | **state** | AUTH 1: `standin_sum` 1,000, `standin_count` 1; APPROVAL 8: `response` 5, `request_s` 172,799; egress so far: requests 0, 1 |
+
+## More of the timer, the log and the advice
+
+### S48. An answer one millisecond before the timer
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 30,000, `answer_ms` 1,999 | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `decision_log` `0x1`, `holds_window` 30,000, `standin_sum` 0, `standin_count` 0 |
+
+### S49. Beyond the log: repeats, an advice and a clearing
+
+The sixteen entries are taken. Request 16 is approved by stand-in and nobody is told; its repeat is below `network_next` and counts nothing. Request 17 comes in time first, which raises `network_next`, so its late copy is declined and counts nothing either. The step gives both the response 15. The advice does not change that, and the clearing is posted as one without an approval.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | sixteen requests, 0 to 15: account 0, 100 each, `answer_ms` 0 | **emitted**, each |
+| 1 Jan 09:31 | request: account 0, request 16, 100, `answer_ms` never | dropped |
+| 1 Jan 09:32 | request: account 0, request 16, 100, `answer_ms` never | dropped |
+| 1 Jan 09:33 | request: account 0, request 17, 100, `answer_ms` 0 | dropped |
+| 1 Jan 09:34 | request: account 0, request 17, 100, `answer_ms` never | dropped |
+| 1 Jan 09:40 | `ADVICE` account 0, request 16, 100 | dropped |
+| **1 Jan 09:40** | **state** | AUTH 1: `standin_sum` 100, `standin_count` 1, `network_next` 18, `window_next` 18, `holds_window` 1,600; egress so far: requests 0 to 15 of account 0 |
+| **1 Jan 10:00** | **state** | APPROVAL 23: `response` 15, `state` 3, `legs` 5, `hold` 0, `settled_s` 122,400; APPROVAL 24: `response` 15, `state` 3; LEDGER 3: `confirmed_holds` 1,600 |
+| 1 Jan 10:30 | `CLEARING` account 0, request 16, 100 | dropped |
+| **1 Jan 11:00** | **state** | APPROVAL 23: `state` 3, `flags` 1, `posted` 100, `legs` 7; LEDGER 3: `posted_balance` 100, `confirmed_holds` 1,600; AUTH 1: `open_to_buy` 98,300 |
+
+### S50. The last entry of the log
+
+Request 15 comes first, with entry 15. The requests it passed can no longer be decided after the step.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 15, 100, `answer_ms` never | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `decision_log` `0x5000000000000000`, `window_next` 16, `network_next` 16, `standin_count` 1; egress so far: request 15 |
+| **1 Jan 10:00** | **state** | APPROVAL 22: `response` 5, `state` 0; APPROVAL 7: `response` 15, `state` 0, `settled_s` 0; AUTH 1: `window_base` 16, `decision_log` `0x0` |
+
+### S51. A decision between the advice and the step
+
+The advice sets a bit of the approval. The issuer's decision reads the account, which the hold reaches at the step.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 30,000, cycle day 15 | dropped |
+| 1 Jan 09:10 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:20 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| 1 Jan 09:30 | request: account 0, request 1, 30,000, `answer_ms` 0 | **emitted** |
+| **1 Jan 10:00** | **state** | LEDGER 3: `confirmed_holds` 50,000; AUTH 1: `open_to_buy` −20,000 |
+| 1 Jan 10:30 | request: account 0, request 2, 1, `answer_ms` 0 | dropped |
+| **1 Jan 10:30** | **state** | AUTH 1: `decision_log` `0x2`; egress so far: requests 0, 1 |
+
+### S52. An advised approval that is cleared without its record leg
+
+It stays `PENDING` through the confirm rule, so the clearing is posted as one without an approval, although the advice is there.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 15,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:40 | `ADVICE` account 0, request 0, 15,000 | dropped |
+| 1 Jan 09:50 | `CLEARING` account 0, request 0, 15,000 | dropped |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 2, `response` 5, `legs` 6, `flags` 1, `hold` 0, `posted` 15,000; LEDGER 3: `confirmed_holds` 0, `posted_balance` 15,000 |
+
+## The manifest
+
+### S53. Lines of a version 4 manifest
+
+With the default values, the seven lines that version 3 does not have, each group directly after the line named first:
+
+```
+late_fee_repeat = 4100
+standin_timer_ms = 2000
+standin_max_amount = 20000
+standin_day_sum = 50000
+standin_day_count = 5
+
+records_payment = 0
+records_advice = 0
+
+payments_beyond_range = 0
+advices = 0
+advices_beyond_range = 0
+```
+
+The blank lines stand for the lines between; a manifest has none. The counts are those of a stream with no payment and no advice.
+
+| Manifest | Reader |
+|---|---|
+| `rules_version = 4`, the lines of version 3 and these seven | accepted |
+| the same with `standin_day_count = 0` | accepted |
+| the same with `standin_day_count = 256` | refused, exit code 65 |
+| the same without `standin_timer_ms` | refused, exit code 65 |
+| the same without `records_advice` | refused, exit code 65 |
+| `rules_version = 4` and the lines of version 1 only | refused, exit code 65 |
+| `rules_version = 4` and the lines of version 3 only | refused, exit code 65 |
+| `rules_version = 3`, the lines of version 3 and `advices = 0` at its place | refused, exit code 65 |

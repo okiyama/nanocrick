@@ -8,7 +8,7 @@ node: card-year
 
 ## 1. Context
 
-Today the issuer always answers. An `AUTH_DECIDE` leg passes the network's routing check, and `card.issuer` decides it from the account's slot. In the parent's table of hops (`../card-year-design.md` §5) the row "Network: stand-in" is absent. This area makes it *simplified*: present under house rules. When the issuer's answer is late, the network answers in its place, within limits of its own, and then tells the issuer with an *advice*.
+Today the issuer always answers. An `AUTH_DECIDE` leg passes the network's routing check, and `card.issuer` decides it from the account's slot. In the parent's table of hops (`../card-year-design.md` §5) the row "Network: stand-in" is absent. This area makes it *simplified*: present, with values that are house rules. When the issuer's answer is late, the network answers in its place, within limits of its own, and then tells the issuer with an *advice*.
 
 What makes this more than a second decision rule is that two parties then hold different books. Between the network's approval and the advice, the issuer does not know that credit has been promised. It may approve more than the account can carry, and a clearing may arrive for an approval it has never heard of. If the design hides that gap, the area is decoration. If it leaves the gap undefined, credit is lost or counted twice.
 
@@ -21,7 +21,7 @@ Words are used as the leaves define them: *leg*, *intake*, *window*, *settlement
 | Stand-in answer | The network's own approval or decline of a request whose answer is late |
 | Unadvised | Of a stand-in approval: its advice has not arrived |
 
-**Sources.** No text that could be opened governs stand-in. The network operating rules are graded "reported, not opened" (`../card-year-design.md` §8). Every timer, limit, code and behaviour below is a house rule of the card year, and none is evidence of what a real network does.
+**Sources.** Two public rule books cover stand-in: Mastercard's *Transaction Processing Rules* (9 June 2026), rules 2.2.2 and 2.3, and Visa's *Core Rules* (13 April 2024), IDs 0004385 and 0005498. They were read as a summary, not as text: a tool answered questions about the page. By that reading a request whose answer is late goes to stand-in, the issuer is liable for every stand-in approval, and there are limits with floors, some accumulated by day. The reading found no timer table in the public Mastercard edition, a reported 10 seconds for point-of-sale requests in the United States at Visa, no accumulated limit for credit cards, and nothing on the advice. So the shape of this area has a public source. The timer's value, the limits, the codes and everything about the advice are house rules of the card year, and none is evidence of what a real network does. Links are in `../rules/stand-in-design.md` §10.
 
 ## 2. Criteria
 
@@ -89,7 +89,7 @@ It needs its limits for the day and a way to recognise a repeated request, all i
 | Attack | limits exhausted in a window, over a day and across midnight; approvals the issuer would have refused | a leg with a false timestamp resets the limits | the refusals all but vanish, and with them the case that hurts |
 | Engine | as it is; settlement writes bytes `card.network` owns, as it does for payments | as it is | the same, on every account at every step |
 
-2B breaks a rule: a timestamp is recorded and never compared with another record's (`../rules/rules-design.md` §2.2). Under 2A a day ends at the step that closes it, as for payments.
+2B breaks a rule: a timestamp is recorded and never compared with another record's (`../rules/rules-design.md` §2.2). Under 2A a day ends at the step that closes it, as for payments. The limits then hold between two such steps. When the TICK at midnight is missing, or a request stands behind the TICK that closed the day of its timestamp, one UTC day can hold more approvals than one set of limits allows.
 
 `network_next` is what keeps a repeated request from consuming a limit twice, since the network cannot see the decision log. A late request whose number is below it is a repeat or was overtaken, and the network refuses it without counting. If the request had been answered, the issuer's bytes show that and nothing changes. The field has a second use: both operators count the same legs, each in its own bytes, so `network_next = window_next` must hold at every barrier of every stream.
 
@@ -220,7 +220,7 @@ Agreement at the deadline between pipeline and oracle could also be a shared mis
 
 ## 6. What Only Julian Can Decide
 
-1. **May stand-in be built on house rules alone, while the network's operating rules remain unopened?** Recommended: yes, shown as "simplified" and labelled as invented. Reading the rules later can change the numbers and add checks.
+1. **May stand-in be built with the shape that the public rules give it, read as a summary only, and with house rules for every value and for the advice?** Recommended: yes, shown as "simplified", with the values labelled as invented. Reading the text of the rules later can change the numbers and add checks.
 2. **Is it enough that the race between a late answer and the network is a comparison of times, and not two records competing?** Recommended: yes. In a file written before the run, the order of two records is a comparison made earlier by the generator.
 3. **Should the network stand in blind, so that it may approve for an account that has no credit or is not open?** Recommended: yes, up to the daily limit. The disagreement is what the area is about.
 4. **Should a lost advice stay lost until the clearing arrives?** Recommended: yes in the first slice, with a daily repair as a later version.
