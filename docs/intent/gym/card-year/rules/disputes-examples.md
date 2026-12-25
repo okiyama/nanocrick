@@ -55,6 +55,8 @@ Slots for account 0: `auth(0)` 1, `ledger(0)` 3, `statement(0, c)` `5 + c`, `app
 | `DISPUTE_VERDICT` | record bytes 68 to 71 hold 9 | 11, 0 |
 | `DISPUTE_CLAIM` in a run with `R = 3` | `domain_id` 9 | 11, 0 |
 
+**E4. Stored seconds.** Two streams of §1 that differ only in the time of one claim, 10 January 2028 12:00:00 in one and 12:00:01 in the other, with its CRC, have equal slots except `claim_s`: 907,200 in one and 907,201 in the other. `OPEN_NS` is 31 December 2027 00:00:00.
+
 ## 3. Runs
 
 ### G1. Upheld in full
@@ -740,6 +742,282 @@ The verdict counts as received on 2 April, after `resolve_by`.
 | S1 | 30,000 | 0 | 0 | 2,500 | 32,500 | 2,825 | 1 | 21,185 | 21,207 |
 
 S0 was cut on 2 December 2027; 60 days later is 31 January 2028.
+
+### G37. A late fee for not paying a late fee
+
+`START_DAY = 21,184` (1 Jan 2028), `DAYS = 91` (`C = 3`), cycle day 1.
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 100,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 27) | request number 0, 100,000, reason 1, 26 Feb 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 27) | `UPHELD`, 100,000, 28 Feb 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 25 Feb 2028 00:00 | `ledger(0)`: `posted_balance` 106,025, `past_due` 1, `cycle_late_fee` 3,525, `cycles_closed` 2. `auth(0)`: `open_to_buy` 893,975 |
+| 28 Feb 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,240 (26 Feb 2028), `resolve_by` 21,305 (1 May 2028), `closed_cycle` 2, `credited` 100,000, `fee_credited` 6,025. `ledger(0)`: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 3,525, `cycles_closed` 2. `auth(0)`: `open_to_buy` 1,000,000 |
+| 25 Mar 2028 00:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,240 (26 Feb 2028), `resolve_by` 21,305 (1 May 2028), `closed_cycle` 2, `credited` 100,000, `fee_credited` 6,025. `ledger(0)`: `posted_balance` 0, `past_due` 0, `cycle_late_fee` 0, `cycles_closed` 3. `auth(0)`: `open_to_buy` 1,000,000 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 100,000 | 0 | 0 | 100,000 | 2,500 | 0 | 21,185 | 21,207 |
+| S1 | 100,000 | 0 | 0 | 2,500 | 102,500 | 3,525 | 1 | 21,216 | 21,238 |
+| S2 | 102,500 | 0 | 0 | 3,525 | 0 | 0 | 1 | 21,245 | 21,267 |
+
+The only purchase was in error, so nothing is owed. S0 brought a fee of 2,500 and S1, which carries it, one of 3,525. Without the item S0 would have required 0, so its fee goes; without the item and that fee S1 would have required M(102,500 − 100,000 − 2,500, 0) = 0, so its fee goes as well. A program that asks about each statement alone credits 3,525 and leaves 2,500 owed.
+
+### G38. A fee at the repeat amount because of an earlier fee
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 100,000, 1 Jan 2028 |
+| purchase, request number 1 | 600,000, 5 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 100,000, reason 1, 26 Feb 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 100,000, 28 Feb 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 25 Feb 2028 00:00 | `ledger(0)`: `posted_balance` 706,600, `past_due` 1, `cycle_late_fee` 4,100, `cycles_closed` 2. `auth(0)`: `open_to_buy` 293,400 |
+| 28 Feb 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,240 (26 Feb 2028), `resolve_by` 21,305 (1 May 2028), `closed_cycle` 2, `credited` 100,000, `fee_credited` 3,600. `ledger(0)`: `posted_balance` 603,000, `past_due` 1, `cycle_late_fee` 4,100, `cycles_closed` 2. `auth(0)`: `open_to_buy` 397,000 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 100,000 | 0 | 0 | 100,000 | 2,500 | 0 | 21,185 | 21,207 |
+| S1 | 100,000 | 600,000 | 0 | 2,500 | 702,500 | 9,525 | 1 | 21,216 | 21,238 |
+
+The undisputed purchase is on S1, whose minimum was missed in any case. The fee for S1 was 4,100 because S0 had brought one. With the fee of S0 credited in full, the fee for S1 is a first one: the lesser of 3,000 and M(702,500 − 100,000 − 2,500, 0) = 6,000. So 2,500 and 1,100 are credited.
+
+### G39. Two disputes that end in one step
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 4,000, 1 Jan 2028 |
+| purchase, request number 1 | 4,000, 1 Jan 2028 |
+| purchase, request number 2 | 2,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 4,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_CLAIM` to `dispute(0, 1)` (slot 26) | request number 1, 4,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 4,000, 28 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 1)` (slot 26) | `UPHELD`, 4,000, 28 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 4,000, `fee_credited` 0. `dispute(0, 1)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 4,000, `fee_credited` 500. `ledger(0)`: `posted_balance` 4,000, `past_due` 1, `cycle_late_fee` 2,500, `cycles_closed` 1. `auth(0)`: `open_to_buy` 996,000 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 10,000 | 0 | 0 | 10,000 | 2,500 | 0 | 21,185 | 21,207 |
+
+`dispute(0, 0)` ends completely before `dispute(0, 1)` does. After the first credit S0 would have required M(6,000, 0) = 2,500, the fee that was charged; after the second, M(2,000, 0) = 2,000. The lower slot is credited 0 of the fee and the higher one 500, not the reverse.
+
+### G40. A payment after the due day, before the verdict
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 600,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 400,000, reason 1, 26 Jan 2028 12:00 |
+| `PAYMENT` | 2,500, 27 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 400,000, 28 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 400,000, `fee_credited` 3,000. `ledger(0)`: `posted_balance` 197,500, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 802,500 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 600,000 | 0 | 0 | 600,000 | 6,000 | 0 | 21,185 | 21,207 |
+
+Nothing was paid by 24 January. The 2,500 paid on 27 January reach M(600,000 − 400,000, 0) = 2,500, and every payment before the next cut counts, so the whole fee is credited.
+
+### G41. A payment after the due day, after the verdict
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 600,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 400,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 400,000, 28 Jan 2028 12:00 |
+| `PAYMENT` | 2,500, 29 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 400,000, `fee_credited` 500. `ledger(0)`: `posted_balance` 202,500, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 797,500 |
+| 29 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 400,000, `fee_credited` 3,000. `ledger(0)`: `posted_balance` 197,500, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 802,500 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 600,000 | 0 | 0 | 600,000 | 6,000 | 0 | 21,185 | 21,207 |
+
+At the verdict 0 had been paid, and a fee of 2,500 would have remained. The step that credits the payment raises `fee_credited` to what G40 gives. The order of verdict and payment does not matter.
+
+### G42. A withheld fee of which a part has been credited
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 590,000, 1 Jan 2028 |
+| purchase, request number 1 | 8,000, 1 Jan 2028 |
+| purchase, request number 2 | 2,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 590,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_CLAIM` to `dispute(0, 1)` (slot 26) | request number 1, 8,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 590,000, 28 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 590,000, `fee_credited` 500. `dispute(0, 1)`: `state` 1 `OPEN`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 0, `credited` 0, `fee_credited` 0. `ledger(0)`: `posted_balance` 12,500, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 987,500 |
+| 25 Feb 2028 00:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 590,000, `fee_credited` 500. `dispute(0, 1)`: `state` 1 `OPEN`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 0, `credited` 0, `fee_credited` 0. `ledger(0)`: `posted_balance` 14,500, `past_due` 1, `cycle_late_fee` 2,000, `cycles_closed` 2. `auth(0)`: `open_to_buy` 985,500 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 600,000 | 0 | 0 | 600,000 | 6,000 | 0 | 21,185 | 21,207 |
+| S1 | 600,000 | 0 | 0 | 3,000 | 12,500 | 2,625 | 3 | 21,216 | 21,238 |
+
+`dispute(0, 0)` brings back 500 of the fee of 3,000, so 2,500 of it stand on S1. `dispute(0, 1)` is open and withholds them: S1 requires M(12,500 − 8,000 − 2,500, 0) = 2,000. Taking off the whole 3,000 would subtract the credited 500 twice and require 1,500.
+
+### G43. A withheld fee does not raise the required minimum
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 600,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 590,000, reason 1, 26 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 25 Feb 2028 00:00 | `dispute(0, 0)`: `state` 1 `OPEN`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 0, `credited` 0, `fee_credited` 0. `ledger(0)`: `posted_balance` 605,500, `past_due` 1, `cycle_late_fee` 2,500, `cycles_closed` 2. `auth(0)`: `open_to_buy` 394,500 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 600,000 | 0 | 0 | 600,000 | 6,000 | 0 | 21,185 | 21,207 |
+| S1 | 600,000 | 0 | 0 | 3,000 | 603,000 | 9,030 | 3 | 21,216 | 21,238 |
+
+S1 requires M(603,000 − 590,000 − 3,000, 0) = 2,500: the withheld fee is neither in the balance nor in the fee term. With the fee term kept it would be 3,100.
+
+### G44. An item that already counted when the fee was charged
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 300,000, 1 Jan 2028 |
+| purchase, request number 1 | 297,000, 1 Jan 2028 |
+| purchase, request number 2 | 3,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 300,000, reason 1, 10 Jan 2028 12:00 |
+| `DISPUTE_CLAIM` to `dispute(0, 1)` (slot 26) | request number 1, 297,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 1)` (slot 26) | `UPHELD`, 297,000, 28 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 25 Jan 2028 00:00 | `dispute(0, 0)`: `state` 1 `OPEN`, `opened_day` 21,193 (10 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 0, `credited` 0, `fee_credited` 0. `ledger(0)`: `posted_balance` 603,000, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 397,000 |
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 1 `OPEN`, `opened_day` 21,193 (10 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 0, `credited` 0, `fee_credited` 0. `dispute(0, 1)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 297,000, `fee_credited` 500. `ledger(0)`: `posted_balance` 305,500, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 694,500 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 600,000 | 0 | 0 | 600,000 | 6,000 | 0 | 21,185 | 21,207 |
+
+S0 required M(600,000 − 300,000, 0) = 3,000. The second look leaves the first item out as well: M(600,000 − 300,000 − 297,000, 0) = 2,500, so 500 are credited. With the first item in, the credit would be 0.
+
+### G45. A second ending credits what the first has left
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 599,000, 1 Jan 2028 |
+| purchase, request number 1 | 1,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 599,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_CLAIM` to `dispute(0, 1)` (slot 26) | request number 1, 1,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 599,000, 27 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 1)` (slot 26) | `UPHELD`, 1,000, 28 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 27 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 599,000, `fee_credited` 2,000. `dispute(0, 1)`: `state` 1 `OPEN`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 0, `credited` 0, `fee_credited` 0. `ledger(0)`: `posted_balance` 2,000, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 998,000 |
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 599,000, `fee_credited` 2,000. `dispute(0, 1)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 1,000, `fee_credited` 1,000. `ledger(0)`: `posted_balance` 0, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 1,000,000 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 600,000 | 0 | 0 | 600,000 | 6,000 | 0 | 21,185 | 21,207 |
+
+After the first ending the fee would have been 1,000, after the second 0.
+
+### G46. A payment of exactly the smaller minimum
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 600,000, 1 Jan 2028 |
+| `PAYMENT` | 2,500, 20 Jan 2028 12:00 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 500,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 500,000, 28 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 500,000, `fee_credited` 3,000. `ledger(0)`: `posted_balance` 97,500, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 902,500 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 600,000 | 0 | 0 | 600,000 | 6,000 | 0 | 21,185 | 21,207 |
+
+M(600,000 − 500,000, 0) = 2,500, which was paid. Equality is enough, as in the due test.
+
+### G47. A credit that leaves the minimum as it was
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 30,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 100, reason 1, 26 Jan 2028 12:00 |
+| `PAYMENT` | 2,500, 27 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 100, 28 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 100, `fee_credited` 0. `ledger(0)`: `posted_balance` 29,900, `past_due` 1, `cycle_late_fee` 2,500, `cycles_closed` 1. `auth(0)`: `open_to_buy` 970,100 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 30,000 | 0 | 0 | 30,000 | 2,500 | 0 | 21,185 | 21,207 |
+
+S0 required 2,500, and M(30,000 − 100, 0) is 2,500 too. The fee would have been charged without the credited amount, so the late payment lifts nothing.
+
+### G48. A fee credited in full is not counted for the next one
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 400,000, 1 Jan 2028 |
+| purchase, request number 1 | 500,000, 5 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 400,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 400,000, 28 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 400,000, `fee_credited` 3,000. `ledger(0)`: `posted_balance` 500,000, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 500,000 |
+| 25 Feb 2028 00:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 400,000, `fee_credited` 3,000. `ledger(0)`: `posted_balance` 503,000, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 2. `auth(0)`: `open_to_buy` 497,000 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 400,000 | 0 | 0 | 400,000 | 4,000 | 0 | 21,185 | 21,207 |
+| S1 | 400,000 | 500,000 | 0 | 3,000 | 500,000 | 5,000 | 1 | 21,216 | 21,238 |
+
+S1 shows the fee as charged in `late_fee` and the credit in its balance. Its `minimum_due` is M(500,000, 0) = 5,000, without the credited fee. The due test of 24 February fails and brings 3,000, a first fee, not 4,100.
+
+### G49. A repeat amount while the item is in dispute
+
+`START_DAY = 21,184` (1 Jan 2028), `DAYS = 91` (`C = 3`), cycle day 1.
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 100,000, 1 Jan 2028 |
+| purchase, request number 1 | 600,000, 5 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 27) | request number 0, 100,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 27) | `UPHELD`, 100,000, 5 Mar 2028 12:00 |
+| `PAYMENT` | 9,030, 20 Mar 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 25 Feb 2028 00:00 | `dispute(0, 0)`: `state` 1 `OPEN`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 0, `credited` 0, `fee_credited` 0. `ledger(0)`: `posted_balance` 706,600, `past_due` 1, `cycle_late_fee` 4,100, `cycles_closed` 2. `auth(0)`: `open_to_buy` 293,400 |
+| 5 Mar 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 3, `credited` 100,000, `fee_credited` 3,600. `ledger(0)`: `posted_balance` 603,000, `past_due` 0, `cycle_late_fee` 0, `cycles_closed` 3. `auth(0)`: `open_to_buy` 397,000 |
+| 25 Mar 2028 00:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 3, `credited` 100,000, `fee_credited` 3,600. `ledger(0)`: `posted_balance` 593,970, `past_due` 0, `cycle_late_fee` 0, `cycles_closed` 3. `auth(0)`: `open_to_buy` 406,030 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 100,000 | 0 | 0 | 100,000 | 2,500 | 0 | 21,185 | 21,207 |
+| S1 | 100,000 | 600,000 | 0 | 2,500 | 702,500 | 9,525 | 3 | 21,216 | 21,238 |
+| S2 | 702,500 | 0 | 0 | 4,100 | 706,600 | 11,166 | 3 | 21,245 | 21,267 |
+
+The item touches S0 and counts for S1 and S2. The fee for S1 is 4,100 because of the fee for S0. 1,100 of it hang on the item, so S2 requires M(706,600 − 100,000 − 2,500 − 1,100, 3,000) = 9,030, and the payment of that amount passes the due test of 24 March. The verdict credits 2,500 and 1,100.
 
 ## 4. Records
 

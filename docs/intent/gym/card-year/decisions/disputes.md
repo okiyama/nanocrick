@@ -20,15 +20,15 @@ The card year posts every clearing in full, also one without an approval or abov
 | 13(b)(1) | The notice is received no later than 60 days after the creditor transmitted the first statement that reflects the error | Counts from `cut_day` of that statement |
 | 13(c)(1) | Written acknowledgement within 30 days of receipt, unless resolved by then | Q2 |
 | 13(c)(2), comment 13(c)(2)-1 | Resolution within two complete billing cycles, in no event later than 90 days after receipt. The cycles are actual cycles: a notice received mid-cycle leaves the rest of that cycle and the next two | The earlier of two dates |
-| Comment 13(c)(2)-2 | After that time a credit may not be reversed because of new evidence. A creditor that fails to comply generally must credit the disputed amount | A late answer has no effect; silence credits |
+| Comment 13(c)(2)-2 | After that time a credit may not be reversed because of new evidence. A creditor that fails to comply generally must credit the disputed amount and related finance or other charges | A late answer has no effect; silence credits, a related late fee included |
 | 13(d)(1) and (2) | Until resolution the consumer need not pay the part of a required payment that belongs to the disputed amount. The creditor may not collect it or report it as delinquent | The due test must not count it |
 | 13(d)(3) and (4) | The account may not be restricted because of the dispute. The disputed amount may still use up the credit limit and may appear on the statement, if the statement says it need not be paid meanwhile | Balance and open-to-buy may stay as they are |
 | 13(e), (f), (g) | Error found: credit it, with related charges. Not found, or a different one: explain, credit the part that was wrong. What is still owed becomes payable after the disclosed grace period, and may be reported after that period or 10 days, whichever is longer | Three endings, and a fresh time to pay |
 | 13(h) | Substantially the same error asserted again creates no new duty | One dispute per item is enough |
-| 12(b), comments 12(b)(2)-1 and 12(b)(3)-3 | Liability for unauthorized use is at most $50, an issuer may choose to impose none, and this protection does not depend on the deadlines of 1026.13 | The house imposes none, and a claim of unauthorized use is not refused for being late |
-| 12(c) | A right to hold merchant claims against the issuer, independent of 1026.13, for items above $50 bought in the cardholder's state or within 100 miles | Not modelled: no account or merchant has a place |
+| 12(b), comments 12(b)(2)-1 and 12(b)(3)-3 | Liability for unauthorized use is at most the lesser of $50 and what was obtained before the issuer was notified, an issuer may choose to impose none, and this protection does not depend on the deadlines of 1026.13 | The house imposes none, and a claim of unauthorized use is not refused for being late |
+| 12(c) | A right to hold merchant claims against the issuer, independent of 1026.13. The cardholder must first have tried in good faith to settle with the merchant. The item must be above $50 and bought in the cardholder's state or within 100 miles, two limits that do not apply where the issuer and the merchant are linked as 12(c)(3)(ii) describes | Not modelled: no account or merchant has a place |
 
-No document of a card network could be opened. Every rule about chargebacks or their time limits would be a house rule.
+Of the card networks, Mastercard's public Transaction Processing Rules can be opened; they were read only as a summary, which shows rules for authorizations and clearing. Of a document on chargebacks only an edition of 2018 could be opened. Every rule about chargebacks or their time limits would therefore be a house rule.
 
 **Words.** Leg, intake, window, settlement step, approval, open-to-buy and due test are those of `../rules/rules-design.md` §1.1. A *claim* is the leg that carries the cardholder's billing-error notice, a *verdict* the leg that carries the issuer's finding. A dispute *lapses* when no verdict came in time. The *disputed amount* is the claimed amount, at most what the item posted.
 
@@ -185,7 +185,7 @@ After crediting, or before deciding, the issuer sends the item back to the acqui
 
 - **Bytes.** DISPUTE `32..40`, which the network's operator may write, could hold it. The money moves between issuer and acquirer, for which the card year has no positions yet.
 - **Stream, oracle, invariants.** At least two more record kinds, each with a time limit, and positions that sum to zero.
-- **Sources.** Reasons, limits and order would all be house rules, because no network document could be opened. An attack would show that two programs agree with the house, not with card practice.
+- **Sources.** Reasons, limits and order would all be house rules, because no current network document on chargebacks could be opened. An attack would show that two programs agree with the house, not with card practice.
 
 **Recommended: A.** What is lost without C: nobody recovers the money, so the issuer bears every credit. No merchant answers, so a verdict has no cause inside the simulation. A merchant's refund for an item the issuer has already credited, which comment 13(c)(2)-2 treats, does not occur. The word *chargeback* must not be used for what is built.
 
