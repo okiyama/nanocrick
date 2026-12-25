@@ -441,7 +441,7 @@ fn a_run_that_panics_on_its_own_thread_ends_the_case_with_the_message() {
 
 // In the middle of the stream, where the other run went on, and after the last commit, where every savepoint was
 // compared. Judged through the suite, so that the text is the one a user reads.
-// @spec NC-GYM-CARD-PROOF-738, NC-GYM-CARD-PROOF-933, NC-GYM-CARD-PROOF-1045
+// @spec NC-GYM-CARD-PROOF-738, NC-GYM-CARD-PROOF-933, NC-GYM-CARD-PROOF-934, NC-GYM-CARD-PROOF-1045
 #[test]
 fn a_run_that_ends_with_an_error_fails_the_case_with_that_error_and_no_number() {
     let stream = stream("run-error", "short");

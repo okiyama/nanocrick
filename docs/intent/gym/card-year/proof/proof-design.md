@@ -821,6 +821,7 @@ The cases run on the pool like all others, since nothing in them depends on time
 | One of the two runs, the first or the second, does not commit one epoch | the epoch |
 | Both runs miss the same epoch | both numbers |
 | The second run writes a header whose CRC is wrong | the epoch |
+| The source of one of the two runs, the first or the second, gives an error instead of a record, in the middle of the stream or after its last CHECKPOINT | the error, and no number of savepoints |
 | None, but the required number is one more than the stream has | both numbers |
 
 **What the suite `oracle` does not show.** Its runs write to sinks and storage in memory, so it says that the operators, settlement and the engine compute what the rules say, and nothing about the files a run leaves: a file sink that damaged every record would pass it. That the files hold those results is the claim of `card-year compare DIR`, which reads the sinks and images of a run from disk, and of the suite `matrix`, whose processes run the binary over real files and are held to the same expected outputs as its cells (§7). `compare DIR --epochs all` makes the comparison at every savepoint over files too, and needs no kept image for it: the images made again come from a run over real files, one at a time, and each must have the `state_root` of the run in `DIR`. No suite does this for `year`. A case that ends with an error is a failed case: the suite reports it, runs the others and does not pass.
