@@ -1230,7 +1230,8 @@ fn short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_the
 #[test]
 fn short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run() {
     let cases: Vec<Case> = planned(Scale::Release).into_iter().filter(|c| matches!(c.kind, CaseKind::Crash { from: 1.., .. })).collect();
-    assert_eq!(cases.len(), 34);
+    // 6 + 9 calls from epoch 1 and 8 + 9 from the middle one: the restore, and the first commit after it.
+    assert_eq!(cases.len(), 15 + 17);
     for case in &cases {
         let result = run_case(short(), short_reference(), case, HANG_LIMIT);
         assert_eq!(result.failures(), Vec::<String>::new());
