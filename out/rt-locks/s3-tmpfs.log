@@ -1,0 +1,76 @@
+    60 tmpfs gen-kill check 0
+    60 tmpfs gen-kill compare 0
+    60 tmpfs gen-kill final-run ok
+    44 tmpfs gen-kill then run: ok after 0 refusals
+    10 tmpfs gen-kill then run: ok after 1 refusals
+     1 tmpfs gen-kill then run: ok after 19 refusals
+     1 tmpfs gen-kill then run: ok after 2 refusals
+     1 tmpfs gen-kill then run: ok after 3 refusals
+     2 tmpfs gen-kill then run: ok after 5 refusals
+     1 tmpfs gen-kill then run: ok after 7 refusals
+    31 tmpfs mix check exit 0 
+     1 tmpfs mix check exit 1 
+    15 tmpfs mix check exit 66 NC-E-INPUT-MISSING
+     5 tmpfs mix check killed 
+    20 tmpfs mix compare exit 0 
+     1 tmpfs mix compare exit 2 
+     9 tmpfs mix compare exit 66 NC-E-INPUT-MISSING
+    19 tmpfs mix compare exit 75 CARD-E-LOCKED
+     6 tmpfs mix compare killed 
+    25 tmpfs mix export exit 0 
+    11 tmpfs mix export exit 66 NC-E-INPUT-MISSING
+    14 tmpfs mix export exit 75 CARD-E-LOCKED
+     4 tmpfs mix export killed 
+   120 tmpfs mix final check 0
+   120 tmpfs mix final compare 0
+   120 tmpfs mix final ok
+    32 tmpfs mix generate exit 0 
+    14 tmpfs mix generate exit 75 CARD-E-LOCKED
+     7 tmpfs mix generate killed 
+    33 tmpfs mix kill-run exit 0 
+    17 tmpfs mix kill-run exit 75 CARD-E-LOCKED
+    52 tmpfs mix run --fresh exit 0 
+    31 tmpfs mix run --fresh exit 75 CARD-E-LOCKED
+    12 tmpfs mix run --fresh killed 
+   136 tmpfs mix run exit 0 
+    71 tmpfs mix run exit 75 CARD-E-LOCKED
+    34 tmpfs mix run killed 
+    28 tmpfs mix2 check exit 0 
+    30 tmpfs mix2 check exit 66 NC-E-INPUT-MISSING
+     7 tmpfs mix2 check killed 
+    12 tmpfs mix2 compare exit 0 
+     7 tmpfs mix2 compare exit 2 
+     7 tmpfs mix2 compare exit 66 NC-E-INPUT-MISSING
+    15 tmpfs mix2 compare exit 75 CARD-E-LOCKED
+     4 tmpfs mix2 compare killed 
+    23 tmpfs mix2 export exit 0 
+    14 tmpfs mix2 export exit 66 NC-E-INPUT-MISSING
+    19 tmpfs mix2 export exit 75 CARD-E-LOCKED
+     5 tmpfs mix2 export killed 
+    17 tmpfs mix2 generate exit 0 
+    11 tmpfs mix2 generate exit 64 
+    12 tmpfs mix2 generate exit 75 CARD-E-LOCKED
+     7 tmpfs mix2 generate killed 
+    21 tmpfs mix2 kill-run exit 0 
+    14 tmpfs mix2 kill-run exit 65 CARD-E-STREAM-DIFFERS
+    21 tmpfs mix2 kill-run exit 75 CARD-E-LOCKED
+    19 tmpfs mix2 run --fresh exit 0 
+    20 tmpfs mix2 run --fresh exit 65 CARD-E-STREAM-DIFFERS
+    29 tmpfs mix2 run --fresh exit 75 CARD-E-LOCKED
+    20 tmpfs mix2 run --fresh killed 
+    87 tmpfs mix2 run exit 0 
+    43 tmpfs mix2 run exit 65 CARD-E-STREAM-DIFFERS
+    70 tmpfs mix2 run exit 75 CARD-E-LOCKED
+    38 tmpfs mix2 run killed 
+flags 11
+('tmpfs mix generate', 20002, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20005, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20013, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20018, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20023, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20024, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20040, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20053, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20055, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20055, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')
+('tmpfs mix generate', 20056, '64  card-year: /dev/shm/rt-locks/s3/mx already holds another stream\n')

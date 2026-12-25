@@ -1,0 +1,81 @@
+# 2026-12-25T04:27:28Z binary: da881151ac4ad285 worktree head: 71529fc
+=== fixture golden ===
+run rc=0
+stream     3994 records, 32 epochs, 745 ticks
+responses  NONE:0 APPROVED:882 DECLINED_FUNDS:270 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:17
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+world      recon_breaks:0 ticks_ignored:0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+digest     334ded8507f85b7ac345c18688021109d6669e388412e6923e8c38a3705bfe5b
+epoch      32
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   32 clean, 0 not
+violations 0
+=== fixture hostile ===
+run rc=0
+stream     3998 records, 30 epochs, 745 ticks
+responses  NONE:0 APPROVED:755 DECLINED_FUNDS:174 DECLINED_NOT_OPEN:160 DECLINED_NO_ROUTE:2 UNLOGGED:78
+flags      NO_APPROVAL:134 OVER_CLEARED:2
+world      recon_breaks:10 ticks_ignored:0
+dlq        42 records  4e2623b2c241e89d3fd6fad49c79e1ff801b00a5d86e4a9c5ced3611c34d1f24  1:2 2:2 3:2 4:6 5:2 6:2 7:2 8:2 9:2 10:2 11:18
+digest     88a103a3868e6316e4722bfc4a0c7449a6a986b1e24d0d5165f22ae8213be085
+epoch      32
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   29 clean, 1 not
+violations 0
+=== fixture hostile-payments ===
+run rc=0
+rules      2
+stream     5261 records, 65 epochs, 397 ticks
+responses  NONE:1 APPROVED:1072 DECLINED_FUNDS:495 DECLINED_NOT_OPEN:117 DECLINED_NO_ROUTE:1 UNLOGGED:44
+flags      NO_APPROVAL:148 OVER_CLEARED:0
+world      recon_breaks:3 ticks_ignored:0
+dlq        25 records  774bb2f37119a8051aacac685121e7b13442b811181430d876bca1dd757d419c  1:1 2:1 3:1 4:3 5:1 6:1 7:1 8:1 9:1 10:1 11:13
+digest     11369124771f0eb40e80d63cddcd5f3057dc304f9c98bf0f920beddc9902b1ba
+epoch      67
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   65 clean, 0 not
+violations 0
+=== fixture short ===
+run rc=0
+stream     1358 records, 9 epochs, 49 ticks
+responses  NONE:0 APPROVED:419 DECLINED_FUNDS:23 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:16
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+world      recon_breaks:0 ticks_ignored:0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+digest     f689d4018e4ba7773bbf9e3b646127f28337d318259eab7d3b8f78936b4e48b8
+epoch      9
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   9 clean, 0 not
+violations 0
+=== fixture dense ===
+run rc=0
+stream     17526 records, 4 epochs, 4 ticks
+responses  NONE:0 APPROVED:5416 DECLINED_FUNDS:1282 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:552
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+world      recon_breaks:0 ticks_ignored:0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+digest     fbc4e5da318e851e7983baa9c468ae1c03856a7abfdeb0ca4262ecffa043a1f0
+epoch      4
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   4 clean, 0 not
+violations 0
+=== fixture payments ===
+run rc=0
+rules      2
+stream     5216 records, 67 epochs, 397 ticks
+responses  NONE:0 APPROVED:1219 DECLINED_FUNDS:504 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:7
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+world      recon_breaks:0 ticks_ignored:0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+digest     9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962
+epoch      67
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   67 clean, 0 not
+violations 0

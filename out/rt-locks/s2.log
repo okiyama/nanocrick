@@ -1,0 +1,77 @@
+== flock errors, on a fresh directory and on a finished one
+ENOSYS fresh dir 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Function not implemented (os error 38) ['command.lock']
+   run  74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Function not implemented (os error 38) {}
+   run --fresh 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Function not implemented (os error 38) {}
+   compare  74 card-year: NC-E-IO: f/command.lock: Function not implemented (os error 38) {}
+   export  74 card-year: NC-E-IO: f/command.lock: Function not implemented (os error 38) {}
+   check  0  {}
+EOPNOTSUPP fresh dir 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Operation not supported (os error 95) ['command.lock']
+   run  74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Operation not supported (os error 95) {}
+   run --fresh 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Operation not supported (os error 95) {}
+   compare  74 card-year: NC-E-IO: f/command.lock: Operation not supported (os error 95) {}
+   export  74 card-year: NC-E-IO: f/command.lock: Operation not supported (os error 95) {}
+   check  0  {}
+ENOLCK fresh dir 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: No locks available (os error 37) ['command.lock']
+   run  74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: No locks available (os error 37) {}
+   run --fresh 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: No locks available (os error 37) {}
+   compare  74 card-year: NC-E-IO: f/command.lock: No locks available (os error 37) {}
+   export  74 card-year: NC-E-IO: f/command.lock: No locks available (os error 37) {}
+   check  0  {}
+EINTR fresh dir 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Interrupted system call (os error 4) ['command.lock']
+   run  74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Interrupted system call (os error 4) {}
+   run --fresh 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f/command.lock: Interrupted system call (os error 4) {}
+   compare  74 card-year: NC-E-IO: f/command.lock: Interrupted system call (os error 4) {}
+   export  74 card-year: NC-E-IO: f/command.lock: Interrupted system call (os error 4) {}
+   check  0  {}
+dir only EBADF fresh dir 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f: Bad file descriptor (os error 9) ['lock', 'ingress.manifest', 'ingress.bin', 'command.lock']
+   run  74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f: Bad file descriptor (os error 9) {}
+   run --fresh 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/f: Bad file descriptor (os error 9) {}
+   compare  0  {}
+   export  0  {}
+   check  0  {}
+== lock entries that are not plain files
+lock dangling link ok  | made | outside intact
+    again ok compare 0
+lock link outside ok   | outside intact
+    again ok compare 0
+lock fifo ok   | outside intact
+    again ok compare 0
+lock directory 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/l/lock: Is a directory (os error 21)  | outside intact
+lock link to ingress ok   | outside intact
+    again ok compare 0
+lock link to self 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/l/lock: Too many levels of symbolic links (os error 40)  | outside intact
+command.lock dangling link ok  | made | outside intact
+    again ok compare 0
+command.lock link outside ok   | outside intact
+    again ok compare 0
+command.lock fifo ok   | outside intact
+    again ok compare 0
+command.lock directory 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/l/command.lock: Is a directory (os error 21)  | outside intact
+command.lock link to ingress ok   | outside intact
+    again ok compare 0
+command.lock link to self 74 card-year: NC-E-IO: /dev/shm/rt-locks/s2/l/command.lock: Too many levels of symbolic links (os error 40)  | outside intact
+== hard-linked copy (cp -al) of a killed run, original continued
+short 0 no image h ok h2 65 card-year: CARD-E-IMAGES-LOST: /dev/shm/rt-locks/s2/h2: epochs.tsv records epoch 9 as committed, and neither sp.a nor sp.b exists; put the images back changed ['egress.bin', 'epochs.tsv']
+short 1 no image h ok h2 65 card-year: CARD-E-IMAGES-LOST: /dev/shm/rt-locks/s2/h2: epochs.tsv records epoch 9 as committed, and neither sp.a nor sp.b exists; put the images back changed ['egress.bin', 'epochs.tsv']
+short 2 image h ok h2 ok  changed 
+short 3 image h ok h2 ok  changed 
+short 4 image h ok h2 ok  changed 
+short 5 image h ok h2 ok  changed 
+short 6 image h ok h2 ok  changed 
+short 7 image h ok h2 ok  changed 
+short 8 image h ok h2 ok  changed 
+short 9 image h ok h2 ok  changed 
+short 10 image h ok h2 ok  changed 
+short 11 image h ok h2 ok  changed 
+payments 0 image h ok h2 ok  changed 
+payments 1 no image h ok h2 ok  changed 
+payments 2 image h ok h2 ok  changed 
+payments 3 image h ok h2 ok  changed 
+payments 4 image h ok h2 ok  changed 
+payments 5 image h ok h2 ok  changed 
+payments 6 image h ok h2 ok  changed 
+payments 7 image h ok h2 ok  changed 
+payments 8 image h ok h2 ok  changed 
+payments 9 image h ok h2 ok  changed 
+payments 10 image h ok h2 ok  changed 
+payments 11 image h ok h2 ok  changed 

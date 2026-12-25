@@ -1,0 +1,54 @@
+    18 rf beside-run check 0
+     1 rf beside-run check 1
+     4 rf beside-run check 66
+    23 rf beside-run check-stream 0
+     1 rf beside-run compare 0
+    17 rf beside-run compare 75
+     1 rf beside-run export 66
+    29 rf beside-run export 75
+    13 rf beside-run report statements 0
+     7 rf beside-run report statements 66
+    12 rf beside-run report summary 0
+     1 rf beside-run report summary 1
+     2 rf beside-run report summary 66
+     8 rf beside-run run ok
+    10 rf ks payments check 0
+    10 rf ks payments compare 0
+    10 rf ks payments final-run ok
+     6 rf ks payments second -9
+     2 rf ks payments second 75
+    19 rf ks payments second ok
+    23 rf ks payments victim -9
+    37 rf ks payments victim ok
+    16 rf ks short check 0
+    16 rf ks short compare 0
+    16 rf ks short final-run ok
+     7 rf ks short second -9
+     4 rf ks short second 75
+    37 rf ks short second ok
+    38 rf ks short victim -9
+    58 rf ks short victim ok
+     1 rf many10 short 75,75,75,75,75,75,75,75,ok,ok
+     2 rf many10 short 75,75,75,75,75,75,75,ok,ok,ok
+     1 rf many10 short 75,75,75,75,75,75,ok,ok,ok,ok
+     4 rf many10 short check 0
+     4 rf many10 short compare 0
+     4 rf many10 short final-run ok
+     8 rf many2 payments 75,ok
+     8 rf many2 payments check 0
+     8 rf many2 payments compare 0
+     8 rf many2 payments final-run ok
+    20 rf many2 short 75,ok
+    24 rf many2 short check 0
+    24 rf many2 short compare 0
+    24 rf many2 short final-run ok
+     4 rf many2 short ok,ok
+     7 rf many3 short 75,75,ok
+     1 rf many3 short 75,ok,ok
+     8 rf many3 short check 0
+     8 rf many3 short compare 0
+     8 rf many3 short final-run ok
+     8 rf readers payments check 0
+     8 rf readers payments compare 0
+     8 rf readers payments final-run ok
+flags 0

@@ -1,0 +1,8 @@
+[package]
+name = "a6-oracle-score"
+version = "0.0.0"
+edition = "2021"
+publish = false
+[workspace]
+[dependencies]
+nc-gym-card-oracle = { path = "/home/claude/nc/wt/a6-oracle/gym/card-year/oracle" }

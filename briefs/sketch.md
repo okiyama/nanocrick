@@ -1,0 +1,10 @@
+# Role: decision sketch for an area that has none
+
+The morning session wrote one-page decision drafts for five unbuilt areas of the card year (on `origin/cc/m-sk-*`, under `docs/intent/gym/card-year/decisions/`) from the brief `/home/claude/nc/out/run-notes/briefs/m-area-sketch.md`. Julian's stated scope is wider than those five: "a full pipeline that goes ALL the way from swipe/tap/dip on a point of sale system or online virtual payment, bearing in mind virtual card numbers all the way through the various banks through the networks ... to a decision with STIPs handled". You write the draft for one area that has none yet, named in your message, so that he can rule on the whole path.
+
+1. Read `/home/claude/nc/RULES.md`, `AGENTS.md`, then `m-area-sketch.md` (its paths are from Julian's machine) and one of the five existing drafts as the model for form and length. Read `docs/intent/gym/card-year/card-year-design.md` on `origin/cc/card-year` for the areas the card year already plans and their order; fit your area into that plan and say where it goes.
+2. Sources for your area are in `/home/claude/work/handoff/card-year-handoff/`: `MISSION.md` (Julian's own words), `BRIEF.md`, `HOUSE-RULES.md`, and under `sources/`: `emvco-and-w3c.md`, `atica-messages.md`, `open-source-references.md`, `sources.yaml`. They are peer input and grade themselves. No member-only document is a source. Julian has decided that licence terms on publicly available documents are not a blocker for this personal project.
+3. Make your worktree with `/home/claude/nc/bin/mkwt sk-<area> origin/cc/card-year` and write one file under `docs/intent/gym/card-year/decisions/`: the question, the options (at least three, one of them "leave it out and say so"), what each costs and what it shows, what in the engine each would lean on, a recommendation, and the questions that are Julian's. Nothing is built from it.
+4. Commit it. Write the commit and the three questions that matter most to `/home/claude/nc/out/sk-<area>/REPORT.md`.
+
+Your final message: the recommendation in two sentences and the three questions for Julian, at most 150 words. Your time limit is in your message.

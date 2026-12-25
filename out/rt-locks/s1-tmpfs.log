@@ -1,0 +1,74 @@
+    67 tmpfs beside-run check 0
+     8 tmpfs beside-run check 1
+     9 tmpfs beside-run check 66
+    71 tmpfs beside-run check-stream 0
+     1 tmpfs beside-run compare 0
+    57 tmpfs beside-run compare 75
+     2 tmpfs beside-run export 0
+    76 tmpfs beside-run export 75
+    49 tmpfs beside-run report statements 0
+     4 tmpfs beside-run report statements 1
+    10 tmpfs beside-run report statements 66
+    37 tmpfs beside-run report summary 0
+     7 tmpfs beside-run report summary 1
+     8 tmpfs beside-run report summary 66
+    20 tmpfs beside-run run ok
+    25 tmpfs ks payments check 0
+    25 tmpfs ks payments compare 0
+    25 tmpfs ks payments final-run ok
+    14 tmpfs ks payments second -9
+    13 tmpfs ks payments second 75
+    46 tmpfs ks payments second ok
+    64 tmpfs ks payments victim -9
+    86 tmpfs ks payments victim ok
+    40 tmpfs ks short check 0
+    40 tmpfs ks short compare 0
+    40 tmpfs ks short final-run ok
+    13 tmpfs ks short second -9
+    19 tmpfs ks short second 75
+    83 tmpfs ks short second ok
+    74 tmpfs ks short victim -9
+   166 tmpfs ks short victim ok
+     2 tmpfs many10 short 75,75,75,75,75,75,75,75,75,ok
+     4 tmpfs many10 short 75,75,75,75,75,75,75,75,ok,ok
+     4 tmpfs many10 short 75,75,75,75,75,75,75,ok,ok,ok
+    10 tmpfs many10 short check 0
+    10 tmpfs many10 short compare 0
+    10 tmpfs many10 short final-run ok
+    20 tmpfs many2 payments 75,ok
+    20 tmpfs many2 payments check 0
+    20 tmpfs many2 payments compare 0
+    20 tmpfs many2 payments final-run ok
+    56 tmpfs many2 short 75,ok
+    60 tmpfs many2 short check 0
+    60 tmpfs many2 short compare 0
+    60 tmpfs many2 short final-run ok
+     4 tmpfs many2 short ok,ok
+    16 tmpfs many3 short 75,75,ok
+     4 tmpfs many3 short 75,ok,ok
+    20 tmpfs many3 short check 0
+    20 tmpfs many3 short compare 0
+    20 tmpfs many3 short final-run ok
+    20 tmpfs readers payments check 0
+    20 tmpfs readers payments compare 0
+    20 tmpfs readers payments final-run ok
+flags 19
+('tmpfs reader check', 7002, '1 h      10\nevaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, INV-029, recon_breaks, ticks_ignored, approval_flags\nskipped    V18: no image of an earlier epoch\nskipped    V23: no image of an earlier epoch\nbarriers   67 clean, 0 not\nviolations 0\n failed: newest valid savepoint: epochs.tsv records epoch 11, and the image judged is of epoch 10\n')
+('tmpfs reader report summary', 7002, '1 OT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:3\nstates     PENDING:0 OPEN:41 CLEARED:400 DECLINED:24\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 32 cut\nbalances   2798180 posted, 200106 held\npayments   2500 credited, 0 waiting\nminimums   75823 due, 0 missed\nworld      recon_breaks:0 ticks_ignored:0\n failed: image reported: required epoch 23, the last that epochs.tsv records, found epoch 19\n')
+('tmpfs reader check', 7004, '1 ch      6\nevaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, INV-029, recon_breaks, ticks_ignored, approval_flags\nskipped    V18: no image of an earlier epoch\nskipped    V23: no image of an earlier epoch\nbarriers   67 clean, 0 not\nviolations 0\n failed: newest valid savepoint: epochs.tsv records epoch 7, and the image judged is of epoch 6\n')
+('tmpfs reader check', 7005, '1 h      19\nevaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, INV-029, recon_breaks, ticks_ignored, approval_flags\nskipped    V18: no image of an earlier epoch\nskipped    V23: no image of an earlier epoch\nbarriers   67 clean, 0 not\nviolations 0\n failed: newest valid savepoint: epochs.tsv records epoch 27, and the image judged is of epoch 19\n')
+('tmpfs reader check', 7005, '1 h      49\nevaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, INV-029, recon_breaks, ticks_ignored, approval_flags\nskipped    V18: no image of an earlier epoch\nskipped    V23: no image of an earlier epoch\nbarriers   67 clean, 0 not\nviolations 0\n failed: newest valid savepoint: epochs.tsv records epoch 54, and the image judged is of epoch 49\n')
+('tmpfs reader report statements', 7005, '1 le 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 13510 in 2 postings, new balance 13510, payments 0, minimum due 2500\nstatement account 31 cycle 1 closed 2028-02-08 due 2028-03-03 previous 13510 purchases 177414 in 13 postings, new balance 177414, payments 13510, minimum due 2500 PAST_DUE\n failed: image reported: required epoch 67, the last that epochs.tsv records, found epoch 64\n')
+('tmpfs reader report summary', 7006, '1 EN:0 DECLINED_NO_ROUTE:0 UNLOGGED:3\nstates     PENDING:0 OPEN:24 CLEARED:814 DECLINED:211\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 64 cut\nbalances   5050223 posted, 113195 held\npayments   562099 credited, 0 waiting\nminimums   159673 due, 20 missed\nworld      recon_breaks:0 ticks_ignored:0\n failed: image reported: required epoch 42, the last that epochs.tsv records, found epoch 41\n')
+('tmpfs reader report summary', 7006, '1 :0 DECLINED_NO_ROUTE:0 UNLOGGED:7\nstates     PENDING:0 OPEN:23 CLEARED:1181 DECLINED:505\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 71 cut\nbalances   4991113 posted, 102886 held\npayments   2986860 credited, 0 waiting\nminimums   178190 due, 36 missed\nworld      recon_breaks:0 ticks_ignored:0\n failed: image reported: required epoch 67, the last that epochs.tsv records, found epoch 66\n')
+('tmpfs reader report summary', 7007, '1 T_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:3\nstates     PENDING:0 OPEN:29 CLEARED:562 DECLINED:61\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 32 cut\nbalances   3773980 posted, 227256 held\npayments   41016 credited, 0 waiting\nminimums   75823 due, 0 missed\nworld      recon_breaks:0 ticks_ignored:0\n failed: image reported: required epoch 49, the last that epochs.tsv records, found epoch 27\n')
+('tmpfs reader report statements', 7008, '1 le 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 13510 in 2 postings, new balance 13510, payments 0, minimum due 2500\nstatement account 31 cycle 1 closed 2028-02-08 due 2028-03-03 previous 13510 purchases 177414 in 13 postings, new balance 177414, payments 13510, minimum due 2500 PAST_DUE\n failed: image reported: required epoch 50, the last that epochs.tsv records, found epoch 40\n')
+('tmpfs reader report statements', 7011, '1 ement account 30 cycle 0 closed 2028-01-07 due 2028-02-02 previous 0 purchases 22865 in 2 postings, new balance 22865, payments 0, minimum due 2500\nstatement account 31 cycle 0 closed 2028-01-08 due 2028-02-03 previous 0 purchases 13510 in 2 postings, new balance 13510, payments 0, minimum due 2500\n failed: image reported: required epoch 11, the last that epochs.tsv records, found epoch 10\n')
+('tmpfs reader report summary', 7011, '1 OT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:3\nstates     PENDING:0 OPEN:41 CLEARED:400 DECLINED:24\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 32 cut\nbalances   2798180 posted, 200106 held\npayments   2500 credited, 0 waiting\nminimums   75823 due, 0 missed\nworld      recon_breaks:0 ticks_ignored:0\n failed: image reported: required epoch 22, the last that epochs.tsv records, found epoch 19\n')
+('tmpfs reader report statements', 7012, '1 damaged file /dev/shm/rt-locks/a/rd/sp.b: not a valid savepoint image: Leaf(0)\nreported is epoch 5, from /dev/shm/rt-locks/a/rd/sp.a\n failed: image reported: required epoch 9, the last that epochs.tsv records, found epoch 5\n')
+('tmpfs reader check', 7013, '1 h      35\nevaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, INV-029, recon_breaks, ticks_ignored, approval_flags\nskipped    V18: no image of an earlier epoch\nskipped    V23: no image of an earlier epoch\nbarriers   67 clean, 0 not\nviolations 0\n failed: newest valid savepoint: epochs.tsv records epoch 39, and the image judged is of epoch 35\n')
+('tmpfs reader check', 7015, '1 h      45\nevaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, INV-029, recon_breaks, ticks_ignored, approval_flags\nskipped    V18: no image of an earlier epoch\nskipped    V23: no image of an earlier epoch\nbarriers   67 clean, 0 not\nviolations 0\n failed: newest valid savepoint: epochs.tsv records epoch 55, and the image judged is of epoch 45\n')
+('tmpfs reader report summary', 7015, '1 :0 DECLINED_NO_ROUTE:0 UNLOGGED:7\nstates     PENDING:0 OPEN:20 CLEARED:1140 DECLINED:482\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 64 cut\nbalances   4888887 posted, 115945 held\npayments   2831345 credited, 0 waiting\nminimums   159673 due, 32 missed\nworld      recon_breaks:0 ticks_ignored:0\n failed: image reported: required epoch 66, the last that epochs.tsv records, found epoch 63\n')
+('tmpfs reader check', 7016, '1 h      13\nevaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, INV-029, recon_breaks, ticks_ignored, approval_flags\nskipped    V18: no image of an earlier epoch\nskipped    V23: no image of an earlier epoch\nbarriers   67 clean, 0 not\nviolations 0\n failed: newest valid savepoint: epochs.tsv records epoch 15, and the image judged is of epoch 13\n')
+('tmpfs reader check', 7016, '1 h      48\nevaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, INV-029, recon_breaks, ticks_ignored, approval_flags\nskipped    V18: no image of an earlier epoch\nskipped    V23: no image of an earlier epoch\nbarriers   67 clean, 0 not\nviolations 0\n failed: newest valid savepoint: epochs.tsv records epoch 49, and the image judged is of epoch 48\n')
+('tmpfs reader report summary', 7017, '1 :0 DECLINED_NO_ROUTE:0 UNLOGGED:7\nstates     PENDING:0 OPEN:23 CLEARED:1181 DECLINED:505\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 71 cut\nbalances   4991113 posted, 102886 held\npayments   2986860 credited, 0 waiting\nminimums   178190 due, 36 missed\nworld      recon_breaks:0 ticks_ignored:0\n failed: image reported: required epoch 67, the last that epochs.tsv records, found epoch 66\n')

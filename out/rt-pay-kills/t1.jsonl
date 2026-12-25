@@ -1,0 +1,4 @@
+{"world": "t1", "flags": [], "muts": ["payment_after_tick:40"], "seed": 1, "digest": "c7a1d3842c3f6840748835172d3bd7b3ac70408ad270c6ad0c2e52e0a7db7f39", "compare": [0, "egress and dead letters are equal over their whole length"], "check": [0, ["violations 0"]], "targets": {"uncredited": [37, 58, 60, 62, 63, 64, 66], "cut": [6, 7, 8, 9, 37, 38, 39, 40, 66, 67], "due": [29, 33, 34, 35, 60, 62, 63, 64], "payday": [29, 33, 34, 35, 60, 62, 63, 64]}}
+{"round": 0, "rc": 0, "ok": true, "kills": 75, "epochs": [60, 62, 64], "extra": []}
+{"round": 1, "rc": 0, "ok": true, "kills": 104, "epochs": [29, 33, 60, 64], "extra": []}
+{"round": 2, "rc": 0, "ok": true, "kills": 73, "epochs": [34, 58, 66], "extra": []}

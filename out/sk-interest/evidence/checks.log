@@ -1,0 +1,29 @@
+{'statements': 15795, 'charged': 6160, 'lost': 5362, 'regained': 875, 'late cut': 2558}
+paid part charged                 8  E4 E5 E7 E14 E15 E17
+due day not counted              33  E1 E3 E4 E5 E6 E7
+due day counted twice            33  E1 E3 E4 E5 E6 E7
+counted from closing day+1        1  E33
+divisor 366                      29  E1 E3 E5 E6 E7 E10
+rounded half up                  15  E11 E13 E14 E20 E21 E22
+365 first                        23  E1 E3 E5 E6 E7 E10
+rate/365 first                    3  E7 E18 E38
+average first (31)                7  E3 E6 E15 E24 E25 E31
+grace bit one cycle late         32  E1 E4 E5 E6 E7 E10
+charged start forgotten          10  E10 E11 E12 E24 E26 E27
+regained at once                  5  E10 E12 E24 E26 E27
+lump also when charged            9  E11 E13 E21 E22 E25 E28
+<= in full test                   7  E2 E8 E10 E24 E26 E27
+full test on minimum             11  E4 E5 E7 E11 E14 E15
+credit balance earns              1  E12
+purchases excluded               12  E7 E10 E12 E14 E15 E17
+free cycle ignores purchases      1  E7
+free sum shown                   38  E1 E2 E3 E4 E5 E6
+no posting-day rule               4  E28 E29 E31 E37
+draft rule (last day)             1  E29
+posting always off                4  E26 E28 E31 E37
+interest not in minimum           8  E13 E18 E20 E22 E23 E24
+minimum before interest           7  E13 E20 E22 E23 E24 E25
+fee bears no interest             3  E22 E24 E25
+sum not reset                    33  E1 E3 E4 E5 E6 E7
+unread first cycle               38  E1 E2 E3 E4 E5 E6
+V26-V28, V30 on [10862, 3817]

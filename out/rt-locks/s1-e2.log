@@ -1,0 +1,52 @@
+    47 e2 beside-run check 0
+     2 e2 beside-run check 1
+    13 e2 beside-run check 66
+    57 e2 beside-run check-stream 0
+    63 e2 beside-run compare 75
+     1 e2 beside-run export 0
+     1 e2 beside-run export 66
+    68 e2 beside-run export 75
+    48 e2 beside-run report statements 0
+    13 e2 beside-run report statements 66
+    56 e2 beside-run report summary 0
+     4 e2 beside-run report summary 66
+     8 e2 beside-run run ok
+    10 e2 ks payments check 0
+    10 e2 ks payments compare 0
+    10 e2 ks payments final-run ok
+     5 e2 ks payments second -9
+     6 e2 ks payments second 75
+    16 e2 ks payments second ok
+    32 e2 ks payments victim -9
+    28 e2 ks payments victim ok
+    16 e2 ks short check 0
+    16 e2 ks short compare 0
+    16 e2 ks short final-run ok
+    12 e2 ks short second -9
+     8 e2 ks short second 75
+    28 e2 ks short second ok
+    50 e2 ks short victim -9
+    46 e2 ks short victim ok
+     3 e2 many10 short 75,75,75,75,75,75,75,75,75,ok
+     1 e2 many10 short 75,75,75,75,75,75,75,ok,ok,ok
+     4 e2 many10 short check 0
+     4 e2 many10 short compare 0
+     4 e2 many10 short final-run ok
+     8 e2 many2 payments 75,ok
+     8 e2 many2 payments check 0
+     8 e2 many2 payments compare 0
+     8 e2 many2 payments final-run ok
+    22 e2 many2 short 75,ok
+    24 e2 many2 short check 0
+    24 e2 many2 short compare 0
+    24 e2 many2 short final-run ok
+     2 e2 many2 short ok,ok
+     7 e2 many3 short 75,75,ok
+     1 e2 many3 short 75,ok,ok
+     8 e2 many3 short check 0
+     8 e2 many3 short compare 0
+     8 e2 many3 short final-run ok
+     8 e2 readers payments check 0
+     8 e2 readers payments compare 0
+     8 e2 readers payments final-run ok
+flags 0

@@ -1,0 +1,70 @@
+{"world": "plain", "flags": [], "muts": [], "seed": 11, "digest": "9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962", "compare": [0, "egress and dead letters are equal over their whole length"], "check": [0, ["violations 0"]], "targets": {"uncredited": [], "cut": [6, 7, 8, 9, 37, 38, 39, 40, 66, 67], "due": [29, 33, 34, 35, 60, 62, 63, 64], "payday": [29, 33, 34, 35, 60, 62, 63, 64]}}
+{"round": 0, "rc": 0, "ok": true, "kills": 102, "epochs": [34, 40, 64, 66], "extra": []}
+{"round": 1, "rc": 0, "ok": true, "kills": 78, "epochs": [33, 62, 64], "extra": []}
+{"round": 2, "rc": 0, "ok": true, "kills": 90, "epochs": [9, 34, 63, 66], "extra": []}
+{"round": 3, "rc": 0, "ok": true, "kills": 48, "epochs": [38, 62], "extra": ["--check-invariants"]}
+{"round": 4, "rc": 0, "ok": true, "kills": 93, "epochs": [37, 60, 64, 67], "extra": []}
+{"round": 5, "rc": 0, "ok": true, "kills": 90, "epochs": [39, 60, 62, 66], "extra": []}
+{"round": 6, "rc": 0, "ok": true, "kills": 96, "epochs": [39, 60, 62, 64], "extra": ["--check-invariants"]}
+{"round": 7, "rc": 0, "ok": true, "kills": 69, "epochs": [35, 39, 62], "extra": []}
+{"round": 8, "rc": 0, "ok": true, "kills": 72, "epochs": [9, 35, 64], "extra": []}
+{"round": 9, "rc": 0, "ok": true, "kills": 126, "epochs": [29, 33, 38, 62, 64], "extra": []}
+{"round": 10, "rc": 0, "ok": true, "kills": 99, "epochs": [35, 38, 40, 66], "extra": []}
+{"round": 11, "rc": 0, "ok": true, "kills": 78, "epochs": [29, 34, 60], "extra": ["--check-invariants"]}
+{"round": 12, "rc": 0, "ok": true, "kills": 105, "epochs": [35, 40, 60, 63], "extra": []}
+{"round": 13, "rc": 0, "ok": true, "kills": 51, "epochs": [33, 62], "extra": []}
+{"round": 14, "rc": 0, "ok": true, "kills": 108, "epochs": [33, 35, 40, 64], "extra": []}
+{"round": 15, "rc": 0, "ok": true, "kills": 45, "epochs": [6, 40], "extra": []}
+{"round": 16, "rc": 0, "ok": true, "kills": 78, "epochs": [35, 62, 64], "extra": []}
+{"round": 17, "rc": 0, "ok": true, "kills": 45, "epochs": [8, 34], "extra": []}
+{"round": 18, "rc": 0, "ok": true, "kills": 54, "epochs": [35, 64], "extra": []}
+{"round": 19, "rc": 0, "ok": true, "kills": 81, "epochs": [34, 37, 40], "extra": []}
+{"round": 20, "rc": 0, "ok": true, "kills": 120, "epochs": [8, 33, 35, 38, 62], "extra": []}
+{"round": 21, "rc": 0, "ok": true, "kills": 51, "epochs": [35, 63], "extra": []}
+{"round": 22, "rc": 0, "ok": true, "kills": 96, "epochs": [7, 37, 62, 64], "extra": []}
+{"round": 23, "rc": 0, "ok": true, "kills": 69, "epochs": [8, 34, 38], "extra": []}
+{"round": 24, "rc": 0, "ok": true, "kills": 69, "epochs": [6, 29, 60], "extra": []}
+{"round": 25, "rc": 0, "ok": true, "kills": 108, "epochs": [9, 37, 60, 63, 67], "extra": []}
+{"round": 26, "rc": 0, "ok": true, "kills": 51, "epochs": [29, 34], "extra": []}
+{"round": 27, "rc": 0, "ok": true, "kills": 51, "epochs": [38, 40], "extra": []}
+{"round": 28, "rc": 0, "ok": true, "kills": 99, "epochs": [8, 34, 37, 60], "extra": ["--check-invariants"]}
+{"round": 29, "rc": 0, "ok": true, "kills": 105, "epochs": [6, 9, 29, 63, 66], "extra": []}
+{"round": 30, "rc": 0, "ok": true, "kills": 51, "epochs": [40, 63], "extra": []}
+{"round": 31, "rc": 0, "ok": true, "kills": 72, "epochs": [8, 34, 64], "extra": []}
+{"round": 32, "rc": 0, "ok": true, "kills": 48, "epochs": [64, 66], "extra": []}
+{"round": 33, "rc": 0, "ok": true, "kills": 90, "epochs": [33, 35, 62, 67], "extra": []}
+{"round": 34, "rc": 0, "ok": true, "kills": 72, "epochs": [8, 34, 64], "extra": []}
+{"round": 35, "rc": 0, "ok": true, "kills": 57, "epochs": [6, 35, 67], "extra": ["--check-invariants"]}
+{"round": 36, "rc": 0, "ok": true, "kills": 72, "epochs": [8, 33, 35], "extra": []}
+{"round": 37, "rc": 0, "ok": true, "kills": 75, "epochs": [33, 35, 66], "extra": ["--check-invariants"]}
+{"round": 38, "rc": 0, "ok": true, "kills": 75, "epochs": [29, 40, 63], "extra": []}
+{"round": 39, "rc": 0, "ok": true, "kills": 105, "epochs": [33, 35, 40, 62], "extra": []}
+{"round": 40, "rc": 0, "ok": true, "kills": 42, "epochs": [8, 62], "extra": ["--check-invariants"]}
+{"round": 41, "rc": 0, "ok": true, "kills": 39, "epochs": [60, 67], "extra": ["--check-invariants"]}
+{"round": 42, "rc": 0, "ok": true, "kills": 48, "epochs": [29, 62], "extra": []}
+{"round": 43, "rc": 0, "ok": true, "kills": 96, "epochs": [7, 35, 60, 63], "extra": []}
+{"round": 44, "rc": 0, "ok": true, "kills": 102, "epochs": [29, 33, 37, 63], "extra": []}
+{"round": 45, "rc": 0, "ok": true, "kills": 48, "epochs": [29, 63], "extra": []}
+{"round": 46, "rc": 0, "ok": true, "kills": 36, "epochs": [62, 67], "extra": []}
+{"round": 47, "rc": 0, "ok": true, "kills": 108, "epochs": [6, 29, 37, 60, 67], "extra": []}
+{"round": 48, "rc": 0, "ok": true, "kills": 123, "epochs": [9, 29, 33, 60, 64], "extra": []}
+{"round": 49, "rc": 0, "ok": true, "kills": 66, "epochs": [8, 35, 66], "extra": []}
+{"round": 50, "rc": 0, "ok": true, "kills": 54, "epochs": [33, 37], "extra": []}
+{"round": 51, "rc": 0, "ok": true, "kills": 51, "epochs": [35, 63], "extra": []}
+{"round": 52, "rc": 0, "ok": true, "kills": 96, "epochs": [6, 34, 60, 62], "extra": []}
+{"round": 53, "rc": 0, "ok": true, "kills": 69, "epochs": [9, 29, 35], "extra": []}
+{"round": 54, "rc": 0, "ok": true, "kills": 90, "epochs": [6, 33, 35, 39], "extra": ["--check-invariants"]}
+{"round": 55, "rc": 0, "ok": true, "kills": 69, "epochs": [9, 33, 62], "extra": []}
+{"round": 56, "rc": 0, "ok": true, "kills": 105, "epochs": [29, 33, 35, 40], "extra": []}
+{"round": 57, "rc": 0, "ok": true, "kills": 54, "epochs": [34, 40], "extra": ["--check-invariants"]}
+{"round": 58, "rc": 0, "ok": true, "kills": 117, "epochs": [6, 8, 33, 35, 40], "extra": []}
+{"round": 59, "rc": 0, "ok": true, "kills": 96, "epochs": [8, 29, 34, 64], "extra": ["--check-invariants"]}
+{"round": 60, "rc": 0, "ok": true, "kills": 81, "epochs": [6, 8, 37, 39], "extra": []}
+{"round": 61, "rc": 0, "ok": true, "kills": 108, "epochs": [6, 33, 35, 63, 67], "extra": []}
+{"round": 62, "rc": 0, "ok": true, "kills": 63, "epochs": [34, 63, 67], "extra": []}
+{"round": 63, "rc": 0, "ok": true, "kills": 69, "epochs": [6, 29, 33], "extra": ["--check-invariants"]}
+{"round": 64, "rc": 0, "ok": true, "kills": 51, "epochs": [29, 35], "extra": []}
+{"round": 65, "rc": 0, "ok": true, "kills": 81, "epochs": [29, 33, 39, 67], "extra": ["--check-invariants"]}
+{"round": 66, "rc": 0, "ok": true, "kills": 78, "epochs": [33, 62, 64], "extra": []}
+{"round": 67, "rc": 0, "ok": true, "kills": 78, "epochs": [33, 40, 63], "extra": []}
+{"round": 68, "rc": 0, "ok": true, "kills": 78, "epochs": [33, 35, 63], "extra": ["--check-invariants"]}

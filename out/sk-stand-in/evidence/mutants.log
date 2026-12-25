@@ -1,0 +1,30 @@
+caught by S01                  timer < instead of <=
+caught by S07                  limits tested with >= (amount)
+caught by S08                  limits tested with >= (sum)
+caught by S10                  sixth approval allowed
+caught by S10                  count not limited
+caught by S08                  sum not limited
+caught by S07                  amount not limited
+caught by S17                  repeat counts twice (no network_next test)
+caught by S01                  network_next only when late
+caught by S07                  declined request uses the limit
+caught by S11                  counters never reset
+caught by S02                  counters reset at every step
+caught by S25                  reset for open accounts only
+caught by S03                  hold without an advice
+caught by S03                  unadvised approval becomes DECLINED
+caught by S02                  stand-in approval added to holds_window
+caught by S02                  no egress for a stand-in approval
+caught by S25                  stand-in asks whether the account is open
+caught by S23                  stand-in asks for credit
+caught by S05                  late wins over a wrong route
+caught by S22                  network leaves unlogged requests uncounted
+caught by S02                  recon counts entries of 5
+caught by S30                  advice on a cleared approval clears the flag
+caught by S32                  advice ignored before its request
+caught by S33                  advice confirms any approval code
+caught by S29                  post before confirm sees no advice in the clearing's window
+caught by S43                  answer_ms allowed at version 3
+caught by S42                  answer_ms allowed on clearings
+caught by S12                  first step resets
+29 readings, 0 not caught
