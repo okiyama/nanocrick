@@ -65,8 +65,8 @@ The first release: the reference implementation packaged as a library.
 - The repository-internal packages (`nc-cli`, `nc-layout`, `nc-conformance`, `nc-gym-fraud`) are
   marked `publish = false`. `nc-cli` (the `nc-rust` binary) is installed from the repository.
 - **Commit I/O (`nanocrick-core`).** An in-place commit writes each run of consecutive dirty slot
-  pages, and each run of touched trailer pages, with one `pwrite`, and truncates a target before a
-  full rewrite only when its content is unknown (no leaf cache). The bytes written, their order
+  pages, and each run of touched trailer pages, with one `pwrite`, and never cuts the file first.
+  The bytes written, their order
   relative to each `fdatasync`, the file contents and the crash points are unchanged; at 1M slots
   under uniform keys a commit makes 4 write calls instead of about 15,630.
 - **Merkle hashing (`nanocrick-core`).** With the `fs` feature, a commit, `image`, `merkle_leaves`

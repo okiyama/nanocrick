@@ -467,7 +467,7 @@ Control records carry CRCs, but the host accepts one without. A CHECKPOINT damag
 | `egress.bin`, `dlq.bin` | the sinks |
 | `lock` | empty; locked, like the directory itself, while a run is in progress (§5.4) |
 
-The sinks stay beside the savepoint. `FileSink` never syncs its parent directory, and the engine syncs the savepoint's directory only when it creates an image, so sinks elsewhere could lose their names in a power cut after a savepoint has counted their records.
+The sinks stay beside the savepoint. `FileSink` never syncs its parent directory, and the engine syncs the savepoint's directory only when it creates or replaces an image, so sinks elsewhere could lose their names in a power cut after a savepoint has counted their records.
 
 `../proof/proof-design.md` adds its own files to the directory and owns the command line. `start` neither reads nor writes a file the table does not name, and none of them changes what it does.
 
