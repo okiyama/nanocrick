@@ -738,6 +738,10 @@ fn a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to() {
         refused(out);
     }
     refused("archive/whole/new");
+    // `round` leads to the run directory itself, so it protects all of it but the default target.
+    refused("run/mine.img");
+    let e = card_year(&cwd, &["export", "run"]);
+    assert_eq!(e.code, Some(0), "{e:?}");
     // A run directory that neither is DIR nor lies on the path is not looked for.
     for out in ["archive/epoch-5.img", "archive/free.img", "archive/mine.img"] {
         let e = card_year(&cwd, &["export", "run", "--out", out]);
