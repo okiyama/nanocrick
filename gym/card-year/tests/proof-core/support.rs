@@ -203,6 +203,23 @@ impl Stopped {
         let _ = child.kill();
         panic!("never opened {}", fifo.display());
     }
+    /// A command stopped by `SIGSTOP` as soon as `seen` exists. One that ended before the signal came is no use; then
+    /// `again` makes the next one.
+    pub fn at_sight(mut again: impl FnMut() -> Command, seen: &Path) -> Child {
+        for _ in 0..200 {
+            let mut child = again().stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+            while !seen.exists() && child.try_wait().unwrap().is_none() {
+                std::thread::yield_now();
+            }
+            let _ = Command::new("kill").args(["-STOP", &child.id().to_string()]).stderr(Stdio::null()).status().unwrap();
+            if seen.exists() && child.try_wait().unwrap().is_none() {
+                return child;
+            }
+            let _ = child.kill();
+            child.wait().unwrap();
+        }
+        panic!("no command could be stopped at {}", seen.display());
+    }
     /// `SIGKILL`.
     pub fn kill(mut self) {
         self.child.kill().unwrap();

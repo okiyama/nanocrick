@@ -46,7 +46,7 @@ pub fn needed_bytes(slot_count: u64, topology: &Topology) -> u128 {
 }
 
 /// Whether the memory and the threads of a run can be had, all at once; both are given back before it returns
-/// (§5.4, steps 9 and 10). `topology` is one that `Options::validate` accepts.
+/// (§5.4, steps 10 and 11). `topology` is one that `Options::validate` accepts.
 // @spec NC-GYM-CARD-ENGINE-RUN-177, NC-GYM-CARD-ENGINE-RUN-178, NC-GYM-CARD-ENGINE-RUN-179, NC-GYM-CARD-ENGINE-RUN-180, NC-GYM-CARD-ENGINE-RUN-181, NC-GYM-CARD-ENGINE-RUN-182, NC-GYM-CARD-ENGINE-RUN-183, NC-GYM-CARD-ENGINE-RUN-186
 pub fn check_limits(slot_count: u64, topology: &Topology) -> Result<(), NcError> {
     let needed = needed_bytes(slot_count, topology);

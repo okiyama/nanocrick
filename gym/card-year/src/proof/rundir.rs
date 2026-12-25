@@ -6,7 +6,8 @@ use super::check::io_error;
 use super::common::{code, hex};
 use super::digest::sha256;
 use super::{ProofError, Scale};
-use crate::run::files;
+use super::run_cmd::entries::refuse_foreign;
+use crate::run::{files, kind};
 use crate::world::{MutationRequest, WorldParams, GENERATOR_VERSION};
 use nanocrick::NcError;
 use std::fs::{File, TryLockError};
@@ -21,6 +22,10 @@ pub const IMAGES: &str = "images";
 pub const EXPORT: &str = "export.bin";
 /// The text printed to stdout.
 pub const DIGEST: &str = "digest.txt";
+/// The export while it is written.
+pub const EXPORT_TMP: &str = "export.bin.tmp";
+/// The text while it is written.
+pub const DIGEST_TMP: &str = "digest.txt.tmp";
 /// The lock of a command.
 pub const COMMAND_LOCK: &str = "command.lock";
 /// The scratch directory in which `compare` runs the pipeline again.
@@ -119,12 +124,25 @@ pub fn remove_results(dir: &Path) -> Result<(), ProofError> {
     remove_results_with(dir, &mut OsDir)
 }
 
-/// The file operations of [`remove_results`], so that a test can record their order.
+/// The file operations of `run` outside the engine, so that a test can record their order.
 pub trait DirOps {
     /// Removes a file, or a directory with all it holds. A path that does not exist is no error.
     fn remove(&mut self, path: &Path) -> std::io::Result<()>;
     /// Makes the entries of a directory durable.
     fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()>;
+    /// Writes a whole file, over what stands there.
+    fn write(&mut self, path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+        std::fs::write(path, bytes)
+    }
+    /// Puts a file in the place of another.
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
+        std::fs::rename(from, to)
+    }
+    /// Called when the pipeline has ended and before the export is made. Does nothing; a test changes a file here.
+    fn stream_run(&mut self, _dir: &Path) {}
+    /// Called when the files of a digest have been read for the last time and before they are compared with what the
+    /// run wrote. Does nothing; a test changes a file here.
+    fn results_read(&mut self, _dir: &Path) {}
 }
 
 /// [`DirOps`] over the file system.
@@ -146,28 +164,48 @@ impl DirOps for OsDir {
     }
 }
 
-/// What `--fresh` removes. `epochs.tsv` is last: until it is gone, a directory whose images are gone is refused
-/// and does not start over by itself (§2.3).
-pub(super) const RESULTS: [&str; 11] = [
+/// The results that are files; `epochs.tsv` is last.
+pub const RESULT_FILES: [&str; 11] = [
     files::IMAGE_A,
     files::IMAGE_B,
-    "sp.a.tmp",
-    "sp.b.tmp",
+    files::IMAGE_A_TMP,
+    files::IMAGE_B_TMP,
     files::EGRESS,
     files::DLQ,
-    IMAGES,
     EXPORT,
+    EXPORT_TMP,
     DIGEST,
-    COMPARE_SCRATCH,
+    DIGEST_TMP,
     EPOCHS,
 ];
 
-/// [`remove_results`] through the given operations.
-// @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059, NC-GYM-CARD-PROOF-060, NC-GYM-CARD-PROOF-430, NC-GYM-CARD-PROOF-747
+/// What `--fresh` removes. `epochs.tsv` is last: until it is gone, a directory whose images are gone is refused
+/// and does not start over by itself (§2.3).
+pub const RESULTS: [&str; 13] = [
+    IMAGES,
+    COMPARE_SCRATCH,
+    files::IMAGE_A,
+    files::IMAGE_B,
+    files::IMAGE_A_TMP,
+    files::IMAGE_B_TMP,
+    files::EGRESS,
+    files::DLQ,
+    EXPORT,
+    EXPORT_TMP,
+    DIGEST,
+    DIGEST_TMP,
+    EPOCHS,
+];
+
+/// [`remove_results`] through the given operations. Refuses, before the first of them, what this program does not make.
+// @spec NC-GYM-CARD-PROOF-058, NC-GYM-CARD-PROOF-059, NC-GYM-CARD-PROOF-060, NC-GYM-CARD-PROOF-430, NC-GYM-CARD-PROOF-747, NC-GYM-CARD-PROOF-983, NC-GYM-CARD-PROOF-995, NC-GYM-CARD-PROOF-996
 pub fn remove_results_with(dir: &Path, ops: &mut dyn DirOps) -> Result<(), ProofError> {
+    refuse_foreign(dir)?;
     for name in RESULTS {
         let path = dir.join(name);
-        ops.remove(&path).map_err(|e| NcError::io(path.display(), e))?;
+        if kind::entry(&path)?.is_some() {
+            ops.remove(&path).map_err(|e| NcError::io(path.display(), e))?;
+        }
     }
     ops.sync_dir(dir).map_err(|e| NcError::io(dir.display(), e).into())
 }

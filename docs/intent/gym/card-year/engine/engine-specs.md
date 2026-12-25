@@ -2,7 +2,7 @@
 
 Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` deferred.
 
-`assemble`, `check_images`, `check_inputs`, `check_limits`, `create_sinks`, `lock_dir`, `start`, `Options::validate`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 10 in `engine-design.md` §5.4. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
+`assemble`, `check_images`, `check_inputs`, `check_limits`, `create_sinks`, `lock_dir`, `start`, `Options::validate`, `Begun`, their types and the trait `Wrappers` are the items of `engine-design.md` §5.1. An error is an engine `NcError`; "refuse with `NAME` (exit code N)" means that the function returns an error with the code name `NAME` and the exit code N, and that the engine does not run. A *start check* is any check of steps 1 to 11 in `engine-design.md` §5.4. A *plain file* is a regular file that is not reached through a symbolic link and has one name. An image is *valid* when `savepoint::validate_bytes` accepts its bytes. The WORLD slot is slot 0.
 
 `run_constants` is an item of `engine-design.md` §5.1 too. `R` is the rules version the run follows (`rules-design.md` §1), 1 or 2; a line that names no value of `R` holds for both. `PAYMENT` is the record kind with `category_code` 5 in a run with `R` = 2; in a run with `R` = 1 that code names no record kind.
 
@@ -163,6 +163,7 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-103** — While a `DirLock` for a run directory exists, in this or another process, `lock_dir` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) without waiting.
 - [x] **NC-GYM-CARD-ENGINE-RUN-151** — While a `DirLock` for a run directory exists, in this or another process, `lock_dir` on that directory shall refuse with `CARD-E-LOCKED` (exit code 75) also when the file `lock` has been removed or replaced since the `DirLock` was taken.
 - [x] **NC-GYM-CARD-ENGINE-RUN-024** — If opening or locking the file `lock` fails for a reason other than a lock held elsewhere, then `lock_dir` shall refuse with `NC-E-IO` (exit code 74).
+- [x] **NC-GYM-CARD-ENGINE-RUN-157** — If the file `lock` in the given directory exists and is neither a plain file nor a directory, or is a symbolic link, whatever it leads to, then `lock_dir` shall refuse with `CARD-E-FILE-KIND` (exit code 65) without creating or locking a file.
 - [x] **NC-GYM-CARD-ENGINE-RUN-152** — If opening or locking the given directory itself fails for a reason other than a lock held elsewhere, then `lock_dir` shall refuse with `NC-E-IO` (exit code 74).
 - [x] **NC-GYM-CARD-ENGINE-RUN-104** — When a `DirLock` is dropped, a following `lock_dir` on the same directory shall succeed.
 - [x] **NC-GYM-CARD-ENGINE-RUN-025** — `start` shall hold the lock on the run directory's file `lock` until it returns.
@@ -182,6 +183,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-033** — If `ingress.manifest` does not exist in the run directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
 - [x] **NC-GYM-CARD-ENGINE-RUN-034** — If `ingress.bin` does not exist in the run directory, then `start` shall refuse with `NC-E-INPUT-MISSING` (exit code 66).
 - [x] **NC-GYM-CARD-ENGINE-RUN-106** — `start` shall open `ingress.manifest` and then `ingress.bin` before it judges the content of either, so that a failure to open one of them, a directory at its path included, takes precedence over a manifest it would refuse.
+- [x] **NC-GYM-CARD-ENGINE-RUN-158** — If `ingress.manifest` or `ingress.bin`, symbolic links followed, is neither a regular file nor a directory, then `start` and `check_inputs` shall refuse with `CARD-E-FILE-KIND` (exit code 65) without opening it.
+- [x] **NC-GYM-CARD-ENGINE-RUN-159** — Where `ingress.bin` or `ingress.manifest` is a regular file with several names or is reached through a symbolic link, `check_inputs` shall accept it and `start` shall write the same images, egress and dead letters as over a directory that holds the same bytes under one name.
 - [x] **NC-GYM-CARD-ENGINE-RUN-035** — If the manifest reader of module `world` refuses the bytes of `ingress.manifest` as not following the grammar of `world-design.md` §6, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-187** — If the last line of `ingress.manifest` is not the line `identity` with the SHA-256 of all bytes before that line, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65), also in a directory in which no run has started.
 - [x] **NC-GYM-CARD-ENGINE-RUN-036** — If the rules version in `ingress.manifest` is neither 1 nor 2, then `start` shall refuse with `CARD-E-MANIFEST` (exit code 65).
@@ -193,8 +196,8 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-042** — If the last two records of `ingress.bin` do not have the `status_flag` values CHECKPOINT and END_OF_STREAM, in that order, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-107** — If `ingress.bin` matches its manifest and holds fewer than two records, then `start` shall refuse with `CARD-E-STREAM-END` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-043** — When the last two records of `ingress.bin` have the `status_flag` values CHECKPOINT and END_OF_STREAM but the host would reject the CHECKPOINT, `start` shall run the stream.
-- [x] **NC-GYM-CARD-ENGINE-RUN-044** — If a file operation during the start checks fails for a reason that no other start check names, then `start` shall refuse with `NC-E-IO` (exit code 74); a directory at the path of `ingress.manifest` or `ingress.bin` is such a failure.
-- [x] **NC-GYM-CARD-ENGINE-RUN-045** — If several start checks would fail, then `start` shall return the error of the first in this order: run directory, lock, partition, batch size, ring capacity, `stop_at_epoch`, opening `ingress.manifest`, opening `ingress.bin`, manifest content, length of `ingress.bin`, its SHA-256, end of the stream, savepoint images, `egress.bin`, `dlq.bin`, memory, threads.
+- [x] **NC-GYM-CARD-ENGINE-RUN-044** — If a file operation during the start checks fails for a reason that no other start check names, then `start` shall refuse with `NC-E-IO` (exit code 74); a directory at the path of `ingress.manifest`, `ingress.bin`, `lock`, `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin` or `dlq.bin`, and a symbolic link at `ingress.manifest` or `ingress.bin` that leads back to itself, is such a failure.
+- [x] **NC-GYM-CARD-ENGINE-RUN-045** — If several start checks would fail, then `start` shall return the error of the first in this order: run directory, kind of `lock`, lock, partition, batch size, ring capacity, `stop_at_epoch` of 0, kind and opening of `ingress.manifest`, kind and opening of `ingress.bin`, manifest content, length of `ingress.bin`, its SHA-256, end of the stream, kind of `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin` and `dlq.bin`, savepoint images, missing `egress.bin`, missing `dlq.bin`, the checks of the restore in the order of the table in `engine-design.md` §5.4, step 9, memory, threads.
 - [x] **NC-GYM-CARD-ENGINE-RUN-046** — When `start` refuses at a start check, every file that existed in the run directory shall have the bytes it had before the call.
 - [x] **NC-GYM-CARD-ENGINE-RUN-047** — When `start` refuses at a start check, it shall have created no file in the run directory other than `lock`.
 - [x] **NC-GYM-CARD-ENGINE-RUN-134** — `Options::validate` shall return, for any options, the error that `start` would return from its checks of partition, batch size, ring capacity and `stop_at_epoch`, in the order of `NC-GYM-CARD-ENGINE-RUN-045`, and otherwise success.
@@ -230,7 +233,12 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-156** — If the memory for the bytes of a savepoint image file cannot be allocated, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
 - [x] **NC-GYM-CARD-ENGINE-RUN-111** — If `seek` or `pull` of the given `Source` fails with an error other than `NC-E-INPUT-TRUNCATED` while `check_images` reads the barrier record of an image, then `check_images` shall refuse with `NC-E-IO` (exit code 74).
 - [x] **NC-GYM-CARD-ENGINE-RUN-063** — When every start check up to the end of the stream has passed, `start` shall apply `check_images` to the images `sp.a` and `sp.b` of the run directory.
-- [x] **NC-GYM-CARD-ENGINE-RUN-112** — If at least one savepoint image in the run directory is valid and step 8 of `start` finds no file at `egress.bin` or at `dlq.bin` after following symbolic links (a dangling link is a missing sink), then `start` shall refuse with `CARD-E-SINK-MISSING` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-160** — If `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin` or `dlq.bin` exists in the run directory and is neither a plain file nor a directory, or is a symbolic link, whatever it leads to, then `start` shall refuse with `CARD-E-FILE-KIND` (exit code 65), name the file and open none of the six.
+- [x] **NC-GYM-CARD-ENGINE-RUN-112** — If at least one savepoint image in the run directory is valid and `egress.bin` or `dlq.bin` does not exist, then `start` shall refuse with `CARD-E-SINK-MISSING` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-161** — If `egress.bin` or `dlq.bin` exists and cannot be opened for writing, then `start` shall refuse at a start check with `NC-E-IO` (exit code 74).
+- [x] **NC-GYM-CARD-ENGINE-RUN-162** — If `egress.bin` or `dlq.bin` holds fewer whole records than the newest valid savepoint image counts, then `start` shall refuse at a start check with `NC-E-SINK-SHORT` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-163** — If the ingress record before the `ingress_record_offset` of the newest valid savepoint image is not a CHECKPOINT that the engine takes for that of the image's epoch, then `start` shall refuse at a start check with `NC-E-INPUT-MISMATCH` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-164** — When `start` refuses at step 9 of `engine-design.md` §5.4 for another reason than a sink that cannot be opened, the error shall have the code name, the exit code and the message that the pipeline of `assemble` returns when it is run over the same files.
 
 ## Start: memory and threads
 
@@ -268,11 +276,11 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-071** — When no savepoint image file exists in the run directory, `start` shall run the stream from its first record, whatever files the directory holds beside those `engine-design.md` §5.3 names.
 - [x] **NC-GYM-CARD-ENGINE-RUN-124** — When a run that started without a savepoint image ends, `egress.bin` and `dlq.bin` shall hold only records that this run wrote, whatever they held before.
 - [x] **NC-GYM-CARD-ENGINE-RUN-072** — When the images in a run directory pass `check_images`, `start` shall resume from them also when the partition, batch size or ring capacity differs from that of the run that wrote them.
-- [x] **NC-GYM-CARD-ENGINE-RUN-073** — If savepoint image files exist in the run directory, none is valid and every other start check passes, then `start` shall return the engine's `NC-E-SAVEPOINT-INVALID` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-073** — If savepoint image files exist in the run directory, none is valid and every start check up to the missing sinks passes, then `start` shall refuse at a start check with `NC-E-SAVEPOINT-INVALID` (exit code 65).
 - [x] **NC-GYM-CARD-ENGINE-RUN-125** — When `start` returns `NC-E-SAVEPOINT-INVALID`, sink files that existed before the call shall have the bytes they had.
-- [x] **NC-GYM-CARD-ENGINE-RUN-074** — If two valid savepoint images in the run directory have the same epoch and both pass `check_images`, then `start` shall return the engine's `NC-E-INVARIANT` (exit code 70).
+- [x] **NC-GYM-CARD-ENGINE-RUN-074** — If two valid savepoint images in the run directory have the same epoch and both pass `check_images`, then `start` shall refuse at a start check with `NC-E-INVARIANT` (exit code 70).
 - [x] **NC-GYM-CARD-ENGINE-RUN-126** — If `Settlement` panics during a run, then `start` shall return the engine's `NC-E-INVARIANT` (exit code 70).
-- [x] **NC-GYM-CARD-ENGINE-RUN-127** — If the `stop_at_epoch` given to `start` is not 0 and not above the restored epoch, then `start` shall return the engine's `NC-E-USAGE` (exit code 64).
+- [x] **NC-GYM-CARD-ENGINE-RUN-127** — If the `stop_at_epoch` given to `start` is not 0 and not above the epoch of the newest valid savepoint image, then `start` shall refuse at a start check with `NC-E-USAGE` (exit code 64).
 
 ## Outcome: resume point
 
@@ -283,6 +291,11 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-128** — `Outcome::resume` shall describe the calls the engine made, also when the source returned by the caller's `Wrappers::source` changes, delays or repeats them.
 - [x] **NC-GYM-CARD-ENGINE-RUN-129** — `start` shall forward every call the engine makes on the source, `sidecar_offset` and `restore_sidecar` included, to the source returned by `Wrappers::source`, and return that source's result to the engine.
 - [x] **NC-GYM-CARD-ENGINE-RUN-079** — When the engine returns success, every field of `Outcome::report` shall equal the field of the engine's `RunReport`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-173** — If the restore of the pipeline of `assemble` would refuse the files of a run directory and every start check before step 9 passes, then `start` shall refuse at a start check, with no method of `Wrappers` called, no sink created and no byte of a file changed.
+- [x] **NC-GYM-CARD-ENGINE-RUN-165** — When `start` returns an outcome, `Outcome::written` shall hold for each sink the number of records committed in the savepoint image the engine resumed from, 0 on a fresh start, plus `records_out` of the report for egress and `records_dlq` for dead letters.
+- [x] **NC-GYM-CARD-ENGINE-RUN-175** — If, after the engine synced a sink in a run of `start`, the file of that sink is missing or its length in bytes is not exactly 128 times the records the engine left there at its restore plus those it has pushed since, then `start` shall return `CARD-E-CHANGED` (exit code 65), no `Outcome`, and shall write no byte of a savepoint image after that sync.
+- [x] **NC-GYM-CARD-ENGINE-RUN-176** — If, when the engine pushes records to a sink in a run of `start`, the file of that sink is missing or its length in bytes is not exactly 128 times the records the engine left there at its restore plus those it has pushed since, then `start` shall return `CARD-E-CHANGED` (exit code 65) and no `Outcome`, and shall append none of these records and write no byte of a savepoint image after that.
+- [x] **NC-GYM-CARD-ENGINE-RUN-166** — If the engine resumed from an epoch of which `check_images` had read no valid image in the same `start`, then `start` shall return `CARD-E-CHANGED` (exit code 65) and no `Outcome`.
 
 ## Outcome: verdict
 
@@ -305,6 +318,16 @@ Design: `engine-design.md`. Markers: `[x]` implemented, `[ ]` active gap, `[D]` 
 - [x] **NC-GYM-CARD-ENGINE-RUN-142** — `start` shall read for the end checks only the files that the checks to be made need: the savepoint images for `LastCommit`, `egress.bin` for `EgressRecords` and `dlq.bin` for `DeadLetters`.
 - [x] **NC-GYM-CARD-ENGINE-RUN-133** — `start` shall read images and sinks for the end checks from the files of the run directory, not through the values returned by the caller's `Wrappers`.
 - [x] **NC-GYM-CARD-ENGINE-RUN-093** — `start` shall write nothing to standard output or standard error, except what Rust's panic hook prints when an operator or the tick handler panics.
+
+## Files changed under a run
+
+- [x] **NC-GYM-CARD-ENGINE-RUN-167** — If the path given to `Begun::note` leads to no directory or to another than at `Begun::note` when `Begun::check` or `Begun::check_dir` is called, then that function shall return `CARD-E-CHANGED` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-168** — If `check_inputs` refuses the run directory and options when `Begun::check` is called, then `Begun::check` shall return its error, which for an `ingress.bin` whose bytes differ from the manifest's SHA-256 is `CARD-E-INGRESS-MISMATCH` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-169** — If `ingress.manifest` holds an acceptable manifest other than the one given to `Begun::note` when `Begun::check` is called, then `Begun::check` shall return `CARD-E-CHANGED` (exit code 65).
+- [x] **NC-GYM-CARD-ENGINE-RUN-170** — If `egress.bin` or `dlq.bin` is missing, or its length in bytes is not exactly 128 times the count given in `Written`, when `Begun::check` is called, then `Begun::check` shall return `CARD-E-CHANGED` (exit code 65) with a message that names the file, the length required and, where the file exists, the length found.
+- [x] **NC-GYM-CARD-ENGINE-RUN-174** — If several of the conditions of `NC-GYM-CARD-ENGINE-RUN-167` to `NC-GYM-CARD-ENGINE-RUN-170` hold, then `Begun::check` shall return the error of the first in this order: directory, `check_inputs`, manifest, `egress.bin`, `dlq.bin`.
+- [x] **NC-GYM-CARD-ENGINE-RUN-171** — When the directory, the ingress, the manifest and the lengths of both sinks are what `Begun::note` and `Written` say, `Begun::check` shall succeed.
+- [x] **NC-GYM-CARD-ENGINE-RUN-172** — `Begun::note`, `Begun::check` and `Begun::check_dir` shall create, change and remove no file.
 
 ## Errors of the engine
 

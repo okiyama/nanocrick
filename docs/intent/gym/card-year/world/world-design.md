@@ -391,7 +391,7 @@ The *requested* manifest is, for `generate`, one of kind `well-formed` with the 
 3. The target directory, by the table above.
 4. What needs the whole world or the whole base: the pre-pass (§4.4) (64), or the structure of the base (65) and then the choice of targets (64) (§8.1, §8.2).
 
-No file or directory is created, changed or removed before every check has passed.
+Neither function creates, changes or removes a file or a directory before every check has passed. A command that calls one may have made the directory and its lock file before; which refusals come before that is in `../proof/proof-design.md` §2.
 
 **Inputs.** A base or input file that a function must read and that does not exist is exit 66; one that exists and cannot be read is 74. A manifest that stands in the target directory without its `ingress.bin` is not a missing input but a damaged stream, hence the 65 in the table.
 

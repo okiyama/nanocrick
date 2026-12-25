@@ -506,6 +506,8 @@ fn a_tick_handler_that_counts_in_memory_is_caught() {
     assert!(!run.end.failed.is_empty());
     // With a second kill it is caught at once, by the header of the survivor.
     toy.predicted = vec![2, 3, 3];
+    // A kill run would refuse the file `toy.tsv`, which no run of the card year makes.
+    std::fs::remove_dir_all(toy.dir()).unwrap();
     let run = toy.plans(&["Source:3:60:-", "Source:14:80:-", "Source:14:81:-"]);
     assert_eq!(evaluated(&run, assertion::SURVIVOR_HEADER), (2, 1), "{:?}", run.assertions);
     assert_eq!(toy.killed_lives(), 2, "no life after the failed check");
@@ -683,7 +685,7 @@ fn a_passed_run_keeps_its_evidence_files_alone_and_changes_nothing_outside_its_d
     let mut toy = Toy::new("files", &SURVIVORS);
     let stream = toy.stream.clone();
     std::fs::create_dir_all(toy.dir().join("reference")).unwrap();
-    std::fs::write(toy.dir().join("left-over"), "from an earlier run").unwrap();
+    std::fs::write(rundir::life_path(&toy.dir(), 77), "from an earlier run").unwrap();
     std::fs::write(stream.join(files::EGRESS), "a finished run's egress").unwrap();
     let outside = || {
         let mut found: Vec<PathBuf> = std::fs::read_dir(&stream).unwrap().map(|e| e.unwrap().path()).collect();

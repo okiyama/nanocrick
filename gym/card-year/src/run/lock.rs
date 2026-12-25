@@ -2,7 +2,7 @@
 //! The lock on a run directory (`engine-design.md` §5.4, *The lock*).
 
 use super::error::{refusal, LOCKED};
-use super::files;
+use super::{files, kind};
 use nanocrick::NcError;
 use std::fs::{File, TryLockError};
 use std::io::{self, ErrorKind};
@@ -26,10 +26,11 @@ struct Locked(File);
 
 /// Step 1 of a start: the directory test and the two locks, without waiting (§5.4; RUN-020 to RUN-024, RUN-027,
 /// RUN-101 to RUN-105, RUN-150 to RUN-152).
-// @spec NC-GYM-CARD-ENGINE-RUN-020, NC-GYM-CARD-ENGINE-RUN-022, NC-GYM-CARD-ENGINE-RUN-023, NC-GYM-CARD-ENGINE-RUN-024, NC-GYM-CARD-ENGINE-RUN-027, NC-GYM-CARD-ENGINE-RUN-101, NC-GYM-CARD-ENGINE-RUN-102, NC-GYM-CARD-ENGINE-RUN-103, NC-GYM-CARD-ENGINE-RUN-105, NC-GYM-CARD-ENGINE-RUN-150, NC-GYM-CARD-ENGINE-RUN-151, NC-GYM-CARD-ENGINE-RUN-152
+// @spec NC-GYM-CARD-ENGINE-RUN-020, NC-GYM-CARD-ENGINE-RUN-022, NC-GYM-CARD-ENGINE-RUN-023, NC-GYM-CARD-ENGINE-RUN-024, NC-GYM-CARD-ENGINE-RUN-027, NC-GYM-CARD-ENGINE-RUN-101, NC-GYM-CARD-ENGINE-RUN-102, NC-GYM-CARD-ENGINE-RUN-103, NC-GYM-CARD-ENGINE-RUN-105, NC-GYM-CARD-ENGINE-RUN-150, NC-GYM-CARD-ENGINE-RUN-151, NC-GYM-CARD-ENGINE-RUN-152, NC-GYM-CARD-ENGINE-RUN-157
 pub fn lock_dir(dir: &Path) -> Result<DirLock, NcError> {
     require_dir(dir)?;
     let path = dir.join(files::LOCK);
+    kind::plain(&path)?;
     let opened = File::options().read(true).write(true).create(true).truncate(false).open(&path);
     let _file = Locked::take(opened, &path)?;
     let _dir = Locked::take(File::open(dir), dir)?;

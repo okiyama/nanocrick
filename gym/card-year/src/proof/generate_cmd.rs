@@ -6,8 +6,9 @@ use super::check::io_error;
 use super::common::{code, hex, print};
 use super::fixtures::{self, Fixture};
 use super::{rundir, CommandEnd, ProofError};
-use crate::run::files;
-use crate::world::{self, mutate::read_base, Manifest, WorldParams};
+use crate::run::{files, kind};
+use crate::world::purchases::largest_count;
+use crate::world::{self, mutate::read_base, Manifest, OracleModel, WorldParams};
 use nanocrick::NcError;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -28,6 +29,29 @@ pub(super) fn validate(world: &WorldChoice) -> Result<(), ProofError> {
         WorldChoice::Unspecified => Ok(()),
         WorldChoice::Params { params, .. } => Ok(params.validate()?),
         WorldChoice::Fixture(name) => Ok(fixture(name)?.params.validate()?),
+    }
+}
+
+/// Whether the stream of a choice still has to be made in `dir`, and could be: the oracle takes its parameters (70), and
+/// the approval slots hold its purchases (64). Touches no file; the generator makes the same checks again
+/// (§2; PROOF-980). Returns whether it has to be made.
+// @spec NC-GYM-CARD-PROOF-980
+pub(super) fn makeable(world: &WorldChoice, dir: &Path) -> Result<bool, ProofError> {
+    if kind::entry(&dir.join(files::MANIFEST))?.is_some() {
+        return Ok(false);
+    }
+    let params = params(world)?;
+    OracleModel::new(&params)?;
+    params.check_approvals(largest_count(&params))?;
+    Ok(true)
+}
+
+/// The parameters of the world, or of the base of a mutated fixture.
+pub(super) fn params(world: &WorldChoice) -> Result<WorldParams, ProofError> {
+    match world {
+        WorldChoice::Unspecified => Ok(WorldParams::slice()),
+        WorldChoice::Params { params, .. } => Ok(params.clone()),
+        WorldChoice::Fixture(name) => Ok(fixture(name)?.params),
     }
 }
 
@@ -104,6 +128,7 @@ fn describe(dir: &Path, manifest: &Manifest) -> String {
 pub fn generate(args: &GenerateArgs, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     validate(&args.world)?;
     let dir = args.dir.clone().map_or_else(|| default_dir(&args.world), Ok)?;
+    makeable(&args.world, &dir)?;
     let _lock = open_dir(&dir)?;
     if let Some(result) = result_without_manifest(&dir)? {
         return Err(stream_lost(&dir, result));

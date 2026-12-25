@@ -4,7 +4,7 @@
 use super::error::{refusal, INGRESS_MISMATCH, MANIFEST, STREAM_END};
 use super::files::{self, RECORD_BYTES};
 use super::lock::require_dir;
-use super::Options;
+use super::{kind, Options};
 use crate::wire::RULES_VERSIONS;
 use crate::world::{manifest::stated_lines, Manifest};
 use nanocrick::abi::status::{CHECKPOINT, END_OF_STREAM};
@@ -53,18 +53,11 @@ fn unknown_version(version: impl std::fmt::Display) -> String {
     format!("rules_version is {version}, this program follows {} to {}", RULES_VERSIONS.start(), RULES_VERSIONS.end())
 }
 
-/// Opens an input file. A directory opens on Linux and fails at the first read; here it fails to open, so that
-/// it is reported at step 3 (RUN-044, RUN-106).
+/// Opens an input file once it is known to be a regular one: a FIFO would wait for its other end, and a directory opens
+/// on Linux and fails at the first read, where it is to be reported at step 3 (RUN-044, RUN-106, RUN-158).
 fn open_input(path: &Path) -> Result<File, NcError> {
-    let io = |e| NcError::io(path.display(), e);
-    let file = File::open(path).map_err(|e| match e.kind() {
-        ErrorKind::NotFound => NcError::new("NC-E-INPUT-MISSING", format!("{}: {e}", path.display())),
-        _ => io(e),
-    })?;
-    if file.metadata().map_err(io)?.is_dir() {
-        return Err(io(ErrorKind::IsADirectory.into()));
-    }
-    Ok(file)
+    kind::input(path)?;
+    File::open(path).map_err(|e| NcError::io(path.display(), e))
 }
 
 /// The part of step 4 that the world leaf's reader leaves to a program: the rules version, then the lines

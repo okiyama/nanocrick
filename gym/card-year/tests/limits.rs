@@ -152,6 +152,11 @@ fn a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks() 
     let run = [&["run", "--dir", "d"][..], &BIG_BATCH].concat();
     shell(&at, LITTLE_MEMORY, &run, "").refused(MEMORY, &[BIG_BATCH_BYTES]);
     assert!(tree(&at.join("d")) == before, "a refused resume changed the directory");
+    // What the restore would refuse comes before the memory, and a missing sink before that.
+    std::fs::write(at.join("d/egress.bin"), b"").unwrap();
+    let ended = shell(&at, LITTLE_MEMORY, &run, "");
+    assert_eq!(ended.code, Some(65), "{ended:?}");
+    assert!(ended.err.contains("NC-E-SINK-SHORT"), "{ended:?}");
     std::fs::remove_file(at.join("d/dlq.bin")).unwrap();
     let ended = shell(&at, LITTLE_MEMORY, &run, "");
     assert_eq!(ended.code, Some(65), "{ended:?}");

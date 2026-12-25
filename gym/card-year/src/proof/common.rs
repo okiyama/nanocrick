@@ -39,12 +39,14 @@ pub mod code {
     pub const LOCKED: &str = "CARD-E-LOCKED";
     /// The flags ask for another stream than the manifest's; exit 65.
     pub const STREAM_DIFFERS: &str = "CARD-E-STREAM-DIFFERS";
-    /// A savepoint image or an `epoch` line exists and no manifest; exit 65.
+    /// A result of a run exists and no manifest; exit 65.
     pub const STREAM_LOST: &str = "CARD-E-STREAM-LOST";
     /// `epochs.tsv` does not begin with `format 1`; exit 65.
     pub const EVIDENCE: &str = "CARD-E-EVIDENCE";
     /// An `epoch` line exists and no savepoint image; exit 65.
     pub const IMAGES_LOST: &str = "CARD-E-IMAGES-LOST";
+    /// `--fresh` would have to remove something no command of this program makes; exit 65.
+    pub const FOREIGN_FILE: &str = "CARD-E-FOREIGN-FILE";
 }
 
 impl std::fmt::Display for ProofError {

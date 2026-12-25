@@ -247,7 +247,7 @@ where
     T: TickHandler,
     F: FnOnce(Settlement) -> Result<T, NcError>;
 
-/// Steps 9 and 10 of §5.4: whether the memory and the threads of a run can be had.
+/// Steps 10 and 11 of §5.4: whether the memory and the threads of a run can be had.
 pub fn check_limits(slot_count: u64, topology: &Topology) -> Result<(), NcError>;
 
 /// What the image check found. A failed check is an error.
@@ -311,7 +311,25 @@ pub struct Expected {
 pub struct Outcome {
     pub report: RunReport,
     pub resume: ResumePoint,
+    pub written: Written,
     pub verdict: Verdict,
+}
+
+/// The records each sink holds by the engine's count: those committed at the resume point and those of this run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Written {
+    pub egress: u64,
+    pub dead_letters: u64,
+}
+
+/// A run directory as a command found it, for the comparison at the command's end (§5.5).
+#[derive(Clone, Debug)]
+pub struct Begun { /* the path, the directory's identity, the manifest */ }
+
+impl Begun {
+    pub fn note(dir: &Path, manifest: &Manifest) -> Result<Begun, NcError>;
+    pub fn check(&self, options: &Options, written: &Written) -> Result<(), NcError>;
+    pub fn check_dir(&self) -> Result<(), NcError>;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -363,8 +381,9 @@ pub fn start<W: Wrappers>(
 | `lock_dir` | Step 1 of §5.4: the directory test and the two locks |
 | `Options::validate` | Step 2 of §5.4 on the options alone. It needs no directory |
 | `check_inputs` | Steps 2 to 6 of §5.4, in that order, without the lock. It returns the manifest it has parsed |
-| `check_limits` | Steps 9 and 10 of §5.4 for a slot count and a `Topology`. It reads and changes no file. It lies in the module `limits` |
+| `check_limits` | Steps 10 and 11 of §5.4 for a slot count and a `Topology`. It reads and changes no file. It lies in the module `limits` |
 | `start` | Runs a run directory: lock, start checks, the caller's wrappers, `assemble`, sinks, the run, the end checks |
+| `Begun::note`, `Begun::check`, `Begun::check_dir` | Note a run directory before `start`, and compare it afterwards with what was noted and with what the engine wrote (§5.5) |
 
 **The run constants have one source.** `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C` and `RUN_TAG` come only from the `Manifest`. No function takes them separately, so a run cannot decide under constants its manifest does not name. `C` is always derived from the dates (`rules-design.md` §2.1), and `slot_count` from the parameters. The manifest's own lines `statements_per_account` and `slot_count` are only compared with them, by `start` in step 4. The world leaf's reader refuses a parameter outside its accepted range, so a parsed `Manifest` holds none. The rules version is the exception: the reader accepts any number there, and `run_constants` refuses one this program has no rules for. `assemble` checks no parameter itself. It calls `run_constants` first and returns its refusal, before it calls the tick function and before the pipeline builder looks at the options, so an unknown rules version is reported ahead of a bad partition. `check_images` does the same before it looks for an image file.
 
@@ -477,27 +496,37 @@ The sinks stay beside the savepoint. `FileSink` never syncs its parent directory
 
 ### 5.4 Start and resume
 
-A start and a resume are the same call. `start` performs these steps in order, and the first failure decides the code name, the exit code and the message. A failure at any of them ends the start before a wrapper is called or the engine is given anything, and leaves every file as it was; the one file a refused start may add is an empty `lock`.
+A start and a resume are the same call. `start` performs these steps in order, and the first failure decides the code name, the exit code and the message. A failure at any of them ends the start before a wrapper is called or the engine is given anything, and leaves every file as it was; the one file a refused start may add is an empty `lock`. This covers every refusal that follows from what the directory holds, those that the engine would make during its restore included (step 9).
 
 | Step | Check | Code name (§5.6) |
 |---|---|---|
 | 1 | The run directory exists and is a directory | `NC-E-INPUT-MISSING` |
+| | The file `lock`, where it exists, is a plain file (below) | `CARD-E-FILE-KIND` |
 | | The locks on the file `lock` and on the directory itself are obtained | `CARD-E-LOCKED` |
 | 2 | The options are in range, in this order: a partition of the three operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
-| 3 | `ingress.manifest`, then `ingress.bin`, can be opened | `NC-E-INPUT-MISSING` when not found |
+| 3 | `ingress.manifest`, then `ingress.bin`, is a regular file and can be opened | `NC-E-INPUT-MISSING` when not found, `CARD-E-FILE-KIND` when no regular file |
 | 4 | The world leaf's reader accepts the manifest; its rules version is 1 or 2; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
 | 5 | The length and SHA-256 of `ingress.bin` equal the manifest's | `CARD-E-INGRESS-MISMATCH` |
 | 6 | `ingress.bin` is a whole number of records, at least two, and the `status_flag`s of the last two are CHECKPOINT and END_OF_STREAM | `CARD-E-STREAM-END` |
-| 7 | Every valid savepoint image belongs to this run (below) | `CARD-E-IMAGE-FOREIGN` or `CARD-E-IMAGE-UNTAGGED` |
-| 8 | When at least one image is valid, `egress.bin` and `dlq.bin` exist, symbolic links followed | `CARD-E-SINK-MISSING` |
-| 9 | The memory the run needs can be reserved (below) | `CARD-E-MEMORY` |
-| 10 | The threads the run needs can be started (below) | `CARD-E-THREADS` |
+| 7 | Each of `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin` and `dlq.bin` that exists is a plain file (below) | `CARD-E-FILE-KIND` |
+| | Every valid savepoint image belongs to this run (below) | `CARD-E-IMAGE-FOREIGN` or `CARD-E-IMAGE-UNTAGGED` |
+| 8 | When at least one image is valid, `egress.bin` and `dlq.bin` exist | `CARD-E-SINK-MISSING` |
+| 9 | The engine's restore will succeed (below) | the engine's |
+| 10 | The memory the run needs can be reserved (below) | `CARD-E-MEMORY` |
+| 11 | The threads the run needs can be started (below) | `CARD-E-THREADS` |
 
 A file operation that fails at any step for another reason than those in the table ends the start with `NC-E-IO`. A directory at the path of `ingress.manifest` or `ingress.bin` is a failure to open that file: it gives `NC-E-IO` at step 3, before the manifest is judged.
 
+**Plain files.** The engine opens files by their names, and a name can stand for something other than a file of this run. A FIFO without a writer holds the program for ever; a symbolic link or a second name leads its writes into a file that belongs to something else, the ingress for example. So every file is judged by its kind before it is opened:
+
+- A file that a run only reads, `ingress.manifest` and `ingress.bin`, must be a regular file once symbolic links are followed. It may have more names than one: the kill runs and `compare` of the proof leaf share the ingress by a hard link.
+- A file that a run writes, `lock` and the six of step 7, must itself be a regular file, not a symbolic link, dangling or not, and must have no second name. Such a file is called *plain*.
+
+Anything else is refused with `CARD-E-FILE-KIND`, and the message names the file and what is wrong with it. A symbolic link at the name of a written file is refused whatever it leads to: a file, a directory, nothing or itself. A directory at one of these names, and a path that cannot be looked at, is a failed file operation and gives `NC-E-IO`; so does a link at the name of an input that leads back to itself, because there links are followed. A file that is replaced between this check and its opening is not caught.
+
 **One directory from beginning to end.** The path a caller gives may lead through symbolic links, and a link can be turned to another directory at any time. `start` therefore resolves the path once, before it takes the lock, and reaches every file through the resolved path: the lock, the inputs, the images, the sinks and the files of the end checks. A link turned later changes nothing for this run. A path that cannot be resolved because nothing stands there gives the error of step 1.
 
-**What the start checks hold for.** They hold for a run directory that no other program changes while `start` holds its lock. The lock is advisory: it keeps out every program that takes it, which is every `start` and every caller of `lock_dir`, and no other. The checks look at files that are opened again afterwards. `start` hashes `ingress.bin` in step 5 and opens it by its path once more for the run; the engine opens the images by their path when it restores. A program that puts another stream or other images in their place between the check and that second opening has its files used unchecked, and one that renames the directory itself takes the resolved path away from under the run. No check finds this at the start. The digest of the finished run, compared with that of a clean run, shows a wrong result.
+**What the start checks hold for.** They hold for a run directory that no other program changes while `start` holds its lock. The lock is advisory: it keeps out every program that takes it, which is every `start` and every caller of `lock_dir`, and no other. The checks look at files that are opened again afterwards. `start` hashes `ingress.bin` in step 5 and opens it by its path once more for the run; the engine opens the images by their path when it restores. A program that puts another stream or other images in their place between the check and that second opening has its files used unchecked, and one that renames the directory itself takes the resolved path away from under the run. No check finds this at the start. `Begun::check` finds part of it at the end (§5.5), and the digest of the finished run, compared with that of a clean run, shows a wrong result.
 
 **The input checks (steps 2 to 6).** `start` makes step 2 with `Options::validate` and steps 2 to 6 with `check_inputs`, so a command that calls either gets the code name, the exit code and the order of `start`. `check_inputs` does not depend on the lock: it only reads, and it answers also while a run holds the directory. A caller that acts on the answer, by removing files for example, takes the lock first with `lock_dir`. Called without step 1, `check_inputs` meets a path that does not exist or is no directory at step 3, after the options, and gives it the same error as step 1. `start` repeats the checks whatever its caller has checked before.
 
@@ -518,13 +547,26 @@ A failure of 1, 2 or 3, or a tag other than `RUN_TAG` and 0, is `CARD-E-IMAGE-FO
 
 The memory for an image file is reserved before the file is read. A file larger than the memory that can be had, a damaged length for example, ends the check with `NC-E-IO` and not the process.
 
-Judging both images leaves nothing unjudged for the engine to fall back on. An image file that is not valid is not judged. When files exist and none is valid, the check passes with `Images::Invalid` and the engine refuses (`NC-E-SAVEPOINT-INVALID`, exit 65). Two valid images of one epoch that both pass are refused by the engine as well (`NC-E-INVARIANT`, exit 70). In both refusals it leaves the records in the sinks as they were.
+Judging both images leaves nothing unjudged for the engine to fall back on. An image file that is not valid is not judged. When files exist and none is valid, the check passes with `Images::Invalid`, and step 9 refuses. So it does for two valid images of one epoch that both pass.
 
 **An untagged image is refused.** `run_tag` is 0 in an image committed before settlement handled any TICK. Nothing in it shows which stream it came from: another stream, even one with other parameters and the same `slot_count`, could be continued on it, and the next TICK would label the mixture as this run's. The message says that the directory must be started over from the first record. The error has a code name of its own, so that a command can recognise it and say how. The consequence is that a stream that commits before its first TICK cannot be resumed while such an image exists, even beside a newer one that carries the tag. No well-formed stream does this.
 
-**The sinks.** A valid image counts records in both sinks. When one of the files is gone, those records are lost, and an empty file in its place would hide it; step 8 refuses. For step 8 a sink exists when a file is found after following symbolic links, so a dangling link is a missing sink. A file that exists and is too short is the engine's to refuse (`NC-E-SINK-SHORT`). After `assemble` has returned and before the run, `start` calls `create_sinks` with `FsStorage`. It creates what is missing, which happens only when no image is valid, and syncs the directory, so the sinks' names are durable before a savepoint counts their records. `create_sinks` asks the `exists` of its `Storage`, which does not follow symbolic links, so to it a dangling link is something that exists, and it leaves the link as it is. It works through a `Storage`, so a recording one can test it and a modelled file system can use it. A failure there ends the start with `NC-E-IO`; an empty sink that was already created stays and harms nothing. What a power cut can still do is listed as not closed in `../proof/proof-design.md` §13.2.
+**The restore (step 9).** The engine refuses some directories by itself, but only when it runs. By then the caller's wrappers have been called, which may open files of their own, missing sinks have been created, and the engine may have cut one sink before it fails at the other. `start` therefore makes these refusals before all that, with the code name, exit code and message the bare engine gives for the same directory. The order is that of the table; it is the engine's but for a sink that cannot be opened, which the engine finds only after it has compared both lengths:
 
-**Memory and threads (steps 9 and 10).** Rust's reaction to a failed allocation is to abort the process, and the engine starts its stage threads with a call that panics when the system refuses one. Neither leaves a code name. `check_limits` therefore asks for both beforehand through calls that can be refused, `Vec::try_reserve_exact` and `std::thread::Builder`. It needs only the slot count and the `Topology`, so a command can also make it before it generates a stream (`../proof/proof-design.md` §2.2).
+| Refusal | Code name |
+|---|---|
+| An image file exists and none is valid | `NC-E-SAVEPOINT-INVALID` |
+| Both images are valid and of one epoch | `NC-E-INVARIANT` |
+| The record before the offset of the newest valid image is not the CHECKPOINT of its epoch | `NC-E-INPUT-MISMATCH` |
+| `egress.bin` or `dlq.bin` exists and cannot be opened for writing | `NC-E-IO` |
+| `egress.bin` or `dlq.bin` holds fewer records than the newest valid image counts | `NC-E-SINK-SHORT` |
+| `stop_at_epoch` is not above the epoch of the newest valid image | `NC-E-USAGE` |
+
+The third and the fifth are made by the engine's own functions, `restore::check_ingress` over the ingress and `restore::prepare_sinks` over sinks that report the length of the files and cut nothing. An image file that cannot be written is not looked for: a run needs to write it only when it commits, and fails there with `NC-E-IO`, as for a full disk.
+
+**The sinks.** A valid image counts records in both sinks. When one of the files is gone, those records are lost, and an empty file in its place would hide it; step 8 refuses. A symbolic link in the place of a sink has been refused at step 7. After `assemble` has returned and before the run, `start` calls `create_sinks` with `FsStorage`. It creates what is missing, which happens only when no image is valid, and syncs the directory, so the sinks' names are durable before a savepoint counts their records. `create_sinks` asks the `exists` of its `Storage`, which does not follow symbolic links, so to it a dangling link is something that exists, and it leaves the link as it is. It works through a `Storage`, so a recording one can test it and a modelled file system can use it. A failure there ends the start with `NC-E-IO`; an empty sink that was already created stays and harms nothing. What a power cut can still do is listed as not closed in `../proof/proof-design.md` §13.2.
+
+**Memory and threads (steps 10 and 11).** Rust's reaction to a failed allocation is to abort the process, and the engine starts its stage threads with a call that panics when the system refuses one. Neither leaves a code name. `check_limits` therefore asks for both beforehand through calls that can be refused, `Vec::try_reserve_exact` and `std::thread::Builder`. It needs only the slot count and the `Topology`, so a command can also make it before it generates a stream (`../proof/proof-design.md` §2.2).
 
 - *Memory.* `T` is the bytes of the slot table, 64 for each slot rounded up to a multiple of 4,096, and `L` the 32 bytes for each begun 1,024 slots, rounded up in the same way. `S` is the number of stages, 1 without a partition; `B` the batch size, 4,096 when none is given; `Q` the ring capacity, 1,024 when none is given. The check asks for the greater of
 
@@ -560,11 +602,29 @@ When the engine returns success, `start` returns an `Outcome`: the engine's `Run
 | `RecordsRead` | The first record processed plus `records_in`, which counts control records and dead letters too, equals the number of records in `ingress.bin`. An accepted END_OF_STREAM in the middle of a stream fails this; the engine alone returns success and never reads the rest |
 | `LastCommit` | `ingress_record_offset` of the newest valid image, the valid one with the greater epoch, equals the number of records less one, so the last commit covers everything before the final END_OF_STREAM. Without a valid image the check fails with `NoImage` as the value found |
 
-For a run given `stop_at_epoch` `e` only `Stop` is made of these three. It requires `StopAtEpoch(g)` with `g >= e`, and a failure names `StopAtEpoch(e)` as the value required. In a well-formed stream `g = e`. The engine itself refuses an `e` that is not above the restored epoch (`NC-E-USAGE`, exit 64). It does so after its restore, which has by then cut the sinks back to the committed records.
+For a run given `stop_at_epoch` `e` only `Stop` is made of these three. It requires `StopAtEpoch(g)` with `g >= e`, and a failure names `StopAtEpoch(e)` as the value required. In a well-formed stream `g = e`. An `e` that is not above the restored epoch has been refused at step 9 of the start.
 
 **Checks against expected values.** The caller may pass the last epoch, the number of egress records and the number of dead letters it expects. `LastEpoch` compares with `last_epoch` of the report, which is the restored epoch when the run committed nothing. `EgressRecords` and `DeadLetters` compare with the number of records in the sink file at the end. They apply to every run, and a value not given is not checked. Which values to expect, and from what source, is the proof leaf's decision.
 
 The end checks read the plain files, never the caller's wrapped seams, and only the files that a check to be made needs: the images for `LastCommit`, `egress.bin` for `EgressRecords`, `dlq.bin` for `DeadLetters`. When such a read fails, `start` returns the error `NC-E-IO` and no outcome, because a check that could not be made is neither a pass nor a failure. An image file that does not exist is no failed read.
+
+**What the engine wrote.** `Outcome::written` says how many records each sink holds by the engine's own count: the offset in the image the run resumed from, 0 for a fresh start, plus `records_out` for egress and `records_dlq` for the dead letters. `start` takes the offsets from the images step 7 has read. A run that resumed from an epoch that neither of them held shows that the images were exchanged after the check, and `start` ends with `CARD-E-CHANGED`.
+
+**Sinks changed under a run.** Records of a run that stand behind foreign bytes are lost to it: the restore cuts a sink to a length and cannot see what lies before. So `start` compares each sink's file with what the engine put there, every time the engine syncs the sink and every time before it pushes records. The file must be exactly `128` times as many bytes long as the engine left there at its restore and has pushed since; otherwise, or when the file is gone, the run ends with `CARD-E-CHANGED`.
+
+- *At a sync*, which comes before every commit and once more at the end of the stream, the run ends before that commit writes anything. So every image counts records of a sink that had the right length when it was made, and bytes added after that stand behind the count, where the next restore cuts them off.
+- *Before a push*, the run ends before the records are appended. A sink that was cut below the count of the last image is therefore never filled up again by the run. It stays too short, and the next start refuses it with `NC-E-SINK-SHORT`. Without this comparison, a run that died between such a push and its next commit would leave a file that is long enough and holds shifted records.
+
+A change that falls between the comparison and the write of the same push is not found when the run dies before its next sync. The comparison stands outside the caller's wrapper, so a wrapper of a sink must have written the records when its `push` returns. It costs one look at the file's length for each push and each sync. `assemble` alone does not make it.
+
+**Files changed under a run.** The lock does not keep out a program that does not take it, and such a program can change a file while the run is alive. A command that states a result calls `Begun::note` before `start` and `Begun::check` when it has read the files for the last time. The check requires, in this order:
+
+1. the path of the run directory leads to the directory it led to at the beginning, not to another or to none (`CARD-E-CHANGED`);
+2. `check_inputs` still succeeds, so `ingress.bin` has the length and SHA-256 its manifest states; otherwise its error, for the ingress `CARD-E-INGRESS-MISMATCH`;
+3. the manifest is the one the run began with (`CARD-E-CHANGED`);
+4. `egress.bin` and `dlq.bin` exist and are each exactly `128` times as many bytes long as `Outcome::written` counts, a partial record included (`CARD-E-CHANGED`).
+
+It is an error and not an entry in the verdict: it says nothing about the run, only that the files are no longer what the run read and wrote. The savepoint images are not looked at here; a command that reads one compares it with the last commit of its run (`../proof/proof-design.md` §2.2, step 5). `Begun::check_dir` is the first comparison alone, for a caller that wants to write into the directory after a refusal. The check costs one more sequential read of the ingress. It promises nothing about a writer that acts after it, one that puts back what it changed, or one that changes bytes of a sink and keeps its length; the last is N2 of `../proof/proof-design.md` §10.
 
 **An epoch number that jumps ahead.** The host accepts a CHECKPOINT with any `sequence_id` above the last one, provided its CRC is valid or absent. After a jump, to 2^63 for example, every later CHECKPOINT is dead-lettered with reason 9 (`rules-design.md` §3.3) and nothing is committed again, while the engine returns success. The outputs stay right; what is lost is durability for the rest of the stream, on every restart. This leaf does not prevent it. `LastCommit` fails when a CHECKPOINT follows the jump, and the expected last epoch exposes the jump in every case.
 
@@ -584,10 +644,12 @@ Every function of §5.1 reports errors as the engine's `NcError`, which carries 
 | `CARD-E-IMAGE-FOREIGN` | 65 | A valid savepoint image belongs to another run |
 | `CARD-E-IMAGE-UNTAGGED` | 65 | A valid savepoint image does not show which run it belongs to |
 | `CARD-E-SINK-MISSING` | 65 | A sink file is gone whose records a valid image counts |
+| `CARD-E-FILE-KIND` | 65 | A file of the run directory is no regular file, or one that a run writes is a symbolic link or has a second name |
+| `CARD-E-CHANGED` | 65 | The run directory, its manifest or the length of a sink is no longer what the run found or wrote, or the engine resumed from an image the start checks had not read. `start` gives it at a push to a sink or a sync of one, `Begun::check` at the end |
 | `CARD-E-MEMORY` | 74 | The memory the run needs cannot be reserved |
 | `CARD-E-THREADS` | 74 | A thread the run needs cannot be started |
 
-An error of the engine is returned as it is, for example `NC-E-SAVEPOINT-INVALID` and `NC-E-SINK-SHORT` (65), `NC-E-INVARIANT` (70) or `NC-E-PARTITION` (78). The last can come only from a direct call of `assemble`, which leaves the options to the pipeline builder; `start` has refused them with `NC-E-USAGE` before. An error of a caller's wrapper is returned as it is too.
+The refusals of step 9 have the engine's names. An error of the engine itself is returned as it is, for example `NC-E-INVARIANT` (70) or `NC-E-PARTITION` (78). The last can come only from a direct call of `assemble`, which leaves the options to the pipeline builder; `start` has refused them with `NC-E-USAGE` before. An error of a caller's wrapper is returned as it is too.
 
 The exit code of a command, including what a failed verdict gives, is defined in `../proof/proof-design.md` §2.
 
@@ -605,7 +667,7 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | Handler purity (`NC-CORE-RT-083`) | §4.2 |
 | No new pull before the records of the last one are handed on (`NC-CORE-RT-084`) | which noted slots a TICK may forget (§4.1) |
 | End of input never commits (`NC-CORE-STATE-024`) | the check on the stream's end (§5.4) |
-| No valid image is refused with the sinks untouched (`NC-CORE-STATE-032`, `NC-CORE-STATE-076`) | step 7 leaves that refusal to the engine |
+| No valid image is refused with the sinks untouched (`NC-CORE-STATE-032`, `NC-CORE-STATE-076`); the checks and messages of the restore (`NC-CORE-STATE-036`, `NC-CORE-STATE-037`) | step 9 makes the same refusals before anything is opened |
 | Restore under any partition, batch size and ring capacity (`NC-CORE-RT-070`, `NC-CORE-STATE-069`) | a killed run may resume in another topology |
 | Restore accepts unclaimed bytes as they are (`NC-CORE-STATE-070`) | an operator can later claim `40..48` |
 
@@ -652,8 +714,14 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Untagged image** | Refused; the message names the recovery | Accepted on the other checks; verified by replaying the ingress prefix and comparing the state root; discarded automatically | Accepting it allows a stream to continue on another's accounts and be relabelled as its own. The replay is the strongest check and needs a second pipeline inside the start path; it is the candidate if streams that commit before their first TICK come to matter. Discarding deletes files on a guess. |
 | **Image of epoch 0** | Foreign | Untagged; left to the engine; a code name of its own | No run of this program commits epoch 0, so its origin is not in doubt: it is not this run. The engine resumes from it without looking at the barrier record. |
 | **One image unreadable, the other foreign** | The failed read decides | The foreign image decides; the first file in order decides | Both files are read before either is judged, so the answer does not depend on which file is which. |
-| **A sink file missing beside a valid image** | Refused | Created empty, leaving the refusal to the engine's length check | The engine refuses only when the image counts at least one record in it, and by then the new file hides that one was lost. |
-| **When a sink exists** | When a file is found after following symbolic links | Asking the storage's `exists`, which does not follow links | A dangling link would count as a sink. `start` would go on, and the sink would be created empty behind the link. |
+| **A sink file missing beside a valid image** | Refused | Created empty, leaving the refusal to the length check | That check refuses only when the image counts at least one record in it, and by then the new file hides that one was lost. |
+| **A file that a run writes is a link or has a second name** | Refused before it is opened | Following the link, for sinks kept on another disk; replacing the name by a new file | What is written there would land in a file the run does not own, and with the ingress behind the name the stream is lost. Replacing the name would unlink something the user placed there on purpose. |
+| **An input with several names** | Accepted | Refused like an output | A run does not write it, and the kill runs and `compare` share one ingress by hard links. |
+| **A directory where a file should be** | `NC-E-IO`, like any failed opening | `CARD-E-FILE-KIND` | The system itself refuses it with a message that says what it is. `CARD-E-FILE-KIND` is for what the system would open. |
+| **Refusals the engine makes in its restore** | Made by `start` as well, before the wrappers | Left to the engine; a wrapper that opens its files later | The engine speaks only after files were created and one sink may have been cut. The tests hold name, exit code and message to those of the bare engine. Given up: the images' refusals stand in two places. |
+| **Files changed under a run** | A comparison at the command's end, an error with exit 65 | A failed end check with exit 1; hashing the sinks as they are written; no check | Exit 1 says that the run is wrong, and it still prints a digest. A hash of the sinks would need the engine to pass every byte through it, and shows no more about a writer that acts later. |
+| **When a sink's length is compared** | Before every push, before every commit and at the end | At the end alone; before every commit and at the end | A run that is killed after the change never reaches its end. Its next start would restore an image that counts the damage and find the right length ever after. With commits alone, a sink cut below the last image's count and filled up by later pushes is long enough for the restore when the run is killed before the next commit. |
+| **What a sink's length is compared with** | The engine's count | The offsets in the newest image | Records after a last CHECKPOINT that the host rejected are in the sink and in no image, and the verdict reports that case. |
 | **Images checked** | Every valid one | The newest only | If the newest becomes unreadable between the check and the restore, the engine falls back to the older one. |
 | **Reading the images twice at start** | `check_images` reads them, then the engine | A check inside the handler at its first TICK | By then the engine has truncated the sinks. A refusal must come before any change. |
 | **A stream that does not end CHECKPOINT, END_OF_STREAM** | `start` refuses it; `assemble` runs it | Accepting it and reporting the uncovered tail | Its export would not cover its egress, so its digest would describe two different points of the stream. |

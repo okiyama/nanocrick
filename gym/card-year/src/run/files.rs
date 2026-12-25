@@ -15,6 +15,10 @@ pub const SAVEPOINT_BASE: &str = "sp";
 pub const IMAGE_A: &str = "sp.a";
 /// The second savepoint image.
 pub const IMAGE_B: &str = "sp.b";
+/// The first savepoint image while the engine writes it for the first time.
+pub const IMAGE_A_TMP: &str = "sp.a.tmp";
+/// The second one likewise.
+pub const IMAGE_B_TMP: &str = "sp.b.tmp";
 /// The egress sink (RUN-065).
 pub const EGRESS: &str = "egress.bin";
 /// The dead-letter sink (RUN-065).

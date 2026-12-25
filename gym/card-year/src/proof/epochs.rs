@@ -6,6 +6,7 @@ use super::check::io_error;
 use super::common::{code, decimal, hex, unhex};
 use super::rundir::EPOCHS;
 use super::ProofError;
+use crate::run::error::{refusal, CHANGED};
 use nanocrick::abi::bytemuck;
 use nanocrick::{NcError, SavepointHeader};
 use std::fs::File;
@@ -101,8 +102,8 @@ pub struct Epochs {
 
 impl Epochs {
     /// Reads the file; an absent file reads as no lines, and a last line without an LF is ignored. 65 for
-    /// another first line or a malformed line (§2.1; PROOF-023, PROOF-027).
-    // @spec NC-GYM-CARD-PROOF-023
+    /// another first line or a malformed line, and for the line `changed` (§2.1; PROOF-023, PROOF-027, PROOF-994).
+    // @spec NC-GYM-CARD-PROOF-023, NC-GYM-CARD-PROOF-994
     pub fn read(dir: &Path) -> Result<Epochs, ProofError> {
         let path = dir.join(EPOCHS);
         let bytes = match std::fs::read(&path) {
@@ -121,6 +122,7 @@ impl Epochs {
             match parse_line(line) {
                 Some(Line::Life(life)) => read.lives.push(life),
                 Some(Line::Epoch(epoch)) => read.epochs.push(*epoch),
+                Some(Line::Changed) => return Err(refusal(CHANGED, format!("{}: a run found its files changed while it was alive, so the results here are not to be trusted; `card-year run --fresh` starts over", path.display())).into()),
                 None => return Err(refuse(format!("line {number} is neither a life nor an epoch"))),
             }
         }
@@ -140,12 +142,15 @@ fn complete_length(bytes: &[u8]) -> usize {
 enum Line {
     Life(LifeLine),
     Epoch(Box<EpochLine>),
+    /// A run found its files changed at its end.
+    Changed,
 }
 
 /// One complete line after the first, without its LF.
 fn parse_line(line: &str) -> Option<Line> {
     let fields: Vec<&str> = line.split('\t').collect();
     match fields[..] {
+        ["changed"] => Some(Line::Changed),
         ["life", life, epoch_id, ingress] => Some(Line::Life(LifeLine { life: decimal(life)?, epoch_id: decimal(epoch_id)?, ingress: decimal(ingress)? })),
         ["epoch", mark, life, epoch_id, ingress, egress, dlq, state_root, header] => Some(Line::Epoch(Box::new(EpochLine {
             mark: [Mark::Closed, Mark::Restored].into_iter().find(|m| m.name() == mark)?,
@@ -203,5 +208,10 @@ impl EpochsWriter {
     // @spec NC-GYM-CARD-PROOF-025, NC-GYM-CARD-PROOF-026
     pub fn epoch(&mut self, line: &EpochLine) -> Result<(), ProofError> {
         self.append(&line.text())
+    }
+    /// Appends the line that keeps every later command from trusting the directory (§2.2, step 5).
+    // @spec NC-GYM-CARD-PROOF-993
+    pub fn changed(&mut self) -> Result<(), ProofError> {
+        self.append("changed\n")
     }
 }

@@ -205,17 +205,21 @@ fn a_manifest_that_leads_to_no_file_is_none() {
     refuses(&dir, &mutate, &["CARD-E-STREAM-LOST", "sp.a"]);
 }
 
-// The check for results belongs to `generate` and `mutate`; `run` shares the making of the stream with them.
-// @spec NC-GYM-CARD-PROOF-046
+// `run` keeps an `epochs.tsv` that records no epoch, which `generate` counts as a result like any other.
+// @spec NC-GYM-CARD-PROOF-046, NC-GYM-CARD-PROOF-984, NC-GYM-CARD-WORLD-328
 #[test]
-fn run_makes_the_stream_beside_a_leftover_sink_that_generate_refuses() {
+fn run_makes_the_stream_beside_evidence_without_an_epoch_and_beside_no_other_leftover() {
+    let dir = scratch("manifests-run-beside-epochs");
+    std::fs::write(dir.join("epochs.tsv"), "format 1\n").unwrap();
+    refuses(&dir, "generate --fixture short --dir {}", &["CARD-E-STREAM-LOST", "epochs.tsv"]);
+    let e = on_dir(&dir, "run --fixture short --dir {}");
+    assert_eq!((e.code, e.line("digest")), (Some(0), finished(SHORT).1.line("digest")), "{e:?}");
     for name in ["egress.bin", "digest.txt"] {
         let dir = scratch(&format!("manifests-run-beside-{name}"));
         std::fs::write(dir.join(name), "x").unwrap();
-        refuses(&dir, "generate --fixture short --dir {}", &["CARD-E-STREAM-LOST", name]);
-        let e = on_dir(&dir, "run --fixture short --dir {}");
-        assert!(read(dir.join("ingress.manifest")) == read(stream(SHORT).join("ingress.manifest")), "{name}: {e:?}");
-        assert!(!e.err.contains("CARD-E-STREAM-LOST"), "{name}: {e:?}");
+        for command in ["generate", "run", "run --fresh"] {
+            refuses(&dir, &format!("{command} --fixture short --dir {{}}"), &["CARD-E-STREAM-LOST", name]);
+        }
     }
 }
 
