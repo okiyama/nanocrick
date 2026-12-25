@@ -24,7 +24,7 @@ impl<K: Sink> Sink for Compared<K> {
     // Before the records are appended: a sink that was cut short is never filled up again.
     // @spec NC-GYM-CARD-ENGINE-RUN-176
     fn push(&mut self, recs: &[WireRecord]) -> Result<(), NcError> {
-        if !crate::plant(12) { judge_length(&self.path, self.records)?; }
+        judge_length(&self.path, self.records)?;
         self.inner.push(recs)?;
         self.records = self.records.wrapping_add(recs.len() as u64);
         Ok(())
@@ -33,7 +33,7 @@ impl<K: Sink> Sink for Compared<K> {
     // @spec NC-GYM-CARD-ENGINE-RUN-175
     fn sync(&mut self) -> Result<u64, NcError> {
         let synced = self.inner.sync()?;
-        if !(crate::plant(1) || crate::plant(2) && self.path.ends_with("dlq.bin")) { judge_length(&self.path, self.records)?; }
+        judge_length(&self.path, self.records)?;
         Ok(synced)
     }
     fn truncate(&mut self, record_count: u64) -> Result<(), NcError> {

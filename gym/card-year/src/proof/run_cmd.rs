@@ -197,7 +197,7 @@ pub fn run_directory(dir: &Path, options: &Options, probe: ProbeOptions) -> Resu
     let manifest = check_inputs(dir, options)?;
     let begun = Begun::note(dir, &manifest)?;
     let finished = run_stream(dir, &manifest, &begun, options, probe)?;
-    vouch(dir, &begun, options, &finished, || if crate::plant(9) { Ok(None) } else { Ok(image::newest(dir)?.map(|(_, image)| image.header)) })?;
+    vouch(dir, &begun, options, &finished, || Ok(image::newest(dir)?.map(|(_, image)| image.header)))?;
     Ok(finished)
 }
 

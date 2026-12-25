@@ -219,7 +219,7 @@ const AGAIN: &str = "compare.tmp";
 /// Removes the scratch directory with all it holds; none is no error. Refuses one with something in it that no run makes.
 // @spec NC-GYM-CARD-PROOF-997
 fn remove_scratch(dir: &Path) -> Result<(), ProofError> {
-    if !crate::plant(7) { refuse_foreign_run(dir)?; }
+    refuse_foreign_run(dir)?;
     OsDir.remove(dir).map_err(|e| ProofError::new(74, format!("{}: {e}", dir.display())))
 }
 

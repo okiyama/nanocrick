@@ -31,13 +31,13 @@ pub(super) fn vouch(
 pub(super) fn start_failed(dir: &Path, begun: &Begun, e: NcError) -> ProofError {
     let found = e.code == CHANGED;
     let e = super::explain(e);
-    if found && !crate::plant(3) { marked(dir, begun, e) } else { e }
+    if found { marked(dir, begun, e) } else { e }
 }
 
 /// `found` is the header of the state the result is made of, `None` when the run has no valid image and so no result.
 fn same_state(dir: &Path, last: Option<&EpochLine>, found: Option<SavepointHeader>) -> Result<(), ProofError> {
     let (Some(last), Some(found)) = (last, found) else { return Ok(()) };
-    if found.epoch_id == last.epoch_id && (crate::plant(4) || found.state_root == last.state_root) {
+    if (found.epoch_id, found.state_root) == (last.epoch_id, last.state_root) {
         return Ok(());
     }
     let what = if found.epoch_id == last.epoch_id { "another state of that epoch".to_owned() } else { format!("epoch {}", found.epoch_id) };
@@ -59,10 +59,10 @@ pub(super) fn exported(dir: &Path) -> Result<Option<SavepointHeader>, ProofError
 /// directory is not the one the run began in. Where the line cannot be written, or something else stands at the name of
 /// the file, the error says so.
 fn marked(dir: &Path, begun: &Begun, mut e: ProofError) -> ProofError {
-    if e.exit == 74 && !crate::plant(5) || begun.check_dir().is_err() {
+    if e.exit == 74 || begun.check_dir().is_err() {
         return e;
     }
-    let plain = if crate::plant(6) { Ok(()) } else { kind::plain(&dir.join(rundir::EPOCHS)).map_err(ProofError::from) };
+    let plain = kind::plain(&dir.join(rundir::EPOCHS)).map_err(ProofError::from);
     e.message += match plain.and_then(|()| EpochsWriter::open(dir)).and_then(|mut epochs| epochs.changed()) {
         Ok(()) => "; the results in this directory are not to be trusted, and `card-year run --fresh` starts over",
         Err(_) => "; the results in this directory are not to be trusted, and epochs.tsv could not be marked; start over with `card-year run --fresh`",
