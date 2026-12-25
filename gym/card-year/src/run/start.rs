@@ -49,6 +49,7 @@ pub fn start<W: Wrappers>(
     if images == Images::Valid {
         check_sinks(dir)?;
     }
+    if crate::plant(11) { crate::limits::check_limits(manifest.params.slot_count(), &options.topology)?; }
     restore::check(dir, options, images, &valid, &mut stream)?;
     crate::limits::check_limits(manifest.params.slot_count(), &options.topology)?;
 

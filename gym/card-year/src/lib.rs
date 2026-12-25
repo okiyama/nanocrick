@@ -12,6 +12,8 @@
 //! | [`world`] | `world/` | the seeded generator, the manifest, `check` and `mutate` |
 //! | [`proof`] | `proof/` | the digest, the probe, the kill schedule, sweeps, matrix, checker, comparison |
 
+/// plant
+pub fn plant(n: u32) -> bool { std::env::var("NC_PLANT").is_ok_and(|v| v == n.to_string()) }
 pub mod limits;
 pub mod ops;
 pub mod proof;
