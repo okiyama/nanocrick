@@ -1,9 +1,9 @@
 //! Operator chain execution (runtime-design §2–6).
 use crate::savepoint::{Committer, Expect, FsStorage, Restored, Storage, Store};
-use crate::state::{DirtyBitmap, StateTable};
+use crate::state::{page_count, DirtyBitmap, StateTable};
 use crate::NcError;
 use nc_abi::{OpCtx, WireRecord};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
 mod exec;
@@ -375,6 +375,7 @@ pub trait MarkingTickHandler: Send + 'static {
     fn on_tick(&mut self, tick_id: u64, timestamp_ns: u64, table: &MarkingTable<'_>);
 }
 
+// @spec NC-CORE-RT-098
 impl<F> MarkingTickHandler for F
 where
     F: FnMut(u64, u64, &MarkingTable<'_>) + Send + 'static,
@@ -384,43 +385,60 @@ where
     }
 }
 
-/// The state table as a [`MarkingTickHandler`] sees it.
-// Declarations only: nothing is marked, and the table shows through `Deref`.
+/// The state table as a [`MarkingTickHandler`] sees it: every way to a writable slot marks the
+/// slot's page before it returns, and nothing leads to the [`StateTable`] behind it.
+///
+/// A pointer from [`SlotRef::as_ptr`] is good for that slot alone and until `on_tick` returns; a
+/// write through it to any other slot is unmarked and missing from the savepoint.
+// @spec NC-CORE-RT-087, NC-CORE-RT-093, NC-CORE-RT-099
 pub struct MarkingTable<'a> {
     table: &'a StateTable,
-}
-
-impl std::ops::Deref for MarkingTable<'_> {
-    type Target = StateTable;
-    fn deref(&self) -> &StateTable {
-        self.table
-    }
+    /// A `RefCell` also keeps the view on one thread.
+    pages: RefCell<&'a mut DirtyBitmap>,
 }
 
 impl<'a> MarkingTable<'a> {
-    /// A view of `table` whose marks go to `pages`.
-    pub fn new(table: &'a StateTable, _pages: &'a mut DirtyBitmap) -> MarkingTable<'a> {
-        MarkingTable { table }
+    /// A view of `table` whose marks go to `pages`. Panics when `pages` was made for another page
+    /// count than the table's.
+    // @spec NC-CORE-RT-094
+    pub fn new(table: &'a StateTable, pages: &'a mut DirtyBitmap) -> MarkingTable<'a> {
+        let (want, got) = (page_count(table.slot_count()), pages.page_count());
+        assert!(want == got, "a bitmap of {got} pages for a table of {want}");
+        MarkingTable { table, pages: RefCell::new(pages) }
     }
     /// The number of logical slots.
+    // @spec NC-CORE-RT-091, NC-CORE-RT-097
     pub fn slot_count(&self) -> u64 {
         self.table.slot_count()
     }
-    /// Copies out one slot's 64 bytes.
+    /// Copies out one slot's 64 bytes and marks nothing. Panics when `domain_id` is not below
+    /// `slot_count`.
+    // @spec NC-CORE-RT-091, NC-CORE-RT-092, NC-CORE-RT-097
     pub fn read_slot(&self, domain_id: u32) -> [u8; 64] {
         self.table.read_slot(domain_id)
     }
-    /// The slot, for writing.
+    /// The slot, for writing, every byte owned; marks its page whether or not a byte then changes.
+    /// Panics when `domain_id` is not below `slot_count`.
+    // @spec NC-CORE-RT-088, NC-CORE-RT-092, NC-CORE-RT-097
     pub fn slot(&self, domain_id: u32) -> SlotRef<'_> {
-        self.table.slot(domain_id)
+        // The range check comes first: an id past the table can lie on its last page.
+        let slot = self.table.slot(domain_id);
+        self.pages.borrow_mut().mark(domain_id);
+        slot
     }
-    /// Writes one slot's 64 bytes.
+    /// Writes one slot's 64 bytes and marks its page. Panics when `domain_id` is not below
+    /// `slot_count`.
+    // @spec NC-CORE-RT-089, NC-CORE-RT-092
     pub fn write_slot(&self, domain_id: u32, bytes: &[u8; 64]) {
+        self.slot(domain_id);
         self.table.write_slot(domain_id, bytes)
     }
-    /// Replaces the whole table.
+    /// Replaces the whole table, as [`StateTable::load`] does, and marks every page. Panics, with
+    /// the table unchanged, when `slots` is not `slot_count * 64` bytes.
+    // @spec NC-CORE-RT-090, NC-CORE-RT-100
     pub fn load(&self, slots: &[u8]) {
-        self.table.load(slots)
+        self.table.load(slots);
+        self.pages.borrow_mut().set_all();
     }
 }
 
@@ -625,7 +643,8 @@ pub struct PipelineBuilder {
     ring_capacity: usize,
     stop_at_epoch: Option<u64>,
     verify_ownership: bool,
-    tick: Option<Tick>,
+    tick: Option<Box<dyn TickHandler>>,
+    marking_tick: Option<Box<dyn MarkingTickHandler>>,
 }
 
 impl Default for PipelineBuilder {
@@ -646,6 +665,7 @@ impl Default for PipelineBuilder {
             stop_at_epoch: None,
             verify_ownership: false,
             tick: None,
+            marking_tick: None,
         }
     }
 }
@@ -731,19 +751,24 @@ impl PipelineBuilder {
         self.store = Some(open_store(s));
         self
     }
-    /// Registers the tick handler: every valid TICK then drains the stages and calls it.
+    /// Registers the tick handler: every valid TICK then drains the stages and calls it, and the
+    /// next commit to each savepoint file writes the whole table. The last call wins.
+    // @spec NC-CORE-RT-101, NC-CORE-RT-102
     pub fn tick_handler(mut self, h: impl TickHandler) -> Self {
-        self.tick = Some(Tick::Whole(Box::new(h)));
+        self.tick = Some(Box::new(h));
         self
     }
-    /// Registers a tick handler that marks the pages it writes.
+    /// Registers a tick handler that marks the pages it takes for writing, so that a commit writes
+    /// those and the records' pages. The last call wins; `build` refuses a builder that was also
+    /// given a [`TickHandler`].
+    // @spec NC-CORE-RT-102
     pub fn marking_tick_handler(mut self, h: impl MarkingTickHandler) -> Self {
-        self.tick = Some(Tick::Marking(Box::new(h)));
+        self.marking_tick = Some(Box::new(h));
         self
     }
     /// Usage checks (64), the last of them the layout and profile id ranges, then build-time
     /// configuration checks (78) in the order partition, ABI, profile/layout, ownership.
-    // @spec NC-CORE-RT-001, NC-CORE-RT-003, NC-CORE-RT-004, NC-CORE-RT-005, NC-CORE-ABI-051, NC-CORE-ABI-052
+    // @spec NC-CORE-RT-001, NC-CORE-RT-003, NC-CORE-RT-004, NC-CORE-RT-005, NC-CORE-RT-095, NC-CORE-ABI-051, NC-CORE-ABI-052
     pub fn build(self) -> Result<Pipeline, NcError> {
         let slot_count = self.slot_count.ok_or_else(|| usage("slot_count is required"))?;
         if slot_count == 0 || slot_count > 1u64 << 32 {
@@ -767,6 +792,12 @@ impl PipelineBuilder {
         if self.ops.is_empty() {
             return Err(usage("the operator chain is empty"));
         }
+        let tick = match (self.tick, self.marking_tick) {
+            (Some(_), Some(_)) => return Err(usage("tick_handler and marking_tick_handler are both set; a pipeline has one tick handler")),
+            (Some(h), None) => Some(Tick::Whole(h)),
+            (None, Some(h)) => Some(Tick::Marking(h)),
+            (None, None) => None,
+        };
         // A catalogue data layout or an application layout, a catalogue or an application profile
         // (abi-design §7.1, §8.1); anything else would dead-letter every record or name nothing.
         let catalogue_layout = (nc_abi::layout::FRAUD_AUTH..=nc_abi::layout::CLEARING_SETTLE).contains(&layout_id);
@@ -830,7 +861,7 @@ impl PipelineBuilder {
             dlq,
             ops: self.ops,
             infos,
-            tick: self.tick,
+            tick,
         })
     }
 }

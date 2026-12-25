@@ -471,7 +471,7 @@ impl Terminal<'_> {
 
     /// Writes egress and DLQ in ingress order, counts, commits at barriers, and runs the tick
     /// handler at a drained TICK.
-    // @spec NC-CORE-RT-012, NC-CORE-RT-022, NC-CORE-RT-065, NC-CORE-STATE-022, NC-CORE-STATE-024, NC-CORE-RT-027, NC-CORE-RT-028, NC-CORE-RT-083
+    // @spec NC-CORE-RT-012, NC-CORE-RT-022, NC-CORE-RT-065, NC-CORE-STATE-022, NC-CORE-STATE-024, NC-CORE-RT-027, NC-CORE-RT-028, NC-CORE-RT-083, NC-CORE-RT-085, NC-CORE-RT-086, NC-CORE-RT-096
     fn handle(&mut self, batch: &mut Vec<Msg>, own: &mut DirtyBitmap) -> Result<Flow, StageErr> {
         for m in batch.drain(..) {
             match m {
@@ -540,7 +540,7 @@ impl Terminal<'_> {
                             return Err(StageErr::Fault(err, Some(e.index)));
                         }
                         if matches!(self.tick, Some(Tick::Whole(_))) {
-                            // The handler's writes bypass every private dirty bitmap.
+                            // A `TickHandler`'s writes bypass every private dirty bitmap.
                             state.mark_all_dirty();
                         }
                     }

@@ -108,7 +108,7 @@ impl StateTable {
     /// Requests that the next barrier commit set every page bit `0 .. page_count - 1` in `D`,
     /// so it (and the next commit to the other file) rewrites and rehashes every slot page.
     /// For writers that change slot bytes outside operator dispatch, which no private dirty
-    /// bitmap sees: the runtime after a tick handler, or an owner restoring a table snapshot.
+    /// bitmap sees: the runtime after a `TickHandler`, or an owner restoring a table snapshot.
     // @spec NC-CORE-STATE-006
     pub fn mark_all_dirty(&self) {
         self.all_dirty.store(true, Ordering::Release);
@@ -168,6 +168,9 @@ impl DirtyBitmap {
     /// The bitmap words; page `p` is bit `p & 63` of word `p >> 6`.
     pub fn words(&self) -> &[u64] {
         &self.words
+    }
+    pub(crate) fn page_count(&self) -> u64 {
+        self.page_count
     }
     pub(crate) fn clear(&mut self) {
         self.words.iter_mut().for_each(|w| *w = 0);
