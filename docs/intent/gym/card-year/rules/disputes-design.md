@@ -97,7 +97,7 @@ For each such fee the rules ask what the due test would have charged had the cre
 
 ## 7. Where a credit is shown
 
-A credit lowers `posted_balance` at once and is not a payment: it meets no minimum. No field of STATEMENT or LEDGER sums it. The credits of a statement are the `credited` and `fee_credited` of the account's disputes whose `closed_cycle` is its index, each identified as 1026.7(b)(3) asks. The sums of a STATEMENT slot therefore close only together with the DISPUTE slots (DV2). A credit can leave a negative balance, which is carried as after an overpayment.
+A credit lowers `posted_balance` at once and is not a payment: it meets no minimum. No field of STATEMENT or LEDGER sums it. The credits of a statement are the `credited` and `fee_credited` of the account's disputes whose `closed_cycle` is its index, which gives the amount of each credit as 1026.7(b)(3) asks. The date of crediting, which the same paragraph asks for, is in no slot: for a lapse it is `resolve_by`, for a verdict the table knows only the cycle. The sums of a STATEMENT slot therefore close only together with the DISPUTE slots (DV2). A credit can leave a negative balance, which is carried as after an overpayment.
 
 ## 8. Provisional answers
 
