@@ -1486,8 +1486,8 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-072 A kill or a failed sync just before the end of a commit, then a loss of power in the next run, leaves no valid savepoint
 
 - Class: engine
-- Status: open (a repair is proposed on the branch `cc/m-prop-first-commit`). `attack errors` requires the loss in
-  three cases, each judged alone; a repair turns its case red
+- Status: open (a repair is proposed on the branch `cc/m-prop-first-commit`; `attack errors` requires the loss in
+  three cases, each judged alone, and a repair turns its case red)
 - Claim: R2, as far as a loss of power is meant; every claim about `kill -9` alone holds
 - Found by: two readers of the engine independently, revision `96926b4`; the third case by the inspector of
   `attack errors` and by the proposal for the engine, independently
@@ -1542,8 +1542,8 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-074 A run whose files something else changes while it is alive prints a digest and exits 0
 
 - Class: harness
-- Status: fixed for a changed length of a sink and for a changed ingress, manifest, directory or export; not for changed bytes
-  that keep the length of a sink, which nothing finds
+- Status: mitigated (fixed for a changed length of a sink and for a changed ingress, manifest, directory or export; open for
+  changed bytes that keep the length of a sink, which nothing finds)
 - Claim: a digest that `card-year run` prints with exit 0 is that of the stream in its directory (NC-GYM-CARD-PROOF-988,
   NC-GYM-CARD-PROOF-989, NC-GYM-CARD-PROOF-992 to NC-GYM-CARD-PROOF-994; NC-GYM-CARD-ENGINE-RUN-165 to
   NC-GYM-CARD-ENGINE-RUN-172, NC-GYM-CARD-ENGINE-RUN-174 to NC-GYM-CARD-ENGINE-RUN-176).
@@ -1892,7 +1892,8 @@ that command and a line it printed; where none does, the reproduction says so.
   delay. The test's pause ends when `/proc/<id>/stat` shows that the child has ended. The test beside it,
   `a_kill_from_outside_ends_the_whole_process_group_of_a_life_with_signal_9`, relied on the same 3 seconds and now waits until
   its script has written the number of its child.
-- Guard: both tests, in `gym/card-year/tests/proof-evidence/external.rs`; they pass with `sleep 4;` planted in every script.
+- Guard: `gym/card-year/tests/proof-evidence/external.rs`: `a_life_that_ended_before_its_kill_is_told_from_one_that_was_killed`,
+  `a_kill_from_outside_ends_the_whole_process_group_of_a_life_with_signal_9`; both pass with `sleep 4;` planted in every script
 
 ## B-092 After a failed directory sync at the first start, the next run can lose both sinks to a power cut
 
@@ -1921,8 +1922,8 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-093 A sink cut short under a run that dies before its next commit gives a wrong digest and exit 0
 
 - Class: harness
-- Status: fixed, but for a cut that falls between the comparison and the write of one push, under a run that then dies
-  before its next commit
+- Status: mitigated (fixed but for a cut that falls between the comparison and the write of one push, under a run that then
+  dies before its next commit)
 - Claim: a digest that `card-year run` prints with exit 0 is that of the stream in its directory (NC-GYM-CARD-PROOF-988,
   NC-GYM-CARD-ENGINE-RUN-176).
 - Found by: the lane that repaired B-074, 25 December, on its own repair at `34144de`.
@@ -1954,7 +1955,7 @@ that command and a line it printed; where none does, the reproduction says so.
   test read the child's state once, right after the life itself had been waited for. The suite was right and the test wrong.
 - Fix: `905a7bc`. The test looks again for up to 10 seconds. The child sleeps for 600, so one that the kill missed still
   fails the test.
-- Guard: the test itself, in `gym/card-year/src/proof/parent/tests.rs`
+- Guard: `gym/card-year/src/proof/parent/tests.rs`: `a_life_past_its_time_limit_is_killed_with_its_children_and_fails_the_run`
 
 ## B-095 After a `--fresh` whose directory sync failed, a power cut can bring back an old savepoint beside new, short sinks
 

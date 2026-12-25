@@ -7,7 +7,7 @@ use super::common::{code, hex};
 use super::digest::sha256;
 use super::{ProofError, Scale};
 use super::run_cmd::entries::refuse_foreign;
-use crate::run::{files, kind};
+use crate::run::files;
 use crate::world::{MutationRequest, WorldParams, GENERATOR_VERSION};
 use nanocrick::NcError;
 use std::fs::{File, TryLockError};
@@ -211,9 +211,7 @@ pub fn remove_results_with(dir: &Path, ops: &mut dyn DirOps) -> Result<(), Proof
     refuse_foreign(dir)?;
     for name in RESULTS {
         let path = dir.join(name);
-        if kind::entry(&path)?.is_some() {
-            ops.remove(&path).map_err(|e| NcError::io(path.display(), e))?;
-        }
+        ops.remove(&path).map_err(|e| NcError::io(path.display(), e))?;
     }
     ops.sync_dir(dir).map_err(|e| NcError::io(dir.display(), e).into())
 }

@@ -422,7 +422,8 @@ fn without_results(mut t: Tree) -> Tree {
     t.retain(|path, _| !REMOVED.iter().any(|r| path.starts_with(r)));
     t
 }
-const REMOVED: &[&str] = &["sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "images", "export.bin", "digest.txt", "compare.tmp", "epochs.tsv"];
+const REMOVED: &[&str] = &["sp.a", "sp.b", "sp.a.tmp", "sp.b.tmp", "egress.bin", "dlq.bin", "images", "export.bin", "export.bin.tmp", "digest.txt",
+    "digest.txt.tmp", "compare.tmp", "epochs.tsv"];
 const KEPT: &[&str] = &[
     "ingress.bin",
     "ingress.manifest",
