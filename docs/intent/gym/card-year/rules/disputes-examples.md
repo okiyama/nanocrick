@@ -1019,6 +1019,30 @@ S1 shows the fee as charged in `late_fee` and the credit in its balance. Its `mi
 
 The item touches S0 and counts for S1 and S2. The fee for S1 is 4,100 because of the fee for S0. 1,100 of it hang on the item, so S2 requires M(706,600 − 100,000 − 2,500 − 1,100, 3,000) = 9,030, and the payment of that amount passes the due test of 24 March. The verdict credits 2,500 and 1,100.
 
+### G50. Which dispute carries a raised fee credit
+
+| Input | |
+|---|---|
+| purchase, request number 0 | 300,000, 1 Jan 2028 |
+| purchase, request number 1 | 200,000, 1 Jan 2028 |
+| purchase, request number 2 | 100,000, 1 Jan 2028 |
+| `DISPUTE_CLAIM` to `dispute(0, 0)` (slot 25) | request number 0, 300,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_CLAIM` to `dispute(0, 1)` (slot 26) | request number 1, 200,000, reason 1, 26 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 0)` (slot 25) | `UPHELD`, 300,000, 28 Jan 2028 12:00 |
+| `DISPUTE_VERDICT` to `dispute(0, 1)` (slot 26) | `UPHELD`, 200,000, 28 Jan 2028 12:00 |
+| `PAYMENT` | 2,500, 29 Jan 2028 12:00 |
+
+| After the TICK at | Result |
+|---|---|
+| 28 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 300,000, `fee_credited` 0. `dispute(0, 1)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 200,000, `fee_credited` 500. `ledger(0)`: `posted_balance` 102,500, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 897,500 |
+| 29 Jan 2028 13:00 | `dispute(0, 0)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 300,000, `fee_credited` 2,500. `dispute(0, 1)`: `state` 2 `CREDITED`, `opened_day` 21,209 (26 Jan 2028), `resolve_by` 21,275 (1 Apr 2028), `closed_cycle` 1, `credited` 200,000, `fee_credited` 500. `ledger(0)`: `posted_balance` 97,500, `past_due` 1, `cycle_late_fee` 3,000, `cycles_closed` 1. `auth(0)`: `open_to_buy` 902,500 |
+
+| Statement | `previous_balance` | `purchases` | `payments` | `late_fee` | `new_balance` | `minimum_due` | `flags` | `cut_day` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 | 0 | 600,000 | 0 | 0 | 600,000 | 6,000 | 0 | 21,185 | 21,207 |
+
+After both endings S0 would have required M(100,000, 0) = 2,500, so 500 of the fee are credited, with the second. The payment reaches that amount, and the other 2,500 go to `dispute(0, 0)`, the lowest slot credited in this cycle.
+
 ## 4. Records
 
 The run of G1: `A = 2`, `C = 2`, `N = 8`, `D = 4`. The account slot is 1, the approval slot 9, the DISPUTE slot 25.

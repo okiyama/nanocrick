@@ -82,4 +82,4 @@ for e, ts, f in (('G35', 1831118400 * 10**9, lambda x: s.claim(x, 0, 0, 0, 30000
     cmp(e, 'crc', struct.unpack_from('<I', rec, 40)[0], int(re.search(r'record_crc32 = (0x\w+)`', b)[1], 16)); cmp(e, 'time', T('2028-01-10 12:00' if e == 'G35' else '2028-01-20 12:00'), ts)
 for k, v in res.items():
     if v: print(k, *v, sep='\n   ')
-print(len(res), 'examples,', sum(not v for v in res.values()), 'equal;', vals, 'values compared;', 'missing', sorted({f'E{i}' for i in range(1, 4)} | {f'G{i}' for i in range(1, 50)} - set(res))[:0], set(f'G{i}' for i in range(1, 50)) - set(res))
+print(len(res), 'examples,', sum(not v for v in res.values()), 'equal;', vals, 'values compared;', 'missing', sorted({f'E{i}' for i in range(1, 4)} | {f'G{i}' for i in range(1, 51)} - set(res))[:0], set(f'G{i}' for i in range(1, 51)) - set(res))

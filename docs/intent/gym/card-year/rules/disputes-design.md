@@ -115,7 +115,7 @@ DV1 to DV3 are the sums of version 3 with the credits taken off. DV4 and DV5 jud
 | 1. May the first slice leave the network out? | Yes | New record kinds, bytes 32 to 39 of DISPUTE, positions between issuer and acquirer. The rules here stay |
 | 2. Disputes before interest and fees? | Before interest. The late fee is already part of version 3, so §6 is part of this version | With interest first, `req` and §6 also cover interest, and the version number moves |
 | 3. Does silence credit in full? | Yes | `DISP-045` and state 5 change; a lapse would need another ending |
-| 4. How much of a minimum may be withheld? | The account owes the minimum of the balance without the item | `DISP-056` becomes `max(0, minimum_due − X − W)`; the examples G18, G21, G22, G25 to G29 and G37 to G49 have to be worked again |
+| 4. How much of a minimum may be withheld? | The account owes the minimum of the balance without the item | `DISP-056` becomes `max(0, minimum_due − X − W)`; the examples G18, G21, G22, G25 to G29 and G37 to G50 have to be worked again |
 | 5. Dispute before a statement shows the item? | Yes | `DISP-036` becomes a refusal with a code of its own |
 | 6. May disputes take APPROVAL byte 51? | Yes, and bit 1 of `STATEMENT.flags`, which `rules-design.md` §12 holds for the rest of the account | The byte moves into the DISPUTE slot, and then only a disputed item says which statement showed it first; DV10 goes |
 | 7. Unauthorized use at any time? | Yes | `DISP-035` goes, and `DISP-034` holds for both reasons |
