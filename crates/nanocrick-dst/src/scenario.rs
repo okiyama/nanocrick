@@ -263,9 +263,52 @@ fn is_savepoint_file(p: &Path) -> bool {
     p.to_string_lossy().starts_with(BASE) && p != Path::new(BASE)
 }
 
-/// The commit-order checks over one run's log (sim-design §4.3), for every commit the run
-/// completed; returns the violations.
-// @spec NC-DST-SIM-STOR-011, NC-DST-SIM-STOR-012
+/// The in-place commits of one run's log that came without a completed commit to the other image
+/// just before them (sim-design §4.3). A commit begins at its first `write_at` or `set_len` and need
+/// not have been completed to be judged.
+fn unfounded_in_place(log: &[OpEntry]) -> Vec<String> {
+    let mut bad = Vec::new();
+    // The image the last commit was to, and whether that commit completed.
+    let mut last: Option<(PathBuf, bool)> = None;
+    // The image of the in-place commit whose header is still to come.
+    let mut writing: Option<PathBuf> = None;
+    // The image whose installing call was made and whose closing sync is still to come.
+    let (mut renamed, mut headed): (Option<PathBuf>, Option<PathBuf>) = (None, None);
+    let image_of_tmp = |p: &Path| image_paths().into_iter().find(|i| p == Path::new(&format!("{}.tmp", i.display())));
+    for op in log {
+        match &op.method {
+            Method::WriteAt | Method::SetLen if is_image(&op.path) => {
+                if writing.as_ref() != Some(&op.path) {
+                    if !last.as_ref().is_some_and(|(file, completed)| *completed && *file != op.path) {
+                        let before = last.as_ref().map_or("no commit".into(), |(f, done)| format!("{} commit to {}", if *done { "a completed" } else { "an incomplete" }, f.display()));
+                        bad.push(format!("in-place commit of {}: {before} came before it in the run, not a completed one to the other image", op.path.display()));
+                    }
+                    (last, writing, renamed, headed) = (Some((op.path.clone(), false)), Some(op.path.clone()), None, None);
+                }
+                if op.method == Method::WriteAt && op.offset == 0 && op.length == 4096 {
+                    headed = writing.take();
+                }
+            }
+            Method::WriteAt | Method::SetLen => {
+                if let Some(image) = image_of_tmp(&op.path) {
+                    (last, writing, renamed, headed) = (Some((image, false)), None, None, None);
+                }
+            }
+            Method::Rename(to) if image_of_tmp(&op.path).as_ref() == Some(to) => {
+                (last, writing, renamed, headed) = (Some((to.clone(), false)), None, Some(to.clone()), None);
+            }
+            Method::SyncData if headed.as_ref() == Some(&op.path) => last = headed.take().map(|f| (f, true)),
+            Method::SyncDir if renamed.as_ref().is_some_and(|f| f.parent() == Some(&*op.path)) => last = renamed.take().map(|f| (f, true)),
+            _ => {}
+        }
+    }
+    bad
+}
+
+/// The commit-order checks over one run's log (sim-design §4.3): the order of syncs in every commit
+/// the run completed, and before every commit in place a completed one to the other image; returns
+/// the violations.
+// @spec NC-DST-SIM-STOR-011, NC-DST-SIM-STOR-012, NC-DST-SIM-STOR-078
 pub fn order_violations(log: &[OpEntry]) -> Vec<String> {
     let mut bad = Vec::new();
     let tmp_of = |p: &Path| PathBuf::from(format!("{}.tmp", p.display()));
@@ -316,6 +359,7 @@ pub fn order_violations(log: &[OpEntry]) -> Vec<String> {
         }
         commit_start = k + 1;
     }
+    bad.extend(unfounded_in_place(log));
     bad
 }
 

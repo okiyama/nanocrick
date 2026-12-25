@@ -76,7 +76,7 @@ impl Disk {
     }
 }
 
-/// The calls of each kind, with the lengths of the writes. The model's dirty pages are scattered: a commit from the
+/// The calls of each kind, with the lengths of the writes; a replacement makes those of a creation. The model's dirty pages are scattered: a commit from the
 /// cache writes its slots in runs of one, one and two pages.
 const CREATION: [(&str, u64); 11] = [
     ("sync", 0),
@@ -90,21 +90,6 @@ const CREATION: [(&str, u64); 11] = [
     ("sync_data", 0),
     ("rename", 0),
     ("sync_dir", 0),
-];
-const REWRITE: [(&str, u64); 13] = [
-    ("sync", 0),
-    ("sync", 0),
-    ("exists", 0),
-    ("open", 0),
-    ("set_len", 0),
-    ("set_len", 0),
-    ("write_at", 12288),
-    ("write_at", 8192),
-    ("start_writeback", 0),
-    ("write_at", 4096),
-    ("sync_data", 0),
-    ("header", 4096),
-    ("sync_header", 0),
 ];
 const CACHED: [(&str, u64); 12] = [
     ("sync", 0),
@@ -172,7 +157,7 @@ enum Fault {
     NoLifeLine,
     /// The commits leave out the `sync` of the DLQ. Nothing on disk shows it after a kill.
     NoDlqSync,
-    /// A rewrite leaves the last page of its slots out.
+    /// A replacement leaves the last page of its slots out.
     ShortWrite,
     /// Nobody reads the file after a torn write.
     TearNotRead,
@@ -304,11 +289,7 @@ impl Model {
         }
         for g in start + 1..=ids.len() as u64 {
             let file = (g as usize + 1) % 2;
-            let commit: &[(&str, u64)] = match (disk.files[file].is_some(), cached[file]) {
-                (false, _) => &CREATION,
-                (true, false) => &REWRITE,
-                (true, true) => cached_calls(g),
-            };
+            let commit: &[(&str, u64)] = if cached[file] { cached_calls(g) } else { &CREATION };
             let aim = kill.filter(|k| k.class == KillClass::Commit && k.epoch_id == id(g));
             let mut temporary = false;
             let mut calls: Vec<(&str, u64)> = commit.to_vec();
@@ -316,7 +297,7 @@ impl Model {
                 calls.remove(1);
             }
             if self.fault == Fault::ShortWrite && !cached[file] && disk.files[file].is_some() {
-                calls[7].1 -= 4096;
+                calls[5].1 -= 4096;
             }
             let mut end = 4096;
             for (n, &(call, length)) in calls.iter().enumerate() {
@@ -331,10 +312,9 @@ impl Model {
                 assert!(torn.is_none() || torn.unwrap() < length, "a cut of {torn:?} in {call} of {length}");
                 let old = disk.files[file];
                 match call {
-                    "open" => temporary = old.is_none(),
+                    "open" => temporary = !cached[file],
                     "rename" => disk.files[file] = Some(Image { header: header(g), body: g }),
                     _ if temporary => {}
-                    "set_len" => disk.files[file] = Some(Image { header: [0; 128], body: 0 }),
                     // The write after `start_writeback` is the trailer, the last piece of the body.
                     "write_at" => {
                         let whole = torn.is_none() && calls[n - 1].0 == "start_writeback";
@@ -468,8 +448,7 @@ fn chains(run: &Run) -> Vec<(&'static str, Attack, u64, Option<u64>, u64, &CaseR
 
 fn calls_of(a: Attack) -> &'static [(&'static str, u64)] {
     match (a.epoch, a.epoch - a.from) {
-        (1 | 2, _) => &CREATION,
-        (_, 1) => &REWRITE,
+        (1 | 2, _) | (_, 1) => &CREATION,
         _ => cached_calls(a.epoch),
     }
 }
@@ -962,9 +941,9 @@ fn a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id_and_none
 // ---------------------------------------------------------------- what is counted
 
 /// Cases at scale fast over the model: 3 that measure a restore, 2 creations of 12 + 6 + 20, 3 epochs attacked as a
-/// rewrite (14 + 9 + 20) and from the cache, two of them with 13 + 12 + 20 and the sixth with 22 + 39 + 20;
+/// replacement (12 + 6 + 20) and from the cache, two of them with 13 + 12 + 20 and the sixth with 22 + 39 + 20;
 /// and one epoch of `hostile-short` in both ways.
-const CASES: usize = 3 + 2 * 38 + 4 * 43 + 3 * 45 + 81;
+const CASES: usize = 3 + 2 * 38 + 4 * 38 + 3 * 45 + 81;
 const KILLS: u64 = 3 + 2 * (CASES as u64 - 3);
 
 fn landed(run: &Run) -> u64 {

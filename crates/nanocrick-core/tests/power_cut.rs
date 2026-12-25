@@ -89,6 +89,7 @@ impl Subject {
 enum Event {
     Kill,
     Error,
+    Cut,
 }
 
 /// The disks that `event` at each of the operations `ops` of a life leaves, with the operation's
@@ -105,6 +106,7 @@ fn interrupted(s: &Subject, disk: &Disk, commits: u64, ops: std::ops::Range<usiz
                 assert_eq!(m.ops.len(), k + 1, "{event:?} at operation {k} was not made, or did not end the life");
                 m.disk.clone()
             }
+            Event::Cut => unreachable!("a power cut leaves one disk for each thing it keeps"),
         };
         (format!("{event:?} at {} (operation {k})", clean.ops[k]), left)
     })
@@ -231,6 +233,28 @@ fn a_power_cut_after_two_interruptions_leaves_the_last_completed_commit() {
         }
     }
     assert_eq!(made, planned, "a planned case was not made");
+    assert!(found.count.is_empty(), "{:?}: {:#?}", found.count, found.example);
+}
+
+// @spec NC-CORE-STATE-138, NC-CORE-STATE-141
+#[test]
+fn a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit() {
+    let s = Subject::new(Defect::None);
+    let (mut found, mut j, mut met) = (Found::default(), Judge::default(), std::collections::BTreeSet::new());
+    let ops = first_five(&s).last().unwrap().end;
+    let (m, _) = s.life(&Disk::default(), 5, None);
+    let m = m.0.lock().unwrap();
+    assert_eq!(m.after.len(), ops, "a power cut after every call");
+    for (k, disk) in m.after.iter().enumerate() {
+        for keep in KEEPS {
+            let left = disk.power_cut(keep);
+            // Disks that hold the same files after the same commits have the same future.
+            if met.insert((left.content(), left.done, left.tried)) {
+                cuts_of_a_restart(&s, &mut j, &left, Event::Cut, &format!("power cut after operation {k} ({}) keeping {keep:?}", m.ops[k]), &mut found);
+            }
+        }
+    }
+    assert!(met.len() > ops, "{} disks after {ops} operations", met.len());
     assert!(found.count.is_empty(), "{:?}: {:#?}", found.count, found.example);
 }
 

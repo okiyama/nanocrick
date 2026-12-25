@@ -648,15 +648,13 @@ pub struct CommitHeader {
 pub struct CommitStats {
     /// The file written.
     pub target: Which,
-    /// The target did not exist and was created via `target.tmp` and rename.
+    /// The commit was a creation commit: the whole image went to `target.tmp`, which was renamed
+    /// onto the target. False for a commit in place.
     pub created: bool,
     /// 4 KiB slot pages written (in place) or the full slot page count (created).
     pub slot_pages_written: u64,
     /// 4 KiB Merkle trailer pages written.
     pub trailer_pages_written: u64,
-    /// The target existed with unknown content (no leaf cache), so the commit first cut it to 0
-    /// bytes and then set its exact size (state-design §5 step 1).
-    pub truncated: bool,
 }
 
 impl CommitStats {
@@ -788,7 +786,7 @@ pub struct Store<S: Storage = FsStorage> {
     /// `DA`, `DB`.
     acc: [DirtyBitmap; 2],
     /// Merkle leaves of each file's slot region as last committed (or loaded); `None` when the
-    /// file's content is unknown.
+    /// file's content is unknown, and then the file is replaced and never written in place.
     leaves: [Option<Vec<[u8; 32]>>; 2],
     /// The file holding the latest valid epoch.
     latest: Option<Which>,
@@ -900,9 +898,9 @@ impl<S: Storage> Store<S> {
 
     /// Commits epoch `h.epoch_id` from `state` to the selected target through the store's
     /// `Storage`. When an operation fails, the commit issues no further operation, keeps no leaf
-    /// cache for the target (so a later commit to it rewrites it in full) and returns `NC-E-IO`
+    /// cache for the target (so a later commit to it is a creation commit) and returns `NC-E-IO`
     /// naming the file.
-    // @spec NC-CORE-STATE-020, NC-CORE-STATE-021, NC-CORE-STATE-023, NC-CORE-STATE-006, NC-CORE-STATE-057, NC-CORE-STATE-066, NC-CORE-STATE-067, NC-CORE-STATE-068
+    // @spec NC-CORE-STATE-020, NC-CORE-STATE-021, NC-CORE-STATE-023, NC-CORE-STATE-137, NC-CORE-STATE-138, NC-CORE-STATE-139, NC-CORE-STATE-006, NC-CORE-STATE-057, NC-CORE-STATE-066, NC-CORE-STATE-067, NC-CORE-STATE-068
     pub fn commit(&mut self, state: &StateTable, h: &CommitHeader) -> Result<CommitStats, NcError> {
         assert_eq!(state.slot_count(), self.slot_count, "live table and store disagree on slot_count");
         if state.take_all_dirty() {
@@ -921,8 +919,13 @@ impl<S: Storage> Store<S> {
         // The target's content is unknown from here until this commit completes.
         let cached = self.leaves[target.idx()].take();
         let exists = self.storage.exists(&path).map_err(|e| NcError::io(path.display(), e))?;
-        let stats = if exists { self.commit_in_place(state, h, target, &path, cached) } else { self.commit_create(state, h, target, &path) }
-            .map_err(|e| NcError::io(path.display(), e))?;
+        // A target of unknown content may be the only image on the device (state-design §5.1), so
+        // it stays as it is until the rename of a creation commit replaces it.
+        let stats = match cached {
+            Some(leaves) if exists => self.commit_in_place(state, h, target, &path, leaves),
+            _ => self.commit_create(state, h, target, &path),
+        }
+        .map_err(|e| NcError::io(path.display(), e))?;
         self.acc[target.idx()].clear();
         self.latest = Some(target);
         Ok(stats)
@@ -932,7 +935,8 @@ impl<S: Storage> Store<S> {
         trailer_page_count(self.slot_count)
     }
 
-    /// Creation commit: full image to `target.tmp`, fdatasync, rename, fsync(dir).
+    /// Creation commit: full image to `target.tmp`, fdatasync, rename over any file at the target,
+    /// fsync(dir).
     fn commit_create(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path) -> std::io::Result<CommitStats> {
         let (slot_count, profile_id, tpages) = (self.slot_count, self.profile_id, self.trailer_page_count());
         let live = state.as_bytes();
@@ -962,32 +966,21 @@ impl<S: Storage> Store<S> {
         span.stop();
         fault("dir_synced", h.epoch_id);
         self.leaves[target.idx()] = Some(leaves);
-        Ok(CommitStats { target, created: true, slot_pages_written: page_count(slot_count), trailer_pages_written: tpages, truncated: false })
+        Ok(CommitStats { target, created: true, slot_pages_written: page_count(slot_count), trailer_pages_written: tpages })
     }
 
     /// In-place commit: dirty slot pages, touched trailer pages, fdatasync, header, fdatasync.
-    /// A target with unknown content (no leaf cache) is truncated and rewritten in full first.
-    fn commit_in_place(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path, cached: Option<Vec<[u8; 32]>>) -> std::io::Result<CommitStats> {
+    /// `leaves` is the target's leaf cache: the file has its exact length and zero padding.
+    fn commit_in_place(&mut self, state: &StateTable, h: &CommitHeader, target: Which, path: &Path, mut leaves: Vec<[u8; 32]>) -> std::io::Result<CommitStats> {
         let (slot_count, profile_id) = (self.slot_count, self.profile_id);
-        let mut dirty = self.acc[target.idx()].clone();
-        // Without a leaf cache for this file its content is unknown: cut it and write it in full.
-        let unknown = cached.is_none();
-        if unknown {
-            dirty.set_all();
-        }
         let st = &mut self.storage;
         let span = phases::start(Phase::CommitWrite);
         let mut f = st.open(path, OpenMode::ReadWrite)?;
-        if unknown {
-            st.set_len(&mut f, 0)?;
-            st.set_len(&mut f, file_size(slot_count))?;
-        }
         let live = state.as_bytes();
         let slots = &live[..(slot_count * 64) as usize];
-        let mut leaves = cached.unwrap_or_else(|| vec![[0u8; 32]; chunk_count(slot_count) as usize]);
         // One write per run of consecutive dirty pages, the run holding the middle page split
         // after it for the `payload_partial` fault point.
-        let pages: Vec<u64> = dirty.pages().collect();
+        let pages: Vec<u64> = self.acc[target.idx()].pages().collect();
         let half = (pages.len() as u64).div_ceil(2);
         if half == 0 {
             fault("payload_partial", h.epoch_id);
@@ -1045,7 +1038,6 @@ impl<S: Storage> Store<S> {
             created: false,
             slot_pages_written: pages.len() as u64,
             trailer_pages_written: trailer_pages_touched.len() as u64,
-            truncated: unknown,
         })
     }
 

@@ -39,13 +39,19 @@ The first release: the reference implementation packaged as a library.
   committed savepoint and a restart from it.
 - Package metadata, READMEs, rustdoc on every public item of `nanocrick-abi` and `nanocrick-core`,
   and the licenses: MIT OR Apache-2.0.
-- `nanocrick-core`: `CommitStats::truncated`, set when a commit cut a target of unknown content to
-  0 bytes before rewriting it (state LLD §5 step 1).
 - `nanocrick-core`: `nc_core::phases` (with `fs`), timers of where a pipeline run spends its time
   (`enable`, `snapshot`, `reset`, `Phase`, `PHASES`). Off unless enabled; `nc-rust run` enables them
   when `NC_PHASE_TIMERS` is set and writes a `phases_ns` line to stderr before its stop line.
 
 ### Changed
+- **A savepoint image of unknown content is replaced, never overwritten in place** (`nanocrick-core`,
+  state LLD §5 step 2 and §5.1). The first commit after a restore, the first commit to each file
+  after a migrating restore, and the commit after a failed one write `B.x.tmp`, sync it, rename it
+  over `B.x` and sync the directory, so a loss of power after an interrupted run leaves a savepoint.
+  No byte of the format changes. What a consumer must do: leave room for three images on the disk
+  whenever a run may start from a savepoint, and allow creating files in the directory; expect
+  `CommitStats::created` for these commits; drop any use of `CommitStats::truncated`, which does not
+  exist. An own `Storage` must let `rename` replace an existing file.
 - `NC-CORE-RT-083` (tick handlers): the determinism contract now states explicitly that derived memory a handler keeps between calls (an index of slots, a spatial grid) must equal a rebuild from the table at the start of every call, and that a hint naming slots to re-read may only change when that memory is updated. No code change; `zoo/petri` relies on it.
 
 - **Package names (consumers must change their manifests).** The library packages are now

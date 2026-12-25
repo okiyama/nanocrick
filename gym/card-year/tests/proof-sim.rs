@@ -459,12 +459,12 @@ fn a_crash_is_planned_after_every_operation_of_the_log_reads_and_opens_included(
     }
 }
 
-// The restore of one image takes 6 storage calls and a creation 9; that of two takes 8 and a rewrite of every
-// page 11 (`proof-design.md` §5.3).
+// The restore of one image takes 6 storage calls and that of two takes 8; the first commit after it, a creation or a
+// replacement, takes 9 (`proof-design.md` §5.3).
 // @spec NC-GYM-CARD-PROOF-283
 #[test]
 fn restarted_runs_crash_after_each_operation_of_the_restore_and_of_the_first_commit_from_release_on() {
-    assert_eq!(short_reference().restarts, [(1, 15), (5, 19)]);
+    assert_eq!(short_reference().restarts, [(1, 15), (5, 17)]);
     for scale in SCALES {
         let mut ops: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
         for case in planned(scale) {
@@ -476,7 +476,7 @@ fn restarted_runs_crash_after_each_operation_of_the_restore_and_of_the_first_com
         if scale == Scale::Fast {
             assert!(ops.is_empty());
         } else {
-            assert_eq!(ops, BTreeMap::from([(1, (0..15).collect()), (5, (0..19).collect())]), "{scale:?}");
+            assert_eq!(ops, BTreeMap::from([(1, (0..15).collect()), (5, (0..17).collect())]), "{scale:?}");
         }
     }
 }

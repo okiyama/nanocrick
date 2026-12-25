@@ -136,6 +136,7 @@ A test of the state crate runs the `Store` over a storage in memory that impleme
 |---|---|---|---|
 | One event | A kill after, or an error from, every call of each of the first five commits of a fresh run: two creations and three commits in place | none | A restart that makes three commits, with a power cut after every call |
 | Two events | The same | In the restarted run, a kill after, or an error from, every call up to the end of its first commit | A second restart that makes three commits, with a power cut after every call |
+| Power cut first | A power cut after every call of the first five commits of a fresh run | none | A restart that makes three commits, with a power cut after every call |
 | Same store | An error from every call of the fifth commit | none | The store is used again for three commits, with a power cut after every call |
 
 Every power cut is made with nothing kept, with everything kept and with seeded subsets. Each commit changes some pages and leaves others, so that an image with one stale page is not the image of any commit.

@@ -59,14 +59,16 @@ fn synced(dir: &Path) -> Vec<String> {
 
 /// What a life has to sync that commits the epochs at these positions: the directory once both sinks are in it (B-010);
 /// then for each epoch egress, the dead letters and the image, whose name a creation makes durable; and both sinks at
-/// the end of the stream, which a life told to stop at an epoch does not reach (§5.2).
+/// the end of the stream, which a life told to stop at an epoch does not reach (§5.2). The first two commits of a run
+/// create their image, and the first commit of every later life replaces its own through a temporary file.
 fn due(positions: std::ops::RangeInclusive<u64>, to_the_end: bool) -> Vec<&'static str> {
+    let first = *positions.start();
     let mut due = vec!["."];
     for g in positions {
         due.extend(["egress.bin", "dlq.bin"]);
         due.extend(match g {
-            1 => ["sp.a.tmp", "."],
-            2 => ["sp.b.tmp", "."],
+            g if (g <= 2 || g == first) && g % 2 == 1 => ["sp.a.tmp", "."],
+            g if g <= 2 || g == first => ["sp.b.tmp", "."],
             // The slots and the trailer, then the header.
             g if g % 2 == 1 => ["sp.a", "sp.a"],
             _ => ["sp.b", "sp.b"],
@@ -103,7 +105,7 @@ fn every_commit_syncs_both_sinks_and_then_its_image_and_the_directory_when_it_ga
         assert_eq!(outcome.verdict, Verdict::Pass);
         (outcome.report.epochs_committed, synced(&dir))
     };
-    // The epoch ids are 1 and 3 to 9. The first life ends after the fourth; the second begins with a rewrite.
+    // The epoch ids are 1 and 3 to 9. The first life ends after the fourth; the second begins with a replacement.
     let (committed, first) = life(Some(5));
     assert_eq!((committed, first), (4, due(1..=4, false).into_iter().map(String::from).collect()));
     let (committed, second) = life(None);
