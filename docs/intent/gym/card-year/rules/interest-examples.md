@@ -437,7 +437,7 @@ Shows: S0 and S1 are each paid their minimum, so there is no fee. The minimum of
 | `R = 4` | `rate` 2,499 and byte 68 = 1 | the same |
 | `R = 3` | `rate` 1 | the same: bytes 65 to 127 are reserved at version 3 |
 
-**E40, a repeated opening.** An opening of slot 1 with limit 50,000, cycle day 1 and `rate` 2,499 is followed by one with limit 90,000, cycle day 7 and `rate` 1. The second is accepted and changes nothing: `credit_limit` 50,000, `cycle_day` 1, `rate` 2,499.
+**E40, a repeated opening.** An opening of slot 1 with limit 50,000, cycle day 1 and `rate` 2,499 is followed by one with limit 90,000, cycle day 7 and `rate` 1. The second is accepted and changes nothing: `credit_limit` 50,000, `cycle_day` 1, `rate` 2,499. A third with `rate` 10,001 is dead-lettered with `dlq_reason` 11, although the slot it addresses is open.
 
 **E41, a known-answer record.** `ACCOUNT_OPEN` for account 0, limit 50,000, cycle day 1, `rate` 2,499, `sequence_id` 1, at 2027-12-31T23:00:00Z (`1,830,294,000,000,000,000`):
 
@@ -497,4 +497,83 @@ Shows: S0 and S1 are each paid their minimum, so there is no fee. The minimum of
 | 9,000 | 2,500 | 6,500 | 9,000 | 90 + 2,500 + 6,500 is 9,090; the balance is less |
 | 5,000,000,000 | 65,535 | 49,999,999 | 99,999,999 | `MAX_AMOUNT` |
 
-**E47, a statement shown as text.** S2 of E25 (rate 3,650): Annual Percentage Rate 36.50%; Balance Subject to Interest Rate 1,029,988, the sum of the daily balances in cent-days; Total Interest 1,029 for the period and 1,979 for the calendar year to date; the date to avoid interest 24 December 2028. For S3 the two totals are 1,218 and 1,218.
+**E47, a statement shown as text.** S2 of E25 (rate 3,650): Annual Percentage Rate 36.50%; Balance Subject to Interest Rate 1,029,988, the sum of the daily balances in cent-days; Total Interest 1,029 for the period and 1,979 for the calendar year to date; no date for avoiding interest, because its `flags` is 3, and the statement that payment by the due day does not avoid interest on the new balance. For S3 the two totals are 1,218 and 1,218.
+
+## 10. The day of a payment, and days before an opening or after a close
+
+**E48, a payment in the last window of a day in a charged cycle.** Rate 3,650, `DAYS = 60` (`C = 2`). Purchases: 30,000 cleared 1 Jan 15:15. Payments: 1,000 at 28 Jan 23:30.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 | 21,207 (24 Jan) |
+| S1 (closes 1 Feb) | 0 | 1,000 | 0 | 925,000 | 925 | 29,925 | 2,500 | 3 | 21,238 (24 Feb) |
+
+Shows: the TICK at 29 Jan 00:00 credits the payment and closes 28 January, so the payment is received on the 28th: 30,000 × 26 (2 to 27 January) + 29,000 × 5. V30 counts the same: 23 × (30,000 − 0) up to the due day, then `G(d)` of 30,000 on 25 to 27 January and of 29,000 on 28 January to 1 February. Taking the epoch day of the TICK, the 29th, would give 926,000 and call this table wrong.
+
+**E49, an opening inside a step of several days.** Rate 3,650, `DAYS = 60` (`C = 2`), opened 5 Jan 12:00. Purchases: 1,000 cleared 1 Jan 15:15. Payments: none. No TICK after 3 Jan 00:00 and before 6 Jan 00:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Feb) | 1,000 | 0 | 0 | 0 | 0 | 1,000 | 1,000 | 0 | 21,238 (24 Feb) |
+
+After the TICK at 3 Jan 00:00, LEDGER: `posted_balance` 1,000, `cycle_purchases` 1,000, `cycle_payments` 0, `past_due` 0, `cycle_late_fee` 0, `interest_sum` 0, `grace` 0, `cycles_closed` 0.
+
+After the TICK at 6 Jan 00:00, LEDGER: `posted_balance` 1,000, `cycle_purchases` 1,000, `cycle_payments` 0, `past_due` 0, `cycle_late_fee` 0, `interest_sum` 3,000, `grace` 0, `cycles_closed` 0.
+
+Shows: on 1 and 2 January the account is not open and nothing is added. The TICK at 6 January closes 3, 4 and 5 January with the account open, and all three count, though the opening is stamped on the 5th. The first cycle is free, so the sum is dropped.
+
+**E50, a step after midnight closes a cycle and further days.** Rate 3,650, `DAYS = 60` (`C = 2`). Purchases: 30,000 cleared 1 Jan 15:15; 5,000 cleared 1 Feb 13:00. Payments: none. No TICK after 1 Feb 13:00 and before 4 Feb 01:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 | 21,207 (24 Jan) |
+| S1 (closes 1 Feb, cut 4 Feb) | 5,000 | 0 | 0 | 930,000 | 930 | 35,930 | 2,500 | 3 | 21,267 (24 Mar) |
+
+After the TICK at 4 Feb 01:00, LEDGER: `posted_balance` 35,930, `cycle_purchases` 0, `cycle_payments` 0, `past_due` 0, `cycle_late_fee` 0, `interest_sum` 61,860, `grace` 1, `cycles_closed` 2.
+
+After the TICK at 5 Feb 00:00, LEDGER: `posted_balance` 35,930, `cycle_purchases` 0, `cycle_payments` 0, `past_due` 0, `cycle_late_fee` 0, `interest_sum` 97,790, `grace` 1, `cycles_closed` 2.
+
+Shows: the step closes 1, 2 and 3 February and posts the 5,000 on the 4th. They are left out of all three days, also of 2 and 3 February, although `new_balance` of S1 contains them: 30,930 × 2 = 61,860. From 4 February on they are owed. The addition of 2 February reads the `grace` that the close of 1 February left, 1.
+
+## 11. What a statement says about avoiding interest
+
+**E51.** Statements of earlier cases, shown as text:
+
+| Statement | `flags` | `new_balance` | rate | Shown |
+|---|---|---|---|---|
+| S0 of E24 | 0 | 30,000 | 3,650 | the date 2028-01-24 |
+| S1 of E24 | 3 | 33,450 | 3,650 | no date; payment by the due day does not avoid interest |
+| S2 of E24 | 0 | 602 | 3,650 | the date 2028-03-24 |
+| S3 of E24 | 0 | 0 | 3,650 | neither |
+| S0 of E9 | 0 | −3,000 | 3,650 | neither |
+| S1 of E19 | 3 | 30,000 | 0 | neither |
+
+S1 of E24 is paid to the cent on 20 February, four days before its due day, and S2 charges 602 all the same: a date on S1 would promise what the rules do not keep. A payment of S0 or of S2 in full by the date shown keeps the next cycle free, as S3 is after S2.
+
+## 12. What a checker reports
+
+**E52, V30 and its inputs.** The stream of E48, judged at the barrier of 2 Feb 00:00. The wrong table has `interest_sum` 926,000 on S1 (slot 6), and `new_balance`, `posted_balance` and `open_to_buy` that agree with an interest of 926.
+
+| Table | `PAYMENT` records given | Told that the stream is well formed | V30 |
+|---|---|---|---|
+| right | no | no | skipped |
+| right | yes | no | skipped |
+| right | no | yes | skipped |
+| right | yes | yes | evaluated, holds |
+| wrong | no | no | skipped |
+| wrong | yes | yes | violated at slot 6 |
+
+V2, V3, V19 and V26 to V29 hold in both tables: they read the sum that is wrong. In a run with `R = 3` no line of the report names V26 to V31.
+
+**E53, the balance completed after the due day.** Rate 3,650, `DAYS = 60` (`C = 2`). Purchases: 30,000 cleared 1 Jan 15:15. Payments: 2,500 at 20 Jan 12:00; 27,500 at 26 Jan 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` | `due_day` |
+|---|---|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 | 21,207 (24 Jan) |
+| S1 (closes 1 Feb) | 0 | 30,000 | 0 | 660,000 | 660 | 660 | 660 | 2 | 21,238 (24 Feb) |
+
+After the TICK at 26 Jan 00:00, LEDGER: `posted_balance` 27,500, `cycle_purchases` 0, `cycle_payments` 2,500, `past_due` 0, `cycle_late_fee` 0, `interest_sum` 660,000, `grace` 2, `cycles_closed` 1.
+
+After the TICK at 27 Jan 00:00, LEDGER: `posted_balance` 0, `cycle_purchases` 0, `cycle_payments` 30,000, `past_due` 0, `cycle_late_fee` 0, `interest_sum` 660,000, `grace` 2, `cycles_closed` 1.
+
+Shows: the minimum was paid in time and the rest two days late. Bit 1 of `grace` stays: 27,500 × 24. A table with `grace` 0 at 27 Jan 00:00 satisfies V26 to V29, because `cycle_payments` has reached `new_balance`; compared with the table of 26 Jan 00:00 it violates V31.

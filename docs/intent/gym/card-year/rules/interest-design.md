@@ -18,9 +18,9 @@ An account has one balance and one annual rate, fixed when it is opened. Interes
 | When grace is lost: no interest on the part of the balance repaid before grace ended (1026.54(a)(1)(ii)) | Only the unpaid part, `new_balance − cycle_payments` at the end of the due day, is added for the days up to it (§4.3) |
 | No two-cycle average daily balance (comment 54(a)(1)-4) | One cycle, one sum |
 | A payment is credited as of the day of receipt (1026.10(a)) | It lowers the balance of the day on which its window ends (rules §6.5) |
-| Money above the minimum goes to the balance with the highest rate first, then down in order (1026.53(a)) | The account has one rate, so no part of the balance ranks before another (§5) |
+| Money above the minimum goes to the balance with the highest rate first, then down in order (1026.53(a)) | Not exercised. The account has one rate, so the rule has nothing to order, and no run of version 4 can show that it is kept or broken (§5) |
 | No rate rises outside the listed exceptions (1026.55(a), (b)) | No record changes a rate |
-| The statement shows the rate, the balance it was applied to, the interest of the period and of the calendar year to date, and the date by which grace ends (1026.7(b)(4), (5), (6)(ii), (8)) | §4.6 |
+| The statement shows the rate, the balance it was applied to and how that was determined, the interest of the period and of the calendar year to date, and the date by which grace ends (1026.7(b)(4), (5), (6)(ii), (8)) | §4.6, but for the explanation of the balance (§12) |
 
 The regulation prescribes no method of computing interest and does not require a grace period (comment 54(a)(1)-1). The method is a house rule inside these limits.
 
@@ -32,7 +32,7 @@ The regulation prescribes no method of computing interest and does not require a
 | Cent-day | One cent owed for one day; the unit of `interest_sum` |
 | Charged, free | Of an account's current cycle: *charged* while `LEDGER.grace` is not 0, *free* while it is 0 |
 | Full-balance test | The check, on a statement's due day, that its whole `new_balance` has been credited (§4.3) |
-| Posting day | Of a purchase: the day in which the window of its settlement step ends; a window that ends at 00:00 UTC ends the day before. The same rule gives a payment its day of receipt (rules HR-26) |
+| Posting day, day of receipt | Of a purchase and of a payment: the day in which the window of its settlement step ends, `(S − 1) / DAY_NS`; a window that ends at 00:00 UTC ends the day before (rules HR-26). In a well-formed stream it is the day of the record's own timestamp |
 
 ## 2. Bytes
 
@@ -68,7 +68,7 @@ There is no other division of money. In particular:
 
 `3,650,000` is 365 days times 10,000 hundredths of a percent per unit. It is the same in a leap year: comment 14(a)-6 lets a variance that comes only from 29 February be disregarded. Every operand of D1 is 0 or more, so truncation toward zero is rounding down, and the cardholder is never charged more than the exact amount.
 
-**Widths.** The bounds of rules §2.3 grow by the interest. Principal and fees stay below 6.6 × 10^12 cents. A cycle has at most 31 days, so interest at the highest rate multiplies a balance by at most `1 + 31/365` a cycle, and over 3,660 days by less than 25,000. A posted balance therefore stays below `2^58` and a sum, at most 31 such balances, below `2^63`: both fit an `i64`. The product of D1 can need 77 bits and is formed in 128. Comparisons stay exact (rules §2.3).
+**Widths.** The bounds of rules §2.3 grow by the interest. Principal and fees stay below 6.6 × 10^12 cents. A cycle has at most 31 days, so interest at the highest rate multiplies a balance by at most `1 + 31/365` a cycle, and over 3,660 days by less than 25,000. A posted balance therefore stays below `2^58` and a sum, at most 31 such balances, below `2^63`: both fit an `i64`. The product of D1 can need 77 bits. It may be formed in 128, or avoided: with `interest_sum = a × 3,650,000 + b`, the interest is `a × rate + (b × rate) / 3,650,000`, the same value in 64 bits. Comparisons stay exact (rules §2.3).
 
 ## 4. Settlement
 
@@ -92,8 +92,10 @@ Let `P` be the sum of the clearings that this step posts to the account, and let
 | open, cycle charged | the greater of 0 and `posted_balance − u` |
 | open, cycle free | the greater of 0 and `cycle_purchases − u` |
 
-- `u` keeps a purchase from being owed before its posting day. An ordinary step stands at 00:00 UTC, closes one day and has `u = 0`. It matters only when a TICK is missing.
+- "At the start" is after the tests and closes of the days before `d` in the same step.
+- `P` counts the clearings whose `posted` this step sets. `u` keeps a purchase from being owed before its posting day, also on the days after a cycle close in the same step. An ordinary step stands at 00:00 UTC, closes one day and has `u = 0`. It matters only when a TICK is missing.
 - Payments credited by the step count on every day it closes, in the cardholder's favour.
+- An account opened in a window whose step closes several days is open on all of them, as it is for the cycle close (`STMT-008`).
 - A day on which the account is in credit adds 0. A credit balance earns nothing.
 - In a free cycle the sum holds the new purchases only. They are charged if grace is lost, and dropped if it is kept.
 
@@ -129,7 +131,7 @@ For the cycle that closes on day `d`, with `c = cycles_closed`:
 2. `i = q × AUTH.rate / 3,650,000` (D1).
 3. `posted_balance += i`.
 4. The statement is written as rules §6.4 says, with `new_balance` the posted balance after step 3, and with `interest_sum = q`, `NO_GRACE` = bit 1 of `grace`, and the minimum payment of §4.5.
-5. `LEDGER.interest_sum = 0`. Bit 0 of `grace` takes the value of bit 1, and bit 1 becomes 0.
+5. `LEDGER.interest_sum = 0`, in a free cycle too. Bit 0 of `grace` takes the value of bit 1, and bit 1 becomes 0.
 
 Interest is no purchase: `purchases` and `purchase_count` do not contain it. It uses up open-to-buy, which the step computes afterwards. Being part of the balance, it bears interest itself from the next day on when the next cycle is charged (comment 14(a)-4 notes that the regulation does not prohibit this and that other law may).
 
@@ -149,16 +151,24 @@ Without the interest, 200,000 cents at 24% for 30 days would cost 3,945 and ask 
 | Shown | From | Regulation Z |
 |---|---|---|
 | Annual Percentage Rate, two decimals | `AUTH.rate` | 1026.7(b)(4)(i) |
-| Balance Subject to Interest Rate: the sum of the daily balances | `STATEMENT.interest_sum` | 1026.7(b)(5), comment 7(b)(5)-4.i.C |
+| Balance Subject to Interest Rate: the sum of the daily balances on which interest is charged, in cent-days | `STATEMENT.interest_sum` | 1026.7(b)(5), comment 7(b)(5)-4.i.C |
 | Interest of the period | D1 | 1026.7(b)(6)(ii) |
 | Interest of the calendar year to date: the sum of D1 over the account's statements that close in the same calendar year, up to this one | D1 | 1026.7(b)(6)(ii), comment 7(b)(6)-3.i.B |
-| The date by which the new balance must be paid to avoid interest | `due_day` | 1026.7(b)(8) |
+| The date by which the new balance must be paid to avoid interest, where there is one | `due_day` | 1026.7(b)(8) |
+
+There is such a date only on a statement with `NO_GRACE` 0, a balance above 0 and a rate above 0. After a statement with `NO_GRACE` the next cycle is charged from its first day, so payment in full by `due_day` does not spare the balance its interest. That statement shows no date and says so: interest is charged for each day of the next cycle at whose end the balance is unpaid. With nothing owed, or at a rate of 0, neither is shown.
+
+Amounts are whole cents and dates are year, month and day, as `card-year report` prints them for the earlier versions.
+
+In the cycle in which grace is lost, the sum shown is that of the balances charged: the part of the old balance repaid in time is in none of them (§4.3).
 
 The method is "average daily balance (including new purchases)" of 1026.60(g)(1)(i). That section says that the existence or length of a grace period, the start of interest at posting, and the adjustment by late fees and unpaid finance charges make no separate method. The sum in place of the average is one of the forms that the comment lists.
 
 ## 5. Payment Allocation
 
-1026.53(a) orders the part of a payment above the minimum by annual percentage rate. Purchases, late fees and unpaid interest of an account all bear `AUTH.rate`, so the order is the same for all of them and the rule selects nothing. A payment lowers one balance. The minimum part is outside 1026.53 (comment 53-1).
+1026.53(a) orders the part of a payment above the minimum by annual percentage rate. Purchases, late fees and unpaid interest of an account all bear `AUTH.rate`, so there is no order for it to impose, and a payment lowers one balance. The minimum part is outside 1026.53 (comment 53-1).
+
+Version 4 therefore does not exercise 1026.53. No requirement line states an allocation by rate and no test can fail for the want of one. A claim that the card year allocates payments as 1026.53 asks needs a second rate first.
 
 The one place where it matters *which* cents a payment repays is the cycle in which grace is lost: there the payments credited since the cut are applied to the old balance before new purchases, which is the way comment 54(a)(1)-5 names.
 
@@ -166,7 +176,7 @@ A second rate on the account (cash advances, a promotional or a penalty rate) ne
 
 ## 6. Invariants
 
-They continue those of rules §7. V26 to V29 need one table and the run parameters; V30 also needs a stream that is well formed. `m` is the lesser of `cycles_closed` and `C`, and `i(c)` is D1 applied to `statement(a, c).interest_sum`.
+They continue those of rules §7. V26 to V29 need one table and the run parameters. V30 needs also the accepted `PAYMENT` records before the barrier, because no slot keeps the day of a payment, and the statement that the stream is well formed. V31 compares two tables of one stream. A checker that lacks an input of V30 names V30 as skipped, so that a green report never hides that nobody recomputed the sums. `m` is the lesser of `cycles_closed` and `C`, and `i(c)` is D1 applied to `statement(a, c).interest_sum`.
 
 - **V2, V3, V4** gain the interest: V2 adds the sum of `i(c)` over the cut statements, and V3 adds `i(c)` to the `new_balance` of statement `c`. V4 is unchanged, because interest enters `posted_balance` only at a close.
 - **V19** takes the minimum of §4.5. **V20** reads bit 0 of `flags` only.
@@ -177,9 +187,12 @@ They continue those of rules §7. V26 to V29 need one table and the run paramete
 | V27 | Bits 2 to 7 of `grace` and of a cut statement's `flags` are 0. Bit 0 of `grace` is `NO_GRACE` of the last statement. `NO_GRACE` and bit 1 of `grace` follow from the full-balance test as `PAST_DUE` and `past_due` follow from the test of the minimum in V20 | every barrier |
 | V28 | `PAST_DUE` implies `NO_GRACE`, and `past_due = 1` implies bit 1 of `grace` | every barrier |
 | V29 | `rate` is at most 10,000, and 0 on an account that is not open | every barrier |
-| V30 | In a well-formed stream, each statement's `interest_sum` equals a count from the posting days of the approvals and the days on which payments were credited, item by item, without a running sum | every barrier |
+| V30 | In a well-formed stream, each statement's `interest_sum` equals a count from the posting days of the approvals and the days of receipt of the payments, item by item, without a running sum. A payment stamped at 23:30 is received on that day, although the TICK that credits it stands at 00:00 of the next | every barrier |
+| V31 | From any barrier to any later one at which an account has the same `cycles_closed`, bit 1 of its `grace` does not go from 1 to 0 | every pair of barriers |
 
 V26 bounds a wrong sum only from one side: a charged cycle with a wrong sum above 0 passes V26 and V3 together, since both read the same field. Only V30 or a replay finds it.
+
+V30 judges cut statements. The sum of the running cycle on LEDGER is judged when the cycle closes, and after the last close of the range by a replay only. V27 is silent on a tested statement whose credits reached `new_balance` after the due day, as V20 is on the minimum; V31 finds a mark that such a payment took away.
 
 ## 7. How This Area Meets the Others
 
@@ -199,12 +212,20 @@ The questions are those of `../decisions/interest.md`.
 
 | # | Question | Taken | If Julian takes the other |
 |---|---|---|---|
-| 1 | Does an account that pays in full pay no interest? | Yes: a grace period, lost at the due day and regained with the next cycle (G1) | §4.3, `grace`, `NO_GRACE` and V26 to V28 go; every cycle is charged from its start; the rows of 1026.54 in §1 have nothing to limit. With G2, regaining within the cycle, LEDGER needs a second sum of eight bytes |
+| 1 | Does an account that pays in full pay no interest? | Yes: a grace period, lost at the due day and regained with the next cycle (G1) | §4.3, `grace`, `NO_GRACE` and V26 to V28 and V31 go; every cycle is charged from its start; the rows of 1026.54 in §1 have nothing to limit. With G2, regaining within the cycle, LEDGER needs a second sum of eight bytes |
 | 2 | Do purchases cost interest from their posting day while a balance is carried? | Yes | In a charged cycle §4.2 adds `posted_balance − cycle_purchases`, and §4.3 adds the unpaid part only; the free row of §4.2 goes |
 | 3 | One balance with one rate? | Yes | Each further rate takes a second LEDGER slot per account and a second STATEMENT slot per cycle, a type on the request, and allocation by 1026.53(a): the part of a payment above `minimum_due` to the highest rate first, equal rates as one. The id plan changes |
-| 4 | May the minimum payment become 1% plus the interest? | Yes | §4.5 loses `i`; the warning of 1026.7(b)(12)(ii) becomes due on some statements |
+| 4 | May the minimum payment become 1% plus the interest? | Yes. It also raises the cap of the late fee, which is the minimum that was missed: with 334 of 1%, a fee of 2,500 and interest of 950 the next fee may be 3,784, and without the interest 2,834 | §4.5 loses `i`; the warning of 1026.7(b)(12)(ii) becomes due on some statements |
 | 5 | Which rates do the accounts have? | Any from 0 to 10,000, carried by the opening. Bands between 0% and 30% are the generator's, and are not set here | Nothing here changes. One rate for all accounts would make it a run parameter and free AUTH `6..8` |
 | 6 | Is a part of a cent per statement given to the cardholder? | Yes: D1 truncates and nothing is carried | A remainder of four bytes on LEDGER `28..32`, added to the next product; or a rounding rule in D1 |
+
+The draft does not ask these. They are answered here because a program needs an answer.
+
+| # | Question | Taken | If Julian takes the other |
+|---|---|---|---|
+| 7 | When a TICK is missing and the step that posts a purchase stands after midnight, from which day is the purchase owed? | From its posting day, so on none of the closed days. The draft has it owed on the last of them | `u` is 0 for the last closed day whatever `S` is |
+| 8 | Do unpaid interest and late fees bear interest? | Yes, both, as in the draft's text. The regulation does not prohibit it; other law may (comment 14(a)-4) | The day's balance leaves them out, which needs a second balance on LEDGER and a rule for which part a payment repays |
+| 9 | What does a statement without grace say about avoiding interest? | No date, and a sentence that payment by the due day does not avoid interest on the balance | `STMT-122` goes, and the statement is silent |
 
 ## 9. House Rules
 
@@ -237,6 +258,9 @@ The regulation's own example (comment 54(a)(1)-6.i) assumes a cycle that ends on
 |---|---|---|---|
 | **A purchase posted by a step that closes several days** | Owed from its posting day; when the step does not stand at midnight, on none of the days it closes | Owed on the last closed day in every case, as the decision draft words it | A step at 01:00 on the 15th ends a window of the 15th. Under the draft's wording a purchase made at 00:30 on the 15th would cost interest for the 14th. The two readings agree whenever the step stands at midnight. To reverse it, `u` is 0 for the last closed day whatever `S` is |
 | **Payments credited by such a step** | Count on every day it closes | Counted from the posting day like purchases | It is what the due test does with them (rules §6.5), and it never costs the cardholder anything |
+| **Purchases of a step that closes a cycle and further days** | Left out of the additions of all its days but one that ends at `S` | Counted from the day after the close, because the statement contains them | They have one posting day, and no statement moves it |
+| **Days a step closes before the opening it contains** | Added to the sum like the others | Left out | The cycle close counts them too. It costs nobody anything: an account's first cycle is free, so its sum is dropped |
+| **V30 without its inputs** | Named as skipped | Left out of the report | V30 alone recomputes a sum, so its absence must show |
 | **Sum of a free cycle** | Kept on LEDGER during the cycle, dropped at the close | Not kept; the purchases' days recounted when grace is lost | A recount would have to read every approval of the account. The cost: `LEDGER.interest_sum` of a free cycle is not a charge, and a reader must look at `grace` |
 | **Sum on a free statement** | 0 | The dropped sum | The statement shows the balance to which the rate was applied (1026.7(b)(5)); it was applied to none |
 | **Amount that keeps grace** | The whole `new_balance` | The purchases on the statement, without fee and interest | One amount is on the statement and one test reads it. Comment 54(a)(1)-1 leaves such conditions to the issuer |
@@ -246,4 +270,4 @@ The regulation's own example (comment 54(a)(1)-6.i) assumes a cycle that ends on
 
 ## 12. Not Covered
 
-Cash advances, promotional and penalty rates, a change of rate, the repayment estimates of 1026.7(b)(12), a minimum interest charge, and the adjustments of 1026.54(b).
+Allocation of payments among rates (1026.53), cash advances, promotional and penalty rates, a change of rate, the explanation of the balance on a statement or the name of its method with a telephone number (1026.7(b)(5)), the repayment estimates of 1026.7(b)(12), a minimum interest charge, and the adjustments of 1026.54(b).

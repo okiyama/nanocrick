@@ -23,7 +23,7 @@ Regulation Z does not say how interest is computed. It prescribes what a stateme
 | The statement shows the rate, the balance it was applied to and how that was determined, the interest of the period and of the calendar year to date, and the date by which grace expires | 1026.7(b)(4), (5), (6)(ii), (8) |
 | Interest on unpaid earlier interest is not prohibited by the regulation; other law may prohibit it | comment 14(a)-4 |
 
-The sections 1026.5, .7, .10, .53, .54 and .55 and Supplement I are in the registry (`../card-year-design.md` §8). The texts of **1026.14** (how an annual percentage rate is determined) and **1026.60(g)** (names of balance methods) are not. This page uses only what the comments in Supplement I say about them. Both sections have to be opened before version 4 is specified.
+The sections 1026.5, .7, .10, .53, .54 and .55 and Supplement I are in the registry (`../card-year-design.md` §8). The texts of **1026.14** (how an annual percentage rate is determined) and **1026.60(g)** (names of balance methods) are not; `../rules/interest-design.md` §10 gives their hashes.
 
 **What exists already.** The due test reads, for every closed day and account, the last statement and the payments credited since its cut. A step at 00:00 UTC posts and credits everything received that day before it closes the day. So at the close of a day `LEDGER.posted_balance` is that day's balance, and one pass over all accounts already runs there.
 
@@ -55,7 +55,7 @@ All options post interest once per cycle, at the close, as one sum. Posting it d
 
 The day of posting, not of purchase, starts the count. Comment 7(b)(5)-5 describes the practice, and the table knows that day (`APPROVAL.settled_s`).
 
-**The sum.** For an average daily balance the average is not needed. Interest is the *sum* of the daily balances times a daily rate, and that sum is one of the forms in which the balance may be disclosed (comment 7(b)(5)-4.i.C). The method has a name in comment 7(b)(5)-7, "average daily balance (including new purchases)". A cycle that loses grace after a part payment departs from it (Question 2), so its statement would owe a sentence of explanation.
+**The sum.** For an average daily balance the average is not needed. Interest is the *sum* of the daily balances times a daily rate, and that sum is one of the forms in which the balance may be disclosed (comment 7(b)(5)-4.i.C). The method has a name in comment 7(b)(5)-7, "average daily balance (including new purchases)". A cycle that loses grace after a part payment leaves the part repaid in time out of the sum (Question 2). That needs no other name: under 1026.60(g), methods that differ in the allocation of payments or in the existence or length of a grace period are not separate methods.
 
 | | K1. One addition per closed day | K2. Balance times days, added when the balance changes | K3. Nothing kept; computed at the close |
 |---|---|---|---|
