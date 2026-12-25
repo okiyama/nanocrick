@@ -178,7 +178,7 @@ fn one_suite(suite: Suite, args: &AttackArgs) -> SuiteEnd {
         scratch.prepare(args.case.is_some(), &mut rundir::OsDir)?;
         let ended = run_suite(suite, &SuiteContext { scale: args.scale, binary, scratch: scratch.dir.clone(), case: args.case.clone() });
         if args.case.is_some() {
-            // An error ends a suite only before its first case.
+            // With `--case` an error ends a suite only before that case has run, except in `power` (§13.2).
             scratch.settle(ended.as_ref().is_ok_and(|report| report.cases_passed + report.cases_failed > 0), &mut rundir::OsDir)?;
         }
         ended
