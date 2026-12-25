@@ -175,7 +175,7 @@ Read at the eCFR in the issue of 2026-12-22. The SHA-256 of 1026.12, 1026.13 and
 | Time to pay after a denial | 1026.13(g)(3) |
 | One error asserted again | 1026.13(h) |
 | Unauthorized use | 1026.12(b)(1)(ii); comments 12(b)(2)-1, 12(b)(3)-3 |
-| Late fee capped by the required minimum | 1026.52(b)(2)(i)(A) |
+| Late fee capped by the required minimum | 1026.52(b)(2)(i)(A) and comment 52(b)(2)(i)-1 |
 | Credits on a statement; totals of fees after a credit | 1026.7(b)(3); comment 7(b)(6)-5 |
 
 ## 14. Open questions

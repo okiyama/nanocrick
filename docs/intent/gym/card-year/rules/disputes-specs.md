@@ -103,7 +103,7 @@ These lines define `req(c)`, for a cut `statement(a, c)`: what the cardholder ha
 - [ ] **NC-GYM-CARD-RULES-DISP-055** — The card year shall take `f(c)` as 0 when the `late_fee` of `statement(a, c)` is one of the fees summed in `W(c)`, and otherwise as that `late_fee`. [13(d)(1)]
 - [ ] **NC-GYM-CARD-RULES-DISP-056** — The card year shall take `req(c)` as `M(new_balance − X(c) − W(c), f(c))` with the `new_balance` of `statement(a, c)`, which is the statement's `minimum_due` when no dispute counts for it. [13(d)(1); the formula is a house rule]
 - [ ] **NC-GYM-CARD-RULES-DISP-057** — When the due test of `statement(a, c)` is made, the card year shall let it fail, setting `LEDGER.past_due` to 1, exactly when `LEDGER.cycle_payments` is less than `req(c)`. [13(d)(1), 13(d)(2)]
-- [ ] **NC-GYM-CARD-RULES-DISP-058** — When the due test of `statement(a, c)` fails, the card year shall charge as late fee the lesser of `req(c)` and the amount, `LATE_FEE_REPEAT` or `LATE_FEE_FIRST`, that version 3 selects. [1026.52(b)(2)(i)(A), 13(d)(1)]
+- [ ] **NC-GYM-CARD-RULES-DISP-058** — When the due test of `statement(a, c)` fails, the card year shall charge as late fee the lesser of `req(c)` and the amount, `LATE_FEE_REPEAT` or `LATE_FEE_FIRST`, that version 3 selects. [1026.52(b)(2)(i)(A), 52(b)(2)(i)-1, 13(d)(1)]
 - [ ] **NC-GYM-CARD-RULES-DISP-059** — When a cycle closes, the card year shall compute `STATEMENT.minimum_due` from the whole `new_balance` and `late_fee` as in version 3, disputed amounts included. [13(d)(4)]
 - [ ] **NC-GYM-CARD-RULES-DISP-060** — When a cycle closes for an account, the card year shall set `IN_DISPUTE` on the statement exactly when a dispute of the account is open at that moment. [13(d)(4)]
 
