@@ -1,0 +1,27 @@
+import sys
+root = sys.argv[1] + '/gym/card-year/src/proof/'
+P = 'super::common::planted'
+def sub(f, old, new):
+    t = open(root + f).read()
+    assert t.count(old) == 1, (f, old, t.count(old))
+    open(root + f, 'w').write(t.replace(old, new))
+sub('image.rs','FileState::Valid(whole) if whole.header.epoch_id != epoch =>',f'FileState::Valid(whole) if whole.header.epoch_id != epoch && !{P}("i-kept-any-epoch") =>')
+sub('image.rs','if first.header.epoch_id == second.header.epoch_id {',f'if first.header.epoch_id == second.header.epoch_id && !{P}("i-twin-ok") {{')
+sub('image.rs','if found != required {',f'if found != required && !{P}("i-length-unchecked") {{')
+sub('image.rs','    bytes.try_reserve_exact(rest',f'    if {P}("i-memory-aborts") {{ bytes.reserve_exact(rest.saturating_add(1)); }}\n    bytes.try_reserve_exact(rest')
+sub('image.rs','for _ in 0..TRIES {',f'for _ in 0..if {P}("i-six-tries") {{ 6 }} else {{ TRIES }} {{')
+sub('image.rs','let go_on = |why: String| Err(',f'let go_on = |why: String| if {P}("i-no-way-out") {{ Err(why) }} else {{ Err(')
+sub('image.rs','{by_name} takes it as it is"));','{by_name} takes it as it is")) };')
+sub('export_cmd.rs','if file.starts_with(&place) {',f'if file.starts_with(&place) && (file == place || !{P}("i-exact-only")) {{')
+sub('export_cmd.rs','Ok(found) if !found.is_file()',f'Ok(found) if !{P}("i-any-target") && !found.is_file()')
+sub('export_cmd.rs','filter(|_| !text.ends_with(b"/") &&',f'filter(|_| {P}("i-slash-ok") || !text.ends_with(b"/") &&')
+sub('export_cmd.rs','.write(true).create_new(true)',f'.write(true).create_new(!{P}("i-tmp-opened")).create(true)')
+sub('export_cmd.rs','if !self.renamed {',f'if !self.renamed && !{P}("i-tmp-stays") {{')
+sub('export_cmd.rs','    Image::read(&path)?.ok_or_else',f'    if !{P}("i-no-readback") {{\n    Image::read(&path)?.ok_or_else')
+sub('export_cmd.rs','map_err(|why| lost(&why))?;','map_err(|why| lost(&why))?;\n    }')
+sub('export_cmd.rs','    let file = match to {',f'    let _early = if {P}("i-lock-first") {{ drop(rundir::lock_command(dir)?); }};\n    let file = match to {{')
+sub('check_cmd.rs','if found < required {',f'if found < required && !{P}("i-short-ok") {{')
+sub('check_cmd.rs','    // Looked at before it is opened',f'    if {P}("i-no-sink-ok") && !path.exists() {{ return Ok(0); }}\n    // Looked at before it is opened')
+sub('check_cmd.rs','Standing::Asked => "as asked".into(),',f'Standing::Asked => if {P}("i-asked-last") {{ "the last that epochs.tsv records" }} else {{ "as asked" }}.into(),')
+sub('cli.rs','if kind == ReportKind::Summary && account.is_some() {',f'if !{P}("i-summary-account") && kind == ReportKind::Summary && account.is_some() {{')
+sub('cli.rs','if manifest.is_some() && epoch.is_some() {',f'if !{P}("i-epoch-manifest") && manifest.is_some() && epoch.is_some() {{')

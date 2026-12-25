@@ -1,0 +1,38 @@
+# binary sha256 22137e52b3d1f984dde80e4d9c718a849e227cbd3de6f08c535bd3b4ebb098d3
+# prlimit --as=900000000, slice-seed-9001
+suite oracle, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  slice-seed-9001: 32 epochs compared
+# exit 0 13:11:03
+# slice-seed-9002
+suite oracle, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  slice-seed-9002: 32 epochs compared
+# exit 0 13:11:41
+# slice-seed-9003
+suite oracle, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  slice-seed-9003: 32 epochs compared
+# exit 0 13:12:18
+# payments-seed-9001
+suite oracle, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  payments-seed-9001: 67 epochs compared
+# exit 0 13:12:19
+# payments-seed-9002
+suite oracle, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  payments-seed-9002: 67 epochs compared
+# exit 0 13:12:20
+# payments-seed-9003
+suite oracle, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  payments-seed-9003: 67 epochs compared
+# exit 0 13:12:20
+# done

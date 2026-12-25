@@ -1,0 +1,6 @@
+examples 51 values 1622 mismatches 0
+invariant violations: {}
+LIFE-009 differences 0 of 3000; LIFE-008 differences 0 of 2802
+LIFE-028 bytes equal True crc E41438CA True timestamp matches date True
+LIFE-029 bytes equal True crc C64F4227 True timestamp matches date True
+LIFE-030 bytes equal True crc 04B16E5D True timestamp matches date True

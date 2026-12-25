@@ -1,0 +1,8 @@
+Inspector's own findings, written 14:02 UTC before opening the lane's REPORT.md, RULINGS.md or m-prop-first-commit-A.md.
+1. Design holds under its loss model: in place only when leaf cache held and exists; leaf cache = restored file or completed commit; target becomes the cached file only after a completed commit to the other. Rename replaces, so an unknown target is old-or-new, never torn.
+2. Residual: failed directory sync covered by a later one. Sound on ordered-journal file systems (ext4 journal, XFS, btrfs, F2FS: later commit cannot be durable without the earlier, journal failure stops the fs). Not guaranteed on ext2 / ext4 without journal / FAT / FUSE / 9p / network. Documented in Limits; the loss model encodes the assumption, so no test can see it.
+3. Liveness regression: a disk with room for two images cannot resume a run. Before the repair it could.
+4. Branch is 28 commits behind origin/cc/card-year; merge conflicts in proof-design.md; the card-year half is untested against the current line.
+5. CommitStats::truncated: only nanocrick-core's own tests read it (commit.rs, storage.rs) on main and cc/card-year; cc/merkle and cc/perf old-layout copies of the same test. Unreleased 0.1.0. Downstream murmuration / quantum-bio not on this machine.
+6. renamefirst plant is caught by the pinned call order (power_cut.rs:200), not shown caught by the loss model.
+7. diff origin/main...branch includes 96926b4 (RT-083 wording), which is the card-year line's commit, not this proposal's.

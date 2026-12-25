@@ -1,0 +1,3 @@
+stated: export without --out, kept image links to export.bin: exit 0, LOST :: epoch 4, 200704 bytes, run/export.bin 
+stated: passed run without manifest: exit 0, LOST :: epoch 4, 200704 bytes, other/../cold/f 
+control: with manifest: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 

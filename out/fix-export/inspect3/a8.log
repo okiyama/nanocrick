@@ -1,0 +1,13 @@
+== INSPECT.md 1 to 3, as uid 65534
+I1a linked images/, link inside: exit 64, kept :: card-year: --out cold/epoch-1.img names a file that a run directory needs 
+I1b linked directory inside images/: exit 64, kept :: card-year: --out cold/epoch-1.img names a file that a run directory needs 
+I2 images/ 0311, kept image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a8c/run/images: Permission denied (os error 13) 
+I2 images/ 0311, new name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a8c/run/images: Permission denied (os error 13) 
+I3 --out hop: exit 64, kept :: card-year: --out hop names a file that a run directory needs 
+archive
+== INSPECT-2.md 1, as uid 65534
+I2-1 other/../cold/e: exit 64, kept :: card-year: --out other/../cold/e names a file that a run directory needs 
+I2-1 l/../cold/e: exit 64, kept :: card-year: --out l/../cold/e names a file that a run directory needs 
+I2-1 up/cold/e: exit 64, kept :: card-year: --out up/cold/e names a file that a run directory needs 
+I2-1 other/../cold/sp.a: exit 64, kept :: card-year: --out other/../cold/sp.a names a file that a run directory needs 
+I2-1 control other/images/../../cold/e: exit 64, kept :: card-year: --out other/images/../../cold/e names a file that a run directory needs 

@@ -1,0 +1,25 @@
+   Compiling nc-gym-card v0.1.0 (/home/claude/nc/wt/fix-export/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 54s
+     Running tests/proof-core.rs (target/debug/deps/proof_core-3daf298ec66e801c)
+
+running 17 tests
+test files::a_link_in_the_place_of_the_images_is_removed_and_what_it_names_is_not ... ok
+test files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to ... ok
+test files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to ... ok
+test files::a_linked_stream_shares_the_ingress_and_copies_the_manifest ... ok
+test files::a_link_under_the_name_to_write_is_replaced_and_what_it_leads_to_is_left_alone ... ok
+test files::export_holds_the_command_lock_while_it_works ... ok
+test files::export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded ... ok
+test files::export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches ... ok
+test files::export_refuses_a_malformed_line_and_passes_over_none ... ok
+test files::export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name ... ok
+test files::export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_earlier_export ... ok
+test files::export_replaces_no_file_of_a_run_that_lies_inside_the_exported_directory ... ok
+test files::export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one ... ok
+test files::export_takes_the_image_of_the_greatest_line_wherever_it_stands_and_beside_an_unfinished_life_line ... ok
+test files::export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_one ... ok
+test files::export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_any_order ... ok
+test files::export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invalid_one ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 13.53s
+

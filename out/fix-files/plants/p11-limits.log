@@ -1,0 +1,37 @@
+
+running 18 tests
+test a_fresh_start_whose_memory_or_threads_cannot_be_had_removes_nothing ... ok
+test a_need_beyond_any_address_space_is_refused_with_its_exact_number_and_without_a_panic ... ok
+test a_command_whose_output_is_discarded_or_was_closed_ends_as_if_it_were_read ... ok
+test a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks ... FAILED
+test a_run_ended_by_a_file_size_limit_gives_the_reference_digest_once_the_limit_is_gone ... ok
+test a_run_that_cannot_have_all_its_threads_at_once_is_refused_and_one_that_can_runs ... ok
+test a_run_whose_memory_or_threads_cannot_be_had_is_refused_before_a_stream_is_generated ... ok
+test a_run_whose_memory_cannot_be_had_is_refused_with_the_bytes_it_needs_and_runs_once_the_limit_is_gone ... ok
+test a_run_with_explicit_plans_is_checked_for_the_plan_with_the_most_stages_before_a_stream_is_generated ... ok
+test a_run_whose_reader_has_gone_writes_its_digest_and_ends_with_74 ... ok
+test a_usage_error_found_before_a_file_is_touched_ends_with_64_whatever_standard_output_is ... ok
+test of_two_plans_with_as_many_stages_the_first_is_the_one_checked ... ok
+test the_check_does_not_change_how_the_allocator_gives_back_later_blocks ... ok
+test the_check_gives_back_what_it_took_and_writes_to_none_of_it ... ok
+test the_part_of_a_child ... ok
+test every_command_whose_standard_output_cannot_be_written_ends_with_74_and_touches_no_file ... ok
+test the_threads_are_tried_while_the_memory_is_still_reserved ... ok
+test the_sum_is_never_above_what_a_completed_run_has_allocated ... ok
+
+failures:
+
+---- a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks stdout ----
+
+thread 'a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks' (14875) panicked at gym/card-year/tests/limits.rs:158:5:
+assertion `left == right` failed: Ended { code: Some(74), signal: None, out: "", err: "card-year: CARD-E-MEMORY: the run needs at least 805412864 bytes of memory, which cannot be reserved: memory allocation failed because the memory allocator returned an error\n" }
+  left: Some(74)
+ right: Some(65)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.69s
+

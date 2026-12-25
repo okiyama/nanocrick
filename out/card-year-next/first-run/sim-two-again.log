@@ -1,0 +1,4 @@
+
+running 2 tests
+test a_case_that_panics_or_ends_with_an_error_is_a_failed_case_with_its_reason_and_its_command ... ok
+test power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects ... 

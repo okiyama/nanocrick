@@ -1,0 +1,2 @@
+a_lock_file_that_was_made_again | exit 101 | 0 passed; 1 failed | assertion `left == right` failed: another holder has the file that is there
+a_variable_that_cannot_be_read | exit 101 | 0 passed; 1 failed | assertion `left == right` failed: NC_CONFORMANCE_TIMEOUT_S ["attack", "determinism", "--scale", "fast", "--case", "runs-agree:short"]: Ended { code: Some(1), out: "suite determinism, scale fast: FAILED\n  cases: 0 passed, 1 failed\n  assert

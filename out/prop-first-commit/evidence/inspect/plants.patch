@@ -1,0 +1,74 @@
+diff --git a/crates/nanocrick-core/src/savepoint.rs b/crates/nanocrick-core/src/savepoint.rs
+index 7b157de..4e89591 100644
+--- a/crates/nanocrick-core/src/savepoint.rs
++++ b/crates/nanocrick-core/src/savepoint.rs
+@@ -921,8 +921,24 @@ impl<S: Storage> Store<S> {
+         let exists = self.storage.exists(&path).map_err(|e| NcError::io(path.display(), e))?;
+         // A target of unknown content may be the only image on the device (state-design §5.1), so
+         // it stays as it is until the rename of a creation commit replaces it.
++        let plant = std::env::var("NC_PLANT").unwrap_or_default();
+         let stats = match cached {
+             Some(leaves) if exists => self.commit_in_place(state, h, target, &path, leaves),
++            None if exists && plant == "inplace" => {
++                // PLANT: the engine before the repair, cut to 0 bytes and rewritten in place.
++                self.acc[target.idx()].set_all();
++                let zero = vec![[0u8; 32]; chunk_count(self.slot_count) as usize];
++                let size = file_size(self.slot_count);
++                let pre = (|| {
++                    let mut f = self.storage.open(&path, OpenMode::ReadWrite)?;
++                    self.storage.set_len(&mut f, 0)?;
++                    self.storage.set_len(&mut f, size)
++                })();
++                match pre {
++                    Ok(()) => self.commit_in_place(state, h, target, &path, zero),
++                    Err(e) => Err(e),
++                }
++            }
+             _ => self.commit_create(state, h, target, &path),
+         }
+         .map_err(|e| NcError::io(path.display(), e))?;
+@@ -957,12 +973,24 @@ impl<S: Storage> Store<S> {
+         span.stop();
+         fault("tmp_written", h.epoch_id);
+         let span = phases::start(Phase::CommitSync);
+-        st.sync_data(&mut f)?;
+-        fault("tmp_synced", h.epoch_id);
+-        drop(f);
+-        st.rename(&tmp, path)?;
++        let plant = std::env::var("NC_PLANT").unwrap_or_default();
++        let existed = plant == "nodirsync_replace" && st.exists(path).unwrap_or(false);
++        if plant == "renamefirst" {
++            // PLANT: the name moves before the bytes are synced.
++            st.rename(&tmp, path)?;
++            st.sync_data(&mut f)?;
++            drop(f);
++        } else {
++            st.sync_data(&mut f)?;
++            fault("tmp_synced", h.epoch_id);
++            drop(f);
++            st.rename(&tmp, path)?;
++        }
+         fault("renamed", h.epoch_id);
+-        st.sync_dir(path.parent().unwrap_or(Path::new("")))?;
++        if !existed {
++            // PLANT nodirsync_replace: no directory sync when the rename replaced a file.
++            st.sync_dir(path.parent().unwrap_or(Path::new("")))?;
++        }
+         span.stop();
+         fault("dir_synced", h.epoch_id);
+         self.leaves[target.idx()] = Some(leaves);
+diff --git a/crates/nanocrick-core/tests/power_cut.rs b/crates/nanocrick-core/tests/power_cut.rs
+index d6caabe..2a33e0c 100644
+--- a/crates/nanocrick-core/tests/power_cut.rs
++++ b/crates/nanocrick-core/tests/power_cut.rs
+@@ -197,7 +197,9 @@ fn first_five(s: &Subject) -> Vec<std::ops::Range<usize>> {
+         let names = &ops[r.clone()];
+         let last = if e < 2 { ["rename", "sync_dir"] } else { ["header", "sync_data"] };
+         // A creation without its directory sync is one of the defective stores.
+-        assert!(names.ends_with(&last) || (e < 2 && names.ends_with(&last[..1])), "commit {}: {names:?}", e + 1);
++        if std::env::var("NC_PLANT").as_deref() != Ok("renamefirst") {
++            assert!(names.ends_with(&last) || (e < 2 && names.ends_with(&last[..1])), "commit {}: {names:?}", e + 1);
++        }
+     }
+     ranges
+ }

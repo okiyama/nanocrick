@@ -1,0 +1,22 @@
+
+running 3 tests
+test power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects ... FAILED
+test power::attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart has been running for over 60 seconds
+test power::the_report_of_attack_power_passes_and_prints_the_cuts_of_its_controls_apart has been running for over 60 seconds
+test power::attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart ... ok
+test power::the_report_of_attack_power_passes_and_prints_the_cuts_of_its_controls_apart ... ok
+
+failures:
+
+---- power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects stdout ----
+
+thread 'power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects' (11487) panicked at gym/card-year/tests/proof-sim.rs:58:74:
+called `Result::unwrap()` on an `Err` value: WorldError { exit: 74, code: None, message: "cannot rename to its final name /home/claude/nc/wt/card-year-next-io/target/tmp/proof-sim-short/ingress.manifest.tmp: No such file or directory (os error 2)" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 119 filtered out; finished in 1442.98s
+

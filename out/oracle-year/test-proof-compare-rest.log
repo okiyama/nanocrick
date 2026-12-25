@@ -1,0 +1,14 @@
+
+running 6 tests
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier has been running for over 60 seconds
+test the_scratch_directory_never_holds_more_bytes_of_images_than_two_have has been running for over 60 seconds
+test the_scratch_directory_never_holds_more_bytes_of_images_than_two_have ... ok
+test the_twin_of_p8_with_one_cent_less_is_marked_by_the_program_a_user_runs ... ok
+test the_two_sides_of_the_tick_differ_in_the_mark_alone ... ok
+test what_the_invariant_checker_reports_of_a_wrong_payment_field_reaches_the_case ... ok
+test what_the_invariant_checker_reports_of_a_wrong_table_reaches_the_case ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 321.00s
+
+rc=0

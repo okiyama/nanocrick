@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/tests/proof-sim.rs b/gym/card-year/tests/proof-sim.rs
+index d887499..b3f6aa4 100644
+--- a/gym/card-year/tests/proof-sim.rs
++++ b/gym/card-year/tests/proof-sim.rs
+@@ -1230,7 +1230,7 @@ fn short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_the
+ #[test]
+ fn short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run() {
+     let cases: Vec<Case> = planned(Scale::Release).into_iter().filter(|c| matches!(c.kind, CaseKind::Crash { from: 1.., .. })).collect();
+-    assert_eq!(cases.len(), 34);
++    assert_eq!(cases.len(), 32); // INSPECTOR: 15 + 17, was 34
+     for case in &cases {
+         let result = run_case(short(), short_reference(), case, HANG_LIMIT);
+         assert_eq!(result.failures(), Vec::<String>::new());

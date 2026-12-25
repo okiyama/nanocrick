@@ -1,0 +1,9 @@
+system reads epoch-3 via 3513-byte link
+25-long-link-text: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+26-file-path-4500-bytes: exit 64, kept :: card-year: --out other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../oth
+len 3966
+27-file-path-under-limit: exit 64, kept :: card-year: --out other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../other/../oth
+4475
+28-deep-cwd-short-relative: exit 74, kept :: card-year: NC-E-IO: other/../cold: File name too long (os error 36) 
+29-deep-cwd-control-no-pass: exit 74, kept :: card-year: NC-E-IO: cold: File name too long (os error 36) 
+30-deep-cwd-own: exit 74, kept :: card-year: NC-E-IO: run: File name too long (os error 36) 

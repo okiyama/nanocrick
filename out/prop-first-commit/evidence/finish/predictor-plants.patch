@@ -1,0 +1,44 @@
+diff --git a/gym/card-year/src/proof/schedule.rs b/gym/card-year/src/proof/schedule.rs
+index e1036e3..7e6cced 100644
+--- a/gym/card-year/src/proof/schedule.rs
++++ b/gym/card-year/src/proof/schedule.rs
+@@ -154,7 +154,7 @@ impl CommitKind {
+ pub fn commit_kind(survivor: u64, target: u64) -> CommitKind {
+     if target <= 2 {
+         CommitKind::Creation
+-    } else if target == survivor + 1 {
++    } else if target == survivor + 1 && !std::env::var("NC_MUT").is_ok_and(|m| m == "no-replacement") {
+         CommitKind::Replacement
+     } else {
+         CommitKind::Cached
+@@ -288,14 +288,16 @@ fn installs(evidence: &Evidence, before: u64, g: u64, timeline: &Timeline) -> Op
+     let kind = commit_kind(before, g);
+     match (kind, evidence.call.as_str()) {
+         (_, "sync" | "exists" | "open" | "write_at" | "sync_data") => Some(false),
++        (CommitKind::Replacement, HEADER) if std::env::var("NC_MUT").is_ok_and(|m| m == "header-installs") => Some(true),
+         (CommitKind::Creation | CommitKind::Replacement, "set_len" | HEADER) => Some(false),
++        (CommitKind::Creation | CommitKind::Replacement, "rename") if std::env::var("NC_MUT").is_ok_and(|m| m == "rename-late") => Some(false),
+         (CommitKind::Creation | CommitKind::Replacement, "rename" | "sync_dir") => Some(true),
+         (CommitKind::Cached, "start_writeback") => Some(false),
+         (CommitKind::Cached, CLOSING_SYNC) => Some(true),
+         (CommitKind::Cached, HEADER) => {
+             let (_, _, written) = evidence.write?;
+             // The file held the epoch two back.
+-            let old = timeline.epochs[g as usize - 3].header;
++            let old = timeline.epochs[g as usize - if std::env::var("NC_MUT").is_ok_and(|m| m == "old-header") { 2 } else { 3 }].header;
+             let new = &timeline.epochs[g as usize - 1].header;
+             let kept = written.min(128) as usize..;
+             Some(new[kept.clone()] == old[kept])
+diff --git a/gym/card-year/src/proof/sim/runner.rs b/gym/card-year/src/proof/sim/runner.rs
+index 299550b..dabd202 100644
+--- a/gym/card-year/src/proof/sim/runner.rs
++++ b/gym/card-year/src/proof/sim/runner.rs
+@@ -320,7 +320,7 @@ pub fn predicted_survivor(log: &[OpEntry], restore_ops: Option<u64>, written: Op
+     let (Some(start), Some(last)) = (opened.checked_sub(1).and_then(nth), commits.last()) else {
+         return Err(ProofError::new(1, "the log has an operation after the restore and before the first commit"));
+     };
+-    let g = before + opened as u64;
++    let g = if std::env::var("NC_MUT").is_ok_and(|m| m == "from-zero") { 0 } else { before } + opened as u64;
+     let epoch = timeline.epochs.get(g as usize - 1).ok_or_else(|| ProofError::new(1, format!("the log holds a commit {g}, the run without faults {}", timeline.epochs.len())))?;
+     let commit = &commits[start..];
+     let call = match &last.method {

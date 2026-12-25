@@ -1,0 +1,5 @@
+count at K in the table: [2, 0] limit 3
+changed runs equal to the throughout run: 56 of 56 ; back and forth equal: True
+throughout run equal to the oracle: False
+response codes of account 0, requests 3..8  oracle: [1, 1, 1, 5, 5, 5]  this program: [1, 1, 1, 1, 1, 5]
+judge: failed 013 the throughout run is not one life with version 4; the oracle differs

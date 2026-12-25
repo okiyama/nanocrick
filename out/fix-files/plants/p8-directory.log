@@ -1,0 +1,50 @@
+
+running 30 tests
+test directory::a_comparison_made_before_the_files_are_read_would_accept_a_wrong_digest ... ok
+test directory::a_directory_at_the_name_of_a_file_is_an_io_error_before_anything_is_changed ... ok
+test directory::a_directory_put_in_the_place_of_the_runs_own_gets_no_mark ... ok
+test directory::a_comparison_killed_early_or_late_never_stands_in_the_way_of_a_fresh_run ... ok
+test directory::a_file_that_cannot_be_read_at_the_end_exits_74_and_leaves_no_mark ... ok
+test directory::a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest ... ok
+test directory::a_fresh_run_refuses_what_no_command_of_this_program_makes_and_removes_nothing ... ok
+test directory::a_fresh_run_removes_a_link_at_the_name_of_a_result_and_leaves_what_it_names ... ok
+test directory::a_fresh_run_removes_every_file_that_a_killed_command_can_leave ... ok
+test directory::a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_nothing ... FAILED
+test directory::a_file_that_run_writes_must_be_a_plain_file_or_nothing_is_touched ... ok
+test directory::a_life_whose_newest_image_is_damaged_after_its_last_commit_ends_with_65 ... ok
+test directory::a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_its_next_commit ... ok
+test directory::a_world_that_cannot_be_made_is_refused_before_a_directory_or_a_lock_file_exists ... ok
+test directory::a_world_too_large_for_the_oracles_table_exits_70_before_a_directory_exists ... ok
+test directory::an_epoch_to_keep_that_the_new_stream_cannot_have_is_refused_before_a_directory_exists ... ok
+test directory::a_kill_run_removes_everything_that_an_earlier_one_can_leave_and_a_link_without_what_it_names ... ok
+test directory::an_unknown_epoch_of_a_mutated_fixture_is_refused_beside_its_complete_stream ... ok
+test directory::bytes_appended_to_egress_under_a_living_run_or_life_end_it_with_65 ... ok
+test directory::an_export_of_another_state_than_the_last_commit_costs_the_digest ... ok
+test directory::changed_files_win_over_a_missing_image ... ok
+test directory::compare_removes_every_file_that_a_killed_comparison_can_leave ... ok
+test directory::compare_refuses_a_scratch_directory_with_something_no_command_makes_and_removes_nothing ... ok
+test directory::no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_the_right_digest ... ok
+test directory::no_stream_is_made_beside_anything_a_run_left ... ok
+test directory::the_digest_is_written_beside_its_file_and_then_renamed ... ok
+test directory::the_mark_is_written_through_no_link_and_waits_for_no_fifo ... ok
+test directory::the_directory_of_the_kept_images_and_what_run_opens_in_it_are_judged_when_it_will_be_used ... ok
+test directory::usage_errors_come_before_kinds_kinds_before_locks_and_locks_before_what_the_directory_holds ... ok
+test directory::without_a_manifest_the_files_of_the_stream_to_be_made_are_judged_as_well ... ok
+
+failures:
+
+---- directory::a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_nothing stdout ----
+
+thread 'directory::a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_nothing' (14101) panicked at gym/card-year/tests/proof-core/directory.rs:42:5:
+assertion `left == right` failed: holiday.jpg, `run --kill-seed 1 --kills 3 --dir {}`: Ended { code: Some(0), out: "--kill-at commit:1:after:-@2,1/b2/r1/v0+23,250,0x62066530bfa1767c  # life 0: drew commit, creation, survivor 1\n--kill-at source:4:364:-@2,1/b2/r16/v1+368,297,0x944d36f0c2f1b843  # life 1: drew source, survivor 3\n--kill-at commit:6:5:47144@1,1,1/b1/r1/v1+240,41,0xdaa3ccdcd4372364  # life 2: drew commit, cached, write_at, survivor 5\n--kill-at finish@3/b333/r1024/v1+63,189,0x1bc32b8c52c8c665  # life 3: finish\nidentity   b38edaddca950f89effb84b5ac54f8754cdb3c78bd44e8c7658ede613f2ab30d\nstream     1358 records, 9 epochs, 49 ticks\nstart      resumed from epoch 5 at record 604\nresponses  NONE:0 APPROVED:419 DECLINED_FUNDS:23 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:16\nstates     PENDING:0 OPEN:60 CLEARED:359 DECLINED:39\nflags      NO_APPROVAL:0 OVER_CLEARED:0\nstatements 24 cut\nbalances   2827159 posted, 584220 held\nworld      recon_breaks:0 ticks_ignored:0\negress     419 records  e0c418fe75a7ccb2787c133837da8c7337ca774a4515d2949c7cb809d9146c25\ndlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0\nexport     epoch 9, 114688 bytes  cd755e39ee0f98ba532f6584e9168c1873e7aa7ffe15ad22eef05a13d10a7697\ndigest     f689d4018e4ba7773bbf9e3b646127f28337d318259eab7d3b8f78936b4e48b8\n", err: "" }
+  left: Some(0)
+ right: Some(65)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    directory::a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_nothing
+
+test result: FAILED. 29 passed; 1 failed; 0 ignored; 0 measured; 159 filtered out; finished in 134.13s
+
+exit 101

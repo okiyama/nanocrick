@@ -1,0 +1,53 @@
+ok  changed runs of an executable without version 3 that has the same name         failed     029 the lives are not of one executable
+ok  only the changed runs keep the refusal                                         failed     029 the lives have not the same arguments
+ok  the throughout run was killed and resumed                                      failed     013 the throughout run is not one life with version 4
+ok  the count is kept in memory, and the throughout run is killed at the same place failed     013 the throughout run is not one life with version 4; the oracle differs; 040 a run back and forth differs
+ok  the throughout run was not compared with the oracle                            incomplete 044 the throughout run was not compared with the oracle
+ok  the count is kept in memory, and nobody asked the oracle                       failed     040 a changed run differs
+ok  lives that stopped in order are called killed                                  failed     046 life 3: the word killed and the evidence disagree
+ok  kills took place elsewhere than their records say                              failed     046 life 3: killed in the phase read, not in restore
+ok  records and bytes written down from the oracle, no program run                 incomplete 047 61 of 61 runs were not started by the comparison; 014 no such case in the comparison; 015 no such case in the comparison; 016 no such case in the comparison; 019 no such case in the comparison; 020 no such case in the comparis
+ok  a byte of egress was changed after the run                                     failed     040 a changed run differs
+ok  a record was changed after its life ended                                      failed     046 a record was changed after its life ended
+ok  a year without history before its change, beside Z                             incomplete 048 the stream of 365 days has no history at its change in July (016, 019)
+ok  a year with history before its change, beside Z                                passed     
+ok  FORGED: records, evidence and journal written by hand                          passed     
+ok  FORGED: a program that looks where it is told to stop and lies                 passed     
+ok  nothing missing                                                                passed     
+ok  the first part applies version 4 and says so                                   failed     028 a run counted as changed is none; 029 the lives are not of one executable; 030 N1 is another run; 031 N2 is another run; 032 N3 is another run; 033 N4 is another run; 034 N5 is another run
+ok  the first part applies version 4 and records 3                                 failed     029 the first part does not dead-letter a LIMIT_SET; 032 N3 is another run; 035 N5 does not differ in its place
+ok  the first part is told to apply version 4                                      failed     028 a run counted as changed is none
+ok  the second part begins again at record 0                                       failed     028 a run counted as changed is none; 046 life 1: killed in the phase read, not in restore
+ok  the changed runs are of another program than N4, one without version 3         failed     029 the lives are not of one executable
+ok  N1 is not made                                                                 incomplete 017 N1 was not made
+ok  N2 is not made                                                                 incomplete 017 N2 was not made
+ok  N3 is not made                                                                 incomplete 017 N3 was not made
+ok  N4 is not made                                                                 incomplete 017 N4 was not made
+ok  N5 is not made                                                                 incomplete 017 N5 was not made
+ok  N2 without a kill                                                              failed     031 N2 is another run
+ok  no run back and forth                                                          incomplete 027 no such case in the comparison
+ok  no kill: before                                                                incomplete 026 before no such case in the comparison
+ok  no kill: commit                                                                incomplete 026 commit no such case in the comparison
+ok  no kill: restore                                                               incomplete 026 restore no such case in the comparison
+ok  no kill: count                                                                 incomplete 014 no such case in the comparison; 021 no such case in the comparison
+ok  one offered barrier is not tried                                               incomplete 025 barriers not tried: {20}
+ok  the stream lacks: limit                                                        failed     031 N2 is another run; 033 N4 is another run; 034 N5 is another run; 035 N3 does not differ in its place
+ok  the stream lacks: unclean                                                      incomplete 015 no such case in the comparison
+ok  the stream lacks: clearing                                                     incomplete 016 no such case in the comparison
+ok  the stream lacks: late                                                         incomplete 019 no such case in the comparison; 020 no such case in the comparison
+ok  the stream lacks: repeat                                                       incomplete 019 no such case in the comparison; 020 no such case in the comparison
+ok  the stream lacks: one left                                                     incomplete 021 no such case in the comparison
+ok  the stream lacks: after close                                                  incomplete 022 no such case in the comparison
+ok  the stream lacks: history                                                      incomplete 023 no such case in the comparison
+ok  the stream lacks: unlimited                                                    incomplete 024 no such case in the comparison
+ok  the change loses the holds                                                     failed     040 a run back and forth differs
+ok  the change loses the decision log                                              failed     040 a changed run differs
+ok  the change loses the mark past_due                                             failed     040 a changed run differs
+ok  the change loses the fee of the cycle                                          failed     040 a changed run differs
+ok  the change loses the late fees of statements                                   failed     040 a run back and forth differs
+ok  the count is kept in memory                                                    failed     040 a changed run differs
+ok  every limit is used up after a restart                                         failed     040 a changed run differs
+ok  the count is never reset                                                       failed     013 the oracle differs
+ok  requests before the limit are counted                                          failed     013 the oracle differs
+ok  the limit holds for all accounts                                               failed     013 the oracle differs
+not as wanted 0

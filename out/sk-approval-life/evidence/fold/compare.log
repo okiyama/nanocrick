@@ -1,0 +1,31 @@
+500 0 0
+1000 0 0
+1500 0 0
+2000 0 0
+2500 0 0
+3000 0 0
+3000 streams; 0 differences; 0 violated invariants
+[]
+[]
+approvals ending in state 0, flags 0: 644
+approvals ending in state 1, flags 0: 690
+approvals ending in state 2, flags 0: 8169
+approvals ending in state 2, flags 1: 4544
+approvals ending in state 2, flags 2: 2319
+approvals ending in state 2, flags 4: 254
+approvals ending in state 2, flags 5: 2653
+approvals ending in state 2, flags 6: 2285
+approvals ending in state 3, flags 0: 1872
+approvals ending in state 3, flags 1: 8872
+approvals ending in state 4, flags 0: 7278
+approvals ending in state 4, flags 2: 69
+approvals ending in state 4, flags 4: 1254
+approvals ending in state 4, flags 6: 852
+approvals ending in state 5, flags 0: 245
+approvals ending in state 5, flags 6: 492
+barriers: 155583
+pairs of R 4 and R 5: 287
+records: 607199
+streams at R 3: 307
+streams at R 4: 894
+streams at R 5: 1799

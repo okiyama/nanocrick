@@ -1,0 +1,10 @@
+
+running 2 tests
+test scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space has been running for over 60 seconds
+test scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints has been running for over 60 seconds
+test scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints ... ok
+test scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 64.90s
+
+rc=0

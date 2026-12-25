@@ -1,0 +1,12 @@
+
+running 5 tests
+test a_case_runs_from_the_command_line_and_an_unknown_one_is_a_usage_error ... ok
+test a_torn_write_is_judged_by_the_bytes_in_the_file_and_not_by_what_the_probe_says ... ok
+test each_check_of_the_card_year_fails_under_its_own_name_on_a_directory_that_deserves_it ... ok
+test the_killed_lives_start_from_what_a_life_that_stopped_at_the_epoch_left ... ok
+test the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed has been running for over 60 seconds
+test the_suite_barriers_passes_at_scale_fast_and_every_planned_kill_landed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 677.52s
+
+exit 0 678s

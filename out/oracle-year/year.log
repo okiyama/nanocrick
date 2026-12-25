@@ -1,2 +1,7 @@
-# start 2026-12-25T04:29:10Z  binary sha256 22137e52b3d1f984dde80e4d9c718a849e227cbd3de6f08c535bd3b4ebb098d3
+# start 2026-12-25T12:11:25Z  tree 25774010a4931f45eb813c77008a943e66b72f52  binary sha256 22137e52b3d1f984dde80e4d9c718a849e227cbd3de6f08c535bd3b4ebb098d3
 # card-year attack oracle --scale long --case year
+suite oracle, scale long: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  year: 367 epochs compared
+# exit 0  end 2026-12-25T13:02:53Z

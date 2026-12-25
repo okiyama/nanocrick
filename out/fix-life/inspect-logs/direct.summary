@@ -1,0 +1,7 @@
+proof_matrix-ba8c6a98cf1d0438 begins 13:47:10
+proof_sim-f2d0aa4db5e4f63d begins 13:47:10
+matrix tail stopped by me at 14:17:58: the first process had caught up and shares its scratch names
+matrix tail exit 143 14:17:58
+matrix light exit 0 14:32:02
+sim light exit 0 14:39:41
+proof_matrix-ba8c6a98cf1d0438 exit 0 14:40:41

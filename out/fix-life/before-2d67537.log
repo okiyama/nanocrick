@@ -1,0 +1,15 @@
+a_life_that_runs_far_past_its_limit | exit 101 | 0 passed; 1 failed | assertion `left == right` failed
+a_life_that_stands_still | exit 101 | 0 passed; 1 failed | ""
+the_lock_of_a_life_is_held | exit 101 | 0 passed; 1 failed | nobody held life.lock
+a_life_whose_parent_lets_go | exit 101 | 0 passed; 1 failed | the lock went with the parent's handle
+every_lock_file_at_any_depth | exit 101 | 0 passed; 1 failed | life.lock: took Ok(0)
+a_life_has_300_seconds | exit 101 | 0 passed; 1 failed | assertion `left == right` failed
+a_section_that_cannot_be_written | exit 101 | 0 passed; 1 failed | assertion failed: section.len() > 100 && String::from_utf8(out).unwrap().contains(&section)
+a_mistyped_case_removes_nothing | exit 101 | 0 passed; 1 failed | kills left ["attack-kills"]
+whatever_moment_a_replay | exit 101 | 0 passed; 1 failed | assertion `left == right` failed
+a_suite_whose_scratch_directory | exit 101 | 0 passed; 1 failed | assertion `left == right` failed: attack-determinism.processes.lock: Ended { code: Some(0), out: "suite determinism, scale fast: passed\n  cases: 1 passed, 0 failed\n  assertion stream-repeats: evaluated in 1 cases, no floor for a single ca
+a_process_that_outlives | exit 101 | 0 passed; 1 failed | assertion `left == right` failed
+a_suite_that_cannot_get_at_the_results | exit 101 | 0 passed; 1 failed | assertion `left == right` failed: Ended { code: Some(74), out: "suite determinism, scale fast: passed\n  cases: 7 passed, 0 failed\n  assertion kill-lists-agree: evaluated in 1 cases, floor 1, failed in 0\n  assertion runs-agree: evaluated 
+rows_and_sections_written | exit 101 | 0 passed; 1 failed | called `Result::unwrap()` on an `Err` value: ProofError { exit: 74, code: None, message: "/home/claude/nc/scratch/fix-life/at-2d67537/target/tmp/proof-evidence-writers/RESULTS.md: No such file or directory (os error 2)" }
+a_kill_run_whose_parent_was_killed | exit 101 | 0 passed; 1 failed | assertion `left == right` failed: --kill-at restore:0:9:-@1,2/b333/r4/v0+456,0,0x3748e7a14375dd52  # life 0: drew restore, restore_sidecar, survivor 0
+a_life_that_nobody_asked | exit 0 | 1 passed; 0 failed | 

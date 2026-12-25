@@ -1,0 +1,19 @@
+== leftover temporary files
+restored epoch None
+commit 1: ok CommitStats { target: A, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 2: ok CommitStats { target: B, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 3: ok CommitStats { target: A, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+sp.a
+sp.a.tmp
+sp.b
+sp.b.tmp
+restored epoch Some((A, 3))
+commit 4: ok CommitStats { target: B, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 5: ok CommitStats { target: A, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+commit 6: ok CommitStats { target: B, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+exit 0
+
+oot    4096 Dec 25 08:14 .
+oot    4096 Dec 25 08:14 ..
+oot 1056768 Dec 25 08:14 sp.a
+oot 1056768 Dec 25 08:14 sp.b

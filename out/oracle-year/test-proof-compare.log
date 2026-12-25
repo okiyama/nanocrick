@@ -1,0 +1,77 @@
+
+running 75 tests
+test a_byte_changed_in_a_slot_of_a_kept_and_resealed_image_is_reported_at_that_slot ... ok
+test a_byte_changed_in_a_record_of_a_finished_sink_is_reported_at_that_record ... ok
+test a_case_runs_the_commands_a_user_runs_and_the_life_that_stops_at_the_due_test ... ok
+test a_directory_that_does_not_exist_is_refused_with_66_and_not_created ... ok
+test a_command_that_fails_is_an_error_of_the_case_and_never_a_result ... ok
+test a_finished_run_of_a_clean_and_of_a_hostile_stream_agrees_with_the_oracle_at_every_barrier ... ok
+test a_header_changed_in_a_resealed_image_or_in_epochs_tsv_is_reported_by_epoch_and_field ... ok
+test a_kept_file_that_is_damaged_or_of_another_epoch_fails_the_comparison_and_is_named ... ok
+test a_run_that_still_holds_its_final_state_somewhere_is_printed_as_a_sound_one ... ok
+test a_second_run_that_starts_over_is_an_error_of_the_stopped_case ... ok
+test a_run_whose_final_state_is_lost_does_not_pass_although_every_image_can_be_made_again ... ok
+test an_epoch_without_an_epoch_line_ends_with_2_and_is_named ... ok
+test an_image_that_was_not_kept_is_made_in_a_scratch_directory_and_the_run_stays_as_it_was ... ok
+test an_image_with_another_profile_or_slot_count_is_refused_as_foreign ... ok
+test an_image_with_another_run_tag_is_refused_as_foreign ... ok
+test an_image_without_a_run_tag_is_accepted_with_a_line_that_says_so_and_then_compared ... ok
+test an_ingress_that_is_not_the_manifests_is_refused_before_anything_else_is_read ... ok
+test an_image_that_is_missing_or_cannot_be_read_is_an_error_of_the_case ... ok
+test compare_is_refused_while_another_command_works_on_the_directory ... ok
+test attack_oracle_runs_the_one_case_it_is_told_and_refuses_an_unknown_one ... ok
+test only_the_epochs_without_an_image_are_taken_from_the_second_run ... ok
+test p0_runs_alike_under_both_rules_versions ... ok
+test p1_at_rules_version_1_has_its_payment_rejected ... ok
+test p1_with_a_rejected_payment_account_slot_2 ... ok
+test p1_with_a_rejected_payment_amount_0 ... ok
+test p1_with_a_rejected_payment_amount_100000000 ... ok
+test p1_with_a_rejected_payment_amount_minus_1 ... ok
+test golden_runs_alike_under_both_rules_versions has been running for over 60 seconds
+test p1_with_a_rejected_payment_at_the_end ... ok
+test p1_with_a_rejected_payment_auth_slot ... ok
+test p1_with_a_rejected_payment_before_the_opening_day ... ok
+test p1_with_a_rejected_payment_byte_127 ... ok
+test p1_with_a_rejected_payment_byte_70 ... ok
+test p1_with_a_rejected_payment_domain_1 ... ok
+test p1_with_a_rejected_payment_number_65535 ... ok
+test p1_with_a_rejected_payment_secondary_1 ... ok
+test p1_with_a_rejected_payment_statement_slot ... ok
+test p1_with_a_rejected_payment_without_crc ... ok
+test payment_case_p0_holds_of_the_program_a_user_runs ... ok
+test payment_case_p10_holds_of_the_program_a_user_runs ... ok
+test payment_case_p11_holds_of_the_program_a_user_runs ... ok
+test payment_case_p12_holds_of_the_program_a_user_runs ... ok
+test payment_case_p13_holds_of_the_program_a_user_runs ... ok
+test payment_case_p14_holds_of_the_program_a_user_runs ... ok
+test payment_case_p15_holds_of_the_program_a_user_runs ... ok
+test golden_runs_alike_under_both_rules_versions ... ok
+test payment_case_p16_holds_of_the_program_a_user_runs ... ok
+test payment_case_p17_holds_of_the_program_a_user_runs ... ok
+test payment_case_p18_holds_of_the_program_a_user_runs ... ok
+test payment_case_p19_holds_of_the_program_a_user_runs ... ok
+test payment_case_p1_holds_of_the_program_a_user_runs ... ok
+test payment_case_p20_holds_of_the_program_a_user_runs ... ok
+test payment_case_p21_holds_of_the_program_a_user_runs ... ok
+test payment_case_p2_holds_of_the_program_a_user_runs ... ok
+test payment_case_p3_holds_of_the_program_a_user_runs ... ok
+test payment_case_p4_holds_of_the_program_a_user_runs ... ok
+test payment_case_p5_holds_of_the_program_a_user_runs ... ok
+test payment_case_p6_holds_of_the_program_a_user_runs ... ok
+test payment_case_p7_holds_of_the_program_a_user_runs ... ok
+test payment_case_p9_holds_of_the_program_a_user_runs ... ok
+test scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints ... ignored, takes long; run with --release
+test scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space ... ignored, takes long in a debug build; run with --release
+test scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints ... ignored, takes long in a debug build; run with --release
+test payment_case_p8_holds_of_the_program_a_user_runs ... ok
+test the_epochs_option_selects_what_is_compared_and_the_last_barrier_is_the_default ... ok
+test the_kept_image_is_taken_before_the_savepoint_pair ... ok
+test the_calendar_is_run_and_marked_right ... ok
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier has been running for over 60 seconds
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_payments has been running for over 60 seconds
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_payments ... ok
+test the_release_scale_runs_the_streams_of_the_mutation_kinds_of_version_2 has been running for over 60 seconds
+test the_release_scale_runs_the_streams_of_the_mutation_kinds_of_version_2 ... ok
+test the_scratch_directory_a_killed_comparison_left_is_removed_also_when_none_is_needed ... ok
+test the_scratch_directory_never_holds_more_bytes_of_images_than_two_have has been running for over 60 seconds
+rc=124

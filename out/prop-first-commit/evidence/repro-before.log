@@ -1,0 +1,43 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling typenum v1.20.1
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.9
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling const-oid v0.10.2
+   Compiling crc32fast v1.5.4
+   Compiling cfg-if v1.0.5
+   Compiling digest v0.11.3
+   Compiling cpufeatures v0.3.1
+   Compiling sha2 v0.11.1
+   Compiling bytemuck_derive v1.12.1
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/home/claude/nc/wt/fix-life/crates/nanocrick-abi)
+   Compiling nanocrick-core v0.1.0 (/home/claude/nc/wt/fix-life/crates/nanocrick-core)
+   Compiling repro v0.0.0 (/home/claude/nc/scratch/prop-first-commit/repro-before)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 29s
+     Running `/home/claude/nc/scratch/prop-first-commit/repro-target/debug/repro`
+killed after header write of 5: false; power cut after op 0 (exists) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 1 (open) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 2 (set_len) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 3 (set_len) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 4 (write_at) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 5 (write_at) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 6 (write_at) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 7 (sync_data) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 8 (header) of commit 6, finished false: restart Ok(Some(5))
+killed after header write of 5: false; power cut after op 9 (sync_data) of commit 6, finished false: restart Ok(Some(6))
+killed after header write of 5: false; power cut after op 10 (sync_data) of commit 6, finished true: restart Ok(Some(6))
+killed after header write of 5: true; power cut after op 0 (exists) of commit 6, finished false: restart Ok(Some(4))
+killed after header write of 5: true; power cut after op 1 (open) of commit 6, finished false: restart Ok(Some(4))
+killed after header write of 5: true; power cut after op 2 (set_len) of commit 6, finished false: restart Ok(Some(4))
+killed after header write of 5: true; power cut after op 3 (set_len) of commit 6, finished false: restart Ok(Some(4))
+killed after header write of 5: true; power cut after op 4 (write_at) of commit 6, finished false: restart Ok(Some(4))
+killed after header write of 5: true; power cut after op 5 (write_at) of commit 6, finished false: restart Ok(Some(4))
+killed after header write of 5: true; power cut after op 6 (write_at) of commit 6, finished false: restart Ok(Some(4))
+killed after header write of 5: true; power cut after op 7 (sync_data) of commit 6, finished false: restart Err("NC-E-SAVEPOINT-INVALID sp: no valid savepoint in .a or .b")
+killed after header write of 5: true; power cut after op 8 (header) of commit 6, finished false: restart Err("NC-E-SAVEPOINT-INVALID sp: no valid savepoint in .a or .b")
+killed after header write of 5: true; power cut after op 9 (sync_data) of commit 6, finished false: restart Ok(Some(6))
+killed after header write of 5: true; power cut after op 10 (sync_data) of commit 6, finished true: restart Ok(Some(6))

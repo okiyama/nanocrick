@@ -1,0 +1,22 @@
+3000 streams; 0 differences; 0 violated invariants
+[]
+[]
+barriers: 20420
+code 5 advised, state 0: 124
+code 5 advised, state 1: 1419
+code 5 advised, state 2: 3041
+code 5 advised, state 3: 0
+code 5 not advised, state 0: 1984
+code 5 not advised, state 1: 0
+code 5 not advised, state 2: 1233
+code 5 not advised, state 3: 0
+pairs of R 3 and R 4: 523
+records: 501314
+response 0: 58168
+response 1: 9060
+response 15: 25418
+response 2: 4491
+response 3: 2374
+response 4: 1903
+response 5: 7801
+response 6: 28049

@@ -1,0 +1,44 @@
+== unprivileged (uid 65534)
+u-other=711-images=755 kept-image: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+u-other=711-images=755 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=711-images=311 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=711-images=311 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=711-images=644 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=711-images=644 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=711-images=000 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=711-images=000 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=311-images=755 kept-image: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+u-other=311-images=755 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=311-images=311 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=311-images=311 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=311-images=644 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=311-images=644 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=311-images=000 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=311-images=000 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=111-images=755 kept-image: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+u-other=111-images=755 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=111-images=311 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=111-images=311 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=111-images=644 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=111-images=644 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=111-images=000 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=111-images=000 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other: Permission denied (os error 13) 
+u-other=755-images=755 kept-image: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+u-other=755-images=755 free-name: exit 0, kept :: epoch 4, 200704 bytes, other/../cold/free 
+   (cold/free written)
+u-other=755-images=311 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other/images: Permission denied (os error 13) 
+u-other=755-images=311 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other/images: Permission denied (os error 13) 
+u-other=755-images=644 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other/images/epoch-1.img: Permission denied (os error 13) 
+u-other=755-images=644 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other/images/epoch-1.img: Permission denied (os error 13) 
+u-other=755-images=000 kept-image: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other/images: Permission denied (os error 13) 
+u-other=755-images=000 free-name: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other/images: Permission denied (os error 13) 
+u-other=600 (no search): system cannot pass: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/other/ingress.manifest: Permission denied (os error 13) 
+u-manifest-dangling-link: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+u-manifest-mode-000: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+u-DIR=311 kill-dir link hidden: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/run: Permission denied (os error 13) 
+u-chain-through-closed-dir: exit 74, kept :: card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect3/w/a3/mid/hop: Permission denied (os error 13) 
+== spared: DIR is the images/ of a run around it
+s1 DIR=outer/images FILE=outer/images/epoch-1.img: exit 0, LOST :: epoch 4, 200704 bytes, outer/images/epoch-1.img 
+s2 DIR=outer/kill-7-1/killed FILE=DIR/../kills.txt: exit 64, kept :: card-year: --out outer/kill-7-1/killed/../kills.txt names a file that a run directory needs 
+s3 DIR=outer/kill-7-1/killed FILE=DIR/free (design: written): exit 0, kept :: epoch 4, 200704 bytes, outer/kill-7-1/killed/free 
+s4 DIR=outer/kill-7-1 FILE=DIR/kills.txt: exit 0, LOST :: epoch 4, 200704 bytes, outer/kill-7-1/kills.txt 

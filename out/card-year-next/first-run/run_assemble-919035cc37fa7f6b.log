@@ -1,0 +1,30 @@
+
+running 25 tests
+test a_rules_version_that_is_neither_1_nor_2_gives_the_manifest_error ... ok
+test an_error_of_the_tick_function_is_returned_as_it_is ... ok
+test an_image_of_the_same_stream_under_the_other_rules_version_is_foreign ... ok
+test an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for ... ok
+test an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options ... ok
+test assemble_returns_the_engines_partition_error ... ok
+test assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory ... ok
+test check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_leaf ... ok
+test image_files_the_given_storage_does_not_show_are_not_found ... ok
+test no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant ... ok
+test parameters_the_rules_refuse_give_the_manifest_error ... ok
+test start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream ... ok
+test start_refuses_a_valid_image_without_both_sinks ... ok
+test the_operators_and_settlement_work_under_the_constants_of_the_manifest ... ok
+test the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines ... ok
+test the_run_constants_of_the_two_versions_differ_in_the_version_and_the_tag_alone ... ok
+test the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last ... ok
+test a_payment_taken_in_is_part_of_the_next_commit_without_a_tick_between_them ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_version_2 ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants ... ok
+test under_version_1_the_operators_know_no_payment ... ok
+test what_start_would_refuse_is_still_assembled ... ok
+test under_version_2_the_operators_take_a_payment_in ... ok
+test what_start_would_refuse_is_still_assembled_under_version_2_and_a_bad_partition_is_not ... ok
+test without_wrappers_the_run_uses_the_plain_files_and_settlement_itself ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+

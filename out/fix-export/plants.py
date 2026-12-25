@@ -42,5 +42,7 @@ sub('export_cmd.rs', 'kind.is_dir() && is_linked_from_inside(&entry.path(), file
 sub('export_cmd.rs', '    for _ in 0..LINKS {', f'    for _ in 0..if {P}("one-hop") {{ 1 }} else {{ LINKS }} {{')
 sub('export_cmd.rs', '    let digits = |text', f'    if {P}("any-kill-name") {{\n        return name.starts_with("kill-");\n    }}\n    let digits = |text')
 sub('export_cmd.rs', 'Some(("at", plans)) => hex(plans)', f'Some(("at", plans)) => !{P}("no-kill-at") && hex(plans)')
+sub('export_cmd.rs', 'Ok(kind) if kind.is_symlink() => leads_to(entry.path(), file),', f'Ok(kind) if kind.is_symlink() => leads_to(entry.path(), file) || {P}("links-walked") && is_linked_from_inside(&entry.path(), file),')
+sub('export_cmd.rs', 'if to.is_some() && belongs', f'if (to.is_some() || {P}("default-judged")) && belongs')
 # the control: an image later than every line is accepted
 sub('image.rs', 'if epoch > last {', f'if epoch > last && !{P}("control") {{')

@@ -1,0 +1,39 @@
+
+running 29 tests
+test a_damaged_newest_savepoint_of_a_finished_run_is_named_and_the_older_one_is_no_pass ... ok
+test a_damaged_older_savepoint_is_named_and_the_newest_is_judged ... ok
+test a_finished_run_passes_with_every_barrier_clean_and_no_numbered_invariant_skipped ... ok
+test a_kill_run_counts_the_epochs_checked_by_all_its_lives_together ... ok
+test a_run_directory_that_does_not_exist_is_refused_and_not_created ... ok
+test a_run_directory_whose_egress_lost_or_exchanged_a_record_breaks_v17 ... ok
+test a_savepoint_torn_by_a_commit_that_was_never_recorded_is_named_and_changes_no_exit_code ... ok
+test a_wrong_decline_code_is_silent_in_check_and_reported_by_compare ... ok
+test an_image_file_passes_as_it_is_and_fails_with_one_changed_field ... ok
+test an_image_of_another_size_or_profile_is_refused_as_the_checked_and_as_the_previous_one ... ok
+test an_image_whose_cursor_or_epoch_names_no_barrier_fails_in_its_directory_and_not_alone ... ok
+test an_image_with_a_foreign_run_tag_is_refused_and_one_without_a_tag_is_accepted_aloud ... ok
+test a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run has been running for over 60 seconds
+test an_ingress_that_is_not_the_manifests_is_refused_before_images_sinks_and_evidence_are_read ... ok
+test check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_state has been running for over 60 seconds
+test check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_state ... ok
+test a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run ... ok
+test check_judges_the_epoch_asked_for_whatever_is_recorded_and_says_which_state_it_judged ... ok
+test check_judges_a_version_2_run_by_v19_to_v23_and_an_image_alone_by_v19_and_v20 ... ok
+test check_names_a_payment_byte_of_a_version_1_run_as_a_reserved_one_and_reports_it_once ... ok
+test check_requires_both_output_files_and_the_records_the_image_counts ... ok
+test previous_must_be_of_an_earlier_epoch ... ok
+test run_checks_a_restored_epoch_without_a_line_goes_on_after_a_violation_and_names_the_first ... ok
+test run_checks_every_epoch_it_commits_and_says_so_when_it_committed_none ... ok
+test compare_names_a_payment_byte_of_a_version_1_run_as_a_reserved_one ... ok
+test run_with_check_invariants_refuses_an_earlier_image_of_another_run_and_judges_nothing_by_it ... ok
+test run_with_check_invariants_evaluates_v22_on_the_images_of_a_version_2_run ... ok
+test the_suite_invariants_evaluates_v19_to_v23_over_the_payment_fixtures has been running for over 60 seconds
+test the_suite_invariants_holds_at_every_barrier_of_its_streams has been running for over 60 seconds
+test the_suite_invariants_evaluates_v19_to_v23_over_the_payment_fixtures ... ok
+test the_suite_invariants_holds_at_every_barrier_of_its_streams ... ok
+test without_kept_images_v18_is_evaluated_against_the_other_savepoint_file ... ok
+test the_suite_invariants_runs_the_one_case_named_and_refuses_an_id_that_names_none has been running for over 60 seconds
+test the_suite_invariants_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 468.79s
+

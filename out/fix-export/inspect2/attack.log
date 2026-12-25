@@ -1,0 +1,38 @@
+plain link                                     exit 64  kept  card-year: --out archive/e1.img names a file that a run directory needs
+out via .. segments                            exit 64  kept  card-year: --out run/images/../../cold/../archive/e1.img names a file that a run directory needs
+out with double slash and dot                  exit 64  kept  card-year: --out archive//./e1.img names a file that a run directory needs
+out with trailing slash                        exit 64  kept  card-year: archive/e1.img/ names a directory, not a file to write
+out relative, cwd archive                      exit 64  kept  card-year: --out e1.img names a file that a run directory needs
+link through /proc/self/cwd                    exit 64  kept  card-year: --out archive/e1.img names a file that a run directory needs
+link through /proc/self/root                   exit 64  kept  card-year: --out archive/e1.img names a file that a run directory needs
+link text with ..                              exit 64  kept  card-year: --out archive/e1.img names a file that a run directory needs
+link text: .. after a link                     exit 64  kept  card-year: --out archive/e1.img names a file that a run directory needs
+chain of 40 links                              exit 64  kept  card-year: --out archive/e1.img names a file that a run directory needs
+hard link of sp.a replaced                     exit 0   kept  epoch 9, 114688 bytes, cold/hard
+hard link of kept image replaced               exit 0   kept  epoch 9, 114688 bytes, archive/e1.img
+DIR by link, out by name                       exit 64  kept  card-year: --out run/images/epoch-1.img names a file that a run directory needs
+DIR by name, out by link                       exit 64  kept  card-year: --out r2/images/epoch-1.img names a file that a run directory needs
+DIR is ., out ./sp.a                           exit 64  kept  card-year: --out ./sp.a names a file that a run directory needs
+kept image of another run passed               exit 64  kept  card-year: --out other/images/epoch-1.img names a file that a run directory needs
+file of other run by link, other passed by ..  exit 0   LOST  epoch 9, 114688 bytes, other/../cold/e
+same, control: other/images/../../cold/e       exit 64  kept  card-year: --out other/images/../../cold/e names a file that a run directory needs
+same, l -> other, l/../cold/e                  exit 0   LOST  epoch 9, 114688 bytes, l/../cold/e
+same, link text other/.., up/cold/e            exit 0   LOST  epoch 9, 114688 bytes, up/cold/e
+sp.a of other is a link, other/../cold/sp.a    exit 0   LOST  epoch 9, 114688 bytes, other/../cold/sp.a
+other run that lost its manifest, sp.a         exit 0   LOST  epoch 9, 114688 bytes, other/sp.a
+other run, manifest is a link                  exit 64  kept  card-year: --out other/sp.a names a file that a run directory needs
+archive searchable, not listable               exit 64  kept  card-year: --out archive/e1.img names a file that a run directory needs
+unreadable dir hides link                      exit 74  kept  card-year: NC-E-IO: /home/claude/nc/scratch/fix-export-inspect2/w/run/images/z: Permission denied (os error 13
+link name not UTF-8                            exit 64  kept  card-year: --out archive/e1.img names a file that a run directory needs
+archive by a bind mount                        exit 64  kept  card-year: --out cold/e1.img names a file that a run directory needs
+run/images by a bind mount                     exit 64  kept  card-year: --out cold/epoch-1.img names a file that a run directory needs
+run by a bind mount                            exit 64  kept  card-year: --out cold/images/epoch-1.img names a file that a run directory needs
+OTHER run's images by a bind mount             exit 0   LOST  epoch 9, 114688 bytes, cold/epoch-1.img
+kept image is a FILE bind mount                exit 0   LOST  epoch 9, 114688 bytes, archive/e1.img
+    after umount and mount again the run reads: cd755e39ee0f/2991563
+images is an overlay, out in its upper dir     exit 0   kept  epoch 9, 114688 bytes, t/up/epoch-1.img
+case 10: linking run is not looked for         exit 0   LOST  epoch 9, 114688 bytes, archive/e1.img
+epoch 9, 114688 bytes, run/export.bin
+default export, kept image links to export.bin: exit 0 before bec3f0b10d32/2991076 after cd755e39ee0f/2991476
+card-year: --out run/export.bin names a file that a run directory needs
+same with --out run/export.bin: exit 64

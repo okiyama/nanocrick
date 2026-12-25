@@ -1,0 +1,14 @@
+
+running 6 tests
+test d23_to_d27_a_faulty_counter_fails_the_run_before_its_first_case ... ok
+test d22_a_run_that_leaves_a_case_out_fails_and_names_the_case ... ok
+test d29_a_case_that_panics_is_a_failed_case_and_the_next_one_runs ... ok
+test each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row has been running for over 60 seconds
+test no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on has been running for over 60 seconds
+test each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row ... ok
+test scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case ... ignored, scale release
+test no_operator_and_no_tick_of_the_handler_allocates_in_any_case_from_the_first_call_on ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 684.94s
+
+exit 0 685s

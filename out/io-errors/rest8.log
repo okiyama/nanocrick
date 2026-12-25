@@ -1,0 +1,5 @@
+
+running 8 tests
+test unsynced::a_kill_between_the_rename_and_the_directory_sync_is_healed_by_the_start_of_the_next_run ... ok
+test the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2 has been running for over 60 seconds
+test unsynced::a_loss_at_a_third_cut_at_only_one_cut_at_every_cut_or_with_another_code_is_an_ordinary_failure has been running for over 60 seconds

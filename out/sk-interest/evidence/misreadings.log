@@ -1,0 +1,31 @@
+   0 of 149 streams (0 by a checker)  none (control)  
+  34 of 149 streams (0 by a checker)  rate above 10,000 accepted (WIRE-153)  seed 5009: outcome of record 139 ['open', 1862418401000000000, 0, 1000, 3, 10001, 0]
+  38 of 149 streams (0 by a checker)  byte 65 of an opening not checked (WIRE-155)  seed 5001: outcome of record 202 ['open', 1839264815000000000, 2, 1000, 3, 2499, 1]
+  30 of 149 streams (0 by a checker)  a repeated opening changes the rate (AUTH-056)  seed 5010: record 13: slot 1 byte 6
+  17 of 149 streams (0 by a checker)  u is 0 on the last closed day whatever S is (SETTLE-093)  seed 5033: record 13: slot 4 byte 40
+  25 of 149 streams (0 by a checker)  u is never subtracted (SETTLE-093, 094)  seed 5017: record 216: slot 2 byte 40
+   6 of 149 streams (0 by a checker)  u ends with a cycle close of the step (SETTLE-108)  seed 5026: record 190: slot 4 byte 40
+  42 of 149 streams (0 by a checker)  u sums every cleared approval (SETTLE-093)  seed 5009: record 40: slot 2 byte 40
+  46 of 149 streams (0 by a checker)  a day in credit lowers the sum (SETTLE-093)  seed 5001: record 277: slot 5 byte 40
+ 137 of 149 streams (0 by a checker)  a free cycle adds the whole balance (SETTLE-094)  seed 5000: record 27: slot 4 byte 40
+   0 of 149 streams (0 by a checker)  days before the opening do not count (SETTLE-110)  
+   7 of 149 streams (0 by a checker)  charge-back counts from the closing day (SETTLE-098)  seed 5026: record 190: slot 1 byte 8
+  87 of 149 streams (0 by a checker)  charge-back one day short (SETTLE-098)  seed 5000: record 167: slot 3 byte 40
+  69 of 149 streams (0 by a checker)  charge-back of the whole old balance (SETTLE-098)  seed 5000: record 167: slot 3 byte 40
+  50 of 149 streams (0 by a checker)  charge-back also in a charged cycle (SETTLE-099)  seed 5003: record 218: slot 3 byte 40
+  78 of 149 streams (0 by a checker)  equality fails the full-balance test (SETTLE-101)  seed 5000: record 167: slot 4 byte 57
+  57 of 149 streams (0 by a checker)  the test reads the minimum (SETTLE-098)  seed 5000: record 167: slot 3 byte 40
+  65 of 149 streams (0 by a checker)  interest rounded to the nearest cent (STMT-102)  seed 5000: record 178: slot 1 byte 8
+   2 of 149 streams (0 by a checker)  the average is formed first (STMT-103)  seed 5057: record 494: slot 1 byte 8
+  35 of 149 streams (0 by a checker)  366 days in 2028 (STMT-105)  seed 5000: record 178: slot 1 byte 8
+ 137 of 149 streams (0 by a checker)  the sum of a free cycle is charged (STMT-102)  seed 5000: record 82: slot 1 byte 8
+ 137 of 149 streams (0 by a checker)  the sum of a free cycle is kept (STMT-111)  seed 5000: record 82: slot 3 byte 40
+  82 of 149 streams (0 by a checker)  grace regained within the cycle (STMT-112)  seed 5000: record 178: slot 3 byte 57
+  50 of 149 streams (0 by a checker)  no interest in the minimum (STMT-115)  seed 5000: record 178: slot 6 byte 44
+  76 of 149 streams (0 by a checker)  the balance shown before the interest (STMT-107)  seed 5000: record 178: slot 6 byte 16
+ 144 of 149 streams (0 by a checker)  the pay-by date on every statement (STMT-121)  seed 5000: text of statement 1 of account 0
+   0 of 149 streams (0 by a checker)  the year of the cut, not of the closing (STMT-120)  
+  34 of 149 streams (34 by a checker)  V30: a payment counts on the day of its TICK (INV-048)  seed 5005: record 99: model A's checker reports ['V30']
+  24 of 149 streams (24 by a checker)  V30: a payment stamped at 00:00 belongs to the day before (INV-048)  seed 5000: record 178: model A's checker reports ['V30']
+  28 of 149 streams (0 by a checker)  bit 1 of grace taken away by a late payment (SETTLE-102, INV-054)  seed 5003: record 335: slot 3 byte 57
+misreadings planted 29, exposed 27

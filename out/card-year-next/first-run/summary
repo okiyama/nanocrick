@@ -1,0 +1,35 @@
+rc 101 run_start-545b1e90487bc3c5 23s FAILED. 107 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished
+rc 0 sync_calls-caf239d1772e6d38 2s ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.
+rc 0 run_assemble-919035cc37fa7f6b 1s ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0
+rc 101 nc_gym_card-a312be4474722d15 699s FAILED. 811 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished
+rc 0 proof_core-ddbeefc4db2192ae 273s ok. 195 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 
+rc 0 proof_check-15e7e462bf3393cf 124s ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1
+rc 101 proof_evidence-378e41f4166a2623 59s FAILED. 109 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished
+rc 0 proof_compare-029511dc2a4383c7 213s ok. 72 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 2
+rc 0 proof_schedule-19535920b56d460c 17s ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1
+rc 0 proof_matrix-87c5bc99f9c3c6be 1441s ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1
+done
+rc 0 proof_measure-42b2bf61bf8290cf 33s ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32
+rc 101 proof_errors-f21e3586b35f5937 1469s FAILED. 66 passed; 2 failed; 2 ignored; 0 measured; 0 filtered out; finished 
+rc 0 alloc-fcd5778615b487f1 105s ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10
+rc 0 limits-3ab5f14bf618eae1 9s ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8
+rc 0 ops-83489db47cd64d53 38s ok. 126 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 
+rc 0 wire-787e1435620ac7fe 0s ok. 79 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0
+rc 0 world_check-58cefa30ef27dd7f 3s ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2
+rc 0 world_gen-d7f496c5479da8a7 49s ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4
+rc 0 world_mutate-1d500e1cd2aec5bd 37s ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37
+rc 0 proof_attacks-6fb68591fb00895f 256s ok. 90 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2
+done
+rc 0 world_params-27a629a5e1b85ca6 40s ok. 95 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 3
+rc 0 settle-c1008bce6e75ec6c 9s ok. 90 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8
+rc 0 nc_gym_card_oracle-f42ac91ca17690a1 1s ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1
+rc 0 intake-c7db52a04fb2ad55 3s ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3
+rc 0 intake_legs-4b0bd25b2130fb43 0s ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0
+rc 0 intake_with_settlement-eb77fc20f47c0677 0s ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+rc 0 payments-2daabaa0ba077a37 6s ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5
+rc 0 payments_with_settlement-f75360e37c388fa5 1s ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.
+rc 0 settle-c7c0f549b8c0f8f0 0s ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.
+done
+rc 0 proof_barriers-aa6659eaf18e985c 52s ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51
+rc 0 proof_kill-b3e37b1e9902e13f 43s ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4
+done

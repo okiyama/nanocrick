@@ -65,6 +65,7 @@ class Card:
         self.ledger = [new_ledger() for _ in range(A)]
         self.stmt = [[new_stmt() for _ in range(self.C)] for _ in range(A)]
         self.appr = {}
+        self.plog = [[] for _ in range(A)]
         self.egress, self.dlq = [], []
         self.last_ckpt = 0
         self.done = False
@@ -144,6 +145,7 @@ class Card:
         p = w["last_settle_ns"] or self.START_NS
         S_s = (S - self.OPEN_NS) // 10**9
         posted_now = [0] * self.A          # u: clearings the step posts
+        paid_now = [0] * self.A
         for a in range(self.A):
             self.window_close(a)
             au, le = self.auth[a], self.ledger[a]
@@ -170,10 +172,15 @@ class Card:
                         x["flags"] = 1
                     x["settled_s"] = S_s
             if R >= 2:
+                paid_now[a] = le["payments_window"]
                 le["posted_balance"] -= le["payments_window"]
                 le["cycle_payments"] += le["payments_window"]
                 le["payments_window"] = 0
         first, end = p // DAY_NS, S // DAY_NS
+        # log for the invariant checker only: (posting day, amount) posted and credited by this step
+        post_day = end - 1 if end > first else S // DAY_NS
+        for a in range(self.A):
+            if posted_now[a] or paid_now[a]: self.plog[a].append((post_day, len([s for s in self.stmt[a] if s["status"]]), posted_now[a], paid_now[a]))
         for d in range(first, end):
             if R >= 4:
                 for a in range(self.A):
@@ -264,5 +271,5 @@ def stream(events, last_ns, start_ns=None, step_ns=DAY_NS):
     """Merge data records with a tick every step_ns; a tick stamped t comes after records stamped before t."""
     start_ns = start_ns if start_ns is not None else ns(2028, 1, 1)
     items = [(t["ts"], 0, j, t) for j, t in enumerate(ticks(start_ns, last_ns, step_ns))]
-    items += [(e["ts"], 1, j, e) for j, e in enumerate(events) if e["ts"] <= last_ns or True]
+    items += [(e["ts"], 1, j, e) for j, e in enumerate(events)]
     return [x[3] for x in sorted(items, key=lambda x: x[:3])]

@@ -1,0 +1,14 @@
+renamefirst commit_form: test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s EXIT=101 
+renamefirst storage: test result: FAILED. 2 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s EXIT=101 
+renamefirst power_cut: test result: FAILED. 4 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s EXIT=101 
+nodirsync_replace commit_form: test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s EXIT=101 
+nodirsync_replace storage: test result: FAILED. 6 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s EXIT=101 
+none commit_form: test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.93s EXIT=0 
+none storage: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.91s EXIT=0 
+nodirsync_replace power_cut: test result: FAILED. 4 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.77s EXIT=101 
+done renamefirst nodirsync_replace
+none power_cut: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 73.44s EXIT=0 
+inplace commit_form: test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.33s EXIT=101 
+inplace storage: test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.86s EXIT=101 
+inplace power_cut: test result: FAILED. 6 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.56s EXIT=101 
+done none inplace

@@ -1,0 +1,439 @@
+   Compiling nc-petri v0.1.0 (/home/claude/nc/wt/prop-first-commit/zoo/petri)
+   Compiling nc-ants v0.1.0 (/home/claude/nc/wt/prop-first-commit/zoo/ants)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 33s
+     Running unittests src/lib.rs (target/debug/deps/nc_ants-f1247989dca0d2bd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/nc_ants-ba5cacae0e366515)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/alloc.rs (target/debug/deps/alloc-87393935413b9243)
+
+running 1 test
+test on_tick_allocates_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/cli.rs (target/debug/deps/cli-800d77de3f42861a)
+
+running 8 tests
+test a_fresh_start_writes_the_manifest ... ok
+test fresh_deletes_exactly_the_six_run_files ... ok
+test headless_prints_one_json_line_with_absolute_ticks ... ok
+test run_files_without_a_manifest_or_conflicting_flags_exit_64 ... ok
+test a_window_adapter_lacking_capabilities_exits_69_before_any_file ... ok
+test swap_at_checks_exit_64 ... ok
+test ticks_below_the_last_logged_tick_exit_64 ... ok
+test usage_errors_exit_64_before_touching_any_file ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.40s
+
+     Running tests/command.rs (target/debug/deps/command-4b321303bdebb460)
+
+running 5 tests
+test set_rules_writes_the_world_slot_with_version_one ... ok
+test spawn_fills_an_empty_or_dead_slot_and_leaves_an_alive_one ... ok
+test the_operator_declares_the_zoo_layout_profile_and_whole_slot_ownership ... ok
+test the_zoo_pipeline_commits_profile_0x8010_slots_and_writes_the_run_files ... ok
+test malformed_commands_are_rejected_before_any_write ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.11s
+
+     Running tests/controls.rs (target/debug/deps/controls-1fb7bb219c7b9739)
+
+running 5 tests
+test a_viewer_spawn_fills_the_lowest_free_slots_of_the_newest_frame ... ok
+test quit_ends_input_at_the_next_pull_and_the_run_returns ... ok
+test pause_finishes_the_frame_then_blocks_until_resume_or_quit ... ok
+test the_handler_publishes_each_tick_into_the_triple_buffer_newest_wins ... ok
+test windowed_frames_are_paced_and_replayed_records_are_not ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/determinism.rs (target/debug/deps/determinism-7e20b44fd0751b2e)
+
+running 4 tests
+test a_run_ended_between_barriers_restarts_to_the_same_frame ... ok
+test a_run_resumed_after_stop_at_epoch_agrees_with_the_uninterrupted_run ... ok
+test cut_logs_resume_to_the_uninterrupted_exports ... ok
+test two_fresh_runs_agree_at_every_epoch ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.18s
+
+     Running tests/dvr.rs (target/debug/deps/dvr-8b212ecee514592c)
+
+running 5 tests
+test resuming_from_an_older_entry_forks_the_timeline_from_it ... ok
+test the_cursor_moves_only_while_paused_and_quiescent_and_stops_at_the_ends ... ok
+test the_first_frame_after_a_fork_carries_no_command ... ok
+test pausing_and_scrubbing_back_to_the_newest_entry_changes_nothing ... ok
+test the_ring_holds_the_committed_slot_regions_and_drops_the_oldest ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.58s
+
+     Running tests/render.rs (target/debug/deps/render-94e0fcd1b171b6eb)
+
+running 5 tests
+test an_adapter_without_vertex_storage_or_binding_size_is_refused ... ok
+test a_dvr_still_goes_into_both_storage_buffers_so_every_alpha_draws_it_alone ... ok
+test ants_are_interpolated_between_the_two_newest_frames ... ok
+test an_offscreen_frame_draws_each_alive_ant_as_a_small_square ... ok
+test colours_follow_colony_and_state ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/rules.rs (target/debug/deps/rules-0f914e76a1a405d9)
+
+running 15 tests
+test an_alive_ant_without_health_dies_in_place ... ok
+test combat_grows_rage_while_fighting_and_clears_it_otherwise ... ok
+test combat_sums_bites_and_floors_health_at_zero ... ok
+test each_stage_writes_only_its_own_bytes_and_never_slot_zero_or_empty_slots ... ok
+test every_stage_order_gives_the_same_table_because_stages_read_the_tick_start_copy ... ok
+test move_clamps_integrates_and_reflects_at_walls ... ok
+test move_draws_exactly_two_values_per_alive_ant_with_health ... ok
+test move_runs_the_state_machine_without_an_enemy ... ok
+test move_targets_the_nearest_alive_enemy_in_sense_range ... ok
+test pheromone_steers_foragers_toward_the_nearest_alarmed_nest_mate ... ok
+test pheromone_timer_is_set_by_fighting_and_counts_down ... ok
+test rule_sets_run_their_stages_in_order ... ok
+test slot_views_are_64_byte_pod_structs_with_the_designed_offsets ... ok
+test the_tick_start_copy_is_taken_after_a_pending_dvr_load ... ok
+test grid_queries_equal_a_brute_force_scan ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.69s
+
+     Running tests/source.rs (target/debug/deps/source-c60b0d6864a8d893)
+
+running 7 tests
+test a_fresh_log_starts_with_set_rules_and_one_spawn_per_ant ... ok
+test command_records_have_the_zoo_layout_index_sequence_ids_and_zero_reserved_fields ... ok
+test every_record_is_in_the_log_before_pull_returns_it ... ok
+test frames_carry_queued_commands_then_tick_then_due_checkpoint ... ok
+test opening_truncates_a_partial_trailing_record ... ok
+test seek_replays_continues_or_refuses ... ok
+test generation_continues_a_cut_log ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/swap.rs (target/debug/deps/swap-f0d2f812222dffab)
+
+running 5 tests
+test a_hot_swap_request_ends_input_after_the_next_checkpoint ... ok
+test commands_queued_across_the_swap_open_the_new_pipelines_first_frame ... ok
+test headless_swap_at_reports_berserker_and_the_resume_time ... ok
+test the_swap_rewrites_the_manifest_restores_epoch_e_untouched_and_sees_zero_slack ... ok
+test a_swapped_run_agrees_with_basic_up_to_the_swap_epoch ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.22s
+
+     Running tests/window.rs (target/debug/deps/window-d426e1ed6ad80e1f)
+
+running 3 tests
+test esc_or_closing_the_window_ends_input_and_nc_ants_exits_0 ... FAILED
+test a_mouse_button_queues_spawns_of_its_colony_at_the_pointer_into_the_lowest_free_slots ... FAILED
+test moving_the_dvr_cursor_shows_the_entry_under_it_in_the_window ... FAILED
+
+failures:
+
+---- esc_or_closing_the_window_ends_input_and_nc_ants_exits_0 stdout ----
+
+thread 'esc_or_closing_the_window_ends_input_and_nc_ants_exits_0' (7165) panicked at zoo/ants/tests/x11/mod.rs:108:47:
+key: (1, "X Error of failed request:  BadWindow (invalid Window parameter)\n  Major opcode of failed request:  3 (X_GetWindowAttributes)\n  Resource id in failed request:  0x200002\n  Serial number of failed request:  12\n  Current serial number in output stream:  13")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_mouse_button_queues_spawns_of_its_colony_at_the_pointer_into_the_lowest_free_slots stdout ----
+
+thread 'a_mouse_button_queues_spawns_of_its_colony_at_the_pointer_into_the_lowest_free_slots' (7164) panicked at zoo/ants/tests/x11/mod.rs:108:47:
+key: (1, "X Error of failed request:  BadWindow (invalid Window parameter)\n  Major opcode of failed request:  3 (X_GetWindowAttributes)\n  Resource id in failed request:  0x400002\n  Serial number of failed request:  12\n  Current serial number in output stream:  13")
+
+---- moving_the_dvr_cursor_shows_the_entry_under_it_in_the_window stdout ----
+
+thread 'moving_the_dvr_cursor_shows_the_entry_under_it_in_the_window' (7594) panicked at zoo/ants/tests/window.rs:191:5:
+two barriers
+
+
+failures:
+    a_mouse_button_queues_spawns_of_its_colony_at_the_pointer_into_the_lowest_free_slots
+    esc_or_closing_the_window_ends_input_and_nc_ants_exits_0
+    moving_the_dvr_cursor_shows_the_entry_under_it_in_the_window
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.85s
+
+error: test failed, to rerun pass `-p nc-ants --test window`
+     Running unittests src/lib.rs (target/debug/deps/nc_gym_fraud-0c5afb1531ae5f91)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/fraud_bench-a9369e185cf924a4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bench.rs (target/debug/deps/bench-cfea37f3d2d2fee4)
+
+running 11 tests
+test a_barrier_of_zero_is_a_usage_error ... ok
+test a_run_whose_digests_differ_from_the_baseline_is_not_timed ... ok
+test a_timed_run_waits_for_the_lock_and_records_its_load ... ok
+test an_unavailable_nc_rust_lists_every_cell_with_a_one_line_markdown_safe_reason ... ok
+test cells_cover_both_distributions_both_operator_impls_and_every_partition ... ok
+test a_fixture_is_reused_only_when_its_meta_sidecar_matches ... ok
+test every_nc_rust_run_matches_the_baseline_before_its_time_is_recorded ... ok
+test results_md_states_the_detected_host_the_results_filesystem_and_how_the_fixture_is_cached ... ok
+test the_in_memory_cells_cover_every_chain_runtime_and_partition_with_equal_counters ... ok
+test the_raw_clock_advances_and_the_tick_is_readable ... ok
+test the_phase_breakdown_lists_every_phase_and_results_md_names_the_raw_clock ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 80.91s
+
+     Running tests/upgrade.rs (target/debug/deps/upgrade-20622c726e60e0f5)
+
+running 14 tests
+test a_failed_stop_leg_is_kept_and_fails_the_bench ... ok
+test an_unavailable_nc_rust_lists_the_upgrade_rows_unavailable_and_exits_2 ... ok
+test an_upgrade_epoch_outside_1_to_c_minus_1_is_a_usage_error_before_any_fixture ... ok
+test fraud_slack_counts_each_record_with_wrapping_and_passes ... ok
+test fraud_slack_declares_the_slack_bytes_no_scratch_and_assoc_commutative ... ok
+test a_repartition_run_whose_export_differs_is_discarded_kept_and_fails ... ok
+test the_leg_child_rejects_an_unknown_operator_and_a_missing_flag ... ok
+test skip_matrix_upgrade_runs_the_baseline_the_stop_leg_and_the_reference_and_writes_no_results_md ... ok
+test the_leg_child_reports_the_restore_phase_time ... ok
+test the_leg_child_restores_a_repartitioned_chain_and_reports_its_first_operator_call ... ok
+test the_slack_check_compares_fraud_bytes_with_the_baseline_and_slack_bytes_with_the_reference ... ok
+test the_leg_child_restores_the_slack_chain_and_counts_from_zero ... ok
+test the_upgrade_table_has_a_median_restore_validation_time ... ok
+test the_upgrade_runs_last_and_writes_its_table_and_results_tsv_rows ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.44s
+
+     Running unittests src/lib.rs (target/debug/deps/nc_petri-6d406a417e1af71c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/nc_petri-91df74777eee9679)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/alloc.rs (target/debug/deps/alloc-e9e1d21b20e39597)
+
+running 2 tests
+test with_an_observer_steady_ticks_allocate_nothing_once_the_pool_has_grown ... ok
+test on_tick_allocates_nothing_headless_with_hints_and_a_final_copy ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
+     Running tests/bitmap.rs (target/debug/deps/bitmap-5fdeca019dd424f2)
+
+running 5 tests
+test rebuild_reads_the_kind_byte_of_every_cell ... ok
+test clearing_the_only_bit_of_a_word_clears_its_summary_bit_and_iteration_skips_the_word ... ok
+test the_seed_hint_buffer_holds_64_and_then_overflows ... ok
+test touched_lists_each_index_once_in_order_of_first_touch ... ok
+test set_clear_and_ascending_iteration_match_a_plain_set_with_an_exact_summary ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/cli.rs (target/debug/deps/cli-e88da648f30583fa)
+
+running 18 tests
+test a_fresh_start_creates_the_directory_and_writes_the_manifest ... ok
+test a_failed_run_prints_no_json_and_exits_with_the_runtime_code ... ok
+test a_malformed_manifest_exits_65_for_both_commands ... ok
+test a_resume_takes_the_manifest_and_never_reads_the_monitor ... ok
+test cursor_to_cell_maps_like_the_shader_and_rejects_outside_points ... ok
+test defaults_come_from_the_headless_rules_or_the_monitor ... ok
+test a_windowed_fresh_start_needs_a_monitor_in_range_or_size_and_a_small_enough_grid ... ok
+test fresh_deletes_exactly_the_run_files_and_frames ... ok
+test png_exits_65_66_and_74_without_writing_on_errors ... ok
+test png_rejects_a_valid_savepoint_of_another_profile ... ok
+test png_of_a_run_directory_equals_the_headless_png_at_the_epoch_tick ... ok
+test spawn_energy_above_energy_cap_exits_64_at_the_run_directory_checks ... ok
+test spawn_energy_defaults_to_four_times_the_half_perimeter_capped ... ok
+test run_files_without_a_manifest_or_a_conflicting_flag_exit_64 ... ok
+test the_headless_timelapse_writes_twenty_digit_names_identically_across_runs ... ok
+test ticks_not_above_the_last_logged_tick_exit_64 ... ok
+test the_headless_json_line_has_every_key_and_the_committed_epoch ... ok
+test usage_errors_exit_64_before_touching_any_file ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.84s
+
+     Running tests/command.rs (target/debug/deps/command-10dcbe95864c8c62)
+
+running 4 tests
+test a_seed_beyond_slot_count_is_dead_lettered_by_host_validation ... ok
+test malformed_commands_are_rejected_before_any_write ... ok
+test the_operator_declares_the_petri_layout_profile_and_whole_slot_ownership ... ok
+test seed_writes_an_empty_or_remains_cell_live_and_leaves_a_live_one ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/determinism.rs (target/debug/deps/determinism-3c2c62752854604e)
+
+running 4 tests
+test a_run_ended_between_barriers_restarts_to_the_same_state ... ok
+test logs_cut_after_a_due_tick_or_inside_seeds_resume_to_the_uninterrupted_exports ... ok
+test a_run_resumed_after_stop_at_epoch_agrees_with_the_uninterrupted_run ... ok
+test two_fresh_runs_agree_at_every_epoch ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.15s
+
+     Running tests/frames.rs (target/debug/deps/frames-d2e8e5f377a4f1ce)
+
+running 5 tests
+test a_delta_that_would_exceed_four_slot_counts_of_entries_is_lost ... ok
+test a_full_queue_loses_the_stream_until_the_observer_discards_and_a_full_frame_resyncs ... ok
+test returned_buffers_are_reused_so_steady_deltas_allocate_no_new_buffer ... ok
+test the_first_frame_is_full_then_deltas_follow_in_tick_order ... ok
+test the_pool_stays_within_frame_queue_buffers_and_four_slot_counts_of_capacity ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/observe.rs (target/debug/deps/observe-c3b15cf8157bbb9d)
+
+running 5 tests
+test colours_are_the_live_colour_dimmed_remains_and_black_otherwise ... ok
+test p_is_ignored_while_the_observer_awaits_a_full_frame ... ok
+test the_observer_keeps_the_colour_mirror_and_writes_timelapse_and_p_pictures_once ... ok
+test the_controls_handle_drives_a_headless_run ... ok
+test the_png_writer_has_two_buffers_the_observer_waits_for_one_and_the_handler_never_waits ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/oracle.rs (target/debug/deps/oracle-484b35e00c217b07)
+
+running 6 tests
+test a_mirror_fed_every_published_frame_equals_the_table_after_every_tick ... ok
+test petri_rules_agree_with_the_oracle_with_random_seed_commands ... ok
+test petri_rules_agree_with_the_oracle_over_a_long_run_with_plants_and_dormancy has been running for over 60 seconds
+test petri_rules_agree_with_the_oracle_without_seeds ... ok
+test the_dish_fills_by_exactly_one_cell_per_tick_until_it_is_full ... ok
+test with_a_queue_bound_of_one_the_stream_loses_resyncs_and_the_mirror_recovers ... ok
+test petri_rules_agree_with_the_oracle_over_a_long_run_with_plants_and_dormancy ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 181.32s
+
+     Running tests/png.rs (target/debug/deps/png-b923a15cdc5f714e)
+
+running 1 test
+test a_picture_encodes_as_rgb8_without_ancillary_chunks_with_the_bottom_row_last ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/render.rs (target/debug/deps/render-dddb29dc05052e9a)
+
+running 5 tests
+test a_128_by_72_surface_scales_the_dish_by_two ... ok
+test a_64_by_36_dish_draws_one_pixel_per_cell_from_the_bottom_left ... ok
+test an_adapter_lacking_a_capability_or_limit_is_refused_naming_it ... ok
+test the_shaders_scatter_sixteen_words_and_map_colours_in_integers ... ok
+test a_delta_frame_larger_than_one_chunk_applies_every_entry_in_order ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests/rules.rs (target/debug/deps/rules-25b7c0e1a67ed8f2)
+
+running 30 tests
+test a_fertile_mover_splits_onto_a_bone ... ok
+test a_dish_without_empty_cells_spawns_nothing ... ok
+test a_fertile_plant_splits_into_the_first_remains_of_the_clockwise_scan ... ok
+test a_fertile_plant_with_no_remains_neighbour_goes_dormant ... ok
+test a_move_wakes_the_dormant_neighbours_of_both_cells_adding_the_slept_ticks ... ok
+test a_mover_facing_the_edge_reflects_and_stays ... ok
+test a_mover_grazes_a_stronger_stranger_plant ... ok
+test a_mover_pays_its_drain_and_may_not_step ... ok
+test a_mover_pushes_a_bone_into_an_empty_cell_beyond ... ok
+test a_mover_kills_a_dormant_stranger_plant_whatever_its_energy ... ok
+test a_mover_steps_into_an_empty_cell_and_does_not_act_again ... ok
+test a_mover_swaps_with_a_bone_whose_beyond_cell_is_full_or_off_grid ... ok
+test a_plant_photosynthesises_up_to_the_cap ... ok
+test a_stronger_mover_kills_a_weaker_stranger ... ok
+test cells_die_by_age_zero_energy_and_starvation_without_drawing ... ok
+test colour_mutation_has_a_floor_of_two_and_genes_clamp ... ok
+test drift_picks_an_outward_direction_weighted_by_position ... ok
+test eating_a_corpse_leaves_a_bone ... ok
+test kin_both_fertile_breed_into_a_remains_neighbour ... ok
+test live_targets_without_a_breed_kill_or_graze_change_only_the_mover ... ok
+test no_child_is_born_with_zero_energy ... ok
+test seed_hints_set_bits_and_list_cells_without_touching_them_and_overflow_rebuilds ... ok
+test the_handler_reads_and_writes_whole_cells_only_through_slot_refs_owning_every_byte ... ok
+test the_per_ring_empty_counts_equal_a_scan_after_every_tick ... ok
+test the_spawn_order_sorts_every_cell_by_ring_then_index ... ok
+test the_spawn_takes_the_first_empty_cell_in_ring_order_with_the_spawn_stream_and_palette ... ok
+test the_weather_wakes_exactly_the_drawn_dormant_cells ... ok
+test touched_cells_take_no_turn_and_awake_live_cells_take_one_in_ascending_order ... ok
+test wobble_turns_one_step_either_way ... ok
+test a_turn_reads_and_writes_only_cells_within_distance_three ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.63s
+
+     Running tests/slots.rs (target/debug/deps/slots-13c0a609c95b3fdf)
+
+running 2 tests
+test cell_slot_is_64_bytes_with_the_designed_offsets ... ok
+test remains_keep_colour_energy_lineage_and_generation_only ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/source.rs (target/debug/deps/source-35894e8fade4d04a)
+
+running 10 tests
+test a_log_cut_inside_a_frames_seeds_continues_that_frame ... ok
+test a_one_record_buffer_returns_one_record_and_a_checkpoint_that_does_not_fit_starts_the_next_pull ... ok
+test a_partial_trailing_record_is_truncated ... ok
+test frames_are_seeds_then_a_tick_then_a_due_checkpoint_one_tick_per_pull ... ok
+test generated_frames_are_paced_on_the_clock_and_replays_are_not ... ok
+test checkpoint_requests_add_barriers_and_epochs_count_the_checkpoints_of_the_log ... ok
+test quit_commits_a_checkpoint_after_the_next_tick_and_then_ends_input ... ok
+test seed_records_carry_only_their_command_fields_and_are_hinted ... ok
+test seek_replays_continues_or_ends_and_a_due_checkpoint_is_completed ... ok
+test pause_blocks_before_the_next_generated_frame_until_resume ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/window.rs (target/debug/deps/window-04077f925c393a90)
+
+running 6 tests
+test a_window_adapter_below_the_grid_s_buffer_limits_exits_69_naming_the_limit_before_any_file ... ok
+test on_a_desktop_the_window_is_fullscreen_on_the_chosen_monitor ... ok
+test the_surface_format_is_a_non_srgb_8_bit_format_or_none ... ok
+test the_window_asks_for_borderless_fullscreen_on_the_chosen_monitor_presented_fifo ... ok
+test the_window_checks_exit_69_naming_what_is_missing_after_the_usage_checks_and_before_any_file ... ok
+test a_left_click_queues_a_seed_for_the_cell_under_the_pointer_from_the_viewer_stream ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.91s
+
+   Doc-tests nc_ants
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nc_gym_fraud
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nc_petri
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p nc-ants --test window`
+exit 101

@@ -1,0 +1,2 @@
+WIRE-151 holds on 374 streams
+{'streams': 240, 'well_formed': 126, 'records': 35263, 'R4': 240, 'statements': 701, 'grace_lost': 71, 'interest_above_0': 66, 'late_fee': 46, 'one_cent_short': 23, 'charged_from_start': 25, 'regained': 3, 'no_grace_without_past_due': 32, 'exactly_paid': 33, 'dead': 148, 'cut_late': 83, 'never_tested': 41, 'in_credit': 121}

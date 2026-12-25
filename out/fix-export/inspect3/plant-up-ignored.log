@@ -1,0 +1,161 @@
+
+running 28 tests
+test files::a_link_in_the_place_of_the_images_is_removed_and_what_it_names_is_not ... ok
+test files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to ... ok
+test files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to ... ok
+test files::a_linked_stream_shares_the_ingress_and_copies_the_manifest ... ok
+test files::an_export_that_fails_at_any_step_leaves_no_temporary_file_and_the_earlier_target ... ok
+test files::a_link_under_the_name_to_write_is_replaced_and_what_it_leads_to_is_left_alone ... ok
+test files::export_follows_a_chain_of_links_as_far_as_the_system_does ... ok
+test files::export_holds_the_command_lock_while_it_works ... ok
+test files::export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches ... ok
+test files::export_knows_a_directory_again_at_another_path ... ok
+test files::export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded ... ok
+test files::export_refuses_a_malformed_line_and_passes_over_none ... ok
+test files::export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_earlier_export ... ok
+test files::export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name ... ok
+test files::export_replaces_no_file_of_a_run_that_lies_inside_the_exported_directory ... ok
+test files::export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one ... ok
+test files::export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_any_order ... ok
+test files::export_takes_no_name_of_a_kill_directory_that_does_not_exist_yet ... ok
+test files::export_takes_the_image_of_the_greatest_line_wherever_it_stands_and_beside_an_unfinished_life_line ... ok
+test files::export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_one ... ok
+test files::export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invalid_one ... ok
+test files::the_temporary_file_takes_the_first_free_name_and_follows_no_link_there ... ok
+test files::export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for ... FAILED
+test pipeline::a_directory_without_one_newest_valid_image_is_refused_alike_by_export_check_and_report ... ok
+test pipeline::a_link_turned_before_the_removals_of_a_fresh_run_costs_no_other_directory_a_file ... ok
+test pipeline::a_link_turned_during_a_run_leads_its_results_nowhere_else ... ok
+test pipeline::the_counts_follow_the_export_and_nothing_else ... ok
+test pipeline::an_edited_stream_whose_barriers_were_silenced_fails_and_still_leaves_its_export_and_digest ... ok
+
+failures:
+
+---- files::export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for stdout ----
+
+thread 'files::export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for' (19187) panicked at gym/card-year/tests/proof-core/files.rs:962:5:
+116 of 233:
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: other/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: plain/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: l/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: abs/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: other/.././cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: other/../up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: other/../beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: other/./../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: plain/../up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: plain/./up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: plain/up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: plain/up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: plain/up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./other/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./plain/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ././up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./l/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./abs/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: ./beside/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: l/.././cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: l/../up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: l/../beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: l/./../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/other/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/plain/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/plain/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/././cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/./up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/./beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/l/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/abs/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/beside/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/beside/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: up/beside/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: abs/.././cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: abs/../up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: abs/../beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: abs/./../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/other/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/plain/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/./up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/l/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/abs/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/: beside/beside/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: .././cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ./../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../other/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../plain/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../plain/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../././cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: .././up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: .././beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../l/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../abs/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../beside/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../beside/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ../beside/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ./.././cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ./../up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ./../beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/other: ././../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ./up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../other/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../plain/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: .././up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../l/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../abs/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ../beside/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ./../up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ././up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ./up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ./up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: ./up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/other/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/plain/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/plain/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/././cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/./up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/./beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/l/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/up/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/up/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/up/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/abs/../cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/beside/./cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/beside/up/cold/epoch-1.img: passed true, exit Some(0), kept false
+from /home/claude/nc/wt/fix-export/target/tmp/proof-core-export-passed/plain: up/beside/beside/cold/epoch-1.img: passed true, exit Some(0), kept false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    files::export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for
+
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 158 filtered out; finished in 6.40s
+

@@ -1,0 +1,10 @@
+power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects start Fri Dec 25 15:07:27 UTC 2026
+
+running 1 test
+test power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects has been running for over 60 seconds
+test power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 849.56s
+
+real 849.564 user 208.470 sys 2.904
+end Fri Dec 25 15:21:36 UTC 2026

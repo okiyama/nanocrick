@@ -1,0 +1,11 @@
+judged     the state at epoch 1, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+before: check --epoch 1
+card-year: --out cold/epoch-1.img names a file that a run directory needs
+export exit 64
+epoch      1
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, INV-029, recon_breaks, ticks_ignored, approval_flags
+skipped    V18: no image of an earlier epoch
+barriers   32 clean, 0 not
+violations 0
+judged     the state at epoch 1, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+after: check --epoch 1 exit 0

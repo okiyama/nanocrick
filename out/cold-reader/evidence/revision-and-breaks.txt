@@ -1,0 +1,60 @@
+head: 71529fc
+commits 92e99d8..HEAD: 31
+non-merge commits touching gym/card-year/src, oracle, crates:
+334ea15 card year: a mutated target is judged with the hash of its base before anything is written; a manifest link that leads to no file is none
+669b398 card year: the memory check leaves the allocator as it found it, and says where it can still abort
+841c341 card year: one thread is one thread in the refusal's message
+abbecdd card year: a refused standard output, memory or thread ends a command by name (B-080, B-081, B-082)
+f8aa35b card year: failing tests for a refused standard output, memory and threads (B-080, B-081, B-082)
+abd258e card year: a manifest states its own hash, and no stream is written beside a run's results
+e479f4d card year: failing tests for a manifest that states its hash and for generate over a run
+ffd7c8b card-year allocation test: the operators and the handler are counted
+fd76e36 card-year allocation test: failing tests, harness a stub
+ 21 files changed, 348 insertions(+), 55 deletions(-)
+
+break classes:
+     17 - Class: card year
+     15 - Class: engine
+     57 - Class: harness
+      1 - Class: oracle
+statuses that are not 'fixed':
+B-001 | engine | mitigated (the engine is unchanged; `start` holds an exclusi
+B-002 | engine | mitigated (the engine is unchanged; `start` refuses a stream
+B-003 | engine | open (`start` refuses a sink that is missing beside a valid 
+B-004 | engine | mitigated (the engine is unchanged; the stream file is bound
+B-006 | engine | mitigated (for the card year a start over reproduces the sam
+B-007 | engine | mitigated (generated streams carry a CRC on every record, th
+B-008 | engine | mitigated (`start` fails the run unless it stopped at the fi
+B-009 | engine | mitigated (`start` refuses such an image, `CARD-E-IMAGE-UNTA
+B-010 | engine | mitigated (`start` creates both sinks and syncs their direct
+B-012 | engine | mitigated (`start` refuses a valid image with epoch 0, `CARD
+B-013 | card year | open (not defended; the start checks hold for a run director
+B-017 | harness | mitigated (every verification deletes the two crates' build 
+B-018 | harness | mitigated (the scan still misses the call; the allocation it
+B-019 | oracle | open (a wrong message; the refusal is right)
+B-021 | card year | open (`card-year run` always gives the expected values, and 
+B-023 | harness | not reproduced (seen once under load; alone it passed 9 of 9
+B-033 | harness | open (in `attack kills`; stated in proof-design.md §5.5 sin
+B-037 | card year | mitigated (a count changed after the manifest was written is
+B-047 | engine | open (a cost and a gap in the tests; no wrong result)
+B-061 | harness | mitigated (a panic outside the cases of a suite, such as one
+B-062 | harness | mitigated (the test no longer meets it; `revision` itself ca
+B-063 | engine | mitigated (a test of the card year sees the system calls; no
+B-068 | harness | not reproduced (seen once, at a load of 77 to 130)
+B-072 | engine | open (a repair is proposed on the branch `cc/m-prop-first-co
+B-073 | harness | open
+B-074 | card year | open
+B-075 | harness | open
+B-076 | harness | open
+B-077 | card year | open
+B-078 | card year | open
+B-079 | card year | open
+B-080 | card year | mitigated (fixed for a standard output that is open and refu
+B-081 | engine | mitigated
+B-082 | card year | mitigated
+B-085 | harness | open
+B-086 | harness | open
+B-087 | harness | open
+B-088 | engine | open (a decision document is proposed on the branch `cc/m-pr
+B-089 | harness | open
+B-090 | harness | open

@@ -1,0 +1,55 @@
+   Compiling nc-gym-card v0.1.0 (/home/claude/nc/wt/fix-export/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.71s
+     Running tests/proof-core.rs (target/debug/deps/proof_core-3daf298ec66e801c)
+
+running 47 tests
+test files::a_case_that_panics_is_an_error_with_its_message_and_the_other_cases_keep_their_results ... ok
+test files::a_command_killed_with_sigkill_leaves_no_lock_behind ... ok
+test files::a_file_with_another_first_line_or_a_malformed_line_is_refused_and_a_partial_one_ignored ... ok
+test files::a_held_command_lock_refuses_a_second_holder_at_once_with_75 ... ok
+test files::a_line_that_differs_from_the_image_in_any_one_header_byte_is_not_its_line ... ok
+test files::a_line_whose_epoch_id_offsets_or_root_are_not_those_of_its_header_is_malformed ... ok
+test files::a_link_in_the_place_of_the_images_is_removed_and_what_it_names_is_not ... ok
+test files::a_file_of_any_other_length_than_its_header_gives_is_no_image_and_is_not_read ... ok
+test files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to ... ok
+test files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to ... ok
+test files::a_linked_stream_shares_the_ingress_and_copies_the_manifest ... ok
+test files::a_sink_is_counted_and_hashed_and_dead_letters_are_counted_by_reason_whatever_their_crc ... ok
+test files::a_link_under_the_name_to_write_is_replaced_and_what_it_leads_to_is_left_alone ... ok
+test files::an_epoch_line_takes_its_values_and_its_header_bytes_from_the_savepoint_header ... ok
+test files::a_table_that_does_not_fit_in_memory_is_a_named_refusal_and_a_foreign_one_is_foreign_before_that ... ok
+test files::an_image_is_read_slot_by_slot_and_exports_to_the_bytes_of_the_engine ... ok
+test files::an_ingress_that_is_not_the_one_its_manifest_describes_is_refused ... ok
+test files::cases_of_a_suite_come_back_in_order_and_a_panic_reaches_the_caller ... ok
+test files::epochs_tsv_is_removed_after_every_other_file_and_the_directory_synced_after_that ... ok
+test files::an_export_that_fails_at_any_step_leaves_no_temporary_file_and_the_earlier_target ... ok
+test files::export_follows_a_chain_of_links_as_far_as_the_system_does ... ok
+test files::export_holds_the_command_lock_while_it_works ... ok
+test files::export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches ... ok
+test files::export_knows_a_directory_again_at_another_path ... ok
+test files::export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded ... ok
+test files::export_refuses_a_malformed_line_and_passes_over_none ... ok
+test files::export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_earlier_export ... ok
+test files::export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name ... ok
+test files::export_replaces_no_file_of_a_run_that_lies_inside_the_exported_directory ... ok
+test files::export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one ... ok
+test files::export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_any_order ... ok
+test files::export_takes_no_name_of_a_kill_directory_that_does_not_exist_yet ... ok
+test files::export_takes_the_image_of_the_greatest_line_wherever_it_stands_and_beside_an_unfinished_life_line ... ok
+test files::export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_one ... ok
+test files::export_writes_the_newest_valid_image_and_tells_a_missing_image_from_an_invalid_one ... ok
+test files::hexadecimal_text_is_lowercase_and_reads_back ... ok
+test files::images_are_read_again_while_the_evidence_changes_and_five_times_at_most ... ok
+test files::life_and_epoch_lines_have_the_form_of_the_design_and_read_back_as_written ... ok
+test files::of_two_exports_to_one_file_at_once_the_last_rename_decides_and_the_file_is_whole ... ok
+test files::starting_over_removes_every_result_and_keeps_the_stream_its_base_and_past_kill_runs ... ok
+test files::the_appender_begins_an_empty_file_with_its_format_and_cuts_a_partial_last_line ... ok
+test files::the_digest_of_three_byte_strings_is_the_known_one ... ok
+test files::the_files_of_a_run_directory_have_the_names_of_the_design ... ok
+test files::the_temporary_file_takes_the_first_free_name_and_follows_no_link_there ... ok
+test files::the_text_of_a_run_has_the_lines_of_the_design_in_their_order_and_form ... ok
+test files::the_text_of_a_run_of_rules_version_2_has_three_lines_more_at_their_places ... ok
+test files::export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 139 filtered out; finished in 30.34s
+

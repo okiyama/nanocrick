@@ -1,0 +1,27 @@
+00-control-unpassed: exit 0, LOST :: epoch 4, 200704 bytes, cold/f 
+01-enter-leave: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+02-link-with-dotdot: exit 64, kept :: card-year: --out up/cold/f names a file that a run directory needs 
+03-abs-link: exit 64, kept :: card-year: --out abs/../cold/f names a file that a run directory needs 
+04-dot-link: exit 64, kept :: card-year: --out dot/../cold/f names a file that a run directory needs 
+05-slash-link: exit 64, kept :: card-year: --out sl/../cold/f names a file that a run directory needs 
+06-slashes: exit 64, kept :: card-year: --out other//..//cold//f names a file that a run directory needs 
+07-dots: exit 64, kept :: card-year: --out ./other/./../cold/./f names a file that a run directory needs 
+08-proc-cwd: exit 64, kept :: card-year: --out /proc/self/cwd/other/../cold/f names a file that a run directory needs 
+09-proc-fd: exit 64, kept :: card-year: --out /proc/self/fd/3/../../cold/f names a file that a run directory needs 
+10-subup: exit 64, kept :: card-year: --out subup/../cold/f names a file that a run directory needs 
+11-link-in-plain: exit 64, kept :: card-year: --out plain/im/../../cold/f names a file that a run directory needs 
+12-cwd-in-other: exit 64, kept :: card-year: --out ../../cold/f names a file that a run directory needs 
+13-cwd-in-other-abs-UNPASSED: exit 0, LOST :: epoch 4, 200704 bytes, /home/claude/nc/scratch/fix-export-inspect3/w/a1/cold/f 
+14-dir-path-passes-only: exit 0, LOST :: epoch 4, 200704 bytes, cold/f 
+15-trailing-slash: exit 64, kept :: card-year: other/../cold/f/ names a directory, not a file to write 
+16-root-relative: exit 64, kept :: card-year: --out /home/claude/nc/scratch/fix-export-inspect3/w/a1/other/../cold/f names a file that a run directory needs 
+17-doubleslash-root: exit 64, kept :: card-year: --out //home/claude/nc/scratch/fix-export-inspect3/w/a1/other/../cold/f names a file that a run directory needs 
+20-hardlink-name: exit 0, kept :: epoch 4, 200704 bytes, other/../cold/h 
+3383744 -rw-r--r-- cold/h
+3383735 -rw-r--r-- other/images/epoch-1.img
+21-loop-in-reach: exit 0, LOST :: epoch 4, 200704 bytes, other/../cold/f 
+22-loop-and-link: exit 64, kept :: card-year: --out other/../cold/f names a file that a run directory needs 
+23-replace-loop-member: exit 64, kept :: card-year: --out other/images/a names a file that a run directory needs 
+24-loop-on-path: exit 74, kept :: card-year: NC-E-IO: la/../cold: Too many levels of symbolic links (os error 40) 
+ln: failed to create symbolic link 'other/images/epoch-3.img' -> '../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../sub/../su
+25-long-link-text: exit 0, LOST :: epoch 4, 200704 bytes, other/../cold/f 

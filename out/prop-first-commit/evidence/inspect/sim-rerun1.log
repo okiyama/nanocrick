@@ -1,0 +1,23 @@
+14:23:29
+
+running 1 test
+test short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run ... FAILED
+
+failures:
+
+---- short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run stdout ----
+
+thread 'short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run' (17480) panicked at gym/card-year/tests/proof-sim.rs:1233:5:
+assertion `left == right` failed
+  left: 32
+ right: 34
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 1.09s
+
+EXIT=101
+14:23:30

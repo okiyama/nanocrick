@@ -1,0 +1,23 @@
+
+running 18 tests
+test a_payment_after_the_end_does_nothing_and_a_run_tag_changes_nothing_about_payments ... ok
+test a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below ... ok
+test a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored ... ok
+test a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log ... ok
+test a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing ... ok
+test a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next ... ok
+test a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte ... ok
+test any_other_rules_version_is_refused_by_name_whatever_else_is_wrong ... ok
+test at_version_1_a_payment_is_an_unknown_kind_that_changes_nothing_after_the_host_checks ... ok
+test at_version_2_a_kind_other_than_1_to_5_is_dead_lettered_whatever_it_looks_like ... ok
+test at_version_2_a_payment_passes_through_the_same_host_checks_first ... ok
+test both_rules_versions_are_accepted_and_start_from_the_same_empty_table ... ok
+test in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot ... ok
+test a_record_of_no_payment_has_the_same_outcome_and_effect_under_both_versions_whatever_byte_is_changed ... ok
+test the_known_answer_payment_has_the_printed_crc ... ok
+test the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3 ... ok
+test of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment ... ok
+test the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.69s
+

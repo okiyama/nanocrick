@@ -1,0 +1,19 @@
+
+running 14 tests
+test a_decision_is_the_same_whether_its_record_leg_came_before_or_after_or_never ... ok
+test a_request_that_fails_several_tests_gets_the_code_of_the_first ... ok
+test a_stored_second_counts_whole_seconds_from_the_day_before_the_range ... ok
+test an_account_that_opens_after_its_first_requests_keeps_their_declines_in_the_log ... ok
+test another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second ... ok
+test every_approval_slot_id_names_its_account_and_request_number ... ok
+test an_account_answers_only_to_the_issuer_one_plus_a_mod_i_and_only_when_it_is_open ... ok
+test merchant_and_category_are_stored_as_carried_by_the_record_leg_and_its_issuer_is_ignored ... ok
+test record_and_clearing_legs_in_either_order_repeated_or_orphaned_each_count_once ... ok
+test requests_out_of_order_take_their_own_log_entry_and_those_past_the_sixteenth_none ... ok
+test the_first_opening_writes_status_cycle_day_limit_and_open_to_buy_and_a_second_writes_nothing ... ok
+test the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step ... ok
+test two_models_that_differ_only_in_run_tag_give_the_same_outcomes_and_slots ... ok
+test in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+

@@ -1,0 +1,105 @@
+
+running 86 tests
+test a_cell_is_assembled_with_its_own_partition_batch_ring_and_verification ... ok
+test a_cell_or_an_oracle_that_ends_with_an_error_leaves_every_golden_and_the_command_exits_1 ... ok
+test a_cell_that_differs_in_one_output_fails_by_the_name_of_that_output ... ok
+test a_changed_ingress_is_reported_alone_and_the_outputs_are_not_looked_at ... ok
+test a_golden_is_five_files_of_one_lowercase_hexadecimal_value_and_a_line_feed ... ok
+test a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run has been running for over 60 seconds
+test a_missing_golden_fails_every_case_of_its_stream_and_no_other has been running for over 60 seconds
+test a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run ... ok
+test a_mutated_fixture_keeps_its_base_inside_its_own_directory_and_writes_nowhere_else ... ok
+test a_name_that_is_no_fixture_has_none ... ok
+test a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_every_barrier has been running for over 60 seconds
+test a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_every_barrier ... ok
+test a_run_in_memory_witnesses_the_topology_it_was_asked_for ... ok
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts has been running for over 60 seconds
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+test a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows has been running for over 60 seconds
+test a_missing_golden_fails_every_case_of_its_stream_and_no_other ... ok
+test a_run_of_three_stages_that_differs_from_process_to_process_fails_its_own_case_and_no_other ... ok
+test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried has been running for over 60 seconds
+test a_run_of_slice_and_of_payments_prints_the_digests_the_readme_shows ... ok
+test a_stream_with_one_cell_too_few_or_too_many_fails_the_suite ... ok
+test a_well_formed_fixture_has_no_base ... ok
+test dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring ... ok
+test dense_hostile_is_dense_with_two_hundred_corrupted_records ... ok
+test determinism_passes_at_the_fast_scale has been running for over 60 seconds
+test determinism_passes_at_the_fast_scale ... ok
+test determinism_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test each_scale_of_determinism_adds_a_stream_to_the_one_before ... ok
+test each_scale_of_the_matrix_adds_streams_to_the_one_before ... ok
+test every_mutation_kind_has_a_fixture_of_its_own_with_three_applications_over_golden ... ok
+test every_stream_a_suite_names_is_a_fixture ... ok
+test golden_and_hostile_give_the_committed_goldens has been running for over 60 seconds
+test golden_and_hostile_give_the_committed_goldens ... ok
+test golden_and_short_have_two_merkle_chunks_or_more_and_a_zero_tail ... ok
+test golden_and_short_hold_a_record_of_every_kind ... ok
+test golden_and_short_reach_the_coverage_floor_of_a_well_formed_stream ... ok
+test golden_short_and_dense_are_the_slice_with_exactly_their_own_parameters_changed ... ok
+test goldens_are_written_when_all_cells_and_the_oracle_agree_however_the_old_ones_differ ... ok
+test goldens_that_cannot_all_be_written_leave_every_old_one_and_the_command_exits_1 ... ok
+test hostile_and_hostile_short_apply_every_mutation_kind_in_one_request_under_seed_one ... ok
+test hostile_and_hostile_short_reach_the_coverage_floor_of_a_mutated_stream ... ok
+test no_source_file_but_the_matrix_uses_the_function_that_writes_goldens ... ok
+test one_cell_or_the_oracle_in_disagreement_over_one_stream_leaves_every_golden_as_it_was ... ok
+test payments::a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run has been running for over 60 seconds
+test payments::a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run ... ok
+test payments::a_cell_and_a_process_over_payments_agree_with_a_separate_run_from_release_on has been running for over 60 seconds
+test payments::a_cell_and_a_process_over_payments_agree_with_a_separate_run_from_release_on ... ok
+test payments::a_kind_under_the_prefix_of_the_other_version_names_no_fixture ... ok
+test payments::a_payment_is_overtaken_by_a_number_its_own_account_has_taken_and_only_if_it_is_accepted ... ok
+test payments::a_payment_is_seen_only_with_the_status_of_a_data_record_as_the_wire_module_writes_it ... ok
+test payments::both_streams_of_version_two_are_in_the_list_of_names ... ok
+test payments::determinism_runs_payments_at_every_scale ... ok
+test payments::every_kind_that_only_version_two_has_gets_a_fixture_with_three_applications_over_payments ... ok
+test payments::hostile_payments_applies_every_kind_of_version_two_once_in_one_request_under_seed_one ... ok
+test payments::hostile_payments_has_a_dead_lettered_payment_and_an_overtaken_one ... ok
+test payments::no_fixture_of_version_two_has_anything_committed ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried ... ok
+test payments::payments_covers_the_leap_day_and_ends_after_a_third_cycle_close ... ok
+test payments::payments_has_due_tests_that_find_the_minimum_less_and_nothing ... ok
+test payments::payments_has_a_minimum_that_is_a_percentage_and_one_that_is_the_whole_balance ... ok
+test payments::payments_has_payments_on_both_sides_of_a_due_day_and_of_a_cut ... ok
+test payments::payments_holds_a_record_of_every_kind_of_version_two ... ok
+test payments::payments_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test payments::the_fixtures_of_version_two_are_built_over_the_set_payments_of_the_world_leaf ... ok
+test payments::the_floor_places_a_payment_by_the_step_that_credits_it_and_only_beside_a_statement_that_asks ... ok
+test payments::payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_places ... ok
+test payments::the_floor_reads_what_a_due_test_found_and_skips_statements_that_ask_for_nothing ... ok
+test payments::the_floor_sees_a_credit_balance_at_any_barrier_and_both_places_of_the_mark_at_the_end ... ok
+test payments::the_floor_tells_a_percentage_from_a_whole_balance_and_both_from_the_fixed_minimum ... ok
+test payments::the_streams_of_version_one_stay_in_both_suites_as_they_were ... ok
+test payments::the_matrix_runs_over_hostile_payments_at_every_scale_and_over_payments_from_release_on ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test streams_with_committed_goldens_are_held_to_them_and_every_other_to_a_separate_run ... ok
+test the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_it ... ok
+test the_command_run_prints_the_topology_it_was_given_and_nothing_of_the_engines_default_one ... ok
+test the_fast_matrix_is_four_default_cells_sixteen_corner_cells_and_one_verified_stage ... ok
+test the_first_statements_of_short_are_cut_in_epoch_six ... ok
+test the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted ... ok
+test the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_the_single_stage ... ok
+test the_generator_repeats_itself_for_one_seed_and_not_for_two ... ok
+test the_goldens_are_kept_in_the_fixtures_directory_of_the_package ... ok
+test the_goldens_of_golden_and_hostile_are_committed ... ok
+test payments::two_processes_over_payments_agree ... ok
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... ok
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here has been running for over 60 seconds
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary has been running for over 60 seconds
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
+test the_matrix_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone has been running for over 60 seconds
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary ... ok
+test the_partitions_that_run_as_processes_are_one_two_and_three_stages ... ok
+test two_generations_that_differ_in_one_byte_of_either_file_are_told_apart ... ok
+test two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count ... ok
+test two_processes_agree_when_only_the_life_number_differs_and_disagree_over_anything_else ... ok
+test two_processes_that_committed_nothing_prove_nothing ... ok
+test two_seeds_whose_streams_are_equal_fail_even_if_their_manifests_differ ... ok
+test whichever_file_of_a_golden_is_missing_a_case_of_its_stream_fails_and_names_it has been running for over 60 seconds
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone ... ok
+test whichever_file_of_a_golden_is_missing_a_case_of_its_stream_fails_and_names_it ... ok
+
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3210.79s
+

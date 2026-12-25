@@ -1,0 +1,9 @@
+== target/debug/deps/proof_core-3daf298ec66e801c
+test result: ok. 148 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 404.19s
+== target/debug/deps/proof_evidence-f392275c74974123
+test result: ok. 109 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 155.42s
+== target/debug/deps/run_assemble-d212fe4efec7bf2e
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+== target/debug/deps/run_start-c47da27d1795869e
+test result: ok. 89 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.85s
+done

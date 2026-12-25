@@ -1,0 +1,18 @@
+
+running 10 tests
+test proof::compare::worlds::tests::a_case_of_the_suite_over_january_runs_the_comparison_of_this_file has been running for over 60 seconds
+test proof::compare_cmd::tests::a_run_made_again_for_many_epochs_holds_at_most_two_images_at_any_time has been running for over 60 seconds
+test proof::compare_cmd::tests::a_run_made_again_for_many_epochs_holds_at_most_two_images_at_any_time ... ok
+test proof::compare_cmd::tests::an_epoch_that_was_not_committed_is_unavailable_and_no_failure ... ok
+test proof::compare_cmd::tests::every_kind_of_difference_is_a_failed_check_also_beside_an_epoch_that_was_not_committed ... ok
+test proof::compare_cmd::tests::every_parameter_reaches_the_oracle_under_its_own_name ... ok
+test proof::compare_cmd::tests::only_requested_epochs_without_an_image_in_the_directory_are_wanted_of_a_run_made_again ... ok
+test proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite ... ok
+test proof::kills::tests::the_kept_run_is_compared_while_its_outputs_are_there_and_removed_only_when_it_passed ... ok
+test proof::kills::tests::the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared ... ok
+test proof::parent::tests::a_reference_that_did_not_pass_is_compared_with_nothing ... ok
+test proof::compare::worlds::tests::a_case_of_the_suite_over_january_runs_the_comparison_of_this_file ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 791 filtered out; finished in 219.51s
+
+rc=0

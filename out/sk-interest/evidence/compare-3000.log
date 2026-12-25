@@ -1,0 +1,2 @@
+{'streams': 3000, 'records': 1153655, 'R4': 2802, 'statements': 24690, 'cut_late': 4520, 'never_tested': 3406, 'in_credit': 6382, 'dead': 7121, 'well_formed': 1526, 'charged_from_start': 3564, 'grace_lost': 2587, 'regained': 1058, 'interest_above_0': 4852, 'late_fee': 2090, 'exactly_paid': 1615, 'R3': 61, 'R2': 65, 'one_cent_short': 1061, 'no_grace_without_past_due': 1992, 'R1': 72}
+differences left: 0

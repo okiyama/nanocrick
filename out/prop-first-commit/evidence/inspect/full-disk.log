@@ -1,0 +1,46 @@
+== tmpfs of 3 MiB, image size below
+restored epoch None
+commit 1: ok CommitStats { target: A, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 2: ok CommitStats { target: B, created: true, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 3: ok CommitStats { target: A, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+commit 4: ok CommitStats { target: B, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+
+oot      80 Dec 25 08:14 .
+oot    4096 Dec 25 08:14 ..
+oot 1056768 Dec 25 08:14 sp.a
+oot 1056768 Dec 25 08:14 sp.b
+== restart, proposal
+restored epoch Some((B, 4))
+commit 5: NC-E-IO /home/claude/nc/scratch/prop-first-commit-inspect/mnt/sp.a: No space left on device (os error 28)
+exit 1
+
+oot     100 Dec 25 08:14 .
+oot    4096 Dec 25 08:14 ..
+oot 1056768 Dec 25 08:14 sp.a
+oot 1056768 Dec 25 08:14 sp.a.tmp
+oot 1056768 Dec 25 08:14 sp.b
+tmpfs               3072  3072         0 100% /home/claude/nc/scratch/prop-first-commit-inspect/mnt
+/home/claude/nc/scratch/prop-first-commit-inspect/mnt/sp.a: OK
+/home/claude/nc/scratch/prop-first-commit-inspect/mnt/sp.b: OK
+== restart again, proposal
+restored epoch Some((B, 4))
+commit 5: NC-E-IO /home/claude/nc/scratch/prop-first-commit-inspect/mnt/sp.a: No space left on device (os error 28)
+exit 1
+
+oot     100 Dec 25 08:14 .
+oot    4096 Dec 25 08:14 ..
+oot 1056768 Dec 25 08:14 sp.a
+oot 1056768 Dec 25 08:14 sp.a.tmp
+oot 1056768 Dec 25 08:14 sp.b
+/home/claude/nc/scratch/prop-first-commit-inspect/mnt/sp.a: OK
+/home/claude/nc/scratch/prop-first-commit-inspect/mnt/sp.b: OK
+== restart, engine before the repair (NC_PLANT=inplace)
+restored epoch Some((B, 4))
+commit 5: ok CommitStats { target: A, created: false, slot_pages_written: 256, trailer_pages_written: 1 }
+commit 6: ok CommitStats { target: B, created: false, slot_pages_written: 0, trailer_pages_written: 0 }
+exit 0
+
+oot      80 Dec 25 08:14 .
+oot    4096 Dec 25 08:14 ..
+oot 1056768 Dec 25 08:14 sp.a
+oot 1056768 Dec 25 08:14 sp.b

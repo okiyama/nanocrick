@@ -1,0 +1,10 @@
+
+running 2 tests
+test proof::compare::worlds::tests::scale_release_a_defective_pipeline_fails_a_case_of_the_suite_over_january has been running for over 60 seconds
+test proof::compare::worlds::tests::scale_release_the_cases_of_the_suite_over_the_two_world_sets_run_the_comparison_of_this_file has been running for over 60 seconds
+test proof::compare::worlds::tests::scale_release_a_defective_pipeline_fails_a_case_of_the_suite_over_january ... ok
+test proof::compare::worlds::tests::scale_release_the_cases_of_the_suite_over_the_two_world_sets_run_the_comparison_of_this_file ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 799 filtered out; finished in 1183.37s
+
+rc=0

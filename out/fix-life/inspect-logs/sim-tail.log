@@ -1,0 +1,19 @@
+
+running 47 tests
+test power::both_sinks_and_their_names_are_durable_before_the_first_record_except_in_the_control_that_leaves_this_out ... ok
+test power::cutting_an_existing_file_at_its_opening_is_a_length_change_that_can_be_lost ... ok
+test power::each_creation_rename_and_removal_since_the_last_sync_of_the_directory_is_kept_or_lost_on_its_own ... ok
+test power::each_page_piece_of_an_unsynced_write_is_kept_or_lost_whole_and_on_its_own ... ok
+test power::every_call_is_cut_with_all_lost_all_kept_and_three_eight_or_64_mixed_subsets ... ok
+test power::everything_left_after_a_cut_is_durable_and_the_seam_answers_as_the_file_system_does ... ok
+test power::kept_effects_are_applied_in_the_order_in_which_they_were_issued ... ok
+test power::power_cuts_run_over_a_stream_without_dead_letters_and_over_one_with_some_in_the_first_commit_of_each_restarted_run ... ok
+test power::calls_that_lack_a_commit_a_restarted_run_or_the_syncs_at_the_end_are_a_gap ... ok
+test power::the_calls_to_cut_after_are_those_of_the_storage_and_the_syncs_of_both_sinks ... ok
+test power::the_chosen_call_takes_effect_and_every_later_call_of_either_seam_fails ... ok
+test power::the_cuts_the_calls_fix_are_those_planned_for_the_first_run_and_both_restarted_ones_and_one_missing_is_a_gap ... ok
+test power::the_directed_subset_loses_the_creations_it_names_and_nothing_else ... ok
+test power::the_edited_stream_lacks_exactly_the_first_checkpoint ... ok
+test power::the_first_control_has_one_more_case_per_cut_which_loses_the_names_of_the_sinks_alone ... ok
+test power::short_survives_a_power_cut_after_every_call_whatever_is_kept_of_the_unsynced_effects has been running for over 60 seconds
+test power::the_report_of_attack_power_passes_and_prints_the_cuts_of_its_controls_apart has been running for over 60 seconds

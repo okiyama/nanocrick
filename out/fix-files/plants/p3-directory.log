@@ -1,0 +1,66 @@
+
+running 30 tests
+test directory::a_comparison_made_before_the_files_are_read_would_accept_a_wrong_digest ... ok
+test directory::a_directory_at_the_name_of_a_file_is_an_io_error_before_anything_is_changed ... ok
+test directory::a_directory_put_in_the_place_of_the_runs_own_gets_no_mark ... ok
+test directory::a_comparison_killed_early_or_late_never_stands_in_the_way_of_a_fresh_run ... ok
+test directory::a_file_that_cannot_be_read_at_the_end_exits_74_and_leaves_no_mark ... ok
+test directory::a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest ... ok
+test directory::a_fresh_run_refuses_what_no_command_of_this_program_makes_and_removes_nothing ... ok
+test directory::a_fresh_run_removes_a_link_at_the_name_of_a_result_and_leaves_what_it_names ... ok
+test directory::a_fresh_run_removes_every_file_that_a_killed_command_can_leave ... ok
+test directory::a_file_that_run_writes_must_be_a_plain_file_or_nothing_is_touched ... ok
+test directory::a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_nothing ... ok
+test directory::a_life_whose_newest_image_is_damaged_after_its_last_commit_ends_with_65 ... ok
+test directory::a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_its_next_commit ... FAILED
+test directory::a_world_that_cannot_be_made_is_refused_before_a_directory_or_a_lock_file_exists ... ok
+test directory::a_world_too_large_for_the_oracles_table_exits_70_before_a_directory_exists ... ok
+test directory::an_epoch_to_keep_that_the_new_stream_cannot_have_is_refused_before_a_directory_exists ... ok
+test directory::a_kill_run_removes_everything_that_an_earlier_one_can_leave_and_a_link_without_what_it_names ... ok
+test directory::an_unknown_epoch_of_a_mutated_fixture_is_refused_beside_its_complete_stream ... ok
+test directory::bytes_appended_to_egress_under_a_living_run_or_life_end_it_with_65 ... FAILED
+test directory::changed_files_win_over_a_missing_image ... ok
+test directory::compare_refuses_a_scratch_directory_with_something_no_command_makes_and_removes_nothing ... ok
+test directory::compare_removes_every_file_that_a_killed_comparison_can_leave ... ok
+test directory::no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_the_right_digest ... FAILED
+test directory::an_export_of_another_state_than_the_last_commit_costs_the_digest ... ok
+test directory::no_stream_is_made_beside_anything_a_run_left ... ok
+test directory::the_digest_is_written_beside_its_file_and_then_renamed ... ok
+test directory::the_mark_is_written_through_no_link_and_waits_for_no_fifo ... ok
+test directory::the_directory_of_the_kept_images_and_what_run_opens_in_it_are_judged_when_it_will_be_used ... ok
+test directory::usage_errors_come_before_kinds_kinds_before_locks_and_locks_before_what_the_directory_holds ... ok
+test directory::without_a_manifest_the_files_of_the_stream_to_be_made_are_judged_as_well ... ok
+
+failures:
+
+---- directory::a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_its_next_commit stdout ----
+
+thread 'directory::a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_its_next_commit' (13075) panicked at gym/card-year/tests/proof-core/directory.rs:795:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- directory::bytes_appended_to_egress_under_a_living_run_or_life_end_it_with_65 stdout ----
+
+thread 'directory::bytes_appended_to_egress_under_a_living_run_or_life_end_it_with_65' (14165) panicked at gym/card-year/tests/proof-core/directory.rs:836:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+
+---- directory::no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_the_right_digest stdout ----
+
+thread 'directory::no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_the_right_digest' (14448) panicked at gym/card-year/tests/proof-core/directory.rs:758:9:
+assertion `left == right` failed
+  left: 0
+ right: 1
+
+
+failures:
+    directory::a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_its_next_commit
+    directory::bytes_appended_to_egress_under_a_living_run_or_life_end_it_with_65
+    directory::no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_the_right_digest
+
+test result: FAILED. 27 passed; 3 failed; 0 ignored; 0 measured; 159 filtered out; finished in 141.15s
+
+exit 101

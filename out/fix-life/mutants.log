@@ -1,0 +1,26 @@
+none | the_locks_are_still_held | PASSED | 1 passed; 0 failed | 
+drop-locks-before-removal | the_locks_are_still_held | FAILED | 0 passed; 1 failed | /home/claude/nc/scratch/fix-life/mut/gym/card-year/../../target/tmp/process-held-at-removal/command.lock is free
+none | a_replay_stopped | PASSED | 1 passed; 0 failed | 
+no-rubbish-name | a_replay_stopped | FAILED | 0 passed; 1 failed | stopped at removal 1: [None, Some("old")]
+none | the_quiet_limit | PASSED | 1 passed; 0 failed | 
+look-without-size | the_quiet_limit | FAILED | 0 passed; 1 failed | the size alone is a change
+none | the_quiet_limit | PASSED | 1 passed; 0 failed | 
+look-without-mtime | the_quiet_limit | FAILED | 0 passed; 1 failed | the modification time alone is a change
+none | the_quiet_limit | PASSED | 1 passed; 0 failed | 
+look-without-inode | the_quiet_limit | FAILED | 0 passed; 1 failed | the inode alone is a change
+none | the_quiet_limit | PASSED | 1 passed; 0 failed | 
+look-ignores-lost-files | the_quiet_limit | FAILED | 0 passed; 1 failed | a file that goes away is a change
+none | the_quiet_limit | PASSED | 1 passed; 0 failed | 
+look-ignores-new-files | the_quiet_limit | FAILED | 0 passed; 1 failed | a file that appears is a change
+none | the_quiet_limit | PASSED | 1 passed; 0 failed | 
+limit-by-clock | the_quiet_limit | FAILED | 0 passed; 1 failed | assertion `left == right` failed
+none | a_life_is_not_even_started | PASSED | 1 passed; 0 failed | 
+lock-after-start | a_life_is_not_even_started | FAILED | 0 passed; 1 failed | assertion `left == right` failed: no such program: No such file or directory (os error 2)
+none | a_lock_file_that_was_made_again | PASSED | 1 passed; 0 failed | 
+any-file-counts | a_lock_file_that_was_made_again | FAILED | 0 passed; 1 failed | assertion `left == right` failed: another holder has the file that is there
+none | a_life_gets_the_lock | PASSED | 1 passed; 0 failed | 
+any-file-counts | a_life_gets_the_lock | FAILED | 0 passed; 1 failed | the life holds the lock of a file that is gone
+none | a_variable_that_cannot_be_read | PASSED | 1 passed; 0 failed | 
+limit-read-late | a_variable_that_cannot_be_read | FAILED | 0 passed; 1 failed | assertion `left == right` failed: NC_CONFORMANCE_TIMEOUT_S ["attack", "determinism", "--scale", "fast", "--case", "runs-agree:short"]: Ended { code: Some(1), out: "suite determinism, scale fast: FAILED\n  cases: 0 passed, 1 failed\n  assertion runs-agree: evaluated in 1 cases, no floor for a single case, failed in 1\n  FAILED runs-agree:short: NC_CONFORMANCE_TIMEOUT_S expects a positive whole number of seconds, got \"abc\"; card-year attack determinism --scale fast --case runs-agree:short\n", err: "failed: suite determinism: required to pass, found 1 failed cases\n" }
+none | no_suite_starts | PASSED | 1 passed; 0 failed | 
+a-new-file-that-spawns | no_suite_starts | FAILED | 0 passed; 1 failed | assertion `left == right` failed

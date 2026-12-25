@@ -1,0 +1,17 @@
+damaged-unnamed | exit 101 | 
+dir-alone | exit 101 | files::export_replaces_no_file_of_a_run_that_lies_inside_the_exported_directory 
+resolved-only | exit 101 | files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to 
+above-dir-too | exit 101 | files::export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one 
+nearest-only | exit 101 | files::export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one 
+others-export | exit 101 | files::export_replaces_no_file_of_a_run_that_lies_inside_the_exported_directory files::export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one 
+dir-links-only-on-path | exit 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to 
+links-ignored | exit 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to 
+kill-links-ignored | exit 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to 
+inner-links-ignored | exit 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to 
+one-level | exit 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to 
+links-walked | exit 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to 
+one-hop | exit 101 | files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to 
+any-kill-name | exit 101 | files::export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name 
+no-kill-at | exit 101 | files::export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name 
+default-judged | exit 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to 
+DONE

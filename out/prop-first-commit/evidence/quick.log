@@ -1,0 +1,11 @@
+   Compiling nanocrick-core v0.1.0 (/home/claude/nc/wt/prop-first-commit/crates/nanocrick-core)
+   Compiling nanocrick v0.1.0 (/home/claude/nc/wt/prop-first-commit/crates/nanocrick)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.54s
+     Running `target/debug/examples/quickstart`
+run: RunReport { records_in: 8, records_out: 2, records_dlq: 1, records_dropped: 3, records_control: 2, epochs_committed: 1, last_epoch: 1, stop: EndOfStream }
+egress: sequence 4 customer 7 units 30
+egress: sequence 7 customer 9 units 200
+dlq: sequence 6 reason 8 op_index 0xff
+savepoint sp.a: epoch 1, profile 0x8000, customer 7: 3 orders, 120 units, 11500 cents
+rerun: RunReport { records_in: 3, records_out: 1, records_dlq: 1, records_dropped: 0, records_control: 1, epochs_committed: 0, last_epoch: 1, stop: EndOfStream }
+done

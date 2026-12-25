@@ -1,0 +1,12 @@
+
+running 6 tests
+test a_measurement_that_cannot_have_the_lock_exits_2_and_leaves_the_results_as_they_were ... ok
+test a_section_written_twice_stands_once_and_every_other_byte_is_as_it_was ... ok
+test every_measurement_is_made_over_a_small_stream_and_written_with_its_conditions ... ok
+test fewer_than_three_runs_exit_64_and_make_no_file ... ok
+test the_recovering_process_is_a_command_of_the_binary_that_the_usage_text_does_not_name ... ok
+test a_stream_with_payments_is_measured_into_the_section_of_the_year_and_its_rules_version_is_written has been running for over 60 seconds
+test a_stream_with_payments_is_measured_into_the_section_of_the_year_and_its_rules_version_is_written ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 98.38s
+

@@ -1,3 +1,18 @@
 below-window request not tested -> NOT NOTICED
 taken entry not tested -> L10
 closed account not counted -> L21, L6
+no-route request not counted -> L3, L4
+limit_next not advanced on refusal -> L1, L10, L12, L15, L16, L17, L21, L22, L3, L4, L5, L6, W1, W6, W7
+reset only with a limit -> NOT NOTICED
+reset also clears limit_next -> L17, L18, L19, L20, L21, W1, W7
+later LIMIT_SET replaces -> L15
+count below window only if never counted: AUTH-061 ignored (limit_next not consulted) -> L11, L14, L7, L8
+code 5 ranks above no-route and not-open -> L4, L6, W13
+funds test ranks above limit -> L4
+declined-for-other-reason not counted (given back) -> L21, L3, L6
+count may pass the limit -> L1, L10, L12, L15, L16, L21, L22, L3, L4, L5, L6, W1, W6, W7
+limit_next is max only on count -> L1, L10, L12, L15, L16, L17, L21, L22, L3, L4, L5, L6, W1, W6, W7
+closed cycle reset also when C statements full -> NOT NOTICED
+LIMIT_SET at version 3 applied silently -> NOT NOTICED
+LIMIT_SET above 65535 upper bound off by one -> L23
+LIMIT_SET on closed account ignored -> L21, L6, W13

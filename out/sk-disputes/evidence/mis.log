@@ -1,0 +1,21 @@
+first seed 3: a fee on a fee stays (each statement judged alone)
+first seed 106: a credited fee still makes a repeat
+first seed 5: the window of the repeat is five statements
+first seed 8: the lower slot of several endings sees all credits
+first seed 103: a payment after the verdict raises nothing
+first seed 351: the raise goes to the highest slot
+first seed 3: a fee already credited is withheld whole
+first seed 10: a withheld fee stays in the fee term
+first seed 3: a fee before the notice is not withheld
+first seed 10: a repeat fee is withheld in no part
+first seed 6: a late payment lifts a fee that the credit left alone
+first seed 28: the payment must exceed the smaller minimum
+first seed 3: the statement's minimum keeps the credited fee
+first seed 3: only open disputes count
+first seed 5: a claim on the due day is too late to withhold
+first seed 3: the cap is the statement's minimum_due
+first seed 5: the lapse comes after the cycle close
+first seed 5: no 90-day limit
+first seed 24: 61 days for a claim
+first seed 7: an ended dispute does not block another
+20 of 20 misreadings exposed

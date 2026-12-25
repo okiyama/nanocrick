@@ -1,0 +1,29 @@
+
+running 24 tests
+test evidence::a_behaviour_of_the_engine_without_an_entry_and_a_closed_entry_for_altered_sinks_are_reported ... ok
+test evidence::a_mutant_in_bold_is_a_listed_survivor_unless_its_item_says_that_it_was_killed ... ok
+test evidence::a_fixed_break_without_an_existing_test_as_its_guard_is_reported ... ok
+test evidence::a_row_goes_below_the_last_one_and_the_file_and_the_section_are_made_when_missing ... ok
+test evidence::a_row_has_the_columns_of_the_table_and_ends_with_the_verdict_of_the_suite ... ok
+test evidence::a_status_or_a_class_outside_its_list_is_reported ... ok
+test evidence::a_suite_that_fails_as_a_whole_or_could_not_run_never_reads_as_a_pass ... ok
+test evidence::a_suite_that_plans_no_fault_has_dashes_for_planned_and_landed ... ok
+test evidence::an_entry_left_out_or_with_a_heading_of_another_form_is_reported ... ok
+test evidence::an_entry_without_one_of_its_nine_fields_is_reported ... ok
+test evidence::an_interrupted_write_cannot_lose_the_file ... ok
+test evidence::attack_with_record_appends_one_row_per_suite_and_without_it_none ... ok
+test evidence::breaks_md_has_an_entry_for_each_behaviour_of_the_engine_that_is_unsafe_on_its_own ... ok
+test evidence::a_revision_is_twelve_digits_with_a_plus_for_a_changed_tree ... ok
+test evidence::measurements_are_added_to_a_file_without_them_and_make_a_file_that_is_missing ... ok
+test evidence::every_entry_of_breaks_md_has_its_fields_a_known_class_and_status_and_a_guard_when_fixed ... ok
+test evidence::rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards ... ok
+test evidence::the_command_measure_replaces_its_section_and_keeps_the_attack_runs ... ignored, run by hand: `measure` takes hours in a debug build
+test evidence::the_ids_under_surviving_mutants_are_read_from_their_section_alone ... ok
+test evidence::the_measurements_of_the_slice_and_of_the_year_are_two_sections_and_writing_one_keeps_the_other ... ok
+test evidence::the_row_of_a_report_sums_its_faults_and_its_evaluations ... ok
+test evidence::writing_the_measurements_replaces_their_section_and_no_other_byte ... ok
+test external::a_run_whose_evidence_cannot_be_read_after_its_third_kill_fails_with_the_error_and_the_three_kills ... ok
+test evidence::rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md ... ok
+
+test result: ok. 23 passed; 0 failed; 1 ignored; 0 measured; 89 filtered out; finished in 5.17s
+

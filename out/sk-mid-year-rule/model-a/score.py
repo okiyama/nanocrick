@@ -305,6 +305,7 @@ ck("W9", "39", (claimed(image(w9, 39)), len(w9.dlq)), ((0, 0, 0), 128))
 w10 = switched(p, y, [(at(w1, 39), 3), (len(y), 4)])
 differs("W10", w10, 39, 6, 1, HW9)
 zero = lambda m: m.w(AUTH, 1, "cycle_requests", 0)
+ck("W10", "dead letters, 39", (len(w10.dlq), image(w10, 39).t == image(w9, 39).t), (128, True))
 w11 = killed(w1, y, 40, spoil=zero)
 differs("W11", w11, 41, 6, 1, "a12bad2fb1cf2db130e5cc6ef29149b3c09f68271759c131ac05845f36bf91aa")
 ck("W11", "41", (claimed(image(w11, 41)), otb(image(w11, 41))), ((2, 1, 5), 344000))
@@ -316,9 +317,12 @@ w13 = killed(changed_run(p, y, 38), y, 38, spoil=lambda m: m.t.__setitem__(slice
 differs("W13", w13, 39, 2, 3, None)
 s39 = image(w13, 39).slot(1)
 ck("W13", "39", (s39.hex(), resp(w13, 6)[2:]), ((bytes(40) + b"\2" + bytes(23)).hex(), [3, 3, 3, 3]))
-ck("W14", "refusals", [refused(y, e) for e in (39, 62, None)], ["SWITCH-011", "SWITCH-011", "SWITCH-009"])
-RES["W14"] = [("refusals", g, w, all(v != "done" for v in g)) for _, g, w, _ in RES["W14"]]
+ck("W14", "refusals", [refused(y, e) for e in (39, 62, None)], ["SWITCH-011", "SWITCH-010", "SWITCH-009"])
 
+y6n = stream(p, Y(extra=[leg("9 Feb", "09:10", 3)]))
+z6 = run(p, y6n)
+print("D1: W6 with the repeated leg numbered in order: tables equal", [b[1] for b in z6.barriers] == [b[1] for b in w1.barriers],
+      "egress equal", z6.egress == w1.egress, "| differing", [i for i in range(5) if z6.egress[128 * i:128 * i + 128] != w1.egress[128 * i:128 * i + 128]])
 s15 = stream(p, Y(65535))
 a15, y15 = full(p, s15), [r for r in s15 if not (r[22] == DATA and u(r, 20, 2) == 6)]
 n15 = run(q, stream(p, Y(None)))        # the same with the later records numbered anew

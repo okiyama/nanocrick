@@ -1,0 +1,36 @@
+== NC_MUT=none
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 1.95s
+== NC_MUT=header-installs
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (24476) panicked at gym/card-year/tests/proof-sim.rs:307:13:
+assertion `left == right` failed: from epoch 5, after operation 13: OpEntry { index: 13, method: WriteAt, path: "/sim/sp.b.tmp", offset: 0, length: 4096 }
+  left: 6
+ right: 5
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 2.15s
+== NC_MUT=rename-late
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (24642) panicked at gym/card-year/tests/proof-sim.rs:307:13:
+assertion `left == right` failed: from epoch 1, after operation 13: OpEntry { index: 13, method: Rename("/sim/sp.b"), path: "/sim/sp.b.tmp", offset: 0, length: 0 }
+  left: 1
+ right: 2
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 1.69s
+== NC_MUT=old-header
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (24777) panicked at gym/card-year/tests/proof-sim.rs:333:13:
+assertion `left == right` failed: from epoch 1, epoch 3
+  left: (2, 2)
+ right: (2, 3)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 1.70s
+== NC_MUT=no-replacement
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (24910) panicked at gym/card-year/tests/proof-sim.rs:302:154:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 1, code: None, message: "the evidence names \"set_len\" in the phase Commit, no call of a cached commit" }
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 1.81s
+== NC_MUT=from-zero
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... FAILED
+thread 'the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at' (25063) panicked at gym/card-year/tests/proof-sim.rs:307:13:
+assertion `left == right` failed: from epoch 1, after operation 6: OpEntry { index: 6, method: Exists, path: "/sim/sp.b", offset: 0, length: 0 }
+  left: 0
+ right: 1
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 1.63s

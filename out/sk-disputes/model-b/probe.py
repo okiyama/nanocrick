@@ -1,0 +1,46 @@
+"""Inputs behind the FORKS.md rows that need arithmetic."""
+from selftest import *
+
+w = base(items=(4_000_000, 1_000, 3_000_000), LATE_FEE_FIRST=65535)
+claim(w, 1, 26, 0, 0, 4_000_000)
+w.claim(at(day(2028, 1, 26), 14), 1, 1, 1000)
+verdict(w, 1, 27, 0, 1, 4_000_000)
+go(w, 2, 3)
+s = w.m.statement(0, 1)
+print("W twice: A", D(w, 0), "nb1", s.new_balance, "X", w.m.X(0, 1), "W", w.m.W(0, 1), "req", w.m.req(0, 1))
+
+w = base()
+claim(w, 3, 10, 0, 0, 600_000)
+verdict(w, 3, 11, 0, 1, 600_000)
+go(w, 3, 12)
+print("fee on fee:", D(w), "balance", w.m.ledger(0).posted_balance)
+
+w = base()
+go(w, 1, 24)
+w.tick(at(day(2028, 1, 24), 1))
+w.claim(at(day(2028, 1, 24), 2), 0, 0, 600_000)
+w.tick(mid(1, 25))
+print("hourly ticks, claim on due day:", D(w), L(w), w.m.dispute(0, 0).opened_day)
+
+# Inputs for the lines no example pins down (DISAGREEMENTS.md)
+w = base(items=(600_000, 100_000))
+claim(w, 1, 26, 0, 0, 600_000)
+go(w, 2, 24)
+w.pay(at(day(2028, 2, 24), 1), 0, 2500)
+go(w, 2, 25)
+print("DISP-055 f zeroed: past_due, req(1) =", w.m.ledger(0).past_due, w.m.req(0, 1))
+
+w = base(items=(300_000, 297_000, 3_000))
+claim(w, 1, 10, 0, 0, 300_000)
+claim(w, 1, 26, 1, 1, 297_000)
+verdict(w, 1, 27, 1, 1, 297_000)
+go(w, 1, 28)
+print("DISP-063 X in q: dispute 1", D(w, 1))
+
+w = base(items=(599_000, 1_000))
+claim(w, 1, 26, 0, 0, 599_000)
+w.claim(at(day(2028, 1, 26), 14), 1, 1, 1000)
+verdict(w, 1, 27, 0, 1, 599_000)
+verdict(w, 1, 28, 1, 1, 1000)
+go(w, 1, 29)
+print("DISP-064 minus others:", D(w, 0), D(w, 1))

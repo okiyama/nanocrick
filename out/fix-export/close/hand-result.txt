@@ -1,0 +1,6 @@
+card-year: NC-E-IO: /home/claude/nc/scratch/fix-export/hand/run/images: Permission denied (os error 13)
+images 0311: exit 74
+kept
+card-year: --out alias/epoch-10.img names a file that a run directory needs
+mount: exit 64
+kept

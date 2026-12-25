@@ -1,0 +1,98 @@
+   Compiling cc v1.10.0
+   Compiling nanocrick-core v0.1.0 (/home/claude/nc/wt/prop-first-commit/crates/nanocrick-core)
+   Compiling nc-cli v0.1.0 (/home/claude/nc/wt/prop-first-commit/crates/nanocrick-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 19s
+     Running unittests src/lib.rs (target/debug/deps/nc_cli-149c52f6f4d972c1)
+
+running 4 tests
+test cli::tests::batch_defaults_to_4096_and_ring_to_1024 ... ok
+test cli::tests::operator_impl_defaults_to_native_and_accepts_c_ffi ... ok
+test cli::tests::profile_and_layout_accept_symbolic_names_and_numeric_ids ... ok
+test cli::tests::topology_stages_is_an_alias_for_the_three_partitions ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/main.rs (target/debug/deps/nc_rust-aaa7c00ecca9de91)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/deps/cli-ef51e3eef2f1ae29)
+
+running 21 tests
+test a_non_utf8_argument_is_a_usage_error ... ok
+test a_panic_outside_an_operator_call_is_reported_as_an_invariant_failure ... ok
+test a_partition_that_overflows_or_exceeds_the_chain_is_a_partition_error ... ok
+test a_failed_stdout_write_in_savepoint_verify_or_inspect_is_an_io_error ... ok
+test a_sink_path_ending_in_a_separator_passes_the_parent_check_and_fails_at_creation ... ok
+test a_run_that_fails_before_restore_creates_no_sink_file ... ok
+test a_timed_run_ending_before_or_during_restore_writes_no_phases_line ... ok
+test an_input_that_is_a_directory_or_unreadable_is_an_io_error_before_build_checks ... ok
+test a_timed_run_writes_the_phases_line_on_every_exit_after_its_restore ... ok
+test c_reference_library_exports_the_prefixed_tier1_entry_points ... ok
+test golden_fixture_digests_match_the_committed_values ... ok
+test last_epoch_is_the_restored_epoch_on_error_exits_after_restore ... ok
+test numeric_ids_and_the_topology_alias_are_equivalent ... ok
+test peak_rss_does_not_grow_with_input_length ... ignored, slow: writes a 1.28 GB ingress file; run with --ignored
+test phase_timers_report_every_phase_before_the_stop_line_and_change_no_output ... ok
+test ring_and_batch_beyond_2_pow_20_are_usage_errors ... ok
+test savepoint_export_with_neither_image_present_fails_66_and_writes_nothing ... ok
+test savepoint_inspect_prints_slab_write_offset ... ok
+test stop_at_epoch_is_checked_after_the_restore ... ok
+test the_first_error_in_precedence_order_decides_the_exit_code ... ok
+test c_ffi_reference_operators_are_byte_identical_to_native ... ok
+
+test result: ok. 20 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 23.51s
+
+     Running tests/crash.rs (target/debug/deps/crash-4ed7c43a29fc44fa)
+
+running 2 tests
+test every_named_fault_point_recovers_to_the_baseline ... ok
+test random_kill_loop_recovers_to_the_baseline has been running for over 60 seconds
+test random_kill_loop_recovers_to_the_baseline ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 97.27s
+
+     Running tests/fraud_ops.rs (target/debug/deps/fraud_ops-1bdb2437196b4d63)
+
+running 7 tests
+test geo_emits_when_any_flag_is_set ... ok
+test geo_flags_a_jump_within_60_seconds_then_updates ... ok
+test geo_ignores_late_records ... ok
+test reference_chain_descriptors ... ok
+test spend_accumulates_wrapping_and_flags_strictly_above_500000 ... ok
+test spend_rejects_zero_timestamp_before_writing ... ok
+test velocity_counts_wrapping_and_flags_strictly_above_25 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/milestone.rs (target/debug/deps/milestone-52c17fb1dd5af07c)
+
+running 4 tests
+test g1_run_reports_the_json_stop_line ... ok
+test g3_dead_letters_every_bad_record_with_its_reason ... ok
+test milestone_g1_is_byte_identical_across_partitions ... ok
+test native_matrix_is_byte_identical_for_g1_g2_g3 has been running for over 60 seconds
+test native_matrix_is_byte_identical_for_g1_g2_g3 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 172.79s
+
+     Running tests/tally.rs (target/debug/deps/tally-b2daca54fb6f0028)
+
+running 5 tests
+test tally_count_rejects_counts_flags_and_drops ... ok
+test tally_limit_keeps_the_maximum_and_the_tag_and_emits_on_the_first_crossing_or_an_alert ... ok
+test the_cli_accepts_application_ids_and_rejects_ids_outside_both_ranges ... ok
+test the_tally_chain_declares_its_ids_masks_and_algebra_natively_and_in_c ... ok
+test a1_gives_the_oracle_bytes_natively_and_in_c_in_both_partitions ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.13s
+
+   Doc-tests nc_cli
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+done

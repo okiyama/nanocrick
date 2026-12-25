@@ -1,0 +1,9 @@
+digest     f689d4018e4ba7773bbf9e3b646127f28337d318259eab7d3b8f78936b4e48b8
+-rw-r--r-- 1 root root 31488 Dec 25 06:54 d/egress.bin
+epoch	closed	0	5	604	222	0	f1a7ec2d5bd08
+life exit 65
+CARD-E-CHANGED: /home/claude/nc/scratch/fix-files/short-0/d/egress.bin: the run wrote 31488 bytes, and the file has 28406; the results in this directory are not to be trusted, and `card-year run --fresh` starts over
+changed
+-rw-r--r-- 1 root root 28406 Dec 25 06:54 d/egress.bin
+second run exit 65
+card-year: CARD-E-CHANGED: /home/claude/nc/scratch/fix-files/short-0/d/epochs.tsv: a run found its files changed while it was alive, so the results here are not to be trusted; `card-year run --fresh` starts over

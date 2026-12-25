@@ -1,0 +1,24 @@
+none | 0 | 
+inner-links-ignored | 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to 
+one-level | 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to 
+links-ignored | 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to 
+dir-links-only-on-path | 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to 
+line-unchecked | 101 | files::a_line_whose_epoch_id_offsets_or_root_are_not_those_of_its_header_is_malf files::export_refuses_a_malformed_line_and_passes_over_none 
+i-exact-only | 101 | files::a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to files::a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to 
+i-any-target | 101 | files::export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_ 
+i-slash-ok | 101 | files::export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_ 
+i-tmp-opened | 101 | files::the_temporary_file_takes_the_first_free_name_and_follows_no_link_there 
+i-tmp-stays | 101 | files::an_export_that_fails_at_any_step_leaves_no_temporary_file_and_the_earlier 
+i-no-readback | 101 | files::an_export_that_fails_at_any_step_leaves_no_temporary_file_and_the_earlier 
+i-lock-first | 101 | files::export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_insi files::export_touches_no_file_but_its_target_and_leaves_nothing_after_a_refused_ 
+i-kept-any-epoch | 101 | files::export_of_an_epoch_by_name_takes_that_image_whatever_is_recorded 
+i-twin-ok not run
+i-length-unchecked not run
+i-memory-aborts not run
+i-six-tries not run
+i-no-way-out not run
+i-summary-account not run
+i-epoch-manifest not run
+i-asked-last | 101 | test check_judges_the_epoch_asked_for_whatever_is_recorded_and_says_which_state_it_judged ... FAILED 
+i-short-ok | 101 | test check_requires_both_output_files_and_the_records_the_image_counts ... FAILED 
+i-no-sink-ok | 101 | test check_requires_both_output_files_and_the_records_the_image_counts ... FAILED 

@@ -1,0 +1,10 @@
+link DIR is given by: export l --out l: exit 64, kept :: card-year: --out l names a file that a run directory needs 
+run
+export ll --out l (middle of the chain): exit 64, kept :: card-year: --out l names a file that a run directory needs 
+run
+export l/ --out l: exit 64, kept :: card-year: --out l names a file that a run directory needs 
+run
+export run/../l --out l: exit 64, kept :: card-year: --out l names a file that a run directory needs 
+run
+DIR=outer/compare.tmp --out DIR/x (written by design): exit 0, kept :: epoch 4, 200704 bytes, outer/compare.tmp/x 
+DIR=outer/compare.tmp --out DIR/sp.a: exit 64, kept :: card-year: --out outer/compare.tmp/sp.a names a file that a run directory needs 

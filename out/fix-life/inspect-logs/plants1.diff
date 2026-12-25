@@ -1,0 +1,81 @@
+diff --git a/gym/card-year/src/proof/barriers.rs b/gym/card-year/src/proof/barriers.rs
+index 1003182..9983808 100644
+--- a/gym/card-year/src/proof/barriers.rs
++++ b/gym/card-year/src/proof/barriers.rs
+@@ -1008,7 +1008,7 @@ impl CardYear {
+     }
+     /// Runs a life in its own process and returns how it ended, with the last lines of its stderr.
+     fn run(&self, life: &LifeArgs) -> Result<(Ended, String), ProofError> {
+-        let (ended, stderr) = run_life(&mut life.command(&self.binary), &life.dir, life_time_limit(Some(self.scale))?)?;
++        let (ended, stderr) = run_life(&mut life.command(&self.binary), &life.dir, life_time_limit(Some(self.scale))?.min(std::time::Duration::from_secs(7)))?;
+         let said: Vec<&str> = stderr.lines().collect();
+         Ok((ended, format!("the life {ended}: {}", said[said.len().saturating_sub(5)..].join(" | "))))
+     }
+diff --git a/gym/card-year/src/proof/evidence.rs b/gym/card-year/src/proof/evidence.rs
+index 9d08927..cdaddc4 100644
+--- a/gym/card-year/src/proof/evidence.rs
++++ b/gym/card-year/src/proof/evidence.rs
+@@ -26,8 +26,9 @@ pub const ATTACK_TABLE: &str = "| Date (UTC) | Revision | Build | Command | Plan
+ pub fn record_attack(results: &Path, report: &SuiteReport) -> Result<(), ProofError> {
+     let build = if cfg!(debug_assertions) { "debug" } else { "release" };
+     // Before the revision: the temporary file of another writer would make the working tree look changed.
++    let row = Row::of(report).line(measure::today(), &revision(Path::new("."), results)?, build);
+     let _lock = lock_results(results)?;
+-    append_row_locked(results, &Row::of(report).line(measure::today(), &revision(Path::new("."), results)?, build))
++    append_row_locked(results, &row)
+ }
+ 
+ /// What a row says of a suite.
+diff --git a/gym/card-year/src/proof/power.rs b/gym/card-year/src/proof/power.rs
+index 3a00b2d..aa2e447 100644
+--- a/gym/card-year/src/proof/power.rs
++++ b/gym/card-year/src/proof/power.rs
+@@ -53,6 +53,9 @@ pub fn power(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
+         Ok(uncut)
+     };
+     for name in STREAMS {
++        if name != "short" && std::env::var_os("PLANT_POWER").is_some() {
++            return Err(ProofError::new(1, "planted: a later uncut run did not end"));
++        }
+         run(&load(context, name)?, Variant::Sweep)?;
+     }
+     let short = load(context, "short")?;
+diff --git a/gym/card-year/src/proof/rundir.rs b/gym/card-year/src/proof/rundir.rs
+index ed148bb..28d4bf9 100644
+--- a/gym/card-year/src/proof/rundir.rs
++++ b/gym/card-year/src/proof/rundir.rs
+@@ -194,7 +194,7 @@ pub fn link_stream(from: &Path, to: &Path) -> Result<(), ProofError> {
+ // @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117
+ pub fn life_time_limit(scale: Option<Scale>) -> Result<std::time::Duration, ProofError> {
+     match scale {
+-        Some(Scale::Fast) => Ok(std::time::Duration::from_secs(300)),
++        Some(Scale::Fast | Scale::Release | Scale::Long) => Ok(std::time::Duration::from_secs(300)),
+         _ => nc_conformance::cell::time_limit().map_err(ProofError::usage),
+     }
+ }
+diff --git a/gym/card-year/src/proof/rundir/process.rs b/gym/card-year/src/proof/rundir/process.rs
+index 9b784a8..1900348 100644
+--- a/gym/card-year/src/proof/rundir/process.rs
++++ b/gym/card-year/src/proof/rundir/process.rs
+@@ -56,7 +56,7 @@ impl Waiting {
+     pub fn of_command() -> Result<Waiting, ProofError> {
+         let given = std::env::var_os(WAIT_VARIABLE);
+         let seconds = match &given {
+-            None => Some(60),
++            None => Some(1),
+             Some(text) => text.to_str().and_then(|text| text.parse().ok()),
+         };
+         let usage = || ProofError::usage(format!("{WAIT_VARIABLE} takes a whole number of seconds, not {given:?}"));
+diff --git a/gym/card-year/src/proof/sim.rs b/gym/card-year/src/proof/sim.rs
+index 58e1af5..d15ce5f 100644
+--- a/gym/card-year/src/proof/sim.rs
++++ b/gym/card-year/src/proof/sim.rs
+@@ -80,7 +80,7 @@ pub fn sim(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
+     }
+     for (name, partitions) in stall_streams(scale).into_iter().filter(|(name, _)| needed(name)) {
+         // The one case has run: nothing that follows may end the suite with an error.
+-        if context.case.is_some() && !results.is_empty() {
++        if false {
+             break;
+         }
+         let stream = load(context, name)?;

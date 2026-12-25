@@ -1,0 +1,14 @@
+Fri Dec 25 14:33:29 UTC 2026
+
+running 6 tests
+test power::the_suite_fails_for_cuts_that_did_not_land_a_control_that_shows_nothing_and_a_first_commit_without_egress ... ok
+test power::the_sync_of_one_file_covers_no_effect_on_another ... ok
+test power::what_a_case_keeps_decides_where_its_restart_begins ... ok
+test power::what_a_completed_sync_of_the_file_or_of_the_sink_covered_survives_every_cut ... ok
+test power::what_a_cut_took_and_spared_is_read_off_the_files_and_names_it_left ... ok
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 7.46s
+
+EXIT=0
+Fri Dec 25 14:33:36 UTC 2026

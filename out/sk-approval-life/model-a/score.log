@@ -1,0 +1,53 @@
+L1: no clearing equal
+L2: confirmed at midnight equal
+L3: confirmed one hour after midnight equal
+L4: cleared in the last window before the expiry equal
+L5: cleared in the first window after the expiry equal
+L6: the same clearing on both sides of the expiry equal
+L7: a late clearing above the approved amount equal
+L8: a late clearing below the approved amount equal
+L9: no TICK across the expiry, with a clearing equal
+L10: no TICK across the expiry, without a clearing equal
+L11: a request that needs the held credit equal
+L12: a late clearing after the released credit was spent equal
+L13: the record leg a window late equal
+L14: a declined request does not expire equal
+L15: a decision whose record leg never comes equal
+L16: expiry in the step that closes the cycle equal
+L17: a late clearing on the statement equal
+L18: a term that spans 29 February equal
+L19: a term that spans the end of the year equal
+L20: the shortest term equal
+L21: the same stream under version 3 equal
+P1: two parts, in order equal
+P2: the final part first equal
+P3: two parts in one window equal
+P4: a posted part does not renew the term equal
+P12: a part in the last window of the term equal
+P13: parts in two cycles equal
+P5: the final part is below the rest equal
+P6: parts without a final one exceed the approval equal
+P7: a repeated part equal
+P8: two final parts with one number equal
+P9: two final parts with two numbers equal
+P10: a part before its request equal
+P11: all 32 parts equal
+R1: a full reversal equal
+R2: a partial reversal, then the clearing equal
+R3: two reversals that change places equal
+R4: a reversal above the approval equal
+R5: a reversal after the last clearing equal
+R6: a clearing after a full reversal equal
+R7: a reversal and a clearing in one window equal
+R8: a partial reversal before its request equal
+R9: a full reversal before its request equal
+R10: a part and a reversal that together use up the approval equal
+R11: a partial reversal does not renew the term equal
+R12: a reversal after the expiry equal
+R13: a reversal of a declined request equal
+R14: the credit that a reversal returns equal
+R15: a part and an expiry, then a reversal equal
+X1: a part number above 31, a `more` above 1 equal
+X2: a reversal and a part under version 4 equal
+X3: run parameters at their bounds equal
+examples equal 52, not equal 0 []; values compared 1807

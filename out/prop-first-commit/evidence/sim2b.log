@@ -1,0 +1,11 @@
+
+running 6 tests
+test a_kind_that_was_never_planned_never_landed_or_landed_less_often_than_planned_is_a_gap ... ok
+test a_crash_is_planned_after_every_operation_of_the_log_reads_and_opens_included ... ok
+test a_sink_without_records_still_has_its_stalls_planned_so_that_they_fail_to_land ... ok
+test the_counts_the_run_without_faults_fixes_are_those_of_the_planned_cases_at_every_scale ... ok
+test the_report_counts_what_was_planned_what_landed_and_the_cases_that_evaluated_each_check_against_those_that_had_to ... ok
+test power::the_cuts_the_calls_fix_are_those_planned_for_the_first_run_and_both_restarted_ones_and_one_missing_is_a_gap ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 7.89s
+

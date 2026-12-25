@@ -1,0 +1,6 @@
+
+running 1 test
+test every_commit_syncs_both_sinks_and_then_its_image_and_the_directory_when_it_gains_a_name ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+

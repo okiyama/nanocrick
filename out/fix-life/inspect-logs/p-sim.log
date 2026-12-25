@@ -1,0 +1,7 @@
+
+running 2 tests
+test attack_sim_runs_one_case_alone_by_its_id_and_knows_no_other ... ok
+test attack_sim_and_attack_power_are_not_run_while_another_command_holds_their_lock ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 11.44s
+

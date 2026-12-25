@@ -440,15 +440,16 @@ def changed_run(p4, records, epoch):
         raise Refused("the stream's version is not 4")
     if epoch is None:
         raise Refused("SWITCH-009")
-    probe, at = Model(p4), None
+    probe, at, six = Model(p4), None, False
     for i, r in enumerate(records):
-        if r[22] == DATA and u(r, 20, 2) == 6 and not probe.ended:
-            raise Refused("SWITCH-011")
         if probe.push(r) == ("checkpoint", epoch):
             at = i
             break
+        six = six or (r[22] == DATA and u(r, 20, 2) == 6)
     if at is None:
         raise Refused("SWITCH-010")
+    if six:
+        raise Refused("SWITCH-011")
     return switched(p4, records, [(at + 1, 3), (len(records), 4)])
 
 

@@ -1,0 +1,4 @@
+below-window request not tested -> NOT NOTICED
+reset only with a limit -> NOT NOTICED
+closed cycle reset also when C statements full -> NOT NOTICED
+LIMIT_SET at version 3 applied silently -> L24, W9 (scorer crashed)

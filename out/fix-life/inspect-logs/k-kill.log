@@ -1,0 +1,68 @@
+
+running 4 tests
+test a_life_that_nobody_asked_to_watch_its_input_runs_to_its_end_with_the_input_closed ... ok
+test a_life_that_stops_at_an_epoch_leaves_a_directory_that_a_plain_run_finishes ... ok
+test a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_gives_the_right_digest ... FAILED
+test a_life_that_was_asked_to_watch_its_input_runs_while_it_is_open_and_dies_by_sigkill_once_it_is_closed ... FAILED
+
+failures:
+
+---- a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_gives_the_right_digest stdout ----
+
+thread 'a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_gives_the_right_digest' (22518) panicked at gym/card-year/tests/proof-kill.rs:434:9:
+assertion `left == right` failed: --kill-at restore:0:9:-@1,2/b333/r4/v0+456,0,0x3748e7a14375dd52  # life 0: drew restore, restore_sidecar, survivor 0
+--kill-at egress:2:20:98@3/b3/r16/v1+256,144,0x31af580956479177  # life 1: drew egress, survivor 1
+--kill-at source:3:192:-@2,1/b4096/r2/v0+430,412,0xdc896084707ab7f3  # life 2: drew dlq, survivor 2
+--kill-at commit:4:8:-@2,1/b3/r16/v0+381,61,0xd3589d4b66f7082f  # life 3: drew commit, cached, sync_data, survivor 3
+--kill-at egress:4:78:120@1,1,1/b3/r1024/v0+302,397,0x99e1b2014fb0fd36  # life 4: drew egress, survivor 3
+--kill-at source:5:449:-@3/b1/r1/v0+400,324,0x1689dbaf91c2de01  # life 5: drew source, survivor 4
+--kill-at commit:6:5:-@2,1/b2/r1/v1+208,459,0x2820c5a46e6d0416  # life 6: drew commit, cached, write_at, survivor 5
+--kill-at tick:7:832:-@2,1/b4096/r16/v1+121,32,0x82b4b2522dd1c19f  # life 7: drew tick, survivor 6
+--kill-at restore:6:0:-@2,1/b4096/r2/v1+251,291,0xbdc01407d43f6622  # life 8: drew restore, remove, survivor 6
+--kill-at restore:6:15:-@3/b333/r4/v0+389,438,0x8531996e13708eab  # life 9: drew restore, truncate, survivor 6
+--kill-at commit:8:after:-@3/b7/r1/v1+284,206,0x33460b68bcd0d32a  # life 10: drew commit, cached, survivor 8
+--kill-at source:9:1350:-@1,1,1/b2/r2/v1+380,343,0x9d6592025552e39c  # life 11: drew source, survivor 8
+--kill-at tick:9:1340:-@1,2/b64/r16/v0+444,1,0x0a2a142c0ea94dfb  # life 12: drew tick, survivor 8
+--kill-at commit:9:after:-@1,1,1/b7/r1024/v1+174,389,0x6d8140885a100907  # life 13: drew commit, rewrite, survivor 9
+--kill-at source:9:1357:-@3/b2/r16/v0+361,44,0xd19bc485f81c3efb  # life 14: drew source, survivor 9
+--kill-at source:9:1357:-@1,2/b4096/r16/v0+505,97,0x29b424818b20113c  # life 15: drew dlq, survivor 9
+--kill-at restore:9:after:-@1,2/b4096/r16/v0+60,307,0x1957ce63d3d5b133  # life 16: drew tick, survivor 9
+--kill-at restore:9:1:-@1,2/b333/r4/v1+464,338,0x6bf4423534051bc0  # life 17: drew egress, remove, survivor 9
+--kill-at restore:9:after:-@1,1,1/b2/r1024/v1+33,477,0xda399c7503ea8b22  # life 18: drew tick, survivor 9
+--kill-at restore:9:15:-@3/b64/r16/v1+437,241,0xb91b896c067f33c4  # life 19: drew restore, truncate, survivor 9
+--kill-at source:9:1357:-@2,1/b2/r1024/v0+359,498,0x7bbdbb5129f35488  # life 20: drew tick, survivor 9
+--kill-at restore:9:3:-@1,2/b64/r4/v0+15,445,0x482ba760b4cf6717  # life 21: drew restore, len, survivor 9
+--kill-at restore:9:12:-@2,1/b7/r1/v1+43,427,0x68590517cb79fbc5  # life 22: drew commit, len_records, survivor 9
+--kill-at source:9:1357:-@2,1/b64/r16/v0+287,180,0xe0fdf5d4b09b9416  # life 23: drew commit, survivor 9
+--kill-at source:9:1357:-@1,2/b7/r2/v1+178,342,0x3b514d415e659c67  # life 24: drew tick, survivor 9
+--kill-at finish@1,1,1/b333/r2/v1+324,333,0x2f217bd4b83a6928  # life 25: finish
+identity   b38edaddca950f89effb84b5ac54f8754cdb3c78bd44e8c7658ede613f2ab30d
+stream     1358 records, 9 epochs, 49 ticks
+start      resumed from epoch 9 at record 1357
+responses  NONE:0 APPROVED:419 DECLINED_FUNDS:23 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:16
+states     PENDING:0 OPEN:60 CLEARED:359 DECLINED:39
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 24 cut
+balances   2827159 posted, 584220 held
+world      recon_breaks:0 ticks_ignored:0
+egress     419 records  e0c418fe75a7ccb2787c133837da8c7337ca774a4515d2949c7cb809d9146c25
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 9, 114688 bytes  cd755e39ee0f98ba532f6584e9168c1873e7aa7ffe15ad22eef05a13d10a7697
+digest     f689d4018e4ba7773bbf9e3b646127f28337d318259eab7d3b8f78936b4e48b8
+
+  left: Some(0)
+ right: Some(75)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_life_that_was_asked_to_watch_its_input_runs_while_it_is_open_and_dies_by_sigkill_once_it_is_closed stdout ----
+
+thread 'a_life_that_was_asked_to_watch_its_input_runs_while_it_is_open_and_dies_by_sigkill_once_it_is_closed' (23393) panicked at gym/card-year/tests/proof-kill.rs:476:22:
+the life went on without its parent
+
+
+failures:
+    a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_gives_the_right_digest
+    a_life_that_was_asked_to_watch_its_input_runs_while_it_is_open_and_dies_by_sigkill_once_it_is_closed
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 11 filtered out; finished in 19.75s
+

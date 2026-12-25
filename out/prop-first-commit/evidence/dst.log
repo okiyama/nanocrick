@@ -1,0 +1,49 @@
+
+running 41 tests
+test a_crash_applies_its_operation_and_keeps_every_applied_one ... ok
+test a_case_is_a_function_of_its_seed ... ok
+test a_flipped_slab_bit_sends_its_alert_to_unclaimed_with_blob_crc_mismatch ... ok
+test a_run_that_does_not_return_within_the_limit_is_a_hang ... ok
+test a_torn_write_applies_only_its_first_bytes_and_crashes ... ok
+test a_value_that_does_not_parse_names_its_variable ... ok
+test an_error_with_the_world_not_crashed_or_a_panic_fails_the_case ... ok
+test bytes_added_by_a_write_past_the_end_or_a_growing_set_len_are_zero ... ok
+test case_0_runs_on_the_base_seed_and_case_i_on_the_i_th_splitmix64_output ... ok
+test cases_draw_zero_to_three_faults_and_a_flip_a_quarter_of_the_time ... ok
+test each_call_gets_the_next_index_of_its_run_and_a_crashed_world_refuses_without_logging ... ok
+test each_run_draws_its_settings_from_the_stated_sets ... ok
+test every_case_runs_and_each_failure_is_shrunk_and_reported_with_its_reproduction_line ... ok
+test a_stall_ends_after_k_records_at_exhaustion_or_after_10000_idle_polls ... ok
+test faults_are_placed_against_the_baseline_log ... ok
+test every_partition_batch_and_ring_issues_the_baselines_operations_and_drains_at_barriers_and_ticks ... ok
+test generated_streams_carry_every_record_kind_at_the_stated_rates ... ok
+test missing_files_are_not_found ... ok
+test named_points_name_the_operations_of_the_commit_of_their_epoch ... ok
+test op_triggers_match_the_index_of_the_current_run_and_fire_once ... ok
+test image_bit_flip_sweep has been running for over 60 seconds
+test property_suite_matches_the_baseline_and_the_oracle has been running for over 60 seconds
+test property_suite_matches_the_baseline_and_the_oracle ... ok
+test proptest_failure_persistence_is_off ... ok
+test rename_replaces_the_target_and_removes_the_source_in_one_operation ... ok
+test restarts_append_zero_to_three_garbage_records_to_each_sink ... ok
+test image_bit_flip_sweep ... ok
+test sim_storage_holds_files_in_memory_and_create_truncate_creates_or_empties ... ok
+test restore_bit_flip_scenarios ... ok
+test syncs_change_no_byte_and_a_read_past_the_end_is_unexpected_eof ... ok
+test the_case_count_is_a_positive_decimal_and_defaults_to_64 ... ok
+test the_export_is_the_valid_image_with_the_greatest_epoch ... ok
+test slow_sink_cases ... ok
+test the_oracle_agrees_with_the_engine_on_the_golden_fixtures_and_generated_streams ... ok
+test the_order_check_rejects_an_in_place_commit_without_a_completed_one_to_the_other_image ... ok
+test the_order_checks_reject_each_missing_sync ... ok
+test the_property_suite_fails_before_its_first_case_on_a_bad_variable ... ok
+test the_results_line_names_cases_seed_faults_detections_mismatches_platform_and_wall_time ... ok
+test the_seed_is_decimal_or_hex_and_defaults_to_42 ... ok
+test the_sinks_append_count_and_truncate ... ok
+test the_source_hands_out_min_of_buffer_and_remaining_and_records_its_last_seek ... ok
+test the_oracle_is_at_most_30_rustfmt_formatted_lines_and_shares_no_operator_code ... ok
+test torn_header_sweep has been running for over 60 seconds
+test torn_header_sweep ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 255.73s
+

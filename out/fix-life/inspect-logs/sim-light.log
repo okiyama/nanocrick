@@ -1,0 +1,37 @@
+
+running 30 tests
+test power::the_suite_fails_for_cuts_that_did_not_land_a_control_that_shows_nothing_and_a_first_commit_without_egress ... ok
+test power::the_sync_of_one_file_covers_no_effect_on_another ... ok
+test power::the_survivor_of_a_case_is_held_to_the_calls_of_the_uncut_run ... ok
+test power::what_a_case_keeps_decides_where_its_restart_begins ... ok
+test power::what_a_completed_sync_of_the_file_or_of_the_sink_covered_survives_every_cut ... ok
+test power::what_a_cut_took_and_spared_is_read_off_the_files_and_names_it_left ... ok
+test restarted_runs_crash_after_each_operation_of_the_restore_and_of_the_first_commit_from_release_on ... ok
+test short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run ... ok
+test stalls_run_over_dense_hostile_in_three_partitions_then_in_four_then_over_hostile_too ... ok
+test the_batch_size_and_the_ring_capacity_of_a_setup_reach_the_pipeline ... ok
+test the_counts_the_run_without_faults_fixes_are_those_of_the_planned_cases_at_every_scale ... ok
+test the_final_image_of_short_is_checked_against_the_one_before_it_and_a_cut_egress_is_found ... ok
+test the_invariants_are_evaluated_on_the_image_the_case_left ... ok
+test the_kinds_that_have_to_land_are_crashes_two_sorts_of_tears_24_flips_and_two_stalls ... ok
+test the_line_of_a_stall_says_which_of_the_three_ways_it_ended ... ok
+test the_offsets_of_the_survivors_are_the_records_after_the_checkpoints ... ok
+test the_report_counts_what_was_planned_what_landed_and_the_cases_that_evaluated_each_check_against_those_that_had_to ... ok
+test short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_the_fast_scale has been running for over 60 seconds
+test the_report_of_attack_sim_passes_and_prints_how_each_stall_ended has been running for over 60 seconds
+test short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_the_fast_scale ... ok
+test the_run_before_a_flip_in_a_run_directory_has_the_time_limit_too ... ok
+test the_runs_of_a_crash_a_tear_and_a_flip_change_partition_at_the_restart ... ok
+test the_sinks_of_a_refused_restart_are_compared_with_what_the_reference_wrote_up_to_the_stop ... ok
+test the_stalls_of_a_partition_are_every_combination_of_sink_length_and_first_middle_and_last_record ... ok
+test the_suite_fails_for_a_gap_in_a_baseline_for_a_kind_that_did_not_land_and_for_stalls_that_reached_too_little ... ok
+test the_suite_reports_a_log_that_lacks_the_complete_commit_of_an_epoch ... ok
+test the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at ... ok
+test the_survivor_of_a_case_is_predicted_from_the_recorded_headers_and_not_read_from_the_disk ... ok
+test the_survivor_of_a_crash_after_each_operation_is_the_last_epoch_the_log_shows_installed ... ok
+test the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_one ... ok
+test the_torn_headers_are_one_of_a_creation_and_those_of_two_consecutive_commits_in_place_to_both_files ... ok
+test the_report_of_attack_sim_passes_and_prints_how_each_stall_ended ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 92 filtered out; finished in 459.25s
+

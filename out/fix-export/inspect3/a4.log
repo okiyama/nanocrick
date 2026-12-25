@@ -1,0 +1,6 @@
+M1 other bound beside itself, --out m/../cold/f: exit 64, kept :: card-year: --out m/../cold/f names a file that a run directory needs 
+M2 other bound at another depth, --out far/deep/m/../../../cold/f: exit 0, LOST :: epoch 4, 200704 bytes, far/deep/m/../../../cold/f 
+M3 DIR given by its mount at another depth, --out cold/g: exit 0, LOST :: epoch 4, 200704 bytes, cold/g 
+M3c control: DIR by home path, --out cold/g: exit 64, kept :: card-year: --out cold/g names a file that a run directory needs 
+M4 images/ of an unpassed run bound at mi, --out mi/epoch-2.img (13.2 row: neither DIR nor passed): exit 0, LOST :: epoch 4, 200704 bytes, mi/epoch-2.img 
+M5 same, path passes other first: --out other/../mi/epoch-2.img: exit 64, kept :: card-year: --out other/../mi/epoch-2.img names a file that a run directory needs 

@@ -1,70 +1,83 @@
-# Where the chat session's night stands, 25 December 2026, 04:35 UTC
+# Where the chat session's work stands, 25 December 2026, 16:30 UTC
 
-A session in Julian's Claude chat picked the card year up from `HANDOVER.md` of the morning session (branch `notes/card-year-run`) in a cloud workspace: two cores, native Linux, no connection to Julian's machine. It ran for about forty minutes with up to 32 subagents, was stopped, and was then told to close up and push. Everything it produced is on branches named `claude/<lane>` and in this notes branch. Nothing was merged into `cc/card-year` or `main`.
+A session in Julian's Claude chat picked the card year up from the morning session's `HANDOVER.md` (branch `notes/card-year-run`) in a cloud workspace: two cores, native Linux, no connection to Julian's machine. It ran for forty minutes in the night with up to 32 subagents, was stopped, and ran again from 12:05 to 16:30 UTC with about twelve. Everything is on branches named `claude/<lane>` and in this notes branch. Nothing was merged into `cc/card-year` or `main`, and no engine proposal was merged into anything.
+
+Reports are under `out/<lane>/`. `RULES.md`, `LANES.md` and `briefs/` are what the agents were given; paths in them are from the cloud workspace (`/home/claude/nc/…`).
 
 ## What the coordinator ran and saw itself
 
-On `cc/card-year` at `71529fc`, built here with rustc 1.97.0:
-
-| Command | Result on this machine |
+| What | Result on this machine |
 |---|---|
-| `card-year run --dir …` (January) | digest `fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c`, the README's |
-| `card-year check`, `card-year compare --epochs all` on that run | 0 violations; equal at all 32 epochs |
-| `card-year run --world year --dir …` | digest `4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c`, the one in `RESULTS.md`; 182 seconds |
+| `cc/card-year` at `71529fc`: January | digest `fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c`, the README's; `check` 0 violations; `compare --epochs all` equal at 32 epochs |
+| `cc/card-year` at `71529fc`: the year | digest `4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c`, the one in `RESULTS.md`; 182 seconds |
+| `claude/card-year-next` at `f37b083`: January, the year, the year under `--kill-seed 7` | see "The integrated branch" below |
+| The two Python models of each provisional rules text | agree with each other on 150 to 375 random streams and on all 240 saved vectors, per area (stand-in, interest, disputes, approval life, mid-year rule) |
+| The mid-year rule's `judge.py` and the second inspector's three attack scripts | every judge case as wanted; none of the attacks passes any more |
 
-So the digests of January and of the year are the same on a second machine and a second kernel. The year under `--kill-seed 7` and the card year's test suite were started here and did not finish before the stop.
+Everything else below is what agents reported. The coordinator did not rerun it.
 
-Everything below this line is what agents reported or left behind. The coordinator did not rerun it.
+## The integrated branch: `claude/card-year-next` at `f37b083`
 
-## Finished and handed back, not inspected
+`cc/card-year` plus four lanes of the morning's landing queue, each finished, inspected by a zero-context agent and merged in order:
 
-| Lane | Branch, head | What it is |
-|---|---|---|
-| cite-regz | report only, `out/cite-regz/` | Every Regulation Z citation in rules versions 1 to 3 checked at eCFR: 42 citations, 34 supported, 7 where the rules claim more than the clause, 1 contradicted, 8 obligations missing |
-| cite-other | report only, `out/cite-other/` | Every other citation, the source registry and the five decision drafts: 50 supported, 5 claim more, 6 contradicted, 1 not found, 1 could not be opened |
-| sk-front-of-path | `claude/sk-front-of-path` `463002b` | Decision draft: how deep to model card, terminal and checkout |
-| sk-wire-edge | `claude/sk-wire-edge` `453bcc7` | Decision draft: the card year's records against ISO 20022 and ISO 8583 |
-| sk-tokens-vcn | `claude/sk-tokens-vcn` `d3dcc9c` | Decision draft: tokens and virtual card numbers |
-| sk-mid-year-rule | `claude/sk-mid-year-rule` `9c153bb` | Provisional rules text: design, 63 requirement lines, 40 examples |
-| sk-interest | `claude/sk-interest` `c81e1c9` | Provisional rules text: design, 65 requirement lines, 47 examples |
-| sk-disputes | `claude/sk-disputes` `07c2ef0` | Provisional rules text: design, 80 requirement lines, examples |
-| sk-stand-in | `claude/sk-stand-in` `658499a` | Provisional rules text: design, 87 requirement lines, 45 examples |
-| sk-approval-life | `claude/sk-approval-life` `2495dcf` | Provisional rules text: design, 118 requirement lines, 52 examples |
+| Lane | Head | Verdict | What it adds |
+|---|---|---|---|
+| oracle-year | `ec4e531` | MERGE | The year compared with the oracle at all 367 savepoints (one seed has saved output; the other two of the claimed three were not rerun) |
+| fix-files | `5e53c8f` | MERGE | B-074, B-077, B-078, B-079, and a new break: a sink cut short under a run that then died gave a wrong digest with exit 0 (B-093, refused now) |
+| fix-life | `f778f98` | MERGE | B-073, B-086, B-087, B-091, and a flaky test (B-094) |
+| io-errors | `928b9a2` | MERGE | The repair of B-092 shown complete for the sinks in the memory model; a new break left open, B-095 |
 
-The five rules texts are built on each decision draft's recommended option. Julian has not ruled on any of them. Each has `REPORT.md` and `FOR-INSPECTOR.md` under `out/sk-<area>/`, with the provisional answers and the forks the author settled.
+The integrator reports the whole card-year suite on the head, run alone: 2,477 passed, 17 ignored, exit 0, as a user without root's file-permission override (two tests fail as plain root on this machine).
 
-Blind readers finished for the mid-year rule (two), interest (two) and disputes (one): `out/sk-<area>/blind-reader-*.md`. Their findings are not folded into the texts.
+Open on this branch: B-095 (after a `--fresh` whose directory sync failed, a power cut can bring back an old image; the restart refuses and another `--fresh` recovers; the inspector found it wider than first recorded). B-074 and B-093 read "mitigated". 34 requirement lines from io-errors are still `[ ]`. Nobody has inspected the merged tree as a whole. Not run: the workspace gate of `AGENTS.md`, clippy, rustfmt, the ignored tests, scales release and long.
 
-## Stopped in the middle
+Not in it:
 
-A head marked WIP is a snapshot of an agent's uncommitted work, taken at the stop. It was not built or tested as it stands.
+- **fix-export** (`claude/fix-export` at `5dae018`): refused three times by three inspectors (`out/fix-export/INSPECT.md`, `INSPECT-2.md`, `INSPECT-3.md`). Each found a way for `export --out` to replace a file a run needs, one level past the last repair. The third says the path walk is now right for every kind of step and names two findings closable by text: a `DIR` that the outer run itself names (`export outer/images --out outer/images/epoch-1.img` replaces the kept image, exit 0, against line 1009), and a claim about bind-mounted directories that is too strong. The lane's new mount test fails, instead of skipping, where `unshare` is refused.
+- **kills-v2, barriers-v2, attacks-v2, sim-v2**: not worked on. Their morning heads are on `cc/m-*`.
 
-| Lane | Branch, head | State |
-|---|---|---|
-| oracle-year | `claude/oracle-year` `2577401` WIP | Card-year line merged in by the agent; more in work |
-| fix-export | `claude/fix-export` `8f8c95c` WIP | In work |
-| fix-files | `claude/fix-files` `83c3ed1` WIP | In work |
-| fix-life | `claude/fix-life` `7207b38` | Two commits by the agent; its full test run was killed at the stop |
-| io-errors | `claude/io-errors` `58853de` WIP | In work |
-| prop-first-commit | `claude/prop-first-commit` `27c2523` WIP | Code for the repair of B-072 in work; engine proposal, for Julian to rule on |
-| prop-tickdirty | `claude/prop-tickdirty` `b80ec5c` WIP | One commit and document changes; engine proposal |
-| a6-oracle | `claude/a6-oracle` `237f4ec` | Two commits on the Rust oracle for the late fee; unfinished |
-| rules-cite-fixes | `claude/rules-cite-fixes` `b7313a4` | One commit of corrections from the two audits; unfinished, and the list of behaviour questions for Julian was not written |
+## Engine proposals, for Julian to rule on
 
-Stopped with no result: the inspections of `prop-restore` and `prop-sinks` (cut off a second time; their scratch worktrees held planted defects and were not pushed); six red teams (`out/rt-*` holds their tools and logs, no reports, and none had reported a break); the cold read of the design against the HLD; the inspectors of the five rules texts; the blind models of the rules texts (`out/sk-<area>/model-a`, `model-b`: unscored drafts).
+| Branch, head | State |
+|---|---|
+| `claude/prop-first-commit` `c2087f2` | The repair of B-072. A zero-context inspector reproduced the break on the old engine and not on the proposal and judged the repair right (`out/prop-first-commit/INSPECT.md`). Two stale card-year tests were corrected afterwards; no single complete `proof-sim` run exists at the head. To take it means accepting: a restart needs room for three images (with room for two it fails with ENOSPC at every start, images untouched); a later directory sync is relied on to cover a failed one, which the inspector reasons holds on journalled ext4, XFS, btrfs and F2FS and not on ext2, FAT, FUSE or 9p; `CommitStats::truncated` is removed. No real power cut was used |
+| `claude/prop-tickdirty` `b80ec5c` | Untested snapshot of document changes only. Not continued |
+| `prop-restore`, `prop-sinks` | Not inspected: both inspections were cut off twice. The branches are the morning's `cc/m-prop-restore` and `cc/m-prop-sinks` |
 
-Never started: the finishers for kills-v2, barriers-v2, attacks-v2 and sim-v2; the late-fee pipeline; the integration of the landing queue; the full gate of `AGENTS.md` on this machine.
+## Rules for the areas that are not built
 
-## What to look at first
+Five provisional rules texts, each built on its decision draft's recommended option. Julian has not ruled on any. Each went through: an author, a zero-context inspector, blind readers where marked, two models written blind from the requirement lines by two different models, and a fold of all findings back into the text. Each branch carries, under `gym/card-year/third-model/<area>/`, the two models, a seeded stream generator and 240 test vectors.
 
-1. **The late-fee cap.** The Regulation Z audit says the rules text of version 3 misstates what 12 CFR 1026.52(b) caps late fees at. Nobody has confirmed the auditor's reading or what is in force after the court case on the 2024 rule.
-2. **Approval life.** The second audit reads the public Mastercard rules (2.8, 2.9) as saying that a posted part does not renew a hold. The rules author took that reading, against the decision draft. Both read the manual through a summarising reader.
-3. **Disputes.** 12 CFR 1026.13(e)(1): a dispute resolved for the cardholder also credits related charges, here the late fee. The author read the clause at eCFR and carried it.
-4. **Interest.** Both blind readers found the same contradiction: after a late statement cut, one line counts 50 days and another 52.
-5. **Numbers that collide between the provisional texts.** Response code 5 (stand-in and mid-year rule), rules version 4 (interest, disputes, mid-year rule and approval life all take it), record kind 6, and requirement ids. They were written side by side and must be renumbered when one lands.
+| Area | Branch, head | Lines, examples | Notes |
+|---|---|---|---|
+| Stand-in | `claude/sk-stand-in` `73c6fcf` | 98, 53 | Inspector: 0 blocking. Both models matched all 45 first examples before the fold |
+| Interest | `claude/sk-interest` `2893348` | about 70, 53 | 3 blocking closed. One rate per account, so 12 CFR 1026.53 is not exercised |
+| Disputes | `claude/sk-disputes` `e54ee8e` | about 85, 54 | 3 blocking closed, one of them a gap against 12 CFR 1026.13(e)(1) found by the inspector and both models: a fee on a fee survived a fully upheld dispute |
+| Approval life | `claude/sk-approval-life` `2d4b60e` | 128, 65 | 2 blocking closed. Departs from the draft: a posted part does not renew a hold. The source for that, Mastercard rules 2.8 to 2.10, was read only through a summarising reader |
+| Mid-year rule | `claude/sk-mid-year-rule` `5835ebf` | — | Inspected twice and corrected twice. The second inspector built comparisons that passed without showing the claim; those are now rejected. Two forgeries still pass and are named in the design: the savepoint header holds no rules version, so "version 3 ran" is attested and not observed |
 
-## To go on
+After each fold, the same agent had edited the text and both models, so the models are not independent on the lines that changed, and no corrected text has had a fresh inspection except the mid-year rule's first correction. The provisional answers and every fork settled without Julian are in each area's design under "Provisional answers" and in `out/sk-<area>/REPORT.md`.
 
-`RULES.md`, `LANES.md` and `briefs/` here are what the agents were given; paths in them are from the cloud workspace (`/home/claude/nc/…`). For a lane, give a new agent its branch, its `out/<lane>/` folder and the brief for its role. The landing order of the morning's handover still stands: oracle-year, fix-export, fix-files, fix-life, then kills-v2, barriers-v2, attacks-v2, io-errors.
+Numbers collide between these texts, because they were written side by side: response code 5 (stand-in, mid-year rule), rules version 4 (all five take it), record kind 6, requirement ids. They must be renumbered when one lands.
 
-Two things about running many agents this way: the session allowed at most 32 at once, and at that number, on two cores, its worker process restarted once and cut every agent off mid-step.
+Three decision drafts for areas that had none: `claude/sk-front-of-path` `463002b`, `claude/sk-wire-edge` `453bcc7`, `claude/sk-tokens-vcn` `d3dcc9c`. Each ends in three questions.
+
+## Sources
+
+`claude/rules-cite-fixes` at `1fcc25b`: the corrections from two audits of every source citation in rules versions 1 to 3 (`out/cite-regz/`, `out/cite-other/`), documents only, and `docs/intent/gym/card-year/decisions/regulation-z-gaps.md` with seven questions where being true to Regulation Z would change behaviour. On the late fee: the printed text gives safe-harbour amounts, the 2024 rule was stayed on 10 May 2024 and vacated on 15 April 2025, and no official text since states the amounts in force.
+
+## The cold read
+
+`out/cold-reader/REPORT.md`: twenty items from an agent of a different model that had seen none of the work. First among them: the README says all suites passed while B-072 is open and unnamed there, and its recorded evidence was 31 commits behind the head.
+
+## Lost or never started
+
+The six red teams of the night were stopped with no report (`out/rt-*` holds their tools and logs). `a6-oracle` (`claude/a6-oracle` `237f4ec`, the Rust oracle for the late fee) is an unfinished pair of commits. The late-fee pipeline, the full `AGENTS.md` gate on this machine and a second pass over the three new decision drafts were never started.
+
+## A fault of the coordinator's to know about
+
+Commit `83c3ed1` on `claude/fix-files` is a snapshot taken at the night's stop that captured twelve planted defects from a test in progress. `a05ac84` reverts it, and an inspector confirmed nothing survives at the head. Do not build `83c3ed1`.
+
+## About running agents this way
+
+The session allowed at most 32 agents at once. Its worker process restarted twice, once at 32 agents and once at two. On two cores, test suites that take minutes on Julian's machine took close to an hour, and the disk filled once from build output.

@@ -1,0 +1,4 @@
+D1: W6 with the repeated leg numbered in order: tables equal True egress equal False | differing [4]
+D1: W15 with renumbered sequence_ids: egress equal False | differing egress records [2, 3, 4, 5]
+examples 40 equal 40 not equal 0 | values compared 163
+runs checked for invariants 27 violations 0

@@ -29,6 +29,7 @@ What changed since that inspection:
 2. Fork F1 and non-blocking N1 of the third inspection (a run that ends with an error). Reading taken: the error alone is the case's report. `PROOF-933` and `1045` reworded, §9.2 and a Decisions row say so, and one test holds it.
 3. N2: a comment in `World::take`.
 4. N3 (no saved output of the year): the run is in this folder; see `REPORT.md`.
+5. A row for the run that ends with an error in the table of defects of design §9.2 (`ec4e531`); its test cites `PROOF-934`.
 
 ## Assertions, and the defective subject that makes each fail
 
@@ -43,5 +44,5 @@ All in `gym/card-year/src/proof/compare/worlds/tests.rs`; the subjects are `Doct
 | Both runs commit the same epochs | `Defect::NoCommit` in one run, first or second |
 | The required number of savepoints | `Defect::NoCommit` in both runs; a required number one higher and one lower |
 | The image is valid | `Defect::Invalid` |
-| An error or panic of a run fails the case | `Defect::Source` in the middle and after the last commit, in either run; `Defect::Panic` |
+| An error or panic of a run fails the case (never seen to fail: no defect was planted in the suite itself) | `Defect::Source` in the middle and after the last commit, in either run; `Defect::Panic` |
 | One image at a time | a reader that keeps its images: the gauge then shows nine |

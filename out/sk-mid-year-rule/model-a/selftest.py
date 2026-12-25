@@ -282,7 +282,7 @@ def refusals_of_a_change():
             out.append(1)
         except Refused as x:
             out.append(str(x)[-3:])
-    eq(out, ["009", "011", 1, 1, "011", "011"])
+    eq(out, ["009", "010", 1, 1, "011", "010"])
 
 
 @case

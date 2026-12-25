@@ -1,0 +1,5 @@
+s1-control DIR=run, FILE=outer/images/epoch-1.img: exit 64, kept :: card-year: --out outer/images/epoch-1.img names a file that a run directory needs 
+s1 DIR=outer/images, FILE=outer/images/epoch-1.img: exit 0, LOST :: epoch 4, 200704 bytes, outer/images/epoch-1.img 
+s1b DIR=outer/images, FILE=outer/images/../images/epoch-1.img: exit 0, LOST :: epoch 4, 200704 bytes, outer/images/../images/epoch-1.img 
+link to / in images: exit 64 card-year: --out cold/f names a file that a run directory needs 
+kept

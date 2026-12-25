@@ -1,0 +1,16 @@
+1 file link in images | exit 64 | kept | card-year: --out archive/epoch-1.img names a file that a run directory needs 
+2 images linked | exit 64 | kept | card-year: --out archive/images/epoch-1.img names a file that a run directory needs 
+3 images linked, file in it linked on | exit 64 | kept | card-year: --out cold/epoch-1.img names a file that a run directory needs 
+4 dir link inside images, file linked on | exit 64 | kept | card-year: --out cold/epoch-1.img names a file that a run directory needs 
+5 through hop, out by real path | exit 64 | kept | card-year: --out archive/epoch-1.img names a file that a run directory needs 
+6 out replaces hop itself | exit 64 | kept | card-year: --out hop names a file that a run directory needs 
+7 absolute link egress | exit 64 | kept | card-year: --out archive/../archive/egress.bin names a file that a run directory needs 
+8 chain: end | exit 64 | kept | card-year: --out archive/a names a file that a run directory needs 
+9 chain: middle link | exit 64 | kept | card-year: --out archive/b names a file that a run directory needs 
+10 unrelated run linked (documented limit) | exit 0 | LOST | epoch 14, 16588800 bytes, archive/epoch-1.img 
+11 DIR itself a link | exit 64 | kept | card-year: --out archive/epoch-1.img names a file that a run directory needs 
+12 sp.a of a killed run linked | exit 64 | kept | card-year: --out archive/epoch-1.img names a file that a run directory needs 
+13 linked to an ordinary name in run | exit 64 | kept | card-year: --out run/kept.img names a file that a run directory needs 
+14 alias of images | exit 64 | kept | card-year: --out run/alias/epoch-1.img names a file that a run directory needs 
+15 outside link into images | exit 64 | kept | card-year: --out archive/imgs/epoch-1.img names a file that a run directory needs 
+DONE

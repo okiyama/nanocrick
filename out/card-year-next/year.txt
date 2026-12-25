@@ -1,0 +1,20 @@
+f37b083bd40d0c9f1018ae1529b90d7d89993056
+Fri Dec 25 16:22:54 UTC 2026
+identity   a686316cba6b7b085fd84e108d4c0b53ba086136f3d667fbc24b72a9f10c3378
+rules      2
+stream     766032 records, 367 epochs, 8785 ticks
+start      fresh
+responses  NONE:0 APPROVED:239448 DECLINED_FUNDS:12671 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:693
+states     PENDING:0 OPEN:1000 CLEARED:238448 DECLINED:13364
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 12000 cut
+balances   278629234 posted, 7035466 held
+payments   1535315938 credited, 0 waiting
+minimums   37066313 due, 1679 missed
+world      recon_breaks:0 ticks_ignored:0
+egress     239448 records  1457d796891dee4e9565f4e4a8adfab9d3d3e4afc88584d3571d6564113b9d16
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 132038656 bytes  db05a93fa4bf83b291271fceefe502a93162e31c5a2f8a13eae83453bf7fdb82
+digest     4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c
+exit 0
+Fri Dec 25 16:27:05 UTC 2026

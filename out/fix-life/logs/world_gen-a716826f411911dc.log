@@ -1,0 +1,29 @@
+
+running 23 tests
+test a_request_is_two_adjacent_legs_to_the_account_and_to_its_approval_slot_with_one_content ... ok
+test a_dead_letter_of_the_model_ends_the_call_with_70_and_its_position_and_leaves_what_stood_there ... ok
+test a_statement_the_generator_cannot_believe_ends_the_call_with_70_and_leaves_what_stood_there ... ok
+test a_version_one_stream_holds_no_payment_and_its_model_is_asked_for_no_statement ... ok
+test an_approved_request_gets_one_clearing_leg_at_its_approval_slot_with_its_amount_and_payload ... ok
+test a_version_two_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick ... ok
+test equal_parameters_give_equal_files_in_two_directories ... ok
+test every_field_and_payload_byte_the_rules_list_as_zero_is_zero ... ok
+test every_record_control_records_included_is_sealed_with_a_crc_that_matches ... ok
+test generate_is_generate_with_and_a_new_oracle_each_time ... ok
+test only_the_answer_for_the_auth_decide_leg_makes_a_clearing ... ok
+test clearing_legs_of_one_instant_stand_by_approval_slot_id_and_requests_by_account ... ok
+test the_file_begins_with_one_opening_leg_per_account_that_carries_its_limit_and_cycle_day ... ok
+test the_default_world_has_the_manifest_the_design_prints has been running for over 60 seconds
+test the_file_is_the_expected_stream_byte_for_byte_for_several_worlds_and_models ... ok
+test the_generator_version_is_one_and_stands_in_the_manifest ... ok
+test the_manifest_counts_the_records_of_the_file_and_the_models_answers ... ok
+test the_model_is_asked_about_every_record_of_the_file_once_in_order_with_its_final_bytes ... ok
+test the_reference_stream_has_the_digest_held_for_this_generator_version ... ok
+test the_reference_stream_with_every_mutation_once_has_the_digest_held_for_this_generator_version ... ok
+test the_set_payments_has_the_digest_and_the_identity_held_for_this_generator_version ... ok
+test the_variant_whose_late_payments_are_overtaken_is_a_well_formed_stream ... ok
+test ticks_checkpoints_and_the_end_of_stream_carry_their_numbers_and_times_in_the_file ... ok
+test the_default_world_has_the_manifest_the_design_prints ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 176.85s
+

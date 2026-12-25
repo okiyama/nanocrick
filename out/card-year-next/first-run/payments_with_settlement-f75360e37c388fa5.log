@@ -1,0 +1,13 @@
+
+running 8 tests
+test at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them ... ok
+test asking_for_the_last_statement_changes_no_slot_and_no_later_outcome ... ok
+test at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... ok
+test the_last_statement_is_that_of_the_account_asked_for_and_none_without_one ... ok
+test the_last_statement_of_an_account_in_credit_shows_a_negative_balance_and_asks_for_nothing ... ok
+test the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows ... ok
+test without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark ... ok
+test every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_there_is ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+

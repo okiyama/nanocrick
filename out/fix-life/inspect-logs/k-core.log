@@ -1,0 +1,47 @@
+
+running 6 tests
+test checks::a_mistyped_case_removes_nothing_of_any_suite ... FAILED
+test checks::a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_gone ... FAILED
+test checks::a_suite_whose_lock_is_held_is_not_run_and_its_scratch_directory_is_left_alone ... ok
+test checks::a_suite_whose_scratch_directory_something_still_works_in_is_not_run_and_nothing_is_touched ... ok
+test checks::whatever_moment_a_replay_was_killed_at_the_older_or_the_newer_evidence_is_whole_after_a_refusal ... FAILED
+test checks::a_suite_that_cannot_get_at_the_results_file_prints_its_report_and_exits_75 ... FAILED
+
+failures:
+
+---- checks::a_mistyped_case_removes_nothing_of_any_suite stdout ----
+
+thread 'checks::a_mistyped_case_removes_nothing_of_any_suite' (24720) panicked at gym/card-year/tests/proof-core/checks.rs:652:9:
+kills left ["attack-kills"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- checks::a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_gone stdout ----
+
+thread 'checks::a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_gone' (24721) panicked at gym/card-year/tests/proof-core/checks.rs:753:5:
+assertion `left == right` failed
+  left: "/dev/null"
+ right: "/home/claude/nc/wt/fix-life-inspect/target/tmp/proof-core-outlived/target/tmp/attack-determinism.processes.lock"
+
+---- checks::whatever_moment_a_replay_was_killed_at_the_older_or_the_newer_evidence_is_whole_after_a_refusal stdout ----
+
+thread 'checks::whatever_moment_a_replay_was_killed_at_the_older_or_the_newer_evidence_is_whole_after_a_refusal' (26518) panicked at gym/card-year/tests/proof-core/checks.rs:667:9:
+assertion `left == right` failed
+  left: []
+ right: [[111, 108, 100, 101, 114]]
+
+---- checks::a_suite_that_cannot_get_at_the_results_file_prints_its_report_and_exits_75 stdout ----
+
+thread 'checks::a_suite_that_cannot_get_at_the_results_file_prints_its_report_and_exits_75' (24735) panicked at gym/card-year/tests/proof-core/checks.rs:769:5:
+assertion `left == right` failed: Ended { code: Some(0), out: "suite determinism, scale fast: passed\n  cases: 7 passed, 0 failed\n  assertion kill-lists-agree: evaluated in 1 cases, floor 1, failed in 0\n  assertion runs-agree: evaluated in 4 cases, floor 4, failed in 0\n  assertion seeds-differ: evaluated in 1 cases, floor 1, failed in 0\n  assertion stream-repeats: evaluated in 1 cases, floor 1, failed in 0\n", err: "" }
+  left: Some(0)
+ right: Some(75)
+
+
+failures:
+    checks::a_mistyped_case_removes_nothing_of_any_suite
+    checks::a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_gone
+    checks::a_suite_that_cannot_get_at_the_results_file_prints_its_report_and_exits_75
+    checks::whatever_moment_a_replay_was_killed_at_the_older_or_the_newer_evidence_is_whole_after_a_refusal
+
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 159 filtered out; finished in 39.00s
+

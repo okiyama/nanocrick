@@ -1,0 +1,10 @@
+14:26:24
+
+running 2 tests
+test restarted_runs_crash_after_each_operation_of_the_restore_and_of_the_first_commit_from_release_on ... ok
+test short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 17.38s
+
+EXIT=0
+14:26:41

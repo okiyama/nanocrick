@@ -1,0 +1,10 @@
+
+running 10 tests
+test the_report_prints_both_splits_the_cases_with_an_image_and_what_shows_b_072 has been running for over 60 seconds
+test the_suite_passes_at_the_scale_fast_and_makes_every_assertion has been running for over 60 seconds
+test the_report_prints_both_splits_the_cases_with_an_image_and_what_shows_b_072 ... ok
+test the_suite_passes_at_the_scale_fast_and_makes_every_assertion ... ok
+test the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2 ... ok
+test unsynced::a_kill_between_the_rename_and_the_directory_sync_is_healed_by_the_start_of_the_next_run ... ok
+test unsynced::a_loss_at_a_third_cut_at_only_one_cut_at_every_cut_or_with_another_code_is_an_ordinary_failure has been running for over 60 seconds
+test unsynced::a_restart_that_succeeds_without_an_image_and_one_with_wrong_outputs_after_another_cut_turn_the_cases_red has been running for over 60 seconds

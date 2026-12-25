@@ -1,0 +1,51 @@
+
+running 46 tests
+test a_commit_kill_leaves_the_new_epoch_from_the_installing_call_on_and_the_one_before_it_earlier ... ok
+test a_drawn_cut_leaves_a_write_whole_when_even_and_tears_it_below_its_length_when_odd ... ok
+test a_drawn_cut_of_a_header_write_falls_within_or_just_after_its_128_bytes ... ok
+test a_kill_among_the_records_of_an_interval_leaves_the_epoch_before_it ... ok
+test a_commit_kill_takes_its_index_from_the_third_draw_and_hands_the_fourth_on_unresolved ... ok
+test a_kill_run_that_cannot_be_asked_for_exits_64_and_leaves_nothing_behind ... ok
+test a_kill_with_nothing_to_hit_in_its_interval_becomes_a_source_kill_there_and_keeps_the_class_drawn ... ok
+test a_life_draws_eleven_values_from_a_generator_seeded_by_the_schedule_seed_and_its_number ... ok
+test a_life_has_tails_below_512_bytes_that_are_one_stream_split_between_egress_and_dlq ... ok
+test a_line_of_an_explicit_plan_says_given_in_place_of_the_class_drawn ... ok
+test a_plan_is_read_into_the_values_it_names ... ok
+test a_kill_run_has_at_most_10_000_kills_and_finish_only_as_its_last_plan ... ok
+test a_restore_kill_leaves_the_epoch_being_restored ... ok
+test a_restore_kill_names_the_epoch_being_restored_and_takes_its_index_from_the_third_draw ... ok
+test a_schedule_derived_twice_gives_byte_identical_lists_of_one_line_per_life ... ok
+test a_seed_a_life_and_a_survivor_give_the_plans_a_second_implementation_gives ... ok
+test a_plan_that_cannot_land_ends_the_run_with_exit_1 ... ok
+test a_sink_kill_aims_at_a_record_of_the_file_and_cuts_it_below_128_bytes ... ok
+test a_source_kill_aims_at_a_position_of_the_target_interval_its_barrier_included ... ok
+test a_source_kill_at_the_end_of_stream_record_leaves_the_last_epoch ... ok
+test a_source_kill_lands_in_a_pull_that_starts_at_its_position_inside_a_batch ... ok
+test a_text_outside_the_grammar_or_a_field_that_does_not_fit_its_class_is_a_usage_error ... ok
+test a_tick_kill_names_the_ingress_position_of_a_tick_of_the_target_interval ... ok
+test a_tick_that_host_validation_rejects_is_no_target ... ok
+test a_torn_header_from_the_cache_installs_the_epoch_when_the_old_header_two_epochs_back_ends_alike ... ok
+test a_torn_slot_or_trailer_write_in_place_leaves_the_epoch_before ... ok
+test a_torn_write_of_a_creation_or_a_replacement_leaves_the_epoch_before_even_with_all_128_header_bytes ... ok
+test an_index_past_the_last_call_lands_on_the_next_call_of_any_seam ... ok
+test an_odd_eighth_draw_turns_ownership_verification_on ... ok
+test every_form_of_the_grammar_is_read_and_printed_back_unchanged ... ok
+test every_seeded_plan_aims_at_something_that_is_there_and_every_class_occurs ... ok
+test evidence_that_names_no_call_of_the_planned_commit_is_an_error ... ok
+test explicit_plans_that_do_not_end_in_finish_get_a_finishing_life_with_defaults_and_no_tail ... ok
+test finish_alone_runs_the_stream_in_one_life_without_a_kill ... ok
+test the_fifth_draw_picks_the_partition ... ok
+test the_finishing_life_of_a_seeded_run_takes_topology_and_tails_from_its_own_draws ... ok
+test the_first_draw_picks_the_class_by_its_remainder_of_sixteen ... ok
+test the_kill_list_has_a_line_per_life_with_the_class_drawn_the_commit_kind_the_call_and_the_survivor ... ok
+test the_kill_list_shows_a_drawn_cut_as_the_bytes_written_or_a_dash ... ok
+test the_kill_list_shows_an_index_past_the_last_call_as_after ... ok
+test the_plans_of_a_printed_list_given_back_land_at_the_same_instants_with_the_same_survivors ... ok
+test the_sixth_and_seventh_draws_pick_the_batch_size_and_the_ring_capacity ... ok
+test the_survivor_of_a_commit_kill_follows_the_name_of_the_call_and_not_its_number ... ok
+test the_target_epoch_lies_in_a_window_that_spreads_the_kills_left_over_the_epochs_left ... ok
+test with_every_epoch_committed_an_even_draw_kills_the_restore_and_an_odd_one_the_last_pull ... ok
+test a_seeded_run_lands_where_planned_prints_one_list_twice_and_replays_from_it ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.57s
+

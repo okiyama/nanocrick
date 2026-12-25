@@ -1,0 +1,511 @@
+14:01:39
+   Compiling libc v0.2.191
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling autocfg v1.5.1
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling jobserver v0.1.35
+   Compiling cc v1.10.0
+   Compiling pkg-config v0.3.34
+   Compiling zstd-sys v2.1.2+zstd.1.5.7
+   Compiling syn v2.0.119
+   Compiling rand_core v0.10.1
+   Compiling serde_core v1.0.229
+   Compiling zerocopy v0.8.63
+   Compiling zerocopy-derive v0.8.63
+   Compiling getrandom v0.3.4
+   Compiling zstd-safe v8.2.0
+   Compiling version_check v0.9.5
+   Compiling getrandom v0.4.3
+   Compiling ahash v0.8.12
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling adler2 v2.0.1
+   Compiling hashbrown v0.17.1
+   Compiling snap v1.1.2
+   Compiling simd-adler32 v0.3.10
+   Compiling miniz_oxide v0.9.1
+   Compiling num-integer v0.1.47
+   Compiling serde_derive v1.0.229
+   Compiling equivalent v1.0.3
+   Compiling itoa v1.0.18
+   Compiling once_cell v1.21.4
+   Compiling twox-hash v2.1.5
+   Compiling serde_json v1.0.154
+   Compiling iana-time-zone v0.1.65
+   Compiling chrono v0.4.45
+   Compiling lz4_flex v0.14.0
+   Compiling indexmap v2.14.2
+   Compiling num-bigint v0.5.1
+   Compiling rand v0.10.3
+   Compiling flate2 v1.1.10
+   Compiling zstd v0.14.3
+   Compiling half v2.7.1
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling nc-cli v0.1.0 (/home/claude/nc/wt/prop-first-commit-inspect/crates/nanocrick-cli)
+   Compiling regex-syntax v0.8.11
+   Compiling bitflags v2.13.2
+   Compiling unarray v0.1.4
+   Compiling unsafe-libyaml v0.2.11
+   Compiling seq-macro v0.3.6
+   Compiling core_detect v1.0.0
+   Compiling bytes v1.12.1
+   Compiling ryu v1.0.23
+   Compiling memchr v2.8.3
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling parquet v60.1.0
+   Compiling proptest v1.12.0
+   Compiling nanocrick-datagen v0.1.0 (/home/claude/nc/wt/prop-first-commit-inspect/crates/nanocrick-datagen)
+   Compiling xxhash-rust v0.8.19
+   Compiling nanocrick-ingress v0.1.0 (/home/claude/nc/wt/prop-first-commit-inspect/crates/nanocrick-ingress)
+   Compiling nanocrick-dst v0.1.0 (/home/claude/nc/wt/prop-first-commit-inspect/crates/nanocrick-dst)
+   Compiling nanocrick-core v0.1.0 (/home/claude/nc/wt/prop-first-commit-inspect/crates/nanocrick-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7m 43s
+     Running unittests src/lib.rs (target/debug/deps/nc_core-64308c374ab967be)
+
+running 5 tests
+test pipeline::ring::tests::batches_arrive_in_order_stop_after_a_boundary_and_respect_the_capacity ... ok
+test pipeline::ring::tests::delivers_in_order_across_threads_and_reports_disconnects ... ok
+test savepoint::tests::export_deletes_an_invalid_tmp_and_leaves_f_untouched ... ok
+test validate::tests::the_hot_path_crc_equals_the_abi_definition ... ok
+test savepoint::tests::leaves_are_independent_of_the_hashing_threads ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.25s
+
+     Running tests/alloc.rs (target/debug/deps/alloc-eac3c29613bab561)
+
+running 1 test
+test steady_state_processing_does_not_allocate_per_record has been running for over 60 seconds
+test steady_state_processing_does_not_allocate_per_record ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 76.80s
+
+     Running tests/application.rs (target/debug/deps/application-fdb18f0659ed9e8d)
+
+running 6 tests
+test an_application_layout_is_known_only_to_the_pipeline_configured_with_it ... ok
+test application_records_keep_every_other_envelope_rule_in_order ... ok
+test layout_and_profile_ids_outside_the_catalogue_and_application_ranges_are_usage_errors ... ok
+test a_pipeline_runs_an_application_layout_and_profile_end_to_end ... ok
+test validation_and_the_record_forms_neither_read_nor_change_the_payload ... ok
+test savepoints_carry_the_application_profile_and_restore_compares_it ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/commit.rs (target/debug/deps/commit-61932141d012c8fe)
+
+running 7 tests
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/commit_bytes.rs (target/debug/deps/commit_bytes-4caba3b410e8f77f)
+
+running 1 test
+test c5_in_place_commit_rewrites_only_dirty_pages_their_trailer_page_and_the_header ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s
+
+     Running tests/commit_form.rs (target/debug/deps/commit_form-76303be5a206ed9b)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.88s
+
+     Running tests/export.rs (target/debug/deps/export-75c1d43b2387334c)
+
+running 5 tests
+test export_refuses_an_output_path_naming_a_savepoint_file ... ok
+test export_writes_the_latest_valid_file_atomically ... ok
+test inspect_reports_slab_write_offset_after_barrier_timestamp_ns ... ok
+test export_selects_the_latest_valid_file_of_a_and_b ... ok
+test read_only_commands_never_touch_savepoint_files ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/forms.rs (target/debug/deps/forms-519c09c5600588ba)
+
+running 2 tests
+test dlq_record_is_byte_exact_except_bytes_45_to_47 ... ok
+test egress_record_sets_alert_zeroes_scratch_and_recomputes_crc ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/image.rs (target/debug/deps/image-02ee46334a700658)
+
+running 3 tests
+test load_copies_the_slot_region_and_keeps_the_tail_zero ... ok
+test slots_mut_is_exactly_slot_count_slots_and_aliases_the_table_bytes ... ok
+test image_equals_the_file_a_creation_commit_writes_and_validates ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+
+     Running tests/injector.rs (target/debug/deps/injector-d4a6c694672c6d81)
+
+running 4 tests
+test budget_window_starts_full_and_rolls_over_16_commits ... ok
+test barriers_are_injected_no_sooner_than_the_budget_allows ... ok
+test injected_checkpoints_are_recorded_in_the_ingress_log ... ok
+test commit_stats_report_the_bytes_of_a_commit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/migration.rs (target/debug/deps/migration-29afacebfb4d4df0)
+
+running 3 tests
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/operator_protocol.rs (target/debug/deps/operator_protocol-86c96ea175f67149)
+
+running 11 tests
+test abi_version_mismatch_fails_construction ... ok
+test default_apply_batch_skips_non_pass_and_stops_at_reject ... ok
+test first_operator_reject_dead_letters_without_restore ... ok
+test halt_writes_nothing_further_and_reports_counters ... ok
+test host_resumes_at_recs_plus_m ... ok
+test a_changed_verdict_on_a_skipped_record_is_a_fatal_protocol_violation ... ok
+test operator_panic_is_fatal_trap ... ok
+test misplaced_or_unknown_verdicts_are_fatal_protocol_violations ... ok
+test out_of_range_verdicts_are_never_narrowed ... ok
+test profile_or_layout_mismatch_fails_construction ... ok
+test out_of_range_batch_verdicts_are_never_narrowed ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/phases.rs (target/debug/deps/phases-3f6ee9745a806e92)
+
+running 1 test
+test the_restore_phase_measures_the_restore_protocol ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/power_cut.rs (target/debug/deps/power_cut-5dee0238ef21aae9)
+
+running 9 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit has been running for over 60 seconds
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 101.37s
+
+     Running tests/restore.rs (target/debug/deps/restore-3994bbbcaaf08a41)
+
+running 12 tests
+test fresh_start_deletes_stale_tmp_and_sets_all_pages_dirty ... ok
+test ingress_index_resumes_at_the_absolute_cursor ... ok
+test a_lazy_sink_is_created_by_the_restore_that_truncates_it ... ok
+test missing_sink_parent_directory_is_an_io_error ... ok
+test no_valid_file_fails_with_savepoint_invalid ... ok
+test ingress_reread_checks_crc_status_zero_fields_and_epoch_only ... ok
+test restore_loads_slots_and_resets_dirty_sets ... ok
+test restored_epoch_is_the_last_committed_epoch_for_barrier_regression ... ok
+test sinks_are_checked_against_committed_offsets_and_truncated ... ok
+test two_valid_files_with_equal_epochs_is_an_invariant_failure ... ok
+test selects_greatest_epoch_then_checks_config ... ok
+test validation_reports_the_first_failing_check_in_order ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/restore_run.rs (target/debug/deps/restore_run-0becec872b16a641)
+
+running 4 tests
+test run_fails_when_the_ingress_is_shorter_than_the_committed_cursor ... ok
+test run_fails_when_the_egress_is_shorter_than_its_committed_offset ... ok
+test run_fails_when_the_record_before_the_cursor_is_not_the_committed_barrier ... ok
+test run_truncates_the_sinks_to_the_committed_offsets_before_it_resumes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/runtime.rs (target/debug/deps/runtime-2b38c67ccf3b5e0d)
+
+running 27 tests
+test a_source_io_error_never_outranks_a_buffered_record_fault ... ok
+test an_operator_dividing_by_zero_is_an_operator_trap ... ok
+test bad_partitions_fail_construction ... ok
+test bytes_after_end_of_stream_are_ignored ... ok
+test c4_restore_reads_only_the_verified_barrier_before_the_cursor ... ok
+test c7_dead_lettered_records_never_change_state ... ok
+test checkpoint_syncs_egress_and_dlq_before_writing_the_target_savepoint ... ok
+test counters_wrap_at_their_declared_width ... ok
+test division_truncates_toward_zero_and_min_over_minus_one_is_min ... ok
+test dropped_and_rejected_records_skip_later_operators ... ok
+test each_stage_runs_on_its_own_thread ... ok
+test end_of_input_at_a_record_boundary_stops_without_a_commit ... ok
+test misbehaving_operators_halt_with_exit_70_in_every_partition ... ok
+test overlapping_ownership_or_too_long_chains_fail_construction ... ok
+test ownership_assertion_halts_on_foreign_writes ... ok
+test pass_at_the_last_operator_and_drop_count_as_dropped ... ok
+test records_after_a_barrier_run_only_after_it_commits ... ok
+test stage_0_pulls_batch_size_records_only_after_handing_on_the_previous_pull ... ok
+test stop_at_epoch_stops_after_the_commit_or_runs_to_the_end ... ok
+test stop_at_epoch_stops_at_the_first_committed_epoch_at_or_above_it ... ok
+test terminal_stage_writes_egress_and_dlq_in_ingress_order ... ok
+test the_fault_with_the_smallest_ingress_index_wins_in_every_partition_batch_and_ring ... ok
+test ticks_are_counted_but_never_reach_operators ... ok
+test truncated_tail_fails_after_processing_every_complete_record ... ok
+test verify_ownership_calls_operators_one_record_at_a_time ... ok
+test zero_or_malformed_sizes_are_usage_errors ... ok
+test at_most_s_minus_1_rings_and_s_batches_of_records_are_in_flight ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.76s
+
+     Running tests/savepoint_format.rs (target/debug/deps/savepoint_format-f7a106153d901c43)
+
+running 8 tests
+test header_crc_covers_bytes_0_to_123 ... ok
+test file_size_and_region_offsets ... ok
+test leaf_is_sha256_of_0x00_and_unpadded_chunk ... ok
+test padding_regions_are_written_zero_and_verified_zero ... ok
+test root_is_sha256_of_0x01_and_leaves ... ok
+test slab_write_offset_sits_at_header_bytes_104_to_111 ... ok
+test validation_accepts_any_slab_write_offset ... ok
+test known_answer_vectors ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.40s
+
+     Running tests/sidecar.rs (target/debug/deps/sidecar-601dc85f38aa3bfe)
+
+running 8 tests
+test a_restore_sidecar_error_fails_the_run_before_any_record ... ok
+test a_source_implementing_only_pull_seek_and_len_keeps_the_default_sidecar_methods ... ok
+test a_restore_failing_before_selection_leaves_the_sinks_and_sidecar_untouched ... ok
+test a_source_without_a_sidecar_commits_a_zero_cursor ... ok
+test restore_hands_the_selected_cursor_back_once_after_truncating_the_sinks ... ok
+test restore_runs_ingress_check_truncation_sidecar_then_the_stop_at_epoch_check ... ok
+test each_commit_carries_the_sidecar_cursor_read_for_its_barrier ... ok
+test stage_0_reads_the_sidecar_cursor_once_per_valid_checkpoint_before_the_next_pull ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.04s
+
+     Running tests/slot_access.rs (target/debug/deps/slot_access-95c7a2d0f19c92fe)
+
+running 11 tests
+test a_field_ending_past_slot_byte_63_panics_on_read - should panic ... ok
+test a_field_ending_past_slot_byte_63_panics_on_write - should panic ... ok
+test a_read_outside_the_owned_mask_panics_in_debug_builds - should panic ... ok
+test a_write_outside_the_owned_mask_panics_in_debug_builds - should panic ... ok
+test load_takes_the_owned_bytes_and_zeroes_the_rest ... ok
+test owned_reports_the_mask_a_ref_carries ... ok
+test store_writes_exactly_the_owned_bytes ... ok
+test storing_a_change_to_an_unowned_field_panics_in_debug_builds - should panic ... ok
+test typed_accessors_read_and_write_little_endian_fields_at_any_offset ... ok
+test update_loads_applies_and_stores ... ok
+test concurrent_views_of_disjoint_owned_ranges_lose_no_update ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/slot_ref.rs (target/debug/deps/slot_ref-5286cebe3586cafc)
+
+running 6 tests
+test account_accessors_address_the_fields_txt_byte_ranges ... ok
+test setter_inside_the_owned_mask_writes ... ok
+test u64_setter_outside_the_owned_mask_panics - should panic ... ok
+test u64_setter_with_a_partly_owned_field_panics - should panic ... ok
+test u8_setter_outside_the_owned_mask_panics - should panic ... ok
+test concurrent_stage_threads_write_disjoint_fields_of_shared_slots ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+
+     Running tests/state_table.rs (target/debug/deps/state_table-f59b3287e4aa1efc)
+
+running 6 tests
+test barrier_merge_clears_private_bitmaps ... ok
+test live_table_is_zeroed_64_byte_aligned_and_padded_to_4096 ... ok
+test barrier_merge_ors_privates_into_d_then_da_db_and_clears ... ok
+test mark_sets_bit_p_mod_64_in_word_p_div_64 ... ok
+test private_bitmap_has_one_bit_per_page_and_zero_tail_bits ... ok
+test mark_all_dirty_makes_the_next_barriers_rewrite_every_page_as_a_fresh_image ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/storage.rs (target/debug/deps/storage-5f810369bfe044d3)
+
+running 9 tests
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... ok
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test a_store_reused_after_a_failed_commit_rewrites_the_target_in_full ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.91s
+
+     Running tests/tick_handler.rs (target/debug/deps/tick_handler-5c64cd1c0cbae882)
+
+running 6 tests
+test a_panicking_tick_handler_halts_with_invariant_and_no_commit ... ok
+test a_tick_handler_dividing_by_zero_halts_as_a_handler_panic ... ok
+test an_invalid_tick_is_dead_lettered_and_never_reaches_the_handler ... ok
+test handler_writes_reach_in_place_commits_and_survive_a_restore ... ok
+test a_tick_drains_every_stage_then_runs_the_handler_once_on_the_terminal_stage ... ok
+test tick_handler_writes_depend_only_on_the_tick_the_table_and_its_own_snapshots ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.54s
+
+     Running tests/topology.rs (target/debug/deps/topology-c1f43403b50375fd)
+
+running 5 tests
+test an_added_operator_claims_slack_bytes_and_reads_zero_in_them ... ok
+test reserved_slot_bytes_are_owned_like_any_other ... ok
+test restore_requires_no_slot_byte_to_hold_a_particular_value ... ok
+test a_run_restored_under_another_partition_ends_with_the_uninterrupted_outputs ... ok
+test restore_succeeds_under_any_chain_partition_batch_and_ring ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.02s
+
+     Running tests/validation.rs (target/debug/deps/validation-c7fe6e826dcf2268)
+
+running 12 tests
+test alert_status_on_ingress_is_unexpected ... ok
+test barrier_regression ... ok
+test crc_mismatch_when_crc_present ... ok
+test domain_out_of_range ... ok
+test first_failing_check_wins_in_normative_order ... ok
+test layout_mismatch ... ok
+test malformed_control ... ok
+test poison_marked ... ok
+test reserved_nonzero ... ok
+test unknown_layout ... ok
+test unknown_status ... ok
+test valid_data_and_control_records_pass ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wasm_build.rs (target/debug/deps/wasm_build-35fcd14bbb6a9e7c)
+
+running 1 test
+test nc_core_without_default_features_builds_for_wasm32_with_the_in_memory_subset ... FAILED
+
+failures:
+
+---- nc_core_without_default_features_builds_for_wasm32_with_the_in_memory_subset stdout ----
+
+thread 'nc_core_without_default_features_builds_for_wasm32_with_the_in_memory_subset' (16789) panicked at crates/nanocrick-core/tests/wasm_build.rs:69:5:
+wasm32 check of nc-core without default features (needs `rustup target add wasm32-unknown-unknown`):
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+    Checking typenum v1.20.1
+error[E0463]: can't find crate for `core`
+  |
+  = note: the `wasm32-unknown-unknown` target may not be installed
+  = help: consider downloading the target with `rustup target add wasm32-unknown-unknown`
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `typenum` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    nc_core_without_default_features_builds_for_wasm32_with_the_in_memory_subset
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.58s
+
+error: test failed, to rerun pass `-p nanocrick-core --test wasm_build`
+     Running unittests src/lib.rs (target/debug/deps/nc_dst-fef7d28f63214277)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sim.rs (target/debug/deps/sim-f659ed11fdb67424)
+
+running 41 tests
+test a_crash_applies_its_operation_and_keeps_every_applied_one ... ok
+test a_case_is_a_function_of_its_seed ... ok
+test a_flipped_slab_bit_sends_its_alert_to_unclaimed_with_blob_crc_mismatch ... ok
+test a_run_that_does_not_return_within_the_limit_is_a_hang ... ok
+test a_torn_write_applies_only_its_first_bytes_and_crashes ... ok
+test a_value_that_does_not_parse_names_its_variable ... ok
+test an_error_with_the_world_not_crashed_or_a_panic_fails_the_case ... ok
+test bytes_added_by_a_write_past_the_end_or_a_growing_set_len_are_zero ... ok
+test case_0_runs_on_the_base_seed_and_case_i_on_the_i_th_splitmix64_output ... ok
+test cases_draw_zero_to_three_faults_and_a_flip_a_quarter_of_the_time ... ok
+test each_call_gets_the_next_index_of_its_run_and_a_crashed_world_refuses_without_logging ... ok
+test each_run_draws_its_settings_from_the_stated_sets ... ok
+test every_case_runs_and_each_failure_is_shrunk_and_reported_with_its_reproduction_line ... ok
+test a_stall_ends_after_k_records_at_exhaustion_or_after_10000_idle_polls ... ok
+test faults_are_placed_against_the_baseline_log ... ok
+test generated_streams_carry_every_record_kind_at_the_stated_rates ... ok
+test every_partition_batch_and_ring_issues_the_baselines_operations_and_drains_at_barriers_and_ticks ... ok
+test missing_files_are_not_found ... ok
+test named_points_name_the_operations_of_the_commit_of_their_epoch ... ok
+test op_triggers_match_the_index_of_the_current_run_and_fire_once ... ok
+test image_bit_flip_sweep has been running for over 60 seconds
+test property_suite_matches_the_baseline_and_the_oracle ... ok
+test proptest_failure_persistence_is_off ... ok
+test rename_replaces_the_target_and_removes_the_source_in_one_operation ... ok
+test restarts_append_zero_to_three_garbage_records_to_each_sink ... ok
+test restore_bit_flip_scenarios ... ok
+test sim_storage_holds_files_in_memory_and_create_truncate_creates_or_empties ... ok
+test image_bit_flip_sweep ... ok
+test syncs_change_no_byte_and_a_read_past_the_end_is_unexpected_eof ... ok
+test the_case_count_is_a_positive_decimal_and_defaults_to_64 ... ok
+test the_export_is_the_valid_image_with_the_greatest_epoch ... ok
+test the_oracle_agrees_with_the_engine_on_the_golden_fixtures_and_generated_streams ... ok
+test the_oracle_is_at_most_30_rustfmt_formatted_lines_and_shares_no_operator_code ... ok
+test the_order_check_rejects_an_in_place_commit_without_a_completed_one_to_the_other_image ... ok
+test the_order_checks_reject_each_missing_sync ... ok
+test the_property_suite_fails_before_its_first_case_on_a_bad_variable ... ok
+test the_results_line_names_cases_seed_faults_detections_mismatches_platform_and_wall_time ... ok
+test the_seed_is_decimal_or_hex_and_defaults_to_42 ... ok
+test the_sinks_append_count_and_truncate ... ok
+test the_source_hands_out_min_of_buffer_and_remaining_and_records_its_last_seek ... ok
+test slow_sink_cases ... ok
+test torn_header_sweep has been running for over 60 seconds
+test torn_header_sweep ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 235.21s
+
+     Running tests/ub.rs (target/debug/deps/ub-4b86f9464d4dd16b)
+
+running 4 tests
+test a_single_stage_pipeline_over_the_sim_seam_uses_every_slot_accessor ... ok
+test pod_casts_to_and_from_bytes_aligned_and_unaligned ... ok
+test the_target_reaches_no_file_system_environment_or_clock ... ok
+test a_three_stage_pipeline_with_rings_of_one_and_two ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+   Doc-tests nc_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nc_dst
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p nanocrick-core --test wasm_build`
+EXIT=101
+14:17:45

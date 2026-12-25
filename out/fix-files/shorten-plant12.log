@@ -1,0 +1,9 @@
+digest     f689d4018e4ba7773bbf9e3b646127f28337d318259eab7d3b8f78936b4e48b8
+-rw-r--r-- 1 root root 31488 Dec 25 06:54 d/egress.bin
+epoch	closed	0	5	604	222	0	f1a7ec2d5bd08
+/home/claude/nc/scratch/fix-files/shorten.sh: line 12:  7054 Killed                  $B life d --plan "${PLAN:-source:900:0:-@3/b16/r4/v0+0,0,0x0000000000000001}" --evidence ev.tsv --pause-at ${PAUSE:-700} 2> life.err
+life exit 137
+epoch	closed	0	5	604	222	0	f1a7ec2d5bd08
+-rw-r--r-- 1 root root 31606 Dec 25 06:54 d/egress.bin
+second run exit 0
+digest     6cca17cd369e2da4972a35100f8def3c44e5a4d8fbfc9d38183f4f37a1354f4e

@@ -1,0 +1,5 @@
+Y: records 1111 offered barriers 184 first LIMIT_SET at 553 refused at the limit 2
+Y at its last offered barrier (July): non-zero bytes in APPROVAL slots 0 ; in STATEMENT slots 93 ; LEDGER slots differ from first barrier in 2 bytes
+Y changed runs: 6
+Y alone    incomplete 015 no such case in the comparison; 016 no such case in the comparison; 019 no such case in the comparison; 020 no such case in the comparison; 022 no such case in the comparison; 023 no such case in the comparison; 024 no such case in the comparison; 048 the stream of 365 days has no history at its
+Z and Y    incomplete 048 the stream of 365 days has no history at its change in July (016, 019)

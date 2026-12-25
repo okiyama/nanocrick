@@ -1,0 +1,10 @@
+suite power, scale fast: passed
+  cases: 1 passed, 0 failed
+  fault power cut: 1 planned, 1 landed
+  assertion invariants: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion no-hang: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion outputs-equal: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion restart-finishes: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion survivor-allowed: evaluated in 1 cases, no floor for a single case, failed in 0
+  lives that resumed above the first record: 0
+  lives that started at record 0: 1

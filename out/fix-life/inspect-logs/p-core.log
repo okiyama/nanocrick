@@ -1,0 +1,16 @@
+
+running 11 tests
+test args::an_attack_on_no_suite_or_with_flags_that_contradict_each_other_is_a_usage_error ... ok
+test args::the_flags_of_attack_and_life_are_read_into_their_fields ... ok
+test args::an_attack_on_one_case_is_not_recorded ... ok
+test checks::a_process_that_outlives_a_killed_attack_keeps_the_next_one_out_until_it_is_gone ... ok
+test checks::a_second_attack_in_the_same_directory_leaves_the_first_to_finish ... ok
+test checks::a_mistyped_case_removes_nothing_of_any_suite ... ok
+test checks::a_suite_whose_lock_is_held_is_not_run_and_its_scratch_directory_is_left_alone ... ok
+test checks::a_suite_that_cannot_get_at_the_results_file_prints_its_report_and_exits_75 ... ok
+test checks::a_variable_that_cannot_be_read_refuses_the_command_before_the_evidence_is_touched ... ok
+test checks::whatever_moment_a_replay_was_killed_at_the_older_or_the_newer_evidence_is_whole_after_a_refusal ... ok
+test checks::a_suite_whose_scratch_directory_something_still_works_in_is_not_run_and_nothing_is_touched ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 154 filtered out; finished in 68.01s
+

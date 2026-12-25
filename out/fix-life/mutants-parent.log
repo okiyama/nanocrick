@@ -1,0 +1,6 @@
+none | a_life_that_nobody_asked | exit 0 | 1 passed; 0 failed | 
+always-watched | a_life_that_nobody_asked | exit 101 | 0 passed; 1 failed | assertion `left == right` failed: 
+parent-not-watched | a_kill_run_whose_parent_was_killed | exit 0 | 1 passed; 0 failed | 
+none | a_kill_run_whose_parent_was_killed | exit 0 | 1 passed; 0 failed | 
+none | a_life_that_was_asked | exit 0 | 1 passed; 0 failed | 
+parent-not-watched | a_life_that_was_asked | exit 101 | 0 passed; 1 failed | the life went on without its parent

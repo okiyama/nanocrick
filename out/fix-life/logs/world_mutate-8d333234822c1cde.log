@@ -1,0 +1,14 @@
+
+running 7 tests
+test an_edited_stream_replaced_after_it_was_opened_is_described_by_the_bytes_that_were_read ... ok
+test a_base_stream_replaced_after_mutate_opened_it_changes_nothing_in_what_mutate_writes ... ok
+test each_kind_alone_breaks_on_a_generated_stream_what_the_design_names has been running for over 60 seconds
+test each_kind_alone_breaks_on_the_generated_payments_what_the_design_names has been running for over 60 seconds
+test each_kind_alone_breaks_on_a_generated_stream_what_the_design_names ... ok
+test the_mutated_payments_break_every_property_a_kind_is_aimed_at ... ok
+test the_mutated_reference_stream_breaks_every_property_a_kind_is_aimed_at ... ok
+test the_payments_with_every_mutation_of_version_2_once_have_the_digest_held_for_this_generator_version ... ok
+test each_kind_alone_breaks_on_the_generated_payments_what_the_design_names ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 152.78s
+

@@ -1,0 +1,3 @@
+   Compiling nc-gym-card v0.1.0 (/home/claude/nc/wt/fix-export/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.73s
+  Executable tests/proof-core.rs (target/debug/deps/proof_core-3daf298ec66e801c)

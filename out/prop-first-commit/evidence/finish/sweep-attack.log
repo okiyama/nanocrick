@@ -1,0 +1,10 @@
+power::attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart start Fri Dec 25 15:02:50 UTC 2026
+
+running 1 test
+test power::attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart has been running for over 60 seconds
+test power::attack_power_finds_nothing_at_scale_fast_and_counts_the_cuts_of_its_controls_apart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 1951.79s
+
+real 1951.817 user 539.312 sys 8.993
+end Fri Dec 25 15:35:22 UTC 2026

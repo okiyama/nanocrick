@@ -1,0 +1,14 @@
+
+running 9 tests
+test a_second_statement_shows_every_field_with_a_value_of_its_own ... ok
+test a_run_tag_reaches_only_the_first_eight_bytes_of_the_world_slot_and_a_tick_number_none ... ok
+test an_account_that_opens_with_postings_can_spend_only_what_they_leave_of_its_limit ... ok
+test a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks ... ok
+test cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots ... ok
+test an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount ... ok
+test every_accepted_tick_reaches_settlement_effective_or_not_and_a_dead_lettered_one_does_not ... ok
+test the_worked_example_gives_every_slot_it_names_at_every_step_it_shows ... ok
+test the_worked_example_holds_its_log_in_the_window_that_the_tick_at_ten_ends ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

@@ -1,0 +1,39 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.9
+   Compiling cpufeatures v0.3.1
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling const-oid v0.10.2
+   Compiling bytemuck_derive v1.12.1
+   Compiling rand_core v0.10.1
+   Compiling libc v0.2.191
+   Compiling digest v0.11.3
+   Compiling autocfg v1.5.1
+   Compiling getrandom v0.4.3
+   Compiling crc32fast v1.5.4
+   Compiling bytemuck v1.25.2
+   Compiling num-traits v0.2.19
+   Compiling sha2 v0.11.1
+   Compiling nanocrick-abi v0.1.0 (/home/claude/nc/wt/card-year-next-io/crates/nanocrick-abi)
+   Compiling nanocrick-core v0.1.0 (/home/claude/nc/wt/card-year-next-io/crates/nanocrick-core)
+   Compiling rand v0.10.3
+   Compiling nanocrick-datagen v0.1.0 (/home/claude/nc/wt/card-year-next-io/crates/nanocrick-datagen)
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling bitflags v2.13.2
+   Compiling core_detect v1.0.0
+   Compiling regex-syntax v0.8.11
+   Compiling unarray v0.1.4
+   Compiling proptest v1.12.0
+   Compiling nanocrick-dst v0.1.0 (/home/claude/nc/wt/card-year-next-io/crates/nanocrick-dst)
+   Compiling nc-conformance v0.1.0 (/home/claude/nc/wt/card-year-next-io/conformance/runner)
+   Compiling nanocrick v0.1.0 (/home/claude/nc/wt/card-year-next-io/crates/nanocrick)
+   Compiling nc-gym-card-oracle v0.1.0 (/home/claude/nc/wt/card-year-next-io/gym/card-year/oracle)
+   Compiling nc-gym-card v0.1.0 (/home/claude/nc/wt/card-year-next-io/gym/card-year)
+    Finished `release` profile [optimized] target(s) in 4m 17s
+exit 0

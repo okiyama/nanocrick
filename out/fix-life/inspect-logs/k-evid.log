@@ -1,0 +1,30 @@
+
+running 1 test
+test evidence::rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards ... FAILED
+
+failures:
+
+---- evidence::rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards stdout ----
+
+thread '<unnamed>' (28429) panicked at gym/card-year/tests/proof-evidence/evidence.rs:506:98:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 74, code: None, message: "/home/claude/nc/wt/fix-life-inspect/target/tmp/proof-evidence-writers/RESULTS.md: No such file or directory (os error 2)" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (28427) panicked at gym/card-year/tests/proof-evidence/evidence.rs:504:88:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 74, code: None, message: "/home/claude/nc/wt/fix-life-inspect/target/tmp/proof-evidence-writers/RESULTS.md: No such file or directory (os error 2)" }
+
+thread '<unnamed>' (28426) panicked at gym/card-year/tests/proof-evidence/evidence.rs:504:88:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 74, code: None, message: "/home/claude/nc/wt/fix-life-inspect/target/tmp/proof-evidence-writers/RESULTS.md: No such file or directory (os error 2)" }
+
+thread '<unnamed>' (28430) panicked at gym/card-year/tests/proof-evidence/evidence.rs:507:100:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 74, code: None, message: "/home/claude/nc/wt/fix-life-inspect/target/tmp/proof-evidence-writers/RESULTS.md: No such file or directory (os error 2)" }
+
+thread 'evidence::rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards' (28424) panicked at gym/card-year/tests/proof-evidence/evidence.rs:501:5:
+a scoped thread panicked
+
+
+failures:
+    evidence::rows_and_sections_written_at_the_same_time_are_all_in_the_file_afterwards
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 112 filtered out; finished in 0.20s
+

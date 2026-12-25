@@ -1,0 +1,13 @@
+
+running 8 tests
+test a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window ... ok
+test a_payment_directly_after_the_step_of_the_due_day_changes_the_mark_and_no_decision ... ok
+test asking_for_the_last_statement_of_a_version_1_run_changes_nothing_and_finds_no_minimum ... ok
+test position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled ... ok
+test the_sequence_number_of_a_tick_changes_nothing ... ok
+test the_timestamp_of_a_leg_changes_only_the_second_stored_for_it ... ok
+test the_worked_example_leaves_the_stated_table_at_every_stated_point ... ok
+test the_payment_example_leaves_the_stated_table_at_every_stated_point ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

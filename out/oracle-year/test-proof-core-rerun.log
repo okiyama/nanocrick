@@ -1,0 +1,8 @@
+
+running 1 test
+test pipeline::without_a_world_flag_generate_and_run_make_the_default_world has been running for over 60 seconds
+test pipeline::without_a_world_flag_generate_and_run_make_the_default_world ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 158 filtered out; finished in 208.87s
+
+rc=0

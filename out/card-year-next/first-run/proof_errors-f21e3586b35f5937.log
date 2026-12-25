@@ -1,0 +1,102 @@
+
+running 70 tests
+test breaks_md_names_every_case_of_b_072_in_its_entry ... ok
+test defects::a_case_of_a_run_that_the_reference_does_not_have_fails ... ok
+test defects::a_final_image_that_violates_an_invariant_fails_by_name ... ok
+test defects::a_next_run_that_ends_with_an_error_or_changes_a_byte_of_a_dead_letter_fails_by_name ... ok
+test defects::a_next_run_that_leaves_a_sink_unsynced_fails_by_name_and_by_nothing_else ... ok
+test defects::a_next_run_without_the_newest_image_or_from_record_0_fails_by_name_and_by_nothing_else ... ok
+test defects::a_program_that_does_not_end_after_the_error_and_one_that_hangs_as_the_next_run_fail_by_name ... ok
+test defects::a_program_that_commits_records_that_were_not_written_or_not_synced_fails_by_name ... ok
+test defects::a_program_that_ignores_a_failed_push_and_stops_at_a_later_error_fails_by_name ... ok
+test defects::a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name ... ok
+test defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next ... ok
+test defects::a_program_that_swallows_a_failed_sync_and_reports_success_fails_by_name ... ok
+test defects::an_error_has_been_returned_only_after_its_call ... ok
+test defects::an_error_that_the_run_never_got_has_not_landed_and_fails_the_case ... ok
+test defects::counted_records_are_looked_for_in_the_durable_bytes_of_both_sinks_and_the_images_are_counted ... ok
+test defects::only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement ... ok
+test defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error ... ok
+test defects::after_a_failed_directory_sync_of_the_first_start_the_next_run_leaves_sinks_that_a_power_cut_does_not_take ... ok
+test defects::the_next_run_is_predicted_from_the_calls_an_epoch_counts_once_its_image_is_in_place ... ok
+test defects::the_run_without_errors_agrees_with_the_oracle_and_one_with_a_changed_egress_record_fails_by_name ... ok
+test errors_is_a_suite_of_attack_all ... ok
+test files::a_failed_change_of_a_name_or_a_length_happens_only_when_the_error_is_late ... ok
+test files::a_kill_keeps_what_the_process_saw_and_the_next_one_can_still_sync_it_while_a_power_cut_loses_it ... ok
+test files::a_power_cut_loses_a_name_whose_directory_was_not_synced_or_whose_sync_failed ... ok
+test files::a_sync_that_failed_late_made_its_file_durable_and_another_file_is_not_touched_by_a_failed_sync ... ok
+test files::an_error_leaves_nothing_half_or_everything_of_the_call_behind ... ok
+test files::each_kind_of_call_gets_the_errors_of_the_table ... ok
+test files::every_call_is_numbered_under_its_kind_and_a_push_of_no_record_is_none ... ok
+test files::every_kind_of_call_has_a_name_of_its_own_with_the_two_sinks_apart_and_open_by_its_mode ... ok
+test files::storage_that_works_again_does_and_storage_that_keeps_failing_fails_every_change_with_a_text_of_its_own ... ok
+test files::what_a_failed_sync_left_behind_is_lost_for_every_later_sync_of_this_process_and_the_next ... ok
+test defects::the_engine_passes_the_cases_that_the_defective_programs_fail ... ok
+test plan::a_list_one_case_short_an_error_that_did_not_land_and_a_count_of_none_each_fail_and_are_named ... ok
+test plan::a_restarted_run_without_a_tail_in_one_of_the_sinks_fails_the_suite ... ok
+test plan::a_stream_without_a_payment_or_without_a_dead_letter_fails_the_suite ... ok
+test plan::both_splits_are_planned_from_the_calls_and_match_the_whole_list_of_cases_at_every_scale ... ok
+test plan::call_n_of_its_kind_over_the_three_runs_fixes_the_partition_and_at_fast_how_the_storage_goes_on ... ok
+test plan::calls_that_differ_between_partitions_lack_a_commit_or_lack_the_closing_syncs_fail_the_suite ... ok
+test plan::every_call_of_the_three_runs_fails_with_every_error_of_its_kind ... ok
+test plan::the_id_of_a_case_names_its_stream_run_call_kind_error_continuation_and_partition ... ok
+test plan::the_runs_begin_at_record_0_epoch_1_and_the_middle_epoch_and_make_calls_of_every_kind ... ok
+test plan::the_streams_of_version_2_have_the_parameters_of_short_with_the_settings_of_the_design ... ok
+test plan::the_two_hostile_streams_run_at_every_scale_and_the_two_unmutated_ones_at_the_larger ... ok
+test one_case_can_be_run_by_its_id_and_an_unknown_one_is_a_usage_error has been running for over 60 seconds
+test plan::the_version_2_streams_hold_payments_and_the_hostile_ones_dead_letters ... ok
+test real::a_command_that_reports_success_or_another_error_under_the_limit_or_ends_short_of_it_fails_by_name ... ok
+test real::a_command_without_the_limit_that_fails_or_prints_another_digest_fails_by_name ... ok
+test real::adapters_that_report_success_that_cannot_open_the_device_or_that_give_another_error_fail_by_name ... ok
+test real::card_year_run_fails_at_the_limit_at_an_image_and_in_egress_and_recovers_without_it ... ok
+test real::the_file_adapters_pass_on_every_error_of_dev_full ... ok
+test real::the_limit_for_egress_lies_inside_one_push_a_record_or_more_from_either_end ... ok
+test scale_long_the_suite_passes ... ignored, scale long
+test scale_release_the_suite_passes ... ignored, scale release
+test starts::a_fresh_whose_directory_sync_failed_lets_a_power_cut_before_the_second_commit_bring_back_an_old_image ... FAILED
+test starts::a_run_after_a_fresh_that_synced_the_directory_survives_a_power_cut_after_every_call ... FAILED
+test starts::a_run_after_a_start_whose_directory_sync_failed_survives_a_power_cut_after_every_call has been running for over 60 seconds
+test one_case_can_be_run_by_its_id_and_an_unknown_one_is_a_usage_error ... ok
+test starts::a_run_that_keeps_the_names_of_the_failed_start_loses_its_sinks_to_a_power_cut_after_its_last_call has been running for over 60 seconds
+test starts::a_run_that_keeps_the_names_of_the_failed_start_loses_its_sinks_to_a_power_cut_after_its_last_call ... ok
+test starts::after_any_three_starts_that_failed_were_killed_or_lost_power_created_sinks_survive_a_power_cut ... ok
+test starts::sinks_that_are_only_created_when_missing_are_lost_after_one_failed_start_however_often_the_directory_is_synced ... ok
+test the_design_names_a_defective_subject_for_every_assertion ... ok
+test starts::a_run_after_a_start_whose_directory_sync_failed_survives_a_power_cut_after_every_call ... ok
+test the_report_prints_both_splits_the_cases_with_an_image_and_what_shows_b_072 has been running for over 60 seconds
+test the_suite_passes_at_the_scale_fast_and_makes_every_assertion has been running for over 60 seconds
+test the_suite_passes_at_the_scale_fast_and_makes_every_assertion ... ok
+test the_report_prints_both_splits_the_cases_with_an_image_and_what_shows_b_072 ... ok
+test the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2 ... ok
+test unsynced::a_kill_between_the_rename_and_the_directory_sync_is_healed_by_the_start_of_the_next_run ... ok
+test unsynced::a_loss_at_a_third_cut_at_only_one_cut_at_every_cut_or_with_another_code_is_an_ordinary_failure has been running for over 60 seconds
+test unsynced::a_restart_that_succeeds_without_an_image_and_one_with_wrong_outputs_after_another_cut_turn_the_cases_red has been running for over 60 seconds
+test unsynced::a_restart_that_succeeds_without_an_image_and_one_with_wrong_outputs_after_another_cut_turn_the_cases_red ... ok
+test unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red ... ok
+test unsynced::an_engine_that_makes_the_restored_image_durable_turns_every_case_red_and_the_report_says_so has been running for over 60 seconds
+test unsynced::an_engine_that_makes_the_restored_image_durable_turns_every_case_red_and_the_report_says_so ... ok
+test unsynced::a_loss_at_a_third_cut_at_only_one_cut_at_every_cut_or_with_another_code_is_an_ordinary_failure ... ok
+test unsynced::an_engine_that_only_syncs_the_restored_image_repairs_the_kill_and_neither_failed_sync has been running for over 60 seconds
+test unsynced::an_engine_that_only_syncs_the_restored_image_repairs_the_kill_and_neither_failed_sync ... ok
+test unsynced::every_way_loses_both_images_and_each_case_says_that_it_shows_b_072 has been running for over 60 seconds
+test unsynced::every_way_loses_both_images_and_each_case_says_that_it_shows_b_072 ... ok
+
+failures:
+
+---- starts::a_fresh_whose_directory_sync_failed_lets_a_power_cut_before_the_second_commit_bring_back_an_old_image stdout ----
+
+thread 'starts::a_fresh_whose_directory_sync_failed_lets_a_power_cut_before_the_second_commit_bring_back_an_old_image' (8522) panicked at gym/card-year/tests/proof-errors/starts.rs:137:5:
+23
+
+---- starts::a_run_after_a_fresh_that_synced_the_directory_survives_a_power_cut_after_every_call stdout ----
+
+thread 'starts::a_run_after_a_fresh_that_synced_the_directory_survives_a_power_cut_after_every_call' (8861) panicked at gym/card-year/tests/proof-errors/starts.rs:137:5:
+23
+
+
+failures:
+    starts::a_fresh_whose_directory_sync_failed_lets_a_power_cut_before_the_second_commit_bring_back_an_old_image
+    starts::a_run_after_a_fresh_that_synced_the_directory_survives_a_power_cut_after_every_call
+
+test result: FAILED. 66 passed; 2 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1469.11s
+
