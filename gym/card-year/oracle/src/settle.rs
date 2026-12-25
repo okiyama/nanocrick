@@ -282,8 +282,8 @@ fn credit_payments(t: &mut Table, ledger: u64) {
 }
 
 /// Takes the closed days one after the other: in version 2 the day's due test, in version 3 with the
-/// late fee it brings, then a cycle close when the day is the cycle day of an open account (`rules-design.md` §6.4). An account that has cut all
-/// its `C` statements closes no further cycle.
+/// late fee it brings, then a cycle close when the day is the cycle day of an open account
+/// (`rules-design.md` §6.4). An account that has cut all its `C` statements closes no further cycle.
 // @spec NC-GYM-CARD-RULES-STMT-005, NC-GYM-CARD-RULES-STMT-006, NC-GYM-CARD-RULES-STMT-007, NC-GYM-CARD-RULES-STMT-008, NC-GYM-CARD-RULES-STMT-010
 fn close_days(t: &mut Table, plan: &Plan, a: u64, closed_days: &[ClosedDay], cut_day: u64) {
     let auth = plan.auth(a);
@@ -378,10 +378,13 @@ fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day: 
     t.set_u16(ledger, ledger::CYCLE_PURCHASE_COUNT, 0);
     t.add_u16(ledger, ledger::CYCLES_CLOSED, 1);
 
-    // The late fee of the cycle that closes, already part of the balance.
-    let mut late_fee = 0;
+    // The late fee of the cycle that closes, already part of the balance; 0 below version 3.
+    let late_fee = if plan.late_fees.is_some() {
+        t.u16(ledger, ledger::CYCLE_LATE_FEE)
+    } else {
+        0
+    };
     if plan.late_fees.is_some() {
-        late_fee = t.u16(ledger, ledger::CYCLE_LATE_FEE);
         t.set_u16(slot, statement::LATE_FEE, late_fee);
         t.set_u16(ledger, ledger::CYCLE_LATE_FEE, 0);
     }
