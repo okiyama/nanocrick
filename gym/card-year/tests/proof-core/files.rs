@@ -682,6 +682,8 @@ fn a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to() {
     for out in [
         "run/images/epoch-1.img", "run/images/new", "run/base/epoch-1.img", "run/kill-7-1/epoch-1.img", "run/images/deeper/epoch-1.img", "d/images/epoch-1.img", "l/epoch-1.img",
         "store/images/epoch-1.img", "store/base/new", "store/killed-elsewhere/epoch-1.img", "store/egress.bin", "store/dlq.bin", "hop", "other/images/epoch-1.img",
+        // `store/images/deeper` leads there.
+        "store/deep/epoch-1.img", "store/deep/new",
     ] {
         for by in ["run", "d"] {
             let e = card_year(&cwd, &["export", by, "--out", out]);
@@ -695,7 +697,7 @@ fn a_link_under_a_name_of_a_run_directory_protects_what_it_leads_to() {
         assert_eq!(std::fs::read(store.join(kept).join("epoch-1.img")).unwrap(), b"precious", "{kept}");
     }
     assert_eq!(std::fs::read(store.join("egress.bin")).unwrap(), b"precious");
-    for out in ["store/mine.img", "store/deep/mine.img", "d/mine.img"] {
+    for out in ["store/mine.img", "d/mine.img"] {
         let e = card_year(&cwd, &["export", "run", "--out", out]);
         assert_eq!(e.code, Some(0), "{out}: {e:?}");
     }
@@ -723,8 +725,6 @@ fn a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to() {
         ("../../../../archive/epoch-2.img", "run/kill-7-1/killed/images/epoch-2.img"),
         ("../../archive/whole", "run/images/more"),
         ("../../../archive/epoch-5.img", "run/inner/images/epoch-5.img"),
-        // A link that leads back up is followed to its end and not into it.
-        ("..", "run/kill-7-1/round"),
         // `sub/` is no directory of a run, so a link in it protects nothing.
         ("../../archive/free.img", "run/sub/epoch-1.img"),
     ] {
@@ -738,10 +738,6 @@ fn a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to() {
         refused(out);
     }
     refused("archive/whole/new");
-    // `round` leads to the run directory itself, so it protects all of it but the default target.
-    refused("run/mine.img");
-    let e = card_year(&cwd, &["export", "run"]);
-    assert_eq!(e.code, Some(0), "{e:?}");
     // A run directory that neither is DIR nor lies on the path is not looked for.
     for out in ["archive/epoch-5.img", "archive/free.img", "archive/mine.img"] {
         let e = card_year(&cwd, &["export", "run", "--out", out]);
@@ -749,6 +745,187 @@ fn a_link_inside_a_directory_of_a_run_directory_protects_what_it_leads_to() {
     }
     for f in &kept[..4] {
         assert_eq!(std::fs::read(cwd.join(f)).unwrap(), b"precious", "{f}");
+    }
+    // `round` leads to the run directory itself, so all of it is reached, and what the links in it lead to.
+    symlink("..", cwd.join("run/kill-7-1/round")).unwrap();
+    for out in ["run/mine.img", "run/export.bin", "run/sub/new", "archive/epoch-1.img", "archive/epoch-5.img", "archive/free.img"] {
+        refused(out);
+    }
+    for args in [&["export", "run"][..], &["export", "run", "--out", "archive/mine.img"]] {
+        let e = card_year(&cwd, args);
+        assert_eq!(e.code, Some(0), "{args:?}: {e:?}");
+    }
+}
+
+/// Every name below a directory with what it is: the text of a link, the bytes of a file, nothing for a directory. Locks are left out.
+fn entries(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut all = Vec::new();
+    let mut directories = vec![dir.to_path_buf()];
+    while let Some(at) = directories.pop() {
+        for name in names(&at).into_iter().filter(|name| name != "command.lock") {
+            let path = at.join(name);
+            let kind = path.symlink_metadata().unwrap().file_type();
+            let held = if kind.is_symlink() {
+                path.read_link().unwrap().into_os_string().into_encoded_bytes()
+            } else if kind.is_dir() {
+                directories.push(path.clone());
+                Vec::new()
+            } else {
+                std::fs::read(&path).unwrap()
+            };
+            all.push((path, held));
+        }
+    }
+    all.sort();
+    all
+}
+
+/// A new directory with the run `dir` in it, the last recorded image of which is `plain_image(4)`, these files, each `precious`, and
+/// these links, each as (text, name).
+fn linked(name: &str, dir: &str, files: &[&str], links: &[(&str, &str)]) -> PathBuf {
+    let cwd = scratch(name);
+    std::fs::create_dir_all(cwd.join(dir)).unwrap();
+    std::fs::write(cwd.join(dir).join("sp.a"), plain_image(4)).unwrap();
+    record(&cwd.join(dir), &[&plain_image(4)]);
+    for file in files {
+        std::fs::create_dir_all(cwd.join(file).parent().unwrap()).unwrap();
+        std::fs::write(cwd.join(file), b"precious").unwrap();
+    }
+    for (to, link) in links {
+        std::fs::create_dir_all(cwd.join(link).parent().unwrap()).unwrap();
+        std::os::unix::fs::symlink(to, cwd.join(link)).unwrap();
+    }
+    cwd
+}
+
+// Links and directories may take turns on the way to a file that the run is read through.
+// @spec NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
+#[test]
+fn export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_any_order() {
+    // (what, DIR, files, links, refused, written)
+    type Row<'a> = (&'a str, &'a str, &'a [&'a str], &'a [(&'a str, &'a str)], &'a [&'a str], &'a [&'a str]);
+    let rows: [Row; 9] = [
+        (
+            "a link in the linked images",
+            "run",
+            &["cold/epoch-1.img"],
+            &[("../archive/images", "run/images"), ("../../cold/epoch-1.img", "archive/images/epoch-1.img")],
+            &["cold/epoch-1.img", "archive/images/epoch-1.img", "archive/images/new"],
+            &["cold/mine.img", "archive/mine.img"],
+        ),
+        (
+            "a link in a linked directory inside the images",
+            "run",
+            &["cold/epoch-1.img"],
+            &[("../../archive/more", "run/images/more"), ("../../cold/epoch-1.img", "archive/more/epoch-1.img")],
+            &["cold/epoch-1.img", "archive/more/epoch-1.img"],
+            &["cold/mine.img"],
+        ),
+        (
+            "directory, link, directory, link, directory, link",
+            "run",
+            &["cold/epoch-1.img"],
+            &[("../../a", "run/kill-7-1/killed"), ("../../b", "a/deep/images"), ("../../cold/epoch-1.img", "b/deep/epoch-1.img")],
+            &["cold/epoch-1.img", "b/deep/new"],
+            &["cold/mine.img"],
+        ),
+        (
+            "a linked directory on the way of a link",
+            "run",
+            &["archive/epoch-1.img"],
+            &[("../../hop/epoch-1.img", "run/images/epoch-1.img"), ("archive", "hop")],
+            &["hop", "archive/epoch-1.img", "hop/epoch-1.img"],
+            &["archive/mine.img"],
+        ),
+        ("the link that DIR is given by", "link", &[], &[], &["link", "store/egress.bin"], &["store/mine.img"]),
+        (
+            "a run that only a link on the path passes",
+            "run",
+            &["other/ingress.manifest", "store/epoch-1.img"],
+            &[("../store", "other/images"), ("other/images", "l")],
+            &["l/epoch-1.img", "l/new"],
+            &["other/mine.img"],
+        ),
+        (
+            "a link from the run around DIR into DIR",
+            "outer/kill-7-1/killed",
+            &["outer/ingress.manifest", "outer/kill-7-1/killed/kept.img"],
+            &[("../kill-7-1/killed/kept.img", "outer/images/epoch-1.img")],
+            &["outer/kill-7-1/killed/kept.img", "outer/kill-7-1/new"],
+            &["outer/kill-7-1/killed/mine.img", "outer/kill-7-1/killed/export.bin"],
+        ),
+        (
+            "a link out of DIR into the run around it",
+            "outer/kill-7-1/killed",
+            &["outer/ingress.manifest", "outer/images/epoch-1.img"],
+            &[("../../images", "outer/kill-7-1/killed/sub")],
+            &["outer/kill-7-1/killed/sub/epoch-1.img"],
+            &["outer/kill-7-1/killed/mine.img"],
+        ),
+        (
+            "links in a ring",
+            "run",
+            &["a/epoch-1.img"],
+            &[("../../a", "run/images/a"), ("../b", "a/b"), ("../a", "b/a"), ("self", "run/images/self"), ("../../b/nowhere", "run/images/none")],
+            &["a/epoch-1.img", "b/nowhere", "b/new"],
+            &["mine.img"],
+        ),
+    ];
+    for (what, dir, files, links, refused, written) in rows {
+        let cwd = if dir == "link" {
+            let cwd = linked("export-reached", "store", files, links);
+            std::os::unix::fs::symlink("store", cwd.join("link")).unwrap();
+            cwd
+        } else {
+            linked("export-reached", dir, files, links)
+        };
+        let before = entries(&cwd);
+        for out in refused {
+            let e = card_year(&cwd, &["export", dir, "--out", out]);
+            assert_eq!(e.code, Some(64), "{what}, {out}: {e:?}");
+            assert!(entries(&cwd) == before, "{what}, {out}");
+        }
+        for out in written {
+            let e = card_year(&cwd, &["export", dir, "--out", out]);
+            assert_eq!(e.code, Some(0), "{what}, {out}: {e:?}");
+        }
+    }
+}
+
+// The user root reads everything, so under root the command runs as another user, who must be able to reach the target directory.
+// @spec NC-GYM-CARD-PROOF-1140
+#[test]
+fn export_ends_with_an_error_where_it_cannot_read_what_a_run_reaches() {
+    use std::os::unix::{fs::MetadataExt, fs::PermissionsExt, process::CommandExt};
+    let mode = |path: &Path, mode| std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+    // (the unreadable directory, its mode: it cannot be listed, or the names in it cannot be looked up)
+    for (closed, bits) in [("run/images", 0o311), ("run/images", 0o644), ("run/kill-7-1/killed", 0o311), ("cold", 0o311), ("run", 0o333)] {
+        let cwd = linked("export-unreadable", "run", &["archive/epoch-1.img", "cold/x"], &[("../../archive/epoch-1.img", "run/images/epoch-1.img"), ("../../cold", "run/images/more")]);
+        std::fs::create_dir_all(cwd.join("run/kill-7-1/killed")).unwrap();
+        for open in ["", "run", "archive", "run/images", "run/kill-7-1"] {
+            mode(&cwd.join(open), 0o777);
+        }
+        let before = entries(&cwd);
+        mode(&cwd.join(closed), bits);
+        let export = |args: &[&str]| {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_card-year"));
+            command.args(args).current_dir(&cwd);
+            if cwd.metadata().unwrap().uid() == 0 {
+                command.uid(65_534).gid(65_534);
+            }
+            finish(&mut command)
+        };
+        let new = export(&["export", "run", "--out", "archive/mine.img"]);
+        let kept = export(&["export", "run", "--out", "archive/epoch-1.img"]);
+        let own = export(&["export", "run", "--out", "run/egress.bin"]);
+        mode(&cwd.join(closed), 0o777);
+        assert!(new.code == Some(74) && new.err.contains("NC-E-IO") && new.err.contains(closed), "{closed} {bits:o}: {new:?}");
+        assert!(matches!(kept.code, Some(64 | 74)), "{closed} {bits:o}: {kept:?}");
+        assert_eq!(own.code, Some(64), "{closed} {bits:o}: a name that is reached for certain: {own:?}");
+        assert!(entries(&cwd) == before && !cwd.join("run/command.lock").exists(), "{closed} {bits:o}");
+        // `export` without `--out` makes no search.
+        let e = export(&["export", "run"]);
+        assert_eq!(e.code, Some(0), "{closed} {bits:o}: {e:?}");
     }
 }
 
