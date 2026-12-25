@@ -14,6 +14,7 @@ Every example is a run of its own. Unless it says otherwise:
 - Account 0 is opened at 2027-12-31T23:00 with limit 1,000,000 and cycle day 10. Its cycles close with the TICKs at 11 January 00:00 and 11 February 00:00, and its due days are the 5th. Account 1 is not opened.
 - A *request* `n` of `x` cents is an `AUTH_DECIDE` and after it an `AUTH_RECORD`, both at the given time, with the account's own issuer, merchant 7 and category 5411. A *leg* `n` is an `AUTH_DECIDE` alone. All requests are for 1,000 cents and account 0 unless another amount or account is given.
 - A record stamped at a full hour stands after the TICK of that hour, and after its CHECKPOINT.
+- Where two examples or two runs are compared, the records they share have the same 128 bytes in both, `sequence_id` included: a record more or less does not number the others anew. No other value here depends on the `sequence_id` of a data record.
 - All times are of the year 2028, and all records are accepted unless the example says so.
 
 "Claimed" is the triple `request_limit, cycle_requests, limit_next` (bytes 40, 42 and 44 of the AUTH slot). "Log" is `decision_log` directly before the TICK that ends the window, entry 0 rightmost. "OTB" is `open_to_buy` after that TICK. "Responses" are those of the requests in ascending number, after it.
@@ -37,6 +38,10 @@ Account 0, except L6. The TICK is the one at 11:00 on 12 January, except where a
 | **L11**, beyond the log | `LIMIT_SET` 5 at 09:00; request 16 at 10:05; request 0 at 10:06 | `0x5` | 5, 1, 17 | 5, then 15 for 1 to 16 | 1,000,000 | 0 |
 | **L12**, limit and log full at once | `LIMIT_SET` 16 at 09:00; requests 0 to 17, one a minute from 10:05 | `0x1111111111111111` | 16, 16, 18 | 1 for 0 to 15, 15 for 16 and 17 | 984,000 | 16 |
 | **L13**, the greatest limit | `LIMIT_SET` 65,535 at 09:00; requests 0, 1, 2 as in L1 | `0x111` | 65,535, 3, 3 | 1, 1, 1 | 997,000 | 3 |
+| **L26**, repeated after the window closed and the limit was set | request 0 at 09:05; `LIMIT_SET` 1 at 10:10; leg 0 at 10:20; request 1 at 10:30 | `0x5` | 1, 1, 2 | 1, 5 | 999,000 | 1 |
+| **L27**, a limit used up by repeated legs | requests 0 to 3 at 08:05 to 08:08; `LIMIT_SET` 3 at 09:00; legs 1, 2, 3 at 10:05, 10:06, 10:07; request 4 at 10:08 | `0x5` | 3, 3, 5 | 1, 1, 1, 1, 5 | 996,000 | 4 |
+| **L29**, overtaken, after the window closed | `LIMIT_SET` 5 at 09:00; request 1 at 10:05; request 0 at 11:05; TICK 12:00 | `0x0` | 5, 1, 2 | 15, 1 | 999,000 | 1 |
+| **L30**, beyond the log, and the next window | `LIMIT_SET` 1 at 09:00; leg 16 at 10:05; request 17 at 10:06; request 18 at 11:05; TICK 12:00 | `0x5` | 1, 1, 19 | 15 for 0 to 17, then 5 | 1,000,000 | 0 |
 
 - L1: approvals 0 and 1 are `OPEN` with `hold` 1,000 each, approval 2 is `DECLINED` with `hold` 0. LEDGER 3 has `confirmed_holds` 2,000.
 - L4: request 1 exceeds the open-to-buy as well and gets 5, not 2. Request 2 has the wrong issuer and gets 4, not 5.
@@ -44,6 +49,10 @@ Account 0, except L6. The TICK is the one at 11:00 on 12 January, except where a
 - L10: the repeated leg finds `limit_next = 0` and counts. It has no other effect, and request 1 finds the limit used up.
 - L11: approval 16 has its `AUTH_RECORD` and is `DECLINED` with response 15; approvals 1 to 15 stay `PENDING`.
 - L12: request 16 is refused by the limit and lies beyond the log. No code is taken for it, so its response is 15 and not 5.
+- L26: `window_base` is 1 when leg 0 is repeated, so the leg gets no decision. The limit test is made all the same (`AUTH-059`), finds `limit_next = 0` and counts: claimed 1, 1, 1 after the leg. A program that skips the test below `window_base` has 1, 0, 0 there and approves request 1. After request 1 both have 1, 1, 2, so the claimed bytes at the TICK do not tell them apart; the response does.
+- L27: request 4 is the account's first new request since the limit was set. Repeated in the order 3, 2, 1, the legs would leave claimed 3, 1, 4, and request 4 would be approved.
+- L29: request 0 is below `window_base`, 2, when its leg arrives, so it gets no code. In L8, inside one window, it gets 5.
+- L30: leg 16 is counted although no decision is taken on it. Request 18, entry 0 of the next window, is the first one with a code.
 
 **L14, repeated in later windows.** `LIMIT_SET` 2 at 12 Jan 09:00; request 0 at 12 Jan 10:05; leg 0 at 12 Jan 12:05 and again at 15 Jan 12:05; request 1 at 16 Jan 10:07. After the TICK at 16 Jan 11:00: claimed 2, 2, 2; `open_to_buy` 998,000; both approved; 2 egress records.
 
@@ -62,6 +71,8 @@ Account 0, except L6. The TICK is the one at 11:00 on 12 January, except where a
 | 11 Jan 01:00 | 2, 1, 4 | 997,000 | 1, 1, 5, 1 |
 
 **L18, one second before and after the close.** `LIMIT_SET` 1 at 5 Jan 09:00; request 0 at 10 Jan 23:59:59; request 1 at 11 Jan 00:00:01. Both are approved. Claimed after the TICK at 11 Jan 00:00: 1, 0, 1. After that at 01:00: 1, 1, 2, `open_to_buy` 998,000.
+
+**L28, a timestamp of the next cycle.** `LIMIT_SET` 1 at 5 Jan 09:00; request 0, stamped 11 Jan 00:00:05, stands after the TICK at 10 Jan 23:00 and before that at 11 Jan 00:00; request 1 at 11 Jan 00:10. Request 0 belongs to the cycle that this TICK closes, by its position. Both are approved. After the TICK at 01:00: claimed 1, 1, 2, `open_to_buy` 998,000, 2 egress records. A count by timestamp would refuse request 1.
 
 **L19, two cycle closes in one step.** No TICK or CHECKPOINT stands after the TICK at 10 Jan 21:00 and before that at 12 Feb 00:00. `LIMIT_SET` 2 at 5 Jan 09:00; request 0 at 10 Jan 21:05; request 1 at 11 Feb 21:05; request 2 at 12 Feb 00:10. Directly before the TICK at 12 Feb 00:00: log `0x11`, claimed 2, 2, 2, since both requests stand in one window. That TICK cuts two statements, both with `cut_day` 21,226 and `due_day` 21,248, and closing days 21,193 and 21,224. Claimed after it: 2, 0, 2. After the TICK at 01:00: 2, 1, 3, `open_to_buy` 997,000. All three requests are approved.
 
@@ -172,13 +183,13 @@ The decision was taken under version 3 and is settled under version 4. The last 
 | 40, before the kill | 3, 2, 2 | 998,000 |
 | 41, after it | 3, 3, 4 | 997,000 |
 
-Request 2 is approved and request 3 gets code 5. Egress holds 3 records. SHA-256 at epoch 61: `cd6650c3bdf1b4c01b66c1d1970a19a4d7de875f8d7f8ed8a85f24437823c769`. A program that refuses everything after a restart fails here and passes W6.
+Request 2 is approved and request 3 gets code 5. Egress holds 3 records. SHA-256 at epoch 61: `cd6650c3bdf1b4c01b66c1d1970a19a4d7de875f8d7f8ed8a85f24437823c769`. A program that refuses every request after a restart until the account's cycle closes fails here and passes W6. One that refuses for good fails W6 too, at request 5.
 
-**W8, a malformed `LIMIT_SET` before `E`.** `Y` with a `LIMIT_SET` of value 0 for account 0 at 20 Jan 09:00. It is dead-lettered with reason 11 and index 0 under either version, so epoch 38 is still early. The throughout run and the run changed at 38 have equal tables, those of W1, and equal outputs, with one dead letter. A program asked for this change refuses it all the same (`SWITCH-011`).
+**W8, a malformed `LIMIT_SET` before `E`.** `Y` with a `LIMIT_SET` of value 0 for account 0 at 20 Jan 09:00. It is dead-lettered with reason 11 and index 0 under either version, so epoch 38 is still early, but it is not offered. The throughout run and the run changed at 38 have equal tables, those of W1, and equal outputs, with one dead letter. The changed run is assembled without the refusal of `SWITCH-011`; a program asked for this change refuses it.
 
 ### 5.3 Before and after: runs that must differ from W1
 
-They are assembled without the refusals of `SWITCH-009` to `SWITCH-011`, or with a planted defect.
+They are the runs N1 (W9), N4 (W10), N2 (W11), N5 (W12) and N3 (W13) of `SWITCH-030` to `SWITCH-034`, assembled without the refusals of `SWITCH-009` to `SWITCH-011` or with a planted defect. Their values follow from the lines when each life is read by itself: it applies the lines of its own version to the table it begins with. For W12 this means that version 3 leaves bytes 40 to 47 as they stand (`AUTH-048`, `SETTLE-057`), although no run of version 3 alone has such a table. N2 is a changed run; W11 is made with `R = 4` from the start, which by `SWITCH-003` has the same tables.
 
 | Id | Run | First table that differs | What it holds | Request 4 | Egress records | SHA-256 at epoch 61 |
 |---|---|---|---|---|---|---|
@@ -191,8 +202,77 @@ They are assembled without the refusals of `SWITCH-009` to `SWITCH-011`, or with
 - W11 with the kill at epoch 42 instead equals W1: the cycle has just closed, and the count is 0 in the image. That kill tests nothing.
 - W11 without a kill equals W1 as well. A changed run without a kill after the limit is set does not find this defect.
 
-**W14, a request for a change that is refused.** For the stream `Y`, a program is asked to apply `R = 3` up to epoch 39; up to epoch 62, which the stream does not have; and without a barrier. It refuses each time, applies no record and changes no file.
+**W14, requests for a change that are refused.** A program is asked to apply version 3 to a version 4 stream. When it refuses, it applies no record and changes no file.
+
+| Stream | Asked for | Answer |
+|---|---|---|
+| `Y` | up to epoch 39 | refused, `SWITCH-011` |
+| `Y` | up to epoch 62, which the stream does not have | refused, `SWITCH-010` |
+| `Y` | no barrier | refused, `SWITCH-009` |
+| `Y` followed by a CHECKPOINT 62 after the END_OF_STREAM | up to epoch 62 | refused, `SWITCH-010` |
+| `Y` with a `LIMIT_SET` at 20 Jan 09:00 that fails its CRC check | up to epoch 38 | refused, `SWITCH-011` |
+| the same | up to epoch 20 | done |
+| `Y`, of which the run has committed epoch 38 | up to epoch 37 | refused, `SWITCH-038` |
+| the same | up to epoch 38 | done, no record is applied |
+| `Y` | version 2, up to epoch 38 | refused, `SWITCH-037` |
 
 ### 5.4 A limit that never bites
 
 **W15.** `Y` with the value 65,535 in its `LIMIT_SET`, with `R = 4`, against `Y` without the `LIMIT_SET`, with `R = 3`. All six requests are approved in both, and the outputs are equal. At epoch 61 the tables differ in bytes 40 to 45 of AUTH 1 alone: 65,535, 1, 6 against zeros. Both have `open_to_buy` 343,000 and `confirmed_holds` 4,000 on LEDGER 3.
+
+### 5.5 A stream with every case
+
+**W16.** The stream `Z` has every case `SWITCH-014` to `SWITCH-024` ask for. It differs from the setup of §1 in this: `DAYS = 91`, so `C = 3`, `slot_count = 75`, STATEMENT slots 5 to 7 and 8 to 10, APPROVAL `11 + n` and `43 + n`; TICKs stand at 00:00 and 12:00 only; account 1 is opened like account 0, with cycle day 20; and one more CHECKPOINT stands at 30 Jan 10:10. That one is epoch 31, and those from 31 January on are one higher. It has 306 records and 93 epochs.
+
+| Time | Record |
+|---|---|
+| 5 Jan 09:30, 15:15 | request 0 of 600,000; its `CLEARING` for 600,000 |
+| 30 Jan 10:05 | request 1 of 50,000 |
+| 10 Feb 15:00 | `CLEARING` of 50,000 for request 1 |
+| 20 Feb 10:05 | request 2 |
+| 21 Feb 09:00 | `LIMIT_SET` 3 |
+| 21 Feb 10:05, 10:06 | requests 3 and 4 |
+| 22 Feb 10:05, 10:06 | requests 5 and 6 |
+| 23 Feb 10:05 to 10:08 | account 1: requests 0 to 3 |
+| 12 Mar 10:05 | request 7 |
+
+Request 6 gets code 5, every other request code 1; egress holds 11 records and there are no dead letters. The epochs 1 to 53 are offered. The last, 53, is the CHECKPOINT of 21 Feb 00:00.
+
+| Epoch | AUTH 1 | LEDGER 3 | SHA-256 of the throughout run |
+|---|---|---|---|
+| 31 | `open_to_buy` 400,000, `holds_window` 50,000, claimed 0, 0, 0 | `posted_balance` 600,000, `confirmed_holds` 0 | `115c0cdb29ce27539d0b1d4e069e3b9659e81bd08bda2b2f65716a1e74b35c5b` |
+| 38 | `open_to_buy` 347,000, claimed 0, 0, 0 | `posted_balance` 603,000, `confirmed_holds` 50,000, `past_due` 1, `cycle_late_fee` 3,000 | `47d618330559dfc7810df261151da3c69d75588d610e093cb9d2eec78801bf12` |
+| 53 | `open_to_buy` 346,000, claimed 0, 0, 0 | `posted_balance` 653,000, `confirmed_holds` 1,000, `cycles_closed` 2 | `8830dc3860e063e13c6068de2ee32d5378b097241ca0b062cc31865e7703f4a3` |
+| 54 | `open_to_buy` 344,000, claimed 3, 2, 5 | `confirmed_holds` 3,000, the rest the same | `213ca06243ee6eecc5d9cbc6d33d6d23db4cfae177f1fe7c88dc02e5390bb26e` |
+| 55 | `open_to_buy` 343,000, claimed 3, 3, 7 | `confirmed_holds` 4,000, the rest the same | `ac9d03f6930e629e6f663f5b4325e4603889295e6ab20b5980b528ea18923859` |
+| 72 | `open_to_buy` 338,900, claimed 3, 0, 7 | `posted_balance` 657,100, `cycles_closed` 3 | `8c7b605b1ed66da50c744460f06607560db5abeefb4088c4c0c9bfef7be039b8` |
+| 93 | `open_to_buy` 337,900, claimed 3, 1, 8 | `posted_balance` 657,100, `confirmed_holds` 5,000 | `50ff99e98387b33a4195954db080120dbc1daf10029496d7717e3e3f3809fcce` |
+
+| Line | Where `Z` has the case |
+|---|---|
+| `SWITCH-015` | `E = 31`, request 1 decided and not settled |
+| `SWITCH-016` | `E` from 32 to 42, the hold of request 1 |
+| `SWITCH-019` | `E` from 38 to 42; the TICK at 11 Feb 00:00 cuts STATEMENT 6 with `late_fee` 3,000 |
+| `SWITCH-020` | `E` from 43 to 53; the TICK at 6 Mar 00:00 charges 4,100, and would charge 3,000 if STATEMENT 6 had lost its `late_fee` |
+| `SWITCH-014`, `SWITCH-021` | a kill after the commit of epoch 54: count 2 of 3 in the image. Request 5 is approved as the last one, request 6 refused |
+| `SWITCH-022` | request 6, the close at 11 Mar 00:00, request 7 |
+| `SWITCH-023` | request 2 stands before the `LIMIT_SET`. Request 5 is approved after three others in its cycle |
+| `SWITCH-024` | account 1, request 3, after three others in its cycle; the smallest limit is 3 |
+
+**W17, comparisons over `Z` that have not passed.** The complete comparison passes: a changed run for each `E` from 1 to 53; kills in the first part, in the commit of epoch 53, while the second part restores it, and after epoch 54; a run with version 3 to epoch 3, 4 to 6, 3 to 53 and 4 after it; and N1 to N5. Each row below changes one thing.
+
+| Changed | Result | By |
+|---|---|---|
+| The first parts apply version 4, and their records say so | failed | `SWITCH-028` |
+| The first parts apply version 4, and their records say 3, in N4 too | failed | `SWITCH-029`: no dead letter |
+| The same in the changed runs only, with another program than N4 | failed | `SWITCH-029`: two programs |
+| The second parts begin again at position 0 with an empty table | failed | `SWITCH-028` |
+| One of N1 to N5 is not made | incomplete | `SWITCH-017` |
+| N2 has no kill | failed | `SWITCH-031` |
+| No run back and forth | incomplete | `SWITCH-027` |
+| One of the four kills is left out | incomplete | `SWITCH-026`, or `SWITCH-014` and `-021` |
+| No change at one of the epochs 1 to 53 | incomplete | `SWITCH-025` |
+| The records of one case are left out of `Z` | incomplete or failed | the line of the case |
+| The change loses the holds, the decision log, `past_due`, the fee of the cycle, or the late fees on statements | failed | `SWITCH-040` |
+| The count is kept in memory, or a restart uses every limit up until the cycle closes | failed | `SWITCH-040`, at the kill after epoch 54 |
+| The count is never reset, requests before the limit count, or the limit holds for all accounts | failed | `SWITCH-013` |

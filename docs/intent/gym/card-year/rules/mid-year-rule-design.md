@@ -27,8 +27,10 @@ The numbers this area takes from supplies shared with other areas are the next f
 | Within the limit, refused by the limit | The two results of the limit test (§4.2) |
 | Claimed bytes | Bytes 40 to 45 of every AUTH slot |
 | Early barrier | A barrier before which no `LIMIT_SET` stands that version 4 accepts. In a stream without one, every barrier is early |
+| Offered barrier | A barrier before which no record stands whose status byte is `0x01` and whose kind is 6, whatever becomes of it. Every offered barrier is early; an early one is not offered when a `LIMIT_SET` that fails a check stands before it |
+| Life | One process, from its start or resumption until it stops or is killed. It applies one version |
 | Throughout run | A run with `R = 4` from the first record |
-| Changed run | A run that applies the records up to and including one barrier `E` with `R = 3`, and the records after it with `R = 4` to the table committed at `E`. All other run parameters, `RUN_TAG` included, are the same in both parts, and the second part continues the outputs and the count of CHECKPOINTs of the first |
+| Changed run | A run that applies the records up to and including one barrier `E` with `R = 3`, and the records after it with `R = 4` to the table committed at `E`. All other run parameters, `RUN_TAG` included, are the same in both parts, and the second part continues the outputs of the first and its last accepted epoch |
 
 ## 2. Record: `LIMIT_SET`
 
@@ -97,8 +99,8 @@ Code 5 goes into the decision log like the other codes. The request is not emitt
 
 - **A request counts whatever becomes of it.** One that is within the limit and then declined for its route, its account or its amount has used one of the account's requests. So has one beyond the sixteen entries of the decision log, whose response is `UNLOGGED`.
 - **An overtaken request is refused.** Of the requests 1 and 0, in this order, 0 gets code 5 whatever is left of the limit. Reversing the order of legs therefore cannot evade the limit. Without a limit, 0 would be decided on its amount.
-- **A repeated leg has no second effect.** The test refuses it, and the case it then meets in §5.2 writes nothing: its log entry is taken, or its number is below `window_base`.
-- **One exception, at the start.** `limit_next` is 0 when the limit is set. The first leg after that counts whatever its number, also when it repeats a request decided before the limit. It then uses up one request and has no other effect. The claimed bytes cannot show what was decided before them.
+- **A leg repeated after it was tested has no second effect.** The test refuses it, and the case it then meets in §5.2 writes nothing: its log entry is taken, or its number is below `window_base`.
+- **A request decided before the limit counts when its leg is repeated after it.** `limit_next` is 0 when the limit is set, and the claimed bytes cannot show what was decided before them. Each repeated leg whose number is not below `limit_next` uses up one request and has no other effect. Legs 1, 2 and 3, repeated in this order after a limit of 3 was set, use it up, and the account's next new request is refused (example L27). Repeated in descending order, only the first of them counts.
 - **Numbers left out are not counted.** After request 3 alone, `cycle_requests` is 1 and `limit_next` 4.
 
 ## 5. Settlement
@@ -121,30 +123,32 @@ The limit, the count and the refusals stand on no statement.
 | V27 | `cycle_requests <= request_limit`, `cycle_requests <= limit_next` and `limit_next <= window_next` | one table |
 | V28 | Where `approval(a, n).response` is 5, and where log entry `n − window_base` of account `a` is 5: the account is limited, its `status` is 1, and `n < limit_next` | one table |
 | V29 | From any barrier to any later one: a `request_limit` that is not 0 does not change; `limit_next` does not fall; and `cycle_requests` does not fall while the account's `cycles_closed` is the same | two tables |
-| V30 | `limit_next` and `cycle_requests` are what the account's legs give (below) | one table and the ingress before the barrier |
+| V30 | `request_limit`, `limit_next` and `cycle_requests` are what the account's records give (below) | one table and the ingress before the barrier |
 
-All five hold at every barrier of every stream with `R >= 4`. Below that they are neither evaluated nor named, and a byte other than 0 among the claimed bytes violates V13 alone. At `R >= 4` V13 covers bytes 6 to 7, 32 to 39 and 46 to 63 of AUTH.
+All five hold at every barrier of every stream with `R >= 4`, V30 also in a changed run. A table that a life with `R = 3` committed is judged as one of version 3, also in a run whose stream says 4: a claimed byte that is not 0 at `E` would satisfy V26 to V28 and violates V13. Below version 4 they are neither evaluated nor named, and a byte other than 0 among the claimed bytes violates V13 alone. At `R >= 4` V13 covers bytes 6 to 7, 32 to 39 and 46 to 63 of AUTH.
 
-**V30 in full.** Take the accepted `AUTH_DECIDE` records of account `a` that stand after its first accepted `LIMIT_SET` and before the barrier. `limit_next` is one more than the greatest request number among them, or 0 when there are none. Call one of them *counting* when its number is greater than that of every one of them before it. `cycle_requests` is the lesser of `request_limit` and the number of counting ones after the last step that closed a cycle of the account, or of all counting ones when no step has. That step is the first effective TICK on the day `cut_day` of the account's last statement.
+**V30 in full.** Take the accepted `AUTH_DECIDE` records of account `a` that stand after its first accepted `LIMIT_SET` and before the barrier. `request_limit` is the value of that `LIMIT_SET`, or 0 when there is none. `limit_next` is one more than the greatest request number among them, or 0 when there are none. Call one of them *counting* when its number is greater than that of every one of them before it. `cycle_requests` is the lesser of `request_limit` and the number of counting ones after the last step that closed a cycle of the account, or of all counting ones when no step has. That step is the first effective TICK on the day `cut_day` of the account's last statement.
 
 V26 to V29 do not show a count that is too low: a program that forgets the count satisfies V26 to V28, and V29 only sees a fall between two tables. V30 does show it, and so does the oracle.
 
 ## 7. The Claim
 
-**R4.** *A savepoint committed under version 3 at an early barrier can be continued under version 4, which keeps state of its own in bytes no earlier rule uses, and without any conversion. The table at every barrier, the whole of egress and the whole of the dead letters are those of the throughout run, whichever early barrier was chosen, and also when either part is killed and resumed.*
+**R4.** *A savepoint committed at an early barrier by a program that applied version 3, in a run whose manifest names version 4, can be continued under version 4, which keeps state of its own in bytes no earlier rule uses, and without any conversion. The table at every barrier, the whole of egress and the whole of the dead letters are those of the throughout run, whichever early barrier was chosen, and also when either part is killed and resumed.*
 
 ### 7.1 Why the rules give it
 
 1. **Before the first accepted `LIMIT_SET`, versions 3 and 4 have the same outcome.** Both dead-letter every other record of kind 6 alike. `request_limit` is 0 in every AUTH slot, so the limit test writes nothing and refuses nothing, and test 3 of §4.3 always passes. A cycle close writes 0 over 0. Hence the table at an early barrier is the same under both, and its claimed bytes are zero.
-2. **What follows a barrier depends on the table committed there, the run parameters, the records after it and the last accepted epoch, and on nothing else.** The version is not in the table.
+2. **What follows a barrier depends on the table committed there, the run parameters, the records after it and the last accepted epoch, and on nothing else.** The version is not in the table. The run tag is: a savepoint of a run whose manifest says 3 carries another tag and is refused (§11, question 3).
 3. So the second part of a changed run starts from the table the throughout run has at `E`, and applies the same records under the same rules.
 
-The equality is therefore a fact about the rules. A run that lacks it shows a fault in a program or in the engine, never a peculiarity of the stream. It follows as well that the equality says nothing about whether the limit rule is right: two runs with the same wrong rule are equal. Only a comparison with an independent model shows that.
+The first point has a price. No byte of a table or of an output shows which version a first part applied, so a "changed run" that never applied version 3 passes every comparison of bytes. That version 3 ran has to be shown in another way (§8.1).
+
+The equality is a fact about the rules. A run that lacks it shows a fault in a program or in the engine, never a peculiarity of the stream. It follows as well that the equality says nothing about whether the limit rule is right: two runs with the same wrong rule are equal. Only a comparison with an independent model shows that.
 
 ### 7.2 What the claim does not say
 
 - **Not that nobody had foreseen the rule.** Version 4 is written down before the year begins, and one program may contain both versions. A first part written by a program that cannot know version 4 is a stronger claim, which this document does not make.
-- **Not that a rule can be taken away.** After an accepted `LIMIT_SET`, going back to version 3 is outside the rules. The engine does not notice it: version 3 leaves the claimed bytes as they stand and enforces no limit (example W9).
+- **Not that a rule can be taken away.** After an accepted `LIMIT_SET`, going back to version 3 is outside the rules. The engine does not notice it: version 3 leaves the claimed bytes as they stand and enforces no limit (example W12).
 - **Not that bytes can change their meaning,** or that the number or the kinds of slots can change.
 - **Not that the old rules stay untouched.** The limit adds a test to the credit decision, a kind to the application checks and a reset to the cycle close. What needs no migration is the state.
 - **Not that history can be made up.** A count starts at 0 when the limit is set.
@@ -158,9 +162,11 @@ Any one of these, on any stream, with `E` early and nothing masked:
 | X1 | A byte of a table, at any barrier after `E`, differs between the changed and the throughout run | the state was not carried whole, or the second part read something that is not in the table |
 | X2 | A byte of egress or of the dead letters differs | a decision depended on where the change took place |
 | X3 | A claimed byte is not 0 in the image at `E` | the bytes were not free |
-| X4 | The change is refused, or needs a step that converts the image | "without any conversion" |
+| X4 | The change is refused at an offered barrier, or needs a step that converts the image | "without any conversion" |
 | X5 | Two early barriers give different results | the same as X1 and X2, without a throughout run |
 | X6 | A kill in either part, followed by a resume under that part's version, changes a byte | state of the rule lives outside the table |
+
+A refusal at an early barrier that is not offered is no observation against R4. The program declines to judge the record of kind 6 (§8.3), and the change at that barrier can still be made without the refusal (example W8).
 
 A difference between the throughout run and the oracle does not refute R4. It refutes the limit rule as built, or the text of §2 to §5, and has to be settled first: until then R4 is shown for a rule nobody has checked.
 
@@ -168,55 +174,65 @@ A difference between the throughout run and the oracle does not refute R4. It re
 
 ### 8.1 Runs
 
-| Id | Run | Compared with | Must be |
-|---|---|---|---|
-| T0 | The throughout run | the oracle, at every barrier, and both outputs | equal |
-| T1 | A changed run for each `E` tried | T0: every barrier, both outputs, the digest | equal |
-| T2 | T1 under a schedule of kills: before `E`; in the commit of `E`; while the second part restores; after the limit is set and before the next cycle close | T0 | equal |
-| T3 | A run that changes to version 4 and back several times, each time at an early barrier, and ends with version 4 | T0 | equal |
-| N1 | The same stream with `R = 3` throughout | T0 | different |
-| N2 | A run whose `cycle_requests` is set to 0 in every image that is resumed | T0 | different |
-| N3 | A changed run whose table is emptied at `E` | T0 | different |
-| N4 | A run that changes at a barrier that is not early, assembled without the refusal of §8.3 | T0 | different |
-| N5 | A run that goes back to version 3 after an accepted `LIMIT_SET`, assembled without that refusal | T0 | different |
+| Id | Run | Compared with | Must be | Lines |
+|---|---|---|---|---|
+| T0 | The throughout run | the oracle: every barrier and both outputs | equal | `SWITCH-013` |
+| T1 | A changed run for each `E` tried | T0: every barrier, both outputs, the digest | equal | `SWITCH-012`, `-025`, `-028`, `-040` |
+| T2 | T1 under a schedule of kills: before `E`; in the commit of `E`; while the second part restores; after the limit is set and before the next cycle close | T0 | equal | `SWITCH-014`, `-021`, `-026` |
+| T3 | A run that changes to version 4 and back several times, each time at an offered barrier, and ends with version 4 | T0 | equal | `SWITCH-027` |
+| N1 | The same stream with `R = 3` throughout | T0 | different | `SWITCH-030` |
+| N2 | A changed run, killed at a barrier with a count above 0, whose `cycle_requests` is set to 0 in every image it resumes from | T0 | different | `SWITCH-031` |
+| N3 | A changed run whose table is emptied at `E` | T0 | different | `SWITCH-032` |
+| N4 | A run that changes at a barrier that is not early, assembled without the refusal of §8.3 | T0 | different | `SWITCH-033` |
+| N5 | A run that goes back to version 3 after an accepted `LIMIT_SET`, assembled without that refusal | T0 | different | `SWITCH-034` |
 
-N1 to N5 show that the comparison can fail. Each has a place where it must first differ, which the examples W5 to W9 give for one stream. An `N` run that comes out equal makes the whole comparison void: the stream does not contain what the run is there to disturb.
+N1 to N5 show that the comparison can fail. All five are made over every stream. Their difference must be one in a decision: N1, N2, N4 and N5 approve a request that T0 refuses because the limit is used up, and N3 answers "not open" where T0 approves (`SWITCH-035`). Any stream with one accepted `LIMIT_SET` makes N1 and N4 differ by a dead letter, which shows nothing about the limit. An `N` run that does not differ in its place makes the comparison fail: the stream does not contain what the run is there to disturb. The examples W9 to W13 give the first difference for one stream.
 
-**Which `E`.** Over a stream of a month or two, every early barrier. Over a year, at least the first barrier, one in July, the last early barrier, and one that is not clean.
+**Who ran version 3.** Two things show it, and the bytes compared do not (§7.1).
+
+- Each life leaves a record of the version it applied, the epoch and the table it began with, and the first record it read (`SWITCH-018`). A changed run counts as one only when these records say so (`SWITCH-028`, `-041`). A run that began again at record 0 would give the right digest too.
+- A record can be wrong. The first part of N4 therefore has to dead-letter the first `LIMIT_SET` that version 4 accepts, and every life of the comparison has to be of the same program with the same arguments, apart from the version and from where it begins and ends (`SWITCH-029`). What applies version 3 in N4 applies it in the changed runs.
+
+**Which `E`.** Over a stream of up to 92 days, every offered barrier. Over a longer one, at least the first, one in July and the last. A comparison without a year in it can pass, and then shows the claim for its own streams; the report says so, and claims the year only for a stream of at least 365 days changed in July (`SWITCH-042`). Its limits are therefore set from August on, or late in July. A barrier that is not clean needs a stream made for it (§8.4).
 
 ### 8.2 The stream must make it matter
 
 At `E` the claimed bytes are zero in both runs. An equal digest therefore shows two things only: that the *old* state was carried, and that the new rule starts from zero. Whether the *new* state survives a restart is shown by T2 and by no run without a kill. Each half needs a stream in which later records depend on it.
 
-| Floor, each at least 1 | Without it |
-|---|---|
-| A hold open at `E` that is cleared after it | an image that lost its approvals passes |
-| An account with `past_due = 1` and a late fee on its ledger at `E`, whose statement is cut after `E` | the current cycle could be lost |
-| A late fee on a statement cut before `E` that makes a later fee a repeat | the statements could be lost |
-| An `E` that is not clean, with a log entry `APPROVED` and `holds_window` above 0 on some account | all provisional figures are zero at `E`. Every barrier of a well-formed stream is clean, so such a stream alone never tests this |
-| A request refused with code 5 whose count was made in one life and read in a later one | the count could live in memory |
-| A request approved in the same way as the last one within the limit | a program that refuses everything after a restart passes |
-| An account refused with code 5, and approved again after its cycle close | the reset could be missing |
-| A `LIMIT_SET` set in the middle of a cycle in which the account has already made requests | history could be counted unnoticed |
-| An account without a limit that makes more requests in a cycle than some limit allows | the limit could apply to all |
+| Floor, each at least 1 | Without it | Line |
+|---|---|---|
+| A hold open at `E` that is cleared after it | an image that lost its approvals passes | `SWITCH-016` |
+| An account with `past_due = 1` and a late fee on its ledger at `E`, whose statement is cut after `E` | the current cycle could be lost | `SWITCH-019` |
+| A late fee on a statement cut before `E` that changes the amount of a later fee | the statements could be lost | `SWITCH-020` |
+| An `E` that is not clean, with a log entry `APPROVED` and `holds_window` above 0 on some account | all provisional figures are zero at `E`. Every barrier of a well-formed stream is clean, so such a stream alone never tests this | `SWITCH-015` |
+| A request refused because the limit is used up, whose count was made in one life and read in a later one | the count could live in memory | `SWITCH-014` |
+| A request approved in the same way as the last one within the limit | a program that refuses everything after a restart until the cycle closes passes | `SWITCH-021` |
+| An account refused at the limit, and approved again after its cycle close | the reset could be missing | `SWITCH-022` |
+| A `LIMIT_SET` in the middle of a cycle in which the account has already made requests, and a later request that would be refused if they counted | history could be counted unnoticed | `SWITCH-023` |
+| An account without a limit that makes more requests in a cycle than some limit allows | the limit could apply to all | `SWITCH-024` |
+
+A comparison that lacks a floor, a kind of kill or a run is *incomplete*, and one in which something is unequal that must be equal, or the reverse, has *failed*. Neither is passed (`SWITCH-036`). The floors may be spread over several streams. The stream `Z` of example W16 has them all.
 
 A kill directly after a barrier at which a cycle has just closed shows nothing about the count, which is 0 there. Kills are aimed at barriers with `cycle_requests > 0`.
 
-The version each life ran under, the epoch it resumed from and the first record it read are recorded where they are handed over, and checked. A run that began again at record 0, or never used version 3, gives the right digest too.
-
 ### 8.3 The refusal
 
-A program that offers changed runs refuses to apply version 3 to a version 4 stream in these cases, before it changes a file:
+A program that offers changed runs applies to a stream the version its manifest names, or version 3 to a version 4 stream up to a barrier. It refuses in these cases, before it changes a file:
 
-- it is given no barrier at which to stop;
-- the barrier named is not an accepted CHECKPOINT of the stream;
-- a data record with `category_code` 6 stands before that barrier.
+- it is asked for any other version;
+- it is asked for version 3 and one of the following holds:
+  - it is given no barrier at which to stop;
+  - the barrier named is not an accepted CHECKPOINT of the stream;
+  - a record with status byte `0x01` and `category_code` 6 stands before that barrier;
+  - the run has already committed a later table.
 
-The third test looks at the kind alone, so it also refuses the harmless case of a malformed `LIMIT_SET`. In exchange it needs no judgement of the record. The refusal is what keeps one outcome for one `RUN_TAG`: with it, the choice of `E` is a way to run a stream, like the size of a batch, and no part of its result.
+A life that is given no version applies the manifest's. The test for kind 6 looks at two fields alone, so it also refuses the harmless case of a `LIMIT_SET` that fails a check, a damaged record included. In exchange it needs no judgement of the record. The refusal is what keeps one outcome for one `RUN_TAG`: with it, the choice of `E` is a way to run a stream, like the size of a batch, and no part of its result.
 
 ### 8.4 Well-formed streams
 
 A version 4 stream is well formed when it has the properties of `rules-design.md` §9 and each account has at most one `LIMIT_SET`, after its opening, with a value in `1 ..= 65,535`. In such a stream no request is repeated or overtaken, so code 5 means that the limit was used up.
+
+Two things a comparison needs are in no well-formed stream: a barrier inside a window (`SWITCH-015`), and, over a year with limits set early, a stretch of offered barriers long enough for a late fee that depends on an earlier one (`SWITCH-020`). Whoever builds the comparison makes a second, short stream by hand for them, as example W16 does. The generator of the year need not know it.
 
 ## 9. Meeting the Other Areas
 
@@ -225,10 +241,11 @@ Nothing here assumes how these areas are ruled.
 | Area | Where the two meet | Left to whom |
 |---|---|---|
 | Interest | It may claim LEDGER `40..48`. The request limit writes only AUTH there, so there is no conflict over bytes. Interest may also want to be rules version 4 | the one that lands second takes the next version and contains the other |
-| Stand-in | An answer the issuer did not give: whether the request counts, and whether the network knows the limit. **Both drafts claim response code 5:** `../decisions/stand-in.md` gives it to `STANDIN_APPROVED`, an approval, and this document to `DECLINED_LIMIT`, a decline. One of the two must take another number before they are combined; that draft also uses 6 | whoever combines the two, for the code; stand-in for the rest. Here every accepted `AUTH_DECIDE` counts, whoever answers |
+| Stand-in | An answer the issuer did not give: whether the request counts, and whether the network knows the limit. **Both drafts claim response code 5:** the decision draft of the stand-in area gives it to `STANDIN_APPROVED`, an approval, and this document to `DECLINED_LIMIT`, a decline. One of the two must take another number before they are combined; that draft also uses 6 | whoever combines the two, for the code; stand-in for the rest. Here every accepted `AUTH_DECIDE` counts, whoever answers |
 | Life of an approval | Whether a reversed or expired request gives its place back. A new record may want kind 6 | that area. Here a count never falls before the cycle closes |
 | Disputes | none | — |
 | Tokens and virtual card numbers | A limit for each token would need a count for each. AUTH `48..64` stays held for them | tokens |
+| Base documents | `rules-design.md` §12 plans interest as version 4, §5.3 there holds the codes 5 to 14 as reserved, and §4.1 and §4.3 show bytes 40 to 47 of AUTH as slack. At `R = 4` this document stands in their place | whoever folds this document into that one |
 | Another rule added to a running year | AUTH `46..48` and APPROVAL `40..48` are free | that rule |
 
 When two areas want one number, the one that lands second takes the next free one. No rule here depends on a value of these numbers, only the encoded bytes do.
@@ -246,7 +263,8 @@ No published source the card year has opened prescribes a limit on the number of
 | HR-41 | Response to a request refused by the limit | code 5 `DECLINED_LIMIT`; tested after the route and the open account, before the amount |
 | HR-42 | When the count starts again | at the cycle close |
 | HR-43 | Codes and versions | rules version 4; record kind 6 |
-| HR-44 | Where the rules version of a year may change | at a barrier before the first accepted `LIMIT_SET` |
+| HR-44 | Where the rules version of a year may change | the outcome is defined at every early barrier; a program offers the change at the offered ones |
+| HR-45 | When a comparison of changed runs has passed | when version 3 is shown to have run, every run that must be equal is, every run that must differ does so in a decision, and every floor is met |
 
 ## 11. Provisional Answers
 
@@ -257,18 +275,26 @@ No published source the card year has opened prescribes a limit on the number of
 | 3. One manifest for the year, or a first part that knew nothing of the rule? | One manifest, one `RUN_TAG` | A changed run gets two manifests, the second naming the first's tag and `E`. The WORLD slot carries the old tag until the first TICK after `E`, so X1 needs an exception of eight bytes between those points. §7.2 loses its first item, and §8.3 becomes a test of the predecessor's tag |
 | 4. May the added rule touch the old rules by a few lines? | Yes | §4.3 falls away: a refused `AUTH_DECIDE` ends before the credit decision, leaves no log entry and no `window_next`, and gets `UNLOGGED` when a later request passes it, or no response at all. Code 5 and V28 fall away. The reset of §5 would have to be made at intake, from a cycle the slot does not show |
 | 5. Does the area keep its place after stand-in, the life of an approval and the rest of the account? | No, it stands on version 3 | The numbers of HR-41 and HR-43, and the version the first part runs under. The claim is then about the version before this one, whatever it contains |
+| 6. May a leg repeated from before the limit use it up? (§4.4) | Yes, each such leg counts once | `LIMIT_SET` carries the first request number to count, or sets `limit_next` from `window_next`. L10, L26 and L27 change, and V30 starts at that number |
+| 7. May a program refuse a change that would have been harmless? (§8.3) | Yes, after any record of kind 6 | `SWITCH-011` judges acceptance, "offered" and "early" become one word, and the program needs the application checks of version 4 before it starts |
+| 8. How strict is "passed"? (§8.1, §8.2) | Every floor, every kind of kill and, for each stream, all five N runs | Fewer runs over a long stream: N1 to N5 only over one short stream. What the long stream then lacks is no longer noticed |
+
+Questions 6 to 8 are not in the draft; they arise from this text.
 
 ## 12. Decisions & Alternatives
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|
 | **Where the version is written down** | Files of its own beside the rules leaf, with a list of the lines it changes | Edits in `rules-design.md` and `rules-specs.md` | It rests on answers not yet given. Removing three files undoes it. Given up: a reader at `R = 4` needs two spec files. |
-| **A request decided before the limit and repeated after it** | Counts | The record that sets the limit names the first request number to count; the test reads `window_next` | The exception costs one request, only in streams with repeated legs. A number in the record could be wrong in ways that need rules of their own. `window_next` belongs to the decision, and the added rule would then depend on state it does not own. |
+| **A request decided before the limit and repeated after it** | Counts | The record that sets the limit names the first request number to count; the test reads `window_next` | It costs up to the whole limit of one cycle, only in streams that repeat legs from before the limit in ascending order; no well-formed stream does. A number in the record could be wrong in ways that need rules of their own. `window_next` belongs to the decision, and the added rule would then depend on state it does not own. |
 | **Request beyond the decision log** | Counts, response `UNLOGGED` | Not counted | The limit test cannot see `window_base`. The account did make the request. |
 | **Limit test on an account that is not open** | Made and counted | Skipped while `status = 0` | The test reads only claimed bytes. The response is `DECLINED_NOT_OPEN` either way. |
 | **`cycle_requests` at a close of an account without a limit** | Set to 0 | Left alone | It is 0 already. One rule without a condition. |
 | **Requests refused by the limit** | Not in `cycle_requests` | Counted beyond the limit | The count cannot exceed the limit, which gives V27, and cannot overflow. The refusals can be counted from the approvals. |
-| **Early barrier** | Decided by the first *accepted* `LIMIT_SET` | By the first record of kind 6 | The claim is stated as widely as it is true. The refusal of §8.3 is narrower, because it is cheaper to test. |
+| **Early barrier** | Decided by the first *accepted* `LIMIT_SET` | By the first record of kind 6 | The claim is stated as widely as it is true. A program offers fewer barriers (§8.3), because that is cheaper to test. |
+| **What shows that version 3 ran** | A record made by each life, and a dead letter by the same program in N4 | The record alone; a field in the table that names the version | A record can be wrong without a trace. A field in the table would make the tables of the two runs differ, and something would have to be masked. |
+| **A case the stream does not contain** | The comparison is incomplete, a result of its own | Passed with a note; failed | "Passed" would claim what was not tested. "Failed" would hide that nothing was found wrong. |
+| **Where the floors must stand** | Anywhere in the comparison | All in each stream | A year cannot have a barrier inside a window and stay well formed. |
 | **A run that goes back to version 3 after a limit** | Outside the rules | A defined outcome | A definition would oblige version 3 to say what it does with bytes it holds to be zero. |
 | **What a comparison masks** | Nothing | The claimed bytes; the run tag | An early barrier makes every byte comparable. A mask would hide the bytes the area is about. |
 
