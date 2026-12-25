@@ -1902,39 +1902,49 @@ fn a_sink_of_another_length_ends_the_run_before_the_next_commit_writes_anything(
     }
 }
 
-// @spec NC-GYM-CARD-ENGINE-RUN-176
+/// The error and the entries of a run whose sink loses a byte, or gains one if it is empty, as the entry of this index
+/// is noted.
+fn changed_at(sink: &str, index: usize) -> (NcError, Vec<String>) {
+    let dir = good_dir("changed-at");
+    let path = dir.join(format!("{sink}.bin"));
+    let seen = Mutex::new(0);
+    let mut noted = Noted::probed(move |_| {
+        let mut seen = seen.lock().unwrap();
+        if *seen == index {
+            let mut bytes = std::fs::read(&path).unwrap();
+            if bytes.pop().is_none() {
+                bytes.push(7);
+            }
+            std::fs::write(&path, bytes).unwrap();
+        }
+        *seen += 1;
+    });
+    let e = start(&dir, &topology(None, Some(1), None), &NONE, &mut noted).expect_err(&format!("{sink}, entry {index}"));
+    (e, noted.entries())
+}
+
+/// The change is made just before every push in turn, and in another run just before every sync in turn. In the second
+/// case no push comes between the change and the image, or the end of the stream, so only the look at the sync finds it.
+// @spec NC-GYM-CARD-ENGINE-RUN-175, NC-GYM-CARD-ENGINE-RUN-176
 #[test]
-fn a_sink_of_another_length_ends_the_run_before_the_next_push_appends_anything() {
-    let options = topology(None, Some(1), None);
+fn a_sink_of_another_length_ends_the_run_at_the_very_next_push_or_sync() {
     let mut clean = Noted::new();
-    start(&good_dir("push-clean"), &options, &NONE, &mut clean).unwrap();
+    start(&good_dir("changed-at-clean"), &topology(None, Some(1), None), &NONE, &mut clean).unwrap();
     let clean = clean.entries();
-    let mut judged = std::collections::BTreeMap::new();
     for sink in ["egress", "dlq"] {
-        for next in (1..clean.len()).filter(|&i| clean[i].starts_with(&format!("{sink} push"))) {
-            // The change is made as the entry before the push is noted.
-            let dir = good_dir("push");
-            let path = dir.join(format!("{sink}.bin"));
-            let seen = Mutex::new(0);
-            let mut noted = Noted::probed(move |_| {
-                let mut seen = seen.lock().unwrap();
-                *seen += 1;
-                if *seen == next {
-                    let mut bytes = std::fs::read(&path).unwrap();
-                    if bytes.pop().is_none() {
-                        bytes.push(7);
-                    }
-                    std::fs::write(&path, bytes).unwrap();
-                }
-            });
-            let e = start(&dir, &options, &NONE, &mut noted).expect_err(&clean[next]);
-            assert_code(&e, "CARD-E-CHANGED", 65);
-            assert!(e.to_string().contains(&format!("{sink}.bin")), "{e}");
-            assert_eq!(noted.entries(), clean[..next], "{sink}: something was called after the change");
-            *judged.entry(sink).or_insert(0) += 1;
+        for (call, least) in [("push", 2), ("sync", 4)] {
+            let calls: Vec<usize> = (1..clean.len()).filter(|&i| clean[i].starts_with(&format!("{sink} {call}"))).collect();
+            assert!(calls.len() >= least, "{sink} {call}: {clean:?}");
+            for at in calls {
+                // A push appends nothing; a sync is made and then judged, and nothing follows it.
+                let last = if call == "push" { at - 1 } else { at };
+                let (e, entries) = changed_at(sink, last);
+                assert_code(&e, "CARD-E-CHANGED", 65);
+                assert!(e.to_string().contains(&format!("{sink}.bin")), "{e}");
+                assert_eq!(entries, clean[..=last], "{sink} {call}: something was called after the change");
+            }
         }
     }
-    assert!(judged.len() == 2 && judged.values().all(|&n| n > 1), "{judged:?}");
 }
 
 /// Bytes added after the last commit are met at the sync that ends the stream.
