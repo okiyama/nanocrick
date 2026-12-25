@@ -174,9 +174,11 @@ Third-party documents are not copied into the repository.
 | 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as a summary, for the global text of rules 2.2.2, 2.3, 2.7 to 2.9, 2.10.1.1 and 2.11.2 | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
 | 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
 | 3 | Credit Card Penalty Fees (Regulation Z), final rule of the CFPB | 89 FR 19128, 15 March 2024 | https://www.govinfo.gov/content/pkg/FR-2024-03-15/html/2024-05011.htm | opened and verified, for its effective date, its amounts and its comment 52(b)(1)(ii)-2 | the note under §8.2; area 6 |
+| 3 | Order staying that rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 10 May 2024 | docket 4:24-cv-00213-P, document 82: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.82.0.pdf | opened and verified; SHA-256 `ab9d3ccc883aa760731d6b4847121696c65d103e2bade09e6da08a89ee125b94` | the note under §8.2; area 6 |
+| 3 | Opinion and order refusing to lift the stay, same case | 6 December 2024 | document 128: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.128.0.pdf | opened and verified; SHA-256 `8f74668932a837bb7f47a30b5190175f6588c3105c196d7d876d79ae66d226c8` | the note under §8.2; area 6 |
 | 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.150.0.pdf, linked from the CFPB's page on the rule, https://www.consumerfinance.gov/compliance/compliance-resources/consumer-cards-resources/credit-card-penalty-fees/ | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
 
-Retrieval date of tier 3: 2026-12-23; of the 2024 rule, 1026.14 and 1026.60: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; no document retrieved, SHA-256 not obtained.
+Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 1026.14, 1026.60 and Supplement I as of 2024-05-01: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; no document retrieved, SHA-256 not obtained.
 
 ### 8.2 Regulation Z files
 
@@ -201,8 +203,9 @@ SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the ro
 | 1026.60 | `acfddaef19631cfe6ac3e7caad91ec5bb285111f1cca106e8290556920fc953c` |
 | Appendix M1 | `adcbde9e4dda34ada285560195c1fb46a5161c3bd639acbeb967e621a08ce7b6` |
 | Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
+| Supplement I, as of 2024-05-01 | `9d37404c2d261d51080bdfcac0efeafb166fa30d6f2646b8bb2e86bbdc839162` |
 
-The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. No official text read here says which amounts are in force. `rules/rules-design.md` §13 sets out what is printed, what is established and what is not.
+The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. That rule had been stayed before its effective date. No official text published since the vacatur says which amounts are in force. `rules/rules-design.md` §13 sets out what is printed, what is established and what is not.
 
 ## 9. Tensions with the Project's Tenets and Goals
 
