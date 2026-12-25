@@ -81,15 +81,16 @@ fn text_2() -> String {
 }
 
 /// The values of [`text_2`].
-fn manifest_2() -> Manifest {
+pub(super) fn manifest_2() -> Manifest {
     let mut m = slice_manifest();
     m.params.rules = Rules::V2(defaults());
     (m.records.payment, m.world.payments, m.world.payments_beyond_range) = (1_500, 1_499, 37);
     m
 }
 
+/// The lines of a manifest before `identity`, as [`stated`] takes them.
 fn text_of(m: &Manifest) -> String {
-    String::from_utf8(m.to_bytes()).unwrap()
+    unstated(m.to_bytes())
 }
 
 /// `text` without the line called `name`.
@@ -518,10 +519,10 @@ fn a_version_2_manifest_of_every_kind_is_read_to_its_values_and_identified_by_th
         ("edited", EDITED_LINES, edited_manifest().derivation),
     ] {
         let text = lines_of_kind_2(kind, further);
-        let m = Manifest::parse(text.as_bytes()).unwrap();
+        let m = Manifest::parse(stated(&text).as_bytes()).unwrap();
         assert_eq!(m, Manifest { derivation, ..manifest_2() });
         assert_eq!(m.rules_version(), 2);
-        assert_eq!(m.to_bytes(), text.as_bytes());
+        assert_eq!(text_of(&m), text);
         assert_eq!(m.identity(), sha256(text.as_bytes()));
     }
 }
@@ -558,10 +559,10 @@ fn a_manifest_of_an_unknown_rules_version_with_the_lines_of_version_1_is_read_an
     for version in [0, 3, 4, 257, 258, u32::MAX] {
         for (kind, further) in [("well-formed", ""), ("edited", EDITED_LINES)] {
             let text = with(&with(SLICE_MANIFEST, "rules_version", &version.to_string()), "kind", kind) + further;
-            let m = Manifest::parse(text.as_bytes()).unwrap_or_else(|e| panic!("{version}, {kind}: {e:?}"));
+            let m = Manifest::parse(stated(&text).as_bytes()).unwrap_or_else(|e| panic!("{version}, {kind}: {e:?}"));
             assert_eq!(m.rules_version(), version);
             assert_eq!(m.params, WorldParams { rules: Rules::of(version), ..slice_literal() });
-            assert_eq!(m.to_bytes(), text.as_bytes());
+            assert_eq!(text_of(&m), text);
         }
     }
 }
@@ -602,8 +603,8 @@ fn a_version_2_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65(
 fn a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only() {
     let payment = MUTATED_LINES.replace("corrupt_tick", "payment_flood");
     let accepted = lines_of_kind_2("mutated", &payment);
-    let m = Manifest::parse(accepted.as_bytes()).unwrap();
-    assert_eq!(m.to_bytes(), accepted.as_bytes());
+    let m = Manifest::parse(stated(&accepted).as_bytes()).unwrap();
+    assert_eq!(text_of(&m), accepted);
     // Unknown, or out of table order, at version 2 as well.
     all_refused(
         &accepted,
@@ -657,6 +658,7 @@ fn a_version_2_line_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or
             let mut texts = vec![format!("{before}{rest}")];
             texts.extend(others.iter().flat_map(|o| [format!("{before}{o}{after}"), format!("{before}{o}{rest}")]));
             for text in texts {
+                let text = stated(&text);
                 match Manifest::parse(text.as_bytes()) {
                     Ok(m) => {
                         assert!(m.to_bytes() == text.as_bytes(), "accepted, but not canonical: byte {at} of\n{text}");

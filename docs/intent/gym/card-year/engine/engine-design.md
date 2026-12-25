@@ -8,7 +8,7 @@ prefix: NC-GYM-CARD-ENGINE
 Parent: `docs/intent/gym/card-year/card-year-design.md`
 Depends on: `NC-GYM-CARD-RULES` (records, slots, rules), `NC-GYM-CARD-WORLD` (stream and manifest), `NC-CORE-ABI`, `NC-CORE-STATE`, `NC-CORE-RT`
 Specs: `engine-specs.md`
-Targets: `gym/card-year/src/ops/`, `gym/card-year/src/settle/`, `gym/card-year/src/run/` (modules `ops`, `settle`, `run` of package `nc-gym-card`)
+Targets: `gym/card-year/src/ops/`, `gym/card-year/src/settle/`, `gym/card-year/src/run/`, `gym/card-year/src/limits.rs` (modules `ops`, `settle`, `run`, `limits` of package `nc-gym-card`)
 
 ## 1. Context and Design Philosophy
 
@@ -53,7 +53,7 @@ Slot 0 is the WORLD slot (`rules-design.md` §2.4). Only settlement writes it.
 | `card.issuer` | drops `category_code` 5 and writes nothing | the same |
 | Settlement | neither writes a version 2 field nor lets one influence what it writes | credits payments, makes the due tests, fills the version 2 fields of a statement (§4) |
 
-At `R = 1` a run is therefore the run of a program that knows version 1 alone: the same images, sinks and export. Two groups of lines hold this; the ids have the prefix `NC-GYM-CARD-ENGINE-`. Lines that name no version bind a version 1 run as they bind any other: `OPS-001` to `OPS-037` for the declarations and the kinds 1 to 4, `TICK-001` to `TICK-009` and `TICK-011` to `TICK-017` for settlement, and the `RUN` lines on assembly and constants. Lines that keep version 2 out are `OPS-038`, `OPS-040`, `OPS-042` and `OPS-043` for `category_code` 5, `TICK-010` and `TICK-019` for the version 2 fields, and `RUN-143`, which gives the run its version. The proof leaf compares the printed output of the fixture `golden` with a committed file (`NC-GYM-CARD-PROOF-638`). `RUN_TAG` is a hash of the manifest and stands in every tagged image, so the manifest of a version 1 stream has to keep its bytes as well, which is the world leaf's to hold.
+At `R = 1` a run is therefore the run of a program that knows version 1 alone: the same images, sinks and export. Two groups of lines hold this; the ids have the prefix `NC-GYM-CARD-ENGINE-`. Lines that name no version bind a version 1 run as they bind any other: `OPS-001` to `OPS-037` for the declarations and the kinds 1 to 4, `TICK-001` to `TICK-009` and `TICK-011` to `TICK-017` for settlement, and the `RUN` lines on assembly and constants. Lines that keep version 2 out are `OPS-038`, `OPS-040`, `OPS-042` and `OPS-043` for `category_code` 5, `TICK-010` and `TICK-019` for the version 2 fields, and `RUN-143`, which gives the run its version. The proof leaf compares the printed output of the fixture `golden` with a committed file (`NC-GYM-CARD-PROOF-638`). `RUN_TAG` is taken from a hash of the manifest's lines and stands in every tagged image, so the manifest of a version 1 stream has to keep its bytes as well, which is the world leaf's to hold.
 
 ## 3. Operators
 
@@ -247,6 +247,9 @@ where
     T: TickHandler,
     F: FnOnce(Settlement) -> Result<T, NcError>;
 
+/// Steps 10 and 11 of §5.4: whether the memory and the threads of a run can be had.
+pub fn check_limits(slot_count: u64, topology: &Topology) -> Result<(), NcError>;
+
 /// What the image check found. A failed check is an error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Images {
@@ -378,6 +381,7 @@ pub fn start<W: Wrappers>(
 | `lock_dir` | Step 1 of §5.4: the directory test and the two locks |
 | `Options::validate` | Step 2 of §5.4 on the options alone. It needs no directory |
 | `check_inputs` | Steps 2 to 6 of §5.4, in that order, without the lock. It returns the manifest it has parsed |
+| `check_limits` | Steps 10 and 11 of §5.4 for a slot count and a `Topology`. It reads and changes no file. It lies in the module `limits` |
 | `start` | Runs a run directory: lock, start checks, the caller's wrappers, `assemble`, sinks, the run, the end checks |
 | `Begun::note`, `Begun::check`, `Begun::check_dir` | Note a run directory before `start`, and compare it afterwards with what was noted and with what the engine wrote (§5.5) |
 
@@ -468,7 +472,7 @@ pub fn byte_name(kind: SlotKind, offset: usize, rules_version: u32) -> Option<By
 Restore compares `slot_count` and `profile_id`. It checks that the record before the resume offset is the CHECKPOINT of the image's epoch, unless that epoch is 0, that the ingress reaches the offset, and that each sink holds at least its committed number of records. Another stream with the same barriers passes. The card year closes the gap in three links:
 
 1. **Stream to manifest.** The manifest holds the length and SHA-256 of the ingress file and every run parameter (`../world/world-design.md` §6).
-2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the SHA-256 of the manifest file, read as a little-endian `u64`; the value 0 is replaced by 1. A manifest has one text form, so a parsed manifest determines the bytes that are hashed. The rules version is one of its lines, so two runs of one stream under different versions have different tags, and neither resumes from an image that the other has tagged.
+2. **Manifest to run.** `RUN_TAG` is the first 8 bytes of the stream identity, read as a little-endian `u64`; the value 0 is replaced by 1. The stream identity is the SHA-256 of all bytes of the manifest before its last line, and that line states it (`../world/world-design.md` §6.3). The reader compares the two before anything else, so a manifest that was damaged after it was written is refused at step 4 of §5.4 and gives no tag. A manifest has one text form, so a parsed manifest determines the bytes that are hashed. The rules version is one of its lines, so two runs of one stream under different versions have different tags, and neither resumes from an image that the other has tagged.
 3. **Run to savepoint.** Settlement writes `RUN_TAG` into the WORLD slot at every TICK it handles. The tag is part of the slot region, so the savepoint's Merkle root covers it.
 
 Once settlement has handled a TICK, effective or ignored, every later savepoint names its stream itself, wherever its files are copied. An image committed before that holds the tag 0 and is never resumed (§5.4).
@@ -508,6 +512,8 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | | Every valid savepoint image belongs to this run (below) | `CARD-E-IMAGE-FOREIGN` or `CARD-E-IMAGE-UNTAGGED` |
 | 8 | When at least one image is valid, `egress.bin` and `dlq.bin` exist | `CARD-E-SINK-MISSING` |
 | 9 | The engine's restore will succeed (below) | the engine's |
+| 10 | The memory the run needs can be reserved (below) | `CARD-E-MEMORY` |
+| 11 | The threads the run needs can be started (below) | `CARD-E-THREADS` |
 
 A file operation that fails at any step for another reason than those in the table ends the start with `NC-E-IO`. A directory at the path of `ingress.manifest` or `ingress.bin` is a failure to open that file: it gives `NC-E-IO` at step 3, before the manifest is judged.
 
@@ -559,6 +565,24 @@ Judging both images leaves nothing unjudged for the engine to fall back on. An i
 The third and the fifth are made by the engine's own functions, `restore::check_ingress` over the ingress and `restore::prepare_sinks` over sinks that report the length of the files and cut nothing. An image file that cannot be written is not looked for: a run needs to write it only when it commits, and fails there with `NC-E-IO`, as for a full disk.
 
 **The sinks.** A valid image counts records in both sinks. When one of the files is gone, those records are lost, and an empty file in its place would hide it; step 8 refuses. A symbolic link in the place of a sink has been refused at step 7. After `assemble` has returned and before the run, `start` calls `create_sinks` with `FsStorage`. It creates what is missing, which happens only when no image is valid, and syncs the directory, so the sinks' names are durable before a savepoint counts their records. `create_sinks` asks the `exists` of its `Storage`, which does not follow symbolic links, so to it a dangling link is something that exists, and it leaves the link as it is. It works through a `Storage`, so a recording one can test it and a modelled file system can use it. A failure there ends the start with `NC-E-IO`; an empty sink that was already created stays and harms nothing. What a power cut can still do is listed as not closed in `../proof/proof-design.md` §13.2.
+
+**Memory and threads (steps 10 and 11).** Rust's reaction to a failed allocation is to abort the process, and the engine starts its stage threads with a call that panics when the system refuses one. Neither leaves a code name. `check_limits` therefore asks for both beforehand through calls that can be refused, `Vec::try_reserve_exact` and `std::thread::Builder`. It needs only the slot count and the `Topology`, so a command can also make it before it generates a stream (`../proof/proof-design.md` §2.2).
+
+- *Memory.* `T` is the bytes of the slot table, 64 for each slot rounded up to a multiple of 4,096, and `L` the 32 bytes for each begun 1,024 slots, rounded up in the same way. `S` is the number of stages, 1 without a partition; `B` the batch size, 4,096 when none is given; `Q` the ring capacity, 1,024 when none is given. The check asks for the greater of
+
+  ```
+  T + 384 × B × (S + 1) + 256 × Q × (S − 1)      the table and the engine's buffers while it runs
+  2 × (4,096 + T + L)                            the two images the export at the end holds
+  ```
+
+  This is a **lower bound**: every byte of it is one that a run which completes has allocated, so the check refuses no run for memory it would not have used. A record of a batch takes 128 bytes in each of three buffers of the pipeline, and in each stage 128 for its copy and 256 for its message; a place in a ring holds a message. The two sizes assumed for values not given serve this sum alone and are never passed to the engine. The sum is computed without wrapping. More than 32 MiB is reserved in one block, less in blocks of 128 KiB: when glibc frees a mapped block of up to 32 MiB, it takes later blocks up to that size from the heap, and a run under a tight limit on address space would then abort where it completes without the check. The reservation is never written to: writing would take the memory from the machine, and a container would kill the process for it.
+- *Threads.* While that memory is reserved, the check starts `S` threads with the stack size that Rust's runtime gives a thread by default, `RUST_MIN_STACK` where it is set, as the engine does. None ends before all have been started. All are joined before the check returns.
+- The check gives everything back and never changes a file. The message of `CARD-E-MEMORY` states the sum in bytes, that of `CARD-E-THREADS` the number of threads, and both the reason given for the refusal.
+- It expects a `Topology` that `Options::validate` accepts. For any other it still returns without a panic, and its answer means nothing.
+
+On a resume, step 7 reads the images first, so memory too small for one image ends the start there with `NC-E-IO`.
+
+The check is a look ahead and no reservation. It sees the limits on the address space and on the threads of the user, and a request above what the kernel grants at all. It does not see the memory limit of a container, which counts only what is written. Between the check and the engine's own start another process may take the last thread, and at a limit of exactly `S` further threads the check's own may still be counted, since the kernel takes a joined thread off the count a moment later. Memory may run out at any later time, because a run can need more than the sum. The engine then panics or the process dies, as `../proof/proof-design.md` §13.2 says. Both are deaths like a kill: the next start resumes.
 
 On a fresh start the engine cuts both sinks to zero, whatever they held.
 
@@ -617,6 +641,8 @@ Every function of §5.1 reports errors as the engine's `NcError`, which carries 
 | `CARD-E-SINK-MISSING` | 65 | A sink file is gone whose records a valid image counts |
 | `CARD-E-FILE-KIND` | 65 | A file of the run directory is no regular file, or one that a run writes is a symbolic link or has a second name |
 | `CARD-E-CHANGED` | 65 | The run directory, its manifest or the length of a sink is no longer what the run found or wrote, or the engine resumed from an image the start checks had not read. `start` gives it at a sync of a sink, `Begun::check` at the end |
+| `CARD-E-MEMORY` | 74 | The memory the run needs cannot be reserved |
+| `CARD-E-THREADS` | 74 | A thread the run needs cannot be started |
 
 The refusals of step 9 have the engine's names. An error of the engine itself is returned as it is, for example `NC-E-INVARIANT` (70) or `NC-E-PARTITION` (78). The last can come only from a direct call of `assemble`, which leaves the options to the pipeline builder; `start` has refused them with `NC-E-USAGE` before. An error of a caller's wrapper is returned as it is too.
 
@@ -698,6 +724,9 @@ The exit code of a command, including what a failed verdict gives, is defined in
 | **Lock** | `flock` through `File::try_lock` on a file in the run directory and on the directory itself, both held by `start` | The file alone; the directory alone; no lock and a warning in the README; a file holding the process id; an `fcntl` record lock | Overlapping runs leave the outputs wrong for good while one of them exits 0, and restarting a process that only seems dead is ordinary operation. With the file alone, removing `lock` during a run lets a second run in. With the directory alone, a program that looks at the lock through the file `lock` would find it free. A process id outlives a kill and can be reused. A record lock does not keep out a second `start` in the same process. |
 | **The path of the run directory** | Resolved once, before the lock | Used as given for every file; every file opened relative to the locked handle of the directory | As given, a link turned after the lock leads the run into a directory it has not locked. The engine takes paths, not handles. |
 | **Exit code when the lock is held** | 75 | 74 | Nothing is broken, and trying again later can succeed. A caller can tell the two apart. |
+| **Exit code when memory or threads are refused** | 74, with a code name for each | 75, as for a held lock; 70, as for the oracle's own table | Trying again helps only when the limit is not the process's own. The suites that start two processes at once take 75 for the loser of the lock and would count such a refusal as a pass. 70 names a defect of the program. |
+| **How the need for memory and threads is found** | Asked of the system, all at once, and given back | Reading the limits (`RLIMIT_AS`, `RLIMIT_NPROC`) and the free memory; threads tried one after another | Several limits apply together, and only the kernel knows which. Threads tried one after another show that one can be had, not `S` at once. |
+| **What the memory check counts** | A lower bound of what a run allocates | The table alone; the largest amount a run can reach | The table alone says nothing about a large batch, whose buffers can exceed it many times. The largest amount depends on how vectors grow and on the allocator, and a check for it would refuse runs that complete. Given up: a run between the bound and its real need still aborts. |
 | **Creating the sinks** | After `assemble`, followed by one directory sync, in a function over a `Storage` | Opening them first; leaving creation to the engine's first use; a system call trace as the only test | Opened first, a refused start leaves empty files. Left to the engine, a savepoint may be durable before the sinks' names are. |
 | **Epoch of the resume point** | From the CHECKPOINT record restore read | From the image step 7 read; `last_epoch` less `epochs_committed` | The first reports what should have been resumed. The second is wrong when epoch numbers have gaps. |
 
@@ -733,7 +762,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | `SETTLE` | §4.1: which approvals a step visits |
 | `RUN` | §2, §5: interface, binding, lock, start and resume, end of run, errors |
 
-Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested by a scan of the source as well, not by measurement: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module; a counting allocator would, and it needs unsafe code, which the package allows in two other files only (`NC-GYM-CARD-PROOF-245`). The scans for `Settlement` also read the file of the queue of §4.1, whose construction allocates; the tests name these allocations as exceptions, and `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers themselves.
+Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested twice. The leaf's tests scan the source: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module. The allocation test of the proof leaf does: it counts the allocations inside every call of an operator and of the handler (`../proof/proof-design.md` §11.4). The scans for `Settlement` also read the file of the queue of §4.1, whose construction allocates; the tests name these allocations as exceptions, and `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers themselves.
 
 ## 10. References
 

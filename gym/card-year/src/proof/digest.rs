@@ -217,14 +217,13 @@ pub fn summary(dir: &Path, input: &SummaryInput) -> Result<String, ProofError> {
         let path = dir.join(name);
         std::fs::read(&path).map_err(|e| io_error(&path, &e))
     };
-    let manifest_text = read(files::MANIFEST)?;
-    let manifest = Manifest::parse(&manifest_text)?;
+    let manifest = Manifest::parse(&read(files::MANIFEST)?)?;
     let constants = run_constants(&manifest)?;
     let (records, ticks) = count_records(&read(files::INGRESS)?);
     let (egress, dlq, export) = (read(files::EGRESS)?, read(files::DLQ)?, read(rundir::EXPORT)?);
     let image = Image::from_bytes(&export).map_err(|why| NcError::new("NC-E-SAVEPOINT-INVALID", format!("{}: {why}", dir.join(rundir::EXPORT).display())))?;
     let summary = Summary {
-        identity: sha256(&manifest_text),
+        identity: manifest.identity(),
         rules_version: manifest.rules_version(),
         records,
         barriers: input.barriers,

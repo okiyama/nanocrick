@@ -32,7 +32,7 @@ All data is synthetic. Every number in the parameter tables is the card year's o
 
 **Two rules versions.** The rules leaf defines version 1, with authorizations, one full clearing per approval and statements, and version 2, which adds cardholder payments (`rules-design.md` §1). A stream is made for one of them, and its manifest names it in the line `rules_version`. The set `slice`, January 2028, is a version 1 world; the set `year` is a version 2 world. Everything here holds for both unless it names a version. Section 10 lists what later areas add.
 
-**A version 1 stream is the same whether or not the program also knows version 2.** Its manifest matters as much as its records, because the run's tag is taken from the manifest's hash. These points hold it:
+**A version 1 stream is the same whether or not the program also knows version 2.** Its manifest matters as much as its records, because the run's tag is taken from the stream identity, a hash of the manifest's lines (§6.3). These points hold it:
 
 - its manifest has no line that belongs to payments, neither a parameter nor a count (§6.1);
 - no draw is made for a payment, and the payment draws of a version 2 world have concerns of their own (§3.1), so they shift no other draw;
@@ -40,7 +40,7 @@ All data is synthetic. Every number in the parameter tables is the card year's o
 - the mutation kinds of version 1 keep their numbers, targets and draws, and those of version 2 come after them (§8.3);
 - the manifest of the default world (§6.1) and two digests of version 1 streams (§3.4) are pinned.
 
-**Exit codes.** Every function fails with an exit code and a message: 64 for a request that is wrong in itself or cannot be met, 65 for a stream or manifest that is not what it must be, 66 for an input that does not exist, 70 for a disagreement inside the program, 74 for a file operation that failed.
+**Exit codes.** Every function fails with an exit code and a message: 64 for a request that is wrong in itself or cannot be met, 65 for a stream or manifest that is not what it must be, 66 for an input that does not exist, 70 for a disagreement inside the program, 74 for a file operation that failed. A refusal by the manifest reader also carries the code name `CARD-E-MANIFEST`, the engine leaf's name for it (`../engine/engine-design.md` §5.6), so every command that meets a damaged manifest names it alike.
 
 ### 1.1 Terms
 
@@ -215,7 +215,7 @@ The `world` module reads no wall clock, uses no floating-point type, uses no has
 
 ### 3.4 Generator version
 
-`GENERATOR_VERSION` is an integer in the source, raised whenever the same parameters produce different bytes. It is 1. The approvals and statements of the reference model decide which clearings and payments exist (§4.5), so a change to either raises it as well, and so does a change to the bytes `mutate` makes of the same base and request.
+`GENERATOR_VERSION` is an integer in the source, raised whenever the same parameters produce another stream or other lines of the manifest before its last one. The last line, `identity`, follows from the others (§6.1) and does not count. It is 1. The approvals and statements of the reference model decide which clearings and payments exist (§4.5), so a change to either raises it as well, and so does a change to the bytes `mutate` makes of the same base and request.
 
 Five streams are pinned by values committed with the version they belong to. A test makes each stream again, so a change of bytes without a change of version fails:
 
@@ -373,12 +373,16 @@ The module makes every file operation of these steps through one internal seam, 
 | `ingress.manifest` in the directory | `generate` and `mutate` |
 |---|---|
 | none, or no directory | write both files, replacing whatever a failed or killed call left |
-| does not parse | refuse, exit 65 |
+| refused by the reader (§6.1) | refuse, exit 65 |
 | not the requested one | refuse, exit 64, and name the directory by its path exactly as passed in |
 | the requested one, but `ingress.bin` is missing or differs from it in length or SHA-256 | refuse, exit 65 |
 | the requested one, and `ingress.bin` matches it | do nothing and succeed |
 
 The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters, their rules version, which is 1 or 2 (§2), and this program's generator version. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. The other lines are not compared: they follow from these. §7.2 says which of them `check` verifies.
+
+**A directory that holds a run.** The commands `card-year generate` and `card-year mutate` do not write a stream beside the results of a run. When the directory given by `--dir` has no `ingress.manifest` that leads to a file, and holds an entry with one of the names that `card-year run --fresh` removes (`../proof/proof-design.md` §2.3), they refuse with exit 65 and the code name `CARD-E-STREAM-LOST`, and name the entry. The manifest of that run is gone, and with a second stream its savepoints and outputs would belong to nothing. The check belongs to step 3 of the order below and stands before the table above: `mutate` judges its base first, by step 2 of §8.1. A refusal changes no file but a lock file. An `ingress.manifest` leads to a file when it is a regular file or a link to one. A directory, and a link that dangles, loops, runs through a file or leads to a directory, count as no manifest. A result counts whatever the entry is, a dangling link included. `lock`, `command.lock`, `base/` and `kill-…/` do not count: a refused or unfinished command leaves the first three without a run, and a kill run holds a stream of its own. With a manifest in the directory the table decides alone: it never replaces a stream, and a repeated `generate` over a finished run succeeds and changes nothing. What `card-year run` does in a directory with results and no manifest is a rule of its own (`../proof/proof-design.md` §2.2).
+
+**The target of a mutated fixture.** `card-year generate --fixture` of a mutated fixture makes the base in `base/` and then calls `mutate`. It judges the target directory before it writes `base/` or anything else: by the check for results, and by the table, where the requested manifest is one of kind `mutated` with the fixture's parameters, versions, mutation request and the `ingress_sha256` of the fixture's base. That hash comes from the stream in `base/`, itself judged by the table. When `base/` holds none, the base is generated once without being written, for its hash alone, and only after the lines that need no base have been found to agree. A directory without a manifest needs no such pass.
 
 **Order of refusals.** The first check that fails decides exit code and message:
 
@@ -397,20 +401,23 @@ Generated streams are never committed to the repository.
 
 ## 6. The Manifest
 
-The manifest is ASCII text, one `name = value` per line. It holds no time of creation, path or host, so equal parameters give byte-identical manifests.
+The manifest is ASCII text, one `name = value` per line. It holds no time of creation, path or host, so equal parameters give byte-identical manifests. Its last line is a checksum of all the others.
 
 ### 6.1 Grammar
 
-The stream identity is a hash of this text, so the text has one form only:
+The stream identity is a hash of the lines before the last one, so the text has one form only:
 
 - Every line is the name, one space, `=`, one space, the value, and one LF. The last line ends in LF too. There are no blank lines, comments, tabs or trailing spaces.
-- The lines of a version 1 manifest are exactly those of the example, in that order. A version 2 manifest has the further lines shown after it. A mutated or edited manifest then continues with the lines of §6.2.
+- The lines of a version 1 manifest are exactly those of the example, in that order. A version 2 manifest has the further lines shown after it. A mutated or edited manifest has the lines of §6.2 between `ingress_sha256` and `identity`.
+- The last line of every manifest, whatever its kind and rules version, is `identity`: the SHA-256 of all bytes before that line, the LF of the line before it included. It is the stream identity (§6.3).
 - An integer is decimal, without sign, leading zeros or separators.
 - `seed` and `mutation_seed` are exactly 16 lowercase hexadecimal digits without a prefix; a SHA-256 is exactly 64.
 - A date is `YYYY-MM-DD`.
 - A table is its rows joined by `,`, and a row its columns joined by `:`, without spaces. The columns are, in order: weight, low, high for `limit_bands`; weight, rate for `activity_classes`; code, weight, low, high for `categories`; behaviour, weight for `payer_classes`. `payment_lead_weights` is a list like `hour_weights`.
 
-`format` is 1. It changes when a text of rules version 1 or 2 would have to be read differently. A reader refuses with exit 65:
+`format` is 1. It changes when a text of rules version 1 or 2 would have to be read differently. A reader first compares the line `identity` with the bytes before it, and refuses with exit 65 a text whose last line is not such a line or states another hash. No other line is looked at before that, so a manifest that was changed after it was written is refused as damaged, whatever the change. The message says to generate the stream again into another directory, because nothing can tell which byte is wrong and `generate` does not replace a manifest it cannot read.
+
+The hash guards against accident, not against forgery: whoever changes a line and recomputes the last one has written another manifest. The reader therefore judges such a text as well, and refuses with exit 65:
 
 - a text that does not come out byte for byte when the values parsed from it are written again;
 - any `format` but 1, and any `kind` or `base_kind` that §6.2 does not name;
@@ -473,6 +480,7 @@ clearings = 19915
 clearings_beyond_range = 819
 ingress_bytes = 10490240
 ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2
+identity = a2da5c64d2e904dbdb296c92de9fc20db6baf87cac294cb31644be7e5d8a37fb
 ```
 
 `statements_per_account` is `C`. The `records_…` lines count records, by kind; `records_other` is 0 except in edited streams (§8.4). `requests` and `clearings` count messages. A request is expected approved or expected declined, never both.
@@ -493,7 +501,7 @@ payment_edge_permille = 100
 
 ### 6.2 Derived streams
 
-`kind` is `well-formed`, `mutated` or `edited`. The parameters, versions and slot plan of a derived stream are those of its base. Its further lines, after `ingress_sha256`, are:
+`kind` is `well-formed`, `mutated` or `edited`. The parameters, versions and slot plan of a derived stream are those of its base. Its further lines, between `ingress_sha256` and `identity`, are:
 
 | Kind | Lines, in order |
 |---|---|
@@ -508,7 +516,7 @@ payment_edge_permille = 100
 
 ### 6.3 Stream identity
 
-The **stream identity** is the SHA-256 of the manifest file. It covers the parameters and, through `ingress_sha256`, every byte of the ingress. How a run and its savepoint are bound to it is the engine leaf's (`../engine/engine-design.md` §5.2).
+The **stream identity** is the SHA-256 of the manifest file without its last line, and the last line states it. Every manifest that the reader accepts therefore names its own identity, and `Manifest::identity` computes the same value. It covers the parameters and, through `ingress_sha256`, every byte of the ingress. How a run and its savepoint are bound to it is the engine leaf's (`../engine/engine-design.md` §5.2).
 
 The counts from `requests` to the line before `ingress_bytes` describe the world as the generator expected it, and help a reader judge what a stream exercises. As the expected result of a run they have exactly one use: `card-year run` passes the `requests_expected_approved` of a `well-formed` manifest to the engine leaf's check at the end of a run (`../engine/engine-design.md` §5.5) as the expected number of egress records. The number is the reference model's prediction from the time of generation, and the stream identity binds it. For `mutated` and `edited` streams these counts promise nothing about a run.
 
@@ -558,6 +566,8 @@ W14 does not say that the cleared request was approved, and no property says tha
 
 `check` finds a stream that breaks a property. It does not find every stream that `generate` would not write.
 
+The manifest it is given has passed the reader, so no line of it was damaged after it was written (§6.1). What follows is about a manifest that was written with a wrong value.
+
 **Manifest lines.** `check` verifies `ingress_bytes`, `ingress_sha256`, every `records_…` line (W1), `statements_per_account`, `slot_count`, `requests`, `clearings`, the sum of `requests_expected_approved` and `requests_expected_declined` and, in a version 2 manifest, `payments` (W16). It does not verify:
 
 - **How that sum is split.** Which requests are approved is a statement about the rules. For a `well-formed` manifest, `card-year run` compares `requests_expected_approved` with the number of egress records (the end check `EgressRecords`, `../engine/engine-design.md` §5.5), which finds a wrong split with the right sum.
@@ -582,7 +592,7 @@ Against such a change stands `ingress_sha256`: under the original manifest the c
 The request is a list of kinds, each with a count of at least 1, and a mutation seed. The order of the list does not matter. `mutate` refuses, in this order:
 
 1. with exit 64, a request with an unknown kind, a count of 0, a kind listed twice, or no kind at all;
-2. a base whose manifest does not exist (66), cannot be read (74), does not parse, is not `well-formed`, has another generator version than this program, or has a rules version other than 1 and 2 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
+2. a base whose manifest does not exist (66), cannot be read (74), is refused by the reader (§6.1), is not `well-formed`, has another generator version than this program, or has a rules version other than 1 and 2 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
 3. a target directory, by the table of §5.4. The base's own directory is one that holds another manifest;
 4. with exit 65, a base whose records lack the structure that the targets and places rely on, although length and SHA-256 match: its manifest vouches for its bytes, not for their meaning. In a version 2 base this includes a `PAYMENT` whose `account_slot` names no account, or an account that no `ACCOUNT_OPEN` before it has opened. When the target directory gives cause for a refusal as well, it decides, since step 3 comes first;
 5. with exit 64, a request with more applications than there are eligible targets (§8.2). An attack that did not happen must not look like one that passed.
@@ -737,7 +747,8 @@ What the other leaves and the tests call, in module `world` of package `nc-gym-c
 pub const GENERATOR_VERSION: u32 = 1;
 
 /// Exit code (§1) and message of a refusal or failure.
-pub struct WorldError { pub exit: i32, pub message: String }
+/// `code` is `CARD-E-MANIFEST` when the manifest reader refused, else `None`.
+pub struct WorldError { pub exit: i32, pub code: Option<&'static str>, pub message: String }
 
 pub struct LimitBand     { pub weight: u32, pub low: i64, pub high: i64 }
 pub struct ActivityClass { pub weight: u32, pub rate: u32 }
@@ -854,7 +865,7 @@ impl Manifest {
     pub fn parse(bytes: &[u8]) -> Result<Manifest, WorldError>; // 65
     pub fn read(path: &Path) -> Result<Manifest, WorldError>;   // 66, 74, 65
     pub fn to_bytes(&self) -> Vec<u8>;                          // the canonical text
-    pub fn identity(&self) -> [u8; 32];                         // SHA-256 of to_bytes()
+    pub fn identity(&self) -> [u8; 32];                         // SHA-256 of to_bytes() without its last line
     pub fn rules_version(&self) -> u32;                         // that of params.rules
     pub fn kind(&self) -> Kind;
     pub fn base_kind(&self) -> Option<Kind>;                    // of an edited stream
@@ -937,7 +948,11 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **Requests on a broken stream** | W10 and W14 go by the first leg of a message and the slots in its payload; W16 counts legs | Counting only intact requests; taking the account from `domain_id` | The payload is what the request says of itself; W11 compares it with the address. Counting legs needs no notion of a request. |
 | **TICK of a boundary on a broken stream** | The `k`-th TICK of the file | The TICK stamped with the boundary | One damaged timestamp is then one broken TICK, not a broken window around it. |
 | **A record of unknown kind in the order of W15** | Passed over as if absent; its neighbours are compared with each other | Judging neither pair that the record is part of | One unknown record would then hide a disorder around it. |
-| **Stream identity** | SHA-256 of the manifest | SHA-256 of the ingress alone | It also binds parameters the bytes do not reveal, such as `N` and `I`. |
+| **Stream identity** | SHA-256 of the manifest's lines but the last | SHA-256 of the ingress alone; SHA-256 of the whole file | The first also binds parameters the bytes do not reveal, such as `N` and `I`. A hash that covered the checksum would add nothing, and the run tag and the digest of every stream would depend on whether its manifest carries one. |
+| **Damage to a manifest** | A last line with the hash of the rest, checked before anything else | Comparing each line with the stream; a checksum in a file of its own; `CARD-E-MANIFEST` only for lines that contradict each other | Some lines leave no trace in the stream, `clearings_beyond_range` among them, and a changed digit there would give the run another tag and digest without a word. A second file can be lost or paired with the wrong manifest. |
+| **`format`** | 1 | 2 | The line `format` is hashed, so another number would change every identity, and the refusal of a text without the last line needs none. |
+| **A text without the checksum** | Refused | Accepted with a warning | A manifest cut short by one line would then pass, and so would one whose last line was damaged beyond recognition. |
+| **`generate` and `mutate` beside the results of a run** | Refused by the commands, by the list of names `--fresh` removes | The refusal inside the functions of this module; only for savepoint images and `epoch` lines, as `run` does | The list belongs to the proof leaf, and the base of a mutated fixture would be written before the function saw the directory. Sinks and exports alone are results too, and a new stream beside them would make them look like its own. |
 | **Mutations** | Applied to a finished well-formed file, recorded one by one | A generator mode that misbehaves at random | The base run and the attacked run differ by known edits, so a failure points at one of them. |
 | **What makes a target eligible** | Nothing its application would touch has been touched, partners and control records included; the draw is over the targets eligible at that moment | Testing the target alone; drawing over all targets and stepping to the next free one | Testing the target alone lets two edits meet in one message, or two equal bit flips undo each other. Stepping favours the targets after used ones and needs a wrap-around rule. |
 | **What an application touches** | One table entry per kind, which never depends on the kind's own draws | Every message whose slot the edit writes or refers to | Kinds 16, 18 and 19 draw that slot after the target, so eligibility would depend on a later draw. Damage to the slot's owner is what they are for. |

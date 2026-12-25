@@ -131,7 +131,20 @@ const OFFSETS: [u64; 3] = [4, 9, 13];
 const ALL: Expected = Expected { last_epoch: Some(3), egress_records: Some(2), dead_letters: Some(1) };
 const NONE: Expected = Expected { last_epoch: None, egress_records: None, dead_letters: None };
 
-/// The manifest text of `world-design.md` §6.1 for these stream bytes.
+/// A manifest's text from the lines before `identity`: with that line, whatever the others say.
+fn stated(lines: &str) -> String {
+    let hex: String = Sha256::digest(lines).iter().map(|b| format!("{b:02x}")).collect();
+    format!("{lines}identity = {hex}\n")
+}
+
+/// The lines before `identity`, which is the last one.
+fn unstated(manifest: &str) -> &str {
+    let (lines, last) = manifest.split_at(manifest.trim_end().rfind('\n').unwrap() + 1);
+    assert!(last.starts_with("identity = "), "{last}");
+    lines
+}
+
+/// The manifest text of `world-design.md` §6.1 for these stream bytes, without the line `identity`.
 fn manifest_text(stream: &[u8]) -> String {
     let sha: String = Sha256::digest(stream).iter().map(|b| format!("{b:02x}")).collect();
     format!(
@@ -152,7 +165,7 @@ fn manifest_text(stream: &[u8]) -> String {
 
 fn write_stream(dir: &Path, stream: &[u8]) {
     write(dir, "ingress.bin", stream);
-    write(dir, "ingress.manifest", manifest_text(stream).as_bytes());
+    write(dir, "ingress.manifest", stated(&manifest_text(stream)).as_bytes());
 }
 
 fn write_records(dir: &Path, stream: &[WireRecord]) {
@@ -165,11 +178,11 @@ fn good_dir(name: &str) -> PathBuf {
     dir
 }
 
-/// Replaces one line of the manifest and leaves the stream alone.
+/// Replaces one line of the manifest, states the new text's hash and leaves the stream alone.
 fn edit_manifest(dir: &Path, from: &str, to: &str) {
     let text = std::fs::read_to_string(dir.join("ingress.manifest")).unwrap();
     assert_eq!(text.matches(from).count(), 1, "{from}");
-    write(dir, "ingress.manifest", text.replace(from, to).as_bytes());
+    write(dir, "ingress.manifest", stated(&unstated(&text).replace(from, to)).as_bytes());
 }
 
 fn stop_at(epoch: u64) -> Options {
@@ -959,6 +972,12 @@ fn a_manifest_outside_the_grammar_is_refused_with_this_leafs_code_name() {
         write(&dir, "ingress.manifest", bad);
         refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
     }
+    // The same with a hash that is right, so that the grammar itself refuses.
+    for lines in ["", "no manifest at all\n", &format!("{}\n", unstated(std::str::from_utf8(&text).unwrap()))] {
+        write(&dir, "ingress.manifest", stated(lines).as_bytes());
+        let e = refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+        assert!(!e.detail.contains("generate the stream again"), "{e}");
+    }
 }
 
 /// The directory holds outputs and an image of an earlier run; `refused` compares every byte.
@@ -987,6 +1006,29 @@ fn a_run_refused_for_a_parameter_applies_no_record_and_changes_no_output_and_no_
         }
         refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
     }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-187, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_was_changed() {
+    let dir = good_dir("damaged-manifest");
+    let good = std::fs::read_to_string(dir.join("ingress.manifest")).unwrap();
+    for (from, to) in [
+        ("clearings_beyond_range = 0\n", "clearings_beyond_range = 1\n"),
+        ("seed = 0000000000000007\n", "seed = 0000000000000006\n"),
+        ("generator_version = 1\n", "generator_version = 3\n"),
+        // Not a version this program does not know: nobody wrote that line.
+        ("rules_version = 1\n", "rules_version = 3\n"),
+        ("format = 1\n", "format = 3\n"),
+    ] {
+        assert_eq!(good.matches(from).count(), 1, "{from}");
+        write(&dir, "ingress.manifest", good.replace(from, to).as_bytes());
+        let e = refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+        assert!(e.detail.contains("generate the stream again") && !e.detail.contains("rules_version"), "{e}");
+    }
+    write(&dir, "ingress.manifest", unstated(&good).as_bytes());
+    let e = refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+    assert!(e.detail.contains("generate the stream again"), "{e}");
 }
 
 // @spec NC-GYM-CARD-ENGINE-RUN-036, NC-GYM-CARD-ENGINE-RUN-038, NC-GYM-CARD-ENGINE-RUN-136
@@ -1045,7 +1087,7 @@ fn dead_letters_and_payment_bytes(dir: &Path) -> (u64, [u8; 8]) {
     assert_eq!(outcome.verdict, Verdict::Pass);
     let images = ["sp.a", "sp.b"].map(|f| std::fs::read(dir.join(f)).unwrap());
     let newest = images.iter().find(|i| i[32..40] == 3u64.to_le_bytes()).expect("an image of epoch 3");
-    let identity = Sha256::digest(std::fs::read(dir.join("ingress.manifest")).unwrap());
+    let identity = Sha256::digest(unstated(&std::fs::read_to_string(dir.join("ingress.manifest")).unwrap()));
     assert_eq!(newest[4_096..4_104], identity[..8]);
     let ledger = 4_096 + 64 * 4;
     (outcome.report.records_dlq, newest[ledger + 32..ledger + 40].try_into().unwrap())

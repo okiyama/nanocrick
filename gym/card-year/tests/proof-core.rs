@@ -4,7 +4,8 @@
 //! `NC-GYM-CARD-PROOF-…`.
 //!
 //! `args`, `files` and `checks` need the lane's own files only, `inputs` the sibling leaves but no run, and
-//! `pipeline` runs the binary over whole streams. `versions` holds what rules version 2 adds.
+//! `pipeline` runs the binary over whole streams. `manifests` has the commands over a damaged manifest and over a
+//! directory whose run has lost its stream. `versions` holds what rules version 2 adds.
 
 #[path = "proof-core/args.rs"]
 mod args;
@@ -16,6 +17,8 @@ mod directory;
 mod files;
 #[path = "proof-core/inputs.rs"]
 mod inputs;
+#[path = "proof-core/manifests.rs"]
+mod manifests;
 #[path = "proof-core/pipeline.rs"]
 mod pipeline;
 #[path = "proof-core/support.rs"]

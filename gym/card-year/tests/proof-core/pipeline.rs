@@ -418,7 +418,7 @@ fn check_text_against_files(which: usize) {
     let hash = |b: &[u8]| hex(&sha256(b));
     let want = format!(
         "identity   {}\nstream     {} records, {barriers} epochs, {ticks} ticks\nstart      fresh\n{}egress     {} records  {}\ndlq        {} records  {} {reasons}\nexport     epoch {}, {} bytes  {}\ndigest     {}\n",
-        hash(&read(dir.join("ingress.manifest"))),
+        hex(&stream_identity(&read(dir.join("ingress.manifest")))),
         ingress.len() / 128,
         state_lines(&export, &m.params, m.statements_per_account as usize),
         egress.len() / 128,
@@ -741,7 +741,7 @@ fn a_directory_with_a_mutated_stream_accepts_flags_that_name_it() {
 
 fn check_agreeing_flags(which: usize) {
     let (dir, plain) = finished(which);
-    assert_eq!(plain.line("identity"), hex(&sha256(&read(dir.join("ingress.manifest")))));
+    assert_eq!(plain.line("identity"), hex(&stream_identity(&read(dir.join("ingress.manifest")))));
     let dir = copy(stream(which), &format!("agreeing-{}", NAMES[which]));
     let e = on_dir(&dir, &format!("run --fixture {} --dir {{}}", NAMES[which]));
     assert_eq!((e.code, &e.out), (Some(0), &plain.out));

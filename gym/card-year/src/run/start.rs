@@ -50,6 +50,7 @@ pub fn start<W: Wrappers>(
         check_sinks(dir)?;
     }
     restore::check(dir, options, images, &valid, &mut stream)?;
+    crate::limits::check_limits(manifest.params.slot_count(), &options.topology)?;
 
     let (source, observation) = resume::observe(wrappers.source(FileSource::open(&ingress)?)?);
     let seams = Seams {

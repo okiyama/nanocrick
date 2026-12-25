@@ -54,6 +54,7 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
 
     if !exists(&dir.join(files::MANIFEST))? {
         guard_stream(dir)?;
+        super::cli::check_before_generating(args)?;
         generate_cmd::materialize(&args.world, dir)?;
     }
     let manifest = if args.fresh {
@@ -340,6 +341,7 @@ pub fn start_over(dir: &Path, options: &Options, world: &WorldChoice, keep: Opti
     if let Some(selection) = keep {
         select_images(selection, &barriers(dir, &manifest)?.0)?;
     }
+    crate::limits::check_limits(manifest.params.slot_count(), &options.topology)?;
     rundir::remove_results_with(dir, ops)?;
     Ok(manifest)
 }

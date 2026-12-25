@@ -6,7 +6,7 @@ use super::files::{self, RECORD_BYTES};
 use super::lock::require_dir;
 use super::{kind, Options};
 use crate::wire::RULES_VERSIONS;
-use crate::world::Manifest;
+use crate::world::{manifest::stated_lines, Manifest};
 use nanocrick::abi::status::{CHECKPOINT, END_OF_STREAM};
 use nanocrick::NcError;
 use sha2::{Digest, Sha256};
@@ -23,7 +23,7 @@ const STATUS_FLAG: usize = std::mem::offset_of!(nanocrick::WireRecord, status_fl
 /// Steps 2 to 6 of §5.4: the options, the two input files, the manifest and the stream. Takes no
 /// lock, creates and changes nothing, starts nothing. Returns the parsed manifest. `start` performs
 /// its steps 2 to 6 by these same checks.
-// @spec NC-GYM-CARD-ENGINE-RUN-033, NC-GYM-CARD-ENGINE-RUN-034, NC-GYM-CARD-ENGINE-RUN-035, NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-044, NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-106, NC-GYM-CARD-ENGINE-RUN-136, NC-GYM-CARD-ENGINE-RUN-137, NC-GYM-CARD-ENGINE-RUN-138, NC-GYM-CARD-ENGINE-RUN-139, NC-GYM-CARD-ENGINE-RUN-140
+// @spec NC-GYM-CARD-ENGINE-RUN-187, NC-GYM-CARD-ENGINE-RUN-033, NC-GYM-CARD-ENGINE-RUN-034, NC-GYM-CARD-ENGINE-RUN-035, NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-044, NC-GYM-CARD-ENGINE-RUN-045, NC-GYM-CARD-ENGINE-RUN-106, NC-GYM-CARD-ENGINE-RUN-136, NC-GYM-CARD-ENGINE-RUN-137, NC-GYM-CARD-ENGINE-RUN-138, NC-GYM-CARD-ENGINE-RUN-139, NC-GYM-CARD-ENGINE-RUN-140
 pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError> {
     options.validate()?;
     require_dir(dir)?;
@@ -38,11 +38,11 @@ pub fn check_inputs(dir: &Path, options: &Options) -> Result<Manifest, NcError> 
     Ok(manifest)
 }
 
-/// The refusal of a manifest that the world leaf's reader refused with `why`. When the text has an unknown rules
-/// version the message names that, whatever line the reader stopped at.
+/// The refusal of a manifest that the world leaf's reader refused with `why`. When the text states
+/// its own hash and has an unknown rules version, the message names that, whatever line the reader stopped at.
 // @spec NC-GYM-CARD-ENGINE-RUN-035, NC-GYM-CARD-PROOF-666
 pub(crate) fn unread(path: &Path, text: &[u8], why: &str) -> NcError {
-    let text = String::from_utf8_lossy(text);
+    let text = String::from_utf8_lossy(stated_lines(text).unwrap_or_default());
     let version = text.lines().find_map(|line| line.strip_prefix("rules_version = "));
     let unknown = version.filter(|v| !v.parse().is_ok_and(|v: u32| RULES_VERSIONS.contains(&v)));
     let why = unknown.map_or(why.to_owned(), unknown_version);
