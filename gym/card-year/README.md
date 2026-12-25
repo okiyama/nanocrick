@@ -36,6 +36,8 @@ digest     fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c
 
 The digest is the same. The survivor is the savepoint epoch the next process resumes from. The `--kill-at` arguments, given together and in order, replay the schedule without the seed.
 
+What a run survives is the death of its process: the same command given again resumes and ends in the same digest. That holds for `kill -9`, and also when the process ends itself or the system ends it. A file-size limit (`ulimit -f`) ends it with the signal SIGXFSZ, which is a kill like any other. Before it begins, a run asks for the threads and for the least memory it will need, and is refused with exit code 74 and the name `CARD-E-THREADS` or `CARD-E-MEMORY` when it cannot have them. Memory that runs out later still aborts the process. A command whose standard output cannot be written ends with 74 before it works; one started with standard output closed (`>&-`) cannot tell and prints nothing.
+
 **3. Ask whether the result is right.** `check` evaluates the account invariants on the last committed state. `compare` holds the run against the independent oracle: every slot at every savepoint, and both output files.
 
 ```console
@@ -43,6 +45,7 @@ $ cargo run --release -p nc-gym-card --bin card-year -- check target/card-year/d
 …
 barriers   32 clean, 0 not
 violations 0
+judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
 $ cargo run --release -p nc-gym-card --bin card-year -- compare target/card-year/demo --epochs all
 epochs compared: 32   (1, 2, 3, …, 32)
 egress and dead letters are equal over their whole length
@@ -66,6 +69,8 @@ request account 7 number 5 APPROVED OPEN requested 2370 held 2370 posted 0
 cargo run --release -p nc-gym-card --bin card-year -- run --world year --dir target/card-year/year
 cargo run --release -p nc-gym-card --bin card-year -- run --world year --kill-seed 7 --dir target/card-year/year
 ```
+
+The first command prints nothing until the year has ended, so silence does not mean that it hangs. It writes the stream before it runs it, and a stream that was killed halfway starts from nothing at the next call: a run that is killed again and again before its stream exists never gets further, while one killed after that resumes from its last savepoint.
 
 `card-year` without arguments prints the full usage.
 

@@ -201,7 +201,7 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 - [x] **NC-GYM-CARD-WORLD-102** — The manifest written by `world::generate` shall carry in `requests` the number of authorization requests and in `clearings` the number of `CLEARING` legs in `ingress.bin`.
 - [x] **NC-GYM-CARD-WORLD-103** — The manifest written by `world::generate` shall carry in `requests_expected_approved` the number of requests whose `AUTH_DECIDE` leg the reference model put in egress, and in `requests_expected_declined` the number of all other requests.
 - [x] **NC-GYM-CARD-WORLD-104** — The card year's manifest shall carry the length in bytes and the SHA-256 of the `ingress.bin` it was written for in `ingress_bytes` and `ingress_sha256`.
-- [x] **NC-GYM-CARD-WORLD-105** — The `world` module shall define the stream identity as the SHA-256 of the bytes of `ingress.manifest`.
+- [x] **NC-GYM-CARD-WORLD-105** — The `world` module shall define the stream identity as the SHA-256 of all bytes of `ingress.manifest` before its last line.
 - [x] **NC-GYM-CARD-WORLD-213** — `world::generate` for the parameter set `slice` shall write the manifest of `world-design.md` §6.1 byte for byte.
 - [x] **NC-GYM-CARD-WORLD-214** — The card year's manifest writer shall write `format = 1` as the first line, and the manifest reader shall refuse any other `format` with exit code 65.
 - [x] **NC-GYM-CARD-WORLD-215** — If a manifest has a `kind` other than `well-formed`, `mutated` and `edited`, or a `base_kind` other than `well-formed` and `mutated`, then the manifest reader shall refuse it with exit code 65.
@@ -210,7 +210,7 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 - [x] **NC-GYM-CARD-WORLD-218** — If the `edit` label of a manifest is not 1 to 64 characters from `a … z`, `0 … 9` and `-`, then the manifest reader shall refuse it with exit code 65.
 - [x] **NC-GYM-CARD-WORLD-219** — `WorldParams::lines` shall return the lines from `seed` to `prompt_max_s`, and at rules version 2 on to `payment_edge_permille`, as the manifest of these parameters holds them, each with its LF.
 - [x] **NC-GYM-CARD-WORLD-220** — `MutationRequest::lines` shall return the `mutation_seed` line and the `mutation` lines in table order as the manifest of the mutated stream holds them, each with its LF.
-- [x] **NC-GYM-CARD-WORLD-221** — `Manifest::identity` of a parsed manifest shall equal the SHA-256 of the bytes it was parsed from.
+- [x] **NC-GYM-CARD-WORLD-221** — `Manifest::identity` of a parsed manifest shall equal the SHA-256 of the bytes it was parsed from without their last line.
 - [x] **NC-GYM-CARD-WORLD-222** — `requests_expected_approved` of a `well-formed` manifest shall equal the number of egress records that the `nc-gym-card-oracle` model gives for that manifest's stream.
 - [x] **NC-GYM-CARD-WORLD-273** — Where the rules version is 2, the card year's manifest writer shall write the payment settings directly after the line `prompt_max_s`, in the order of the table in `world-design.md` §2.4.
 - [x] **NC-GYM-CARD-WORLD-274** — Where the rules version is 1, the card year's manifest writer shall write no payment setting and none of the lines `records_payment`, `payments` and `payments_beyond_range`.
@@ -221,6 +221,21 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 - [x] **NC-GYM-CARD-WORLD-279** — If a manifest whose `rules_version` is 2 lacks a payment setting or one of the lines `records_payment`, `payments` and `payments_beyond_range`, then the manifest reader shall refuse it with exit code 65.
 - [x] **NC-GYM-CARD-WORLD-280** — The manifest reader shall accept a manifest that has the lines of rules version 1, a `rules_version` other than 1 and 2 and nothing else to refuse, and `Manifest::rules_version` shall return that number.
 - [x] **NC-GYM-CARD-WORLD-313** — The manifest reader shall apply to the parameters of a manifest every refusal of `WorldParams::validate` except the one of a rules version other than 1 and 2.
+- [x] **NC-GYM-CARD-WORLD-321** — The card year's manifest writer shall write as the last line of every manifest, whatever its kind and rules version, the line `identity` with the SHA-256 of all bytes before that line.
+- [x] **NC-GYM-CARD-WORLD-322** — If the last line of a text is not a line `identity` with 64 lowercase hexadecimal digits and an LF, as when the last LF is missing, anything follows it, a blank line included, or it ends in CR LF, then the manifest reader shall refuse the text with exit code 65 and a message that says to generate the stream again into another directory.
+- [x] **NC-GYM-CARD-WORLD-323** — If the line `identity` at the end of a manifest differs from the SHA-256 of all bytes before that line, then the manifest reader shall refuse the manifest with exit code 65 and a message that says to generate the stream again into another directory.
+- [x] **NC-GYM-CARD-WORLD-324** — If a text meets the condition of `NC-GYM-CARD-WORLD-322` or `NC-GYM-CARD-WORLD-323` and also has a fault that another line of this section refuses, then the message of the manifest reader shall be the one about the line `identity`.
+- [x] **NC-GYM-CARD-WORLD-325** — If any single bit of a manifest that the card year's manifest writer wrote is inverted, be the manifest `well-formed`, `mutated` or `edited` and its rules version 1 or 2, then the manifest reader shall refuse it with exit code 65.
+- [x] **NC-GYM-CARD-WORLD-326** — When the manifest reader refuses a text, the `WorldError` it returns shall have the code name `CARD-E-MANIFEST`.
+- [x] **NC-GYM-CARD-WORLD-338** — A `WorldError` that is not a refusal by the manifest reader shall have no code name.
+- [x] **NC-GYM-CARD-WORLD-339** — If a text whose last line is the line `identity` with the SHA-256 of all bytes before it has a fault that `NC-GYM-CARD-WORLD-097`, `214` to `218`, `278`, `279` or `313` names, a second line `identity` included, then the manifest reader shall refuse it with exit code 65 and a message other than those of `NC-GYM-CARD-WORLD-322` and `NC-GYM-CARD-WORLD-323`.
+- [x] **NC-GYM-CARD-WORLD-327** — If the manifest reader refuses the manifest that `card-year check-stream` reads, then the command shall exit 65, name `CARD-E-MANIFEST` in the last line of stderr and change no file other than a lock file.
+- [x] **NC-GYM-CARD-WORLD-332** — If the manifest reader refuses the base manifest of `card-year mutate`, then the command shall exit 65, name `CARD-E-MANIFEST` in the last line of stderr and change no file other than a lock file.
+- [x] **NC-GYM-CARD-WORLD-333** — If the manifest reader refuses the `ingress.manifest` in the target directory of `card-year mutate`, then the command shall exit 65, name `CARD-E-MANIFEST` in the last line of stderr and change no file other than a lock file.
+- [x] **NC-GYM-CARD-WORLD-334** — If the manifest reader refuses the `ingress.manifest` in the directory of `card-year generate`, then the command shall exit 65, name `CARD-E-MANIFEST` in the last line of stderr and change no file other than a lock file.
+- [x] **NC-GYM-CARD-WORLD-335** — If the directory of `card-year generate --fixture` for a mutated fixture holds an `ingress.manifest` that the table of `world-design.md` §5.4 refuses, the `base_ingress_sha256` of another base included, then the command shall refuse with the exit code of the table before it creates `base/` or changes a file other than a lock file.
+- [x] **NC-GYM-CARD-WORLD-336** — If the manifest reader refuses the file given by `--manifest` to `card-year report` or `card-year check`, then the command shall exit 65, name `CARD-E-MANIFEST` in the last line of stderr and change no file other than a lock file.
+- [x] **NC-GYM-CARD-WORLD-337** — If the manifest reader refuses the `base/ingress.manifest` that `card-year generate --fixture` finds for a mutated fixture, then the command shall exit 65, name `CARD-E-MANIFEST` in the last line of stderr and change no file other than a lock file.
 
 ## The stream checker
 
@@ -278,7 +293,7 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 - [x] **NC-GYM-CARD-WORLD-144** — `world::mutate` shall leave the first TICK of the base stream unchanged and shall write no CHECKPOINT before it.
 - [x] **NC-GYM-CARD-WORLD-145** — `world::mutate` shall leave the last CHECKPOINT of the base stream unchanged and in place directly before END_OF_STREAM.
 - [x] **NC-GYM-CARD-WORLD-146** — `world::mutate` shall write `kind = mutated` and the base's versions, parameters and slot plan into the manifest of its stream.
-- [x] **NC-GYM-CARD-WORLD-147** — `world::mutate` shall append to its manifest, after `ingress_sha256`, the lines `base_ingress_sha256` (the base manifest's `ingress_sha256`), `mutation_seed`, one `mutation = KIND:COUNT` per requested kind in table order, and one `applied = KIND:I:POSITION` per application in table order and then by `I`.
+- [x] **NC-GYM-CARD-WORLD-147** — `world::mutate` shall write into its manifest, between `ingress_sha256` and `identity`, the lines `base_ingress_sha256` (the base manifest's `ingress_sha256`), `mutation_seed`, one `mutation = KIND:COUNT` per requested kind in table order, and one `applied = KIND:I:POSITION` per application in table order and then by `I`.
 - [x] **NC-GYM-CARD-WORLD-148** — `world::mutate` shall give as `POSITION` of an `applied` line the 0-based position in the base stream of the target message's first leg, or of the target record itself for the kinds whose targets are single records (`corrupt_record`, `corrupt_tick`, `corrupt_checkpoint`, `clear_crc_flag`, `status_alert`, `status_poison`, `status_unknown`, `reserved_nonzero`, `layout_unknown`, `layout_catalogue`, `checkpoint_repeated`, `control_nonzero`).
 - [x] **NC-GYM-CARD-WORLD-149** — `world::mutate` shall count in the `records_…` lines of its manifest each record of the mutated stream under the kind it had in the base, and each inserted record under the kind of the record it copies or the leg it is.
 - [x] **NC-GYM-CARD-WORLD-150** — `world::mutate` shall copy `requests`, `requests_expected_approved`, `requests_expected_declined`, `clearings`, `clearings_beyond_range` and, at rules version 2, `payments` and `payments_beyond_range` from the base manifest.
@@ -347,7 +362,7 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 ## Edited streams
 
 - [x] **NC-GYM-CARD-WORLD-186** — `world::manifest_for_edited` shall write `ingress.manifest` beside the edited stream with `kind = edited` and the versions, parameters and slot plan of the base manifest.
-- [x] **NC-GYM-CARD-WORLD-187** — `world::manifest_for_edited` shall append to its manifest, after `ingress_sha256`, the lines `base_ingress_sha256` (the `ingress_sha256` of the base manifest handed in), `base_kind` (`well-formed` or `mutated`) and `edit` (the caller's label), in this order, and no further line of a mutated base.
+- [x] **NC-GYM-CARD-WORLD-187** — `world::manifest_for_edited` shall write into its manifest, between `ingress_sha256` and `identity`, the lines `base_ingress_sha256` (the `ingress_sha256` of the base manifest handed in), `base_kind` (`well-formed` or `mutated`) and `edit` (the caller's label), in this order, and no further line of a mutated base.
 - [x] **NC-GYM-CARD-WORLD-188** — If an `ingress.manifest` already stands beside the edited stream, then `world::manifest_for_edited` shall replace it.
 - [x] **NC-GYM-CARD-WORLD-189** — `world::manifest_for_edited` shall not change the edited stream.
 - [x] **NC-GYM-CARD-WORLD-190** — Where the caller of `world::manifest_for_edited` chooses base counts, `world::manifest_for_edited` shall copy every `records_…` line from the base manifest.
@@ -361,3 +376,12 @@ A *control record* has `status_flag` `0xFC` (TICK), `0xFE` (END_OF_STREAM) or `0
 - [x] **NC-GYM-CARD-WORLD-233** — If both the label and the base manifest given to `world::manifest_for_edited` are unacceptable, then `world::manifest_for_edited` shall fail with exit code 64.
 - [x] **NC-GYM-CARD-WORLD-234** — If `world::manifest_for_edited` fails before it renames the new manifest into place, then an `ingress.manifest` that stood beside the edited stream shall be unchanged and no `ingress.manifest.tmp` shall remain.
 - [x] **NC-GYM-CARD-WORLD-236** — If the directory sync after the rename fails in `world::manifest_for_edited`, then it shall remove the `ingress.manifest` it wrote.
+
+## Commands over a directory that holds a run
+
+A *result entry* is a directory entry, a dangling link included, with a name that `card-year run --fresh` removes: `sp.a`, `sp.b`, `sp.a.tmp`, `sp.b.tmp`, `egress.bin`, `dlq.bin`, `images`, `export.bin`, `digest.txt`, `compare.tmp` or `epochs.tsv`.
+
+- [x] **NC-GYM-CARD-WORLD-328** — If the directory given to `card-year generate` holds a result entry and no `ingress.manifest` that is a regular file or a link to one, then `card-year generate` shall exit 65 and name the code `CARD-E-STREAM-LOST` and the entry in the last line of stderr.
+- [x] **NC-GYM-CARD-WORLD-329** — If the base of `card-year mutate` passes step 2 of `world-design.md` §8.1 and the target directory holds a result entry and no `ingress.manifest` that is a regular file or a link to one, then `card-year mutate` shall exit 65 and name the code `CARD-E-STREAM-LOST` and the entry in the last line of stderr.
+- [x] **NC-GYM-CARD-WORLD-330** — If `card-year generate` or `card-year mutate` refuses a directory for a result entry, then it shall create, change or remove no file or directory other than the lock file `command.lock`.
+- [x] **NC-GYM-CARD-WORLD-331** — While the directory given to `card-year generate` holds the requested manifest, an `ingress.bin` of that manifest's length and SHA-256, and the results of a run, `card-year generate` shall exit 0 and change no file.

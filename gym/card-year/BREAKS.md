@@ -801,13 +801,16 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-037 The design promised that the stream checker finds wrong counts in a manifest, and it does not find all
 
 - Class: card year
-- Status: open (for `clearings_beyond_range`, which no command compares with anything; the design now says so)
+- Status: mitigated (a count changed after the manifest was written is refused since B-083 was fixed; a wrong count
+  under a recomputed `identity` still passes for `clearings_beyond_range`, which no command compares with anything)
 - Claim: none of R1 to R10; the reach of `card-year check-stream`
 - Found by: zero-context inspection of the world part, revision `84745a5`, with planted counts
 - Reproduce: from the repository root, with a directory `D` that does not exist yet:
   `cargo run --release -p nc-gym-card --bin card-year -- generate --fixture short --dir D`, then
   `sed -i 's/^clearings_beyond_range = 60$/clearings_beyond_range = 61/' D/ingress.manifest`, then
-  `cargo run --release -p nc-gym-card --bin card-year -- check-stream --dir D`, which says `well formed` and exits 0.
+  `sed -i '$d' D/ingress.manifest; echo "identity = $(sha256sum < D/ingress.manifest | cut -d' ' -f1)" >> D/ingress.manifest`, then
+  `cargo run --release -p nc-gym-card --bin card-year -- check-stream D`, which says `well formed` and exits 0. Without the
+  third command it exits 65 with `CARD-E-MANIFEST`.
   The inspector showed it on `short`, with this count and with `requests_expected_approved` lowered by 1 while
   `requests_expected_declined` was raised by 1.
 - What happened: expected, by world-design.md §5.4, the checker names the wrong count. Observed, `well formed`, exit 0,
@@ -1600,71 +1603,87 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: none yet
 - Guard: none yet
 
-## B-080 With standard output closed, every command says nothing and exits 0
+## B-080 A command whose standard output could not be written exited 0 and told nobody
+- Class: card year
+- Status: mitigated (fixed for a standard output that is open and refuses writes; open for one that was closed)
+- Claim: exit code 0 means that the command did what it was asked
+- Found by: red team rt04, break 2 (R22)
+- Reproduce: `card-year run --fixture short --dir D 1</dev/null; echo $?` and `card-year run --fixture short --dir D >&-; echo $?`
+- What happened: expected 74, as with `/dev/full`; observed 0 with nothing on stdout or stderr. The same for every command.
+- Root cause: Rust's standard output reports success when the descriptor refuses a write as not open for writing (EBADF). For a closed descriptor, Rust's runtime opens `/dev/null` for reading and writing in its place before `main`.
+- Fix: before it works, every command writes zero bytes through a duplicate of standard output and ends with 74 when that is refused (`src/limits.rs`; proof design §2, *Standard output that cannot be written*). A closed standard output cannot be told from a `/dev/null` that the caller passed, as Python's `subprocess.DEVNULL` does, without code that runs before the runtime. It counts as discarded output, exit 0, and is listed as False in §13.2.
+- Guard: `every_command_whose_standard_output_cannot_be_written_ends_with_74_and_touches_no_file` (`tests/limits.rs`). `a_command_whose_output_is_discarded_or_was_closed_ends_as_if_it_were_read` holds what stays.
 
-- Class: harness
-- Status: open
-- Claim: none that is false; an answer that nobody could read counts as success
-- Found by: a person attacking from outside, revision `96926b4`
-- Reproduce: `card-year run --fixture short --dir d >&-; echo $?`, and `card-year check d 1</dev/null; echo $?`: 0 both times
-- What happened: expected, 74, as with `> /dev/full`
-- Root cause: the standard library treats a write to a descriptor that is not open for writing as done
-- Fix: none yet
-- Guard: none yet
-
-## B-081 The engine panics when the system refuses a thread
-
+## B-081 A run that could get no thread panicked with exit code 101
 - Class: engine
-- Status: open
-- Claim: the sentence "it never panics"
-- Found by: two people attacking from outside, revision `96926b4`
-- Reproduce: `(ulimit -u 1; exec card-year run --fixture short --dir d)`: exit 101, `failed to spawn thread: ... WouldBlock`
-- What happened: expected, a named code. The directory recovers: the next run without the limit gives the reference digest
-- Root cause: the pipeline starts its stage threads with the call of the standard library that panics on an error
-- Fix: none yet
-- Guard: none yet
+- Status: mitigated
+- Claim: a run that cannot go on ends with a code name and a documented exit code
+- Found by: red team rt04, break 3, and rt05, break 1 (R23)
+- Reproduce: `(ulimit -u 1; card-year run --fixture short --dir D); echo $?`; without other processes of the user taking part: `(export RUST_MIN_STACK=1000000000; ulimit -v 2500000; card-year run --fixture short --dir D --partition 1,1,1); echo $?`
+- What happened: expected a named refusal; observed `thread 'main' panicked at .../std/src/thread/scoped.rs: failed to spawn thread`, exit 101. The next run without the limit gave the reference digest.
+- Root cause: `crates/nanocrick-core/src/pipeline/exec.rs` starts its stage threads with `Scope::spawn`, which panics when the system refuses a thread (engine finding below).
+- Fix: before a stream is generated, before `--fresh` removes anything and before a pipeline is built, `check_limits` starts as many threads as the run has stages, all alive at once and with the engine's stack size, and refuses with `CARD-E-THREADS`, exit 74 (engine design §5.4). A thread refused between that check and the engine's own start still panics (§13.2).
+- Guard: `a_run_that_cannot_have_all_its_threads_at_once_is_refused_and_one_that_can_runs`, `a_fresh_start_whose_memory_or_threads_cannot_be_had_removes_nothing` (`tests/limits.rs`)
 
-## B-082 Too little memory ends a command with an abort and no named code
+### Engine finding for B-081
+`run_pipeline` calls `s.spawn` for each stage inside `std::thread::scope`. A refusal (EAGAIN) panics in the calling thread instead of returning an `NcError`. Any program that embeds the engine is affected. Shortest reproduction: the second command above. A remedy in the engine: `std::thread::Builder::spawn_scoped`, as `savepoint.rs` already does for its hashing threads, and an `NcError` once the stages already started have been halted.
+
+## B-082 A run without enough memory aborted with SIGABRT
+- Class: card year
+- Status: mitigated
+- Claim: a run that cannot go on ends with a code name and a documented exit code
+- Found by: red team rt05, break 2, and rt09, break 1 (R24)
+- Reproduce: `(ulimit -v 400000; card-year run --fixture short --dir D --batch 1048576); echo $?`
+- What happened: expected a named refusal; observed `memory allocation of ... bytes failed`, exit 134. Nothing was lost: the next run without the limit gave the reference digest.
+- Root cause: Rust aborts the process when an allocation fails, and nothing asked for the memory in a way that can be refused.
+- Fix: at the same three places `check_limits` reserves a lower bound of what the run allocates with `Vec::try_reserve_exact`, gives it back, and refuses with `CARD-E-MEMORY`, exit 74, and the number of bytes. The bound is never above what a completing run allocates (held by a test over four settings). A run with more than the bound and less than its need still aborts (§13.2), also after `--fresh` has removed the old results. The first form of the check made some runs abort that had completed without it: it freed one block below 32 MiB, after which glibc keeps later large blocks on the heap (16 accounts, 4,095 approvals, one stage, `ulimit -v` 49000 and 50000: 134 instead of 0). The check reserves small blocks there, and in that world the exit codes equal those of the program without the check at every limit tried from 48000 to 53000 KiB, with one stage and with three.
+- Guard: `a_run_whose_memory_cannot_be_had_is_refused_with_the_bytes_it_needs_and_runs_once_the_limit_is_gone`, `the_sum_is_never_above_what_a_completed_run_has_allocated`, `the_check_does_not_change_how_the_allocator_gives_back_later_blocks`, `a_resume_is_checked_like_a_first_start_and_only_after_its_images_and_sinks` (`tests/limits.rs`)
+- Still open: an image file larger than memory still aborts `export`, `check` and `report` in the same way
+  (`truncate -s 2T D/sp.a; card-year export D`).
+
+## B-083 A digit changed in the manifest before the first run gave the run another digest, and every check passed
 
 - Class: card year
-- Status: open
-- Claim: the sentence "a refusal has a name"
-- Found by: three people attacking from outside, revision `96926b4`
-- Reproduce: `(ulimit -v 8000; exec card-year run --fixture short --dir d)`: exit 134; and in a finished run
-  `truncate -s 2T d/sp.a; card-year export d`: exit 134, `memory allocation of 2199023255552 bytes failed` (B-020 in another
-  command)
-- What happened: expected, a refusal that says how much memory is missing. The directories recover
-- Root cause: a failed allocation aborts the process; neither the size of a table nor the length of an image is asked for in a
-  way that can be refused
-- Fix: none yet
-- Guard: none yet
+- Status: fixed
+- Claim: none of R1 to R14; the promise that a digest names a stream, and the tie of a run to its manifest
+- Found by: red team rt03-flips, by hand, with every single-bit flip of one manifest; reproduced as R21 of `redteam-verify.sh`
+- Reproduce: `card-year generate --fixture short --dir D; sed -i 's/^clearings_beyond_range = 60$/clearings_beyond_range = 61/' D/ingress.manifest; card-year run --dir D`
+- What happened: expected, a refusal. Observed, exit 0 and the digest `ab310008...` instead of `f689d401...` over the
+  same `ingress.bin`; `check`, `compare` and `check-stream` passed too. 919 of the 10,536 single-bit flips of the
+  manifest did this. After the first commit every flip was refused. `check-stream` and `mutate` refused a damaged
+  manifest without a code name.
+- Root cause: the run tag is a hash of the manifest, and nothing covered the manifest itself. Lines such as
+  `clearings_beyond_range` and `seed` can be compared with nothing else (related: B-037).
+- Fix: `abd258e`: the last line of every manifest, `identity`, states the SHA-256 of all bytes before it. The reader compares
+  the two before it judges any other line and refuses with 65, `CARD-E-MANIFEST`, in every command (NC-GYM-CARD-WORLD-321
+  to 327, 332 to 339, NC-GYM-CARD-ENGINE-RUN-187). The run tag stays the hash of the lines before the last one, so no
+  identity, digest or golden changed. A manifest without the line is refused, and its stream has to be generated again
+  into another directory.
+- Guard: `a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65` in `gym/card-year/tests/world-params.rs`;
+  `a_digit_changed_in_the_manifest_before_the_first_run_is_refused_by_every_command_that_reads_the_directory` in
+  `gym/card-year/tests/proof-core/manifests.rs`; both seen to fail before the fix, at `e479f4d`.
 
-## B-083 One changed digit in a manifest gives another digest, and no command notices
-
-- Class: card year
-- Status: open (the second half of B-037)
-- Claim: the sentence "a digest names a world"
-- Found by: a person flipping bits, revision `96926b4`
-- Reproduce: `card-year generate --fixture short --dir d; sed -i 's/^\(clearings_beyond_range.*\)60/\161/' d/ingress.manifest;
-  card-year run --dir d`: exit 0 and the digest `ab310008...` instead of `f689d401...`; `check-stream`, `check` and `compare`
-  pass. 919 of 10,536 single flips in a manifest do this before the first run
-- What happened: expected, a refusal
-- Root cause: the run tag in the table is a hash of the manifest, and the manifest has no check of its own bytes
-- Fix: none yet
-- Guard: none yet
-
-## B-084 `card-year generate` replaces the stream of a finished run when its manifest is missing
+## B-084 `generate` replaced the stream of a finished run whose manifest was gone
 
 - Class: card year
-- Status: open
-- Claim: none
-- Found by: a person attacking from outside, revision `96926b4`
-- Reproduce: `card-year run --fixture short --dir d; rm d/ingress.manifest; card-year generate --dir d --world payments`:
-  exit 0, another ingress beside the savepoints and outputs of the first one
-- What happened: expected, a refusal that names a file of the run
-- Root cause: only the manifest is taken as the sign that a directory is in use
-- Fix: none yet
-- Guard: none yet
+- Status: fixed
+- Claim: none of R1 to R14; "no command replaces a finished stream" (proof design §2.2)
+- Found by: red team rt02-rundir, by hand; reproduced as R11 of `redteam-verify.sh`
+- Reproduce: `card-year run --fixture short --dir D; rm D/ingress.manifest; card-year generate --dir D --world payments`
+- What happened: expected, a refusal, as `run` gives in the same directory. Observed, exit 0 and another `ingress.bin`
+  beside the savepoints and outputs of the run, which `run` then refused for good. `mutate --dir D` did the same.
+- Root cause: `generate` took a directory without a manifest for one without a run. Only `run` looked for savepoints
+  and `epoch` lines (NC-GYM-CARD-PROOF-484).
+- Fix: `abd258e`: `generate` and `mutate` refuse with 65, `CARD-E-STREAM-LOST`, a directory without a manifest that holds
+  anything `run --fresh` removes, name the entry and change no file but `command.lock`. The target of a mutated fixture
+  is judged before its base is written (NC-GYM-CARD-WORLD-328 to 331, 335). `334ea15`: that judgement includes the hash
+  of the base, and a manifest that is a directory or a link that leads to no file (dangling, looping, through a file, to
+  a directory) counts as none. What `run` itself does beside leftover sinks without savepoint or `epoch` line is not part of this fix.
+- Guard: `generate_writes_no_stream_beside_any_result_of_a_run_that_lost_its_manifest`,
+  `mutate_writes_no_stream_beside_the_results_of_a_run_and_judges_its_base_first` and
+  `a_manifest_that_leads_to_no_file_is_none` in `gym/card-year/tests/proof-core/manifests.rs`; all seen to fail
+  before the fix, at `e479f4d`; the last one again, with `the_target_of_a_mutated_fixture_is_judged_before_its_base_is_made`,
+  at `aa1ccd3`, before `334ea15`.
 
 ## B-085 `card-year check` says "violations 0" about less than it was given
 
@@ -1734,6 +1753,22 @@ that command and a line it printed; where none does, the reproduction says so.
 - Root cause: options are parsed for all reports together and only some of them are read
 - Fix: none yet
 - Guard: none yet
+
+## B-090 `attack sim` fails on a loaded machine because no record was handed out during any stall of one length
+
+- Class: harness
+- Status: open
+- Claim: none of R1 to R14; that a suite fails only for a break or a gap in what it attacked
+- Found by: a full run of the package at a load of about 44 on 16 threads, with other suites beside it
+- Reproduce: no command makes it happen each time: `card-year attack sim --scale fast` on a machine whose load is several
+  times its number of threads. Two of two later runs of the same binary at a load of 49 passed.
+- What happened: expected, a pass. Observed, 323 of 323 cases passed, all 27 stalls of the dead letters landed, and the
+  suite failed with `stalls of the sink dlq for [64] records in a multi-stage partition: required 1 records handed out
+  during one, found at most 0`. Two tests of `gym/card-year/tests/proof-sim.rs` failed with it.
+- Root cause: not settled. A stall ends when the source has stopped moving, and by reading, a source that gets no processor
+  time looks like one that has stopped. The suite then cannot show that the stall held anything back, and says so.
+- Fix: none yet. The failure is one of coverage; it hides no wrong output.
+- Guard: none yet.
 
 ## Surviving mutants
 

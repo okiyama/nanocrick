@@ -5,12 +5,14 @@
 //! | Module | Leaf | Holds |
 //! |---|---|---|
 //! | [`wire`] | `rules/` | codecs of the record and slot layouts, the id plan, constants |
+//! | [`limits`] | `engine/`, `proof/` | what a process finds out before it works: standard output, memory, threads |
 //! | [`ops`] | `engine/` | the intake operators |
 //! | [`settle`] | `engine/` | the settlement tick handler |
 //! | [`run`] | `engine/` | pipeline assembly, binding a run to its stream, start and resume |
 //! | [`world`] | `world/` | the seeded generator, the manifest, `check` and `mutate` |
 //! | [`proof`] | `proof/` | the digest, the probe, the kill schedule, sweeps, matrix, checker, comparison |
 
+pub mod limits;
 pub mod ops;
 pub mod proof;
 pub mod run;

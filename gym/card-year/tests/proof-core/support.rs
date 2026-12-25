@@ -26,6 +26,26 @@ pub fn scratch(name: &str) -> PathBuf {
     d
 }
 
+/// The lines of a manifest before its last one, `identity`.
+pub fn unstated(manifest: &str) -> &str {
+    let (lines, last) = manifest.split_at(manifest.trim_end().rfind('\n').unwrap() + 1);
+    assert!(last.starts_with("identity = "), "{last}");
+    lines
+}
+
+/// The SHA-256 of a manifest's lines before the last one.
+pub fn stream_identity(manifest: &[u8]) -> [u8; 32] {
+    sha256(unstated(std::str::from_utf8(manifest).unwrap()).as_bytes())
+}
+
+/// A manifest changed by `change`, with the line `identity` that belongs to the changed lines.
+pub fn restated(manifest: &str, change: impl Fn(&str) -> String) -> String {
+    let lines = change(unstated(manifest));
+    assert_ne!(lines, unstated(manifest));
+    let hex: String = sha256(lines.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
+    format!("{lines}identity = {hex}\n")
+}
+
 /// How a command ended.
 #[derive(Debug)]
 pub struct Ended {

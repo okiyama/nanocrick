@@ -591,6 +591,7 @@ clearings = 19915
 clearings_beyond_range = 819
 ingress_bytes = 10490240
 ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2
+identity = a2da5c64d2e904dbdb296c92de9fc20db6baf87cac294cb31644be7e5d8a37fb
 ";
 
 // @spec NC-GYM-CARD-WORLD-213

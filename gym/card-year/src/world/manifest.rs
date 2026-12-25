@@ -161,8 +161,10 @@ impl Manifest {
     /// Versions, counts and the slot plan are read as they stand; `check` judges them.
     // @spec NC-GYM-CARD-WORLD-097, NC-GYM-CARD-WORLD-214, NC-GYM-CARD-WORLD-215, NC-GYM-CARD-WORLD-216, NC-GYM-CARD-WORLD-217, NC-GYM-CARD-WORLD-218
     // @spec NC-GYM-CARD-WORLD-278, NC-GYM-CARD-WORLD-279, NC-GYM-CARD-WORLD-280, NC-GYM-CARD-WORLD-313
+    // @spec NC-GYM-CARD-WORLD-324, NC-GYM-CARD-WORLD-325, NC-GYM-CARD-WORLD-339
     pub fn parse(bytes: &[u8]) -> Result<Manifest, WorldError> {
-        let text = std::str::from_utf8(bytes).map_err(|_| refusal("it is not ASCII text"))?;
+        let stated = stated_lines(bytes)?;
+        let text = std::str::from_utf8(stated).map_err(|_| refusal("it is not ASCII text"))?;
         let mut lines = Lines { rest: text.split_inclusive('\n') };
         lines.read("format", |v| (v == "1").then_some(()))?;
         let kind = lines.read("kind", |v| [Kind::WellFormed, Kind::Mutated, Kind::Edited].into_iter().find(|k| k.name() == v))?;
@@ -215,10 +217,10 @@ impl Manifest {
             },
         };
         if let Some(line) = lines.rest.next() {
-            return Err(refusal(format!("{line:?} follows its last line")));
+            return Err(refusal(format!("{line:?} stands where the line {IDENTITY} belongs")));
         }
         // The identity is a hash of the text, so whatever the steps above let through, only the canonical text passes.
-        if manifest.to_bytes() != bytes {
+        if manifest.lines_before_identity().as_bytes() != stated {
             return Err(refusal("it is not the text its own values give"));
         }
         Ok(manifest)
@@ -227,12 +229,20 @@ impl Manifest {
     // @spec NC-GYM-CARD-WORLD-210, NC-GYM-CARD-WORLD-211
     pub fn read(path: &Path) -> Result<Manifest, WorldError> {
         let bytes = std::fs::read(path).map_err(|e| input_error(path, &e))?;
-        Manifest::parse(&bytes).map_err(|e| WorldError::new(e.exit, format!("{}: {}", path.display(), e.message)))
+        Manifest::parse(&bytes).map_err(|e| WorldError::manifest(format!("{}: {}", path.display(), e.message)))
     }
-    /// The canonical text (§6.1; WORLD-090 to WORLD-096).
+    /// The canonical text, the line `identity` last (§6.1; WORLD-090 to WORLD-096, WORLD-321).
+    // @spec NC-GYM-CARD-WORLD-321
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut text = self.lines_before_identity();
+        let identity = hex(&Sha256::digest(&text).into());
+        writeln!(text, "{IDENTITY} = {identity}").expect("a String takes every write");
+        text.into_bytes()
+    }
+    /// The canonical text without its last line: what the stream identity is the hash of.
     // @spec NC-GYM-CARD-WORLD-090, NC-GYM-CARD-WORLD-091, NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-094, NC-GYM-CARD-WORLD-214
     // @spec NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-275, NC-GYM-CARD-WORLD-276, NC-GYM-CARD-WORLD-277, NC-GYM-CARD-WORLD-303
-    pub fn to_bytes(&self) -> Vec<u8> {
+    fn lines_before_identity(&self) -> String {
         let has_payments = matches!(self.params.rules, Rules::V2(_));
         let mut text = String::new();
         let mut line = |name: &str, value: &dyn std::fmt::Display| writeln!(text, "{name} = {value}").expect("a String takes every write");
@@ -286,12 +296,12 @@ impl Manifest {
                 line("edit", label);
             }
         }
-        text.into_bytes()
+        text
     }
-    /// The stream identity: SHA-256 of `to_bytes()` (§6.3; WORLD-105, WORLD-221).
+    /// The stream identity: SHA-256 of `to_bytes()` without its last line (§6.3; WORLD-105, WORLD-221).
     // @spec NC-GYM-CARD-WORLD-105, NC-GYM-CARD-WORLD-221
     pub fn identity(&self) -> [u8; 32] {
-        Sha256::digest(self.to_bytes()).into()
+        Sha256::digest(self.lines_before_identity()).into()
     }
     /// The rules version: that of the parameters (§11).
     pub fn rules_version(&self) -> u32 {
@@ -326,7 +336,25 @@ pub(super) fn input_error(path: &Path, e: &std::io::Error) -> WorldError {
 }
 
 fn refusal(why: impl std::fmt::Display) -> WorldError {
-    WorldError::new(65, format!("not a manifest of the card year: {why}"))
+    WorldError::manifest(format!("not a manifest of the card year: {why}"))
+}
+
+/// The name of a manifest's last line, which states the SHA-256 of all bytes before it.
+const IDENTITY: &str = "identity";
+
+/// The lines of a manifest before its last one, once that one was found to state their hash (§6.1; WORLD-322, WORLD-323).
+/// Nothing else of the text has been judged.
+// @spec NC-GYM-CARD-WORLD-322, NC-GYM-CARD-WORLD-323
+pub(crate) fn stated_lines(manifest: &[u8]) -> Result<&[u8], WorldError> {
+    let damaged = |why: &str| WorldError::manifest(format!("damaged or incomplete manifest: {why}; generate the stream again into another directory"));
+    let end = manifest.strip_suffix(b"\n").and_then(|text| Some(text.iter().rposition(|b| *b == b'\n')?.wrapping_add(1)));
+    let (lines, last) = manifest.split_at(end.unwrap_or(0));
+    let value = std::str::from_utf8(last).ok().and_then(|l| l.strip_suffix('\n')?.strip_prefix(IDENTITY)?.strip_prefix(" = "));
+    let stated = value.and_then(sha256_of_hex).ok_or_else(|| damaged("it does not end with a line identity and the SHA-256 of the lines before"))?;
+    if stated != <[u8; 32]>::from(Sha256::digest(lines)) {
+        return Err(damaged("the SHA-256 in its last line is not that of the lines before, so it was changed after it was written"));
+    }
+    Ok(lines)
 }
 
 fn hex(sha256: &[u8; 32]) -> String {

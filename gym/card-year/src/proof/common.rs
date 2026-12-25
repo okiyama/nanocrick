@@ -68,11 +68,11 @@ impl From<NcError> for ProofError {
     }
 }
 
-/// Keeps exit code and message.
+/// Keeps exit code, code name and message.
 // @spec NC-GYM-CARD-PROOF-419
 impl From<WorldError> for ProofError {
     fn from(e: WorldError) -> ProofError {
-        ProofError { exit: e.exit, code: None, message: e.message }
+        ProofError { exit: e.exit, code: e.code, message: e.message }
     }
 }
 
