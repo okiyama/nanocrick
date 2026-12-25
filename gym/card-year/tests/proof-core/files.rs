@@ -892,6 +892,130 @@ fn export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_a
     }
 }
 
+/// Which of these paths the system still resolves for a user who is not root.
+fn resolved(cwd: &Path, paths: &[PathBuf]) -> Vec<bool> {
+    use std::os::unix::{fs::MetadataExt, process::CommandExt};
+    let mut command = Command::new("sh");
+    command.args(["-c", "for p; do if [ -e \"$p\" ]; then echo y; else echo n; fi; done", "sh"]).args(paths);
+    if cwd.metadata().unwrap().uid() == 0 {
+        command.uid(65_534).gid(65_534);
+    }
+    let e = finish(&mut command);
+    assert_eq!((e.code, e.out.lines().count()), (Some(0), paths.len()), "{}", e.err);
+    e.out.lines().map(|line| line == "y").collect()
+}
+
+// A path passes a directory when a part of it is looked up there, and each such lookup needs the search permission. So the system
+// says which paths pass the run `other`: those that no longer resolve once that permission is gone. The paths are all those of up to three
+// steps down, up, in place and through links that lead to the run, through it and out of it again.
+// @spec NC-GYM-CARD-PROOF-1009
+#[test]
+fn export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for() {
+    use std::os::unix::fs::PermissionsExt;
+    let steps = ["other", "sub", "plain", "..", ".", "l", "up", "abs", "deep", "through", "beside"];
+    let cwd = linked(
+        "export-passed",
+        "run",
+        &["other/ingress.manifest", "other/sub/x", "plain/x", "cold/epoch-1.img"],
+        &[
+            ("../../cold/epoch-1.img", "other/images/epoch-1.img"),
+            ("other", "l"),
+            ("other/..", "up"),
+            ("other/sub", "deep"),
+            ("plain/../other/sub/../..", "through"),
+            ("plain/..", "beside"),
+            ("../other/..", "plain/up"),
+        ],
+    )
+    .canonicalize()
+    .unwrap();
+    std::os::unix::fs::symlink(cwd.join("other"), cwd.join("abs")).unwrap();
+    // (the directory that the command starts in, the path from there to the file that `other` keeps an image in)
+    let mut cases: Vec<(PathBuf, PathBuf)> = Vec::new();
+    for start in ["", "other", "plain"] {
+        let start = cwd.join(start);
+        let mut ways = vec![PathBuf::new()];
+        for length in 0..=3 {
+            cases.extend(ways.iter().filter(|way| start.join(way).canonicalize().unwrap() == cwd).map(|way| (start.clone(), way.join("cold/epoch-1.img"))));
+            if length < 3 {
+                ways = ways.iter().flat_map(|way| steps.map(|step| way.join(step))).filter(|way| start.join(way).canonicalize().is_ok_and(|at| at.starts_with(&cwd))).collect();
+            }
+        }
+    }
+    let paths: Vec<PathBuf> = cases.iter().map(|(start, file)| start.join(file)).collect();
+    let mode = |mode| std::fs::set_permissions(cwd.join("other"), std::fs::Permissions::from_mode(mode)).unwrap();
+    mode(0o755);
+    assert!(resolved(&cwd, &paths).iter().all(|resolves| *resolves), "every path resolves as long as `other` can be searched");
+    mode(0o600);
+    let passed: Vec<bool> = resolved(&cwd, &paths).iter().map(|resolves| !resolves).collect();
+    mode(0o755);
+    assert!(passed.iter().filter(|p| **p).count() > 50 && passed.iter().filter(|p| !**p).count() > 10, "paths of both kinds: {passed:?}");
+    let mut wrong = Vec::new();
+    for ((start, file), passed) in cases.iter().zip(passed) {
+        let e = card_year(start, &[Path::new("export"), &cwd.join("run"), Path::new("--out"), file]);
+        let kept = std::fs::read(cwd.join("cold/epoch-1.img")).unwrap() == b"precious";
+        if (e.code, kept) != if passed { (Some(64), true) } else { (Some(0), false) } {
+            wrong.push(format!("from {}: {}: passed {passed}, exit {:?}, kept {kept}", start.display(), file.display(), e.code));
+        }
+        std::fs::write(cwd.join("cold/epoch-1.img"), b"precious").unwrap();
+    }
+    assert!(wrong.is_empty(), "{} of {}:\n{}", wrong.len(), cases.len(), wrong.join("\n"));
+}
+
+// The system says how long a chain of links may be: the run loses the file just when it can read it.
+// @spec NC-GYM-CARD-PROOF-573
+#[test]
+fn export_follows_a_chain_of_links_as_far_as_the_system_does() {
+    for (links, is_read) in [(1, true), (9, true), (40, true), (41, false)] {
+        let cwd = linked("export-chain", "run", &["archive/epoch-1.img"], &[]).canonicalize().unwrap();
+        std::fs::create_dir(cwd.join("run/images")).unwrap();
+        let mut to = String::from("epoch-1.img");
+        for n in 1..links {
+            std::os::unix::fs::symlink(&to, cwd.join(format!("archive/l{n}"))).unwrap();
+            to = format!("l{n}");
+        }
+        std::os::unix::fs::symlink(format!("../../archive/{to}"), cwd.join("run/images/epoch-1.img")).unwrap();
+        assert_eq!(std::fs::read(cwd.join("run/images/epoch-1.img")).is_ok(), is_read, "{links} links, as the system reads them");
+        let e = card_year(&cwd, &["export", "run", "--out", "archive/epoch-1.img"]);
+        assert_eq!(e.code, Some(if is_read { 64 } else { 0 }), "{links} links: {e:?}");
+        assert_eq!(std::fs::read(cwd.join("archive/epoch-1.img")).unwrap() == b"precious", is_read, "{links} links");
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
+#[test]
+fn export_takes_no_name_of_a_kill_directory_that_does_not_exist_yet() {
+    let cwd = linked("export-kill-to-come", "run", &["other/ingress.manifest"], &[]);
+    let before = entries(&cwd);
+    for run in ["run", "other"] {
+        for kill in ["kill-9-1", "kill-at-fedcba9876543210"] {
+            let e = card_year(&cwd, &["export", "run", "--out", &format!("{run}/{kill}")]);
+            assert_eq!(e.code, Some(64), "{run}/{kill}: {e:?}");
+            assert!(entries(&cwd) == before, "{run}/{kill}");
+        }
+    }
+}
+
+// Only a mount gives one directory two paths without a link in them. The mounts are made in a namespace of the command's own; a
+// system that allows none fails the test, since nothing was tested then.
+// @spec NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
+#[test]
+fn export_knows_a_directory_again_at_another_path() {
+    let cwd = linked("export-mounted", "run", &["archive/epoch-1.img", "run/images/epoch-2.img", "cold/x"], &[("../../archive/epoch-1.img", "run/images/epoch-1.img")]);
+    let mounted = |from: &str, out: &str| {
+        let script = "mount --bind \"$1\" cold || exit 99; exec \"$0\" export run --out \"$2\"";
+        finish(Command::new("unshare").args(["--user", "--map-root-user", "--mount", "sh", "-c", script, env!("CARGO_BIN_EXE_card-year"), from, out]).current_dir(&cwd))
+    };
+    let e = mounted("archive", "cold/mine.img");
+    assert!(e.code == Some(0) && cwd.join("archive/mine.img").exists(), "a mount in a namespace of its own must be possible here: {e:?}");
+    let before = entries(&cwd);
+    for (from, out) in [("archive", "cold/epoch-1.img"), ("run/images", "cold/epoch-2.img"), ("run/images", "cold/new"), ("run", "cold/sp.a"), ("run", "cold/images/epoch-2.img")] {
+        let e = mounted(from, out);
+        assert_eq!(e.code, Some(64), "{from} at cold, {out}: {e:?}");
+        assert!(entries(&cwd) == before, "{from} at cold, {out}");
+    }
+}
+
 // The user root reads everything, so under root the command runs as another user, who must be able to reach the target directory.
 // @spec NC-GYM-CARD-PROOF-1140
 #[test]
