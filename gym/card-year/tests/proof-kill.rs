@@ -449,6 +449,33 @@ fn a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_give
     }
 }
 
+// The life is paused, so that it cannot reach its end by itself.
+// @spec NC-GYM-CARD-PROOF-967
+#[test]
+fn a_life_that_was_asked_to_watch_its_input_runs_while_it_is_open_and_dies_by_sigkill_once_it_is_closed() {
+    use std::os::unix::process::ExitStatusExt;
+    let at = stream("watched", "short");
+    let plan = "finish@3/b64/r16/v0+0,0,0x0000000000000000";
+    let mut command = Command::new(EXE);
+    command.args(["life", "d", "--plan", plan, "--pause-at", "100"]).current_dir(&at).env("CARD_YEAR_PARENT", "stdin");
+    let mut life = command.stdin(std::process::Stdio::piped()).spawn().unwrap();
+    while !at.join("d/paused").exists() {
+        assert_eq!(life.try_wait().unwrap(), None, "the life ended before its pause");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(life.try_wait().unwrap(), None, "it ended although its input is open");
+    drop(life.stdin.take());
+    let ended = (0..1_000).find_map(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        life.try_wait().unwrap()
+    });
+    if ended.is_none() {
+        life.kill().unwrap();
+        life.wait().unwrap();
+    }
+    assert_eq!(ended.expect("the life went on without its parent").signal(), Some(9));
+}
+
 // @spec NC-GYM-CARD-PROOF-968
 #[test]
 fn a_life_that_nobody_asked_to_watch_its_input_runs_to_its_end_with_the_input_closed() {
