@@ -745,16 +745,12 @@ fn no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_th
         let dir = copy(stream(SHORT), "damaged-then-killed");
         let mut child = paused(&dir, 700);
         let images = |d: &Path| ["sp.a", "sp.b"].map(|f| std::fs::read(d.join(f)).ok());
-        // The pipeline may still be at work on what came before the pause.
-        let mut before = images(&dir);
-        loop {
-            std::thread::sleep(std::time::Duration::from_millis(100));
-            let later = images(&dir);
-            if later == before {
-                break;
-            }
-            before = later;
+        // The pipeline may still be at work on what came before the pause: epoch 5 ends at record 604, epoch 6 at 803.
+        while tsv(&dir, "epoch").last().is_none_or(|line| line[3] != "5") {
+            assert!(child.try_wait().unwrap().is_none(), "ended before the pause");
+            std::thread::sleep(std::time::Duration::from_millis(5));
         }
+        let before = images(&dir);
         append(dir.join(sink), &[7; 10]);
         std::fs::write(dir.join("continue"), "").unwrap();
         assert_eq!(ended(&mut child), Some(65), "{sink}");
@@ -769,8 +765,6 @@ fn no_image_counts_a_damaged_sink_so_a_run_killed_after_the_damage_resumes_to_th
     }
 }
 
-// Paused between the last commit and END_OF_STREAM, a life has every length right at its end, and the newest valid
-// image is that of the epoch before.
 // The life dies between two commits. Without the comparison before a push it would have filled up the sink by then,
 // and the next run would restore the epoch over shifted records.
 // @spec NC-GYM-CARD-ENGINE-RUN-176, NC-GYM-CARD-PROOF-993
@@ -807,6 +801,8 @@ fn a_sink_cut_below_the_last_image_is_not_filled_up_by_a_life_that_dies_before_i
     assert!(e.last_error_line().contains("NC-E-SINK-SHORT"), "{e:?}");
 }
 
+// Paused between the last commit and END_OF_STREAM, a life has every length right at its end, and the newest valid
+// image is that of the epoch before.
 // @spec NC-GYM-CARD-PROOF-989, NC-GYM-CARD-PROOF-993
 #[test]
 fn a_life_whose_newest_image_is_damaged_after_its_last_commit_ends_with_65() {

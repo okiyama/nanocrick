@@ -1902,7 +1902,6 @@ fn a_sink_of_another_length_ends_the_run_before_the_next_commit_writes_anything(
     }
 }
 
-/// Bytes added after the last commit are met at the sync that ends the stream.
 // @spec NC-GYM-CARD-ENGINE-RUN-176
 #[test]
 fn a_sink_of_another_length_ends_the_run_before_the_next_push_appends_anything() {
@@ -1938,6 +1937,7 @@ fn a_sink_of_another_length_ends_the_run_before_the_next_push_appends_anything()
     assert!(judged.len() == 2 && judged.values().all(|&n| n > 1), "{judged:?}");
 }
 
+/// Bytes added after the last commit are met at the sync that ends the stream.
 // @spec NC-GYM-CARD-ENGINE-RUN-175
 #[test]
 fn a_sink_that_grows_after_the_last_commit_is_found_at_the_end_of_the_stream() {
