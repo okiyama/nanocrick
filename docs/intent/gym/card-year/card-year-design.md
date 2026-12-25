@@ -157,7 +157,7 @@ Each word is defined once, in the document that owns it, and used in that sense 
 
 What a payment system must do comes from published documents, in tier order. A question no source settles becomes a *house rule*: a named value labelled as the card year's own (`rules/rules-design.md` §11).
 
-**Grades.** *Opened and verified*: the text was read at the publisher and compared with the use made of it. *Reported, not opened*: known from a catalogue listing or a secondary report; cited for structure and names only, never for wording or field paths. A figure from such a source may be mentioned only with the word "reported" at the figure, and is never the basis of a behaviour. The default settlement period, for example, is the card year's own house rule.
+**Grades.** *Opened and verified*: the text was read at the publisher and compared with the use made of it. *Reported, not opened*: known from a catalogue listing or a secondary report; cited for structure and names only, never for wording or field paths. *Read as a summary*: the text at the publisher's link was read through a tool that returns a summary of it, not the text; cited by rule number for substance, never for wording. A figure from a source of the last two grades may be mentioned only with the word "reported" at the figure, and is never the basis of a behaviour. The default settlement period, for example, is the card year's own house rule.
 
 Third-party documents are not copied into the repository.
 
@@ -165,21 +165,22 @@ Third-party documents are not copied into the repository.
 
 | Tier | Title | Version | Link | Grade | Used by |
 |---|---|---|---|---|---|
-| 0 | ISO 20022, Acquirer to Issuer Card Messages (ATICA) | cain.001 to cain.006 V05; others V03 to V05 | https://www.iso20022.org/iso-20022-message-definitions | reported, not opened | names of messages |
-| 0 | ISO 18245, Retail financial services, Merchant category codes | edition not checked | https://www.iso.org (catalogue) | reported, not opened | the generator's merchant categories; the codes are carried and decide nothing |
-| 1 | EMV Payment Tokenisation Specification, Technical Framework (EMVCo) | 2.4 | https://www.emvco.com/specifications/ | reported, not opened | area 9 |
-| 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/specifications/ | reported, not opened | area 10 |
-| 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/specifications/ | reported, not opened | area 10 |
-| 1 | Payment Request API (W3C) | Candidate Recommendation Draft | https://www.w3.org/TR/payment-request/ | reported, not opened | area 10 |
-| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | reported, not opened | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 0 | ISO 20022, Acquirer to Issuer Card Messages (ATICA) | cain.001 to cain.006 V05; others V04 | https://www.iso20022.org/iso-20022-message-definitions | reported, not opened | names of messages |
+| 0 | ISO 18245, Retail financial services, Merchant category codes | ISO 18245:2023, edition 2 | https://www.iso.org/standard/79450.html (catalogue) | reported, not opened | the generator's merchant categories; the codes are carried and decide nothing |
+| 1 | EMV Payment Tokenisation Specification, Technical Framework (EMVCo) | 2.4, 9 July 2026 | https://www.emvco.com/?p=10888 | reported, not opened | area 9 |
+| 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/document-search/ (search page; no page of its own found) | reported, not opened | area 10 |
+| 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/?p=90401 (article on the version) | reported, not opened | area 10 |
+| 1 | Payment Request API (W3C) | Candidate Recommendation Draft, 17 November 2026 | https://www.w3.org/TR/2026/CRD-payment-request-20261117/ | reported, not opened | area 10 |
+| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | read as a summary, for the global text of rules 2.2.2, 2.3, 2.7 to 2.9, 2.10.1.1 and 2.11.2 | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
 | 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
-| 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150 | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
+| 3 | Credit Card Penalty Fees (Regulation Z), final rule of the CFPB | 89 FR 19128, 15 March 2024 | https://www.govinfo.gov/content/pkg/FR-2024-03-15/html/2024-05011.htm | opened and verified, for its effective date, its amounts and its comment 52(b)(1)(ii)-2 | the note under §8.2; area 6 |
+| 3 | Order vacating the 2024 credit card penalty fee rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 15 April 2025 | docket 4:24-cv-00213-P, document 150: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.150.0.pdf, linked from the CFPB's page on the rule, https://www.consumerfinance.gov/compliance/compliance-resources/consumer-cards-resources/credit-card-penalty-fees/ | opened and verified; SHA-256 `fb568908603e730ee56ad84ca6fb640e29d533bc17e8d15ee4c5de88e2dc9ca8` | the note under §8.2; area 6 |
 
-Retrieval date of tier 3: 2026-12-23. Tiers 0 to 2: not retrieved, SHA-256 not obtained.
+Retrieval date of tier 3: 2026-12-23; of the 2024 rule, 1026.14 and 1026.60: 2026-12-25. Tiers 0 to 2: listings, and the summary of the Mastercard rules, read on 2026-12-25; no document retrieved, SHA-256 not obtained.
 
 ### 8.2 Regulation Z files
 
-SHA-256 of the XML served by the eCFR for the issue of 2026-12-22.
+SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the row names another date. 1026.14 and 1026.60 are for the interest of area 6.
 
 | Part | SHA-256 |
 |---|---|
@@ -191,14 +192,17 @@ SHA-256 of the XML served by the eCFR for the issue of 2026-12-22.
 | 1026.11 | `a761d7fa10991b1fd081f08f1890294f33268f2ab5538b2b598eeb2c355e7731` |
 | 1026.12 | `c4b8895e2e492f97884b0ae344be89e437715fc16f521b5ef6f56e5264d38f67` |
 | 1026.13 | `9f1b70e91cc67739e1bc86196ee187d5d77448c1bd9a47b7e589fa66711c3d3b` |
+| 1026.14 | `616d2daa460f6ac9a9a10e3740d5dd210b432f744d3dc08f4e6bb68c6f0869da` |
 | 1026.52 | `fd25248828f3a706348274f1143cfaaca9df15d895d4047fa8305ab344cbd8ee` |
+| 1026.52, as of 2024-05-01 | `93528f0a6238bc5fc52ba7d5037ec010bc628f95b3c1e5dbd2d81d20c9e282cc` |
 | 1026.53 | `b726fd015bd3d2a9fe5db7bc362d08c777e5a37e4e276f7aaae9d32e17a13a82` |
 | 1026.54 | `66b5a4d51013859eaa62e74fdacdb7fb713889f20e2facc9adc7d2f069f87f74` |
 | 1026.55 | `0b755fb50680625e0e0bfbe5462e74f4eafbca7f1fa12420042523e64ff3d0b6` |
+| 1026.60 | `acfddaef19631cfe6ac3e7caad91ec5bb285111f1cca106e8290556920fc953c` |
 | Appendix M1 | `adcbde9e4dda34ada285560195c1fb46a5161c3bd639acbeb967e621a08ce7b6` |
 | Supplement I | `77948e53bd3a024f2290a1b852e3f8c249f29e0ca4d742f8835970f8ce7e0038` |
 
-The text of 1026.52(b) in this issue still carries the late-fee amounts of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1). Area 6 must choose its fee amounts with that in mind.
+The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule that a federal court vacated on 15 April 2025 (§8.1): its late-fee amounts and its exemption of smaller issuers. No official text read here says which amounts are in force. `rules/rules-design.md` §13 sets out what is printed, what is established and what is not.
 
 ## 9. Tensions with the Project's Tenets and Goals
 
@@ -224,7 +228,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 | **When acquirers arrive** | With the first area that needs a second party | With stand-in | Stand-in is between network and issuer. An acquirer there would be a label without a rule. |
 | **When attacks are written** | Each area lands with its attack | All features, then all attacks | A break in the base is cheapest to find while little stands on it. |
 | **What follows the slice** | Payments and the minimum payment, then the full year; stand-in and the life of an approval after that | Stand-in and the life of an approval first, payments with the rest of the account | Without payments every account reaches its limit within months, and in a year of traffic four requests in five are declined. Such a year proves little: it tests declines, and hardly any clearings, postings or changing balances. |
-| **Use of sources that could not be opened** | Cited for names and structure, graded as not opened; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
+| **Use of sources that could not be opened** | Cited for names and structure, or for substance where a summary was read, and graded so; a figure only as "reported" | Leaving them out; citing them as read; banning figures altogether | The reader learns where a rule's shape comes from and how far to trust it. |
 
 ## 11. Open Questions & Future Decisions
 

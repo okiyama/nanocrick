@@ -133,7 +133,7 @@ The full list is in [proof design §13.2](../../docs/intent/gym/card-year/proof/
 
 ## Sources and house rules
 
-Statement dates and contents follow Regulation Z (12 CFR Part 1026), which was read at the publisher. ISO 20022 supplies names of messages only. The EMVCo, W3C and Mastercard documents are listed for the areas they would govern, and are marked as not opened. Whatever no source settles, such as the credit decision, the hourly settlement step or how a clearing above its approval is treated, is a *house rule*: a value of this project's own, labelled as such. See [the house rules](../../docs/intent/gym/card-year/rules/rules-design.md#11-house-rules) and [the source registry](../../docs/intent/gym/card-year/card-year-design.md#8-source-registry).
+Statement dates follow Regulation Z (12 CFR Part 1026), which was read at the publisher. The contents of a statement are a part of what it asks for; [the rules](../../docs/intent/gym/card-year/rules/rules-design.md#64-day-boundary-cycle-close-and-statement) say what is missing. ISO 20022 supplies names of messages only. The EMVCo, W3C and Mastercard documents are listed for the areas they would govern. The first two are marked as not opened, the Mastercard rules as read in summary only. Whatever no source settles, such as the credit decision, the hourly settlement step or how a clearing above its approval is treated, is a *house rule*: a value of this project's own, labelled as such. See [the house rules](../../docs/intent/gym/card-year/rules/rules-design.md#11-house-rules) and [the source registry](../../docs/intent/gym/card-year/card-year-design.md#8-source-registry).
 
 ## Rules version 2: payments
 
