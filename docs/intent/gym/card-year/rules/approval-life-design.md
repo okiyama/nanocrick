@@ -1,4 +1,4 @@
-Provisional: built on the draft's recommended option. Julian has not ruled.
+Provisional: built on the draft's recommended option, except that a posted part or a partial reversal does not renew the term of a hold, where the draft has a posted part renew it (`approval-life-design.md` §9, question 7). Julian has not ruled.
 
 # rules — The Life of an Approval (rules versions 4 and 5)
 
@@ -78,8 +78,8 @@ A repeated part, a reversal that is not greater than the last, and a message for
 | 24 | u32 | `parts` | I | version 5: bit `k` for part `k` |
 | 28 | u32 | `reversed_amount` | I | version 5: the greatest total any `REVERSAL` has named |
 | 48 | u8 | `state` | S | 4 `EXPIRED` (version 4), 5 `REVERSED` (version 5) |
-| 50 | u8 | `flags` | S | bit 2 `AFTER_END` (version 4): something was posted after the approval had ended |
-| 60 | u32 | `settled_s` | S | version 5: stored second of the step that last changed `state`, or posted to an approval that was not open |
+| 50 | u8 | `flags` | S | bit 2 `AFTER_END` (version 4): something was posted after the approval had been cleared, had expired or had been reversed |
+| 60 | u32 | `settled_s` | S | stored second of the step that last changed `state`, or posted to an approval that was not open. An expiry and a late posting set it in version 4 as well |
 
 The other fields keep their meaning. While an approval is open, `settled_s` is the time of the step that confirmed it, so the term needs no byte of its own. All new bytes lie in the zone the issuer writes at intake (`rules-design.md` §4.1). Bytes 1, 32 to 47 and 51 stay reserved.
 
@@ -124,22 +124,32 @@ Consequences:
 
 - A hold confirmed at 10:00 on 1 January expires with a term of seven days at 00:00 on 9 January. One confirmed exactly at midnight expires exactly seven days later.
 - The step posts before it expires. A single clearing in the last window of the term is in time. With parts, a part in that window is posted without a flag, and what is left of the hold expires in the same step.
-- Neither a part nor a partial reversal renews the term.
+- Neither a part nor a partial reversal renews the term. The draft has a part renew it; §9, question 7, puts the choice.
 - A step that follows missing TICKs posts everything it finds and then expires what is left.
 - A late clearing is posted although its credit may have been spent. `open_to_buy` can fall below 0.
 - A final part that a repeat hides, because it reuses the number of an earlier part, does not end the approval. The rest of the hold ends with the term.
 - A reversal returns no money. When the purchase is posted already, only the flag shows it.
 - A posting before the request is confirmed ends the approval, as in version 1. The request confirms nothing later, and further parts carry both `NO_APPROVAL` and `AFTER_END`.
 - `posted`, `clearing_amount`, `parts` and `reversed_amount` do not depend on the order of an approval's messages. `state`, `flags` and `cycle_purchase_count` do, because they record how it went.
-- A statement shows what was posted in its cycle. Expiry and reversal leave no trace on it. The parts of one purchase can stand on two statements; the slot then keeps their sum, and only the stream tells which amount belongs to which statement (12 CFR 1026.7(b)(2)).
+- A statement shows what was posted in its cycle. Expiry and reversal leave no trace on it. The parts of one purchase can stand on two statements, each with the amounts that the steps of its own cycle posted; the slot then keeps their sum, and only the stream tells which amount belongs to which statement (12 CFR 1026.7(b)(2)).
 
 ## 8. Invariants
 
-They are listed in `approval-life-specs.md`. Two are new in kind. From one table: no open approval has reached its term by the last closed day. From two tables: an approval that was open at the first and is `EXPIRED` at the second has a `settled_s` at least one term later. The first catches a hold that never ends, the second one that ends too soon.
+They are listed in `approval-life-specs.md`. Three are new in kind.
+
+| Read from | Predicate | Catches |
+|---|---|---|
+| one table | no open approval has reached its term by the last closed day | a hold that never ends |
+| two tables | an approval that was open at the first and is `EXPIRED` at the second has a `settled_s` at least one term later | a hold that ends too soon |
+| two tables | an approval that is open at both has one `settled_s` | a term that something renewed |
+
+Without the third, a program that renews the term with every part satisfies every other invariant: its holds end late by its own `settled_s`, which the first two trust.
+
+Three predicates of version 5 hold at a clean barrier only, and a checker that does not know its barrier to be clean does not report them. The specs say which predicates a checker reads from one table and which need an earlier one.
 
 ## 9. Provisional Answers
 
-The questions of `../decisions/approval-life.md` §6, each with the option taken here.
+Questions 1 to 6 are those of `../decisions/approval-life.md` §6, each with the option taken here, which is the one the draft recommends. Question 7 is not among them. There the text departs from the draft, which says in §4 that a posted part renews the term.
 
 | Question | Option taken | What changes in the text if he takes the other |
 |---|---|---|
@@ -149,6 +159,23 @@ The questions of `../decisions/approval-life.md` §6, each with the option taken
 | 4. Is a clearing after the expiry charged in full, even above the limit? | Yes, with `AFTER_END` | The post rule skips states 4 and 5, the slot keeps the unposted amount, and the lines that tie `posted` to `clearing_amount` and to `AFTER_END` change |
 | 5. Where do merchant refunds belong? | An entry of their own in the landing order, before disputes | A credit record, a posting rule with a negative amount and a statement field for credits would be added here. Nothing else changes |
 | 6. Should the engine offer timers first? | No | Nothing: these rules say when an approval expires, not how a program finds it |
+| 7. Does a posted part, or a partial reversal, renew the term of what is still held? | **No, against the draft.** The term runs once, from the step that confirms | See below |
+
+**Question 7, both options.** Neither changes version 4, where nothing but the confirming step touches an open approval.
+
+| | A. The term runs once (taken here) | B. A posted part renews it (the draft, §4) |
+|---|---|---|
+| What the cardholder sees | With a TICK at every midnight, a hold ends at most `HOLD_DAYS` and a day after its approval was confirmed | Each part keeps the rest held for up to `HOLD_DAYS` and a day more, 32 times at most |
+| What the merchant sees | A part shipped after the term is posted, flagged `AFTER_END`, and nothing is held for it | A part within the term of the part before it is in time |
+| P19: parts on 5 and 10 January | `EXPIRED` on 9 January, then `flags` 4 | `OPEN` until 10 January, then `CLEARED`, `flags` 0 |
+| `settled_s` of an open approval | the confirming step | the last posting |
+| Lines | as written | `LIFE-066` and `LIFE-078` set `settled_s` at every posting; `LIFE-119` compares only approvals whose `posted` is the same at both barriers; `LIFE-101` regains the draft's "with nothing posted" |
+| Examples | as written | other values in P1, P4, P6, P7, P12, P13, P14, P19, R10, R15, R18 and R19 |
+| Rest of this document | as written | §2 "Term", §7 and HR-L2; the row "Interest" of §10; two rows of §12 |
+
+The draft is silent on a partial reversal: §3.2 counts "from the last step that changed the approval", §4 names only a part. If a partial reversal renews the term as well, `LIFE-091` and the clause on `hold` in `LIFE-097` change too, `LIFE-119` and `LIFE-101` compare only approvals with the same `hold` at both barriers, and R2, R3 and R11 get other values.
+
+A is taken because it follows the public Mastercard rules 2.8 to 2.10 as far as they are known here. **They were read only through a summarising reader.** It reports that the period counts from the approval, that every part must fall within it, and that a further preauthorization extends it. It does not report a sentence that says a part leaves the period alone; that is an inference. A reading of the manual's own text could overturn it. A is also the cheaper to reverse: B needs no new byte, only the changes above.
 
 ## 10. How the Area Meets the Others
 
@@ -163,6 +190,9 @@ What this area offers and leaves alone. It assumes no rule of an area that is no
 | A rule added to a running year | Bytes 40 to 47 are untouched. A run changes its version only through whatever that area specifies |
 | Clearing and settlement positions | Every amount posted is a difference of `posted` in one step, so a position can be the sum of these differences |
 | Tokens and virtual card numbers | Nothing is claimed on the authorization legs |
+| World | The parameter set `year` has `N = 2,048`, which version 5 refuses; a full year of version 4 or 5 takes 1,024. The generator needs purchases that are never cleared, some that are split and some that are reversed, and it refuses parameters under which an ordinary clearing would be late |
+| Engine | An approval falls due by the passage of time and not only by a leg. Its term is fixed once it is confirmed, so an index of open approvals by `settled_s` is never reordered. Under option B of question 7 it would be |
+| Proof | The predicates of §8 that need an earlier table; a floor for the number of holds that expire, that are posted after it, and that are cleared in the last window |
 
 Record kind 6, `state` 4 and 5 and `flags` bit 2 come from the common supply. Two areas that claim one value settle it when the second one lands.
 
@@ -181,9 +211,9 @@ Record kind 6, `state` 4 and 5 and `flags` bit 2 come from the common supply. Tw
 | Used for | Source | Grade |
 |---|---|---|
 | Final authorizations clear within 7 days, preauthorizations within 30 | Transaction Processing Rules 2.5.1, 2.7, 2.8 | opened through a summarising reader |
-| The period runs from the approval; the issuer releases the hold when it ends; amounts past it count as zero | 2.8 | the same |
-| Only a further preauthorization extends the period | 2.9 | the same |
-| Several clearings for one approval, the last one marked; all within the original period | 2.10.1.1 | the same |
+| The period runs from the approval; the issuer releases the hold when it ends; amounts past it count as zero | 2.8 | the same: read only through a summarising reader |
+| A further preauthorization extends the period. That nothing else does is inferred | 2.9 | the same: read only through a summarising reader |
+| Several clearings for one approval, the last one marked; all within the original period. That a part does not restart the period is inferred | 2.10.1.1 | the same: read only through a summarising reader |
 | Partial and full reversal; the message states the amount that remains; the issuer releases within 60 minutes | 2.11, 2.11.2 | the same |
 | The amount charged may exceed the amount held | comments 55(b)(3)-4.iii and 56(b)(2)-1.ii, Supplement I to 12 CFR Part 1026 | opened and verified |
 | An issuer may pay a transaction above the credit limit without the cardholder's consent if it charges no fee for it | comment 56(b)(2)-1, the same | opened and verified |
@@ -200,14 +230,15 @@ The manual is https://www.mastercard.com/content/dam/mccom/shared/business/suppo
 |---|---|---|---|
 | **Files** | A design, a specs and an examples file of the area, with a table of the base lines it replaces | Editing `rules-design.md` and `rules-specs.md` | The area can be taken, renumbered or dropped whole. |
 | **Requirement ids** | A facet of its own, `LIFE` | The next free numbers of `WIRE`, `AUTH`, `SETTLE` and `INV` | Several areas extend the same base, and their numbers would collide. |
-| **Start of the term** | The step that confirms | The request's timestamp; the last posting | A leg's timestamp decides nothing in these rules. By Transaction Processing Rules 2.8 the period runs from the approval, and by 2.10.1.1 a part does not restart it. |
-| **`settled_s` of an open approval** | Not moved by a posting | Moved, with the confirming time in a new field | The term needs the confirming time, and there are no four free bytes that are not held for another area. The time of the last part is in `clearing_s`. |
+| **Start of the term** | The step that confirms | The request's timestamp; the last posting | A leg's timestamp decides nothing in these rules. The last posting is the draft's choice and stays open as question 7 of §9. |
+| **`settled_s` of an open approval** | Not moved by a posting | Moved, with the confirming time in a new field | Follows from the row above: the term needs the confirming time, and there are no four free bytes that are not held for another area. The time of the last part is in `clearing_s`. |
 | **What a reversal's amount means** | The total reversed | The amount that remains, as in the manual; a further deduction | A slot starts as zeros, so a remaining amount of 0 could not be told from no reversal, and an amount of 0 is rejected on every record. Deductions would count twice when repeated. |
 | **End of an approval with nothing left** | `CLEARED` when anything was posted, else `REVERSED` | The kind of the message that came last | It follows from the slot alone and not from the order of messages. |
 | **A posting to a `PENDING` approval** | Ends it, also when the part is not final | Waiting for the request; confirming the rest later | Version 1 does so for a single clearing. Waiting would hide a claim, perhaps for ever. |
 | **A part after the final one** | Posted, `AFTER_END` | Dropped; posted without a flag | A claim is never lost. The flag also marks a part that the final one overtook, which is harmless; the table cannot tell the two apart. |
 | **A second final part** | A bit of `legs`, set at intake | A flag set at settlement | Intake sees it, and both finals can arrive in one window, where neither comes after the end. |
 | **Postings counted** | One for each step that posts | One for each part | Settlement sees a sum. Counting parts would need the count of the step before. |
+| **`purchases` of a statement** | What the steps of the cycle posted | `posted` of the approvals posted to in the cycle | An approval posted to in two cycles would be charged twice, and the statement would not add up to its balance. |
 | **Count of postings beyond 16 bits** | `N` bounded at 2,047 | A count that wraps | A statement would show a wrong number. The year needs 1,024. |
 | **`HOLD_DAYS` range** | `1 ..= 3,660` | 0 as "never expires" | Version 3 is the run without expiry. The upper bound is that of `DAYS`. |
 | **Bit for a received reversal** | Kept in `legs` | Reading it from `reversed_amount` | `legs` lists every kind of leg received, and a checker can compare the two. |

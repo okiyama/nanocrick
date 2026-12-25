@@ -1,8 +1,8 @@
-Provisional: built on the draft's recommended option. Julian has not ruled.
+Provisional: built on the draft's recommended option, except that a posted part or a partial reversal does not renew the term of a hold, where the draft has a posted part renew it (`approval-life-design.md` §9, question 7). Julian has not ruled.
 
 # rules — Worked Examples for the Life of an Approval
 
-Specs: `approval-life-specs.md`. Design: `approval-life-design.md`. L1 to L21 belong to expiry (version 4), P1 to P13 to clearing in parts, R1 to R15 to reversal (both version 5), X1 to X3 to refusals. Every value follows from the requirement lines; no example adds a rule.
+Specs: `approval-life-specs.md`. Design: `approval-life-design.md`. L1 to L24 belong to expiry (version 4), P1 to P19 to clearing in parts, R1 to R19 to reversal (both version 5), X1 to X3 to refusals. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
@@ -351,6 +351,53 @@ Run: `R = 3`.
 
 Version 3 has no term: the hold is kept to the end of the run.
 
+## L22: the confirming step is not on a full second
+
+Run: `R = 4`. The TICK of 2 Jan 00:00 is stamped 0.9 seconds later.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 23:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Jan 00:00 | 7 | 1 `OPEN` | 1 | 30,000 | 0 | 0 | 172,800 | 0 | 30,000 | 0 | 0 | 20,000 |
+| 9 Jan 00:00 | 7 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 777,600 | 0 | 0 | 0 | 0 | 50,000 |
+
+The term is counted on stored seconds, which are truncated. The stored seconds are 604,800 apart, although only 604,799.1 seconds passed.
+
+## L23: no TICK for days after the request
+
+Run: `R = 4`. No TICK after 1 Jan 09:00 and before 5 Jan 05:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5 Jan 05:00 | 7 | 1 `OPEN` | 1 | 30,000 | 0 | 0 | 450,000 | 0 | 30,000 | 0 | 0 | 20,000 |
+| 9 Jan 00:00 | 7 | 1 `OPEN` | 1 | 30,000 | 0 | 0 | 450,000 | 0 | 30,000 | 0 | 0 | 20,000 |
+| 12 Jan 00:00 | 7 | 1 `OPEN` | 1 | 30,000 | 0 | 0 | 450,000 | 0 | 30,000 | 0 | 0 | 20,000 |
+| 13 Jan 00:00 | 7 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 1,123,200 | 0 | 0 | 0 | 0 | 50,000 |
+
+The term runs from the step that confirms, 5 Jan 05:00, however old the request is. Counted from the request it would end at 9 Jan 00:00.
+
+## L24: expiry at the last TICK of the range
+
+Run: `R = 4`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 24 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 31 Jan 00:00 | 7 | 1 `OPEN` | 1 | 30,000 | 0 | 0 | 2,109,600 | 0 | 30,000 | 0 | 0 | 20,000 |
+| 1 Feb 00:00 | 7 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 2,764,800 | 0 | 0 | 0 | 0 | 50,000 |
+
+The TICK at `END_NS` closes 31 January and expires like any other.
+
 ## P1: two parts, in order
 
 Run: `R = 5`.
@@ -450,7 +497,7 @@ Run: `R = 5`, cycle day 3.
 
 `statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 12,000, `purchase_count` 1, `payments` 0, `new_balance` 12,000, `minimum_due` 2,500, `late_fee` 0, `closing_day` 21,186, `cut_day` 21,187, `due_day` 21,209, `flags` 0.
 
-The cycle closes on 3 January. The first part is on its statement, the second in the cycle after it.
+The cycle closes on 3 January. The first part is on its statement, the second in the cycle after it. P14 shows both statements.
 
 ## P5: the final part is below the rest
 
@@ -565,6 +612,113 @@ Run: `R = 5`.
 | 1 Jan 11:00 | 7 | 2 `CLEARED` | 1 | 0 | 32,000 | 2 | 126,000 | 3 | 32,000 | 0xFFFFFFFF | 0 | 32,000 | 0 | 32,000 | 1 | 18,000 |
 
 32,000 is posted against 30,000. `cycle_purchase_count` is 1, because one step posted all of it.
+
+## P14: parts in two cycles, with both statements
+
+Run: `R = 5`, `DAYS = 60`, cycle day 3.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 9, 30,000 | approved, emitted |
+| 2 Jan 12:30 | `CLEARING`: slot 9, 12,000, `part` 0, `more` 1 | dropped |
+| 4 Jan 12:30 | `CLEARING`: slot 9, 18,000, `part` 1, `more` 0 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 Jan 00:00 | 9 | 1 `OPEN` | 1 | 18,000 | 12,000 | 0 | 122,400 | 3 | 12,000 | 0x1 | 0 | 12,000 | 18,000 | 0 | 0 | 20,000 |
+| 4 Jan 13:00 | 9 | 2 `CLEARED` | 1 | 0 | 30,000 | 0 | 392,400 | 7 | 30,000 | 0x3 | 0 | 30,000 | 0 | 18,000 | 1 | 20,000 |
+| 4 Feb 00:00 | 9 | 2 `CLEARED` | 1 | 0 | 30,000 | 0 | 392,400 | 7 | 30,000 | 0x3 | 0 | 32,500 | 0 | 0 | 0 | 17,500 |
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 12,000, `purchase_count` 1, `payments` 0, `new_balance` 12,000, `minimum_due` 2,500, `late_fee` 0, `closing_day` 21,186, `cut_day` 21,187, `due_day` 21,209, `flags` 0.
+
+`statement(0, 1)`, slot 6: `previous_balance` 12,000, `purchases` 18,000, `purchase_count` 1, `payments` 0, `new_balance` 32,500, `minimum_due` 2,825, `late_fee` 2,500, `closing_day` 21,217, `cut_day` 21,218, `due_day` 21,240, `flags` 1.
+
+Each statement has only what its own cycle added: 12,000 and 18,000. The slot holds their sum, 30,000, and the second statement does not repeat it. Its balance is 12,000 + 18,000 and a late fee of 2,500 for the first statement, which nobody paid.
+
+## P15: two parts of one window on the statement
+
+Run: `R = 5`, cycle day 3.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+| 2 Jan 12:10 | `CLEARING`: slot 7, 12,000, `part` 0, `more` 1 | dropped |
+| 2 Jan 12:20 | `CLEARING`: slot 7, 18,000, `part` 1, `more` 0 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 Jan 00:00 | 7 | 2 `CLEARED` | 1 | 0 | 30,000 | 0 | 219,600 | 7 | 30,000 | 0x3 | 0 | 30,000 | 0 | 0 | 0 | 20,000 |
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 30,000, `purchase_count` 1, `payments` 0, `new_balance` 30,000, `minimum_due` 2,500, `late_fee` 0, `closing_day` 21,186, `cut_day` 21,187, `due_day` 21,209, `flags` 0.
+
+One step posted both parts, so `purchase_count` is 1.
+
+## P16: two final parts in one window
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+| 2 Jan 12:10 | `CLEARING`: slot 7, 10,000, `part` 0, `more` 0 | dropped |
+| 2 Jan 12:20 | `CLEARING`: slot 7, 10,000, `part` 1, `more` 0 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Jan 13:00 | 7 | 2 `CLEARED` | 1 | 0 | 20,000 | 0 | 219,600 | 15 | 20,000 | 0x3 | 0 | 20,000 | 0 | 20,000 | 1 | 30,000 |
+
+`legs` 15 has bit 3, a second final part. The approval was open when the step posted both, so `flags` is 0. In two windows the second would carry `AFTER_END`, as in P9.
+
+## P17: a part after the expiry above the approved amount
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+| 9 Jan 00:30 | `CLEARING`: slot 7, 35,000, `part` 0, `more` 0 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 9 Jan 00:00 | 7 | 4 `EXPIRED` | 1 | 0 | 0 | 0 | 777,600 | 1 | 0 | 0x0 | 0 | 0 | 0 | 0 | 0 | 50,000 |
+| 9 Jan 01:00 | 7 | 4 `EXPIRED` | 1 | 0 | 35,000 | 6 | 781,200 | 7 | 35,000 | 0x1 | 0 | 35,000 | 0 | 35,000 | 1 | 15,000 |
+
+As L7 in version 4.
+
+## P18: two parts on a declined request
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 60,000 | declined, code 2 |
+| 2 Jan 12:30 | `CLEARING`: slot 7, 12,000, `part` 0, `more` 1 | dropped |
+| 3 Jan 12:30 | `CLEARING`: slot 7, 18,000, `part` 1, `more` 0 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Jan 13:00 | 7 | 3 `DECLINED` | 2 | 0 | 12,000 | 1 | 219,600 | 3 | 12,000 | 0x1 | 0 | 12,000 | 0 | 12,000 | 1 | 38,000 |
+| 3 Jan 13:00 | 7 | 3 `DECLINED` | 2 | 0 | 30,000 | 1 | 306,000 | 7 | 30,000 | 0x3 | 0 | 30,000 | 0 | 30,000 | 2 | 20,000 |
+
+Both are posted with `NO_APPROVAL`. A declined approval gets no `AFTER_END`.
+
+## P19: a second part after the term, within seven days of the first
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+| 5 Jan 12:30 | `CLEARING`: slot 7, 12,000, `part` 0, `more` 1 | dropped |
+| 10 Jan 12:30 | `CLEARING`: slot 7, 18,000, `part` 1, `more` 0 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 8 Jan 00:00 | 7 | 1 `OPEN` | 1 | 18,000 | 12,000 | 0 | 122,400 | 3 | 12,000 | 0x1 | 0 | 12,000 | 18,000 | 12,000 | 1 | 20,000 |
+| 9 Jan 00:00 | 7 | 4 `EXPIRED` | 1 | 0 | 12,000 | 0 | 777,600 | 3 | 12,000 | 0x1 | 0 | 12,000 | 0 | 12,000 | 1 | 38,000 |
+| 10 Jan 13:00 | 7 | 4 `EXPIRED` | 1 | 0 | 30,000 | 4 | 910,800 | 7 | 30,000 | 0x3 | 0 | 30,000 | 0 | 30,000 | 2 | 20,000 |
+
+The first part does not renew the term, so the hold ends at 9 Jan 00:00 and the second part comes after the end. If a part renewed the term, the approval would be `OPEN` with a hold of 18,000 until this part and end as `CLEARED` with `flags` 0 (`approval-life-design.md` §9, question 7).
 
 ## R1: a full reversal
 
@@ -804,6 +958,73 @@ Run: `R = 5`.
 | 12 Jan 13:00 | 7 | 4 `EXPIRED` | 1 | 0 | 20,000 | 2 | 777,600 | 19 | 20,000 | 0x1 | 15,000 | 20,000 | 0 | 20,000 | 1 | 30,000 |
 
 The approval stands at 15,000 and 20,000 is posted. `OVER_CLEARED` stands without `AFTER_END`: the posting came before the end.
+
+## R16: a second reversal after the full one
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+| 2 Jan 12:30 | `REVERSAL`: slot 7, 30,000 | dropped |
+| 3 Jan 12:30 | `REVERSAL`: slot 7, 45,000 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Jan 13:00 | 7 | 5 `REVERSED` | 1 | 0 | 0 | 0 | 219,600 | 17 | 0 | 0x0 | 30,000 | 0 | 0 | 0 | 0 | 50,000 |
+| 3 Jan 13:00 | 7 | 5 `REVERSED` | 1 | 0 | 0 | 0 | 219,600 | 17 | 0 | 0x0 | 45,000 | 0 | 0 | 0 | 0 | 50,000 |
+
+Intake raises the total. The approval has ended, so nothing else changes.
+
+## R17: a reversal of a slot that was never requested
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 2 Jan 12:30 | `REVERSAL`: slot 7, 10,000 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Jan 13:00 | 7 | 0 `PENDING` | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 0x0 | 10,000 | 0 | 0 | 0 | 0 | 50,000 |
+| 20 Jan 00:00 | 7 | 0 `PENDING` | 0 | 0 | 0 | 0 | 0 | 16 | 0 | 0x0 | 10,000 | 0 | 0 | 0 | 0 | 50,000 |
+
+The reversal waits in the slot for a request.
+
+## R18: a part, then a reversal that leaves a rest
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+| 2 Jan 12:30 | `CLEARING`: slot 7, 12,000, `part` 0, `more` 1 | dropped |
+| 4 Jan 12:30 | `REVERSAL`: slot 7, 10,000 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Jan 13:00 | 7 | 1 `OPEN` | 1 | 18,000 | 12,000 | 0 | 122,400 | 3 | 12,000 | 0x1 | 0 | 12,000 | 18,000 | 12,000 | 1 | 20,000 |
+| 4 Jan 13:00 | 7 | 1 `OPEN` | 1 | 8,000 | 12,000 | 0 | 122,400 | 19 | 12,000 | 0x1 | 10,000 | 12,000 | 8,000 | 12,000 | 1 | 30,000 |
+| 9 Jan 00:00 | 7 | 4 `EXPIRED` | 1 | 0 | 12,000 | 0 | 777,600 | 19 | 12,000 | 0x1 | 10,000 | 12,000 | 0 | 12,000 | 1 | 38,000 |
+
+The approval stands at 20,000, of which 12,000 is posted, so 8,000 stays held. Neither the part nor the reversal renews the term: the 8,000 are released at the first day boundary seven days or more after the confirming step.
+
+## R19: a reversal below what is posted
+
+Run: `R = 5`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 1 Jan 09:30 | `AUTH_DECIDE`, then `AUTH_RECORD`: slot 7, 30,000 | approved, emitted |
+| 2 Jan 12:30 | `CLEARING`: slot 7, 20,000, `part` 0, `more` 1 | dropped |
+| 3 Jan 12:30 | `REVERSAL`: slot 7, 15,000 | dropped |
+
+| After the TICK | Slot | `state` | `response` | `hold` | `posted` | `flags` | `settled_s` | `legs` | `clearing_amount` | `parts` | `reversed_amount` | `posted_balance` | `confirmed_holds` | `cycle_purchases` | `cycle_purchase_count` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 Jan 13:00 | 7 | 1 `OPEN` | 1 | 10,000 | 20,000 | 0 | 122,400 | 3 | 20,000 | 0x1 | 0 | 20,000 | 10,000 | 20,000 | 1 | 20,000 |
+| 3 Jan 13:00 | 7 | 2 `CLEARED` | 1 | 0 | 20,000 | 2 | 306,000 | 19 | 20,000 | 0x1 | 15,000 | 20,000 | 0 | 20,000 | 1 | 30,000 |
+
+The approval stands at 15,000 and 20,000 is posted. Nothing is left to hold, and no money goes back.
 
 ## X1: a part number above 31, a `more` above 1
 
