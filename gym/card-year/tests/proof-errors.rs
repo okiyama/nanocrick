@@ -1,6 +1,7 @@
 // lane: proof-errors
 //! `attack errors` (`proof-design.md` §6.6): the files that fail (`files.rs`), the plan (`plan.rs`), the requirements and
-//! the programs that break them (`defects.rs`), the real adapters (`real.rs`), B-072 (`unsynced.rs`), and the suite.
+//! the programs that break them (`defects.rs`), the real adapters (`real.rs`), what
+//! failed starts leave (`starts.rs`), B-072 (`unsynced.rs`), and the suite.
 
 #[path = "proof-errors/defects.rs"]
 mod defects;
@@ -10,6 +11,8 @@ mod files;
 mod plan;
 #[path = "proof-errors/real.rs"]
 mod real;
+#[path = "proof-errors/starts.rs"]
+mod starts;
 #[path = "proof-errors/unsynced.rs"]
 mod unsynced;
 
