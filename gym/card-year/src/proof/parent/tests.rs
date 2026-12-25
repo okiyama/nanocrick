@@ -659,8 +659,13 @@ fn a_life_past_its_time_limit_is_killed_with_its_children_and_fails_the_run() {
     assert_eq!(evaluated(&run, assertion::FINISHED), (1, 1));
     assert!(run.end.failed.iter().any(|f| f.contains("time")), "{:?}", run.end.failed);
     let pid = std::fs::read_to_string(toy.dir().join(rundir::KILLED).join("grandchild")).unwrap();
-    let state = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
-    assert!(state.is_empty() || state.contains(") Z"), "the life's child outlived it: {state}");
+    // The signal is sent, but on a busy machine the child gets processor time to die only later.
+    let state = || std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+    let gone = || state().is_empty() || state().contains(") Z");
+    assert!((0..1_000).any(|_| gone() || {
+        std::thread::sleep(Duration::from_millis(10));
+        false
+    }), "the life's child outlived it: {}", state());
 }
 
 // @spec NC-GYM-CARD-PROOF-115, NC-GYM-CARD-PROOF-127
