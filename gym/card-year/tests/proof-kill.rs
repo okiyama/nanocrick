@@ -362,3 +362,124 @@ fn a_binary_that_corrupts_the_sinks_of_reference_and_killed_run_alike_fails_the_
         assert!(!report.passed() && report.failures.iter().any(|f| f.contains("oracle") && f.contains(named)), "{}", report.render());
     }
 }
+
+/// A process whose command line holds all of `words`, with its id.
+fn process_with(words: &[&str]) -> Option<u32> {
+    std::fs::read_dir("/proc").unwrap().filter_map(|e| e.unwrap().file_name().to_str()?.parse::<u32>().ok()).find(|pid| {
+        let line = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+        let line: Vec<&[u8]> = line.split(|b| *b == 0).collect();
+        words.iter().all(|word| line.contains(&word.as_bytes()))
+    })
+}
+
+/// The letter of a process's state; `None` when it is gone.
+fn state(pid: u32) -> Option<char> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    stat.rsplit_once(") ")?.1.chars().next()
+}
+
+fn signal(pid: u32, name: &str) {
+    // A process may be gone by then.
+    drop(Command::new("kill").args(["-s", name, &pid.to_string()]).output().unwrap());
+}
+
+/// Joins the process group `of`. When the parent of a stopped process dies, the kernel wakes the process and hangs it
+/// up, unless its group has a member whose parent is still there; this child is one.
+fn companion(of: u32) -> std::process::Child {
+    use std::os::unix::process::CommandExt;
+    Command::new("sleep").arg("600").process_group(of as i32).spawn().unwrap()
+}
+
+/// Starts a kill run in `at` over `d/` and stops a life of it in the subdirectory `whose`. Then the parent is killed.
+fn orphan(at: &Path, whose: &str) -> (u32, std::process::Child) {
+    let kill_dir = at.join("d/kill-7-25");
+    let mut parent = Command::new(EXE).args(["run", "--dir", "d", "--kill-seed", "7"]).current_dir(at).stdout(std::process::Stdio::null()).spawn().unwrap();
+    let dir = at.canonicalize().unwrap().join("d/kill-7-25").join(whose);
+    let life = loop {
+        assert!(parent.try_wait().unwrap().is_none(), "the kill run ended before a life was caught in {}", kill_dir.display());
+        let Some(life) = process_with(&["life", dir.to_str().unwrap()]) else { continue };
+        signal(life, "STOP");
+        // It may have ended in between; a stopped one stays.
+        for _ in 0..200 {
+            if state(life) != Some('R') && state(life) != Some('S') && state(life) != Some('D') {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        if state(life) == Some('T') {
+            break life;
+        }
+    };
+    let companion = companion(life);
+    parent.kill().unwrap();
+    parent.wait().unwrap();
+    assert_eq!(state(life), Some('T'), "the life left over is there and stands still");
+    (life, companion)
+}
+
+// @spec NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-965, NC-GYM-CARD-PROOF-966, NC-GYM-CARD-PROOF-967, NC-GYM-CARD-PROOF-969
+#[test]
+fn a_kill_run_whose_parent_was_killed_waits_for_the_life_left_over_and_then_gives_the_right_digest() {
+    let at = stream("orphan", "short");
+    let digest = |o: &Output| stdout(o).lines().last().map(str::to_owned);
+    let plain = card_year(&at, &["run", "--dir", "d"]);
+    let again = |wait: &str| Command::new(EXE).args(["run", "--dir", "d", "--kill-seed", "7"]).current_dir(&at).env("CARD_YEAR_WAIT_S", wait).output().unwrap();
+    for whose in ["reference", "killed"] {
+        let (life, mut companion) = orphan(&at, whose);
+        let dir = at.join("d/kill-7-25");
+        let before = listing(&dir.join(whose));
+        let refused = again("1");
+        let after = dir.join(whose).exists().then(|| listing(&dir.join(whose)));
+        signal(life, "CONT");
+        assert_eq!(refused.status.code(), Some(75), "{}", text(&refused));
+        assert!(text(&refused).contains("CARD-E-LOCKED") && text(&refused).contains(&format!("kill-7-25/{whose}")), "{}", text(&refused));
+        assert_eq!(after, Some(before), "the refusal left the directory as it was");
+        for _ in 0..1000 {
+            if matches!(state(life), None | Some('Z')) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(matches!(state(life), None | Some('Z')), "the life went on without its parent");
+        companion.kill().unwrap();
+        companion.wait().unwrap();
+        let repeated = again("60");
+        assert_eq!(repeated.status.code(), Some(0), "{}", text(&repeated));
+        assert_eq!(digest(&repeated), digest(&plain));
+    }
+}
+
+// The life is paused, so that it cannot reach its end by itself.
+// @spec NC-GYM-CARD-PROOF-967
+#[test]
+fn a_life_that_was_asked_to_watch_its_input_runs_while_it_is_open_and_dies_by_sigkill_once_it_is_closed() {
+    use std::os::unix::process::ExitStatusExt;
+    let at = stream("watched", "short");
+    let plan = "finish@3/b64/r16/v0+0,0,0x0000000000000000";
+    let mut command = Command::new(EXE);
+    command.args(["life", "d", "--plan", plan, "--pause-at", "100"]).current_dir(&at).env("CARD_YEAR_PARENT", "stdin");
+    let mut life = command.stdin(std::process::Stdio::piped()).spawn().unwrap();
+    while !at.join("d/paused").exists() {
+        assert_eq!(life.try_wait().unwrap(), None, "the life ended before its pause");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(life.try_wait().unwrap(), None, "it ended although its input is open");
+    drop(life.stdin.take());
+    let ended = (0..1_000).find_map(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        life.try_wait().unwrap()
+    });
+    if ended.is_none() {
+        life.kill().unwrap();
+        life.wait().unwrap();
+    }
+    assert_eq!(ended.expect("the life went on without its parent").signal(), Some(9));
+}
+
+// @spec NC-GYM-CARD-PROOF-968
+#[test]
+fn a_life_that_nobody_asked_to_watch_its_input_runs_to_its_end_with_the_input_closed() {
+    let at = stream("unwatched", "short");
+    let o = Command::new(EXE).args(["life", "d", "--plan", "finish@3/b64/r16/v0+0,0,0x0000000000000000"]).current_dir(&at).stdin(std::process::Stdio::null()).output().unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", text(&o));
+}

@@ -18,7 +18,8 @@ use crate::wire::{self, byte_name, response, ByteName, Leg, PaymentPayload, RunC
 use crate::world::{manifest_for_edited, Derivation, Manifest, RecordCountChoice, RecordCounts, Rules, WorldCounts, WorldParams, GENERATOR_VERSION};
 use nanocrick::abi::status;
 use nanocrick::WireRecord;
-use nc_conformance::cell::{one_line, run_limited};
+use crate::proof::rundir::process::run_limited;
+use nc_conformance::cell::one_line;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;

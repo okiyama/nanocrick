@@ -10,7 +10,7 @@ use std::path::Path;
 
 /// Every file that the design names for a run directory (§2.1, `../engine/engine-design.md` §5.3) but `export.bin`,
 /// the export's own.
-const OWN_FILES: [&str; 12] = [
+const OWN_FILES: [&str; 13] = [
     files::INGRESS,
     files::MANIFEST,
     files::IMAGE_A,
@@ -23,6 +23,7 @@ const OWN_FILES: [&str; 12] = [
     rundir::EPOCHS,
     rundir::DIGEST,
     rundir::COMMAND_LOCK,
+    rundir::LIFE_LOCK,
 ];
 
 /// Whether `file` is one of the own files of the run directory `dir`, or lies in one of its directories of

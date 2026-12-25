@@ -14,6 +14,8 @@ use std::fs::{File, TryLockError};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+pub mod process;
+
 /// What was committed (§2.1).
 pub const EPOCHS: &str = "epochs.tsv";
 /// Kept images.
@@ -28,6 +30,8 @@ pub const EXPORT_TMP: &str = "export.bin.tmp";
 pub const DIGEST_TMP: &str = "digest.txt.tmp";
 /// The lock of a command.
 pub const COMMAND_LOCK: &str = "command.lock";
+/// The lock of a life, which the life inherits from the process that starts it (§5.1).
+pub const LIFE_LOCK: &str = "life.lock";
 /// The scratch directory in which `compare` runs the pipeline again.
 pub const COMPARE_SCRATCH: &str = "compare.tmp";
 /// Of a kill run: the uninterrupted run.
@@ -84,7 +88,7 @@ pub fn default_name(name: &str, params: &WorldParams, mutations: Option<&Mutatio
 /// The lock on `command.lock`, or on another file that serves the same purpose; dropping it releases the lock.
 #[derive(Debug)]
 pub struct CommandLock {
-    file: File,
+    pub(super) file: File,
 }
 
 impl Drop for CommandLock {
@@ -110,11 +114,15 @@ pub fn lock_command(dir: &Path) -> Result<CommandLock, ProofError> {
 
 /// Locks a file exclusively and without waiting, and creates it when it does not exist. `None` when the lock is held.
 pub fn lock_file(path: &Path) -> std::io::Result<Option<CommandLock>> {
-    let file = File::options().read(true).write(true).create(true).truncate(false).open(path)?;
-    match file.try_lock() {
-        Ok(()) => Ok(Some(CommandLock { file })),
-        Err(TryLockError::WouldBlock) => Ok(None),
-        Err(TryLockError::Error(e)) => Err(e),
+    loop {
+        let file = File::options().read(true).write(true).create(true).truncate(false).open(path)?;
+        match file.try_lock() {
+            Ok(()) if process::is_named(&file, path)? => return Ok(Some(CommandLock { file })),
+            // Removed between the two steps, perhaps by a kill run that made room for itself.
+            Ok(()) => {}
+            Err(TryLockError::WouldBlock) => return Ok(None),
+            Err(TryLockError::Error(e)) => return Err(e),
+        }
     }
 }
 
@@ -219,10 +227,12 @@ pub fn link_stream(from: &Path, to: &Path) -> Result<(), ProofError> {
     Ok(())
 }
 
-/// The time limit of one life (§5.1; PROOF-117).
+/// The quiet limit of one life, and the limit on the whole duration of other processes, for which `scale` is `None`
+/// (§5.1, §15; PROOF-116, PROOF-117).
+// @spec NC-GYM-CARD-PROOF-116, NC-GYM-CARD-PROOF-117
 pub fn life_time_limit(scale: Option<Scale>) -> Result<std::time::Duration, ProofError> {
     match scale {
-        Some(Scale::Fast) => Ok(std::time::Duration::from_secs(60)),
+        Some(Scale::Fast) => Ok(std::time::Duration::from_secs(300)),
         _ => nc_conformance::cell::time_limit().map_err(ProofError::usage),
     }
 }

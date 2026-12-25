@@ -1,6 +1,7 @@
 // lane: proof-evidence
 //! The two evidence files, `BREAKS.md` and `RESULTS.md` (`proof-design.md` §12.1, §12.2).
 
+use super::rundir::{process::Waiting, CommandLock};
 use super::{measure, ProofError, Scale, Suite, SuiteReport};
 use crate::wire::format_date;
 use nc_conformance::cell::one_line;
@@ -24,7 +25,9 @@ pub const ATTACK_TABLE: &str = "| Date (UTC) | Revision | Build | Command | Plan
 // @spec NC-GYM-CARD-PROOF-401, NC-GYM-CARD-PROOF-521
 pub fn record_attack(results: &Path, report: &SuiteReport) -> Result<(), ProofError> {
     let build = if cfg!(debug_assertions) { "debug" } else { "release" };
-    append_row(results, &Row::of(report).line(measure::today(), &revision(Path::new("."), results)?, build))
+    // Before the revision: the temporary file of another writer would make the working tree look changed.
+    let _lock = lock_results(results)?;
+    append_row_locked(results, &Row::of(report).line(measure::today(), &revision(Path::new("."), results)?, build))
 }
 
 /// What a row says of a suite.
@@ -128,6 +131,19 @@ fn read_results(path: &Path) -> Result<String, ProofError> {
     }
 }
 
+/// Locks the directory of a results file against other writers and waits for one that holds it. The file itself is
+/// replaced by a rename, so a lock on it would be on the old one (§12.2).
+// @spec NC-GYM-CARD-PROOF-972, NC-GYM-CARD-PROOF-973, NC-GYM-CARD-PROOF-974
+fn lock_results(results: &Path) -> Result<CommandLock, ProofError> {
+    let dir = results.parent().filter(|dir| !dir.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let file = File::open(dir).map_err(|e| io_error(results, &e))?;
+    let mut waiting = Waiting::of_command()?;
+    match waiting.lock(&file).map_err(|e| io_error(dir, &e))? {
+        true => Ok(CommandLock { file }),
+        false => Err(waiting.refusal(dir, dir)),
+    }
+}
+
 /// Puts a new text in the place of a file in one step: written beside it, synced and renamed.
 fn replace_file(path: &Path, text: &str) -> Result<(), ProofError> {
     let new = path.with_extension("md.new");
@@ -176,6 +192,12 @@ fn gap(text: &str) -> &'static str {
 /// Appends a row to the table *Attack runs* of a file.
 // @spec NC-GYM-CARD-PROOF-401, NC-GYM-CARD-PROOF-521
 pub fn append_row(results: &Path, row: &str) -> Result<(), ProofError> {
+    let _lock = lock_results(results)?;
+    append_row_locked(results, row)
+}
+
+/// [`append_row`] for a caller that holds the lock.
+fn append_row_locked(results: &Path, row: &str) -> Result<(), ProofError> {
     let text = read_results(results)?;
     let table = format!("{ATTACK_TABLE}\n{row}\n");
     let Some(at) = section(&text, ATTACK_RUNS) else {
@@ -234,6 +256,7 @@ pub fn write_year_measurements(results: &Path, body: &str) -> Result<(), ProofEr
 /// Rewrites the section `heading`. A new one goes before the first of the sections `before` that the file holds, or to
 /// the end.
 fn write_section(results: &Path, heading: &str, before: &[&str], body: &str) -> Result<(), ProofError> {
+    let _lock = lock_results(results)?;
     let text = read_results(results)?;
     let next = || before.iter().filter_map(|other| section(&text, other)).map(|other| other.start).min();
     let at = section(&text, heading).unwrap_or_else(|| {

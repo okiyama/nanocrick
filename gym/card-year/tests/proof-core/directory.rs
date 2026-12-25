@@ -434,6 +434,8 @@ fn a_kill_run_refuses_a_directory_with_something_no_kill_run_makes_and_removes_n
         ("reference/notes.txt", false),
         ("reference/sp.a", true),
         ("killed/base", true),
+        ("killed/life.lock", true),
+        ("life.lock", false),
         ("killed/images/notes.txt", false),
         ("killed/images/epoch-3.img", true),
     ];
@@ -461,7 +463,7 @@ fn a_kill_run_removes_everything_that_an_earlier_one_can_leave_and_a_link_withou
     let own = dir.join("kill-1-3");
     leave_a_run(&own.join("reference"));
     leave_a_run(&own.join("killed"));
-    for f in ["kills.txt", "digest.txt", "life-0.tsv", "life-9.tsv", "life-10.tsv", "life-18446744073709551615.tsv"] {
+    for f in ["reference/life.lock", "killed/life.lock", "kills.txt", "digest.txt", "life-0.tsv", "life-9.tsv", "life-10.tsv", "life-18446744073709551615.tsv"] {
         std::fs::write(own.join(f), b"earlier").unwrap();
     }
     let e = on_dir(&dir, KILL_RUN);

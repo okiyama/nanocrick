@@ -3,7 +3,7 @@
 
 use super::super::common::{code, decimal};
 use super::super::fixtures::BASE_DIR;
-use super::super::rundir::{self, COMMAND_LOCK, COMPARE_SCRATCH, DIGEST, EPOCHS, IMAGES, KILLED, KILLS, REFERENCE, RESULT_FILES};
+use super::super::rundir::{self, COMMAND_LOCK, COMPARE_SCRATCH, DIGEST, EPOCHS, IMAGES, KILLED, KILLS, LIFE_LOCK, REFERENCE, RESULT_FILES};
 use super::super::ProofError;
 use crate::run::{files, kind};
 use nanocrick::NcError;
@@ -106,16 +106,21 @@ pub(crate) fn refuse_foreign(dir: &Path) -> Result<(), ProofError> {
     refuse_foreign_run(&dir.join(COMPARE_SCRATCH))
 }
 
-/// Refuses a `compare.tmp/`, or a run directory inside that of a kill run, which holds what no run directory has
-/// (§2.3; PROOF-983, PROOF-997, PROOF-998). Nothing and a link pass. Changes nothing.
+/// Refuses a `compare.tmp/` which holds what no run directory has (§2.3; PROOF-983, PROOF-997). Nothing and a link
+/// pass. Changes nothing.
 // @spec NC-GYM-CARD-PROOF-983, NC-GYM-CARD-PROOF-997
 pub(crate) fn refuse_foreign_run(run: &Path) -> Result<(), ProofError> {
+    refuse_foreign_but(run, &[])
+}
+
+/// [`refuse_foreign_run`], which also lets files of the names in `also` pass.
+fn refuse_foreign_but(run: &Path, also: &[&str]) -> Result<(), ProofError> {
     if !require_directory(run)? {
         return Ok(());
     }
     for name in names(run)? {
         let path = run.join(&name);
-        let file = [files::INGRESS, files::MANIFEST, files::LOCK, COMMAND_LOCK].contains(&&*name) || RESULT_FILES.contains(&&*name);
+        let file = [files::INGRESS, files::MANIFEST, files::LOCK, COMMAND_LOCK].contains(&&*name) || RESULT_FILES.contains(&&*name) || also.contains(&&*name);
         match file {
             true => require_file(&path)?,
             false if name == IMAGES => require_images(&path)?,
@@ -125,8 +130,8 @@ pub(crate) fn refuse_foreign_run(run: &Path) -> Result<(), ProofError> {
     Ok(())
 }
 
-/// The same for the directory of a kill run, which the next one of its name removes (§5.1; PROOF-998). It is called when
-/// the caller holds whatever locks it takes there.
+/// The same for the directory of a kill run, which the next one of its name removes (§5.1; PROOF-998). In its two run
+/// directories the lock of the lives stands as well. The caller holds the locks it takes there.
 // @spec NC-GYM-CARD-PROOF-998
 pub(crate) fn refuse_foreign_kill_run(dir: &Path) -> Result<(), ProofError> {
     if !require_directory(dir)? {
@@ -135,7 +140,7 @@ pub(crate) fn refuse_foreign_kill_run(dir: &Path) -> Result<(), ProofError> {
     for name in names(dir)? {
         let path = dir.join(&name);
         if [REFERENCE, KILLED].contains(&&*name) {
-            refuse_foreign_run(&path)?;
+            refuse_foreign_but(&path, &[LIFE_LOCK])?;
         } else if [KILLS, DIGEST].contains(&&*name) || is_life_file(&name) {
             require_file(&path)?;
         } else {

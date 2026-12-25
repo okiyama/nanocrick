@@ -10,6 +10,7 @@ use super::epochs::{EpochLine, Epochs, LifeLine, Mark};
 use super::life::{Evidence, LifeArgs, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex, Plan, PlanTopology, Tail};
 use super::predict::{model, predict, Barrier};
+use super::rundir::process::{remove_held, run_life, Waiting};
 use super::probe::{evaluated_less, Checks, Host, CHECKED, SKIPPED, VIOLATED};
 use super::run_cmd::entries::refuse_foreign_kill_run;
 use super::schedule::{self, commit_kind, drawn_cut, tail_bytes, CommitKind, Timeline};
@@ -18,10 +19,8 @@ use crate::run::{files, kind, ResumePoint};
 use crate::world::Manifest;
 use nanocrick::{savepoint, SavepointHeader};
 use nc_abi::{bytemuck, status};
-use nc_conformance::cell::run_limited;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
-use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -42,7 +41,7 @@ pub struct KillRunSpec {
     pub kill: KillChoice,
     /// Check the invariants in every life (PROOF-196).
     pub check_invariants: bool,
-    /// The scale, which sets the time limit of a life; `None` for the command (§5.1).
+    /// The scale, which sets the quiet limit of a life; `None` for the command (§5.1).
     pub scale: Option<Scale>,
 }
 
@@ -103,7 +102,7 @@ pub fn kill_run(spec: &KillRunSpec) -> Result<KillRun, ProofError> {
 pub(crate) struct Demands {
     /// Hold `reference/` against the oracle before the first life (PROOF-700).
     pub oracle: bool,
-    /// The time limit of each life, in the place of that of the scale (PROOF-665).
+    /// The quiet limit of each life, in the place of that of the scale (PROOF-665).
     pub life_limit: Option<Duration>,
     /// Leave `killed/` of a passed run to the caller (PROOF-623).
     pub keep_killed: bool,
@@ -223,7 +222,7 @@ pub(crate) enum Ended {
     Signal(i32),
     /// With this exit code.
     Exit(i32),
-    /// It was killed at its time limit.
+    /// It was killed at its quiet limit.
     TimedOut,
 }
 
@@ -232,21 +231,8 @@ impl std::fmt::Display for Ended {
         match self {
             Ended::Signal(n) => write!(f, "died of signal {n}"),
             Ended::Exit(n) => write!(f, "exited with {n}"),
-            Ended::TimedOut => write!(f, "ran past its time limit and was killed"),
+            Ended::TimedOut => write!(f, "stood still and was killed at its time limit"),
         }
-    }
-}
-
-/// Runs a life in its own process group and returns how it ended, with its stderr (PROOF-115).
-// @spec NC-GYM-CARD-PROOF-115
-pub(crate) fn run_life(command: &mut Command, limit: Duration) -> Result<(Ended, String), ProofError> {
-    match run_limited(command, Some(limit)) {
-        Ok(finished) => {
-            let ended = finished.status.signal().map(Ended::Signal).or(finished.status.code().map(Ended::Exit));
-            Ok((ended.ok_or_else(|| ProofError::new(74, "a life ended with neither a signal nor an exit code"))?, finished.stderr))
-        }
-        Err(why) if why.starts_with("timeout") => Ok((Ended::TimedOut, String::new())),
-        Err(why) => Err(ProofError::new(74, why)),
     }
 }
 
@@ -436,7 +422,7 @@ pub(crate) struct RunResult {
 pub(crate) trait Subject {
     /// The stream, read before anything is run.
     fn stream(&mut self) -> Result<StreamFacts, ProofError>;
-    /// The time limit of a life.
+    /// The quiet limit of a life.
     fn time_limit(&self) -> Result<Duration, ProofError>;
     /// Makes the run directory `dir` over the stream (PROOF-107).
     fn prepare(&mut self, dir: &Path) -> Result<(), ProofError>;
@@ -473,7 +459,7 @@ pub(crate) trait Subject {
 }
 
 /// [`kill_run`] on any subject.
-// @spec NC-GYM-CARD-PROOF-102, NC-GYM-CARD-PROOF-103, NC-GYM-CARD-PROOF-104, NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-107, NC-GYM-CARD-PROOF-113, NC-GYM-CARD-PROOF-114, NC-GYM-CARD-PROOF-450, NC-GYM-CARD-PROOF-451, NC-GYM-CARD-PROOF-454, NC-GYM-CARD-PROOF-998
+// @spec NC-GYM-CARD-PROOF-102, NC-GYM-CARD-PROOF-103, NC-GYM-CARD-PROOF-104, NC-GYM-CARD-PROOF-106, NC-GYM-CARD-PROOF-107, NC-GYM-CARD-PROOF-113, NC-GYM-CARD-PROOF-114, NC-GYM-CARD-PROOF-450, NC-GYM-CARD-PROOF-451, NC-GYM-CARD-PROOF-454, NC-GYM-CARD-PROOF-965, NC-GYM-CARD-PROOF-969, NC-GYM-CARD-PROOF-998
 pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<KillRun, ProofError> {
     schedule::check(&spec.kill)?;
     let facts = subject.stream()?;
@@ -492,8 +478,7 @@ pub(crate) fn drive(spec: &KillRunSpec, subject: &mut dyn Subject) -> Result<Kil
     let failed = |e: std::io::Error| ProofError::new(74, format!("{}: {e}", spec.dir.display()));
     // A dangling link counts as well.
     if kind::entry(&spec.dir)?.is_some() {
-        refuse_foreign_kill_run(&spec.dir)?;
-        std::fs::remove_dir_all(&spec.dir).map_err(failed)?;
+        remove_held(&spec.dir, &mut Waiting::of_command()?, refuse_foreign_kill_run, &mut rundir::OsDir)?;
     }
     std::fs::create_dir_all(&spec.dir).map_err(failed)?;
     let (reference, killed) = (spec.dir.join(rundir::REFERENCE), spec.dir.join(rundir::KILLED));
@@ -627,7 +612,7 @@ impl Parent<'_> {
             keep_images: None,
             raw: false,
         };
-        let (ended, stderr) = run_life(&mut self.subject.command(&life), self.limit)?;
+        let (ended, stderr) = run_life(&mut self.subject.command(&life), &life.dir, self.limit)?;
         if ended != Ended::Exit(0) {
             self.run.end.failed.push(format!("the reference run {}", ending(ended, &stderr)));
             return Ok(None);
@@ -675,7 +660,7 @@ impl Parent<'_> {
             keep_images: None,
             raw: false,
         };
-        let (ended, stderr) = run_life(&mut self.subject.command(&life), self.limit)?;
+        let (ended, stderr) = run_life(&mut self.subject.command(&life), &life.dir, self.limit)?;
         add_checks(&mut self.checked, &stderr);
         self.run.end.failed.extend(stderr.lines().filter(|line| line.starts_with(VIOLATED)).map(|line| format!("life {j}: {line}")));
         let epochs = self.subject.epochs(&self.killed)?;

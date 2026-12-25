@@ -1180,7 +1180,7 @@ fn the_run_before_a_flip_in_a_run_directory_has_the_time_limit_too() {
     assert!(result.failures().iter().any(|f| f.contains("hang")), "{:?}", result.failures());
 }
 
-// @spec NC-GYM-CARD-PROOF-749
+// @spec NC-GYM-CARD-PROOF-749, NC-GYM-CARD-PROOF-976
 #[test]
 fn attack_sim_and_attack_power_are_not_run_while_another_command_holds_their_lock() {
     for suite in ["sim", "power"] {
@@ -1196,7 +1196,7 @@ fn attack_sim_and_attack_power_are_not_run_while_another_command_holds_their_loc
         assert!(other.exists());
         drop(lock);
         assert_eq!(attack().status.code(), Some(64), "free again, the command gets as far as the unknown case");
-        assert!(!other.exists());
+        assert!(other.exists(), "a refused case removes nothing");
     }
 }
 
