@@ -61,8 +61,9 @@ fn is_absent(e: &std::io::Error) -> bool {
     matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)
 }
 
-/// Follows `path` from the directory `at`, which has no link in it, as the system does, and calls `pass` with each directory
-/// and the name looked up in it. Returns the place at the end, without a link in it, or `None` when nothing is there.
+/// Follows `path` from the directory `at`, which has no link in it, as the system does, and calls `pass` at every lookup, with the
+/// directory it is made in and the part looked up, a name or `..`. Returns the place at the end, without a link in it, or `None`
+/// when nothing is there.
 fn follow(mut at: PathBuf, path: &Path, pass: &mut dyn FnMut(&Path, &OsStr)) -> Result<Option<PathBuf>, ProofError> {
     let parts = |path: &Path| path.components().rev().map(|part| part.as_os_str().to_owned()).collect::<Vec<_>>();
     let mut rest = parts(path);
@@ -70,10 +71,13 @@ fn follow(mut at: PathBuf, path: &Path, pass: &mut dyn FnMut(&Path, &OsStr)) -> 
     while let Some(part) = rest.pop() {
         if part == "/" {
             at = PathBuf::from("/");
-        } else if part == ".." {
+            continue;
+        }
+        // Before the kinds of parts are told apart: a directory is passed whichever way the path leaves it.
+        pass(&at, &part);
+        if part == ".." {
             at.pop();
         } else if part != "." {
-            pass(&at, &part);
             let next = at.join(&part);
             let to = match next.symlink_metadata() {
                 Ok(found) if found.is_symlink() => next.read_link().map(Some),
