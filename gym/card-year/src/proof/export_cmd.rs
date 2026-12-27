@@ -61,9 +61,12 @@ fn is_absent(e: &std::io::Error) -> bool {
     matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)
 }
 
-/// Follows `path` from the directory `at`, which has no link in it, as the system does, and calls `pass` at every lookup, with the
-/// directory it is made in and the part looked up, a name or `..`. Returns the place at the end, without a link in it, or `None`
-/// when nothing is there.
+/// Follows `path` from the directory `at`, which has no link in it, and calls `pass` at every lookup that the system makes on the
+/// way, with the directory it is made in and the part looked up, a name or `..`. Returns the place at the end, without a link in
+/// it, or `None` when nothing is there.
+///
+/// It is no copy of the system's walk and can go further: `..` after a plain file leads to the file's directory, the links are
+/// counted from 0 in each call, the callers give a relative path from the root, and a link in `/proc` is followed by its text.
 fn follow(mut at: PathBuf, path: &Path, pass: &mut dyn FnMut(&Path, &OsStr)) -> Result<Option<PathBuf>, ProofError> {
     let parts = |path: &Path| path.components().rev().map(|part| part.as_os_str().to_owned()).collect::<Vec<_>>();
     let mut rest = parts(path);
@@ -108,8 +111,6 @@ struct Reached {
     whole: HashSet<Identity>,
     /// Those of `whole` that are still to be listed.
     to_list: Vec<PathBuf>,
-    /// `DIR`, where the file to write lies in it: a run around it does not reach it by containing it.
-    spared: Option<Identity>,
     /// The first place that could not be read.
     unread: Option<ProofError>,
 }
@@ -143,15 +144,16 @@ impl Reached {
         })
     }
 
-    /// Adds a name of `directory`, and all that it leads to or holds.
-    fn add(&mut self, directory: &Path, name: &OsStr) {
+    /// Adds a name of `directory`, and all that it leads to or holds; but not what the directory `spared` holds, when the name is that
+    /// directory itself and no link to it.
+    fn add(&mut self, directory: &Path, name: &OsStr, spared: Option<Identity>) {
         let Some(end) = self.add_way(directory, Path::new(name)) else { return };
         if !self.noted(&end, end.symlink_metadata()).is_some_and(|found| found.is_dir()) {
             return;
         }
         let Some(found) = self.noted(&end, identity(&end)) else { return };
-        let is_contained = end == directory.join(name);
-        if !(is_contained && self.spared == Some(found)) && self.whole.insert(found) {
+        let is_link = end != directory.join(name);
+        if (is_link || spared != Some(found)) && self.whole.insert(found) {
             self.to_list.push(end);
         }
     }
@@ -163,16 +165,18 @@ impl Reached {
     }
 
     /// Adds what the run directory `run` reaches. `name` is the name to write, which may be that of a kill directory to come.
-    fn add_run(&mut self, run: &Path, name: &OsStr) {
+    /// `spared` is a directory whose names the run does not reach by finding it in a directory that it lists. The directories that the
+    /// run has by name are never spared: what is in them is its own.
+    fn add_run(&mut self, run: &Path, name: &OsStr, spared: Option<Identity>) {
         for own in OWN_FILES.iter().chain(&OWN_DIRECTORIES) {
-            self.add(run, OsStr::new(own));
+            self.add(run, OsStr::new(own), None);
         }
         for kill in self.list(run).iter().map(OsString::as_os_str).chain([name]).filter(|name| is_kill_directory(&name.to_string_lossy())) {
-            self.add(run, kill);
+            self.add(run, kill, None);
         }
         while let Some(directory) = self.to_list.pop() {
             for name in self.list(&directory) {
-                self.add(&directory, &name);
+                self.add(&directory, &name, spared);
             }
         }
     }
@@ -194,18 +198,17 @@ fn is_reached(file: &Path, given: &Path, dir: &Path) -> Result<bool, ProofError>
     follow(PathBuf::from("/"), given.parent().unwrap_or(given), &mut |directory, _| {
         passed.insert(directory.to_path_buf());
     })?;
-    if own.is_some() && parent.ancestors().any(|above| identity(above).ok() == own) {
-        reached.spared = own;
-    }
     if let Some(dir) = &dir {
-        reached.add_run(dir, name);
+        reached.add_run(dir, name, None);
     }
+    // A run that a kill run kept inside another can be exported into itself.
+    let spared = own.filter(|own| parent.ancestors().any(|above| identity(above).ok() == Some(*own)));
     for run in passed {
         let manifest = run.join(files::MANIFEST);
         let is_other = reached.noted(&run, identity(&run)).is_some_and(|found| Some(found) != own);
         if is_other && reached.noted(&manifest, manifest.symlink_metadata()).is_some() {
-            reached.add(&run, OsStr::new(rundir::EXPORT));
-            reached.add_run(&run, name);
+            reached.add(&run, OsStr::new(rundir::EXPORT), None);
+            reached.add_run(&run, name, spared);
         }
     }
     if reached.whole.contains(&target) || reached.names.contains(&(target, name.to_owned())) {
