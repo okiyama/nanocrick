@@ -1,6 +1,6 @@
 # The card year
 
-A seeded, replayable run of synthetic US credit card accounts through the payment path, in one process, on the `nanocrick` engine: authorization requests are checked at the edge, routed by a network step and decided by the issuer; approvals are held, cleared and posted; every account gets a monthly statement. It exists to be attacked. The engine claims that its state survives `kill -9`, storage faults and a change of pipeline topology without losing or altering a byte, and here an error is a wrong balance.
+A seeded, replayable run of synthetic US credit card accounts through the payment path, in one process, on the `nanocrick` engine: authorization requests are checked at the edge, routed by a network step and decided by the issuer; approvals are held, cleared and posted; every account gets a monthly statement. It exists to be attacked. The engine claims that its state survives `kill -9`, storage faults and a change of pipeline topology without losing or altering a byte, and here an error is a wrong balance. The claim about `kill -9` has held in every recorded run. The claim about storage has not: one break in the engine, B-072, can lose every savepoint when the power fails. [Open breaks](#open-breaks) lists it with the others.
 
 It is not a payment product. There are no real banks, no real networks and no real data: a generator makes the accounts, merchants and purchases. Nothing in it is certified or conformant to a network's or a standard's requirements. The network step only checks routing; it never answers in the issuer's place (stand-in processing is designed for later and not built).
 
@@ -15,12 +15,14 @@ $ cargo run --release -p nc-gym-card --bin card-year -- run --dir target/card-ye
 identity   a2da5c64d2e904dbdb296c92de9fc20db6baf87cac294cb31644be7e5d8a37fb
 stream     81955 records, 32 epochs, 745 ticks
 start      fresh
-responses  NONE:0 APPROVED:20734 DECLINED_FUNDS:9336 …
+responses  NONE:0 APPROVED:20734 DECLINED_FUNDS:9336 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:61
 …
 digest     fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c
 ```
 
-**2. Run it again and kill it 25 times.** The seed decides where each process dies: inside a commit, inside a restore, during a settlement step or between records. Each death is a `SIGKILL`, and each restart draws its own pipeline topology. The command first makes an uninterrupted run to compare with, and fails if the digests differ.
+The 61 requests under `UNLOGGED` got no decision and count as declined. An account's log holds 16 decisions per hour, and the generator makes bursts of up to 20 requests so that some overflow it.
+
+**2. Run it again and kill it 25 times.** The seed decides where each process dies: inside a commit, inside a restore, during a settlement step or between records. Each death is a `SIGKILL` that the process sends itself at the planned call, so that the schedule can be replayed; only the suite `external` kills from outside, at arbitrary moments. Each restart draws its own pipeline topology. The command first makes an uninterrupted run to compare with, and fails if the digests differ.
 
 ```console
 $ cargo run --release -p nc-gym-card --bin card-year -- run --kill-seed 7 --dir target/card-year/demo
@@ -36,9 +38,9 @@ digest     fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c
 
 The digest is the same. The survivor is the savepoint epoch the next process resumes from. The `--kill-at` arguments, given together and in order, replay the schedule without the seed.
 
-What a run survives is the death of its process: the same command given again resumes and ends in the same digest. That holds for `kill -9`, and also when the process ends itself or the system ends it. A file-size limit (`ulimit -f`) ends it with the signal SIGXFSZ, which is a kill like any other. Before it begins, a run asks for the threads and for the least memory it will need, and is refused with exit code 74 and the name `CARD-E-THREADS` or `CARD-E-MEMORY` when it cannot have them. Memory that runs out later still aborts the process. A command whose standard output cannot be written ends with 74 before it works; one started with standard output closed (`>&-`) cannot tell and prints nothing.
+What a run survives is the death of its process, not a loss of power (B-072, B-095): the same command given again resumes and ends in the same digest. That holds for `kill -9`, and also when the process ends itself or the system ends it. A file-size limit (`ulimit -f`) ends it with the signal SIGXFSZ, which is a kill like any other. Before it begins, a run asks for the threads and for the least memory it will need, and is refused with exit code 74 and the name `CARD-E-THREADS` or `CARD-E-MEMORY` when it cannot have them. Memory that runs out later still aborts the process. A command whose standard output cannot be written ends with 74 before it works; one started with standard output closed (`>&-`) cannot tell and prints nothing.
 
-**3. Ask whether the result is right.** `check` evaluates the account invariants on the last committed state. `compare` holds the run against the independent oracle: every slot at every savepoint, and both output files.
+**3. Ask whether the result is right.** `check` evaluates the account invariants on the last committed state. `compare` holds the run against the independent oracle: every slot at every savepoint, and both output files. `check` judges one savepoint, the newest valid one it finds: it does not say so when the dead-letter file or a later savepoint is missing (B-085).
 
 ```console
 $ cargo run --release -p nc-gym-card --bin card-year -- check target/card-year/demo
@@ -62,7 +64,7 @@ request account 7 number 5 APPROVED OPEN requested 2370 held 2370 posted 0
 …
 ```
 
-**5. Run the whole year.** The same two commands with `--world year` run all 366 days of 2028 for the same accounts, with payments ([rules version 2](#rules-version-2-payments)), first uninterrupted and then under the 25 kills. Both end in the digest that [`RESULTS.md`](RESULTS.md) states for the year, beside the time that a run over an existing stream takes on the reference machine. These commands take longer and print nothing until they end: the first also generates the stream, and the second lets the oracle walk through the whole year before its first kill.
+**5. Run the whole year.** The same two commands with `--world year` run all 366 days of 2028 for the same accounts, with payments ([rules version 2](#rules-version-2-payments)), first uninterrupted and then under the 25 kills. Both end in the digest that [`RESULTS.md`](RESULTS.md) states for the year, beside the time that a run over an existing stream took on the reference machine, at the revision named there. The digest shows that the two runs agree, not that the year is right: only `attack oracle --scale long` compares the year with the oracle at every savepoint, in memory, and no suite evaluates the account invariants over the year. These commands take longer and print nothing until they end: the first also generates the stream, and the second lets the oracle walk through the whole year before its first kill.
 
 ```sh
 cargo run --release -p nc-gym-card --bin card-year -- run --world year --dir target/card-year/year
@@ -102,7 +104,8 @@ cargo run --release -p nc-gym-card --bin card-year -- attack all --scale fast
 | `kills` | that runs under seeded kill schedules end with the digest of an uninterrupted run, and resume from the predicted savepoint |
 | `barriers` | the same for a kill at every storage call of selected commits, each with a second kill during the recovery |
 | `sim` | that simulated crashes, torn writes, flipped bits and stalled sinks end in the right output or, with no valid savepoint left, in a refusal |
-| `power` | the same for power cuts in a model that forgets unsynced writes |
+| `power` | the same for power cuts in a model that forgets unsynced writes; a run it restarts always begins from whole files, so it does not meet B-072 |
+| `errors` | that a storage or sink call that fails, with a full disk, an input/output error or a short write, ends the run with that error, and that the next run gives the right output. Three further cases pass only while the engine loses its savepoints as B-072 describes |
 | `matrix` | that stage partition, batch size, ring size and ownership checks do not change the output |
 | `invariants` | that the account invariants hold at every savepoint |
 | `oracle` | that ordinary and hostile streams give what the oracle predicts, at the savepoints compared |
@@ -111,9 +114,11 @@ cargo run --release -p nc-gym-card --bin card-year -- attack all --scale fast
 | `external` | that kills from outside, at moments that cannot be replayed, are survived (not in `all`) |
 | `mutants` | that each listed defect, planted in a copy of the source, is caught by a test (not in `all`) |
 
-The command prints one block per suite, beginning with a line such as `suite kills, scale fast: passed`, with the number of cases and how often each check was evaluated. All nine suites passed in the run made for this README.
+The command prints one block per suite, beginning with a line such as `suite kills, scale fast: passed`, with the number of cases and how often each check was evaluated.
 
-`--scale release`, the default, adds seeds, commits, hostile streams and the full topology matrix. `--scale long` adds hundreds of kills over the January stream, more fault cases and more seeds; `external` and `mutants` are named separately. Neither larger scale was run for this README; the section *Attack runs* of [`RESULTS.md`](RESULTS.md) lists the recorded runs of the nine suites in `all` with their scale, revision and outcome. `external` and `mutants` have no row there. [`rerun.sh`](rerun.sh) makes the tables of that file again. The fast suites also run under `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
+`--scale release`, the default, adds seeds, commits, hostile streams and the full topology matrix. `--scale long` adds hundreds of kills over the January stream, more fault cases and more seeds; `external` and `mutants` are named separately. The fast suites also run under `cargo test -p nc-gym-card -p nc-gym-card-oracle`.
+
+**What was run.** The section *Attack runs* of [`RESULTS.md`](RESULTS.md) has one row for each recorded run, with its scale, revision and outcome, and a row says nothing about a later revision. All its rows are of revision `92e99d80f76d` and all are passes: nine suites at the scales `fast` and `release`, and `kills` at `long`. The start checks and the harness have changed since, the engine and the oracle have not. No row exists for `errors`, `external` and `mutants`, nor for any suite but `kills` at `long`. A pass means that a suite found nothing beyond what it is written to find: `engine` and `errors` pass while the breaks they show are open. [`rerun.sh`](rerun.sh) makes the measurements of that file again; `attack … --record` adds a row.
 
 ## Where the evidence is
 
@@ -121,19 +126,46 @@ The command prints one block per suite, beginning with a line such as `suite kil
 - [`RESULTS.md`](RESULTS.md): the measurements, with the platform declared.
 - [The design tree](../../docs/intent/gym/card-year/card-year-design.md): the rules, the engine side, the generator, and [the claims with the attack behind each](../../docs/intent/gym/card-year/proof/proof-design.md#13-claims).
 
+## Open breaks
+
+These entries of [`BREAKS.md`](BREAKS.md) are open, or closed only in part. The entry says how to reproduce each.
+
+**In the engine**
+
+- **B-072: a loss of power can leave no valid savepoint.** A process dies, or a sync fails, just before the end of a commit; the next run trusts the savepoint it finds, and the power fails during that run's first commit. Every record since the beginning then has to be replayed. After `kill -9` alone nothing is lost. Shown on files in memory, not on a machine that lost its power.
+- **B-003: altered bytes in committed output are not noticed at resume.** `run` alone exits 0; the digest and `compare` show the damage. Only a file that is too short is refused.
+- **B-088: safe Rust can reach undefined behaviour through the state table.** By reading, nothing in this repository does what the examples do.
+- **B-047: every commit after a settlement step rewrites the whole table.** A cost, not a wrong result.
+
+The bare engine also accepts a swapped stream, two processes on one directory, lost savepoints and other inputs it should refuse (B-001, B-002, B-004, B-006 to B-010, B-012). `card-year run` guards against these in `src/run/`; the engine is unchanged, and a program that uses it without those checks is not protected.
+
+**In the card year**
+
+- **B-095**: after a `--fresh` whose directory sync failed, a loss of power can bring back an old savepoint. So it can when a `--fresh` was killed before that sync and the directory sync of the next start failed. The restart refuses, and another `--fresh` recovers.
+- **B-013, B-074, B-093**: a run directory is safe only while no other program changes it. Most changes are found; an exchange during the start checks, bytes altered without a change of length, and a cut at one particular moment are not, and the digest printed with exit 0 can then be wrong.
+- **B-021**: a program that calls `start` without the expected counts gets weaker checks than `card-year run`.
+- **B-080, B-081, B-082**: a closed standard output is not reported, and a thread or memory refused after the first check still ends the process with a panic or an abort.
+- **B-075, B-076**: `export` takes an older savepoint without a word when the newest is damaged, and can overwrite files that are not its own.
+- **B-085, B-089**: `check` does not say what it did not judge, and `report summary` ignores `--account`.
+
+**In the suites and the oracle**
+
+- **B-033**: `kills` passes with a wrong prediction for a kill at the rename that installs a savepoint; `barriers` covers that call.
+- **B-090**: `sim` can fail on a heavily loaded machine without a defect.
+- **B-019**: the oracle names the wrong parameters when it refuses a table for its size.
+
 ## What was not attacked
 
 The full list is in [proof design §13.2](../../docs/intent/gym/card-year/proof/proof-design.md#132-not-attacked-or-known-to-be-false). The gaps that matter most:
 
-- **Damage to output already committed is not noticed at resume.** `run` alone exits 0; the digest and `compare` show the damage.
-- **Real power loss.** Only a model of lost writes is attacked. The claim for real processes is "survives `kill -9`".
-- **Errors from a sink while the process lives on**, such as a full disk or a failed sync.
+- **Real power loss.** Only a model of lost writes is attacked, and in that model B-072 and B-095 are losses. The claim for real processes is "survives `kill -9`".
+- **Storage errors on real files.** `errors` makes calls fail on files in memory. The real file adapters meet only a file-size limit and `/dev/full`. Two errors in one run, and an input that cannot be read, are not attacked.
 - **Arbitrary input bytes.** The hostile streams come from a fixed list of mutations; there is no fuzzer.
 - **Growth** in accounts and transactions until memory or time runs out.
 - **Other machines.** The reference machine is one WSL2 machine; native Linux and other allocators are not covered.
 - **Rules that do not exist yet:** stand-in, reversals, partial clearing, expiry, interest, fees, disputes, tokens.
 - **The invariants alone miss many errors**, such as a wrong decline reason or an exceeded credit limit. Only the oracle finds those, and a misreading of the rules shared by both programs would pass.
-- **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 and B-069 to B-071 describe defects that `sim`, `power` and `barriers` let through, each with its status, and the design lists the limits that remain.
+- **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 and B-069 to B-071 describe defects that `sim`, `power` and `barriers` once let through. Those are fixed; the design lists the limits that remain, such as a second power cut during the recovery from a first.
 
 ## Sources and house rules
 
@@ -155,6 +187,6 @@ minimums   195690 due, 36 missed
 digest     9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962
 ```
 
-With `--kill-seed 7` added, the digest is the same. The suites `kills`, `matrix`, `invariants`, `oracle` and `determinism` include version 2 streams, and `oracle` adds worked payment cases on both sides of a due date and of a statement cut. At `--scale long` only, `oracle` compares the year with the oracle at each of its 367 savepoints, in memory and for three seeds, and `kills` runs it under kills and compares the last savepoint.
+With `--kill-seed 7` added, the digest is the same. The suites `kills`, `errors`, `matrix`, `invariants`, `oracle` and `determinism` include version 2 streams, and `oracle` adds worked payment cases on both sides of a due date and of a statement cut. At `--scale long` only, `oracle` compares the year with the oracle at each of its 367 savepoints, in memory and for three seeds, and `kills` runs it under kills and compares the last savepoint.
 
 Not attacked: payment fields under `barriers`, `sim`, `power`, `engine` and `external`, which use version 1 streams. Returned, reversed or disputed payments do not exist. The size of the minimum and the end-of-day cut-off are house rules.
