@@ -9,6 +9,7 @@ use nc_gym_card::proof::image::{between_two_readings, check_ingress, export_byte
 use nc_gym_card::proof::rundir::{self, DirOps};
 use nc_gym_card::run::ResumePoint;
 use nc_gym_card::world::Derivation;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -892,6 +893,70 @@ fn export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_a
     }
 }
 
+// A run directory can stand in the place of another run's `images/`, `base/`, `compare.tmp/` or kill directory. What lies there is
+// the other run's. A run that a kill run keeps stands deeper, as an entry of a directory that the other run lists.
+// @spec NC-GYM-CARD-PROOF-1009
+#[test]
+fn export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name() {
+    // (DIR, the runs around it, links, whether the names in DIR belong to one of the runs)
+    type Row<'a> = (&'a str, &'a [&'a str], &'a [(&'a str, &'a str)], bool);
+    let rows: [Row; 11] = [
+        ("outer/images", &["outer"], &[], true),
+        ("outer/base", &["outer"], &[], true),
+        ("outer/compare.tmp", &["outer"], &[], true),
+        ("outer/kill-7-1", &["outer"], &[], true),
+        ("outer/kill-at-0123456789abcdef", &["outer"], &[], true),
+        // An entry of a directory for `outer`, a directory by name for the run in between.
+        ("outer/kill-7-1/killed/images", &["outer", "outer/kill-7-1/killed"], &[], true),
+        ("outer/kill-7-1/killed", &["outer"], &[], false),
+        ("outer/kill-7-1/reference", &["outer"], &[], false),
+        ("outer/images/more", &["outer"], &[], false),
+        // The kept run again, with a link of `outer` that leads to it.
+        ("outer/kill-7-1/killed", &["outer"], &[("../kill-7-1/killed", "outer/images/kept")], true),
+        // Without a manifest nothing says that `outer` is a run.
+        ("outer/images", &[], &[], false),
+    ];
+    let mut wrong = Vec::new();
+    for (dir, runs, links, is_named) in rows {
+        let in_dir = |name: &str| format!("{dir}/{name}");
+        let cwd = linked("export-in-place", dir, &[&in_dir("epoch-1.img"), &in_dir("deep/kept")], links);
+        for run in runs {
+            std::fs::write(cwd.join(run).join("ingress.manifest"), b"m").unwrap();
+        }
+        let before = entries(&cwd);
+        // `sp.a` is a file of DIR itself.
+        for name in ["sp.a", "epoch-1.img", "deep/kept", "new", "deep/new", "export.bin", "deep/../epoch-1.img"] {
+            let is_refused = is_named || name == "sp.a";
+            let e = card_year(&cwd, &["export", dir, "--out", &in_dir(name)]);
+            if e.code != Some(if is_refused { 64 } else { 0 }) || is_refused && entries(&cwd) != before {
+                wrong.push(format!("{} in {runs:?}, links {links:?}: {e:?}", in_dir(name)));
+            }
+        }
+        let e = card_year(&cwd, &["export", dir]);
+        if e.code != Some(0) || std::fs::read(cwd.join(dir).join("export.bin")).ok() != Some(plain_image(4)) {
+            wrong.push(format!("{dir} in {runs:?}, without --out: {e:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+// `DIR` has no exception for its own names: a link to a directory that holds it makes all of it reached.
+// @spec NC-GYM-CARD-PROOF-573
+#[test]
+fn export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it() {
+    let cwd = linked("export-link-above", "store/run", &["store/run/sub/kept", "store/beside"], &[("../../../store", "store/run/images/up")]);
+    let before = entries(&cwd);
+    for out in ["store/run/mine.img", "store/run/sub/kept", "store/run/sub/new", "store/beside"] {
+        let e = card_year(&cwd, &["export", "store/run", "--out", out]);
+        assert_eq!(e.code, Some(64), "{out}: {e:?}");
+        assert!(entries(&cwd) == before, "{out}");
+    }
+    for args in [&["export", "store/run", "--out", "mine.img"][..], &["export", "store/run"]] {
+        let e = card_year(&cwd, args);
+        assert_eq!(e.code, Some(0), "{args:?}: {e:?}");
+    }
+}
+
 /// Which of these paths the system still resolves for a user who is not root.
 fn resolved(cwd: &Path, paths: &[PathBuf]) -> Vec<bool> {
     use std::os::unix::{fs::MetadataExt, process::CommandExt};
@@ -996,18 +1061,40 @@ fn export_takes_no_name_of_a_kill_directory_that_does_not_exist_yet() {
     }
 }
 
-// Only a mount gives one directory two paths without a link in them. The mounts are made in a namespace of the command's own; a
-// system that allows none fails the test, since nothing was tested then.
+/// Runs a script in a user and mount namespace of its own, in which the user may mount.
+fn in_a_namespace(cwd: &Path, script: &str, args: &[&str]) -> Command {
+    let mut command = Command::new("unshare");
+    command.args(["--user", "--map-root-user", "--mount", "sh", "-c", script]).args(args).current_dir(cwd);
+    command
+}
+
+/// Why this host makes no bind mount of `from` at `at` for a test, or `None` when it does. `card-year` takes no part, so a fault of
+/// it is never taken for a host that lacks something.
+fn no_mount(cwd: &Path, from: &str, at: &str) -> Option<String> {
+    let script = "mount --bind \"$0\" \"$1\" && test \"$0\" -ef \"$1\"";
+    match in_a_namespace(cwd, script, &[from, at]).output() {
+        Err(e) => Some(format!("unshare cannot be started: {e}")),
+        Ok(o) if o.status.success() => None,
+        Ok(o) => Some(format!("{}: {}", o.status, String::from_utf8_lossy(&o.stderr).lines().map(str::trim).collect::<Vec<_>>().join(" / "))),
+    }
+}
+
+// Only a mount gives one directory two paths without a link in them. A host may allow none, and then nothing is checked; the line
+// that says so goes past the capture of test output, because Cargo prints `ok` all the same (`proof-design.md` §15).
 // @spec NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
 #[test]
 fn export_knows_a_directory_again_at_another_path() {
     let cwd = linked("export-mounted", "run", &["archive/epoch-1.img", "run/images/epoch-2.img", "cold/x"], &[("../../archive/epoch-1.img", "run/images/epoch-1.img")]);
+    if let Some(why) = no_mount(&cwd, "archive", "cold") {
+        let line = format!("mount test unavailable: {why}; export_knows_a_directory_again_at_another_path checked nothing\n");
+        return std::io::stderr().write_all(line.as_bytes()).unwrap();
+    }
     let mounted = |from: &str, out: &str| {
         let script = "mount --bind \"$1\" cold || exit 99; exec \"$0\" export run --out \"$2\"";
-        finish(Command::new("unshare").args(["--user", "--map-root-user", "--mount", "sh", "-c", script, env!("CARGO_BIN_EXE_card-year"), from, out]).current_dir(&cwd))
+        finish(&mut in_a_namespace(&cwd, script, &[env!("CARGO_BIN_EXE_card-year"), from, out]))
     };
     let e = mounted("archive", "cold/mine.img");
-    assert!(e.code == Some(0) && cwd.join("archive/mine.img").exists(), "a mount in a namespace of its own must be possible here: {e:?}");
+    assert!(e.code == Some(0) && cwd.join("archive/mine.img").exists(), "any other name is written through the mount: {e:?}");
     let before = entries(&cwd);
     for (from, out) in [("archive", "cold/epoch-1.img"), ("run/images", "cold/epoch-2.img"), ("run/images", "cold/new"), ("run", "cold/sp.a"), ("run", "cold/images/epoch-2.img")] {
         let e = mounted(from, out);
