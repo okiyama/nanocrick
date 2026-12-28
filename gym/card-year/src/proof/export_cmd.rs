@@ -7,7 +7,7 @@ use super::image::{choose, Image, Wanted};
 use super::{rundir, CommandEnd, ProofError};
 use crate::run::files;
 use nanocrick::{savepoint, NcError};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io::{ErrorKind, Write};
@@ -106,9 +106,9 @@ fn follow(mut at: PathBuf, path: &Path, pass: &mut dyn FnMut(&Path, &OsStr)) -> 
 #[derive(Default)]
 struct Reached {
     /// Single names, each with its directory.
-    names: HashSet<(Identity, OsString)>,
+    names: BTreeSet<(Identity, OsString)>,
     /// Directories of which every name is reached.
-    whole: HashSet<Identity>,
+    whole: BTreeSet<Identity>,
     /// Those of `whole` that are still to be listed.
     to_list: Vec<PathBuf>,
     /// The first place that could not be read.
