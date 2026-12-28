@@ -145,13 +145,18 @@ The bare engine also accepts a swapped stream, two processes on one directory, l
 - **B-013, B-074, B-093**: a run directory is safe only while no other program changes it. Most changes are found; an exchange during the start checks, bytes altered without a change of length, and a cut at one particular moment are not, and the digest printed with exit 0 can then be wrong.
 - **B-021**: a program that calls `start` without the expected counts gets weaker checks than `card-year run`.
 - **B-080, B-081, B-082**: a closed standard output is not reported, and a thread or memory refused after the first check still ends the process with a panic or an abort.
-- **B-075, B-076**: `export` takes an older savepoint without a word when the newest is damaged, and can overwrite files that are not its own.
+- **B-075, B-076, B-098**: `export` takes an older savepoint without a word when the newest is damaged, and can overwrite files that are not its own, among them four temporary files of the run directory it reads.
 - **B-085, B-089**: `check` does not say what it did not judge, and `report summary` ignores `--account`.
+- **B-099, B-100**: a kill run made by hand inside the `killed/` directory of another one stops the outer one from being repeated, with exit 65, until it is removed; and a kill run given a time limit it cannot read exits 64 only after it has written files.
+- **B-037**: a wrong count of one kind in a manifest, under a recomputed identity, passes `check-stream`.
 
 **In the suites and the oracle**
 
 - **B-033**: `kills` passes with a wrong prediction for a kill at the rename that installs a savepoint; `barriers` covers that call.
 - **B-090**: `sim` can fail on a heavily loaded machine without a defect.
+- **B-101**: no test would notice if `errors` built its pipeline in another way than `card-year run` does. It does not.
+- **B-018, B-061, B-063**: the scan for allocations in an operator misses one form of call, which the count of allocations catches; a panic outside the cases of a suite ends the whole `attack` command; and no test in the engine's own crates notices a file sink that syncs nothing, but one of the card year does.
+- **B-017, B-062**: on a machine whose clock steps back, a plain `cargo test` can run an older build, and the revision of a row can miss an edit.
 - **B-019**: the oracle names the wrong parameters when it refuses a table for its size.
 
 ## What was not attacked
