@@ -25,7 +25,7 @@ Every lost-file case of INSPECT-4 was run again (`attacks2.txt`, `breaks-command
 
 **Looking for a loss that is not stated.**
 
-- Without mounts and `/proc`: `fuzz.py` makes random trees of links with three runs, one inside another, and random spellings of `DIR` and `FILE`. Its oracle reads each judged run through the system before and after. RESULTFUZZ
+- Without mounts and `/proc`: `fuzz.py` makes random trees of links with three runs, one inside another, and random spellings of `DIR` and `FILE`. Its oracle reads each judged run through the system before and after. 9,000 cases on the clean build (`fuzz.txt`): 3,250 exports written, 3,161 refused with 64, the rest 66 or 74. In 27 cases the name lies in `DIR` and a run around it finds it; 1141 excepts each. 26 are sorted out by the script. The other, seed 16/361, is printed as LOST, because `o/digest.txt` is a link to a directory above `o/kill-7-1/killed`; the run still finds `DIR` there as an entry, so 1141 excepts it too. No other loss. The fuzz can fail: with the plants `links-not-listed` and `ends-only` it finds 8 and 14 losses in 1,000 cases (`fuzz-planted.txt`). It does not find the plant `up-ignored`, so it says little about directories passed only by `..`; the tests catch that one.
 - With mounts (`mounts.sh`, `mounts.txt`): see F2. No case makes line 573, 1009 or 1142 false.
 
 ## 3. Sentences against the code
@@ -67,7 +67,17 @@ I do not count them as holes. At the time of the command the run does not reach 
 
 ## 4. The new test
 
-RESULTPLANTS
+It can fail (`plants.txt`; unplanted, all pass):
+
+| Plant | Fails |
+|---|---|
+| `spared-always`, the one that the note names | The new test alone |
+| `spared-below-passed`, mine: the exception holds as soon as `DIR` lies below a passed directory, wherever `FILE` is | The new test alone |
+| `dir-links-dropped`, mine: links found below a kill directory are not followed | The new test and three others |
+| `never-spared`, `up-ignored`, `resolved-only`, `control` | The new test among others |
+| `by-path` | The mount test alone |
+
+The other half of the test, the link in `DIR` itself and another name in `cold/`, is written as 1141 and §2.1 say.
 
 ## 5. N2 to N7
 
@@ -91,6 +101,7 @@ The changed text states current intent. No narration of change, no inspection, s
 
 ## Not checked
 
+- The plants of `plants6.py` other than those named in section 4.
 - The full suite, since the code did not change; clippy, rustfmt, release and long tiers; the WSL2 machine.
 - Another user, real root, a real chroot (C4 shows only the command outside), network or FUSE file systems, one that ignores case, one whose device and file numbers do not stay with a directory.
 - A link or mount that changes between search and rename (stated as a loss).

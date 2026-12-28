@@ -1,0 +1,52 @@
+# Runs for README and RESULTS.md, branch cc/readme-truth, laptop
+
+HEAD of the rows: e95ce4820f36b317618c2dfdc3347ccf8bfcf72f
+
+- **kills-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack kills --scale fast --record`
+  - start 2026-12-28T12:10:12-05:00, end 2026-12-28T12:10:13-05:00, 1 s, exit 0; mains 0 battery 80 % at start, load before 4.19 5.73 8.34
+  - suite kills, scale fast: passed
+  -   cases: 12 passed, 0 failed
+- **barriers-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack barriers --scale fast --record`
+  - start 2026-12-28T12:10:18-05:00, end 2026-12-28T12:10:21-05:00, 3 s, exit 0; mains 0 battery 80 % at start, load before 3.62 5.56 8.25
+  - suite barriers, scale fast: passed
+  -   cases: 415 passed, 0 failed
+- **sim-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack sim --scale fast --record`
+  - start 2026-12-28T12:10:26-05:00, end 2026-12-28T12:10:27-05:00, 1 s, exit 0; mains 0 battery 80 % at start, load before 3.33 5.47 8.21
+  - suite sim, scale fast: passed
+  -   cases: 323 passed, 0 failed
+- **power-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack power --scale fast --record`
+  - start 2026-12-28T12:10:32-05:00, end 2026-12-28T12:10:39-05:00, 7 s, exit 0; mains 0 battery 80 % at start, load before 3.14 5.39 8.17
+  - suite power, scale fast: passed
+  -   cases: 5701 passed, 0 failed
+- **errors-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack errors --scale fast --record`
+  - start 2026-12-28T12:10:44-05:00, end 2026-12-28T12:10:49-05:00, 5 s, exit 0; mains 0 battery 79 % at start, load before 4.35 5.57 8.18
+  - suite errors, scale fast: passed
+  -   cases: 2597 passed, 0 failed
+- **matrix-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack matrix --scale fast --record`
+  - start 2026-12-28T12:10:54-05:00, end 2026-12-28T12:10:56-05:00, 2 s, exit 0; mains 0 battery 79 % at start, load before 4.57 5.58 8.16
+  - suite matrix, scale fast: passed
+  -   cases: 96 passed, 0 failed
+- **invariants-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack invariants --scale fast --record`
+  - start 2026-12-28T12:11:01-05:00, end 2026-12-28T12:11:02-05:00, 1 s, exit 0; mains 0 battery 79 % at start, load before 4.20 5.49 8.11
+  - suite invariants, scale fast: passed
+  -   cases: 5 passed, 0 failed
+- **oracle-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack oracle --scale fast --record`
+  - start 2026-12-28T12:11:07-05:00, end 2026-12-28T12:11:10-05:00, 2 s, exit 0; mains 0 battery 79 % at start, load before 3.87 5.40 8.07
+  - suite oracle, scale fast: passed
+  -   cases: 48 passed, 0 failed
+- **determinism-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack determinism --scale fast --record`
+  - start 2026-12-28T12:11:15-05:00, end 2026-12-28T12:11:15-05:00, 0 s, exit 0; mains 0 battery 79 % at start, load before 4.16 5.41 8.05
+  - suite determinism, scale fast: passed
+  -   cases: 7 passed, 0 failed
+- **engine-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack engine --scale fast --record`
+  - start 2026-12-28T12:11:20-05:00, end 2026-12-28T12:11:24-05:00, 4 s, exit 0; mains 0 battery 79 % at start, load before 3.82 5.32 8.00
+  - suite engine, scale fast: passed
+  -   cases: 32 passed, 0 failed
+- **external-fast** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack external --scale fast --record`
+  - start 2026-12-28T12:11:29-05:00, end 2026-12-28T12:11:33-05:00, 4 s, exit 0; mains 0 battery 79 % at start, load before 3.31 5.16 7.92
+  - suite external, scale fast: passed
+  -   cases: 4 passed, 0 failed
+- **kills-release** `/home/julian/Projects/nanocrick-readme-truth/target/readme-truth/build/release/card-year attack kills --scale release --record`
+  - start 2026-12-28T12:11:43-05:00, end 2026-12-28T12:11:50-05:00, 7 s, exit 0; mains 0 battery 79 % at start, load before 2.87 5.01 7.84
+  - suite kills, scale release: passed
+  -   cases: 98 passed, 0 failed

@@ -1,5 +1,7 @@
-LOST seed 3/312: export o/kill-7-1/killed --out o/kill-7-1/killed/f0; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5f3/o; ['/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5f3/o/dlq.bin/kill-7-1/killed/f0']
-4 {66: 278, 64: 327, 75: 276, 0: 82, 74: 37, 'excepted by 1141': 0}
-3 {66: 241, 75: 282, 64: 349, 74: 36, 0: 92, 'excepted by 1141': 1, 'LOST': 1}
-2 {64: 357, 66: 222, 75: 288, 0: 91, 74: 42, 'excepted by 1141': 0}
-1 {66: 263, 0: 125, 75: 228, 64: 343, 74: 41, 'excepted by 1141': 0}
+LOST seed 16/361: export o/kill-7-1/killed --out d/l1/../../o/kill-7-1/killed/f0; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5f16/o; ['/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5f16/o/digest.txt/kill-7-1/killed/f0']
+11 {0: 526, 64: 555, 66: 369, 74: 50, 'excepted by 1141': 3}
+14 {0: 535, 64: 534, 66: 393, 'excepted by 1141': 4, 74: 38}
+15 {66: 380, 64: 546, 0: 522, 74: 52, 'excepted by 1141': 10}
+16 {64: 512, 66: 389, 0: 555, 74: 44, 'excepted by 1141': 2, 'LOST': 1}
+12 {0: 551, 64: 519, 66: 378, 74: 52, 'excepted by 1141': 3}
+13 {0: 561, 66: 385, 64: 495, 74: 59, 'excepted by 1141': 4}

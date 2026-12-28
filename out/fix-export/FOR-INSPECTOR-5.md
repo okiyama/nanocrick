@@ -76,3 +76,11 @@ Laptop, cargo 1.101.0, under the machine lock.
 | `close4/where-written.sh`: the four cases under "Found in this pass" | 9f75b062; de64dfc0 changes text only | Each: exit 0, the file at the place of the text and none where the system goes (`close4/where-written-result.txt`) |
 
 Not run: the whole gate (the code is as at ec6294e8, where it had only the known `mutants::` failure), the WSL2 machine, file systems whose device and file numbers do not stay with a directory (§13.2 says "Not attacked").
+
+## After the fifth inspection (head 69f3dbac, documents only)
+
+- Lines 009 and 1008 hold where the text of the path leads where the system goes; 1010 no longer refers to 009. Where the two differ, the behaviour is a stated limit (§2.1, §13.2), not a requirement.
+- Line 1142 takes the same condition on the path of `FILE`. With 009 narrowed it would otherwise be false of case D7 of `inspect5/mounts.sh`.
+- §2.1 says that writing where the system goes is not promised, and that the refusal of an existing directory or pipe is not promised where the text leads elsewhere.
+- F2: one passage in the §13.2 row "whatever is mounted and wherever a path leads". Cases added to `breaks.md` (sixth pass).
+- Run under the machine lock: `cargo test -p nc-gym-card --test proof-core`, 189 passed, 0 failed, no `mount test unavailable`; `inspect5/mounts.sh` on the same build, same results as in the inspection (C1 to C4 and D7 exit 0). No test reads `proof-specs.md` or `proof-design.md`.

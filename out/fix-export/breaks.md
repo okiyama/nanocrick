@@ -71,3 +71,12 @@ Add to B-076, fifth pass. All of these are accepted, and stated as a class in `p
   Root cause: the directory part is resolved by the text of links and of the current directory's path. Stated in NC-GYM-CARD-PROOF-009, in `proof-design.md` §2.1 and as False in §13.2.
 
 `close4/breaks-commands.sh` runs all of the fifth pass but the last case, `close4/where-written.sh` that one; no seed takes part.
+
+Add to B-076, sixth pass. Accepted, and stated in `proof-design.md` §13.2: the search of `export --out` knows only what is mounted at the time of the command, and reads links from the root of its own process. In each case `d` is a finished run (`card-year run --fixture short --dir d`) with `mkdir -p d/images cold`, the file is made with `echo precious >` before the export, and `mount` runs with the export in a namespace of its own (`unshare --user --map-root-user --mount sh`). Observed each time: exit 0, and the file, the only copy, is replaced; the run reads it again once the mount is made or undone.
+
+- A mount covers the link: `ln -s ../../cold/f d/images/l`, then `mount -t tmpfs t d/images; card-year export d --out cold/f`.
+- A mount covers the file, reached by way of a mount of the parent: `echo precious > d/images/e.img; mkdir m`, then `mount --bind . m; mount -t tmpfs t d/images; card-year export d --out m/d/images/e.img`.
+- An archive that is not mounted at the time: `mkdir ar at; ln -s ../at d/images/more; ln -s ../cold/f ar/l; card-year export d --out cold/f`. `d/images/more/l` reads that file once `ar` is mounted at `at`.
+- A run made under another root, no mount: `mkdir -p jail/arch; mv d jail/d; ln -s /arch/f jail/d/images/l; card-year export jail/d --out jail/arch/f`. Only the export from outside was run, not a chroot.
+
+`inspect5/mounts.sh BIN TEMPLATE NEW-SCRATCH` runs these (C1 to C4); no seed takes part.

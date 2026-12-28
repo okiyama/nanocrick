@@ -1,0 +1,16 @@
+plant up-ignored
+11 {0: 335, 64: 375, 66: 254, 74: 36, 'excepted by 1141': 3}
+plant links-not-listed
+LOST seed 11/152: export o/kill-7-1/killed --out cold/compare.tmp; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/kill-7-1/killed; ['o/kill-7-1/killed/digest.txt/compare.tmp/base/f1', 'o/kill-7-1/killed/digest.txt/compare.tmp/f1', 'o/kill-7-1/killed/digest.txt/compare.tmp/l2/epoch-1.img']
+LOST seed 11/230: export d --out cold/x/../../d/l0; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/d; ['d/digest.txt/x/kill-1-1/l0', 'd/kill-1-1/l1/x/kill-1-1/l0']
+LOST seed 11/403: export d --out a/b/l2/f0; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/d; ['d/images/dlq.bin/f0']
+LOST seed 11/403: export d --out a/b/l2/f0; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o; ['/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/kill-7-1/kill-1-1/images/dlq.bin/f0']
+LOST seed 11/638: export d --out cold/x/../../a/b/digest.txt; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/d; ['d/images/l1/l2/f1', 'd/images/l1/l2/killed/digest.txt', 'd/images/l1/l2/killed/dlq.bin']
+11 {0: 401, 64: 309, 66: 254, 74: 36, 'excepted by 1141': 3, 'LOST': 8}
+plant ends-only
+LOST seed 11/128: export cold/x/images/. --out cold/../o/kill-7-1/killed/digest.txt; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/kill-7-1/killed; ['cold/x/images/./digest.txt']
+LOST seed 11/450: export cold/x/../../d --out o/kill-1-1; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o; ['/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/kill-1-1/epoch-1.img', '/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/kill-1-1/epoch-10.img', '/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/kill-1-1/epoch-11.img']
+LOST seed 11/575: export cold/../o/kill-7-1/killed --out o/dlq.bin; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o; ['/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/dlq.bin/f1', '/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/dlq.bin/killed/dlq.bin', '/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o/dlq.bin/killed/egress.bin']
+LOST seed 11/638: export d --out cold/x/../../a/b/digest.txt; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/d; ['d/images/l1/l2/f1', 'd/images/l1/l2/killed/digest.txt', 'd/images/l1/l2/killed/dlq.bin']
+LOST seed 11/663: export o --out o/compare.tmp; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5p/o; ['o/compare.tmp/f1']
+11 {0: 367, 64: 343, 66: 254, 74: 36, 'excepted by 1141': 4, 'LOST': 14}
