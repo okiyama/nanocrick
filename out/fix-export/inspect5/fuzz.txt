@@ -1,0 +1,5 @@
+LOST seed 3/312: export o/kill-7-1/killed --out o/kill-7-1/killed/f0; run /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5f3/o; ['/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5f3/o/dlq.bin/kill-7-1/killed/f0']
+4 {66: 278, 64: 327, 75: 276, 0: 82, 74: 37, 'excepted by 1141': 0}
+3 {66: 241, 75: 282, 64: 349, 74: 36, 0: 92, 'excepted by 1141': 1, 'LOST': 1}
+2 {64: 357, 66: 222, 75: 288, 0: 91, 74: 42, 'excepted by 1141': 0}
+1 {66: 263, 0: 125, 75: 228, 64: 343, 74: 41, 'excepted by 1141': 0}

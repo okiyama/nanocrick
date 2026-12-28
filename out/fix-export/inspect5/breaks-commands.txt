@@ -1,0 +1,41 @@
+92893651bfa29151a158df1c68b58d092b295a7e1b2ffdc00c87993055a08749  /home/julian/Projects/nanocrick-fix-export-inspect/target/insp5/card-year-clean
+run: exit 0
+--- B1.1: one run that reaches an archive by two mounts
+d/base/l reads: precious
+card-year: --out near/cold/f names a file that a run directory needs
+B1.1 control, by the mount listed first: exit 64, near/cold/f kept
+epoch 9, 114688 bytes, x/far/cold/f
+B1.1: exit 0, x/far/cold/f REPLACED
+--- B1.2: DIR and a passed run share the archive
+card-year: --out o/../x/far/cold/f names a file that a run directory needs
+B1.2 control, without a link in d: exit 64, x/far/cold/f kept
+epoch 9, 114688 bytes, o/../x/far/cold/f
+B1.2: exit 0, x/far/cold/f REPLACED
+--- B1.3: both paths of a run on the command line
+card-year: --out far/deep/d/../cold/f names a file that a run directory needs
+B1.3 control, passed by one path: exit 64, far/deep/cold/f kept
+epoch 9, 114688 bytes, far/deep/d/../cold/f
+B1.3 a: exit 0, far/deep/cold/f REPLACED
+epoch 9, 114688 bytes, d/../cold/f
+B1.3 b: exit 0, cold/f REPLACED
+epoch 9, 114688 bytes, d/../far/deep/d/../cold/f
+B1.3 c: exit 0, far/deep/cold/f REPLACED
+--- B2.1: DIR through /proc/<pid>/root
+card-year: --out cold/f names a file that a run directory needs
+B2.1 control, d by its own path: exit 64, cold/f kept
+epoch 9, 114688 bytes, cold/f
+B2.1: exit 0, cold/f REPLACED
+--- a FILE through /proc/<pid>/root: where is it written?
+epoch 9, 114688 bytes, /proc/2939858/root/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/i5b/e/c/run/mine.img
+exit 0; in d (what the path names): 0; in c/run of this namespace: 1
+--- B2.2: the current directory below a later mount
+card-year: --out ../cold/f names a file that a run directory needs
+B2.2 control, without the mount: exit 64, cold/f kept
+epoch 9, 114688 bytes, ../cold/f
+B2.2: exit 0, cold/f REPLACED
+--- N3: a file mounted on another name of the run; the lower directory of an overlay
+epoch 9, 114688 bytes, st/f
+N3 file: exit 0, st/f REPLACED
+d reads: precious
+epoch 9, 114688 bytes, lo/epoch-1.img
+N3 overlay: exit 0, lo/epoch-1.img REPLACED

@@ -1,0 +1,206 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/build/nc-conformance/939c25a2ee20454d/out/nc_conformance-939c25a2ee20454d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nc-conformance/31402601e7fa8868/out/nc_conformance-31402601e7fa8868)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/chain_index.rs (target/debug/build/nc-conformance/d2d69ca36234329b/out/chain_index-d2d69ca36234329b)
+
+running 1 test
+test fraud_geo_at_index_3_gives_the_bytes_of_the_three_operator_chain ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.92s
+
+     Running tests/common.rs (target/debug/build/nc-conformance/9aa5d1d6949b06b0/out/common-9aa5d1d6949b06b0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/crash.rs (target/debug/build/nc-conformance/5673ff5766cace3d/out/crash-5673ff5766cace3d)
+
+running 7 tests
+test crash_has_no_runtime_filter_and_rejects_the_flag_before_running_anything ... ok
+test fault_pairs_cover_every_named_point_at_epochs_1_2_3_and_10 ... ok
+test a_failed_fault_inject_build_of_nc_rust_fails_the_harness ... ok
+test a_build_without_fault_points_is_reported_as_not_exposing_them ... ok
+test nc_rust_recovers_from_every_fault_point_and_the_random_kill_loop ... ok
+test a_crash_run_past_the_time_limit_fails_with_a_timeout_reason ... ok
+test the_random_kill_window_is_twice_the_fault_builds_own_k1_wall_time ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.46s
+
+     Running tests/matrix.rs (target/debug/build/nc-conformance/ce5d8c107cbcfc06/out/matrix-ce5d8c107cbcfc06)
+
+running 8 tests
+test the_matrix_has_216_catalogue_cells_and_48_application_cells_over_the_named_axes ... ok
+test a_failed_nc_rust_build_fails_the_matrix_with_a_one_line_reason ... ok
+test a_time_limit_that_is_not_a_positive_whole_number_is_a_usage_error ... ok
+test a_filter_combination_that_selects_no_cell_is_a_usage_error ... ok
+test a_filter_value_off_its_axis_is_a_usage_error_naming_the_accepted_values ... ok
+test a_digest_differing_from_the_golden_value_fails_the_matrix ... ok
+test a_run_past_the_time_limit_fails_its_cell_and_its_whole_process_group_is_killed ... ok
+test every_nc_rust_cell_matches_the_committed_golden_digests ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.01s
+
+     Running tests/rss.rs (target/debug/build/nc-conformance/dd0211ae1a3c3699/out/rss-dd0211ae1a3c3699)
+
+running 7 tests
+test nc_rust_peak_rss_at_ten_million_records_is_within_4_mib_of_one_million ... ignored, full scale: generates 1.4 GB of fixtures; run with --ignored
+test a_failed_nc_rust_build_fails_the_rss_check ... ok
+test the_rss_runs_use_native_operators_partition_3_batch_4096_ring_1024_and_no_ownership_check ... ok
+test the_probe_reports_the_peak_rss_of_its_child ... ok
+test each_length_is_measured_as_the_minimum_peak_of_its_runs ... ok
+test the_rss_check_compares_two_run_lengths_of_nc_rust ... ok
+test an_rss_run_past_the_time_limit_fails_and_its_process_group_is_killed ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.02s
+
+     Running tests/syscall.rs (target/debug/build/nc-conformance/b54c0a6066ef6f28/out/syscall-b54c0a6066ef6f28)
+
+running 16 tests
+test a_failed_fdatasync_does_not_count ... ok
+test a_missing_directory_fsync_before_the_next_savepoint_write_fails ... ok
+test a_rename_before_fdatasync_fails ... ok
+test a_real_nc_rust_trace_passes_with_two_creation_commits ... ok
+test a_rename_without_image_writes_fails ... ok
+test a_trace_with_space_padded_short_pids_parses_like_the_original ... ok
+test other_syscall_shapes_with_pid_prefixes_and_directory_handles_are_parsed ... ok
+test an_unfinished_call_without_its_resumed_line_is_not_an_event ... ok
+test the_parser_reads_a_real_traces_renames_directory_fsyncs_and_resumed_calls ... ok
+test without_strace_each_of_the_two_traced_forms_is_reported_unavailable ... ok
+test without_strace_the_check_reports_toolchain_missing_and_is_incomplete ... ok
+test a_failed_nc_rust_build_fails_the_syscall_check ... ok
+test a_trace_attempt_refused_with_eperm_or_eacces_makes_that_form_unavailable ... ok
+test a_relative_out_through_a_symbolic_link_is_resolved_before_tracing ... ok
+test the_real_runtimes_commit_in_order_in_each_traced_form ... ok
+test the_check_passes_only_when_both_traced_forms_are_in_order ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running unittests src/lib.rs (target/debug/build/nc-layout/68f232fc51107263/out/nc_layout-68f232fc51107263)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nc-layout/79fdc1ddda501f0a/out/nc_layout-79fdc1ddda501f0a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/driver.rs (target/debug/build/nc-layout/08b598316a256c74/out/driver-08b598316a256c74)
+
+running 11 tests
+test the_cobol_dumper_leaves_the_copybooks_unmodified ... ok
+test gnucobol_fixed_and_free_listings_equal_the_c11_listing ... ok
+test a_field_row_naming_a_non_copybook_name_or_the_wrong_record_fails_the_cobol_dumper ... ok
+test the_rust_listing_requires_the_binding_table_in_fields_txt_order ... ok
+test without_a_c_compiler_the_c11_dumper_is_missing_and_the_verdict_incomplete ... ok
+test the_cobol_dumpers_without_a_runnable_cobc_exit_69_naming_the_tool ... ok
+test c11_and_rust_listings_are_identical_for_every_fields_txt_line ... ok
+test without_cobc_both_cobol_dumpers_are_missing_and_the_verdict_is_incomplete ... ok
+test every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass ... ok
+test a_corrupted_offset_in_one_listing_fails_the_driver ... ok
+test a_listing_missing_a_line_fails_the_driver ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+   Doc-tests nc_conformance
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nc_layout
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
