@@ -121,4 +121,6 @@ In the worktree, `export PATH="$HOME/.cargo/bin:$PATH"`, logs under `target/`.
   again, also with `build.build-dir` elsewhere.
 - B-097 reproduced over the real sources of `f37b083`: 1.101.0 exit 0, only `nc-gym-card` compiled, the program carries the new
   revision and the old engine; 1.99.1 stops at the error.
-- Commands 5, 7, 8 and the plants: running.
+- Command 7, three rounds each on the awake machine (`target/logs/cost2-1.101.log`, `cost2-1.99.log`), removal, build, named
+  test, removal: 1.101.0 whole 35.5 s, `clean -p` 31.0 s; 1.99.1 whole 38.7 s, `clean -p` 31.1 s for each mutant.
+- Commands 5, 8 and the plants (`target/logs/plants.py`): running.
