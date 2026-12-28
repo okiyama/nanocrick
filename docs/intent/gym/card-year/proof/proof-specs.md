@@ -767,9 +767,9 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-370** — When `card-year attack mutants` runs, it shall apply mutants only to a scratch copy of the workspace sources and leave the sources of the workspace unchanged.
 - [x] **NC-GYM-CARD-PROOF-371** — If the unmutated copy fails its tests, then `card-year attack mutants` shall exit 1 without applying a mutant.
 - [x] **NC-GYM-CARD-PROOF-372** — When the test named for a mutant fails or exceeds its time limit, `card-year attack mutants` shall list the mutant as killed.
-- [ ] **NC-GYM-CARD-PROOF-1150** — When `card-year attack mutants` has applied a mutant to its scratch copy, it shall remove the target directory of the copy, whole, before it builds, wherever in that directory Cargo put its output and whatever the times of the files.
-- [ ] **NC-GYM-CARD-PROOF-1151** — When `card-year attack mutants` calls Cargo on its scratch copy, it shall have Cargo put final and intermediate output into the directory `target` of the copy, whatever directories the user's environment or Cargo's configuration files name.
-- [ ] **NC-GYM-CARD-PROOF-1152** — If the target directory of the scratch copy cannot be removed after a mutant was applied, then `card-year attack mutants` shall list the mutant as broken.
+- [x] **NC-GYM-CARD-PROOF-1150** — When `card-year attack mutants` has applied a mutant to its scratch copy, it shall remove the target directory of the copy, whole, before it builds, wherever in that directory Cargo put its output and whatever the times of the files.
+- [x] **NC-GYM-CARD-PROOF-1151** — When `card-year attack mutants` calls Cargo on its scratch copy, it shall have Cargo put final and intermediate output into the directory `target` of the copy, whatever directories the user's environment or Cargo's configuration files name.
+- [x] **NC-GYM-CARD-PROOF-1152** — If the target directory of the scratch copy cannot be removed after a mutant was applied, then `card-year attack mutants` shall list the mutant as broken.
 - [x] **NC-GYM-CARD-PROOF-373** — When the test named for a mutant was ended by its time limit, `card-year attack mutants` shall mark the mutant as killed by a hang.
 - [x] **NC-GYM-CARD-PROOF-374** — When the test named for a mutant passes, `card-year attack mutants` shall run `cargo test -p nc-gym-card -p nc-gym-card-oracle` on that mutant.
 - [x] **NC-GYM-CARD-PROOF-515** — When the test named for a mutant passes and another test fails or exceeds its time limit, `card-year attack mutants` shall list the mutant as killed elsewhere and exit 1.
@@ -790,7 +790,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-838** — When `card-year attack mutants` reads the section *Surviving mutants* of `BREAKS.md`, it shall take a list item as a listed survivor exactly when the item begins with an id `M-…`, plain, in bold or as code, and the word after the id and its requirement ids is not `killed`.
 - [x] **NC-GYM-CARD-PROOF-839** — If the workspace lies in no Git repository, then `card-year attack mutants` shall say so and exit 2 before it copies a file.
 - [x] **NC-GYM-CARD-PROOF-840** — If the unmutated copy fails its tests, then `card-year attack mutants` shall print, for each failed test that panicked, the place and the first line of the message of its first panic.
-- [ ] **NC-GYM-CARD-PROOF-841** — If the scratch copy cannot be put back after a mutant, the removal of its target directory included, then `card-year attack mutants` shall list every mutant not yet tried as broken.
+- [x] **NC-GYM-CARD-PROOF-841** — If the scratch copy cannot be put back after a mutant, the removal of its target directory included, then `card-year attack mutants` shall list every mutant not yet tried as broken.
 
 ### Measurements
 
@@ -841,8 +841,8 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-523** — Where `--record` is given for a suite that plans no fault, `card-year attack` shall write `-` in the columns for planned and landed.
 - [x] **NC-GYM-CARD-PROOF-820** — If `--record` is given together with `--case`, then `card-year attack` shall exit 64 before it runs a case or changes a file.
 - [x] **NC-GYM-CARD-PROOF-402** — When `gym/card-year/rerun.sh` runs, it shall build in release mode and regenerate the measurements of `RESULTS.md`.
-- [ ] **NC-GYM-CARD-PROOF-674** — When `gym/card-year/rerun.sh` builds, it shall first remove the directory `rerun` of the target directory, whole, and have Cargo put final and intermediate output there, whatever directory for intermediate output the user's environment or Cargo's configuration files name.
-- [ ] **NC-GYM-CARD-PROOF-1153** — When `gym/card-year/rerun.sh` measures, it shall run the program that its own build made from the sources as they were at that build, whatever the times of the files.
+- [x] **NC-GYM-CARD-PROOF-674** — When `gym/card-year/rerun.sh` builds, it shall first remove the directory `rerun` of the target directory, whole, and have Cargo put final and intermediate output there, whatever directory for intermediate output the user's environment or Cargo's configuration files name.
+- [x] **NC-GYM-CARD-PROOF-1153** — When `gym/card-year/rerun.sh` measures, it shall run the program that its own build made from the sources as they were at that build, whatever the times of the files.
 - [x] **NC-GYM-CARD-PROOF-791** — When `gym/card-year/rerun.sh` builds, it shall have the program carry the first 12 digits of HEAD, with `+` when a path of the working tree other than `gym/card-year/RESULTS.md` has a change, and what `rustc -V` prints.
 - [x] **NC-GYM-CARD-PROOF-403** — Each entry of `BREAKS.md` with a heading `B-NNN` shall have the fields Class, Status, Claim, Found by, Reproduce, What happened, Root cause, Fix and Guard.
 - [x] **NC-GYM-CARD-PROOF-404** — If an entry of `BREAKS.md` has the status `fixed`, then its Guard field shall name a test that exists in the workspace.
