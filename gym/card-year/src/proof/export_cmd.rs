@@ -65,8 +65,9 @@ fn is_absent(e: &std::io::Error) -> bool {
 /// way, with the directory it is made in and the part looked up, a name or `..`. Returns the place at the end, without a link in
 /// it, or `None` when nothing is there.
 ///
-/// It is no copy of the system's walk and can go further: `..` after a plain file leads to the file's directory, the links are
-/// counted from 0 in each call, the callers give a relative path from the root, and a link in `/proc` is followed by its text.
+/// It is no copy of the system's walk. It can go further: `..` after a plain file leads to the file's directory, the links are
+/// counted from 0 in each call, and the callers give a relative path from the root. And it goes by text, so it goes elsewhere where
+/// the text of a link in `/proc`, or of the path of the current directory, is not where the system goes (§2.1).
 fn follow(mut at: PathBuf, path: &Path, pass: &mut dyn FnMut(&Path, &OsStr)) -> Result<Option<PathBuf>, ProofError> {
     let parts = |path: &Path| path.components().rev().map(|part| part.as_os_str().to_owned()).collect::<Vec<_>>();
     let mut rest = parts(path);
@@ -184,7 +185,7 @@ impl Reached {
 
 /// Whether a run directory reaches the name to write: `dir`, or another that the path to it passes. `file` has its directory
 /// part resolved, `given` is absolute and has not. A place that cannot be read is an error, unless the name is reached anyway.
-// @spec NC-GYM-CARD-PROOF-063, NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009, NC-GYM-CARD-PROOF-1140
+// @spec NC-GYM-CARD-PROOF-063, NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009, NC-GYM-CARD-PROOF-1140, NC-GYM-CARD-PROOF-1141, NC-GYM-CARD-PROOF-1142
 fn is_reached(file: &Path, given: &Path, dir: &Path) -> Result<bool, ProofError> {
     let (Some(parent), Some(name)) = (file.parent(), file.file_name()) else { return Ok(false) };
     let target = identity(parent).map_err(|e| NcError::io(parent.display(), e))?;
