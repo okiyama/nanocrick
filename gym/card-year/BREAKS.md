@@ -2033,6 +2033,72 @@ that command and a line it printed; where none does, the reproduction says so.
   `rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_build_current`, with the cargo that runs the
   tests.
 
+## B-098 `card-year export --out` writes over temporary files of its own run directory
+
+- Class: harness
+- Status: open
+- Claim: `card-year export` writes no file that the design names for a run directory, except `export.bin`
+  (NC-GYM-CARD-PROOF-573)
+- Found by: inspection of the merged tree by reading, then run at `f37b083`
+- Reproduce: `card-year run --fixture short --dir d`, then each of `card-year export d --out d/digest.txt.tmp`,
+  `card-year export d --out d/export.bin.tmp`, `card-year export d --out d/ingress.bin.tmp` and
+  `card-year export d --out d/ingress.manifest.tmp`
+- What happened: expected, exit 64 and no file. Observed, exit 0 each time for `digest.txt.tmp`, `export.bin.tmp`,
+  `ingress.bin.tmp` and `ingress.manifest.tmp`, and an export of 114,688 bytes written under the name. `--out d/digest.txt`
+  and `--out d/life.lock` are refused with 64
+- Root cause: `OWN_FILES` in `gym/card-year/src/proof/export_cmd.rs` lacks these four names of proof design §2.1. The list
+  of names in `export_refuses_to_replace_a_file_of_the_run_directory_and_writes_any_other_name`, the test of the line, lacks
+  them too, and `life.lock`, so it passes
+- Fix: none yet
+- Guard: none yet
+
+## B-099 A kill run made in `killed/` stops every later kill run of the directory around it
+
+- Class: harness
+- Status: open
+- Claim: none; proof design §5.1 provides for a kill run that a user started in `killed/`
+- Found by: inspection of the merged tree by reading, then run at `f37b083`
+- Reproduce: `card-year run --fixture short --dir d --kill-seed 7 --kills 1`;
+  `card-year run --fixture short --dir d/kill-7-1/killed --kill-seed 7 --kills 1`; then the first command again
+- What happened: expected, the old directory removed, or a refusal that says why. Observed, exit 65,
+  `CARD-E-FOREIGN-FILE: .../d/kill-7-1/killed/kill-7-1: no command of card-year makes this`, although a command of
+  card-year made it. An empty `base/` or `compare.tmp/` made in `killed/` by hand is refused the same way. Nothing is
+  lost, and removing the directory by hand lets the run go on
+- Root cause: `refuse_foreign_kill_run` allows in `reference/` and `killed/` what a `compare.tmp/` may hold and
+  `life.lock` (NC-GYM-CARD-PROOF-998), which leaves out the directories that a run makes in its own directory
+- Fix: none yet
+- Guard: none yet
+
+## B-100 A kill run with an unreadable time variable exits 64 after it has written the stream and its directory
+
+- Class: harness
+- Status: open
+- Claim: none; a request that is refused should leave nothing behind (proof design §2, which does not name the variables)
+- Found by: inspection of the merged tree by reading, then run at `f37b083`
+- Reproduce: `CARD_YEAR_WAIT_S=abc card-year run --fixture short --dir new --kill-seed 7 --kills 1`; with another new
+  directory, `NC_CONFORMANCE_TIMEOUT_S=abc` in place of `CARD_YEAR_WAIT_S=abc`
+- What happened: expected, exit 64 and no directory. Observed, exit 64 both times. With `CARD_YEAR_WAIT_S`,
+  `new/` holds `command.lock`, the stream, and `kill-7-1/reference/` and `killed/` with the stream. With
+  `NC_CONFORMANCE_TIMEOUT_S`, it holds `command.lock` and the stream. Where the kill directory of an earlier run exists,
+  every file in it stays as it was
+- Root cause: `drive` in `gym/card-year/src/proof/parent.rs` makes the stream before it reads the time limit of a life,
+  and reads `CARD_YEAR_WAIT_S` only where it removes an old directory or starts a life
+- Fix: none yet
+- Guard: none yet
+
+## B-101 `attack errors` could build its pipeline without `assemble` and no test would notice
+
+- Class: harness
+- Status: open
+- Claim: `attack sim`, `attack power` and `attack errors` build every pipeline with `assemble` (NC-GYM-CARD-PROOF-269)
+- Found by: inspection of the merged tree by reading, then by a planted line at `f37b083`
+- Reproduce: add to `gym/card-year/src/proof/errors.rs` a function with `let _ = nanocrick::Pipeline::builder;` and run
+  `cargo test -p nc-gym-card --test proof-sim -- both_sweeps_build_their_pipelines_with_assemble_and_in_no_other_way`
+- What happened: expected, a failure. Observed, a pass. The same function in `gym/card-year/src/proof/sim.rs` fails the test
+- Root cause: the test reads only the files of `attack sim` and `attack power`
+- Fix: none yet
+- Guard: none yet
+
 ## Surviving mutants
 
 None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules

@@ -41,7 +41,7 @@ A line about `card-year run` that concerns the reading of the manifest, `epochs.
 - [x] **NC-GYM-CARD-PROOF-007** — When `card-year check-stream` finds a stream that breaks a well-formed property of the world leaf, it shall print the id of each broken property.
 - [x] **NC-GYM-CARD-PROOF-008** — When `card-year check-stream` finds a broken well-formed property, it shall exit 1.
 - [x] **NC-GYM-CARD-PROOF-009** — When `card-year export DIR` is run, it shall write the `savepoint export` of the newest valid image in `DIR` to the file given by `--out`, or to `DIR/export.bin` without `--out`.
-- [x] **NC-GYM-CARD-PROOF-573** — If the `FILE` that `--out` gives to `card-year export DIR` is a file, or lies in a directory, that `proof-design.md` §2.1 or `engine-design.md` §5.3 names for a run directory, except `export.bin`, then `card-year export` shall exit 64 without writing a file.
+- [ ] **NC-GYM-CARD-PROOF-573** — If the `FILE` that `--out` gives to `card-year export DIR` is a file, or lies in a directory, that `proof-design.md` §2.1 or `engine-design.md` §5.3 names for a run directory, except `export.bin`, then `card-year export` shall exit 64 without writing a file.
 - [x] **NC-GYM-CARD-PROOF-417** — If neither `sp.a` nor `sp.b` exists in `DIR`, then `card-year export DIR` shall exit 66.
 - [x] **NC-GYM-CARD-PROOF-418** — If `DIR` holds a savepoint image and none that is valid, then `card-year export DIR` shall exit 65.
 - [x] **NC-GYM-CARD-PROOF-010** — When `card-year report statements --account A` is run on an image, it shall print one line that begins with `statement` for each cut statement of account `A` in that image.
