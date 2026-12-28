@@ -946,11 +946,14 @@ fn export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run
 fn export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it() {
     let cwd = linked("export-link-above", "store/run", &["store/run/sub/kept", "store/beside"], &[("../../../store", "store/run/images/up")]);
     let before = entries(&cwd);
+    let mut wrong = Vec::new();
     for out in ["store/run/mine.img", "store/run/sub/kept", "store/run/sub/new", "store/beside"] {
         let e = card_year(&cwd, &["export", "store/run", "--out", out]);
-        assert_eq!(e.code, Some(64), "{out}: {e:?}");
-        assert!(entries(&cwd) == before, "{out}");
+        if e.code != Some(64) || entries(&cwd) != before {
+            wrong.push(format!("{out}: {e:?}"));
+        }
     }
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
     for args in [&["export", "store/run", "--out", "mine.img"][..], &["export", "store/run"]] {
         let e = card_year(&cwd, args);
         assert_eq!(e.code, Some(0), "{args:?}: {e:?}");
@@ -1027,7 +1030,9 @@ fn export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_
     assert!(wrong.is_empty(), "{} of {}:\n{}", wrong.len(), cases.len(), wrong.join("\n"));
 }
 
-// The system says how long a chain of links may be: the run loses the file just when it can read it.
+// The system says how long a chain of links may be: the run loses the file just when it can read it. Linux begins a lookup anew when a
+// mount is made meanwhile, as another test here does, and then goes on counting the links. So a chain that it follows can fail now
+// and then; one that is too long fails every time.
 // @spec NC-GYM-CARD-PROOF-573
 #[test]
 fn export_follows_a_chain_of_links_as_far_as_the_system_does() {
@@ -1040,7 +1045,7 @@ fn export_follows_a_chain_of_links_as_far_as_the_system_does() {
             to = format!("l{n}");
         }
         std::os::unix::fs::symlink(format!("../../archive/{to}"), cwd.join("run/images/epoch-1.img")).unwrap();
-        assert_eq!(std::fs::read(cwd.join("run/images/epoch-1.img")).is_ok(), is_read, "{links} links, as the system reads them");
+        assert_eq!((0..100).any(|_| std::fs::read(cwd.join("run/images/epoch-1.img")).is_ok()), is_read, "{links} links, as the system reads them");
         let e = card_year(&cwd, &["export", "run", "--out", "archive/epoch-1.img"]);
         assert_eq!(e.code, Some(if is_read { 64 } else { 0 }), "{links} links: {e:?}");
         assert_eq!(std::fs::read(cwd.join("archive/epoch-1.img")).unwrap() == b"precious", is_read, "{links} links");
