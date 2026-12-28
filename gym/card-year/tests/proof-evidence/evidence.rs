@@ -8,7 +8,7 @@ use nc_gym_card::proof::suite::{AssertionCount, FaultCount};
 use nc_gym_card::proof::{Scale, Suite, SuiteReport};
 use nc_gym_card::wire::parse_date;
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 // ---- RESULTS.md ---------------------------------------------------------------------------------
@@ -271,44 +271,87 @@ fn attack_with_record_appends_one_row_per_suite_and_without_it_none() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-402, NC-GYM-CARD-PROOF-674, NC-GYM-CARD-PROOF-791
-#[test]
-fn rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md() {
+/// The script under test.
+fn rerun_sh() -> PathBuf {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("rerun.sh");
     assert!(script.is_file(), "{} is missing", script.display());
+    script
+}
+
+// The scripted `cargo` builds only where it finds nothing it built before, wherever a release of Cargo may keep that:
+// the script has to give it an empty directory each time, and to run what this build left there.
+// @spec NC-GYM-CARD-PROOF-402, NC-GYM-CARD-PROOF-674, NC-GYM-CARD-PROOF-791, NC-GYM-CARD-PROOF-1153
+#[test]
+fn rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md() {
     let dir = scratch("rerun");
     let log = dir.join("log");
     let said = format!("echo \"$(pwd) :: $0 $*\" >> '{}'\n", log.display());
-    // The build is the scripted `cargo`; it leaves a `card-year` that logs as well.
-    let program = dir.join("target/release/card-year");
-    std::fs::create_dir_all(program.parent().unwrap()).unwrap();
-    super::executable(&program, &said);
+    let cargo = format!(
+        "{said}echo \"carries $CARD_YEAR_REVISION and $CARD_YEAR_COMPILER\" >> '{log}'
+for dir in \"$CARGO_TARGET_DIR\" \"$CARGO_BUILD_BUILD_DIR\"; do
+    [ ! -e \"$dir/any/place/built\" ] || exit 0
+done
+mkdir -p \"$CARGO_BUILD_BUILD_DIR/any/place\" \"$CARGO_TARGET_DIR/release\"
+: > \"$CARGO_BUILD_BUILD_DIR/any/place/built\"
+cp '{source}' \"$CARGO_TARGET_DIR/release/card-year\"
+",
+        log = log.display(),
+        source = dir.join("source").display(),
+    );
     std::fs::create_dir_all(dir.join("bin")).unwrap();
-    super::executable(&dir.join("bin/cargo"), &said);
+    super::executable(&dir.join("bin/cargo"), &cargo);
     let path = format!("{}:{}", dir.join("bin").display(), std::env::var("PATH").unwrap());
-    // What cargo knows of every package goes before the build, in the profile that is built and in no other.
-    let known = |profile: &str, package: &str| dir.join("target").join(profile).join(".fingerprint").join(package);
-    let stale = [known("release", "nc-gym-card-0a"), known("release", "nanocrick-core-0b"), known("release", "sha2-0c")];
-    let kept = known("debug", "nc-gym-card-0d");
-    for package in stale.iter().chain([&kept]) {
-        std::fs::create_dir_all(package).unwrap();
-        write(&package.join("invoked.timestamp"), "");
-    }
-    super::executable(&dir.join("bin/cargo"), &format!("{said}ls '{0}' >> '{1}' 2>&1 || true\necho \"carries $CARD_YEAR_REVISION and $CARD_YEAR_COMPILER\" >> '{1}'\n", stale[0].parent().unwrap().display(), log.display()));
+    // The user's own builds stay, and so does the directory the user has for intermediate output.
+    let kept = [dir.join("target/debug/program"), dir.join("target/release/another-program")];
+    kept.iter().for_each(|program| write(program, ""));
     let before = std::fs::read(workspace().join(RESULTS)).ok();
-    let out = Command::new("bash").arg(&script).current_dir(&dir).env("PATH", path).env("CARGO_TARGET_DIR", dir.join("target")).output().unwrap();
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    let log = read(&log);
-    let lines: Vec<&str> = log.lines().collect();
-    assert!(lines[0].contains("cargo ") && lines[0].contains("--release") && lines[0].contains("nc-gym-card"), "{log}");
-    assert!(["-0a", "-0b", "-0c"].iter().all(|known| !log.contains(known)), "at the build cargo knew:\n{log}");
-    let compiler = shell(&workspace(), "rustc -V").stdout;
-    let carried = format!("carries {} and {}", revision(&workspace(), Path::new(RESULTS)).unwrap(), String::from_utf8(compiler).unwrap().trim());
-    assert!(lines.contains(&carried.as_str()), "no {carried:?}:\n{log}");
-    assert!(stale.iter().all(|p| !p.exists()) && kept.exists());
-    let measure = lines.iter().find(|l| l.contains(" measure ")).unwrap_or_else(|| panic!("no measuring:\n{log}"));
-    assert!(measure.starts_with(&format!("{} :: ", workspace().display())) && measure.contains(&format!("--results {RESULTS}")), "{log}");
+    for version in ["first", "second"] {
+        super::executable(&dir.join("source"), &format!("{said}echo 'measured by the {version}' >> '{}'\n", log.display()));
+        let _ = std::fs::remove_file(&log);
+        let mut script = Command::new("bash");
+        script.arg(rerun_sh()).current_dir(&dir).env("PATH", &path);
+        script.env("CARGO_TARGET_DIR", dir.join("target")).env("CARGO_BUILD_BUILD_DIR", dir.join("intermediate"));
+        let out = script.output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let log = read(&log);
+        let lines: Vec<&str> = log.lines().collect();
+        assert!(lines[0].contains("cargo ") && lines[0].contains("--release") && lines[0].contains("nc-gym-card"), "{log}");
+        let compiler = shell(&workspace(), "rustc -V").stdout;
+        let carried = format!("carries {} and {}", revision(&workspace(), Path::new(RESULTS)).unwrap(), String::from_utf8(compiler).unwrap().trim());
+        assert!(lines.contains(&carried.as_str()), "no {carried:?}:\n{log}");
+        let measure = lines.iter().find(|l| l.contains(" measure ")).unwrap_or_else(|| panic!("no measuring:\n{log}"));
+        assert!(measure.starts_with(&format!("{} :: ", workspace().display())) && measure.contains(&format!("--results {RESULTS}")), "{log}");
+        assert!(lines.contains(&format!("measured by the {version}").as_str()), "the {version} build was not the one measured:\n{log}");
+    }
+    assert!(kept.iter().all(|program| program.exists()) && !dir.join("intermediate").exists());
     assert_eq!(std::fs::read(workspace().join(RESULTS)).ok(), before, "the scripts of this test write nothing");
+}
+
+// The real Cargo, over a workspace of two small packages: the engine changes after a build whose files are dated an
+// hour ahead, as if the clock had stepped back since.
+// @spec NC-GYM-CARD-PROOF-674, NC-GYM-CARD-PROOF-1153
+#[test]
+fn rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_build_current() {
+    let root = scratch("rerun-real").join("workspace");
+    write(&root.join("Cargo.toml"), "[workspace]\nresolver = \"2\"\nmembers = [\"engine\", \"gym/card-year\"]\n");
+    write(&root.join("engine/Cargo.toml"), "[package]\nname = \"engine\"\nversion = \"0.0.0\"\nedition = \"2021\"\n");
+    write(
+        &root.join("gym/card-year/Cargo.toml"),
+        "[package]\nname = \"nc-gym-card\"\nversion = \"0.0.0\"\nedition = \"2021\"\n[[bin]]\nname = \"card-year\"\npath = \"src/main.rs\"\n[dependencies]\nengine = { path = \"../../engine\" }\n",
+    );
+    write(&root.join("gym/card-year/src/main.rs"), "fn main() {\n    println!(\"engine {}\", engine::VERSION);\n}\n");
+    write(&root.join("gym/card-year/rerun.sh"), &read(&rerun_sh()));
+    write(&root.join(".gitignore"), "target/\n");
+    commit(&root);
+    for version in [1, 2] {
+        write(&root.join("engine/src/lib.rs"), &format!("pub const VERSION: u8 = {version};\n"));
+        let mut script = Command::new("bash");
+        script.arg(root.join("gym/card-year/rerun.sh")).current_dir(&root).env_remove("CARGO_TARGET_DIR").env_remove("CARGO_BUILD_BUILD_DIR");
+        let out = script.output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert_eq!(String::from_utf8_lossy(&out.stdout), format!("engine {version}\n"));
+        shell(&root, "find target -type f -exec touch -d '+1 hour' {} +");
+    }
 }
 
 // ---- BREAKS.md ----------------------------------------------------------------------------------
