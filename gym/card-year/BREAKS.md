@@ -414,8 +414,9 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-017 The wall clock of the test machine steps backwards, and cargo then runs stale binaries
 
 - Class: harness
-- Status: mitigated (every verification deletes the two crates' build fingerprints first; the published durations are
-  taken from the raw monotonic clock)
+- Status: mitigated (the mutants suite and `rerun.sh` build in a directory they empty first, B-096 and B-097; the
+  published durations are taken from the raw monotonic clock. A plain `cargo test` after a step of the clock can still
+  run an older build)
 - Claim: every claim that rests on a test run
 - Found by: the evidence lane, revision `607cb86`: one false failure and one false pass of its own tests
 - Reproduce: on this WSL2 machine under load: sample the wall clock against the monotonic clock for 15 seconds.
@@ -428,11 +429,11 @@ that command and a line it printed; where none does, the reproduction says so.
   1.0013 s, with a step back about every 40 seconds; it stood about 36 seconds behind the host. So whatever is timed by
   `Instant`, by a sleep or by a time limit reads 10 % long, or ends 10 % early, on this machine at such a load.
 - Root cause: WSL2 corrects the guest's clock by stepping it; cargo decides by file times what to rebuild.
-- Fix: none possible in the repository. The verification script used tonight removes
-  `target/*/.fingerprint/nc-gym-card-*` before each run, every lane was told to, and the final gate runs from a
-  clean build. `card-year measure` reads `CLOCK_MONOTONIC_RAW`, and since `2722427` it prints the seconds on both
-  monotonic clocks and their ratio (NC-GYM-CARD-PROOF-755). The same fault in `rerun.sh` is B-051, in a test of the
-  revision B-062.
+- Fix: none possible in the repository for the clock. A verification is safe when it starts without a target directory.
+  Removing `target/*/.fingerprint/nc-gym-card-*` before each run, as the verifications of that night did, makes cargo
+  build the two crates again up to release 1.99 and removes nothing from 1.100 on, without a word. `card-year measure`
+  reads `CLOCK_MONOTONIC_RAW`, and since `2722427` it prints the seconds on both monotonic clocks and their ratio
+  (NC-GYM-CARD-PROOF-755). The same fault in `rerun.sh` is B-051, in a test of the revision B-062.
 - Guard: none for the clock itself. For the two clocks in the results, in `gym/card-year/src/proof/measure/tests.rs`:
   `the_seconds_on_both_clocks_and_their_ratio_stand_below_the_clock_for_the_whole_measurement`.
 
@@ -1090,10 +1091,12 @@ that command and a line it printed; where none does, the reproduction says so.
   engine was taken from the older build. No measurement is known to have been taken this way.
 - Root cause: the clock fault of B-017: a source file can carry an older time than the build's output. The script
   removed what cargo knows of the card year's two crates, and not of the engine's.
-- Fix: `0efa075`: the script removes every fingerprint of the release profile, so everything is built anew
+- Fix: `0efa075` removed every fingerprint of the release profile, which works up to cargo 1.99 and not from 1.100 on
+  (B-097). Since `1a8b22c` the script builds in a directory of its own that it removes whole first
   (NC-GYM-CARD-PROOF-674).
 - Guard: `gym/card-year/tests/proof-evidence/evidence.rs`:
-  `rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md`.
+  `rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md`,
+  `rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_build_current`.
 
 ## B-052 The revision in a result was the working tree's and not that of the program measured
 
@@ -1979,6 +1982,56 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: none yet
 - Guard: the same test holds the first way as it is. It asks for at least one losing cut, so a repair of one image alone
   leaves it green. The other two ways have no test
+
+## B-096 From cargo 1.100 on `attack mutants` did not make cargo build a mutant again, and one could answer for another
+
+- Class: harness
+- Status: fixed
+- Claim: every verdict of `card-year attack mutants` on a machine whose wall clock steps back (NC-GYM-CARD-PROOF-372)
+- Found by: the gate of the workspace on native Linux with cargo 1.101.0, revision `f37b083`
+- Reproduce: at `f37b083`:
+  `cargo test -p nc-gym-card --test proof-evidence mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another`
+  It fails with cargo 1.101.0 and passes with 1.99.1. The same steps by hand, over the small workspace of that test, go
+  wrong and right with the same two. Cargo's documentation dates the change to 1.100.0, a release not tried here.
+- What happened: expected, `M-KILLED`, `M-SECOND` and `M-LAST` are killed and `M-NO-RUST` does not compile. Observed, all
+  of them survived, the last one included: the programs of the unmutated copy answered for every mutant. The test dates
+  each build an hour ahead. By hand, with one step of the clock after the first mutant's build, a second mutant that no
+  test sees and whose entry names the first one's test was reported killed, with nothing in the output to show it. While
+  the clock only moves forward cargo sees that a mutant is newer than the last build, and the verdicts are right.
+- Root cause: the suite made cargo build again by removing `target/<profile>/.fingerprint/nc-gym-card-*`. From cargo
+  1.100 on the fingerprints are in `target/<profile>/build/<package>/<hash>/fingerprint`. A directory that is not there
+  was taken for an empty one, so nothing was removed and nothing said, and cargo went by the file times. A `build-dir` in
+  the user's cargo configuration takes the fingerprints out of the copy's `target` with the same effect.
+- Fix: `1a8b22c`: the suite removes the copy's target directory whole, has cargo put its intermediate output there as well,
+  and takes a removal that fails for an error (NC-GYM-CARD-PROOF-1150 to 1152).
+- Guard: `gym/card-year/tests/proof-evidence/mutants.rs`:
+  `no_build_of_the_copy_outlives_the_mutant_it_was_made_with_wherever_cargo_keeps_it` and
+  `a_target_directory_that_cannot_be_removed_breaks_the_mutant_applied_or_those_that_remain`, which need no cargo;
+  `the_real_cargo_builds_each_mutant_and_none_answers_for_another` and
+  `the_real_cargo_builds_into_the_copy_whatever_its_configuration_says`, with the cargo that runs the tests.
+
+## B-097 From cargo 1.100 on `rerun.sh` could again measure a program built from older sources
+
+- Class: harness
+- Status: fixed
+- Claim: every number in `RESULTS.md`, as far as it names the revision it belongs to (NC-GYM-CARD-PROOF-674)
+- Found by: following B-096 to the other place that removed fingerprints, revision `f37b083`
+- Reproduce: at `f37b083` with cargo 1.101.0, after `cargo build --release -p nc-gym-card`: append
+  `compile_error!("THE ENGINE SOURCE CHANGED");` to `crates/nanocrick-core/src/lib.rs`, date the file 10 hours back, and
+  run the two lines of the script, `rm -rf target/release/.fingerprint` and `cargo build --release -p nc-gym-card`.
+  It ends with 0 and compiles nothing. Cargo 1.99.1 stops at the error.
+- What happened: expected, the build stops at the error. Observed, it keeps the older output. The revision compiled into
+  the program is a variable that cargo follows. With another `CARD_YEAR_REVISION` at the second build, cargo 1.101.0
+  compiled the card year's own crate and nothing else: the program carried the new revision and the older engine, and a
+  number would have named sources it was not measured on. No measurement is known to have been taken this way.
+- Root cause: as in B-096, the script removed a directory that cargo no longer has. Its test made that directory itself, so
+  it could not notice.
+- Fix: `1a8b22c`: the script builds in the directory `rerun` of the target directory, intermediate output included, which it
+  removes whole first, and runs the program from there (NC-GYM-CARD-PROOF-674, NC-GYM-CARD-PROOF-1153).
+- Guard: `gym/card-year/tests/proof-evidence/evidence.rs`:
+  `rerun_sh_builds_in_release_mode_and_writes_the_measurements_of_results_md`, whose scripted cargo keeps what it built;
+  `rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_build_current`, with the cargo that runs the
+  tests.
 
 ## Surviving mutants
 

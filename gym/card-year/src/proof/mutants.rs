@@ -254,12 +254,14 @@ impl ProcessCargo {
             reasons: Vec::new(),
         }
     }
-    /// Cargo in the copy, building into the copy's own `target`: in a directory shared with the workspace, a
-    /// mutant's program could stay behind in the user's build.
+    /// Cargo in the copy, with all its output in the copy's own `target`: in a directory shared with the workspace, a
+    /// mutant's program could stay behind in the user's build, and intermediate output in another place would outlive
+    /// the removal by [`forget_builds`]. The variables take precedence over Cargo's configuration files.
+    // @spec NC-GYM-CARD-PROOF-1151
     fn command(&self, copy: &Path, args: &[&str]) -> Result<Command, ProofError> {
         let target = copy.canonicalize().map_err(|e| io_error(copy, &e))?.join("target");
         let mut command = Command::new(&self.program);
-        command.args(&self.leading).args(args).current_dir(copy).env("CARGO_TARGET_DIR", target);
+        command.args(&self.leading).args(args).current_dir(copy).env("CARGO_TARGET_DIR", &target).env("CARGO_BUILD_BUILD_DIR", &target);
         Ok(command)
     }
     /// Runs tests under a limit. `None` when the limit ended them, else the exit status and the output.
@@ -517,24 +519,13 @@ fn judge(m: &Mutant, copy: &Path, cargo: &mut dyn Cargo) -> Result<Fate, ProofEr
     })
 }
 
-/// Makes Cargo build the packages of the tier again, whatever the times of their files say. Cargo builds what is
-/// newer than its last build, and where the clock of a machine steps back, as that of a virtual machine does, a
-/// source just written is older than that: the last mutant's program would answer for this one.
-// @spec NC-GYM-CARD-PROOF-372
+/// Removes all that Cargo built in the copy, so that the next build starts from the sources alone. Cargo builds what is
+/// newer than its last build, and where the clock of a machine steps back, as that of a virtual machine does, a source
+/// just written is older than that: the last mutant's program would answer for this one. The directory goes whole,
+/// because where in it Cargo keeps what it knows of a build differs between its releases.
+// @spec NC-GYM-CARD-PROOF-1150, NC-GYM-CARD-PROOF-1152
 fn forget_builds(copy: &Path) -> Result<(), ProofError> {
-    let entries = |dir: &Path| match std::fs::read_dir(dir) {
-        Ok(entries) => entries.map(|e| e.map(|e| e.path())).collect::<Result<Vec<_>, _>>().map_err(|e| io_error(dir, &e)),
-        Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => Ok(Vec::new()),
-        Err(e) => Err(io_error(dir, &e)),
-    };
-    for profile in entries(&copy.join("target"))? {
-        for build in entries(&profile.join(".fingerprint"))? {
-            if build.file_name().is_some_and(|name| name.to_string_lossy().starts_with("nc-gym-card-")) {
-                remove_directory(&build)?;
-            }
-        }
-    }
-    Ok(())
+    remove_directory(&copy.join("target"))
 }
 
 /// What trying a mutant gave: its fate, and how its `silent` test ended if it has one.
