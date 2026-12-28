@@ -590,7 +590,7 @@ fn a_link_under_the_name_to_write_is_replaced_and_what_it_leads_to_is_left_alone
     assert!(names(&cwd.join("y")).is_empty() && !cwd.join("nowhere").exists());
 }
 
-// @spec NC-GYM-CARD-PROOF-1009, NC-GYM-CARD-PROOF-573
+// @spec NC-GYM-CARD-PROOF-1009, NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1141
 #[test]
 fn export_replaces_no_file_of_another_run_and_may_write_into_a_run_kept_inside_one() {
     let four = plain_image(4);
@@ -895,7 +895,7 @@ fn export_replaces_no_name_that_a_run_reaches_through_links_and_directories_in_a
 
 // A run directory can stand in the place of another run's `images/`, `base/`, `compare.tmp/` or kill directory. What lies there is
 // the other run's. A run that a kill run keeps stands deeper, as an entry of a directory that the other run lists.
-// @spec NC-GYM-CARD-PROOF-1009
+// @spec NC-GYM-CARD-PROOF-1009, NC-GYM-CARD-PROOF-1141
 #[test]
 fn export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name() {
     // (DIR, the runs around it, links, whether the names in DIR belong to one of the runs)
@@ -938,6 +938,25 @@ fn export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run
         }
     }
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+// The exception for a run kept in another is for a `FILE` in `DIR` alone. What the outer run reaches elsewhere through `DIR` is its own.
+// @spec NC-GYM-CARD-PROOF-1009, NC-GYM-CARD-PROOF-1141
+#[test]
+fn export_out_of_dir_is_refused_where_the_run_around_it_reaches_the_file_through_dir() {
+    let dir = "outer/kill-7-1/killed";
+    let cwd = linked("export-through-dir", dir, &["outer/ingress.manifest", "cold/kept"], &[("../../../../cold/kept", "outer/kill-7-1/killed/sub/l")]);
+    assert_eq!(std::fs::read(cwd.join(dir).join("sub/l")).unwrap(), b"precious", "the link leads to the file");
+    let before = entries(&cwd);
+    let e = card_year(&cwd, &["export", dir, "--out", "outer/../cold/kept"]);
+    assert_eq!(e.code, Some(64), "{e:?}");
+    assert!(entries(&cwd) == before);
+    // Another name there; and the link itself, which lies in DIR and is no name that DIR reaches.
+    for out in ["outer/../cold/mine.img", "outer/kill-7-1/killed/sub/l"] {
+        let e = card_year(&cwd, &["export", dir, "--out", out]);
+        assert_eq!(e.code, Some(0), "{out}: {e:?}");
+    }
+    assert_eq!(std::fs::read(cwd.join("cold/kept")).unwrap(), b"precious");
 }
 
 // `DIR` has no exception for its own names: a link to a directory that holds it makes all of it reached.
@@ -1086,7 +1105,7 @@ fn no_mount(cwd: &Path, from: &str, at: &str) -> Option<String> {
 
 // Only a mount gives one directory two paths without a link in them. A host may allow none, and then nothing is checked; the line
 // that says so goes past the capture of test output, because Cargo prints `ok` all the same (`proof-design.md` §15).
-// @spec NC-GYM-CARD-PROOF-573, NC-GYM-CARD-PROOF-1009
+// @spec NC-GYM-CARD-PROOF-1142
 #[test]
 fn export_knows_a_directory_again_at_another_path() {
     let cwd = linked("export-mounted", "run", &["archive/epoch-1.img", "run/images/epoch-2.img", "cold/x"], &[("../../archive/epoch-1.img", "run/images/epoch-1.img")]);
