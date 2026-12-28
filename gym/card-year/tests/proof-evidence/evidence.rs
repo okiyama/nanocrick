@@ -328,7 +328,8 @@ cp '{source}' \"$CARGO_TARGET_DIR/release/card-year\"
 }
 
 // The real Cargo, over a workspace of two small packages: the engine changes after a build whose files are dated an
-// hour ahead, as if the clock had stepped back since.
+// hour ahead, as if the clock had stepped back since. The user's configuration names a directory for intermediate
+// output, which the removal would not reach.
 // @spec NC-GYM-CARD-PROOF-674, NC-GYM-CARD-PROOF-1153
 #[test]
 fn rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_build_current() {
@@ -341,6 +342,7 @@ fn rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_buil
     );
     write(&root.join("gym/card-year/src/main.rs"), "fn main() {\n    println!(\"engine {}\", engine::VERSION);\n}\n");
     write(&root.join("gym/card-year/rerun.sh"), &read(&rerun_sh()));
+    write(&root.join(".cargo/config.toml"), "[build]\nbuild-dir = \"elsewhere\"\n");
     write(&root.join(".gitignore"), "target/\n");
     commit(&root);
     for version in [1, 2] {
@@ -350,6 +352,7 @@ fn rerun_sh_measures_the_engine_as_it_is_when_every_file_time_calls_the_old_buil
         let out = script.output().unwrap();
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
         assert_eq!(String::from_utf8_lossy(&out.stdout), format!("engine {version}\n"));
+        assert!(!root.join("elsewhere").exists(), "intermediate output went where the configuration says");
         shell(&root, "find target -type f -exec touch -d '+1 hour' {} +");
     }
 }
