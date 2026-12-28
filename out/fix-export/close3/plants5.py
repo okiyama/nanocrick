@@ -38,5 +38,8 @@ sub('    directory.metadata().map(|found| (found.dev(), found.ino()))', '''    i
     directory.metadata().map(|found| (found.dev(), found.ino()))''')
 sub('if links == LINKS =>', 'if links == LINKS + u32::from(planted("links-41")) || (planted("links-8") && links == 8) =>')
 sub('.chain([name])', '.chain([name].into_iter().filter(|_| !planted("kill-to-come")))')
+# The two assertions on DIR's own names: a file of DIR that the search does not know, and a search made without --out too.
+sub('for own in OWN_FILES.iter().chain(&OWN_DIRECTORIES) {', 'for own in OWN_FILES.iter().filter(|own| **own != files::IMAGE_A || !planted("own-file-missing")).chain(&OWN_DIRECTORIES) {')
+sub('if to.is_some() && is_reached(', 'if (to.is_some() || planted("default-judged")) && is_reached(')
 if '--check' not in sys.argv:
     open(f, 'w').write(t)

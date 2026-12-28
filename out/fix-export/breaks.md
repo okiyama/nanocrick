@@ -1,6 +1,6 @@
 # Break entries of lane fix-export, for `gym/card-year/BREAKS.md`
 
-The entries B-075, B-076, B-082 (second half), B-085 and B-089 stand as written in `run-notes/reports/fix-export-breaks.md`. One way that B-076 left open was found afterwards. Add to B-076:
+The entries B-075, B-076, B-082 (second half), B-085 and B-089 stand as written in `reports/fix-export-breaks.md` of the branch `origin/notes/card-year-run`. One way that B-076 left open was found afterwards. Add to B-076:
 
 - Left open by the second fix: a link *inside* a directory of the run. NC-GYM-CARD-PROOF-573 and 1009 now name it.
 - Reproduce (`d` is a finished run with kept images, `card-year run --fixture short --dir d --keep-images all`):
@@ -26,18 +26,23 @@ Add to B-076, third pass:
 - Guard: `export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for`
 - Accepted and stated as False in `proof-design.md` §13.2: a kept image that is a bind mount of a file, an `images/` that is an overlay, the directory of a run that is not passed seen through a mount, `export` without `--out` when a file of the run is a link to `export.bin`, a passed run without its manifest.
 
-Add to B-076, fourth pass:
+Add to B-076, fourth pass. `d` is a finished run, `card-year run --fixture short --dir d`:
 
-- Left open by the fix above: a run directory that stands in the place of another run's own directory. `tpl` is a directory with the `sp.a` and `epochs.tsv` of a finished run, `d` a finished run:
-  `mkdir outer; cp d/ingress.manifest outer/; cp -a tpl outer/images; echo precious > outer/images/epoch-1.img; card-year export outer/images --out outer/images/epoch-1.img`. Observed: exit 0, and the kept image of `outer` is replaced. The same with `outer/kill-7-1` and its `kills.txt`, and with `outer/base` and `outer/compare.tmp`.
-- A second way, found by reading the same code: a link of `DIR` to a directory that holds `DIR`. `cp -a tpl store/run; mkdir store/run/images store/run/sub; ln -s ../../../store store/run/images/up; echo precious > store/run/sub/kept; card-year export store/run --out store/run/sub/kept`. The requirement asks for 64, since everything in `store/` is reached.
-- Root cause: the names in `DIR` were left out for every run that has `DIR` inside it, `DIR` itself included, so that a run kept in `kill-<K>-<M>/killed/` can be exported into itself. That needs the exception only for a run that finds `DIR` as an entry of a directory it lists.
+- Left open by the fix above: a run directory that stands in the place of another run's own directory.
+  `mkdir outer; cp d/ingress.manifest outer/; cp -a d outer/images; echo precious > outer/images/epoch-1.img; card-year export outer/images --out outer/images/epoch-1.img`.
+  Expected, a refusal (64). Observed, exit 0, and the kept image of `outer` is replaced. The same with
+  `cp -a d outer/kill-7-1; echo precious > outer/kill-7-1/kills.txt; card-year export outer/kill-7-1 --out outer/kill-7-1/kills.txt`, and with a file `x` in `outer/base` and in `outer/compare.tmp`.
+- A second way: a link of `DIR` to a directory that holds `DIR`.
+  `mkdir store; cp -a d store/run; mkdir -p store/run/images store/run/sub; ln -s ../../../store store/run/images/up; echo precious > store/run/sub/kept; card-year export store/run --out store/run/sub/kept`.
+  Expected, 64, since everything in `store/` is reached. Observed, exit 0, and `kept` is replaced.
+- Root cause: the names in `DIR` were left out for every run that has `DIR` inside it, `DIR` itself included, so that a run kept in `kill-<K>-<M>/killed/` can be exported into itself. That needs the exception only for another run that finds `DIR` as an entry of a directory it lists.
 - Fix: the exception holds for such entries alone; a run's directories by name, links, and `DIR` for itself have none (NC-GYM-CARD-PROOF-573, 1009).
-- Guard: `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name`, `export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it`
-- Accepted and stated as False in `proof-design.md` §13.2, besides those above: a relative link that climbs out of a directory with two mounts is followed only from the mount that `DIR` or `FILE` gives. In a namespace of its own (`unshare --user --map-root-user --mount sh`), with `d` and `run` finished runs, `d/ingress.manifest` present, and nothing else of `d` in `images/`:
-  `mkdir -p d/images cold far/deep/d far/deep/cold; echo precious > cold/f; ln -s ../../cold/f d/images/epoch-1.img; mount --bind d far/deep/d`, then either
+- Guard: `gym/card-year/tests/proof-core/files.rs`: `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name`, `export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it`
+- Accepted and stated as False in `proof-design.md` §13.2, besides those above: a relative link that climbs out of a directory with two mounts is followed only from the mount that `DIR` or `FILE` gives. In a new directory, `d` made there as above:
+  `cp -a d run; mkdir -p d/images cold far/deep/d far/deep/cold; ln -s ../../cold/f d/images/epoch-1.img; echo precious > cold/f`, then in a namespace of its own (`unshare --user --map-root-user --mount sh`) `mount --bind d far/deep/d` and either
   `card-year export far/deep/d --out cold/f` (`DIR` is the second mount) or
   `card-year export run --out far/deep/d/../../../cold/f` (the path passes the second mount).
-  Observed for both by the third inspection (cases M3 and M2 of `inspect3/a4.log`): exit 0, and `cold/f`, which `d` reads as its kept image, is replaced. Control: `card-year export d --out cold/f` exits 64.
+  Observed for both: exit 0, and `cold/f`, which `d` reads as its kept image, is replaced. Control: `card-year export d --out cold/f` exits 64.
 
-No seed takes part in any of these; the commands are the whole reproduction. `close3/hand.sh` runs them.
+No seed takes part in any of these; the commands are the whole reproduction.
+

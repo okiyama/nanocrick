@@ -1,0 +1,22 @@
+17910c0e card year: the search of export --out keeps its names in ordered sets, as the source scan asks
+binary: /home/julian/Projects/nanocrick-fix-export/target/debug/card-year
+ok | finding 1, images/: exit 64, kept | card-year: --out outer/images/epoch-1.img names a file that a run directory needs
+ok | finding 1, kill directory: exit 64, kept | card-year: --out outer/kill-7-1/kills.txt names a file that a run directory needs
+ok | finding 1, base/: exit 64, kept | card-year: --out outer/base/ingress.bin names a file that a run directory needs
+ok | finding 1, compare.tmp/: exit 64, kept | card-year: --out outer/compare.tmp/x names a file that a run directory needs
+ok | a link of DIR to a directory that holds it: exit 64, kept | card-year: --out store/run/sub/kept names a file that a run directory needs
+ok | finding 2 control: d by its own path: exit 64, kept | card-year: --out cold/f names a file that a run directory needs
+ok | finding 2, M3, accepted loss: DIR is the second mount: exit 0, LOST | epoch 4, 200704 bytes, cold/f
+ok | finding 2, M2, accepted loss: the path passes the second mount: exit 0, LOST | epoch 4, 200704 bytes, far/deep/d/../../../cold/f
+test binary: /home/julian/Projects/nanocrick-fix-export/target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79
+--- the mount test here (no line 'unavailable'):
+test files::export_knows_a_directory_again_at_another_path ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.04s
+--- without the program unshare:
+mount test unavailable: unshare cannot be started: No such file or directory (os error 2); export_knows_a_directory_again_at_another_path checked nothing
+test files::export_knows_a_directory_again_at_another_path ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.01s
+--- user namespaces refused:
+mount test unavailable: exit status: 1: unshare: unshare failed: No space left on device; export_knows_a_directory_again_at_another_path checked nothing
+test files::export_knows_a_directory_again_at_another_path ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.01s

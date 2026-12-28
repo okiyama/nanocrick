@@ -1,0 +1,21 @@
+00f09accaddeb55a751c969d088f4874796ea51670fd45dfef4efa262491d225  /home/julian/Projects/nanocrick-fix-export/target/run4/card-year-4976448
+run: exit 0
+--- 1: DIR stands in the place of another run's own directory
+epoch 9, 114688 bytes, outer/images/epoch-1.img
+images: exit 0, outer/images/epoch-1.img REPLACED
+epoch 9, 114688 bytes, outer/kill-7-1/kills.txt
+kill-7-1: exit 0, outer/kill-7-1/kills.txt REPLACED
+epoch 9, 114688 bytes, outer/base/x
+base: exit 0, outer/base/x REPLACED
+epoch 9, 114688 bytes, outer/compare.tmp/x
+compare.tmp: exit 0, outer/compare.tmp/x REPLACED
+--- 2: a link of DIR to a directory that holds DIR
+epoch 9, 114688 bytes, store/run/sub/kept
+link-above: exit 0, store/run/sub/kept REPLACED
+--- 3: a directory with two mounts (accepted)
+card-year: --out cold/f names a file that a run directory needs
+control: exit 64, cold/f kept
+epoch 9, 114688 bytes, cold/f
+M3: exit 0, cold/f REPLACED
+epoch 9, 114688 bytes, far/deep/d/../../../cold/f
+M2: exit 0, cold/f REPLACED

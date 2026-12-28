@@ -66,4 +66,10 @@ The repository has two forms. A harness with a verdict of its own (`nc-conforman
 
 ## Results
 
-Not run yet.
+(being filled in; interim, 27 December 20:27)
+
+- Old code (sources of 4976448) under the new tests: both `export_into_dir_…` tests fail, exit 0 where 64 is asked.
+- 6157d50: 30 of 30 tests of `export_ link` pass, no `unavailable` line.
+- Whole gate on 6157d50: 2342 passed, 2 failed: the known `mutants::` test, and `proof::scan::tests::no_source_file_…`, because `export_cmd.rs` used `HashSet` since cb1bcd8. Repaired in 17910c0.
+- Plants on 17910c0: `none` passes, 21 plants fail.
+- `export_follows_a_chain_of_links_as_far_as_the_system_does` failed 2 times in 60 on unplanted code: the system itself sometimes refuses a chain of 40 links. Cause under examination.
