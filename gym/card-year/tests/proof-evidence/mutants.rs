@@ -834,9 +834,10 @@ fn the_copy_holds_the_sources_without_the_build_and_the_mutants_touch_only_it() 
     assert_eq!((run.exit_code(), source(&from).as_str()), (0, SMALL_SOURCE));
 }
 
-/// A scripted Cargo that meets something on the first mutant instead of compiling it.
+/// A scripted Cargo that meets something when it is to compile the copy with this mutant applied, or with `none`.
 struct Upset {
     cargo: Scripted,
+    on: &'static str,
     by: fn(&Path) -> Result<(), ProofError>,
 }
 
@@ -845,7 +846,7 @@ impl Cargo for Upset {
         true
     }
     fn compile(&mut self, copy: &Path) -> Result<Result<(), String>, ProofError> {
-        if applied(&source(copy)) == "ONE" {
+        if applied(&source(copy)) == self.on {
             (self.by)(copy)?;
         }
         self.cargo.compile(copy)
@@ -866,7 +867,7 @@ fn an_error_or_a_panic_on_one_mutant_makes_it_broken_and_the_next_one_is_tried()
         let copy = small_copy("mutants-error");
         let mut list = small();
         list[0].silent = Some(NamedTest { name: "quiet".into(), ..list[0].test.clone() });
-        let run = run_mutants(&list, &copy, &mut Upset { cargo: guarded(), by }).unwrap();
+        let run = run_mutants(&list, &copy, &mut Upset { cargo: guarded(), on: "ONE", by }).unwrap();
         assert!(matches!(&run.fates[0].1, Fate::Broken(why) if why.contains("no space left")), "{run:?}");
         assert_eq!((&run.fates[1].1, run.exit_code()), (&Fate::Killed { hang: false }, 1));
         assert!(run.silent[0].1.is_err(), "nothing was shown of the silence: {run:?}");
@@ -886,12 +887,84 @@ fn no_mutant_is_tried_on_a_copy_that_could_not_be_put_back() {
         std::fs::create_dir(copy.join("src/a.rs")).unwrap();
         Err(ProofError::new(74, "the first reason"))
     };
-    let mut cargo = Upset { cargo: guarded(), by };
+    let mut cargo = Upset { cargo: guarded(), on: "ONE", by };
     let run = run_mutants(&small(), &copy, &mut cargo).unwrap();
     assert!(matches!(&run.fates[0].1, Fate::Broken(why) if why.contains("the first reason")), "{run:?}");
     assert!(matches!(&run.fates[1].1, Fate::Broken(why) if why.contains("M-ONE")), "{run:?}");
     assert_eq!((run.fates.len(), run.exit_code()), (2, 1));
     assert!(!cargo.cargo.calls.iter().any(|c| c.ends_with("on TWO")), "{:?}", cargo.cargo.calls);
+}
+
+/// A Cargo that never builds again while it finds its last program in the copy's target directory, as the real one
+/// does when every file time says that the build is current. Its tests judge that program and not the source.
+struct Keeper {
+    /// Where in the target directory the program lies.
+    place: &'static str,
+}
+
+impl Keeper {
+    fn program(&self, copy: &Path) -> PathBuf {
+        copy.join("target").join(self.place)
+    }
+}
+
+impl Cargo for Keeper {
+    fn available(&mut self) -> bool {
+        true
+    }
+    fn compile(&mut self, copy: &Path) -> Result<Result<(), String>, ProofError> {
+        let program = self.program(copy);
+        if !program.exists() {
+            write(&program, &source(copy));
+        }
+        Ok(Ok(()))
+    }
+    fn named(&mut self, copy: &Path, test: &NamedTest) -> Result<TestEnd, ProofError> {
+        Ok((guarded().named)(&read(&self.program(copy)), &test.name))
+    }
+    fn tier(&mut self, copy: &Path) -> Result<TestEnd, ProofError> {
+        Ok((guarded().tier)(&read(&self.program(copy))))
+    }
+}
+
+// Whichever Cargo is installed: the first place is that of Cargo up to 1.99, the second that of 1.100 and 1.101.
+// @spec NC-GYM-CARD-PROOF-1150
+#[test]
+fn no_build_of_the_copy_outlives_the_mutant_it_was_made_with_wherever_cargo_keeps_it() {
+    for place in ["debug/.fingerprint/nc-gym-card-0a/program", "debug/build/nc-gym-card/0a/fingerprint/program", "a/place/of/a/later/release", "program"] {
+        let copy = small_copy("mutants-kept-build");
+        let mut cargo = Keeper { place };
+        let run = run_mutants(&small(), &copy, &mut cargo).unwrap();
+        let killed = Fate::Killed { hang: false };
+        assert_eq!(fates(&run), [("M-ONE", &killed), ("M-TWO", &killed)], "{place}");
+        assert!(!cargo.program(&copy).exists(), "{place}: the last mutant's program is still there");
+    }
+}
+
+// A removal without effect must not pass for one that worked. A file in the place of the target directory is none
+// that can be removed as a directory.
+// @spec NC-GYM-CARD-PROOF-1152, NC-GYM-CARD-PROOF-841
+#[test]
+fn a_target_directory_that_cannot_be_removed_breaks_the_mutant_applied_or_those_that_remain() {
+    let by: fn(&Path) -> Result<(), ProofError> = |copy| {
+        std::fs::write(copy.join("target"), "").unwrap();
+        Ok(())
+    };
+    for on in ["none", "ONE"] {
+        let copy = small_copy("mutants-stuck-build");
+        let mut cargo = Upset { cargo: guarded(), on, by };
+        let run = run_mutants(&small(), &copy, &mut cargo).unwrap();
+        match on {
+            // Left there by the baseline: it is in the way when the first mutant has been applied.
+            "none" => assert!(matches!(&run.fates[0].1, Fate::Broken(why) if why.contains("stuck-build/target")), "{run:?}"),
+            // Left there by the first mutant, which was judged before the removal failed.
+            _ => assert_eq!(run.fates[0].1, Fate::Killed { hang: false }),
+        }
+        assert!(matches!(&run.fates[1].1, Fate::Broken(why) if why.contains("M-ONE") && why.contains("stuck-build/target")), "{on}: {run:?}");
+        assert_eq!((run.fates.len(), run.exit_code()), (2, 1), "{on}");
+        assert!(!cargo.cargo.calls.iter().any(|c| c.ends_with("on TWO")), "{on}: {:?}", cargo.cargo.calls);
+        assert_eq!(source(&copy), SMALL_SOURCE, "{on}");
+    }
 }
 
 // ---- Cargo as a process -------------------------------------------------------------------------
@@ -933,10 +1006,10 @@ fn the_output_of_cargo_tells_passed_failed_nothing_ran_and_out_of_time_apart() {
     assert_eq!((slow.named(&dir, &guards_one()).unwrap(), slow.tier(&dir).unwrap()), (TestEnd::TimedOut, TestEnd::TimedOut));
 }
 
-// @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-374
+// @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-374, NC-GYM-CARD-PROOF-1151
 #[test]
 fn cargo_is_called_in_the_copy_with_the_named_test_alone_or_with_the_whole_fast_tier() {
-    let (mut cargo, dir) = cargo("cargo-arguments", &format!("pwd >> log; echo \"$*\" >> log; echo \"$CARGO_TARGET_DIR\" >> targets\n{ONE_PASSED}"));
+    let (mut cargo, dir) = cargo("cargo-arguments", &format!("pwd >> log; echo \"$*\" >> log; echo \"$CARGO_TARGET_DIR\" >> targets; echo \"$CARGO_BUILD_BUILD_DIR\" >> targets\n{ONE_PASSED}"));
     let copy = dir.join("copy");
     std::fs::create_dir_all(&copy).unwrap();
     cargo.tier(&copy).unwrap();
@@ -950,9 +1023,10 @@ fn cargo_is_called_in_the_copy_with_the_named_test_alone_or_with_the_whole_fast_
     assert_eq!(lines[5], "test -p nc-gym-card --lib -- --exact guards_one");
     assert_eq!(lines[7], "test -p nc-gym-card -p nc-gym-card-oracle --no-run");
     assert!(lines.iter().step_by(2).all(|pwd| pwd.ends_with("cargo-arguments/copy")), "{log}");
-    // With a target directory shared with the workspace, a mutant could stay behind in the user's own build.
+    // With a target directory shared with the workspace, a mutant could stay behind in the user's own build. With
+    // intermediate output in another place, the removal of the copy's target directory would not reach it.
     let own = copy.canonicalize().unwrap().join("target").display().to_string();
-    assert_eq!(read(&copy.join("targets")).lines().collect::<Vec<_>>(), [own.as_str(); 4]);
+    assert_eq!(read(&copy.join("targets")).lines().collect::<Vec<_>>(), [own.as_str(); 8]);
 }
 
 // @spec NC-GYM-CARD-PROOF-376
@@ -988,7 +1062,7 @@ fn tiny(name: &str) -> PathBuf {
 
 // Cargo builds what is newer than its last build. Each call here leaves its builds dated an hour ahead, as if the
 // clock had stepped back after it, so a suite that trusts the times judges every mutant by an old program.
-// @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-372, NC-GYM-CARD-PROOF-374, NC-GYM-CARD-PROOF-375, NC-GYM-CARD-PROOF-376, NC-GYM-CARD-PROOF-515
+// @spec NC-GYM-CARD-PROOF-370, NC-GYM-CARD-PROOF-371, NC-GYM-CARD-PROOF-372, NC-GYM-CARD-PROOF-374, NC-GYM-CARD-PROOF-375, NC-GYM-CARD-PROOF-376, NC-GYM-CARD-PROOF-515, NC-GYM-CARD-PROOF-1150
 #[test]
 fn the_real_cargo_builds_each_mutant_and_none_answers_for_another() {
     let from = tiny("real-workspace");
@@ -1018,6 +1092,16 @@ fn the_real_cargo_builds_each_mutant_and_none_answers_for_another() {
     assert!(matches!((found[4].1, found[5].1), (Fate::Broken(why), Fate::Broken(_)) if why.contains("E0308")), "{run:?}");
     assert_eq!(cargo.tier(&copy).unwrap(), TestEnd::Passed, "the copy is as it was, its programs included");
     assert!(!from.join("target").exists());
+}
+
+// The real Cargo heeds the two variables: what a configuration file names stays unused.
+// @spec NC-GYM-CARD-PROOF-1151
+#[test]
+fn the_real_cargo_builds_into_the_copy_whatever_its_configuration_says() {
+    let copy = tiny("real-configured");
+    write(&copy.join(".cargo/config.toml"), "[build]\ntarget-dir = \"elsewhere/target\"\nbuild-dir = \"elsewhere/build\"\n");
+    ProcessCargo::from_env().compile(&copy).unwrap().unwrap();
+    assert!(copy.join("target").is_dir() && !copy.join("elsewhere").exists());
 }
 
 // ---- The command --------------------------------------------------------------------------------
