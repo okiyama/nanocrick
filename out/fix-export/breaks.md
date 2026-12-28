@@ -25,3 +25,19 @@ Add to B-076, third pass:
 - Fix: the walk reports it at every lookup, before it tells the kinds of parts apart (NC-GYM-CARD-PROOF-1009).
 - Guard: `export_judges_a_run_for_exactly_the_paths_that_the_system_looks_a_part_up_in_it_for`
 - Accepted and stated as False in `proof-design.md` §13.2: a kept image that is a bind mount of a file, an `images/` that is an overlay, the directory of a run that is not passed seen through a mount, `export` without `--out` when a file of the run is a link to `export.bin`, a passed run without its manifest.
+
+Add to B-076, fourth pass:
+
+- Left open by the fix above: a run directory that stands in the place of another run's own directory. `tpl` is a directory with the `sp.a` and `epochs.tsv` of a finished run, `d` a finished run:
+  `mkdir outer; cp d/ingress.manifest outer/; cp -a tpl outer/images; echo precious > outer/images/epoch-1.img; card-year export outer/images --out outer/images/epoch-1.img`. Observed: exit 0, and the kept image of `outer` is replaced. The same with `outer/kill-7-1` and its `kills.txt`, and with `outer/base` and `outer/compare.tmp`.
+- A second way, found by reading the same code: a link of `DIR` to a directory that holds `DIR`. `cp -a tpl store/run; mkdir store/run/images store/run/sub; ln -s ../../../store store/run/images/up; echo precious > store/run/sub/kept; card-year export store/run --out store/run/sub/kept`. The requirement asks for 64, since everything in `store/` is reached.
+- Root cause: the names in `DIR` were left out for every run that has `DIR` inside it, `DIR` itself included, so that a run kept in `kill-<K>-<M>/killed/` can be exported into itself. That needs the exception only for a run that finds `DIR` as an entry of a directory it lists.
+- Fix: the exception holds for such entries alone; a run's directories by name, links, and `DIR` for itself have none (NC-GYM-CARD-PROOF-573, 1009).
+- Guard: `export_into_dir_spares_the_run_around_it_where_dir_is_a_directory_of_that_run_by_name`, `export_into_dir_is_refused_where_a_link_of_dir_leads_to_a_directory_that_holds_it`
+- Accepted and stated as False in `proof-design.md` §13.2, besides those above: a relative link that climbs out of a directory with two mounts is followed only from the mount that `DIR` or `FILE` gives. In a namespace of its own (`unshare --user --map-root-user --mount sh`), with `d` and `run` finished runs, `d/ingress.manifest` present, and nothing else of `d` in `images/`:
+  `mkdir -p d/images cold far/deep/d far/deep/cold; echo precious > cold/f; ln -s ../../cold/f d/images/epoch-1.img; mount --bind d far/deep/d`, then either
+  `card-year export far/deep/d --out cold/f` (`DIR` is the second mount) or
+  `card-year export run --out far/deep/d/../../../cold/f` (the path passes the second mount).
+  Observed for both by the third inspection (cases M3 and M2 of `inspect3/a4.log`): exit 0, and `cold/f`, which `d` reads as its kept image, is replaced. Control: `card-year export d --out cold/f` exits 64.
+
+No seed takes part in any of these; the commands are the whole reproduction. `close3/hand.sh` runs them.
