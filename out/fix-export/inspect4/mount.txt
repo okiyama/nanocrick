@@ -1,0 +1,50 @@
+--- here
+
+running 1 test
+test files::export_knows_a_directory_again_at_another_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.05s
+
+--- PATH without unshare
+
+running 1 test
+mount test unavailable: unshare cannot be started: No such file or directory (os error 2); export_knows_a_directory_again_at_another_path checked nothing
+test files::export_knows_a_directory_again_at_another_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.01s
+
+--- unshare there, mount missing
+
+running 1 test
+mount test unavailable: exit status: 127: archive: 1: mount: not found; export_knows_a_directory_again_at_another_path checked nothing
+test files::export_knows_a_directory_again_at_another_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.01s
+
+--- namespaces refused
+
+running 1 test
+mount test unavailable: exit status: 1: unshare: unshare failed: No space left on device; export_knows_a_directory_again_at_another_path checked nothing
+test files::export_knows_a_directory_again_at_another_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.01s
+
+--- refused, stderr closed off (2>/dev/null)
+
+running 1 test
+test files::export_knows_a_directory_again_at_another_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.01s
+
+--- refused, with a defect planted (by miss-images)
+
+running 1 test
+mount test unavailable: unshare cannot be started: No such file or directory (os error 2); export_knows_a_directory_again_at_another_path checked nothing
+test files::export_knows_a_directory_again_at_another_path ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.01s
+
+--- allowed, same defect
+test files::export_knows_a_directory_again_at_another_path ... FAILED
+thread 'files::export_knows_a_directory_again_at_another_path' (2361219) panicked at gym/card-year/tests/proof-core/files.rs:1106:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 187 filtered out; finished in 0.04s

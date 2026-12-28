@@ -1,0 +1,153 @@
+/home/julian/Projects/nanocrick-fix-export-inspect/target/insp/tpl: command.lock digest.txt dlq.bin egress.bin epochs.tsv export.bin images ingress.bin ingress.manifest lock sp.a sp.b  /home/julian/Projects/nanocrick-fix-export-inspect/target/insp/tpl/images: epoch-10.img epoch-11.img epoch-12.img epoch-13.img epoch-14.img epoch-15.img epoch-16.img epoch-17.img epoch-18.img epoch-19.img epoch-1.img epoch-20.img epoch-21.img epoch-22.img epoch-23.img epoch-24.img epoch-25.img epoch-26.img epoch-27.img epoch-28.img epoch-29.img epoch-2.img epoch-30.img epoch-31.img epoch-32.img epoch-3.img epoch-4.img epoch-5.img epoch-6.img epoch-7.img epoch-8.img epoch-9.img 
+== A. own names of DIR
+   other ingress.bin | card-year export d --epoch 1 --out d2/ingress.bin | exit 64 | kept | want 64 kept | card-year: --out d2/ingress.bin names a file that a run directory needs
+   own ingress.bin | card-year export dd --out dd/ingress.bin | exit 64 | kept | want 64 kept | card-year: --out dd/ingress.bin names a file that a run directory needs
+   other ingress.manifest | card-year export d --epoch 1 --out d2/ingress.manifest | exit 64 | kept | want 64 kept | card-year: --out d2/ingress.manifest names a file that a run directory needs
+   own ingress.manifest | card-year export dd --out dd/ingress.manifest | exit 64 | kept | want 64 kept | card-year: --out dd/ingress.manifest names a file that a run directory needs
+   other sp.a | card-year export d --epoch 1 --out d2/sp.a | exit 64 | kept | want 64 kept | card-year: --out d2/sp.a names a file that a run directory needs
+   own sp.a | card-year export dd --out dd/sp.a | exit 64 | kept | want 64 kept | card-year: --out dd/sp.a names a file that a run directory needs
+   other sp.b | card-year export d --epoch 1 --out d2/sp.b | exit 64 | kept | want 64 kept | card-year: --out d2/sp.b names a file that a run directory needs
+   own sp.b | card-year export dd --out dd/sp.b | exit 64 | kept | want 64 kept | card-year: --out dd/sp.b names a file that a run directory needs
+   other sp.a.tmp | card-year export d --epoch 1 --out d2/sp.a.tmp | exit 64 | kept | want 64 kept | card-year: --out d2/sp.a.tmp names a file that a run directory needs
+   own sp.a.tmp | card-year export dd --out dd/sp.a.tmp | exit 64 | kept | want 64 kept | card-year: --out dd/sp.a.tmp names a file that a run directory needs
+   other sp.b.tmp | card-year export d --epoch 1 --out d2/sp.b.tmp | exit 64 | kept | want 64 kept | card-year: --out d2/sp.b.tmp names a file that a run directory needs
+   own sp.b.tmp | card-year export dd --out dd/sp.b.tmp | exit 64 | kept | want 64 kept | card-year: --out dd/sp.b.tmp names a file that a run directory needs
+   other export.bin.tmp | card-year export d --epoch 1 --out d2/export.bin.tmp | exit 64 | kept | want 64 kept | card-year: --out d2/export.bin.tmp names a file that a run directory needs
+   own export.bin.tmp | card-year export dd --out dd/export.bin.tmp | exit 64 | kept | want 64 kept | card-year: --out dd/export.bin.tmp names a file that a run directory needs
+   other egress.bin | card-year export d --epoch 1 --out d2/egress.bin | exit 64 | kept | want 64 kept | card-year: --out d2/egress.bin names a file that a run directory needs
+   own egress.bin | card-year export dd --out dd/egress.bin | exit 64 | kept | want 64 kept | card-year: --out dd/egress.bin names a file that a run directory needs
+   other dlq.bin | card-year export d --epoch 1 --out d2/dlq.bin | exit 64 | kept | want 64 kept | card-year: --out d2/dlq.bin names a file that a run directory needs
+   own dlq.bin | card-year export dd --out dd/dlq.bin | exit 64 | kept | want 64 kept | card-year: --out dd/dlq.bin names a file that a run directory needs
+   other lock | card-year export d --epoch 1 --out d2/lock | exit 64 | kept | want 64 kept | card-year: --out d2/lock names a file that a run directory needs
+   own lock | card-year export dd --out dd/lock | exit 64 | kept | want 64 kept | card-year: --out dd/lock names a file that a run directory needs
+   other command.lock | card-year export d --epoch 1 --out d2/command.lock | exit 64 | kept | want 64 kept | card-year: --out d2/command.lock names a file that a run directory needs
+   own command.lock | card-year export dd --out dd/command.lock | exit 64 | kept | want 64 kept | card-year: --out dd/command.lock names a file that a run directory needs
+   other epochs.tsv | card-year export d --epoch 1 --out d2/epochs.tsv | exit 64 | kept | want 64 kept | card-year: --out d2/epochs.tsv names a file that a run directory needs
+   own epochs.tsv | card-year export dd --out dd/epochs.tsv | exit 64 | kept | want 64 kept | card-year: --out dd/epochs.tsv names a file that a run directory needs
+   other digest.txt | card-year export d --epoch 1 --out d2/digest.txt | exit 64 | kept | want 64 kept | card-year: --out d2/digest.txt names a file that a run directory needs
+   own digest.txt | card-year export dd --out dd/digest.txt | exit 64 | kept | want 64 kept | card-year: --out dd/digest.txt names a file that a run directory needs
+   other images/epoch-1.img | card-year export d --epoch 1 --out d2/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out d2/images/epoch-1.img names a file that a run directory needs
+   own images/epoch-1.img | card-year export dd --out dd/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out dd/images/epoch-1.img names a file that a run directory needs
+   other images/n | card-year export d --epoch 1 --out d2/images/n | exit 64 | kept | want 64 kept | card-year: --out d2/images/n names a file that a run directory needs
+   own images/n | card-year export dd --out dd/images/n | exit 64 | kept | want 64 kept | card-year: --out dd/images/n names a file that a run directory needs
+   other base/x | card-year export d --epoch 1 --out d2/base/x | exit 64 | kept | want 64 kept | card-year: --out d2/base/x names a file that a run directory needs
+   own base/x | card-year export dd --out dd/base/x | exit 64 | kept | want 64 kept | card-year: --out dd/base/x names a file that a run directory needs
+   other compare.tmp/x | card-year export d --epoch 1 --out d2/compare.tmp/x | exit 64 | kept | want 64 kept | card-year: --out d2/compare.tmp/x names a file that a run directory needs
+   own compare.tmp/x | card-year export dd --out dd/compare.tmp/x | exit 64 | kept | want 64 kept | card-year: --out dd/compare.tmp/x names a file that a run directory needs
+   other kill-1-2/x | card-year export d --epoch 1 --out d2/kill-1-2/x | exit 64 | kept | want 64 kept | card-year: --out d2/kill-1-2/x names a file that a run directory needs
+   own kill-1-2/x | card-year export dd --out dd/kill-1-2/x | exit 64 | kept | want 64 kept | card-year: --out dd/kill-1-2/x names a file that a run directory needs
+   not named: ingress.bin.tmp | card-year export d --out d/ingress.bin.tmp | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, d/ingress.bin.tmp
+   not named: ingress.manifest.tmp | card-year export d --out d/ingress.manifest.tmp | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, d/ingress.manifest.tmp
+   not named: kills.txt | card-year export d --out d/kills.txt | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, d/kills.txt
+   not named: life-0.tsv | card-year export d --out d/life-0.tsv | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, d/life-0.tsv
+   not named: paused | card-year export d --out d/paused | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, d/paused
+   not named: images.tar | card-year export d --out d/images.tar | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, d/images.tar
+   default export | card-year export d | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, d/export.bin
+   trailing slash | card-year export d --out d/images/ | exit 64 | n/a | want 64 n/a | card-year: d/images/ names a directory, not a file to write
+   file with slash | card-year export d --out d/sp.a/ | exit 64 | LOST | want 64 LOST | card-year: d/sp.a/ names a directory, not a file to write
+== B. spelling
+   dl/ | card-year export d --out dl/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out dl/images/epoch-1.img names a file that a run directory needs
+   abs | card-year export d --out abs/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out abs/epoch-1.img names a file that a run directory needs
+   dir by dl, file by abs | card-year export dl/ --out abs/../images//./epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out abs/../images//./epoch-1.img names a file that a run directory needs
+   /proc/self/cwd | card-year export d --out /proc/self/cwd/d/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out /proc/self/cwd/d/images/epoch-1.img names a file that a run directory needs
+   DIR /proc/self/cwd | card-year export /proc/self/cwd/d --out d/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out d/images/epoch-1.img names a file that a run directory needs
+   DIR prc | card-year export prc --out d/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out d/images/epoch-1.img names a file that a run directory needs
+   /proc/self/root | card-year export d --out /proc/self/root/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/d/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out /proc/self/root/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/d/images/epoch-1.img names a file that a run direc
+   DIR /proc/self/root | card-year export /proc/self/root/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/d --out d/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out d/images/epoch-1.img names a file that a run directory needs
+   last name a link elsewhere: link replaced, image kept | card-year export d --out other/f | exit 0 | kept | want 0 kept | epoch 32, 409600 bytes, other/f
+   link DIR is given by | card-year export dl --out dl | exit 64 | kept | want 64 kept | card-year: --out dl names a file that a run directory needs
+   link DIR is given by, slash | card-year export dl/ --out other/../dl | exit 64 | kept | want 64 kept | card-year: --out other/../dl names a file that a run directory needs
+   from images: DIR .. | card-year export .. --out epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out epoch-1.img names a file that a run directory needs
+   from images: DIR ../../dl | card-year export ../../dl --out ./epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out ./epoch-1.img names a file that a run directory needs
+   fd dir | card-year export . --out /proc/self/fd/9/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out /proc/self/fd/9/epoch-1.img names a file that a run directory needs
+   DIR by fd | sh -c exec 8<.; exec "$@" sh card-year export /dev/fd/8 --out images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out images/epoch-1.img names a file that a run directory needs
+== C. hard link
+   hard link outside: name replaced, image kept | card-year export d --out hard | exit 0 | kept | want 0 kept | epoch 32, 409600 bytes, hard
+   hard link in DIR | card-year export d --out d/hard | exit 0 | kept | want 0 kept | epoch 32, 409600 bytes, d/hard
+== D. links of every kind out of the run
+   sp.a.tmp -> file | card-year export d --out store/t | exit 64 | kept | want 64 kept | card-year: --out store/t names a file that a run directory needs
+   sp.a.tmp -> dir | card-year export d --out store/dir/f | exit 64 | kept | want 64 kept | card-year: --out store/dir/f names a file that a run directory needs
+   dlq.bin -> file | card-year export d --out store/t | exit 64 | kept | want 64 kept | card-year: --out store/t names a file that a run directory needs
+   dlq.bin -> dir | card-year export d --out store/dir/f | exit 64 | kept | want 64 kept | card-year: --out store/dir/f names a file that a run directory needs
+   export.bin.tmp -> file | card-year export d --out store/t | exit 64 | kept | want 64 kept | card-year: --out store/t names a file that a run directory needs
+   export.bin.tmp -> dir | card-year export d --out store/dir/f | exit 64 | kept | want 64 kept | card-year: --out store/dir/f names a file that a run directory needs
+   images -> file | card-year export d --out store/t | exit 64 | kept | want 64 kept | card-year: --out store/t names a file that a run directory needs
+   images -> dir | card-year export d --out store/dir/f | exit 64 | kept | want 64 kept | card-year: --out store/dir/f names a file that a run directory needs
+   base -> file | card-year export d --out store/t | exit 64 | kept | want 64 kept | card-year: --out store/t names a file that a run directory needs
+   base -> dir | card-year export d --out store/dir/f | exit 64 | kept | want 64 kept | card-year: --out store/dir/f names a file that a run directory needs
+   compare.tmp -> file | card-year export d --out store/t | exit 64 | kept | want 64 kept | card-year: --out store/t names a file that a run directory needs
+   compare.tmp -> dir | card-year export d --out store/dir/f | exit 64 | kept | want 64 kept | card-year: --out store/dir/f names a file that a run directory needs
+   kill-1-1 -> file | card-year export d --out store/t | exit 64 | kept | want 64 kept | card-year: --out store/t names a file that a run directory needs
+   kill-1-1 -> dir | card-year export d --out store/dir/f | exit 64 | kept | want 64 kept | card-year: --out store/dir/f names a file that a run directory needs
+   kill-at-0123456789abcdef -> file | card-year export d --out store/t | exit 64 | kept | want 64 kept | card-year: --out store/t names a file that a run directory needs
+   kill-at-0123456789abcdef -> dir | card-year export d --out store/dir/f | exit 64 | kept | want 64 kept | card-year: --out store/dir/f names a file that a run directory needs
+ln: failed to create symbolic link 'd/images/epoch-9.img': File exists
+!! mid-link h1 | card-year export d --out h1 | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, h1
+!! mid-link h2 | card-year export d --out h2 | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, h2
+!! mid-link a/x | card-year export d --out a/x | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, a/x
+!! mid-link b/y | card-year export d --out b/y | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, b/y
+!! end | card-year export d --out cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, cold/f
+   dots in link text | card-year export d --out p/q/../../cold/f | exit 64 | kept | want 64 kept | card-year: --out p/q/../../cold/f names a file that a run directory needs
+   link by /proc/self/cwd | card-year export d --out cold/f | exit 64 | kept | want 64 kept | card-year: --out cold/f names a file that a run directory needs
+   dir-link-dir-link-dir | card-year export d --out w/v/f | exit 64 | kept | want 64 kept | card-year: --out w/v/f names a file that a run directory needs
+   new name there | card-year export d --out w/v/new | exit 64 | n/a | want 64 n/a | card-year: --out w/v/new names a file that a run directory needs
+!! kill in kill | card-year export d --out cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, cold/f
+   no kill names: free | card-year export d --out cold/f | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, cold/f
+== E. runs above, beside, inside, passed only
+   other export.bin | card-year export d --out o/export.bin | exit 64 | kept | want 64 kept | card-year: --out o/export.bin names a file that a run directory needs
+   passed by .. | card-year export d --out o/../cold/f | exit 64 | kept | want 64 kept | card-year: --out o/../cold/f names a file that a run directory needs
+   not passed (stated loss) | card-year export d --out cold/f | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, cold/f
+   passed by link | card-year export d --out il/../../cold/f | exit 64 | kept | want 64 kept | card-year: --out il/../../cold/f names a file that a run directory needs
+   passed by cwd, relative | card-year export ../d --out ../cold/f | exit 64 | kept | want 64 kept | card-year: --out ../cold/f names a file that a run directory needs
+   cwd in run, absolute (not passed) | card-year export ../d --out /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/cold/f | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/cold/f
+!! L/../L replaces the link by which another run is passed | card-year export d --out oln/../oln | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, oln/../oln
+   L alone | card-year export d --out oln | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, oln
+== F. DIR inside another run
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+cp: warning: behavior of -n is non-portable and may change in future; use --update=none instead
+   DIR=images | card-year export o/images --out o/images/keep | exit 64 | kept | want 64 kept | card-year: --out o/images/keep names a file that a run directory needs
+   DIR=images deep | card-year export o/images --out o/images/s/keep | exit 64 | kept | want 64 kept | card-year: --out o/images/s/keep names a file that a run directory needs
+   DIR=base | card-year export o/base --out o/base/keep | exit 64 | kept | want 64 kept | card-year: --out o/base/keep names a file that a run directory needs
+   DIR=base deep | card-year export o/base --out o/base/s/keep | exit 64 | kept | want 64 kept | card-year: --out o/base/s/keep names a file that a run directory needs
+   DIR=compare.tmp | card-year export o/compare.tmp --out o/compare.tmp/keep | exit 64 | kept | want 64 kept | card-year: --out o/compare.tmp/keep names a file that a run directory needs
+   DIR=compare.tmp deep | card-year export o/compare.tmp --out o/compare.tmp/s/keep | exit 64 | kept | want 64 kept | card-year: --out o/compare.tmp/s/keep names a file that a run directory needs
+   DIR=kill-7-1 | card-year export o/kill-7-1 --out o/kill-7-1/keep | exit 64 | kept | want 64 kept | card-year: --out o/kill-7-1/keep names a file that a run directory needs
+   DIR=kill-7-1 deep | card-year export o/kill-7-1 --out o/kill-7-1/s/keep | exit 64 | kept | want 64 kept | card-year: --out o/kill-7-1/s/keep names a file that a run directory needs
+   DIR=kill-at-0123456789abcdef | card-year export o/kill-at-0123456789abcdef --out o/kill-at-0123456789abcdef/keep | exit 64 | kept | want 64 kept | card-year: --out o/kill-at-0123456789abcdef/keep names a file that a run directory needs
+   DIR=kill-at-0123456789abcdef deep | card-year export o/kill-at-0123456789abcdef --out o/kill-at-0123456789abcdef/s/keep | exit 64 | kept | want 64 kept | card-year: --out o/kill-at-0123456789abcdef/s/keep names a file that a run directory needs
+   DIR=kill-7-1/killed/images | card-year export o/kill-7-1/killed/images --out o/kill-7-1/killed/images/keep | exit 64 | kept | want 64 kept | card-year: --out o/kill-7-1/killed/images/keep names a file that a run directory needs
+   DIR=kill-7-1/killed/images deep | card-year export o/kill-7-1/killed/images --out o/kill-7-1/killed/images/s/keep | exit 64 | kept | want 64 kept | card-year: --out o/kill-7-1/killed/images/s/keep names a file that a run directory needs
+   DIR=images/more free | card-year export o/images/more --out o/images/more/keep | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, o/images/more/keep
+   DIR=images/more own | card-year export o/images/more --out o/images/more/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out o/images/more/images/epoch-1.img names a file that a run directory needs
+   DIR=kill-7-1/killed free | card-year export o/kill-7-1/killed --out o/kill-7-1/killed/keep | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, o/kill-7-1/killed/keep
+   DIR=kill-7-1/killed own | card-year export o/kill-7-1/killed --out o/kill-7-1/killed/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out o/kill-7-1/killed/images/epoch-1.img names a file that a run directory needs
+   DIR=sub free | card-year export o/sub --out o/sub/keep | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, o/sub/keep
+   DIR=sub own | card-year export o/sub --out o/sub/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out o/sub/images/epoch-1.img names a file that a run directory needs
+   DIR=kl, into o/images | card-year export kl --out kl/../../images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out kl/../../images/epoch-1.img names a file that a run directory needs
+   DIR=killed, into reference | card-year export kl --out o/kill-7-1/reference/x | exit 64 | kept | want 64 kept | card-year: --out o/kill-7-1/reference/x names a file that a run directory needs
+   DIR=killed, kills.txt | card-year export kl --out o/kill-7-1/killed/../kills.txt | exit 64 | kept | want 64 kept | card-year: --out o/kill-7-1/killed/../kills.txt names a file that a run directory needs
+   DIR=killed, o links to file in it | card-year export kl --out kl/keep | exit 64 | kept | want 64 kept | card-year: --out kl/keep names a file that a run directory needs
+   DIR=killed, o links to dir in it | card-year export kl --out kl/x1/keep | exit 64 | kept | want 64 kept | card-year: --out kl/x1/keep names a file that a run directory needs
+   o links above itself: still excepted | card-year export kl --out kl/keep | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, kl/keep
+   DIR=killed link into o | card-year export kl --out o/images/epoch-2.img | exit 64 | kept | want 64 kept | card-year: --out o/images/epoch-2.img names a file that a run directory needs
+== G. link of DIR above DIR, ring, root
+   up: st/n | card-year export st/d --out st/n | exit 64 | kept | want 64 kept | card-year: --out st/n names a file that a run directory needs
+   up: st/d/n | card-year export st/d --out st/d/n | exit 64 | kept | want 64 kept | card-year: --out st/d/n names a file that a run directory needs
+   up: st/x/y/n | card-year export st/d --out st/x/y/n | exit 64 | kept | want 64 kept | card-year: --out st/x/y/n names a file that a run directory needs
+   up: st/d/export.bin | card-year export st/d --out st/d/export.bin | exit 64 | kept | want 64 kept | card-year: --out st/d/export.bin names a file that a run directory needs
+   outside | card-year export st/d --out out | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, out
+== H. permissions, long paths
+   link through shut dir | card-year export d --out cold/f | exit 74 | kept | want 74 kept | card-year: NC-E-IO: /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/shut/l: Permission denied (os error 13)
+   images unlistable | card-year export d --out cold/f | exit 74 | kept | want 74 kept | card-year: NC-E-IO: /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/d/images: Permission denied (os error 13)
+!! passed run unsearchable | card-year export d --out cold/../cold/f | exit 64 | kept | want 74 kept | card-year: --out cold/../cold/f names a file that a run directory needs
+!! passed run unlistable, .. | card-year export d --out o/../cold/f | exit 64 | kept | want 74 kept | card-year: --out o/../cold/f names a file that a run directory needs
+deep path length 5092
+   run reaches a tree deeper than PATH_MAX | card-year export d --out cold/f | exit 74 | kept | want 74 kept | card-year: NC-E-IO: /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn
+   FILE in a cwd deeper than PATH_MAX | card-year export /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/d --out cold/f | exit 74 | kept | want 74 kept | card-year: NC-E-IO: cold: File name too long (os error 36)

@@ -1,0 +1,22 @@
+== INSPECT 1
+   1a | card-year export run --out cold/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out cold/epoch-1.img names a file that a run directory needs
+   1b | card-year export run --out cold/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out cold/epoch-1.img names a file that a run directory needs
+   2 images 0311 | card-year export run --out archive/epoch-1.img | exit 74 | kept | want 74 kept | card-year: NC-E-IO: /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/run/images: Permission denied (os error 13)
+   3 hop | card-year export run --out hop | exit 64 | kept | want 64 kept | card-year: --out hop names a file that a run directory needs
+== INSPECT 2
+   1 other/../cold/e | card-year export run --out other/../cold/e | exit 64 | kept | want 64 kept | card-year: --out other/../cold/e names a file that a run directory needs
+   1 l/../cold/e | card-year export run --out l/../cold/e | exit 64 | kept | want 64 kept | card-year: --out l/../cold/e names a file that a run directory needs
+   1 up/cold/e | card-year export run --out up/cold/e | exit 64 | kept | want 64 kept | card-year: --out up/cold/e names a file that a run directory needs
+   1 other/images/../../cold/e | card-year export run --out other/images/../../cold/e | exit 64 | kept | want 64 kept | card-year: --out other/images/../../cold/e names a file that a run directory needs
+   1 sp.a | card-year export run --out other/../cold/sp.a | exit 64 | kept | want 64 kept | card-year: --out other/../cold/sp.a names a file that a run directory needs
+   default export through a link: stated | card-year export d | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, d/export.bin
+   the same with --out | card-year export d --out d/export.bin | exit 64 | kept | want 64 kept | card-year: --out d/export.bin names a file that a run directory needs
+   passed run without manifest: stated | card-year export d --out o/sp.a | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, o/sp.a
+== INSPECT 3
+   1 images/epoch-1.img | card-year export outer/images --out outer/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out outer/images/epoch-1.img names a file that a run directory needs
+   1 kill-7-1/kills.txt | card-year export outer/kill-7-1 --out outer/kill-7-1/kills.txt | exit 64 | kept | want 64 kept | card-year: --out outer/kill-7-1/kills.txt names a file that a run directory needs
+   1 base/x | card-year export outer/base --out outer/base/x | exit 64 | kept | want 64 kept | card-year: --out outer/base/x names a file that a run directory needs
+   1 compare.tmp/x | card-year export outer/compare.tmp --out outer/compare.tmp/x | exit 64 | kept | want 64 kept | card-year: --out outer/compare.tmp/x names a file that a run directory needs
+   2 DIR=d (loss stated) | ns mount --bind d far/deep/d card-year export d --out cold/f | exit 64 | kept | want 64 kept | card-year: --out cold/f names a file that a run directory needs
+   2 DIR=far/deep/d (loss stated) | ns mount --bind d far/deep/d card-year export far/deep/d --out cold/f | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, cold/f
+   2 M2 (loss stated) | ns mount --bind d far/deep/d card-year export run --out far/deep/d/../../../cold/f | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, far/deep/d/../../../cold/f

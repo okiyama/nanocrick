@@ -1,0 +1,2 @@
+#!/bin/bash
+m=$1; shift; exec unshare --user --map-root-user --mount sh -c "$m"' || exit 99; exec "$@"' sh "$@"

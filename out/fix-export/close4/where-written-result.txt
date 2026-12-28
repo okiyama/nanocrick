@@ -1,0 +1,17 @@
+1a929f427733e1ccbcf48c88522b40bc447de41a558d60457c0df518f0f3d087  /home/julian/Projects/nanocrick-fix-export/target/debug/card-year
+run: exit 0
+that process sees d at c/run; the file belongs in d
+1. --out through /proc/<pid>/root, a file named precious there in the caller's c/run
+epoch 9, 114688 bytes, /proc/2880732/root/home/julian/Projects/nanocrick-fix-export/target/tmp/where/c/run/mine.img
+  exit 0; d: -, c/run: 114688
+2. the default file, DIR through /proc/<pid>/root
+epoch 9, 114688 bytes, /proc/2880732/root/home/julian/Projects/nanocrick-fix-export/target/tmp/where/c/run/export.bin
+  exit 0; d: -, c/run: 114688
+3. FILE is a directory where the system goes
+epoch 9, 114688 bytes, /proc/2880732/root/home/julian/Projects/nanocrick-fix-export/target/tmp/where/c/run/sub
+wc: 'standard input': Is a directory
+  exit 0; d: 0
+-, c/run: 114688
+4. a relative FILE below a later mount: the file belongs in g, the mount is of empty
+epoch 9, 114688 bytes, mine.img
+  exit 0; g: 0, empty: 1

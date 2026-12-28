@@ -46,3 +46,28 @@ Add to B-076, fourth pass. `d` is a finished run, `card-year run --fixture short
 
 No seed takes part in any of these; the commands are the whole reproduction.
 
+Add to B-076, fifth pass. All of these are accepted, and stated as a class in `proof-design.md` §2.1 and §13.2: the search of `export --out` goes by the text of paths. Nothing is promised for a file that a run reads only by way of something that a mount shows at more than one place, or of a path whose text does not lead where the system goes. Each case is run in a new directory with `d`, a finished run (`card-year run --fixture short --dir d`). `mount` is run in a namespace of its own, `unshare --user --map-root-user --mount sh`, together with the export. Observed each time: exit 0, and the file, the only copy, is replaced.
+
+- One run that reaches an archive by two mounts:
+  `mkdir -p near/ar near/cold x/far/ar x/far/cold; ln -s ../cold/f near/ar/l; ln -s ../near/ar d/images; ln -s ../x/far/ar d/base; echo precious > x/far/cold/f`, then
+  `mount --bind near/ar x/far/ar; card-year export d --out x/far/cold/f`. `d/base/l` reads that file. Control: `near/cold/f`, behind the mount listed first, is refused (64).
+- `DIR` and a passed run `o` share the archive, and a link in `DIR` takes the protection of `o` away:
+  `cp -a d o; mkdir -p near/ar near/cold x/far/ar x/far/cold; ln -s ../cold/f near/ar/l; ln -s ../x/far/ar o/images; ln -s ../near/ar d/images; echo precious > x/far/cold/f`, then
+  `mount --bind near/ar x/far/ar; card-year export d --out o/../x/far/cold/f`. Control: without the link `d/images`, 64.
+- Both paths of a run on the command line:
+  `cp -a d run; mkdir -p d/images cold far/deep/d far/deep/cold; ln -s ../../cold/f d/images/l`, then `mount --bind d far/deep/d` and one of
+  `card-year export d --out far/deep/d/../cold/f`, `card-year export far/deep/d --out d/../cold/f`, `card-year export run --out d/../far/deep/d/../cold/f`, with `echo precious >` that file before it. Control: `card-year export run --out far/deep/d/../cold/f`, 64.
+- `DIR` through `/proc/<pid>/root`:
+  `mkdir -p c/run cold d/images; echo precious > cold/f; ln -s "$PWD/cold/f" d/images/epoch-77.img`; in another namespace `mount --bind d c/run; echo $$ > pid; exec sleep 20`; outside it
+  `card-year export "/proc/$(cat pid)/root$PWD/c/run" --out cold/f`. Control: `card-year export d --out cold/f`, 64.
+- The current directory below a later mount:
+  `mkdir -p cold empty d/images; ln -s ../../cold/f d/images/l; echo precious > cold/f`, then `cd d; mount --bind ../empty "$PWD"; card-year export . --out ../cold/f`. Control: without the mount, 64.
+- A file mounted on any name of the run: `mkdir st; echo precious > st/f`, then `mount --bind st/f d/dlq.bin; card-year export d --out st/f`.
+- The lower layer of an overlay: `mkdir -p lo up wk d/images; echo precious > lo/epoch-1.img`, then `mount -t overlay overlay -o lowerdir=lo,upperdir=up,workdir=wk,userxattr d/images; card-year export d --out lo/epoch-1.img`.
+
+- `export` writes at the place that the text of the path leads to. With `d` and a second directory, `mkdir -p c/run; echo precious > c/run/mine.img`; in another namespace `mount --bind d c/run; echo $$ > pid; exec sleep 30`; outside it
+  `card-year export d --out "/proc/$(cat pid)/root$PWD/c/run/mine.img"`. The path leads into `d`. Observed: exit 0, the path is printed as given, `d` holds no `mine.img`, and `c/run/mine.img` of the caller's own namespace is replaced.
+  The same without `--out`: `card-year export "/proc/$(cat pid)/root$PWD/c/run"` writes `c/run/export.bin` and not `d/export.bin`. The same for a relative `FILE` below a later mount: `mkdir g empty`, then `cd g; mount --bind ../empty "$PWD"; card-year export ../d --out mine.img` writes into `empty`.
+  Root cause: the directory part is resolved by the text of links and of the current directory's path. Stated in NC-GYM-CARD-PROOF-009, in `proof-design.md` §2.1 and as False in §13.2.
+
+`close4/breaks-commands.sh` runs all of the fifth pass but the last case, `close4/where-written.sh` that one; no seed takes part.

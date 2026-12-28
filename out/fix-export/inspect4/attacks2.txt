@@ -1,0 +1,63 @@
+== M. mounts: names in a directory seen twice
+   images at m | ns mount --bind d/images m card-year export d --out m/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out m/epoch-1.img names a file that a run directory needs
+   d at m, DIR=m, FILE by d | ns mount --bind d m card-year export m --out d/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out d/images/epoch-1.img names a file that a run directory needs
+   parent at m, FILE=m/cold/f | ns mount --bind . m card-year export d --out m/cold/f | exit 64 | kept | want 64 kept | card-year: --out m/cold/f names a file that a run directory needs
+   parent at m, DIR=m/d | ns mount --bind . m card-year export m/d --out cold/f | exit 64 | kept | want 64 kept | card-year: --out cold/f names a file that a run directory needs
+== N. stated losses
+   (1) file mount on a kept image | ns mount --bind st/f d/images/epoch-1.img card-year export d --out st/f | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, st/f
+   (1') file mount on sp.b.tmp/dlq: any other own file | ns mount --bind st/f d/dlq.bin card-year export d --out st/f | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, st/f
+   (2) overlay, upper | ns mount -t overlay overlay -o lowerdir=lo,upperdir=up,workdir=wk,userxattr d/images card-year export d --out up/epoch-1.img | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, up/epoch-1.img
+   (2') overlay, LOWER | ns mount -t overlay overlay -o lowerdir=lo,upperdir=up,workdir=wk,userxattr d/images card-year export d --out lo/epoch-2.img | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, lo/epoch-2.img
+   (2'') the whole run is an overlay, FILE in its lower | ns mount -t overlay overlay -o lowerdir=rl,upperdir=up,workdir=wk,userxattr d card-year export d --out rl/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out rl/images/epoch-1.img names a file that a run directory needs
+   (3) control | ns mount --bind d far/deep/d card-year export d --out cold/f | exit 64 | kept | want 64 kept | card-year: --out cold/f names a file that a run directory needs
+   (3) mount not given | ns mount --bind d far/deep/d card-year export far/deep/d --out cold/f | exit 0 | LOST | want 0 LOST | epoch 32, 409600 bytes, cold/f
+== O. two mounts, BOTH given on the command line
+!! DIR=d, FILE passes far/deep/d; image from there | ns mount --bind d far/deep/d card-year export d --out far/deep/d/../cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, far/deep/d/../cold/f
+!! DIR=far/deep/d, FILE passes d | ns mount --bind d far/deep/d card-year export far/deep/d --out d/../cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, d/../cold/f
+   other run passed by both paths, d then far | ns mount --bind d far/deep/d card-year export run --out far/deep/d/../../../d/../cold/f | exit 64 | kept | want 64 kept | card-year: --out far/deep/d/../../../d/../cold/f names a file that a run directory needs
+!! other run passed by both, FILE from far | ns mount --bind d far/deep/d card-year export run --out d/../far/deep/d/../cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, d/../far/deep/d/../cold/f
+     control: passed by far alone | ns mount --bind d far/deep/d card-year export run --out far/deep/d/../cold/f | exit 64 | kept | want 64 kept | card-year: --out far/deep/d/../cold/f names a file that a run directory needs
+== P. one DIR that reaches one archive by two mounts
+   images->near kill-1-1->far, near/cold/f | ns mount --bind near/ar x/far/ar card-year export d --out near/cold/f | exit 64 | kept | want 64 kept | card-year: --out near/cold/f names a file that a run directory needs
+!!     the run reads it | ns mount --bind near/ar x/far/ar sh -c cat d/images/l d/kill-1-1/l >/dev/null | exit 1 | kept | want 0 kept | cat: d/kill-1-1/l: No such file or directory
+!! images->near kill-1-1->far, x/far/cold/f | ns mount --bind near/ar x/far/ar card-year export d --out x/far/cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, x/far/cold/f
+       the run reads it | ns mount --bind near/ar x/far/ar sh -c cat d/images/l d/kill-1-1/l >/dev/null | exit 0 | kept | want 0 kept | 
+!! kill-1-1->near images->far, near/cold/f | ns mount --bind near/ar x/far/ar card-year export d --out near/cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, near/cold/f
+!!     the run reads it | ns mount --bind near/ar x/far/ar sh -c cat d/kill-1-1/l d/images/l >/dev/null | exit 1 | kept | want 0 kept | cat: d/images/l: No such file or directory
+   kill-1-1->near images->far, x/far/cold/f | ns mount --bind near/ar x/far/ar card-year export d --out x/far/cold/f | exit 64 | kept | want 64 kept | card-year: --out x/far/cold/f names a file that a run directory needs
+       the run reads it | ns mount --bind near/ar x/far/ar sh -c cat d/kill-1-1/l d/images/l >/dev/null | exit 0 | kept | want 0 kept | 
+   images->near base->far, near/cold/f | ns mount --bind near/ar x/far/ar card-year export d --out near/cold/f | exit 64 | kept | want 64 kept | card-year: --out near/cold/f names a file that a run directory needs
+!!     the run reads it | ns mount --bind near/ar x/far/ar sh -c cat d/images/l d/base/l >/dev/null | exit 1 | kept | want 0 kept | cat: d/base/l: No such file or directory
+!! images->near base->far, x/far/cold/f | ns mount --bind near/ar x/far/ar card-year export d --out x/far/cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, x/far/cold/f
+       the run reads it | ns mount --bind near/ar x/far/ar sh -c cat d/images/l d/base/l >/dev/null | exit 0 | kept | want 0 kept | 
+!! base->near images->far, near/cold/f | ns mount --bind near/ar x/far/ar card-year export d --out near/cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, near/cold/f
+!!     the run reads it | ns mount --bind near/ar x/far/ar sh -c cat d/base/l d/images/l >/dev/null | exit 1 | kept | want 0 kept | cat: d/images/l: No such file or directory
+   base->near images->far, x/far/cold/f | ns mount --bind near/ar x/far/ar card-year export d --out x/far/cold/f | exit 64 | kept | want 64 kept | card-year: --out x/far/cold/f names a file that a run directory needs
+       the run reads it | ns mount --bind near/ar x/far/ar sh -c cat d/base/l d/images/l >/dev/null | exit 0 | kept | want 0 kept | 
+== Q. DIR and a passed run share a directory by two mounts
+!! o reads x/far/cold/f by its images/ | ns mount --bind near/ar x/far/ar card-year export d --out o/../x/far/cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, o/../x/far/cold/f
+     control: d without that link | ns mount --bind near/ar x/far/ar card-year export d --out o/../x/far/cold/f | exit 64 | kept | want 64 kept | card-year: --out o/../x/far/cold/f names a file that a run directory needs
+== R. DIR through another mount namespace, /proc/PID/root
+/proc/1985149/root/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/c/run/sp.a
+   what --epoch 77 of that DIR reads:
+card-year: NC-E-SAVEPOINT-INVALID: /proc/1985149/root/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/c/run/images/epoch-77.img: not a valid savepoint image: TooShort
+card-year: NC-E-INPUT-MISSING: /proc/1985149/root/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/c/run: no savepoint file and no kept image holds epoch 77
+!! DIR=/proc/PID/root/.../c/run, absolute link to FILE | card-year export /proc/1985149/root/home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/c/run --out cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, cold/f
+== S. cwd hidden below a mount
+!! DIR=. while a mount hides its path | ns cd d && mount --bind ../empty /home/julian/Projects/nanocrick-fix-export-inspect/target/tmp/insp4/d card-year export . --out ../cold/f | exit 0 | LOST | want 64 kept | epoch 32, 409600 bytes, ../cold/f
+== T. repeats of attacks1 with the script mistakes repaired
+precious
+   mid-link h1 | card-year export d --out h1 | exit 64 | kept | want 64 kept | card-year: --out h1 names a file that a run directory needs
+   mid-link h2 | card-year export d --out h2 | exit 64 | kept | want 64 kept | card-year: --out h2 names a file that a run directory needs
+   mid-link a/x | card-year export d --out a/x | exit 64 | kept | want 64 kept | card-year: --out a/x names a file that a run directory needs
+   mid-link b/y | card-year export d --out b/y | exit 64 | kept | want 64 kept | card-year: --out b/y names a file that a run directory needs
+   end | card-year export d --out cold/f | exit 64 | kept | want 64 kept | card-year: --out cold/f names a file that a run directory needs
+precious
+   kill in kill | card-year export d --out cold/f | exit 64 | kept | want 64 kept | card-year: --out cold/f names a file that a run directory needs
+   stdout lost? | card-year export dl/images/../ --out dl/../o/images/epoch-1.img | exit 64 | kept | want 64 kept | card-year: --out dl/../o/images/epoch-1.img names a file that a run directory needs
+   kept image by /dev/fd (text is this process only) | card-year export d --out cold/f | exit 64 | kept | want 64 kept | card-year: --out cold/f names a file that a run directory needs
+   DIR no run directory, FILE own-like name | card-year export notrun --out notrun/x | exit 66 | kept | want 66 kept | card-year: NC-E-INPUT-MISSING: notrun: no savepoint image
+   DIR missing | card-year export nowhere --out cold/f | exit 66 | kept | want 66 kept | card-year: NC-E-INPUT-MISSING: nowhere: the run directory does not exist
+command.lock
+x
+done

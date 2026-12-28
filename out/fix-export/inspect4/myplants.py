@@ -1,0 +1,50 @@
+import re,sys
+W='/home/julian/Projects/nanocrick-fix-export-inspect/gym/card-year/src/'
+names=[]
+def P(n): names.append(n); return f'(std::env::var("NC_PLANT").is_ok_and(|p| p == "{n}"))'
+class F:
+    def __init__(s,p): s.p=W+p; s.t=open(s.p).read()
+    def sub(s,a,b):
+        assert s.t.count(a)==1,(s.p,s.t.count(a),a); s.t=s.t.replace(a,b)
+    def w(s): open(s.p,'w').write(s.t)
+e=F('proof/export_cmd.rs')
+# one own file missing, each in turn (N = index)
+e.sub('for own in OWN_FILES.iter().chain(&OWN_DIRECTORIES) {','for own in OWN_FILES.iter().chain(&OWN_DIRECTORIES).filter(|own| !std::env::var("NC_PLANT").is_ok_and(|p| p == format!("miss-{own}"))) {')
+e.sub('Some(("at", plans)) => hex(plans),',f'Some(("at", plans)) => hex(plans) && !{P("no-kill-at")},')
+e.sub('Some((seed, kills)) => digits(seed) && digits(kills),',f'Some((seed, kills)) => (digits(seed) && digits(kills)) || {P("kill-any")},')
+e.sub('reached.add(&run, OsStr::new(rundir::EXPORT), None);',f'if !{P("other-export-free")} {{ reached.add(&run, OsStr::new(rundir::EXPORT), None); }}')
+e.sub('let spared = own.filter(|own| parent.ancestors()',f'let spared = own.filter(|own| {P("spared-always")} || parent.ancestors()')
+e.sub('let is_other = reached.noted(&run, identity(&run)).is_some_and(|found| Some(found) != own);',f'let is_other = reached.noted(&run, identity(&run)).is_some_and(|found| Some(found) != own) && !{P("no-other")} && !({P("only-parent")} && run != parent) && !({P("only-above-dir")} && !dir.as_ref().is_some_and(|d| d.starts_with(&run)));')
+e.sub('if reached.whole.contains(&target) || reached.names',f'''if {P("unread-first")} {{ if let Some(e) = reached.unread.take() {{ return Err(e); }} }}
+    if (reached.whole.contains(&target) && !({P("only-existing")} && file.symlink_metadata().is_err())) || reached.names''')
+e.sub('matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)',f'matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) || ({P("denied-is-absent")} && e.kind() == ErrorKind::PermissionDenied)')
+e.sub("if part == \"..\" {\n            at.pop();",f'if part == ".." && {P("dotdot-lexical")} {{\n        }} else if part == ".." {{\n            at.pop();')
+e.sub('Ok(found) if !found.is_file() && !found.is_symlink() =>',f'Ok(found) if !found.is_file() && !found.is_symlink() && !{P("dir-as-target")} =>')
+e.sub('''.filter(|_| !text.ends_with(b"/") && !text.ends_with(b"/."));''',f'''.filter(|_| {P("slash-ok")} || (!text.ends_with(b"/") && !text.ends_with(b"/.")));''')
+e.sub('    let file = match to {\n',f'    let _early = if {P("lock-first")} {{ Some(rundir::lock_command(dir)?) }} else {{ None }};\n    drop(_early);\n    let file = match to {{\n')
+e.sub('.write(true).create_new(true).open(&path)',f'.write(true).create_new(!{P("tmp-reused")}).create(true).open(&path)')
+e.sub('        if !self.renamed {',f'        if !self.renamed && !{P("tmp-left")} {{')
+e.sub('before(Step::Sync, &path).and_then(|()| file.sync_data())',f'before(Step::Sync, &path).and_then(|()| if {P("no-sync")} {{ Ok(()) }} else {{ file.sync_data() }})')
+e.sub('File::open(directory)?.sync_all()',f'if {P("no-dir-sync")} {{ Ok(()) }} else {{ File::open(directory)?.sync_all() }}')
+e.sub('    Image::read(&path)?.ok_or_else(',f'    if !{P("no-read-back")} {{ Image::read(&path)?.ok_or_else(')
+e.sub('.map_err(|why| lost(&why))?;','.map_err(|why| lost(&why))?; }')
+i=F('proof/image.rs')
+i.sub('line.epoch_id == epoch && line.header != own)',f'line.epoch_id == epoch && (line.header != own && !{P("header-ignored")}) && !({P("root-only")} && line.header[64..96] == own[64..96]))')
+i.sub('let Some(last) = epochs.epochs.iter().map(|line| line.epoch_id).max() else {',f'let Some(last) = (if {P("last-line")} {{ epochs.epochs.last().map(|line| line.epoch_id) }} else {{ epochs.epochs.iter().map(|line| line.epoch_id).max() }}) else {{\n        if {P("none-ok")} {{ return Ok(Standing::Last); }}')
+i.sub('    if epoch > last {',f'    if epoch > last && !{P("later-ok")} {{')
+i.sub('    if unfinished {',f'    if unfinished && !{P("unfinished-ok")} {{')
+i.sub('end.starts_with(b"e")',f'(end.starts_with(b"e") || ({P("unfinished-any")} && !end.is_empty()))')
+i.sub('if evidence()? == before {',f'if evidence()? == before || {P("read-once")} {{')
+i.sub('for _ in 0..TRIES {',f'for _ in 0..TRIES + u32::from({P("six-tries")}) {{')
+i.sub('if first.header.epoch_id == second.header.epoch_id {',f'if first.header.epoch_id == second.header.epoch_id && !{P("twice-ok")} {{')
+i.sub('    if found != required {',f'    if found != required && !{P("length-ignored")} {{')
+i.sub('FileState::Valid(whole) if whole.header.epoch_id != epoch =>',f'FileState::Valid(whole) if whole.header.epoch_id != epoch && !{P("kept-any-epoch")} =>')
+i.sub('bytes.try_reserve_exact(rest.saturating_add(1)).map_err(|e| no_memory(&e))?;',f'if {P("abort-on-memory")} {{ bytes.reserve_exact(rest.saturating_add(1)); }} else {{ bytes.try_reserve_exact(rest.saturating_add(1)).map_err(|e| no_memory(&e))?; }}')
+c=F('proof/check_cmd.rs')
+c.sub('        if found < required {',f'        if found < required && !{P("short-ok")} {{')
+p=F('proof/epochs.rs')
+p.sub('(line == of_header).then(',f'(line == of_header || {P("line-any")}).then(')
+own=["ingress.bin","ingress.manifest","sp.a","sp.b","sp.a.tmp","sp.b.tmp","export.bin.tmp","egress.bin","dlq.bin","lock","epochs.tsv","digest.txt","command.lock","images","base","compare.tmp"]
+if sys.argv[1]=='names': print(' '.join(['none']+['miss-'+o for o in own]+names))
+else:
+    for f in (e,i,c,p): f.w()
