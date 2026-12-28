@@ -1990,9 +1990,9 @@ that command and a line it printed; where none does, the reproduction says so.
 - Claim: every verdict of `card-year attack mutants` on a machine whose wall clock steps back (NC-GYM-CARD-PROOF-372)
 - Found by: the gate of the workspace on native Linux with cargo 1.101.0, revision `f37b083`
 - Reproduce: at `f37b083`:
-  `cargo +1.101.0 test -p nc-gym-card --test proof-evidence mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another`
-  It fails each time. The same steps by hand, over the small workspace of that test, went wrong with cargo 1.100.0 and
-  1.101.0 and right with 1.99.1.
+  `cargo test -p nc-gym-card --test proof-evidence mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another`
+  It fails with cargo 1.101.0 and passes with 1.99.1. The same steps by hand, over the small workspace of that test, go
+  wrong and right with the same two. Cargo's documentation dates the change to 1.100.0, a release not tried here.
 - What happened: expected, `M-KILLED`, `M-SECOND` and `M-LAST` are killed and `M-NO-RUST` does not compile. Observed, all
   of them survived, the last one included: the programs of the unmutated copy answered for every mutant. The test dates
   each build an hour ahead. By hand, with one step of the clock after the first mutant's build, a second mutant that no
@@ -2016,15 +2016,14 @@ that command and a line it printed; where none does, the reproduction says so.
 - Status: fixed
 - Claim: every number in `RESULTS.md`, as far as it names the revision it belongs to (NC-GYM-CARD-PROOF-674)
 - Found by: following B-096 to the other place that removed fingerprints, revision `f37b083`
-- Reproduce: at `f37b083` with cargo 1.100 or later, after `cargo build --release -p nc-gym-card`: append
+- Reproduce: at `f37b083` with cargo 1.101.0, after `cargo build --release -p nc-gym-card`: append
   `compile_error!("THE ENGINE SOURCE CHANGED");` to `crates/nanocrick-core/src/lib.rs`, date the file 10 hours back, and
   run the two lines of the script, `rm -rf target/release/.fingerprint` and `cargo build --release -p nc-gym-card`.
-  Shown over a throwaway crate with these steps, not over this workspace: exit 0 with cargo 1.100.0 and 1.101.0, the
-  error with 1.99.1.
+  It ends with 0 and compiles nothing. Cargo 1.99.1 stops at the error.
 - What happened: expected, the build stops at the error. Observed, it keeps the older output. The revision compiled into
-  the program is a variable that cargo follows, so the card year's own crate is built again with the new revision and
-  linked with the older engine: the number would name sources it was not measured on. No measurement is known to have been
-  taken this way.
+  the program is a variable that cargo follows. With another `CARD_YEAR_REVISION` at the second build, cargo 1.101.0
+  compiled the card year's own crate and nothing else: the program carried the new revision and the older engine, and a
+  number would have named sources it was not measured on. No measurement is known to have been taken this way.
 - Root cause: as in B-096, the script removed a directory that cargo no longer has. Its test made that directory itself, so
   it could not notice.
 - Fix: `1a8b22c`: the script builds in the directory `rerun` of the target directory, intermediate output included, which it
