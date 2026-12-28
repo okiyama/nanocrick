@@ -1,9 +1,8 @@
 # For the inspector: `cc/mutants-clean`
 
-Worktree `/home/julian/Projects/nanocrick-mutants-clean`, base `f37b083`. **Nothing here has been compiled or run.** The
-machine was not ours; everything below is by reading. `bash -n` accepts `rerun.sh`, and a Python script (not the
-repository's own test) found the ids of `BREAKS.md` consecutive, the nine fields present in the four entries touched, and
-their guards naming existing tests.
+Worktree `/home/julian/Projects/nanocrick-mutants-clean`, base `f37b083`. The four commits in the table were written
+by reading only. A second agent then ran them; what it ran and saw is under *Results of the run*, and it corrected
+one test and `BREAKS.md` in two commits on top. Up to *Commands, in order* the text is the first agent's.
 
 | Phase | Commit | What changed |
 |---|---|---|
@@ -11,9 +10,10 @@ their guards naming existing tests.
 | B failing tests | `60f0be6f` | `tests/proof-evidence/mutants.rs`, `tests/proof-evidence/evidence.rs` |
 | C code | `1a8b22c7` | `src/proof/mutants.rs` (`forget_builds`, `ProcessCargo::command`), `rerun.sh`, markers to `[x]` |
 | BREAKS | `775f8e72` | B-096, B-097 new; B-017, B-051 corrected |
+| B, correction | `e406dc96` | `rerun.sh` with a configuration file that names another `build-dir` |
+| BREAKS, correction | `9b1ac1fd` | the cargo releases B-096 and B-097 cite |
 
-B-051, B-096 and B-097 name commit `1a8b22c`. If C is amended, those three places follow. The markers `[x]` in C and the
-status `fixed` of B-096 and B-097 are true only once the commands below have passed.
+B-051, B-096 and B-097 name commit `1a8b22c`. If C is amended, those three places follow.
 
 ## What the repair is
 
@@ -27,9 +27,8 @@ status `fixed` of B-096 and B-097 are true only once the commands below have pas
    the toolchain, `cargo/reference/build-cache.html`) calls the layout of the build directory internal and subject to
    change, and says that it changed in 1.100.0. Removing a directory we own needs no knowledge of it, no new cargo call, no
    new method on the `Cargo` trait, no lock file and no network, and a failure is an I/O error. `clean -p` ends with 0
-   when it finds nothing (**from memory; command 7 checks it**), so a step without effect would again be silent.
-   **Price: the dependency tree is compiled for each of the 52 mutants. Not measured; command 7 measures it.** The only figure
-   I found is in a test's text: 28 mutants in 1,241 s on a busy machine, about 44 s each. If the price is too high, the way
+   when it finds nothing (command 7 confirms it), so a step without effect would again be silent.
+   **Price: the dependency tree is compiled for each of the 52 mutants, about 4.5 s each** (*The fork*, below). If the price is too high, the way
    back is one function, one trait method and the scripted cargos.
 2. **`CARGO_BUILD_BUILD_DIR` is pinned.** Without it a `build.build-dir` of the user's puts the intermediate output out of
    reach. A cargo that does not know the variable ignores it.
@@ -78,7 +77,6 @@ The old test of `rerun.sh` made `.fingerprint` directories itself and required t
 - Two `rerun.sh` at once: the second removes the first one's program. Before, it replaced it. Not new, not repaired.
 - With a `build.target` triple in the user's configuration `rerun.sh` finds no program and stops. Before, it could run an
   older one.
-- The configuration-file half of 674 is held only through the mutants' real-cargo test of the same variable.
 - Read §11.2 and §12.2 cold.
 
 ## Commands, in order
@@ -111,16 +109,137 @@ In the worktree, `export PATH="$HOME/.cargo/bin:$PATH"`, logs under `target/`.
 
 `rerun.sh` itself is not in the list: it rewrites `RESULTS.md` with this machine's numbers.
 
-## Results of the run (second agent, 27 December, in progress)
+## Results of the run (27 and 28 December, second agent)
 
-- Command 1, `60f0be6f`, 1.101.0: exactly the seven fail, each at the assertion it was written for. 61 passed, 2 ignored.
-- Command 2, `60f0be6f`, 1.99.1: exactly the five fail. 63 passed, 2 ignored.
-- Command 3, head `775f8e72`, 1.101.0: 68 passed, 0 failed, 2 ignored. Command 4: passes. Command 6, 1.99.1: 68 passed, 0 failed.
-- `cargo clean -p`, 1.101.0 and 1.99.1 alike: exit 0 and "Removed 0 files" with nothing built or no target directory;
-  exit 101 for a name that is no package, and then nothing is removed; after it a source older than the last build is built
-  again, also with `build.build-dir` elsewhere.
-- B-097 reproduced over the real sources of `f37b083`: 1.101.0 exit 0, only `nc-gym-card` compiled, the program carries the new
-  revision and the old engine; 1.99.1 stops at the error.
-- Command 7, three rounds each on the awake machine (`target/logs/cost2-1.101.log`, `cost2-1.99.log`), removal, build, named
-  test, removal: 1.101.0 whole 35.5 s, `clean -p` 31.0 s; 1.99.1 whole 38.7 s, `clean -p` 31.1 s for each mutant.
-- Commands 5, 8 and the plants (`target/logs/plants.py`): running.
+Logs under `target/logs/` of the worktree. Cargo 1.101.0 (`stable`) and 1.99.1.
+
+| Command | Commit | Cargo | Ended | Log |
+|---|---|---|---|---|
+| 1 | `60f0be6f` | 1.101.0 | exactly the seven failed, 61 passed, 2 ignored: as required | `1-run.log` |
+| 2 | `60f0be6f` | 1.99.1 | exactly the five failed, 63 passed, 2 ignored: as required | `2-run.log` |
+| 3 | `775f8e72` | 1.101.0 | 68 passed, 0 failed, 2 ignored | `3-run.log` |
+| 4 | `775f8e72` | 1.101.0 | passed | `4-run.log` |
+| 5 | `775f8e72` | 1.101.0 | exit 0: 2,481 passed, 0 failed, 17 ignored, 35 targets, 746 s | `5-run.log` |
+| 6 | `775f8e72` | 1.99.1 | 68 passed, 0 failed, 2 ignored | `6-run.log` |
+| 7 | `775f8e72` | both | measured, below | `cost2-*.log`, `clean-p-*.log` |
+| 8 | `775f8e72` | 1.101.0 | `M-PAY-EQUAL-IS-MISSED killed`, exit 0, 875 s | `8-run.log` |
+
+**Repeated.** Command 8 was cut off once by the end of the coordinator's session and once stopped because the laptop had been
+suspended during it (27 December 20:34 to 28 December 08:04). The run in the table is a whole one of 28 December. All
+measurements in the next section are of that day too; the logs say "suspended 0 s". Commands 1 to 4 and 6 ran before, each in 2 to
+3 seconds, with no suspension in them.
+
+**Each failure of commands 1 and 2, read:** `no_build_…` passes the old place of the fingerprints and fails at the second place
+(both mutants survive); `a_target_directory_…` both mutants killed, nothing noticed; `cargo_is_called_…` every second line empty,
+the variable that was not set; `the_real_cargo_builds_into_…` `elsewhere` exists; `rerun_sh_builds_…` "measured by the first" at the
+second build; on 1.101.0 only, `rerun_sh_measures_…` prints `engine 1`, and `the_real_cargo_builds_each_mutant_…` gives the fates of
+the gate.
+
+**The diagnosis's scripts, run again** (`repro.log`): the same fates as its table for 1.99.1 and 1.101.0, the false "killed" of
+`M-HARMLESS` after one step of the clock included. 1.100.0 is not installed and was not run.
+
+## The fork: whole directory or `cargo clean -p`
+
+What the runner does for `M-PAY-EQUAL-IS-MISSED`, by hand in a copy of the sources (`cost2.sh`): remove, build both packages, run
+the named test, remove. Means of three rounds, seconds; the machine was shared, so rounds differ (range of the build in brackets).
+
+| Cargo | Way | remove | build | crates built | test | remove | one mutant | 52 mutants |
+|---|---|---|---|---|---|---|---|---|
+| 1.101.0 | whole directory (as built) | 0.2 | 34.6 (33.2 to 35.8) | 37 | 0.5 | 0.3 | **35.5** | **30.8 min** |
+| 1.101.0 | `cargo clean -p` of the two | 0.3 | 29.9 (29.1 to 30.8) | 2 | 0.5 | 0.3 | **31.0** | **26.9 min** |
+| 1.101.0 | Cargo's records of the two by path | 0.0 | 30.5 (29.9 to 31.4) | 2 | 0.5 | 0.2 | 31.2 | 27.1 min |
+| 1.99.1 | whole directory | 0.3 | 37.6 (33.3 to 40.5) | 37 | 0.5 | 0.3 | 38.6 | 33.5 min |
+| 1.99.1 | `cargo clean -p` | 0.3 | 30.0 (27.8 to 33.9) | 2 | 0.5 | 0.3 | 31.1 | 27.0 min |
+| 1.99.1 | Cargo's records by path (the code before) | 0.0 | 30.3 (28.2 to 34.2) | 2 | 0.5 | 0.0 | 30.8 | 26.7 min |
+
+- The 35 dependencies cost about 4.5 s of a mutant's 35 on 1.101.0 (about 4 minutes over the list); 30 s go to the two packages,
+  whichever way.
+- Not in the totals: the baseline, about 14 minutes either way (command 8: 875 s, of which one mutant is about 35). The totals are 52
+  times one mutant whose test takes half a second. Other named tests take longer, two mutants have a second test, and the whole list
+  was not run.
+
+What `cargo clean -p nc-gym-card -p nc-gym-card-oracle` does (`clean-p.sh`, over the small workspace), the same on both:
+
+| Situation | Exit | Says |
+|---|---|---|
+| Both built | 0 | `Removed 109 files` (1.101.0), `Removed 102 files` (1.99.1) |
+| Nothing built, or cleaned already | 0 | `Removed 0 files` |
+| No target directory | 0 | `Removed 0 files` |
+| Built in the release profile only | 0 | `Removed 0 files`; the release output stays |
+| A name that is no package, alone or beside a real one | 101 | `did not match any packages`; nothing is removed |
+
+After it, with every build dated an hour ahead, a source changed since was built again, also with `build.build-dir` elsewhere. Without
+it the old program answered. So it has the property that matters on both, and it is silent (exit 0) when it finds nothing, as fork 1
+assumed.
+
+**What `clean -p` would need changed:** §11.2 (the paragraph *Each mutant is built from nothing*) and its Decisions row; 1150, 1152 and
+841 reworded; a method on the `Cargo` trait, with `ProcessCargo` and the three scripted Cargos of the tests; `no_build_…` and
+`a_target_directory_…` rewritten around that method; a decision whether `Removed 0 files` is an error, which means reading Cargo's
+text. The pinned variables (1151) and `rerun.sh` stay. **Whole directory:** nothing.
+
+**Recommendation:** keep the whole directory. It costs about 4 minutes in 45 and needs neither a list of packages nor Cargo's text.
+
+## Plants, run
+
+`target/logs/plants.py` applies each to the clean tree, runs `mutants::` and `evidence::rerun_sh`, and restores with
+`git checkout -- .`. No plant was committed. All 17 were caught, on 1.101.0. The number is the line of the assertion that failed.
+
+| Plant | Failed |
+|---|---|
+| 1 `forget_builds` does nothing | `no_build_…` 939, `a_target_directory_…` 959, `the_real_cargo_builds_each_mutant_…` 1090 |
+| 2 no removal after putting back | `no_build_…` 940 (the program is still there), `a_target_directory_…` 963, `the_real_cargo_builds_each_mutant_…` 1093 |
+| 3 failed removal ignored after applying | `a_target_directory_…` 959 (case `none`) |
+| 4 failed removal ignored after putting back | `a_target_directory_…` 963 |
+| 5 the judged mutant listed as untried | `a_target_directory_…` 961 (case `ONE`), `no_mutant_is_tried_on_a_copy_…` 892 |
+| 6 removal before the source is put back | `a_target_directory_…` 966 |
+| 7 `CARGO_TARGET_DIR` not set | `cargo_is_called_…` 1029, `the_real_cargo_builds_into_…` 1104 |
+| 8 `CARGO_BUILD_BUILD_DIR` not set | the same two |
+| 9 `rerun.sh`: directory not removed | `rerun_sh_builds_…` 324 ("measured by the first"), `rerun_sh_measures_…` 354 (`engine 1`) |
+| 10 `rerun.sh`: `CARGO_BUILD_BUILD_DIR` not set | `rerun_sh_builds_…` 315 (no program to run), `rerun_sh_measures_…` 355 |
+| 11 `rerun.sh`: whole target directory removed | `rerun_sh_builds_…` 326 |
+| 12 to 17 `rerun.sh`: no `--release`; another package; revision; compiler; working directory; no `--results` | `rerun_sh_builds_…` 318, 318, 321, 321, 323, 322 |
+
+The old body of `forget_builds` is command 1: the first place passes, the second fails. Plants 9 and 10 were repeated on the test as
+corrected; their lines are those of the head.
+
+## Where the blind commits were wrong
+
+1. **B (`60f0be6f`), corrected by `e406dc96`.** 674 says "or Cargo's configuration files", C marked it `[x]`, and no test ran
+   `rerun.sh` with such a file. `rerun_sh_measures_…` now has a `build-dir` in
+   `.cargo/config.toml` and requires it unused. With the script of `f37b083` it fails on both cargos, at the head it passes on both.
+   So command 2 with today's tests would show six failures and not five.
+2. **`775f8e72`, corrected by `9b1ac1fd`.** B-096 and B-097 cited cargo 1.100.0, and B-096 a toolchain name `+1.101.0`. Nothing in this
+   lane ran 1.100.0. The entries now name 1.99.1 and 1.101.0 and give 1.100.0 as what Cargo's documentation says
+   (`cargo/reference/build-cache.html`). B-097 was "over a throwaway crate"; it is now shown over the sources of `f37b083`
+   (`b097.log`, `b097-same-revision.log`), its claim about the revision included.
+   "Passes with 1.99.1" in B-096 was seen at `60f0be6f`, where the code is that of `f37b083` and the test differs in its `@spec` only.
+3. **The plant table above, one line.** Dropping `CARGO_BUILD_BUILD_DIR` from `rerun.sh` does not reach the assertion that
+   `intermediate` does not exist: the scripted cargo finds its old build there and makes no program, so line 315 fails first. The
+   assertion is harmless and no plant shows it alone.
+
+The design, the requirement lines and the code (A, C) stand as written. The markers of 674, 841 and 1150 to 1153 and the status `fixed`
+of B-096 and B-097 are true: a test holds each, seen to pass here.
+
+## The final head
+
+`9b1ac1fd`, clean tree. `cargo test -p nc-gym-card -p nc-gym-card-oracle` on 1.101.0: exit 0, 2481 passed, 0 failed, 17 ignored, 35 targets, 950 s
+(`9-head-1.101.log`). `cargo +1.99.1 test -p nc-gym-card --test proof-evidence`: exit 0, 114 passed, 0 failed, 3 ignored
+(`9-head-1.99.log`). Command 8 and the measurements were made at `775f8e72`; the code has not changed since.
+
+Not run: the whole list of 52 mutants; `rerun.sh` over this workspace (it rewrites `RESULTS.md`); any cargo 1.100; the two card-year
+packages' whole suite on 1.99.1.
+
+## For Julian: `AGENTS.md`, *Target directory*
+
+`rm -rf target/release/build/nc-cli-*` is there because a target directory shared by several worktrees keeps the C operators that
+`nc-cli`'s build script compiled in another worktree. Tried with two copies of the sources over one target directory, the second with
+a C file that does not compile (`nc-cli.sh`, `nc-cli.log`):
+
+- Without a removal the second copy builds with exit 0 on both cargos, so it uses the first one's C code. The hazard is real.
+- 1.99.1: the directories are `build/nc-cli-<hash>`; after the advised command the C error appears.
+- 1.101.0: they are `build/nc-cli/<hash>`; the pattern matches nothing, `rm -rf` says nothing, and the build ends with 0 and the
+  other worktree's C code.
+- `cargo clean --release -p nc-cli` makes the C error appear on both.
+
+Proposed for the sentence: "check the build log, not the binary's presence, and clear stale output with
+`cargo clean --release -p nc-cli`." `AGENTS.md` is not edited.
