@@ -29,8 +29,11 @@ The card year is `gym/card-year/` (packages `nc-gym-card`, `nc-gym-card-oracle`)
 
 ## Building and testing
 
-- **Unless your brief says the machine is yours, do not run `cargo`, a built test binary or anything else that loads the machine.** A timing-sensitive gate is running in `/home/julian/Projects/nanocrick-card-year-next`; reading, `git` and short Python scripts are fine. If you need a build or a test run, finish what reading can settle, list the exact commands you need, and say so in your final message: the coordinator will hand you the machine.
-- When you do build: `export PATH="$HOME/.cargo/bin:$PATH"`, one cargo command at a time, in your own worktree (each keeps its own `target/`), logs under that `target/`. Rerun a lone timing failure alone before it counts.
+- The gate has finished, so the machine may be used, shared between a few agents. `export PATH="$HOME/.cargo/bin:$PATH"` first. Work only in your own worktree (each keeps its own `target/`), logs under that `target/`.
+- **Compiling is free; running tests is serialized.** `cargo build` and `cargo test --no-run` may run at any time. Anything that executes tests or a `card-year` command (`cargo test`, `cargo run`, a built test binary, a plant run, a script that does these) runs under the machine lock, so that only one runs at a time and timing-sensitive tests see a quiet machine: `flock /home/julian/Projects/machine.lock <command>`. Build first with `--no-run`, then take the lock for the run. Do not hold the lock while you read or think.
+- Rerun a lone timing failure once, under the lock, before it counts, and say that you did.
+- This machine's cargo is 1.101.0. From cargo 1.100 on, build fingerprints are no longer under `target/<profile>/.fingerprint`, and one gate test fails for that reason on every branch that lacks the repair: `mutants::the_real_cargo_builds_each_mutant_and_none_answers_for_another` in `proof-evidence` (see `out/gate-27-dec/MUTANTS.md`; a repair is in work on `cc/mutants-clean`). That failure is known; any other failure is news.
+- The laptop ran out of battery once today. Commit often, and keep notes in your output file as you go, not only at the end.
 
 ## Your final message
 
