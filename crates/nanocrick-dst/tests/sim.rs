@@ -353,9 +353,10 @@ fn op_triggers_match_the_index_of_the_current_run_and_fire_once() {
     assert_eq!(w.lock().counters.crashes, 1);
 }
 
-/// The operations of a restore, a creation commit (epoch 5) and an in-place commit (epoch 6) of a
-/// 64-slot store, as a store issues them, through `s`; stops at the first error.
+/// The operations of a restore, a creation commit of `B.a` (epoch 5) and an in-place commit of
+/// `B.b` (epoch 6) of a 64-slot store, as a store issues them, through `s`; stops at the first error.
 fn commits(s: &mut SimStorage, w: &SimWorld) -> std::io::Result<()> {
+    w.lock().files.put(Path::new("/sim/sp.b"), vec![0; 12288]);
     let _ = s.remove(Path::new("/sim/sp.a.tmp"));
     s.exists(Path::new("/sim/sp.a"))?;
     SimSource::new(w, Arc::from(vec![])).seek(0).unwrap();
@@ -366,13 +367,13 @@ fn commits(s: &mut SimStorage, w: &SimWorld) -> std::io::Result<()> {
     s.sync_data(&mut t)?;
     s.rename(Path::new("/sim/sp.a.tmp"), Path::new("/sim/sp.a"))?;
     s.sync_dir(Path::new("/sim"))?;
-    let mut a = open(s, "/sim/sp.a", OpenMode::ReadWrite)?;
-    s.write_at(&mut a, 4096, &[1; 64])?;
-    s.write_at(&mut a, 4160, &[1; 64])?;
-    s.write_at(&mut a, 8192, &[1; 32])?;
-    s.sync_data(&mut a)?;
-    s.write_at(&mut a, 0, &[2; 4096])?;
-    s.sync_data(&mut a)
+    let mut b = open(s, "/sim/sp.b", OpenMode::ReadWrite)?;
+    s.write_at(&mut b, 4096, &[1; 64])?;
+    s.write_at(&mut b, 4160, &[1; 64])?;
+    s.write_at(&mut b, 8192, &[1; 32])?;
+    s.sync_data(&mut b)?;
+    s.write_at(&mut b, 0, &[2; 4096])?;
+    s.sync_data(&mut b)
 }
 
 // @spec NC-DST-SIM-FAULT-003
@@ -441,6 +442,37 @@ fn the_order_checks_reject_each_missing_sync() {
     assert!(order_violations(&bare).iter().any(|m| m.contains("no write_at")));
     // A commit the run crashed within (the log ends after its rename) is not checked for its sync_dir.
     assert!(order_violations(&log[..8]).is_empty());
+}
+
+/// An image is written in place only when the commit before it in the run was to the other image
+/// and completed: the logs that break it are reported by the file they write, the sound ones not.
+// @spec NC-DST-SIM-STOR-078, NC-DST-SIM-STOR-079
+#[test]
+fn the_order_check_rejects_an_in_place_commit_without_a_completed_one_to_the_other_image() {
+    let w = SimWorld::new();
+    w.begin_run(vec![5, 6], 64);
+    commits(&mut SimStorage::new(&w), &w).unwrap();
+    let log = w.take_run().log;
+    let (restore, creation_a, in_place_b) = (&log[..2], &log[2..9], &log[9..]);
+    // The same operations on the other image.
+    let on_a: Vec<OpEntry> = in_place_b.iter().cloned().map(|o| OpEntry { path: p("/sim/sp.a"), ..o }).collect();
+    let cut_b = [entry(0, Method::Open(Mode::ReadWrite), "/sim/sp.b", 0, 0), entry(0, Method::SetLen, "/sim/sp.b", 0, 0)];
+    let sound: [&[&[OpEntry]]; 2] = [&[restore, creation_a, in_place_b, &on_a, in_place_b], &[restore, creation_a, &cut_b, in_place_b]];
+    for parts in sound {
+        assert!(order_violations(&parts.concat()).is_empty(), "{:?}", order_violations(&parts.concat()));
+    }
+    let broken: [(&str, &str, &[&[OpEntry]]); 6] = [
+        ("the first commit after a restore in place", "/sim/sp.b", &[restore, in_place_b]),
+        ("the same, the run ending inside it", "/sim/sp.b", &[restore, &in_place_b[..2]]),
+        ("the target cut first, the run ending there", "/sim/sp.b", &[restore, &cut_b]),
+        ("a creation of B.a, then B.a in place", "/sim/sp.a", &[restore, creation_a, &on_a]),
+        ("B.b in place twice in a row", "/sim/sp.b", &[restore, creation_a, in_place_b, in_place_b]),
+        ("three in a row after a sound start", "/sim/sp.a", &[restore, creation_a, in_place_b, &on_a, &on_a]),
+    ];
+    for (what, file, parts) in broken {
+        let v = order_violations(&parts.concat());
+        assert!(v.iter().any(|m| m.contains(file) && m.contains("the other image")), "{what}: {v:?}");
+    }
 }
 
 // --------------------------------------------------------------------------- source and sinks

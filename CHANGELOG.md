@@ -39,13 +39,45 @@ The first release: the reference implementation packaged as a library.
   committed savepoint and a restart from it.
 - Package metadata, READMEs, rustdoc on every public item of `nanocrick-abi` and `nanocrick-core`,
   and the licenses: MIT OR Apache-2.0.
-- `nanocrick-core`: `CommitStats::truncated`, set when a commit cut a target of unknown content to
-  0 bytes before rewriting it (state LLD §5 step 1).
 - `nanocrick-core`: `nc_core::phases` (with `fs`), timers of where a pipeline run spends its time
   (`enable`, `snapshot`, `reset`, `Phase`, `PHASES`). Off unless enabled; `nc-rust run` enables them
   when `NC_PHASE_TIMERS` is set and writes a `phases_ns` line to stderr before its stop line.
 
 ### Changed
+- **A savepoint image of unknown content is replaced, never overwritten in place** (`nanocrick-core`,
+  state LLD §5 step 2 and §5.1). The first commit after a restore, the first commit to each file
+  after a migrating restore, and the commit after a failed one write `B.x.tmp`, sync it, rename it
+  over `B.x` and sync the directory. Before, such a commit cut the file and rewrote it, so a power
+  cut during the first commit after an interrupted run could leave no valid image and the next start
+  failed with `NC-E-SAVEPOINT-INVALID`. No byte of the format changes.
+  - What is claimed: under the loss model of state LLD §5.1 a loss of power leaves a valid image of
+    the last completed commit or of a later one. The model is assumed of local ext4 with its
+    journal, XFS, btrfs and F2FS. It is not claimed for ext2, ext4 without a journal, FAT, exFAT,
+    FUSE, 9p (`/mnt/c` under WSL2) or network file systems. The evidence is a test over storage in
+    memory that implements the model; no power was cut on a device. The names of the egress and DLQ
+    files are not covered. What holds for `kill -9` is unchanged.
+  - **Disk space.** Leave room for three images on the disk whenever a run may start from a
+    savepoint. A run that starts fresh has two, so a shortage shows first at a restart: its
+    first commit fails with `NC-E-IO` (the message names the image, not the temporary file), both
+    images stay as they were and nothing is lost, and every restart ends the same way until there
+    is room.
+  - **The image is a new file after each restart.** Its mode and owner are those of a newly created
+    file, a symbolic link at `B.a` or `B.b` becomes a plain file, and another hard link keeps the
+    old image. The process must be allowed to create files in the directory. An image bound into a
+    container as a single file cannot be replaced (`NC-E-IO`): bind its directory.
+  - **Readers must open the path again.** A reader that keeps an image open or mapped stays on the
+    old image after the writer restarts, and nothing tells it so. The old image keeps its disk
+    space until the reader closes it.
+  - **API.** `CommitStats::truncated` is removed: drop any use of it, in struct literals and in
+    patterns too. `CommitStats::created` is now also true when the commit replaced an existing
+    file, not only when the target was absent.
+  - **`nanocrick-dst`.** In the first commit of a restarted run aim faults at `Point::TmpWritten`,
+    `TmpSynced`, `Renamed` or `DirSynced`. `PayloadPartial`, `HeaderWritten` and `Synced` do not
+    occur in it, and a trigger that names one there does not fire. The indices of `Trigger::Op`
+    shift from that commit on. `scenario::order_violations` reports a new kind of violation: a
+    commit in place that does not follow a completed commit to the other image in the same run.
+  - An own `Storage` must let `rename` replace an existing file, in one step; a restart now relies
+    on it.
 - `NC-CORE-RT-083` (tick handlers): the determinism contract now states explicitly that derived memory a handler keeps between calls (an index of slots, a spatial grid) must equal a rebuild from the table at the start of every call, and that a hint naming slots to re-read may only change when that memory is updated. No code change; `zoo/petri` relies on it.
 
 - **Package names (consumers must change their manifests).** The library packages are now
@@ -59,8 +91,8 @@ The first release: the reference implementation packaged as a library.
 - The repository-internal packages (`nc-cli`, `nc-layout`, `nc-conformance`, `nc-gym-fraud`) are
   marked `publish = false`. `nc-cli` (the `nc-rust` binary) is installed from the repository.
 - **Commit I/O (`nanocrick-core`).** An in-place commit writes each run of consecutive dirty slot
-  pages, and each run of touched trailer pages, with one `pwrite`, and truncates a target before a
-  full rewrite only when its content is unknown (no leaf cache). The bytes written, their order
+  pages, and each run of touched trailer pages, with one `pwrite`, and never cuts the file first.
+  The bytes written, their order
   relative to each `fdatasync`, the file contents and the crash points are unchanged; at 1M slots
   under uniform keys a commit makes 4 write calls instead of about 15,630.
 - **Merkle hashing (`nanocrick-core`).** With the `fs` feature, a commit, `image`, `merkle_leaves`

@@ -167,7 +167,7 @@ pub(crate) fn attacks(scale: Scale, stream: &str, epochs: u64, named: Option<u64
 }
 
 /// The epochs from which the commit of `epoch` is attacked, positions: two before it for a commit from the leaf
-/// cache, one before it for a rewrite. Epochs 1 and 2 are created, whatever the life started from.
+/// cache, one before it for a replacement. Epochs 1 and 2 are created, whatever the life started from.
 fn starts(epoch: u64) -> std::ops::Range<u64> {
     epoch - if epoch > 2 { 2 } else { 1 }..epoch
 }
@@ -587,7 +587,7 @@ pub(crate) fn drive<T: Target>(target: &T, scale: Scale, case: Option<&str>) -> 
 }
 
 /// The cases that pair the commit call of a whole kill of `short` at `epoch` with every restore call but the one the
-/// kill already had, both as a rewrite and from the cache (PROOF-163).
+/// kill already had, both as a replacement and from the cache (PROOF-163).
 // @spec NC-GYM-CARD-PROOF-163
 fn product(whole: &CaseResult, epoch: u64, restore_calls: Option<u64>) -> Vec<Case> {
     let had = match whole.case {
@@ -678,8 +678,7 @@ fn attacks_missed(run: &Run) -> Vec<String> {
 fn misshapen(kind: CommitKind, calls: &BTreeMap<u64, &Evidence>, image_bytes: u64) -> Vec<String> {
     let mut want = vec!["sync egress.bin", "sync dlq.bin", "exists", "open"];
     want.extend(match kind {
-        CommitKind::Creation => &["set_len", "write_at", HEADER, "sync_data", "rename", "sync_dir"][..],
-        CommitKind::Rewrite => &["set_len", "set_len", "write_at", "start_writeback", "write_at", "sync_data", HEADER, CLOSING_SYNC],
+        CommitKind::Creation | CommitKind::Replacement => &["set_len", "write_at", HEADER, "sync_data", "rename", "sync_dir"][..],
         CommitKind::Cached => &["write_at", "start_writeback", "write_at", "sync_data", HEADER, CLOSING_SYNC],
     });
     let mut found: Vec<String> = calls.values().map(|e| if e.call == "sync" { format!("sync {}", e.file) } else { e.call.clone() }).collect();
@@ -1042,7 +1041,7 @@ impl CardYear {
         let barriers = &self.reference(stream).barriers;
         let target = barriers.iter().position(|b| b.epoch_id == kill.epoch_id).map_or(0, |i| i as u64 + 1);
         let whole = read(image_path(&self.at(stream, "reference"), kill.epoch_id))?;
-        // A creation and a rewrite begin with a file of zeros; only a commit from the cache writes over an older image.
+        // A creation and a replacement begin with a temporary file of zeros; only a commit from the cache writes over an older image.
         let old = match commit_kind(before, target) {
             CommitKind::Cached => read(self.base(stream, barriers[before as usize - 1].epoch_id).join(&evidence.file))?,
             _ => vec![0; length as usize],

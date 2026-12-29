@@ -285,35 +285,54 @@ fn the_survivor_of_a_torn_header_follows_from_the_bytes_of_the_old_and_the_new_o
     }
 }
 
-// After a restart the first commit cuts its target to nothing before it writes, so a torn header stands before zeros.
+// The logs are those of real restarts. From epoch 1 the first commit creates the second image; from epoch 5 it replaces
+// the image of epoch 4 through a temporary file. Either way it installs its epoch with the rename, and a tear of any of
+// its writes leaves the epoch the run started from. The commits after it write in place, over the header two epochs back.
 // @spec NC-GYM-CARD-PROOF-486
 #[test]
 fn the_survivor_in_a_restarted_run_counts_from_the_epoch_it_started_at() {
     let timeline = &short_reference().baseline.timeline;
-    let op = |index, method, path: &str, offset, length| OpEntry { index, method, path: path.into(), offset, length };
-    let log = [
-        op(0, Method::Remove, "/sim/sp.a.tmp", 0, 0),
-        op(1, Method::Remove, "/sim/sp.b.tmp", 0, 0),
-        op(2, Method::Open(Mode::Read), "/sim/sp.a", 0, 0),
-        op(3, Method::Exists, "/sim/sp.b", 0, 0),
-        op(4, Method::Open(Mode::ReadWrite), "/sim/sp.b", 0, 0),
-        op(5, Method::SetLen, "/sim/sp.b", 0, 0),
-        op(6, Method::SetLen, "/sim/sp.b", 0, 9000),
-        op(7, Method::WriteAt, "/sim/sp.b", 4096, 4096),
-        op(8, Method::StartWriteback, "/sim/sp.b", 0, 0),
-        op(9, Method::SyncData, "/sim/sp.b", 0, 0),
-        op(10, Method::WriteAt, "/sim/sp.b", 0, 4096),
-        op(11, Method::SyncData, "/sim/sp.b", 0, 0),
-    ];
-    let survivor = |end: usize, written| predicted_survivor(&log[..end], (end > 3).then_some(3), written, 5, timeline).unwrap();
-    for end in 1..=10 {
-        assert_eq!(survivor(end, None), 5, "after operation {}", end - 1);
+    for from in [1u64, 5] {
+        let world = SimWorld::new();
+        let setup = RunSetup::new(short(), &[3]);
+        runner::run(&world, &RunSetup { stop_at: Some(timeline.epochs[from as usize - 1].epoch_id), ..setup });
+        let run = runner::run(&world, &setup);
+        assert!(matches!(run.ending, Ending::Returned(_)), "{:?}", run.ending);
+        let (log, restore_ops) = (&run.obs.log, run.obs.restore_ops.unwrap());
+        let survivor = |end: usize, written| predicted_survivor(&log[..end], (end as u64 > restore_ops).then_some(restore_ops), written, from, timeline).unwrap();
+
+        let renames: Vec<usize> = (0..log.len()).filter(|&i| matches!(log[i].method, Method::Rename(_))).collect();
+        let [rename] = renames[..] else { panic!("from epoch {from}: renames at {renames:?}") };
+        for end in 1..=log.len() {
+            assert_eq!(survivor(end, None), from + installed(&log[..end]), "from epoch {from}, after operation {}: {:?}", end - 1, log[end - 1]);
+        }
+        assert_eq!((survivor(rename, None), survivor(rename + 1, None), survivor(log.len(), None)), (from, from + 1, 9));
+
+        let writes: Vec<usize> = (0..rename).filter(|&i| log[i].method == Method::WriteAt).collect();
+        assert!(writes.iter().all(|&i| is_tmp(&log[i].path)) && writes.iter().any(|&i| log[i].offset == 0), "from epoch {from}: {writes:?}");
+        for i in writes {
+            for cut in [0, 1, 127, 128, log[i].length - 1] {
+                assert_eq!(survivor(i + 1, Some(cut)), from, "from epoch {from}, write {i} torn at {cut}");
+            }
+        }
+        let headers: Vec<usize> = (0..log.len()).filter(|&i| is_header_in_place(&log[i])).collect();
+        assert_eq!(headers.len() as u64, 9 - from - 1);
+        for (g, i) in (from + 2..).zip(headers) {
+            let (old, new) = (&timeline.epochs[g as usize - 3].header, &timeline.epochs[g as usize - 1].header);
+            for cut in (0..=128).chain([4095]) {
+                let kept = cut.min(128) as usize;
+                let expected = if old[kept..] == new[kept..] { g } else { g - 1 };
+                assert_eq!(survivor(i + 1, Some(cut)), expected, "from epoch {from}, epoch {g} torn at {cut}");
+            }
+            // The headers of real neighbours differ up to their checksums, so they do not tell whose header stood there.
+            // With one that differs from the new header in its first byte alone, one byte of the write installs it.
+            let mut near = timeline.clone();
+            near.epochs[g as usize - 3].header = *new;
+            near.epochs[g as usize - 3].header[0] ^= 1;
+            let torn = |cut| predicted_survivor(&log[..=i], Some(restore_ops), Some(cut), from, &near).unwrap();
+            assert_eq!((torn(0), torn(1)), (g - 1, g), "from epoch {from}, epoch {g}");
+        }
     }
-    assert_eq!((survivor(11, None), survivor(12, None)), (6, 6));
-    let header = &timeline.epochs[5].header;
-    let last = header.iter().rposition(|b| *b != 0).unwrap() as u64;
-    assert_eq!((survivor(11, Some(last)), survivor(11, Some(last + 1))), (5, 6));
-    assert_eq!((survivor(11, Some(0)), survivor(11, Some(4095))), (5, 6));
 }
 
 // @spec NC-GYM-CARD-PROOF-488
@@ -459,12 +478,12 @@ fn a_crash_is_planned_after_every_operation_of_the_log_reads_and_opens_included(
     }
 }
 
-// The restore of one image takes 6 storage calls and a creation 9; that of two takes 8 and a rewrite of every
-// page 11 (`proof-design.md` §5.3).
+// The restore of one image takes 6 storage calls and that of two takes 8; the first commit after it, a creation or a
+// replacement, takes 9 (`proof-design.md` §5.3).
 // @spec NC-GYM-CARD-PROOF-283
 #[test]
 fn restarted_runs_crash_after_each_operation_of_the_restore_and_of_the_first_commit_from_release_on() {
-    assert_eq!(short_reference().restarts, [(1, 15), (5, 19)]);
+    assert_eq!(short_reference().restarts, [(1, 15), (5, 17)]);
     for scale in SCALES {
         let mut ops: BTreeMap<u64, Vec<u64>> = BTreeMap::new();
         for case in planned(scale) {
@@ -476,7 +495,7 @@ fn restarted_runs_crash_after_each_operation_of_the_restore_and_of_the_first_com
         if scale == Scale::Fast {
             assert!(ops.is_empty());
         } else {
-            assert_eq!(ops, BTreeMap::from([(1, (0..15).collect()), (5, (0..19).collect())]), "{scale:?}");
+            assert_eq!(ops, BTreeMap::from([(1, (0..15).collect()), (5, (0..17).collect())]), "{scale:?}");
         }
     }
 }
@@ -1010,7 +1029,7 @@ fn the_counts_the_run_without_faults_fixes_are_those_of_the_planned_cases_at_eve
         plan.retain(|kind, _| !kind.contains("run directory"));
         assert_eq!(plan_gaps(&as_run(&planned(scale)), &plan, group), Vec::<String>::new(), "{scale:?}");
         let ops = short_reference().baseline.log.len() as u64;
-        assert_eq!(plan["short: crash"], if scale == Scale::Fast { ops } else { ops + 15 + 19 });
+        assert_eq!(plan["short: crash"], if scale == Scale::Fast { ops } else { ops + 15 + 17 });
     }
     for (stream, partitions) in stall_streams(Scale::Long) {
         let mut baseline = short_reference().baseline.clone();
@@ -1230,7 +1249,8 @@ fn short_survives_a_crash_after_every_operation_every_tear_and_every_flip_of_the
 #[test]
 fn short_survives_a_crash_after_every_operation_of_the_restore_and_first_commit_of_a_restarted_run() {
     let cases: Vec<Case> = planned(Scale::Release).into_iter().filter(|c| matches!(c.kind, CaseKind::Crash { from: 1.., .. })).collect();
-    assert_eq!(cases.len(), 34);
+    // 6 + 9 calls from epoch 1 and 8 + 9 from the middle one: the restore, and the first commit after it.
+    assert_eq!(cases.len(), 15 + 17);
     for case in &cases {
         let result = run_case(short(), short_reference(), case, HANG_LIMIT);
         assert_eq!(result.failures(), Vec::<String>::new());
