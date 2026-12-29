@@ -1,0 +1,250 @@
+2026-12-29T08:54:22-05:00
+source: e6f8bf7621aee1230ce245f07440a6c3d72255cb, changed files: 1
+86f341c989802a45878fe28cf93c31f1c8ca63fc3164d75b935d4d2461c8623b  /home/julian/Projects/nanocrick-v3-world/target/release/card-year
+rules_version = 3
+late_fee_first = 2000
+late_fee_repeat = 2900
+ingress_sha256 = 0782b09435cc908c9a9f7571a103b73a9d5cfe28f823c048ab1add5edcddc14e
+identity = 46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+
+$ card-year check-stream /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged
+well formed
+(1 lines) exit 0
+
+$ card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+(13 lines) exit 0
+
+$ card-year compare /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged
+epochs compared: 1   (366)
+egress and dead letters are equal over their whole length
+(2 lines) exit 0
+
+$ card-year check /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged
+epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   366 clean, 0 not
+violations 542
+judged     the state at epoch 366, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+failed: V2: epoch 366, slot 49, field posted_balance: expected 115323, found 93853
+failed: V2: epoch 366, slot 50, field posted_balance: expected 385166, found 19559
+failed: V2: epoch 366, slot 51, field posted_balance: expected 650703, found -50677
+failed: V2: epoch 366, slot 52, field posted_balance: expected 513239, found 479298
+failed: V2: epoch 366, slot 53, field posted_balance: expected 146605, found 11934
+failed: V2: epoch 366, slot 54, field posted_balance: expected 249778, found 237440
+failed: V2: epoch 366, slot 55, field posted_balance: expected 149025, found 20253
+failed: V2: epoch 366, slot 56, field posted_balance: expected 122771, found 144791
+failed: V2: epoch 366, slot 57, field posted_balance: expected 380743, found 350314
+failed: V2: epoch 366, slot 58, field posted_balance: expected 111172, found 7557
+failed: V2: epoch 366, slot 59, field posted_balance: expected 454095, found 426751
+failed: V2: epoch 366, slot 60, field posted_balance: expected 421567, found 27587
+failed: V2: epoch 366, slot 61, field posted_balance: expected 391324, found 362009
+failed: V2: epoch 366, slot 62, field posted_balance: expected 499647, found 470222
+failed: V2: epoch 366, slot 63, field posted_balance: expected 453903, found 32512
+failed: V2: epoch 366, slot 64, field posted_balance: expected 319567, found 46641
+failed: V2: epoch 366, slot 65, field posted_balance: expected 143342, found 69729
+failed: V2: epoch 366, slot 66, field posted_balance: expected 501514, found 471691
+failed: V2: epoch 366, slot 67, field posted_balance: expected 93846, found 124446
+failed: V2: epoch 366, slot 68, field posted_balance: expected 512066, found 36182
+failed: V2: epoch 366, slot 69, field posted_balance: expected 375534, found 350164
+failed: V2: epoch 366, slot 70, field posted_balance: expected 98815, found 93973
+failed: V2: epoch 366, slot 71, field posted_balance: expected 169352, found 41857
+failed: V2: epoch 366, slot 72, field posted_balance: expected 171081, found 20849
+failed: V2: epoch 366, slot 73, field posted_balance: expected 78475, found 2649
+failed: V2: epoch 366, slot 74, field posted_balance: expected 148823, found 11356
+failed: V2: epoch 366, slot 75, field posted_balance: expected 568133, found 534943
+failed: V2: epoch 366, slot 76, field posted_balance: expected 168497, found 8553
+failed: V2: epoch 366, slot 77, field posted_balance: expected 542683, found 512826
+failed: V2: epoch 366, slot 78, field posted_balance: expected 213156, found 58134
+failed: V2: epoch 366, slot 79, field posted_balance: expected 193939, found 168439
+failed: V2: epoch 366, slot 80, field posted_balance: expected 505652, found 536652
+failed: V2: epoch 366, slot 81, field posted_balance: expected 191203, found 177731
+failed: V2: epoch 366, slot 82, field posted_balance: expected 93162, found 70518
+failed: V2: epoch 366, slot 83, field posted_balance: expected 332194, found 5951
+failed: V2: epoch 366, slot 84, field posted_balance: expected 76970, found 98570
+failed: V2: epoch 366, slot 85, field posted_balance: expected 407011, found 373406
+failed: V2: epoch 366, slot 86, field posted_balance: expected 174073, found 149713
+failed: V2: epoch 366, slot 87, field posted_balance: expected 345694, found 17834
+failed: V2: epoch 366, slot 88, field posted_balance: expected 693974, found 156767
+(547 lines) exit 1
+
+$ card-year report summary /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+world      recon_breaks:0 ticks_ignored:0
+(6 lines) exit 0
+
+$ card-year report statements /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged
+statement account 0 cycle 0 closed 2028-06-06 due 2028-07-01 previous 0 purchases 0 in 0 postings, new balance 0
+statement account 0 cycle 1 closed 2028-07-06 due 2028-08-01 previous 0 purchases 19301 in 2 postings, new balance 19301
+statement account 0 cycle 2 closed 2028-08-06 due 2028-09-01 previous 19301 purchases 692 in 1 postings, new balance 17493
+statement account 0 cycle 3 closed 2028-09-06 due 2028-10-01 previous 17493 purchases 9947 in 1 postings, new balance 24940
+statement account 0 cycle 4 closed 2028-10-06 due 2028-11-01 previous 24940 purchases 16981 in 3 postings, new balance 41421
+statement account 0 cycle 5 closed 2028-11-06 due 2028-12-01 previous 41421 purchases 0 in 0 postings, new balance 38921
+statement account 0 cycle 6 closed 2028-12-06 due 2029-01-01 previous 38921 purchases 18111 in 2 postings, new balance 54532
+statement account 0 cycle 7 closed 2029-01-06 due 2029-02-01 previous 54532 purchases 43772 in 2 postings, new balance 95804
+statement account 0 cycle 8 closed 2029-02-06 due 2029-03-01 previous 95804 purchases 1292 in 1 postings, new balance 97096
+statement account 0 cycle 9 closed 2029-03-06 due 2029-04-01 previous 97096 purchases 0 in 0 postings, new balance 93626
+statement account 0 cycle 10 closed 2029-04-06 due 2029-05-01 previous 93626 purchases 0 in 0 postings, new balance 91126
+statement account 0 cycle 11 closed 2029-05-06 due 2029-06-01 previous 91126 purchases 5227 in 2 postings, new balance 93853
+statement account 1 cycle 0 closed 2028-06-19 due 2028-07-14 previous 0 purchases 19469 in 2 postings, new balance 19469
+statement account 1 cycle 1 closed 2028-07-19 due 2028-08-14 previous 19469 purchases 17668 in 3 postings, new balance 17668
+statement account 1 cycle 2 closed 2028-08-19 due 2028-09-14 previous 17668 purchases 24945 in 6 postings, new balance 44613
+statement account 1 cycle 3 closed 2028-09-19 due 2028-10-14 previous 44613 purchases 37679 in 4 postings, new balance 64624
+statement account 1 cycle 4 closed 2028-10-19 due 2028-11-14 previous 64624 purchases 52038 in 7 postings, new balance 7425
+statement account 1 cycle 5 closed 2028-11-19 due 2028-12-14 previous 7425 purchases 8901 in 5 postings, new balance 11401
+statement account 1 cycle 6 closed 2028-12-19 due 2029-01-14 previous 11401 purchases 45303 in 6 postings, new balance 59318
+statement account 1 cycle 7 closed 2029-01-19 due 2029-02-14 previous 59318 purchases 16967 in 5 postings, new balance 5566
+statement account 1 cycle 8 closed 2029-02-19 due 2029-03-14 previous 5566 purchases 96481 in 9 postings, new balance 104547
+statement account 1 cycle 9 closed 2029-03-19 due 2029-04-14 previous 104547 purchases 14452 in 5 postings, new balance 8886
+statement account 1 cycle 10 closed 2029-04-19 due 2029-05-14 previous 8886 purchases 22818 in 6 postings, new balance 34204
+statement account 1 cycle 11 closed 2029-05-19 due 2029-06-14 previous 34204 purchases 24287 in 9 postings, new balance 15401
+statement account 2 cycle 0 closed 2028-06-01 due 2028-06-24 previous 0 purchases 0 in 0 postings, new balance 0
+statement account 2 cycle 1 closed 2028-07-01 due 2028-07-24 previous 0 purchases 0 in 0 postings, new balance 0
+statement account 2 cycle 2 closed 2028-08-01 due 2028-08-24 previous 0 purchases 112459 in 9 postings, new balance 112459
+statement account 2 cycle 3 closed 2028-09-01 due 2028-09-24 previous 112459 purchases 37092 in 6 postings, new balance 37092
+statement account 2 cycle 4 closed 2028-10-01 due 2028-10-24 previous 37092 purchases 101926 in 8 postings, new balance 141018
+statement account 2 cycle 5 closed 2028-11-01 due 2028-11-24 previous 141018 purchases 124326 in 7 postings, new balance 87234
+statement account 2 cycle 6 closed 2028-12-01 due 2028-12-24 previous 87234 purchases 14154 in 6 postings, new balance 14154
+statement account 2 cycle 7 closed 2029-01-01 due 2029-01-24 previous 14154 purchases 85879 in 13 postings, new balance 88379
+statement account 2 cycle 8 closed 2029-02-01 due 2029-02-24 previous 88379 purchases 32666 in 4 postings, new balance 32666
+statement account 2 cycle 9 closed 2029-03-01 due 2029-03-24 previous 32666 purchases 21755 in 6 postings, new balance 21755
+statement account 2 cycle 10 closed 2029-04-01 due 2029-04-24 previous 21755 purchases 70955 in 15 postings, new balance 70955
+statement account 2 cycle 11 closed 2029-05-01 due 2029-05-24 previous 70955 purchases 29213 in 6 postings, new balance 102668
+statement account 3 cycle 0 closed 2028-06-17 due 2028-07-12 previous 0 purchases 149502 in 8 postings, new balance 149502
+statement account 3 cycle 1 closed 2028-07-17 due 2028-08-12 previous 149502 purchases 19153 in 2 postings, new balance 166155
+statement account 3 cycle 2 closed 2028-08-17 due 2028-09-12 previous 166155 purchases 33289 in 4 postings, new balance 196944
+statement account 3 cycle 3 closed 2028-09-17 due 2028-10-12 previous 196944 purchases 21560 in 5 postings, new balance 216004
+statement account 3 cycle 4 closed 2028-10-17 due 2028-11-12 previous 216004 purchases 43579 in 9 postings, new balance 257083
+statement account 3 cycle 5 closed 2028-11-17 due 2028-12-12 previous 257083 purchases 21407 in 4 postings, new balance 275920
+statement account 3 cycle 6 closed 2028-12-17 due 2029-01-12 previous 275920 purchases 24314 in 6 postings, new balance 297475
+statement account 3 cycle 7 closed 2029-01-17 due 2029-02-12 previous 297475 purchases 38712 in 8 postings, new balance 338187
+statement account 3 cycle 8 closed 2029-02-17 due 2029-03-12 previous 338187 purchases 36209 in 3 postings, new balance 366041
+(576 lines) exit 0
+
+## the same stream without the two fee lines, identity made again
+$ card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-lack
+card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-lack/ingress.manifest: not a manifest of the card year: "statements_per_account = 12\n" stands where the line late_fee_first belongs
+exit 65
+$ card-year compare /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-lack
+card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-lack/ingress.manifest: not a manifest of the card year: "statements_per_account = 12\n" stands where the line late_fee_first belongs
+exit 65
+$ card-year check /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-lack
+card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-lack/ingress.manifest: not a manifest of the card year: "statements_per_account = 12\n" stands where the line late_fee_first belongs
+exit 65
+## the lines of version 1 and 2
+short: card-year run --dir D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/short/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+short: card-year compare D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/short/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+short: card-year check D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/short/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+short: card-year report summary D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/short/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+short: card-year check-stream D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/short/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+payments: card-year run --dir D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/payments/ingress.manifest: not a manifest of the card year: "statements_per_account = 3\n" stands where the line late_fee_first belongs
+payments: card-year compare D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/payments/ingress.manifest: not a manifest of the card year: "statements_per_account = 3\n" stands where the line late_fee_first belongs
+payments: card-year check D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/payments/ingress.manifest: not a manifest of the card year: "statements_per_account = 3\n" stands where the line late_fee_first belongs
+payments: card-year report summary D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/payments/ingress.manifest: not a manifest of the card year: "statements_per_account = 3\n" stands where the line late_fee_first belongs
+payments: card-year check-stream D -> exit 65 |  | card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/b104-merged/payments/ingress.manifest: not a manifest of the card year: "statements_per_account = 3\n" stands where the line late_fee_first belongs
+2026-12-29T08:54:28-05:00
+
+## more of version 3; 2026-12-29T08:54:28-05:00
+$ card-year mutate --from /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-mut --mutation payment_numbers_exchanged:3 --mutation late_nothing:1 --mutation-seed 0000000000000001
+card-year: unknown mutation kind "late_nothing"
+…
+card-year: unknown mutation kind "late_nothing"
+exit 64
+
+$ card-year mutate --from /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-mut --mutation payment_numbers_exchanged:3 --mutation unknown_kind:2 --mutation-seed 0000000000000001
+directory  /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-mut
+identity   99319ce3027d896f7edc3f9182d61352e6856b1b34eb0ddb36f8f3578d7bedbe
+stream     7301 records, 934528 bytes
+…
+directory  /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-mut
+identity   99319ce3027d896f7edc3f9182d61352e6856b1b34eb0ddb36f8f3578d7bedbe
+stream     7301 records, 934528 bytes
+exit 0
+
+kind = mutated
+rules_version = 3
+late_fee_first = 2000
+late_fee_repeat = 2900
+$ card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-mut
+identity   99319ce3027d896f7edc3f9182d61352e6856b1b34eb0ddb36f8f3578d7bedbe
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2024 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:1
+…
+dlq        2 records  00e1d6e2ae7374219fbac633ec31c86bba72066457973bc9e941e7a7a700db09  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:2
+export     epoch 366, 446464 bytes  df87211bd21af2b6cdbf3691391a7b661e9b639d40f25e52a3e58b8596f7f2b8
+digest     9698dccee64d60e069af975325439b8e392415eef35071123bc282c0ccec69a3
+exit 0
+
+$ card-year compare /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-mut
+epochs compared: 1   (366)
+egress and dead letters are equal over their whole length
+…
+epochs compared: 1   (366)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged --fresh --check-invariants
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+…
+failed: V4: epoch 366, slot 94, field posted_balance: expected 416095, found 411982
+failed: V4: epoch 366, slot 95, field posted_balance: expected 405928, found 402096
+failed: V4: epoch 366, slot 96, field posted_balance: expected 60383, found 57883
+exit 1
+
+$ card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged --fresh --kill-seed 7
+card-year: run: a kill run excludes --fresh
+…
+card-year: run: a kill run excludes --fresh
+exit 64
+
+$ card-year compare /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-merged --epochs all
+epochs compared: 366   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 4
+egress and dead letters are equal over their whole length
+…
+epochs compared: 366   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 4
+egress and dead letters are equal over their whole length
+exit 0
+
+$ card-year generate --world fees --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/no1
+card-year: --world: "fees" is not slice, year or payments
+…
+card-year: --world: "fees" is not slice, year or payments
+exit 64
+
+$ card-year generate --rules-version 3 --dir /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/no2
+card-year: --rules-version: "3" is neither 1 nor 2
+…
+card-year: --rules-version: "3" is neither 1 nor 2
+exit 64
+
+2026-12-29T08:54:49-05:00
+
+## a directory with a finished run, one amount of its manifest changed, identity made again; 2026-12-29T09:46:59-05:00
+first run: exit 0
+$ s/^late_fee_first = 2000$/late_fee_first = 2001/; card-year run
+card-year: CARD-E-IMAGE-FOREIGN: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-foreign/sp.a belongs to another run: its run tag is 0x79b1c4c27139e146, this run's 0x1045d4bf63476078
+exit 65
+$ s/^late_fee_repeat = 2900$/late_fee_repeat = 2901/; card-year run
+card-year: CARD-E-IMAGE-FOREIGN: /tmp/claude-1000/s/932045526554/scratchpad/l3c.dI3G/fees-foreign/sp.a belongs to another run: its run tag is 0x79b1c4c27139e146, this run's 0x2cd2c388a8792a5e
+exit 65
+2026-12-29T09:46:59-05:00

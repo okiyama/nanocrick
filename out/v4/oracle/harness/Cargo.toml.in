@@ -1,0 +1,15 @@
+[package]
+name = "oracle-bytes"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+base = { path = "../base", package = "nc-gym-card-oracle-base" }
+new = { path = "../new", package = "nc-gym-card-oracle-new" }
+
+[profile.release]
+debug-assertions = true
+overflow-checks = true
+
+[workspace]

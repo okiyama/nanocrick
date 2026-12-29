@@ -1,0 +1,94 @@
+# the reader's and validate's refusals at version 3 only and at version 2 only; 2026-12-29T09:49:13-05:00
+## no plant
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 16.08s
+
+## 004-range-2
+-        within("limit_step", self.limit_step, 1..=MAX_AMOUNT)?;
++        if !(self.rules.version() == 2) { within("limit_step", self.limit_step, 1..=MAX_AMOUNT)?; }
+test a_parameter_outside_its_accepted_values_is_exit_64_and_named ... FAILED
+test a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65 ... FAILED
+test result: FAILED. 113 passed; 2 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.97s
+thread 'a_parameter_outside_its_accepted_values_is_exit_64_and_named' (4008596) panicked at gym/card-year/tests/world-params.rs:507:27:
+case 27 at version 2, ["limit_step"]: ()
+thread 'a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65' (4008578) panicked at gym/card-year/tests/world-params.rs:799:23:
+["limit_step"] at version 2: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour:
+
+## 004-range-3
+-        within("limit_step", self.limit_step, 1..=MAX_AMOUNT)?;
++        if !(self.rules.version() == 3) { within("limit_step", self.limit_step, 1..=MAX_AMOUNT)?; }
+test a_parameter_outside_its_accepted_values_is_exit_64_and_named ... FAILED
+test a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65 ... FAILED
+test result: FAILED. 113 passed; 2 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.77s
+thread 'a_parameter_outside_its_accepted_values_is_exit_64_and_named' (4008816) panicked at gym/card-year/tests/world-params.rs:507:27:
+case 27 at version 3, ["limit_step"]: ()
+thread 'a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65' (4008798) panicked at gym/card-year/tests/world-params.rs:799:23:
+["limit_step"] at version 3: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour:
+
+## 097-canon-2
+-        if manifest.lines_before_identity().as_bytes() != stated {
++        if manifest.lines_before_identity().as_bytes() != stated && !(rules_version == 2) {
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.64s
+
+## 097-canon-3
+-        if manifest.lines_before_identity().as_bytes() != stated {
++        if manifest.lines_before_identity().as_bytes() != stated && !(rules_version == 3) {
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 15.27s
+
+## 097-rest-2
+-        if let Some(line) = lines.rest.next() {
++        if let Some(line) = lines.rest.next().filter(|_| !(rules_version == 2)) {
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.97s
+
+## 097-rest-3
+-        if let Some(line) = lines.rest.next() {
++        if let Some(line) = lines.rest.next().filter(|_| !(rules_version == 3)) {
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.80s
+
+## 217-count-2
+-                Some((kind.to_owned(), decimal(count).filter(|n| *n >= 1)?))
++                Some((kind.to_owned(), decimal(count).filter(|n| *n >= 1 || rules_version == 2)?))
+test a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65 ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.18s
+thread 'a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65' (4009957) panicked at gym/card-year/tests/world-params.rs:799:23:
+a count of 0 without its application at version 2: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, P
+
+## 217-count-3
+-                Some((kind.to_owned(), decimal(count).filter(|n| *n >= 1)?))
++                Some((kind.to_owned(), decimal(count).filter(|n| *n >= 1 || rules_version == 3)?))
+test a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65 ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.06s
+thread 'a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65' (4010180) panicked at gym/card-year/tests/world-params.rs:799:23:
+a count of 0 without its application at version 3: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, P
+
+## 218-label-2
+-                    label: lines.read("edit", |v| is_edit_label(v).then(|| v.to_owned()))?,
++                    label: lines.read("edit", |v| (is_edit_label(v) || rules_version == 2).then(|| v.to_owned()))?,
+test a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65 ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.80s
+thread 'a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65' (4010397) panicked at gym/card-year/tests/world-params.rs:799:23:
+label "" at version 2: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part,
+
+## 218-label-3
+-                    label: lines.read("edit", |v| is_edit_label(v).then(|| v.to_owned()))?,
++                    label: lines.read("edit", |v| (is_edit_label(v) || rules_version == 3).then(|| v.to_owned()))?,
+test a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65 ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 15.03s
+thread 'a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65' (4010630) panicked at gym/card-year/tests/world-params.rs:799:23:
+label "" at version 3: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part,
+
+## 313-reader-2
+-        params.validate_settings().map_err(|e| refusal(e.message))?;
++        params.validate_settings().or_else(|e| if params.rules.version() == 2 && e.message.contains("limit_step") { Ok(()) } else { Err(refusal(e.message)) })?;
+test a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65 ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.45s
+thread 'a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65' (4010852) panicked at gym/card-year/tests/world-params.rs:799:23:
+["limit_step"] at version 2: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour:
+
+## 313-reader-3
+-        params.validate_settings().map_err(|e| refusal(e.message))?;
++        params.validate_settings().or_else(|e| if params.rules.version() == 3 && e.message.contains("limit_step") { Ok(()) } else { Err(refusal(e.message)) })?;
+test a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65 ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 15.06s
+thread 'a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65' (4011076) panicked at gym/card-year/tests/world-params.rs:799:23:
+["limit_step"] at version 3: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour:
+2026-12-29T09:52:26-05:00

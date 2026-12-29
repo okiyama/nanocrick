@@ -1,0 +1,1015 @@
+start Tue Dec 29 09:46:59 AM EST 2026
+== approval_life
+
+running 39 tests
+test l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after ... FAILED
+test at_version_4_every_other_parameter_is_judged_as_at_version_3 ... FAILED
+test l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step ... FAILED
+test at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name ... FAILED
+test l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 ... FAILED
+test l13_a_record_leg_a_window_late_starts_the_term_late ... FAILED
+test l14_a_declined_request_does_not_expire ... FAILED
+test l15_a_decision_without_its_record_leg_does_not_expire ... FAILED
+test l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it ... FAILED
+test l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step ... FAILED
+test l18_a_term_spans_the_29th_of_february ... FAILED
+test l19_a_term_spans_the_end_of_the_year ... FAILED
+test l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... FAILED
+test l20_the_shortest_term_is_one_day ... FAILED
+test l22_the_term_is_counted_on_truncated_seconds ... FAILED
+test l23_the_term_runs_from_a_late_confirming_step ... FAILED
+test l24_the_tick_at_the_end_of_the_range_expires ... FAILED
+test l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day ... FAILED
+test l26_two_terms_of_one_account_end_on_their_own_days ... FAILED
+test l27_a_late_clearing_above_the_limit_is_posted_in_full ... FAILED
+test l28_an_expiry_and_a_late_fee_come_in_one_step ... FAILED
+test l29_the_longest_term_outlasts_a_short_run ... FAILED
+test l29_ends_after_every_record_with_the_table_of_l21 ... FAILED
+test l2_confirmed_at_midnight_it_ends_exactly_seven_days_later ... FAILED
+test l30_the_longest_term_ends_with_the_longest_range ... FAILED
+test l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second ... FAILED
+test l32_the_later_request_number_ends_first ... FAILED
+test l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer ... FAILED
+test l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... FAILED
+test l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... FAILED
+test l6_a_second_clearing_after_the_day_boundary_does_nothing ... FAILED
+test l7_a_late_clearing_above_the_approved_amount_has_both_flags ... FAILED
+test l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is ... FAILED
+test l9_a_step_after_missing_ticks_posts_the_clearing_first ... FAILED
+test version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table ... FAILED
+test x1_version_4_knows_no_new_record ... FAILED
+test x2_run_parameters_at_their_bounds ... FAILED
+test l21_at_version_3_the_hold_stays ... ok
+test at_versions_1_to_3_the_term_changes_nothing_whatever_it_holds ... ok
+
+failures:
+
+---- l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after stdout ----
+
+thread 'l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after' (3992661) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- at_version_4_every_other_parameter_is_judged_as_at_version_3 stdout ----
+
+thread 'at_version_4_every_other_parameter_is_judged_as_at_version_3' (3992658) panicked at gym/card-year/oracle/tests/approval_life.rs:1562:5:
+assertion `left == right` failed
+  left: ["rules_version"]
+ right: ["A"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step stdout ----
+
+thread 'l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step' (3992660) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name stdout ----
+
+thread 'at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name' (3992657) panicked at gym/card-year/oracle/tests/approval_life.rs:1546:13:
+assertion `left == right` failed: 0
+  left: ["rules_version"]
+ right: ["HOLD_DAYS"]
+
+---- l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 stdout ----
+
+thread 'l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0' (3992662) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l13_a_record_leg_a_window_late_starts_the_term_late stdout ----
+
+thread 'l13_a_record_leg_a_window_late_starts_the_term_late' (3992663) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l14_a_declined_request_does_not_expire stdout ----
+
+thread 'l14_a_declined_request_does_not_expire' (3992664) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l15_a_decision_without_its_record_leg_does_not_expire stdout ----
+
+thread 'l15_a_decision_without_its_record_leg_does_not_expire' (3992665) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it stdout ----
+
+thread 'l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it' (3992667) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step stdout ----
+
+thread 'l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step' (3992666) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l18_a_term_spans_the_29th_of_february stdout ----
+
+thread 'l18_a_term_spans_the_29th_of_february' (3992668) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l19_a_term_spans_the_end_of_the_year stdout ----
+
+thread 'l19_a_term_spans_the_end_of_the_year' (3992669) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term stdout ----
+
+thread 'l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term' (3992670) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l20_the_shortest_term_is_one_day stdout ----
+
+thread 'l20_the_shortest_term_is_one_day' (3992671) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l22_the_term_is_counted_on_truncated_seconds stdout ----
+
+thread 'l22_the_term_is_counted_on_truncated_seconds' (3992673) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l23_the_term_runs_from_a_late_confirming_step stdout ----
+
+thread 'l23_the_term_runs_from_a_late_confirming_step' (3992674) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l24_the_tick_at_the_end_of_the_range_expires stdout ----
+
+thread 'l24_the_tick_at_the_end_of_the_range_expires' (3992675) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day stdout ----
+
+thread 'l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day' (3992676) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l26_two_terms_of_one_account_end_on_their_own_days stdout ----
+
+thread 'l26_two_terms_of_one_account_end_on_their_own_days' (3992677) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l27_a_late_clearing_above_the_limit_is_posted_in_full stdout ----
+
+thread 'l27_a_late_clearing_above_the_limit_is_posted_in_full' (3992678) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l28_an_expiry_and_a_late_fee_come_in_one_step stdout ----
+
+thread 'l28_an_expiry_and_a_late_fee_come_in_one_step' (3992679) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l29_the_longest_term_outlasts_a_short_run stdout ----
+
+thread 'l29_the_longest_term_outlasts_a_short_run' (3992681) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l29_ends_after_every_record_with_the_table_of_l21 stdout ----
+
+thread 'l29_ends_after_every_record_with_the_table_of_l21' (3992680) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l2_confirmed_at_midnight_it_ends_exactly_seven_days_later stdout ----
+
+thread 'l2_confirmed_at_midnight_it_ends_exactly_seven_days_later' (3992682) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l30_the_longest_term_ends_with_the_longest_range stdout ----
+
+thread 'l30_the_longest_term_ends_with_the_longest_range' (3992683) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second stdout ----
+
+thread 'l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second' (3992684) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l32_the_later_request_number_ends_first stdout ----
+
+thread 'l32_the_later_request_number_ends_first' (3992685) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer stdout ----
+
+thread 'l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer' (3992686) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time stdout ----
+
+thread 'l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time' (3992687) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked stdout ----
+
+thread 'l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked' (3992688) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l6_a_second_clearing_after_the_day_boundary_does_nothing stdout ----
+
+thread 'l6_a_second_clearing_after_the_day_boundary_does_nothing' (3992689) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l7_a_late_clearing_above_the_approved_amount_has_both_flags stdout ----
+
+thread 'l7_a_late_clearing_above_the_approved_amount_has_both_flags' (3992690) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is stdout ----
+
+thread 'l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is' (3992691) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- l9_a_step_after_missing_ticks_posts_the_clearing_first stdout ----
+
+thread 'l9_a_step_after_missing_ticks_posts_the_clearing_first' (3992692) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table stdout ----
+
+thread 'version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table' (3992693) panicked at gym/card-year/oracle/tests/approval_life.rs:1521:9:
+assertion failed: Model::new(&params(&EXAMPLE, 4, hold_days)).is_ok()
+
+---- x1_version_4_knows_no_new_record stdout ----
+
+thread 'x1_version_4_knows_no_new_record' (3992694) panicked at gym/card-year/oracle/tests/approval_life.rs:38:58:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- x2_run_parameters_at_their_bounds stdout ----
+
+thread 'x2_run_parameters_at_their_bounds' (3992695) panicked at gym/card-year/oracle/tests/approval_life.rs:1511:27:
+assertion `left == right` failed: Params { accounts: 2, start_day: 21184, days: 31, approvals: 4, issuers: 4, rules_version: 4, run_tag: 18369338455114121220, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 0 }
+  left: ["rules_version"]
+ right: ["HOLD_DAYS"]
+
+
+failures:
+    at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name
+    at_version_4_every_other_parameter_is_judged_as_at_version_3
+    l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    l13_a_record_leg_a_window_late_starts_the_term_late
+    l14_a_declined_request_does_not_expire
+    l15_a_decision_without_its_record_leg_does_not_expire
+    l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    l18_a_term_spans_the_29th_of_february
+    l19_a_term_spans_the_end_of_the_year
+    l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    l20_the_shortest_term_is_one_day
+    l22_the_term_is_counted_on_truncated_seconds
+    l23_the_term_runs_from_a_late_confirming_step
+    l24_the_tick_at_the_end_of_the_range_expires
+    l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    l26_two_terms_of_one_account_end_on_their_own_days
+    l27_a_late_clearing_above_the_limit_is_posted_in_full
+    l28_an_expiry_and_a_late_fee_come_in_one_step
+    l29_ends_after_every_record_with_the_table_of_l21
+    l29_the_longest_term_outlasts_a_short_run
+    l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    l30_the_longest_term_ends_with_the_longest_range
+    l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    l32_the_later_request_number_ends_first
+    l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time
+    l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    l6_a_second_clearing_after_the_day_boundary_does_nothing
+    l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is
+    l9_a_step_after_missing_ticks_posts_the_clearing_first
+    version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table
+    x1_version_4_knows_no_new_record
+    x2_run_parameters_at_their_bounds
+
+test result: FAILED. 2 passed; 37 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.33s
+
+exit 101
+== approval_life_streams
+
+running 4 tests
+test every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+test no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry ... FAILED
+test until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3 ... FAILED
+test a_damaged_table_violates_the_invariant_that_speaks_of_the_damage ... ok
+
+failures:
+
+---- every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (3992734) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:47:6:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry stdout ----
+
+thread 'no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry' (3992735) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:47:6:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3 stdout ----
+
+thread 'until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3' (3992736) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:47:6:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+
+failures:
+    every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 101
+== intake
+
+running 28 tests
+test a_parameter_outside_its_range_is_refused_with_a_message_that_names_it_and_no_other ... ok
+test a_table_of_more_than_two_to_the_32_minus_one_slots_is_refused_also_when_its_size_wraps ... ok
+test a_dead_lettered_end_of_stream_does_not_end_the_stream ... ok
+test after_an_accepted_end_of_stream_no_record_of_any_kind_has_an_outcome_or_changes_a_slot ... ok
+test a_checkpoint_is_accepted_exactly_when_its_epoch_is_above_that_of_the_last_accepted_one ... ok
+test an_account_has_one_statement_slot_for_every_calendar_month_the_range_touches ... ok
+test a_record_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next ... ok
+test a_data_record_without_a_crc_fails_the_application_check_but_only_after_every_host_check ... ok
+test a_leg_at_the_edge_of_every_range_is_accepted_and_its_carried_fields_are_never_judged ... ok
+test of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named ... ok
+test a_slot_past_the_end_of_the_table_is_dead_lettered_with_reason_8_and_the_last_slot_is_not ... ok
+test the_interface_has_the_types_of_the_proof_design_and_a_new_model_is_the_state_before_the_first_record ... ok
+test a_checkpoint_or_end_of_stream_is_accepted_at_any_time_and_without_a_crc_and_changes_no_slot ... ok
+test the_oracle_package_depends_on_no_crate_at_all ... ok
+test a_time_kind_or_amount_out_of_range_is_dead_lettered_with_reason_11_for_every_kind_of_leg ... ok
+test the_oracle_package_includes_no_source_file_from_outside_its_own_directory ... ok
+test the_record_crc_gives_both_known_answers_and_depends_on_every_byte_but_its_own_four ... ok
+test a_leg_with_a_payload_byte_beyond_its_five_fields_is_dead_lettered ... ok
+test an_opening_with_a_cycle_day_outside_1_to_28_or_a_further_payload_byte_is_dead_lettered ... ok
+test a_reserved_flag_bit_or_a_used_dead_letter_field_or_scratch_byte_is_dead_lettered_with_reason_5 ... ok
+test every_status_that_is_neither_data_nor_control_is_dead_lettered_with_its_own_reason ... ok
+test the_outcomes_of_a_mixed_stream_give_exactly_the_expected_output_records_in_stream_order ... ok
+test the_known_answer_record_is_read_from_its_printed_bytes_and_approved_into_slot_42 ... ok
+test parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size ... ok
+test a_record_whose_crc_does_not_match_is_dead_lettered_with_reason_4_wherever_the_damage_is ... ok
+test a_control_record_with_any_field_that_must_be_zero_in_use_is_dead_lettered_with_reason_10 ... ok
+test every_layout_but_the_card_years_is_dead_lettered_as_unknown_or_as_another_programs ... ok
+test of_every_combination_of_slots_only_the_well_addressed_ones_are_accepted ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+
+exit 0
+== intake_legs
+
+running 14 tests
+test an_account_that_opens_after_its_first_requests_keeps_their_declines_in_the_log ... ok
+test the_first_opening_writes_status_cycle_day_limit_and_open_to_buy_and_a_second_writes_nothing ... ok
+test requests_out_of_order_take_their_own_log_entry_and_those_past_the_sixteenth_none ... ok
+test a_decision_is_the_same_whether_its_record_leg_came_before_or_after_or_never ... ok
+test the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step ... ok
+test record_and_clearing_legs_in_either_order_repeated_or_orphaned_each_count_once ... ok
+test a_request_that_fails_several_tests_gets_the_code_of_the_first ... ok
+test a_stored_second_counts_whole_seconds_from_the_day_before_the_range ... ok
+test merchant_and_category_are_stored_as_carried_by_the_record_leg_and_its_issuer_is_ignored ... ok
+test another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second ... ok
+test two_models_that_differ_only_in_run_tag_give_the_same_outcomes_and_slots ... ok
+test every_approval_slot_id_names_its_account_and_request_number ... ok
+test in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses ... ok
+test an_account_answers_only_to_the_issuer_one_plus_a_mod_i_and_only_when_it_is_open ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+exit 0
+== intake_with_settlement
+
+running 9 tests
+test a_second_statement_shows_every_field_with_a_value_of_its_own ... ok
+test cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots ... ok
+test an_account_that_opens_with_postings_can_spend_only_what_they_leave_of_its_limit ... ok
+test the_worked_example_holds_its_log_in_the_window_that_the_tick_at_ten_ends ... ok
+test every_accepted_tick_reaches_settlement_effective_or_not_and_a_dead_lettered_one_does_not ... ok
+test an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount ... ok
+test the_worked_example_gives_every_slot_it_names_at_every_step_it_shows ... ok
+test a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks ... ok
+test a_run_tag_reaches_only_the_first_eight_bytes_of_the_world_slot_and_a_tick_number_none ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0
+== invariants
+
+running 4 tests
+test every_barrier_of_pseudo_random_years_at_version_4_holds_v19_to_v25 ... FAILED
+test a_damaged_table_violates_the_invariant_that_speaks_of_the_damage ... ok
+test every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23 ... ok
+test every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 ... ok
+
+failures:
+
+---- every_barrier_of_pseudo_random_years_at_version_4_holds_v19_to_v25 stdout ----
+
+thread 'every_barrier_of_pseudo_random_years_at_version_4_holds_v19_to_v25' (3992808) panicked at gym/card-year/oracle/tests/invariants.rs:233:6:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_barrier_of_pseudo_random_years_at_version_4_holds_v19_to_v25
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+
+exit 101
+== late_fee
+
+running 30 tests
+test f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee ... FAILED
+test f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts ... FAILED
+test f10_a_due_day_at_the_end_of_february_brings_its_fee_on_the_next_day_of_the_calendar ... FAILED
+test f11_the_look_back_crosses_the_end_of_the_year_and_the_total_to_date_does_not ... FAILED
+test at_version_3_every_other_parameter_is_judged_as_at_version_2 ... ok
+test f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing ... FAILED
+test at_version_3_an_amount_above_65_535_is_refused_by_name ... ok
+test f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it ... FAILED
+test f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it ... FAILED
+test f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee ... FAILED
+test f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone ... FAILED
+test f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one ... FAILED
+test f19_the_year_of_a_fee_is_that_of_the_closing_day_and_not_of_the_due_day ... FAILED
+test f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0 ... FAILED
+test f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat ... FAILED
+test f3_the_first_fee_again_in_the_seventh_cycle ... FAILED
+test f2_a_repeat_fee_six_cycles_after_the_first_and_again_after_the_repeat_fee ... FAILED
+test f4_and_f5_the_first_and_the_repeat_fee_are_capped_by_the_minimum_payment_that_was_missed ... FAILED
+test f6_an_account_one_cent_short_is_charged_up_to_the_whole_minimum ... FAILED
+test f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee ... FAILED
+test the_pseudo_random_generator_gives_the_published_values ... ok
+test f8_and_f9_the_end_of_the_due_day_is_the_cut_off_to_the_second ... FAILED
+test f7_a_statement_that_asks_for_nothing_brings_no_fee ... FAILED
+test a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... ok
+test at_version_3_the_last_statement_asks_for_the_late_fee_as_well ... ok
+test at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero ... ok
+test at_versions_1_and_2_the_two_amounts_change_nothing_whatever_they_hold ... ok
+test while_every_minimum_is_met_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years ... ok
+test with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years ... ok
+test version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order ... ok
+
+failures:
+
+---- f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee stdout ----
+
+thread 'f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee' (3992831) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts stdout ----
+
+thread 'f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts' (3992834) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f10_a_due_day_at_the_end_of_february_brings_its_fee_on_the_next_day_of_the_calendar stdout ----
+
+thread 'f10_a_due_day_at_the_end_of_february_brings_its_fee_on_the_next_day_of_the_calendar' (3992832) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f11_the_look_back_crosses_the_end_of_the_year_and_the_total_to_date_does_not stdout ----
+
+thread 'f11_the_look_back_crosses_the_end_of_the_year_and_the_total_to_date_does_not' (3992833) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing stdout ----
+
+thread 'f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing' (3992835) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it stdout ----
+
+thread 'f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it' (3992838) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it stdout ----
+
+thread 'f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it' (3992837) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee stdout ----
+
+thread 'f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee' (3992840) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone stdout ----
+
+thread 'f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone' (3992839) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one stdout ----
+
+thread 'f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one' (3992842) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f19_the_year_of_a_fee_is_that_of_the_closing_day_and_not_of_the_due_day stdout ----
+
+thread 'f19_the_year_of_a_fee_is_that_of_the_closing_day_and_not_of_the_due_day' (3992841) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0 stdout ----
+
+thread 'f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0' (3992844) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat stdout ----
+
+thread 'f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat' (3992843) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f3_the_first_fee_again_in_the_seventh_cycle stdout ----
+
+thread 'f3_the_first_fee_again_in_the_seventh_cycle' (3992846) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f2_a_repeat_fee_six_cycles_after_the_first_and_again_after_the_repeat_fee stdout ----
+
+thread 'f2_a_repeat_fee_six_cycles_after_the_first_and_again_after_the_repeat_fee' (3992845) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f4_and_f5_the_first_and_the_repeat_fee_are_capped_by_the_minimum_payment_that_was_missed stdout ----
+
+thread 'f4_and_f5_the_first_and_the_repeat_fee_are_capped_by_the_minimum_payment_that_was_missed' (3992847) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f6_an_account_one_cent_short_is_charged_up_to_the_whole_minimum stdout ----
+
+thread 'f6_an_account_one_cent_short_is_charged_up_to_the_whole_minimum' (3992848) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee stdout ----
+
+thread 'f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee' (3992836) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f8_and_f9_the_end_of_the_due_day_is_the_cut_off_to_the_second stdout ----
+
+thread 'f8_and_f9_the_end_of_the_due_day_is_the_cut_off_to_the_second' (3992850) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- f7_a_statement_that_asks_for_nothing_brings_no_fee stdout ----
+
+thread 'f7_a_statement_that_asks_for_nothing_brings_no_fee' (3992849) panicked at gym/card-year/oracle/tests/late_fee.rs:52:53:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+
+failures:
+    f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee
+    f10_a_due_day_at_the_end_of_february_brings_its_fee_on_the_next_day_of_the_calendar
+    f11_the_look_back_crosses_the_end_of_the_year_and_the_total_to_date_does_not
+    f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts
+    f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing
+    f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee
+    f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it
+    f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it
+    f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone
+    f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee
+    f19_the_year_of_a_fee_is_that_of_the_closing_day_and_not_of_the_due_day
+    f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one
+    f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat
+    f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0
+    f2_a_repeat_fee_six_cycles_after_the_first_and_again_after_the_repeat_fee
+    f3_the_first_fee_again_in_the_seventh_cycle
+    f4_and_f5_the_first_and_the_repeat_fee_are_capped_by_the_minimum_payment_that_was_missed
+    f6_an_account_one_cent_short_is_charged_up_to_the_whole_minimum
+    f7_a_statement_that_asks_for_nothing_brings_no_fee
+    f8_and_f9_the_end_of_the_due_day_is_the_cut_off_to_the_second
+
+test result: FAILED. 10 passed; 20 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+exit 101
+== nc_gym_card_oracle
+
+running 109 tests
+test settle::tests::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other ... ok
+test settle::tests::a_statement_is_cut_for_an_open_account_with_nothing_on_it ... ok
+test settle::tests::a_recorded_and_approved_request_becomes_open_and_holds_its_whole_amount ... ok
+test settle::tests::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle ... ok
+test settle::tests::a_response_is_written_whatever_the_legs_and_the_state_and_does_not_count_as_settling ... ok
+test settle::tests::a_break_is_counted_once_for_each_account_whose_provisional_holds_differ_from_its_recorded_requests ... ok
+test settle::tests::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... ok
+test settle::tests::a_request_without_its_record_or_without_a_response_stays_pending ... ok
+test settle::tests::a_step_settles_a_leg_whatever_time_is_stored_for_it ... ok
+test settle::tests::a_tick_in_the_range_and_after_the_last_one_is_effective_and_counts_as_a_settled_window ... ok
+test settle::tests::a_step_changes_no_byte_outside_the_fields_that_settlement_owns ... ok
+test settle::tests::a_window_close_empties_the_log_and_the_provisional_holds_of_every_account_and_moves_its_base ... ok
+test settle::tests::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all ... ok
+test settle::tests::a_clearing_of_a_pending_request_is_posted_as_cleared_without_approval ... ok
+test settle::tests::an_account_that_has_cut_all_its_statements_closes_no_further_cycle ... ok
+test settle::tests::an_account_with_nothing_to_settle_keeps_its_ledger_while_its_neighbours_settle ... ok
+test settle::tests::a_range_that_cuts_two_months_closes_each_account_once_and_leaves_its_second_statement_empty ... ok
+test settle::tests::an_ignored_tick_leaves_the_window_open_for_the_next_effective_one ... ok
+test settle::tests::a_tick_outside_the_range_or_not_after_the_last_one_changes_only_the_tag_and_the_count_of_ignored_ticks ... ok
+test settle::tests::approval_life::a_hold_from_after_the_step_does_not_end ... ok
+test settle::tests::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step ... ok
+test settle::tests::approval_life::a_response_that_arrives_alone_leaves_settled_s ... ok
+test settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired ... FAILED
+test settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day ... FAILED
+test settle::tests::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing ... ok
+test settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once ... FAILED
+test settle::tests::approval_life::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes ... ok
+test settle::tests::a_window_close_gives_each_request_its_log_entry_or_fifteen_and_leaves_the_others_alone ... ok
+test settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others ... FAILED
+test settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names ... FAILED
+test settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step ... FAILED
+test settle::tests::each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger ... ok
+test settle::tests::approval_life::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes ... ok
+test settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range ... FAILED
+test settle::tests::approval_life::below_version_4_no_hold_ends_whatever_the_term_says ... ok
+test settle::tests::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice ... ok
+test settle::tests::a_clearing_of_a_declined_request_is_posted_and_flagged_and_the_request_stays_declined ... ok
+test settle::tests::every_accepted_tick_writes_the_run_tag_over_whatever_is_there ... ok
+test settle::tests::every_kind_of_slot_is_found_at_its_literal_id ... ok
+test settle::tests::late_fee::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all ... ok
+test settle::tests::late_fee::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none ... ok
+test settle::tests::late_fee::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns ... ok
+test settle::tests::late_fee::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes ... ok
+test settle::tests::late_fee::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid ... ok
+test settle::tests::late_fee::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought ... ok
+test settle::tests::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time ... ok
+test settle::tests::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy ... ok
+test settle::tests::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day ... ok
+test settle::tests::overtaken::a_step_with_nothing_to_do_leaves_a_ledger_slot_that_has_owed_numbers ... ok
+test settle::tests::overtaken::owed_numbers_are_no_money_to_a_due_test_or_a_statement ... ok
+test settle::tests::late_fee::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else ... ok
+test settle::tests::payments::a_mark_stays_until_the_next_cycle_close_also_when_the_account_pays_and_is_then_on_the_statement ... ok
+test settle::tests::payments::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes ... ok
+test settle::tests::payments::a_payment_just_before_or_just_after_the_step_of_the_due_day_changes_the_mark_and_nothing_else ... ok
+test settle::tests::payments::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns ... ok
+test settle::tests::payments::a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone ... ok
+test settle::tests::late_fee::the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance ... ok
+test settle::tests::payments::an_account_with_more_closed_cycles_than_statement_slots_has_no_last_statement ... ok
+test settle::tests::payments::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum ... ok
+test settle::tests::payments::an_ignored_tick_credits_nothing_and_tests_nothing ... ok
+test settle::tests::payments::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days ... ok
+test settle::tests::payments::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger ... ok
+test settle::tests::payments::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy ... ok
+test settle::tests::payments::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2 ... ok
+test settle::tests::payments::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day ... ok
+test settle::tests::payments::the_last_statement_of_an_account_is_the_one_its_count_of_closed_cycles_points_at ... ok
+test settle::tests::payments::the_minimum_payment_is_one_percent_or_2_500_cents_but_never_above_the_balance_or_one_payment ... ok
+test settle::tests::payments::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other ... ok
+test settle::tests::payments::only_a_step_that_closes_the_due_day_makes_the_due_test ... ok
+test settle::tests::payments::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it ... ok
+test settle::tests::sums_wrap_at_the_width_of_the_field_they_are_stored_in ... ok
+test settle::tests::the_calendar_of_these_tests_agrees_with_dates_known_by_hand ... ok
+test settle::tests::the_count_of_breaks_wraps_at_the_width_of_its_field ... ok
+test settle::tests::late_fee::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less ... ok
+test settle::tests::payments::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited ... ok
+test settle::tests::the_number_of_statement_slots_is_the_number_of_calendar_months_the_range_touches ... ok
+test settle::tests::the_open_to_buy_of_every_account_is_derived_again_at_every_step ... ok
+test settle::tests::the_run_tag_changes_no_byte_but_the_first_eight_of_the_world_slot ... ok
+test settle::tests::the_settlement_steps_of_the_worked_example_leave_the_stated_table ... ok
+test settle::tests::the_due_date_is_the_first_fixed_day_of_the_month_at_least_21_days_after_the_cut ... ok
+test settle::tests::the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped ... ok
+test settle::tests::the_two_counts_of_ticks_go_from_their_greatest_value_to_zero ... ok
+test settle::tests::two_ticks_one_nanosecond_apart_are_both_effective_and_each_settles_its_own_window ... ok
+test settle::tests::the_stored_second_of_a_step_counts_from_one_day_before_the_range_and_is_truncated ... ok
+test settle::tests::payments::the_settlement_steps_of_the_payment_example_leave_the_stated_table ... ok
+test settle::tests::overtaken::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers ... ok
+test settle::tests::payments::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step ... ok
+test state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request ... FAILED
+test state_tests::a_table_that_cannot_be_allocated_is_an_error_that_names_a_and_n_and_no_abort ... ok
+test state_tests::a_tick_that_passes_the_host_checks_is_accepted_at_any_time_with_any_number_and_without_a_crc ... ok
+test state_tests::a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers ... ok
+test state_tests::a_window_sum_that_wraps_its_six_bytes_does_not_reach_the_payment_number ... ok
+test state_tests::an_opening_adds_its_limit_to_what_the_postings_left_and_keeps_the_window ... ok
+test state_tests::sixteen_approvals_of_the_largest_amount_fit_the_holds_of_a_window ... ok
+test state_tests::the_crc_of_the_nine_check_digits_is_the_published_one ... ok
+test state_tests::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one ... ok
+test state_tests::the_plan_of_a_table_does_not_depend_on_the_rules_version ... FAILED
+test settle::tests::the_due_date_follows_the_cut_day_for_every_cycle_day_and_every_delay_of_the_cut ... ok
+test state_tests::a_decision_leg_in_a_later_window_does_what_its_row_of_the_tables_says ... ok
+test state_tests::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left ... ok
+test settle::tests::late_fee::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year ... ok
+test settle::tests::payments::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone ... ok
+test settle::tests::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100 ... ok
+test settle::tests::an_account_can_hold_and_then_post_the_greatest_amount_on_every_request_it_can_have ... ok
+test settle::tests::request_numbers_near_the_end_of_sixteen_bits_do_not_wrap ... ok
+test state_tests::a_late_record_or_clearing_leg_is_taken_once_in_every_state_and_leaves_the_settlement_bytes ... ok
+test settle::tests::late_fee::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts ... ok
+test state_tests::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers ... ok
+test state_tests::the_window_at_the_top_of_the_request_numbers_is_compared_without_overflow ... ok
+
+failures:
+
+---- settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired stdout ----
+
+thread 'settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired' (3992891) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:484:13:
+within a day, 1 cents:
+APPROVAL(0,0) byte 48: got 2, want 4
+APPROVAL(0,0) byte 50: got 1, want 4
+
+---- settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day stdout ----
+
+thread 'settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day' (3992889) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:249:9:
+to the second:
+AUTH(0) byte 8: got 32, want 80
+AUTH(0) byte 9: got 78, want 195
+LEDGER(0) byte 8: got 48, want 0
+LEDGER(0) byte 9: got 117, want 0
+APPROVAL(0,0) byte 48: got 1, want 4
+APPROVAL(0,0) byte 52: got 48, want 0
+APPROVAL(0,0) byte 53: got 117, want 0
+APPROVAL(0,0) byte 60: got 0, want 128
+APPROVAL(0,0) byte 61: got 163, want 221
+APPROVAL(0,0) byte 62: got 2, want 11
+
+---- settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once stdout ----
+
+thread 'settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once' (3992888) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:443:9:
+1 cents:
+AUTH(0) byte 8: got 135, want 79
+AUTH(0) byte 9: got 194, want 195
+LEDGER(0) byte 8: got 200, want 0
+APPROVAL(0,1) byte 48: got 1, want 4
+APPROVAL(0,1) byte 52: got 200, want 0
+APPROVAL(0,1) byte 60: got 144, want 0
+APPROVAL(0,1) byte 61: got 95, want 94
+APPROVAL(0,1) byte 62: got 1, want 26
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others stdout ----
+
+thread 'settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others' (3992893) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:368:9:
+choice 000001:
+AUTH(1) byte 8: got 33, want 242
+AUTH(1) byte 9: got 19, want 26
+LEDGER(1) byte 8: got 31, want 78
+LEDGER(1) byte 9: got 47, want 39
+APPROVAL(1,0) byte 48: got 1, want 4
+APPROVAL(1,0) byte 52: got 209, want 0
+APPROVAL(1,0) byte 53: got 7, want 0
+APPROVAL(1,0) byte 60: got 128, want 0
+APPROVAL(1,0) byte 61: got 35, want 94
+APPROVAL(1,0) byte 62: got 17, want 26
+
+---- settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names stdout ----
+
+thread 'settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names' (3992894) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:678:5:
+beside the pattern:
+AUTH(0) byte 8: got 190, want 238
+AUTH(0) byte 9: got 71, want 188
+LEDGER(0) byte 8: got 48, want 0
+LEDGER(0) byte 9: got 117, want 0
+APPROVAL(0,0) byte 48: got 1, want 4
+APPROVAL(0,0) byte 52: got 48, want 0
+APPROVAL(0,0) byte 53: got 117, want 0
+APPROVAL(0,0) byte 60: got 160, want 128
+APPROVAL(0,0) byte 61: got 134, want 221
+APPROVAL(0,0) byte 62: got 1, want 11
+APPROVAL(0,1) byte 48: got 2, want 4
+APPROVAL(0,1) byte 50: got 1, want 4
+
+---- settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step stdout ----
+
+thread 'settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step' (3992898) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:575:5:
+all in one step:
+AUTH(0) byte 8: got 172, want 220
+AUTH(0) byte 9: got 13, want 130
+LEDGER(0) byte 8: got 184, want 136
+LEDGER(0) byte 9: got 136, want 19
+APPROVAL(0,0) byte 48: got 1, want 4
+APPROVAL(0,0) byte 52: got 48, want 0
+APPROVAL(0,0) byte 53: got 117, want 0
+APPROVAL(0,0) byte 60: got 160, want 128
+APPROVAL(0,0) byte 61: got 134, want 245
+APPROVAL(0,0) byte 62: got 1, want 32
+APPROVAL(0,1) byte 48: got 2, want 4
+APPROVAL(0,1) byte 50: got 1, want 4
+
+---- settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range stdout ----
+
+thread 'settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range' (3992899) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:293:9:
+ten years:
+AUTH(0) byte 8: got 208, want 0
+AUTH(0) byte 9: got 138, want 0
+AUTH(0) byte 10: got 255, want 0
+AUTH(0) byte 11: got 255, want 0
+AUTH(0) byte 12: got 255, want 0
+AUTH(0) byte 13: got 255, want 0
+AUTH(0) byte 14: got 255, want 0
+AUTH(0) byte 15: got 255, want 0
+LEDGER(0) byte 8: got 48, want 0
+LEDGER(0) byte 9: got 117, want 0
+APPROVAL(0,0) byte 48: got 1, want 4
+APPROVAL(0,0) byte 52: got 48, want 0
+APPROVAL(0,0) byte 53: got 117, want 0
+APPROVAL(0,0) byte 61: got 81, want 131
+APPROVAL(0,0) byte 62: got 1, want 218
+APPROVAL(0,0) byte 63: got 0, want 18
+
+---- state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request stdout ----
+
+thread 'state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request' (3992958) panicked at gym/card-year/oracle/src/state_tests.rs:869:38:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- state_tests::the_plan_of_a_table_does_not_depend_on_the_rules_version stdout ----
+
+thread 'state_tests::the_plan_of_a_table_does_not_depend_on_the_rules_version' (3992969) panicked at gym/card-year/oracle/src/state_tests.rs:851:10:
+within the bound: "rules_version is 4, none of 1, 2 and 3"
+
+
+failures:
+    settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once
+    settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+    settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+    settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request
+    state_tests::the_plan_of_a_table_does_not_depend_on_the_rules_version
+
+test result: FAILED. 100 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+exit 101
+== overtaken
+
+running 24 tests
+test t1_one_place_behind ... FAILED
+test t2_the_reach_of_five_numbers ... FAILED
+test t10_repeats ... FAILED
+test t12_the_numbers_5_3_and_4 ... FAILED
+test t3a_ten_is_taken_after_fifteen ... FAILED
+test t11_the_last_numbers ... FAILED
+test t3b_ten_is_lost_after_sixteen ... FAILED
+test t4_a_number_that_never_comes ... FAILED
+test t5_gaps_of_different_age ... FAILED
+test t6a_credited_by_the_step_that_closes_the_due_day ... FAILED
+test t6b_one_second_after_that_step ... FAILED
+test t7_across_settlement_steps ... FAILED
+test t8_between_a_tick_and_its_checkpoint ... FAILED
+test t9a_two_owed_numbers_the_lower_first ... FAILED
+test t9b_two_owed_numbers_the_higher_first ... FAILED
+test t9_ends_with_the_same_table_in_either_order ... FAILED
+test the_fee_of_t6b_does_not_come_when_payment_0_stands_before_payment_1 ... FAILED
+test a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees ... ok
+test a_payment_is_taken_up_to_five_below_the_highest_and_lost_from_six_below ... ok
+test t8_holds_the_sum_and_the_owed_number_together_in_the_stated_bytes_at_the_checkpoint ... ok
+test at_version_2_the_same_streams_lose_every_overtaken_payment ... ok
+test all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down ... ok
+test long_pseudo_random_orders_are_taken_as_the_text_says ... ok
+test every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between ... ok
+
+failures:
+
+---- t1_one_place_behind stdout ----
+
+thread 't1_one_place_behind' (3992987) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t2_the_reach_of_five_numbers stdout ----
+
+thread 't2_the_reach_of_five_numbers' (3992988) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t10_repeats stdout ----
+
+thread 't10_repeats' (3992984) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- t12_the_numbers_5_3_and_4 stdout ----
+
+thread 't12_the_numbers_5_3_and_4' (3992986) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t3a_ten_is_taken_after_fifteen stdout ----
+
+thread 't3a_ten_is_taken_after_fifteen' (3992989) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t11_the_last_numbers stdout ----
+
+thread 't11_the_last_numbers' (3992985) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t3b_ten_is_lost_after_sixteen stdout ----
+
+thread 't3b_ten_is_lost_after_sixteen' (3992990) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t4_a_number_that_never_comes stdout ----
+
+thread 't4_a_number_that_never_comes' (3992991) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t5_gaps_of_different_age stdout ----
+
+thread 't5_gaps_of_different_age' (3992992) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t6a_credited_by_the_step_that_closes_the_due_day stdout ----
+
+thread 't6a_credited_by_the_step_that_closes_the_due_day' (3992993) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t6b_one_second_after_that_step stdout ----
+
+thread 't6b_one_second_after_that_step' (3992994) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t7_across_settlement_steps stdout ----
+
+thread 't7_across_settlement_steps' (3992995) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t8_between_a_tick_and_its_checkpoint stdout ----
+
+thread 't8_between_a_tick_and_its_checkpoint' (3992996) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t9a_two_owed_numbers_the_lower_first stdout ----
+
+thread 't9a_two_owed_numbers_the_lower_first' (3992999) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t9b_two_owed_numbers_the_higher_first stdout ----
+
+thread 't9b_two_owed_numbers_the_higher_first' (3993000) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- t9_ends_with_the_same_table_in_either_order stdout ----
+
+thread 't9_ends_with_the_same_table_in_either_order' (3992998) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+---- the_fee_of_t6b_does_not_come_when_payment_0_stands_before_payment_1 stdout ----
+
+thread 'the_fee_of_t6b_does_not_come_when_payment_0_stands_before_payment_1' (3993001) panicked at gym/card-year/oracle/tests/overtaken.rs:34:25:
+accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+
+
+failures:
+    t10_repeats
+    t11_the_last_numbers
+    t12_the_numbers_5_3_and_4
+    t1_one_place_behind
+    t2_the_reach_of_five_numbers
+    t3a_ten_is_taken_after_fifteen
+    t3b_ten_is_lost_after_sixteen
+    t4_a_number_that_never_comes
+    t5_gaps_of_different_age
+    t6a_credited_by_the_step_that_closes_the_due_day
+    t6b_one_second_after_that_step
+    t7_across_settlement_steps
+    t8_between_a_tick_and_its_checkpoint
+    t9_ends_with_the_same_table_in_either_order
+    t9a_two_owed_numbers_the_lower_first
+    t9b_two_owed_numbers_the_higher_first
+    the_fee_of_t6b_does_not_come_when_payment_0_stands_before_payment_1
+
+test result: FAILED. 7 passed; 17 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.71s
+
+exit 101
+== payments
+
+running 18 tests
+test any_other_rules_version_is_refused_by_name_whatever_else_is_wrong ... ok
+test a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log ... ok
+test a_payment_after_the_end_does_nothing_and_a_run_tag_changes_nothing_about_payments ... ok
+test a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below ... ok
+test the_known_answer_payment_has_the_printed_crc ... ok
+test the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3 ... ok
+test at_version_2_a_payment_passes_through_the_same_host_checks_first ... ok
+test a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored ... ok
+test at_version_1_a_payment_is_an_unknown_kind_that_changes_nothing_after_the_host_checks ... ok
+test a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next ... ok
+test a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing ... ok
+test in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot ... ok
+test a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte ... ok
+test the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make ... ok
+test both_rules_versions_are_accepted_and_start_from_the_same_empty_table ... ok
+test at_version_2_a_kind_other_than_1_to_5_is_dead_lettered_whatever_it_looks_like ... ok
+test of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment ... ok
+test a_record_of_no_payment_has_the_same_outcome_and_effect_under_both_versions_whatever_byte_is_changed ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.01s
+
+exit 0
+== payments_with_settlement
+
+running 8 tests
+test the_last_statement_of_an_account_in_credit_shows_a_negative_balance_and_asks_for_nothing ... ok
+test the_last_statement_is_that_of_the_account_asked_for_and_none_without_one ... ok
+test at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them ... ok
+test without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark ... ok
+test at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... ok
+test asking_for_the_last_statement_changes_no_slot_and_no_later_outcome ... ok
+test the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows ... ok
+test every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_there_is ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+exit 0
+== settle
+
+running 8 tests
+test a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window ... ok
+test position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled ... ok
+test the_timestamp_of_a_leg_changes_only_the_second_stored_for_it ... ok
+test asking_for_the_last_statement_of_a_version_1_run_changes_nothing_and_finds_no_minimum ... ok
+test the_sequence_number_of_a_tick_changes_nothing ... ok
+test the_worked_example_leaves_the_stated_table_at_every_stated_point ... ok
+test a_payment_directly_after_the_step_of_the_due_day_changes_the_mark_and_no_decision ... ok
+test the_payment_example_leaves_the_stated_table_at_every_stated_point ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+exit 0
+end Tue Dec 29 09:47:16 AM EST 2026

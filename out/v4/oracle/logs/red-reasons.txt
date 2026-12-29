@@ -1,0 +1,125 @@
+===== red1
+- l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- at_version_4_every_other_parameter_is_judged_as_at_version_3 | assertion `left == right` failed / left: ["rules_version"] / right: ["A"]
+- l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name | assertion `left == right` failed: 0 / left: ["rules_version"] / right: ["HOLD_DAYS"]
+- l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l13_a_record_leg_a_window_late_starts_the_term_late | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l14_a_declined_request_does_not_expire | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l15_a_decision_without_its_record_leg_does_not_expire | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l18_a_term_spans_the_29th_of_february | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l19_a_term_spans_the_end_of_the_year | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l20_the_shortest_term_is_one_day | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l22_the_term_is_counted_on_truncated_seconds | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l23_the_term_runs_from_a_late_confirming_step | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l24_the_tick_at_the_end_of_the_range_expires | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l26_two_terms_of_one_account_end_on_their_own_days | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l27_a_late_clearing_above_the_limit_is_posted_in_full | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l28_an_expiry_and_a_late_fee_come_in_one_step | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l29_the_longest_term_outlasts_a_short_run | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l29_ends_after_every_record_with_the_table_of_l21 | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l2_confirmed_at_midnight_it_ends_exactly_seven_days_later | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l30_the_longest_term_ends_with_the_longest_range | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l32_the_later_request_number_ends_first | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l6_a_second_clearing_after_the_day_boundary_does_nothing | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l7_a_late_clearing_above_the_approved_amount_has_both_flags | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- l9_a_step_after_missing_ticks_posts_the_clearing_first | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table | assertion failed: Model::new(&params(&EXAMPLE, 4, hold_days)).is_ok()
+- x1_version_4_knows_no_new_record | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- x2_run_parameters_at_their_bounds | assertion `left == right` failed: Params { accounts: 2, start_day: 21184, days: 31, approvals: 4, issuers: 4, rules_version: 4, run_tag: 18369338455114121220, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 0 } / left: ["r
+- every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3 | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- every_barrier_of_pseudo_random_years_at_version_4_holds_v19_to_v25 | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f10_a_due_day_at_the_end_of_february_brings_its_fee_on_the_next_day_of_the_calendar | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f11_the_look_back_crosses_the_end_of_the_year_and_the_total_to_date_does_not | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f19_the_year_of_a_fee_is_that_of_the_closing_day_and_not_of_the_due_day | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0 | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f3_the_first_fee_again_in_the_seventh_cycle | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f2_a_repeat_fee_six_cycles_after_the_first_and_again_after_the_repeat_fee | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f4_and_f5_the_first_and_the_repeat_fee_are_capped_by_the_minimum_payment_that_was_missed | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f6_an_account_one_cent_short_is_charged_up_to_the_whole_minimum | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f8_and_f9_the_end_of_the_due_day_is_the_cut_off_to_the_second | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- f7_a_statement_that_asks_for_nothing_brings_no_fee | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired | within a day, 1 cents: / APPROVAL(0,0) byte 48: got 2, want 4 / APPROVAL(0,0) byte 50: got 1, want 4
+- settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day | to the second: / AUTH(0) byte 8: got 32, want 80 / AUTH(0) byte 9: got 78, want 195 / LEDGER(0) byte 8: got 48, want 0
+- settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once | 1 cents: / AUTH(0) byte 8: got 135, want 79 / AUTH(0) byte 9: got 194, want 195 / LEDGER(0) byte 8: got 200, want 0
+- settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others | choice 000001: / AUTH(1) byte 8: got 33, want 242 / AUTH(1) byte 9: got 19, want 26 / LEDGER(1) byte 8: got 31, want 78
+- settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names | beside the pattern: / AUTH(0) byte 8: got 190, want 238 / AUTH(0) byte 9: got 71, want 188 / LEDGER(0) byte 8: got 48, want 0
+- settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step | all in one step: / AUTH(0) byte 8: got 172, want 220 / AUTH(0) byte 9: got 13, want 130 / LEDGER(0) byte 8: got 184, want 136
+- settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range | ten years: / AUTH(0) byte 8: got 208, want 0 / AUTH(0) byte 9: got 138, want 0 / AUTH(0) byte 10: got 255, want 0
+- state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- state_tests::the_plan_of_a_table_does_not_depend_on_the_rules_version | within the bound: "rules_version is 4, none of 1, 2 and 3"
+- t1_one_place_behind | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t2_the_reach_of_five_numbers | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t10_repeats | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t12_the_numbers_5_3_and_4 | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t3a_ten_is_taken_after_fifteen | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t11_the_last_numbers | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t3b_ten_is_lost_after_sixteen | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t4_a_number_that_never_comes | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t5_gaps_of_different_age | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t6a_credited_by_the_step_that_closes_the_due_day | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t6b_one_second_after_that_step | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t7_across_settlement_steps | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t8_between_a_tick_and_its_checkpoint | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t9a_two_owed_numbers_the_lower_first | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t9b_two_owed_numbers_the_higher_first | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- t9_ends_with_the_same_table_in_either_order | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+- the_fee_of_t6b_does_not_come_when_payment_0_stands_before_payment_1 | accepted parameters: "rules_version is 4, none of 1, 2 and 3"
+===== red2
+- l13_a_record_leg_a_window_late_starts_the_term_late | assertion `left == right` failed: L13: slot 7 after the TICK of (21193, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 176400] / right: [4, 1, 0, 0, 0, 864000]
+- l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step | assertion `left == right` failed: L10: slot 7 after the TICK of (21193, 5, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 122400] / right: [4, 1, 0, 0, 0, 882000]
+- l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after | assertion `left == right` failed: L11: slot 7 after the TICK of (21192, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 122400] / right: [4, 1, 0, 0, 0, 777600]
+- l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 | assertion `left == right` failed: L12 / left: Outcome { egress: false, dead_letter: None, checkpoint: false } / right: Outcome { egress: true, dead_letter: None, checkpoint: false }
+- l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step | assertion `left == right` failed: L16: slot 7 after the TICK of (21192, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 122400] / right: [4, 1, 0, 0, 0, 777600]
+- l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term | assertion `left == right` failed: L1: slot 7 after the TICK of (21192, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 122400] / right: [4, 1, 0, 0, 0, 777600]
+- l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it | assertion `left == right` failed: L17: slot 7 after the TICK of (21212, 0, 0): state to settled_s / left: [2, 1, 0, 30000, 0, 781200] / right: [4, 1, 0, 30000, 4, 781200]
+- l20_the_shortest_term_is_one_day | assertion `left == right` failed: L20: slot 7 after the TICK of (21186, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 122400] / right: [4, 1, 0, 0, 0, 259200]
+- l23_the_term_runs_from_a_late_confirming_step | assertion `left == right` failed: L23: slot 7 after the TICK of (21196, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 450000] / right: [4, 1, 0, 0, 0, 1123200]
+- l22_the_term_is_counted_on_truncated_seconds | assertion `left == right` failed: L22: slot 7 after the TICK of (21192, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 172800] / right: [4, 1, 0, 0, 0, 777600]
+- l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day | assertion `left == right` failed: L25: slot 8 after the TICK of (21192, 0, 0): state to settled_s / left: [1, 1, 20000, 0, 0, 122400] / right: [4, 1, 0, 0, 0, 777600]
+- l18_a_term_spans_the_29th_of_february | assertion `left == right` failed: L18: slot 9 after the TICK of (21244, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 1936800] / right: [4, 1, 0, 0, 0, 2592000]
+- l19_a_term_spans_the_end_of_the_year | assertion `left == right` failed: L19: slot 9 after the TICK of (21550, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 2160000] / right: [4, 1, 0, 0, 0, 2764800]
+- l26_two_terms_of_one_account_end_on_their_own_days | assertion `left == right` failed: L26: slot 7 after the TICK of (21192, 0, 0): state to settled_s / left: [1, 1, 10000, 0, 0, 122400] / right: [4, 1, 0, 0, 0, 777600]
+- l27_a_late_clearing_above_the_limit_is_posted_in_full | assertion `left == right` failed: L27: slot 7 after the TICK of (21192, 1, 0): state to settled_s / left: [2, 1, 0, 60000, 2, 781200] / right: [4, 1, 0, 60000, 6, 781200]
+- l30_the_longest_term_ends_with_the_longest_range | assertion `left == right` failed: L30: slot 247 after the TICK of (24844, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 86400] / right: [4, 1, 0, 0, 0, 316310400]
+- l24_the_tick_at_the_end_of_the_range_expires | assertion `left == right` failed: L24: slot 7 after the TICK of (21215, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 2109600] / right: [4, 1, 0, 0, 0, 2764800]
+- l2_confirmed_at_midnight_it_ends_exactly_seven_days_later | assertion `left == right` failed: L2: slot 7 after the TICK of (21192, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 172800] / right: [4, 1, 0, 0, 0, 777600]
+- l32_the_later_request_number_ends_first | assertion `left == right` failed: L32: slot 7 after the TICK of (21192, 0, 0): the ledger / left: [0, 30000, 0, 0] / right: [0, 10000, 0, 0]
+- l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second | assertion `left == right` failed: L31: slot 7 after the TICK of (21192, 12, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 208800] / right: [4, 1, 0, 0, 0, 820800]
+- l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer | assertion `left == right` failed: L3: slot 7 after the TICK of (21193, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 176400] / right: [4, 1, 0, 0, 0, 864000]
+- l7_a_late_clearing_above_the_approved_amount_has_both_flags | assertion `left == right` failed: L7: slot 7 after the TICK of (21192, 1, 0): state to settled_s / left: [2, 1, 0, 35000, 2, 781200] / right: [4, 1, 0, 35000, 6, 781200]
+- l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked | assertion `left == right` failed: L5: slot 7 after the TICK of (21192, 0, 0): state to settled_s / left: [1, 1, 30000, 0, 0, 122400] / right: [4, 1, 0, 0, 0, 777600]
+- l28_an_expiry_and_a_late_fee_come_in_one_step | assertion `left == right` failed: L28: slot 10 after the TICK of (21212, 0, 0): state to settled_s / left: [1, 1, 10000, 0, 0, 1850400] / right: [4, 1, 0, 0, 0, 2505600]
+- l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is | assertion `left == right` failed: L8: slot 7 after the TICK of (21203, 13, 0): state to settled_s / left: [2, 1, 0, 12000, 0, 1774800] / right: [4, 1, 0, 12000, 4, 1774800]
+- every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 | assertion `left == right` failed: seed 0, slot 33, step 1 / left: Settled { state: 1, response: 1, flags: 0, hold: 15680, posted: 0, settled_s: 172800 } / right: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settl
+- no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry | assertion `left == right` failed: seed 100, slot 35, step 12 / left: Settled { state: 1, response: 1, flags: 0, hold: 79924, posted: 0, settled_s: 1123200 } / right: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, s
+- until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3 | assertion `left == right` failed: seed 201, slot 93, step 10 / left: Settled { state: 1, response: 1, flags: 0, hold: 56110, posted: 0, settled_s: 334800 } / right: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, se
+- settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once | 1 cents: / AUTH(0) byte 8: got 135, want 79 / AUTH(0) byte 9: got 194, want 195 / LEDGER(0) byte 8: got 200, want 0
+- settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day | to the second: / AUTH(0) byte 8: got 32, want 80 / AUTH(0) byte 9: got 78, want 195 / LEDGER(0) byte 8: got 48, want 0
+- settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired | within a day, 1 cents: / APPROVAL(0,0) byte 48: got 2, want 4 / APPROVAL(0,0) byte 50: got 1, want 4
+- settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names | beside the pattern: / AUTH(0) byte 8: got 190, want 238 / AUTH(0) byte 9: got 71, want 188 / LEDGER(0) byte 8: got 48, want 0
+- settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others | choice 000001: / AUTH(1) byte 8: got 33, want 242 / AUTH(1) byte 9: got 19, want 26 / LEDGER(1) byte 8: got 31, want 78
+- settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step | all in one step: / AUTH(0) byte 8: got 172, want 220 / AUTH(0) byte 9: got 13, want 130 / LEDGER(0) byte 8: got 184, want 136
+- settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range | ten years: / AUTH(0) byte 8: got 208, want 0 / AUTH(0) byte 9: got 138, want 0 / AUTH(0) byte 10: got 255, want 0
+- state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request | assertion `left == right` failed / left: [(1, 0, [false, false])] / right: [(1, 0, [false, false]), (9, 0, [true, false]), (13, 0, [true, true])]

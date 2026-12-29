@@ -1,0 +1,35 @@
+## 206 oracle refuses version 3: CAUGHT, 1 of 1 red
+   version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order
+## 597 oracle accepts version 4: CAUGHT, 1 of 1 red
+   any_other_rules_version_is_refused_by_name_whatever_else_is_wrong
+## 1065a amount of 65,536 accepted: CAUGHT, 1 of 1 red
+   at_version_3_an_amount_above_65_535_is_refused_by_name
+## 1065b the second amount is judged first: CAUGHT, 1 of 1 red
+   at_version_3_an_amount_above_65_535_is_refused_by_name
+## 1066 amounts judged at version 2 as well: CAUGHT, 1 of 1 red
+   at_versions_1_and_2_the_two_amounts_change_nothing_whatever_they_hold
+## 1067 the minimum without the late fee: CAUGHT, 1 of 1 red
+   at_version_3_the_last_statement_asks_for_the_late_fee_as_well
+## 1068 the two amounts change places: CAUGHT, 2 of 2 red
+   proof::compare::payments::tests::worked::the_model_of_a_comparison_has_the_fee_amounts_of_the_manifest
+   a_run_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest
+## 1068b the default amounts, not the manifest: CAUGHT, 2 of 2 red
+   proof::compare::payments::tests::worked::the_model_of_a_comparison_has_the_fee_amounts_of_the_manifest
+   a_run_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest
+## 1069a one fee stream is left out: CAUGHT, 9 of 191 red
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+   proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+   proof::compare::payments::tests::worked::every_worked_example_is_the_stream_the_rules_describe
+   proof::compare::payments::tests::worked::the_module_of_the_stated_values_has_43_examples
+   proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_table_of_the_ends
+   proof::compare::payments::tests::worked::the_fee_cases_hold_the_values_of_the_sentences
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+   proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees
+## 1069b the number of fee streams is not judged: CAUGHT, 2 of 191 red
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::a_suite_that_ran_another_number_of_worked_examples_fails
+## 1069c the comparison of a fee stream is not made: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case
+## 1070a the pipeline is not held to the values: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself

@@ -27,3 +27,9 @@ Each item names where it came from and which lane takes it.
 
 - On the line the lines of the suite `errors` (PROOF-935 to 954, 1110 to 1119, 1160, 1161) and PROOF-269, 407, 412 are `[ ]`. Find the gap that keeps each open, or mark it.
 - `src/proof/compare/payments.rs:721` says "both rules versions".
+
+## From the world lane's fix round (`L3c/FIXES.md`, head `29448e9f`)
+
+- First run of `fees` end to end on the merged tree, release build: `run` exit 0, no dead letters, 208 late fees; `compare` exit 0 at all 366 epochs; `check` exit 1 with 542 violations (the checker does not follow version 3 yet: L4a). A hand-made version 3 manifest without fee amounts: exit 65.
+- No test names ENGINE-RUN-201 (the inspector's closing condition 2 holds by command only).
+- The README paragraph on what `check` and `report` do at version 3 waits for L4a.

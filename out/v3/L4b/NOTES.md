@@ -36,3 +36,43 @@ of §10.3 (F0 to F22, dates, "The end of each run"), the three tables of §10.4 
 
 The red tests were built into `target/debug` and run from there as built; the code was built into `target/impl`, so that
 sources could go on while the lock was held by other lanes.
+
+## First comparison of pipeline and oracle at version 3 (`attack2.log`)
+
+`card-year attack oracle --scale fast`: 96 of 96 cases passed.
+
+| Streams | Runs | Barriers compared |
+|---|---|---|
+| 28 fee streams (F0 to F22, `wide-minimum`, `wide-amount`) | 28 | 2,479 |
+| 15 overtaken streams (T1 to T12) | 15, and 15 stopped at epoch 11 and resumed | 915 |
+| `calendar-fees` | 1 | 123 |
+| `F8-versions-2-3`, `P0-versions-2-3` | 4 | 244 |
+| `fees`, `hostile-fees` | 2 | 366 and 365 |
+
+Stated values held of each program by itself, counted at every barrier where they stand: 65,677 and 7,044 related ones
+(`previous_balance`, `open_to_buy`) of the fee streams, 13,620 and 1,335 of the overtaken ones. No difference between
+the programs and none between either of them and the text. No break entry was needed.
+
+In the first run (`attack1`) all 15 T cases failed by my own driver: the run after the stop asked for the images of all
+epochs, and a run ends with 2 when an earlier life committed some of them. It now asks for the epochs behind the stop.
+
+## The floor of PROOF-1186 does not hold under mutation seed 1
+
+`explore.log` (made with a temporary test, not committed):
+
+- Seed 1, every kind once: 5 payments one to five numbers below the highest, **0 further below**. The one draw of
+  `payment_number_ahead` moves number 3 to 8. The next payments of that account, 4 to 7, are then 4 to 1 behind.
+- A payment is out of reach only when the jump passes over six numbers or more (`below(16)` of 6 or more) and a payment of
+  the account follows.
+- Seeds 1 to 16: the half fails for 1, 2, 4 and 10, and holds for the other twelve.
+- The other floors hold for every seed tried. Seed 1: 662 LEDGER slots with owed numbers over all images, of 5 accounts;
+  34 late fees that differ between the exports; `fees` has none owed.
+
+Proposal, smallest first: mutation **seed 3** in PROOF-1085 (4 near, 2 far, 629 slots with owed numbers, 36 fees that
+differ). Or seed 1 with `payment_number_ahead` twice (9 near, 2 far, 846, 56). Neither is made: PROOF-1085 names seed 1 and
+the count 1. When it is made, take `#[ignore]` off `hostile_fees_has_a_payment_that_comes_more_than_five_numbers_late`.
+
+## Left alone
+
+- `tests/alloc.rs` has no stream of version 3; the look back test of `tests/settle` ends at cycle 12; the README still says
+  that the pipeline and the generator lack version 3 (`TODO.md`).

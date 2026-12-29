@@ -1,0 +1,27 @@
+
+running 1 test
+EXPLORE seed 1 ahead x1: near 5 far 0 owed-slots 662 fees-differ 34 jumps (record, slot, next, number) [(3028, 72, 1, 2), (3275, 65, 3, 8), (3542, 90, 3, 4), (3678, 71, 5, 6), (4147, 62, 7, 8), (6086, 62, 11, 12), (6960, 94, 10, 11)]
+EXPLORE seed 2 ahead x1: near 5 far 0 owed-slots 709 fees-differ 28 jumps (record, slot, next, number) [(1293, 93, 0, 1), (1658, 79, 0, 1), (3415, 51, 2, 4), (3798, 63, 5, 10), (4069, 90, 5, 6), (5778, 52, 8, 9)]
+EXPLORE seed 3 ahead x1: near 4 far 2 owed-slots 629 fees-differ 36 jumps (record, slot, next, number) [(1131, 68, 0, 1), (3021, 69, 3, 11), (3187, 60, 1, 3), (5380, 78, 7, 8), (6814, 93, 7, 8)]
+EXPLORE seed 4 ahead x1: near 1 far 0 owed-slots 549 fees-differ 8 jumps (record, slot, next, number) [(1618, 66, 0, 1), (3470, 50, 3, 4), (3766, 60, 3, 4), (4697, 78, 6, 7), (5827, 66, 7, 8), (7217, 51, 10, 16)]
+EXPLORE seed 5 ahead x1: near 1 far 4 owed-slots 681 fees-differ 35 jumps (record, slot, next, number) [(907, 71, 0, 1), (3066, 69, 2, 3), (3277, 65, 3, 13), (4003, 88, 6, 7), (4135, 50, 4, 5), (7142, 64, 10, 11)]
+EXPLORE seed 6 ahead x1: near 1 far 3 owed-slots 587 fees-differ 45 jumps (record, slot, next, number) [(696, 78, 0, 1), (1495, 75, 0, 1), (1888, 69, 0, 1), (4481, 55, 6, 15), (6219, 87, 9, 10), (6274, 60, 7, 8)]
+EXPLORE seed 7 ahead x1: near 2 far 10 owed-slots 883 fees-differ 24 jumps (record, slot, next, number) [(1539, 87, 1, 2), (1673, 81, 1, 17), (1935, 55, 1, 2), (3500, 90, 3, 4), (4507, 59, 6, 7), (5075, 65, 4, 5), (6648, 74, 7, 8)]
+test fees::zz_explore has been running for over 60 seconds
+EXPLORE seed 8 ahead x1: near 1 far 3 owed-slots 617 fees-differ 34 jumps (record, slot, next, number) [(870, 76, 0, 1), (2124, 61, 2, 3), (3301, 58, 5, 14), (4129, 91, 4, 5), (5383, 78, 6, 7)]
+EXPLORE seed 9 ahead x1: near 6 far 4 owed-slots 778 fees-differ 30 jumps (record, slot, next, number) [(888, 86, 0, 10), (1467, 59, 1, 2), (2470, 51, 0, 1), (3359, 64, 3, 4), (4135, 95, 6, 7), (4466, 59, 5, 6), (6938, 95, 13, 14)]
+EXPLORE seed 10 ahead x1: near 2 far 0 owed-slots 374 fees-differ 28 jumps (record, slot, next, number) [(1770, 49, 2, 4), (3557, 81, 3, 4), (5528, 83, 8, 9), (6573, 81, 10, 11)]
+EXPLORE seed 11 ahead x1: near 6 far 4 owed-slots 734 fees-differ 29 jumps (record, slot, next, number) [(1070, 49, 0, 1), (1380, 88, 0, 1), (2054, 63, 2, 3), (2097, 64, 2, 12), (3795, 63, 4, 5), (6243, 96, 8, 9)]
+EXPLORE seed 12 ahead x1: near 1 far 2 owed-slots 460 fees-differ 35 jumps (record, slot, next, number) [(4700, 78, 5, 6), (4703, 71, 7, 8), (5289, 82, 6, 7), (5414, 51, 6, 7), (5993, 74, 7, 16)]
+EXPLORE seed 13 ahead x1: near 1 far 5 owed-slots 1172 fees-differ 41 jumps (record, slot, next, number) [(1184, 61, 0, 1), (2280, 81, 1, 2), (2558, 52, 2, 3), (2940, 74, 2, 3), (3207, 59, 3, 4), (3500, 90, 4, 5), (3768, 60, 4, 17), (4387, 63, 5, 6), (6569, 79, 9, 10)]
+EXPLORE seed 14 ahead x1: near 2 far 6 owed-slots 674 fees-differ 36 jumps (record, slot, next, number) [(2265, 82, 1, 2), (2959, 79, 3, 4), (4174, 95, 7, 19), (5069, 66, 5, 6), (5509, 72, 6, 7), (6548, 49, 11, 12), (6961, 91, 9, 10)]
+EXPLORE seed 15 ahead x1: near 1 far 3 owed-slots 834 fees-differ 31 jumps (record, slot, next, number) [(1494, 75, 0, 1), (2784, 62, 3, 4), (3234, 88, 5, 6), (3511, 55, 4, 5), (3772, 93, 4, 5), (5424, 49, 9, 18), (5555, 95, 9, 10)]
+EXPLORE seed 16 ahead x1: near 3 far 6 owed-slots 608 fees-differ 37 jumps (record, slot, next, number) [(695, 78, 0, 14), (2847, 96, 3, 4), (2943, 71, 4, 5), (4365, 61, 6, 7), (6220, 87, 9, 10), (7006, 62, 12, 13)]
+EXPLORE seed 1 ahead x2: near 9 far 2 owed-slots 846 fees-differ 56 jumps (record, slot, next, number) [(906, 71, 0, 8), (2018, 94, 1, 2), (2188, 62, 2, 3), (3275, 65, 3, 8), (3376, 62, 6, 7), (3542, 90, 3, 4), (7004, 85, 12, 13)]
+EXPLORE seed 1 ahead x3: near 10 far 8 owed-slots 953 fees-differ 46 jumps (record, slot, next, number) [(906, 71, 0, 8), (1302, 87, 0, 1), (2467, 85, 4, 5), (3232, 65, 3, 8), (3499, 90, 3, 4), (3546, 85, 7, 23), (5383, 78, 6, 7), (6762, 59, 9, 10), (6975, 96, 9, 10)]
+EXPLORE seed 1 ahead x4: near 13 far 9 owed-slots 1321 fees-differ 63 jumps (record, slot, next, number) [(907, 71, 0, 8), (1292, 96, 0, 1), (1672, 81, 0, 1), (3275, 65, 3, 8), (3514, 50, 3, 4), (3542, 90, 3, 4), (3589, 85, 7, 23), (4672, 64, 6, 13), (5447, 81, 7, 8)]
+EXPLORE seed 1 ahead x5: near 12 far 9 owed-slots 1125 fees-differ 49 jumps (record, slot, next, number) [(906, 71, 0, 8), (3260, 76, 3, 4), (3275, 65, 3, 8), (3542, 90, 3, 4), (3589, 85, 7, 23), (4672, 64, 6, 13), (4869, 74, 3, 4), (5695, 96, 7, 8), (6614, 65, 9, 18)]
+test fees::zz_explore ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 165.57s
+

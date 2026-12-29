@@ -63,3 +63,445 @@ test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 -        found.kind() == Kind::WellFormed
 +        (found.kind() == Kind::WellFormed || params.rules.version() == 2)
 test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.07s
+test generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.97s
+thread 'generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file' (3889841) panicked at gym/card-year/tests/world-params.rs:1510:23:
+version 2: the kind edited: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: 
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.42s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.67s
+
+## 085-kind-3
+-        found.kind() == Kind::WellFormed
++        (found.kind() == Kind::WellFormed || params.rules.version() == 3)
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 11.81s
+test generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.88s
+thread 'generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file' (3891851) panicked at gym/card-year/tests/world-params.rs:1510:23:
+version 3: the kind edited: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: 
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.67s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.89s
+
+## 085-seed-2
+-            && found.params == *params
++            && (found.params == *params || params.rules.version() == 2 && found.params.rules == params.rules)
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.68s
+test generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.03s
+thread 'generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file' (3892970) panicked at gym/card-year/tests/world-params.rs:1510:23:
+version 2: another seed: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Par
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.40s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.46s
+
+## 085-seed-3
+-            && found.params == *params
++            && (found.params == *params || params.rules.version() == 3 && found.params.rules == params.rules)
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.54s
+test generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file ... FAILED
+test result: FAILED. 114 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.44s
+thread 'generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file' (3893715) panicked at gym/card-year/tests/world-params.rs:1510:23:
+version 3: another seed: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Par
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.10s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.56s
+
+## 117-w5-2
+-            _ => (k == 0 || t >= self.boundary(k - 1)) && (k > self.last_boundary || t < self.boundary(k)),
++            _ => (k == 0 || t >= self.boundary(k - 1)) && (k > self.last_boundary || t < self.boundary(k) || self.params.rules.version() == 2),
+test world::mutate::tests::payments::check_reports_the_property_each_kind_of_version_2_is_said_to_break ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.61s
+thread 'world::mutate::tests::payments::check_reports_the_property_each_kind_of_version_2_is_said_to_break' (3894315) panicked at gym/card-year/src/world/mutate/tests/payments.rs:576:21:
+kind 22, seed 0: W5 not in [4]
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.08s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.93s
+test payments::a_payment_is_judged_like_any_data_record_by_time_window_message_number_and_amount ... FAILED
+test payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic ... FAILED
+test arbitrary_bytes_of_any_length_are_judged_without_a_panic ... FAILED
+test w5_is_reported_for_a_data_record_outside_the_window_it_stands_in ... FAILED
+test w5_is_reported_where_a_tick_is_missing_and_at_one_too_many ... FAILED
+test result: FAILED. 78 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+thread 'payments::a_payment_is_judged_like_any_data_record_by_time_window_message_number_and_amount' (3894767) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(5, Some(25)), (15, Some(26))]
+ right: [(15, Some(26))]
+thread 'payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic' (3894770) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(1, None), (2, Some(0)), (3, Some(0)), (5, Some(0)), (7, Some(1)), (8, Some(0)), (9, Some(0)), (10, Some(0)), (12, Some(0)), (16, None)]
+ right: [(1, None), (2, Some(0)), (3, Some(0)), (5, Some(1)), (7, Some(1)), (8, Some(0)), (9, Some(0)), (10, Some(0)), (12, Some(0)), (16, None)]
+thread 'arbitrary_bytes_of_any_length_are_judged_without_a_panic' (3894762) panicked at gym/card-year/tests/world-check.rs:251:9:
+test each_kind_alone_breaks_on_the_generated_payments_what_the_design_names ... FAILED
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.22s
+thread 'each_kind_alone_breaks_on_the_generated_payments_what_the_design_names' (3894853) panicked at gym/card-year/tests/world-mutate.rs:104:13:
+bad_timestamp, seed 1: [4] without [5]
+
+## 117-w5-3
+-            _ => (k == 0 || t >= self.boundary(k - 1)) && (k > self.last_boundary || t < self.boundary(k)),
++            _ => (k == 0 || t >= self.boundary(k - 1)) && (k > self.last_boundary || t < self.boundary(k) || self.params.rules.version() == 3),
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.09s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.44s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.33s
+test payments::a_payment_is_judged_like_any_data_record_by_time_window_message_number_and_amount ... FAILED
+test payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic ... FAILED
+test arbitrary_bytes_of_any_length_are_judged_without_a_panic ... FAILED
+test w5_is_reported_for_a_data_record_outside_the_window_it_stands_in ... FAILED
+test w5_is_reported_where_a_tick_is_missing_and_at_one_too_many ... FAILED
+test result: FAILED. 78 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+thread 'payments::a_payment_is_judged_like_any_data_record_by_time_window_message_number_and_amount' (3902663) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(15, Some(26))]
+ right: [(5, Some(25)), (15, Some(26))]
+thread 'payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic' (3902666) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(1, None), (2, Some(0)), (3, Some(0)), (5, Some(1)), (7, Some(1)), (8, Some(0)), (9, Some(0)), (10, Some(0)), (12, Some(0)), (16, None)]
+ right: [(1, None), (2, Some(0)), (3, Some(0)), (5, Some(0)), (7, Some(1)), (8, Some(0)), (9, Some(0)), (10, Some(0)), (12, Some(0)), (16, None)]
+thread 'arbitrary_bytes_of_any_length_are_judged_without_a_panic' (3902658) panicked at gym/card-year/tests/world-check.rs:254:9:
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.30s
+
+## 121-payload-2
+-                && m.first.payload == r.payload;
++                && (m.first.payload == r.payload || self.params.rules.version() == 2);
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 14.60s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 21.07s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.86s
+test w11_w12_and_w13_judge_the_auth_record_leg_by_itself ... FAILED
+test w3_is_reported_for_a_payload_byte_the_rules_list_as_zero_for_the_records_kind ... FAILED
+test w9_is_reported_for_legs_that_differ_in_time_amount_or_payload ... FAILED
+test result: FAILED. 80 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+thread 'w11_w12_and_w13_judge_the_auth_record_leg_by_itself' (3908577) panicked at gym/card-year/tests/world-check.rs:251:9:
+assertion `left == right` failed: version 2 is judged otherwise than version 1
+  left: [(11, Some(18))]
+ right: [(9, Some(18)), (11, Some(18))]
+thread 'w3_is_reported_for_a_payload_byte_the_rules_list_as_zero_for_the_records_kind' (3908653) panicked at gym/card-year/tests/world-check.rs:251:9:
+assertion `left == right` failed: version 2 is judged otherwise than version 1
+  left: [(3, Some(16))]
+ right: [(3, Some(16)), (9, Some(16))]
+thread 'w9_is_reported_for_legs_that_differ_in_time_amount_or_payload' (3908690) panicked at gym/card-year/tests/world-check.rs:251:9:
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.38s
+
+## 121-payload-3
+-                && m.first.payload == r.payload;
++                && (m.first.payload == r.payload || self.params.rules.version() == 3);
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 13.56s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 18.41s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.68s
+test w11_w12_and_w13_judge_the_auth_record_leg_by_itself ... FAILED
+test w3_is_reported_for_a_payload_byte_the_rules_list_as_zero_for_the_records_kind ... FAILED
+test w9_is_reported_for_legs_that_differ_in_time_amount_or_payload ... FAILED
+test result: FAILED. 80 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+thread 'w11_w12_and_w13_judge_the_auth_record_leg_by_itself' (3915622) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(11, Some(18))]
+ right: [(9, Some(18)), (11, Some(18))]
+thread 'w3_is_reported_for_a_payload_byte_the_rules_list_as_zero_for_the_records_kind' (3915639) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(3, Some(16))]
+ right: [(3, Some(16)), (9, Some(16))]
+thread 'w9_is_reported_for_legs_that_differ_in_time_amount_or_payload' (3915654) panicked at gym/card-year/tests/world-check.rs:254:9:
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.00s
+
+## 121-time-2
+-                && m.first.timestamp_ns == r.timestamp_ns
++                && (m.first.timestamp_ns == r.timestamp_ns || self.params.rules.version() == 2)
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 13.79s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 20.83s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.15s
+test w9_is_reported_for_legs_that_differ_in_time_amount_or_payload ... FAILED
+test result: FAILED. 82 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+thread 'w9_is_reported_for_legs_that_differ_in_time_amount_or_payload' (3926024) panicked at gym/card-year/tests/world-check.rs:251:9:
+assertion `left == right` failed: version 2 is judged otherwise than version 1
+  left: []
+ right: [(9, Some(8))]
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.08s
+
+## 121-time-3
+-                && m.first.timestamp_ns == r.timestamp_ns
++                && (m.first.timestamp_ns == r.timestamp_ns || self.params.rules.version() == 3)
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 11.96s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 16.92s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.58s
+test w9_is_reported_for_legs_that_differ_in_time_amount_or_payload ... FAILED
+test result: FAILED. 82 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+thread 'w9_is_reported_for_legs_that_differ_in_time_amount_or_payload' (3927279) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: []
+ right: [(9, Some(8))]
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.89s
+
+## 122-w10-2
+-        self.expect(r.sequence_id == self.messages, 10, i);
++        self.expect(r.sequence_id == self.messages || self.params.rules.version() == 2, 10, i);
+test world::mutate::tests::payments::check_reports_the_property_each_kind_of_version_2_is_said_to_break ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 11.73s
+thread 'world::mutate::tests::payments::check_reports_the_property_each_kind_of_version_2_is_said_to_break' (3927528) panicked at gym/card-year/src/world/mutate/tests/payments.rs:576:21:
+kind 2, seed 4: W10 not in [4, 5, 14, 16]
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.51s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.38s
+test a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen ... FAILED
+test payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen ... FAILED
+test payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic ... FAILED
+test payments::a_payment_is_judged_like_any_data_record_by_time_window_message_number_and_amount ... FAILED
+test w10_is_reported_for_a_message_number_that_does_not_follow ... FAILED
+test arbitrary_bytes_of_any_length_are_judged_without_a_panic ... FAILED
+test result: FAILED. 77 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+thread 'a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen' (3928063) panicked at gym/card-year/tests/world-check.rs:251:9:
+assertion `left == right` failed: version 2 is judged otherwise than version 1
+  left: [(1, None), (2, Some(7)), (3, Some(3)), (4, Some(10)), (5, Some(10)), (6, Some(14)), (7, Some(24)), (8, Some(1)), (9, Some(12)), (11, Some(6)), (12, Some(21)), (13, Some(2)), (14, Some(10)), (15, Some(17)), (16, None)]
+ right: [(1, None), (2, Some(7)), (3, Some(3)), (4, Some(10)), (5, Some(10)), (6, Some(14)), (7, Some(24)), (8, Some(1)), (9, Some(12)), (10, Some(15)), (11, Some(6)), (12, Some(21)), (13, Some(2)), (14, Some(10)), (15, Some(17)), (16, None
+thread 'payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen' (3928074) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(1, None), (2, Some(13)), (3, Some(3)), (4, Some(16)), (5, Some(16)), (6, Some(9)), (7, Some(28)), (8, Some(1)), (9, Some(6)), (10, Some(21)), (11, Some(25)), (12, Some(23)), (13, Some(2)), (14, Some(16)), (15, Some(22)), (16, None
+ right: [(1, None), (2, Some(13)), (3, Some(3)), (4, Some(16)), (5, Some(16)), (6, Some(9)), (7, Some(28)), (8, Some(1)), (9, Some(6)), (11, Some(25)), (12, Some(23)), (13, Some(2)), (14, Some(16)), (15, Some(22)), (16, None), (17, Some(25)
+thread 'payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic' (3928075) panicked at gym/card-year/tests/world-check.rs:254:9:
+test each_kind_alone_breaks_on_the_generated_payments_what_the_design_names ... FAILED
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.35s
+thread 'each_kind_alone_breaks_on_the_generated_payments_what_the_design_names' (3928162) panicked at gym/card-year/tests/world-mutate.rs:104:13:
+duplicate_message, seed 1: [4, 5, 14, 16] without [4, 10]
+
+## 122-w10-3
+-        self.expect(r.sequence_id == self.messages, 10, i);
++        self.expect(r.sequence_id == self.messages || self.params.rules.version() == 3, 10, i);
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 12.58s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 16.69s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.27s
+test a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen ... FAILED
+test payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen ... FAILED
+test payments::a_payment_is_judged_like_any_data_record_by_time_window_message_number_and_amount ... FAILED
+test payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic ... FAILED
+test w10_is_reported_for_a_message_number_that_does_not_follow ... FAILED
+test arbitrary_bytes_of_any_length_are_judged_without_a_panic ... FAILED
+test result: FAILED. 77 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+thread 'a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen' (3930758) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(1, None), (2, Some(7)), (3, Some(3)), (4, Some(10)), (5, Some(10)), (6, Some(14)), (7, Some(24)), (8, Some(1)), (9, Some(12)), (11, Some(6)), (12, Some(21)), (13, Some(2)), (14, Some(10)), (15, Some(17)), (16, None)]
+ right: [(1, None), (2, Some(7)), (3, Some(3)), (4, Some(10)), (5, Some(10)), (6, Some(14)), (7, Some(24)), (8, Some(1)), (9, Some(12)), (10, Some(15)), (11, Some(6)), (12, Some(21)), (13, Some(2)), (14, Some(10)), (15, Some(17)), (16, None
+thread 'payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen' (3930769) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(1, None), (2, Some(13)), (3, Some(3)), (4, Some(16)), (5, Some(16)), (6, Some(9)), (7, Some(28)), (8, Some(1)), (9, Some(6)), (11, Some(25)), (12, Some(23)), (13, Some(2)), (14, Some(16)), (15, Some(22)), (16, None), (17, Some(25)
+ right: [(1, None), (2, Some(13)), (3, Some(3)), (4, Some(16)), (5, Some(16)), (6, Some(9)), (7, Some(28)), (8, Some(1)), (9, Some(6)), (10, Some(21)), (11, Some(25)), (12, Some(23)), (13, Some(2)), (14, Some(16)), (15, Some(22)), (16, None
+thread 'payments::a_payment_is_judged_like_any_data_record_by_time_window_message_number_and_amount' (3930767) panicked at gym/card-year/tests/world-check.rs:254:9:
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.42s
+
+## 125-w13-2
+-        self.expect(holds, 13, i);
++        self.expect(holds || p.rules.version() == 2, 13, i);
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 11.24s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 18.17s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.35s
+test a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen ... FAILED
+test payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen ... FAILED
+test payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic ... FAILED
+test payments::w18_leaves_a_cycle_day_outside_1_to_28_to_w13 ... FAILED
+test w13_is_reported_for_a_credit_limit_no_band_gives_and_a_cycle_day_out_of_range ... FAILED
+test w12_is_reported_for_an_amount_outside_one_to_max_amount ... FAILED
+test arbitrary_bytes_of_any_length_are_judged_without_a_panic ... FAILED
+test result: FAILED. 76 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+thread 'a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen' (3934723) panicked at gym/card-year/tests/world-check.rs:251:9:
+assertion `left == right` failed: version 2 is judged otherwise than version 1
+  left: [(1, None), (2, Some(7)), (3, Some(3)), (4, Some(10)), (5, Some(10)), (6, Some(14)), (7, Some(24)), (8, Some(1)), (9, Some(12)), (10, Some(15)), (11, Some(6)), (12, Some(21)), (14, Some(10)), (15, Some(17)), (16, None)]
+ right: [(1, None), (2, Some(7)), (3, Some(3)), (4, Some(10)), (5, Some(10)), (6, Some(14)), (7, Some(24)), (8, Some(1)), (9, Some(12)), (10, Some(15)), (11, Some(6)), (12, Some(21)), (13, Some(2)), (14, Some(10)), (15, Some(17)), (16, None
+thread 'payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen' (3934734) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(1, None), (2, Some(13)), (3, Some(3)), (4, Some(16)), (5, Some(16)), (6, Some(9)), (7, Some(28)), (8, Some(1)), (9, Some(6)), (10, Some(21)), (11, Some(25)), (12, Some(23)), (13, Some(2)), (14, Some(16)), (15, Some(22)), (16, None
+ right: [(1, None), (2, Some(13)), (3, Some(3)), (4, Some(16)), (5, Some(16)), (6, Some(9)), (7, Some(28)), (8, Some(1)), (9, Some(6)), (10, Some(21)), (11, Some(25)), (12, Some(23)), (14, Some(16)), (15, Some(22)), (16, None), (17, Some(25
+thread 'payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic' (3934735) panicked at gym/card-year/tests/world-check.rs:254:9:
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.48s
+
+## 125-w13-3
+-        self.expect(holds, 13, i);
++        self.expect(holds || p.rules.version() == 3, 13, i);
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.87s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.02s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.19s
+test a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen ... FAILED
+test payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen ... FAILED
+test payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic ... FAILED
+test payments::w18_leaves_a_cycle_day_outside_1_to_28_to_w13 ... FAILED
+test arbitrary_bytes_of_any_length_are_judged_without_a_panic ... FAILED
+test w13_is_reported_for_a_credit_limit_no_band_gives_and_a_cycle_day_out_of_range ... FAILED
+test w12_is_reported_for_an_amount_outside_one_to_max_amount ... FAILED
+test result: FAILED. 76 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+thread 'a_stream_that_breaks_all_sixteen_properties_is_reported_with_all_sixteen' (3939598) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(1, None), (2, Some(7)), (3, Some(3)), (4, Some(10)), (5, Some(10)), (6, Some(14)), (7, Some(24)), (8, Some(1)), (9, Some(12)), (10, Some(15)), (11, Some(6)), (12, Some(21)), (14, Some(10)), (15, Some(17)), (16, None)]
+ right: [(1, None), (2, Some(7)), (3, Some(3)), (4, Some(10)), (5, Some(10)), (6, Some(14)), (7, Some(24)), (8, Some(1)), (9, Some(12)), (10, Some(15)), (11, Some(6)), (12, Some(21)), (13, Some(2)), (14, Some(10)), (15, Some(17)), (16, None
+thread 'payments::a_stream_that_breaks_all_eighteen_properties_is_reported_with_all_eighteen' (3939609) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(1, None), (2, Some(13)), (3, Some(3)), (4, Some(16)), (5, Some(16)), (6, Some(9)), (7, Some(28)), (8, Some(1)), (9, Some(6)), (10, Some(21)), (11, Some(25)), (12, Some(23)), (14, Some(16)), (15, Some(22)), (16, None), (17, Some(25
+ right: [(1, None), (2, Some(13)), (3, Some(3)), (4, Some(16)), (5, Some(16)), (6, Some(9)), (7, Some(28)), (8, Some(1)), (9, Some(6)), (10, Some(21)), (11, Some(25)), (12, Some(23)), (13, Some(2)), (14, Some(16)), (15, Some(22)), (16, None
+thread 'payments::arbitrary_bytes_under_a_version_2_or_3_manifest_are_judged_without_a_panic' (3939610) panicked at gym/card-year/tests/world-check.rs:254:9:
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.82s
+
+## 128-clearing-2
+-            RecordClass::Data(RecordKind::Clearing) => (4, approval_slot(), 0),
++            RecordClass::Data(RecordKind::Clearing) => (4, if self.params.rules.version() == 2 { 0 } else { approval_slot() }, 0),
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 15.76s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 22.03s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.15s
+test w15_passes_over_a_data_record_of_no_known_kind ... FAILED
+test w15_is_reported_for_records_of_one_timestamp_out_of_rank_or_out_of_order_within_a_rank ... FAILED
+test result: FAILED. 81 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+thread 'w15_passes_over_a_data_record_of_no_known_kind' (3959296) panicked at gym/card-year/tests/world-check.rs:251:9:
+assertion `left == right` failed: version 2 is judged otherwise than version 1
+  left: [(3, Some(21)), (9, Some(21))]
+ right: [(3, Some(21)), (9, Some(21)), (15, Some(22))]
+thread 'w15_is_reported_for_records_of_one_timestamp_out_of_rank_or_out_of_order_within_a_rank' (3959295) panicked at gym/card-year/tests/world-check.rs:251:9:
+assertion `left == right` failed: version 2 is judged otherwise than version 1
+  left: []
+ right: [(15, Some(21))]
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.67s
+
+## 128-clearing-3
+-            RecordClass::Data(RecordKind::Clearing) => (4, approval_slot(), 0),
++            RecordClass::Data(RecordKind::Clearing) => (4, if self.params.rules.version() == 3 { 0 } else { approval_slot() }, 0),
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 11.27s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 17.56s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.77s
+test w15_is_reported_for_records_of_one_timestamp_out_of_rank_or_out_of_order_within_a_rank ... FAILED
+test w15_passes_over_a_data_record_of_no_known_kind ... FAILED
+test result: FAILED. 81 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+thread 'w15_is_reported_for_records_of_one_timestamp_out_of_rank_or_out_of_order_within_a_rank' (3960487) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: []
+ right: [(15, Some(21))]
+thread 'w15_passes_over_a_data_record_of_no_known_kind' (3960488) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(3, Some(21)), (9, Some(21))]
+ right: [(3, Some(21)), (9, Some(21)), (15, Some(22))]
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.58s
+
+## 132-generator-2
+-    if base.generator_version != GENERATOR_VERSION || !RULES_VERSIONS.contains(&base.rules_version()) {
++    if (base.generator_version != GENERATOR_VERSION && base.rules_version() != 2) || !RULES_VERSIONS.contains(&base.rules_version()) {
+test world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65 ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.11s
+thread 'world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65' (3960697) panicked at gym/card-year/src/world/mutate/tests.rs:1170:9:
+a refusal: Manifest { generator_version: 2, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_lead_weights: [2, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_ov
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.34s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.24s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.70s
+
+## 132-generator-3
+-    if base.generator_version != GENERATOR_VERSION || !RULES_VERSIONS.contains(&base.rules_version()) {
++    if (base.generator_version != GENERATOR_VERSION && base.rules_version() != 3) || !RULES_VERSIONS.contains(&base.rules_version()) {
+test world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65 ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.01s
+thread 'world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65' (3961451) panicked at gym/card-year/src/world/mutate/tests.rs:1170:9:
+a refusal: Manifest { generator_version: 2, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_lead_weights: [2, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_ov
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.57s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.84s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.36s
+
+## 132-kind-2
+-    if base.kind() != Kind::WellFormed {
++    if base.kind() != Kind::WellFormed && base.rules_version() != 2 {
+test world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65 ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 9.87s
+thread 'world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65' (3962191) panicked at gym/card-year/src/world/mutate/tests.rs:1170:9:
+a refusal: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_lead_weights: [2, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_ov
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.61s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.52s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.46s
+
+## 132-kind-3
+-    if base.kind() != Kind::WellFormed {
++    if base.kind() != Kind::WellFormed && base.rules_version() != 3 {
+test world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65 ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.09s
+thread 'world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65' (3962927) panicked at gym/card-year/src/world/mutate/tests.rs:1170:9:
+a refusal: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_lead_weights: [2, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_ov
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.17s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.65s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.82s
+
+## 132-sha-2
+-    if (facts.bytes, facts.sha256) != (base.ingress_bytes, base.ingress_sha256) {
++    if base.rules_version() != 2 && (facts.bytes, facts.sha256) != (base.ingress_bytes, base.ingress_sha256) {
+test world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65 ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.33s
+thread 'world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65' (3963679) panicked at gym/card-year/src/world/mutate/tests.rs:1170:9:
+a refusal: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_lead_weights: [2, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_ov
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.06s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.98s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.75s
+
+## 132-sha-3
+-    if (facts.bytes, facts.sha256) != (base.ingress_bytes, base.ingress_sha256) {
++    if base.rules_version() != 3 && (facts.bytes, facts.sha256) != (base.ingress_bytes, base.ingress_sha256) {
+test world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65 ... FAILED
+test result: FAILED. 206 passed; 1 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.09s
+thread 'world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65' (3964417) panicked at gym/card-year/src/world/mutate/tests.rs:1170:9:
+a refusal: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_lead_weights: [2, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_ov
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.96s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.59s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.35s
+
+## 225-w14-2
++        if class == RecordClass::Other && self.params.rules.version() == 2 { if let Some(q) = self.requests.get_mut(&Leg::read(r).approval_slot) { q.cleared = true; } }
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.59s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.82s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.87s
+test w11_w13_and_w14_pass_over_a_data_record_of_no_known_kind ... FAILED
+test result: FAILED. 82 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+thread 'w11_w13_and_w14_pass_over_a_data_record_of_no_known_kind' (3966623) panicked at gym/card-year/tests/world-check.rs:251:9:
+assertion `left == right` failed: version 2 is judged otherwise than version 1
+  left: [(3, Some(5)), (9, Some(5)), (14, Some(12))]
+ right: [(3, Some(5)), (9, Some(5))]
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.39s
+
+## 225-w14-3
++        if class == RecordClass::Other && self.params.rules.version() == 3 { if let Some(q) = self.requests.get_mut(&Leg::read(r).approval_slot) { q.cleared = true; } }
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.50s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.61s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.13s
+test w11_w13_and_w14_pass_over_a_data_record_of_no_known_kind ... FAILED
+test result: FAILED. 82 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+thread 'w11_w13_and_w14_pass_over_a_data_record_of_no_known_kind' (3967371) panicked at gym/card-year/tests/world-check.rs:254:9:
+assertion `left == right` failed: version 3 is judged otherwise than version 2
+  left: [(3, Some(5)), (9, Some(5)), (14, Some(12))]
+ right: [(3, Some(5)), (9, Some(5))]
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.81s
+
+## 313-reader-2
+-        params.validate_settings().map_err(|e| refusal(e.message))?;
++        params.validate_settings().or_else(|e| if params.rules.version() == 2 && e.message.contains("limit_step") { Ok(()) } else { Err(refusal(e.message)) })?;
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.64s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.00s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.23s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.23s
+
+## 313-reader-3
+-        params.validate_settings().map_err(|e| refusal(e.message))?;
++        params.validate_settings().or_else(|e| if params.rules.version() == 3 && e.message.contains("limit_step") { Ok(()) } else { Err(refusal(e.message)) })?;
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.64s
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 13.37s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.68s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.19s
+
+## 364-edited-default-3
++        params: { let mut q = base.params.clone(); if q.rules.version() == 3 { let _ = q.set_rules_version(2); let _ = q.set_rules_version(3); } q },
+test world::edited::tests::an_edited_manifest_of_a_version_2_or_3_base_copies_both_payment_counts_of_the_world_and_the_parameters ... FAILED
+test world::edited::tests::an_edited_manifest_of_a_version_2_or_3_base_is_written_beside_the_stream_and_read_again ... FAILED
+test result: FAILED. 205 passed; 2 failed; 0 ignored; 0 measured; 608 filtered out; finished in 10.24s
+thread 'world::edited::tests::an_edited_manifest_of_a_version_2_or_3_base_copies_both_payment_counts_of_the_world_and_the_parameters' (3968983) panicked at gym/card-year/src/world/edited/tests.rs:282:9:
+assertion `left == right` failed
+  left: (WorldCounts { requests: 6, requests_expected_approved: 5, requests_expected_declined: 1, clearings: 3, clearings_beyond_range: 3, payments: 9, payments_beyond_range: 2 }, RecordCounts { total: 42, account_open: 3, auth_decide: 6, a
+ right: (WorldCounts { requests: 6, requests_expected_approved: 5, requests_expected_declined: 1, clearings: 3, clearings_beyond_range: 3, payments: 9, payments_beyond_range: 2 }, RecordCounts { total: 42, account_open: 3, auth_decide: 6, a
+thread 'world::edited::tests::an_edited_manifest_of_a_version_2_or_3_base_is_written_beside_the_stream_and_read_again' (3968984) panicked at gym/card-year/src/world/edited/tests.rs:317:5:
+format = 1
+kind = edited
+generator_version = 1
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.39s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.86s
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.20s
+2026-12-29T09:42:26-05:00

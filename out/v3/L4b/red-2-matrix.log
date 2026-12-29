@@ -1,0 +1,62 @@
+
+running 9 tests
+test fees::no_other_name_is_a_fixture_over_the_set_fees ... ok
+test fees::no_fixture_of_rules_version_three_has_goldens_or_texts ... FAILED
+test fees::fees_is_the_set_it_is_built_over_with_nothing_changed ... FAILED
+test fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_one ... FAILED
+test fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_one_that_comes_too_late ... FAILED
+test fees::fees_has_no_owed_number_in_any_image ... FAILED
+test fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee ... FAILED
+test fees::hostile_fees_has_an_owed_number_in_an_image ... FAILED
+test fees::the_floor_counts_a_number_not_seen_before_by_its_distance_to_the_highest_of_its_own_account ... ok
+
+failures:
+
+---- fees::no_fixture_of_rules_version_three_has_goldens_or_texts stdout ----
+
+thread 'fees::no_fixture_of_rules_version_three_has_goldens_or_texts' (3972009) panicked at gym/card-year/tests/proof-matrix/fees.rs:58:34:
+fees
+
+---- fees::fees_is_the_set_it_is_built_over_with_nothing_changed stdout ----
+
+thread 'fees::fees_is_the_set_it_is_built_over_with_nothing_changed' (3972005) panicked at gym/card-year/tests/proof-matrix/fees.rs:24:44:
+the fixture
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_one stdout ----
+
+thread 'fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_one' (3972006) panicked at gym/card-year/tests/proof-matrix/fees.rs:33:52:
+the fixture
+
+---- fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_one_that_comes_too_late stdout ----
+
+thread 'fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_one_that_comes_too_late' (3972007) panicked at gym/card-year/tests/proof-matrix.rs:406:69:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"hostile-fees\"" }
+
+---- fees::fees_has_no_owed_number_in_any_image stdout ----
+
+thread 'fees::fees_has_no_owed_number_in_any_image' (3972004) panicked at gym/card-year/tests/proof-matrix.rs:406:69:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"fees\"" }
+
+---- fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee stdout ----
+
+thread 'fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee' (3972011) panicked at gym/card-year/tests/proof-matrix.rs:406:69:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"fees\"" }
+
+---- fees::hostile_fees_has_an_owed_number_in_an_image stdout ----
+
+thread 'fees::hostile_fees_has_an_owed_number_in_an_image' (3972008) panicked at gym/card-year/tests/proof-matrix.rs:406:69:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"hostile-fees\"" }
+
+
+failures:
+    fees::fees_has_no_owed_number_in_any_image
+    fees::fees_is_the_set_it_is_built_over_with_nothing_changed
+    fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_one
+    fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_one_that_comes_too_late
+    fees::hostile_fees_has_an_owed_number_in_an_image
+    fees::no_fixture_of_rules_version_three_has_goldens_or_texts
+    fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee
+
+test result: FAILED. 2 passed; 7 failed; 0 ignored; 0 measured; 87 filtered out; finished in 0.00s
+

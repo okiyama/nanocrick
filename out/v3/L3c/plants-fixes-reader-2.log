@@ -1,0 +1,49 @@
+# the reader's and validate's refusals at version 3 only and at version 2 only; 2026-12-29T09:59:11-05:00
+
+## 097-both-2
+-        if let Some(line) = lines.rest.next() {
++        if let Some(line) = lines.rest.next().filter(|_| !(rules_version == 2)) {
+-        if manifest.lines_before_identity().as_bytes() != stated {
++        if manifest.lines_before_identity().as_bytes() != stated && !(rules_version == 2) {
+test a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65 ... FAILED
+test a_manifest_with_any_other_white_space_or_line_ending_is_exit_65 ... FAILED
+test fees::a_manifest_of_another_version_with_a_line_of_an_amount_is_exit_65_whatever_its_value ... FAILED
+test a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test pay::a_version_2_or_3_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test result: FAILED. 110 passed; 5 failed; 3 ignored; 0 measured; 0 filtered out; finished in 16.25s
+thread 'a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65' (4071652) panicked at gym/card-year/tests/world-params.rs:799:23:
+mutated lines at version 2: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: 
+thread 'a_manifest_with_any_other_white_space_or_line_ending_is_exit_65' (4071666) panicked at gym/card-year/tests/world-params.rs:799:23:
+a blank line at the end at version 2: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { b
+thread 'fees::a_manifest_of_another_version_with_a_line_of_an_amount_is_exit_65_whatever_its_value' (4071687) panicked at gym/card-year/tests/world-params.rs:799:23:
+"late_fee_first = 0\n" at the end, at version 2: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, Pay
+thread 'a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65' (4071656) panicked at gym/card-year/tests/world-params.rs:799:23:
+twice "ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2" at version 2: Manifest { generator_version: 1, params: WorldParams { rules: V2(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 3
+thread 'pay::a_version_2_or_3_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65' (4071759) panicked at gym/card-year/tests/world-params.rs:799:23:
+
+## 097-both-3
+-        if let Some(line) = lines.rest.next() {
++        if let Some(line) = lines.rest.next().filter(|_| !(rules_version == 3)) {
+-        if manifest.lines_before_identity().as_bytes() != stated {
++        if manifest.lines_before_identity().as_bytes() != stated && !(rules_version == 3) {
+test a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65 ... FAILED
+test a_manifest_with_any_other_white_space_or_line_ending_is_exit_65 ... FAILED
+test fees::a_version_3_manifest_with_a_line_behind_or_before_its_identity_that_belongs_elsewhere_is_exit_65 ... FAILED
+test a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test pay::a_version_2_or_3_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test result: FAILED. 110 passed; 5 failed; 3 ignored; 0 measured; 0 filtered out; finished in 15.23s
+thread 'a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65' (4072413) panicked at gym/card-year/tests/world-params.rs:799:23:
+mutated lines at version 3: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: 
+thread 'a_manifest_with_any_other_white_space_or_line_ending_is_exit_65' (4072430) panicked at gym/card-year/tests/world-params.rs:799:23:
+a blank line at the end at version 3: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { b
+thread 'fees::a_version_3_manifest_with_a_line_behind_or_before_its_identity_that_belongs_elsewhere_is_exit_65' (4072457) panicked at gym/card-year/tests/world-params.rs:799:23:
+a second line identity: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part
+thread 'a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65' (4072417) panicked at gym/card-year/tests/world-params.rs:799:23:
+twice "ingress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2" at version 3: Manifest { generator_version: 1, params: WorldParams { rules: V3(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 3
+thread 'pay::a_version_2_or_3_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65' (4072514) panicked at gym/card-year/tests/world-params.rs:799:23:
+
+## 097-canon-at-1-3
+-        if manifest.lines_before_identity().as_bytes() != stated {
++        if manifest.lines_before_identity().as_bytes() != stated && rules_version != 1 {
+test result: ok. 115 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 14.93s
+2026-12-29T09:59:58-05:00
