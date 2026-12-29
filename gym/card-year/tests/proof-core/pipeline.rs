@@ -1098,11 +1098,20 @@ fn export_check_and_report_make_the_first_refusal_of_one_order() {
     const FOREIGN: Answer = (65, "CARD-E-IMAGE-FOREIGN", true);
     const NOT_LAST: Answer = (65, "CARD-E-NOT-LAST", false);
     type Change<'a> = &'a dyn Fn(&Path);
-    let states: [(&str, Change<'_>, [Answer; 3]); 8] = [
+    let states: [(&str, Change<'_>, [Answer; 3]); 9] = [
         ("sound", &|_| (), [DONE; 3]),
         ("the older file damaged", &|d| std::fs::write(d.join(newer_and_older(run)[1]), b"").unwrap(), [DONE; 3]),
         ("an older image alone", &|d| lose(d, &newer_and_older(run)[..1]), [NOT_LAST, OLDER, OLDER]),
         ("images of another run", &|d| foreign(d, ["sp.a", "sp.b"]), [NOT_LAST, FOREIGN, FOREIGN]),
+        (
+            "an image of another run and one that cannot be read",
+            &|d| {
+                foreign(d, ["sp.a", "sp.b"]);
+                lose(d, &["sp.b"]);
+                std::fs::create_dir(d.join("sp.b")).unwrap();
+            },
+            [(74, "NC-E-IO", true); 3],
+        ),
         ("one epoch of another run twice", &|d| foreign(d, ["sp.a", "sp.a"]), [(70, "NC-E-INVARIANT", true), FOREIGN, FOREIGN]),
         // By its header the file is known as foreign before its slots are looked at.
         (
@@ -1127,6 +1136,38 @@ fn export_check_and_report_make_the_first_refusal_of_one_order() {
                 ends(&dir, line, code, word, &format!("{state}, {}", marks.escape_ascii()));
             }
         }
+    }
+}
+
+// The command waits at the FIFO in the place of `sp.b` until the test has opened it, and reads its end once the test has
+// closed it; in between `epochs.tsv` grows, in every try. The other image is of another run, and the lines are refused too.
+// @spec NC-GYM-CARD-PROOF-1024, NC-GYM-CARD-PROOF-1154
+#[test]
+fn a_run_that_keeps_working_is_said_before_what_is_wrong_with_its_images_and_lines() {
+    use std::os::unix::fs::OpenOptionsExt;
+    const O_NONBLOCK: i32 = 0o4000;
+    for line in SPEAKERS {
+        let dir = copy(&finished(SHORT).0, "keeps-working");
+        std::fs::copy(finished(HOSTILE).0.join("sp.a"), dir.join("sp.a")).unwrap();
+        lose(&dir, &["sp.b"]);
+        mkfifo(&dir.join("sp.b"));
+        let args: Vec<String> = line.split(' ').map(|a| a.replace("{}", dir.to_str().unwrap())).collect();
+        let mut child = Command::new(EXE).args(&args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
+        for _ in 0..60_000 {
+            if child.try_wait().unwrap().is_some() {
+                break;
+            }
+            // Fails while nobody reads.
+            if let Ok(end) = std::fs::File::options().write(true).custom_flags(O_NONBLOCK).open(dir.join("sp.b")) {
+                append(dir.join("epochs.tsv"), b"changed\n");
+                drop(end);
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        let _ = child.kill();
+        let o = child.wait_with_output().unwrap();
+        let err = String::from_utf8(o.stderr).unwrap();
+        assert!(o.status.code() == Some(75) && err.contains("CARD-E-LOCKED"), "`{line}`: {:?} {err}", o.status);
     }
 }
 
