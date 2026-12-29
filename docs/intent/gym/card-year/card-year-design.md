@@ -49,7 +49,7 @@ flowchart LR
 
 1. **Legs.** A record reaches one 64-byte slot. A payment message is therefore split into *legs*, one record for each slot it concerns.
 2. **Intake.** A chain of three operators handles each leg as it is read. The edge rejects malformed legs, the network checks routing and takes in cardholder payments, and the issuer records the other legs. For an authorization the issuer takes the credit decision there and then, from fields in the account's slot.
-3. **Settlement.** TICK records in the stream mark settlement steps, one per virtual hour by default. At each step the engine has drained, and one handler does all work that joins slots: it confirms approvals, releases holds, posts clearings, credits payments, closes cycles, cuts statements and tests on each due day whether the minimum payment was made and, in version 3, charges the late fee when it was not. Between two steps lies a *window*.
+3. **Settlement.** TICK records in the stream mark settlement steps, one per virtual hour by default. At each step the engine has drained, and one handler does all work that joins slots: it confirms approvals, releases holds, posts clearings, credits payments, closes cycles, cuts statements and tests on each due day whether the minimum payment was made and, from version 3 on, charges the late fee when it was not. From version 4 on it also ends the holds whose term has run out. Between two steps lies a *window*.
 4. **Provisional and authoritative figures.** During a window the account's slot carries provisional figures so that the next decision is right. Settlement replaces them with figures derived from the approvals.
 5. **A static stream.** The generator writes the whole ingress file before the run. Clearings follow approvals, so it runs a model of the rules in its loop. The engine's run is then a function of one file.
 6. **An independent oracle.** A second program is written from the rules leaf alone, shares no code with the engine side, and predicts egress, dead letters and every slot at every barrier.
@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2 or 3 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3 or 4 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -111,7 +111,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
 | Network: stand-in | absent (stand-in) | the issuer always answers |
 | Issuer: decision | built | open account, correct route, amount within open-to-buy |
-| Life of the approval | simplified | open, cleared or declined; no reversal, partial clearing or expiry |
+| Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; no reversal and no clearing in parts |
 | Clearing | built | one final presentment per approval, posted at the next settlement step |
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
@@ -129,7 +129,7 @@ An area is done when its rules, its events in the generator, its invariants, its
 | 2 | Payments and the minimum payment | The cardholder pays; the statement asks for a minimum and shows whether the last one was missed | Payments on both sides of the cut-off; every cycle day; month ends |
 | 3 | Full year and scale | 2028 with 29 February; more accounts | A year under hundreds of kills; growth until memory or time runs out |
 | 4 | Stand-in | The network answers when the issuer is late, within limits, and advises the issuer | Issuer silent for windows around the timer; an answer just before, on and after the deadline; advices lost, repeated and reordered; limits exhausted within a window |
-| 5 | Life of an approval | Reversal, clearing in parts, expiry | Every message late, repeated and out of order; clearing after expiry; two final clearings; reversal after clearing or above the hold |
+| 5 | Life of an approval | Expiry; reversal and clearing in parts | Clearing just before, at and after the expiry, and restarts within a term; every message late, repeated and out of order; two final clearings; reversal after clearing or above the hold |
 | 6 | The rest of the account | Interest, fees and the late fee under Regulation Z | Interest against exact rational arithmetic; late payments around the due day, with their fee; month ends |
 | 7 | A rule added mid-year | An operator that claims the slack bytes of a running year | Savepoint of the old chain resumed under the new; compared with a year run under the new chain throughout |
 | 8 | Disputes | Billing-error claims and chargebacks | Deadlines across month and year ends; disputes of unknown or already disputed items |
@@ -137,6 +137,8 @@ An area is done when its rules, its events in the generator, its invariants, its
 | 10 | Front of the path | How the card was read, checkout, acquirers | Malformed and contradictory entry data |
 
 Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 10. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
+
+Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are a later version (`decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
 
 An area that has not landed is described in no result as working.
 

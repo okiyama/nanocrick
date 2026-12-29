@@ -30,19 +30,21 @@ Their signatures and types are in §11. Four principles shape them:
 
 All data is synthetic. Every number in the parameter tables is the card year's own configuration value, not a statistic about real cardholders, and no real bank, network, merchant or brand appears. The stream carries no card number: an account is its index. Where a later area adds card numbers, they begin with 9.
 
-**Three rules versions.** The rules leaf defines version 1, with authorizations, one full clearing per approval and statements, version 2, which adds cardholder payments, and version 3, which adds the late fee and credits an overtaken payment whose number is at most five below the highest (`rules-design.md` §1). A stream is made for one of them, and its manifest names it in the line `rules_version`. The set `slice`, January 2028, is a version 1 world, the set `year` a version 2 world and the set `fees` a version 3 world. Everything here holds for all unless it names a version. Each version contains the ones before it: "version 2" as a mark means `rules_version` 2 or 3, and where one version alone is meant the text writes `rules_version = 2`.
+**Four rules versions.** The rules leaf defines version 1, with authorizations, one full clearing per approval and statements, version 2, which adds cardholder payments, version 3, which adds the late fee and credits an overtaken payment whose number is at most five below the highest, and version 4, in which a hold expires when its term has run out (`rules-design.md` §1). A stream is made for one of them, and its manifest names it in the line `rules_version`. The set `slice`, January 2028, is a version 1 world, the set `year` a version 2 world, the set `fees` a version 3 world and the set `expiry` a version 4 world. Everything here holds for all unless it names a version. Each version contains the ones before it: "version 2" as a mark means `rules_version` 2 or a higher one that this program knows, and "version 3" likewise; where one version alone is meant the text writes `rules_version = 2`.
 
 **Version 3 adds parameters and no events.** Its streams have the record kinds of version 2. What the generator adds is two lines in the manifest, the amounts of the fee (§2.5). The fee reaches the stream through the reference model in two ways: through the statements that cardholders pay from (§4.6), and through the open-to-buy, which it lowers, so that a purchase can be declined and then has no clearing (§4.4). No payment that the generator writes is overtaken (§4.6), so the second addition of version 3 shows in mutated and hand-made streams alone (§8.3). Section 10 lists what later areas add.
+
+**Version 4 adds a term and purchases that nobody submits.** Its record kinds are those of version 2 as well. In a world of a lower version every approved purchase is cleared in time or after the end of the range, so no hold would ever reach the end of a term. A version 4 world has two settings more (§2.6): the term of a hold, which is the rules leaf's run parameter, and the share of approved purchases that are never cleared (§4.4). Every clearing it writes still comes in time. Late ones are made by a mutation (§8.3).
 
 **A version 1 stream is the same whether or not the program also knows a later one.** Its manifest matters as much as its records, because the run's tag is taken from the stream identity, a hash of the manifest's lines (§6.3). These points hold it:
 
 - its manifest has no line that belongs to payments, neither a parameter nor a count (§6.1);
 - no draw is made for a payment, and the payment draws of a version 2 world have concerns of their own (§3.1), so they shift no other draw;
 - the reference model is asked for no statement (§4.5);
-- the mutation kinds of version 1 keep their numbers, targets and draws, and those of version 2 come after them (§8.3); version 3 has the kinds of version 2 and no other;
+- the mutation kinds of version 1 keep their numbers, targets and draws, and those of version 2 come after them (§8.3); version 3 has the kinds of version 2 and no other, and version 4 one more, after them;
 - the manifest of the default world (§6.1) and two digests of version 1 streams (§3.4) are pinned.
 
-The same holds for a stream with `rules_version = 2` beside version 3: its manifest has no line of a fee, no draw is added or moved, and two of its digests are pinned.
+The same holds for a stream with `rules_version = 2` beside version 3: its manifest has no line of a fee, no draw is added or moved, and two of its digests are pinned. And it holds for one with `rules_version = 3` beside version 4: its manifest has no line of a term or of purchases never cleared, the draw for them has a concern of its own and is not made, and the digest of `fees` is pinned.
 
 **Exit codes.** Every function fails with an exit code and a message: 64 for a request that is wrong in itself or cannot be met, 65 for a stream or manifest that is not what it must be, 66 for an input that does not exist, 70 for a disagreement inside the program, 74 for a file operation that failed. A refusal by the manifest reader also carries the code name `CARD-E-MANIFEST`, the engine leaf's name for it (`../engine/engine-design.md` §5.6), so every command that meets a damaged manifest names it alike.
 
@@ -53,7 +55,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 | Term | Meaning |
 |---|---|
 | Request | An authorization request: one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg |
-| Version 1 stream, version 2 stream, version 3 stream | A stream whose manifest has `rules_version` 1; 2 or 3; 3. *Version 1 parameters*, *version 2 parameters* and *version 3 parameters* are those of such a stream |
+| Version 1 stream, version 2 stream, version 3 stream, version 4 stream | A stream whose manifest has `rules_version` 1; 2, 3 or 4; 3 or 4; 4. *Version 1 parameters*, *version 2 parameters*, *version 3 parameters* and *version 4 parameters* are those of such a stream |
 | Payment | A message of one `PAYMENT` leg. Only a version 2 stream has payments |
 | Payment number | The number of a payment among its account's payments of the whole run: 0, 1, 2, … in stream order |
 | Range | The `D` days from `start_date` to `end_date`. `start` is 00:00 UTC of the first day (the rules' `START_NS`), `end` 00:00 UTC of the day after the last (`END_NS`) |
@@ -71,7 +73,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 
 ## 2. Parameters
 
-`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. One of the things it holds is the rules version, 1, 2 or 3: the rules leaf's run parameter `R` and the manifest's line `rules_version`. It is set explicitly and follows from no other setting. Each named set below has its own, version 2 needs the payment settings of §2.4, which version 1 refuses, and version 3 also the fee amounts of §2.5, which versions 1 and 2 refuse. A stream's bytes also depend on the program, for which the generator's version stands (§3.4).
+`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. One of the things it holds is the rules version, 1, 2, 3 or 4: the rules leaf's run parameter `R` and the manifest's line `rules_version`. It is set explicitly and follows from no other setting. Each named set below has its own, version 2 needs the payment settings of §2.4, which version 1 refuses, version 3 also the fee amounts of §2.5, which versions 1 and 2 refuse, and version 4 also the settings of §2.6, which every lower version refuses. A stream's bytes also depend on the program, for which the generator's version stands (§3.4).
 
 ### 2.1 Scope and scale
 
@@ -88,7 +90,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 
 `accounts`, the dates, `approvals_per_account` and `issuers` are the rules leaf's run parameters `A`, `START_DAY`, `DAYS`, `N` and `I`.
 
-Four named parameter sets exist:
+Five named parameter sets exist:
 
 - `slice`: the defaults of this section and §2.2, version 1.
 - `year`: `rules_version = 2`, 366 days, 29 February among them. It is `slice` with `end_date = 2028-12-31`, `approvals_per_account = 2048`, the payment settings of §2.4 at their defaults but for `payer_classes`, and a population whose limits fit what it spends, so that most purchases are approved and some are still declined for funds in every month:
@@ -96,7 +98,8 @@ Four named parameter sets exist:
   - `activity_classes` (60, 300), (30, 900), (10, 2,000);
   - `payer_classes` (`full`, 65), (`minimum`, 6), (`part`, 10), (`short`, 2), (`late`, 10), (`stop`, 3), (`over`, 4).
 - `payments`: a small world with `rules_version = 2` for tests that run a stream many times (§2.4).
-- `fees`: a small version 3 world of twelve cycles, with late fees of every kind (§2.5).
+- `fees`: a small world with `rules_version = 3` of twelve cycles, with late fees of every kind (§2.5).
+- `expiry`: a small version 4 world of ten weeks, with holds that expire (§2.6).
 
 The values of `N` are the card year's own, chosen to hold the busiest account of each set.
 
@@ -127,11 +130,11 @@ A *weight table* has rows with a positive weight; `weighted` (§3.1) chooses a r
 
 ### 2.3 Refused parameters
 
-A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1, §2.2, §2.4 or §2.5 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. So is a rules version other than 1, 2 and 3, whose message names `rules_version`. All are found from the parameters alone, before anything is read from disk. The rules version is checked first. Every parameter's own range follows, in the order of the parameter lines (§6.1). The rules that join two parameters come next, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
+A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1, §2.2, §2.4, §2.5 or §2.6 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. So is a rules version other than 1, 2, 3 and 4, whose message names `rules_version`. All are found from the parameters alone, before anything is read from disk. The rules version is checked first. Every parameter's own range follows, in the order of the parameter lines (§6.1). The rules that join two parameters come next, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
 
 ### 2.4 Cardholder payments
 
-Version 2 parameters have all seven of these settings, version 1 parameters none. The settings never choose the version. `set_rules_version` (§11) does: for version 2 or 3 it adds the defaults where the settings are missing, and for version 1 it removes the settings; the command line reaches it with `--rules-version`. No rule joins two of the settings. The defaults are the card year's own.
+Version 2 parameters have all seven of these settings, version 1 parameters none. The settings never choose the version. `set_rules_version` (§11) does: for version 2 or higher it adds the defaults where the settings are missing, and for version 1 it removes the settings; the command line reaches it with `--rules-version`. No rule joins two of the settings. The defaults are the card year's own.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -170,7 +173,7 @@ Version 3 parameters have both of these settings beside those of §2.4, and no o
 | `late_fee_first` | 3,000 | `0 … 65,535` | Late fee in cents when the account was charged none in the six cycles before |
 | `late_fee_repeat` | 4,100 | `0 … 65,535` | Late fee in cents when it was |
 
-The defaults are those of the rules leaf (`rules-design.md` §2.1). No rule joins the two: the repeat amount may be the smaller, and 0 is accepted. `set_rules_version` adds the defaults when it makes version 3 of parameters without the amounts, so a request for version 3 that starts from a set of version 1 or 2 and names no amount runs with the defaults. The set `fees` keeps its own. It removes the amounts when it makes version 1 or 2. The manifest always states both (§6.1); a text of version 3 that lacks one is refused and not completed.
+The defaults are those of the rules leaf (`rules-design.md` §2.1). No rule joins the two: the repeat amount may be the smaller, and 0 is accepted. `set_rules_version` adds the defaults when it makes version 3 of parameters without the amounts, so a request for version 3 that starts from a set of version 1 or 2 and names no amount runs with the defaults. The set `fees` keeps its own. It removes the amounts when it makes version 1 or 2, and keeps them when it makes version 4. The manifest always states both (§6.1); a text of version 3 that lacks one is refused and not completed.
 
 **The set `fees`** is `slice` with `rules_version = 3`, the settings of §2.4 at their defaults, and these changes: `accounts = 48`, `start_date = 2028-06-01`, `end_date = 2029-05-31`, `settlement_period_s = 86400`, `approvals_per_account = 128`, `limit_bands` (1, 2,000,000, 4,000,000), `activity_classes` (1, 50), (1, 200), `burst_permille = 0`, `payer_classes` (`full`, 4), (`minimum`, 4), (`part`, 1), (`short`, 1), (`late`, 1), (`stop`, 2), (`over`, 1), `payment_stop_max = 2`, `payment_edge_permille = 250`, `late_fee_first = 2000` and `late_fee_repeat = 2900`.
 
@@ -197,6 +200,40 @@ What a table made from this stream must hold, by the rules of version 3, is the 
 | In two years | a fee on a statement that closes in 2028 and one on a statement of the same account that closes in 2029 |
 
 When a change of the generator makes the set miss the floor, its values change, never the floor.
+
+### 2.6 The term of a hold, and purchases never cleared
+
+Version 4 parameters have both of these settings beside those of §2.4 and §2.5, and no other parameters have one (`NC-GYM-CARD-WORLD-374`). The first is the rules leaf's run parameter `HOLD_DAYS`; the second is the generator's own and no rule reads it.
+
+| Name | Default | Accepted values | Meaning |
+|---|---|---|---|
+| `hold_days` | 7 | `1 … 3,660`, and at least the number of `clearing_lag_weights` | Days after which a hold without a clearing expires |
+| `uncleared_permille` | 10 | `0 … 1000` | Approved purchases per 1,000 for which no clearing is ever submitted |
+
+The default of `hold_days` is that of the rules leaf (`../rules/approval-life-design.md` §3). `set_rules_version` adds both defaults when it makes version 4 of parameters without the settings (`NC-GYM-CARD-WORLD-370`), changes nothing at version 4 (`NC-GYM-CARD-WORLD-371`), and removes the settings when it makes a lower version (`NC-GYM-CARD-WORLD-372`, `NC-GYM-CARD-WORLD-373`). Values outside the table are refused (`NC-GYM-CARD-WORLD-375`, `NC-GYM-CARD-WORLD-376`), and those on its bounds are not (`NC-GYM-CARD-WORLD-377`). The manifest always states both (§6.1); a text of version 4 that lacks one is refused and not completed.
+
+**Why the lag may not exceed the term.** A clearing with a lag of `L` days is stamped on the `L`-th day after its request and is posted at the latest by the step at the end of that day. A hold is confirmed after the midnight that begins the request's day, so with a term of `H` days it expires at the earliest at the end of the `H`-th day after it. With `L <= H` the clearing is posted no later than by that same step, which posts before it expires (`../rules/approval-life-design.md` §5). A prompt clearing comes within 86,400 seconds, hence at the latest on the day after the request, and is in time for every term. So every clearing of a well-formed stream finds its hold, and a version 4 stream from `generate` has no approval with a flag, like one of any other version (`NC-GYM-CARD-WORLD-403`).
+
+**The set `expiry`** is `slice` with `rules_version = 4`, the settings of §2.4 and §2.5 at their defaults, and these changes (`NC-GYM-CARD-WORLD-369`): `accounts = 24`, `end_date = 2028-03-10`, `settlement_period_s = 14400`, `approvals_per_account = 256`, `limit_bands` (1, 50,000, 150,000), `cycle_day_min = 5`, `cycle_day_max = 8`, `activity_classes` (1, 1,200), (1, 2,000), `clearing_lag_weights` 40, 30, 30, `payer_classes` (`full`, 2), (`minimum`, 1), (`short`, 1), (`late`, 1), (`stop`, 1), `payment_stop_max = 2`, `hold_days = 3` and `uncleared_permille = 200`.
+
+- **A term that is not the default.** A program that ignores the parameter and uses 7 gives another table.
+- **A lag as long as the term.** Three days of lag and a term of three days bring clearings into the last window before the expiry, and some of them are posted by the step that would have ended the hold.
+- **Six steps a day.** Most holds are confirmed at a step that ends no day. Their term is then over hours before they expire, and a program that looks at every step is found out.
+- **Low limits.** What an expiry releases decides whether later purchases are approved.
+- **Three cycles.** Every account closes three, so a late fee and an expiry fall into one cycle.
+
+What the oracle shows for this stream is the *expiry floor* (`NC-GYM-CARD-WORLD-397` to `NC-GYM-CARD-WORLD-402`, in the order of the table). "In time" is said of the step at which the hold would have expired:
+
+| Situation | What there is |
+|---|---|
+| Term over within a day | an approval that is `EXPIRED`, whose request was confirmed by a step that does not end a day |
+| Term over exactly at a step | an approval that is `EXPIRED`, with a `settled_s` exactly `3 × 86,400` above that of the step that confirmed it |
+| Cleared at the last step in time | an approval that is `CLEARED`, whose `settled_s` is the second of the step at which it would have expired |
+| Credit released and used | a request that is approved, and that the oracle declines for insufficient credit when it takes the same records with `R = 3` |
+| Expiry at a close | an approval that is `EXPIRED` with the `settled_s` of a step that closes a cycle of its account |
+| Expiry beside a fee | a statement with a `late_fee` other than 0 of an account that has an approval which expired after the close before it and not after its own |
+
+As for `fees`, a change that makes the set miss the floor changes the set's values and never the floor.
 
 ## 3. Determinism
 
@@ -226,8 +263,9 @@ Every key component is an unsigned integer extended to `u64`. Each step is a bij
 | `MUTATION` | 9 | mutation kind number, application number | §8.2; the root is `mutation_seed` in place of `seed` |
 | `PAYER` | 10 | account | `weighted(payer_classes)`; `below(payment_stop_max + 1)`, made for every behaviour |
 | `PAYMENT` | 11 | account, closing day | §4.6 |
+| `UNCLEARED` | 12 | account, key day, candidate | `chance(uncleared_permille)` |
 
-The concerns 10 and 11 are drawn from in version 2 worlds only. A key day or closing day is a UTC day number since 1970-01-01, not an offset from `start_date`. A concern number is never reused. A feature that needs a new decision takes a new concern. A feature that needs one more draw for an existing decision appends it to that decision's list, except in `BURST`, whose list ends in a variable number of gaps: a new burst decision takes a new concern.
+The concerns 10 and 11 are drawn from in version 2 worlds only, and 12 in version 4 worlds only (`NC-GYM-CARD-WORLD-378`). A key day or closing day is a UTC day number since 1970-01-01, not an offset from `start_date`. A concern number is never reused. A feature that needs a new decision takes a new concern. A feature that needs one more draw for an existing decision appends it to that decision's list, except in `BURST`, whose list ends in a variable number of gaps: a new burst decision takes a new concern.
 
 Three sampling rules cover every draw, and each consumes exactly one `next()`:
 
@@ -245,7 +283,7 @@ Keyed streams give relations a harness can test. They are stated for attempts: a
 - **Longer range.** Moving `end_date` later leaves every attempt before the old end unchanged.
 - **One account at a time.** An account's attempts depend on `seed`, its own index, the dates, `merchants` and the behaviour parameters, never on another account.
 - **Settlement period, `N` and `I`.** Changing one of them changes no attempt.
-- **Rules version, payments and fees.** Changing the rules version, a payment setting or a fee amount changes no attempt. So worlds of different versions with the same other parameters see the same purchases, and only the approvals differ. Between `rules_version` 2 and 3, and between two pairs of fee amounts, an account also keeps its payment behaviour, and the payment for a statement keeps its time where both worlds make one, because the draws are the same; its amount follows the statement and so the fees on it.
+- **Rules version, payments, fees and terms.** Changing the rules version, a payment setting, a fee amount or a setting of §2.6 changes no attempt. So worlds of different versions with the same other parameters see the same purchases, and only the approvals differ. Between `rules_version` 2 and 3, and between two pairs of fee amounts, an account also keeps its payment behaviour, and the payment for a statement keeps its time where both worlds make one, because the draws are the same; its amount follows the statement and so the fees on it. A version 4 world with `uncleared_permille = 0` has the ingress bytes of the world with `rules_version = 3` and the same other parameters: every hold is cleared in time, or its clearing and its expiry both lie beyond the range, so nothing expires (`NC-GYM-CARD-WORLD-380`).
 
 An account's request numbers depend on that account alone, so they share these relations. Message numbers and slot ids do not: they change with the number of messages and with the id plan. Which attempts are approved, and so which are cleared, can change with `P`, because the rules bound the decisions per window and apply effects at settlement steps. Payments free credit, so they change it too.
 
@@ -259,14 +297,16 @@ The `world` module reads no wall clock, uses no floating-point type, uses no has
 
 `GENERATOR_VERSION` is an integer in the source, raised whenever the same parameters produce another stream or other lines of the manifest before its last one. The last line, `identity`, follows from the others (§6.1) and does not count. It is 1. The approvals and statements of the reference model decide which clearings and payments exist (§4.5), so a change to either raises it as well, and so does a change to the bytes `mutate` makes of the same base and request.
 
-Six streams are pinned by values committed with the version they belong to. A test makes each stream again, so a change of bytes without a change of version fails:
+Eight streams are pinned by values committed with the version they belong to. A test makes each stream again, so a change of bytes without a change of version fails:
 
 - the default world, whose whole manifest is in §6.1;
 - the *reference stream*: the default world with `accounts = 24`, `end_date = 2028-01-08`, `settlement_period_s = 14400`, `approvals_per_account = 64`, `burst_permille = 100`, `cycle_day_min = 5` and `cycle_day_max = 7`. It has 1,358 records and the `ingress_sha256` `261be2910735187a25c606f6fa6af9a86f285d1e1de82ffbf363475b746cc147`;
 - the reference stream with every mutation kind of rules version 1 applied once under mutation seed 1;
 - the set `payments` (§2.4), by its `ingress_sha256` and its stream identity (§6.3), which also holds the text of a manifest with `rules_version = 2`;
 - the set `payments` with every mutation kind of rules version 2 applied once under mutation seed 1;
-- the set `fees` (§2.5), by its `ingress_sha256` and its stream identity, which also holds the text of a version 3 manifest.
+- the set `fees` (§2.5), by its `ingress_sha256` and its stream identity, which also holds the text of a manifest with `rules_version = 3`;
+- the set `expiry` (§2.6), by its `ingress_sha256` and its stream identity, which also holds the text of a version 4 manifest (`NC-GYM-CARD-WORLD-395`);
+- the set `expiry` with every mutation kind of rules version 4 applied once under mutation seed 1 (`NC-GYM-CARD-WORLD-396`).
 
 The first three are version 1 streams. A program that changes one of them has changed version 1.
 
@@ -317,11 +357,11 @@ Attempts are then taken in stream order (§5.1). For each one:
 
 1. **Request.** The attempt becomes a request with the account's next request number `n` and the next message number. Its legs are `AUTH_DECIDE`, addressed to `auth(a)`, then `AUTH_RECORD`, addressed to `approval(a, n)`. They stand next to each other with one timestamp, one amount and one payload: `account_slot = auth(a)`, `approval_slot = approval(a, n)`, `merchant`, `mcc` = the merchant's category code, `issuer = 1 + (a mod I)`. No request is held back: the seventeenth request of an account in one window is written like any other, and the rules answer it `UNLOGGED`.
 2. **Expectation.** The request is *expected approved* when the reference model (§4.5) puts its `AUTH_DECIDE` leg in egress.
-3. **Clearing.** An expected approval gets one clearing: a `CLEARING` leg addressed to `approval(a, n)`, with the request's amount and payload. Its time is
+3. **Clearing.** In a version 4 world the draw of `UNCLEARED` comes first. When it hits, no merchant ever submits the purchase: nothing is written, and the manifest's `approvals_never_cleared` rises by one, wherever in the range the request stands (`NC-GYM-CARD-WORLD-379`). Every other expected approval gets one clearing: a `CLEARING` leg addressed to `approval(a, n)`, with the request's amount and payload. Its time is
    - for a prompt clearing, the request's time plus `1 + below(prompt_max_s)` seconds;
    - otherwise 00:00 UTC of the request's timestamp day, plus the drawn lag in days, plus the merchant's submission time.
 
-   A clearing that would fall at or after `end` is not written, and the manifest's `clearings_beyond_range` rises by one. Those approvals end the stream open.
+   A clearing that would fall at or after `end` is not written, and the manifest's `clearings_beyond_range` rises by one. Those approvals end the stream open. A purchase that is never submitted keeps its hold until the hold expires, or to the end of the stream when that comes first.
 
 A request that is not expected approved gets no clearing.
 
@@ -333,7 +373,7 @@ The generator asks a *reference model* two questions. For every record: does it 
 
 The seam lets a test hand in a model that dead-letters a record, which no correct pair of generator and oracle ever does. It also lets the generator be built and tested without the oracle.
 
-The oracle implements the rules leaf and depends on no nanocrick crate; its interface belongs to the proof leaf (`../proof/proof-design.md` §9.1). The adapter hands the oracle the rules version and, at version 3, the two fee amounts with the other parameters. `RUN_TAG` is derived from the finished manifest and influences no outcome (`rules-design.md` §2.1), so `generate` builds the oracle with tag 1. An oracle that refuses parameters this leaf accepts is a disagreement inside the program (exit 70), found before the target directory is judged.
+The oracle implements the rules leaf and depends on no nanocrick crate; its interface belongs to the proof leaf (`../proof/proof-design.md` §9.1). The adapter hands the oracle the rules version and, with the other parameters, at version 3 the two fee amounts and at version 4 the term of a hold (`NC-GYM-CARD-WORLD-387`). `RUN_TAG` is derived from the finished manifest and influences no outcome (`rules-design.md` §2.1), so `generate` builds the oracle with tag 1. An oracle that refuses parameters this leaf accepts is a disagreement inside the program (exit 70), found before the target directory is judged.
 
 The generator pushes every record it writes, control records included, in stream order and as final bytes, and reads nothing from the model but the two answers.
 
@@ -421,7 +461,7 @@ The module makes every file operation of these steps through one internal seam, 
 | the requested one, but `ingress.bin` is missing or differs from it in length or SHA-256 | refuse, exit 65 |
 | the requested one, and `ingress.bin` matches it | do nothing and succeed |
 
-The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters, their rules version, which is 1, 2 or 3 (§2), and this program's generator version. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. The other lines are not compared: they follow from these. §7.2 says which of them `check` verifies.
+The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters, their rules version, which is 1, 2, 3 or 4 (§2), and this program's generator version. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. The other lines are not compared: they follow from these. §7.2 says which of them `check` verifies.
 
 **A directory that holds a run.** The commands `card-year generate` and `card-year mutate` do not write a stream beside the results of a run. When the directory given by `--dir` has no `ingress.manifest` that leads to a file, and holds an entry with one of the names that `card-year run --fresh` removes (`../proof/proof-design.md` §2.3), they refuse with exit 65 and the code name `CARD-E-STREAM-LOST`, and name the entry. The manifest of that run is gone, and with a second stream its savepoints and outputs would belong to nothing. The check belongs to step 3 of the order below and stands before the table above: `mutate` judges its base first, by step 2 of §8.1. A refusal changes no file but a lock file. An `ingress.manifest` leads to a file when it is a regular file or a link to one. A directory, and a link that dangles, loops, runs through a file or leads to a directory, count as no manifest. A result counts whatever the entry is, a dangling link included. `lock`, `command.lock`, `base/` and `kill-…/` do not count: a refused or unfinished command leaves the first three without a run, and a kill run holds a stream of its own. With a manifest in the directory the table decides alone: it never replaces a stream, and a repeated `generate` over a finished run succeeds and changes nothing. What `card-year run` does in a directory with results and no manifest is a rule of its own (`../proof/proof-design.md` §2.2).
 
@@ -451,29 +491,30 @@ The manifest is ASCII text, one `name = value` per line. It holds no time of cre
 The stream identity is a hash of the lines before the last one, so the text has one form only:
 
 - Every line is the name, one space, `=`, one space, the value, and one LF. The last line ends in LF too. There are no blank lines, comments, tabs or trailing spaces.
-- The lines of a version 1 manifest are exactly those of the example, in that order. A version 2 manifest has the further lines shown after it, and a version 3 manifest two more. A mutated or edited manifest has the lines of §6.2 between `ingress_sha256` and `identity`.
+- The lines of a version 1 manifest are exactly those of the example, in that order. A version 2 manifest has the further lines shown after it, a version 3 manifest two more, and a version 4 manifest three more. A mutated or edited manifest has the lines of §6.2 between `ingress_sha256` and `identity`.
 - The last line of every manifest, whatever its kind and rules version, is `identity`: the SHA-256 of all bytes before that line, the LF of the line before it included. It is the stream identity (§6.3).
 - An integer is decimal, without sign, leading zeros or separators.
 - `seed` and `mutation_seed` are exactly 16 lowercase hexadecimal digits without a prefix; a SHA-256 is exactly 64.
 - A date is `YYYY-MM-DD`.
 - A table is its rows joined by `,`, and a row its columns joined by `:`, without spaces. The columns are, in order: weight, low, high for `limit_bands`; weight, rate for `activity_classes`; code, weight, low, high for `categories`; behaviour, weight for `payer_classes`. `payment_lead_weights` is a list like `hour_weights`.
 
-`format` is 1. It changes when a text of rules version 1, 2 or 3 would have to be read differently. A reader first compares the line `identity` with the bytes before it, and refuses with exit 65 a text whose last line is not such a line or states another hash. No other line is looked at before that, so a manifest that was changed after it was written is refused as damaged, whatever the change. The message says to generate the stream again into another directory, because nothing can tell which byte is wrong and `generate` does not replace a manifest it cannot read.
+`format` is 1. It changes when a text of a rules version that the program knows would have to be read differently. A reader first compares the line `identity` with the bytes before it, and refuses with exit 65 a text whose last line is not such a line or states another hash. No other line is looked at before that, so a manifest that was changed after it was written is refused as damaged, whatever the change. The message says to generate the stream again into another directory, because nothing can tell which byte is wrong and `generate` does not replace a manifest it cannot read.
 
 The hash guards against accident, not against forgery: whoever changes a line and recomputes the last one has written another manifest. The reader therefore judges such a text as well, and refuses with exit 65:
 
 - a text that does not come out byte for byte when the values parsed from it are written again;
 - any `format` but 1, and any `kind` or `base_kind` that §6.2 does not name;
-- a parameter of §2.1, §2.2, §2.4 or §2.5 outside its accepted values, or a `slot_count` limit exceeded by the parameters (§2.3);
-- a line of the version 2 additions when `rules_version` is neither 2 nor 3, and the lack of one when it is;
-- a line of the version 3 additions when `rules_version` is not 3, and the lack of one when it is;
+- a parameter of §2.1, §2.2, §2.4, §2.5 or §2.6 outside its accepted values, or a `slot_count` limit exceeded by the parameters (§2.3);
+- a line of the version 2 additions when `rules_version` is none of 2, 3 and 4, and the lack of one when it is;
+- a line of the version 3 additions when `rules_version` is neither 3 nor 4, and the lack of one when it is;
+- a line of the version 4 additions when `rules_version` is not 4, and the lack of one when it is;
 - `mutation` and `applied` lines that no request could have produced: an unknown kind, a kind that the manifest's rules version does not have (§8.3), a count of 0, kinds out of table order or repeated, or applications that do not match the counts; and an `edit` label outside the grammar of §8.4.
 
 The text is canonical for the values that come from `parse`, `read`, `generate`, `mutate` and `manifest_for_edited`. The fields of a `Manifest` are public, so a value can also be built by hand, and a line break in its name of a mutation kind or in its label gives a text that a reader can take for another manifest. No command builds such a value.
 
-No function that takes a parsed manifest ever meets a settlement period of zero. The reader does not judge versions, counts or the stream: a manifest with `rules_version = 4` and the lines of version 1 parses, whoever needs a version it can follow compares it, and `check` looks at the rest.
+No function that takes a parsed manifest ever meets a settlement period of zero. The reader does not judge versions, counts or the stream: a manifest with `rules_version = 5` and the lines of version 1 parses, whoever needs a version it can follow compares it, and `check` looks at the rest.
 
-The lines from `seed` to `prompt_max_s`, in a version 2 manifest on to `payment_edge_permille` and in a version 3 manifest on to `late_fee_repeat`, are the *parameter lines*. The proof leaf hashes them to name a directory before its stream exists.
+The lines from `seed` to `prompt_max_s`, at `rules_version = 2` on to `payment_edge_permille`, at 3 on to `late_fee_repeat` and at 4 on to `uncleared_permille`, are the *parameter lines*. The proof leaf hashes them to name a directory before its stream exists.
 
 The manifest of the default world, for generator version 1 and rules version 1. `generate` reproduces it byte for byte:
 
@@ -529,7 +570,7 @@ identity = a2da5c64d2e904dbdb296c92de9fc20db6baf87cac294cb31644be7e5d8a37fb
 
 `statements_per_account` is `C`. The `records_…` lines count records, by kind; `records_other` is 0 except in edited streams (§8.4). `requests` and `clearings` count messages. A request is expected approved or expected declined, never both.
 
-**Version 2 additions.** A version 2 manifest has `rules_version` 2 or 3 and ten further lines at three places. With the default settings of §2.4 the first seven, directly after `prompt_max_s`, are:
+**Version 2 additions.** A version 2 manifest has `rules_version` 2, 3 or 4 and ten further lines at three places. With the default settings of §2.4 the first seven, directly after `prompt_max_s`, are:
 
 ```
 payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5
@@ -543,7 +584,7 @@ payment_edge_permille = 100
 
 `records_payment`, the number of `PAYMENT` records, stands directly after `records_clearing`. `payments`, the number of payments written, and `payments_beyond_range` stand directly after `clearings_beyond_range`, in this order.
 
-**Version 3 additions.** A version 3 manifest has `rules_version = 3`, the ten lines of version 2, and two more directly after `payment_edge_permille`. With the default amounts they are:
+**Version 3 additions.** A version 3 manifest has `rules_version` 3 or 4, the ten lines of version 2, and two more directly after `payment_edge_permille`. With the default amounts they are:
 
 ```
 late_fee_first = 3000
@@ -551,6 +592,15 @@ late_fee_repeat = 4100
 ```
 
 They are parameter lines like those before them, so they stand among the refusals of §2.3 in this order, and two streams that differ in an amount alone have different manifests, identities and run tags. There is no count of fees: the generator does not know them, and no line promises how many a run will charge.
+
+**Version 4 additions.** A version 4 manifest has `rules_version = 4`, the twelve lines of versions 2 and 3, and three more. Two are parameter lines, directly after `late_fee_repeat` (`NC-GYM-CARD-WORLD-381`). The reader refuses all three at another version (`NC-GYM-CARD-WORLD-383`), and at version 4 their absence (`NC-GYM-CARD-WORLD-384`) and values that §2.6 does not accept (`NC-GYM-CARD-WORLD-385`). With the defaults the two are:
+
+```
+hold_days = 7
+uncleared_permille = 10
+```
+
+The third, `approvals_never_cleared`, stands directly after `payments_beyond_range` (`NC-GYM-CARD-WORLD-382`). It counts the expected approvals for which the draw of §4.4 gave no clearing. No line counts expiries: they are an outcome of the rules.
 
 ### 6.2 Derived streams
 
@@ -597,14 +647,15 @@ Every stream from `generate` has these properties. `check` verifies them from th
 | W16 | `statements_per_account` and `slot_count` are those the parameters give, `requests` is the number of `AUTH_DECIDE` legs in the file and the sum of the two expectations, and `clearings` is the number of `CLEARING` legs in the file. In a version 2 stream `payments` is the number of `PAYMENT` legs in the file |
 | W17 | Each account's `PAYMENT` legs have the payment numbers `0, 1, 2, …` in stream order |
 | W18 | Each `PAYMENT` leg stands after its account's opening and after the TICK that ends the account's first closing day in the range. An account without such a day has no payments |
+| W19 | In a version 4 stream each clearing stands before the TICK that ends the term of the request it names: the TICK of the first boundary at 00:00 UTC that lies at least `hold_days` days after the boundary that ends the request's window |
 
-W14 does not say that the cleared request was approved, and no property says that a payment fits its statement. These are statements about the rules, which only the oracle can check. W18 needs no more than the calendar. A version 1 stream has no payments, so W17 and W18 hold for it, and a record with `category_code` 5 in it is one of no known kind.
+W14 does not say that the cleared request was approved, and no property says that a payment fits its statement. These are statements about the rules, which only the oracle can check. W18 needs no more than the calendar, and neither does W19: it looks at the term of the request's hold as if the request had been approved (`NC-GYM-CARD-WORLD-388`). A version 1 stream has no payments, so W17 and W18 hold for it, and a record with `category_code` 5 in it is one of no known kind. W19 holds for every stream of a lower version than 4.
 
 ### 7.1 Reading a broken stream
 
 `check` gives a stream one reading, however damaged it is. It judges complete records only; the bytes of an incomplete last record are W1's business.
 
-- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2 or 3 also 5. A stream of a rules version other than 1, 2 and 3 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15, W17 and W18 pass over it.
+- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5. A stream of a rules version other than 1, 2, 3 and 4 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15, W17, W18 and W19 pass over it.
 - **W1 on a mutated stream.** The manifest counts a damaged record under the kind it had in the base (§6.2), `check` by what it looks like now. A mutation that changes a kind therefore breaks W1 as well.
 - **W5.** The TICK of boundary `start + k·P` is the `k`-th TICK of the file, whatever its timestamp says.
 - **W8.** In a file without a TICK, all records are the records before the first TICK.
@@ -612,6 +663,7 @@ W14 does not say that the cleared request was approved, and no property says tha
 - **W14.** The request a clearing names is the nearest earlier request, in the sense of W10, whose first leg has the clearing's `approval_slot`. A request whose own message holds the `CLEARING` leg counts as earlier; that message breaks W9 in any case.
 - **W15.** Each record is compared with the one directly before it when their timestamps are equal. A data record of no known kind is passed over as if it were absent, so its neighbours are compared with each other. Records with equal keys are in order. The two legs of a request therefore share a place; which comes first is W9's business. An `ACCOUNT_OPEN` is ordered by its `domain_id` as a number, whatever slot that names. A payment is ordered by its `account_slot` and then its `payment_number`, both as numbers.
 - **W17 and W18.** The account of a `PAYMENT` leg is the one its `account_slot` names; a leg whose `account_slot` is no AUTH slot is left to W11. For W17 every such leg counts, whatever message it stands in. W17 judges the order alone and not the rules' bound on the number: the 65,536th payment of an account carries 65,535 and keeps W17, and the rules dead-letter it. No stream of `generate` comes near it (§4.6). For W18 the opening is the account's first `ACCOUNT_OPEN` by `domain_id`, and the cycle day is the one it carries. The TICK that ends the closing day is found by its number, as for W5. A cycle day outside 1 to 28 is left to W13: no closing day follows from it, so W18 is not reported for a payment that stands after the opening.
+- **W19.** The request a clearing names is that of W14; a clearing that names none is left to W14. The request's window ends with the first TICK after its first leg. That TICK and the one that ends the term are found by their numbers, as for W5. When the file has no TICK after the request, or the term ends beyond the range, the clearing keeps W19 (`NC-GYM-CARD-WORLD-389`).
 
 **Positions.** The position reported with a property is the smallest `i` for which the records `0 … i` cannot be the beginning of any file that has this property. A record that breaks the property by itself is reported at its own position. A missing record is reported at the index at which it was expected, and that is the number of complete records when the file ends too early. W1 and W16 are statements about the whole and have no position.
 
@@ -624,9 +676,10 @@ The manifest it is given has passed the reader, so no line of it was damaged aft
 **Manifest lines.** `check` verifies `ingress_bytes`, `ingress_sha256`, every `records_…` line (W1), `statements_per_account`, `slot_count`, `requests`, `clearings`, the sum of `requests_expected_approved` and `requests_expected_declined` and, in a version 2 manifest, `payments` (W16). It does not verify:
 
 - **How that sum is split.** Which requests are approved is a statement about the rules. For a `well-formed` manifest, `card-year run` compares `requests_expected_approved` with the number of egress records (the end check `EgressRecords`, `../engine/engine-design.md` §5.5), which finds a wrong split with the right sum.
-- **`clearings_beyond_range`.** No command compares it with anything. In every manifest `generate` writes, `requests_expected_approved = clearings + clearings_beyond_range`, because each approved request is either cleared inside the range or counted there. W16 does not include this relation.
+- **`clearings_beyond_range`.** No command compares it with anything. In every manifest `generate` writes, `requests_expected_approved = clearings + clearings_beyond_range`, and in version 4 `+ approvals_never_cleared`, because each approved request is either cleared inside the range or counted in one of the other two (`NC-GYM-CARD-WORLD-386`). W16 does not include this relation.
 - **`payments_beyond_range`**, a line of version 2. No command compares it with anything, and no other line of the manifest gives it: a payment that is not written leaves no trace in the stream.
-- **`seed`, `generator_version`, `rules_version`, `late_fee_first` and `late_fee_repeat`.** A manifest that names another seed, generator version or fee amount than the one that made the stream is well formed, and so is one with `rules_version` 3 for 2, or 2 for 3, and the lines of that version. Under `rules_version` 1 a payment is a record of no known kind and breaks W3 and W9. A version 3 stream is judged by the properties of version 2: no record tells a fee, and that a payment fits the fee on its statement is a statement about the rules, as for W14.
+- **`approvals_never_cleared`**, a line of version 4. An approval without a clearing looks the same in the stream whether its clearing lies beyond the range or never comes.
+- **`seed`, `generator_version`, `rules_version`, `late_fee_first`, `late_fee_repeat` and `uncleared_permille`.** A manifest that names another seed, generator version or fee amount than the one that made the stream is well formed, and so is one with `rules_version` 3 for 2, or 2 for 3, and the lines of that version. Under `rules_version` 1 a payment is a record of no known kind and breaks W3 and W9. A version 3 stream is judged by the properties of version 2: no record tells a fee, and that a payment fits the fee on its statement is a statement about the rules, as for W14. A version 4 stream has W19 beside them. `hold_days` is read for W19 alone, so a manifest that names a longer term than the one the stream was made with is well formed, and one that names a shorter term is as long as no clearing comes after it.
 - **Every parameter that no property names**, the payment settings among them.
 
 **Streams.** With a manifest that has the length, hash and counts of the changed file, these changes break no property:
@@ -646,7 +699,7 @@ Against such a change stands `ingress_sha256`: under the original manifest the c
 The request is a list of kinds, each with a count of at least 1, and a mutation seed. The order of the list does not matter. `mutate` refuses, in this order:
 
 1. with exit 64, a request with an unknown kind, a count of 0, a kind listed twice, or no kind at all;
-2. a base whose manifest does not exist (66), cannot be read (74), is refused by the reader (§6.1), is not `well-formed`, has another generator version than this program, or has a rules version other than 1, 2 and 3 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
+2. a base whose manifest does not exist (66), cannot be read (74), is refused by the reader (§6.1), is not `well-formed`, has another generator version than this program, or has a rules version other than 1, 2, 3 and 4 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
 3. a target directory, by the table of §5.4. The base's own directory is one that holds another manifest;
 4. with exit 65, a base whose records lack the structure that the targets and places rely on, although length and SHA-256 match: its manifest vouches for its bytes, not for their meaning. In a version 2 base this includes a `PAYMENT` whose `account_slot` names no account, or an account that no `ACCOUNT_OPEN` before it has opened. When the target directory gives cause for a refusal as well, it decides, since step 3 comes first;
 5. with exit 64, a request with more applications than there are eligible targets (§8.2). An attack that did not happen must not look like one that passed.
@@ -666,7 +719,7 @@ Kinds are taken in table order, whatever the order of the request, and the appli
 
 ### 8.3 Mutation kinds
 
-Kinds 1 to 33 are those of rules version 1. A version 2 stream has all 45, and version 3 adds none: a late fee is attacked through the payments that decide it, and the kinds for payments do that already (41 can move a payment behind the TICK that ends its due day; 37 and 38 make one count for nothing; 35 and 36 make a payment overtaken, which version 3 judges otherwise than version 2). Fee amounts are parameters and not records, so `mutate` leaves them as they are. Kinds 34 to 45 have no target in a version 1 stream, so a request for one there is refused with exit 64 by step 4 of §8.1.
+Kinds 1 to 33 are those of rules version 1. A stream with `rules_version = 2` has the first 45, and version 3 adds none: a late fee is attacked through the payments that decide it, and the kinds for payments do that already (41 can move a payment behind the TICK that ends its due day; 37 and 38 make one count for nothing; 35 and 36 make a payment overtaken, which version 3 judges otherwise than version 2). Fee amounts are parameters and not records, so `mutate` leaves them as they are. Version 4 adds kind 46 (`NC-GYM-CARD-WORLD-390`, `NC-GYM-CARD-WORLD-391`), which brings a clearing after its hold has expired and leaves the bytes that a request for the other kinds makes (`NC-GYM-CARD-WORLD-393`); the term itself is a parameter and stays as it is (`NC-GYM-CARD-WORLD-394`). Kinds 34 to 45 have no target in a version 1 stream and kind 46 none in a stream of a lower version than 4 (`NC-GYM-CARD-WORLD-392`), so a request for one there is refused with exit 64 by step 4 of §8.1.
 
 "Any message" includes openings and payments, and "each data record" the records of payments. A *leg draw* is `below(number of legs of the message)`, made also for a message of one leg. "Offers" lists values; the draw is an index into the list, from 0.
 
@@ -684,7 +737,7 @@ Kinds 1 to 33 are those of rules version 1. A version 2 stream has all 45, and v
 | 10 | `corrupt_checkpoint` | each CHECKPOINT but the last | the CHECKPOINT | as 8 | bit | W2 |
 | 11 | `clear_crc_flag` | each data record | the record's message | `record_flags` and `record_crc32` become zero | none | W2 |
 | 12 | `amount_out_of_range` | requests, clearings | the message | `primary_value` of every leg becomes the drawn value | `below(5)`; offers 0, −1, `MAX_AMOUNT + 1`, the largest `i64`, the smallest `i64` | W12 |
-| 13 | `unknown_kind` | any message | the message | `category_code` of the drawn leg becomes the drawn value | leg; `below(3)`; offers 0, one above the highest kind the stream's rules version defines (5 at version 1, 6 at versions 2 and 3), 65,535 | W3 |
+| 13 | `unknown_kind` | any message | the message | `category_code` of the drawn leg becomes the drawn value | leg; `below(3)`; offers 0, one above the highest kind the stream's rules version defines (5 at version 1, 6 at versions 2 to 4), 65,535 | W3 |
 | 14 | `wrong_slot_kind` | any message | the message | `domain_id` of the drawn leg becomes a slot of another kind | leg; `v = below(slot_count − z)`, with `z` the number of slots of the leg's right kind and `f` the first of them; the new id is `v` when `v < f`, else `v + z` | W11 |
 | 15 | `slot_out_of_plan` | any message | the message | `domain_id` of the drawn leg becomes the drawn value | leg; `below(2)`; offers `slot_count`, the largest `u32` | W11 |
 | 16 | `wrong_account` | requests, when `A >= 2` | the request | `domain_id` of the `AUTH_DECIDE` leg becomes `auth(a')`; the payload stays | *other account* (below) | W11 |
@@ -717,6 +770,7 @@ Kinds 1 to 33 are those of rules version 1. A version 2 stream has all 45, and v
 | 43 | `payment_without_opening` | payments | the payment and the account's opening | The opening is removed; the payment stays as it is | none | W8, W18 |
 | 44 | `payment_before_statement` | each account's first payment | the payment | The payment moves to directly after the first CHECKPOINT, contents unchanged | none | W4, W5, W18 |
 | 45 | `payment_flood` | payments with `m + 43 <= 65,534` | the payment | 43 copies are inserted directly after the payment, each with the amount `MAX_AMOUNT`, with the payment numbers `m + 1` to `m + 43` in ascending order | none | W9 |
+| 46 | `clearing_after_expiry` | clearings for which the TICK of W19 stands in the stream and is not its last TICK | the clearing | The clearing moves to directly after that TICK, before the CHECKPOINT there, contents unchanged | none | W4, W5, W19 |
 
 - **Bits (8 to 10).** Bit `m` of a record is bit `m mod 8`, from the least significant, of byte `m / 8`. The draw is `v = below(1023)`, and the bit is `v` when `v < 352`, else `v + 1`. Bit 352 is `CRC_PRESENT`; flipping it would switch off the check that kinds 8 to 10 aim at, and kind 11 covers it.
 - **Other account (16, 19, 39).** `v = below(A − 1)`; `a' = v` when `v < a`, else `v + 1`.
@@ -733,6 +787,7 @@ Kinds 1 to 33 are those of rules version 1. A version 2 stream has all 45, and v
 - **The flood (45).** The copies stand in the payment's window and all are taken, so the window's payments sum to more than 43 × 99,999,999 = 4,299,999,957 cents, which does not fit in 32 bits. They keep the payment's `sequence_id`, and the message then has 44 legs.
 - **Accepted and rejected payments (39, 42 to 44).** Address and account disagree in 39, so it is rejected, with reason 11. In 42 to 44 the payment is credited all the same: before the account opens, without an account ever opening, and before any statement.
 - **A payment to a slot that is no LEDGER slot.** Kinds 14 and 15 aim at any message, and in a small stream they rarely hit a payment, so no kind promises this. The rejected payment cases of `../proof/proof-design.md` §9.3 cover it, with a STATEMENT slot and an AUTH slot as the address. Case P11 there covers overtaken numbers within one window.
+- **Late clearings (46).** The moved clearing is posted by the step after the one that expired its approval, provided the approval was confirmed at its own step and no other mutation touched the request (`NC-GYM-CARD-WORLD-404`). The last TICK is excluded because nothing after it is settled. The clearing passes every check at intake: its timestamp lies in the range, and the rules go by its place.
 
 The "Breaks" column names properties that a stream mutated with this kind alone always breaks, whatever the count and the draws; `check` must report them, which proves the mutation took effect. It may report others. With several kinds in one stream, one edit could by chance hide what another broke, so nothing is promised there. The table does not say what the path does with such a stream. The rules leaf decides that, and the oracle predicts it.
 
@@ -789,7 +844,7 @@ Each area adds its events under new concern numbers and ranks, its parameters, i
 | Area | The world adds | Mutation kinds to add |
 |---|---|---|
 | Stand-in | Issuer answer latency on each request, silent periods per issuer | Answers on, just before and just after the deadline; advice dropped, repeated, reordered |
-| Life of an approval | Reversals, clearing in parts, clearing above or below the approved amount, approvals never cleared | Second final clearing, clearing after expiry, reversal after clearing, reversal above the hold |
+| Life of an approval: reversal and clearing in parts | Reversals, clearing in parts, clearing above or below the approved amount | Second final clearing, reversal after clearing or after expiry, reversal above the hold |
 | Full year | Seasonal and day-of-week weights, accounts opened during the range including its last day | Messages before their account's opening |
 | Disputes | Disputes and their outcomes | Dispute of an unknown or already disputed item |
 | Clearing positions, or the front of the path, whichever comes first | Acquirers, with each merchant bound to one | A merchant presented by another acquirer |
@@ -839,19 +894,27 @@ pub struct WorldParams {
     pub prompt_max_s: u32,
 }
 
-/// The rules version. Versions 2 and 3 always carry their payment settings and version 3 its fee amounts, and no other version can.
-pub enum Rules { V1, V2(PaymentParams), V3(PaymentParams, LateFeeParams), Unknown(UnknownRules) }
-/// A version that is none of 1, 2 and 3, as a manifest can name it. Its number is private.
+/// The rules version. From version 2 on it carries the payment settings, from 3 on the fee amounts and at 4 the settings of a hold's life, and no other version can.
+pub enum Rules {
+    V1,
+    V2(PaymentParams),
+    V3(PaymentParams, LateFeeParams),
+    V4(PaymentParams, LateFeeParams, HoldParams),
+    Unknown(UnknownRules),
+}
+/// A version that is none of 1, 2, 3 and 4, as a manifest can name it. Its number is private.
 pub struct UnknownRules(u32);
 
 impl Rules {
-    /// `V1` for 1, `V2` and `V3` with the default settings for 2 and 3, `Unknown` for any other number.
+    /// `V1` for 1, `V2` to `V4` with the default settings for 2 to 4, `Unknown` for any other number.
     pub fn of(version: u32) -> Rules;
     pub fn version(&self) -> u32;
-    /// The payment settings, at versions 2 and 3.
+    /// The payment settings, at versions 2 to 4.
     pub fn payments(&self) -> Option<&PaymentParams>;
-    /// The fee amounts, at version 3.
+    /// The fee amounts, at versions 3 and 4.
     pub fn late_fees(&self) -> Option<&LateFeeParams>;
+    /// The settings of §2.6, at version 4.
+    pub fn holds(&self) -> Option<&HoldParams>;
 }
 
 /// The settings of §2.4, in the order of their lines. `default` gives the defaults.
@@ -866,6 +929,8 @@ pub struct PaymentParams {
 }
 /// The settings of §2.5, in the order of their lines. `default` gives the defaults.
 pub struct LateFeeParams { pub late_fee_first: u32, pub late_fee_repeat: u32 }
+/// The settings of §2.6, in the order of their lines. `default` gives the defaults.
+pub struct HoldParams { pub hold_days: u32, pub uncleared_permille: u32 }
 pub struct PayerClass { pub behaviour: Behaviour, pub weight: u32 }
 pub enum Behaviour { Full, Minimum, Part, Short, Late, Stop, Over } // Copy
 
@@ -874,11 +939,12 @@ impl WorldParams {
     pub fn year() -> Self;
     pub fn payments() -> Self;
     pub fn fees() -> Self;
+    pub fn expiry() -> Self;
     /// Gives the parameters the settings of this version: missing ones at their defaults, present ones kept,
-    /// those of a higher version removed. 64 for a value other than 1, 2 and 3.
+    /// those of a higher version removed. 64 for a value other than 1, 2, 3 and 4.
     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError>;
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed
-    /// value, or a setting of §2.4 or §2.5 that the rules version does not have.
+    /// value, or a setting of §2.4, §2.5 or §2.6 that the rules version does not have.
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), WorldError>;
     /// The refusals of §2.3 that need no draw. 64.
     pub fn validate(&self) -> Result<(), WorldError>;
@@ -892,7 +958,8 @@ impl WorldParams {
 pub enum Kind { WellFormed, Mutated, Edited } // Copy
 
 /// The `records_…` lines, and the lines from `requests` to the one before `ingress_bytes`.
-/// The payment counts have a line at rules versions 2 and 3 only and are 0 at version 1.
+/// The payment counts have a line at rules versions 2 to 4 only and are 0 at version 1.
+/// `approvals_never_cleared` has one at version 4 only and is 0 below it.
 pub struct RecordCounts {
     pub total: u64, pub account_open: u64, pub auth_decide: u64, pub auth_record: u64, pub clearing: u64,
     pub payment: u64,
@@ -902,6 +969,7 @@ pub struct WorldCounts {
     pub requests: u64, pub requests_expected_approved: u64, pub requests_expected_declined: u64,
     pub clearings: u64, pub clearings_beyond_range: u64,
     pub payments: u64, pub payments_beyond_range: u64,
+    pub approvals_never_cleared: u64,
 }
 
 pub struct Applied { pub kind: String, pub application: u32, pub position: u64 }
@@ -935,9 +1003,9 @@ impl Manifest {
     pub fn base_kind(&self) -> Option<Kind>;                    // of an edited stream
 }
 
-/// The kinds of §8.3 by name, in table order. The first 33 are those of rules version 1.
-pub const MUTATION_KINDS: [&str; 45];
-/// The kinds a stream of this rules version has: the first 33 for 1, all for 2 and 3, none for another value.
+/// The kinds of §8.3 by name, in table order. The first 33 are those of rules version 1, the first 45 those of 2 and 3.
+pub const MUTATION_KINDS: [&str; 46];
+/// The kinds a stream of this rules version has: the first 33 for 1, the first 45 for 2 and 3, all for 4, none for another value.
 pub fn mutation_kinds(rules_version: u32) -> &'static [&'static str];
 
 pub struct MutationRequest { pub seed: u64, pub kinds: Vec<(String, u32)> }
@@ -950,13 +1018,13 @@ impl MutationRequest {
 /// What the generator asks of a model (§4.5). It is handed in fresh, before the first record.
 pub trait ReferenceModel {
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer;
-    /// The statement the account cut last, as of the last push. Asked at rules versions 2 and 3 only.
+    /// The statement the account cut last, as of the last push. Asked at rules versions 2 to 4 only.
     fn last_statement(&self, account: u32) -> Option<StatementAsked>;
 }
 pub struct StatementAsked { pub closing_day: u32, pub due_day: u32, pub new_balance: i64, pub minimum_due: u32 }
 pub struct ModelAnswer { pub egress: bool, pub dead_lettered: bool }
 
-/// A well-formed property by its number in §7, 1 to 18, and the position of §7.1.
+/// A well-formed property by its number in §7, 1 to 19, and the position of §7.1.
 pub struct Broken { pub property: u8, pub position: Option<u64> }
 
 pub enum RecordCountChoice { Base, File }
@@ -978,10 +1046,10 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 - `to_bytes` of a parsed manifest is the text it was parsed from, so `identity` is the stream identity, and the engine leaf derives `RUN_TAG` and its run constants from a `Manifest` without the file.
 - `Manifest` holds a `MutationRequest` in table order, whatever order the caller used.
 - `set` checks the form of a value, `validate` its range. `generate` validates by itself, so a caller need not.
-- `rules_version` is not a parameter line, so `set` does not know it. A caller that takes settings by name calls `set_rules_version` before it sets a payment setting or a fee amount.
-- The rules version of a manifest is that of `params.rules` and is held nowhere else. A `Manifest` of version 2 or 3 without payment settings, one of version 3 without fee amounts, or one of another version with either, cannot be built. A caller who asks for one meets a refusal earlier: `set` with 64 for a setting that the version does not have, and the reader with 65 for such a text.
+- `rules_version` is not a parameter line, so `set` does not know it. A caller that takes settings by name calls `set_rules_version` before it sets a payment setting, a fee amount or a setting of §2.6.
+- The rules version of a manifest is that of `params.rules` and is held nowhere else. A `Manifest` of version 2 to 4 without payment settings, one of version 3 or 4 without fee amounts, one of version 4 without the settings of §2.6, or one of another version with any of them, cannot be built. A caller who asks for one meets a refusal earlier: `set` with 64 for a setting that the version does not have, and the reader with 65 for such a text.
 - `Rules::Unknown` is what the reader gives for a version it does not know. The reader applies the refusals of §2.3 without the first, that of the rules version. `validate` refuses such a version, and so does whoever runs such a manifest.
-- `to_bytes` has a text for every `Manifest` value and never panics; §6.1 says for which values the text is canonical. It writes the version 2 additions of §6.1 exactly when the rules version is 2 or 3, and the version 3 additions exactly when it is 3. At any version but these two it leaves out the payment counts, whatever they hold.
+- `to_bytes` has a text for every `Manifest` value and never panics; §6.1 says for which values the text is canonical. It writes the version 2 additions of §6.1 exactly when the rules version is 2, 3 or 4, the version 3 additions exactly when it is 3 or 4, and the version 4 additions exactly when it is 4. At any other version it leaves out the payment counts and `approvals_never_cleared`, whatever they hold, and at 2 and 3 the latter.
 
 ## 12. Decisions & Alternatives
 
@@ -1040,8 +1108,8 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **Cycle days** | 1 to 28 | 1 to 31 with a month-end rule | Every month then has every cycle day, and the rules accept no other. |
 | **Credit limits of the slice** | Three weighted bands from $500 to $25,000 | One uniform range | A uniform draw makes low limits rare, and declines for insufficient credit with them. |
 | **How a stream asks for payments** | An explicit rules version; each named set has its own; payment settings at version 1 are refused | Deriving the version from the presence of payment settings; ignoring the settings at version 1 | The version decides which rules a run follows, so a single setting must not switch it unnoticed. Ignored settings would let a caller believe in payments that the stream does not have. |
-| **Where the version is kept** | In one value of the parameters, together with the payment settings and fee amounts that belong to it | A number beside optional settings; a second field in the manifest | Those could contradict each other. Then every function that takes a manifest would need a refusal, `to_bytes` and `identity` among them, or the text of such a value would be undefined. |
-| **Manifest text of version 2** | Further lines, present exactly when `rules_version` is 2 or 3; `format` stays 1 | `format = 2`; the lines at every version, with zeros at version 1 | Two fields would have to agree. Zeros would change every version 1 manifest. |
+| **Where the version is kept** | In one value of the parameters, together with the settings that belong to it | A number beside optional settings; a second field in the manifest | Those could contradict each other. Then every function that takes a manifest would need a refusal, `to_bytes` and `identity` among them, or the text of such a value would be undefined. |
+| **Manifest text of version 2** | Further lines, present exactly when `rules_version` is 2 or a higher known version; `format` stays 1 | `format = 2`; the lines at every version, with zeros at version 1 | Two fields would have to agree. Zeros would change every version 1 manifest. |
 | **Behaviour of a payer** | Fixed for each account | Drawn anew for each statement | A payer who never pays the minimum is marked month after month, and one who stops lets the balance stand. Redrawing would average both away. |
 | **Overtaken payments** | Held by a variant of `payments` made for one test | `payment_late_max_days = 31` in `payments` itself | With 32 accounts none occurs at that bound either, and with 128 the stream is nearly four times as long in every suite that runs it. |
 | **Next payment for `payment_numbers_exchanged`** | The next one in the stream | The next one with a later timestamp, as in kind 5 | The rules go by position, and the two halves of a split payment are a pair worth exchanging. |
@@ -1058,7 +1126,7 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **When the structure of a base's records is judged** | After the target directory | Judging the whole base before the target is looked at | The order matters only when both are wrong. `mutate` then refuses either way, with nothing written. |
 | **Values for which `to_bytes` is canonical** | Those that come from a function of this module | Every value that can be built, by private fields or by a refusal in `to_bytes` | Tests and harnesses build values field by field, and `to_bytes` has no error to return. No command writes a value built by hand, and the reader refuses any text its own values do not give. |
 | **Mutation kinds for payments** | Kinds of their own, numbered after the others | Widening the kinds that name requests and clearings | Widening keeps one kind from promising a payment, and a small stream with every kind once could then lack a damaged payment. |
-| **`unknown_kind` at versions 2 and 3** | Offers 6 in place of 5 | Offering 5 at every version | 5 is a defined kind from version 2 on, so the record would be damaged in another way than the name says. |
+| **`unknown_kind` at versions 2 to 4** | Offers 6 in place of 5 | Offering 5 at every version | 5 is a defined kind from version 2 on, so the record would be damaged in another way than the name says. |
 | **How the flood is numbered** | The copies share the payment's message number | New message numbers for all later messages; a message number for each copy | The mutation renumbers nothing else, and the damage is one message that is too long. |
 | **Small version 2 set** | Its own named set, `payments` | `slice` or the reference stream with payments added | The first ends before any due day. The second has 8 days and would need another range, and its values are pinned for version 1. |
 | **Fee amounts in the manifest** | Two parameter lines, always stated at version 3 and refused below it | Lines only when they differ from the defaults; ignoring them at versions 1 and 2 | One text for one set of values keeps the manifest canonical, and a later change of the defaults cannot change what an old stream means. Ignored lines would let a reader believe in fees that no run charges. |
@@ -1067,6 +1135,11 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 | **Fee amounts of `fees`** | 2,000 and 2,900 | The defaults, 3,000 and 4,100 | Over a minimum of 2,500 both defaults are capped to the same fee. Where the fees seven cycles apart have such a minimum, a program that looks back seven cycles in place of six would pass. |
 | **The fee floor** | Situations read from the oracle's table after the stream | Counts in the manifest; the model's answers to the generator | A fee is an outcome of the rules, and the manifest describes the world. The generator is told a balance and a minimum and needs no more. |
 | **Mutation kinds for the late fee** | None of its own | A kind that moves a payment past its due day by design; one that changes the amounts in the manifest | Kind 41 moves payments behind a TICK, and the edge draw already puts a payment on either side of the due day in the base. A changed manifest is another stream, which the run's tag tells apart. |
+| **Purchases without a clearing** | A setting of version 4 with a concern of its own | A draw appended to `CLEARING`; a mutation that removes clearings; the approvals whose clearing lies beyond the range | An appended draw would be made at every version or make one concern differ by version. A removed clearing would leave the reference model's answers behind, since the released credit decides later purchases. An approval cleared beyond the range is made in the last days, before its term can end. |
+| **Clearings after the expiry** | A mutation; a term shorter than the longest lag is refused | Lags beyond the term in well-formed streams | A well-formed stream then has no flagged approval at any version, which is a check on engine and oracle. The mutation reaches the case in every stream it is applied to. |
+| **Count of purchases never cleared** | A line in the manifest | None | Without it the three counts of clearings no longer add up to the expected approvals, and a reader could not tell an error of the generator from the setting. |
+| **Expiry in `check`** | An order between a clearing and a TICK (W19) | Which approvals expire | The order needs the calendar alone. What expires is an outcome of the rules. |
+| **Small version 4 set** | Its own named set, `expiry` | `payments` or `fees` at version 4; `slice` at version 4 | The purchases of `fees` are few and never meet a limit, and it has one step a day. `payments` would need the settings of §2.6 changed as well, and a set has one meaning. `slice` ends before any late fee. |
 
 ## 13. Open Questions & Future Decisions
 
