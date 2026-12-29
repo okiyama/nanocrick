@@ -3,6 +3,7 @@
 
 use super::error::{refusal, MANIFEST};
 use crate::wire::{RunConstants, RunParams};
+use crate::world::params::Rules;
 use crate::world::Manifest;
 use nanocrick::NcError;
 
@@ -22,13 +23,17 @@ pub fn run_tag(manifest: &Manifest) -> u64 {
     tag_of_identity(&manifest.identity())
 }
 
-/// The run constants of a manifest, the one source of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `C`,
-/// `slot_count` and `RUN_TAG` (§5.1; RUN-002, RUN-003, RUN-098). They come from the parameters; the manifest's lines
+/// The run constants of a manifest, the one source of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`,
+/// `LATE_FEE_REPEAT`, `C`, `slot_count` and `RUN_TAG` (§5.1; RUN-002, RUN-003, RUN-098). They come from the parameters; the manifest's lines
 /// `statements_per_account` and `slot_count` are not read. Fails with `CARD-E-MANIFEST` for parameters the
 /// rules refuse, which no manifest returned by the world leaf's reader holds.
-// @spec NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-143, NC-GYM-CARD-ENGINE-RUN-146, NC-GYM-CARD-ENGINE-RUN-149
+// @spec NC-GYM-CARD-ENGINE-RUN-002, NC-GYM-CARD-ENGINE-RUN-003, NC-GYM-CARD-ENGINE-RUN-098, NC-GYM-CARD-ENGINE-RUN-143, NC-GYM-CARD-ENGINE-RUN-146, NC-GYM-CARD-ENGINE-RUN-149, NC-GYM-CARD-ENGINE-RUN-200
 pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
     let world = &manifest.params;
+    let (late_fee_first, late_fee_repeat) = match &world.rules {
+        Rules::V3(_, fees) => (fees.late_fee_first, fees.late_fee_repeat),
+        _ => (0, 0),
+    };
     let params = RunParams {
         accounts: world.accounts,
         start_day: world.start_date,
@@ -36,8 +41,8 @@ pub fn run_constants(manifest: &Manifest) -> Result<RunConstants, NcError> {
         approvals: world.approvals_per_account,
         issuers: world.issuers,
         rules_version: manifest.rules_version(),
-        late_fee_first: 0,
-        late_fee_repeat: 0,
+        late_fee_first,
+        late_fee_repeat,
         run_tag: run_tag(manifest),
     };
     RunConstants::new(&params).map_err(|e| refusal(MANIFEST, e.message))

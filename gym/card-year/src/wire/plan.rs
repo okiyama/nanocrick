@@ -1,7 +1,7 @@
 // lane: wire
 //! The run parameters, the constants derived from them, and the id plan (`rules-design.md` §2.1, §2.2, §2.4).
 
-use super::consts::{APPROVALS_RANGE, DAYS_RANGE, DAY_NS, ISSUERS_RANGE, MAX_SLOT_COUNT, RULES_VERSIONS, SECOND_NS, START_DAY_RANGE};
+use super::consts::{APPROVALS_RANGE, DAYS_RANGE, DAY_NS, ISSUERS_RANGE, LATE_FEE_RANGE, MAX_SLOT_COUNT, RULES_VERSIONS, SECOND_NS, START_DAY_RANGE};
 use super::date::months_touched;
 use core::ops::Range;
 
@@ -55,10 +55,11 @@ pub struct LateFees {
     pub repeat: u16,
 }
 
-/// A run parameter outside its accepted range (§2.1, §2.4; WIRE-001 to WIRE-007).
+/// A run parameter outside its accepted range (§2.1, §2.4; WIRE-001 to WIRE-007, WIRE-141, WIRE-142).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParamError {
-    /// The rules' name of what is out of range: `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `RUN_TAG` or `slot_count`.
+    /// The rules' name of what is out of range: `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`,
+    /// `LATE_FEE_REPEAT`, `RUN_TAG` or `slot_count`.
     pub name: &'static str,
     /// The refusal in words, the name included.
     pub message: String,
@@ -188,24 +189,35 @@ pub struct RunConstants {
 
 impl RunConstants {
     /// The amounts of the late fee, `None` at a rules version without one (§2.1).
+    // @spec NC-GYM-CARD-ENGINE-RUN-204
+    #[inline]
     pub const fn late_fees(&self) -> Option<LateFees> {
-        todo!()
+        if self.params.rules_version == 3 {
+            // `new` refused what does not fit.
+            Some(LateFees { first: self.params.late_fee_first as u16, repeat: self.params.late_fee_repeat as u16 })
+        } else {
+            None
+        }
     }
     /// Checks the parameters and derives the constants (§2.1, §2.4; WIRE-001 to WIRE-010, WIRE-030).
-    /// The first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `RUN_TAG`, `slot_count` is returned.
-    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-124
+    /// The first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `RUN_TAG`,
+    /// `slot_count` is returned. The amounts of the late fee are judged at version 3 alone.
+    // @spec NC-GYM-CARD-RULES-WIRE-001, NC-GYM-CARD-RULES-WIRE-002, NC-GYM-CARD-RULES-WIRE-003, NC-GYM-CARD-RULES-WIRE-004, NC-GYM-CARD-RULES-WIRE-005, NC-GYM-CARD-RULES-WIRE-006, NC-GYM-CARD-RULES-WIRE-007, NC-GYM-CARD-RULES-WIRE-008, NC-GYM-CARD-RULES-WIRE-010, NC-GYM-CARD-RULES-WIRE-124, NC-GYM-CARD-RULES-WIRE-141, NC-GYM-CARD-RULES-WIRE-142, NC-GYM-CARD-RULES-WIRE-144, NC-GYM-CARD-ENGINE-RUN-202, NC-GYM-CARD-ENGINE-RUN-203
     pub fn new(params: &RunParams) -> Result<RunConstants, ParamError> {
         let p = *params;
         let refuse = |name, message| Err(ParamError { name, message });
         if p.accounts < 1 {
             return refuse("A", "A, the number of accounts, must be at least 1, got 0".to_string());
         }
+        let amounts = if p.rules_version == 3 { [p.late_fee_first, p.late_fee_repeat] } else { [0, 0] };
         for (name, value, range) in [
             ("START_DAY", p.start_day, START_DAY_RANGE),
             ("DAYS", p.days, DAYS_RANGE),
             ("N", p.approvals, APPROVALS_RANGE),
             ("I", p.issuers, ISSUERS_RANGE),
             ("R", p.rules_version, RULES_VERSIONS),
+            ("LATE_FEE_FIRST", amounts[0], LATE_FEE_RANGE),
+            ("LATE_FEE_REPEAT", amounts[1], LATE_FEE_RANGE),
         ] {
             if !range.contains(&value) {
                 return refuse(name, format!("{name} must lie in {} ..= {}, got {value}", range.start(), range.end()));
