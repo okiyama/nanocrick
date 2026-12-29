@@ -6,7 +6,7 @@ use nanocrick::savepoint::{validate_bytes, OpenMode, Storage};
 use nanocrick::NcError;
 use nc_dst::scenario::HANG_LIMIT;
 use nc_gym_card::proof::errors::files::{FaultyFile, FaultyStorage, Files, Kind, DIR, EGRESS};
-use nc_gym_card::proof::errors::judge::LOSES;
+use nc_gym_card::proof::errors::judge::{LOSES, SURVIVES};
 use nc_gym_card::proof::errors::unsynced::{run_unsynced, Programs, Way};
 use nc_gym_card::proof::errors::{launch, Engine, Order, Ran, Subject};
 use nc_gym_card::proof::sim::runner::{Ending, SweepStream};
@@ -15,8 +15,6 @@ use nc_gym_card::proof::{Scale, Suite};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
-
-const SURVIVES: &str = "survives-the-cut";
 
 fn run(way: Way, programs: Programs<'_>) -> CaseResult {
     run_unsynced(&made().stream, &made().reference, way, programs, HANG_LIMIT)
@@ -401,7 +399,10 @@ fn a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_r
     for way in SURVIVING {
         for skips in [Skips::BeforeRename, Skips::Closing] {
             let result = run(way, Programs { second: &skips, ..ENGINE });
-            assert!(fails_otherwise(way, &result) && losing_cuts(&result) > 0, "{:?}, {:?}", result.failures(), result.notes);
+            assert!(fails_otherwise(way, &result), "{:?}, {:?}", result.failures(), result.notes);
+            // A commit in place whose closing sync is missing is a loss to the next one alone, between its two syncs.
+            let cuts = losing_cuts(&result);
+            assert!(if skips == Skips::Closing { cuts == 2 } else { cuts > 2 }, "{}", line(&result));
         }
     }
 }
