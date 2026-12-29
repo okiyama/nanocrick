@@ -1,6 +1,7 @@
 # For the inspector: the world side of rules version 4
 
-Branch `cc/v4-world`, base `4f817f79`: `d7c4e8d9` failing tests, `f4916f0a` code and pins, `09eaab35` markers and citations.
+Branch `cc/v4-world`, base `4f817f79`: `d7c4e8d9` failing tests, `f4916f0a` code and pins, `09eaab35` markers and citations,
+`d6bbc4a0` one more test (WORLD-378, after a missed plant).
 Lines NC-GYM-CARD-WORLD-369 to 404.
 
 ## Claims to check
@@ -65,3 +66,34 @@ Identity of `expiry`: `4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a
 
 For PROOF-1219 and 1220, by the oracle alone: `hostile-expiry` ends with 1 approval that is `EXPIRED`, posted and `AFTER_END`,
 and 26 dead letters; the other stream with 3 and none.
+
+## Runs
+
+- `leg-09eaab35.log`: the whole leg, 2,830 passed, 0 failed, 17 ignored; the base has 2,778, 0 and 17. By name
+  (`leg-comparison.txt`): nothing red, 28 names gone and 80 new. The 28 are renamed tests whose names listed the versions 2 and 3.
+  No suspend in the run.
+- **The leg ran at `09eaab35`, not at the head.** `d6bbc4a0` adds one unit test and changes no other line. It has the run in
+  `unit-after-the-leg.log` only.
+- `pin-targets-f4916f0a.log`: the six pin targets, 608 passed, 3 ignored.
+- At the end of the leg log: over a complete version 4 stream, `check-stream` says well formed (0) and `run` refuses with 65.
+
+## Plants
+
+`plants.py` (43 plants, each alone in a copy of the source, built with `opt-level` 1), outcomes in `plants-outcomes.txt`.
+The copy lacks the two pins of `expiry`, so no plant counts as caught by a pin.
+
+- First pass: 42 caught, **1 missed**: the `UNCLEARED` draw keyed by the day of the purchase and not by its key day. They
+  differ only for a burst that runs past midnight, and no sample held an approved one with another draw. The new test
+  `a_purchase_of_a_burst_that_runs_past_midnight_is_never_cleared_by_the_draw_of_its_key_day` requires more than 20 of them.
+- Plants at version 4 only on older lines: 132, 191, 251, 282, 283, 284, 305, 345, 349, 358.
+- `hold_days` 0 (plant 8) is caught by the refusal order alone. The joined rule refuses 0 as well, so the exit code is the same.
+- No plant was made for WORLD-395, 396 (the pins; both tests were red until the values were entered) and for 397 to 402 one by
+  one: those measure the set, and no single line of code belongs to them.
+
+## Not covered
+
+- The set was generated with a debug build and with `opt-level` 1, not with `--release`.
+- Older lines that name version 4 and have no plant of their own were not planted one by one; they rest on the harnesses that
+  repeat every hand-made case at version 4 (`check_bytes`, `mutated`, `hear`, the manifest loops).
+
+Second pass: plant 18 is caught by the new test, so all 43 are caught at `d6bbc4a0`.

@@ -1,0 +1,8 @@
+
+running 1 test
+MEASURE hostile-expiry: b4f4161514d74eab569c204356ef72eb973f0961517b74c3896f25d0a1ca5200 6969 records, 26 dead letters, EXPIRED 223, EXPIRED with posted and AFTER_END 1, any flag 134
+MEASURE hostile-expiry-clearing_after_expiry: 3f637b08f4509ad0c87ef3c3b0ccfa635f6736a4b0c1e79c54cbfb57d6961f06 6924 records, 0 dead letters, EXPIRED 177, EXPIRED with posted and AFTER_END 3, any flag 3
+test measure_hostile_expiry ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.22s
+
