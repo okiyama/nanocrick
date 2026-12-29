@@ -6,7 +6,7 @@ import streams
 from streams import *
 from cardrules.records import seal, eos, pack
 from cardrules.model import epoch_day, dom
-def head(i, R, p, n): return struct.pack('<12I', i, p.A, p.START_DAY, p.DAYS, p.N, p.I, R, p.LATE_FEE_FIRST or 0, p.LATE_FEE_REPEAT or 0, n, p.RUN_TAG & 0xFFFFFFFF, p.RUN_TAG >> 32)
+def head(i, R, p, n): return struct.pack('<13I', i, p.A, p.START_DAY, p.DAYS, p.N, p.I, R, p.LATE_FEE_FIRST or 0, p.LATE_FEE_REPEAT or 0, n, p.RUN_TAG & 0xFFFFFFFF, p.RUN_TAG >> 32, (p.HOLD_DAYS or 0) & 0xFFFFFFFF)
 
 def worked():
     """Streams of 10.3, 10.4 and of the requirement lines (those that stated.py builds), and of 10.1, 10.2 and the payment cases P0 to P21."""
@@ -74,7 +74,8 @@ def edges():
         if i % 3 == 0: yield f'four numbers {c}', q, [tick(at(21184), 1)] + [payment(q, 0, n, at(21184, 1), 10 ** k) for k, n in enumerate(c[:2])] + [tick(at(21184, 2), 2)] + [payment(q, 0, n, at(21184, 3), 100 * 10 ** k) for k, n in enumerate(c[2:])] + [tick(at(21184, 4), 3)]
 
 def fees(rnd): return rnd.choice(((0, 0), (0, 4100), (3000, 0), (3000, 3000), (3000, 4100), (4100, 3000), (1, 2), (65_535, 65_535), (65_535, 700), (700, 65_535), (2_000, 2_900), (rnd.randrange(65_536), rnd.randrange(65_536))))
-def rand(rnd, R):
+def rand(rnd, R, term=None):
+    """With `term` (days) clearings fall around the end of the hold, and many never come."""
     start = rnd.choice((epoch_day(rnd.choice((2027, 2028, 2031)), 11, rnd.randint(1, 30)), epoch_day(2028, 12, rnd.randint(1, 31)), 21184 + rnd.randrange(400), rnd.choice((1, 47_480, 50_000, 59_000)) + rnd.randrange(300)))
     days = rnd.choice((1, 35, 60, 91, 91, 140, 140, 260)); A = rnd.choice((1, 2, 3)); N = rnd.choice((1, 4, 4, 20)); f = fees(rnd)
     p = Params(A, start, days, N, rnd.randint(1, 4), rnd.randrange(1, 1 << 64), *f); t0, t1 = at(start), at(start + days); ev = []
@@ -97,7 +98,12 @@ def rand(rnd, R):
             if rnd.random() < .1: y.reverse()
             if rnd.random() < .05: y.pop()
             ev += y
-            if rnd.random() < .85: t2 = min(t + rnd.randrange(DAY_NS), t1 - 1); ev.append((t2, 2, clearing(p, a, n, t2, rnd.choice((x, x, x + 5, x - 1)))))
+            if term is not None:
+                if rnd.random() < .6:
+                    t2 = min(t1 - 1, max(t0 - DAY_NS, t + term * DAY_NS + rnd.choice((0, DAY_NS, -DAY_NS)) + rnd.randrange(-DAY_NS, 2 * DAY_NS) if rnd.random() < .7 else rnd.randrange(t0, t1)))
+                    ev.append((t2, 2, clearing(p, a, n, t2, rnd.choice((x, x, x + 5, x - 1, 3 * x)))))
+                    if rnd.random() < .15: t3 = min(t1 - 1, t2 + rnd.randrange(9 * DAY_NS)); ev.append((t3, 2, clearing(p, a, n, t3, x)))
+            elif rnd.random() < .85: t2 = min(t + rnd.randrange(DAY_NS), t1 - 1); ev.append((t2, 2, clearing(p, a, n, t2, rnd.choice((x, x, x + 5, x - 1)))))
         # payments: near due days and closing days, on both sides of steps, in and out of turn
         e = cyc + 23 if cyc <= 5 else cyc - 5
         near = [at(start + d + 1) + q for d in range(days) if dom(start + d) in (e, cyc) for q in (-1, 0, 1, -H, H, -DAY_NS)]

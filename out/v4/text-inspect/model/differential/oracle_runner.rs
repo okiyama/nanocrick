@@ -18,8 +18,9 @@ fn main() {
         let mut u = || u32::from_le_bytes(take(4).try_into().unwrap());
         let (id, accounts, start_day, days, approvals, issuers, rules_version) = (u(), u(), u(), u(), u(), u(), u());
         let (late_fee_first, late_fee_repeat, records, low, high) = (u(), u(), u(), u(), u());
+        let hold_days = u();
         let run_tag = u64::from(low) | u64::from(high) << 32;
-        let params = Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag, late_fee_first, late_fee_repeat };
+        let params = Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag, late_fee_first, late_fee_repeat, hold_days };
         out.write_all(&id.to_le_bytes()).unwrap();
         let mut model = match Model::new(&params) {
             Ok(m) => m,

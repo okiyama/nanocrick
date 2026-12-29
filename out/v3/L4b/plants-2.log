@@ -1,0 +1,194 @@
+## 206 oracle refuses version 3: not built
+## 597 oracle accepts version 4: not built
+## 1065a amount of 65,536 accepted: not built
+## 1065b the second amount is judged first: not built
+## 1066 amounts judged at version 2 as well: not built
+## 1067 the minimum without the late fee: not built
+## 1068 the two amounts change places: not built
+## 1068b the default amounts, not the manifest: not built
+## 1069a one fee stream is left out: not built
+## 1069b the number of fee streams is not judged: not built
+## 1069c the comparison of a fee stream is not made: not built
+## 1070a the pipeline is not held to the values: CAUGHT, 1 of 87 red
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+## 1070b the oracle is not held to the values: CAUGHT, 1 of 87 red
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+## 1070c a value of the text is wrong by a cent: CAUGHT, 8 of 173 red
+   proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name
+   proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case
+   proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+   proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::the_fee_cases_hold_the_values_of_the_sentences
+   proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example
+## 1070d the general sentence on open_to_buy is left out: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::every_worked_case_holds_the_general_sentences_at_every_barrier
+## 1071 the values name settle: CAUGHT, 1 of 2 red
+   proof::compare::payments::tests::worked::the_module_of_the_stated_values_names_nothing_of_the_oracle_the_operators_or_the_settlement
+## 1072 a cent is let pass: CAUGHT, 3 of 87 red
+   proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name
+   proof::compare::payments::tests::worked::each_of_the_five_owed_bits_turned_over_fails_every_case_of_overtaken_payments
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+## 1076 the fee byte is no field: CAUGHT, 3 of 4 red
+   proof::compare::tests::the_six_bytes_of_the_open_window_are_two_fields_at_version_3_named_by_the_bit_that_differs
+   an_owed_bit_turned_over_in_a_kept_image_is_reported_as_payments_owed_and_with_bit_0_as_payments_window
+   a_late_fee_changed_in_the_ledger_of_a_kept_image_of_f0_is_reported_at_its_slot_and_field
+## 1177 the field of the first byte alone: CAUGHT, 2 of 3 red
+   proof::compare::tests::the_six_bytes_of_the_open_window_are_two_fields_at_version_3_named_by_the_bit_that_differs
+   an_owed_bit_turned_over_in_a_kept_image_is_reported_as_payments_owed_and_with_bit_0_as_payments_window
+## 1177b the owed numbers go first: CAUGHT, 2 of 3 red
+   proof::compare::tests::the_six_bytes_of_the_open_window_are_two_fields_at_version_3_named_by_the_bit_that_differs
+   an_owed_bit_turned_over_in_a_kept_image_is_reported_as_payments_owed_and_with_bit_0_as_payments_window
+## 1077 calendar-fees is not compared: CAUGHT, 1 of 87 red
+   proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case
+## 1078 the third fee is 3,000: CAUGHT, 6 of 172 red
+   proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+   proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case
+   proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees
+   proof::compare::payments::tests::worked::the_oracle_charges_the_accounts_of_the_calendar_exactly_for_the_due_days_they_miss
+## 1078b the oracle is not judged: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself
+## 1079 only the late and the short are looked at: CAUGHT, 2 of 86 red
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself
+   proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees
+## 1080 a cent is let pass in the ledger: CAUGHT, 1 of 85 red
+   proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees
+## 1080b a cent is let pass on a statement: CAUGHT, 2 of 86 red
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself
+   proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees
+## 1081a the oracle is not compared across versions: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions
+## 1081b the oracle may differ in the run tag: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions
+## 1081c P0 runs with the default amounts: CAUGHT, 4 of 172 red
+   proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+   proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions
+## 1082 the check of the versions finds nothing: CAUGHT, 3 of 15 red
+   proof::compare::payments::tests::worked::a_fee_that_is_charged_fails_the_comparison_of_the_versions_2_and_3
+   proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions
+   the_program_a_user_runs_charges_p0_at_version_3_and_so_fails_the_comparison_of_the_versions
+## 1180a one stream is left out: CAUGHT, 7 of 85 red
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+   proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+   proof::compare::payments::tests::worked::every_worked_example_is_the_stream_the_rules_describe
+   proof::compare::payments::tests::worked::the_module_of_the_stated_values_has_43_examples
+   proof::compare::payments::tests::worked::the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+## 1180b the number of streams is not judged: CAUGHT, 2 of 85 red
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::a_suite_that_ran_another_number_of_worked_examples_fails
+## 1181a the pipeline is not held to the values: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+## 1181b the owed numbers of T2 are wrong: CAUGHT, 7 of 172 red
+   proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+   proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+   proof::compare::payments::tests::worked::each_of_the_five_owed_bits_turned_over_fails_every_case_of_overtaken_payments
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::the_cases_of_overtaken_payments_hold_every_value_of_their_three_tables
+   proof::compare::payments::tests::worked::the_oracle_gives_every_value_stated_for_every_worked_example
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+## 1184a the digest is not compared: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::a_run_stopped_among_the_overtaken_payments_that_goes_on_otherwise_fails_its_case
+## 1184b the tables are not compared: CAUGHT, 1 of 86 red
+   proof::compare::payments::tests::worked::a_run_stopped_among_the_overtaken_payments_that_goes_on_otherwise_fails_its_case
+## 1184c the second life starts over: CAUGHT, 1 of 1 red
+   a_resumed_case_stops_a_life_at_epoch_11_and_gives_every_barrier_from_there_on
+## 1184d the life stops at epoch 12: CAUGHT, 7 of 172 red
+   proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+   proof::compare::payments::tests::worked::a_run_stopped_among_the_overtaken_payments_that_goes_on_otherwise_fails_its_case
+   proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::the_savepoint_of_t8_is_judged_in_the_run_in_the_oracle_and_in_the_image_the_stop_leaves
+   proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+## 1185a the owed bit is not in the bytes asked for: CAUGHT, 5 of 172 red
+   proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+   proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::the_savepoint_of_t8_holds_the_sum_and_the_owed_number_in_the_bytes_of_the_rules
+   proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself
+## 1185b the savepoint is not judged: CAUGHT, 2 of 172 red
+   proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+   proof::compare::payments::tests::worked::the_savepoint_of_t8_is_judged_in_the_run_in_the_oracle_and_in_the_image_the_stop_leaves
+## 1185c only six bytes are read: CAUGHT, 2 of 85 red
+   proof::compare::payments::tests::worked::the_savepoint_of_t8_holds_the_sum_and_the_owed_number_in_the_bytes_of_the_rules
+   proof::compare::payments::tests::worked::the_savepoint_of_t8_is_judged_in_the_run_in_the_oracle_and_in_the_image_the_stop_leaves
+## 1083 hostile-fees is not compared: CAUGHT, 2 of 85 red
+   proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_late_fees
+   proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments
+## 1084 fees has another seed: CAUGHT, 2 of 9 red
+   fees::fees_is_the_set_it_is_built_over_with_nothing_changed
+   fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_one
+## 1085a the kinds of version 2: MISSED, 0 of 9 red
+
+## 1085b seed 2: CAUGHT, 1 of 9 red
+   fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_one
+## pipeline: cap without the last bit (floor 1098, F4): CAUGHT, 1 of 29 red
+   fee_case_f4_holds_of_the_program_a_user_runs
+## pipeline: the cap is a u16: CAUGHT, 2 of 73 red
+   fee_case_wide_amount_holds_of_the_program_a_user_runs
+   fee_case_wide_minimum_holds_of_the_program_a_user_runs
+## pipeline: looks back seven cycles: CAUGHT, 2 of 73 red
+   fee_case_f20_holds_of_the_program_a_user_runs
+   fee_case_f3_holds_of_the_program_a_user_runs
+## pipeline: looks back five cycles: CAUGHT, 2 of 73 red
+   fee_case_f20_holds_of_the_program_a_user_runs
+   fee_case_f2_holds_of_the_program_a_user_runs
+## pipeline: repeat decided from the marks: CAUGHT, 2 of 73 red
+   fee_case_f14_holds_of_the_program_a_user_runs
+   fee_case_f20_holds_of_the_program_a_user_runs
+## pipeline: the fifth number is lost: CAUGHT, 3 of 21 red
+   overtaken_case_t3a_holds_of_the_program_a_user_runs
+   overtaken_case_t11_holds_of_the_program_a_user_runs
+   overtaken_case_t2_holds_of_the_program_a_user_runs
+## pipeline: a number out of turn stays owed: CAUGHT, 13 of 28 red
+   overtaken_case_t3a_holds_of_the_program_a_user_runs
+   overtaken_case_t1_holds_of_the_program_a_user_runs
+   overtaken_case_t12_holds_of_the_program_a_user_runs
+   overtaken_case_t2_holds_of_the_program_a_user_runs
+   overtaken_case_t7_holds_of_the_program_a_user_runs
+   overtaken_case_t6a_holds_of_the_program_a_user_runs
+   overtaken_case_t11_holds_of_the_program_a_user_runs
+   overtaken_case_t5_holds_of_the_program_a_user_runs
+   overtaken_case_t6b_holds_of_the_program_a_user_runs
+   overtaken_case_t10_holds_of_the_program_a_user_runs
+   overtaken_case_t8_holds_of_the_program_a_user_runs
+   overtaken_case_t9a_holds_of_the_program_a_user_runs
+   overtaken_case_t9b_holds_of_the_program_a_user_runs
+## pipeline: no number is ever owed (1187): CAUGHT, 16 of 33 red
+   overtaken_case_t6b_holds_of_the_program_a_user_runs
+   overtaken_case_t7_holds_of_the_program_a_user_runs
+   overtaken_case_t4_holds_of_the_program_a_user_runs
+   overtaken_case_t10_holds_of_the_program_a_user_runs
+   overtaken_case_t3b_holds_of_the_program_a_user_runs
+   overtaken_case_t12_holds_of_the_program_a_user_runs
+   overtaken_case_t11_holds_of_the_program_a_user_runs
+   overtaken_case_t1_holds_of_the_program_a_user_runs
+   overtaken_case_t2_holds_of_the_program_a_user_runs
+   overtaken_case_t6a_holds_of_the_program_a_user_runs
+   overtaken_case_t5_holds_of_the_program_a_user_runs
+   overtaken_case_t3a_holds_of_the_program_a_user_runs
+   overtaken_case_t9b_holds_of_the_program_a_user_runs
+   overtaken_case_t8_holds_of_the_program_a_user_runs
+   and 2 more
+## pipeline: a number in turn leaves itself owed (1188): CAUGHT, 11 of 27 red
+   overtaken_case_t7_holds_of_the_program_a_user_runs
+   overtaken_case_t10_holds_of_the_program_a_user_runs
+   overtaken_case_t1_holds_of_the_program_a_user_runs
+   overtaken_case_t6a_holds_of_the_program_a_user_runs
+   overtaken_case_t5_holds_of_the_program_a_user_runs
+   overtaken_case_t6b_holds_of_the_program_a_user_runs
+   overtaken_case_t4_holds_of_the_program_a_user_runs
+   overtaken_case_t8_holds_of_the_program_a_user_runs
+   overtaken_case_t9a_holds_of_the_program_a_user_runs
+   overtaken_case_t9b_holds_of_the_program_a_user_runs
+   fees::fees_has_no_owed_number_in_any_image
+## pipeline: no fee is ever charged (1098): CAUGHT, 2 of 3 red
+   fee_case_f0_holds_of_the_program_a_user_runs
+   fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee

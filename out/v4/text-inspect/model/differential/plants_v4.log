@@ -1,0 +1,412 @@
+68d47639, 29 Dec 2026: the oracle's tests on each plant, then the streams of gen_v4.py (4000 600 11) that tell it from the right oracle
+control: GREEN, 0 failed, 295 passed
+A02 one expiry per account and step: red, 5 failed, 290 passed
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+A08 a late clearing is posted up to the approved amount: red, 5 failed, 290 passed
+    approval_life::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    approval_life::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+A11 expiry only at a step that stands at midnight: red, 6 failed, 289 passed
+    approval_life::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+A14 the difference wraps: red, 1 failed, 294 passed
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_from_after_the_step_does_not_end
+A16 the term is renewed at each day that closes: red, 42 failed, 253 passed
+    approval_life::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    approval_life::l13_a_record_leg_a_window_late_starts_the_term_late
+    approval_life::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    approval_life::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    approval_life::l18_a_term_spans_the_29th_of_february
+    approval_life::l19_a_term_spans_the_end_of_the_year
+    approval_life::l23_the_term_runs_from_a_late_confirming_step
+    approval_life::l26_two_terms_of_one_account_end_on_their_own_days
+    approval_life::l22_the_term_is_counted_on_truncated_seconds
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    approval_life::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    approval_life::l29_the_longest_term_outlasts_a_short_run
+    approval_life::l29_ends_after_every_record_with_the_table_of_l21
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life::l32_the_later_request_number_ends_first
+    approval_life::l24_the_tick_at_the_end_of_the_range_expires
+    approval_life::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    approval_life::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    approval_life::l9_a_step_after_missing_ticks_posts_the_clearing_first
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time
+    approval_life::x1_version_4_knows_no_new_record
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_from_after_the_step_does_not_end
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    nc_gym_card_oracle::state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request
+A22 the released credit comes a step late: red, 30 failed, 265 passed
+    approval_life::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    approval_life::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life::l13_a_record_leg_a_window_late_starts_the_term_late
+    approval_life::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l22_the_term_is_counted_on_truncated_seconds
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l18_a_term_spans_the_29th_of_february
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l23_the_term_runs_from_a_late_confirming_step
+    approval_life::l26_two_terms_of_one_account_end_on_their_own_days
+    approval_life::l19_a_term_spans_the_end_of_the_year
+    approval_life::l24_the_tick_at_the_end_of_the_range_expires
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    approval_life::l32_the_later_request_number_ends_first
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+A31 a term of 3,661 is accepted: red, 2 failed, 293 passed
+    approval_life::at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name
+    approval_life::x2_run_parameters_at_their_bounds
+A32 the term is judged at version 3: red, 2 failed, 293 passed
+    approval_life::x2_run_parameters_at_their_bounds
+    approval_life::at_versions_1_to_3_the_term_changes_nothing_whatever_it_holds
+M a day early: red, 30 failed, 265 passed
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l13_a_record_leg_a_window_late_starts_the_term_late
+    approval_life::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    approval_life::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l23_the_term_runs_from_a_late_confirming_step
+    approval_life::l22_the_term_is_counted_on_truncated_seconds
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l26_two_terms_of_one_account_end_on_their_own_days
+    approval_life::l18_a_term_spans_the_29th_of_february
+    approval_life::l24_the_tick_at_the_end_of_the_range_expires
+    approval_life::l19_a_term_spans_the_end_of_the_year
+    approval_life::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life::l32_the_later_request_number_ends_first
+    approval_life::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time
+    approval_life::l6_a_second_clearing_after_the_day_boundary_does_nothing
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    nc_gym_card_oracle::state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request
+M a day late: red, 31 failed, 264 passed
+    approval_life::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life::l13_a_record_leg_a_window_late_starts_the_term_late
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    approval_life::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l23_the_term_runs_from_a_late_confirming_step
+    approval_life::l22_the_term_is_counted_on_truncated_seconds
+    approval_life::l18_a_term_spans_the_29th_of_february
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l26_two_terms_of_one_account_end_on_their_own_days
+    approval_life::l19_a_term_spans_the_end_of_the_year
+    approval_life::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    approval_life::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    approval_life::l24_the_tick_at_the_end_of_the_range_expires
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l32_the_later_request_number_ends_first
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    nc_gym_card_oracle::state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request
+M day numbers: red, 26 failed, 269 passed
+    approval_life::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    approval_life::l13_a_record_leg_a_window_late_starts_the_term_late
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l23_the_term_runs_from_a_late_confirming_step
+    approval_life::l18_a_term_spans_the_29th_of_february
+    approval_life::l26_two_terms_of_one_account_end_on_their_own_days
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l24_the_tick_at_the_end_of_the_range_expires
+    approval_life::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    approval_life::l32_the_later_request_number_ends_first
+    approval_life::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l6_a_second_clearing_after_the_day_boundary_does_nothing
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    nc_gym_card_oracle::state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request
+M seven always: red, 8 failed, 287 passed
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l29_ends_after_every_record_with_the_table_of_l21
+    approval_life::l29_the_longest_term_outlasts_a_short_run
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+M becomes DECLINED: red, 35 failed, 260 passed
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    approval_life::l13_a_record_leg_a_window_late_starts_the_term_late
+    approval_life::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l23_the_term_runs_from_a_late_confirming_step
+    approval_life::l22_the_term_is_counted_on_truncated_seconds
+    approval_life::l19_a_term_spans_the_end_of_the_year
+    approval_life::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    approval_life::l24_the_tick_at_the_end_of_the_range_expires
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l26_two_terms_of_one_account_end_on_their_own_days
+    approval_life::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    approval_life::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    approval_life::l18_a_term_spans_the_29th_of_february
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life::l32_the_later_request_number_ends_first
+    approval_life::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    nc_gym_card_oracle::state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request
+M released twice: red, 34 failed, 261 passed
+    approval_life::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    approval_life::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l13_a_record_leg_a_window_late_starts_the_term_late
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    approval_life::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    approval_life::l22_the_term_is_counted_on_truncated_seconds
+    approval_life::l19_a_term_spans_the_end_of_the_year
+    approval_life::l18_a_term_spans_the_29th_of_february
+    approval_life::l26_two_terms_of_one_account_end_on_their_own_days
+    approval_life::l23_the_term_runs_from_a_late_confirming_step
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life::l24_the_tick_at_the_end_of_the_range_expires
+    approval_life::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life::l32_the_later_request_number_ends_first
+    approval_life::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    approval_life::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+M one a step in the table: red, 5 failed, 290 passed
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+M late clearing not posted: red, 13 failed, 282 passed
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    approval_life::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+M never: red, 35 failed, 260 passed
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    approval_life::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    approval_life::l13_a_record_leg_a_window_late_starts_the_term_late
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    approval_life::l20_the_shortest_term_is_one_day
+    approval_life::l23_the_term_runs_from_a_late_confirming_step
+    approval_life::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    approval_life::l22_the_term_is_counted_on_truncated_seconds
+    approval_life::l18_a_term_spans_the_29th_of_february
+    approval_life::l24_the_tick_at_the_end_of_the_range_expires
+    approval_life::l26_two_terms_of_one_account_end_on_their_own_days
+    approval_life::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    approval_life::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l19_a_term_spans_the_end_of_the_year
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    approval_life::l32_the_later_request_number_ends_first
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    approval_life::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    approval_life::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    nc_gym_card_oracle::state_tests::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request
+I the release takes request_amount, not hold: GREEN, 0 failed, 295 passed
+I no expiry in a step that closes a cycle: red, 5 failed, 290 passed
+    approval_life::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+I no expiry in a step that closes several days: red, 5 failed, 290 passed
+    approval_life::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    approval_life_streams::no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+I a late clearing is missing in cycle_purchases: red, 11 failed, 284 passed
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is
+    approval_life::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+I the difference without its sign: red, 1 failed, 294 passed
+    nc_gym_card_oracle::settle::tests::approval_life::a_hold_from_after_the_step_does_not_end
+I the term in eight bits: red, 3 failed, 292 passed
+    approval_life::l30_the_longest_term_ends_with_the_longest_range
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+I the last request number never expires: red, 3 failed, 292 passed
+    nc_gym_card_oracle::settle::tests::approval_life::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once
+    nc_gym_card_oracle::settle::tests::approval_life::the_longest_term_ends_to_the_second_in_the_longest_range
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+I a late clearing of exactly the amount counts as above it: red, 10 failed, 285 passed
+    approval_life::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    approval_life::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    approval_life::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    approval_life::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    approval_life_streams::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    approval_life_streams::until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+    nc_gym_card_oracle::settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    nc_gym_card_oracle::settle::tests::approval_life::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+I a late clearing raises purchase_count of the last cut statement: red, 2 failed, 293 passed
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+I an expiry raises purchase_count of the last cut statement: red, 2 failed, 293 passed
+    approval_life::l28_an_expiry_and_a_late_fee_come_in_one_step
+    nc_gym_card_oracle::settle::tests::approval_life::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+E a difference that stops at 0 (right for every table): GREEN, 0 failed, 295 passed
+
+control: 0 of 7502 streams differ, 0 of them at versions 1 to 3
+A02 one expiry per account and step: 556 of 7502 streams differ, 0 of them at versions 1 to 3
+A08 a late clearing is posted up to the approved amount: 1014 of 7502 streams differ, 0 of them at versions 1 to 3
+A11 expiry only at a step that stands at midnight: 617 of 7502 streams differ, 0 of them at versions 1 to 3
+A14 the difference wraps: 0 of 7502 streams differ, 0 of them at versions 1 to 3
+A16 the term is renewed at each day that closes: 3454 of 7502 streams differ, 0 of them at versions 1 to 3
+A22 the released credit comes a step late: 2900 of 7502 streams differ, 0 of them at versions 1 to 3
+A31 a term of 3,661 is accepted: 1 of 7502 streams differ, 0 of them at versions 1 to 3
+A32 the term is judged at version 3: 284 of 7502 streams differ, 284 of them at versions 1 to 3
+M a day early: 3092 of 7502 streams differ, 0 of them at versions 1 to 3
+M a day late: 2661 of 7502 streams differ, 0 of them at versions 1 to 3
+M day numbers: 1733 of 7502 streams differ, 0 of them at versions 1 to 3
+M seven always: 2531 of 7502 streams differ, 0 of them at versions 1 to 3
+M becomes DECLINED: 2900 of 7502 streams differ, 0 of them at versions 1 to 3
+M released twice: 2900 of 7502 streams differ, 0 of them at versions 1 to 3
+M one a step in the table: 730 of 7502 streams differ, 0 of them at versions 1 to 3
+M late clearing not posted: 1702 of 7502 streams differ, 0 of them at versions 1 to 3
+M never: 2900 of 7502 streams differ, 0 of them at versions 1 to 3
+I the release takes request_amount, not hold: 0 of 7502 streams differ, 0 of them at versions 1 to 3
+I no expiry in a step that closes a cycle: 376 of 7502 streams differ, 0 of them at versions 1 to 3
+I no expiry in a step that closes several days: 618 of 7502 streams differ, 0 of them at versions 1 to 3
+I a late clearing is missing in cycle_purchases: 1702 of 7502 streams differ, 0 of them at versions 1 to 3
+I the difference without its sign: 0 of 7502 streams differ, 0 of them at versions 1 to 3
+I the term in eight bits: 95 of 7502 streams differ, 0 of them at versions 1 to 3
+I the last request number never expires: 1520 of 7502 streams differ, 0 of them at versions 1 to 3
+I a late clearing of exactly the amount counts as above it: 907 of 7502 streams differ, 0 of them at versions 1 to 3
+I a late clearing raises purchase_count of the last cut statement: 1222 of 7502 streams differ, 0 of them at versions 1 to 3
+I an expiry raises purchase_count of the last cut statement: 1880 of 7502 streams differ, 0 of them at versions 1 to 3
+E a difference that stops at 0 (right for every table): 0 of 7502 streams differ, 0 of them at versions 1 to 3

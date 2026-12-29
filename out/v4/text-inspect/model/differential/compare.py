@@ -13,7 +13,7 @@ def load(path):
 def index(d):
     """(id, in offset, records) for each stream; out offsets come from the runner's own lengths."""
     b = load(d + '/in.bin'); n, = struct.unpack_from('<I', b); o = 4; r = []
-    for _ in range(n): h = struct.unpack_from('<12I', b, o); r.append((h, o + 48)); o += 48 + 128 * h[9]
+    for _ in range(n): h = struct.unpack_from('<13I', b, o); r.append((h, o + 52)); o += 52 + 128 * h[9]
     return b, r
 def outs(d, heads):
     """Offsets of the streams in out.bin."""
@@ -29,7 +29,7 @@ def one(h, recs, b, o, cover=None):
     """First difference of one stream, or None; and how many records and LEDGER and STATEMENT fields were compared."""
     p = Params.__new__(Params)
     for k, v in zip(('A', 'START_DAY', 'DAYS', 'N', 'I'), h[1:6]): setattr(p, k, v)
-    p.RUN_TAG = h[10] | h[11] << 32; p.LATE_FEE_FIRST, p.LATE_FEE_REPEAT = h[7], h[8]; R = h[6]; p._C = p.C if 1 <= p.DAYS <= 3660 else 0
+    p.RUN_TAG = h[10] | h[11] << 32; p.LATE_FEE_FIRST, p.LATE_FEE_REPEAT, p.HOLD_DAYS = h[7], h[8], h[12]; R = h[6]; p._C = p.C if 1 <= p.DAYS <= 3660 else 0
     ok = b[o + 4]; n, = struct.unpack_from('<I', b, o + 5); o += 9
     try: m = Model(R, p)
     except Refused: return (None if not ok else 'the model refuses the parameters, the oracle does not'), 0, 0
@@ -39,8 +39,10 @@ def one(h, recs, b, o, cover=None):
     for i in range(h[9]):
         r = recs[128 * i:128 * i + 128]; e0 = len(m.egress)
         note = watch(m, r, hist, cover, w) if cover is not None else None
+        was = v4_before(m, r) if cover is not None and R == 4 and r[22] == 0xFC else None
         x = m.apply(r)
         if note: note(x)
+        if was: v4_after(m, was, cover, x)
         w += x == 'tick' and m.world.last_settle_ns == struct.unpack_from('<Q', r, 8)[0]
         fl, op, rs, cr, c = struct.unpack_from('<BBHII', b, o); o += 12
         for _ in range(c): s, = struct.unpack_from('<I', b, o); tab[64 * s:64 * s + 64] = b[o + 4:o + 68]; o += 68
@@ -89,6 +91,47 @@ def watch(m, r, hist, cover, w):
                 if f[2] != y and f[0]: cover[say + ' after a year\'s end'] += 1
         seen[num] = (w, v[0], y)
     return note
+def lives(m):
+    """(state, flags, hold, posted, settled_s, request_amount, legs) of every approval that is not all zero, by its slot."""
+    p = m.p; f = 64 * (p.slot_count - p.A * p.N); t = m.table; z = bytes(64); r = {}
+    for o in range(f, len(t), 64):
+        if t[o:o + 64] != z: r[o] = (t[o + 48], t[o + 50], *struct.unpack_from('<3I', t, o + 52), struct.unpack_from('<I', t, o + 4)[0], t[o])
+    return r
+def v4_before(m, r):
+    p = m.p; return lives(m), m.world.last_settle_ns, [(m.ledger(a).cycles_closed, m.ledger(a).cycle_late_fee) for a in range(p.A)]
+def v4_after(m, was, cover, x):
+    """What a step of version 4 did, read from the tables before and after it."""
+    before, ns0, books = was; ns = m.world.last_settle_ns
+    if x != 'tick' or ns == ns0: return
+    p = m.p; op = p.START_DAY * DAY_NS; day0 = (ns0 or op) // DAY_NS; days = ns // DAY_NS - day0; now = (ns - DAY_NS * (p.START_DAY - 1)) // 10 ** 9; term = p.HOLD_DAYS * 86400
+    cover['step that closes ' + ('no day' if not days else 'one day' if days == 1 else 'several days')] += 1; ends = collections.Counter(); late = 0
+    for o, y in lives(m).items():
+        w = before.get(o, (0,) * 7); a = (o // 64 - (p.slot_count - p.A * p.N)) // p.N
+        if w[0] == 1 and y[0] == 4:
+            ends[a] += 1; age = now - w[4]; cover['expiry'] += 1; cover[f'expiry, term {p.HOLD_DAYS}' if p.HOLD_DAYS in (1, 3660) else 'expiry, another term'] += 1
+            if age == term: cover['expiry at the exact second'] += 1
+            if now % 86400: cover['expiry by a step that stands after midnight'] += 1
+            if now - now % 86400 - w[4] < term: cover['expiry that the midnight before would not give'] += 1
+            if days > 1: cover['expiry in a step that closes several days'] += 1
+        if w[0] == 1 and y[0] == 1:
+            if not days and now - w[4] >= term: cover['term over, but the step closes no day'] += 1
+            if days and 0 < term - (now - w[4]) <= 3600: cover['held with at most an hour of the term left, at a step that closes a day'] += 1
+            if days and term - (now - w[4]) == 1: cover['held with one second of the term left, at a step that closes a day'] += 1
+        if w[0] == 1 and y[0] == 2 and now - w[4] >= term and days: cover['clearing in time in the step that would end the hold'] += 1
+        if w[0] == 4 and not w[3] and y[3]:
+            late += 1; cover[f'late clearing, flags {y[1]}'] += 1
+            if now - w[4] < 86400 + 1: cover['late clearing within a day of the expiry'] += 1
+            if days: cover['late clearing in a step that closes a day'] += 1
+    for a in range(p.A):
+        l = m.ledger(a)
+        if ends[a] > 1: cover['several expiries of one account in one step'] += 1
+        if ends[a] and l.cycles_closed > books[a][0]:
+            cover['expiry and a cycle close in one step'] += 1
+            if m.statement(a, l.cycles_closed - 1).minimum_due and now >= 0 and l.past_due: cover['the same while marked past due'] += 1
+        if ends[a] and l.cycle_late_fee and not books[a][1]: cover['expiry and a late fee in one step'] += 1
+    if sum(ends.values()) and civil(day0)[0] != civil(ns // DAY_NS)[0]: cover["expiry in the step that closes a year"] += 1
+    if len(ends) > 1: cover['expiries of several accounts in one step'] += 1
+    if late and ends: cover['late clearing and an expiry in one step'] += 1
 def work(a):
     lo, hi = a; b, heads, ob, pos = SHARED; cov = collections.defaultdict(collections.Counter); res = []; cs = collections.defaultdict(collections.Counter)
     for i in range(lo, hi):

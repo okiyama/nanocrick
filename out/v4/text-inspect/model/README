@@ -13,8 +13,5 @@ invariants.py or check.py of gym/card-year/third-model/approval-life.
   unnoticed_v4.py    the table of unnoticed expiries of proof-design 8 (PROOF-1233)
   barrier_catch_v4.py   per misreading: the examples that catch it at the barriers PROOF-1209 asks for, and the invariants heard
   proposed_v4.py     example L31 as INSPECT.md proposed it; the text's own L31 replaces it
-  edges.py, engine_formula.py, proof_checks.py, differential/   as they were for version 3
-To judge the Rust oracle at version 4 (not done, no such oracle exists yet): differential/ carries 12 u32 per stream and no HOLD_DAYS.
-Add a 13th u32 for it in gen.py `head`, in the header read of compare.py and in oracle_runner.rs (Params.hold_days), then let gen.py take
-the streams of random_v4.make(seed), which returns (kind, Params, records), at R = 4. Compare every slot at every barrier, both sinks, and
-Refused against `Model::new`.
+  edges.py, engine_formula.py, proof_checks.py, as they were for version 3
+To judge the Rust oracle, or another program: differential/ (its README has the commands). gen_v4.py there makes the streams of version 4.

@@ -1,0 +1,173 @@
+R = 0, example: 8 streams, 0 records, 0 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 1, example: 41 streams, 27020 records, 1338952 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 1, low: 600 streams, 145031 records, 20383829 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 2, example: 41 streams, 27020 records, 1338952 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 2, low: 600 streams, 146673 records, 20542791 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 3, example: 41 streams, 27020 records, 1392992 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 3, low: 600 streams, 141807 records, 21066180 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 3, vector: 43 streams, 5338 records, 317854 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 4, aimed: 2000 streams, 367711 records, 33850066 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 4, edge: 81 streams, 7304 records, 642520 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 4, example: 71 streams, 27020 records, 1392992 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 4, joined: 2000 streams, 614624 records, 106973721 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 4, separate: 271 streams, 40455 records, 3112102 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 4, v3set: 892 streams, 231738 records, 18073846 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 4, vector: 197 streams, 25176 records, 1534758 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 5, example: 8 streams, 0 records, 0 LEDGER and STATEMENT field values compared, 0 streams differ
+R = 6, example: 8 streams, 0 records, 0 LEDGER and STATEMENT field values compared, 0 streams differ
+met at R = 0 (times; streams):
+met at R = 1 (times; streams):
+   dead letter, reason 1: 1; 1
+   dead letter, reason 10: 57; 42
+   dead letter, reason 11: 7684; 506
+   dead letter, reason 2: 2; 2
+   dead letter, reason 4: 45; 34
+   dead letter, reason 5: 31; 25
+   dead letter, reason 7: 2; 2
+   dead letter, reason 8: 8; 8
+   dead letter, reason 9: 212; 19
+   egress: 2977; 583
+   statement that asks for nothing: 2675; 523
+met at R = 2 (times; streams):
+   dead letter, reason 1: 1; 1
+   dead letter, reason 10: 73; 42
+   dead letter, reason 11: 118; 79
+   dead letter, reason 4: 54; 38
+   dead letter, reason 5: 34; 28
+   dead letter, reason 6: 1; 1
+   dead letter, reason 7: 1; 1
+   dead letter, reason 8: 1; 1
+   dead letter, reason 9: 311; 20
+   egress: 3034; 594
+   in order: 2721; 476
+   lost, within five numbers, after a later cycle close: 377; 161
+   lost, within five numbers, after a later step: 904; 219
+   lost, within five numbers, after a year's end: 88; 56
+   lost, within five numbers, while marked past due, fee 0: 40; 28
+   overtaken, 1 below: 322; 160
+   overtaken, 2 below: 272; 148
+   overtaken, 3 below: 225; 138
+   overtaken, 4 below: 243; 149
+   overtaken, 5 below: 188; 125
+   overtaken, 6 below: 149; 113
+   overtaken, 7 or more below: 114; 71
+   passes over 1: 435; 200
+   passes over 2: 370; 180
+   passes over 3: 67; 58
+   passes over 4: 214; 129
+   passes over 5: 325; 179
+   passes over 6 or more: 538; 235
+   repeat further below: 281; 120
+   repeat of a number up to five below: 486; 189
+   repeat of the highest: 839; 254
+   statement that asks for nothing: 1447; 408
+met at R = 3 (times; streams):
+   dead letter, reason 1: 1; 1
+   dead letter, reason 10: 56; 38
+   dead letter, reason 11: 160; 108
+   dead letter, reason 4: 38; 29
+   dead letter, reason 5: 16; 12
+   dead letter, reason 6: 1; 1
+   dead letter, reason 7: 1; 1
+   dead letter, reason 8: 7; 7
+   dead letter, reason 9: 367; 18
+   egress: 3294; 630
+   in order: 2716; 505
+   late fee, first: 101; 82
+   late fee, first, capped: 107; 83
+   late fee, repeat: 139; 41
+   late fee, repeat, capped: 41; 24
+   mark with a fee of 0: 159; 63
+   overtaken, 1 below: 398; 211
+   overtaken, 2 below: 367; 196
+   overtaken, 3 below: 327; 184
+   overtaken, 4 below: 254; 160
+   overtaken, 5 below: 253; 156
+   overtaken, 6 below: 183; 131
+   overtaken, 7 or more below: 138; 85
+   passes over 1: 525; 243
+   passes over 2: 439; 209
+   passes over 3: 88; 71
+   passes over 4: 191; 124
+   passes over 5: 411; 191
+   passes over 6 or more: 570; 239
+   repeat fee because of a fee of the year before: 22; 9
+   repeat further below: 331; 154
+   repeat of a number up to five below: 511; 215
+   repeat of the highest: 818; 263
+   statement that asks for nothing: 1660; 424
+   taken out of turn after a later cycle close: 437; 164
+   taken out of turn after a later step: 1136; 250
+   taken out of turn after a year's end: 105; 58
+   taken out of turn while marked past due, fee 0: 4; 1
+   taken out of turn while marked past due, with a fee: 38; 21
+met at R = 4 (times; streams):
+   clearing in time in the step that would end the hold: 4942; 1765
+   dead letter, reason 1: 8; 8
+   dead letter, reason 10: 395; 250
+   dead letter, reason 11: 1159; 756
+   dead letter, reason 2: 23; 23
+   dead letter, reason 3: 7; 7
+   dead letter, reason 4: 309; 230
+   dead letter, reason 5: 190; 153
+   dead letter, reason 6: 6; 6
+   dead letter, reason 7: 5; 5
+   dead letter, reason 8: 29; 29
+   dead letter, reason 9: 2571; 140
+   egress: 24622; 4362
+   expiries of several accounts in one step: 436; 353
+   expiry: 8404; 2900
+   expiry and a cycle close in one step: 428; 376
+   expiry and a late fee in one step: 15; 15
+   expiry at the exact second: 4117; 1901
+   expiry by a step that stands after midnight: 1192; 617
+   expiry in a step that closes several days: 1359; 618
+   expiry in the step that closes a year: 55; 55
+   expiry that the midnight before would not give: 288; 226
+   expiry, another term: 5747; 2036
+   expiry, term 1: 2653; 860
+   expiry, term 3660: 4; 4
+   held with at most an hour of the term left, at a step that closes a day: 228; 180
+   held with one second of the term left, at a step that closes a day: 12; 12
+   in order: 19436; 3857
+   late clearing and an expiry in one step: 212; 201
+   late clearing in a step that closes a day: 2274; 1289
+   late clearing within a day of the expiry: 1388; 917
+   late clearing, flags 4: 1949; 1214
+   late clearing, flags 6: 1506; 1014
+   late fee, first: 786; 621
+   late fee, first, capped: 752; 587
+   late fee, repeat: 775; 277
+   late fee, repeat, capped: 363; 192
+   mark with a fee of 0: 925; 433
+   overtaken, 1 below: 13771; 1560
+   overtaken, 2 below: 13459; 1474
+   overtaken, 3 below: 13031; 1328
+   overtaken, 4 below: 12852; 1245
+   overtaken, 5 below: 12472; 1081
+   overtaken, 6 below: 1220; 902
+   overtaken, 7 or more below: 951; 507
+   passes over 1: 3796; 1837
+   passes over 2: 3083; 1569
+   passes over 3: 940; 779
+   passes over 4: 1530; 1062
+   passes over 5: 13324; 1337
+   passes over 6 or more: 3696; 1728
+   repeat fee because of a fee of the year before: 150; 52
+   repeat further below: 2123; 879
+   repeat of a number up to five below: 3869; 1564
+   repeat of the highest: 5879; 2120
+   several expiries of one account in one step: 648; 556
+   statement that asks for nothing: 11362; 2806
+   step that closes no day: 492966; 5252
+   step that closes one day: 248854; 4583
+   step that closes several days: 19239; 1543
+   taken out of turn after a later cycle close: 2888; 1074
+   taken out of turn after a later step: 7839; 2174
+   taken out of turn after a year's end: 738; 403
+   taken out of turn while marked past due, fee 0: 38; 27
+   taken out of turn while marked past due, with a fee: 139; 93
+   term over, but the step closes no day: 13177; 1383
+met at R = 5 (times; streams):
+met at R = 6 (times; streams):
+DIFFERENCES: 0

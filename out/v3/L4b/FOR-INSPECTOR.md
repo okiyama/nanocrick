@@ -16,3 +16,17 @@ Claims to check, each with where to look. Paths are under `gym/card-year/`.
    rules of its own, and the test compares it with the oracle's verdict on every PAYMENT of the stream.
 7. **`fees` and `hostile-fees` are compared at every scale** (1083). The line stays `[ ]` as the joined row says; the
    comparison and its tests are there.
+8. **PROOF-1186 is open and its second half is an ignored test** with the reason on it. PROOF-1085 (seed 1, each kind once)
+   and PROOF-1186 cannot both hold; the numbers are in `NOTES.md`. Check that I have not weakened the floor:
+   `hostile_fees_has_a_payment_that_comes_more_than_five_numbers_late --ignored` must be red.
+9. **`Model::new` and its lines (206, 597, 1065 to 1067)** were met before this lane; it added the citation of 206 and tried a
+   plant for each. No byte of `oracle/src` differs from the base.
+10. **The stop of 1184.** The table at epoch 11 is the image the stopping life left; those of 12 to 61 are kept by the second
+    run. The check that the second run began at epoch 11, and did not start over, reads `epochs.tsv`.
+
+Where I would dig:
+
+- `differing_field` in `compare.rs`: the first field that holds the byte **and** differs in value. For slots that differ only
+  in a reserved bit inside a field's bytes it would say `reserved`; no layout has such a bit today.
+- `versions_2_and_3` lets the pipeline differ in the run tag and the oracle in nothing.
+- `streams_ran` counts a stream only when both programs ran to the end, so a case that errors also fails the count.
