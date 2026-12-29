@@ -142,6 +142,8 @@ fn rejected_records(base: &Base, records: &[WireRecord]) -> Vec<(WireRecord, u16
         issuers: p.issuers,
         rules_version: 2,
         run_tag: 1,
+        late_fee_first: 0,
+        late_fee_repeat: 0,
     })
     .expect("accepted parameters");
     let mut rejected = Vec::new();

@@ -101,7 +101,7 @@ impl Case {
         };
         let opened = at(self.start - 1, 23);
         for &a in &accounts {
-            data.push((opened, vec![wire::record::account_open(next(), opened, r.auth(a), LIMIT, self.cycle_day)]));
+            data.push((opened, vec![wire::record::account_open(next(), opened, r.auth(a), LIMIT.into(), self.cycle_day)]));
         }
         for &(a, day, n, cents) in &self.purchases {
             let leg = |sequence_id, timestamp_ns| Leg {

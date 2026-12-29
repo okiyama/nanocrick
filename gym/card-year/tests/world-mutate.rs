@@ -124,6 +124,8 @@ fn the_mutated_payments_break_every_property_a_kind_is_aimed_at() {
         issuers: p.issuers,
         rules_version: 2,
         run_tag: 1,
+        late_fee_first: 0,
+        late_fee_repeat: 0,
     })
     .expect("accepted parameters");
     let stream = std::fs::read(root.join("mutated/ingress.bin")).expect("the mutated stream");

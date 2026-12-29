@@ -51,6 +51,8 @@ impl OracleModel {
             issuers: params.issuers,
             rules_version: params.rules.version(),
             run_tag: 1,
+            late_fee_first: 0,
+            late_fee_repeat: 0,
         };
         let model = nc_gym_card_oracle::Model::new(&run)
             .map_err(|e| WorldError::new(70, format!("the oracle refuses parameters the generator accepts: {e}")))?;

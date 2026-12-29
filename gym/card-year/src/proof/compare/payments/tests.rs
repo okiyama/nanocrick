@@ -64,7 +64,7 @@ fn put(outputs: &mut Outputs, epoch: u64, slot: u32, field: &str, value: i64) {
 
 fn model(stream: &EdgeStream) -> Model {
     let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, .. } = *stream;
-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1 }).unwrap()
+    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first: 0, late_fee_repeat: 0 }).unwrap()
 }
 
 /// The oracle's outputs, by a loop of this file.

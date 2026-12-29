@@ -1236,6 +1236,8 @@ fn a_stream_with_every_kind_applied_holds_a_dead_letter_of_each_reason_from_1_to
             issuers: p.issuers,
             rules_version: 1,
             run_tag: 1,
+            late_fee_first: 0,
+            late_fee_repeat: 0,
         })
         .expect("accepted parameters");
         let mut reasons = BTreeSet::new();
