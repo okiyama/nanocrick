@@ -38,7 +38,7 @@ fn is_built_from_the_run_parameters(p: &WorldParams) {
 
 // @spec NC-GYM-CARD-WORLD-349, NC-GYM-CARD-WORLD-052
 #[test]
-fn the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it() {
+fn the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_or_four_world_and_none_below_it() {
     // The account of `rules-design.md` §10.4, F0 and F1: cycle day 1, a purchase of 600,000 cents, no payment. The balance on
     // its third statement is the purchase, the first fee and the repeat fee.
     let two = WorldParams { accounts: 1, end_date: JAN_1 + 90, ..payments() };
@@ -64,7 +64,11 @@ fn the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_a
     // Where the first fee is 0, no statement has a fee and the second one is a first fee again. A fee of 65,535
     // is cut to the minimum of the statement before: 1% of 600,001 and the fee of 1 on it.
     for (first, repeat, charged) in [(3_000, 4_100, 7_100), (4_100, 3_000, 7_100), (3_000, 0, 3_000), (1, 65_535, 6_002), (0, 4_100, 0), (0, 0, 0)] {
-        assert_eq!(third_balance(&at_3(&two, first, repeat)), 600_000 + charged, "{first}, {repeat}");
+        let three = at_3(&two, first, repeat);
+        assert_eq!(third_balance(&three), 600_000 + charged, "{first}, {repeat}");
+        let Rules::V3(set, fees) = three.rules.clone() else { unreachable!() };
+        let four = WorldParams { rules: Rules::V4(set, fees, HoldParams { hold_days: 7, uncleared_permille: 10 }), ..three };
+        assert_eq!(third_balance(&four), 600_000 + charged, "{first}, {repeat} at version 4");
     }
 }
 

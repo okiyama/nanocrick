@@ -252,7 +252,7 @@ fn w17_and_w18_are_never_broken_by_a_stream_that_only_ends_too_early() {
 
 // @spec NC-GYM-CARD-WORLD-223, NC-GYM-CARD-WORLD-111
 #[test]
-fn a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_and_3_and_as_other_elsewhere() {
+fn a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_3_and_4_and_as_other_elsewhere() {
     let mut r = paid(|r| r[13].category_code = 5); // still a TICK
     r[17].record_crc32 ^= 1; // still a PAYMENT
     let bytes = file_bytes(&r);
@@ -589,7 +589,7 @@ fn w18_goes_by_the_first_of_several_closing_days_in_the_range() {
 
 // @spec NC-GYM-CARD-WORLD-286
 #[test]
-fn w17_and_w18_are_reported_at_versions_2_and_3_only() {
+fn w17_and_w18_are_reported_at_versions_2_3_and_4_only() {
     let r = paid(|r| {
         set_number(&mut r[17], 5);
         r[1].domain_id = 0;
@@ -603,7 +603,7 @@ fn w17_and_w18_are_reported_at_versions_2_and_3_only() {
 
 // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-113, NC-GYM-CARD-WORLD-121
 #[test]
-fn a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_and_3() {
+fn a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_3_and_4() {
     for rules in other_versions() {
         assert_eq!(findings_under(rules.clone(), &clean_payments()), vec![at(3, 17), at(9, 17)], "{rules:?}");
         // W15 passes over it, W11 and W16 do not look at it.

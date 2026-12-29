@@ -3,6 +3,7 @@
 
 use super::payments::{dead_letters, BREAKS};
 use super::*;
+use crate::world::{HoldParams, LateFeeParams};
 
 /// The targets of kind `k` in the stream `fixture::expiring`, for the kinds these tests combine, read off its table.
 pub fn targets_of_expiring(k: usize) -> Vec<(usize, Vec<usize>)> {
@@ -89,7 +90,7 @@ fn the_targets_of_clearing_after_expiry_follow_the_term_of_the_manifest() {
     }
 }
 
-// @spec NC-GYM-CARD-WORLD-390, NC-GYM-CARD-WORLD-231
+// @spec NC-GYM-CARD-WORLD-390, NC-GYM-CARD-WORLD-391, NC-GYM-CARD-WORLD-231
 #[test]
 fn clearing_after_expiry_touches_the_clearing_alone() {
     let base = expiring();
@@ -107,6 +108,46 @@ fn clearing_after_expiry_touches_the_clearing_alone() {
     one_application_on(&paid, 46);
     for seed in 0..50 {
         assert!(agrees(&paid, seed, &[(29, 2), (34, 2), (41, 2), (46, 2)]));
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-138
+#[test]
+fn clearing_after_expiry_draws_its_targets_under_its_number_46() {
+    let base = expiring();
+    let clearings = [12u64, 21, 22, 34];
+    for seed in 0..100 {
+        let first = clearings[Draws::new(seed, 46, 0).below(4) as usize];
+        let left: Vec<u64> = clearings.into_iter().filter(|at| *at != first).collect();
+        let second = left[Draws::new(seed, 46, 1).below(3) as usize];
+        let found = apply(&base, &request(seed, &[(46, 2)]));
+        assert_eq!([found.applied[0].position, found.applied[1].position], [first, second], "seed {seed}");
+    }
+}
+
+// @spec NC-GYM-CARD-WORLD-131, NC-GYM-CARD-WORLD-134
+#[test]
+fn a_finished_target_that_differs_in_one_setting_of_versions_3_and_4_alone_is_refused_with_64() {
+    let dir = scratch("target-of-another-term");
+    let base = expiring();
+    write_stream(&dir.join("base"), &file_bytes(&base.records), &base.manifest);
+    let asked = request(3, &[(46, 1)]);
+    let made = mutate(&dir.join("base"), &dir.join("target"), &asked).expect("mutate");
+    assert_eq!(mutate(&dir.join("base"), &dir.join("target"), &asked), Ok(made.clone()), "the requested one is kept");
+    let edits: [(&str, fn(&mut LateFeeParams, &mut HoldParams)); 4] = [
+        ("hold_days", |_, holds| holds.hold_days += 1),
+        ("uncleared_permille", |_, holds| holds.uncleared_permille += 1),
+        ("late_fee_first", |fees, _| fees.late_fee_first += 1),
+        ("late_fee_repeat", |fees, _| fees.late_fee_repeat += 1),
+    ];
+    for (name, edit) in edits {
+        let mut other = made.clone();
+        let Rules::V4(_, fees, holds) = &mut other.params.rules else { unreachable!() };
+        edit(fees, holds);
+        std::fs::write(dir.join("target/ingress.manifest"), other.to_bytes()).expect("manifest");
+        assert_eq!(Manifest::read(&dir.join("target/ingress.manifest")), Ok(other), "the reader accepts it");
+        let e = refused(&dir, "base", "target", &asked, 64);
+        assert!(e.message.contains(dir.join("target").to_str().expect("UTF-8")), "{name}: {e}");
     }
 }
 

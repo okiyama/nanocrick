@@ -209,8 +209,11 @@ fn a_hold_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generat
 #[test]
 fn a_term_shorter_than_the_longest_clearing_lag_is_exit_64_and_named() {
     for (hold_days, lags) in [(4, 5), (1, 2), (30, 31), (1, 31)] {
-        let params = WorldParams { clearing_lag_weights: vec![1; lags], ..with_holds(hold_days, 10) };
-        refused_everywhere(&params, "hold_days", "uncleared_permille");
+        // Also where no purchase is ever cleared, so that no clearing could come too late.
+        for permille in [0, 10, 1_000] {
+            let params = WorldParams { clearing_lag_weights: vec![1; lags], ..with_holds(hold_days, permille) };
+            refused_everywhere(&params, "hold_days", "uncleared_permille");
+        }
     }
 }
 
@@ -425,7 +428,7 @@ fn every_command_refuses(dir: &Path, what: &str) {
     assert!(!target.exists());
 }
 
-// @spec NC-GYM-CARD-WORLD-384
+// @spec NC-GYM-CARD-WORLD-384, NC-GYM-CARD-WORLD-368
 #[test]
 fn every_command_over_a_manifest_that_says_version_4_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file() {
     let root = scratch("says-4");

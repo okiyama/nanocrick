@@ -170,6 +170,21 @@ fn w19_is_reported_at_the_first_late_clearing_also_when_an_earlier_one_was_in_ti
     assert_eq!(findings_at(version_4(2), &numbered(r)), vec![at(14, second), at(19, second)]);
 }
 
+// @spec NC-GYM-CARD-WORLD-388, NC-GYM-CARD-WORLD-127
+#[test]
+fn w19_is_reported_beside_w14_for_a_late_clearing_that_does_not_match_its_request() {
+    let (clean, i) = cleared(0, 0, 6, 1, 6 * HALF_DAY + SEC);
+    let with = |edit: &dyn Fn(&mut WireRecord)| {
+        let mut r = clean.clone();
+        edit(&mut r[i as usize]);
+        findings_at(version_4(2), &numbered(r))
+    };
+    assert_eq!(with(&|_| {}), vec![at(19, i)]);
+    assert_eq!(with(&|r| r.primary_value += 1), vec![at(14, i), at(19, i)], "another amount");
+    // The time of the request itself, which breaks W4 and W5 as well.
+    assert_eq!(with(&|r| r.timestamp_ns = S + 100 * SEC), vec![at(4, i), at(5, i), at(14, i), at(19, i)], "no later than its request");
+}
+
 // @spec NC-GYM-CARD-WORLD-388, NC-GYM-CARD-WORLD-389
 #[test]
 fn a_term_that_ends_with_the_range_is_judged_and_one_that_ends_after_it_is_not() {
