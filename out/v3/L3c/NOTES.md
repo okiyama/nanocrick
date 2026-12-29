@@ -56,3 +56,4 @@ the same by name (58 `settle`, 11 `wire`); none changed state, none is new. 21 n
 World targets in that leg: gen 36, check 82, mutate 10, params 115 (3 ignored); unit tests of the package 813 (2 ignored),
 of which 207 under `world::` (counted in green 2).
 B-104 at the head: all five commands exit 65 on both fixtures (`target/l3c-b104-final.log`).
+- Red C: the three corrected tests at `18786f6e`, all red for the stated reasons.

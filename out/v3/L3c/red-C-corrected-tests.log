@@ -19,3 +19,43 @@ failures:
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 2.44s
 
 2026-12-29T06:47:13-05:00
+2026-12-29T06:51:51-05:00
+
+running 1 test
+test world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it ... FAILED
+
+failures:
+
+---- world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it stdout ----
+
+thread 'world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it' (2517267) panicked at gym/card-year/src/world/model_tests.rs:59:9:
+assertion `left == right` failed: 3000, 4100
+  left: 600000
+ right: 607100
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_world_and_none_below_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 814 filtered out; finished in 0.02s
+
+
+running 1 test
+test world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest ... FAILED
+
+failures:
+
+---- world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest stdout ----
+
+thread 'world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest' (2517272) panicked at gym/card-year/src/world/mutate/tests/payments.rs:515:88:
+mutate: WorldError { exit: 65, code: None, message: "the base is not well formed at record 13" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_or_3_and_writes_its_stream_and_manifest
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 814 filtered out; finished in 0.02s
+
+2026-12-29T06:51:51-05:00
