@@ -298,12 +298,14 @@ fn rng_u16(m: u16) -> u16 {
 fn a_number_below_payment_next_changes_nothing_whatever_its_amount_and_the_number_itself_is_taken() {
     let mut rig = Rig::new(small());
     let w = rig.world;
-    let slot = with_payments(&[0; 64], 777, 5);
-    for m in 0..5 {
-        for amount in [1, 777, MAX] {
-            rig.table.write_slot(w.ledger(2), &slot);
-            assert_eq!(rig.apply(&w.payment(2, m, amount)), Fate::Dropped);
-            assert_eq!(rig.table.read_slot(w.ledger(2)), slot, "number {m}, amount {amount}");
+    // Version 2 has no owed numbers: the high bits of a window that no stream reaches are money, too.
+    for slot in [with_payments(&[0; 64], (1 << 48) - 1, 5), with_payments(&[0; 64], 777, 5)] {
+        for m in 0..5 {
+            for amount in [1, 777, MAX] {
+                rig.table.write_slot(w.ledger(2), &slot);
+                assert_eq!(rig.apply(&w.payment(2, m, amount)), Fate::Dropped);
+                assert_eq!(rig.table.read_slot(w.ledger(2)), slot, "number {m}, amount {amount}");
+            }
         }
     }
     rig.apply(&w.payment(2, 5, 1));
