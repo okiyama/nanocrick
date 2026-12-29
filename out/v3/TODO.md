@@ -38,3 +38,9 @@ Each item names where it came from and which lane takes it.
 
 - README line 179 says no command makes a version 3 stream of a fixture; `generate --fixture fees` does, and `attack oracle` uses such streams. For L6, or the check lane's README paragraph.
 - Runs at version 3 go without `--check-invariants` until `CHECKED_UP_TO` is raised: the joining step, after L4a.
+
+## From the inspection of the comparison lane (L4b), 29 Dec
+
+- Joined step: plant "a payment seven or more behind is credited" in both programs and require that V22 of the checker reports it (PROOF-1063). The comparison alone cannot see a defect both programs share where the text states no value; the follow-up on `cc/v3-compare` adds the stated examples.
+- PROOF-1072, 1079, 1081, 1182: only the author's plants defend them; the whole-diff inspection (L6) plants against them itself.
+- The inspector ran `pkill -f 'python3 last.py'` without listing matches first (about 13:30). No lane reported a lost process; told to Julian.
